@@ -1,0 +1,619 @@
+.sheet h1 {
+  font-size: 2.5rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.sheet h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.home footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.8rem;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+/* Home: play */
+.play {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 0;
+}
+
+.play .scroll,
+.settings {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1.1rem;
+  /* Room for the focus rings inside the scrolling area. */
+  margin: -0.4rem;
+  padding: 0.4rem;
+}
+
+.modes legend {
+  padding: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.mode-list {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.4rem;
+  padding: 0.3rem;
+  border-radius: 0.15rem;
+  background: var(--plate);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+
+.mode > span {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 0 1rem;
+  padding: 0.35rem 0.9rem 0.5rem;
+}
+
+.mode strong {
+  font: 600 1.5rem/1.15 var(--display);
+}
+
+.mode-time {
+  font-weight: 600;
+}
+
+/* Only the chosen mode explains itself; the arrow keys walk through the others. */
+.mode-summary {
+  display: none;
+  grid-column: 1 / -1;
+}
+
+.taped input:checked + span .mode-summary {
+  display: block;
+}
+
+.modes-many .mode-list {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.modes-many .mode > span {
+  padding: 0.35rem 0.45rem 0.45rem;
+}
+
+.modes-many .mode strong {
+  font-size: 1.0625rem;
+}
+
+.mode-text {
+  margin-top: 0.4rem;
+  color: var(--ink-soft);
+}
+
+.robots header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.robot-steps {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.step {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 0.15rem;
+  background: var(--plate);
+  cursor: pointer;
+}
+
+.step:hover {
+  background: var(--tile);
+}
+
+.robot-card {
+  display: grid;
+  grid-template-columns: 11rem 1fr;
+  gap: 1.1rem;
+  align-items: end;
+  margin-top: 0.4rem;
+}
+
+/* The drawing says the same; the words join it where the screen has room for them. */
+.robot-card p {
+  display: none;
+  margin-bottom: 0.4rem;
+}
+
+@media (min-height: 1000px) {
+  .robot-card p {
+    display: block;
+  }
+}
+
+.robot-card li {
+  display: flex;
+  gap: 0.45rem;
+  line-height: 1.35;
+}
+
+.robot-card li .icon {
+  flex: none;
+  margin-top: 0.22rem;
+}
+
+.pro .icon {
+  color: var(--green-text);
+}
+
+.con .icon {
+  color: var(--red-text);
+}
+
+.robot-drawing {
+  display: block;
+  width: 100%;
+}
+
+.robot-drawing path,
+.robot-drawing circle {
+  fill: var(--plate);
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.robot-drawing .mechanism {
+  fill: #cfe0f6;
+}
+
+.robot-drawing .wheel {
+  fill: var(--rubber);
+}
+
+.robot-drawing .tree {
+  stroke: var(--ink-soft);
+}
+
+.robot-drawing .floor {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 2;
+}
+
+.start-row {
+  display: grid;
+  grid-template-columns: 1fr 16.5rem;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.best {
+  display: grid;
+  line-height: 1.2;
+}
+
+.best strong {
+  font: 700 2rem/1 var(--display);
+  font-feature-settings: 'tnum';
+}
+
+/* Home: results */
+.results {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 0;
+}
+
+.results .scroll {
+  flex: 1;
+}
+
+.bests {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 2.5rem;
+  margin: 0.4rem 0 1.5rem;
+}
+
+.no-best {
+  margin: 0.4rem 0 1.5rem;
+}
+
+.bests div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.bests dd {
+  font: 700 2.5rem/1.05 var(--display);
+}
+
+.results table {
+  width: 100%;
+  margin-top: 0.4rem;
+  border-collapse: collapse;
+  font-feature-settings: 'tnum';
+}
+
+.results th {
+  padding: 0.3rem 0.5rem 0.3rem 0;
+  border-bottom: 1.5px solid var(--ink);
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.results td {
+  padding: 0.45rem 0.5rem 0.45rem 0;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.results :is(th, td):nth-child(n + 4) {
+  padding-right: 0;
+  padding-left: 0.75rem;
+  text-align: right;
+}
+
+.results .loss {
+  color: var(--red-text);
+}
+
+.results .total-cell {
+  font: 700 1.25rem/1 var(--display);
+  font-feature-settings: 'tnum';
+}
+
+.results .more {
+  margin-top: 0.5rem;
+  color: var(--ink-soft);
+}
+
+.results .empty {
+  max-width: 24rem;
+}
+
+.remove p {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.remove p span {
+  margin-right: auto;
+}
+
+/* Pause and result: two columns */
+.column-main {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 23.5rem;
+}
+
+.column-side {
+  flex: 1;
+  margin: -0.4rem;
+  padding: 0.4rem;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.1rem;
+  margin: 0.5rem 0 1.25rem;
+}
+
+.facts strong {
+  font: 700 1.25rem/1 var(--display);
+  font-feature-settings: 'tnum';
+}
+
+.pause .settings {
+  flex: none;
+  margin: 1.6rem 0 0;
+  padding: 0;
+}
+
+.speed {
+  margin-top: -1rem;
+  color: var(--ink-soft);
+}
+
+.pause .column-side h2 {
+  margin: 0.55rem 0 1rem;
+  font-size: 1.75rem;
+}
+
+.total {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+}
+
+.total strong {
+  font: 700 7rem/0.95 var(--display);
+  letter-spacing: -0.02em;
+}
+
+.total span {
+  font: 600 1.75rem/1 var(--display);
+}
+
+.total.is-negative strong {
+  color: var(--red-text);
+}
+
+.compare {
+  align-self: start;
+  margin-top: 0.5rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.compare.is-best {
+  margin-left: -0.2rem;
+  padding: 0.2rem 0.8rem 0.25rem 0.6rem;
+  background: var(--lid);
+  clip-path: var(--torn);
+}
+
+/* The score on a tape measure */
+.measure {
+  position: relative;
+  margin: 1.9rem 0 1.4rem;
+  font: 600 1rem/1 var(--display);
+}
+
+.measure-scale {
+  position: relative;
+  height: 2.1rem;
+  background: var(--plate);
+  box-shadow: 0 0 0 1.5px var(--ink);
+}
+
+.measure-scale svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 0.9rem;
+}
+
+.measure-scale path {
+  stroke: var(--ink);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.measure-tape {
+  position: absolute;
+  inset-block: 0;
+  background: var(--lid);
+}
+
+.measure-tape.is-negative {
+  background: #f0897f;
+}
+
+.measure-best {
+  position: absolute;
+  top: -1.45rem;
+  z-index: 1;
+  height: 3.55rem;
+  border-left: 0.19rem solid var(--blue);
+  margin-left: -0.095rem;
+}
+
+.measure-best span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0.12rem 0.45rem 0.18rem;
+  background: var(--blue);
+  color: #fff;
+  white-space: nowrap;
+}
+
+.measure-best.is-late span {
+  right: 0;
+  left: auto;
+}
+
+.measure-numbers {
+  position: relative;
+  height: 1rem;
+  margin-top: 0.4rem;
+  color: var(--ink-soft);
+}
+
+.measure-numbers span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.next-step {
+  margin-bottom: auto;
+}
+
+.next-step h2 {
+  font-size: 1.375rem;
+}
+
+.next-step p {
+  margin-top: 0.25rem;
+}
+
+.result .menu {
+  margin-top: 1.25rem;
+}
+
+/* The bill */
+.bill-part {
+  margin-bottom: 1.3rem;
+}
+
+.bill-part h2 {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 0.4rem;
+  border-bottom: 1.5px solid var(--ink);
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+.bill-line {
+  display: grid;
+  grid-template-columns: 1fr auto 4rem;
+  align-items: baseline;
+  gap: 0 1rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.bill-line strong {
+  font-weight: 600;
+}
+
+.bill-count {
+  color: var(--ink-soft);
+}
+
+.bill-sum {
+  font: 700 1.25rem/1 var(--display);
+  text-align: right;
+}
+
+.bill-count,
+.bill-sum {
+  font-feature-settings: 'tnum';
+}
+
+.bill-sum.is-loss {
+  color: var(--red-text);
+}
+
+.bill-line p {
+  grid-column: 1 / -1;
+  margin-top: 0.1rem;
+  color: var(--ink-soft);
+}
+
+.bill-line p b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.bill-part .none {
+  padding: 0.4rem 0;
+}
+
+.sum {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  /* Always in view, like the last line of a receipt. */
+  position: sticky;
+  bottom: -0.4rem;
+  padding: 0.5rem 0 0.6rem;
+  background: var(--sheet);
+  border-top: 0.19rem solid var(--ink);
+  font: 700 1.75rem/1.1 var(--display);
+}
+
+.played-with {
+  margin-top: 0.3rem;
+  color: var(--ink-soft);
+}
+
+/* Loading and error */
+.loading {
+  display: grid;
+  place-items: center;
+}
+
+.loading-plate {
+  width: 20rem;
+  padding: 1.25rem 1.5rem 1.5rem;
+  background: var(--sheet);
+  box-shadow: var(--shadow);
+}
+
+.loading-plate p {
+  font: 600 1.5rem/1.1 var(--display);
+}
+
+.loading-tape {
+  position: relative;
+  height: 0.75rem;
+  margin-top: 0.9rem;
+  overflow: hidden;
+  background: var(--tile);
+}
+
+.loading-tape i {
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: var(--blue);
+  clip-path: var(--torn);
+  animation: unroll 1.4s cubic-bezier(0.4, 0, 0.3, 1) infinite;
+}
+
+@keyframes unroll {
+  from {
+    transform: translateX(-105%);
+  }
+  to {
+    transform: translateX(255%);
+  }
+}
+
+.error-message {
+  margin: 0.9rem 0 2rem;
+  font-size: 1.125rem;
+}
+
+.ways-out {
+  display: grid;
+  gap: 1rem;
+  margin: 0.75rem 0 2.25rem;
+}
+
+.ways-out strong,
+.ways-out span {
+  display: block;
+}
+
+.ways-out strong {
+  font-weight: 700;
+}
+
+/* Written by src/main.ts when the page cannot start at all. */
+.start-failed {
+  max-width: 36rem;
+  padding: 2rem;
+  background: var(--sheet);
+}
+
+.start-failed h1 {
+  margin-bottom: 0.75rem;
+  font-size: 2.5rem;
+}

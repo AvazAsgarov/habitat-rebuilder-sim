@@ -1,0 +1,365 @@
+/*
+ * The match display lies on a light, moving picture. Black rubber plates keep it readable over gray
+ * tiles and white foam alike.
+ */
+.match {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 1rem;
+  align-items: start;
+  padding: 0.9rem 1rem;
+  user-select: none;
+}
+
+.match-left,
+.match-middle,
+.match-right {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.match-left {
+  justify-items: start;
+}
+
+.match-middle {
+  justify-items: center;
+}
+
+.match-right {
+  justify-items: end;
+}
+
+.plate,
+.scoreboard {
+  border-radius: 0.2rem;
+  background: rgb(21 25 28 / 0.93);
+  box-shadow: var(--shadow);
+  color: #fff;
+}
+
+/* Scoreboard */
+.scoreboard {
+  display: grid;
+  grid-template-columns: 12rem auto 12rem;
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.scoreboard.no-clock {
+  grid-template-columns: 12rem 12rem;
+}
+
+.score {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.1rem;
+  padding: 0.45rem 0.75rem 0.55rem;
+}
+
+.score-name {
+  font-size: 0.9375rem;
+  line-height: 1.2;
+}
+
+.score-number {
+  position: relative;
+  font: 700 2.5rem/1 var(--display);
+  font-feature-settings: 'tnum';
+}
+
+.score-number strong {
+  display: block;
+  font-weight: inherit;
+}
+
+.score-penalties {
+  transition: background 300ms ease-out;
+}
+
+.no-clock .score-penalties {
+  border-left: 1.5px solid var(--rubber-line);
+}
+
+.has-penalties.score-penalties {
+  background: var(--red);
+}
+
+.change {
+  position: absolute;
+  top: 0.55rem;
+  left: calc(100% + 0.35rem);
+  font-size: 1.375rem;
+  opacity: 0;
+}
+
+.change.is-gain {
+  color: var(--green-light);
+}
+
+.change.is-loss {
+  color: var(--red-light);
+}
+
+.clock {
+  display: grid;
+  place-items: center;
+  min-width: 9.5rem;
+  padding: 0.1rem 1rem 0.4rem;
+  border-inline: 1.5px solid var(--rubber-line);
+  font: 700 4.25rem/1 var(--display);
+  font-feature-settings: 'tnum';
+}
+
+/* The last 30 seconds: rubber turns into the yellow lid. */
+.clock.is-final {
+  border-color: var(--lid);
+  background: var(--lid);
+  color: var(--ink);
+}
+
+@media (max-width: 1100px) {
+  .scoreboard {
+    grid-template-columns: 10.5rem auto 10.5rem;
+  }
+}
+
+/* Plates in the corners */
+.plate {
+  padding: 0.5rem 0.75rem 0.55rem;
+}
+
+.counters,
+.tools {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.counters {
+  padding: 0.35rem;
+}
+
+.counter {
+  display: grid;
+  grid-template-columns: 8.4rem auto 3.9rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.3rem 0.3rem 0.4rem;
+  border-radius: 0.1rem;
+}
+
+.counter strong {
+  font: 600 1.125rem/1.1 var(--display);
+  font-feature-settings: 'tnum';
+}
+
+.places {
+  display: flex;
+  gap: 0.2rem;
+}
+
+.places i {
+  width: 1.15rem;
+  height: 0.7rem;
+  border: 1.5px solid currentColor;
+  border-radius: 0.1rem;
+}
+
+.places .is-filled {
+  background: currentColor;
+}
+
+.counter[data-state='full'] {
+  background: var(--lid);
+  color: var(--ink);
+}
+
+.counter[data-state='over'] {
+  background: var(--red);
+}
+
+.tools > * {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+  min-width: 11.5rem;
+}
+
+.match .key {
+  min-width: 1.4rem;
+  height: 1.4rem;
+  font-size: 0.875rem;
+}
+
+.pause-button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.pause-button:hover {
+  color: var(--lid);
+}
+
+/* Keys */
+.key-help dl {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.key-help dl div {
+  display: grid;
+  grid-template-columns: 3.75rem 1fr;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.9375rem;
+  line-height: 1.2;
+}
+
+.key-help .help-drive {
+  grid-template-columns: auto 1fr;
+}
+
+.key-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding-block: 0.35rem 0.4rem;
+}
+
+/* Penalty cards and list */
+.cards {
+  display: grid;
+  gap: 0.5rem;
+  width: 19rem;
+}
+
+.card {
+  display: grid;
+  grid-template-columns: 5.25rem 1fr;
+  overflow: hidden;
+  border-radius: 0.2rem;
+  background: var(--plate);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  animation: card-in 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.card-points {
+  display: grid;
+  place-items: center;
+  background: var(--red);
+  color: #fff;
+  font: 700 2.25rem/1 var(--display);
+}
+
+.card div {
+  padding: 0.55rem 0.8rem 0.65rem;
+}
+
+.card h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.card p {
+  margin-top: 0.1rem;
+  line-height: 1.3;
+}
+
+.card.is-leaving {
+  opacity: 0;
+  transform: translateX(1.5rem);
+  transition:
+    opacity 200ms ease-in,
+    transform 200ms ease-in;
+}
+
+@keyframes card-in {
+  from {
+    transform: translateX(calc(100% + 1rem));
+  }
+}
+
+.log {
+  width: 19rem;
+}
+
+.log header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 0.35rem;
+}
+
+.log h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.log li {
+  display: grid;
+  grid-template-columns: 4.4rem 1fr auto;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.35rem 0;
+  border-top: 1px solid var(--rubber-line);
+  line-height: 1.25;
+  font-feature-settings: 'tnum';
+}
+
+.log li strong {
+  color: var(--red-light);
+  font: 700 1.25rem/1 var(--display);
+}
+
+.log-more {
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--rubber-line);
+}
+
+/* Messages */
+.message {
+  padding: 0.4rem 0.9rem 0.45rem;
+  font-weight: 600;
+  font-feature-settings: 'tnum';
+}
+
+.countdown {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  width: 13rem;
+  padding: 0.9rem 0 1.2rem;
+  border-radius: 0.2rem;
+  background: var(--rubber);
+  box-shadow: var(--shadow);
+  color: #fff;
+  transform: translate(-50%, -50%);
+}
+
+.countdown span {
+  font: 600 1.5rem/1.1 var(--display);
+}
+
+.countdown strong {
+  font: 700 9rem/0.95 var(--display);
+  font-feature-settings: 'tnum';
+}
+
+.countdown.is-go {
+  background: var(--lid);
+  color: var(--ink);
+}
+
+.countdown.is-go span {
+  visibility: hidden;
+}

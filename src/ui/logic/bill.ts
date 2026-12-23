@@ -1,0 +1,62 @@
+/** How a score came together, as a bill: one line per rule. */
+import type { RuleEvent, TeamScore } from '../../rules/types';
+import { RULES, type RuleId, type RuleInfo } from '../../spec/rules';
+
+export interface BillLine {
+  readonly rule: RuleInfo;
+  readonly count: number;
+  /** Points of one, or null when they differ. */
+  readonly each: number | null;
+  readonly sum: number;
+  /** Match times in seconds, in order. */
+  readonly times: readonly number[];
+}
+
+export interface Bill {
+  readonly earned: readonly BillLine[];
+  /** Penalties of the final state. */
+  readonly end: readonly BillLine[];
+  /** Penalties during play. */
+  readonly play: readonly BillLine[];
+  readonly total: number;
+  /** The line that cost most: the first thing to work on. */
+  readonly costliest: BillLine | null;
+}
+
+/** Entries worth nothing are left out, such as the tree bonus when a tree counts 90. */
+export function makeBill(score: TeamScore, log: readonly RuleEvent[]): Bill {
+  const state = score.items.filter((item) => item.points !== 0);
+  const earned = toLines(state.filter((item) => item.points > 0));
+  const end = toLines(state.filter((item) => item.points < 0));
+  const play = toLines(log.filter((event) => event.team === score.team && event.points !== 0));
+  const penalties = [...play, ...end];
+  return {
+    earned,
+    end,
+    play,
+    total: sumOf([...earned, ...penalties]),
+    costliest: penalties.reduce<BillLine | null>(
+      (worst, line) => (!worst || line.sum < worst.sum ? line : worst),
+      null,
+    ),
+  };
+}
+
+export const sumOf = (lines: readonly BillLine[]): number =>
+  lines.reduce((sum, line) => sum + line.sum, 0);
+
+/** One line per rule, in the order of the rule list. */
+function toLines(events: readonly RuleEvent[]): BillLine[] {
+  return (Object.keys(RULES) as RuleId[]).flatMap((id) => {
+    const same = events.filter((event) => event.rule === id);
+    const first = same[0];
+    if (!first) return [];
+    return {
+      rule: RULES[id],
+      count: same.length,
+      each: same.every((event) => event.points === first.points) ? first.points : null,
+      sum: same.reduce((sum, event) => sum + event.points, 0),
+      times: same.map((event) => event.time).sort((a, b) => a - b),
+    };
+  });
+}

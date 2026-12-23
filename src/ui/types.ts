@@ -31,6 +31,8 @@ export interface GameUi {
   showLoading(): void;
   showMatch(mode: ModeDefinition, settings: Settings): void;
   updateMatch(status: SessionStatus, stats: ViewStats): void;
+  /** Settings changed by a key during a match, such as the camera with C. */
+  updateSettings(settings: Settings): void;
   /** A penalty happened: a card with rule, reason and points, and a line in the log. */
   addEvents(events: readonly RuleEvent[]): void;
   showPause(settings: Settings): void;

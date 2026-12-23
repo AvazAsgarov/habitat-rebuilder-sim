@@ -1,0 +1,160 @@
+/* The look comes from the field: tape, rubber, the bumper's yellow lid, and the plan it is drawn on. */
+:root {
+  --blue: #1f6fd6;
+  --blue-dark: #174f9a;
+  --red: #d63b2f;
+  --red-text: #b22b20;
+  --red-light: #ffa79e;
+  --green: #1f7a43;
+  --green-text: #17653a;
+  --green-light: #86e0a6;
+  --lid: #ffc400;
+  --lid-bright: #ffd23d;
+  --rubber: #15191c;
+  --rubber-line: #343c42;
+  --ink: #15191c;
+  --ink-soft: #46515a;
+  --sheet: #f2f5f6;
+  --plate: #ffffff;
+  --tile: #dde3e6;
+  --line: #c2cbd0;
+
+  --display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --text: 'Barlow', 'Segoe UI', sans-serif;
+
+  /* The ends of a strip of tape, torn off by hand. */
+  --torn: polygon(
+    0.16rem 0,
+    calc(100% - 0.08rem) 0,
+    100% 24%,
+    calc(100% - 0.16rem) 47%,
+    calc(100% - 0.03rem) 74%,
+    calc(100% - 0.2rem) 100%,
+    0.05rem 100%,
+    0.2rem 71%,
+    0 44%,
+    0.12rem 21%
+  );
+  --shadow: 0 0.2rem 0.9rem rgb(10 14 17 / 0.32);
+  --quick: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Menus and display grow with the window, a little slower than the picture does. */
+  font-size: clamp(14px, calc(6px + min(0.8vw, 1.4vh)), 30px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--tile);
+  color: var(--ink);
+  font: 500 1rem/1.4 var(--text);
+}
+
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+ol,
+ul,
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+ol,
+ul {
+  list-style: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+h1,
+h2,
+h3,
+legend {
+  font-family: var(--display);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+::selection {
+  background: var(--lid);
+  color: var(--ink);
+}
+
+:focus {
+  outline: none;
+}
+
+:focus-visible,
+.taped input:focus-visible + span {
+  outline: 0.19rem solid var(--ink);
+  outline-offset: 0.16rem;
+}
+
+/* Inside a list the ring stays within the white plate. */
+.taped input:focus-visible + span {
+  outline-offset: 0.05rem;
+}
+
+#view {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+}
+
+.icon {
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: square;
+}
+
+.scroll {
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #8b979f transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

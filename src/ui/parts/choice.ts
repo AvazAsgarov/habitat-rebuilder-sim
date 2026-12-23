@@ -1,0 +1,54 @@
+/** One question with a few answers: native radio buttons, so the arrow keys work by themselves. */
+import { el } from './dom';
+
+export interface Choice<T extends string | number> {
+  readonly element: HTMLElement;
+  /** Shows a value without reporting it. */
+  set(value: T): void;
+}
+
+export interface ChoiceOptions<T extends string | number> {
+  /** Unique in the page; the browser groups the buttons by it. */
+  readonly name: string;
+  readonly title: string;
+  readonly options: readonly {
+    readonly value: T;
+    readonly label: string;
+    readonly note?: string;
+  }[];
+  onChoose(value: T): void;
+}
+
+export function choice<T extends string | number>(options: ChoiceOptions<T>): Choice<T> {
+  const note = el('p', { class: 'choice-note' });
+  const explain = (value: T): void => {
+    note.textContent = options.options.find((option) => option.value === value)?.note ?? '';
+  };
+  const inputs = options.options.map((option) => {
+    const input = el('input', { type: 'radio', name: options.name, value: option.value });
+    input.addEventListener('change', () => {
+      explain(option.value);
+      options.onChoose(option.value);
+    });
+    return { input, option };
+  });
+  return {
+    element: el(
+      'fieldset',
+      { class: 'choice' },
+      el('legend', {}, options.title),
+      el(
+        'div',
+        { class: 'choice-row' },
+        ...inputs.map(({ input, option }) =>
+          el('label', { class: 'taped' }, input, el('span', {}, option.label)),
+        ),
+      ),
+      options.options.some((option) => option.note) ? note : null,
+    ),
+    set(value) {
+      for (const { input, option } of inputs) input.checked = option.value === value;
+      explain(value);
+    },
+  };
+}

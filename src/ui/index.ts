@@ -1,0 +1,105 @@
+/** Menus and match display: shows one screen at a time over the canvas. */
+import type { ModeDefinition, SessionStatus } from '../modes/types';
+import type { ViewStats } from '../render/types';
+import { createHome } from './screens/home';
+import { createMatch } from './screens/match';
+import { createError, createLoading } from './screens/notice';
+import { createPause } from './screens/pause';
+import { createResult } from './screens/result';
+import './styles/index.css';
+import type { GameUi, UiActions, UiData } from './types';
+
+type ScreenName = 'home' | 'loading' | 'match' | 'pause' | 'result' | 'error';
+
+export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions): GameUi {
+  const home = createHome(data, actions);
+  const match = createMatch(() => actions.pause());
+  const pause = createPause(actions);
+  const result = createResult(data.modes, actions);
+  const error = createError();
+  const screens: Record<ScreenName, HTMLElement> = {
+    home: home.element,
+    loading: createLoading(),
+    match: match.element,
+    pause: pause.element,
+    result: result.element,
+    error: error.element,
+  };
+  for (const screen of Object.values(screens)) screen.hidden = true;
+  root.replaceChildren(...Object.values(screens));
+
+  let current: ScreenName | null = null;
+  let mode: ModeDefinition | null = null;
+  let status: SessionStatus | null = null;
+  let stats: ViewStats | null = null;
+
+  /** Hidden screens are not displayed at all, so nothing in them can keep or take the focus. */
+  const show = (name: ScreenName): void => {
+    if (current === 'match' && name !== 'pause') match.stop();
+    current = name;
+    root.dataset.screen = name;
+    for (const [key, screen] of Object.entries(screens)) screen.hidden = key !== name;
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  };
+
+  // H and L belong to the display itself, so it listens to them on its own.
+  window.addEventListener('keydown', (event) => {
+    if (current !== 'match' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
+    if (event.code === 'KeyH') match.toggleKeys();
+    if (event.code === 'KeyL') match.toggleLog();
+  });
+
+  return {
+    showHome(settings, results) {
+      const arriving = current !== 'home';
+      home.show(settings, results, arriving);
+      if (!arriving) return;
+      show('home');
+      home.focus();
+    },
+    showLoading() {
+      show('loading');
+    },
+    showMatch(nextMode, settings) {
+      mode = nextMode;
+      status = null;
+      match.start(mode, settings);
+      show('match');
+    },
+    updateMatch(nextStatus, nextStats) {
+      status = nextStatus;
+      stats = nextStats;
+      match.update(nextStatus);
+    },
+    updateSettings(settings) {
+      match.setSettings(settings);
+    },
+    addEvents(events) {
+      match.addEvents(events);
+    },
+    showPause(settings) {
+      if (current === 'pause') return;
+      match.pause();
+      pause.show(settings, mode, status, stats);
+      show('pause');
+      pause.focus();
+    },
+    hidePause() {
+      if (current !== 'pause') return;
+      show('match');
+      match.resume();
+    },
+    showResult(matchResult, best) {
+      result.show(matchResult, best);
+      show('result');
+      result.focus();
+    },
+    showError(message) {
+      error.show(message);
+      show('error');
+      error.focus();
+    },
+  };
+}

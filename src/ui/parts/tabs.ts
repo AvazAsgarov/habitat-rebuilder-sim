@@ -1,0 +1,58 @@
+/** Pages of one sheet behind a row of tabs. Left and right switch the page. */
+import { el } from './dom';
+
+export interface Tabs {
+  readonly element: HTMLElement;
+  open(index: number): void;
+}
+
+export function tabs(
+  name: string,
+  pages: readonly { readonly title: string; readonly content: HTMLElement }[],
+): Tabs {
+  const buttons = pages.map(({ title }, index) =>
+    el(
+      'button',
+      {
+        type: 'button',
+        role: 'tab',
+        class: 'tab',
+        id: `${name}-tab-${index}`,
+        'aria-controls': `${name}-page-${index}`,
+      },
+      title,
+    ),
+  );
+  const panels = pages.map(({ content }, index) =>
+    el(
+      'div',
+      {
+        role: 'tabpanel',
+        class: 'page',
+        id: `${name}-page-${index}`,
+        'aria-labelledby': `${name}-tab-${index}`,
+      },
+      content,
+    ),
+  );
+  const open = (index: number): void => {
+    buttons.forEach((button, at) => {
+      button.setAttribute('aria-selected', String(at === index));
+      button.tabIndex = at === index ? 0 : -1;
+    });
+    panels.forEach((panel, at) => (panel.hidden = at !== index));
+  };
+  const list = el('div', { role: 'tablist', class: 'tabs' }, ...buttons);
+  buttons.forEach((button, index) => button.addEventListener('click', () => open(index)));
+  list.addEventListener('keydown', (event) => {
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (step === 0) return;
+    event.preventDefault();
+    const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    const next = (at + step + buttons.length) % buttons.length;
+    open(next);
+    buttons[next]?.focus();
+  });
+  open(0);
+  return { element: el('div', { class: 'pages' }, list, ...panels), open };
+}

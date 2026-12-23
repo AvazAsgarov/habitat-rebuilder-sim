@@ -1,0 +1,19 @@
+/** Drawn icons: one 16-unit grid, one line weight, the colour of the text around them. */
+import { svg } from './dom';
+
+const PATHS = {
+  left: 'M10 3 5 8l5 5',
+  right: 'm6 3 5 5-5 5',
+  arrowLeft: 'M13 8H3m4-4L3 8l4 4',
+  arrowRight: 'M3 8h10M9 4l4 4-4 4',
+  arrowUp: 'M8 13V3M4 7l4-4 4 4',
+  arrowDown: 'M8 3v10m-4-4 4 4 4-4',
+  plus: 'M8 3v10M3 8h10',
+  minus: 'M3 8h10',
+} as const;
+export type IconName = keyof typeof PATHS;
+
+export const icon = (name: IconName): SVGSVGElement =>
+  svg(
+    `<svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="${PATHS[name]}"/></svg>`,
+  );
