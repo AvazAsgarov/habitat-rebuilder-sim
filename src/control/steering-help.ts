@@ -4,13 +4,10 @@ import { degrees } from '../spec/units';
 const REACH = degrees(8);
 /** Closer than this counts as straight, so that the motors can rest. */
 const STRAIGHT = degrees(0.5);
-/**
- * Chosen by measuring many values: weaker, and the wheels do not slip sideways, so the robot only
- * gets slower; stronger, and it swings past the target.
- */
-const GENTLE = 0.5;
-/** Turn command per radian of error, so that the help eases off over the last three degrees. */
-const STRENGTH = 10;
+/** Chosen by measuring many values: weaker is hardly felt, stronger swings past the target. */
+const GENTLE = 0.15;
+/** Turn command per radian of error, so that the help eases off over the last few degrees. */
+const STRENGTH = 2;
 
 const QUARTER = Math.PI / 2;
 

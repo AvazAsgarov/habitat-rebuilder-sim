@@ -4,13 +4,16 @@ import type { RobotCommand, RobotState } from '../sim/types';
 import { steeringHelp } from './steering-help';
 import type { Action, AssistLevel, Driver, PlayerInput } from './types';
 
-const SLOW = 0.35;
+/** About 0.3 m/s: a short tap then moves the claw by about a centimetre. */
+const SLOW_DRIVE = 0.2;
+/** With ready positions the arm only needs small corrections. */
+const SLOW_ARM = 0.35;
 /**
- * A robot with four driven wheels drags them sideways when it turns. Below a command of about 0.4
- * its motors cannot do that and it stays where it is; this one gives about a third of the full
- * turning speed (measured).
+ * Drivers aim better when turning is slower than the motors allow, so real teams limit it in their
+ * program too. Half power turns the robot at about 195 degrees per second, the slow one at 42.
  */
-const SLOW_TURN = 0.55;
+const FULL_TURN = 0.5;
+const SLOW_TURN = 0.15;
 /** Seconds from standing to full speed, so that held pieces do not fly off. */
 const RAMP_SECONDS = 0.25;
 
@@ -30,8 +33,12 @@ const direction = (held: ReadonlySet<Action>, plus: Action, minus: Action): numb
 class Ramp {
   private value = 0;
 
-  towards(target: number, dt: number): number {
-    const step = dt / RAMP_SECONDS;
+  constructor(private readonly full = 1) {}
+
+  /** Speeding up to `full` takes RAMP_SECONDS; stopping is always as quick as from full speed. */
+  towards(target: number, dt: number, full = this.full): number {
+    const speedsUp = Math.abs(target) > Math.abs(this.value);
+    const step = ((speedsUp ? full : this.full) * dt) / RAMP_SECONDS;
     this.value += clamp(target - this.value, -step, step);
     return this.value;
   }
@@ -42,7 +49,7 @@ export class ArmDriver implements Driver {
   private readonly arm: string | undefined;
   private readonly wrist: string | undefined;
   private readonly forward = new Ramp();
-  private readonly turn = new Ramp();
+  private readonly turn = new Ramp(FULL_TURN);
   private readonly armSpeed = new Ramp();
   private readonly wristSpeed = new Ramp();
   private grip = false;
@@ -58,21 +65,21 @@ export class ArmDriver implements Driver {
   }
 
   update({ held, pressed }: PlayerInput, robot: RobotState, dt: number): RobotCommand {
-    const pace = held.has('slow') ? SLOW : 1;
+    const pace = held.has('slow') ? SLOW_DRIVE : 1;
     const drive = direction(held, 'forward', 'back') * pace;
     if (pressed.has('grip')) this.grip = !this.grip;
     return {
-      forward: this.forward.towards(drive, dt),
+      forward: this.forward.towards(drive, dt, pace),
       turn: this.turn.towards(this.steer(held, robot, drive), dt),
       pose: this.readyPosition(pressed),
-      jog: this.jog(held, pace, dt),
+      jog: this.jog(held, dt),
       grip: this.grip,
     };
   }
 
   private steer(held: ReadonlySet<Action>, robot: RobotState, drive: number): number {
     if (held.has('left') || held.has('right')) {
-      return direction(held, 'left', 'right') * (held.has('slow') ? SLOW_TURN : 1);
+      return direction(held, 'left', 'right') * (held.has('slow') ? SLOW_TURN : FULL_TURN);
     }
     // Only while driving: a standing robot would turn away from the piece it was aimed at.
     return this.level === 'easy' && drive !== 0 ? steeringHelp(robot.rotation) : 0;
@@ -85,11 +92,10 @@ export class ArmDriver implements Driver {
     return wanted;
   }
 
-  private jog(held: ReadonlySet<Action>, pace: number, dt: number): Record<string, number> {
+  private jog(held: ReadonlySet<Action>, dt: number): Record<string, number> {
     const byHand = this.level === 'hard';
-    // With ready positions the arm only needs small corrections.
-    const armPace = byHand ? pace : SLOW;
-    const arm = this.armSpeed.towards(direction(held, 'arm-up', 'arm-down') * armPace, dt);
+    const pace = byHand && !held.has('slow') ? 1 : SLOW_ARM;
+    const arm = this.armSpeed.towards(direction(held, 'arm-up', 'arm-down') * pace, dt);
     const wristTarget = byHand ? direction(held, 'wrist-up', 'wrist-down') * pace : 0;
     const wrist = this.wristSpeed.towards(wristTarget, dt);
     const jog: Record<string, number> = {};

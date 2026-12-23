@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { getRobot } from '../robots';
-import { headingOf } from '../shared/math';
+import { add, headingOf, length, rotate, sub } from '../shared/math';
 import { DRIVE_MOTOR, WHEEL } from '../spec/kit';
 import { ROBOT, run } from './testing';
 import { IDLE } from './types';
@@ -35,7 +35,30 @@ test('backwards at half power it is half as fast', () => {
   expect(robot().velocity[0]).toBeCloseTo(-TOP_SPEED / 2, 1);
 });
 
-test('turns on the spot at 120 to 260 degrees per second, left for a positive turn', () => {
+test('turns about its front axle, so that the claw moves little', () => {
+  const axle = () => {
+    const { position, rotation } = robot();
+    return add(position, rotate(rotation, [getRobot(ROBOT).wheels[0]!.at[0], 0, 0]));
+  };
+  const before = axle();
+  const heading = headingOf(robot().rotation);
+  run(world, 1, { ...IDLE, turn: 0.2 });
+  expect(Math.abs(headingOf(robot().rotation) - heading)).toBeGreaterThan(0.8);
+  expect(length(sub(axle(), before))).toBeLessThan(0.02);
+});
+
+test('a gentle turn command gives a gentle turn', () => {
+  const rates = [0.1, 0.2, 0.4].map((turn) => {
+    run(world, 0.8, { ...IDLE, turn });
+    return degrees(robot().yawRate);
+  });
+  expect(rates[0]!).toBeGreaterThan(8);
+  expect(rates[0]!).toBeLessThan(30);
+  expect(rates[1]! / rates[0]!).toBeGreaterThan(2);
+  expect(rates[2]! / rates[1]!).toBeGreaterThan(2);
+});
+
+test('at full power it turns almost as fast as its wheels roll, left for a positive turn', () => {
   run(world, 0.7, { ...IDLE, turn: 1 });
   const before = headingOf(robot().rotation);
   let turned = 0;
@@ -45,8 +68,10 @@ test('turns on the spot at 120 to 260 degrees per second, left for a positive tu
     turned += (now - last + 4 * Math.PI) % (2 * Math.PI);
     last = now;
   }
-  expect(degrees(turned)).toBeGreaterThan(120);
-  expect(degrees(turned)).toBeLessThan(260);
+  // Each side rolls around the middle of the track; friction in the turn costs a part of it.
+  const fastest = degrees(TOP_SPEED / getRobot(ROBOT).wheels[1]!.at[2]);
+  expect(degrees(turned)).toBeLessThan(fastest);
+  expect(degrees(turned)).toBeGreaterThan(fastest * 0.6);
   expect(robot().yawRate).toBeGreaterThan(0);
   run(world, 1, { ...IDLE, turn: -1 });
   expect(robot().yawRate).toBeLessThan(0);

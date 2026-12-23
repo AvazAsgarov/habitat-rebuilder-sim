@@ -50,7 +50,10 @@ export function cone(
   return withCenterOfMass(engine, solid, [0, size.centerOfMass - size.height / 2, 0]);
 }
 
-export function wheelShape(engine: Engine, wheel: Wheel): Jolt.ShapeSettings {
+export function wheelShape(
+  engine: Engine,
+  wheel: Pick<Wheel, 'radius' | 'width'>,
+): Jolt.ShapeSettings {
   return new engine.jolt.RotatedTranslatedShapeSettings(
     engine.vector([0, 0, 0]),
     engine.rotation(Y_TO_Z),

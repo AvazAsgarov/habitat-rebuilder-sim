@@ -12,6 +12,8 @@ import type { Engine } from './engine';
 const TOUCHING_GAP = 0.0002;
 /** Surfaces that slide faster than this use the sliding friction, all others the static one. */
 const SLIDING_SPEED = 0.02;
+/** Contacts steeper than this count as pressing down. */
+const PRESSING_DOWN = 0.7;
 /** Room for this many bodies in the number that stands for a pair. */
 const PAIR_BASE = 1024;
 
@@ -85,11 +87,14 @@ export class ContactWatcher {
       materialAt(b, manifold.mSubShapeID2, manifold),
     );
     settings.mCombinedFriction = slides(a, b, manifold) ? friction.sliding : friction.static;
-    if (b.pieceMassScale !== 1) {
+    if (a.pieceMassScale === 1 && b.pieceMassScale === 1) return;
+    // The normal points from a to b.
+    const upwards = manifold.mWorldSpaceNormal.GetY();
+    if (scales(b, upwards)) {
       settings.mInvMassScale1 = b.pieceMassScale;
       settings.mInvInertiaScale1 = b.pieceMassScale;
     }
-    if (a.pieceMassScale !== 1) {
+    if (scales(a, -upwards)) {
       settings.mInvMassScale2 = a.pieceMassScale;
       settings.mInvInertiaScale2 = a.pieceMassScale;
     }
@@ -117,6 +122,10 @@ function touches(manifold: Jolt.ContactManifold): boolean {
   }
   return false;
 }
+
+/** `above` is 1 when the body lies on top of the other one, -1 when it is under it. */
+const scales = (body: SimBody, above: number): boolean =>
+  body.pieceMassScale !== 1 && (!body.scalesOnlyBelow || above > PRESSING_DOWN);
 
 function materialAt(
   { surface }: SimBody,

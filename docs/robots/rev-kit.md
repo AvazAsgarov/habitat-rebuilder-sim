@@ -46,7 +46,7 @@ Two HD Hex drive motors at 20:1 on 90 mm wheels, robot mass about 6 kg (estimate
 | Top speed, no load | 1.49 m/s | computed |
 | Top speed, loaded | 1.2-1.3 m/s | computed on estimated mass |
 | Acceleration for a beginner | 3-4 m/s2 | estimate |
-| Turn rate in place | 3-5 rad/s | estimate |
+| Turn rate in place, grip wheels in front and omni wheels behind | 5 rad/s at full power | simulated |
 | Speed up a 30 deg slope at 6 kg | 0.9 m/s | computed |
 | Wheel friction needed for a 30 deg slope | 0.58 | computed; the 13 mm toe needs more for a moment |
 

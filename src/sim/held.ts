@@ -16,7 +16,7 @@ export function heldPieces(
   const isPiece = (body: SimBody): boolean => body.layer === LAYER.piece;
   const touching = (piece: SimBody): SimBody[] => neighbours.get(piece) ?? [];
   const isLyingSomewhere = (piece: SimBody): boolean =>
-    touching(piece).some((body) => body.layer === LAYER.fixed);
+    touching(piece).some((body) => body.layer <= LAYER.fixed);
   const isGripped = (piece: SimBody): boolean =>
     touching(piece).filter((body) => fingers.has(body)).length > 1;
   const isCarried = (piece: SimBody): boolean =>

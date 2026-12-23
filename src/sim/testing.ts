@@ -94,8 +94,8 @@ export class Pilot {
   private turn(heading: () => number): void {
     this.until(6, () => {
       const error = wrapAngle(heading() - headingOf(this.robot.rotation));
-      // Four grip wheels only begin to slide sideways, and so to turn, at a third of full power.
-      const turn = Math.sign(error) * clamp(0.37 + 0.6 * Math.abs(error), 0, 0.8);
+      // Below 0.06 the motors cannot overcome friction.
+      const turn = Math.sign(error) * clamp(0.08 + 0.4 * Math.abs(error), 0, 0.5);
       return Math.abs(error) < 0.003 ? null : [0, turn];
     });
     this.wait(0.2);

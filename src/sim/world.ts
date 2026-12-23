@@ -71,14 +71,16 @@ export class PhysicsWorld implements World {
     this.returnStrays();
     for (const robot of this.robots) {
       robot.control(commands[robot.team] ?? null, this.dt);
-      const { frame, bodies } = robot.body;
+      const { frame, bodies, treads } = robot.body;
       if (isTurning(frame)) {
-        bendPaths(this.engine, frame, [...bodies, ...this.heldBy(robot)], this.dt);
+        const along = [...bodies, ...treads.values(), ...this.heldBy(robot)];
+        bendPaths(this.engine, frame, along, this.dt);
       }
     }
     slowRolling(this.engine, this.pieces, this.dt);
     this.contacts.begin();
     this.engine.step(this.dt);
+    for (const { body } of this.robots) body.centreTreads();
     this.tick += 1;
     for (const robot of this.robots) {
       if (Math.abs(robot.body.frame.position[2] - BUMPER.centerZ) < BUMPER_NEAR) robot.updateBank();

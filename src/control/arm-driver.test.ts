@@ -62,16 +62,15 @@ describe('driving', () => {
   });
 
   test('left turns left, back drives back, opposite keys cancel out', () => {
-    expect(keyboard('medium').hold(1, 'left')).toMatchObject({ forward: 0, turn: 1 });
-    expect(keyboard('medium').hold(1, 'back', 'right')).toMatchObject({ forward: -1, turn: -1 });
+    expect(keyboard('medium').hold(1, 'left')).toMatchObject({ forward: 0, turn: 0.5 });
+    expect(keyboard('medium').hold(1, 'back', 'right')).toMatchObject({ forward: -1, turn: -0.5 });
     expect(keyboard('medium').hold(1, 'forward', 'back')).toMatchObject({ forward: 0 });
   });
 
-  test('slow drives and turns at about a third of the speed', () => {
+  test('slow drives at a fifth of the speed and turns gently', () => {
     const command = keyboard('medium').hold(1, 'forward', 'left', 'slow');
-    expect(command.forward).toBeCloseTo(0.35, 5);
-    // Below 0.4 the wheels do not slip sideways and the robot would not turn at all.
-    expect(command.turn).toBeCloseTo(0.55, 5);
+    expect(command.forward).toBeCloseTo(0.2, 5);
+    expect(command.turn).toBeCloseTo(0.15, 5);
   });
 });
 
@@ -91,7 +90,7 @@ describe('steering help', () => {
   });
 
   test('the player always wins', () => {
-    expect(keyboard('easy', 85).hold(1, 'forward', 'right').turn).toBe(-1);
+    expect(keyboard('easy', 85).hold(1, 'forward', 'right').turn).toBe(-0.5);
     expect(keyboard('easy', 85).hold(1, 'forward', 'right', 'left').turn).toBe(0);
   });
 

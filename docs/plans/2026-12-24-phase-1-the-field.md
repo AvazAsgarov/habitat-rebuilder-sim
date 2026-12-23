@@ -36,7 +36,7 @@ Tests:
 - [ ] The Class Bot Plus picks up a block from the mat, lifts it, turns once on the spot, and still holds it; the same for a cone.
 - [ ] It builds a whole tree in a container by commands alone, starting from pieces placed in front of it.
 - [ ] It crosses the bumper from both sides, empty and with a held cone, at full and half speed; the frame never touches the bumper.
-- [ ] Top speed is within 5 % of theory; it turns on the spot at 120 to 260 deg/s.
+- [ ] Top speed is within 5 % of theory; with the turn key held it turns on the spot at 120 to 260 deg/s.
 - [ ] In every pose the pads settle within 4 mm of the height the pose asks for.
 - [ ] Standing on a block lifts the robot instead of sinking through it.
 - [ ] At the start every part is inside the 0.508 m cube.

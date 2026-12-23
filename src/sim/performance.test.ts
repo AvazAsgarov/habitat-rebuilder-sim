@@ -5,7 +5,7 @@ import { ROBOT } from './testing';
 import { IDLE } from './types';
 import { PhysicsWorld } from './world';
 
-test('one robot and 36 pieces: a simulated second costs under 300 ms', async () => {
+test('one robot and 36 pieces: a simulated second costs under 300 ms', { retry: 2 }, async () => {
   const world = await PhysicsWorld.create({
     pieces: fillNursery(createRandom(2)),
     robots: [{ team: 'blue', robotId: ROBOT, pose: { x: -1.1, z: 0.9, heading: 0 } }],

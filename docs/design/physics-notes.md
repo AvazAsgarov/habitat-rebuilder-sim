@@ -32,17 +32,30 @@ Jolt was the only one that passed every test after tuning, and the only one that
 
 | What | Why | Effect |
 |---|---|---|
-| A foam piece counts as heavier only in its contact with a robot's frame or wheels (inverse mass x 0.02) | A robot thousands of times heavier would otherwise sink through it | Driving over a block lifts the robot, as it should. Claw contacts are not changed |
+| A foam piece counts as 0.25 kg in its contact with a robot's frame or wheels, and wherever a robot presses it down | A robot thousands of times heavier would otherwise push it through the mat | Driving over a block lifts the robot, as it should. A claw that grips or carries a piece feels its real mass |
+| An omni wheel is two bodies: a tread that only meets the floor and slides along its axle, and a hub that meets pieces and walls | The engine knows friction in all directions only | The tread is put back on its axle after every step. Its rollers drag with 4 % of the weight (estimate) |
+| A turning robot and what it holds are shifted along their curved path | The engine moves everything straight ahead for one step | Without it a held cone creeps out of the claw after a few turns |
+| Lying pieces roll with a resistance of 20 rad/s2 | The engine has no rolling resistance | A fallen cone stops instead of rolling around for the whole match |
+| Walls, mat and containers are thicker on the side nobody sees | A fast piece could jump through a thin wall within one step | None that a player can see |
+| Pieces are never faster than 8 m/s | Foam this light cannot fall faster through air | None in normal play |
 | Each wheel has 1 mm of springy travel | Stands in for soft tyres and the foam mat | Without it the robot turns at less than half the right speed |
 | Foam does not dent | Too costly to simulate | The claw's force is limited instead |
-| No air drag | Small at these speeds | Falling and thrown pieces behave slightly too lively |
+| No other air drag | Small at these speeds | Falling and thrown pieces behave slightly too lively |
 
-## Still to check in phase 1
+## Measured in the finished simulator
 
-- Stacks and the claw with the exact pieces: 2.0 g block, 4.2 g cone with a 5 mm rounded tip. The tests used 2.5-7 g and a sharp tip.
-- The claw and the frame correction together in one scene.
-- Physics and drawing running at the same time, on this laptop and a weaker one.
-- Firefox and Safari.
+| What | Result |
+|---|---|
+| Trees with the exact pieces (2.0 g block, 4.2 g cone with a rounded tip) | 10 of 10 stand for 10 s |
+| Bumper, both directions, full and half speed, empty and with a cone | always crosses; the frame stays at least 10 mm clear |
+| Four minutes of random full-power driving among 36 pieces | nothing leaves the field, nothing sinks into the mat |
+| Slip of a held cone in ten seconds of spinning at full power | about 20 mm down; a block stays within 1 mm |
+| Computing time per simulated second, one robot and 36 pieces | about 60 ms |
+
+## Not checked yet
+
+- Friction and foam values against the real pieces and the real mat.
+- A weaker laptop, Firefox and Safari.
 
 ## Drawing
 

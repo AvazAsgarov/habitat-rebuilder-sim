@@ -106,7 +106,14 @@ export function sliderJoint(
   };
 }
 
-/** Lets a wheel turn about z and spring a little up and down; everything else is rigid. */
+/** Drag of an omni wheel's rollers, as a share of the weight on it (estimate). */
+const ROLLER_DRAG = 0.04;
+
+/**
+ * Lets a wheel turn about z and spring a little up and down; everything else is rigid. The tread of
+ * an omni wheel also moves along its axle: it stays where it grips the floor while the robot slides
+ * past, and `RobotBodies.centreTreads` puts it back under the robot after every step.
+ */
 export function wheelJoint(
   engine: Engine,
   frame: SimBody,
@@ -114,6 +121,7 @@ export function wheelJoint(
   at: Vec3,
   /** Kilograms of the robot that rest on this wheel. */
   load: number,
+  slidesSideways: boolean,
 ): EngineJoint {
   const { jolt, system } = engine;
   const settings = new jolt.SixDOFConstraintSettings();
@@ -123,7 +131,13 @@ export function wheelJoint(
   const upDown = jolt.SixDOFConstraintSettings_EAxis_TranslationY;
   const axle = jolt.SixDOFConstraintSettings_EAxis_RotationZ;
   settings.MakeFixedAxis(jolt.SixDOFConstraintSettings_EAxis_TranslationX);
-  settings.MakeFixedAxis(jolt.SixDOFConstraintSettings_EAxis_TranslationZ);
+  const sideways = jolt.SixDOFConstraintSettings_EAxis_TranslationZ;
+  if (slidesSideways) {
+    settings.MakeFreeAxis(sideways);
+    settings.set_mMaxFriction(sideways, ROLLER_DRAG * load * GRAVITY);
+  } else {
+    settings.MakeFixedAxis(sideways);
+  }
   settings.MakeFixedAxis(jolt.SixDOFConstraintSettings_EAxis_RotationX);
   settings.MakeFixedAxis(jolt.SixDOFConstraintSettings_EAxis_RotationY);
   settings.MakeFreeAxis(axle);

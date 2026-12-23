@@ -19,11 +19,18 @@ const MANIFOLD_TOLERANCE = 0.0005;
 const BOUNCE_FROM_SPEED = 0.2;
 const MAX_SPIN = 300;
 
-/** Who collides with whom: a robot never with itself, fixed things never with each other. */
-export const LAYER = { fixed: 0, piece: 1, blue: 2, red: 3 } as const;
+/**
+ * Who collides with whom: a robot never with itself, fixed things never with each other. The ground
+ * is the mat and the bumper; the tread of an omni wheel touches nothing else.
+ */
+export const LAYER = { ground: 0, fixed: 1, piece: 2, blue: 3, red: 4, tread: 5 } as const;
 export type Layer = (typeof LAYER)[keyof typeof LAYER];
-const LAYER_COUNT = 4;
+const LAYER_COUNT = 6;
 const COLLIDING: readonly (readonly [Layer, Layer])[] = [
+  [LAYER.ground, LAYER.piece],
+  [LAYER.ground, LAYER.blue],
+  [LAYER.ground, LAYER.red],
+  [LAYER.ground, LAYER.tread],
   [LAYER.fixed, LAYER.piece],
   [LAYER.fixed, LAYER.blue],
   [LAYER.fixed, LAYER.red],
@@ -205,7 +212,7 @@ function createCore(jolt: JoltModule): Jolt.JoltInterface {
   const moving = new jolt.BroadPhaseLayer(1);
   const phases = new jolt.BroadPhaseLayerInterfaceTable(LAYER_COUNT, 2);
   for (const layer of Object.values(LAYER)) {
-    phases.MapObjectToBroadPhaseLayer(layer, layer === LAYER.fixed ? still : moving);
+    phases.MapObjectToBroadPhaseLayer(layer, layer <= LAYER.fixed ? still : moving);
   }
   const settings = new jolt.JoltSettings();
   settings.mMaxBodies = 256;

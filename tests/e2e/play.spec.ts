@@ -2,8 +2,16 @@ import { expect, test, type Page } from '@playwright/test';
 
 const problems: string[] = [];
 
-test.beforeEach(({ page }) => {
+test.beforeEach(async ({ page }) => {
   problems.length = 0;
+  if (process.env.CI) {
+    await page.addInitScript(() => {
+      const settings = JSON.stringify({ version: 1, data: { quality: 'fast' } });
+      if (!localStorage.getItem('habitat-rebuilder:settings')) {
+        localStorage.setItem('habitat-rebuilder:settings', settings);
+      }
+    });
+  }
   page.on('pageerror', (error) => problems.push(error.message));
   page.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
 });

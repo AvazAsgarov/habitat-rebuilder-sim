@@ -9,7 +9,6 @@ import type { Collider, Part, Pose, RobotDefinition, Wheel } from './types';
 const UNDERSIDE = 0.0535;
 const WHEELBASE = 0.273;
 const TRACK = 0.37;
-const GRIP_WHEEL_WIDTH = 0.025;
 
 const PIVOT: Vec3 = [0.02, 0.27, 0];
 const ARM_LENGTH = 0.3;
@@ -63,8 +62,14 @@ function jaw(side: 'left' | 'right'): Part {
   };
 }
 
+/**
+ * Grip wheels in front, omni wheels behind: the robot then turns about its front axle, close to the
+ * claw, and small corrections move the claw only a little. Four grip wheels would drag each other
+ * sideways: short key taps would do nothing and longer ones turn too far.
+ */
 const wheel = (end: 'front' | 'rear', side: 'left' | 'right'): Wheel => ({
   id: `wheel-${end}-${side}`,
+  type: end === 'front' ? 'grip' : 'omni',
   side,
   at: [
     ((end === 'front' ? 1 : -1) * WHEELBASE) / 2,
@@ -72,8 +77,7 @@ const wheel = (end: 'front' | 'rear', side: 'left' | 'right'): Wheel => ({
     ((side === 'left' ? -1 : 1) * TRACK) / 2,
   ],
   radius: WHEEL.radius,
-  width: GRIP_WHEEL_WIDTH,
-  mass: 0.088,
+  ...WHEEL[end === 'front' ? 'grip' : 'omni'],
 });
 
 export const classBotPlus: RobotDefinition = {

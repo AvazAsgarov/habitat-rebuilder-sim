@@ -36,6 +36,8 @@ export interface Part {
 
 export interface Wheel {
   readonly id: string;
+  /** An omni wheel drives like a grip wheel, but its rollers let it slide sideways. */
+  readonly type: 'grip' | 'omni';
   readonly side: 'left' | 'right';
   /** Centre of the wheel in the robot frame; it turns about z. */
   readonly at: Vec3;

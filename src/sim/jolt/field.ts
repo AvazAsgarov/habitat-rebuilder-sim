@@ -36,7 +36,7 @@ function addMat(engine: Engine): void {
   engine.add({
     ref: 'mat',
     shape: box(engine, [side, MAT_DEPTH, side]),
-    layer: LAYER.fixed,
+    layer: LAYER.ground,
     surface: 'mat',
     position: [0, -MAT_DEPTH / 2, 0],
   });
@@ -71,7 +71,7 @@ function addBumper(engine: Engine): void {
         BUMPER_PROFILE.map(([offset, height]): Vec3 => [x, height, offset]),
       ),
     ),
-    layer: LAYER.fixed,
+    layer: LAYER.ground,
     // The yellow lid is the whole flat top.
     surface: (_, height) => (height > BUMPER.height - 0.0005 ? 'lid' : 'rubber'),
     position: [0, 0, BUMPER.centerZ],

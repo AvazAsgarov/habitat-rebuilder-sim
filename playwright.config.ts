@@ -2,12 +2,13 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  timeout: 60_000,
+  timeout: process.env.CI ? 180_000 : 60_000,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: 'http://localhost:4173',
-    viewport: { width: 1280, height: 720 },
+    // GitHub's machines have no graphics card: every pixel is drawn by the processor.
+    viewport: process.env.CI ? { width: 640, height: 360 } : { width: 1280, height: 720 },
     // Locally the installed Chrome; on GitHub the Chromium that Playwright downloads.
     channel: process.env.CI ? undefined : 'chrome',
     launchOptions: { args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] },

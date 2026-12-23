@@ -1,11 +1,11 @@
 /** Builds any robot definition out of engine bodies, joints and motors. */
 import type Jolt from 'jolt-physics/wasm';
-import { dot, rotate, sub, type Transform } from '../../shared/math';
+import { add, dot, rotate, scale, sub, type Transform } from '../../shared/math';
 import type { Joint, Part, RobotDefinition, Wheel } from '../../robots/types';
 import type { Team } from '../../spec/field';
 import { partTransforms, type JointValues } from '../robot/kinematics';
 import type { MotorOrder } from '../robot/motor';
-import { compose, inverse } from '../transform';
+import { apply, compose, inverse } from '../transform';
 import type { SimBody } from './body';
 import { LAYER, type Engine } from './engine';
 import { hingeJoint, sliderJoint, wheelJoint, type EngineJoint } from './joints';
@@ -17,6 +17,8 @@ import { partShape, partSurface, wheelShape } from './shapes';
  */
 const PIECE_MASS_UNDER_ROBOT = 0.25;
 const LIGHTEST_PIECE = 0.002;
+/** The hub of an omni wheel is this much smaller, so that only its tread touches the floor. */
+const HUB_INSET = 0.002;
 
 export interface Reading {
   readonly position: number;
@@ -27,9 +29,15 @@ export class RobotBodies {
   /** The frame first, then the other parts and the wheels, in the order of the definition. */
   readonly bodies: readonly SimBody[];
   readonly wheels: readonly SimBody[];
+  /**
+   * The part of an omni wheel that rolls on the floor. The wheel itself stays on its axle and meets
+   * pieces and walls: a tread that slides sideways under the robot would jump into them.
+   */
+  readonly treads: ReadonlyMap<number, SimBody>;
   private readonly parts = new Map<string, SimBody>();
   private readonly joints = new Map<string, EngineJoint>();
   private readonly wheelJoints: readonly EngineJoint[];
+  private readonly treadJoints: ReadonlyMap<number, EngineJoint>;
 
   /** The robot is built at the origin with every joint at zero; `place` puts it where it starts. */
   constructor(
@@ -47,25 +55,45 @@ export class RobotBodies {
         surface: partSurface(part),
         position: part.at,
         mass: part.mass,
-        ...(part.role === 'drivetrain' ? { pieceMassScale } : {}),
+        pieceMassScale,
+        scalesOnlyBelow: part.role !== 'drivetrain',
       });
     const addWheel = (wheel: Wheel): SimBody =>
       engine.add({
         ref: `robot:${team}:drivetrain`,
-        shape: wheelShape(engine, wheel),
+        shape: wheelShape(engine, isOmni(wheel) ? hubOf(wheel) : wheel),
         layer,
         surface: 'wheel',
         position: wheel.at,
-        mass: wheel.mass,
+        mass: isOmni(wheel) ? wheel.mass / 2 : wheel.mass,
         pieceMassScale,
+      });
+    const addTread = (wheel: Wheel): SimBody =>
+      engine.add({
+        ref: `robot:${team}:drivetrain`,
+        shape: wheelShape(engine, wheel),
+        layer: LAYER.tread,
+        surface: 'wheel',
+        position: wheel.at,
+        mass: wheel.mass / 2,
       });
     for (const part of definition.parts) this.parts.set(part.id, addPart(part));
     this.wheels = definition.wheels.map(addWheel);
     this.bodies = [...this.parts.values(), ...this.wheels];
+    const omnis = definition.wheels.flatMap((wheel, i) =>
+      isOmni(wheel) ? [[i, wheel] as const] : [],
+    );
+    this.treads = new Map(omnis.map(([i, wheel]) => [i, addTread(wheel)]));
 
     const load = totalMass(definition) / definition.wheels.length;
     this.wheelJoints = definition.wheels.map((wheel, i) =>
-      wheelJoint(engine, this.frame, this.wheels[i]!, wheel.at, load),
+      wheelJoint(engine, this.frame, this.wheels[i]!, wheel.at, load, false),
+    );
+    this.treadJoints = new Map(
+      omnis.map(([i, { at }]) => [
+        i,
+        wheelJoint(engine, this.frame, this.treads.get(i)!, at, load, true),
+      ]),
     );
     for (const joint of definition.joints) this.joints.set(joint.id, this.addJoint(joint));
   }
@@ -84,19 +112,33 @@ export class RobotBodies {
     for (const [id, transform] of partTransforms(definition, joints)) {
       engine.place(this.part(id), compose(robot, transform));
     }
-    definition.wheels.forEach((wheel, i) =>
-      engine.place(this.wheels[i]!, compose(robot, { position: wheel.at, rotation: [0, 0, 0, 1] })),
-    );
+    definition.wheels.forEach((wheel, i) => {
+      const place = compose(robot, { position: wheel.at, rotation: [0, 0, 0, 1] });
+      engine.place(this.wheels[i]!, place);
+      const tread = this.treads.get(i);
+      if (tread) engine.place(tread, place);
+    });
     this.forgetForces();
   }
 
   /** Carries the robot and some pieces to another place as one rigid thing, at rest. */
   carry(to: Transform, pieces: readonly SimBody[]): void {
     const move = compose(to, inverse(this.transform));
-    for (const body of [...this.bodies, ...pieces]) {
+    for (const body of [...this.bodies, ...this.treads.values(), ...pieces]) {
       this.engine.place(body, compose(move, body.transform));
     }
     this.forgetForces();
+  }
+
+  /** Puts the treads back on their axles after a step in which the robot slid past them. */
+  centreTreads(): void {
+    const robot = this.transform;
+    const axle = rotate(robot.rotation, [0, 0, 1]);
+    for (const [i, tread] of this.treads) {
+      const { position } = tread;
+      const offset = dot(sub(apply(robot, this.definition.wheels[i]!.at), position), axle);
+      this.engine.move(tread, add(position, scale(axle, offset)));
+    }
   }
 
   /** The robot frame: on the floor under the middle of the robot when it stands flat. */
@@ -120,7 +162,8 @@ export class RobotBodies {
   /** Turning speed of a wheel against the frame, positive when it drives forward. */
   wheelSpeed(index: number): number {
     const axle = rotate(this.frame.rotation, [0, 0, -1]);
-    return dot(sub(this.wheels[index]!.spin, this.frame.spin), axle);
+    const rolling = this.treads.get(index) ?? this.wheels[index]!;
+    return dot(sub(rolling.spin, this.frame.spin), axle);
   }
 
   driveJoint(id: string, order: MotorOrder): void {
@@ -129,7 +172,13 @@ export class RobotBodies {
 
   driveWheel(index: number, order: MotorOrder): void {
     this.engine.refreshContacts(this.wheels[index]!);
-    this.wheelJoints[index]!.drive(order);
+    const tread = this.treads.get(index);
+    if (!tread) return this.wheelJoints[index]!.drive(order);
+    this.engine.refreshContacts(tread);
+    this.treadJoints.get(index)!.drive(order);
+    // The hub turns with its tread, with all the torque the motor could give.
+    const limit = this.definition.driveMotor.stallTorque;
+    this.wheelJoints[index]!.drive({ speed: this.wheelSpeed(index), limit });
   }
 
   /** Pulls a gripper joint towards a position like a spring. */
@@ -158,11 +207,16 @@ export class RobotBodies {
   }
 
   private forgetForces(): void {
-    for (const joint of [...this.wheelJoints, ...this.joints.values()]) {
+    const joints = [this.wheelJoints, this.treadJoints.values(), this.joints.values()];
+    for (const joint of joints.flatMap((some) => [...some])) {
       (joint.native as Jolt.Constraint).ResetWarmStart();
     }
   }
 }
+
+const isOmni = (wheel: Wheel): boolean => wheel.type === 'omni';
+
+const hubOf = ({ radius, width }: Wheel) => ({ radius: radius - HUB_INSET, width });
 
 export const totalMass = (robot: RobotDefinition): number =>
   [...robot.parts, ...robot.wheels].reduce((sum, { mass }) => sum + mass, 0);

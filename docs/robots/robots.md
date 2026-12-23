@@ -7,12 +7,14 @@ Three designs a beginner team could build from the [REV kit](rev-kit.md). They e
 | Item | Value |
 |---|---|
 | Layout | Extrusion Chain Drivetrain: 4 driven wheels, frame above the axles |
-| Wheels | 90 mm, four grip wheels |
+| Wheels | 90 mm: two grip wheels in front, two omni wheels behind |
 | Wheelbase | 273 mm |
 | Underside | 53.5 mm above the floor |
 | Drive | one HD Hex motor per side, 18.93:1 |
 | Frame | side rails shortened to about 380 mm, so the robot with its mechanism folded starts inside the 508 mm cube |
 | Mass | about 6 kg with mechanism, hub and battery (estimate) |
+
+**Why omni wheels behind?** Four grip wheels drag each other sideways when the robot turns. In the simulator a short tap on the turn key then did nothing, and a slightly longer one turned the robot 15 degrees at once. With two omni wheels behind, the robot turns around its front axle, close to the claw, and answers small taps with small turns. Both kinds of wheel are in the kit, so a real team can try the same comparison.
 
 On the bumper this chassis has about 11 mm to spare by a simple 2D check. Anything fixed under the frame between the wheels should stay above 50 mm.
 
@@ -27,6 +29,15 @@ On the bumper this chassis has about 11 mm to spare by a simple 2D check. Anythi
 | Motors and servos | 3 motors, 2 servos |
 | Pieces per trip | 1 |
 | Prediction | easiest to understand and drive, most trips |
+
+Measured in the simulator on 2026-12-24:
+
+| What | Result |
+|---|---|
+| Top speed | 1.49 m/s |
+| Turning with the key held | about 195 deg/s (the program limits it to half power) |
+| A 0.1 s tap in slow mode | turns about 2 deg, or drives about 1 cm |
+| Best possible solo match | 4 trees, 560 points with trees worth 140: a test program that presses the same keys as a student, but never hesitates, did it in 6 matches out of 6 |
 
 ## Tree Lifter
 

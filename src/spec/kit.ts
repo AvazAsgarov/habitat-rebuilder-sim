@@ -29,7 +29,12 @@ export const ARM_MOTOR = geared(CORE_HEX, 125 / 45, 0.9);
 /** Smart Robot Servo on the Control Hub's 5 V. */
 export const SERVO = { speed: degrees(60) / 0.165, stallTorque: 1.1, range: degrees(270) } as const;
 
-export const WHEEL = { radius: 0.045, tractionWidth: 0.015, omniWidth: 0.015, mass: 0.06 } as const;
+/** Both wheels are 90 mm; the omni wheel's rollers let it slide sideways. */
+export const WHEEL = {
+  radius: 0.045,
+  grip: { width: 0.025, mass: 0.088 },
+  omni: { width: 0.015, mass: 0.0655 },
+} as const;
 /** The battery's fuse. */
 export const FUSE_CURRENT = 20;
 /** Largest starting size, a cube. */
