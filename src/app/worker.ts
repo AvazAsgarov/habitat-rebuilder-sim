@@ -1,0 +1,88 @@
+/**
+ * Runs the match next to the page, so that heavy physics never holds up the picture. The page sends
+ * one input message per picture; each one advances the match by the time that has passed.
+ */
+import wasmUrl from 'jolt-physics/jolt-physics.wasm.wasm?url';
+import { Session } from '../modes';
+import type { SessionOptions } from '../modes/types';
+import { createWorld } from '../sim';
+import type { WorldSetup } from '../sim/types';
+import { Pacer } from './pacer';
+import type { FromWorker, ToWorker } from './protocol';
+
+declare const self: DedicatedWorkerGlobalScope;
+
+const RATE = 120;
+const pacer = new Pacer(RATE);
+let session: Session | null = null;
+let paused = false;
+/** Counts the starts, so that a slow start that was cancelled does not come back. */
+let generation = 0;
+let stepMs = 0;
+
+const send = (message: FromWorker): void => self.postMessage(message);
+
+function stop(): void {
+  generation += 1;
+  session?.dispose();
+  session = null;
+}
+
+async function start(options: SessionOptions): Promise<void> {
+  stop();
+  const mine = generation;
+  let setup: WorldSetup | null = null;
+  const next = await Session.create(options, (wanted) => {
+    setup = wanted;
+    return createWorld(wanted, { rate: RATE, wasmUrl });
+  });
+  if (mine !== generation) {
+    next.dispose();
+    return;
+  }
+  session = next;
+  paused = false;
+  pacer.reset();
+  send({ type: 'ready', setup: setup!, options });
+}
+
+function advance(held: readonly string[], pressed: readonly string[]): void {
+  if (!session || paused) return;
+  session.setInput({ held: new Set(held), pressed: new Set(pressed) } as Parameters<
+    Session['setInput']
+  >[0]);
+  const steps = pacer.due(performance.now());
+  if (steps > 0) {
+    const before = performance.now();
+    for (let i = 0; i < steps; i++) session.step();
+    stepMs += ((performance.now() - before) / steps - stepMs) * 0.1;
+  }
+  const update = session.update();
+  send({ type: 'update', update, stepMs });
+  if (update.result) stop();
+}
+
+async function handle(message: ToWorker): Promise<void> {
+  switch (message.type) {
+    case 'start':
+      return start(message.options);
+    case 'input':
+      return advance(message.held, message.pressed);
+    case 'pause':
+      paused = message.paused;
+      return pacer.reset();
+    case 'rescue':
+      return session?.rescue();
+    case 'finish':
+      return session?.finish();
+    case 'stop':
+      return stop();
+  }
+}
+
+self.onmessage = (event: MessageEvent<ToWorker>) => {
+  handle(event.data).catch((error: unknown) => {
+    stop();
+    send({ type: 'error', message: error instanceof Error ? error.message : String(error) });
+  });
+};
