@@ -1,0 +1,91 @@
+import { expect, test } from 'vitest';
+import { getRobot } from '../robots';
+import { conjugate, headingOf, rotate, sub, tiltAngle, wrapAngle } from '../shared/math';
+import { Pilot, ROBOT, standing, touches } from './testing';
+import { PhysicsWorld } from './world';
+
+const HALF_TURN = Math.PI / 2;
+
+test.each(['block', 'cone'] as const)(
+  'picks up a %s from the mat, turns once on the spot and still holds it',
+  async (kind) => {
+    const world = await PhysicsWorld.create({
+      // A little beside the middle of the claw, as a player would leave it.
+      pieces: [standing(kind, -1 + 0.312, 0.806)],
+      robots: [{ team: 'blue', robotId: ROBOT, pose: { x: -1, z: 0.8, heading: 0 } }],
+    });
+    const pilot = new Pilot(world);
+    const piece = () => world.observe().pieces[0]!;
+    /** Where the piece is as seen from the claw. */
+    const offset = () => {
+      const { rotation, toolPoint } = pilot.robot;
+      return rotate(conjugate(rotation), sub(piece().position, toolPoint));
+    };
+    pilot.goTo(kind === 'block' ? 'pickup-block' : 'pickup-cone');
+    expect(piece().position[0]).toBeCloseTo(-1 + 0.312, 3);
+    pilot.setGrip(true);
+    const { joints } = pilot.robot;
+    expect(joints['jaw-left']!.position).toBeCloseTo(joints['jaw-right']!.position, 3);
+    pilot.goTo('carry');
+    const lifted = piece().position[1];
+    expect(lifted).toBeGreaterThan(0.19);
+    const before = offset();
+
+    let turned = 0;
+    for (let last = headingOf(pilot.robot.rotation); turned < 4 * HALF_TURN;) {
+      pilot.step(0, 1);
+      const now = headingOf(pilot.robot.rotation);
+      turned += wrapAngle(now - last);
+      last = now;
+    }
+    pilot.wait(0.5);
+    expect(Math.hypot(...sub(offset(), before))).toBeLessThan(0.005);
+    expect(tiltAngle(piece().rotation)).toBeLessThan(0.05);
+    expect(touches(world, 'piece:0', 'robot:blue:mechanism')).toBe(true);
+
+    pilot.goTo(kind === 'block' ? 'pickup-block' : 'pickup-cone');
+    pilot.setGrip(false);
+    pilot.goTo('carry');
+    expect(touches(world, 'piece:0', 'mat')).toBe(true);
+    // The engine lets a piece sink in by 0.5 mm, also on one side only.
+    expect(tiltAngle(piece().rotation)).toBeLessThan(0.017);
+    world.dispose();
+  },
+);
+
+test.each(['block', 'cone'] as const)(
+  'a %s stays in the claw for five fast turns',
+  async (kind) => {
+    const world = await PhysicsWorld.create({
+      pieces: [standing(kind, -1 + 0.309, 0.8)],
+      robots: [{ team: 'blue', robotId: ROBOT, pose: { x: -1, z: 0.8, heading: 0 } }],
+    });
+    const pilot = new Pilot(world);
+    pilot.goTo(kind === 'block' ? 'pickup-block' : 'pickup-cone');
+    pilot.setGrip(true);
+    pilot.goTo('carry');
+    const height = world.observe().pieces[0]!.position[1];
+    pilot.drive(9.5, 0, 1);
+    const { position, rotation } = world.observe().pieces[0]!;
+    expect(Math.abs(position[1] - height)).toBeLessThan(0.025);
+    expect(tiltAngle(rotation)).toBeLessThan(0.1);
+    world.dispose();
+  },
+);
+
+test('the fingers squeeze with their servo strength and no more', async () => {
+  const world = await PhysicsWorld.create({
+    pieces: [standing('block', -1 + 0.309, 0.8)],
+    robots: [{ team: 'blue', robotId: ROBOT, pose: { x: -1, z: 0.8, heading: 0 } }],
+  });
+  const pilot = new Pilot(world);
+  pilot.goTo('pickup-block');
+  pilot.setGrip(true);
+  const { gripper, joints } = getRobot(ROBOT);
+  const [joint] = joints.filter(({ id }) => id === gripper.joints[0]);
+  const strength = joint!.drive.type === 'servo' ? joint!.drive.strength : NaN;
+  const forces = world['robots'][0]!.body.fingerForces(1 / world.rate);
+  expect(forces).toHaveLength(2);
+  for (const force of forces) expect(force / strength).toBeCloseTo(1, 1);
+  world.dispose();
+});

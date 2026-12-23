@@ -1,0 +1,163 @@
+import { expect, test } from 'vitest';
+import { fromHeading, multiply, tiltAngle, type Transform, type Vec2 } from '../shared/math';
+import { BUMPER, insideRect, type Team } from '../spec/field';
+import { bankOf, rescueArea, type Bank } from './rescue';
+import { Pilot, ROBOT, run, standing, touches } from './testing';
+import { IDLE } from './types';
+import { PhysicsWorld } from './world';
+
+const NORTH = Math.PI / 2;
+const create = (x: number, z: number, heading: number, pieces: PhysicsWorld['setup']['pieces']) =>
+  PhysicsWorld.create({
+    pieces,
+    robots: [{ team: 'blue', robotId: ROBOT, pose: { x, z, heading } }],
+  });
+const robotOf = (world: PhysicsWorld) => world.observe().robots[0]!;
+
+/** Puts the robot somewhere it could only get to by accident. */
+function throwRobot(world: PhysicsWorld, to: Transform): void {
+  world['robots'][0]!.body.carry(to, []);
+}
+
+function expectStanding(world: PhysicsWorld, team: Team, bank: Bank): void {
+  const robot = world.observe().robots.find((candidate) => candidate.team === team)!;
+  expect(tiltAngle(robot.rotation)).toBeLessThan(0.02);
+  expect(Math.abs(robot.position[1])).toBeLessThan(0.003);
+  expect(Math.hypot(...robot.velocity)).toBeLessThan(0.01);
+  const area = rescueArea(team, bank);
+  for (const [x, z] of robot.footprint) expect(insideRect(area, x, z)).toBe(true);
+}
+
+test('takes 5 seconds, counts down, and the robot does not listen meanwhile', async () => {
+  const world = await create(-1, 0.8, 0, []);
+  run(world, 0.3, IDLE);
+  const start = robotOf(world).position;
+  expect(robotOf(world).rescueIn).toBeNull();
+  world.rescue('blue');
+  expect(robotOf(world).rescueIn).toBe(5);
+  run(world, 2, { ...IDLE, forward: 1 });
+  world.rescue('blue');
+  expect(robotOf(world).rescueIn).toBeCloseTo(3, 6);
+  run(world, 2.99, { ...IDLE, forward: 1 });
+  expect(robotOf(world).rescueIn).toBeGreaterThan(0);
+  expect(Math.abs(robotOf(world).position[0] - start[0])).toBeLessThan(0.002);
+  run(world, 1 / 60, { ...IDLE, forward: 1 });
+  expect(robotOf(world).rescueIn).toBeNull();
+  run(world, 0.5, { ...IDLE, forward: 1 });
+  expect(robotOf(world).position[0]).toBeGreaterThan(start[0] + 0.2);
+  world.dispose();
+});
+
+test.each(['cone', 'block'] as const)(
+  'on the bumper with a held %s costs nothing',
+  async (kind) => {
+    const z = BUMPER.centerZ + 0.75;
+    const world = await create(-1, z, NORTH, [standing(kind, -1, z - 0.309)]);
+    const pilot = new Pilot(world);
+    pilot.goTo(kind === 'block' ? 'pickup-block' : 'pickup-cone');
+    pilot.setGrip(true);
+    pilot.goTo('carry');
+    while (pilot.robot.position[2] > BUMPER.centerZ) pilot.step(0.5);
+    pilot.wait(0.3);
+    expect(bankOf(pilot.robot.footprint)).toBeNull();
+    world.rescue('blue');
+    pilot.wait(6);
+    expectStanding(world, 'blue', 'drivers');
+    expect(touches(world, 'piece:0', 'robot:blue:mechanism')).toBe(true);
+    expect(touches(world, 'piece:0', 'mat')).toBe(false);
+    expect(tiltAngle(world.observe().pieces[0]!.rotation)).toBeLessThan(0.1);
+    pilot.drive(1, 0, 1);
+    expect(touches(world, 'piece:0', 'mat')).toBe(false);
+    world.dispose();
+  },
+);
+
+test('never puts the robot on the far side of the bumper, wherever it gave up', async () => {
+  for (const [from, bank] of [
+    [1, 'drivers'],
+    [-1, 'containers'],
+  ] as const) {
+    const world = await create(-1, BUMPER.centerZ + from * 0.6, from * NORTH, []);
+    const pilot = new Pilot(world);
+    pilot.wait(0.3);
+    const before = world.save();
+    // Every 6 cm on the way over, up to the moment when the robot has left the bumper behind.
+    for (let way = 0.1; way < 1; way += 0.06) {
+      world.restore(before);
+      const start = pilot.robot.position[2];
+      while ((start - pilot.robot.position[2]) * from < way) pilot.step(0.6);
+      const crossed = bankOf(pilot.robot.footprint);
+      world.rescue('blue');
+      // The robot still rolls a little while its brakes work.
+      pilot.wait(1);
+      const stopped = bankOf(pilot.robot.footprint) ?? crossed;
+      pilot.wait(4.6);
+      expectStanding(world, 'blue', stopped ?? bank);
+    }
+    world.dispose();
+  }
+});
+
+test.each([
+  ['on its back', [Math.sin(1.4), 0, 0, Math.cos(1.4)]],
+  ['on its side', [Math.SQRT1_2, 0, 0, Math.SQRT1_2]],
+  ['on its nose', [0, 0, -Math.SQRT1_2, Math.SQRT1_2]],
+] as const)('a robot that lies %s stands on its wheels again', async (_, tipped) => {
+  const world = await create(-1, 0.9, 0.4, []);
+  run(world, 0.2, IDLE);
+  throwRobot(world, {
+    position: [-1, 0.4, 0.9],
+    rotation: multiply(fromHeading(0.4), [...tipped]),
+  });
+  run(world, 1, IDLE);
+  expect(tiltAngle(robotOf(world).rotation)).toBeGreaterThan(0.3);
+  world.rescue('blue');
+  run(world, 6, IDLE);
+  expectStanding(world, 'blue', 'drivers');
+  const start = robotOf(world).position;
+  run(world, 0.5, { ...IDLE, forward: 1 });
+  const { position } = robotOf(world);
+  expect(Math.hypot(position[0] - start[0], position[2] - start[2])).toBeGreaterThan(0.2);
+  world.dispose();
+});
+
+test('puts the robot down clear of loose pieces and of the other robot', async () => {
+  const z = 0.8;
+  const spots: Vec2[] = [];
+  for (let x = -1.45; x < -0.7; x += 0.15) spots.push([x, z], [x, z + 0.2]);
+  const world = await PhysicsWorld.create({
+    pieces: spots.map(([x, spotZ]) => standing('block', x, spotZ)),
+    robots: [
+      { team: 'blue', robotId: ROBOT, pose: { x: -1.1, z: BUMPER.centerZ + 0.05, heading: NORTH } },
+      { team: 'red', robotId: ROBOT, pose: { x: 1.1, z: BUMPER.centerZ + 0.05, heading: NORTH } },
+    ],
+  });
+  world.rescue('blue');
+  world.rescue('red');
+  for (let i = 0; i < 6 * 120; i++) world.step({});
+  expectStanding(world, 'blue', 'drivers');
+  expectStanding(world, 'red', 'drivers');
+  const { contacts, pieces } = world.observe();
+  expect(JSON.stringify(contacts)).not.toMatch(/piece:\d+","b":"robot/);
+  pieces.forEach(({ position }, id) => {
+    expect(Math.hypot(position[0] - spots[id]![0], position[2] - spots[id]![1])).toBeLessThan(0.01);
+  });
+  world.dispose();
+});
+
+test('from the nursery it goes back to its own lane', async () => {
+  const world = await create(-0.2, 0.9, 0, []);
+  run(world, 0.2, IDLE);
+  world.rescue('blue');
+  run(world, 5.5, IDLE);
+  expectStanding(world, 'blue', 'drivers');
+  world.dispose();
+});
+
+test('a team without a robot has nothing to rescue', async () => {
+  const world = await create(-1, 0.9, 0, []);
+  world.rescue('red');
+  run(world, 0.1, IDLE);
+  expect(robotOf(world).rescueIn).toBeNull();
+  world.dispose();
+});

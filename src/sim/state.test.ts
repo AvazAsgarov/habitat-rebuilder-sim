@@ -1,0 +1,106 @@
+import { expect, test } from 'vitest';
+import { createRandom } from '../shared/random';
+import { fillNursery } from './nursery';
+import { ROBOT, standing } from './testing';
+import { IDLE, type RobotCommand, type WorldSetup } from './types';
+import { PhysicsWorld } from './world';
+
+const SETUP: WorldSetup = {
+  pieces: [standing('cone', -0.7, 0.9), ...fillNursery(createRandom(5))].slice(0, 36),
+  robots: [{ team: 'blue', robotId: ROBOT, pose: { x: -1.05, z: 0.9, heading: 0 } }],
+};
+
+/** Drives into the pieces, grabs, turns and lets go, always the same way. */
+function command(tick: number): RobotCommand {
+  const phase = Math.floor(tick / 60) % 6;
+  return {
+    ...IDLE,
+    forward: [0.6, 0, -0.5, 0.8, 0, -0.3][phase]!,
+    turn: [0, 0, 0.6, 0.2, -0.7, 0][phase]!,
+    grip: phase >= 1 && phase < 5,
+    pose: tick % 360 === 0 ? 'pickup-cone' : tick % 360 === 120 ? 'carry' : null,
+  };
+}
+
+function play(world: PhysicsWorld, seconds: number): string {
+  for (let i = 0; i < seconds * world.rate; i++) {
+    const { tick } = world.observe();
+    if (tick === 700) world.rescue('blue');
+    world.step({ blue: command(tick) });
+  }
+  return JSON.stringify(world.observe());
+}
+
+test('the same setup and commands give the same final state', async () => {
+  const [one, two] = [await PhysicsWorld.create(SETUP), await PhysicsWorld.create(SETUP)];
+  const end = play(one, 14);
+  expect(play(two, 14)).toBe(end);
+  expect(end).not.toBe(play(one, 1));
+  one.dispose();
+  two.dispose();
+});
+
+test('a saved moment has the same future every time, also in the middle of a rescue', async () => {
+  const world = await PhysicsWorld.create(SETUP);
+  for (const seconds of [1.3, 5.2]) {
+    play(world, seconds);
+    const now = JSON.stringify(world.observe());
+    const saved = world.save();
+    const future = play(world, 5);
+    for (let again = 0; again < 2; again++) {
+      world.restore(saved);
+      expect(JSON.stringify(world.observe())).toBe(now);
+      expect(play(world, 5)).toBe(future);
+    }
+    world.restore(saved);
+    saved.release();
+  }
+  world.dispose();
+});
+
+test('several saved moments live side by side; a released one is refused', async () => {
+  const world = await PhysicsWorld.create(SETUP);
+  const first = world.save();
+  play(world, 1);
+  const second = world.save();
+  const later = JSON.stringify(world.observe());
+  world.restore(first);
+  expect(world.observe().tick).toBe(0);
+  world.restore(second);
+  expect(JSON.stringify(world.observe())).toBe(later);
+  first.release();
+  first.release();
+  expect(() => world.restore(first)).toThrow('released');
+  const other = await PhysicsWorld.create(SETUP);
+  expect(() => other.restore(second)).toThrow('another world');
+  other.dispose();
+  world.dispose();
+});
+
+test('worlds and saved moments give all their memory back', async () => {
+  const heap = async (): Promise<number> => {
+    const world = await PhysicsWorld.create(SETUP);
+    const { jolt } = world['engine'];
+    for (let i = 0; i < 20; i++) world.save();
+    play(world, 0.2);
+    world.dispose();
+    return jolt.JoltInterface.prototype.sGetFreeMemory();
+  };
+  await heap();
+  const free = await heap();
+  for (let i = 0; i < 5; i++) await heap();
+  expect(free - (await heap())).toBeLessThan(20_000);
+});
+
+test('frame writes the same places into the arrays it gets', async () => {
+  const world = await PhysicsWorld.create(SETUP);
+  const frame = world.frame();
+  expect(frame.pieces).toHaveLength(36 * 7);
+  expect(frame.robots[0]).toHaveLength(world['robots'][0]!.body.bodies.length * 7);
+  play(world, 0.5);
+  expect(world.frame(frame)).toBe(frame);
+  expect(frame).toEqual(world.frame());
+  const { position, rotation } = world.observe().pieces[3]!;
+  expect([...frame.pieces.slice(21, 28)]).toEqual([...position, ...rotation]);
+  world.dispose();
+});

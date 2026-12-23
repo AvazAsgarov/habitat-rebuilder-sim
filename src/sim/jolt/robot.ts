@@ -1,0 +1,168 @@
+/** Builds any robot definition out of engine bodies, joints and motors. */
+import type Jolt from 'jolt-physics/wasm';
+import { dot, rotate, sub, type Transform } from '../../shared/math';
+import type { Joint, Part, RobotDefinition, Wheel } from '../../robots/types';
+import type { Team } from '../../spec/field';
+import { partTransforms, type JointValues } from '../robot/kinematics';
+import type { MotorOrder } from '../robot/motor';
+import { compose, inverse } from '../transform';
+import type { SimBody } from './body';
+import { LAYER, type Engine } from './engine';
+import { hingeJoint, sliderJoint, wheelJoint, type EngineJoint } from './joints';
+import { partShape, partSurface, wheelShape } from './shapes';
+
+/**
+ * A foam piece would let a robot thousands of times heavier sink through it. In contacts with the
+ * drivetrain it therefore counts as if it weighed this much (kg).
+ */
+const PIECE_MASS_UNDER_ROBOT = 0.25;
+const LIGHTEST_PIECE = 0.002;
+
+export interface Reading {
+  readonly position: number;
+  readonly speed: number;
+}
+
+export class RobotBodies {
+  /** The frame first, then the other parts and the wheels, in the order of the definition. */
+  readonly bodies: readonly SimBody[];
+  readonly wheels: readonly SimBody[];
+  private readonly parts = new Map<string, SimBody>();
+  private readonly joints = new Map<string, EngineJoint>();
+  private readonly wheelJoints: readonly EngineJoint[];
+
+  /** The robot is built at the origin with every joint at zero; `place` puts it where it starts. */
+  constructor(
+    private readonly engine: Engine,
+    readonly definition: RobotDefinition,
+    team: Team,
+  ) {
+    const layer = LAYER[team];
+    const pieceMassScale = LIGHTEST_PIECE / PIECE_MASS_UNDER_ROBOT;
+    const addPart = (part: Part): SimBody =>
+      engine.add({
+        ref: `robot:${team}:${part.role}`,
+        shape: partShape(engine, part),
+        layer,
+        surface: partSurface(part),
+        position: part.at,
+        mass: part.mass,
+        ...(part.role === 'drivetrain' ? { pieceMassScale } : {}),
+      });
+    const addWheel = (wheel: Wheel): SimBody =>
+      engine.add({
+        ref: `robot:${team}:drivetrain`,
+        shape: wheelShape(engine, wheel),
+        layer,
+        surface: 'wheel',
+        position: wheel.at,
+        mass: wheel.mass,
+        pieceMassScale,
+      });
+    for (const part of definition.parts) this.parts.set(part.id, addPart(part));
+    this.wheels = definition.wheels.map(addWheel);
+    this.bodies = [...this.parts.values(), ...this.wheels];
+
+    const load = totalMass(definition) / definition.wheels.length;
+    this.wheelJoints = definition.wheels.map((wheel, i) =>
+      wheelJoint(engine, this.frame, this.wheels[i]!, wheel.at, load),
+    );
+    for (const joint of definition.joints) this.joints.set(joint.id, this.addJoint(joint));
+  }
+
+  get frame(): SimBody {
+    return this.bodies[0]!;
+  }
+
+  part(id: string): SimBody {
+    return this.parts.get(id)!;
+  }
+
+  /** Stands the robot somewhere with its joints at given positions, at rest. */
+  place(robot: Transform, joints: JointValues): void {
+    const { definition, engine } = this;
+    for (const [id, transform] of partTransforms(definition, joints)) {
+      engine.place(this.part(id), compose(robot, transform));
+    }
+    definition.wheels.forEach((wheel, i) =>
+      engine.place(this.wheels[i]!, compose(robot, { position: wheel.at, rotation: [0, 0, 0, 1] })),
+    );
+    this.forgetForces();
+  }
+
+  /** Carries the robot and some pieces to another place as one rigid thing, at rest. */
+  carry(to: Transform, pieces: readonly SimBody[]): void {
+    const move = compose(to, inverse(this.transform));
+    for (const body of [...this.bodies, ...pieces]) {
+      this.engine.place(body, compose(move, body.transform));
+    }
+    this.forgetForces();
+  }
+
+  /** The robot frame: on the floor under the middle of the robot when it stands flat. */
+  get transform(): Transform {
+    const { at } = this.definition.parts[0]!;
+    const { position, rotation } = this.frame;
+    return { position: sub(position, rotate(rotation, at)), rotation };
+  }
+
+  joint({ id, type, parent, child, axis }: Joint): Reading {
+    const joint = this.joints.get(id)!;
+    const [a, b] = [this.part(parent), this.part(child)];
+    const direction = rotate(a.rotation, axis);
+    const speed =
+      type === 'hinge'
+        ? dot(sub(b.spin, a.spin), direction)
+        : dot(sub(b.velocity, a.velocityAt(b.centerOfMass)), direction);
+    return { position: joint.position(), speed };
+  }
+
+  /** Turning speed of a wheel against the frame, positive when it drives forward. */
+  wheelSpeed(index: number): number {
+    const axle = rotate(this.frame.rotation, [0, 0, -1]);
+    return dot(sub(this.wheels[index]!.spin, this.frame.spin), axle);
+  }
+
+  driveJoint(id: string, order: MotorOrder): void {
+    this.joints.get(id)!.drive(order);
+  }
+
+  driveWheel(index: number, order: MotorOrder): void {
+    this.engine.refreshContacts(this.wheels[index]!);
+    this.wheelJoints[index]!.drive(order);
+  }
+
+  /** Pulls a gripper joint towards a position like a spring. */
+  pullJoint(id: string, position: number): void {
+    this.joints.get(id)!.pull(position);
+  }
+
+  /** Force each finger pressed with in the last step, in N. */
+  fingerForces(dt: number): number[] {
+    return this.definition.gripper.joints.map((id) => this.joints.get(id)!.effort() / dt);
+  }
+
+  private addJoint(joint: Joint): EngineJoint {
+    const parent = this.part(joint.parent);
+    const child = this.part(joint.child);
+    const { gripper, parts } = this.definition;
+    if (joint.type === 'hinge') return hingeJoint(this.engine, parent, child, joint);
+    const spring =
+      gripper.joints.includes(joint.id) && joint.drive.type === 'servo'
+        ? {
+            mass: parts.find((part) => part.id === joint.child)!.mass,
+            force: joint.drive.strength,
+          }
+        : undefined;
+    return sliderJoint(this.engine, parent, child, joint, spring);
+  }
+
+  private forgetForces(): void {
+    for (const joint of [...this.wheelJoints, ...this.joints.values()]) {
+      (joint.native as Jolt.Constraint).ResetWarmStart();
+    }
+  }
+}
+
+export const totalMass = (robot: RobotDefinition): number =>
+  [...robot.parts, ...robot.wheels].reduce((sum, { mass }) => sum + mass, 0);
