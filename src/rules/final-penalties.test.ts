@@ -1,0 +1,131 @@
+/** Penalties for the final state: P-WALL, P-TREE, P-LOOSE. */
+import { expect, test } from 'vitest';
+import { Referee } from './index';
+import { rulesOf } from './testing/play';
+import { scene, type Scene } from './testing/scene';
+
+const judge = (built: Scene, team: 'blue' | 'red' = 'blue') =>
+  new Referee({ treeValue: 140 }).score(built.state(), team);
+const penalties = (built: Scene) =>
+  rulesOf(judge(built).items).filter((rule) => rule.startsWith('P-'));
+
+test('P-WALL: a tree that touches the wall keeps its points and loses 20', () => {
+  const leaning = scene().tree([1, 2, 3], 'blue', 0).touch('container:blue:0:wall', 'piece:2');
+  expect(judge(leaning)).toMatchObject({ earned: 140, endPenalties: -20, total: 120 });
+  expect(judge(leaning).items.at(-1)).toMatchObject({ rule: 'P-WALL', pieces: [2], points: -20 });
+});
+
+test('P-WALL: a piece near the wall that does not touch it costs nothing', () => {
+  expect(penalties(scene().block(1).inContainer('blue', 0, 0.08))).toEqual([]);
+});
+
+test('P-WALL: each piece counts once, also when it touches two walls', () => {
+  const wedged = scene().block(1).inContainer('blue', 0).block(2).inContainer('blue', 1);
+  wedged.touch('piece:1', 'container:blue:0:wall').touch('piece:1', 'container:blue:0:wall');
+  wedged.touch('piece:2', 'container:blue:1:wall');
+  expect(penalties(wedged)).toEqual(['P-WALL', 'P-WALL']);
+});
+
+test('P-WALL: a piece that hangs in the claw does not count', () => {
+  const hanging = scene().block(1).inContainer('blue', 0);
+  hanging.part('piece:1', 'container:blue:0:floor').move(1, [0, 0.05, 0]);
+  hanging.touch('piece:1', 'container:blue:0:wall').touch('robot:blue:mechanism', 'piece:1');
+  expect(judge(hanging)).toMatchObject({ earned: 0, endPenalties: 0 });
+});
+
+test('P-WALL: a piece leaning on the outside of a container is loose, not a wall contact', () => {
+  const outside = scene().block(1).onMat(11, 10).touch('piece:1', 'container:blue:0:wall');
+  expect(penalties(outside)).toEqual(['P-LOOSE']);
+});
+
+test('a piece balancing on the rim earns nothing and counts once', () => {
+  const rim = scene().block(1).inContainer('blue', 0, 0.13);
+  rim.part('piece:1', 'container:blue:0:floor').move(1, [0, 0.12, 0]);
+  rim.touch('piece:1', 'container:blue:0:wall');
+  expect(rulesOf(judge(rim).items)).toEqual(['P-WALL']);
+});
+
+test('P-TREE: two trees that touch lose 20 for each touching pair', () => {
+  const trees = scene().tree([1, 2, 3], 'blue', 0, -0.05).tree([4, 5, 6], 'blue', 0, 0.05);
+  expect(penalties(trees)).toEqual([]);
+  expect(penalties(trees.touch('piece:1', 'piece:4'))).toEqual(['P-TREE']);
+  expect(penalties(trees.touch('piece:5', 'piece:2'))).toEqual(['P-TREE', 'P-TREE']);
+});
+
+test('P-TREE: a fallen cone leaning on a stack counts', () => {
+  const fallen = scene().block(1).inContainer('blue', 0).block(2).on(1);
+  fallen.cone(3).inContainer('blue', 0, 0.09).tilt(3, 35).touch('piece:3', 'piece:2');
+  expect(rulesOf(judge(fallen).items)).toEqual(['S-BLOCK1', 'S-BLOCK2', 'P-TREE']);
+});
+
+test('P-TREE: a loose block that touches a tree counts', () => {
+  const crowded = scene().tree([1, 2, 3], 'blue', 0, -0.04).block(4).inContainer('blue', 0, 0.036);
+  expect(judge(crowded.touch('piece:4', 'piece:1'))).toMatchObject({
+    earned: 150,
+    endPenalties: -20,
+  });
+});
+
+test('P-TREE: a cone on a single block, or a third block, belongs to the same stack', () => {
+  expect(penalties(scene().block(1).inContainer('blue', 0).cone(2).on(1))).toEqual([]);
+  const tower = scene().block(1).inContainer('blue', 0).block(2).on(1).block(3).on(2);
+  expect(penalties(tower)).toEqual([]);
+});
+
+test('P-TREE: a stack that leans too far as a whole earns nothing, but does not touch another', () => {
+  const leaning = scene().block(1).inContainer('blue', 0).block(2).on(1).tilt(1, 12).tilt(2, 12);
+  expect(judge(leaning).items).toEqual([]);
+});
+
+test('P-TREE: touching pieces outside a container are not trees', () => {
+  const nursery = scene().block(1).onMat(60, 100).block(2).onMat(63, 100);
+  expect(penalties(nursery.touch('piece:1', 'piece:2'))).toEqual([]);
+});
+
+test('P-TREE: a piece still in the claw that brushes a tree does not count', () => {
+  const placing = scene().tree([1, 2, 3], 'blue', 0, -0.05).block(4).inContainer('blue', 0, 0.027);
+  placing.part('piece:4', 'container:blue:0:floor').move(4, [0, 0.01, 0]);
+  placing.touch('piece:4', 'piece:1').touch('robot:blue:mechanism', 'piece:4');
+  expect(judge(placing)).toMatchObject({ earned: 140, endPenalties: 0 });
+});
+
+test('P-LOOSE: every piece on the own side costs 50, wherever it lies', () => {
+  const loose = scene().block(1).onMat(30, 40).cone(2).onMat(10, 130).block(3).onBumper(20);
+  loose.block(4).onMat(30, 100);
+  expect(judge(loose)).toMatchObject({ endPenalties: -200, total: -200 });
+});
+
+test('P-LOOSE: the nursery is free, and each side pays for its own pieces', () => {
+  const field = scene().block(1).onMat(41, 100).block(2).onMat(100, 82).block(3).onMat(80, 40);
+  expect(penalties(field)).toEqual([]);
+  expect(rulesOf(judge(field, 'red').items)).toEqual(['P-LOOSE']);
+});
+
+test('P-LOOSE: a piece in a container or in the claw is not loose', () => {
+  const tidy = scene().cone(1).inContainer('blue', 0).block(2).inClaw('blue', 30, 40);
+  expect(penalties(tidy)).toEqual([]);
+});
+
+test('P-LOOSE: a whole stack in the claw is not loose', () => {
+  const stack = scene().block(1).inClaw('blue', 30, 40).block(2).on(1).cone(3).on(2);
+  expect(penalties(stack)).toEqual([]);
+});
+
+test('P-LOOSE: a piece on the mat below a rim lies outside the container', () => {
+  // The containers get narrower towards the bottom: 5 inches is under the rim, beside the wall.
+  expect(penalties(scene().cone(1).onMat(5, 3.8))).toEqual(['P-LOOSE']);
+});
+
+test('P-LOOSE: a held piece that brushes the outside of a container is not loose', () => {
+  const brushing = scene().cone(1).inClaw('blue', 11, 10).touch('piece:1', 'container:blue:0:wall');
+  expect(penalties(brushing)).toEqual([]);
+});
+
+test('P-LOOSE: a piece the claw only drags over the mat is loose', () => {
+  const dragged = scene().block(1).onMat(30, 40).touch('robot:blue:mechanism', 'piece:1');
+  expect(penalties(dragged)).toEqual(['P-LOOSE']);
+});
+
+test('P-LOOSE: a piece that left the field is not lying on it', () => {
+  expect(penalties(scene().block(1).onMat(-10, 40))).toEqual([]);
+});

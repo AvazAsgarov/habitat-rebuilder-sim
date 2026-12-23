@@ -1,0 +1,18 @@
+/**
+ * Where the referee draws its lines. The official numbers are in src/spec/rules.ts; these are the
+ * simulator's own, explained in docs/design/simulator-design.md under "The referee".
+ */
+import { degrees } from '../spec/units';
+
+export const UPRIGHT_WITHIN = degrees(10);
+/** A piece stands on a block when its base is this close to the block's top. */
+export const STACK_GAP = 0.003;
+/** Too many carried or loose pieces cost points once they last this long, in seconds. */
+export const LASTS_SECONDS = 0.25;
+/** The drivetrain has crossed when it is further over the line than this. */
+export const CROSS_TOLERANCE = 0.001;
+export const HIT_SPEED = 0.15;
+/** Seconds without contact until the next hit counts. */
+export const HIT_PAUSE = 1;
+/** Two robots bring "about the same" speed when the slower one brings this share of the faster. */
+export const HIT_EQUAL_SHARE = 0.8;

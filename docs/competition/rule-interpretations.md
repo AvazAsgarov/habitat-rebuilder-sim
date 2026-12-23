@@ -21,3 +21,9 @@ Places where the official sources disagree or leave a gap, and what the simulato
 | 15 | Whose side are the bumper, the side lanes and the Starting Plots? | Tape only divides the planting area | the bumper is split at the middle line; lanes and plots belong to the nearer team |
 | 16 | How do the pieces start? | "Placed randomly" in the nursery | blocks flat, cones upright, at least 2 cm apart |
 | 17 | When is one robot charged for hitting the other? | "Lack of control", -100 each time | the robot that brings more speed into the contact; both if about equal |
+| 18 | When does a second "too many carried" or "too many loose" count? | "Each time" | after the number has been 3 or less for a quarter of a second, so a rattling piece is not counted again and again |
+| 19 | Does a piece in the closed claw cost points when it brushes a wall or a tree at the end? | Not said | no, as long as only the claw carries it |
+| 20 | Is a piece that is dragged over the floor, or lies on top of the robot's frame, "carried"? | Not said | dragged: no, it is loose. On the frame: no, unless the arm or claw touches it |
+| 21 | Which side is a piece on when it lies across a line? | Not said | the side its centre is on |
+| 22 | Which part of the robot must be inside the Starting Plot so that touching it is free? | "Outside of starting position" | the whole drivetrain; the arm may reach out |
+| 23 | What happens to pieces that still move at 0:00? | "When the round ends" | the robots stop at once; the pieces get up to 3 seconds to come to rest, then the score is counted |
