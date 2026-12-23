@@ -121,6 +121,10 @@ export class PhysicsWorld implements World {
     if (robot) robot.rescueSteps ??= RESCUE_SECONDS * this.rate;
   }
 
+  switchOff(): void {
+    for (const robot of this.robots) robot.switchOff();
+  }
+
   save(): SavedWorld {
     const snapshot: Snapshot = {
       tick: this.tick,

@@ -17,6 +17,7 @@ export class FakeWorld implements World {
   readonly steps: Partial<Record<Team, RobotCommand>>[] = [];
   readonly saved: { tick: number; released: boolean }[] = [];
   disposed = false;
+  off = false;
   private readonly rescueEnds = new Map<Team, number>();
 
   constructor(
@@ -52,6 +53,11 @@ export class FakeWorld implements World {
 
   rescue(team: Team): void {
     this.rescueEnds.set(team, this.steps.length / this.rate + RESCUE_SECONDS);
+  }
+
+  switchOff(): void {
+    this.off = true;
+    this.rescueEnds.clear();
   }
 
   save(): SavedWorld {

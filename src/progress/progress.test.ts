@@ -159,6 +159,10 @@ describe('without storage nothing breaks', () => {
     expect(loadResults()).toEqual([]);
     expect(saveResult(match(40)).map((result) => result.total)).toEqual([40]);
     expect(() => clearResults()).not.toThrow();
+    // Results last at least as long as the page is open.
+    let known: SavedResult[] = [];
+    for (const total of [140, 90, 10]) known = saveResult(match(total), new Date(), known);
+    expect(known.map((result) => result.total)).toEqual([10, 90, 140]);
   };
 
   test('when the browser has none', () => {

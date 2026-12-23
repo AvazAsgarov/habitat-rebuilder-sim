@@ -60,6 +60,12 @@ export class ArmJoint {
     this.state.jogging = false;
   }
 
+  /** The power is cut: the motor brakes at once, without the soft end of a normal movement. */
+  brake(): void {
+    this.state.motion.velocity = 0;
+    this.goTo(this.state.motion.position);
+  }
+
   /** Moves the target one step on. `jog` is the hand control, -1 to 1. */
   advance(jog: number, dt: number): void {
     const { state, joint, acceleration } = this;

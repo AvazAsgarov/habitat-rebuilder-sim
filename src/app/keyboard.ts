@@ -12,13 +12,16 @@ export class HeldKeys {
 
   constructor(private readonly keys: KeyMap) {}
 
-  /** Returns true when the key drives the robot, so the page must not use it for scrolling. */
-  press(code: string): boolean {
+  /**
+   * Returns true when the key drives the robot, so the page must not use it for scrolling. A key
+   * that only repeats was pressed before a pause: it is held again, but it is no new press.
+   */
+  press(code: string, repeat = false): boolean {
     const action = this.keys[code];
     if (!action) return false;
     if (!this.down.has(code)) {
       this.down.add(code);
-      this.pressed.add(action);
+      if (!repeat) this.pressed.add(action);
     }
     return true;
   }

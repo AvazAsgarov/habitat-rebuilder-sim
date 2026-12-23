@@ -18,6 +18,8 @@ export interface RobotHardware {
 }
 
 interface OwnState {
+  /** Switched off at the end of the match: it stands still and holds what it holds. */
+  off: boolean;
   /** Closed or open, as last commanded. */
   grip: boolean;
   /** How far each finger opens in the last requested pose. */
@@ -67,12 +69,25 @@ export class RobotController {
         ),
       ),
     );
-    this.state = { grip: false, open: start.open, claw: { position: start.open }, current: 0 };
+    this.state = {
+      off: false,
+      grip: false,
+      open: start.open,
+      claw: { position: start.open },
+      current: 0,
+    };
   }
 
-  /** One step. Without a command the robot brakes and keeps everything else as it is. */
-  step(command: RobotCommand | null, dt: number): void {
+  /** The arm stops where it is, whatever it was asked for before, and so do the fingers. */
+  switchOff(): void {
+    this.state.off = true;
+    for (const arm of this.arms.values()) arm.brake();
+  }
+
+  /** One step. Without a command the robot brakes and finishes the movement of its arm. */
+  step(wanted: RobotCommand | null, dt: number): void {
     const { state } = this;
+    const command = state.off ? null : wanted;
     state.current = 0;
     this.drive(command?.forward ?? 0, command?.turn ?? 0);
     if (command) state.grip = command.grip;
@@ -126,6 +141,7 @@ export class RobotController {
   }
 
   private get clawGoal(): number {
+    if (this.state.off) return this.state.claw.position;
     return this.state.grip ? this.robot.gripper.closed : this.state.open;
   }
 

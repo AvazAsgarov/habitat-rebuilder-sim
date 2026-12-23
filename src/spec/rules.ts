@@ -60,7 +60,7 @@ export const RULES: Record<RuleId, RuleInfo> = {
     'Crossing the border',
     -50,
     "Your robot drove into the opponent's field.",
-    'The tape may be touched. Turn before the middle line, not on it.',
+    'Your own tape may be touched. Turn before the middle line, not on it.',
   ),
   'P-TOUCH': rule(
     'P-TOUCH',

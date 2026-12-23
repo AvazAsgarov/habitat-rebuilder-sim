@@ -134,7 +134,7 @@ export class Session {
     if (seconds !== null && this.played >= this.stepsIn(seconds)) this.enter('settling');
   }
 
-  /** Robots are off and penalties for play have stopped; the pieces may still fall. */
+  /** The robots are off and penalties for play have stopped; the pieces may still fall. */
   private settle(): void {
     this.advance({});
     this.recording.record(this.state, []);
@@ -153,6 +153,7 @@ export class Session {
   private enter(phase: SessionPhase): void {
     this.phase = phase;
     this.steps = 0;
+    if (phase === 'settling') this.world.switchOff();
   }
 
   private stepsIn(seconds: number): number {

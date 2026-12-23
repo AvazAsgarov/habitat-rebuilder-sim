@@ -34,13 +34,15 @@ export class Game implements UiActions {
   private results: readonly SavedResult[] = loadResults();
   private screen: Screen = 'home';
   private mode: ModeDefinition = MODES[0]!;
+  /** The worker still works on the last input. */
+  private waiting = false;
 
   constructor(canvas: HTMLCanvasElement, root: HTMLElement, version: string) {
     this.ui = createGameUi(root, { modes: MODES, robots: ROBOTS, version }, this);
     this.view = createGameView(canvas, this.viewOptions());
     this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
     this.worker.onmessage = (event: MessageEvent<FromWorker>) => this.receive(event.data);
-    this.worker.onerror = (event) => this.fail(event.message || 'The physics could not start.');
+    this.worker.onerror = (event) => this.fail(event.message);
 
     const resize = (): void => this.view.resize(window.innerWidth, window.innerHeight);
     window.addEventListener('resize', resize);
@@ -134,7 +136,7 @@ export class Game implements UiActions {
       return;
     }
     if (this.screen !== 'match') return;
-    if (this.keys.press(event.code)) event.preventDefault();
+    if (this.keys.press(event.code, event.repeat)) event.preventDefault();
     else if (event.repeat) return;
     else if (event.code === 'KeyC') this.nextCamera();
     else if (event.code === 'KeyT') this.rescue();
@@ -147,7 +149,9 @@ export class Game implements UiActions {
   }
 
   private receive(message: FromWorker): void {
+    this.waiting = false;
     if (message.type === 'error') return this.fail(message.message);
+    if (message.type === 'idle') return;
     if (message.type === 'ready') {
       if (this.screen !== 'loading') return;
       this.view.load(message.setup, message.options.team);
@@ -162,18 +166,22 @@ export class Game implements UiActions {
     this.view.push(scene, status, performance.now());
     this.ui.updateMatch(status, this.view.stats());
     if (events.length > 0) this.ui.addEvents(events);
+    // Ended during the countdown: there is nothing to count.
+    if (result?.seconds === 0) return this.goHome();
     if (result) {
       const best = bestResult(this.results, result.modeId, result.treeValue);
-      this.results = saveResult(result);
+      this.results = saveResult(result, new Date(), this.results);
       this.screen = 'result';
       this.ui.showResult(result, best);
     }
   }
 
-  private fail(message: string): void {
+  /** The engine's own words help a developer, not a student. */
+  private fail(details: string): void {
+    console.error('The physics stopped:', details);
     this.screen = 'error';
     this.send({ type: 'stop' });
-    this.ui.showError(message);
+    this.ui.showError('The simulator could not load or stopped working.');
   }
 
   private send(message: ToWorker): void {
@@ -182,7 +190,9 @@ export class Game implements UiActions {
 
   private readonly draw = (nowMs: number): void => {
     requestAnimationFrame(this.draw);
-    if (this.screen === 'match') {
+    // One input at a time. On a slow computer the match then runs late, but the keys never do.
+    if (this.screen === 'match' && !this.waiting) {
+      this.waiting = true;
       this.send({ type: 'input', held: this.keys.held(), pressed: this.keys.takePressed() });
     }
     this.view.render(nowMs);

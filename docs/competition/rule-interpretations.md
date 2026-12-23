@@ -26,4 +26,5 @@ Places where the official sources disagree or leave a gap, and what the simulato
 | 20 | Is a piece that is dragged over the floor, or lies on top of the robot's frame, "carried"? | Not said | dragged: no, it is loose. On the frame: no, unless the arm or claw touches it |
 | 21 | Which side is a piece on when it lies across a line? | Not said | the side its centre is on |
 | 22 | Which part of the robot must be inside the Starting Plot so that touching it is free? | "Outside of starting position" | the whole drivetrain; the arm may reach out |
-| 23 | What happens to pieces that still move at 0:00? | "When the round ends" | the robots stop at once; the pieces get up to 3 seconds to come to rest, then the score is counted |
+| 23 | What happens to pieces that still move at 0:00? | "When the round ends" | the robots are switched off at once: wheels brake, arm and claw stop where they are, a rescue ends. The pieces get up to 3 seconds to come to rest, then the score is counted |
+| 24 | May a robot touch the opponent's tape in the planting area? | Touching "the 3-inch tape" is allowed; the plan shows two tapes side by side, 6 in together | no: only a team's own tape is free, so the line between the two tapes is the border |

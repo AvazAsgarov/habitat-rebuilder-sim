@@ -47,7 +47,7 @@ async function start(options: SessionOptions): Promise<void> {
 }
 
 function advance(held: readonly string[], pressed: readonly string[]): void {
-  if (!session || paused) return;
+  if (!session || paused) return send({ type: 'idle' });
   session.setInput({ held: new Set(held), pressed: new Set(pressed) } as Parameters<
     Session['setInput']
   >[0]);

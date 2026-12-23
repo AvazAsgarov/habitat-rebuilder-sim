@@ -23,7 +23,9 @@ export const ARROWS = ['up', 'left', 'down', 'right'] as const;
 export const KEY_GROUPS = {
   drive: {
     title: 'Drive',
-    lines: [{ keys: ['Shift'], text: 'Hold to drive slowly', brief: 'Slow' }],
+    lines: [
+      { keys: ['Shift'], text: 'Hold to drive slowly. Best with the left Shift', brief: 'Slow' },
+    ],
   },
   claw: {
     title: 'Claw',

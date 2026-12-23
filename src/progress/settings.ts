@@ -34,4 +34,6 @@ export function loadSettings(): Settings {
   };
 }
 
-export const saveSettings = (settings: Settings): void => write(NAME, settings);
+export function saveSettings(settings: Settings): void {
+  write(NAME, settings);
+}

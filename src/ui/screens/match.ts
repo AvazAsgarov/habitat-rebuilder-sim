@@ -194,7 +194,9 @@ export function createMatch(onPause: () => void): MatchScreen {
       setPaid(own?.playPenalties ?? 0);
       carried.set(robot.carrying);
       loose.set(robot.loose);
-      setCountdown(phase === 'countdown' ? String(Math.max(1, Math.ceil(left))) : goOrNothing());
+      setCountdown(
+        phase === 'countdown' ? String(Math.max(1, Math.ceil(left))) : afterwards(phase),
+      );
       setMessage(
         phase === 'settling' || phase === 'finished'
           ? 'Robots off. Waiting until the pieces lie still.'
@@ -227,8 +229,8 @@ export function createMatch(onPause: () => void): MatchScreen {
   };
 
   /** "Go" follows the countdown; a match that starts without one shows nothing. */
-  function goOrNothing(): string {
-    return count.textContent === '' ? '' : 'Go';
+  function afterwards(phase: SessionStatus['phase']): string {
+    return phase === 'running' && count.textContent !== '' ? 'Go' : '';
   }
 }
 

@@ -38,6 +38,17 @@ test('losing the window lets go of everything', () => {
   expect(held.takePressed()).toEqual([]);
 });
 
+test('a key still held after a pause drives on, but counts as no new press', () => {
+  const held = keys();
+  held.press('Space');
+  held.press('KeyW');
+  held.clear();
+  held.press('Space', true);
+  held.press('KeyW', true);
+  expect(held.held()).toEqual(['grip', 'forward']);
+  expect(held.takePressed()).toEqual([]);
+});
+
 test('other keys are left to the page', () => {
   expect(keys().press('Tab')).toBe(false);
 });

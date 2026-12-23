@@ -15,8 +15,11 @@ export function read(name: string): unknown {
   }
 }
 
-export function write(name: string, data: unknown): void {
-  attempt(() => localStorage.setItem(PREFIX + name, JSON.stringify({ version: VERSION, data })));
+/** Returns false when the browser did not take it. */
+export function write(name: string, data: unknown): boolean {
+  return attempt(() =>
+    localStorage.setItem(PREFIX + name, JSON.stringify({ version: VERSION, data })),
+  );
 }
 
 export function remove(name: string): void {
@@ -26,10 +29,12 @@ export function remove(name: string): void {
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-function attempt(action: () => void): void {
+function attempt(action: () => void): boolean {
   try {
     action();
+    return true;
   } catch {
     // Blocked or full: play on without saving.
+    return false;
   }
 }

@@ -66,6 +66,12 @@ export class RobotUnit {
     this.controller.step(this.rescueSteps === null ? command : null, dt);
   }
 
+  /** For good: brakes, holds still, and no longer waits for a rescue. */
+  switchOff(): void {
+    this.rescueSteps = null;
+    this.controller.switchOff();
+  }
+
   /** Remembers the bank as long as the robot stands clear of the bumper. */
   updateBank(): void {
     this.bank = bankOf(this.footprint()) ?? this.bank;

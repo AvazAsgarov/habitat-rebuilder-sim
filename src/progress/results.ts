@@ -21,8 +21,15 @@ export function loadResults(): SavedResult[] {
   return Array.isArray(stored) ? stored.filter(isResult) : [];
 }
 
-/** Adds a match to the kept results and returns them all, newest first. */
-export function saveResult(match: FinishedMatch, now = new Date()): SavedResult[] {
+/**
+ * Adds a match to the kept results and returns them all, newest first. When the browser cannot keep
+ * them, the match is added to the `known` ones, so that they last as long as the page is open.
+ */
+export function saveResult(
+  match: FinishedMatch,
+  now = new Date(),
+  known: readonly SavedResult[] = [],
+): SavedResult[] {
   const { modeId, robotId, level, treeValue, seconds, score } = match;
   const result: SavedResult = {
     date: now.toISOString(),
@@ -36,9 +43,9 @@ export function saveResult(match: FinishedMatch, now = new Date()): SavedResult[
     penalties: score.endPenalties + score.playPenalties,
     trees: score.trees,
   };
-  const results = [result, ...loadResults()].slice(0, KEEP);
-  write(NAME, results);
-  return results;
+  const withNew = (old: readonly SavedResult[]) => [result, ...old].slice(0, KEEP);
+  const results = withNew(loadResults());
+  return write(NAME, results) ? results : withNew(known);
 }
 
 export const clearResults = (): void => remove(NAME);

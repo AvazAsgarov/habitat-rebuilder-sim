@@ -78,6 +78,7 @@ describe('the match clock', () => {
       log: [],
     });
     expect(results[0]!.score.items.every((item) => item.time === 180)).toBe(true);
+    expect(world.off).toBe(true);
     // The commands stop at 0:00, and a finished match stands still.
     expect(world.steps.filter((commands) => commands.blue)).toHaveLength(180 * 120);
     expect(world.steps.length).toBeLessThanOrEqual(180 * 120 + 2);

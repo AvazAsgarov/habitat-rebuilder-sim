@@ -4,9 +4,12 @@ export default defineConfig({
   testDir: 'tests/e2e',
   timeout: process.env.CI ? 180_000 : 60_000,
   retries: process.env.CI ? 1 : 0,
+  fullyParallel: true,
+  workers: process.env.CI ? 1 : 3,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: 'http://localhost:4173',
+    actionTimeout: process.env.CI ? 60_000 : 10_000,
     // GitHub's machines have no graphics card: every pixel is drawn by the processor.
     viewport: process.env.CI ? { width: 640, height: 360 } : { width: 1280, height: 720 },
     // Locally the installed Chrome; on GitHub the Chromium that Playwright downloads.

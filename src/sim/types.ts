@@ -117,13 +117,15 @@ export interface World {
   readonly setup: WorldSetup;
   /** Physics steps per second. */
   readonly rate: number;
-  /** Advances one step. Robots without a command stop. */
+  /** Advances one step. Robots without a command brake; an arm still finishes its movement. */
   step(commands: Partial<Record<Team, RobotCommand>>): void;
   observe(): WorldState;
   /** Writes the current positions into `into` when given, to avoid garbage. */
   frame(into?: SceneFrame): SceneFrame;
   /** The team lifts its robot free. It stands again after five seconds. Ignored while one is running. */
   rescue(team: Team): void;
+  /** The match is over: every robot stops, holds what it holds and takes no more commands. */
+  switchOff(): void;
   save(): SavedWorld;
   restore(saved: SavedWorld): void;
   dispose(): void;

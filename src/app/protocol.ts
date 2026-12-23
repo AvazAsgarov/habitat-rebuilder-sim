@@ -16,7 +16,9 @@ export type ToWorker =
   | { readonly type: 'finish' }
   | { readonly type: 'stop' };
 
+/** Every input is answered by exactly one update or idle. */
 export type FromWorker =
   | { readonly type: 'ready'; readonly setup: WorldSetup; readonly options: SessionOptions }
   | { readonly type: 'update'; readonly update: SessionUpdate; readonly stepMs: number }
+  | { readonly type: 'idle' }
   | { readonly type: 'error'; readonly message: string };
