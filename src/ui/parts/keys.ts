@@ -60,7 +60,12 @@ export const KEY_GROUPS = {
     title: 'Move the arm by hand',
     lines: [
       { keys: ['E', 'Q'], text: 'Arm up, arm down', brief: 'Arm up / down', arm: 'hand' },
-      { keys: ['R', 'F'], text: 'Wrist up, wrist down', brief: 'Wrist up / down', arm: 'hand' },
+      {
+        keys: ['R', 'F'],
+        text: 'Wrist up, wrist down (Hard only)',
+        brief: 'Wrist up / down',
+        arm: 'hand',
+      },
     ],
   },
 } as const satisfies Record<string, KeyGroup>;

@@ -1,5 +1,7 @@
 # Phase 1, "The field": implementation plan
 
+Finished on 2026-12-24 and released as v0.1.0. What was measured is in [the physics notes](../design/physics-notes.md), what is still open in [STATUS.md](../../STATUS.md).
+
 **Goal:** a student opens a link, drives the Class Bot Plus on the exact field, builds trees, and plays a 3-minute solo match with full scoring and a penalty log.
 
 **Architecture:** the physical world, the referee and the match clock run without graphics in a Web Worker at 120 steps per second. The page sends key actions and receives positions, status and penalties about 60 times a second. Layers and their order are in [the design](../design/simulator-design.md); `tests/layers.test.ts` enforces them.
