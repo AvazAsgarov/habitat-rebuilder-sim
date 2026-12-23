@@ -25,7 +25,7 @@ export interface GameView {
   load(setup: WorldSetup, player: Team): void;
   /** Latest positions. Drawing blends between the last two, so call it once per new frame. */
   push(scene: SceneFrame, status: SessionStatus, atMs: number): void;
-  /** Idle view of the empty field behind the menu, slowly turning. */
+  /** Slow camera move over a filled field, behind the menu. */
   showIdle(): void;
   setOptions(options: ViewOptions): void;
   /** Draws one picture; call it from requestAnimationFrame. */

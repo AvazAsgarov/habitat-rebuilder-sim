@@ -1,0 +1,524 @@
+/** Puts the picture together: one lasting world, the pieces and robots of a match, one camera. */
+import {
+  NeutralToneMapping,
+  Matrix4,
+  Mesh,
+  PCFShadowMap,
+  PerspectiveCamera,
+  Quaternion,
+  Scene,
+  Vector3,
+  WebGLRenderer,
+  type BufferGeometry,
+  type MeshStandardMaterial,
+  type WebGLRenderTarget,
+} from 'three';
+import type { SessionStatus } from '../modes/types';
+import type { CameraMode } from '../progress/types';
+import { getRobot } from '../robots/index';
+import type { RobotDefinition } from '../robots/types';
+import { headingOf, rotate, type Quat, type Vec3 } from '../shared/math';
+import type { SceneFrame, WorldSetup } from '../sim/types';
+import type { Team } from '../spec/field';
+import { pieceHeight, pieceRadius, type PieceKind } from '../spec/pieces';
+import { AimGuide } from './aim';
+import { createRig, idlePose, type CameraPose, type Rig, type Subject } from './cameras';
+import { ContactShadows } from './decals';
+import { FrameBlender } from './frames';
+import { Pieces } from './pieces';
+import { LEVELS, pixelRatio, QualityGovernor, type Level } from './quality';
+import { robotBuilder, type RobotLook } from './robots/index';
+import { Baker } from './shade/baker';
+import { BEADS, CLOTH, FLOOR_SHADE, GRAIN, MAT, PARQUET, TREAD } from './shade/recipes';
+import { surfaceMaterial } from './shade/surface';
+import { idleStage } from './stage';
+import { bumperHeight, bumperSlope, heldPiece, supportHeight } from './support';
+import type { GameView, ViewOptions, ViewStats } from './types';
+import { buildBumper } from './world/bumper';
+import { buildContainers } from './world/containers';
+import { buildGround } from './world/ground';
+import { buildHall, type Hall } from './world/hall';
+import { buildPerimeter, type Perimeter } from './world/perimeter';
+import { buildSun } from './world/sun';
+
+/** Seconds for the way from one camera to the next. */
+const GLIDE = 0.4;
+/** Shadow of the hall's light: how strongly things darken the ground right below them. */
+const CONTACT = 0.55;
+
+interface RobotModel {
+  readonly key: string;
+  readonly robot: RobotDefinition;
+  readonly look: RobotLook;
+  readonly bodies: readonly Mesh[];
+}
+
+/** Everything that belongs to one match. */
+interface Match {
+  readonly pieces: Pieces;
+  readonly robots: readonly RobotModel[];
+  readonly player: number;
+  readonly team: Team;
+}
+
+export class View implements GameView {
+  private readonly renderer: WebGLRenderer;
+  private readonly scene = new Scene();
+  private readonly camera = new PerspectiveCamera(45, 1, 0.05, 45);
+  private readonly baker: Baker;
+  private readonly hall: Hall;
+  private readonly perimeter: Perimeter;
+  private readonly sun = buildSun();
+  private readonly contacts = new ContactShadows(56);
+  private readonly aim = new AimGuide();
+  private readonly beads;
+  private readonly robotMaterial: MeshStandardMaterial;
+  private readonly still: Mesh[];
+  private readonly governor: QualityGovernor;
+  private readonly blender = new FrameBlender();
+  private environment: WebGLRenderTarget;
+  private match: Match | null = null;
+  private idle = true;
+  private rig: Rig;
+  private rigMode: CameraMode;
+  private shown: CameraPose | null = null;
+  private glide: { from: CameraPose; age: number } | null = null;
+  private lastMs = NaN;
+  private frameMs = 1000 / 60;
+  private width = 1;
+  private height = 1;
+  private level: Level;
+
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private options: ViewOptions,
+  ) {
+    this.renderer = new WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: 'high-performance',
+      stencil: false,
+    });
+    const { renderer, scene } = this;
+    renderer.toneMapping = NeutralToneMapping;
+    renderer.toneMappingExposure = 1.02;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = PCFShadowMap;
+    renderer.setClearColor(0xdfe3e6);
+
+    this.governor = new QualityGovernor(options.quality);
+    this.level = this.governor.level;
+    this.rigMode = options.camera;
+    this.rig = createRig(options.camera);
+
+    this.baker = new Baker(renderer);
+    const floorShade = this.baker.add(FLOOR_SHADE);
+    const grain = this.baker.add(GRAIN);
+    this.beads = this.baker.add(BEADS);
+    this.perimeter = buildPerimeter();
+    this.hall = buildHall({ parquet: this.baker.add(PARQUET), floorShade });
+    this.still = [
+      ...buildGround({
+        mat: this.baker.add(MAT),
+        grain,
+        cloth: this.baker.add(CLOTH),
+        floorShade,
+      }),
+      buildBumper(this.baker.add(TREAD), floorShade),
+      buildContainers(),
+      this.perimeter.frame,
+      this.perimeter.sheets,
+      ...this.hall.meshes,
+    ];
+    this.robotMaterial = surfaceMaterial(
+      { vertexColors: true, roughness: 1, metalness: 1 },
+      { perVertex: true },
+    );
+    scene.add(...this.still, this.sun.light, this.sun.target, this.contacts.mesh, this.aim.group);
+    for (const mesh of this.still) {
+      mesh.updateMatrixWorld();
+      mesh.matrixAutoUpdate = false;
+    }
+    this.baker.draw();
+    this.environment = this.hall.capture(renderer);
+    this.useEnvironment();
+    this.applyLevel();
+    // The driver translates the programs in the background while the match is being built.
+    renderer.compile(scene, this.camera);
+    canvas.addEventListener('webglcontextrestored', this.restore);
+  }
+
+  load(setup: WorldSetup, player: Team): void {
+    this.idle = false;
+    this.build(setup, player);
+    this.rig = createRig(this.options.camera);
+    this.rigMode = this.options.camera;
+  }
+
+  showIdle(): void {
+    const { setup, frame } = idleStage();
+    this.idle = true;
+    this.build(setup, setup.robots[0]!.team);
+    this.blender.push(frame, 0);
+  }
+
+  push(scene: SceneFrame, { elapsed }: SessionStatus, atMs: number): void {
+    if (this.match && !this.idle) this.blender.push(scene, atMs, elapsed * 1000);
+  }
+
+  setOptions(options: ViewOptions): void {
+    const before = this.options;
+    this.options = options;
+    this.governor.set(options.quality);
+    if (this.level !== this.governor.level) this.applyLevel();
+    if (before.pieceLook !== options.pieceLook) this.match?.pieces.setLook(options.pieceLook);
+  }
+
+  resize(width: number, height: number): void {
+    this.width = Math.max(1, Math.floor(width));
+    this.height = Math.max(1, Math.floor(height));
+    this.governor.settle();
+    this.applySize();
+  }
+
+  render(nowMs: number): void {
+    const passed = Number.isNaN(this.lastMs) ? 1000 / 60 : Math.max(0, nowMs - this.lastMs);
+    this.lastMs = nowMs;
+    if (passed > 0 && passed < 1000) this.frameMs += (passed - this.frameMs) * 0.05;
+    if (this.governor.update(passed)) this.applyLevel();
+
+    const moved = this.blender.sample(nowMs);
+    const { match } = this;
+    const ready = match !== null && this.blender.ready;
+    if (match && ready && moved) this.placeMatch(match);
+    if (match) {
+      match.pieces.meshes.forEach((mesh) => (mesh.visible = ready));
+      for (const { bodies } of match.robots) for (const body of bodies) body.visible = ready;
+    }
+    this.moveCamera(nowMs, Math.min(passed / 1000, 0.1));
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  stats(): ViewStats {
+    const { calls, triangles } = this.renderer.info.render;
+    return { fps: 1000 / this.frameMs, quality: this.level, drawCalls: calls, triangles };
+  }
+
+  dispose(): void {
+    this.canvas.removeEventListener('webglcontextrestored', this.restore);
+    this.unload([]);
+    for (const mesh of this.still) {
+      mesh.geometry.dispose();
+      for (const material of [mesh.material].flat()) material.dispose();
+      if ('isInstancedMesh' in mesh) (mesh as unknown as { dispose(): void }).dispose();
+    }
+    this.robotMaterial.dispose();
+    this.contacts.dispose();
+    this.aim.dispose();
+    this.baker.dispose();
+    this.environment.dispose();
+    this.sun.light.dispose();
+    this.renderer.dispose();
+  }
+
+  private build(setup: WorldSetup, player: Team): void {
+    const kept = this.match?.robots ?? [];
+    const robots = setup.robots.map(({ robotId, team }): RobotModel => {
+      const key = `${robotId} ${team}`;
+      const robot = getRobot(robotId);
+      const look =
+        kept.find((model) => model.key === key)?.look ?? robotBuilder(robotId)(robot, team);
+      const bodies = [
+        ...robot.parts.map((part) => look.parts[part.id]),
+        ...robot.wheels.map((wheel) => look.wheels[wheel.id]),
+      ].map((geometry, i) => {
+        if (!geometry) throw new Error(`${robotId}: nothing to draw for body ${i}`);
+        const mesh = new Mesh(geometry, this.robotMaterial);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.matrixAutoUpdate = false;
+        return mesh;
+      });
+      return { key, robot, look, bodies };
+    });
+    this.unload(robots);
+    const pieces = new Pieces(
+      setup.pieces.map((piece) => piece.kind),
+      this.beads,
+      this.options.pieceLook,
+    );
+    this.scene.add(...pieces.meshes, ...robots.flatMap((robot) => robot.bodies));
+    const index = setup.robots.findIndex((robot) => robot.team === player);
+    this.match = { pieces, robots, team: player, player: Math.max(0, index) };
+    this.blender.reset();
+    this.shown = null;
+    this.glide = null;
+    this.governor.settle();
+    this.renderer.compile(this.scene, this.camera);
+  }
+
+  /** Frees the match on screen, except for robots that the next one uses again. */
+  private unload(next: readonly RobotModel[]): void {
+    const { match } = this;
+    if (!match) return;
+    this.scene.remove(...match.pieces.meshes);
+    match.pieces.dispose();
+    for (const { bodies, look } of match.robots) {
+      this.scene.remove(...bodies);
+      if (next.some((model) => model.look === look)) continue;
+      const geometries = new Set<BufferGeometry>([
+        ...Object.values(look.parts),
+        ...Object.values(look.wheels),
+      ]);
+      for (const geometry of geometries) geometry.dispose();
+    }
+    this.match = null;
+  }
+
+  private placeMatch({ pieces, robots, player }: Match): void {
+    const poses = this.blender.pieces;
+    pieces.place(poses);
+    robots.forEach(({ bodies }, r) => {
+      const values = this.blender.robot(r);
+      bodies.forEach((body, i) => {
+        place.fromArray(values, i * 7);
+        turn.fromArray(values, i * 7 + 3);
+        body.matrix.compose(place, turn, ONE);
+        body.matrixWorldNeedsUpdate = true;
+      });
+    });
+    this.sun.light.shadow.needsUpdate = true;
+    this.placeContacts(pieces.kinds, poses, robots);
+    this.placeAim(pieces.kinds, poses, robots[player]);
+  }
+
+  private placeContacts(
+    kinds: readonly PieceKind[],
+    poses: Float32Array,
+    robots: readonly RobotModel[],
+  ): void {
+    const { contacts } = this;
+    contacts.begin();
+    robots.forEach(({ robot }, r) => {
+      const values = this.blender.robot(r);
+      const base = robotFrame(robot, values);
+      const heading = headingOf(base.rotation);
+      const deck = robot.parts[0]!.colliders[0];
+      const size: Vec3 = deck?.shape.type === 'box' ? deck.shape.size : [0.3, 0, 0.3];
+      const [x, , z] = rotate(base.rotation, deck?.at ?? [0, 0, 0]);
+      const rise = Math.max(0, base.position[1]);
+      contacts.add({
+        x: base.position[0] + x,
+        y: 0,
+        z: base.position[2] + z,
+        halfX: size[0] / 2 - 0.05,
+        halfZ: size[2] / 2 - 0.04,
+        heading,
+        blur: 0.15 + rise,
+        strength: CONTACT * (1 - rise * 3),
+        round: false,
+      });
+      robot.wheels.forEach((wheel, w) => {
+        const o = (robot.parts.length + w) * 7;
+        const gap = values[o + 1]! - wheel.radius;
+        contacts.add({
+          x: values[o]!,
+          y: 0,
+          z: values[o + 2]!,
+          halfX: 0.006,
+          halfZ: wheel.width / 2 - 0.002,
+          heading,
+          blur: 0.034,
+          strength: 0.75 * (1 - gap / 0.03),
+          round: false,
+        });
+      });
+    });
+    kinds.forEach((kind, i) => {
+      const o = i * 7;
+      const half = pieceHeight(kind) / 2;
+      const [x, y, z] = [poses[o]!, poses[o + 1]!, poses[o + 2]!];
+      const upright = Math.abs(rotate(quatAt(poses, o + 3), UP_AXIS)[1]);
+      // A piece on its side touches along a line; its lowest point is one radius below its middle.
+      const reach = upright > 0.7 ? half : pieceRadius(kind) * 0.8;
+      const ground = supportHeight(x, z, y - reach, kinds, poses, i);
+      const gap = Math.max(0, y - reach - ground);
+      contacts.add({
+        x,
+        y: ground,
+        z,
+        halfX: pieceRadius(kind) - 0.002,
+        halfZ: pieceRadius(kind) - 0.002,
+        heading: 0,
+        blur: 0.013 + gap * 0.5,
+        strength: CONTACT * Math.max(0, 1 - gap / 0.12),
+        round: true,
+      });
+    });
+    contacts.end();
+  }
+
+  private placeAim(
+    kinds: readonly PieceKind[],
+    poses: Float32Array,
+    model: RobotModel | undefined,
+  ): void {
+    this.aim.group.visible = this.options.aimGuide && !this.idle && model !== undefined;
+    if (!model) return;
+    const tool = this.toolPoint(model);
+    const held = heldPiece(tool, kinds, poses);
+    const kind = held < 0 ? 'block' : kinds[held]!;
+    const bottom = held < 0 ? tool[1] : poses[held * 7 + 1]! - pieceHeight(kind) / 2;
+    const height = supportHeight(tool[0], tool[2], bottom, kinds, poses, held);
+    const slope = height > 0 && height === bumperHeight(tool[2]) ? bumperSlope(tool[2]) : 0;
+    this.aim.place(tool[0], tool[2], height, slope, bottom, pieceRadius(kind));
+  }
+
+  private toolPoint({ robot }: RobotModel): Vec3 {
+    const { part, toolPoint } = robot.gripper;
+    const values = this.blender.robot(this.match!.player);
+    const o = robot.parts.findIndex((candidate) => candidate.id === part) * 7;
+    const [x, y, z] = rotate(quatAt(values, o + 3), toolPoint);
+    return [values[o]! + x, values[o + 1]! + y, values[o + 2]! + z];
+  }
+
+  private subject(): Subject | null {
+    const { match } = this;
+    const model = match?.robots[match.player];
+    if (!match || !model || !this.blender.ready) return null;
+    const base = robotFrame(model.robot, this.blender.robot(match.player));
+    return {
+      team: match.team,
+      robot: base.position,
+      heading: headingOf(base.rotation),
+      tool: this.toolPoint(model),
+      aspect: this.width / this.height,
+    };
+  }
+
+  private moveCamera(nowMs: number, dt: number): void {
+    let pose: CameraPose;
+    if (this.idle) {
+      pose = idlePose(CALM?.matches ? 0 : nowMs / 1000, this.width / this.height);
+    } else {
+      const subject = this.subject();
+      if (!subject) return;
+      let step = this.shown ? dt : Infinity;
+      if (this.rigMode !== this.options.camera) {
+        this.rigMode = this.options.camera;
+        this.rig = createRig(this.rigMode);
+        if (this.shown) this.glide = { from: this.shown, age: 0 };
+        step = Infinity;
+      }
+      pose = this.rig.update(subject, step);
+    }
+    this.aimCamera(pose, dt);
+  }
+
+  private aimCamera(goal: CameraPose, dt: number): void {
+    const { camera, glide } = this;
+    lookAlong(goal, place, turn);
+    let { fov, shift } = goal;
+    if (glide) {
+      glide.age += dt;
+      const t = Math.min(1, glide.age / GLIDE);
+      const ease = t * t * (3 - 2 * t);
+      lookAlong(glide.from, place2, turn2);
+      place.lerpVectors(place2, place, ease);
+      turn.slerpQuaternions(turn2, turn, ease);
+      fov = glide.from.fov + (fov - glide.from.fov) * ease;
+      shift = glide.from.shift + (shift - glide.from.shift) * ease;
+      if (t >= 1) this.glide = null;
+    }
+    camera.position.copy(place);
+    camera.quaternion.copy(turn);
+    camera.fov = (fov * 180) / Math.PI;
+    camera.updateProjectionMatrix();
+    camera.projectionMatrix.elements[8]! -= shift;
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    if (this.glide) {
+      // A second change on the way starts from what is on screen now.
+      front.set(0, 0, -1).applyQuaternion(turn).add(place);
+      above.set(0, 1, 0).applyQuaternion(turn);
+      this.shown = {
+        position: [place.x, place.y, place.z],
+        target: [front.x, front.y, front.z],
+        up: [above.x, above.y, above.z],
+        fov,
+        shift,
+      };
+    } else {
+      this.shown = goal;
+    }
+  }
+
+  private applyLevel(): void {
+    this.level = this.governor.level;
+    const { shadowMap, anisotropy } = LEVELS[this.level];
+    const { shadow } = this.sun.light;
+    if (shadow.mapSize.x !== shadowMap) {
+      shadow.mapSize.set(shadowMap, shadowMap);
+      shadow.map?.dispose();
+      shadow.map = null;
+      shadow.needsUpdate = true;
+    }
+    this.baker.setAnisotropy(anisotropy);
+    this.applySize();
+  }
+
+  private applySize(): void {
+    const ratio = pixelRatio(this.level, this.width, this.height, globalThis.devicePixelRatio || 1);
+    this.renderer.setPixelRatio(ratio);
+    this.renderer.setSize(this.width, this.height, false);
+    this.camera.aspect = this.width / this.height;
+    this.aim.resize(this.width * ratio, this.height * ratio);
+  }
+
+  private useEnvironment(): void {
+    this.scene.environment = this.environment.texture;
+    this.scene.environmentIntensity = 1;
+    this.perimeter.setEnvironment(this.environment.texture);
+  }
+
+  /** The graphics card forgot everything that was drawn on it, not what was sent to it. */
+  private readonly restore = (): void => {
+    this.baker.draw();
+    this.environment = this.hall.capture(this.renderer);
+    this.useEnvironment();
+    this.sun.light.shadow.needsUpdate = true;
+  };
+}
+
+const CALM = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+const UP_AXIS: Vec3 = [0, 1, 0];
+const ONE = new Vector3(1, 1, 1);
+const place = new Vector3();
+const place2 = new Vector3();
+const turn = new Quaternion();
+const turn2 = new Quaternion();
+const front = new Vector3();
+const above = new Vector3();
+const look = new Matrix4();
+
+const quatAt = (values: Float32Array, o: number): Quat => [
+  values[o]!,
+  values[o + 1]!,
+  values[o + 2]!,
+  values[o + 3]!,
+];
+
+function lookAlong(pose: CameraPose, position: Vector3, rotation: Quaternion): void {
+  position.set(...pose.position);
+  look.lookAt(position, front.set(...pose.target), above.set(...pose.up));
+  rotation.setFromRotationMatrix(look);
+}
+
+/** The robot's own frame, found from its first part. */
+function robotFrame(
+  robot: RobotDefinition,
+  values: Float32Array,
+): { position: Vec3; rotation: Quat } {
+  const rotation = quatAt(values, 3);
+  const [x, y, z] = rotate(rotation, robot.parts[0]!.at);
+  return { position: [values[0]! - x, values[1]! - y, values[2]! - z], rotation };
+}

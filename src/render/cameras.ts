@@ -1,0 +1,287 @@
+/** Where the camera stands. Pure numbers, so that the limits can be tested without a screen. */
+import { clamp, wrapAngle, type Vec3 } from '../shared/math';
+import type { CameraMode } from '../progress/types';
+import {
+  CONTAINER,
+  CONTAINER_SPOTS,
+  FIELD_SIZE,
+  MAT_THICKNESS,
+  START_POSES,
+  WALL_HEIGHT,
+  WALL_THICKNESS,
+  type Team,
+} from '../spec/field';
+import { degrees } from '../spec/units';
+
+export type Point = [x: number, y: number, z: number];
+
+export interface CameraPose {
+  position: Point;
+  target: Point;
+  /** Vertical field of view in radians. */
+  fov: number;
+  up: Vec3;
+  /** Moves the picture sideways, in half screen widths; positive to the right. */
+  shift: number;
+}
+
+export interface Subject {
+  readonly team: Team;
+  readonly robot: Vec3;
+  readonly heading: number;
+  readonly tool: Vec3;
+  /** Width divided by height of the picture. */
+  readonly aspect: number;
+}
+
+export interface Rig {
+  /** `dt` in seconds; Infinity jumps straight to the goal. */
+  update(subject: Subject, dt: number): CameraPose;
+}
+
+const UP: Vec3 = [0, 1, 0];
+const WALL = FIELD_SIZE / 2;
+/** The camera stays this far above the rail wherever it is not inside the field. */
+export const RAIL_CLEARANCE = 0.14;
+
+export const smoothstep = (from: number, to: number, value: number): number => {
+  const t = clamp((value - from) / (to - from), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
+
+/** A value that follows its goal like a well damped spring: no jerk, no overshoot. */
+class Follow {
+  private speed = 0;
+  private value = NaN;
+
+  constructor(private readonly time: number) {}
+
+  update(goal: number, dt: number): number {
+    if (Number.isNaN(this.value) || dt === Infinity) {
+      this.value = goal;
+      this.speed = 0;
+      return goal;
+    }
+    const omega = 2 / this.time;
+    const x = omega * dt;
+    const decay = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+    const change = this.value - goal;
+    const temp = (this.speed + omega * change) * dt;
+    this.speed = (this.speed - omega * temp) * decay;
+    this.value = goal + (change + temp) * decay;
+    return this.value;
+  }
+
+  /** For angles: takes the short way round. */
+  turn(goal: number, dt: number): number {
+    const now = Number.isNaN(this.value) ? goal : this.value;
+    return this.update(now + wrapAngle(goal - now), dt);
+  }
+}
+
+/** Lifts a camera that hangs over or behind the wall, so that the rail never blocks the view. */
+export function clearWalls(position: Point): Point {
+  const beyond = Math.max(Math.abs(position[0]), Math.abs(position[2])) - (WALL - 0.12);
+  if (beyond <= 0) return position;
+  const lowest = WALL_HEIGHT + RAIL_CLEARANCE;
+  const lift = 0.85 * Math.min(beyond, 0.6);
+  return [position[0], Math.max(position[1] + lift, lowest), position[2]];
+}
+
+/** Share of the picture at the top that the score and the clock cover during a match. */
+const PANELS = 0.11;
+
+/** The driver's own eyes: outside the wall, behind the Starting Plot. */
+export class DriverRig implements Rig {
+  private readonly yaw = new Follow(0.7);
+  private readonly pitch = new Follow(0.7);
+  private readonly fov = new Follow(0.9);
+
+  update({ team, robot, tool, aspect }: Subject, dt: number): CameraPose {
+    const eye = driverEye(team);
+    // Everything that should stay in the picture: the robot, its claw and the team's containers.
+    const spots = CONTAINER_SPOTS.filter((spot) => spot.team === team);
+    const first = spots[0]!.position;
+    const last = spots[spots.length - 1]!.position;
+    const margin = CONTAINER.topLength / 2;
+    const points: Vec3[] = [
+      [robot[0], 0, robot[2]],
+      [tool[0], tool[1] + 0.12, tool[2]],
+      [first[0] - margin, 0.1, first[2]],
+      [last[0] + margin, 0.1, last[2]],
+    ];
+    let [yaw0, yaw1, pitch0, pitch1] = [Infinity, -Infinity, Infinity, -Infinity];
+    for (const [x, y, z] of points) {
+      const dx = x - eye[0];
+      const dz = eye[2] - z;
+      const yaw = Math.atan2(dx, dz);
+      const pitch = Math.atan2(y - eye[1], Math.hypot(dx, dz));
+      yaw0 = Math.min(yaw0, yaw);
+      yaw1 = Math.max(yaw1, yaw);
+      pitch0 = Math.min(pitch0, pitch);
+      pitch1 = Math.max(pitch1, pitch);
+    }
+    const edge = degrees(5);
+    const tall = (pitch1 - pitch0 + 2 * edge) / (1 - PANELS);
+    const wide = 2 * Math.atan(Math.tan((yaw1 - yaw0) / 2 + edge) / aspect);
+    const fov = this.fov.update(clamp(Math.max(tall, wide), degrees(27), degrees(58)), dt);
+    // Turned to the middle of the field as far as that keeps everything in the picture.
+    const room = Math.atan(Math.tan(fov / 2) * aspect) - (yaw1 - yaw0) / 2 - edge;
+    const middle = (yaw0 + yaw1) / 2;
+    const inwards = Math.atan2(-eye[0], eye[2]) - middle;
+    const yaw = this.yaw.update(
+      middle + Math.sign(inwards) * clamp(Math.abs(inwards), 0, Math.max(0, room)) * 0.7,
+      dt,
+    );
+    // The way ahead lies in front of the containers, not behind them: keep them in the upper half.
+    // When there is no room for everything, the robot comes first.
+    const wanted = (pitch0 + pitch1) / 2 + (PANELS / 2) * fov - Math.max(0, fov - tall) * 0.36;
+    const pitch = this.pitch.update(Math.min(wanted, pitch0 + fov / 2 - 1.6 * edge), dt);
+    return {
+      position: eye,
+      target: [
+        eye[0] + Math.sin(yaw) * Math.cos(pitch),
+        eye[1] + Math.sin(pitch),
+        eye[2] - Math.cos(yaw) * Math.cos(pitch),
+      ],
+      fov,
+      up: UP,
+      shift: 0,
+    };
+  }
+}
+
+export const EYE_HEIGHT = 1.5;
+export const driverEye = (team: Team): Point => [
+  START_POSES[team].x,
+  EYE_HEIGHT - MAT_THICKNESS,
+  WALL + WALL_THICKNESS + 0.65,
+];
+
+/** Distance from a point to the middle of the nearest container, seen from above. */
+export const nearestContainer = (x: number, z: number): number =>
+  Math.min(...CONTAINER_SPOTS.map(({ position }) => Math.hypot(position[0] - x, position[2] - z)));
+
+/**
+ * Behind the robot. Close to a container it rises, comes nearer and steps to the side, because the
+ * distance between claw and container cannot be judged from straight behind.
+ */
+export class ChaseRig implements Rig {
+  private readonly heading = new Follow(0.32);
+  private readonly near = new Follow(0.55);
+  private readonly target = [new Follow(0.16), new Follow(0.3), new Follow(0.16)] as const;
+
+  update({ robot, heading, tool }: Subject, dt: number): CameraPose {
+    const near = this.near.update(
+      1 - smoothstep(0.24, 0.6, nearestContainer(tool[0], tool[2])),
+      dt,
+    );
+    const yaw = this.heading.turn(heading, dt);
+    const ahead = 0.27;
+    const goal: Vec3 = [
+      mix(robot[0] + Math.cos(heading) * ahead, tool[0], 0.75 * near),
+      mix(robot[1] + 0.12, tool[1] + 0.05, 0.75 * near),
+      mix(robot[2] - Math.sin(heading) * ahead, tool[2], 0.75 * near),
+    ];
+    const target = this.target.map((follow, i) => follow.update(goal[i]!, dt)) as Point;
+    const distance = mix(1.25, 0.86, near);
+    const pitch = mix(degrees(34), degrees(50), near);
+    const from = yaw + Math.PI + mix(0, degrees(30), near);
+    const flat = distance * Math.cos(pitch);
+    return {
+      position: clearWalls([
+        target[0] + Math.cos(from) * flat,
+        Math.max(target[1] + distance * Math.sin(pitch), WALL_HEIGHT + RAIL_CLEARANCE),
+        target[2] - Math.sin(from) * flat,
+      ]),
+      target,
+      fov: mix(degrees(48), degrees(42), near),
+      up: UP,
+      shift: 0,
+    };
+  }
+}
+
+/** Straight down on the whole field, containers at the top. */
+export class TopRig implements Rig {
+  update({ aspect }: Subject): CameraPose {
+    const fov = degrees(30);
+    const half = WALL + 0.2;
+    return {
+      position: [0, half / Math.tan(fov / 2) / Math.min(1, aspect), 0],
+      target: [0, 0, 0],
+      fov,
+      up: [0, 0, -1],
+      shift: 0,
+    };
+  }
+}
+
+/** Over the robot's shoulder at the claw, from the side, so that both directions can be judged. */
+export class ClawRig implements Rig {
+  private readonly heading = new Follow(0.22);
+  private readonly near = new Follow(0.5);
+  private readonly target = [new Follow(0.1), new Follow(0.18), new Follow(0.1)] as const;
+
+  update({ heading, tool }: Subject, dt: number): CameraPose {
+    const yaw = this.heading.turn(heading, dt);
+    const goal: Vec3 = [tool[0], tool[1] + 0.012, tool[2]];
+    const target = this.target.map((follow, i) => follow.update(goal[i]!, dt)) as Point;
+    // Over a container the camera looks down more steeply, or the rim would hide the piece.
+    const near = this.near.update(
+      1 - smoothstep(0.12, 0.3, nearestContainer(tool[0], tool[2])),
+      dt,
+    );
+    const distance = 0.5;
+    const pitch = mix(degrees(40), degrees(55), near);
+    const from = yaw + Math.PI + mix(degrees(52), degrees(46), near);
+    const flat = distance * Math.cos(pitch);
+    return {
+      position: clearWalls([
+        target[0] + Math.cos(from) * flat,
+        target[1] + distance * Math.sin(pitch),
+        target[2] - Math.sin(from) * flat,
+      ]),
+      target,
+      fov: degrees(36),
+      up: UP,
+      shift: 0,
+    };
+  }
+}
+
+const IDLE_PERIOD = 80;
+
+/** Slow sweep across the filled field for the home screen. */
+export function idlePose(seconds: number, aspect: number): CameraPose {
+  const phase = (seconds / IDLE_PERIOD) * 2 * Math.PI;
+  const angle = degrees(15) + degrees(11) * Math.sin(phase);
+  const distance = 2.06 - 0.06 * Math.cos(phase);
+  const target: Point = [0.26, 0.24, 0.1];
+  return {
+    position: [
+      target[0] + Math.sin(angle) * distance,
+      0.64 + 0.07 * Math.sin(phase * 2 + 1),
+      target[2] + Math.cos(angle) * distance,
+    ],
+    target,
+    fov: degrees(aspect > 1 ? 40 : 54),
+    up: UP,
+    // The menu covers the left third.
+    shift: aspect > 1.2 ? 0.25 : 0,
+  };
+}
+
+export const createRig = (mode: CameraMode): Rig => {
+  switch (mode) {
+    case 'driver':
+      return new DriverRig();
+    case 'chase':
+      return new ChaseRig();
+    case 'top':
+      return new TopRig();
+    case 'claw':
+      return new ClawRig();
+  }
+};
