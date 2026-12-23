@@ -3,7 +3,7 @@ import type { BufferGeometry } from 'three';
 import type { Material } from '../../spec/materials';
 import { ALUMINIUM, BLACK_PART, CHARCOAL, PAD, TEAM_COLOR } from '../shade/palette';
 import { Sculpt, type Finish } from '../shade/sculpt';
-import { gripWheel } from './kit';
+import { wheelLook } from './kit';
 import type { RobotBuilder } from './types';
 
 const FINISH: Partial<Record<Material, Finish>> = {
@@ -33,7 +33,7 @@ export const buildPlain: RobotBuilder = (robot, team) => {
   });
   for (const wheel of robot.wheels) {
     const s = new Sculpt();
-    gripWheel(s, wheel.radius, wheel.width);
+    wheelLook(s, wheel);
     wheels[wheel.id] = s.build({ occlusion: true });
   }
   return { parts, wheels };

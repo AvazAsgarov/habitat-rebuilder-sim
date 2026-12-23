@@ -30,11 +30,11 @@ import {
   extrusion,
   gear,
   grid,
-  gripWheel,
   holes,
   plate,
   servo,
   shaft,
+  wheelLook,
 } from './kit';
 import type { RobotBuilder } from './types';
 
@@ -98,19 +98,43 @@ function frame(robot: RobotDefinition, team: 'blue' | 'red'): BufferGeometry {
   const wheels = robot.wheels;
   const axleY = wheels[0]!.at[1];
   const motor: readonly [number, number] = [0.062, deck.at[1] + 0.001];
+  // The chains of the front and the rear wheels run next to each other.
+  const chainFront = side + 0.0125;
+  const chainRear = side + 0.0195;
   for (const wheel of wheels) {
     const out = Math.sign(wheel.at[2]);
-    const inner = out * (Math.abs(wheel.at[2]) - wheel.width / 2);
-    shaft(s, 0.085, [wheel.at[0], axleY, out * (Math.abs(wheel.at[2]) - 0.028)]);
+    const middle = Math.abs(wheel.at[2]);
+    const tip = middle + 0.0145;
+    shaft(s, 0.085, [wheel.at[0], axleY, out * (tip - 0.0425)]);
     for (const z of [out * side, out * (side - 0.026)]) {
       s.within([wheel.at[0], axleY, z], null, () => bearing(s, under - axleY));
     }
-    s.finish(NYLON).cylinder(0.0062, 0.005, [wheel.at[0], axleY, inner - out * 0.0035], 'z', 14);
+    // A spacer fills the shaft from the sprocket to the wheel.
+    const from = (wheel.at[0] > 0 ? chainFront : chainRear) + 0.005;
+    const to = middle - wheel.width / 2 + 0.001;
+    s.finish(NYLON).cylinder(
+      0.0062,
+      to - from,
+      [wheel.at[0], axleY, (out * (from + to)) / 2],
+      'z',
+      14,
+    );
+    // A narrow wheel leaves room for a clamping collar at the end of the shaft.
+    const outside = middle + wheel.width / 2;
+    if (tip - outside > 0.006) {
+      s.finish(CHARCOAL).cylinder(
+        0.0068,
+        0.005,
+        [wheel.at[0], axleY, out * (outside + 0.0028)],
+        'z',
+        18,
+      );
+    }
   }
   for (const out of [-1, 1] as const) {
     const front = Math.max(...wheels.map((wheel) => wheel.at[0]));
-    chain(s, motor, [front, axleY], 0.0125, out * (side + 0.0125));
-    chain(s, [-front, axleY], motor, 0.0125, out * (side + 0.0195));
+    chain(s, motor, [front, axleY], 0.0125, out * chainFront);
+    chain(s, [-front, axleY], motor, 0.0125, out * chainRear);
     s.within(
       [motor[0], motor[1], out * (side - HALF - 0.001)],
       out === 1 ? null : fromAxisAngle([0, 1, 0], Math.PI),
@@ -437,15 +461,19 @@ function jaw(robot: RobotDefinition, id: string): BufferGeometry {
 
 export const buildClassBotPlus: RobotBuilder = (robot, team) => {
   const wheels: Record<string, BufferGeometry> = {};
-  const [left, right] = [new Sculpt(), new Sculpt()];
-  const { radius, width } = robot.wheels[0]!;
-  gripWheel(right, radius, width);
-  left.within([0, 0, 0], fromAxisAngle([0, 1, 0], Math.PI), () => gripWheel(left, radius, width));
-  const looks = {
-    left: left.build({ occlusion: true }),
-    right: right.build({ occlusion: true }),
-  };
-  for (const wheel of robot.wheels) wheels[wheel.id] = looks[wheel.side];
+  const looks = new Map<string, BufferGeometry>();
+  for (const wheel of robot.wheels) {
+    // Wheels that look the same share one geometry.
+    const key = [wheel.type, wheel.side, wheel.radius, wheel.width].join(' ');
+    let look = looks.get(key);
+    if (!look) {
+      const s = new Sculpt();
+      wheelLook(s, wheel);
+      look = s.build({ occlusion: true });
+      looks.set(key, look);
+    }
+    wheels[wheel.id] = look;
+  }
   return {
     parts: {
       frame: frame(robot, team),
