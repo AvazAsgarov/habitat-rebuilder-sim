@@ -70,6 +70,17 @@ test('a solo match counts down, starts its clock, and starts again cleanly', asy
   await expect(clock).toHaveText('3:00', { timeout: 30_000 });
 });
 
+test('in a small window every button of pause and result can be reached', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  await start(page, 'Free practice');
+  await page.keyboard.press('Escape');
+  const pause = page.getByRole('dialog', { name: 'Paused' });
+  await pause.getByText('Fast', { exact: true }).click();
+  await pause.getByRole('button', { name: /end/i }).click();
+  await page.getByLabel('Result', { exact: true }).getByRole('button', { name: 'Home' }).click();
+  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+});
+
 test('without WebGL the page says what to do', async ({ page }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;

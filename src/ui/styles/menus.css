@@ -305,13 +305,43 @@
   display: flex;
   flex: none;
   flex-direction: column;
-  width: 23.5rem;
+  overflow-y: auto;
+  width: 24.3rem;
+  /* Room for the focus rings inside the scrolling area. */
+  margin: -0.4rem;
+  padding: 0.4rem;
+}
+
+.column-main > * {
+  flex: none;
 }
 
 .column-side {
   flex: 1;
   margin: -0.4rem;
   padding: 0.4rem;
+}
+
+/* A small window: one column that scrolls as a whole. */
+@media (max-width: 860px) {
+  .sheet-wide {
+    flex-direction: column;
+    gap: 1.6rem;
+    overflow-y: auto;
+    width: calc(100vw - 3rem);
+    padding-right: 2rem;
+  }
+
+  .sheet-wide > .edge {
+    display: none;
+  }
+
+  .column-main,
+  .column-side {
+    flex: none;
+    overflow: visible;
+    width: auto;
+  }
 }
 
 .facts {

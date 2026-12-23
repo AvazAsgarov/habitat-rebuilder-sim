@@ -125,6 +125,16 @@
   }
 }
 
+@media (max-width: 900px) {
+  .counter {
+    grid-template-columns: 8.4rem 3.9rem;
+  }
+
+  .counter .places {
+    display: none;
+  }
+}
+
 /* Plates in the corners */
 .plate {
   padding: 0.5rem 0.75rem 0.55rem;
