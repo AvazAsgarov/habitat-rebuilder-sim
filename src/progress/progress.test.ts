@@ -1,0 +1,192 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import {
+  DEFAULT_SETTINGS,
+  bestResult,
+  clearResults,
+  loadResults,
+  loadSettings,
+  saveResult,
+  saveSettings,
+  type FinishedMatch,
+  type SavedResult,
+} from './index';
+
+class FakeStorage {
+  readonly items = new Map<string, string>();
+  getItem = (key: string): string | null => this.items.get(key) ?? null;
+  setItem = (key: string, value: string): void => void this.items.set(key, value);
+  removeItem = (key: string): void => void this.items.delete(key);
+}
+
+let storage: FakeStorage;
+beforeEach(() => {
+  storage = new FakeStorage();
+  vi.stubGlobal('localStorage', storage);
+});
+afterEach(() => vi.unstubAllGlobals());
+
+const match = (total: number, change: Partial<FinishedMatch> = {}): FinishedMatch => ({
+  modeId: 'solo-match',
+  robotId: 'class-bot-plus',
+  level: 'easy',
+  treeValue: 140,
+  seconds: 180,
+  score: { total, earned: total + 70, endPenalties: -20, playPenalties: -50, trees: 1 },
+  ...change,
+});
+
+/** Overwrites everything that was stored with something else. */
+const damage = (value: string): void => {
+  for (const key of storage.items.keys()) storage.items.set(key, value);
+};
+const editStored = (edit: (stored: Record<string, unknown>) => void): void => {
+  for (const [key, text] of storage.items) {
+    const stored = JSON.parse(text) as Record<string, unknown>;
+    edit(stored);
+    storage.items.set(key, JSON.stringify(stored));
+  }
+};
+
+describe('settings', () => {
+  const mine = {
+    ...DEFAULT_SETTINGS,
+    level: 'hard',
+    treeValue: 90,
+    camera: 'claw',
+    quality: 'fast',
+  } as const;
+
+  test('are kept', () => {
+    expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
+    saveSettings(mine);
+    expect(loadSettings()).toEqual(mine);
+  });
+
+  test('damaged storage gives the defaults', () => {
+    for (const text of ['{', 'null', '7', '[]', '"x"', '{"version":1}', '{"version":1,"data":3}']) {
+      saveSettings(mine);
+      damage(text);
+      expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
+    }
+  });
+
+  test('an unknown version gives the defaults', () => {
+    saveSettings(mine);
+    editStored((stored) => (stored.version = 99));
+    expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
+  });
+
+  test('one bad value does not cost the others', () => {
+    saveSettings(mine);
+    editStored((stored) => {
+      const data = stored.data as Record<string, unknown>;
+      data.camera = 'moon';
+      data.robotId = 'a robot that was removed';
+      data.treeValue = '90';
+    });
+    const { camera, robotId, treeValue } = DEFAULT_SETTINGS;
+    expect(loadSettings()).toEqual({ ...mine, camera, robotId, treeValue });
+  });
+});
+
+describe('results', () => {
+  test('a finished match is kept, newest first', () => {
+    saveResult(match(100), new Date('2027-01-02T10:00:00Z'));
+    const list = saveResult(match(200), new Date('2027-01-03T10:00:00Z'));
+    expect(list.map((result) => result.total)).toEqual([200, 100]);
+    expect(loadResults()).toEqual(list);
+    expect(list[1]).toEqual({
+      date: '2027-01-02T10:00:00.000Z',
+      modeId: 'solo-match',
+      robotId: 'class-bot-plus',
+      level: 'easy',
+      treeValue: 140,
+      seconds: 180,
+      total: 100,
+      earned: 170,
+      penalties: -70,
+      trees: 1,
+    } satisfies SavedResult);
+  });
+
+  test('only the newest 200 are kept', () => {
+    for (let total = 0; total < 205; total++) saveResult(match(total));
+    const results = loadResults();
+    expect(results).toHaveLength(200);
+    expect(results[0]!.total).toBe(204);
+    expect(results.at(-1)!.total).toBe(5);
+  });
+
+  test('damaged entries are left out, the rest survives', () => {
+    saveResult(match(10));
+    saveResult(match(20));
+    editStored((stored) => {
+      (stored.data as unknown[]).push(null, { total: 5 }, 'x');
+      ((stored.data as Record<string, unknown>[])[0] as Record<string, unknown>).total = null;
+    });
+    expect(loadResults().map((result) => result.total)).toEqual([10]);
+    damage('not json');
+    expect(loadResults()).toEqual([]);
+    expect(saveResult(match(30)).map((result) => result.total)).toEqual([30]);
+  });
+
+  test('can be cleared without losing the settings', () => {
+    saveSettings({ ...DEFAULT_SETTINGS, level: 'hard' });
+    saveResult(match(10));
+    clearResults();
+    expect(loadResults()).toEqual([]);
+    expect(loadSettings().level).toBe('hard');
+  });
+
+  test('the best result compares only matches of the same mode and tree value', () => {
+    saveResult(match(100));
+    saveResult(match(300, { treeValue: 90 }));
+    saveResult(match(400, { modeId: 'free-practice' }));
+    saveResult(match(250));
+    saveResult(match(-50));
+    const results = loadResults();
+    expect(bestResult(results, 'solo-match', 140)!.total).toBe(250);
+    expect(bestResult(results, 'solo-match', 90)!.total).toBe(300);
+    expect(bestResult(results, 'other', 140)).toBeNull();
+    expect(bestResult([], 'solo-match', 140)).toBeNull();
+  });
+});
+
+describe('without storage nothing breaks', () => {
+  const works = () => {
+    expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
+    expect(() => saveSettings(DEFAULT_SETTINGS)).not.toThrow();
+    expect(loadResults()).toEqual([]);
+    expect(saveResult(match(40)).map((result) => result.total)).toEqual([40]);
+    expect(() => clearResults()).not.toThrow();
+  };
+
+  test('when the browser has none', () => {
+    vi.stubGlobal('localStorage', undefined);
+    works();
+  });
+
+  test('when the browser blocks it', () => {
+    vi.unstubAllGlobals();
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      get: () => {
+        throw new DOMException('denied', 'SecurityError');
+      },
+    });
+    try {
+      works();
+    } finally {
+      delete (globalThis as { localStorage?: unknown }).localStorage;
+      if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    }
+  });
+
+  test('when it is full', () => {
+    storage.setItem = () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+    works();
+  });
+});

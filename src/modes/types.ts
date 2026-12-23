@@ -5,7 +5,7 @@ import type { Team } from '../spec/field';
 import type { TreeValue } from '../spec/rules';
 import type { Vec3 } from '../shared/math';
 
-/** A way to play. A new mode is one folder in src/modes plus one line in src/modes/index.ts. */
+/** A way to play. A new mode is one folder in src/modes plus one line in src/modes/list.ts. */
 export interface ModeDefinition {
   readonly id: string;
   readonly title: string;
