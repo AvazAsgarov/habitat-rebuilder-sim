@@ -9,7 +9,7 @@ Places where the official sources disagree or leave a gap, and what the simulato
 | 3 | Three or four containers per team? | "Three" in one sentence, four everywhere else | 4 |
 | 4 | Are the containers inside or outside the perimeter? | Page: taped "to the outside of the field's perimeter". Plan: "inside of the perimeter" | inside |
 | 5 | Which floor tile will the finals use? | Plan: 0.5 in. Linked tiles: 16 mm and about 11 mm | 0.5 in (12.7 mm) |
-| 6 | What colour are the blocks and cones? | The pictures disagree; similar products are white | a setting |
+| 6 | What colour are the blocks and cones? | The pictures disagree; similar products are white | a setting; the game starts with colours |
 | 7 | Does a loose piece left in the Shared Nursery cost points? | "Item remaining loose on field when round ends", no word about the nursery | only the team's own side counts. The 2023 game with a shared area worked the same way |
 | 8 | Do loose pieces from the nursery pushed onto a team's side count for that team? | Not said | yes |
 | 9 | May a robot stack pieces inside the nursery and carry the stack? | "Any order or sequence" is allowed, stacking in the nursery is not mentioned | allowed, up to 3 pieces |

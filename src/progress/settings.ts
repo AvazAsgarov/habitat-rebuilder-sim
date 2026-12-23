@@ -9,7 +9,7 @@ export const DEFAULT_SETTINGS: Settings = {
   level: 'easy',
   treeValue: 140,
   quality: 'auto',
-  pieceLook: 'white',
+  pieceLook: 'colour',
   camera: 'driver',
   robotId: ROBOTS[0]!.id,
 };

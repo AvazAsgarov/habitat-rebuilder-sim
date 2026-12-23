@@ -1,5 +1,5 @@
 /**
- * The match display. It keeps to the top edge and the sides, because the student drives in the
+ * The match display. It keeps to the top and bottom edges, because the student drives in the
  * middle. Nothing here can take the keyboard: Space and the arrow keys belong to the robot.
  */
 import type { ModeDefinition, SessionStatus } from '../../modes/types';
@@ -130,9 +130,10 @@ export function createMatch(onPause: () => void): MatchScreen {
   const element = el(
     'section',
     { class: 'screen match', 'aria-label': 'Match display' },
-    el('div', { class: 'match-left' }, counters, keyHelp, keyHint),
+    el('div', { class: 'match-left' }, counters),
     el('div', { class: 'match-middle' }, scoreboard, message),
     el('div', { class: 'match-right' }, tools, cards.element, log),
+    el('div', { class: 'match-bottom' }, keyHelp, keyHint),
     countdown,
   );
 
