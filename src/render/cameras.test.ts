@@ -174,6 +174,14 @@ describe('top camera', () => {
       }
     },
   );
+
+  it('keeps the field clear of the score at the top and the key help at the bottom', () => {
+    const [subject] = subjects(16 / 9);
+    const pose = createRig('top').update(subject!, Infinity);
+    // The score takes 92 and the key help 85 of 720 lines.
+    expect(project(pose, 16 / 9, [0, 0, -HALF]).y).toBeLessThan(1 - (2 * 92) / 720);
+    expect(project(pose, 16 / 9, [0, 0, HALF]).y).toBeGreaterThan((2 * 85) / 720 - 1);
+  });
 });
 
 describe('idle camera', () => {

@@ -306,10 +306,10 @@
   flex: none;
   flex-direction: column;
   overflow-y: auto;
-  width: 24.3rem;
-  /* Room for the focus rings inside the scrolling area. */
-  margin: -0.4rem;
-  padding: 0.4rem;
+  width: 25.5rem;
+  /* Room for focus rings and the last number of the tape inside the scrolling area. */
+  margin: -1rem;
+  padding: 1rem;
 }
 
 .column-main > * {

@@ -203,14 +203,20 @@ export class ChaseRig implements Rig {
   }
 }
 
-/** Straight down on the whole field, containers at the top. */
+/** Shares of the picture that the display covers in the view from above: score and key help. */
+const ABOVE_COVERED = { top: 0.14, bottom: 0.12 } as const;
+
+/** Straight down on the whole field, containers at the top and free of the match display. */
 export class TopRig implements Rig {
   update({ aspect }: Subject): CameraPose {
-    const fov = degrees(30);
-    const half = WALL + 0.2;
+    // Wide enough that the camera stays under the beams of the hall.
+    const fov = degrees(38);
+    const { top, bottom } = ABOVE_COVERED;
+    const height = (2 * (WALL + 0.06)) / (1 - top - bottom) / Math.min(1, aspect);
+    const z = (-(top - bottom) / 2) * height;
     return {
-      position: [0, half / Math.tan(fov / 2) / Math.min(1, aspect), 0],
-      target: [0, 0, 0],
+      position: [0, height / 2 / Math.tan(fov / 2), z],
+      target: [0, 0, z],
       fov,
       up: [0, 0, -1],
       shift: 0,
