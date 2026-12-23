@@ -1,0 +1,30 @@
+import type { AssistLevel } from '../control/types';
+import type { TreeValue } from '../spec/rules';
+
+export type Quality = 'auto' | 'high' | 'balanced' | 'fast';
+export type PieceLook = 'white' | 'colour';
+export type CameraMode = 'driver' | 'chase' | 'top' | 'claw';
+
+export interface Settings {
+  readonly level: AssistLevel;
+  readonly treeValue: TreeValue;
+  readonly quality: Quality;
+  readonly pieceLook: PieceLook;
+  readonly camera: CameraMode;
+  readonly robotId: string;
+}
+
+/** One finished match, small enough to keep hundreds. */
+export interface SavedResult {
+  /** ISO date and time. */
+  readonly date: string;
+  readonly modeId: string;
+  readonly robotId: string;
+  readonly level: AssistLevel;
+  readonly treeValue: TreeValue;
+  readonly seconds: number;
+  readonly total: number;
+  readonly earned: number;
+  readonly penalties: number;
+  readonly trees: number;
+}

@@ -1,0 +1,96 @@
+/** Points and penalties. Every ID is explained in docs/competition/rules.md. */
+
+export const MATCH_SECONDS = 180;
+export const MAX_CARRIED = 3;
+export const MAX_LOOSE = 3;
+export const TREES_PER_CONTAINER = 2;
+
+export type ScoreRuleId = 'S-BLOCK1' | 'S-BLOCK2' | 'S-CONE' | 'S-TREE';
+export type EndPenaltyId = 'P-WALL' | 'P-TREE' | 'P-LOOSE';
+export type PlayPenaltyId = 'P-CROSS' | 'P-TOUCH' | 'P-CARRY' | 'P-FIELD' | 'P-HIT';
+export type PenaltyId = EndPenaltyId | PlayPenaltyId;
+export type RuleId = ScoreRuleId | PenaltyId;
+
+export interface RuleInfo {
+  readonly id: RuleId;
+  readonly title: string;
+  readonly points: number;
+  /** What happened, in one plain sentence. */
+  readonly reason: string;
+  /** What to do differently next time. Empty for points earned. */
+  readonly tip: string;
+}
+
+const rule = (id: RuleId, title: string, points: number, reason: string, tip = ''): RuleInfo => ({
+  id,
+  title,
+  points,
+  reason,
+  tip,
+});
+
+export const RULES: Record<RuleId, RuleInfo> = {
+  'S-BLOCK1': rule('S-BLOCK1', 'First block', 10, 'A block stands on the container floor.'),
+  'S-BLOCK2': rule('S-BLOCK2', 'Second block', 30, 'A block stands on the first block.'),
+  'S-CONE': rule('S-CONE', 'Cone', 50, 'A cone stands on two stacked blocks.'),
+  'S-TREE': rule('S-TREE', 'Finished tree', 50, 'A whole tree is still standing.'),
+  'P-WALL': rule(
+    'P-WALL',
+    'Touching the wall',
+    -20,
+    'A piece touches the wall of its container.',
+    'Aim for about 3 cm of air between the piece and the wall.',
+  ),
+  'P-TREE': rule(
+    'P-TREE',
+    'Trees touching',
+    -20,
+    'A piece touches the other tree in the same container.',
+    'Put the first tree a third of the way in, so the second one has room.',
+  ),
+  'P-LOOSE': rule(
+    'P-LOOSE',
+    'Loose piece',
+    -50,
+    'A piece was left loose on your side.',
+    'Stop collecting early enough to clean up your side before the end.',
+  ),
+  'P-CROSS': rule(
+    'P-CROSS',
+    'Crossing the border',
+    -50,
+    "Your robot drove into the opponent's field.",
+    'The tape may be touched. Turn before the middle line, not on it.',
+  ),
+  'P-TOUCH': rule(
+    'P-TOUCH',
+    'Robot rescued',
+    -50,
+    'The team had to touch the robot outside its Starting Plot.',
+    'Cross the bumper straight and with speed, so that nobody has to lift the robot.',
+  ),
+  'P-CARRY': rule(
+    'P-CARRY',
+    'Too many pieces',
+    -300,
+    'Your robot carried more than 3 pieces.',
+    'Three is the limit: count before you leave the nursery.',
+  ),
+  'P-FIELD': rule(
+    'P-FIELD',
+    'Too many loose pieces',
+    -300,
+    'More than 3 loose pieces lie on your side.',
+    'Do not push pieces out of the nursery. Pick up strays before the fourth one.',
+  ),
+  'P-HIT': rule(
+    'P-HIT',
+    'Hitting the opponent',
+    -100,
+    "Your robot ran into the opponent's robot.",
+    'Slow down in the nursery and leave the other robot a way out.',
+  ),
+};
+
+/** The poster values a finished tree at 90, the rule text at 140 (reading 1). */
+export type TreeValue = 140 | 90;

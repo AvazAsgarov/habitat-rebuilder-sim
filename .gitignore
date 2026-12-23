@@ -1,0 +1,13 @@
+# Team-only notes: never published
+private/
+
+node_modules
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+*.local
+.DS_Store
+Thumbs.db
+desktop.ini

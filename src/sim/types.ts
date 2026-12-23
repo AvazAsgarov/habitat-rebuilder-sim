@@ -1,0 +1,130 @@
+/** What goes into the physical world and what can be seen of it. No engine types leak out of here. */
+import type { Quat, Vec2, Vec3 } from '../shared/math';
+import type { PoseName } from '../robots/types';
+import type { StartPose, Team } from '../spec/field';
+import type { PieceKind } from '../spec/pieces';
+
+/** The one command that drives a robot, whoever sends it: keyboard, bot, gamepad or student code. */
+export interface RobotCommand {
+  /** -1 (full speed back) to 1 (full speed ahead). */
+  readonly forward: number;
+  /** -1 (right) to 1 (left). */
+  readonly turn: number;
+  /** Ask once for a ready position; null leaves the arm where it is. */
+  readonly pose: PoseName | null;
+  /** Hand control per joint, -1 to 1 of its speed. */
+  readonly jog: Readonly<Record<string, number>>;
+  /** True closes the claw, false opens it. */
+  readonly grip: boolean;
+}
+
+export const IDLE: RobotCommand = { forward: 0, turn: 0, pose: null, jog: {}, grip: false };
+
+export interface PieceStart {
+  readonly kind: PieceKind;
+  readonly position: Vec3;
+  readonly rotation: Quat;
+}
+
+export interface RobotStart {
+  readonly team: Team;
+  readonly robotId: string;
+  readonly pose: StartPose;
+}
+
+export interface WorldSetup {
+  readonly pieces: readonly PieceStart[];
+  readonly robots: readonly RobotStart[];
+}
+
+/** Names of the things that can touch each other. */
+export type BodyRef =
+  | `piece:${number}`
+  | `container:${Team}:${number}:${'wall' | 'floor'}`
+  | `robot:${Team}:${'drivetrain' | 'mechanism'}`
+  | 'mat'
+  | 'bumper'
+  | 'perimeter';
+
+export interface ContactPair {
+  readonly a: BodyRef;
+  readonly b: BodyRef;
+}
+
+export interface PieceState {
+  /** Index in WorldSetup.pieces. */
+  readonly id: number;
+  readonly kind: PieceKind;
+  /** Middle of the piece: half its height above its base, on its axis. */
+  readonly position: Vec3;
+  readonly rotation: Quat;
+  /** m/s and rad/s, sizes only. */
+  readonly speed: number;
+  readonly spin: number;
+}
+
+export interface JointState {
+  readonly position: number;
+  readonly target: number;
+}
+
+export interface RobotState {
+  readonly team: Team;
+  readonly robotId: string;
+  /** Origin of the robot frame: on the floor under the middle of the robot when it stands flat. */
+  readonly position: Vec3;
+  readonly rotation: Quat;
+  readonly velocity: Vec3;
+  /** Turning speed about the vertical, rad/s, positive to the left. */
+  readonly yawRate: number;
+  readonly joints: Readonly<Record<string, JointState>>;
+  readonly gripClosed: boolean;
+  /** Corners of the drivetrain, wheels included, seen from above. */
+  readonly footprint: readonly Vec2[];
+  /** Point between the pads. */
+  readonly toolPoint: Vec3;
+  /** Battery current now, in ampere. */
+  readonly current: number;
+  /** Seconds until a requested rescue is done, or null. */
+  readonly rescueIn: number | null;
+}
+
+export interface WorldState {
+  /** Physics steps since the start. */
+  readonly tick: number;
+  readonly time: number;
+  readonly pieces: readonly PieceState[];
+  readonly robots: readonly RobotState[];
+  /** Pairs that really touch (surfaces closer than 0.2 mm). Each pair appears once. */
+  readonly contacts: readonly ContactPair[];
+}
+
+/** Positions for drawing: seven numbers per body, x y z and quaternion x y z w. */
+export interface SceneFrame {
+  /** In the order of WorldSetup.pieces. Same point as PieceState.position. */
+  readonly pieces: Float32Array;
+  /** In the order of WorldSetup.robots: first the parts, then the wheels, as listed in the definition. */
+  readonly robots: readonly Float32Array[];
+}
+
+/** An opaque saved moment. It stays valid only for the world that made it. */
+export interface SavedWorld {
+  readonly tick: number;
+  release(): void;
+}
+
+export interface World {
+  readonly setup: WorldSetup;
+  /** Physics steps per second. */
+  readonly rate: number;
+  /** Advances one step. Robots without a command stop. */
+  step(commands: Partial<Record<Team, RobotCommand>>): void;
+  observe(): WorldState;
+  /** Writes the current positions into `into` when given, to avoid garbage. */
+  frame(into?: SceneFrame): SceneFrame;
+  /** The team lifts its robot free. It stands again after five seconds. Ignored while one is running. */
+  rescue(team: Team): void;
+  save(): SavedWorld;
+  restore(saved: SavedWorld): void;
+  dispose(): void;
+}

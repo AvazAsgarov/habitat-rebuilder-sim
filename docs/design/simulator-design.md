@@ -1,0 +1,163 @@
+# Simulator design
+
+Status: approved on 2026-12-24.
+
+## Why this exists
+
+A student team is preparing for the GENIUS Olympiad 2027 robotics game, Habitat Rebuilder. Their robot does not exist yet, and they have not chosen what kind of robot to build. The simulator lets them practise the real game from home today: the real field, the real pieces, the real penalties, and robots that can be built from the REV kit. It should feel like a game and work as a learning platform: a student who loses points understands which rule was broken, why, and how to avoid it next time.
+
+It is also an open-source project that anyone preparing for the same game can use.
+
+## Goals
+
+1. **True to the rules.** Every size, count, point and penalty comes from [the rules reference](../competition/rules.md) and [the field geometry](../competition/field.md), and is defined in one place in the code.
+2. **Real physics.** Robots move because motors turn wheels that grip the floor. Pieces are held by contact and friction, stacks can fall, and the bumper can stop a badly designed robot.
+3. **Learning.** Every penalty names its rule and its cost and can be watched again. Progress is kept.
+4. **Open a link and play.** No install, no account. Runs in the browser on a laptop with integrated graphics at 60 frames per second.
+5. **Easy to extend.** A new mode, robot or controller is a new folder that plugs into a list, without edits to the others.
+
+## Not goals
+
+- Not an official GENIUS product. No GENIUS logo or poster art in the repository, and the page says "unofficial".
+- No accounts, online multiplayer or server before version 1.0.
+- No student names or other personal data anywhere.
+- No bots that cheat. They use the same robots, motors and rules as the player.
+
+## Approaches considered
+
+| Approach | For | Against |
+|---|---|---|
+| **A. Web app: TypeScript, three.js, WebAssembly physics** (chosen) | Opens from a link, free hosting on GitHub Pages, plain-text code that is easy to review, test and extend | Graphics must be tuned for integrated GPUs |
+| B. Game engine (Godot or Unity) exported to the web | Rich editor and effects out of the box | Large download, slow start, scene files that are hard to review, weaker automated tests |
+| C. Python with MuJoCo on the desktop | The most exact physics | Needs an install on every laptop, cannot be opened from a link, plain look |
+
+## How it is put together
+
+Each layer only knows the ones above it in this list.
+
+| Layer | Job |
+|---|---|
+| `spec` | The official numbers: field, pieces, points, penalties, kit parts. SI units, each with its source |
+| `robots` | Robot definitions as data: chassis, mechanism, motor ratios, ready positions, look |
+| `sim` | The physical world: field, pieces, robots, motors. Fixed time step, no graphics, runs in Node for tests. Can save and restore its complete state |
+| `rules` | The referee: watches the world and issues scored events, each with a rule ID |
+| `control` | Anything that drives a robot: keyboard, bot, and later gamepad, touch and student code. All of them produce the same command |
+| `replay` | Records positions and events in every match from phase 1 on, and keeps a complete state every few seconds so play can resume from the past |
+| `progress` | Results and learning path in the browser's local storage |
+| `modes` | One folder per mode: how it starts, what counts as success, what it teaches |
+| `render` | The 3D scene, cameras, effects |
+| `ui` | Menus, match display, penalty cards, results |
+
+Because the physical world never touches graphics, the same match can run without a screen. That is how rules are tested, bots are tuned and strategies are compared.
+
+**Tools:** TypeScript, Vite, three.js for drawing, Jolt for physics in a separate worker, Vitest and Playwright for tests. Jolt was chosen by measurement against MuJoCo and Rapier; the results, the settings and the places where we differ from reality on purpose are in [the physics notes](physics-notes.md).
+
+## The robots
+
+All three come from [the REV kit](../robots/rev-kit.md), share the high-clearance chassis that passes the bumper, and start inside the 20-inch cube. Their mechanisms, motors and sizes are in [the robots](../robots/robots.md). The student swipes through them and picks one.
+
+| Robot | How it works | What we expect |
+|---|---|---|
+| **Class Bot Plus** | One arm, a wrist and a claw. One piece per trip | Easiest to drive, most trips |
+| **Tree Lifter** | A level lift and a tall claw. Stacks a whole tree in the nursery and carries it in one trip | Fewest trips, needs precise driving |
+| **Roller Tube** | A roller pulls blocks into a tube and drops them from below | Collects fast, tips cones over |
+
+These expectations are predictions. The robots are built from real motor and part data and are not adjusted to make a prediction come true; the measured results replace the last column.
+
+Comparing them is the point: what the students learn here feeds their choice of real robot.
+
+## Driving
+
+- Player one: W A S D to drive. Player two: arrow keys.
+- One key moves the arm to a ready position: pick up a block, pick up a cone, carry, first block, second block, cone. One key grips and releases.
+- On the hardest level the presets are off and every joint is driven by hand.
+- Cameras: driver's spot outside the field (as in the real match), behind the robot, from above, and at the claw.
+- A robot that is stuck can be rescued with one key. That costs the real P-TOUCH penalty; the referee table below says where the robot continues.
+
+## The referee
+
+The match display shows two numbers: penalties so far, and the score if the match ended now. Rules that the official text leaves open are listed with our reading in [rule interpretations](../competition/rule-interpretations.md).
+
+**Whose side is it?** The official tape only divides the planting area, so the simulator uses these zones:
+
+| Zone | Belongs to |
+|---|---|
+| Planting area and bumper, left of the line between the two tapes | blue |
+| Planting area and bumper, right of that line | red |
+| Side lane and Starting Plot on the left / right of the nursery | blue / red |
+| Shared Nursery, tape included | nobody |
+
+**How the pieces start.** Blocks lie flat and cones stand upright, at random places inside the nursery's tape, at least 2 cm apart. That is how the published 2027 practice videos show them. Drills can also start with fallen cones.
+
+| Rule | How the simulator decides | When it can count again |
+|---|---|---|
+| S-BLOCK1, S-BLOCK2, S-CONE | At the end, the piece is released, upright within 10 degrees, and rests on the container floor, on one block, or on two stacked blocks | |
+| S-TREE | Two blocks and a cone, all upright in one stack. At most two stacks per container earn points | |
+| P-WALL | At the end, a piece in a container touches its wall. Each piece counts once | |
+| P-TREE | At the end, two pieces in a container touch and are not in the same stack. A fallen cone leaning on a stack is such a pair. Each pair counts once | |
+| P-LOOSE | At the end, a piece lies on the team's side, outside a container and not held by the robot | |
+| P-CROSS | Any part of the drivetrain is in the opponent's zone | after the whole drivetrain has left it |
+| P-CARRY | More than 3 pieces are held for a quarter of a second. Held means: touching the robot's mechanism, or resting on a piece that does, and touching neither floor, bumper, container nor a piece that is not held | after the number has dropped to 3 |
+| P-FIELD | More than 3 loose pieces lie on the team's side for a quarter of a second | after the number has dropped to 3 |
+| P-HIT | The robots touch while closing faster than 0.15 m/s. The robot that brings more of that speed is charged; if both bring about the same, both are | after 1 second without contact |
+| P-TOUCH | The player asks for a rescue. After 5 seconds the robot stands upright at the nearest free spot on its own side, before the obstacle. It keeps what it holds. It is not a ride home | each rescue |
+
+The simulator cannot judge intent, so it never disqualifies. After repeated hits it warns that a real referee might.
+
+## Modes
+
+| Mode | What the student does | What it teaches |
+|---|---|---|
+| Free practice | No clock, no opponent | The controls |
+| Full match | 3 minutes against a bot (three levels) or a friend | The real thing |
+| Precision placement | Builds trees in a tight container, sees the error in millimetres | Avoiding the -20s |
+| Ramp run | Crosses the bumper with the chosen robot's full load, races their own ghost | Driving with a load |
+| Nursery rush | Collects a full set before the rival does | Picking up fast |
+| VAR and highlights | Watches a penalty or a great moment again from any angle, with the rule and the points | Why it happened |
+| Rewind and fix | Goes back 5 seconds before a mistake and tries again | Correcting at once |
+| Driver and operator | One drives, one runs the arm | Teamwork: the rules allow two controllers |
+| Last 30 seconds | Starts from a prepared situation and has to finish well | Risk: a loose piece costs 50 |
+| Be the referee | Watches a match and calls the violations | Knowing the rules by sight |
+| Strategy lab | Runs the three building orders and compares points over time | Which plan suits which robot |
+| Tournament day | Plays 5 matches in a row, as at the finals | Steady results |
+
+A learning path ties them together: each skill has a target, and results stay in the browser.
+
+## Phases
+
+Every phase ends in something complete: tests pass, documents match the code, the site is updated, and a release is published. Work can stop after any phase and continue later.
+
+| Phase | Release | What a student can do afterwards |
+|---|---|---|
+| 1. The field | v0.1 | Drive the Class Bot Plus on the exact field, build trees, play a 3-minute solo match with full scoring and a penalty log |
+| 2. Choose your robot | v0.2 | Swipe through three robots, drive each, compare measured results |
+| 3. The opponent | v0.3 | Play a full match against a bot on three levels, with animated scores and a results screen |
+| 4. Training ground | v0.4 | Precision placement, ramp run, nursery rush, learning path |
+| 5. VAR | v0.5 | Replays with reasons, highlights, rewind and fix |
+| 6. Two players | v0.6 | Versus and driver-and-operator on one keyboard |
+| 7. Think like a team | v0.7 | Strategy lab, last 30 seconds, be the referee |
+| 8. Tournament day | v0.8 | Five-match tournament, sound, final look of the arena |
+| 9. Version 1.0 | v1.0 | The same game, lighter and faster: refactoring, performance, video and finished documentation |
+
+Choosing a robot comes second because it is the most urgent real decision: applications for 2027 close on 1 March and need a video of a working robot.
+
+After 1.0, in any order: tablets and phones, gamepad, code mode with FTC-style commands, accounts and the team's own robot.
+
+## Quality bar
+
+- 60 frames per second at 1080p on an Intel Core Ultra laptop with integrated graphics; quality steps down by itself when a computer is slower.
+- First load under 10 MB.
+- Every rule in the referee table has at least one automated test that triggers it, one that comes close and does not, and, where it can repeat, one for counting again.
+- Physical checks run automatically: a finished tree stands for 10 seconds, the claw holds each piece, each robot crosses the bumper.
+- Any place where the simulation differs from reality on purpose is written down in [the physics notes](physics-notes.md).
+
+## Repository
+
+- Name `habitat-rebuilder-sim`, public, MIT licence, topics, description, releases with notes, a site on GitHub Pages.
+- `README.md` with banner, badges, short video and quick start; `CHANGELOG.md`; `CONTRIBUTING.md`.
+- `CLAUDE.md` and `AGENTS.md` tell an AI session how to work here; `STATUS.md` says what is done, what is next and what is expected.
+- Everything public is in English. Team-only notes stay in `private/`, which git ignores.
+
+## Left to the builder
+
+Exact key layout for two players, colours and typography, sound, bot tuning, file names inside each layer.

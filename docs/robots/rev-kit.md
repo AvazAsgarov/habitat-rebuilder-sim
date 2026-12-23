@@ -1,0 +1,72 @@
+# The REV kit: numbers behind the simulated robots
+
+The robots in the simulator are built only from parts of the **REV DUO FTC Starter Kit V3.1** ([REV-45-3529](https://www.revrobotics.com/rev-45-3529/)), plus the control system REV sells separately ([DUO Control Bundle](https://www.revrobotics.com/rev-35-2709/): Control Hub, Driver Hub, gamepad, switch). Collected on 2026-12-24.
+
+Labels: `REV` = REV product page, docs or drawing. `computed` = arithmetic from REV values. `estimate` = engineering judgement, to be replaced by weighing or measuring.
+
+## Motors and servos
+
+| Part | In the kit | Free speed | Stall torque | Stall current | Encoder | Mass | Source |
+|---|---|---|---|---|---|---|---|
+| HD Hex motor (bare) | 3 | 6000 rpm | 0.105 N.m | 8.5 A | 28 counts/rev | 234 g | [REV](https://www.revrobotics.com/rev-41-1291/) |
+| HD Hex with "20:1" gearbox (18.93) | | 317 rpm | 1.98 N.m | 8.5 A | 530 counts/rev | 405 g | REV |
+| HD Hex with "60:1" gearbox (54.83) | | 109.5 rpm | 5.75 N.m | 8.5 A | 1535 counts/rev | 442 g | REV |
+| Core Hex motor | 1 | 125 rpm | 3.2 N.m | 4.4 A | 288 counts/rev | 198 g | [REV](https://www.revrobotics.com/rev-41-1300/) |
+| Smart Robot Servo | 3 | 0.13-0.14 s per 60 deg | 1.32 N.m | 2 A | | 58-62 g | [REV](https://docs.revrobotics.com/rev-crossover-products/servo/srs), at 6 V |
+
+The Control Hub feeds servos 5 V, so the simulator uses 1.1 N.m and 0.165 s per 60 deg (estimate, linear scaling).
+
+UltraPlanetary cartridges, nominal and real ratio: 3:1 = 2.89, 4:1 = 3.61, 5:1 = 5.23 ([REV](https://docs.revrobotics.com/rev-crossover-products/ultraplanetary/cartridge-details)). Each HD Hex set has one of each.
+
+## Wheels
+
+| Wheel | In the kit | Diameter | Width | Mass |
+|---|---|---|---|---|
+| Grip | 4 | 90 mm | 25 mm | 88 g |
+| Traction | 2 | 90 mm | 15 mm | 53.5 g |
+| Omni | 2 | 90 mm | 15 mm | 65.5 g |
+
+REV publishes no friction figures. The simulator uses 0.9 on foam tile (estimate, range 0.6-1.1).
+
+## Power and control
+
+| Item | Value |
+|---|---|
+| Slim battery | 12 V, 3 Ah, 567 g, 20 A fuse ([REV](https://www.revrobotics.com/rev-31-1302/)) |
+| Control Hub | 143 x 103 x 29.5 mm, 4 motor ports, 6 servo ports ([REV](https://www.revrobotics.com/rev-31-1595/)) |
+
+Two stalled drive motors draw 17 A and a third brings it to 25.5 A, enough to blow the 20 A fuse in a long stall.
+
+## What a robot from this kit can do
+
+Two HD Hex drive motors at 20:1 on 90 mm wheels, robot mass about 6 kg (estimate, range 5-8).
+
+| Quantity | Value | Basis |
+|---|---|---|
+| Top speed, no load | 1.49 m/s | computed |
+| Top speed, loaded | 1.2-1.3 m/s | computed on estimated mass |
+| Acceleration for a beginner | 3-4 m/s2 | estimate |
+| Turn rate in place | 3-5 rad/s | estimate |
+| Speed up a 30 deg slope at 6 kg | 0.9 m/s | computed |
+| Wheel friction needed for a 30 deg slope | 0.58 | computed; the 13 mm toe needs more for a moment |
+
+## The bumper decides the chassis
+
+With the bumper's profile measured from the product photo (13 mm toe, 30 deg slope, 114 mm flat top, see [materials.md](../competition/materials.md)), a simple 2D check gives:
+
+| Chassis | Underside above the floor | Clearance over the bumper |
+|---|---|---|
+| [Channel Drivetrain](https://docs.revrobotics.com/duo-build/channel-drivetrain-build-guide), 6 wheels, as REV builds it | 22.5 mm | **-6 mm: it hits** |
+| Channel Drivetrain, rails cut to 360 mm | 22.5 mm | +5 mm: it passes |
+| [Extrusion Chain Drivetrain](https://docs.revrobotics.com/duo-build/ftc-starter-kit-chain-drivetrain), 4 wheels, frame above the axles | 53.5 mm | **+11 mm: it passes** |
+
+For the high chassis, anything between the wheels has to stay above about 42 mm to pass at all; 50 mm leaves a sensible margin.
+
+## Reference robots by REV
+
+- [Class Bot V2](https://docs.revrobotics.com/duo-build/ftc-starter-kit-class-bot): 4 wheels, one arm, one claw. The simplest arm robot.
+- [2024-25 Starter Bot](https://revrobotics.com/content/docs/2024-25_REV_DUO_FTC_Starter_Bot-Build_Guide.pdf): 6 wheels, arm, wrist and claw. The closest to picking up and placing.
+
+## Programming, for the later code mode
+
+FTC SDK 12.0 was [released on 2026-09-12](https://github.com/FIRST-Tech-Challenge/FtcRobotController/releases/tag/v12.0). The usual names to mirror: `LinearOpMode`, `waitForStart()`, `opModeIsActive()`, `hardwareMap.get(DcMotor.class, "left_drive")`, `setPower()`, `setTargetPosition()`, `Servo.setPosition()`, `telemetry.addData()`. The common driving scheme is left stick for drive and right stick for turn.

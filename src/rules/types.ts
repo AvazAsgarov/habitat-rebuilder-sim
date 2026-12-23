@@ -1,0 +1,35 @@
+import type { Vec3 } from '../shared/math';
+import type { Team } from '../spec/field';
+import type { RuleId, TreeValue } from '../spec/rules';
+
+/** Something the referee counted. Titles, reasons and tips are in RULES (src/spec/rules.ts). */
+export interface RuleEvent {
+  readonly rule: RuleId;
+  readonly team: Team;
+  readonly points: number;
+  /** Match time in seconds. */
+  readonly time: number;
+  /** Pieces involved, as indexes in WorldSetup.pieces. */
+  readonly pieces: readonly number[];
+  /** Where it happened. */
+  readonly at: Vec3;
+}
+
+export interface TeamScore {
+  readonly team: Team;
+  /** Points earned by placed pieces and finished trees. */
+  readonly earned: number;
+  /** Penalties for the final state: zero or negative. */
+  readonly endPenalties: number;
+  /** Penalties during play: zero or negative. */
+  readonly playPenalties: number;
+  readonly total: number;
+  /** Finished trees. */
+  readonly trees: number;
+  /** One entry for each single point or penalty of the state at this moment. */
+  readonly items: readonly RuleEvent[];
+}
+
+export interface RefereeOptions {
+  readonly treeValue: TreeValue;
+}

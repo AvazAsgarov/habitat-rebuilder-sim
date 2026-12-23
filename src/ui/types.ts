@@ -1,0 +1,40 @@
+import type { MatchResult, ModeDefinition, SessionStatus } from '../modes/types';
+import type { SavedResult, Settings } from '../progress/types';
+import type { ViewStats } from '../render/types';
+import type { RobotDefinition } from '../robots/types';
+import type { RuleEvent } from '../rules/types';
+
+export interface UiData {
+  readonly modes: readonly ModeDefinition[];
+  readonly robots: readonly RobotDefinition[];
+  readonly version: string;
+}
+
+/** What the player asks for by clicking. */
+export interface UiActions {
+  start(modeId: string): void;
+  pause(): void;
+  resume(): void;
+  restart(): void;
+  /** End now and count the score. */
+  finish(): void;
+  /** Leave to the home screen without a result. */
+  quit(): void;
+  rescue(): void;
+  changeSettings(settings: Settings): void;
+  clearResults(): void;
+}
+
+/** Menus and match display as plain HTML over the canvas. */
+export interface GameUi {
+  showHome(settings: Settings, results: readonly SavedResult[]): void;
+  showLoading(): void;
+  showMatch(mode: ModeDefinition, settings: Settings): void;
+  updateMatch(status: SessionStatus, stats: ViewStats): void;
+  /** A penalty happened: a card with rule, reason and points, and a line in the log. */
+  addEvents(events: readonly RuleEvent[]): void;
+  showPause(settings: Settings): void;
+  hidePause(): void;
+  showResult(result: MatchResult, best: SavedResult | null): void;
+  showError(message: string): void;
+}
