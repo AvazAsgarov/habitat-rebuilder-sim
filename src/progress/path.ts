@@ -181,26 +181,28 @@ function shareOf(target: Target, modeId: string, { results, runs }: Evidence): n
   }
   if (results.some((result) => proves(result, target))) return 1;
   if (target.kind !== 'trees') return 0;
-  const matches = results.filter((result) => !result.drill && isInTime(result));
+  const matches = results.filter((result) => !result.drill && isMatch(result));
   return Math.max(0, ...matches.map(({ trees }) => trees)) / target.trees;
 }
 
-const isInTime = ({ seconds }: SavedResult): boolean => seconds < MATCH_SECONDS + 1;
+/** Free practice can take hours, and who goes back can try as often as it takes. */
+const isMatch = ({ seconds, rewinds }: SavedResult): boolean =>
+  !rewinds && seconds < MATCH_SECONDS + 1;
 
 const starsOf = ({ drill }: SavedResult): Stars => drill?.stars ?? 0;
 
-/** A first block and a first tree count in every mode. For the rest it has to be a match: free practice can take hours. */
+/** A first block and a first tree count always. For the rest it has to be a match. */
 function proves(result: SavedResult, target: Target): boolean {
   const { trees, earned, penalties, total, seconds, opponent, drill } = result;
   if (drill) return false;
-  const isWhole = isInTime(result) && seconds >= MATCH_SECONDS;
+  const isWhole = isMatch(result) && seconds >= MATCH_SECONDS;
   switch (target.kind) {
     case 'stars':
       return false;
     case 'block':
       return earned > 0;
     case 'trees':
-      return trees >= target.trees && (target.trees === 1 || isInTime(result));
+      return trees >= target.trees && (target.trees === 1 || isMatch(result));
     case 'clean':
       return isWhole && trees > 0 && penalties === 0;
     case 'win':

@@ -17,6 +17,7 @@ export interface FinishedMatch extends Pick<
   'modeId' | 'robotId' | 'level' | 'pace' | 'treeValue' | 'seconds'
 > {
   readonly score: Pick<TeamScore, 'total' | 'earned' | 'endPenalties' | 'playPenalties' | 'trees'>;
+  readonly rewinds?: number;
   readonly opponent?: Pick<SavedOpponent, 'robotId' | 'skill'> & {
     readonly score: Pick<TeamScore, 'total'>;
   };
@@ -44,6 +45,7 @@ export function saveResult(
   known: readonly SavedResult[] = [],
 ): SavedResult[] {
   const { modeId, robotId, level, pace, treeValue, seconds, score, opponent, drill } = match;
+  const { rewinds = 0 } = match;
   const result: SavedResult = {
     date: now.toISOString(),
     modeId,
@@ -53,6 +55,7 @@ export function saveResult(
     treeValue,
     seconds,
     ...(drill ? NO_POINTS : pointsOf(score)),
+    ...(rewinds > 0 && { rewinds }),
     ...(opponent && { opponent: summaryOf(opponent) }),
     ...(drill && { drill: { value: drill.value, stars: drill.stars } }),
   };
@@ -134,8 +137,9 @@ export const wasStopped = (match: {
 export type Contest = Pick<SavedResult, 'modeId' | 'robotId' | 'treeValue'>;
 
 /**
- * The highest score with this robot in this mode, at any speed: the result says at which. Null for a
- * drill, which has no score. Its best is `bestRun`.
+ * The highest score with this robot in this mode, at any speed: the result says at which. A match in
+ * which the player went back is practice and never the best. Null for a drill, which has no score. Its
+ * best is `bestRun`.
  */
 export function bestResult(
   results: readonly SavedResult[],
@@ -145,7 +149,7 @@ export function bestResult(
   for (const result of results) {
     const same =
       result.modeId === modeId && result.robotId === robotId && result.treeValue === treeValue;
-    if (!same || result.drill || wasStopped(result)) continue;
+    if (!same || result.drill || result.rewinds || wasStopped(result)) continue;
     if (!best || result.total > best.total) best = result;
   }
   return best;
@@ -154,13 +158,13 @@ export function bestResult(
 function isResult(value: unknown): value is SavedResult {
   if (!isRecord(value)) return false;
   const { date, modeId, robotId, level, pace, treeValue } = value;
-  const { seconds, total, earned, penalties, trees } = value;
+  const { seconds, total, earned, penalties, trees, rewinds = 0 } = value;
   return (
     (value.opponent === undefined || isOpponent(value.opponent)) &&
     (value.drill === undefined || isDrill(value.drill)) &&
     [date, modeId, robotId].every((text) => typeof text === 'string') &&
     !Number.isNaN(Date.parse(date as string)) &&
-    [seconds, total, earned, penalties, trees].every(Number.isFinite) &&
+    [seconds, total, earned, penalties, trees, rewinds].every(Number.isFinite) &&
     isOneOf(LEVELS, level) &&
     isOneOf(PACES, pace) &&
     isOneOf(TREE_VALUES, treeValue)

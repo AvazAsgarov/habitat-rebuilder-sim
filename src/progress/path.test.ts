@@ -135,6 +135,13 @@ describe('a skill is reached', () => {
     expect(done({ results: [{ ...against('rookie', 150, 0), seconds: 40 }] })).toEqual([]);
   });
 
+  test('after going back in a match only by the first block and the first tree', () => {
+    const results = [match({ trees: 3, earned: 420, total: 420, rewinds: 1 })];
+    expect(done({ results })).toEqual(['first-block', 'first-tree']);
+    const three = pathOf({ results, runs: [] }).find(({ skill }) => skill.id === 'three-trees');
+    expect(three!.share).toBe(0);
+  });
+
   test('never by the points of a drill', () => {
     const drill = match({ modeId: 'precision', trees: 3, drill: { value: null, stars: 0 } });
     expect(done({ results: [drill] })).toEqual([]);
