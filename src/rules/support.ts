@@ -21,14 +21,17 @@ export function isAbove(upper: PieceState, lower: PieceState): boolean {
 }
 
 /**
- * For two pieces that touch: the upper one sits flat on the lower one, as in a tree. Whether the
- * stack is upright is another question: one that leans is still one stack.
+ * For two pieces that touch: the upper one rests on top of the lower one, flat or on its lower
+ * edge. Whether either is upright is another question: a stack that leans is still one stack.
  */
 export function standsOn(upper: PieceState, lower: PieceState): boolean {
   if (!isAbove(upper, lower)) return false;
-  const lowerAxis = axisOf(lower);
-  const top = add(lower.position, scale(lowerAxis, pieceHeight(lower.kind) / 2));
-  const base = sub(upper.position, scale(axisOf(upper), pieceHeight(upper.kind) / 2));
+  const [axis, upperAxis] = [axisOf(lower), axisOf(upper)];
+  const top = add(lower.position, scale(axis, pieceHeight(lower.kind) / 2));
+  const base = sub(upper.position, scale(upperAxis, pieceHeight(upper.kind) / 2));
   // Measured along the lower piece's axis, so that a stack may lean as a whole.
-  return Math.abs(dot(sub(base, top), lowerAxis)) <= STACK_GAP;
+  const gap = dot(sub(base, top), axis);
+  // Resting on its edge, a leaning piece has the middle of its base this much higher.
+  const lean = Math.sqrt(Math.max(0, 1 - dot(axis, upperAxis) ** 2));
+  return gap >= -STACK_GAP && gap <= pieceRadius(upper.kind) * lean + STACK_GAP;
 }
