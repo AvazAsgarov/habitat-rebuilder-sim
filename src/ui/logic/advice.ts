@@ -44,7 +44,7 @@ export function adviceFor(match: OwnMatch): Advice {
 /** The next points to earn. Null for somebody who already drives as well as our automatic driver. */
 function morePoints({ bill, trees, treeValue, measured }: OwnMatch): Advice | null {
   if (bill.earned.length === 0) {
-    const text = `In a container it counts ${RULES['S-BLOCK1'].points} points.`;
+    const text = `Flat in a container it counts ${RULES['S-BLOCK1'].points} points.`;
     return { title: 'Place one block first', text };
   }
   if (trees === 0) {
