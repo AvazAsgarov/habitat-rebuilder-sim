@@ -16,6 +16,7 @@ const clip = (time: number, change: Partial<Clip> = {}): Clip => ({
   from: time - 3,
   to: time + 2,
   at: [0, 0, 0],
+  pieces: [],
   ...change,
 });
 

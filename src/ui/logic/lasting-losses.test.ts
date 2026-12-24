@@ -3,7 +3,7 @@ import type { Moment } from '../../modes/types';
 import { createLossWatch } from './lasting-losses';
 
 const moment = (kind: Moment['kind'], points: number, time: number): Moment => ({
-  ...{ kind, points, time, since: time, rule: 'S-TREE', team: 'blue', at: null },
+  ...{ kind, points, time, since: time, rule: 'S-TREE', team: 'blue', at: null, pieces: [] },
 });
 
 test('a loss becomes news after a second, and only once', () => {

@@ -52,6 +52,8 @@ describe('points on the field', () => {
       ['gain', 'blue', 100, 'S-TREE'],
     ]);
     expect(all[2]!.at).toEqual(tree().piece(3).position);
+    // The last block and the cone made it a tree, but its first block belongs to it as well.
+    expect(all.map(({ pieces }) => [...pieces].sort())).toEqual([[1], [2], [1, 2, 3]]);
   });
 
   test('a finished tree is recognised with 90 points as well', () => {
@@ -81,6 +83,7 @@ describe('points on the field', () => {
     const all = moments([1, tree()], [0.1, twoBlocks()], [1, fallen]);
     expect(brief(all)).toEqual([['loss', 'blue', -130, 'S-TREE']]);
     expect(all[0]!.at).toEqual(tree().piece(3).position);
+    expect([...all[0]!.pieces].sort()).toEqual([1, 2, 3]);
   });
 
   test('a loose piece costs points and gives them back when it is picked up', () => {

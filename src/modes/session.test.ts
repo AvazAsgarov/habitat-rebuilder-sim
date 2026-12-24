@@ -485,7 +485,16 @@ describe('moments', () => {
     const { run } = await start({ team: 'red' }, () => scene().robot('red', 129, 129, DRIVES));
     expect(run(3 + 149.9).moments).toEqual([]);
     expect(run(0.2).moments).toEqual([
-      { kind: 'last-seconds', team: 'red', points: 0, rule: null, at: null, time: 150, since: 150 },
+      {
+        kind: 'last-seconds',
+        team: 'red',
+        points: 0,
+        rule: null,
+        at: null,
+        pieces: [],
+        time: 150,
+        since: 150,
+      },
     ]);
     expect(run(40).moments).toEqual([]);
     const practice = await start({ modeId: 'free-practice' });
