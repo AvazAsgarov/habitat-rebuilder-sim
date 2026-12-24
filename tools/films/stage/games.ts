@@ -31,7 +31,7 @@ export const MATCH: Game = {
  */
 export const LESSON: Game = {
   robot: 'class-bot-plus',
-  seed: 2,
+  seed: 4,
   pace: 'calm',
   skill: 'teacher',
   mode: 'free-practice',
