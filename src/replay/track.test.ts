@@ -63,19 +63,26 @@ describe.each(ROBOTS.map(({ id }) => id))('%s', (robotId) => {
     }
   });
 
-  test('between two samples it moves smoothly', () => {
+  test('between two samples it moves in a straight line, and that is close to the real way', () => {
     const run = unpackTrack(driven.track)!;
-    let worst = 0;
+    // Only the frame of the robot: a wheel in the middle of a fast turn may be ahead or behind.
+    const frame = (pose: Float32Array) => pose.subarray(0, 7);
+    let [bent, away, longest] = [0, 0, 0];
     for (let i = 0; i < SECONDS * 20; i++) {
-      for (const third of [1, 2]) {
-        const time = (i + third / 3) / 20;
-        // Only the frame of the robot: a wheel in the middle of a fast turn may be ahead or behind.
-        const [shown, real] = [run.poseAt(time), driven.poseAt(time + 1e-9)];
-        worst = Math.max(worst, difference(shown.subarray(0, 7), real.subarray(0, 7)).mm);
+      const [from, to] = [i, i + 1].map((sample) => frame(driven.poseAt(sample / 20)));
+      longest = Math.max(longest, difference(from!, to!).mm);
+      for (const share of [1 / 3, 2 / 3]) {
+        const time = (i + share) / 20;
+        const shown = frame(run.poseAt(time));
+        const line = from!.map((value, at) => value + share * (to![at]! - value));
+        bent = Math.max(bent, difference(shown, line).mm);
+        away = Math.max(away, difference(shown, frame(driven.poseAt(time + 1e-9))).mm);
       }
     }
-    // It also drives into walls. Stopped from full speed in no time, it is 19 mm off for a moment.
-    expect(worst).toBeLessThan(19);
+    expect(bent).toBeLessThan(0.5);
+    // It also drives into walls. One that stops in no time is shown 2/9 of the way between two
+    // samples too early or too late, and one that also bounces back at half its speed 3/9.
+    expect(away).toBeLessThan(longest / 3);
   });
 
   test('a minute takes much less than 100 KB', () => {
