@@ -1,15 +1,7 @@
 /** The camera in the player's hand during a match. */
 import type { CameraMode } from '../progress/types';
 import { clamp, sub, type Vec3 } from '../shared/math';
-import {
-  CENTRED,
-  depthOf,
-  liftOver,
-  type CameraPose,
-  type Point,
-  type Rig,
-  type Subject,
-} from './cameras';
+import { depthOf, liftOver, type CameraPose, type Point, type Rig, type Subject } from './cameras';
 import { Follow } from './follow';
 import { DRAG, lookPast, LOWEST, orbitOf, placeOn, STEEPEST, type Orbit } from './orbit';
 
@@ -96,7 +88,14 @@ export class FreeRig implements Rig {
       azimuth: start.azimuth + ease.turned.update(this.turned, dt) + (isCarried ? along : 0),
       elevation: start.elevation + ease.raised.update(this.raised, dt),
     });
-    return { position: liftOver(position, start.depth * aside), target, fov, up, shift: CENTRED };
+    const [right, above] = this.from.shift;
+    return {
+      position: liftOver(position, start.depth * aside),
+      target,
+      fov,
+      up,
+      shift: [right * aside, above * aside],
+    };
   }
 
   private startAt(goal: Vec3, heading: number) {

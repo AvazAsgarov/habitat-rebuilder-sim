@@ -25,7 +25,7 @@ const LINES: readonly {
   {
     rule: 'P-LOOSE',
     title: 'Clean up your side',
-    text: 'Every loose piece costs points at the end, whoever pushed it there.',
+    text: 'Every loose piece costs points, whoever pushed it there. Only what comes while your robot stands still is free.',
   },
   {
     title: 'Never block or ram on purpose',

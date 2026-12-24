@@ -35,8 +35,10 @@ const TO_CONTAINERS = Math.PI / 2;
 const CLEANING = 8;
 /** On the last way a pushed piece ends up between the robot and its target: that costs more. */
 const BLOCKS = 2;
-/** Seconds that it would rather drive than try again for a piece that it has just missed. */
+/** Seconds that it would rather drive than try again for a piece that it has missed. */
 const MISSED = 10;
+/** After so many misses it wants another piece, as a person would. */
+const GIVE_UP = 2;
 /** Pieces deep in the nursery make the next ways longer, too. */
 const DEEP = 1 / SPEED;
 
@@ -79,13 +81,14 @@ export interface Wish {
   readonly pose: PoseName;
   /** Pieces in the hand already. The hand may set them down for a moment. */
   readonly holding: number;
-  /** Pieces that it has just missed. */
-  readonly avoid: ReadonlySet<number>;
+  /** How often it has missed each piece. */
+  readonly missed: ReadonlyMap<number, number>;
 }
 
 /** The piece that the robot can fetch most quickly, and the way to where it looks at it. */
 export function wayToPiece(player: Player, wish: Wish): Choice | null {
-  const { kind, pose, holding, avoid } = wish;
+  const { kind, pose, holding, missed } = wish;
+  const missesOf = ({ id }: PieceState): number => missed.get(id) ?? 0;
   const { state, team, shape } = player;
   const ground = new Ground(player);
   const [reach, hand] = [shape.reach(pose), shape.hand(pose)];
@@ -95,6 +98,7 @@ export function wayToPiece(player: Player, wish: Wish): Choice | null {
     (piece) =>
       piece.kind === kind &&
       canBeTaken(piece) &&
+      missesOf(piece) < GIVE_UP &&
       // Set down on the own side, the load would count as loose pieces, too.
       (holding === 0 || strewn + holding <= MAX_LOOSE || !isOnSideOf(team, piece)),
   );
@@ -107,7 +111,7 @@ export function wayToPiece(player: Player, wish: Wish): Choice | null {
       const way = beside(piece, route.end.x, route.end.z) - reach;
       if (way < 0) continue;
       const heading = headingOn(route.end, { to: spot, backwards: false });
-      const extra = extraFor(player, piece) + (avoid.has(piece.id) ? MISSED : 0);
+      const extra = extraFor(player, piece) + MISSED * missesOf(piece);
       const quickest =
         route.cost + turnSeconds(wrapAngle(heading - route.end.heading)) + driveSeconds(way);
       if (quickest + extra >= least) continue;
@@ -117,7 +121,8 @@ export function wayToPiece(player: Player, wish: Wish): Choice | null {
         { to: goal, backwards: false },
         route.legs.at(-1),
       );
-      const inTheWay = BLOCKS * damage + ground.crowded(end, hand, piece);
+      const inTheWay =
+        BLOCKS * damage + ground.crowded(end, hand, piece) + ground.leaning(end, hand);
       const total = route.cost + cost + inTheWay + extra;
       if (total < least) {
         least = total;

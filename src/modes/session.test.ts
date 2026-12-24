@@ -80,6 +80,20 @@ test('the player hears about the bumper, but only while the robot drives and sta
   expect(await stuck(0, 2.1)).toMatchObject({ isStuckOnBumper: false });
 });
 
+test('the player hears how to get off a cone', async () => {
+  const onCone = () =>
+    scene()
+      .robot('blue', 70, 110, DRIVES)
+      .cone(1)
+      .onMat(70, 110)
+      .tilt(1, 90)
+      .move(1, [0, -0.057, 0])
+      .touch('robot:blue:drivetrain', 'piece:1');
+  const { run } = await start({ modeId: 'free-practice' }, onCone);
+  expect(run(1.9).status.robot.wayOffCone).toBeNull();
+  expect(run(0.2).status.robot.wayOffCone).toBe('back');
+});
+
 describe('the match clock', () => {
   test('three seconds of countdown, in which nothing moves', async () => {
     const { session, world, keys, run } = await start();

@@ -1,3 +1,4 @@
+import type { WayOff } from '../control';
 import type { BotSkill } from '../control/bot/types';
 import type { AssistLevel, Pace } from '../control/types';
 import type { RuleEvent, TeamScore } from '../rules/types';
@@ -78,6 +79,8 @@ export interface SessionStatus {
     readonly rescueIn: number | null;
     /** It has driven on the bumper for two seconds without getting on. True until it is off. */
     readonly isStuckOnBumper: boolean;
+    /** Set while the robot hangs on a fallen cone: the way it has to drive to get off. */
+    readonly wayOffCone: WayOff | null;
     /** Loose pieces on the player's side: the fourth one costs 300. */
     readonly loose: number;
   };

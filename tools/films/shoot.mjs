@@ -4,7 +4,7 @@
  */
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdirSync, renameSync } from 'node:fs';
+import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
 
@@ -104,9 +104,9 @@ try {
   const names = process.argv.slice(2);
   for (const name of names.length ? names : await page.evaluate(() => window.film.names)) {
     const began = Date.now();
-    const { pictures, display } = await page.evaluate(
+    const { pictures, display, hasWords } = await page.evaluate(
       (take) => window.film.begin(...take),
-      [name, EXPOSURES],
+      [name, EXPOSURES, EVERY > 1],
     );
     const file = `${OUT}/${name}.mp4`;
     video = film(`${file}.part.mp4`);
@@ -125,6 +125,10 @@ try {
     }
     await video.end();
     renameSync(`${file}.part.mp4`, file);
+    if (hasWords) {
+      const notes = await page.evaluate(() => JSON.stringify(window.film.notes()));
+      writeFileSync(`${OUT}/${name}.js`, `const NOTES = ${notes};\n`);
+    }
     console.log(`${file}: ${pictures} pictures in ${Math.round((Date.now() - began) / 1000)} s`);
   }
 } finally {

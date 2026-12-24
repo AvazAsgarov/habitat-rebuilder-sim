@@ -151,17 +151,30 @@ test('a slow computer brings one line, and never two', async ({ page }) => {
   await expect(others).toHaveText([/^Slow$/]);
 });
 
-test('who does not get over the bumper reads how to cross it', async ({ page }) => {
+test('who does not get over the bumper or hangs on a cone reads what helps', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 });
   const say = await play(page);
   const line = page.getByText('Turn to face across the bumper. Then drive.');
   const robot: SessionStatus['robot'] = {
     ...{ team: 'blue', speed: 0, current: 0, toolPoint: [-1, 0.2, 0.1], gripClosed: false },
-    ...{ carrying: 0, loose: 0, rescueIn: null, isStuckOnBumper: true },
+    ...{ carrying: 0, loose: 0, rescueIn: null, isStuckOnBumper: true, wayOffCone: null },
   };
   await say({ status: { robot } });
   await expect(line).toBeVisible();
-  await say({ status: { robot: { ...robot, isStuckOnBumper: false } } });
+  // A penalty that comes now leaves the sentence free.
+  await say({ events: [event('P-HIT')] });
+  const card = news(page).getByRole('article');
+  await expect(card).toBeVisible();
+  await card.evaluate((element) => Promise.all(element.getAnimations().map((a) => a.finished)));
+  const [message, below] = [await line.boundingBox(), await card.boundingBox()];
+  expect(below!.y).toBeGreaterThan(message!.y + message!.height);
+
+  await say({ status: { robot: { ...robot, isStuckOnBumper: false, wayOffCone: 'back' } } });
   await expect(line).toBeHidden();
+  const cone = page.getByText('On a cone? Drive back. Still stuck? Press T (\u221250).');
+  await expect(cone).toBeInViewport({ ratio: 1 });
+  await say({ status: { robot: { ...robot, isStuckOnBumper: false } } });
+  await expect(cone).toBeHidden();
 });
 
 /** Ends the match with these points and penalties. */
@@ -213,6 +226,22 @@ test('after the fullest defeat every button is in view on a small notebook', asy
   for (const name of ['Play again', 'Play Rookie', 'All points', 'Home']) {
     await expect(end.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
   }
+});
+
+test('in a small window what comes next is in view, and the rest scrolls above it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  const end = await finish(page, trees(2, { 'P-HIT': 2, 'P-LOOSE': 1 }), trees(4));
+  await expect(end.getByRole('button', { name: 'Play again' })).toBeFocused();
+  for (const name of ['Play again', 'Play Rookie', 'All points', 'Home']) {
+    await expect(end.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+  }
+  const advice = end.locator('.next-step');
+  await advice.scrollIntoViewIfNeeded();
+  await end.locator('.sheet').evaluate((sheet) => sheet.scrollTo(0, sheet.scrollHeight));
+  const [words, buttons] = [await advice.boundingBox(), await end.locator('.menu').boundingBox()];
+  expect(words!.y + words!.height).toBeLessThanOrEqual(buttons!.y);
 });
 
 test('a win with many hits is no clean win', async ({ page }) => {

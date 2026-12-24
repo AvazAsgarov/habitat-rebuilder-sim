@@ -1,10 +1,11 @@
-import { Texture, Vector3, WebGLRenderTarget } from 'three';
+import { Matrix4, Texture, Vector3, WebGLRenderTarget, type Mesh } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DrillStatus, Mark } from '../modes/drill';
 import type { Moment, SessionStatus } from '../modes/types';
 import { packTrack } from '../replay/track';
 import { getRobot, ROBOTS } from '../robots/index';
 import { posePositions } from '../robots/placing';
+import { createRandom } from '../shared/random';
 import type { SceneFrame, WorldSetup } from '../sim/types';
 import { START_POSES } from '../spec/field';
 import { moment, type Recorder } from './effects/testing';
@@ -89,6 +90,18 @@ const run = (seconds: number): string[] => {
 const start = (): void => {
   view.load(setup, 'blue');
   view.push(scene, { elapsed: 0 } as SessionStatus, now);
+};
+/** Metres from the camera to the box round a drawn part, 0 inside of it. */
+const gapTo = ({ geometry, matrix }: Mesh): number =>
+  geometry.boundingBox!.distanceToPoint(
+    view['camera'].position.clone().applyMatrix4(new Matrix4().copy(matrix).invert()),
+  );
+/** Metres to the farthest corner of the plane where the picture begins. What is nearer is cut open. */
+const cutAt = (): number => {
+  const camera = view['camera'];
+  camera.updateMatrixWorld();
+  const corners = [-1, 1].flatMap((x) => [-1, 1].map((y) => new Vector3(x, y, -1)));
+  return Math.max(...corners.map((at) => at.unproject(camera).distanceTo(camera.position)));
 };
 const news: Moment[] = [moment({ points: 30, rule: 'S-BLOCK2', at: [-0.7, 0.04, -1.69] })];
 
@@ -192,6 +205,42 @@ describe('the view', () => {
     run(0.1);
     expect(shown()).toBe(0);
     expect(view['ghost'].poseAt(1)).toBeNull();
+  });
+
+  it.each([
+    [1366, 641],
+    [640, 360],
+  ])('never cuts a robot in the menu open, however a hand holds it (%i x %i)', (width, height) => {
+    view.resize(width, height);
+    for (const { id } of ROBOTS) {
+      view.showIdle(id);
+      run(0.1);
+      const { bodies } = view['match']!.robots[0]!;
+      const random = createRandom(5);
+      for (let step = 0; step < 90; step++) {
+        const isZoom = step < 25 || random() < 0.4;
+        if (isZoom) view.zoom(0.88, width * (0.5 + 0.4 * random()), height * random());
+        else view.turn(0.5 * height * (random() - 0.5), 0.6 * height * (random() - 0.5));
+        for (let i = 0; i < 12; i++) {
+          view.render((now += 1000 / 60));
+          expect(Math.min(...bodies.map(gapTo)), id).toBeGreaterThan(cutAt());
+        }
+      }
+    }
+  });
+
+  it('still lets the hand come near enough to see a screw', () => {
+    view.resize(1366, 641);
+    for (const { id } of ROBOTS) {
+      view.showIdle(id);
+      run(0.1);
+      for (let step = 0; step < 25; step++) view.zoom(0.87, 1366 * 0.73, 641 * 0.45);
+      run(1);
+      const gap = Math.min(...view['match']!.robots[0]!.bodies.map(gapTo));
+      const lines = 641 / (2 * gap * Math.tan((view['camera'].fov * Math.PI) / 360));
+      // The head of an M3 screw is 5.5 mm wide.
+      expect(0.0055 * lines, id).toBeGreaterThan(25);
+    }
   });
 
   it('celebrates nothing in the menu', () => {
