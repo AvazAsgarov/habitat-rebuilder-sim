@@ -6,5 +6,8 @@
 @import './base.css';
 @import './parts.css';
 @import './menus.css';
+@import './home.css';
+@import './robots.css';
+@import './compare.css';
 @import './results.css';
 @import './match.css';

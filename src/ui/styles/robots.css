@@ -1,0 +1,295 @@
+/* The robots as cards */
+.robot-card > span {
+  display: grid;
+  gap: 0.2rem;
+  height: 100%;
+}
+
+.robot-card strong {
+  font: 600 1.125rem/1.15 var(--display);
+  text-align: center;
+}
+
+.robot-drawing {
+  display: block;
+  width: 100%;
+}
+
+.robot-drawing :is(path, circle) {
+  fill: var(--plate);
+  stroke: var(--ink);
+  stroke-width: 1px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.robot-drawing .mechanism {
+  fill: #a9caf4;
+}
+
+.robot-drawing .wheel {
+  fill: var(--rubber);
+}
+
+.robot-drawing .floor {
+  fill: none;
+  stroke: var(--ink-soft);
+}
+
+.taped input:checked + span .robot-drawing .floor {
+  stroke: #fff;
+}
+
+.taped input:checked + span .robot-drawing .mechanism {
+  fill: var(--lid);
+}
+
+.robots .robot-drawing {
+  width: 6.25rem;
+  margin-inline: auto;
+}
+
+.robot-note {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.robot-note .link-button {
+  align-self: auto;
+  margin-left: auto;
+}
+
+.link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue-dark);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  color: var(--ink);
+}
+
+/* The robot page */
+.robot-names legend {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.robot-names .choice-row {
+  margin-top: 0;
+}
+
+.robot-details {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.robot-summary {
+  font-size: 1.1875rem;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+.robot-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.6rem;
+}
+
+.robot-facts strong {
+  font: 700 1.75rem/1 var(--display);
+}
+
+.robot-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+}
+
+.side li {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+  line-height: 1.35;
+}
+
+.side .icon {
+  flex: none;
+  margin-top: 0.2rem;
+}
+
+.side-plus .icon {
+  color: var(--green-text);
+}
+
+.side-minus .icon {
+  color: var(--red-text);
+}
+
+/* A tree, step by step */
+.recipe > p {
+  margin-top: 0.25rem;
+  color: var(--ink-soft);
+}
+
+.recipe ol {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  margin-top: 0.6rem;
+  border-bottom: 1px solid var(--line);
+  counter-reset: step;
+}
+
+.recipe li {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 0 0.9rem;
+  padding: 0.55rem 0 0.6rem;
+  border-top: 1px solid var(--line);
+  counter-increment: step;
+}
+
+.recipe li::before {
+  content: counter(step);
+  font: 700 1.75rem/1 var(--display);
+}
+
+.recipe li strong {
+  display: block;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.recipe-place {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.in-order {
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.in-order .key {
+  min-width: 1.75rem;
+  height: 1.75rem;
+}
+
+.in-order .icon {
+  width: 0.7em;
+  color: var(--ink-soft);
+}
+
+/* The free part of the picture */
+.stage {
+  position: absolute;
+  inset: 0 0 0 var(--home-width);
+  display: grid;
+  place-items: end center;
+  padding: 1.25rem;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.stage.is-dragged {
+  cursor: grabbing;
+}
+
+.name-plate {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr) 3.5rem;
+  align-items: stretch;
+  overflow: hidden;
+  width: min(23rem, 100%);
+  padding: 0;
+}
+
+.name-plate p {
+  display: grid;
+  justify-items: center;
+  gap: 0.45rem;
+  overflow: hidden;
+  padding: 0.6rem 0 0.75rem;
+}
+
+.name-plate strong {
+  font: 700 1.875rem/1.05 var(--display);
+  white-space: nowrap;
+}
+
+.dots {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.dots i {
+  width: 1.5rem;
+  height: 0.3rem;
+  background: #6d7981;
+  transition: background var(--quick);
+}
+
+.dots .is-here {
+  background: var(--lid);
+}
+
+.name-plate button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: #fff;
+  font-size: 1.75rem;
+  cursor: pointer;
+  transition: background var(--quick);
+}
+
+.name-plate button:hover {
+  background: var(--rubber-line);
+}
+
+.name-plate button:active {
+  color: var(--lid);
+}
+
+.name-plate button:focus-visible {
+  outline-color: var(--lid);
+  outline-offset: -0.3rem;
+}
+
+.only-spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.is-wide .stage {
+  display: none;
+}
+
+/* Where no robot fits next to the sheet, there is nothing to swipe. */
+@media (max-width: 860px) {
+  .stage {
+    display: none;
+  }
+}

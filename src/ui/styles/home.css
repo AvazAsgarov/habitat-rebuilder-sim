@@ -1,0 +1,146 @@
+/* Home: the sheet, and the robot next to it */
+.sheet-home {
+  flex-direction: column;
+  gap: 0;
+  width: min(var(--home-width), 100vw);
+}
+
+.home {
+  --home-width: 36rem;
+}
+
+.home.is-wide {
+  --home-width: min(66rem, 100vw - 5rem);
+}
+
+/* The wide sheet rolls out from the narrow one. */
+.is-wide .sheet-home {
+  animation: roll-out 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes roll-out {
+  from {
+    clip-path: inset(0 calc(100% - 36rem) 0 0);
+  }
+  to {
+    clip-path: inset(0 -2rem 0 0);
+  }
+}
+
+.home footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.8rem;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+.home .sheet {
+  padding-top: 1.25rem;
+}
+
+.home .tabs {
+  gap: 1.35rem;
+  margin: 0.4rem 0 0.9rem;
+}
+
+.page-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+}
+
+.home .scroll {
+  /* Room for the focus rings inside the scrolling area, and for its end to fade out. */
+  margin: -0.4rem;
+  padding: 0.4rem 0.4rem 1.2rem;
+  mask-image: linear-gradient(#000 calc(100% - 1.2rem), transparent);
+}
+
+.page-body .scroll,
+.settings {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.page-body .scroll > * {
+  flex: none;
+}
+
+.keys-title {
+  margin-bottom: 0.9rem;
+}
+
+/* Play */
+.modes .choice-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+}
+
+.choice-row .mode > span {
+  display: grid;
+  padding: 0.35rem 0.5rem 0.45rem;
+}
+
+.mode strong {
+  font: 600 1.375rem/1.15 var(--display);
+}
+
+.mode small {
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.start-row {
+  display: grid;
+  grid-template-columns: 1fr 16.5rem;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.start-row p {
+  display: grid;
+  line-height: 1.25;
+}
+
+.start-row strong {
+  font: 700 2rem/1 var(--display);
+  font-feature-settings: 'tnum';
+}
+
+/* A small window: every line counts. */
+@media (max-height: 480px) {
+  .home .sheet {
+    padding-block: 0.8rem 0.6rem;
+  }
+
+  .home h1 {
+    font-size: 1.5rem;
+  }
+
+  .home .tabs {
+    margin: 0.2rem 0 0.7rem;
+  }
+
+  .start-row strong {
+    font-size: 1.375rem;
+  }
+
+  .home .main-button {
+    padding-block: 0.3rem;
+  }
+
+  .home .main-button .lid {
+    padding-block: 0.3rem 0.35rem;
+    font-size: 1.375rem;
+  }
+
+  .home footer {
+    margin-top: 0.5rem;
+  }
+}

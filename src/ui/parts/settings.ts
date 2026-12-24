@@ -1,6 +1,7 @@
 /** The questions behind `Settings`, shared by the home screen and the pause menu. */
 import type { CameraMode, PieceLook, Quality, Settings } from '../../progress/types';
 import type { AssistLevel } from '../../control/types';
+import type { RobotDefinition } from '../../robots/types';
 import type { TreeValue } from '../../spec/rules';
 import { choice, type Choice } from './choice';
 
@@ -19,29 +20,44 @@ export const CAMERA_NAMES: Record<CameraMode, string> = {
 
 type Change = (change: Partial<Settings>) => void;
 
-export const levelChoice = (screen: string, change: Change): Choice<AssistLevel> =>
-  choice({
+export interface LevelChoice {
+  readonly element: HTMLElement;
+  /** What the hard level asks for depends on the robot. */
+  show(level: AssistLevel, robot: RobotDefinition): void;
+}
+
+export function levelChoice(screen: string, change: Change): LevelChoice {
+  let handKeys = '';
+  const levels = choice<AssistLevel>({
     name: `${screen}-level`,
     title: 'Help',
     options: [
       {
         value: 'easy',
         label: LEVEL_NAMES.easy,
-        note: 'The robot helps you drive straight. Keys 1 to 6 move the arm for you.',
+        note: 'Helps you drive straight. Keys 1 to 6 find the right height.',
       },
       {
         value: 'medium',
         label: LEVEL_NAMES.medium,
-        note: 'You steer alone. Keys 1 to 6 move the arm for you.',
+        note: 'You steer alone. Keys 1 to 6 find the right height.',
       },
       {
         value: 'hard',
         label: LEVEL_NAMES.hard,
-        note: 'You steer alone and move the arm by hand with E, Q, R and F.',
+        note: () => `You steer alone and find every height by hand with ${handKeys}.`,
       },
     ],
     onChoose: (level) => change({ level }),
   });
+  return {
+    element: levels.element,
+    show(level, robot) {
+      handKeys = robot.keys.hand.length > 1 ? 'E, Q, R and F' : 'E and Q';
+      levels.set(level);
+    },
+  };
+}
 
 export const qualityChoice = (screen: string, change: Change): Choice<Quality> =>
   choice({

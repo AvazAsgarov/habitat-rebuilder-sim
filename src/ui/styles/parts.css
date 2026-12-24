@@ -10,12 +10,6 @@
   pointer-events: auto;
 }
 
-.sheet-home {
-  flex-direction: column;
-  gap: 0;
-  width: 36rem;
-}
-
 .sheet-wide {
   width: min(64rem, 100vw - 5rem);
 }

@@ -9,6 +9,7 @@ export interface Tabs {
 export function tabs(
   name: string,
   pages: readonly { readonly title: string; readonly content: HTMLElement }[],
+  onOpen: (index: number) => void = () => {},
 ): Tabs {
   const buttons = pages.map(({ title }, index) =>
     el(
@@ -41,6 +42,7 @@ export function tabs(
       button.tabIndex = at === index ? 0 : -1;
     });
     panels.forEach((panel, at) => (panel.hidden = at !== index));
+    onOpen(index);
   };
   const list = el('div', { role: 'tablist', class: 'tabs' }, ...buttons);
   buttons.forEach((button, index) => button.addEventListener('click', () => open(index)));
