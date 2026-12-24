@@ -53,6 +53,7 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 **On the screen**
 
 - In the "behind" camera the arm hides part of a container when the robot stands close to it.
+- In the view from above, in a window that is higher than wide, a penalty card lies over one or two containers of the opponent while it shows.
 - The small orange gears of the servos stand still while the racks move, on all three robots. The gears of the arm and the lift turn ([#26](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/26)).
 - The hall around the field is empty: no people, no tables, no other teams. Its final look belongs to phase 8.
 - Holding the right Shift key for 8 seconds can open a Windows question about Filter Keys. The left one does not.
