@@ -117,7 +117,7 @@ export const classBotPlus: RobotDefinition = {
       ],
       // The servo that moves the fingers with its gear, and the holder of the servo at the wrist.
       covers: [
-        cover([0.03, -0.017, -0.017], [0.053, 0.0235, 0.037]),
+        cover([0.03, -0.017, -0.023], [0.053, 0.0235, 0.037]),
         cover([-0.0375, -0.012, -0.0385], [0.0175, 0.0125, -0.0245]),
       ],
     },
