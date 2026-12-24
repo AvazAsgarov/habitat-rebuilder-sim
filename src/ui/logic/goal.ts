@@ -6,7 +6,8 @@ import type { AssistLevel } from '../../control/types';
 import type { SessionStatus } from '../../modes/types';
 import type { Skill } from '../../progress';
 import type { TreeStep } from '../../robots/types';
-import { BUMPER } from '../../spec/field';
+import type { Vec3 } from '../../shared/math';
+import { BUMPER, CONTAINER, CONTAINER_SPOTS, type Team } from '../../spec/field';
 import { keyFor, pageKey } from './key-names';
 import { SKILL_NAMES } from './names';
 
@@ -18,7 +19,7 @@ export interface GoalLine {
 
 /** One block alone, with every robot. Whoever builds whole trees follows the recipe of the robot. */
 export const TAKE_BLOCK: TreeStep['press'] = ['pickup-block', 'grip', 'carry'];
-export const SET_BLOCK: TreeStep['press'] = ['place-1', 'grip'];
+export const SET_BLOCK: TreeStep['press'] = ['place-1', 'grip', 'carry'];
 
 const say = (text: string, keys: readonly string[] = []): GoalLine => ({ text, keys });
 
@@ -63,10 +64,28 @@ function blockLine(
           `${text}:`,
           press.map((key) => keyFor(key === 'grip' ? key : `pose:${key}`)),
         );
-  if (robot.carrying === 0) return by('Drive to a flat block and take it', TAKE_BLOCK);
+  if (robot.carrying === 0) {
+    if (!isInContainer(robot.toolPoint, robot.team)) {
+      return by('Drive to a flat block and take it', TAKE_BLOCK);
+    }
+    // Nobody carries a block that stands on the floor, but the hand can still be round it. And it can
+    // still lean on an open hand: then it counts as soon as the hand is gone.
+    return robot.gripClosed
+      ? by('Let go and lift the hand', ['grip', 'carry'])
+      : by('Lift the hand', ['carry']);
+  }
   // The hand is in front. Once it is well past the bumper, the robot is on its way down.
   const isAcross = robot.toolPoint[2] < BUMPER.centerZ - BUMPER.width;
   return isAcross
     ? by(`Drive to ${container} and set it in`, SET_BLOCK)
     : say('Drive straight over the yellow bumper.');
 }
+
+const isInContainer = ([x, y, z]: Vec3, team: Team): boolean =>
+  y < CONTAINER.height &&
+  CONTAINER_SPOTS.some(
+    (spot) =>
+      spot.team === team &&
+      Math.abs(x - spot.position[0]) < CONTAINER.topLength / 2 &&
+      Math.abs(z - spot.position[2]) < CONTAINER.topWidth / 2,
+  );
