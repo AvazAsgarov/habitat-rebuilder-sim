@@ -151,15 +151,16 @@ test('a slow computer brings one line, and never two', async ({ page }) => {
   await expect(others).toHaveText([/^Slow$/]);
 });
 
+const stuck: SessionStatus['robot'] = {
+  ...{ team: 'blue', speed: 0, current: 0, toolPoint: [-1, 0.2, 0.1], gripClosed: false },
+  ...{ carrying: 0, loose: 0, rescueIn: null, isStuckOnBumper: true, wayOffCone: null },
+};
+
 test('who does not get over the bumper or hangs on a cone reads what helps', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   const say = await play(page);
   const line = page.getByText('Turn to face across the bumper. Then drive.');
-  const robot: SessionStatus['robot'] = {
-    ...{ team: 'blue', speed: 0, current: 0, toolPoint: [-1, 0.2, 0.1], gripClosed: false },
-    ...{ carrying: 0, loose: 0, rescueIn: null, isStuckOnBumper: true, wayOffCone: null },
-  };
-  await say({ status: { robot } });
+  await say({ status: { robot: stuck } });
   await expect(line).toBeVisible();
   // A penalty that comes now leaves the sentence free.
   await say({ events: [event('P-HIT')] });
@@ -169,12 +170,36 @@ test('who does not get over the bumper or hangs on a cone reads what helps', asy
   const [message, below] = [await line.boundingBox(), await card.boundingBox()];
   expect(below!.y).toBeGreaterThan(message!.y + message!.height);
 
-  await say({ status: { robot: { ...robot, isStuckOnBumper: false, wayOffCone: 'back' } } });
+  await say({ status: { robot: { ...stuck, isStuckOnBumper: false, wayOffCone: 'back' } } });
   await expect(line).toBeHidden();
   const cone = page.getByText('On a cone? Drive back. Still stuck? Press T (\u221250).');
   await expect(cone).toBeInViewport({ ratio: 1 });
-  await say({ status: { robot: { ...robot, isStuckOnBumper: false } } });
+  await say({ status: { robot: { ...stuck, isStuckOnBumper: false } } });
   await expect(cone).toBeHidden();
+});
+
+test('from above, the hint stands beside the field, and goes back with the next camera', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  const say = await play(page);
+  await say({ status: { robot: stuck } });
+  const hint = page.getByText('Turn to face across the bumper. Then drive.');
+  await expect(hint).toBeVisible();
+  const boxOf = async (part: Locator) => (await part.boundingBox())!;
+  const board = await boxOf(page.locator('.board'));
+  const middle = (await boxOf(hint)).x;
+  for (const name of ['Behind', 'Above']) {
+    await page.keyboard.press('KeyC');
+    await expect(page.getByText(/^Camera:/)).toHaveText(`Camera: ${name}`);
+  }
+  await expect.poll(async () => (await boxOf(hint)).x).toBeLessThan(middle);
+  const beside = await boxOf(hint);
+  expect(beside.x + beside.width).toBeLessThan(board.x);
+  // Wide enough for a few words in a line.
+  expect(beside.width).toBeGreaterThan(150);
+  await page.keyboard.press('KeyC');
+  await expect.poll(async () => (await boxOf(hint)).x).toBe(middle);
 });
 
 /** Three clean trees and a win against Champion: a match can finish no step of the path any more. */

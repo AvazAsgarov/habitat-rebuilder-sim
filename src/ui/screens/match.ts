@@ -142,7 +142,6 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       display: element,
       left,
       counters,
-      line,
       board,
       banner: news.banner,
       hint: message,
@@ -190,8 +189,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       const { phase, remaining, robot, drill } = status;
       last = status;
       setCamera(isFree ? 'Free' : CAMERA_NAMES[chosenCamera]);
-      // The task of a drill stays below the board: there are no counters to stand under.
-      seeFromAbove(!isFree && chosenCamera === 'top' && !drill);
+      seeFromAbove(!isFree && chosenCamera === 'top');
       if (robot.team !== team) {
         team = robot.team;
         setNames();
