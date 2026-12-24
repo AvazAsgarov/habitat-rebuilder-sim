@@ -19,12 +19,13 @@
 
 ## Contracts
 
-Fixed before the work is split, in `src/modes/types.ts` and `src/progress/types.ts`:
+Fixed before the work is split, in `src/modes/drill.ts`, `src/modes/types.ts`, `src/replay/track.ts` and `src/progress/types.ts`:
 
-- `ModeDefinition.drill?: DrillDefinition` with `measure` (label, unit, better high or low), `targets(robotId)` for three stars, and `createJudge(setup, options)`.
-- `DrillJudge.update(state, events)`, `DrillJudge.status` (what the display shows), `DrillJudge.outcome` (null until it is over).
-- `SessionStatus.drill?: DrillStatus`; `MatchResult.drill?: DrillOutcome`; `SavedResult.drill?: { value; stars }`.
-- `Track`: position, heading and arm of one robot, ten times a second, small enough for the browser's storage. `SessionOptions.ghost?: Track`.
+- `ModeDefinition.drill?: DrillDefinition` with `measure` (label, unit, which way is better), `targets(robotId)` for the three stars, and `createJudge(options)`.
+- `DrillJudge`: `update(state, events)` after every step, `status` for the display and the picture, `outcome` as soon as the drill is over, `finish(state)` when the clock or the player ends it.
+- `DrillStatus.marks`: what the picture draws, as data: a goal on the floor, a line, or the room between a piece and the nearest wall in millimetres.
+- `SessionStatus.drill?`, `MatchResult.drill?` with the stars, `SavedResult.drill?: { value; stars }`.
+- `Track`: the way one robot drove, packed small enough for the browser's storage. The result of a drill with a ghost carries it, the storage keeps the best one for each drill and robot, and the page hands it to the picture with `GameView.setGhost`. The physics never sees a ghost.
 - `SKILLS` in `src/progress/path.ts`: id, title, why it matters, the mode that proves it, the target.
 
 ## Tasks
