@@ -26,7 +26,7 @@ Jolt was the only one that passed every test after tuning, and the only one that
 | Solver iterations | 20 velocity, 4 position; 80 velocity for everything connected with a piece in a claw |
 | Penetration slop, convex radius | 0.5 mm, 1 mm (the defaults, 20 mm and 50 mm, are for metre-sized objects) |
 | Motor | straight torque curve: torque limit = stall / free speed x speed error, capped at stall |
-| Wheels | one motor for each side. A chain links its two wheels: they always turn alike, and the wheel with the better grip gets what the other one cannot use |
+| Wheels | one motor for each side, with a chain to each of its two wheels. So they always turn alike, and the wheel with the better grip gets what the other one cannot use. [A hard hit](#what-a-hard-hit-breaks) can take a chain off |
 | Rotor of a drive motor | 0.000005 kg.m2 in the motor. Behind the gears it counts 358 times as much, so the robot starts and stops as if it was 1.8 kg heavier. The maker does not publish it: this is an estimate from the size and weight of the motor, and 0.000003 to 0.000007 are possible. Without it a wheel is so light that it jumps between standing and spinning 60 times a second when it slips. That shook pieces out of the claw |
 | Claw | position motors. All fingers are steered to their shared middle like a geared pair, and each one presses with its own limited force |
 | Lift | the two bars and the hand are three joints. The second bar and the hand follow the first one with a stiff motor each, which stands in for the closed frame of a real four-bar |
@@ -193,15 +193,15 @@ Real robots from this kit break: a servo strips its gears, a chain jumps off. Wi
 | | Drive base | Hand |
 |---|---|---|
 | Whole matches of the automatic drivers, alone on the field | up to 0.53 | up to 0.38 |
-| Over the bumper with a full load, straight or slanted, calm or full, both directions | up to 0.57 | 0 |
-| Backwards into the wall at calm speed | 0.85 to 0.91 | 0 |
-| Backwards into the wall at full speed | 1.36 to 1.45 | 0 |
-| Into the wall with the hand down, calm | up to 0.22 | 0.58 to 0.76 |
-| Into the wall with the hand down, full speed | up to 0.28 | 0.88 to 1.19 |
-| Into the wall with the hand up, full speed | Class Bot Plus 1.18, the others up to 0.35 | Class Bot Plus 0.13, the others 0.52 to 0.62 |
-| Back to back into another robot, both at full speed | 1.35 to 1.53 | 0 |
+| Over the bumper with a full load, straight or slanted, calm or full, both directions | up to 0.53 | 0 |
+| Backwards into the wall at calm speed | 0.86 to 0.90 | 0 |
+| Backwards into the wall at full speed | 1.36 to 1.42 | 0 |
+| Into the wall with the hand down, calm | up to 0.31 | 0.62 to 0.77 |
+| Into the wall with the hand down, full speed | up to 0.51 | 0.85 to 1.19 |
+| Into the wall with the hand up, full speed | Class Bot Plus 1.19, the others up to 0.44 | Class Bot Plus 0.13, the others 0.51 to 0.62 |
+| Back to back into another robot, both at full speed | 1.30 to 1.46 | 0 |
 
-So the hardest crossing of the bumper stays a quarter below the first warning. Tree Lifter and Roller Tube carry their hand in front of the wheels, and the lift gives way like a spring.
+So the hardest crossing of the bumper stays more than a quarter below the first warning. Tree Lifter and Roller Tube carry their hand in front of the wheels, and the lift gives way like a spring.
 
 **Where the limits come from.** They are estimates. Nobody has published at which blow these parts fail.
 
@@ -211,6 +211,7 @@ So the hardest crossing of the bumper stays a quarter below the first warning. T
 **What is simpler than in reality**
 
 - A loose chain only hangs down. A real one can also get caught in a wheel and stop it.
+- A wheel without its chain keeps its half of the turning mass of the motor, so it is a little lazy.
 - One hit takes one chain at most. What follows within a second belongs to the same hit.
 - A hand with two servos loses both at once. The picture shows one of them hanging.
 - The broken hand falls open slowly, so that everybody sees it. Roller Tube is different: its rubber band closes the arms, so the load stays inside and cannot get out.
