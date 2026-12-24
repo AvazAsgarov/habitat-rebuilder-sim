@@ -8,7 +8,7 @@ import type { HomeState } from './state';
 export function createCompare({ robots, measured }: UiData, choose: (robotId: string) => void) {
   const cards = robotCards('compare-robot', robots, choose, true);
   const heads = cards.cards.map((card) => el('th', { scope: 'col' }, card));
-  const rows = compareRobots(robots, measured).table;
+  const rows = compareRobots(robots, measured);
 
   const line = ({ title, text, cells }: ComparisonRow): HTMLElement =>
     el(
@@ -19,7 +19,7 @@ export function createCompare({ robots, measured }: UiData, choose: (robotId: st
     );
   const intro =
     measured.length > 0
-      ? 'An automatic driver played the same matches with every robot. Longer bars are better.'
+      ? 'An automatic driver played the same matches with every robot, at full speed. Longer bars are better.'
       : 'Longer bars are better.';
   const table = el(
     'table',

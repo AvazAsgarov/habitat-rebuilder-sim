@@ -1,5 +1,6 @@
 /** The home screen: the chosen robot fills the picture, one panel starts the game, the rest opens over it. */
 import type { ModeDefinition } from '../../../modes/types';
+import { paceOf } from '../../../progress';
 import type { SavedResult, Settings } from '../../../progress/types';
 import { el, ignoreHeldKeys } from '../../parts/dom';
 import { keyOverview } from '../../parts/keycaps';
@@ -123,9 +124,10 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     const by = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     if (by === 0) return;
     const { target } = event;
-    const onControl =
-      target instanceof Element && target.closest('input, button, select, [tabindex]');
-    if (onControl && !onControl.closest('.stage, .go')) return;
+    // These have their own use for the arrows. Other buttons do not, whichever has the focus.
+    const taken =
+      target instanceof Element && target.closest('input, select, [tabindex="0"], .remove');
+    if (taken && !stage.element.contains(taken)) return;
     event.preventDefault();
     stage.step(by);
   });
@@ -138,7 +140,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     drawer.rename('robot', robot.name);
     compare.show(state);
     stage.show(robot);
-    pace.set(settings.pace);
+    pace.set(paceOf(settings));
     quality.set(settings.quality);
     camera.set(settings.camera);
     pieces.set(settings.pieceLook);
