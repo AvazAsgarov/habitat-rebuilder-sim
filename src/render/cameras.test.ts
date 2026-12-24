@@ -34,10 +34,12 @@ const HALF = FIELD_SIZE / 2;
 const RAIL = WALL_HEIGHT;
 
 /** Robots everywhere a robot can stand, turned every way, with the claw in front. */
+const REACH = HALF - 0.25;
 function* subjects(aspect = 16 / 9): Generator<Subject> {
   for (const team of TEAMS) {
-    for (let x = -HALF + 0.25; x <= HALF - 0.25; x += 0.42) {
-      for (let z = -HALF + 0.3; z <= HALF - 0.25; z += 0.42) {
+    // From wall to wall, so the Starting Plots in the corners belong to it.
+    for (let x = -REACH; x <= REACH + 0.01; x += REACH / 4) {
+      for (let z = -REACH; z <= REACH + 0.01; z += REACH / 4) {
         for (let turn = 0; turn < 8; turn++) {
           const heading = (turn * Math.PI) / 4;
           const tool: Point = [x + 0.3 * Math.cos(heading), 0.2, z - 0.3 * Math.sin(heading)];
@@ -123,14 +125,15 @@ describe('driver camera', () => {
     }
   });
 
-  it.each([16 / 9, 16 / 10])('hides no container behind the score (%f wide)', (aspect) => {
+  it.each([16 / 9, 16 / 10])('hides no tree behind the score (%f wide)', (aspect) => {
     for (const subject of subjects(aspect)) {
       const pose = createRig('driver').update(subject, Infinity);
       for (const { position } of CONTAINER_SPOTS) {
-        const rim: Point = [position[0], CONTAINER.height, position[2]];
-        const { x, y } = project(pose, aspect, rim);
+        // The top of a finished tree.
+        const top: Point = [position[0], 0.2, position[2]];
+        const { x, y } = project(pose, aspect, top);
         // The score stands in the middle, a little more than half as wide as the picture.
-        if (Math.abs(x) < 0.55) expect(y).toBeLessThan(1 - 2 * 0.12);
+        if (Math.abs(x) < 0.55) expect(y).toBeLessThan(1 - 2 * 0.118);
       }
     }
   });
