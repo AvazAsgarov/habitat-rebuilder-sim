@@ -7,7 +7,7 @@ import { withHelp } from '../../logic/names';
 import { el } from '../../parts/dom';
 import { icon } from '../../parts/icons';
 import { robotCards } from '../../parts/robot-choice';
-import { levelChoice } from '../../parts/settings';
+import { levelChoice, paceChoice } from '../../parts/settings';
 import type { UiData } from '../../types';
 import { startRow } from './start-row';
 import type { HomeState } from './state';
@@ -62,13 +62,14 @@ export function createPlay({ modes, robots }: UiData, actions: PlayActions) {
   );
 
   const level = levelChoice('home', actions.change);
+  const pace = paceChoice('home', actions.change);
   const start = startRow(() => actions.start());
 
   return {
     element: el(
       'div',
       { class: 'page-body' },
-      el('div', { class: 'scroll' }, modeChoice, robotChoice, level.element),
+      el('div', { class: 'scroll' }, modeChoice, robotChoice, level.element, pace.element),
       start.element,
     ),
     show({ settings, robot, mode, results }: HomeState) {
@@ -77,6 +78,7 @@ export function createPlay({ modes, robots }: UiData, actions: PlayActions) {
       cards.set(robot.id);
       robotText.textContent = robot.strengths[0] ?? robot.summary;
       level.show(settings.level, robot);
+      pace.set(settings.pace);
       const best = bestResult(results, { ...settings, modeId: mode.id });
       const contest = `in ${mode.title} with ${robot.name}`;
       start.show(

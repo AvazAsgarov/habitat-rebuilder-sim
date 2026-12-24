@@ -1,6 +1,7 @@
 /** The questions behind `Settings`, shared by the home screen and the pause menu. */
+import { PACE_OF_LEVEL } from '../../progress/choices';
 import type { CameraMode, PieceLook, Quality, Settings } from '../../progress/types';
-import type { AssistLevel } from '../../control/types';
+import type { AssistLevel, Pace } from '../../control/types';
 import type { RobotDefinition } from '../../robots/types';
 import type { TreeValue } from '../../spec/rules';
 import { inWords, keyFor } from '../logic/key-names';
@@ -51,7 +52,7 @@ export function levelChoice(screen: string, change: Change): LevelChoice {
           `You steer alone, without the ring, and find every height by hand with ${handKeys}.`,
       },
     ],
-    onChoose: (level) => change({ level }),
+    onChoose: (level) => change({ level, pace: PACE_OF_LEVEL[level] }),
   });
   return {
     element: levels.element,
@@ -63,6 +64,22 @@ export function levelChoice(screen: string, change: Change): LevelChoice {
     },
   };
 }
+
+export const paceChoice = (screen: string, change: Change): Choice<Pace> =>
+  choice({
+    name: `${screen}-pace`,
+    title: 'Robot speed',
+    options: [
+      { value: 'calm', label: 'Calm', note: 'Slow turns, easy to aim. Good for a first match.' },
+      {
+        value: 'normal',
+        label: 'Normal',
+        note: 'All the speed, with a soft start and gentle turns.',
+      },
+      { value: 'full', label: 'Full', note: 'Starts and turns at once. Hard to aim.' },
+    ],
+    onChoose: (pace) => change({ pace }),
+  });
 
 export const qualityChoice = (screen: string, change: Change): Choice<Quality> =>
   choice({
