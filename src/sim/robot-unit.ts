@@ -25,7 +25,8 @@ export interface UnitState {
 export class RobotUnit {
   readonly team: Team;
   readonly body: RobotBodies;
-  readonly fingers: ReadonlySet<SimBody>;
+  /** The parts that close around a piece, and the direction in which each of them opens. */
+  readonly fingers: ReadonlyMap<SimBody, string>;
   /** Steps until a requested rescue is done. */
   rescueSteps: number | null = null;
   /** The bank it stood on last, before it began to climb the bumper. */
@@ -53,10 +54,10 @@ export class RobotUnit {
       this.controller.startJoints,
     );
     this.bank = nearerBank(z);
-    this.fingers = new Set(
+    this.fingers = new Map(
       joints
         .filter(({ id }) => gripper.joints.includes(id))
-        .map((joint) => this.body.part(joint.child)),
+        .map(({ child, axis }) => [this.body.part(child), axis.join()]),
     );
     this.outlines = [
       ...parts.map((part) => part.colliders.flatMap(corners)),
@@ -107,6 +108,7 @@ export class RobotUnit {
       rotation,
       velocity: body.frame.velocityAt(position),
       yawRate: body.frame.spin[1],
+      drive: controller.driveOrder,
       joints: controller.joints(),
       gripClosed: controller.gripClosed,
       footprint: this.footprint(),

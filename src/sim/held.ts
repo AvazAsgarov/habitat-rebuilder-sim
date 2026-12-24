@@ -2,11 +2,14 @@
 import { LAYER } from './jolt/engine';
 import type { SimBody } from './jolt/body';
 
-/** `pairs` are the touching bodies, `robot` all bodies of one robot, `fingers` its claw. */
+/**
+ * `pairs` are the touching bodies, `robot` all bodies of one robot, `fingers` those of its claw with
+ * the side they close from. A side may have more than one finger.
+ */
 export function heldPieces(
   pairs: readonly (readonly [SimBody, SimBody])[],
   robot: ReadonlySet<SimBody>,
-  fingers: ReadonlySet<SimBody>,
+  fingers: ReadonlyMap<SimBody, string>,
 ): Set<SimBody> {
   const neighbours = new Map<SimBody, SimBody[]>();
   for (const [a, b] of pairs) {
@@ -18,7 +21,7 @@ export function heldPieces(
   const isLyingSomewhere = (piece: SimBody): boolean =>
     touching(piece).some((body) => body.layer <= LAYER.fixed);
   const isGripped = (piece: SimBody): boolean =>
-    touching(piece).filter((body) => fingers.has(body)).length > 1;
+    new Set(touching(piece).flatMap((body) => fingers.get(body) ?? [])).size > 1;
   const isCarried = (piece: SimBody): boolean =>
     touching(piece).some((body) => robot.has(body) && body.ref.endsWith('mechanism')) &&
     !isLyingSomewhere(piece);

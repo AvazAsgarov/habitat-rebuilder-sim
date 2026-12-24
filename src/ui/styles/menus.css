@@ -9,297 +9,6 @@
   font-weight: 600;
 }
 
-.home footer {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-top: 0.8rem;
-  color: var(--ink-soft);
-  font-size: 0.875rem;
-}
-
-/* Home: play */
-.play {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 1rem;
-  min-height: 0;
-}
-
-.play .scroll,
-.settings {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 1.1rem;
-  /* Room for the focus rings inside the scrolling area. */
-  margin: -0.4rem;
-  padding: 0.4rem;
-}
-
-.modes legend {
-  padding: 0;
-  font-size: 1.25rem;
-  font-weight: 600;
-}
-
-.mode-list {
-  display: grid;
-  gap: 0.25rem;
-  margin-top: 0.4rem;
-  padding: 0.3rem;
-  border-radius: 0.15rem;
-  background: var(--plate);
-  box-shadow: inset 0 0 0 1.5px var(--line);
-}
-
-.mode > span {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: baseline;
-  gap: 0 1rem;
-  padding: 0.35rem 0.9rem 0.5rem;
-}
-
-.mode strong {
-  font: 600 1.5rem/1.15 var(--display);
-}
-
-.mode-time {
-  font-weight: 600;
-}
-
-/* Only the chosen mode explains itself; the arrow keys walk through the others. */
-.mode-summary {
-  display: none;
-  grid-column: 1 / -1;
-}
-
-.taped input:checked + span .mode-summary {
-  display: block;
-}
-
-.modes-many .mode-list {
-  grid-template-columns: repeat(3, 1fr);
-}
-
-.modes-many .mode > span {
-  padding: 0.35rem 0.45rem 0.45rem;
-}
-
-.modes-many .mode strong {
-  font-size: 1.0625rem;
-}
-
-.mode-text {
-  margin-top: 0.4rem;
-  color: var(--ink-soft);
-}
-
-.robots header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.robot-steps {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.step {
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border: 1.5px solid var(--ink);
-  border-radius: 0.15rem;
-  background: var(--plate);
-  cursor: pointer;
-}
-
-.step:hover {
-  background: var(--tile);
-}
-
-.robot-card {
-  display: grid;
-  grid-template-columns: 11rem 1fr;
-  gap: 1.1rem;
-  align-items: end;
-  margin-top: 0.4rem;
-}
-
-/* The drawing says the same; the words join it where the screen has room for them. */
-.robot-card p {
-  display: none;
-  margin-bottom: 0.4rem;
-}
-
-@media (min-height: 1000px) {
-  .robot-card p {
-    display: block;
-  }
-}
-
-.robot-card li {
-  display: flex;
-  gap: 0.45rem;
-  line-height: 1.35;
-}
-
-.robot-card li .icon {
-  flex: none;
-  margin-top: 0.22rem;
-}
-
-.pro .icon {
-  color: var(--green-text);
-}
-
-.con .icon {
-  color: var(--red-text);
-}
-
-.robot-drawing {
-  display: block;
-  width: 100%;
-}
-
-.robot-drawing path,
-.robot-drawing circle {
-  fill: var(--plate);
-  stroke: var(--ink);
-  stroke-width: 3;
-  stroke-linejoin: round;
-}
-
-.robot-drawing .mechanism {
-  fill: #cfe0f6;
-}
-
-.robot-drawing .wheel {
-  fill: var(--rubber);
-}
-
-.robot-drawing .tree {
-  stroke: var(--ink-soft);
-}
-
-.robot-drawing .floor {
-  fill: none;
-  stroke: var(--ink-soft);
-  stroke-width: 2;
-}
-
-.start-row {
-  display: grid;
-  grid-template-columns: 1fr 16.5rem;
-  align-items: center;
-  gap: 1.25rem;
-}
-
-.best {
-  display: grid;
-  line-height: 1.2;
-}
-
-.best strong {
-  font: 700 2rem/1 var(--display);
-  font-feature-settings: 'tnum';
-}
-
-/* Home: results */
-.results {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 1rem;
-  min-height: 0;
-}
-
-.results .scroll {
-  flex: 1;
-}
-
-.bests {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 2.5rem;
-  margin: 0.4rem 0 1.5rem;
-}
-
-.no-best {
-  margin: 0.4rem 0 1.5rem;
-}
-
-.bests div {
-  display: flex;
-  flex-direction: column-reverse;
-}
-
-.bests dd {
-  font: 700 2.5rem/1.05 var(--display);
-}
-
-.results table {
-  width: 100%;
-  margin-top: 0.4rem;
-  border-collapse: collapse;
-  font-feature-settings: 'tnum';
-}
-
-.results th {
-  padding: 0.3rem 0.5rem 0.3rem 0;
-  border-bottom: 1.5px solid var(--ink);
-  color: var(--ink-soft);
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-align: left;
-}
-
-.results td {
-  padding: 0.45rem 0.5rem 0.45rem 0;
-  border-bottom: 1px solid var(--line);
-  white-space: nowrap;
-}
-
-.results :is(th, td):nth-child(n + 4) {
-  padding-right: 0;
-  padding-left: 0.75rem;
-  text-align: right;
-}
-
-.results .loss {
-  color: var(--red-text);
-}
-
-.results .total-cell {
-  font: 700 1.25rem/1 var(--display);
-  font-feature-settings: 'tnum';
-}
-
-.results .more {
-  margin-top: 0.5rem;
-  color: var(--ink-soft);
-}
-
-.results .empty {
-  max-width: 24rem;
-}
-
-.remove p {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.remove p span {
-  margin-right: auto;
-}
-
 /* Pause and result: two columns */
 .column-main {
   display: flex;
@@ -367,9 +76,15 @@
   color: var(--ink-soft);
 }
 
-.pause .column-side h2 {
-  margin: 0.55rem 0 1rem;
-  font-size: 1.75rem;
+.pause .column-side {
+  display: flex;
+  min-width: 0;
+}
+
+.pause .scroll {
+  flex: 1;
+  margin: -0.4rem;
+  padding: 0.4rem;
 }
 
 .total {
@@ -404,6 +119,19 @@
   padding: 0.2rem 0.8rem 0.25rem 0.6rem;
   background: var(--lid);
   clip-path: var(--torn);
+}
+
+.not-saved {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+  color: var(--red-text);
+  font-weight: 600;
+}
+
+.not-saved .icon {
+  flex: none;
+  margin-top: 0.2rem;
 }
 
 /* The score on a tape measure */

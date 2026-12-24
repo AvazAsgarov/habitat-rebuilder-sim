@@ -28,10 +28,12 @@ const FLARE = { from: 0.006, radius: TUBE_RADIUS + 0.011 } as const;
  * one side of the tube, both rollers carry it.
  */
 const CLOSED = 0.015;
-/** Wide enough to let a whole tree go. */
-const OPEN = 0.041;
+/** Wide enough to let a whole tree go. At 41 mm the lowest block got stuck between them, tilted. */
+const OPEN = 0.0425;
 const ROLLER_LENGTH = 0.04;
 const ROLLER_Y = ROLLER_RADIUS + 0.001;
+/** Above a closed roller, the plates that carry it stay clear of the blocks in the tube. */
+const PLATE_WIDTH = 0.0075;
 
 /** The mouth never touches the floor. */
 const GAP = 0.002;
@@ -54,53 +56,58 @@ const post = (index: number): Collider[] => {
     strip([TUBE_RADIUS, LEAN.from], [LEAN.radius, POST.to]),
   ];
   // Above the rollers there is no room for a bend.
-  const isSide = Math.abs(Math.sin(angle)) > 0.99;
-  if (isSide) return upper;
+  const isOverRoller = Math.abs(Math.cos(angle)) > 0.99;
+  if (isOverRoller) return upper;
   return [...upper, strip([FLARE.radius, FLARE.from], [TUBE_RADIUS, POST.from])];
 };
 
-const outOf = (side: 'left' | 'right'): 1 | -1 => (side === 'left' ? -1 : 1);
+/**
+ * One roller in front and one behind. Side by side, the opened arms were 15 cm wide along a
+ * container and left no room for a second tree in it. Across the container nothing is in their way.
+ */
+const ENDS = ['front', 'back'] as const;
+type End = (typeof ENDS)[number];
+const outOf = (end: End): 1 | -1 => (end === 'front' ? 1 : -1);
 
-/** An arm that a rubber band pulls inwards and a servo pulls outwards. */
-const arm = (side: 'left' | 'right'): Part => ({
-  id: `arm-${side}`,
+/** Two plates that carry a roller, pulled inwards by a rubber band and outwards by a servo. */
+const arm = (end: End): Part => ({
+  id: `arm-${end}`,
   role: 'mechanism',
   mass: 0.07,
   at: [TUBE_X, MOUTH_Y, 0],
-  colliders: [1, -1].map((end) => ({
-    shape: { type: 'box', size: [0.003, 0.08, 0.012] },
+  colliders: [1, -1].map((side) => ({
+    shape: { type: 'box', size: [PLATE_WIDTH, 0.08, 0.003] },
     at: [
-      end * (ROLLER_LENGTH / 2 + 0.004),
+      outOf(end) * (2 * ROLLER_RADIUS - PLATE_WIDTH / 2),
       ROLLER_Y + 0.036,
-      outOf(side) * (2 * ROLLER_RADIUS + 0.002),
+      side * (ROLLER_LENGTH / 2 + 0.004),
     ],
     material: 'aluminium',
   })),
 });
 
-const roller = (side: 'left' | 'right'): Part => ({
-  id: `roller-${side}`,
+const roller = (end: End): Part => ({
+  id: `roller-${end}`,
   role: 'mechanism',
   mass: 0.05,
-  at: [TUBE_X, MOUTH_Y + ROLLER_Y, outOf(side) * ROLLER_RADIUS],
+  at: [TUBE_X + outOf(end) * ROLLER_RADIUS, MOUTH_Y + ROLLER_Y, 0],
   colliders: [
     {
       shape: { type: 'cylinder', radius: ROLLER_RADIUS, length: ROLLER_LENGTH },
       at: [0, 0, 0],
-      rotation: fromAxisAngle([0, 0, 1], Math.PI / 2),
+      rotation: fromAxisAngle([1, 0, 0], Math.PI / 2),
       material: 'pad',
     },
   ],
 });
 
-const SIDES = ['left', 'right'] as const;
-const armJoints: readonly Joint[] = SIDES.map((side) => ({
-  id: `arm-${side}`,
+const armJoints: readonly Joint[] = ENDS.map((end) => ({
+  id: `arm-${end}`,
   type: 'slider',
   parent: 'tube',
-  child: `arm-${side}`,
+  child: `arm-${end}`,
   anchor: LIFT.mount,
-  axis: [0, 0, outOf(side)],
+  axis: [outOf(end), 0, 0],
   min: 0.012,
   max: 0.045,
   // A rubber band's worth: the rollers must give way to a piece.
@@ -108,13 +115,13 @@ const armJoints: readonly Joint[] = SIDES.map((side) => ({
   speed: 0.17,
 }));
 /** Positive turns pull a piece up into the tube. */
-const rollerJoints: readonly Joint[] = SIDES.map((side) => ({
-  id: `roller-${side}`,
+const rollerJoints: readonly Joint[] = ENDS.map((end) => ({
+  id: `roller-${end}`,
   type: 'hinge',
-  parent: `arm-${side}`,
-  child: `roller-${side}`,
-  anchor: [TUBE_X, MOUTH_Y + ROLLER_Y, outOf(side) * ROLLER_RADIUS],
-  axis: [outOf(side), 0, 0],
+  parent: `arm-${end}`,
+  child: `roller-${end}`,
+  anchor: [TUBE_X + outOf(end) * ROLLER_RADIUS, MOUTH_Y + ROLLER_Y, 0],
+  axis: [0, 0, -outOf(end)],
   min: -Infinity,
   max: Infinity,
   drive: { type: 'motor', motor: ROLLER_MOTOR },
@@ -126,15 +133,19 @@ const pose = (mouthHeight: number, rolls?: Pose['rolls']): Pose => ({
   open: OPEN,
   ...(rolls && { rolls }),
 });
-const down = pose(GAP, { 'roller-left': 1, 'roller-right': 1 });
+const down = pose(GAP, { 'roller-front': 1, 'roller-back': 1 });
 
 export const rollerTube: RobotDefinition = {
   id: 'roller-tube',
   name: 'Roller Tube',
   summary:
     'A lift that stays level and an open tube. Two soft rollers at its mouth pull pieces in from above.',
-  strengths: ['Forgives an inexact approach', 'Three pieces in one trip'],
-  weaknesses: ['The most parts to build', 'Order matters: the cone goes in first'],
+  strengths: ['Fewest keys for one tree', 'A whole tree in one trip'],
+  weaknesses: [
+    'Most motors to buy and to wire',
+    'More moving parts than Class Bot Plus',
+    'Order matters: the cone goes in first',
+  ],
   motors: 4,
   servos: 2,
   capacity: 3,
@@ -160,8 +171,8 @@ export const rollerTube: RobotDefinition = {
           })),
       ],
     },
-    ...SIDES.map(arm),
-    ...SIDES.map(roller),
+    ...ENDS.map(arm),
+    ...ENDS.map(roller),
   ],
   wheels: WHEELS,
   driveMotor: DRIVE_MOTOR,
@@ -197,7 +208,7 @@ export const rollerTube: RobotDefinition = {
       { joints: ['lift'], text: 'Lift up, lift down', brief: 'Lift up / down' },
       {
         joints: rollerJoints.map(({ id }) => id),
-        text: 'Rollers in, rollers out (Hard only)',
+        text: 'Rollers in, rollers out',
         brief: 'Rollers in / out',
       },
     ],

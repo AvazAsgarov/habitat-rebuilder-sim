@@ -1,20 +1,24 @@
 /** Tree Lifter: a lift that stays level and a tall claw. It stacks a whole tree and carries it. */
-import { fromAxisAngle } from '../shared/math';
+import { fromAxisAngle, type Vec3 } from '../shared/math';
 import { CONTAINER } from '../spec/field';
 import { DRIVE_MOTOR } from '../spec/kit';
 import { BLOCK } from '../spec/pieces';
 import { degrees } from '../spec/units';
 import { frame, WHEELS } from './chassis';
 import { LIFT, liftAngle, liftJoints, liftParts } from './lift';
-import type { Collider, Part, Pose, RobotDefinition } from './types';
+import type { Collider, Joint, Part, Pose, RobotDefinition } from './types';
 
 /** From the lift to the middle of the claw. The rail stays this far behind the cone's tip. */
 const AHEAD = 0.035;
 const CLAW_X = LIFT.mount[0] + AHEAD;
-/** Two blocks high: the pads then hold a finished stack at both blocks. */
-const PAD_HEIGHT = 0.048;
+/** One pad for each block of a finished stack, seen from the lowest edge of the claw. */
+const LOWER_PAD = { from: 0, to: 0.02 } as const;
+const UPPER_PAD = { from: 0.0235, to: 0.0455 } as const;
 const PAD_ANGLE = degrees(15);
-/** Starts just above two blocks. A cone's base is 7 mm smaller than a block all around. */
+/**
+ * Starts just above two blocks. A cone's base is 7 mm smaller than a block all around. The cushion
+ * does not press: it keeps the cone from sliding off its block.
+ */
 const CUSHION = { from: 0.053, to: 0.071, inward: 0.0065 } as const;
 /** Upper end of the fingers above the lower edge of the pads: a whole tree fits in between. */
 const FINGER = 0.18;
@@ -33,48 +37,64 @@ const pose = (padHeight: number, open: number): Pose => ({
 const OPEN_WIDE = 0.056;
 const OPEN_IN_CONTAINER = 0.046;
 
+const SIDES = ['left', 'right'] as const;
+type Side = (typeof SIDES)[number];
+const outOf = (side: Side): 1 | -1 => (side === 'left' ? -1 : 1);
+
+/** Two soft strips in a shallow V, so that round pieces stay in the middle. */
+const vee = (
+  side: Side,
+  { from, to }: { readonly from: number; readonly to: number },
+  inward = 0,
+): Collider[] =>
+  [1, -1].map((end) => ({
+    shape: { type: 'box', size: [0.0207, to - from, 0.005] },
+    at: [end * 0.0106, (from + to) / 2, outOf(side) * (-0.0003 - inward)],
+    rotation: fromAxisAngle([0, 1, 0], end * outOf(side) * PAD_ANGLE),
+    material: 'pad',
+  }));
+
+const strip = (size: Vec3, at: Vec3): Collider => ({
+  shape: { type: 'box', size },
+  at,
+  material: 'aluminium',
+});
+
+/** The finger that holds the upper block of a stack, with a cushion above for the cone. */
+const upperFinger = (side: Side): Collider[] => [
+  ...vee(side, UPPER_PAD),
+  ...vee(side, CUSHION, CUSHION.inward),
+  strip(
+    [0.02, FINGER - UPPER_PAD.to, 0.005],
+    [0.0105, (FINGER + UPPER_PAD.to) / 2, outOf(side) * 0.0025],
+  ),
+  strip([0.05, 0.02, 0.005], [-0.015, FINGER + 0.01, outOf(side) * 0.0025]),
+];
+
+/** The finger that holds the lower block. It runs up behind the other one, a little further out. */
+const lowerFinger = (side: Side): Collider[] => [
+  ...vee(side, LOWER_PAD),
+  strip([0.02, LOWER_PAD.to, 0.006], [-0.0105, LOWER_PAD.to / 2, outOf(side) * 0.005]),
+  strip([0.02, FINGER, 0.005], [-0.0105, FINGER / 2, outOf(side) * 0.0085]),
+];
+
 /**
- * One jaw: tall soft pads in a shallow V, and a finger that leads up and back to the rail. Above
- * the pads sits a thicker cushion. It does not press: it keeps the cone from sliding off its block.
+ * Two fingers on each side of the claw. The servo of that side pulls both through a balance bar, so
+ * each block of a stack gets its share of the squeeze, also when the two do not stand exactly on top
+ * of each other. With one stiff finger for both, a block 3 mm further back was left behind.
  */
-function jaw(side: 'left' | 'right'): Part {
-  const out = side === 'left' ? -1 : 1;
-  const vee = (from: number, to: number, inward: number): Collider[] =>
-    [1, -1].map((end) => ({
-      shape: { type: 'box', size: [0.0207, to - from, 0.005] },
-      at: [end * 0.0106, (from + to) / 2, out * (-0.0003 - inward)],
-      rotation: fromAxisAngle([0, 1, 0], end * out * PAD_ANGLE),
-      material: 'pad',
-    }));
-  return {
-    id: `jaw-${side}`,
-    role: 'mechanism',
-    mass: 0.08,
-    at: [CLAW_X, LIFT.mount[1] - LIFT.drop, 0],
-    colliders: [
-      ...vee(0, PAD_HEIGHT, 0),
-      ...vee(CUSHION.from, CUSHION.to, CUSHION.inward),
-      {
-        shape: { type: 'box', size: [0.02, FINGER - PAD_HEIGHT, 0.005] },
-        at: [0, (FINGER + PAD_HEIGHT) / 2, out * 0.0025],
-        material: 'aluminium',
-      },
-      {
-        shape: { type: 'box', size: [0.05, 0.02, 0.005] },
-        at: [-0.015, FINGER + 0.01, out * 0.0025],
-        material: 'aluminium',
-      },
-    ],
-  };
-}
+const FINGERS = SIDES.flatMap((side) => [
+  { id: `jaw-${side}`, side, colliders: upperFinger(side) },
+  { id: `jaw-low-${side}`, side, colliders: lowerFinger(side) },
+]);
 
 export const treeLifter: RobotDefinition = {
   id: 'tree-lifter',
   name: 'Tree Lifter',
   summary:
     'A lift that stays level and a tall claw. It stacks a whole tree in the nursery and carries it in one trip.',
-  strengths: ['A whole tree in one trip', 'Only one placement in the container'],
-  weaknesses: ['Stacking needs exact driving', 'A tall load can fall on the way'],
+  strengths: ['A whole tree in one trip', 'No more motors and servos than Class Bot Plus'],
+  weaknesses: ['More moving parts than Class Bot Plus', 'Order matters: the cone goes in first'],
   motors: 3,
   servos: 2,
   capacity: 3,
@@ -100,29 +120,34 @@ export const treeLifter: RobotDefinition = {
         },
       ],
     },
-    jaw('left'),
-    jaw('right'),
+    ...FINGERS.map(({ id, colliders }): Part => ({
+      id,
+      role: 'mechanism',
+      mass: 0.04,
+      at: [CLAW_X, LIFT.mount[1] - LIFT.drop, 0],
+      colliders,
+    })),
   ],
   wheels: WHEELS,
   driveMotor: DRIVE_MOTOR,
   joints: [
     ...liftJoints('claw'),
-    ...(['left', 'right'] as const).map((side) => ({
-      id: `jaw-${side}`,
-      type: 'slider' as const,
+    ...FINGERS.map(({ id, side }): Joint => ({
+      id,
+      type: 'slider',
       parent: 'claw',
-      child: `jaw-${side}`,
+      child: id,
       anchor: LIFT.mount,
-      axis: [0, 0, side === 'left' ? -1 : 1] as const,
+      axis: [0, 0, outOf(side)],
       min: 0.012,
       max: 0.058,
-      // Limited on purpose, so that the claw does not dent the foam.
-      drive: { type: 'servo' as const, strength: 3 },
+      // Limited on purpose, so that the claw does not dent the foam: 3 N on each side.
+      drive: { type: 'servo', strength: 1.5 },
       speed: 0.17,
     })),
   ],
   gripper: {
-    joints: ['jaw-left', 'jaw-right'],
+    joints: FINGERS.map(({ id }) => id),
     closed: 0.014,
     part: 'claw',
     toolPoint: [AHEAD, -LIFT.drop, 0],
