@@ -88,10 +88,11 @@ export async function allowedMiss(
       perform(world, trial, trialRun(trial, target, reachOf(step), step));
       return inHand(trial).size === takes.length;
     });
-  // Every other millimetre first; the one in between decides at the end.
   let allowed = 0;
-  while (allowed < MOST && works(allowed + 2)) allowed += 2;
-  if (allowed < MOST && works(allowed + 1)) allowed += 1;
+  // Big steps first, then the gap between the last that worked and the first that did not.
+  for (const more of [4, 2, 1]) {
+    while (allowed + more <= MOST && works(allowed + more)) allowed += more;
+  }
   world.dispose();
   return allowed;
 }
