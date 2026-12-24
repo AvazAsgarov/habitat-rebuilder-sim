@@ -1,0 +1,88 @@
+import { expect, test } from 'vitest';
+import { getRobot } from '../../robots';
+import { PhysicsWorld } from '../../sim/world';
+import type { StartPose } from '../../spec/field';
+import { DEFAULTS } from '../autopilot/options';
+import { firstPose, tripsOf } from '../autopilot/trips';
+import { Player } from '../autopilot/player';
+import type { Action } from '../types';
+import { Caution } from './caution';
+import { openJobs } from './jobs';
+import { wayToGoal, type Way } from './ways';
+
+const ROBOT = getRobot('class-bot-plus');
+const TO_CONTAINERS = Math.PI / 2;
+
+/** A red driver who sees a blue robot somewhere on the field. */
+async function driverAt(own: StartPose, other: StartPose): Promise<Player> {
+  const world = await PhysicsWorld.create({
+    pieces: [],
+    robots: [
+      { team: 'red', robotId: ROBOT.id, pose: own },
+      { team: 'blue', robotId: ROBOT.id, pose: other },
+    ],
+  });
+  const player = new Player(ROBOT, 'red', DEFAULTS);
+  player.see(world.observe());
+  world.dispose();
+  return player;
+}
+
+const allowed = (player: Player, ...actions: Action[]): Action[] => [
+  ...new Caution(player, Infinity).check({ held: new Set(actions), pressed: new Set() }).held,
+];
+
+test('lets go of the keys that lead into another robot, and keeps the others', async () => {
+  const other = { x: 1, z: 0.4, heading: TO_CONTAINERS };
+  const close = await driverAt({ x: 1, z: 1, heading: TO_CONTAINERS }, other);
+  expect(allowed(close, 'forward')).toEqual([]);
+  expect(allowed(close, 'back')).toEqual(['back']);
+  const farther = await driverAt({ x: 1, z: 1.3, heading: TO_CONTAINERS }, other);
+  expect(allowed(farther, 'forward')).toEqual(['forward']);
+});
+
+test('robots that touch may only drive apart', async () => {
+  const own = { x: 1, z: 1, heading: TO_CONTAINERS };
+  const behind = await driverAt(own, { x: 1, z: 1.38, heading: TO_CONTAINERS });
+  expect(allowed(behind, 'forward')).toEqual(['forward']);
+  expect(allowed(behind, 'back')).toEqual([]);
+});
+
+test('counts since when the other robot has been in the way', async () => {
+  const own = { x: 1, z: 1, heading: TO_CONTAINERS };
+  const player = await driverAt(own, { x: 1, z: 0.4, heading: TO_CONTAINERS });
+  const caution = new Caution(player, Infinity);
+  const press = (action: Action) => caution.check({ held: new Set([action]), pressed: new Set() });
+  press('forward');
+  expect(caution.blockedSince).toBe(player.time);
+  press('back');
+  expect(caution.blockedSince).toBeNull();
+});
+
+/** Thinks to the end. The time stands still meanwhile. */
+function think(player: Player): { way: Way | null; steps: number } {
+  const trips = tripsOf(ROBOT);
+  const reach = player.shape.reach(firstPose(trips[0]!.place.press));
+  const goals = openJobs(player, trips).map(({ spot }, i) => ({ spot, reach, extra: i }));
+  const thoughts = wayToGoal(player, goals, 10);
+  for (let steps = 0; ; steps++) {
+    const { done, value } = thoughts.next();
+    if (done) return { way: value, steps };
+  }
+}
+
+test('brings a load to another container when a robot is parked at the first one', async () => {
+  const lane = { x: 1.1, z: 0.9, heading: TO_CONTAINERS };
+  const free = think(await driverAt(lane, { x: -1, z: 1, heading: 0 }));
+  expect(free.way!.goal.extra).toBe(0);
+  const [x] = free.way!.goal.spot;
+  const parked = think(await driverAt(lane, { x, z: -1.2, heading: TO_CONTAINERS }));
+  expect(Math.abs(parked.way!.goal.spot[0] - x)).toBeGreaterThan(0.35);
+});
+
+test('finds no way when the other robot fills the lane, and does not think for ever', async () => {
+  const own = { x: 1.55, z: 1.55, heading: TO_CONTAINERS };
+  const { way, steps } = think(await driverAt(own, { x: 1.5, z: 1.05, heading: 0 }));
+  expect(way).toBeNull();
+  expect(steps).toBeLessThan(240);
+});

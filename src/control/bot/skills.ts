@@ -19,9 +19,9 @@ export interface SkillLevel {
 export const SKILLS: Readonly<Record<BotSkill, SkillLevel>> = {
   rookie: {
     aim: 0.011,
-    pause: 0.8,
+    pause: 1.4,
     notices: 1,
-    speed: 0.6,
+    speed: 0.5,
     care: { clearance: 0.012, slant: degrees(20), slowWithin: 0.1, exact: 0.004 },
   },
   regular: {

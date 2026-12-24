@@ -44,8 +44,7 @@ const MOVED = 0.02;
 const SETTING_DOWN = 2;
 /** Seconds to fetch one loose piece from the own side at the end. */
 const TIDY_SECONDS = 6;
-/** A bit more time than a move took the last times. */
-const RESERVE = 1.1;
+/** A new trip starts when as much time is left as its moves took on average the last times. */
 const LAST_MOVES = 3;
 
 const LOOK_AGAIN = 0.4;
@@ -72,8 +71,8 @@ class Pace {
     if (this.took.length > LAST_MOVES) this.took.shift();
   }
 
-  get longest(): number {
-    return RESERVE * Math.max(0, ...this.took);
+  get average(): number {
+    return this.took.reduce((sum, seconds) => sum + seconds, 0) / LAST_MOVES;
   }
 }
 
@@ -156,7 +155,7 @@ export class Play {
 
   private hasTimeFor({ takes }: Trip, load: readonly PieceState[]): boolean {
     const missing = takes.length - load.length;
-    return this.timeLeft > missing * this.fetching.longest + this.delivering.longest;
+    return this.timeLeft > missing * this.fetching.average + this.delivering.average;
   }
 
   private *fetch(take: Take): Keys<Failure | null> {
