@@ -67,14 +67,15 @@ const plan = JSON.parse(read(PLAN));
 
 /**
  * Takes of the same match stay together, in its order, so that nobody plays it twice. A take that is
- * longer than the share of one lane is filmed in parts.
+ * longer than the share of one lane is filmed in parts. After a break they are the same parts.
  */
-const wanted = Object.keys(plan.work).filter((take) => takes.includes(take) && !isDone(take));
-const all = wanted.reduce((sum, take) => sum + plan.work[take], 0);
+const needed = Object.keys(plan.work).filter((take) => takes.includes(take));
+const wanted = needed.filter((take) => !isDone(take));
+const workOf = (names) => names.reduce((sum, take) => sum + plan.work[take], 0);
 const groups = new Map();
 const parted = [];
 for (const take of wanted) {
-  const parts = Math.min(8, Math.ceil(plan.work[take] / (all / LANES / 2)));
+  const parts = Math.min(8, Math.ceil(plan.work[take] / (workOf(needed) / LANES / 2)));
   if (LANES > 1 && parts > 1 && plan.work[take] > 10_000) {
     const names = Array.from({ length: parts }, (_, i) => `${take}@${i + 1}/${parts}`);
     parted.push({ take, names });
@@ -88,7 +89,7 @@ for (const take of wanted) {
   groups.set(match, group);
 }
 const queue = [...groups.values()].sort((a, b) => b.work - a.work);
-say(`films ${wanted.length} takes, ${all} exposures, with ${LANES} browsers`);
+say(`films ${wanted.length} takes, ${workOf(wanted)} exposures, with ${LANES} browsers`);
 
 async function work(lane) {
   for (let job = queue.shift(); job; job = queue.shift()) {

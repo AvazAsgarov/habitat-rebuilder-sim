@@ -107,6 +107,8 @@ async function choose(games: readonly Game[]): Promise<Map<Game, Game>> {
 }
 
 export async function main(): Promise<void> {
+  // Whoever changes something from now on needs a new plan.
+  const source = sourceOf();
   mkdirSync(FOLDER, { recursive: true });
   remember();
   const found = games();
@@ -123,7 +125,7 @@ export async function main(): Promise<void> {
     const long = typeof seconds === 'number' ? seconds : takes[name]!.seconds;
     return [name, Math.round(long * FPS) * exposures] as const;
   });
-  const plan: Plan = { source: sourceOf(), takes, work: Object.fromEntries(work) };
+  const plan: Plan = { source, takes, work: Object.fromEntries(work) };
   writeFileSync(join(FOLDER, 'plan.json'), `${JSON.stringify(plan, null, 2)}\n`);
   for (const [name, { game, start, seconds }] of Object.entries(plan.takes))
     console.log(`${name}: seed ${game.seed}, from ${start.toFixed(2)}, ${seconds.toFixed(2)} s`);
