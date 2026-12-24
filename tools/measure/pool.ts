@@ -1,8 +1,11 @@
 /** Spreads jobs over several child processes. */
 import { fork, type Serializable } from 'node:child_process';
 
-/** Seconds after which a job must have hung: it needs about 10 of them on a quiet computer. */
-const TIME_LIMIT = 240;
+/**
+ * Seconds after which a job must have hung. It needs about 10 of them on a quiet computer, but many
+ * more when it gives way to other programs.
+ */
+const TIME_LIMIT = 900;
 
 export function runAll<Job extends object, Answer extends object>(
   jobs: readonly Job[],

@@ -9,7 +9,7 @@
  *   --skills rookie,champion     only these levels
  *   --foe "on the bumper"        an opponent of src/control/bot/testing.ts, or a level for a bot
  *   --pairs                      with a bot as opponent: every robot against every robot
- *   --processes 2                matches at the same time (default 2)
+ *   --processes 2                matches at the same time (default 1)
  *
  * With --robots, --skills or --foe it only shows the numbers and writes nothing.
  */
@@ -36,7 +36,7 @@ export async function main(args: string[]): Promise<void> {
       skills: { type: 'string' },
       foe: { type: 'string', default: 'nobody' },
       pairs: { type: 'boolean', default: false },
-      processes: { type: 'string', default: '2' },
+      processes: { type: 'string', default: '1' },
     },
   });
   const [first = 1, last = first] = values.seeds.split('-').map(Number);
