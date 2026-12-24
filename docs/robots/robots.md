@@ -23,15 +23,15 @@ The kit has 4 motors and 3 servos, and a robot has to start inside a cube of 50.
 
 | Measured | Class Bot Plus | Tree Lifter | Roller Tube |
 | --- | --- | --- | --- |
-| Points, exact driver | **568** (560 to 570) | **1120** (1120 to 1120) | **805** (280 to 980) |
-| Trees, exact driver | 4 | 8 | 5.8 |
-| Points, learner | **420** (420 to 420) | **700** (700 to 700) | **630** (560 to 700) |
-| Trees, learner | 3 | 5 | 4.5 |
-| Seconds for one tree | 41 | 21 | 24 |
+| Points, exact driver | **585** (570 to 600) | **1090** (790 to 1120) | **989** (840 to 1120) |
+| Trees, exact driver | 4 | 7.9 | 7.1 |
+| Points, learner | **423** (420 to 430) | **639** (360 to 700) | **653** (420 to 700) |
+| Trees, learner | 3 | 4.8 | 4.7 |
+| Seconds for one tree | 39 | 21 | 24 |
 | Trips for one tree | 3 | 1 | 1 |
-| Claw and arm keys for one tree | 19 | 16 | 10 |
+| Claw and arm keys for one tree | 18 | 16 | 10 |
 | How far the hand may miss a piece | 18 mm | 18 mm | 15 mm |
-| Matches with each driver | 4 | 4 | 4 |
+| Matches with each driver | 16 | 16 | 16 |
 
 <!-- measured:end -->
 
@@ -78,11 +78,11 @@ A prediction is worth more when it is written down before the test. These are ou
 
 ### What came out
 
-- **Class Bot Plus: as expected.** It needs the most trips and the most time for a tree, and it gets the fewest points. But it is steady: the learner got the same points in every match.
+- **Class Bot Plus: as expected.** It needs the most trips and the most time for a tree, and it gets the fewest points. But it is steady: with both drivers its matches differ the least.
 - **Tree Lifter: as expected.** It needs a single trip for a tree, and the exact driver gets the most points with it. Exact driving matters: no other robot loses so many points in the hands of the learner. Still, its hand may miss a piece by no less than the hand of Class Bot Plus.
 - **Roller Tube: half right.** We expected the fastest tree, but Tree Lifter is faster. Roller Tube needs the fewest keys. Its weak side is the aim: of the three hands, the loaded tube forgives the smallest miss.
 
-A few matches are not many. Trust the order of the robots more than the exact points. A test compares these sentences with the table, so they stay true after the next measurement.
+One lost tree changes a match a lot. Trust the order of the robots more than the exact points. A test compares these sentences with the table, so they stay true after the next measurement.
 
 The prediction for Roller Tube was made for another design. It collected from the floor, with a roller ahead of the tube and a gate under it. While building it we saw that such a roller does not fit into a container next to a tree, so now the tube comes down over a piece from above. In a simulator that costs a few lines. In the workshop it costs new metal.
 
@@ -192,6 +192,7 @@ The lift carries a tall claw. It does not carry pieces one by one: it stacks the
 - **It stacks in the nursery, and nobody has said yet that this is allowed.** The official text allows any order, but does not mention stacking there. The simulator allows it, see [reading 9](../competition/rule-interpretations.md). If the answer is no, this robot has to bring one piece at a time, and its whole advantage is gone. **Ask the organisers before you build it.** Roller Tube stacks in the nursery too, but inside its tube, and never sets the stack down there. That is closer to plain collecting. Still, ask about both.
 - **Two exact stops in the nursery.** The base of a cone is 7 mm smaller than a block all around. Come down further beside the middle than that, and the cone hangs over the edge.
 - **A tall load.** A whole tree is 20 cm tall and weighs 8 grams. Drive it like a tray full of glasses, above all in turns.
+- **Slow down at the bumper with a whole tree.** The robot tips there, and nothing but its own weight holds the cone down. In the simulator the cone fell off in 7 of 96 slanted crossings at full pace, and in none of 72 at calm pace.
 - **Only one placement.** Every placement in a container can cost 20 points for each touch. This robot does one for a whole tree instead of three.
 
 ## Roller Tube

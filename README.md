@@ -53,15 +53,15 @@ They drive on the same wheels and motors, so you compare the idea and nothing el
 
 | Measured | Class Bot Plus | Tree Lifter | Roller Tube |
 | --- | --- | --- | --- |
-| Points, exact driver | **568** (560 to 570) | **1120** (1120 to 1120) | **805** (280 to 980) |
-| Trees, exact driver | 4 | 8 | 5.8 |
-| Points, learner | **420** (420 to 420) | **700** (700 to 700) | **630** (560 to 700) |
-| Trees, learner | 3 | 5 | 4.5 |
-| Seconds for one tree | 41 | 21 | 24 |
+| Points, exact driver | **585** (570 to 600) | **1090** (790 to 1120) | **989** (840 to 1120) |
+| Trees, exact driver | 4 | 7.9 | 7.1 |
+| Points, learner | **423** (420 to 430) | **639** (360 to 700) | **653** (420 to 700) |
+| Trees, learner | 3 | 4.8 | 4.7 |
+| Seconds for one tree | 39 | 21 | 24 |
 | Trips for one tree | 3 | 1 | 1 |
-| Claw and arm keys for one tree | 19 | 16 | 10 |
+| Claw and arm keys for one tree | 18 | 16 | 10 |
 | How far the hand may miss a piece | 18 mm | 18 mm | 15 mm |
-| Matches with each driver | 4 | 4 | 4 |
+| Matches with each driver | 16 | 16 | 16 |
 
 <!-- measured:end -->
 

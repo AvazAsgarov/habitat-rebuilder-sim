@@ -30,7 +30,11 @@ test.each<[string, boolean]>([
       hasLeast(arm, (n) => n.expert.points) &&
       hasLeast(arm, (n) => n.learner.points),
   ],
-  ['the learner got the same points in every match.', arm.learner.lowest === arm.learner.highest],
+  [
+    'with both drivers its matches differ the least.',
+    hasLeast(arm, ({ expert }) => expert.highest - expert.lowest) &&
+      hasLeast(arm, ({ learner }) => learner.highest - learner.lowest),
+  ],
   [
     'It needs a single trip for a tree, and the exact driver gets the most points with it.',
     lifter.tripsPerTree === 1 && hasMost(lifter, (n) => n.expert.points),
