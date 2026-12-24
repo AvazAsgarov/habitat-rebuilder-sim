@@ -219,9 +219,14 @@
 
 .key-hint {
   display: flex;
+  gap: 1.1rem;
+  padding-block: 0.35rem 0.4rem;
+}
+
+.key-hint > span {
+  display: flex;
   align-items: center;
   gap: 0.6rem;
-  padding-block: 0.35rem 0.4rem;
 }
 
 /* Penalty cards and list */
