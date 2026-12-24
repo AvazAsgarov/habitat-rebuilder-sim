@@ -20,18 +20,12 @@ describe('during the match', () => {
   });
 
   test.each([
-    [['left-chain'], 'The left chain is off. T repairs it for 50 points.'],
-    [['right-chain'], 'The right chain is off. T repairs it for 50 points.'],
-    [['hand'], 'The hand is broken. T repairs it for 50 points.'],
-    [
-      ['left-chain', 'hand'],
-      'The left chain and the hand are broken. T repairs them for 50 points.',
-    ],
-    [['right-chain', 'left-chain'], 'Both chains are off. T repairs them for 50 points.'],
-    [
-      ['hand', 'left-chain', 'right-chain'],
-      'Both chains and the hand are broken. T repairs them for 50 points.',
-    ],
+    [['left-chain'], 'The left chain is off. T repairs it.'],
+    [['right-chain'], 'The right chain is off. T repairs it.'],
+    [['hand'], 'The hand is broken. T repairs it.'],
+    [['left-chain', 'hand'], 'The left chain and the hand are broken. T repairs them.'],
+    [['right-chain', 'left-chain'], 'Both chains are off. T repairs them.'],
+    [['hand', 'left-chain', 'right-chain'], 'Both chains and the hand are broken. T repairs them.'],
   ] as const)('%s', (broken, words) => {
     expect(damageNow(damage({ hardHits: 1, hitAgo: 0, broken, worn: broken }))).toBe(words);
   });
