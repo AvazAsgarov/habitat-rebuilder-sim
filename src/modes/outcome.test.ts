@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { scene, type Scene } from '../rules/testing/scene';
 import type { TreeValue } from '../spec/rules';
 import { outcomeOf, type Outcome } from './index';
@@ -39,6 +39,7 @@ test('the opponent built more trees', () => {
   expect(outcome(end)).toEqual({
     winner: 'red',
     margin: 140,
+    decidedBy: [{ cause: 'trees', gap: 140 }],
     reasons: [
       {
         cause: 'trees',
@@ -76,8 +77,48 @@ test('a penalty during play counts for the team that got it', () => {
   expect(reasons).toMatchObject([{ cause: 'P-CROSS', points: { blue: 0, red: -50 }, gap: 50 }]);
 });
 
+describe('what decided it', () => {
+  const trees = (blue: number, red: number): Scene => {
+    const made = start();
+    for (let i = 0; i < blue; i++) made.tree([10 * i + 1, 10 * i + 2, 10 * i + 3], 'blue', i);
+    for (let i = 0; i < red; i++) made.tree([10 * i + 4, 10 * i + 5, 10 * i + 6], 'red', i);
+    return made;
+  };
+
+  test('a penalty without which the winner still wins is not part of it', () => {
+    const end = trees(1, 2).block(90).onMat(10, 50).block(91).inContainer('blue', 2);
+    end.block(92).on(91).block(93).inContainer('blue', 3);
+    expect(outcome(end)).toMatchObject({
+      winner: 'red',
+      margin: 140,
+      decidedBy: [{ cause: 'trees', gap: 140 }],
+    });
+  });
+
+  test('penalties of different kinds count together', () => {
+    const end = trees(1, 0).block(90).onMat(130, 50).block(91).onMat(120, 50);
+    const across = scene().robot('blue', 12, 129).robot('red', 60, 50);
+    const { margin, decidedBy } = outcome(end, across)!;
+    expect(margin).toBe(290);
+    expect(decidedBy).toEqual([
+      { cause: 'penalties', gap: 150 },
+      { cause: 'trees', gap: 140 },
+    ]);
+  });
+
+  test('penalties that outweigh more trees decide it alone', () => {
+    const end = trees(1, 0);
+    for (const [i, x] of [5, 15, 25].entries()) end.block(90 + i).onMat(x, 50);
+    expect(outcome(end)).toMatchObject({
+      winner: 'red',
+      margin: 10,
+      decidedBy: [{ cause: 'penalties', gap: 150 }],
+    });
+  });
+});
+
 test('a draw has no winner, but it can have reasons', () => {
-  expect(outcome(start())).toEqual({ winner: null, margin: 0, reasons: [] });
+  expect(outcome(start())).toEqual({ winner: null, margin: 0, decidedBy: [], reasons: [] });
   const even = start()
     .block(1)
     .inContainer('blue', 0)
@@ -86,7 +127,7 @@ test('a draw has no winner, but it can have reasons', () => {
     .block(3)
     .inContainer('red', 0);
   for (const [i, spot] of [1, 2, 3].entries()) even.block(4 + i).inContainer('red', spot);
-  expect(outcome(even)).toEqual({ winner: null, margin: 0, reasons: [] });
+  expect(outcome(even)).toEqual({ winner: null, margin: 0, decidedBy: [], reasons: [] });
   const uneven = start().tree([1, 2, 3], 'blue', 0).block(4).onMat(10, 50).block(5).onMat(20, 50);
   uneven.block(6).inContainer('red', 0).block(7).on(6);
   const { winner, margin, reasons } = outcome(uneven)!;

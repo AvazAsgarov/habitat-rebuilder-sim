@@ -19,14 +19,26 @@ export interface Reason {
   readonly gap: number;
 }
 
+/** What a whole kind of points did for the winner. All penalties together are one kind. */
+export interface Decision {
+  readonly cause: 'trees' | 'blocks' | 'penalties';
+  /** By how many points the winner came off better here. */
+  readonly gap: number;
+}
+
 export interface Outcome {
   /** Null after a draw. */
   readonly winner: Team | null;
   /** Points between the two teams. */
   readonly margin: number;
   /**
-   * Everything that differed. What helped the winner comes first, the biggest gap in front, so the
-   * first one decided the match. After a draw they are only sorted by size.
+   * What decided the match: the fewest things that make up the whole margin together, the biggest in
+   * front. Without them the winner would not have won. Empty after a draw.
+   */
+  readonly decidedBy: readonly Decision[];
+  /**
+   * Everything that differed. What helped the winner comes first, the biggest gap in front. After a
+   * draw they are only sorted by size. To say what decided the match, use `decidedBy`.
    */
   readonly reasons: readonly Reason[];
 }
@@ -51,7 +63,26 @@ export function outcomeOf(result: MatchResult): Outcome | null {
   const reasons = compare(shares(blue, treeValue), shares(red, treeValue)).sort(
     (a, b) => helpsWinner(b) - helpsWinner(a) || b.gap - a.gap,
   );
-  return { winner, margin: Math.abs(lead), reasons };
+  const margin = Math.abs(lead);
+  return { winner, margin, decidedBy: winner ? decisions(reasons, winner, margin) : [], reasons };
+}
+
+/** Takes the biggest advantages of the winner until they make up the whole margin. */
+function decisions(reasons: readonly Reason[], winner: Team, margin: number): Decision[] {
+  const gaps = { trees: 0, blocks: 0, penalties: 0 };
+  for (const { cause, favours, gap } of reasons) {
+    const kind = cause === 'trees' || cause === 'blocks' ? cause : 'penalties';
+    gaps[kind] += favours === winner ? gap : -gap;
+  }
+  const decided: Decision[] = [];
+  let missing = margin;
+  const kinds: Decision['cause'][] = ['trees', 'blocks', 'penalties'];
+  for (const cause of kinds.sort((a, b) => gaps[b] - gaps[a])) {
+    if (missing <= 0) break;
+    decided.push({ cause, gap: gaps[cause] });
+    missing -= gaps[cause];
+  }
+  return decided;
 }
 
 /** Splits a score by cause. The points of all causes add up to the total. */

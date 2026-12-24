@@ -21,9 +21,9 @@
   {
     "robotId": "tree-lifter",
     "expert": {
-      "points": 968,
+      "points": 868,
       "trees": 7,
-      "lowest": 790,
+      "lowest": 390,
       "highest": 1120
     },
     "learner": {
