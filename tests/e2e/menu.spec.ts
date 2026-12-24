@@ -139,6 +139,6 @@ test('the result says so when the browser cannot keep it', async ({ page }) => {
   await page.waitForTimeout(300);
   await page.getByRole('button', { name: /^End and count/ }).click();
   const shown = page.getByLabel('Result', { exact: true });
-  await expect(shown).toContainText('This result is not saved.', { timeout: 30_000 });
+  await expect(shown).toContainText('Not saved:', { timeout: 30_000 });
   await expect(shown).toContainText('Your first result in Free practice with Class Bot Plus');
 });

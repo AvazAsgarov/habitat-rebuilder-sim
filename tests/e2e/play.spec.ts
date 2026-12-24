@@ -17,7 +17,7 @@ test('drive, get stuck, pay for the rescue, end, and find the result after a rel
   await page.waitForTimeout(3000);
   await page.keyboard.up('KeyW');
   await page.keyboard.press('KeyT');
-  const card = page.getByRole('log', { name: 'Penalties' });
+  const card = page.getByRole('log', { name: 'Lost points' });
   await expect(card).toContainText('Robot rescued');
   await expect(card).toContainText('50');
 
