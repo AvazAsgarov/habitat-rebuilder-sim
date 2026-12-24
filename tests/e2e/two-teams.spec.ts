@@ -143,8 +143,8 @@ test('who does not get over the bumper reads how to cross it', async ({ page }) 
 async function finish(page: Page, own: Counts, bot: Counts, seconds = 180): Promise<Locator> {
   const say = await play(page);
   const result: MatchResult = {
-    ...{ modeId: 'bot-match', robotId, level: 'easy', team: 'blue', seed: 1, treeValue: 140 },
-    ...{ seconds, ...side('blue', own) },
+    ...{ modeId: 'bot-match', robotId, level: 'easy', pace: 'calm', team: 'blue' },
+    ...{ seed: 1, treeValue: 140, seconds, ...side('blue', own) },
     opponent: { robotId, skill: 'regular', team: 'red', ...side('red', bot) },
   };
   await say({ result });
