@@ -76,7 +76,7 @@ const TUBE_COVERS: readonly (readonly [Vec3, Vec3])[] = [
   // Right: two chains, the two gears, and the motor in front of them.
   [
     [-0.089, 0.129, 0.039],
-    [0.089, 0.157, 0.05],
+    [0.089, 0.165, 0.05],
   ],
   [
     [-0.046, 0.119, 0.048],
@@ -84,7 +84,7 @@ const TUBE_COVERS: readonly (readonly [Vec3, Vec3])[] = [
   ],
   [
     [0.0045, 0.125, 0.054],
-    [0.0405, 0.205, 0.081],
+    [0.0405, 0.21, 0.081],
   ],
   // The two beams that the tube hangs on, and the plate between them. A cone's tip fits through it.
   [
@@ -93,7 +93,7 @@ const TUBE_COVERS: readonly (readonly [Vec3, Vec3])[] = [
   ],
   [
     [-0.028, 0.174, 0.0195],
-    [0.038, 0.194, 0.042],
+    [0.038, 0.202, 0.05],
   ],
   [
     [0.0205, 0.174, -0.0195],
@@ -136,17 +136,19 @@ const ENDS = ['front', 'back'] as const;
 type End = (typeof ENDS)[number];
 const outOf = (end: End): 1 | -1 => (end === 'front' ? 1 : -1);
 
-/** The plate that joins both sides of an arm, its slider on the rail, and the end of its chain. */
+/** What joins both sides of an arm, its slider on the rail, and the end of its chain. */
 const armCovers: Readonly<Record<End, readonly Collider[]>> = {
   front: [
     cover([0.0335, 0.079, -0.058], [0.0385, 0.13, 0.056]),
     cover([0.017, 0.114, -0.063], [0.038, 0.151, -0.035]),
     cover([0.01, 0.1, 0.035], [0.034, 0.133, 0.059]),
+    ...[1, -1].map((side) => cover([0.018, 0.09, side * 0.019], [0.0355, 0.129, side * 0.028])),
   ],
   back: [
     cover([-0.0385, 0.079, -0.058], [-0.0335, 0.1, 0.056]),
     cover([-0.038, 0.1, -0.063], [-0.017, 0.151, -0.035]),
     cover([-0.034, 0.1, 0.035], [-0.01, 0.133, 0.059]),
+    cover([-0.0355, 0.09, 0.019], [-0.018, 0.127, 0.028]),
   ],
 };
 

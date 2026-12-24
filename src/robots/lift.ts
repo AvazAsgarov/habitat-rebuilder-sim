@@ -35,7 +35,7 @@ export const liftAngle = (height: number): number => Math.asin((height - LEVEL) 
 
 /** On the tower: the motor with its small gear, and the plate that carries both shafts. */
 export const liftCovers: readonly Collider[] = [
-  cover([-0.064, 0.162, -0.076], [-0.021, 0.217, 0.073]),
+  cover([-0.064, 0.162, -0.076], [-0.021, 0.221, 0.073]),
   cover([-0.024, 0.2, -0.057], [0.018, 0.293, 0.057]),
 ];
 
