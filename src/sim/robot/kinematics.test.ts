@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { getRobot } from '../../robots';
-import { jointPositions, partTransforms, type JointValues } from '../../robots/placing';
+import { jointPositions, partTransforms, solidsOf, type JointValues } from '../../robots/placing';
 import { START_CUBE } from '../../spec/kit';
 import { add, rotate } from '../../shared/math';
 import { corners, holdingLoad, inertiaFor } from './kinematics';
@@ -29,7 +29,7 @@ test('the start pose fits into the 20-inch cube', () => {
   const { joints, open } = robot.poses.start;
   const parts = placed({ ...joints, 'jaw-left': open, 'jaw-right': open });
   const points = robot.parts.flatMap((part) =>
-    part.colliders.flatMap((collider) =>
+    solidsOf(part).flatMap((collider) =>
       corners(collider).map((corner) => {
         const { position, rotation } = parts.get(part.id)!;
         return add(position, rotate(rotation, corner));

@@ -1,14 +1,30 @@
 import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { ROBOTS } from '../../robots/index';
-import { jointPositions, partTransforms, posePositions, toolPointIn } from '../../robots/placing';
-import type { Collider, RobotDefinition } from '../../robots/types';
-import { conjugate, rotate, sub, type Transform, type Vec3 } from '../../shared/math';
+import {
+  jointPositions,
+  partTransforms,
+  posePositions,
+  solidsOf,
+  toolPointIn,
+} from '../../robots/placing';
+import type { Collider, RobotDefinition, Wheel } from '../../robots/types';
+import {
+  conjugate,
+  fromAxisAngle,
+  IDENTITY,
+  rotate,
+  sub,
+  type Transform,
+  type Vec3,
+} from '../../shared/math';
 import { apply } from '../../shared/transform';
 import { CONTAINER } from '../../spec/field';
 import { insideHalf } from '../world/containers';
 import { robotBuilder } from './index';
 
+/** Wires, bolts and ends of shafts may stick out of the shapes that the physics knows this far. */
+const LOOSE_ENDS = 0.008;
 /** The drawing may reach this much closer to the wall of a container than the physics does. */
 const TOLERANCE = 0.002;
 
@@ -26,6 +42,12 @@ function cornersOf({ shape, at, rotation }: Collider): Vec3[] {
     const [x, y, z] = rotation ? rotate(rotation, corner) : corner;
     return [x + at[0], y + at[1], z + at[2]];
   });
+}
+
+/** What sticks out furthest is always a corner. */
+function corners(shape: BufferGeometry): Vec3[] {
+  const at = shape.getAttribute('position');
+  return Array.from({ length: at.count }, (_, i): Vec3 => [at.getX(i), at.getY(i), at.getZ(i)]);
 }
 
 /** Points on all edges, close enough together that nothing thick can lie between them. */
@@ -67,7 +89,53 @@ function roomInContainer(
   return room;
 }
 
+const ORIGIN: Vec3 = [0, 0, 0];
+const asCollider = ({ at, radius, width }: Wheel): Collider => ({
+  shape: { type: 'cylinder', radius, length: width },
+  at,
+  rotation: fromAxisAngle([1, 0, 0], Math.PI / 2),
+  material: 'wheel',
+});
+
+/** How far a point lies outside of a shape, in the frame of its part. */
+function outside(point: Vec3, { shape, at, rotation }: Collider): number {
+  const from = sub(point, at);
+  const [x, y, z] = rotation ? rotate(conjugate(rotation), from) : from;
+  const over =
+    shape.type === 'box'
+      ? [x, y, z].map((v, k) => Math.abs(v) - shape.size[k]! / 2)
+      : [Math.hypot(x, z) - shape.radius, Math.abs(y) - shape.length / 2];
+  return Math.hypot(...over.map((v) => Math.max(0, v)));
+}
+
 describe('drawn robots', () => {
+  it.each(ROBOTS.map((robot) => [robot.id, robot] as const))(
+    '%s has nothing that a piece could pass through',
+    (id, robot) => {
+      const look = robotBuilder(id)(robot, 'blue');
+      const places = partTransforms(robot, posePositions(robot, 'carry'));
+      const solids = [
+        ...robot.parts.map((part) => ({ solids: solidsOf(part), place: places.get(part.id)! })),
+        { solids: robot.wheels.map(asCollider), place: { position: ORIGIN, rotation: IDENTITY } },
+      ];
+      for (const { id: part } of robot.parts) {
+        for (const point of corners(look.parts[part]!())) {
+          const at = apply(places.get(part)!, point);
+          const loose = Math.min(
+            ...solids.flatMap(({ solids, place }) => {
+              const local = rotate(conjugate(place.rotation), sub(at, place.position));
+              return solids.map((solid) => outside(local, solid));
+            }),
+          );
+          if (loose < LOOSE_ENDS) continue;
+          expect.fail(
+            `${part} at ${point.map((v) => Math.round(v * 1000)).join()}: ${Math.round(loose * 1000)} mm`,
+          );
+        }
+      }
+    },
+  );
+
   it.each(ROBOTS.map((robot) => [robot.id, robot] as const))(
     '%s goes through no wall that the physics does not feel',
     (id, robot) => {
@@ -76,7 +144,7 @@ describe('drawn robots', () => {
         robot.parts.map((part) => [part.id, edgePoints(look.parts[part.id]!())]),
       );
       const solid = new Map(
-        robot.parts.map((part) => [part.id, part.colliders.flatMap(cornersOf)]),
+        robot.parts.map((part) => [part.id, solidsOf(part).flatMap(cornersOf)]),
       );
       for (const opening of [robot.gripper.closed, robot.poses['place-1'].open]) {
         const real = roomInContainer(robot, opening, (part) => solid.get(part)!);
