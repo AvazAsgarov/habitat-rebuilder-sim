@@ -31,3 +31,5 @@ export const NYLON: Finish = { color: 0xe4e4e0, roughness: 0.5 };
 export const ORANGE: Finish = { color: 0xf0561d, roughness: 0.45 };
 export const TIRE: Finish = { color: 0x1e1f21, roughness: 0.82 };
 export const PAD: Finish = { color: 0x424345, roughness: 0.95 };
+export const CABLE: Finish = { color: 0x17181a, roughness: 0.55 };
+export const CABLE_RED: Finish = { color: 0xb3161c, roughness: 0.5 };
