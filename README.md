@@ -17,7 +17,7 @@ A practice simulator for the robotics game of the GENIUS Olympiad 2027, made for
 
 Nothing to install, no account, about 1.2 MB to load. Results stay in your browser. You need a laptop with a keyboard.
 
-![A robot picks up a block, crosses the bumper and builds a tree in a container](docs/media/match.webp)
+![Film: Roller Tube takes in a cone and two blocks, crosses the yellow bumper and sets a whole tree into a blue container. The score goes from 0 to 140](docs/media/match.webp)
 
 > Unofficial. This project is not made, checked or endorsed by GENIUS Olympiad. The [official rules](https://geniusolympiad.org) always win.
 
@@ -31,15 +31,13 @@ Foam blocks and cones lie in a shared area. A robot takes at most three at a tim
 - **Practise freely,** without a clock.
 - **Choose your help.** Easy keeps you straight and moves the arm to ready positions. Hard leaves every joint to you.
 
-<!-- New pictures needed for v0.2: the robot screen, and the match display with Tree Lifter or Roller Tube. -->
-
 | Drive | Result |
 |---|---|
-| ![The match display with score, clock and penalties](docs/media/drive.jpg) | ![The result screen lists where each point came from](docs/media/result.jpg) |
+| ![The match display: carried pieces, score, clock and penalties above, the keys below. Tree Lifter holds a whole tree](docs/media/drive.jpg) | ![The result of a match by the automatic driver: a list shows where each point came from](docs/media/result.jpg) |
 
 ## Three robots: which one would you build?
 
-<!-- Picture needed for v0.2: the three robots side by side, each holding what it can carry. -->
+![Class Bot Plus holds one cone. Tree Lifter and Roller Tube each hold a whole tree of two blocks and a cone](docs/media/robots.jpg)
 
 | Robot | How it works | The catch |
 |---|---|---|
@@ -52,6 +50,12 @@ They drive on the same wheels and motors, so you compare the idea and nothing el
 <!-- measured:start -->
 *Not measured yet: `npm run measure` writes the table.*
 <!-- measured:end -->
+
+<!-- After the last measurement: put the picture of the page Compare (compare.jpg in docs/media) here. -->
+
+In the simulator, the page Robots shows each one from all sides, with its strengths, its weaknesses and the keys for a tree:
+
+![The page Robots: Tree Lifter with its strengths and weaknesses, and the robot itself holding a whole tree](docs/media/choose.jpg)
 
 [The robots](docs/robots/robots.md) explains the numbers, the sizes and the limits.
 
