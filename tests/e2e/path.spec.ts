@@ -102,8 +102,8 @@ test('the first match leads to a block in a container, and says so at once', asy
   await say({ status: { robot: { ...robot, carrying: 1 } } });
   await expect(line).toHaveText('Drive straight over the yellow bumper.');
   await say({ status: { robot: { ...robot, carrying: 1, toolPoint: [-1, 0.2, -1] } } });
-  await expect(line).toHaveText('Drive to a blue container and set it in:4Space');
-  await expect(match.getByRole('status')).toHaveText(/set it in: 4, Space$/);
+  await expect(line).toHaveText('Drive to a blue container and set it in:4Space3');
+  await expect(match.getByRole('status')).toHaveText(/set it in: 4, Space, 3$/);
 
   await say({ status: { robot, scores: { blue: block.score } } });
   await expect(match.locator('.banner')).toHaveText('Step 1 done');
