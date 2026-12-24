@@ -55,13 +55,13 @@ test.each(['block', 'cone'] as const)(
 
 // Half power is as fast as the driver program lets the robot turn; full power is all it can do.
 test.each([
-  ['block', 0.5, 0.1],
-  ['cone', 0.5, 0.1],
-  ['block', 1, 0.1],
-  ['cone', 1, 0.35],
+  ['block', 0.5, 0.002, 0.05],
+  ['cone', 0.5, 0.002, 0.05],
+  ['block', 1, 0.006, 0.1],
+  ['cone', 1, 0.006, 0.2],
 ] as const)(
   'a %s stays in the claw for five fast turns with power %d',
-  async (kind, power, lean) => {
+  async (kind, power, slip, lean) => {
     const world = await PhysicsWorld.create({
       pieces: [standing(kind, -1 + 0.309, 0.8)],
       robots: [{ team: 'blue', robotId: ROBOT, pose: { x: -1, z: 0.8, heading: 0 } }],
@@ -73,7 +73,7 @@ test.each([
     const height = world.observe().pieces[0]!.position[1];
     pilot.drive(9.5, 0, power);
     const { position, rotation } = world.observe().pieces[0]!;
-    expect(Math.abs(position[1] - height)).toBeLessThan(0.025);
+    expect(Math.abs(position[1] - height)).toBeLessThan(slip);
     expect(tiltAngle(rotation)).toBeLessThan(lean);
     world.dispose();
   },
