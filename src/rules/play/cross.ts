@@ -16,6 +16,7 @@ const DEEP = Object.fromEntries(
  */
 export function crossRule(): PlayRule {
   let across = false;
+  let isPushed = false;
   let lastPush = -Infinity;
   return (view, robot) => {
     // Hands lift the robot now; where they carry it is not a crossing.
@@ -26,8 +27,12 @@ export function crossRule(): PlayRule {
       overlaps(robot.footprint, zone),
     );
     const other = opponentOf(view, robot);
-    if (other && pushSpeed(view, other, robot) > 0) lastPush = view.state.time;
-    if (view.state.time - lastPush < PUSH_LASTS) return null;
+    if (other && pushSpeed(view, other, robot) > 0) isPushed = true;
+    else if (other && pushSpeed(view, robot, other) > 0) isPushed = false;
+    // Two robots that hook into each other creep on, too slowly to call every step a push.
+    if (isPushed && view.robotsTouch) lastPush = view.state.time;
+    if (view.state.time - lastPush >= PUSH_LASTS) isPushed = false;
+    if (isPushed) return null;
     return across && !was ? ruleEvent(view, 'P-CROSS', robot.team, [], robot.position) : null;
   };
 }

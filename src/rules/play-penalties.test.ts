@@ -68,6 +68,11 @@ describe('P-CROSS', () => {
     expect(crossings([0.1, pushed(-1, 0.3)], [1, pushed(1, 0.3)])).toEqual([]);
     // It may roll a moment longer than the push lasts.
     expect(crossings([0.1, pushed(-1, 0.3)], [0.2, pushed(1, 0.3, false)])).toEqual([]);
+    // Still hooked into each other after the push, both creep on.
+    const creeping = pushed(1, 0.3)
+      .robot('red', 45, 50)
+      .robot('blue', 71.5 - HALF_IN, 50);
+    expect(crossings([0.1, pushed(-1, 0.3)], [1, creeping])).toEqual([]);
     // Driving across alone, or away from a robot that does not touch, is its own mistake.
     expect(crossings([0.1, pushed(-1, 0.3, false)], [1, pushed(1, 0.3, false)])).toHaveLength(1);
     const later = [0.6, pushed(-1, 0.3, false)] as const;
