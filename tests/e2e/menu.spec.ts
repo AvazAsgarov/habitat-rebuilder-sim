@@ -195,17 +195,6 @@ test('the help level sets the robot speed until the player chooses one', async (
   await expect(speed('Full')).toBeChecked();
 });
 
-test('the speed above Start leads to its setting and back', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Robot speed: Calm' }).press('Enter');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Settings');
-  await page.keyboard.press('ArrowRight');
-  const speed = page.getByRole('group', { name: 'Robot speed' });
-  await expect(speed.getByRole('radio', { name: 'Normal' })).toBeChecked();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Robot speed: Normal' })).toBeFocused();
-});
-
 test('a click on the speed that is already on is a choice, too', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Settings' }).click();

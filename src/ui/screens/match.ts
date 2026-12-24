@@ -101,12 +101,10 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   // Keys
   const keyList = el('dl', {});
   const keyHelp = el('div', { class: 'plate key-help' }, keyList);
-  const keyHint = el(
-    'p',
-    { class: 'plate key-hint' },
-    el('span', {}, 'Keys'),
-    keycaps([pageKey('help')]),
-  );
+  // What is left when the keys are hidden.
+  const keyHint = el('p', { class: 'plate key-hint' });
+  const hintFor = (text: string, key: string): HTMLElement =>
+    el('span', {}, el('span', {}, text), keycaps([key]));
   const showKeys = (shown: boolean): void => {
     keyHelp.hidden = !shown;
     keyHint.hidden = shown;
@@ -194,6 +192,11 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       chosenCamera = settings.camera;
       setCamera(CAMERA_NAMES[chosenCamera]);
       keyList.replaceChildren(...matchKeys(robot, settings.level, mode));
+      // The keys hide by themselves after the first match, and most drills come later.
+      keyHint.replaceChildren(
+        ...(isDrill() ? [hintFor('Again', pageKey('again'))] : []),
+        hintFor('Keys', pageKey('help')),
+      );
     },
     update(status, isFree) {
       const { phase, remaining, robot, drill } = status;
