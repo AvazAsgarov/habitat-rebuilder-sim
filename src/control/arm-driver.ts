@@ -2,10 +2,12 @@ import type { HandControl, PoseName, RobotDefinition } from '../robots/types';
 import { clamp, dot, rotate } from '../shared/math';
 import type { RobotCommand, RobotState } from '../sim/types';
 import { degrees } from '../spec/units';
+import { isOnBumper } from './bumper-hint';
 import { PACINGS, Ramp, RAMP_SECONDS, steady, type Pacing } from './pace';
-import { SpeedKeeper } from './speed-keeper';
+import { SpeedKeeper, type Push } from './speed-keeper';
 import { squareUp } from './square-up';
 import { steeringHelp } from './steering-help';
+import { Swing } from './swing';
 import type { Action, AssistLevel, Driver, Pace, PlayerInput } from './types';
 
 /** About 0.3 m/s: a short tap then moves the claw by about a centimetre. */
@@ -38,7 +40,13 @@ const READY_POSITIONS: Partial<Record<Action, PoseName>> = {
 const direction = (held: ReadonlySet<Action>, plus: Action, minus: Action): number =>
   Number(held.has(plus)) - Number(held.has(minus));
 
-const isLevel = ({ rotation }: RobotState): boolean => rotate(rotation, [0, 1, 0])[1] > LEVEL;
+/** The bumper needs a strong push. At a wall the same push would lift the front of the robot. */
+const pushAt = (robot: RobotState): Push => {
+  if (!isOnBumper(robot)) return { most: 0.3, patience: 0.7 };
+  const climbs = rotate(robot.rotation, [0, 1, 0])[1] < LEVEL;
+  return { most: 0.55, patience: climbs ? Infinity : 0.7 };
+};
+const TURNING: Push = { most: 1, patience: Infinity };
 
 const speeds = (keys: HandControl | undefined, speed: number): Record<string, number> =>
   Object.fromEntries((keys?.joints ?? []).map((id) => [id, speed]));
@@ -48,6 +56,7 @@ export class ArmDriver implements Driver {
   private pacing!: Pacing;
   private readonly driveKeeper: SpeedKeeper;
   private readonly turnKeeper: SpeedKeeper;
+  private readonly swing = new Swing();
   private forward!: Ramp;
   private turn!: Ramp;
   private readonly armSpeed = new Ramp();
@@ -67,16 +76,12 @@ export class ArmDriver implements Driver {
       topSpeed,
       friction: 0,
       gain: 10,
-      most: 0.55,
-      patience: 0.7,
     });
     // Turning answers more strongly to power than driving, so it gets less of it.
     this.turnKeeper = new SpeedKeeper({
       topSpeed: topSpeed / halfTrack,
       friction: TURN_FRICTION,
       gain: 5,
-      most: 1,
-      patience: Infinity,
     });
     this.setPace(pace);
   }
@@ -93,6 +98,7 @@ export class ArmDriver implements Driver {
     this.turn = new Ramp(turn, turnStart, turnStop);
     this.driveKeeper.forget();
     this.turnKeeper.forget();
+    this.swing.forget();
     this.endsTurn = false;
   }
 
@@ -119,7 +125,7 @@ export class ArmDriver implements Driver {
     const wanted = waits ? 0 : direction(held, 'forward', 'back') * most;
     const power = this.forward.towards(wanted, dt, most, slow ? slowStart : undefined);
     const speed = dot(robot.velocity, rotate(robot.rotation, [1, 0, 0]));
-    return this.driveKeeper.power(power, wanted !== 0, speed, isLevel(robot), dt);
+    return this.driveKeeper.power(power, wanted !== 0, speed, pushAt(robot), dt);
   }
 
   private steer(held: ReadonlySet<Action>, forward: number, robot: RobotState, dt: number): number {
@@ -128,14 +134,19 @@ export class ArmDriver implements Driver {
     const wanted = direction(held, 'left', 'right') * (slow ? SLOW_TURN : turn);
     if (wanted !== 0) {
       this.endsTurn = brakesTurns;
+      if (squaresUp && squareUp(robot)?.waits) {
+        const swing = this.swing.power(Math.sign(wanted), robot.yawRate, dt);
+        if (swing !== null) return swing;
+      }
       const power = slow
         ? this.turn.towards(wanted, dt, PACINGS.full.turn, slowStart)
         : this.turn.towards(wanted, dt);
       // A side that should give more than its motor can slows down both, and that is no lag.
       const shared = Math.max(1, Math.abs(forward) + Math.abs(power));
-      return this.turnKeeper.power(power, true, robot.yawRate * shared, true, dt);
+      return this.turnKeeper.power(power, true, robot.yawRate * shared, TURNING, dt);
     }
-    this.turnKeeper.power(0, false, robot.yawRate, true, dt);
+    this.turnKeeper.power(0, false, robot.yawRate, TURNING, dt);
+    this.swing.forget();
     const rest = this.turn.towards(this.help(held, robot), dt);
     this.endsTurn &&= Math.abs(robot.yawRate) > TURN_OVER;
     if (this.endsTurn) return clamp(-TURN_BRAKE * robot.yawRate, -turn, turn);
