@@ -8,11 +8,10 @@
 
 ## Where it stands
 
-Two drills work from start to result, on the branch `v0.4-drills` ([#60](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/60)): **Precision** and **Ramp run**. A student can choose them on the home screen, play them with every robot, and sees the number, the stars and what to do better.
+Two drills work from start to result, on the branch `v0.4-drills` ([#60](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/60)): **Precision** and **Ramp run**. A student can choose them on the home screen, play them with every robot, race against the own best run, start again with `Backspace`, and sees the number, the stars and what to do better.
 
 Still missing, in this order:
 
-1. **The match display does not know drills** (task 4). It shows points and penalties. `SessionStatus.drill` already has the task in one sentence, the steps done and the number so far.
 2. **Nothing is drawn on the field** (task 5, [#14](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/14)): no start line, no turn line, no rulers. `DrillStatus.marks` already has them all with their places. Without the lines nobody can know where the ramp run turns, so this comes before any release.
 3. **The best run is not kept** (tasks 2 and 4, [#11](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/11)). `saveResult` leaves the drill out, so the page "Results" lists a drill with its points. The result already carries the track for the ghost, and nobody stores it or hands it to `GameView.setGhost`.
 4. **Nursery rush** (task 3, [#12](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/12)). It has not been started. The bot it needs exists.
@@ -52,7 +51,7 @@ Fixed before the work is split, in `src/modes/drill.ts`, `src/modes/types.ts`, `
 1. **Precision placement**, on the screen "Precision" (`src/modes/precision`), done: pieces wait next to the containers, every placement is measured, a second tree in the container makes it tight.
 2. **Ramp run and ghost** (`src/modes/ramp-run`), done but for the picture of the ghost: the full load over the bumper and back against the clock and the own best run.
 3. **Nursery rush** (`src/modes/nursery-rush`): a full set of pieces before the rival has one.
-4. **Learning path** (`src/progress/path.ts`, `src/ui`): the skills in order, stars, the next step, drill displays and drill results. The result page of a drill is done.
+4. **Learning path** (`src/progress/path.ts`, `src/ui`): the skills in order, stars, the next step, drill displays and drill results. The match display, the pause menu and the result of a drill are done.
 5. **The picture** (`src/render`): rulers in millimetres at the container, start and finish on the mat, the ghost, marks that show the goal.
 6. **Documents, site, release v0.4.0.**
 

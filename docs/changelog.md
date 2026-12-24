@@ -11,7 +11,9 @@ Short drills that train one skill and show it as one number.
 - Precision: build a tree beside a finished one in the same container. The result is the smallest room to a wall or to the other tree, in millimetres. A touch is worth 0.
 - Ramp run: take the full load over the bumper to a line in the planting area and back, as fast as you can. A lost piece, a penalty or a short cut does not count.
 - One to three stars for every drill and robot. They come from runs of the automatic driver: a learner reaches one, and three need practice.
-- A drill ends with its number, its stars and what to do better, not with points.
+- The display of a drill shows what to do now, your steps, the one number, the stars you can still get, and how far you are ahead of or behind your best run. Points and trees stay away. A penalty still shows.
+- `Backspace` starts a drill again, during the run and on its result.
+- A drill ends with its number, its stars, your best run, what to do better and the next target.
 - The home screen shows matches on the left and drills on the right, and says more only about the chosen one.
 
 **For contributors**
