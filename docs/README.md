@@ -31,7 +31,7 @@ Everything the simulator is built on, written so that a team can use it without 
 | You want to | Open |
 |---|---|
 | See what works, what does not, and what is next | [Status](status.md) |
-| See what changed in each release | [Changelog](../CHANGELOG.md) |
+| See what changed in each release | [Changelog](changelog.md) |
 | Report something or send a change | [Contributing](../.github/CONTRIBUTING.md) |
 | Find your way around the code | [Working on this project](../AGENTS.md) |
 

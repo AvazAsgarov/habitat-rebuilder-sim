@@ -141,7 +141,7 @@ Some places in the code that are worth a look:
 | v0.6 Two players | Against each other, or as driver and operator | Planned |
 | v0.7 to v1.0 | Strategy lab, tournament day, polish | Planned |
 
-[The status page](docs/status.md) says what works and what does not. [The milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show what is being worked on, [the changelog](CHANGELOG.md) what has changed, and [the design](docs/design/simulator-design.md) explains each step.
+[The status page](docs/status.md) says what works and what does not. [The milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show what is being worked on, [the changelog](docs/changelog.md) what has changed, and [the design](docs/design/simulator-design.md) explains each step.
 
 ## Run it yourself
 

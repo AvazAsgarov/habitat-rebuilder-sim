@@ -14,7 +14,7 @@ Issue: #
 
 - [ ] `npm run format:check`, `npm test` and `npm run build` pass
 - [ ] Played in a browser, if a player can notice it
-- [ ] Documents and CHANGELOG.md match the change
+- [ ] Documents and the changelog match the change
 
 ## Pictures
 
