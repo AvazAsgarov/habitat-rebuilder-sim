@@ -84,6 +84,9 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     addEvents(events) {
       match.addEvents(events);
     },
+    addMoments(moments) {
+      match.addMoments(moments);
+    },
     showPause(settings) {
       if (current === 'pause') return;
       match.pause();

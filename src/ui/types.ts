@@ -1,4 +1,4 @@
-import type { MatchResult, ModeDefinition, SessionStatus } from '../modes/types';
+import type { MatchResult, ModeDefinition, Moment, SessionStatus } from '../modes/types';
 import type { SavedResult, Settings } from '../progress/types';
 import type { ViewStats } from '../render/types';
 import type { RobotMeasurement } from '../robots/measured';
@@ -36,8 +36,10 @@ export interface GameUi {
   updateMatch(status: SessionStatus, stats: ViewStats): void;
   /** Settings changed by a key during a match, such as the camera with C. */
   updateSettings(settings: Settings): void;
-  /** A penalty happened: a card with rule, reason and points, and a line in the log. */
+  /** Penalties of both teams: a card with rule, reason and points, and a line in the list. */
   addEvents(events: readonly RuleEvent[]): void;
+  /** What else happened, such as a new leader. Call it after `updateMatch` with the new scores. */
+  addMoments(moments: readonly Moment[]): void;
   showPause(settings: Settings): void;
   hidePause(): void;
   showResult(result: MatchResult, best: SavedResult | null): void;

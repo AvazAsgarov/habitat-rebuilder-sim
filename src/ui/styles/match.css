@@ -125,16 +125,6 @@
   }
 }
 
-@media (max-width: 900px) {
-  .counter {
-    grid-template-columns: 8.4rem 3.9rem;
-  }
-
-  .counter .places {
-    display: none;
-  }
-}
-
 /* Plates in the corners */
 .plate {
   padding: 0.5rem 0.75rem 0.55rem;
@@ -268,14 +258,34 @@
 
 .card-points {
   display: grid;
-  place-items: center;
+  align-content: center;
+  justify-items: center;
+  gap: 0.15rem;
   background: var(--red);
   color: #fff;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.card-points strong {
   font: 700 2.25rem/1 var(--display);
 }
 
-.card div {
+/* With two teams on the field, the colour says who pays. */
+.card-blue .card-points {
+  background: var(--blue);
+}
+
+.card-words {
   padding: 0.55rem 0.8rem 0.65rem;
+}
+
+.card .card-warning {
+  margin-top: 0.35rem;
+  padding-top: 0.35rem;
+  border-top: 1.5px solid var(--line);
+  color: var(--red-text);
+  font-weight: 600;
 }
 
 .card h3 {
@@ -329,6 +339,10 @@
   font-feature-settings: 'tnum';
 }
 
+.log li b {
+  font-weight: 700;
+}
+
 .log li strong {
   color: var(--red-light);
   font: 700 1.25rem/1 var(--display);
@@ -377,4 +391,100 @@
 
 .countdown.is-go span {
   visibility: hidden;
+}
+
+.countdown .countdown-side {
+  margin-top: 0.4rem;
+  padding: 0.15rem 0.9rem 0.25rem;
+  background: var(--blue);
+  clip-path: var(--torn);
+}
+
+/* A small window: everything a size smaller, and the counters show either their places or a word. */
+@media (max-width: 860px) {
+  .match {
+    gap: 0.5rem;
+    padding: 0.5rem;
+  }
+
+  .scoreboard {
+    grid-template-columns: 5.5rem auto 5.5rem;
+  }
+
+  .scoreboard .clock {
+    min-width: 6rem;
+    padding-inline: 0.4rem;
+    font-size: 3rem;
+  }
+
+  .score-number {
+    font-size: 2rem;
+  }
+
+  .score-name,
+  .counter,
+  .tools > * {
+    font-size: 0.8125rem;
+    text-align: center;
+  }
+
+  .counters .counter {
+    grid-template-columns: 7rem 3.6rem;
+    gap: 0.35rem;
+    text-align: left;
+  }
+
+  .counter[data-state='calm'] strong,
+  .counter:not([data-state='calm']) .places {
+    display: none;
+  }
+
+  .tools > * {
+    min-width: 0;
+  }
+
+  .cards,
+  .log {
+    width: 15rem;
+    font-size: 0.875rem;
+  }
+
+  .card {
+    grid-template-columns: 4.25rem 1fr;
+  }
+
+  .match-bottom {
+    inset: auto 0.5rem 0.5rem;
+  }
+
+  .key-help dl {
+    gap: 0.25rem 0.75rem;
+  }
+
+  .key-help dl div {
+    gap: 0.3rem;
+    font-size: 0.8125rem;
+  }
+
+  .match .key {
+    min-width: 1.2rem;
+    height: 1.2rem;
+    padding-inline: 0.25rem;
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-height: 480px) {
+  .countdown {
+    width: 9rem;
+    padding: 0.4rem 0 0.6rem;
+  }
+
+  .countdown span {
+    font-size: 1.125rem;
+  }
+
+  .countdown strong {
+    font-size: 5rem;
+  }
 }

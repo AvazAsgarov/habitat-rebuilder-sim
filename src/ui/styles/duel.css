@@ -1,0 +1,218 @@
+/* The scoreboard for two teams, and what it announces */
+.board {
+  position: relative;
+  display: grid;
+  justify-items: center;
+}
+
+.scoreboard.duel {
+  --work: 11.7rem;
+  --score: 6.6rem;
+  --tree: 0.95rem;
+  grid-template-columns: 1fr auto 1fr;
+  position: relative;
+  z-index: 1;
+}
+
+.duel .clock {
+  min-width: 8.5rem;
+  padding-inline: 0.6rem;
+  border-inline: 0;
+}
+
+.team {
+  display: grid;
+  grid-template-columns: var(--work) var(--score);
+}
+
+/* The scores stand next to the clock, so that one look takes in all three numbers. */
+.team-red {
+  grid-template-columns: var(--score) var(--work);
+}
+
+.team-red .team-work {
+  order: 1;
+  justify-items: end;
+}
+
+.team-work {
+  display: grid;
+  align-content: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.8rem 0.45rem;
+}
+
+.team-penalties {
+  font-size: 0.9375rem;
+  line-height: 1.1;
+  font-feature-settings: 'tnum';
+}
+
+.team-penalties.is-loss {
+  color: var(--red-light);
+}
+
+.team .score {
+  position: relative;
+  padding: 0.35rem 0.25rem 0.6rem;
+}
+
+.team-blue .score {
+  background: var(--blue);
+}
+
+.team-red .score {
+  background: var(--red);
+}
+
+.team .score-name {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.team .score-number {
+  font-size: 3rem;
+  line-height: 0.95;
+}
+
+/* Who leads stands on the yellow lid. */
+.team .score::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 0.4rem;
+  background: var(--lid);
+  transform: scaleX(0);
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.team.is-ahead .score::after {
+  transform: none;
+}
+
+.tree-row {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.little-container {
+  display: flex;
+  gap: 0.1rem;
+  padding: 0 0.12rem 0.1rem;
+  border-bottom: 0.16rem solid #8d989f;
+}
+
+.little-tree {
+  width: var(--tree);
+  height: calc(1.6 * var(--tree));
+  overflow: visible;
+}
+
+.little-tree path {
+  fill: #3d474e;
+  transition: fill 200ms ease-out;
+}
+
+.little-tree .is-there {
+  fill: #fff;
+}
+
+.little-tree.is-finished .is-there {
+  fill: var(--green-light);
+}
+
+/* A strip of tape, pulled out from under the board */
+.banner {
+  position: absolute;
+  top: 100%;
+  padding: 0.25rem 1rem 0.35rem;
+  background: var(--lid);
+  color: var(--ink);
+  font: 700 1.375rem/1.15 var(--display);
+  white-space: nowrap;
+  clip-path: var(--torn);
+  animation: banner-in 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.banner[data-place='blue'] {
+  right: calc(50% + 4.4rem);
+  background: var(--blue);
+  color: #fff;
+}
+
+.banner[data-place='red'] {
+  left: calc(50% + 4.4rem);
+  background: var(--red);
+  color: #fff;
+}
+
+.banner.is-leaving {
+  opacity: 0;
+  transform: translateY(-100%);
+  transition:
+    opacity 200ms ease-in,
+    transform 200ms ease-in;
+}
+
+@keyframes banner-in {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
+/* Next to a wide board the counters show either their places or a word. */
+.is-duel .counter {
+  grid-template-columns: 8.2rem 3.9rem;
+}
+
+.is-duel .counter[data-state='calm'] strong,
+.is-duel .counter:not([data-state='calm']) .places {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .scoreboard.duel {
+    --work: 8.9rem;
+    --score: 5.5rem;
+    --tree: 0.67rem;
+  }
+
+  .duel .clock {
+    min-width: 7.5rem;
+    font-size: 3.75rem;
+  }
+}
+
+/* A small window keeps the three numbers. The trees can be seen on the field. */
+@media (max-width: 860px) {
+  .scoreboard.duel {
+    --score: 5rem;
+  }
+
+  .is-duel .counter {
+    grid-template-columns: 7rem 3.6rem;
+  }
+
+  .team {
+    grid-template-columns: var(--score);
+  }
+
+  .team-work {
+    display: none;
+  }
+
+  .duel .clock {
+    min-width: 6.25rem;
+    font-size: 3rem;
+  }
+
+  .team .score-number {
+    font-size: 2.25rem;
+  }
+
+  .banner[data-place='blue'],
+  .banner[data-place='red'] {
+    right: auto;
+    left: auto;
+  }
+}
