@@ -78,6 +78,8 @@ The prediction for Roller Tube was made for another design. It collected from th
 
 **Why is the frame so high?** The bumper decides it. With the frame above the axles the robot keeps about 1 cm of air over the bumper. REV's Channel Drivetrain sits 3 cm lower, and built as REV shows it, it hits the bumper. [The kit page](rev-kit.md#the-bumper-decides-the-chassis) has the numbers.
 
+**Watch the chains.** Chains and bearings hang lower than the frame, 3 cm above the mat, and the bumper is 5 cm high. Straight over the bumper they pass. Along the bumper they can catch: in a test with solid chains Class Bot Plus got stuck in 10 of 24 tries at half speed or slower. In all of them it drove along the bumper, or at 20 degrees or less to it. The simulator lets the chains pass. A real robot needs a guard below them.
+
 **Why omni wheels behind?** Four grip wheels drag each other sideways when the robot turns. In the simulator a short tap on the turn key then did nothing, and a slightly longer one turned the robot 15 degrees at once. With two omni wheels behind, the robot turns around its front axle, close to the hand, and small taps give small turns. Both kinds of wheel are in the kit, so a real team can try the same comparison.
 
 ## Arm and lift

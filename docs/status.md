@@ -25,6 +25,8 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 **In the physics**
 
 - Friction and foam are estimates. They need a measurement with real pieces on a real mat.
+- The chains hang lower than the bumper is high, and the simulator lets them pass through it. [A real robot needs a guard there](robots/robots.md#the-shared-chassis).
+- Foam does not dent. A robot that drives onto a fallen cone climbs it as if it was stone.
 - The current of the motors is computed, but the fuse never blows and the battery never gets weak.
 - P-HIT, robots touching, is built and tested, but no second robot is on the field before phase 3. The warning after repeated hits belongs to phase 3 too.
 
