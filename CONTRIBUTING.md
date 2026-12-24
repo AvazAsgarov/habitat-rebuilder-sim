@@ -1,14 +1,62 @@
 # Contributing
 
-Ideas, corrections and pull requests are welcome, above all from teams preparing for the same game.
+Ideas, corrections and pull requests are welcome, above all from teams preparing for the same game. Please keep names, photos and other personal data of students out of issues, code and pictures. [How we treat each other](.github/CODE_OF_CONDUCT.md) is one short page.
 
-**Found a wrong size or rule?** Open an issue with a link to the official source. That is the most useful report there is.
+## Report something
 
-**Changing code?**
+[Open an issue](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/new/choose). There is a form for each case:
+
+- **A rule or a size is wrong.** The most useful report there is. Add a link to the official source, or say how you measured.
+- **Something does not work.** Say how to make it happen again.
+- **An idea for a mode or a robot.** Say what a student learns from it.
+
+Issues with the label [good first issue](https://github.com/AvazAsgarov/habitat-rebuilder-sim/labels/good%20first%20issue) are small and need little knowledge of the code.
+
+## Send a change
 
 1. Read [AGENTS.md](AGENTS.md): it has the commands, the map of the code and the rules.
-2. Write a test first where the change can be tested without a browser.
-3. Run `npm run format`, `npm test` and `npm run build`.
-4. Open a pull request that says what a player will notice.
+2. Say in the issue that you are working on it, so that nobody does it twice.
+3. Start a branch from the branch of the next release, or from `main` if there is none.
+4. Write a test first where the change can be tested without a browser.
+5. Commit in small steps. Each one makes sense alone and passes the type check. The first line says what it does, like "Slow the arm down near the floor".
+6. Run `npm run format`, `npm test` and `npm run build`.
+7. Open a pull request into the branch you started from. The template asks what a player will notice and how you checked it.
 
-Please keep names, photos and other personal data of students out of issues, code and screenshots.
+GitHub then checks the format, the types, the rules and the physics, and plays the game in a real browser.
+
+**A change is finished when** all checks pass, somebody has seen it work in a browser if a player can notice it, new behaviour has a test, and documents and [CHANGELOG.md](CHANGELOG.md) match the code.
+
+## From an issue to a release
+
+Every release is a [milestone](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) with its issues, and has one branch where its parts come together.
+
+```mermaid
+flowchart LR
+  issue[Issue in a milestone] --> work[Branch v0.3-bot]
+  work -->|pull request| release[Branch v0.3]
+  release -->|one pull request| main
+  main --> site[Site publishes itself]
+  main --> notes[Release v0.3.0]
+```
+
+| Branch | What is on it |
+|---|---|
+| `main` | The newest release. Every change here goes straight to the public site |
+| `v0.3` | The next release. It grows only by pull requests |
+| `v0.3-bot` | One piece of work: the release, a dash, the topic |
+
+- An issue gets a milestone, a kind (`bug`, `accuracy`, `enhancement`, `documentation`) and an `area:` label. The pull request gets the same labels: they sort the release notes.
+- Pull requests are merged with a merge commit, so the small steps stay in the history.
+- GitHub closes an issue by itself only when the change reaches `main`. So the pull request of the release lists all of them: "Closes #12, closes #13".
+
+**Publishing a release**
+
+1. All issues of the milestone are done or moved to a later one.
+2. If a robot or the physics changed, run `npm run measure` and read the new numbers. Do they make sense?
+3. Play a whole match in a browser, with every robot.
+4. Set the version in `package.json` with `npm version 0.3.0 --no-git-tag-version`. The home screen shows it.
+5. Bring [CHANGELOG.md](CHANGELOG.md) with its date, [STATUS.md](STATUS.md) and [README.md](README.md) up to date.
+6. Open the pull request from `v0.3` into `main` and merge it when the checks pass.
+7. Open the public link and play a moment: is it the new version?
+8. Publish the release `v0.3.0` from `main`. GitHub collects the notes; write the first lines yourself, for players.
+9. Close the milestone and delete the branches.

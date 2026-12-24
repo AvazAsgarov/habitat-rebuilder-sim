@@ -6,7 +6,7 @@
 
 <!-- What was wrong or missing, and anything about the solution that is not obvious. -->
 
-Closes #
+Issue: #
 
 ## How it was checked
 
