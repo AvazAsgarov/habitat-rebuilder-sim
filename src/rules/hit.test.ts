@@ -3,7 +3,8 @@
  * up, which scenes built by hand cannot tell us.
  */
 import { expect, test } from 'vitest';
-import { IDLE, type RobotCommand } from '../sim/types';
+import { headingOf } from '../shared/math';
+import { IDLE, type RobotCommand, type RobotState } from '../sim/types';
 import type { StartPose } from '../spec/field';
 import { PhysicsWorld } from '../sim/world';
 import { Referee } from './index';
@@ -15,7 +16,10 @@ interface Meeting {
   readonly blue: StartPose;
   readonly red: StartPose;
   /** What the drivers do after a second of rest, by the seconds since then. Red may be parked. */
-  readonly drive: (time: number) => { blue: RobotCommand; red?: RobotCommand };
+  readonly drive: (
+    time: number,
+    robots: readonly RobotState[],
+  ) => { blue: RobotCommand; red?: RobotCommand };
   readonly seconds?: number;
 }
 
@@ -33,7 +37,11 @@ async function meet(meeting: Meeting): Promise<string[]> {
   const charged: string[] = [];
   for (let i = 0; i < (1 + seconds) * SECOND; i++) {
     const time = i / SECOND - 1;
-    world.step(time < 0 ? { blue: { ...IDLE, pose: i ? null : 'pickup-cone' } } : drive(time));
+    world.step(
+      time < 0
+        ? { blue: { ...IDLE, pose: i ? null : 'pickup-cone' } }
+        : drive(time, world.observe().robots),
+    );
     for (const { rule, team } of referee.update(world.observe())) charged.push(`${team} ${rule}`);
   }
   world.dispose();
@@ -109,4 +117,27 @@ test('one nudge over the border does not open the other side', async () => {
   });
   expect(charged.filter((charge) => charge.endsWith('P-HIT'))).toEqual(['red P-HIT']);
   expect(charged).toContain('blue P-CROSS');
+});
+
+test('a robot that was shoved over the border may turn round on the spot and drive home', async () => {
+  let shoved = Infinity;
+  const charged = await meet({
+    blue: { x: -0.23, z: -0.6, heading: Math.PI / 2 },
+    red: { x: -0.95, z: -0.6, heading: 0 },
+    drive: (time, [blue]) => {
+      // Blue looks away from the drivers and is shoved sideways. The short way home is to the left.
+      if (shoved === Infinity && blue!.position[0] > -0.14) shoved = time;
+      if (time < shoved) return { blue: IDLE, red: { ...IDLE, forward: 0.6 } };
+      const looksHome = Math.cos(headingOf(blue!.rotation)) < -0.9;
+      const home = looksHome ? { ...IDLE, forward: 0.5 } : { ...IDLE, turn: 0.3 };
+      const gone = time > shoved + 1.6;
+      return {
+        blue: time < shoved + 0.4 || gone ? IDLE : home,
+        red: { ...IDLE, forward: gone ? 0 : -0.5 },
+      };
+    },
+    seconds: 3,
+  });
+  expect(charged.filter((charge) => charge.startsWith('blue'))).toEqual([]);
+  expect(charged).toContain('red P-HIT');
 });
