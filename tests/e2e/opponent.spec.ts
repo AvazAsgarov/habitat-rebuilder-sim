@@ -27,10 +27,6 @@ const painted = (group: Locator) =>
 const expectPainted = (group: Locator, name: string, options?: { timeout: number }) =>
   expect.poll(() => painted(group), options).toEqual([name]);
 
-/** "\u221250" is -50. */
-const points = async (text: Locator): Promise<number> =>
-  Number((await text.innerText()).replace('\u2212', '-'));
-
 test('with the keyboard alone: choose an opponent, play, pay, and stop', async ({ page }) => {
   await page.goto('/');
   await expect(choices(page, 'Bot')).toBeHidden();
@@ -79,7 +75,7 @@ test('with the keyboard alone: choose an opponent, play, pay, and stop', async (
   const title = end.getByRole('heading', { level: 1 });
   await expect(title).toBeVisible({ timeout: 20_000 });
   await expect(title).toHaveText(/^Stopped after 0:\d\d$/);
-  expect(await points(end.locator('.final-blue strong'))).toBe(-50);
+  await expect(end.locator('.final-blue strong')).toHaveText('\u221250');
   await expect(end).toContainText('Class Bot Plus with Easy help against Tree Lifter.');
   await expect(end).toContainText('Only a whole match counts.');
 
@@ -123,7 +119,9 @@ test('a match without an opponent shows no trace of one', async ({ page }) => {
   await page.goto('/');
   await choices(page, 'Mode').getByText('Solo match').click();
   await page.getByRole('button', { name: 'Start' }).click();
-  await expect(page.getByText('Penalties so far')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByLabel('Match display').getByText('Score', { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
   await expect(board(page, 'You')).toBeHidden();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();

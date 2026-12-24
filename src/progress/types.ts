@@ -4,6 +4,8 @@ import type { TreeValue } from '../spec/rules';
 
 export type Quality = 'auto' | 'high' | 'balanced' | 'fast';
 export type PieceLook = 'white' | 'colour';
+/** The keys below the field: `auto` shows them until the first match is finished. */
+export type KeyBar = 'auto' | 'shown' | 'hidden';
 export type CameraMode = 'driver' | 'chase' | 'top' | 'claw';
 
 export interface Settings {
@@ -14,6 +16,7 @@ export interface Settings {
   readonly quality: Quality;
   readonly pieceLook: PieceLook;
   readonly camera: CameraMode;
+  readonly keyBar: KeyBar;
   readonly robotId: string;
   readonly botSkill: BotSkill;
   /** The bot drives the same robot as the player, or this one. */

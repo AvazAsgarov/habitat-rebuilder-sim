@@ -1,5 +1,5 @@
 /** The result of a drill: the one number it is about, the stars, and what to do better. */
-import type { Measure, Stars } from '../../../modes';
+import type { Measure } from '../../../modes';
 import type { DrillResult, MatchResult, ModeDefinition } from '../../../modes/types';
 import { formatMeasure } from '../../logic/format';
 import { withHelp } from '../../logic/names';
@@ -17,8 +17,7 @@ export function drillResult(
   { saved }: AboutResult,
 ): ResultPage {
   const { measure, targets } = drill!;
-  const steps: readonly number[] = targets(robotId);
-  const next = steps[stars];
+  const next = [...targets(robotId)][stars];
 
   return {
     story: [
@@ -27,7 +26,7 @@ export function drillResult(
         'p',
         { class: 'played-with' },
         el('strong', {}, robotName(data, robotId)),
-        ` ${withHelp(level)}.`,
+        ` ${withHelp(level)}`,
       ),
       el(
         'div',
@@ -49,7 +48,7 @@ export function drillResult(
         ? adviceSection({ title: 'All three stars', text: 'Now beat yourself.' })
         : adviceSection({ title: 'Next star', text: `${measure.label}: ${target(next, measure)}` }),
     ].filter((item) => item !== null),
-    bill: starTable(measure, steps, stars),
+    bill: null,
   };
 }
 
@@ -62,32 +61,5 @@ const starRow = (stars: number): HTMLElement =>
     { class: 'stars', role: 'img', 'aria-label': `${stars} of 3 stars` },
     ...[1, 2, 3].map((star) =>
       el('span', { class: star <= stars ? 'is-earned' : '' }, icon('star')),
-    ),
-  );
-
-/** What each star asks for, the hardest first. */
-const starTable = (measure: Measure, steps: readonly number[], stars: Stars): HTMLElement =>
-  el(
-    'table',
-    { class: 'bill star-table' },
-    el(
-      'tbody',
-      {},
-      el(
-        'tr',
-        { class: 'bill-head' },
-        el('th', { scope: 'row' }, 'Stars'),
-        el('td', {}, measure.label),
-      ),
-      ...steps
-        .map((value, i) =>
-          el(
-            'tr',
-            { class: i < stars ? 'is-reached' : '' },
-            el('th', { scope: 'row' }, starRow(i + 1)),
-            el('td', {}, target(value, measure)),
-          ),
-        )
-        .reverse(),
     ),
   );

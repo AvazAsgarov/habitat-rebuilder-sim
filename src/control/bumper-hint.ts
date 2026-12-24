@@ -9,7 +9,7 @@ const PATIENCE = 2;
 /** Metres across the bumper that count as getting on. */
 const PROGRESS = 0.05;
 
-const isOnBumper = ({ footprint }: RobotState): boolean => {
+export const isOnBumper = ({ footprint }: RobotState): boolean => {
   const places = footprint.map(([, z]) => z - BUMPER.centerZ);
   return Math.min(...places) < BUMPER.width / 2 && Math.max(...places) > -BUMPER.width / 2;
 };

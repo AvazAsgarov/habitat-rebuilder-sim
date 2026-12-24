@@ -3,8 +3,8 @@ import { scaleFor } from '../logic/scale';
 import { formatPoints } from '../logic/format';
 import { el, reducedMotion, svg } from './dom';
 
-export function tapeMeasure(total: number, best: number | null, bestName: string): HTMLElement {
-  const { from, to, step } = scaleFor(best === null ? [total] : [total, best]);
+export function tapeMeasure(total: number, best: number, bestName: string): HTMLElement {
+  const { from, to, step } = scaleFor([total, best]);
   const percent = (points: number): number => ((points - from) / (to - from)) * 100;
   const [zero, end] = [percent(0), percent(total)];
   const small = step / 5;
@@ -25,16 +25,14 @@ export function tapeMeasure(total: number, best: number | null, bestName: string
   const element = el(
     'div',
     { class: 'measure', 'aria-hidden': 'true' },
-    best === null
-      ? null
-      : el(
-          'p',
-          {
-            class: percent(best) > 60 ? 'measure-best is-late' : 'measure-best',
-            style: `left: ${percent(best)}%`,
-          },
-          el('span', {}, `${bestName} ${formatPoints(best)}`),
-        ),
+    el(
+      'p',
+      {
+        class: percent(best) > 60 ? 'measure-best is-late' : 'measure-best',
+        style: `left: ${percent(best)}%`,
+      },
+      el('span', {}, `${bestName} ${formatPoints(best)}`),
+    ),
     el(
       'div',
       { class: 'measure-scale' },

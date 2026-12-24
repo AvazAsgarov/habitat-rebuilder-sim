@@ -1,0 +1,39 @@
+import { clamp, headingOf, wrapAngle } from '../shared/math';
+import type { RobotState } from '../sim/types';
+import { degrees } from '../spec/units';
+import { isOnBumper } from './bumper-hint';
+
+const QUARTER = Math.PI / 2;
+/** Further off than this it cannot get over, so it turns before it drives. */
+const ALONG = degrees(50);
+/** Turning power for each radian that is missing, against each rad/s of turning, and at most. */
+const STRENGTH = 3;
+const DAMPING = 0.05;
+const MOST = 0.35;
+
+/** The shorter turn to one of the two directions across the bumper. */
+function missing({ rotation }: RobotState): number {
+  const heading = headingOf(rotation);
+  return wrapAngle((heading < 0 ? -1 : 1) * QUARTER - heading);
+}
+
+export interface SquareUp {
+  readonly turn: number;
+  /** The robot points so far along the bumper that it should not drive yet. */
+  readonly waits: boolean;
+}
+
+/**
+ * Turns a robot on the bumper until it looks across, and gives null beside it. The bumper pushes
+ * the front of a slanted robot aside, until it stands along the bumper and cannot get over. A real
+ * robot knows its place from the turns of its wheels, and its heading from the gyro in the Control
+ * Hub.
+ */
+export function squareUp(robot: RobotState): SquareUp | null {
+  if (!isOnBumper(robot)) return null;
+  const error = missing(robot);
+  return {
+    turn: clamp(STRENGTH * error - DAMPING * robot.yawRate, -MOST, MOST),
+    waits: Math.abs(error) > ALONG,
+  };
+}

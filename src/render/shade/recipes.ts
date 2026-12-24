@@ -8,8 +8,10 @@ import {
   WALL_HEIGHT,
   WALL_THICKNESS,
 } from '../../spec/field';
+import { BEAM } from '../world/windows';
 import type { Recipe } from './baker';
 import { SUN } from './palette';
+import { FLOOR_SUN } from './surface';
 
 const f = (value: number): string => value.toFixed(6);
 
@@ -177,7 +179,7 @@ export const FLOOR_SHADE: Recipe = {
   width: 1024,
   size: [FLOOR_SHADE_SIZE, FLOOR_SHADE_SIZE],
   once: true,
-  glsl: /* glsl */ `
+  glsl: /* glsl */ `${BEAM}
     const float SPREAD = 0.10;
     const float EDGE = ${f(FIELD_SIZE / 2 + WALL_THICKNESS / 2)};
     float outside( vec2 p, vec2 middle, vec2 half_ ) {
@@ -235,6 +237,8 @@ export const FLOOR_SHADE: Recipe = {
       }
       // The daylight fades towards the walls of the hall, so the field stays the brightest place.
       float away = mix( 1.0, 0.72, smoothstep( 1.95, 3.5, length( p ) ) );
-      return vec2( mix( 1.0, clamp( 1.0 - dark, 0.12, 1.0 ), 0.8 ) * away, sun( p ) * away );
+      // The mat takes only a little of the beam, so that the colours on it stay easy to read.
+      float light = inside_ ? mix( ${f(1 / FLOOR_SUN)}, 1.0, beam( p ) ) : ${f(1 / FLOOR_SUN)};
+      return vec2( mix( 1.0, clamp( 1.0 - dark, 0.12, 1.0 ), 0.8 ) * away, sun( p ) * light * away );
     }`,
 };

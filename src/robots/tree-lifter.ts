@@ -197,12 +197,12 @@ export const treeLifter: RobotDefinition = {
   },
   keys: {
     ready: {
-      'pickup-block': { text: 'Down to grip a block or a whole stack', brief: 'Grip lowest block' },
-      'pickup-cone': { text: 'Down to grip a cone', brief: 'Grip cone' },
-      carry: { text: 'Up to carry', brief: 'Carry' },
-      'place-1': { text: 'Set the tree into the container', brief: 'Into container' },
-      'place-2': { text: 'Set what you hold on one block', brief: 'Block on block' },
-      'place-cone': { text: 'Set a cone on one block', brief: 'Cone on block' },
+      'pickup-block': 'Down to grip a block or a whole stack',
+      'pickup-cone': 'Down to grip a cone',
+      carry: 'Up to carry',
+      'place-1': 'Set the tree into the container',
+      'place-2': 'Set what you hold on one block',
+      'place-cone': 'Set a cone on one block',
     },
     grip: { text: 'Grip or let go', brief: 'Grip / let go' },
     hand: [{ joints: ['lift'], text: 'Lift up, lift down', brief: 'Lift up / down' }],

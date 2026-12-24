@@ -30,6 +30,8 @@ export interface UiActions {
   clearResults(): void;
   /** The home screen hides another part of the picture than before. */
   cover(covered: Covered): void;
+  /** The result hides this part of the picture. The camera shows the last tree beside it. */
+  coverResult(covered: Covered): void;
 }
 
 /** What the result screen needs besides the match itself. */
@@ -41,7 +43,7 @@ export interface AboutResult {
   readonly settings: Settings;
 }
 
-/** Why the picture is slow, as far as the page can tell. */
+/** Why the picture or the match is slow, as far as the page can tell. */
 export type SpeedHelp = 'no-card' | 'slow' | 'slow-at-lowest';
 
 /** Menus and match display as plain HTML over the canvas. */
@@ -49,11 +51,10 @@ export interface GameUi {
   showHome(settings: Settings, results: readonly SavedResult[]): void;
   showLoading(): void;
   showMatch(mode: ModeDefinition, settings: Settings): void;
-  /**
-   * `isSlow`: the computer cannot keep up, so the match runs slower than a real one.
-   * `isFree`: the player looks around by hand instead of through the chosen camera.
-   */
-  updateMatch(status: SessionStatus, isSlow: boolean, isFree: boolean): void;
+  /** `isFree`: the player looks around by hand instead of through the chosen camera. */
+  updateMatch(status: SessionStatus, isFree: boolean): void;
+  /** During a match: all keys in one line, or only the one that shows them. */
+  showKeys(shown: boolean): void;
   /** Settings changed by a key during a match, such as the camera with C. */
   updateSettings(settings: Settings): void;
   /** Penalties of both teams: a card with rule, reason and points, and a line in the list. */
@@ -64,6 +65,6 @@ export interface GameUi {
   hidePause(): void;
   showResult(result: MatchResult, about: AboutResult): void;
   showError(): void;
-  /** One line on the home screen and during a match, or none. */
+  /** One line on the home screen and during a match, or none. Nothing else speaks of slowness. */
   showSpeedHelp(help: SpeedHelp | null): void;
 }

@@ -3,7 +3,7 @@ import type { AssistLevel } from '../../control/types';
 import type { RobotDefinition } from '../../robots/types';
 import { el } from './dom';
 import { icon, type IconName } from './icons';
-import { ARROWS, keyHelp, LETTERS, type KeyGroup } from './keys';
+import { ARROWS, briefLines, keyHelp, LETTERS, type KeyGroup } from './keys';
 
 const ARROW_ICONS: Record<string, IconName> = {
   left: 'arrowLeft',
@@ -60,15 +60,12 @@ export function keyOverview(robot: RobotDefinition, level: AssistLevel): HTMLEle
 
 /** The few words that fit into the match display. */
 export function matchKeys(robot: RobotDefinition, level: AssistLevel): HTMLElement[] {
-  const { drive, grip, arm, match } = keyHelp(robot, level);
-  // Whoever sees the ring for the first time finds here what it means.
-  const ring = el('div', {}, el('dt', {}, icon('ring')), el('dd', {}, 'Here the hand comes down'));
+  const entry = (sign: SVGSVGElement | HTMLElement, text: string): HTMLElement =>
+    el('div', {}, el('dt', {}, sign), el('dd', {}, text));
   return [
-    ...(level === 'hard' ? [] : [ring]),
-    el('div', {}, el('dt', {}, keycaps(LETTERS)), el('dd', {}, 'Drive')),
-    ...[drive, grip, ...arm, match]
-      .flatMap((group) => group.lines)
-      .filter((line) => line.brief)
-      .map(({ keys, brief }) => el('div', {}, el('dt', {}, keycaps(keys)), el('dd', {}, brief))),
+    // Whoever sees the ring for the first time finds here what it means.
+    ...(level === 'hard' ? [] : [entry(icon('ring'), 'Hand comes down')]),
+    entry(keycaps(LETTERS), 'Drive'),
+    ...briefLines(keyHelp(robot, level)).map(({ keys, brief }) => entry(keycaps(keys), brief!)),
   ];
 }
