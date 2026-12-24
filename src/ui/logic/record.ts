@@ -9,10 +9,10 @@ export interface BotRecord {
   readonly won: number;
 }
 
-/** All whole matches against bots of this level, whatever robots were on the field. */
+/** All whole matches against bots of this level, whatever robots were on the field. A drill is none. */
 export function recordAgainst(results: readonly SavedResult[], skill: BotSkill): BotRecord {
   const matches = results.filter(
-    (result) => result.opponent?.skill === skill && !wasStopped(result),
+    (result) => !result.drill && result.opponent?.skill === skill && !wasStopped(result),
   );
   const won = matches.filter(({ total, opponent }) => total > opponent!.total).length;
   return { played: matches.length, won };

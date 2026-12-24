@@ -10,6 +10,8 @@ Short drills that train one skill and show it as one number.
 
 - Precision: build a tree beside a finished one in the same container. The result is the smallest room to a wall or to the other tree, in millimetres. A touch is worth 0.
 - Ramp run: take the full load over the bumper to a line in the planting area and back, as fast as you can. A lost piece, a penalty or a short cut does not count.
+- Nursery rush: bring two blocks and a cone home before the bot does. It plays on the level that you choose.
+- Your best run of every drill is kept for each robot and each robot speed. After an update it says from which version it is, until you drive a new one.
 - One to three stars for every drill and robot. They come from runs of the automatic driver: a learner reaches one, and three need practice.
 - A drill ends with its number, its stars and what to do better, not with points.
 - The home screen shows matches on the left and drills on the right, and says more only about the chosen one.
@@ -19,6 +21,7 @@ Short drills that train one skill and show it as one number.
 
 - A drill is a mode with a judge. `npm run measure` plays all drills too and writes what earns the stars.
 - The automatic driver can play at every robot speed, not only at Full.
+- Push a branch named `measure-drills/anything`, and GitHub measures the stars of all drills.
 - The way of a robot can be packed into short text and shown again, for the ghost of an earlier run.
 
 ## 0.3.0 The opponent, not released yet

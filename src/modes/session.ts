@@ -111,9 +111,17 @@ export class Session {
   }
 
   update(): SessionUpdate {
-    const { result } = this;
+    const { result, judge, board } = this;
     this.result = null;
-    return { status: this.status(), scene: this.world.frame(), ...this.board.takeNews(), result };
+    const { events, moments } = board.takeNews();
+    return {
+      status: this.status(),
+      scene: this.world.frame(),
+      events,
+      // Points decide nothing in a drill, so nobody leads by them.
+      moments: judge ? moments.filter(({ kind }) => kind !== 'lead') : moments,
+      result,
+    };
   }
 
   dispose(): void {

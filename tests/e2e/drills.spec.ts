@@ -1,6 +1,6 @@
 import { expect, test } from './problems';
 
-for (const title of ['Precision', 'Ramp run']) {
+for (const title of ['Precision', 'Ramp run', 'Nursery rush']) {
   test(`${title} starts, runs, and ends with a result`, async ({ page }) => {
     await page.goto('/');
     await page.getByRole('group', { name: 'Mode' }).getByText(title).click();

@@ -1,6 +1,5 @@
 /** Everything the drill says. */
 import type { PieceState } from '../../sim/types';
-import { RULES, type RuleId } from '../../spec/rules';
 
 export const TASK = {
   takeOne: 'Take the block.',
@@ -12,11 +11,9 @@ export const TASK = {
 } as const;
 
 export const UNFINISHED = 'You did not reach the finish line.';
-export const RESCUED = 'The robot had to be lifted out.';
 export const CUT = 'You came back before the turn line.';
 export const MISSED_FINISH = 'You missed the finish line. It is in the lane.';
 export const lost = ({ kind }: PieceState): string => `You lost a ${kind}.`;
-export const penalty = (rule: RuleId): string => `${RULES[rule].title}: this run does not count.`;
 
 /** Standing still longer than this, in seconds, is worth a word. */
 const LONG = 0.5;

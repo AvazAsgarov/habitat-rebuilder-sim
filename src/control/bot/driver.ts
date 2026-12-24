@@ -1,15 +1,23 @@
 import { getRobot } from '../../robots';
-import { IDLE, type WorldState } from '../../sim/types';
+import type { WorldState } from '../../sim/types';
 import { MATCH_SECONDS } from '../../spec/rules';
 import { Player, type Keys } from '../autopilot/player';
+import type { Pace, PlayerInput } from '../types';
 import { Caution } from './caution';
 import { Contact } from './contact';
 import { Escape } from './escape';
 import { Guard } from './guard';
 import { Play } from './play';
-import { SKILLS } from './skills';
+import type { SkillLevel } from './skills';
 import { TroubleWatch } from './trouble';
 import type { Bot, BotOptions, BotOrder } from './types';
+
+const NOTHING: PlayerInput = { held: new Set(), pressed: new Set() };
+
+export interface DriverOptions extends Omit<BotOptions, 'skill'> {
+  readonly level: SkillLevel;
+  readonly pace: Pace;
+}
 
 /** Eyes, plans and fingers of one bot. It only decides which keys are down. */
 export class BotDriver implements Bot {
@@ -19,12 +27,11 @@ export class BotDriver implements Bot {
   private readonly watch: TroubleWatch;
   private readonly run: Keys;
 
-  constructor({ team, robotId, skill, seed }: BotOptions) {
+  constructor({ team, robotId, level, pace, seed }: DriverOptions) {
     const robot = getRobot(robotId);
-    const level = SKILLS[skill];
     const { aim, pause, care } = level;
     const seconds = MATCH_SECONDS;
-    this.player = new Player(robot, team, { seed, aim, pause, care, seconds, pace: 'full' });
+    this.player = new Player(robot, team, { seed, aim, pause, care, seconds, pace });
     this.contact = new Contact(this.player);
     this.caution = new Caution(this.player, level.speed, this.contact);
     this.watch = new TroubleWatch(this.player, this.contact);
@@ -34,13 +41,23 @@ export class BotDriver implements Bot {
   }
 
   update(state: WorldState): BotOrder {
+    this.next(state);
+    return { command: this.player.command, rescue: this.wantsRescue };
+  }
+
+  /** The keys for the next step, for a match in which it sits at the keyboard of a player. */
+  next(state: WorldState): PlayerInput {
     const { player } = this;
     player.see(state);
     this.contact.see();
     const step = this.run.next();
-    if (step.done) return { command: IDLE, rescue: false };
-    const keys = this.caution.check(step.value);
+    const keys = step.done ? NOTHING : this.caution.check(step.value);
     this.watch.see(keys);
-    return { command: player.send(keys), rescue: player.wantsRescue };
+    player.send(keys);
+    return keys;
+  }
+
+  get wantsRescue(): boolean {
+    return this.player.wantsRescue;
   }
 }

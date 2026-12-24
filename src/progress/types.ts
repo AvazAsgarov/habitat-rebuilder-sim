@@ -38,6 +38,7 @@ export interface SavedResult {
   readonly pace: Pace;
   readonly treeValue: TreeValue;
   readonly seconds: number;
+  /** Points are 0 for a drill, which is about something else. */
   readonly total: number;
   readonly earned: number;
   readonly penalties: number;
@@ -46,15 +47,19 @@ export interface SavedResult {
   readonly breakdowns?: true;
   /** Only for matches against an opponent. */
   readonly opponent?: SavedOpponent;
-  /** Only for drills. */
+  /** Only for drills. The best ones are in best-runs.ts. */
   readonly drill?: SavedDrill;
 }
+
+export type Stars = 0 | 1 | 2 | 3;
+
+export type Better = 'higher' | 'lower';
 
 /** What a drill was about, see DrillDefinition. */
 export interface SavedDrill {
   /** Null for a run that did not count. */
   readonly value: number | null;
-  readonly stars: number;
+  readonly stars: Stars;
 }
 
 export interface SavedOpponent {

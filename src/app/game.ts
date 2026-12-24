@@ -5,20 +5,28 @@ import type { ModeDefinition, SessionOptions, SessionStatus } from '../modes/typ
 import {
   CAMERAS,
   bestResult,
+  bestRun,
+  clearBestRuns,
   clearResults,
+  followBestRuns,
   followResults,
+  isOutdated,
   isSaved,
+  keepBestRun,
+  loadBestRuns,
   loadResults,
   loadSettings,
   paceOf,
   saveResult,
   saveSettings,
+  type BestRun,
   type CameraMode,
   type SavedResult,
   type Settings,
 } from '../progress';
 import { createGameView } from '../render';
 import type { Covered, GameView, ViewOptions } from '../render/types';
+import type { Track } from '../replay/track';
 import { ROBOTS } from '../robots';
 import { MEASURED } from '../robots/measured';
 import type { Vec3 } from '../shared/math';
@@ -47,6 +55,7 @@ export class Game implements UiActions {
   private readonly ui: GameUi;
   private settings: Settings = loadSettings();
   private results: readonly SavedResult[] = loadResults();
+  private bestRuns: readonly BestRun[] = loadBestRuns();
   private screen: Screen = 'home';
   private mode: ModeDefinition = MODES[0]!;
   /** The worker still works on the last input. */
@@ -89,7 +98,11 @@ export class Game implements UiActions {
 
     followResults((results) => {
       this.results = results;
-      if (this.screen === 'home') this.ui.showHome(this.settings, results);
+      this.refreshHome();
+    });
+    followBestRuns((runs) => {
+      this.bestRuns = runs;
+      this.refreshHome();
     });
 
     this.goHome();
@@ -170,7 +183,9 @@ export class Game implements UiActions {
 
   clearResults(): void {
     clearResults();
+    clearBestRuns();
     this.results = [];
+    this.bestRuns = [];
   }
 
   cover(covered: Covered): void {
@@ -184,9 +199,13 @@ export class Game implements UiActions {
     if (this.screen === 'result') this.view.goRound(this.shownTree, covered);
   }
 
+  private refreshHome(): void {
+    if (this.screen === 'home') this.ui.showHome(this.settings, this.results, this.bestRuns);
+  }
+
   private goHome(): void {
     this.screen = 'home';
-    this.ui.showHome(this.settings, this.results);
+    this.refreshHome();
     this.ui.showSpeedHelp(this.withoutCard ? 'no-card' : null);
     clearTimeout(this.robotTimer);
     this.view.showIdle(this.settings.robotId, { covered: this.covered });
@@ -262,6 +281,7 @@ export class Game implements UiActions {
     if (message.type === 'ready') {
       if (this.screen !== 'loading') return;
       this.view.load(message.setup, message.options.team);
+      this.view.setGhost(this.ghostFor(message.options));
       this.screen = 'match';
       this.ui.showMatch(this.mode, this.settings);
       this.ui.showKeys(this.showsKeys);
@@ -285,13 +305,30 @@ export class Game implements UiActions {
     if (result?.seconds === 0) return this.goHome();
     if (result) {
       const best = bestResult(this.results, result);
+      const bestBefore = bestRun(this.bestRuns, result);
+      const { drill } = this.mode;
+      if (drill) {
+        this.bestRuns = keepBestRun(result, drill.measure.better, new Date(), this.bestRuns);
+      }
       this.results = saveResult(result, new Date(), this.results);
       this.screen = 'result';
       this.shownTree = this.lastTree.in(result);
       const saved = isSaved(this.results[0]!);
-      this.ui.showResult(result, { best, saved, settings: this.settings });
+      this.ui.showResult(result, {
+        best,
+        bestRun: bestBefore,
+        saved,
+        settings: this.settings,
+      });
     }
     if (message.isBehind && !result) this.ask();
+  }
+
+  /** The best run on this course drives along, unless the robots of its version drove differently. */
+  private ghostFor({ pace = 'full', ...options }: SessionOptions): Track | null {
+    if (!this.mode.drill?.ghost) return null;
+    const run = bestRun(this.bestRuns, { ...options, pace });
+    return run && !isOutdated(run) ? (run.track ?? null) : null;
   }
 
   /** The engine's own words help a developer, not a student. */

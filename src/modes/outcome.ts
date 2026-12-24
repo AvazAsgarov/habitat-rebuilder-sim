@@ -51,10 +51,10 @@ type Share = readonly [count: number, points: number];
 
 const NOTHING: Share = [0, 0];
 
-/** Null for a match without an opponent. */
+/** Null for a match without an opponent, and for a drill: points decide nothing there. */
 export function outcomeOf(result: MatchResult): Outcome | null {
-  const { opponent, team, treeValue } = result;
-  if (!opponent) return null;
+  const { opponent, team, treeValue, drill } = result;
+  if (!opponent || drill) return null;
   const [blue, red]: readonly [Side, Side] =
     team === 'blue' ? [result, opponent] : [opponent, result];
   const lead = blue.score.total - red.score.total;
