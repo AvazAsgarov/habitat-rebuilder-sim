@@ -14,7 +14,6 @@ import { wayToPiece } from './route';
 import { inHand, isStack, looseOnOwnSide } from './sight';
 import { firstPose, takeOne, tripsOf, type Trip } from './trips';
 
-const NO_PIECES: ReadonlySet<number> = new Set();
 const NOTHING: PlayerInput = { held: new Set(), pressed: new Set() };
 /** A trip only starts when as much time is left as the last trips took on average. */
 const LAST_TRIPS = 3;
@@ -28,6 +27,8 @@ export class Autopilot {
   private readonly run: Keys;
   /** Pieces in the hand, in the order in which it took them. */
   private load: readonly number[] = [];
+  /** How often it has missed each piece. */
+  private readonly missed = new Map<number, number>();
   /** Seconds that each finished trip took. */
   private readonly took: number[] = [];
 
@@ -82,7 +83,7 @@ export class Autopilot {
         // With something in the way, a whole load goes to another container.
         if (result === 'blocked' && tree.length === 0) return 'blocked';
         if (this.load.length === 0 && !this.hasTime()) return 'no time';
-        this.load = yield* collect(player, journal, trip, this.load);
+        this.load = yield* collect(player, journal, trip, this.load, this.missed);
         if (this.load.length < trip.takes.length) continue;
         ways += 1;
         const taken = this.load;
@@ -129,7 +130,7 @@ export class Autopilot {
     const [piece] = looseOnOwnSide(player);
     if (!piece) return;
     const take = takeOne(piece.kind);
-    const wish = { kind: piece.kind, pose: firstPose(take.press), holding: 0, avoid: NO_PIECES };
+    const wish = { kind: piece.kind, pose: firstPose(take.press), holding: 0, missed: new Map() };
     const choice = wayToPiece(player, wish);
     if (choice && choice.cost < 0) yield* pickUp(player, take, choice);
   }

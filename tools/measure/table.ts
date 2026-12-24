@@ -18,6 +18,7 @@ const ROWS: readonly (readonly [string, (numbers: RobotMeasurement) => string | 
   ['Trips for one tree', ({ tripsPerTree }) => tripsPerTree],
   ['Claw and arm keys for one tree', ({ keysPerTree }) => keysPerTree],
   ['How far the hand may miss a piece', ({ allowedMissMm }) => `${allowedMissMm} mm`],
+  ['Matches with each driver', ({ matches }) => matches],
 ];
 
 /** One column for each robot, one row for each number. */

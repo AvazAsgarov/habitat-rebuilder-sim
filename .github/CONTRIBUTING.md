@@ -54,7 +54,7 @@ flowchart LR
 **Publishing a release**
 
 1. All issues of the milestone are done or moved to a later one.
-2. If a robot or the physics changed, run `npm run measure` and read the new numbers. Do they make sense?
+2. If a robot or the physics changed, run `npm run measure` and read the new numbers. Do they make sense? If a sentence under [What came out](../docs/robots/robots.md#what-came-out) is no longer true, a test fails. Then change the sentence there and in the test.
 3. Play a whole match in a browser, with every robot.
 4. Set the version in `package.json` with `npm version 0.3.0 --no-git-tag-version`. The page Settings shows it.
 5. Bring [the changelog](../docs/changelog.md) with its date, [the status page](../docs/status.md) and [README.md](../README.md) up to date.

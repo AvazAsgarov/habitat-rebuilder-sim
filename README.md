@@ -61,6 +61,7 @@ They drive on the same wheels and motors, so you compare the idea and nothing el
 | Trips for one tree | 3 | 1 | 1 |
 | Claw and arm keys for one tree | 19 | 16 | 10 |
 | How far the hand may miss a piece | 18 mm | 18 mm | 15 mm |
+| Matches with each driver | 4 | 4 | 4 |
 
 <!-- measured:end -->
 
