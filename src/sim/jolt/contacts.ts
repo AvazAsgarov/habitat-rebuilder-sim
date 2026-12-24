@@ -21,7 +21,9 @@ const HARDLY_TURNS = 0.05;
 /** Contacts steeper than this count as pressing down. */
 const PRESSING_DOWN = 0.7;
 /** The part of its pressed mass with which a loose piece counts where it is pushed level. */
-const SIDEWAYS = 0.15;
+const SIDEWAYS = 0.05;
+/** What a piece between a robot and a wall counts as, kg. */
+const PINNED_MASS = 2;
 /** An overlap of less than this never reaches the middle of a piece. A block is 25 mm thick. */
 const REACHES_MIDDLE = 0.01;
 const ROBOTS = [LAYER.blue, LAYER.red] as const;
@@ -32,6 +34,7 @@ export interface SavedContacts {
   readonly touching: ReadonlySet<number>;
   readonly near: ReadonlySet<number>;
   readonly pressed: ReadonlySet<number>;
+  readonly pinned: ReadonlySet<number>;
 }
 
 export class ContactWatcher {
@@ -42,6 +45,9 @@ export class ContactWatcher {
   /** Pieces that an arm or a claw pressed down in this step and in the one before, by their index. */
   private pressed = new Set<number>();
   private pressedBefore: ReadonlySet<number> = new Set();
+  /** Pieces that something fixed held from the side, such as a wall, in this step and the one before. */
+  private pinned = new Set<number>();
+  private pinnedBefore: ReadonlySet<number> = new Set();
   /**
    * Pieces that lay on something fixed in the last step, and those at the arm or claw of each robot.
    * A clamped piece trembles and lets go for single steps, so for those being near is enough.
@@ -102,7 +108,8 @@ export class ContactWatcher {
     }
     this.hasLoad = false;
     this.pressedBefore = this.pressed;
-    this.load({ touching: new Set(), near: new Set(), pressed: new Set() });
+    this.pinnedBefore = this.pinned;
+    this.load({ touching: new Set(), near: new Set(), pressed: new Set(), pinned: new Set() });
   }
 
   /** Lets the foam give way to what pressed on it; call it right after the step. */
@@ -120,13 +127,15 @@ export class ContactWatcher {
       touching: new Set(this.touching),
       near: new Set(this.near),
       pressed: new Set(this.pressed),
+      pinned: new Set(this.pinned),
     };
   }
 
-  load({ touching, near, pressed }: SavedContacts): void {
+  load({ touching, near, pressed, pinned }: SavedContacts): void {
     this.touching = new Set(touching);
     this.near = new Set(near);
     this.pressed = new Set(pressed);
+    this.pinned = new Set(pinned);
     for (const body of this.engine.bodies) body.isTouched = false;
     for (const pair of this.pairs()) for (const body of pair) body.isTouched = true;
   }
@@ -198,6 +207,8 @@ export class ContactWatcher {
     if (isPiece(a) || isPiece(b)) this.turnTogether(a, b, manifold, settings);
     // The normal points from a to b.
     const upwards = manifold.mWorldSpaceNormal.GetY();
+    if (isPiece(a) && holdsFromSide(b, upwards)) this.pinned.add(a.index);
+    if (isPiece(b) && holdsFromSide(a, upwards)) this.pinned.add(b.index);
     settings.mInvMassScale1 = settings.mInvInertiaScale1 = this.lightness(a, b, upwards);
     settings.mInvMassScale2 = settings.mInvInertiaScale2 = this.lightness(b, a, -upwards);
   }
@@ -260,7 +271,9 @@ export class ContactWatcher {
    * pull the piece up, and so heavy a piece would not move.
    *
    * Nothing sinks into the floor from a level push, so there a piece counts less and brakes the robot
-   * less. Squeezed from two opposite sides it counts the same on both, whatever their direction.
+   * less. Squeezed from two opposite sides it counts the same on both, whatever their direction. But a
+   * wall behind it has to stop the whole robot, within a step or two. With less mass the robot would
+   * push the tip of a cone through the wall or under the mat.
    */
   private lightness(body: SimBody, other: SimBody, above: number): number {
     if (!isPiece(body) || other.pressedMass === undefined) return 1;
@@ -271,6 +284,7 @@ export class ContactWatcher {
     const isPressed = (isUnder || isHeldDown) && this.onFloor.has(body);
     const isLoose = !isMechanism(other) && !this.inClaw.get(other.layer)?.has(body);
     if (!isPressed && !isLoose) return 1;
+    if (this.pinnedBefore.has(body.index)) return body.mass / PINNED_MASS;
     const share = isPressed ? 1 : SIDEWAYS + (1 - SIDEWAYS) * Math.abs(above);
     return body.mass / (other.pressedMass * share);
   }
@@ -325,6 +339,9 @@ function isInsideOut(a: SimBody, b: SimBody, manifold: Jolt.ContactManifold): bo
 }
 
 const isPiece = ({ layer }: SimBody): boolean => layer === LAYER.piece;
+/** The tip of a cone is so thin that the engine may take the side of a wall for its top. */
+const holdsFromSide = ({ layer }: SimBody, upwards: number): boolean =>
+  layer === LAYER.fixed || (layer === LAYER.ground && Math.abs(upwards) < PRESSING_DOWN);
 const isMechanism = ({ ref }: SimBody): boolean => ref.endsWith('mechanism');
 
 /** The piece, where a robot meets one with its frame or a wheel. Claws press with little force. */
