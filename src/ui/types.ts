@@ -42,6 +42,6 @@ export interface GameUi {
   addMoments(moments: readonly Moment[]): void;
   showPause(settings: Settings): void;
   hidePause(): void;
-  showResult(result: MatchResult, best: SavedResult | null): void;
+  showResult(result: MatchResult, best: SavedResult | null, settings: Settings): void;
   showError(message: string): void;
 }

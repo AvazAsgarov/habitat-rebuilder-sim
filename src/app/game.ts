@@ -191,7 +191,7 @@ export class Game implements UiActions {
       const best = bestResult(this.results, result);
       this.results = saveResult(result, new Date(), this.results);
       this.screen = 'result';
-      this.ui.showResult(result, best);
+      this.ui.showResult(result, best, this.settings);
     }
   }
 

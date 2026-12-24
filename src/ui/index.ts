@@ -99,8 +99,8 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       show('match');
       match.resume();
     },
-    showResult(matchResult, best) {
-      result.show(matchResult, best);
+    showResult(matchResult, best, settings) {
+      result.show(matchResult, best, settings);
       show('result');
       result.focus();
     },

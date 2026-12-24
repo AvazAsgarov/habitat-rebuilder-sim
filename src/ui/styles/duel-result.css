@@ -1,0 +1,112 @@
+/* The result of a match against a bot */
+.menu-row {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.menu-row .button {
+  flex: 1;
+}
+
+.finals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  margin-top: 1.1rem;
+}
+
+.final {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  padding: 0.6rem 0.5rem 0.8rem;
+  border-top: 0.5rem solid var(--blue);
+  border-radius: 0.15rem;
+  background: var(--rubber);
+  color: #fff;
+  font-weight: 600;
+}
+
+.final-red {
+  border-color: var(--red);
+}
+
+.final > strong {
+  margin-bottom: 0.4rem;
+  font: 700 4.5rem/0.95 var(--display);
+  letter-spacing: -0.01em;
+}
+
+.final .tree-row {
+  --tree: 1rem;
+}
+
+.winner {
+  position: absolute;
+  top: -0.95rem;
+  right: 0.6rem;
+  padding: 0.1rem 0.7rem 0.2rem;
+  background: var(--lid);
+  color: var(--ink);
+  font: 700 1.125rem/1.2 var(--display);
+  clip-path: var(--torn);
+}
+
+.finals + .compare {
+  margin-top: 0.8rem;
+}
+
+.decided {
+  margin: 1.1rem 0 0.9rem;
+  font-size: 1.125rem;
+  line-height: 1.35;
+}
+
+.decided h2 {
+  margin-bottom: 0.2rem;
+  font-size: 1.375rem;
+}
+
+/* Both bills: what it was for, then a column for each team */
+.duel-bill :is(.duel-heads, h2, .bill-line, .sum) {
+  display: grid;
+  grid-template-columns: 1fr 7.25rem 7.25rem;
+  gap: 0 0.5rem;
+}
+
+.duel-heads b {
+  padding: 0.1rem 0.5rem 0.2rem;
+  background: var(--blue);
+  color: #fff;
+  text-align: right;
+  clip-path: var(--torn);
+}
+
+.duel-heads b:last-child {
+  background: var(--red);
+}
+
+.duel-heads {
+  margin-bottom: 0.6rem;
+}
+
+.duel-bill .bill-cell {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.duel-bill .bill-cell .bill-sum {
+  min-width: 2.4rem;
+}
+
+.duel-bill .is-none {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.duel-bill .sum strong {
+  text-align: right;
+}
