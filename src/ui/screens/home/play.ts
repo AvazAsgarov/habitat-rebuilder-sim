@@ -80,10 +80,11 @@ export function createPlay({ modes, robots }: UiData, actions: PlayActions) {
       const best = bestResult(results, { ...settings, modeId: mode.id });
       const contest = `in ${mode.title} with ${robot.name}`;
       start.show(
-        best ? `${formatPoints(best.total)} ${withHelp(best.level)}` : null,
+        best ? formatPoints(best.total) : null,
         best
           ? `Your best ${contest}`
-          : `No result yet ${contest} and ${settings.treeValue} points for a finished tree`,
+          : `No result yet ${contest} at ${settings.treeValue} points a tree`,
+        best ? withHelp(best.level) : '',
       );
     },
     focus() {

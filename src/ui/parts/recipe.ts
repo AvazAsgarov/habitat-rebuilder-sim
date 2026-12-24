@@ -42,8 +42,8 @@ export function treeRecipe(robot: RobotDefinition, level: AssistLevel): HTMLElem
             el('span', { class: 'recipe-place' }, icon(over), place),
             el('strong', {}, text),
             height && el('span', { class: 'recipe-height' }, height),
+            inOrder(keys[index]!),
           ),
-          inOrder(keys[index]!),
         );
       }),
     ),

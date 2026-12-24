@@ -20,7 +20,7 @@ export const CAMERA_NAMES: Record<CameraMode, string> = {
 type Change = (change: Partial<Settings>) => void;
 
 /** The first words a beginner reads about the ring and the number keys. */
-const GUIDE = `A ring shows where the hand comes down, and keys ${keyFor('pose:pickup-block')} to ${keyFor('pose:place-cone')} find the right height.`;
+const GUIDE = `A ring shows where the hand comes down. Keys ${keyFor('pose:pickup-block')} to ${keyFor('pose:place-cone')} find the right height.`;
 
 export interface LevelChoice {
   readonly element: HTMLElement;

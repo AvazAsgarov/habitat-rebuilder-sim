@@ -35,7 +35,7 @@ test('compares with the best result so far and names the help it was reached wit
 
 test('a first result is the first in this mode, with this robot and this tree value', () => {
   const text = compareWithBest(140, null, contest);
-  expect(text).toContain('first result in Solo match with Tree Lifter and 90 points');
+  expect(text).toContain('first result in Solo match with Tree Lifter at 90 points');
 });
 
 test('a bad match gets one concrete next step', () => {

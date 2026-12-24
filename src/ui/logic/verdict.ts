@@ -19,7 +19,7 @@ export function compareWithBest(
   { mode, robot, treeValue }: Compared,
 ): string {
   if (best === null) {
-    return `Your first result in ${mode} with ${robot} and ${treeValue} points for a finished tree. Now you have a score to beat.`;
+    return `Your first result in ${mode} with ${robot} at ${treeValue} points a tree. Now you have a score to beat.`;
   }
   const old = `${formatPoints(best.total)} ${withHelp(best.level)}`;
   const gap = Math.abs(total - best.total);

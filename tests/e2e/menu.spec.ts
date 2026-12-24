@@ -94,7 +94,7 @@ test('every best score stands under its own robot, with the help it was reached 
   await expect(startRow).toContainText('220 with Hard help');
   await chosen(page, 'Roller Tube').check({ force: true });
   await expect(startRow).toHaveText(
-    'No result yet in Solo match with Roller Tube and 140 points for a finished tree',
+    'No result yet in Solo match with Roller Tube at 140 points a tree',
   );
 
   await openTab(page, 'My results');
