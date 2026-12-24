@@ -34,10 +34,10 @@ export interface Way {
 /** Straight ahead or back out of a gap, in metres. */
 const FIRST = [-0.12, -0.25, -0.42, -0.6, 0.15, 0.35, 0.6];
 /** To get away from a robot that leans on this one it may have to drive farther. */
-const ESCAPE = [-1.2, -0.9, 0.9, 1.2];
+const ESCAPE = [-1.2, -0.9, -0.18, 0.09, 0.9, 1.2];
 /** Room that it makes for the other robot, in metres, and what counts as better than nothing. */
 const ASIDE = 0.35;
-const BETTER = 0.08;
+const BETTER = 0.03;
 /** Seconds for each metre that is missing to that room. */
 const TOO_CLOSE = 20;
 /** Places to turn, in the lane and in the own half of the nursery; x counts from the middle. */
@@ -55,6 +55,8 @@ const SMALL_TURN = degrees(1.5);
 
 /** Air that a planned way leaves between both robots, in metres. */
 const ROOM = 0.07;
+/** So much more air makes it worth to drive off a robot that is closer than that. */
+const LEAVES = 0.03;
 /** Closer than this a turn would shove the other robot with a corner. */
 const TOUCHES = 0.005;
 /** A leg with this much damage crosses the border, hits the plastic or turns on the bumper. */
@@ -233,9 +235,12 @@ class Survey {
     if (gap >= ROOM || !isSame(from, this.here)) return true;
     // Two robots that are already closer than that have to be allowed to drive apart.
     const [x, z] = pointAhead(from, way);
-    const end = boxAt(this.box, { ...from, x, z });
+    const end = boxAt({ ...this.box, front: front - HAND }, { ...from, x, z });
     const middle = pointAhead(from, -this.axle);
-    return gapBetween(end, occupied) < ROOM || leadsInto(middle, from.heading, way, occupied);
+    return (
+      gapBetween(end, occupied) < Math.min(ROOM, gap + LEAVES) ||
+      leadsInto(middle, from.heading, way, occupied)
+    );
   }
 
   /** Seconds for an idea, with damage. */

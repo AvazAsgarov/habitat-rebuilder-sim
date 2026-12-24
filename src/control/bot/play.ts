@@ -50,10 +50,11 @@ const TIDY_SECONDS = 6;
 const LAST_MOVES = 3;
 
 const LOOK_AGAIN = 0.4;
+const LONGEST_WAIT = 1.2;
 /** Seconds that pushed pieces may cost while there is hope for a clean way. */
 const DAMAGE = 12;
 /** After this many times without a way it rocks back and forth instead. */
-const HOPELESS = 8;
+const HOPELESS = 6;
 /** Seconds that it waits aside to let the other robot pass. */
 const LET_PASS = 0.6;
 /** Closer than this it is in the way of the other robot. */
@@ -62,6 +63,8 @@ const IN_THE_WAY = 0.15;
 const ATTEMPT = 0.8;
 /** With less time left a rescue is not worth its price. */
 const LAST_RESCUE = 25;
+/** Seconds until the next one. A robot that is caught again and again saves its points. */
+const NEXT_RESCUE = 60;
 
 /** What moves took the last times, in seconds. */
 class Pace {
@@ -90,6 +93,7 @@ export class Play {
   /** How often in a row it has not found a way, and how often it could not get off another robot. */
   private noWay = 0;
   private pinned = 0;
+  private rescuedAt = -Infinity;
 
   constructor(
     robot: RobotDefinition,
@@ -265,7 +269,7 @@ export class Play {
 
   /** Nothing can be done now. It waits, but not in the way of the other robot. */
   private *wait(): Keys {
-    yield* this.player.wait(LOOK_AGAIN * (1 + this.noWay));
+    yield* this.player.wait(Math.min(LONGEST_WAIT, LOOK_AGAIN * (1 + this.noWay)));
     if (gapToRival(this.player) < IN_THE_WAY) yield* this.stepAside();
   }
 
@@ -304,7 +308,9 @@ export class Play {
   private *callForHelp(): Keys {
     const { player } = this;
     this.pinned = 0;
-    if (this.timeLeft < LAST_RESCUE) return yield* player.wait(LET_PASS);
+    const isTooSoon = player.time - this.rescuedAt < NEXT_RESCUE;
+    if (this.timeLeft < LAST_RESCUE || isTooSoon) return yield* player.wait(LET_PASS);
+    this.rescuedAt = player.time;
     this.rescue = true;
     yield* player.hold();
     this.rescue = false;
