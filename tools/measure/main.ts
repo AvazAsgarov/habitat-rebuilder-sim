@@ -24,6 +24,7 @@ import { MEASURED } from '../../src/robots/measured';
 import type { Answer, Job } from './jobs';
 import { pickups } from './miss';
 import { runAll } from './pool';
+import { withoutRepeats } from './repeats';
 import { matchesOf, measurementOf, runsOf } from './summary';
 import { fillIn, markdownTable } from './table';
 
@@ -53,9 +54,6 @@ const matchJobs = (robotIds: readonly string[], seeds: number): Job[] => [
   ...runs(robotIds, seeds).map((run): Job => ({ type: 'match', ...run })),
 ];
 
-/** The exact driver needs fewer runs: only the start and the other robot make them different. */
-const EXACT_RUNS = 8;
-
 const drillJobs = (
   drills: readonly string[],
   robotIds: readonly string[],
@@ -64,15 +62,15 @@ const drillJobs = (
 ): Job[] =>
   drills.flatMap((drill) =>
     paces.flatMap((pace) =>
-      runs(robotIds, seeds)
-        .filter(({ player, seed }) => player === 'learner' || seed <= EXACT_RUNS)
-        .map((run): Job => ({
+      withoutRepeats(
+        runs(robotIds, seeds).map((run) => ({
           type: 'drill',
           drill,
           pace,
           team: run.seed % 4 < 2 ? 'blue' : 'red',
           ...run,
         })),
+      ),
     ),
   );
 

@@ -14,7 +14,7 @@ Still missing, in this order:
 
 1. **A review by somebody who did not build the drills**, and a real beginner who tries them.
 
-After every change of the physics or of the way a robot drives, push a branch named `measure-drills/anything` and copy the finished numbers into `src/modes/measured-drills.json`. The stars follow by themselves. The present ones come from 8 exact and 16 learner runs for each robot, measured on 24 December with version 0.3 as it was at 23:00. Measure once more when version 0.3 is finished.
+After every change of the physics or of the way a robot drives, push a branch named `measure-drills/anything` and copy the finished numbers into `src/modes/measured-drills.json`. The stars follow by themselves. Each of them comes from 16 runs of the learner and one run of the exact driver from every different start: 2 starts in the ramp run, 4 in Precision and 16 in the nursery rush. The exact driver makes no mistakes of its own, so a second run from the same start would give the same number again.
 
 **How hard is the rival?** Measured in the nursery rush on 24 December, with the same robot on both sides. The first three columns are the seconds that the bot needs for its set when nobody else drives, in six matches.
 
