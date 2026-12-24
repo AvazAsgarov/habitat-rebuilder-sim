@@ -12,24 +12,18 @@ export interface Situation {
   readonly supply: readonly PieceKind[];
   /** Those that lie on the own side. */
   readonly loose: readonly PieceKind[];
-  /** Pieces there that have fallen over: no hand can take them. */
-  readonly fallen: number;
   readonly capacity: number;
   readonly canTopOut: boolean;
   readonly timeLeft: number;
   /** Seconds that fetching a piece and delivering a load have taken lately. */
   readonly fetching: number;
   readonly delivering: number;
-  /** The same for pushing a fallen piece away. */
-  readonly sweeping: number;
 }
 
 export type Plan =
   | { readonly do: 'build'; readonly job: Job }
   /** Takes a loose piece away from the own side. */
   | { readonly do: 'clean'; readonly kind: PieceKind }
-  /** Pushes a fallen piece back into the nursery. */
-  | { readonly do: 'sweep' }
   /** Sets the load down in the nursery, because it fits nowhere. */
   | { readonly do: 'put back' }
   | { readonly do: 'rest' };
@@ -90,7 +84,7 @@ const best = (options: readonly Option[]): Option | undefined =>
   );
 
 export function decide(situation: Situation): Plan {
-  const { load, loose, fallen, capacity, timeLeft, fetching, delivering, sweeping } = situation;
+  const { load, loose, capacity, timeLeft, fetching, delivering } = situation;
   const jobs = situation.jobs.filter((job) => isThere(missingFor(job, load), situation.supply));
   const options = jobs
     .map((job) => optionFor(job, situation))
@@ -99,10 +93,6 @@ export function decide(situation: Situation): Plan {
   const possible = options.filter(({ seconds }) => seconds <= timeLeft);
   const choice = best(possible);
 
-  if (fallen > 0) {
-    const isTime = timeLeft < fallen * sweeping + (choice?.seconds ?? 0);
-    if ((isTime || loose.length + fallen >= MANY) && timeLeft > sweeping) return { do: 'sweep' };
-  }
   const kind = loose.includes('cone') && canAdd(load, 'cone', capacity) ? 'cone' : 'block';
   if (loose.includes(kind) && canAdd(load, kind, capacity)) {
     const others = loose.length - (choice?.uses ?? 0);
@@ -119,7 +109,6 @@ export function decide(situation: Situation): Plan {
   if (jobs.length === 0 && load.length > 0 && timeLeft > delivering + fetching) {
     return { do: 'put back' };
   }
-  if (fallen > 0 && timeLeft > sweeping) return { do: 'sweep' };
   const [quickest] = options.sort((a, b) => a.seconds - b.seconds);
   if (quickest && timeLeft > LUCK * quickest.seconds) return { do: 'build', job: quickest.job };
   return { do: 'rest' };

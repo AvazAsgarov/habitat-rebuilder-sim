@@ -34,14 +34,6 @@ export interface Goal {
   readonly extra: number;
   /** Set for a piece on the floor: the hand must not hit others. */
   readonly pick?: { readonly piece: PieceState; readonly hand: Box };
-  /** Set for a piece that the last straight drive pushes in front of the robot. */
-  readonly push?: {
-    readonly id: number;
-    /** Where that drive starts. */
-    readonly behind: Vec2;
-    /** Seconds that count as damage although the push is the purpose. */
-    readonly damage: number;
-  };
 }
 
 export interface Way {
@@ -95,8 +87,6 @@ export function* wayToGoal(
   for (const idea of ideasFrom(player)) {
     for (const goal of reachable) {
       if (goal.pick) add(candidates, idea, goal);
-      else if (goal.push)
-        for (const way of waysBehind(idea, goal.push.behind)) add(candidates, way, goal);
       else for (const way of waysToContainer(idea, goal)) add(candidates, way, goal);
     }
     if (candidates.size < pause) continue;
@@ -127,7 +117,6 @@ export function* wayToGoal(
     const leg = lastLeg(idea.end, goal);
     const quickest = idea.seconds + secondsFor(idea.end, leg, idea.leg).time;
     let cost = idea.cost + survey.costOf(idea.end, leg, idea.leg);
-    if (goal.push) cost -= goal.push.damage;
     if (goal.pick) cost += survey.crowded(endOf(idea.end, leg), goal.pick.hand, goal.pick.piece);
     if (cost + goal.extra >= least || cost - quickest > allowed) continue;
     least = cost + goal.extra;
@@ -164,14 +153,8 @@ export function* wayAside(player: Player): Keys<readonly Leg[] | null> {
 }
 
 /** Pieces can be reached from all sides, a container only from the front. */
-const isReachable = (survey: Survey, { spot: [x, z], reach, pick, push }: Goal): boolean =>
-  pick !== undefined ||
-  push !== undefined ||
-  survey.hasRoomAt({ x, z: z + reach, heading: TO_CONTAINERS });
-
-/** Forwards or backwards to the place from which a push starts, with one more turn at most. */
-const waysBehind = (idea: Idea, to: Vec2): Idea[] =>
-  (idea.before?.before ? [] : [true, false]).map((backwards) => longer(idea, { to, backwards }));
+const isReachable = (survey: Survey, { spot: [x, z], reach, pick }: Goal): boolean =>
+  pick !== undefined || survey.hasRoomAt({ x, z: z + reach, heading: TO_CONTAINERS });
 
 /** To a container the robot comes straight, if need be after one more turn in front of it. */
 function waysToContainer(idea: Idea, { spot: [x, z], reach }: Goal): Idea[] {
@@ -191,12 +174,6 @@ function add(candidates: Queue<Candidate>, idea: Idea, goal: Goal): void {
   const { time } = secondsFor(end, lastLeg(end, goal), leg);
   const last = time + goal.extra;
   candidates.push({ idea, goal, last, least: seconds + last });
-}
-
-/** All legs of a way, with the last straight drive to its goal. */
-export function toTheEnd({ goal, legs }: Way, start: Stand): Leg[] {
-  const [x, z] = legs.at(-1)?.to ?? [start.x, start.z];
-  return [...legs, lastLeg({ ...start, x, z }, goal)];
 }
 
 function lastLeg(from: Stand, { spot, reach }: Goal): Leg {
