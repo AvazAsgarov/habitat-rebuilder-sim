@@ -1,7 +1,7 @@
 /** Opens the page as somebody who has been here before. */
 import type { Page } from '@playwright/test';
-import { version } from '../../package.json';
-import type { BestRun } from '../../src/progress';
+import manifest from '../../package.json' with { type: 'json' };
+import type { BestRun } from '../../src/progress/best-runs';
 import type { SavedResult, Settings } from '../../src/progress/types';
 import { ROBOTS } from '../../src/robots';
 
@@ -54,6 +54,6 @@ export const bestRun = (modeId: string, value: number, change: Partial<BestRun> 
   stars: 3,
   mostStars: 3,
   date: '2027-01-02T10:00:00.000Z',
-  version,
+  version: manifest.version,
   ...change,
 });
