@@ -72,6 +72,12 @@ In the simulator you turn each one with the mouse and zoom in to its screws. The
 
 [The robots](docs/robots/robots.md) explains the numbers, the sizes and the limits.
 
+## The path
+
+Twelve steps lead from the first block to a win against the best bot. The yellow button on the home screen always starts the next one, and nothing is locked:
+
+![The page Path: twelve trees along a strip of blue tape. Five are finished, and the robot stands at the sixth](docs/media/path.jpg)
+
 ## Keys
 
 | Key | What it does |
