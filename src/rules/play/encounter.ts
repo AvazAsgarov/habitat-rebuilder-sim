@@ -106,12 +106,11 @@ function doesItself(encounter: Encounter, team: Team, from: number, to: number):
 }
 
 /**
- * The other robot is the only one to blame and drives on. In doubt it brings this one wherever the
- * two go now, even if this one's driver happens to press the same way.
+ * The other robot is to blame and drives on. In doubt it brings this one wherever the two go now,
+ * even if this one's driver happens to press the same way.
  */
 export const isShoved = (encounter: Encounter, team: Team): boolean =>
   isTouched(encounter) &&
-  encounter.parties[team].guiltySince === null &&
   encounter.parties[otherTeam(team)].guiltySince !== null &&
   drives(encounter, otherTeam(team));
 
