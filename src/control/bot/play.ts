@@ -92,7 +92,8 @@ export class Play {
       const failure = yield* this.move();
       guard.next();
       this.noWay = failure === 'no way' ? this.noWay + 1 : failure === null ? 0 : this.noWay;
-      if (failure === 'pushed') yield* escape.stepAside();
+      if (failure === 'broken') yield* escape.getRepaired();
+      else if (failure === 'pushed') yield* escape.stepAside();
       else if (failure === 'stuck' || this.noWay > HOPELESS) {
         this.noWay = 0;
         yield* escape.getFree();

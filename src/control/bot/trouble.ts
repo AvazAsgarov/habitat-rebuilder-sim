@@ -7,9 +7,9 @@ import type { Contact } from './contact';
 
 /**
  * Blocked: the other robot is in the way. Pushed: it leans on this one. Stuck: the motors run, but
- * the robot does not move.
+ * the robot does not move. Broken: a chain is off, or the hand holds nothing any more.
  */
-export type Trouble = 'blocked' | 'pushed' | 'stuck';
+export type Trouble = 'blocked' | 'pushed' | 'stuck' | 'broken';
 
 /** A robot that has moved less than this while a key was down is stuck. */
 const HARDLY = { metres: 0.012, turn: degrees(3), seconds: 1 } as const;
