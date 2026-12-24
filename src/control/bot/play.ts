@@ -20,6 +20,7 @@ import { decide, MANY, nextKind } from './plan';
 import { gapToRival } from './rival';
 import type { SkillLevel } from './skills';
 import { canTopOut, setDownOn, takeWith, type Stack } from './stacks';
+import { Survey } from './survey';
 import type { Trouble, TroubleWatch } from './trouble';
 import { wayAside, wayToGoal, type Goal } from './ways';
 
@@ -273,7 +274,8 @@ export class Play {
   private *wait(): Keys {
     if (this.player.own.toolPoint[2] < AT_TREES) yield* backOff(this.player, AWAY);
     yield* this.player.wait(Math.min(LONGEST_WAIT, LOOK_AGAIN * (1 + this.noWay)));
-    if (gapToRival(this.player) < IN_THE_WAY) yield* this.stepAside();
+    const isOut = new Survey(this.player).mayTrespass;
+    if (isOut || gapToRival(this.player) < IN_THE_WAY) yield* this.stepAside();
   }
 
   /** Makes room for the other robot and lets it pass. */

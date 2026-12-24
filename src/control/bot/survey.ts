@@ -15,6 +15,8 @@ const SMALL_TURN = degrees(1.5);
 
 /** Air that a planned way leaves between both robots, in metres. */
 const ROOM = 0.07;
+/** A turn on the spot is easier to judge than a long drive, so it may come closer. */
+const ROOM_TO_TURN = 0.045;
 /** So much more air makes it worth to drive off a robot that is closer than that. */
 const LEAVES = 0.03;
 /** Closer than this a turn would shove the other robot with a corner. */
@@ -49,8 +51,13 @@ export class Survey {
     const rival = rivalNear(player, Infinity);
     this.occupied = rival && rival.soon;
     this.gap = this.occupied ? gapBetween(outlineOf(player.own), this.occupied) : Infinity;
+    this.mayTrespass = this.isForbidden(stand);
+  }
+
+  /** A robot that stands here is over a line, on the bumper or against the plastic. */
+  isForbidden(stand: Stand): boolean {
     const still = { to: pointAhead(stand, 0.001), backwards: false };
-    this.mayTrespass = this.ground.costOf(stand, still).cost > FORBIDDEN;
+    return this.ground.costOf(stand, still).cost > FORBIDDEN;
   }
 
   /** Seconds for one leg, with damage. */
@@ -85,7 +92,8 @@ export class Survey {
     const samples = Math.ceil(Math.abs(angle) / degrees(20));
     for (let i = 1; i < samples && this.occupied; i++) {
       const stand = { ...from, heading: from.heading + (i / samples) * angle };
-      const room = isSame(from, this.here) ? clamp(this.gap, TOUCHES, ROOM) : ROOM;
+      const closest = isSame(from, this.here) ? this.gap : ROOM_TO_TURN;
+      const room = clamp(closest, TOUCHES, ROOM_TO_TURN);
       if (gapBetween(boxAt(this.box, stand), this.occupied) < room) return IMPOSSIBLE;
     }
     return this.damageOf(from, { to: pointAhead({ ...from, heading }, 0.001), backwards: false });
