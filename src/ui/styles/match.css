@@ -517,6 +517,11 @@
     grid-template-columns: 4.25rem 1fr;
   }
 
+  /* The longest card would reach the keys, and there this key has its name already. */
+  .card .card-again {
+    display: none;
+  }
+
   .match-bottom {
     inset: auto 0.5rem 0.5rem;
   }
