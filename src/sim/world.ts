@@ -192,8 +192,9 @@ export class PhysicsWorld implements World {
         ...this.pieceOutlines((other) => other !== piece),
         ...this.robots.map((robot) => robot.outline()),
       ];
-      const back = wayBack(this.setup.pieces[id]!.kind, piece.position, obstacles);
-      this.engine.place(piece, back);
+      const { kind } = this.setup.pieces[id]!;
+      const points = this.outlinePoints(id);
+      this.engine.place(piece, wayBack({ kind, now: piece.transform, points }, obstacles));
     });
   }
 
