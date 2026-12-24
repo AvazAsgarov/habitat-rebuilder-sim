@@ -23,7 +23,7 @@ const BILL_ID = 'result-bill';
 export interface ResultScreen {
   readonly element: HTMLElement;
   show(result: MatchResult, about: AboutResult): void;
-  /** The key that starts a drill again. It waits until the player could see how the run ended. */
+  /** The key that starts a drill again. After a run that counts it waits for the number and its stars. */
   restartByKey(): void;
   focus(): void;
 }
@@ -55,6 +55,7 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
   // Whoever has opened the bill once wants to see it after the next match as well.
   let wantsBill = false;
   let guardMs = GUARD_MS;
+  let hasNumber = false;
   const billButton = button('All points', () => {
     wantsBill = !wantsBill;
     showBill();
@@ -91,11 +92,13 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
           : soloResult(data, result, about);
       const { other, takesMs = COUNT_MS } = page;
       guardMs = Math.max(GUARD_MS, takesMs);
+      hasNumber = result.drill?.value !== null;
       const again = page.again ?? 'Play again';
       const playAgain = (): void => actions.restart();
       const change = (part: Partial<Settings>): void =>
         actions.changeSettings({ ...about.settings, ...part });
-      const done = stepDone(about, takesMs);
+      const isFirst = page.isStepFirst === true;
+      const done = stepDone(about, isFirst ? 0 : takesMs);
       const { now } = about;
       const robot = data.robots.find(({ id }) => id === result.robotId)!;
       const offer = done && offerOf(pathOf(now), data.modes, now.runs, robot);
@@ -103,7 +106,7 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
       goOn = offer
         ? () => {
             change(offer.change);
-            actions.start(offer.change.modeId);
+            actions.start(offer.change.modeId, offer.stepId);
           }
         : playAgain;
       const second = offer
@@ -114,8 +117,10 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
             playAgain();
           });
       main.replaceChildren(
-        ...page.story,
-        ...[done ?? page.advice].filter((item) => item !== null),
+        ...page.title,
+        ...(done && isFirst ? [done, ...page.story] : [...page.story, done ?? page.advice]).filter(
+          (item) => item !== null,
+        ),
         el(
           'div',
           { class: 'menu' },
@@ -129,7 +134,7 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
       main.scrollTop = 0;
     },
     restartByKey() {
-      if (!guard.isArmed()) actions.restart();
+      if (!hasNumber || !guard.isArmed()) actions.restart();
     },
     focus() {
       guard.arm(guardMs);

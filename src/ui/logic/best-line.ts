@@ -32,5 +32,7 @@ export function bestLine(
     return played > 0 ? { title: `Won ${won} of ${played}`, detail: '' } : null;
   }
   const best = bestResult(results, { ...settings, modeId });
-  return best && { title: `Best ${formatPoints(best.total)}`, detail: conditionsOf(best) };
+  // A first try often ends below zero. That is nothing to beat, and no way to greet a beginner.
+  if (!best || best.total <= 0) return null;
+  return { title: `Best ${formatPoints(best.total)}`, detail: conditionsOf(best) };
 }

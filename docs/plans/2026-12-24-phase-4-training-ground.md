@@ -46,7 +46,7 @@ The learner beat a Rookie in 47 of 48 runs, and a Regular in 2 of 18. Against a 
 | What happens to best runs of an older version? | They stay visible and say so, until the first run of this version that counts | Another physics is another race |
 | How are stars given? | From fixed targets per drill and robot, set with the autopilot: one star a learner reaches, three only with practice | Targets that nobody measured are guesses |
 | At which speed are the stars measured? | Calm | Easy starts with it, and three stars have to be possible there. Whoever drives at Normal or Full gets the stars of the ramp run sooner |
-| How does a player know that a step is done? | It follows from the saved results and best runs. Nothing else is stored. The result compares the path before and after, and says so at once | Whoever played before there was a path finds what was already reached |
+| How does a player know that a step is done? | It follows from the saved results and best runs. A block or a tree also counts at the moment it stands, in a match that was started for it: the match says so, and the browser keeps it. The result compares the path before and after | Whoever played before there was a path finds what was already reached. And what the game has called done may not be undone by a block that falls later |
 | Is anything locked? | No. The path recommends the next step, every mode stays open | Students come with different experience |
 
 ## The learning path
@@ -55,15 +55,15 @@ Twelve steps, four in a row on the map. Each row has its own theme: what every r
 
 | Step | Where | Done with | Why it stands here |
 |---|---|---|---|
-| Place a block | Solo match | 1 block that stands at the end, in any mode | A quick success. A match ends by itself and always has a result, and a first star in a drill needs practice |
+| Place a block | Solo match | 1 block that stands at the end, in any mode, or at any moment of a match for this step | A quick success. A match ends by itself and always has a result, and a first star in a drill needs practice |
 | Get over the bumper | Ramp run | 1 star | Every piece has to come across |
 | Place without a touch | Precision | 1 star | Before the first tree, because a touch costs 20 points |
-| Finish a tree | Solo match | 1 tree, in any mode | The first three steps in one |
+| Finish a tree | Solo match | The same with 1 tree | The first three steps in one |
 | Play without a penalty | Solo match | A whole match with a tree and no penalty | One of the worst penalties costs more than two trees |
 | Collect before a rival | Nursery rush, against Rookie | 1 star | The first meeting is short |
 | Beat Rookie | Full match | More points in a whole match | The same bot for three minutes |
 | Two stars in every drill | The drill where one is missing | 2 stars | The next bot makes few mistakes |
-| Three trees in one match | Solo match | 3 trees in the time of a match | Now the plan of the trips counts |
+| Three trees in one match | Solo match | 3 trees in the time of a match, counted the same way | Now the plan of the trips counts |
 | Beat Regular | Full match | More points in a whole match | |
 | Three stars in every drill | The drill where one is missing | 3 stars | Champion is fast and exact |
 | Beat Champion | Full match | More points in a whole match | The hardest opponent comes last |
@@ -110,7 +110,7 @@ Fixed before the work is split, in `src/modes/drill.ts`, `src/modes/types.ts`, `
 
 | Situation | Expected |
 |---|---|
-| Restarting quickly many times | The drill starts again at once, nothing is left over |
+| Restarting quickly many times | The drill starts again and nothing is left over. After a run that counts, the key waits until the stars are counted |
 | Changing the robot | Best value, ghost and targets belong to that robot |
 | Dropping the last piece of a drill | The drill says so and offers a restart instead of waiting forever |
 | A new version changes the physics | Old best runs say which version they come from |

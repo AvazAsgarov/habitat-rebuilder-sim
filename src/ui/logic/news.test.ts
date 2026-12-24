@@ -20,6 +20,14 @@ test('what the player lost comes first, then the clock, the lead and the bot', (
   expect(kinds(line('lead', 'last-seconds'))).toEqual(['last-seconds', 'lead']);
 });
 
+test('a step of the path that is done comes before everything else', () => {
+  expect(kinds(line('own-loss', 'last-seconds', 'step'))).toEqual([
+    'step',
+    'own-loss',
+    'last-seconds',
+  ]);
+});
+
 test('the costliest loss is read first and never dropped', () => {
   const waiting = losses(-50, -50, -20, -140, -300).reduce<News[]>(queueUp, []);
   expect(waiting.map(({ points }) => points)).toEqual([-300, -140, -50]);

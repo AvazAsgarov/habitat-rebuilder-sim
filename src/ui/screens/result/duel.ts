@@ -49,7 +49,7 @@ export function duelResult(
   const skill = stopped ? null : otherLevel(opponent.skill, ending, outcome.margin, treeValue);
 
   return {
-    story: [
+    title: [
       el('h1', { id: TITLE_ID, class: stopped ? '' : 'is-ending' }, title),
       ownWarning(own),
       el(
@@ -60,6 +60,8 @@ export function duelResult(
         el('strong', {}, robotName(data, opponent.robotId)),
         '.',
       ),
+    ].filter((item) => item !== null),
+    story: [
       finalScores(result, opponent, stopped ? null : outcome.winner),
       hitsNote(result),
       ...(stopped ? [adviceSection(NO_WINNER)] : why(result, outcome, about)),

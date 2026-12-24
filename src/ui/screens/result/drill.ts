@@ -1,6 +1,6 @@
 /** The result of a drill: the one number it is about, the stars, the best run, and what to do better. */
 import type { DrillResult, MatchResult, ModeDefinition } from '../../../modes/types';
-import { compareRuns, targetText } from '../../logic/drill';
+import { compareRuns, nextStar } from '../../logic/drill';
 import { formatMeasure } from '../../logic/format';
 import { pageKey } from '../../logic/key-names';
 import { withHelp } from '../../logic/names';
@@ -23,13 +23,12 @@ export function drillResult(
   { saved, bestRun }: AboutResult,
 ): ResultPage {
   const { robotId, level } = result;
-  const { measure, targets } = drill!;
+  const { measure } = drill!;
   const { unit } = measure;
-  const next = [...targets(robotId)][stars];
   const verdict = bestRun && compareRuns(value, bestRun, measure);
 
   return {
-    story: [
+    title: [
       el('h1', { id: TITLE_ID }, title),
       el(
         'p',
@@ -37,6 +36,8 @@ export function drillResult(
         el('strong', {}, robotName(data, robotId)),
         ` ${withHelp(level)}`,
       ),
+    ],
+    story: [
       el(
         'div',
         { id: SCORE_ID, class: 'drill-score' },
@@ -57,13 +58,13 @@ export function drillResult(
       hitsNote(result),
       savedNote(saved),
     ].filter((item) => item !== null),
-    advice:
-      next === undefined
-        ? adviceSection({
-            title: 'All three stars',
-            text: `Now beat ${formatMeasure(verdict?.toBeat ?? value!, unit)} ${unit}.`,
-          })
-        : adviceSection({ title: 'Next star', text: targetText(next, measure) }),
+    advice: adviceSection(
+      nextStar(drill!, robotId, {
+        stars,
+        mostStars: bestRun?.mostStars ?? 0,
+        toBeat: verdict?.toBeat ?? value ?? 0,
+      }),
+    ),
     bill: null,
     takesMs: value === null || reducedMotion() ? 0 : COUNT_MS + (stars + 1) * STAR_MS,
     again: el('span', { class: 'again' }, 'Again', keycaps([pageKey('again')])),

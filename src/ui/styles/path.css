@@ -257,6 +257,11 @@
 }
 
 @media (max-height: 560px) {
+  /* Room for the chosen name between the nearest row and the card. */
+  .path-map {
+    margin-bottom: 2rem;
+  }
+
   .stop:not(:has(:checked)) .stop-name {
     display: none;
   }
