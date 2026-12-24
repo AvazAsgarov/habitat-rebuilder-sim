@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { Pace } from '../control/types';
 import {
   DEFAULT_SETTINGS,
   bestResult,
@@ -33,6 +34,7 @@ const match = (total: number, change: Partial<FinishedMatch> = {}): FinishedMatc
   modeId: 'solo-match',
   robotId: 'class-bot-plus',
   level: 'easy',
+  pace: 'calm',
   treeValue: 140,
   seconds: 180,
   score: { total, earned: total + 70, endPenalties: -20, playPenalties: -50, trees: 1 },
@@ -139,14 +141,24 @@ describe('a hint is shown until the player has used it', () => {
 });
 
 describe('results', () => {
-  test('remember the speed, and those from before there was one are kept', () => {
-    saveResult(match(100, { pace: 'full' }));
-    expect(loadResults()[0]!.pace).toBe('full');
-    saveResult(match(200));
-    expect(loadResults().map(({ total, pace }) => [total, pace])).toEqual([
-      [200, undefined],
+  test('results from before there were speeds load, and count as played at full speed', () => {
+    saveResult(match(100));
+    editStored((stored) => delete (stored.data as Record<string, unknown>[])[0]!.pace);
+    const results = saveResult(match(50));
+    expect(results.map(({ total, pace }) => [total, pace])).toEqual([
+      [50, 'calm'],
       [100, 'full'],
     ]);
+    expect(bestResult(results, { ...results[0]!, pace: 'full' })?.total).toBe(100);
+  });
+
+  test('every speed has its own best score, also in a full list', () => {
+    saveResult(match(400, { pace: 'full' }));
+    saveResult(match(300, { pace: 'normal' }));
+    for (let total = 0; total < 250; total++) saveResult(match(total));
+    const results = loadResults();
+    const best = (pace: Pace) => bestResult(results, { ...results[0]!, pace })?.total;
+    expect([best('calm'), best('normal'), best('full')]).toEqual([249, 300, 400]);
   });
 
   test('a finished match is kept, newest first', () => {
@@ -159,6 +171,7 @@ describe('results', () => {
       modeId: 'solo-match',
       robotId: 'class-bot-plus',
       level: 'easy',
+      pace: 'calm',
       treeValue: 140,
       seconds: 180,
       total: 100,
@@ -181,7 +194,7 @@ describe('results', () => {
       '"robotId":"class-bot-plus","level":"easy","treeValue":140,"seconds":180,"total":-20,' +
       '"earned":130,"penalties":-150,"trees":0}]}';
     storage.setItem('habitat-rebuilder:results', old);
-    expect(loadResults()).toMatchObject([{ total: -20, earned: 130 }]);
+    expect(loadResults()).toMatchObject([{ total: -20, earned: 130, pace: 'full' }]);
     expect(loadResults()[0]).not.toHaveProperty('opponent');
     expect(saveResult(match(50))).toHaveLength(2);
   });
@@ -288,7 +301,7 @@ describe('results', () => {
     saveResult(match(-50));
     const results = loadResults();
     const best = (modeId: string, robotId: string, treeValue: 90 | 140) =>
-      bestResult(results, { modeId, robotId, treeValue })?.total;
+      bestResult(results, { modeId, robotId, pace: 'calm', treeValue })?.total;
     expect(best('solo-match', 'class-bot-plus', 140)).toBe(250);
     expect(best('solo-match', 'class-bot-plus', 90)).toBe(300);
     expect(best('solo-match', 'tree-lifter', 140)).toBe(500);

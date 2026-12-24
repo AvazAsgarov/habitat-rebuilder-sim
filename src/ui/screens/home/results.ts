@@ -1,5 +1,5 @@
 /** The results page: the best score of every robot in every mode, and the last matches. */
-import { bestResult } from '../../../progress';
+import { PACES, bestResult } from '../../../progress';
 import type { SavedResult, Settings } from '../../../progress/types';
 import { formatDate, formatPoints } from '../../logic/format';
 import { LEVEL_NAMES, PACE_NAMES } from '../../logic/names';
@@ -67,9 +67,7 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
   }
 
   const conditions = ({ modeId, level, pace }: SavedResult): string =>
-    [modeName(modeId), LEVEL_NAMES[level], pace && `${PACE_NAMES[pace]} speed`]
-      .filter(Boolean)
-      .join(', ');
+    `${modeName(modeId)}, ${LEVEL_NAMES[level]}, ${PACE_NAMES[pace]} speed`;
 
   const matchRow = (result: SavedResult): HTMLElement =>
     el(
@@ -108,15 +106,21 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
       filled.hidden = none;
       empty.hidden = !none;
       remove.show(!none);
-      const played = modes.flatMap((mode) => {
+      const contests = modes.flatMap((mode) => PACES.map((pace) => ({ mode, pace })));
+      const played = contests.flatMap(({ mode, pace }) => {
         const scores = robots.map((robot) =>
-          bestResult(results, { modeId: mode.id, robotId: robot.id, treeValue }),
+          bestResult(results, { modeId: mode.id, robotId: robot.id, pace, treeValue }),
         );
-        return scores.some((score) => score) ? { mode, scores } : [];
+        return scores.some((score) => score) ? { mode, pace, scores } : [];
       });
       bests.replaceChildren(
-        ...played.map(({ mode, scores }) =>
-          el('tr', {}, el('th', { scope: 'row' }, mode.title), ...scores.map(scoreCell)),
+        ...played.map(({ mode, pace, scores }) =>
+          el(
+            'tr',
+            {},
+            el('th', { scope: 'row' }, mode.title, el('small', {}, ` ${PACE_NAMES[pace]} speed`)),
+            ...scores.map(scoreCell),
+          ),
         ),
       );
       bestTable.hidden = played.length === 0;

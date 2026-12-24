@@ -55,6 +55,11 @@
   font-size: 1.75rem;
 }
 
+.bests th small {
+  display: block;
+  font-weight: 500;
+}
+
 .bests small {
   color: var(--ink-soft);
   font-size: 0.875rem;

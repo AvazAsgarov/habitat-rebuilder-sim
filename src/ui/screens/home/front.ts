@@ -79,13 +79,19 @@ export function createFront(
       opponent.element.hidden = !mode.opponent;
       opponent.show(settings);
       level.set(settings.level);
-      speed.textContent = `${PACE_NAMES[paceOf(settings)]} speed`;
+      const pace = paceOf(settings);
+      speed.textContent = `${PACE_NAMES[pace]} speed`;
       if (mode.opponent) {
         const { played, won } = recordAgainst(results, settings.botSkill);
         best.textContent = played === 0 ? '' : `Won ${won} of ${played}`;
         return;
       }
-      const record = bestResult(results, { ...settings, robotId: robot.id, modeId: mode.id });
+      const record = bestResult(results, {
+        modeId: mode.id,
+        robotId: robot.id,
+        pace,
+        treeValue: settings.treeValue,
+      });
       best.textContent = record
         ? `Best ${formatPoints(record.total)} (${LEVEL_NAMES[record.level]})`
         : '';

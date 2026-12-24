@@ -99,7 +99,7 @@ test('the pause menu shows the steps of the robot in the match', async ({ page }
   );
 });
 
-test('every best score stands under its own robot, with the help it was reached with', async ({
+test('every best score stands under its own robot, with its help and its speed', async ({
   page,
 }) => {
   await visitWith(page, {
@@ -110,6 +110,7 @@ test('every best score stands under its own robot, with the help it was reached 
       result(220, { robotId: treeLifter!.id, level: 'hard' }),
       result(900, { robotId: treeLifter!.id, treeValue: 90 }),
       result(330, { robotId: rollerTube!.id, modeId: 'free-practice', level: 'medium' }),
+      result(500, { pace: 'full' }),
     ],
   });
   const best = page.getByRole('region', { name: 'Play' }).locator('.best');
@@ -121,7 +122,8 @@ test('every best score stands under its own robot, with the help it was reached 
 
   await open(page, 'Results');
   const cells = (mode: string) => page.getByRole('row', { name: mode }).first().getByRole('cell');
-  await expect(cells('Solo match')).toHaveText(['110Easy', '220Hard', 'Not yet']);
+  await expect(cells('Solo match Calm')).toHaveText(['110Easy', '220Hard', 'Not yet']);
+  await expect(cells('Solo match Full')).toHaveText(['500Easy', 'Not yet', 'Not yet']);
   await expect(cells('Free practice')).toHaveText(['Not yet', 'Not yet', '330Medium']);
 });
 

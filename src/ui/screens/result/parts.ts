@@ -29,10 +29,11 @@ export const matchSeconds = ({ modes }: UiData, { modeId }: MatchResult): number
 export const robotName = ({ robots }: UiData, robotId: string): string =>
   robots.find(({ id }) => id === robotId)?.name ?? robotId;
 
-/** What a score is compared with: matches in the same mode, with the same robot and tree value. */
+/** What a score is compared with: matches in the same mode, with the same robot, speed and tree value. */
 export const contestOf = (data: UiData, result: MatchResult): Compared => ({
   mode: data.modes.find(({ id }) => id === result.modeId)?.title ?? result.modeId,
   robot: robotName(data, result.robotId),
+  pace: result.pace,
   treeValue: result.treeValue,
 });
 

@@ -1,4 +1,5 @@
 import { BOT_SKILLS } from '../control/bot';
+import type { Pace } from '../control/types';
 import type { TeamScore } from '../rules/types';
 import { MATCH_SECONDS } from '../spec/rules';
 import { LEVELS, PACES, TREE_VALUES, isOneOf } from './choices';
@@ -19,10 +20,14 @@ export interface FinishedMatch extends Pick<
   };
 }
 
+/** Before version 0.3 every robot drove at full speed, and no result said so. */
+const withPace = (stored: unknown): unknown =>
+  isRecord(stored) ? { pace: 'full' satisfies Pace, ...stored } : stored;
+
 /** All kept results, newest first. */
 export function loadResults(): SavedResult[] {
   const stored = read(NAME);
-  return Array.isArray(stored) ? stored.filter(isResult) : [];
+  return Array.isArray(stored) ? stored.map(withPace).filter(isResult) : [];
 }
 
 /**
@@ -41,7 +46,7 @@ export function saveResult(
     modeId,
     robotId,
     level,
-    ...(pace && { pace }),
+    pace,
     treeValue,
     seconds,
     total: score.total,
@@ -101,17 +106,20 @@ export const wasStopped = (match: {
 }): boolean => match.opponent !== undefined && match.seconds < MATCH_SECONDS;
 
 /** What two matches must have in common before their scores can be compared. */
-export type Contest = Pick<SavedResult, 'modeId' | 'robotId' | 'treeValue'>;
+export type Contest = Pick<SavedResult, 'modeId' | 'robotId' | 'pace' | 'treeValue'>;
 
-/** The highest score with this robot in this mode. */
+/** The highest score with this robot in this mode, at this speed. */
 export function bestResult(
   results: readonly SavedResult[],
-  { modeId, robotId, treeValue }: Contest,
+  { modeId, robotId, pace, treeValue }: Contest,
 ): SavedResult | null {
   let best: SavedResult | null = null;
   for (const result of results) {
     const same =
-      result.modeId === modeId && result.robotId === robotId && result.treeValue === treeValue;
+      result.modeId === modeId &&
+      result.robotId === robotId &&
+      result.pace === pace &&
+      result.treeValue === treeValue;
     if (!same || wasStopped(result)) continue;
     if (!best || result.total > best.total) best = result;
   }
@@ -128,7 +136,7 @@ function isResult(value: unknown): value is SavedResult {
     !Number.isNaN(Date.parse(date as string)) &&
     [seconds, total, earned, penalties, trees].every(Number.isFinite) &&
     isOneOf(LEVELS, level) &&
-    (pace === undefined || isOneOf(PACES, pace)) &&
+    isOneOf(PACES, pace) &&
     isOneOf(TREE_VALUES, treeValue)
   );
 }

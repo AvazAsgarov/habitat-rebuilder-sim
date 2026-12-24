@@ -29,8 +29,8 @@ export interface SavedResult {
   readonly modeId: string;
   readonly robotId: string;
   readonly level: AssistLevel;
-  /** The fastest one that the player used. Results from before version 0.3 do not know it. */
-  readonly pace?: Pace;
+  /** The fastest one that the player used. */
+  readonly pace: Pace;
   readonly treeValue: TreeValue;
   readonly seconds: number;
   readonly total: number;
