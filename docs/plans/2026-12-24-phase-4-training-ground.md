@@ -8,15 +8,14 @@
 
 ## Where it stands
 
-Three drills work from start to result: **Precision**, **Ramp run** and **Nursery rush** ([#69](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/69)). A student can choose them on the home screen, play them with every robot, and sees the number, the stars and what to do better. The best run of each is kept.
+Three drills work from start to result: **Precision**, **Ramp run** and **Nursery rush** ([#69](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/69)). A student can choose them on the home screen, play them with every robot, race against the own best run, start again with `Backspace`, and see the number, the stars and what to do better.
 
 Still missing, in this order:
 
-1. **The match display does not know drills** (task 4). It shows points and penalties. `SessionStatus.drill` already has the task in one sentence, the steps done and the number so far.
-2. **Nothing is drawn on the field** (task 5, [#14](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/14)): no start line, no turn line, no rulers. `DrillStatus.marks` already has them all with their places. Without the lines nobody can know where the ramp run turns, so this comes before any release. `GameView.setGhost` gets the best run at the start of a drill, but draws nothing yet.
-3. **The page "Results" lists a drill with 0 points** (task 4). The saved result has the number and the stars in `drill`, and `src/progress/best-runs.ts` has the best runs.
-4. **Learning path** (task 4, [#13](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/13)). It has not been started.
-5. **A review by somebody who did not build the drills**, and a real beginner who tries them.
+1. **Nothing is drawn on the field** (task 5, [#14](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/14)): no start line, no turn line, no rulers. `DrillStatus.marks` already has them all with their places. Without the lines nobody can know where the ramp run turns, so this comes before any release. `GameView.setGhost` gets the best run at the start of a drill, but draws nothing yet.
+2. **The page "Results" lists a drill with 0 points** (task 4). The saved result has the number and the stars in `drill`, and `src/progress/best-runs.ts` has the best runs.
+3. **Learning path** (task 4, [#13](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/13)). It has not been started.
+4. **A review by somebody who did not build the drills**, and a real beginner who tries them.
 
 After every change of the physics or of the way a robot drives, push a branch named `measure-drills/anything` and copy the finished numbers into `src/modes/measured-drills.json`. The stars follow by themselves. The present ones come from 4 exact and 16 learner runs for each robot, measured on 24 December with version 0.3 as it was at 22:00. Measure once more when version 0.3 is finished.
 
@@ -69,7 +68,7 @@ Fixed before the work is split, in `src/modes/drill.ts`, `src/modes/types.ts`, `
 1. **Precision placement**, on the screen "Precision" (`src/modes/precision`), done: pieces wait next to the containers, every placement is measured, a second tree in the container makes it tight.
 2. **Ramp run and ghost** (`src/modes/ramp-run`), done but for the picture of the ghost: the full load over the bumper and back against the clock and the own best run.
 3. **Nursery rush** (`src/modes/nursery-rush`), done: a full set of pieces before the rival has one.
-4. **Learning path** (`src/progress/path.ts`, `src/ui`): the skills in order, stars, the next step, drill displays and drill results. The result page of a drill is done.
+4. **Learning path** (`src/progress/path.ts`, `src/ui`): the skills in order, stars, the next step, drill displays and drill results. The match display, the pause menu and the result of a drill are done.
 5. **The picture** (`src/render`): rulers in millimetres at the container, start and finish on the mat, the ghost, marks that show the goal.
 6. **Documents, site, release v0.4.0.**
 

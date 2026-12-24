@@ -1,4 +1,4 @@
-/** Three stars, some of them filled. */
+/** Stars as outlines, with a filled one on top of each that is earned. */
 import { el } from './dom';
 import { icon } from './icons';
 
@@ -7,6 +7,11 @@ export const starRow = (stars: number, label: string, of = 3): HTMLElement =>
     'span',
     { class: 'stars', role: 'img', 'aria-label': label },
     ...Array.from({ length: of }, (_, index) =>
-      el('span', { class: index < stars ? 'is-earned' : '' }, icon('star')),
+      el(
+        'span',
+        {},
+        icon('star'),
+        index < stars ? el('span', { class: 'is-earned' }, icon('star')) : null,
+      ),
     ),
   );

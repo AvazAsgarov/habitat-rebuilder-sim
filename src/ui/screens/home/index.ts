@@ -162,9 +162,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
 
   function refresh(): void {
     const robot = data.robots.find(({ id }) => id === settings.robotId) ?? data.robots[0]!;
-    const path = pathOf({ results, runs }).filter(({ skill }) =>
-      skill.modeIds.every((id) => data.modes.some((mode) => mode.id === id)),
-    );
+    const path = pathOf({ results, runs });
     const state = { settings, robot, mode: modeOf(settings), results, runs, path };
     front.show(state);
     pathPage.show(state);

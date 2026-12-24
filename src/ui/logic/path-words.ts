@@ -4,6 +4,7 @@ import { nextStep, type BestRun, type Skill, type Step } from '../../progress';
 import type { Settings } from '../../progress/types';
 import type { RobotDefinition } from '../../robots/types';
 import { MATCH_SECONDS } from '../../spec/rules';
+import { targetText } from './drill';
 import { drillRecord } from './drill-record';
 import { formatMeasure } from './format';
 import { SKILL_NAMES } from './names';
@@ -17,8 +18,7 @@ export function goalOf(
   switch (target.kind) {
     case 'stars': {
       const { measure, targets } = drill!;
-      const limit = measure.better === 'lower' ? 'less' : 'more';
-      return `${measure.label} ${targets(robotId)[target.stars - 1]} ${measure.unit} or ${limit}`;
+      return `${measure.label} ${targetText(targets(robotId)[target.stars - 1]!, measure)}`;
     }
     case 'block':
       return '1 block in a container';

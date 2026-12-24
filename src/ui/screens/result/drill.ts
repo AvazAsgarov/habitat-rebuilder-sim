@@ -1,23 +1,32 @@
-/** The result of a drill: the one number it is about, the stars, and what to do better. */
-import type { Measure } from '../../../modes';
+/** The result of a drill: the one number it is about, the stars, the best run, and what to do better. */
 import type { DrillResult, MatchResult, ModeDefinition } from '../../../modes/types';
+import { compareRuns, targetText } from '../../logic/drill';
 import { formatMeasure } from '../../logic/format';
+import { pageKey } from '../../logic/key-names';
 import { withHelp } from '../../logic/names';
-import { el } from '../../parts/dom';
-import { icon } from '../../parts/icons';
+import { countUp } from '../../parts/count-up';
+import { el, reducedMotion } from '../../parts/dom';
+import { keycaps } from '../../parts/keycaps';
+import { starRow } from '../../parts/stars';
 import type { AboutResult, UiData } from '../../types';
 import { SCORE_ID, TITLE_ID, type ResultPage } from './page';
 import { adviceSection, robotName, savedNote } from './parts';
+
+/** Counting the number, and from one star to the next. The animations are in drill-result.css. */
+const COUNT_MS = 900;
+const STAR_MS = 250;
 
 export function drillResult(
   data: UiData,
   { robotId, level }: MatchResult,
   { value, stars, because }: DrillResult,
   { title, drill }: ModeDefinition,
-  { saved }: AboutResult,
+  { saved, bestRun }: AboutResult,
 ): ResultPage {
   const { measure, targets } = drill!;
+  const { unit } = measure;
   const next = [...targets(robotId)][stars];
+  const verdict = bestRun && compareRuns(value, bestRun, measure);
 
   return {
     story: [
@@ -30,36 +39,31 @@ export function drillResult(
       ),
       el(
         'div',
-        { id: SCORE_ID },
+        { id: SCORE_ID, class: 'drill-score' },
+        // Without a number the reason is the news.
         value === null
-          ? null
+          ? el('p', { class: 'drill-failed' }, because)
           : el(
               'p',
               { class: 'total' },
-              el('strong', {}, formatMeasure(value, measure.unit)),
+              countUp(value, (number) => formatMeasure(number, unit)),
               ' ',
-              el('span', {}, measure.unit === 's' ? 'seconds' : 'mm'),
+              el('span', {}, unit === 's' ? 'seconds' : 'mm'),
             ),
-        starRow(stars),
+        starRow(stars, `${stars} of 3 stars`),
       ),
-      el('p', { class: 'compare' }, because),
+      verdict && el('p', { class: verdict.isBest ? 'compare is-best' : 'compare' }, verdict.text),
+      value === null ? null : el('p', { class: 'drill-tip' }, because),
       savedNote(saved),
       next === undefined
-        ? adviceSection({ title: 'All three stars', text: 'Now beat yourself.' })
-        : adviceSection({ title: 'Next star', text: `${measure.label}: ${target(next, measure)}` }),
+        ? adviceSection({
+            title: 'All three stars',
+            text: `Now beat ${formatMeasure(verdict?.toBeat ?? value!, unit)} ${unit}.`,
+          })
+        : adviceSection({ title: 'Next star', text: targetText(next, measure) }),
     ].filter((item) => item !== null),
     bill: null,
+    takesMs: value === null || reducedMotion() ? 0 : COUNT_MS + (stars + 1) * STAR_MS,
+    again: el('span', { class: 'again' }, 'Again', keycaps([pageKey('again')])),
   };
 }
-
-const target = (value: number, { unit, better }: Measure): string =>
-  `${value} ${unit} or ${better === 'lower' ? 'less' : 'more'}`;
-
-const starRow = (stars: number): HTMLElement =>
-  el(
-    'span',
-    { class: 'stars', role: 'img', 'aria-label': `${stars} of 3 stars` },
-    ...[1, 2, 3].map((star) =>
-      el('span', { class: star <= stars ? 'is-earned' : '' }, icon('star')),
-    ),
-  );

@@ -13,7 +13,9 @@ Short drills that train one skill and show it as one number.
 - Nursery rush: bring two blocks and a cone home before the bot does. It plays on the level that you choose.
 - Your best run of every drill is kept for each robot and each robot speed. After an update it says from which version it is, until you drive a new one.
 - One to three stars for every drill and robot. They come from runs of the automatic driver: a learner reaches one, and three need practice.
-- A drill ends with its number, its stars and what to do better, not with points.
+- The display of a drill shows what to do now, your steps, the one number, the stars you can still get, and how far you are ahead of or behind your best run. Points and trees stay away. A penalty still shows.
+- `Backspace` starts a drill again, during the run and on its result.
+- A drill ends with its number, its stars, your best run, what to do better and the next target.
 - The home screen shows matches on the left and drills on the right, and says more only about the chosen one.
 
 **For contributors**
