@@ -26,7 +26,7 @@ export interface GameView {
   /** Latest positions. Drawing blends between the last two, so call it once per new frame. */
   push(scene: SceneFrame, status: SessionStatus, atMs: number): void;
   /** Slow camera move over a filled field, behind the menu. */
-  showIdle(): void;
+  showIdle(robotId: string): void;
   setOptions(options: ViewOptions): void;
   /** Draws one picture; call it from requestAnimationFrame. */
   render(nowMs: number): void;

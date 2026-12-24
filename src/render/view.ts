@@ -155,8 +155,8 @@ export class View implements GameView {
     this.rigMode = this.options.camera;
   }
 
-  showIdle(): void {
-    const { setup, frame } = idleStage();
+  showIdle(robotId: string): void {
+    const { setup, frame } = idleStage(robotId);
     this.idle = true;
     this.build(setup, setup.robots[0]!.team);
     this.blender.push(frame, 0);

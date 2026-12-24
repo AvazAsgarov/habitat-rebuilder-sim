@@ -119,7 +119,7 @@ export class Game implements UiActions {
 
   private goHome(): void {
     this.screen = 'home';
-    this.view.showIdle();
+    this.view.showIdle(this.settings.robotId);
     this.ui.showHome(this.settings, this.results);
   }
 
