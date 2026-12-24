@@ -148,6 +148,19 @@ describe('by hand', () => {
     expect(playback.time).toBeCloseTo(20);
   });
 
+  test('a decision between two pictures is never stepped over', () => {
+    const decision = 20 + 1 / 120;
+    const playback = new Playback(WHOLE);
+    playback.show(clip(decision));
+    watch(playback);
+    for (const away of [1, -1] as const) {
+      playback.step(away);
+      expect(playback.time).not.toBeCloseTo(decision, 3);
+      playback.step(away === 1 ? -1 : 1);
+      expect(playback.time).toBe(decision);
+    }
+  });
+
   test('from a decision between two pictures it goes to the nearest one', () => {
     const playback = new Playback(WHOLE);
     playback.seek(20 + 1 / 120);

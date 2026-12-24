@@ -67,14 +67,17 @@ export class Playback {
     if (this.scene && (this.at < this.scene.from || this.at > this.scene.to)) this.scene = null;
   }
 
-  /** One picture on or back. */
+  /** One picture on or back. The decision may lie between two of them, and no step jumps over it. */
   step(direction: 1 | -1): void {
     const shown = this.at * PICTURES;
-    const next =
+    const picture =
       direction > 0
         ? Math.floor(shown + SMALL * PICTURES) + 1
         : Math.ceil(shown - SMALL * PICTURES) - 1;
-    this.seek(next / PICTURES);
+    const next = picture / PICTURES;
+    const decision = this.scene?.time ?? this.at;
+    const isAhead = (decision - this.at) * direction > SMALL;
+    this.seek(isAhead && (next - decision) * direction > 0 ? decision : next);
   }
 
   /** Lets time pass. It never runs over the decision of a scene, nor over its end. */
