@@ -164,7 +164,7 @@ export class AimGuide {
     // The last centimetre needs no guide: the hand itself hides the ring.
     const open = Math.min(1, Math.max(0, (from[1] - to[1] - 0.004) / 0.02));
     this.clear.value = 0.95 * open;
-    this.faint.value = 0.2 * open;
+    this.faint.value = 0.5 * open;
     this.line.visible = open > 0;
   }
 
