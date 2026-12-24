@@ -61,8 +61,6 @@ export interface Take {
   /** How long the shutter is open, as a share of the time between two pictures. */
   readonly shutter?: number;
   readonly exposures?: number;
-  /** Keeps only every so many pictures. A loop in the README shows 20 a second, so 3 is enough. */
-  readonly every?: number;
   /** Style rules for this film only, for example to hide the key help. */
   readonly css?: string;
 }
@@ -274,7 +272,6 @@ const film = {
     return {
       pictures: Math.round(take.seconds * FPS),
       display: Boolean(take.display || take.keys),
-      every: take.every ?? 1,
     };
   },
 

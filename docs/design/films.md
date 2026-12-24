@@ -10,7 +10,7 @@ This takes about an hour. You need Google Chrome, a graphics card and [ffmpeg](h
 
 ## What is real
 
-Every film shows real matches: the same physics, the same referee and the same drawings as in the simulator. The robots are driven by the automatic driver, by bots, or by keys that somebody wrote down. Only the camera belongs to the film. Slow motion and time lapse are used, and the clock on the scoreboard always tells the true time of the match.
+Every film shows real matches: the same physics, the same referee and the same drawings as in the simulator. The robots are driven by the automatic driver, by bots, or by keys that somebody wrote down. In the match of the trailer a bot sits in the seat of the player too, and takes a rest after each tree, as people do. Only the camera belongs to the film. Slow motion and time lapse are used, and the clock on the scoreboard always tells the true time of the match.
 
 ## How a picture is made
 
@@ -34,4 +34,4 @@ A take says which match, from when, how long, and where the camera is. Write the
 
 ## Why loops in the README
 
-GitHub removes `autoplay` from a video, so a film there waits as a gray box for a click. An animated WebP starts by itself. A film as a file of a release does not help either: the browser saves it instead of playing it. So the README shows loops, and the trailer and the tutorial lead to the whole film on our site. People who asked their computer for less motion see a still picture.
+GitHub removes `autoplay` from a video, so a film there waits as a gray box for a click. An animated WebP starts by itself, with all 60 pictures a second. It gets large, so a loop is short: under 8 MB, or people with a slow line wait too long. A film as a file of a release does not help either: the browser saves it instead of playing it. So the README shows loops, and the trailer and the tutorial lead to the whole film on our site. People who asked their computer for less motion see a still picture.

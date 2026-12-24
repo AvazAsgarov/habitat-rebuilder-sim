@@ -82,7 +82,6 @@ const building = (game: Game): Take => ({
   from: 0.1,
   seconds: 7.2,
   speed: () => 6.2,
-  every: 3,
   exposures: 12,
   camera: () => ({ eye: [-1.02, 3.1, 2.5], at: [-1.02, 0, -0.06], fov: 45 }),
 });
@@ -276,40 +275,37 @@ export const SCENES: Readonly<Record<string, Take>> = {
   /** Both robots bring their first tree at nearly the same time. */
   duel: {
     game: DUEL,
-    from: { rule: 'S-TREE', plus: -3.2 },
-    every: 3,
-    seconds: 6,
+    from: { rule: 'S-TREE', plus: -2.6 },
+    seconds: 4.6,
     exposures: 12,
     display: true,
     css: ONLY_NEWS,
     camera: move(
       { eye: [0, 0.78, 0.42], at: [0, 0.02, -1.1], fov: 52 },
       { eye: [0, 0.7, 0.2], at: [0, 0.02, -1.2], fov: 52 },
-      ...([0, 6, linear] as const),
+      ...([0, 4.6, linear] as const),
     ),
   },
   /** The cameras of the player, changed with C. */
   cameras: {
     game: LIFTER,
     from: { key: 'pose:carry', nth: 4, plus: 0.6 },
-    every: 3,
-    seconds: 7.5,
+    seconds: 6,
     exposures: 6,
     display: true,
     css: ':root { font-size: 25px } .key-help, .key-hint { visibility: hidden }',
     camera: [
       [0, 'driver'],
-      [1.9, 'chase'],
-      [3.8, 'top'],
-      [5.7, 'claw'],
+      [1.5, 'chase'],
+      [3, 'top'],
+      [4.5, 'claw'],
     ],
   },
   /** A robot in the hall, turned and looked at from near, down to the teeth of its gears. */
   gears: {
     game: { show: 'roller-tube' },
     from: 1,
-    every: 3,
-    seconds: 7,
+    seconds: 6,
     speed: () => 0,
     camera: (t) => {
       const whole = (angle: number): Shot => ({
@@ -326,10 +322,10 @@ export const SCENES: Readonly<Record<string, Take>> = {
       });
       return track([
         [0, whole(0.3)],
-        [2.2, whole(1.3)],
-        [3.8, gear(0.09, 0.36)],
-        [5, gear(-0.05, 0.34)],
-        [7, whole(0.3 + 2 * Math.PI)],
+        [1.8, whole(1.3)],
+        [3.2, gear(0.09, 0.36)],
+        [4.3, gear(-0.05, 0.34)],
+        [6, whole(0.3 + 2 * Math.PI)],
       ])(t);
     },
   },

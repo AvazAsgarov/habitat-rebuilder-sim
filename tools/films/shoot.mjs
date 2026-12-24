@@ -12,12 +12,12 @@ const FPS = 60;
 const OUT = `${process.env.FILMS ?? 'dist-films'}/takes`;
 const [width, height] = (process.env.SIZE ?? '1920x1080').split('x').map(Number);
 /** For a quick look: only every so many pictures, and fewer exposures for each. */
-const EVERY = Number(process.env.EVERY ?? 0);
+const EVERY = Number(process.env.EVERY ?? 1);
 const EXPOSURES = Number(process.env.EXPOSURES ?? 0);
 const LIMIT = Number(process.env.LIMIT ?? 3600);
 
 /** Takes JPEG pictures one after the other and writes a video in which every picture is a key picture. */
-function film(file, every) {
+function film(file) {
   const colors = 'in_range=full:in_color_matrix=bt601:out_range=tv:out_color_matrix=bt709';
   const tags = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'];
   const process = spawn(
@@ -32,7 +32,7 @@ function film(file, every) {
         '-c:v',
         'mjpeg',
         '-framerate',
-        String(FPS / every),
+        String(FPS / EVERY),
       ],
       ...['-i', '-', '-vf', `scale=${colors}:flags=accurate_rnd+full_chroma_int,format=yuv420p`],
       ...['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '8', '-g', '1', ...tags],
@@ -104,15 +104,14 @@ try {
   const names = process.argv.slice(2);
   for (const name of names.length ? names : await page.evaluate(() => window.film.names)) {
     const began = Date.now();
-    const { pictures, display, ...take } = await page.evaluate(
+    const { pictures, display } = await page.evaluate(
       (take) => window.film.begin(...take),
       [name, EXPOSURES],
     );
-    const every = EVERY || take.every;
     const file = `${OUT}/${name}.mp4`;
-    video = film(`${file}.part.mp4`, every);
+    video = film(`${file}.part.mp4`);
     for (let i = 0; i < pictures; i++) {
-      const wanted = i % every === 0;
+      const wanted = i % EVERY === 0;
       await page.evaluate(
         ([keep, send]) => (window.film.next(keep), send && window.film.send()),
         [wanted, wanted && !display],
