@@ -3,6 +3,7 @@ import { PAGE_KEYS } from '../control';
 import type { ModeDefinition, SessionStatus } from '../modes/types';
 import type { Settings } from '../progress/types';
 import type { RobotDefinition } from '../robots/types';
+import { isOver } from './logic/phase';
 import { createSpeedLine } from './parts/speed-line';
 import { createHome } from './screens/home';
 import { createMatch } from './screens/match';
@@ -48,12 +49,14 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   };
 
-  // The list belongs to the display itself, so it listens to its key on its own.
+  // Keys of the display itself: the penalty list, and in a drill the way back to its start.
   window.addEventListener('keydown', (event) => {
-    if (current !== 'match' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) {
-      return;
-    }
-    if (event.code === PAGE_KEYS.penalties) match.toggleLog();
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.code === PAGE_KEYS.penalties && current === 'match') match.toggleLog();
+    if (event.code !== PAGE_KEYS.again || !mode?.drill) return;
+    if (current === 'result') result.restartByKey();
+    // A run that is over still has to reach its result.
+    else if ((current === 'match' || current === 'pause') && !isOver(status)) actions.restart();
   });
 
   return {
@@ -77,6 +80,8 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       status = nextStatus;
       match.update(nextStatus, isFree);
     },
+    showBestRun: match.setBest,
+    showGap: match.setGap,
     showKeys: match.showKeys,
     updateSettings(settings) {
       match.setSettings(settings);

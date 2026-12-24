@@ -41,8 +41,12 @@ const section = (group: KeyGroup, ...before: HTMLElement[]): HTMLElement =>
   );
 
 /** Every key that works, for the home screen and the pause menu. */
-export function keyOverview(robot: RobotDefinition, level: AssistLevel): HTMLElement {
-  const { drive, grip, arm, match } = keyHelp(robot, level);
+export function keyOverview(
+  robot: RobotDefinition,
+  level: AssistLevel,
+  isDrill = false,
+): HTMLElement {
+  const { drive, grip, arm, match } = keyHelp(robot, level, isDrill);
   const clusters = el(
     'p',
     { class: 'drive-keys' },
@@ -59,13 +63,19 @@ export function keyOverview(robot: RobotDefinition, level: AssistLevel): HTMLEle
 }
 
 /** The few words that fit into the match display. */
-export function matchKeys(robot: RobotDefinition, level: AssistLevel): HTMLElement[] {
+export function matchKeys(
+  robot: RobotDefinition,
+  level: AssistLevel,
+  isDrill: boolean,
+): HTMLElement[] {
   const entry = (sign: SVGSVGElement | HTMLElement, text: string): HTMLElement =>
     el('div', {}, el('dt', {}, sign), el('dd', {}, text));
   return [
     // Whoever sees the ring for the first time finds here what it means.
     ...(level === 'hard' ? [] : [entry(icon('ring'), 'Hand comes down')]),
     entry(keycaps(LETTERS), 'Drive'),
-    ...briefLines(keyHelp(robot, level)).map(({ keys, brief }) => entry(keycaps(keys), brief!)),
+    ...briefLines(keyHelp(robot, level, isDrill)).map(({ keys, brief }) =>
+      entry(keycaps(keys), brief!),
+    ),
   ];
 }

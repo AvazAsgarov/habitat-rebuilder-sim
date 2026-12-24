@@ -78,7 +78,8 @@ const choose = (change: Partial<typeof DEFAULT_SETTINGS>): void =>
 /** Answers with what the game had asked for. */
 const answerReady = (): void => {
   const asked = worker.sent.filter(({ type }) => type === 'start').at(-1) as { options?: object };
-  worker.onmessage({ data: { type: 'ready', setup: {}, options: asked.options } });
+  const setup = { robots: [{ team: 'red' }, { team: 'blue' }] };
+  worker.onmessage({ data: { type: 'ready', setup, options: asked.options } });
 };
 const startMatch = (): void => {
   actions.start('free-practice');
@@ -224,6 +225,46 @@ describe('the best run of a drill', () => {
     expect(ui.showHome!.mock.lastCall![2]).toMatchObject([{ value: 20, version }]);
   });
 
+  /** One moment of a running ramp run. The other robot is somewhere else. */
+  const drive = (value: number | null, done: number): void => {
+    const status = { remaining: 60, drill: { value, done } };
+    const scene = { robots: [new Float32Array(7).fill(9), new Float32Array(7)] };
+    const update = { status, scene, events: [], moments: [], result: null };
+    worker.onmessage({ data: { type: 'update', update } });
+  };
+
+  test('is on the board, with the seconds that this run is behind it', () => {
+    finishMatch(0, { modeId: 'ramp-run', drill: { ...drill, value: 10, steps: [5, 15] } });
+    expect(ui.showBestRun!.mock.lastCall).toEqual([null]);
+    actions.start('ramp-run');
+    answerReady();
+    expect(ui.showBestRun!.mock.lastCall).toMatchObject([{ value: 10 }]);
+    drive(null, 1);
+    expect(ui.showGap!.mock.lastCall).toEqual([null]);
+    drive(12.5, 2);
+    expect(ui.showGap!.mock.lastCall).toEqual([2.5]);
+    // Nothing to compare with in a drill that was never finished.
+    ui.showGap!.mockClear();
+    actions.start('precision');
+    answerReady();
+    drive(20, 1);
+    expect(ui.showBestRun!.mock.lastCall).toEqual([null]);
+    expect(ui.showGap).not.toHaveBeenCalled();
+  });
+
+  test('is the one of the fastest speed in this run, as the result will be', () => {
+    finishMatch(0, { modeId: 'ramp-run', drill });
+    finishMatch(0, { modeId: 'ramp-run', pace: 'full', drill: { ...drill, value: 7 } });
+    actions.start('ramp-run');
+    answerReady();
+    expect(ui.showBestRun!.mock.lastCall).toMatchObject([{ value: 10, pace: 'calm' }]);
+    actions.pause();
+    choose({ pace: 'full' });
+    expect(ui.showBestRun!.mock.lastCall).toMatchObject([{ value: 7, pace: 'full' }]);
+    choose({ pace: 'calm' });
+    expect(ui.showBestRun!.mock.lastCall).toMatchObject([{ value: 7 }]);
+  });
+
   test('is deleted with the results', () => {
     finishMatch(0, { modeId: 'ramp-run', drill });
     actions.quit();
@@ -238,6 +279,19 @@ const play = (remaining: number | null = null): void => {
   const update = { status: { remaining }, scene: {}, events: [], moments: [], result: null };
   worker.onmessage({ data: { type: 'update', update } });
 };
+test('only a penalty shows points on the field of a drill', () => {
+  const moments = [{ kind: 'gain' }, { kind: 'penalty' }];
+  const shownIn = (modeId: string): unknown => {
+    actions.start(modeId);
+    answerReady();
+    const update = { status: {}, scene: {}, events: [], moments, result: null };
+    worker.onmessage({ data: { type: 'update', update } });
+    return view.celebrate!.mock.lastCall![0];
+  };
+  expect(shownIn('precision')).toEqual([{ kind: 'penalty' }]);
+  expect(shownIn('solo-match')).toEqual(moments);
+});
+
 test('a slow picture brings one line of help, and none in the pause menu', () => {
   startMatch();
   view.stats!.mockReturnValue({ fps: 20, quality: 'fast' });
@@ -265,8 +319,10 @@ test('a match that runs late brings the same one line as a slow picture', () => 
 test('the keys stand below the field until a match was played to the end', () => {
   finishMatch(120, { modeId: 'free-practice', seconds: 400 });
   finishMatch(120, { seconds: 13 });
+  // The clock of a drill ran out. That is no whole match.
+  finishMatch(0, { modeId: 'precision', seconds: 120 });
   finishMatch(120);
-  expect(ui.showKeys!.mock.calls).toEqual([[true], [true], [true]]);
+  expect(ui.showKeys!.mock.calls).toEqual([[true], [true], [true], [true]]);
   startMatch();
   expect(ui.showKeys!.mock.lastCall).toEqual([false]);
 });
