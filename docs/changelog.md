@@ -19,6 +19,7 @@ A second robot on the field, and a referee who watches both.
 - A button for the full screen, in the menu and in the pause menu.
 - One line of help when the game runs slowly or without the graphics card. It never shows in the last 30 seconds.
 - [An offline package](../README.md#run-it-yourself) for a classroom without internet.
+- A trailer, and a film that shows a first tree key by key. Both play in the browser, from the README.
 
 **Changed**
 

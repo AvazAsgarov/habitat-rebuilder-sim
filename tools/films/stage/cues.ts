@@ -4,7 +4,7 @@
  */
 import type { Action } from '../../../src/control/types';
 import { headingOf, type Vec3 } from '../../../src/shared/math';
-import type { RuleId } from '../../../src/spec/rules';
+import { MATCH_SECONDS, type RuleId } from '../../../src/spec/rules';
 import { BUMPER, type Team } from '../../../src/spec/field';
 import { Play, type Game } from './play';
 
@@ -23,6 +23,8 @@ export interface Cue {
   readonly rule?: RuleId;
   /** The middle of the robot is over the middle of the bumper. */
   readonly place?: 'bumper';
+  /** Everything lies still after the match, and the result comes. */
+  readonly moment?: 'end';
   readonly team?: Team;
   /** The first time (1), the second time and so on, or the last time (-1). */
   readonly nth?: number;
@@ -44,6 +46,9 @@ interface Entry extends Required<Pick<Cue, 'team'>> {
   readonly ahead: number;
 }
 
+/** Seconds for a first tree. With the menu before it and a look at the tree, the film stays under 75. */
+const QUICK = 67;
+
 /** Plays a match ahead of the film and writes down what happens. */
 export class Rehearsal {
   private readonly entries: Entry[] = [];
@@ -58,21 +63,30 @@ export class Rehearsal {
   }
 
   /** The moment itself, without `plus`. */
-  find({ key, rule, place, team = 'blue', nth = 1 }: Cue): Seen {
-    const what = key ?? rule ?? place;
+  find({ key, rule, place, moment, team = 'blue', nth = 1 }: Cue): Seen {
+    const what = key ?? rule ?? place ?? moment;
     for (;;) {
       const found = this.entries.filter((entry) => entry.what === what && entry.team === team);
-      if (nth > 0 || this.play.isOver) {
+      // Free practice has no end, but a film has.
+      const isOver = this.play.isOver || this.play.look().time > MATCH_SECONDS + 10;
+      if (nth > 0 || isOver) {
         const entry = found.at(nth > 0 ? nth - 1 : nth);
         if (entry) return entry.seen;
       }
-      if (this.play.isOver) throw new Error(`In this match there is no ${what} number ${nth}`);
+      if (isOver) throw new Error(`In this match there is no ${what} number ${nth}`);
       this.advance();
     }
   }
 
+  /** Does this match tell what the film wants to tell? */
+  brings(wish: Game['seek']): boolean {
+    if (wish === 'late win') return (this.wonAt() ?? 0) > MATCH_SECONDS - 14;
+    while (this.play.look().time < QUICK) this.advance();
+    return this.entries.some(({ what }) => what === 'S-TREE');
+  }
+
   /** Plays to the end. When the blue robot was not ahead and its last tree won the match. */
-  wonAt(): number | null {
+  private wonAt(): number | null {
     while (!this.play.isOver) this.advance();
     const last = this.entries
       .filter(({ what, team }) => what === 'S-TREE' && team === 'blue')
@@ -81,7 +95,7 @@ export class Rehearsal {
   }
 
   private advance(): void {
-    const { moments, events, status } = this.play.step();
+    const { moments, events, status, result } = this.play.step();
     const { ahead } = this;
     this.ahead = (status.scores.blue?.total ?? 0) - (status.scores.red?.total ?? 0);
     const note = (what: string, team: Team): void => {
@@ -95,6 +109,7 @@ export class Rehearsal {
       this.behind.set(team, isBehind);
     }
     for (const { rule, team, kind } of moments) if (rule && kind === 'gain') note(rule, team);
+    if (result) note('end', 'blue');
   }
 }
 
