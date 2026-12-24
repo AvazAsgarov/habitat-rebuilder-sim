@@ -16,7 +16,8 @@ import {
   Vector3,
 } from 'three';
 import type { Quat, Vec3 } from '../../shared/math';
-import { bakeOcclusion, type Solid } from './occlusion';
+import { shadeLater } from './later';
+import { OcclusionBake, type Solid } from './occlusion';
 
 export interface Finish {
   readonly color: number;
@@ -386,18 +387,12 @@ export class Sculpt {
     return this;
   }
 
-  /** `floor` is the height of the ground for parts that stay close to it. */
+  /**
+   * `occlusion` asks for soft shade in the corners, which `shadeMore` then works out. `floor` is the
+   * height of the ground for parts that stay close to it.
+   */
   build(options: { occlusion?: boolean; floor?: number } = {}): BufferGeometry {
     const count = this.positions.length / 3;
-    const shade = options.occlusion
-      ? bakeOcclusion(this.positions, this.normals, this.solids, options.floor ?? null)
-      : null;
-    const surface = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      surface[i * 3] = this.surfaces[i * 3]!;
-      surface[i * 3 + 1] = this.surfaces[i * 3 + 1]!;
-      surface[i * 3 + 2] = this.surfaces[i * 3 + 2]! * (shade ? shade[i]! : 1);
-    }
     const geometry = new BufferGeometry();
     const set = (name: string, data: Float32Array, size: number): void => {
       geometry.setAttribute(name, new BufferAttribute(data, size));
@@ -406,7 +401,7 @@ export class Sculpt {
     set('normal', new Float32Array(this.normals), 3);
     set('uv', new Float32Array(this.uvs), 2);
     set('color', new Float32Array(this.colors), 3);
-    set('surface', surface, 3);
+    set('surface', new Float32Array(this.surfaces), 3);
     geometry.setIndex(
       new BufferAttribute(
         count > 65535 ? new Uint32Array(this.indices) : new Uint16Array(this.indices),
@@ -414,6 +409,10 @@ export class Sculpt {
       ),
     );
     geometry.computeBoundingSphere();
+    if (options.occlusion) {
+      const { positions, normals, solids } = this;
+      shadeLater(geometry, new OcclusionBake(positions, normals, solids, options.floor));
+    }
     return geometry;
   }
 }
