@@ -246,7 +246,7 @@ export class Game implements UiActions {
     const { status, scene, events, moments, result } = message.update;
     this.view.push(scene, status, performance.now());
     this.view.celebrate(moments);
-    this.ui.updateMatch(status, this.view.stats(), message.isSlow, this.view.isFree);
+    this.ui.updateMatch(status, message.isSlow, this.view.isFree);
     this.ui.showSpeedHelp(this.speedHelp(status));
     if (events.length > 0) this.ui.addEvents(events);
     if (moments.length > 0) this.ui.addMoments(moments);

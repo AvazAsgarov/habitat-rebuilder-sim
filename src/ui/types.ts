@@ -1,6 +1,6 @@
 import type { MatchResult, ModeDefinition, Moment, SessionStatus } from '../modes/types';
 import type { CameraMode, SavedResult, Settings } from '../progress/types';
-import type { Covered, ViewStats } from '../render/types';
+import type { Covered } from '../render/types';
 import type { RobotMeasurement } from '../robots/measured';
 import type { RobotDefinition } from '../robots/types';
 import type { RuleEvent } from '../rules/types';
@@ -53,7 +53,7 @@ export interface GameUi {
    * `isSlow`: the computer cannot keep up, so the match runs slower than a real one.
    * `isFree`: the player looks around by hand instead of through the chosen camera.
    */
-  updateMatch(status: SessionStatus, stats: ViewStats, isSlow: boolean, isFree: boolean): void;
+  updateMatch(status: SessionStatus, isSlow: boolean, isFree: boolean): void;
   /** Settings changed by a key during a match, such as the camera with C. */
   updateSettings(settings: Settings): void;
   /** Penalties of both teams: a card with rule, reason and points, and a line in the list. */

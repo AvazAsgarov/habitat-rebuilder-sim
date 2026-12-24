@@ -2,7 +2,6 @@
 import { PAGE_KEYS } from '../control';
 import type { ModeDefinition, SessionStatus } from '../modes/types';
 import type { Settings } from '../progress/types';
-import type { ViewStats } from '../render/types';
 import type { RobotDefinition } from '../robots/types';
 import { createSpeedLine } from './parts/speed-line';
 import { createHome } from './screens/home';
@@ -36,7 +35,6 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
   let current: ScreenName | null = null;
   let mode: ModeDefinition | null = null;
   let status: SessionStatus | null = null;
-  let stats: ViewStats | null = null;
 
   const robotOf = ({ robotId }: Settings): RobotDefinition =>
     data.robots.find((robot) => robot.id === robotId) ?? data.robots[0]!;
@@ -76,9 +74,8 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       match.start(mode, robotOf(settings), settings);
       show('match');
     },
-    updateMatch(nextStatus, nextStats, isSlow, isFree) {
+    updateMatch(nextStatus, isSlow, isFree) {
       status = nextStatus;
-      stats = nextStats;
       match.update(nextStatus, isSlow, isFree);
     },
     updateSettings(settings) {
@@ -93,7 +90,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     showPause(settings, isFree) {
       if (current === 'pause') return;
       match.pause();
-      pause.show(settings, robotOf(settings), mode, status, stats, isFree);
+      pause.show(settings, robotOf(settings), mode, status, isFree);
       show('pause');
       pause.focus();
     },
