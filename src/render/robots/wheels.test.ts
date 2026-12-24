@@ -4,8 +4,8 @@ import { ROBOTS } from '../../robots/index';
 import { WHEEL } from '../../spec/kit';
 import { Sculpt } from '../shade/sculpt';
 import { robotBuilder } from './index';
-import { gripWheel, omniWheel } from './kit';
 import { buildPlain } from './plain';
+import { gripWheel, omniWheel } from './wheels';
 
 const TOLERANCE = 0.0005;
 

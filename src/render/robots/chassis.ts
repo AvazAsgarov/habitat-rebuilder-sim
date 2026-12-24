@@ -28,8 +28,8 @@ import {
   grid,
   plate,
   shaft,
-  wheelLook,
 } from './kit';
+import { wheelLook } from './wheels';
 
 const HALF = EXTRUSION / 2;
 const Z_AXIS: Vec3 = [0, 0, 1];

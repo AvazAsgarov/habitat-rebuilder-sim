@@ -3,7 +3,7 @@ import type { BufferGeometry } from 'three';
 import type { Material } from '../../spec/materials';
 import { ALUMINIUM, BLACK_PART, CHARCOAL, PAD, TEAM_COLOR } from '../shade/palette';
 import { Sculpt, type Finish } from '../shade/sculpt';
-import { wheelLook } from './kit';
+import { wheelLook } from './wheels';
 import type { RobotBuilder } from './types';
 
 const FINISH: Partial<Record<Material, Finish>> = {
