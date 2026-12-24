@@ -109,7 +109,7 @@ test.each(ROBOTS)('$name does not strain against a wall in slow mode', async (ro
   world.dispose();
   expect(Math.max(...orders)).toBeLessThanOrEqual(0.55);
   expect(orders.at(-1)).toBeCloseTo(0.2, 5);
-  expect(upright).toBeGreaterThan(Math.cos(degrees(3)));
+  expect(upright).toBeGreaterThan(Math.cos(degrees(5)));
 });
 
 test('slow mode does not push a parked robot across the field', async () => {

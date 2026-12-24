@@ -4,7 +4,7 @@ import type { RobotCommand, RobotState } from '../sim/types';
 import { degrees } from '../spec/units';
 import { PACINGS, Ramp, RAMP_SECONDS, steady, type Pacing } from './pace';
 import { SpeedKeeper } from './speed-keeper';
-import { squareUp, type SquareUp } from './square-up';
+import { squareUp } from './square-up';
 import { steeringHelp } from './steering-help';
 import type { Action, AssistLevel, Driver, Pace, PlayerInput } from './types';
 
@@ -14,7 +14,7 @@ const SLOW_DRIVE = 0.2;
 const SLOW_ARM = 0.35;
 /** About 42 degrees per second. */
 const SLOW_TURN = 0.15;
-/** The slow mode is the same at every pace. */
+/** Slow mode starts in the same way at every pace. */
 const slowStart = steady(RAMP_SECONDS);
 /** Power against a turn that should be over, per rad/s. Stronger makes the robot swing back. */
 const TURN_BRAKE = 0.15;
@@ -114,7 +114,8 @@ export class ArmDriver implements Driver {
   private drive(held: ReadonlySet<Action>, robot: RobotState, dt: number): number {
     const slow = held.has('slow');
     const most = slow ? SLOW_DRIVE : this.pacing.drive;
-    const waits = this.squaresUp(held, robot)?.waits;
+    // Driving would press its nose against the side wall, and then it cannot turn.
+    const waits = this.pacing.squaresUp && squareUp(robot)?.waits;
     const wanted = waits ? 0 : direction(held, 'forward', 'back') * most;
     const power = this.forward.towards(wanted, dt, most, slow ? slowStart : undefined);
     const speed = dot(robot.velocity, rotate(robot.rotation, [1, 0, 0]));
@@ -123,7 +124,7 @@ export class ArmDriver implements Driver {
 
   private steer(held: ReadonlySet<Action>, forward: number, robot: RobotState, dt: number): number {
     const slow = held.has('slow');
-    const { turn, brakesTurns } = this.pacing;
+    const { turn, brakesTurns, squaresUp } = this.pacing;
     const wanted = direction(held, 'left', 'right') * (slow ? SLOW_TURN : turn);
     if (wanted !== 0) {
       this.endsTurn = brakesTurns;
@@ -138,14 +139,10 @@ export class ArmDriver implements Driver {
     const rest = this.turn.towards(this.help(held, robot), dt);
     this.endsTurn &&= Math.abs(robot.yawRate) > TURN_OVER;
     if (this.endsTurn) return clamp(-TURN_BRAKE * robot.yawRate, -turn, turn);
-    return this.squaresUp(held, robot)?.turn ?? rest;
-  }
-
-  /** Only while driving, and never against the player. */
-  private squaresUp(held: ReadonlySet<Action>, robot: RobotState): SquareUp | null {
     const drives = direction(held, 'forward', 'back') !== 0;
     const steers = held.has('left') || held.has('right');
-    return this.pacing.squaresUp && drives && !steers ? squareUp(robot) : null;
+    const square = squaresUp && drives && !steers ? squareUp(robot) : null;
+    return square?.turn ?? rest;
   }
 
   private help(held: ReadonlySet<Action>, { rotation }: RobotState): number {
