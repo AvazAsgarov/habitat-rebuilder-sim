@@ -2,6 +2,7 @@ import { Texture, WebGLRenderTarget } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DrillStatus, Mark } from '../modes/drill';
 import type { Moment, SessionStatus } from '../modes/types';
+import { packTrack } from '../replay/track';
 import { getRobot, ROBOTS } from '../robots/index';
 import { posePositions } from '../robots/placing';
 import type { SceneFrame, WorldSetup } from '../sim/types';
@@ -147,7 +148,36 @@ describe('the view', () => {
     expect(asked.painter!.marks).toHaveLength(1);
   });
 
-  it('takes the marks of a drill away with the next match', () => {
+  it('shows the ghost at the same moment of the race as the robot', () => {
+    const robot = getRobot(robots[0]);
+    const lane = scene.robots[0]!;
+    /** Drives along x and stops for a moment now and then. */
+    const poseAt = (t: number): Float32Array =>
+      lane.map((value, i) => (i % 7 === 0 ? value + 0.4 * t + 0.05 * Math.sin(5 * t) : value));
+    view.load({ ...setup, robots: [setup.robots[0]!] }, 'blue');
+    view.setGhost(packTrack(robot.id, { seconds: 9, poseAt }));
+    const { bodies } = view['match']!.robots[0]!;
+    const parts = view['ghost']['robot'].children;
+    let apart = NaN;
+    for (let i = 0; i < 200; i++) {
+      now += 1000 / 60;
+      // The physics answers a little later or earlier each time.
+      const value = i / 60 + 0.004 * (i % 3);
+      const status = { elapsed: value, drill: { value, marks: [] as readonly Mark[] } };
+      view.push({ pieces: scene.pieces, robots: [poseAt(value)] }, status as SessionStatus, now);
+      view.render(now + (i % 5));
+      if (!view['ghost']['robot'].visible) continue;
+      bodies.forEach(({ position }, k) => {
+        const now = position.distanceTo(parts[2 * k]!.position);
+        apart = apart > now ? apart : now;
+      });
+    }
+    expect(bodies[0]!.position.x - lane[0]!).toBeGreaterThan(1);
+    // The track itself rounds and blends by less than this.
+    expect(apart).toBeLessThan(0.002);
+  });
+
+  it('takes the marks and the ghost of a drill away with the next match', () => {
     const goal: Mark = { kind: 'goal', area: { minX: -1, maxX: -0.9, minZ: -1, maxZ: -0.9 } };
     const drill = { value: 1, marks: [goal] } as unknown as DrillStatus;
     const shown = (): number => view['marks']['goals'].geometry.drawRange.count;
@@ -157,6 +187,7 @@ describe('the view', () => {
     start();
     run(0.1);
     expect(shown()).toBe(0);
+    expect(view['ghost'].poseAt(1)).toBeNull();
   });
 
   it('celebrates nothing in the menu', () => {

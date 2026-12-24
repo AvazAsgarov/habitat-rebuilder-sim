@@ -28,6 +28,7 @@ import { idlePose, MENU, NARROW_MENU, type CameraPose, type Subject } from './ca
 import { ContactShadows } from './decals';
 import { Effects, type Measured, type Standing } from './effects/index';
 import { FrameBlender } from './frames';
+import { Ghost } from './ghost';
 import { IdleScene } from './idle';
 import { aimOf, reachOf, type Reach } from './landing';
 import { Marks } from './marks';
@@ -98,6 +99,7 @@ export class View implements GameView {
   private readonly contacts = new ContactShadows(56);
   private readonly aim = new AimGuide();
   private readonly effects = new Effects(() => CALM?.matches ?? false);
+  private readonly ghost = new Ghost();
   private readonly marks: Marks;
   private readonly beads;
   private readonly robotMaterial: MeshStandardMaterial;
@@ -174,7 +176,7 @@ export class View implements GameView {
     scene.add(...this.still, this.sun.light, this.sun.target);
     this.marks = new Marks(floorShade);
     scene.add(this.contacts.mesh, this.aim.group, this.effects.group);
-    scene.add(this.marks.group);
+    scene.add(this.marks.group, this.ghost.group);
     for (const mesh of this.still) {
       mesh.updateMatrixWorld();
       mesh.matrixAutoUpdate = false;
@@ -204,11 +206,14 @@ export class View implements GameView {
 
   push(scene: SceneFrame, { elapsed, drill }: SessionStatus, atMs: number): void {
     if (!this.match || this.idle) return;
-    this.blender.push(scene, atMs, elapsed * 1000, drill?.marks);
+    // The ghost goes the same way to the screen as the robots, so that both show the same moment.
+    const ghost = this.ghost.poseAt(drill?.value ?? null);
+    const robots = ghost ? [...scene.robots, ghost] : scene.robots;
+    this.blender.push({ ...scene, robots }, atMs, elapsed * 1000, drill?.marks);
   }
 
   setGhost(track: Track | null): void {
-    void track;
+    if (this.match && !this.idle) this.ghost.begin(track, this.match.team, this.shelf);
   }
 
   celebrate(moments: readonly Moment[]): void {
@@ -219,6 +224,7 @@ export class View implements GameView {
     if (!this.match || this.idle) return;
     this.isOver = true;
     this.aim.group.visible = false;
+    this.ghost.leave();
     this.cameraman.goRound(tree, covered);
   }
 
@@ -316,6 +322,7 @@ export class View implements GameView {
     this.aim.dispose();
     this.effects.dispose();
     this.marks.dispose();
+    this.ghost.dispose();
     this.baker.dispose();
     this.environment.dispose();
     this.sun.light.dispose();
@@ -355,6 +362,7 @@ export class View implements GameView {
     this.isOver = false;
     this.blender.reset();
     this.marks.clear();
+    this.ghost.begin(null, player, this.shelf);
     this.effects.reset(player);
     this.cameraman.begin();
     this.governor.settle();
@@ -479,9 +487,16 @@ export class View implements GameView {
     this.aim.place(aimOf(model.reach, base, this.toolPoint(model), kinds, poses));
   }
 
+  /** The marks on the field and the ghost. */
   private drawDrill(seconds: number): void {
+    const { blender, match } = this;
     this.camera.updateMatrixWorld();
-    this.marks.update(this.blender.note ?? NO_MARKS, this.camera, seconds);
+    this.marks.update(blender.note ?? NO_MARKS, this.camera, seconds);
+    const own = match?.robots[match.player];
+    const pose = blender.robot(match?.robots.length ?? 0);
+    if (!match || !own || pose.length === 0) return;
+    const { position } = robotFrame(own.robot, blender.robot(match.player));
+    this.ghost.update(pose, position, this.toolPoint(own), seconds);
   }
 
   /** The rules on the field, and what their numbers must not cover: pieces close by and the hand. */
