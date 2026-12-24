@@ -104,3 +104,18 @@ test('frame writes the same places into the arrays it gets', async () => {
   expect([...frame.pieces.slice(21, 28)]).toEqual([...position, ...rotation]);
   world.dispose();
 });
+
+test('the state shows what the drive motors are ordered to do, and nothing once they brake', async () => {
+  const world = await PhysicsWorld.create(SETUP);
+  const drive = (command?: Partial<RobotCommand>) => {
+    world.step(command ? { blue: { ...IDLE, ...command } } : {});
+    return world.observe().robots[0]!.drive;
+  };
+  expect(drive({ forward: -0.4, turn: 3 })).toEqual({ forward: -0.4, turn: 1 });
+  expect(drive({ pose: 'carry' })).toEqual({ forward: 0, turn: 0 });
+  drive({ forward: 1 });
+  expect(drive()).toEqual({ forward: 0, turn: 0 });
+  world.rescue('blue');
+  expect(drive({ forward: 1 })).toEqual({ forward: 0, turn: 0 });
+  world.dispose();
+});

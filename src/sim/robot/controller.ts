@@ -2,7 +2,7 @@
 import { clamp } from '../../shared/math';
 import { posePositions, type JointValues } from '../../robots/placing';
 import type { Joint, Pose, RobotDefinition } from '../../robots/types';
-import type { JointState, RobotCommand } from '../types';
+import type { DriveOrder, JointState, RobotCommand } from '../types';
 import { ArmJoint, type ArmJointState, type Reading } from './arm-joint';
 import { clawTarget, reachOf, type ClawState } from './gripper';
 import { batteryCurrent, motorOrder, type MotorOrder } from './motor';
@@ -18,6 +18,8 @@ export interface RobotHardware {
 }
 
 interface OwnState {
+  /** The drive order of this step. */
+  drive: DriveOrder;
   /** Switched off at the end of the match: it stands still and holds what it holds. */
   off: boolean;
   /** Closed or open, as last commanded. */
@@ -70,6 +72,7 @@ export class RobotController {
       ),
     );
     this.state = {
+      drive: { forward: 0, turn: 0 },
       off: false,
       grip: false,
       open: start.open,
@@ -111,6 +114,10 @@ export class RobotController {
     this.squeeze(dt);
   }
 
+  get driveOrder(): DriveOrder {
+    return this.state.drive;
+  }
+
   get gripClosed(): boolean {
     return this.state.grip;
   }
@@ -149,6 +156,7 @@ export class RobotController {
 
   /** Forward and turn mix to the power of the two sides; the wheels of a side share its motor. */
   private drive(forward: number, turn: number): void {
+    this.state.drive = { forward: clamp(forward, -1, 1), turn: clamp(turn, -1, 1) };
     const left = clamp(forward, -1, 1) - clamp(turn, -1, 1);
     const right = clamp(forward, -1, 1) + clamp(turn, -1, 1);
     const most = Math.max(1, Math.abs(left), Math.abs(right));

@@ -108,6 +108,7 @@ export class RobotUnit {
       rotation,
       velocity: body.frame.velocityAt(position),
       yawRate: body.frame.spin[1],
+      drive: controller.driveOrder,
       joints: controller.joints(),
       gripClosed: controller.gripClosed,
       footprint: this.footprint(),
