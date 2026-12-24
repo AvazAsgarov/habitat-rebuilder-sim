@@ -109,6 +109,7 @@ describe('points on the field', () => {
 
   test('what lies there at the start is not news', () => {
     expect(moments([2, tree()])).toEqual([]);
+    expect(moments([2, tree().robot('red', 129, 129)])).toEqual([]);
   });
 });
 
@@ -181,7 +182,14 @@ describe('the lead', () => {
   });
 
   test('is not announced again after a draw', () => {
-    expect(leads([1, blocks(1, 0)], [1, blocks(1, 1)], [1, blocks(2, 1)])).toEqual(['blue']);
+    const parts: Part[] = [
+      [1, blocks(1, 0)],
+      [1, blocks(1, 1)],
+      [1, blocks(2, 1)],
+    ];
+    expect(leads([1, blocks(0, 0)], ...parts)).toEqual(['blue']);
+    // A team that is ahead from the start is not news either.
+    expect(leads(...parts)).toEqual([]);
   });
 
   test('comes together with the points that decide it', () => {

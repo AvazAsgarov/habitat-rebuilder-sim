@@ -8,30 +8,29 @@ export class MomentWatcher {
   private readonly settled = new Map<Team, SettledScore>();
   private leader: Team | null = null;
 
-  /** What counts at the start is not news. */
-  constructor(scores: Scores) {
-    for (const score of scoresOf(scores)) this.settled.set(score.team, new SettledScore(score));
-  }
-
   /** The present scores without their trembling. They change together with the moments. */
   get scores(): Scores {
     return Object.fromEntries([...this.settled].map(([team, { score }]) => [team, score]));
   }
 
-  /** With `final`, the match is over and no change waits any longer. */
+  /**
+   * What counts at the first call is not news, such as a tree that stands there from the start. With
+   * `final`, the match is over and no change waits any longer.
+   */
   update(scores: Scores, penalties: readonly RuleEvent[], time: number, final = false): Moment[] {
+    const isStart = this.settled.size === 0;
     const news = penalties.map(penaltyMoment);
     const totals = new Map<Team, number>();
     for (const score of scoresOf(scores)) {
-      const settled = this.settled.get(score.team)!;
+      const settled = this.settled.get(score.team) ?? new SettledScore(score);
+      this.settled.set(score.team, settled);
       news.push(...settled.update(score, time, final));
       totals.set(score.team, settled.score.total);
     }
     const ahead = teamAhead(totals);
-    if (ahead && ahead !== this.leader) {
-      this.leader = ahead;
-      news.push({ kind: 'lead', team: ahead, points: 0, rule: null, at: null, time });
-    }
+    if (!ahead || ahead === this.leader) return news;
+    this.leader = ahead;
+    if (!isStart) news.push({ kind: 'lead', team: ahead, points: 0, rule: null, at: null, time });
     return news;
   }
 }

@@ -71,8 +71,9 @@ export interface SessionStatus {
 
 /**
  * Something worth showing the moment it happens. Points gained and lost follow the referee's present
- * score, so a tree that falls over takes its points back. All points of a match added up are its
- * final score. Every change comes once, a short time after it, when it is sure to last.
+ * score, so a tree that falls over takes its points back. Every change comes once, a short time after
+ * it, when it is sure to last. All points of a match added up are its final score, except for what
+ * stood on the field from the start.
  */
 export interface Moment {
   readonly kind:

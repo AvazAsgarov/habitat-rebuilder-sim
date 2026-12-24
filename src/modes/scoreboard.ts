@@ -23,7 +23,8 @@ export class Scoreboard {
   /** Penalties of all teams during play, in the order they happened. */
   readonly log: RuleEvent[] = [];
   private readonly referee: Referee;
-  private readonly watcher: MomentWatcher;
+  /** Starts with the first count: before the first step of the physics nothing touches anything. */
+  private readonly watcher = new MomentWatcher();
   private readonly teams: readonly Team[];
   private countedAt: number;
   private events: RuleEvent[] = [];
@@ -32,8 +33,7 @@ export class Scoreboard {
   constructor(state: WorldState, treeValue: TreeValue) {
     this.referee = new Referee({ treeValue });
     this.teams = state.robots.map(({ team }) => team);
-    this.watcher = new MomentWatcher(this.judge(state));
-    this.scores = this.watcher.scores;
+    this.scores = this.judge(state);
     this.countedAt = state.time;
   }
 
