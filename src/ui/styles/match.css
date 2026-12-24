@@ -441,7 +441,7 @@
   }
 
   .speed-line {
-    top: 5.6rem;
+    top: 7.5rem;
     left: 0.5rem;
     max-width: 13rem;
     font-size: 0.8125rem;
@@ -462,9 +462,11 @@
     min-width: 0;
   }
 
+  /* They begin below the message, which is wider here than the room between the plates. */
   .cards,
   .log {
     width: 15rem;
+    margin-top: 3rem;
     font-size: 0.875rem;
   }
 
