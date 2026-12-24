@@ -1,41 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
-import type { SavedResult, Settings } from '../../src/progress/types';
 import { ROBOTS } from '../../src/robots';
 import { expect, test } from './problems';
+import { result, visitWith } from './visit';
 
-const [classBot, treeLifter, rollerTube] = ROBOTS;
-
-/** Fills the browser's storage once, as earlier visits would have. */
-async function visitWith(
-  page: Page,
-  stored: { settings?: Partial<Settings>; results?: readonly SavedResult[] },
-): Promise<void> {
-  await page.addInitScript((data) => {
-    if (sessionStorage.getItem('filled')) return;
-    sessionStorage.setItem('filled', 'yes');
-    for (const [name, value] of Object.entries(data)) {
-      localStorage.setItem(
-        `habitat-rebuilder:${name}`,
-        JSON.stringify({ version: 1, data: value }),
-      );
-    }
-  }, stored);
-  await page.goto('/');
-}
-
-const result = (total: number, change: Partial<SavedResult> = {}): SavedResult => ({
-  date: '2027-01-02T10:00:00.000Z',
-  modeId: 'solo-match',
-  robotId: classBot!.id,
-  level: 'easy',
-  treeValue: 140,
-  seconds: 180,
-  total,
-  earned: total,
-  penalties: 0,
-  trees: 0,
-  ...change,
-});
+const [, treeLifter, rollerTube] = ROBOTS;
 
 const openTab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true }).click();
 const chosen = (page: Page, name: string) =>
