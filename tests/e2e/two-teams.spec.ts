@@ -163,7 +163,7 @@ test('after a defeat the result names the cause and the next tree', async ({ pag
   await expect(end.locator('.final-blue')).not.toContainText('Winner');
   await expect(decided(end)).toHaveText(['Finished trees: you 1, the bot 5.']);
   await expect(end.locator('.next-step')).toHaveText(
-    `Try for 2 treesYou finished 1 tree. A careful driver gets ${Math.floor(learner.trees)} with this robot.`,
+    `Try for 2 treesYou finished 1 tree. A careful driver gets ${Math.floor(learner.trees)} at full speed.`,
   );
   await expect(end.getByRole('button', { name: 'Play again' })).toHaveAccessibleDescription(
     /^The bot wins by 580 You 120 .*Regular bot 700/,
