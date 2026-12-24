@@ -122,7 +122,9 @@ test('a match without an opponent shows no trace of one', async ({ page }) => {
   await page.goto('/');
   await choices(page, 'Mode').getByText('Solo match').click();
   await page.getByRole('button', { name: 'Start' }).click();
-  await expect(page.getByText('Penalties so far')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByLabel('Match display').getByText('Score', { exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
   await expect(board(page, 'You')).toBeHidden();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();

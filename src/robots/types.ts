@@ -136,7 +136,7 @@ export interface HandControl extends KeyText {
 
 /** The same keys work for every robot; what they are good for differs. */
 export interface RobotKeys {
-  readonly ready: Readonly<Record<ReadyPose, KeyText>>;
+  readonly ready: Readonly<Record<ReadyPose, string>>;
   readonly grip: KeyText;
   /** First the arm (E and Q), then what else the hardest level moves by hand (R and F). */
   readonly hand: readonly [arm: HandControl, other?: HandControl];

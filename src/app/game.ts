@@ -202,11 +202,25 @@ export class Game implements UiActions {
     else if (event.repeat) return;
     else if (event.code === PAGE_KEYS.camera) this.nextCamera();
     else if (event.code === PAGE_KEYS.rescue) this.rescue();
+    else if (event.code === PAGE_KEYS.help) this.toggleKeys();
   }
 
-  private speedHelp({ remaining }: SessionStatus): SpeedHelp | null {
+  /** Until the player chooses, the keys stand below the first match and then make room. */
+  private get showsKeys(): boolean {
+    const { keyBar } = this.settings;
+    return keyBar === 'auto' ? this.results.length === 0 : keyBar === 'shown';
+  }
+
+  private toggleKeys(): void {
+    this.changeSettings({ ...this.settings, keyBar: this.showsKeys ? 'hidden' : 'shown' });
+    this.ui.showKeys(this.showsKeys);
+  }
+
+  private speedHelp({ remaining }: SessionStatus, isLate: boolean): SpeedHelp | null {
     const { fps, quality } = this.view.stats();
-    if (this.screen !== 'match' || !this.speed.update(fps, remaining, performance.now()))
+    // A match that runs slower than its clock feels like a slow picture, and the same helps.
+    const rate = isLate ? 0 : fps;
+    if (this.screen !== 'match' || !this.speed.update(rate, remaining, performance.now()))
       return null;
     if (this.withoutCard) return 'no-card';
     return quality === 'fast' ? 'slow-at-lowest' : 'slow';
@@ -234,6 +248,7 @@ export class Game implements UiActions {
       this.view.load(message.setup, message.options.team);
       this.screen = 'match';
       this.ui.showMatch(this.mode, this.settings);
+      this.ui.showKeys(this.showsKeys);
       this.speed.start();
       this.ui.showSpeedHelp(null);
       // The window may have lost its focus while the match was loading.
@@ -244,8 +259,8 @@ export class Game implements UiActions {
     const { status, scene, events, moments, result } = message.update;
     this.view.push(scene, status, performance.now());
     this.view.celebrate(moments);
-    this.ui.updateMatch(status, this.view.stats(), message.isSlow, this.view.isFree);
-    this.ui.showSpeedHelp(this.speedHelp(status));
+    this.ui.updateMatch(status, this.view.stats(), this.view.isFree);
+    this.ui.showSpeedHelp(this.speedHelp(status, message.isSlow));
     if (events.length > 0) this.ui.addEvents(events);
     if (moments.length > 0) this.ui.addMoments(moments);
     // Ended during the countdown: there is nothing to count.
