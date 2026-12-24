@@ -25,6 +25,7 @@ import { AimGuide } from './aim';
 import { createRig, idlePose, type CameraPose, type Rig, type Subject } from './cameras';
 import { ContactShadows } from './decals';
 import { FrameBlender } from './frames';
+import { aimOf, reachOf, type Reach } from './landing';
 import { Pieces } from './pieces';
 import { LEVELS, pixelRatio, QualityGovernor, type Level } from './quality';
 import { robotBuilder, type RobotLook } from './robots/index';
@@ -32,7 +33,7 @@ import { Baker } from './shade/baker';
 import { BEADS, CLOTH, FLOOR_SHADE, GRAIN, MAT, PARQUET, TREAD } from './shade/recipes';
 import { surfaceMaterial } from './shade/surface';
 import { idleStage } from './stage';
-import { bumperHeight, bumperSlope, heldPiece, supportHeight } from './support';
+import { supportHeight } from './support';
 import type { GameView, ViewOptions, ViewStats } from './types';
 import { buildBumper } from './world/bumper';
 import { buildContainers } from './world/containers';
@@ -50,6 +51,7 @@ interface RobotModel {
   readonly key: string;
   readonly robot: RobotDefinition;
   readonly look: RobotLook;
+  readonly reach: Reach;
   readonly bodies: readonly Mesh[];
 }
 
@@ -239,7 +241,7 @@ export class View implements GameView {
         mesh.matrixAutoUpdate = false;
         return mesh;
       });
-      return { key, robot, look, bodies };
+      return { key, robot, look, reach: reachOf(robot), bodies };
     });
     this.unload(robots);
     const pieces = new Pieces(
@@ -365,13 +367,8 @@ export class View implements GameView {
   ): void {
     this.aim.group.visible = this.options.aimGuide && !this.idle && model !== undefined;
     if (!model) return;
-    const tool = this.toolPoint(model);
-    const held = heldPiece(tool, kinds, poses);
-    const kind = held < 0 ? 'block' : kinds[held]!;
-    const bottom = held < 0 ? tool[1] : poses[held * 7 + 1]! - pieceHeight(kind) / 2;
-    const height = supportHeight(tool[0], tool[2], bottom, kinds, poses, held);
-    const slope = height > 0 && height === bumperHeight(tool[2]) ? bumperSlope(tool[2]) : 0;
-    this.aim.place(tool[0], tool[2], height, slope, bottom, pieceRadius(kind));
+    const base = robotFrame(model.robot, this.blender.robot(this.match!.player));
+    this.aim.place(aimOf(model.reach, base, this.toolPoint(model), kinds, poses));
   }
 
   private toolPoint({ robot }: RobotModel): Vec3 {
