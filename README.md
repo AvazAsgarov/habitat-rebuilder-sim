@@ -23,7 +23,7 @@ Nothing to install, no account, about 1.2 MB to load. Results stay in your brows
 
 ## The game in four sentences
 
-Foam blocks and cones lie in a shared area. A robot takes at most three at a time over a bumper to its own containers. There it builds trees: block, block, cone. We read the rules so that a finished tree is worth 140 points, but the poster says 90 ([why, and how to switch](docs/competition/rule-interpretations.md)).
+Foam blocks and cones lie in a shared area. A robot takes at most three at a time over a bumper to its own containers. There it builds trees: block, block, cone. As [we read the rules](docs/competition/rule-interpretations.md), a finished tree is worth 140 points, but the poster says 90, so there is a setting for both.
 
 ## What you can do today
 
@@ -44,7 +44,7 @@ Foam blocks and cones lie in a shared area. A robot takes at most three at a tim
 | Robot | How it works | The catch |
 |---|---|---|
 | **Class Bot Plus** | An arm with a claw. Brings one piece at a time | Three trips for one tree |
-| **Tree Lifter** | A lift with a tall claw. Stacks the whole tree first, then brings it in one trip | Stacking needs exact driving, and [nobody has said yet that it is allowed there](docs/robots/robots.md#tree-lifter) |
+| **Tree Lifter** | A lift with a tall claw. Stacks the whole tree first, then brings it in one trip | Stacking needs exact driving, and [nobody has said yet that it is allowed in the shared area](docs/robots/robots.md#tree-lifter) |
 | **Roller Tube** | A lift with a tube. Rollers pull in a cone and two blocks and set them down as a tree | The cone has to go in first |
 
 They drive on the same wheels and motors, so you compare the idea and nothing else. An automatic driver played whole matches with each:
