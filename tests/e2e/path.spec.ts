@@ -106,7 +106,9 @@ test('a finished step leads on to the next one, once', async ({ page }) => {
   await expect(main).toBeFocused();
 
   await begin();
-  await expect(page.getByLabel('Match display').getByText('Again')).toBeVisible();
+  // After a whole match the keys hide by themselves. The one that starts a drill again stays.
+  const keys = page.getByLabel('Match display').locator('.match-bottom .plate');
+  await expect(keys.filter({ visible: true })).toHaveText('AgainBackspaceKeysH');
   const drill = { value: 12.5, stars: 1, because: 'You stood still for 1.4 s.' } as const;
   const run = played({ modeId: 'ramp-run', seconds: 30, ...side('blue', {}), drill });
   await say({ result: run });

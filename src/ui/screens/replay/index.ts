@@ -1,6 +1,8 @@
 /** The replay: the picture of any moment so far, and the rule that counted there. */
+import type { Clip } from '../../../modes/clips';
 import type { SessionStatus } from '../../../modes/types';
 import { otherTeam, type Team } from '../../../spec/field';
+import { totalAt } from '../../logic/clip-words';
 import { formatPoints } from '../../logic/format';
 import { SPEED_LABELS } from '../../logic/key-names';
 import { clockAt } from '../../logic/time-line';
@@ -55,9 +57,9 @@ export function createReplay(actions: UiActions): ReplayScreen {
   );
 
   /** What the scoreboard showed at that moment. */
-  function showScores({ scores }: SessionStatus, team: Team): void {
-    own.set(formatPoints(scores[team]?.total ?? 0));
-    bot.set(formatPoints(scores[otherTeam(team)]?.total ?? 0));
+  function showScores(status: SessionStatus, team: Team, clip: Clip | null): void {
+    own.set(formatPoints(totalAt(status, team, clip)));
+    bot.set(formatPoints(totalAt(status, otherTeam(team), clip)));
   }
 
   // What happened belongs in the middle of what the plates leave free.
@@ -93,7 +95,7 @@ export function createReplay(actions: UiActions): ReplayScreen {
       deck.draw(isPlaying, speed);
       setSpeedNote(speed === 1 ? '' : SPEED_LABELS[speed]);
       setClock(clockAt(time, data.seconds));
-      if (status) showScores(status, data.team);
+      if (status) showScores(status, data.team, clip);
     },
     focus: deck.focus,
   };

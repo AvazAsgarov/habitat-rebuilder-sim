@@ -24,6 +24,8 @@ export interface Clip {
   readonly count: number;
   /** The step in which it was decided, in seconds on the clock of the recording. */
   readonly time: number;
+  /** When the display counted it. It waits until a change lasts, so that a trembling tree is no news. */
+  readonly told: number;
   /** The scene around it. It never leaves the recording. */
   readonly from: number;
   readonly to: number;
@@ -132,6 +134,7 @@ function clipFor(kind: ClipKind, moment: Moment, leader: Team | undefined): Clip
       : { team, rule, points }),
     count: 1,
     time,
+    told: moment.time,
     from: time - BEFORE_SECONDS,
     to: time + AFTER_SECONDS,
     at,
@@ -153,6 +156,7 @@ const join = (one: Clip, other: Clip): Clip => ({
   ...(other.leader && { leader: other.leader }),
   points: one.points + other.points,
   count: one.count + 1,
+  told: Math.max(one.told, other.told),
   pieces: [...one.pieces, ...other.pieces],
 });
 

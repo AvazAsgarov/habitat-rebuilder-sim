@@ -61,7 +61,8 @@
 
 /* A low window: score, step and buttons are in view. What explains the score is one scroll away. */
 @media (max-height: 560px) {
-  .column-main > :is(.compare, .measure, .decided, .drill-tip, .next-step):has(~ .step-done) {
+  .column-main
+    > :is(.compare, .measure, .hits, .decided, .drill-tip, .next-step):has(~ .step-done) {
     order: 1;
   }
 

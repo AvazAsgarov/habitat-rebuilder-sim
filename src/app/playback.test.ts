@@ -13,6 +13,7 @@ const clip = (time: number, change: Partial<Clip> = {}): Clip => ({
   points: -100,
   count: 1,
   time,
+  told: time,
   from: time - 3,
   to: time + 2,
   at: [0, 0, 0],
@@ -147,6 +148,19 @@ describe('by hand', () => {
     expect(playback.time).toBeCloseTo(30);
     for (let i = 0; i < 600; i++) playback.step(-1);
     expect(playback.time).toBeCloseTo(20);
+  });
+
+  test('a decision between two pictures is never stepped over', () => {
+    const decision = 20 + 1 / 120;
+    const playback = new Playback(WHOLE);
+    playback.show(clip(decision));
+    watch(playback);
+    for (const away of [1, -1] as const) {
+      playback.step(away);
+      expect(playback.time).not.toBeCloseTo(decision, 3);
+      playback.step(away === 1 ? -1 : 1);
+      expect(playback.time).toBe(decision);
+    }
   });
 
   test('from a decision between two pictures it goes to the nearest one', () => {

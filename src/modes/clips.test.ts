@@ -146,6 +146,11 @@ describe('order and length', () => {
     expect(last).toMatchObject({ time: 182.98, to: 182.98 });
   });
 
+  test('it knows when the display counted it, the last piece of several included', () => {
+    expect(clipsOf([tree(10)], WHOLE)[0]).toMatchObject({ time: 10, told: 10.25 });
+    expect(clipsOf([loose(20), loose(20.6)], WHOLE)[0]).toMatchObject({ time: 20, told: 21.1 });
+  });
+
   test('what the recording has forgotten cannot be watched', () => {
     const recorded = { start: 60, end: 400 };
     expect(clipsOf([moment(59), moment(61)], recorded)).toEqual([
