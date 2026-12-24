@@ -107,6 +107,21 @@ describe('time', () => {
     expect(hits.damage).toMatchObject({ hardHits: 1, broken: ['left-chain'] });
   });
 
+  test('one hit takes one chain, the next one may take the other', () => {
+    const hits = counter();
+    const [left, right] = [1, -1].map((turn) =>
+      pushed('drivetrain', [-drivetrain.harm, 0, 0], turn),
+    );
+    hit(hits, harm);
+    hit(hits, right!);
+    hit(hits, right!);
+    expect(hits.damage).toMatchObject({ hardHits: 1, broken: ['left-chain'] });
+    quiet(hits, rest + 0.1);
+    hit(hits, right!, 2);
+    hit(hits, left!, 2);
+    expect(hits.damage).toMatchObject({ hardHits: 2, broken: ['left-chain', 'right-chain'] });
+  });
+
   test('it knows how long ago the last hit was', () => {
     const hits = counter();
     hit(hits, harm);

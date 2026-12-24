@@ -9,6 +9,6 @@ export const HIT = {
   /** Pushes that follow a hit sooner than this belong to it, s: a robot bounces off a wall. */
   rest: 0.3,
   /** From `hard` on it is a warning, from `harm` on something breaks. */
-  drivetrain: { hard: 0.65, harm: 1.1 },
-  mechanism: { hard: 0.45, harm: 0.8 },
+  drivetrain: { hard: 0.65, harm: 1 },
+  mechanism: { hard: 0.5, harm: 0.8 },
 } as const;

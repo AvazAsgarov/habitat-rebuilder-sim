@@ -19,6 +19,8 @@ export interface HitState {
   readonly recent: readonly Push[];
   /** Steps until the next push counts as a new hit. */
   readonly rest: number;
+  /** The present hit has cost a chain. One hit takes one at most: the robot turns away from it. */
+  readonly tookChain: boolean;
   readonly hardHits: number;
   readonly broken: readonly Breakable[];
   readonly worn: readonly Breakable[];
@@ -30,6 +32,7 @@ export class HitCounter {
   private state: HitState = {
     recent: [],
     rest: 0,
+    tookChain: false,
     hardHits: 0,
     broken: [],
     worn: [],
@@ -48,12 +51,14 @@ export class HitCounter {
     const hand = Math.hypot(...sum.mechanism);
     const isHard = base > HIT.drivetrain.hard || hand > HIT.mechanism.hard;
     const isNew = isHard && state.rest === 0;
+    const tookChain = state.tookChain && !isNew;
     const breaks: Breakable[] = [];
-    if (base > HIT.drivetrain.harm) breaks.push(sideOf(sum));
+    if (base > HIT.drivetrain.harm && !tookChain) breaks.push(sideOf(sum));
     if (hand > HIT.mechanism.harm) breaks.push('hand');
     const fresh = breaks.filter((part) => !state.broken.includes(part));
     this.state = {
       recent,
+      tookChain: tookChain || base > HIT.drivetrain.harm,
       rest: isHard ? Math.round(HIT.rest * rate) : Math.max(0, state.rest - 1),
       hardHits: state.hardHits + (isNew ? 1 : 0),
       broken: fresh.length > 0 ? [...state.broken, ...fresh] : state.broken,
