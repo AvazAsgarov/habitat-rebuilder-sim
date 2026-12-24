@@ -1,5 +1,6 @@
 /** What the child processes do, and what they answer. */
 import type { Skill } from '../../src/control/autopilot';
+import type { Team } from '../../src/spec/field';
 
 export interface MatchJob {
   readonly type: 'match';
@@ -7,6 +8,13 @@ export interface MatchJob {
   readonly player: 'expert' | 'learner';
   readonly skill: Skill;
   readonly seed: number;
+}
+
+/** Plays a drill once. */
+export interface DrillJob extends Omit<MatchJob, 'type'> {
+  readonly type: 'drill';
+  readonly drill: string;
+  readonly team: Team;
 }
 
 /** Finds out how far beside a piece the hand may come down in one pickup of the recipe. */
@@ -18,7 +26,7 @@ export interface MissJob {
   readonly take: number;
 }
 
-export type Job = MatchJob | MissJob;
+export type Job = MatchJob | DrillJob | MissJob;
 
 export interface MatchNumbers {
   readonly points: number;
@@ -37,4 +45,6 @@ export interface MatchNumbers {
 
 export type Answer =
   | { readonly job: MatchJob; readonly match: MatchNumbers }
+  /** The value is null when the run failed. The text says why, or what could be better. */
+  | { readonly job: DrillJob; readonly value: number | null; readonly because: string }
   | { readonly job: MissJob; readonly allowed: number };
