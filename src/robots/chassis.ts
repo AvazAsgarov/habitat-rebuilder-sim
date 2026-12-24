@@ -31,7 +31,7 @@ const chainCover = (side: 1 | -1, axleX: number): Collider => {
       (side * (CHAIN.outside + WIDTH / 2)) / 2,
     ],
     rotation: fromAxisAngle([0, 0, 1], Math.atan(up / along)),
-    material: 'plastic',
+    material: 'chain',
   };
 };
 
@@ -44,7 +44,7 @@ const axleCover = (side: 1 | -1, axleX: number): Collider => {
       size: [BEARING.length, UNDERSIDE - BEARING.bottom, outside - BEARING.inside],
     },
     at: [axleX, (UNDERSIDE + BEARING.bottom) / 2, (side * (outside + BEARING.inside)) / 2],
-    material: 'plastic',
+    material: 'chain',
   };
 };
 
