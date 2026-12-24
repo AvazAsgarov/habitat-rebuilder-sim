@@ -101,6 +101,47 @@ const building = (game: Game): Take => ({
 });
 
 export const SCENES: Readonly<Record<string, Take>> = {
+  // The trailer, in the order of its match: so the stage plays the match only once
+  /** The three robots of the menu. The camera flies once round, and the next one stands there. */
+  robots: {
+    game: {
+      show: [
+        [0, 'class-bot-plus'],
+        [1.15, 'tree-lifter'],
+        [2.25, 'roller-tube'],
+      ],
+    },
+    from: 1.2,
+    seconds: 3.4,
+    exposures: 24,
+    camera: (t) => {
+      const round = (middle: number): number => smooth(clamp((t - middle) / 0.56 + 0.5, 0, 1));
+      const angle = 0.55 + 0.32 * t + 2 * Math.PI * (round(1.15) + round(2.25));
+      const near = 1.02 - 0.05 * t;
+      return {
+        eye: inShow([Math.cos(angle) * near, 0.3, Math.sin(angle) * near]),
+        at: inShow([0.05, 0.2, 0]),
+        fov: 36,
+        lens: 0.004,
+      };
+    },
+  },
+  /** The last moment of the countdown, then both robots drive off. */
+  start: {
+    game: MATCH,
+    from: -0.8,
+    seconds: 2.2,
+    // A bot looks round for a second before it drives.
+    speed: (t) => 1 + 1.4 * smooth(clamp((t - 0.9) / 0.4, 0, 1)),
+    labels: false,
+    display: true,
+    css: ONLY_NEWS,
+    camera: move(
+      { eye: [0, 0.72, 3.45], at: [0, 0.16, 0.4], fov: 52 },
+      { eye: [0, 0.52, 2.95], at: [0, 0.16, 0.2], fov: 52 },
+      ...([0, 2.2, linear] as const),
+    ),
+  },
   /** Roller Tube comes in at speed and its tube goes down over the first cone. */
   cone: {
     game: MATCH,
@@ -176,46 +217,6 @@ export const SCENES: Readonly<Record<string, Take>> = {
       return move(from, to, 0, 2.4)(t);
     },
   },
-  /** The three robots of the menu. The camera flies once round, and the next one stands there. */
-  robots: {
-    game: {
-      show: [
-        [0, 'class-bot-plus'],
-        [1.15, 'tree-lifter'],
-        [2.25, 'roller-tube'],
-      ],
-    },
-    from: 1.2,
-    seconds: 3.4,
-    exposures: 24,
-    camera: (t) => {
-      const round = (middle: number): number => smooth(clamp((t - middle) / 0.56 + 0.5, 0, 1));
-      const angle = 0.55 + 0.32 * t + 2 * Math.PI * (round(1.15) + round(2.25));
-      const near = 1.02 - 0.05 * t;
-      return {
-        eye: inShow([Math.cos(angle) * near, 0.3, Math.sin(angle) * near]),
-        at: inShow([0.05, 0.2, 0]),
-        fov: 36,
-        lens: 0.004,
-      };
-    },
-  },
-  /** The last moment of the countdown, then both robots drive off. */
-  start: {
-    game: MATCH,
-    from: -0.8,
-    seconds: 2.2,
-    // A bot looks round for a second before it drives.
-    speed: (t) => 1 + 1.4 * smooth(clamp((t - 0.9) / 0.4, 0, 1)),
-    labels: false,
-    display: true,
-    css: ONLY_NEWS,
-    camera: move(
-      { eye: [0, 0.72, 3.45], at: [0, 0.16, 0.4], fov: 52 },
-      { eye: [0, 0.52, 2.95], at: [0, 0.16, 0.2], fov: 52 },
-      ...([0, 2.2, linear] as const),
-    ),
-  },
   /** A whole match in fast motion. The camera comes down to the containers that fill up. */
   match: {
     game: MATCH,
@@ -234,20 +235,6 @@ export const SCENES: Readonly<Record<string, Take>> = {
       ...([0, 2.2, linear] as const),
     ),
   },
-  /** A robot runs into the bot and the display says what that costs and why. */
-  penalty: {
-    game: CRASH,
-    from: { rule: 'P-HIT', plus: -0.75 },
-    seconds: 2.6,
-    display: true,
-    css: ONLY_NEWS,
-    camera: (t, _, mark) =>
-      move(
-        near(mark, [0.06, 0.27, 0.78], [0.26, 0.2, 0], { fov: 58, lens: 0.003 }),
-        near(mark, [0.2, 0.26, 0.76], [0.4, 0.2, 0], { fov: 58, lens: 0.003 }),
-        ...([0, 2.6] as const),
-      )(t),
-  },
   /** The last tree lands and wins the match, a few seconds before the end. */
   finish: {
     game: MATCH,
@@ -263,18 +250,6 @@ export const SCENES: Readonly<Record<string, Take>> = {
       return move(from, to, 0, 2.6)(t);
     },
   },
-  /** The clock is at zero. The points are counted, and the camera walks to the last tree. */
-  result: {
-    game: MATCH,
-    from: { moment: 'end', plus: -0.25 },
-    seconds: 3.4,
-    display: true,
-    labels: false,
-    // A film leaves time for the winner and the points, and for nothing else.
-    css: `${ONLY_NEWS} .result :is(.menu, .played-with, .next-step, .not-saved), .banner {
-      visibility: hidden }`,
-    camera: [],
-  },
   /** The tree that won, from near. The name of the simulator lies over it. */
   closing: {
     game: MATCH,
@@ -289,6 +264,32 @@ export const SCENES: Readonly<Record<string, Take>> = {
       const to = by(mark, [0.41, 0.31, 0.27], [-0.03, 0.09, 0.05], lens);
       return move(from, to, 0, 3, linear)(t);
     },
+  },
+  /** The clock is at zero. The points are counted, and the camera walks to the last tree. */
+  result: {
+    game: MATCH,
+    from: { moment: 'end', plus: -0.25 },
+    seconds: 3.4,
+    display: true,
+    labels: false,
+    // A film leaves time for the winner and the points, and for nothing else.
+    css: `${ONLY_NEWS} .result :is(.menu, .played-with, .next-step, .not-saved), .banner {
+      visibility: hidden }`,
+    camera: [],
+  },
+  /** A robot runs into the bot and the display says what that costs and why. */
+  penalty: {
+    game: CRASH,
+    from: { rule: 'P-HIT', plus: -0.75 },
+    seconds: 2.6,
+    display: true,
+    css: ONLY_NEWS,
+    camera: (t, _, mark) =>
+      move(
+        near(mark, [0.06, 0.27, 0.78], [0.26, 0.2, 0], { fov: 58, lens: 0.003 }),
+        near(mark, [0.2, 0.26, 0.76], [0.4, 0.2, 0], { fov: 58, lens: 0.003 }),
+        ...([0, 2.6] as const),
+      )(t),
   },
 
   // Loops for the README
