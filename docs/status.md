@@ -28,6 +28,11 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - The current of the motors is computed, but the fuse never blows and the battery never gets weak.
 - P-HIT, robots touching, is built and tested, but no second robot is on the field before phase 3. The warning after repeated hits belongs to phase 3 too.
 
+**In the rules**
+
+- A push through one piece between two robots is seen. A push through two pieces in a row is not, so the pusher pays nothing. The pushed robot pays nothing either.
+- The robot that did not start a meeting may push itself free. The referee cannot see when it is free, so it may push too far until the two were apart for half a second.
+
 **On the screen**
 
 - In the "behind" camera the arm hides part of a container when the robot stands close to it.

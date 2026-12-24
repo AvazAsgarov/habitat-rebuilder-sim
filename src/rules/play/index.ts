@@ -3,6 +3,7 @@ import type { StateView } from '../state-view';
 import type { RuleEvent } from '../types';
 import { carryRule } from './carry';
 import { crossRule } from './cross';
+import type { Encounter } from './encounter';
 import { hitRule } from './hit';
 import { looseRule } from './loose';
 import { touchRule } from './touch';
@@ -29,9 +30,14 @@ export const startMemory = (): PlayMemory =>
   Object.fromEntries(NAMES.map((name) => [name, PLAY_RULES[name].start()])) as PlayMemory;
 
 /** Shows one robot to every rule. Returns the penalties that count now. */
-export function watchRobot(view: StateView, robot: RobotState, memory: PlayMemory): RuleEvent[] {
+export function watchRobot(
+  view: StateView,
+  robot: RobotState,
+  memory: PlayMemory,
+  encounter: Encounter,
+): RuleEvent[] {
   const rules: { readonly [Name in RuleName]: PlayRule<PlayMemory[Name]> } = PLAY_RULES;
   const watch = <Name extends RuleName>(name: Name): RuleEvent | null =>
-    rules[name].watch(view, robot, memory[name]);
+    rules[name].watch(view, robot, memory[name], encounter);
   return NAMES.map(watch).filter((event) => event !== null);
 }

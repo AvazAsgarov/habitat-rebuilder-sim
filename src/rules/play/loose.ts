@@ -14,8 +14,8 @@ type Memory = {
 /** P-FIELD: more than three loose pieces lie on the team's side for a moment. */
 export const looseRule: PlayRule<Memory> = {
   start: () => ({ tooMany: notYet(), allowed: [] }),
-  watch(view, robot, memory) {
-    const loose = looseOn(view, robot.team);
+  watch(view, robot, memory, { parties }) {
+    const loose = looseOn(view, robot.team, parties[robot.team].gifts.given);
     const tooMany = loose.length > MAX_LOOSE;
     if (!tooMany) memory.allowed = loose;
     if (!hasLasted(memory.tooMany, LASTS_SECONDS, view.state.time, tooMany)) return null;

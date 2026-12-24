@@ -4,6 +4,7 @@ import { judgeFinalState } from './final-state';
 import { heldBy } from './hands';
 import { looseOn } from './places';
 import { startMemory, watchRobot, type PlayMemory } from './play';
+import { follow, noEncounter, type Encounter } from './play/encounter';
 import { StateView } from './state-view';
 import type { RefereeOptions, RuleEvent, TeamScore } from './types';
 
@@ -14,6 +15,8 @@ import type { RefereeOptions, RuleEvent, TeamScore } from './types';
 export type RefereeMemory = {
   /** Penalty points from play. */
   readonly played: Record<Team, number>;
+  /** What the two robots do to each other. */
+  readonly encounter: Encounter;
   readonly rules: Record<Team, PlayMemory>;
 };
 
@@ -21,6 +24,7 @@ export type RefereeMemory = {
 export class Referee {
   private memory: RefereeMemory = {
     played: { blue: 0, red: 0 },
+    encounter: noEncounter(),
     rules: { blue: startMemory(), red: startMemory() },
   };
   private latest: StateView | null = null;
@@ -30,15 +34,18 @@ export class Referee {
   /** Shows the referee the next state during play. Returns the penalties that count now. */
   update(state: WorldState): RuleEvent[] {
     const view = this.view(state);
-    const { played, rules } = this.memory;
-    const events = state.robots.flatMap((robot) => watchRobot(view, robot, rules[robot.team]));
+    const { played, encounter, rules } = this.memory;
+    follow(encounter, view);
+    const events = state.robots.flatMap((robot) =>
+      watchRobot(view, robot, rules[robot.team], encounter),
+    );
     for (const { team, points } of events) played[team] += points;
     return events;
   }
 
   /** The score if the match ended in this state, with all penalties of play so far. */
   score(state: WorldState, team: Team): TeamScore {
-    const items = judgeFinalState(this.view(state), team, this.options.treeValue);
+    const items = judgeFinalState(this.view(state), team, this.options.treeValue, this.given(team));
     let earned = 0;
     let endPenalties = 0;
     for (const { points } of items) {
@@ -62,7 +69,11 @@ export class Referee {
   }
 
   loosePieces(state: WorldState, team: Team): number[] {
-    return looseOn(this.view(state), team);
+    return looseOn(this.view(state), team, this.given(team));
+  }
+
+  private given(team: Team): readonly number[] {
+    return this.memory.encounter.parties[team].gifts.given;
   }
 
   /** Save it together with the world: the two belong to the same moment. */

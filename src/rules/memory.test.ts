@@ -8,7 +8,7 @@ import { fillNursery } from '../sim';
 import { Pilot, ROBOT } from '../sim/testing';
 import { IDLE, type RobotCommand, type SavedWorld, type WorldState } from '../sim/types';
 import { PhysicsWorld } from '../sim/world';
-import { CONTAINER_SPOTS, START_POSES, type Team } from '../spec/field';
+import { CONTAINER_SPOTS, START_POSES, type StartPose, type Team } from '../spec/field';
 import { Referee, type RefereeMemory } from './index';
 import { rulesOf, written } from './testing/play';
 import { scene } from './testing/scene';
@@ -100,9 +100,9 @@ function playStep(world: PhysicsWorld, judge: Referee, step: Step) {
   return { state, memory, said: JSON.stringify([events, scores, memory]) };
 }
 
-/** Red hunts blue: it rams, pushes, backs off, spins and now and then needs a rescue. */
+/** Red waits a second, then hunts blue: it rams, pushes, backs off, spins and needs rescues. */
 function hunter(random: Random): (state: WorldState) => RobotCommand & { rescue: boolean } {
-  let [until, power, turn] = [0, 0, 0];
+  let [until, power, turn] = [RATE, 0, 0];
   return ({ tick, robots }) => {
     const [blue, red] = [robots[0]!, robots[1]!];
     let rescue = false;
@@ -157,31 +157,40 @@ function playMatch(world: PhysicsWorld, seed: number, play: (step: Step) => Worl
 
 /** Moments at which it is hard to go on, as the referee remembers them. */
 const HARD_MOMENTS: Record<string, (memory: RefereeMemory, step: Step) => boolean> = {
-  'during a push': ({ rules }) =>
-    [rules.blue.hit, rules.red.hit].some((hit) => !hit.charged && Math.hypot(...hit.pushed) > 0.02),
-  'during a hit': ({ rules }) => rules.red.hit.touched && rules.red.hit.charged,
-  'during a crossing': ({ rules }) => rules.red.cross.across,
-  'while a robot is excused': ({ rules }) => rules.blue.cross.excused !== null,
+  'during a push': ({ encounter: { parties } }) =>
+    [parties.blue, parties.red].some(({ pushed }) => Math.hypot(...pushed) > 0.02),
+  'after a hit': ({ encounter: { robotsTouch, parties } }) =>
+    robotsTouch && parties.red.guiltySince !== null,
+  'while one has started it': ({ encounter }) => encounter.starters.length === 1,
+  'during a crossing': ({ rules }) => rules.red.cross.deepest !== null,
+  'while the time to drive home runs': ({ encounter, rules }) =>
+    [rules.blue, rules.red].some(
+      ({ cross }) => cross.excused && cross.excused.since !== encounter.time,
+    ),
   'during a rescue': ({ rules }) => rules.blue.touch.rescuing,
   'in the settling time': (_, step) => step === null,
 };
 
+/** Both near the way of blue, so that they meet at once. */
+const AT_HOME: StartPose = { x: 0.35, z: 0, heading: Math.PI };
+/** Red did not drive there, so it is excused until it drives on. */
+const ACROSS: StartPose = { x: -0.5, z: 0, heading: Math.PI };
+
 /** Seeds with crashes, pushes and crossings within the first seconds. */
 const EVENTFUL_MATCHES = [
-  ['class-bot-plus', 2],
-  ['tree-lifter', 4],
-  ['roller-tube', 1],
+  ['class-bot-plus', 2, AT_HOME],
+  ['tree-lifter', 4, AT_HOME],
+  ['roller-tube', 1, ACROSS],
 ] as const;
 
 test('real matches go on in the same way from any moment', { timeout: 180_000 }, async () => {
   const missing = new Set(Object.keys(HARD_MOMENTS));
-  for (const [robotId, seed] of EVENTFUL_MATCHES) {
+  for (const [robotId, seed, red] of EVENTFUL_MATCHES) {
     const world = await PhysicsWorld.create({
       pieces: fillNursery(createRandom(seed)),
       robots: [
         { team: 'blue', robotId, pose: START_POSES.blue },
-        // Near the way of the other one, so that they meet at once.
-        { team: 'red', robotId: ROBOT, pose: { x: 0.35, z: 0, heading: Math.PI } },
+        { team: 'red', robotId: ROBOT, pose: red },
       ],
     });
     const random = createRandom(seed);
