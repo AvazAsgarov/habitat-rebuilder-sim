@@ -1,6 +1,7 @@
 /** Every take of the films: which match, which moment, which camera. */
 import { clamp, type Vec3 } from '../../../src/shared/math';
 import { linear, move, settle, smooth, track, type Shot } from './camera';
+import { LIFT } from '../../../src/robots/lift';
 import { IDLE_SPOT } from '../../../src/render/idle';
 import { beside, type Seen } from './cues';
 import type { Game } from './play';
@@ -44,6 +45,12 @@ const near = ({ robot: [x, , z] }: Seen, eye: Vec3, look: Vec3, lens: Lens): Sho
   ...lens,
 });
 
+/** From the frame of the robot in the hall (ahead, up, to its right) to the field. */
+function inShow([ahead, up, right]: Vec3): Vec3 {
+  const [cos, sin] = [Math.cos(IDLE_SPOT.heading), Math.sin(IDLE_SPOT.heading)];
+  return [IDLE_SPOT.x + cos * ahead + sin * right, up, IDLE_SPOT.z - sin * ahead + cos * right];
+}
+
 /** A camera that follows the robot softly and always looks the same way, so that nobody gets lost. */
 function walkAlong(): (t: number, seen: Seen) => Shot {
   let [x, z, last] = [0, 0, -1];
@@ -62,6 +69,7 @@ const building = (game: Game): Take => ({
   from: 0.1,
   seconds: 7.2,
   speed: () => 6.2,
+  every: 3,
   exposures: 12,
   camera: () => ({ eye: [-1.02, 3.1, 2.5], at: [-1.02, 0, -0.06], fov: 45 }),
 });
@@ -239,6 +247,7 @@ export const SCENES: Readonly<Record<string, Take>> = {
   duel: {
     game: DUEL,
     from: { rule: 'S-TREE', plus: -3.2 },
+    every: 3,
     seconds: 6,
     exposures: 12,
     display: true,
@@ -253,6 +262,7 @@ export const SCENES: Readonly<Record<string, Take>> = {
   cameras: {
     game: LIFTER,
     from: { key: 'pose:carry', nth: 4, plus: 0.6 },
+    every: 3,
     seconds: 7.5,
     exposures: 6,
     display: true,
@@ -264,28 +274,32 @@ export const SCENES: Readonly<Record<string, Take>> = {
       [5.7, 'claw'],
     ],
   },
-  /** A robot of the page Robots, turned and looked at from near, down to the teeth of its gears. */
+  /** A robot in the hall, turned and looked at from near, down to the teeth of its gears. */
   gears: {
     game: { show: 'roller-tube' },
     from: 1,
+    every: 3,
     seconds: 7,
     speed: () => 0,
     camera: (t) => {
-      const around = (angle: number, far: number, up: number, look: Vec3, fov: number): Shot => ({
-        eye: [
-          IDLE_SPOT.x + look[0] + Math.cos(angle) * far,
-          up,
-          IDLE_SPOT.z + look[2] + Math.sin(angle) * far,
-        ],
-        at: [IDLE_SPOT.x + look[0], look[1], IDLE_SPOT.z + look[2]],
-        fov,
+      const whole = (angle: number): Shot => ({
+        eye: inShow([Math.cos(angle) * 1.15, 0.42, Math.sin(angle) * 1.15]),
+        at: inShow([0.06, 0.2, 0]),
+        fov: 34,
+      });
+      const [x, y] = LIFT.pivot;
+      const gear = (ahead: number, far: number): Shot => ({
+        eye: inShow([x + ahead, y + 0.05, far]),
+        at: inShow([x + 0.01, y - 0.03, 0.05]),
+        fov: 34,
+        lens: 0.002,
       });
       return track([
-        [0, around(0.5, 1.15, 0.42, [0.05, 0.2, 0.05], 34)],
-        [2.2, around(2.1, 1.1, 0.4, [0.05, 0.2, 0.05], 34)],
-        [3.8, { ...around(2.7, 0.34, 0.27, [-0.04, 0.2, 0], 34), lens: 0.003 }],
-        [5, { ...around(3, 0.32, 0.25, [-0.04, 0.2, 0], 34), lens: 0.003 }],
-        [7, around(0.5 + 2 * Math.PI, 1.15, 0.42, [0.05, 0.2, 0.05], 34)],
+        [0, whole(0.3)],
+        [2.2, whole(1.3)],
+        [3.8, gear(0.09, 0.36)],
+        [5, gear(-0.05, 0.34)],
+        [7, whole(0.3 + 2 * Math.PI)],
       ])(t);
     },
   },

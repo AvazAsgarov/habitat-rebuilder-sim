@@ -58,6 +58,8 @@ export interface Take {
   /** How long the shutter is open, as a share of the time between two pictures. */
   readonly shutter?: number;
   readonly exposures?: number;
+  /** Keeps only every so many pictures. A loop in the README shows 20 a second, so 3 is enough. */
+  readonly every?: number;
   /** Style rules for this film only, for example to hide the key help. */
   readonly css?: string;
 }
@@ -258,7 +260,11 @@ const film = {
     const fine = (take.exposures ?? USUAL) >= 8 ? 1 : 1.5;
     inside.renderer.setPixelRatio(fine * devicePixelRatio);
     inside.renderer.setSize(width, height, false);
-    return { pictures: Math.round(take.seconds * FPS), display: take.display || take.keys };
+    return {
+      pictures: Math.round(take.seconds * FPS),
+      display: Boolean(take.display || take.keys),
+      every: take.every ?? 1,
+    };
   },
 
   beginShow(robotId: string): void {
@@ -297,23 +303,25 @@ const film = {
     wanted = done;
   },
 
-  /** Takes the next picture. */
-  next(): void {
-    const { speed = () => 1, shutter = 0.5, exposures = USUAL } = take;
+  /** Takes the next picture. One that nobody keeps only moves everything on. */
+  next(isKept: boolean): void {
+    const { speed = () => 1, shutter = 0.5 } = take;
+    const exposures = isKept ? (take.exposures ?? USUAL) : 1;
     const t = shot / FPS;
     const pace = speed(t) / FPS;
     const start = clock.now;
     const began = showTime;
-    lens.open();
+    if (isKept) lens.open();
     for (let i = 0; i < exposures; i++) {
       const share = exposures === 1 ? 0 : (i / (exposures - 1)) * shutter;
       if (inShow()) showTime = began + share * pace;
       else this.playTo(wanted + share * pace * RATE);
       this.expose(t + share / FPS, i, exposures, start + (share * 1000) / FPS);
+      if (!isKept) continue;
       lens.expose(picture, 1 / exposures);
       lens.settle();
     }
-    lens.close(0.22);
+    if (isKept) lens.close(0.22);
     showTime = began + pace;
     wanted += pace * RATE;
     clock.pass(1000 / FPS);
