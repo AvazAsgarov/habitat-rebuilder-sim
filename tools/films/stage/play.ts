@@ -29,17 +29,18 @@ export interface Game {
    */
   readonly trees?: number;
   /**
-   * The last tree of the blue robot has to win the match in the last seconds. If it does not with
-   * this seed, the film looks for the next one with which it does.
+   * What the film wants to tell. If that does not happen with this seed, it looks for the next one
+   * with which it does. `late win`: the last tree of the blue robot wins the match in the last
+   * seconds. `quick tree`: the first tree stands soon enough for a short film.
    */
-  readonly isLateWin?: boolean;
+  readonly seek?: 'late win' | 'quick tree';
 }
 
 /** How well the driver of a solo match aims, and how long it thinks before a key. */
 const DRIVERS = {
   learner: LEARNER,
   /** Shows how it is done: exactly, but slowly enough for others to follow. */
-  teacher: { aim: 0, pause: 0.35 },
+  teacher: { aim: 0, pause: 0.2 },
 } satisfies Record<string, Skill>;
 
 const LAST_TRIP = MATCH_SECONDS - 32;

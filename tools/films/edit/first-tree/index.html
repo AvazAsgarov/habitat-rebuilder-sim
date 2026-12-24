@@ -14,7 +14,7 @@
       class="root"
       data-composition-id="main"
       data-start="0"
-      data-duration="70"
+      data-duration="3 + length of first-tree"
       data-fps="60"
       data-width="1920"
       data-height="1080"
@@ -34,12 +34,18 @@
         class="clip take"
         src="assets/takes/first-tree.mp4"
         data-start="3"
-        data-duration="67"
+        data-duration="0 + length of first-tree"
         data-track-index="0"
         muted
         playsinline
       ></video>
-      <div id="words" class="clip" data-start="0" data-duration="70" data-track-index="1"></div>
+      <div
+        id="words"
+        class="clip"
+        data-start="0"
+        data-duration="3 + length of first-tree"
+        data-track-index="1"
+      ></div>
     </div>
     <script>
       const MATCH = 3;

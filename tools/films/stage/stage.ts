@@ -13,7 +13,6 @@ import { ROBOTS } from '../../../src/robots';
 import { MEASURED } from '../../../src/robots/measured';
 import { MODES } from '../../../src/modes';
 import { add, dot, length, scale, sub, type Vec3 } from '../../../src/shared/math';
-import { MATCH_SECONDS } from '../../../src/spec/rules';
 import type { SceneFrame } from '../../../src/sim/types';
 import { createGameUi } from '../../../src/ui';
 import type { UiActions } from '../../../src/ui/types';
@@ -36,8 +35,8 @@ export interface Take {
   readonly game: Game | { readonly show: readonly (readonly [from: number, robot: string])[] };
   /** The first picture: a time in seconds, negative before the start, or something that happens. */
   readonly from: number | Cue;
-  /** Length on the screen. */
-  readonly seconds: number;
+  /** Length on the screen, or for a film in real time what happens at its end. */
+  readonly seconds: number | Cue;
   /**
    * Seconds of the match in one second of the film, at a moment of the film. `mark` is the moment
    * of the cue.
@@ -184,6 +183,8 @@ let last: SessionUpdate;
 /** The match is over and its result is on the screen. */
 let result: MatchResult | null = null;
 let shot = 0;
+/** Length of the take in seconds. */
+let long = 0;
 /** Steps of the physics that the film has asked for, as a number with a fraction. */
 let wanted = 0;
 let done = 0;
@@ -197,19 +198,18 @@ async function rehearse(game: Game): Promise<Rehearsal> {
   return known;
 }
 
-const LATE = MATCH_SECONDS - 14;
 const SEEDS = 30;
 const chosen = new Map<Game, Game>();
 /** The same game with a seed that brings what the film wants to tell. */
 async function choose(game: Game): Promise<Game> {
-  const known = chosen.get(game) ?? (game.isLateWin ? await search(game) : game);
+  const known = chosen.get(game) ?? (game.seek ? await search(game) : game);
   chosen.set(game, known);
   return known;
 }
 async function search(game: Game): Promise<Game> {
   for (let seed = game.seed; seed < game.seed + SEEDS; seed++) {
     const played = { ...game, seed };
-    if (((await rehearse(played)).wonAt() ?? 0) > LATE) return played;
+    if ((await rehearse(played)).brings(game.seek)) return played;
   }
   throw new Error('No match ends as the film wants it');
 }
@@ -326,7 +326,7 @@ const film = {
     inside.renderer.setPixelRatio(fine * devicePixelRatio);
     inside.renderer.setSize(width, height, false);
     return {
-      pictures: Math.round(take.seconds * FPS),
+      pictures: Math.round(long * FPS),
       display: Boolean(take.display || take.keys),
       hasWords: Boolean(take.keys),
     };
@@ -334,6 +334,7 @@ const film = {
   notes: () => notes,
 
   async beginShow(): Promise<void> {
+    long = take.seconds as number;
     showTime = typeof take.from === 'number' ? take.from : 0;
     view.showIdle((shown = robotNow()));
     view.resize(width, height);
@@ -345,10 +346,12 @@ const film = {
   },
 
   async beginMatch(game: Game): Promise<void> {
-    const { from, display = false, ring = false } = take;
+    const { from, seconds, display = false, ring = false } = take;
     if (typeof from === 'number') mark = { ...NOWHERE, time: from };
     else mark = (await rehearse(game)).find(from);
     const start = mark.time + (typeof from === 'number' ? 0 : (from.plus ?? 0));
+    if (typeof seconds === 'number') long = seconds;
+    else long = (await rehearse(game)).find(seconds).time + (seconds.plus ?? 0) - start;
     // The last half second runs with pictures: labels, numbers and shadows find their places.
     const runIn = 0.5;
     // Takes of one match that follow each other are filmed in one go.

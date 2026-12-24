@@ -21,18 +21,19 @@ const DUEL: Game = {
  */
 const MATCH: Game = {
   robot: 'roller-tube',
-  seed: 1,
+  seed: 3,
   trees: 6,
-  isLateWin: true,
+  seek: 'late win',
   foe: { robot: 'tree-lifter', skill: 'regular' },
 };
 /** A first tree at the speed that the simulator suggests to beginners. */
 const LESSON: Game = {
   robot: 'class-bot-plus',
-  seed: 2,
+  seed: 7,
   pace: 'calm',
   skill: 'teacher',
   isPractice: true,
+  seek: 'quick tree',
 };
 /** Somebody hurries through the nursery and does not look where the bot stands. */
 const CRASH: Game = {
@@ -366,7 +367,7 @@ export const SCENES: Readonly<Record<string, Take>> = {
   'first-tree': {
     game: LESSON,
     from: 0.1,
-    seconds: 66,
+    seconds: { rule: 'S-TREE', plus: 2.6 },
     exposures: 12,
     ring: true,
     keys: true,
