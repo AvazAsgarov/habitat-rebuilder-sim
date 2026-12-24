@@ -352,6 +352,20 @@ describe('the camera in the hand', () => {
     }
   });
 
+  it.each([
+    ['driver', [0.31, 0.29, 4.57], 0.62, -0.44, 24],
+    ['chase', [-0.03, -1.1, 3.71], 0.9, -0.21, 60],
+  ] as const)('climbs over the wall on its way back to %s', (mode, place, factor, down, turns) => {
+    const act = (man: Cameraman, i: number): void => {
+      if (i === CHANGE) man.zoom(factor);
+      if (i === CHANGE) man.turn(0, down);
+      if (i > CHANGE && i < CHANGE + turns) man.turn(0.02, 0);
+      if (i === CHANGE + turns + 30) man.letGo();
+    };
+    const shots = film(mode, () => subjectAt([...place]), act, { pictures: 230 });
+    expect(shots.filter(({ pose }) => touchesWall(pose.position))).toEqual([]);
+  });
+
   it('turns with the robot only if the camera before it did', () => {
     const turned = (mode: CameraMode): number => {
       const act = (man: Cameraman, i: number): void => {
