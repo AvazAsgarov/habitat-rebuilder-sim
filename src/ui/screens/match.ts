@@ -124,7 +124,6 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       display: element,
       left,
       counters,
-      middle,
       board,
       banner: news.banner,
       hint: message,
