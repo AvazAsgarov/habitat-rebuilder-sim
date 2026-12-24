@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { robotBuilder } from './index';
 import { RobotShelf, type DrawnRobot } from './shelf';
 import { ROBOTS } from '../../robots/index';
+import { chainOf } from '../../sim/robot/chains';
 
 const [first, second] = ROBOTS as [(typeof ROBOTS)[number], (typeof ROBOTS)[number]];
 
@@ -81,7 +82,7 @@ describe('robot shelf', () => {
     '%s looks different with a broken chain and with a broken hand',
     (id, robot) => {
       const { fittings, fitting } = robotBuilder(id)(robot, 'blue');
-      for (const breaks of ['left-chain', 'right-chain', 'hand'] as const) {
+      for (const breaks of [...robot.wheels.map(chainOf), 'hand'] as const) {
         const states = Object.entries(fitting).filter(([, one]) => one.breaks === breaks);
         expect(states.map(([, { isBroken }]) => isBroken)).toEqual([false, true]);
         for (const [, { on }] of states) expect(robot.parts.map((part) => part.id)).toContain(on);

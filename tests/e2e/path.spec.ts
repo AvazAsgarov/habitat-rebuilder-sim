@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import type { MatchResult } from '../../src/modes/types';
+import type { MatchResult, SessionStatus } from '../../src/modes/types';
 import type { SavedResult } from '../../src/progress/types';
 import { EDITION } from '../../src/replay/edition';
 import { ROBOTS } from '../../src/robots';
@@ -78,6 +78,70 @@ test('whoever has done everything gets the oldest record to beat', async ({ page
   await page.keyboard.press('Enter');
   await leave(page);
   await expect(mode(page, 'Nursery rush')).toBeChecked();
+});
+
+test('the first match leads to a block in a container, and says so at once', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  const say = await makeUp(page);
+  await page.goto('/');
+  await page.keyboard.press('Enter');
+  const match = page.getByLabel('Match display');
+  await expect(match).toBeVisible({ timeout: 30_000 });
+  const line = match.locator('.message');
+  const robot: SessionStatus['robot'] = {
+    team: 'blue',
+    ...{ speed: 0, current: 0, toolPoint: [-1, 0.2, 0.9], gripClosed: false },
+    ...{ carrying: 0, rescueIn: null, isStuckOnBumper: false, wayOffCone: null, loose: 0 },
+  };
+  const block = side('blue', { 'S-BLOCK1': 1, 'P-LOOSE': 1 });
+  const nothing = side('blue', { 'P-LOOSE': 1 });
+
+  await say({ status: { phase: 'countdown', countdown: 2.5, robot } });
+  await expect(line).toHaveText('Bring one block into a blue container.');
+  await say({ status: { phase: 'running', countdown: 0, elapsed: 5, remaining: 175 } });
+  await expect(line).toHaveText('Drive to a flat block and take it:1Space3');
+  await say({ status: { robot: { ...robot, carrying: 1 } } });
+  await expect(line).toHaveText('Drive straight over the yellow bumper.');
+  await say({ status: { robot: { ...robot, carrying: 1, toolPoint: [-1, 0.2, -1] } } });
+  await expect(line).toHaveText('Drive to a blue container and set it in:4Space');
+  await expect(match.getByRole('status')).toHaveText(/set it in: 4, Space$/);
+
+  await say({ status: { robot, scores: { blue: block.score } } });
+  await expect(match.locator('.banner')).toHaveText('Step 1 done');
+  await expect(line).toHaveText('Play on, or end the match:Esc');
+  await expect(match.getByRole('status')).toHaveText('Step 1 done. Play on, or end the match: Esc');
+  await say({ status: { elapsed: 20, remaining: 160 } });
+  await expect(line).toBeHidden();
+
+  // The block falls out again. The step stays done, and it is the news above a score below zero.
+  await say({
+    result: {
+      ...{ modeId: 'solo-match', robotId: ROBOTS[0]!.id, level: 'easy', pace: 'calm' },
+      ...{ team: 'blue', seed: 1, treeValue: 140, seconds: 44, ...nothing },
+    },
+  });
+  const end = page.getByLabel('Result', { exact: true });
+  await expect(end.locator('.step-done')).toHaveText(`Step 1 of 12 done${FIRST}`);
+  await expect(end.locator('.step-done ~ .total')).toHaveText(/50\s+points/);
+  await expect(end.getByText('Loose piece: \u221250')).toBeVisible();
+  await expect(end.locator('.next-step')).toHaveCount(0);
+  await expect(end.locator('.main-button')).toHaveText(`Next step ${SECOND}`);
+  for (const part of await end.locator('.step-done, .total, button').all()) {
+    await expect(part).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test('a step that is done stays done when the match is left', async ({ page }) => {
+  const say = await makeUp(page);
+  await page.goto('/');
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+  await say({ status: { scores: { blue: side('blue', { 'S-BLOCK1': 1 }).score } } });
+  await expect(page.locator('.banner')).toHaveText('Step 1 done');
+  await leave(page);
+  await expect(offer(page)).toContainText(SECOND);
+  await page.reload();
+  await expect(link(page)).toHaveAccessibleName('Path, 1 of 12 skills');
 });
 
 test('a finished step leads on to the next one, once', async ({ page }) => {
@@ -168,6 +232,7 @@ test('with the keyboard alone: look along the path and start any skill', async (
 
 for (const [width, height] of [
   [640, 360],
+  [800, 450],
   [1366, 641],
   [1920, 1080],
 ] as const) {
@@ -194,6 +259,12 @@ for (const [width, height] of [
       .locator('.path-page')
       .evaluate((path) => path.scrollHeight - path.clientHeight);
     expect(over).toBeLessThanOrEqual(0);
+    // The name of the nearest steps stands right above the card. A drill has stars below its name.
+    await trees.nth(1).click();
+    await expect(skill(page, SECOND)).toBeChecked();
+    const name = await page.locator('.stop :checked ~ .stop-name').boundingBox();
+    const card = await page.locator('.path-card').boundingBox();
+    expect(name!.y + name!.height).toBeLessThanOrEqual(card!.y);
   });
 }
 

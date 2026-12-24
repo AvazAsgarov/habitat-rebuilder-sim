@@ -205,6 +205,46 @@ test('one key starts a drill again, but never loses a finished run', async ({ pa
   await expect(page.getByText('Get ready')).toBeVisible({ timeout: 30_000 });
 });
 
+/** Presses the key for a new run, and says whether the drill starts again within a moment. */
+async function startsAgain(page: Page): Promise<boolean> {
+  await page.evaluate(() => {
+    const ui = document.querySelector<HTMLElement>('#ui')!;
+    delete ui.dataset.loaded;
+    new MutationObserver((_, watch) => {
+      if (ui.dataset.screen !== 'loading') return;
+      ui.dataset.loaded = 'yes';
+      watch.disconnect();
+    }).observe(ui, { attributeFilter: ['data-screen'] });
+  });
+  await page.keyboard.press('Backspace');
+  await page.waitForTimeout(400);
+  return page.evaluate(() => document.querySelector<HTMLElement>('#ui')!.dataset.loaded === 'yes');
+}
+
+test('a run that does not count can start again at once', async ({ page }) => {
+  const say = await play(page);
+  const lost = { ...running, value: null, task: 'You lost a cone.' };
+  await say({ status: { phase: 'settling', drill: lost } });
+  await expect(display(page).getByText(lost.task).first()).toBeVisible();
+  expect(await startsAgain(page)).toBe(true);
+
+  await expect(display(page)).toBeVisible({ timeout: 30_000 });
+  await say({ result: finished({ because: lost.task }) });
+  await expect(resultPage(page)).toBeVisible();
+  expect(await startsAgain(page)).toBe(true);
+});
+
+test('the key does not throw a run away in the pause menu', async ({ page }) => {
+  await play(page);
+  await page.keyboard.press('Escape');
+  const pause = page.getByRole('dialog', { name: 'Paused' });
+  await expect(pause.getByRole('button', { name: 'Again' })).not.toContainText('Backspace');
+  expect(await startsAgain(page)).toBe(false);
+  await expect(pause).toBeVisible();
+  await pause.getByRole('button', { name: 'Again' }).click();
+  await expect(pause).toBeHidden();
+});
+
 test('the key does nothing in a whole match', async ({ page }) => {
   const say = await makeUp(page);
   await visitWith(page, { settings: { modeId: 'solo-match', robotId } });
@@ -233,7 +273,7 @@ test('the result says what to try next, with every button in view', async ({ pag
     stars: 0,
     because: 'You stood still for 2.0 s. Keep rolling.',
   });
-  await say({ result: { ...run, damage: { hardHits: 2, worn: ['hand', 'left-chain'] } } });
+  await say({ result: { ...run, damage: { hardHits: 2, worn: ['hand', 'left-rear-chain'] } } });
   const result = resultPage(page);
   await expect(result.getByText('13.50')).toBeVisible();
   await expect(result.getByText('1.50 s slower than your best, 12.00 s.')).toBeVisible();
@@ -280,6 +320,10 @@ test('the pause menu of a drill speaks of the run and not of points', async ({ p
   await expect(pause.getByText('Time 3.5 s')).toBeVisible();
   await expect(pause.getByRole('button', { name: 'Again' })).toBeVisible();
   await expect(pause.getByText('Start the drill again')).toBeVisible();
-  await expect(pause.getByRole('tab', { name: 'How to build a tree' })).toBeHidden();
   await expect(pause.getByText(/score|penalt/i).filter({ visible: true })).toHaveCount(0);
+  // Every drill needs pieces, so it helps with the keys to take and to set them down.
+  await pause.getByRole('tab', { name: 'How to build a tree' }).click();
+  await expect(pause.locator('.recipe li strong')).toHaveText(
+    ROBOTS[0]!.recipe.map(({ text }) => text),
+  );
 });

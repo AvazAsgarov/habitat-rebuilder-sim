@@ -254,7 +254,7 @@ function step(isSeen = true): void {
   if (last.events.length > 0) ui.addEvents(last.events);
   if (last.moments.length > 0) ui.addMoments(last.moments);
   // The player of the films has no path, so no step can be done.
-  const path = { results: [], runs: [] };
+  const path = { results: [], runs: [], steps: [] };
   const about = { best: null, bestRun: null, before: path, now: path, saved: true, settings };
   if (result) ui.showResult(result, about);
 }
@@ -345,7 +345,7 @@ const film = {
     inside.runShow = () => showTime;
     if (!take.display) return;
     Object.assign(settings, { robotId: robotNow(), camera: 'driver', level: 'easy', pace: null });
-    ui.showHome({ ...settings, modeId: 'free-practice' }, [], []);
+    ui.showHome({ ...settings, modeId: 'free-practice' }, { results: [], runs: [], steps: [] });
     await layout();
   },
 

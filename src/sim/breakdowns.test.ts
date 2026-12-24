@@ -2,9 +2,11 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { getRobot, ROBOTS } from '../robots';
 import type { PoseName } from '../robots/types';
-import { add, headingOf } from '../shared/math';
+import { add, headingOf, scale } from '../shared/math';
 import { BUMPER, FIELD_SIZE, type StartPose } from '../spec/field';
 import { HIT } from '../spec/strength';
+import { chainOf } from './robot/chains';
+import { addPushes, HitCounter, NO_PUSH, type Push } from './robot/hits';
 import { collect, loadAhead, Pilot, touches } from './testing';
 import { IDLE, type Damage, type RobotStart, type WorldSetup } from './types';
 import { PhysicsWorld } from './world';
@@ -119,7 +121,7 @@ describe.each(ROBOTS)('$name', ({ id }) => {
     };
     pilot.drive(0.5, -0.5);
     expect(held()).toBe(pieces.length);
-    breakPart(world, 'hand');
+    breakParts(world, ['hand']);
     pilot.wait(1);
     pilot.drive(1, -0.5);
     // A rubber band keeps the arms of the tube shut, so its load stays inside.
@@ -133,17 +135,38 @@ describe.each(ROBOTS)('$name', ({ id }) => {
   });
 });
 
-const breakPart = (world: PhysicsWorld, part: Damage['broken'][number]): void => {
+const breakParts = (world: PhysicsWorld, broken: Damage['broken']): void => {
   const hits = world['robots'][0]!['hits']!;
-  hits.load({ ...hits.save(), broken: [part], worn: [part] });
+  hits.load({ ...hits.save(), broken, worn: broken });
 };
 
-test.each([
-  ['left-chain', 1],
-  ['right-chain', -1],
-] as const)('without its %s a robot drives in a curve to that side', async (chain, way) => {
+const SIDES = [
+  ['left', 1],
+  ['right', -1],
+] as const;
+const chainsOf = <Side extends 'left' | 'right'>(side: Side) =>
+  [`${side}-front-chain`, `${side}-rear-chain`] as const;
+
+test.each(SIDES)(
+  'without its %s rear chain it drives on, but pulls to that side',
+  async (side, way) => {
+    const headingAfter = async (power: number) => {
+      const world = await make(alone(ROBOTS[0]!.id, { ...TO_WALL, x: -1 }));
+      breakParts(world, [`${side}-rear-chain`]);
+      const pilot = new Pilot(world);
+      pilot.drive(1, power);
+      expect(pilot.robot.position[0]).toBeGreaterThan(-0.6);
+      return way * headingOf(pilot.robot.rotation);
+    };
+    const [calm, full] = [await headingAfter(CALM), await headingAfter(FULL)];
+    expect(calm).toBeGreaterThan(0.03);
+    expect(full).toBeGreaterThan(5 * calm);
+  },
+);
+
+test.each(SIDES)('without its %s chains a robot turns to that side', async (side, way) => {
   const world = await make(alone(ROBOTS[0]!.id, { ...TO_WALL, x: 0 }));
-  breakPart(world, chain);
+  breakParts(world, chainsOf(side));
   const pilot = new Pilot(world);
   pilot.drive(1, 0.5);
   const { rotation, drive } = pilot.robot;
@@ -152,13 +175,78 @@ test.each([
   expect(drive).toEqual({ forward: 0.25, turn: way * 0.25 });
 });
 
-test('without both chains it stays where it is', async () => {
+test('without any chain it stays where it is', async () => {
   const world = await make(alone(ROBOTS[0]!.id, { ...TO_WALL, x: 0 }));
-  const hits = world['robots'][0]!['hits']!;
-  hits.load({ ...hits.save(), broken: ['left-chain', 'right-chain'] });
+  breakParts(
+    world,
+    SIDES.flatMap(([side]) => chainsOf(side)),
+  );
   const pilot = new Pilot(world);
   pilot.drive(1, 1);
   expect(Math.abs(pilot.robot.position[0])).toBeLessThan(0.01);
+});
+
+/** Watches a robot and tells in the end which chain its hardest push would take if it were harder. */
+class BlowWatcher {
+  private hardest: Push = NO_PUSH;
+
+  look(world: PhysicsWorld): void {
+    const push = world['robots'][0]!['hits']!.save().recent.reduce(addPushes, NO_PUSH);
+    if (strength(push) > strength(this.hardest)) this.hardest = push;
+  }
+
+  /** Null when nothing really hit the drive base. */
+  get chain(): string | null {
+    if (strength(this.hardest) < HIT.drivetrain.hard / 2) return null;
+    const times = (1.1 * HIT.drivetrain.harm) / strength(this.hardest);
+    const hits = new HitCounter(120);
+    hits.step({
+      drivetrain: scale(this.hardest.drivetrain, times),
+      mechanism: [0, 0, 0],
+      turn: this.hardest.turn * times,
+    });
+    return hits.broken.join();
+  }
+}
+const strength = ({ drivetrain: [x, , z] }: Push): number => Math.hypot(x, z);
+
+describe.each(ROBOTS)('$name', ({ id, wheels }) => {
+  test.each(wheels.map((wheel) => [chainOf(wheel), wheel] as const))(
+    'the corner next to the %s hits the wall: that chain is in danger',
+    async (chain, { at: [x, , z] }) => {
+      const ahead = x > 0;
+      // Turned a little, so that this corner comes first.
+      const heading = (ahead ? 0 : Math.PI) + Math.sign(x) * Math.sign(z) * 0.3;
+      const world = await make(alone(id, { ...TO_WALL, heading }));
+      const blows = new BlowWatcher();
+      const pilot = new Pilot(world, 'blue', () => blows.look(world));
+      pilot.goTo('carry');
+      pilot.drive(2.5, ahead ? FULL : -FULL);
+      // The Roller Tube carries its hand ahead of the base, so the hand takes the blow.
+      expect(blows.chain).toBe(ahead && id === 'roller-tube' ? null : chain);
+    },
+  );
+
+  test.each(wheels.map((wheel) => [chainOf(wheel), wheel] as const))(
+    'another robot rams the side next to the %s: that chain is in danger',
+    async (chain, { at: [x, , z] }) => {
+      const side = Math.sign(z);
+      const world = await make([
+        { team: 'blue', robotId: id, pose: { x: 0, z: 1, heading: Math.PI / 2 } },
+        {
+          team: 'red',
+          robotId: ROBOTS[0]!.id,
+          pose: { x: side * 1.3, z: 1 - 1.2 * x, heading: side > 0 ? 0 : Math.PI },
+        },
+      ]);
+      const blows = new BlowWatcher();
+      for (let i = 0; i < 1.5 * world.rate; i++) {
+        world.step({ blue: IDLE, red: { ...IDLE, forward: -FULL } });
+        blows.look(world);
+      }
+      expect(blows.chain).toBe(chain);
+    },
+  );
 });
 
 /** Class Bot Plus and Tree Lifter, 2 m apart, drive back to back into each other. */

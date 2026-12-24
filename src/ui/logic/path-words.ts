@@ -9,10 +9,10 @@ import {
   type Skill,
   type Step,
 } from '../../progress';
-import type { Settings, Stars } from '../../progress/types';
+import type { Settings } from '../../progress/types';
 import type { RobotDefinition } from '../../robots/types';
 import { MATCH_SECONDS } from '../../spec/rules';
-import { nextStar } from './drill';
+import { starGoal } from './drill';
 import { drillRecord } from './drill-record';
 import { formatMeasure } from './format';
 import { SKILL_NAMES } from './names';
@@ -25,7 +25,7 @@ export function goalOf(
 ): string {
   switch (target.kind) {
     case 'stars': {
-      const text = nextStar(drill!, driven, (target.stars - 1) as Stars)!;
+      const text = starGoal(drill!, driven, target.stars);
       return text === drill!.firstStar ? text : `${drill!.measure.label} ${text}`;
     }
     case 'block':
@@ -60,6 +60,8 @@ export interface Offer {
   readonly about: string;
   readonly title: string;
   readonly change: Partial<Settings> & Pick<Settings, 'modeId'>;
+  /** The step of the path, if it is one. */
+  readonly stepId?: string;
 }
 
 /**
@@ -78,6 +80,7 @@ export function offerOf(
       about: 'Next step',
       title: step.skill.title,
       change: { ...settingsFor(step.skill), modeId: step.modeId },
+      stepId: step.skill.id,
     };
   const records = modes
     .filter(({ drill }) => drill)

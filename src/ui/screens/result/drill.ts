@@ -25,11 +25,10 @@ export function drillResult(
   const { robotId, level } = result;
   const { measure } = drill!;
   const { unit } = measure;
-  const next = nextStar(drill!, result, stars);
   const verdict = bestRun && compareRuns(value, bestRun, measure);
 
   return {
-    story: [
+    title: [
       el('h1', { id: TITLE_ID }, title),
       el(
         'p',
@@ -37,6 +36,8 @@ export function drillResult(
         el('strong', {}, robotName(data, robotId)),
         ` ${withHelp(level)}`,
       ),
+    ],
+    story: [
       el(
         'div',
         { id: SCORE_ID, class: 'drill-score' },
@@ -57,13 +58,13 @@ export function drillResult(
       hitsNote(result),
       savedNote(saved),
     ].filter((item) => item !== null),
-    advice:
-      next === null
-        ? adviceSection({
-            title: 'All three stars',
-            text: `Now beat ${formatMeasure(verdict?.toBeat ?? value!, unit)} ${unit}.`,
-          })
-        : adviceSection({ title: 'Next star', text: next }),
+    advice: adviceSection(
+      nextStar(drill!, result, {
+        stars,
+        mostStars: bestRun?.mostStars ?? 0,
+        toBeat: verdict?.toBeat ?? value ?? 0,
+      }),
+    ),
     bill: null,
     takesMs: value === null || reducedMotion() ? 0 : COUNT_MS + (stars + 1) * STAR_MS,
     again: el('span', { class: 'again' }, 'Again', keycaps([pageKey('again')])),

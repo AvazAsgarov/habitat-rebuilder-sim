@@ -2,6 +2,7 @@
 import type { BufferGeometry } from 'three';
 import type { RobotDefinition } from '../../robots/types';
 import { fromAxisAngle, type Vec3 } from '../../shared/math';
+import { chainOf } from '../../sim/robot/chains';
 import type { Team } from '../../spec/field';
 import { ALUMINIUM, BLACK_PART, CABLE, CABLE_RED, STEEL, TEAM_COLOR } from '../shade/palette';
 import { roundedRect, Sculpt } from '../shade/sculpt';
@@ -116,15 +117,19 @@ function chainPlan({ wheels }: RobotDefinition, { deck }: Chassis) {
   } as const;
 }
 
-/** The two chains of each side. When one is off, both hang from the motor and drag over the floor. */
+/** One chain for each wheel. When it is off it hangs from the motor; the longer one lies on the floor. */
 export const drawChains = (robot: RobotDefinition) =>
-  ([-1, 1] as const).map((out) => {
+  robot.wheels.map((wheel) => {
+    const out = Math.sign(wheel.at[2]);
+    const isFront = wheel.at[0] > 0;
     const { axleX, axleY, motor, chainFront, chainRear } = chainPlan(robot, chassisOf(robot));
     const [x, y] = motor;
-    const outside = Math.max(...robot.wheels.map(({ at, width }) => Math.abs(at[2]) + width / 2));
+    const outside = Math.abs(wheel.at[2]) + wheel.width / 2;
     const draw = (isBroken: boolean) => (): BufferGeometry => {
       const s = new Sculpt();
-      if (isBroken) {
+      if (!isBroken && isFront) chain(s, motor, [axleX, axleY], SPROCKET, out * chainFront);
+      else if (!isBroken) chain(s, [-axleX, axleY], motor, SPROCKET, out * chainRear);
+      else if (isFront) {
         looseChain(s, [
           [x, y + SPROCKET, out * chainFront],
           [x + 0.014, y - 0.012, out * chainFront],
@@ -133,6 +138,7 @@ export const drawChains = (robot: RobotDefinition) =>
           [x - 0.015, 0.035, out * (chainFront + 0.002)],
           [x - 0.013, y - 0.01, out * chainFront],
         ]);
+      } else {
         looseChain(s, [
           [x, y + SPROCKET, out * chainRear],
           [x + 0.013, y - 0.01, out * chainRear],
@@ -145,13 +151,10 @@ export const drawChains = (robot: RobotDefinition) =>
           [x - 0.018, 0.03, out * (chainRear + 0.006)],
           [x - 0.013, y - 0.01, out * chainRear],
         ]);
-      } else {
-        chain(s, motor, [axleX, axleY], SPROCKET, out * chainFront);
-        chain(s, [-axleX, axleY], motor, SPROCKET, out * chainRear);
       }
       return s.build({ occlusion: true, floor: 0 });
     };
-    const name = out < 0 ? 'left-chain' : 'right-chain';
+    const name = chainOf(wheel);
     // All robots stand on the same chassis.
     const key = [name, axleX, axleY, ...motor, chainFront, outside].join(' ');
     return breakable(name, 'frame', (isBroken) =>

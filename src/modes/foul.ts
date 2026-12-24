@@ -1,18 +1,15 @@
 /** Why a drill does not count any more. */
 import type { RuleEvent } from '../rules/types';
-import type { Breakable, RobotState } from '../sim/types';
+import { isChain } from '../sim/robot/chains';
+import type { RobotState } from '../sim/types';
 import { RULES } from '../spec/rules';
-
-const BROKE: Readonly<Record<Breakable, string>> = {
-  'left-chain': 'The left chain came off',
-  'right-chain': 'The right chain came off',
-  hand: 'The hand broke',
-};
 
 /** Only with breakdowns: a crash is what a drill should teach against. */
 export function breakOf({ damage }: RobotState): string | null {
   const part = damage?.broken[0];
-  return part ? `${BROKE[part]}: this run does not count.` : null;
+  if (!part) return null;
+  const what = isChain(part) ? `The ${part.replaceAll('-', ' ')} came off` : 'The hand broke';
+  return `${what}: this run does not count.`;
 }
 
 /**

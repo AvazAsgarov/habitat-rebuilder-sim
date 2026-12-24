@@ -8,6 +8,7 @@ import {
   type Stars,
 } from '../../modes';
 import { isOutdated, type BestRun } from '../../progress';
+import type { Advice } from './advice';
 import { formatMeasure } from './format';
 
 type Drill = NonNullable<ModeDefinition['drill']>;
@@ -28,16 +29,32 @@ export function limitFor(drill: Drill, driven: Driven, stars: Stars): string {
   return better === 'lower' ? `until ${target} ${unit}` : `from ${target} ${unit}`;
 }
 
-/** What earns the next star after so many, or null when there is none. */
-export function nextStar(drill: Drill, driven: Driven, stars: Stars): string | null {
-  if (stars === 0 && drill.firstStar) return drill.firstStar;
-  const target = [...drill.targets(driven)][stars];
-  return target === undefined ? null : targetText(target, drill.measure);
+/** What earns this star: "9.7 s or less". */
+export function starGoal(drill: Drill, driven: Driven, star: Exclude<Stars, 0>): string {
+  if (star === 1 && drill.firstStar) return drill.firstStar;
+  const { unit, better } = drill.measure;
+  return `${drill.targets(driven)[star - 1]} ${unit} or ${better === 'lower' ? 'less' : 'more'}`;
 }
 
-/** "9.7 s or less". */
-const targetText = (target: number, { unit, better }: Measure): string =>
-  `${target} ${unit} or ${better === 'lower' ? 'less' : 'more'}`;
+/**
+ * What to try next. Stars that an earlier run has earned count as well: nobody is sent after a star
+ * that he has. `toBeat` is the best value from now on.
+ */
+export function nextStar(
+  drill: Drill,
+  driven: Driven,
+  { stars, mostStars, toBeat }: { stars: Stars; mostStars: Stars; toBeat: number },
+): Advice {
+  const { unit } = drill.measure;
+  const have = Math.max(stars, mostStars) as Stars;
+  if (have < 3) {
+    const next = (have + 1) as Exclude<Stars, 0>;
+    return { title: 'Next star', text: starGoal(drill, driven, next) };
+  }
+  return stars === 3
+    ? { title: 'All three stars', text: `Now beat ${formatMeasure(toBeat, unit)} ${unit}.` }
+    : { title: 'Three stars again', text: starGoal(drill, driven, 3) };
+}
 
 /** A tenth of a second is all that somebody can read while driving. The worse side, as at the end. */
 export const formatRunning = (value: number, unit: Measure['unit']): string =>

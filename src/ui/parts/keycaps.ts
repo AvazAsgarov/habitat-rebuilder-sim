@@ -1,6 +1,7 @@
 /** Keys drawn as keycaps: alone, as the two driving clusters, and as the help for one robot. */
 import type { AssistLevel } from '../../control/types';
 import type { RobotDefinition } from '../../robots/types';
+import type { Press } from '../logic/recipe-keys';
 import { el } from './dom';
 import { icon, type IconName } from './icons';
 import { ARROWS, briefLines, keyHelp, LETTERS, type KeyGroup } from './keys';
@@ -20,6 +21,17 @@ export function keycap(key: string): HTMLElement {
 
 export const keycaps = (keys: readonly string[]): HTMLElement =>
   el('span', { class: 'keys' }, ...keys.map(keycap));
+
+/** An arrow means one after the other, a plus means together. */
+export const keysInOrder = (presses: readonly Press[]): HTMLElement =>
+  el(
+    'span',
+    { class: 'keys in-order' },
+    ...presses.flatMap((keys, index) => [
+      index === 0 ? null : icon('right'),
+      ...keys.flatMap((key, at) => [at === 0 ? null : '+', keycap(key)]),
+    ]),
+  );
 
 /** Four keys in the shape they have on the keyboard. */
 const cluster = (keys: readonly string[]): HTMLElement =>

@@ -21,10 +21,10 @@ const won: SavedResult = {
   ...{ trees: 3, opponent: { robotId: robot.id, skill: 'champion', total: 1 } },
 };
 const offer = (results: SavedResult[], runs: BestRun[]) =>
-  offerOf(pathOf({ results, runs }), MODES, runs, robot);
+  offerOf(pathOf({ results, runs, steps: [] }), MODES, runs, robot);
 
 test('every skill is played in a mode that exists, and has a goal for every robot', () => {
-  for (const step of pathOf({ results: [], runs: [] })) {
+  for (const step of pathOf({ results: [], runs: [], steps: [] })) {
     for (const id of step.skill.modeIds) expect(MODES.map((mode) => mode.id)).toContain(id);
     for (const { id } of ROBOTS) {
       const goal = goalOf(step, modeOf(step), { robotId: id, pace: 'full' });
@@ -35,7 +35,9 @@ test('every skill is played in a mode that exists, and has a goal for every robo
 });
 
 test('the goal beside a rival is to win, not a time', () => {
-  const step = pathOf({ results: [], runs: [] }).find(({ skill }) => skill.id === 'rival')!;
+  const step = pathOf({ results: [], runs: [], steps: [] }).find(
+    ({ skill }) => skill.id === 'rival',
+  )!;
   expect(goalOf(step, modeOf(step), { robotId: robot.id, pace: 'calm' })).toBe('Beat the rival');
 });
 
@@ -71,7 +73,7 @@ describe('what to do next', () => {
 });
 
 describe('a result that finishes a step', () => {
-  const nothing = { results: [], runs: [] };
+  const nothing = { results: [], runs: [], steps: [] };
   const { opponent: _, ...alone } = won;
   const block = { ...alone, earned: 10, trees: 0, penalties: -50 };
   const tree = { ...alone, trees: 1 };
@@ -105,8 +107,8 @@ describe('a result that finishes a step', () => {
   });
 
   test('says so when it was the last one', () => {
-    const before = { results: [won], runs: all.slice(1) };
-    expect(stepsDone(before, { results: [won], runs: all })?.title).toBe(
+    const before = { results: [won], runs: all.slice(1), steps: [] };
+    expect(stepsDone(before, { ...before, runs: all })?.title).toBe(
       `All ${SKILLS.length} steps done`,
     );
   });
