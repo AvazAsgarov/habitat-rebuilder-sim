@@ -29,7 +29,7 @@ test('P-WALL: each piece counts once, also when it touches two walls', () => {
 test('P-WALL: a piece that hangs in the claw does not count', () => {
   const hanging = scene().block(1).inContainer('blue', 0);
   hanging.part('piece:1', 'container:blue:0:floor').move(1, [0, 0.05, 0]);
-  hanging.touch('piece:1', 'container:blue:0:wall').touch('robot:blue:mechanism', 'piece:1');
+  hanging.touch('piece:1', 'container:blue:0:wall').grip('blue', 1);
   expect(judge(hanging)).toMatchObject({ earned: 0, endPenalties: 0 });
 });
 
@@ -85,7 +85,7 @@ test('P-TREE: touching pieces outside a container are not trees', () => {
 test('P-TREE: a piece still in the claw that brushes a tree does not count', () => {
   const placing = scene().tree([1, 2, 3], 'blue', 0, -0.05).block(4).inContainer('blue', 0, 0.027);
   placing.part('piece:4', 'container:blue:0:floor').move(4, [0, 0.01, 0]);
-  placing.touch('piece:4', 'piece:1').touch('robot:blue:mechanism', 'piece:4');
+  placing.touch('piece:4', 'piece:1').grip('blue', 4);
   expect(judge(placing)).toMatchObject({ earned: 140, endPenalties: 0 });
 });
 
@@ -114,6 +114,11 @@ test('P-LOOSE: a whole stack in the claw is not loose', () => {
 test('P-LOOSE: a piece on the mat below a rim lies outside the container', () => {
   // The containers get narrower towards the bottom: 5 inches is under the rim, beside the wall.
   expect(penalties(scene().cone(1).onMat(5, 3.8))).toEqual(['P-LOOSE']);
+});
+
+test('P-LOOSE: pieces on the deck are not loose', () => {
+  const tray = scene().robot('blue', 30, 40).block(1).onDeck('blue', 30, 40).cone(2).on(1);
+  expect(penalties(tray)).toEqual([]);
 });
 
 test('P-LOOSE: a held piece that brushes the outside of a container is not loose', () => {

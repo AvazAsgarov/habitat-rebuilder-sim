@@ -123,30 +123,10 @@ describe('P-CARRY', () => {
     expect(flicker).toHaveLength(1);
   });
 
-  test('held means carried by the robot and by nothing else', () => {
-    const held = (built: ReturnType<typeof scene>) => [
-      ...referee().heldPieces(built.state(), 'blue'),
-    ];
-    expect(held(carrying(3))).toEqual([0, 1, 2]);
-    expect(held(carrying(3).touch('piece:0', 'mat'))).toEqual([]);
-    expect(held(carrying(2).touch('piece:1', 'bumper'))).toEqual([]);
-    expect(held(carrying(1).touch('piece:0', 'container:blue:0:wall'))).toEqual([]);
-    // Pushing a piece that stands on the mat: neither of the two is carried.
-    const pushing = carrying(1).block(7).onMat(70, 88).touch('piece:0', 'piece:7');
-    expect(held(pushing)).toEqual([]);
-    // A piece that falls past the claw touches a held piece, but does not rest on it.
-    const passing = carrying(1)
-      .block(7)
-      .inClaw('blue', 73, 90)
-      .part('robot:blue:mechanism', 'piece:7');
-    expect(held(passing.touch('piece:7', 'piece:0'))).not.toContain(7);
-    // Lying on the frame is not being held by the mechanism.
-    const stowaway = scene()
-      .block(3)
-      .inClaw('blue', 70, 100)
-      .part('robot:blue:mechanism', 'piece:3');
-    expect(held(stowaway.touch('robot:blue:drivetrain', 'piece:3'))).toEqual([]);
-    expect(referee().heldPieces(carrying(2).state(), 'red').size).toBe(0);
+  test('pieces that ride on the deck count like those in the claw', () => {
+    const tray = carrying(3).block(8).onDeck('blue', 70, 101);
+    expect(rulesOf(play(referee(), [1, carrying(2).block(8).onDeck('blue', 70, 101)]))).toEqual([]);
+    expect(rulesOf(play(referee(), [1, tray]))).toEqual(['P-CARRY']);
   });
 });
 

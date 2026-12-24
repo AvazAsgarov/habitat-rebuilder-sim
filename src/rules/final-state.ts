@@ -2,7 +2,7 @@
 import { CONTAINER_SPOTS, type Team } from '../spec/field';
 import type { RuleId, TreeValue } from '../spec/rules';
 import { ruleEvent } from './event';
-import { containerOf, inAnyClaw, looseOn } from './places';
+import { containerOf, heldByAny, looseOn } from './places';
 import { countedStacks } from './stacks';
 import type { StateView } from './state-view';
 import { standsOn } from './support';
@@ -13,7 +13,7 @@ export function judgeFinalState(view: StateView, team: Team, treeValue: TreeValu
   const count = (rule: RuleId, ...pieces: readonly number[]): void => {
     items.push(ruleEvent(view, rule, team, pieces));
   };
-  const gripped = inAnyClaw(view);
+  const held = heldByAny(view);
 
   CONTAINER_SPOTS.forEach((spot, container) => {
     if (spot.team !== team) return;
@@ -30,7 +30,7 @@ export function judgeFinalState(view: StateView, team: Team, treeValue: TreeValu
       if (treeValue === 140) count('S-TREE', first, second, cone);
     }
 
-    const placed = inside.filter((id) => !gripped.has(id));
+    const placed = inside.filter((id) => !held.has(id));
     for (const id of placed) {
       if (view.wallsAt(id).includes(container)) count('P-WALL', id);
     }

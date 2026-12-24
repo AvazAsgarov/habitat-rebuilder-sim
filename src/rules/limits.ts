@@ -7,6 +7,11 @@ import { degrees } from '../spec/units';
 export const UPRIGHT_WITHIN = degrees(10);
 /** A piece stands on a block when its base is this close to the block's top. */
 export const STACK_GAP = 0.003;
+/**
+ * A piece in the closed hand is nearer to the middle between the fingers than this, seen from above.
+ * The pads reach 21 mm to each side of that middle, so a piece they touch from outside is farther.
+ */
+export const BETWEEN_FINGERS = 0.02;
 /** Too many carried or loose pieces cost points once they last this long, in seconds. */
 export const LASTS_SECONDS = 0.25;
 /** The drivetrain has crossed when it is further over the line than this. */

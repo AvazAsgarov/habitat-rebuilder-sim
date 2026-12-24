@@ -20,7 +20,7 @@ export function countedStacks(
   inside: readonly number[],
 ): Stack[] {
   const used = new Set<number>();
-  const released = (id: number): boolean => !view.onRobot.has(id);
+  const released = (id: number): boolean => !view.onRobot.blue.has(id) && !view.onRobot.red.has(id);
 
   /** The released, upright piece of this kind that stands on the given block. */
   const takeFrom = (lower: number, kind: 'block' | 'cone'): number | null => {

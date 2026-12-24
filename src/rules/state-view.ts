@@ -56,9 +56,9 @@ function addTo(lists: Map<number, number[]>, key: number, value: number): void {
 export class StateView {
   /** Pieces on the mat or the bumper. */
   readonly onGround = new Set<number>();
-  /** Pieces that touch any part of any robot. */
-  readonly onRobot = new Set<number>();
-  /** Pieces that touch a team's arm, claw or roller. */
+  /** Pieces that touch any part of a team's robot. */
+  readonly onRobot: Record<Team, Set<number>> = { blue: new Set(), red: new Set() };
+  /** Pieces that touch its arm, claw or roller. */
   readonly inMechanism: Record<Team, Set<number>> = { blue: new Set(), red: new Set() };
   robotsTouch = false;
   readonly tick: number;
@@ -109,7 +109,7 @@ export class StateView {
         addTo(other.part === 'floor' ? this.floors : this.walls, id, other.container);
         break;
       case 'robot':
-        this.onRobot.add(id);
+        this.onRobot[other.team].add(id);
         if (other.part === 'mechanism') this.inMechanism[other.team].add(id);
         break;
       case 'ground':
