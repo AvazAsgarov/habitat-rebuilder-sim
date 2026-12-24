@@ -10,6 +10,11 @@ export type JoltModule = Awaited<ReturnType<typeof Jolt>>;
 
 const GRAVITY = 9.81;
 const VELOCITY_ITERATIONS = 20;
+/**
+ * For foam between parts of a robot, which weigh twenty times as much. With fewer rounds the solver
+ * stops a little early in every step, and a load creeps through the claw by a millimetre per second.
+ */
+const VELOCITY_ITERATIONS_IN_CLAW = 80;
 const POSITION_ITERATIONS = 4;
 /** Jolt's defaults are made for metre-sized objects; these fit a 25 mm block. */
 const PENETRATION_SLOP = 0.0005;
@@ -180,11 +185,19 @@ export class Engine {
 
   /**
    * Looks for this body's contacts anew in the next step. The engine keeps those of bodies that
-   * hardly move, which keeps stacks quiet. On a wheel, though, a kept contact turns along and
-   * pushes: a parked robot would creep at 12 mm/s.
+   * hardly move, which keeps stacks quiet. On something round, though, a kept contact turns along
+   * and pushes: a parked robot would creep at 12 mm/s, and a cone would slide out of a turning claw
+   * by 1.5 mm/s.
    */
   refreshContacts(body: SimBody): void {
     this.bodyInterface.InvalidateContactCache(body.native.GetID());
+  }
+
+  /** Solves everything connected with this body more exactly, or as usual again. */
+  solveExactly(body: SimBody, exactly: boolean): void {
+    body.native
+      .GetMotionProperties()
+      .SetNumVelocityStepsOverride(exactly ? VELOCITY_ITERATIONS_IN_CLAW : 0);
   }
 
   step(dt: number): void {

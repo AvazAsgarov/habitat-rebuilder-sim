@@ -8,7 +8,7 @@ import { Referee } from './index';
 
 const robot = getRobot('roller-tube');
 const START = { x: -1, z: 1, heading: 0 };
-const spin = (pilot: Pilot): number => pilot.robot.joints['roller-left']!.position;
+const spin = (pilot: Pilot): number => pilot.robot.joints['roller-front']!.position;
 
 test('three pieces in the tube are fine, the fourth one costs a penalty', async () => {
   const fourth = START.x + landingPoint(robot)[0] + 0.03 + 3 * 0.16;
