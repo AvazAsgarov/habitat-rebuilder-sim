@@ -134,7 +134,7 @@ class Survey {
   /** Air between both robots now, in metres. */
   private readonly gap: number;
   /** A robot that was pushed into a forbidden place has to be allowed to get out. */
-  private readonly mayTrespass: boolean;
+  readonly mayTrespass: boolean;
   /** Damage of the straight pieces that it has looked at. */
   private readonly known = new Map<number, number>();
 
@@ -265,7 +265,7 @@ class Portions {
 export function* wayToGoal(
   player: Player,
   goals: readonly Goal[],
-  /** Seconds that pushed pieces may cost. */
+  /** Seconds that pushed pieces may cost, unless it has to get out of a forbidden place first. */
   damage: number,
 ): Keys<Way | null> {
   const survey = new Survey(player);
@@ -281,6 +281,7 @@ export function* wayToGoal(
     pause = candidates.length + IDEAS_PER_STEP;
     yield* player.hold();
   }
+  const allowed = survey.mayTrespass ? IMPOSSIBLE : damage;
   let best: Way | null = null;
   let least = Infinity;
   const work = new Portions(survey);
@@ -301,7 +302,7 @@ export function* wayToGoal(
     const quickest = idea.seconds + secondsFor(idea.end, leg, idea.leg).time;
     let cost = idea.cost + survey.costOf(idea.end, leg, idea.leg);
     if (goal.pick) cost += survey.crowded(endOf(idea.end, leg), goal.pick);
-    if (cost + goal.extra >= least || cost - quickest > damage) continue;
+    if (cost + goal.extra >= least || cost - quickest > allowed) continue;
     least = cost + goal.extra;
     best = { goal, legs: legsOf(idea) };
   }

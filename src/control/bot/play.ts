@@ -6,7 +6,7 @@ import type { RobotDefinition } from '../../robots/types';
 import type { PieceState } from '../../sim/types';
 import { MATCH_SECONDS } from '../../spec/rules';
 import { aimAt } from '../autopilot/carrying';
-import { bringHand, follow, type Leg } from '../autopilot/driving';
+import { backOff, bringHand, follow, type Leg } from '../autopilot/driving';
 import { pressAll, putDown, setGrip } from '../autopilot/hand';
 import type { Keys, Player } from '../autopilot/player';
 import { beside, canBeTaken, inHand, lyingAround, looseOnOwnSide } from '../autopilot/sight';
@@ -25,8 +25,10 @@ type Failure = Trouble | 'gone' | 'late' | 'no way';
 
 /** A loose piece on the own side costs 50 points at the end: taking it is worth a detour. */
 const CLEANING = 8;
-/** Seconds that it would rather drive than try again for a piece that it has just missed. */
+/** Seconds that it would rather drive than try again what has just not worked. */
 const MISSED = 10;
+/** Metres that it backs off from something that keeps its hand from a container. */
+const AWAY = 0.2;
 /** The other robot is about to take a piece this close to its hand, in metres. */
 const THEIRS = 0.3;
 const TAKEN = 6;
@@ -84,6 +86,8 @@ export class Play {
   private readonly delivering = new Pace();
   /** Pieces that it could not take since the last success: it tries another one first. */
   private readonly missed = new Set<number>();
+  /** Places in the containers that it could not reach since the last success. */
+  private readonly unreached = new Set<number>();
   /** How often in a row it has not found a way. */
   private noWay = 0;
 
@@ -218,15 +222,24 @@ export class Play {
     const { trip } = jobs[0]!;
     const pose = firstPose(trip.place.press);
     const reach = player.shape.reach(pose);
-    const goals = jobs.map(({ spot }, i): Goal => ({ spot, reach, extra: ORDER_COUNTS * i }));
+    const goals = jobs.map(({ spot, place }, i) => {
+      const extra = ORDER_COUNTS * i + (this.unreached.has(place) ? MISSED : 0);
+      return { place, spot, reach, extra };
+    });
     const way = yield* wayToGoal(player, goals, this.damage);
     if (!way) return 'no way';
     const before = this.load().length;
     const isLate = () => (this.timeLeft < SETTING_DOWN ? 'late' : null);
     const arrival = yield* this.unless(this.bring(way.legs, trip, way.goal.spot, reach), isLate);
     if (typeof arrival === 'string') return arrival;
-    if (!arrival || this.load().length < before) return null;
+    if (this.load().length < before) return null;
+    if (!arrival) {
+      this.unreached.add(goals.find(({ spot }) => spot === way.goal.spot)!.place);
+      yield* backOff(player, AWAY);
+      return null;
+    }
     yield* pressAll(player, trip.place.press);
+    this.unreached.clear();
     return null;
   }
 

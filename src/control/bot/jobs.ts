@@ -12,6 +12,8 @@ import type { Trip } from '../autopilot/trips';
 
 /** One trip of the robot's recipe for one place. */
 export interface Job {
+  /** Position in the list of all places for a tree. */
+  readonly place: number;
   readonly trip: Trip;
   /** Where the hand has to come down. */
   readonly spot: Vec2;
@@ -65,7 +67,7 @@ export function openJobs(player: Player, trips: readonly Trip[]): Job[] {
         if (here?.length !== before) return [];
         // What stands there already shows the spot better than any plan.
         const { position } = here.at(-1) ?? { position: [place.x, 0, place.z] };
-        return [{ trip, spot: [position[0]!, position[2]!] }];
+        return [{ place: i, trip, spot: [position[0]!, position[2]!] }];
       }),
     );
 }
