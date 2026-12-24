@@ -26,9 +26,10 @@ The kit has 4 motors and 3 servos, and a robot has to start inside a cube of 50.
 
 Nobody types these numbers in. `npm run measure` lets an automatic driver play whole solo matches with each robot. It presses the same keys as a student.
 
-- **Expert** aims exactly and never waits. This is what the design can do.
-- **Learner** aims up to a centimetre off and thinks for half a second before each key. This is closer to your first week.
-- **Allowed miss** says how far beside a block the hand may come down and still pick it up.
+- **The exact driver** aims exactly and never waits. This is what the design can do.
+- **The learner** aims up to a centimetre off and thinks for half a second before each key. This is closer to your first week.
+- **How far the hand may miss** counts for the most delicate pickup of that robot: it still picks up the piece and keeps what it holds.
+- **Points** count 140 for a finished tree. The poster says 90, see [reading 1](../competition/rule-interpretations.md).
 
 ### What we expected before measuring
 
@@ -37,8 +38,8 @@ A prediction is worth more when it is written down before the test. These are ou
 | Robot | We expected | Compare it with |
 |---|---|---|
 | Class Bot Plus | The easiest to understand and to drive, but the most trips | The points of the learner, and the trips |
-| Tree Lifter | The fewest trips and only one placement, but every pickup needs exact driving | The gap between expert and learner |
-| Roller Tube | The fastest to collect blocks, but it can knock cones over, and the order is fixed | The seconds for one tree, and the allowed miss |
+| Tree Lifter | The fewest trips and only one placement, but every pickup needs exact driving | The gap between the exact driver and the learner |
+| Roller Tube | The fastest to collect blocks, but it can knock cones over, and the order is fixed | The seconds for one tree, and how far the hand may miss |
 
 <!-- After measuring: one sentence for each robot, was the prediction right and why. -->
 

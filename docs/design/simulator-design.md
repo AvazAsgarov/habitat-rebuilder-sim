@@ -56,15 +56,15 @@ Because the physical world never touches graphics, the same match can run withou
 
 All three come from [the REV kit](../robots/rev-kit.md), share the high-clearance chassis that passes the bumper, and start inside the 20-inch cube. Tree Lifter and Roller Tube also share their lift, so a comparison shows the difference between the hands and nothing else. The student swipes through them and picks one.
 
-| Robot | How it works | What we expected before measuring |
-|---|---|---|
-| **Class Bot Plus** | One arm, a wrist and a claw. One piece per trip | Easiest to drive, most trips |
-| **Tree Lifter** | A level lift and a tall claw. Stacks a whole tree in the nursery and carries it in one trip | Fewest trips, needs precise driving |
-| **Roller Tube** | A level lift and an upright tube. Two rollers at its mouth pull pieces in from below. One trip | Collects fast, tips cones over |
+| Robot | How it works |
+|---|---|
+| **Class Bot Plus** | One arm, a wrist and a claw. One piece per trip |
+| **Tree Lifter** | A level lift and a tall claw. Stacks a whole tree in the nursery and carries it in one trip |
+| **Roller Tube** | A level lift and an upright tube. Two rollers at its mouth pull pieces in from below. One trip |
 
-The last column was written before any robot had driven, and it stays as it was. The robots are built from real motor and part data and are not adjusted to make a prediction come true. What an automatic driver then reached with each of them stands next to these predictions in [the robots](../robots/robots.md#measured), together with their mechanisms, motors, sizes and limits.
+The robots are built from real motor and part data and are not adjusted to make a prediction come true. [The robots](../robots/robots.md#measured) has our predictions from before any of them had driven, what an automatic driver then reached, and the mechanisms, motors, sizes and limits.
 
-Comparing the two is a lesson in itself, and comparing the robots is the point: what the students learn here feeds their choice of a real robot.
+Comparing prediction and result is a lesson in itself, and comparing the robots is the point: what the students learn here feeds their choice of a real robot.
 
 ## Driving
 
@@ -129,7 +129,7 @@ Every phase ends in something complete: tests pass, documents match the code, th
 
 | Phase | Release | What a student can do afterwards |
 |---|---|---|
-| 1. The field | v0.1 | Drive the Class Bot Plus on the exact field, build trees, play a 3-minute solo match with full scoring and a penalty log |
+| 1. The field | v0.1 | Drive the Class Bot Plus on the field in its official sizes, build trees, play a 3-minute solo match with full scoring and a penalty log |
 | 2. Choose your robot | v0.2 | Swipe through three robots, drive each, compare measured results |
 | 3. The opponent | v0.3 | Play a full match against a bot on three levels, with animated scores and a results screen |
 | 4. Training ground | v0.4 | Precision placement, ramp run, nursery rush, learning path |
