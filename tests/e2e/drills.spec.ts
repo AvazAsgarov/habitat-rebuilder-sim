@@ -128,6 +128,33 @@ test('a long sentence leaves everything in a small window', async ({ page }) => 
   }
 });
 
+test('from above, the longest task stands beside the field and clear of everything', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  const say = await play(page, 'nursery-rush', { rival: { done: 3, of: 4 }, value: 107.3 });
+  const task =
+    'First! The rival had 2 of 3 pieces. Your longest step: the second piece, 42.3 seconds.';
+  await say({ status: { drill: { ...running, task }, phase: 'settling' }, isSlow: true });
+  const boxOf = async (part: string) => (await page.locator(part).boundingBox())!;
+  const below = await boxOf('.message');
+  for (const name of ['Behind', 'Above']) {
+    await page.keyboard.press('KeyC');
+    await expect(page.getByText(/^Camera:/)).toHaveText(`Camera: ${name}`);
+  }
+  await expect.poll(async () => (await boxOf('.message')).x).toBeLessThan(below.x);
+  const [hint, board, keys] = [
+    await boxOf('.message'),
+    await boxOf('.drill-board'),
+    await boxOf('.match-bottom'),
+  ];
+  // Wide enough for a few words in a line, and beside the field in the middle.
+  expect(hint.width).toBeGreaterThan(150);
+  expect(hint.x + hint.width).toBeLessThan(200);
+  expect(hint.y).toBeGreaterThan(board.y + board.height);
+  expect(hint.y + hint.height).toBeLessThan(keys.y);
+});
+
 test('one key starts a drill again, but never loses a finished run', async ({ page }) => {
   const say = await play(page);
   const clock = page.getByRole('timer');
