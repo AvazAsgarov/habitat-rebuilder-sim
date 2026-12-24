@@ -25,7 +25,6 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - Friction and foam are estimates. They need a measurement with real pieces on a real mat.
 - The chains hang lower than the bumper is high, and the simulator lets them pass through it. [A real robot needs a guard there](robots/robots.md#the-shared-chassis).
 - The current of the motors is computed, but the fuse never blows and the battery never gets weak.
-- In Roller Tube a block can turn on its edge and push the cone up until it is stuck. The learner lost most of its points to this in 2 of 16 matches, and some in a third. A real tube would jam too, because foam grips plastic. [A stop above the tip would help](robots/robots.md#roller-tube).
 - When Roller Tube comes down on a block that lies 2 cm beside its middle, it can push itself away. Seen in 1 of 110 tries.
 - With three to five loose pieces at the foot of the bumper, a robot sometimes hangs on them for a second or more: Tree Lifter in 4 of 96 tries, Roller Tube in 3, Class Bot Plus in 1.
 - Foam does not dent. A robot that drives onto a fallen cone climbs it as if it was stone ([#52](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/52)).

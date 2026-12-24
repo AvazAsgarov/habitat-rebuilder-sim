@@ -40,6 +40,7 @@ A second robot on the field, and a referee who watches both.
 - Pieces no longer sink into the robot: chains, gears, motors and servos are solid now.
 - Loose foam in front of a robot brakes it much less.
 - The lift of Tree Lifter no longer jumps up when the claw closes a little beside a block. It now builds 8 trees in every measured match of the exact driver, 7 on average before.
+- A cone no longer jams in Roller Tube. A small plate above the tube stops it.
 - The automatic driver that measures the robots leaves a piece that its hand cannot reach at the wall, and takes another one after two misses. In one match it had tried the same cone 56 times.
 - A very short hit between two robots is a hit too.
 - A robot could wedge its frame between two containers and stay there.
