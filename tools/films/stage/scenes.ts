@@ -1,6 +1,7 @@
 /** Every take of the films: which match, which moment, which camera. */
 import { clamp, type Vec3 } from '../../../src/shared/math';
 import { linear, move, settle, smooth, track, type Shot } from './camera';
+import { IDLE_SPOT } from '../../../src/render/idle';
 import { beside, type Seen } from './cues';
 import type { Game } from './play';
 import type { Take } from './stage';
@@ -41,6 +42,28 @@ const near = ({ robot: [x, , z] }: Seen, eye: Vec3, look: Vec3, lens: Lens): Sho
   eye: [x + eye[0], eye[1], z + eye[2]],
   at: [x + look[0], look[1], z + look[2]],
   ...lens,
+});
+
+/** A camera that follows the robot softly and always looks the same way, so that nobody gets lost. */
+function walkAlong(): (t: number, seen: Seen) => Shot {
+  let [x, z, last] = [0, 0, -1];
+  return (t, { robot, tool }) => {
+    const [toX, toZ] = [(robot[0] + tool[0]) / 2, (robot[2] + tool[2]) / 2];
+    if (t < last || last < 0) [x, z] = [toX, toZ];
+    const share = 1 - Math.exp(-2.6 * Math.max(0, t - last));
+    [x, z, last] = [x + (toX - x) * share, z + (toZ - z) * share, t];
+    return { eye: [x + 0.62, 0.72, z + 0.95], at: [x + 0.04, 0.09, z - 0.03], fov: 40 };
+  };
+}
+
+/** One robot from the start line, seen from above its half of the field, about six times as fast. */
+const building = (game: Game): Take => ({
+  game,
+  from: 0.1,
+  seconds: 7.2,
+  speed: () => 6.2,
+  exposures: 12,
+  camera: () => ({ eye: [-1.02, 3.1, 2.5], at: [-1.02, 0, -0.06], fov: 45 }),
 });
 
 export const SCENES: Readonly<Record<string, Take>> = {
@@ -167,12 +190,13 @@ export const SCENES: Readonly<Record<string, Take>> = {
     shutter: 0.35,
     labels: false,
     display: true,
-    css: ONLY_NEWS,
+    // At this speed the news would come too late to be true.
+    css: `${ONLY_NEWS} .banner { visibility: hidden }`,
     camera: track([
-      [0, { eye: [-0.2, 0.75, 3.25], at: [0, 0.12, 0.6], fov: 50 }],
-      [1.3, { eye: [-0.1, 0.95, 3.2], at: [0, 0.1, 0.5], fov: 50 }],
-      [2.9, { eye: [0, 4.3, 1.5], at: [0, 0, -0.05], fov: 45 }],
-      [5, { eye: [0, 4.1, 1], at: [0, 0, -0.1], fov: 45 }],
+      [0, { eye: [-0.2, 0.8, 3.7], at: [0, 0.12, 0.6], fov: 52 }],
+      [1.3, { eye: [-0.1, 1, 3.65], at: [0, 0.1, 0.5], fov: 52 }],
+      [2.9, { eye: [0, 4.25, 1.2], at: [0, 0, -0.32], fov: 56 }],
+      [5, { eye: [0, 4.2, 0.85], at: [0, 0, -0.3], fov: 55 }],
     ]),
   },
   /** A robot crosses the border and the display says what that costs and why. */
@@ -205,5 +229,75 @@ export const SCENES: Readonly<Record<string, Take>> = {
         [3.4, { eye: [0, 0.95, 0.5], at: [0, 0, -1.12], fov: 50 }],
         [6.4, { eye: [0, 1.02, 0.66], at: [0, 0, -1.1], fov: 50 }],
       ])(t),
+  },
+
+  // Loops for the README
+  'build-class-bot': building(CLASS_BOT),
+  'build-lifter': building(LIFTER),
+  'build-tube': building(TUBE),
+  /** Both robots bring their first tree at nearly the same time. */
+  duel: {
+    game: DUEL,
+    from: { rule: 'S-TREE', plus: -3.2 },
+    seconds: 6,
+    exposures: 12,
+    display: true,
+    css: ONLY_NEWS,
+    camera: move(
+      { eye: [0, 0.78, 0.42], at: [0, 0.02, -1.1], fov: 52 },
+      { eye: [0, 0.7, 0.2], at: [0, 0.02, -1.2], fov: 52 },
+      ...([0, 6, linear] as const),
+    ),
+  },
+  /** The cameras of the player, changed with C. */
+  cameras: {
+    game: LIFTER,
+    from: { key: 'pose:carry', nth: 4, plus: 0.6 },
+    seconds: 7.5,
+    exposures: 6,
+    display: true,
+    css: ':root { font-size: 25px } .key-help, .key-hint { visibility: hidden }',
+    camera: [
+      [0, 'driver'],
+      [1.9, 'chase'],
+      [3.8, 'top'],
+      [5.7, 'claw'],
+    ],
+  },
+  /** A robot of the page Robots, turned and looked at from near, down to the teeth of its gears. */
+  gears: {
+    game: { show: 'roller-tube' },
+    from: 1,
+    seconds: 7,
+    speed: () => 0,
+    camera: (t) => {
+      const around = (angle: number, far: number, up: number, look: Vec3, fov: number): Shot => ({
+        eye: [
+          IDLE_SPOT.x + look[0] + Math.cos(angle) * far,
+          up,
+          IDLE_SPOT.z + look[2] + Math.sin(angle) * far,
+        ],
+        at: [IDLE_SPOT.x + look[0], look[1], IDLE_SPOT.z + look[2]],
+        fov,
+      });
+      return track([
+        [0, around(0.5, 1.15, 0.42, [0.05, 0.2, 0.05], 34)],
+        [2.2, around(2.1, 1.1, 0.4, [0.05, 0.2, 0.05], 34)],
+        [3.8, { ...around(2.7, 0.34, 0.27, [-0.04, 0.2, 0], 34), lens: 0.003 }],
+        [5, { ...around(3, 0.32, 0.25, [-0.04, 0.2, 0], 34), lens: 0.003 }],
+        [7, around(0.5 + 2 * Math.PI, 1.15, 0.42, [0.05, 0.2, 0.05], 34)],
+      ])(t);
+    },
+  },
+
+  /** The whole way to a first tree in real time, with the keys. The camera walks along. */
+  'first-tree': {
+    game: CLASS_BOT,
+    from: 0.4,
+    seconds: 38,
+    exposures: 12,
+    ring: true,
+    keys: true,
+    camera: walkAlong(),
   },
 };

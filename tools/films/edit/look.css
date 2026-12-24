@@ -115,3 +115,13 @@ body {
   color: #15191c;
   font: 600 34px/1 'Barlow';
 }
+
+/* In a tutorial the keys lie below, so the steps go to the upper edge. */
+.title-top {
+  top: 74px;
+  bottom: auto;
+}
+
+.title-top .tape {
+  font-size: 92px;
+}

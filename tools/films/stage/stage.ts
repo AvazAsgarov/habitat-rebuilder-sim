@@ -5,7 +5,7 @@
  */
 import { clock } from './clock';
 import type { SessionUpdate } from '../../../src/modes/types';
-import type { Settings } from '../../../src/progress/types';
+import type { CameraMode, Settings } from '../../../src/progress/types';
 import type { CameraPose } from '../../../src/render/cameras';
 import type { ViewOptions } from '../../../src/render/types';
 import { View } from '../../../src/render/view';
@@ -19,6 +19,7 @@ import type { UiActions } from '../../../src/ui/types';
 import { version } from '../../../package.json';
 import type { Shot } from './camera';
 import { Rehearsal, seenIn, type Cue, type Seen } from './cues';
+import { FilmKeys } from './keys';
 import { Lens } from './lens';
 import { Play, RATE, type Game } from './play';
 import { SCENES } from './scenes';
@@ -37,10 +38,17 @@ export interface Take {
   readonly seconds: number;
   /** Seconds of the match in one second of the film, at a moment of the film. */
   readonly speed?: (t: number) => number;
-  /** `mark` is the moment of the cue; `seen` is the robot now. */
-  readonly camera: (t: number, seen: Seen, mark: Seen) => Shot;
+  /**
+   * `mark` is the moment of the cue; `seen` is the robot now. Or the cameras of the simulator, each
+   * with the second in which the player changes to it.
+   */
+  readonly camera:
+    | ((t: number, seen: Seen, mark: Seen) => Shot)
+    | readonly (readonly [from: number, mode: CameraMode])[];
   /** Shows the display of the match, as the player sees it. */
   readonly display?: boolean;
+  /** Shows which keys are pressed. */
+  readonly keys?: boolean;
   /** Points and penalties at the place where they happen. */
   readonly labels?: boolean;
   /** The ring where the hand comes down. */
@@ -138,6 +146,9 @@ const ui = createGameUi(
 );
 const view = new View(picture, options(false));
 const inside = view as unknown as Inside;
+const { hand } = inside;
+const filmKeys = new FilmKeys();
+document.body.append(filmKeys.element);
 const moments = new Moments();
 inside.blender = moments;
 const sheet = document.head.appendChild(document.createElement('style'));
@@ -172,6 +183,7 @@ function step(isSeen = true): void {
   last = play.step();
   done += 1;
   if (!isSeen) return;
+  if (take.keys) filmKeys.press(play.keys, clock.now);
   moments.next(last.scene);
   if (take.labels !== false) view.celebrate(last.moments);
   if (!take.display) return;
@@ -241,13 +253,14 @@ const film = {
     shot = 0;
     sheet.textContent = take.css ?? '';
     root.style.visibility = take.display ? '' : 'hidden';
+    filmKeys.element.hidden = !take.keys;
     if ('show' in take.game) this.beginShow(take.game.show);
     else await this.beginMatch(take.game);
     // Many exposures make smoother edges than many pixels.
     const fine = (take.exposures ?? USUAL) >= 8 ? 1 : 1.5;
     inside.renderer.setPixelRatio(fine * devicePixelRatio);
     inside.renderer.setSize(width, height, false);
-    return { pictures: Math.round(take.seconds * FPS), display: take.display ?? false };
+    return { pictures: Math.round(take.seconds * FPS), display: take.display || take.keys };
   },
 
   beginShow(robotId: string): void {
@@ -265,7 +278,7 @@ const film = {
     play?.stop();
     play = await Play.start(game);
     [wanted, done] = [0, 0];
-    Object.assign(settings, { robotId: game.robot });
+    Object.assign(settings, { robotId: game.robot, camera: 'driver' });
     view.setOptions(options(ring));
     view.load(play.setup, 'blue');
     view.resize(width, height);
@@ -280,7 +293,7 @@ const film = {
       step();
       step();
       moments.at(1);
-      this.expose(take.camera(0, seen(), mark), 0, 1);
+      this.expose(0, 0, 1);
       clock.pass(1000 / FPS);
     }
     wanted = done;
@@ -288,7 +301,7 @@ const film = {
 
   /** Takes the next picture. */
   next(): void {
-    const { camera, speed = () => 1, shutter = 0.5, exposures = USUAL } = take;
+    const { speed = () => 1, shutter = 0.5, exposures = USUAL } = take;
     const t = shot / FPS;
     const pace = speed(t) / FPS;
     const start = clock.now;
@@ -298,12 +311,7 @@ const film = {
       const share = exposures === 1 ? 0 : (i / (exposures - 1)) * shutter;
       if (inShow()) showTime = began + share * pace;
       else this.playTo(wanted + share * pace * RATE);
-      this.expose(
-        camera(t + share / FPS, seen(), mark),
-        i,
-        exposures,
-        start + (share * 1000) / FPS,
-      );
+      this.expose(t + share / FPS, i, exposures, start + (share * 1000) / FPS);
       lens.expose(picture, 1 / exposures);
       lens.settle();
     }
@@ -311,6 +319,7 @@ const film = {
     showTime = began + pace;
     wanted += pace * RATE;
     clock.pass(1000 / FPS);
+    filmKeys.light(clock.now);
     shot += 1;
   },
 
@@ -319,11 +328,22 @@ const film = {
     moments.at(1 - (done - due));
   },
 
-  expose(from: Shot, i: number, n: number, now = clock.now): void {
-    const pose = poseOf(from, i, n);
-    const rig = { update: () => pose, isNear: false };
-    inside.camera.near = take.near ?? 0.05;
-    Object.assign(inside, { rig, hand: rig, rigMode: settings.camera, glide: null });
+  expose(t: number, i: number, n: number, now = clock.now): void {
+    const { camera, near = 0.05 } = take;
+    inside.camera.near = near;
+    if (typeof camera === 'function') {
+      const pose = poseOf(camera(t, seen(), mark), i, n);
+      const rig = { update: () => pose, isNear: false };
+      Object.assign(inside, { rig, hand: rig, rigMode: settings.camera, glide: null });
+    } else {
+      inside.hand = hand;
+      const mode = camera.filter(([from]) => from <= t).at(-1)?.[1] ?? 'driver';
+      if (mode !== settings.camera) {
+        Object.assign(settings, { camera: mode });
+        view.setOptions(options(take.ring ?? false));
+        if (take.display) ui.updateSettings(settings);
+      }
+    }
     view.render(now);
   },
 
