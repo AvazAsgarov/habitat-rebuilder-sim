@@ -157,7 +157,7 @@ The simulator cannot judge intent, so it never disqualifies. From a robot's seco
 | Strategy lab | Runs the three building orders and compares points over time | Which plan suits which robot |
 | Tournament day | Plays 5 matches in a row, as at the finals | Steady results |
 
-A learning path ties them together: twelve skills, from the first block to a win against Champion. Each has a target in one mode. The large button on the home screen starts the next one, and the page Path shows them all as trees that grow piece by piece. What is done follows from the results in the browser. Nothing is locked. [The plan of phase 4](../plans/2026-12-24-phase-4-training-ground.md#the-learning-path) has the order and the reasons.
+A learning path ties them together: twelve skills, from the first block to a win against Champion. Each has a target in one mode. The large button on the home screen starts the next one, and the page Path shows them all as trees that grow piece by piece. A result that finishes a step says so and leads to the next one, in place of the usual advice. What is done follows from the results in the browser. Nothing is locked. [The plan of phase 4](../plans/2026-12-24-phase-4-training-ground.md#the-learning-path) has the order and the reasons.
 
 ### Drills
 

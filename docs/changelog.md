@@ -20,6 +20,7 @@ Short drills that train one skill and show it as one number.
 - In Precision a small rule stands between your pieces and every wall, with a line for each millimetre. Green has room enough, red is close. The smallest room always has its number.
 - In the ramp run your own best run drives along as a robot of glass. It never covers your robot or its hand, and it has no shadow.
 - A learning path of twelve steps, from the first block to a win against Champion. The home screen says what comes next, and `Enter` starts it. The page Path shows every step as a tree that grows. What you reached before counts, and nothing is locked.
+- When a match or a drill finishes a step, the result shows its tree and says which step it was. The first button leads to the next one.
 - The page Results shows the best run of every drill with its number and its stars.
 - The home screen shows matches on the left and drills on the right. Compare is on the page of the robot, and the robot of the bot is in the settings.
 
