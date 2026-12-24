@@ -65,7 +65,7 @@ const building = (game: Game): Take => ({
   seconds: 7.2,
   speed: () => 6.2,
   exposures: 12,
-  camera: () => ({ eye: [-1.02, 3.1, 2.5], at: [-1.02, 0, -0.06], fov: 45 }),
+  camera: () => ({ eye: [-0.98, 3.1, 2.56], at: [-0.98, 0, 0], fov: 47 }),
 });
 
 export const SCENES: Readonly<Record<string, Take>> = {
@@ -227,7 +227,8 @@ export const SCENES: Readonly<Record<string, Take>> = {
   /** The tree that won, from near. The name of the simulator lies over it. */
   closing: {
     game: MATCH,
-    from: { rule: 'S-TREE', nth: -1, plus: 1.8 },
+    // Half a second after the take before it, or the match is played again from the start.
+    from: { rule: 'S-TREE', nth: -1, plus: 2.3 },
     seconds: 3,
     // So near and so out of focus, fewer exposures would show as double edges.
     exposures: 32,

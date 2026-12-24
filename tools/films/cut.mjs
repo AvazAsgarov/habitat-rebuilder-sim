@@ -72,7 +72,7 @@ for (const film of names.length ? names : CUTS) {
   const { LOOK } = process.env;
   const order = LOOK
     ? ['snapshot', '--at', LOOK, '--no-end', '--output', join(OUT, 'looks', film)]
-    : ['render', '--fps', '60', '--crf', '14', '--workers', '1', '--output', file];
+    : ['render', '--fps', '60', '--crf', '14', '--workers', '2', '--output', file];
   // A script with an error would leave a film without words, and the render says nothing about it
   hyperframes(work, 'check', '--no-contrast', '--no-craft', '--samples', '4');
   hyperframes(work, ...order);
