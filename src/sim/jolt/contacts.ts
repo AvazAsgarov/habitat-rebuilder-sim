@@ -1,9 +1,11 @@
 /**
  * Listens to every contact of a step: sets its friction from the two materials, corrects the mass
- * ratio between foam and robot, and remembers which bodies really touch.
+ * ratio between foam and robot, and remembers which bodies really touch. Before the step it asks
+ * for more exact solving where a robot holds foam.
  */
 import type Jolt from 'jolt-physics/wasm';
-import { dot, sub, type Vec3 } from '../../shared/math';
+import { add, dot, scale, sub, type Vec3 } from '../../shared/math';
+import { cross } from '../../shared/transform';
 import { frictionBetween, type Friction, type Material } from '../../spec/materials';
 import { readVector, type SimBody } from './body';
 import { LAYER, type Engine } from './engine';
@@ -12,6 +14,8 @@ import { LAYER, type Engine } from './engine';
 const TOUCHING_GAP = 0.0002;
 /** Surfaces that slide faster than this use the sliding friction, all others the static one. */
 const SLIDING_SPEED = 0.02;
+/** Bodies that turn slower than this (rad/s) need no correction for it. */
+const HARDLY_TURNS = 0.05;
 /** Contacts steeper than this count as pressing down. */
 const PRESSING_DOWN = 0.7;
 /** Room for this many bodies in the number that stands for a pair. */
@@ -59,7 +63,15 @@ export class ContactWatcher {
   /** Forgets the last step's contacts; call it right before the next step. */
   begin(): void {
     this.onFloor = this.piecesOn(({ moves }) => !moves, this.touching);
+    const before = this.inClaw;
     this.inClaw = this.piecesOn(({ scalesOnlyBelow }) => scalesOnlyBelow, this.near);
+    for (const piece of before) {
+      if (!this.inClaw.has(piece)) this.engine.solveExactly(piece, false);
+    }
+    for (const piece of this.inClaw) {
+      this.engine.solveExactly(piece, true);
+      this.engine.refreshContacts(piece);
+    }
     this.load({ touching: new Set(), near: new Set() });
   }
 
@@ -125,6 +137,7 @@ export class ContactWatcher {
       materialAt(b, manifold.mSubShapeID2, manifold),
     );
     settings.mCombinedFriction = slides(a, b, manifold) ? friction.sliding : friction.static;
+    if (isPiece(a) || isPiece(b)) this.turnTogether(a, b, manifold, settings);
     if (a.pieceMassScale === 1 && b.pieceMassScale === 1) return;
     // The normal points from a to b.
     const upwards = manifold.mWorldSpaceNormal.GetY();
@@ -136,6 +149,31 @@ export class ContactWatcher {
       settings.mInvMassScale2 = a.pieceMassScale;
       settings.mInvInertiaScale2 = a.pieceMassScale;
     }
+  }
+
+  /**
+   * For friction the engine compares the speeds of two points, one on each body, that lie up to a few
+   * millimetres apart. When both bodies turn together, these speeds differ although nothing slides,
+   * and a cone in a turning claw would spin by itself. This tells the engine about the difference.
+   */
+  private turnTogether(
+    a: SimBody,
+    b: SimBody,
+    manifold: Jolt.ContactManifold,
+    settings: Jolt.ContactSettings,
+  ): void {
+    const spin = scale(add(a.spin, b.spin), 0.5);
+    if (Math.hypot(...spin) < HARDLY_TURNS) return;
+    const count = manifold.mRelativeContactPointsOn1.size();
+    let gap: Vec3 = [0, 0, 0];
+    for (let i = 0; i < count; i++) {
+      const on1 = readVector(manifold.GetWorldSpaceContactPointOn1(i));
+      const on2 = readVector(manifold.GetWorldSpaceContactPointOn2(i));
+      gap = add(gap, sub(on1, on2));
+    }
+    settings.mRelativeLinearSurfaceVelocity = this.engine.vector(
+      cross(spin, scale(gap, 1 / count)),
+    );
   }
 
   /**
