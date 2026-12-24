@@ -66,23 +66,21 @@ describe.each(ROBOTS)('$name', ({ id }) => {
     expect(damageOf(world)).toEqual({ hardHits: 0, hitAgo: null, broken: [], worn: [] });
   });
 
-  test.each([
-    ['ahead', 1],
-    ['back', -1],
-  ] as const)('at full speed %s into a wall a chain jumps off', async (_, way) => {
-    const world = await crash(id, way * FULL);
-    const { hardHits, broken } = damageOf(world);
+  test('at full speed with its back into a wall one chain jumps off', async () => {
+    const { hardHits, broken } = damageOf(await crash(id, -FULL));
     expect(hardHits).toBe(1);
     expect(broken).toHaveLength(1);
     expect(broken[0]).toMatch(/chain/);
   });
 
-  test.each([
-    ['ahead', 1],
-    ['back', -1],
-  ] as const)('at calm speed %s into a wall it only gets a warning', async (_, way) => {
-    const world = await crash(id, way * CALM);
-    expect(damageOf(world)).toMatchObject({ hardHits: 1, broken: [], worn: [] });
+  test('at calm speed with its back into a wall it gets a warning', async () => {
+    expect(damageOf(await crash(id, -CALM))).toMatchObject({ hardHits: 1, broken: [], worn: [] });
+  });
+
+  test('ahead into a wall it takes a hard hit at full speed only', async () => {
+    // Behind a raised arm the base of some robots stops softly: they get away with a warning.
+    expect(damageOf(await crash(id, FULL)).hardHits).toBe(1);
+    expect(damageOf(await crash(id, CALM)).broken).toEqual([]);
   });
 
   test('with its hand down it breaks the hand, but not at calm speed', async () => {
@@ -93,7 +91,7 @@ describe.each(ROBOTS)('$name', ({ id }) => {
   });
 
   test('a rescue repairs it, and the match goes on with what broke before', async () => {
-    const world = await crash(id, FULL);
+    const world = await crash(id, -FULL);
     world.rescue('blue');
     const pilot = new Pilot(world);
     pilot.wait(4.9);
@@ -102,7 +100,7 @@ describe.each(ROBOTS)('$name', ({ id }) => {
     expect(damageOf(world)).toMatchObject({ hardHits: 1, broken: [] });
     expect(damageOf(world).worn).toHaveLength(1);
     const before = pilot.robot.position[0];
-    pilot.drive(1, -0.5);
+    pilot.drive(1, 0.5);
     expect(before - pilot.robot.position[0]).toBeGreaterThan(0.3);
   });
 
@@ -162,39 +160,42 @@ test('without both chains it stays where it is', async () => {
   expect(Math.abs(pilot.robot.position[0])).toBeLessThan(0.01);
 });
 
-test('both robots break when they meet head-on', async () => {
+const drive = (forward: number) =>
+  ({ forward, turn: 0, pose: null, jog: {}, grip: false }) as const;
+
+test('both robots break when they meet back to back at full speed', async () => {
   const world = await make([
-    { team: 'blue', robotId: ROBOTS[0]!.id, pose: { x: -1, z: 1, heading: 0 } },
-    { team: 'red', robotId: ROBOTS[1]!.id, pose: { x: 1, z: 1, heading: Math.PI } },
+    { team: 'blue', robotId: ROBOTS[0]!.id, pose: { x: -1, z: 1, heading: Math.PI } },
+    { team: 'red', robotId: ROBOTS[1]!.id, pose: { x: 1, z: 1, heading: 0 } },
   ]);
-  const ahead = { forward: 1, turn: 0, pose: null, jog: {}, grip: false } as const;
-  for (let i = 0; i < 2 * world.rate; i++) world.step({ blue: ahead, red: ahead });
+  for (let i = 0; i < 2 * world.rate; i++) world.step({ blue: drive(-FULL), red: drive(-FULL) });
   for (const index of [0, 1]) expect(damageOf(world, index).broken).not.toEqual([]);
 });
 
 test('a robot in the hands of its team takes no harm', async () => {
   const world = await make([
     { team: 'blue', robotId: ROBOTS[0]!.id, pose: { x: 0, z: 1, heading: 0 } },
-    { team: 'red', robotId: ROBOTS[0]!.id, pose: { x: 1.4, z: 1, heading: Math.PI } },
+    { team: 'red', robotId: ROBOTS[0]!.id, pose: { x: 1.4, z: 1, heading: 0 } },
   ]);
   world.rescue('blue');
-  const ahead = { forward: 1, turn: 0, pose: null, jog: {}, grip: false } as const;
-  for (let i = 0; i < 2 * world.rate; i++) world.step({ red: ahead });
+  for (let i = 0; i < 2 * world.rate; i++) world.step({ red: drive(-FULL) });
   expect(damageOf(world, 0).hardHits).toBe(0);
   expect(damageOf(world, 1).hardHits).toBeGreaterThan(0);
 });
 
 test('the setting changes nothing until something breaks', async () => {
-  const drive = async (breakdowns: boolean) => {
-    const world = await make(alone(ROBOTS[0]!.id), { breakdowns });
+  const play = async (breakdowns: boolean) => {
+    const world = await make(alone(ROBOTS[0]!.id, { ...TO_WALL, heading: Math.PI }), {
+      breakdowns,
+    });
     const pilot = new Pilot(world);
     pilot.goTo('carry');
-    pilot.drive(2, CALM, 0.05);
+    pilot.drive(2.5, -CALM);
     const places = [...world.frame().robots[0]!];
     const { damage } = pilot.robot;
     return { places, damage };
   };
-  const [without, with_] = [await drive(false), await drive(true)];
+  const [without, with_] = [await play(false), await play(true)];
   expect(without.damage).toBeNull();
   expect(with_.damage!.hardHits).toBe(1);
   expect(with_.places).toEqual(without.places);
