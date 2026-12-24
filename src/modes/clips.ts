@@ -1,19 +1,35 @@
-/** What is worth watching again. Plain data: the same match always gives the same clips. */
-import type { Vec3 } from '../shared/math';
+/** The scenes of a match that are worth a second look: the same match always gives the same ones. */
+import { clamp, length, sub, type Vec3 } from '../shared/math';
 import type { Team } from '../spec/field';
 import type { RuleId } from '../spec/rules';
 import type { Moment } from './types';
 
+export type ClipKind =
+  /** During play, or of the final state and never put right. */
+  | 'penalty'
+  /** A finished tree. */
+  | 'tree'
+  /** A finished tree that is none any more. */
+  | 'fall'
+  /** A new leader, by something that is no clip of its own, such as a second block. */
+  | 'lead';
+
 export interface Clip {
-  readonly kind: Moment['kind'];
+  readonly kind: ClipKind;
   readonly team: Team;
+  /** What the points are for. A leader has none if it only went ahead because the other one lost. */
   readonly rule: RuleId | null;
   readonly points: number;
-  /** All three on the clock of the recording: the picture stops at `time`. */
+  /** How many penalties of this rule came together, such as two pieces that fell off a tree. */
+  readonly count: number;
+  /** The step in which it was decided, in seconds on the clock of the recording. */
   readonly time: number;
+  /** The scene around it. It never leaves the recording. */
   readonly from: number;
   readonly to: number;
   readonly at: Vec3 | null;
+  /** The team that went ahead by it. */
+  readonly leader?: Team;
 }
 
 /** First and last moment of a recording, in seconds. */
@@ -22,4 +38,131 @@ export interface Span {
   readonly end: number;
 }
 
-export const clipsOf = (_moments: readonly Moment[], _recording: Span): readonly Clip[] => [];
+/** Enough to see it coming, and to see what became of it. */
+const BEFORE_SECONDS = 3;
+const AFTER_SECONDS = 2;
+/** So many come first in the list, whenever they happened. */
+const MOST_IMPORTANT = 3;
+/** Penalties of the final state within this time are one scene. */
+const TOGETHER_SECONDS = 1;
+/** Not every step of the physics is recorded. */
+const SMALL = 0.02;
+
+/**
+ * Every penalty, every finished tree, every tree that fell and every new leader is in exactly one
+ * clip. The three that moved the score most come first, the others follow in the order of the match.
+ */
+export function clipsOf(moments: readonly Moment[], span: Span): Clip[] {
+  const news = withoutPutRight(moments);
+  const leaders = new Map(
+    news
+      .filter(({ kind }) => kind === 'lead')
+      .map((lead): [Moment, Team] => [reasonFor(lead, news), lead.team]),
+  );
+  const clips: Clip[] = [];
+  for (const moment of news) {
+    const leader = leaders.get(moment);
+    const kind = kindOf(moment) ?? (leader ? 'lead' : null);
+    if (!kind) continue;
+    const clip = clipFor(kind, moment, leader);
+    const known = clips.findIndex((other) => isOneScene(other, clip, moment));
+    if (known < 0) clips.push(clip);
+    else clips[known] = join(clips[known]!, clip);
+  }
+  return ranked(clips.flatMap((clip) => cutTo(span, clip)));
+}
+
+/** What went wrong last: a penalty of this team, or a tree that it lost. */
+export const lastMistake = (clips: readonly Clip[], team: Team): Clip | null =>
+  clips
+    .filter((clip) => clip.team === team && (clip.kind === 'penalty' || clip.kind === 'fall'))
+    .reduce<Clip | null>((last, clip) => (last && last.time >= clip.time ? last : clip), null);
+
+const isPenalty = ({ rule }: Moment): boolean => rule?.startsWith('P-') ?? false;
+
+function kindOf(moment: Moment): ClipKind | null {
+  if (moment.kind !== 'gain' && moment.kind !== 'loss') {
+    return moment.kind === 'penalty' ? 'penalty' : null;
+  }
+  if (moment.rule === 'S-TREE') return moment.kind === 'gain' ? 'tree' : 'fall';
+  return moment.kind === 'loss' && isPenalty(moment) ? 'penalty' : null;
+}
+
+/**
+ * A loose piece that was picked up again costs nothing at the end, so it is no penalty. It may have
+ * been pushed since, so of several pieces the nearest one is meant.
+ */
+function withoutPutRight(moments: readonly Moment[]): Moment[] {
+  const news: Moment[] = [];
+  for (const moment of moments) {
+    const open =
+      moment.kind === 'gain' && isPenalty(moment)
+        ? news.filter(
+            ({ kind, team, rule }) =>
+              kind === 'loss' && team === moment.team && rule === moment.rule,
+          )
+        : [];
+    const mended = open.sort((one, other) => distance(one, moment) - distance(other, moment))[0];
+    if (mended) news.splice(news.indexOf(mended), 1);
+    news.push(moment);
+  }
+  return news;
+}
+
+const distance = (one: Moment, other: Moment): number =>
+  one.at && other.at ? length(sub(one.at, other.at)) : Number.MAX_VALUE;
+
+/** Of all that changed together with the leader, what helped it most; else the news itself. */
+function reasonFor(lead: Moment, news: readonly Moment[]): Moment {
+  const help = ({ team, points }: Moment): number => (team === lead.team ? points : -points);
+  return news
+    .filter((moment) => moment.time === lead.time && help(moment) > 0)
+    .reduce((best, moment) => (help(moment) > help(best) ? moment : best), lead);
+}
+
+function clipFor(kind: ClipKind, moment: Moment, leader: Team | undefined): Clip {
+  const { team, rule, points, since: time, at } = moment;
+  const own = team === leader;
+  return {
+    kind,
+    ...(kind === 'lead' && !own
+      ? { team: leader!, rule: null, points: 0 }
+      : { team, rule, points }),
+    count: 1,
+    time,
+    from: time - BEFORE_SECONDS,
+    to: time + AFTER_SECONDS,
+    at,
+    ...(leader && { leader }),
+  };
+}
+
+/** A penalty during play is always a scene of its own: a second hit is a second mistake. */
+const isOneScene = (one: Clip, other: Clip, { kind }: Moment): boolean =>
+  kind === 'loss' &&
+  other.kind === 'penalty' &&
+  one.team === other.team &&
+  one.rule === other.rule &&
+  Math.abs(one.time - other.time) < TOGETHER_SECONDS;
+
+const join = (one: Clip, other: Clip): Clip => ({
+  ...one,
+  ...(other.leader && { leader: other.leader }),
+  points: one.points + other.points,
+  count: one.count + 1,
+});
+
+/** Nothing to see there any more if the recording has forgotten the moment itself. */
+function cutTo({ start, end }: Span, clip: Clip): Clip[] {
+  if (clip.time < start - SMALL || clip.time > end + SMALL) return [];
+  const within = (time: number): number => clamp(time, start, end);
+  return [{ ...clip, time: within(clip.time), from: within(clip.from), to: within(clip.to) }];
+}
+
+function ranked(clips: readonly Clip[]): Clip[] {
+  const inOrder = [...clips].sort((one, other) => one.time - other.time);
+  const first = [...inOrder]
+    .sort((one, other) => Math.abs(other.points) - Math.abs(one.points))
+    .slice(0, MOST_IMPORTANT);
+  return [...first, ...inOrder.filter((clip) => !first.includes(clip))];
+}

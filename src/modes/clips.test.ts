@@ -1,0 +1,198 @@
+import { describe, expect, test } from 'vitest';
+import { createRandom } from '../shared/random';
+import type { Vec3 } from '../shared/math';
+import type { RuleId } from '../spec/rules';
+import { clipsOf, lastMistake, type Clip } from './clips';
+import type { Moment } from './types';
+
+const WHOLE = { start: 0, end: 183 };
+
+const moment = (since: number, change: Partial<Moment> = {}): Moment => ({
+  kind: 'penalty',
+  team: 'blue',
+  points: -100,
+  rule: 'P-HIT',
+  at: [0, 0, 0],
+  // A change of points is news a little later.
+  time: since,
+  since,
+  ...change,
+});
+const tree = (since: number, change: Partial<Moment> = {}) =>
+  moment(since, { kind: 'gain', rule: 'S-TREE', points: 140, time: since + 0.25, ...change });
+const fall = (since: number) =>
+  moment(since, { kind: 'loss', rule: 'S-TREE', points: -140, time: since + 0.5 });
+const block = (since: number, change: Partial<Moment> = {}) =>
+  moment(since, { kind: 'gain', rule: 'S-BLOCK2', points: 30, time: since + 0.25, ...change });
+const loose = (since: number, at: Vec3 = [0, 0, 0]) =>
+  moment(since, { kind: 'loss', rule: 'P-LOOSE', points: -50, at, time: since + 0.5 });
+const pickedUp = (since: number, at: Vec3 = [0, 0, 0]) => ({
+  ...loose(since, at),
+  kind: 'gain' as const,
+  points: 50,
+});
+const lead = (time: number, team: Moment['team'] = 'blue') =>
+  moment(time, { kind: 'lead', team, points: 0, rule: null, at: null });
+
+const brief = (clips: readonly Clip[]) => clips.map(({ kind, rule, time }) => [kind, rule, time]);
+
+describe('what becomes a clip', () => {
+  test('penalties, finished trees and trees that fell, but no single blocks', () => {
+    const clips = clipsOf([block(10), tree(20), moment(30), fall(40)], WHOLE);
+    expect(brief(clips)).toEqual([
+      ['tree', 'S-TREE', 20],
+      ['fall', 'S-TREE', 40],
+      ['penalty', 'P-HIT', 30],
+    ]);
+  });
+
+  test('the last seconds are nothing to look at', () => {
+    expect(clipsOf([moment(150, { kind: 'last-seconds', rule: null, points: 0 })], WHOLE)).toEqual(
+      [],
+    );
+  });
+
+  test('a piece that still lies loose is a penalty, one that was picked up is none', () => {
+    const near: Vec3 = [1, 0, 0];
+    const pushed: Vec3 = [1.2, 0, 0.1];
+    const far: Vec3 = [0, 0, 1];
+    const all = [loose(10, near), loose(20, far), pickedUp(30, pushed)];
+    expect(brief(clipsOf(all, WHOLE))).toEqual([['penalty', 'P-LOOSE', 20]]);
+  });
+
+  test('a piece picked up in this team does not mend one of the other', () => {
+    const red = { ...loose(10), team: 'red' } as const;
+    expect(clipsOf([red, pickedUp(20)], WHOLE)).toHaveLength(1);
+  });
+
+  test('two pieces that fall off together are one scene with all its points', () => {
+    const [clip, ...more] = clipsOf([loose(10), loose(10.3, [0, 0, 1])], WHOLE);
+    expect(clip).toMatchObject({ rule: 'P-LOOSE', points: -100, count: 2, time: 10 });
+    expect(more).toEqual([]);
+  });
+
+  test('two hits are two scenes, however fast they follow', () => {
+    expect(clipsOf([moment(10), moment(10.5)], WHOLE)).toHaveLength(2);
+  });
+});
+
+describe('a new leader', () => {
+  test('belongs to the tree that brought it', () => {
+    const clips = clipsOf([tree(10), lead(10.25)], WHOLE);
+    expect(clips).toHaveLength(1);
+    expect(clips[0]).toMatchObject({ kind: 'tree', leader: 'blue', time: 10 });
+  });
+
+  test('belongs to the penalty of the other team', () => {
+    const [clip] = clipsOf([moment(10), lead(10, 'red')], WHOLE);
+    expect(clip).toMatchObject({ kind: 'penalty', team: 'blue', leader: 'red' });
+  });
+
+  test('is a clip of its own after a single block, and stops where the block came to lie', () => {
+    const at: Vec3 = [1, 0.1, -2];
+    const [clip] = clipsOf([block(10, { at }), lead(10.25)], WHOLE);
+    expect(clip).toMatchObject({ kind: 'lead', rule: 'S-BLOCK2', points: 30, time: 10, at });
+  });
+
+  test('has no points of its own when the other team lost them', () => {
+    const lost = block(10, { kind: 'loss', points: -30 });
+    const [clip] = clipsOf([lost, lead(10.25, 'red')], WHOLE);
+    expect(clip).toMatchObject({ kind: 'lead', team: 'red', rule: null, points: 0, time: 10 });
+  });
+
+  test('without any reason at that moment is still shown', () => {
+    expect(brief(clipsOf([lead(10)], WHOLE))).toEqual([['lead', null, 10]]);
+  });
+
+  test('is not lost with a loose piece that was picked up later', () => {
+    const clips = clipsOf([loose(10), lead(10.5, 'red'), pickedUp(20)], WHOLE);
+    expect(clips).toEqual([expect.objectContaining({ kind: 'lead', team: 'red' })]);
+  });
+});
+
+describe('order and length', () => {
+  test('the three that moved the score most come first, then the others in time', () => {
+    const wall: Partial<Moment> = { rule: 'P-CROSS', points: -50 };
+    const all = [
+      moment(5, wall),
+      moment(10, { rule: 'P-CARRY', points: -300 }),
+      moment(15, wall),
+      tree(20),
+      moment(25, wall),
+      fall(30),
+    ];
+    expect(clipsOf(all, WHOLE).map(({ time }) => time)).toEqual([10, 20, 30, 5, 15, 25]);
+  });
+
+  test('of equal ones the earlier comes first', () => {
+    const all = [moment(30), moment(10), moment(20), moment(5)];
+    expect(clipsOf(all, WHOLE).map(({ time }) => time)).toEqual([5, 10, 20, 30]);
+  });
+
+  test('a clip shows what came before and after', () => {
+    expect(clipsOf([moment(50)], WHOLE)[0]).toMatchObject({ from: 47, time: 50, to: 52 });
+  });
+
+  test('it never runs past the recording', () => {
+    const [first] = clipsOf([moment(1)], WHOLE);
+    const [last] = clipsOf([moment(182.99)], { start: 0, end: 182.98 });
+    expect(first).toMatchObject({ from: 0, to: 3 });
+    expect(last).toMatchObject({ time: 182.98, to: 182.98 });
+  });
+
+  test('what the recording has forgotten cannot be watched', () => {
+    const recorded = { start: 60, end: 400 };
+    expect(clipsOf([moment(59), moment(61)], recorded)).toEqual([
+      expect.objectContaining({ from: 60, time: 61 }),
+    ]);
+  });
+});
+
+describe('the last mistake', () => {
+  test('is the latest penalty or lost tree of this team', () => {
+    const clips = clipsOf(
+      [moment(10), fall(40), tree(50), moment(60, { team: 'red' }), lead(60)],
+      WHOLE,
+    );
+    expect(lastMistake(clips, 'blue')).toMatchObject({ kind: 'fall', time: 40 });
+  });
+
+  test('there may be none', () => {
+    expect(lastMistake(clipsOf([tree(50)], WHOLE), 'blue')).toBeNull();
+  });
+});
+
+test('every event of a match is in exactly one clip, and the points stay the same', () => {
+  const rules: readonly [RuleId, number][] = [
+    ['P-HIT', -100],
+    ['P-CROSS', -50],
+    ['P-CARRY', -300],
+  ];
+  for (let seed = 1; seed <= 200; seed++) {
+    const random = createRandom(seed);
+    const all: Moment[] = [];
+    for (let time = random() * 5; time < 180; time += random() * 12) {
+      const [rule, points] = rules[Math.floor(random() * rules.length)]!;
+      const team = random() < 0.5 ? 'blue' : 'red';
+      const make = [
+        () => moment(time, { rule, points, team }),
+        () => tree(time, { team }),
+        () => ({ ...fall(time), team }) as const,
+        () => ({ ...loose(time), team }) as const,
+        () => block(time, { team }),
+      ];
+      all.push(make[Math.floor(random() * make.length)]!());
+    }
+    const clips = clipsOf(all, WHOLE);
+    const events = all.filter(({ rule }) => rule !== 'S-BLOCK2');
+    expect(clips.reduce((sum, { count }) => sum + count, 0)).toBe(events.length);
+    const sum = (list: readonly { points: number }[]) =>
+      list.reduce((all, { points }) => all + points, 0);
+    expect(sum(clips)).toBe(sum(events));
+    for (const { from, time, to } of clips) {
+      expect(from).toBeLessThanOrEqual(time);
+      expect(time).toBeLessThanOrEqual(to);
+    }
+    expect(clipsOf(all, WHOLE)).toEqual(clips);
+  }
+});
