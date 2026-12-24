@@ -15,7 +15,7 @@ const GAINS: Record<string, readonly number[]> = {
 };
 
 test.each(ROBOTS)('$name builds a tree and every gain shows once', async (robot) => {
-  const team: Team = 'red';
+  const team: Team = 'blue';
   const [x, , z] = CONTAINER_SPOTS.filter((spot) => spot.team === team)[1]!.position;
   const world = await PhysicsWorld.create({
     pieces: treeAround([x, z]),
