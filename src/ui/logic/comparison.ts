@@ -41,9 +41,13 @@ const amount = (value: number, words: (text: string) => string): Amount => ({
   value,
   text: words(String(value)),
 });
-const points = ({ points, trees }: RobotMeasurement['expert']): Amount => {
+/** The spread tells how sure the average is: two robots whose spreads overlap are about as good. */
+const points = ({ points, trees, lowest, highest }: RobotMeasurement['expert']): Amount => {
   const value = Math.round(points);
-  return { value, text: formatPoints(value), detail: formatCount(tenths(trees), 'tree') };
+  const spread = [lowest, highest].map((total) => formatPoints(Math.round(total)));
+  const detail = [formatCount(tenths(trees), 'tree')];
+  if (spread[0] !== spread[1]) detail.push(`from ${spread[0]} to ${spread[1]}`);
+  return { value, text: formatPoints(value), detail: detail.join(', ') };
 };
 
 const MATCHES: readonly Question<RobotMeasurement>[] = [

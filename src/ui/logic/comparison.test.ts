@@ -6,8 +6,8 @@ import { compareRobots, type ComparisonRow } from './comparison';
 /** Invented numbers: these tests are about the table, not about the robots. */
 const measured = (index: number, change: Partial<RobotMeasurement> = {}): RobotMeasurement => ({
   robotId: ROBOTS[index]!.id,
-  expert: { points: 400, trees: 3 },
-  learner: { points: 200, trees: 1 },
+  expert: { points: 400, trees: 3, lowest: 400, highest: 400 },
+  learner: { points: 200, trees: 1, lowest: 200, highest: 200 },
   secondsPerTree: 40,
   tripsPerTree: 2,
   keysPerTree: 12,
@@ -50,7 +50,10 @@ test('finds the numbers of a robot in any order and leaves a gap where there are
 
 test('expert and learner share one scale, and a score below zero has no bar', () => {
   const { performance: rows } = compareRobots(ROBOTS, [
-    measured(0, { expert: { points: 800, trees: 5.04 }, learner: { points: -60, trees: 0 } }),
+    measured(0, {
+      expert: { points: 800, trees: 5.04, lowest: 690, highest: 980 },
+      learner: { points: -60, trees: 0, lowest: -300, highest: 90.4 },
+    }),
     measured(1),
     measured(2),
   ]);
@@ -58,7 +61,12 @@ test('expert and learner share one scale, and a score below zero has no bar', ()
     1, 0.5, 0.5,
   ]);
   const [below, half] = row(rows, 'Points with a learner').cells;
-  expect(below).toMatchObject({ text: '\u221260', detail: '0 trees', share: 0 });
+  expect(row(rows, 'Points with an expert').cells[0]!.detail).toBe('5 trees, from 690 to 980');
+  expect(below).toMatchObject({
+    text: '\u221260',
+    detail: '0 trees, from \u2212300 to 90',
+    share: 0,
+  });
   expect(half).toMatchObject({ text: '200', detail: '1 tree', share: 0.25 });
 });
 
@@ -73,6 +81,11 @@ test('a longer bar is always better, also where less is better', () => {
     const marked = cells.filter((cell) => cell!.best);
     for (const cell of marked) expect(cell!.share).toBe(Math.max(...cells.map((c) => c!.share)));
   }
+});
+
+test('matches that all ended the same have no spread to show', () => {
+  const { performance: rows } = compareRobots(ROBOTS, [measured(0)]);
+  expect(row(rows, 'Points with an expert').cells[0]!.detail).toBe('3 trees');
 });
 
 test('without any measurement the load and the design still can be compared', () => {

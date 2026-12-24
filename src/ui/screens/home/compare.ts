@@ -21,7 +21,7 @@ export function createCompare({ robots, measured }: UiData, choose: (robotId: st
     );
   const intro =
     measured.length > 0
-      ? 'The same automatic driver played 3-minute solo matches with every robot, on Easy help. A longer bar is better.'
+      ? 'The same automatic driver played 3-minute solo matches with every robot, on Easy help. Points are the average, with the worst and the best match next to it. A longer bar is better.'
       : 'An automatic driver will play the same matches with every robot. Its results will appear here. Until then, drive all of them yourself and compare your scores in My results.';
   const table = el(
     'table',
