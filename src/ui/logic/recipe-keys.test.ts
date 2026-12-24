@@ -2,9 +2,8 @@ import { expect, test } from 'vitest';
 import { ArmDriver, KEYS } from '../../control';
 import type { Action } from '../../control/types';
 import { getRobot, ROBOTS } from '../../robots';
-import { landingPoint, toolPointIn } from '../../robots/placing';
 import type { RobotDefinition } from '../../robots/types';
-import type { Vec2 } from '../../shared/math';
+import type { Vec2, Vec3 } from '../../shared/math';
 import { Pilot, standing } from '../../sim/testing';
 import type { PieceState } from '../../sim/types';
 import { PhysicsWorld } from '../../sim/world';
@@ -34,10 +33,11 @@ test('by hand the arm goes up and down, and closed rollers turn on the way down'
 const [X, , Z] = CONTAINER_SPOTS[1]!.position;
 /** Long enough for the rollers to pull a piece all the way in. */
 const ROLL_SECONDS = 2.5;
+const CLEAR_OF_TREE = CONTAINER.floor + 2 * BLOCK.height + CONE.height + 0.01;
 
 /**
- * Builds one tree with nothing but what the help says for Hard: it stops the raised hand as far from
- * each piece as written there, and holds the keys until the arm is where the text wants it.
+ * Builds one tree from the start of a match with nothing but what the help says for Hard. It aims by
+ * the hand that a player sees, at the height and the distance written there, not by where it lands.
  */
 async function buildByHand(robot: RobotDefinition): Promise<readonly PieceState[]> {
   const world = await PhysicsWorld.create({
@@ -70,33 +70,45 @@ async function buildByHand(robot: RobotDefinition): Promise<readonly PieceState[
     hold([...names, 'Shift'], 3, near(0.03));
     hold([], 0.3);
   };
-  /** How much further than the written distance the hand really swings. */
-  const written = aiming(robot, 'hard').steps.map(({ place }) => {
-    const [, short] = /about (\d+) cm short/.exec(place) ?? [];
-    return landingPoint(robot)[0] - toolPointIn(robot, 'carry')[0] - Number(short ?? 0) / 100;
-  });
-  const driveTo = ([x, z]: Vec2, beyond: number): void => {
-    const { position } = pilot.robot;
-    const way = Math.hypot(x - position[0], z - position[2]);
+  /** Moves the arm until the hand is seen at a height, in metres above the floor. */
+  const handTo = (goal: number): void => {
+    const gap = (): number => goal - pilot.robot.toolPoint[1];
+    const key = gap() > 0 ? 'E' : 'Q';
+    hold([key], 3, () => Math.abs(gap()) < 0.04);
+    hold([key, 'Shift'], 3, () => Math.abs(gap()) < 0.01);
+    hold([], 0.3);
+  };
+  /** Stops where the hand that one sees is as far from the spot as the help says. */
+  const stopAt = ([x, z]: Vec2, place: string): void => {
+    const { position, toolPoint, landing } = pilot.robot;
+    const ahead = ([px, , pz]: Vec3): number => Math.hypot(px - position[0], pz - position[2]);
+    const [, short = '0'] = /about (\d+) cm short/.exec(place) ?? [];
+    const beyond = ahead(landing) - ahead(toolPoint) - Number(short) / 100;
+    const way = ahead([x, 0, z]);
     pilot.reach([x + ((x - position[0]) / way) * beyond, z + ((z - position[2]) / way) * beyond]);
   };
+  const { steps } = aiming(robot, 'hard');
 
-  moveTo(robot.poses.carry.joints[joint]!, ['E']);
   const waiting = { block: [0, 1], cone: [2] };
   recipeKeys(robot, 'hard').forEach((presses, index) => {
     const { over, press } = robot.recipe[index]!;
+    const { place } = steps[index]!;
+    const [, above] = /hand (\d+) cm higher than a cone/.exec(place)!;
+    const raised = CONE.height + Number(above) / 100;
+    handTo(raised);
     if (over === 'container') {
       pilot.park([X, Z + 0.75]);
-      driveTo([X, Z], written[index]!);
+      stopAt([X, Z], place);
     } else {
       const { position } = world.observe().pieces[waiting[over].shift()!]!;
-      driveTo([position[0], position[2]], written[index]!);
+      stopAt([position[0], position[2]], place);
     }
     const heights = press.flatMap((name) =>
-      name === 'grip' ? [] : robot.poses[name].joints[joint]!,
+      name === 'grip' || name === 'carry' ? [] : robot.poses[name].joints[joint]!,
     );
     for (const names of presses) {
-      if (names.includes('E') || names.includes('Q')) moveTo(heights.shift()!, names);
+      if (names.includes('E')) handTo(over === 'container' ? CLEAR_OF_TREE : raised);
+      if (names.includes('Q')) moveTo(heights.shift()!, names);
       if (names.includes('R')) hold(['R'], ROLL_SECONDS);
       else hold(names.includes('Space') ? names : [], 0.6);
     }

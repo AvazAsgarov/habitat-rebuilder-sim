@@ -2,6 +2,8 @@
 import type { AssistLevel } from '../../control/types';
 import { landingPoint, toolPointIn } from '../../robots/placing';
 import type { PoseName, RobotDefinition, TreeStep } from '../../robots/types';
+import type { Vec3 } from '../../shared/math';
+import { CONE } from '../../spec/pieces';
 import { keyFor } from './key-names';
 
 export interface Aiming {
@@ -34,30 +36,46 @@ export function aiming(robot: RobotDefinition, level: AssistLevel): Aiming {
     };
   }
   const short = swing(robot);
+  const start = `the hand ${ABOVE_CONE} cm higher than a cone`;
   return {
     intro: [
       'You chose Hard: there is no ring, and you find every height yourself.',
-      short > 0 && 'The hand swings forward on its way down, so stop a little early.',
-      `Hold a key until it looks right, and ${keyFor('slow')} with it for the last bit. Do not press on the floor.`,
-      'Going up, stop when your load is higher than the wall of a container.',
-    ]
-      .filter((sentence) => sentence !== false)
-      .join(' '),
-    steps: robot.recipe.map(({ over, press }) => ({
-      place:
-        short > 0
-          ? `Stop with the hand about ${short} cm short of ${PLACES[over].name}`
-          : `Stop with the hand right above ${PLACES[over].name}`,
-      height: `Go ${press
-        .flatMap((name) => (name === 'grip' || name === 'carry' ? [] : lookFor(robot, name)))
-        .join(', later ')}`,
-    })),
+      `A match begins with the arm too high, and from up there the hand lands too far ahead. So hold ${keyFor('arm-down')} first, until you see ${start}. Go back to this height before every step.`,
+      `Hold ${keyFor('slow')} too for the last bit of each way, and do not press on the floor.`,
+    ].join(' '),
+    steps: robot.recipe.map(({ over, press }) => {
+      const spot = short > 0 ? `about ${short} cm short of` : 'right above';
+      const downs = press.filter((name) => name !== 'grip' && name !== 'carry');
+      const ways = downs.map((name) => lookFor(robot, name as PoseName));
+      if (over === 'container') ways.push('up until it is clear of your pieces');
+      return {
+        place: `With ${start}, stop ${spot} ${PLACES[over].name}`,
+        height: `Go ${ways.join(', later ')}`,
+      };
+    }),
   };
 }
 
-/** How far the raised hand is behind the spot where it lands, in whole centimetres. */
-const swing = (robot: RobotDefinition): number =>
-  Math.round((landingPoint(robot)[0] - toolPointIn(robot, 'carry')[0]) * 100);
+/** Centimetres between the tip of a cone and the hand. High enough to pass over a container's wall. */
+const ABOVE_CONE = 3;
+
+/** How much further ahead than now the hand lands from the height where every step starts. */
+function swing(robot: RobotDefinition): number {
+  const goal = CONE.height + ABOVE_CONE / 100;
+  const joint = robot.keys.hand[0].joints[0]!;
+  const { start } = robot.poses;
+  const handAt = (position: number): Vec3 => {
+    const pose = { ...start, joints: { ...start.joints, [joint]: position } };
+    return toolPointIn({ ...robot, poses: { ...robot.poses, start: pose } }, 'start');
+  };
+  let [low, high] = [robot.poses['pickup-block'].joints[joint]!, start.joints[joint]!];
+  for (let i = 0; i < 20; i++) {
+    const middle = (low + high) / 2;
+    if (handAt(middle)[1] < goal) low = middle;
+    else high = middle;
+  }
+  return Math.round((landingPoint(robot)[0] - handAt(low)[0]) * 100);
+}
 
 /** What a driver sees at the right height. */
 function lookFor(robot: RobotDefinition, pose: PoseName): string {

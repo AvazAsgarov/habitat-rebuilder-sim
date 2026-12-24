@@ -181,7 +181,8 @@
     margin: 0.2rem 0 0.7rem;
   }
 
-  .modes .choice-note {
+  .modes .choice-note,
+  .robots .robot-drawing {
     display: none;
   }
 

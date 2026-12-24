@@ -3,7 +3,7 @@ import { ROBOTS } from '../../src/robots';
 import { expect, test } from './problems';
 import { result, visitWith } from './visit';
 
-const [, treeLifter, rollerTube] = ROBOTS;
+const [classBot, treeLifter, rollerTube] = ROBOTS;
 
 const openTab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true }).click();
 const chosen = (page: Page, name: string) =>
@@ -83,8 +83,10 @@ test('all stored matches can be seen, and deleting them asks first', async ({ pa
   await page.getByRole('button', { name: 'Show all 30 matches' }).click();
   await expect(matches).toHaveCount(30);
 
-  // While the question is open, another tab finishes a match.
+  // While the question is open, no arrow changes the robot, and another tab finishes a match.
   await page.getByRole('button', { name: 'Delete all results' }).click();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByLabel('Chosen robot').locator('strong')).toHaveText(classBot!.name);
   const other = await context.newPage();
   await other.goto('/');
   await other.evaluate(
@@ -120,6 +122,7 @@ test('a small window keeps a small plate, and the change is still spoken', async
   await expect(chosen(page, 'Tree Lifter')).toBeChecked();
   await expect(page.getByRole('main').getByRole('status')).toHaveText('Tree Lifter, 2 of 3');
   await expect(page.getByRole('button', { name: 'Start' })).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.robots .robot-card').first()).toBeInViewport({ ratio: 1 });
 });
 
 test('the result says so when the browser cannot keep it', async ({ page }) => {

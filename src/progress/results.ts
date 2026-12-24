@@ -58,9 +58,17 @@ const summaryOf = ({ robotId, skill, score }: Required<FinishedMatch>['opponent'
   total: score.total,
 });
 
-/** Lets the oldest go. A record stays, however old it is: it is the score to beat. */
+/**
+ * Lets the oldest go. A record stays, however old it is: it is the score to beat. Every level of
+ * help has its own, because the same points are worth more with less help.
+ */
 function makeRoom(results: readonly SavedResult[]): SavedResult[] {
-  const records = new Set(results.map((result) => bestResult(results, result)));
+  const records = new Set(
+    LEVELS.flatMap((level) => {
+      const same = results.filter((result) => result.level === level);
+      return same.map((result) => bestResult(same, result));
+    }),
+  );
   const others = results.filter((result) => !records.has(result));
   const kept = new Set(others.slice(0, Math.max(0, KEEP - records.size)));
   return results.filter((result) => records.has(result) || kept.has(result));

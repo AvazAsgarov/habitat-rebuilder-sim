@@ -177,6 +177,19 @@ describe('results', () => {
     expect(saveResult(match(901)).map((result) => result.total)).not.toContain(900);
   });
 
+  test('a record on Hard outlives a better one on Easy', () => {
+    saveResult(match(440, { level: 'hard' }));
+    saveResult(match(450));
+    for (let total = 0; total < 300; total++) saveResult(match(total, { level: 'medium' }));
+    const results = loadResults();
+    expect(results).toHaveLength(200);
+    expect(results.slice(-2)).toMatchObject([
+      { total: 450, level: 'easy' },
+      { total: 440, level: 'hard' },
+    ]);
+    expect(bestResult(results, results[0]!)).toMatchObject({ total: 450, level: 'easy' });
+  });
+
   test('says whether the browser really keeps a result', () => {
     expect(isSaved(saveResult(match(10))[0]!)).toBe(true);
     storage.setItem = () => {

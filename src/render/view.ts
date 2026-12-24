@@ -9,7 +9,6 @@ import {
   Scene,
   Vector3,
   WebGLRenderer,
-  type BufferGeometry,
   type MeshStandardMaterial,
   type WebGLRenderTarget,
 } from 'three';
@@ -22,18 +21,27 @@ import type { SceneFrame, WorldSetup } from '../sim/types';
 import type { Team } from '../spec/field';
 import { pieceHeight, pieceRadius, type PieceKind } from '../spec/pieces';
 import { AimGuide } from './aim';
-import { createRig, idlePose, type CameraPose, type Rig, type Subject } from './cameras';
+import {
+  createRig,
+  idlePose,
+  MENU,
+  NARROW_MENU,
+  type CameraPose,
+  type Rig,
+  type Subject,
+} from './cameras';
 import { ContactShadows } from './decals';
 import { FrameBlender } from './frames';
+import { IdleScene } from './idle';
+import { aimOf, reachOf, type Reach } from './landing';
 import { Pieces } from './pieces';
 import { LEVELS, pixelRatio, QualityGovernor, type Level } from './quality';
-import { robotBuilder, type RobotLook } from './robots/index';
+import { RobotShelf } from './robots/shelf';
 import { Baker } from './shade/baker';
 import { BEADS, CLOTH, FLOOR_SHADE, GRAIN, MAT, PARQUET, TREAD } from './shade/recipes';
 import { surfaceMaterial } from './shade/surface';
-import { idleStage } from './stage';
-import { bumperHeight, bumperSlope, heldPiece, supportHeight } from './support';
-import type { GameView, ViewOptions, ViewStats } from './types';
+import { supportHeight } from './support';
+import type { GameView, IdleOptions, ViewOptions, ViewStats } from './types';
 import { buildBumper } from './world/bumper';
 import { buildContainers } from './world/containers';
 import { buildGround } from './world/ground';
@@ -45,11 +53,12 @@ import { buildSun } from './world/sun';
 const GLIDE = 0.4;
 /** Shadow of the hall's light: how strongly things darken the ground right below them. */
 const CONTACT = 0.55;
+/** Milliseconds per picture that the menu can spare to draw the robots that are not on screen. */
+const SPARE = 5;
 
 interface RobotModel {
-  readonly key: string;
   readonly robot: RobotDefinition;
-  readonly look: RobotLook;
+  readonly reach: Reach;
   readonly bodies: readonly Mesh[];
 }
 
@@ -76,9 +85,11 @@ export class View implements GameView {
   private readonly still: Mesh[];
   private readonly governor: QualityGovernor;
   private readonly blender = new FrameBlender();
+  private readonly shelf = new RobotShelf();
   private environment: WebGLRenderTarget;
   private match: Match | null = null;
-  private idle = true;
+  /** What the menu shows; null during a match. */
+  private idle: { scene: IdleScene; options: IdleOptions } | null = null;
   private rig: Rig;
   private rigMode: CameraMode;
   private shown: CameraPose | null = null;
@@ -149,17 +160,17 @@ export class View implements GameView {
   }
 
   load(setup: WorldSetup, player: Team): void {
-    this.idle = false;
+    this.idle = null;
     this.build(setup, player);
+    for (const { robotId, team } of setup.robots) this.shelf.finish(robotId, team);
     this.rig = createRig(this.options.camera);
     this.rigMode = this.options.camera;
   }
 
-  showIdle(robotId: string): void {
-    const { setup, frame } = idleStage(robotId);
-    this.idle = true;
-    this.build(setup, setup.robots[0]!.team);
-    this.blender.push(frame, 0);
+  showIdle(robotId: string, options: IdleOptions = {}): void {
+    const scene = new IdleScene(robotId);
+    this.idle = { scene, options };
+    this.build(scene.setup, scene.setup.robots[0]!.team);
   }
 
   push(scene: SceneFrame, { elapsed }: SessionStatus, atMs: number): void {
@@ -187,6 +198,9 @@ export class View implements GameView {
     if (passed > 0 && passed < 1000) this.frameMs += (passed - this.frameMs) * 0.05;
     if (this.governor.update(passed)) this.applyLevel();
 
+    const { idle } = this;
+    const idleSeconds = idle && !(idle.options.calm ?? CALM?.matches) ? nowMs / 1000 : 0;
+    if (idle) this.blender.set(idle.scene.frame(idleSeconds));
     const moved = this.blender.sample(nowMs);
     const { match } = this;
     const ready = match !== null && this.blender.ready;
@@ -195,8 +209,9 @@ export class View implements GameView {
       match.pieces.meshes.forEach((mesh) => (mesh.visible = ready));
       for (const { bodies } of match.robots) for (const body of bodies) body.visible = ready;
     }
-    this.moveCamera(nowMs, Math.min(passed / 1000, 0.1));
+    this.moveCamera(idleSeconds, Math.min(passed / 1000, 0.1));
     this.renderer.render(this.scene, this.camera);
+    if (idle && match) this.shelf.work(SPARE, match.team);
   }
 
   stats(): ViewStats {
@@ -206,7 +221,8 @@ export class View implements GameView {
 
   dispose(): void {
     this.canvas.removeEventListener('webglcontextrestored', this.restore);
-    this.unload([]);
+    this.unload();
+    this.shelf.dispose();
     for (const mesh of this.still) {
       mesh.geometry.dispose();
       for (const material of [mesh.material].flat()) material.dispose();
@@ -222,12 +238,9 @@ export class View implements GameView {
   }
 
   private build(setup: WorldSetup, player: Team): void {
-    const kept = this.match?.robots ?? [];
     const robots = setup.robots.map(({ robotId, team }): RobotModel => {
-      const key = `${robotId} ${team}`;
       const robot = getRobot(robotId);
-      const look =
-        kept.find((model) => model.key === key)?.look ?? robotBuilder(robotId)(robot, team);
+      const look = this.shelf.get(robotId, team);
       const bodies = [
         ...robot.parts.map((part) => look.parts[part.id]),
         ...robot.wheels.map((wheel) => look.wheels[wheel.id]),
@@ -239,14 +252,10 @@ export class View implements GameView {
         mesh.matrixAutoUpdate = false;
         return mesh;
       });
-      return { key, robot, look, bodies };
+      return { robot, reach: reachOf(robot), bodies };
     });
-    this.unload(robots);
-    const pieces = new Pieces(
-      setup.pieces.map((piece) => piece.kind),
-      this.beads,
-      this.options.pieceLook,
-    );
+    const kinds = setup.pieces.map((piece) => piece.kind);
+    const pieces = this.unload(kinds) ?? new Pieces(kinds, this.beads, this.options.pieceLook);
     this.scene.add(...pieces.meshes, ...robots.flatMap((robot) => robot.bodies));
     const index = setup.robots.findIndex((robot) => robot.team === player);
     this.match = { pieces, robots, team: player, player: Math.max(0, index) };
@@ -257,22 +266,18 @@ export class View implements GameView {
     this.renderer.compile(this.scene, this.camera);
   }
 
-  /** Frees the match on screen, except for robots that the next one uses again. */
-  private unload(next: readonly RobotModel[]): void {
+  /** Clears the match on screen. Returns its pieces when the next one has the same kinds. */
+  private unload(next: readonly PieceKind[] = []): Pieces | null {
     const { match } = this;
-    if (!match) return;
-    this.scene.remove(...match.pieces.meshes);
-    match.pieces.dispose();
-    for (const { bodies, look } of match.robots) {
-      this.scene.remove(...bodies);
-      if (next.some((model) => model.look === look)) continue;
-      const geometries = new Set<BufferGeometry>([
-        ...Object.values(look.parts),
-        ...Object.values(look.wheels),
-      ]);
-      for (const geometry of geometries) geometry.dispose();
-    }
+    if (!match) return null;
+    const { pieces, robots } = match;
     this.match = null;
+    this.scene.remove(...pieces.meshes, ...robots.flatMap(({ bodies }) => bodies));
+    if (pieces.kinds.length === next.length && pieces.kinds.every((kind, i) => kind === next[i])) {
+      return pieces;
+    }
+    pieces.dispose();
+    return null;
   }
 
   private placeMatch({ pieces, robots, player }: Match): void {
@@ -365,13 +370,8 @@ export class View implements GameView {
   ): void {
     this.aim.group.visible = this.options.aimGuide && !this.idle && model !== undefined;
     if (!model) return;
-    const tool = this.toolPoint(model);
-    const held = heldPiece(tool, kinds, poses);
-    const kind = held < 0 ? 'block' : kinds[held]!;
-    const bottom = held < 0 ? tool[1] : poses[held * 7 + 1]! - pieceHeight(kind) / 2;
-    const height = supportHeight(tool[0], tool[2], bottom, kinds, poses, held);
-    const slope = height > 0 && height === bumperHeight(tool[2]) ? bumperSlope(tool[2]) : 0;
-    this.aim.place(tool[0], tool[2], height, slope, bottom, pieceRadius(kind));
+    const base = robotFrame(model.robot, this.blender.robot(this.match!.player));
+    this.aim.place(aimOf(model.reach, base, this.toolPoint(model), kinds, poses));
   }
 
   private toolPoint({ robot }: RobotModel): Vec3 {
@@ -396,10 +396,12 @@ export class View implements GameView {
     };
   }
 
-  private moveCamera(nowMs: number, dt: number): void {
+  private moveCamera(idleSeconds: number, dt: number): void {
     let pose: CameraPose;
     if (this.idle) {
-      pose = idlePose(CALM?.matches ? 0 : nowMs / 1000, this.width / this.height);
+      const usual = this.width > NARROW_MENU.width ? MENU : NARROW_MENU;
+      const { covered = usual } = this.idle.options;
+      pose = idlePose(idleSeconds, this.width / this.height, covered);
     } else {
       const subject = this.subject();
       if (!subject) return;
