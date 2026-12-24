@@ -140,6 +140,7 @@ const settings: Settings = {
     level: 'easy',
     pace: 'full',
     treeValue: 140,
+    breakdowns: false,
     quality: 'high',
     pieceLook: 'colour',
     camera: 'driver',
