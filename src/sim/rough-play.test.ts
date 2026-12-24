@@ -4,12 +4,15 @@ import { tiltAngle } from '../shared/math';
 import { createRandom } from '../shared/random';
 import { FIELD_SIZE, START_POSES } from '../spec/field';
 import { fillNursery } from './nursery';
+import { ROBOT } from './testing';
 import type { RobotCommand } from './types';
 import { PhysicsWorld } from './world';
 
 const HALF = FIELD_SIZE / 2;
 
-const games = ROBOTS.flatMap(({ id, name }) => [1, 2].map((seed) => ({ id, name, seed })));
+const games = ROBOTS.flatMap(({ id, name }) =>
+  (id === ROBOT ? [1, 2, 3, 4] : [1, 2]).map((seed) => ({ id, name, seed })),
+);
 
 /** A minute of a driver who has no idea what he is doing, among all 36 pieces. */
 test.each(games)(
