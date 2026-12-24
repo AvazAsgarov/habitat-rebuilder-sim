@@ -53,7 +53,7 @@ describe.each(ROBOTS)('$name', ({ id }) => {
     const [robot] = world['robots'];
     let [hand, base] = [0, 0];
     const pilot = new Pilot(world, 'blue', () => {
-      const { drivetrain, mechanism } = robot!.body.push(1 / world.rate);
+      const { drivetrain, mechanism } = robot!['hits']!.save().recent.reduce(addPushes, NO_PUSH);
       hand = Math.max(hand, Math.hypot(...mechanism));
       base = Math.max(base, Math.hypot(drivetrain[0], drivetrain[2]));
     });
@@ -63,9 +63,10 @@ describe.each(ROBOTS)('$name', ({ id }) => {
     pilot.drive(0.5, -1);
     pilot.setGrip(true);
     pilot.setGrip(false);
-    // Per step. Nothing touches the arm; the floor pushes the wheels with what friction allows.
-    expect(hand).toBeLessThan(0.005);
-    expect(base).toBeLessThan(0.1);
+    // Nothing touches the arm. The floor pushes the wheels with what friction allows, and with more
+    // for a moment when the robot rocks down on them.
+    expect(hand).toBeLessThan(0.015);
+    expect(base).toBeLessThan(0.3);
     expect(damageOf(world)).toEqual({ hardHits: 0, hitAgo: null, broken: [], worn: [] });
   });
 
