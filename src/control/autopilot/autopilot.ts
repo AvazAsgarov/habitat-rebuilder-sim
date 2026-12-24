@@ -4,7 +4,7 @@ import type { Vec2 } from '../../shared/math';
 import type { RobotCommand, WorldState } from '../../sim/types';
 import { CONTAINER, type Team } from '../../spec/field';
 import type { PlayerInput } from '../types';
-import { collect, deliver, fetch } from './carrying';
+import { collect, deliver, fetch, keepLoad, type Delivery } from './carrying';
 import { pressAll } from './hand';
 import { Journal } from './journal';
 import { DEFAULTS, type AutopilotOptions } from './options';
@@ -14,8 +14,7 @@ import { inHand, isStack, looseOnOwnSide } from './sight';
 import { takeOne, tripsOf, type Trip } from './trips';
 
 const NOTHING: PlayerInput = { held: new Set(), pressed: new Set() };
-/** A trip only starts when a bit more time is left than the last trips took. */
-const RESERVE = 1.1;
+/** A trip only starts when as much time is left as the last trips took on average. */
 const LAST_TRIPS = 3;
 /** Seconds to fetch one loose piece from the own side at the end. */
 const TIDY_SECONDS = 6;
@@ -25,6 +24,8 @@ export class Autopilot {
   private readonly player: Player;
   private readonly trips: readonly Trip[];
   private readonly run: Keys;
+  /** Pieces in the hand, in the order in which it took them. */
+  private load: readonly number[] = [];
   /** Seconds that each finished trip took. */
   private readonly took: number[] = [];
 
@@ -56,27 +57,32 @@ export class Autopilot {
       if (spoiled.has(place.container)) continue;
       const result = yield* this.build(place);
       if (result === 'no time') break;
-      if (result === 'fallen') spoiled.add(place.container);
+      if (result !== 'stands') spoiled.add(place.container);
     }
     yield* this.tidyUp();
   }
 
-  private *build(place: TreePlace): Keys<'stands' | 'fallen' | 'no time'> {
+  private *build(place: TreePlace): Keys<'stands' | 'fallen' | 'blocked' | 'no time'> {
     const { player, journal, trips } = this;
     const [start, keysBefore] = [player.time, player.keysPressed];
     const tree: number[] = [];
     let ways = 0;
     for (const trip of trips) {
       const tripStart = player.time;
-      let load: readonly number[] | null = [];
-      while (load) {
-        load = yield* collect(player, journal, trip, load, () => this.hasTime());
-        if (!load) return 'no time';
-        if (load.length < trip.takes.length) continue;
+      for (let result = null as Delivery | null; result !== 'done';) {
+        // With something in the way, a whole load goes to another container.
+        if (result === 'blocked' && tree.length === 0) return 'blocked';
+        if (this.load.length === 0 && !this.hasTime()) return 'no time';
+        this.load = yield* collect(player, journal, trip, this.load);
+        if (this.load.length < trip.takes.length) continue;
         ways += 1;
-        const taken = load;
-        load = yield* deliver(player, journal, trip, load, this.spotFor(place, tree));
-        if (!load) tree.push(...taken);
+        const taken = this.load;
+        result = yield* deliver(player, journal, trip, taken, this.spotFor(place, tree));
+        if (result === 'lost') this.load = yield* keepLoad(player, taken);
+        if (result === 'done') {
+          tree.push(...taken);
+          this.load = [];
+        }
       }
       this.took.push(player.time - tripStart);
       if (!isStack(player.state, tree, place, CONTAINER.floor)) {
@@ -103,8 +109,8 @@ export class Autopilot {
 
   private hasTime(): boolean {
     const { time, options } = this.player;
-    const longest = Math.max(0, ...this.took.slice(-LAST_TRIPS));
-    return options.seconds - time > RESERVE * longest;
+    const last = this.took.slice(-LAST_TRIPS);
+    return options.seconds - time > last.reduce((sum, took) => sum + took, 0) / LAST_TRIPS;
   }
 
   /** A loose piece on the own side costs points at the end, one in the hand does not. */
