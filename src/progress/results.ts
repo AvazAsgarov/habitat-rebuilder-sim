@@ -2,12 +2,13 @@ import { BOT_SKILLS } from '../control/bot';
 import type { Pace } from '../control/types';
 import type { TeamScore } from '../rules/types';
 import { MATCH_SECONDS } from '../spec/rules';
-import { LEVELS, PACES, TREE_VALUES, isOneOf } from './choices';
+import { LEVELS, PACES, STARS, TREE_VALUES, isOneOf } from './choices';
 import { isRecord, onOtherTab, read, remove, write } from './storage';
-import type { SavedOpponent, SavedResult } from './types';
+import type { SavedDrill, SavedOpponent, SavedResult, Stars } from './types';
 
 const NAME = 'results';
-const KEEP = 200;
+/** A drill takes seconds and a match minutes: many short runs must not push the matches out. */
+const KEEP = { matches: 200, drills: 100 } as const;
 
 /** What is needed of a match to remember it. A MatchResult has all of it. */
 export interface FinishedMatch extends Pick<
@@ -18,6 +19,7 @@ export interface FinishedMatch extends Pick<
   readonly opponent?: Pick<SavedOpponent, 'robotId' | 'skill'> & {
     readonly score: Pick<TeamScore, 'total'>;
   };
+  readonly drill?: SavedDrill;
 }
 
 /** Before version 0.3 every robot drove at full speed, and no result said so. */
@@ -40,7 +42,7 @@ export function saveResult(
   now = new Date(),
   known: readonly SavedResult[] = [],
 ): SavedResult[] {
-  const { modeId, robotId, level, pace, treeValue, seconds, score, opponent } = match;
+  const { modeId, robotId, level, pace, treeValue, seconds, score, opponent, drill } = match;
   const result: SavedResult = {
     date: now.toISOString(),
     modeId,
@@ -49,11 +51,9 @@ export function saveResult(
     pace,
     treeValue,
     seconds,
-    total: score.total,
-    earned: score.earned,
-    penalties: score.endPenalties + score.playPenalties,
-    trees: score.trees,
+    ...(drill ? NO_POINTS : pointsOf(score)),
     ...(opponent && { opponent: summaryOf(opponent) }),
+    ...(drill && { drill: { value: drill.value, stars: drill.stars } }),
   };
   const stored = loadResults();
   const dates = new Set(stored.map(({ date }) => date));
@@ -64,6 +64,21 @@ export function saveResult(
   return results;
 }
 
+const NO_POINTS = { total: 0, earned: 0, penalties: 0, trees: 0 } as const;
+
+const pointsOf = ({
+  total,
+  earned,
+  endPenalties,
+  playPenalties,
+  trees,
+}: FinishedMatch['score']) => ({
+  total,
+  earned,
+  penalties: endPenalties + playPenalties,
+  trees,
+});
+
 const summaryOf = ({ robotId, skill, score }: Required<FinishedMatch>['opponent']) => ({
   robotId,
   skill,
@@ -71,7 +86,7 @@ const summaryOf = ({ robotId, skill, score }: Required<FinishedMatch>['opponent'
 });
 
 /**
- * Lets the oldest go. A record stays, however old it is: it is the score to beat. Every level of
+ * Lets the oldest go. The record of a match stays, however old it is: it is the score to beat. Every level of
  * help has its own, because the same points are worth more with less help.
  */
 function makeRoom(results: readonly SavedResult[]): SavedResult[] {
@@ -81,9 +96,15 @@ function makeRoom(results: readonly SavedResult[]): SavedResult[] {
       return same.map((result) => bestResult(same, result));
     }),
   );
-  const others = results.filter((result) => !records.has(result));
-  const kept = new Set(others.slice(0, Math.max(0, KEEP - records.size)));
-  return results.filter((result) => records.has(result) || kept.has(result));
+  records.delete(null);
+  const matches = results.filter((result) => !result.drill && !records.has(result));
+  const drills = results.filter((result) => result.drill);
+  const kept = new Set([
+    ...records,
+    ...matches.slice(0, Math.max(0, KEEP.matches - records.size)),
+    ...drills.slice(0, KEEP.drills),
+  ]);
+  return results.filter((result) => kept.has(result));
 }
 
 /** False when the browser did not take the result: it is gone when the page closes. */
@@ -98,17 +119,21 @@ export const clearResults = (): void => remove(NAME);
 
 /**
  * A match against a bot that somebody ended before the time was over. The other side could still
- * have scored, so it has no winner and never counts.
+ * have scored, so it has no winner and never counts. A drill against a rival says itself how it ended.
  */
 export const wasStopped = (match: {
   readonly seconds: number;
   readonly opponent?: object;
-}): boolean => match.opponent !== undefined && match.seconds < MATCH_SECONDS;
+  readonly drill?: object;
+}): boolean => match.opponent !== undefined && !match.drill && match.seconds < MATCH_SECONDS;
 
 /** What two matches must have in common before their scores can be compared. */
 export type Contest = Pick<SavedResult, 'modeId' | 'robotId' | 'treeValue'>;
 
-/** The highest score with this robot in this mode, at any speed: the result says at which. */
+/**
+ * The highest score with this robot in this mode, at any speed: the result says at which. Null for a
+ * drill, which has no score. Its best is `bestRun`.
+ */
 export function bestResult(
   results: readonly SavedResult[],
   { modeId, robotId, treeValue }: Contest,
@@ -117,7 +142,7 @@ export function bestResult(
   for (const result of results) {
     const same =
       result.modeId === modeId && result.robotId === robotId && result.treeValue === treeValue;
-    if (!same || wasStopped(result)) continue;
+    if (!same || result.drill || wasStopped(result)) continue;
     if (!best || result.total > best.total) best = result;
   }
   return best;
@@ -129,6 +154,7 @@ function isResult(value: unknown): value is SavedResult {
   const { seconds, total, earned, penalties, trees } = value;
   return (
     (value.opponent === undefined || isOpponent(value.opponent)) &&
+    (value.drill === undefined || isDrill(value.drill)) &&
     [date, modeId, robotId].every((text) => typeof text === 'string') &&
     !Number.isNaN(Date.parse(date as string)) &&
     [seconds, total, earned, penalties, trees].every(Number.isFinite) &&
@@ -137,6 +163,11 @@ function isResult(value: unknown): value is SavedResult {
     isOneOf(TREE_VALUES, treeValue)
   );
 }
+
+const isDrill = (value: unknown): value is SavedDrill =>
+  isRecord(value) &&
+  (value.value === null || Number.isFinite(value.value)) &&
+  isOneOf<Stars>(STARS, value.stars);
 
 const isOpponent = (value: unknown): value is SavedOpponent =>
   isRecord(value) &&

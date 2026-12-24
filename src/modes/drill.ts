@@ -1,4 +1,5 @@
 /** A drill trains one skill: it has one number that can get better, and one to three stars. */
+import type { Better, Stars } from '../progress/types';
 import type { RuleEvent } from '../rules/types';
 import type { Vec2, Vec3 } from '../shared/math';
 import type { WorldState } from '../sim/types';
@@ -10,13 +11,13 @@ export interface Measure {
   /** Two or three words, such as "Smallest room". */
   readonly label: string;
   readonly unit: 'mm' | 's';
-  readonly better: 'higher' | 'lower';
+  readonly better: Better;
 }
 
 /** The values that earn one, two and three stars, in the unit of the measure. */
 export type StarTargets = readonly [one: number, two: number, three: number];
 
-export type Stars = 0 | 1 | 2 | 3;
+export type { Stars };
 
 export interface DrillDefinition {
   readonly measure: Measure;
@@ -80,6 +81,11 @@ export interface DrillOutcome {
   readonly value: number | null;
   /** Why it ended, or what to do better next time, in one short sentence. */
   readonly because: string;
+  /**
+   * Match time in seconds when each step was done, for a run that counts and whose value is a time.
+   * The value ends with the last step.
+   */
+  readonly steps?: readonly number[];
 }
 
 /** How many stars a value earns. */
