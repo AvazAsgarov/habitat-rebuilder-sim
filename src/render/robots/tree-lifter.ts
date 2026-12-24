@@ -310,5 +310,5 @@ export const buildTreeLifter: RobotBuilder = (robot, team) => ({
     'jaw-low-left': () => lowerFinger(robot, 'jaw-low-left', -1),
     'jaw-low-right': () => lowerFinger(robot, 'jaw-low-right', 1),
   },
-  wheels: drawWheels(robot),
+  wheels: drawWheels(robot, team),
 });
