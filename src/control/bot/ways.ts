@@ -161,9 +161,9 @@ class Survey {
   private readonly known = new Map<number, number>();
 
   constructor(player: Player) {
-    const { state, team, shape, options, stand } = player;
+    const { shape, stand } = player;
     this.here = stand;
-    this.ground = new Ground(state, team, shape, options.care);
+    this.ground = new Ground(player);
     this.axle = shape.axle;
     const front = Math.max(shape.body.front, shape.reach('carry') + HAND);
     this.box = { ...shape.body, front };
