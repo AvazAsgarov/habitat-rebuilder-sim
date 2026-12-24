@@ -140,6 +140,8 @@ The simulator cannot judge intent, so it never disqualifies. From a robot's seco
 
 **The keys below the field.** They stand there until the first match was played to the end, on a notebook screen in one line. A stopped match and free practice do not count. After that only `H` is left, and it brings them back. The browser remembers the choice.
 
+**Going back in a match.** The referee has to remember things: a crash that has been counted, or since when a robot carries too much. All of that is plain data. `save()` returns a copy of it and `restore()` brings it back, so a match can go on from an earlier moment and is counted in the same way as the first time. Always save the referee together with the world. Its memory contains match times, so with a memory from second 100 it would take a new crash at second 50 for the old one. A rule keeps nothing outside its memory; [the physics notes](physics-notes.md#measured-in-the-finished-simulator) say how large it gets.
+
 ## Modes
 
 | Mode | What the student does | What it teaches |

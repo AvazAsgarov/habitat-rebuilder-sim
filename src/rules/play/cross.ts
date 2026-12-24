@@ -14,20 +14,20 @@ const SIDES: Record<Team, readonly FloorRect[]> = {
   red: sideInside('red'),
 };
 
-interface Memory {
+type Memory = {
   /** How deep the present crossing went, or null when the next one counts. */
   deepest: number | null;
   /** Since when a robot that was moved across may drive back, and how deep it was then. */
   excused: { readonly since: number; readonly depth: number } | null;
-}
+};
 
 /**
  * P-CROSS: the drivetrain is on the opponent's side. Counts again once it has left and has come back
  * by a hand's width. A robot that did not get there by itself has a short time to drive home.
  */
-export function crossRule(): PlayRule {
-  const memory: Memory = { deepest: null, excused: null };
-  return (view, robot, encounter) => {
+export const crossRule: PlayRule<Memory> = {
+  start: () => ({ deepest: null, excused: null }),
+  watch(view, robot, memory, encounter) {
     const { time } = view.state;
     const isInside = SIDES[otherTeam(robot.team)].some((zone) => overlaps(robot.footprint, zone));
     // The front axle stays where it is when the robot turns round to drive home.
@@ -55,5 +55,5 @@ export function crossRule(): PlayRule {
     if (isOnItsWay) return null;
     memory.deepest = depth;
     return ruleEvent(view, 'P-CROSS', robot.team, [], robot.position);
-  };
-}
+  },
+};
