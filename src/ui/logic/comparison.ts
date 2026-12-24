@@ -8,7 +8,7 @@ export interface ComparisonCell {
   readonly text: string;
   /** A second number that belongs to the first one. */
   readonly detail: string | null;
-  /** Length of the bar, 0 to 1. */
+  /** Length of the bar, 0 to 1. A longer one is always better, also where less is better. */
   readonly share: number;
   readonly best: boolean;
 }
@@ -88,13 +88,14 @@ const ONE_TREE: readonly Question<RobotMeasurement>[] = [
   },
 ];
 
+const LOAD: Question<RobotDefinition> = {
+  title: 'Pieces in one trip',
+  text: `The rules allow ${MAX_CARRIED}. More is better.`,
+  better: 'more',
+  read: ({ capacity }) => whole(capacity),
+};
+
 const DESIGN: readonly Question<RobotDefinition>[] = [
-  {
-    title: 'Pieces in one trip',
-    text: `The rules allow ${MAX_CARRIED}. More is better.`,
-    better: 'more',
-    read: ({ capacity }) => whole(capacity),
-  },
   {
     title: 'Motors and servos',
     text: 'Each one must be mounted and wired. Less is better.',
@@ -104,9 +105,9 @@ const DESIGN: readonly Question<RobotDefinition>[] = [
 ];
 
 export interface Comparison {
-  /** Played by the automatic driver. */
-  readonly measured: readonly ComparisonRow[];
-  /** Known from the design alone. */
+  /** What the robot can do. As long as nothing is measured, only what its design says. */
+  readonly performance: readonly ComparisonRow[];
+  /** What it takes to build it. */
   readonly design: readonly ComparisonRow[];
 }
 
@@ -115,12 +116,24 @@ export function compareRobots(
   measurements: readonly RobotMeasurement[],
 ): Comparison {
   const known = robots.map((robot) => measurements.find((entry) => entry.robotId === robot.id));
+  const load = rows([LOAD], robots, 'each');
   return {
-    // Both drivers on one scale, so that the gap between them can be seen.
-    measured: [...rows(MATCHES, known, 'together'), ...rows(ONE_TREE, known, 'each')],
+    performance:
+      measurements.length === 0
+        ? load
+        : [
+            // Both drivers on one scale, so that the gap between them can be seen.
+            ...rows(MATCHES, known, 'together'),
+            ...load,
+            ...rows(ONE_TREE, known, 'each'),
+          ],
     design: rows(DESIGN, robots, 'each'),
   };
 }
+
+const ofMost = (value: number, most: number): number => (most > 0 ? Math.max(0, value) / most : 0);
+/** Half as much of something bad gives twice the bar. */
+const ofLeast = (value: number, least: number): number => (value > 0 ? least / value : 1);
 
 function rows<T>(
   questions: readonly Question<T>[],
@@ -147,7 +160,10 @@ function rows<T>(
           entry && {
             text: entry.text,
             detail: entry.detail ?? null,
-            share: longest > 0 ? Math.max(0, entry.value) / longest : 0,
+            share:
+              question.better === 'more'
+                ? ofMost(entry.value, longest)
+                : ofLeast(entry.value, least),
             // Where all are the same, nobody is better.
             best: least !== most && entry.value === best,
           },
