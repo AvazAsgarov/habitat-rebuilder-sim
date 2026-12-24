@@ -3,6 +3,7 @@ import type { RuleEvent } from '../../rules/types';
 import type { Team } from '../../spec/field';
 import { RULES } from '../../spec/rules';
 import { formatMoment, formatPoints } from '../logic/format';
+import { pageKey } from '../logic/key-names';
 import { el } from './dom';
 import { keycaps } from './keycaps';
 
@@ -17,7 +18,7 @@ export function createPenaltyList() {
   const element = el(
     'section',
     { class: 'plate log', hidden: true },
-    el('header', {}, el('h2', {}, 'Penalty list'), keycaps(['L'])),
+    el('header', {}, el('h2', {}, 'Penalty list'), keycaps([pageKey('penalties')])),
     lines,
     more,
   );

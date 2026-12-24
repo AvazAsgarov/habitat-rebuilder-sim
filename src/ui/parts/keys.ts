@@ -6,7 +6,7 @@ import type { AssistLevel } from '../../control/types';
 import { POSES } from '../../robots';
 import type { KeyText, RobotDefinition } from '../../robots/types';
 import { RULES } from '../../spec/rules';
-import { keyFor } from '../logic/key-names';
+import { keyFor, keysFor, pageKey } from '../logic/key-names';
 
 export interface KeyLine {
   /** Keys as printed on the keyboard; the arrows are drawn. */
@@ -29,9 +29,10 @@ export interface KeyHelp {
   readonly match: KeyGroup;
 }
 
-/** The driving keys: forward, left, back, right. */
-export const LETTERS = ['W', 'A', 'S', 'D'] as const;
-export const ARROWS = ['up', 'left', 'down', 'right'] as const;
+/** The driving keys, twice: the left hand has letters, the right hand arrows. */
+const DRIVE = (['forward', 'left', 'back', 'right'] as const).map(keysFor);
+export const LETTERS = DRIVE.map(([letter]) => letter!);
+export const ARROWS = DRIVE.map(([, arrow]) => arrow!);
 
 const READY_POSES = POSES.filter((pose) => pose !== 'start');
 
@@ -77,15 +78,15 @@ export function keyHelp({ keys }: RobotDefinition, level: AssistLevel): KeyHelp 
     match: {
       title: 'Match',
       lines: [
-        { keys: ['C'], text: 'Next camera' },
+        { keys: [pageKey('camera')], text: 'Next camera' },
         {
-          keys: ['T'],
+          keys: [pageKey('rescue')],
           text: `Rescue a stuck robot (costs ${-RULES['P-TOUCH'].points})`,
           brief: 'Rescue',
         },
-        { keys: ['L'], text: 'Penalty list', brief: 'Penalty list' },
-        { keys: ['H'], text: 'Show or hide the keys', brief: 'Hide keys' },
-        { keys: ['Esc'], text: 'Pause' },
+        { keys: [pageKey('penalties')], text: 'Penalty list', brief: 'Penalty list' },
+        { keys: [pageKey('help')], text: 'Show or hide the keys', brief: 'Hide keys' },
+        { keys: [pageKey('pause')], text: 'Pause' },
       ],
     },
   };

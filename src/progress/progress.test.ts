@@ -3,6 +3,7 @@ import {
   DEFAULT_SETTINGS,
   bestResult,
   clearResults,
+  isSaved,
   loadResults,
   loadSettings,
   saveResult,
@@ -54,12 +55,25 @@ describe('settings', () => {
     treeValue: 90,
     camera: 'claw',
     quality: 'fast',
+    modeId: 'solo-match',
   } as const;
 
   test('are kept', () => {
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
     saveSettings(mine);
     expect(loadSettings()).toEqual(mine);
+  });
+
+  test('a change keeps what another tab has changed meanwhile', () => {
+    const here = loadSettings();
+    saveSettings({ ...here, robotId: 'roller-tube', level: 'hard' }, here);
+    saveSettings({ ...here, pieceLook: 'white' }, here);
+    expect(loadSettings()).toEqual({
+      ...DEFAULT_SETTINGS,
+      robotId: 'roller-tube',
+      level: 'hard',
+      pieceLook: 'white',
+    });
   });
 
   test('damaged storage gives the defaults', () => {
@@ -83,9 +97,10 @@ describe('settings', () => {
       data.camera = 'moon';
       data.robotId = 'a robot that was removed';
       data.treeValue = '90';
+      data.modeId = 7;
     });
-    const { camera, robotId, treeValue } = DEFAULT_SETTINGS;
-    expect(loadSettings()).toEqual({ ...mine, camera, robotId, treeValue });
+    const { camera, robotId, treeValue, modeId } = DEFAULT_SETTINGS;
+    expect(loadSettings()).toEqual({ ...mine, camera, robotId, treeValue, modeId });
   });
 });
 
@@ -145,6 +160,29 @@ describe('results', () => {
     expect(results).toHaveLength(200);
     expect(results[0]!.total).toBe(204);
     expect(results.at(-1)!.total).toBe(5);
+  });
+
+  test('a record stays, however many matches follow', () => {
+    saveResult(match(900));
+    saveResult(match(800, { treeValue: 90 }));
+    saveResult(match(700, { robotId: 'tree-lifter' }));
+    saveResult(match(600, { modeId: 'free-practice' }));
+    saveResult(match(-90, { modeId: 'free-practice', robotId: 'tree-lifter' }));
+    for (let total = 0; total < 300; total++) saveResult(match(total));
+    const results = loadResults();
+    expect(results).toHaveLength(200);
+    expect(results.slice(-5).map((result) => result.total)).toEqual([-90, 600, 700, 800, 900]);
+    expect(results.slice(0, 2).map((result) => result.total)).toEqual([299, 298]);
+    // An old record makes room as soon as it is beaten.
+    expect(saveResult(match(901)).map((result) => result.total)).not.toContain(900);
+  });
+
+  test('says whether the browser really keeps a result', () => {
+    expect(isSaved(saveResult(match(10))[0]!)).toBe(true);
+    storage.setItem = () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+    expect(isSaved(saveResult(match(20), new Date('2027-01-02T10:00:00Z'))[0]!)).toBe(false);
   });
 
   test('damaged entries are left out, the rest survives', () => {

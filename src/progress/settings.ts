@@ -15,6 +15,7 @@ export const DEFAULT_SETTINGS: Settings = {
   robotId: ROBOTS[0]!.id,
   botSkill: 'rookie',
   botRobot: 'same',
+  modeId: 'free-practice',
 };
 
 export function loadSettings(): Settings {
@@ -34,9 +35,17 @@ export function loadSettings(): Settings {
     robotId: pick('robotId', ids),
     botSkill: pick('botSkill', BOT_SKILLS),
     botRobot: pick('botRobot', ['same', ...ids]),
+    modeId: typeof stored.modeId === 'string' ? stored.modeId : DEFAULT_SETTINGS.modeId,
   };
 }
 
-export function saveSettings(settings: Settings): void {
-  write(NAME, settings);
+/**
+ * Keeps what is different from `before`. The rest may have been changed in another tab meanwhile,
+ * and this one must not turn that back.
+ */
+export function saveSettings(settings: Settings, before?: Settings): void {
+  const changed = Object.entries(settings).filter(
+    ([key, value]) => value !== before?.[key as keyof Settings],
+  );
+  write(NAME, { ...loadSettings(), ...Object.fromEntries(changed) });
 }

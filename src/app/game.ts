@@ -1,10 +1,12 @@
 /** Connects the picture, the menus, the keyboard and the physics worker. */
-import { KEYS } from '../control';
+import { KEYS, PAGE_KEYS } from '../control';
 import { MODES, getMode } from '../modes';
 import type { ModeDefinition, SessionOptions } from '../modes/types';
 import {
   bestResult,
   clearResults,
+  followResults,
+  isSaved,
   loadResults,
   loadSettings,
   saveResult,
@@ -57,6 +59,11 @@ export class Game implements UiActions {
     window.addEventListener('keyup', (event) => this.keys.release(event.code));
     window.addEventListener('blur', () => this.pause());
     document.addEventListener('visibilitychange', () => document.hidden && this.pause());
+
+    followResults((results) => {
+      this.results = results;
+      if (this.screen === 'home') this.ui.showHome(this.settings, results);
+    });
 
     this.goHome();
     requestAnimationFrame(this.draw);
@@ -115,11 +122,11 @@ export class Game implements UiActions {
   }
 
   changeSettings(settings: Settings): void {
-    const otherRobot = settings.robotId !== this.settings.robotId;
+    const before = this.settings;
     this.settings = settings;
-    saveSettings(settings);
+    saveSettings(settings, before);
     this.view.setOptions(this.viewOptions());
-    if (otherRobot) this.showRobot();
+    if (settings.robotId !== before.robotId) this.showRobot();
   }
 
   clearResults(): void {
@@ -148,7 +155,7 @@ export class Game implements UiActions {
 
   private keyDown(event: KeyboardEvent): void {
     if (event.ctrlKey || event.altKey || event.metaKey) return;
-    if (event.code === 'Escape' && !event.repeat) {
+    if (event.code === PAGE_KEYS.pause && !event.repeat) {
       if (this.screen === 'match') this.pause();
       else if (this.screen === 'paused') this.resume();
       return;
@@ -156,8 +163,8 @@ export class Game implements UiActions {
     if (this.screen !== 'match') return;
     if (this.keys.press(event.code, event.repeat)) event.preventDefault();
     else if (event.repeat) return;
-    else if (event.code === 'KeyC') this.nextCamera();
-    else if (event.code === 'KeyT') this.rescue();
+    else if (event.code === PAGE_KEYS.camera) this.nextCamera();
+    else if (event.code === PAGE_KEYS.rescue) this.rescue();
   }
 
   private nextCamera(): void {
@@ -191,7 +198,8 @@ export class Game implements UiActions {
       const best = bestResult(this.results, result);
       this.results = saveResult(result, new Date(), this.results);
       this.screen = 'result';
-      this.ui.showResult(result, best, this.settings);
+      const saved = isSaved(this.results[0]!);
+      this.ui.showResult(result, { best, saved, settings: this.settings });
     }
   }
 

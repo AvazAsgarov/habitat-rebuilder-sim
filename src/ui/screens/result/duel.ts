@@ -1,35 +1,36 @@
 /** The result of a match against a bot: who won, what decided it, and both bills side by side. */
 import type { Outcome } from '../../../modes';
 import type { MatchResult, OpponentResult } from '../../../modes/types';
-import type { SavedResult } from '../../../progress/types';
 import type { TeamScore } from '../../../rules/types';
 import { TEAMS } from '../../../spec/field';
 import { sumOf, type BillLine } from '../../logic/bill';
 import { endingOf, headline, nextTry, otherLevel, sideBySide, whatDecided } from '../../logic/duel';
 import { formatMoment, formatPoints } from '../../logic/format';
+import { withHelp } from '../../logic/names';
 import { hitWarning, reasonOf, type Side } from '../../logic/team-words';
 import { treesOf } from '../../logic/trees';
+import { compareWithBest } from '../../logic/verdict';
 import { el } from '../../parts/dom';
 import { SKILL_NAMES } from '../../parts/opponent-choice';
-import { LEVEL_NAMES } from '../../parts/settings';
 import { createTreeRow } from '../../parts/tree-row';
-import type { UiData } from '../../types';
-import { advice, billOf, countOf, pointsCell } from './parts';
+import type { AboutResult, UiData } from '../../types';
+import { advice, billOf, contestOf, countOf, pointsCell, savedNote } from './parts';
 import type { ResultPage } from './index';
 
 export function duelResult(
-  { modes, robots }: UiData,
+  data: UiData,
   result: MatchResult,
   outcome: Outcome,
-  best: SavedResult | null,
+  { best, saved }: AboutResult,
 ): ResultPage {
   const opponent = result.opponent!;
   const { team, score, treeValue } = result;
   const own = billOf(score, result.log);
   const bot = billOf(opponent.score, opponent.log);
   const ending = endingOf(outcome, team);
-  const seconds = modes.find(({ id }) => id === result.modeId)?.seconds ?? null;
-  const robotName = (id: string): string => robots.find((robot) => robot.id === id)?.name ?? id;
+  const contest = contestOf(data, result);
+  const seconds = data.modes.find(({ id }) => id === result.modeId)?.seconds ?? null;
+  const botRobot = data.robots.find(({ id }) => id === opponent.robotId)?.name ?? opponent.robotId;
   const skill = otherLevel(opponent.skill, ending, outcome.margin, treeValue);
 
   return {
@@ -38,21 +39,16 @@ export function duelResult(
       el(
         'p',
         { class: 'played-with' },
-        el('strong', {}, robotName(result.robotId)),
-        ` with ${LEVEL_NAMES[result.level]} help against the ${SKILL_NAMES[opponent.skill]} bot with `,
-        el('strong', {}, robotName(opponent.robotId)),
+        el('strong', {}, contest.robot),
+        ` ${withHelp(result.level)} against the ${SKILL_NAMES[opponent.skill]} bot with `,
+        el('strong', {}, botRobot),
         '.',
       ),
       finalScores(result, opponent, outcome),
-      ...(best && score.total > best.total
-        ? [
-            el(
-              'p',
-              { class: 'compare is-best' },
-              `New best score: ${score.total - best.total} more than before.`,
-            ),
-          ]
-        : []),
+      best && score.total > best.total
+        ? el('p', { class: 'compare is-best' }, compareWithBest(score.total, best, contest))
+        : null,
+      savedNote(saved),
       el(
         'section',
         { class: 'decided' },
@@ -60,7 +56,7 @@ export function duelResult(
         el('p', {}, whatDecided(outcome, team)),
       ),
       advice(nextTry(own, ending, outcome.margin, treeValue)),
-    ],
+    ].filter((item) => item !== null),
     bill: [
       el(
         'div',

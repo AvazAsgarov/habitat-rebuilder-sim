@@ -1,15 +1,30 @@
 /** What the result screen says about a score. Honest, short, and always with a next step. */
-import { RULES } from '../../spec/rules';
+import type { SavedResult } from '../../progress/types';
+import { RULES, type TreeValue } from '../../spec/rules';
 import type { Bill } from './bill';
 import { formatPoints } from './format';
+import { withHelp } from './names';
 
-/** The score next to the best one with the same robot before this match. */
-export function compareWithBest(total: number, best: number | null): string {
-  if (best === null) return 'Your first result with this robot. Now you have a score to beat.';
-  const old = formatPoints(best);
-  const gap = Math.abs(total - best);
-  if (total > best) return `New best! ${gap} more than before.`;
-  if (total === best) return `The same as your best, ${old}.`;
+/** Only matches that have all of this in common are compared. */
+export interface Compared {
+  readonly mode: string;
+  readonly robot: string;
+  readonly treeValue: TreeValue;
+}
+
+/** The score next to the best one before this match. */
+export function compareWithBest(
+  total: number,
+  best: Pick<SavedResult, 'total' | 'level'> | null,
+  { mode, robot, treeValue }: Compared,
+): string {
+  if (best === null) {
+    return `Your first result in ${mode} with ${robot} at ${treeValue} points a tree. Now you have a score to beat.`;
+  }
+  const old = `${formatPoints(best.total)} ${withHelp(best.level)}`;
+  const gap = Math.abs(total - best.total);
+  if (total > best.total) return `New best! ${gap} more than ${old}.`;
+  if (total === best.total) return `The same as your best, ${old}.`;
   if (total < 0) return `A hard match. Every team has them. Your best is still ${old}.`;
   return `${gap} below your best, ${old}.`;
 }

@@ -28,17 +28,17 @@ export function opponentChoice(
       {
         value: 'rookie',
         label: SKILL_NAMES.rookie,
-        note: 'Drives slowly, thinks for a while and often aims a little off.',
+        note: 'Drives slowly, stops to think, and its aim is a little off.',
       },
       {
         value: 'regular',
         label: SKILL_NAMES.regular,
-        note: 'Drives well, but still makes a mistake now and then.',
+        note: 'Drives faster and thinks only briefly. Its aim is not perfect yet.',
       },
       {
         value: 'champion',
         label: SKILL_NAMES.champion,
-        note: 'Fast and exact. Expect to lose until you waste no trip.',
+        note: 'Drives as fast as it can, never stops to think, and aims exactly.',
       },
     ],
     onChoose: (botSkill) => change({ botSkill }),

@@ -1,0 +1,146 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { PAGE_KEYS } from '../control';
+import type { MatchResult } from '../modes/types';
+import { DEFAULT_SETTINGS, loadResults, loadSettings, saveResult } from '../progress';
+import { ROBOTS } from '../robots';
+import type { UiActions } from '../ui/types';
+import { Game } from './game';
+
+/** The picture and the menus only write down what they are asked for. */
+const recorder = () =>
+  new Proxy({} as Record<string, ReturnType<typeof vi.fn>>, {
+    get: (calls, name: string) => (calls[name] ??= vi.fn()),
+  });
+let view = recorder();
+let ui = recorder();
+let actions: UiActions;
+vi.mock('../render', () => ({ createGameView: () => view }));
+vi.mock('../ui', () => ({
+  createGameUi: (_root: unknown, _data: unknown, given: UiActions) => {
+    actions = given;
+    return ui;
+  },
+}));
+
+let worker: { onmessage: (event: unknown) => void; sent: { type: string }[] };
+class FakeWorker {
+  onmessage = (): void => {};
+  sent: { type: string }[] = [];
+  constructor() {
+    worker = this;
+  }
+  postMessage(message: { type: string }): void {
+    this.sent.push(message);
+  }
+}
+
+let stored: Map<string, string>;
+const [first, second, third] = ROBOTS.map((robot) => robot.id) as [string, string, string];
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  [view, ui, stored] = [recorder(), recorder(), new Map()];
+  const page = Object.assign(new EventTarget(), {
+    innerWidth: 1280,
+    innerHeight: 720,
+    setTimeout: (act: () => void, ms: number) => setTimeout(act, ms),
+  });
+  vi.stubGlobal('window', page);
+  vi.stubGlobal(
+    'document',
+    Object.assign(new EventTarget(), { hidden: false, hasFocus: () => true }),
+  );
+  vi.stubGlobal('requestAnimationFrame', vi.fn());
+  vi.stubGlobal('Worker', FakeWorker);
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => void stored.set(key, value),
+    removeItem: (key: string) => void stored.delete(key),
+  });
+  new Game({} as HTMLCanvasElement, {} as HTMLElement, 'test');
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+const choose = (change: Partial<typeof DEFAULT_SETTINGS>): void =>
+  actions.changeSettings({ ...loadSettings(), ...change });
+const shownRobots = (): unknown[] => view.showIdle!.mock.calls.map(([id]) => id);
+const press = (code: string): boolean =>
+  window.dispatchEvent(Object.assign(new Event('keydown'), { code }));
+
+const result = (total: number): MatchResult => ({
+  team: 'blue',
+  seed: 1,
+  modeId: 'solo-match',
+  robotId: first,
+  level: 'easy',
+  treeValue: 140,
+  seconds: 180,
+  score: { total, earned: total, endPenalties: 0, playPenalties: 0, trees: 0 } as never,
+  log: [],
+});
+function finishMatch(total: number): void {
+  actions.start('solo-match');
+  worker.onmessage({ data: { type: 'ready', setup: {}, options: { team: 'blue' } } });
+  const update = { status: {}, scene: {}, events: [], moments: [], result: result(total) };
+  worker.onmessage({ data: { type: 'update', update } });
+}
+
+test('the picture shows the robot that was chosen, and of quick changes only the last one', () => {
+  expect(shownRobots()).toEqual([first]);
+  choose({ robotId: second });
+  choose({ robotId: third });
+  vi.runAllTimers();
+  expect(shownRobots()).toEqual([first, third]);
+  actions.start('free-practice');
+  actions.quit();
+  expect(shownRobots()).toEqual([first, third, third]);
+});
+
+test('a change of something else does not build the robot again', () => {
+  choose({ pieceLook: 'white', modeId: 'solo-match' });
+  vi.runAllTimers();
+  expect(shownRobots()).toEqual([first]);
+});
+
+test('a change here does not turn back what another tab has chosen', () => {
+  const here = loadSettings();
+  stored.set(
+    'habitat-rebuilder:settings',
+    JSON.stringify({ version: 1, data: { ...here, robotId: third, level: 'hard' } }),
+  );
+  actions.changeSettings({ ...here, pieceLook: 'white' });
+  expect(loadSettings()).toMatchObject({ robotId: third, level: 'hard', pieceLook: 'white' });
+});
+
+test('a result of another tab appears here and counts as the best', () => {
+  saveResult(result(450));
+  window.dispatchEvent(Object.assign(new Event('storage'), { key: 'habitat-rebuilder:results' }));
+  expect(ui.showHome!.mock.lastCall![1]).toMatchObject([{ total: 450 }]);
+  finishMatch(300);
+  expect(ui.showResult!.mock.lastCall).toMatchObject([{}, { best: { total: 450 }, saved: true }]);
+  expect(loadResults().map(({ total }) => total)).toEqual([300, 450]);
+});
+
+test('says so when the browser did not keep the result', () => {
+  localStorage.setItem = () => {
+    throw new DOMException('full', 'QuotaExceededError');
+  };
+  finishMatch(120);
+  expect(ui.showResult!.mock.lastCall).toMatchObject([{}, { best: null, saved: false }]);
+  actions.quit();
+  expect(ui.showHome!.mock.lastCall![1]).toMatchObject([{ total: 120 }]);
+});
+
+test('the keys of the page do what the key help says', () => {
+  actions.start('free-practice');
+  worker.onmessage({ data: { type: 'ready', setup: {}, options: { team: 'blue' } } });
+  press(PAGE_KEYS.camera);
+  expect(loadSettings().camera).not.toBe(DEFAULT_SETTINGS.camera);
+  press(PAGE_KEYS.rescue);
+  expect(worker.sent.at(-1)).toEqual({ type: 'rescue' });
+  press(PAGE_KEYS.pause);
+  expect(ui.showPause).toHaveBeenCalledOnce();
+});

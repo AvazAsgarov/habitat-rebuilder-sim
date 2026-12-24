@@ -1,7 +1,7 @@
 import { BOT_SKILLS } from '../control/bot';
 import type { TeamScore } from '../rules/types';
 import { LEVELS, TREE_VALUES, isOneOf } from './choices';
-import { isRecord, read, remove, write } from './storage';
+import { isRecord, onOtherTab, read, remove, write } from './storage';
 import type { SavedOpponent, SavedResult } from './types';
 
 const NAME = 'results';
@@ -47,7 +47,7 @@ export function saveResult(
     trees: score.trees,
     ...(opponent && { opponent: summaryOf(opponent) }),
   };
-  const withNew = (old: readonly SavedResult[]) => [result, ...old].slice(0, KEEP);
+  const withNew = (old: readonly SavedResult[]) => makeRoom([result, ...old]);
   const results = withNew(loadResults());
   return write(NAME, results) ? results : withNew(known);
 }
@@ -57,6 +57,22 @@ const summaryOf = ({ robotId, skill, score }: Required<FinishedMatch>['opponent'
   skill,
   total: score.total,
 });
+
+/** Lets the oldest go. A record stays, however old it is: it is the score to beat. */
+function makeRoom(results: readonly SavedResult[]): SavedResult[] {
+  const records = new Set(results.map((result) => bestResult(results, result)));
+  const others = results.filter((result) => !records.has(result));
+  const kept = new Set(others.slice(0, Math.max(0, KEEP - records.size)));
+  return results.filter((result) => records.has(result) || kept.has(result));
+}
+
+/** False when the browser did not take the result: it is gone when the page closes. */
+export const isSaved = ({ date }: SavedResult): boolean =>
+  loadResults().some((stored) => stored.date === date);
+
+/** Reports the results again whenever another tab has added or deleted some. */
+export const followResults = (changed: (results: SavedResult[]) => void): void =>
+  onOtherTab(NAME, () => changed(loadResults()));
 
 export const clearResults = (): void => remove(NAME);
 

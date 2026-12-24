@@ -51,7 +51,13 @@
 }
 
 .bests .total-cell {
+  display: block;
   font-size: 1.75rem;
+}
+
+.bests small {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
 }
 
 .bests :is(th, td):not(:first-child),
@@ -87,9 +93,8 @@
   color: var(--red-text);
 }
 
-.results .more {
-  margin-top: 0.5rem;
-  color: var(--ink-soft);
+.results .link-button {
+  margin-top: 0.75rem;
 }
 
 .results .empty {

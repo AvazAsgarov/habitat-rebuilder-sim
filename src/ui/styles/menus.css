@@ -121,6 +121,19 @@
   clip-path: var(--torn);
 }
 
+.not-saved {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+  color: var(--red-text);
+  font-weight: 600;
+}
+
+.not-saved .icon {
+  flex: none;
+  margin-top: 0.2rem;
+}
+
 /* The score on a tape measure */
 .measure {
   position: relative;

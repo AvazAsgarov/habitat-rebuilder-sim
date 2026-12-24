@@ -29,6 +29,15 @@ export interface UiActions {
 }
 
 /** Menus and match display as plain HTML over the canvas. */
+/** What the result screen needs besides the match itself. */
+export interface AboutResult {
+  /** The best score before this match. */
+  readonly best: SavedResult | null;
+  /** False when the browser did not keep the result. */
+  readonly saved: boolean;
+  readonly settings: Settings;
+}
+
 export interface GameUi {
   showHome(settings: Settings, results: readonly SavedResult[]): void;
   showLoading(): void;
@@ -42,6 +51,6 @@ export interface GameUi {
   addMoments(moments: readonly Moment[]): void;
   showPause(settings: Settings): void;
   hidePause(): void;
-  showResult(result: MatchResult, best: SavedResult | null, settings: Settings): void;
+  showResult(result: MatchResult, about: AboutResult): void;
   showError(message: string): void;
 }

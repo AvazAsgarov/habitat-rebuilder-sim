@@ -4,17 +4,11 @@ import type { Action, AssistLevel } from '../../control/types';
 import { ROBOTS } from '../../robots';
 import type { RobotDefinition } from '../../robots/types';
 import { scene } from '../../rules/testing/scene';
+import { keysFor } from '../logic/key-names';
 import { ARROWS, keyHelp, LETTERS } from './keys';
 
 const LEVELS: readonly AssistLevel[] = ['easy', 'medium', 'hard'];
 const CASES = ROBOTS.flatMap((robot) => LEVELS.map((level) => ({ robot, level, id: robot.name })));
-
-/** The label on a key for its code: "KeyW" is W, "ArrowUp" is up. */
-const labelOf = (code: string): string =>
-  code
-    .replace(/^(Key|Digit)/, '')
-    .replace(/^Shift.*/, 'Shift')
-    .replace(/^Arrow(.*)/, (_, name: string) => name.toLowerCase());
 
 /** What the robot is told after a key was down for a moment, alone or while driving. */
 function answer(robot: RobotDefinition, level: AssistLevel, ...actions: Action[]): string {
@@ -39,8 +33,8 @@ describe.each(CASES)('$id on level $level', ({ robot, level }) => {
       ...ARROWS,
       ...[drive, grip, ...arm].flatMap((group) => group.lines.flatMap((line) => line.keys)),
     ]);
-    const useful = Object.entries(KEYS).filter(([, action]) => works(robot, level, action));
-    expect([...shown].sort()).toEqual([...new Set(useful.map(([code]) => labelOf(code)))].sort());
+    const useful = Object.values(KEYS).filter((action) => works(robot, level, action));
+    expect([...shown].sort()).toEqual([...new Set(useful.flatMap(keysFor))].sort());
   });
 
   test('says it in the words of the robot', () => {
@@ -52,6 +46,6 @@ describe.each(CASES)('$id on level $level', ({ robot, level }) => {
   test('the keys of the page do not drive the robot', () => {
     const page = match.lines.flatMap((line) => line.keys);
     expect(page.sort()).toEqual(['C', 'Esc', 'H', 'L', 'T']);
-    for (const code of Object.keys(KEYS)) expect(page).not.toContain(labelOf(code));
+    for (const action of Object.values(KEYS)) expect(page).not.toContain(keysFor(action)[0]);
   });
 });

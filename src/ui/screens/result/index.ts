@@ -1,10 +1,10 @@
 /** The result: who won or how many points, why, and the bill it came from. */
 import { outcomeOf } from '../../../modes';
 import type { MatchResult } from '../../../modes/types';
-import type { SavedResult, Settings } from '../../../progress/types';
+import type { Settings } from '../../../progress/types';
 import { el, ignoreHeldKeys, walkWithArrows } from '../../parts/dom';
 import { mainButton, sheet } from '../../parts/sheet';
-import type { UiActions, UiData } from '../../types';
+import type { AboutResult, UiActions, UiData } from '../../types';
 import { duelResult } from './duel';
 import { soloResult } from './solo';
 
@@ -13,8 +13,7 @@ const GUARD_MS = 1000;
 
 export interface ResultScreen {
   readonly element: HTMLElement;
-  /** `best` is the best score before this match. */
-  show(result: MatchResult, best: SavedResult | null, settings: Settings): void;
+  show(result: MatchResult, about: AboutResult): void;
   focus(): void;
 }
 
@@ -55,15 +54,15 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
 
   return {
     element,
-    show(result, best, settings) {
+    show(result, about) {
       const outcome = outcomeOf(result);
       const page = outcome
-        ? duelResult(data, result, outcome, best)
-        : soloResult(data, result, best);
+        ? duelResult(data, result, outcome, about)
+        : soloResult(data, result, about);
       const { other } = page;
       const more = other
         ? button(other.label, () => {
-            actions.changeSettings({ ...settings, ...other.change });
+            actions.changeSettings({ ...about.settings, ...other.change });
             actions.restart();
           })
         : null;

@@ -3,13 +3,12 @@ import type { CameraMode, PieceLook, Quality, Settings } from '../../progress/ty
 import type { AssistLevel } from '../../control/types';
 import type { RobotDefinition } from '../../robots/types';
 import type { TreeValue } from '../../spec/rules';
+import { inWords, keyFor } from '../logic/key-names';
+import { LEVEL_NAMES } from '../logic/names';
 import { choice, type Choice } from './choice';
+import { keyHelp } from './keys';
 
-export const LEVEL_NAMES: Record<AssistLevel, string> = {
-  easy: 'Easy',
-  medium: 'Medium',
-  hard: 'Hard',
-};
+export { LEVEL_NAMES };
 
 export const CAMERA_NAMES: Record<CameraMode, string> = {
   driver: 'Driver',
@@ -19,6 +18,9 @@ export const CAMERA_NAMES: Record<CameraMode, string> = {
 };
 
 type Change = (change: Partial<Settings>) => void;
+
+/** The first words a beginner reads about the ring and the number keys. */
+const GUIDE = `A ring shows where the hand comes down. Keys ${keyFor('pose:pickup-block')} to ${keyFor('pose:place-cone')} find the right height.`;
 
 export interface LevelChoice {
   readonly element: HTMLElement;
@@ -35,17 +37,18 @@ export function levelChoice(screen: string, change: Change): LevelChoice {
       {
         value: 'easy',
         label: LEVEL_NAMES.easy,
-        note: 'Helps you drive straight. Keys 1 to 6 find the right height.',
+        note: `Helps you drive straight. ${GUIDE}`,
       },
       {
         value: 'medium',
         label: LEVEL_NAMES.medium,
-        note: 'You steer alone. Keys 1 to 6 find the right height.',
+        note: `You steer alone. ${GUIDE}`,
       },
       {
         value: 'hard',
         label: LEVEL_NAMES.hard,
-        note: () => `You steer alone and find every height by hand with ${handKeys}.`,
+        note: () =>
+          `You steer alone, without the ring, and find every height by hand with ${handKeys}.`,
       },
     ],
     onChoose: (level) => change({ level }),
@@ -53,7 +56,9 @@ export function levelChoice(screen: string, change: Change): LevelChoice {
   return {
     element: levels.element,
     show(level, robot) {
-      handKeys = robot.keys.hand.length > 1 ? 'E, Q, R and F' : 'E and Q';
+      handKeys = inWords(
+        keyHelp(robot, 'hard').arm.flatMap((group) => group.lines.flatMap((line) => line.keys)),
+      );
       levels.set(level);
     },
   };

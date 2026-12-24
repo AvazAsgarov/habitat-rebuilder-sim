@@ -8,6 +8,7 @@ import type { RobotDefinition } from '../../robots/types';
 import type { RuleEvent } from '../../rules/types';
 import { otherTeam, type Team } from '../../spec/field';
 import { MAX_CARRIED, MAX_LOOSE } from '../../spec/rules';
+import { pageKey } from '../logic/key-names';
 import type { News } from '../logic/news';
 import { spokenWords } from '../logic/spoken';
 import { carriedLook, isFinalStretch, looseLook } from '../logic/warnings';
@@ -67,7 +68,7 @@ export function createMatch(onPause: () => void): MatchScreen {
     'button',
     { type: 'button', tabindex: -1, class: 'pause-button' },
     el('span', {}, 'Pause'),
-    keycaps(['Esc']),
+    keycaps([pageKey('pause')]),
   );
   pauseButton.addEventListener('pointerdown', (event) => event.preventDefault());
   pauseButton.addEventListener('mousedown', (event) => event.preventDefault());
@@ -75,14 +76,19 @@ export function createMatch(onPause: () => void): MatchScreen {
   const tools = el(
     'div',
     { class: 'plate tools' },
-    el('p', {}, el('span', {}, 'Camera: ', camera), keycaps(['C'])),
+    el('p', {}, el('span', {}, 'Camera: ', camera), keycaps([pageKey('camera')])),
     pauseButton,
   );
 
   // Keys
   const keyList = el('dl', {});
   const keyHelp = el('div', { class: 'plate key-help' }, keyList);
-  const keyHint = el('p', { class: 'plate key-hint' }, el('span', {}, 'Show keys'), keycaps(['H']));
+  const keyHint = el(
+    'p',
+    { class: 'plate key-hint' },
+    el('span', {}, 'Show keys'),
+    keycaps([pageKey('help')]),
+  );
   const showKeys = (shown: boolean): void => {
     keysShown = shown;
     keyHelp.hidden = !shown;

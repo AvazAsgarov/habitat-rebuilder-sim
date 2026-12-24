@@ -1,38 +1,41 @@
 /** The result of a match without an opponent: the total, then the bill with a tip for every penalty. */
 import type { MatchResult } from '../../../modes/types';
-import type { SavedResult } from '../../../progress/types';
 import { sumOf, type BillLine } from '../../logic/bill';
 import { formatMoment, formatPoints } from '../../logic/format';
+import { withHelp } from '../../logic/names';
 import { compareWithBest, nextStep } from '../../logic/verdict';
 import { el } from '../../parts/dom';
-import { LEVEL_NAMES } from '../../parts/settings';
 import { tapeMeasure } from '../../parts/tape-measure';
-import type { UiData } from '../../types';
-import { advice, billOf, countOf, pointsCell } from './parts';
+import type { AboutResult, UiData } from '../../types';
+import { advice, billOf, contestOf, countOf, pointsCell, savedNote } from './parts';
 import type { ResultPage } from './index';
 
+/** True for an empty container as well as for a lonely cone or a tree still in the claw. */
+const NOTHING =
+  'Nothing counted. A tree starts with a block on the container floor, let go by the robot.';
+
 export function soloResult(
-  { modes, robots }: UiData,
+  data: UiData,
   result: MatchResult,
-  best: SavedResult | null,
+  { best, saved }: AboutResult,
 ): ResultPage {
-  const mode = modes.find((candidate) => candidate.id === result.modeId);
-  const robot = robots.find((candidate) => candidate.id === result.robotId);
+  const seconds = data.modes.find(({ id }) => id === result.modeId)?.seconds ?? null;
+  const contest = contestOf(data, result);
   const { score } = result;
   const lines = billOf(score, result.log);
   const old = best?.total ?? null;
   const isBest = old !== null && score.total > old;
   const during = (line: BillLine): string =>
-    line.times.map((time) => formatMoment(time, mode?.seconds ?? null)).join(', ');
+    line.times.map((time) => formatMoment(time, seconds)).join(', ');
 
   return {
     story: [
-      el('h1', {}, mode?.title ?? result.modeId),
+      el('h1', {}, contest.mode),
       el(
         'p',
         { class: 'played-with' },
-        el('strong', {}, robot?.name ?? result.robotId),
-        ` with ${LEVEL_NAMES[result.level]} help. A finished tree counts ${result.treeValue}.`,
+        el('strong', {}, contest.robot),
+        ` ${withHelp(result.level)}. A finished tree counts ${result.treeValue}.`,
       ),
       el(
         'p',
@@ -40,12 +43,17 @@ export function soloResult(
         el('strong', {}, formatPoints(score.total)),
         el('span', {}, 'points'),
       ),
-      el('p', { class: isBest ? 'compare is-best' : 'compare' }, compareWithBest(score.total, old)),
+      el(
+        'p',
+        { class: isBest ? 'compare is-best' : 'compare' },
+        compareWithBest(score.total, best, contest),
+      ),
+      savedNote(saved),
       tapeMeasure(score.total, old, isBest ? 'Old best' : 'Best'),
       advice(nextStep(lines)),
-    ],
+    ].filter((item) => item !== null),
     bill: [
-      part('Points', lines.earned, 'No piece stood in a container.'),
+      part('Points', lines.earned, NOTHING),
       part('Penalties at the end', lines.end),
       part('Penalties during the match', lines.play, null, during),
       lines.costliest ? null : part('Penalties', [], 'None.'),

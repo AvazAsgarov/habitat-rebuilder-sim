@@ -143,6 +143,30 @@
   font-feature-settings: 'tnum';
 }
 
+.start-row small {
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+/* On a laptop the whole play page fits without scrolling. */
+@media (max-height: 760px) {
+  .home .sheet {
+    padding-top: 0.9rem;
+  }
+
+  .home h1 {
+    font-size: 2rem;
+  }
+
+  .home .tabs {
+    margin: 0.2rem 0 0.7rem;
+  }
+
+  .page-body .scroll {
+    gap: 0.65rem;
+  }
+}
+
 /* A small window: every line counts. */
 @media (max-height: 480px) {
   .home .sheet {
