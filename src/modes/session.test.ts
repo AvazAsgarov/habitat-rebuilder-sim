@@ -413,16 +413,19 @@ test('an unknown mode or robot fails before the physics starts', async () => {
 });
 
 describe('modes', () => {
-  test('free practice, the solo match and the full match exist', () => {
+  test('free practice, both matches and the drills exist', () => {
     expect(MODES.map(({ id, seconds, opponent }) => [id, seconds, opponent])).toEqual([
       ['free-practice', null, undefined],
       ['solo-match', 180, undefined],
       ['bot-match', 180, 'bot'],
+      ['precision', 120, undefined],
+      ['ramp-run', 90, undefined],
     ]);
     expect(() => getMode('nothing')).toThrow('nothing');
   });
 
-  test.each(MODES)(
+  // The drills have starts of their own, and tests of them.
+  test.each(MODES.filter(({ drill }) => !drill))(
     '$title puts every robot in its own plot and fills the nursery by the seed',
     (mode) => {
       const setup = (seed: number, team: 'blue' | 'red' = 'blue') =>
