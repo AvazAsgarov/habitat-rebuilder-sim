@@ -18,7 +18,8 @@ export class FakeWorld implements World {
   readonly saved: { tick: number; released: boolean }[] = [];
   disposed = false;
   off = false;
-  private readonly rescueEnds = new Map<Team, number>();
+  private rescueEnds = new Map<Team, number>();
+  private readonly waysBack = new Map<SavedWorld, () => void>();
 
   constructor(
     readonly setup: WorldSetup,
@@ -61,13 +62,21 @@ export class FakeWorld implements World {
   }
 
   save(): SavedWorld {
+    const { off, rescueEnds } = this;
     const entry = { tick: this.steps.length, released: false };
     this.saved.push(entry);
-    return { tick: entry.tick, release: () => void (entry.released = true) };
+    const saved = { tick: entry.tick, release: () => void (entry.released = true) };
+    const ends = [...rescueEnds];
+    this.waysBack.set(saved, () => {
+      this.steps.length = saved.tick;
+      this.off = off;
+      this.rescueEnds = new Map(ends);
+    });
+    return saved;
   }
 
-  restore(): void {
-    throw new Error('The fake world cannot go back');
+  restore(saved: SavedWorld): void {
+    this.waysBack.get(saved)!();
   }
 
   dispose(): void {
