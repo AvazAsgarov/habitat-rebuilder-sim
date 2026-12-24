@@ -51,7 +51,10 @@ interface SessionMemory {
   readonly rest: number;
 }
 
-const allowsRewind = ({ opponent, drill }: ModeDefinition): boolean => !opponent && !drill;
+export const allowsRewind = ({
+  opponent,
+  drill,
+}: Pick<ModeDefinition, 'opponent' | 'drill'>): boolean => !opponent && !drill;
 
 /** One match from the countdown to the result. It counts time in physics steps, never in clock time. */
 export class Session {
