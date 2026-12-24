@@ -10,7 +10,7 @@ An unofficial 3D practice simulator for the GENIUS Olympiad 2027 robotics game, 
 
 | Command | What it does |
 |---|---|
-| `npm install` | Installs the tools (Node 22 or newer) |
+| `npm install` | Installs the tools. Needs Node 24, 22.12 or newer 22, or 26 and newer: that is what Vitest supports |
 | `npm run dev` | Starts the simulator at a local address |
 | `npm test` | Rules and physics tests, without a browser. Also checks every link in the documents |
 | `npm run test:e2e` | Plays a match in a real browser |

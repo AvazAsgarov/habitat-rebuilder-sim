@@ -122,7 +122,7 @@ A match against a bot (v0.3), then drills with a learning path (v0.4). [The phas
 
 ## Run it yourself
 
-You need [Node.js](https://nodejs.org) 22 or newer.
+You need [Node.js](https://nodejs.org) 24. Version 22 works from 22.12 on, and so does 26 or newer.
 
 ```bash
 git clone https://github.com/AvazAsgarov/habitat-rebuilder-sim.git
