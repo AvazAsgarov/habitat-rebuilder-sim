@@ -62,6 +62,20 @@ const post = (index: number): Collider[] => {
   return [...upper, strip([FLARE.radius, FLARE.from], [TUBE_RADIUS, POST.from])];
 };
 
+/**
+ * A small plate over the tube, and the short bar that holds it, seen from the middle of the mouth. A block that turned on its edge
+ * pushed the cone up until its side was stuck between the posts. Now the tip meets the plate first.
+ * Wide enough for a cone that leans, and high enough for the tip of a whole tree.
+ */
+export const STOP = {
+  from: -0.0262,
+  to: 0.02,
+  y: 0.2315,
+  thickness: 0.003,
+  width: 0.044,
+  bar: 0.015,
+} as const;
+
 /** What turns the rollers and moves the arms, as corners of boxes seen from the middle of the mouth. */
 const TUBE_COVERS: readonly (readonly [Vec3, Vec3])[] = [
   // Left: the rail of both arms, and the servos above it.
@@ -103,6 +117,14 @@ const TUBE_COVERS: readonly (readonly [Vec3, Vec3])[] = [
   [
     [-0.042, 0.19, -0.04],
     [-0.016, 0.245, 0.04],
+  ],
+  [
+    [STOP.from, STOP.y, -STOP.width / 2],
+    [STOP.to, STOP.y + STOP.thickness, STOP.width / 2],
+  ],
+  [
+    [STOP.from, STOP.y + STOP.thickness, -STOP.bar / 2],
+    [STOP.to, STOP.y + STOP.thickness + STOP.bar, STOP.bar / 2],
   ],
 ];
 const fromMouth = ([x, y, z]: Vec3): Vec3 => [x + AHEAD, y - LIFT.drop, z];
