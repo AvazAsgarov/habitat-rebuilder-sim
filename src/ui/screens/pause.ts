@@ -23,8 +23,7 @@ import type { UiActions } from '../types';
 /** A key held at the moment of the pause must not press "Continue". */
 const GUARD_MS = 250;
 
-/** Pages that do not fit every mode: a drill has a task of its own, and not every match a bot. */
-const TREE_PAGE = 1;
+/** The page that does not fit every mode: only a match against a bot has two scores. */
 const DUEL_PAGE = 2;
 
 const fact = (name: string, value: string): HTMLElement =>
@@ -130,7 +129,6 @@ export function createPause(actions: UiActions): PauseScreen {
         `, ${LEVEL_NAMES[settings.level]}. ${mode?.title ?? ''}${against}.`,
       );
       const drill = mode?.drill;
-      pages.offer(TREE_PAGE, !drill);
       pages.offer(DUEL_PAGE, against !== '' && !drill);
       finishing.data = drill ? 'End the run' : 'End and count the score';
       ending.data = drill

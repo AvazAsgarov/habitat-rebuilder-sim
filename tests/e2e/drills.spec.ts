@@ -278,6 +278,10 @@ test('the pause menu of a drill speaks of the run and not of points', async ({ p
   await expect(pause.getByText('Time 3.5 s')).toBeVisible();
   await expect(pause.getByRole('button', { name: 'Again' })).toBeVisible();
   await expect(pause.getByText('Start the drill again')).toBeVisible();
-  await expect(pause.getByRole('tab', { name: 'How to build a tree' })).toBeHidden();
   await expect(pause.getByText(/score|penalt/i).filter({ visible: true })).toHaveCount(0);
+  // Every drill needs pieces, so it helps with the keys to take and to set them down.
+  await pause.getByRole('tab', { name: 'How to build a tree' }).click();
+  await expect(pause.locator('.recipe li strong')).toHaveText(
+    ROBOTS[0]!.recipe.map(({ text }) => text),
+  );
 });
