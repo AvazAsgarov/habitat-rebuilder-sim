@@ -4,15 +4,17 @@ import type { Vec2 } from '../../shared/math';
 import type { RobotCommand, WorldState } from '../../sim/types';
 import { CONTAINER, type Team } from '../../spec/field';
 import type { PlayerInput } from '../types';
-import { collect, deliver, fetch, keepLoad, type Delivery } from './carrying';
+import { collect, deliver, keepLoad, pickUp, type Delivery } from './carrying';
 import { pressAll } from './hand';
 import { Journal } from './journal';
 import { DEFAULTS, type AutopilotOptions } from './options';
 import { treePlaces, type TreePlace } from './places';
 import { Player, type Keys } from './player';
+import { wayToPiece } from './route';
 import { inHand, isStack, looseOnOwnSide } from './sight';
-import { takeOne, tripsOf, type Trip } from './trips';
+import { firstPose, takeOne, tripsOf, type Trip } from './trips';
 
+const NO_PIECES: ReadonlySet<number> = new Set();
 const NOTHING: PlayerInput = { held: new Set(), pressed: new Set() };
 /** A trip only starts when as much time is left as the last trips took on average. */
 const LAST_TRIPS = 3;
@@ -120,6 +122,10 @@ export class Autopilot {
     const { player } = this;
     if (inHand(player).size > 0 || player.options.seconds - player.time < TIDY_SECONDS) return;
     const [piece] = looseOnOwnSide(player);
-    if (piece) yield* fetch(player, takeOne(piece.kind));
+    if (!piece) return;
+    const take = takeOne(piece.kind);
+    const wish = { kind: piece.kind, pose: firstPose(take.press), holding: 0, avoid: NO_PIECES };
+    const choice = wayToPiece(player, wish);
+    if (choice && choice.cost < 0) yield* pickUp(player, take, choice);
   }
 }

@@ -69,6 +69,8 @@ function openings(player: Player, ground: Ground): Route[] {
 export interface Choice {
   readonly piece: PieceState;
   readonly route: Route;
+  /** Seconds, less than zero when taking the piece is worth more than the time. */
+  readonly cost: number;
 }
 
 export interface Wish {
@@ -119,7 +121,7 @@ export function wayToPiece(player: Player, wish: Wish): Choice | null {
       const total = route.cost + cost + inTheWay + extra;
       if (total < least) {
         least = total;
-        best = { piece, route };
+        best = { piece, route, cost: total };
       }
     }
   }

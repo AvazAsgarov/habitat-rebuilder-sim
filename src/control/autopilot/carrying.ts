@@ -4,7 +4,7 @@ import { backOff, bringHand, follow } from './driving';
 import { pressAll, putDown, setGrip } from './hand';
 import type { Journal } from './journal';
 import type { Keys, Player } from './player';
-import { wayToPiece, wayToSpot } from './route';
+import { wayToPiece, wayToSpot, type Choice } from './route';
 import { inHand } from './sight';
 import { firstPose, type Take, type Trip } from './trips';
 
@@ -31,16 +31,22 @@ export function* collect(
     yield* player.hold();
     const take = takes[load.length]!;
     yield* setGrip(player, closed[load.length]!);
-    const piece = yield* fetch(player, take, load.length, missed);
-    const wanted = piece === null ? load : [...load, piece];
-    const kept = yield* keepLoad(player, wanted);
+    const { kind, press } = take;
+    const wish = { kind, pose: firstPose(press), holding: load.length, avoid: missed };
+    const choice = wayToPiece(player, wish);
+    if (!choice) {
+      yield* player.wait(LOOK_AGAIN);
+      continue;
+    }
+    yield* pickUp(player, take, choice);
+    const kept = yield* keepLoad(player, [...load, choice.piece.id]);
     if (kept.length > load.length) {
       missed.clear();
     } else if (kept.length < load.length) {
       journal.note(player.time, 'lost', take.text);
     } else {
       journal.note(player.time, 'missed', take.text);
-      if (piece !== null) missed.add(piece);
+      missed.add(choice.piece.id);
       if (missed.size === TRIES && load.length > 0) {
         yield* putDown(player);
         return [];
@@ -51,26 +57,15 @@ export function* collect(
   return load;
 }
 
-/** Drives to a piece and takes it. Returns the piece that should now be in the hand. */
-export function* fetch(
-  player: Player,
-  { kind, press }: Take,
-  holding = 0,
-  avoid: ReadonlySet<number> = new Set(),
-): Keys<number | null> {
+/** Drives to a piece and tries to take it. */
+export function* pickUp(player: Player, { press }: Take, { piece, route }: Choice): Keys {
+  const { id } = piece;
   const pose = firstPose(press);
-  const choice = wayToPiece(player, { kind, pose, holding, avoid });
-  if (!choice) {
-    yield* player.wait(LOOK_AGAIN);
-    return null;
-  }
-  const { id } = choice.piece;
-  yield* follow(player, choice.route.legs);
+  yield* follow(player, route.legs);
   const [x, , z] = player.state.pieces[id]!.position;
   const isThere = yield* bringHand(player, aimAt(player, [x, z]), player.shape.reach(pose));
   if (isThere) yield* pressAll(player, press);
   else yield* backOff(player, AWAY);
-  return id;
 }
 
 /** `lost`: a piece fell on the way. `blocked`: something keeps the hand from the spot. */
