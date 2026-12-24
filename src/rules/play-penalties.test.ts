@@ -537,21 +537,23 @@ describe('P-HIT', () => {
     });
 
     test('tapping the key does not make a push the fault of the pushed robot', () => {
-      /** Red is moved to the right, the way it looks. It taps its key for one step in 40. */
+      /** Red is moved to the right, the way it looks. It taps its key for one step in `steps`. */
       const shoved = (speed: number, forward: number) =>
         meeting(speed, -speed, true, { red: 0 }).robot('red', 80, 110, {
           heading: 0,
           velocity: [speed, 0, 0],
           drive: { forward },
         });
-      const tapping = (forward: number, speed: number) =>
-        Array.from({ length: 4 }, () => [
+      const tapping = (forward: number, speed: number, steps = 40) =>
+        Array.from({ length: 160 / steps }, () => [
           [1 / 120, shoved(speed, forward)] as const,
-          [39 / 120, shoved(speed, 0)] as const,
+          [(steps - 1) / 120, shoved(speed, 0)] as const,
         ]).flat();
       for (const forward of [0.05, 1, -0.05]) {
         expect(teams(...tapping(forward, 0.5))).toEqual(['blue']);
       }
+      // A full order explains no more than the little way that came of it.
+      expect(teams(...tapping(1, 0.2, 5))).toEqual(['blue']);
       // A robot that drives as fast as its key asks for is not pushed, one that is made faster is.
       expect(teams([2, shoved(0.42, 0.3)])).toEqual([]);
       expect(teams([2, shoved(1.2, 0.3)])).toEqual(['blue']);
@@ -675,17 +677,19 @@ describe('P-HIT', () => {
 
   test('a claw that swings into the other robot hits it, though its middle stands still', () => {
     // Blue looks at the drivers and turns left, so that its claw comes round towards red.
-    const spinning = (yawRate: number, touching: boolean) => {
+    const spinning = (yawRate: number, touching: boolean, turn = Math.sign(yawRate)) => {
       const built = scene()
-        .robot('blue', 60, 110, { heading: -90, yawRate, drive: { turn: Math.sign(yawRate) } })
+        .robot('blue', 60, 110, { heading: -90, yawRate, drive: { turn } })
         .robot('red', 78, 98, { heading: 0 });
       return touching ? built.touch('robot:blue:mechanism', 'robot:red:drivetrain') : built;
     };
-    const swing = (yawRate: number) =>
-      play(referee(), [0.1, spinning(yawRate, false)], [0.1, spinning(0, true)]);
+    const swing = (yawRate: number, turn?: number) =>
+      play(referee(), [0.1, spinning(yawRate, false, turn)], [0.1, spinning(0, true)]);
     expect(swing(2)).toMatchObject([{ rule: 'P-HIT', team: 'blue' }]);
     expect(swing(0.2)).toEqual([]);
     expect(swing(-2)).toEqual([]);
+    // Something else has turned it round.
+    expect(swing(2, 0)).toEqual([]);
   });
 
   test('driving the same way is not closing in', () => {
