@@ -185,9 +185,12 @@ export class Labels implements SignPainter {
             if ( vForm == 1 ) {
               cover = smoothstep( -0.5, 0.5, d / pixel );
             } else {
-              float wide = max( 1.6, height * 0.075 );
+              // Farther out the texture knows no distances: a wider border would fill the square.
+              float most = REACH * height - pixel * 0.5;
+              float wide = min( max( 1.6, height * 0.075 ), most );
+              float rim = min( wide + max( 1.0, height * 0.03 ), most );
               float border = smoothstep( -0.5, 0.5, ( d + wide ) / pixel );
-              float dark = smoothstep( -0.5, 0.5, ( d + wide + max( 1.0, height * 0.03 ) ) / pixel );
+              float dark = smoothstep( -0.5, 0.5, ( d + rim ) / pixel );
               color = mix( INK, vEdge, border );
               cover = max( border, dark * 0.7 );
             }
