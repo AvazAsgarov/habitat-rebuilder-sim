@@ -57,7 +57,7 @@ export class MomentWatcher {
     }
     this.leader = ahead;
     if (!isStart) {
-      const nothing = { points: 0, rule: null, at: null };
+      const nothing = { points: 0, rule: null, at: null, pieces: [] };
       news.push({ kind: 'lead', team: ahead, ...nothing, time, since: now });
     }
     return news;
@@ -66,12 +66,13 @@ export class MomentWatcher {
 
 const scoresOf = (scores: Scores): TeamScore[] => TEAMS.flatMap((team) => scores[team] ?? []);
 
-const penaltyMoment = ({ team, points, rule, at, time }: RuleEvent): Moment => ({
+const penaltyMoment = ({ team, points, rule, at, pieces, time }: RuleEvent): Moment => ({
   kind: 'penalty',
   team,
   points,
   rule,
   at,
+  pieces,
   time,
   // The clock of the match and that of the recording are the same during play.
   since: time,

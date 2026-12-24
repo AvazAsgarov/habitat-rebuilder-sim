@@ -13,6 +13,7 @@ const clip = (change: Partial<Clip>): Clip => ({
   from: 7,
   to: 12,
   at: null,
+  pieces: [],
   ...change,
 });
 

@@ -28,6 +28,8 @@ export interface Clip {
   readonly from: number;
   readonly to: number;
   readonly at: Vec3 | null;
+  /** What it is about, as indexes in WorldSetup.pieces. Several penalties follow each other. */
+  readonly pieces: readonly number[];
   /** The team that went ahead by it. */
   readonly leader?: Team;
 }
@@ -121,7 +123,7 @@ function reasonFor(lead: Moment, news: readonly Moment[]): Moment {
 }
 
 function clipFor(kind: ClipKind, moment: Moment, leader: Team | undefined): Clip {
-  const { team, rule, points, since: time, at } = moment;
+  const { team, rule, points, since: time, at, pieces } = moment;
   const own = team === leader;
   return {
     kind,
@@ -133,6 +135,7 @@ function clipFor(kind: ClipKind, moment: Moment, leader: Team | undefined): Clip
     from: time - BEFORE_SECONDS,
     to: time + AFTER_SECONDS,
     at,
+    pieces,
     ...(leader && { leader }),
   };
 }
@@ -150,6 +153,7 @@ const join = (one: Clip, other: Clip): Clip => ({
   ...(other.leader && { leader: other.leader }),
   points: one.points + other.points,
   count: one.count + 1,
+  pieces: [...one.pieces, ...other.pieces],
 });
 
 /** Nothing to see there any more if the recording has forgotten the moment itself. */

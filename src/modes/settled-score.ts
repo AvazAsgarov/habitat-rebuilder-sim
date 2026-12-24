@@ -196,6 +196,7 @@ function momentOf(
     // A cone only counts on a whole tree. This way the 90-point tree is a finished tree as well.
     rule: changed.some(({ rule }) => rule === 'S-CONE') ? 'S-TREE' : top.rule,
     at: top.at,
+    pieces: [...new Set(changed.flatMap(({ pieces }) => pieces))],
     ...when,
   };
 }

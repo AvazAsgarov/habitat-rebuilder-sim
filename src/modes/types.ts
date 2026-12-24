@@ -124,6 +124,8 @@ export interface Moment {
   readonly rule: RuleId | null;
   /** Where it happened, if it has a place. */
   readonly at: Vec3 | null;
+  /** Everything that it is about, as indexes in WorldSetup.pieces: of a tree that fell, all three. */
+  readonly pieces: readonly number[];
   /** Match time in seconds. */
   readonly time: number;
   /**
