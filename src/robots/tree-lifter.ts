@@ -93,8 +93,8 @@ export const treeLifter: RobotDefinition = {
   name: 'Tree Lifter',
   summary:
     'A lift that stays level and a tall claw. It stacks a whole tree in the nursery and carries it in one trip.',
-  strengths: ['A whole tree in one trip', 'Only one placement in the container'],
-  weaknesses: ['Stacking needs exact driving', 'A tall load can fall on the way'],
+  strengths: ['A whole tree in one trip', 'No more motors and servos than Class Bot Plus'],
+  weaknesses: ['More moving parts than Class Bot Plus', 'Order matters: the cone goes in first'],
   motors: 3,
   servos: 2,
   capacity: 3,
