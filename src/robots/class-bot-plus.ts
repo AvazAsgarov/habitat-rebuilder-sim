@@ -1,14 +1,11 @@
 /** Class Bot Plus: one arm, a wrist that keeps the claw level, a two-finger claw. */
 import { fromAxisAngle, type Vec3 } from '../shared/math';
-import { ARM_MOTOR, DRIVE_MOTOR, SERVO, WHEEL } from '../spec/kit';
+import { ARM_MOTOR, DRIVE_MOTOR, SERVO } from '../spec/kit';
 import { BLOCK } from '../spec/pieces';
 import { CONTAINER } from '../spec/field';
 import { degrees } from '../spec/units';
-import type { Collider, Part, Pose, RobotDefinition, Wheel } from './types';
-
-const UNDERSIDE = 0.0535;
-const WHEELBASE = 0.273;
-const TRACK = 0.37;
+import { frame, WHEELS } from './chassis';
+import type { Collider, Part, Pose, RobotDefinition } from './types';
 
 const PIVOT: Vec3 = [0.02, 0.27, 0];
 const ARM_LENGTH = 0.3;
@@ -62,60 +59,17 @@ function jaw(side: 'left' | 'right'): Part {
   };
 }
 
-/**
- * Grip wheels in front, omni wheels behind: the robot then turns about its front axle, close to the
- * claw, and small corrections move the claw only a little. Four grip wheels would drag each other
- * sideways: short key taps would do nothing and longer ones turn too far.
- */
-const wheel = (end: 'front' | 'rear', side: 'left' | 'right'): Wheel => ({
-  id: `wheel-${end}-${side}`,
-  type: end === 'front' ? 'grip' : 'omni',
-  side,
-  at: [
-    ((end === 'front' ? 1 : -1) * WHEELBASE) / 2,
-    WHEEL.radius,
-    ((side === 'left' ? -1 : 1) * TRACK) / 2,
-  ],
-  radius: WHEEL.radius,
-  ...WHEEL[end === 'front' ? 'grip' : 'omni'],
-});
-
 export const classBotPlus: RobotDefinition = {
   id: 'class-bot-plus',
   name: 'Class Bot Plus',
   summary: 'One arm, a wrist that keeps the claw level, and a two-finger claw. One piece per trip.',
-  strengths: ['Simple to understand and to build', 'Sees and reaches every spot in a container'],
-  weaknesses: ['One piece per trip', 'Many trips over the bumper'],
+  strengths: ['Fewest moving parts to build', 'If it drops its load, only one piece is lost'],
+  weaknesses: ['One piece in one trip', 'Three trips over the bumper for one tree'],
   motors: 3,
   servos: 2,
   capacity: 1,
   parts: [
-    {
-      id: 'frame',
-      role: 'drivetrain',
-      mass: 4.75,
-      at: [0, 0, 0],
-      centerOfMass: [-0.02, 0.105, 0],
-      colliders: [
-        {
-          shape: { type: 'box', size: [0.38, 0.045, 0.3] },
-          at: [0, UNDERSIDE + 0.0225, 0],
-          material: 'aluminium',
-        },
-        // Control Hub and battery on the deck behind the arm.
-        {
-          shape: { type: 'box', size: [0.16, 0.06, 0.2] },
-          at: [-0.1, UNDERSIDE + 0.045 + 0.03, 0],
-          material: 'plastic',
-        },
-        // Tower that carries the arm.
-        {
-          shape: { type: 'box', size: [0.05, 0.19, 0.1] },
-          at: [PIVOT[0], UNDERSIDE + 0.045 + 0.095, 0],
-          material: 'aluminium',
-        },
-      ],
-    },
+    frame({ towerX: PIVOT[0], towerTop: PIVOT[1] + 0.0185, mass: 4.75 }),
     {
       id: 'arm',
       role: 'mechanism',
@@ -145,12 +99,7 @@ export const classBotPlus: RobotDefinition = {
     jaw('left'),
     jaw('right'),
   ],
-  wheels: [
-    wheel('front', 'left'),
-    wheel('front', 'right'),
-    wheel('rear', 'left'),
-    wheel('rear', 'right'),
-  ],
+  wheels: WHEELS,
   driveMotor: DRIVE_MOTOR,
   joints: [
     {
@@ -162,7 +111,9 @@ export const classBotPlus: RobotDefinition = {
       axis: [0, 0, 1],
       min: degrees(-25),
       max: degrees(60),
-      drive: { type: 'motor', motor: ARM_MOTOR },
+      // The program lets the arm sink by its own weight, so that it does not lift the robot when
+      // the claw comes down on a piece.
+      drive: { type: 'motor', motor: ARM_MOTOR, push: 0.3 },
       speed: degrees(100),
     },
     {
@@ -176,7 +127,7 @@ export const classBotPlus: RobotDefinition = {
       max: degrees(90),
       drive: { type: 'servo', strength: SERVO.stallTorque },
       speed: SERVO.speed,
-      levels: 'arm',
+      follows: { joint: 'arm', ratio: -1 },
     },
     ...(['left', 'right'] as const).map((side) => ({
       id: `jaw-${side}`,
@@ -215,4 +166,31 @@ export const classBotPlus: RobotDefinition = {
       OPEN_IN_CONTAINER,
     ),
   },
+  keys: {
+    ready: {
+      'pickup-block': { text: 'Down to pick up a block', brief: 'Pick up block' },
+      'pickup-cone': { text: 'Down to pick up a cone', brief: 'Pick up cone' },
+      carry: { text: 'Up to carry', brief: 'Carry' },
+      'place-1': { text: 'Place the first block', brief: 'First block' },
+      'place-2': { text: 'Place the second block', brief: 'Second block' },
+      'place-cone': { text: 'Place the cone', brief: 'Place cone' },
+    },
+    grip: { text: 'Grip or let go', brief: 'Grip / let go' },
+    hand: [
+      { joints: ['arm'], text: 'Arm up, arm down', brief: 'Arm up / down' },
+      {
+        joints: ['wrist'],
+        text: 'Wrist up, wrist down',
+        brief: 'Wrist up / down',
+      },
+    ],
+  },
+  recipe: [
+    { over: 'block', press: ['pickup-block', 'grip', 'carry'], text: 'Take a block' },
+    { over: 'container', press: ['place-1', 'grip', 'carry'], text: 'Set it on the floor' },
+    { over: 'block', press: ['pickup-block', 'grip', 'carry'], text: 'Take a second block' },
+    { over: 'container', press: ['place-2', 'grip', 'carry'], text: 'Set it on the first block' },
+    { over: 'cone', press: ['pickup-cone', 'grip', 'carry'], text: 'Take a cone' },
+    { over: 'container', press: ['place-cone', 'grip', 'carry'], text: 'Set it on top' },
+  ],
 };

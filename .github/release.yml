@@ -1,0 +1,13 @@
+# Sorts the pull requests in the notes that GitHub writes for a release. The first match wins.
+changelog:
+  categories:
+    - title: Closer to the real game
+      labels: [accuracy]
+    - title: New
+      labels: [enhancement]
+    - title: Fixed
+      labels: [bug]
+    - title: Documents
+      labels: [documentation]
+    - title: Behind the scenes
+      labels: ['*']

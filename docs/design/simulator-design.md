@@ -38,14 +38,14 @@ Each layer only knows the ones above it in this list.
 | Layer | Job |
 |---|---|
 | `spec` | The official numbers: field, pieces, points, penalties, kit parts. SI units, each with its source |
-| `robots` | Robot definitions as data: chassis, mechanism, motor ratios, ready positions, look |
+| `robots` | Robot definitions as data: chassis, mechanism, motors, ready positions, what each key does, how it builds a tree |
 | `sim` | The physical world: field, pieces, robots, motors. Fixed time step, no graphics, runs in Node for tests. Can save and restore its complete state |
 | `rules` | The referee: watches the world and issues scored events, each with a rule ID |
 | `control` | Anything that drives a robot: keyboard, bot, and later gamepad, touch and student code. All of them produce the same command |
 | `replay` | Records positions and events in every match from phase 1 on, and keeps a complete state every few seconds so play can resume from the past |
 | `progress` | Results and learning path in the browser's local storage |
 | `modes` | One folder per mode: how it starts, what counts as success, what it teaches |
-| `render` | The 3D scene, cameras, effects |
+| `render` | The 3D scene, how each robot looks, cameras, effects |
 | `ui` | Menus, match display, penalty cards, results |
 
 Because the physical world never touches graphics, the same match can run without a screen. That is how rules are tested, bots are tuned and strategies are compared.
@@ -54,17 +54,17 @@ Because the physical world never touches graphics, the same match can run withou
 
 ## The robots
 
-All three come from [the REV kit](../robots/rev-kit.md), share the high-clearance chassis that passes the bumper, and start inside the 20-inch cube. Their mechanisms, motors and sizes are in [the robots](../robots/robots.md). The student swipes through them and picks one.
+All three come from [the REV kit](../robots/rev-kit.md), share the high-clearance chassis that passes the bumper, and start inside the 20-inch cube. Tree Lifter and Roller Tube also share their lift, so a comparison shows the difference between the hands and nothing else. The student swipes through them and picks one.
 
-| Robot | How it works | What we expect |
-|---|---|---|
-| **Class Bot Plus** | One arm, a wrist and a claw. One piece per trip | Easiest to drive, most trips |
-| **Tree Lifter** | A level lift and a tall claw. Stacks a whole tree in the nursery and carries it in one trip | Fewest trips, needs precise driving |
-| **Roller Tube** | A roller pulls blocks into a tube and drops them from below | Collects fast, tips cones over |
+| Robot | How it works |
+|---|---|
+| **Class Bot Plus** | One arm, a wrist and a claw. One piece per trip |
+| **Tree Lifter** | A level lift and a tall claw. Stacks a whole tree in the nursery and carries it in one trip |
+| **Roller Tube** | A level lift and an upright tube. Two rollers at its mouth pull pieces in from below. One trip |
 
-These expectations are predictions. The robots are built from real motor and part data and are not adjusted to make a prediction come true; the measured results replace the last column.
+The robots are built from real motor and part data and are not adjusted to make a prediction come true. [The robots](../robots/robots.md#measured) has our predictions from before any of them had driven, what an automatic driver then reached, and the mechanisms, motors, sizes and limits.
 
-Comparing them is the point: what the students learn here feeds their choice of real robot.
+Comparing prediction and result is a lesson in itself, and comparing the robots is the point: what the students learn here feeds their choice of a real robot.
 
 ## Driving
 
@@ -91,16 +91,33 @@ The match display shows two numbers: penalties so far, and the score if the matc
 
 | Rule | How the simulator decides | When it can count again |
 |---|---|---|
-| S-BLOCK1, S-BLOCK2, S-CONE | At the end, the piece is released, upright within 10 degrees, and rests on the container floor, on one block, or on two stacked blocks | |
+| S-BLOCK1, S-BLOCK2, S-CONE | At the end, the piece is not in the closed hand of its own robot, stands upright within 10 degrees, and rests on the container floor, on one block, or on two stacked blocks. A robot that only touches it changes nothing | |
 | S-TREE | Two blocks and a cone, all upright in one stack. At most two stacks per container earn points | |
 | P-WALL | At the end, a piece in a container touches its wall. Each piece counts once | |
-| P-TREE | At the end, two pieces in a container touch and are not in the same stack. A fallen cone leaning on a stack is such a pair. Each pair counts once | |
+| P-TREE | At the end, a piece of a tree that earns points touches a piece that is not part of it. A piece that may have fallen from the only tree in the container is free. Each pair counts once | |
 | P-LOOSE | At the end, a piece lies on the team's side, outside a container and not held by the robot | |
-| P-CROSS | Any part of the drivetrain is in the opponent's zone | after the whole drivetrain has left it |
-| P-CARRY | More than 3 pieces are held for a quarter of a second. Held means: touching the robot's mechanism, or resting on a piece that does, and touching neither floor, bumper, container nor a piece that is not held | after the number has dropped to 3 |
+| P-CROSS | Any part of the drivetrain is in the opponent's zone, and the other robot did not move it there. A robot that was moved there has 2 seconds to drive back | after the whole drivetrain has left it |
+| P-CARRY | More than 3 pieces are held for a quarter of a second. Held means: carried by any part of the robot, or resting on a piece that is, and by nothing else. A piece that scrapes over the ground is not held, the pieces above it are | after the robot has let go of enough pieces |
 | P-FIELD | More than 3 loose pieces lie on the team's side for a quarter of a second | after the number has dropped to 3 |
-| P-HIT | The robots touch while closing faster than 0.15 m/s. The robot that brings more of that speed is charged; if both bring about the same, both are | after 1 second without contact |
+| P-HIT | The robots touch, and in the last 0.1 seconds before that the parts that meet were closing faster than 0.15 m/s. The robot that brings more of that speed is charged; if both bring about the same, both are. A robot is charged too when its motors move the other one 5 cm, although that one is parked or drives against it | after 1 second without contact |
 | P-TOUCH | The player asks for a rescue. After 5 seconds the robot stands upright at the nearest free spot on its own side, before the obstacle. It keeps what it holds. It is not a ride home | each rescue |
+
+The official text gives no numbers for most of this. These are ours, from `src/rules/limits.ts`:
+
+| Limit | Value | Why this value |
+|---|---|---|
+| A piece is upright | within 10 degrees | our estimate of what a referee calls upright |
+| A piece stands on a block | gap of at most 3 mm at the lowest point of its base | the physics lets resting pieces sink into each other by about 0.5 mm; the rest is reserve |
+| A piece is between the fingers | at most 20 mm from the middle of the closed hand, seen from above | the pads reach 21 mm to each side, so a piece they touch from outside is farther away |
+| Too many pieces | for 0.25 s | a piece that bounces past does not count |
+| Border | more than 1 mm over the line | hides rounding |
+| Hit | closing at more than 0.15 m/s, the highest value in the last 0.1 s before the touch | a tenth of full speed. The physics brakes two robots a few steps before their contact shows |
+| About the same speed | the slower robot brings at least 80 % of the speed of the faster one | our estimate: nobody can see a smaller difference |
+| Push | 5 cm | more than a robot shifts by accident, less than any real shove |
+| Pause between two hits | 1 s without contact | one long shove is one mistake |
+| Rolling on | 0.5 s | measured: from full speed our robots stand still after 0.42 to 0.47 s |
+| Turning | a robot's middle may swing sideways as if it turned about a point 15 cm away | the front axle, about which it turns, is 14 cm from the middle |
+| Way back after being pushed over the border | 2 s, and at most 5 cm deeper | enough to stop, turn the wheels round and leave |
 
 The simulator cannot judge intent, so it never disqualifies. After repeated hits it warns that a real referee might.
 
@@ -129,7 +146,7 @@ Every phase ends in something complete: tests pass, documents match the code, th
 
 | Phase | Release | What a student can do afterwards |
 |---|---|---|
-| 1. The field | v0.1 | Drive the Class Bot Plus on the exact field, build trees, play a 3-minute solo match with full scoring and a penalty log |
+| 1. The field | v0.1 | Drive the Class Bot Plus on the field in its official sizes, build trees, play a 3-minute solo match with full scoring and a penalty log |
 | 2. Choose your robot | v0.2 | Swipe through three robots, drive each, compare measured results |
 | 3. The opponent | v0.3 | Play a full match against a bot on three levels, with animated scores and a results screen |
 | 4. Training ground | v0.4 | Precision placement, ramp run, nursery rush, learning path |
@@ -154,8 +171,9 @@ After 1.0, in any order: tablets and phones, gamepad, code mode with FTC-style c
 ## Repository
 
 - Name `habitat-rebuilder-sim`, public, MIT licence, topics, description, releases with notes, a site on GitHub Pages.
-- `README.md` with banner, badges, short video and quick start; `CHANGELOG.md`; `CONTRIBUTING.md`.
-- `CLAUDE.md` and `AGENTS.md` tell an AI session how to work here; `STATUS.md` says what is done, what is next and what is expected.
+- `README.md` with banner, badges, short video and quick start, and [an index](../README.md) of all documents.
+- `CLAUDE.md` and `AGENTS.md` tell an AI session how to work here; [the status page](../status.md) says what works, what does not and what is next.
+- Each phase is a milestone with its issues and has a branch of its own; [CONTRIBUTING.md](../../.github/CONTRIBUTING.md) describes the way from an issue to a release.
 - Everything public is in English. Team-only notes stay in `private/`, which git ignores.
 
 ## Left to the builder

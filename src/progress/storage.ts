@@ -26,6 +26,13 @@ export function remove(name: string): void {
   attempt(() => localStorage.removeItem(PREFIX + name));
 }
 
+/** Calls back when another tab has changed this value, or has emptied the whole storage. */
+export function onOtherTab(name: string, changed: () => void): void {
+  window.addEventListener('storage', ({ key }) => {
+    if (key === null || key === PREFIX + name) changed();
+  });
+}
+
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 

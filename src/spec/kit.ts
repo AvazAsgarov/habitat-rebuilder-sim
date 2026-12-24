@@ -26,6 +26,20 @@ const geared = (motor: MotorSpec, ratio: number, efficiency: number): MotorSpec 
 export const DRIVE_MOTOR = geared(HD_HEX, 18.93, 0.86);
 /** Core Hex motor with 45T to 125T gears. */
 export const ARM_MOTOR = geared(CORE_HEX, 125 / 45, 0.9);
+/** HD Hex motor behind 3:1, 4:1 and 5:1 cartridges (54.83) and 45T to 125T gears. */
+export const LIFT_MOTOR = geared(HD_HEX, (54.83 * 125) / 45, 0.8);
+/**
+ * Core Hex motor on two rollers that a pair of gears turns against each other; per roller. Its full
+ * strength would press more than 100 N against a jammed piece, so the program limits its current to a
+ * few percent: 8 N at the edge of a roller.
+ */
+export const ROLLER_MOTOR: MotorSpec = {
+  freeSpeed: CORE_HEX.freeSpeed,
+  stallTorque: 0.1,
+  stallCurrent: (CORE_HEX.stallCurrent * 0.1) / CORE_HEX.stallTorque,
+};
+/** 1 in soft grip wheel, several of them in a row make a roller. */
+export const ROLLER_RADIUS = 0.0127;
 /** Smart Robot Servo on the Control Hub's 5 V. */
 export const SERVO = { speed: degrees(60) / 0.165, stallTorque: 1.1, range: degrees(270) } as const;
 

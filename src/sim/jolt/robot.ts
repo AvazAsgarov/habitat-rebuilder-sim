@@ -1,22 +1,21 @@
 /** Builds any robot definition out of engine bodies, joints and motors. */
 import type Jolt from 'jolt-physics/wasm';
 import { add, dot, rotate, scale, sub, type Transform } from '../../shared/math';
+import { partTransforms, type JointValues } from '../../robots/placing';
 import type { Joint, Part, RobotDefinition, Wheel } from '../../robots/types';
 import type { Team } from '../../spec/field';
-import { partTransforms, type JointValues } from '../robot/kinematics';
 import type { MotorOrder } from '../robot/motor';
-import { apply, compose, inverse } from '../transform';
+import { apply, compose, inverse } from '../../shared/transform';
 import type { SimBody } from './body';
 import { LAYER, type Engine } from './engine';
 import { hingeJoint, sliderJoint, wheelJoint, type EngineJoint } from './joints';
 import { partShape, partSurface, wheelShape } from './shapes';
 
 /**
- * A foam piece would let a robot thousands of times heavier sink through it. In contacts with the
- * drivetrain it therefore counts as if it weighed this much (kg).
+ * A foam piece would let a robot thousands of times heavier sink through it. Between a robot and the
+ * floor it therefore counts as if it weighed this much (kg).
  */
 const PIECE_MASS_UNDER_ROBOT = 0.25;
-const LIGHTEST_PIECE = 0.002;
 /** The hub of an omni wheel is this much smaller, so that only its tread touches the floor. */
 const HUB_INSET = 0.002;
 
@@ -46,7 +45,6 @@ export class RobotBodies {
     team: Team,
   ) {
     const layer = LAYER[team];
-    const pieceMassScale = LIGHTEST_PIECE / PIECE_MASS_UNDER_ROBOT;
     const addPart = (part: Part): SimBody =>
       engine.add({
         ref: `robot:${team}:${part.role}`,
@@ -55,8 +53,7 @@ export class RobotBodies {
         surface: partSurface(part),
         position: part.at,
         mass: part.mass,
-        pieceMassScale,
-        scalesOnlyBelow: part.role !== 'drivetrain',
+        pressedMass: PIECE_MASS_UNDER_ROBOT,
       });
     const addWheel = (wheel: Wheel): SimBody =>
       engine.add({
@@ -66,7 +63,7 @@ export class RobotBodies {
         surface: 'wheel',
         position: wheel.at,
         mass: isOmni(wheel) ? wheel.mass / 2 : wheel.mass,
-        pieceMassScale,
+        pressedMass: PIECE_MASS_UNDER_ROBOT,
       });
     const addTread = (wheel: Wheel): SimBody =>
       engine.add({

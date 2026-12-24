@@ -1,0 +1,15 @@
+name: A question
+description: Something about the simulator, the robots or the code that the documents do not answer.
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [The list of documents](https://github.com/AvazAsgarov/habitat-rebuilder-sim/blob/main/docs/README.md) says which one answers what. Questions about the competition itself belong to [its organisers](https://geniusolympiad.org/disciplines.html#item-1-6).
+  - type: textarea
+    id: question
+    attributes:
+      label: What would you like to know?
+      description: Please leave out names, photos and other personal data of students.
+    validations:
+      required: true

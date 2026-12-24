@@ -1,0 +1,230 @@
+/** Roller Tube: a lift that stays level and an upright tube that swallows pieces from above. */
+import { fromAxisAngle, multiply, type Vec2 } from '../shared/math';
+import { CONTAINER } from '../spec/field';
+import { DRIVE_MOTOR, ROLLER_MOTOR, ROLLER_RADIUS } from '../spec/kit';
+import { BLOCK } from '../spec/pieces';
+import { degrees } from '../spec/units';
+import { frame, WHEELS } from './chassis';
+import { LIFT, liftAngle, liftJoints, liftParts } from './lift';
+import type { Collider, Joint, Part, Pose, RobotDefinition } from './types';
+
+/** From the lift to the middle of the tube. */
+const AHEAD = 0.035;
+const TUBE_X = LIFT.mount[0] + AHEAD;
+/** Height of the tube's mouth, its lowest point, with the lift level. */
+const MOUTH_Y = LIFT.mount[1] - LIFT.drop;
+
+/** The tube is a cage of eight posts, so the driver sees what is inside. */
+const TUBE_RADIUS = BLOCK.radius + 0.003;
+const POSTS = 8;
+const POST = { from: 0.03, to: 0.17, width: 0.01, thickness: 0.003 } as const;
+/** Above the last block they lean inwards and keep the tip of a cone in the middle. */
+const LEAN = { from: 0.105, radius: 0.018 } as const;
+/** At the mouth the posts bend outwards and lead a piece into the tube. */
+const FLARE = { from: 0.006, radius: TUBE_RADIUS + 0.011 } as const;
+
+/**
+ * Room between each roller and the middle. A cone's base is 31 mm in radius: also when it stands to
+ * one side of the tube, both rollers carry it.
+ */
+const CLOSED = 0.015;
+/** Wide enough to let a whole tree go. At 41 mm the lowest block got stuck between them, tilted. */
+const OPEN = 0.0425;
+const ROLLER_LENGTH = 0.04;
+const ROLLER_Y = ROLLER_RADIUS + 0.001;
+/** Above a closed roller, the plates that carry it stay clear of the blocks in the tube. */
+const PLATE_WIDTH = 0.0075;
+
+/** The mouth never touches the floor. */
+const GAP = 0.002;
+
+const post = (index: number): Collider[] => {
+  const angle = (index * 2 * Math.PI) / POSTS;
+  const turn = fromAxisAngle([0, 1, 0], -angle);
+  const strip = (from: Vec2, to: Vec2): Collider => {
+    const [out, up] = [to[0] - from[0], to[1] - from[1]];
+    const radius = (from[0] + to[0] + POST.thickness) / 2;
+    return {
+      shape: { type: 'box', size: [POST.thickness, Math.hypot(out, up), POST.width] },
+      at: [Math.cos(angle) * radius, (from[1] + to[1]) / 2, Math.sin(angle) * radius],
+      rotation: multiply(turn, fromAxisAngle([0, 0, 1], Math.atan2(-out, up))),
+      material: 'plastic',
+    };
+  };
+  const upper = [
+    strip([TUBE_RADIUS, POST.from], [TUBE_RADIUS, LEAN.from]),
+    strip([TUBE_RADIUS, LEAN.from], [LEAN.radius, POST.to]),
+  ];
+  // Above the rollers there is no room for a bend.
+  const isOverRoller = Math.abs(Math.cos(angle)) > 0.99;
+  if (isOverRoller) return upper;
+  return [...upper, strip([FLARE.radius, FLARE.from], [TUBE_RADIUS, POST.from])];
+};
+
+/**
+ * One roller in front and one behind. Side by side, the opened arms were 15 cm wide along a
+ * container and left no room for a second tree in it. Across the container nothing is in their way.
+ */
+const ENDS = ['front', 'back'] as const;
+type End = (typeof ENDS)[number];
+const outOf = (end: End): 1 | -1 => (end === 'front' ? 1 : -1);
+
+/** Two plates that carry a roller, pulled inwards by a rubber band and outwards by a servo. */
+const arm = (end: End): Part => ({
+  id: `arm-${end}`,
+  role: 'mechanism',
+  mass: 0.07,
+  at: [TUBE_X, MOUTH_Y, 0],
+  colliders: [1, -1].map((side) => ({
+    shape: { type: 'box', size: [PLATE_WIDTH, 0.08, 0.003] },
+    at: [
+      outOf(end) * (2 * ROLLER_RADIUS - PLATE_WIDTH / 2),
+      ROLLER_Y + 0.036,
+      side * (ROLLER_LENGTH / 2 + 0.004),
+    ],
+    material: 'aluminium',
+  })),
+});
+
+const roller = (end: End): Part => ({
+  id: `roller-${end}`,
+  role: 'mechanism',
+  mass: 0.05,
+  at: [TUBE_X + outOf(end) * ROLLER_RADIUS, MOUTH_Y + ROLLER_Y, 0],
+  colliders: [
+    {
+      shape: { type: 'cylinder', radius: ROLLER_RADIUS, length: ROLLER_LENGTH },
+      at: [0, 0, 0],
+      rotation: fromAxisAngle([1, 0, 0], Math.PI / 2),
+      material: 'pad',
+    },
+  ],
+});
+
+const armJoints: readonly Joint[] = ENDS.map((end) => ({
+  id: `arm-${end}`,
+  type: 'slider',
+  parent: 'tube',
+  child: `arm-${end}`,
+  anchor: LIFT.mount,
+  axis: [outOf(end), 0, 0],
+  min: 0.012,
+  max: 0.045,
+  // A rubber band's worth: the rollers must give way to a piece.
+  drive: { type: 'servo', strength: 1.5 },
+  speed: 0.17,
+}));
+/** Positive turns pull a piece up into the tube. */
+const rollerJoints: readonly Joint[] = ENDS.map((end) => ({
+  id: `roller-${end}`,
+  type: 'hinge',
+  parent: `arm-${end}`,
+  child: `roller-${end}`,
+  anchor: [TUBE_X + outOf(end) * ROLLER_RADIUS, MOUTH_Y + ROLLER_Y, 0],
+  axis: [0, 0, -outOf(end)],
+  min: -Infinity,
+  max: Infinity,
+  drive: { type: 'motor', motor: ROLLER_MOTOR },
+  speed: 10,
+}));
+
+const pose = (mouthHeight: number, rolls?: Pose['rolls']): Pose => ({
+  joints: { lift: liftAngle(mouthHeight) },
+  open: OPEN,
+  ...(rolls && { rolls }),
+});
+const down = pose(GAP, { 'roller-front': 1, 'roller-back': 1 });
+
+export const rollerTube: RobotDefinition = {
+  id: 'roller-tube',
+  name: 'Roller Tube',
+  summary:
+    'A lift that stays level and an open tube. Two soft rollers at its mouth pull pieces in from above.',
+  strengths: ['Fewest keys for one tree', 'A whole tree in one trip'],
+  weaknesses: [
+    'Most motors to buy and to wire',
+    'More moving parts than Class Bot Plus',
+    'Order matters: the cone goes in first',
+  ],
+  motors: 4,
+  servos: 2,
+  capacity: 3,
+  parts: [
+    frame({ towerX: LIFT.pivot[0], towerTop: LIFT.towerTop, mass: 4.95 }),
+    ...liftParts,
+    {
+      id: 'tube',
+      role: 'mechanism',
+      mass: 0.6,
+      at: LIFT.mount,
+      colliders: [
+        {
+          shape: { type: 'box', size: [0.006, LIFT.gap + 0.02, 0.06] },
+          at: [0.003, LIFT.gap / 2, 0],
+          material: 'aluminium',
+        },
+        ...Array.from({ length: POSTS }, (_, i) => post(i))
+          .flat()
+          .map((collider) => ({
+            ...collider,
+            at: [collider.at[0] + AHEAD, collider.at[1] - LIFT.drop, collider.at[2]] as const,
+          })),
+      ],
+    },
+    ...ENDS.map(arm),
+    ...ENDS.map(roller),
+  ],
+  wheels: WHEELS,
+  driveMotor: DRIVE_MOTOR,
+  joints: [...liftJoints('tube'), ...armJoints, ...rollerJoints],
+  gripper: {
+    joints: armJoints.map(({ id }) => id),
+    closed: CLOSED,
+    part: 'tube',
+    toolPoint: [AHEAD, -LIFT.drop, 0],
+  },
+  poses: {
+    // Everything inside the 20-inch cube.
+    start: { joints: { lift: degrees(50) }, open: OPEN },
+    'pickup-block': down,
+    'pickup-cone': down,
+    // High enough to leave a finished tree without touching its tip.
+    carry: pose(0.215),
+    'place-1': pose(CONTAINER.floor + GAP),
+    'place-2': pose(CONTAINER.floor + BLOCK.height + GAP),
+    'place-cone': pose(CONTAINER.floor + 2 * BLOCK.height + GAP),
+  },
+  keys: {
+    ready: {
+      'pickup-block': { text: 'Down over a block, pull it in', brief: 'Take in block' },
+      'pickup-cone': { text: 'Down over a cone, pull it in', brief: 'Take in cone' },
+      carry: { text: 'Up to carry', brief: 'Carry' },
+      'place-1': { text: 'Down into the container', brief: 'Into container' },
+      'place-2': { text: 'Down on top of one block', brief: 'On one block' },
+      'place-cone': { text: 'Down on top of two blocks', brief: 'On two blocks' },
+    },
+    grip: { text: 'Close or open the rollers', brief: 'Close / open' },
+    hand: [
+      { joints: ['lift'], text: 'Lift up, lift down', brief: 'Lift up / down' },
+      {
+        joints: rollerJoints.map(({ id }) => id),
+        text: 'Rollers in, rollers out',
+        brief: 'Rollers in / out',
+      },
+    ],
+  },
+  recipe: [
+    {
+      over: 'cone',
+      press: ['pickup-cone', 'grip', 'carry'],
+      text: 'Go down over a cone and close: the rollers pull it in',
+    },
+    { over: 'block', press: ['pickup-block', 'carry'], text: 'Press down over a block' },
+    { over: 'block', press: ['pickup-block', 'carry'], text: 'Press down over a second block' },
+    {
+      over: 'container',
+      press: ['place-1', 'grip', 'carry'],
+      text: 'Go down, open, and lift the tube off the tree',
+    },
+  ],
+};

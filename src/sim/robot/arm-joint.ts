@@ -1,8 +1,9 @@
 /** One powered joint of a mechanism: its target, and the loop that keeps it there. */
 import { clamp, wrapAngle } from '../../shared/math';
+import type { JointValues } from '../../robots/placing';
 import type { Joint, RobotDefinition } from '../../robots/types';
 import type { MotorSpec } from '../../spec/kit';
-import { holdingLoad, inertiaFor, type JointValues } from './kinematics';
+import { holdingLoad, inertiaFor } from './kinematics';
 import { batteryCurrent, loopPower, motorOrder, tune, type Gains, type MotorOrder } from './motor';
 import { advance, stoppingPoint, type Motion } from './profile';
 
@@ -33,6 +34,8 @@ export class ArmJoint {
   private readonly motor: MotorSpec;
   private readonly gains: Gains;
   private readonly acceleration: number;
+  /** Largest torque or force in the negative direction. */
+  private readonly push: number;
 
   constructor(
     robot: RobotDefinition,
@@ -47,6 +50,7 @@ export class ArmJoint {
       joint.drive.type === 'motor' ? MOTOR_QUICKNESS : SERVO_QUICKNESS,
     );
     this.acceleration = joint.speed / RAMP;
+    this.push = (joint.drive.type === 'motor' && joint.drive.push) || this.motor.stallTorque;
     this.state = {
       goal: start,
       motion: { position: start, velocity: 0 },
@@ -80,23 +84,30 @@ export class ArmJoint {
     advance(state.motion, state.goal, speed, acceleration, dt);
   }
 
-  /** Final target in the joint's own scale; `level` is the angle of the joint it levels against. */
-  target(level: number): number {
+  /** Final target in the joint's own scale; `lead` is what the joint it follows adds to it. */
+  target(lead: number): number {
     const { state, joint } = this;
     const goal = state.jogging ? stoppingPoint(state.motion, this.acceleration) : state.goal;
-    return clamp(goal - level, joint.min, joint.max);
+    return clamp(goal + lead, joint.min, joint.max);
   }
 
   /** The motor order for this step, and the battery current it costs. */
-  control(now: Reading, level: Reading, dt: number): { order: MotorOrder; current: number } {
+  control(now: Reading, lead: Reading, dt: number): { order: MotorOrder; current: number } {
     const { motor, joint, state } = this;
     const { position, velocity } = state.motion;
     const target = {
-      position: clamp(position - level.position, joint.min, joint.max),
-      speed: velocity - level.speed,
+      position: clamp(position + lead.position, joint.min, joint.max),
+      speed: velocity + lead.speed,
     };
     const real = this.unwrap(now, target.position);
-    const power = loopPower(state, this.gains, motor, target, real, dt);
+    const sum = state.sum;
+    let power = loopPower(state, this.gains, motor, target, real, dt);
+    // The torque of a motor is its power, less what it needs to turn at its speed.
+    const gentlest = now.speed / motor.freeSpeed - this.push / motor.stallTorque;
+    if (power < gentlest) {
+      power = Math.min(gentlest, 1);
+      state.sum = Math.max(sum, state.sum);
+    }
     return {
       order: motorOrder(motor, power, now.speed),
       current: batteryCurrent(motor, power, now.speed),
@@ -110,7 +121,10 @@ export class ArmJoint {
   }
 }
 
-/** A hobby servo is a small motor with its own loop inside. Its current is not in the kit data. */
+/**
+ * A hobby servo is a small motor with its own loop inside. Its current is not in the kit data. A bar
+ * that follows another joint works the same way, only stronger.
+ */
 function motorOf({ drive, speed }: Joint): MotorSpec {
   if (drive.type === 'motor') return drive.motor;
   return { freeSpeed: speed, stallTorque: drive.strength, stallCurrent: 0 };

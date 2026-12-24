@@ -49,10 +49,18 @@ export interface Wheel {
 export interface MotorDrive {
   readonly type: 'motor';
   readonly motor: MotorSpec;
+  /** Largest torque or force in the negative direction, N.m or N. Without it: all it has. */
+  readonly push?: number;
 }
 export interface ServoDrive {
   readonly type: 'servo';
   /** N.m for a hinge, N for a slider. */
+  readonly strength: number;
+}
+/** A bar or a gear that moves a part along with another joint. It needs no motor of its own. */
+export interface LinkDrive {
+  readonly type: 'link';
+  /** What it can carry, N.m. */
   readonly strength: number;
 }
 
@@ -66,11 +74,17 @@ export interface Joint {
   readonly axis: Vec3;
   readonly min: number;
   readonly max: number;
-  readonly drive: MotorDrive | ServoDrive;
+  readonly drive: MotorDrive | ServoDrive | LinkDrive;
   /** Fastest commanded speed, rad/s or m/s. */
   readonly speed: number;
-  /** Follows another joint: target = -(that joint's angle) + own target. Keeps a claw level. */
-  readonly levels?: string;
+  /** Moves with another joint: target = ratio x that joint's angle + own target. */
+  readonly follows?: Following;
+}
+
+export interface Following {
+  readonly joint: string;
+  /** -1 undoes the turn of the other joint and so keeps a claw level; 1 turns along with it. */
+  readonly ratio: 1 | -1;
 }
 
 export const POSES = [
@@ -83,12 +97,16 @@ export const POSES = [
   'place-cone',
 ] as const;
 export type PoseName = (typeof POSES)[number];
+/** The ready positions a driver can ask for, one number key each. */
+export type ReadyPose = Exclude<PoseName, 'start'>;
 
 export interface Pose {
   /** Joint targets; joints that are not listed keep their target. */
   readonly joints: Readonly<Record<string, number>>;
   /** Opening of each jaw when the claw is open in this pose. */
   readonly open: number;
+  /** Rollers that turn in this pose as long as the claw is closed, as a share of their speed. */
+  readonly rolls?: Readonly<Record<string, number>>;
 }
 
 export interface Gripper {
@@ -98,6 +116,32 @@ export interface Gripper {
   /** Middle between the pads in the claw part's frame: the point the driver aims with. */
   readonly part: string;
   readonly toolPoint: Vec3;
+}
+
+/** What a key does, in full and in the few words that fit into the match display. */
+export interface KeyText {
+  readonly text: string;
+  readonly brief: string;
+}
+
+/** One pair of keys that moves joints by hand, all of them in the same direction. */
+export interface HandControl extends KeyText {
+  readonly joints: readonly string[];
+}
+
+/** The same keys work for every robot; what they are good for differs. */
+export interface RobotKeys {
+  readonly ready: Readonly<Record<ReadyPose, KeyText>>;
+  readonly grip: KeyText;
+  /** First the arm (E and Q), then what else the hardest level moves by hand (R and F). */
+  readonly hand: readonly [arm: HandControl, other?: HandControl];
+}
+
+/** One stop on the way to a finished tree: where the claw goes, and what the driver presses there. */
+export interface TreeStep {
+  readonly over: 'block' | 'cone' | 'container';
+  readonly press: readonly (ReadyPose | 'grip')[];
+  readonly text: string;
 }
 
 export interface RobotDefinition {
@@ -118,4 +162,7 @@ export interface RobotDefinition {
   readonly joints: readonly Joint[];
   readonly gripper: Gripper;
   readonly poses: Readonly<Record<PoseName, Pose>>;
+  readonly keys: RobotKeys;
+  /** How this robot builds one tree. It starts with an open claw, raised to carry. */
+  readonly recipe: readonly TreeStep[];
 }

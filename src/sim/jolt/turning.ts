@@ -4,7 +4,7 @@
  * held by friction would creep out of the claw: 7 mm per turn, and a cone falls after a few turns.
  */
 import { sub } from '../../shared/math';
-import { cross } from '../transform';
+import { cross } from '../../shared/transform';
 import type { SimBody } from './body';
 import type { Engine } from './engine';
 

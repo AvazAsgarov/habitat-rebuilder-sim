@@ -1,10 +1,12 @@
 /** Connects the picture, the menus, the keyboard and the physics worker. */
-import { KEYS } from '../control';
+import { KEYS, PAGE_KEYS } from '../control';
 import { MODES, getMode } from '../modes';
 import type { ModeDefinition, SessionOptions } from '../modes/types';
 import {
   bestResult,
   clearResults,
+  followResults,
+  isSaved,
   loadResults,
   loadSettings,
   saveResult,
@@ -16,12 +18,16 @@ import {
 import { createGameView } from '../render';
 import type { GameView, ViewOptions } from '../render/types';
 import { ROBOTS } from '../robots';
+import { MEASURED } from '../robots/measured';
 import { createGameUi } from '../ui';
 import type { GameUi, UiActions } from '../ui/types';
 import { HeldKeys } from './keyboard';
 import type { FromWorker, ToWorker } from './protocol';
 
 type Screen = 'home' | 'loading' | 'match' | 'paused' | 'result' | 'error';
+
+/** Long enough for the menu to draw what was chosen. */
+const ANSWER_MS = 60;
 
 const CAMERAS: readonly CameraMode[] = ['driver', 'chase', 'top', 'claw'];
 
@@ -36,9 +42,11 @@ export class Game implements UiActions {
   private mode: ModeDefinition = MODES[0]!;
   /** The worker still works on the last input. */
   private waiting = false;
+  private robotTimer = 0;
 
   constructor(canvas: HTMLCanvasElement, root: HTMLElement, version: string) {
-    this.ui = createGameUi(root, { modes: MODES, robots: ROBOTS, version }, this);
+    const data = { modes: MODES, robots: ROBOTS, measured: MEASURED, version };
+    this.ui = createGameUi(root, data, this);
     this.view = createGameView(canvas, this.viewOptions());
     this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
     this.worker.onmessage = (event: MessageEvent<FromWorker>) => this.receive(event.data);
@@ -51,6 +59,11 @@ export class Game implements UiActions {
     window.addEventListener('keyup', (event) => this.keys.release(event.code));
     window.addEventListener('blur', () => this.pause());
     document.addEventListener('visibilitychange', () => document.hidden && this.pause());
+
+    followResults((results) => {
+      this.results = results;
+      if (this.screen === 'home') this.ui.showHome(this.settings, results);
+    });
 
     this.goHome();
     requestAnimationFrame(this.draw);
@@ -107,9 +120,11 @@ export class Game implements UiActions {
   }
 
   changeSettings(settings: Settings): void {
+    const before = this.settings;
     this.settings = settings;
-    saveSettings(settings);
+    saveSettings(settings, before);
     this.view.setOptions(this.viewOptions());
+    if (settings.robotId !== before.robotId) this.showRobot();
   }
 
   clearResults(): void {
@@ -119,8 +134,16 @@ export class Game implements UiActions {
 
   private goHome(): void {
     this.screen = 'home';
-    this.view.showIdle();
+    this.view.showIdle(this.settings.robotId);
     this.ui.showHome(this.settings, this.results);
+  }
+
+  /** Building a robot takes a moment: the menu answers first, and of many quick swipes only the last one is built. */
+  private showRobot(): void {
+    clearTimeout(this.robotTimer);
+    this.robotTimer = window.setTimeout(() => {
+      if (this.screen === 'home') this.view.showIdle(this.settings.robotId);
+    }, ANSWER_MS);
   }
 
   private viewOptions(): ViewOptions {
@@ -130,7 +153,7 @@ export class Game implements UiActions {
 
   private keyDown(event: KeyboardEvent): void {
     if (event.ctrlKey || event.altKey || event.metaKey) return;
-    if (event.code === 'Escape' && !event.repeat) {
+    if (event.code === PAGE_KEYS.pause && !event.repeat) {
       if (this.screen === 'match') this.pause();
       else if (this.screen === 'paused') this.resume();
       return;
@@ -138,8 +161,8 @@ export class Game implements UiActions {
     if (this.screen !== 'match') return;
     if (this.keys.press(event.code, event.repeat)) event.preventDefault();
     else if (event.repeat) return;
-    else if (event.code === 'KeyC') this.nextCamera();
-    else if (event.code === 'KeyT') this.rescue();
+    else if (event.code === PAGE_KEYS.camera) this.nextCamera();
+    else if (event.code === PAGE_KEYS.rescue) this.rescue();
   }
 
   private nextCamera(): void {
@@ -169,10 +192,10 @@ export class Game implements UiActions {
     // Ended during the countdown: there is nothing to count.
     if (result?.seconds === 0) return this.goHome();
     if (result) {
-      const best = bestResult(this.results, result.modeId, result.treeValue);
+      const best = bestResult(this.results, result);
       this.results = saveResult(result, new Date(), this.results);
       this.screen = 'result';
-      this.ui.showResult(result, best);
+      this.ui.showResult(result, best, isSaved(this.results[0]!));
     }
   }
 

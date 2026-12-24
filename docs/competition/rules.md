@@ -49,7 +49,7 @@ Interfering on purpose means disqualification.
 
 ## Details that change how you play
 
-- The 3-inch tape line may be touched. Going past it is a crossing. Two lines lie side by side: yours, then the opponent's ([reading 24](rule-interpretations.md)).
+- The 3-inch tape line may be touched. Going past it is a crossing. Two lines lie side by side: yours, then the opponent's. We count the opponent's line as crossed, which is our strict reading ([reading 24](rule-interpretations.md)).
 - Both robots may drive anywhere inside the nursery.
 - Pieces may be carried in any mix: 3 blocks, or 2 blocks and a cone, and so on.
 - Building order is free: one tree at a time, all first blocks first, or a mix.

@@ -19,8 +19,8 @@ export type Action =
   | 'pose:place-cone'
   | 'arm-up'
   | 'arm-down'
-  | 'wrist-up'
-  | 'wrist-down';
+  | 'tool-up'
+  | 'tool-down';
 
 export interface PlayerInput {
   /** Actions whose key is down now. */

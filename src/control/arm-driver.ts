@@ -1,4 +1,4 @@
-import type { PoseName, RobotDefinition } from '../robots/types';
+import type { HandControl, PoseName, RobotDefinition } from '../robots/types';
 import { clamp } from '../shared/math';
 import type { RobotCommand, RobotState } from '../sim/types';
 import { steeringHelp } from './steering-help';
@@ -29,6 +29,9 @@ const READY_POSITIONS: Partial<Record<Action, PoseName>> = {
 const direction = (held: ReadonlySet<Action>, plus: Action, minus: Action): number =>
   Number(held.has(plus)) - Number(held.has(minus));
 
+const speeds = (keys: HandControl | undefined, speed: number): Record<string, number> =>
+  Object.fromEntries((keys?.joints ?? []).map((id) => [id, speed]));
+
 /** A speed that changes softly. */
 class Ramp {
   private value = 0;
@@ -44,25 +47,18 @@ class Ramp {
   }
 }
 
-/** Drives any robot with an arm, a wrist and a claw. */
+/** Drives any robot from the keys that its definition gives to its joints. */
 export class ArmDriver implements Driver {
-  private readonly arm: string | undefined;
-  private readonly wrist: string | undefined;
   private readonly forward = new Ramp();
   private readonly turn = new Ramp(FULL_TURN);
   private readonly armSpeed = new Ramp();
-  private readonly wristSpeed = new Ramp();
+  private readonly toolSpeed = new Ramp();
   private grip = false;
 
   constructor(
-    robot: RobotDefinition,
+    private readonly robot: RobotDefinition,
     private readonly level: AssistLevel,
-  ) {
-    // The arm is the first joint that is not a jaw, the wrist the one after it.
-    const joints = robot.joints.filter((joint) => !robot.gripper.joints.includes(joint.id));
-    this.arm = joints[0]?.id;
-    this.wrist = joints[1]?.id;
-  }
+  ) {}
 
   update({ held, pressed }: PlayerInput, robot: RobotState, dt: number): RobotCommand {
     const pace = held.has('slow') ? SLOW_DRIVE : 1;
@@ -96,11 +92,12 @@ export class ArmDriver implements Driver {
     const byHand = this.level === 'hard';
     const pace = byHand && !held.has('slow') ? 1 : SLOW_ARM;
     const arm = this.armSpeed.towards(direction(held, 'arm-up', 'arm-down') * pace, dt);
-    const wristTarget = byHand ? direction(held, 'wrist-up', 'wrist-down') * pace : 0;
-    const wrist = this.wristSpeed.towards(wristTarget, dt);
-    const jog: Record<string, number> = {};
-    if (this.arm !== undefined && arm !== 0) jog[this.arm] = arm;
-    if (this.wrist !== undefined && wrist !== 0) jog[this.wrist] = wrist;
-    return jog;
+    const toolTarget = byHand ? direction(held, 'tool-up', 'tool-down') * pace : 0;
+    const tool = this.toolSpeed.towards(toolTarget, dt);
+    const [armKeys, toolKeys] = this.robot.keys.hand;
+    return {
+      ...(arm !== 0 && speeds(armKeys, arm)),
+      ...(tool !== 0 && speeds(toolKeys, tool)),
+    };
   }
 }

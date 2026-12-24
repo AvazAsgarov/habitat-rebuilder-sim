@@ -8,5 +8,5 @@ export default defineConfig({
   build: { target: 'es2022', chunkSizeWarningLimit: 1200 },
   // node_modules may be a link to a folder outside the project.
   server: { fs: { allow: ['.', realpathSync('node_modules')] } },
-  test: { include: ['src/**/*.test.ts', 'tests/**/*.test.ts'], testTimeout: 60_000 },
+  test: { include: ['{src,tests,tools}/**/*.test.ts'], testTimeout: 60_000 },
 });

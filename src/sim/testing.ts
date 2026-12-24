@@ -8,8 +8,9 @@ import {
   type Quat,
   type Vec2,
 } from '../shared/math';
-import type { PoseName } from '../robots/types';
-import type { Team } from '../spec/field';
+import { landingPoint } from '../robots/placing';
+import type { PoseName, RobotDefinition, TreeStep } from '../robots/types';
+import type { StartPose, Team } from '../spec/field';
 import { pieceHeight, type PieceKind } from '../spec/pieces';
 import { IDLE, type BodyRef, type PieceStart, type RobotCommand, type RobotState } from './types';
 import { PhysicsWorld } from './world';
@@ -101,10 +102,10 @@ export class Pilot {
     this.wait(0.2);
   }
 
-  /** Drives until the claw is above a spot on the floor, and corrects its direction on the way. */
+  /** Drives until the claw would come down on a spot, and corrects its direction on the way. */
   reach(spot: Vec2): void {
-    const { position, toolPoint } = this.robot;
-    this.approach(spot, Math.hypot(toolPoint[0] - position[0], toolPoint[2] - position[2]));
+    const { position, landing } = this.robot;
+    this.approach(spot, Math.hypot(landing[0] - position[0], landing[2] - position[2]));
   }
 
   /** Drives until the middle of the robot is over a spot on the floor. */
@@ -131,6 +132,18 @@ export class Pilot {
     this.wait(0.3);
   }
 
+  /** One step of a robot's recipe for a tree: the claw over the spot, then the keys. */
+  follow({ over, press }: TreeStep, spot: Vec2): void {
+    this.reach(spot);
+    for (const key of press) {
+      if (key === 'grip') this.setGrip(!this.grip);
+      else this.goTo(key);
+    }
+    if (over !== 'container') return;
+    this.drive(0.8, -0.4);
+    this.wait(0.3);
+  }
+
   private approach(spot: Vec2, ahead: number): void {
     for (const stopBefore of [0.15, 0]) {
       this.face(spot);
@@ -139,8 +152,11 @@ export class Pilot {
         const [x, , z] = rotate(rotation, [1, 0, 0]);
         const distance = (spot[0] - position[0]) * x + (spot[1] - position[2]) * z;
         const missing = distance - ahead - stopBefore;
-        if (Math.abs(missing) < 0.001 && Math.hypot(...velocity) < 0.01) return null;
-        return [clamp(1.6 * missing, -0.5, 0.5), 0];
+        const speed = velocity[0] * x + velocity[2] * z;
+        if (Math.abs(missing) < 0.0015 && Math.abs(speed) < 0.01) return null;
+        // Stops pushing a little early, and never pushes less than friction needs.
+        const error = missing - 0.06 * speed;
+        return [Math.sign(error) * clamp(0.05 + 1.4 * Math.abs(error), 0, 0.5), 0];
       });
     }
     this.wait(0.2);
@@ -159,4 +175,32 @@ export class Pilot {
       this.step(...powers);
     }
   }
+}
+
+/** What the robot does before its first way to the containers. */
+const tripOf = ({ recipe }: RobotDefinition): readonly TreeStep[] =>
+  recipe.slice(
+    0,
+    recipe.findIndex(({ over }) => over === 'container'),
+  );
+
+/** Room for one piece in front of the claw after the other. */
+const LOAD_STEP = 0.16;
+
+/** The pieces of one trip in a line in front of a robot, in the order in which it takes them. */
+export function loadAhead(robot: RobotDefinition, { x, z, heading }: StartPose): PieceStart[] {
+  return tripOf(robot).map(({ over }, i) => {
+    const ahead = landingPoint(robot)[0] + 0.03 + i * LOAD_STEP;
+    const [px, pz] = [x + ahead * Math.cos(heading), z - ahead * Math.sin(heading)];
+    return standing(over as PieceKind, px, pz);
+  });
+}
+
+/** Takes the pieces of `loadAhead`, aiming `miss` metres beside the middle of each. */
+export function collect(pilot: Pilot, robot: RobotDefinition, miss: Vec2 = [0, 0]): void {
+  pilot.goTo('carry');
+  tripOf(robot).forEach((step, id) => {
+    const [x, , z] = pilot.world.observe().pieces[id]!.position;
+    pilot.follow(step, [x + miss[0], z + miss[1]]);
+  });
 }

@@ -45,8 +45,8 @@ test('every key of the layout does what the plan says', () => {
     Digit6: 'pose:place-cone',
     KeyE: 'arm-up',
     KeyQ: 'arm-down',
-    KeyR: 'wrist-up',
-    KeyF: 'wrist-down',
+    KeyR: 'tool-up',
+    KeyF: 'tool-down',
   });
   // Camera, rescue and pause belong to the page.
   for (const code of ['KeyC', 'KeyT', 'Escape']) expect(KEYS[code]).toBeUndefined();
@@ -115,14 +115,14 @@ describe('arm and claw', () => {
   test('on hard there are no ready positions, the joints move by hand', () => {
     const player = keyboard('hard');
     expect(player.send(['pose:carry'], ['pose:carry']).pose).toBeNull();
-    expect(player.hold(1, 'arm-up', 'wrist-down').jog).toEqual({ arm: 1, wrist: -1 });
+    expect(player.hold(1, 'arm-up', 'tool-down').jog).toEqual({ arm: 1, wrist: -1 });
     expect(player.hold(1, 'arm-down', 'slow').jog.arm).toBeCloseTo(-0.35, 5);
     expect(player.hold(1).jog).toEqual({});
   });
 
   test('on easy and medium the arm height can be corrected slowly, the wrist stays level', () => {
     for (const level of ['easy', 'medium'] as const) {
-      const { jog } = keyboard(level).hold(1, 'arm-up', 'wrist-up');
+      const { jog } = keyboard(level).hold(1, 'arm-up', 'tool-up');
       expect(jog.arm).toBeCloseTo(0.35, 5);
       expect(jog.wrist).toBeUndefined();
     }

@@ -1,10 +1,10 @@
 /** The program on the robot: turns commands into motor orders. Knows nothing about the engine. */
 import { clamp } from '../../shared/math';
-import type { Joint, RobotDefinition } from '../../robots/types';
-import type { JointState, RobotCommand } from '../types';
+import { posePositions, type JointValues } from '../../robots/placing';
+import type { Joint, Pose, RobotDefinition } from '../../robots/types';
+import type { DriveOrder, JointState, RobotCommand } from '../types';
 import { ArmJoint, type ArmJointState, type Reading } from './arm-joint';
 import { clawTarget, reachOf, type ClawState } from './gripper';
-import { resolveLevels, type JointValues } from './kinematics';
 import { batteryCurrent, motorOrder, type MotorOrder } from './motor';
 
 /** What the controller needs from the robot's body. */
@@ -18,12 +18,16 @@ export interface RobotHardware {
 }
 
 interface OwnState {
+  /** The drive order of this step. */
+  drive: DriveOrder;
   /** Switched off at the end of the match: it stands still and holds what it holds. */
   off: boolean;
   /** Closed or open, as last commanded. */
   grip: boolean;
   /** How far each finger opens in the last requested pose. */
   open: number;
+  /** The rollers that turn in the last requested pose. */
+  rolls: NonNullable<Pose['rolls']>;
   claw: ClawState;
   /** Battery current of all motors; servos are not included. */
   current: number;
@@ -50,29 +54,29 @@ export class RobotController {
     const { start } = robot.poses;
     const { gripper, joints } = robot;
     this.fingers = joints.filter(({ id }) => gripper.joints.includes(id));
-    const fingerOpenings = Object.fromEntries(gripper.joints.map((id) => [id, start.open]));
-    const targets = { ...start.joints, ...fingerOpenings };
-    this.startJoints = resolveLevels(robot, targets);
+    this.startJoints = posePositions(robot, 'start');
     this.arms = new Map(
       joints
         .filter((joint) => !this.fingers.includes(joint))
         .map((joint) => [
           joint.id,
-          new ArmJoint(robot, joint, targets[joint.id] ?? 0, this.startJoints),
+          new ArmJoint(robot, joint, start.joints[joint.id] ?? 0, this.startJoints),
         ]),
     );
     this.fingerReach = Math.min(
       ...this.fingers.map(({ child, drive }) =>
         reachOf(
-          drive.type === 'servo' ? drive.strength : drive.motor.stallTorque,
+          drive.type === 'motor' ? drive.motor.stallTorque : drive.strength,
           robot.parts.find((part) => part.id === child)!.mass,
         ),
       ),
     );
     this.state = {
+      drive: { forward: 0, turn: 0 },
       off: false,
       grip: false,
       open: start.open,
+      rolls: {},
       claw: { position: start.open },
       current: 0,
     };
@@ -94,19 +98,24 @@ export class RobotController {
     if (command?.pose) {
       const pose = this.robot.poses[command.pose];
       state.open = pose.open;
+      state.rolls = pose.rolls ?? {};
       for (const [id, target] of Object.entries(pose.joints)) this.arms.get(id)?.goTo(target);
     }
     for (const [id, arm] of this.arms) {
-      arm.advance(command?.jog[id] ?? 0, dt);
+      arm.advance(command?.jog[id] || (command ? this.rolling(id) : 0), dt);
       const { order, current } = arm.control(
         this.hardware.joint(arm.joint),
-        this.levelOf(arm.joint),
+        this.leadOf(arm.joint),
         dt,
       );
       this.hardware.driveJoint(id, order);
       state.current += current;
     }
     this.squeeze(dt);
+  }
+
+  get driveOrder(): DriveOrder {
+    return this.state.drive;
   }
 
   get gripClosed(): boolean {
@@ -123,7 +132,7 @@ export class RobotController {
         const now = this.hardware.joint(joint);
         const arm = this.arms.get(joint.id);
         if (!arm) return [joint.id, { position: now.position, target: this.clawGoal }];
-        const target = arm.target(this.levelOf(joint).position);
+        const target = arm.target(this.leadOf(joint).position);
         return [joint.id, { position: arm.unwrap(now, target).position, target }];
       }),
     );
@@ -147,6 +156,7 @@ export class RobotController {
 
   /** Forward and turn mix to the power of the two sides; the wheels of a side share its motor. */
   private drive(forward: number, turn: number): void {
+    this.state.drive = { forward: clamp(forward, -1, 1), turn: clamp(turn, -1, 1) };
     const left = clamp(forward, -1, 1) - clamp(turn, -1, 1);
     const right = clamp(forward, -1, 1) + clamp(turn, -1, 1);
     const most = Math.max(1, Math.abs(left), Math.abs(right));
@@ -176,8 +186,16 @@ export class RobotController {
     for (const finger of this.fingers) this.hardware.pullJoint(finger.id, target);
   }
 
-  private levelOf(joint: Joint): Reading {
-    const other = this.robot.joints.find(({ id }) => id === joint.levels);
-    return other ? this.hardware.joint(other) : STILL;
+  /** Rollers pull only while the claw is closed around what they pull in. */
+  private rolling(id: string): number {
+    return this.state.grip ? (this.state.rolls[id] ?? 0) : 0;
+  }
+
+  /** What the joint it follows adds to a joint's own target. */
+  private leadOf({ follows }: Joint): Reading {
+    const other = this.robot.joints.find(({ id }) => id === follows?.joint);
+    if (!other || !follows) return STILL;
+    const { position, speed } = this.hardware.joint(other);
+    return { position: follows.ratio * position, speed: follows.ratio * speed };
   }
 }

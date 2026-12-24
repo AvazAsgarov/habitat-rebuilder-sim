@@ -1,6 +1,7 @@
 /** One robot in the world: its body, its program, and the rescue when it is stuck. */
 import { fromHeading, type Vec2, type Vec3 } from '../shared/math';
 import { getRobot } from '../robots';
+import { landingPoint } from '../robots/placing';
 import type { RobotDefinition, Wheel } from '../robots/types';
 import type { Team } from '../spec/field';
 import { convexHull } from './geometry';
@@ -10,7 +11,7 @@ import { RobotBodies } from './jolt/robot';
 import { bankOf, nearerBank, type Bank } from './rescue';
 import { RobotController, type ControllerState } from './robot/controller';
 import { corners } from './robot/kinematics';
-import { apply, inverse } from './transform';
+import { apply, inverse } from '../shared/transform';
 import type { RobotCommand, RobotStart, RobotState } from './types';
 
 const RIM_POINTS = 16;
@@ -24,13 +25,15 @@ export interface UnitState {
 export class RobotUnit {
   readonly team: Team;
   readonly body: RobotBodies;
-  readonly fingers: ReadonlySet<SimBody>;
+  /** The parts that close around a piece, and the direction in which each of them opens. */
+  readonly fingers: ReadonlyMap<SimBody, string>;
   /** Steps until a requested rescue is done. */
   rescueSteps: number | null = null;
   /** The bank it stood on last, before it began to climb the bumper. */
   bank: Bank;
   private readonly definition: RobotDefinition;
   private readonly controller: RobotController;
+  private readonly landing: Vec3;
   /** Outer points of each body in its own frame, in the order of `body.bodies`. */
   private readonly outlines: readonly (readonly Vec3[])[];
 
@@ -44,16 +47,17 @@ export class RobotUnit {
     const { parts, wheels, joints, gripper } = this.definition;
     this.body = new RobotBodies(engine, this.definition, start.team);
     this.controller = new RobotController(this.definition, this.body);
+    this.landing = landingPoint(this.definition);
     const { x, z, heading } = start.pose;
     this.body.place(
       { position: [x, 0, z], rotation: fromHeading(heading) },
       this.controller.startJoints,
     );
     this.bank = nearerBank(z);
-    this.fingers = new Set(
+    this.fingers = new Map(
       joints
         .filter(({ id }) => gripper.joints.includes(id))
-        .map((joint) => this.body.part(joint.child)),
+        .map(({ child, axis }) => [this.body.part(child), axis.join()]),
     );
     this.outlines = [
       ...parts.map((part) => part.colliders.flatMap(corners)),
@@ -104,10 +108,12 @@ export class RobotUnit {
       rotation,
       velocity: body.frame.velocityAt(position),
       yawRate: body.frame.spin[1],
+      drive: controller.driveOrder,
       joints: controller.joints(),
       gripClosed: controller.gripClosed,
       footprint: this.footprint(),
       toolPoint: apply(body.part(part).transform, toolPoint),
+      landing: apply(body.transform, this.landing),
       current: controller.amperes,
       rescueIn: rescueSteps === null ? null : rescueSteps / this.rate,
     };

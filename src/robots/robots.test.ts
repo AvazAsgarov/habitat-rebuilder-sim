@@ -19,7 +19,7 @@ test.each(ROBOTS)('$name refers only to parts and joints that exist', (robot) =>
   for (const joint of robot.joints) {
     expect(parts).toContain(joint.parent);
     expect(parts).toContain(joint.child);
-    if (joint.levels) expect(joints).toContain(joint.levels);
+    if (joint.follows) expect(joints).toContain(joint.follows.joint);
   }
   for (const id of robot.gripper.joints) expect(joints).toContain(id);
   for (const name of POSES) {

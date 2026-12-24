@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { getRobot } from '../robots';
+import { getRobot, ROBOTS } from '../robots';
 import { tiltAngle, type Vec2 } from '../shared/math';
 import { BUMPER, FIELD_SIZE } from '../spec/field';
 import { BLOCK } from '../spec/pieces';
@@ -10,10 +10,10 @@ import { PhysicsWorld } from './world';
 const X = -1;
 const Z = 0.8;
 const { wheels } = getRobot(ROBOT);
-const create = (pieces: readonly PieceStart[]) =>
+const create = (pieces: readonly PieceStart[], robotId = ROBOT) =>
   PhysicsWorld.create({
     pieces,
-    robots: [{ team: 'blue', robotId: ROBOT, pose: { x: X, z: Z, heading: 0 } }],
+    robots: [{ team: 'blue', robotId, pose: { x: X, z: Z, heading: 0 } }],
   });
 
 /** Runs and returns the highest speed any piece ever had. */
@@ -36,8 +36,12 @@ const starts: Record<string, readonly PieceStart[]> = {
   'lying under the frame': [lying('cone', X, Z, 0.031)],
 };
 
-test.each(Object.entries(starts))('starting with a piece %s does no harm', async (_, pieces) => {
-  const world = await create(pieces);
+const everyStart = ROBOTS.flatMap(({ id, name }) =>
+  Object.entries(starts).map(([place, pieces]) => ({ id, name, place, pieces })),
+);
+
+test.each(everyStart)('$name starts with a piece $place: no harm', async ({ id, pieces }) => {
+  const world = await create(pieces, id);
   expect(fastest(world, 2)).toBeLessThan(0.5);
   expect(tiltAngle(world.observe().robots[0]!.rotation)).toBeLessThan(0.2);
   run(world, 1, { ...IDLE, forward: -1 });

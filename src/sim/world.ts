@@ -4,7 +4,7 @@ import { BUMPER, type Team } from '../spec/field';
 import { convexHull } from './geometry';
 import { heldPieces } from './held';
 import type { SimBody } from './jolt/body';
-import { ContactWatcher } from './jolt/contacts';
+import { ContactWatcher, type SavedContacts } from './jolt/contacts';
 import { Engine, loadJolt, type JoltModule } from './jolt/engine';
 import { addField } from './jolt/field';
 import { addPiece, pieceOutline } from './jolt/pieces';
@@ -14,7 +14,7 @@ import { bendPaths, isTurning } from './jolt/turning';
 import { findRescuePlace, RESCUE_SECONDS } from './rescue';
 import { RobotUnit, type UnitState } from './robot-unit';
 import { isOutside, wayBack } from './stray';
-import { apply, compose, inverse } from './transform';
+import { apply, compose, inverse } from '../shared/transform';
 import type {
   BodyRef,
   ContactPair,
@@ -130,7 +130,7 @@ export class PhysicsWorld implements World {
       tick: this.tick,
       returned: this.returned,
       engine: new EngineSnapshot(this.engine),
-      touching: this.contacts.save(),
+      contacts: this.contacts.save(),
       robots: this.robots.map((robot) => robot.save()),
       release: () => {
         if (this.snapshots.delete(snapshot)) snapshot.engine.release();
@@ -146,7 +146,7 @@ export class PhysicsWorld implements World {
     snapshot.engine.restore();
     this.tick = snapshot.tick;
     this.returned = snapshot.returned;
-    this.contacts.load(snapshot.touching);
+    this.contacts.load(snapshot.contacts);
     this.robots.forEach((robot, i) => robot.load(snapshot.robots[i]!));
   }
 
@@ -241,7 +241,7 @@ export class PhysicsWorld implements World {
 interface Snapshot extends SavedWorld {
   readonly returned: number;
   readonly engine: EngineSnapshot;
-  readonly touching: ReadonlySet<number>;
+  readonly contacts: SavedContacts;
   readonly robots: readonly UnitState[];
 }
 

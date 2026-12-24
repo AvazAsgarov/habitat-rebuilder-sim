@@ -19,14 +19,33 @@ export interface ViewStats {
   readonly triangles: number;
 }
 
+/** What the menu hides of the picture, as shares of its width and height. */
+export interface Covered {
+  /** The panel at the left. */
+  readonly left: number;
+  /** The name plate at the bottom, beside the panel. */
+  readonly bottom: number;
+}
+
+export interface IdleOptions {
+  /** The robot stands in the middle of what is left free. Without it: the usual size of the menu. */
+  readonly covered?: Covered;
+  /** One still picture. Without it: what the system says about reduced motion. */
+  readonly calm?: boolean;
+}
+
 /** The 3D picture. It knows nothing about physics or rules, it only draws what it is given. */
 export interface GameView {
   /** Builds the pieces and robots of a match; replaces the previous ones. */
   load(setup: WorldSetup, player: Team): void;
   /** Latest positions. Drawing blends between the last two, so call it once per new frame. */
   push(scene: SceneFrame, status: SessionStatus, atMs: number): void;
-  /** Slow camera move over a filled field, behind the menu. */
-  showIdle(): void;
+  /**
+   * The scene behind the menu. The robot turns slowly and shows what it can do. Call it again for
+   * another robot, which takes no time once the menu has been open for a few seconds, or for
+   * another size of the menu.
+   */
+  showIdle(robotId: string, options?: IdleOptions): void;
   setOptions(options: ViewOptions): void;
   /** Draws one picture; call it from requestAnimationFrame. */
   render(nowMs: number): void;
