@@ -103,13 +103,14 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     stage.spoken,
   );
 
-  // The arrow keys swipe only while nothing has the focus: whoever walks through the page with the
-  // keyboard does not expect a robot to change under the button that he is about to press.
+  // The arrow keys swipe while the focus is on the plate or nowhere: whoever walks through the page
+  // with the keyboard does not expect a robot to change under the button that he is about to press.
   window.addEventListener('keydown', (event) => {
     const by = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     if (by === 0 || element.hidden || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.target instanceof Element && event.target.closest('input, button, [tabindex]'))
-      return;
+    const { target } = event;
+    const onControl = target instanceof Element && target.closest('input, button, [tabindex]');
+    if (onControl && !stage.element.contains(onControl)) return;
     event.preventDefault();
     stage.step(by);
   });
