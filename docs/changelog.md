@@ -18,7 +18,7 @@ Short drills that train one skill and show it as one number.
 - A drill ends with its number, its stars, your best run, what to do better and the next target.
 - A learning path of twelve steps, from the first block to a win against Champion. The home screen says what comes next, and `Enter` starts it. The page Path shows every step as a tree that grows. What you reached before counts, and nothing is locked.
 - The page Results shows the best run of every drill with its number and its stars.
-- The home screen shows matches on the left and drills on the right, with fewer words. Compare is on the page of the robot, and the robot of the bot is in the settings.
+- The home screen shows matches on the left and drills on the right. Compare is on the page of the robot, and the robot of the bot is in the settings.
 
 **For contributors**
 
