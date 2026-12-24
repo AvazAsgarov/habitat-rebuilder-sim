@@ -1,7 +1,7 @@
 /** The score on screen is late, but it never says anything that the referee did not say. */
 import { describe, expect, test } from 'vitest';
 import { Referee } from '../rules';
-import { scene, type Scene } from '../rules/testing/scene';
+import { DRIVES, scene, type Scene } from '../rules/testing/scene';
 import { createRandom, type Random } from '../shared/random';
 import type { WorldState } from '../sim/types';
 import { TEAMS, type Team } from '../spec/field';
@@ -9,7 +9,7 @@ import { Scoreboard } from './scoreboard';
 import type { Moment } from './types';
 
 const RATE = 120;
-const robots = (): Scene => scene().robot('blue', 12, 129).robot('red', 129, 129);
+const robots = (): Scene => scene().robot('blue', 12, 129, DRIVES).robot('red', 129, 129, DRIVES);
 
 /** Shows scenes to a scoreboard, step by step, and compares it with the referee's own count. */
 class Watcher {
