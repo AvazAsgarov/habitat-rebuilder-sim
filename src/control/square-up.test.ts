@@ -54,9 +54,9 @@ test('a robot along the bumper turns first and drives then, but the player decid
 });
 
 test.each(['calm', 'normal'] as const)(
-  'at %s pace W with a turn key frees it at the side wall',
+  'at %s pace W with a turn key frees a robot along the bumper',
   async (pace) => {
-    const pose = { x: -1.55, z: BUMPER.centerZ, heading: Math.PI };
+    const pose = { x: -0.9, z: BUMPER.centerZ, heading: 0 };
     const { world, state, order } = await place(ROBOTS[0]!, pace, pose);
     const isOff = () =>
       state().footprint.every(
@@ -65,7 +65,7 @@ test.each(['calm', 'normal'] as const)(
     const isAcross = () => Math.abs(Math.cos(headingOf(state().rotation))) < 0.3;
     let seconds = 0;
     for (; !isAcross() && seconds < 5; seconds += 1 / world.rate)
-      world.step({ blue: order('forward', 'right') });
+      world.step({ blue: order('forward', 'left') });
     for (; !isOff() && seconds < 8; seconds += 1 / world.rate)
       world.step({ blue: order('forward') });
     world.dispose();
