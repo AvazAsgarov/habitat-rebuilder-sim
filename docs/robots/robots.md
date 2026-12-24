@@ -13,7 +13,7 @@ Every size and every motor on this page is the one that the simulator uses. The 
 | Stops for one tree | 6 | 4 | 4 |
 | Keys for one tree, without driving | 18 | 16 | 10 |
 | Motors, servos | 3, 2 | 3, 2 | 4, 2 |
-| Size at the start: long x wide x high | 47 x 40 x 47 cm | 43 x 40 x 49 cm | 46 x 40 x 49 cm |
+| Size at the start: long x wide x high | 47 x 40 x 47 cm | 43 x 40 x 49 cm | 47 x 40 x 49 cm |
 | Mass (estimate) | 5.8 kg | 6.0 kg | 6.3 kg |
 
 The kit has 4 motors and 3 servos, and a robot has to start inside a cube of 50.8 cm. All three keep both limits.
@@ -43,7 +43,7 @@ A prediction is worth more when it is written down before the test. These are ou
 
 <!-- After measuring: one sentence for each robot, was the prediction right and why. -->
 
-The prediction for Roller Tube was made for another design. It had a roller in front and a gate at the bottom of the tube. While building it we saw that a roller in front does not fit into a container next to a tree, so now the tube comes down over a piece from above. In a simulator that costs a few lines. In the workshop it costs new metal.
+The prediction for Roller Tube was made for another design. It collected from the floor, with a roller ahead of the tube and a gate under it. While building it we saw that such a roller does not fit into a container next to a tree, so now the tube comes down over a piece from above. In a simulator that costs a few lines. In the workshop it costs new metal.
 
 ## The shared chassis
 
@@ -97,7 +97,7 @@ One arm swings over the front of the robot. A servo in the wrist turns against t
 
 - **One piece per trip.** Three pieces are three trips over the bumper and back, whatever the driver does.
 - **Its trees are crooked.** The end of a turning arm moves on a circle. At the height of the second block it is 7 mm further forward than on the floor, and at the height of the cone 16 mm. Such a tree still stands. For a straight one, back up a centimetre before you place the cone.
-- **Good in narrow places.** The claw is small and reaches every spot in a container. It sets a second tree next to the first without touching it.
+- **Good in narrow places.** The claw is small and reaches every spot in a container.
 
 ## The lift of Tree Lifter and Roller Tube
 
@@ -148,18 +148,20 @@ The lift carries a tall claw. It does not carry pieces one by one: it stacks the
 - **It stacks in the nursery, and nobody has said yet that this is allowed.** The official text allows any order, but does not mention stacking there. The simulator allows it, see [reading 9](../competition/rule-interpretations.md). If the answer is no, this robot has to bring one piece at a time, and its whole advantage is gone. **Ask the organisers before you build it.** Roller Tube stacks in the nursery too, but inside its tube, and never sets the stack down there. That is closer to plain collecting. Still, ask about both.
 - **Two exact stops in the nursery.** The base of a cone is 7 mm smaller than a block all around. Come down further beside the middle than that, and the cone hangs over the edge.
 - **A tall load.** A whole tree is 20 cm tall and weighs 8 grams. Drive it like a tray full of glasses, above all in turns.
-- **Only one placement.** Every placement in a container can cost 20 points for each touch. This robot does one for a whole tree instead of three, and it can set a second tree next to the first.
+- **Only one placement.** Every placement in a container can cost 20 points for each touch. This robot does one for a whole tree instead of three.
 
 ## Roller Tube
 
-The lift carries an upright tube that is open at the bottom. Two soft rollers at its mouth turn against each other and pull pieces in from below. When they stop, they lie under the lowest piece and carry everything above it.
+The lift carries an upright tube that is open at the bottom. Two soft rollers at its mouth, one in front and one behind, turn against each other and pull pieces in from below. When they stop, they lie under the lowest piece and carry everything above it.
 
 | Part | Value |
 |---|---|
-| Tube | Eight posts, 82 mm wide inside (a block has 76 mm), so the driver sees what is in it. At the bottom the posts bend outwards and lead a piece in. At the top they lean inwards and hold the tip of the cone in the middle |
+| Tube | Eight posts, 82 mm wide inside (a block has 76 mm), so the driver sees what is in it. At the bottom the six posts beside the rollers bend outwards and lead a piece in. At the top they lean inwards and hold the tip of the cone in the middle |
 | Rollers | 1 inch soft grip wheels in a row, 40 mm long, driven by one Core Hex motor. They turn by themselves while the tube is down and closed. On the Hard level `R` and `F` turn them in and out |
 | Force | The program limits the motor to 8 N at the edge of a roller. With full power it would press more than 100 N against a jammed piece |
-| Roller arms | A rubber band pulls each one in with 1.5 N, so it gives way to a piece. A servo on each side opens it |
+| Roller arms | Two plates on each roller, 7.5 mm wide, so that they stay clear of the blocks in the tube. A rubber band pulls each arm in with 1.5 N, so it gives way to a piece. A servo opens it, 42.5 mm from the middle: just enough to let a whole tree go |
+
+**Why in front and behind?** Our first version had the rollers left and right. With open arms the hand was 14.9 cm wide, and it hit the first tree or the wall when it set a second one beside it. Turned by a quarter, the same parts are 11 cm wide, and nothing is in their way.
 
 **How it builds a tree**
 
@@ -175,11 +177,11 @@ The lift carries an upright tube that is open at the bottom. Two soft rollers at
 - **The cone goes in first.** Pieces come in from below, so what goes in first ends up on top.
 - **It cannot count.** Nothing stops a fourth piece, and the referee takes 300 points for it.
 - **Everything comes out at once.** When the rollers open, the whole load goes.
-- **Wide elbows.** With open rollers the hand is 15 cm wide. Between a tree in its usual place and the wall there are only about 14 cm, so a second tree in the same container often goes wrong. Give each of the four containers one tree first.
 - **All four motors are in use.** There is no motor port left for another idea.
 
 ## Shared limits
 
+- Two trees fit into one container, 5.5 cm left and right of its middle. All three robots build the second one in our tests without touching the first. So do not put the first tree in the middle.
 - Servos run at 5 V from the Control Hub: about 1.1 N.m, and 0.165 s for 60 degrees (estimate).
 - The battery's fuse allows 20 A for long, and two stalled drive motors already take 17 A. The simulator computes the current, but its fuse never blows. A real one does.
 - Friction, foam and masses are estimates until someone measures the real parts. [The physics notes](../design/physics-notes.md) list every known difference.
