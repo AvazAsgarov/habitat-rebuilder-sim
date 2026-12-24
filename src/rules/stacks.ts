@@ -13,14 +13,18 @@ export interface Stack {
 const levels = (stack: Stack): number =>
   1 + Number(stack.second !== null) + Number(stack.cone !== null);
 
-/** The stacks that earn points: at most two per container, the highest ones. */
+/**
+ * The stacks that earn points: at most two per container, the highest ones. What the own robot has
+ * not let go of does not stand by itself yet. A robot that only touches a piece changes nothing.
+ */
 export function countedStacks(
   view: StateView,
   container: number,
   inside: readonly number[],
+  grasped: ReadonlySet<number>,
 ): Stack[] {
   const used = new Set<number>();
-  const released = (id: number): boolean => !view.onRobot.blue.has(id) && !view.onRobot.red.has(id);
+  const released = (id: number): boolean => !grasped.has(id);
 
   /** The released, upright piece of this kind that stands on the given block. */
   const takeFrom = (lower: number, kind: 'block' | 'cone'): number | null => {

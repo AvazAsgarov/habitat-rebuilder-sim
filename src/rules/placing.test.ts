@@ -35,9 +35,25 @@ test('a block above the container floor that does not touch it earns nothing', (
   expect(rules(falling)).toEqual([]);
 });
 
-test('a block the robot still touches is not placed', () => {
-  const gripped = scene().block(1).inContainer('blue', 0);
-  expect(rules(gripped.touch('robot:blue:mechanism', 'piece:1'))).toEqual([]);
+test('a block that the closed hand still holds is not placed, one it only touches is', () => {
+  const placed = () => scene().block(1).inContainer('blue', 0);
+  expect(rules(placed().grip('blue', 1))).toEqual([]);
+  expect(rules(placed().touch('robot:blue:mechanism', 'piece:1'))).toEqual(['S-BLOCK1']);
+});
+
+test('a tree that stands by itself counts, also when a robot brushes it', () => {
+  for (const team of ['blue', 'red'] as const) {
+    for (const id of [1, 2, 3]) {
+      const brushed = tree().robot(team, 20, 20).touch(`robot:${team}:mechanism`, `piece:${id}`);
+      expect(judge(brushed)).toMatchObject({ earned: 140, endPenalties: 0 });
+    }
+  }
+});
+
+test("the opponent's hand around a standing tree takes no points away", () => {
+  expect(judge(tree().grip('red', 3)).total).toBe(140);
+  const lifted = tree().part('piece:2', 'piece:3').move(3, [0, 0.05, 0]).grip('red', 3);
+  expect(judge(lifted).total).toBe(40);
 });
 
 test('a second block on the first earns 30 more', () => {
@@ -87,7 +103,7 @@ test('a cone must stand on its base', () => {
 });
 
 test('a cone still in the claw earns nothing, the blocks below it do', () => {
-  const score = judge(tree().touch('piece:3', 'robot:blue:mechanism'));
+  const score = judge(tree().grip('blue', 3));
   expect(score).toMatchObject({ earned: 40, endPenalties: 0, trees: 0 });
 });
 

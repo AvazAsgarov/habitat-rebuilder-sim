@@ -2,6 +2,7 @@
 import { CONTAINER_SPOTS, type Team } from '../spec/field';
 import type { RuleId, TreeValue } from '../spec/rules';
 import { ruleEvent } from './event';
+import { graspedBy } from './hands';
 import { containerOf, heldByAny, looseOn } from './places';
 import { countedStacks } from './stacks';
 import type { StateView } from './state-view';
@@ -14,6 +15,7 @@ export function judgeFinalState(view: StateView, team: Team, treeValue: TreeValu
     items.push(ruleEvent(view, rule, team, pieces));
   };
   const held = heldByAny(view);
+  const grasped = graspedBy(view, team);
 
   CONTAINER_SPOTS.forEach((spot, container) => {
     if (spot.team !== team) return;
@@ -21,7 +23,7 @@ export function judgeFinalState(view: StateView, team: Team, treeValue: TreeValu
       .filter((piece) => containerOf(view, piece) === container)
       .map((piece) => piece.id);
 
-    for (const { first, second, cone } of countedStacks(view, container, inside)) {
+    for (const { first, second, cone } of countedStacks(view, container, inside, grasped)) {
       count('S-BLOCK1', first);
       if (second === null) continue;
       count('S-BLOCK2', second);
