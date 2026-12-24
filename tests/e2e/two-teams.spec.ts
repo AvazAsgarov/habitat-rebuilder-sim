@@ -197,7 +197,9 @@ test('from above, the hint stands beside the field, and goes back with the next 
   const middle = (await boxOf(hint)).x;
   for (const name of ['Behind', 'Above']) {
     await page.keyboard.press('KeyC');
-    await expect(page.getByText(/^Camera:/)).toHaveText(`Camera: ${name}`);
+    await expect(page.getByLabel('Match display').getByText(/^Camera:/)).toHaveText(
+      `Camera: ${name}`,
+    );
   }
   await expect.poll(async () => (await boxOf(hint)).x).toBeLessThan(middle);
   const beside = await boxOf(hint);
