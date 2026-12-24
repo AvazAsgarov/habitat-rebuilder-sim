@@ -63,7 +63,6 @@ A fourth cause was real and not the engine's: one stiff finger cannot hold two b
 | A contact that would push a piece through the thing it touches is left out for one step | About once in 100,000 contacts the engine takes the opposite direction. Of 2160 cones that fell over, 4 went through the mat | None that a player can see. Now it is 0 of 9360 |
 | A piece that gets out of the field is put back at the nearest free place. A fallen cone stays fallen | Nobody can fetch it during a match | Rare. The simulator counts how often it happens |
 | No fuse, no weak battery, no drag in chain and axles | Their values are not known for this kit | A real robot is a little slower, and long pushing can blow its fuse |
-| A parked lift trembles by 0.3 degrees | The bars that follow it overshoot a little in every step | Tree Lifter and Roller Tube creep by 5 to 35 mm in a minute. To be fixed |
 
 ## Measured in the finished simulator
 
