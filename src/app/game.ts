@@ -198,6 +198,8 @@ export class Game implements UiActions {
       this.results = saveResult(result, new Date(), this.results);
       this.screen = 'result';
       this.ui.showResult(result, best, isSaved(this.results[0]!));
+    } else if (message.isBehind) {
+      this.ask();
     }
   }
 
@@ -213,13 +215,16 @@ export class Game implements UiActions {
     this.worker.postMessage(message);
   }
 
+  /** One input at a time. On a slow computer the match then runs late, but the keys never do. */
+  private ask(): void {
+    if (this.screen !== 'match' || this.waiting) return;
+    this.waiting = true;
+    this.send({ type: 'input', held: this.keys.held(), pressed: this.keys.takePressed() });
+  }
+
   private readonly draw = (nowMs: number): void => {
     requestAnimationFrame(this.draw);
-    // One input at a time. On a slow computer the match then runs late, but the keys never do.
-    if (this.screen === 'match' && !this.waiting) {
-      this.waiting = true;
-      this.send({ type: 'input', held: this.keys.held(), pressed: this.keys.takePressed() });
-    }
+    this.ask();
     this.view.render(nowMs);
   };
 }
