@@ -3,7 +3,7 @@ import { otherTeam, sideOf, type FloorRect, type Team } from '../../spec/field';
 import { ruleEvent } from '../event';
 import { CROSS_BACK, CROSS_DEEPER, CROSS_TOLERANCE, CROSS_WAY_BACK, TURNS_ABOUT } from '../limits';
 import { grow, overlaps } from '../zones';
-import { drives, isIdle, isTouched } from './encounter';
+import { drives, isIdle, isShoved, isTouched } from './encounter';
 import type { PlayRule } from './types';
 
 /** A robot crosses when it is this far in. */
@@ -44,7 +44,9 @@ export function crossRule(): PlayRule {
     }
     // In doubt a robot that is touched gets a chance to show where it wants to go.
     const isMoved = isTouched(encounter) && !(memory.excused && drives(encounter, robot.team));
-    if (isMoved || isIdle(encounter, robot.team)) memory.excused = { since: time, depth };
+    if (isMoved || isShoved(encounter, robot.team) || isIdle(encounter, robot.team)) {
+      memory.excused = { since: time, depth };
+    }
     const { excused } = memory;
     const isOnItsWay =
       excused !== null &&
