@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
-import { version } from '../../../package.json';
 import { MODES } from '../../modes';
 import { DEFAULT_SETTINGS, type BestRun } from '../../progress';
 import type { SavedResult } from '../../progress/types';
+import { EDITION } from '../../replay';
 import { bestLine } from './best-line';
 
 const settings = { ...DEFAULT_SETTINGS, robotId: 'class-bot-plus' };
@@ -14,7 +14,8 @@ const result = (modeId: string, total: number, change: Partial<SavedResult> = {}
 });
 const run: BestRun = {
   ...{ modeId: 'ramp-run', robotId: 'class-bot-plus', pace: 'full', level: 'hard', value: 9.7 },
-  ...{ better: 'lower', stars: 3, mostStars: 3, date: '2027-01-02T10:00:00.000Z', version },
+  ...{ better: 'lower', stars: 3, mostStars: 3, date: '2027-01-02T10:00:00.000Z' },
+  ...{ version: '0.4.0', edition: EDITION },
 };
 const line = (modeId: string, results: SavedResult[] = [], runs: BestRun[] = []) =>
   bestLine(

@@ -1,11 +1,10 @@
 import { beforeAll, describe, expect, test } from 'vitest';
-import { version } from '../../package.json';
 import { ROBOTS } from '../robots';
 import { createRandom } from '../shared/random';
 import { createWorld } from '../sim';
 import { IDLE } from '../sim/types';
 import { START_POSES } from '../spec/field';
-import { packTrack, Recorder, unpackTrack, type Track } from './index';
+import { EDITION, packTrack, Recorder, unpackTrack, type Track } from './index';
 
 const SECONDS = 20;
 
@@ -89,8 +88,8 @@ describe.each(ROBOTS.map(({ id }) => id))('%s', (robotId) => {
     expect((driven.track.samples.length * 60) / SECONDS).toBeLessThan(80_000);
   });
 
-  test('says which robot and which version of the simulator drove', () => {
-    expect(driven.track).toMatchObject({ robotId, version, seconds: SECONDS });
+  test('says which robot drove, and with which runs it can be compared', () => {
+    expect(driven.track).toMatchObject({ robotId, edition: EDITION, seconds: SECONDS });
   });
 
   test('before the start and after the end the robot stands still', () => {

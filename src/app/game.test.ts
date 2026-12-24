@@ -3,6 +3,7 @@ import { PAGE_KEYS } from '../control';
 import { version } from '../../package.json';
 import type { DrillResult, MatchResult } from '../modes/types';
 import { DEFAULT_SETTINGS, loadResults, loadSettings, saveResult } from '../progress';
+import { EDITION } from '../replay';
 import { ROBOTS } from '../robots';
 import type { AboutResult as About, UiActions } from '../ui/types';
 import { Game } from './game';
@@ -205,7 +206,7 @@ test('the result knows what was there before it, so it can tell what is new', ()
 });
 
 describe('the best run of a drill', () => {
-  const track = { robotId: first, seconds: 10, version, samples: 'x' };
+  const track = { robotId: first, seconds: 10, edition: EDITION, samples: 'x' };
   const drill: DrillResult = { value: 10, because: '', stars: 2, steps: [1, 2], track };
   const RUNS = 'habitat-rebuilder:best-runs';
 
@@ -229,9 +230,12 @@ describe('the best run of a drill', () => {
     expect(ghostIn('ramp-run')).toEqual(track);
   });
 
-  test('of another version is shown, but does not race against this one', () => {
+  test('from before the physics changed is shown, but does not race against today', () => {
     finishMatch(0, { modeId: 'ramp-run', drill });
-    const old = stored.get(RUNS)!.replaceAll(version, '0.0.1');
+    const old = stored
+      .get(RUNS)!
+      .replaceAll(version, '0.0.1')
+      .replaceAll(`"edition":${EDITION}`, `"edition":${EDITION - 1}`);
     stored.set(RUNS, old);
     window.dispatchEvent(Object.assign(new Event('storage'), { key: RUNS }));
     finishMatch(0, { modeId: 'ramp-run', drill: { ...drill, value: 20 } });

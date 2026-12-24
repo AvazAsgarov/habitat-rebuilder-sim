@@ -1,19 +1,17 @@
 /** The way one robot drove: recorded once, stored as text, and shown again beside the next run. */
-import manifest from '../../package.json' with { type: 'json' };
 import { getRobot, ROBOTS } from '../robots';
 import type { RobotDefinition } from '../robots/types';
 import { clamp, type Quat, type Transform } from '../shared/math';
 import { compose, inverse } from '../shared/transform';
+import { EDITION } from './edition';
 import { fromText, toText } from './packing';
-
-const { version } = manifest;
 
 export interface Track {
   readonly robotId: string;
   /** Length of the run. */
   readonly seconds: number;
-  /** Version of the simulator that recorded it: another physics is another race. */
-  readonly version: string;
+  /** See EDITION. */
+  readonly edition: number;
   /** Positions of all parts of the robot, several times a second, packed as text. */
   readonly samples: string;
 }
@@ -51,7 +49,7 @@ export function packTrack(robotId: string, run: Run): Track {
     const pose = run.poseAt(Math.min(i / SAMPLES_PER_SECOND, seconds));
     samples.push(rounded(pose, parents, samples.at(-1)));
   }
-  return { robotId, seconds, version, samples: toText(samples) };
+  return { robotId, seconds, edition: EDITION, samples: toText(samples) };
 }
 
 /** The run of a stored track, or null when it is broken, foreign, or of a robot that has changed. */

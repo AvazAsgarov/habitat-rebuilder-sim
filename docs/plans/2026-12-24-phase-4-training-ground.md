@@ -43,7 +43,7 @@ The learner beat a Rookie in 47 of 48 runs, and a Regular in 2 of 18. Against a 
 | Do the pieces lie the same way every time? | No, randomly as in a match | Choosing the next piece is half of the skill |
 | Why does the nursery rush have no ghost? | The other robot is there already | Three robots in one nursery are too many to look at |
 | Which best runs are compared? | The same drill, robot and robot speed, whatever the level of help or the rival | These three change the time. The rival only decides how long a student has |
-| What happens to best runs of an older version? | They stay visible and say so, until the first run of this version that counts | Another physics is another race |
+| What happens to best runs of an older version? | They stay the ones to beat. Only when the physics or a course has changed, the first new run that counts takes their place | Another physics is another race, a new menu is not |
 | How are stars given? | From fixed targets per drill and robot, set with the autopilot: one star a learner reaches, three only with practice | Targets that nobody measured are guesses |
 | At which speed are the stars measured? | Calm | Easy starts with it, and three stars have to be possible there. Whoever drives at Normal or Full gets the stars of the ramp run sooner |
 | How does a player know that a step is done? | It follows from the saved results and best runs. Nothing else is stored. The result compares the path before and after, and says so at once | Whoever played before there was a path finds what was already reached |
@@ -114,3 +114,4 @@ Fixed before the work is split, in `src/modes/drill.ts`, `src/modes/types.ts`, `
 | Changing the robot | Best value, ghost and targets belong to that robot |
 | Dropping the last piece of a drill | The drill says so and offers a restart instead of waiting forever |
 | A new version changes the physics | Old best runs say which version they come from |
+| A new version changes only the menus | All best runs and ghosts stay |

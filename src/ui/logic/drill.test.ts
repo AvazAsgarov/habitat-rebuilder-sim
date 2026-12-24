@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { version } from '../../../package.json';
 import { MODES, type ModeDefinition } from '../../modes';
+import { EDITION } from '../../replay';
 import { ROBOTS } from '../../robots';
 import {
   bestText,
@@ -66,7 +66,7 @@ test('the gap to the best run has a side and a size', () => {
 });
 
 describe('a finished run', () => {
-  const best = (value: number) => ({ value, version });
+  const best = (value: number) => ({ value, version: '0.4.0', edition: EDITION });
 
   test('is compared with the numbers that the player sees', () => {
     expect(compareRuns(9.741, best(10.12), TIME)).toEqual({
@@ -107,8 +107,8 @@ describe('a finished run', () => {
     });
   });
 
-  test('is not measured against an older version, where the robots drove differently', () => {
-    const old = { value: 8, version: '0.0.1' };
+  test('is not measured against a version in which the robots drove differently', () => {
+    const old = { value: 8, version: '0.0.1', edition: EDITION - 1 };
     expect(compareRuns(9.7, old, TIME)).toEqual({
       isBest: false,
       text: 'Your best in version 0.0.1 was 8.00 s.',

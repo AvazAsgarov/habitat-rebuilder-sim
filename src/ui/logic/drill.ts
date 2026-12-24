@@ -57,9 +57,9 @@ export function runFacts(
   ];
 }
 
-type Best = Pick<BestRun, 'value' | 'version'>;
+type Best = Pick<BestRun, 'value' | 'version' | 'edition'>;
 
-/** "Best 9.82 s". An older version drove differently, so its best is only a memory. */
+/** "Best 9.82 s". When the robots drove differently then, it is only a memory. */
 export function bestText(best: Best, { unit }: Measure): string {
   const value = `${formatMeasure(best.value, unit)} ${unit}`;
   return isOutdated(best) ? `${value} in version ${best.version}` : `Best ${value}`;
@@ -80,7 +80,7 @@ export function compareRuns(value: number | null, best: Best, measure: Measure):
   const { unit, better } = measure;
   const old = `${formatMeasure(best.value, unit)} ${unit}`;
   if (isOutdated(best)) {
-    // The first run of this version that counts takes its place, better or not.
+    // The first run of today that counts takes its place, better or not.
     const text = `Your best in version ${best.version} was ${old}.`;
     return { isBest: false, text, toBeat: value ?? best.value };
   }
