@@ -1,5 +1,6 @@
 import { MATCH_SECONDS } from '../../spec/rules';
 import { degrees } from '../../spec/units';
+import type { TreePlace } from './places';
 
 /** How carefully an automatic player drives. A robot of an easy level can take more or less care. */
 export interface Care {
@@ -23,6 +24,8 @@ export interface AutopilotOptions {
   /** Length of the match, so that it can stop in time. */
   readonly seconds: number;
   readonly care: Care;
+  /** Where the trees go, one after the other. Missing: into all containers of the team. */
+  readonly places?: readonly TreePlace[];
 }
 
 export type Skill = Pick<AutopilotOptions, 'aim' | 'pause'>;

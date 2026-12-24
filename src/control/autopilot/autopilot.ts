@@ -60,7 +60,7 @@ export class Autopilot {
     const { player } = this;
     yield* pressAll(player, ['carry']);
     const spoiled = new Set<number>();
-    for (const place of treePlaces(player.team)) {
+    for (const place of player.options.places ?? treePlaces(player.team)) {
       if (spoiled.has(place.container)) continue;
       const result = yield* this.build(place);
       if (result === 'no time') break;
