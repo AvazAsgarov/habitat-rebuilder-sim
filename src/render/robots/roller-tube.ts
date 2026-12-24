@@ -238,5 +238,5 @@ export const buildRollerTube: RobotBuilder = (robot, team) => ({
       ]),
     ),
   },
-  wheels: drawWheels(robot),
+  wheels: drawWheels(robot, team),
 });

@@ -1,12 +1,28 @@
 /** Grip wheel and omni wheel. Sizes: docs/robots/rev-kit.md. */
 import type { Wheel } from '../../robots/types';
 import { fromAxisAngle } from '../../shared/math';
-import { CHARCOAL, HOLE, NYLON, STEEL, TIRE } from '../shade/palette';
+import type { Team } from '../../spec/field';
+import { CHARCOAL, HOLE, NYLON, STEEL, TEAM_COLOR, TIRE } from '../shade/palette';
 import { circle, type Finish, type Outline, type Sculpt } from '../shade/sculpt';
 import { bolt, holes } from './kit';
 
+export interface Hub {
+  readonly plastic: Finish;
+  /** The same at the bottom of a recess, where less light arrives. */
+  readonly deep: Finish;
+}
+const WHITE_HUB: Hub = { plastic: NYLON, deep: { color: 0xd0d0cb, roughness: 0.55 } };
+/** The red team paints its hubs. White against dark is easy to tell without seeing red. */
+const HUB: Record<Team, Hub> = {
+  blue: WHITE_HUB,
+  red: {
+    plastic: { color: TEAM_COLOR.red, roughness: 0.45 },
+    deep: { color: 0xa8181e, roughness: 0.5 },
+  },
+};
+
 /** 90 mm grip wheel, axis along z. White six-spoke hub, so that its turning is easy to see. */
-export function gripWheel(s: Sculpt, radius: number, width: number): void {
+export function gripWheel(s: Sculpt, radius: number, width: number, hub = WHITE_HUB): void {
   const w = width / 2;
   const rim = radius - 0.0068;
   s.within([0, 0, 0], fromAxisAngle([1, 0, 0], Math.PI / 2), () => {
@@ -28,7 +44,7 @@ export function gripWheel(s: Sculpt, radius: number, width: number): void {
       44,
       0.5,
     );
-    s.finish(NYLON).lathe(
+    s.finish(hub.plastic).lathe(
       [
         [rim - 0.0034, w - 0.0014],
         [rim - 0.0034, -w + 0.0014],
@@ -60,7 +76,7 @@ export function gripWheel(s: Sculpt, radius: number, width: number): void {
   }
   const inner = 0.0105;
   const length = rim - 0.0022 - inner;
-  s.finish(NYLON);
+  s.finish(hub.plastic);
   for (let i = 0; i < 6; i++) {
     s.within([0, 0, 0], fromAxisAngle([0, 0, 1], (i / 6) * 2 * Math.PI), () => {
       for (const side of [-1, 1]) {
@@ -88,8 +104,6 @@ export function gripWheel(s: Sculpt, radius: number, width: number): void {
 
 /** Soft plastic of an omni wheel's rollers, a little smoother than a tyre. */
 const ROLLER: Finish = { color: 0x2b2c2f, roughness: 0.6 };
-/** Nylon at the bottom of a recess, where less light arrives. */
-const NYLON_DEEP: Finish = { color: 0xd0d0cb, roughness: 0.55 };
 
 /** A strip between two outlines with the same number of points, at two heights along z. */
 function band(
@@ -125,7 +139,7 @@ function band(
  * closed nylon hub. Shape and sizes are measured in REV's drawing of part REV-41-1190; the depth of
  * the recesses is estimated from the pictures in REV's Class Bot guide.
  */
-export function omniWheel(s: Sculpt, radius: number, width: number): void {
+export function omniWheel(s: Sculpt, radius: number, width: number, hub = WHITE_HUB): void {
   const count = 9;
   const step = (2 * Math.PI) / count;
   /** Largest radius of a roller, and how far its axis is from the wheel's centre. */
@@ -199,14 +213,14 @@ export function omniWheel(s: Sculpt, radius: number, width: number): void {
         turned(angle, 0.0274 + 0.0007 * share ** 2 - inset, share * (0.0102 - inset * 0.36)),
       ),
     );
-  s.finish(NYLON).prism(rim, face * 2, { holes: [dish(0), ...hollow(0)], solid: false });
+  s.finish(hub.plastic).prism(rim, face * 2, { holes: [dish(0), ...hollow(0)], solid: false });
   const bend = width * 0.185;
   thick.forEach((outline, i) => {
     s.prism(outline, bend * 2, { solid: false });
     for (const side of [-1, 1]) band(s, outline, side * bend, thin[i]!, side * face);
   });
   for (const side of [-1, 1]) band(s, dish(0), side * face, dish(0.0007), side * web, 'in');
-  s.finish(NYLON_DEEP).prism(circle(0.0304, 36), web * 2, { solid: false });
+  s.finish(hub.deep).prism(circle(0.0304, 36), web * 2, { solid: false });
   s.solid([0.042, 0.042, web * 2]);
   for (const outline of hollow(0.0001)) s.prism(outline, face * 1.3, { solid: false });
 
@@ -245,20 +259,20 @@ export function omniWheel(s: Sculpt, radius: number, width: number): void {
     ];
   });
   const edge = 0.0004;
-  s.finish(NYLON).prism(tubes(edge), face * 2, { holes: pockets, solid: false });
+  s.finish(hub.plastic).prism(tubes(edge), face * 2, { holes: pockets, solid: false });
   band(s, tubes(0), edge - face, tubes(0), face - edge);
   for (const side of [-1, 1]) band(s, tubes(0), side * (face - edge), tubes(edge), side * face);
   s.solid([0.03, 0.03, face * 2]);
   holes(s, [...inner, ...corners, ...between], face * 2, 0.0017);
 
   // Only the collar around the shaft is as wide as the whole wheel.
-  s.finish(NYLON).cylinder(0.00445, width - 0.0004, [0, 0, 0], 'z', 18, 0.0003);
+  s.finish(hub.plastic).cylinder(0.00445, width - 0.0004, [0, 0, 0], 'z', 18, 0.0003);
   s.finish(STEEL).prism(circle(0.0031, 6), width - 0.0001, { solid: false });
 }
 
 /** The wheel that a definition asks for, with its outside away from the robot. */
-export function wheelLook(s: Sculpt, { type, side, radius, width }: Wheel): void {
+export function wheelLook(s: Sculpt, { type, side, radius, width }: Wheel, team: Team): void {
   s.within([0, 0, 0], side === 'left' ? fromAxisAngle([0, 1, 0], Math.PI) : null, () => {
-    (type === 'omni' ? omniWheel : gripWheel)(s, radius, width);
+    (type === 'omni' ? omniWheel : gripWheel)(s, radius, width, HUB[team]);
   });
 }

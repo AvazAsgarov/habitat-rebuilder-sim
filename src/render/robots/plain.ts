@@ -36,5 +36,5 @@ export const buildPlain: RobotBuilder = (robot, team) => ({
   parts: Object.fromEntries(
     robot.parts.map((part, index) => [part.id, () => plain(part, index === 0 ? team : null)]),
   ),
-  wheels: drawWheels(robot),
+  wheels: drawWheels(robot, team),
 });

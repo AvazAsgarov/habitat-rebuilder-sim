@@ -221,5 +221,5 @@ export const buildClassBotPlus: RobotBuilder = (robot, team) => ({
     'jaw-left': () => jaw(robot, 'jaw-left'),
     'jaw-right': () => jaw(robot, 'jaw-right'),
   },
-  wheels: drawWheels(robot),
+  wheels: drawWheels(robot, team),
 });
