@@ -204,12 +204,12 @@ export const SCENES: Readonly<Record<string, Take>> = {
   /** Both robots pass the camera, left and right, on the way to the containers. */
   passing: {
     game: DUEL,
-    from: { place: 'bumper', plus: -0.9 },
+    from: { place: 'bumper', team: 'red', plus: -1.3 },
     seconds: 1.9,
     labels: false,
     camera: move(
-      { eye: [0, 0.2, 1.62], at: [0, 0.2, -0.6], fov: 54 },
-      { eye: [0, 0.2, 1.3], at: [0, 0.2, -0.9], fov: 54 },
+      { eye: [0.1, 0.2, 1.77], at: [0.1, 0.18, -0.6], fov: 52 },
+      { eye: [0.1, 0.22, 1.5], at: [0.1, 0.18, -0.9], fov: 52 },
       ...([0, 1.9, linear] as const),
     ),
   },
@@ -278,14 +278,14 @@ export const SCENES: Readonly<Record<string, Take>> = {
   duel: {
     game: DUEL,
     from: { rule: 'S-TREE', plus: -2.6 },
-    seconds: 4.6,
+    seconds: 5.4,
     exposures: 12,
     display: true,
     css: ONLY_NEWS,
     camera: move(
-      { eye: [0, 0.44, 0.52], at: [0, 0.2, -1.4], fov: 45 },
-      { eye: [0, 0.42, 0.36], at: [0, 0.2, -1.4], fov: 45 },
-      ...([0, 4.6, linear] as const),
+      { eye: [0, 0.44, 0.72], at: [0, 0.17, -1.4], fov: 50 },
+      { eye: [0, 0.42, 0.55], at: [0, 0.17, -1.4], fov: 50 },
+      ...([0, 5.4, linear] as const),
     ),
   },
   /** The cameras of the player, changed with C. */
