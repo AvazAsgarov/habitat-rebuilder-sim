@@ -40,7 +40,8 @@ test('with the keyboard alone: choose an opponent, play, pay, and read who won',
 }) => {
   await page.goto('/');
   await expect(choices(page, 'Opponent')).toBeHidden();
-  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
   await expectPainted(choices(page, 'Mode'), 'Full match');
   await expectPainted(choices(page, 'Opponent'), 'Rookie');
   await page.keyboard.press('Tab');
