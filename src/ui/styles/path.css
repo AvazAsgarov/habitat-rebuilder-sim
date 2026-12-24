@@ -216,10 +216,6 @@
   font-size: calc(0.4rem + var(--size) * 0.75rem);
 }
 
-.stop .stars .icon {
-  color: currentColor;
-}
-
 /* The robot comes along the tape and looks at the tree it works on. */
 .stop .robot-drawing {
   position: absolute;

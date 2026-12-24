@@ -29,7 +29,10 @@ export interface Skill {
   /** Where to train it. The target has to be reached in every one of them. */
   readonly modeIds: readonly [string, ...string[]];
   readonly target: Target;
-  /** The bot to start it with. Whoever reaches the target against a better one is done as well. */
+  /**
+   * The bot to start it with. Whoever reaches the target against a better one is done as well. Stars
+   * ask for a time, so they begin with the bot that leaves most of it.
+   */
   readonly bot?: BotSkill;
 }
 
@@ -95,6 +98,7 @@ export const SKILLS: readonly Skill[] = [
     why: 'A drill trains what costs you time in a match.',
     modeIds: ['ramp-run', 'precision', 'nursery-rush'],
     target: { kind: 'stars', stars: 2 },
+    bot: 'rookie',
   },
   {
     id: 'three-trees',
@@ -117,6 +121,7 @@ export const SKILLS: readonly Skill[] = [
     why: 'Champion is fast and exact. Be both.',
     modeIds: ['ramp-run', 'precision', 'nursery-rush'],
     target: { kind: 'stars', stars: 3 },
+    bot: 'rookie',
   },
   {
     id: 'beat-champion',
