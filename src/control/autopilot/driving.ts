@@ -45,6 +45,8 @@ const PATIENCE = { least: 1.2, turn: 1, drive: 1.8 } as const;
 const CALM = 0.05;
 /** Slower than this it stands, in m/s and rad/s. */
 const STANDS = { speed: 0.02, rate: 0.1 } as const;
+/** Slower than this a turn does not carry the robot away. */
+const ROLLS = 0.35;
 const FINE_TURN = degrees(3);
 
 const speedOf = ({ own, stand: { heading } }: Player): number =>
@@ -71,14 +73,16 @@ export function* turnTo(player: Player, heading: () => number, exact = degrees(0
 export function* follow(player: Player, legs: readonly Leg[]): Keys {
   let flows = false;
   for (const [i, leg] of legs.entries()) {
-    const start = player.stand;
-    const next = legs[i + 1];
     if (!flows) {
       yield* player.think();
       yield* turnTo(player, () => headingOn(player.stand, leg), degrees(2));
     }
+    const start = player.stand;
+    const next = legs[i + 1];
     flows = next !== undefined && flowsInto(start, leg, next);
     yield* along(player, start, leg, flows);
+    // Turning while it still rolls would take it somewhere else.
+    while (!flows && Math.abs(speedOf(player)) > ROLLS) yield* player.hold();
   }
 }
 
@@ -130,7 +134,7 @@ export function* bringHand(player: Player, spot: Vec2, reach: number): Keys<bool
   const ahead = () => Math.hypot(spot[0] - player.stand.x, spot[1] - player.stand.z) - reach;
   const aside = () => reach * wrapAngle(heading() - player.stand.heading);
   yield* player.think();
-  for (let tries = 0; tries < 3; tries++) {
+  for (let tries = 0; tries < 2; tries++) {
     const fine = (0.7 * exact) / reach;
     yield* turnTo(player, heading, ahead() > STEER_FROM ? degrees(2) : fine);
     yield* close(player, ahead, heading, fine);

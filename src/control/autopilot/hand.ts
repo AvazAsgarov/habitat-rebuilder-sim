@@ -7,9 +7,9 @@ import { beside } from './sight';
 
 /** The hand is still when nothing in it has moved more than this, in metres, for this long. */
 const STILL = 0.001;
-const CALM = 0.08;
-/** It needs a moment to begin. */
-const BEGIN = 0.06;
+const CALM = 0.1;
+/** It needs a moment to begin, and rollers need one to get hold of a piece. */
+const BEGIN = 0.15;
 /** Rollers and a jammed piece may never come to rest. */
 const PATIENCE = 1.8;
 const NEAR_HAND = 0.06;
