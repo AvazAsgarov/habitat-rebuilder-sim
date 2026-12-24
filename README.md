@@ -27,9 +27,11 @@ Foam blocks and cones lie in a shared area. A robot takes at most three at a tim
 
 ## What you can do today
 
-- **Play a solo match:** 3 minutes, the full scoring, and every penalty with its reason. Beat your best score with each robot.
-- **Practise freely,** without a clock.
-- **Choose your help.** Easy keeps you straight and moves the arm to ready positions. Hard leaves every joint to you.
+- **Play against a bot:** three minutes, two robots, one nursery. It drives with the same keys, motors and rules as you, as Rookie, Regular or Champion.
+- **Play alone** for your best score, or practise freely without a clock.
+- **Learn from every penalty.** The referee says which rule it was, why, and what it cost.
+- **Choose your help.** Easy drives calmly, keeps you straight and moves the arm to ready positions. Hard leaves every joint to you.
+- **Look at everything from near.** Four cameras, and the mouse takes you round the robot down to its screws.
 
 | Drive | Result |
 |---|---|
@@ -48,14 +50,25 @@ Foam blocks and cones lie in a shared area. A robot takes at most three at a tim
 They drive on the same wheels and motors, so you compare the idea and nothing else. An automatic driver played whole matches with each:
 
 <!-- measured:start -->
-*Not measured yet: `npm run measure` writes the table.*
+
+| Measured | Class Bot Plus | Tree Lifter | Roller Tube |
+| --- | --- | --- | --- |
+| Points, exact driver | **563** (510 to 600) | **868** (390 to 1120) | **1015** (980 to 1120) |
+| Trees, exact driver | 4 | 7 | 7.3 |
+| Points, learner | **420** (420 to 420) | **555** (410 to 700) | **700** (700 to 700) |
+| Trees, learner | 3 | 4.5 | 5 |
+| Seconds for one tree | 41 | 23 | 23 |
+| Trips for one tree | 3.1 | 1 | 1 |
+| Claw and arm keys for one tree | 18 | 17 | 10 |
+| How far the hand may miss a piece | 18 mm | 16 mm | 15 mm |
+
 <!-- measured:end -->
 
-<!-- After the last measurement: put the picture of the page Compare (compare.jpg in docs/media) here. -->
+![The page Compare: a table with points, trips, keys and room for error of all three robots](docs/media/compare.jpg)
 
-In the simulator, the page Robots shows each one from all sides, with its strengths, its weaknesses and the keys for a tree:
+In the simulator you turn each one with the mouse and zoom in to its screws. The page Robot shows its numbers and the keys for a tree:
 
-![The page Robots: Tree Lifter with its strengths and weaknesses, and the robot itself holding a whole tree](docs/media/choose.jpg)
+![The page Robot: Tree Lifter with its numbers as bars and the keys for a tree, beside the robot itself holding a cone](docs/media/choose.jpg)
 
 [The robots](docs/robots/robots.md) explains the numbers, the sizes and the limits.
 
@@ -63,7 +76,7 @@ In the simulator, the page Robots shows each one from all sides, with its streng
 
 | Key | What it does |
 |---|---|
-| `W` `A` `S` `D` or arrows | Drive and turn. With `Shift` slowly and exactly |
+| `W` `A` `S` `D` or arrows | Drive and turn. With `Shift` slowly and exactly. Too quick or too slow? Change the robot speed in the settings or the pause menu |
 | `Space` | Grip or let go |
 | `1` `2` | Down to a block, down to a cone |
 | `3` | Up to carry |
@@ -71,6 +84,7 @@ In the simulator, the page Robots shows each one from all sides, with its streng
 | `Q` `E`, `R` `F` | Move the arm or the lift by hand, and on Hard also the wrist or the rollers |
 | `T` | Rescue a stuck robot. Costs 50 points, but nothing inside your own Starting Plot |
 | `C`, `L`, `H`, `Esc` | Next camera, penalty list, key help, pause |
+| Mouse | Drag to look around the robot, wheel to come nearer. The camera key brings it back |
 
 The number keys work on Easy and Medium. The key help follows the robot you chose.
 
@@ -122,7 +136,7 @@ TypeScript, [three.js](https://threejs.org) for the picture, [Jolt](https://gith
 
 ## What comes next
 
-A match against a bot (v0.3), then drills with a learning path (v0.4). [The phases](docs/design/simulator-design.md#phases) go on to v1.0. [The status page](docs/status.md) says what works and what does not, and [the changelog](docs/changelog.md) what is new.
+Drills with a learning path, and foam that dents (v0.4). Then replays that show what went wrong (v0.5) and two players on one keyboard (v0.6). [The phases](docs/design/simulator-design.md#phases) go on to v1.0. [The status page](docs/status.md) says what works and what does not, and [the changelog](docs/changelog.md) what is new.
 
 ## Run it yourself
 
@@ -137,10 +151,20 @@ npm run dev
 
 [AGENTS.md](AGENTS.md) has the other commands and the map of the code.
 
+**A classroom without internet?** Take the [offline package](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pkgs/container/habitat-rebuilder-sim) with you. One computer with [Docker](https://www.docker.com) runs it for all:
+
+```bash
+docker run --rm -p 8080:8080 ghcr.io/avazasgarov/habitat-rebuilder-sim
+```
+
+Then open `http://localhost:8080`, or the address of that computer from any other one in the same network.
+
 ## Read more, or help
 
 [The documents](docs/README.md) about the rules, the field, the pieces and the REV kit are useful without the simulator too.
 
 Found a wrong size or a missing rule? [Tell us](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/new/choose), with a link to the official source. Ideas and code are welcome too, see [CONTRIBUTING.md](.github/CONTRIBUTING.md).
+
+If it helps your team, [give it a star](https://github.com/AvazAsgarov/habitat-rebuilder-sim): that is how other teams find it.
 
 [MIT licence](LICENSE)

@@ -1,0 +1,126 @@
+/* The free part of the picture. The mouse reaches the canvas through it: a drag turns the robot. */
+.stage {
+  position: absolute;
+  inset: 0 0 0 var(--panel);
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 1.25rem;
+}
+
+.picker {
+  display: grid;
+  grid-template-columns: 3.25rem 1fr 3.25rem;
+  overflow: hidden;
+  padding: 0;
+  pointer-events: auto;
+}
+
+.picker > button {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: #fff;
+  font-size: 1.75rem;
+  cursor: pointer;
+  transition: background var(--quick);
+}
+
+.picker > button:hover {
+  background: var(--rubber-line);
+}
+
+.picker > button:active {
+  color: var(--lid);
+}
+
+.picker > button:focus-visible {
+  outline-color: var(--lid);
+  outline-offset: -0.3rem;
+}
+
+.picker-cards {
+  display: flex;
+  padding: 0.4rem 0;
+}
+
+.picker .taped:hover > span::before {
+  background: var(--rubber-line);
+}
+
+.picker .taped input:checked + span::before {
+  background: var(--blue);
+}
+
+.picker .taped input:focus-visible + span {
+  outline-color: var(--lid);
+}
+
+.picker .robot-card > span {
+  align-content: center;
+  padding: 0.4rem 1.1rem 0.55rem;
+}
+
+.picker .robot-card strong {
+  font-size: 1.5rem;
+  white-space: nowrap;
+}
+
+/* Said once: after the first drag nobody needs it. */
+.turn-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #fff;
+  font-weight: 600;
+  text-shadow: 0 0 0.4rem rgb(13 17 20 / 0.8);
+}
+
+.only-spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+[data-page='compare'] .stage {
+  display: none;
+}
+
+/* Little room: only the chosen name, and the arrows. */
+@media (max-width: 860px) {
+  .home:is([data-page='results'], [data-page='keys']) .stage {
+    display: none;
+  }
+
+  .stage {
+    padding: 0.6rem;
+  }
+
+  .picker .robot-card:not(:has(:checked)) {
+    display: none;
+  }
+}
+
+/* One line of help for a slow picture. On the home screen it stands over the robot. */
+.speed-line {
+  position: absolute;
+  top: 7rem;
+  left: 1rem;
+  max-width: 19rem;
+  line-height: 1.3;
+}
+
+[data-screen='home'] .speed-line {
+  top: 1rem;
+  right: 1rem;
+  left: auto;
+}
+
+:is([data-screen='loading'], [data-screen='pause'], [data-screen='result'], [data-screen='error'])
+  .speed-line {
+  display: none;
+}

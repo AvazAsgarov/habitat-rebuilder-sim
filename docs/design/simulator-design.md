@@ -54,7 +54,7 @@ Because the physical world never touches graphics, the same match can run withou
 
 ## The robots
 
-All three come from [the REV kit](../robots/rev-kit.md), share the high-clearance chassis that passes the bumper, and start inside the 20-inch cube. Tree Lifter and Roller Tube also share their lift, so a comparison shows the difference between the hands and nothing else. The student swipes through them and picks one.
+All three come from [the REV kit](../robots/rev-kit.md), share the high-clearance chassis that passes the bumper, and start inside the 20-inch cube. Tree Lifter and Roller Tube also share their lift, so a comparison shows the difference between the hands and nothing else. In the menu the arrows go from one to the next.
 
 | Robot | How it works |
 |---|---|
@@ -71,7 +71,8 @@ Comparing prediction and result is a lesson in itself, and comparing the robots 
 - Player one: W A S D to drive. Player two: arrow keys.
 - One key moves the arm to a ready position: pick up a block, pick up a cone, carry, first block, second block, cone. One key grips and releases.
 - On the hardest level the presets are off and every joint is driven by hand.
-- Cameras: driver's spot outside the field (as in the real match), behind the robot, from above, and at the claw.
+- Cameras: driver's spot outside the field (as in the real match), behind the robot, from above, and at the claw. A drag or the wheel takes the camera into the hand, from exactly where it is: any side, any height, any distance. `C` gives it back. The way from one camera to the next is a walk round the robot, so the eye never loses it.
+- In the menu a drag turns the robot, and the wheel comes as near as a single screw.
 - A robot that is stuck can be rescued with one key. That costs the real P-TOUCH penalty; the referee table below says where the robot continues.
 
 ## The referee
@@ -123,7 +124,17 @@ The official text gives no numbers for most of this. These are ours, from `src/r
 | What a drive can do | 1.5 m/s and 6.5 radians per second; less when the driver asks for less | measured: 1.43 m/s and 6.3 radians per second. Movement beyond that comes from the other robot |
 | Way back after being pushed over the border | 2 s from the moment when its wheels work, and the front axle at most 5 cm deeper | enough to stop, turn the wheels round and leave |
 
-The simulator cannot judge intent, so it never disqualifies. After repeated hits it warns that a real referee might.
+The simulator cannot judge intent, so it never disqualifies. From a robot's second hit on, it warns that a real referee might: on the card of the player's own hit, and in the result for both teams.
+
+**When the score on screen changes.** The referee counts 20 times a second, and that number trembles: an opening claw still touches a block for a moment, or a fallen cone bounces against a tree. So a gain shows once it has lasted for a quarter of a second, and a loss after half a second. Everything that happens to one stack in that time is one change. A tree set down in one go shows as one +140, and a tree that falls over as one loss. Penalties during play show at once, together with everything else that has changed for that team. The number on screen may be late, but the referee really gave it: a block that lands against the wall never shows its 10 points without the 20 that the wall costs. At the end of a match nothing waits any longer, and the result is always the referee's own count.
+
+**What the field shows when points change.** The number appears at the place where it happened, and each place tells one story. A tree that falls ends its own plus at once, and everything the fall costs adds up in one number. Bigger numbers mean more points. A loss that is put right, such as a piece picked up again, is struck through with a tick. It is not a plus, because nobody earns points by dropping a piece first. A penalty card says YOU or BOT, so it can be read without its colour. If too much happens at once, the player's own news comes first.
+
+**What decided a match.** The result compares both teams by trees, single blocks and penalties, where all penalties together are one cause. The fewest causes that make up the whole margin decided the match: without them the winner would not have won. Below that, it lists everything that differed, each penalty by itself. The sentence on the screen leaves out a cause below a quarter of the margin, such as 20 points for a wall after a defeat by 580. It always names the player's own penalties from 100 points on. A match against the bot that somebody stops early has no winner and does not count.
+
+**What to try next.** The result gives one order, never a list. A mistake that cost at least as much as a finished tree comes first. Otherwise it is one more tree, up to what our automatic drivers reach with the same robot.
+
+**What the display says during a match.** One thing at a time. Points that the player lost come at once, the costliest first, in red. The bot's penalties are one quiet line. A tree that fell is announced after a second, because a tree may only tremble.
 
 **Going back in a match.** The referee has to remember things: a crash that has been counted, or since when a robot carries too much. All of that is plain data. `save()` returns a copy of it and `restore()` brings it back, so a match can go on from an earlier moment and is counted in the same way as the first time. Always save the referee together with the world. Its memory contains match times, so with a memory from second 100 it would take a new crash at second 50 for the old one. A rule keeps nothing outside its memory; [the physics notes](physics-notes.md#measured-in-the-finished-simulator) say how large it gets.
 
@@ -178,7 +189,7 @@ After 1.0, in any order: tablets and phones, gamepad, code mode with FTC-style c
 
 - Name `habitat-rebuilder-sim`, public, MIT licence, topics, description, releases with notes, a site on GitHub Pages.
 - `README.md` with banner, badges, short video and quick start, and [an index](../README.md) of all documents.
-- `CLAUDE.md` and `AGENTS.md` tell an AI session how to work here; [the status page](../status.md) says what works, what does not and what is next.
+- `AGENTS.md` tells an AI session how to work here, and `.claude/CLAUDE.md` points to it; [the status page](../status.md) says what works, what does not and what is next.
 - Each phase is a milestone with its issues and has a branch of its own; [CONTRIBUTING.md](../../.github/CONTRIBUTING.md) describes the way from an issue to a release.
 - Everything public is in English. Team-only notes stay in `private/`, which git ignores.
 

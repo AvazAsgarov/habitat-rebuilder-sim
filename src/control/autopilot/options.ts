@@ -1,0 +1,39 @@
+import { MATCH_SECONDS } from '../../spec/rules';
+import { degrees } from '../../spec/units';
+
+/** How carefully an automatic player drives. A robot of an easy level can take more or less care. */
+export interface Care {
+  /** Room it leaves beside pieces it drives past, in metres. */
+  readonly clearance: number;
+  /** Steepest angle at which it crosses the bumper, in radians. */
+  readonly slant: number;
+  /** It drives slowly this close to a target, in metres. A big number means always. */
+  readonly slowWithin: number;
+  /** It corrects its aim until it is this close, in metres. */
+  readonly exact: number;
+}
+
+export interface AutopilotOptions {
+  /** The same seed always gives the same mistakes. */
+  readonly seed: number;
+  /** Largest mistake when aiming, in metres. */
+  readonly aim: number;
+  /** Seconds it thinks before each key. */
+  readonly pause: number;
+  /** Length of the match, so that it can stop in time. */
+  readonly seconds: number;
+  readonly care: Care;
+}
+
+export type Skill = Pick<AutopilotOptions, 'aim' | 'pause'>;
+/** Aims exactly and never waits. */
+export const EXPERT: Skill = { aim: 0, pause: 0 };
+/** Aims up to a centimetre off and thinks for half a second before each key. */
+export const LEARNER: Skill = { aim: 0.01, pause: 0.5 };
+
+export const DEFAULTS: AutopilotOptions = {
+  ...EXPERT,
+  seed: 1,
+  seconds: MATCH_SECONDS,
+  care: { clearance: 0.012, slant: degrees(12), slowWithin: 0.02, exact: 0.002 },
+};

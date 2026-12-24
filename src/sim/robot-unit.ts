@@ -1,7 +1,7 @@
 /** One robot in the world: its body, its program, and the rescue when it is stuck. */
 import { fromHeading, type Vec2, type Vec3 } from '../shared/math';
 import { getRobot } from '../robots';
-import { landingPoint } from '../robots/placing';
+import { landingPoint, solidsOf } from '../robots/placing';
 import type { RobotDefinition, Wheel } from '../robots/types';
 import type { Team } from '../spec/field';
 import { convexHull } from './geometry';
@@ -60,7 +60,7 @@ export class RobotUnit {
         .map(({ child, axis }) => [this.body.part(child), axis.join()]),
     );
     this.outlines = [
-      ...parts.map((part) => part.colliders.flatMap(corners)),
+      ...parts.map((part) => solidsOf(part).flatMap(corners)),
       ...wheels.map(rimPoints),
     ];
   }

@@ -1,5 +1,6 @@
 import type { WorldState } from '../sim/types';
 import type { Team } from '../spec/field';
+import type { RuleId } from '../spec/rules';
 import { judgeFinalState } from './final-state';
 import { heldBy } from './hands';
 import { looseOn } from './places';
@@ -15,6 +16,8 @@ import type { RefereeOptions, RuleEvent, TeamScore } from './types';
 export type RefereeMemory = {
   /** Penalty points from play. */
   readonly played: Record<Team, number>;
+  /** How often each team has been charged by each rule. */
+  readonly counts: Record<Team, Partial<Record<RuleId, number>>>;
   /** What the two robots do to each other. */
   readonly encounter: Encounter;
   readonly rules: Record<Team, PlayMemory>;
@@ -24,6 +27,7 @@ export type RefereeMemory = {
 export class Referee {
   private memory: RefereeMemory = {
     played: { blue: 0, red: 0 },
+    counts: { blue: {}, red: {} },
     encounter: noEncounter(),
     rules: { blue: startMemory(), red: startMemory() },
   };
@@ -34,13 +38,18 @@ export class Referee {
   /** Shows the referee the next state during play. Returns the penalties that count now. */
   update(state: WorldState): RuleEvent[] {
     const view = this.view(state);
-    const { played, encounter, rules } = this.memory;
+    const { played, counts, encounter, rules } = this.memory;
     follow(encounter, view);
     const events = state.robots.flatMap((robot) =>
       watchRobot(view, robot, rules[robot.team], encounter),
     );
-    for (const { team, points } of events) played[team] += points;
-    return events;
+    return events.map((event) => {
+      const { team, rule, points } = event;
+      const count = (counts[team][rule] ?? 0) + 1;
+      counts[team][rule] = count;
+      played[team] += points;
+      return { ...event, count };
+    });
   }
 
   /** The score if the match ended in this state, with all penalties of play so far. */

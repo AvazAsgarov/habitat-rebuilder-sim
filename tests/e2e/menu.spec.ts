@@ -1,0 +1,194 @@
+import type { Locator, Page } from '@playwright/test';
+import { ROBOTS } from '../../src/robots';
+import { expect, test } from './problems';
+import { result, visitWith } from './visit';
+
+// Wide enough for the names of all robots, small enough for a machine without a graphics card.
+test.use({ viewport: { width: 900, height: 506 } });
+
+const [classBot, treeLifter, rollerTube] = ROBOTS;
+
+const open = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();
+const back = (page: Page) => page.getByRole('button', { name: 'Back' }).click();
+const chosen = (page: Page, name: string) =>
+  page.getByRole('group', { name: 'Robot' }).getByRole('radio', { name, exact: true });
+/** The list or table right under a heading. */
+const under = (page: Page, heading: string): Locator =>
+  page
+    .locator('section', { has: page.getByRole('heading', { name: heading, exact: true }) })
+    .last();
+
+test('plate, robot page and recipe speak of the robot that was chosen', async ({ page }) => {
+  await page.goto('/');
+  for (const robot of ROBOTS) {
+    await chosen(page, robot.name).check({ force: true });
+    await open(page, 'Robot');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(robot.name);
+    await expect(page.getByText(robot.summary)).toBeVisible();
+    await expect(page.locator('.gauges div', { hasText: 'Pieces in one trip' })).toContainText(
+      String(robot.capacity),
+    );
+    await expect(under(page, 'How to build a tree').locator('li strong')).toHaveText(
+      robot.recipe.map(({ text }) => text),
+    );
+    await back(page);
+    await expect(page.getByRole('button', { name: 'Robot', exact: true })).toBeFocused();
+  }
+});
+
+for (const [width, height] of [
+  [1366, 768],
+  [1280, 720],
+  [1024, 640],
+  [1920, 1080],
+  [640, 360],
+] as const) {
+  test(`at ${width} x ${height} all that starts a match is in view`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await visitWith(page, { settings: { modeId: 'bot-match' } });
+    for (const name of ['Full match', 'Champion', 'Hard']) {
+      await expect(page.locator('.front label', { hasText: name })).toBeInViewport({ ratio: 1 });
+    }
+    await expect(page.locator('.picker label', { hasText: classBot!.name })).toBeInViewport({
+      ratio: 1,
+    });
+    await expect(page.getByText('Drives straight, shows where to grip.')).toBeInViewport({
+      ratio: 1,
+    });
+    await expect(page.getByLabel('Its robot')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'Start' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'Settings' })).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test('the pause menu shows the steps of the robot in the match', async ({ page }) => {
+  await visitWith(page, { settings: { robotId: rollerTube!.id, quality: 'fast' } });
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+  await page.keyboard.press('Escape');
+  await page.getByRole('tab', { name: 'How to build a tree' }).click();
+  await expect(page.getByRole('dialog').locator('.recipe li strong')).toHaveText(
+    rollerTube!.recipe.map(({ text }) => text),
+  );
+});
+
+test('every best score stands under its own robot, with the help it was reached with', async ({
+  page,
+}) => {
+  await visitWith(page, {
+    settings: { modeId: 'solo-match' },
+    results: [
+      result(-30),
+      result(110),
+      result(220, { robotId: treeLifter!.id, level: 'hard' }),
+      result(900, { robotId: treeLifter!.id, treeValue: 90 }),
+      result(330, { robotId: rollerTube!.id, modeId: 'free-practice', level: 'medium' }),
+    ],
+  });
+  const best = page.getByRole('region', { name: 'Play' }).locator('.best');
+  await expect(best).toHaveText('Best 110 (Easy)');
+  await chosen(page, 'Tree Lifter').check({ force: true });
+  await expect(best).toHaveText('Best 220 (Hard)');
+  await chosen(page, 'Roller Tube').check({ force: true });
+  await expect(best).toHaveText('');
+
+  await open(page, 'Results');
+  const cells = (mode: string) => page.getByRole('row', { name: mode }).first().getByRole('cell');
+  await expect(cells('Solo match')).toHaveText(['110Easy', '220Hard', 'Not yet']);
+  await expect(cells('Free practice')).toHaveText(['Not yet', 'Not yet', '330Medium']);
+});
+
+test('all stored matches can be seen, and deleting them asks first', async ({ page, context }) => {
+  await visitWith(page, { results: Array.from({ length: 30 }, (_, i) => result(i * 10)) });
+  await open(page, 'Results');
+  const matches = page.getByRole('table').last().locator('tbody tr');
+  await expect(matches).toHaveCount(7);
+  await page.getByRole('button', { name: 'Show all 30 matches' }).click();
+  await expect(matches).toHaveCount(30);
+
+  // While the question is open, no arrow changes the robot, and another tab finishes a match.
+  await page.getByRole('button', { name: 'Delete all results' }).click();
+  await page.keyboard.press('ArrowRight');
+  await expect(chosen(page, classBot!.name)).toBeChecked();
+  const other = await context.newPage();
+  await other.goto('/');
+  await other.evaluate(
+    (data) => {
+      localStorage.setItem('habitat-rebuilder:results', JSON.stringify({ version: 1, data }));
+    },
+    Array.from({ length: 31 }, (_, i) => result(i * 10)),
+  );
+  await other.close();
+  await expect(matches).toHaveCount(31);
+  await page.getByRole('button', { name: 'Yes, delete' }).click();
+  await expect(page.getByText('No results yet.')).toBeFocused();
+});
+
+test('the help level sets the robot speed, and the player can change it', async ({ page }) => {
+  const speed = (name: string): Locator =>
+    page.getByRole('group', { name: 'Robot speed' }).getByRole('radio', { name });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(speed('Calm')).toBeChecked();
+  await page.keyboard.press('Escape');
+  await page.getByRole('group', { name: 'Help' }).getByText('Hard', { exact: true }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(speed('Normal')).toBeChecked();
+  await page.getByRole('group', { name: 'Robot speed' }).getByText('Full', { exact: true }).click();
+  await page.reload();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(speed('Full')).toBeChecked();
+});
+
+test('the mode is remembered after leaving a match and after a reload', async ({ page }) => {
+  await page.goto('/');
+  const solo = page.getByRole('radio', { name: 'Solo match' });
+  await solo.check({ force: true });
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  await page.getByRole('button', { name: /^Leave/ }).click();
+  await expect(solo).toBeChecked();
+  await page.reload();
+  await expect(solo).toBeChecked();
+});
+
+test('in a small window the plate shows one name, and the change is still spoken', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Next robot' }).click();
+  const names = page.locator('.picker strong');
+  await expect(names.filter({ hasText: 'Tree Lifter' })).toBeVisible();
+  await expect(names.filter({ hasText: 'Roller Tube' })).toBeHidden();
+  await expect(page.getByRole('main').getByRole('status')).toHaveText('Tree Lifter, 2 of 3');
+});
+
+test('the button for the full screen fills the screen and gives it back', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Full screen' }).click();
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
+  await page.getByRole('button', { name: 'Leave full screen' }).click();
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
+  await expect(page.getByRole('button', { name: 'Full screen', exact: true })).toBeVisible();
+});
+
+test('the result says so when the browser cannot keep it', async ({ page }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+  await page.waitForTimeout(1000);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  await page.getByRole('button', { name: /^End and count/ }).click();
+  const shown = page.getByLabel('Result', { exact: true });
+  await expect(shown).toContainText('Not saved:', { timeout: 30_000 });
+  await expect(shown).toContainText('Your first result in Free practice with Class Bot Plus');
+});

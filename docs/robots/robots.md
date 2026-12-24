@@ -21,7 +21,18 @@ The kit has 4 motors and 3 servos, and a robot has to start inside a cube of 50.
 ## Measured
 
 <!-- measured:start -->
-*Not measured yet: `npm run measure` writes the table.*
+
+| Measured | Class Bot Plus | Tree Lifter | Roller Tube |
+| --- | --- | --- | --- |
+| Points, exact driver | **563** (510 to 600) | **868** (390 to 1120) | **1015** (980 to 1120) |
+| Trees, exact driver | 4 | 7 | 7.3 |
+| Points, learner | **420** (420 to 420) | **555** (410 to 700) | **700** (700 to 700) |
+| Trees, learner | 3 | 4.5 | 5 |
+| Seconds for one tree | 41 | 23 | 23 |
+| Trips for one tree | 3.1 | 1 | 1 |
+| Claw and arm keys for one tree | 18 | 17 | 10 |
+| How far the hand may miss a piece | 18 mm | 16 mm | 15 mm |
+
 <!-- measured:end -->
 
 Nobody types these numbers in. `npm run measure` lets an automatic driver play whole solo matches with each robot. It presses the same keys as a student.
@@ -30,6 +41,19 @@ Nobody types these numbers in. `npm run measure` lets an automatic driver play w
 - **The learner** aims up to a centimetre off and thinks for half a second before each key. This is closer to your first week.
 - **How far the hand may miss** counts for the most delicate pickup of that robot: it still picks up the piece and keeps what it holds.
 - **Points** count 140 for a finished tree. The poster says 90, see [reading 1](../competition/rule-interpretations.md).
+
+### The bot
+
+In a match against the bot it builds by the same recipes, with the same keys. Here every level played alone on the field.
+
+<!-- measured-bot:start -->
+<!-- measured-bot:end -->
+
+`npm run measure:bot` writes this table. The levels differ only in what you can see. The robot, the physics and the points are the same for all of them, and for you.
+
+- **Rookie** drives slowly, thinks before every key and sometimes comes down beside a piece.
+- **Regular** drives fast, thinks for a moment and rarely misses.
+- **Champion** drives as fast as the robot can, aims exactly and never waits.
 
 ### What we expected before measuring
 
@@ -41,7 +65,13 @@ A prediction is worth more when it is written down before the test. These are ou
 | Tree Lifter | The fewest trips and only one placement, but every pickup needs exact driving | The gap between the exact driver and the learner |
 | Roller Tube | The fastest to collect blocks, but it can knock cones over, and the order is fixed | The seconds for one tree, and how far the hand may miss |
 
-<!-- After measuring: one sentence for each robot, was the prediction right and why. -->
+### What came out
+
+- **Class Bot Plus: as expected.** Three trips for each tree cost the most time. It is also the steadiest for a beginner: the learner built exactly three trees in every match.
+- **Tree Lifter: half right.** One trip for each tree, as planned. But the exact driver lost pieces in three of four matches too, and one of these matches ended with only 390 points. Exact driving alone is not enough. Why it lets go is not clear yet.
+- **Roller Tube: half right.** It needs 23 seconds for a tree, no less than Tree Lifter. It wins because it lost nothing in eight matches and needs the fewest keys. Its weak side is the aim: 15 mm off is all it forgives when it is loaded.
+
+Four matches for each driver are few. Trust the order of the robots more than the exact points.
 
 The prediction for Roller Tube was made for another design. It collected from the floor, with a roller ahead of the tube and a gate under it. While building it we saw that such a roller does not fit into a container next to a tree, so now the tube comes down over a piece from above. In a simulator that costs a few lines. In the workshop it costs new metal.
 
@@ -56,10 +86,12 @@ The prediction for Roller Tube was made for another design. It collected from th
 | Underside | 53.5 mm above the floor |
 | Drive | One HD Hex motor for each side, 18.93:1 |
 | Top speed | 1.43 m/s in the simulator. [A real robot will be a little slower](rev-kit.md#what-a-robot-from-this-kit-can-do) |
-| Turning with the key held | About 190 degrees per second. The program limits it to half power, because people aim better then |
-| A tap of 0.1 s in slow mode | Turns the robot by 1 to 2 degrees, or moves it by 7 mm |
+| Turning with the key held | About 73 degrees per second at calm pace, 124 at normal, 195 at full. [Why these numbers](../design/physics-notes.md#how-the-robot-follows-the-keys) |
+| A tap of 0.1 s | Turns the robot by 3 to 4 degrees, or moves it by 2 cm. In slow mode 1 to 2 degrees or 7 mm |
 
 **Why is the frame so high?** The bumper decides it. With the frame above the axles the robot keeps about 1 cm of air over the bumper. REV's Channel Drivetrain sits 3 cm lower, and built as REV shows it, it hits the bumper. [The kit page](rev-kit.md#the-bumper-decides-the-chassis) has the numbers.
+
+**Watch the chains.** Chains and bearings hang lower than the frame, 3 cm above the mat, and the bumper is 5 cm high. Straight over the bumper they pass. Along the bumper they can catch: in a test with solid chains Class Bot Plus got stuck in 10 of 24 tries at half speed or slower. In all of them it drove along the bumper, or at 20 degrees or less to it. The simulator lets the chains pass. A real robot needs a guard below them.
 
 **Why omni wheels behind?** Four grip wheels drag each other sideways when the robot turns. In the simulator a short tap on the turn key then did nothing, and a slightly longer one turned the robot 15 degrees at once. With two omni wheels behind, the robot turns around its front axle, close to the hand, and small taps give small turns. Both kinds of wheel are in the kit, so a real team can try the same comparison.
 
@@ -79,7 +111,7 @@ One arm swings over the front of the robot. A servo in the wrist turns against t
 | Arm | 300 mm long, on a tower 270 mm above the mat |
 | Arm motor | Core Hex behind 45 and 125 tooth gears: 270 degrees per second without load, 8.0 [N.m](rev-kit.md#motors-and-servos) at most |
 | Wrist | One servo |
-| Claw | One servo moves both fingers together. They open about 10 cm wide and press with 3 N each at most, so that they do not dent the foam |
+| Claw | One servo turns a small gear between two toothed racks, one on each finger, so both fingers move together. They open about 10 cm wide and press with 3 N each at most, so that they do not dent the foam |
 | Pads | 3 cm tall, in a shallow V: a round piece slides to the middle by itself |
 
 **How it builds a tree**

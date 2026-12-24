@@ -1,6 +1,7 @@
 /**
  * Runs the match next to the page, so that heavy physics never holds up the picture. The page sends
- * one input message per picture; each one advances the match by the time that has passed.
+ * one input message per picture; each one advances the match by the time that has passed. While the
+ * physics is behind, the page does not wait for the next picture.
  */
 import wasmUrl from 'jolt-physics/jolt-physics.wasm.wasm?url';
 import { Session } from '../modes';
@@ -18,7 +19,6 @@ let session: Session | null = null;
 let paused = false;
 /** Counts the starts, so that a slow start that was cancelled does not come back. */
 let generation = 0;
-let stepMs = 0;
 
 const send = (message: FromWorker): void => self.postMessage(message);
 
@@ -31,17 +31,20 @@ function stop(): void {
 async function start(options: SessionOptions): Promise<void> {
   stop();
   const mine = generation;
-  let setup: WorldSetup | null = null;
-  const next = await Session.create(options, (wanted) => {
-    setup = wanted;
-    return createWorld(wanted, { rate: RATE, wasmUrl });
-  });
-  if (mine !== generation) {
-    next.dispose();
-    return;
-  }
-  session = next;
   paused = false;
+  let setup: WorldSetup | null = null;
+  try {
+    const next = await Session.create(options, (wanted) => {
+      setup = wanted;
+      return createWorld(wanted, { rate: RATE, wasmUrl });
+    });
+    if (mine !== generation) return next.dispose();
+    session = next;
+  } catch (error) {
+    // Nobody waits for this match any more, and the one that is wanted now must not end with it.
+    if (mine !== generation) return;
+    throw error;
+  }
   pacer.reset();
   send({ type: 'ready', setup: setup!, options });
 }
@@ -55,10 +58,10 @@ function advance(held: readonly string[], pressed: readonly string[]): void {
   if (steps > 0) {
     const before = performance.now();
     for (let i = 0; i < steps; i++) session.step();
-    stepMs += ((performance.now() - before) / steps - stepMs) * 0.1;
+    pacer.took(steps, performance.now() - before);
   }
   const update = session.update();
-  send({ type: 'update', update, stepMs });
+  send({ type: 'update', update, isBehind: pacer.isBehind, isSlow: pacer.isSlow });
   if (update.result) stop();
 }
 
@@ -71,6 +74,8 @@ async function handle(message: ToWorker): Promise<void> {
     case 'pause':
       paused = message.paused;
       return pacer.reset();
+    case 'pace':
+      return session?.setPace(message.pace);
     case 'rescue':
       return session?.rescue();
     case 'finish':

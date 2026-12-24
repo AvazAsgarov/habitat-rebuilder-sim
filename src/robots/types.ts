@@ -32,6 +32,11 @@ export interface Part {
   /** Centre of mass from the part's origin; computed from the colliders when missing. */
   readonly centerOfMass?: Vec3;
   readonly colliders: readonly Collider[];
+  /**
+   * Rough shapes around chains, gears, motors and servos, so that nothing passes through them. Their
+   * weight is part of `mass`, but they do not count for the balance of the part.
+   */
+  readonly covers?: readonly Collider[];
 }
 
 export interface Wheel {
@@ -147,9 +152,8 @@ export interface TreeStep {
 export interface RobotDefinition {
   readonly id: string;
   readonly name: string;
+  /** What the driver sees at the front, in one short sentence. */
   readonly summary: string;
-  readonly strengths: readonly string[];
-  readonly weaknesses: readonly string[];
   readonly motors: number;
   readonly servos: number;
   /** Pieces it can carry in one trip. */

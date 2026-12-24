@@ -1,401 +1,322 @@
 /**
- * Class Bot Plus as a team would build it: a frame of 15 mm extrusion, chains to the wheels, two
- * uprights with a geared arm, and a claw that slides on a rail. The places of all big parts come
- * from the robot definition; this file only adds what a collider does not show.
+ * Class Bot Plus as a team would build it: a geared arm on the shared chassis, and a claw that
+ * slides on a rail. The places of all big parts come from the robot definition; this file only adds
+ * what a collider does not show.
  */
 import type { BufferGeometry } from 'three';
-import { fromAxisAngle, type Vec3 } from '../../shared/math';
+import { fromAxisAngle, multiply, type Vec3 } from '../../shared/math';
 import type { RobotDefinition } from '../../robots/types';
+import type { Team } from '../../spec/field';
+import { ALUMINIUM, BLACK_PART, CABLE, CHARCOAL, ORANGE, PAD } from '../shade/palette';
+import { roundedRect, Sculpt, type Outline } from '../shade/sculpt';
 import {
-  TEAM_COLOR,
-  ALUMINIUM,
-  BLACK_PART,
-  CHARCOAL,
-  NYLON,
-  ORANGE,
-  PAD,
-  STEEL,
-} from '../shade/palette';
-import { roundedRect, Sculpt } from '../shade/sculpt';
+  chassisOf,
+  drawBearingPlate,
+  drawChassis,
+  drawShaftEnd,
+  drawTower,
+  drawWheels,
+  plateFace,
+  POST_BEHIND,
+} from './chassis';
+import { boxOf, partOf } from './colliders';
 import {
-  battery,
-  bearing,
   bolt,
-  bracket,
-  chain,
-  controlHub,
+  collar,
+  COLLAR,
   coreHexMotor,
-  driveMotor,
+  drawGear,
   EXTRUSION,
   extrusion,
   gear,
-  grid,
+  gearRadius,
+  GEAR_WIDTH,
   holes,
-  plate,
+  loop,
+  meshing,
+  rack,
   servo,
+  servoGear,
   shaft,
-  wheelLook,
+  slider,
 } from './kit';
-import type { RobotBuilder } from './types';
+import { draws, type RobotBuilder } from './types';
 
 const HALF = EXTRUSION / 2;
-const Z_AXIS: Vec3 = [0, 0, 1];
 const FLAT = fromAxisAngle([1, 0, 0], -Math.PI / 2);
-const CABLE = { color: 0x17181a, roughness: 0.55 } as const;
-const CABLE_RED = { color: 0xb3161c, roughness: 0.5 } as const;
+const DOWN = fromAxisAngle([1, 0, 0], Math.PI);
+const FACING_RIGHT = fromAxisAngle([1, 0, 0], Math.PI / 2);
 
-const partOf = (robot: RobotDefinition, id: string) => {
-  const part = robot.parts.find((candidate) => candidate.id === id);
-  if (!part) throw new Error(`${robot.id} has no part ${id}`);
-  return part;
-};
-
-/** Middle and size of one box collider. */
-function boxOf(robot: RobotDefinition, id: string, index: number): { at: Vec3; size: Vec3 } {
-  const collider = partOf(robot, id).colliders[index];
-  if (collider?.shape.type !== 'box') throw new Error(`${robot.id} ${id} ${index} is not a box`);
-  return { at: collider.at, size: collider.shape.size };
-}
-
-/** Sizes of the arm drive: 45 and 125 teeth of module 0.8. */
 const SMALL_GEAR = 45;
 const LARGE_GEAR = 125;
-const GEAR_DISTANCE = ((SMALL_GEAR + LARGE_GEAR) * 0.0008) / 2;
-const GEAR_Z = 0.0235;
+/** The motor sits straight below the pivot. */
+const DRIVE_DOWN = gearRadius(SMALL_GEAR) + gearRadius(LARGE_GEAR);
+/** Outer face of the black plates on the arm. */
+const ARM_FACE = HALF + 0.003;
+/** The gears have just enough room between the arm and the right upright. */
+const GEAR_Z = 0.0215;
+const MOTOR_Z = -0.0222;
 
-function frame(robot: RobotDefinition, team: 'blue' | 'red'): BufferGeometry {
+/** The wire to the servos goes once around the shaft on the left side of the arm. */
+const WIRE = 0.0016;
+const LOOP = { radius: 0.0082, start: -0.0215, end: -0.0165 } as const;
+
+function frame(robot: RobotDefinition, team: Team): BufferGeometry {
   const s = new Sculpt();
-  const deck = boxOf(robot, 'frame', 0);
-  const box = boxOf(robot, 'frame', 1);
-  const tower = boxOf(robot, 'frame', 2);
+  const chassis = chassisOf(robot);
   const pivot = partOf(robot, 'arm').at;
-  const [length, height, width] = deck.size;
-  const under = deck.at[1] - height / 2;
-  const top = deck.at[1] + height / 2;
-  const rail = under + HALF;
-  const side = width / 2 - HALF;
-  const end = length / 2 - HALF;
+  const [x, y] = pivot;
+  const drive: Vec3 = [x, y - DRIVE_DOWN, 0];
+  drawChassis(s, robot, team);
+  drawTower(s, chassis);
+  for (const at of [pivot, drive]) {
+    for (const side of [-1, 1] as const) drawBearingPlate(s, chassis, at, side);
+    shaft(s, 2 * plateFace(chassis), at);
+  }
+  const post = chassis.tower.size[2] / 2 - EXTRUSION;
+  collar(s, [x, y, COLLAR / 2 - post]);
 
-  // Two long rails, five cross rails, corner brackets on top.
-  for (const z of [-side, side]) extrusion(s, length, [0, rail, z], 'x');
-  for (const x of [-end, -0.095, tower.at[0], 0.1, end]) {
-    extrusion(s, width - 2 * EXTRUSION, [x, rail, 0], 'z');
-  }
-  for (const [x, sx] of [
-    [-end, 1],
-    [end, -1],
-  ] as const) {
-    for (const sz of [-1, 1]) {
-      s.within([x, rail + HALF + 0.0015, sz * side], FLAT, () => {
-        // In the bracket's frame x stays forward and y points to the left.
-        const turn = sx === 1 ? (sz === 1 ? 0 : -Math.PI / 2) : sz === 1 ? Math.PI / 2 : Math.PI;
-        s.within([0, 0, 0], fromAxisAngle(Z_AXIS, turn), () => bracket(s));
-      });
-    }
-  }
-
-  // Axles in bearing blocks, chains outside the rails, one motor per side.
-  const wheels = robot.wheels;
-  const axleY = wheels[0]!.at[1];
-  const motor: readonly [number, number] = [0.062, deck.at[1] + 0.001];
-  // The chains of the front and the rear wheels run next to each other.
-  const chainFront = side + 0.0125;
-  const chainRear = side + 0.0195;
-  for (const wheel of wheels) {
-    const out = Math.sign(wheel.at[2]);
-    const middle = Math.abs(wheel.at[2]);
-    const tip = middle + 0.0145;
-    shaft(s, 0.085, [wheel.at[0], axleY, out * (tip - 0.0425)]);
-    for (const z of [out * side, out * (side - 0.026)]) {
-      s.within([wheel.at[0], axleY, z], null, () => bearing(s, under - axleY));
-    }
-    // A spacer fills the shaft from the sprocket to the wheel.
-    const from = (wheel.at[0] > 0 ? chainFront : chainRear) + 0.005;
-    const to = middle - wheel.width / 2 + 0.001;
-    s.finish(NYLON).cylinder(
-      0.0062,
-      to - from,
-      [wheel.at[0], axleY, (out * (from + to)) / 2],
-      'z',
-      14,
-    );
-    // A narrow wheel leaves room for a clamping collar at the end of the shaft.
-    const outside = middle + wheel.width / 2;
-    if (tip - outside > 0.006) {
-      s.finish(CHARCOAL).cylinder(
-        0.0068,
-        0.005,
-        [wheel.at[0], axleY, out * (outside + 0.0028)],
-        'z',
-        18,
-      );
-    }
-  }
-  for (const out of [-1, 1] as const) {
-    const front = Math.max(...wheels.map((wheel) => wheel.at[0]));
-    chain(s, motor, [front, axleY], 0.0125, out * chainFront);
-    chain(s, [-front, axleY], motor, 0.0125, out * chainRear);
-    s.within(
-      [motor[0], motor[1], out * (side - HALF - 0.001)],
-      out === 1 ? null : fromAxisAngle([0, 1, 0], Math.PI),
-      () => driveMotor(s),
-    );
-    shaft(s, 0.03, [motor[0], motor[1], out * (side + 0.01)]);
-    // Plate that holds the motor on the rail.
-    s.within([motor[0], deck.at[1] + 0.003, out * (side + HALF - 0.001)], null, () => {
-      s.finish(ALUMINIUM).prism(roundedRect(0.05, 0.039, 0.005, 3), 0.002);
-      for (const x of [-0.019, 0.019]) {
-        for (const y of [-0.014, 0.014]) bolt(s, [x, y, out * 0.001], 'z', out);
-      }
-    });
-  }
-
-  // Deck plate on spacers with the Control Hub and the battery.
-  const deckWidth = box.size[2];
-  const deckLength = box.size[0];
-  const boxBottom = box.at[1] - box.size[1] / 2;
-  s.within([box.at[0], boxBottom - 0.0015, 0], FLAT, () => {
-    plate(
-      s,
-      deckLength,
-      deckWidth,
-      0.003,
-      BLACK_PART,
-      grid(deckLength - 0.012, deckWidth - 0.012, 0.0095),
-    );
-  });
-  for (const x of [-1, 1]) {
-    for (const z of [-1, 1]) {
-      const at: Vec3 = [box.at[0] + x * (deckLength / 2 - 0.0075), 0, z * (deckWidth / 2 - 0.012)];
-      s.finish(STEEL).cylinder(
-        0.0032,
-        top - under - EXTRUSION - 0.002,
-        [at[0], (under + EXTRUSION + top) / 2, at[2]],
-        'y',
-        10,
-      );
-      bolt(s, [at[0], boxBottom, at[2]], 'y');
-    }
-  }
-  s.within([box.at[0] + 0.003, boxBottom + 0.003, -0.0425], null, () => controlHub(s));
-  s.within([box.at[0] + 0.004, boxBottom, 0.0545], null, () => battery(s));
-
-  // Team plates around the electronics.
-  const flag = { color: TEAM_COLOR[team], roughness: 0.38 } as const;
-  const flagHeight = 0.044;
-  const flagY = boxBottom + flagHeight / 2 + 0.006;
-  const back = box.at[0] - deckLength / 2;
-  s.within([back - 0.001, flagY, 0], fromAxisAngle([0, 1, 0], Math.PI / 2), () => {
-    s.finish(flag).prism(roundedRect(deckWidth - 0.004, flagHeight, 0.006, 4), 0.0022);
-    for (const x of [-1, 1]) {
-      bolt(s, [x * (deckWidth / 2 - 0.012), 0.012, -0.0011], 'z', -1);
-      bolt(s, [x * (deckWidth / 2 - 0.012), -0.012, -0.0011], 'z', -1);
-    }
-  });
-  for (const z of [-1, 1] as const) {
-    s.within([box.at[0], flagY, z * (deckWidth / 2)], null, () => {
-      s.finish(flag).prism(roundedRect(deckLength * 0.86, flagHeight, 0.006, 4), 0.0022);
-      for (const x of [-1, 1]) bolt(s, [x * deckLength * 0.37, 0, z * 0.0011], 'z', z);
-    });
-  }
-
-  // Tower: two uprights with gussets, bearing plates at the pivot, arm motor in between.
-  const towerBottom = tower.at[1] - tower.size[1] / 2;
-  const towerTop = tower.at[1] + tower.size[1] / 2;
-  const upright = tower.size[2] / 2 - HALF;
-  for (const z of [-1, 1] as const) {
-    const foot = under + EXTRUSION;
-    extrusion(s, towerTop - foot, [tower.at[0], (towerTop + foot) / 2, z * upright], 'y');
-    const outside = z * (upright + HALF + 0.0015);
-    s.within(
-      [tower.at[0], foot + 0.008, outside],
-      z === 1 ? null : fromAxisAngle([0, 1, 0], Math.PI),
-      () => {
-        s.finish(BLACK_PART).prism(
-          [
-            [-0.024, -0.02],
-            [0.024, -0.02],
-            [0.024, -0.008],
-            [0.0075, 0.03],
-            [-0.0075, 0.03],
-            [-0.024, -0.008],
-          ],
-          0.003,
-        );
-        for (const [x, y] of [
-          [-0.017, -0.013],
-          [0.017, -0.013],
-          [0, 0.006],
-          [0, 0.022],
-        ] as const) {
-          bolt(s, [x, y, 0.0015], 'z');
-        }
-      },
-    );
-    s.within(
-      [pivot[0], pivot[1], outside],
-      z === 1 ? null : fromAxisAngle([0, 1, 0], Math.PI),
-      () => {
-        s.finish(BLACK_PART).prism(roundedRect(0.024, 0.036, 0.005, 3), 0.003);
-        s.finish(CHARCOAL).cylinder(0.0082, 0.0045, [0, 0, 0.0008], 'z', 18);
-        for (const y of [-0.0135, 0.0135]) bolt(s, [0, y, 0.0015], 'z');
-      },
-    );
-  }
-  extrusion(s, 2 * upright - EXTRUSION, [tower.at[0], towerBottom + 0.022, 0], 'z');
-  shaft(s, tower.size[2] + 0.012, pivot);
-  for (const z of [-1, 1]) {
-    s.finish(NYLON).cylinder(
-      0.0062,
-      0.004,
-      [pivot[0], pivot[1], z * (tower.size[2] / 2 + 0.005)],
-      'z',
-      14,
-    );
-  }
-  const drive: Vec3 = [pivot[0], pivot[1] - GEAR_DISTANCE, 0];
-  s.within([drive[0], drive[1], -0.02], null, () => coreHexMotor(s));
-  shaft(s, 0.06, [drive[0], drive[1], 0.005]);
-  s.within([drive[0], drive[1], GEAR_Z], fromAxisAngle(Z_AXIS, 0.035), () =>
-    gear(s, SMALL_GEAR, 0.008),
-  );
-
-  // Wires: thick ones to motors and battery, thin ones up the tower.
-  const hubTop = boxBottom + 0.018;
-  s.finish(CABLE);
-  for (const out of [-1, 1]) {
-    s.cable(
-      [
-        [box.at[0] + 0.07, hubTop, -0.03 + out * 0.012],
-        [box.at[0] + 0.088, hubTop + 0.004, -0.02 + out * 0.03],
-        [box.at[0] + 0.1, top - 0.012, out * 0.05],
-        [motor[0] - 0.02, top - 0.018, out * 0.052],
-        [motor[0] - 0.004, motor[1] + 0.01, out * 0.045],
-      ],
-      0.0021,
-    );
-  }
-  s.cable(
+  // The arm's motor is screwed to the left upright.
+  s.within([drive[0], drive[1], MOTOR_Z], null, () => coreHexMotor(s));
+  const { electronics, tower, top, shelf } = chassis;
+  s.finish(CABLE).cable(
     [
-      [box.at[0] + 0.069, hubTop, -0.052],
-      [box.at[0] + 0.092, hubTop + 0.012, -0.05],
-      [tower.at[0] - 0.013, towerBottom + 0.05, -0.034],
-      [tower.at[0] - 0.012, drive[1] - 0.05, -0.024],
-      [drive[0] - 0.004, drive[1] - 0.064, -0.02],
+      [electronics.at[0] + 0.069, shelf + 0.018, -0.052],
+      [electronics.at[0] + 0.092, shelf + 0.03, -0.05],
+      [tower.at[0] - 0.013, top + 0.05, -0.03],
+      [tower.at[0] - 0.012, drive[1] - 0.05 - 0.012, -0.026],
+      [drive[0] - 0.004, drive[1] - 0.064, MOTOR_Z],
     ],
     0.0019,
   );
-  for (const [k, finish] of [CABLE, CABLE_RED].entries()) {
-    s.finish(finish).cable(
-      [
-        [box.at[0] - 0.061, boxBottom + 0.03, 0.05 + k * 0.005],
-        [box.at[0] - 0.074, boxBottom + 0.036, 0.04 + k * 0.004],
-        [box.at[0] - 0.073, boxBottom + 0.033, 0.012 + k * 0.004],
-        [box.at[0] - 0.06, boxBottom + 0.021, -0.004 + k * 0.004],
-      ],
-      0.0018,
-    );
+  // The servos' wire runs up the front of that upright to the loop around the shaft.
+  const [front, middle] = [tower.at[0] - POST_BEHIND + HALF + WIRE, -(post + HALF)];
+  s.cable(
+    [
+      [electronics.at[0] + 0.069, shelf + 0.018, -0.06],
+      [electronics.at[0] + 0.095, shelf + 0.03, -0.062],
+      [front - 0.012, top + 0.028, -0.057],
+      [front, top + 0.05, middle],
+      [front, drive[1] - 0.03, middle],
+      [front, y - 0.034, middle],
+      [x - LOOP.radius + 0.001, y - 0.016, -0.03],
+      [x - LOOP.radius, y, LOOP.start],
+    ],
+    WIRE,
+    34,
+  );
+  s.finish(BLACK_PART);
+  for (const at of [top + 0.058, drive[1] - 0.026, y - 0.04]) {
+    s.box([EXTRUSION + 0.0046, 0.0025, EXTRUSION + 0.0014], [front - HALF, at, middle], 0.0006);
   }
-  // Main switch.
-  s.within([box.at[0] + 0.062, boxBottom, 0.018], null, () => {
-    s.finish(BLACK_PART).box([0.022, 0.016, 0.018], [0, 0.008, 0], 0.002);
-    s.finish(CABLE_RED).box([0.012, 0.003, 0.009], [0, 0.0172, 0], 0.001);
-  });
   return s.build({ occlusion: true, floor: 0 });
 }
+
+/** Plate around the pivot. It carries the arm, because a hole in the bars would weaken them. */
+const ROOT_END = 0.052;
+/** The fork at the wrist gets narrow, so that the claw can stay level when the arm goes up. */
+const forkOf = (length: number, height: number): Outline => [
+  [length - 0.054, -height / 2],
+  [length - 0.027, -height / 2],
+  [length - 0.004, -0.0085],
+  [length + 0.0045, -0.007],
+  [length + 0.0085, 0],
+  [length + 0.0045, 0.007],
+  [length - 0.004, 0.0085],
+  [length - 0.027, height / 2],
+  [length - 0.054, height / 2],
+];
 
 function arm(robot: RobotDefinition): BufferGeometry {
   const s = new Sculpt();
   const beam = boxOf(robot, 'arm', 0);
-  const length = beam.size[0];
-  // Two extrusions on top of each other, open at the wrist.
-  const [from, to] = [-0.012, length - 0.016];
-  for (const y of [-HALF, HALF]) extrusion(s, to - from, [(from + to) / 2, y, 0], 'x');
-  s.within([0, 0, GEAR_Z], null, () => gear(s, LARGE_GEAR, 0.008));
-  for (const x of [0.018, 0.034]) {
-    for (const y of [-HALF, HALF]) {
-      s.finish(CHARCOAL).cylinder(0.0032, 0.012, [x, y, HALF + 0.006], 'z', 10);
-      bolt(s, [x, y, GEAR_Z + 0.004], 'z');
-    }
-  }
-  // Black splice plates and the wrist fork.
+  const [length, height] = beam.size;
+  // Two extrusions on top of each other, between the plates of the pivot and those of the wrist.
+  const [from, to] = [0.0125, length - 0.026];
+  for (const y of [-HALF, HALF]) extrusion(s, to - from, [(from + to) / 2, y, 0], 'x', [-1, 1]);
   for (const z of [-1, 1] as const) {
-    s.within([to - 0.006, 0, z * (HALF + 0.0015)], null, () => {
-      s.finish(BLACK_PART).prism(roundedRect(0.062, beam.size[1], 0.006, 4), 0.003);
-      holes(s, grid(0.05, 0.016, 0.008), 0.003);
-      for (const x of [-0.024, -0.008]) {
-        for (const y of [-HALF, HALF]) bolt(s, [x, y, z * 0.0015], 'z', z);
-      }
-    });
-    s.within([0.075, 0, z * (HALF + 0.001)], null, () => {
-      s.finish(BLACK_PART).prism(roundedRect(0.04, beam.size[1], 0.004, 3), 0.002);
-      for (const x of [-0.012, 0.012]) {
-        for (const y of [-HALF, HALF]) bolt(s, [x, y, z * 0.001], 'z', z);
-      }
+    const screws = (xs: readonly number[]): void => {
+      for (const x of xs) for (const y of [-HALF, HALF]) bolt(s, [x, y, 0.0015 * z], 'z', z);
+    };
+    s.within([0, 0, z * (ARM_FACE - 0.0015)], null, () => {
+      const back = -0.0125;
+      s.finish(BLACK_PART).within([(back + ROOT_END) / 2, 0, 0], null, () => {
+        s.prism(roundedRect(ROOT_END - back, height, 0.01, 4), 0.003);
+      });
+      if (z < 0) screws([0.022, 0.044]);
+      s.finish(BLACK_PART).prism(forkOf(length, height), 0.003);
+      screws([length - 0.048, length - 0.034]);
+      s.finish(BLACK_PART).within([length / 2, 0, 0], null, () => {
+        s.prism(roundedRect(0.032, height, 0.004, 3), 0.003);
+      });
+      screws([length / 2 - 0.0095, length / 2 + 0.0095]);
     });
   }
-  // Wrist servo beside the beam, turning the claw through a small gear pair.
-  s.within([length - 0.052, 0.001, -0.0235], fromAxisAngle([1, 0, 0], -Math.PI / 2), () =>
-    servo(s),
-  );
-  s.finish(CHARCOAL).cylinder(0.0095, 0.003, [length - 0.042, 0.001, -0.0475], 'z', 18);
-  s.finish(STEEL).box([0.046, 0.005, 0.0016], [length - 0.021, 0.001, -0.0495], 0.0006);
-  shaft(s, 0.096, [length, 0, -0.004]);
-  s.finish(CHARCOAL).cylinder(0.0075, 0.006, [length, 0, -0.0485], 'z', 16);
-  // Servo wires tied to the beam.
+  // The large gear is bolted to the arm, on spacers.
+  const face = GEAR_Z - GEAR_WIDTH / 2;
+  s.within([0, 0, GEAR_Z], null, () => gear(s, LARGE_GEAR));
+  for (const [x, y] of [
+    [0.022, 0.0075],
+    [0.022, -0.0075],
+    [0.038, 0.0075],
+    [0.038, -0.0075],
+  ] as const) {
+    const gap = face - ARM_FACE;
+    s.finish(CHARCOAL).cylinder(0.0032, gap, [x, y, ARM_FACE + gap / 2], 'z', 8);
+    bolt(s, [x, y, GEAR_Z + GEAR_WIDTH / 2], 'z');
+  }
+  // The shaft of the wrist. On the left the servo holds the claw.
+  shaft(s, 0.031, [length, 0, 0.0075]);
+
+  // The servos' wire lies on top of the bars and ends in a loop at both ends.
+  const top = height / 2 + WIRE;
   s.finish(CABLE).cable(
     [
-      [length - 0.075, 0.004, -0.02],
-      [length - 0.095, beam.size[1] / 2 + 0.0016, -0.006],
-      [0.15, beam.size[1] / 2 + 0.0018, 0.0015],
-      [0.06, beam.size[1] / 2 + 0.0016, -0.0015],
-      [0.0, beam.size[1] / 2 + 0.004, -0.006],
-      [-0.016, 0.002, -0.012],
+      ...loop(LOOP.radius, LOOP.start, LOOP.end),
+      [0.012, 0.0125, -0.0145],
+      [0.032, top, -0.006],
+      [0.1, top + 0.0003, 0.001],
+      [length - 0.075, top, 0.0012],
+      [length - 0.045, top, 0.004],
+      [length - 0.022, height / 2 - 0.001, WRIST_WIRE.z],
+      [length - 0.006, WRIST_WIRE.radius, WRIST_WIRE.z],
     ],
-    0.0016,
-    30,
+    WIRE,
+    56,
   );
   s.finish(BLACK_PART);
-  for (const x of [0.055, 0.115, 0.165]) {
-    s.box([0.0025, beam.size[1] + 0.0052, EXTRUSION + 0.0014], [x, 0.0012, 0], 0.0006);
+  for (const x of [0.07, 0.115, 0.19, length - 0.064]) {
+    s.box([0.0025, height + 0.0052, EXTRUSION + 0.0014], [x, 0.0012, 0], 0.0006);
   }
   return s.build({ occlusion: true });
 }
 
+/** Between the fork and the right bracket of the claw there is room for one turn of wire. */
+const WRIST_WIRE = { radius: 0.0075, z: ARM_FACE + 0.0019 } as const;
+
+/** Measures of the claw, from the axis of the wrist. */
+const CLAW = {
+  /** The rail lies in front of the wrist: behind it the arm needs room when it is up. */
+  rail: { x: 0.0147, y: -0.0195 },
+  /** The plate on the rail that carries both servos. */
+  deck: { y: -0.011, thickness: 0.002 },
+  /** The small gear that pushes both fingers, between two racks. */
+  pinion: { teeth: 24, y: -0.0145, thickness: 0.004 },
+} as const;
+const PINION_X = CLAW.rail.x + HALF + 0.0098 + gearRadius(CLAW.pinion.teeth);
+const DECK_TOP = CLAW.deck.y + CLAW.deck.thickness / 2;
+
 function claw(robot: RobotDefinition): BufferGeometry {
   const s = new Sculpt();
-  const body = boxOf(robot, 'claw', 0);
-  const [depth, height, width] = body.size;
-  const bottom = body.at[1] - height / 2;
-  const rail = bottom + HALF;
-  // The rail the fingers slide on, and a fork up to the wrist shaft.
-  extrusion(s, width, [0.004, rail, 0], 'z');
-  s.finish(BLACK_PART);
-  for (const z of [-1, 1])
-    s.box(
-      [EXTRUSION + 0.001, EXTRUSION + 0.001, 0.003],
-      [0.004, rail, z * (width / 2 + 0.0005)],
-      0.001,
+  const width = boxOf(robot, 'claw', 0).size[2];
+  const { rail, deck, pinion } = CLAW;
+  extrusion(s, width, [rail.x, rail.y, 0], 'z', [-1, 1]);
+  // The arm moves in the gap at the back of the plate.
+  const gap = 0.0125;
+  const back = rail.x - HALF;
+  const front = PINION_X + 0.012;
+  s.finish(BLACK_PART).within([0, deck.y, 0], FLAT, () => {
+    s.prism(
+      [
+        [front, -0.036],
+        [front, 0.022],
+        [front - 0.004, 0.026],
+        [rail.x + HALF, 0.036],
+        [rail.x + HALF, 0.0375],
+        [-0.0375, 0.0375],
+        [-0.0375, 0.0235],
+        [back, 0.0235],
+        [back, -gap],
+        [-0.011, -gap],
+        [-0.011, -0.03],
+        [back, -0.036],
+      ],
+      deck.thickness,
     );
-  for (const z of [-1, 1] as const) {
-    s.within([0.001, -0.004, z * 0.0145], null, () => {
-      s.finish(ALUMINIUM).prism(roundedRect(0.024, 0.032, 0.006, 4), 0.0025);
-      bolt(s, [0.003, -0.0085, z * 0.00125], 'z', z);
-    });
-    s.finish(CHARCOAL).cylinder(0.0068, 0.004, [0, 0, z * 0.0178], 'z', 16);
+  });
+  for (const z of [-0.031, 0, 0.031]) bolt(s, [rail.x, DECK_TOP, z], 'y');
+
+  // The servo of the wrist holds the claw on the left, a bearing holds it on the right.
+  const seat = -0.027;
+  s.within([-0.01, 0, -ARM_FACE - 0.0247], FACING_RIGHT, () => servo(s, CHARCOAL));
+  s.finish(ALUMINIUM).within([0, 0, seat], null, () => {
+    const outline: Outline = [
+      [-0.0375, DECK_TOP],
+      [0.0175, DECK_TOP],
+      [0.0175, 0.0125],
+      [-0.0375, 0.0125],
+    ];
+    const body: Outline = [
+      [-0.0301, -0.0097],
+      [0.0101, -0.0097],
+      [0.0101, 0.0101],
+      [-0.0301, 0.0101],
+    ];
+    s.prism(outline, 0.002, { holes: [body] });
+    for (const x of [-0.0337, 0.0137]) bolt(s, [x, 0, 0.001], 'z');
+  });
+  const right = ARM_FACE + 0.0046;
+  s.finish(ALUMINIUM).within([0, 0, right], null, () => {
+    s.prism(
+      [
+        [-0.0105, DECK_TOP],
+        [0.02, DECK_TOP],
+        [0.02, -0.004],
+        [0.0085, 0.0085],
+        [0.004, 0.0115],
+        [-0.004, 0.0115],
+        [-0.0085, 0.009],
+        [-0.0105, 0.0055],
+      ],
+      0.0025,
+    );
+    bolt(s, [0.0145, -0.0055, 0.00125], 'z');
+  });
+  drawShaftEnd(s, [0, 0, right + 0.00125], 1);
+
+  // The servo of the claw stands on the plate. Its gear turns below it.
+  s.within([PINION_X, DECK_TOP + 0.0205, 0], UPSIDE_DOWN, () => {
+    s.within([-0.01, 0, 0], null, () => servo(s));
+  });
+  for (const z of [-0.0137, 0.0337]) {
+    const height = 0.0205 - 0.006 - 0.00125;
+    s.finish(CHARCOAL).cylinder(0.0032, height, [PINION_X, DECK_TOP + height / 2, z], 'y', 8);
+    bolt(s, [PINION_X, DECK_TOP + height + 0.0025, z], 'y');
   }
-  s.within([0.004, bottom + EXTRUSION + 0.001, 0], FLAT, () => {
-    plate(s, 0.03, 0.074, 0.002, BLACK_PART, grid(0.018, 0.064, 0.008));
+  s.within([PINION_X, pinion.y, 0], FLAT, () => servoGear(s, pinion.teeth, pinion.thickness));
+
+  // Wires of both servos to the loop at the wrist.
+  s.finish(CABLE);
+  s.cable(
+    [
+      [0.0095, 0.002, -0.041],
+      [0.0145, 0.001, -0.04],
+      [0.022, -0.004, -0.032],
+      [0.0225, 0.003, -0.016],
+      [0.0165, 0.007, -0.002],
+      [0.0135, 0.004, 0.008],
+      [WRIST_WIRE.radius, 0, WRIST_WIRE.z],
+    ],
+    0.0012,
+  );
+  s.cable(
+    [
+      [PINION_X - 0.0095, 0.002, 0.006],
+      [0.0225, 0.0015, 0.004],
+      [0.017, 0.005, -0.001],
+    ],
+    0.0012,
+  );
+  const turn = Array.from({ length: 13 }, (_, i): Vec3 => {
+    const angle = (i / 12) * 2 * Math.PI;
+    return [WRIST_WIRE.radius * Math.cos(angle), WRIST_WIRE.radius * Math.sin(angle), WRIST_WIRE.z];
   });
-  // Claw servo in front, with the gear that moves both fingers.
-  s.within([depth / 2 + 0.0035, rail + 0.011, 0], fromAxisAngle([0, 0, 1], -Math.PI / 2), () => {
-    s.within([0, 0, 0], fromAxisAngle([0, 1, 0], Math.PI / 2), () => servo(s));
-  });
-  s.within([depth / 2 + 0.0265, rail + 0.011, -0.01], fromAxisAngle([0, 1, 0], Math.PI / 2), () => {
-    gear(s, 24, 0.004, ORANGE);
-  });
+  s.cable(turn, 0.0012, 20);
   return s.build({ occlusion: true });
 }
+
+/** A servo with its output down, and its long side across the robot. */
+const UPSIDE_DOWN = multiply(fromAxisAngle([0, 1, 0], Math.PI / 2), DOWN);
 
 function jaw(robot: RobotDefinition, id: string): BufferGeometry {
   const s = new Sculpt();
@@ -404,35 +325,62 @@ function jaw(robot: RobotDefinition, id: string): BufferGeometry {
   const finger = part.colliders[2]!;
   if (finger.shape.type !== 'box') throw new Error(`${id} has no finger`);
   const [width, length, thickness] = finger.shape.size;
+  // The slider grips the rail from below, because the plate with the servos lies on top.
+  const wrist = robot.joints.find(({ child }) => child === 'claw')!.anchor[1];
+  const rail: Vec3 = [CLAW.rail.x, wrist - part.at[1] + CLAW.rail.y, 0];
+  const reach = HALF + 0.004;
+  const block = rail[1] - reach;
+  s.within([rail[0], rail[1], out * -0.0035], fromAxisAngle([0, 0, 1], -Math.PI / 2), () => {
+    slider(s, 0.014, reach);
+  });
+  s.finish(ORANGE).box([0.034, 0.012, 0.0065], [0.0075, block - 0.0055, out * -0.0025], 0.0012);
+  // Its arm carries the rack that the small gear pushes.
+  const { teeth, y: pinionY, thickness: rackHeight } = CLAW.pinion;
+  const rackX = PINION_X + out * gearRadius(teeth);
+  const rackY = rail[1] + pinionY - CLAW.rail.y;
+  const edge = rail[0] + HALF + 0.0035;
+  const under = rackY - rackHeight / 2;
+  const reachTo = rackX + 0.0045;
+  s.finish(ORANGE).box(
+    [reachTo - edge, 0.0036, 0.011],
+    [(edge + reachTo) / 2, under - 0.0018, out * -0.0035],
+    0.0008,
+  );
+  // From one end of the way of this finger to the other.
+  const joint = robot.joints.find(({ child }) => child === id)!;
+  const [rackFrom, rackTo] = [-0.0035, joint.max + 0.005];
+  s.within(
+    [rackX, rackY, (-out * (rackFrom + rackTo)) / 2],
+    fromAxisAngle([0, 0, 1], (out * Math.PI) / 2),
+    () => rack(s, rackTo - rackFrom, rackHeight, 0.0042),
+  );
+
   // Finger plate with a wider shoulder at the slider.
-  s.within(finger.at, null, () => {
+  const low = finger.at[1] - length / 2;
+  const tall = block - low;
+  s.within([finger.at[0], low + tall / 2, finger.at[2]], null, () => {
     s.finish(ALUMINIUM).prism(
       [
-        [-width / 2, -length / 2],
-        [width / 2, -length / 2],
-        [width / 2, length / 2 - 0.026],
-        [width / 2 + 0.004, length / 2 - 0.018],
-        [width / 2 + 0.004, length / 2],
-        [-width / 2 - 0.004, length / 2],
-        [-width / 2 - 0.004, length / 2 - 0.018],
-        [-width / 2, length / 2 - 0.026],
+        [-width / 2, -tall / 2],
+        [width / 2, -tall / 2],
+        [width / 2, tall / 2 - 0.026],
+        [width / 2 + 0.004, tall / 2 - 0.018],
+        [width / 2 + 0.004, tall / 2],
+        [-width / 2, tall / 2],
       ],
       thickness * 0.6,
       { divisions: 3 },
     );
     holes(
       s,
-      Array.from({ length: 11 }, (_, i) => [0, -length / 2 + 0.012 + i * 0.008] as const),
+      Array.from({ length: 10 }, (_, i) => [0, -tall / 2 + 0.014 + i * 0.008] as const),
       thickness * 0.6,
       0.0021,
     );
-    for (const x of [-0.008, 0.008])
-      bolt(s, [x, length / 2 - 0.008, out * thickness * 0.3], 'z', out as 1 | -1);
+    for (const x of [-0.006, 0.01]) {
+      bolt(s, [x, tall / 2 - 0.006, out * thickness * 0.3], 'z', out as 1 | -1);
+    }
   });
-  // Slider block around the rail.
-  const top = finger.at[1] + length / 2;
-  s.finish(ORANGE).box([0.026, 0.019, 0.013], [0.004, top - 0.0055, out * 0.0095], 0.0018);
-  s.finish(BLACK_PART).box([0.0275, 0.004, 0.0135], [0.004, top - 0.0135, out * 0.0095], 0.001);
   // Soft pads on a rounded holder, with ribs that grip.
   for (const pad of part.colliders.slice(0, 2)) {
     if (pad.shape.type !== 'box') continue;
@@ -459,29 +407,22 @@ function jaw(robot: RobotDefinition, id: string): BufferGeometry {
   return s.build({ occlusion: true });
 }
 
-export const buildClassBotPlus: RobotBuilder = (robot, team) => {
-  const wheels: Record<string, BufferGeometry> = {};
-  const looks = new Map<string, BufferGeometry>();
-  for (const wheel of robot.wheels) {
-    // Wheels that look the same share one geometry.
-    const key = [wheel.type, wheel.side, wheel.radius, wheel.width].join(' ');
-    let look = looks.get(key);
-    if (!look) {
-      const s = new Sculpt();
-      wheelLook(s, wheel);
-      look = s.build({ occlusion: true });
-      looks.set(key, look);
-    }
-    wheels[wheel.id] = look;
-  }
-  return {
-    parts: {
-      frame: frame(robot, team),
-      arm: arm(robot),
-      claw: claw(robot),
-      'jaw-left': jaw(robot, 'jaw-left'),
-      'jaw-right': jaw(robot, 'jaw-right'),
+export const buildClassBotPlus: RobotBuilder = (robot, team) => ({
+  parts: {
+    frame: draws(() => frame(robot, team), { painted: true }),
+    arm: () => arm(robot),
+    claw: () => claw(robot),
+    'jaw-left': () => jaw(robot, 'jaw-left'),
+    'jaw-right': () => jaw(robot, 'jaw-right'),
+  },
+  wheels: drawWheels(robot, team),
+  gears: { motor: drawGear(SMALL_GEAR) },
+  gearing: {
+    motor: {
+      on: 'frame',
+      at: [partOf(robot, 'arm').at[0], partOf(robot, 'arm').at[1] - DRIVE_DOWN, GEAR_Z],
+      by: 'arm',
+      ...meshing(LARGE_GEAR, SMALL_GEAR, -Math.PI / 2),
     },
-    wheels,
-  };
-};
+  },
+});

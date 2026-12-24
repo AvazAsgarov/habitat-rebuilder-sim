@@ -1,9 +1,19 @@
 import { expect, test } from 'vitest';
-import { carriedState, isFinalStretch, looseState } from './warnings';
+import { carriedLook, isFinalStretch, looseLook } from './warnings';
 
 test('a counter warns at the limit, before the rule is broken', () => {
-  expect([0, 1, 2, 3, 4].map(carriedState)).toEqual(['calm', 'calm', 'calm', 'full', 'over']);
-  expect([0, 2, 3, 4, 9].map(looseState)).toEqual(['calm', 'calm', 'full', 'over', 'over']);
+  const states = (counts: number[], lookOf: typeof carriedLook) =>
+    counts.map((count) => lookOf(count).state);
+  expect(states([0, 1, 2, 3, 4], carriedLook)).toEqual(['calm', 'calm', 'calm', 'full', 'over']);
+  const early = (count: number) => looseLook(count, false);
+  expect(states([0, 2, 3, 4, 9], early)).toEqual(['calm', 'calm', 'full', 'over', 'over']);
+  expect(early(2).text).toBe('2 of 3');
+});
+
+test('in the last seconds loose pieces show what they are about to cost', () => {
+  expect(looseLook(0, true)).toEqual({ state: 'calm', text: '0 of 3' });
+  expect(looseLook(1, true)).toEqual({ state: 'full', text: '\u221250' });
+  expect(looseLook(4, true)).toEqual({ state: 'over', text: '\u2212200' });
 });
 
 test('the last 30 seconds begin when the clock shows 0:30', () => {

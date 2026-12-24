@@ -9,7 +9,7 @@ import { apply, compose, inverse } from '../../shared/transform';
 import type { SimBody } from './body';
 import { LAYER, type Engine } from './engine';
 import { hingeJoint, sliderJoint, wheelJoint, type EngineJoint } from './joints';
-import { partShape, partSurface, wheelShape } from './shapes';
+import { partPasses, partShape, partSurface, wheelShape, type Guard } from './shapes';
 
 /**
  * A foam piece would let a robot thousands of times heavier sink through it. Between a robot and the
@@ -18,6 +18,8 @@ import { partShape, partSurface, wheelShape } from './shapes';
 const PIECE_MASS_UNDER_ROBOT = 0.25;
 /** The hub of an omni wheel is this much smaller, so that only its tread touches the floor. */
 const HUB_INSET = 0.002;
+/** The guard of a wheel is this much smaller, so that the wheel itself still climbs what it meets. */
+const GUARD_INSET = 0.003;
 
 export interface Reading {
   readonly position: number;
@@ -45,16 +47,19 @@ export class RobotBodies {
     team: Team,
   ) {
     const layer = LAYER[team];
-    const addPart = (part: Part): SimBody =>
-      engine.add({
+    const addPart = (part: Part, index: number): SimBody => {
+      const guards = index === 0 ? definition.wheels.map(guardOf) : [];
+      return engine.add({
         ref: `robot:${team}:${part.role}`,
-        shape: partShape(engine, part),
+        shape: partShape(engine, part, guards),
         layer,
-        surface: partSurface(part),
+        surface: partSurface(part, guards),
         position: part.at,
         mass: part.mass,
         pressedMass: PIECE_MASS_UNDER_ROBOT,
+        passes: partPasses(part, guards),
       });
+    };
     const addWheel = (wheel: Wheel): SimBody =>
       engine.add({
         ref: `robot:${team}:drivetrain`,
@@ -74,7 +79,7 @@ export class RobotBodies {
         position: wheel.at,
         mass: wheel.mass / 2,
       });
-    for (const part of definition.parts) this.parts.set(part.id, addPart(part));
+    definition.parts.forEach((part, i) => this.parts.set(part.id, addPart(part, i)));
     this.wheels = definition.wheels.map(addWheel);
     this.bodies = [...this.parts.values(), ...this.wheels];
     const omnis = definition.wheels.flatMap((wheel, i) =>
@@ -214,6 +219,17 @@ export class RobotBodies {
 const isOmni = (wheel: Wheel): boolean => wheel.type === 'omni';
 
 const hubOf = ({ radius, width }: Wheel) => ({ radius: radius - HUB_INSET, width });
+
+/**
+ * Wheels weigh a fiftieth of the robot. When a wall stops only the wheel, the engine cannot pass that
+ * on to the robot in one step: the robot pushes its wheel through the wall, and there it hooks on.
+ * A guard in the same place belongs to the frame, so the wall stops the whole robot at once.
+ */
+const guardOf = ({ at, radius, width }: Wheel): Guard => ({
+  at,
+  radius: radius - GUARD_INSET,
+  width,
+});
 
 export const totalMass = (robot: RobotDefinition): number =>
   [...robot.parts, ...robot.wheels].reduce((sum, { mass }) => sum + mass, 0);

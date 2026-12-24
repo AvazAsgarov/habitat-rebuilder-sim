@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { POSES, ROBOTS } from '../robots';
-import { toolPointIn } from '../robots/placing';
+import { solidsOf, toolPointIn } from '../robots/placing';
 import type { PoseName, RobotDefinition } from '../robots/types';
 import { START_CUBE } from '../spec/kit';
 import { degrees } from '../spec/units';
@@ -55,14 +55,16 @@ test.each(ROBOTS)('at the start all of $name is inside the 20-inch cube', async 
     const back: Quat = [-rotation[0], -rotation[1], -rotation[2], rotation[3]];
     const points = robot.parts.flatMap((part, i) => {
       const [x, y, z, ...turn] = numbers.slice(i * 7, i * 7 + 7);
-      return part.colliders.flatMap(corners).map((corner): Vec3 => {
-        const place = add([x!, y!, z!], rotate(turn as unknown as Quat, corner));
-        return rotate(back, [
-          place[0] - position[0],
-          place[1] - position[1],
-          place[2] - position[2],
-        ]);
-      });
+      return solidsOf(part)
+        .flatMap(corners)
+        .map((corner): Vec3 => {
+          const place = add([x!, y!, z!], rotate(turn as unknown as Quat, corner));
+          return rotate(back, [
+            place[0] - position[0],
+            place[1] - position[1],
+            place[2] - position[2],
+          ]);
+        });
     });
     for (const axis of [0, 1, 2] as const) {
       const values = points.map((point) => point[axis]);

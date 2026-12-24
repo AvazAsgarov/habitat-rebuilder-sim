@@ -1,5 +1,12 @@
-/** Every key a player can press, in the words of the key help. What the keys do lives in src/control. */
+/**
+ * The key help for one robot on one help level. It lists only keys that do something there. What the
+ * keys do lives in src/control; what they are good for comes with the robot.
+ */
+import type { AssistLevel } from '../../control/types';
+import { POSES } from '../../robots';
+import type { KeyText, RobotDefinition } from '../../robots/types';
 import { RULES } from '../../spec/rules';
+import { keyFor, keysFor, pageKey } from '../logic/key-names';
 
 export interface KeyLine {
   /** Keys as printed on the keyboard; the arrows are drawn. */
@@ -7,8 +14,6 @@ export interface KeyLine {
   readonly text: string;
   /** Shorter words for the help during a match; lines without them are left out there. */
   readonly brief?: string;
-  /** ready: only where the arm has ready positions. hand: only useful where it has none. */
-  readonly arm?: 'ready' | 'hand';
 }
 
 export interface KeyGroup {
@@ -16,56 +21,74 @@ export interface KeyGroup {
   readonly lines: readonly KeyLine[];
 }
 
-/** The driving keys: forward, left, back, right. */
-export const LETTERS = ['W', 'A', 'S', 'D'] as const;
-export const ARROWS = ['up', 'left', 'down', 'right'] as const;
+export interface KeyHelp {
+  readonly drive: KeyGroup;
+  readonly grip: KeyGroup;
+  /** The arm or the lift: ready positions, moves by hand, or both. */
+  readonly arm: readonly KeyGroup[];
+  readonly match: KeyGroup;
+}
 
-export const KEY_GROUPS = {
-  drive: {
-    title: 'Drive',
-    lines: [
-      { keys: ['Shift'], text: 'Hold to drive slowly. Best with the left Shift', brief: 'Slow' },
-    ],
-  },
-  claw: {
-    title: 'Claw',
-    lines: [{ keys: ['Space'], text: 'Grip or let go', brief: 'Grip / let go' }],
-  },
-  match: {
-    title: 'Match',
-    lines: [
-      { keys: ['C'], text: 'Next camera' },
-      {
-        keys: ['T'],
-        text: `Rescue a stuck robot (costs ${-RULES['P-TOUCH'].points})`,
-        brief: 'Rescue',
-      },
-      { keys: ['L'], text: 'Penalty list', brief: 'Penalty list' },
-      { keys: ['H'], text: 'Show or hide the keys', brief: 'Hide keys' },
-      { keys: ['Esc'], text: 'Pause' },
-    ],
-  },
-  ready: {
-    title: 'Move the arm (Easy and Medium)',
-    lines: [
-      { keys: ['1'], text: 'Down to pick up a block', brief: 'Pick up block', arm: 'ready' },
-      { keys: ['2'], text: 'Down to pick up a cone', brief: 'Pick up cone', arm: 'ready' },
-      { keys: ['3'], text: 'Up to carry', brief: 'Carry', arm: 'ready' },
-      { keys: ['4'], text: 'Place the first block', brief: 'First block', arm: 'ready' },
-      { keys: ['5'], text: 'Place the second block', brief: 'Second block', arm: 'ready' },
-      { keys: ['6'], text: 'Place the cone', brief: 'Place cone', arm: 'ready' },
-    ],
-  },
-  hand: {
-    title: 'Move the arm by hand',
-    lines: [
-      { keys: ['E', 'Q'], text: 'Arm up, arm down', brief: 'Arm up / down', arm: 'hand' },
-      {
-        keys: ['R', 'F'],
-        text: 'Wrist up, wrist down (Hard only)',
-        brief: 'Wrist up / down',
-        arm: 'hand',
-      },
-    ],
-  },
-} as const satisfies Record<string, KeyGroup>;
+/** The driving keys, twice: the left hand has letters, the right hand arrows. */
+const DRIVE = (['forward', 'left', 'back', 'right'] as const).map(keysFor);
+export const LETTERS = DRIVE.map(([letter]) => letter!);
+export const ARROWS = DRIVE.map(([, arrow]) => arrow!);
+
+const READY_POSES = POSES.filter((pose) => pose !== 'start');
+
+const line = (keys: readonly string[], { text, brief }: KeyText): KeyLine => ({
+  keys,
+  text,
+  brief,
+});
+
+export function keyHelp({ keys }: RobotDefinition, level: AssistLevel): KeyHelp {
+  const [arm, other] = keys.hand;
+  const upAndDown = [keyFor('arm-up'), keyFor('arm-down')];
+  return {
+    drive: {
+      title: 'Drive',
+      lines: [
+        {
+          keys: [keyFor('slow')],
+          text: 'Hold the left one to go slowly',
+          brief: 'Slow',
+        },
+      ],
+    },
+    grip: { title: 'Grip', lines: [line([keyFor('grip')], keys.grip)] },
+    arm:
+      level === 'hard'
+        ? [
+            {
+              title: 'Move by hand',
+              lines: [
+                line(upAndDown, arm),
+                ...(other ? [line([keyFor('tool-up'), keyFor('tool-down')], other)] : []),
+              ],
+            },
+          ]
+        : [
+            {
+              title: 'Ready positions',
+              lines: READY_POSES.map((pose) => line([keyFor(`pose:${pose}`)], keys.ready[pose])),
+            },
+            { title: 'Small corrections', lines: [{ keys: upAndDown, text: arm.text }] },
+          ],
+    match: {
+      title: 'Match',
+      lines: [
+        { keys: [pageKey('camera')], text: 'Next camera' },
+        { keys: ['Mouse'], text: 'Drag to look around, wheel to zoom' },
+        {
+          keys: [pageKey('rescue')],
+          text: `Rescue a stuck robot (costs ${-RULES['P-TOUCH'].points})`,
+          brief: 'Rescue',
+        },
+        { keys: [pageKey('penalties')], text: 'Penalty list', brief: 'Penalty list' },
+        { keys: [pageKey('help')], text: 'Keys on or off', brief: 'Hide keys' },
+        { keys: [pageKey('pause')], text: 'Pause' },
+      ],
+    },
+  };
+}

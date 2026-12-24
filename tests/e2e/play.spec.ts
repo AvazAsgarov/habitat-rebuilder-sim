@@ -1,25 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
-
-const problems: string[] = [];
-
-test.beforeEach(async ({ page }) => {
-  problems.length = 0;
-  if (process.env.CI) {
-    await page.addInitScript(() => {
-      const settings = JSON.stringify({ version: 1, data: { quality: 'fast' } });
-      if (!localStorage.getItem('habitat-rebuilder:settings')) {
-        localStorage.setItem('habitat-rebuilder:settings', settings);
-      }
-    });
-  }
-  page.on('pageerror', (error) => problems.push(error.message));
-  page.on('console', (message) => message.type() === 'error' && problems.push(message.text()));
-});
-test.afterEach(() => expect(problems, 'errors in the browser console').toEqual([]));
+import type { Page } from '@playwright/test';
+import { expect, test } from './problems';
 
 async function start(page: Page, mode: string): Promise<void> {
   await page.goto('/');
-  await page.getByText(mode, { exact: true }).click();
+  await page.getByRole('group', { name: 'Mode' }).getByText(mode).click();
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
 }
@@ -33,7 +17,7 @@ test('drive, get stuck, pay for the rescue, end, and find the result after a rel
   await page.waitForTimeout(3000);
   await page.keyboard.up('KeyW');
   await page.keyboard.press('KeyT');
-  const card = page.getByRole('log', { name: 'Penalties' });
+  const card = page.getByRole('log', { name: 'Lost points' });
   await expect(card).toContainText('Robot rescued');
   await expect(card).toContainText('50');
 
@@ -47,8 +31,9 @@ test('drive, get stuck, pay for the rescue, end, and find the result after a rel
   await expect(result).toContainText('Robot rescued');
   await result.getByRole('button', { name: 'Home' }).click();
   await page.reload();
-  await page.getByRole('tab', { name: 'My results' }).click();
-  await expect(page.getByRole('tabpanel')).toContainText('50');
+  await page.getByRole('button', { name: 'Results' }).click();
+  const row = page.getByRole('row', { name: /Class Bot Plus Free practice, Easy/ });
+  await expect(row).toContainText('50');
 });
 
 test('leaving the window pauses the match and lets go of the keys', async ({ page }) => {
@@ -74,7 +59,7 @@ test('ending during the countdown leaves no result behind', async ({ page }) => 
   await start(page, 'Solo match');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /^end/i }).click();
-  await page.getByRole('tab', { name: 'My results' }).click();
+  await page.getByRole('button', { name: 'Results' }).click();
   await expect(page.getByText('No results yet')).toBeVisible();
 });
 
@@ -109,7 +94,7 @@ test('in a small window every button of pause and result can be reached', async 
   await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
 });
 
-test('without WebGL the page says what to do', async ({ page }) => {
+test('without WebGL the page says what to do', async ({ page, problems }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });

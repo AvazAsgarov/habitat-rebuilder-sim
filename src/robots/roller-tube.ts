@@ -1,11 +1,12 @@
 /** Roller Tube: a lift that stays level and an upright tube that swallows pieces from above. */
-import { fromAxisAngle, multiply, type Vec2 } from '../shared/math';
+import { fromAxisAngle, multiply, rotate, type Vec2, type Vec3 } from '../shared/math';
 import { CONTAINER } from '../spec/field';
 import { DRIVE_MOTOR, ROLLER_MOTOR, ROLLER_RADIUS } from '../spec/kit';
 import { BLOCK } from '../spec/pieces';
 import { degrees } from '../spec/units';
 import { frame, WHEELS } from './chassis';
-import { LIFT, liftAngle, liftJoints, liftParts } from './lift';
+import { cover } from './covers';
+import { LIFT, liftAngle, liftCovers, liftJoints, liftParts } from './lift';
 import type { Collider, Joint, Part, Pose, RobotDefinition } from './types';
 
 /** From the lift to the middle of the tube. */
@@ -61,6 +62,72 @@ const post = (index: number): Collider[] => {
   return [...upper, strip([FLARE.radius, FLARE.from], [TUBE_RADIUS, POST.from])];
 };
 
+/** What turns the rollers and moves the arms, as corners of boxes seen from the middle of the mouth. */
+const TUBE_COVERS: readonly (readonly [Vec3, Vec3])[] = [
+  // Left: the rail of both arms, and the servos above it.
+  [
+    [-0.086, 0.125, -0.058],
+    [0.086, 0.14, -0.043],
+  ],
+  [
+    [-0.047, 0.142, -0.089],
+    [0.047, 0.187, -0.034],
+  ],
+  // Right: two chains, the two gears, and the motor in front of them.
+  [
+    [-0.089, 0.129, 0.039],
+    [0.089, 0.165, 0.05],
+  ],
+  [
+    [-0.046, 0.119, 0.048],
+    [0.046, 0.167, 0.065],
+  ],
+  [
+    [-0.001, 0.125, 0.065],
+    [0.035, 0.21, 0.0905],
+  ],
+  // The two beams that the tube hangs on, and the plate between them. A cone's tip fits through it.
+  [
+    [-0.028, 0.174, -0.034],
+    [0.038, 0.194, -0.0195],
+  ],
+  [
+    [-0.028, 0.174, 0.0195],
+    [0.038, 0.202, 0.05],
+  ],
+  [
+    [0.0205, 0.174, -0.0195],
+    [0.038, 0.178, 0.0195],
+  ],
+  // The joints to the lift, with the wires.
+  [
+    [-0.042, 0.19, -0.04],
+    [-0.016, 0.245, 0.04],
+  ],
+];
+const fromMouth = ([x, y, z]: Vec3): Vec3 => [x + AHEAD, y - LIFT.drop, z];
+
+/** Hoops join the posts. Below, they are open in front and behind, where the arms need the room. */
+const SIDEWAYS = [67.5, 112.5, 247.5, 292.5];
+const ALL_AROUND = [22.5, 157.5, 202.5, 337.5, ...SIDEWAYS];
+const HOOPS = [
+  { y: 0.0095, height: 0.006, radius: FLARE.radius + 0.0085, thickness: 0.005, at: SIDEWAYS },
+  { y: 0.036, height: 0.007, radius: TUBE_RADIUS + 0.005, thickness: 0.005, at: SIDEWAYS },
+  { y: 0.0985, height: 0.007, radius: TUBE_RADIUS + 0.005, thickness: 0.005, at: SIDEWAYS },
+  { y: 0.118, height: 0.006, radius: TUBE_RADIUS + 0.002, thickness: 0.002, at: ALL_AROUND },
+] as const;
+const hoopCovers = HOOPS.flatMap(({ y, height, radius, thickness, at }) =>
+  at.map((angle): Collider => {
+    const turn = fromAxisAngle([0, 1, 0], degrees(-angle));
+    return {
+      shape: { type: 'box', size: [thickness, height, 0.75 * radius * degrees(45)] },
+      at: fromMouth(rotate(turn, [radius - thickness / 2, y, 0])),
+      rotation: turn,
+      material: 'plastic',
+    };
+  }),
+);
+
 /**
  * One roller in front and one behind. Side by side, the opened arms were 15 cm wide along a
  * container and left no room for a second tree in it. Across the container nothing is in their way.
@@ -68,6 +135,25 @@ const post = (index: number): Collider[] => {
 const ENDS = ['front', 'back'] as const;
 type End = (typeof ENDS)[number];
 const outOf = (end: End): 1 | -1 => (end === 'front' ? 1 : -1);
+
+/**
+ * What joins both sides of an arm, its slider on the rail, and the end of its chain. The upper ends
+ * leave some room: the base of a cone on two blocks comes up to there.
+ */
+const armCovers: Readonly<Record<End, readonly Collider[]>> = {
+  front: [
+    cover([0.0335, 0.079, -0.058], [0.0385, 0.13, 0.056]),
+    cover([0.017, 0.114, -0.063], [0.038, 0.151, -0.035]),
+    cover([0.01, 0.1, 0.035], [0.034, 0.133, 0.059]),
+    ...[1, -1].map((side) => cover([0.0255, 0.09, side * 0.022], [0.0355, 0.129, side * 0.028])),
+  ],
+  back: [
+    cover([-0.0385, 0.079, -0.058], [-0.0335, 0.1, 0.056]),
+    cover([-0.038, 0.1, -0.063], [-0.017, 0.151, -0.035]),
+    cover([-0.034, 0.1, 0.035], [-0.01, 0.133, 0.059]),
+    cover([-0.0355, 0.09, 0.022], [-0.0255, 0.127, 0.028]),
+  ],
+};
 
 /** Two plates that carry a roller, pulled inwards by a rubber band and outwards by a servo. */
 const arm = (end: End): Part => ({
@@ -84,6 +170,7 @@ const arm = (end: End): Part => ({
     ],
     material: 'aluminium',
   })),
+  covers: armCovers[end],
 });
 
 const roller = (end: End): Part => ({
@@ -138,15 +225,17 @@ const down = pose(GAP, { 'roller-front': 1, 'roller-back': 1 });
 export const rollerTube: RobotDefinition = {
   id: 'roller-tube',
   name: 'Roller Tube',
-  summary:
-    'A lift that stays level and an open tube. Two soft rollers at its mouth pull pieces in from above.',
-  strengths: ['Forgives an inexact approach', 'Three pieces in one trip'],
-  weaknesses: ['The most parts to build', 'Order matters: the cone goes in first'],
+  summary: 'A lift with a tube. Rollers at its mouth pull pieces in.',
   motors: 4,
   servos: 2,
   capacity: 3,
   parts: [
-    frame({ towerX: LIFT.pivot[0], towerTop: LIFT.towerTop, mass: 4.95 }),
+    frame({
+      towerX: LIFT.pivot[0],
+      towerTop: LIFT.towerTop,
+      mass: 4.95,
+      covers: liftCovers,
+    }),
     ...liftParts,
     {
       id: 'tube',
@@ -165,6 +254,10 @@ export const rollerTube: RobotDefinition = {
             ...collider,
             at: [collider.at[0] + AHEAD, collider.at[1] - LIFT.drop, collider.at[2]] as const,
           })),
+      ],
+      covers: [
+        ...TUBE_COVERS.map(([from, to]) => cover(fromMouth(from), fromMouth(to))),
+        ...hoopCovers,
       ],
     },
     ...ENDS.map(arm),
@@ -204,7 +297,7 @@ export const rollerTube: RobotDefinition = {
       { joints: ['lift'], text: 'Lift up, lift down', brief: 'Lift up / down' },
       {
         joints: rollerJoints.map(({ id }) => id),
-        text: 'Rollers in, rollers out (Hard only)',
+        text: 'Rollers in, rollers out',
         brief: 'Rollers in / out',
       },
     ],
@@ -213,14 +306,14 @@ export const rollerTube: RobotDefinition = {
     {
       over: 'cone',
       press: ['pickup-cone', 'grip', 'carry'],
-      text: 'Go down over a cone and close: the rollers pull it in',
+      text: 'Go down over a cone and close',
     },
     { over: 'block', press: ['pickup-block', 'carry'], text: 'Press down over a block' },
-    { over: 'block', press: ['pickup-block', 'carry'], text: 'Press down over a second block' },
+    { over: 'block', press: ['pickup-block', 'carry'], text: 'Press down over another block' },
     {
       over: 'container',
       press: ['place-1', 'grip', 'carry'],
-      text: 'Go down, open, and lift the tube off the tree',
+      text: 'Go down, open, lift off',
     },
   ],
 };

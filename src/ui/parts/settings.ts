@@ -1,14 +1,8 @@
 /** The questions behind `Settings`, shared by the home screen and the pause menu. */
 import type { CameraMode, PieceLook, Quality, Settings } from '../../progress/types';
-import type { AssistLevel } from '../../control/types';
+import type { Pace } from '../../control/types';
 import type { TreeValue } from '../../spec/rules';
 import { choice, type Choice } from './choice';
-
-export const LEVEL_NAMES: Record<AssistLevel, string> = {
-  easy: 'Easy',
-  medium: 'Medium',
-  hard: 'Hard',
-};
 
 export const CAMERA_NAMES: Record<CameraMode, string> = {
   driver: 'Driver',
@@ -19,28 +13,16 @@ export const CAMERA_NAMES: Record<CameraMode, string> = {
 
 type Change = (change: Partial<Settings>) => void;
 
-export const levelChoice = (screen: string, change: Change): Choice<AssistLevel> =>
+export const paceChoice = (screen: string, change: Change): Choice<Pace> =>
   choice({
-    name: `${screen}-level`,
-    title: 'Help',
+    name: `${screen}-pace`,
+    title: 'Robot speed',
     options: [
-      {
-        value: 'easy',
-        label: LEVEL_NAMES.easy,
-        note: 'The robot helps you drive straight. Keys 1 to 6 move the arm for you.',
-      },
-      {
-        value: 'medium',
-        label: LEVEL_NAMES.medium,
-        note: 'You steer alone. Keys 1 to 6 move the arm for you.',
-      },
-      {
-        value: 'hard',
-        label: LEVEL_NAMES.hard,
-        note: 'You steer alone and move the arm by hand with E, Q, R and F.',
-      },
+      { value: 'calm', label: 'Calm', note: 'Slow and easy to aim.' },
+      { value: 'normal', label: 'Normal', note: 'Fast, with gentle turns.' },
+      { value: 'full', label: 'Full', note: 'Turns fast. Hard to aim.' },
     ],
-    onChoose: (level) => change({ level }),
+    onChoose: (pace) => change({ pace }),
   });
 
 export const qualityChoice = (screen: string, change: Change): Choice<Quality> =>
@@ -48,10 +30,10 @@ export const qualityChoice = (screen: string, change: Change): Choice<Quality> =
     name: `${screen}-quality`,
     title: 'Picture quality',
     options: [
-      { value: 'auto', label: 'Auto', note: 'Goes down by itself when the picture gets slow.' },
-      { value: 'high', label: 'High', note: 'Best look. Needs a fast computer.' },
-      { value: 'balanced', label: 'Balanced', note: 'Good look, made for laptops.' },
-      { value: 'fast', label: 'Fast', note: 'Simple look for slow computers.' },
+      { value: 'auto', label: 'Auto', note: 'Gets simpler when the picture is slow.' },
+      { value: 'high', label: 'High', note: 'Needs a fast computer.' },
+      { value: 'balanced', label: 'Balanced', note: 'For laptops.' },
+      { value: 'fast', label: 'Fast', note: 'For slow computers.' },
     ],
     onChoose: (quality) => change({ quality }),
   });
@@ -64,11 +46,11 @@ export const cameraChoice = (screen: string, change: Change): Choice<CameraMode>
       {
         value: 'driver',
         label: CAMERA_NAMES.driver,
-        note: 'You stand outside the field, as in the real match.',
+        note: 'As in the real match.',
       },
-      { value: 'chase', label: CAMERA_NAMES.chase, note: 'Follows behind the robot.' },
-      { value: 'top', label: CAMERA_NAMES.top, note: 'Looks down on the whole field.' },
-      { value: 'claw', label: CAMERA_NAMES.claw, note: 'Looks at the claw from close by.' },
+      { value: 'chase', label: CAMERA_NAMES.chase, note: 'Follows the robot.' },
+      { value: 'top', label: CAMERA_NAMES.top, note: 'The whole field.' },
+      { value: 'claw', label: CAMERA_NAMES.claw, note: 'Close to the claw.' },
     ],
     onChoose: (camera) => change({ camera }),
   });
@@ -78,14 +60,14 @@ export const pieceChoice = (screen: string, change: Change): Choice<PieceLook> =
     name: `${screen}-pieces`,
     title: 'Piece colour',
     options: [
-      { value: 'white', label: 'White', note: 'Plain foam, as it is sold.' },
-      { value: 'colour', label: 'Colour', note: 'Painted, as in the official pictures.' },
+      { value: 'white', label: 'White', note: 'Plain foam.' },
+      { value: 'colour', label: 'Colour', note: 'As in the official pictures.' },
     ],
     onChoose: (pieceLook) => change({ pieceLook }),
   });
 
 export const treeChoice = (screen: string, change: Change): Choice<TreeValue> => {
-  const note = 'The rule text adds up to 140 points, the poster says 90.';
+  const note = 'The rules say 140, the poster says 90.';
   return choice({
     name: `${screen}-tree`,
     title: 'Points for a finished tree',

@@ -2,7 +2,44 @@
 
 All notable changes, newest first. Versions follow [the phases](design/simulator-design.md#phases).
 
-## 0.2.0 Choose your robot, not released yet
+## 0.3.0 The opponent, not released yet
+
+A second robot on the field, and a referee who watches both.
+
+**New**
+
+- Full match: three minutes against a bot. It drives any of the three robots, on three levels: Rookie, Regular and Champion. It uses the same keys, motors and rules as you.
+- Penalties between two robots, such as a hit, a push or crossing into the other half. The referee judges who started a meeting. [How we read the open cases](competition/rule-interpretations.md).
+- Points show where they happen: a tree that is finished, a piece that falls out, a penalty with YOU or BOT on it.
+- A result for two: who won, what decided it, and the one thing to try next. Your record against each level is on the home screen.
+- Look around with the mouse during a match: drag to walk round the robot, scroll to come nearer. `C` brings your camera back.
+- The robot in the menu is in your hand too. Turn it and zoom in to its screws.
+- Robot speed: calm, normal or full. Easy starts with calm, Medium and Hard with normal. [What the three do](design/physics-notes.md#how-the-robot-follows-the-keys).
+- A hint for a robot that drives on the bumper and does not get across.
+- A button for the full screen, in the menu and in the pause menu.
+- One line of help when the game runs slowly or without the graphics card. It never shows in the last 30 seconds.
+- [An offline package](../README.md#run-it-yourself) for a classroom without internet.
+
+**Changed**
+
+- The robot gets over the bumper in slow mode and with short taps. Before, it stood still in front of it. A robot that stands along the bumper can turn free.
+- At calm and normal speed a short tap is a small step, and a turn stops when you let go of the key.
+- The camera walks from one view to the next. It no longer jumps, and the robot never leaves the picture.
+- The home screen shows the robot large. The arrows on the plate and the arrow keys change the robot.
+- Start is one key away: press `Enter`. Robot, Compare, Keys, Results and Settings open beside the picture.
+- Fewer and shorter texts. The page of a robot shows numbers and bars in place of strengths and weaknesses.
+- Everything that starts a match fits on a small notebook screen without scrolling.
+- The robots are drawn in more detail, after the pages of the maker: gears that mesh and turn, bars with their real cross-section, black bearings, cables with clips.
+
+**Fixed**
+
+- Pieces no longer sink into the robot: chains, gears, motors and servos are solid now.
+- Loose foam in front of a robot brakes it much less.
+- A robot could wedge its frame between two containers and stay there.
+- A lift or an arm that was parked for a long time sank slowly.
+- A match that you stop early no longer counts as won or lost.
+
+## 0.2.0 Choose your robot, 2026-12-24
 
 Three robots instead of one, and numbers to compare them.
 
@@ -12,13 +49,16 @@ Three robots instead of one, and numbers to compare them.
 - Roller Tube: the same lift with an upright tube. It comes down over a cone and two blocks, two rollers pull them in, and it sets them down as a tree.
 - A screen to choose the robot: it turns in the light, and the numbers of all three stand side by side.
 - Measured results for every robot: points and trees in a match, seconds, trips and keys for one tree, and how exactly you have to aim. An automatic driver plays the matches, once without mistakes and once like a learner.
-- A best score for each robot in every mode, and every saved result says which robot it was.
+- A best score for each robot, mode and level of help. Every saved result says which robot it was.
+- A ring on the floor shows from every height where the hand will come down. Steps for a whole tree, with the keys of the chosen robot, stand on the page Robots.
 
 **Changed**
 
 - The key help shows what each key does on the chosen robot, and leaves out keys that do nothing.
 - On the Hard level every robot is moved by hand, joint by joint, down to the rollers of Roller Tube.
-- A piece caught between two parts of a robot no longer pushes that robot across the field.
+- A piece caught between two parts of a robot no longer pushes that robot across the field, and a cone no longer sinks through the mat.
+- The referee is fairer. Pieces that ride on the robot count as carried, one mistake is charged once, and a tree that stands by itself keeps its points when a robot brushes it at the end.
+- The referee is ready for a second robot: whoever drives into the other one pays, and a robot that is pushed over the border gets two seconds to drive back.
 
 **For contributors**
 

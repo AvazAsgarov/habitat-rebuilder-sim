@@ -16,7 +16,8 @@ import {
   Vector3,
 } from 'three';
 import type { Quat, Vec3 } from '../../shared/math';
-import { bakeOcclusion, type Solid } from './occlusion';
+import { shadeLater } from './later';
+import { OcclusionBake, type Solid } from './occlusion';
 
 export interface Finish {
   readonly color: number;
@@ -329,20 +330,27 @@ export class Sculpt {
       }
     }
     this.dim = 1;
-    const contour = outline.map(([x, y]) => new Vector2(x, y));
-    const inner = holes.map((hole) => hole.map(([x, y]) => new Vector2(x, y)));
-    const faces = ShapeUtils.triangulateShape(contour, inner);
-    const points = all.flat();
-    for (const side of [-1, 1]) {
-      const ids = points.map(([x, y]) => this.vertex(x, y, side * h, 0, 0, side));
-      for (const face of faces) this.triangle(ids[face[0]!]!, ids[face[1]!]!, ids[face[2]!]!);
-    }
+    this.face(outline, [-h, h], holes);
     if (!solid) return this;
     const xs = outline.map(([x]) => x);
     const ys = outline.map(([, y]) => y);
     const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
     const [y0, y1] = [Math.min(...ys), Math.max(...ys)];
     return this.solid([x1 - x0, y1 - y0, length], [(x0 + x1) / 2, (y0 + y1) / 2, 0]);
+  }
+
+  /** Flat faces with this outline at some heights along z. Each looks away from the middle. */
+  face(outline: Outline, heights: readonly number[], holes: readonly Outline[] = []): this {
+    const [contour, ...inner] = [outline, ...holes].map((line) =>
+      line.map(([x, y]) => new Vector2(x, y)),
+    );
+    const triangles = ShapeUtils.triangulateShape(contour!, inner);
+    const points = [outline, ...holes].flat();
+    for (const z of heights) {
+      const ids = points.map(([x, y]) => this.vertex(x, y, z, 0, 0, Math.sign(z)));
+      for (const [a, b, c] of triangles) this.triangle(ids[a!]!, ids[b!]!, ids[c!]!);
+    }
+    return this;
   }
 
   /** A cable or hose through the given points. */
@@ -386,18 +394,12 @@ export class Sculpt {
     return this;
   }
 
-  /** `floor` is the height of the ground for parts that stay close to it. */
+  /**
+   * `occlusion` asks for soft shade in the corners, which `shadeMore` then works out. `floor` is the
+   * height of the ground for parts that stay close to it.
+   */
   build(options: { occlusion?: boolean; floor?: number } = {}): BufferGeometry {
     const count = this.positions.length / 3;
-    const shade = options.occlusion
-      ? bakeOcclusion(this.positions, this.normals, this.solids, options.floor ?? null)
-      : null;
-    const surface = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      surface[i * 3] = this.surfaces[i * 3]!;
-      surface[i * 3 + 1] = this.surfaces[i * 3 + 1]!;
-      surface[i * 3 + 2] = this.surfaces[i * 3 + 2]! * (shade ? shade[i]! : 1);
-    }
     const geometry = new BufferGeometry();
     const set = (name: string, data: Float32Array, size: number): void => {
       geometry.setAttribute(name, new BufferAttribute(data, size));
@@ -406,7 +408,7 @@ export class Sculpt {
     set('normal', new Float32Array(this.normals), 3);
     set('uv', new Float32Array(this.uvs), 2);
     set('color', new Float32Array(this.colors), 3);
-    set('surface', surface, 3);
+    set('surface', new Float32Array(this.surfaces), 3);
     geometry.setIndex(
       new BufferAttribute(
         count > 65535 ? new Uint32Array(this.indices) : new Uint16Array(this.indices),
@@ -414,6 +416,10 @@ export class Sculpt {
       ),
     );
     geometry.computeBoundingSphere();
+    if (options.occlusion) {
+      const { positions, normals, solids } = this;
+      shadeLater(geometry, new OcclusionBake(positions, normals, solids, options.floor));
+    }
     return geometry;
   }
 }

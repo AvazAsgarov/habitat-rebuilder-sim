@@ -1,4 +1,5 @@
-import type { AssistLevel } from '../control/types';
+import type { BotSkill } from '../control/bot/types';
+import type { AssistLevel, Pace } from '../control/types';
 import type { TreeValue } from '../spec/rules';
 
 export type Quality = 'auto' | 'high' | 'balanced' | 'fast';
@@ -7,11 +8,17 @@ export type CameraMode = 'driver' | 'chase' | 'top' | 'claw';
 
 export interface Settings {
   readonly level: AssistLevel;
+  readonly pace: Pace;
   readonly treeValue: TreeValue;
   readonly quality: Quality;
   readonly pieceLook: PieceLook;
   readonly camera: CameraMode;
   readonly robotId: string;
+  readonly botSkill: BotSkill;
+  /** The bot drives the same robot as the player, or this one. */
+  readonly botRobot: 'same' | (string & {});
+  /** The mode chosen last. Which ones exist is known further down, so look it up before use. */
+  readonly modeId: string;
 }
 
 /** One finished match, small enough to keep hundreds. */
@@ -27,4 +34,12 @@ export interface SavedResult {
   readonly earned: number;
   readonly penalties: number;
   readonly trees: number;
+  /** Only for matches against an opponent. */
+  readonly opponent?: SavedOpponent;
+}
+
+export interface SavedOpponent {
+  readonly robotId: string;
+  readonly skill: BotSkill;
+  readonly total: number;
 }
