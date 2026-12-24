@@ -2,11 +2,11 @@
  * The key help for one robot on one help level. It lists only keys that do something there. What the
  * keys do lives in src/control; what they are good for comes with the robot.
  */
-import { KEYS } from '../../control';
-import type { Action, AssistLevel } from '../../control/types';
+import type { AssistLevel } from '../../control/types';
 import { POSES } from '../../robots';
-import type { KeyText, ReadyPose, RobotDefinition } from '../../robots/types';
+import type { KeyText, RobotDefinition } from '../../robots/types';
 import { RULES } from '../../spec/rules';
+import { keyFor } from '../logic/key-names';
 
 export interface KeyLine {
   /** Keys as printed on the keyboard; the arrows are drawn. */
@@ -33,22 +33,7 @@ export interface KeyHelp {
 export const LETTERS = ['W', 'A', 'S', 'D'] as const;
 export const ARROWS = ['up', 'left', 'down', 'right'] as const;
 
-/** What is printed on a key: "KeyW" is W, "ArrowUp" is up. */
-const labelOf = (code: string): string =>
-  code
-    .replace(/^(Key|Digit)/, '')
-    .replace(/^Shift.*/, 'Shift')
-    .replace(/^Arrow(.*)/, (_, name: string) => name.toLowerCase());
-
-/** The key for an action; the first one where two do the same. */
-const keyFor = (action: Action): string =>
-  labelOf(Object.keys(KEYS).find((code) => KEYS[code] === action)!);
-
 const READY_POSES = POSES.filter((pose) => pose !== 'start');
-
-/** The key for one press of a tree recipe. */
-export const pressKey = (press: ReadyPose | 'grip'): string =>
-  keyFor(press === 'grip' ? 'grip' : `pose:${press}`);
 
 const line = (keys: readonly string[], { text, brief }: KeyText): KeyLine => ({
   keys,
@@ -85,7 +70,7 @@ export function keyHelp({ keys }: RobotDefinition, level: AssistLevel): KeyHelp 
         : [
             {
               title: 'Ready positions',
-              lines: READY_POSES.map((pose) => line([pressKey(pose)], keys.ready[pose])),
+              lines: READY_POSES.map((pose) => line([keyFor(`pose:${pose}`)], keys.ready[pose])),
             },
             { title: 'Small corrections', lines: [{ keys: upAndDown, text: arm.text }] },
           ],

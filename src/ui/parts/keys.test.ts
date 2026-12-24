@@ -4,7 +4,7 @@ import type { Action, AssistLevel } from '../../control/types';
 import { ROBOTS } from '../../robots';
 import type { RobotDefinition } from '../../robots/types';
 import { scene } from '../../rules/testing/scene';
-import { ARROWS, keyHelp, LETTERS, pressKey } from './keys';
+import { ARROWS, keyHelp, LETTERS } from './keys';
 
 const LEVELS: readonly AssistLevel[] = ['easy', 'medium', 'hard'];
 const CASES = ROBOTS.flatMap((robot) => LEVELS.map((level) => ({ robot, level, id: robot.name })));
@@ -54,10 +54,4 @@ describe.each(CASES)('$id on level $level', ({ robot, level }) => {
     expect(page.sort()).toEqual(['C', 'Esc', 'H', 'L', 'T']);
     for (const code of Object.keys(KEYS)) expect(page).not.toContain(labelOf(code));
   });
-});
-
-test('a recipe names the key that asks for each position', () => {
-  expect(pressKey('pickup-block')).toBe('1');
-  expect(pressKey('place-cone')).toBe('6');
-  expect(pressKey('grip')).toBe('Space');
 });
