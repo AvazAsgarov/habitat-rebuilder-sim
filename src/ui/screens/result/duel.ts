@@ -18,7 +18,15 @@ import { createTreeRow } from '../../parts/tree-row';
 import type { AboutResult, UiData } from '../../types';
 import { billTable } from './bill-table';
 import { SCORE_ID, TITLE_ID, type ResultPage } from './page';
-import { adviceSection, billOf, matchSeconds, nextStep, robotName, savedNote } from './parts';
+import {
+  adviceSection,
+  billOf,
+  hitsNote,
+  matchSeconds,
+  nextStep,
+  robotName,
+  savedNote,
+} from './parts';
 
 const NO_WINNER = {
   title: 'No winner',
@@ -53,6 +61,7 @@ export function duelResult(
         '.',
       ),
       finalScores(result, opponent, stopped ? null : outcome.winner),
+      hitsNote(result),
       ...(stopped ? [adviceSection(NO_WINNER)] : whyAndNext(data, result, outcome, own, about)),
       savedNote(about.saved),
     ].filter((item) => item !== null),

@@ -8,7 +8,7 @@ import { tapeMeasure } from '../../parts/tape-measure';
 import type { AboutResult, UiData } from '../../types';
 import { billTable } from './bill-table';
 import { SCORE_ID, TITLE_ID, type ResultPage } from './page';
-import { billOf, matchSeconds, modeTitle, nextStep, robotName, savedNote } from './parts';
+import { billOf, hitsNote, matchSeconds, modeTitle, nextStep, robotName, savedNote } from './parts';
 
 export function soloResult(
   data: UiData,
@@ -48,6 +48,7 @@ export function soloResult(
             tapeMeasure(score.total, best.total, score.total > best.total ? 'Old best' : 'Best'),
           ]
         : []),
+      hitsNote(result),
       nextStep(data, result, bill),
     ].filter((item) => item !== null),
     bill: isEmpty ? null : billTable([bill], matchSeconds(data, result)),

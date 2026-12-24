@@ -9,6 +9,7 @@ import type { RobotDefinition } from '../../robots/types';
 import type { RuleEvent } from '../../rules/types';
 import { otherTeam, type Team } from '../../spec/field';
 import { MAX_CARRIED, MAX_LOOSE } from '../../spec/rules';
+import { damageNow } from '../logic/damage';
 import { pageKey } from '../logic/key-names';
 import { spokenWords } from '../logic/spoken';
 import { carriedLook, isFinalStretch, looseLook } from '../logic/warnings';
@@ -149,6 +150,7 @@ export function createMatch(onPause: () => void): MatchScreen {
     },
     update(status, isFree) {
       const { phase, remaining, robot } = status;
+      const damage = status.damage?.[robot.team];
       last = status;
       setCamera(isFree ? 'Free' : chosenCamera);
       if (robot.team !== team) {
@@ -164,10 +166,8 @@ export function createMatch(onPause: () => void): MatchScreen {
         phase === 'settling' || phase === 'finished'
           ? 'Robots off. The pieces come to rest.'
           : robot.rescueIn !== null
-            ? `Rescue: your robot drives again in ${Math.ceil(robot.rescueIn)}`
-            : robot.isStuckOnBumper
-              ? BUMPER_HINT
-              : '',
+            ? `${damage?.broken.length ? 'Repair' : 'Rescue'}: your robot drives again in ${Math.ceil(robot.rescueIn)}`
+            : damageNow(damage) || (robot.isStuckOnBumper ? BUMPER_HINT : ''),
       );
     },
     addEvents(events) {

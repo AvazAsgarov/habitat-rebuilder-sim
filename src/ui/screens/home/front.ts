@@ -3,7 +3,7 @@ import type { AssistLevel } from '../../../control/types';
 import { bestResult, paceOf } from '../../../progress';
 import type { Settings } from '../../../progress/types';
 import { formatPoints } from '../../logic/format';
-import { LEVEL_NAMES, PACE_NAMES, speedName } from '../../logic/names';
+import { LEVEL_NAMES, PACE_NAMES, speedName, withBreakdowns } from '../../logic/names';
 import { recordAgainst } from '../../logic/record';
 import { choice } from '../../parts/choice';
 import { el } from '../../parts/dom';
@@ -82,7 +82,7 @@ export function createFront(
       opponent.element.hidden = !mode.opponent;
       opponent.show(settings);
       level.set(settings.level);
-      speed.textContent = `${PACE_NAMES[paceOf(settings)]} speed`;
+      speed.textContent = `${PACE_NAMES[paceOf(settings)]} speed${withBreakdowns(settings.breakdowns)}`;
       if (mode.opponent) {
         const { played, won } = recordAgainst(results, settings.botSkill);
         best.textContent = played === 0 ? '' : `Won ${won} of ${played}`;

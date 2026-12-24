@@ -96,7 +96,7 @@ export function keyHelp({ keys }: RobotDefinition, level: AssistLevel): KeyHelp 
         { keys: ['Mouse'], text: 'Drag to look around, wheel to zoom' },
         {
           keys: [pageKey('rescue')],
-          text: `Rescue a stuck robot (costs ${-RULES['P-TOUCH'].points})`,
+          text: `Rescue a stuck or broken robot (costs ${-RULES['P-TOUCH'].points})`,
           brief: 'Rescue',
         },
         { keys: [pageKey('penalties')], text: 'Penalty list', brief: 'Penalties' },

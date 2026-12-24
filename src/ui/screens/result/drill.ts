@@ -7,15 +7,16 @@ import { el } from '../../parts/dom';
 import { icon } from '../../parts/icons';
 import type { AboutResult, UiData } from '../../types';
 import { SCORE_ID, TITLE_ID, type ResultPage } from './page';
-import { adviceSection, robotName, savedNote } from './parts';
+import { adviceSection, hitsNote, robotName, savedNote } from './parts';
 
 export function drillResult(
   data: UiData,
-  { robotId, level }: MatchResult,
+  result: MatchResult,
   { value, stars, because }: DrillResult,
   { title, drill }: ModeDefinition,
   { saved }: AboutResult,
 ): ResultPage {
+  const { robotId, level } = result;
   const { measure, targets } = drill!;
   const next = [...targets(robotId)][stars];
 
@@ -43,6 +44,7 @@ export function drillResult(
         starRow(stars),
       ),
       el('p', { class: 'compare' }, because),
+      hitsNote(result),
       savedNote(saved),
       next === undefined
         ? adviceSection({ title: 'All three stars', text: 'Now beat yourself.' })

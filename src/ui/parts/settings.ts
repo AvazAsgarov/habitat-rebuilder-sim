@@ -26,6 +26,17 @@ export const paceChoice = (screen: string, change: Change): Choice<Pace> =>
     onChoose: (pace) => change({ pace }),
   });
 
+export const breakdownsChoice = (screen: string, change: Change): Choice<'off' | 'on'> =>
+  choice({
+    name: `${screen}-breakdowns`,
+    title: 'Breakdowns',
+    options: [
+      { value: 'off', label: 'Off', note: 'The robot survives everything.' },
+      { value: 'on', label: 'On', note: 'A hard crash breaks a chain or the hand.' },
+    ],
+    onChoose: (answer) => change({ breakdowns: answer === 'on' }),
+  });
+
 export const qualityChoice = (screen: string, change: Change): Choice<Quality> =>
   choice({
     name: `${screen}-quality`,

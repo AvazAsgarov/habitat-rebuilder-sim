@@ -2,7 +2,7 @@
 import { bestResult } from '../../../progress';
 import type { SavedResult, Settings } from '../../../progress/types';
 import { formatDate, formatPoints } from '../../logic/format';
-import { LEVEL_NAMES, speedName } from '../../logic/names';
+import { LEVEL_NAMES, speedName, withBreakdowns } from '../../logic/names';
 import { duelLine } from '../../logic/record';
 import { el } from '../../parts/dom';
 import { SKILL_NAMES } from '../../parts/opponent-choice';
@@ -66,8 +66,8 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
     return el('span', {}, duelLine({ ...own, opponent }, name));
   }
 
-  const conditions = ({ modeId, level, pace }: SavedResult): string =>
-    `${modeName(modeId)}, ${LEVEL_NAMES[level]}, ${speedName(pace)}`;
+  const conditions = ({ modeId, level, pace, breakdowns }: SavedResult): string =>
+    `${modeName(modeId)}, ${LEVEL_NAMES[level]}, ${speedName(pace)}${withBreakdowns(breakdowns)}`;
 
   const matchRow = (result: SavedResult): HTMLElement =>
     el(
