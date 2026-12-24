@@ -104,7 +104,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
   };
   const openPath = (): void => {
     drawer.open('path');
-    pathPage.focus();
+    pathPage.open();
   };
   const front = createFront(data, { change, start, openPath }, [
     link('robot', 'Robot'),

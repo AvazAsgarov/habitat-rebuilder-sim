@@ -21,31 +21,31 @@ export function createPathPage(
   const drawings = robotDrawings(robots);
   const map = el('fieldset', { class: 'path-map' });
   const count = el('p', { class: 'path-count' });
-  const card = el('div', { class: 'path-card' });
+  const reason = el('div', {});
+  const goal = el('div', {});
+  const button = mainButton('Start');
+  const card = el('div', { class: 'path-card' }, reason, goal, button);
   let state: HomeState | null = null;
   let chosen = '';
 
-  const go = ({ skill, modeId }: Step): void => start({ ...settingsFor(skill), modeId });
-  map.addEventListener('keydown', (event) => {
+  const go = (): void => {
     const step = state?.path.find(({ skill }) => skill.id === chosen);
-    if (event.key === 'Enter' && !event.repeat && !event.defaultPrevented && step) go(step);
+    if (step) start({ ...settingsFor(step.skill), modeId: step.modeId });
+  };
+  button.addEventListener('click', go);
+  map.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.repeat && !event.defaultPrevented) go();
   });
 
   function showCard(step: Step): void {
     const { skill, isDone, modeId } = step;
     const mode = modes.find(({ id }) => id === modeId)!;
-    const button = mainButton('Start');
-    button.addEventListener('click', () => go(step));
-    card.replaceChildren(
-      el('div', {}, el('h2', {}, skill.title), el('p', {}, skill.why)),
-      el(
-        'div',
-        { class: isDone ? 'path-goal is-done' : 'path-goal' },
-        el('strong', {}, isDone ? 'Done' : mode.title),
-        el('p', {}, goalOf(step, mode, state!.robot.id)),
-        el('p', {}, bestOf(mode, state!.runs, state!.robot.id)),
-      ),
-      button,
+    reason.replaceChildren(el('h2', {}, skill.title), el('p', {}, skill.why));
+    goal.className = isDone ? 'path-goal is-done' : 'path-goal';
+    goal.replaceChildren(
+      el('strong', {}, isDone ? 'Done' : mode.title),
+      el('p', {}, goalOf(step, mode, state!.robot.id)),
+      el('p', {}, bestOf(mode, state!.runs, state!.robot.id)),
     );
   }
 
@@ -88,27 +88,43 @@ export function createPathPage(
     );
   }
 
+  function draw({ path }: HomeState): void {
+    const here = hereOn(path);
+    if (!path.some(({ skill }) => skill.id === chosen)) chosen = path[here]!.skill.id;
+    const done = path.filter(({ isDone }) => isDone).length;
+    count.textContent = `${done} of ${path.length}`;
+    map.replaceChildren(
+      el('legend', { class: 'only-spoken' }, 'Skills'),
+      tape(path),
+      ...path.map((step, index) => stop(step, index, index === here)),
+    );
+    showCard(path.find(({ skill }) => skill.id === chosen)!);
+  }
+  const focusChosen = (): void =>
+    map.querySelector<HTMLElement>(':checked')?.focus({ preventScroll: true });
+
   return {
     element: el('div', { class: 'path-page' }, count, map, card),
+    /** Another tab can finish a match meanwhile. The choice and the focus stay where they are. */
     show(next: HomeState) {
-      const isNew = next.path !== state?.path;
+      const hadFocus = map.contains(document.activeElement);
       state = next;
-      const { path } = next;
-      const open = path.findIndex(({ isDone }) => !isDone);
-      const here = open < 0 ? path.length - 1 : open;
-      const done = path.filter(({ isDone }) => isDone).length;
-      count.textContent = `${done} of ${path.length}`;
-      if (isNew || !path.some(({ skill }) => skill.id === chosen)) chosen = path[here]!.skill.id;
-      map.replaceChildren(
-        el('legend', { class: 'only-spoken' }, 'Skills'),
-        tape(path),
-        ...path.map((step, index) => stop(step, index, index === here)),
-      );
-      showCard(path.find(({ skill }) => skill.id === chosen)!);
+      draw(next);
+      if (hadFocus) focusChosen();
     },
-    /** On the chosen skill: arrow keys go along the way, Enter starts. */
-    focus: () => map.querySelector<HTMLElement>(':checked')?.focus({ preventScroll: true }),
+    /** Begins at the next step. Arrow keys go along the way, Enter starts. */
+    open() {
+      chosen = '';
+      if (state) draw(state);
+      focusChosen();
+    },
   };
+}
+
+/** Where the player is: at the first step that is missing, or at the end. */
+function hereOn(path: readonly Step[]): number {
+  const open = path.findIndex(({ isDone }) => !isDone);
+  return open < 0 ? path.length - 1 : open;
 }
 
 /** The mat, and on it blue tape behind every skill that is done and chalk where the way goes on. */

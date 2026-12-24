@@ -9,7 +9,7 @@ test.use({ viewport: { width: 900, height: 506 } });
 
 const FIRST = 'Place a block';
 const SECOND = 'Get over the bumper';
-const LONGEST = 'Three stars in every drill';
+const WIDEST = 'Three trees in one match';
 const drills = ['precision', 'ramp-run', 'nursery-rush'];
 const offer = (page: Page) => page.locator('.next .main-button');
 const link = (page: Page) => page.getByRole('button', { name: /^Path/ });
@@ -89,10 +89,19 @@ test('with the keyboard alone: look along the path and start any skill', async (
   await expect(card).toContainText('Every piece has to come across it.');
   await expect(card).toContainText('Ramp run');
 
+  // Another tab finishes a match: the choice and the focus stay.
+  const other = await page.context().newPage();
+  await visitWith(other, { results: [result(10)] });
+  await expect(page.locator('.path-count')).toHaveText('1 of 12');
+  await expect(skill(page, SECOND)).toBeFocused();
+  await other.close();
+
+  // Opened again, it begins at the next step.
+  await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Escape');
   await expect(link(page)).toBeFocused();
   await page.keyboard.press('Enter');
-  await page.keyboard.press('ArrowRight');
+  await expect(skill(page, SECOND)).toBeFocused();
   await page.keyboard.press('ArrowRight');
   await expect(card).toContainText('Place without a touch');
   await page.keyboard.press('Enter');
@@ -107,13 +116,13 @@ for (const [width, height] of [
 ] as const) {
   test(`at ${width} x ${height} the whole path is in view`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    // The step with the longest title.
+    // The step with the widest title.
     await visitWith(page, {
-      results: [against('champion', 620, 570), result(560, { trees: 4 })],
+      results: [against('champion', 620, 570), result(280, { trees: 2 })],
       'best-runs': drills.map((id) => bestRun(id, 11, { stars: 2, mostStars: 2 })),
     });
     const title = offer(page).locator('strong');
-    await expect(title).toHaveText(LONGEST);
+    await expect(title).toHaveText(WIDEST);
     const lines = await title.evaluate(
       (element) => element.clientHeight / parseFloat(getComputedStyle(element).lineHeight),
     );
