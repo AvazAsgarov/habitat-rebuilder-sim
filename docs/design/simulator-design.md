@@ -143,6 +143,12 @@ The simulator cannot judge intent, so it never disqualifies. From a robot's seco
 
 **Going back in a match.** The referee has to remember things: a crash that has been counted, or since when a robot carries too much. All of that is plain data. `save()` returns a copy of it and `restore()` brings it back, so a match can go on from an earlier moment and is counted in the same way as the first time. Always save the referee together with the world. Its memory contains match times, so with a memory from second 100 it would take a new crash at second 50 for the old one. A rule keeps nothing outside its memory; [the physics notes](physics-notes.md#measured-in-the-finished-simulator) say how large it gets.
 
+**The replay.** It opens on the player's last mistake, because that is the question in the player's head. Two seconds before the decision it starts to play, and at the decision it stops. A card names the points, the rule and the reason, in the words of the card during play. Whoever plays on sees what became of it. The clock and the score on top are those of that moment. Closing brings back the pause or the result, and the match stands where it stood.
+
+The list holds every penalty, every finished tree, every tree that fell and every new leader. Each of them is in one scene only: a tree that brings the lead is one scene, and so are two pieces of the same rule within a second. What the referee only counts at the end, such as a piece at a wall, is in the list if nobody put it right. In a drill only penalties are listed, because nobody counts points there. [The plan](../plans/2026-12-24-phase-5-var.md#the-replay-screen) has the keys.
+
+**Practice and best results.** A match in which the player went back is saved with the number of rewinds. It never becomes a best result, and in the learning path it only counts for the first block and the first tree.
+
 ## Modes
 
 | Mode | What the student does | What it teaches |

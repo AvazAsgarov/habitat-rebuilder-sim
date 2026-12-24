@@ -2,6 +2,17 @@
 
 All notable changes, newest first. Versions follow [the phases](design/simulator-design.md#phases).
 
+## 0.5.0 VAR, not released yet
+
+Watch it again, see why it counted, and do it better.
+
+**New**
+
+- Replay: `V` shows your last mistake again, during a match, in the pause and on the result. The picture stops at the exact moment at which the referee decided, with the rule, the points and one sentence why.
+- A list of everything that counted: penalties, finished trees, trees that fell and every new leader. The three with the most points come first.
+- A tape measure for the time, with a flag for every scene in the colour of its team. Normal, half, a quarter and one eighth speed, and single pictures.
+- `Backspace` goes five seconds back in free practice and in the solo match, during play and in the pause. The display and the result count the rewinds. Such a score is practice and never becomes your best.
+
 ## 0.4.0 Training ground, not released yet
 
 Short drills that train one skill and show it as one number.
