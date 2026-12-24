@@ -131,6 +131,14 @@ describe('a good run', () => {
 });
 
 describe('before the start', () => {
+  test.each([
+    ['class-bot-plus', 'Take the block.'],
+    ['tree-lifter', 'Take all three pieces.'],
+    ['roller-tube', 'Take all three pieces.'],
+  ])('the countdown already names the load of the %s', (robotId, task) => {
+    expect(new RampRunJudge({ ...OPTIONS, robotId }).status.task).toBe(task);
+  });
+
   test('without the whole load the line starts nothing', () => {
     const { judge } = new Run(START, false).drive(1, FAR, TURNED, FAR, START);
     expect(judge.outcome).toBeNull();

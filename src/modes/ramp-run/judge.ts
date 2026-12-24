@@ -9,7 +9,7 @@ import { Hand } from '../hand';
 import { outOfPlay } from '../out-of-play';
 import { RestingPieces } from '../resting-pieces';
 import type { SessionOptions } from '../types';
-import { courseOf, crossing, type Course } from './course';
+import { courseOf, crossing, rampRunSetup, type Course } from './course';
 import * as words from './words';
 
 /** Slower than this a robot stands, in m/s and rad/s. */
@@ -18,6 +18,8 @@ const STANDS = { speed: 0.05, rate: 0.2 } as const;
 export class RampRunJudge implements DrillJudge {
   outcome: DrillOutcome | null = null;
   private readonly course: Course;
+  /** How many pieces wait for this robot. */
+  private readonly load: number;
   private readonly resting = new RestingPieces();
   private pieces: readonly PieceState[] = [];
   private readonly hand: Hand;
@@ -33,6 +35,7 @@ export class RampRunJudge implements DrillJudge {
 
   constructor(private readonly options: SessionOptions) {
     this.course = courseOf(options.team);
+    this.load = rampRunSetup(options).pieces.length;
     this.hand = new Hand(options.team);
   }
 
@@ -89,8 +92,7 @@ export class RampRunJudge implements DrillJudge {
   private task(): string {
     if (this.turnedAt !== null) return words.TASK.back;
     if (this.startedAt !== null) return words.TASK.out;
-    if (this.loadedAt === null)
-      return this.pieces.length === 1 ? words.TASK.takeOne : words.TASK.takeAll;
+    if (this.loadedAt === null) return this.load === 1 ? words.TASK.takeOne : words.TASK.takeAll;
     return this.isBeforeStart ? words.TASK.start : words.TASK.goBack;
   }
 
