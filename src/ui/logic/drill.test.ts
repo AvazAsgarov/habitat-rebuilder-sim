@@ -168,5 +168,5 @@ test('a first star for every run that counts needs no number', () => {
   expect(starsInReach(rush, ANY, 170)).toBe(1);
   expect(limitFor(rush, ANY, 1)).toBe('Beat the rival');
   expect(starGoal(rush, ANY, 1)).toBe('Beat the rival');
-  expect(starGoal(rush, ANY, 2)).toBe('30 s or less');
+  expect(starGoal(rush, ANY, 2)).toBe('30.0 s or less');
 });

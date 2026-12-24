@@ -20,20 +20,24 @@ type Drill = NonNullable<ModeDefinition['drill']>;
 export const starsInReach = (drill: Drill, driven: Driven, value: number | null): Stars =>
   value === null ? 3 : starsFor(drill, driven, value);
 
+/** A target as it stands on the board, so that "6.0 s" is as long as "6.1 s". */
+const targetText = (target: number, { unit }: Measure): string =>
+  `${unit === 's' ? target.toFixed(1) : target} ${unit}`;
+
 /** The value that keeps the stars which are still in reach, or an empty text when none is left. */
 export function limitFor(drill: Drill, driven: Driven, stars: Stars): string {
-  const { unit, better } = drill.measure;
+  const { measure } = drill;
   if (stars === 0) return '';
   if (stars === 1 && drill.firstStar) return drill.firstStar;
-  const target = drill.targets(driven)[stars - 1]!;
-  return better === 'lower' ? `until ${target} ${unit}` : `from ${target} ${unit}`;
+  const target = targetText(drill.targets(driven)[stars - 1]!, measure);
+  return measure.better === 'lower' ? `until ${target}` : `from ${target}`;
 }
 
 /** What earns this star: "9.7 s or less". */
 export function starGoal(drill: Drill, driven: Driven, star: Exclude<Stars, 0>): string {
   if (star === 1 && drill.firstStar) return drill.firstStar;
-  const { unit, better } = drill.measure;
-  return `${drill.targets(driven)[star - 1]} ${unit} or ${better === 'lower' ? 'less' : 'more'}`;
+  const target = targetText(drill.targets(driven)[star - 1]!, drill.measure);
+  return `${target} or ${drill.measure.better === 'lower' ? 'less' : 'more'}`;
 }
 
 /**
