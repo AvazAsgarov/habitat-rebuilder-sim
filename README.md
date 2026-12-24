@@ -28,6 +28,7 @@ Foam blocks and cones lie in a shared area. A robot takes at most three at a tim
 ## What you can do today
 
 - **Play against a bot:** three minutes, two robots, one nursery. It drives with the same keys, motors and rules as you, as Rookie, Regular or Champion.
+- **Train one skill** in a short drill, with stars to earn and your own best run to race against.
 - **Play alone** for your best score, or practise freely without a clock.
 - **Learn from every penalty.** The referee says which rule it was, why, and what it cost.
 - **Choose your help.** Easy drives calmly, keeps you straight and moves the arm to ready positions. Hard leaves every joint to you.
@@ -73,9 +74,17 @@ In the simulator you turn each one with the mouse and zoom in to its screws. The
 
 [The robots](docs/robots/robots.md) explains the numbers, the sizes and the limits.
 
-## The path
+## Drills, and a path through them
 
-Twelve steps lead from the first block to a win against the best bot. The yellow button on the home screen always starts the next one, and nothing is locked:
+Each drill trains one skill and shows it as one number:
+
+| Drill | What you do | The number |
+|---|---|---|
+| **Precision** | Build a tree beside a finished one, in the same container | The smallest gap to a wall or to the other tree, in millimetres |
+| **Ramp run** | Take a full load over the bumper to the line and back. Your best run drives along as a robot of glass | Seconds |
+| **Nursery rush** | Bring two blocks and a cone home before the bot does | Seconds |
+
+A path of twelve steps leads from the first block to a win against the best bot. The yellow button on the home screen always starts the next step, and nothing is locked:
 
 ![The page Path: twelve trees along a strip of blue tape. Five are finished, and the robot stands at the sixth](docs/media/path.jpg)
 
@@ -144,7 +153,7 @@ TypeScript, [three.js](https://threejs.org) for the picture, [Jolt](https://gith
 
 ## What comes next
 
-Drills with a learning path, and foam that dents (v0.4). Then replays that show what went wrong (v0.5) and two players on one keyboard (v0.6). [The phases](docs/design/simulator-design.md#phases) go on to v1.0. [The status page](docs/status.md) says what works and what does not, and [the changelog](docs/changelog.md) what is new.
+Replays that show what went wrong (v0.5), then two players on one keyboard (v0.6). [The phases](docs/design/simulator-design.md#phases) go on to v1.0. [The status page](docs/status.md) says what works and what does not, and [the changelog](docs/changelog.md) what is new.
 
 ## Run it yourself
 
