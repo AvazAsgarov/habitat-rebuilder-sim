@@ -1,73 +1,101 @@
-/** How fast two robots move against each other at the place where they meet. */
-import type { Vec2, Vec3 } from '../../shared/math';
+/** What two robots do to each other when they meet, and whose drive does the work. */
+import { rotate, type Vec2, type Vec3 } from '../../shared/math';
 import type { RobotState } from '../../sim/types';
-import { PUSH_SPEED } from '../limits';
+import { ROLLS_ON, TURNS_ABOUT } from '../limits';
 import type { StateView } from '../state-view';
-
-export type Motion = Pick<RobotState, 'position' | 'velocity' | 'yawRate'>;
-
-/** Speeds of the two robots towards each other in m/s. Negative means away. */
-export interface Closing {
-  readonly own: number;
-  readonly theirs: number;
-}
 
 export const opponentOf = (view: StateView, robot: RobotState): RobotState | undefined =>
   view.state.robots.find((candidate) => candidate.team !== robot.team);
 
-const flat = ([x, , z]: Vec3): Vec2 => [x, z];
+/** When the drive last worked in each direction, in match seconds. */
+export type DriveTimes = { [way in 'ahead' | 'back' | 'left' | 'right']?: number };
 
-function unit(from: Vec2, to: Vec2): Vec2 {
-  const [x, z] = [to[0] - from[0], to[1] - from[1]];
-  const length = Math.hypot(x, z);
-  return length > 0 ? [x / length, z / length] : [0, 0];
+export function noteDrive(times: DriveTimes, { drive }: RobotState, time: number): void {
+  if (drive.forward > 0) times.ahead = time;
+  if (drive.forward < 0) times.back = time;
+  if (drive.turn > 0) times.left = time;
+  if (drive.turn < 0) times.right = time;
 }
+
+export const drivesNow = ({ drive }: RobotState): boolean =>
+  drive.forward !== 0 || drive.turn !== 0;
+
+/** The drive works, or the robot still rolls on from it. */
+export const isDriven = (times: DriveTimes, time: number): boolean =>
+  Object.values(times).some((last) => time - last < ROLLS_ON);
+
+const NOT_MOVED: Vec2 = [0, 0];
+
+/**
+ * The part of a robot's speed that its own drive does not explain, along x and z in m/s. It is zero
+ * unless it is the larger part: the robot is parked and moves, or moves against its drive.
+ */
+export function strayMotion(
+  { rotation, velocity, yawRate }: RobotState,
+  times: DriveTimes,
+  time: number,
+): Vec2 {
+  const worked = (way: keyof DriveTimes): boolean => time - (times[way] ?? -Infinity) < ROLLS_ON;
+  const [aheadX, , aheadZ] = rotate(rotation, [1, 0, 0]);
+  const forward = velocity[0] * aheadX + velocity[2] * aheadZ;
+  const side = velocity[0] * aheadZ - velocity[2] * aheadX;
+  const ownForward = worked(forward > 0 ? 'ahead' : 'back') ? forward : 0;
+  // A robot turns about its front axle, so its middle swings sideways.
+  const swing = worked(yawRate > 0 ? 'left' : 'right') ? Math.abs(yawRate) * TURNS_ABOUT : 0;
+  const ownSide = Math.min(Math.abs(side), swing) * Math.sign(side);
+  if (Math.hypot(forward - ownForward, side - ownSide) <= Math.hypot(ownForward, ownSide)) {
+    return NOT_MOVED;
+  }
+  return [
+    velocity[0] - ownForward * aheadX - ownSide * aheadZ,
+    velocity[2] - ownForward * aheadZ + ownSide * aheadX,
+  ];
+}
+
+/** The speed at which `other` moves this robot: the two touch and the other one's drive works. */
+export const movedBy = (
+  view: StateView,
+  other: RobotState,
+  robot: RobotState,
+  times: DriveTimes,
+): Vec2 =>
+  view.robotsTouch && drivesNow(other) ? strayMotion(robot, times, view.state.time) : NOT_MOVED;
+
+export type Motion = Pick<RobotState, 'position' | 'velocity' | 'yawRate'>;
+
+const flat = ([x, , z]: Vec3): Vec2 => [x, z];
+const distance = (a: Vec2, b: Vec2): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 /** The claw that touches, or else the corner of a drivetrain that is nearest to the other robot. */
 function meetingPoint(view: StateView, robot: RobotState, other: RobotState): Vec2 {
   if (view.reaching.has(robot.team)) return flat(robot.toolPoint);
   if (view.reaching.has(other.team)) return flat(other.toolPoint);
-  const corners = [
-    ...robot.footprint.map((corner) => ({ corner, to: flat(other.position) })),
-    ...other.footprint.map((corner) => ({ corner, to: flat(robot.position) })),
-  ].map(({ corner, to }) => ({
-    corner,
-    distance: Math.hypot(corner[0] - to[0], corner[1] - to[1]),
-  }));
-  return corners.reduce((best, next) => (next.distance < best.distance ? next : best)).corner;
-}
-
-/** Speed of the point of this robot that is at `at`: driving plus turning. */
-function speedAt({ position, velocity, yawRate }: Motion, at: Vec2, direction: Vec2): number {
-  const x = velocity[0] + yawRate * (at[1] - position[2]);
-  const z = velocity[2] - yawRate * (at[0] - position[0]);
-  return x * direction[0] + z * direction[1];
+  const [here, there] = [flat(robot.position), flat(other.position)];
+  const nearest = (corners: readonly Vec2[], to: Vec2): Vec2 =>
+    corners.reduce((best, next) => (distance(next, to) < distance(best, to) ? next : best));
+  const [own, theirs] = [nearest(robot.footprint, there), nearest(other.footprint, here)];
+  return distance(own, there) < distance(theirs, here) ? own : theirs;
 }
 
 /**
- * The speeds along the lines on which one robot can hit the other: from middle to middle for a
- * crash, and through the meeting point for a claw or a corner that swings round. The contacts do
- * not say in which direction the surfaces press, so all three are looked at.
+ * How fast two robots bring the place where they touch towards each other, in m/s, each with its
+ * share; negative means away. Driving and turning both count, so a claw that swings round has speed
+ * although the middle of its robot stands still.
  */
-export function closings(
+export function closing(
   view: StateView,
   robot: RobotState,
   other: RobotState,
-  ownMotion: Motion = robot,
-  theirMotion: Motion = other,
-): Closing[] {
+  ownMotion: Motion,
+  theirMotion: Motion,
+): { own: number; theirs: number } {
   const at = meetingPoint(view, robot, other);
-  const [here, there] = [flat(robot.position), flat(other.position)];
-  return [unit(here, there), unit(at, there), unit(here, at)].map((direction) => ({
-    own: speedAt(ownMotion, at, direction),
-    theirs: -speedAt(theirMotion, at, direction),
-  }));
-}
-
-/** How fast `robot` pushes `other` in front of it, in m/s; 0 when it does not. */
-export function pushSpeed(view: StateView, robot: RobotState, other: RobotState): number {
-  if (!view.robotsTouch) return 0;
-  const pushes = closings(view, robot, other).map(({ own, theirs }) => Math.min(own, -theirs));
-  const speed = Math.max(...pushes);
-  return speed > PUSH_SPEED ? speed : 0;
+  const x = other.position[0] - robot.position[0];
+  const z = other.position[2] - robot.position[2];
+  const between = Math.hypot(x, z) || 1;
+  const along = ({ position, velocity, yawRate }: Motion): number =>
+    ((velocity[0] + yawRate * (at[1] - position[2])) * x +
+      (velocity[2] - yawRate * (at[0] - position[0])) * z) /
+    between;
+  return { own: along(ownMotion), theirs: -along(theirMotion) };
 }
