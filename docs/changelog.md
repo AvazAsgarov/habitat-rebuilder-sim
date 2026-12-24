@@ -48,6 +48,8 @@ A second robot on the field, and a referee who watches both.
 
 **Fixed**
 
+- Pieces no longer sink into the robot: chains, gears, motors and servos are solid now.
+- Loose foam in front of a robot brakes it much less.
 - A robot could wedge its frame between two containers and stay there.
 - A lift or an arm that was parked for a long time sank slowly.
 - A match that you stop early no longer counts as won or lost.

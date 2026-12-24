@@ -55,7 +55,7 @@ const bar = (id: string, y: number, covers: readonly Collider[] = []): Part => (
 });
 
 export const liftParts: readonly Part[] = [
-  bar('lift-lower', 0, [largeGear(0.0635)]),
+  bar('lift-lower', 0, [largeGear(0.063)]),
   bar('lift-upper', GAP),
 ];
 

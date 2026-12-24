@@ -197,10 +197,13 @@ test('pieces that blue pushes out of the nursery count for the side they end up 
     [-0.15, -0.05, 0.05, 0.15].map((side) => standing('cone', x, z + side)),
   );
   const [line] = toWorld(100.5, 0);
+  // Red has to be on the move: what comes to a robot that stands still costs its team nothing.
+  const red = { turn: 0.3 };
   // Blue brakes 1 cm early: robot and cones still slide 2 cm, so only the cones get over the line.
-  until(() => positions().every(([ahead]) => ahead > line - 0.01), { blue: ['forward', 'slow'] });
-  run(0.25, { blue: ['back', 'slow'] });
-  const { status } = run(1);
+  const isOver = () => positions().every(([ahead]) => ahead > line - 0.01);
+  until(isOver, { blue: ['forward', 'slow'], red });
+  run(0.25, { blue: ['back', 'slow'], red });
+  const { status } = run(1, { red });
   expect(charged()).toEqual(['red P-FIELD']);
   expect(status.scores.blue!.total).toBe(0);
   expect(status.scores.red!.total).toBe(-300 - 4 * 50);

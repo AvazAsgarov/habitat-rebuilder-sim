@@ -4,12 +4,10 @@ import type { Vec3 } from '../shared/math';
 import { inches } from '../spec/units';
 import { Referee } from './index';
 import { play, rulesOf } from './testing/play';
-import { ROBOT_HALF, scene } from './testing/scene';
+import { DRIVES, ROBOT_HALF, scene } from './testing/scene';
 
 const referee = () => new Referee({ treeValue: 140 });
 const HALF_IN = ROBOT_HALF[0] / inches(1);
-/** Its driver keeps a key down. A robot whose wheels do nothing pays for nothing. */
-const DRIVES = { drive: { forward: 1 } };
 
 describe('P-CROSS', () => {
   /** The right edge of the robot, in inches past the line between the two tapes. */
@@ -30,8 +28,9 @@ describe('P-CROSS', () => {
     const across = past(9);
     const halfBack = past(0.5);
     const back = past(-0.1);
-    expect(play(referee(), [1, across], [1, halfBack], [1, across])).toHaveLength(1);
-    expect(play(referee(), [1, across], [0.1, back], [1, across])).toHaveLength(2);
+    const drivesIn = [0.1, past(0.05)] as const;
+    expect(play(referee(), drivesIn, [1, across], [1, halfBack], [1, across])).toHaveLength(1);
+    expect(play(referee(), drivesIn, [1, across], [0.1, back], [1, across])).toHaveLength(2);
   });
 
   test('trembling on the line counts once, until the robot goes back by a hand', () => {
@@ -150,6 +149,7 @@ describe('P-CROSS', () => {
       // A second crossing after the excused one is a crossing like any other.
       const again = crossings([0.1, blueAt(1)], [1, blueAt(-3, alone)], [1, blueAt(1, on)]);
       expect(again).toHaveLength(1);
+      expect(again[0]!.time).toBeCloseTo(1.1, 1);
     });
 
     test('may turn on the spot to get home, which swings its middle deeper', () => {
@@ -537,24 +537,28 @@ describe('P-HIT', () => {
     });
 
     test('tapping the key does not make a push the fault of the pushed robot', () => {
-      /** Red is moved to the right, the way it looks. It taps its key for one step in 40. */
+      /** Red is moved to the right, the way it looks. It taps its key for one step in `steps`. */
       const shoved = (speed: number, forward: number) =>
         meeting(speed, -speed, true, { red: 0 }).robot('red', 80, 110, {
           heading: 0,
           velocity: [speed, 0, 0],
           drive: { forward },
         });
-      const tapping = (forward: number, speed: number) =>
-        Array.from({ length: 4 }, () => [
+      const tapping = (forward: number, speed: number, steps = 40) =>
+        Array.from({ length: 160 / steps }, () => [
           [1 / 120, shoved(speed, forward)] as const,
-          [39 / 120, shoved(speed, 0)] as const,
+          [(steps - 1) / 120, shoved(speed, 0)] as const,
         ]).flat();
       for (const forward of [0.05, 1, -0.05]) {
         expect(teams(...tapping(forward, 0.5))).toEqual(['blue']);
       }
+      // A full order explains no more than the little way that came of it.
+      expect(teams(...tapping(1, 0.2, 5))).toEqual(['blue']);
       // A robot that drives as fast as its key asks for is not pushed, one that is made faster is.
       expect(teams([2, shoved(0.42, 0.3)])).toEqual([]);
       expect(teams([2, shoved(1.2, 0.3)])).toEqual(['blue']);
+      // Nor is a driver who has just turned his key round still driving along.
+      expect(teams([4, shoved(0.42, 0.3)], [0.35, shoved(0.42, -1)])).toEqual(['blue']);
     });
 
     test('tapping the key does not hide the push either', () => {
@@ -629,8 +633,16 @@ describe('P-HIT', () => {
           [1, hold(true)],
         ] as const;
         expect(teams(...caught, [2, hold(true, 0.3)])).toEqual([]);
+        // The fingers need a moment until they are there.
+        const near = (gripClosed: boolean) =>
+          hold(gripClosed).part('robot:blue:mechanism', 'robot:red:drivetrain');
+        const closing = [
+          [1, near(false)],
+          [0.3, near(true)],
+        ] as const;
+        expect(teams(...closing, [1, hold(true)], [2, hold(true, 0.3)])).toEqual([]);
         // A claw that closed long ago, around a piece perhaps, does not make a push free.
-        const closed = hold(true).part('robot:blue:mechanism', 'robot:red:drivetrain');
+        const closed = near(true);
         expect(teams([1, closed], [2, hold(true, 0.3)])).toEqual(['red']);
       });
     });
@@ -675,17 +687,19 @@ describe('P-HIT', () => {
 
   test('a claw that swings into the other robot hits it, though its middle stands still', () => {
     // Blue looks at the drivers and turns left, so that its claw comes round towards red.
-    const spinning = (yawRate: number, touching: boolean) => {
+    const spinning = (yawRate: number, touching: boolean, turn = Math.sign(yawRate)) => {
       const built = scene()
-        .robot('blue', 60, 110, { heading: -90, yawRate, drive: { turn: Math.sign(yawRate) } })
+        .robot('blue', 60, 110, { heading: -90, yawRate, drive: { turn } })
         .robot('red', 78, 98, { heading: 0 });
       return touching ? built.touch('robot:blue:mechanism', 'robot:red:drivetrain') : built;
     };
-    const swing = (yawRate: number) =>
-      play(referee(), [0.1, spinning(yawRate, false)], [0.1, spinning(0, true)]);
+    const swing = (yawRate: number, turn?: number) =>
+      play(referee(), [0.1, spinning(yawRate, false, turn)], [0.1, spinning(0, true)]);
     expect(swing(2)).toMatchObject([{ rule: 'P-HIT', team: 'blue' }]);
     expect(swing(0.2)).toEqual([]);
     expect(swing(-2)).toEqual([]);
+    // Something else has turned it round.
+    expect(swing(2, 0)).toEqual([]);
   });
 
   test('driving the same way is not closing in', () => {
