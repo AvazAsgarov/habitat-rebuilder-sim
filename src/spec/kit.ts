@@ -43,6 +43,9 @@ export const ROLLER_RADIUS = 0.0127;
 /** Smart Robot Servo on the Control Hub's 5 V. */
 export const SERVO = { speed: degrees(60) / 0.165, stallTorque: 1.1, range: degrees(270) } as const;
 
+/** Width and height of the aluminium bars of a frame. */
+export const EXTRUSION = 0.015;
+
 /** Both wheels are 90 mm; the omni wheel's rollers let it slide sideways. */
 export const WHEEL = {
   radius: 0.045,

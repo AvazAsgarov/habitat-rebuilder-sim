@@ -1,10 +1,11 @@
 /** Building blocks that look like the parts of the REV kit. Sizes: docs/robots/rev-kit.md. */
 import { fromAxisAngle, type Quat, type Vec3 } from '../../shared/math';
+import { EXTRUSION } from '../../spec/kit';
 import { ALUMINIUM, BLACK_PART, CHARCOAL, HOLE, NYLON, ORANGE, STEEL } from '../shade/palette';
 import { circle, roundedRect, type Axis, type Finish, Sculpt, type Outline } from '../shade/sculpt';
 import { draws, type Draw } from './types';
 
-export const EXTRUSION = 0.015;
+export { EXTRUSION };
 const M3 = 0.003;
 
 /** One face of the extrusion from corner to corner, repeated around it. */
