@@ -1,0 +1,70 @@
+/* The look of the menu, for films: strips of tape from the field, torn off by hand. */
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-weight: 700;
+  src: url('fonts/barlow-condensed-latin-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Barlow';
+  font-weight: 600;
+  src: url('fonts/barlow-latin-600-normal.woff2') format('woff2');
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body {
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: #15191c;
+}
+
+.root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.take {
+  position: absolute;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
+  object-fit: cover;
+}
+
+/* The strip lies still from the moment it is on the picture. Only its end moves, as it is laid down. */
+.title {
+  position: absolute;
+  left: 104px;
+  bottom: 92px;
+  z-index: 10;
+  filter: drop-shadow(0 7px 14px rgb(10 14 17 / 0.38));
+}
+
+.tape {
+  padding: 6px 58px 20px 50px;
+  background: #ffc400;
+  color: #15191c;
+  font: 700 128px/1 'Barlow Condensed';
+  letter-spacing: -0.012em;
+  white-space: nowrap;
+  rotate: -1.4deg;
+  clip-path: polygon(
+    13px 0,
+    calc(100% - 7px) 0,
+    100% 22%,
+    calc(100% - 14px) 45%,
+    calc(100% - 3px) 73%,
+    calc(100% - 17px) 100%,
+    4px 100%,
+    17px 71%,
+    0 44%,
+    11px 21%
+  );
+}
