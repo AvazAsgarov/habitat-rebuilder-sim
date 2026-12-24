@@ -1,0 +1,141 @@
+/** Finds the quickest way to a piece or to a container that pushes nothing around. */
+import { wrapAngle, type Vec2 } from '../../shared/math';
+import type { PieceState } from '../../sim/types';
+import { BUMPER, type Team } from '../../spec/field';
+import type { PoseName } from '../../robots/types';
+import { degrees } from '../../spec/units';
+import { headingOn, type Leg } from './driving';
+import { driveSeconds, Ground, SPEED, turnSeconds } from './ground';
+import type { Player, Stand } from './player';
+import { beside, canBeTaken, lyingAround } from './sight';
+import { sideAt } from '../../rules/zones';
+
+export interface Route {
+  readonly legs: readonly Leg[];
+  readonly end: Stand;
+  /** Seconds, with a surcharge for pieces that get pushed. */
+  readonly cost: number;
+}
+
+/** Straight back out of a gap, in metres. */
+const BACK_OFF = [0.1, 0.2, 0.32, 0.45, 0.6];
+/** Places to turn, in the lane and in the own half of the nursery; x counts from the middle. */
+const TURN_X = [0.32, 0.56, 0.8, 0.98, 1.12, 1.28, 1.42];
+const TURN_Z = [0.7, 0.9, 1.1, 1.35];
+/** The lane beside the nursery, where nothing lies in the way. */
+const LANE = 1;
+/** In front of a container the robot turns here, away from the bumper and from the plastic. */
+const BEFORE_CONTAINER = [0.3, 0.45, 0.6];
+/** A robot that sets something down looks almost straight at the containers. */
+const STRAIGHT = degrees(4);
+const TO_CONTAINERS = Math.PI / 2;
+
+/** A loose piece on the own side costs 50 points at the end: taking it is worth a detour. */
+const CLEANING = 8;
+/** Seconds that it would rather drive than try again for a piece that it has just missed. */
+const MISSED = 10;
+/** Pieces deep in the nursery make the next ways longer, too. */
+const DEEP = 1 / SPEED;
+
+const towards = (team: Team): 1 | -1 => (team === 'blue' ? -1 : 1);
+
+/** Ways to places from which the robot can go on, the quickest first. */
+function openings(player: Player, ground: Ground): Route[] {
+  const { stand, team } = player;
+  const here: Route = { legs: [], end: stand, cost: 0 };
+  const extend = (route: Route, to: Vec2, backwards: boolean): Route => {
+    const leg = { to, backwards };
+    const { cost, end } = ground.costOf(route.end, leg, route.legs.at(-1));
+    return { legs: [...route.legs, leg], end, cost: route.cost + cost };
+  };
+  const back = BACK_OFF.map((way) =>
+    extend(
+      here,
+      [stand.x - way * Math.cos(stand.heading), stand.z + way * Math.sin(stand.heading)],
+      true,
+    ),
+  );
+  const starts = [here, ...back];
+  const places = TURN_X.flatMap((x) => TURN_Z.map((z): Vec2 => [towards(team) * x, z]));
+  const turned = starts.flatMap((route) =>
+    places.flatMap((spot) => [extend(route, spot, true), extend(route, spot, false)]),
+  );
+  return [...starts, ...turned].sort((a, b) => a.cost - b.cost);
+}
+
+export interface Choice {
+  readonly piece: PieceState;
+  readonly route: Route;
+}
+
+/** The piece that the robot can fetch most quickly, and the way to where it looks at it. */
+export function wayToPiece(
+  player: Player,
+  kind: PieceState['kind'],
+  pose: PoseName,
+  avoid: ReadonlySet<number>,
+): Choice | null {
+  const { state, team, shape, options } = player;
+  const ground = new Ground(state, team, shape, options.care);
+  const [reach, hand] = [shape.reach(pose), shape.hand(pose)];
+  const pieces = lyingAround(state).filter((piece) => piece.kind === kind && canBeTaken(piece));
+  let best: Choice | null = null;
+  let least = Infinity;
+  for (const route of openings(player, ground)) {
+    if (route.cost - CLEANING >= least) break;
+    for (const piece of pieces) {
+      const spot: Vec2 = [piece.position[0], piece.position[2]];
+      const way = beside(piece, route.end.x, route.end.z) - reach;
+      if (way < 0) continue;
+      const heading = headingOn(route.end, { to: spot, backwards: false });
+      const extra = extraFor(player, piece) + (avoid.has(piece.id) ? MISSED : 0);
+      const quickest =
+        route.cost + turnSeconds(wrapAngle(heading - route.end.heading)) + driveSeconds(way);
+      if (quickest + extra >= least) continue;
+      const goal: Vec2 = [spot[0] - reach * Math.cos(heading), spot[1] + reach * Math.sin(heading)];
+      const { cost, end } = ground.costOf(
+        route.end,
+        { to: goal, backwards: false },
+        route.legs.at(-1),
+      );
+      const total = route.cost + cost + ground.crowded(end, hand, piece) + extra;
+      if (total < least) {
+        least = total;
+        best = { piece, route };
+      }
+    }
+  }
+  return best;
+}
+
+function extraFor({ team }: Player, { position: [x, , z] }: PieceState): number {
+  const owner = sideAt(x, z);
+  if (owner === team) return -CLEANING;
+  return DEEP * Math.max(0, LANE - towards(team) * x);
+}
+
+/** The way to a spot in a container, up to where only the last straight drive is left. */
+export function wayToSpot(player: Player, [x, z]: Vec2, pose: PoseName): Route | null {
+  const { state, team, shape, options } = player;
+  const ground = new Ground(state, team, shape, options.care);
+  const reach = shape.reach(pose);
+  const goal: Vec2 = [x, z + reach];
+  let best = null as Route | null;
+  const consider = (route: Route) => {
+    const heading = headingOn(route.end, { to: [x, z], backwards: false });
+    if (Math.abs(wrapAngle(heading - TO_CONTAINERS)) > STRAIGHT) return;
+    if (route.end.z - z < reach) return;
+    const { cost } = ground.costOf(route.end, { to: goal, backwards: false }, route.legs.at(-1));
+    if (route.cost + cost < (best?.cost ?? Infinity)) best = { ...route, cost: route.cost + cost };
+  };
+  for (const route of openings(player, ground)) {
+    if (route.cost >= (best?.cost ?? Infinity)) break;
+    if (route.end.z > BUMPER.centerZ) consider(route);
+    for (const before of BEFORE_CONTAINER) {
+      const leg: Leg = { to: [x, goal[1] + before], backwards: false };
+      const { cost, end } = ground.costOf(route.end, leg, route.legs.at(-1));
+      consider({ legs: [...route.legs, leg], end, cost: route.cost + cost });
+    }
+  }
+  return best;
+}

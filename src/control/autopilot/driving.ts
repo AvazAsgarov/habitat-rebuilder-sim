@@ -1,0 +1,157 @@
+/** Driving with the same keys as a student: turn, follow a route, and bring the hand over a spot. */
+import { wrapAngle, type Vec2 } from '../../shared/math';
+import { degrees } from '../../spec/units';
+import type { Action } from '../types';
+import type { Keys, Player, Stand } from './player';
+
+/** A straight way to a point for the axle around which the robot turns. */
+export interface Leg {
+  readonly to: Vec2;
+  readonly backwards: boolean;
+}
+
+type Point = Pick<Stand, 'x' | 'z'>;
+
+export const headingTo = (from: Point, [x, z]: Vec2): number => Math.atan2(from.z - z, x - from.x);
+
+/** The way the robot has to look on a leg. */
+export const headingOn = (from: Point, { to, backwards }: Leg): number =>
+  wrapAngle(headingTo(from, to) + (backwards ? Math.PI : 0));
+
+/** Up to this angle the robot steers into the next leg without stopping. */
+export const BEND = degrees(25);
+
+/** The robot can steer from this leg into the next one. */
+export function flowsInto(start: Point, leg: Leg, next: Leg): boolean {
+  const corner = { x: leg.to[0], z: leg.to[1] };
+  const change = wrapAngle(headingOn(corner, next) - headingOn(start, leg));
+  return leg.backwards === next.backwards && Math.abs(change) < BEND;
+}
+
+/**
+ * Metres that the robot still rolls, and radians that it still turns, when the keys are let go now.
+ * The numbers were fitted to the finished robots, which all have the same chassis.
+ */
+const rollOut = (speed: number, power: number): number =>
+  0.108 * speed + (0.16 + 0.04 * power * power) * power * Math.abs(power);
+const swingOut = (rate: number, power: number): number => 0.076 * rate + 3.3 * power ** 3;
+
+/**
+ * Something is in the way when a movement takes longer than this: seconds in any case, and for each
+ * radian and metre.
+ */
+const PATIENCE = { least: 1.2, turn: 1, drive: 1.8 } as const;
+/** The robot has come to rest when it has been in place for this long. */
+const CALM = 0.05;
+/** Slower than this it stands, in m/s and rad/s. */
+const STANDS = { speed: 0.02, rate: 0.1 } as const;
+const FINE_TURN = degrees(3);
+
+const speedOf = ({ own, stand: { heading } }: Player): number =>
+  own.velocity[0] * Math.cos(heading) - own.velocity[2] * Math.sin(heading);
+
+/** Turns on the spot. `heading` is asked again all the time, because the robot may slide. */
+export function* turnTo(player: Player, heading: () => number, exact = degrees(0.5)): Keys {
+  const angle = Math.abs(wrapAngle(heading() - player.stand.heading));
+  const end = player.time + PATIENCE.least + PATIENCE.turn * angle;
+  let calmSince = player.time;
+  while (player.time < end && player.time - calmSince < CALM) {
+    const error = wrapAngle(heading() - player.stand.heading);
+    const rate = player.own.yawRate;
+    if (Math.abs(error) > exact || Math.abs(rate) > STANDS.rate) calmSince = player.time;
+    const left = error - swingOut(rate, player.command.turn);
+    const key: Action = left > 0 ? 'left' : 'right';
+    if (Math.abs(left) < 0.7 * exact) yield* player.hold();
+    else if (Math.abs(left) < FINE_TURN) yield* player.hold(key, 'slow');
+    else yield* player.hold(key);
+  }
+}
+
+/** Drives along the legs. Between two legs that hardly bend the robot does not stop. */
+export function* follow(player: Player, legs: readonly Leg[]): Keys {
+  let flows = false;
+  for (const [i, leg] of legs.entries()) {
+    const start = player.stand;
+    const next = legs[i + 1];
+    if (!flows) {
+      yield* player.think();
+      yield* turnTo(player, () => headingOn(player.stand, leg), degrees(2));
+    }
+    flows = next !== undefined && flowsInto(start, leg, next);
+    yield* along(player, start, leg, flows);
+  }
+}
+
+/** How far ahead on the line the driver looks, and how close it has to come to a bend. */
+const LOOK_AHEAD = 0.35;
+const CORNER = 0.12;
+
+function* along(player: Player, start: Stand, { to, backwards }: Leg, flows: boolean): Keys {
+  const way = Math.hypot(to[0] - start.x, to[1] - start.z);
+  if (way < 0.01) return;
+  const [dx, dz] = [(to[0] - start.x) / way, (to[1] - start.z) / way];
+  const end = player.time + PATIENCE.least + PATIENCE.drive * way;
+  while (player.time < end) {
+    const now = player.stand;
+    const done = (now.x - start.x) * dx + (now.z - start.z) * dz;
+    const rolls = Math.abs(rollOut(speedOf(player), player.command.forward));
+    if (way - done < (flows ? CORNER : rolls)) return;
+    const ahead = done + LOOK_AHEAD;
+    const line: Vec2 = [start.x + ahead * dx, start.z + ahead * dz];
+    const heading = headingOn(now, { to: line, backwards });
+    yield* player.hold(backwards ? 'back' : 'forward', ...steer(player, heading));
+  }
+}
+
+/**
+ * Turn keys that bring a driving robot back on course. The easy level turns a robot without turn
+ * keys towards the nearest quarter turn, so a driver has to hold against it all the way.
+ */
+function steer(player: Player, heading: number, exact = degrees(1.2)): Action[] {
+  const { command, own, stand } = player;
+  const left = wrapAngle(heading - stand.heading) - swingOut(own.yawRate, command.turn);
+  if (Math.abs(left) < exact) return [];
+  return [left > 0 ? 'left' : 'right'];
+}
+
+/** Farther away than this the robot corrects its direction while it drives. */
+const STEER_FROM = 0.1;
+
+/** Farther beside the spot than this the hand does not go down at all, in metres. */
+const TOO_FAR = 0.01;
+
+/**
+ * Drives until the hand comes down exactly on a spot, `reach` metres ahead of the axle. False when
+ * something keeps the robot from getting there.
+ */
+export function* bringHand(player: Player, spot: Vec2, reach: number): Keys<boolean> {
+  const { exact } = player.options.care;
+  const heading = () => headingTo(player.stand, spot);
+  const ahead = () => Math.hypot(spot[0] - player.stand.x, spot[1] - player.stand.z) - reach;
+  const aside = () => reach * wrapAngle(heading() - player.stand.heading);
+  yield* player.think();
+  for (let tries = 0; tries < 3; tries++) {
+    const fine = (0.7 * exact) / reach;
+    yield* turnTo(player, heading, ahead() > STEER_FROM ? degrees(2) : fine);
+    yield* close(player, ahead, heading, fine);
+    if (Math.hypot(aside(), ahead()) < 1.5 * exact) return true;
+  }
+  return Math.hypot(aside(), ahead()) < TOO_FAR;
+}
+
+/** Closes a gap straight ahead or behind and stops without rolling past. */
+function* close(player: Player, gap: () => number, heading: () => number, fine: number): Keys {
+  const { exact, slowWithin } = player.options.care;
+  const end = player.time + PATIENCE.least + PATIENCE.drive * Math.abs(gap());
+  let calmSince = player.time;
+  while (player.time < end && player.time - calmSince < CALM) {
+    const speed = speedOf(player);
+    const left = gap() - rollOut(speed, player.command.forward);
+    if (Math.abs(gap()) > exact || Math.abs(speed) > STANDS.speed) calmSince = player.time;
+    const drive: Action = left > 0 ? 'forward' : 'back';
+    const turns = steer(player, heading(), gap() > STEER_FROM ? degrees(1.2) : fine);
+    if (Math.abs(left) < 0.7 * exact) yield* player.hold();
+    else if (Math.abs(left) < slowWithin) yield* player.hold(drive, 'slow', ...turns);
+    else yield* player.hold(drive, ...turns);
+  }
+}

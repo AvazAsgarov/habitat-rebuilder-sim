@@ -1,0 +1,115 @@
+/** Fetches the pieces of a trip, brings them to a container, and notices when one is missing. */
+import type { Vec2 } from '../../shared/math';
+import { bringHand, follow } from './driving';
+import { pressAll, putDown, setGrip } from './hand';
+import type { Journal } from './journal';
+import type { Keys, Player } from './player';
+import { wayToPiece, wayToSpot } from './route';
+import { inHand } from './sight';
+import { firstPose, type Take, type Trip } from './trips';
+
+/** After this many misses in a row it lets go of everything and begins the trip again. */
+const TRIES = 4;
+
+/** Seconds that a robot without a way waits before it looks again. */
+const LOOK_AGAIN = 0.5;
+
+/** Fills the hand. Returns the pieces in the order in which it took them, or null when time is up. */
+export function* collect(
+  player: Player,
+  journal: Journal,
+  { takes, closed }: Trip,
+  load: readonly number[],
+  hasTime: () => boolean,
+): Keys<readonly number[] | null> {
+  /** Pieces that it could not take since the last success: it tries another one first. */
+  const missed = new Set<number>();
+  while (load.length < takes.length) {
+    if (!hasTime()) return null;
+    const take = takes[load.length]!;
+    yield* setGrip(player, closed[load.length]!);
+    const piece = yield* fetch(player, take, missed);
+    const wanted = piece === null ? load : [...load, piece];
+    const kept = yield* keepLoad(player, wanted);
+    if (kept.length > load.length) {
+      missed.clear();
+    } else if (kept.length < load.length) {
+      journal.note(player.time, 'lost', take.text);
+    } else {
+      journal.note(player.time, 'missed', take.text);
+      if (piece !== null) missed.add(piece);
+      if (missed.size === TRIES && load.length > 0) {
+        yield* putDown(player);
+        return [];
+      }
+    }
+    load = kept;
+  }
+  return load;
+}
+
+/** Drives to a piece and takes it. Returns the piece that should now be in the hand. */
+export function* fetch(
+  player: Player,
+  { kind, press }: Take,
+  avoid: ReadonlySet<number> = new Set(),
+): Keys<number | null> {
+  const pose = firstPose(press);
+  const choice = wayToPiece(player, kind, pose, avoid);
+  if (!choice) {
+    yield* player.wait(LOOK_AGAIN);
+    return null;
+  }
+  const { id } = choice.piece;
+  yield* follow(player, choice.route.legs);
+  const [x, , z] = player.state.pieces[id]!.position;
+  const isThere = yield* bringHand(player, aimAt(player, [x, z]), player.shape.reach(pose));
+  if (isThere) yield* pressAll(player, press);
+  return id;
+}
+
+/**
+ * Brings the load to a spot and lets go. Returns what is still in the hand when a piece fell on the
+ * way, and null when everything went well.
+ */
+export function* deliver(
+  player: Player,
+  journal: Journal,
+  { place, closed, takes }: Trip,
+  load: readonly number[],
+  spot: Vec2,
+): Keys<readonly number[] | null> {
+  const pose = firstPose(place.press);
+  const route = wayToSpot(player, spot, pose);
+  if (route) yield* follow(player, route.legs);
+  const kept = yield* keepLoad(player, load);
+  if (kept.length < load.length) {
+    journal.note(player.time, 'lost', place.text);
+    return kept;
+  }
+  yield* setGrip(player, closed[takes.length]!);
+  const isThere = yield* bringHand(player, aimAt(player, spot), player.shape.reach(pose));
+  if (!isThere) return load;
+  yield* pressAll(player, place.press);
+  return null;
+}
+
+/**
+ * The part of the load that is really in the hand: the pieces taken first, up to the first one that
+ * is missing. If anything else hangs there, it lets go of everything.
+ */
+function* keepLoad(player: Player, load: readonly number[]): Keys<readonly number[]> {
+  const held = inHand(player);
+  const missing = load.findIndex((id) => !held.has(id));
+  const kept = missing < 0 ? load : load.slice(0, missing);
+  if (held.size === kept.length) return kept;
+  yield* putDown(player);
+  return [];
+}
+
+/** Where it really aims: beside the target, by up to the mistake that it is allowed to make. */
+function aimAt({ random, options }: Player, [x, z]: Vec2): Vec2 {
+  const miss = options.aim * Math.sqrt(random());
+  const angle = 2 * Math.PI * random();
+  return [x + miss * Math.cos(angle), z + miss * Math.sin(angle)];
+}
