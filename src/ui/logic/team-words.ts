@@ -1,4 +1,5 @@
 /** What the screens call the two teams, and what they say about a penalty of either one. */
+import { mightDisqualify } from '../../rules';
 import { RULES, type PenaltyId, type RuleId } from '../../spec/rules';
 
 /** Whose robot it was, as the player sees it. */
@@ -19,12 +20,9 @@ const BOT_REASONS: Record<PenaltyId, string> = {
 export const reasonOf = (rule: RuleId, side: Side): string =>
   (side === 'bot' && BOT_REASONS[rule as PenaltyId]) || RULES[rule].reason;
 
-/** From this hit of one robot on, a real referee may see a plan behind it. */
-const WARN_FROM_HIT = 2;
-
-/** Said from the second hit on. The simulator cannot see what somebody meant to do. */
+/** Said when the same robot hits again. `count` is how often its team broke this rule. */
 export function hitWarning(rule: RuleId, count: number, side: Side): string | null {
-  if (rule !== 'P-HIT' || count < WARN_FROM_HIT) return null;
+  if (!mightDisqualify({ rule, count })) return null;
   return side === 'you'
     ? 'A real referee might disqualify your team for this.'
     : 'A real referee might disqualify its team for this.';
