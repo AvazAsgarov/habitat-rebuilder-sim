@@ -7,6 +7,10 @@ import { speedName, withHelp } from './names';
 export const isNewBest = (total: number, best: Pick<SavedResult, 'total'> | null): boolean =>
   best !== null && total > 0 && total > best.total;
 
+/** After going back the score is practice, however high it is. */
+export const practiceNote = (best: Pick<SavedResult, 'total'>): string =>
+  `With rewinds it is practice. Your best stays ${formatPoints(best.total)}.`;
+
 /** The score next to the best one before this match. */
 export function compareWithBest(
   total: number,

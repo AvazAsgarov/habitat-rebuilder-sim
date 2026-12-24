@@ -1,7 +1,8 @@
 /** The result of a match without an opponent: the total, what to try next, and the bill. */
 import type { MatchResult } from '../../../modes/types';
+import { formatCount } from '../../logic/format';
 import { withHelp } from '../../logic/names';
-import { compareWithBest, isNewBest } from '../../logic/verdict';
+import { compareWithBest, isNewBest, practiceNote } from '../../logic/verdict';
 import { countUp } from '../../parts/count-up';
 import { el } from '../../parts/dom';
 import { tapeMeasure } from '../../parts/tape-measure';
@@ -18,7 +19,8 @@ export function soloResult(
   const { score } = result;
   const bill = billOf(score, result.log);
   const isEmpty = [bill.earned, bill.end, bill.play].every((lines) => lines.length === 0);
-  const isBest = isNewBest(score.total, best);
+  const { rewinds } = result;
+  const isBest = rewinds === 0 && isNewBest(score.total, best);
 
   return {
     story: [
@@ -27,7 +29,7 @@ export function soloResult(
         'p',
         { class: 'played-with' },
         el('strong', {}, robotName(data, result.robotId)),
-        ` ${withHelp(result.level)}`,
+        ` ${withHelp(result.level)}${rewinds > 0 ? ` and ${formatCount(rewinds, 'rewind')}` : ''}`,
       ),
       el(
         'p',
@@ -43,9 +45,9 @@ export function soloResult(
             el(
               'p',
               { class: isBest ? 'compare is-best' : 'compare' },
-              compareWithBest(score.total, best),
+              rewinds > 0 ? practiceNote(best) : compareWithBest(score.total, best),
             ),
-            tapeMeasure(score.total, best.total, score.total > best.total ? 'Old best' : 'Best'),
+            tapeMeasure(score.total, best.total, isBest ? 'Old best' : 'Best'),
           ]
         : []),
       nextStep(data, result, bill),
