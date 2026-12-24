@@ -9,11 +9,11 @@ const BOT_REASONS: Record<PenaltyId, string> = {
   'P-WALL': 'One of its pieces touches the wall of the container.',
   'P-TREE': 'One of its pieces touches the other tree in the same container.',
   'P-LOOSE': 'A piece was left loose on its side.',
-  'P-CROSS': 'It drove into your field.',
+  'P-CROSS': 'It drove past the middle line.',
   'P-TOUCH': 'Its team had to touch the robot outside the Starting Plot.',
   'P-CARRY': 'It carried more than 3 pieces.',
   'P-FIELD': 'More than 3 loose pieces lie on its side.',
-  'P-HIT': 'It ran into your robot.',
+  'P-HIT': 'It ran into your robot or pushed it away.',
 };
 
 export const reasonOf = (rule: RuleId, side: Side): string =>

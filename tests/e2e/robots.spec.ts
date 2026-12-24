@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { tabTo } from './keyboard';
 import { expect, test } from './problems';
 
 const ROBOTS = [
@@ -9,16 +10,6 @@ const ROBOTS = [
 
 const chosen = (page: Page, name: string) =>
   page.getByRole('group', { name: 'Robot' }).getByRole('radio', { name, exact: true });
-
-/** Walks on with the Tab key, as someone without a mouse does. */
-async function tabTo(page: Page, name: string): Promise<void> {
-  const button = page.getByRole('button', { name, exact: true });
-  for (let i = 0; i < 12; i++) {
-    if (await button.evaluate((element) => element === document.activeElement)) return;
-    await page.keyboard.press('Tab');
-  }
-  throw new Error(`The Tab key does not reach "${name}"`);
-}
 
 test('with the keyboard alone: choose each robot, play it, and find its keys', async ({ page }) => {
   await page.goto('/');

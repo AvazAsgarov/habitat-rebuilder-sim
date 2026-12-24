@@ -15,12 +15,12 @@ const LINES: readonly {
   {
     rule: 'P-HIT',
     title: 'Do not run into the other robot',
-    text: 'The robot that drives into the other one pays. If both are about equally fast, both pay.',
+    text: 'Who drives into the other robot or pushes it away has to pay. If both are about equally fast, both pay.',
   },
   {
     rule: 'P-CROSS',
     title: 'Stay on your side',
-    text: 'You may touch your own tape. The tape next to it is already the other side.',
+    text: 'You may touch your own tape. The tape next to it already belongs to the other side.',
   },
   {
     rule: 'P-LOOSE',
