@@ -6,6 +6,7 @@ import { compareRobots, type ComparisonRow } from './comparison';
 /** Invented numbers: these tests are about the table, not about the robots. */
 const measured = (index: number, change: Partial<RobotMeasurement> = {}): RobotMeasurement => ({
   robotId: ROBOTS[index]!.id,
+  matches: 4,
   expert: { points: 400, trees: 3, lowest: 400, highest: 400 },
   learner: { points: 200, trees: 1, lowest: 200, highest: 200 },
   secondsPerTree: 40,

@@ -43,10 +43,11 @@ A second robot on the field, and a referee who watches both.
 - Look around with the mouse during a match: drag to walk round the robot, scroll to come nearer. `C` brings your camera back.
 - The robot in the menu is in your hand too. Turn it and zoom in to its screws.
 - Robot speed: calm, normal or full. Easy starts with calm, Medium and Hard with normal. Once you choose a speed yourself, it stays. Every score says at which speed it was reached. [What the three do](design/physics-notes.md#how-the-robot-follows-the-keys).
-- A hint for a robot that drives on the bumper and does not get across.
+- Hints for a robot that does not move: on the bumper, and with its frame on a fallen cone. They say how to get free.
 - A button for the full screen, in the menu and in the pause menu.
 - One line of help when the game runs slowly or without the graphics card. It never shows in the last 30 seconds.
 - [An offline package](../README.md#run-it-yourself) for a classroom without internet.
+- A trailer, and a film that shows a first tree key by key. Both play in the browser, from the README.
 
 **Changed**
 
@@ -67,10 +68,13 @@ A second robot on the field, and a referee who watches both.
 - Pieces no longer sink into the robot: chains, gears, motors and servos are solid now.
 - Loose foam in front of a robot brakes it much less.
 - The lift of Tree Lifter no longer jumps up when the claw closes a little beside a block. It now builds 8 trees in every measured match of the exact driver, 7 on average before.
+- The automatic driver that measures the robots leaves a piece that its hand cannot reach at the wall, and takes another one after two misses. In one match it had tried the same cone 56 times.
 - A very short hit between two robots is a hit too.
 - A robot could wedge its frame between two containers and stay there.
 - A lift or an arm that was parked for a long time sank slowly.
 - A match that you stop early no longer counts as won or lost.
+- In the view from above, the scoreboard and the messages covered containers. Now the field fits between the parts of the display, and the messages stand beside it.
+- The camera in the menu could go into the robot. Now it stays outside, from every side.
 
 ## 0.2.0 Choose your robot, 2026-12-24
 
