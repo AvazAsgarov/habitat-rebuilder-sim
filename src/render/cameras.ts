@@ -14,7 +14,7 @@ import {
 import { degrees } from '../spec/units';
 import { Follow, mix, smoothstep } from './follow';
 import { IDLE_SPOT } from './idle';
-import type { Covered } from './types';
+import type { Covered, Edges } from './types';
 
 export type Point = [x: number, y: number, z: number];
 
@@ -36,6 +36,8 @@ export interface Subject {
   readonly tool: Vec3;
   /** Width divided by height of the picture. */
   readonly aspect: number;
+  /** What the match display hides of it. */
+  readonly covered: Edges;
 }
 
 export interface Rig {
@@ -44,7 +46,7 @@ export interface Rig {
 }
 
 const UP: Vec3 = [0, 1, 0];
-export const CENTRED = [0, 0] as const;
+const CENTRED = [0, 0] as const;
 const WALL = FIELD_SIZE / 2;
 /** The camera stays this far above the rail wherever it is not inside the field. */
 export const RAIL_CLEARANCE = 0.14;
@@ -58,11 +60,8 @@ export function clearWalls(position: Point): Point {
   return [position[0], Math.max(position[1] + lift, lowest), position[2]];
 }
 
-/**
- * Shares of the picture that the match display covers: the score at the top, the key help at the
- * bottom. Measured at 1366 x 768 with two lines of keys, which a small window still needs.
- */
-const COVERED = { top: 0.13, bottom: 0.13 } as const;
+/** The score at the top and the keys at the bottom, until the match display has measured itself. */
+export const USUAL_EDGES: Edges = { top: 0.13, bottom: 0.13, left: 0, right: 0 };
 /** Everything that matters keeps this share of the picture away from the display. */
 const MARGIN = 0.02;
 
@@ -70,10 +69,16 @@ const MARGIN = 0.02;
  * Tilt and field of view for a picture that shows everything between two directions, given as
  * angles above the horizon, in the part that the display leaves free.
  */
-function fitBetween(low: number, high: number, least: number, most: number): [number, number] {
+function fitBetween(
+  low: number,
+  high: number,
+  least: number,
+  most: number,
+  { top, bottom }: Edges,
+): [number, number] {
   // As shares of half the picture, above and below its middle.
-  const above = 1 - 2 * (COVERED.top + MARGIN);
-  const below = 1 - 2 * (COVERED.bottom + MARGIN);
+  const above = 1 - 2 * (top + MARGIN);
+  const below = 1 - 2 * (bottom + MARGIN);
   const spanOf = (fov: number): number =>
     Math.atan(above * Math.tan(fov / 2)) + Math.atan(below * Math.tan(fov / 2));
   let [small, large] = [least, most];
@@ -111,7 +116,7 @@ class DriverRig implements Rig {
   private readonly pitch = new Follow(0.7);
   private readonly fov = new Follow(0.9);
 
-  update({ team, robot, tool, aspect }: Subject, dt: number): CameraPose {
+  update({ team, robot, tool, aspect, covered }: Subject, dt: number): CameraPose {
     const eye = driverEye(team);
     // Everything that should stay in the picture: the robot, its claw and the team's containers.
     const spots = CONTAINER_SPOTS.filter((spot) => spot.team === team);
@@ -146,7 +151,13 @@ class DriverRig implements Rig {
       const pitches = [...ways, ...trees].map(({ yaw, far, up }) =>
         Math.atan2(up, far * Math.cos(yaw - aim)),
       );
-      [tilt, view] = fitBetween(Math.min(...pitches), Math.max(...pitches), least, degrees(65));
+      [tilt, view] = fitBetween(
+        Math.min(...pitches),
+        Math.max(...pitches),
+        least,
+        degrees(65),
+        covered,
+      );
       // Turned to the middle of the field as far as that keeps everything in the picture.
       const room = Math.atan(Math.tan(view / 2) * aspect) - (yaw1 - yaw0) / 2 - edge;
       aim = middle + Math.sign(inwards) * clamp(Math.abs(inwards), 0, Math.max(0, room)) * 0.7;
@@ -225,20 +236,48 @@ class ChaseRig implements Rig {
   }
 }
 
-/** Straight down on the whole field, containers at the top and free of the match display. */
+/** The camera from above stays under the beams of the hall, and sees the whole field from there. */
+const ABOVE = { highest: 7.4, fov: degrees(38), gap: 0.012 } as const;
+/** The outer edge of the rail, which is nearer to that camera than the mat. */
+const RAIL = { out: WALL + WALL_THICKNESS, height: WALL_HEIGHT + 0.01 } as const;
+
+/**
+ * Straight down on the whole field, containers at the top. It is as large as the match display
+ * leaves room for, and as near to the middle of the picture as that allows.
+ */
 class TopRig implements Rig {
-  update({ aspect }: Subject): CameraPose {
-    // Wide enough that the camera stays under the beams of the hall.
-    const fov = degrees(38);
-    const { top, bottom } = COVERED;
-    const height = (2 * (WALL + 0.06)) / (1 - top - bottom) / Math.min(1, aspect);
-    const z = (-(top - bottom) / 2) * height;
+  private readonly edges = [0, 1, 2, 3].map(() => new Follow(0.2));
+
+  update({ aspect, covered }: Subject, dt: number): CameraPose {
+    const goals = [covered.top, covered.bottom, covered.left, covered.right];
+    const [top, bottom, left, right] = this.edges.map((edge, i) => edge.update(goals[i]!, dt)) as [
+      number,
+      number,
+      number,
+      number,
+    ];
+    // Everything in halves of the height of the picture.
+    const half = Math.max(
+      0.1,
+      Math.min(1 - top - bottom, aspect * (1 - left - right)) - 2 * ABOVE.gap,
+    );
+    // The middle of the field, as far to the side as the display makes it go.
+    const x = clamp(
+      0,
+      aspect * (2 * left - 1) + half + 2 * ABOVE.gap,
+      aspect * (1 - 2 * right) - half - 2 * ABOVE.gap,
+    );
+    const tangent = Math.max(
+      Math.tan(ABOVE.fov / 2),
+      RAIL.out / half / (ABOVE.highest - RAIL.height),
+    );
     return {
-      position: [0, height / 2 / Math.tan(fov / 2), z],
-      target: [0, 0, z],
-      fov,
+      position: [0, RAIL.height + RAIL.out / half / tangent, 0],
+      target: [0, 0, 0],
+      fov: 2 * Math.atan(tangent),
       up: [0, 0, -1],
-      shift: CENTRED,
+      // Moving the picture, not the camera, keeps the view on all containers the same.
+      shift: [x / aspect, bottom - top],
     };
   }
 }

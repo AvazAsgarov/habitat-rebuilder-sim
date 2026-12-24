@@ -22,7 +22,7 @@ import type { Team } from '../spec/field';
 import { pieceHeight, pieceRadius, type PieceKind } from '../spec/pieces';
 import { AimGuide } from './aim';
 import { Cameraman } from './cameraman';
-import { idlePose, MENU, NARROW_MENU, type CameraPose, type Subject } from './cameras';
+import { idlePose, MENU, NARROW_MENU, USUAL_EDGES, type CameraPose, type Subject } from './cameras';
 import { ContactShadows } from './decals';
 import { Effects, type Standing } from './effects/index';
 import { FrameBlender } from './frames';
@@ -38,7 +38,7 @@ import { Baker } from './shade/baker';
 import { BEADS, CLOTH, FLOOR_SHADE, GRAIN, MAT, PARQUET, TREAD } from './shade/recipes';
 import { surfaceMaterial } from './shade/surface';
 import { supportHeight } from './support';
-import type { Covered, GameView, IdleOptions, ViewOptions, ViewStats } from './types';
+import type { Covered, Edges, GameView, IdleOptions, ViewOptions, ViewStats } from './types';
 import { buildBumper } from './world/bumper';
 import { buildContainers } from './world/containers';
 import { buildGround } from './world/ground';
@@ -108,6 +108,8 @@ export class View implements GameView {
   /** What the menu shows; null during a match. */
   private idle: { scene: IdleScene; options: IdleOptions } | null = null;
   private readonly cameraman: Cameraman;
+  /** What the match display hides. */
+  private edges = USUAL_EDGES;
   private readonly hand = new MenuHand();
   /** Time of the show in the menu, in seconds, and how fast it runs now. */
   private showTime = 0;
@@ -202,6 +204,10 @@ export class View implements GameView {
 
   celebrate(moments: readonly Moment[]): void {
     if (this.match && !this.idle) this.effects.show(moments);
+  }
+
+  coverMatch(edges: Edges): void {
+    this.edges = edges;
   }
 
   goRound(tree: Vec3 | null, covered: Covered): void {
@@ -483,6 +489,7 @@ export class View implements GameView {
       heading: headingOf(base.rotation),
       tool: this.toolPoint(model),
       aspect: this.width / this.height,
+      covered: this.edges,
     };
   }
 
