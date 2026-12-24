@@ -73,4 +73,6 @@ In this order:
 
 ## Next: phase 4, the training ground
 
-Short drills with stars, and foam that dents. Two drills, precise placing and the ramp run, are built on the branch `v0.4-drills`. [The plans](plans) say what was decided and how it is tested.
+Short drills with stars, and foam that dents. On the branch `v0.4-drills` two drills run from start to result with all three robots: precise placing and the ramp run. Missing before a release: the lines and rulers on the field ([#14](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/14)), the task on the match display, saving the best run ([#11](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/11)), nursery rush and the learning path. The plan on that branch has the details.
+
+On `v0.5-referee-memory` the referee can be saved and loaded in the middle of a match, also while two robots touch. Going back in a match (phase 5) needs that. [The plans](plans) say what was decided for every phase and how it is tested.
