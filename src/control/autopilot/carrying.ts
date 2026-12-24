@@ -1,6 +1,6 @@
 /** Fetches the pieces of a trip, brings them to a container, and notices when one is missing. */
 import type { Vec2 } from '../../shared/math';
-import { bringHand, follow } from './driving';
+import { backOff, bringHand, follow } from './driving';
 import { pressAll, putDown, setGrip } from './hand';
 import type { Journal } from './journal';
 import type { Keys, Player } from './player';
@@ -10,6 +10,9 @@ import { firstPose, type Take, type Trip } from './trips';
 
 /** After this many misses in a row it lets go of everything and begins the trip again. */
 const TRIES = 4;
+
+/** Metres that it backs off from something in its way. */
+const AWAY = 0.2;
 
 /** Seconds that a robot without a way waits before it looks again. */
 const LOOK_AGAIN = 0.5;
@@ -24,6 +27,8 @@ export function* collect(
   /** Pieces that it could not take since the last success: it tries another one first. */
   const missed = new Set<number>();
   while (load.length < takes.length) {
+    // Every round takes at least one step, so that nothing can freeze the match.
+    yield* player.hold();
     const take = takes[load.length]!;
     yield* setGrip(player, closed[load.length]!);
     const piece = yield* fetch(player, take, missed);
@@ -63,6 +68,7 @@ export function* fetch(
   const [x, , z] = player.state.pieces[id]!.position;
   const isThere = yield* bringHand(player, aimAt(player, [x, z]), player.shape.reach(pose));
   if (isThere) yield* pressAll(player, press);
+  else yield* backOff(player, AWAY);
   return id;
 }
 
@@ -87,7 +93,10 @@ export function* deliver(
   }
   yield* setGrip(player, closed[takes.length]!);
   const isThere = yield* bringHand(player, aimAt(player, spot), player.shape.reach(pose));
-  if (!isThere) return 'blocked';
+  if (!isThere) {
+    yield* backOff(player, AWAY);
+    return 'blocked';
+  }
   yield* pressAll(player, place.press);
   return 'done';
 }

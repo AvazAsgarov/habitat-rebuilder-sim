@@ -32,6 +32,8 @@ const TO_CONTAINERS = Math.PI / 2;
 
 /** A loose piece on the own side costs 50 points at the end: taking it is worth a detour. */
 const CLEANING = 8;
+/** On the last way a pushed piece ends up between the robot and its target: that costs more. */
+const BLOCKS = 2;
 /** Seconds that it would rather drive than try again for a piece that it has just missed. */
 const MISSED = 10;
 /** Pieces deep in the nursery make the next ways longer, too. */
@@ -93,12 +95,13 @@ export function wayToPiece(
         route.cost + turnSeconds(wrapAngle(heading - route.end.heading)) + driveSeconds(way);
       if (quickest + extra >= least) continue;
       const goal: Vec2 = [spot[0] - reach * Math.cos(heading), spot[1] + reach * Math.sin(heading)];
-      const { cost, end } = ground.costOf(
+      const { cost, damage, end } = ground.costOf(
         route.end,
         { to: goal, backwards: false },
         route.legs.at(-1),
       );
-      const total = route.cost + cost + ground.crowded(end, hand, piece) + extra;
+      const inTheWay = BLOCKS * damage + ground.crowded(end, hand, piece);
+      const total = route.cost + cost + inTheWay + extra;
       if (total < least) {
         least = total;
         best = { piece, route };
@@ -125,8 +128,10 @@ export function wayToSpot(player: Player, [x, z]: Vec2, pose: PoseName): Route |
     const heading = headingOn(route.end, { to: [x, z], backwards: false });
     if (Math.abs(wrapAngle(heading - TO_CONTAINERS)) > STRAIGHT) return;
     if (route.end.z - z < reach) return;
-    const { cost } = ground.costOf(route.end, { to: goal, backwards: false }, route.legs.at(-1));
-    if (route.cost + cost < (best?.cost ?? Infinity)) best = { ...route, cost: route.cost + cost };
+    const last: Leg = { to: goal, backwards: false };
+    const { cost, damage } = ground.costOf(route.end, last, route.legs.at(-1));
+    const total = route.cost + cost + BLOCKS * damage;
+    if (total < (best?.cost ?? Infinity)) best = { ...route, cost: total };
   };
   for (const route of openings(player, ground)) {
     if (route.cost >= (best?.cost ?? Infinity)) break;

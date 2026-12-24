@@ -12,7 +12,7 @@ export interface TreePlace {
  * Two trees share the length of a container: this far from its middle both have about 3 cm of air
  * to the walls and to each other.
  */
-const FROM_MIDDLE = 0.053;
+const FROM_MIDDLE = 0.055;
 /** The lane beside the nursery leads straight to these containers, counted from the outer wall. */
 const ORDER = [1, 0, 2, 3];
 
