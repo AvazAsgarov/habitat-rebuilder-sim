@@ -162,6 +162,6 @@ Useful for a team even without the simulator: [the rules in numbers](docs/compet
 
 ## Help
 
-Found a wrong size or a missing rule? [Tell us](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/new/choose), with a link to the official source: that is the most useful report there is. Ideas and code are welcome too, see [CONTRIBUTING.md](CONTRIBUTING.md).
+Found a wrong size or a missing rule? [Tell us](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/new/choose), with a link to the official source: that is the most useful report there is. Ideas and code are welcome too, see [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
 [MIT licence](LICENSE)

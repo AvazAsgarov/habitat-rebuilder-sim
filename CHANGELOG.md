@@ -23,7 +23,7 @@ Three robots instead of one, and numbers to compare them.
 **For contributors**
 
 - A new robot is a data file: its parts, its keys and its way to a finished tree. The tests for all robots then run by themselves.
-- Forms for issues, a template for pull requests, and [one page](CONTRIBUTING.md#from-an-issue-to-a-release) about the way from an issue to a release.
+- Forms for issues, a template for pull requests, and [one page](.github/CONTRIBUTING.md#from-an-issue-to-a-release) about the way from an issue to a release.
 - [The robots](docs/robots/robots.md) explains sizes, motors and natural limits of each robot, with our predictions next to the results. [All documents](docs/README.md) now have an index, and a test checks every link.
 
 ## 0.1.0 The field, 2026-12-24

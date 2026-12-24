@@ -1,6 +1,6 @@
 # Working on this project
 
-Instructions for AI sessions and new contributors. [STATUS.md](STATUS.md) says where the work stands; read it first. [CONTRIBUTING.md](CONTRIBUTING.md) describes issues, branches and releases, and [docs](docs/README.md) lists all documents.
+Instructions for AI sessions and new contributors. [STATUS.md](STATUS.md) says where the work stands; read it first. [CONTRIBUTING.md](.github/CONTRIBUTING.md) describes issues, branches and releases, and [docs](docs/README.md) lists all documents.
 
 ## What this is
 
@@ -86,4 +86,4 @@ git worktree add -b v0.3-bot ../hrs-bot v0.3
 
 ## Finishing a phase
 
-Work goes phase by phase; the list is in [the design](docs/design/simulator-design.md#phases), and each phase starts with a plan in [docs/plans](docs/plans). A phase is finished when all checks pass, someone has played it in a browser with every robot, STATUS.md, CHANGELOG.md, README.md and the documents match the code, the site is updated and a release is published. [CONTRIBUTING.md](CONTRIBUTING.md#from-an-issue-to-a-release) has the steps.
+Work goes phase by phase; the list is in [the design](docs/design/simulator-design.md#phases), and each phase starts with a plan in [docs/plans](docs/plans). A phase is finished when all checks pass, someone has played it in a browser with every robot, STATUS.md, CHANGELOG.md, README.md and the documents match the code, the site is updated and a release is published. [CONTRIBUTING.md](.github/CONTRIBUTING.md#from-an-issue-to-a-release) has the steps.

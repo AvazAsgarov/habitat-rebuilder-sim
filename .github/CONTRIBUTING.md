@@ -1,6 +1,6 @@
 # Contributing
 
-Ideas, corrections and pull requests are welcome, above all from teams preparing for the same game. Please keep names, photos and other personal data of students out of issues, code and pictures. [How we treat each other](.github/CODE_OF_CONDUCT.md) is one short page.
+Ideas, corrections and pull requests are welcome, above all from teams preparing for the same game. Please keep names, photos and other personal data of students out of issues, code and pictures. [How we treat each other](CODE_OF_CONDUCT.md) is one short page.
 
 ## Report something
 
@@ -14,7 +14,7 @@ Issues with the label [good first issue](https://github.com/AvazAsgarov/habitat-
 
 ## Send a change
 
-1. Read [AGENTS.md](AGENTS.md): it has the commands, the map of the code and the rules.
+1. Read [AGENTS.md](../AGENTS.md): it has the commands, the map of the code and the rules.
 2. Say in the issue that you are working on it, so that nobody does it twice.
 3. Start a branch from the branch of the next release, or from `main` if there is none.
 4. Write a test first where the change can be tested without a browser.
@@ -24,7 +24,7 @@ Issues with the label [good first issue](https://github.com/AvazAsgarov/habitat-
 
 GitHub then checks the format, the types, the rules and the physics, and plays the game in a real browser.
 
-**A change is finished when** all checks pass, somebody has seen it work in a browser if a player can notice it, new behaviour has a test, and documents and [CHANGELOG.md](CHANGELOG.md) match the code.
+**A change is finished when** all checks pass, somebody has seen it work in a browser if a player can notice it, new behaviour has a test, and documents and [CHANGELOG.md](../CHANGELOG.md) match the code.
 
 ## From an issue to a release
 
@@ -55,7 +55,7 @@ flowchart LR
 2. If a robot or the physics changed, run `npm run measure` and read the new numbers. Do they make sense?
 3. Play a whole match in a browser, with every robot.
 4. Set the version in `package.json` with `npm version 0.3.0 --no-git-tag-version`. The home screen shows it.
-5. Bring [CHANGELOG.md](CHANGELOG.md) with its date, [STATUS.md](STATUS.md) and [README.md](README.md) up to date.
+5. Bring [CHANGELOG.md](../CHANGELOG.md) with its date, [STATUS.md](../STATUS.md) and [README.md](../README.md) up to date.
 6. Open the pull request from `v0.3` into `main` and merge it when the checks pass.
 7. Open the public link and play a moment: is it the new version?
 8. Publish the release `v0.3.0` from `main`. GitHub collects the notes; write the first lines yourself, for players.
