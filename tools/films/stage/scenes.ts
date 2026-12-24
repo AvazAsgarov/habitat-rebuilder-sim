@@ -29,7 +29,7 @@ const MATCH: Game = {
 /** A first tree at the speed that the simulator suggests to beginners. */
 const LESSON: Game = {
   robot: 'class-bot-plus',
-  seed: 7,
+  seed: 2,
   pace: 'calm',
   skill: 'teacher',
   isPractice: true,
@@ -230,7 +230,7 @@ export const SCENES: Readonly<Record<string, Take>> = {
     css: `${ONLY_NEWS} .banner { visibility: hidden }`,
     camera: move(
       { eye: [0, 2, 2.4], at: [0, 0, -0.4], fov: 42 },
-      { eye: [0, 1.45, 1.1], at: [0, 0, -1], fov: 44 },
+      { eye: [0, 1, 0.8], at: [0, 0.26, -1.6], fov: 44 },
       ...([0, 2.2, linear] as const),
     ),
   },
