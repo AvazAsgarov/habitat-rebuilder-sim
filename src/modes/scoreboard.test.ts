@@ -19,6 +19,8 @@ class Watcher {
   private readonly penalties = { blue: 0, red: 0 };
   /** The referee's totals of the last second, newest first. */
   private readonly totals: Record<Team, number[]> = { blue: [], red: [] };
+  /** What the news so far add up to, from the first count on. */
+  private readonly told: Partial<Record<Team, number>> = {};
   private tick = 0;
   private endedAt: number | null = null;
 
@@ -61,6 +63,10 @@ class Watcher {
       past.unshift(earned + endPenalties + this.penalties[team]);
       past.length = Math.min(past.length, RATE);
       expect(past).toContain(this.total(team));
+      const news = moments.filter((moment) => moment.team === team);
+      const points = news.reduce((sum, moment) => sum + moment.points, 0);
+      this.told[team] = this.told[team] === undefined ? this.total(team) : this.told[team] + points;
+      expect(this.told[team]).toBe(this.total(team));
     }
     for (const { kind, team } of moments) {
       if (kind !== 'lead') continue;
@@ -106,6 +112,17 @@ describe('one event that moves two places', () => {
   });
 });
 
+test('a penalty shows at once, together with the pieces that caused it', () => {
+  const loose = (many: number): Scene => {
+    const made = robots();
+    for (let id = 1; id <= many; id++) made.block(id).onMat(8, 10 + id * 8);
+    return made;
+  };
+  const watcher = new Watcher(loose(3)).show(loose(3), 1).show(loose(4), 0.26);
+  expect(watcher.total('blue')).toBe(4 * -50 - 300);
+  expect(watcher.news()).toEqual(['penalty blue -300', 'loss blue -50']);
+});
+
 test('after 0:00 a change waits no longer than before, and carries the time of the end', () => {
   const tree = robots().tree([1, 2, 3], 'blue', 0);
   const watcher = new Watcher(tree).show(tree, 1).end().show(robots(), 0.6);
@@ -142,15 +159,9 @@ test('every total on screen was a total of the referee within the last second', 
     const random = createRandom(seed);
     const first = randomScene(random);
     const watcher = new Watcher(first).show(first, 0.1);
-    const start = { blue: watcher.total('blue'), red: watcher.total('red') };
     for (let i = 0; i < 10; i++) watcher.show(randomScene(random), 0.03 + random() * 0.9);
     watcher.end();
     for (let i = 0; i < 4; i++) watcher.show(randomScene(random), 0.03 + random() * 0.9);
     watcher.show(randomScene(random), 0.1, true);
-    for (const team of TEAMS) {
-      const news = watcher.moments.filter((moment) => moment.team === team);
-      const sum = news.reduce((points, moment) => points + moment.points, 0);
-      expect(start[team] + sum).toBe(watcher.total(team));
-    }
   }
 });
