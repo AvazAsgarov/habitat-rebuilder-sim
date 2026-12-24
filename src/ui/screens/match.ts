@@ -93,8 +93,8 @@ export function createMatch(onPause: () => void): MatchScreen {
   const cards = el('div', { class: 'cards', role: 'log', 'aria-label': 'Penalties' });
   const banner = el('p', { class: 'banner', hidden: true });
   const nameOf = (one: Team): string => (one === team ? 'You' : 'Bot');
-  const news = createNewsDesk<Headline>(
-    ({ content }) => {
+  const news = createNewsDesk<Headline>({
+    show({ content }) {
       if (content.type === 'penalty') {
         const { event } = content;
         const side = event.team === team ? 'you' : 'bot';
@@ -103,19 +103,18 @@ export function createMatch(onPause: () => void): MatchScreen {
       }
       banner.textContent = content.text;
       banner.dataset.place = content.place;
-      banner.classList.remove('is-leaving');
       banner.hidden = false;
     },
-    () => {
+    leave() {
       cards.firstElementChild?.classList.add('is-leaving');
       banner.classList.add('is-leaving');
     },
-  );
-  const clearNews = (): void => {
-    news.clear();
-    cards.replaceChildren();
-    banner.hidden = true;
-  };
+    empty() {
+      cards.replaceChildren();
+      banner.hidden = true;
+      banner.classList.remove('is-leaving');
+    },
+  });
   const penalties = createPenaltyList();
 
   const spoken = el('p', { class: 'only-spoken', role: 'status' });
@@ -170,7 +169,7 @@ export function createMatch(onPause: () => void): MatchScreen {
       duelBoard.element.hidden = !isDuel();
       soloBoard.start(mode);
       duelBoard.start(mode);
-      clearNews();
+      news.clear();
       penalties.start(mode.seconds, isDuel() ? nameOf : null);
       cards.hidden = false;
       spoken.textContent = '';
@@ -223,7 +222,7 @@ export function createMatch(onPause: () => void): MatchScreen {
     pause: news.pause,
     resume: news.resume,
     stop() {
-      clearNews();
+      news.clear();
       countdown.stop();
     },
     toggleKeys: () => showKeys(!keysShown),

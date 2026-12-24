@@ -19,8 +19,15 @@ interface Shown {
   since: number;
 }
 
-/** `show` puts one thing on the screen, `hide` takes it away again. */
-export function createNewsDesk<T>(show: (news: News<T>) => void, hide: () => void): NewsDesk<T> {
+export interface NewsStand<T> {
+  show(news: News<T>): void;
+  /** Begins to take away what is shown. */
+  leave(): void;
+  /** Nothing may be left of it now. */
+  empty(): void;
+}
+
+export function createNewsDesk<T>(stand: NewsStand<T>): NewsDesk<T> {
   let waiting: News<T>[] = [];
   let shown: Shown | null = null;
   let leaving = false;
@@ -33,7 +40,7 @@ export function createNewsDesk<T>(show: (news: News<T>) => void, hide: () => voi
     if (paused || !first) return;
     waiting = others;
     shown = { kind: first.kind, before: 0, since: performance.now() };
-    show(first);
+    stand.show(first);
     run();
   }
 
@@ -47,8 +54,11 @@ export function createNewsDesk<T>(show: (news: News<T>) => void, hide: () => voi
   function leave(): void {
     shown = null;
     leaving = true;
-    hide();
-    timer = window.setTimeout(next, LEAVE_MS);
+    stand.leave();
+    timer = window.setTimeout(() => {
+      stand.empty();
+      next();
+    }, LEAVE_MS);
   }
 
   return {
@@ -72,7 +82,7 @@ export function createNewsDesk<T>(show: (news: News<T>) => void, hide: () => voi
     },
     clear() {
       clearTimeout(timer);
-      if (shown) hide();
+      stand.empty();
       waiting = [];
       shown = null;
       leaving = false;
