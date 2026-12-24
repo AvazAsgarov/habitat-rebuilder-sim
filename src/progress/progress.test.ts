@@ -55,12 +55,25 @@ describe('settings', () => {
     treeValue: 90,
     camera: 'claw',
     quality: 'fast',
+    modeId: 'solo-match',
   } as const;
 
   test('are kept', () => {
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
     saveSettings(mine);
     expect(loadSettings()).toEqual(mine);
+  });
+
+  test('a change keeps what another tab has changed meanwhile', () => {
+    const here = loadSettings();
+    saveSettings({ ...here, robotId: 'roller-tube', level: 'hard' }, here);
+    saveSettings({ ...here, pieceLook: 'white' }, here);
+    expect(loadSettings()).toEqual({
+      ...DEFAULT_SETTINGS,
+      robotId: 'roller-tube',
+      level: 'hard',
+      pieceLook: 'white',
+    });
   });
 
   test('damaged storage gives the defaults', () => {
@@ -84,9 +97,10 @@ describe('settings', () => {
       data.camera = 'moon';
       data.robotId = 'a robot that was removed';
       data.treeValue = '90';
+      data.modeId = 7;
     });
-    const { camera, robotId, treeValue } = DEFAULT_SETTINGS;
-    expect(loadSettings()).toEqual({ ...mine, camera, robotId, treeValue });
+    const { camera, robotId, treeValue, modeId } = DEFAULT_SETTINGS;
+    expect(loadSettings()).toEqual({ ...mine, camera, robotId, treeValue, modeId });
   });
 });
 

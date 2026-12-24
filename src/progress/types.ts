@@ -12,6 +12,8 @@ export interface Settings {
   readonly pieceLook: PieceLook;
   readonly camera: CameraMode;
   readonly robotId: string;
+  /** The mode chosen last. Which ones exist is known further down, so look it up before use. */
+  readonly modeId: string;
 }
 
 /** One finished match, small enough to keep hundreds. */

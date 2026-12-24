@@ -1,6 +1,6 @@
 import type { TeamScore } from '../rules/types';
 import { LEVELS, TREE_VALUES, isOneOf } from './choices';
-import { isRecord, read, remove, write } from './storage';
+import { isRecord, onOtherTab, read, remove, write } from './storage';
 import type { SavedResult } from './types';
 
 const NAME = 'results';
@@ -58,6 +58,10 @@ function makeRoom(results: readonly SavedResult[]): SavedResult[] {
 /** False when the browser did not take the result: it is gone when the page closes. */
 export const isSaved = ({ date }: SavedResult): boolean =>
   loadResults().some((stored) => stored.date === date);
+
+/** Reports the results again whenever another tab has added or deleted some. */
+export const followResults = (changed: (results: SavedResult[]) => void): void =>
+  onOtherTab(NAME, () => changed(loadResults()));
 
 export const clearResults = (): void => remove(NAME);
 

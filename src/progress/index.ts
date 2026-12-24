@@ -1,6 +1,7 @@
 export {
   bestResult,
   clearResults,
+  followResults,
   isSaved,
   loadResults,
   saveResult,
