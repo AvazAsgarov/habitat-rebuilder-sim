@@ -67,7 +67,7 @@ export const RULES: Record<RuleId, RuleInfo> = {
     'Robot rescued',
     -50,
     'The team had to touch the robot outside its Starting Plot.',
-    'Cross the bumper straight and with speed, so that nobody has to lift the robot.',
+    'Try to drive out first. Call for help only when nothing moves.',
   ),
   'P-CARRY': rule(
     'P-CARRY',

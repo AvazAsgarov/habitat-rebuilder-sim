@@ -10,6 +10,7 @@ import { endingOf, headline, otherLevel, whatDecided } from '../../logic/duel';
 import { formatMoment, formatPoints } from '../../logic/format';
 import { withHelp } from '../../logic/names';
 import { treesOf } from '../../logic/trees';
+import { countUp } from '../../parts/count-up';
 import { el } from '../../parts/dom';
 import { SKILL_NAMES } from '../../parts/opponent-choice';
 import { createTreeRow } from '../../parts/tree-row';
@@ -113,7 +114,7 @@ function finalScores(
       'div',
       { class: `final final-${score.team}` },
       el('span', {}, name),
-      el('strong', {}, formatPoints(score.total)),
+      countUp(score.total),
       trees.element,
       winner === score.team ? el('b', { class: 'winner' }, 'Winner') : null,
     );
