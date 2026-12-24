@@ -1,52 +1,114 @@
 /**
- * Flat signs on top of the picture: points, penalty cards and the mark over the opponent. They keep
- * their size on screen, so they are as sharp from the driver's place as next to the claw. All of
- * them together are one draw call, and none when there is nothing to show.
+ * Flat signs on top of the picture. Each kind has a shape of its own, so that nobody needs the colours
+ * to tell them apart: free numbers for what was won, a dark plate for a loss, a light one with a tick
+ * when a loss is gone, and a card with a name for a penalty. They keep their size on screen, so they
+ * are as sharp from the driver's place as next to the claw. All of them together are one draw call,
+ * and none when there is nothing to show.
  */
 import {
   Color,
   DynamicDrawUsage,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
+  LinearSRGBColorSpace,
   Mesh,
   PlaneGeometry,
   ShaderMaterial,
   Vector2,
+  type Object3D,
 } from 'three';
-import { CELL, Glyphs } from './glyphs';
+import type { Team } from '../../spec/field';
+import { TEAM_COLOR } from '../shade/palette';
+import { CELL, Glyphs, TICK, type Alphabet } from './glyphs';
+import type { Size } from './layout';
+import type { EffectKind } from './plan';
 
 export interface Sign {
-  /** Middle of the text in CSS pixels from the upper left corner, and the height of its line. */
+  readonly kind: EffectKind;
+  readonly text: string;
+  /** Who pays, on a penalty card. */
+  readonly word: string;
+  readonly team: Team;
+}
+
+/** Middle of a sign in CSS pixels from the upper left corner, and the height of its line. */
+export interface Stand {
   readonly x: number;
   readonly y: number;
   readonly height: number;
   readonly strength: number;
-  readonly fill: Color;
-  readonly border: Color;
 }
+
+/** Where on the screen a sign belongs. */
+export interface Target {
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface SignPainter {
+  readonly mesh: Object3D;
+  /** Room that a sign takes at this height of its line. */
+  extent(sign: Sign, height: number): Size;
+  /** Starts a new picture with this size in CSS pixels. */
+  begin(width: number, height: number): void;
+  /** With `target`, a small pointer at the side of the sign shows which place it speaks of. */
+  sign(sign: Sign, stand: Stand, target?: Target): void;
+  /** A triangle that points down at a robot of this team. */
+  mark(team: Team, stand: Stand): void;
+  end(): void;
+  dispose(): void;
+}
+
+/** Colours that are shown as they are, without the light of the hall. */
+const shown = (hex: number): Color => new Color().setHex(hex, LinearSRGBColorSpace);
+const WHITE = shown(0xffffff);
+const INK = shown(0x15191c);
+const LEAF = shown(0xdcff9e);
+const PAPER = shown(0xf4f7f7);
+const PENCIL = shown(0x56616a);
+const GREEN = shown(0x14853f);
+const YELLOW = shown(0xffc400);
+const TEAM: Record<Team, Color> = { blue: shown(TEAM_COLOR.blue), red: shown(TEAM_COLOR.red) };
 
 /** What one flat square shows. */
 const BORDER = 0;
 const FILL = 1;
-const CARD = 2;
+const PLATE = 2;
 const MARK = 3;
 
+/** Squares for the longest card: a pointer, two plates, a word and a number. */
+const SQUARES = 11;
 const LETTER_SPACING = 0.03;
 /** A tilted card looks as if somebody held it up. */
 const CARD_TURN = 0.09;
+/** Sizes in heights of the text: air at the sides of a plate, its half height, a word on a card. */
+const AIR = 0.24;
+const PLATE_HALF = 0.52;
+const CARD_HALF = 0.6;
+const WORD = 0.66;
+/** Half length of the pointer. It is slim: a triangle with equal sides points in three directions. */
+const POINTER = 0.26;
+/** The coloured rim of a card. */
+const RIM = 0.09;
 
-export class Labels {
+export class Labels implements SignPainter {
   readonly mesh: Mesh;
-  private readonly glyphs = new Glyphs();
   private readonly size = { value: new Vector2(1, 1) };
   private readonly spot: InstancedBufferAttribute;
   private readonly look: InstancedBufferAttribute;
   private readonly tint: InstancedBufferAttribute;
   private readonly edge: InstancedBufferAttribute;
   private readonly geometry = new InstancedBufferGeometry();
+  private readonly capacity: number;
   private used = 0;
 
-  constructor(private readonly capacity: number) {
+  /** Room for this many signs and one mark. */
+  constructor(
+    signs: number,
+    private readonly glyphs: Alphabet = new Glyphs(),
+  ) {
+    this.capacity = signs * SQUARES + 1;
+    const { capacity } = this;
     const square = new PlaneGeometry(2, 2);
     this.geometry.index = square.index;
     this.geometry.setAttribute('position', square.getAttribute('position'));
@@ -123,9 +185,12 @@ export class Labels {
             if ( vForm == 1 ) {
               cover = smoothstep( -0.5, 0.5, d / pixel );
             } else {
-              float wide = max( 1.6, height * 0.075 );
+              // Farther out the texture knows no distances: a wider border would fill the square.
+              float most = REACH * height - pixel * 0.5;
+              float wide = min( max( 1.6, height * 0.075 ), most );
+              float rim = min( wide + max( 1.0, height * 0.03 ), most );
               float border = smoothstep( -0.5, 0.5, ( d + wide ) / pixel );
-              float dark = smoothstep( -0.5, 0.5, ( d + wide + max( 1.0, height * 0.03 ) ) / pixel );
+              float dark = smoothstep( -0.5, 0.5, ( d + rim ) / pixel );
               color = mix( INK, vEdge, border );
               cover = max( border, dark * 0.7 );
             }
@@ -137,7 +202,7 @@ export class Labels {
             color = mix( vEdge, vTint, smoothstep( -0.5, 0.5, ( d - wide ) / pixel ) );
             cover = smoothstep( -0.5, 0.5, d / pixel );
           } else {
-            float d = triangle( vAt, vHalf.y );
+            float d = triangle( vec2( vAt.x * vHalf.y / vHalf.x, vAt.y ), vHalf.y );
             color = mix( vEdge, vTint, smoothstep( -0.5, 0.5, ( d - 2.0 ) / pixel ) );
             color = mix( INK, color, smoothstep( -0.5, 0.5, ( d - 0.6 ) / pixel ) );
             cover = smoothstep( -0.5, 0.5, d / pixel );
@@ -151,10 +216,18 @@ export class Labels {
     this.mesh.renderOrder = 40;
   }
 
-  /** Width of a text of this height, without its border. */
-  width(text: string, height: number): number {
-    const letters = [...text].reduce((sum, c) => sum + this.glyphs.width(c), 0);
-    return (letters + LETTER_SPACING * (text.length - 1)) * height;
+  extent(sign: Sign, height: number): Size {
+    const text = this.width(sign.text, height) / 2;
+    if (sign.kind === 'gain' || sign.kind === 'tree') {
+      return { halfWidth: text + 0.1 * height, halfHeight: 0.45 * height };
+    }
+    if (sign.kind === 'penalty') {
+      const halfWidth = text + this.wordRoom(sign.word, height) / 2 + (AIR + RIM / 2) * height;
+      const tilt = halfWidth * Math.sin(CARD_TURN);
+      return { halfWidth, halfHeight: CARD_HALF * height + tilt };
+    }
+    const tick = sign.kind === 'undone' ? this.width(TICK, height) / 2 : 0;
+    return { halfWidth: text + tick + AIR * height, halfHeight: PLATE_HALF * height };
   }
 
   begin(width: number, height: number): void {
@@ -162,24 +235,22 @@ export class Labels {
     this.used = 0;
   }
 
-  /** Points with a border in the colour of the team. */
-  points(text: string, sign: Sign): void {
+  sign(sign: Sign, stand: Stand, target?: Target): void {
+    const { kind, text, team } = sign;
+    if (target) this.pointer(sign, stand, target);
+    if (kind === 'penalty') return this.card(sign, stand);
+    if (kind === 'loss') {
+      this.plate(this.extent(sign, stand.height), stand, INK, TEAM[team]);
+      return this.letters(text, stand, WHITE);
+    }
+    if (kind === 'undone') return this.undone(sign, stand);
     // All borders first, so that none of them covers a neighbour.
-    for (const form of [BORDER, FILL]) this.letters(text, sign, form, 0);
+    this.letters(text, stand, TEAM[team], { form: BORDER });
+    this.letters(text, stand, kind === 'tree' ? LEAF : WHITE);
   }
 
-  /** Points on a card, like the one a referee holds up. The border is the frame of the card. */
-  card(text: string, sign: Sign, paper: Color): void {
-    const { x, y, height, strength, border } = sign;
-    const halfWidth = this.width(text, height) / 2 + height * 0.28;
-    const spot = [x, y, halfWidth, height * 0.62] as const;
-    this.put(spot, CARD, 0, strength, CARD_TURN, paper, border);
-    this.letters(text, sign, FILL, CARD_TURN);
-  }
-
-  /** A triangle that points down at something. */
-  mark({ x, y, height, strength, fill, border }: Sign): void {
-    this.put([x, y, height, height], MARK, 0, strength, 0, fill, border);
+  mark(team: Team, { x, y, height, strength }: Stand): void {
+    this.put([x, y, height, height], MARK, 0, strength, 0, TEAM[team], WHITE);
   }
 
   end(): void {
@@ -195,20 +266,90 @@ export class Labels {
     this.glyphs.texture.dispose();
   }
 
+  private pointer(sign: Sign, { x, y, height, strength }: Stand, target: Target): void {
+    const size = POINTER * height;
+    const side = target.x < x ? -1 : 1;
+    const edge = x + side * (this.extent(sign, height).halfWidth + size * 0.5);
+    // The triangle points down, so this turns it to the target.
+    const turn = Math.atan2(edge - target.x, target.y - y);
+    this.put(
+      [edge, y, size * 0.55, size],
+      MARK,
+      0,
+      strength,
+      turn,
+      TEAM[sign.team],
+      TEAM[sign.team],
+    );
+  }
+
+  /** Struck through and ticked off. */
+  private undone(sign: Sign, stand: Stand): void {
+    const { height } = stand;
+    this.plate(this.extent(sign, height), stand, PAPER, TEAM[sign.team]);
+    const text = this.width(sign.text, height) / 2;
+    const tick = this.width(TICK, height) / 2;
+    this.letters(sign.text, stand, PENCIL, { along: -tick });
+    const line = { halfWidth: text + 0.05 * height, halfHeight: Math.max(1.2, 0.05 * height) };
+    this.plate(line, stand, GREEN, GREEN, { along: -tick, turn: -0.14 });
+    this.letters(TICK, stand, GREEN, { along: text });
+  }
+
+  /** Who pays stands in words on the team's colour. */
+  private card(sign: Sign, stand: Stand): void {
+    const { height } = stand;
+    const { halfWidth } = this.extent(sign, height);
+    const halfHeight = CARD_HALF * height;
+    const word = this.wordRoom(sign.word, height);
+    const turn = CARD_TURN;
+    this.plate({ halfWidth, halfHeight }, stand, TEAM[sign.team], TEAM[sign.team], { turn });
+    const paper = {
+      halfWidth: halfWidth - (word + RIM * height) / 2,
+      halfHeight: halfHeight - RIM * height,
+    };
+    const along = halfWidth - paper.halfWidth - RIM * height;
+    this.plate(paper, stand, YELLOW, YELLOW, { along, turn });
+    this.letters(sign.text, stand, INK, { along, turn });
+    const small = { ...stand, height: height * WORD };
+    this.letters(sign.word, small, WHITE, { along: (word + RIM * height) / 2 - halfWidth, turn });
+  }
+
+  private wordRoom(word: string, height: number): number {
+    return this.width(word, height * WORD) + AIR * height;
+  }
+
+  /** Width of a text of this height, without its border. */
+  private width(text: string, height: number): number {
+    const letters = [...text].reduce((sum, c) => sum + this.glyphs.width(c), 0);
+    return (letters + LETTER_SPACING * (text.length - 1)) * height;
+  }
+
+  /** `along` moves the middle of the plate along the line of the text. */
+  private plate(
+    { halfWidth, halfHeight }: Size,
+    { x, y, strength }: Stand,
+    fill: Color,
+    edge: Color,
+    { along = 0, turn = 0 } = {},
+  ): void {
+    const spot = [x + along * Math.cos(turn), y + along * Math.sin(turn)] as const;
+    this.put([...spot, halfWidth, halfHeight], PLATE, 0, strength, turn, fill, edge);
+  }
+
   private letters(
     text: string,
-    { x, y, height, strength, fill, border }: Sign,
-    form: number,
-    turn: number,
+    { x, y, height, strength }: Stand,
+    color: Color,
+    { along = 0, turn = 0, form = FILL } = {},
   ): void {
-    let along = -this.width(text, height) / 2;
+    let start = along - this.width(text, height) / 2;
     for (const character of text) {
       const width = this.glyphs.width(character) * height;
-      const middle = along + width / 2;
+      const middle = start + width / 2;
       const [dx, dy] = [middle * Math.cos(turn), middle * Math.sin(turn)];
       const spot = [x + dx, y + dy, (CELL.width / 2) * height, (CELL.height / 2) * height] as const;
-      this.put(spot, form, this.glyphs.place(character), strength, turn, fill, border);
-      along += width + LETTER_SPACING * height;
+      this.put(spot, form, this.glyphs.place(character), strength, turn, color, color);
+      start += width + LETTER_SPACING * height;
     }
   }
 

@@ -189,6 +189,15 @@ test('two fingers zoom towards the point between them', () => {
   expect(view.zoom).toHaveBeenCalledExactlyOnceWith(0.5, 200, 100);
 });
 
+test('a pause holds the effects on the field, and going on releases them', () => {
+  actions.start('free-practice');
+  worker.onmessage({ data: { type: 'ready', setup: {}, options: { team: 'blue' } } });
+  actions.pause();
+  expect(view.pause).toHaveBeenLastCalledWith(true);
+  actions.resume();
+  expect(view.pause).toHaveBeenLastCalledWith(false);
+});
+
 test('the next input goes out with the picture, or at once while the physics is behind', () => {
   const inputs = () => worker.sent.filter(({ type }) => type === 'input').length;
   const draw = () => vi.mocked(requestAnimationFrame).mock.lastCall![0](0);

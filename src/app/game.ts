@@ -98,6 +98,7 @@ export class Game implements UiActions {
     if (this.screen !== 'match') return;
     this.screen = 'paused';
     this.send({ type: 'pause', paused: true });
+    this.view.pause(true);
     this.ui.showPause(this.settings);
   }
 
@@ -107,6 +108,7 @@ export class Game implements UiActions {
     this.keys.clear();
     this.ui.hidePause();
     this.send({ type: 'pause', paused: false });
+    this.view.pause(false);
   }
 
   restart(): void {

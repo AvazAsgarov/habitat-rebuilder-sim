@@ -46,6 +46,11 @@ export interface GameView {
    */
   celebrate(moments: readonly Moment[]): void;
   /**
+   * Stops and continues the points and leaves on the field. Call it when a match is paused and when
+   * it goes on. After `load` nothing is paused.
+   */
+  pause(paused: boolean): void;
+  /**
    * The scene behind the menu. The robot turns slowly and shows what it can do. Call it again for
    * another robot, which takes no time once the menu has been open for a few seconds, or for
    * another size of the menu.

@@ -125,6 +125,8 @@ The simulator cannot judge intent, so it never disqualifies. From a robot's seco
 
 **When the score on screen changes.** The referee counts 20 times a second, and that number trembles: an opening claw still touches a block for a moment, or a fallen cone bounces against a tree. So a gain shows once it has lasted for a quarter of a second, and a loss after half a second. Everything that happens to one stack in that time is one change. A tree set down in one go shows as one +140, and a tree that falls over as one loss. Penalties during play show at once, together with everything else that has changed for that team. The number on screen may be late, but the referee really gave it: a block that lands against the wall never shows its 10 points without the 20 that the wall costs. At the end of a match nothing waits any longer, and the result is always the referee's own count.
 
+**What the field shows when points change.** The number appears at the place where it happened, and each place tells one story. A tree that falls ends its own plus at once, and everything the fall costs adds up in one number. Bigger numbers mean more points. A loss that is put right, such as a piece picked up again, is struck through with a tick. It is not a plus, because nobody earns points by dropping a piece first. A penalty card says YOU or BOT, so it can be read without its colour. If too much happens at once, the player's own news comes first.
+
 **What decided a match.** The result compares both teams by trees, single blocks and penalties, where all penalties together are one cause. The fewest causes that make up the whole margin decided the match: without them the winner would not have won. Below that, it lists everything that differed, each penalty by itself.
 
 ## Modes
