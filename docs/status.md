@@ -1,6 +1,6 @@
 # Status
 
-Updated: 2026-12-24. Read this first; [AGENTS.md](AGENTS.md) says how to work here.
+Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work here.
 
 **Phase 2 (v0.2, choose your robot) is finished.** Play it at <https://avazasgarov.github.io/habitat-rebuilder-sim/>. The next phase is 3, the opponent. [The milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show the open issues of every phase.
 
@@ -20,7 +20,7 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](AGENTS.md) says how to work he
 **In the physics**
 
 - Friction and foam are estimates. They need a measurement with real pieces on a real mat.
-- Roller Tube often fails to set a second tree into the same container: its open rollers need more room than there is. That may be true for a real one too, see [its limits](docs/robots/robots.md#roller-tube).
+- Roller Tube often fails to set a second tree into the same container: its open rollers need more room than there is. That may be true for a real one too, see [its limits](robots/robots.md#roller-tube).
 - The current of the motors is computed, but the fuse never blows and the battery never gets weak.
 - P-HIT, robots touching, is built and tested, but no second robot is on the field before phase 3. The warning after repeated hits belongs to phase 3 too.
 
@@ -38,4 +38,4 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](AGENTS.md) says how to work he
 
 ## Next: phase 3, the opponent
 
-A full match against a bot with three levels, with animated scores and a result for both teams. What was decided and how it will be tested is in the plan in [docs/plans](docs/plans).
+A full match against a bot with three levels, with animated scores and a result for both teams. What was decided and how it will be tested is in the plan in [docs/plans](plans).

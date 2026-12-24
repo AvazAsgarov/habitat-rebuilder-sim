@@ -55,7 +55,7 @@ flowchart LR
 2. If a robot or the physics changed, run `npm run measure` and read the new numbers. Do they make sense?
 3. Play a whole match in a browser, with every robot.
 4. Set the version in `package.json` with `npm version 0.3.0 --no-git-tag-version`. The home screen shows it.
-5. Bring [CHANGELOG.md](../CHANGELOG.md) with its date, [STATUS.md](../STATUS.md) and [README.md](../README.md) up to date.
+5. Bring [CHANGELOG.md](../CHANGELOG.md) with its date, [the status page](../docs/status.md) and [README.md](../README.md) up to date.
 6. Open the pull request from `v0.3` into `main` and merge it when the checks pass.
 7. Open the public link and play a moment: is it the new version?
 8. Publish the release `v0.3.0` from `main`. GitHub collects the notes; write the first lines yourself, for players.
