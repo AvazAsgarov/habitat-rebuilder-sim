@@ -65,3 +65,11 @@ test.each([...documents, ...forms])('every link in %s leads somewhere', (path) =
   );
   expect(broken.map(({ link }) => link)).toEqual([]);
 });
+
+test('the list of documents leaves none out', () => {
+  const listed = linksIn('docs/README.md').map(({ target }) => target);
+  const isListed = (path: string): boolean =>
+    listed.some((target) => path === target || path.startsWith(`${target}/`));
+  const all = documents.filter((path) => path.startsWith('docs/') && path !== 'docs/README.md');
+  expect(all.filter((path) => !isListed(path))).toEqual([]);
+});
