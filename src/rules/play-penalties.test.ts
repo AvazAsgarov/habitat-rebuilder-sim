@@ -28,8 +28,9 @@ describe('P-CROSS', () => {
     const across = past(9);
     const halfBack = past(0.5);
     const back = past(-0.1);
-    expect(play(referee(), [1, across], [1, halfBack], [1, across])).toHaveLength(1);
-    expect(play(referee(), [1, across], [0.1, back], [1, across])).toHaveLength(2);
+    const drivesIn = [0.1, past(0.05)] as const;
+    expect(play(referee(), drivesIn, [1, across], [1, halfBack], [1, across])).toHaveLength(1);
+    expect(play(referee(), drivesIn, [1, across], [0.1, back], [1, across])).toHaveLength(2);
   });
 
   test('trembling on the line counts once, until the robot goes back by a hand', () => {
@@ -556,6 +557,8 @@ describe('P-HIT', () => {
       // A robot that drives as fast as its key asks for is not pushed, one that is made faster is.
       expect(teams([2, shoved(0.42, 0.3)])).toEqual([]);
       expect(teams([2, shoved(1.2, 0.3)])).toEqual(['blue']);
+      // Nor is a driver who has just turned his key round still driving along.
+      expect(teams([4, shoved(0.42, 0.3)], [0.35, shoved(0.42, -1)])).toEqual(['blue']);
     });
 
     test('tapping the key does not hide the push either', () => {
@@ -630,8 +633,16 @@ describe('P-HIT', () => {
           [1, hold(true)],
         ] as const;
         expect(teams(...caught, [2, hold(true, 0.3)])).toEqual([]);
+        // The fingers need a moment until they are there.
+        const near = (gripClosed: boolean) =>
+          hold(gripClosed).part('robot:blue:mechanism', 'robot:red:drivetrain');
+        const closing = [
+          [1, near(false)],
+          [0.3, near(true)],
+        ] as const;
+        expect(teams(...closing, [1, hold(true)], [2, hold(true, 0.3)])).toEqual([]);
         // A claw that closed long ago, around a piece perhaps, does not make a push free.
-        const closed = hold(true).part('robot:blue:mechanism', 'robot:red:drivetrain');
+        const closed = near(true);
         expect(teams([1, closed], [2, hold(true, 0.3)])).toEqual(['red']);
       });
     });
