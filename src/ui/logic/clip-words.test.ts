@@ -53,6 +53,11 @@ describe('a new leader', () => {
   });
 });
 
+test('a tree is explained at the moment at which it was finished, not at the end', () => {
+  const tree = clip({ kind: 'tree', rule: 'S-TREE', points: 140 });
+  expect(clipWords(tree, 'blue').reason).not.toMatch(/still|end/);
+});
+
 test('a tree that fell says whose it was', () => {
   const fall = clip({ kind: 'fall', rule: 'S-TREE', points: -140 });
   expect(clipWords(fall, 'blue').title).toBe('Your tree fell');

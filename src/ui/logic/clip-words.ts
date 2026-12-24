@@ -14,6 +14,8 @@ export interface ClipWords {
   readonly lead: string | null;
 }
 
+/** The rules speak about the end of a match. Here the tree was finished or fell just now. */
+const BUILT = 'Two blocks and a cone stand in one stack.';
 const STANDING = 'Only a tree that stands at the end counts.';
 
 export function clipWords(clip: Clip, player: Team): ClipWords {
@@ -27,7 +29,7 @@ export function clipWords(clip: Clip, player: Team): ClipWords {
   return {
     side,
     title: titleOf(clip, side),
-    reason: kind === 'fall' ? STANDING : reasonFor(rule!, side),
+    reason: kind === 'tree' ? BUILT : kind === 'fall' ? STANDING : reasonFor(rule!, side),
     lead: clip.leader ? leadTitle(sideOf(clip.leader)) : null,
   };
 }
