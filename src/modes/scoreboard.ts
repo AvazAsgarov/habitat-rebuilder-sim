@@ -18,7 +18,7 @@ export interface News {
 }
 
 export class Scoreboard {
-  /** The scores if the match ended now. */
+  /** The scores if the match ended now, as soon as they last. */
   scores: Scores;
   /** Penalties of all teams during play, in the order they happened. */
   readonly log: RuleEvent[] = [];
@@ -32,9 +32,9 @@ export class Scoreboard {
   constructor(state: WorldState, treeValue: TreeValue) {
     this.referee = new Referee({ treeValue });
     this.teams = state.robots.map(({ team }) => team);
-    this.scores = this.judge(state);
+    this.watcher = new MomentWatcher(this.judge(state));
+    this.scores = this.watcher.scores;
     this.countedAt = state.time;
-    this.watcher = new MomentWatcher(this.scores);
   }
 
   /** Shows the referee one step of play. Returns the penalties that count now. */
@@ -79,9 +79,9 @@ export class Scoreboard {
     penalties: readonly RuleEvent[],
     final = false,
   ): void {
-    this.scores = this.judge(state);
+    this.moments.push(...this.watcher.update(this.judge(state), penalties, time, final));
+    this.scores = this.watcher.scores;
     this.countedAt = state.time;
-    this.moments.push(...this.watcher.update(this.scores, penalties, time, final));
   }
 
   private judge(state: WorldState): Scores {

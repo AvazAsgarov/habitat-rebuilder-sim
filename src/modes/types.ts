@@ -51,7 +51,10 @@ export interface SessionStatus {
   readonly countdown: number;
   readonly elapsed: number;
   readonly remaining: number | null;
-  /** The score if the match ended now. */
+  /**
+   * The score if the match ended now. A change shows once it has lasted (a quarter of a second for
+   * a gain, half a second for a loss), together with its moment, so the numbers never flicker.
+   */
   readonly scores: Scores;
   readonly robot: {
     readonly team: Team;

@@ -13,6 +13,11 @@ export class MomentWatcher {
     for (const score of scoresOf(scores)) this.settled.set(score.team, new SettledScore(score));
   }
 
+  /** The present scores without their trembling. They change together with the moments. */
+  get scores(): Scores {
+    return Object.fromEntries([...this.settled].map(([team, { score }]) => [team, score]));
+  }
+
   /** With `final`, the match is over and no change waits any longer. */
   update(scores: Scores, penalties: readonly RuleEvent[], time: number, final = false): Moment[] {
     const news = penalties.map(penaltyMoment);
@@ -20,7 +25,7 @@ export class MomentWatcher {
     for (const score of scoresOf(scores)) {
       const settled = this.settled.get(score.team)!;
       news.push(...settled.update(score, time, final));
-      totals.set(score.team, settled.total + score.playPenalties);
+      totals.set(score.team, settled.score.total);
     }
     const ahead = teamAhead(totals);
     if (ahead && ahead !== this.leader) {

@@ -15,20 +15,17 @@ const SMALL = 1e-6;
 
 /** Everything that counts at one place: a whole stack, or one penalty. */
 type Items = readonly RuleEvent[];
-type Places = ReadonlyMap<string, Items>;
 
 export class SettledScore {
+  /** The score as of the last news. Penalties during play are never in doubt and count at once. */
+  score: TeamScore;
   /** The state of the last news, place by place. */
   private readonly known: Map<string, Items>;
   private readonly changing = new Map<string, { readonly now: Items; readonly since: number }>();
 
   constructor(first: TeamScore) {
-    this.known = new Map(placesOf(first));
-  }
-
-  /** Points and penalties of the pieces, as of the last news. */
-  get total(): number {
-    return [...this.known.values()].reduce((sum, items) => sum + pointsOf(items), 0);
+    this.known = placesOf(first);
+    this.score = first;
   }
 
   /** Shows the present score. With `final`, nothing can change any more and every change counts. */
@@ -54,6 +51,7 @@ export class SettledScore {
       else this.known.delete(place);
       if (change !== 0) news.push(momentOf(score, before, now, change, time));
     }
+    this.score = final ? score : addUp(score, [...this.known.values()].flat());
     return news;
   }
 
@@ -66,7 +64,7 @@ export class SettledScore {
 }
 
 /** The items of one stack follow each other in the score, with its first block in front. */
-function placesOf({ items }: TeamScore): Places {
+function placesOf({ items }: TeamScore): Map<string, Items> {
   const places = new Map<string, RuleEvent[]>();
   let stack: RuleEvent[] = [];
   for (const item of items) {
@@ -76,6 +74,14 @@ function placesOf({ items }: TeamScore): Places {
     if (place.length === 1) places.set(nameOf(item), place);
   }
   return places;
+}
+
+function addUp({ team, playPenalties }: TeamScore, items: Items): TeamScore {
+  const earned = pointsOf(items.filter(({ points }) => points > 0));
+  const endPenalties = pointsOf(items) - earned;
+  const total = earned + endPenalties + playPenalties;
+  const trees = items.filter(({ rule }) => rule === 'S-CONE').length;
+  return { team, earned, endPenalties, playPenalties, total, trees, items };
 }
 
 const nameOf = ({ rule, pieces }: RuleEvent): string => `${rule} ${pieces.join()}`;
