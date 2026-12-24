@@ -4,6 +4,8 @@ import type { RobotState, WorldState } from '../sim/types';
 
 /** Slower than this lies still, in m/s. */
 const STILL = 0.01;
+/** A claw at the end of a long lift trembles a little, even when everything is switched off. */
+const CLAW_STILL = 0.05;
 /** A rocking cone stands still for an instant as well, so rest has to last. */
 const REST_SECONDS = 0.1;
 
@@ -35,6 +37,6 @@ export class RestWatcher {
   /** The claw also shows when the arm moves or the robot turns on the spot. */
   private isStill(robot: RobotState, before: RobotState): boolean {
     const claw = length(sub(robot.toolPoint, before.toolPoint)) * this.rate;
-    return length(robot.velocity) < STILL && claw < STILL;
+    return length(robot.velocity) < STILL && claw < CLAW_STILL;
   }
 }
