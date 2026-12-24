@@ -17,7 +17,10 @@ type ScreenName = 'home' | 'loading' | 'match' | 'pause' | 'result' | 'error';
 
 export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions): GameUi {
   const home = createHome(data, actions);
-  const match = createMatch(() => actions.pause());
+  const match = createMatch(
+    () => actions.pause(),
+    (edges) => actions.coverMatch(edges),
+  );
   const pause = createPause(actions);
   const result = createResult(data, actions);
   const error = createError();

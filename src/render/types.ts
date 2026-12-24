@@ -29,6 +29,14 @@ export interface Covered {
   readonly bottom: number;
 }
 
+/** What the match display hides at each edge of the picture, as shares of its height and width. */
+export interface Edges {
+  readonly top: number;
+  readonly bottom: number;
+  readonly left: number;
+  readonly right: number;
+}
+
 export interface IdleOptions {
   /** The robot stands in the middle of what is left free. Without it: the usual size of the menu. */
   readonly covered?: Covered;
@@ -57,6 +65,8 @@ export interface GameView {
    * it goes on. After `load` nothing is paused.
    */
   pause(paused: boolean): void;
+  /** The match display hides another part of the picture than before. */
+  coverMatch(edges: Edges): void;
   /**
    * After a match: the camera goes slowly round this tree, or round the player's robot, beside what
    * the result hides of the picture. Call it again when that changes. The next `load` ends it.

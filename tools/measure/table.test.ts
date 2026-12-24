@@ -4,6 +4,7 @@ import { END_MARK, fillIn, markdownTable, START_MARK } from './table';
 
 const SAMPLE: RobotMeasurement = {
   robotId: 'digger',
+  matches: 4,
   expert: { points: 610, trees: 4.2, lowest: 560, highest: 700 },
   learner: { points: 300, trees: 2, lowest: 0, highest: 430 },
   secondsPerTree: 36,

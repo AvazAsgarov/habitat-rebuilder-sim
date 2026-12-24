@@ -219,6 +219,10 @@ export const treeLifter: RobotDefinition = {
       press: ['place-2', 'grip', 'pickup-block', 'grip', 'carry'],
       text: 'Set both on a block, then take all three',
     },
-    { over: 'container', press: ['place-1', 'grip', 'carry'], text: 'Set the tree down' },
+    {
+      over: 'container',
+      press: ['place-1', 'grip', 'carry'],
+      text: 'Set the tree into a container',
+    },
   ],
 };

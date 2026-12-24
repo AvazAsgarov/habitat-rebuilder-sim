@@ -25,6 +25,11 @@ const forget = (id?: number): void => {
   timers = timers.filter((timer) => timer.id !== id);
 };
 
+const realPicture = window.requestAnimationFrame.bind(window);
+/** Lets the browser lay out the page. Only then does it tell the page how large its parts are. */
+export const layout = (): Promise<unknown> =>
+  new Promise((done) => realPicture(() => realPicture(done)));
+
 performance.now = () => now;
 Object.assign(window, {
   setTimeout: (run: TimerHandler, wait?: number, ...rest: unknown[]) =>

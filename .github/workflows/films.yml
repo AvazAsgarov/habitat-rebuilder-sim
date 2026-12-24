@@ -1,0 +1,21 @@
+name: Films
+
+# The whole films hang on a release, but the site was published before the release existed. So every
+# release publishes the site once more, now with its films.
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  publish:
+    name: Publish the site again
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run check-and-deploy.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

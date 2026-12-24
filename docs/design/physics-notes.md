@@ -57,8 +57,6 @@ A fourth cause was real and not the engine's: one stiff finger cannot hold two b
 | Walls, mat and containers are thicker on the side nobody sees | A fast piece could jump through a thin wall within one step | None that a player can see |
 | Pieces are never faster than 8 m/s | Foam this light cannot fall faster through air | None in normal play |
 | Each wheel has 1 mm of springy travel | Stands in for soft tyres and the foam mat | Without it the robot turns at less than half the right speed |
-| Rail, chains and motor of Roller Tube are drawn, but nothing can touch them | They are thin, and the tube below them does the work | They reach up to 5 cm further out than the tube. They stay above the rim of a container. Close to the field wall or a tall tree, a corner of them can pass through it |
-| The same is true for the two servos on the claw of Class Bot Plus | The rail behind them does the work | The front one reaches 3 cm further forward than the claw that the physics feels, also above the rim |
 | Chains, gears, motors and servos are simple boxes and discs | Their real shapes would cost too much computing time | Nothing passes through them any more. A box can stop a piece up to 1 cm before it reaches the drawn part, and a loose wire can still touch one |
 | Chains and bearings below the frame pass through the bumper | They hang 3 cm above the mat, and the bumper is 5 cm high. When they could touch it, Class Bot Plus got stuck in 10 of 24 tries at half speed or slower, always when it drove along the bumper or nearly so | On a slanted way over the bumper the picture shows a chain up to 15 mm inside it. **A real robot like this needs a guard for its chains, or it can hang on the bumper** |
 | Chains and axles are nearly smooth for foam | They run along with the wheels and carry a piece on. Our shapes for them stand still and would brake on it | With three to five loose pieces at the foot of the bumper, robots stopped for a second or more in 28 of 288 tries. Now it is 8 of 288 |
@@ -160,5 +158,7 @@ The other two robots are within a tenth of these numbers. Slow mode has the same
 ## Drawing
 
 Plain [three.js](https://threejs.org) with its WebGL renderer. At 1920 x 1080 on the integrated GPU a test scene took 7-9 ms per frame, 14-15 ms with ambient shadows and bloom, and 21 ms with the newer WebGPU renderer. Extra effects are therefore a quality setting.
+
+The marks and the ghost of a drill cost the same GPU 0 to 2 ms per frame, at 1920 x 1080 and balanced quality: 6.4 to 9.7 ms with them. The claw camera of the ramp run pays most. The processor needs less than 1 ms more. In the real app, a whole race against the ghost at automatic quality ran at 60 pictures per second, and the slowest single picture took 33 ms.
 
 GitHub Pages cannot send the headers that multi-threaded WebAssembly needs, so nothing here depends on threads.
