@@ -38,7 +38,7 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 **In the drills**
 
 - The match display still shows points, the field shows no lines and no rulers, and the best run is not kept. [The plan](plans/2026-12-24-phase-4-training-ground.md#where-it-stands) has the list.
-- Tree Lifter and Roller Tube set down a whole tree at once, so one lucky try can earn three stars in Precision. LUCK
+- Tree Lifter and Roller Tube set down a whole tree at once, so one lucky try can earn three stars in Precision. The learner got them in 2 of 16 runs with Roller Tube, and never with the others.
 - The stars are measured at the calm speed. At Normal or Full the stars of the ramp run are easier to get.
 - The stars come from an automatic learner, and no real beginner has tried them yet. In the ramp run it drives straighter than a beginner does, so the first star may be too hard.
 
