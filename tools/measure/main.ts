@@ -3,7 +3,7 @@
  * `npm run measure --`:
  *
  *   --seeds 4            matches per robot and player (default 4)
- *   --drill-seeds 16     drills per robot for the learner (default 16); the exact driver needs 4
+ *   --drill-seeds 16     drills per robot for the learner (default 16); the exact driver needs 8
  *   --robots tree-lifter only these robots, separated by commas; the others keep their numbers
  *   --only drills        only the drills, only the matches, or one drill such as ramp-run
  *   --processes 3        matches at the same time (default 4)
@@ -50,8 +50,8 @@ const matchJobs = (robotIds: readonly string[], seeds: number): Job[] => [
   ...runs(robotIds, seeds).map((run): Job => ({ type: 'match', ...run })),
 ];
 
-/** The seed decides about the start, and the runs change sides: four of them show everything. */
-const EXACT_RUNS = 4;
+/** The exact driver needs fewer runs: only the start and the other robot make them different. */
+const EXACT_RUNS = 8;
 
 const drillJobs = (drills: readonly string[], robotIds: readonly string[], seeds: number): Job[] =>
   drills.flatMap((drill) =>
