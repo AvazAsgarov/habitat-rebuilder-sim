@@ -12,40 +12,41 @@ import { View } from '../../../src/render/view';
 import { ROBOTS } from '../../../src/robots';
 import { MEASURED } from '../../../src/robots/measured';
 import { MODES } from '../../../src/modes';
-import { add, dot, headingOf, length, scale, sub, type Vec3 } from '../../../src/shared/math';
+import { add, dot, length, scale, sub, type Vec3 } from '../../../src/shared/math';
 import type { SceneFrame } from '../../../src/sim/types';
 import { createGameUi } from '../../../src/ui';
 import type { UiActions } from '../../../src/ui/types';
 import { version } from '../../../package.json';
 import type { Shot } from './camera';
+import { Rehearsal, seenIn, type Cue, type Seen } from './cues';
 import { Lens } from './lens';
 import { Play, RATE, type Game } from './play';
 import { SCENES } from './scenes';
 
 const FPS = 60;
+/** Exposures for one picture, if a take does not say otherwise. */
+const USUAL = 16;
 const STRIDE = 7;
 
-/** What a camera can follow. */
-export interface Seen {
-  readonly robot: Vec3;
-  readonly heading: number;
-  /** Where the hand grips. */
-  readonly tool: Vec3;
-}
-
 export interface Take {
-  readonly game: Game;
-  /** Match time of the first picture. */
-  readonly from: number;
+  /** A match, or the robot that turns behind the menu. */
+  readonly game: Game | { readonly show: string };
+  /** The first picture: a time in seconds, or something that happens. */
+  readonly from: number | Cue;
   /** Length on the screen. */
   readonly seconds: number;
   /** Seconds of the match in one second of the film, at a moment of the film. */
   readonly speed?: (t: number) => number;
-  readonly camera: (t: number, seen: Seen) => Shot;
+  /** `mark` is the moment of the cue; `seen` is the robot now. */
+  readonly camera: (t: number, seen: Seen, mark: Seen) => Shot;
   /** Shows the display of the match, as the player sees it. */
   readonly display?: boolean;
+  /** Points and penalties at the place where they happen. */
+  readonly labels?: boolean;
   /** The ring where the hand comes down. */
   readonly ring?: boolean;
+  /** Nothing nearer than this is drawn, in metres. Inside a robot it has to be small. */
+  readonly near?: number;
   /** How long the shutter is open, as a share of the time between two pictures. */
   readonly shutter?: number;
   readonly exposures?: number;
@@ -106,7 +107,10 @@ class Moments {
 interface Inside {
   blender: Moments;
   rig: { update(): CameraPose };
+  hand: { update(): CameraPose; readonly isNear: boolean };
+  runShow: () => number;
   rigMode: string;
+  camera: { near: number };
   glide: null;
   renderer: {
     setPixelRatio(ratio: number): void;
@@ -146,16 +150,28 @@ let shot = 0;
 let wanted = 0;
 let done = 0;
 
-const seen = (): Seen => {
-  const robot = play.look().robots.find(({ team }) => team === 'blue')!;
-  return { robot: robot.position, heading: headingOf(robot.rotation), tool: robot.toolPoint };
-};
+/** Matches played ahead, by their games. */
+const rehearsals = new Map<string, Rehearsal>();
+async function rehearse(game: Game): Promise<Rehearsal> {
+  const name = JSON.stringify(game);
+  const known = rehearsals.get(name) ?? (await Rehearsal.of(game));
+  rehearsals.set(name, known);
+  return known;
+}
+
+const NOWHERE: Seen = { time: 0, robot: [0, 0, 0], heading: 0, tool: [0, 0, 0] };
+let mark = NOWHERE;
+const seen = (): Seen => (inShow() ? { ...NOWHERE, time: showTime } : seenIn(play));
+
+/** Seconds in the show of the robot behind the menu. */
+let showTime = 0;
+const inShow = (): boolean => 'show' in take.game;
 
 function step(): void {
   last = play.step();
   done += 1;
   moments.next(last.scene);
-  view.celebrate(last.moments);
+  if (take.labels !== false) view.celebrate(last.moments);
   if (!take.display) return;
   ui.updateMatch(last.status, view.stats());
   if (last.events.length > 0) ui.addEvents(last.events);
@@ -219,61 +235,92 @@ const film = {
     const scene = SCENES[name];
     if (!scene) throw new Error(`No scene ${name}. There are: ${Object.keys(SCENES).join(', ')}`);
     take = { ...scene, ...(exposures && { exposures }) };
-    play?.stop();
-    play = await Play.start(take.game);
-    [shot, wanted, done] = [0, 0, 0];
+    shot = 0;
     sheet.textContent = take.css ?? '';
     root.style.visibility = take.display ? '' : 'hidden';
-    Object.assign(settings, { robotId: take.game.robot });
-    view.setOptions(options(take.ring ?? false));
-    view.load(play.setup, 'blue');
-    view.resize(width, height);
+    if ('show' in take.game) this.beginShow(take.game.show);
+    else await this.beginMatch(take.game);
     // Many exposures make smoother edges than many pixels.
-    const fine = (take.exposures ?? 12) >= 8 ? 1 : 1.5;
+    const fine = (take.exposures ?? USUAL) >= 8 ? 1 : 1.5;
     inside.renderer.setPixelRatio(fine * devicePixelRatio);
     inside.renderer.setSize(width, height, false);
-    if (take.display) ui.showMatch(play.mode, settings);
+    return { pictures: Math.round(take.seconds * FPS), display: take.display ?? false };
+  },
+
+  beginShow(robotId: string): void {
+    showTime = typeof take.from === 'number' ? take.from : 0;
+    view.showIdle(robotId);
+    view.resize(width, height);
+    inside.runShow = () => showTime;
+  },
+
+  async beginMatch(game: Game): Promise<void> {
+    const { from, display = false, ring = false } = take;
+    if (typeof from === 'number') mark = { ...NOWHERE, time: from };
+    else mark = (await rehearse(game)).find(from);
+    const start = mark.time + (typeof from === 'number' ? 0 : (from.plus ?? 0));
+    play?.stop();
+    play = await Play.start(game);
+    [wanted, done] = [0, 0];
+    Object.assign(settings, { robotId: game.robot });
+    view.setOptions(options(ring));
+    view.load(play.setup, 'blue');
+    view.resize(width, height);
+    if (display) ui.showMatch(play.mode, settings);
+    // The last half second runs with pictures: labels, numbers and shadows find their places.
     const runIn = 0.5;
     do step();
-    while (last.status.phase === 'countdown' || play.look().time < take.from - runIn);
-    // The last half second runs with pictures: labels, numbers and shadows find their places.
-    moments.at(1);
-    while (play.look().time < take.from) {
+    while (last.status.phase === 'countdown' || play.look().time < start - runIn);
+    // Signs that came up on the way have to go down again.
+    if (start > 2) for (let i = 0; i < 8; i++) clock.pass(500);
+    while (play.look().time < start) {
       step();
       step();
       moments.at(1);
+      this.expose(take.camera(0, seen(), mark), 0, 1);
       clock.pass(1000 / FPS);
-      this.expose(take.camera(0, seen()), 0, 1);
     }
     wanted = done;
-    return { pictures: Math.round(take.seconds * FPS), display: take.display ?? false };
   },
 
   /** Takes the next picture. */
   next(): void {
-    const { camera, speed = () => 1, shutter = 0.5, exposures = 12 } = take;
+    const { camera, speed = () => 1, shutter = 0.5, exposures = USUAL } = take;
     const t = shot / FPS;
-    const rate = (speed(t) * RATE) / FPS;
-    lens.open();
+    const pace = speed(t) / FPS;
     const start = clock.now;
+    const began = showTime;
+    lens.open();
     for (let i = 0; i < exposures; i++) {
       const share = exposures === 1 ? 0 : (i / (exposures - 1)) * shutter;
-      const due = wanted + share * rate;
-      while (done < due) step();
-      moments.at(1 - (done - due));
-      this.expose(camera(t + share / FPS, seen()), i, exposures, start + (share * 1000) / FPS);
+      if (inShow()) showTime = began + share * pace;
+      else this.playTo(wanted + share * pace * RATE);
+      this.expose(
+        camera(t + share / FPS, seen(), mark),
+        i,
+        exposures,
+        start + (share * 1000) / FPS,
+      );
       lens.expose(picture, 1 / exposures);
       lens.settle();
     }
     lens.close(0.22);
-    wanted += rate;
+    showTime = began + pace;
+    wanted += pace * RATE;
     clock.pass(1000 / FPS);
     shot += 1;
   },
 
+  playTo(due: number): void {
+    while (done < due) step();
+    moments.at(1 - (done - due));
+  },
+
   expose(from: Shot, i: number, n: number, now = clock.now): void {
     const pose = poseOf(from, i, n);
-    Object.assign(inside, { rig: { update: () => pose }, rigMode: settings.camera, glide: null });
+    const rig = { update: () => pose, isNear: false };
+    inside.camera.near = take.near ?? 0.05;
+    Object.assign(inside, { rig, hand: rig, rigMode: settings.camera, glide: null });
     view.render(now);
   },
 
@@ -284,7 +331,7 @@ const film = {
   },
 
   /** For finding moments and places. */
-  where: () => ({ time: play.look().time, ...seen(), score: last.status.scores.blue?.total }),
+  where: () => (inShow() ? { showTime } : { ...seen(), score: last?.status.scores.blue?.total }),
 };
 export type Film = typeof film;
 Object.assign(window, { film });

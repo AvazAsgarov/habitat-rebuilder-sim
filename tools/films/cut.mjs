@@ -28,7 +28,8 @@ for (const film of process.argv.slice(2)) {
   cpSync(join(HERE, 'edit', film), work, { recursive: true });
   mkdirSync(join(assets, 'fonts'), { recursive: true });
   mkdirSync(join(assets, 'takes'));
-  copyFileSync(join(HERE, 'edit/look.css'), join(assets, 'look.css'));
+  for (const part of ['look.css', 'tape.js'])
+    copyFileSync(join(HERE, 'edit', part), join(assets, part));
   for (const font of FONTS) {
     copyFileSync(resolve('node_modules', font), join(assets, 'fonts', font.split('/').pop()));
   }

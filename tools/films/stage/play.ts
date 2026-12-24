@@ -2,7 +2,7 @@
 import { Autopilot, EXPERT, LEARNER } from '../../../src/control/autopilot';
 import { createBot } from '../../../src/control/bot';
 import type { Bot, BotSkill } from '../../../src/control/bot/types';
-import type { PlayerInput } from '../../../src/control/types';
+import type { Action, PlayerInput } from '../../../src/control/types';
 import { getMode, Session } from '../../../src/modes';
 import type { SessionUpdate } from '../../../src/modes/types';
 import { getRobot } from '../../../src/robots';
@@ -14,6 +14,8 @@ export interface Game {
   readonly seed: number;
   /** The other robot in a full match. Without it the film shows a solo match. */
   readonly foe?: { readonly robot: string; readonly skill: BotSkill };
+  /** Keys that a person would hold, from second to second. Without it a driver plays by itself. */
+  readonly keys?: readonly (readonly [from: number, to: number, held: Action])[];
   /** Who drives the blue robot in a full match, and how well the driver of a solo match aims. */
   readonly skill?: BotSkill | 'learner';
 }
@@ -49,7 +51,9 @@ export class Play {
       },
     );
     let pilot: Autopilot | null = null;
-    if (foe) {
+    if (game.keys) {
+      // Somebody wrote down which keys to press.
+    } else if (foe) {
       // Films have no hands on the keys, so a bot sits in the player's seat as well.
       const level = skill === 'learner' || !skill ? 'champion' : skill;
       const seats = (session as unknown as { seats: Map<string, Bot> }).seats;
@@ -76,13 +80,20 @@ export class Play {
 
   /** One step of the physics, and all that came of it. */
   step(): SessionUpdate {
-    if (this.pilot && this.last?.status.phase === 'running') {
-      this.keys = this.pilot.next(this.world.observe());
+    if (this.last?.status.phase === 'running') {
+      if (this.pilot) this.keys = this.pilot.next(this.world.observe());
+      if (this.game.keys) this.keys = this.byHand(this.game.keys);
       this.session.setInput(this.keys);
     }
     this.session.step();
     this.last = this.session.update();
     return this.last;
+  }
+
+  private byHand(plan: NonNullable<Game['keys']>): PlayerInput {
+    const { time } = this.world.observe();
+    const held = new Set(plan.flatMap(([from, to, key]) => (time >= from && time < to ? key : [])));
+    return { held, pressed: new Set([...held].filter((key) => !this.keys.held.has(key))) };
   }
 
   stop(): void {

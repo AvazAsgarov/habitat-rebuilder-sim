@@ -68,3 +68,50 @@ body {
     11px 21%
   );
 }
+
+/* A smaller strip of black rubber tape above the yellow one. */
+.label {
+  position: absolute;
+  left: 104px;
+  bottom: 268px;
+  z-index: 11;
+  filter: drop-shadow(0 5px 10px rgb(10 14 17 / 0.3));
+}
+
+.label .tape {
+  padding: 8px 36px 12px 30px;
+  background: #15191c;
+  color: #fff;
+  font: 700 58px/1 'Barlow Condensed';
+  letter-spacing: 0;
+  rotate: 0.7deg;
+}
+
+/* The end of a film: the name in the middle, the address below it. */
+.closing {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 26px;
+}
+
+.closing .tape {
+  font-size: 150px;
+}
+
+.closing .address .tape {
+  padding: 14px 44px 20px 40px;
+  background: #15191c;
+  color: #fff;
+  font: 600 50px/1 'Barlow';
+  letter-spacing: 0;
+  rotate: 0.5deg;
+}
+
+.closing .note {
+  color: #15191c;
+  font: 600 34px/1 'Barlow';
+}
