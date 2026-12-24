@@ -62,7 +62,7 @@ They drive on the same wheels and motors, so you compare the idea and nothing el
 
 <!-- measured:end -->
 
-<!-- After the last measurement: put the picture of the page Compare (compare.jpg in docs/media) here. -->
+![The page Compare: a table with points, trips, keys and room for error of all three robots](docs/media/compare.jpg)
 
 In the simulator, the page Robots shows each one from all sides, with its strengths, its weaknesses and the keys for a tree:
 
@@ -147,6 +147,14 @@ npm run dev
 ```
 
 [AGENTS.md](AGENTS.md) has the other commands and the map of the code.
+
+**A classroom without internet?** Take the [offline package](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pkgs/container/habitat-rebuilder-sim) with you. One computer with [Docker](https://www.docker.com) runs it for all:
+
+```bash
+docker run --rm -p 8080:8080 ghcr.io/avazasgarov/habitat-rebuilder-sim
+```
+
+Then open `http://localhost:8080`, or the address of that computer from any other one in the same network.
 
 ## Read more, or help
 

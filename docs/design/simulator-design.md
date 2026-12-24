@@ -180,7 +180,7 @@ After 1.0, in any order: tablets and phones, gamepad, code mode with FTC-style c
 
 - Name `habitat-rebuilder-sim`, public, MIT licence, topics, description, releases with notes, a site on GitHub Pages.
 - `README.md` with banner, badges, short video and quick start, and [an index](../README.md) of all documents.
-- `CLAUDE.md` and `AGENTS.md` tell an AI session how to work here; [the status page](../status.md) says what works, what does not and what is next.
+- `AGENTS.md` tells an AI session how to work here, and `.claude/CLAUDE.md` points to it; [the status page](../status.md) says what works, what does not and what is next.
 - Each phase is a milestone with its issues and has a branch of its own; [CONTRIBUTING.md](../../.github/CONTRIBUTING.md) describes the way from an issue to a release.
 - Everything public is in English. Team-only notes stay in `private/`, which git ignores.
 
