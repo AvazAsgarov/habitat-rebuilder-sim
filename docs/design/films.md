@@ -54,7 +54,9 @@ Each picture is the sum of 6 to 32 exposures at slightly different moments and p
 
 A take says which match, from when, how long, and where the camera is. Write the start as something that happens, not as a time: `{ rule: 'S-TREE', plus: -0.5 }` begins half a second before the first tree of the blue robot. The film then still fits when a robot drives differently one day. With `seek` in [games.ts](../../tools/films/stage/games.ts) the plan plays one seed after the other until it finds the match that the film wants to tell: for the trailer one that the last tree wins, for the tutorial one with a quick first tree. Write a seed that it found into the file, and the next plan begins there. If it finds no late win, change the number of `trees` that the player brings. A quick look needs no plan and takes the seed as it stands.
 
-Takes of the same match that follow each other are filmed in one go, so keep them in the order of the match. Otherwise the stage plays the match again from the start for each of them. A very long take is filmed in parts by several browsers and joined afterwards.
+Takes of the same match that follow each other are filmed in one go, so keep them in the order of the match. Otherwise the stage plays the match again from the start for each of them. Leave half a second between two takes for the same reason. A very long take is filmed in parts by several browsers and joined afterwards. That gives the same pictures as filming it in one piece.
+
+A camera near the floor needs a free view, and in every match the pieces lie somewhere else. Put such a camera into `clear(...)`: when a cone, a block, the other robot or the bumper hides the hand, it walks around the hand until it sees it.
 
 ## A new version of the simulator
 

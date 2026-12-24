@@ -227,7 +227,8 @@ export const SCENES: Readonly<Record<string, Take>> = {
   /** The tree that won, from near. The name of the simulator lies over it. */
   closing: {
     game: MATCH,
-    from: { rule: 'S-TREE', nth: -1, plus: 1.8 },
+    // Half a second after the take before it, or the match is played again from the start.
+    from: { rule: 'S-TREE', nth: -1, plus: 2.3 },
     seconds: 3,
     // So near and so out of focus, fewer exposures would show as double edges.
     exposures: 32,
