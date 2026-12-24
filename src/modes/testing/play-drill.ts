@@ -3,6 +3,7 @@ import type { PlayerInput } from '../../control/types';
 import { createWorld } from '../../sim';
 import type { WorldState } from '../../sim/types';
 import { Session } from '../session';
+import { STAR_PACE } from '../star-targets';
 import type { MatchResult, SessionOptions, SessionUpdate } from '../types';
 
 export interface DrillPilot {
@@ -14,7 +15,13 @@ export interface DrillPilot {
 
 export const drillOptions = (
   options: Pick<SessionOptions, 'modeId' | 'robotId' | 'seed'> & Partial<SessionOptions>,
-): SessionOptions => ({ team: 'blue', level: 'easy', treeValue: 140, ...options });
+): SessionOptions => ({
+  team: 'blue',
+  level: 'easy',
+  pace: STAR_PACE,
+  treeValue: 140,
+  ...options,
+});
 
 export async function playDrill(
   options: SessionOptions,

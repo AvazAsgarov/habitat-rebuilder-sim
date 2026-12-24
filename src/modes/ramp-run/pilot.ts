@@ -15,7 +15,7 @@ const FROM_WALL = 1.3;
  * drive in a match. `skipTurn` cuts the course.
  */
 export function rampRunPilot(
-  { robotId, team, seed }: SessionOptions,
+  { robotId, team, seed, pace = 'full' }: SessionOptions,
   skill: Skill,
   { skipTurn = false } = {},
 ): Courier {
@@ -31,5 +31,6 @@ export function rampRunPilot(
   return new Courier(getRobot(robotId), team, skipTurn ? [way[0]!, way[3]!] : way, {
     ...skill,
     seed,
+    pace,
   });
 }

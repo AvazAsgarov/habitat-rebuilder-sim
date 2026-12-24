@@ -2,6 +2,7 @@
  * What earns the stars of a drill. `npm run measure` lets the automatic driver play every drill with
  * every robot, once aiming exactly and once like a learner, and writes down what each run gave.
  */
+import type { Pace } from '../control/types';
 import type { StarTargets } from './drill';
 import data from './measured-drills.json';
 
@@ -13,6 +14,11 @@ export interface DrillRuns {
 
 type Better = 'higher' | 'lower';
 
+/**
+ * Easy starts with this pace, and three stars have to be possible there. Whoever has learned to drive
+ * faster gets them sooner, and races the own best run.
+ */
+export const STAR_PACE: Pace = 'calm';
 /** One star is what the learner reaches in so many of its runs. */
 const LEARNER_SHARE = 0.75;
 
