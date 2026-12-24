@@ -41,7 +41,7 @@ for (const film of names.length ? names : Object.keys(FILMS)) {
   if (!from) throw new Error(`${film} is missing: run shoot.mjs and cut.mjs first`);
   const [loop, picture] = [join(DOCS, `${film}.webp`), join(DOCS, `${film}.jpg`)];
   const small = `scale=${width}:-2:flags=lanczos`;
-  const webp = ['-c:v', 'libwebp_anim', '-quality', quality, '-compression_level', 6, '-loop', 0];
+  const webp = ['-c:v', 'libwebp_anim', '-quality', quality, '-compression_level', 4, '-loop', 0];
   const part = seconds ? ['-t', String(seconds)] : [];
   ffmpeg(...part, '-i', from, '-vf', small, ...webp.map(String), '-an', loop);
   ffmpeg('-ss', String(still), '-i', from, '-frames:v', '1', '-vf', small, '-q:v', '3', picture);

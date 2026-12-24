@@ -251,6 +251,8 @@ export const SCENES: Readonly<Record<string, Take>> = {
     game: CLOSE,
     from: { rule: 'S-TREE', nth: -1, plus: -0.8 },
     seconds: 5.4,
+    // So near and so out of focus, fewer exposures would show as double edges.
+    exposures: 32,
     // Real time while the tree lands; then the clock runs down, and ends when the camera is near.
     speed: (t, { time }) => {
       const faster = (MATCH_SECONDS - time) / 1.5 - 1;
