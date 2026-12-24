@@ -52,6 +52,6 @@ export const REPLAY_KEYS = {
 } as const;
 
 /** The digit is what the speed is divided by. */
-export const SPEED_KEYS = { Digit1: 1, Digit2: 1 / 2, Digit4: 1 / 4, Digit8: 1 / 8 } as const;
+export const SPEED_KEYS = { Digit1: 1, Digit2: 0.5, Digit4: 0.25, Digit8: 0.125 } as const;
 export type ReplaySpeed = (typeof SPEED_KEYS)[keyof typeof SPEED_KEYS];
 export const REPLAY_SPEEDS: readonly ReplaySpeed[] = Object.values(SPEED_KEYS);
