@@ -1,5 +1,5 @@
 import type { CameraMode, PieceLook, Quality } from '../progress/types';
-import type { SessionStatus } from '../modes/types';
+import type { Moment, SessionStatus } from '../modes/types';
 import type { SceneFrame, WorldSetup } from '../sim/types';
 import type { Team } from '../spec/field';
 
@@ -40,6 +40,11 @@ export interface GameView {
   load(setup: WorldSetup, player: Team): void;
   /** Latest positions. Drawing blends between the last two, so call it once per new frame. */
   push(scene: SceneFrame, status: SessionStatus, atMs: number): void;
+  /**
+   * Shows points and penalties at the place where they happened. Give it the moments of every update
+   * during a match. Moments without a place, such as a new leader, belong to the screens.
+   */
+  celebrate(moments: readonly Moment[]): void;
   /**
    * The scene behind the menu. The robot turns slowly and shows what it can do. Call it again for
    * another robot, which takes no time once the menu has been open for a few seconds, or for

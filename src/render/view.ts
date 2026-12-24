@@ -12,7 +12,7 @@ import {
   type MeshStandardMaterial,
   type WebGLRenderTarget,
 } from 'three';
-import type { SessionStatus } from '../modes/types';
+import type { Moment, SessionStatus } from '../modes/types';
 import type { CameraMode } from '../progress/types';
 import { getRobot } from '../robots/index';
 import type { RobotDefinition } from '../robots/types';
@@ -31,6 +31,7 @@ import {
   type Subject,
 } from './cameras';
 import { ContactShadows } from './decals';
+import { Effects, type Opponent } from './effects/index';
 import { FrameBlender } from './frames';
 import { IdleScene } from './idle';
 import { aimOf, reachOf, type Reach } from './landing';
@@ -57,6 +58,7 @@ const CONTACT = 0.55;
 const SPARE = 5;
 
 interface RobotModel {
+  readonly team: Team;
   readonly robot: RobotDefinition;
   readonly reach: Reach;
   readonly bodies: readonly Mesh[];
@@ -80,6 +82,7 @@ export class View implements GameView {
   private readonly sun = buildSun();
   private readonly contacts = new ContactShadows(56);
   private readonly aim = new AimGuide();
+  private readonly effects = new Effects(() => CALM?.matches ?? false);
   private readonly beads;
   private readonly robotMaterial: MeshStandardMaterial;
   private readonly still: Mesh[];
@@ -145,7 +148,8 @@ export class View implements GameView {
       { vertexColors: true, roughness: 1, metalness: 1 },
       { perVertex: true },
     );
-    scene.add(...this.still, this.sun.light, this.sun.target, this.contacts.mesh, this.aim.group);
+    scene.add(...this.still, this.sun.light, this.sun.target);
+    scene.add(this.contacts.mesh, this.aim.group, this.effects.group);
     for (const mesh of this.still) {
       mesh.updateMatrixWorld();
       mesh.matrixAutoUpdate = false;
@@ -175,6 +179,10 @@ export class View implements GameView {
 
   push(scene: SceneFrame, { elapsed }: SessionStatus, atMs: number): void {
     if (this.match && !this.idle) this.blender.push(scene, atMs, elapsed * 1000);
+  }
+
+  celebrate(moments: readonly Moment[]): void {
+    if (this.match && !this.idle) this.effects.show(moments, this.match.team);
   }
 
   setOptions(options: ViewOptions): void {
@@ -209,7 +217,9 @@ export class View implements GameView {
       match.pieces.meshes.forEach((mesh) => (mesh.visible = ready));
       for (const { bodies } of match.robots) for (const body of bodies) body.visible = ready;
     }
-    this.moveCamera(idleSeconds, Math.min(passed / 1000, 0.1));
+    const dt = Math.min(passed / 1000, 0.1);
+    this.moveCamera(idleSeconds, dt);
+    this.effects.update(dt, this.camera, this.width, this.height, this.opponents());
     this.renderer.render(this.scene, this.camera);
     if (idle && match) this.shelf.work(SPARE, match.team);
   }
@@ -231,6 +241,7 @@ export class View implements GameView {
     this.robotMaterial.dispose();
     this.contacts.dispose();
     this.aim.dispose();
+    this.effects.dispose();
     this.baker.dispose();
     this.environment.dispose();
     this.sun.light.dispose();
@@ -252,7 +263,7 @@ export class View implements GameView {
         mesh.matrixAutoUpdate = false;
         return mesh;
       });
-      return { robot, reach: reachOf(robot), bodies };
+      return { team, robot, reach: reachOf(robot), bodies };
     });
     const kinds = setup.pieces.map((piece) => piece.kind);
     const pieces = this.unload(kinds) ?? new Pieces(kinds, this.beads, this.options.pieceLook);
@@ -260,6 +271,7 @@ export class View implements GameView {
     const index = setup.robots.findIndex((robot) => robot.team === player);
     this.match = { pieces, robots, team: player, player: Math.max(0, index) };
     this.blender.reset();
+    this.effects.reset();
     this.shown = null;
     this.glide = null;
     this.governor.settle();
@@ -394,6 +406,14 @@ export class View implements GameView {
       tool: this.toolPoint(model),
       aspect: this.width / this.height,
     };
+  }
+
+  private opponents(): readonly Opponent[] {
+    const { match } = this;
+    if (!match || this.idle || !this.blender.ready) return [];
+    return match.robots.flatMap(({ team, robot }, i) =>
+      team === match.team ? [] : [{ team, at: robotFrame(robot, this.blender.robot(i)).position }],
+    );
   }
 
   private moveCamera(idleSeconds: number, dt: number): void {
