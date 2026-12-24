@@ -123,12 +123,13 @@ test('a tree that falls has words, but not one that only trembles', async ({ pag
 
 test('a slow computer brings one line, and never two', async ({ page }) => {
   const say = await play(page);
-  const lines = page.getByText(/slow(er)?\b/i).filter({ visible: true });
+  // GitHub's machines have no graphics card. There the line names that as the cause.
+  const help = page.getByText(/^(Slow\? Close other tabs|Your browser does not use the graphics)/);
   await say({ isSlow: true });
-  const help = page.getByText(/^Slow\? Close other tabs/);
-  await expect(help).toBeVisible({ timeout: 30_000 });
-  // The other one is the name of the Shift key.
-  await expect(lines).toHaveText([/^Slow$/, /^Slow\?/]);
+  await expect(help.filter({ visible: true })).toHaveCount(1, { timeout: 30_000 });
+  // Nothing else speaks about it. The other "Slow" is the name of the Shift key.
+  const others = page.getByText(/slow(er)?\b/i).filter({ visible: true, hasNotText: /^Slow\?/ });
+  await expect(others).toHaveText([/^Slow$/]);
 });
 
 test('who does not get over the bumper reads how to cross it', async ({ page }) => {
