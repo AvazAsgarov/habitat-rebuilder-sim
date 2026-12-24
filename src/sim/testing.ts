@@ -204,3 +204,25 @@ export function collect(pilot: Pilot, robot: RobotDefinition): void {
     pilot.follow(step, [x, z]);
   });
 }
+
+/** The pieces of one tree, standing around a robot that is parked 94 cm before the container. */
+export const treeAround = ([x, z]: Vec2): PieceStart[] => [
+  standing('block', x, z + 0.49),
+  standing('block', x - 0.35, z + 0.74),
+  standing('cone', x + 0.4, z + 0.79),
+];
+
+/** Builds the pieces of `treeAround` into a tree in the container, by the robot's own recipe. */
+export function buildTree(pilot: Pilot, robot: RobotDefinition, [x, z]: Vec2): void {
+  pilot.goTo('carry');
+  const waiting = { block: [0, 1], cone: [2] };
+  for (const step of robot.recipe) {
+    if (step.over === 'container') {
+      pilot.park([x, z + 0.75]);
+      pilot.follow(step, [x, z]);
+    } else {
+      const { position } = pilot.world.observe().pieces[waiting[step.over].shift()!]!;
+      pilot.follow(step, [position[0], position[2]]);
+    }
+  }
+}
