@@ -58,8 +58,8 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
 
   return {
     showSpeedHelp: speedLine.show,
-    showHome(settings, results) {
-      home.show(settings, results);
+    showHome(settings, results, bestRuns) {
+      home.show(settings, results, bestRuns);
       if (current === 'home') return;
       show('home');
       home.focus();
