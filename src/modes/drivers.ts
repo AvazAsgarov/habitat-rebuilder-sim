@@ -46,7 +46,11 @@ export class Player implements Bot {
   update(state: WorldState, dt: number): BotOrder {
     const robot = state.robots.find(({ team }) => team === this.team)!;
     const { held, pressed, wantsRescue } = this;
-    this.isStuckOnBumper = this.bumperWatch.update(robot, dt);
+    this.isStuckOnBumper = this.bumperWatch.update(
+      robot,
+      held.has('forward') !== held.has('back'),
+      dt,
+    );
     this.wayOffCone = this.coneWatch.update(state, robot, dt);
     return { command: this.driver.update({ held, pressed }, robot, dt), rescue: wantsRescue };
   }
