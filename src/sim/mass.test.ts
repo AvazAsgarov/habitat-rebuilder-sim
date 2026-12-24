@@ -60,6 +60,30 @@ test.each(ROBOTS)(
   },
 );
 
+test('loose cones do not stop a robot', async () => {
+  const block = [0, 1, 2, 3].flatMap((row) =>
+    [-1, 0, 1].map((column) => standing('cone', -0.35 + row * 0.08, Z + column * 0.08)),
+  );
+  const world = await start(block, [blueAt(-1.35)]);
+  run(world, 1.6, { ...IDLE, forward: 1 });
+  const { position, velocity } = world.observe().robots[0]!;
+  expect(position[0]).toBeGreaterThan(0.4);
+  expect(velocity[0]).toBeGreaterThan(1);
+  world.dispose();
+});
+
+test('a slow robot hardly feels three standing cones', async () => {
+  const speeds: number[] = [];
+  for (const sides of [[], [-0.08, 0, 0.08]]) {
+    const cones = sides.map((side) => standing('cone', -0.95, Z + side));
+    const world = await start(cones, [blueAt(-1.35)]);
+    run(world, 2.5, { ...IDLE, forward: 0.2 });
+    speeds.push(world.observe().robots[0]!.velocity[0]);
+    world.dispose();
+  }
+  expect(speeds[1]!).toBeGreaterThan(speeds[0]! * 0.9);
+});
+
 test('a wheel that pushes hard against a block climbs it', async () => {
   const ahead = wheels[0]!.at[0] + 0.0795;
   const world = await start([standing('block', -1 + ahead, Z + wheels[0]!.at[2])], [blueAt(-1)]);

@@ -15,7 +15,7 @@ import { partShape, partSurface, wheelShape } from './shapes';
  * A foam piece would let a robot thousands of times heavier sink through it. Between a robot and the
  * floor it therefore counts as if it weighed this much (kg).
  */
-const PIECE_MASS_UNDER_ROBOT = 0.25;
+const PIECE_MASS_UNDER_ROBOT = 0.07;
 /** The hub of an omni wheel is this much smaller, so that only its tread touches the floor. */
 const HUB_INSET = 0.002;
 
