@@ -2,6 +2,30 @@
 
 All notable changes, newest first. Versions follow [the phases](docs/design/simulator-design.md#phases).
 
+## 0.2.0 Choose your robot, not released yet
+
+Three robots instead of one, and numbers to compare them.
+
+**New**
+
+- Tree Lifter: a lift that stays level and a tall claw. It stacks a whole tree in the nursery and brings it in one trip.
+- Roller Tube: the same lift with an upright tube. It comes down over a cone and two blocks, two rollers pull them in, and it sets them down as a tree.
+- A screen to choose the robot: it turns in the light, and the numbers of all three stand side by side.
+- Measured results for every robot: points and trees in a match, seconds, trips and keys for one tree, and how exactly you have to aim. An automatic driver plays the matches, once without mistakes and once like a learner.
+- A best score for each robot in every mode, and every saved result says which robot it was.
+
+**Changed**
+
+- The key help shows what each key does on the chosen robot, and leaves out keys that do nothing.
+- On the Hard level every robot is moved by hand, joint by joint, down to the rollers of Roller Tube.
+- A piece caught between two parts of a robot no longer pushes that robot across the field.
+
+**For contributors**
+
+- A new robot is a data file: its parts, its keys and its way to a finished tree. The tests for all robots then run by themselves.
+- Forms for issues, a template for pull requests, and [one page](CONTRIBUTING.md#from-an-issue-to-a-release) about the way from an issue to a release.
+- [The robots](docs/robots/robots.md) explains sizes, motors and natural limits of each robot, with our predictions next to the results. [All documents](docs/README.md) now have an index, and a test checks every link.
+
 ## 0.1.0 The field, 2026-12-24
 
 The first playable version.
