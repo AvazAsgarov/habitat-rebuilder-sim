@@ -102,6 +102,25 @@
   margin-top: 0;
 }
 
+/* A notebook whose browser has many bars: all buttons stay in view after the fullest defeat. */
+@media (max-height: 700px) and (min-width: 861px) {
+  .finals {
+    margin-top: 0.9rem;
+  }
+
+  .final > strong {
+    font-size: 3.6rem;
+  }
+
+  .decided {
+    margin: 0.6rem 0 0.5rem;
+  }
+
+  .result .menu {
+    margin-top: 0.7rem;
+  }
+}
+
 /* Both bills */
 .bill.is-duel :is(td, thead th):not(:first-child) {
   width: 7.5rem;
