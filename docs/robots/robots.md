@@ -120,10 +120,13 @@ The lift carries a tall claw. It does not carry pieces one by one: it stacks the
 
 | Part | Value |
 |---|---|
-| Fingers | 18 cm tall, so that a whole tree fits between them |
-| Pads | 48 mm tall, almost two blocks: they hold a finished stack at both blocks |
-| Cushions | Above the pads, 6.5 mm thicker. They do not press. They keep the cone from sliding off its block |
-| Servos | Two, one for each finger, 3 N each at most |
+| Fingers | Two on each side: the front one holds the upper block of a stack, the rear one the lower block |
+| Height | 18 cm. A whole tree is 20 cm tall, so the tip of its cone sticks out at the top, in front of the rail |
+| Pads | One for each block, 2 cm tall, in the same shallow V as on Class Bot Plus |
+| Cushions | Above the upper pads, 6.5 mm thicker. They do not press. They keep the cone from sliding off its block |
+| Servos | Two, one for each side. Each pulls both of its fingers through a balance bar, with 3 N together at most |
+
+**Why two fingers on each side?** The blocks of a stack never stand exactly on top of each other. With one stiff finger for both, a block that stood 3 mm further back was left behind. The balance bar works like a pair of scales: it gives each block its share of the force.
 
 **How it builds a tree**
 
@@ -136,6 +139,7 @@ The lift carries a tall claw. It does not carry pieces one by one: it stacks the
 
 **Natural limits**
 
+- **It stacks in the nursery, and nobody has said yet that this is allowed.** The official text allows any order, but does not mention stacking there. The simulator allows it, see [reading 9](../competition/rule-interpretations.md). If the answer is no, this robot has to bring one piece at a time, and its whole advantage is gone. **Ask the organisers before you build it.** Roller Tube stacks in the nursery too, but inside its tube, and never sets the stack down there. That is closer to plain collecting. Still, ask about both.
 - **Two exact stops in the nursery.** The base of a cone is 7 mm smaller than a block all around. Come down further beside the middle than that, and the cone hangs over the edge.
 - **A tall load.** A whole tree is 20 cm tall and weighs 8 grams. Drive it like a tray full of glasses, above all in turns.
 - **Only one placement.** Every placement in a container can cost 20 points for each touch. This robot does one for a whole tree instead of three, and it can set a second tree next to the first.
