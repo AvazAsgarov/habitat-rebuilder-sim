@@ -4,7 +4,14 @@ import { ROBOTS } from '../robots';
 import { landingPoint } from '../robots/placing';
 import type { RobotDefinition } from '../robots/types';
 import { tiltAngle } from '../shared/math';
-import { BUMPER, CONTAINER, CONTAINER_SPOTS, FIELD_SIZE, type StartPose } from '../spec/field';
+import {
+  BUMPER,
+  CONTAINER,
+  CONTAINER_SPOTS,
+  FIELD_SIZE,
+  WALL_HEIGHT,
+  type StartPose,
+} from '../spec/field';
 import { BLOCK } from '../spec/pieces';
 import { collect, loadAhead, lying, Pilot, run, standing } from './testing';
 import { IDLE, type PieceStart } from './types';
@@ -134,9 +141,15 @@ async function hitWall(robot: RobotDefinition, power: number, hold: number) {
   const touchesWall = () => world.observe().contacts.some(({ a, b }) => /perimeter/.test(a + b));
   for (let i = 0; i < 4 * world.rate && !touchesWall(); i++) pilot.step(power);
   expect(touchesWall()).toBe(true);
-  pilot.drive(hold, power);
-  pilot.wait(1);
-  return { world, pilot };
+  // A robot that rears up holds its load higher than the wall, so some of it may fall over the wall.
+  let throughWall = 0;
+  for (let i = 0; i < (hold + 1) * world.rate; i++) {
+    const { returned } = world;
+    const top = Math.max(...world.observe().pieces.map(({ position }) => position[1]));
+    pilot.step(i < hold * world.rate ? power : 0);
+    if (world.returned > returned && top < WALL_HEIGHT) throughWall += 1;
+  }
+  return { world, pilot, throughWall };
 }
 
 const gentle = ROBOTS.flatMap((robot) => [
@@ -151,8 +164,8 @@ test.each(gentle)('$name hits the wall $how: it stays on its wheels', async (opt
 
 /** The wheels push at the floor and the wall holds the raised hand, so the front may lift off. */
 test.each(ROBOTS)('$name pushes on at full power: a rescue sets it up again', async (robot) => {
-  const { world, pilot } = await hitWall(robot, 1, 2);
-  expect(world.returned).toBe(0);
+  const { world, pilot, throughWall } = await hitWall(robot, 1, 2);
+  expect(throughWall).toBe(0);
   expect(Math.abs(pilot.robot.position[0])).toBeLessThan(FIELD_SIZE / 2);
   world.rescue('blue');
   run(world, 6, IDLE);

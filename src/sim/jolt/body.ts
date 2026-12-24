@@ -23,6 +23,8 @@ export interface BodySpec {
   readonly maxSpeed?: number;
   /** A foam piece that this body presses against the floor counts as if it weighed this much, kg. */
   readonly pressedMass?: number;
+  /** Sub-shapes that only walls and other robots can touch. */
+  readonly isGuard?: (subShape: number) => boolean;
 }
 
 export const readVector = (v: Jolt.Vec3 | Jolt.RVec3): Vec3 => [v.GetX(), v.GetY(), v.GetZ()];
@@ -36,6 +38,7 @@ export class SimBody {
   /** In kg; 0 for what never moves. */
   readonly mass: number;
   readonly pressedMass: number | undefined;
+  readonly isGuard: (subShape: number) => boolean;
   /** Speeds at the end of the last step. The engine's own ones already include gravity while the
    * contacts of the next step are handled, which would make a held piece look as if it slid. */
   velocity: Vec3 = [0, 0, 0];
@@ -58,6 +61,7 @@ export class SimBody {
     this.moves = spec.mass !== undefined;
     this.mass = spec.mass ?? 0;
     this.pressedMass = spec.pressedMass;
+    this.isGuard = spec.isGuard ?? (() => false);
     const bounds = native.GetShape().GetLocalBounds();
     this.reach = Math.max(bounds.mMin.Length(), bounds.mMax.Length());
   }
