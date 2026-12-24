@@ -74,7 +74,7 @@ In the simulator, the page Robots shows each one from all sides, with its streng
 
 | Key | What it does |
 |---|---|
-| `W` `A` `S` `D` or arrows | Drive and turn. With `Shift` slowly and exactly |
+| `W` `A` `S` `D` or arrows | Drive and turn. With `Shift` slowly and exactly. Too quick or too slow? Change the robot speed on the home screen |
 | `Space` | Grip or let go |
 | `1` `2` | Down to a block, down to a cone |
 | `3` | Up to carry |

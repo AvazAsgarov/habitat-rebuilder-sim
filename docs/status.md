@@ -30,6 +30,7 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 **On the screen**
 
+- The program notices a robot that does not get over the bumper, but no hint shows it yet.
 - In the "behind" camera the arm hides part of a container when the robot stands close to it.
 - The hall around the field is plain. Its final look belongs to phase 8.
 - Holding the right Shift key for 8 seconds can open a Windows question about Filter Keys. The left one does not.

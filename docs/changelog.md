@@ -2,6 +2,17 @@
 
 All notable changes, newest first. Versions follow [the phases](design/simulator-design.md#phases).
 
+## 0.3.0 The opponent, not released yet
+
+**New**
+
+- Robot speed: calm, normal or full. Easy starts with calm, Medium and Hard with normal. [What the three do](design/physics-notes.md#how-the-robot-follows-the-keys).
+
+**Changed**
+
+- The robot gets over the bumper in slow mode and with short taps. Before, it stood still in front of it.
+- At calm and normal speed a short tap is a small step, and a turn stops when you let go of the key.
+
 ## 0.2.0 Choose your robot, not released yet
 
 Three robots instead of one, and numbers to compare them.
