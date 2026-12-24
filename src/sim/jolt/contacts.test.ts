@@ -33,8 +33,7 @@ async function clamp(axis: Vec3, blocks: number): Promise<number> {
       surface: 'plastic',
       position: at(place),
       mass,
-      pieceMassScale: 0.01,
-      scalesOnlyBelow: isClaw,
+      pressedMass: 0.2,
     });
   const frame = half(0, 5, false);
   for (let i = 1; i <= blocks; i += 1) {
