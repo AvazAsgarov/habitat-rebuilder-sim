@@ -9,6 +9,7 @@ import type { RuleEvent } from '../../rules/types';
 import type { Team } from '../../spec/field';
 import { MAX_CARRIED, MAX_LOOSE, RULES } from '../../spec/rules';
 import { formatClock, formatMoment, formatPoints } from '../logic/format';
+import { pageKey } from '../logic/key-names';
 import { carriedState, isFinalStretch, looseState } from '../logic/warnings';
 import { el, liveText, onChange, reducedMotion } from '../parts/dom';
 import { keycaps, matchKeys } from '../parts/keycaps';
@@ -64,7 +65,7 @@ export function createMatch(onPause: () => void): MatchScreen {
     'button',
     { type: 'button', tabindex: -1, class: 'pause-button' },
     el('span', {}, 'Pause'),
-    keycaps(['Esc']),
+    keycaps([pageKey('pause')]),
   );
   pauseButton.addEventListener('pointerdown', (event) => event.preventDefault());
   pauseButton.addEventListener('mousedown', (event) => event.preventDefault());
@@ -72,14 +73,19 @@ export function createMatch(onPause: () => void): MatchScreen {
   const tools = el(
     'div',
     { class: 'plate tools' },
-    el('p', {}, el('span', {}, 'Camera: ', camera), keycaps(['C'])),
+    el('p', {}, el('span', {}, 'Camera: ', camera), keycaps([pageKey('camera')])),
     pauseButton,
   );
 
   // Keys
   const keyList = el('dl', {});
   const keyHelp = el('div', { class: 'plate key-help' }, keyList);
-  const keyHint = el('p', { class: 'plate key-hint' }, el('span', {}, 'Show keys'), keycaps(['H']));
+  const keyHint = el(
+    'p',
+    { class: 'plate key-hint' },
+    el('span', {}, 'Show keys'),
+    keycaps([pageKey('help')]),
+  );
   const showKeys = (shown: boolean): void => {
     keysShown = shown;
     keyHelp.hidden = !shown;
@@ -93,7 +99,7 @@ export function createMatch(onPause: () => void): MatchScreen {
   const log = el(
     'section',
     { class: 'plate log', hidden: true },
-    el('header', {}, el('h2', {}, 'Penalty list'), keycaps(['L'])),
+    el('header', {}, el('h2', {}, 'Penalty list'), keycaps([pageKey('penalties')])),
     logLines,
     logMore,
   );

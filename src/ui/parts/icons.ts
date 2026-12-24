@@ -13,6 +13,7 @@ const PATHS = {
   block: 'M2 6h12v5H2z',
   cone: 'M8 2.5 12.5 13h-9z',
   container: 'M2 4h12l-1.5 9h-9z',
+  ring: 'M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z',
 } as const;
 export type IconName = keyof typeof PATHS;
 

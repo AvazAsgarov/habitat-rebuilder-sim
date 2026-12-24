@@ -61,7 +61,10 @@ export function keyOverview(robot: RobotDefinition, level: AssistLevel): HTMLEle
 /** The few words that fit into the match display. */
 export function matchKeys(robot: RobotDefinition, level: AssistLevel): HTMLElement[] {
   const { drive, grip, arm, match } = keyHelp(robot, level);
+  // Whoever sees the ring for the first time finds here what it means.
+  const ring = el('div', {}, el('dt', {}, icon('ring')), el('dd', {}, 'Here the hand comes down'));
   return [
+    ...(level === 'hard' ? [] : [ring]),
     el('div', {}, el('dt', {}, keycaps(LETTERS)), el('dd', {}, 'Drive')),
     ...[drive, grip, ...arm, match]
       .flatMap((group) => group.lines)
