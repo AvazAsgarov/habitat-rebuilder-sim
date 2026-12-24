@@ -133,6 +133,10 @@ export class Ghost {
       ...Object.entries(look.gearing).map(([id, gearing]) =>
         body(look.gears[id]!, { gearing, on: partAt(gearing.on), by: partAt(gearing.by) }),
       ),
+      // A best run is one in which nothing broke.
+      ...Object.entries(look.fitting)
+        .filter(([, { isBroken }]) => !isBroken)
+        .map(([id, { on }]) => body(look.fittings[id]!, partAt(on))),
     ];
   }
 }

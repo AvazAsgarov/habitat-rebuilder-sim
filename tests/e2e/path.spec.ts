@@ -1,7 +1,10 @@
 import type { Page } from '@playwright/test';
+import type { MatchResult } from '../../src/modes/types';
 import type { SavedResult } from '../../src/progress/types';
 import { ROBOTS } from '../../src/robots';
+import { side, trees } from '../../src/ui/logic/testing';
 import { tabTo } from './keyboard';
+import { makeUp } from './made-up';
 import { expect, test } from './problems';
 import { bestRun, result, visitWith } from './visit';
 
@@ -74,6 +77,58 @@ test('whoever has done everything gets the oldest record to beat', async ({ page
   await page.keyboard.press('Enter');
   await leave(page);
   await expect(mode(page, 'Nursery rush')).toBeChecked();
+});
+
+test('a finished step leads on to the next one, once', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  const say = await makeUp(page);
+  await page.goto('/');
+  const end = page.getByLabel('Result', { exact: true });
+  const main = end.locator('.main-button');
+  const step = end.locator('.step-done');
+  const played = (change: Partial<MatchResult>): MatchResult => ({
+    ...{ modeId: 'solo-match', robotId: ROBOTS[0]!.id, level: 'easy', pace: 'calm', team: 'blue' },
+    ...{ seed: 1, treeValue: 140, seconds: 180, rewinds: 0, ...side('blue', trees(1)) },
+    ...change,
+  });
+  const begin = async (): Promise<void> => {
+    // The keys sleep until the player could see how it ended.
+    await expect(async () => {
+      await page.keyboard.press('Enter');
+      await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 30_000 });
+  };
+
+  await begin();
+  await say({ result: played(side('blue', { 'S-BLOCK1': 1 })) });
+  await expect(step).toHaveText(`Step 1 of 12 done${FIRST}`);
+  await expect(main).toHaveText(`Next step ${SECOND}`);
+  await expect(main).toBeFocused();
+
+  await begin();
+  await expect(page.getByLabel('Match display').getByText('Again')).toBeVisible();
+  const drill = { value: 12.5, stars: 1, because: 'You stood still for 1.4 s.' } as const;
+  const run = played({ modeId: 'ramp-run', seconds: 30, ...side('blue', {}), drill });
+  await say({ result: run });
+  await expect(step).toHaveText(`Step 2 of 12 done${SECOND}`);
+  await expect(main).toHaveText('Next step Place without a touch');
+  await expect(step).toBeInViewport({ ratio: 1 });
+  for (const button of await end.getByRole('button').all()) {
+    await expect(button).toBeInViewport({ ratio: 1 });
+  }
+
+  // The same once more is nothing new.
+  await expect(async () => {
+    await page.keyboard.press('Backspace');
+    await expect(end).toBeHidden({ timeout: 500 });
+  }).toPass({ timeout: 30_000 });
+  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+  await say({ result: run });
+  await expect(end).toBeVisible();
+  await expect(step).toHaveCount(0);
+  await expect(main).toHaveText(/^Again/);
+  await end.getByRole('button', { name: 'Home' }).click();
+  await expect(link(page)).toHaveAccessibleName('Path, 2 of 12 skills');
 });
 
 test('with the keyboard alone: look along the path and start any skill', async ({ page }) => {

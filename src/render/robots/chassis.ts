@@ -21,10 +21,12 @@ import {
   FLANGE,
   flange,
   grid,
+  looseChain,
   plate,
   shaft,
+  sprockets,
 } from './kit';
-import { draws, type Draw } from './types';
+import { breakable, draws, type Draw } from './types';
 import { wheelLook } from './wheels';
 
 const HALF = EXTRUSION / 2;
@@ -98,18 +100,73 @@ function rails(s: Sculpt, { deck, tower, under }: Chassis): void {
   }
 }
 
-function drivetrain(
-  s: Sculpt,
-  { wheels }: RobotDefinition,
-  { deck, electronics, under, top, shelf }: Chassis,
-): void {
-  // Axles in bearing blocks, chains outside the rails, one motor per side.
+const SPROCKET = 0.0125;
+
+/** Where the chains run: outside the rails, from the motor of each side to its two axles. */
+function chainPlan({ wheels }: RobotDefinition, { deck }: Chassis) {
   const side = deck.size[2] / 2 - HALF;
-  const axleY = wheels[0]!.at[1];
-  const motor: readonly [number, number] = [0.062, deck.at[1] + 0.001];
-  // The chains of the front and the rear wheels run next to each other.
-  const chainFront = side + 0.0125;
-  const chainRear = side + 0.0195;
+  return {
+    side,
+    axleX: Math.max(...wheels.map(({ at }) => at[0])),
+    axleY: wheels[0]!.at[1],
+    motor: [0.062, deck.at[1] + 0.001],
+    // The chains of the front and the rear wheels run next to each other.
+    chainFront: side + SPROCKET,
+    chainRear: side + 0.0195,
+  } as const;
+}
+
+/** The two chains of each side. When one is off, both hang from the motor and drag over the floor. */
+export const drawChains = (robot: RobotDefinition) =>
+  ([-1, 1] as const).map((out) => {
+    const { axleX, axleY, motor, chainFront, chainRear } = chainPlan(robot, chassisOf(robot));
+    const [x, y] = motor;
+    const outside = Math.max(...robot.wheels.map(({ at, width }) => Math.abs(at[2]) + width / 2));
+    const draw = (isBroken: boolean) => (): BufferGeometry => {
+      const s = new Sculpt();
+      if (isBroken) {
+        looseChain(s, [
+          [x, y + SPROCKET, out * chainFront],
+          [x + 0.014, y - 0.012, out * chainFront],
+          [x + 0.012, 0.03, out * (chainFront + 0.004)],
+          [x - 0.004, 0.016, out * (chainFront + 0.008)],
+          [x - 0.015, 0.035, out * (chainFront + 0.002)],
+          [x - 0.013, y - 0.01, out * chainFront],
+        ]);
+        looseChain(s, [
+          [x, y + SPROCKET, out * chainRear],
+          [x + 0.013, y - 0.01, out * chainRear],
+          [x + 0.008, 0.028, out * (chainRear + 0.012)],
+          [x - 0.012, LYING, out * outside],
+          [x - 0.06, LYING, out * (outside + 0.028)],
+          [x - 0.105, LYING, out * (outside + 0.012)],
+          [x - 0.09, LYING, out * (outside - 0.014)],
+          [x - 0.045, LYING, out * (outside - 0.006)],
+          [x - 0.018, 0.03, out * (chainRear + 0.006)],
+          [x - 0.013, y - 0.01, out * chainRear],
+        ]);
+      } else {
+        chain(s, motor, [axleX, axleY], SPROCKET, out * chainFront);
+        chain(s, [-axleX, axleY], motor, SPROCKET, out * chainRear);
+      }
+      return s.build({ occlusion: true, floor: 0 });
+    };
+    const name = out < 0 ? 'left-chain' : 'right-chain';
+    // All robots stand on the same chassis.
+    const key = [name, axleX, axleY, ...motor, chainFront, outside].join(' ');
+    return breakable(name, 'frame', (isBroken) =>
+      draws(draw(isBroken), { key: isBroken ? `${key} broken` : key }),
+    );
+  });
+
+/** A link that lies on the floor, from its middle down. */
+const LYING = 0.0031;
+
+function drivetrain(s: Sculpt, robot: RobotDefinition, chassis: Chassis): void {
+  const { wheels } = robot;
+  const { deck, electronics, under, top, shelf } = chassis;
+  // Axles in bearing blocks, one motor per side.
+  const { side, axleX, axleY, motor, chainFront, chainRear } = chainPlan(robot, chassis);
   for (const wheel of wheels) {
     const out = Math.sign(wheel.at[2]);
     const middle = Math.abs(wheel.at[2]);
@@ -135,9 +192,8 @@ function drivetrain(
     }
   }
   for (const out of [-1, 1] as const) {
-    const front = Math.max(...wheels.map((wheel) => wheel.at[0]));
-    chain(s, motor, [front, axleY], 0.0125, out * chainFront);
-    chain(s, [-front, axleY], motor, 0.0125, out * chainRear);
+    sprockets(s, motor, [axleX, axleY], SPROCKET, out * chainFront);
+    sprockets(s, [-axleX, axleY], motor, SPROCKET, out * chainRear);
     s.within(
       [motor[0], motor[1], out * (side - HALF - 0.001)],
       out === 1 ? null : BACK_TO_FRONT,

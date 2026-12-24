@@ -13,6 +13,8 @@ export interface Settings {
   /** Null until the player has chosen one. `paceOf` gives the one that counts. */
   readonly pace: Pace | null;
   readonly treeValue: TreeValue;
+  /** Hard hits break something on a robot. */
+  readonly breakdowns: boolean;
   readonly quality: Quality;
   readonly pieceLook: PieceLook;
   readonly camera: CameraMode;
@@ -43,6 +45,8 @@ export interface SavedResult {
   readonly trees: number;
   /** How often the player went back in the match. Such a match is practice. Missing for never. */
   readonly rewinds?: number;
+  /** Only for matches in which a robot could break. */
+  readonly breakdowns?: true;
   /** Only for matches against an opponent. */
   readonly opponent?: SavedOpponent;
   /** Only for drills. The best ones are in best-runs.ts. */

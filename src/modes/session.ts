@@ -2,7 +2,14 @@ import type { Pace, PlayerInput } from '../control/types';
 import { PACES } from '../progress';
 import { Checkpoints, packTrack, Recorder, type Track } from '../replay';
 import { length } from '../shared/math';
-import type { RobotCommand, SceneFrame, World, WorldSetup, WorldState } from '../sim/types';
+import type {
+  RobotCommand,
+  RobotState,
+  SceneFrame,
+  World,
+  WorldSetup,
+  WorldState,
+} from '../sim/types';
 import type { Team } from '../spec/field';
 import { Player, takeSeats, type BotFactory, type PlayerMemory } from './drivers';
 import type { Bot } from '../control/bot/types';
@@ -87,7 +94,8 @@ export class Session {
     const chosen = mode.opponent ? options : { ...options, opponent: undefined };
     const player = new Player(chosen.team, chosen);
     const seats = takeSeats(chosen, player, makeBot);
-    const world = await makeWorld(mode.createSetup(chosen));
+    const setup = mode.createSetup(chosen);
+    const world = await makeWorld(chosen.breakdowns ? { ...setup, breakdowns: true } : setup);
     return new Session(chosen, mode, player, seats, world);
   }
 
@@ -229,7 +237,11 @@ export class Session {
     this.enter('finished');
     const options = { ...this.options, pace: this.fastest };
     const played = { seconds: this.elapsed, rewinds: this.rewinds };
-    this.result = makeResult(options, played, this.board, this.drillResult());
+    const { damage } = this.own;
+    this.result = makeResult(options, played, this.board, {
+      damage: damage && { hardHits: damage.hardHits, worn: damage.worn },
+      drill: this.drillResult(),
+    });
   }
 
   private get canRewind(): boolean {
@@ -311,6 +323,11 @@ export class Session {
     return Math.round(seconds * this.world.rate);
   }
 
+  /** The player's robot. */
+  private get own(): RobotState {
+    return this.state.robots.find(({ team }) => team === this.options.team)!;
+  }
+
   private get elapsed(): number {
     return this.played / this.world.rate;
   }
@@ -318,8 +335,7 @@ export class Session {
   private status(): SessionStatus {
     const { seconds } = this.mode;
     const { phase, board, state } = this;
-    const robot = state.robots.find((candidate) => candidate.team === this.options.team)!;
-    const { team, velocity, current, toolPoint, gripClosed, rescueIn } = robot;
+    const { team, velocity, current, toolPoint, gripClosed, rescueIn } = this.own;
     return {
       phase,
       countdown: phase === 'countdown' ? this.waits - this.steps / this.world.rate : 0,
@@ -338,6 +354,9 @@ export class Session {
         wayOffCone: this.player.wayOffCone,
         loose: board.loose(state, team),
       },
+      ...(this.own.damage && {
+        damage: Object.fromEntries(state.robots.map(({ team, damage }) => [team, damage])),
+      }),
       ...(this.judge && { drill: this.judge.status }),
       rewinds: this.rewinds,
       canRewind: this.canRewind,

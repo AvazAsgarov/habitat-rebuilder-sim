@@ -1,6 +1,13 @@
 /** What the learning path says: what has to be reached, and what to do next. */
 import type { ModeDefinition } from '../../modes/types';
-import { nextStep, type BestRun, type Skill, type Step } from '../../progress';
+import {
+  nextStep,
+  pathOf,
+  type BestRun,
+  type Evidence,
+  type Skill,
+  type Step,
+} from '../../progress';
 import type { Settings } from '../../progress/types';
 import type { RobotDefinition } from '../../robots/types';
 import { MATCH_SECONDS } from '../../spec/rules';
@@ -83,6 +90,30 @@ export function offerOf(
       ? `Beat your ${formatMeasure(record.value, unit)} ${unit}`
       : `Try it with ${robot.name}`,
     change: { modeId: mode.id },
+  };
+}
+
+/** Steps of the path that one result has finished. A good match can finish several. */
+export interface StepsDone {
+  readonly title: string;
+  /** What the player can do now. */
+  readonly skills: readonly string[];
+}
+
+export function stepsDone(before: Evidence, now: Evidence): StepsDone | null {
+  const old = pathOf(before);
+  const path = pathOf(now);
+  const done = path.flatMap(({ isDone }, index) => (isDone && !old[index]!.isDone ? [index] : []));
+  if (done.length === 0) return null;
+  const numbers = done.map((index) => index + 1);
+  const last = numbers.pop();
+  return {
+    title: path.every(({ isDone }) => isDone)
+      ? `All ${path.length} steps done`
+      : numbers.length === 0
+        ? `Step ${last} of ${path.length} done`
+        : `Steps ${numbers.join(', ')} and ${last} of ${path.length} done`,
+    skills: done.map((index) => path[index]!.skill.title),
   };
 }
 

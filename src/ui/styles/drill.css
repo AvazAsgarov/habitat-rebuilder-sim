@@ -175,6 +175,12 @@
   top: 0.9rem;
 }
 
+/* From above, the task stands there. */
+.is-drill.has-news-beside:not([hidden]) ~ .speed-line {
+  top: 15.5rem;
+  max-width: 12.3rem;
+}
+
 /* The board and the task are wide here, so a penalty finds its place below them. */
 @media (max-width: 1100px) {
   .is-drill:not([hidden]) ~ .speed-line {
@@ -236,5 +242,10 @@
 
   .is-drill .cards {
     margin-top: 4.75rem;
+  }
+
+  /* From above, the task stands beside the field. Here the board reaches over that column. */
+  .is-drill.has-news-beside .match-left {
+    margin-top: 6.25rem;
   }
 }

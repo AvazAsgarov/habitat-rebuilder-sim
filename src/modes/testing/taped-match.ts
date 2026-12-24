@@ -25,7 +25,10 @@ export async function startMatch(robotId: string) {
     return world;
   };
   const session = await Session.create(
-    { modeId: 'solo-match', robotId, team: 'blue', level: 'easy', treeValue: 140, seed: 5 },
+    {
+      ...{ modeId: 'solo-match', robotId, team: 'blue', level: 'easy', treeValue: 140, seed: 5 },
+      breakdowns: true,
+    },
     makeWorld,
   );
   return { session, look: () => seen };

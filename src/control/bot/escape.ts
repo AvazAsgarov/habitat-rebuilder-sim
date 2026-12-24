@@ -90,11 +90,17 @@ export class Escape {
     yield* this.callForHelp();
   }
 
+  /** A broken robot builds nothing, so it does not wait for help, however soon that comes again. */
+  *getRepaired(): Keys {
+    yield* this.callForHelp(0);
+    this.guard.reset();
+  }
+
   /** The team lifts the robot free, for the price of a rescue. */
-  private *callForHelp(): Keys {
+  private *callForHelp(pause = NEXT_RESCUE): Keys {
     const { player } = this;
     this.pinned = 0;
-    const isTooSoon = player.time - this.rescuedAt < NEXT_RESCUE;
+    const isTooSoon = player.time - this.rescuedAt < pause;
     const isTooLate = MATCH_SECONDS - player.time < LAST_RESCUE;
     if (isTooSoon || isTooLate) return yield* player.wait(LET_PASS);
     this.rescuedAt = player.time;

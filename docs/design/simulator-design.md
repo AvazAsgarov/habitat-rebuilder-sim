@@ -42,7 +42,7 @@ Each layer only knows the ones above it in this list.
 | `sim` | The physical world: field, pieces, robots, motors. Fixed time step, no graphics, runs in Node for tests. Can save and restore its complete state |
 | `rules` | The referee: watches the world and issues scored events, each with a rule ID |
 | `control` | Anything that drives a robot: keyboard, bot, and later gamepad, touch and student code. All of them produce the same command |
-| `replay` | Records positions and events in every match from phase 1 on, and keeps a complete state every few seconds so play can resume from the past |
+| `replay` | Records the picture and the display of every match, 60 times a second. Where a player may go back, it also keeps a complete state every second |
 | `progress` | Results and learning path in the browser's local storage |
 | `modes` | One folder per mode: how it starts, what counts as success, what it teaches |
 | `render` | The 3D scene, how each robot looks, cameras, effects |
@@ -75,6 +75,7 @@ Comparing prediction and result is a lesson in itself, and comparing the robots 
 - From above, the whole field fits into the part of the picture that the display leaves free. Messages stand beside the field there. In a narrow window they stand above it.
 - In the menu a drag turns the robot, and the wheel comes as near as a single screw. The camera never goes into the robot.
 - A robot that is stuck can be rescued with one key. That costs the real P-TOUCH penalty; the referee table below says where the robot continues.
+- With the setting "Breakdowns" a hard crash breaks a chain or the servo of the hand. A softer one is a warning. The robot can still be driven with what works, and the rescue key repairs it for the usual price. Both robots break in the same way, and the bot asks for its rescue. The setting is off at first, so no beginner meets it by surprise. The result says how many hard hits there were and what the robot needs now: a team plays up to five matches in one day with the same robot. [Limits and reasons](physics-notes.md#what-a-hard-hit-breaks).
 
 ## The referee
 
@@ -143,6 +144,8 @@ The simulator cannot judge intent, so it never disqualifies. From a robot's seco
 
 **Going back in a match.** The referee has to remember things: a crash that has been counted, or since when a robot carries too much. All of that is plain data. `save()` returns a copy of it and `restore()` brings it back, so a match can go on from an earlier moment and is counted in the same way as the first time. Always save the referee together with the world. Its memory contains match times, so with a memory from second 100 it would take a new crash at second 50 for the old one. A rule keeps nothing outside its memory; [the physics notes](physics-notes.md#measured-in-the-finished-simulator) say how large it gets.
 
+The score, the news that wait until they are sure, the driver and the hints work in the same way. Going back leads to the last kept second that is at least five seconds old. Then the world stands still for one second, so that the player finds the keys. The keys that are down count, and the speed stays as it was chosen last. A match in which somebody went back is practice: the result says how often, it is never a best score, and on the learning path it proves only the first block and the first tree. Whoever adds something that a match has to remember gives it a `save()` and a `restore()`. `src/modes/rewind.test.ts` looks into every object of a match and names what was forgotten.
+
 ## Modes
 
 | Mode | What the student does | What it teaches |
@@ -160,11 +163,11 @@ The simulator cannot judge intent, so it never disqualifies. From a robot's seco
 | Strategy lab | Runs the three building orders and compares points over time | Which plan suits which robot |
 | Tournament day | Plays 5 matches in a row, as at the finals | Steady results |
 
-A learning path ties them together: twelve skills, from the first block to a win against Champion. Each has a target in one mode. The large button on the home screen starts the next one, and the page Path shows them all as trees that grow piece by piece. What is done follows from the results in the browser. Nothing is locked. [The plan of phase 4](../plans/2026-12-24-phase-4-training-ground.md#the-learning-path) has the order and the reasons.
+A learning path ties them together: twelve skills, from the first block to a win against Champion. Each has a target in one mode. The large button on the home screen starts the next one, and the page Path shows them all as trees that grow piece by piece. A result that finishes a step says so and leads to the next one, in place of the usual advice. What is done follows from the results in the browser. Nothing is locked. [The plan of phase 4](../plans/2026-12-24-phase-4-training-ground.md#the-learning-path) has the order and the reasons.
 
 ### Drills
 
-A drill has one number that can get better. It ends as soon as that number is final or can no longer be reached, says why in one sentence, and never leaves a student waiting for a piece that no robot can pick up.
+A drill has one number that can get better. It ends as soon as that number is final or can no longer be reached, says why in one sentence, and never leaves a student waiting for a piece that no robot can pick up. With the setting "Breakdowns" it also ends when a crash breaks something: such a run does not count, in any drill.
 
 **Precision** measures the smallest room that any piece of the new tree had, when it came to rest, to a wall or to the tree that stood there before.
 

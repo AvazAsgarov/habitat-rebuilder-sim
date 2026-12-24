@@ -72,7 +72,12 @@ interface Second {
   readonly state: WorldState;
   readonly update: SessionUpdate;
   readonly pending: readonly Moment[];
+  /** Five seconds later. */
+  readonly later: SessionUpdate | undefined;
 }
+
+const hardHits = (update: SessionUpdate | undefined): number =>
+  update?.status.damage?.blue?.hardHits ?? 0;
 
 /** Moments from which it is hard to go on. */
 const HARD: Record<string, (second: Second) => boolean> = {
@@ -81,6 +86,7 @@ const HARD: Record<string, (second: Second) => boolean> = {
   'during a rescue': ({ update }) => update.status.robot.rescueIn !== null,
   'on the other side': ({ update }) => update.status.scores.blue!.playPenalties <= -100,
   'while points are not sure yet': ({ pending }) => pending.length > 0,
+  'before a crash': ({ update, later }) => hardHits(later) > hardHits(update),
 };
 
 /** Plays the match once from start to end and writes down what there was. */
@@ -91,7 +97,7 @@ async function playOnce(robotId: string) {
   const digests: number[] = [];
   /** Everything that the match remembers one step after each full second. */
   const memories: Map<string, unknown>[] = [];
-  const seconds: Omit<Second, 'pending'>[] = [];
+  const seconds: Pick<Second, 'state' | 'update'>[] = [];
   while (session.update().status.phase === 'countdown') session.step();
   for (let i = 0; i < PLAY_STEPS; i++) {
     const step = driver(look());
@@ -107,15 +113,19 @@ async function playOnce(robotId: string) {
     session.step();
     digests.push(digestOf((update = session.update())));
   } while (!update.result);
-  const hard = Object.entries(HARD).map(([name, isHard]) => {
-    const second = seconds.findIndex((shown, i) => {
-      const pending = session.moments.filter(({ since, time }) => since < i + 1 && i + 1 < time);
-      return isHard({ ...shown, pending });
-    });
-    return { name, second: second + 1 };
-  });
+  const hard = Object.entries(HARD)
+    .map(([name, isHard]) => {
+      const second = seconds.findIndex((shown, i) => {
+        const pending = session.moments.filter(({ since, time }) => since < i + 1 && i + 1 < time);
+        return isHard({ ...shown, pending, later: seconds[i + 5]?.update });
+      });
+      return { name, second: second + 1 };
+    })
+    .filter(({ second }) => second > 0);
   return { session, steps, digests, memories, hard, result: update.result };
 }
+
+const missing = new Set(Object.keys(HARD));
 
 describe.each(ROBOTS.map(({ id }) => id))('%s', (robotId) => {
   test('goes on as if the lost seconds had never been', { timeout: 120_000 }, async () => {
@@ -126,7 +136,7 @@ describe.each(ROBOTS.map(({ id }) => id))('%s', (robotId) => {
       ...hard.map(({ second }) => second * RATE + REWIND_STEPS + Math.floor(random() * RATE)),
       ...Array.from({ length: 10 }, () => Math.floor(random() * PLAY_STEPS)),
     ].sort((a, b) => a - b);
-    expect(hard.filter(({ second }) => second === 0)).toEqual([]);
+    for (const { name } of hard) missing.delete(name);
 
     const { session } = await startMatch(robotId);
     while (session.update().status.phase === 'countdown') session.step();
@@ -190,4 +200,8 @@ describe.each(ROBOTS.map(({ id }) => id))('%s', (robotId) => {
     session.dispose();
     original.session.dispose();
   });
+});
+
+test('all of these moments came up, or the matches above would prove little', () => {
+  expect([...missing]).toEqual([]);
 });

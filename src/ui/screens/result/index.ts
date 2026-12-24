@@ -1,13 +1,19 @@
 /** The result: who won or how many points, why, and the bill it came from. */
 import { outcomeOf } from '../../../modes';
 import type { MatchResult } from '../../../modes/types';
+import { pathOf } from '../../../progress';
+import type { Settings } from '../../../progress/types';
+import { offerOf } from '../../logic/path-words';
+import { COUNT_MS } from '../../parts/count-up';
 import { el, ignoreHeldKeys, walkWithArrows } from '../../parts/dom';
+import { offerLabel } from '../../parts/offer';
 import { mainButton, sheet } from '../../parts/sheet';
 import type { AboutResult, UiActions, UiData } from '../../types';
 import { drillResult } from './drill';
 import { duelResult } from './duel';
 import { SCORE_ID, TITLE_ID } from './page';
 import { soloResult } from './solo';
+import { STEP_ID, stepDone } from './step-done';
 
 /** The match can end while the player still presses a key. */
 const GUARD_MS = 1000;
@@ -33,11 +39,13 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
     'aria-label': 'How the score came together',
   });
 
-  const again = mainButton('Play again');
-  const againWords = again.querySelector('.lid')!;
-  again.setAttribute('aria-describedby', `${TITLE_ID} ${SCORE_ID}`);
-  again.addEventListener('click', () => actions.restart());
-  const button = (label: string, act: () => void): HTMLElement => {
+  // Again, or on to the next step of the path when this result has finished one.
+  const first = mainButton('');
+  const firstWords = first.querySelector('.lid')!;
+  let goOn = (): void => {};
+  first.setAttribute('aria-describedby', `${TITLE_ID} ${SCORE_ID} ${STEP_ID}`);
+  first.addEventListener('click', () => goOn());
+  const button = (label: string | HTMLElement, act: () => void): HTMLElement => {
     const element = el('button', { type: 'button', class: 'button button-large' }, label);
     element.addEventListener('click', act);
     return element;
@@ -81,22 +89,38 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
         : mode?.drill && result.drill
           ? drillResult(data, result, result.drill, mode, about)
           : soloResult(data, result, about);
-      const { other, takesMs = 0 } = page;
+      const { other, takesMs = COUNT_MS } = page;
       guardMs = Math.max(GUARD_MS, takesMs);
-      againWords.replaceChildren(page.again ?? 'Play again');
-      const more = other
-        ? button(other.label, () => {
-            actions.changeSettings({ ...about.settings, ...other.change });
-            actions.restart();
-          })
-        : null;
+      const again = page.again ?? 'Play again';
+      const playAgain = (): void => actions.restart();
+      const change = (part: Partial<Settings>): void =>
+        actions.changeSettings({ ...about.settings, ...part });
+      const done = stepDone(about, takesMs);
+      const { now } = about;
+      const robot = data.robots.find(({ id }) => id === result.robotId)!;
+      const offer = done && offerOf(pathOf(now), data.modes, now.runs, robot);
+      firstWords.replaceChildren(offer ? offerLabel(offer) : again);
+      goOn = offer
+        ? () => {
+            change(offer.change);
+            actions.start(offer.change.modeId);
+          }
+        : playAgain;
+      const second = offer
+        ? button(again, playAgain)
+        : other &&
+          button(other.label, () => {
+            change(other.change);
+            playAgain();
+          });
       main.replaceChildren(
         ...page.story,
+        ...[done ?? page.advice].filter((item) => item !== null),
         el(
           'div',
           { class: 'menu' },
-          again,
-          el('div', { class: 'menu-row' }, more, page.bill && billButton, home),
+          first,
+          el('div', { class: 'menu-row' }, second, page.bill && billButton, home),
         ),
       );
       bill.replaceChildren(...(page.bill ? [page.bill] : []));
@@ -109,7 +133,7 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
     },
     focus() {
       guard.arm(guardMs);
-      again.focus({ preventScroll: true });
+      first.focus({ preventScroll: true });
     },
   };
 }

@@ -129,13 +129,14 @@ export class Game implements UiActions {
     this.screen = 'loading';
     this.ui.showLoading();
     this.keys.clear();
-    const { robotId, level, treeValue, botRobot, botSkill } = this.settings;
+    const { robotId, level, treeValue, breakdowns, botRobot, botSkill } = this.settings;
     const options: SessionOptions = {
       modeId,
       robotId,
       level,
       pace: paceOf(this.settings),
       treeValue,
+      breakdowns,
       team: 'blue',
       seed: crypto.getRandomValues(new Uint32Array(1))[0]!,
       opponent: { robotId: botRobot === 'same' ? robotId : botRobot, skill: botSkill },
@@ -338,6 +339,7 @@ export class Game implements UiActions {
     if (result) {
       const best = bestResult(this.results, result);
       const bestBefore = bestRun(this.bestRuns, result);
+      const before = { results: this.results, runs: this.bestRuns };
       const { drill } = this.mode;
       if (drill) {
         this.bestRuns = keepBestRun(result, drill.measure.better, new Date(), this.bestRuns);
@@ -349,6 +351,8 @@ export class Game implements UiActions {
       this.ui.showResult(result, {
         best,
         bestRun: bestBefore,
+        before,
+        now: { results: this.results, runs: this.bestRuns },
         saved,
         settings: this.settings,
       });

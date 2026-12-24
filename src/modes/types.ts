@@ -2,7 +2,7 @@ import type { WayOff } from '../control';
 import type { BotSkill } from '../control/bot/types';
 import type { AssistLevel, Pace } from '../control/types';
 import type { RuleEvent, TeamScore } from '../rules/types';
-import type { SceneFrame, WorldSetup } from '../sim/types';
+import type { Damage, SceneFrame, WorldSetup } from '../sim/types';
 import type { Team } from '../spec/field';
 import type { RuleId, TreeValue } from '../spec/rules';
 import type { Vec3 } from '../shared/math';
@@ -44,6 +44,8 @@ export interface SessionOptions extends SetupOptions {
   /** Full pace if it is missing. */
   readonly pace?: Pace;
   readonly treeValue: TreeValue;
+  /** Hard hits break something on a robot. Off if it is missing. */
+  readonly breakdowns?: boolean;
 }
 
 /** One score for each team with a robot on the field. */
@@ -84,6 +86,8 @@ export interface SessionStatus {
     /** Loose pieces on the player's side: the fourth one costs 300. */
     readonly loose: number;
   };
+  /** What hard hits did to each robot. Only in a match with breakdowns. */
+  readonly damage?: Readonly<Partial<Record<Team, Damage>>>;
   /** Only in drills. */
   readonly drill?: DrillStatus;
   /** How often the player went back in this match. */
@@ -151,6 +155,8 @@ export interface MatchResult {
   readonly score: TeamScore;
   /** The team's penalties during play, in the order they happened. */
   readonly log: readonly RuleEvent[];
+  /** What hard hits did to the player's robot. Only in a match with breakdowns. */
+  readonly damage?: Pick<Damage, 'hardHits' | 'worn'>;
   /** Set in modes with an opponent. Who won and why: `outcomeOf`. */
   readonly opponent?: OpponentResult;
   /** Only in drills. */

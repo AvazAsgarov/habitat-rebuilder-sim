@@ -5,6 +5,8 @@ import type { SkillLevel } from './skills';
 import type { Trouble, TroubleWatch } from './trouble';
 
 export class Guard {
+  private readonly isBroken = this.later(() => !!this.player.own.damage?.broken.length);
+
   constructor(
     private readonly player: Player,
     private readonly skill: SkillLevel,
@@ -53,6 +55,7 @@ export class Guard {
   private trouble(): Trouble | null {
     const { caution, watch, player, skill } = this;
     const { blockedSince } = caution;
+    if (this.isBroken()) return 'broken';
     if (blockedSince !== null && player.time - blockedSince > skill.notices) return 'blocked';
     if (watch.isStuck) return 'stuck';
     return watch.isPushed ? 'pushed' : null;

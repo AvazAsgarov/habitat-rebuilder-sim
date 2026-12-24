@@ -4,7 +4,7 @@ import type { Vec3 } from '../../shared/math';
 import type { Joint } from '../../robots/types';
 import { FINGER_DAMPING, fingerStiffness } from '../robot/gripper';
 import type { MotorOrder } from '../robot/motor';
-import type { SimBody } from './body';
+import { readVector, type SimBody } from './body';
 import type { Engine } from './engine';
 
 export interface EngineJoint {
@@ -17,6 +17,8 @@ export interface EngineJoint {
   pull(position: number): void;
   /** What the motor did in the last step: torque or force times the length of the step. */
   effort(): number;
+  /** Push that the parent gave its child in the last step, N.s, without the motor's turning. */
+  carried(): Vec3;
 }
 
 /** A wheel sinks in this far under its share of the robot: soft tyre on a foam mat. */
@@ -31,6 +33,10 @@ const perpendicular = ([x, y]: Vec3): Vec3 =>
 
 const noSpring = (): never => {
   throw new Error('Only gripper sliders have a spring motor');
+};
+/** The engine tells it only for hinges. All our arms and lifts hang on the frame by hinges. */
+const notMeasured = (): never => {
+  throw new Error('Hits can be told apart only where a hinge joins the frame and the arm');
 };
 
 /** Full-turn hinges, such as a roller, have no stops. */
@@ -61,6 +67,7 @@ export function hingeJoint(engine: Engine, a: SimBody, b: SimBody, joint: Joint)
     },
     pull: noSpring,
     effort: () => Math.abs(native.GetTotalLambdaMotor()),
+    carried: () => readVector(native.GetTotalLambdaPosition()),
   };
 }
 
@@ -103,6 +110,7 @@ export function sliderJoint(
     },
     pull: finger ? (position) => native.SetTargetPosition(position) : noSpring,
     effort: () => Math.abs(native.GetTotalLambdaMotor()),
+    carried: notMeasured,
   };
 }
 
@@ -165,5 +173,6 @@ export function wheelJoint(
     },
     pull: noSpring,
     effort: () => Math.abs(native.GetTotalLambdaMotorRotation().GetZ()),
+    carried: notMeasured,
   };
 }

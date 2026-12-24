@@ -9,7 +9,7 @@ export interface DisplaySize {
   readonly board: number;
   /** Upper edge of the keys. */
   readonly keys: number;
-  /** Right edge of the counters. */
+  /** Right edge of the counters, and of the news below them. */
   readonly counters: number;
   /** Left edge of the penalty cards. */
   readonly cards: number;

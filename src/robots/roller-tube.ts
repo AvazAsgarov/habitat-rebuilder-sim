@@ -271,6 +271,7 @@ export const rollerTube: RobotDefinition = {
     closed: CLOSED,
     part: 'tube',
     toolPoint: [AHEAD, -LIFT.drop, 0],
+    closedByBand: true,
   },
   poses: {
     // Everything inside the 20-inch cube.

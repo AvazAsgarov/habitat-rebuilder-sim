@@ -1,0 +1,122 @@
+/* A finished step of the path. Its tree is built when the score has been counted. */
+.step-done {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 0.9rem;
+  margin: 1.1rem 0 auto;
+  animation: tell 200ms ease-out var(--wait) backwards;
+}
+
+.step-trees {
+  display: flex;
+  grid-row: 1 / 3;
+  gap: 0.3rem;
+}
+
+.step-done .skill-tree {
+  height: 4.25rem;
+}
+
+.step-done h2 {
+  align-self: end;
+  font-size: 1.75rem;
+  line-height: 1.15;
+}
+
+.step-done p {
+  align-self: start;
+  font-size: 1.125rem;
+}
+
+.step-done g {
+  animation: set-down 260ms cubic-bezier(0.5, 0, 0.8, 1) calc(var(--wait) + 200ms) backwards;
+}
+
+.step-done g:nth-child(2) {
+  animation-delay: calc(var(--wait) + 480ms);
+}
+
+.step-done g:nth-child(3) {
+  animation-delay: calc(var(--wait) + 760ms);
+}
+
+/* In millimetres of the tree: a piece comes from as high as the whole tree is. */
+@keyframes set-down {
+  from {
+    opacity: 0;
+    transform: translateY(-250px);
+  }
+}
+
+@media (max-height: 700px) {
+  .step-done {
+    margin-top: 0.7rem;
+  }
+
+  .step-done .skill-tree {
+    height: 3.5rem;
+  }
+}
+
+/* A low window: score, step and buttons are in view. What explains the score is one scroll away. */
+@media (max-height: 560px) {
+  .column-main > :is(.compare, .measure, .decided, .drill-tip, .next-step):has(~ .step-done) {
+    order: 1;
+  }
+
+  .step-done ~ .menu {
+    order: 2;
+    grid-template-columns: 1fr;
+    gap: 0.3rem;
+  }
+
+  .step-done {
+    column-gap: 0.6rem;
+    margin: 0.4rem 0;
+  }
+
+  .step-done .skill-tree {
+    height: 2.5rem;
+  }
+
+  .step-done h2 {
+    font-size: 1.25rem;
+  }
+
+  .step-done p {
+    font-size: 1rem;
+    line-height: 1.2;
+  }
+
+  .total:has(~ .step-done) strong {
+    font-size: 6rem;
+  }
+
+  .finals:has(~ .step-done) {
+    margin-top: 0.7rem;
+
+    .final {
+      gap: 0;
+      padding-block: 0.2rem 0.5rem;
+    }
+
+    .final > strong {
+      font-size: 3.5rem;
+    }
+  }
+
+  .result .offer {
+    grid-template-columns: auto 1fr auto;
+    align-items: baseline;
+    gap: 0.6rem;
+  }
+
+  .result .offer small {
+    grid-column: auto;
+  }
+
+  .result .offer strong {
+    font-size: 1.5rem;
+  }
+}

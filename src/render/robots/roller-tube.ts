@@ -8,13 +8,13 @@ import type { RobotDefinition } from '../../robots/types';
 import { fromAxisAngle, type Vec3 } from '../../shared/math';
 import { ALUMINIUM, BLACK_PART, CABLE, CHARCOAL, ORANGE, STEEL } from '../shade/palette';
 import { circle, Sculpt } from '../shade/sculpt';
-import { drawWheels } from './chassis';
+import { drawChains, drawWheels } from './chassis';
 import { boxesOf, boxOf, type Box } from './colliders';
-import { bolt, EXTRUSION, extrusion, servo, servoGear } from './kit';
+import { bolt, EXTRUSION, extrusion, inSeat, servo, servoGear } from './kit';
 import { drawHinge, drawLift, HINGE_FRONT, liftGears } from './lift';
 import { ACROSS, drawArm, drawRoller, HOOP, RACK, RAIL, SERVO } from './roller-arm';
 import { DRIVE, DRIVE_BOLTS, drawRollerDrive } from './roller-drive';
-import type { RobotBuilder } from './types';
+import { allFittings, breakable, type RobotBuilder } from './types';
 
 const HALF = EXTRUSION / 2;
 const FLAT = fromAxisAngle([1, 0, 0], -Math.PI / 2);
@@ -169,8 +169,8 @@ function railPlate(s: Sculpt): void {
 
 /** A servo that sits upside down in the top plate and turns a small gear against its arm's rack. */
 function armServo(s: Sculpt, out: 1 | -1): void {
+  if (out !== WEAK) seatServo(s, out, false);
   const under = TOP.y - TOP.thickness / 2;
-  s.within([SERVO.x, under - 0.003, out * SERVO.z], UPSIDE_DOWN, () => servo(s));
   const horn = under - 0.026;
   s.finish(STEEL).cylinder(
     0.0035,
@@ -180,6 +180,20 @@ function armServo(s: Sculpt, out: 1 | -1): void {
     12,
   );
   s.within([SERVO.gearX, RACK.y, out * SERVO.z], FLAT, () => servoGear(s, SERVO.teeth, 0.004));
+}
+
+/** The servo that gives way in a hard crash: the one that a camera behind the robot sees best. */
+const WEAK = 1;
+
+function seatServo(s: Sculpt, out: 1 | -1, isBroken: boolean): void {
+  const seat: Vec3 = [SERVO.x, TOP.y - TOP.thickness / 2 - 0.003, out * SERVO.z];
+  inSeat(s, seat, isBroken, () => s.within([0, 0, 0], UPSIDE_DOWN, () => servo(s)));
+}
+
+function weakServo(robot: RobotDefinition, isBroken: boolean): BufferGeometry {
+  const s = new Sculpt();
+  s.within(robot.gripper.toolPoint, ACROSS, () => seatServo(s, WEAK, isBroken));
+  return s.build({ occlusion: true });
 }
 
 function wires(s: Sculpt, mouth: Vec3): void {
@@ -237,4 +251,8 @@ export const buildRollerTube: RobotBuilder = (robot, team) => ({
   },
   wheels: drawWheels(robot, team),
   ...liftGears(robot),
+  ...allFittings([
+    ...drawChains(robot),
+    breakable('hand', 'tube', (isBroken) => () => weakServo(robot, isBroken)),
+  ]),
 });

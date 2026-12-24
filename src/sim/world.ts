@@ -61,7 +61,9 @@ export class PhysicsWorld implements World {
     this.engine = new Engine(jolt);
     addField(this.engine);
     this.pieces = setup.pieces.map((piece, id) => addPiece(this.engine, piece, id));
-    this.robots = setup.robots.map((start) => new RobotUnit(this.engine, start, rate));
+    this.robots = setup.robots.map(
+      (start) => new RobotUnit(this.engine, start, rate, setup.breakdowns ?? false),
+    );
     this.contacts = new ContactWatcher(this.engine);
     this.engine.system.OptimizeBroadPhase();
   }
@@ -79,7 +81,9 @@ export class PhysicsWorld implements World {
     }
     slowRolling(this.engine, this.pieces, this.dt);
     this.contacts.begin(this.dt);
+    for (const robot of this.robots) robot.beforeStep();
     this.engine.step(this.dt);
+    for (const robot of this.robots) robot.afterStep(this.dt);
     for (const { body } of this.robots) body.centreTreads();
     this.tick += 1;
     for (const robot of this.robots) {
@@ -178,6 +182,7 @@ export class PhysicsWorld implements World {
       robots: this.robots.filter((other) => other !== robot).map((other) => other.outline()),
     });
     robot.body.carry(place, [...held]);
+    robot.repair();
   }
 
   private heldBy(robot: RobotUnit): Set<SimBody> {

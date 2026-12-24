@@ -24,6 +24,9 @@ test('the last 30 seconds begin when the clock shows 0:30', () => {
 });
 
 test('the hint for a robot on a cone says the way off first, then the rescue and its price', () => {
-  expect(coneHint('back')).toBe('On a cone? Drive back. Still stuck? Press T (\u221250).');
-  expect(coneHint('forward')).toContain('Drive forward.');
+  expect(coneHint('back', false)).toBe('On a cone? Drive back. Still stuck? Press T (\u221250).');
+  expect(coneHint('forward', false)).toContain('Drive forward.');
+  expect(coneHint('back', true)).toBe(
+    'On a cone? Drive back. Still stuck? Start again with Backspace.',
+  );
 });
