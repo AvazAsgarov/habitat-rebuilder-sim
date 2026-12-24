@@ -1,9 +1,17 @@
 /**
  * Cuts films out of the takes: puts takes, fonts and look beside the edit and lets HyperFrames render
- * it. Usage: node tools/films/cut.mjs <film>...
+ * it. Usage: node tools/films/cut.mjs <film>... (all of them without a name)
  */
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, cpSync, linkSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import {
+  copyFileSync,
+  cpSync,
+  linkSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+} from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 const HYPERFRAMES = 'hyperframes@0.10.43';
@@ -21,7 +29,11 @@ const env = {
   ...{ HYPERFRAMES_SKIP_SKILLS: '1', HYPERFRAMES_NO_UPDATE_CHECK: '1' },
 };
 
-for (const film of process.argv.slice(2)) {
+const all = readdirSync(join(HERE, 'edit'), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map(({ name }) => name);
+const names = process.argv.slice(2);
+for (const film of names.length ? names : all) {
   const work = join(OUT, 'edit', film);
   const assets = join(work, 'assets');
   rmSync(work, { recursive: true, force: true });

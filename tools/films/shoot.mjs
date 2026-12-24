@@ -101,7 +101,8 @@ try {
     if (i > 600) throw new Error('The stage did not open');
     await new Promise((later) => setTimeout(later, 200));
   }
-  for (const name of process.argv.slice(2)) {
+  const names = process.argv.slice(2);
+  for (const name of names.length ? names : await page.evaluate(() => window.film.names)) {
     const began = Date.now();
     const { pictures, display } = await page.evaluate(
       (take) => window.film.begin(...take),

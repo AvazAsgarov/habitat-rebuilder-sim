@@ -25,8 +25,9 @@ const HURRY: Game = {
   ],
 };
 
-/** Keys, camera and pause are for players, not for a film. */
-const ONLY_NEWS = '.key-help, .key-hint, .tools, .counters { visibility: hidden }';
+/** Keys, camera and pause are for players, not for a film, and a film needs larger letters. */
+const ONLY_NEWS =
+  ':root { font-size: 25px } .key-help, .key-hint, .tools, .counters, .message { visibility: hidden }';
 
 type Lens = Partial<Shot> & { readonly fov: number };
 /** A camera beside a moment of the match: metres ahead of the hand, above the floor, to the right. */
@@ -156,39 +157,29 @@ export const SCENES: Readonly<Record<string, Take>> = {
         ...([0, 1.5, linear] as const),
       )(t),
   },
-  /** Both robots leave their Starting Plots. */
-  start: {
-    game: DUEL,
-    from: 0.25,
-    seconds: 2,
-    camera: move(
-      { eye: [-0.1, 0.42, -0.3], at: [0, 0.2, 1.4], fov: 50 },
-      { eye: [0, 0.62, -0.5], at: [0, 0.14, 1.3], fov: 50 },
-      ...([0, 2, linear] as const),
-    ),
-  },
-  /** The whole match from above, one minute in one second. */
+  /** Both robots leave their Starting Plots; then the camera rises and the whole match flies past. */
   match: {
     game: DUEL,
-    from: 2,
-    seconds: 3,
-    speed: () => 58,
+    from: 0.1,
+    seconds: 5,
+    speed: (t) => 1 + 51 * smooth(clamp((t - 1.3) / 0.9, 0, 1)),
     exposures: 12,
     shutter: 0.35,
     labels: false,
     display: true,
     css: ONLY_NEWS,
-    camera: move(
-      { eye: [0, 4.4, 1.5], at: [0, 0, -0.02], fov: 46 },
-      { eye: [0, 3.9, 0.9], at: [0, 0, -0.2], fov: 46 },
-      ...([0, 3, smooth] as const),
-    ),
+    camera: track([
+      [0, { eye: [-0.2, 0.75, 3.25], at: [0, 0.12, 0.6], fov: 50 }],
+      [1.3, { eye: [-0.1, 0.95, 3.2], at: [0, 0.1, 0.5], fov: 50 }],
+      [2.9, { eye: [0, 4.3, 1.5], at: [0, 0, -0.05], fov: 45 }],
+      [5, { eye: [0, 4.1, 1], at: [0, 0, -0.1], fov: 45 }],
+    ]),
   },
   /** A robot crosses the border and the display says what that costs and why. */
   penalty: {
     game: HURRY,
     from: { rule: 'P-CROSS', plus: -0.65 },
-    seconds: 2.8,
+    seconds: 2.6,
     display: true,
     css: ONLY_NEWS,
     camera: (t) =>
@@ -202,7 +193,7 @@ export const SCENES: Readonly<Record<string, Take>> = {
   finish: {
     game: DUEL,
     from: { rule: 'S-TREE', nth: -1, plus: -0.8 },
-    seconds: 6.6,
+    seconds: 6.4,
     // Real time while the tree lands; then the clock runs down faster.
     speed: (t) => 1 + 3.4 * smooth(clamp((t - 1.1) / 0.6, 0, 1)),
     display: true,
@@ -211,8 +202,8 @@ export const SCENES: Readonly<Record<string, Take>> = {
       track([
         [0, near(mark, [0.62, 0.5, 0.5], [0.02, 0.12, -0.24], { fov: 42, lens: 0.003 })],
         [1.2, near(mark, [0.6, 0.55, 0.6], [0.02, 0.14, -0.22], { fov: 42, lens: 0.003 })],
-        [3.4, { eye: [0, 1.1, 0.75], at: [0, 0.02, -1.05], fov: 46 }],
-        [6.6, { eye: [0, 1.25, 1.05], at: [0, 0.02, -1], fov: 46 }],
+        [3.4, { eye: [0, 0.95, 0.5], at: [0, 0, -1.12], fov: 50 }],
+        [6.4, { eye: [0, 1.02, 0.66], at: [0, 0, -1.1], fov: 50 }],
       ])(t),
   },
 };

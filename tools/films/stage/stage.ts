@@ -167,9 +167,11 @@ const seen = (): Seen => (inShow() ? { ...NOWHERE, time: showTime } : seenIn(pla
 let showTime = 0;
 const inShow = (): boolean => 'show' in take.game;
 
-function step(): void {
+/** What happens before the film begins is nobody's news. */
+function step(isSeen = true): void {
   last = play.step();
   done += 1;
+  if (!isSeen) return;
   moments.next(last.scene);
   if (take.labels !== false) view.celebrate(last.moments);
   if (!take.display) return;
@@ -228,6 +230,7 @@ function poseOf(
 }
 
 const film = {
+  names: Object.keys(SCENES),
   width: screen.width,
   height: screen.height,
   /** Plays up to the first picture of a scene. */
@@ -269,10 +272,10 @@ const film = {
     if (display) ui.showMatch(play.mode, settings);
     // The last half second runs with pictures: labels, numbers and shadows find their places.
     const runIn = 0.5;
-    do step();
+    do step(false);
     while (last.status.phase === 'countdown' || play.look().time < start - runIn);
-    // Signs that came up on the way have to go down again.
-    if (start > 2) for (let i = 0; i < 8; i++) clock.pass(500);
+    step();
+    step();
     while (play.look().time < start) {
       step();
       step();
