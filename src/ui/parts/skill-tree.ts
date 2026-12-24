@@ -20,7 +20,7 @@ function block(foot: number): string {
   const top = foot - BLOCK_H;
   return (
     `<path class="side" d="M${-r} ${top}V${foot}A${r} ${ry} 0 0 0 ${r} ${foot}V${top}Z"/>` +
-    `<ellipse class="lid" cy="${top}" rx="${r}" ry="${ry}"/>`
+    `<ellipse class="upper" cy="${top}" rx="${r}" ry="${ry}"/>`
   );
 }
 

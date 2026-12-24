@@ -29,7 +29,7 @@
   fill: #2a6be0;
 }
 
-.skill-tree .is-there:nth-child(1) .lid {
+.skill-tree .is-there:nth-child(1) .upper {
   fill: #5a90ef;
 }
 
@@ -37,7 +37,7 @@
   fill: #4fae32;
 }
 
-.skill-tree .is-there:nth-child(2) .lid {
+.skill-tree .is-there:nth-child(2) .upper {
   fill: #7ecb63;
 }
 

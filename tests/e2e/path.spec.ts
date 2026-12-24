@@ -11,7 +11,7 @@ const FIRST = 'Place a block';
 const SECOND = 'Get over the bumper';
 const LONGEST = 'Three stars in every drill';
 const drills = ['precision', 'ramp-run', 'nursery-rush'];
-const offer = (page: Page) => page.locator('.next .lid');
+const offer = (page: Page) => page.locator('.next .main-button');
 const link = (page: Page) => page.getByRole('button', { name: /^Path/ });
 const mode = (page: Page, name: string) => page.getByRole('radio', { name, exact: true });
 const skill = (page: Page, title: string) => page.getByRole('radio', { name: title });
