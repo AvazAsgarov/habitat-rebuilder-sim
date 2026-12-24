@@ -15,5 +15,6 @@ export function main(): void {
   process.on('message', (job: Job) => {
     void answer(job).then((result) => process.send!(result));
   });
+  process.on('disconnect', () => process.exit());
   process.send!('ready');
 }

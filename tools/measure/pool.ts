@@ -2,6 +2,9 @@
 import { fork } from 'node:child_process';
 import type { Answer, Job } from './jobs';
 
+/** Seconds after which a job must have hung: it needs about 10 of them on a quiet computer. */
+const TIME_LIMIT = 240;
+
 export function runAll(
   jobs: readonly Job[],
   processes: number,
@@ -12,14 +15,20 @@ export function runAll(
   const work = (): Promise<void> =>
     new Promise((resolve, reject) => {
       const child = fork(process.argv[1]!);
+      let watchdog: NodeJS.Timeout | undefined;
       child.on('message', (message: Answer | 'ready') => {
         if (message !== 'ready') {
           answers.push(message);
           onAnswer(message);
         }
+        clearTimeout(watchdog);
         const next = waiting.shift();
-        if (next) child.send(next);
-        else child.kill();
+        if (!next) return child.kill();
+        child.send(next);
+        watchdog = setTimeout(() => {
+          child.kill();
+          reject(new Error(`This took more than ${TIME_LIMIT} s: ${JSON.stringify(next)}`));
+        }, TIME_LIMIT * 1000);
       });
       child.on('error', reject);
       child.on('exit', (code) =>
