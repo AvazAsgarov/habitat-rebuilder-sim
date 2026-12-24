@@ -5,11 +5,12 @@ import type { CameraMode } from '../progress/types';
 import { createRig, type CameraPose, type Subject } from './cameras';
 import { between, easeInOut, orbitOf, placeOn, secondsBetween } from './orbit';
 
+/** In the Starting Plot: far from the middle of the field, where the camera from above looks. */
 const SUBJECT: Subject = {
   team: 'blue',
-  robot: [-1.2, 0, 0.6],
+  robot: [-1.485, 0, 1.485],
   heading: Math.PI / 2,
-  tool: [-1.2, 0.3, 0.3],
+  tool: [-1.485, 0.3, 1.18],
   aspect: 16 / 9,
 };
 const MODES: readonly CameraMode[] = ['driver', 'chase', 'top', 'claw'];
