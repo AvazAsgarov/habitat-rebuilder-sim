@@ -1,6 +1,7 @@
 /** Every way to play. A new mode is one folder plus one line here. */
 import { botMatch } from './bot-match';
 import { freePractice } from './free-practice';
+import { nurseryRush } from './nursery-rush';
 import { precision } from './precision';
 import { rampRun } from './ramp-run';
 import { soloMatch } from './solo-match';
@@ -12,6 +13,7 @@ export const MODES: readonly ModeDefinition[] = [
   botMatch,
   precision,
   rampRun,
+  nurseryRush,
 ];
 
 export function getMode(id: string): ModeDefinition {
