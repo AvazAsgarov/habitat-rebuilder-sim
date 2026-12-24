@@ -159,11 +159,14 @@ export class DriverRig implements Rig {
       [first[0] - margin, 0.1, first[2]],
       [last[0] + margin, 0.1, last[2]],
     ];
-    const ways = points.map(([x, y, z]) => ({
+    const wayTo = ([x, y, z]: Vec3) => ({
       yaw: Math.atan2(x - eye[0], eye[2] - z),
       far: Math.hypot(x - eye[0], z - eye[2]),
       up: y - eye[1],
-    }));
+    });
+    const ways = points.map(wayTo);
+    // The trees of both teams only need room below the score, not at the sides.
+    const trees = CONTAINER_SPOTS.map(({ position: [x, , z] }) => wayTo([x, TREE_TOP, z]));
     const yaws = ways.map((way) => way.yaw);
     const [yaw0, yaw1] = [Math.min(...yaws), Math.max(...yaws)];
     const edge = degrees(5);
@@ -174,7 +177,9 @@ export class DriverRig implements Rig {
     let [aim, tilt, view] = [middle, 0, least];
     // How high something appears depends on how far it is to the side, and the other way round.
     for (let i = 0; i < 2; i++) {
-      const pitches = ways.map(({ yaw, far, up }) => Math.atan2(up, far * Math.cos(yaw - aim)));
+      const pitches = [...ways, ...trees].map(({ yaw, far, up }) =>
+        Math.atan2(up, far * Math.cos(yaw - aim)),
+      );
       [tilt, view] = fitBetween(Math.min(...pitches), Math.max(...pitches), least, degrees(60));
       // Turned to the middle of the field as far as that keeps everything in the picture.
       const room = Math.atan(Math.tan(view / 2) * aspect) - (yaw1 - yaw0) / 2 - edge;
@@ -199,6 +204,8 @@ export class DriverRig implements Rig {
 }
 
 export const EYE_HEIGHT = 1.5;
+/** Height of a finished tree in its container. */
+const TREE_TOP = 0.2;
 /** From the middle of a robot to its edge on the driver's side. */
 const ROBOT_REACH = 0.21;
 export const driverEye = (team: Team): Point => [

@@ -122,6 +122,18 @@ describe('driver camera', () => {
       }
     }
   });
+
+  it.each([16 / 9, 16 / 10])('hides no container behind the score (%f wide)', (aspect) => {
+    for (const subject of subjects(aspect)) {
+      const pose = createRig('driver').update(subject, Infinity);
+      for (const { position } of CONTAINER_SPOTS) {
+        const rim: Point = [position[0], CONTAINER.height, position[2]];
+        const { x, y } = project(pose, aspect, rim);
+        // The score stands in the middle, a little more than half as wide as the picture.
+        if (Math.abs(x) < 0.55) expect(y).toBeLessThan(1 - 2 * 0.12);
+      }
+    }
+  });
 });
 
 describe('chase and claw camera', () => {
