@@ -34,8 +34,10 @@ const MOVED = 0.02;
 const SETTING_DOWN = 2;
 /** Seconds to fetch one loose piece from the own side at the end. */
 const TIDY_SECONDS = 6;
-/** A new trip starts when as much time is left as its moves took on average the last times. */
+/** What a new trip will take, it knows from the average of its last moves. */
 const LAST_MOVES = 3;
+/** It also starts when it has to be a little quicker: a load that comes too late costs nothing. */
+const HOPE = 0.8;
 
 const LOOK_AGAIN = 0.4;
 const LONGEST_WAIT = 1.2;
@@ -151,7 +153,7 @@ export class Play {
 
   private hasTimeFor({ takes }: Trip, load: readonly PieceState[]): boolean {
     const missing = takes.length - load.length;
-    return this.timeLeft > missing * this.fetching.average + this.delivering.average;
+    return this.timeLeft > HOPE * (missing * this.fetching.average + this.delivering.average);
   }
 
   private *fetch(take: Take): Keys<Failure | null> {
