@@ -57,8 +57,12 @@
     column-gap: 0.8rem;
   }
 
-  .column-main > :is(.drill-score, .compare, .drill-tip, .not-saved, .step-done) {
+  /* The robot stands beside the title. Everything else has a line of its own. */
+  .column-main:has(> .drill-score) > :not(h1, .played-with) {
     grid-column: 1 / -1;
+  }
+
+  .drill-score ~ .compare {
     justify-self: start;
   }
 
@@ -95,7 +99,6 @@
 
   .drill-score ~ .next-step {
     display: flex;
-    grid-column: 1 / -1;
     align-items: baseline;
     gap: 0.6rem;
     margin: 0.4rem 0 0;
@@ -106,7 +109,6 @@
   }
 
   .drill-score ~ .menu {
-    grid-column: 1 / -1;
     grid-template-columns: 1fr auto;
     gap: 0.6rem;
   }

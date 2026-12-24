@@ -73,6 +73,14 @@
   font-weight: 600;
 }
 
+/* Room for the buttons. The tape shows what the line above it says, and the warning speaks of hits. */
+@media (max-height: 700px) {
+  .measure:has(~ .hits),
+  .result-warning ~ .hits {
+    order: 1;
+  }
+}
+
 /* The score on a tape measure */
 .measure {
   position: relative;

@@ -209,18 +209,29 @@ const winBefore = saved(600, {
   opponent: { ...rival, skill: 'champion', total: 500 },
 });
 
+/** The longest note about how the robot was treated. */
+const crashed: MatchResult['damage'] = {
+  hardHits: 12,
+  worn: ['hand', 'hand', 'left-chain', 'right-chain'],
+};
+
 /** Ends the match with these points and penalties. */
 async function finish(
   page: Page,
   own: Counts,
   bot: Counts,
-  { seconds = 180, before = [treesBefore, winBefore] } = {},
+  {
+    seconds = 180,
+    before = [treesBefore, winBefore],
+    damage,
+  }: { seconds?: number; before?: SavedResult[]; damage?: MatchResult['damage'] } = {},
 ): Promise<Locator> {
   const say = await play(page, before);
   const result: MatchResult = {
     ...{ modeId: 'bot-match', robotId, level: 'easy', pace: 'calm', team: 'blue' },
     ...{ seed: 1, treeValue: 140, seconds, ...side('blue', own) },
     opponent: { robotId, skill: 'regular', team: 'red', ...side('red', bot) },
+    ...(damage && { damage }),
   };
   await say({ result });
   const end = page.getByLabel('Result', { exact: true });
@@ -252,8 +263,9 @@ test('after the fullest defeat every button is in view on a small notebook', asy
   const own = trees(2, { 'P-HIT': 2, 'P-LOOSE': 1 });
   const lost = saved(10, { modeId: 'bot-match', opponent: { ...rival, total: 400 } });
   const before = [lost, treesBefore];
-  const end = await finish(page, own, trees(4), { before });
+  const end = await finish(page, own, trees(4), { before, damage: crashed });
   await expect(end).toContainText('New best! The old one was 10.');
+  await expect(end).toContainText('12 hard hits.');
   await expect(decided(end)).toHaveCount(2);
   await expect(end.locator('.result-warning')).toBeVisible();
   for (const name of ['Play again', 'Play Rookie', 'All points', 'Home']) {
@@ -289,6 +301,23 @@ test('in a small window what comes next is in view, and the rest scrolls above i
   await end.locator('.sheet').evaluate((sheet) => sheet.scrollTo(0, sheet.scrollHeight));
   const [words, buttons] = [await advice.boundingBox(), await end.locator('.menu').boundingBox()];
   expect(words!.y + words!.height).toBeLessThanOrEqual(buttons!.y);
+});
+
+test('in a small window hard hits do not push a finished step below the buttons', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  const end = await finish(page, trees(4), trees(1), { before: [treesBefore], damage: crashed });
+  await expect(end.getByRole('button', { name: /^Next step/ })).toBeFocused();
+  await expect(end).toContainText('12 hard hits.');
+  const [step, buttons] = [end.locator('.step-done'), end.locator('.menu')];
+  // The step comes in with a small move.
+  await expect
+    .poll(async () => {
+      const [words, first] = [await step.boundingBox(), await buttons.boundingBox()];
+      return words!.y + words!.height - first!.y;
+    })
+    .toBeLessThanOrEqual(0);
 });
 
 test('a win with many hits is no clean win', async ({ page }) => {
