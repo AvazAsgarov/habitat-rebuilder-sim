@@ -1,6 +1,6 @@
 /**
  * How hard a hit a robot from the kit takes. A hit is measured by how suddenly the push of what it
- * met changes the speed of the whole robot: m/s within `WINDOW` seconds. All limits are estimates;
+ * met changes the speed of the whole robot: m/s within the time below. All limits are estimates;
  * docs/design/physics-notes.md says where they come from.
  */
 export const HIT = {
