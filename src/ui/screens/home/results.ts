@@ -1,6 +1,7 @@
 /** The results page: the best score of every robot in every mode, and the last matches. */
 import { bestResult } from '../../../progress';
 import type { SavedResult, Settings } from '../../../progress/types';
+import type { TreeValue } from '../../../spec/rules';
 import { formatDate, formatPoints } from '../../logic/format';
 import { LEVEL_NAMES, speedName } from '../../logic/names';
 import { duelLine } from '../../logic/record';
@@ -20,9 +21,11 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
     bests,
   );
   const noBest = el('p', { class: 'no-best' });
+  const onlyFor = el('p', { class: 'only-for' });
   const rows = el('tbody', {});
   let all = false;
   let last: readonly SavedResult[] = [];
+  let countsFor: TreeValue = 140;
   const more = el('button', { type: 'button', class: 'link-button' });
   more.addEventListener('click', () => {
     all = !all;
@@ -32,6 +35,7 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
     'div',
     { class: 'filled' },
     el('h2', {}, 'Best scores'),
+    onlyFor,
     bestTable,
     noBest,
     el('h2', {}, 'Last matches'),
@@ -66,8 +70,11 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
     return el('span', {}, duelLine({ ...own, opponent }, name));
   }
 
-  const conditions = ({ modeId, level, pace }: SavedResult): string =>
-    `${modeName(modeId)}, ${LEVEL_NAMES[level]}, ${speedName(pace)}`;
+  /** Says when a tree gave other points than now: such a score is missing in the table above. */
+  const conditions = ({ modeId, level, pace, treeValue }: SavedResult): string => {
+    const words = `${modeName(modeId)}, ${LEVEL_NAMES[level]}, ${speedName(pace)}`;
+    return treeValue === countsFor ? words : `${words}, ${treeValue}\u00a0per\u00a0tree`;
+  };
 
   const matchRow = (result: SavedResult): HTMLElement =>
     el(
@@ -122,7 +129,11 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
       bestTable.hidden = played.length === 0;
       noBest.hidden = played.length > 0;
       noBest.textContent = `No match yet with ${treeValue} points for a finished tree.`;
+      onlyFor.textContent = `Only matches with ${treeValue} points for a finished tree.`;
+      onlyFor.hidden =
+        played.length === 0 || results.every((result) => result.treeValue === treeValue);
       last = results;
+      countsFor = treeValue;
       listMatches();
     },
   };

@@ -11,6 +11,10 @@
   flex: 1;
 }
 
+.only-for {
+  color: var(--ink-soft);
+}
+
 .no-best {
   margin: 0.4rem 0 1.5rem;
 }
