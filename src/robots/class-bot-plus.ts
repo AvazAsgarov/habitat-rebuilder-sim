@@ -176,7 +176,7 @@ export const classBotPlus: RobotDefinition = {
   },
   poses: {
     // Everything inside the 20-inch cube.
-    start: { joints: { arm: degrees(40), wrist: 0 }, open: OPEN_IN_CONTAINER },
+    start: { joints: { arm: degrees(41), wrist: 0 }, open: OPEN_IN_CONTAINER },
     'pickup-block': pose(GRIP_BLOCK_AT, OPEN_WIDE),
     'pickup-cone': pose(GRIP_CONE_AT, OPEN_WIDE),
     // High enough to swing a cone over the container's rim.
