@@ -197,7 +197,7 @@ export const rollerTube: RobotDefinition = {
       { joints: ['lift'], text: 'Lift up, lift down', brief: 'Lift up / down' },
       {
         joints: rollerJoints.map(({ id }) => id),
-        text: 'Rollers in, rollers out (Hard only)',
+        text: 'Rollers in, rollers out',
         brief: 'Rollers in / out',
       },
     ],
