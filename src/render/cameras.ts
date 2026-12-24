@@ -1,5 +1,5 @@
 /** Where the camera stands. Pure numbers, so that the limits can be tested without a screen. */
-import { clamp, wrapAngle, type Vec3 } from '../shared/math';
+import { clamp, type Vec3 } from '../shared/math';
 import type { CameraMode } from '../progress/types';
 import {
   CONTAINER,
@@ -12,8 +12,8 @@ import {
   type Team,
 } from '../spec/field';
 import { degrees } from '../spec/units';
+import { Follow, mix, smoothstep } from './follow';
 import { IDLE_SPOT } from './idle';
-import { orbitOf, placeOn } from './orbit';
 import type { Covered } from './types';
 
 export type Point = [x: number, y: number, z: number];
@@ -39,53 +39,15 @@ export interface Subject {
 }
 
 export interface Rig {
-  /** `dt` in seconds; Infinity jumps straight to the goal. */
+  /** `dt` in seconds. The first picture is already at its goal, and so is one with Infinity. */
   update(subject: Subject, dt: number): CameraPose;
 }
 
 const UP: Vec3 = [0, 1, 0];
-const CENTRED = [0, 0] as const;
+export const CENTRED = [0, 0] as const;
 const WALL = FIELD_SIZE / 2;
 /** The camera stays this far above the rail wherever it is not inside the field. */
 export const RAIL_CLEARANCE = 0.14;
-
-export const smoothstep = (from: number, to: number, value: number): number => {
-  const t = clamp((value - from) / (to - from), 0, 1);
-  return t * t * (3 - 2 * t);
-};
-const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
-
-/** A value that follows its goal like a well damped spring: no jerk, no overshoot. */
-class Follow {
-  private speed = 0;
-
-  constructor(
-    private readonly time: number,
-    private value = NaN,
-  ) {}
-
-  update(goal: number, dt: number): number {
-    if (Number.isNaN(this.value) || dt === Infinity) {
-      this.value = goal;
-      this.speed = 0;
-      return goal;
-    }
-    const omega = 2 / this.time;
-    const x = omega * dt;
-    const decay = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
-    const change = this.value - goal;
-    const temp = (this.speed + omega * change) * dt;
-    this.speed = (this.speed - omega * temp) * decay;
-    this.value = goal + (change + temp) * decay;
-    return this.value;
-  }
-
-  /** For angles: takes the short way round. */
-  turn(goal: number, dt: number): number {
-    const now = Number.isNaN(this.value) ? goal : this.value;
-    return this.update(now + wrapAngle(goal - now), dt);
-  }
-}
 
 /** Lifts a camera that hangs over or behind the wall, so that the rail never blocks the view. */
 export function clearWalls(position: Point): Point {
@@ -133,7 +95,7 @@ function lowestAt([x, , z]: Point): number {
   return 0.03 + (WALL_HEIGHT + RAIL_CLEARANCE) * (1 - smoothstep(0.1, 0.4, inside));
 }
 
-const liftOver = (position: Point): Point => [
+export const liftOver = (position: Point): Point => [
   position[0],
   Math.max(position[1], lowestAt(position)),
   position[2],
@@ -358,163 +320,7 @@ export function idlePose(seconds: number, aspect: number, { left, bottom }: Cove
   };
 }
 
-/** Radians for a drag over the whole height of the picture. */
-const DRAG = Math.PI * 1.1;
-/** The hand is steadier than the mouse. */
-const HAND = 0.12;
-
-/** A camera that the player holds: a drag walks round the robot, the wheel comes nearer. */
-export interface Handheld extends Rig {
-  /** Shares of the height of the picture, to the right and down. */
-  turn(right: number, down: number): void;
-  /** Below 1 comes nearer. `at` is the pointer, from -1 to 1 in both directions. */
-  zoom(factor: number, at: readonly [number, number]): void;
-}
-
-const LOWEST = degrees(3);
-const STEEPEST = degrees(88);
-
-/** Any side, any height, any distance. It starts from the camera before it, so nothing jumps. */
-export class FreeRig implements Handheld {
-  private azimuth = 0;
-  private elevation = degrees(38);
-  private distance = 1.7;
-  private eases: { azimuth: Follow; elevation: Follow; distance: Follow; fov: Follow };
-  private target = [new Follow(0.3), new Follow(0.3), new Follow(0.3)] as const;
-  private placed: boolean;
-
-  constructor(from: CameraPose | null) {
-    this.placed = from !== null;
-    this.eases = this.easesFrom(NaN, NaN, NaN, NaN);
-    if (!from) return;
-    const { azimuth, elevation, distance, target } = orbitOf(from);
-    this.eases = this.easesFrom(azimuth, elevation, distance, from.fov);
-    this.target = [
-      new Follow(0.3, target[0]),
-      new Follow(0.3, target[1]),
-      new Follow(0.3, target[2]),
-    ];
-    this.azimuth = azimuth;
-    this.elevation = clamp(elevation, degrees(20), degrees(70));
-    this.distance = clamp(distance, 1.1, 2.6);
-  }
-
-  turn(right: number, down: number): void {
-    this.azimuth -= right * DRAG;
-    this.elevation = clamp(this.elevation + down * DRAG, LOWEST, STEEPEST);
-  }
-
-  zoom(factor: number): void {
-    this.distance = clamp(this.distance * factor, 0.45, 4.5);
-  }
-
-  update({ robot, heading }: Subject, dt: number): CameraPose {
-    // It has no jump to make: either it starts from the picture before it, or everything is new.
-    if (dt === Infinity && this.placed) dt = 0;
-    if (!this.placed) this.azimuth = heading - Math.PI / 2;
-    this.placed = true;
-    const { eases } = this;
-    const goal: Vec3 = [robot[0], robot[1] + 0.16, robot[2]];
-    const target = this.target.map((follow, i) => follow.update(goal[i]!, dt)) as Point;
-    const place = placeOn({
-      target,
-      distance: eases.distance.update(this.distance, dt),
-      azimuth: eases.azimuth.update(this.azimuth, dt),
-      elevation: eases.elevation.update(this.elevation, dt),
-    });
-    return {
-      position: liftOver(place.position),
-      target,
-      fov: eases.fov.update(degrees(45), dt),
-      up: place.up,
-      shift: CENTRED,
-    };
-  }
-
-  private easesFrom(azimuth: number, elevation: number, distance: number, fov: number) {
-    return {
-      azimuth: new Follow(HAND, azimuth),
-      elevation: new Follow(HAND, elevation),
-      distance: new Follow(HAND, distance),
-      fov: new Follow(0.4, fov),
-    };
-  }
-}
-
-/** As near as the smallest screw can still be seen as one, and a little back. */
-const MENU_ZOOM = { nearest: 0.16, farthest: 1.2 } as const;
-
-/** Lets the player take the robot in the menu into the hand. Until then it only sways a little. */
-export class MenuHand {
-  private azimuth = 0;
-  private elevation = 0;
-  private near = 1;
-  /** From the middle of the robot to the detail that the player looks at. */
-  private aside: Vec3 = [0, 0, 0];
-  private readonly eases = [HAND, HAND, HAND, HAND, HAND, HAND].map((time) => new Follow(time));
-  private last: CameraPose | null = null;
-
-  turn(right: number, down: number): void {
-    this.azimuth -= right * DRAG;
-    this.elevation += down * DRAG;
-  }
-
-  /** What is under the pointer stays there. */
-  zoom(factor: number, at: readonly [number, number], aspect: number): void {
-    const near = clamp(this.near * factor, MENU_ZOOM.nearest, MENU_ZOOM.farthest);
-    const { last } = this;
-    if (last) {
-      const { azimuth, distance } = orbitOf(last);
-      const half = Math.tan(last.fov / 2) * distance * (1 - near / this.near);
-      const right = (at[0] - last.shift[0]) * half * aspect;
-      const up = (at[1] - last.shift[1]) * half;
-      this.aside = [
-        this.aside[0] + Math.cos(azimuth) * right + last.up[0] * up,
-        this.aside[1] + last.up[1] * up,
-        this.aside[2] - Math.sin(azimuth) * right + last.up[2] * up,
-      ];
-    }
-    this.near = near;
-    // From farther away there is nothing beside the robot to look at.
-    const reach = 0.5 * Math.max(0, 1 - near);
-    const far = Math.hypot(...this.aside);
-    if (far > reach) this.aside = this.aside.map((value) => (value * reach) / far) as Point;
-  }
-
-  letGo(): void {
-    [this.azimuth, this.elevation, this.near, this.aside] = [0, 0, 1, [0, 0, 0]];
-  }
-
-  /** True while the player looks at a detail: then the robot should hold still. */
-  get isNear(): boolean {
-    return this.near < 0.75;
-  }
-
-  update(menu: CameraPose, dt: number): CameraPose {
-    const base = orbitOf(menu);
-    const lowest = Math.asin((0.03 - base.target[1]) / (base.distance * this.near));
-    const elevation = clamp(base.elevation + this.elevation, lowest, STEEPEST);
-    this.elevation = elevation - base.elevation;
-    const goals = [this.azimuth, this.elevation, this.near, ...this.aside];
-    const [turned, raised, near, x, y, z] = this.eases.map((ease, i) => ease.update(goals[i]!, dt));
-    const target: Point = [
-      base.target[0] + x!,
-      Math.max(0.01, base.target[1] + y!),
-      base.target[2] + z!,
-    ];
-    const place = placeOn({
-      target,
-      distance: base.distance * near!,
-      azimuth: base.azimuth + turned!,
-      elevation: base.elevation + raised!,
-    });
-    this.last = { ...menu, ...place, position: liftOver(place.position), target };
-    return this.last;
-  }
-}
-
-/** `from` is the picture before the change; only the free camera goes on from there. */
-export const createRig = (mode: CameraMode, from: CameraPose | null = null): Rig => {
+export const createRig = (mode: CameraMode): Rig => {
   switch (mode) {
     case 'driver':
       return new DriverRig();
@@ -524,7 +330,5 @@ export const createRig = (mode: CameraMode, from: CameraPose | null = null): Rig
       return new TopRig();
     case 'claw':
       return new ClawRig();
-    case 'free':
-      return new FreeRig(from);
   }
 };

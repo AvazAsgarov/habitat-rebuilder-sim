@@ -13,7 +13,6 @@ import {
   type WebGLRenderTarget,
 } from 'three';
 import type { Moment, SessionStatus } from '../modes/types';
-import type { CameraMode } from '../progress/types';
 import { getRobot } from '../robots/index';
 import type { RobotDefinition } from '../robots/types';
 import { headingOf, rotate, type Quat, type Vec3 } from '../shared/math';
@@ -21,23 +20,14 @@ import type { SceneFrame, WorldSetup } from '../sim/types';
 import type { Team } from '../spec/field';
 import { pieceHeight, pieceRadius, type PieceKind } from '../spec/pieces';
 import { AimGuide } from './aim';
-import {
-  createRig,
-  FreeRig,
-  idlePose,
-  MENU,
-  NARROW_MENU,
-  MenuHand,
-  type CameraPose,
-  type Rig,
-  type Subject,
-} from './cameras';
+import { Cameraman } from './cameraman';
+import { idlePose, MENU, NARROW_MENU, type CameraPose, type Subject } from './cameras';
 import { ContactShadows } from './decals';
 import { Effects, type Standing } from './effects/index';
 import { FrameBlender } from './frames';
 import { IdleScene } from './idle';
 import { aimOf, reachOf, type Reach } from './landing';
-import { between, easeInOut, secondsBetween } from './orbit';
+import { MenuHand } from './menu-hand';
 import { Pieces } from './pieces';
 import { LEVELS, pixelRatio, QualityGovernor, type Level } from './quality';
 import { RobotShelf } from './robots/shelf';
@@ -96,14 +86,8 @@ export class View implements GameView {
   private match: Match | null = null;
   /** What the menu shows; null during a match. */
   private idle: { scene: IdleScene; options: IdleOptions } | null = null;
-  private rig: Rig;
-  private rigMode: CameraMode;
-  /** A new camera begins at its goal; the way there is not its business. */
-  private rigIsNew = true;
-  private shown: CameraPose | null = null;
-  /** The way from the camera before to this one. */
-  private glide: { from: CameraPose; age: number; seconds: number | null } | null = null;
-  private readonly hand = new MenuHand();
+  private readonly cameraman: Cameraman;
+  private hand = new MenuHand();
   /** Time of the show in the menu, in seconds, and how fast it runs now. */
   private showTime = 0;
   private showPace = 1;
@@ -133,8 +117,7 @@ export class View implements GameView {
 
     this.governor = new QualityGovernor(options.quality);
     this.level = this.governor.level;
-    this.rigMode = options.camera;
-    this.rig = createRig(options.camera);
+    this.cameraman = new Cameraman(options.camera, () => CALM?.matches ?? false);
 
     this.baker = new Baker(renderer);
     const floorShade = this.baker.add(FLOOR_SHADE);
@@ -178,12 +161,11 @@ export class View implements GameView {
     this.idle = null;
     this.build(setup, player);
     for (const { robotId, team } of setup.robots) this.shelf.finish(robotId, team);
-    this.rig = createRig(this.options.camera);
-    this.rigMode = this.options.camera;
-    this.rigIsNew = true;
   }
 
   showIdle(robotId: string, options: IdleOptions = {}): void {
+    // Another robot, or back from a match: nobody has touched this one yet.
+    if (this.idle?.scene.setup.robots[0]!.robotId !== robotId) this.hand = new MenuHand();
     const scene = new IdleScene(robotId);
     this.idle = { scene, options };
     this.build(scene.setup, scene.setup.robots[0]!.team);
@@ -203,17 +185,21 @@ export class View implements GameView {
 
   turn(right: number, down: number): void {
     this.untouched = 0;
-    this.holder()?.turn(right / this.height, down / this.height);
+    const holder = this.idle ? this.hand : this.cameraman;
+    holder.turn(right / this.height, down / this.height);
   }
 
   zoom(factor: number, x: number, y: number): void {
     this.untouched = 0;
+    if (!this.idle) return this.cameraman.zoom(factor);
     const at = [(2 * x) / this.width - 1, 1 - (2 * y) / this.height] as const;
-    this.holder()?.zoom(factor, at, this.width / this.height);
+    this.hand.zoom(factor, at, this.width / this.height);
   }
 
-  letGo(): void {
+  letGo(): boolean {
+    if (!this.idle) return this.cameraman.letGo();
     this.hand.letGo();
+    return false;
   }
 
   setOptions(options: ViewOptions): void {
@@ -221,6 +207,7 @@ export class View implements GameView {
     this.options = options;
     this.governor.set(options.quality);
     if (this.level !== this.governor.level) this.applyLevel();
+    if (before.camera !== options.camera) this.cameraman.choose(options.camera);
     if (before.pieceLook !== options.pieceLook) this.match?.pieces.setLook(options.pieceLook);
   }
 
@@ -258,7 +245,13 @@ export class View implements GameView {
 
   stats(): ViewStats {
     const { calls, triangles } = this.renderer.info.render;
-    return { fps: 1000 / this.frameMs, quality: this.level, drawCalls: calls, triangles };
+    return {
+      fps: 1000 / this.frameMs,
+      quality: this.level,
+      drawCalls: calls,
+      triangles,
+      isFree: this.cameraman.isFree,
+    };
   }
 
   dispose(): void {
@@ -304,8 +297,7 @@ export class View implements GameView {
     this.match = { pieces, robots, team: player, player: Math.max(0, index) };
     this.blender.reset();
     this.effects.reset(player);
-    this.shown = null;
-    this.glide = null;
+    this.cameraman.begin();
     this.governor.settle();
     this.renderer.compile(this.scene, this.camera);
   }
@@ -440,13 +432,6 @@ export class View implements GameView {
     };
   }
 
-  /** Who holds the camera: the player's hand in the menu, or the free camera in a match. */
-  private holder(): MenuHand | FreeRig | null {
-    if (this.idle) return this.hand;
-    this.chooseRig();
-    return this.rig instanceof FreeRig ? this.rig : null;
-  }
-
   /** The show in the menu slows down and waits while the player looks at the robot from close by. */
   private runShow(dt: number): number {
     if (!this.idle || (this.idle.options.calm ?? CALM?.matches)) return 0;
@@ -455,17 +440,6 @@ export class View implements GameView {
     this.showPace += (pace - this.showPace) * Math.min(1, dt * 5);
     this.showTime += dt * this.showPace;
     return this.showTime;
-  }
-
-  /** Takes the camera that the player chose, and remembers from where the picture has to come. */
-  private chooseRig(): void {
-    if (this.rigMode === this.options.camera) return;
-    this.rigMode = this.options.camera;
-    this.rig = createRig(this.rigMode, this.shown);
-    this.rigIsNew = true;
-    // The free camera goes on from here by itself.
-    const cut = !this.shown || this.rigMode === 'free' || CALM?.matches;
-    this.glide = cut ? null : { from: this.shown!, age: 0, seconds: null };
   }
 
   private standings(): readonly Standing[] {
@@ -486,28 +460,13 @@ export class View implements GameView {
     } else {
       const subject = this.subject();
       if (!subject) return;
-      this.chooseRig();
-      pose = this.rig.update(subject, this.rigIsNew ? Infinity : dt);
-      this.rigIsNew = false;
+      pose = this.cameraman.update(subject, dt);
     }
-    this.aimCamera(this.onTheWay(pose, dt));
-  }
-
-  private onTheWay(goal: CameraPose, dt: number): CameraPose {
-    const { glide } = this;
-    if (!glide) return goal;
-    glide.seconds ??= secondsBetween(glide.from, goal);
-    glide.age += dt;
-    if (glide.age < glide.seconds) {
-      return between(glide.from, goal, easeInOut(glide.age / glide.seconds));
-    }
-    this.glide = null;
-    return goal;
+    this.aimCamera(pose);
   }
 
   private aimCamera(pose: CameraPose): void {
     const { camera } = this;
-    this.shown = pose;
     camera.position.set(...pose.position);
     look.lookAt(camera.position, front.set(...pose.target), above.set(...pose.up));
     camera.quaternion.setFromRotationMatrix(look);

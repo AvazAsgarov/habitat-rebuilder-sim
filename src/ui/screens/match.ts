@@ -27,7 +27,8 @@ import { createSoloBoard } from '../parts/solo-board';
 export interface MatchScreen {
   readonly element: HTMLElement;
   start(mode: ModeDefinition, robot: RobotDefinition, settings: Settings): void;
-  update(status: SessionStatus): void;
+  /** `isLookingAround`: the player holds the camera instead of using the chosen one. */
+  update(status: SessionStatus, isLookingAround: boolean): void;
   addEvents(events: readonly RuleEvent[]): void;
   addMoments(moments: readonly Moment[]): void;
   setSettings(settings: Settings): void;
@@ -63,6 +64,7 @@ export function createMatch(onPause: () => void): MatchScreen {
   // Camera and pause
   const camera = el('strong', {});
   const setCamera = liveText(camera);
+  let chosenCamera = '';
   // Reachable with the mouse only: the keyboard has Escape, and focus must stay off the page.
   const pauseButton = el(
     'button',
@@ -184,12 +186,14 @@ export function createMatch(onPause: () => void): MatchScreen {
       setMessage('');
       countdown.start(isDuel() ? 'You are blue' : null);
       showKeys(keysShown);
-      setCamera(CAMERA_NAMES[settings.camera]);
+      chosenCamera = CAMERA_NAMES[settings.camera];
+      setCamera(chosenCamera);
       keyList.replaceChildren(...matchKeys(robot, settings.level));
     },
-    update(status) {
+    update(status, isLookingAround) {
       const { phase, remaining, robot } = status;
       last = status;
+      setCamera(isLookingAround ? 'Free' : chosenCamera);
       if (robot.team !== team) {
         team = robot.team;
         setNames();
@@ -223,7 +227,7 @@ export function createMatch(onPause: () => void): MatchScreen {
       }
     },
     setSettings(settings) {
-      setCamera(CAMERA_NAMES[settings.camera]);
+      chosenCamera = CAMERA_NAMES[settings.camera];
     },
     pause: news.pause,
     resume: news.resume,

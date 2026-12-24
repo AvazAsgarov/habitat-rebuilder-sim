@@ -17,6 +17,8 @@ export interface ViewStats {
   readonly quality: Exclude<Quality, 'auto'>;
   readonly drawCalls: number;
   readonly triangles: number;
+  /** The player looks around by hand instead of through the chosen camera. */
+  readonly isFree: boolean;
 }
 
 /** What the menu hides of the picture, as shares of its width and height. */
@@ -58,14 +60,14 @@ export interface GameView {
   showIdle(robotId: string, options?: IdleOptions): void;
   setOptions(options: ViewOptions): void;
   /**
-   * The player drags the picture by this many pixels: it turns the robot in the menu, or the free
-   * camera in a match. The other cameras stay where they are.
+   * The player drags the picture by this many pixels. In the menu that turns the robot; in a match
+   * it walks round the robot, away from the chosen camera, until `letGo` or another camera.
    */
   turn(right: number, down: number): void;
-  /** The player comes nearer (a factor below 1) or goes back, towards a point of the picture. */
+  /** Nearer (a factor below 1) or back: to this point of the picture in the menu, else to the robot. */
   zoom(factor: number, x: number, y: number): void;
-  /** Back to the usual look at the robot in the menu. */
-  letGo(): void;
+  /** Back to the usual look in the menu, or to the chosen camera: true if the match had left it. */
+  letGo(): boolean;
   /** Draws one picture; call it from requestAnimationFrame. */
   render(nowMs: number): void;
   resize(width: number, height: number): void;

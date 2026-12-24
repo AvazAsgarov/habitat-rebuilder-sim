@@ -76,7 +76,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     updateMatch(nextStatus, nextStats) {
       status = nextStatus;
       stats = nextStats;
-      match.update(nextStatus);
+      match.update(nextStatus, nextStats.isFree);
     },
     updateSettings(settings) {
       match.setSettings(settings);

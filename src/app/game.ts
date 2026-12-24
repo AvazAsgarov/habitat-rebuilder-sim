@@ -12,7 +12,6 @@ import {
   loadSettings,
   saveResult,
   saveSettings,
-  type CameraMode,
   type SavedResult,
   type Settings,
 } from '../progress';
@@ -43,6 +42,8 @@ export class Game implements UiActions {
   /** The worker still works on the last input. */
   private waiting = false;
   private robotTimer = 0;
+  /** Ends a drag of the picture. */
+  private readonly dropPicture: () => void;
 
   constructor(canvas: HTMLCanvasElement, root: HTMLElement, version: string) {
     const data = { modes: MODES, robots: ROBOTS, measured: MEASURED, version };
@@ -60,9 +61,9 @@ export class Game implements UiActions {
     window.addEventListener('blur', () => this.pause());
     document.addEventListener('visibilitychange', () => document.hidden && this.pause());
 
-    followPointer(canvas, {
-      turn: (right, down) => this.freeCamera() && this.view.turn(right, down),
-      zoom: (factor, x, y) => this.freeCamera() && this.view.zoom(factor, x, y),
+    this.dropPicture = followPointer(canvas, {
+      turn: (right, down) => this.canLookAround() && this.view.turn(right, down),
+      zoom: (factor, x, y) => this.canLookAround() && this.view.zoom(factor, x, y),
       letGo: () => this.view.letGo(),
     });
 
@@ -97,6 +98,7 @@ export class Game implements UiActions {
     this.keys.clear();
     if (this.screen !== 'match') return;
     this.screen = 'paused';
+    this.dropPicture();
     this.send({ type: 'pause', paused: true });
     this.view.pause(true);
     this.ui.showPause(this.settings);
@@ -175,20 +177,16 @@ export class Game implements UiActions {
     else if (event.code === PAGE_KEYS.rescue) this.rescue();
   }
 
+  /** The first press only brings back the camera that the player left by hand. */
   private nextCamera(): void {
-    this.useCamera(CAMERAS[(CAMERAS.indexOf(this.settings.camera) + 1) % CAMERAS.length]!);
-  }
-
-  private useCamera(camera: CameraMode): void {
+    if (this.view.letGo()) return;
+    const camera = CAMERAS[(CAMERAS.indexOf(this.settings.camera) + 1) % CAMERAS.length]!;
     this.changeSettings({ ...this.settings, camera });
     this.ui.updateSettings(this.settings);
   }
 
-  /** Whoever drags the picture during a match wants to look around. */
-  private freeCamera(): boolean {
-    const isPlaying = this.screen === 'match' || this.screen === 'paused';
-    if (isPlaying && this.settings.camera !== 'free') this.useCamera('free');
-    return isPlaying || this.screen === 'home';
+  private canLookAround(): boolean {
+    return this.screen === 'home' || this.screen === 'match' || this.screen === 'paused';
   }
 
   private receive(message: FromWorker): void {

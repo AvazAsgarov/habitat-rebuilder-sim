@@ -82,6 +82,7 @@ In the simulator, the page Robots shows each one from all sides, with its streng
 | `Q` `E`, `R` `F` | Move the arm or the lift by hand, and on Hard also the wrist or the rollers |
 | `T` | Rescue a stuck robot. Costs 50 points, but nothing inside your own Starting Plot |
 | `C`, `L`, `H`, `Esc` | Next camera, penalty list, key help, pause |
+| Mouse | Drag to look around the robot, wheel to come nearer. `C` brings the camera back |
 
 The number keys work on Easy and Medium. The key help follows the robot you chose.
 

@@ -1,9 +1,8 @@
-import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { wrapAngle } from '../shared/math';
 import type { CameraMode } from '../progress/types';
 import { createRig, type CameraPose, type Subject } from './cameras';
-import { between, easeInOut, orbitOf, placeOn, secondsBetween } from './orbit';
+import { lookPast, orbitOf, placeOn, Walk } from './orbit';
 
 /** In the Starting Plot: far from the middle of the field, where the camera from above looks. */
 const SUBJECT: Subject = {
@@ -15,23 +14,9 @@ const SUBJECT: Subject = {
 };
 const MODES: readonly CameraMode[] = ['driver', 'chase', 'top', 'claw'];
 const poseOf = (mode: CameraMode): CameraPose => createRig(mode).update(SUBJECT, Infinity);
-const WAYS = MODES.flatMap((from) =>
-  MODES.filter((to) => to !== from).map((to) => [from, to] as const),
-);
 
 const distance = (a: readonly number[], b: readonly number[]): number =>
   Math.hypot(...a.map((value, i) => value - b[i]!));
-
-/** How far the claw is from the middle of the picture: 1 is its edge. */
-function outOfMiddle({ position, target, up, fov }: CameraPose): number {
-  const camera = new PerspectiveCamera((fov * 180) / Math.PI, SUBJECT.aspect, 0.05, 50);
-  camera.position.set(...position);
-  camera.up.set(...up);
-  camera.lookAt(...target);
-  camera.updateMatrixWorld();
-  const { x, y } = new Vector3(...SUBJECT.tool).project(camera);
-  return Math.max(Math.abs(x), Math.abs(y));
-}
 
 describe('an orbit', () => {
   it.each(MODES)('puts the %s camera exactly back where it was', (mode) => {
@@ -45,52 +30,50 @@ describe('an orbit', () => {
   });
 });
 
-describe('the way from one camera to the next', () => {
-  it.each(WAYS)('begins and ends exactly at the cameras: %s to %s', (a, b) => {
-    const [from, to] = [poseOf(a), poseOf(b)];
-    expect(distance(between(from, to, 0).position, from.position)).toBeLessThan(1e-9);
-    expect(distance(between(from, to, 1).position, to.position)).toBeLessThan(1e-9);
-    expect(between(from, to, 1).fov).toBeCloseTo(to.fov, 9);
-  });
-
-  it.each(WAYS)('walks round the robot and never through it: %s to %s', (a, b) => {
-    const [from, to] = [poseOf(a), poseOf(b)];
-    const nearest = Math.min(orbitOf(from).distance, orbitOf(to).distance);
-    for (let t = 0; t <= 1; t += 0.02) {
-      const pose = between(from, to, t);
-      expect(distance(pose.position, pose.target)).toBeGreaterThan(nearest - 1e-9);
-      expect(pose.position[1]).toBeGreaterThan(0.2);
+describe('the same picture with another target', () => {
+  it.each(MODES)('is still the picture of the %s camera', (mode) => {
+    const pose = poseOf(mode);
+    const other = lookPast(pose, SUBJECT.tool);
+    const [before, after] = [orbitOf(pose), orbitOf(other)];
+    expect(other.position).toEqual(pose.position);
+    expect(after.azimuth).toBeCloseTo(before.azimuth, 9);
+    expect(after.elevation).toBeCloseTo(before.elevation, 9);
+    // No other point of the line of sight is nearer.
+    const near = distance(other.target, SUBJECT.tool);
+    for (const k of [0.98, 1.02]) {
+      const beside = placeOn({ ...after, distance: after.distance }).position;
+      const point = beside.map((value, i) => value + (other.target[i]! - value) * k);
+      expect(distance(point, SUBJECT.tool)).toBeGreaterThan(near);
     }
   });
+});
 
-  it.each(WAYS)('keeps the robot in the picture all the way: %s to %s', (a, b) => {
-    const [from, to] = [poseOf(a), poseOf(b)];
-    const farthest = Math.max(outOfMiddle(from), outOfMiddle(to));
-    for (let t = 0; t <= 1; t += 0.05) {
-      expect(outOfMiddle(between(from, to, t))).toBeLessThan(Math.max(0.6, farthest + 0.05));
-    }
-  });
-
-  it.each(WAYS)('has no jump at 60 pictures a second: %s to %s', (a, b) => {
-    const [from, to] = [poseOf(a), poseOf(b)];
-    const frames = Math.round(secondsBetween(from, to) * 60);
-    let last = orbitOf(from);
-    for (let i = 1; i <= frames; i++) {
-      const now = orbitOf(between(from, to, easeInOut(i / frames)));
-      expect(Math.abs(wrapAngle(now.azimuth - last.azimuth))).toBeLessThan(0.12);
-      expect(Math.abs(now.distance / last.distance - 1)).toBeLessThan(0.1);
-      last = now;
-    }
+describe('a walk', () => {
+  const at = (azimuth: number): CameraPose => ({
+    ...placeOn({ target: [0, 0, 0], distance: 1, azimuth, elevation: 0.5 }),
+    target: [0, 0, 0],
+    fov: 1,
+    shift: [0, 0],
   });
 
   it('takes the short way round', () => {
-    const at = (azimuth: number): CameraPose => ({
-      ...placeOn({ target: [0, 0, 0], distance: 1, azimuth, elevation: 0.5 }),
-      target: [0, 0, 0],
-      fov: 1,
-      shift: [0, 0],
-    });
-    const middle = orbitOf(between(at(3), at(-3), 0.5)).azimuth;
-    expect(Math.abs(wrapAngle(middle - Math.PI))).toBeLessThan(1e-9);
+    const walk = new Walk(at(3));
+    while (!walk.isOver) {
+      const { azimuth } = orbitOf(walk.step(at(-3), 1 / 60));
+      expect(Math.abs(azimuth)).toBeGreaterThan(2.99);
+    }
+  });
+
+  it('keeps its side when the goal turns over to the other one', () => {
+    const walk = new Walk(at(0));
+    let last = 0;
+    let goal = 3;
+    while (!walk.isOver) {
+      const { azimuth } = orbitOf(walk.step(at((goal += 0.02)), 1 / 60));
+      const step = wrapAngle(azimuth - last);
+      expect(step).toBeGreaterThan(-1e-9);
+      expect(step).toBeLessThan(0.2);
+      last = azimuth;
+    }
   });
 });
