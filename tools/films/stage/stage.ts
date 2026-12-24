@@ -116,7 +116,7 @@ class Moments {
 /** The parts of the view that a film takes into its own hands. */
 interface Inside {
   blender: Moments;
-  cameraman: { update(): CameraPose };
+  cameraman: { update(): CameraPose; readonly isFree: boolean };
   hand: { update(): CameraPose; readonly isNear: boolean };
   runShow: () => number;
   camera: { near: number };
@@ -254,6 +254,7 @@ const film = {
     sheet.textContent = take.css ?? '';
     root.style.visibility = take.display ? '' : 'hidden';
     filmKeys.element.hidden = !take.keys;
+    Object.assign(inside, { cameraman, hand });
     if ('show' in take.game) this.beginShow(take.game.show);
     else await this.beginMatch(take.game);
     // Many exposures make smoother edges than many pixels.
