@@ -1,11 +1,10 @@
 /** What hard hits did to the robot, in a few words. */
-import type { Breakable, Damage } from '../../sim/types';
+import { isChain } from '../../sim/robot/chains';
+import type { Damage } from '../../sim/types';
 import { pageKey } from './key-names';
 
 /** Seconds for which a hard hit without harm is worth a line. */
 const HARD_HIT_SHOWN = 2;
-
-const isChain = (part: Breakable): boolean => part !== 'hand';
 
 /** For the match display: what does not work, and which key helps. Empty when all is well. */
 export function damageNow(damage: Damage | undefined): string {
@@ -17,8 +16,8 @@ export function damageNow(damage: Damage | undefined): string {
   const chains = broken.filter(isChain);
   const hand = broken.includes('hand');
   const names = [
-    ...(chains.length === 2 ? ['both chains'] : []),
-    ...(chains.length === 1 ? [`the ${chains[0]!.replace('-', ' ')}`] : []),
+    ...(chains.length > 1 ? [`${chains.length} chains`] : []),
+    ...(chains.length === 1 ? [`the ${chains[0]!.replaceAll('-', ' ')}`] : []),
     ...(hand ? ['the hand'] : []),
   ].join(' and ');
   const isOne = broken.length === 1;
