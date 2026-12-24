@@ -24,7 +24,7 @@ Issues with the label [good first issue](https://github.com/AvazAsgarov/habitat-
 
 GitHub then checks the format, the types, the rules and the physics, and plays the game in a real browser.
 
-**A change is finished when** all checks pass, somebody has seen it work in a browser if a player can notice it, new behaviour has a test, and documents and [the changelog](../docs/changelog.md) match the code.
+**A change is finished when** all checks pass, somebody has seen it work in a browser if a player can notice it, new behaviour has a test, and the documents that describe it and [the changelog](../docs/changelog.md) changed in the same pull request. Before the merge, somebody who did not write it tries to break it. What they find is fixed or written down as a [known gap](../docs/status.md#known-gaps).
 
 ## From an issue to a release
 

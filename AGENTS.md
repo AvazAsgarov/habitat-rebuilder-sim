@@ -67,6 +67,7 @@ Everything up to `src/modes` runs without a browser, so matches can be tested in
 - Every penalty rule has a test that triggers it and one that comes close and does not.
 - Count time in physics steps. No `Math.random`, no clock time in `src/sim` to `src/modes`.
 - Do not weaken a test to make it pass.
+- A change is finished only when the documents that describe it changed in the same pull request. Before an area is merged, somebody who did not build it reviews it and tries to break it. Every finding is fixed or written down as a [known gap](docs/status.md#known-gaps).
 - Public text is in English, in short sentences a 13-year-old can follow.
 - No personal data of any kind, no GENIUS logo or poster art.
 - `private/` is for team-only notes and is ignored by git. Never move anything from there into public files without being asked.
