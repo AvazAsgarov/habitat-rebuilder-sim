@@ -117,6 +117,23 @@ describe('P-CROSS', () => {
       expect(again).toHaveLength(1);
     });
 
+    test('the same holds for red, whose way across goes to the left', () => {
+      const redAt = (gap: number, touching: boolean, forward: number) => {
+        const x = 70.5 + HALF_IN - gap;
+        const built = scene()
+          .robot('red', x, 50, { heading: 180, velocity: [-0.3, 0, 0], drive: { forward } })
+          .robot('blue', x + 2 * HALF_IN, 50, { heading: 180, drive: { forward: 1 } });
+        return touching ? built.touch('robot:red:drivetrain', 'robot:blue:drivetrain') : built;
+      };
+      const push = [0.1, redAt(1, true, 0)] as const;
+      const after = (gap: number, forward: number) =>
+        play(referee(), push, [0.6, redAt(gap, false, forward)]).filter(
+          (event) => event.team === 'red',
+        );
+      expect(after(4, 1)).toHaveLength(1);
+      expect(after(0.5, -1)).toEqual([]);
+    });
+
     test('pays like anyone else when it drives across itself', () => {
       for (const touching of [true, false]) {
         const own = { touching, forward: 1 };
@@ -429,9 +446,9 @@ describe('P-HIT', () => {
     };
     const swing = (yawRate: number) =>
       play(referee(), [0.1, spinning(yawRate, false)], [0.1, spinning(0, true)]);
-    expect(swing(3)).toMatchObject([{ rule: 'P-HIT', team: 'blue' }]);
+    expect(swing(2)).toMatchObject([{ rule: 'P-HIT', team: 'blue' }]);
     expect(swing(0.2)).toEqual([]);
-    expect(swing(-3)).toEqual([]);
+    expect(swing(-2)).toEqual([]);
   });
 
   test('driving the same way is not closing in', () => {
