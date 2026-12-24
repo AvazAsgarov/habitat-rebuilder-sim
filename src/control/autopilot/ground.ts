@@ -107,15 +107,20 @@ export class Ground {
     return { cost: cost + damage, damage, end };
   }
 
-  /** Seconds for what a hand on its way down would hit beside the piece it wants. */
-  crowded(stand: Stand, hand: Hand, wanted: PieceState): number {
+  /** Seconds for the pieces that a lowered hand would hit next to the one it wants. */
+  crowded(stand: Stand, hand: Box, wanted: PieceState): number {
     const hit = new Set<PieceState>();
     this.touch(hand, stand, 0, hit);
     hit.delete(wanted);
-    const outmost = cornersOf(hand.way, stand).map(([x, z]) => Math.max(Math.abs(x), z));
-    let cost = LEANS * Math.max(0, Math.max(...outmost) - WALL);
+    let cost = 0;
     for (const { kind } of hit) cost += PUSHED[kind];
     return cost;
+  }
+
+  /** Seconds for a hand that comes down too close to a wall. */
+  leaning(stand: Stand, { way }: Hand): number {
+    const outmost = cornersOf(way, stand).map(([x, z]) => Math.max(Math.abs(x), z));
+    return LEANS * Math.max(0, Math.max(...outmost) - WALL);
   }
 
   /** Notes the pieces that a turn on the spot pushes. False when the turn is forbidden. */

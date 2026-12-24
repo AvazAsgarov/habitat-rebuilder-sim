@@ -121,7 +121,8 @@ export function wayToPiece(player: Player, wish: Wish): Choice | null {
         { to: goal, backwards: false },
         route.legs.at(-1),
       );
-      const inTheWay = BLOCKS * damage + ground.crowded(end, hand, piece);
+      const inTheWay =
+        BLOCKS * damage + ground.crowded(end, hand, piece) + ground.leaning(end, hand);
       const total = route.cost + cost + inTheWay + extra;
       if (total < least) {
         least = total;
