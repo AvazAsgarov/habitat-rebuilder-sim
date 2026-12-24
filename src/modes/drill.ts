@@ -49,7 +49,7 @@ export interface DrillStatus {
   /** Steps done, out of how many. */
   readonly done: number;
   readonly of: number;
-  /** The measure so far, null before there is one. */
+  /** The measure so far. Null before there is one, and after a run that does not count. */
   readonly value: number | null;
   readonly marks: readonly Mark[];
   /** Only in drills against a rival: how far it is with the same steps. */
