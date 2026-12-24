@@ -133,6 +133,25 @@ describe('robots that meet in the nursery', () => {
     expect(charged()).toEqual([]);
   });
 
+  test('a careful touch that turns into a shove costs only the robot that shoves', async () => {
+    const { run, until, charged, robot, robotsTouch } = await facing();
+    until(robotsTouch, { red: { forward: 0.09 } });
+    run(0.5);
+    const [before] = robot('blue').position;
+    until(() => before - robot('blue').position[0] > 0.1, { red: { forward: 0.8 } });
+    run(0.5);
+    expect(charged()).toEqual(['red P-HIT']);
+  });
+
+  test('a robot that is pushed into the other lane does not pay for being there', async () => {
+    const { run, until, charged, robot } = await duel(at(84, 111, WEST), at(50, 111, EAST));
+    const [line] = toWorld(100.5, 0);
+    const front = () => Math.max(...robot('blue').footprint.map(([x]) => x));
+    until(() => front() > line + 0.05, { red: { forward: 1 } });
+    run(0.5);
+    expect(charged()).toEqual(['red P-HIT']);
+  });
+
   test('from the second hit on, a real referee might disqualify', async () => {
     const { run, events } = await facing();
     run(1, { blue: ['forward'] });
