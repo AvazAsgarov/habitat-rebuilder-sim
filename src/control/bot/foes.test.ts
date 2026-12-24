@@ -41,7 +41,7 @@ test('waits calmly when the nursery is empty', { timeout: 120_000 }, async () =>
     robotId: 'class-bot-plus',
     skill: 'champion',
     seed: 1,
-    pieces: ({ kind }, id) => (kind === 'block' ? id < 2 : id === 30),
+    pieces: { block: 2, cone: 1 },
     seconds: 45,
   });
   expect(report.bot.total).toBe(140);

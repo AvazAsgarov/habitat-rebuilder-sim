@@ -70,6 +70,8 @@ export class Autopilot {
     for (const trip of trips) {
       const tripStart = player.time;
       for (let result = null as Delivery | null; result !== 'done';) {
+        // Every round takes at least one step, so that nothing can freeze the match.
+        yield* player.hold();
         // With something in the way, a whole load goes to another container.
         if (result === 'blocked' && tree.length === 0) return 'blocked';
         if (this.load.length === 0 && !this.hasTime()) return 'no time';

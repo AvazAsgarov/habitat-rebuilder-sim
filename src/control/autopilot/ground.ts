@@ -82,7 +82,7 @@ export class Ground {
   }
 
   /** Seconds for one leg after another one, turning included, with a surcharge for all damage. */
-  costOf(from: Stand, leg: Leg, before?: Leg): { cost: number; end: Stand } {
+  costOf(from: Stand, leg: Leg, before?: Leg): { cost: number; damage: number; end: Stand } {
     const heading = headingOn(from, leg);
     const end = { x: leg.to[0], z: leg.to[1], heading };
     const angle = wrapAngle(heading - from.heading);
@@ -92,8 +92,9 @@ export class Ground {
     let cost = flows ? way / SPEED : turnSeconds(angle) + driveSeconds(way);
     if (!flows && !this.turns(from, angle, pushed)) cost += FORBIDDEN;
     if (!this.drives({ ...from, heading }, leg.backwards ? -way : way, pushed)) cost += FORBIDDEN;
-    for (const { kind } of pushed) cost += PUSHED[kind];
-    return { cost, end };
+    let damage = 0;
+    for (const { kind } of pushed) damage += PUSHED[kind];
+    return { cost: cost + damage, damage, end };
   }
 
   /** Seconds for the pieces that a lowered hand would hit next to the one it wants. */

@@ -82,8 +82,16 @@ export function* follow(player: Player, legs: readonly Leg[]): Keys {
     flows = next !== undefined && flowsInto(start, leg, next);
     yield* along(player, start, leg, flows);
     // Turning while it still rolls would take it somewhere else.
-    while (!flows && Math.abs(speedOf(player)) > ROLLS) yield* player.hold();
+    const end = player.time + PATIENCE.least;
+    while (!flows && player.time < end && Math.abs(speedOf(player)) > ROLLS) yield* player.hold();
   }
+}
+
+/** Straight back, a number of metres. */
+export function* backOff(player: Player, way: number): Keys {
+  const { x, z, heading } = player.stand;
+  const to: Vec2 = [x - way * Math.cos(heading), z + way * Math.sin(heading)];
+  yield* follow(player, [{ to, backwards: true }]);
 }
 
 /** How far ahead on the line the driver looks, and how close it has to come to a bend. */

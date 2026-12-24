@@ -14,6 +14,7 @@ import {
 } from '../../sim/types';
 import { PhysicsWorld } from '../../sim/world';
 import { START_POSES, type StartPose } from '../../spec/field';
+import type { PieceKind } from '../../spec/pieces';
 import { createBot } from './index';
 import type { BotOptions, BotOrder, BotSkill } from './types';
 
@@ -68,8 +69,8 @@ export interface MatchOptions extends Omit<BotOptions, 'team'> {
   /** Another bot, one of the opponents above, or nobody. */
   readonly foe?: FoeName | { readonly robotId: string; readonly skill: BotSkill };
   readonly seconds?: number;
-  /** Which pieces are there at the start. */
-  readonly pieces?: (piece: PieceStart, id: number) => boolean;
+  /** How many blocks and cones are there at the start; without it all of them. */
+  readonly pieces?: Readonly<Record<PieceKind, number>>;
   /** Called after every step. */
   readonly watch?: (state: WorldState, order: BotOrder, seconds: number) => void;
   /** Tells the time in milliseconds, to measure what the bot costs. */
@@ -88,7 +89,7 @@ export interface MatchReport {
 
 /** Plays a match in which the bot is red. */
 export async function playAgainst(options: MatchOptions): Promise<MatchReport> {
-  const { robotId, skill, seed, foe, seconds = 180, pieces = () => true, watch } = options;
+  const { robotId, skill, seed, foe, seconds = 180, pieces, watch } = options;
   const name = typeof foe === 'string' ? foe : null;
   const rival = typeof foe === 'object' ? foe : null;
   const enemy: Foe | null = name && FOES[name];
@@ -98,7 +99,7 @@ export async function playAgainst(options: MatchOptions): Promise<MatchReport> {
     robots.push({ team: 'blue', robotId: rival?.robotId ?? robotId, pose });
   }
   const world = await PhysicsWorld.create({
-    pieces: fillNursery(createRandom(seed)).filter(pieces),
+    pieces: some(fillNursery(createRandom(seed)), pieces),
     robots,
   });
   const referee = new Referee({ treeValue: 140 });
@@ -135,6 +136,11 @@ export async function playAgainst(options: MatchOptions): Promise<MatchReport> {
   world.dispose();
   return { bot: score, foe: theirs, log, stood, rescues };
 }
+
+const some = (all: readonly PieceStart[], counts: MatchOptions['pieces']): PieceStart[] => {
+  const blocks = all.filter(({ kind }) => kind === 'block').slice(0, counts?.block);
+  return [...blocks, ...all.filter(({ kind }) => kind === 'cone').slice(0, counts?.cone)];
+};
 
 const hasMoved = (before: RobotState, now: RobotState): boolean =>
   Math.hypot(now.position[0] - before.position[0], now.position[2] - before.position[2]) > 0.03 ||
