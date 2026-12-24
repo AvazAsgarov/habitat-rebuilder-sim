@@ -23,6 +23,59 @@ test('runs late instead of jumping after a long gap', () => {
   expect(pacer.due(5000)).toBe(0);
 });
 
+/**
+ * Plays for some seconds on a computer that needs `stepMs` for one step. The page sends an input for
+ * every picture, or at once while the pacer is behind, but only when the last one is answered.
+ */
+function playOn(stepMs: number, seconds = 20) {
+  const PICTURE = 1000 / 60;
+  const pacer = new Pacer(120);
+  let [now, steps, updates, longest, slowFor] = [0, 0, 0, 0, 0];
+  while (now < seconds * 1000) {
+    const due = pacer.due(now);
+    const work = due * stepMs + 0.3;
+    pacer.took(due, due * stepMs);
+    steps += due;
+    updates += 1;
+    const next = pacer.isBehind ? now + work : Math.ceil((now + work) / PICTURE) * PICTURE;
+    if (updates > 30) longest = Math.max(longest, next - now);
+    if (pacer.isSlow) slowFor += next - now;
+    now = next;
+  }
+  const speed = steps / 120 / seconds;
+  return { speed, longest, updates: updates / seconds, slow: slowFor / 1000 / seconds };
+}
+
+test.each([4, 7, 8, 8.5, 9, 10, 12, 16, 25])(
+  'with %d ms for a step the match is as fast as it can be, and the keys stay quick',
+  (stepMs) => {
+    const { speed, longest, updates, slow } = playOn(stepMs);
+    const possible = Math.min(1, 1000 / 120 / stepMs);
+    expect(speed).toBeGreaterThan(possible * 0.95);
+    expect(longest).toBeLessThan(51);
+    expect(updates).toBeGreaterThan(24);
+    if (possible === 1) expect(slow).toBe(0);
+    if (possible < 0.9) expect(slow).toBeGreaterThan(0.85);
+  },
+);
+
+test('one hiccup does not make a computer slow, and is caught up in small portions', () => {
+  const pacer = new Pacer(120);
+  let steps = 0;
+  let most = 0;
+  for (let picture = 0; picture < 600; picture++) {
+    // The page was busy with something else for a tenth of a second.
+    const late = picture > 300 ? 100 : 0;
+    const due = pacer.due((picture * 1000) / 60 + late);
+    pacer.took(due, due * 6);
+    steps += due;
+    most = Math.max(most, due);
+    expect(pacer.isSlow).toBe(false);
+  }
+  expect(most).toBeLessThanOrEqual(5);
+  expect(steps).toBeGreaterThan(1200);
+});
+
 test('time spent paused does not count', () => {
   const pacer = new Pacer(120);
   pacer.due(0);
