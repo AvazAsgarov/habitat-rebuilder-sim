@@ -85,7 +85,7 @@ The keys are the same for every robot, but each one uses them in its own way. Th
 | Sizes, points, penalties | From the official 2027 documents, [each one explained](docs/competition/rules.md) | Official. Where the text leaves a question open, [our reading is written down](docs/competition/rule-interpretations.md) |
 | Motors | They turn wheels, arms and rollers. The faster a motor turns, the less force it has left | The maker's data |
 | Driving | Wheels push the robot only as hard as they grip the mat | Grip is an estimate |
-| Holding a piece | Fingers press, friction holds. Nothing is glued to the claw, and a careless turn can shake a cone loose | Grip is an estimate |
+| Holding a piece | Fingers press, friction holds. Nothing is glued to the claw: in long fast turns a cone slips down | Grip is an estimate |
 | Stacks | They stand or fall by their weight and where they touch | Weights from the shop's page |
 | Bumper | The shape of the real product. A robot with a low frame gets stuck on it | Measured on a photo |
 | Foam | It does not dent. The force of the claws is limited instead | Simplified on purpose |

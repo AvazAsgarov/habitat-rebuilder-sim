@@ -37,4 +37,4 @@ Everything the simulator is built on, written so that a team can use it without 
 
 ## Where the numbers come from
 
-Every number says how sure we are: official, from the maker, computed, measured in the simulator, or an estimate. An estimate is an invitation: measure the real thing, [tell us](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/new/choose), and it gets replaced. If a document and [the official page](https://geniusolympiad.org/disciplines.html#item-1-6) disagree, the official page is right.
+The documents say how sure we are of a number: official, from the maker, computed, measured in the simulator, or an estimate. An estimate is an invitation: measure the real thing, [tell us](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/new/choose), and it gets replaced. If a document and [the official page](https://geniusolympiad.org/disciplines.html#item-1-6) disagree, the official page is right.
