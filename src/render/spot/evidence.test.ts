@@ -92,7 +92,7 @@ test('P-HIT: the robot that pays comes first', () => {
 test('a tree that falls shows the robot that touches it, and nobody else', () => {
   const fall = clip({ kind: 'fall', rule: 'S-TREE', pieces: [0] });
   const beside = (x: number) =>
-    sceneOf([piece('cone', [0, 0.2, 0])], [{ x, z: 0, heading: Math.PI }, FAR]);
+    sceneOf([piece('cone', [0, 0.06, 0])], [{ x, z: 0, heading: Math.PI }, FAR]);
   const near = beside(0.2);
   expect(evidenceOf(fall, near.setup, near.solids).robots).toEqual([0]);
   const far = beside(1);

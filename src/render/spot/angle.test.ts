@@ -11,6 +11,8 @@ import { BINS, blocks, FIELD, type Solid } from './solids';
 import { clip, piece, sceneOf } from './testing';
 
 const DISTANCE = 0.8;
+/** From the lower rim of a block, which touches the wall, to just over its upper one. */
+const ABOVE = BLOCK.height + 0.003;
 
 /** Where the camera stands for a scene, and what hides this point from it. */
 function lookAt(made: Clip, pieces: readonly PieceStart[], robots: readonly StartPose[] = []) {
@@ -45,26 +47,22 @@ describe('from the chosen side nothing hides', () => {
         position[2] + ahead * (half.z - BLOCK.radius),
       ]);
       const seen = lookAt(clip({ pieces: [0] }), [block]);
-      // Just above the spot, where the wall and the piece go apart.
-      const point = add(seen.touch.at, [-0.004 * right, BLOCK.height, -0.004 * ahead]);
+      // Just above the piece, where the wall and the piece go apart.
+      const point = add(seen.touch.at, [-0.004 * right, ABOVE, -0.004 * ahead]);
       expect(seen.hides(point), `container ${i}`).toEqual([]);
       expect(seen.skins.isFree(seen.position)).toBe(true);
     }
   });
 
-  test('the spot where a robot stands in the way of the usual view', () => {
-    const spot = CONTAINER_SPOTS[1]!.position;
-    const block = piece('block', [
-      spot[0],
-      CONTAINER.floor + BLOCK.height / 2,
-      spot[2] - insideHalf(CONTAINER.floor).z + BLOCK.radius,
-    ]);
-    const made = clip({ pieces: [0] });
-    const robot = { x: spot[0], z: spot[2] + 0.36, heading: Math.PI / 2 };
-    const [alone, crowded] = [lookAt(made, [block]), lookAt(made, [block], [robot])];
-    const point = add(crowded.touch.at, [0, BLOCK.height, 0.004]);
-    expect(crowded.hides(point)).toEqual([]);
-    expect(crowded.angle).not.toEqual(alone.angle);
+  test('a piece on the floor behind a robot', () => {
+    const made = clip({ rule: 'P-LOOSE', pieces: [0] });
+    const block = piece('block', [0.5, BLOCK.height / 2, -0.4]);
+    const robot = { x: 0.5, z: 0, heading: Math.PI / 2 };
+    const [alone, behind] = [lookAt(made, [block]), lookAt(made, [block], [robot])];
+    const point = add(behind.touch.at, [0, ABOVE, 0]);
+    expect(alone.hides(point)).toEqual([]);
+    expect(behind.hides(point)).toEqual([]);
+    expect(behind.angle).not.toEqual(alone.angle);
   });
 });
 

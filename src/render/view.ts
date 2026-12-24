@@ -278,8 +278,9 @@ export class View implements GameView {
     if (!this.match || this.idle) return;
     this.isReplay = true;
     this.isCut = false;
-    if (camera !== 'spot') this.cameraman.choose(camera);
-    else if (this.closeUp) this.cameraman.lookAt(this.closeUp, false);
+    const isFree = (point: Vec3): boolean => this.skins.isFree(point);
+    if (camera !== 'spot') this.cameraman.choose(camera, isFree);
+    else if (this.closeUp) this.cameraman.lookAt(this.closeUp, false, isFree);
   }
 
   walk(walk: SpotWalk): void {

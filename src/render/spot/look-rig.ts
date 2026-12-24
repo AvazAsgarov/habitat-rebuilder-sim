@@ -4,10 +4,11 @@ import { degrees } from '../../spec/units';
 import type { CameraPose, Rig, Subject } from '../cameras';
 import { Follow } from '../follow';
 import { HAND } from '../free-camera';
-import { DRAG, LOWEST, placeOn, STEEPEST } from '../orbit';
+import { DRAG, LOWEST, STEEPEST } from '../orbit';
 import type { Edges, SpotWalk } from '../types';
 import type { Angle } from './angle';
 import type { Skins } from './skins';
+import { WayRound } from './way-round';
 
 export const FOV = degrees(34);
 /** Metres. */
@@ -38,7 +39,7 @@ export class LookRig implements Rig {
   private walking = STANDS;
   private readonly eases = [new Follow(HAND), new Follow(HAND), new Follow(HAND)] as const;
   private readonly distance = new Follow(0.25);
-  private shown: Vec3 | null = null;
+  private readonly way: WayRound;
 
   constructor(
     private readonly middle: Vec3,
@@ -48,6 +49,7 @@ export class LookRig implements Rig {
     private readonly skins: () => Skins,
   ) {
     ({ azimuth: this.azimuth, elevation: this.elevation } = angle);
+    this.way = new WayRound(middle);
   }
 
   /** Shares of the height of the picture, to the right and down. */
@@ -83,19 +85,14 @@ export class LookRig implements Rig {
       Math.max(1, FARTHEST / base),
     );
     const [turned, raised, near] = this.eases;
-    const target = [...this.middle] as CameraPose['target'];
-    const { position: wanted } = placeOn({
-      target,
+    const goal = {
       distance: base * near.update(this.near, dt),
       azimuth: turned.update(this.azimuth, dt),
       elevation: raised.update(this.elevation, dt),
-    });
-    const skins = this.skins();
-    const position = this.shown ? skins.walk(this.shown, wanted, dt) : skins.outside(wanted);
-    this.shown = position;
+    };
     return {
-      position: [...position],
-      target,
+      position: [...this.way.update(goal, this.skins(), dt)],
+      target: [...this.middle],
       fov: FOV,
       up: [0, 1, 0],
       shift: [covered.left - covered.right, covered.bottom - covered.top],

@@ -1,20 +1,15 @@
 /** Everything that a camera close to the ground must not go into: robots, containers, pieces. */
 import { Box3, Matrix4, Quaternion, Vector3 } from 'three';
 import type { RobotDefinition } from '../../robots/types';
-import { add, length, scale, sub, type Vec3 } from '../../shared/math';
+import type { Vec3 } from '../../shared/math';
 import type { SceneFrame } from '../../sim/types';
 import { BUMPER, CONTAINER, CONTAINER_SPOTS, FIELD_SIZE } from '../../spec/field';
 import { pieceHeight, pieceRadius, type PieceKind } from '../../spec/pieces';
-import { liftOver } from '../cameras';
+import { depthOf } from '../cameras';
 import { Outline } from '../outline';
 
 /** Metres between the camera and a thing: from closer by the picture would cut it open. */
 export const AIR = 0.07;
-/** The camera goes round an obstacle in steps of this length, in metres: far less than a robot. */
-const STEP = 0.03;
-/** And no faster than this, in metres a second, however fast the hand is. */
-const DETOUR = 3;
-const MOST_STEPS = 12;
 
 const boxAround = (from: Vec3, to: Vec3): Outline => {
   const outline = new Outline(AIR);
@@ -89,46 +84,9 @@ export class Skins {
   /** @param moving Robots and pieces, as they are in the picture now. */
   constructor(private readonly moving: readonly Outline[] = []) {}
 
-  /** The point itself, or a place near it where a camera has room. */
-  outside(point: Vec3): Vec3 {
-    let at = point;
-    // Out of one thing may be into the next, and the floor is below all of them.
-    for (let round = 0; round < 4; round++) {
-      const before = at;
-      for (const skin of this.all) at = skin.outside(at);
-      at = liftOver([...at]);
-      if (length(sub(at, before)) < 1e-6) break;
-    }
-    return at;
-  }
-
+  /** Is there room for a camera? */
   isFree(point: Vec3): boolean {
-    return length(sub(this.outside(point), point)) < 1e-4;
-  }
-
-  /** The way from one free place towards another point, round whatever stands between them. */
-  walk(from: Vec3, to: Vec3, seconds: number): Vec3 {
-    const way = sub(to, from);
-    const far = length(way);
-    if (far < 1e-9 || (this.isFree(to) && !this.isBetween(from, scale(way, 1 / far), far))) {
-      return this.outside(to);
-    }
-    const steps = Math.min(MOST_STEPS, Math.max(1, Math.ceil((DETOUR * seconds) / STEP)));
-    let at = this.outside(from);
-    for (let i = 0; i < steps; i++) {
-      const rest = sub(to, at);
-      const left = length(rest);
-      if (left < 1e-6) break;
-      at = this.outside(add(at, scale(rest, Math.min(1, STEP / left))));
-    }
-    return at;
-  }
-
-  private isBetween(from: Vec3, way: Vec3, far: number): boolean {
-    return this.all.some((skin) => skin.isInWay(from, way, far));
-  }
-
-  private get all(): readonly Outline[] {
-    return [...this.moving, ...FIXED];
+    if (depthOf([...point]) > 0) return false;
+    return [this.moving, FIXED].every((skins) => skins.every((skin) => !skin.contains(point)));
   }
 }

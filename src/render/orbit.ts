@@ -70,9 +70,11 @@ export class Walk implements Rig {
   private seconds = 0;
   private age = 0;
 
+  /** @param isFree Is there room for a camera? If not everywhere on the way, the walk is a cut. */
   constructor(
     private from: Rig,
     readonly to: Rig,
+    private readonly isFree?: (point: Vec3) => boolean,
   ) {}
 
   update(subject: Subject, dt: number): CameraPose {
@@ -82,40 +84,50 @@ export class Walk implements Rig {
     const ahead = b.azimuth - a.azimuth;
     if (this.turned === null) {
       this.turned = wrapAngle(ahead);
-      this.seconds = secondsFor(a, b);
+      const { turned, isFree } = this;
+      const isClear = !isFree || SAMPLES.every((t) => isFree(poseOn(from, to, turned, t).position));
+      this.seconds = isClear ? secondsFor(a, b) : 0;
     }
     this.turned += wrapAngle(ahead - this.turned);
     this.age += dt;
     if (this.isOver) return to;
-    const t = easeInOut(this.age / this.seconds);
-    // Even steps for the eye: from 4 m to 2 m looks like as much as from 1 m to 0.5 m.
-    const distance = a.distance * (b.distance / a.distance) ** t;
-    // While the camera comes nearer, what it is going to look at must not leave the picture.
-    const isNearer = Math.abs(Math.log(b.distance / a.distance)) > 0.01;
-    const s = isNearer ? (distance - a.distance) / (b.distance - a.distance) : t;
-    const target: CameraPose['target'] = [
-      mix(a.target[0], b.target[0], s),
-      mix(a.target[1], b.target[1], s),
-      mix(a.target[2], b.target[2], s),
-    ];
-    const { position, up } = placeOn({
-      target,
-      distance,
-      azimuth: a.azimuth + this.turned * t,
-      elevation: mix(a.elevation, b.elevation, t),
-    });
-    return {
-      position: liftOver(position, mix(depthOf(from.position), depthOf(to.position), t)),
-      target,
-      fov: mix(from.fov, to.fov, t),
-      up,
-      shift: [mix(from.shift[0], to.shift[0], t), mix(from.shift[1], to.shift[1], t)],
-    };
+    return poseOn(from, to, this.turned, easeInOut(this.age / this.seconds));
   }
 
   get isOver(): boolean {
     return this.turned !== null && this.age >= this.seconds;
   }
+}
+
+/** Places on the way that are looked at before the camera goes. */
+const SAMPLES = Array.from({ length: 24 }, (_, i) => (i + 1) / 25);
+
+/** A picture on the way between two others, from 0 to 1. `turned` is the way round in radians. */
+function poseOn(from: CameraPose, to: CameraPose, turned: number, t: number): CameraPose {
+  const [a, b] = [orbitOf(lookPast(from, to.target)), orbitOf(to)];
+  // Even steps for the eye: from 4 m to 2 m looks like as much as from 1 m to 0.5 m.
+  const distance = a.distance * (b.distance / a.distance) ** t;
+  // While the camera comes nearer, what it is going to look at must not leave the picture.
+  const isNearer = Math.abs(Math.log(b.distance / a.distance)) > 0.01;
+  const s = isNearer ? (distance - a.distance) / (b.distance - a.distance) : t;
+  const target: CameraPose['target'] = [
+    mix(a.target[0], b.target[0], s),
+    mix(a.target[1], b.target[1], s),
+    mix(a.target[2], b.target[2], s),
+  ];
+  const { position, up } = placeOn({
+    target,
+    distance,
+    azimuth: a.azimuth + turned * t,
+    elevation: mix(a.elevation, b.elevation, t),
+  });
+  return {
+    position: liftOver(position, mix(depthOf(from.position), depthOf(to.position), t)),
+    target,
+    fov: mix(from.fov, to.fov, t),
+    up,
+    shift: [mix(from.shift[0], to.shift[0], t), mix(from.shift[1], to.shift[1], t)],
+  };
 }
 
 /** At the end of a walk, the camera that it went to. */
