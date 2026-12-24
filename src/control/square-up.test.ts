@@ -47,9 +47,9 @@ test.each(cases)('$name crosses at $pace pace, $slant degrees askew', async (opt
 test('a robot along the bumper turns first and drives then, but the player decides', async () => {
   const pose = { x: -1, z: BUMPER.centerZ, heading: degrees(20) };
   const { world, order } = await place(ROBOTS[0]!, 'calm', pose);
+  expect(order().turn).toBe(0);
   expect(order('forward')).toMatchObject({ forward: 0, turn: 0.35 });
   expect(order('forward', 'right').turn).toBeLessThan(0);
-  expect(order().turn).toBe(0);
   world.dispose();
 });
 
