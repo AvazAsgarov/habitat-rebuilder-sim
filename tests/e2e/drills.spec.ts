@@ -205,6 +205,14 @@ test('the result says what to try next, with every button in view', async ({ pag
   }
 });
 
+test('a long time leaves room for its unit', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 633 });
+  const say = await play(page, 'nursery-rush');
+  await say({ result: finished({ value: 107.34, stars: 0, because: 'First!' }) });
+  await expect(resultPage(page).getByText('107.34')).toBeVisible();
+  await expect(resultPage(page).getByText('seconds', { exact: true })).toBeInViewport({ ratio: 1 });
+});
+
 test('a run that does not count says why, and keeps the best one', async ({ page }) => {
   const say = await play(page);
   await say({ status: { drill: { ...running, value: null, task: 'You lost a cone.' } } });
