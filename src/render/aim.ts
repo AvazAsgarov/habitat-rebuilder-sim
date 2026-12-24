@@ -1,6 +1,6 @@
 /**
- * Shows where a piece will land: a thin ring on the surface below the claw and a fine line down to
- * it. Light core, dark edge, so it can be seen on foam, plastic, rubber and mat alike.
+ * Shows where the hand will come down: a thin ring on the surface there and a fine line along its
+ * way. Light core, dark edge, so it can be seen on foam, plastic, rubber and mat alike.
  */
 import {
   AlwaysDepth,
@@ -13,6 +13,7 @@ import {
   Vector2,
   Vector3,
 } from 'three';
+import type { Vec3 } from '../shared/math';
 
 const RING_VERTEX = /* glsl */ `
   varying vec2 vPoint;
@@ -38,11 +39,30 @@ const RING_FRAGMENT = /* glsl */ `
     gl_FragColor = vec4( color, alpha * strength );
   }`;
 
+/** Pieces of the line, so that it can follow the bend of the way down. */
+const SEGMENTS = 16;
+
+export interface Aim {
+  /** Lower end of the hand, or of the piece it holds, now. */
+  readonly from: Vec3;
+  /** The same point halfway down. */
+  readonly middle: Vec3;
+  /** Where it arrives, on top of what lies there. */
+  readonly to: Vec3;
+  readonly ring: {
+    readonly radius: number;
+    readonly height: number;
+    /** Rise of the ground per metre along z. */
+    readonly slope: number;
+  };
+}
+
 export class AimGuide {
   readonly group = new Group();
   private readonly size = { value: new Vector2(1, 1) };
   private readonly radius = { value: 0.03 };
   private readonly from = { value: new Vector3() };
+  private readonly bend = { value: new Vector3() };
   private readonly to = { value: new Vector3() };
   private readonly clear = { value: 1 };
   private readonly faint = { value: 0 };
@@ -65,30 +85,39 @@ export class AimGuide {
     // Faint where a bin wall or the claw hides it, so that it never disappears.
     this.ghost = new Mesh(plane, ringMaterial(this.faint, true));
     const strip = new BufferGeometry();
-    strip.setAttribute(
-      'position',
-      new Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3),
-    );
-    strip.setIndex([0, 1, 2, 0, 2, 3]);
+    const corners = Array.from({ length: SEGMENTS + 1 }, (_, i) => [
+      ...[-1, i / SEGMENTS, 0],
+      ...[1, i / SEGMENTS, 0],
+    ]).flat();
+    const faces = Array.from({ length: SEGMENTS }, (_, i) =>
+      [0, 1, 3, 0, 3, 2].map((corner) => 2 * i + corner),
+    ).flat();
+    strip.setAttribute('position', new Float32BufferAttribute(corners, 3));
+    strip.setIndex(faces);
     this.line = new Mesh(
       strip,
       new ShaderMaterial({
-        uniforms: { from: this.from, to: this.to, size: this.size },
+        uniforms: { from: this.from, bend: this.bend, to: this.to, size: this.size },
         transparent: true,
         depthWrite: false,
         side: 2,
         vertexShader: /* glsl */ `
           uniform vec3 from;
+          uniform vec3 bend;
           uniform vec3 to;
           uniform vec2 size;
           varying float vSide;
           varying float vAlong;
+          vec4 way( float t ) {
+            vec3 point = mix( mix( from, bend, t ), mix( bend, to, t ), t );
+            return projectionMatrix * viewMatrix * vec4( point, 1.0 );
+          }
           void main() {
-            vec4 a = projectionMatrix * viewMatrix * vec4( from, 1.0 );
-            vec4 b = projectionMatrix * viewMatrix * vec4( to, 1.0 );
+            vec4 p = way( position.y );
+            vec4 a = way( position.y - 0.02 );
+            vec4 b = way( position.y + 0.02 );
             vec2 along = ( b.xy / b.w - a.xy / a.w ) * size;
             vec2 across = length( along ) > 0.001 ? normalize( vec2( - along.y, along.x ) ) : vec2( 1.0, 0.0 );
-            vec4 p = mix( a, b, position.y );
             // Four pixels wide including the soft dark edge.
             p.xy += across * position.x * 4.0 / size * p.w;
             vSide = position.x;
@@ -120,19 +149,22 @@ export class AimGuide {
     this.size.value.set(width, height);
   }
 
-  /** `slope` is the rise per metre along z, `from` the lower end of the claw or of the piece it holds. */
-  place(x: number, z: number, height: number, slope: number, from: number, radius: number): void {
-    const y = height + 0.0012;
-    this.ring.position.set(x, y, z);
-    this.ghost.position.set(x, y, z);
-    this.ring.rotation.x = this.ghost.rotation.x = -Math.atan(slope);
-    this.radius.value += (radius - this.radius.value) * 0.25;
-    this.from.value.set(x, from, z);
-    this.to.value.set(x, y, z);
-    // The last centimetre needs no guide: the piece itself hides the ring.
-    const open = Math.min(1, Math.max(0, (from - height - 0.004) / 0.02));
+  place({ from, middle, to, ring }: Aim): void {
+    const y = ring.height + 0.0012;
+    for (const mesh of [this.ring, this.ghost]) {
+      mesh.position.set(to[0], y, to[2]);
+      mesh.rotation.x = -Math.atan(ring.slope);
+    }
+    this.radius.value += (ring.radius - this.radius.value) * 0.25;
+    this.from.value.set(...from);
+    this.to.value.set(...to);
+    // The control point with which the curve runs through the middle.
+    this.bend.value.set(...middle).multiplyScalar(2);
+    this.bend.value.addScaledVector(this.from.value, -0.5).addScaledVector(this.to.value, -0.5);
+    // The last centimetre needs no guide: the hand itself hides the ring.
+    const open = Math.min(1, Math.max(0, (from[1] - to[1] - 0.004) / 0.02));
     this.clear.value = 0.95 * open;
-    this.faint.value = 0.2 * open;
+    this.faint.value = 0.5 * open;
     this.line.visible = open > 0;
   }
 
