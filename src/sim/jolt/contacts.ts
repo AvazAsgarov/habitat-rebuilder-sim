@@ -213,7 +213,8 @@ export class ContactWatcher {
    * takes in less of a push than the robot gets back. Against the floor that does not matter. A piece
    * between two parts of a robot would drive that robot across the field, so there it keeps its mass.
    * If a claw presses a piece down and also closes around it, the piece counts the same for the whole
-   * claw. With 0.25 kg above and 2 g at the sides, the arm once jumped up at 4 m/s.
+   * claw. With 0.25 kg above and 2 g at the sides, the arm once jumped up at 4 m/s. Rollers have to
+   * pull the piece up, and so heavy a piece would not move.
    *
    * Nothing sinks into the floor from a level push, so there a piece counts less and brakes the robot
    * less. Squeezed from two opposite sides it counts the same on both, whatever their direction.
@@ -221,8 +222,9 @@ export class ContactWatcher {
   private lightness(body: SimBody, other: SimBody, above: number): number {
     if (!isPiece(body) || other.pressedMass === undefined) return 1;
     const isUnder = above > PRESSING_DOWN;
-    if (isUnder && isMechanism(other)) this.pressed.add(body.index);
-    const isHeldDown = isMechanism(other) && this.pressedBefore.has(body.index);
+    const holds = isMechanism(other) && !other.rolls;
+    if (isUnder && holds) this.pressed.add(body.index);
+    const isHeldDown = holds && this.pressedBefore.has(body.index);
     const isPressed = (isUnder || isHeldDown) && this.onFloor.has(body);
     const isLoose = !isMechanism(other) && !this.inClaw.get(other.layer)?.has(body);
     if (!isPressed && !isLoose) return 1;
