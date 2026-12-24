@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { RuleEvent } from '../../rules/types';
 import { scene, type RobotOptions, type Scene } from '../../rules/testing/scene';
+import type { Breakable } from '../../sim/types';
 import { toWorld, type Team } from '../../spec/field';
 import type { SessionOptions } from '../types';
 import { courseOf } from './course';
@@ -208,6 +209,18 @@ describe('a run that does not count', () => {
   test('a rescue', () => {
     const run = new Run(START).drive(1, AHEAD).show(robotAt(AHEAD, { rescueIn: 3 }));
     expect(outcomeOf(run)).toEqual({ value: null, because: 'The robot had to be lifted out.' });
+  });
+
+  test('a chain that jumps off in a crash, but not a hard hit without harm', () => {
+    const run = (broken: readonly Breakable[]) => {
+      const damage = { hardHits: 1, broken, worn: broken, hitAgo: 0 };
+      return new Run(START).drive(1, AHEAD).show(robotAt(AHEAD, { damage }));
+    };
+    expect(outcomeOf(run([]))).toBeNull();
+    expect(outcomeOf(run(['left-chain']))).toEqual({
+      value: null,
+      because: 'The left chain came off: this run does not count.',
+    });
   });
 
   test('the end of the clock', () => {

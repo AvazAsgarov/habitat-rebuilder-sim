@@ -1,9 +1,10 @@
-/** Whoever drives well never sees a breakdown, in a whole match with every robot. */
+/** Whoever drives well never sees a breakdown, in a whole match and in every drill. */
 import { expect, test } from 'vitest';
 import { Autopilot, EXPERT, LEARNER } from '../control/autopilot';
 import { getRobot, ROBOTS } from '../robots';
 import { MATCH_SECONDS } from '../spec/rules';
-import { playDrill } from './testing/play-drill';
+import { PILOTS } from './testing/pilots';
+import { drillOptions, playDrill } from './testing/play-drill';
 import type { SessionOptions } from './types';
 
 const drivers = { expert: EXPERT, learner: LEARNER } as const;
@@ -27,6 +28,20 @@ test.each(matches)(
     const pilot = new Autopilot(getRobot(id), options.team, skill);
     const { damage, score } = await playDrill(options, pilot);
     expect(score.trees).toBeGreaterThan(1);
+    expect(damage).toEqual({ hardHits: 0, worn: [] });
+  },
+  120_000,
+);
+
+const drills = Object.keys(PILOTS).flatMap((modeId) =>
+  ROBOTS.map(({ id, name }) => ({ modeId, id, name })),
+);
+
+test.each(drills)(
+  '$name survives the drill $modeId at full speed',
+  async ({ modeId, id }) => {
+    const options = drillOptions({ modeId, robotId: id, seed: 1, pace: 'full', breakdowns: true });
+    const { damage } = await playDrill(options, PILOTS[modeId]!(options, LEARNER));
     expect(damage).toEqual({ hardHits: 0, worn: [] });
   },
   120_000,

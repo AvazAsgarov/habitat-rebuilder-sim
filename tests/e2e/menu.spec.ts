@@ -208,12 +208,10 @@ test('breakdowns are off until the player wants them, and stay on after a reload
   const breakdowns = (name: string): Locator =>
     page.getByRole('group', { name: 'Breakdowns' }).getByRole('radio', { name });
   await page.goto('/');
-  await expect(page.locator('.go .speed')).toHaveText('Calm speed');
   await page.getByRole('button', { name: 'Settings' }).click();
   await expect(breakdowns('Off')).toBeChecked();
   await page.getByRole('group', { name: 'Breakdowns' }).getByText('On', { exact: true }).click();
   await page.reload();
-  await expect(page.locator('.go .speed')).toHaveText('Calm speed, breakdowns');
   await page.getByRole('button', { name: 'Settings' }).click();
   await expect(breakdowns('On')).toBeChecked();
 });

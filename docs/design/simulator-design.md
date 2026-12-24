@@ -162,7 +162,7 @@ A learning path ties them together: each skill has a target, and results stay in
 
 ### Drills
 
-A drill has one number that can get better. It ends as soon as that number is final or can no longer be reached, says why in one sentence, and never leaves a student waiting for a piece that no robot can pick up.
+A drill has one number that can get better. It ends as soon as that number is final or can no longer be reached, says why in one sentence, and never leaves a student waiting for a piece that no robot can pick up. With the setting "Breakdowns" it also ends when a crash breaks something: such a run does not count, in any drill.
 
 **Precision** measures the smallest room that any piece of the new tree had, when it came to rest, to a wall or to the tree that stood there before.
 

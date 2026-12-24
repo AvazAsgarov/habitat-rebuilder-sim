@@ -12,6 +12,7 @@ import type { PieceState, WorldState } from '../../sim/types';
 import type { FloorRect } from '../../spec/field';
 import { BLOCK } from '../../spec/pieces';
 import type { DrillJudge, DrillOutcome, DrillStatus, Mark } from '../drill';
+import { breakOf } from '../foul';
 import { outOfPlay } from '../out-of-play';
 import { RestingPieces } from '../resting-pieces';
 import type { SessionOptions } from '../types';
@@ -49,7 +50,11 @@ export class PrecisionJudge implements DrillJudge {
     const arrived = this.resting.update(state, (id) =>
       this.grasped.has(id) ? 'held' : touched.has(id) ? 'touched' : 'free',
     );
-    this.outcome ??= this.measure(view, arrived) ?? this.problem(view) ?? this.success(view);
+    this.outcome ??=
+      this.breakdown(state) ??
+      this.measure(view, arrived) ??
+      this.problem(view) ??
+      this.success(view);
   }
 
   finish(state: WorldState): DrillOutcome {
@@ -80,6 +85,11 @@ export class PrecisionJudge implements DrillJudge {
     this.view = new StateView(state);
     this.grasped = graspedBy(this.view, this.options.team);
     return this.view;
+  }
+
+  private breakdown({ robots }: WorldState): DrillOutcome | null {
+    const because = breakOf(robots.find(({ team }) => team === this.options.team)!);
+    return because ? { value: null, because } : null;
   }
 
   /** The tree is finished as soon as every piece of it has come to rest. */
