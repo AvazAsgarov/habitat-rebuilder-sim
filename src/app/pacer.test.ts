@@ -59,6 +59,22 @@ test.each([4, 7, 8, 8.5, 9, 10, 12, 16, 25])(
   },
 );
 
+test('a computer around the limit is not called slow and quick in turn', () => {
+  const pacer = new Pacer(120);
+  let now = 0;
+  const seen: boolean[] = [];
+  // Every input comes after a gap of which the pacer catches up only a tenth of a second.
+  const play = (gapMs: number, times: number): void => {
+    for (let i = 0; i < times; i++) pacer.took(pacer.due((now += gapMs)), 1);
+    seen.push(pacer.isSlow);
+  };
+  play(100, 50);
+  play(120, 50);
+  for (let i = 0; i < 4; i++) play(106, 50);
+  play(100, 50);
+  expect(seen).toEqual([false, true, true, true, true, true, false]);
+});
+
 test('one hiccup does not make a computer slow, and is caught up in small portions', () => {
   const pacer = new Pacer(120);
   let steps = 0;

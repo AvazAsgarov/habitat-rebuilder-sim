@@ -2,8 +2,10 @@
 const PORTION_MS = 1000 / 30;
 /** Newer measurements of the cost of a step count this much. */
 const NEWEST = 0.2;
-/** How much of the time has to be lost before the match runs slowly, and for how long. */
+/** The match runs slowly when it loses this share of the time, measured over some seconds. */
 const SLOW_SHARE = 0.1;
+/** It does until it loses less than this, so that a note about it does not come and go. */
+const QUICK_SHARE = 0.03;
 const SLOW_SECONDS = 2;
 
 /**
@@ -71,7 +73,7 @@ export class Pacer {
     this.watched += elapsed;
     this.lost += lost;
     if (this.watched < SLOW_SECONDS) return;
-    this.isSlow = this.lost > this.watched * SLOW_SHARE;
+    this.isSlow = this.lost > this.watched * (this.isSlow ? QUICK_SHARE : SLOW_SHARE);
     this.watched = 0;
     this.lost = 0;
   }
