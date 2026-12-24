@@ -13,16 +13,14 @@ import type { Keys, Player } from '../autopilot/player';
 import { beside, canBeTaken, inHand, looseOnOwnSide } from '../autopilot/sight';
 import { firstPose, takeOne } from '../autopilot/trips';
 import type { Vec2 } from '../../shared/math';
-import type { Caution } from './caution';
+import type { Escape } from './escape';
+import type { Guard } from './guard';
 import { openJobs, type Job } from './jobs';
 import { freeSpots, MISSED, piecesWorthTaking } from './pieces';
 import { decide, MANY, nextKind } from './plan';
-import { gapToRival } from './rival';
-import type { SkillLevel } from './skills';
 import { canTopOut, setDownOn, takeWith, type Stack } from './stacks';
-import { Survey } from './survey';
-import type { Trouble, TroubleWatch } from './trouble';
-import { wayAside, wayToGoal, type Goal } from './ways';
+import type { Trouble } from './trouble';
+import { wayToGoal, type Goal } from './ways';
 
 /** How a move ended when it did not work. */
 type Failure = Trouble | 'gone' | 'late' | 'no way';
@@ -51,26 +49,6 @@ const LONGEST_WAIT = 1.2;
 const DAMAGE = 12;
 /** After this many times without a way it rocks back and forth instead. */
 const HOPELESS = 6;
-/** Seconds that it waits aside to let the other robot pass. */
-const LET_PASS = 0.6;
-/** Closer than this it is in the way of the other robot. */
-const IN_THE_WAY = 0.15;
-/** Seconds of trying to get free, one movement after the other. */
-const ATTEMPT = 0.8;
-/** It is free when it has got this far, in metres. */
-const FREE = 0.08;
-const WRIGGLE = [
-  ['back'],
-  ['forward'],
-  ['back', 'left'],
-  ['forward', 'right'],
-  ['back', 'right'],
-  ['forward', 'left'],
-] as const;
-/** With less time left a rescue is not worth its price. */
-const LAST_RESCUE = 25;
-/** Seconds until the next one. A robot that is caught again and again saves its points. */
-const NEXT_RESCUE = 60;
 
 /** What moves took the last times, in seconds. */
 class Pace {
@@ -93,31 +71,30 @@ export class Play {
   private readonly missed = new Set<number>();
   /** Places in the containers that it could not reach since the last success. */
   private readonly unreached = new Set<number>();
-  /** How often in a row it has not found a way, and how often it could not get off another robot. */
+  /** How often in a row it has not found a way. */
   private noWay = 0;
-  private pinned = 0;
-  private rescuedAt = -Infinity;
 
   constructor(
     private readonly player: Player,
-    private readonly skill: SkillLevel,
-    private readonly caution: Caution,
-    private readonly watch: TroubleWatch,
+    private readonly guard: Guard,
+    private readonly escape: Escape,
   ) {}
 
   *match(): Keys {
-    const { player } = this;
+    const { player, escape, guard } = this;
     // A bot that takes over in the middle of a match may already have something in its hand.
     if (player.own.gripClosed) yield* player.press('grip');
     yield* pressAll(player, ['carry']);
     for (;;) {
       const { tick } = player.state;
       const failure = yield* this.move();
-      this.caution.blockedSince = null;
+      guard.next();
       this.noWay = failure === 'no way' ? this.noWay + 1 : failure === null ? 0 : this.noWay;
-      if (failure === 'pushed') yield* this.stepAside();
-      else if (failure === 'stuck' || this.noWay > HOPELESS) yield* this.getFree();
-      else if (failure === 'no way' || failure === 'late') yield* this.wait();
+      if (failure === 'pushed') yield* escape.stepAside();
+      else if (failure === 'stuck' || this.noWay > HOPELESS) {
+        this.noWay = 0;
+        yield* escape.getFree();
+      } else if (failure === 'no way' || failure === 'late') yield* this.wait();
       // Whatever goes wrong, every round of this loop has to take time.
       if (player.state.tick === tick) yield* player.hold();
     }
@@ -199,8 +176,8 @@ export class Play {
       return own.length > 0 ? 'gone' : 'no way';
     }
     const { piece } = way.goal.pick!;
-    const isGone = this.later(() => !this.isStillThere(piece));
-    const failure = yield* this.unless(this.approach(way.legs, piece, reach), () =>
+    const isGone = this.guard.later(() => !this.isStillThere(piece));
+    const failure = yield* this.guard.unless(this.approach(way.legs, piece, reach), () =>
       isGone() ? 'gone' : null,
     );
     if (typeof failure === 'string') return failure;
@@ -233,7 +210,7 @@ export class Play {
     const way = yield* wayToGoal(player, goals, this.damage);
     if (!way) return 'no way';
     const isLate = () => (this.timeLeft < SETTING_DOWN ? 'late' : null);
-    const arrival = yield* this.unless(this.bring(way.legs, way.goal.spot, reach), isLate);
+    const arrival = yield* this.guard.unless(this.bring(way.legs, way.goal.spot, reach), isLate);
     if (typeof arrival === 'string') return arrival;
     if (this.load().length < load.length) return null;
     if (!arrival) {
@@ -264,7 +241,8 @@ export class Play {
     const goals = freeSpots(player).map((spot): Goal => ({ spot, reach, extra: 0, pick }));
     const way = yield* wayToGoal(player, goals, this.damage);
     if (!way) return 'no way';
-    const arrival = yield* this.unless(this.bring(way.legs, way.goal.spot, reach), () => null);
+    const job = this.bring(way.legs, way.goal.spot, reach);
+    const arrival = yield* this.guard.unless<boolean, never>(job, () => null);
     if (typeof arrival === 'string') return arrival;
     if (arrival) yield* pressAll(player, [pose, 'grip', 'carry']);
     return null;
@@ -272,95 +250,16 @@ export class Play {
 
   /** Nothing can be done now. It waits, but away from its trees and from the other robot. */
   private *wait(): Keys {
-    if (this.player.own.toolPoint[2] < AT_TREES) yield* backOff(this.player, AWAY);
-    yield* this.player.wait(Math.min(LONGEST_WAIT, LOOK_AGAIN * (1 + this.noWay)));
-    const isOut = new Survey(this.player).mayTrespass;
-    if (isOut || gapToRival(this.player) < IN_THE_WAY) yield* this.stepAside();
-  }
-
-  /** Makes room for the other robot and lets it pass. */
-  private *stepAside(): Keys {
-    const { player, watch } = this;
-    const { x, z } = player.stand;
-    const way = yield* wayAside(player);
-    watch.reset();
-    if (way) yield* this.unless(follow(player, way), () => null, isInTheWay);
-    const isFree = Math.hypot(player.stand.x - x, player.stand.z - z) > FREE;
-    this.pinned = isFree ? 0 : this.pinned + 1;
-    if (this.pinned > HOPELESS) yield* this.callForHelp();
-    else yield* player.wait(LET_PASS);
-  }
-
-  /** Rocks back and forth, and asks for help when that does not work. */
-  private *getFree(): Keys {
-    const { player, watch } = this;
-    const start = player.stand;
-    this.noWay = 0;
-    for (const keys of WRIGGLE) {
-      const end = player.time + ATTEMPT;
-      while (player.time < end) yield* player.hold(...keys);
-      if (Math.hypot(player.stand.x - start.x, player.stand.z - start.z) > FREE) {
-        yield* player.wait(LOOK_AGAIN);
-        watch.reset();
-        return;
-      }
-    }
-    watch.reset();
-    yield* this.callForHelp();
-  }
-
-  /** The team lifts the robot free, for the price of a rescue. */
-  private *callForHelp(): Keys {
-    const { player } = this;
-    this.pinned = 0;
-    const isTooSoon = player.time - this.rescuedAt < NEXT_RESCUE;
-    if (this.timeLeft < LAST_RESCUE || isTooSoon) return yield* player.wait(LET_PASS);
-    this.rescuedAt = player.time;
-    yield* player.rescue();
+    const { player, escape } = this;
+    if (player.own.toolPoint[2] < AT_TREES) yield* backOff(player, AWAY);
+    yield* player.wait(Math.min(LONGEST_WAIT, LOOK_AGAIN * (1 + this.noWay)));
+    if (escape.isInTheWay) yield* escape.stepAside();
   }
 
   private isStillThere({ id, position }: PieceState): boolean {
     const now = this.player.state.pieces[id]!;
     return canBeTaken(now) && beside(now, position[0], position[2]) < MOVED;
   }
-
-  /** True once something has been so for as long as this driver needs to notice it. */
-  private later(isSo: () => boolean): () => boolean {
-    let since: number | null = null;
-    return () => {
-      if (!isSo()) since = null;
-      else since ??= this.player.time;
-      return since !== null && this.player.time - since > this.skill.notices;
-    };
-  }
-
-  /** Does a job until it is done, or until something makes it pointless. */
-  private *unless<Result>(
-    job: Keys<Result>,
-    stop: () => Failure | null,
-    matters: (trouble: Trouble) => boolean = () => true,
-  ): Keys<Result | Failure> {
-    for (;;) {
-      const trouble = this.trouble();
-      if (trouble && matters(trouble)) return trouble;
-      const failure = stop();
-      if (failure) return failure;
-      const step = job.next();
-      if (step.done) return step.value;
-      yield step.value;
-    }
-  }
-
-  private trouble(): Trouble | null {
-    const { caution, watch, player, skill } = this;
-    const { blockedSince } = caution;
-    if (blockedSince !== null && player.time - blockedSince > skill.notices) return 'blocked';
-    if (watch.isStuck) return 'stuck';
-    return watch.isPushed ? 'pushed' : null;
-  }
 }
-
-/** A robot that drives away from another one may still touch it for a while. */
-const isInTheWay = (trouble: Trouble): boolean => trouble !== 'pushed';
 
 const spotOf = ({ position: [x, , z] }: PieceState): Vec2 => [x, z];

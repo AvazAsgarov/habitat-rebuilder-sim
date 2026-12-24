@@ -3,6 +3,8 @@ import { IDLE, type WorldState } from '../../sim/types';
 import { MATCH_SECONDS } from '../../spec/rules';
 import { Player, type Keys } from '../autopilot/player';
 import { Caution } from './caution';
+import { Escape } from './escape';
+import { Guard } from './guard';
 import { Play } from './play';
 import { SKILLS } from './skills';
 import { TroubleWatch } from './trouble';
@@ -13,7 +15,6 @@ export class BotDriver implements Bot {
   private readonly player: Player;
   private readonly caution: Caution;
   private readonly watch: TroubleWatch;
-  private readonly play: Play;
   private readonly run: Keys;
 
   constructor({ team, robotId, skill, seed }: BotOptions) {
@@ -23,8 +24,9 @@ export class BotDriver implements Bot {
     this.player = new Player(robot, team, { seed, aim, pause, care, seconds: MATCH_SECONDS });
     this.caution = new Caution(this.player, level.speed);
     this.watch = new TroubleWatch(this.player);
-    this.play = new Play(this.player, level, this.caution, this.watch);
-    this.run = this.play.match();
+    const guard = new Guard(this.player, level, this.caution, this.watch);
+    const escape = new Escape(this.player, guard);
+    this.run = new Play(this.player, guard, escape).match();
   }
 
   update(state: WorldState): BotOrder {
