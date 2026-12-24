@@ -2,13 +2,13 @@
 import type { Game } from './play';
 
 /** One robot from the start line for the loop in which all three build at the same time. */
-export const TUBE: Game = { robot: 'roller-tube', seed: 1, seek: { trees: 2, within: 43 } };
+export const TUBE: Game = { robot: 'roller-tube', seed: 2, seek: { trees: 2, within: 43 } };
 export const LIFTER: Game = { robot: 'tree-lifter', seed: 1, seek: { trees: 2, within: 43 } };
 export const CLASS_BOT: Game = { robot: 'class-bot-plus', seed: 1, seek: { trees: 1, within: 43 } };
 
 export const DUEL: Game = {
   robot: 'tree-lifter',
-  seed: 1,
+  seed: 2,
   seek: 'first trees together',
   foe: { robot: 'roller-tube', skill: 'champion' },
 };
@@ -19,7 +19,7 @@ export const DUEL: Game = {
  */
 export const MATCH: Game = {
   robot: 'roller-tube',
-  seed: 1,
+  seed: 3,
   trees: 6,
   seek: 'late win',
   foe: { robot: 'tree-lifter', skill: 'regular' },
@@ -31,7 +31,7 @@ export const MATCH: Game = {
  */
 export const LESSON: Game = {
   robot: 'class-bot-plus',
-  seed: 1,
+  seed: 2,
   pace: 'calm',
   skill: 'teacher',
   mode: 'free-practice',
