@@ -124,6 +124,22 @@ test('all stored matches can be seen, and deleting them asks first', async ({ pa
   await expect(page.getByText('No results yet.')).toBeFocused();
 });
 
+test('the help level sets the robot speed, and the player can change it', async ({ page }) => {
+  const speed = (name: string): Locator =>
+    page.getByRole('group', { name: 'Robot speed' }).getByRole('radio', { name });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(speed('Calm')).toBeChecked();
+  await page.keyboard.press('Escape');
+  await page.getByRole('group', { name: 'Help' }).getByText('Hard', { exact: true }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(speed('Normal')).toBeChecked();
+  await page.getByRole('group', { name: 'Robot speed' }).getByText('Full', { exact: true }).click();
+  await page.reload();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(speed('Full')).toBeChecked();
+});
+
 test('the mode is remembered after leaving a match and after a reload', async ({ page }) => {
   await page.goto('/');
   const solo = page.getByRole('radio', { name: 'Solo match' });

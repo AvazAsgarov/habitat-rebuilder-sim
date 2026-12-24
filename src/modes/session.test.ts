@@ -50,6 +50,18 @@ async function start(
   };
 }
 
+test('the player chooses the pace, also in the middle of a match', async () => {
+  const { session, world, keys, run } = await start({ modeId: 'free-practice', pace: 'calm' });
+  const turn = () => Math.abs(world.steps.at(-1)!.blue!.turn);
+  keys(['left']);
+  run(0.05);
+  const calm = turn();
+  session.setPace('full');
+  run(0.25);
+  expect(calm).toBeLessThan(0.3);
+  expect(turn()).toBeGreaterThanOrEqual(0.5);
+});
+
 describe('the match clock', () => {
   test('three seconds of countdown, in which nothing moves', async () => {
     const { session, world, keys, run } = await start();
@@ -63,7 +75,7 @@ describe('the match clock', () => {
     expect(world.steps.at(-1)!.blue!.turn).toBeCloseTo(0.25, 1);
     run(0.5);
     // The keys are still down and drive now, but the claw forgot the early press.
-    expect(world.steps.at(-1)!.blue).toMatchObject({ forward: 1, turn: 0.5, grip: false });
+    expect(world.steps.at(-1)!.blue).toMatchObject({ forward: 1, grip: false });
   });
 
   test('a full match takes 180 seconds and gives one result', async () => {
