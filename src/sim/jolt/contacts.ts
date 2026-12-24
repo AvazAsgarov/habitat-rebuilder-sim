@@ -29,6 +29,7 @@ const PAIR_BASE = 1024;
 export interface SavedContacts {
   readonly touching: ReadonlySet<number>;
   readonly near: ReadonlySet<number>;
+  readonly pressed: ReadonlySet<number>;
 }
 
 export class ContactWatcher {
@@ -36,6 +37,9 @@ export class ContactWatcher {
   private touching = new Set<number>();
   /** These and all others that came within a few millimetres. */
   private near = new Set<number>();
+  /** Pieces that an arm or a claw pressed down in this step and in the one before, by their index. */
+  private pressed = new Set<number>();
+  private pressedBefore: ReadonlySet<number> = new Set();
   /**
    * Pieces that lay on something fixed in the last step, and those at the arm or claw of each robot.
    * A clamped piece trembles and lets go for single steps, so for those being near is enough.
@@ -83,7 +87,8 @@ export class ContactWatcher {
       this.engine.solveExactly(piece, true);
       this.engine.refreshContacts(piece);
     }
-    this.load({ touching: new Set(), near: new Set() });
+    this.pressedBefore = this.pressed;
+    this.load({ touching: new Set(), near: new Set(), pressed: new Set() });
   }
 
   private clawPieces(): ReadonlySet<SimBody> {
@@ -91,12 +96,17 @@ export class ContactWatcher {
   }
 
   save(): SavedContacts {
-    return { touching: new Set(this.touching), near: new Set(this.near) };
+    return {
+      touching: new Set(this.touching),
+      near: new Set(this.near),
+      pressed: new Set(this.pressed),
+    };
   }
 
-  load({ touching, near }: SavedContacts): void {
+  load({ touching, near, pressed }: SavedContacts): void {
     this.touching = new Set(touching);
     this.near = new Set(near);
+    this.pressed = new Set(pressed);
     for (const body of this.engine.bodies) body.isTouched = false;
     for (const pair of this.pairs()) for (const body of pair) body.isTouched = true;
   }
@@ -202,13 +212,18 @@ export class ContactWatcher {
    * Foam under a robot needs that, or the robot would sink through it. But a piece with a changed mass
    * takes in less of a push than the robot gets back. Against the floor that does not matter. A piece
    * between two parts of a robot would drive that robot across the field, so there it keeps its mass.
+   * If a claw presses a piece down and also closes around it, the piece counts the same for the whole
+   * claw. With 0.25 kg above and 2 g at the sides, the arm once jumped up at 4 m/s.
    *
    * Nothing sinks into the floor from a level push, so there a piece counts less and brakes the robot
    * less. Squeezed from two opposite sides it counts the same on both, whatever their direction.
    */
   private lightness(body: SimBody, other: SimBody, above: number): number {
     if (!isPiece(body) || other.pressedMass === undefined) return 1;
-    const isPressed = above > PRESSING_DOWN && this.onFloor.has(body);
+    const isUnder = above > PRESSING_DOWN;
+    if (isUnder && isMechanism(other)) this.pressed.add(body.index);
+    const isHeldDown = isMechanism(other) && this.pressedBefore.has(body.index);
+    const isPressed = (isUnder || isHeldDown) && this.onFloor.has(body);
     const isLoose = !isMechanism(other) && !this.inClaw.get(other.layer)?.has(body);
     if (!isPressed && !isLoose) return 1;
     const share = isPressed ? 1 : SIDEWAYS + (1 - SIDEWAYS) * Math.abs(above);
