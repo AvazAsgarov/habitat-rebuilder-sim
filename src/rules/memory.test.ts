@@ -9,7 +9,7 @@ import { Pilot, ROBOT } from '../sim/testing';
 import { IDLE, type RobotCommand, type SavedWorld, type WorldState } from '../sim/types';
 import { PhysicsWorld } from '../sim/world';
 import { CONTAINER_SPOTS, START_POSES, type StartPose, type Team } from '../spec/field';
-import { Referee, type RefereeMemory } from './index';
+import { Referee, type RefereeMemory, type RuleEvent } from './index';
 import { rulesOf, written } from './testing/play';
 import { scene } from './testing/scene';
 
@@ -99,6 +99,55 @@ function playStep(world: PhysicsWorld, judge: Referee, step: Step) {
   const memory = judge.save();
   return { state, memory, said: JSON.stringify([events, scores, memory]) };
 }
+
+test('a meeting of two robots ends with the same charges, wherever it is saved', async () => {
+  const world = await PhysicsWorld.create({
+    pieces: [],
+    robots: [
+      { team: 'blue', robotId: ROBOT, pose: { x: -0.5, z: -0.6, heading: 0 } },
+      { team: 'red', robotId: ROBOT, pose: { x: -1.1, z: -0.6, heading: 0 } },
+    ],
+  });
+  /** Red shoves blue over the border. Blue pushes itself free, and then runs into red. */
+  const steps = Array.from({ length: 4.2 * RATE }, (_, i): Step => {
+    const time = i / RATE;
+    const hammers = Math.floor(time * 8) % 2 ? 1 : -1;
+    const blue = time < 1.2 ? hammers : time < 1.6 ? 0 : time < 2.4 ? -0.5 : time < 3 ? 0 : -1;
+    const red = time < 1.2 ? 1 : time < 2.4 ? 0 : time < 3 ? -1 : 0;
+    const commands = { blue: { ...IDLE, forward: blue }, red: { ...IDLE, forward: red } };
+    return { commands, rescued: [] };
+  });
+  const chargesIn = (said: readonly string[]): string[] =>
+    said.flatMap((text) =>
+      (JSON.parse(text)[0] as RuleEvent[]).map(
+        ({ team, rule, count, time }) => `${team} ${rule} ${count} at ${time.toFixed(3)}`,
+      ),
+    );
+
+  const judge = referee();
+  const moments: { at: number; world: SavedWorld; memory: RefereeMemory }[] = [];
+  const original = steps.map((step, i) => {
+    const { said, memory } = playStep(world, judge, step);
+    if (i % 45 === 44) moments.push({ at: i + 1, world: world.save(), memory });
+    return said;
+  });
+  // Blue pays for its own crash, and neither for the border nor for pushing itself free.
+  expect(chargesIn(original).map((charge) => charge.replace(/ at .*/, ''))).toEqual([
+    'red P-CROSS 1',
+    'red P-HIT 1',
+    'red P-CROSS 2',
+    'blue P-HIT 1',
+  ]);
+  for (const { at, world: saved, memory } of moments) {
+    world.restore(saved);
+    const next = referee();
+    next.restore(written(memory));
+    const again = steps.slice(at).map((step) => playStep(world, next, step).said);
+    expect(chargesIn(again), `saved at step ${at}`).toEqual(chargesIn(original.slice(at)));
+    expect(again.at(-1)).toBe(original.at(-1));
+  }
+  world.dispose();
+});
 
 /** Red waits a second, then hunts blue: it rams, pushes, backs off, spins and needs rescues. */
 function hunter(random: Random): (state: WorldState) => RobotCommand & { rescue: boolean } {
