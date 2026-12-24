@@ -37,21 +37,26 @@ function run(...args) {
   if (status !== 0) throw new Error(`Stopped at: ${args.join(' ')}`);
 }
 
-/** One browser that films some takes. What it says goes into a file of its own. */
-function shoot(takes, lane) {
-  const log = createWriteStream(join(OUT, `lane-${lane}.log`), { flags: 'a' });
-  const child = spawn(process.execPath, ['tools/films/shoot.mjs', ...takes], {
-    env: { ...process.env, PORT: PORT + lane, VITE_CACHE: join(OUT, `vite-${lane}`) },
+/** A step beside others. What it says goes into a file of its own, and only what matters is shown. */
+function aside(name, [script, ...args], env = {}) {
+  const log = createWriteStream(join(OUT, `${name}.log`), { flags: 'a' });
+  const child = spawn(process.execPath, [`tools/films/${script}.mjs`, ...args], {
+    env: { ...process.env, ...env },
   });
   for (const stream of [child.stdout, child.stderr]) {
     stream.on('data', (text) => {
       log.write(text);
       for (const line of String(text).split('\n'))
-        if (/ pictures in |PAGE|Error/.test(line)) say(`${lane}: ${line.trim()}`);
+        if (/ pictures in | MB|PAGE|Error/.test(line)) say(`${name}: ${line.trim()}`);
     });
   }
   return new Promise((done) => child.on('close', done));
 }
+const shoot = (takes, lane) =>
+  aside(`lane-${lane}`, ['shoot', ...takes], {
+    PORT: PORT + lane,
+    VITE_CACHE: join(OUT, `vite-${lane}`),
+  });
 
 const films = process.argv.slice(2);
 if (films.length === 0) films.push(...Object.keys(LOOPS));
@@ -116,11 +121,14 @@ const missing = wanted.filter((take) => !isDone(take));
 if (missing.length > 0)
   throw new Error(`Not filmed: ${missing.join(', ')}. Run this again, it goes on from here.`);
 
-const cuts = films.filter((film) => CUTS.includes(film));
-if (cuts.length > 0) {
-  say(`cuts ${cuts.join(', ')}`);
-  run('tools/films/cut.mjs', ...cuts);
-}
-say('makes the loops and the films for the site');
-run('tools/films/share.mjs', ...films);
+say('cuts the films and makes the loops');
+const failed = [];
+await Promise.all(
+  films.map(async (film) => {
+    if (CUTS.includes(film) && (await aside(`cut-${film}`, ['cut', film])) !== 0) failed.push(film);
+    else if ((await aside(`share-${film}`, ['share', film])) !== 0) failed.push(film);
+  }),
+);
+if (failed.length > 0)
+  throw new Error(`Not finished: ${failed.join(', ')}. See the logs in ${OUT}`);
 say('done');

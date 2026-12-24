@@ -4,9 +4,12 @@
  */
 import type { Action } from '../../../src/control/types';
 import { headingOf, type Vec3 } from '../../../src/shared/math';
+import { POSTER_COLORS } from '../../../src/render/shade/palette';
 import { MATCH_SECONDS, type RuleId } from '../../../src/spec/rules';
 import { BUMPER, type Team } from '../../../src/spec/field';
+import { BLOCK, CONE } from '../../../src/spec/pieces';
 import { Play, type Game, type Wish } from './play';
+import type { Thing } from './sight';
 
 /** Where a robot was. */
 export interface Seen {
@@ -15,6 +18,8 @@ export interface Seen {
   readonly heading: number;
   /** Where the hand grips. */
   readonly tool: Vec3;
+  /** What stands within a metre of the hand and can hide it from a camera. */
+  readonly things?: readonly Thing[];
 }
 
 export interface Cue {
@@ -37,6 +42,23 @@ export function seenIn(play: Play, team: Team = 'blue'): Seen {
   const robot = robots.find((candidate) => candidate.team === team)!;
   const { position, rotation, toolPoint } = robot;
   return { time, robot: position, heading: headingOf(rotation), tool: toolPoint };
+}
+
+/** The pieces and the other robot around the hand, to the millimetre. */
+function thingsBeside(play: Play, { tool: [x, , z] }: Seen, team: Team): Thing[] {
+  const { pieces, robots } = play.look();
+  const things = pieces.map(({ kind, position }): Thing => {
+    // A cone that lies on its side is as wide as it is high.
+    const { radius, height } = kind === 'cone' ? CONE : BLOCK;
+    const isLow = position[1] < height / 2 - 0.01;
+    return [position[0], position[2], isLow ? height / 2 : radius, isLow ? 2 * radius : height];
+  });
+  for (const robot of robots) {
+    if (robot.team !== team) things.push([robot.position[0], robot.position[2], 0.24, 0.4]);
+  }
+  return things
+    .filter((thing) => Math.hypot(thing[0] - x, thing[1] - z) < 1)
+    .map(([...sizes]) => sizes.map((v) => Number(v.toFixed(3))) as unknown as Thing);
 }
 
 interface Entry extends Required<Pick<Cue, 'team'>> {
@@ -89,7 +111,19 @@ export class Rehearsal {
       return Boolean(blue && red && Math.abs(blue - red) < 2);
     }
     this.playTo(wish.within);
-    return this.trees('blue').length >= wish.trees;
+    if (this.trees('blue').length < wish.trees) return false;
+    return !wish.twoColours || this.coloursAt(this.find({ rule: 'S-TREE' })) > 1;
+  }
+
+  /** How many colours the blocks have that lie where this hand was. */
+  private coloursAt({ tool: [x, , z] }: Seen): number {
+    const blocks = this.play.look().pieces.filter(({ kind }) => kind === 'block');
+    const colours = blocks.flatMap(({ position }, i) =>
+      Math.hypot(position[0] - x, position[2] - z) < BLOCK.radius
+        ? [i % POSTER_COLORS.block.length]
+        : [],
+    );
+    return new Set(colours).size;
   }
 
   stop(): void {
@@ -121,7 +155,9 @@ export class Rehearsal {
     const { ahead } = this;
     this.ahead = (status.scores.blue?.total ?? 0) - (status.scores.red?.total ?? 0);
     const note = (what: string, team: Team): void => {
-      this.entries.push({ what, team, ahead, seen: seenIn(this.play, team) });
+      const seen = seenIn(this.play, team);
+      const things = thingsBeside(this.play, seen, team);
+      this.entries.push({ what, team, ahead, seen: { ...seen, things } });
     };
     for (const key of this.play.keys.pressed) note(key, 'blue');
     for (const { rule, team } of events) note(rule, team);

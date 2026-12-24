@@ -39,8 +39,11 @@ export type Wish =
   | 'first trees together'
   /** The blue robot runs into the other one, and nothing else happens before. */
   | 'a hit'
-  /** So many trees of the blue robot within so many seconds. */
-  | { readonly trees: number; readonly within: number };
+  /**
+   * So many trees of the blue robot within so many seconds. With `twoColours` the blocks of the
+   * first one differ: two of the same colour look like one thick block.
+   */
+  | { readonly trees: number; readonly within: number; readonly twoColours?: true };
 
 /** How well the driver of a solo match aims, and how long it thinks before a key. */
 const DRIVERS = {

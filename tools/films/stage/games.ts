@@ -35,7 +35,7 @@ export const LESSON: Game = {
   pace: 'calm',
   skill: 'teacher',
   mode: 'free-practice',
-  seek: { trees: 1, within: 67 },
+  seek: { trees: 1, within: 67, twoColours: true },
 };
 
 /** Somebody waits for eight seconds, hurries, and does not look where the bot picks up its blocks. */
