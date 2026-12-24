@@ -36,8 +36,11 @@ export interface Take {
   readonly from: number | Cue;
   /** Length on the screen. */
   readonly seconds: number;
-  /** Seconds of the match in one second of the film, at a moment of the film. */
-  readonly speed?: (t: number) => number;
+  /**
+   * Seconds of the match in one second of the film, at a moment of the film. `mark` is the moment
+   * of the cue.
+   */
+  readonly speed?: (t: number, mark: Seen) => number;
   /**
    * `mark` is the moment of the cue; `seen` is the robot now. Or the cameras of the simulator, each
    * with the second in which the player changes to it.
@@ -290,7 +293,8 @@ const film = {
     play?.stop();
     play = await Play.start(game);
     [wanted, done] = [0, 0];
-    Object.assign(settings, { robotId: game.robot, camera: 'driver' });
+    const botSkill = game.foe?.skill ?? 'champion';
+    Object.assign(settings, { robotId: game.robot, botSkill, camera: 'driver' });
     view.setOptions(options(ring));
     view.load(play.setup, 'blue');
     view.resize(width, height);
@@ -316,7 +320,7 @@ const film = {
     const { speed = () => 1, shutter = 0.5 } = take;
     const exposures = isKept ? (take.exposures ?? USUAL) : 1;
     const t = shot / FPS;
-    const pace = speed(t) / FPS;
+    const pace = speed(t, mark) / FPS;
     const start = clock.now;
     const began = showTime;
     if (isKept) lens.open();
