@@ -1,10 +1,13 @@
 /**
- * Arms and rollers of Roller Tube, in the frame of the tube's mouth. Each arm slides sideways on a
- * rail behind the cage: a servo pushes it outwards, a rubber band pulls it back.
+ * Arms and rollers of Roller Tube. Each arm slides away from the tube on a rail beside the cage: a
+ * servo pushes it outwards, a rubber band pulls it back.
+ *
+ * All sizes here and in roller-drive.ts are in the frame of the mechanism: its origin is the tube's
+ * mouth, the arms slide along z, the rail is on the side of -x and the gears on the side of +x.
  */
 import type { BufferGeometry } from 'three';
 import type { RobotDefinition } from '../../robots/types';
-import { fromAxisAngle } from '../../shared/math';
+import { conjugate, fromAxisAngle, rotate, sub, type Vec3 } from '../../shared/math';
 import { ALUMINIUM, BLACK_PART, CHARCOAL, HOLE, RUBBER_BAND, SOFT_WHEEL } from '../shade/palette';
 import { circle, Sculpt, type Outline } from '../shade/sculpt';
 import { boxesOf, partOf, type Box } from './colliders';
@@ -13,26 +16,43 @@ import { ARM_SPROCKET } from './roller-drive';
 
 const HALF = EXTRUSION / 2;
 const FACING_FRONT = fromAxisAngle([0, 1, 0], Math.PI / 2);
-const ALONG_X = fromAxisAngle([0, 0, 1], -Math.PI / 2);
+const TEETH_OUT = fromAxisAngle([0, 0, 1], Math.PI / 2);
 
-/** Rail behind the cage on which both arms slide. */
-export const RAIL = { x: -0.0485, y: 0.1355, length: 0.166 } as const;
-/** The servos hang upside down, and each turns a small gear below. */
-export const SERVO = { x: -0.0185, z: 0.045, gearX: -0.0285, teeth: 24 } as const;
-export const RACK = { x: SERVO.gearX - gearRadius(SERVO.teeth), y: 0.1218 } as const;
+/**
+ * Turns the mechanism into the frame of the robot. The gears come to the right side and the servos,
+ * which cover more, to the left: the cameras near the claw look from the right.
+ */
+export const ACROSS = fromAxisAngle([0, 1, 0], -Math.PI / 2);
+const toMechanism = (v: Vec3): Vec3 => rotate(conjugate(ACROSS), v);
+
+/** Rail beside the cage on which both arms slide. */
+export const RAIL = { x: -0.0505, y: 0.1225, length: 0.166 } as const;
+/** The servos hang upside down over the rail, and each turns a small gear below. */
+export const SERVO = { x: -0.0625, z: 0.036, gearX: -0.0525, teeth: 24 } as const;
+export const RACK = { x: SERVO.gearX + gearRadius(SERVO.teeth), y: 0.1365 } as const;
+const RACK_SIZE = 0.0046;
 /** Outer radius of the hoops around the cage. The plate of each arm stays outside of it. */
 export const HOOP = 0.0462;
 const ARM_PLATE = 0.0354;
 /** The band runs just in front of the hoops and just behind them. */
 const BAND = { x: HOOP + 0.002, y: 0.0965, radius: 0.0015 } as const;
 
-export function drawArm(robot: RobotDefinition, id: 'arm-left' | 'arm-right'): BufferGeometry {
+export function drawArm(robot: RobotDefinition, id: string): BufferGeometry {
   const s = new Sculpt();
-  const out = id === 'arm-left' ? -1 : 1;
-  const strips = boxesOf(robot, id);
-  const axle = partOf(robot, id.replace('arm', 'roller')).at;
-  const { at: own } = partOf(robot, id);
-  const [axleY, axleZ] = [axle[1] - own[1], Math.abs(axle[2] - own[2])];
+  s.within([0, 0, 0], ACROSS, () => arm(s, robot, id));
+  return s.build({ occlusion: true });
+}
+
+function arm(s: Sculpt, robot: RobotDefinition, id: string): void {
+  const strips = boxesOf(robot, id).map((box): Box => {
+    const [x, y, z] = box.size;
+    return { ...box, at: toMechanism(box.at), size: [z, y, x] };
+  });
+  const axle = toMechanism(
+    sub(partOf(robot, id.replace('arm', 'roller')).at, partOf(robot, id).at),
+  );
+  const out = axle[2] < 0 ? -1 : 1;
+  const [axleY, axleZ] = [axle[1], Math.abs(axle[2])];
 
   const [{ at, size }] = strips as [Box];
   const [thickness, height, depth] = size;
@@ -101,19 +121,20 @@ export function drawArm(robot: RobotDefinition, id: 'arm-left' | 'arm-right'): B
 
   armPlate(s, out, plateTop);
   slider(s, 0.0162, HALF + 0.002, [RAIL.x, RAIL.y, out * (ARM_PLATE - 0.001 - 0.0081)]);
-  const rackLength = 0.044;
-  s.within([RACK.x, RACK.y, out * (ARM_PLATE - 0.001 - rackLength / 2 + 0.003)], ALONG_X, () =>
-    rack(s, rackLength, 0.0046, 0.0046),
+  // As long as the two racks can be without touching each other in the middle.
+  const rackLength = 0.046;
+  s.within([RACK.x, RACK.y, out * (ARM_PLATE - 0.001 - rackLength / 2 + 0.003)], TEETH_OUT, () =>
+    rack(s, rackLength, RACK_SIZE, RACK_SIZE),
   );
   rubberBand(s, robot, id, out);
-  return s.build({ occlusion: true });
 }
 
 /** Joins both strips, the slider on the rail and the ends of the rubber band. */
 function armPlate(s: Sculpt, out: 1 | -1, top: number): void {
   const pin = BAND.x + 0.004;
   const [low, high] = [BAND.y - 0.0045, BAND.y + 0.0045];
-  const [back, inner] = [RAIL.x - HALF - 0.0005, RAIL.x + HALF + 0.0008];
+  const [back, inner] = [RAIL.x - HALF - 0.0005, RACK.x + RACK_SIZE + 0.0006];
+  const ear = RACK.y + 0.0034;
   const thickness = 0.002;
   s.finish(ALUMINIUM).within([0, 0, out * ARM_PLATE], null, () => {
     s.prism(
@@ -129,11 +150,11 @@ function armPlate(s: Sculpt, out: 1 | -1, top: number): void {
         [0.0265, high + 0.008],
         [0.0265, top - 0.002],
         [0.0245, top],
-        [-0.024, top],
-        [-0.032, 0.112],
-        [inner, 0.119],
-        [inner, RAIL.y + HALF + 0.003],
-        [back, RAIL.y + HALF + 0.003],
+        [-0.026, top],
+        [inner, top + 0.007],
+        [inner, ear],
+        [back + 0.002, ear],
+        [back, ear - 0.002],
         [back, high],
         [-pin, high - 0.003],
         [-pin, low + 0.003],
@@ -196,6 +217,11 @@ function sprocket(s: Sculpt): void {
 /** Two soft grip wheels side by side on a hex shaft. Their ribs make the turning easy to see. */
 export function drawRoller(robot: RobotDefinition, id: string): BufferGeometry {
   const s = new Sculpt();
+  s.within([0, 0, 0], ACROSS, () => roller(s, robot, id));
+  return s.build({ occlusion: true });
+}
+
+function roller(s: Sculpt, robot: RobotDefinition, id: string): void {
   const { shape } = partOf(robot, id).colliders[0]!;
   if (shape.type !== 'cylinder') throw new Error(`${id} is not a cylinder`);
   const { radius, length } = shape;
@@ -243,5 +269,4 @@ export function drawRoller(robot: RobotDefinition, id: string): BufferGeometry {
     });
   }
   shaft(s, length + 0.0145, [0, 0, 0], 'x');
-  return s.build({ occlusion: true });
 }
