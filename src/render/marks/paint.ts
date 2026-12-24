@@ -118,16 +118,20 @@ export function wordOf(line: LineMark, reading: Vec2, width: number): Patch {
 
 /** Width of the tape around a goal, and length of its corners, as shares of the shorter edge. */
 const CORNER = { width: 0.085, least: 0.004, most: 0.045, length: 0.34, longest: 0.26 } as const;
-/** An area of this size is a part of the field, with walls, tapes or the bumper around it. */
+/** An area from this size on is a part of the field, with walls, tapes or the bumper around it. */
 const LARGE = 0.4;
+
+export const isLarge = ({ minX, maxX, minZ, maxZ }: FloorRect): boolean =>
+  Math.min(maxX - minX, maxZ - minZ) > LARGE;
 
 /**
  * Corners of tape that show a goal. Their edge is its border. Around a piece they lie outside, so
  * that the piece hides nothing, and in a large area inside, where the mat is free.
  */
-export function cornersOf({ minX, maxX, minZ, maxZ }: FloorRect): Patch[] {
+export function cornersOf(area: FloorRect): Patch[] {
+  const { minX, maxX, minZ, maxZ } = area;
   const short = Math.min(maxX - minX, maxZ - minZ);
-  const isLarge = short > LARGE;
+  const isInside = isLarge(area);
   const wide = clamp(CORNER.width * short, CORNER.least, CORNER.most);
   const long = Math.min(CORNER.length * short, CORNER.longest);
   return ([minX, maxX] as const).flatMap((x) =>
@@ -135,7 +139,7 @@ export function cornersOf({ minX, maxX, minZ, maxZ }: FloorRect): Patch[] {
       const inX = x === minX ? 1 : -1;
       const inZ = z === minZ ? 1 : -1;
       // The outer corner of the tape.
-      const [cornerX, cornerZ] = isLarge ? [x, z] : [x - inX * wide, z - inZ * wide];
+      const [cornerX, cornerZ] = isInside ? [x, z] : [x - inX * wide, z - inZ * wide];
       const flat = (sizeX: number, sizeZ: number, fromZ = 0): Patch => ({
         middle: [cornerX + (inX * sizeX) / 2, cornerZ + inZ * (fromZ + sizeZ / 2)],
         right: [sizeX / 2, 0],

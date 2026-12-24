@@ -17,6 +17,7 @@ import {
   cornersOf,
   directionsFor,
   heightUnder,
+  isLarge,
   readableFrom,
   tapeOf,
   wordOf,
@@ -107,8 +108,12 @@ export class Marks {
   update(marks: readonly Mark[], camera: PerspectiveCamera, seconds: number): void {
     if (marks !== this.marks) this.take(marks);
     const e = camera.matrixWorld.elements;
+    this.lines.begin();
+    this.goals.begin();
     this.drawLines([e[0]!, e[2]!], seconds);
     this.drawGoals(seconds);
+    this.lines.end();
+    this.goals.end();
     const isMeasuring = this.marks.some(({ kind }) => kind === 'room');
     this.roomStrength = towards(this.roomStrength, isMeasuring, seconds / FADE.room);
     this.rulers.place(this.lastRooms, this.roomStrength);
@@ -156,7 +161,6 @@ export class Marks {
 
   private drawLines(right: Vec2, seconds: number): void {
     this.shownLines = fade(this.shownLines, seconds);
-    this.lines.begin();
     for (const line of this.shownLines) {
       const { mark, strength } = line;
       for (const patch of tapeOf(mark)) this.lines.add(patch, 0, strength);
@@ -167,17 +171,16 @@ export class Marks {
       const word = wordOf(mark, ways[line.way]!, this.stencil.width(mark.label));
       this.lines.add(word, 0, strength * line.word);
     }
-    this.lines.end();
   }
 
   private drawGoals(seconds: number): void {
     this.shownGoals = fade(this.shownGoals, seconds);
-    this.goals.begin();
     for (const { mark, strength } of this.shownGoals) {
       const height = heightUnder(containerAt(...middleOf(mark.area)) >= 0);
-      for (const patch of cornersOf(mark.area)) this.goals.add(patch, height, strength);
+      // Tape around a large area runs under the containers and does not show through them.
+      const print = isLarge(mark.area) ? this.lines : this.goals;
+      for (const patch of cornersOf(mark.area)) print.add(patch, height, strength);
     }
-    this.goals.end();
   }
 }
 

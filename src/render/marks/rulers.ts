@@ -91,6 +91,8 @@ export class Rulers {
 /** Half the width of the rule in metres, and at least in pixels. */
 const HALF = 0.0045;
 const LEAST = 1.9;
+/** Half the least length in pixels: where a piece touches the wall there is still a red line. */
+const SHORTEST = 2;
 /** The rule lies on the bottom of a container. Drawn this much nearer, the bottom hides none of it. */
 const NEARER = 0.006;
 
@@ -108,6 +110,7 @@ const VERTEX = /* glsl */ `
     vLong = length( way );
     vTight = tight;
     vec3 along = vLong > 1e-6 ? way / vLong : vec3( 1.0, 0.0, 0.0 );
+    float side = position.x < 0.0 ? -1.0 : 1.0;
     vec3 end = position.x < 0.0 ? from : to;
     vec3 view = cameraPosition - end;
     float far = length( view );
@@ -115,8 +118,10 @@ const VERTEX = /* glsl */ `
     float pixel = 2.0 * far / ( projectionMatrix[ 1 ][ 1 ] * size.y );
     vHalf = max( ${HALF.toFixed(5)}, ${LEAST.toFixed(2)} * pixel );
     float edge = vHalf + 1.5 * pixel;
+    float longer = max( 0.0, ${SHORTEST.toFixed(2)} * pixel - 0.5 * vLong );
+    end += along * side * longer;
     vec3 across = normalize( cross( along, view ) );
-    vAt = vec2( position.x < 0.0 ? 0.0 : vLong, position.y * edge );
+    vAt = vec2( position.x < 0.0 ? -longer : vLong + longer, position.y * edge );
     vec3 point = end + across * vAt.y;
     point += normalize( cameraPosition - point ) * ${NEARER.toFixed(4)};
     vec4 nearer = projectionMatrix * viewMatrix * vec4( point, 1.0 );
@@ -153,6 +158,8 @@ const FRAGMENT = /* glsl */ `
     float jaw = max( 0.0007, 1.1 * pixel );
     float end = min( vAt.x, vLong - vAt.x );
     ink = max( ink, 1.0 - smoothstep( jaw - 0.5 * pixel, jaw + 0.5 * pixel, end ) );
+    // A very short rule has no room for white, and its red matters most.
+    ink *= step( 5.0 * jaw, vLong );
     float rim = smoothstep( vHalf - 1.4 * tall, vHalf - 0.4 * tall, side );
     vec3 color = mix( mix( body, vec3( 1.0 ), ink ), vec3( 1.0 ), rim * 0.9 );
     float cover = 1.0 - smoothstep( vHalf + 0.4 * tall, vHalf + 1.4 * tall, side );
