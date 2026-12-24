@@ -1,6 +1,7 @@
 /** Driving with the same keys as a student: turn, follow a route, and bring the hand over a spot. */
 import { wrapAngle, type Vec2 } from '../../shared/math';
 import { degrees } from '../../spec/units';
+import { PACINGS } from '../pace';
 import type { Action } from '../types';
 import type { Keys, Player, Stand } from './player';
 
@@ -30,11 +31,21 @@ export function flowsInto(start: Point, leg: Leg, next: Leg): boolean {
 
 /**
  * Metres that the robot still rolls, and radians that it still turns, when the keys are let go now.
- * The numbers were fitted to the finished robots, which all have the same chassis.
+ * The numbers were fitted to the finished robots at full pace, which all have the same chassis. At a
+ * gentler pace the power goes away sooner.
  */
-const rollOut = (speed: number, power: number): number =>
-  0.108 * speed + (0.16 + 0.04 * power * power) * power * Math.abs(power);
-const swingOut = (rate: number, power: number): number => 0.076 * rate + 3.3 * power ** 3;
+function rollOut(player: Player): number {
+  const power = player.command.forward;
+  const { driveStop, drive } = PACINGS[player.options.pace];
+  const share = driveStop / drive / (PACINGS.full.driveStop / PACINGS.full.drive);
+  return 0.108 * speedOf(player) + share * (0.16 + 0.04 * power * power) * power * Math.abs(power);
+}
+function swingOut(player: Player): number {
+  const power = player.command.turn;
+  const { turnStop, turn } = PACINGS[player.options.pace];
+  const share = turnStop / turn / (PACINGS.full.turnStop / PACINGS.full.turn);
+  return 0.076 * player.own.yawRate + share * 3.3 * power ** 3;
+}
 
 /**
  * Something is in the way when a movement takes longer than this: seconds in any case, and for each
@@ -61,7 +72,7 @@ export function* turnTo(player: Player, heading: () => number, exact = degrees(0
     const error = wrapAngle(heading() - player.stand.heading);
     const rate = player.own.yawRate;
     if (Math.abs(error) > exact || Math.abs(rate) > STANDS.rate) calmSince = player.time;
-    const left = error - swingOut(rate, player.command.turn);
+    const left = error - swingOut(player);
     const key: Action = left > 0 ? 'left' : 'right';
     if (Math.abs(left) < 0.7 * exact) yield* player.hold();
     else if (Math.abs(left) < FINE_TURN) yield* player.hold(key, 'slow');
@@ -115,7 +126,7 @@ function* along(
   while (player.time < end) {
     const now = player.stand;
     const done = (now.x - start.x) * dx + (now.z - start.z) * dz;
-    const rolls = Math.abs(rollOut(speedOf(player), player.command.forward));
+    const rolls = Math.abs(rollOut(player));
     if (way - done < (flows ? CORNER : rolls)) return true;
     const ahead = done + LOOK_AHEAD;
     const line: Vec2 = [start.x + ahead * dx, start.z + ahead * dz];
@@ -130,8 +141,7 @@ function* along(
  * keys towards the nearest quarter turn, so a driver has to hold against it all the way.
  */
 function steer(player: Player, heading: number, exact = degrees(1.2)): Action[] {
-  const { command, own, stand } = player;
-  const left = wrapAngle(heading - stand.heading) - swingOut(own.yawRate, command.turn);
+  const left = wrapAngle(heading - player.stand.heading) - swingOut(player);
   if (Math.abs(left) < exact) return [];
   return [left > 0 ? 'left' : 'right'];
 }
@@ -168,7 +178,7 @@ function* close(player: Player, gap: () => number, heading: () => number, fine: 
   let calmSince = player.time;
   while (player.time < end && player.time - calmSince < CALM) {
     const speed = speedOf(player);
-    const left = gap() - rollOut(speed, player.command.forward);
+    const left = gap() - rollOut(player);
     if (Math.abs(gap()) > exact || Math.abs(speed) > STANDS.speed) calmSince = player.time;
     const drive: Action = left > 0 ? 'forward' : 'back';
     const turns = steer(player, heading(), gap() > STEER_FROM ? degrees(1.2) : fine);

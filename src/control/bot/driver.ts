@@ -20,7 +20,8 @@ export class BotDriver implements Bot {
     const robot = getRobot(robotId);
     const level = SKILLS[skill];
     const { aim, pause, care } = level;
-    this.player = new Player(robot, team, { seed, aim, pause, care, seconds: MATCH_SECONDS });
+    const seconds = MATCH_SECONDS;
+    this.player = new Player(robot, team, { seed, aim, pause, care, seconds, pace: 'full' });
     this.caution = new Caution(this.player, level.speed);
     this.watch = new TroubleWatch(this.player);
     this.play = new Play(this.player, level, this.caution, this.watch);

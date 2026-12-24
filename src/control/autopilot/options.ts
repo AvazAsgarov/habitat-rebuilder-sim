@@ -1,5 +1,6 @@
 import { MATCH_SECONDS } from '../../spec/rules';
 import { degrees } from '../../spec/units';
+import type { Pace } from '../types';
 import type { TreePlace } from './places';
 
 /** How carefully an automatic player drives. A robot of an easy level can take more or less care. */
@@ -24,6 +25,8 @@ export interface AutopilotOptions {
   /** Length of the match, so that it can stop in time. */
   readonly seconds: number;
   readonly care: Care;
+  /** The robot speed. The matches that are measured belong to full pace. */
+  readonly pace: Pace;
   /** Where the trees go, one after the other. Missing: into all containers of the team. */
   readonly places?: readonly TreePlace[];
 }
@@ -39,4 +42,5 @@ export const DEFAULTS: AutopilotOptions = {
   seed: 1,
   seconds: MATCH_SECONDS,
   care: { clearance: 0.012, slant: degrees(12), slowWithin: 0.02, exact: 0.002 },
+  pace: 'full',
 };
