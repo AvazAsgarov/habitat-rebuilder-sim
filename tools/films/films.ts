@@ -28,20 +28,20 @@ export interface Loop {
 }
 export const LOOPS: Readonly<Record<string, Loop>> = {
   trailer: {
-    ...{ width: 800, quality: 40, most: 7, site: true },
+    ...{ width: 800, quality: 40, most: 6.5, site: true },
     loop: { from: 'cone', to: 'tree' },
     still: { shot: 'tree', plus: 1.1 },
   },
   'first-tree': {
-    ...{ width: 800, quality: 40, most: 4.5, site: true },
+    ...{ width: 800, quality: 40, most: 4, site: true },
     loop: [10.2, 9],
     still: -1.5,
   },
-  build: { width: 960, quality: 45, most: 5, still: 7 },
-  duel: { width: 800, quality: 45, most: 4, still: 3.2 },
-  penalty: { width: 800, quality: 45, most: 2.5, still: 1.6 },
-  cameras: { width: 800, quality: 40, most: 3, still: 0.8 },
-  gears: { width: 800, quality: 40, most: 3, still: 3.6 },
+  build: { width: 960, quality: 45, most: 4.5, still: 7 },
+  duel: { width: 800, quality: 45, most: 3.5, still: 3.2 },
+  penalty: { width: 800, quality: 45, most: 2.2, still: 1.6 },
+  cameras: { width: 800, quality: 40, most: 2.5, still: 0.8 },
+  gears: { width: 800, quality: 40, most: 2.5, still: 3.6 },
 };
 
 /** The page that HyperFrames turns into a film. */
