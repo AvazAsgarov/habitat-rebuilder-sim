@@ -155,6 +155,19 @@ test('from above, the longest task stands beside the field and clear of everythi
   expect(hint.y + hint.height).toBeLessThan(keys.y);
 });
 
+test('a robot on a cone reads that a drill can start again, and no price', async ({ page }) => {
+  const say = await play(page);
+  const robot: SessionStatus['robot'] = {
+    ...{ team: 'blue', speed: 0, current: 0, toolPoint: [-1, 0.2, 0.1], gripClosed: false },
+    ...{ carrying: 0, loose: 0, rescueIn: null, isStuckOnBumper: false, wayOffCone: 'back' },
+  };
+  const line = display(page).locator('.message');
+  await say({ status: { robot } });
+  await expect(line).toHaveText('On a cone? Drive back. Still stuck? Start again with Backspace.');
+  await say({ status: { robot: { ...robot, wayOffCone: null } } });
+  await expect(line).toHaveText(running.task);
+});
+
 test('one key starts a drill again, but never loses a finished run', async ({ page }) => {
   const say = await play(page);
   const clock = page.getByRole('timer');

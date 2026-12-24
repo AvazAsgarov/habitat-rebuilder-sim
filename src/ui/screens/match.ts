@@ -249,5 +249,5 @@ function messageOf(status: SessionStatus): string {
   const broken = damageNow(damage);
   if (broken) return broken;
   if (robot.isStuckOnBumper) return BUMPER_HINT;
-  return robot.wayOffCone ? coneHint(robot.wayOffCone) : (drill?.task ?? '');
+  return robot.wayOffCone ? coneHint(robot.wayOffCone, drill !== undefined) : (drill?.task ?? '');
 }
