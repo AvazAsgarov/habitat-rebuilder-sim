@@ -89,6 +89,19 @@ describe('P-CROSS', () => {
       }
     });
 
+    test('is not charged for pressing the same way as the one who shoves it', () => {
+      const shove = [0.3, blueAt(-2)] as const;
+      const across = (red: number) =>
+        crossings(
+          shove,
+          [0.6, blueAt(1, { forward: 1, red })],
+          [0.5, blueAt(5, { forward: 1, red })],
+        );
+      expect(across(1)).toEqual([]);
+      // It pays as soon as the other one has let its keys go.
+      expect(across(0)).toHaveLength(1);
+    });
+
     test('is not charged while the two are hooked into each other afterwards', () => {
       const hooked = blueAt(2, { speed: 0, red: 0 });
       expect(crossings([0.1, blueAt(-1)], [9, hooked])).toEqual([]);
