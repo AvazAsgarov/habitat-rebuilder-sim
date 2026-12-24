@@ -189,7 +189,7 @@ export class Game implements UiActions {
     if (this.screen !== 'match' && this.screen !== 'paused') return;
     const { status, scene, events, moments, result } = message.update;
     this.view.push(scene, status, performance.now());
-    this.ui.updateMatch(status, this.view.stats());
+    this.ui.updateMatch(status, this.view.stats(), message.isSlow);
     if (events.length > 0) this.ui.addEvents(events);
     if (moments.length > 0) this.ui.addMoments(moments);
     // Ended during the countdown: there is nothing to count.

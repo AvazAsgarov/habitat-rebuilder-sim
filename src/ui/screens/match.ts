@@ -25,7 +25,7 @@ import { createSoloBoard } from '../parts/solo-board';
 export interface MatchScreen {
   readonly element: HTMLElement;
   start(mode: ModeDefinition, robot: RobotDefinition, settings: Settings): void;
-  update(status: SessionStatus): void;
+  update(status: SessionStatus, isSlow: boolean): void;
   addEvents(events: readonly RuleEvent[]): void;
   addMoments(moments: readonly Moment[]): void;
   setSettings(settings: Settings): void;
@@ -98,12 +98,16 @@ export function createMatch(onPause: () => void): MatchScreen {
     message.textContent = text;
     message.hidden = text === '';
   });
+  const slow = el('p', { class: 'plate slow', role: 'status' });
+  const setSlow = onChange((isSlow: boolean) => {
+    slow.textContent = isSlow ? 'Slow computer: the match and its clock run slower.' : '';
+  });
   const countdown = createCountdown();
 
   const element = el(
     'section',
     { class: 'screen match', 'aria-label': 'Match display' },
-    el('div', { class: 'match-left' }, counters),
+    el('div', { class: 'match-left' }, counters, slow),
     el(
       'div',
       { class: 'match-middle' },
@@ -140,12 +144,13 @@ export function createMatch(onPause: () => void): MatchScreen {
       carried.set(0);
       loose.set(0);
       setMessage('');
+      setSlow(false);
       countdown.start(isDuel() ? 'You are blue' : null);
       showKeys(keysShown);
       setCamera(CAMERA_NAMES[settings.camera]);
       keyList.replaceChildren(...matchKeys(robot, settings.level));
     },
-    update(status) {
+    update(status, isSlow) {
       const { phase, remaining, robot } = status;
       last = status;
       if (robot.team !== team) {
@@ -157,6 +162,7 @@ export function createMatch(onPause: () => void): MatchScreen {
       carried.set(robot.carrying);
       loose.set(robot.loose, phase === 'running' && isFinalStretch(remaining));
       countdown.update(status);
+      setSlow(isSlow);
       setMessage(
         phase === 'settling' || phase === 'finished'
           ? 'Robots off. The pieces come to rest.'

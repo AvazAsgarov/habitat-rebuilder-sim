@@ -42,7 +42,8 @@ export interface GameUi {
   showHome(settings: Settings, results: readonly SavedResult[]): void;
   showLoading(): void;
   showMatch(mode: ModeDefinition, settings: Settings): void;
-  updateMatch(status: SessionStatus, stats: ViewStats): void;
+  /** `isSlow`: the computer cannot keep up, so the match runs slower than a real one. */
+  updateMatch(status: SessionStatus, stats: ViewStats, isSlow: boolean): void;
   /** Settings changed by a key during a match, such as the camera with C. */
   updateSettings(settings: Settings): void;
   /** Penalties of both teams: a card with rule, reason and points, and a line in the list. */
