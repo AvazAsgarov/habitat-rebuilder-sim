@@ -156,7 +156,7 @@ test('after a defeat the result names the cause and the next tree', async ({ pag
     /^The bot wins by 580 You 120 .*Regular bot 700/,
   );
   await end.getByRole('button', { name: 'Home' }).click();
-  await expect(page.getByText('0 of 1 won')).toBeVisible();
+  await expect(page.getByText('Won 0 of 1')).toBeVisible();
 });
 
 test('a win with many hits is no clean win', async ({ page }) => {
