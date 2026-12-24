@@ -198,9 +198,8 @@ export class Game implements UiActions {
       this.results = saveResult(result, new Date(), this.results);
       this.screen = 'result';
       this.ui.showResult(result, best, isSaved(this.results[0]!));
-    } else if (message.isBehind) {
-      this.ask();
     }
+    if (message.isBehind && !result) this.ask();
   }
 
   /** The engine's own words help a developer, not a student. */
