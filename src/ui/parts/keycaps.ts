@@ -23,7 +23,7 @@ export const keycaps = (keys: readonly string[]): HTMLElement =>
   el('span', { class: 'keys' }, ...keys.map(keycap));
 
 /** Four keys in the shape they have on the keyboard. */
-const cluster = (keys: readonly string[]): HTMLElement =>
+export const cluster = (keys: readonly string[]): HTMLElement =>
   el('span', { class: 'cluster' }, ...keys.map(keycap));
 
 const section = (group: KeyGroup, ...before: HTMLElement[]): HTMLElement =>

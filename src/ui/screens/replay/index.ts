@@ -12,6 +12,7 @@ import type { ReplayData, ReplayState, UiActions } from '../../types';
 import { createDeck } from './deck';
 import { createRuling } from './ruling';
 import { createScenes } from './scenes';
+import { createSpotKeys } from './spot-keys';
 import { createTimeLine } from './time-line';
 
 export interface ReplayScreen {
@@ -27,6 +28,7 @@ export function createReplay(actions: UiActions): ReplayScreen {
   const timeLine = createTimeLine(replay);
   const scenes = createScenes(replay);
   const ruling = createRuling();
+  const spotKeys = createSpotKeys();
   const deck = createDeck(actions);
 
   const speedNote = el('span', {});
@@ -52,6 +54,7 @@ export function createReplay(actions: UiActions): ReplayScreen {
       el('div', { class: 'replay-board' }, own.element, el('p', {}, clock), bot.element),
     ),
     ruling.element,
+    spotKeys.element,
     scenes.element,
     deckPlate,
   );
@@ -87,12 +90,14 @@ export function createReplay(actions: UiActions): ReplayScreen {
       ruling.open(next);
       wipe(element);
     },
-    draw({ time, clip, isPlaying, speed, status }) {
+    draw(state) {
       if (!data) return;
+      const { time, clip, speed, camera, status } = state;
       timeLine.draw(time, clip);
       scenes.draw(clip);
       ruling.draw(clip);
-      deck.draw(isPlaying, speed);
+      spotKeys.draw(camera);
+      deck.draw(state);
       setSpeedNote(speed === 1 ? '' : SPEED_LABELS[speed]);
       setClock(clockAt(time, data.seconds));
       if (status) showScores(status, data.team, clip);
