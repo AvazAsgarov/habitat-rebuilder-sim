@@ -28,6 +28,12 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - The current of the motors is computed, but the fuse never blows and the battery never gets weak.
 - P-HIT, robots touching, is built and tested, but no second robot is on the field before phase 3. The warning after repeated hits belongs to phase 3 too.
 
+**In the bot**
+
+- It cannot pick up a piece that has fallen over. On its own side such a piece costs points until the end.
+- A robot that pushes it all the time can hold it against a wall for more than a minute. The bot does not push back: that would be a hit of its own. It asks for a rescue at most once a minute.
+- A robot that rams it at the start can shove four pieces onto its side before it has moved. That cost it 300 points in 1 of 48 tries.
+
 **On the screen**
 
 - In the "behind" camera the arm hides part of a container when the robot stands close to it.
