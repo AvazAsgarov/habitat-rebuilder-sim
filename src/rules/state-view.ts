@@ -61,6 +61,8 @@ export class StateView {
   /** Pieces that touch its arm, claw or roller. */
   readonly inMechanism: Record<Team, Set<number>> = { blue: new Set(), red: new Set() };
   robotsTouch = false;
+  /** Teams whose arm, claw or roller touches the other robot. */
+  readonly reaching = new Set<Team>();
   readonly tick: number;
 
   private readonly touching = new Map<number, number[]>();
@@ -74,7 +76,10 @@ export class StateView {
       const b = bodyOf(pair.b);
       if (a.kind === 'piece') this.note(a.id, b);
       if (b.kind === 'piece') this.note(b.id, a);
-      if (a.kind === 'robot' && b.kind === 'robot' && a.team !== b.team) this.robotsTouch = true;
+      if (a.kind === 'robot' && b.kind === 'robot' && a.team !== b.team) {
+        this.robotsTouch = true;
+        for (const robot of [a, b]) if (robot.part === 'mechanism') this.reaching.add(robot.team);
+      }
     }
   }
 

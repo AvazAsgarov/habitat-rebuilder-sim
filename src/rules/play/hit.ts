@@ -1,41 +1,74 @@
 import type { RobotState } from '../../sim/types';
 import { ruleEvent } from '../event';
-import { HIT_EQUAL_SHARE, HIT_PAUSE, HIT_SPEED } from '../limits';
+import { HIT_EQUAL_SHARE, HIT_LOOK_BACK, HIT_PAUSE, HIT_SPEED, PUSH_DISTANCE } from '../limits';
+import type { StateView } from '../state-view';
+import { closings, opponentOf, pushSpeed, type Closing, type Motion } from './encounter';
 import type { PlayRule } from './types';
 
-/** How fast a robot drives towards another one, in m/s. Negative while it drives away. */
-function speedTowards(robot: RobotState, other: RobotState): number {
-  // Its team is lifting it: hands move it, not its driver.
-  if (robot.rescueIn !== null) return 0;
-  const x = other.position[0] - robot.position[0];
-  const z = other.position[2] - robot.position[2];
-  const distance = Math.hypot(x, z);
-  return distance > 0 ? (robot.velocity[0] * x + robot.velocity[2] * z) / distance : 0;
+interface Moment {
+  readonly time: number;
+  readonly own: Motion;
+  readonly theirs: Motion;
 }
 
-/** P-HIT: this robot ran into the other one, or both ran into each other. */
+const motionOf = ({ position, velocity, yawRate }: RobotState): Motion => ({
+  position,
+  velocity,
+  yawRate,
+});
+
+/** The fastest the two came towards each other in these moments. */
+function impact(
+  view: StateView,
+  robot: RobotState,
+  other: RobotState,
+  moments: readonly Moment[],
+): Closing {
+  return moments
+    .flatMap(({ own, theirs }) => closings(view, robot, other, own, theirs))
+    .reduce((best, next) => (next.own + next.theirs > best.own + best.theirs ? next : best), {
+      own: 0,
+      theirs: 0,
+    });
+}
+
+/**
+ * P-HIT: this robot ran into the other one, or both ran into each other, or it pushed the other one
+ * away. All of that counts once, until the two have been apart for a clear pause.
+ */
 export function hitRule(): PlayRule {
   let touched = false;
-  let counted = false;
+  /** The crash of this encounter has been judged; a rebound is not another one. */
+  let judged = false;
+  let charged = false;
+  let pushed = 0;
   let lastContact = -Infinity;
-  /** Speeds in the state before this one: on contact, the crash has already changed them. */
-  let own = 0;
-  let theirs = 0;
+  let before: Moment[] = [];
 
   return (view, robot) => {
-    const other = view.state.robots.find((candidate) => candidate.team !== robot.team);
+    const other = opponentOf(view, robot);
     if (!other) return null;
     const { time } = view.state;
+    if (time - lastContact >= HIT_PAUSE) {
+      judged = charged = false;
+      pushed = 0;
+    }
     const starts = view.robotsTouch && !touched;
     touched = view.robotsTouch;
-    if (time - lastContact >= HIT_PAUSE) counted = false;
     if (touched) lastContact = time;
 
-    const isHit = starts && !counted && own + theirs > HIT_SPEED;
-    const isMine = own >= HIT_EQUAL_SHARE * theirs;
-    if (isHit) counted = true;
-    own = speedTowards(robot, other);
-    theirs = speedTowards(other, robot);
-    return isHit && isMine ? ruleEvent(view, 'P-HIT', robot.team, [], robot.position) : null;
+    let isMine = false;
+    if (starts && !judged) {
+      const { own, theirs } = impact(view, robot, other, before);
+      judged = own + theirs > HIT_SPEED;
+      isMine = judged && own >= HIT_EQUAL_SHARE * theirs;
+    }
+    pushed += pushSpeed(view, robot, other) * (time - (before.at(-1)?.time ?? time));
+    before = before.filter((moment) => time - moment.time < HIT_LOOK_BACK);
+    before.push({ time, own: motionOf(robot), theirs: motionOf(other) });
+
+    if (charged || !(isMine || pushed > PUSH_DISTANCE)) return null;
+    charged = true;
+    return ruleEvent(view, 'P-HIT', robot.team, [], robot.position);
   };
 }

@@ -23,6 +23,8 @@ export interface RobotOptions {
   /** Degrees; 90 looks at the containers. */
   readonly heading?: number;
   readonly velocity?: Vec3;
+  /** Radians per second, positive to the left. */
+  readonly yawRate?: number;
   readonly rescueIn?: number | null;
   readonly gripClosed?: boolean;
 }
@@ -56,7 +58,8 @@ export class Scene {
 
   /** Places the robot in plan inches. */
   robot(team: Team, xIn: number, yIn: number, options: RobotOptions = {}): this {
-    const { heading = 90, velocity = [0, 0, 0], rescueIn = null, gripClosed = false } = options;
+    const { heading = 90, velocity = [0, 0, 0], yawRate = 0 } = options;
+    const { rescueIn = null, gripClosed = false } = options;
     const [x, z] = toWorld(xIn, yIn);
     const rotation = fromHeading(degrees(heading));
     const corner = (a: number, b: number): Vec2 => {
@@ -69,7 +72,7 @@ export class Scene {
       position: [x, 0, z],
       rotation,
       velocity,
-      yawRate: 0,
+      yawRate,
       joints: {},
       gripClosed,
       footprint: [corner(1, 1), corner(1, -1), corner(-1, -1), corner(-1, 1)],
