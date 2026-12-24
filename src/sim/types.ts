@@ -63,6 +63,12 @@ export interface PieceState {
   readonly spin: number;
 }
 
+/** What the drive motors are ordered to do, each from -1 to 1 like in a command. */
+export interface DriveOrder {
+  readonly forward: number;
+  readonly turn: number;
+}
+
 export interface JointState {
   readonly position: number;
   readonly target: number;
@@ -77,6 +83,8 @@ export interface RobotState {
   readonly velocity: Vec3;
   /** Turning speed about the vertical, rad/s, positive to the left. */
   readonly yawRate: number;
+  /** Both are 0 without a command, during a rescue and after the match: the wheels brake. */
+  readonly drive: DriveOrder;
   readonly joints: Readonly<Record<string, JointState>>;
   readonly gripClosed: boolean;
   /** Corners of the drivetrain, wheels included, seen from above. */
