@@ -18,32 +18,38 @@ export interface MadeUp {
 }
 
 const CHANNEL = 'made-up';
+const REFEREE = '/made-up-referee.js';
+
+/** Runs in the worker before the real code and changes what that code sends to the page. */
+const referee = `
+  let status = {}, isSlow = false, once = {};
+  new BroadcastChannel('${CHANNEL}').onmessage = ({ data }) => {
+    const { status: nextStatus, isSlow: nextSlow, ...others } = data;
+    status = { ...status, ...nextStatus };
+    isSlow = nextSlow ?? isSlow;
+    Object.assign(once, others);
+  };
+  const send = self.postMessage.bind(self);
+  self.postMessage = (message) => {
+    if (message.type === 'update') {
+      const { update } = message;
+      Object.assign(update, { events: [], moments: [], result: null }, once);
+      Object.assign(update.status, status);
+      message.isSlow = isSlow;
+      once = {};
+    }
+    send(message);
+  };
+`;
 
 /** Call it before the page opens. */
 export async function makeUp(page: Page): Promise<(next: MadeUp) => Promise<void>> {
-  await page.route(/worker.*\.js/, async (route) => {
-    const response = await route.fetch();
-    const wrap = `{
-      let status = {}, isSlow = false, once = {};
-      new BroadcastChannel('${CHANNEL}').onmessage = ({ data }) => {
-        const { status: nextStatus, isSlow: nextSlow, ...others } = data;
-        status = { ...status, ...nextStatus };
-        isSlow = nextSlow ?? isSlow;
-        Object.assign(once, others);
-      };
-      const send = self.postMessage.bind(self);
-      self.postMessage = (message) => {
-        if (message.type === 'update') {
-          const { update } = message;
-          Object.assign(update, { events: [], moments: [], result: null }, once);
-          Object.assign(update.status, status);
-          message.isSlow = isSlow;
-          once = {};
-        }
-        send(message);
-      };
-    }`;
-    await route.fulfill({ response, body: wrap + (await response.text()) });
+  const contentType = 'text/javascript';
+  await page.route(`**${REFEREE}`, (route) => route.fulfill({ contentType, body: referee }));
+  // The browser loads the real worker itself: it is too big to pass through the test every time.
+  await page.route(/\/worker[^/]*\.js$/, (route) => {
+    const real = `${new URL(route.request().url()).pathname}?real`;
+    return route.fulfill({ contentType, body: `import '${REFEREE}'; import '${real}';` });
   });
   return (next) =>
     page.evaluate(
