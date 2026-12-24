@@ -63,9 +63,10 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 In this order:
 
-1. **Two things that are not good enough yet.**
-   - The test `src/control/bot/foes.test.ts` is red on purpose. It asks that the bot still earns points when a robot pushes or rams it all the time, and the bot does not. It gets trapped between the wall and the pusher. Make the bot better, not the test softer ([#65](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/65)). Everything else is green.
+1. **Three things that are not good enough yet.**
+   - The test `src/control/bot/foes.test.ts` is red on purpose. It asks that the bot still earns points when a robot pushes or rams it all the time, and the bot does not. It gets trapped between the wall and the pusher. Make the bot better, not the test softer ([#65](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/65)).
    - In one of its eight measured matches Roller Tube tried the same cone 56 times and got only 280 points (exact driver, match 4 of `npm run measure`). Is it the driver, who should take another cone, or the new shapes of the robot? Measure again after the answer ([#67](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/67)).
+   - The browser test "an own penalty comes at once and in red" (`tests/e2e/two-teams.spec.ts`) is red on GitHub: there the card does not come within one second. On a notebook it passes, with and without the graphics card. Find out whether only GitHub's slow machine is late, or whether the card waits for something.
 2. **Play** a whole match in Chrome with every robot on the final build, and look at the pieces under the robot from close by.
 3. **Film.** `npm run films` makes the trailer and the loops from the final build, in one to two hours. [How it works](design/films.md). The new text of the README waits on the branch `v0.3-readme`; it goes in together with the loops, because it shows them. The tutorial film "The first tree" was never filmed.
 4. **Put the whole films on the public page.** They are too big for the repository. Plan: upload them to the release, and let the workflow copy them into the page when it publishes ([#66](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/66)).
