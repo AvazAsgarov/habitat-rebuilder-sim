@@ -42,7 +42,7 @@ export function createStage(robots: readonly RobotDefinition[], choose: (robotId
     if (by !== 0) step(by);
   };
   element.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || (event.target as Element).closest('button')) return;
+    if (drag || event.button !== 0 || (event.target as Element).closest('button')) return;
     drag = { id: event.pointerId, x: event.clientX, since: performance.now() };
     element.setPointerCapture(event.pointerId);
     element.classList.add('is-dragged');

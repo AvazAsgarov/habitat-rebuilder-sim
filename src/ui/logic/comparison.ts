@@ -97,7 +97,7 @@ const DESIGN: readonly Question<RobotDefinition>[] = [
   },
   {
     title: 'Motors and servos',
-    text: 'Each one must be mounted, wired and programmed. Less is better.',
+    text: 'Each one must be mounted and wired. Less is better.',
     better: 'less',
     read: ({ motors, servos }) => ({ ...whole(motors + servos), detail: `${motors} + ${servos}` }),
   },

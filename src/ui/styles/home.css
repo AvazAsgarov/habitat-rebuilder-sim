@@ -83,7 +83,6 @@
 }
 
 .choice-row .mode > span {
-  display: grid;
   padding: 0.35rem 0.5rem 0.45rem;
 }
 
@@ -125,6 +124,10 @@
 
   .home .tabs {
     margin: 0.2rem 0 0.7rem;
+  }
+
+  .modes .choice-note {
+    display: none;
   }
 
   .start-row strong {

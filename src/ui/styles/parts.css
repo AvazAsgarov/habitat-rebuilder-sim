@@ -266,6 +266,9 @@
 }
 
 .choice-row .taped > span {
+  display: grid;
+  align-content: center;
+  height: 100%;
   padding: 0.32rem 0.5rem 0.38rem;
   font-weight: 600;
   text-align: center;

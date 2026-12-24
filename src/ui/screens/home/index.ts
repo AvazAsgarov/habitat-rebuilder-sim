@@ -107,7 +107,8 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
   window.addEventListener('keydown', (event) => {
     const by = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     if (by === 0 || element.hidden || event.ctrlKey || event.metaKey || event.altKey) return;
-    if ((event.target as Element).closest('input, [role="tab"]')) return;
+    const { target } = event;
+    if (target instanceof Element && target.closest('input, [role="tab"]')) return;
     event.preventDefault();
     stage.step(by);
   });

@@ -5,6 +5,16 @@
   table-layout: fixed;
 }
 
+/* The names stay in view where the window has room for them. */
+@media (min-height: 481px) {
+  .compare-page thead {
+    position: sticky;
+    top: -0.4rem;
+    z-index: 1;
+    background: var(--sheet);
+  }
+}
+
 .compare-page thead td {
   width: 42%;
   padding: 0 1.5rem 0.75rem 0;
