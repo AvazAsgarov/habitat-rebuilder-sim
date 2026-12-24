@@ -132,8 +132,8 @@ The simulator cannot judge intent, so it never disqualifies. From a robot's seco
 |---|---|---|
 | Free practice | No clock, no opponent | The controls |
 | Full match | 3 minutes against a bot (three levels) or a friend | The real thing |
-| Precision placement | Builds trees in a tight container, sees the error in millimetres | Avoiding the -20s |
-| Ramp run | Crosses the bumper with the chosen robot's full load, races their own ghost | Driving with a load |
+| Precision placement | Builds a tree beside a finished one in the same container, sees the room in millimetres | Avoiding the -20s |
+| Ramp run | Takes the chosen robot's full load over the bumper and back, races their own ghost | Driving with a load |
 | Nursery rush | Collects a full set before the rival does | Picking up fast |
 | VAR and highlights | Watches a penalty or a great moment again from any angle, with the rule and the points | Why it happened |
 | Rewind and fix | Goes back 5 seconds before a mistake and tries again | Correcting at once |
@@ -144,6 +144,26 @@ The simulator cannot judge intent, so it never disqualifies. From a robot's seco
 | Tournament day | Plays 5 matches in a row, as at the finals | Steady results |
 
 A learning path ties them together: each skill has a target, and results stay in the browser.
+
+### Drills
+
+A drill has one number that can get better. It ends as soon as that number is final or can no longer be reached, says why in one sentence, and never leaves a student waiting for a piece that no robot can pick up.
+
+**Precision placement** measures the smallest room that any piece of the new tree had, when it came to rest, to a wall or to the tree that stood there before.
+
+- One tree stands in the container from the start. The best place for the second has the same 32 mm of room on all four sides, so being wrong in any direction costs something. The seed decides which end of the container is free.
+- Only three pieces wait on the mat. A fourth on the team's own side would cost points, and one tree is a short loop.
+- While a load hangs over the container, the rulers show the room that it will have once it stands. Most hands swing on their way down, and the rulers already count that.
+- A touch is worth 0 and ends the drill, as it would cost 20 points in a match.
+
+**Ramp run** measures the seconds from the start line in the lane beside the nursery, over the bumper to the turn line in the planting area, and back to the start line.
+
+- The load rides along both ways. Bringing it back teaches the same as setting it down, and placing is another drill.
+- The clock starts when the middle of the robot crosses the line with the whole load, so picking up takes no time away. It counts to the moment between two physics steps.
+- A lost piece, a penalty, a rescue, or a way back before the turn line ends the run without a time.
+- The own best run drives along as a ghost. It starts when the student crosses the start line.
+
+**Stars** come from measurements, never from a guess. `npm run measure` lets [the automatic driver](../robots/robots.md#measured) play each drill with each robot on both sides of the field and writes all results into `src/modes/measured-drills.json`. One star is what the learner reaches in three of four runs, three stars what the exact driver reaches in every run, and two stars lie halfway.
 
 ## Phases
 

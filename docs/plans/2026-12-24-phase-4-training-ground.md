@@ -12,6 +12,9 @@
 |---|---|---|
 | How long is a drill? | One to two minutes, restart with one key | Short loops teach fastest |
 | What does precision placement measure? | The room left to the wall and to the other tree, in millimetres, for every piece | A touch costs 20 points, and a millimetre can be trained |
+| How many trees in precision placement? | One, beside a tree that stands there already | More than three loose pieces on the own side cost points, and one tree is a loop of half a minute |
+| Does the room get tighter from round to round? | No. The same room every time, on changing ends of the container | The number itself gets harder to beat, and results stay comparable |
+| Does the ramp run come back empty? | No, with the whole load | Turning and braking with a load is the skill. Placing has its own drill |
 | Where does the ghost come from? | The student's own best run with the same robot, stored in the browser | Racing yourself is fair on any level |
 | Who is the rival in the nursery rush? | The bot of phase 3 with the chosen level | One brain for all modes |
 | How are stars given? | From fixed targets per drill and robot, set with the autopilot: one star a learner reaches, three only with practice | Targets that nobody measured are guesses |
@@ -30,7 +33,7 @@ Fixed before the work is split, in `src/modes/drill.ts`, `src/modes/types.ts`, `
 
 ## Tasks
 
-1. **Precision placement** (`src/modes/precision`): pieces wait next to the containers, every placement is measured, a tight container makes it harder.
+1. **Precision placement** (`src/modes/precision`): pieces wait next to the containers, every placement is measured, a second tree in the container makes it tight.
 2. **Ramp run and ghost** (`src/modes/ramp-run`): the full load over the bumper and back against the clock and the own best run.
 3. **Nursery rush** (`src/modes/nursery-rush`): a full set of pieces before the rival has one.
 4. **Learning path** (`src/progress/path.ts`, `src/ui`): the skills in order, stars, the next step, drill displays and drill results.

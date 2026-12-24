@@ -28,6 +28,13 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - The current of the motors is computed, but the fuse never blows and the battery never gets weak.
 - P-HIT, robots touching, is built and tested, but no second robot is on the field before phase 3. The warning after repeated hits belongs to phase 3 too.
 
+- A block can shoot out of Tree Lifter's claw when the claw closes a few millimetres beside its middle. Seen in one of 16 learner runs of precision placement (blue, seed 5).
+
+**In the drills**
+
+- Tree Lifter and Roller Tube set down a whole tree at once, so one lucky try can earn three stars in precision placement. The learner got them in 2 and 4 of 16 runs, with Class Bot Plus never.
+- The stars come from an automatic learner. No real beginner has tried them yet. In the ramp run it drives straighter than a beginner does, so the first star may be too hard.
+
 **On the screen**
 
 - In the "behind" camera the arm hides part of a container when the robot stands close to it.
