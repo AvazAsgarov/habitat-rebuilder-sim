@@ -173,7 +173,7 @@ A drill has one number that can get better. It ends as soon as that number is fi
 - A lost piece, a penalty, a rescue, or a way back before the turn line ends the run without a time.
 - The own best run drives along as a ghost. It starts when the student crosses the start line.
 
-**Stars** come from measurements, never from a guess. `npm run measure` lets [the automatic driver](../robots/robots.md#measured) play each drill with each robot on both sides of the field and writes all results into `src/modes/measured-drills.json`. One star is what the learner reaches in three of four runs, three stars what the exact driver reaches in every run, and two stars lie halfway.
+**Stars** come from measurements, never from a guess. `npm run measure` lets [the automatic driver](../robots/robots.md#measured) play each drill with each robot on both sides of the field and writes all results into `src/modes/measured-drills.json`. One star is what the learner reaches in three of four runs, three stars what the exact driver reaches in every run, and two stars lie halfway. Both drive at the calm speed, because Easy starts with it and three stars have to be possible there. A faster robot gets the stars of the ramp run sooner, and still has its own best run to beat.
 
 ## Phases
 

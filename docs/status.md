@@ -35,12 +35,12 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - A push through one piece between two robots is seen. A push through two pieces in a row is not, so the pusher pays nothing. The pushed robot pays nothing either.
 - The robot that did not start a meeting may push itself free. The referee cannot see when it is free, so it may push too far until the two were apart for half a second.
 
-- A block can shoot out of Tree Lifter's claw when the claw closes a few millimetres beside its middle. Seen in one of 16 learner runs of precision placement (blue, seed 5).
-
 **In the drills**
 
-- Tree Lifter and Roller Tube set down a whole tree at once, so one lucky try can earn three stars in precision placement. The learner got them in 2 and 4 of 16 runs, with Class Bot Plus never.
-- The stars come from an automatic learner. No real beginner has tried them yet. In the ramp run it drives straighter than a beginner does, so the first star may be too hard.
+- The match display still shows points, the field shows no lines and no rulers, and the best run is not kept. [The plan](plans/2026-12-24-phase-4-training-ground.md#where-it-stands) has the list.
+- Tree Lifter and Roller Tube set down a whole tree at once, so one lucky try can earn three stars in Precision. LUCK
+- The stars are measured at the calm speed. At Normal or Full the stars of the ramp run are easier to get.
+- The stars come from an automatic learner, and no real beginner has tried them yet. In the ramp run it drives straighter than a beginner does, so the first star may be too hard.
 
 **On the screen**
 
@@ -65,4 +65,4 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 ## Next: phase 4, the training ground
 
-Short drills with stars, and foam that dents. Two drills, precise placing and the ramp run, are built on the branch `v0.4-drills`. [The plans](plans) say what was decided and how it is tested.
+Short drills with stars, and foam that dents. Two drills, Precision and Ramp run, can be played on the branch `v0.4-drills`. [The plan](plans/2026-12-24-phase-4-training-ground.md#where-it-stands) says what works, what is missing and in which order to go on.
