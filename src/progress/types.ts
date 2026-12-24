@@ -41,6 +41,8 @@ export interface SavedResult {
   readonly earned: number;
   readonly penalties: number;
   readonly trees: number;
+  /** How often the player went back in the match. Such a match is practice. Missing for never. */
+  readonly rewinds?: number;
   /** Only for matches against an opponent. */
   readonly opponent?: SavedOpponent;
   /** Only for drills. The best ones are in best-runs.ts. */
