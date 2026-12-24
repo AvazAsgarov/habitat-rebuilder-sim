@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { RuleEvent, TeamScore } from '../../rules/types';
 import { RULES, type RuleId } from '../../spec/rules';
-import { makeBill, sumOf } from './bill';
+import { makeBill, rowsOf, sumOf, whenOf } from './bill';
 
 const event = (rule: RuleId, time = 180, points = RULES[rule].points): RuleEvent => ({
   rule,
@@ -93,4 +93,24 @@ test('lines with different points say so', () => {
 test('the costliest line counts the whole rule, not one entry', () => {
   const log = [event('P-CROSS', 1), event('P-CROSS', 2), event('P-CROSS', 3), event('P-HIT', 4)];
   expect(makeBill(score([event('P-WALL')], log), log).costliest?.rule.id).toBe('P-CROSS');
+});
+
+test('two bills stand side by side, one row per rule in the order of the rules', () => {
+  const earned = (...ids: RuleId[]) => makeBill(score(ids.map((id) => event(id))), []).earned;
+  const rows = rowsOf([earned('S-CONE', 'S-BLOCK1', 'S-BLOCK1'), earned('S-BLOCK2', 'S-BLOCK1')]);
+  expect(rows.map(({ rule, lines }) => [rule.id, ...lines.map((line) => line?.count)])).toEqual([
+    ['S-BLOCK1', 2, 1],
+    ['S-BLOCK2', undefined, 1],
+    ['S-CONE', 1, undefined],
+  ]);
+});
+
+test('many penalties of one kind are a number and their first time', () => {
+  const during = (...times: number[]) => {
+    const log = times.map((time) => event('P-CROSS', time));
+    return makeBill(score([], log), log).play[0]!;
+  };
+  expect(whenOf(during(70, 16, 120), 180)).toBe('3 times, first at 2:44. ');
+  expect(whenOf(during(16), 180)).toBe('Once, at 2:44. ');
+  expect(whenOf(during(72, 75), null)).toBe('2 times, first after 1:12. ');
 });

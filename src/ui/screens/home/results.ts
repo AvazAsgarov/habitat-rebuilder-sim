@@ -59,14 +59,11 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
     robots.find((robot) => robot.id === id)?.name ?? 'Retired robot';
 
   /** How a match against a bot ended, with the bot's robot when it was another one. */
-  function duel({ robotId, total, opponent }: SavedResult): HTMLElement | null {
+  function duel({ opponent, ...own }: SavedResult): HTMLElement | null {
     if (!opponent) return null;
-    const other = opponent.robotId === robotId ? '' : ` (${robotName(opponent.robotId)})`;
-    return el(
-      'span',
-      {},
-      duelLine(total, opponent.total, `${SKILL_NAMES[opponent.skill]}${other}`),
-    );
+    const other = opponent.robotId === own.robotId ? '' : ` (${robotName(opponent.robotId)})`;
+    const name = `${SKILL_NAMES[opponent.skill]}${other}`;
+    return el('span', {}, duelLine({ ...own, opponent }, name));
   }
 
   const matchRow = (result: SavedResult): HTMLElement =>

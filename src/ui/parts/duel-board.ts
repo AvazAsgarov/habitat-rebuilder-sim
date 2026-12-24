@@ -6,6 +6,7 @@ import type { TeamScore } from '../../rules/types';
 import { TEAMS, type Team } from '../../spec/field';
 import { penaltiesOf } from '../logic/bill';
 import { formatPoints } from '../logic/format';
+import { leaderOf } from '../logic/leader';
 import { NO_TREES, treesOf } from '../logic/trees';
 import { createClock } from './clock';
 import { el, onChange } from './dom';
@@ -42,11 +43,11 @@ export function createDuelBoard(): DuelBoard {
     },
     update(status) {
       clock.update(status);
-      const { blue, red } = status.scores;
-      if (blue) sides.blue.update(blue);
-      if (red) sides.red.update(red);
-      const lead = (blue?.total ?? 0) - (red?.total ?? 0);
-      setAhead(lead === 0 ? null : lead > 0 ? 'blue' : 'red');
+      for (const team of TEAMS) {
+        const score = status.scores[team];
+        if (score) sides[team].update(score);
+      }
+      setAhead(leaderOf(status.scores));
     },
   };
 }
@@ -56,8 +57,7 @@ function createSide(team: Team) {
   const trees = createTreeRow();
   const penalties = el('span', { class: 'team-penalties' });
   const setPenalties = onChange((points: number) => {
-    penalties.textContent = points < 0 ? `${formatPoints(points)} penalties` : 'No penalties';
-    penalties.classList.toggle('is-loss', points < 0);
+    penalties.textContent = points < 0 ? `${formatPoints(points)} penalties` : '';
   });
   const element = el(
     'div',

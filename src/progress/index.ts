@@ -5,6 +5,7 @@ export {
   isSaved,
   loadResults,
   saveResult,
+  wasStopped,
   type FinishedMatch,
 } from './results';
 export { CAMERAS } from './choices';

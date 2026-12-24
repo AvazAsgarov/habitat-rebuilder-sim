@@ -1,6 +1,7 @@
 /** What the saved matches against bots add up to. */
 import type { BotSkill } from '../../control/bot/types';
-import type { SavedResult } from '../../progress/types';
+import { wasStopped } from '../../progress';
+import type { SavedOpponent, SavedResult } from '../../progress/types';
 import { formatPoints } from './format';
 
 export interface BotRecord {
@@ -8,15 +9,24 @@ export interface BotRecord {
   readonly won: number;
 }
 
-/** All matches against bots of this level, whatever robots were on the field. */
+/** All whole matches against bots of this level, whatever robots were on the field. */
 export function recordAgainst(results: readonly SavedResult[], skill: BotSkill): BotRecord {
-  const matches = results.filter(({ opponent }) => opponent?.skill === skill);
+  const matches = results.filter(
+    (result) => result.opponent?.skill === skill && !wasStopped(result),
+  );
   const won = matches.filter(({ total, opponent }) => total > opponent!.total).length;
   return { played: matches.length, won };
 }
 
+export type SavedDuel = Pick<SavedResult, 'total' | 'seconds'> & {
+  readonly opponent: SavedOpponent;
+};
+
 /** "Beat Rookie (Tree Lifter), 330 to 190" */
-export function duelLine(total: number, bot: number, name: string): string {
-  if (total === bot) return `Draw with ${name}`;
-  return `${total > bot ? 'Beat' : 'Lost to'} ${name}, ${formatPoints(total)} to ${formatPoints(bot)}`;
+export function duelLine(duel: SavedDuel, name: string): string {
+  if (wasStopped(duel)) return `Stopped early against ${name}`;
+  const { total, opponent } = duel;
+  if (total === opponent.total) return `Draw with ${name}`;
+  const ending = total > opponent.total ? 'Beat' : 'Lost to';
+  return `${ending} ${name}, ${formatPoints(total)} to ${formatPoints(opponent.total)}`;
 }

@@ -35,9 +35,7 @@ const expectPainted = (group: Locator, name: string) =>
 const points = async (text: Locator): Promise<number> =>
   Number((await text.innerText()).replace('\u2212', '-'));
 
-test('with the keyboard alone: choose an opponent, play, pay, and read who won', async ({
-  page,
-}) => {
+test('with the keyboard alone: choose an opponent, play, pay, and stop', async ({ page }) => {
   await page.goto('/');
   await expect(choices(page, 'Opponent')).toBeHidden();
   await page.keyboard.press('ArrowLeft');
@@ -63,7 +61,7 @@ test('with the keyboard alone: choose an opponent, play, pay, and read who won',
   await page.waitForTimeout(3000);
   await page.keyboard.up('KeyW');
   await page.keyboard.press('KeyT');
-  await expect(page.getByRole('log', { name: 'Penalties' })).toHaveText(
+  await expect(page.getByRole('log', { name: 'Lost points' })).toHaveText(
     /^\u221250YouRobot rescuedThe team had to touch the robot/,
   );
   await expect(own).toHaveText('\u221250');
@@ -74,21 +72,17 @@ test('with the keyboard alone: choose an opponent, play, pay, and read who won',
   await expect(pause).toContainText('Your penalties \u221250');
   await pause.getByRole('tab', { name: 'Two robots' }).click();
   await expect(pause.getByText('Stay on your side')).toBeVisible();
-  await pause.getByRole('button', { name: /^End and count/ }).click();
+  const stop = pause.getByRole('button', { name: /^End and count/ });
+  await expect(stop).toContainText('Then nobody wins');
+  await stop.click();
 
   const end = page.getByLabel('Result', { exact: true });
   const title = end.getByRole('heading', { level: 1 });
   await expect(title).toBeVisible({ timeout: 20_000 });
-  const [you, bot] = await Promise.all(
-    ['blue', 'red'].map((team) => points(end.locator(`.final-${team} strong`))),
-  );
-  expect(you).toBe(-50);
-  await expect(title).toHaveText(`The bot wins by ${bot! - you!}`);
-  await expect(end.locator('.final-red')).toContainText('Winner');
-  await expect(end).toContainText(
-    'Class Bot Plus with Easy help against the Regular bot with Tree Lifter.',
-  );
-  await expect(end).toContainText('Work on this: robot rescued');
+  await expect(title).toHaveText(/^Stopped after 0:\d\d$/);
+  expect(await points(end.locator('.final-blue strong'))).toBe(-50);
+  await expect(end).toContainText('Class Bot Plus with Easy help against Tree Lifter.');
+  await expect(end).toContainText('Only a whole match counts.');
 
   // The first second after the match belongs to keys that are still held.
   await page.waitForTimeout(1100);
@@ -101,7 +95,7 @@ test('with the keyboard alone: choose an opponent, play, pay, and read who won',
   await page.reload();
   await expectPainted(choices(page, 'Opponent'), 'Regular');
   await expectPainted(choices(page, 'Its robot'), 'Tree Lifter');
-  await expect(startRow(page)).toHaveText('0 of 1 won against the Regular bot', SEEN);
+  await expect(startRow(page)).toHaveText('No match yet against the Regular bot', SEEN);
 });
 
 test('earlier matches say who won, against which bot, and how often', async ({ page }) => {

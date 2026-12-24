@@ -73,10 +73,10 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       match.start(mode, robotOf(settings), settings);
       show('match');
     },
-    updateMatch(nextStatus, nextStats) {
+    updateMatch(nextStatus, nextStats, isSlow) {
       status = nextStatus;
       stats = nextStats;
-      match.update(nextStatus, nextStats.isFree);
+      match.update(nextStatus, isSlow, nextStats.isFree);
     },
     updateSettings(settings) {
       match.setSettings(settings);

@@ -1,29 +1,24 @@
-/** What the screens call the two teams, and what they say about a penalty of either one. */
+/** What the screens say about lost points of either team. */
 import { mightDisqualify } from '../../rules';
-import { RULES, type PenaltyId, type RuleId } from '../../spec/rules';
+import type { RuleId } from '../../spec/rules';
 
 /** Whose robot it was, as the player sees it. */
 export type Side = 'you' | 'bot';
 
-/** The rule texts speak to the team that broke the rule. For the bot they need other words. */
-const BOT_REASONS: Record<PenaltyId, string> = {
-  'P-WALL': 'One of its pieces touches the wall of the container.',
-  'P-TREE': 'One of its pieces touches the other tree in the same container.',
-  'P-LOOSE': 'A piece was left loose on its side.',
-  'P-CROSS': 'It drove onto your side.',
-  'P-TOUCH': 'Its team had to touch the robot outside the Starting Plot.',
-  'P-CARRY': 'It carried more than 3 pieces.',
-  'P-FIELD': 'More than 3 loose pieces lie on its side.',
-  'P-HIT': 'It ran into your robot or pushed it away.',
+/**
+ * What a card says when points are gone that were counted already. Nothing for a loose piece, which
+ * has its own counter on the display, and for a single first block.
+ */
+const LOSSES: Partial<Record<RuleId, string>> = {
+  'S-TREE': 'Your tree fell',
+  'S-BLOCK2': 'Second block lost',
+  'P-WALL': 'A piece touches the wall',
+  'P-TREE': 'Two trees touch',
 };
-
-export const reasonOf = (rule: RuleId, side: Side): string =>
-  (side === 'bot' && BOT_REASONS[rule as PenaltyId]) || RULES[rule].reason;
+export const lossTitle = (rule: RuleId): string | null => LOSSES[rule] ?? null;
 
 /** Said when the same robot hits again. `count` is how often its team broke this rule. */
 export function hitWarning(rule: RuleId, count: number, side: Side): string | null {
   if (!mightDisqualify({ rule, count })) return null;
-  return side === 'you'
-    ? 'A real referee might disqualify your team for this.'
-    : 'A real referee might disqualify its team for this.';
+  return `A real referee might disqualify ${side === 'you' ? 'your' : 'the bot\u2019s'} team for this.`;
 }
