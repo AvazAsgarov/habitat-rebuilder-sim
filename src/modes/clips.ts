@@ -1,5 +1,5 @@
 /** The scenes of a match that are worth a second look: the same match always gives the same ones. */
-import { clamp, length, sub, type Vec3 } from '../shared/math';
+import { clamp, type Vec3 } from '../shared/math';
 import type { Team } from '../spec/field';
 import type { RuleId } from '../spec/rules';
 import type { Moment } from './types';
@@ -94,28 +94,27 @@ function kindOf(moment: Moment): ClipKind | null {
 }
 
 /**
- * A loose piece that was picked up again costs nothing at the end, so it is no penalty. It may have
- * been pushed since, so of several pieces the nearest one is meant.
+ * A loose piece that was picked up again costs nothing at the end, so it is no penalty. It has to be
+ * the same piece: another one that fell beside it still costs its points.
  */
 function withoutPutRight(moments: readonly Moment[]): Moment[] {
   const news: Moment[] = [];
   for (const moment of moments) {
-    const open =
+    const mended =
       moment.kind === 'gain' && isPenalty(moment)
-        ? news.filter(
-            ({ kind, team, rule }) =>
-              kind === 'loss' && team === moment.team && rule === moment.rule,
-          )
-        : [];
-    const mended = open.sort((one, other) => distance(one, moment) - distance(other, moment))[0];
-    if (mended) news.splice(news.indexOf(mended), 1);
+        ? news.findIndex((one) => one.kind === 'loss' && isSameMistake(one, moment))
+        : -1;
+    if (mended >= 0) news.splice(mended, 1);
     news.push(moment);
   }
   return news;
 }
 
-const distance = (one: Moment, other: Moment): number =>
-  one.at && other.at ? length(sub(one.at, other.at)) : Number.MAX_VALUE;
+const isSameMistake = (one: Moment, other: Moment): boolean =>
+  one.team === other.team &&
+  one.rule === other.rule &&
+  one.pieces.length === other.pieces.length &&
+  one.pieces.every((id) => other.pieces.includes(id));
 
 /** Of all that changed together with the leader, what helped it most; else the news itself. */
 function reasonFor(lead: Moment, news: readonly Moment[]): Moment {
@@ -147,6 +146,7 @@ function clipFor(kind: ClipKind, moment: Moment, leader: Team | undefined): Clip
 /** A penalty during play is always a scene of its own: a second hit is a second mistake. */
 const isOneScene = (one: Clip, other: Clip, { kind }: Moment): boolean =>
   kind === 'loss' &&
+  one.kind === 'penalty' &&
   other.kind === 'penalty' &&
   one.team === other.team &&
   one.rule === other.rule &&

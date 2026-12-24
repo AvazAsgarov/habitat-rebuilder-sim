@@ -21,6 +21,14 @@ const BOT_REASONS: Partial<Record<RuleId, string>> = {
 export const reasonFor = (rule: RuleId, side: Side): string =>
   (side === 'bot' && BOT_REASONS[rule]) || RULES[rule].reason;
 
+/** Why points came back: a mistake that was put right in time. */
+const MENDED: Partial<Record<RuleId, string>> = {
+  'P-LOOSE': 'A loose piece was cleared away.',
+  'P-WALL': 'A piece no longer touches the wall of its container.',
+  'P-TREE': 'Two trees no longer touch.',
+};
+export const gainReason = (rule: RuleId): string => MENDED[rule] ?? RULES[rule].reason;
+
 /**
  * What a card says when points are gone that were counted already. Nothing for a loose piece, which
  * has its own counter on the display, and for a single first block.
