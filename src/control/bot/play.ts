@@ -49,6 +49,10 @@ const RESERVE = 1.1;
 const LAST_MOVES = 3;
 
 const LOOK_AGAIN = 0.4;
+/** Seconds that pushed pieces may cost while there is hope for a clean way. */
+const DAMAGE = 12;
+/** After this many times without a way it rocks back and forth instead. */
+const HOPELESS = 8;
 /** So far it moves away to let the other robot pass, in metres, and the seconds it waits there. */
 const ASIDE = 0.35;
 const LET_PASS = 0.6;
@@ -81,6 +85,8 @@ export class Play {
   private readonly delivering = new Pace();
   /** Pieces that it could not take since the last success: it tries another one first. */
   private readonly missed = new Set<number>();
+  /** How often in a row it has not found a way. */
+  private noWay = 0;
 
   constructor(
     robot: RobotDefinition,
@@ -98,11 +104,15 @@ export class Play {
     if (player.own.gripClosed) yield* player.press('grip');
     yield* pressAll(player, ['carry']);
     for (;;) {
+      const { tick } = player.state;
       const failure = yield* this.move();
       this.caution.blockedSince = null;
+      this.noWay = failure === 'no way' ? this.noWay + 1 : failure === null ? 0 : this.noWay;
       if (failure === 'pushed') yield* this.stepAside();
-      else if (failure === 'stuck') yield* this.getFree();
+      else if (failure === 'stuck' || this.noWay > HOPELESS) yield* this.getFree();
       else if (failure === 'no way' || failure === 'late') yield* this.wait();
+      // Whatever goes wrong, every round of this loop has to take time.
+      if (player.state.tick === tick) yield* player.hold();
     }
   }
 
@@ -139,6 +149,11 @@ export class Play {
     return MATCH_SECONDS - this.player.time;
   }
 
+  /** The longer it finds no clean way, the more pieces it would push rather than wait. */
+  private get damage(): number {
+    return DAMAGE * (1 + this.noWay);
+  }
+
   private hasTimeFor({ takes }: Trip, load: readonly PieceState[]): boolean {
     const missing = takes.length - load.length;
     return this.timeLeft > missing * this.fetching.longest + this.delivering.longest;
@@ -155,8 +170,8 @@ export class Play {
       extra,
       pick: { piece, hand },
     }));
-    const way = yield* wayToGoal(player, goals);
-    if (!way) return 'no way';
+    const way = yield* wayToGoal(player, goals, this.damage);
+    if (!way) return goals.length > 0 ? 'no way' : 'late';
     const { piece } = way.goal.pick!;
     const isGone = this.later(() => !this.isStillThere(piece));
     const failure = yield* this.unless(this.approach(way.legs, piece, reach), () =>
@@ -205,7 +220,7 @@ export class Play {
     const pose = firstPose(trip.place.press);
     const reach = player.shape.reach(pose);
     const goals = jobs.map(({ spot }, i): Goal => ({ spot, reach, extra: ORDER_COUNTS * i }));
-    const way = yield* wayToGoal(player, goals);
+    const way = yield* wayToGoal(player, goals, this.damage);
     if (!way) return 'no way';
     const before = this.load().length;
     const isLate = () => (this.timeLeft < SETTING_DOWN ? 'late' : null);
@@ -238,7 +253,7 @@ export class Play {
 
   /** Nothing can be done now. It waits, but not in the way of the other robot. */
   private *wait(): Keys {
-    yield* this.player.wait(LOOK_AGAIN);
+    yield* this.player.wait(LOOK_AGAIN * (1 + this.noWay));
     if (gapToRival(this.player) < IN_THE_WAY) yield* this.stepAside();
   }
 
@@ -247,7 +262,7 @@ export class Play {
     const { player, watch } = this;
     const way = yield* wayAside(player, ASIDE);
     watch.reset();
-    if (way) yield* this.unless(follow(player, way.legs), () => null);
+    if (way) yield* this.unless(follow(player, way), () => null);
     yield* player.wait(LET_PASS);
   }
 
@@ -255,6 +270,7 @@ export class Play {
   private *getFree(): Keys {
     const { player, watch } = this;
     const start = player.stand;
+    this.noWay = 0;
     for (const keys of WRIGGLE) {
       const end = player.time + ATTEMPT;
       while (player.time < end) yield* player.hold(...keys);

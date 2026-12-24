@@ -74,8 +74,19 @@ export class Caution {
 }
 
 /** A movement is bad when it ends too close to the other robot, unless it leads away from it. */
-const isBad = (own: Outline, swept: Outline, next: Outline, { outline, soon }: Rival): boolean =>
-  gapBetween(swept, soon) < ROOM && gapBetween(next, outline) <= gapBetween(own, outline);
+function isBad(own: Outline, swept: Outline, next: Outline, { outline, soon }: Rival): boolean {
+  if (gapBetween(swept, soon) >= ROOM) return false;
+  const now = gapBetween(own, outline);
+  // Robots that touch have no gap that could grow: then the distance of their middles decides.
+  if (now === 0) return distance(next, outline) <= distance(own, outline);
+  return gapBetween(next, outline) <= now;
+}
+
+function distance(a: Outline, b: Outline): number {
+  const middle = (outline: Outline, i: 0 | 1) =>
+    outline.reduce((sum, point) => sum + point[i], 0) / outline.length;
+  return Math.hypot(middle(a, 0) - middle(b, 0), middle(a, 1) - middle(b, 1));
+}
 
 const without = (held: ReadonlySet<Action>, bad: readonly Action[]): ReadonlySet<Action> =>
   new Set([...held].filter((action) => !bad.includes(action)));
