@@ -3,6 +3,7 @@ import { KEYS, PAGE_KEYS } from '../control';
 import { MODES, getMode } from '../modes';
 import type { ModeDefinition, SessionOptions } from '../modes/types';
 import {
+  CAMERAS,
   bestResult,
   clearResults,
   followResults,
@@ -22,14 +23,13 @@ import { MEASURED } from '../robots/measured';
 import { createGameUi } from '../ui';
 import type { GameUi, UiActions } from '../ui/types';
 import { HeldKeys } from './keyboard';
+import { followPointer } from './pointer';
 import type { FromWorker, ToWorker } from './protocol';
 
 type Screen = 'home' | 'loading' | 'match' | 'paused' | 'result' | 'error';
 
 /** Long enough for the menu to draw what was chosen. */
 const ANSWER_MS = 60;
-
-const CAMERAS: readonly CameraMode[] = ['driver', 'chase', 'top', 'claw'];
 
 export class Game implements UiActions {
   private readonly keys = new HeldKeys(KEYS);
@@ -59,6 +59,12 @@ export class Game implements UiActions {
     window.addEventListener('keyup', (event) => this.keys.release(event.code));
     window.addEventListener('blur', () => this.pause());
     document.addEventListener('visibilitychange', () => document.hidden && this.pause());
+
+    followPointer(canvas, {
+      turn: (right, down) => this.freeCamera() && this.view.turn(right, down),
+      zoom: (factor, x, y) => this.freeCamera() && this.view.zoom(factor, x, y),
+      letGo: () => this.view.letGo(),
+    });
 
     followResults((results) => {
       this.results = results;
@@ -168,9 +174,19 @@ export class Game implements UiActions {
   }
 
   private nextCamera(): void {
-    const next = CAMERAS[(CAMERAS.indexOf(this.settings.camera) + 1) % CAMERAS.length]!;
-    this.changeSettings({ ...this.settings, camera: next });
+    this.useCamera(CAMERAS[(CAMERAS.indexOf(this.settings.camera) + 1) % CAMERAS.length]!);
+  }
+
+  private useCamera(camera: CameraMode): void {
+    this.changeSettings({ ...this.settings, camera });
     this.ui.updateSettings(this.settings);
+  }
+
+  /** Whoever drags the picture during a match wants to look around. */
+  private freeCamera(): boolean {
+    const isPlaying = this.screen === 'match' || this.screen === 'paused';
+    if (isPlaying && this.settings.camera !== 'free') this.useCamera('free');
+    return isPlaying || this.screen === 'home';
   }
 
   private receive(message: FromWorker): void {

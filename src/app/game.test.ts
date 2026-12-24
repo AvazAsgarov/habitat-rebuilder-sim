@@ -35,6 +35,7 @@ class FakeWorker {
 }
 
 let stored: Map<string, string>;
+let canvas: EventTarget;
 const [first, second, third] = ROBOTS.map((robot) => robot.id) as [string, string, string];
 
 beforeEach(() => {
@@ -57,7 +58,12 @@ beforeEach(() => {
     setItem: (key: string, value: string) => void stored.set(key, value),
     removeItem: (key: string) => void stored.delete(key),
   });
-  new Game({} as HTMLCanvasElement, {} as HTMLElement, 'test');
+  canvas = Object.assign(new EventTarget(), {
+    classList: { add: vi.fn(), remove: vi.fn() },
+    setPointerCapture: vi.fn(),
+  });
+  vi.stubGlobal('WheelEvent', { DOM_DELTA_PIXEL: 0 });
+  new Game(canvas as unknown as HTMLCanvasElement, {} as HTMLElement, 'test');
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -67,6 +73,8 @@ afterEach(() => {
 const choose = (change: Partial<typeof DEFAULT_SETTINGS>): void =>
   actions.changeSettings({ ...loadSettings(), ...change });
 const shownRobots = (): unknown[] => view.showIdle!.mock.calls.map(([id]) => id);
+const pointer = (type: string, clientX: number, clientY: number, more: object = {}): boolean =>
+  canvas.dispatchEvent(Object.assign(new Event(type), { pointerId: 1, clientX, clientY, ...more }));
 const press = (code: string): boolean =>
   window.dispatchEvent(Object.assign(new Event('keydown'), { code }));
 
@@ -143,4 +151,40 @@ test('the keys of the page do what the key help says', () => {
   expect(worker.sent.at(-1)).toEqual({ type: 'rescue' });
   press(PAGE_KEYS.pause);
   expect(ui.showPause).toHaveBeenCalledOnce();
+});
+
+test('a drag turns the robot in the menu and leaves the camera of the match alone', () => {
+  pointer('pointermove', 300, 300);
+  expect(view.turn).not.toHaveBeenCalled();
+  pointer('pointerdown', 300, 300);
+  pointer('pointermove', 340, 290);
+  expect(view.turn).toHaveBeenCalledExactlyOnceWith(40, -10);
+  pointer('pointerup', 340, 290);
+  pointer('pointermove', 400, 290);
+  expect(view.turn).toHaveBeenCalledOnce();
+  pointer('wheel', 200, 100, { deltaY: -100, deltaMode: 0 });
+  expect(view.zoom).toHaveBeenCalledWith(expect.closeTo(1 / 1.14, 5), 200, 100);
+  expect(loadSettings().camera).toBe(DEFAULT_SETTINGS.camera);
+});
+
+test('a drag during a match takes the free camera, and the camera key leaves it again', () => {
+  actions.start('free-practice');
+  pointer('wheel', 200, 100, { deltaY: 100, deltaMode: 0 });
+  expect(view.zoom).not.toHaveBeenCalled();
+  worker.onmessage({ data: { type: 'ready', setup: {}, options: { team: 'blue' } } });
+  pointer('pointerdown', 300, 300);
+  expect(loadSettings().camera).toBe(DEFAULT_SETTINGS.camera);
+  pointer('pointermove', 340, 290);
+  expect(loadSettings().camera).toBe('free');
+  expect(view.turn).toHaveBeenCalledExactlyOnceWith(40, -10);
+  press(PAGE_KEYS.camera);
+  expect(loadSettings().camera).toBe('driver');
+});
+
+test('two fingers zoom towards the point between them', () => {
+  pointer('pointerdown', 100, 100);
+  pointer('pointerdown', 200, 100, { pointerId: 2 });
+  pointer('pointermove', 300, 100, { pointerId: 2 });
+  expect(view.turn).not.toHaveBeenCalled();
+  expect(view.zoom).toHaveBeenCalledExactlyOnceWith(0.5, 200, 100);
 });
