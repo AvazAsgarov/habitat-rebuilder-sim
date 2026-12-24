@@ -14,7 +14,7 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 | Referee | Every rule has a test that triggers it and one that comes close. It judges two robots and who started a meeting. Reviewed four times by someone who did not write it |
 | Solo match, free practice | Complete, with countdown, pause, result and your best score for each robot |
 | Full match against a bot | Three levels, any of the three robots, a result for both teams and your record against each level |
-| Replay, and five seconds back | Every penalty, finished tree, fallen tree and new leader of a match so far, with the rule, four speeds and single pictures. Going back works in free practice and in the solo match. Built for 0.5, not reviewed yet |
+| Replay, and five seconds back | Every penalty, finished tree, fallen tree and new leader of a match so far, with the rule, four speeds and single pictures. A close-up camera shows the spot where things touched. Going back works in free practice and in the solo match. Built for 0.5, not reviewed yet |
 | How the robot drives | Three speeds. The robot keeps its speed on the bumper, turns square to it by itself at calm and normal speed, and a hint helps when it does not get across. Another one helps a robot that hangs on a fallen cone. [Reasons and numbers](design/physics-notes.md#how-the-robot-follows-the-keys) |
 | Drills: Precision, Ramp run, Nursery rush | Each shows one number, one to three stars for every robot, and your best run. In the ramp run that run drives along as a robot of glass |
 | Learning path | Twelve steps from the first block to a win against Champion. The home screen starts the next one, and the result says when one is done |
@@ -34,7 +34,6 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - Foam does not dent. A robot that drives onto a fallen cone climbs it as if it was stone ([#52](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/52)).
 - Standing cones still brake a robot a little too much ([#20](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/20)).
 - With breakdowns on, the limits for a warning and for harm are estimates. Nobody has crashed a real robot from this kit to measure them ([why these numbers](design/physics-notes.md#what-a-hard-hit-breaks)).
-- The recording of a match does not say yet what was broken. A later replay would show a whole robot.
 - A robot that comes very slanted can still get stuck between the bumper and the side wall, when the player holds the turn key towards the wall. With modelled players that was 2 of 48 tries at calm pace and 6 of 49 at normal. At full pace nothing helps the player: 5 of 25 with Class Bot Plus.
 
 **In the rules**

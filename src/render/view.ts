@@ -91,8 +91,9 @@ interface RobotModel {
 interface Mounted {
   readonly mesh: Mesh;
   readonly fitting: Fitting;
-  /** The place of its part among the bodies. */
+  /** The places of its part among the bodies, and of what it runs with. */
   readonly on: number;
+  readonly by?: number;
 }
 
 interface Gear {
@@ -375,7 +376,8 @@ export class View implements GameView {
       for (const model of match.robots) {
         for (const mesh of meshesOf(model)) mesh.visible = ready;
         for (const { mesh, fitting } of model.fittings) {
-          mesh.visible &&= fitting.isBroken === model.broken.includes(fitting.breaks);
+          const { breaks, isBroken } = fitting;
+          if (breaks) mesh.visible &&= isBroken === model.broken.includes(breaks);
         }
       }
     }
@@ -439,7 +441,8 @@ export class View implements GameView {
         ...robot.parts.map(({ id }) => meshOf(look.parts[id], id)),
         ...robot.wheels.map(({ id }) => meshOf(look.wheels[id], id)),
       ];
-      const partAt = (name: string): number => robot.parts.findIndex(({ id }) => id === name);
+      const names = [...robot.parts, ...robot.wheels].map(({ id }) => id);
+      const partAt = (name: string): number => names.indexOf(name);
       const gears = Object.entries(look.gearing).map(([id, gearing]) => ({
         mesh: meshOf(look.gears[id], id),
         gearing,
@@ -450,6 +453,7 @@ export class View implements GameView {
         mesh: meshOf(look.fittings[id], id),
         fitting,
         on: partAt(fitting.on),
+        ...(fitting.run && { by: partAt(fitting.run.by) }),
       }));
       const limbs = [
         ...bodies.map(({ geometry }, on) => ({ box: boxAround(geometry), on })),
@@ -491,7 +495,7 @@ export class View implements GameView {
   private placeMatch({ pieces, robots, player }: Match): void {
     const poses = this.blender.pieces;
     pieces.place(poses);
-    robots.forEach(({ robot, bodies, gears, fittings }, r) => {
+    robots.forEach(({ bodies, gears, fittings }, r) => {
       const values = this.blender.robot(r);
       const put = (mesh: Mesh): void => {
         mesh.matrix.compose(place, turn, ONE);
@@ -508,10 +512,10 @@ export class View implements GameView {
         turn.fromArray(at.rotation);
         put(mesh);
       }
-      for (const { mesh, fitting, on } of fittings) {
+      for (const { mesh, fitting, on, by } of fittings) {
         if (fitting.run) {
-          const wheel = transformAt(values, robot.parts.length + fitting.run.wheel);
-          runChain(mesh, fitting.run, swing(transformAt(values, on).rotation, wheel.rotation));
+          const [from, to] = [transformAt(values, on), transformAt(values, by!)];
+          runChain(mesh, fitting.run, swing(from.rotation, to.rotation));
         }
         place.fromArray(values, on * 7);
         turn.fromArray(values, on * 7 + 3);

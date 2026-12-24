@@ -33,20 +33,23 @@ export interface Gearing {
   readonly ratio: number;
 }
 
-/** Something a hard crash can break. It has one shape that works and one that does not. */
+/**
+ * Something with a shape of its own because a hard crash can break it, or because it runs. What can
+ * break has one shape that works and one that does not.
+ */
 export interface Fitting {
-  readonly breaks: Breakable;
+  readonly breaks?: Breakable;
   /** The part it is mounted in. Its shapes are in the frame of that part. */
   readonly on: string;
   readonly isBroken: boolean;
-  /** A chain that is on its sprockets runs with a wheel. */
+  /** Only a chain that is on its sprockets runs. */
   readonly run?: Run;
 }
 
 export interface Run {
-  /** Its place in RobotDefinition.wheels. */
-  readonly wheel: number;
-  /** Pairs of links that go round with one turn of the wheel. */
+  /** The wheel or the part that turns with it. */
+  readonly by: string;
+  /** Pairs of links that go round with one turn of that. */
   readonly pairs: number;
 }
 
@@ -62,7 +65,7 @@ export interface RobotLook<Shape = Draw> {
   readonly fitting: Readonly<Record<string, Fitting>>;
 }
 
-type Fittings = Pick<RobotLook, 'fittings' | 'fitting'>;
+export type Fittings = Pick<RobotLook, 'fittings' | 'fitting'>;
 
 /** Both shapes of something that can break. */
 export const breakable = (

@@ -150,6 +150,17 @@ The score, the news that wait until they are sure, the driver and the hints work
 
 The list holds every penalty, every finished tree, every tree that fell and every new leader. Each of them is in one scene only: a tree that brings the lead is one scene, and so are two pieces of the same rule within a second. What the referee only counts at the end, such as a piece at a wall, is in the list if nobody put it right. In a drill only penalties are listed, because nobody counts points there. [The plan](../plans/2026-12-24-phase-5-var.md#the-replay-screen) has the keys.
 
+**The spot in a replay.** At the decision the picture shows where and why, before anybody has read the card.
+
+- **Light.** Everything steps back into the dark, except the things that the rule is about. What the rule counts has a yellow line round it, like the card of a referee. What it touches has a white one. A finished tree and a new leader are green. The lines also show through whatever stands in front.
+- **Ring.** It closes round the point where two things touch: piece and wall, piece and floor, robot and robot. This point is worked out from the shapes that the physics uses. The referee gives only a place nearby. Where nothing touches, there is no ring.
+- **Border.** For a robot on the wrong side, a line lies on the border that it crossed, and a clear sheet stands on it. The ring is on the part of the robot that is farthest over.
+- **Numbers.** Too many pieces in a hand or on one side are counted: 1, 2, 3, 4.
+- **Close-up.** The first camera of every scene looks at the spot from nearby. For 144 places round it the picture counts what is hidden from there: the spot, the things that touch, and the air before them. The best place wins. If several are as good, it takes the one where left and right are as the drivers see them.
+- **Looking around.** The mouse, or `W` `A` `S` `D` with `Q` and `E`, leads this camera round the spot. It goes past robots, pieces and containers, never through them. `C` changes to the four cameras of the match. If something stands in the way there, the picture cuts instead of flying through it.
+- **Slow motion.** Everything is drawn between two saved pictures, chains and gears included, so also one eighth of the speed is smooth. A chain runs exactly as far as its wheel turns.
+- **What belongs to live play stays away:** points that fly up, and the line that helps to aim.
+
 ## Modes
 
 | Mode | What the student does | What it teaches |

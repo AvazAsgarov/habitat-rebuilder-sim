@@ -156,7 +156,7 @@ describe('the view', () => {
       view['match']!.robots.map(({ fittings }) =>
         fittings
           .filter(({ mesh, fitting }) => mesh.visible && fitting.isBroken)
-          .map(({ fitting }) => fitting.breaks),
+          .map(({ fitting }) => fitting.breaks!),
       );
     const whole = (): number =>
       view['match']!.robots[0]!.fittings.filter(({ mesh }) => mesh.visible).length;
@@ -316,7 +316,7 @@ describe('the view', () => {
         view['match']!.robots.flatMap(({ fittings }) =>
           fittings
             .filter(({ mesh, fitting }) => mesh.visible && fitting.isBroken)
-            .map(({ fitting }) => fitting.breaks),
+            .map(({ fitting }) => fitting.breaks!),
         );
       const chain = { red: { hardHits: 1, hitAgo: 0, broken: ['left-chain'], worn: [] } };
       const later = { elapsed: 9, damage: chain } as unknown as SessionStatus;

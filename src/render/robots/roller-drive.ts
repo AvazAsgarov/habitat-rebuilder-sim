@@ -3,20 +3,22 @@
  * motor turns two equal gears against each other. Each gear drives a chain along the side of the
  * cage, and the sprocket of an arm runs under its chain wherever the arm slides.
  */
-import { fromAxisAngle, type Vec3 } from '../../shared/math';
+import { add, fromAxisAngle, type Vec3 } from '../../shared/math';
 import { BLACK_PART, CHARCOAL } from '../shade/palette';
-import type { Outline, Sculpt } from '../shade/sculpt';
+import { Sculpt, type Outline } from '../shade/sculpt';
 import {
   bolt,
   chain,
   collar,
   COLLAR,
   coreHexMotor,
-  gear,
+  drawGear,
   gearRadius,
   GEAR_WIDTH,
   shaft,
 } from './kit';
+import { running } from './running';
+import type { Fittings, Gearing, RobotLook } from './types';
 
 const FACING_FRONT = fromAxisAngle([0, 1, 0], Math.PI / 2);
 const TEETH = 45;
@@ -44,6 +46,49 @@ export const ARM_SPROCKET = {
   y: Y - 2 * SPROCKET.radius,
 } as const;
 
+/** The rollers turn against each other. One motor drives both, so everything goes with this one. */
+const ROLLER = 'roller-front';
+
+/**
+ * Both gears, seen from the tube, whose mouth is given. The gear of a roller turns against it. The
+ * number of teeth is odd, so that two gears which stand alike fit into each other.
+ */
+export const rollerGears = (mouth: Vec3): Pick<RobotLook, 'gears' | 'gearing'> => {
+  const gearing = (out: 1 | -1): Gearing => ({
+    on: 'tube',
+    at: add(mouth, [-out * INNER_Z, Y, GEAR_X]),
+    by: ROLLER,
+    turn: 0,
+    ratio: out,
+  });
+  return {
+    gears: { 'drive-front': drawGear(TEETH), 'drive-back': drawGear(TEETH) },
+    gearing: { 'drive-front': gearing(-1), 'drive-back': gearing(1) },
+  };
+};
+
+export const rollerChains = ([x, y]: Vec3): Fittings => ({
+  fittings: {
+    'drive-chains': () =>
+      running((turned) => {
+        const s = new Sculpt();
+        for (const out of [-1, 1] as const) {
+          const [a, b] = [x - out * INNER_Z, x - out * OUTER_Z];
+          const [right, left] = [Math.max(a, b), Math.min(a, b)];
+          chain(s, [right, y + Y], [left, y + Y], SPROCKET.radius, CHAIN_X, out * turned);
+        }
+        return s.build({ occlusion: true });
+      }),
+  },
+  fitting: {
+    'drive-chains': {
+      on: 'tube',
+      isBroken: false,
+      run: { by: ROLLER, pairs: SPROCKET.teeth / 2 },
+    },
+  },
+});
+
 export function drawRollerDrive(s: Sculpt): void {
   const front = PLATE.x + PLATE.thickness / 2;
   const right: Outline = [
@@ -64,15 +109,11 @@ export function drawRollerDrive(s: Sculpt): void {
     });
   });
   for (const out of [-1, 1] as const) {
-    // Local x of the chain looks to the left.
-    s.within([CHAIN_X, 0, 0], FACING_FRONT, () => {
-      const [a, b] = [-out * INNER_Z, -out * OUTER_Z];
-      chain(s, [Math.max(a, b), Y], [Math.min(a, b), Y], SPROCKET.radius, 0);
-    });
-    s.within([GEAR_X, Y, out * INNER_Z], FACING_FRONT, () => {
-      // Half a tooth further on one side, so that the teeth mesh.
-      const turn = out === 1 ? 0 : Math.PI / TEETH;
-      s.within([0, 0, 0], fromAxisAngle([0, 0, 1], turn), () => gear(s, TEETH));
+    // The shade of what runs and turns by itself.
+    s.within([0, Y, out * INNER_Z], null, () => {
+      s.solid([GEAR_WIDTH, 1.7 * INNER_Z, 1.7 * INNER_Z], [GEAR_X, 0, 0]);
+      const long = OUTER_Z - INNER_Z;
+      s.solid([0.005, 2 * SPROCKET.radius, long], [CHAIN_X, 0, (out * long) / 2]);
     });
     const end = GEAR_X + GEAR_WIDTH / 2 + COLLAR;
     collar(s, [end - COLLAR / 2, Y, out * INNER_Z], 'x');

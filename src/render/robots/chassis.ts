@@ -156,7 +156,7 @@ export const drawChains = (robot: RobotDefinition) =>
         chain(s, [-axleX, axleY], motor, SPROCKET, out * chainRear, turned);
         return s.build({ occlusion: true, floor: 0 });
       });
-    const wheel = robot.wheels.findIndex(({ at }) => Math.sign(at[2]) === out);
+    const wheel = robot.wheels.find(({ at }) => Math.sign(at[2]) === out)!;
     const name = out < 0 ? 'left-chain' : 'right-chain';
     // All robots stand on the same chassis.
     const key = [name, axleX, axleY, ...motor, chainFront, outside].join(' ');
@@ -164,7 +164,7 @@ export const drawChains = (robot: RobotDefinition) =>
       name,
       'frame',
       (isBroken) => (isBroken ? draws(broken, { key: `${key} broken` }) : draws(whole, { key })),
-      { wheel, pairs: TEETH / 2 },
+      { by: wheel.id, pairs: TEETH / 2 },
     );
   });
 

@@ -464,7 +464,7 @@ const linksOf = (length: number): number => 2 * Math.round(length / PITCH / 2);
 
 /**
  * Roller chain around the sprockets of two shafts, in the xy plane. `turned` is how many links it
- * has run since it was put on.
+ * has run since it was put on, back when it is below zero.
  */
 export function chain(s: Sculpt, a: Point, b: Point, radius: number, z: number, turned = 0): void {
   const dx = b[0] - a[0];
@@ -493,7 +493,7 @@ export function chain(s: Sculpt, a: Point, b: Point, radius: number, z: number, 
     return [a[0] + radius * Math.cos(angle), a[1] + radius * Math.sin(angle), angle + Math.PI / 2];
   };
   for (let i = 0; i < links; i++) {
-    const [x, y, angle] = at(((i + turned) % links) / links);
+    const [x, y, angle] = at(((i + turned + links) % links) / links);
     link(s, i, [x, y, z], fromAxisAngle([0, 0, 1], angle));
   }
 }

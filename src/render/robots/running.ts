@@ -18,7 +18,7 @@ export function running(draw: (turned: number) => BufferGeometry): BufferGeometr
   return start;
 }
 
-/** `angle` is how far the wheel has turned, in radians, forward below zero. */
+/** `angle` is how far what it runs with has turned around the z axis, in radians. */
 export function runChain({ morphTargetInfluences: shares }: Mesh, run: Run, angle: number): void {
   const pairs = (run.pairs * angle) / (2 * Math.PI);
   const links = 2 * (pairs - Math.floor(pairs));
