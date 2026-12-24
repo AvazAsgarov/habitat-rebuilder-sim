@@ -233,7 +233,7 @@ export const SCENES: Readonly<Record<string, Take>> = {
     css: `${ONLY_NEWS} .banner { visibility: hidden }`,
     camera: move(
       { eye: [0, 2, 2.4], at: [0, 0, -0.4], fov: 42 },
-      { eye: [0, 0.72, 0.3], at: [0, 0.16, -1.7], fov: 44 },
+      { eye: [0, 0.8, 0.55], at: [0, 0.18, -1.68], fov: 44 },
       ...([0, 2.2, linear] as const),
     ),
   },
