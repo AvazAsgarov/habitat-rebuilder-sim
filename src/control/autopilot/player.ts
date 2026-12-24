@@ -29,6 +29,8 @@ export class Player {
   readonly random: Random;
   /** Claw and arm keys pressed so far. */
   keysPressed = 0;
+  /** The robot is stuck, and the team should lift it out in this step. */
+  wantsRescue = false;
   /** Seconds since the state before. */
   private passed = 0;
   private readonly driver: ArmDriver;
@@ -87,6 +89,14 @@ export class Player {
     this.keysPressed += 1;
     const keys = new Set([action]);
     yield { held: keys, pressed: keys };
+  }
+
+  /** Lets the team lift the robot out, and waits until it stands on the mat again. */
+  *rescue(): Keys {
+    this.wantsRescue = true;
+    yield* this.hold();
+    this.wantsRescue = false;
+    while (this.own.rescueIn !== null) yield* this.hold();
   }
 
   *think(): Keys {
