@@ -37,7 +37,7 @@ Every film shows real matches: the same physics, the same referee and the same d
 
 A film does not record the screen. The [stage](../../tools/films/stage/stage.ts) stops time, moves the match on by a sixtieth of a second and takes a picture, as slowly as the computer needs. So a film has exactly 60 even pictures a second on any computer.
 
-Each picture is the sum of 12 to 24 exposures at slightly different moments and places on the lens. That gives soft edges, a blur on everything that moves fast, and a background that is out of focus, like in a real camera.
+Each picture is the sum of 6 to 32 exposures at slightly different moments and places on the lens. That gives soft edges, a blur on everything that moves fast, and a background that is out of focus, like in a real camera.
 
 ## The three steps
 
@@ -47,7 +47,7 @@ Each picture is the sum of 12 to 24 exposures at slightly different moments and 
 | `node tools/films/cut.mjs` | Cuts takes together and lays titles on them. Each film is a page in [edit](../../tools/films/edit) | `dist-films` |
 | `node tools/films/share.mjs` | Makes small loops for the README, and whole films for the site | `docs/media`, `dist-films/site` |
 
-Each step also takes names, for example `node tools/films/shoot.mjs bumper`. For a quick look, `SIZE=960x540 EVERY=12 EXPOSURES=4` films only every twelfth picture, small and rough. `LOOK=1.5,8,20 node tools/films/cut.mjs trailer` then shows the words at these seconds, without cutting the whole film.
+Each step also takes names, for example `node tools/films/shoot.mjs bumper`. For a quick look, `SIZE=960x540 EVERY=12 EXPOSURES=4` films only every twelfth picture, small and rough. `LOOK=1.5,8,20 node tools/films/cut.mjs trailer` then shows the words at these seconds, without cutting the whole film. Every cut checks its page first, because a mistake in a script would leave a film without words.
 
 ## A new take
 

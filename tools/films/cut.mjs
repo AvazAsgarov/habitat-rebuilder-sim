@@ -31,6 +31,15 @@ const env = {
   ...{ HYPERFRAMES_SKIP_SKILLS: '1', HYPERFRAMES_NO_UPDATE_CHECK: '1' },
 };
 
+function hyperframes(cwd, ...order) {
+  // Otherwise a check leaves a helper behind that holds the folder for five minutes
+  const calm = order[0] === 'check' ? { CI: '1' } : {};
+  const { status } = spawnSync('npx', ['--yes', HYPERFRAMES, ...order], {
+    ...{ cwd, env: { ...env, ...calm }, stdio: 'inherit', shell: process.platform === 'win32' },
+  });
+  if (status !== 0) throw new Error(`HyperFrames stopped at: ${order[0]} ${cwd}`);
+}
+
 /** Some takes last as long as something takes in the match, so the page asks for their length. */
 function secondsOf(take) {
   const show = ['-show_entries', 'format=duration', '-of', 'csv=p=0'];
@@ -67,8 +76,7 @@ for (const film of names.length ? names : all) {
   const order = LOOK
     ? ['snapshot', '--at', LOOK, '--no-end', '--output', join(OUT, 'looks', film)]
     : ['render', '--fps', '60', '--crf', '14', '--workers', '1', '--output', file];
-  const { status } = spawnSync('npx', ['--yes', HYPERFRAMES, ...order], {
-    ...{ cwd: work, env, stdio: 'inherit', shell: process.platform === 'win32' },
-  });
-  if (status !== 0) throw new Error(`${film} was not cut`);
+  // A script with an error would leave a film without words, and the render says nothing about it
+  hyperframes(work, 'check', '--no-contrast', '--no-craft', '--samples', '4');
+  hyperframes(work, ...order);
 }
