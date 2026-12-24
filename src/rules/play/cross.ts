@@ -31,27 +31,27 @@ const sidesGrown = (by: number): Record<Team, readonly FloorRect[]> => ({
 const DEEP = sidesGrown(-CROSS_TOLERANCE);
 const NEAR = sidesGrown(CROSS_LEFT);
 
-interface Memory {
+type Memory = {
   /** The present crossing has been counted. */
   across: boolean;
   /** Set while the crossing is not this robot's fault: since when it moves freely, and how deep. */
   excused: { readonly since: number; readonly depth: number } | null;
   readonly ownEffort: Effort;
   readonly theirEffort: Effort;
-}
+};
 
 /**
  * P-CROSS: the drivetrain is on the opponent's side. Counts again once all of it has left. A robot
  * that the other one moves across is excused, and then has a short time to drive back.
  */
-export function crossRule(): PlayRule {
-  const memory: Memory = {
+export const crossRule: PlayRule<Memory> = {
+  start: () => ({
     across: false,
     excused: null,
     ownEffort: noEffort(),
     theirEffort: noEffort(),
-  };
-  return (view, robot) => {
+  }),
+  watch(view, robot, memory) {
     // Hands lift the robot now; where they carry it is not a crossing.
     if (robot.rescueIn !== null) return null;
     const { time } = view.state;
@@ -70,8 +70,8 @@ export function crossRule(): PlayRule {
     if (memory.excused || !isInside || memory.across) return null;
     memory.across = true;
     return ruleEvent(view, 'P-CROSS', robot.team, [], robot.position);
-  };
-}
+  },
+};
 
 /** Whether the robot is excused after this moment, given that it was or was not before. */
 function excuse(

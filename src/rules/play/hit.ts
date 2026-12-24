@@ -13,7 +13,7 @@ import {
 } from './encounter';
 import type { PlayRule } from './types';
 
-interface Memory {
+type Memory = {
   touched: boolean;
   /** The crash of this encounter has been judged; a rebound is not another one. */
   judged: boolean;
@@ -22,17 +22,17 @@ interface Memory {
   /** How far this robot has moved the other one in this encounter, along x and z in metres. */
   pushed: Vec2;
   /** The moments just before now. What moves a parked robot is the other one, so only own motion. */
-  before: { readonly time: number; readonly own: Motion; readonly theirs: Motion }[];
+  before: readonly { readonly time: number; readonly own: Motion; readonly theirs: Motion }[];
   readonly ownEffort: Effort;
   readonly theirEffort: Effort;
-}
+};
 
 /**
  * P-HIT: this robot ran into the other one, or both ran into each other, or it pushed the other one
  * away. All of that counts once, until the two have been apart for a clear pause.
  */
-export function hitRule(): PlayRule {
-  const memory: Memory = {
+export const hitRule: PlayRule<Memory> = {
+  start: () => ({
     touched: false,
     judged: false,
     charged: false,
@@ -41,9 +41,8 @@ export function hitRule(): PlayRule {
     before: [],
     ownEffort: noEffort(),
     theirEffort: noEffort(),
-  };
-
-  return (view, robot) => {
+  }),
+  watch(view, robot, memory) {
     const other = opponentOf(view, robot);
     if (!other) return null;
     const { time } = view.state;
@@ -73,15 +72,17 @@ export function hitRule(): PlayRule {
     const step = time - (memory.before.at(-1)?.time ?? time);
     const [x, z] = movedBy(view, memory.ownEffort, other, memory.theirEffort);
     memory.pushed = [memory.pushed[0] + x * step, memory.pushed[1] + z * step];
-    memory.before = memory.before.filter((moment) => time - moment.time < HIT_LOOK_BACK);
-    memory.before.push({
-      time,
-      own: ownMotion(robot, memory.ownEffort),
-      theirs: ownMotion(other, memory.theirEffort),
-    });
+    memory.before = [
+      ...memory.before.filter((moment) => time - moment.time < HIT_LOOK_BACK),
+      {
+        time,
+        own: ownMotion(robot, memory.ownEffort),
+        theirs: ownMotion(other, memory.theirEffort),
+      },
+    ];
 
     if (memory.charged || !(isMine || Math.hypot(...memory.pushed) > PUSH_DISTANCE)) return null;
     memory.charged = true;
     return ruleEvent(view, 'P-HIT', robot.team, [], robot.position);
-  };
-}
+  },
+};

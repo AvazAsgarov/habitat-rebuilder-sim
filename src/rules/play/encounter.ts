@@ -11,7 +11,7 @@ export const opponentOf = (view: StateView, robot: RobotState): RobotState | und
  * What a robot's own drive can make it do at this moment: its possible speed each way, as a share of
  * full speed. A short tap on the key gives little, and it fades while the robot rolls to a stop.
  */
-export interface Effort {
+export type Effort = {
   ahead: number;
   back: number;
   left: number;
@@ -19,7 +19,7 @@ export interface Effort {
   /** Match seconds of the last look, and of the last order to drive. */
   seen: number | null;
   ordered: number | null;
-}
+};
 
 export const noEffort = (): Effort => ({
   ahead: 0,

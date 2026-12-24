@@ -71,6 +71,7 @@ A fourth cause was real and not the engine's: one stiff finger cannot hold two b
 | Second tree next to a finished one, aimed up to 10 mm off | Roller Tube: 14 of 14 stand, and nothing touches a wall |
 | Tilt of the hand while the arm or lift moves | below 0.5 degrees |
 | Computing time per simulated second, on a busy computer | 160 to 280 ms with 36 pieces, 125 to 310 ms while turning with a full load. Roller Tube with its load costs the most |
+| Saving the memory of the referee, on a busy computer | 11 KB as text, 0.2 ms to save and 0.2 ms to restore. Once a second that is 2 MB in a match |
 
 What each robot does in the same test:
 

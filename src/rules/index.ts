@@ -1,2 +1,2 @@
-export { Referee } from './referee';
+export { Referee, type RefereeMemory } from './referee';
 export type * from './types';

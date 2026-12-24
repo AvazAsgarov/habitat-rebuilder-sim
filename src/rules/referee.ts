@@ -3,17 +3,26 @@ import type { Team } from '../spec/field';
 import { judgeFinalState } from './final-state';
 import { heldBy } from './hands';
 import { looseOn } from './places';
-import { watchRobot, type PlayRule } from './play';
+import { startMemory, watchRobot, type PlayMemory } from './play';
 import { StateView } from './state-view';
 import type { RefereeOptions, RuleEvent, TeamScore } from './types';
 
+/**
+ * All that the referee knows from the moments before. Plain data: it can be cloned, sent to another
+ * thread or written as JSON. Only the version that made it is sure to understand it.
+ */
+export type RefereeMemory = {
+  /** Penalty points from play. */
+  readonly played: Record<Team, number>;
+  readonly rules: Record<Team, PlayMemory>;
+};
+
 /** Watches the world and counts. It sees positions and contacts, never the physics engine. */
 export class Referee {
-  private readonly watchers: Record<Team, readonly PlayRule[]> = {
-    blue: watchRobot(),
-    red: watchRobot(),
+  private memory: RefereeMemory = {
+    played: { blue: 0, red: 0 },
+    rules: { blue: startMemory(), red: startMemory() },
   };
-  private readonly played: Record<Team, number> = { blue: 0, red: 0 };
   private latest: StateView | null = null;
 
   constructor(private readonly options: RefereeOptions) {}
@@ -21,15 +30,9 @@ export class Referee {
   /** Shows the referee the next state during play. Returns the penalties that count now. */
   update(state: WorldState): RuleEvent[] {
     const view = this.view(state);
-    const events: RuleEvent[] = [];
-    for (const robot of state.robots) {
-      for (const watch of this.watchers[robot.team]) {
-        const event = watch(view, robot);
-        if (!event) continue;
-        this.played[event.team] += event.points;
-        events.push(event);
-      }
-    }
+    const { played, rules } = this.memory;
+    const events = state.robots.flatMap((robot) => watchRobot(view, robot, rules[robot.team]));
+    for (const { team, points } of events) played[team] += points;
     return events;
   }
 
@@ -42,7 +45,7 @@ export class Referee {
       if (points > 0) earned += points;
       else endPenalties += points;
     }
-    const playPenalties = this.played[team];
+    const playPenalties = this.memory.played[team];
     return {
       team,
       earned,
@@ -60,6 +63,18 @@ export class Referee {
 
   loosePieces(state: WorldState, team: Team): number[] {
     return looseOn(this.view(state), team);
+  }
+
+  /** Save it together with the world: the two belong to the same moment. */
+  save(): RefereeMemory {
+    return structuredClone(this.memory);
+  }
+
+  /** Goes on from a saved moment, whatever this referee has seen before. */
+  restore(memory: RefereeMemory): void {
+    this.memory = structuredClone(memory);
+    // The world may show other things at a tick that was seen already.
+    this.latest = null;
   }
 
   /** The same state is often asked about several times in a row. */
