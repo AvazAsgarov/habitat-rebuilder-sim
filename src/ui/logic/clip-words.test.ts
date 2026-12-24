@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { Clip } from '../../modes/clips';
 import { RULES, type RuleId } from '../../spec/rules';
-import { clipPoints, clipWords } from './clip-words';
+import { clipPoints, clipWords, totalAt } from './clip-words';
 
 const clip = (change: Partial<Clip>): Clip => ({
   kind: 'penalty',
@@ -10,9 +10,11 @@ const clip = (change: Partial<Clip>): Clip => ({
   points: -50,
   count: 1,
   time: 10,
+  told: 10,
   from: 7,
   to: 12,
   at: null,
+  pieces: [],
   ...change,
 });
 
@@ -51,6 +53,25 @@ describe('a new leader', () => {
     expect(clipWords(given, 'red').reason).toBe('You lost points.');
     expect(clipPoints(given)).toBe('1st');
   });
+});
+
+test('a tree is explained at the moment at which it was finished, not at the end', () => {
+  const tree = clip({ kind: 'tree', rule: 'S-TREE', points: 140 });
+  expect(clipWords(tree, 'blue').reason).not.toMatch(/still|end/);
+});
+
+test('the score beside a card has its points at once, and never twice', () => {
+  const tree = clip({ kind: 'tree', rule: 'S-TREE', points: 140, told: 10.25 });
+  const at = (elapsed: number, total: number, shown: Clip | null = tree): number =>
+    totalAt({ elapsed, scores: { blue: { total } as never } }, 'blue', shown);
+  expect(at(9.9, 0)).toBe(0);
+  expect(at(9.99, 0)).toBe(140);
+  expect(at(10.2, 0)).toBe(140);
+  expect(at(10.25, 140)).toBe(140);
+  expect(at(10, 0, null)).toBe(0);
+  expect(at(10, 0, { ...tree, team: 'red' })).toBe(0);
+  // A penalty during play is on the display at the same step.
+  expect(at(10, -50, clip({}))).toBe(-50);
 });
 
 test('a tree that fell says whose it was', () => {

@@ -14,7 +14,7 @@ const rival = { robotId, skill: 'regular' } as const;
 const RED = 'rgb(214, 59, 47)';
 
 const moment = (kind: Moment['kind'], team: Team, more: Partial<Moment> = {}): Moment => ({
-  ...{ kind, team, points: 0, rule: null, at: null, time: 60, since: 60, ...more },
+  ...{ kind, team, points: 0, rule: null, at: null, pieces: [], time: 60, since: 60, ...more },
 });
 const scores = (blue: Counts, red: Counts) => ({
   blue: side('blue', blue).score,

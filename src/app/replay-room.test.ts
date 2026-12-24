@@ -14,9 +14,11 @@ const clip = (time: number, change: Partial<Clip> = {}): Clip => ({
   points: -50,
   count: 1,
   time,
+  told: time,
   from: time - 3,
   to: time + 2,
   at: null,
+  pieces: [],
   ...change,
 });
 const early = clip(20);

@@ -318,7 +318,7 @@ export class Session {
   private announceLastSeconds(): void {
     const { team } = this.options;
     const time = this.elapsed;
-    const nothing = { points: 0, rule: null, at: null };
+    const nothing = { points: 0, rule: null, at: null, pieces: [] };
     this.board.announce({ kind: 'last-seconds', team, ...nothing, time, since: time });
   }
 

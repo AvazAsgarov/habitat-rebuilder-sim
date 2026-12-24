@@ -13,6 +13,7 @@ const moment = (since: number, change: Partial<Moment> = {}): Moment => ({
   points: -100,
   rule: 'P-HIT',
   at: [0, 0, 0],
+  pieces: [],
   // A change of points is news a little later.
   time: since,
   since,
@@ -66,8 +67,13 @@ describe('what becomes a clip', () => {
   });
 
   test('two pieces that fall off together are one scene with all its points', () => {
-    const [clip, ...more] = clipsOf([loose(10), loose(10.3, [0, 0, 1])], WHOLE);
+    const [one, other] = [
+      { ...loose(10), pieces: [4] },
+      { ...loose(10.3, [0, 0, 1]), pieces: [7] },
+    ];
+    const [clip, ...more] = clipsOf([one, other], WHOLE);
     expect(clip).toMatchObject({ rule: 'P-LOOSE', points: -100, count: 2, time: 10 });
+    expect(clip!.pieces).toEqual([4, 7]);
     expect(more).toEqual([]);
   });
 
@@ -138,6 +144,11 @@ describe('order and length', () => {
     const [last] = clipsOf([moment(182.99)], { start: 0, end: 182.98 });
     expect(first).toMatchObject({ from: 0, to: 3 });
     expect(last).toMatchObject({ time: 182.98, to: 182.98 });
+  });
+
+  test('it knows when the display counted it, the last piece of several included', () => {
+    expect(clipsOf([tree(10)], WHOLE)[0]).toMatchObject({ time: 10, told: 10.25 });
+    expect(clipsOf([loose(20), loose(20.6)], WHOLE)[0]).toMatchObject({ time: 20, told: 21.1 });
   });
 
   test('what the recording has forgotten cannot be watched', () => {
