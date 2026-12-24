@@ -103,6 +103,20 @@ describe('blending between frames', () => {
     expect(blender.sample(200)).toBe(false);
   });
 
+  it('tells what was noted at the moment that it shows, not at the newest one', () => {
+    const blender = new FrameBlender<number>();
+    const step = 1000 / 60;
+    for (let i = 0; i < 60; i++) {
+      // The note is the place at that moment.
+      blender.push(at(i * 0.01), i * step, i * step, i * 0.01);
+      blender.sample(i * step + 2);
+      expect(Math.abs(blender.note! - blender.pieces[0]!)).toBeLessThan(0.0051);
+    }
+    expect(blender.pieces[0]).toBeLessThan(0.59);
+    blender.reset();
+    expect(blender.note).toBeUndefined();
+  });
+
   it('copies the arrays, because the physics may write into them again', () => {
     const blender = new FrameBlender();
     const frame = at(0.1);
