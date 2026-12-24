@@ -89,8 +89,9 @@ export async function allowedMiss(
       return inHand(trial).size === takes.length;
     });
   let allowed = 0;
-  // Big steps first, then the gap between the last that worked and the first that did not.
-  for (const more of [4, 2, 1]) {
+  // Big steps first, then the gap between the last that worked and the first that did not. When a
+  // miss works in all directions, the smaller ones count as working, too.
+  for (const more of [12, 4, 2, 1]) {
     while (allowed + more <= MOST && works(allowed + more)) allowed += more;
   }
   world.dispose();

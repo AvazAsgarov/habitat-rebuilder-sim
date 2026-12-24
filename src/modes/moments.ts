@@ -1,7 +1,7 @@
 /** Turns scores and penalties into the moments that the picture, the sounds and the menus show. */
 import type { RuleEvent, TeamScore } from '../rules/types';
 import { TEAMS, type Team } from '../spec/field';
-import { SettledScore } from './settled-score';
+import { SettledScore, type Clock } from './settled-score';
 import type { Moment, Scores } from './types';
 
 export class MomentWatcher {
@@ -15,20 +15,27 @@ export class MomentWatcher {
 
   /**
    * What counts at the first call is not news, such as a tree that stands there from the start. With
-   * `final`, the match is over and no change waits any longer.
+   * `final`, the match is over and no change waits any longer. A penalty brings along everything
+   * else that has changed for its team, so that the total is one that the referee gave.
    */
-  update(scores: Scores, penalties: readonly RuleEvent[], time: number, final = false): Moment[] {
+  update(scores: Scores, penalties: readonly RuleEvent[], clock: Clock, final = false): Moment[] {
+    const { time } = clock;
     const isStart = this.settled.size === 0;
     const news = penalties.map(penaltyMoment);
     const totals = new Map<Team, number>();
     for (const score of scoresOf(scores)) {
       const settled = this.settled.get(score.team) ?? new SettledScore(score);
       this.settled.set(score.team, settled);
-      news.push(...settled.update(score, time, final));
+      const isCharged = penalties.some(({ team }) => team === score.team);
+      news.push(...settled.update(score, clock, final || isCharged));
       totals.set(score.team, settled.score.total);
     }
     const ahead = teamAhead(totals);
     if (!ahead || ahead === this.leader) return news;
+    // The shown totals are late, so the other team may have caught up already.
+    if (teamAhead(new Map(scoresOf(scores).map(({ team, total }) => [team, total]))) !== ahead) {
+      return news;
+    }
     this.leader = ahead;
     if (!isStart) news.push({ kind: 'lead', team: ahead, points: 0, rule: null, at: null, time });
     return news;

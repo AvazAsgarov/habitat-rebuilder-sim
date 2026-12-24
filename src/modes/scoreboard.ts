@@ -79,7 +79,8 @@ export class Scoreboard {
     penalties: readonly RuleEvent[],
     final = false,
   ): void {
-    this.moments.push(...this.watcher.update(this.judge(state), penalties, time, final));
+    const clock = { now: state.time, time };
+    this.moments.push(...this.watcher.update(this.judge(state), penalties, clock, final));
     this.scores = this.watcher.scores;
     this.countedAt = state.time;
   }

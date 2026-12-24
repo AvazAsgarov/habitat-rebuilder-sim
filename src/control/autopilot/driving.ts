@@ -69,8 +69,11 @@ export function* turnTo(player: Player, heading: () => number, exact = degrees(0
   }
 }
 
-/** Drives along the legs. Between two legs that hardly bend the robot does not stop. */
-export function* follow(player: Player, legs: readonly Leg[]): Keys {
+/**
+ * Drives along the legs. Between two legs that hardly bend the robot does not stop. False when
+ * something in the way ends the drive early.
+ */
+export function* follow(player: Player, legs: readonly Leg[]): Keys<boolean> {
   let flows = false;
   for (const [i, leg] of legs.entries()) {
     if (!flows) {
@@ -80,11 +83,12 @@ export function* follow(player: Player, legs: readonly Leg[]): Keys {
     const start = player.stand;
     const next = legs[i + 1];
     flows = next !== undefined && flowsInto(start, leg, next);
-    yield* along(player, start, leg, flows);
+    if (!(yield* along(player, start, leg, flows))) return false;
     // Turning while it still rolls would take it somewhere else.
     const end = player.time + PATIENCE.least;
     while (!flows && player.time < end && Math.abs(speedOf(player)) > ROLLS) yield* player.hold();
   }
+  return true;
 }
 
 /** Straight back, a number of metres. */
@@ -98,21 +102,27 @@ export function* backOff(player: Player, way: number): Keys {
 const LOOK_AHEAD = 0.35;
 const CORNER = 0.12;
 
-function* along(player: Player, start: Stand, { to, backwards }: Leg, flows: boolean): Keys {
+function* along(
+  player: Player,
+  start: Stand,
+  { to, backwards }: Leg,
+  flows: boolean,
+): Keys<boolean> {
   const way = Math.hypot(to[0] - start.x, to[1] - start.z);
-  if (way < 0.01) return;
+  if (way < 0.01) return true;
   const [dx, dz] = [(to[0] - start.x) / way, (to[1] - start.z) / way];
   const end = player.time + PATIENCE.least + PATIENCE.drive * way;
   while (player.time < end) {
     const now = player.stand;
     const done = (now.x - start.x) * dx + (now.z - start.z) * dz;
     const rolls = Math.abs(rollOut(speedOf(player), player.command.forward));
-    if (way - done < (flows ? CORNER : rolls)) return;
+    if (way - done < (flows ? CORNER : rolls)) return true;
     const ahead = done + LOOK_AHEAD;
     const line: Vec2 = [start.x + ahead * dx, start.z + ahead * dz];
     const heading = headingOn(now, { to: line, backwards });
     yield* player.hold(backwards ? 'back' : 'forward', ...steer(player, heading));
   }
+  return false;
 }
 
 /**

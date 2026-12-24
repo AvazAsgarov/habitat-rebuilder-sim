@@ -154,6 +154,22 @@ describe('results', () => {
     expect(loadResults().map((result) => result.total)).toEqual([10, 11]);
   });
 
+  test('a match that could not be saved is saved together with the next one', () => {
+    const day = (date: number) => new Date(Date.UTC(2027, 0, date));
+    let known = saveResult(match(10), day(1));
+    const { setItem } = storage;
+    storage.setItem = () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+    known = saveResult(match(20), day(2), known);
+    expect(known.map(({ total }) => total)).toEqual([20, 10]);
+    expect(isSaved(known[0]!)).toBe(false);
+    storage.setItem = setItem;
+    known = saveResult(match(30), day(3), known);
+    expect(known.map(({ total }) => total)).toEqual([30, 20, 10]);
+    expect(loadResults()).toEqual(known);
+  });
+
   test('only the newest 200 are kept', () => {
     for (let total = 0; total < 205; total++) saveResult(match(total));
     const results = loadResults();

@@ -3,7 +3,11 @@ import type { RuleEvent } from '../rules/types';
 import type { SavedWorld, SceneFrame, World, WorldState } from '../sim/types';
 
 const SAMPLES_PER_SECOND = 60;
-/** Every segment starts with a complete saved state, from which play can go on. */
+/**
+ * Every segment starts with a saved state of the physics. That is not enough to play on from there:
+ * what the referee remembers, such as a hit that has been counted, and what the drivers were doing
+ * are not in it.
+ */
 const SEGMENT_SECONDS = 5;
 const SAMPLES_PER_SEGMENT = SAMPLES_PER_SECOND * SEGMENT_SECONDS;
 /** Longer than any match. Practice without a clock forgets what is older. */
@@ -72,7 +76,7 @@ export class Recorder {
     return { pieces: take(this.scratch.pieces), robots: this.scratch.robots.map(take) };
   }
 
-  /** The last complete state before a time. It belongs to the recorder: do not release it. */
+  /** The last saved state of the physics before a time. It belongs to the recorder: do not release it. */
   savedBefore(time: number): SavedWorld | null {
     return this.segmentAt(time)?.saved ?? null;
   }

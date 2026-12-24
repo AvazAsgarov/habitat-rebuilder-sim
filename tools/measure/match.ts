@@ -43,7 +43,10 @@ export async function playMatch({
   // A whole match goes on until the last piece has come to rest.
   const isCut = seconds < MATCH_SECONDS;
   while (!update.result && !(isCut && update.status.elapsed >= seconds)) {
-    if (update.status.phase === 'running') session.setInput(autopilot.next(seen));
+    if (update.status.phase === 'running') {
+      session.setInput(autopilot.next(seen));
+      if (autopilot.wantsRescue) session.rescue();
+    }
     session.step();
     update = session.update();
     events.push(...update.events);

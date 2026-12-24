@@ -96,7 +96,7 @@ The match display shows two numbers: penalties so far, and the score if the matc
 | P-WALL | At the end, a piece in a container touches its wall. Each piece counts once | |
 | P-TREE | At the end, a piece of a tree that earns points touches a piece that is not part of it. A piece that may have fallen from the only tree in the container is free. Each pair counts once | |
 | P-LOOSE | At the end, a piece lies on the team's side, outside a container and not held by the robot | |
-| P-CROSS | Any part of the drivetrain is in the opponent's zone, and the other robot did not move it there. A robot that was moved there has 2 seconds to drive back | after the whole drivetrain has left it |
+| P-CROSS | Any part of the drivetrain is in the opponent's zone, and the other robot did not move it there. A robot that was moved there has 2 seconds to drive back | after the whole drivetrain is 2 cm away from the line |
 | P-CARRY | More than 3 pieces are held for a quarter of a second. Held means: carried by any part of the robot, or resting on a piece that is, and by nothing else. A piece that scrapes over the ground is not held, the pieces above it are | after the robot has let go of enough pieces |
 | P-FIELD | More than 3 loose pieces lie on the team's side for a quarter of a second | after the number has dropped to 3 |
 | P-HIT | The robots touch, and in the last 0.1 seconds before that the parts that meet were closing faster than 0.15 m/s. The robot that brings more of that speed is charged; if both bring about the same, both are. A robot is charged too when its motors move the other one 5 cm, although that one is parked or drives against it | after 1 second without contact |
@@ -110,20 +110,21 @@ The official text gives no numbers for most of this. These are ours, from `src/r
 | A piece stands on a block | gap of at most 3 mm at the lowest point of its base | the physics lets resting pieces sink into each other by about 0.5 mm; the rest is reserve |
 | A piece is between the fingers | at most 20 mm from the middle of the closed hand, seen from above | the pads reach 21 mm to each side, so a piece they touch from outside is farther away |
 | Too many pieces | for 0.25 s | a piece that bounces past does not count |
-| Border | more than 1 mm over the line | hides rounding |
+| Border | more than 1 mm over the line; left again once 2 cm away from it | hides rounding, and a robot that trembles on the line pays once |
 | Hit | closing at more than 0.15 m/s, the highest value in the last 0.1 s before the touch | a tenth of full speed. The physics brakes two robots a few steps before their contact shows |
 | About the same speed | the slower robot brings at least 80 % of the speed of the faster one | our estimate: nobody can see a smaller difference |
 | Push | 5 cm | more than a robot shifts by accident, less than any real shove |
 | Pause between two hits | 1 s without contact | one long shove is one mistake |
 | Rolling on | 0.5 s | measured: from full speed our robots stand still after 0.42 to 0.47 s |
-| Turning | a robot's middle may swing sideways as if it turned about a point 15 cm away | the front axle, about which it turns, is 14 cm from the middle |
-| Way back after being pushed over the border | 2 s, and at most 5 cm deeper | enough to stop, turn the wheels round and leave |
+| Turning | a robot's middle may swing round a point 14 cm away | that is how far the front axle is, about which it turns |
+| What a drive can do | 1.5 m/s, 6.5 radians per second, reached in 0.12 s at the best; less when the driver asks for less | measured: 1.43 m/s and 6.3 radians per second, reached in about 0.3 s. Movement beyond that comes from the other robot |
+| Way back after being pushed over the border | 2 s, and the front axle at most 5 cm deeper | enough to stop, turn the wheels round and leave |
 
 The simulator cannot judge intent, so it never disqualifies. From a robot's second hit on, it warns that a real referee might.
 
-**When the score on screen changes.** The referee counts 20 times a second, and that number trembles: an opening claw still touches a block for a moment, or a fallen cone bounces against a tree. So a gain shows once it has lasted for a quarter of a second, and a loss after half a second. Everything that happens to one stack in that time is one change. A tree set down in one go shows as one +140, and a tree that falls over as one loss. Penalties during play show at once. At the end of a match nothing waits any longer, and the result is always the referee's own count.
+**When the score on screen changes.** The referee counts 20 times a second, and that number trembles: an opening claw still touches a block for a moment, or a fallen cone bounces against a tree. So a gain shows once it has lasted for a quarter of a second, and a loss after half a second. Everything that happens to one stack in that time is one change. A tree set down in one go shows as one +140, and a tree that falls over as one loss. Penalties during play show at once, together with everything else that has changed for that team. The number on screen may be late, but the referee really gave it: a block that lands against the wall never shows its 10 points without the 20 that the wall costs. At the end of a match nothing waits any longer, and the result is always the referee's own count.
 
-**What decided a match.** The result compares both teams cause by cause: trees, single blocks, and each penalty. The causes that helped the winner most come first.
+**What decided a match.** The result compares both teams by trees, single blocks and penalties, where all penalties together are one cause. The fewest causes that make up the whole margin decided the match: without them the winner would not have won. Below that, it lists everything that differed, each penalty by itself.
 
 ## Modes
 
