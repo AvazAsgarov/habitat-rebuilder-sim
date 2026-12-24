@@ -23,7 +23,7 @@ export class BotDriver implements Bot {
     this.player = new Player(robot, team, { seed, aim, pause, care, seconds: MATCH_SECONDS });
     this.caution = new Caution(this.player, level.speed);
     this.watch = new TroubleWatch(this.player);
-    this.play = new Play(robot, this.player, level, this.caution, this.watch);
+    this.play = new Play(this.player, level, this.caution, this.watch);
     this.run = this.play.match();
   }
 

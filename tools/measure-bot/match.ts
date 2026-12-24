@@ -1,6 +1,6 @@
 /** One match of a bot, and what a player and a developer want to know about it. */
 import type { BotSkill } from '../../src/control/bot';
-import { playAgainst, type FoeName } from '../../src/control/bot/testing';
+import { playAgainst, type FoeName, type MatchReport } from '../../src/control/bot/testing';
 
 export interface BotJob {
   readonly robotId: string;
@@ -16,7 +16,7 @@ export interface BotAnswer {
   readonly foePoints: number;
   /** Penalties of the bot, by rule. */
   readonly penalties: readonly string[];
-  readonly stood: number;
+  readonly stood: MatchReport['stood'];
   readonly rescues: number;
   /** Milliseconds for each physics step, on average, and the longest ones. */
   readonly cost: number;

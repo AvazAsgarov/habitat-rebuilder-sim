@@ -65,7 +65,7 @@ function describe({ job, ...answer }: BotAnswer): string {
     ...(job.foe === 'nobody' ? [] : [`opponent ${foePoints}`]),
     ...(penalties.length > 0 ? [penalties.join(' ')] : []),
     ...(rescues > 0 ? [`${rescues} rescues`] : []),
-    `stood ${stood.toFixed(1)} s`,
+    `stood ${stood.seconds.toFixed(1)} s from ${stood.since.toFixed(0)} s`,
     `${cost.toFixed(3)} ms, at most ${worst.toFixed(1)}, ${slowSteps} slow`,
   ].join('; ');
 }

@@ -1,6 +1,9 @@
 /** Which pieces on the floor are worth the way. */
 import { sideAt } from '../../rules/zones';
 import type { PieceState } from '../../sim/types';
+import { PLAN, rectToWorld } from '../../spec/field';
+import { BLOCK, type PieceKind } from '../../spec/pieces';
+import type { Vec2 } from '../../shared/math';
 import type { Player } from '../autopilot/player';
 import { beside, canBeTaken, lyingAround } from '../autopilot/sight';
 import { towards } from './ideas';
@@ -28,7 +31,7 @@ export interface Wanted {
 /** Pieces of one kind, the most promising first. */
 export function piecesWorthTaking(
   player: Player,
-  kind: PieceState['kind'],
+  kind: PieceKind,
   /** Pieces that it has just tried to take. */
   missed: ReadonlySet<number>,
 ): Wanted[] {
@@ -46,4 +49,23 @@ export function piecesWorthTaking(
     })
     .sort((a, b) => a.far - b.far)
     .slice(0, CHOICE);
+}
+
+const NURSERY = rectToWorld(PLAN.nursery);
+/** Air around a piece that it puts back into the nursery, and to the edge, in metres. */
+const AIR = 0.05;
+const FROM_EDGE = 0.12;
+const DEPTHS = [0, 0.12, 0.24];
+const ROWS = 9;
+
+/** Free spots in the nursery close to the own side. */
+export function freeSpots({ state, team }: Player): Vec2[] {
+  const around = lyingAround(state);
+  const [top, bottom] = [NURSERY.minZ + FROM_EDGE, NURSERY.maxZ - FROM_EDGE];
+  return DEPTHS.flatMap((depth) =>
+    Array.from({ length: ROWS }, (_, i): Vec2 => [
+      towards(team) * (NURSERY.maxX - FROM_EDGE - depth),
+      top + (i / (ROWS - 1)) * (bottom - top),
+    ]),
+  ).filter(([x, z]) => around.every((piece) => beside(piece, x, z) > 2 * BLOCK.radius + AIR));
 }
