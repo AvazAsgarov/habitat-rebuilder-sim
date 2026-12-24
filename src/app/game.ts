@@ -107,8 +107,14 @@ export class Game implements UiActions {
     window.addEventListener('resize', resize);
     resize();
     window.addEventListener('keydown', (event) => this.keyDown(event));
-    window.addEventListener('keyup', (event) => this.keys.release(event.code));
-    window.addEventListener('blur', () => this.pause());
+    window.addEventListener('keyup', (event) => {
+      this.keys.release(event.code);
+      this.replay.release(event.code);
+    });
+    window.addEventListener('blur', () => {
+      this.pause();
+      this.replay.letGo();
+    });
     document.addEventListener('visibilitychange', () => document.hidden && this.pause());
     // Escape may only give the screen back, without telling the page. The player meant a break.
     document.addEventListener('fullscreenchange', () => document.fullscreenElement ?? this.pause());
@@ -346,6 +352,7 @@ export class Game implements UiActions {
   /** The first press only brings back the camera that the player left by hand. */
   nextCamera(): void {
     this.dropPicture();
+    if (this.screen === 'replay') return this.replay.nextCamera();
     if (this.view.letGo()) return;
     const camera = CAMERAS[(CAMERAS.indexOf(this.settings.camera) + 1) % CAMERAS.length]!;
     this.changeSettings({ ...this.settings, camera });
@@ -424,12 +431,7 @@ export class Game implements UiActions {
     if (this.screen !== 'paused' && this.screen !== 'result') return;
     this.replayFrom = this.screen;
     this.screen = 'replay';
-    // The slow lap round the last tree ends here. A replay is seen from the chosen camera.
-    if (this.replayFrom === 'result') {
-      this.view.turn(0, 0);
-      this.view.letGo();
-    }
-    this.replay.open(review, this.played!.team, this.mode);
+    this.replay.open(review, this.played!.team, this.mode, this.settings.camera);
   }
 
   /** The best run on this course drives along, unless the robots of its version drove differently. */

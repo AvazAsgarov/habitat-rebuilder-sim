@@ -4,7 +4,7 @@ import type { MatchResult, ModeDefinition, Moment, SessionStatus } from '../mode
 import type { BestRun } from '../progress/best-runs';
 import type { Evidence } from '../progress/path';
 import type { CameraMode, SavedResult, Settings } from '../progress/types';
-import type { Covered, Edges } from '../render/types';
+import type { Covered, Edges, ReplayCamera } from '../render/types';
 import type { RobotMeasurement } from '../robots/measured';
 import type { RobotDefinition } from '../robots/types';
 import type { RuleEvent } from '../rules/types';
@@ -84,6 +84,7 @@ export interface ReplayState {
   readonly clip: Clip | null;
   readonly isPlaying: boolean;
   readonly speed: ReplaySpeed;
+  readonly camera: ReplayCamera;
   /** The match at the moment of the picture, null until the first one is there. */
   readonly status: SessionStatus | null;
 }

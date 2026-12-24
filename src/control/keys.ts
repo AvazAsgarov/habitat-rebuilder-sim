@@ -51,6 +51,16 @@ export const REPLAY_KEYS = {
   next: 'ArrowDown',
 } as const;
 
+/** Held down in a replay, they walk round the spot of a scene, as long as the camera is there. */
+export const SPOT_KEYS = {
+  left: 'KeyA',
+  right: 'KeyD',
+  higher: 'KeyW',
+  lower: 'KeyS',
+  back: 'KeyQ',
+  nearer: 'KeyE',
+} as const;
+
 /** The digit is what the speed is divided by. */
 export const SPEED_KEYS = { Digit1: 1, Digit2: 0.5, Digit4: 0.25, Digit8: 0.125 } as const;
 export type ReplaySpeed = (typeof SPEED_KEYS)[keyof typeof SPEED_KEYS];

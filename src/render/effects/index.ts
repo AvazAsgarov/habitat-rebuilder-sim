@@ -17,6 +17,8 @@ import { MOST_SHOWN, Stories, type Story } from './stories';
 const TEXT = { share: 0.044, least: 19, most: 46 } as const;
 /** Height of the number of a rule, in the same way. */
 const NUMBER = { share: 0.032, least: 14, most: 32 } as const;
+/** Height of the numbers that count pieces in a replay. */
+const COUNT = { share: 0.036, least: 15, most: 36 } as const;
 /** The opponent's effects are smaller and paler. */
 const OTHER = { size: 0.76, strength: 0.9 } as const;
 /** Metres between the place and the text beside it: room for the claw and the aim ring. */
@@ -128,6 +130,28 @@ export class Effects {
       taken.push(...this.draw(story, screen, robots, taken, calm));
     }
     this.drawNumbers(measured, screen, taken);
+    painter.end();
+  }
+
+  /** In a replay, instead of `update`: only a number over each of these places. */
+  count(
+    places: readonly Vec3[],
+    camera: PerspectiveCamera,
+    width: number,
+    height: number,
+    strength: number,
+  ): void {
+    const { painter } = this;
+    camera.updateMatrixWorld();
+    painter.begin(width, height);
+    for (const leaves of this.leaves) leaves.hide();
+    const screen = new Screen(camera, width, height, false);
+    const tall = clamp(height * COUNT.share, COUNT.least, COUNT.most);
+    places.forEach((at, i) => {
+      const { x, y, isSeen } = screen.find(at);
+      const stand = { x, y: y - tall, height: tall, strength };
+      if (isSeen) painter.count(`${i + 1}`, stand, i === places.length - 1);
+    });
     painter.end();
   }
 
