@@ -105,6 +105,16 @@ describe('effects', () => {
     expect(sides()[0]).toBeCloseTo(left, 0);
   });
 
+  it('a text does not jump to the other side when the camera turns', () => {
+    show({ at: [0, 0, 0] });
+    const beside = (x: number): number => {
+      const [text] = after(0.1, cameraAt([x, 3, 3], [x, 0, 0], 60));
+      return Math.sign(text!.x - text!.target!.x);
+    };
+    // The place moves from the left half of the picture to the right half.
+    expect([beside(0.3), beside(-0.3)]).toEqual([1, 1]);
+  });
+
   it('texts never cover each other, not even in neighbouring containers from above', () => {
     for (const camera of [driver, top]) {
       effects.reset('blue');
