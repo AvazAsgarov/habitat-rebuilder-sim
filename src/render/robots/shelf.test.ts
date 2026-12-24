@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { robotBuilder } from './index';
@@ -71,6 +72,53 @@ describe('robot shelf', () => {
     expect(other.wheels['wheel-rear-left']).toBe(blue.wheels['wheel-rear-left']);
     expect(red.parts.frame).not.toBe(blue.parts.frame);
     expect(red.wheels['wheel-rear-left']).not.toBe(blue.wheels['wheel-rear-left']);
+  });
+
+  it('gives a robot the same shade as if it had been drawn alone', () => {
+    const together = new RobotShelf();
+    // Both colours are drawn before the first one has its shade, as in a match of two equal robots.
+    for (const { id } of ROBOTS) {
+      together.get(id, 'blue');
+      together.get(id, 'red');
+    }
+    while (!together.work(0, 'red'));
+    for (const { id } of ROBOTS) {
+      const alone = new RobotShelf();
+      alone.finish(id, 'red');
+      const [one, two] = [together, alone].map((shelf) => shelf.get(id, 'red'));
+      for (const group of ['parts', 'wheels'] as const) {
+        for (const [part, shape] of Object.entries(one![group])) {
+          const [a, b] = [shape, two![group][part]!].map((s) => s.getAttribute('surface').array);
+          expect(
+            a!.every((value, i) => value === b![i]),
+            `${id} ${part}`,
+          ).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('draws nothing twice, on whichever robot and side it is', () => {
+    const content = (shape: BufferGeometry): string => {
+      const hash = createHash('sha1');
+      for (const name of ['position', 'color', 'surface']) {
+        hash.update(shape.getAttribute(name).array as Float32Array);
+      }
+      return hash.digest('hex');
+    };
+    const drawn = new Map<string, string>();
+    const keys = new Map<string, string>();
+    for (const robot of ROBOTS) {
+      const look = robotBuilder(robot.id)(robot, 'blue');
+      for (const [id, draw] of Object.entries({ ...look.parts, ...look.wheels })) {
+        const key = draw.key ?? `${robot.id} ${id}`;
+        const shape = content(draw());
+        expect(drawn.get(key) ?? shape, `${robot.id} ${id} is what its key says`).toBe(shape);
+        expect(keys.get(shape) ?? key, `${robot.id} ${id} is drawn twice`).toBe(key);
+        drawn.set(key, shape);
+        keys.set(shape, key);
+      }
+    }
   });
 
   it.each(ROBOTS.map((robot) => [robot.id, robot] as const))(

@@ -10,7 +10,7 @@ import type { Team } from '../../spec/field';
 import { ALUMINIUM, BLACK_PART, CABLE, CHARCOAL, NYLON, STEEL } from '../shade/palette';
 import { roundedRect, Sculpt } from '../shade/sculpt';
 import { chassisOf, drawChassis, drawTower, type Chassis } from './chassis';
-import { boxOf } from './colliders';
+import { boxOf, partOf } from './colliders';
 import {
   bolt,
   driveMotor,
@@ -47,7 +47,11 @@ const LINK_END = 0.0062;
 
 /** The parts that both robots share. */
 export const drawLift = (robot: RobotDefinition, team: Team): Record<string, Draw> => ({
-  frame: draws(() => frame(robot, team), { painted: true }),
+  frame: draws(() => frame(robot, team), {
+    painted: true,
+    // All that `frame` reads from a robot.
+    key: JSON.stringify(['lift frame', partOf(robot, 'frame').colliders, robot.wheels]),
+  }),
   ...Object.fromEntries(
     (['lift-lower', 'lift-upper'] as const).map((id) => {
       // All that `bars` reads from a robot.

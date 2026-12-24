@@ -13,6 +13,7 @@ import { circle, Sculpt, type Outline } from '../shade/sculpt';
 import { boxesOf, partOf, type Box } from './colliders';
 import { bolt, EXTRUSION, gearRadius, holes, rack, shaft, slider } from './kit';
 import { ARM_SPROCKET } from './roller-drive';
+import { draws, type Draw } from './types';
 
 const HALF = EXTRUSION / 2;
 const FACING_FRONT = fromAxisAngle([0, 1, 0], Math.PI / 2);
@@ -215,16 +216,19 @@ function sprocket(s: Sculpt): void {
 }
 
 /** Two soft grip wheels side by side on a hex shaft. Their ribs make the turning easy to see. */
-export function drawRoller(robot: RobotDefinition, id: string): BufferGeometry {
-  const s = new Sculpt();
-  s.within([0, 0, 0], ACROSS, () => roller(s, robot, id));
-  return s.build({ occlusion: true });
-}
-
-function roller(s: Sculpt, robot: RobotDefinition, id: string): void {
+export function drawRoller(robot: RobotDefinition, id: string): Draw {
   const { shape } = partOf(robot, id).colliders[0]!;
   if (shape.type !== 'cylinder') throw new Error(`${id} is not a cylinder`);
   const { radius, length } = shape;
+  const draw = (): BufferGeometry => {
+    const s = new Sculpt();
+    s.within([0, 0, 0], ACROSS, () => roller(s, radius, length));
+    return s.build({ occlusion: true });
+  };
+  return draws(draw, { key: `roller ${radius} ${length}` });
+}
+
+function roller(s: Sculpt, radius: number, length: number): void {
   const ribs = 9;
   const tread = Array.from({ length: ribs }, (_, i) =>
     (

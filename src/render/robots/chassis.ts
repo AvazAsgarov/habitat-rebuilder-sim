@@ -217,7 +217,7 @@ function electronics(s: Sculpt, { electronics: box, under, top, shelf }: Chassis
 
 /**
  * Plates in the team's colour around the electronics. The red ones have white stripes as well. On
- * the blue ones the stripes are blue and hidden in the plate, so that both teams have the same shape.
+ * the blue ones the stripes are blue, so that both teams have the same shape.
  */
 function teamPlates(s: Sculpt, { electronics: box, shelf }: Chassis, team: Team): void {
   const [length, , width] = box.size;
@@ -245,7 +245,6 @@ function teamPlates(s: Sculpt, { electronics: box, shelf }: Chassis, team: Team)
 /** Slanted stripes across a plate, wide enough to be seen from the driver's place. */
 function stripes(s: Sculpt, height: number, team: Team): void {
   const [half, wide, slant] = [height / 2, 0.011, 0.012];
-  const thickness = team === 'red' ? 0.0027 : 0.0017;
   s.finish({ ...FLAG[team], color: STRIPE_COLOR[team] });
   for (const x of [-0.038, 0, 0.038]) {
     s.prism(
@@ -255,7 +254,7 @@ function stripes(s: Sculpt, height: number, team: Team): void {
         [x + wide + slant, half],
         [x - wide + slant, half],
       ],
-      thickness,
+      0.0027,
       { solid: false },
     );
   }
