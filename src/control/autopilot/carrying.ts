@@ -14,18 +14,16 @@ const TRIES = 4;
 /** Seconds that a robot without a way waits before it looks again. */
 const LOOK_AGAIN = 0.5;
 
-/** Fills the hand. Returns the pieces in the order in which it took them, or null when time is up. */
+/** Fills the hand. Returns the pieces in the order in which it took them. */
 export function* collect(
   player: Player,
   journal: Journal,
   { takes, closed }: Trip,
   load: readonly number[],
-  hasTime: () => boolean,
-): Keys<readonly number[] | null> {
+): Keys<readonly number[]> {
   /** Pieces that it could not take since the last success: it tries another one first. */
   const missed = new Set<number>();
   while (load.length < takes.length) {
-    if (!hasTime()) return null;
     const take = takes[load.length]!;
     yield* setGrip(player, closed[load.length]!);
     const piece = yield* fetch(player, take, missed);
@@ -68,37 +66,37 @@ export function* fetch(
   return id;
 }
 
-/**
- * Brings the load to a spot and lets go. Returns what is still in the hand when a piece fell on the
- * way, and null when everything went well.
- */
+/** `lost`: a piece fell on the way. `blocked`: something keeps the hand from the spot. */
+export type Delivery = 'done' | 'lost' | 'blocked';
+
+/** Brings the load to a spot and lets go. */
 export function* deliver(
   player: Player,
   journal: Journal,
   { place, closed, takes }: Trip,
   load: readonly number[],
   spot: Vec2,
-): Keys<readonly number[] | null> {
+): Keys<Delivery> {
   const pose = firstPose(place.press);
   const route = wayToSpot(player, spot, pose);
   if (route) yield* follow(player, route.legs);
-  const kept = yield* keepLoad(player, load);
-  if (kept.length < load.length) {
+  const held = inHand(player);
+  if (!load.every((id) => held.has(id))) {
     journal.note(player.time, 'lost', place.text);
-    return kept;
+    return 'lost';
   }
   yield* setGrip(player, closed[takes.length]!);
   const isThere = yield* bringHand(player, aimAt(player, spot), player.shape.reach(pose));
-  if (!isThere) return load;
+  if (!isThere) return 'blocked';
   yield* pressAll(player, place.press);
-  return null;
+  return 'done';
 }
 
 /**
  * The part of the load that is really in the hand: the pieces taken first, up to the first one that
  * is missing. If anything else hangs there, it lets go of everything.
  */
-function* keepLoad(player: Player, load: readonly number[]): Keys<readonly number[]> {
+export function* keepLoad(player: Player, load: readonly number[]): Keys<readonly number[]> {
   const held = inHand(player);
   const missing = load.findIndex((id) => !held.has(id));
   const kept = missing < 0 ? load : load.slice(0, missing);
