@@ -1,4 +1,4 @@
-import { Texture, WebGLRenderTarget } from 'three';
+import { Texture, Vector3, WebGLRenderTarget } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DrillStatus, Mark } from '../modes/drill';
 import type { Moment, SessionStatus } from '../modes/types';
@@ -158,7 +158,9 @@ describe('the view', () => {
     view.setGhost(packTrack(robot.id, { seconds: 9, poseAt }));
     const { bodies } = view['match']!.robots[0]!;
     const parts = view['ghost']['robot'].children;
-    let apart = NaN;
+    const place = new Vector3();
+    let apart = 0;
+    let pictures = 0;
     for (let i = 0; i < 200; i++) {
       now += 1000 / 60;
       // The physics answers a little later or earlier each time.
@@ -167,12 +169,14 @@ describe('the view', () => {
       view.push({ pieces: scene.pieces, robots: [poseAt(value)] }, status as SessionStatus, now);
       view.render(now + (i % 5));
       if (!view['ghost']['robot'].visible) continue;
-      bodies.forEach(({ position }, k) => {
-        const now = position.distanceTo(parts[2 * k]!.position);
-        apart = apart > now ? apart : now;
-      });
+      pictures++;
+      const ways = bodies.map(({ matrix }, k) =>
+        place.setFromMatrixPosition(matrix).distanceTo(parts[2 * k]!.position),
+      );
+      apart = Math.max(apart, ...ways);
     }
-    expect(bodies[0]!.position.x - lane[0]!).toBeGreaterThan(1);
+    expect(pictures).toBeGreaterThan(190);
+    expect(parts[0]!.position.x - lane[0]!).toBeGreaterThan(1);
     // The track itself rounds and blends by less than this.
     expect(apart).toBeLessThan(0.002);
   });
