@@ -4,6 +4,7 @@ import type { RobotCommand, RobotState } from '../sim/types';
 import { degrees } from '../spec/units';
 import { PACINGS, Ramp, RAMP_SECONDS, steady, type Pacing } from './pace';
 import { SpeedKeeper } from './speed-keeper';
+import { squareUp, type SquareUp } from './square-up';
 import { steeringHelp } from './steering-help';
 import type { Action, AssistLevel, Driver, Pace, PlayerInput } from './types';
 
@@ -113,7 +114,8 @@ export class ArmDriver implements Driver {
   private drive(held: ReadonlySet<Action>, robot: RobotState, dt: number): number {
     const slow = held.has('slow');
     const most = slow ? SLOW_DRIVE : this.pacing.drive;
-    const wanted = direction(held, 'forward', 'back') * most;
+    const waits = this.squaresUp(held, robot)?.waits;
+    const wanted = waits ? 0 : direction(held, 'forward', 'back') * most;
     const power = this.forward.towards(wanted, dt, most, slow ? slowStart : undefined);
     const speed = dot(robot.velocity, rotate(robot.rotation, [1, 0, 0]));
     return this.driveKeeper.power(power, wanted !== 0, speed, isLevel(robot), dt);
@@ -136,7 +138,14 @@ export class ArmDriver implements Driver {
     const rest = this.turn.towards(this.help(held, robot), dt);
     this.endsTurn &&= Math.abs(robot.yawRate) > TURN_OVER;
     if (this.endsTurn) return clamp(-TURN_BRAKE * robot.yawRate, -turn, turn);
-    return rest;
+    return this.squaresUp(held, robot)?.turn ?? rest;
+  }
+
+  /** Only while driving, and never against the player. */
+  private squaresUp(held: ReadonlySet<Action>, robot: RobotState): SquareUp | null {
+    const drives = direction(held, 'forward', 'back') !== 0;
+    const steers = held.has('left') || held.has('right');
+    return this.pacing.squaresUp && drives && !steers ? squareUp(robot) : null;
   }
 
   private help(held: ReadonlySet<Action>, { rotation }: RobotState): number {
