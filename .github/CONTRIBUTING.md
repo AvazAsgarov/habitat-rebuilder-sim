@@ -42,13 +42,14 @@ flowchart LR
 
 | Branch | What is on it |
 |---|---|
-| `main` | The newest release. Every change here goes straight to the public site |
+| `main` | The newest release. Every change here goes straight to the public site, so the branch is protected: nothing gets in before all checks have passed |
 | `v0.3` | The next release. It grows only by pull requests |
 | `v0.3-bot` | One piece of work: the release, a dash, the topic |
 
 - An issue gets a milestone, a kind (`bug`, `accuracy`, `enhancement`, `documentation`) and an `area:` label. The pull request gets the same labels: they sort the release notes.
 - Pull requests are merged with a merge commit, so the small steps stay in the history.
 - GitHub closes an issue by itself only when the change reaches `main`. So the pull request of the release lists all of them: "Closes #12, closes #13".
+- Once a month Dependabot suggests new versions of our tools and libraries, in pull requests into `main`. Do not merge them there: they would reach the players untested. Merge the branch into the next release instead and play a match. Dependabot closes its own pull request when the release is out.
 
 **Publishing a release**
 

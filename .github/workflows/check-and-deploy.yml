@@ -1,7 +1,8 @@
 name: Check and deploy
 
 # Every pull request is checked, whatever branch it goes to. The branch of a release is checked again
-# after each merge, because two changes that work alone can still break each other.
+# after each merge, because two changes that work alone can still break each other. The protection of
+# main asks for these jobs by name: rename one here, and it has to be renamed there too.
 on:
   push:
     branches: [main, 'v[0-9]+.[0-9]+']
