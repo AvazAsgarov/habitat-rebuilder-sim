@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { MODES } from '../../src/modes';
 import { ROBOTS } from '../../src/robots';
 import { expect, test } from './problems';
 import { result, visitWith } from './visit';
@@ -46,19 +47,20 @@ for (const [width, height] of [
   test(`at ${width} x ${height} all that starts a match is in view`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await visitWith(page, { settings: { modeId: 'bot-match' } });
-    for (const name of ['Full match', 'Champion', 'Hard']) {
+    for (const { title } of MODES) {
+      await expect(page.locator('.front label', { hasText: title })).toBeInViewport({ ratio: 1 });
+    }
+    for (const name of ['Champion', 'Hard']) {
       await expect(page.locator('.front label', { hasText: name })).toBeInViewport({ ratio: 1 });
     }
     await expect(page.locator('.picker label', { hasText: classBot!.name })).toBeInViewport({
       ratio: 1,
     });
-    await expect(page.getByText('Drives straight, shows where to grip.')).toBeInViewport({
-      ratio: 1,
-    });
-    await expect(page.getByLabel('Its robot')).toBeInViewport({ ratio: 1 });
-    await expect(page.getByText('Calm speed')).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole('button', { name: 'Start' })).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole('button', { name: 'Settings' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText('calm speed')).toBeInViewport({ ratio: 1 });
+    for (const name of [/^Next step/, /^Path/, 'Start', 'Settings', 'Full screen']) {
+      await expect(page.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+    }
+    await expect(page.getByText('Not affiliated')).toBeInViewport({ ratio: 1 });
   });
 }
 
@@ -124,9 +126,9 @@ test('every best score stands under its own robot, with its help and its speed',
     ],
   });
   const best = page.getByRole('region', { name: 'Play' }).locator('.best');
-  await expect(best).toHaveText('Best 110 (Easy, calm speed)');
+  await expect(best).toHaveText('Best 110 Easy, calm speed');
   await chosen(page, 'Tree Lifter').check({ force: true });
-  await expect(best).toHaveText('Best 220 (Hard, full speed)');
+  await expect(best).toHaveText('Best 220 Hard, full speed');
   await chosen(page, 'Roller Tube').check({ force: true });
   await expect(best).toHaveText('');
 
@@ -145,7 +147,7 @@ test('all stored matches can be seen, and deleting them asks first', async ({ pa
   await open(page, 'Results');
   const matches = page.getByRole('table').last().locator('tbody tr');
   await expect(matches).toHaveCount(7);
-  await page.getByRole('button', { name: 'Show all 30 matches' }).click();
+  await page.getByRole('button', { name: 'Show all 30' }).click();
   await expect(matches).toHaveCount(30);
 
   // While the question is open, no arrow changes the robot, and another tab finishes a match.
@@ -155,7 +157,7 @@ test('all stored matches can be seen, and deleting them asks first', async ({ pa
   // Leaving the page is no answer: the question is gone afterwards.
   await page.keyboard.press('Escape');
   await open(page, 'Results');
-  await expect(page.getByText('Delete every result on this computer?')).toBeHidden();
+  await expect(page.getByText('Delete every result and every star?')).toBeHidden();
   await page.getByRole('button', { name: 'Delete all results' }).click();
   const other = await context.newPage();
   await other.goto('/');
@@ -181,14 +183,14 @@ test('the help level sets the robot speed until the player chooses one', async (
   await page.getByRole('group', { name: 'Help' }).getByText('Hard', { exact: true }).click();
   await page.getByRole('button', { name: 'Settings' }).click();
   await expect(speed('Normal')).toBeChecked();
-  await expect(page.locator('.go .speed')).toHaveText('Normal speed');
+  await expect(page.locator('.go .speed')).toHaveText('normal speed');
   await page.getByRole('group', { name: 'Robot speed' }).getByText('Full', { exact: true }).click();
   await page.keyboard.press('Escape');
   await page.getByRole('group', { name: 'Help' }).getByText('Medium', { exact: true }).click();
   await page.getByRole('group', { name: 'Help' }).getByText('Easy', { exact: true }).click();
-  await expect(page.locator('.go .speed')).toHaveText('Full speed');
+  await expect(page.locator('.go .speed')).toHaveText('full speed');
   await page.reload();
-  await expect(page.locator('.go .speed')).toHaveText('Full speed');
+  await expect(page.locator('.go .speed')).toHaveText('full speed');
   await page.getByRole('button', { name: 'Settings' }).click();
   await expect(speed('Full')).toBeChecked();
 });
@@ -199,7 +201,7 @@ test('a click on the speed that is already on is a choice, too', async ({ page }
   await page.getByRole('group', { name: 'Robot speed' }).getByText('Calm', { exact: true }).click();
   await page.keyboard.press('Escape');
   await page.getByRole('group', { name: 'Help' }).getByText('Hard', { exact: true }).click();
-  await expect(page.locator('.go .speed')).toHaveText('Calm speed');
+  await expect(page.locator('.go .speed')).toHaveText('calm speed');
 });
 
 test('the mode is remembered after leaving a match and after a reload', async ({ page }) => {

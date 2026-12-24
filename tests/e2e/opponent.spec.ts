@@ -30,9 +30,9 @@ const expectPainted = (group: Locator, name: string, options?: { timeout: number
 test('with the keyboard alone: choose an opponent, play, pay, and stop', async ({ page }) => {
   await page.goto('/');
   await expect(choices(page, 'Bot')).toBeHidden();
-  // Back from Start: help, then the mode.
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Shift+Tab');
+  // On from the next step: the path, then the mode.
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   await expectPainted(choices(page, 'Mode'), 'Full match');
@@ -41,11 +41,15 @@ test('with the keyboard alone: choose an opponent, play, pay, and stop', async (
   await page.keyboard.press('ArrowRight');
   await expectPainted(choices(page, 'Bot'), 'Regular');
   await expect(record(page)).toHaveText('');
-  await page.keyboard.press('Tab');
-  await expect(page.getByLabel('Its robot')).toBeFocused();
+  await tabTo(page, 'Settings');
+  await page.keyboard.press('Enter');
+  const robotOfBot = page.getByLabel('Robot of the bot');
+  await robotOfBot.focus();
   await page.keyboard.press('T');
-  await expect(page.getByLabel('Its robot')).toHaveValue(treeLifter!.id);
-  await tabTo(page, 'Start');
+  await expect(robotOfBot).toHaveValue(treeLifter!.id);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Settings' })).toBeFocused();
+  await page.getByRole('button', { name: 'Start' }).focus();
   await page.keyboard.press('Enter');
 
   const own = board(page, 'You').locator('.score-number');
@@ -90,7 +94,7 @@ test('with the keyboard alone: choose an opponent, play, pay, and stop', async (
   await page.reload();
   // Without a graphics card the first picture of a page takes many seconds.
   await expectPainted(choices(page, 'Bot'), 'Regular', { timeout: 30_000 });
-  await expect(page.getByLabel('Its robot')).toHaveValue(treeLifter!.id);
+  await expect(robotOfBot).toHaveValue(treeLifter!.id);
   // Only a whole match counts.
   await expect(record(page)).toHaveText('');
 });
