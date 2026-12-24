@@ -1,12 +1,15 @@
-/** The pause menu: what to do next on the left, every key on the right. */
+/** The pause menu: what to do next on the left, the keys and the way to a tree on the right. */
 import type { ModeDefinition, SessionStatus } from '../../modes/types';
 import type { Settings } from '../../progress/types';
 import type { ViewStats } from '../../render/types';
+import type { RobotDefinition } from '../../robots/types';
 import { formatClock, formatPoints } from '../logic/format';
 import { el, ignoreHeldKeys, walkWithArrows } from '../parts/dom';
 import { keyOverview } from '../parts/keycaps';
-import { cameraChoice, qualityChoice } from '../parts/settings';
+import { treeRecipe } from '../parts/recipe';
+import { cameraChoice, LEVEL_NAMES, qualityChoice } from '../parts/settings';
 import { mainButton, sheet } from '../parts/sheet';
+import { tabs } from '../parts/tabs';
 import type { UiActions } from '../types';
 
 /** A key held at the moment of the pause must not press "Continue". */
@@ -16,6 +19,7 @@ export interface PauseScreen {
   readonly element: HTMLElement;
   show(
     settings: Settings,
+    robot: RobotDefinition,
     mode: ModeDefinition | null,
     status: SessionStatus | null,
     stats: ViewStats | null,
@@ -54,8 +58,15 @@ export function createPause(actions: UiActions): PauseScreen {
   );
   walkWithArrows(menu);
 
+  const playing = el('p', { class: 'played-with' });
   const facts = el('p', { class: 'facts' });
   const speed = el('p', { class: 'speed' });
+  const keys = el('div', { class: 'scroll' });
+  const recipe = el('div', { class: 'scroll' });
+  const pages = tabs('pause', [
+    { title: 'Keys', content: keys },
+    { title: 'How to build a tree', content: recipe },
+  ]);
   const element = el(
     'section',
     { class: 'screen pause', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Paused' },
@@ -65,31 +76,37 @@ export function createPause(actions: UiActions): PauseScreen {
         'div',
         { class: 'column-main' },
         el('h1', {}, 'Paused'),
+        playing,
         facts,
         menu,
         el('div', { class: 'settings' }, camera.element, quality.element, speed),
       ),
-      el('div', { class: 'column-side scroll' }, el('h2', {}, 'Keys'), keyOverview()),
+      el('div', { class: 'column-side' }, pages.element),
     ),
   );
   const guard = ignoreHeldKeys(element);
 
   return {
     element,
-    show(next, mode, status, stats) {
+    show(next, robot, mode, status, stats) {
       settings = next;
       quality.set(settings.quality);
       camera.set(settings.camera);
       const own = status?.scores[status.robot.team];
       const left = status?.remaining ?? null;
+      playing.replaceChildren(
+        el('strong', {}, robot.name),
+        ` with ${LEVEL_NAMES[settings.level]} help. ${mode?.title ?? ''}.`,
+      );
       facts.replaceChildren(
         ...[
-          el('span', {}, mode?.title ?? ''),
           left === null ? null : el('span', {}, el('strong', {}, formatClock(left)), ' left'),
           el('span', {}, 'Score ', el('strong', {}, formatPoints(own?.total ?? 0))),
           el('span', {}, 'Penalties ', el('strong', {}, formatPoints(own?.playPenalties ?? 0))),
         ].filter((fact) => fact !== null),
       );
+      keys.replaceChildren(keyOverview(robot, settings.level));
+      recipe.replaceChildren(treeRecipe(robot, settings.level));
       speed.textContent = stats
         ? `Now: ${stats.quality}, ${Math.round(stats.fps)} pictures per second.`
         : '';

@@ -61,15 +61,27 @@ export function* collect(
 export function* pickUp(player: Player, { press }: Take, { piece, route }: Choice): Keys {
   const { id } = piece;
   const pose = firstPose(press);
-  yield* follow(player, route.legs);
-  const [x, , z] = player.state.pieces[id]!.position;
-  const isThere = yield* bringHand(player, aimAt(player, [x, z]), player.shape.reach(pose));
-  if (isThere) yield* pressAll(player, press);
-  else yield* backOff(player, AWAY);
+  if (yield* follow(player, route.legs)) {
+    const [x, , z] = player.state.pieces[id]!.position;
+    const isThere = yield* bringHand(player, aimAt(player, [x, z]), player.shape.reach(pose));
+    if (isThere) return yield* pressAll(player, press);
+  }
+  yield* getFree(player);
 }
 
-/** `lost`: a piece fell on the way. `blocked`: something keeps the hand from the spot. */
-export type Delivery = 'done' | 'lost' | 'blocked';
+/** Backs off from something in the way. When not even that works, the team lifts the robot out. */
+function* getFree(player: Player): Keys {
+  const from = player.stand;
+  yield* backOff(player, AWAY);
+  const { x, z } = player.stand;
+  if (Math.hypot(x - from.x, z - from.z) < AWAY / 4) yield* player.rescue();
+}
+
+/**
+ * `stopped`: something was in the way before the container. `lost`: a piece fell on the way.
+ * `blocked`: something keeps the hand from the spot.
+ */
+export type Delivery = 'done' | 'stopped' | 'lost' | 'blocked';
 
 /** Brings the load to a spot and lets go. */
 export function* deliver(
@@ -81,16 +93,20 @@ export function* deliver(
 ): Keys<Delivery> {
   const pose = firstPose(place.press);
   const route = wayToSpot(player, spot, pose);
-  if (route) yield* follow(player, route.legs);
+  const isClose = route === null || (yield* follow(player, route.legs));
   const held = inHand(player);
   if (!load.every((id) => held.has(id))) {
     journal.note(player.time, 'lost', place.text);
     return 'lost';
   }
+  if (!isClose) {
+    yield* getFree(player);
+    return 'stopped';
+  }
   yield* setGrip(player, closed[takes.length]!);
   const isThere = yield* bringHand(player, aimAt(player, spot), player.shape.reach(pose));
   if (!isThere) {
-    yield* backOff(player, AWAY);
+    yield* getFree(player);
     return 'blocked';
   }
   yield* pressAll(player, place.press);

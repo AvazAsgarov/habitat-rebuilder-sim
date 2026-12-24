@@ -1,5 +1,6 @@
 /** Points for placed pieces: S-BLOCK1, S-BLOCK2, S-CONE, S-TREE. */
 import { expect, test } from 'vitest';
+import { BLOCK, CONE } from '../spec/pieces';
 import type { TreeValue } from '../spec/rules';
 import { Referee } from './index';
 import { rulesOf } from './testing/play';
@@ -35,9 +36,25 @@ test('a block above the container floor that does not touch it earns nothing', (
   expect(rules(falling)).toEqual([]);
 });
 
-test('a block the robot still touches is not placed', () => {
-  const gripped = scene().block(1).inContainer('blue', 0);
-  expect(rules(gripped.touch('robot:blue:mechanism', 'piece:1'))).toEqual([]);
+test('a block that the closed hand still holds is not placed, one it only touches is', () => {
+  const placed = () => scene().block(1).inContainer('blue', 0);
+  expect(rules(placed().grip('blue', 1))).toEqual([]);
+  expect(rules(placed().touch('robot:blue:mechanism', 'piece:1'))).toEqual(['S-BLOCK1']);
+});
+
+test('a tree that stands by itself counts, also when a robot brushes it', () => {
+  for (const team of ['blue', 'red'] as const) {
+    for (const id of [1, 2, 3]) {
+      const brushed = tree().robot(team, 20, 20).touch(`robot:${team}:mechanism`, `piece:${id}`);
+      expect(judge(brushed)).toMatchObject({ earned: 140, endPenalties: 0 });
+    }
+  }
+});
+
+test("the opponent's hand around a standing tree takes no points away", () => {
+  expect(judge(tree().grip('red', 3)).total).toBe(140);
+  const lifted = tree().part('piece:2', 'piece:3').move(3, [0, 0.05, 0]).grip('red', 3);
+  expect(judge(lifted).total).toBe(40);
 });
 
 test('a second block on the first earns 30 more', () => {
@@ -48,7 +65,23 @@ test('a second block on the first earns 30 more', () => {
 test('the second block counts by its support, not by its place alone', () => {
   expect(rules(twoBlocks().part('piece:1', 'piece:2'))).toEqual(['S-BLOCK1']);
   expect(rules(twoBlocks().move(2, [0, 0.0025, 0]))).toEqual(['S-BLOCK1', 'S-BLOCK2']);
-  expect(rules(twoBlocks().move(2, [0, 0.0035, 0]))).toContain('P-TREE');
+  expect(rules(twoBlocks().move(2, [0, 0.0035, 0]))).toEqual(['S-BLOCK1']);
+});
+
+test('a piece that leans on its lower edge stands as long as it leans less than 10 degrees', () => {
+  // Resting on its edge, the middle of a leaning piece is higher than that of a flat one.
+  const leaning = (id: 2 | 3, degrees: number) => {
+    const radius = id === 2 ? BLOCK.radius : CONE.radius;
+    const rise = radius * Math.sin((degrees * Math.PI) / 180);
+    const built = twoBlocks();
+    if (id === 3) built.cone(3).on(2);
+    return rules(built.tilt(id, degrees).move(id, [0, rise, 0]));
+  };
+  expect(leaning(2, 5)).toEqual(['S-BLOCK1', 'S-BLOCK2']);
+  expect(leaning(2, 9.5)).toEqual(['S-BLOCK1', 'S-BLOCK2']);
+  expect(leaning(2, 10.5)).toEqual(['S-BLOCK1']);
+  expect(leaning(3, 9.5)).toContain('S-CONE');
+  expect(leaning(3, 10.5)).toEqual(['S-BLOCK1', 'S-BLOCK2']);
 });
 
 test("the second block's centre must lie above the first", () => {
@@ -83,11 +116,11 @@ test('a cone needs two blocks under it', () => {
 
 test('a cone must stand on its base', () => {
   expect(rules(tree().tilt(3, 9.5))).toContain('S-CONE');
-  expect(rules(tree().tilt(3, 180))).toEqual(['S-BLOCK1', 'S-BLOCK2', 'P-TREE']);
+  expect(rules(tree().tilt(3, 180))).toEqual(['S-BLOCK1', 'S-BLOCK2']);
 });
 
 test('a cone still in the claw earns nothing, the blocks below it do', () => {
-  const score = judge(tree().touch('piece:3', 'robot:blue:mechanism'));
+  const score = judge(tree().grip('blue', 3));
   expect(score).toMatchObject({ earned: 40, endPenalties: 0, trees: 0 });
 });
 

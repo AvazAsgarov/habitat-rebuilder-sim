@@ -6,12 +6,17 @@ import {
   driverEye,
   EYE_HEIGHT,
   idlePose,
+  MENU,
+  NARROW_MENU,
   RAIL_CLEARANCE,
   type CameraPose,
   type Point,
   type Subject,
 } from './cameras';
-import { idleStage } from './stage';
+import { IdleScene } from './idle';
+import { LOOP_SECONDS } from './showcase';
+import { robotCorners } from './testing';
+import { ROBOTS } from '../robots/index';
 import {
   CONTAINER_SPOTS,
   FIELD_SIZE,
@@ -185,22 +190,46 @@ describe('top camera', () => {
 });
 
 describe('idle camera', () => {
-  it('keeps the robot in the right two thirds, clear of the menu, and never touches a wall', () => {
-    const { x, z } = idleStage().setup.robots[0]!.pose;
-    for (const aspect of [16 / 9, 16 / 10]) {
-      for (let seconds = 0; seconds < 200; seconds += 1) {
-        const pose = idlePose(seconds, aspect);
-        const seen = project(pose, aspect, [x, 0.1, z]);
-        expect(seen.x).toBeGreaterThan(-0.1);
-        expect(seen.x).toBeLessThan(0.85);
-        expect(Math.abs(seen.y)).toBeLessThan(0.85);
+  const screens = [
+    ['on a laptop', 1280 / 720, MENU],
+    ['on a large screen', 1920 / 1080, { left: 0.4, bottom: 0.11 }],
+    ['on a tablet', 1024 / 768, { left: 0.5, bottom: 0.13 }],
+    ['in a narrow window', 640 / 360, NARROW_MENU],
+    ['without a panel', 0.6, { left: 0, bottom: 0.1 }],
+  ] as const;
+
+  // One full turn of the robot, with every movement of its mechanism.
+  const moments = ROBOTS.flatMap((robot) => {
+    const scene = new IdleScene(robot.id);
+    return Array.from({ length: 80 }, (_, i) => {
+      const seconds = (i / 80) * 4 * LOOP_SECONDS;
+      return { seconds, points: robotCorners(robot, scene.frame(seconds).robots[0]!) };
+    });
+  });
+
+  it.each(screens)('shows the whole robot beside the menu %s', (_, aspect, covered) => {
+    for (const { seconds, points } of moments) {
+      const pose = idlePose(seconds, aspect, covered);
+      const seen = points.map((point) => project(pose, aspect, point));
+      expect(Math.min(...seen.map(({ x }) => x))).toBeGreaterThan(2 * covered.left - 1);
+      expect(Math.max(...seen.map(({ x }) => x))).toBeLessThan(1);
+      expect(Math.min(...seen.map(({ y }) => y))).toBeGreaterThan(2 * covered.bottom - 1);
+      expect(Math.max(...seen.map(({ y }) => y))).toBeLessThan(1);
+    }
+  });
+
+  it.each(screens)(
+    'never touches a wall and has no rail before its lens %s',
+    (_, aspect, covered) => {
+      for (let seconds = 0; seconds < 80; seconds += 2) {
+        const pose = idlePose(seconds, aspect, covered);
         expect(touchesWall(pose.position)).toBe(false);
-        // The rail in front of the camera stays out of the picture.
+        if (pose.position[2] < HALF) continue;
         for (let along = -HALF; along <= HALF; along += 0.1) {
           const rail = project(pose, aspect, [along, RAIL, HALF]);
           expect(Math.abs(rail.x) < 1 && Math.abs(rail.y) < 1).toBe(false);
         }
       }
-    }
-  });
+    },
+  );
 });

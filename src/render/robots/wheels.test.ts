@@ -4,8 +4,8 @@ import { ROBOTS } from '../../robots/index';
 import { WHEEL } from '../../spec/kit';
 import { Sculpt } from '../shade/sculpt';
 import { robotBuilder } from './index';
-import { gripWheel, omniWheel } from './kit';
 import { buildPlain } from './plain';
+import { gripWheel, omniWheel } from './wheels';
 
 const TOLERANCE = 0.0005;
 
@@ -40,7 +40,7 @@ describe('wheels', () => {
   it.each(looks)('of %s fill their radius and stay within their width', (_, robot, build) => {
     const look = build(robot, 'blue');
     for (const { id, radius, width } of robot.wheels) {
-      const corners = points(look.wheels[id]!);
+      const corners = points(look.wheels[id]!());
       const reach = Math.max(...corners.map(([x, y]) => Math.hypot(x, y)));
       expect(Math.abs(reach - radius), id).toBeLessThan(TOLERANCE);
       expect(Math.max(...corners.map(([, , z]) => Math.abs(z))), id).toBeLessThan(
@@ -55,7 +55,7 @@ describe('wheels', () => {
       new Set(
         robot.wheels
           .filter((wheel) => wheel.type === type)
-          .map(({ id }) => JSON.stringify(points(look.wheels[id]!))),
+          .map(({ id }) => JSON.stringify(points(look.wheels[id]!()))),
       );
     const omni = shapes('omni');
     for (const shape of shapes('grip')) expect(omni.has(shape)).toBe(false);

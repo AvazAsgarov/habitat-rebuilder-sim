@@ -73,3 +73,19 @@ test.each(ROBOTS.flatMap((robot) => Object.keys(SITUATIONS).map((name) => ({ rob
     }
   },
 );
+
+test('a robot that cannot get away asks its team for help', async () => {
+  const world = await createWorld({
+    pieces: fillNursery(createRandom(1)),
+    robots: [{ team: 'blue', robotId: ROBOTS[0]!.id, pose: START_POSES.blue }],
+  });
+  const start = world.observe();
+  world.dispose();
+  const autopilot = new Autopilot(ROBOTS[0]!, 'blue');
+  let asked = 0;
+  for (let time = 0; time < SECONDS; time += STEP) {
+    autopilot.next({ ...start, time });
+    if (autopilot.wantsRescue) asked += 1;
+  }
+  expect(asked).toBeGreaterThan(0);
+});
