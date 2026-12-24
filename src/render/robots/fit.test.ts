@@ -86,37 +86,43 @@ describe('drawn robots', () => {
     },
   );
 
-  const lifts = ROBOTS.filter(({ joints }) => joints.some(({ id }) => id === 'lift'));
-  it.each(lifts.map((robot) => [robot.id, robot] as const))(
-    '%s keeps its hand out of the bars when the lift is all the way up',
-    (id, robot) => {
+  const swinging = ROBOTS.flatMap((robot) => {
+    const joint = robot.joints.find(({ id }) => id === 'lift' || id === 'arm')!;
+    const ends = [joint.min, joint.max];
+    return ends.map(
+      (at) => [robot.id, Math.round((at * 180) / Math.PI), robot, joint, at] as const,
+    );
+  });
+  it.each(swinging)(
+    '%s keeps its hand out of the bars that carry it at %i degrees',
+    (id, _, robot, joint, at) => {
       const look = robotBuilder(id)(robot, 'blue');
-      const { max } = robot.joints.find((joint) => joint.id === 'lift')!;
       const open = Object.fromEntries(
-        robot.gripper.joints.map((joint) => [joint, robot.poses.carry.open]),
+        robot.gripper.joints.map((name) => [name, robot.poses.carry.open]),
       );
-      const places = partTransforms(robot, jointPositions(robot, { ...open, lift: max }));
-      const bar = robot.parts.find((part) => part.id === 'lift-lower')!.colliders[0]!;
+      const places = partTransforms(robot, jointPositions(robot, { ...open, [joint.id]: at }));
+      const bar = robot.parts.find((part) => part.id === joint.child)!.colliders[0]!;
       if (bar.shape.type !== 'box') throw new Error('The bar is not a box');
       const [length, height, width] = bar.shape.size;
-      const place: Transform = places.get('lift-lower')!;
+      const place: Transform = places.get(joint.child)!;
+      const isBar = (y: number, z: number): boolean =>
+        Math.abs(y) < height / 2 - 0.001 && Math.abs(z) < width / 2 - 0.001;
+      // Towards its shaft the fork of the arm gets narrow. The bars of a lift end in the hinge.
+      const isFork = (x: number, y: number, z: number): boolean =>
+        x < length - 0.005 && Math.abs(y) < 0.007 + (length - x) * 0.22 && Math.abs(z) < 0.01;
+      const clash: string[] = [];
       for (const { id: part } of robot.parts) {
-        if (part === 'frame' || part.startsWith('lift-')) continue;
+        if (part === 'frame' || part === joint.child || part.startsWith('lift-')) continue;
         for (const point of edgePoints(look.parts[part]!())) {
           const [x, y, z] = rotate(
             conjugate(place.rotation),
             sub(apply(places.get(part)!, point), place.position),
           );
-          // At its front end the bar turns in the hinge of the hand.
-          const inside =
-            x < length - 0.03 &&
-            Math.abs(y) < height / 2 - 0.001 &&
-            Math.abs(z) < width / 2 - 0.001;
-          expect(inside, `${part} at ${[x, y, z].map((v) => Math.round(v * 1000)).join()}`).toBe(
-            false,
-          );
+          const inside = x < length - 0.03 ? isBar(y, z) : joint.id === 'arm' && isFork(x, y, z);
+          if (inside) clash.push(`${part} at ${[x, y, z].map((v) => Math.round(v * 1000)).join()}`);
         }
       }
+      expect(clash).toEqual([]);
     },
   );
 });

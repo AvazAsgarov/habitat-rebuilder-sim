@@ -40,7 +40,8 @@ export const overlap = (a: Box, b: Box): boolean =>
   Math.abs(a.x - b.x) < a.halfWidth + b.halfWidth &&
   Math.abs(a.y - b.y) < a.halfHeight + b.halfHeight;
 
-const inside = (box: Box, { left, right, top, bottom }: Room): Box => ({
+/** The same box, moved as little as possible so that all of it is in the picture. */
+export const inside = (box: Box, { left, right, top, bottom }: Room): Box => ({
   ...box,
   // In a picture that is too small for it, the beginning of the text counts.
   x: Math.max(left + box.halfWidth, Math.min(right - box.halfWidth, box.x)),
