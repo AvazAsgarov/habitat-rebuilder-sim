@@ -13,13 +13,14 @@ const DOCS = resolve(process.env.MEDIA ?? 'docs/media');
 
 /**
  * Everything that people see: a film from cut.mjs, or a take as it is. A loop has all 60 pictures of
- * a second and stays under 8 MB. `loop` is the length of it in seconds, when the film is longer.
+ * a second and stays under 8 MB. `loop` says where it begins and how long it is, in seconds, when the
+ * film is longer.
  * `still` is the second that people see who asked their computer for less motion. `site` puts the
  * whole film on the site too.
  */
 const FILMS = {
-  trailer: { width: 800, quality: 40, loop: 11.1, still: 10.4, site: true },
-  'first-tree': { width: 800, quality: 40, loop: 9, still: 36.6, site: true },
+  trailer: { width: 800, quality: 40, loop: [3.3, 11.3], still: 13.6, site: true },
+  'first-tree': { width: 800, quality: 40, loop: [8, 9], still: 67, site: true },
   build: { width: 960, quality: 45, still: 7 },
   duel: { width: 800, quality: 45, still: 3.2 },
   penalty: { width: 800, quality: 45, still: 1.6 },
@@ -36,13 +37,13 @@ const size = (file) => `${file}: ${(statSync(file).size / 1e6).toFixed(1)} MB`;
 for (const folder of [SITE, DOCS]) mkdirSync(folder, { recursive: true });
 const names = process.argv.slice(2);
 for (const film of names.length ? names : Object.keys(FILMS)) {
-  const { width, quality, loop: seconds, still, site } = FILMS[film];
+  const { width, quality, loop: cut, still, site } = FILMS[film];
   const from = [join(OUT, `${film}.mp4`), join(OUT, 'takes', `${film}.mp4`)].find(existsSync);
   if (!from) throw new Error(`${film} is missing: run shoot.mjs and cut.mjs first`);
   const [loop, picture] = [join(DOCS, `${film}.webp`), join(DOCS, `${film}.jpg`)];
   const small = `scale=${width}:-2:flags=lanczos`;
   const webp = ['-c:v', 'libwebp_anim', '-quality', quality, '-compression_level', 4, '-loop', 0];
-  const part = seconds ? ['-t', String(seconds)] : [];
+  const part = cut ? ['-ss', String(cut[0]), '-t', String(cut[1])] : [];
   ffmpeg(...part, '-i', from, '-vf', small, ...webp.map(String), '-an', loop);
   ffmpeg('-ss', String(still), '-i', from, '-frames:v', '1', '-vf', small, '-q:v', '3', picture);
   console.log(size(loop), size(picture));

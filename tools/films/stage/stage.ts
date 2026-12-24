@@ -3,11 +3,11 @@
  * the other. It uses the picture and the display of the simulator as they are and changes nothing in
  * them: the camera and the positions are handed in from outside.
  */
-import { clock } from './clock';
-import type { SessionUpdate } from '../../../src/modes/types';
+import { clock, layout } from './clock';
+import type { MatchResult, SessionUpdate } from '../../../src/modes/types';
 import type { CameraMode, Settings } from '../../../src/progress/types';
 import type { CameraPose } from '../../../src/render/cameras';
-import type { ViewOptions } from '../../../src/render/types';
+import type { Covered, ViewOptions } from '../../../src/render/types';
 import { View } from '../../../src/render/view';
 import { ROBOTS } from '../../../src/robots';
 import { MEASURED } from '../../../src/robots/measured';
@@ -17,6 +17,7 @@ import { MATCH_SECONDS } from '../../../src/spec/rules';
 import type { SceneFrame } from '../../../src/sim/types';
 import { createGameUi } from '../../../src/ui';
 import type { UiActions } from '../../../src/ui/types';
+import { LastTree } from '../../../src/app/last-tree';
 import { version } from '../../../package.json';
 import type { Shot } from './camera';
 import { Rehearsal, seenIn, type Cue, type Seen } from './cues';
@@ -31,9 +32,9 @@ const USUAL = 16;
 const STRIDE = 7;
 
 export interface Take {
-  /** A match, or the robot that turns behind the menu. */
-  readonly game: Game | { readonly show: string };
-  /** The first picture: a time in seconds, or something that happens. */
+  /** A match, or the robots behind the menu, each until the second in which the next one comes. */
+  readonly game: Game | { readonly show: readonly (readonly [from: number, robot: string])[] };
+  /** The first picture: a time in seconds, negative before the start, or something that happens. */
   readonly from: number | Cue;
   /** Length on the screen. */
   readonly seconds: number;
@@ -44,12 +45,12 @@ export interface Take {
   readonly speed?: (t: number, mark: Seen) => number;
   /**
    * `mark` is the moment of the cue; `seen` is the robot now. Or the cameras of the simulator, each
-   * with the second in which the player changes to it.
+   * with the second in which the player changes to it. Without one it holds its own camera.
    */
   readonly camera:
     | ((t: number, seen: Seen, mark: Seen) => Shot)
     | readonly (readonly [from: number, mode: CameraMode])[];
-  /** Shows the display of the match, as the player sees it. */
+  /** Shows the menu, the display of the match and the result, as the player sees them. */
   readonly display?: boolean;
   /** Shows which keys are pressed. */
   readonly keys?: boolean;
@@ -148,24 +149,40 @@ const settings: Settings = {
   ...{ robotId: ROBOTS[0]!.id, botSkill: 'champion', botRobot: 'same', modeId: 'solo-match' },
 };
 const options = (aimGuide: boolean): ViewOptions => ({ ...settings, aimGuide });
-const nobody = new Proxy({}, { get: () => () => {} }) as UiActions;
+/** What the screens hide of the picture. The simulator then moves its own camera aside. */
+const actions = {
+  cover: (covered: Covered) => inShow() && take.display && view.showIdle(robotNow(), { covered }),
+  coverResult: (covered: Covered) => {
+    letGo();
+    view.goRound(lastTree.in(result!), covered);
+  },
+};
 const ui = createGameUi(
   root,
   { modes: MODES, robots: ROBOTS, measured: MEASURED, version },
-  nobody,
+  // Nobody presses the other buttons.
+  new Proxy(actions, {
+    get: (known, name) => Reflect.get(known, name) ?? (() => {}),
+  }) as unknown as UiActions,
 );
 const view = new View(picture, options(false));
 const inside = view as unknown as Inside;
 const { hand, cameraman } = inside;
+/** Gives the picture back its own camera. */
+const letGo = (): unknown => Object.assign(inside, { cameraman, hand });
 const filmKeys = new FilmKeys();
 document.body.append(filmKeys.element);
 const moments = new Moments();
 inside.blender = moments;
 const sheet = document.head.appendChild(document.createElement('style'));
 
+const lastTree = new LastTree();
+
 let take: Take;
 let play: Play;
 let last: SessionUpdate;
+/** The match is over and its result is on the screen. */
+let result: MatchResult | null = null;
 let shot = 0;
 /** Steps of the physics that the film has asked for, as a number with a fraction. */
 let wanted = 0;
@@ -196,14 +213,32 @@ const NOWHERE: Seen = { time: 0, robot: [0, 0, 0], heading: 0, tool: [0, 0, 0] }
 let mark = NOWHERE;
 const seen = (): Seen => (inShow() ? { ...NOWHERE, time: showTime } : seenIn(play));
 
-/** Seconds in the show of the robot behind the menu. */
+/** Seconds in the show of the robot behind the menu, and which one it is. */
 let showTime = 0;
+let shown = '';
 const inShow = (): boolean => 'show' in take.game;
+/** The robot behind the menu at this moment of the film. */
+const robotNow = (): string =>
+  'show' in take.game ? take.game.show.filter(([from]) => from <= shot / FPS).at(-1)![1] : '';
+
+/** Seconds since the start of the match, negative while it is counted down. */
+const matchTime = (): number =>
+  last.status.phase === 'countdown' ? -last.status.countdown : play.look().time;
+
+/** Every key and every tree, with its second of the film: the words of a tutorial follow them. */
+let notes: { readonly at: number; readonly what: string }[] = [];
 
 /** What happens before the film begins is nobody's news. */
 function step(isSeen = true): void {
-  last = play.step();
   done += 1;
+  // After the match everything stands still.
+  if (result) return;
+  last = play.step();
+  result = last.result;
+  lastTree.watch(last.moments);
+  const trees = last.moments.filter(({ rule, kind }) => rule === 'S-TREE' && kind === 'gain');
+  for (const what of [...play.keys.pressed, ...trees.map(() => 'tree')])
+    notes.push({ at: shot / FPS, what });
   if (!isSeen) return;
   if (take.keys) filmKeys.press(play.keys, clock.now);
   moments.next(last.scene);
@@ -212,6 +247,7 @@ function step(isSeen = true): void {
   ui.updateMatch(last.status, false);
   if (last.events.length > 0) ui.addEvents(last.events);
   if (last.moments.length > 0) ui.addMoments(last.moments);
+  if (result) ui.showResult(result, { best: null, saved: true, settings });
 }
 
 const cross = (a: Vec3, b: Vec3): Vec3 => [
@@ -267,8 +303,8 @@ const film = {
   names: Object.keys(SCENES),
   width: screen.width,
   height: screen.height,
-  /** Plays up to the first picture of a scene. */
-  async begin(name: string, exposures?: number) {
+  /** Plays up to the first picture of a scene. A quick look takes the first match, won or not. */
+  async begin(name: string, exposures: number, isQuick: boolean) {
     const scene = SCENES[name];
     if (!scene) throw new Error(`No scene ${name}. There are: ${Object.keys(SCENES).join(', ')}`);
     take = { ...scene, ...(exposures && { exposures }) };
@@ -276,9 +312,10 @@ const film = {
     sheet.textContent = take.css ?? '';
     root.style.visibility = take.display ? '' : 'hidden';
     filmKeys.element.hidden = !take.keys;
-    Object.assign(inside, { cameraman, hand });
-    if ('show' in take.game) this.beginShow(take.game.show);
-    else await this.beginMatch(take.game);
+    letGo();
+    if ('show' in take.game) await this.beginShow();
+    else await this.beginMatch(isQuick ? take.game : await choose(take.game));
+    notes = [];
     // Many exposures make smoother edges than many pixels.
     const fine = (take.exposures ?? USUAL) >= 8 ? 1 : 1.5;
     inside.renderer.setPixelRatio(fine * devicePixelRatio);
@@ -286,25 +323,31 @@ const film = {
     return {
       pictures: Math.round(take.seconds * FPS),
       display: Boolean(take.display || take.keys),
+      hasWords: Boolean(take.keys),
     };
   },
+  notes: () => notes,
 
-  beginShow(robotId: string): void {
+  async beginShow(): Promise<void> {
     showTime = typeof take.from === 'number' ? take.from : 0;
-    view.showIdle(robotId);
+    view.showIdle((shown = robotNow()));
     view.resize(width, height);
     inside.runShow = () => showTime;
+    if (!take.display) return;
+    Object.assign(settings, { robotId: robotNow(), camera: 'driver', level: 'easy', pace: null });
+    ui.showHome({ ...settings, modeId: 'free-practice' }, []);
+    await layout();
   },
 
-  async beginMatch(wish: Game): Promise<void> {
-    const game = await choose(wish);
+  async beginMatch(game: Game): Promise<void> {
     const { from, display = false, ring = false } = take;
     if (typeof from === 'number') mark = { ...NOWHERE, time: from };
     else mark = (await rehearse(game)).find(from);
     const start = mark.time + (typeof from === 'number' ? 0 : (from.plus ?? 0));
     play?.stop();
     play = await Play.start(game);
-    [wanted, done] = [0, 0];
+    [wanted, done, result] = [0, 0, null];
+    lastTree.start('blue');
     const botSkill = game.foe?.skill ?? 'champion';
     Object.assign(settings, { robotId: game.robot, botSkill, camera: 'driver' });
     view.setOptions(options(ring));
@@ -314,10 +357,10 @@ const film = {
     // The last half second runs with pictures: labels, numbers and shadows find their places.
     const runIn = 0.5;
     do step(false);
-    while (last.status.phase === 'countdown' || play.look().time < start - runIn);
+    while (matchTime() < start - runIn);
     step();
     step();
-    while (play.look().time < start) {
+    while (matchTime() < start) {
       step();
       step();
       moments.at(1);
@@ -325,6 +368,7 @@ const film = {
       clock.pass(1000 / FPS);
     }
     wanted = done;
+    if (display) await layout();
   },
 
   /** Takes the next picture. One that nobody keeps only moves everything on. */
@@ -335,6 +379,10 @@ const film = {
     const pace = speed(t, mark) / FPS;
     const start = clock.now;
     const began = showTime;
+    if (inShow() && robotNow() !== shown) {
+      letGo();
+      view.showIdle((shown = robotNow()));
+    }
     if (isKept) lens.open();
     for (let i = 0; i < exposures; i++) {
       const share = exposures === 1 ? 0 : (i / (exposures - 1)) * shutter;
@@ -366,7 +414,7 @@ const film = {
       const own = { update: () => pose, isNear: false, isFree: false };
       Object.assign(inside, { cameraman: own, hand: own });
     } else {
-      Object.assign(inside, { cameraman, hand });
+      letGo();
       const mode = camera.filter(([from]) => from <= t).at(-1)?.[1] ?? 'driver';
       if (mode !== settings.camera) {
         Object.assign(settings, { camera: mode });

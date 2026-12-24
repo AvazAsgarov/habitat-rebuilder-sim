@@ -46,7 +46,7 @@ for (const film of names.length ? names : all) {
     copyFileSync(resolve('node_modules', font), join(assets, 'fonts', font.split('/').pop()));
   }
   const page = readFileSync(join(work, 'index.html'), 'utf8');
-  for (const [, take] of page.matchAll(/assets\/takes\/([\w-]+\.mp4)/g)) {
+  for (const [, take] of page.matchAll(/assets\/takes\/([\w-]+\.(?:mp4|js))/g)) {
     linkSync(join(OUT, 'takes', take), join(assets, 'takes', take));
   }
   const file = join(OUT, `${film}.mp4`);

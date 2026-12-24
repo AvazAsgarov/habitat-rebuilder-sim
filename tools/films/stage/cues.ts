@@ -23,6 +23,8 @@ export interface Cue {
   readonly rule?: RuleId;
   /** The middle of the robot is over the middle of the bumper. */
   readonly place?: 'bumper';
+  /** Everything lies still after the match, and the result comes. */
+  readonly moment?: 'end';
   readonly team?: Team;
   /** The first time (1), the second time and so on, or the last time (-1). */
   readonly nth?: number;
@@ -58,8 +60,8 @@ export class Rehearsal {
   }
 
   /** The moment itself, without `plus`. */
-  find({ key, rule, place, team = 'blue', nth = 1 }: Cue): Seen {
-    const what = key ?? rule ?? place;
+  find({ key, rule, place, moment, team = 'blue', nth = 1 }: Cue): Seen {
+    const what = key ?? rule ?? place ?? moment;
     for (;;) {
       const found = this.entries.filter((entry) => entry.what === what && entry.team === team);
       if (nth > 0 || this.play.isOver) {
@@ -81,7 +83,7 @@ export class Rehearsal {
   }
 
   private advance(): void {
-    const { moments, events, status } = this.play.step();
+    const { moments, events, status, result } = this.play.step();
     const { ahead } = this;
     this.ahead = (status.scores.blue?.total ?? 0) - (status.scores.red?.total ?? 0);
     const note = (what: string, team: Team): void => {
@@ -95,6 +97,7 @@ export class Rehearsal {
       this.behind.set(team, isBehind);
     }
     for (const { rule, team, kind } of moments) if (rule && kind === 'gain') note(rule, team);
+    if (result) note('end', 'blue');
   }
 }
 

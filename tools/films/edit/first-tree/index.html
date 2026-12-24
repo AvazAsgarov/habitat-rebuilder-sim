@@ -6,6 +6,7 @@
     <link rel="stylesheet" href="assets/look.css" />
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
     <script src="assets/tape.js"></script>
+    <script src="assets/takes/first-tree.js"></script>
   </head>
   <body>
     <div
@@ -13,104 +14,77 @@
       class="root"
       data-composition-id="main"
       data-start="0"
-      data-duration="38"
+      data-duration="70"
       data-fps="60"
       data-width="1920"
       data-height="1080"
     >
       <video
-        id="first-tree-take"
+        id="menu-take"
         class="clip take"
-        src="assets/takes/first-tree.mp4"
+        src="assets/takes/menu.mp4"
         data-start="0"
-        data-duration="38"
+        data-duration="3"
         data-track-index="0"
         muted
         playsinline
       ></video>
-      <div
-        id="step-1"
-        class="clip title title-top"
-        data-start="0.3"
-        data-duration="2.75"
-        data-track-index="1"
-      >
-        <div id="step-1-strip"><p class="tape">Put the ring on a block</p></div>
-      </div>
-      <div
-        id="step-2"
-        class="clip title title-top"
-        data-start="3.2"
-        data-duration="2.65"
-        data-track-index="1"
-      >
-        <div id="step-2-strip"><p class="tape">1, Space, 3: down, grip, up</p></div>
-      </div>
-      <div
-        id="step-3"
-        class="clip title title-top"
-        data-start="6.4"
-        data-duration="3.25"
-        data-track-index="1"
-      >
-        <div id="step-3-strip"><p class="tape">Drive over the bumper</p></div>
-      </div>
-      <div
-        id="step-4"
-        class="clip title title-top"
-        data-start="9.9"
-        data-duration="2.95"
-        data-track-index="1"
-      >
-        <div id="step-4-strip"><p class="tape">4, Space, 3: the first block stands</p></div>
-      </div>
-      <div
-        id="step-5"
-        class="clip title title-top"
-        data-start="13.6"
-        data-duration="2.65"
-        data-track-index="1"
-      >
-        <div id="step-5-strip"><p class="tape">Bring a second block</p></div>
-      </div>
-      <div
-        id="step-6"
-        class="clip title title-top"
-        data-start="22.7"
-        data-duration="2.75"
-        data-track-index="1"
-      >
-        <div id="step-6-strip"><p class="tape">5 sets it on top</p></div>
-      </div>
-      <div
-        id="step-7"
-        class="clip title title-top"
-        data-start="28.2"
-        data-duration="2.65"
-        data-track-index="1"
-      >
-        <div id="step-7-strip"><p class="tape">2 takes a cone</p></div>
-      </div>
-      <div
-        id="step-8"
-        class="clip title title-top"
-        data-start="34.0"
-        data-duration="3.95"
-        data-track-index="1"
-      >
-        <div id="step-8-strip"><p class="tape">6 finishes the tree</p></div>
-      </div>
+      <video
+        id="first-tree-take"
+        class="clip take"
+        src="assets/takes/first-tree.mp4"
+        data-start="3"
+        data-duration="67"
+        data-track-index="0"
+        muted
+        playsinline
+      ></video>
+      <div id="words" class="clip" data-start="0" data-duration="70" data-track-index="1"></div>
     </div>
     <script>
+      const MATCH = 3;
+      let now = 0;
+      /** When each of these keys is pressed in the film, one after the other. */
+      const times = [
+        ...['pose:pickup-block', 'pose:carry', 'pose:place-1', 'pose:carry'],
+        ...['pose:pickup-block', 'pose:carry', 'pose:place-2', 'pose:carry'],
+        ...['pose:pickup-cone', 'pose:carry', 'pose:place-cone', 'tree'],
+      ].map((what) => {
+        now = NOTES.find((note) => note.what === what && note.at > now).at;
+        return MATCH + now;
+      });
+      const [block, load1, floor, free1, block2, load2, middle, free2, cone, load3, top, tree] =
+        times;
+      // Each line stays until the next one comes, so there is always one, and only one. After the
+      // last key of a line a person needs a moment to read on.
+      const LINES = [
+        [0.3, 'Press Start'],
+        [MATCH + 0.1, 'W, A, S, D drive the robot'],
+        [block - 2.4, 'Put the ring on a block'],
+        [block - 0.1, '1 down, Space grips, 3 up'],
+        [load1 + 1.1, 'Straight over the bumper'],
+        [floor - 2.2, 'Put the ring in a container'],
+        [floor - 0.1, '4 down, Space lets go, 3 up'],
+        [free1 + 1.1, 'Back for a second block'],
+        [block2 - 0.1, '1, Space, 3 again'],
+        [load2 + 1.1, 'To the same container'],
+        [middle - 0.1, '5 sets it on the first block'],
+        [free2 + 1.1, 'Now a cone'],
+        [cone - 0.1, '2 goes down for a cone'],
+        [load3 + 1.1, 'One last time over the bumper'],
+        [top - 0.1, '6, then Space'],
+        [tree + 0.2, 'Your first tree!'],
+      ];
       const tl = gsap.timeline({ paused: true });
-      lay(tl, '#step-1-strip', 0.3, 3.0);
-      lay(tl, '#step-2-strip', 3.2, 5.8);
-      lay(tl, '#step-3-strip', 6.4, 9.6);
-      lay(tl, '#step-4-strip', 9.9, 12.8);
-      lay(tl, '#step-5-strip', 13.6, 16.2);
-      lay(tl, '#step-6-strip', 22.7, 25.4);
-      lay(tl, '#step-7-strip', 28.2, 30.8);
-      lay(tl, '#step-8-strip', 34.0, 37.9);
+      LINES.forEach(([from, text], i) => {
+        const strip = document.createElement('div');
+        strip.id = `line-${i}`;
+        strip.className = 'title title-top';
+        strip.innerHTML = `<div id="line-${i}-strip"><p class="tape">${text}</p></div>`;
+        document.querySelector('#words').append(strip);
+        const next = LINES[i + 1]?.[0];
+        lay(tl, `#line-${i}-strip`, from, next && next - 0.06);
+      });
       window.__timelines['main'] = tl;
     </script>
   </body>
