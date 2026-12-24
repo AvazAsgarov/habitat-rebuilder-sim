@@ -52,7 +52,13 @@ A prediction is worth more when it is written down before the test. These are ou
 | Tree Lifter | The fewest trips and only one placement, but every pickup needs exact driving | The gap between the exact driver and the learner |
 | Roller Tube | The fastest to collect blocks, but it can knock cones over, and the order is fixed | The seconds for one tree, and how far the hand may miss |
 
-<!-- After measuring: one sentence for each robot, was the prediction right and why. -->
+### What came out
+
+- **Class Bot Plus: as expected.** Three trips for each tree cost the most time. It is also the steadiest for a beginner: the learner built exactly three trees in every match.
+- **Tree Lifter: half right.** One trip for each tree, as planned. But the exact driver lost pieces in three of four matches too, and one of these matches ended with only 390 points. The stack stands loose in the claw, so exact driving alone is not enough.
+- **Roller Tube: half right.** It needs 23 seconds for a tree, no less than Tree Lifter. It wins because it lost nothing in eight matches and needs the fewest keys. Its weak side is the aim: 15 mm off is all it forgives when it is loaded.
+
+Four matches for each driver are few. Trust the order of the robots more than the exact points.
 
 The prediction for Roller Tube was made for another design. It collected from the floor, with a roller ahead of the tube and a gate under it. While building it we saw that such a roller does not fit into a container next to a tree, so now the tube comes down over a piece from above. In a simulator that costs a few lines. In the workshop it costs new metal.
 
