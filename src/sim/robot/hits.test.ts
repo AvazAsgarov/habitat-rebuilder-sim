@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { Vec3 } from '../../shared/math';
+import { scale, type Vec3 } from '../../shared/math';
 import { HIT } from '../../spec/strength';
 import { HitCounter, NO_PUSH, type Push } from './hits';
 
@@ -50,17 +50,22 @@ describe('the drive base', () => {
 
   // The robot looks along +x and its right side is +z; turning to the left counts up.
   test.each([
-    ['its left front corner', [-1, 0, 0], 2, 'left-chain'],
-    ['its right front corner', [-1, 0, 0], -2, 'right-chain'],
-    ['its left rear corner', [1, 0, 0], -2, 'left-chain'],
-    ['its right rear corner', [1, 0, 0], 2, 'right-chain'],
-    ['its left side', [0, 0, 1], 0, 'left-chain'],
-    ['its right side', [0, 0, -1], 0, 'right-chain'],
-  ] as const)('a blow on %s breaks the chain there', (_, [x, y, z], turn, chain) => {
-    const hits = counter();
-    const much = drivetrain.harm + 0.01;
-    hit(hits, pushed('drivetrain', [x * much, y, z * much], turn));
-    expect(hits.damage).toMatchObject({ hardHits: 1, broken: [chain], worn: [chain] });
+    ['its left front corner', [-1, 0], 0.5, 'left-front-chain'],
+    ['its right front corner', [-1, 0], -0.5, 'right-front-chain'],
+    ['its left rear corner', [1, 0], -0.5, 'left-rear-chain'],
+    ['its right rear corner', [1, 0], 0.5, 'right-rear-chain'],
+    ['the front of its left side', [0, 1], -0.5, 'left-front-chain'],
+    ['the back of its left side', [0, 1], 0.5, 'left-rear-chain'],
+    ['the front of its right side', [0, -1], 0.5, 'right-front-chain'],
+    ['the back of its right side', [0, -1], -0.5, 'right-rear-chain'],
+  ] as const)('a blow on %s breaks the chain there', (_, [x, z], turn, chain) => {
+    // Where the robot scrapes along, friction pushes it a little to one side as well.
+    for (const friction of [-0.3, 0, 0.3]) {
+      const hits = counter();
+      const push: Vec3 = [x || friction, 0, z || friction];
+      hit(hits, pushed('drivetrain', scale(push, drivetrain.harm + 0.01), turn));
+      expect(hits.damage).toMatchObject({ hardHits: 1, broken: [chain], worn: [chain] });
+    }
   });
 });
 
@@ -81,7 +86,7 @@ describe('time', () => {
   test('one blow is as hard over the whole window as in one step', () => {
     const hits = counter();
     hit(hits, harm, Math.round(window * RATE));
-    expect(hits.damage).toMatchObject({ hardHits: 1, broken: ['left-chain'] });
+    expect(hits.damage).toMatchObject({ hardHits: 1, broken: ['left-front-chain'] });
   });
 
   test('the same push over a long time is only pushing', () => {
@@ -106,7 +111,7 @@ describe('time', () => {
     const hits = counter();
     hit(hits, pushed('drivetrain', [-drivetrain.hard - 0.01, 0, 0], 1));
     hit(hits, pushed('drivetrain', [-drivetrain.harm + drivetrain.hard, 0, 0], 1));
-    expect(hits.damage).toMatchObject({ hardHits: 1, broken: ['left-chain'] });
+    expect(hits.damage).toMatchObject({ hardHits: 1, broken: ['left-front-chain'] });
   });
 
   test('one hit takes one chain, the next one may take the other', () => {
@@ -117,11 +122,14 @@ describe('time', () => {
     hit(hits, harm);
     hit(hits, right!);
     hit(hits, right!);
-    expect(hits.damage).toMatchObject({ hardHits: 1, broken: ['left-chain'] });
+    expect(hits.damage).toMatchObject({ hardHits: 1, broken: ['left-front-chain'] });
     calmDown(hits);
     hit(hits, right!, 2);
     hit(hits, left!, 2);
-    expect(hits.damage).toMatchObject({ hardHits: 2, broken: ['left-chain', 'right-chain'] });
+    expect(hits.damage).toMatchObject({
+      hardHits: 2,
+      broken: ['left-front-chain', 'right-front-chain'],
+    });
   });
 
   test('it knows how long ago the last hit was', () => {
@@ -134,7 +142,7 @@ describe('time', () => {
   test('twice as many steps per second judge the same', () => {
     const hits = new HitCounter(2 * RATE);
     hit(hits, harm, Math.round(window * 2 * RATE));
-    expect(hits.damage).toMatchObject({ hardHits: 1, broken: ['left-chain'] });
+    expect(hits.damage).toMatchObject({ hardHits: 1, broken: ['left-front-chain'] });
   });
 });
 
@@ -145,7 +153,7 @@ describe('repair', () => {
     const hits = counter();
     hit(hits, blow);
     hits.repair();
-    expect(hits.damage).toMatchObject({ hardHits: 1, broken: [], worn: ['left-chain'] });
+    expect(hits.damage).toMatchObject({ hardHits: 1, broken: [], worn: ['left-front-chain'] });
   });
 
   test('a chain that is off cannot jump off again until it is repaired', () => {
@@ -154,10 +162,13 @@ describe('repair', () => {
       hit(hits, blow);
       calmDown(hits);
     }
-    expect(hits.damage).toMatchObject({ hardHits: 2, worn: ['left-chain'] });
+    expect(hits.damage).toMatchObject({ hardHits: 2, worn: ['left-front-chain'] });
     hits.repair();
     hit(hits, blow);
-    expect(hits.damage).toMatchObject({ hardHits: 3, worn: ['left-chain', 'left-chain'] });
+    expect(hits.damage).toMatchObject({
+      hardHits: 3,
+      worn: ['left-front-chain', 'left-front-chain'],
+    });
   });
 
   test('a saved moment in the middle of a blow goes on in the same way', () => {

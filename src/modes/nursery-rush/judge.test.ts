@@ -275,15 +275,15 @@ describe('what ends a run', () => {
   test('a chain that jumps off the own robot, but not off the rival', () => {
     const damage = {
       hardHits: 1,
-      broken: ['right-chain'],
-      worn: ['right-chain'],
+      broken: ['right-rear-chain'],
+      worn: ['right-rear-chain'],
       hitAgo: 0,
     } as const;
     const crash = (team: Team) => scene().robot(team, ...NURSERY[team], { damage });
     expect(new Rush().show(crash('red'), STEP).judge.outcome).toBeNull();
     expect(new Rush().show(crash('blue'), STEP).judge.outcome).toEqual({
       value: null,
-      because: 'The right chain came off: this run does not count.',
+      because: 'The right rear chain came off: this run does not count.',
     });
   });
 

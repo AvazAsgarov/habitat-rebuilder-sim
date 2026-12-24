@@ -3,10 +3,13 @@ import {
   DEFAULT_SETTINGS,
   bestResult,
   clearResults,
+  clearSteps,
   isKnown,
   isSaved,
+  keepStep,
   loadResults,
   loadSettings,
+  loadSteps,
   markKnown,
   paceOf,
   saveResult,
@@ -344,6 +347,31 @@ describe('results', () => {
   test('results of a robot that no longer exists are still there', () => {
     saveResult(match(70, { robotId: 'a robot that was removed' }));
     expect(loadResults().map((result) => result.total)).toEqual([70]);
+  });
+});
+
+describe('steps that were reached in the middle of a match', () => {
+  test('are kept once each, and can be deleted', () => {
+    expect(loadSteps()).toEqual([]);
+    keepStep('first-block');
+    keepStep('first-tree');
+    expect(keepStep('first-block')).toEqual(['first-block', 'first-tree']);
+    expect(loadSteps()).toEqual(['first-block', 'first-tree']);
+    clearSteps();
+    expect(loadSteps()).toEqual([]);
+  });
+
+  test('damaged storage gives none, or the good ones', () => {
+    keepStep('first-block');
+    editStored((stored) => (stored.data = ['first-block', 7, null]));
+    expect(loadSteps()).toEqual(['first-block']);
+    damage('{');
+    expect(loadSteps()).toEqual([]);
+  });
+
+  test('are known until the page closes when the browser cannot keep them', () => {
+    vi.stubGlobal('localStorage', undefined);
+    expect(keepStep('first-tree', keepStep('first-block'))).toEqual(['first-block', 'first-tree']);
   });
 });
 

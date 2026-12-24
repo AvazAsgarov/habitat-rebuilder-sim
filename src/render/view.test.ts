@@ -166,10 +166,10 @@ describe('the view', () => {
       run(0.1);
     };
     expect(shown()).toEqual([[], []]);
-    push(['left-chain', 'hand']);
-    expect(shown()).toEqual([[], ['left-chain', 'hand']]);
+    push(['left-front-chain', 'hand']);
+    expect(shown()).toEqual([[], ['left-front-chain', 'hand']]);
     // Each fitting is there once, whole or broken.
-    expect(whole()).toBe(3);
+    expect(whole()).toBe(5);
     push([]);
     expect(shown()).toEqual([[], []]);
   });
@@ -318,17 +318,17 @@ describe('the view', () => {
             .filter(({ mesh, fitting }) => mesh.visible && fitting.isBroken)
             .map(({ fitting }) => fitting.breaks!),
         );
-      const chain = { red: { hardHits: 1, hitAgo: 0, broken: ['left-chain'], worn: [] } };
+      const chain = { red: { hardHits: 1, hitAgo: 0, broken: ['left-front-chain'], worn: [] } };
       const later = { elapsed: 9, damage: chain } as unknown as SessionStatus;
       view.push(scene, later, now);
       run(0.1);
-      expect(broken()).toEqual(['left-chain']);
+      expect(broken()).toEqual(['left-front-chain']);
       view.show(moved(0.1), live);
       run(0.1);
       expect(broken()).toEqual([]);
       view.show(moved(0.2), later);
       run(0.1);
-      expect(broken()).toEqual(['left-chain']);
+      expect(broken()).toEqual(['left-front-chain']);
     });
 
     it('goes to the spot with the first picture of the scene, and back with the match', () => {

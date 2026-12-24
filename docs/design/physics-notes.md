@@ -151,8 +151,12 @@ Real robots from this kit break: a servo strips its gears, a chain jumps off. Wi
 
 | Where the hit lands | "That was hard." | Something breaks | What breaks |
 |---|---|---|---|
-| Drive base | 0.75 m/s | 1.0 m/s | the chain on the side that was hit. This side no longer pulls |
+| Drive base | 0.75 m/s | 1.0 m/s | the chain nearest to the blow. Its wheel no longer pulls |
 | Hand, arm or lift | 0.5 m/s | 0.8 m/s | the servo of the hand. The hand no longer holds |
+
+**Which chain?** Every wheel has a chain of its own to the motor of its side. A push points away from the place where it landed. When it does not go through the middle of the robot, it also turns the robot. From the direction and the turn we know the corner that was hit, and the chain of the wheel there jumps off.
+
+**What is lost with it?** That wheel only rolls along, and the other wheel of the side gets the whole motor. At calm speed you hardly notice it. At full power one wheel cannot bring that much to the floor: it slips, and the robot pulls to this side. Without both chains of a side the robot only turns.
 
 **What our robots feel**, all three, straight at the wall, in m/s:
 
@@ -176,7 +180,7 @@ So the hardest crossing of the bumper stays a quarter below the first warning. T
 
 **What is simpler than in reality**
 
-- One motor drives two chains on its side. In the simulator both are off together.
+- A loose chain only hangs down. A real one can also get caught in a wheel and stop it.
 - One hit takes one chain at most. What follows within a second belongs to the same hit.
 - A hand with two servos loses both at once. The picture shows one of them hanging.
 - The broken hand falls open slowly, so that everybody sees it. Roller Tube is different: its rubber band closes the arms, so the load stays inside and cannot get out.
