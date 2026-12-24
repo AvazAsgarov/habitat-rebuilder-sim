@@ -21,6 +21,6 @@ export const KEYS: Readonly<Record<string, Action>> = {
   Digit6: 'pose:place-cone',
   KeyE: 'arm-up',
   KeyQ: 'arm-down',
-  KeyR: 'wrist-up',
-  KeyF: 'wrist-down',
+  KeyR: 'tool-up',
+  KeyF: 'tool-down',
 };
