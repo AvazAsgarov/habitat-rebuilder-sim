@@ -1,5 +1,8 @@
 import { defineConfig } from '@playwright/test';
 
+/** Two copies of the project can be tested side by side when each has its own port. */
+const PORT = Number(process.env.PORT ?? 4173);
+
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: process.env.CI ? 180_000 : 60_000,
@@ -8,7 +11,7 @@ export default defineConfig({
   workers: process.env.CI ? 1 : 3,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: 'http://localhost:4173',
+    baseURL: `http://localhost:${PORT}`,
     actionTimeout: process.env.CI ? 60_000 : 10_000,
     // GitHub's machines have no graphics card: every pixel is drawn by the processor.
     viewport: process.env.CI ? { width: 640, height: 360 } : { width: 1280, height: 720 },
@@ -17,8 +20,8 @@ export default defineConfig({
     launchOptions: { args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] },
   },
   webServer: {
-    command: 'npm run build && npm run preview -- --port 4173 --strictPort',
-    url: 'http://localhost:4173',
+    command: `npm run build && npm run preview -- --port ${PORT} --strictPort`,
+    url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },
