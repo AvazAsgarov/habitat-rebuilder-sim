@@ -22,7 +22,10 @@ export interface DrillDefinition {
   readonly measure: Measure;
   /** Comes from matches of the automatic driver, never from a guess. */
   targets(robotId: string): StarTargets;
-  /** The result carries the way the robot drove, and the best run drives along next time. */
+  /**
+   * The value is a time. The result carries the way the robot drove in these last seconds, and the
+   * best run drives along next time: it is where it was when its own value was the present one.
+   */
   readonly ghost?: true;
   createJudge(options: SessionOptions): DrillJudge;
 }

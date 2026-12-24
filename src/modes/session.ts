@@ -1,5 +1,5 @@
 import type { PlayerInput } from '../control/types';
-import { Recorder } from '../replay';
+import { packTrack, Recorder, type Track } from '../replay';
 import { length } from '../shared/math';
 import type { RobotCommand, World, WorldSetup, WorldState } from '../sim/types';
 import type { Team } from '../spec/field';
@@ -149,7 +149,20 @@ export class Session {
     const { outcome } = this;
     const { drill } = this.mode;
     if (!drill || !outcome) return undefined;
-    return { ...outcome, stars: starsFor(drill, this.options.robotId, outcome.value) };
+    const { value } = outcome;
+    return {
+      ...outcome,
+      stars: starsFor(drill, this.options.robotId, value),
+      ...(drill.ghost && value !== null && { track: this.trackOf(value) }),
+    };
+  }
+
+  /** The way of the player's robot in the last seconds of play: a run ends the drill. */
+  private trackOf(seconds: number): Track {
+    const start = this.elapsed - seconds;
+    const robot = this.world.setup.robots.findIndex(({ team }) => team === this.options.team);
+    const poseAt = (time: number) => this.recording.frameAt(start + time)!.robots[robot]!;
+    return packTrack(this.options.robotId, { seconds, poseAt });
   }
 
   private askDrivers(): Partial<Record<Team, RobotCommand>> {
