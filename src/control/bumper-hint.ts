@@ -19,13 +19,13 @@ export class BumperWatch {
   /** Where the robot last got on, or null beside the bumper. */
   private from: number | null = null;
   private seconds = 0;
-  private told = false;
+  private needsHelp = false;
 
-  /** True once in every crossing, in the step in which the hint should appear. */
+  /** True from the moment the hint should appear until the robot is off the bumper. */
   update(robot: RobotState, dt: number): boolean {
     if (!isOnBumper(robot)) {
       this.from = null;
-      this.told = false;
+      this.needsHelp = false;
       return false;
     }
     const across = robot.position[2];
@@ -34,8 +34,7 @@ export class BumperWatch {
       this.seconds = 0;
     }
     if (robot.drive.forward !== 0) this.seconds += dt;
-    if (this.told || this.seconds < PATIENCE) return false;
-    this.told = true;
-    return true;
+    if (this.seconds >= PATIENCE) this.needsHelp = true;
+    return this.needsHelp;
   }
 }

@@ -197,6 +197,7 @@ export class Session {
         gripClosed,
         carrying: board.held(state, team),
         rescueIn,
+        isStuckOnBumper: this.player.isStuckOnBumper,
         loose: board.loose(state, team),
       },
     };

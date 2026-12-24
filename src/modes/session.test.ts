@@ -62,6 +62,15 @@ test('the player chooses the pace, also in the middle of a match', async () => {
   expect(turn()).toBeGreaterThanOrEqual(0.5);
 });
 
+test('the player hears about the bumper, but only while the robot drives and stands on it', async () => {
+  const onIt = (forward: number) => () => scene().robot('blue', 60, 84, { drive: { forward } });
+  const stuck = async (forward: number, seconds: number) =>
+    (await start({ modeId: 'free-practice' }, onIt(forward))).run(seconds).status.robot;
+  expect(await stuck(1, 2.1)).toMatchObject({ isStuckOnBumper: true });
+  expect(await stuck(1, 1.9)).toMatchObject({ isStuckOnBumper: false });
+  expect(await stuck(0, 2.1)).toMatchObject({ isStuckOnBumper: false });
+});
+
 describe('the match clock', () => {
   test('three seconds of countdown, in which nothing moves', async () => {
     const { session, world, keys, run } = await start();

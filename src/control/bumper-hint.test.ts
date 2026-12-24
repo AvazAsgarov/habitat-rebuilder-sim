@@ -25,8 +25,11 @@ const robotAt = (across: number, forward: number): RobotState => {
 /** Seconds at which the hint appears while the robot is at `place(second)`. */
 function hints(watch: BumperWatch, seconds: number, place: (time: number) => number, forward = 1) {
   const times: number[] = [];
+  let isShown = false;
   for (let i = 0; i < seconds / DT; i++) {
-    if (watch.update(robotAt(place(i * DT), forward), DT)) times.push(i * DT);
+    const wasShown = isShown;
+    isShown = watch.update(robotAt(place(i * DT), forward), DT);
+    if (isShown && !wasShown) times.push(i * DT);
   }
   return times;
 }
@@ -35,6 +38,14 @@ test('a robot that drives on the bumper for two seconds without getting on gets 
   const times = hints(new BumperWatch(), 10, () => 0.1);
   expect(times).toHaveLength(1);
   expect(times[0]).toBeCloseTo(2, 1);
+});
+
+test('the hint stays until the robot is off the bumper', () => {
+  const watch = new BumperWatch();
+  hints(watch, 3, () => 0.1);
+  expect(watch.update(robotAt(0, 1), DT)).toBe(true);
+  expect(watch.update(robotAt(-0.3, 0), DT)).toBe(true);
+  expect(watch.update(robotAt(-0.4, 0), DT)).toBe(false);
 });
 
 test('the next crossing can bring the hint again', () => {

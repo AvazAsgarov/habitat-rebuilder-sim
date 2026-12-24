@@ -74,7 +74,7 @@ In the simulator you turn each one with the mouse and zoom in to its screws. The
 
 | Key | What it does |
 |---|---|
-| `W` `A` `S` `D` or arrows | Drive and turn. With `Shift` slowly and exactly. Too quick or too slow? Change the robot speed on the home screen |
+| `W` `A` `S` `D` or arrows | Drive and turn. With `Shift` slowly and exactly. Too quick or too slow? Change the robot speed in the settings or the pause menu |
 | `Space` | Grip or let go |
 | `1` `2` | Down to a block, down to a cone |
 | `3` | Up to carry |

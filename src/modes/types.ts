@@ -69,6 +69,8 @@ export interface SessionStatus {
     readonly gripClosed: boolean;
     readonly carrying: number;
     readonly rescueIn: number | null;
+    /** It has driven on the bumper for two seconds without getting on. True until it is off. */
+    readonly isStuckOnBumper: boolean;
     /** Loose pieces on the player's side: the fourth one costs 300. */
     readonly loose: number;
   };

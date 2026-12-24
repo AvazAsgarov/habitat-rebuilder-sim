@@ -15,13 +15,14 @@ A second robot on the field, and a referee who watches both.
 - Look around with the mouse during a match: drag to walk round the robot, scroll to come nearer. `C` brings your camera back.
 - The robot in the menu is in your hand too. Turn it and zoom in to its screws.
 - Robot speed: calm, normal or full. Easy starts with calm, Medium and Hard with normal. [What the three do](design/physics-notes.md#how-the-robot-follows-the-keys).
+- A hint for a robot that drives on the bumper and does not get across.
 - A button for the full screen, in the menu and in the pause menu.
 - One line of help when the game runs slowly or without the graphics card. It never shows in the last 30 seconds.
 - [An offline package](../README.md#run-it-yourself) for a classroom without internet.
 
 **Changed**
 
-- The robot gets over the bumper in slow mode and with short taps. Before, it stood still in front of it.
+- The robot gets over the bumper in slow mode and with short taps. Before, it stood still in front of it. A robot that stands along the bumper can turn free.
 - At calm and normal speed a short tap is a small step, and a turn stops when you let go of the key.
 - The camera walks from one view to the next. It no longer jumps, and the robot never leaves the picture.
 - The home screen shows the robot large. The arrows on the plate and the arrow keys change the robot.

@@ -32,7 +32,6 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 **On the screen**
 
-- The program notices a robot that does not get over the bumper, but no hint shows it yet.
 - In the "behind" camera the arm hides part of a container when the robot stands close to it.
 - Some small gears of Tree Lifter stand still while others turn ([#26](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/26)).
 - The hall around the field is plain. Its final look belongs to phase 8.
