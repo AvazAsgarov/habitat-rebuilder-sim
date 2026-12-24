@@ -155,7 +155,7 @@ Real robots from this kit break: a servo strips its gears, a chain jumps off. Wi
 
 **Which chain?** Every wheel has a chain of its own to the motor of its side. A push points away from the place where it landed. When it does not go through the middle of the robot, it also turns the robot. From the direction and the turn we know the corner that was hit, and the chain of the wheel there jumps off.
 
-**What is lost with it?** That wheel only rolls along, and the other wheel of the side gets the whole motor. At calm speed you hardly notice it. At full power one wheel cannot bring that much to the floor: it slips, and the robot pulls to this side. Without both chains of a side the robot only turns.
+**What is lost with it?** That wheel only rolls along, and the other wheel of the side gets the whole motor. At calm speed you hardly notice it. At full power the robot can pull to this side. A robot that starts leans on its wheels behind, so those carry most of its push. When one of them has no chain, the wheel ahead of it cannot bring the whole motor to the floor and slips. So you feel a missing rear chain when you drive ahead, and a missing front chain when you drive backwards. Without both chains of a side the robot only turns.
 
 **What our robots feel**, all three, straight at the wall, in m/s:
 

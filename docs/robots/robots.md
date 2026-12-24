@@ -237,7 +237,8 @@ Only with the setting "Breakdowns". It is the same for all three: a hit on the d
 | Backwards into a wall | a chain | a chain | a chain |
 | Ahead into a wall, hand up | a chain | a warning | a warning |
 | Ahead into a wall, hand down | the servo | the servo | the servo |
-| Without one chain | at full speed it pulls to that side | the same | the same |
+| Without a rear chain | at full power ahead it pulls to that side | the same | the same |
+| Without a front chain | at full power backwards it pulls to that side | the same | the same |
 | With a broken hand | the piece falls out | the pieces fall out | the load stays inside, and nothing gets out or in |
 
 At calm speed all of these are a warning at most. So raise the hand before you drive fast, and slow down before a wall.
