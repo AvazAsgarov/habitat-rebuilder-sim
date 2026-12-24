@@ -87,6 +87,22 @@ describe('effects', () => {
     }
   });
 
+  it('a text keeps clear of the banner that tells who leads', () => {
+    const gain = { points: 30, at: container(blues[3]!) };
+    const topOfText = (): number => {
+      const [text] = draw(STEP, top);
+      return text!.y - text!.halfHeight;
+    };
+    show(gain);
+    expect(topOfText()).toBeLessThan(BOARD + 20);
+    after(3);
+    show(gain, { kind: 'lead', points: 0, at: null });
+    expect(topOfText()).toBeGreaterThanOrEqual(BOARD + 32);
+    after(4);
+    show(gain);
+    expect(topOfText()).toBeLessThan(BOARD + 20);
+  });
+
   it('a text points at the place it speaks of', () => {
     show({ at: [0, 0, 0] });
     const [text] = draw(STEP, top);

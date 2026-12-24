@@ -18,6 +18,8 @@ const OTHER = { size: 0.76, strength: 0.9 } as const;
 const BESIDE = 0.085;
 /** The boards of the match display cover this much at the top and, with the keys, at the bottom. */
 const BOARDS = { share: 0.185, most: 96 } as const;
+/** A banner of the match display hangs under the boards for a while: seconds and CSS pixels. */
+const BANNER = { lasts: 3.3, height: 32 } as const;
 const MARGIN = 8;
 /** Metres above the floor of the mark over the opponent, and its half height in CSS pixels. */
 const MARK = { up: 0.5, share: 0.017, least: 7, most: 18 } as const;
@@ -48,6 +50,8 @@ export class Effects {
   private readonly leaves = Array.from({ length: TREES }, () => new Leaves());
   private player: Team = 'blue';
   private paused = false;
+  /** Seconds for which a banner still hangs under the boards. */
+  private banner = 0;
   /** Pictures in which everything is drawn unseen, so that the first real effect costs nothing. */
   private rehearsal = 0;
 
@@ -62,6 +66,7 @@ export class Effects {
   reset(player: Team): void {
     this.player = player;
     this.paused = false;
+    this.banner = 0;
     this.stories.clear();
     this.rehearsal = 2;
   }
@@ -72,6 +77,10 @@ export class Effects {
   }
 
   show(moments: readonly Moment[]): void {
+    // Whoever scores and takes the lead must see both, the points and the banner.
+    if (moments.some(({ kind }) => kind === 'lead' || kind === 'last-seconds')) {
+      this.banner = BANNER.lasts;
+    }
     this.stories.add(moments.flatMap((moment) => effectOf(moment, this.player) ?? []));
   }
 
@@ -85,12 +94,13 @@ export class Effects {
   ): void {
     if (seconds > LONG) this.stories.clear();
     else if (!this.paused) this.stories.update(seconds);
+    if (!this.paused) this.banner = Math.max(0, this.banner - seconds);
     const { painter } = this;
     camera.updateMatrixWorld();
     painter.begin(width, height);
     for (const leaves of this.leaves) leaves.hide();
     if (this.rehearsal > 0) this.rehearse();
-    const screen = new Screen(camera, width, height);
+    const screen = new Screen(camera, width, height, this.banner > 0);
     const taken: Box[] = [];
     for (const robot of robots) {
       if (robot.team !== this.player) taken.push(...this.mark(robot, screen));
@@ -192,9 +202,11 @@ class Screen {
     private readonly camera: PerspectiveCamera,
     readonly width: number,
     readonly height: number,
+    hasBanner: boolean,
   ) {
     const boards = Math.min(BOARDS.most, height * BOARDS.share);
-    this.room = { left: MARGIN, right: width - MARGIN, top: boards, bottom: height - boards };
+    const top = boards + (hasBanner ? BANNER.height : 0);
+    this.room = { left: MARGIN, right: width - MARGIN, top, bottom: height - boards };
   }
 
   find(at: Vec3): Place {
