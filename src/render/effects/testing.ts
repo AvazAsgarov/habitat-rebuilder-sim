@@ -36,7 +36,7 @@ export class Recorder implements SignPainter {
   readonly mesh = new Group();
   drawn: Drawn[] = [];
   marks: Stand[] = [];
-  counts: (Stand & { text: string; isLast: boolean })[] = [];
+  counts: (Stand & { text: string; isLast: boolean; target?: Target | undefined })[] = [];
   numbers: (Stand & { mm: string; isTight: boolean; target: Target | undefined })[] = [];
 
   extent({ text }: Sign, height: number): Size {
@@ -59,8 +59,8 @@ export class Recorder implements SignPainter {
   number(mm: string, stand: Stand, isTight: boolean, target?: Target): void {
     this.numbers.push({ mm, isTight, target, ...stand });
   }
-  count(text: string, stand: Stand, isLast: boolean): void {
-    this.counts.push({ text, isLast, ...stand });
+  count(text: string, stand: Stand, isLast: boolean, target?: Target): void {
+    this.counts.push({ text, isLast, target, ...stand });
   }
   numberExtent(mm: string, height: number): Size {
     return this.extent({ text: mm } as Sign, height);

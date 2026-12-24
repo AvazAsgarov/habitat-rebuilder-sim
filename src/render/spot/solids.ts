@@ -155,10 +155,11 @@ function distanceIn(form: Form, [x, y, z]: Vec3): number {
 }
 
 /** From distances to the flat sides of a shape: along the nearest one, or round a corner. */
-function outside(...sides: readonly number[]): number {
-  const most = Math.max(...sides);
+function outside(a: number, b: number, c = -Infinity): number {
+  const most = Math.max(a, b, c);
   if (most <= 0) return most;
-  return Math.sqrt(sides.reduce((sum, side) => sum + Math.max(side, 0) ** 2, 0));
+  const [x, y, z] = [Math.max(a, 0), Math.max(b, 0), Math.max(c, 0)];
+  return Math.sqrt(x * x + y * y + z * z);
 }
 
 /** For something round, seen from the side: how far out from its axis, and how high. */
@@ -191,7 +192,9 @@ export function blocks(solid: Solid, from: Vec3, way: Vec3, far: number): boolea
   const [ax, ay, az] = [mx - nearest * way[0], my - nearest * way[1], mz - nearest * way[2]];
   if (ax * ax + ay * ay + az * az > reach * reach) return false;
   const start = toLocal(place, from);
-  const [vx, vy, vz] = rotate(conjugate(place.rotation), way);
+  const along = rotate(conjugate(place.rotation), way);
+  if (form.type === 'box') return crosses(form.half, start, along, far);
+  const [vx, vy, vz] = along;
   const end = Math.min(far, nearest + reach);
   let t = Math.max(0, nearest - reach);
   for (let i = 0; i < STEPS && t < end; i++) {
@@ -202,8 +205,32 @@ export function blocks(solid: Solid, from: Vec3, way: Vec3, far: number): boolea
   return false;
 }
 
+/** The same for a box around the origin. A robot is made of a hundred of them, so this is exact. */
+function crosses(half: Vec3, from: Vec3, way: Vec3, far: number): boolean {
+  let [enter, leave] = [0, far];
+  for (let i = 0; i < 3; i++) {
+    const [at, speed, room] = [from[i]!, way[i]!, half[i]! + TOUCHES];
+    if (Math.abs(speed) < 1e-12) {
+      if (Math.abs(at) > room) return false;
+      continue;
+    }
+    const [one, other] = [(-room - at) / speed, (room - at) / speed];
+    enter = Math.max(enter, Math.min(one, other));
+    leave = Math.min(leave, Math.max(one, other));
+  }
+  return enter < leave;
+}
+
+const surfaces = new WeakMap<Solid, readonly Vec3[]>();
+
 /** Points all over the surface, close enough together to find where something touches it. */
-export function pointsOn({ form, place }: Solid): Vec3[] {
+export function pointsOn(solid: Solid): readonly Vec3[] {
+  const known = surfaces.get(solid) ?? spreadOver(solid);
+  surfaces.set(solid, known);
+  return known;
+}
+
+function spreadOver({ form, place }: Solid): Vec3[] {
   if (form.type === 'bin') return [];
   const local = form.type === 'box' ? boxPoints(form.half) : roundPoints(form);
   return local.map((point) => {

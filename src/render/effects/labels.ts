@@ -19,6 +19,7 @@ import {
 } from 'three';
 import type { Team } from '../../spec/field';
 import { TEAM_COLOR } from '../shade/palette';
+import { PLATE as COUNT } from './counting';
 import { CELL, Glyphs, TICK, type Alphabet } from './glyphs';
 import type { Size } from './layout';
 import type { EffectKind } from './plan';
@@ -59,7 +60,7 @@ export interface SignPainter {
   number(mm: string, stand: Stand, isTight: boolean, target?: Target): void;
   numberExtent(mm: string, height: number): Size;
   /** One of several things that are counted. The last one is what is too much. */
-  count(text: string, stand: Stand, isLast: boolean): void;
+  count(text: string, stand: Stand, isLast: boolean, target?: Target): void;
   end(): void;
   dispose(): void;
 }
@@ -283,8 +284,9 @@ export class Labels implements SignPainter {
     this.letters('mm', small, ink, { along });
   }
 
-  count(text: string, stand: Stand, isLast: boolean): void {
-    const half = 0.74 * stand.height;
+  count(text: string, stand: Stand, isLast: boolean, target?: Target): void {
+    if (target) this.leader(stand, target);
+    const half = COUNT * stand.height;
     const [paper, ink] = isLast ? [YELLOW, INK] : [INK, WHITE];
     this.plate({ halfWidth: half, halfHeight: half }, stand, paper, isLast ? INK : WHITE);
     this.letters(text, stand, ink);
