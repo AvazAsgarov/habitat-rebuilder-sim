@@ -58,7 +58,7 @@ The prediction for Roller Tube was made for another design. It had a roller in f
 | Turning with the key held | About 190 degrees per second. The program limits it to half power, because people aim better then |
 | A tap of 0.1 s in slow mode | Turns the robot by 1 to 2 degrees, or moves it by 7 mm |
 
-**Why is the frame so high?** The bumper decides it. With the frame above the axles the robot keeps about 1 cm of air over the bumper. The kit's other chassis sits lower, and the bumper would stop it. [The kit page](rev-kit.md#the-bumper-decides-the-chassis) has the numbers.
+**Why is the frame so high?** The bumper decides it. With the frame above the axles the robot keeps about 1 cm of air over the bumper. REV's Channel Drivetrain sits 3 cm lower, and built as REV shows it, it hits the bumper. [The kit page](rev-kit.md#the-bumper-decides-the-chassis) has the numbers.
 
 **Why omni wheels behind?** Four grip wheels drag each other sideways when the robot turns. In the simulator a short tap on the turn key then did nothing, and a slightly longer one turned the robot 15 degrees at once. With two omni wheels behind, the robot turns around its front axle, close to the hand, and small taps give small turns. Both kinds of wheel are in the kit, so a real team can try the same comparison.
 
