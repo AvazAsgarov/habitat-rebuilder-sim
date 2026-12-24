@@ -390,6 +390,49 @@ describe('a match against a bot', () => {
   });
 });
 
+describe('a race against a bot', () => {
+  const RUSH: Partial<SessionOptions> = { modeId: 'nursery-rush', opponent: RIVAL };
+  const idle: BotFactory = () => ({ update: () => ({ command: IDLE, rescue: false }) });
+  const field = () => atHome().robot('red', 129, 129, DRIVES);
+
+  test('ends with the clock when both are stuck', async () => {
+    const { run } = await start(RUSH, field, idle);
+    expect(run(3 + 179).status).toMatchObject({
+      phase: 'running',
+      drill: { done: 0, value: 179, rival: { done: 0 } },
+    });
+    const { status, result } = run(4);
+    expect(status.phase).toBe('finished');
+    expect(result!.drill).toEqual({ value: null, because: 'You had 0 of 3 pieces.', stars: 0 });
+  });
+
+  test('ends in the moment in which one has the set, and nobody leads by points', async () => {
+    const show = (time: number) => (time < 2 ? field() : field().tree([1, 2, 3], 'blue', 0));
+    const { run } = await start(RUSH, show, idle);
+    const { result, moments } = run(8);
+    expect(moments).toContainEqual(expect.objectContaining({ kind: 'gain', points: 140 }));
+    expect(moments.map(({ kind }) => kind)).not.toContain('lead');
+    expect(result!.drill!.value).toBeCloseTo(2, 2);
+    expect(result!.seconds).toBe(result!.drill!.value);
+  });
+
+  test('a player who stops has no set, and the next start has nothing of this one', async () => {
+    const carrying = () => field().block(1).inContainer('blue', 0);
+    const first = await start(RUSH, carrying, idle);
+    expect(first.run(5).status.drill).toMatchObject({ done: 1 });
+    first.session.finish();
+    expect(first.run(4).result!.drill).toMatchObject({ value: null, stars: 0 });
+    first.session.dispose();
+    const second = await start({ ...RUSH, robotId: 'roller-tube' }, field, idle);
+    expect(second.session.update().status.drill).toMatchObject({
+      task: 'Take a cone.',
+      done: 0,
+      value: 0,
+      rival: { done: 0 },
+    });
+  });
+});
+
 describe('moments', () => {
   test('are handed over once', async () => {
     const { run, session } = await start({}, (time) => (time < 1 ? atHome() : withTree()));
@@ -449,6 +492,7 @@ describe('modes', () => {
       ['bot-match', 180, 'bot'],
       ['precision', 120, undefined],
       ['ramp-run', 90, undefined],
+      ['nursery-rush', 180, 'bot'],
     ]);
     expect(() => getMode('nothing')).toThrow('nothing');
   });

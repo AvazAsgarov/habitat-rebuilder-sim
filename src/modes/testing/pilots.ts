@@ -1,5 +1,6 @@
 /** An automatic driver for every drill, for the tests and for `npm run measure`. */
 import type { Skill } from '../../control/autopilot';
+import { nurseryRushPilot } from '../nursery-rush/pilot';
 import { precisionPilot } from '../precision/pilot';
 import { rampRunPilot } from '../ramp-run/pilot';
 import type { SessionOptions } from '../types';
@@ -10,4 +11,5 @@ export const PILOTS: Readonly<
 > = {
   precision: precisionPilot,
   'ramp-run': rampRunPilot,
+  'nursery-rush': nurseryRushPilot,
 };
