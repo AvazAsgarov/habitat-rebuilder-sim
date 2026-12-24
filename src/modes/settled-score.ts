@@ -110,22 +110,20 @@ const differences = (before: Places, after: Places): [string, Items, Items][] =>
  * when both are worth the same.
  */
 function changesBetween(before: Places, after: Places): [Items, Items][] {
-  const all = differences(before, after);
-  const isStack = (items: Items): boolean => pointsOf(items) > 0;
-  const gone = all.filter(([, old, now]) => isStack(old) && now.length === 0);
-  const changes: [Items, Items][] = [];
-  for (const change of all) {
-    const [, old, now] = change;
+  const all = differences(before, after).map(([, old, now]): [Items, Items] => [old, now]);
+  const isGone = ([old, now]: [Items, Items]): boolean => isStack(old) && now.length === 0;
+  const gone = all.filter(isGone);
+  const changes = all.filter((change) => !isGone(change));
+  for (const change of changes) {
+    const [old, now] = change;
     if (old.length > 0 || !isStack(now)) continue;
-    const i = gone.findIndex(([, items]) => containerOf(items) === containerOf(now));
-    if (i < 0) continue;
-    const [replaced] = gone.splice(i, 1);
-    all.splice(all.indexOf(replaced!), 1, ['', replaced![1], now]);
-    change[2] = [];
+    const replaced = gone.findIndex(([stack]) => containerOf(stack) === containerOf(now));
+    if (replaced >= 0) change[0] = gone.splice(replaced, 1)[0]![0];
   }
-  for (const [, old, now] of all) if (pointsOf(old) !== pointsOf(now)) changes.push([old, now]);
-  return changes;
+  return [...changes, ...gone].filter(([old, now]) => pointsOf(old) !== pointsOf(now));
 }
+
+const isStack = (items: Items): boolean => pointsOf(items) > 0;
 
 /** The items of one stack follow each other in the score, with its first block in front. */
 function placesOf({ items }: TeamScore): Map<string, Items> {

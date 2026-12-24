@@ -26,7 +26,8 @@ export function loadResults(): SavedResult[] {
 
 /**
  * Adds a match to the kept results and returns them all, newest first. When the browser cannot keep
- * them, the match is added to the `known` ones, so that they last as long as the page is open.
+ * them, they last as long as the page is open: it hands them in again as `known`, and the next time
+ * that saving works, they are saved as well.
  */
 export function saveResult(
   match: FinishedMatch,
@@ -47,9 +48,13 @@ export function saveResult(
     trees: score.trees,
     ...(opponent && { opponent: summaryOf(opponent) }),
   };
-  const withNew = (old: readonly SavedResult[]) => makeRoom([result, ...old]);
-  const results = withNew(loadResults());
-  return write(NAME, results) ? results : withNew(known);
+  const stored = loadResults();
+  const dates = new Set(stored.map(({ date }) => date));
+  const unsaved = known.filter(({ date }) => !dates.has(date));
+  const old = [...unsaved, ...stored].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+  const results = makeRoom([result, ...old]);
+  write(NAME, results);
+  return results;
 }
 
 const summaryOf = ({ robotId, skill, score }: Required<FinishedMatch>['opponent']) => ({

@@ -188,3 +188,26 @@ test('two fingers zoom towards the point between them', () => {
   expect(view.turn).not.toHaveBeenCalled();
   expect(view.zoom).toHaveBeenCalledExactlyOnceWith(0.5, 200, 100);
 });
+
+test('the next input goes out with the picture, or at once while the physics is behind', () => {
+  const inputs = () => worker.sent.filter(({ type }) => type === 'input').length;
+  const draw = () => vi.mocked(requestAnimationFrame).mock.lastCall![0](0);
+  const answer = (isBehind: boolean) => {
+    const update = { status: {}, scene: {}, events: [], moments: [], result: null };
+    worker.onmessage({ data: { type: 'update', update, isBehind, isSlow: false } });
+  };
+  actions.start('free-practice');
+  worker.onmessage({ data: { type: 'ready', setup: {}, options: { team: 'blue' } } });
+  draw();
+  draw();
+  expect(inputs()).toBe(1);
+  answer(false);
+  expect(inputs()).toBe(1);
+  draw();
+  expect(inputs()).toBe(2);
+  answer(true);
+  expect(inputs()).toBe(3);
+  actions.pause();
+  answer(true);
+  expect(inputs()).toBe(3);
+});

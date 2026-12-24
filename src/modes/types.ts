@@ -54,6 +54,8 @@ export interface SessionStatus {
   /**
    * The score if the match ended now. A change shows once it has lasted (a quarter of a second for
    * a gain, half a second for a loss), together with its moment, so the numbers never flicker.
+   * Each total is one that the referee gave within the last second. A change that began together
+   * with it, such as a block that lands against the wall, is always part of it.
    */
   readonly scores: Scores;
   readonly robot: {
@@ -83,7 +85,7 @@ export interface Moment {
     | 'loss'
     /** A penalty during play. */
     | 'penalty'
-    /** This team went ahead. */
+    /** This team went ahead, and the referee still sees it in front. */
     | 'lead'
     /** The last half minute begins. It comes once, with the player's team. */
     | 'last-seconds';
