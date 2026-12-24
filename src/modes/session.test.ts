@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import type { Action } from '../control/types';
 import { FakeWorld } from '../rules/testing/fake-world';
 import { rulesOf } from '../rules/testing/play';
-import { scene, type Scene } from '../rules/testing/scene';
+import { DRIVES, scene, type Scene } from '../rules/testing/scene';
 import { MODES, Session, getMode, type SessionOptions, type SessionUpdate } from './index';
 
 const OPTIONS: SessionOptions = {
@@ -15,7 +15,7 @@ const OPTIONS: SessionOptions = {
 };
 const COUNTDOWN = 3 * 120;
 
-const atHome = () => scene().robot('blue', 12, 129);
+const atHome = () => scene().robot('blue', 12, 129, DRIVES);
 const withTree = () => atHome().tree([1, 2, 3], 'blue', 0);
 
 async function start(change: Partial<SessionOptions> = {}, show: (time: number) => Scene = atHome) {
@@ -128,7 +128,7 @@ describe('the match clock', () => {
 
 describe('penalties', () => {
   /** Drives over the middle line one second into the match and stays there. */
-  const crossing = (time: number) => (time < 1 ? atHome() : scene().robot('blue', 72, 50));
+  const crossing = (time: number) => (time < 1 ? atHome() : scene().robot('blue', 72, 50, DRIVES));
 
   test('are handed over once and stay in the score and the log', async () => {
     const { session, run } = await start({}, crossing);
@@ -167,7 +167,7 @@ describe('penalties', () => {
   });
 
   test('a rescue costs one P-TOUCH', async () => {
-    const { session, run } = await start({}, () => scene().robot('blue', 30, 76));
+    const { session, run } = await start({}, () => scene().robot('blue', 30, 76, DRIVES));
     session.rescue();
     expect(run(3.5).status.robot.rescueIn).toBeNull();
     session.rescue();

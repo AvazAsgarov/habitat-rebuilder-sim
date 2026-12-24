@@ -4,12 +4,10 @@ import type { Vec3 } from '../shared/math';
 import { inches } from '../spec/units';
 import { Referee } from './index';
 import { play, rulesOf } from './testing/play';
-import { ROBOT_HALF, scene } from './testing/scene';
+import { DRIVES, ROBOT_HALF, scene } from './testing/scene';
 
 const referee = () => new Referee({ treeValue: 140 });
 const HALF_IN = ROBOT_HALF[0] / inches(1);
-/** Its driver keeps a key down. A robot whose wheels do nothing pays for nothing. */
-const DRIVES = { drive: { forward: 1 } };
 
 describe('P-CROSS', () => {
   /** The right edge of the robot, in inches past the line between the two tapes. */
