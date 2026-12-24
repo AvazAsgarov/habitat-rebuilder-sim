@@ -33,14 +33,20 @@ export function createScenes(replay: () => ReplayActions) {
 
   return {
     element,
-    open({ clips, team, seconds }: ReplayData) {
+    open({ clips, team, seconds, isDuel }: ReplayData) {
       const rowFor = (clip: Clip): HTMLElement => {
+        const { side, title } = clipWords(clip, team);
+        const points = clipPoints(clip);
+        const clock = clockAt(clip.time, seconds);
+        const who = isDuel ? (side === 'you' ? 'You: ' : 'Bot: ') : '';
+        // A small window shows no titles, and the edge of a row says whose it is by colour only.
+        const all = `${who}${title}, ${points}, ${clock}`;
         const row = el(
           'button',
-          { type: 'button', class: `scene scene-${clip.team}` },
-          el('strong', { class: clip.points < 0 ? false : 'is-gain' }, clipPoints(clip)),
-          el('span', {}, clipWords(clip, team).title),
-          el('time', {}, clockAt(clip.time, seconds)),
+          { type: 'button', class: `scene scene-${clip.team}`, 'aria-label': all, title: all },
+          el('strong', { class: clip.points < 0 ? false : 'is-gain' }, points),
+          el('span', {}, title),
+          el('time', {}, clock),
         );
         row.addEventListener('mousedown', (event) => event.preventDefault());
         row.addEventListener('click', () => replay().show(clip));
