@@ -1,0 +1,30 @@
+/* The result of a drill: earned stars are filled */
+.stars {
+  display: flex;
+  gap: 0.2em;
+}
+
+.stars .icon {
+  display: block;
+  color: var(--ink-soft);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.stars .is-earned .icon {
+  color: var(--ink);
+  fill: var(--lid);
+}
+
+.result .column-main .stars {
+  margin-top: 0.7rem;
+  font-size: 2.75rem;
+}
+
+.star-table .stars {
+  font-size: 1.375rem;
+}
+
+.star-table tr:not(.is-reached, .bill-head) td {
+  color: var(--ink-soft);
+}

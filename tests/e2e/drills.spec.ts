@@ -11,6 +11,10 @@ for (const title of ['Precision', 'Ramp run']) {
     await expect(clock).not.toHaveText(full!, { timeout: 30_000 });
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: /^end/i }).click();
-    await expect(page.getByLabel('Result', { exact: true })).toBeVisible({ timeout: 20_000 });
+    const result = page.getByLabel('Result', { exact: true });
+    await expect(result).toBeVisible({ timeout: 20_000 });
+    await expect(result.getByRole('img', { name: '0 of 3 stars' })).toBeVisible();
+    await expect(result.getByText('Next star')).toBeVisible();
+    await expect(result.getByText('points')).toHaveCount(0);
   });
 }

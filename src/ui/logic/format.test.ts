@@ -4,6 +4,7 @@ import {
   formatClock,
   formatCount,
   formatDate,
+  formatMeasure,
   formatMoment,
   formatPoints,
 } from './format';
@@ -28,6 +29,13 @@ test('points carry a real minus sign and zero has none', () => {
   expect(formatPoints(-0)).toBe('0');
   expect(formatChange(30)).toBe('+30');
   expect(formatChange(-50)).toBe('\u221250');
+});
+
+test('the number of a drill never looks better than it was', () => {
+  expect(formatMeasure(28.99, 'mm')).toBe('28');
+  expect(formatMeasure(29, 'mm')).toBe('29');
+  expect(formatMeasure(10.101, 's')).toBe('10.11');
+  expect(formatMeasure(10.1, 's')).toBe('10.10');
 });
 
 test('a moment uses the clock the player saw', () => {

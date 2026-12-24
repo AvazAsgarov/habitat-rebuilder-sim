@@ -87,7 +87,10 @@ export function createFront(
         best.textContent = played === 0 ? '' : `Won ${won} of ${played}`;
         return;
       }
-      const record = bestResult(results, { ...settings, robotId: robot.id, modeId: mode.id });
+      // The best of a drill is not a number of points.
+      const record = mode.drill
+        ? null
+        : bestResult(results, { ...settings, robotId: robot.id, modeId: mode.id });
       best.textContent = record
         ? `Best ${formatPoints(record.total)} (${LEVEL_NAMES[record.level]})`
         : '';

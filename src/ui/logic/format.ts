@@ -13,6 +13,13 @@ export const formatClock = (seconds: number): string =>
 export const formatPoints = (points: number): string =>
   points < 0 ? `${MINUS}${-points}` : `${points === 0 ? 0 : points}`;
 
+/**
+ * The number of a drill. Rounded to the worse side, so that it never seems to reach a star that it
+ * just missed.
+ */
+export const formatMeasure = (value: number, unit: 'mm' | 's'): string =>
+  unit === 'mm' ? `${Math.floor(value)}` : (Math.ceil(value * 100 - 1e-6) / 100).toFixed(2);
+
 /** A change of points, always with its sign. */
 export const formatChange = (points: number): string =>
   points > 0 ? `+${points}` : formatPoints(points);
