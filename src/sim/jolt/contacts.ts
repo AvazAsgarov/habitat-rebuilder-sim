@@ -8,7 +8,7 @@ import { add, dot, scale, sub, type Vec3 } from '../../shared/math';
 import { cross } from '../../shared/transform';
 import { frictionBetween, type Friction, type Material } from '../../spec/materials';
 import { readVector, type SimBody } from './body';
-import { LAYER, type Engine } from './engine';
+import { LAYER, type Engine, type Layer } from './engine';
 
 /** The engine also reports bodies that are only near each other; those further apart do not touch. */
 const TOUCHING_GAP = 0.0002;
@@ -18,18 +18,15 @@ const SLIDING_SPEED = 0.02;
 const HARDLY_TURNS = 0.05;
 /** Contacts steeper than this count as pressing down. */
 const PRESSING_DOWN = 0.7;
-/** So do slanted ones, once the piece is pushed into the floor by more than this. */
-const SLANTED = 0.2;
-const PUSHED_IN = 0.002;
 /** An overlap of less than this never reaches the middle of a piece. A block is 25 mm thick. */
 const REACHES_MIDDLE = 0.01;
+const ROBOTS = [LAYER.blue, LAYER.red] as const;
 /** Room for this many bodies in the number that stands for a pair. */
 const PAIR_BASE = 1024;
 
 export interface SavedContacts {
   readonly touching: ReadonlySet<number>;
   readonly near: ReadonlySet<number>;
-  readonly pushedIn: ReadonlySet<SimBody>;
 }
 
 export class ContactWatcher {
@@ -37,15 +34,12 @@ export class ContactWatcher {
   private touching = new Set<number>();
   /** These and all others that came within a few millimetres. */
   private near = new Set<number>();
-  /** Pieces that something presses into a fixed body. */
-  private pushedIn = new Set<SimBody>();
-  private wasPushedIn: ReadonlySet<SimBody> = new Set();
   /**
-   * Pieces that lay on something fixed in the last step, and those between parts of a robot. A
-   * clamped piece trembles and lets go for single steps, so for those being near is enough.
+   * Pieces that lay on something fixed in the last step, and those at the arm or claw of each robot.
+   * A clamped piece trembles and lets go for single steps, so for those being near is enough.
    */
   private onFloor: ReadonlySet<SimBody> = new Set();
-  private inClaw: ReadonlySet<SimBody> = new Set();
+  private inClaw: ReadonlyMap<Layer, ReadonlySet<SimBody>> = new Map();
   private readonly listener: Jolt.ContactListenerJS;
   private readonly byPointer = new Map<number, SimBody>();
   private readonly frictions = new Map<string, Friction>();
@@ -72,28 +66,33 @@ export class ContactWatcher {
   /** Forgets the last step's contacts; call it right before the next step. */
   begin(): void {
     this.onFloor = this.piecesOn(({ moves }) => !moves, this.touching);
-    const before = this.inClaw;
-    this.inClaw = this.piecesOn(({ ref }) => ref.endsWith('mechanism'), this.near);
-    for (const piece of before) {
-      if (!this.inClaw.has(piece)) this.engine.solveExactly(piece, false);
-    }
-    for (const piece of this.inClaw) {
+    const before = this.clawPieces();
+    this.inClaw = new Map(
+      ROBOTS.map((robot) => [
+        robot,
+        this.piecesOn((body) => body.layer === robot && isMechanism(body), this.near),
+      ]),
+    );
+    const now = this.clawPieces();
+    for (const piece of before) if (!now.has(piece)) this.engine.solveExactly(piece, false);
+    for (const piece of now) {
       this.engine.solveExactly(piece, true);
       this.engine.refreshContacts(piece);
     }
-    this.wasPushedIn = this.pushedIn;
-    this.load({ touching: new Set(), near: new Set(), pushedIn: new Set() });
+    this.load({ touching: new Set(), near: new Set() });
+  }
+
+  private clawPieces(): ReadonlySet<SimBody> {
+    return new Set([...this.inClaw.values()].flatMap((pieces) => [...pieces]));
   }
 
   save(): SavedContacts {
-    const { touching, near, pushedIn } = this;
-    return { touching: new Set(touching), near: new Set(near), pushedIn: new Set(pushedIn) };
+    return { touching: new Set(this.touching), near: new Set(this.near) };
   }
 
-  load({ touching, near, pushedIn }: SavedContacts): void {
+  load({ touching, near }: SavedContacts): void {
     this.touching = new Set(touching);
     this.near = new Set(near);
-    this.pushedIn = new Set(pushedIn);
     for (const body of this.engine.bodies) body.isTouched = false;
     for (const pair of this.pairs()) for (const body of pair) body.isTouched = true;
   }
@@ -148,10 +147,6 @@ export class ContactWatcher {
       a.isTouched = true;
       b.isTouched = true;
     }
-    if (manifold.mPenetrationDepth > PUSHED_IN) {
-      if (!a.moves) this.pushedIn.add(b);
-      if (!b.moves) this.pushedIn.add(a);
-    }
     const friction = this.friction(
       materialAt(a, manifold.mSubShapeID1, manifold),
       materialAt(b, manifold.mSubShapeID2, manifold),
@@ -193,14 +188,15 @@ export class ContactWatcher {
    * Factor on the inverse mass of `body` where it meets `other`: below 1 it counts as heavier than it
    * is. `above` is 1 when the other one lies on top of it, -1 when it is under it.
    *
-   * Only foam between a robot and the floor needs that. A piece with a changed mass takes in less of a
-   * push than the robot gets back. Downwards the floor takes the rest, but sideways loose foam would
-   * hold the robot back, and a piece between two of its parts would drive it across the field.
+   * Foam under a robot needs that, or the robot would sink through it. But a piece with a changed mass
+   * takes in less of a push than the robot gets back. Against the floor that does not matter. A piece
+   * between two parts of a robot would drive that robot across the field, so there it keeps its mass.
    */
   private lightness(body: SimBody, other: SimBody, above: number): number {
-    if (!isPiece(body) || other.pressedMass === undefined || !this.onFloor.has(body)) return 1;
-    const least = this.wasPushedIn.has(body) ? SLANTED : PRESSING_DOWN;
-    return above > least ? body.mass / other.pressedMass : 1;
+    if (!isPiece(body) || other.pressedMass === undefined) return 1;
+    const isPressed = above > PRESSING_DOWN && this.onFloor.has(body);
+    const isLoose = !isMechanism(other) && !this.inClaw.get(other.layer)?.has(body);
+    return isPressed || isLoose ? body.mass / other.pressedMass : 1;
   }
 
   private friction(a: Material, b: Material): Friction {
@@ -246,6 +242,7 @@ function isInsideOut(a: SimBody, b: SimBody, manifold: Jolt.ContactManifold): bo
 }
 
 const isPiece = ({ layer }: SimBody): boolean => layer === LAYER.piece;
+const isMechanism = ({ ref }: SimBody): boolean => ref.endsWith('mechanism');
 
 function materialAt(
   { surface }: SimBody,

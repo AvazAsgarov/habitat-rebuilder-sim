@@ -1,71 +1,187 @@
 # The three robots
 
-Three designs a beginner team could build from the [REV kit](rev-kit.md). They exist so students can compare ideas before cutting metal. The numbers below are design inputs. **Which robot is faster or easier is a prediction until the simulator has measured it**, and robots are not tuned to make a prediction come true.
+Three designs that a beginner team could build from the [REV kit](rev-kit.md). They exist so that students can compare ideas before they cut metal. All three share one chassis, so you compare how they handle the pieces and nothing else.
 
-## Shared chassis
+Every size and every motor on this page is the one that the simulator uses. The robots are described as data in [`src/robots`](../../src/robots), and they are never adjusted to make a prediction come true.
+
+| | Class Bot Plus | Tree Lifter | Roller Tube |
+|---|---|---|---|
+| Hand | Claw with one short finger on each side | Claw with two tall fingers on each side | Upright tube with two rollers at its mouth |
+| Raised by | Arm, and a servo that keeps the claw level | [Lift that stays level by itself](#the-lift-of-tree-lifter-and-roller-tube) | The same lift |
+| Pieces per trip | 1 | 3 | 3 |
+| Trips over the bumper for one tree | 3 | 1 | 1 |
+| Stops for one tree | 6 | 4 | 4 |
+| Keys for one tree, without driving | 18 | 16 | 10 |
+| Motors, servos | 3, 2 | 3, 2 | 4, 2 |
+| Size at the start: long x wide x high | 47 x 40 x 47 cm | 43 x 40 x 49 cm | 47 x 40 x 49 cm |
+| Mass (estimate) | 5.8 kg | 6.0 kg | 6.3 kg |
+
+The kit has 4 motors and 3 servos, and a robot has to start inside a cube of 50.8 cm. All three keep both limits.
+
+## Measured
+
+<!-- measured:start -->
+*Not measured yet: `npm run measure` writes the table.*
+<!-- measured:end -->
+
+Nobody types these numbers in. `npm run measure` lets an automatic driver play whole solo matches with each robot. It presses the same keys as a student.
+
+- **The exact driver** aims exactly and never waits. This is what the design can do.
+- **The learner** aims up to a centimetre off and thinks for half a second before each key. This is closer to your first week.
+- **How far the hand may miss** counts for the most delicate pickup of that robot: it still picks up the piece and keeps what it holds.
+- **Points** count 140 for a finished tree. The poster says 90, see [reading 1](../competition/rule-interpretations.md).
+
+### What we expected before measuring
+
+A prediction is worth more when it is written down before the test. These are ours, from the day the robots were designed, before any of them had driven.
+
+| Robot | We expected | Compare it with |
+|---|---|---|
+| Class Bot Plus | The easiest to understand and to drive, but the most trips | The points of the learner, and the trips |
+| Tree Lifter | The fewest trips and only one placement, but every pickup needs exact driving | The gap between the exact driver and the learner |
+| Roller Tube | The fastest to collect blocks, but it can knock cones over, and the order is fixed | The seconds for one tree, and how far the hand may miss |
+
+<!-- After measuring: one sentence for each robot, was the prediction right and why. -->
+
+The prediction for Roller Tube was made for another design. It collected from the floor, with a roller ahead of the tube and a gate under it. While building it we saw that such a roller does not fit into a container next to a tree, so now the tube comes down over a piece from above. In a simulator that costs a few lines. In the workshop it costs new metal.
+
+## The shared chassis
 
 | Item | Value |
 |---|---|
-| Layout | Extrusion Chain Drivetrain: 4 driven wheels, frame above the axles |
+| Layout | [Extrusion Chain Drivetrain](https://docs.revrobotics.com/duo-build/ftc-starter-kit-chain-drivetrain): 4 driven wheels, frame above the axles |
+| Frame | 380 x 300 mm. The side rails are shortened, so that the robot starts inside the cube |
 | Wheels | 90 mm: two grip wheels in front, two omni wheels behind |
-| Wheelbase | 273 mm |
+| Between the axles, between the wheels | 273 mm, 370 mm |
 | Underside | 53.5 mm above the floor |
-| Drive | one HD Hex motor per side, 18.93:1 |
-| Frame | side rails shortened to about 380 mm, so the robot with its mechanism folded starts inside the 508 mm cube |
-| Mass | about 6 kg with mechanism, hub and battery (estimate) |
+| Drive | One HD Hex motor for each side, 18.93:1 |
+| Top speed | 1.43 m/s in the simulator. [A real robot will be a little slower](rev-kit.md#what-a-robot-from-this-kit-can-do) |
+| Turning with the key held | About 190 degrees per second. The program limits it to half power, because people aim better then |
+| A tap of 0.1 s in slow mode | Turns the robot by 1 to 2 degrees, or moves it by 7 mm |
 
-**Why omni wheels behind?** Four grip wheels drag each other sideways when the robot turns. In the simulator a short tap on the turn key then did nothing, and a slightly longer one turned the robot 15 degrees at once. With two omni wheels behind, the robot turns around its front axle, close to the claw, and answers small taps with small turns. Both kinds of wheel are in the kit, so a real team can try the same comparison.
+**Why is the frame so high?** The bumper decides it. With the frame above the axles the robot keeps about 1 cm of air over the bumper. REV's Channel Drivetrain sits 3 cm lower, and built as REV shows it, it hits the bumper. [The kit page](rev-kit.md#the-bumper-decides-the-chassis) has the numbers.
 
-On the bumper this chassis has about 11 mm to spare by a simple 2D check. Anything fixed under the frame between the wheels should stay above 50 mm.
+**Why omni wheels behind?** Four grip wheels drag each other sideways when the robot turns. In the simulator a short tap on the turn key then did nothing, and a slightly longer one turned the robot 15 degrees at once. With two omni wheels behind, the robot turns around its front axle, close to the hand, and small taps give small turns. Both kinds of wheel are in the kit, so a real team can try the same comparison.
+
+## Arm and lift
+
+What moves the hand is different, but the program treats it the same on every robot:
+
+- **Not faster than 100 degrees per second.** The motors could do more than twice that. Slower is easier to aim.
+- **Down by its own weight.** With full power the motor would push the robot off its front wheels as soon as the hand meets a piece.
 
 ## Class Bot Plus
 
-| Item | Value |
-|---|---|
-| Idea | One arm that swings over the robot's front, a wrist that keeps the claw level, a two-finger claw |
-| Arm | Core Hex motor, 45T to 125T gears: 270 deg/s free, about 8 N.m stall |
-| Wrist | one servo |
-| Claw | one servo, two fingers geared together |
-| Motors and servos | 3 motors, 2 servos |
-| Pieces per trip | 1 |
-| Prediction | easiest to understand and drive, most trips |
+One arm swings over the front of the robot. A servo in the wrist turns against the arm, so the claw always hangs level.
 
-Measured in the simulator on 2026-12-24:
-
-| What | Result |
+| Part | Value |
 |---|---|
-| Top speed | 1.49 m/s |
-| Turning with the key held | about 195 deg/s (the program limits it to half power) |
-| A 0.1 s tap in slow mode | turns about 2 deg, or drives about 1 cm |
-| Best possible solo match | 4 trees, 560 points with trees worth 140: a test program that presses the same keys as a student, but never hesitates, did it in 6 matches out of 6 |
+| Arm | 300 mm long, on a tower 270 mm above the mat |
+| Arm motor | Core Hex behind 45 and 125 tooth gears: 270 degrees per second without load, 8.0 [N.m](rev-kit.md#motors-and-servos) at most |
+| Wrist | One servo |
+| Claw | One servo moves both fingers together. They open about 10 cm wide and press with 3 N each at most, so that they do not dent the foam |
+| Pads | 3 cm tall, in a shallow V: a round piece slides to the middle by itself |
+
+**How it builds a tree**
+
+| Stop | Keys | What happens |
+|---|---|---|
+| Block | `1` `Space` `3` | Down, grip, up |
+| Container | `4` `Space` `3` | Sets it on the floor |
+| Second block | `1` `Space` `3` | Down, grip, up |
+| Container | `5` `Space` `3` | Sets it on the first block |
+| Cone | `2` `Space` `3` | Down, grip, up |
+| Container | `6` `Space` `3` | Sets it on top |
+
+**Natural limits**
+
+- **One piece per trip.** Three pieces are three trips over the bumper and back, whatever the driver does.
+- **Its trees are crooked.** The end of a turning arm moves on a circle. At the height of the second block it is 7 mm further forward than on the floor, and at the height of the cone 16 mm. Such a tree still stands. For a straight one, back up a centimetre before you place the cone.
+- **Good in narrow places.** The claw is small and reaches every spot in a container.
+
+## The lift of Tree Lifter and Roller Tube
+
+Two bars of the same length turn side by side, like the arm of a desk lamp. What hangs on their front ends stays level without a motor of its own. Engineers call it a parallel four-bar.
+
+| Part | Value |
+|---|---|
+| Bars | 270 mm long, 45 mm above each other |
+| Motor | HD Hex with a 54.83:1 gearbox behind 45 and 125 tooth gears: 236 degrees per second without load, 12.8 N.m at most |
+
+**The hand moves forward on its way down.** This lift too moves on a circle. We put its level position where it matters most, at the height where pieces are stacked: there the hand moves almost straight up and down. The price is paid higher up.
+
+| Height of the hand | So far behind the place where it lands |
+|---|---|
+| Up to 7 cm | 2 mm at most, before or behind |
+| 10 cm | 6 mm |
+| 15 cm | 23 mm |
+| 19.5 cm, where Tree Lifter carries | 50 mm |
+| 21.5 cm, where Roller Tube carries | 66 mm |
+
+So do not stop when the raised hand hangs right over a piece. It would land 5 to 7 cm too far.
 
 ## Tree Lifter
 
-| Item | Value |
+The lift carries a tall claw. It does not carry pieces one by one: it stacks the whole tree in the nursery, from the top down, and brings it in one trip.
+
+| Part | Value |
 |---|---|
-| Idea | A parallel four-bar lift keeps a tall claw level. The robot sets the cone on a block, slides down, grips the block, sets both on the second block, and carries the finished tree |
-| Lift | HD Hex motor, 54.83:1 gearbox, then 45T to 125T: 236 deg/s free, about 12.8 N.m stall; 300 mm links, about 300 mm of travel |
-| Claw | two servos on mirrored fingers, about 180 mm tall, with curved guides and soft grip pads |
-| Motors and servos | 3 motors, 2 servos |
-| Pieces per trip | up to 3, stacked |
-| Prediction | fewest trips and only one placement, but every pickup needs exact driving |
+| Fingers | Two on each side: the front one holds the upper block of a stack, the rear one the lower block |
+| Height | 18 cm. A whole tree is 20 cm tall, so the tip of its cone sticks out at the top, in front of the rail |
+| Pads | One for each block, 2 cm tall, in the same shallow V as on Class Bot Plus |
+| Cushions | Above the upper pads, 6.5 mm thicker. They do not press. They keep the cone from sliding off its block |
+| Servos | Two, one for each side. Each pulls both of its fingers through a balance bar, with 3 N together at most |
+
+**Why two fingers on each side?** The blocks of a stack never stand exactly on top of each other. With one stiff finger for both, a block that stood 3 mm further back was left behind. The balance bar works like a pair of scales: it gives each block its share of the force.
+
+**How it builds a tree**
+
+| Stop | Keys | What happens |
+|---|---|---|
+| Cone | `2` `Space` `3` | Down, grip, up |
+| Block | `6` `Space` `1` `Space` `3` | Sets the cone on the block, slides down, takes both |
+| Second block | `5` `Space` `1` `Space` `3` | Sets both on the second block, slides down, takes the whole tree |
+| Container | `4` `Space` `3` | Sets the tree down |
+
+**Natural limits**
+
+- **It stacks in the nursery, and nobody has said yet that this is allowed.** The official text allows any order, but does not mention stacking there. The simulator allows it, see [reading 9](../competition/rule-interpretations.md). If the answer is no, this robot has to bring one piece at a time, and its whole advantage is gone. **Ask the organisers before you build it.** Roller Tube stacks in the nursery too, but inside its tube, and never sets the stack down there. That is closer to plain collecting. Still, ask about both.
+- **Two exact stops in the nursery.** The base of a cone is 7 mm smaller than a block all around. Come down further beside the middle than that, and the cone hangs over the edge.
+- **A tall load.** A whole tree is 20 cm tall and weighs 8 grams. Drive it like a tray full of glasses, above all in turns.
+- **Only one placement.** Every placement in a container can cost 20 points for each touch. This robot does one for a whole tree instead of three.
 
 ## Roller Tube
 
-| Item | Value |
+The lift carries an upright tube that is open at the bottom. Two soft rollers at its mouth, one in front and one behind, turn against each other and pull pieces in from below. When they stop, they lie under the lowest piece and carry everything above it.
+
+| Part | Value |
 |---|---|
-| Idea | A soft roller at the front pulls blocks into an upright tube; a gate at the bottom releases them over the container |
-| Roller | Core Hex motor |
-| Tube lift | HD Hex motor, 54.83:1 gearbox |
-| Gate and pusher | two servos, the third is a spare |
-| Motors and servos | 4 motors, 2-3 servos: all four motor ports of one Control Hub |
-| Pieces per trip | up to 3 |
-| Prediction | fastest to collect blocks, but it can knock cones over and the order in the tube is fixed |
+| Tube | Eight posts, 82 mm wide inside (a block has 76 mm), so the driver sees what is in it. At the bottom the six posts beside the rollers bend outwards and lead a piece in. At the top they lean inwards and hold the tip of the cone in the middle |
+| Rollers | 1 inch soft grip wheels in a row, 40 mm long, driven by one Core Hex motor. They turn by themselves while the tube is down and closed. On the Hard level `R` and `F` turn them in and out |
+| Force | The program limits the motor to 8 N at the edge of a roller. With full power it would press more than 100 N against a jammed piece |
+| Roller arms | Two plates on each roller, 7.5 mm wide, so that they stay clear of the blocks in the tube. A rubber band pulls each arm in with 1.5 N, so it gives way to a piece. A servo opens it, 42.5 mm from the middle: just enough to let a whole tree go |
+
+**Why in front and behind?** Our first version had the rollers left and right. With open arms the hand was 14.9 cm wide, and it hit the first tree or the wall when it set a second one beside it. Turned by a quarter, the same parts are 11 cm wide, and nothing is in their way.
+
+**How it builds a tree**
+
+| Stop | Keys | What happens |
+|---|---|---|
+| Cone | `2` `Space` `3` | Down over the cone, close: the rollers pull it in |
+| Block | `1` `3` | Press down over it |
+| Second block | `1` `3` | Press down over it |
+| Container | `4` `Space` `3` | Down, open, and lift the tube off the tree |
+
+**Natural limits**
+
+- **The cone goes in first.** Pieces come in from below, so what goes in first ends up on top.
+- **It cannot count.** Nothing stops a fourth piece, and the referee takes 300 points for it.
+- **Everything comes out at once.** When the rollers open, the whole load goes.
+- **All four motors are in use.** There is no motor port left for another idea.
 
 ## Shared limits
 
-- Servos run at 5 V from the Control Hub: about 1.1 N.m and 0.165 s per 60 degrees (estimate).
-- The claw's closing force is limited so it does not dent foam: at most about 3 N per finger.
-- Everything together may draw at most 20 A for long; the fuse is simulated as a warning, then a short power loss.
-
-Each robot gets its exact shapes and joint positions when its phase is built, and this page is updated with the measured results.
+- Two trees fit into one container, 5.5 cm left and right of its middle. All three robots build the second one in our tests without knocking over the first. So do not put the first tree in the middle.
+- Servos run at 5 V from the Control Hub: about 1.1 N.m, and 0.165 s for 60 degrees (estimate).
+- The battery's fuse allows 20 A for long, and two stalled drive motors already take 17 A. The simulator computes the current, but its fuse never blows. A real one does.
+- Friction, foam and masses are estimates until someone measures the real parts. [The physics notes](../design/physics-notes.md) list every known difference.
