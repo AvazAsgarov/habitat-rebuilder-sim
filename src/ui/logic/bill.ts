@@ -1,6 +1,7 @@
 /** How a score came together, as a bill: one line per rule. */
 import type { RuleEvent, TeamScore } from '../../rules/types';
 import { RULES, type RuleId, type RuleInfo } from '../../spec/rules';
+import { formatInstant } from './format';
 
 export interface BillLine {
   readonly rule: RuleInfo;
@@ -48,6 +49,25 @@ export const penaltiesOf = ({ endPenalties, playPenalties }: TeamScore): number 
 
 export const sumOf = (lines: readonly BillLine[]): number =>
   lines.reduce((sum, line) => sum + line.sum, 0);
+
+export interface BillRow {
+  readonly rule: RuleInfo;
+  /** One entry for each bill, null where the rule does not appear. */
+  readonly lines: readonly (BillLine | null)[];
+}
+
+/** The same part of several bills next to each other, one row per rule in the order of the rules. */
+export const rowsOf = (parts: readonly (readonly BillLine[])[]): BillRow[] =>
+  Object.values(RULES).flatMap((rule) => {
+    const lines = parts.map((part) => part.find((line) => line.rule.id === rule.id) ?? null);
+    return lines.some((line) => line !== null) ? [{ rule, lines }] : [];
+  });
+
+/** "10 times, first at 2:44. " on the clock that the player saw; without one it is the time played. */
+export function whenOf({ count, times }: BillLine, matchSeconds: number | null): string {
+  const first = formatInstant(times[0]!, matchSeconds);
+  return count === 1 ? `Once, ${first}. ` : `${count} times, first ${first}. `;
+}
 
 /** One line per rule, in the order of the rule list. */
 function toLines(events: readonly RuleEvent[]): BillLine[] {

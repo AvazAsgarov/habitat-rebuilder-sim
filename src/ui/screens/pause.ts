@@ -48,21 +48,22 @@ export function createPause(actions: UiActions): PauseScreen {
 
   const resume = mainButton('Continue');
   resume.addEventListener('click', () => actions.resume());
-  const option = (label: string, text: string, act: () => void): HTMLElement => {
+  const option = (label: string, note: string | Node, act: () => void): HTMLElement => {
     const button = el(
       'button',
       { type: 'button', class: 'button button-row' },
       el('strong', {}, label),
-      el('span', {}, text),
+      el('span', {}, note),
     );
     button.addEventListener('click', act);
     return button;
   };
+  const ending = document.createTextNode('');
   const menu = el(
     'div',
     { class: 'menu' },
     resume,
-    option('End and count the score', 'Saved in your results', () => actions.finish()),
+    option('End and count the score', ending, () => actions.finish()),
     option('Start again', 'This match is not saved', () => actions.restart()),
     option('Leave', 'This match is not saved', () => actions.quit()),
   );
@@ -112,6 +113,7 @@ export function createPause(actions: UiActions): PauseScreen {
         ` with ${LEVEL_NAMES[settings.level]} help. ${mode?.title ?? ''}${against}.`,
       );
       pages.offer(DUEL_PAGE, against !== '');
+      ending.data = against && left ? 'Then nobody wins' : 'Saved in your results';
       facts.replaceChildren(
         ...[
           left === null ? null : el('span', {}, el('strong', {}, formatClock(left)), ' left'),

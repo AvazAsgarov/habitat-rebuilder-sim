@@ -28,7 +28,6 @@ export interface UiActions {
   clearResults(): void;
 }
 
-/** Menus and match display as plain HTML over the canvas. */
 /** What the result screen needs besides the match itself. */
 export interface AboutResult {
   /** The best score before this match. */
@@ -38,6 +37,7 @@ export interface AboutResult {
   readonly settings: Settings;
 }
 
+/** Menus and match display as plain HTML over the canvas. */
 export interface GameUi {
   showHome(settings: Settings, results: readonly SavedResult[]): void;
   showLoading(): void;

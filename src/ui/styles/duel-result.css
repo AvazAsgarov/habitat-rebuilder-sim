@@ -53,6 +53,10 @@
   clip-path: var(--torn);
 }
 
+.finals + .next-step {
+  margin-top: 1.1rem;
+}
+
 .finals + .compare {
   margin-top: 0.8rem;
 }
@@ -68,45 +72,42 @@
   font-size: 1.375rem;
 }
 
-/* Both bills: what it was for, then a column for each team */
-.duel-bill :is(.duel-heads, h2, .bill-line, .sum) {
-  display: grid;
-  grid-template-columns: 1fr 7.25rem 7.25rem;
-  gap: 0 0.5rem;
+/* Both bills */
+.bill.is-duel :is(td, thead th):not(:first-child) {
+  width: 7.5rem;
 }
 
-.duel-heads b {
+.bill thead > tr > * {
+  padding-bottom: 0.6rem;
+  border-top: 0;
+  text-align: right;
+}
+
+.bill thead th {
+  padding-left: 0.5rem;
+}
+
+.bill thead span {
+  display: block;
   padding: 0.1rem 0.5rem 0.2rem;
   background: var(--blue);
   color: #fff;
-  text-align: right;
   clip-path: var(--torn);
 }
 
-.duel-heads b:last-child {
+.bill thead th:last-child span {
   background: var(--red);
 }
 
-.duel-heads {
-  margin-bottom: 0.6rem;
-}
-
-.duel-bill .bill-cell {
-  display: flex;
-  align-items: baseline;
-  justify-content: flex-end;
-  gap: 0.6rem;
-}
-
-.duel-bill .bill-cell .bill-sum {
-  min-width: 2.4rem;
-}
-
-.duel-bill .is-none {
+.bill .is-none {
   color: var(--ink-soft);
-  font-weight: 600;
 }
 
-.duel-bill .sum strong {
-  text-align: right;
+/* Right below the headline */
+.result-warning {
+  margin-top: 0.3rem;
+  color: var(--red-text);
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.3;
 }
