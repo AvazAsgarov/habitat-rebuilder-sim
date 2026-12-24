@@ -59,6 +59,10 @@ A fourth cause was real and not the engine's: one stiff finger cannot hold two b
 | Containers are 4.9 in deep and the bumper is 245 x 50 mm; the official text says 4.75 in and 10 x 2 in | These are the sizes of the products that the official page links to | The container rim is 4 mm higher, the bumper 9 mm narrower and 1 mm lower than in the text |
 | Foam does not dent | Too costly to simulate | The claw's force is limited instead |
 | No other air drag | Small at these speeds | Falling and thrown pieces behave slightly too lively |
+| A contact that would push a piece through the thing it touches is left out for one step | About once in 100,000 contacts the engine takes the opposite direction. Of 2160 cones that fell over, 4 went through the mat | None that a player can see. Now it is 0 of 9360 |
+| A piece that gets out of the field is put back at the nearest free place. A fallen cone stays fallen | Nobody can fetch it during a match | Rare. The simulator counts how often it happens |
+| No fuse, no weak battery, no drag in chain and axles | Their values are not known for this kit | A real robot is a little slower, and long pushing can blow its fuse |
+| A parked lift trembles by 0.3 degrees | The bars that follow it overshoot a little in every step | Tree Lifter and Roller Tube creep by 5 to 35 mm in a minute. To be fixed |
 
 ## Measured in the finished simulator
 
@@ -67,6 +71,7 @@ A fourth cause was real and not the engine's: one stiff finger cannot hold two b
 | Trees with the exact pieces (2.0 g block, 4.2 g cone with a rounded tip) | 10 of 10 stand for 10 s |
 | Bumper, both directions, full and half speed, empty and with the full load, all robots | always crosses; the frame stays at least 9 mm clear, and nothing falls out |
 | Two to four minutes of random full-power driving among 36 pieces with each robot | nothing leaves the field, nothing sinks into the mat |
+| 24 more games like that, 40 s each | nothing leaves the field. In one of them Roller Tube pressed a piece 4 mm into the mat for 0.3 s |
 | Slip of a held piece in ten seconds of spinning at full power | about 2 mm at most, block or cone, all robots |
 | Full load through three fast turns, 20 trips with different directions and small errors in aiming | Tree Lifter and Roller Tube keep it in 20 of 20 |
 | Second tree next to a finished one, aimed up to 10 mm off | Roller Tube: 14 of 14 stand, and nothing touches a wall |

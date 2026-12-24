@@ -10,6 +10,8 @@ const SETUP: WorldSetup = {
   robots: [{ team: 'blue', robotId: ROBOT, pose: { x: -1.05, z: 0.9, heading: 0 } }],
 };
 
+const WILD_POSES = ['pickup-block', 'pickup-cone', 'carry', 'place-1', 'place-cone'] as const;
+
 /** Drives into the pieces, grabs, turns and lets go, always the same way. */
 function command(tick: number): RobotCommand {
   const phase = Math.floor(tick / 60) % 6;
@@ -103,6 +105,40 @@ test('frame writes the same places into the arrays it gets', async () => {
   const { position, rotation } = world.observe().pieces[3]!;
   expect([...frame.pieces.slice(21, 28)]).toEqual([...position, ...rotation]);
   world.dispose();
+});
+
+test('after a restore the contacts come in the same order', async () => {
+  const setup: WorldSetup = {
+    pieces: fillNursery(createRandom(0)),
+    robots: [
+      { team: 'blue', robotId: 'class-bot-plus', pose: { x: -0.55, z: 0.5, heading: 0 } },
+      { team: 'red', robotId: 'tree-lifter', pose: { x: 0.55, z: 0.6, heading: Math.PI } },
+    ],
+  };
+  const [plain, restored] = [await PhysicsWorld.create(setup), await PhysicsWorld.create(setup)];
+  const random = createRandom(100);
+  const wild = (): RobotCommand => ({
+    ...IDLE,
+    forward: random() * 2 - 1,
+    turn: random() * 2 - 1,
+    grip: random() < 0.5,
+    pose: random() < 0.5 ? WILD_POSES[Math.floor(random() * WILD_POSES.length)]! : null,
+  });
+  const script: Parameters<PhysicsWorld['step']>[0][] = [];
+  while (script.length < 600) script.push(...Array(40).fill({ blue: wild(), red: wild() }));
+  for (let tick = 0; tick < 480; tick++) {
+    if (tick % 50 === 25) {
+      const saved = restored.save();
+      for (let i = 0; i < 40; i++) restored.step(script[tick + i]!);
+      restored.restore(saved);
+      saved.release();
+    }
+    plain.step(script[tick]!);
+    restored.step(script[tick]!);
+    expect(restored.observe().contacts, `step ${tick}`).toEqual(plain.observe().contacts);
+  }
+  plain.dispose();
+  restored.dispose();
 });
 
 test('the state shows what the drive motors are ordered to do, and nothing once they brake', async () => {
