@@ -370,15 +370,19 @@ describe('P-HIT', () => {
       const rolls = meeting(0.5, -0.5, true, { red: 0 });
       expect(teams(drives, [0.45, rolls])).toEqual([]);
       expect(teams(drives, [0.7, rolls])).toEqual(['blue']);
-      const turns = (yawRate: number) =>
+      const turns = (yawRate: number, turn: number) =>
         meeting(0.5, 0, true).robot('red', 80, 110, {
           heading: 90,
           velocity: [0.3, 0, 0],
           yawRate,
-          drive: { turn: 1 },
+          drive: { turn },
         });
-      expect(teams([1, turns(2)])).toEqual([]);
-      expect(teams([1, turns(0.2)])).toEqual(['blue']);
+      expect(teams([1, turns(2, 1)])).toEqual([]);
+      expect(teams([1, turns(-2, -1)])).toEqual([]);
+      // Too slow a turn for that much movement, or a turn that it did not order.
+      expect(teams([1, turns(0.2, 1)])).toEqual(['blue']);
+      expect(teams([1, turns(2, 0)])).toEqual(['blue']);
+      expect(teams([1, turns(2, -1)])).toEqual(['blue']);
     });
 
     test('driving against a robot that does not move, or only trembles, is not pushing', () => {
