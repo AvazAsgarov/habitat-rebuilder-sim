@@ -58,7 +58,12 @@ test('a drag turns the picture and keeps the robot; plate and arrow keys change 
   await expect(chosen(page, 'Roller Tube')).toBeChecked();
   await page.keyboard.press('ArrowRight');
   await expect(chosen(page, 'Class Bot Plus')).toBeChecked();
-  await page.locator('.picker label', { hasText: 'Roller Tube' }).click();
+  await page.locator('.picker label', { hasText: 'Tree Lifter' }).click();
+  // The focus goes along with the arrows, or Space would switch back.
+  await page.keyboard.press('ArrowRight');
+  await expect(chosen(page, 'Roller Tube')).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(chosen(page, 'Roller Tube')).toBeChecked();
 
   await page.getByRole('button', { name: 'Robot', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Roller Tube' })).toBeVisible();

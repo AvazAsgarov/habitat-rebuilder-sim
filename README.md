@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://avazasgarov.github.io/habitat-rebuilder-sim/"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/trailer.jpg"><img src="docs/media/trailer.webp" alt="A robot takes a cone and two blocks, climbs over the yellow bumper and sets a tree into a blue container" width="100%"></picture></a>
+  <a href="https://avazasgarov.github.io/habitat-rebuilder-sim/films/trailer.mp4"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/trailer.jpg"><img src="docs/media/trailer.webp" alt="Trailer: a match against the bot begins. Roller Tube takes a cone and two blocks, climbs over the yellow bumper and sets a tree into a blue container" width="100%"></picture></a>
 </p>
 
 <h1 align="center">Habitat Rebuilder Simulator</h1>
@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://avazasgarov.github.io/habitat-rebuilder-sim/"><b>Play now in your browser</b></a> &nbsp;·&nbsp; <a href="docs/README.md">Read the documents</a>
+  <a href="https://avazasgarov.github.io/habitat-rebuilder-sim/"><b>Play now in your browser</b></a> &nbsp;·&nbsp; <a href="https://avazasgarov.github.io/habitat-rebuilder-sim/films/trailer.mp4">Watch the trailer</a> &nbsp;·&nbsp; <a href="docs/README.md">Read the documents</a>
 </p>
 
 <p align="center">
@@ -30,13 +30,13 @@ You need a laptop with a keyboard. There is nothing to install, no account, and 
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/duel.jpg"><img src="docs/media/duel.webp" alt="Two robots set their first trees into the blue and the red containers. The score above counts 140 points for each" width="100%"></picture>
 
-The bot drives a real robot with the same keys as you. It comes in three levels: Rookie stops to think, Champion does not. You can also play alone against your best score, or practise without a clock.
+The bot has the same robots, keys and rules as you. It comes in three levels: Rookie stops to think, Champion does not. After the match you read what decided it and the one thing to try next. You can also play alone against your best score, or practise without a clock.
 
 ### Learn the penalties before they cost you a match
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/penalty.jpg"><img src="docs/media/penalty.webp" alt="The blue robot runs into the red one. A red card says: minus 100, hitting the opponent, your robot ran into the other robot or pushed it away" width="100%"></picture>
 
-The referee knows all the rules and says at once what you lost and why. Here the blue robot hurries through the shared area and runs into the bot: 100 points gone.
+The referee says at once what you lost and why. Here the blue robot hurries through the shared area and runs into the bot: 100 points gone.
 
 ### Look at everything from anywhere
 
@@ -62,14 +62,14 @@ All three have the same wheels and motors and only parts from a real kit. In the
 
 | Measured | Class Bot Plus | Tree Lifter | Roller Tube |
 | --- | --- | --- | --- |
-| Points, exact driver | **563** (510 to 600) | **868** (390 to 1120) | **1015** (980 to 1120) |
-| Trees, exact driver | 4 | 7 | 7.3 |
-| Points, learner | **420** (420 to 420) | **555** (410 to 700) | **700** (700 to 700) |
-| Trees, learner | 3 | 4.5 | 5 |
-| Seconds for one tree | 41 | 23 | 23 |
-| Trips for one tree | 3.1 | 1 | 1 |
-| Claw and arm keys for one tree | 18 | 17 | 10 |
-| How far the hand may miss a piece | 18 mm | 16 mm | 15 mm |
+| Points, exact driver | **568** (560 to 570) | **1120** (1120 to 1120) | **805** (280 to 980) |
+| Trees, exact driver | 4 | 8 | 5.8 |
+| Points, learner | **420** (420 to 420) | **700** (700 to 700) | **630** (560 to 700) |
+| Trees, learner | 3 | 5 | 4.5 |
+| Seconds for one tree | 41 | 21 | 24 |
+| Trips for one tree | 3 | 1 | 1 |
+| Claw and arm keys for one tree | 19 | 16 | 10 |
+| How far the hand may miss a piece | 18 mm | 18 mm | 15 mm |
 
 <!-- measured:end -->
 
@@ -79,20 +79,20 @@ All three have the same wheels and motors and only parts from a real kit. In the
 
 <a href="https://avazasgarov.github.io/habitat-rebuilder-sim/films/first-tree.mp4"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/first-tree.jpg"><img src="docs/media/first-tree.webp" alt="Tutorial: Class Bot Plus builds a tree, and the pressed keys light up below" width="100%"></picture></a>
 
-With Class Bot Plus on Easy, which drives calmly, keeps you straight and moves the arm to ready positions. `W` `A` `S` `D` drive, `Space` grips and lets go.
+Click the picture and watch it once. Then do the same with Class Bot Plus on Easy: the robot drives calmly, keeps you straight and moves the arm to ready positions. `W` `A` `S` `D` drive, `Space` grips and lets go.
 
 1. Put the ring under the claw on a block. Press `1`, `Space`, `3`: down, grip, up.
 2. Cross the bumper and stop with the ring in a container. Press `4`, `Space`, `3`.
 3. Bring a second block, but set it down with `5`.
 4. Bring a cone: take it with `2`, set it down with `6`.
 
-`Shift` drives slowly, `T` rescues a stuck robot for 50 points, and `H` shows all keys of your robot.
+`Shift` drives slowly, `T` rescues a stuck robot for 50 points, and `H` shows all keys of your robot. Too slow for you? Calm, normal and full speed are in the settings.
 
 ## How true is it?
 
 | | Where it comes from |
 |---|---|
-| Sizes, points, penalties | [The official documents of 2027](docs/competition/rules.md). Where they leave a question open, [our reading](docs/competition/rule-interpretations.md) is written down. One example: a tree brings 140 points by the rules and 90 by the poster, so there is a setting for both |
+| Sizes, points, penalties | [The official documents of 2027](docs/competition/rules.md). Where they leave a question open, [our reading](docs/competition/rule-interpretations.md) is written down. One example: as we read the rules a tree brings 140 points, but the poster says 90, so there is a setting for both |
 | Motors | The data of the maker: the faster one turns, the less force it has left |
 | Bumper | Measured on a photo. A robot with a low frame gets stuck on it |
 | Grip of wheels, foam and fingers | Estimated. Nothing is glued to the claw, friction holds a piece |

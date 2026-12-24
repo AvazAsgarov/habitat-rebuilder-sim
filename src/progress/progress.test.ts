@@ -33,6 +33,7 @@ const match = (total: number, change: Partial<FinishedMatch> = {}): FinishedMatc
   modeId: 'solo-match',
   robotId: 'class-bot-plus',
   level: 'easy',
+  pace: 'calm',
   treeValue: 140,
   seconds: 180,
   score: { total, earned: total + 70, endPenalties: -20, playPenalties: -50, trees: 1 },
@@ -139,14 +140,20 @@ describe('a hint is shown until the player has used it', () => {
 });
 
 describe('results', () => {
-  test('remember the speed, and those from before there was one are kept', () => {
-    saveResult(match(100, { pace: 'full' }));
-    expect(loadResults()[0]!.pace).toBe('full');
-    saveResult(match(200));
-    expect(loadResults().map(({ total, pace }) => [total, pace])).toEqual([
-      [200, undefined],
+  test('results from before there were speeds load, and count as played at full speed', () => {
+    saveResult(match(100));
+    editStored((stored) => delete (stored.data as Record<string, unknown>[])[0]!.pace);
+    const results = saveResult(match(50));
+    expect(results.map(({ total, pace }) => [total, pace])).toEqual([
+      [50, 'calm'],
       [100, 'full'],
     ]);
+  });
+
+  test('the best score counts whatever the speed was, and says it', () => {
+    saveResult(match(700, { pace: 'full' }));
+    const results = saveResult(match(300));
+    expect(bestResult(results, results[0]!)).toMatchObject({ total: 700, pace: 'full' });
   });
 
   test('a finished match is kept, newest first', () => {
@@ -159,6 +166,7 @@ describe('results', () => {
       modeId: 'solo-match',
       robotId: 'class-bot-plus',
       level: 'easy',
+      pace: 'calm',
       treeValue: 140,
       seconds: 180,
       total: 100,
@@ -181,7 +189,7 @@ describe('results', () => {
       '"robotId":"class-bot-plus","level":"easy","treeValue":140,"seconds":180,"total":-20,' +
       '"earned":130,"penalties":-150,"trees":0}]}';
     storage.setItem('habitat-rebuilder:results', old);
-    expect(loadResults()).toMatchObject([{ total: -20, earned: 130 }]);
+    expect(loadResults()).toMatchObject([{ total: -20, earned: 130, pace: 'full' }]);
     expect(loadResults()[0]).not.toHaveProperty('opponent');
     expect(saveResult(match(50))).toHaveLength(2);
   });

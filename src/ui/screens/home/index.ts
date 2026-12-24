@@ -81,6 +81,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
       element.dataset.page = page ?? 'front';
       front.element.hidden = page !== null;
       drawer.element.hidden = page === null;
+      resultList.stopAsking();
     },
   );
   const link = (page: string, label: string): HTMLElement => {

@@ -2,7 +2,6 @@
 import { clamp, type Vec3 } from '../../../src/shared/math';
 import { linear, move, smooth, track, type Shot } from './camera';
 import { LIFT } from '../../../src/robots/lift';
-import { MATCH_SECONDS } from '../../../src/spec/rules';
 import { IDLE_SPOT } from '../../../src/render/idle';
 import { beside, type Seen } from './cues';
 import type { Game } from './play';
@@ -16,21 +15,35 @@ const DUEL: Game = {
   seed: 3,
   foe: { robot: 'roller-tube', skill: 'champion' },
 };
-/** The player takes time between the trees, and the last one decides the match. */
-const CLOSE: Game = {
-  robot: 'tree-lifter',
+/**
+ * The match of the trailer, from the start to the result. The player takes time between the trees,
+ * and the last one decides.
+ */
+const MATCH: Game = {
+  robot: 'roller-tube',
   seed: 3,
-  trees: 5,
-  isLateWin: true,
-  foe: { robot: 'roller-tube', skill: 'regular' },
+  trees: 6,
+  seek: 'late win',
+  foe: { robot: 'tree-lifter', skill: 'regular' },
+};
+/** A first tree at the speed that the simulator suggests to beginners. */
+const LESSON: Game = {
+  robot: 'class-bot-plus',
+  seed: 2,
+  pace: 'calm',
+  skill: 'teacher',
+  isPractice: true,
+  seek: 'quick tree',
 };
 /** Somebody hurries through the nursery and does not look where the bot stands. */
 const CRASH: Game = {
-  ...DUEL,
+  robot: 'roller-tube',
+  seed: 3,
+  foe: { robot: 'tree-lifter', skill: 'champion' },
   keys: [
     [0.2, 0.72, 'forward'],
     [0.72, 1.38, 'right'],
-    [1.38, 3.6, 'forward'],
+    [1.38, 3.42, 'forward'],
   ],
 };
 
@@ -88,9 +101,50 @@ const building = (game: Game): Take => ({
 });
 
 export const SCENES: Readonly<Record<string, Take>> = {
+  // The trailer, in the order of its match: so the stage plays the match only once
+  /** The three robots of the menu. The camera flies once round, and the next one stands there. */
+  robots: {
+    game: {
+      show: [
+        [0, 'class-bot-plus'],
+        [1.15, 'tree-lifter'],
+        [2.25, 'roller-tube'],
+      ],
+    },
+    from: 1.2,
+    seconds: 3.4,
+    exposures: 24,
+    camera: (t) => {
+      const round = (middle: number): number => smooth(clamp((t - middle) / 0.56 + 0.5, 0, 1));
+      const angle = 0.55 + 0.32 * t + 2 * Math.PI * (round(1.15) + round(2.25));
+      const near = 1.02 - 0.05 * t;
+      return {
+        eye: inShow([Math.cos(angle) * near, 0.3, Math.sin(angle) * near]),
+        at: inShow([0.05, 0.2, 0]),
+        fov: 36,
+        lens: 0.004,
+      };
+    },
+  },
+  /** The last moment of the countdown, then both robots drive off. */
+  start: {
+    game: MATCH,
+    from: -0.8,
+    seconds: 2.2,
+    // A bot looks round for a second before it drives.
+    speed: (t) => 1 + 1.4 * smooth(clamp((t - 0.9) / 0.4, 0, 1)),
+    labels: false,
+    display: true,
+    css: ONLY_NEWS,
+    camera: move(
+      { eye: [0, 0.72, 3.45], at: [0, 0.16, 0.4], fov: 52 },
+      { eye: [0, 0.52, 2.95], at: [0, 0.16, 0.2], fov: 52 },
+      ...([0, 2.2, linear] as const),
+    ),
+  },
   /** Roller Tube comes in at speed and its tube goes down over the first cone. */
   cone: {
-    game: TUBE,
+    game: MATCH,
     from: { key: 'grip', plus: -1.75 },
     seconds: 2.4,
     exposures: 24,
@@ -103,7 +157,7 @@ export const SCENES: Readonly<Record<string, Take>> = {
   },
   /** The same cone from inside the tube. */
   'cone-inside': {
-    game: TUBE,
+    game: MATCH,
     from: { key: 'pose:pickup-cone', plus: 0.2 },
     seconds: 1.3,
     near: 0.018,
@@ -114,7 +168,7 @@ export const SCENES: Readonly<Record<string, Take>> = {
     }),
   },
   'block-one': {
-    game: TUBE,
+    game: MATCH,
     from: { key: 'pose:pickup-block', plus: 0.25 },
     seconds: 1.2,
     camera: (t, _, mark) =>
@@ -126,7 +180,7 @@ export const SCENES: Readonly<Record<string, Take>> = {
   },
   /** The second block: the tube takes it, then lifts a whole tree. */
   'block-two': {
-    game: TUBE,
+    game: MATCH,
     from: { key: 'pose:pickup-block', nth: 2, plus: 0.45 },
     seconds: 1.4,
     speed: () => 1.5,
@@ -139,7 +193,7 @@ export const SCENES: Readonly<Record<string, Take>> = {
   },
   /** Slow motion beside the bumper: wheels climb, the load shakes. */
   bumper: {
-    game: TUBE,
+    game: MATCH,
     from: { place: 'bumper', plus: -0.4 },
     seconds: 2.5,
     speed: () => 0.34,
@@ -153,7 +207,7 @@ export const SCENES: Readonly<Record<string, Take>> = {
   },
   /** The tube goes up and the tree stands in its container. */
   tree: {
-    game: TUBE,
+    game: MATCH,
     from: { rule: 'S-TREE', plus: -0.55 },
     seconds: 2.4,
     camera: (t, _, mark) => {
@@ -163,62 +217,12 @@ export const SCENES: Readonly<Record<string, Take>> = {
       return move(from, to, 0, 2.4)(t);
     },
   },
-  'robot-class-bot': {
-    game: CLASS_BOT,
-    from: { key: 'pose:place-2', plus: -0.35 },
-    seconds: 1.5,
-    speed: () => 1.1,
-    labels: false,
-    camera: (t, _, mark) =>
-      move(
-        near(mark, [0.66, 0.26, -0.22], [0, 0.2, -0.14], { fov: 42, lens: 0.003 }),
-        near(mark, [0.72, 0.26, -0.04], [0, 0.2, -0.14], { fov: 42, lens: 0.003 }),
-        ...([0, 1.5, linear] as const),
-      )(t),
-  },
-  'robot-lifter': {
-    game: LIFTER,
-    from: { key: 'pose:place-cone', plus: -0.1 },
-    seconds: 1.5,
-    speed: () => 1.1,
-    labels: false,
-    camera: (t, _, mark) =>
-      move(
-        at(mark, [0.34, 0.1, -0.52], [-0.14, 0.17, 0], { fov: 42, lens: 0.003 }),
-        at(mark, [0.44, 0.1, -0.42], [-0.12, 0.17, 0], { fov: 42, lens: 0.003 }),
-        ...([0, 1.5, linear] as const),
-      )(t),
-  },
-  'robot-tube': {
-    game: TUBE,
-    from: { key: 'pose:carry', nth: 4, plus: 1.7 },
-    seconds: 1.5,
-    labels: false,
-    camera: (t, seen) =>
-      move(
-        near(seen, [0.66, 0.12, -0.66], [0, 0.23, 0], { fov: 42, lens: 0.003 }),
-        near(seen, [0.78, 0.12, -0.52], [0, 0.23, 0], { fov: 42, lens: 0.003 }),
-        ...([0, 1.5, linear] as const),
-      )(t),
-  },
-  /** Both robots pass the camera, left and right, on the way to the containers. */
-  passing: {
-    game: DUEL,
-    from: { place: 'bumper', plus: -0.9 },
-    seconds: 1.9,
-    labels: false,
-    camera: move(
-      { eye: [0, 0.2, 1.62], at: [0, 0.2, -0.6], fov: 54 },
-      { eye: [0, 0.2, 1.3], at: [0, 0.2, -0.9], fov: 54 },
-      ...([0, 1.9, linear] as const),
-    ),
-  },
   /** A whole match in fast motion. The camera comes down to the containers that fill up. */
   match: {
-    game: CLOSE,
-    from: 20,
+    game: MATCH,
+    from: 24,
     seconds: 2.2,
-    speed: () => 58,
+    speed: () => 57,
     exposures: 12,
     shutter: 0.35,
     labels: false,
@@ -227,9 +231,51 @@ export const SCENES: Readonly<Record<string, Take>> = {
     css: `${ONLY_NEWS} .banner { visibility: hidden }`,
     camera: move(
       { eye: [0, 2, 2.4], at: [0, 0, -0.4], fov: 42 },
-      { eye: [0, 1.45, 1.1], at: [0, 0, -1], fov: 44 },
+      { eye: [0, 1, 0.8], at: [0, 0.26, -1.6], fov: 44 },
       ...([0, 2.2, linear] as const),
     ),
+  },
+  /** The last tree lands and wins the match, a few seconds before the end. */
+  finish: {
+    game: MATCH,
+    from: { rule: 'S-TREE', nth: -1, plus: -0.9 },
+    seconds: 2.6,
+    exposures: 24,
+    display: true,
+    css: ONLY_NEWS,
+    camera: (t, _, mark) => {
+      const lens = { fov: 40, focus: mark.tool, lens: 0.003 };
+      const from = by(mark, [0.62, 0.36, 0.42], [-0.02, 0.16, 0.08], lens);
+      const to = by(mark, [0.55, 0.34, 0.36], [-0.02, 0.12, 0.08], lens);
+      return move(from, to, 0, 2.6)(t);
+    },
+  },
+  /** The tree that won, from near. The name of the simulator lies over it. */
+  closing: {
+    game: MATCH,
+    from: { rule: 'S-TREE', nth: -1, plus: 1.8 },
+    seconds: 3,
+    // So near and so out of focus, fewer exposures would show as double edges.
+    exposures: 32,
+    labels: false,
+    camera: (t, _, mark) => {
+      const lens = { fov: 40, focus: mark.tool, lens: 0.006 };
+      const from = by(mark, [0.52, 0.34, 0.34], [-0.03, 0.1, 0.06], lens);
+      const to = by(mark, [0.41, 0.31, 0.27], [-0.03, 0.09, 0.05], lens);
+      return move(from, to, 0, 3, linear)(t);
+    },
+  },
+  /** The clock is at zero. The points are counted, and the camera walks to the last tree. */
+  result: {
+    game: MATCH,
+    from: { moment: 'end', plus: -0.25 },
+    seconds: 3.4,
+    display: true,
+    labels: false,
+    // A film leaves time for the winner and the points, and for nothing else.
+    css: `${ONLY_NEWS} .result :is(.menu, .played-with, .next-step, .not-saved), .banner {
+      visibility: hidden }`,
+    camera: [],
   },
   /** A robot runs into the bot and the display says what that costs and why. */
   penalty: {
@@ -240,34 +286,10 @@ export const SCENES: Readonly<Record<string, Take>> = {
     css: ONLY_NEWS,
     camera: (t, _, mark) =>
       move(
-        near(mark, [0.02, 0.27, 1], [0.24, 0.2, 0], { fov: 52, lens: 0.003 }),
-        near(mark, [0.16, 0.26, 0.98], [0.44, 0.2, 0], { fov: 52, lens: 0.003 }),
+        near(mark, [0.06, 0.27, 0.78], [0.26, 0.2, 0], { fov: 58, lens: 0.003 }),
+        near(mark, [0.2, 0.26, 0.76], [0.4, 0.2, 0], { fov: 58, lens: 0.003 }),
         ...([0, 2.6] as const),
       )(t),
-  },
-  /** The last tree lands, wins the match, and the camera stays with it. */
-  finish: {
-    game: CLOSE,
-    from: { rule: 'S-TREE', nth: -1, plus: -0.8 },
-    seconds: 5.4,
-    // So near and so out of focus, fewer exposures would show as double edges.
-    exposures: 32,
-    // Real time while the tree lands; then the clock runs down, and ends when the camera is near.
-    speed: (t, { time }) => {
-      const faster = (MATCH_SECONDS - time) / 1.5 - 1;
-      return 1 + faster * smooth(clamp((t - 1.3) / 0.4, 0, 1));
-    },
-    display: true,
-    css: ONLY_NEWS,
-    camera: (t, _, mark) => {
-      const lens = { fov: 40, focus: mark.tool };
-      return track([
-        [0, by(mark, [0.62, 0.36, 0.42], [-0.02, 0.16, 0.08], { ...lens, lens: 0.003 })],
-        [1.3, by(mark, [0.59, 0.35, 0.39], [-0.02, 0.14, 0.08], { ...lens, lens: 0.003 })],
-        [3, by(mark, [0.52, 0.34, 0.34], [-0.03, 0.1, 0.06], { ...lens, lens: 0.006 })],
-        [5.4, by(mark, [0.41, 0.31, 0.27], [-0.03, 0.09, 0.05], { ...lens, lens: 0.006 })],
-      ])(t);
-    },
   },
 
   // Loops for the README
@@ -278,14 +300,14 @@ export const SCENES: Readonly<Record<string, Take>> = {
   duel: {
     game: DUEL,
     from: { rule: 'S-TREE', plus: -2.6 },
-    seconds: 4.6,
+    seconds: 5.4,
     exposures: 12,
     display: true,
     css: ONLY_NEWS,
     camera: move(
-      { eye: [0, 0.44, 0.52], at: [0, 0.2, -1.4], fov: 45 },
-      { eye: [0, 0.42, 0.36], at: [0, 0.2, -1.4], fov: 45 },
-      ...([0, 4.6, linear] as const),
+      { eye: [0, 0.44, 0.72], at: [0, 0.17, -1.4], fov: 50 },
+      { eye: [0, 0.42, 0.55], at: [0, 0.17, -1.4], fov: 50 },
+      ...([0, 5.4, linear] as const),
     ),
   },
   /** The cameras of the player, changed with C. */
@@ -305,7 +327,7 @@ export const SCENES: Readonly<Record<string, Take>> = {
   },
   /** A robot in the hall, turned and looked at from near, down to the teeth of its gears. */
   gears: {
-    game: { show: 'roller-tube' },
+    game: { show: [[0, 'roller-tube']] },
     from: 1,
     seconds: 6,
     speed: () => 0,
@@ -332,11 +354,21 @@ export const SCENES: Readonly<Record<string, Take>> = {
     },
   },
 
+  /** What somebody sees who opens the page for the first time. */
+  menu: {
+    game: { show: [[0, 'class-bot-plus']] },
+    from: 0,
+    seconds: 3,
+    exposures: 6,
+    display: true,
+    css: ':root { font-size: 25px }',
+    camera: [],
+  },
   /** The whole way to a first tree in real time, with the keys. The camera walks along. */
   'first-tree': {
-    game: CLASS_BOT,
-    from: 0.4,
-    seconds: 38,
+    game: LESSON,
+    from: 0.1,
+    seconds: { rule: 'S-TREE', plus: 2.6 },
     exposures: 12,
     ring: true,
     keys: true,

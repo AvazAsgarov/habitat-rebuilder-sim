@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { Vec3 } from '../shared/math';
+import { Matrix4, Quaternion, Vector3 } from 'three';
+import { ROBOTS } from '../robots';
+import { partTransforms, posePositions, solidsOf, toolPointIn } from '../robots/placing';
+import type { RobotDefinition } from '../robots/types';
+import { fromAxisAngle, IDENTITY, rotate, sub, type Vec3 } from '../shared/math';
+import { compose } from '../shared/transform';
 import { CONTAINER_SPOTS, START_POSES } from '../spec/field';
 import { Cameraman } from './cameraman';
 import type { CameraPose, Subject } from './cameras';
@@ -17,6 +22,42 @@ const subject = (aspect: number): Subject => ({
     aspect,
   },
 });
+
+/** What of a tree cannot be seen, from 0 to 1, when this robot has just placed it. */
+function hiddenBy(robot: RobotDefinition, [x, , z]: Vec3, camera: Vec3): number {
+  // It looks at the containers, and its claw is above the tree.
+  const rotation = fromAxisAngle([0, 1, 0], Math.PI / 2);
+  const [toolX, , toolZ] = rotate(rotation, toolPointIn(robot, 'place-cone'));
+  const base = { position: [x - toolX, 0, z - toolZ] as Vec3, rotation };
+  const places = partTransforms(robot, posePositions(robot, 'carry'));
+  const solids = robot.parts.flatMap((part) =>
+    solidsOf(part).map(({ shape, at, rotation: turn = IDENTITY }) => {
+      const place = compose(compose(base, places.get(part.id)!), { position: at, rotation: turn });
+      const frame = new Matrix4().compose(
+        new Vector3(...place.position),
+        new Quaternion(...place.rotation),
+        new Vector3(1, 1, 1),
+      );
+      return { shape, inside: frame.invert() };
+    }),
+  );
+  const isIn = ({ shape, inside }: (typeof solids)[number], point: Vector3): boolean => {
+    const p = point.clone().applyMatrix4(inside);
+    if (shape.type === 'cylinder')
+      return Math.abs(p.y) < shape.length / 2 && Math.hypot(p.x, p.z) < shape.radius;
+    return shape.size.every((size, axis) => Math.abs(p.getComponent(axis)) < size / 2);
+  };
+  const heights = [0.08, 0.1, 0.12, 0.14, 0.16, 0.18];
+  const isHidden = heights.filter((height) => {
+    const from = new Vector3(x, height, z);
+    const way = new Vector3(...sub(camera, [x, height, z]));
+    const steps = Math.ceil(way.length() / 0.004);
+    return Array.from({ length: steps }, (_, i) =>
+      from.clone().addScaledVector(way, (i + 1) / steps),
+    ).some((point) => solids.some((solid) => isIn(solid, point)));
+  });
+  return isHidden.length / heights.length;
+}
 
 /** Films from the end of the match on, for one time there and back. */
 function lap(tree: Vec3 | null, left: number, { isCalm = false, aspect = 16 / 9 } = {}) {
@@ -41,6 +82,20 @@ describe('beside the result', () => {
         expect(top.x).toBeGreaterThan(2 * left - 1 + 0.05);
         expect(Math.max(top.x, Math.abs(top.y))).toBeLessThan(0.95);
         expect(touchesWall(pose.position)).toBe(false);
+      }
+    }
+  });
+
+  it.each(ROBOTS)('$name does not stand between the camera and the tree it has placed', (robot) => {
+    for (const tree of TREES) {
+      for (const isCalm of [false, true]) {
+        // The stamp comes after a second; from then on, a picture every other second.
+        const { poses } = lap(tree, 0.37, { isCalm });
+        const seen = poses.slice(60, isCalm ? 61 : undefined).filter((_, i) => i % 60 === 0);
+        for (const { position } of seen) {
+          expect(hiddenBy(robot, tree, position)).toBeLessThan(0.25);
+          expect(Math.sign(position[0] - tree[0])).toBe(-Math.sign(tree[0]));
+        }
       }
     }
   });

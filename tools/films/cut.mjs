@@ -1,6 +1,7 @@
 /**
  * Cuts films out of the takes: puts takes, fonts and look beside the edit and lets HyperFrames render
  * it. Usage: node tools/films/cut.mjs <film>... (all of them without a name)
+ * With LOOK=1.5,8,20 it only takes single pictures at these seconds, to see the words in place.
  */
 import { spawnSync } from 'node:child_process';
 import {
@@ -11,8 +12,9 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  writeFileSync,
 } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 
 const HYPERFRAMES = 'hyperframes@0.10.43';
 const OUT = resolve(process.env.FILMS ?? 'dist-films');
@@ -28,6 +30,13 @@ const env = {
   ...{ HYPERFRAMES_NO_TELEMETRY: '1', DO_NOT_TRACK: '1' },
   ...{ HYPERFRAMES_SKIP_SKILLS: '1', HYPERFRAMES_NO_UPDATE_CHECK: '1' },
 };
+
+/** Some takes last as long as something takes in the match, so the page asks for their length. */
+function secondsOf(take) {
+  const show = ['-show_entries', 'format=duration', '-of', 'csv=p=0'];
+  const file = join(OUT, 'takes', `${take}.mp4`);
+  return Number(spawnSync('ffprobe', ['-v', 'error', ...show, file], { encoding: 'utf8' }).stdout);
+}
 
 const all = readdirSync(join(HERE, 'edit'), { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
@@ -45,17 +54,21 @@ for (const film of names.length ? names : all) {
   for (const font of FONTS) {
     copyFileSync(resolve('node_modules', font), join(assets, 'fonts', font.split('/').pop()));
   }
-  const page = readFileSync(join(work, 'index.html'), 'utf8');
-  for (const [, take] of page.matchAll(/assets\/takes\/([\w-]+\.mp4)/g)) {
+  const file = join(OUT, `${film}.mp4`);
+  const page = readFileSync(join(work, 'index.html'), 'utf8').replace(
+    /"([\d.]+) \+ length of ([\w-]+)"/g,
+    (_, before, take) => `"${(Number(before) + secondsOf(take)).toFixed(3)}"`,
+  );
+  writeFileSync(join(work, 'index.html'), page);
+  for (const [, take] of page.matchAll(/assets\/takes\/([\w-]+\.(?:mp4|js))/g)) {
     linkSync(join(OUT, 'takes', take), join(assets, 'takes', take));
   }
-  const file = join(OUT, `${film}.mp4`);
-  mkdirSync(dirname(file), { recursive: true });
-  const options = process.env.DRAFT ? ['--quality', 'draft'] : ['--crf', '14'];
-  const { status } = spawnSync(
-    'npx',
-    ['--yes', HYPERFRAMES, 'render', '--fps', '60', ...options, '--workers', '1', '--output', file],
-    { cwd: work, env, stdio: 'inherit', shell: process.platform === 'win32' },
-  );
+  const { LOOK } = process.env;
+  const order = LOOK
+    ? ['snapshot', '--at', LOOK, '--no-end', '--output', join(OUT, 'looks', film)]
+    : ['render', '--fps', '60', '--crf', '14', '--workers', '1', '--output', file];
+  const { status } = spawnSync('npx', ['--yes', HYPERFRAMES, ...order], {
+    ...{ cwd: work, env, stdio: 'inherit', shell: process.platform === 'win32' },
+  });
   if (status !== 0) throw new Error(`${film} was not cut`);
 }

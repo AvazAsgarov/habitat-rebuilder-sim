@@ -1,14 +1,16 @@
 import type { Locator, Page } from '@playwright/test';
 import type { MatchResult, Moment, SessionStatus } from '../../src/modes/types';
+import type { SavedResult } from '../../src/progress/types';
 import { ROBOTS } from '../../src/robots';
 import measured from '../../src/robots/measured.json' with { type: 'json' };
 import type { Team } from '../../src/spec/field';
 import { event, side, trees, type Counts } from '../../src/ui/logic/testing';
 import { makeUp, type MadeUp } from './made-up';
 import { expect, test } from './problems';
-import { visitWith } from './visit';
+import { result as saved, visitWith } from './visit';
 
 const robotId = ROBOTS[0]!.id;
+const rival = { robotId, skill: 'regular' } as const;
 const RED = 'rgb(214, 59, 47)';
 
 const moment = (kind: Moment['kind'], team: Team, more: Partial<Moment> = {}): Moment => ({
@@ -20,9 +22,12 @@ const scores = (blue: Counts, red: Counts) => ({
 });
 
 /** The match display at 2:00, with nothing on it. */
-async function play(page: Page): Promise<(next: MadeUp) => Promise<void>> {
+async function play(
+  page: Page,
+  results: SavedResult[] = [],
+): Promise<(next: MadeUp) => Promise<void>> {
   const say = await makeUp(page);
-  await visitWith(page, { settings: { modeId: 'bot-match', botSkill: 'regular' } });
+  await visitWith(page, { settings: { modeId: 'bot-match', botSkill: 'regular' }, results });
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
   await say({
@@ -31,6 +36,22 @@ async function play(page: Page): Promise<(next: MadeUp) => Promise<void>> {
   await expect(page.getByRole('timer')).toHaveText('2:00');
   return say;
 }
+
+/** How many pictures the page draws until something appears. A slow machine needs no more than a fast one. */
+const picturesUntil = (page: Page, selector: string): Promise<number> =>
+  page.evaluate(
+    (wanted) =>
+      new Promise<number>((resolve) => {
+        let pictures = 0;
+        const look = (): void => {
+          if (document.querySelector(wanted)) return resolve(pictures);
+          pictures += 1;
+          requestAnimationFrame(look);
+        };
+        look();
+      }),
+    selector,
+  );
 
 const news = (page: Page) => page.getByRole('log', { name: 'Lost points' });
 const banner = (page: Page) => page.locator('.banner');
@@ -72,9 +93,12 @@ test('an own penalty comes at once and in red, the bot\u2019s is one quiet line'
   await expect(news(page)).toHaveText('BotCrossing the border\u221250');
   await expect(news(page).getByRole('article')).toHaveCount(0);
 
-  await say({ events: [event('P-TOUCH'), event('P-FIELD')] });
   const card = news(page).getByRole('article');
-  await expect(card).toContainText('\u2212300', { timeout: 1000 });
+  const pictures = picturesUntil(page, '.cards article');
+  await say({ events: [event('P-TOUCH'), event('P-FIELD')] });
+  // At 60 pictures per second this is a third of a second.
+  expect(await pictures).toBeLessThanOrEqual(20);
+  await expect(card).toContainText('\u2212300');
   await expect(card).toContainText('You');
   await expect(card.locator('.card-points')).toHaveCSS('background-color', RED);
   await expect(card).toContainText('Robot rescued', { timeout: 4000 });
@@ -118,12 +142,13 @@ test('a tree that falls has words, but not one that only trembles', async ({ pag
 
 test('a slow computer brings one line, and never two', async ({ page }) => {
   const say = await play(page);
-  const lines = page.getByText(/slow(er)?\b/i).filter({ visible: true });
+  // GitHub's machines have no graphics card. There the line names that as the cause.
+  const help = page.getByText(/^(Slow\? Close other tabs|Your browser does not use the graphics)/);
   await say({ isSlow: true });
-  const help = page.getByText(/^Slow\? Close other tabs/);
-  await expect(help).toBeVisible({ timeout: 30_000 });
-  // The other one is the name of the Shift key.
-  await expect(lines).toHaveText([/^Slow$/, /^Slow\?/]);
+  await expect(help.filter({ visible: true })).toHaveCount(1, { timeout: 30_000 });
+  // Nothing else speaks about it. The other "Slow" is the name of the Shift key.
+  const others = page.getByText(/slow(er)?\b/i).filter({ visible: true, hasNotText: /^Slow\?/ });
+  await expect(others).toHaveText([/^Slow$/]);
 });
 
 test('who does not get over the bumper reads how to cross it', async ({ page }) => {
@@ -140,8 +165,13 @@ test('who does not get over the bumper reads how to cross it', async ({ page }) 
 });
 
 /** Ends the match with these points and penalties. */
-async function finish(page: Page, own: Counts, bot: Counts, seconds = 180): Promise<Locator> {
-  const say = await play(page);
+async function finish(
+  page: Page,
+  own: Counts,
+  bot: Counts,
+  { seconds = 180, before = [] as SavedResult[] } = {},
+): Promise<Locator> {
+  const say = await play(page, before);
   const result: MatchResult = {
     ...{ modeId: 'bot-match', robotId, level: 'easy', pace: 'calm', team: 'blue' },
     ...{ seed: 1, treeValue: 140, seconds, ...side('blue', own) },
@@ -172,16 +202,26 @@ test('after a defeat the result names the cause and the next tree', async ({ pag
   await expect(page.getByText('Won 0 of 1')).toBeVisible();
 });
 
+test('after the fullest defeat every button is in view on a small notebook', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 633 });
+  const own = trees(2, { 'P-HIT': 2, 'P-LOOSE': 1 });
+  const before = [saved(10, { modeId: 'bot-match', opponent: { ...rival, total: 400 } })];
+  const end = await finish(page, own, trees(4), { before });
+  await expect(end).toContainText('New best! The old one was 10.');
+  await expect(decided(end)).toHaveCount(2);
+  await expect(end.locator('.result-warning')).toBeVisible();
+  for (const name of ['Play again', 'Play Rookie', 'All points', 'Home']) {
+    await expect(end.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test('a win with many hits is no clean win', async ({ page }) => {
   const end = await finish(page, trees(4, { 'P-HIT': 4 }), { 'P-HIT': 2 });
   await expect(title(end)).toHaveText('You win by 360');
   await expect(title(end).locator('+ p')).toHaveText(
     '4 hits: a real referee might disqualify you.',
   );
-  await expect(decided(end)).toHaveText([
-    'Finished trees: you 4, the bot 0.',
-    'Your own penalties cost you 400.',
-  ]);
+  await expect(decided(end)).toHaveText(['Finished trees: you 4, the bot 0.']);
   await expect(end.getByRole('heading', { name: 'Do not hit the other robot' })).toBeVisible();
 
   await expect(end.getByRole('table')).toBeHidden();
@@ -193,8 +233,18 @@ test('a win with many hits is no clean win', async ({ page }) => {
   await expect(end.getByRole('table')).toContainText('disqualify the bot\u2019s team');
 });
 
+test('a draw tells what was missing for the win', async ({ page }) => {
+  const end = await finish(page, { 'S-BLOCK1': 5, 'P-LOOSE': 1 }, {});
+  await expect(title(end)).toHaveText('A draw');
+  await expect(end.locator('.winner')).toHaveCount(0);
+  await expect(end.getByRole('heading', { name: 'What was missing' })).toBeVisible();
+  await expect(decided(end)).toHaveText([
+    'Your penalties cost you 50. Without them you would have won.',
+  ]);
+});
+
 test('a match that was stopped has no winner and does not count', async ({ page }) => {
-  const end = await finish(page, { 'S-BLOCK1': 1 }, {}, 13);
+  const end = await finish(page, { 'S-BLOCK1': 1 }, {}, { seconds: 13 });
   await expect(title(end)).toHaveText('Stopped after 0:13');
   await expect(end).not.toContainText(/win(s|ner\b)? by|New best|What decided it/);
   await expect(end.locator('.winner')).toHaveCount(0);

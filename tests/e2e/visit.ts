@@ -27,6 +27,7 @@ export const result = (total: number, change: Partial<SavedResult> = {}): SavedR
   modeId: 'solo-match',
   robotId: ROBOTS[0]!.id,
   level: 'easy',
+  pace: 'calm',
   treeValue: 140,
   seconds: 180,
   total,

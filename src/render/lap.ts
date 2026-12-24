@@ -9,10 +9,17 @@ import type { Covered } from './types';
 const FOV = degrees(34);
 /** Steep enough to look into a container. */
 const PITCH = degrees(31);
-/** To both sides of the driver's own view. Further round, the wall behind the trees is in the way. */
-const SWING = degrees(48);
+/**
+ * Round from the driver's own view towards the middle of the field. Measured with all robots: from
+ * 22 to 36 degrees whoever has just set the tree down does not hide it. Nearer to the driver's
+ * view the arm is in front of it, further round the raised claw. On the other side of the driver's
+ * view the bars of the wall cross a container in the corner.
+ */
+const ROUND = degrees(29);
+/** To both sides of that. */
+const SWING = degrees(7);
 /** Seconds there and back. */
-const PERIOD = 50;
+const PERIOD = 24;
 /** A tree with some of its container. */
 const TREE = { radius: 0.24, height: 0.3 } as const;
 /** Behind a page that leaves nearly nothing free, the camera would have to leave the hall. */
@@ -44,7 +51,7 @@ export class LapRig implements Rig {
     const { position, up } = placeOn({
       target,
       distance: this.isCalm ? goal : this.distance.update(goal, dt),
-      azimuth: SWING * Math.sin((this.seconds / PERIOD) * 2 * Math.PI),
+      azimuth: (x < 0 ? 1 : -1) * (ROUND + SWING * Math.sin((this.seconds / PERIOD) * 2 * Math.PI)),
       elevation: PITCH,
     });
     const left = this.isCalm ? this.covered.left : this.left.update(this.covered.left, dt);

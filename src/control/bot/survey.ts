@@ -23,6 +23,7 @@ const LEAVES = 0.03;
 const TOUCHES = 0.005;
 /** A leg with this much damage crosses the border, hits the plastic or turns on the bumper. */
 const FORBIDDEN = 38;
+const MOST_OF_A_TURN = degrees(120);
 /** No detour is as long as this, in seconds. */
 export const IMPOSSIBLE = 1000;
 
@@ -34,6 +35,7 @@ export class Survey {
   private readonly box: Box;
   private readonly axle: number;
   private readonly occupied: Outline | null;
+  private readonly room: number;
   /** Air between both robots now, in metres. */
   private readonly gap: number;
   /** A robot that was pushed into a forbidden place has to be allowed to get out. */
@@ -41,7 +43,12 @@ export class Survey {
   /** Damage of the straight pieces that it has looked at. */
   private readonly known = new Map<number, number>();
 
-  constructor(player: Player) {
+  constructor(
+    player: Player,
+    /** Short and slow moves in a narrow place may come closer to the other robot. */
+    isNarrow = false,
+  ) {
+    this.room = isNarrow ? ROOM_TO_TURN : ROOM;
     const { shape, stand } = player;
     this.here = stand;
     this.ground = new Ground(player);
@@ -70,7 +77,19 @@ export class Survey {
 
   /** The other robot leaves room for this one here. */
   hasRoomAt(stand: Stand): boolean {
-    return !this.occupied || gapBetween(boxAt(this.box, stand), this.occupied) >= ROOM;
+    return !this.occupied || gapBetween(boxAt(this.box, stand), this.occupied) >= this.room;
+  }
+
+  /** It can turn most of the way round here, to both sides. */
+  hasRoomToTurn(stand: Stand): boolean {
+    return [-MOST_OF_A_TURN, MOST_OF_A_TURN].every(
+      (angle) => this.damageOfTurn(stand, stand.heading + angle) < FORBIDDEN,
+    );
+  }
+
+  /** The idea leads through no forbidden place and not into the other robot. */
+  isPossible(idea: Idea): boolean {
+    return this.look(idea) - (idea.before?.cost ?? 0) < FORBIDDEN;
   }
 
   /** Many ways share the same straight piece, so it is only looked at once. */
@@ -114,14 +133,14 @@ export class Survey {
     if (!occupied) return false;
     const { front, back, side } = this.box;
     const swept = { front: front + Math.max(0, way), back: back + Math.min(0, way), side };
-    if (gapBetween(boxAt(swept, from), occupied) >= ROOM) return false;
-    if (gap >= ROOM || !isSame(from, this.here)) return true;
+    if (gapBetween(boxAt(swept, from), occupied) >= this.room) return false;
+    if (gap >= this.room || !isSame(from, this.here)) return true;
     // Two robots that are already closer than that have to be allowed to drive apart.
     const [x, z] = pointAhead(from, way);
     const end = boxAt({ ...this.box, front: front - HAND }, { ...from, x, z });
     const middle = pointAhead(from, -this.axle);
     return (
-      gapBetween(end, occupied) < Math.min(ROOM, gap + LEAVES) ||
+      gapBetween(end, occupied) < Math.min(this.room, gap + LEAVES) ||
       leadsInto(middle, from.heading, way, occupied)
     );
   }

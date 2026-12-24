@@ -98,10 +98,10 @@ test.each(ROBOTS)('$name does not strain against a wall in slow mode', async (ro
   const driver = new ArmDriver(robot, 'medium', 'calm');
   const held = new Set<Action>(['forward', 'slow']);
   const orders: number[] = [];
-  let upright = 1;
+  const uprights: number[] = [];
   for (let i = 0; i < 3 * world.rate; i++) {
     const state = world.observe().robots[0]!;
-    upright = Math.min(upright, rotate(state.rotation, [0, 1, 0])[1]);
+    uprights.push(rotate(state.rotation, [0, 1, 0])[1]);
     const blue = driver.update({ held, pressed: new Set() }, state, 1 / world.rate);
     world.step({ blue });
     orders.push(blue.forward);
@@ -109,7 +109,9 @@ test.each(ROBOTS)('$name does not strain against a wall in slow mode', async (ro
   world.dispose();
   expect(Math.max(...orders)).toBeLessThanOrEqual(0.55);
   expect(orders.at(-1)).toBeCloseTo(0.2, 5);
-  expect(upright).toBeGreaterThan(Math.cos(degrees(3)));
+  // It leans on the wall for a moment, and stands again once the program has given up.
+  expect(Math.min(...uprights)).toBeGreaterThan(Math.cos(degrees(5)));
+  expect(Math.min(...uprights.slice(-world.rate))).toBeGreaterThan(Math.cos(degrees(1)));
 });
 
 test('slow mode does not push a parked robot across the field', async () => {

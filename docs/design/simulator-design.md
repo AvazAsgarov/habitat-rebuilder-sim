@@ -130,7 +130,7 @@ The simulator cannot judge intent, so it never disqualifies. From a robot's seco
 
 **What the field shows when points change.** The number appears at the place where it happened, and each place tells one story. A tree that falls ends its own plus at once, and everything the fall costs adds up in one number. Bigger numbers mean more points. A loss that is put right, such as a piece picked up again, is struck through with a tick. It is not a plus, because nobody earns points by dropping a piece first. A penalty card says YOU or BOT, so it can be read without its colour. If too much happens at once, the player's own news comes first.
 
-**What decided a match.** The result compares both teams by trees, single blocks and penalties, where all penalties together are one cause. The fewest causes that make up the whole margin decided the match: without them the winner would not have won. Below that, it lists everything that differed, each penalty by itself. The sentence on the screen leaves out a cause below a quarter of the margin, such as 20 points for a wall after a defeat by 580. It always names the player's own penalties from 100 points on. A match against the bot that somebody stops early has no winner and does not count.
+**What decided a match.** The result compares both teams by trees, single blocks and penalties, where all penalties together are one cause. The fewest causes that make up the whole margin decided the match: without them the winner would not have won. Below that, it lists everything that differed, each penalty by itself. The sentence on the screen leaves out a cause below a quarter of the margin, such as 20 points for a wall after a defeat by 580. After a defeat it always names the player's own penalties from 100 points on. After a win they decided nothing, so only the advice speaks of them. A match against the bot that somebody stops early has no winner and does not count.
 
 **What to try next.** The result gives one order, never a list. A mistake that cost at least as much as a finished tree comes first. Otherwise it is one more tree, up to what our automatic drivers reach with the same robot. Advice fits the place: only who was rescued on the bumper reads how to cross it.
 
@@ -138,7 +138,7 @@ The simulator cannot judge intent, so it never disqualifies. From a robot's seco
 
 **What the display says during a match.** One thing at a time. Points that the player lost come at once, the costliest first, in red. The bot's penalties are one quiet line. A tree that fell is announced after a second, because a tree may only tremble. A slow computer brings one line of help, never two.
 
-**The keys below the field.** They stand in one line until the first match is finished. After that only `H` is left, and it brings them back. The browser remembers the choice.
+**The keys below the field.** They stand there until the first match was played to the end, on a notebook screen in one line. A stopped match and free practice do not count. After that only `H` is left, and it brings them back. The browser remembers the choice.
 
 ## Modes
 
