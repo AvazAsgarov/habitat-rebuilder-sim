@@ -19,8 +19,9 @@ import { openJobs, type Job } from './jobs';
 import { freeSpots, MISSED, piecesWorthTaking } from './pieces';
 import { decide, MANY, nextKind } from './plan';
 import { canTopOut, setDownOn, takeWith, type Stack } from './stacks';
+import { fallenInLane, goalsToSweep } from './tidy';
 import type { Trouble } from './trouble';
-import { wayToGoal, type Goal } from './ways';
+import { toTheEnd, wayToGoal, type Goal } from './ways';
 
 /** How a move ended when it did not work. */
 type Failure = Trouble | 'gone' | 'late' | 'no way';
@@ -69,6 +70,7 @@ class Pace {
 export class Play {
   private readonly fetching = new Pace();
   private readonly delivering = new Pace();
+  private readonly sweeping = new Pace();
   /** Pieces that it could not take since the last success: it tries another one first. */
   private readonly missed = new Set<number>();
   /** Places in the containers that it could not reach since the last success. */
@@ -121,6 +123,8 @@ export class Play {
       timeLeft: this.timeLeft,
       fetching: this.fetching.average,
       delivering: this.delivering.average,
+      fallen: this.fallen().length,
+      sweeping: this.sweeping.average,
     });
     const start = player.time;
     if (plan.do === 'build') {
@@ -132,7 +136,10 @@ export class Play {
       return failure;
     }
     if (plan.do === 'clean') return yield* this.fetch(plan.kind, load);
+    if (plan.do === 'sweep') return yield* this.sweep();
     if (plan.do === 'put back') return yield* this.putBack(held);
+    // There is time to try again what has not worked before.
+    this.missed.clear();
     return 'late';
   }
 
@@ -146,6 +153,10 @@ export class Play {
 
   private loose(): PieceState[] {
     return looseOnOwnSide(this.player).filter(({ id }) => !this.missed.has(id));
+  }
+
+  private fallen(): PieceState[] {
+    return fallenInLane(this.player).filter(({ id }) => !this.missed.has(id));
   }
 
   private get timeLeft(): number {
@@ -196,6 +207,24 @@ export class Play {
     if (missed.size % TRIES === 0 && this.load().length > 0)
       return yield* this.putBack(this.load());
     return null;
+  }
+
+  /** Pushes a fallen piece back into the nursery. One that will not go it leaves for later. */
+  private *sweep(): Keys<Failure | null> {
+    const { player } = this;
+    const start = player.time;
+    const pieces = this.fallen();
+    const way = yield* wayToGoal(player, goalsToSweep(player, pieces), this.damage);
+    const target = way?.goal.push?.id;
+    if (!way || target === undefined) {
+      for (const { id } of pieces) this.missed.add(id);
+      return null;
+    }
+    const drive = follow(player, toTheEnd(way, player.stand));
+    const failure = yield* this.guard.unless<boolean, never>(drive, () => null);
+    if (this.fallen().some(({ id }) => id === target)) this.missed.add(target);
+    else this.sweeping.note(player.time - start);
+    return typeof failure === 'string' ? failure : null;
   }
 
   private *approach(legs: readonly Leg[], { id }: PieceState, reach: number): Keys<boolean> {

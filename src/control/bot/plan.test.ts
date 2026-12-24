@@ -10,11 +10,13 @@ const ALONE: Situation = {
   load: [],
   supply: ['block', 'block', 'block', 'cone', 'cone'],
   loose: [],
+  fallen: 0,
   capacity: 1,
   canTopOut: true,
   timeLeft: 120,
   fetching: 10,
   delivering: 10,
+  sweeping: 5,
 };
 const WHOLE: Situation = {
   ...ALONE,
@@ -69,4 +71,16 @@ test('before the end even a single loose piece is taken away, just in time', () 
   expect(show({ ...loose, timeLeft: 35 })).toBe('0 to 1');
   expect(show({ ...loose, timeLeft: 25 })).toBe('clean cone');
   expect(show({ ...loose, load: ['cone'], jobs: [], loose: [], timeLeft: 15 })).toBe('rest');
+});
+
+test('a fallen piece is pushed away from the second loose one on, or just before the end', () => {
+  expect(show({ ...ALONE, fallen: 1 })).toBe('0 to 1');
+  expect(show({ ...ALONE, fallen: 2 })).toBe('sweep');
+  expect(show({ ...ALONE, fallen: 1, loose: ['cone'] })).toBe('sweep');
+  expect(show({ ...ALONE, fallen: 1, timeLeft: 24 })).toBe('sweep');
+  expect(show({ ...ALONE, fallen: 2, timeLeft: 4 })).toBe('rest');
+});
+
+test('with nothing left to build it also pushes a single piece away', () => {
+  expect(show({ ...ALONE, jobs: [], fallen: 1 })).toBe('sweep');
 });
