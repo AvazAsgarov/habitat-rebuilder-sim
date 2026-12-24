@@ -1,0 +1,91 @@
+/**
+ * Finds moments of a match by what happens in it, not by the clock. When a robot gets better, its
+ * match goes differently; a film then still finds the first cone and the first tree.
+ */
+import type { Action } from '../../../src/control/types';
+import { headingOf, type Vec3 } from '../../../src/shared/math';
+import type { RuleId } from '../../../src/spec/rules';
+import { BUMPER, type Team } from '../../../src/spec/field';
+import { Play, type Game } from './play';
+
+/** Where a robot was. */
+export interface Seen {
+  readonly time: number;
+  readonly robot: Vec3;
+  readonly heading: number;
+  /** Where the hand grips. */
+  readonly tool: Vec3;
+}
+
+export interface Cue {
+  /** The blue robot's driver presses this key, or this rule brings or costs points. */
+  readonly key?: Action;
+  readonly rule?: RuleId;
+  /** The middle of the robot is over the middle of the bumper. */
+  readonly place?: 'bumper';
+  readonly team?: Team;
+  /** The first time (1), the second time and so on, or the last time (-1). */
+  readonly nth?: number;
+  /** The film begins this many seconds later, or earlier when it is negative. */
+  readonly plus?: number;
+}
+
+export function seenIn(play: Play, team: Team = 'blue'): Seen {
+  const { time, robots } = play.look();
+  const robot = robots.find((candidate) => candidate.team === team)!;
+  const { position, rotation, toolPoint } = robot;
+  return { time, robot: position, heading: headingOf(rotation), tool: toolPoint };
+}
+
+interface Entry extends Required<Pick<Cue, 'team'>> {
+  readonly what: string;
+  readonly seen: Seen;
+}
+
+/** Plays a match ahead of the film and writes down what happens. */
+export class Rehearsal {
+  private readonly entries: Entry[] = [];
+  /** On which side of the bumper each robot was. */
+  private readonly behind = new Map<Team, boolean>();
+
+  private constructor(private readonly play: Play) {}
+
+  static async of(game: Game): Promise<Rehearsal> {
+    return new Rehearsal(await Play.start(game));
+  }
+
+  /** The moment itself, without `plus`. */
+  find({ key, rule, place, team = 'blue', nth = 1 }: Cue): Seen {
+    const what = key ?? rule ?? place;
+    for (;;) {
+      const found = this.entries.filter((entry) => entry.what === what && entry.team === team);
+      if (nth > 0 || this.play.isOver) {
+        const entry = found.at(nth > 0 ? nth - 1 : nth);
+        if (entry) return entry.seen;
+      }
+      if (this.play.isOver) throw new Error(`In this match there is no ${what} number ${nth}`);
+      this.advance();
+    }
+  }
+
+  private advance(): void {
+    const { moments, events } = this.play.step();
+    const note = (what: string, team: Team): void => {
+      this.entries.push({ what, team, seen: seenIn(this.play, team) });
+    };
+    for (const key of this.play.keys.pressed) note(key, 'blue');
+    for (const { rule, team } of events) note(rule, team);
+    for (const { team, position } of this.play.look().robots) {
+      const isBehind = position[2] < BUMPER.centerZ;
+      if (isBehind !== (this.behind.get(team) ?? false)) note('bumper', team);
+      this.behind.set(team, isBehind);
+    }
+    for (const { rule, team, kind } of moments) if (rule && kind === 'gain') note(rule, team);
+  }
+}
+
+/** A place seen from a moment: metres ahead of the hand, above the floor and to the robot's right. */
+export function beside({ tool, heading }: Seen, [ahead, up, right]: Vec3): Vec3 {
+  const [cos, sin] = [Math.cos(heading), Math.sin(heading)];
+  return [tool[0] + cos * ahead + sin * right, up, tool[2] - sin * ahead + cos * right];
+}

@@ -1,0 +1,37 @@
+# Films
+
+The trailer, the tutorial and the small loops in the README are made by code. When a robot gets a better look, one command films everything again:
+
+```bash
+npm run films
+```
+
+This takes about an hour. You need Google Chrome, a graphics card and [ffmpeg](https://ffmpeg.org). The titles are set with [HyperFrames](https://github.com/heygen-com/hyperframes), which `npx` downloads the first time.
+
+## What is real
+
+Every film shows real matches: the same physics, the same referee and the same drawings as in the simulator. The robots are driven by the automatic driver, by bots, or by keys that somebody wrote down. Only the camera belongs to the film. Slow motion and time lapse are used, and the clock on the scoreboard always tells the true time of the match.
+
+## How a picture is made
+
+A film does not record the screen. The [stage](../../tools/films/stage/stage.ts) stops time, moves the match on by a sixtieth of a second and takes a picture, as slowly as the computer needs. So a film has exactly 60 even pictures a second on any computer.
+
+Each picture is the sum of 12 to 24 exposures at slightly different moments and places on the lens. That gives soft edges, a blur on everything that moves fast, and a background that is out of focus, like in a real camera.
+
+## The three steps
+
+| Step | What it does | Where the result goes |
+|---|---|---|
+| `node tools/films/shoot.mjs` | Films the takes. Their list is in [scenes.ts](../../tools/films/stage/scenes.ts) | `dist-films/takes` |
+| `node tools/films/cut.mjs` | Cuts takes together and lays titles on them. Each film is a page in [edit](../../tools/films/edit) | `dist-films` |
+| `node tools/films/share.mjs` | Makes small loops for the README, and whole films for the site | `docs/media`, `dist-films/site` |
+
+Each step also takes names, for example `node tools/films/shoot.mjs bumper`. For a quick look, `SIZE=960x540 EVERY=12 EXPOSURES=4` films only every twelfth picture, small and rough.
+
+## A new take
+
+A take says which match, from when, how long, and where the camera is. Write the start as something that happens, not as a time: `{ rule: 'S-TREE', plus: -0.5 }` begins half a second before the first tree of the blue robot. The film then still fits when a robot drives differently one day.
+
+## Why loops in the README
+
+GitHub removes `autoplay` from a video, so a film there waits as a gray box for a click. An animated WebP starts by itself. A film as a file of a release does not help either: the browser saves it instead of playing it. So the README shows loops, and the trailer and the tutorial lead to the whole film on our site. People who asked their computer for less motion see a still picture.
