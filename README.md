@@ -148,6 +148,14 @@ npm run dev
 
 [AGENTS.md](AGENTS.md) has the other commands and the map of the code.
 
+**A classroom without internet?** Take the [offline package](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pkgs/container/habitat-rebuilder-sim) with you. One computer with [Docker](https://www.docker.com) runs it for all:
+
+```bash
+docker run --rm -p 8080:8080 ghcr.io/avazasgarov/habitat-rebuilder-sim
+```
+
+Then open `http://localhost:8080`, or the address of that computer from any other one in the same network.
+
 ## Read more, or help
 
 [The documents](docs/README.md) about the rules, the field, the pieces and the REV kit are useful without the simulator too.
