@@ -51,6 +51,8 @@ export interface DrillStatus {
   /** The measure so far, null before there is one. */
   readonly value: number | null;
   readonly marks: readonly Mark[];
+  /** Only in drills against a rival: how far it is with the same steps. */
+  readonly rival?: { readonly done: number; readonly of: number };
 }
 
 /** Something the picture draws for a drill. */
