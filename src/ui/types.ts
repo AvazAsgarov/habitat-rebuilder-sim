@@ -1,4 +1,5 @@
 import type { MatchResult, ModeDefinition, Moment, SessionStatus } from '../modes/types';
+import type { BestRun } from '../progress/best-runs';
 import type { CameraMode, SavedResult, Settings } from '../progress/types';
 import type { Covered } from '../render/types';
 import type { RobotMeasurement } from '../robots/measured';
@@ -27,6 +28,7 @@ export interface UiActions {
   changeSettings(settings: Settings): void;
   /** Also the camera that was chosen before, for a player who looks around by hand. */
   chooseCamera(camera: CameraMode): void;
+  /** Also the best runs of the drills. */
   clearResults(): void;
   /** The home screen hides another part of the picture than before. */
   cover(covered: Covered): void;
@@ -38,6 +40,8 @@ export interface UiActions {
 export interface AboutResult {
   /** The best score before this match. */
   readonly best: SavedResult | null;
+  /** After a drill: the best run before this one. */
+  readonly bestRun: BestRun | null;
   /** False when the browser did not keep the result. */
   readonly saved: boolean;
   readonly settings: Settings;
@@ -48,7 +52,7 @@ export type SpeedHelp = 'no-card' | 'slow' | 'slow-at-lowest';
 
 /** Menus and match display as plain HTML over the canvas. */
 export interface GameUi {
-  showHome(settings: Settings, results: readonly SavedResult[]): void;
+  showHome(settings: Settings, results: readonly SavedResult[], bestRuns: readonly BestRun[]): void;
   showLoading(): void;
   showMatch(mode: ModeDefinition, settings: Settings): void;
   /** `isFree`: the player looks around by hand instead of through the chosen camera. */
