@@ -73,6 +73,7 @@ export class Scene {
       gripClosed: false,
       footprint: [corner(1, 1), corner(1, -1), corner(-1, -1), corner(-1, 1)],
       toolPoint: add([x, 0.2, z], rotate(rotation, [0.32, 0, 0])),
+      landing: add([x, 0, z], rotate(rotation, [0.32, 0, 0])),
       current: 0,
       rescueIn,
     });

@@ -83,6 +83,8 @@ export interface RobotState {
   readonly footprint: readonly Vec2[];
   /** Point between the pads. */
   readonly toolPoint: Vec3;
+  /** Where the claw will come down, at the height of the robot's wheels. */
+  readonly landing: Vec3;
   /** Battery current now, in ampere. */
   readonly current: number;
   /** Seconds until a requested rescue is done, or null. */

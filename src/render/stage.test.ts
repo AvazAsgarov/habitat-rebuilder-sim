@@ -2,11 +2,12 @@ import { ShaderChunk } from 'three';
 import { describe, expect, it } from 'vitest';
 import { robotBuilder } from './robots/index';
 import { SHADOW_PATTERN } from './shade/surface';
-import { idleStage, jointsFor, placeRobot } from './stage';
+import { idleStage, placeRobot } from './stage';
 import { heldPiece } from './support';
 import { tapeStrips } from './world/ground';
 import { rotate, type Vec3 } from '../shared/math';
 import { ROBOTS } from '../robots/index';
+import { posePositions } from '../robots/placing';
 import { FIELD_SIZE } from '../spec/field';
 import { BLOCK_COUNT, CONE_COUNT } from '../spec/pieces';
 
@@ -78,7 +79,7 @@ describe('robots', () => {
     '%s stands on its wheels in every ready position',
     (_, robot) => {
       for (const pose of Object.keys(robot.poses) as (keyof typeof robot.poses)[]) {
-        const values = placeRobot(robot, { x: 1, z: 0.5, heading: 2 }, jointsFor(robot, pose));
+        const values = placeRobot(robot, { x: 1, z: 0.5, heading: 2 }, posePositions(robot, pose));
         expect(values.length).toBe((robot.parts.length + robot.wheels.length) * 7);
         robot.wheels.forEach((wheel, i) => {
           expect(values[(robot.parts.length + i) * 7 + 1]).toBeCloseTo(wheel.radius, 3);

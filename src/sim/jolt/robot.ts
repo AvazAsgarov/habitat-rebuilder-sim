@@ -1,11 +1,11 @@
 /** Builds any robot definition out of engine bodies, joints and motors. */
 import type Jolt from 'jolt-physics/wasm';
 import { add, dot, rotate, scale, sub, type Transform } from '../../shared/math';
+import { partTransforms, type JointValues } from '../../robots/placing';
 import type { Joint, Part, RobotDefinition, Wheel } from '../../robots/types';
 import type { Team } from '../../spec/field';
-import { partTransforms, type JointValues } from '../robot/kinematics';
 import type { MotorOrder } from '../robot/motor';
-import { apply, compose, inverse } from '../transform';
+import { apply, compose, inverse } from '../../shared/transform';
 import type { SimBody } from './body';
 import { LAYER, type Engine } from './engine';
 import { hingeJoint, sliderJoint, wheelJoint, type EngineJoint } from './joints';

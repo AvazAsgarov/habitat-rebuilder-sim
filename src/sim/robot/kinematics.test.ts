@@ -1,20 +1,14 @@
 import { expect, test } from 'vitest';
 import { getRobot } from '../../robots';
+import { jointPositions, partTransforms, type JointValues } from '../../robots/placing';
 import { START_CUBE } from '../../spec/kit';
 import { add, rotate } from '../../shared/math';
-import {
-  corners,
-  holdingLoad,
-  inertiaFor,
-  partTransforms,
-  resolveLevels,
-  type JointValues,
-} from './kinematics';
+import { corners, holdingLoad, inertiaFor } from './kinematics';
 
 const robot = getRobot('class-bot-plus');
 const arm = robot.joints.find((joint) => joint.id === 'arm')!;
 
-const placed = (targets: JointValues) => partTransforms(robot, resolveLevels(robot, targets));
+const placed = (targets: JointValues) => partTransforms(robot, jointPositions(robot, targets));
 
 test('the claw stays level and moves on a circle around the arm pivot', () => {
   const angle = 0.5;

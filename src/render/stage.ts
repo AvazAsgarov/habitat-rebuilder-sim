@@ -1,17 +1,9 @@
 /** Places robots and pieces by hand: the scene behind the menu needs no physics. */
-import {
-  add,
-  fromAxisAngle,
-  fromHeading,
-  IDENTITY,
-  multiply,
-  rotate,
-  sub,
-  type Quat,
-  type Vec3,
-} from '../shared/math';
+import { add, fromAxisAngle, fromHeading, IDENTITY, rotate, type Transform } from '../shared/math';
 import { createRandom } from '../shared/random';
+import { compose } from '../shared/transform';
 import { getRobot, ROBOTS, type RobotDefinition } from '../robots/index';
+import { partTransforms, posePositions, type JointValues } from '../robots/placing';
 import type { PieceStart, SceneFrame, WorldSetup } from '../sim/types';
 import {
   CONTAINER,
@@ -33,63 +25,26 @@ import {
   type PieceKind,
 } from '../spec/pieces';
 
-/** Positions of all parts and wheels for given joint angles, in the order of SceneFrame. */
+/** Positions of all parts and wheels for given joint positions, in the order of SceneFrame. */
 export function placeRobot(
   robot: RobotDefinition,
   at: StartPose,
-  joints: Readonly<Record<string, number>>,
+  joints: JointValues,
   wheelAngle = 0,
 ): Float32Array {
-  const base: { p: Vec3; q: Quat } = { p: [at.x, 0, at.z], q: fromHeading(at.heading) };
-  // How each part has moved from its place with all joints at zero, in the robot frame.
-  const moved = new Map<string, { p: Vec3; q: Quat }>();
-  const motionOf = (id: string): { p: Vec3; q: Quat } => {
-    const known = moved.get(id);
-    if (known) return known;
-    const joint = robot.joints.find((candidate) => candidate.child === id);
-    let motion: { p: Vec3; q: Quat } = { p: [0, 0, 0], q: IDENTITY };
-    if (joint) {
-      const parent = motionOf(joint.parent);
-      const value = joints[joint.id] ?? 0;
-      const turn = joint.type === 'hinge' ? fromAxisAngle(joint.axis, value) : IDENTITY;
-      const slide: Vec3 =
-        joint.type === 'slider'
-          ? [joint.axis[0] * value, joint.axis[1] * value, joint.axis[2] * value]
-          : sub(joint.anchor, rotate(turn, joint.anchor));
-      motion = { p: add(parent.p, rotate(parent.q, slide)), q: multiply(parent.q, turn) };
-    }
-    moved.set(id, motion);
-    return motion;
-  };
-  const values: number[] = [];
-  const put = (point: Vec3, own: Quat): void => {
-    values.push(...add(base.p, rotate(base.q, point)), ...multiply(base.q, own));
-  };
-  for (const part of robot.parts) {
-    const motion = motionOf(part.id);
-    put(add(motion.p, rotate(motion.q, part.at)), motion.q);
-  }
-  for (const wheel of robot.wheels) put(wheel.at, fromAxisAngle([0, 0, 1], -wheelAngle));
-  return new Float32Array(values);
-}
-
-/**
- * Joint values of a ready position with levelling joints already level. `grip` is the opening of
- * each finger when the claw holds something.
- */
-export function jointsFor(
-  robot: RobotDefinition,
-  pose: keyof RobotDefinition['poses'],
-  grip?: number,
-): Record<string, number> {
-  const joints: Record<string, number> = { ...robot.poses[pose].joints };
-  for (const joint of robot.joints) {
-    if (joint.levels) joints[joint.id] = (joints[joint.id] ?? 0) - (joints[joint.levels] ?? 0);
-  }
-  for (const id of robot.gripper.joints) {
-    joints[id] = grip ?? robot.poses[pose].open;
-  }
-  return joints;
+  const base: Transform = { position: [at.x, 0, at.z], rotation: fromHeading(at.heading) };
+  const places = partTransforms(robot, joints);
+  const turned = fromAxisAngle([0, 0, 1], -wheelAngle);
+  const local: Transform[] = [
+    ...robot.parts.map(({ id }) => places.get(id)!),
+    ...robot.wheels.map((wheel) => ({ position: wheel.at, rotation: turned })),
+  ];
+  return new Float32Array(
+    local.flatMap((place) => {
+      const { position, rotation } = compose(base, place);
+      return [...position, ...rotation];
+    }),
+  );
 }
 
 export const piecesFrame = (pieces: readonly PieceStart[]): Float32Array =>
@@ -131,7 +86,7 @@ export function idleStage(robotId = ROBOTS[0]!.id): { setup: WorldSetup; frame: 
   ];
   const robot = getRobot(robotId);
   const pose: StartPose = { x: 0.8, z: 0.55, heading: 2.35 };
-  const joints = jointsFor(robot, 'carry', gripFor('cone', 0.055));
+  const joints = posePositions(robot, 'carry', gripFor('cone', 0.055));
   const parts = placeRobot(robot, pose, joints, 0.4);
   const clawAt = robot.parts.findIndex((part) => part.id === robot.gripper.part) * 7;
   const tool = add(

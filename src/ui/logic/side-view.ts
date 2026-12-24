@@ -2,17 +2,9 @@
  * The side view of a robot, worked out from its definition, so that every new robot gets a true
  * drawing for free. The robot looks to the right; millimetres, y down as on paper.
  */
-import {
-  add,
-  fromAxisAngle,
-  IDENTITY,
-  multiply,
-  rotate,
-  scale,
-  sub,
-  type Transform,
-  type Vec3,
-} from '../../shared/math';
+import { add, IDENTITY, rotate, scale, type Vec3 } from '../../shared/math';
+import { apply } from '../../shared/transform';
+import { partTransforms, posePositions } from '../../robots/placing';
 import type { Collider, PoseName, RobotDefinition } from '../../robots/types';
 
 export type Point = readonly [x: number, y: number];
@@ -31,13 +23,11 @@ export interface SideView {
 const paper = (v: Vec3): Point => [v[0] * 1000, -v[1] * 1000];
 
 export function sideView(robot: RobotDefinition, pose: PoseName): SideView {
-  const places = placeParts(robot, pose);
+  const places = partTransforms(robot, posePositions(robot, pose));
   const outlines = robot.parts.flatMap((part) => {
     const place = places.get(part.id)!;
     return part.colliders.map((collider) => {
-      const corners = cornersOf(collider).map((v) =>
-        add(place.position, rotate(place.rotation, v)),
-      );
+      const corners = cornersOf(collider).map((v) => apply(place, v));
       return {
         role: part.role,
         points: hull(corners.map(paper)),
@@ -53,42 +43,6 @@ export function sideView(robot: RobotDefinition, pose: PoseName): SideView {
       .filter((wheel) => wheel.side === 'right')
       .map(({ at, radius }) => ({ x: at[0] * 1000, y: -at[1] * 1000, radius: radius * 1000 })),
   };
-}
-
-/** Where each part is when the joints have reached a pose. */
-function placeParts(robot: RobotDefinition, pose: PoseName): Map<string, Transform> {
-  const { joints: targets, open } = robot.poses[pose];
-  const own = (id: string): number =>
-    robot.gripper.joints.includes(id) ? open : (targets[id] ?? 0);
-  const start = new Map(robot.parts.map((part) => [part.id, part.at]));
-  const places = new Map<string, Transform>();
-
-  const placeOf = (id: string): Transform => {
-    const known = places.get(id);
-    if (known) return known;
-    const joint = robot.joints.find((candidate) => candidate.child === id);
-    let place: Transform = { position: start.get(id)!, rotation: IDENTITY };
-    if (joint) {
-      const parent = placeOf(joint.parent);
-      const follow = joint.levels ? -own(joint.levels) : 0;
-      const value = own(joint.id) + follow;
-      const turn = joint.type === 'hinge' ? fromAxisAngle(joint.axis, value) : IDENTITY;
-      const slide: Vec3 = joint.type === 'slider' ? scale(joint.axis, value) : [0, 0, 0];
-      // Everything is given with the joints at zero: turn about the anchor, then follow the parent.
-      const local = add(add(joint.anchor, rotate(turn, sub(start.get(id)!, joint.anchor))), slide);
-      place = {
-        position: add(
-          parent.position,
-          rotate(parent.rotation, sub(local, start.get(joint.parent)!)),
-        ),
-        rotation: multiply(parent.rotation, turn),
-      };
-    }
-    places.set(id, place);
-    return place;
-  };
-  for (const part of robot.parts) placeOf(part.id);
-  return places;
 }
 
 /** Points on the surface of a collider, in the frame of its part. */
