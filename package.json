@@ -15,7 +15,7 @@
     "typecheck": "tsc",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test -c tests/e2e",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
