@@ -1,11 +1,13 @@
 import { expect, test } from 'vitest';
+import { getRobot } from '../../robots';
 import type { Joint } from '../../robots/types';
 import type { Vec3 } from '../../shared/math';
 import { ContactWatcher } from './contacts';
 import { Dents } from './dents';
 import { Engine, LAYER, loadJolt } from './engine';
+import { addField } from './field';
 import { sliderJoint } from './joints';
-import { box } from './shapes';
+import { box, partShape } from './shapes';
 
 const SIZE = 0.05;
 const HEIGHT = 5;
@@ -84,4 +86,30 @@ test.each([
   ['the claw below', [0, -1, 0], 1],
 ] as const)('a robot cannot push itself away on foam it clamps: %s', async (_, axis, blocks) => {
   expect(await clamp(axis, blocks)).toBeLessThan(0.05);
+});
+
+/**
+ * Once a robot fell on its back, and in exactly this place the engine took the wrong side of the mat.
+ * It pushed the claw through it within one step, and the robot flew out of the field.
+ */
+test('the mat never pushes anything down', async () => {
+  const engine = new Engine(await loadJolt());
+  addField(engine);
+  const part = getRobot('class-bot-plus').parts.find(({ id }) => id === 'claw')!;
+  const claw = engine.add({
+    ref: 'robot:blue:mechanism',
+    shape: partShape(engine, part),
+    layer: LAYER.blue,
+    surface: 'plastic',
+    position: [-0.9629351496696472, 0.023036563768982887, 1.0918188095092773],
+    rotation: [-0.68254154920578, -0.17346996068954468, 0.6979432106018066, 0.13007894158363342],
+    mass: part.mass,
+  });
+  const contacts = new ContactWatcher(engine, new Dents(new Map()));
+  const start = claw.position[1];
+  contacts.begin(STEP);
+  engine.step(STEP);
+  expect(claw.position[1]).toBeGreaterThan(start - 0.002);
+  contacts.dispose();
+  engine.dispose();
 });
