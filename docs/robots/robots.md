@@ -6,7 +6,7 @@ Every size and every motor on this page is the one that the simulator uses. The 
 
 | | Class Bot Plus | Tree Lifter | Roller Tube |
 |---|---|---|---|
-| Hand | Claw with two short fingers | Claw with two tall fingers | Upright tube with two rollers at its mouth |
+| Hand | Claw with one short finger on each side | Claw with two tall fingers on each side | Upright tube with two rollers at its mouth |
 | Raised by | Arm, and a servo that keeps the claw level | [Lift that stays level by itself](#the-lift-of-tree-lifter-and-roller-tube) | The same lift |
 | Pieces per trip | 1 | 3 | 3 |
 | Trips over the bumper for one tree | 3 | 1 | 1 |
@@ -181,7 +181,7 @@ The lift carries an upright tube that is open at the bottom. Two soft rollers at
 
 ## Shared limits
 
-- Two trees fit into one container, 5.5 cm left and right of its middle. All three robots build the second one in our tests without touching the first. So do not put the first tree in the middle.
+- Two trees fit into one container, 5.5 cm left and right of its middle. All three robots build the second one in our tests without knocking over the first. So do not put the first tree in the middle.
 - Servos run at 5 V from the Control Hub: about 1.1 N.m, and 0.165 s for 60 degrees (estimate).
 - The battery's fuse allows 20 A for long, and two stalled drive motors already take 17 A. The simulator computes the current, but its fuse never blows. A real one does.
 - Friction, foam and masses are estimates until someone measures the real parts. [The physics notes](../design/physics-notes.md) list every known difference.
