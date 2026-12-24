@@ -25,17 +25,37 @@ const TEETH_OUT = fromAxisAngle([0, 0, 1], Math.PI / 2);
 export const ACROSS = fromAxisAngle([0, 1, 0], -Math.PI / 2);
 const toMechanism = (v: Vec3): Vec3 => rotate(conjugate(ACROSS), v);
 
-/** Rail beside the cage on which both arms slide. */
-export const RAIL = { x: -0.0505, y: 0.1225, length: 0.166 } as const;
-/** The servos hang upside down over the rail, and each turns a small gear below. */
+/**
+ * Rail beside the cage on which both arms slide. It is longer than anything the physics knows of, so
+ * it stays above the rim when the tube stands on the floor of a container.
+ */
+export const RAIL = { x: -0.0505, y: 0.1325, length: 0.166 } as const;
+/** The servos sit upside down over the rail, and each turns a small gear below. */
 export const SERVO = { x: -0.0625, z: 0.036, gearX: -0.0525, teeth: 24 } as const;
-export const RACK = { x: SERVO.gearX + gearRadius(SERVO.teeth), y: 0.1365 } as const;
+export const RACK = { x: SERVO.gearX + gearRadius(SERVO.teeth), y: 0.1465 } as const;
 const RACK_SIZE = 0.0046;
 /** Outer radius of the hoops around the cage. The plate of each arm stays outside of it. */
 export const HOOP = 0.0462;
 const ARM_PLATE = 0.0354;
 /** The band runs just in front of the hoops and just behind them. */
 const BAND = { x: HOOP + 0.002, y: 0.0965, radius: 0.0015 } as const;
+
+/** Top of the strips and the plate in front. */
+const FRONT_TOP = 0.1285;
+/**
+ * How a strip goes on above the physical one, as (distance from the tube, height). `middle` is the
+ * distance of the strip itself.
+ */
+const frontUpper = (middle: number): Outline => [
+  [ARM_PLATE - 0.001, FRONT_TOP],
+  [middle - 0.003, FRONT_TOP],
+];
+/** Behind, the bars of the raised lift come close. Only the shaft of the sprocket needs a hold. */
+const rearUpper = (middle: number): Outline => [
+  [middle + 0.0045, ARM_SPROCKET.y - 0.004],
+  [middle + 0.0015, ARM_SPROCKET.y + 0.0035],
+  [middle - 0.003, ARM_SPROCKET.y + 0.0035],
+];
 
 export function drawArm(robot: RobotDefinition, id: string): BufferGeometry {
   const s = new Sculpt();
@@ -58,11 +78,13 @@ function arm(s: Sculpt, robot: RobotDefinition, id: string): void {
   const [thickness, height, depth] = size;
   const middle = Math.abs(at[2]);
   const [bottom, top] = [at[1] - height / 2, at[1] + height / 2];
-  const plateTop = 0.1185;
+  const isRear = partOf(robot, id.replace('arm', 'roller')).at[0] < partOf(robot, id).at[0];
+  const front = Math.max(...strips.map((strip) => strip.at[0]));
   for (const strip of strips) {
     const x = strip.at[0];
     const end = Math.sign(x) as 1 | -1;
     // From the roller's shaft outwards, then up along the side of the cage.
+    const upper = isRear ? (x === front ? rearUpper(middle) : []) : frontUpper(middle);
     s.finish(ALUMINIUM).within([x, 0, 0], FACING_FRONT, () => {
       const line: Outline = [
         [axleZ - 0.0055, axleY - 0.003],
@@ -71,8 +93,7 @@ function arm(s: Sculpt, robot: RobotDefinition, id: string): void {
         [middle + depth / 2, bottom + 0.004],
         [middle + depth / 2, top],
         [ARM_PLATE - 0.001, top],
-        [ARM_PLATE - 0.001, plateTop],
-        [middle - 0.003, plateTop],
+        ...upper,
         [middle - 0.003, top],
         [middle - depth / 2, top],
         [middle - depth / 2, axleY + 0.0135],
@@ -95,7 +116,6 @@ function arm(s: Sculpt, robot: RobotDefinition, id: string): void {
   }
 
   // The front strip carries the last chain, inside a flat case.
-  const front = Math.max(...strips.map((strip) => strip.at[0]));
   s.finish(BLACK_PART).within([front, 0, 0], FACING_FRONT, () => {
     s.prism(
       (
@@ -119,7 +139,7 @@ function arm(s: Sculpt, robot: RobotDefinition, id: string): void {
   shaft(s, 0.03, [front + 0.01, ARM_SPROCKET.y, out * middle], 'x');
   s.within([ARM_SPROCKET.x, ARM_SPROCKET.y, out * middle], FACING_FRONT, () => sprocket(s));
 
-  armPlate(s, out, plateTop);
+  (isRear ? rearPlate : frontPlate)(s, out);
   slider(s, 0.0162, HALF + 0.002, [RAIL.x, RAIL.y, out * (ARM_PLATE - 0.001 - 0.0081)]);
   // As long as the two racks can be without touching each other in the middle.
   const rackLength = 0.046;
@@ -129,47 +149,82 @@ function arm(s: Sculpt, robot: RobotDefinition, id: string): void {
   rubberBand(s, robot, id, out);
 }
 
+const PLATE_THICKNESS = 0.002;
+/** Where the rubber band is tied, and the column beside the cage that holds slider and rack. */
+const PIN = BAND.x + 0.004;
+const [TIE_LOW, TIE_HIGH] = [BAND.y - 0.0045, BAND.y + 0.0045];
+const COLUMN = {
+  back: RAIL.x - HALF - 0.0005,
+  inner: RACK.x + RACK_SIZE + 0.0006,
+  top: RACK.y + 0.0034,
+} as const;
+/** The end of the plate over the tie at the right, and from the column down to the one at the left. */
+const RIGHT_TIE: Outline = [
+  [0.032, TIE_LOW],
+  [PIN - 0.003, TIE_LOW],
+  [PIN, TIE_LOW + 0.003],
+  [PIN, TIE_HIGH - 0.003],
+  [PIN - 0.003, TIE_HIGH],
+];
+const LEFT_TIE: Outline = [
+  [COLUMN.inner, COLUMN.top],
+  [COLUMN.back + 0.002, COLUMN.top],
+  [COLUMN.back, COLUMN.top - 0.002],
+  [COLUMN.back, TIE_HIGH],
+  [-PIN, TIE_HIGH - 0.003],
+  [-PIN, TIE_LOW + 0.003],
+  [-PIN + 0.003, TIE_LOW],
+  [-0.032, TIE_LOW],
+];
+
 /** Joins both strips, the slider on the rail and the ends of the rubber band. */
-function armPlate(s: Sculpt, out: 1 | -1, top: number): void {
-  const pin = BAND.x + 0.004;
-  const [low, high] = [BAND.y - 0.0045, BAND.y + 0.0045];
-  const [back, inner] = [RAIL.x - HALF - 0.0005, RACK.x + RACK_SIZE + 0.0006];
-  const ear = RACK.y + 0.0034;
-  const thickness = 0.002;
+function frontPlate(s: Sculpt, out: 1 | -1): void {
+  const outline: Outline = [
+    [-0.026, 0.083],
+    [0.026, 0.083],
+    ...RIGHT_TIE,
+    [0.034, TIE_HIGH],
+    [0.0265, TIE_HIGH + 0.008],
+    [0.0265, FRONT_TOP - 0.002],
+    [0.0245, FRONT_TOP],
+    [-0.026, FRONT_TOP],
+    [COLUMN.inner, FRONT_TOP + 0.007],
+    ...LEFT_TIE,
+  ];
+  const round = [-0.0125, 0.0085].map((x) => circle(0.0062, 16, x, 0.1055));
+  armPlate(s, out, outline, round, [0.0875, 0.124]);
+}
+
+/** The same behind, but low enough for the bars of the lift to pass when it is all the way up. */
+function rearPlate(s: Sculpt, out: 1 | -1): void {
+  const top = 0.0995;
+  const outline: Outline = [
+    [-0.026, 0.083],
+    [0.026, 0.083],
+    ...RIGHT_TIE,
+    [0.036, top],
+    [COLUMN.inner - 0.002, top],
+    [COLUMN.inner, top + 0.002],
+    ...LEFT_TIE,
+  ];
+  const round = [-0.0125, 0.0005, 0.0135].map((x) => circle(0.004, 14, x, 0.0915));
+  armPlate(s, out, outline, round, [0.0875]);
+}
+
+function armPlate(
+  s: Sculpt,
+  out: 1 | -1,
+  outline: Outline,
+  round: readonly Outline[],
+  boltRows: readonly number[],
+): void {
+  const face = (out * PLATE_THICKNESS) / 2;
   s.finish(ALUMINIUM).within([0, 0, out * ARM_PLATE], null, () => {
-    s.prism(
-      [
-        [-0.026, 0.083],
-        [0.026, 0.083],
-        [0.032, low],
-        [pin - 0.003, low],
-        [pin, low + 0.003],
-        [pin, high - 0.003],
-        [pin - 0.003, high],
-        [0.034, high],
-        [0.0265, high + 0.008],
-        [0.0265, top - 0.002],
-        [0.0245, top],
-        [-0.026, top],
-        [inner, top + 0.007],
-        [inner, ear],
-        [back + 0.002, ear],
-        [back, ear - 0.002],
-        [back, high],
-        [-pin, high - 0.003],
-        [-pin, low + 0.003],
-        [-pin + 0.003, low],
-        [-0.032, low],
-      ],
-      thickness,
-      { holes: [circle(0.0062, 16, -0.0125, 0.1025), circle(0.0062, 16, 0.0085, 0.1025)] },
-    );
+    s.prism(outline, PLATE_THICKNESS, { holes: round });
     for (const x of [-0.0235, 0.0225]) {
-      for (const y of [0.0875, 0.114]) bolt(s, [x, y, (out * thickness) / 2], 'z', out);
+      for (const y of boltRows) bolt(s, [x, y, face], 'z', out);
     }
-    for (const y of [-0.005, 0.005]) {
-      bolt(s, [RAIL.x, RAIL.y + y, (out * thickness) / 2], 'z', out);
-    }
+    for (const y of [-0.005, 0.005]) bolt(s, [RAIL.x, RAIL.y + y, face], 'z', out);
   });
 }
 

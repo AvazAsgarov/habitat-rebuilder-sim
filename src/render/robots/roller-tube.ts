@@ -168,11 +168,11 @@ function railPlate(s: Sculpt): void {
   s.finish(BLACK_PART).box([0.014, 0.0025, 0.023], [face + 0.007, high - 0.00125, 0], 0.0006);
 }
 
-/** A servo that hangs upside down and turns a small gear against the rack of its arm. */
+/** A servo that sits upside down in the top plate and turns a small gear against its arm's rack. */
 function armServo(s: Sculpt, out: 1 | -1): void {
   const under = TOP.y - TOP.thickness / 2;
-  s.within([SERVO.x, under - 0.013, out * SERVO.z], UPSIDE_DOWN, () => servo(s));
-  const horn = under - 0.036;
+  s.within([SERVO.x, under - 0.003, out * SERVO.z], UPSIDE_DOWN, () => servo(s));
+  const horn = under - 0.026;
   s.finish(STEEL).cylinder(
     0.0035,
     horn - RACK.y + 0.004,
@@ -192,7 +192,7 @@ function wires(s: Sculpt, mouth: Vec3): void {
   ];
   const plate = mouth[1] + TOP.y + TOP.thickness / 2;
   s.finish(CABLE);
-  // Over the left beam and down through the wing to the servos.
+  // Over the left beam and into the sides of the servos.
   for (const side of [-1, 1]) {
     const x = mouth[0] + side * SERVO.z * 0.7;
     s.cable(
@@ -207,8 +207,6 @@ function wires(s: Sculpt, mouth: Vec3): void {
       0.0013,
       26,
     );
-    s.finish(CHARCOAL).cylinder(0.0034, 0.0024, [x, plate + 0.0008, SERVO.x - 0.001], 'y', 14);
-    s.finish(CABLE);
   }
   const [out, up, back] = DRIVE.motor;
   const [motorX, motorY] = [mouth[0] - back, mouth[1] + up + 0.066];

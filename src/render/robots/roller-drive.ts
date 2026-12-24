@@ -10,8 +10,11 @@ import { bolt, chain, coreHexMotor, gear, gearRadius, shaft } from './kit';
 
 const FACING_FRONT = fromAxisAngle([0, 1, 0], Math.PI / 2);
 const TEETH = 45;
-/** Height of both gears and of the chains: just above the rim of a container. */
-const Y = 0.133;
+/**
+ * Height of both gears and of the chains. The lowest part of the drive, the motor, stays above the
+ * rim when the tube stands on the floor of a container.
+ */
+const Y = 0.143;
 const INNER_Z = gearRadius(TEETH);
 const OUTER_Z = 0.076;
 const SPROCKET = { radius: 0.0103, teeth: 10 } as const;
@@ -25,7 +28,11 @@ export const DRIVE = { inside: PLATE.x - PLATE.thickness / 2, motor: MOTOR } as 
 /** Height and distance of the two bolts that hold the plate. */
 export const DRIVE_BOLTS = { y: 0.1845, z: 0.016 } as const;
 /** The sprocket on each arm, under the lower run of its chain. */
-export const ARM_SPROCKET = { ...SPROCKET, x: CHAIN_X, y: Y - 2 * SPROCKET.radius } as const;
+export const ARM_SPROCKET = {
+  ...SPROCKET,
+  x: CHAIN_X,
+  y: Y - 2 * SPROCKET.radius,
+} as const;
 
 export function drawRollerDrive(s: Sculpt): void {
   const front = PLATE.x + PLATE.thickness / 2;
@@ -72,7 +79,7 @@ export function drawRollerDrive(s: Sculpt): void {
   for (const [y, z] of [
     [Y + 0.026, -0.009],
     [Y + 0.026, 0.009],
-    [Y + 0.052, 0],
+    [Y + 0.035, 0],
   ] as const) {
     s.finish(CHARCOAL).cylinder(
       0.0032,
