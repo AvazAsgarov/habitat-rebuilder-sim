@@ -7,7 +7,7 @@ import type { RuleEvent } from '../../rules/types';
 import type { Team } from '../../spec/field';
 import { createLossWatch } from '../logic/lasting-losses';
 import { leaderOf } from '../logic/leader';
-import { lossTitle } from '../logic/team-words';
+import { leadTitle, lossTitle } from '../logic/team-words';
 import { el } from './dom';
 import { createNewsDesk } from './news-desk';
 import { botLine, lossCard, penaltyCard } from './penalty-card';
@@ -56,7 +56,7 @@ export function createMatchNews() {
     if (team === player) losses.add(moment);
     if (!isDuel) return;
     if (kind === 'lead') {
-      const text = team === player ? 'You take the lead' : 'The bot takes the lead';
+      const text = leadTitle(team === player ? 'you' : 'bot');
       desk.add({ kind, points: 0, content: { type: 'banner', text, place: team } });
     } else if (kind === 'last-seconds') {
       const content = { type: 'banner', text: 'Last 30 seconds', place: 'clock' } as const;

@@ -24,13 +24,17 @@ export const formatMeasure = (value: number, unit: 'mm' | 's'): string =>
 export const formatChange = (points: number): string =>
   points > 0 ? `+${points}` : formatPoints(points);
 
+/** Time played. Only whole seconds count. */
+export const formatPlayed = (seconds: number): string =>
+  minutesAndSeconds(Math.max(0, Math.floor(seconds + 1e-6)));
+
 /**
  * When something happened, in the words of the clock the player saw: "1:48 left". Without a clock it
  * is the time played: "after 1:12".
  */
 export const formatMoment = (time: number, matchSeconds: number | null): string =>
   matchSeconds === null
-    ? `after ${minutesAndSeconds(Math.max(0, Math.floor(time)))}`
+    ? `after ${formatPlayed(time)}`
     : `${formatClock(matchSeconds - time)} left`;
 
 /** The same as a point in time: "at 1:48" or "after 1:12". */
