@@ -99,14 +99,17 @@ export class Scene {
     return this;
   }
 
-  /** Closes the team's hand around a piece, wherever that piece is or stands. */
-  grip(team: Team, id: number): this {
+  /**
+   * Closes the team's hand around a piece, wherever that piece is or stands. `above` is the height
+   * of the hand over the middle of the piece.
+   */
+  grip(team: Team, id: number, above = -0.01): this {
     if (!this.robots.has(team)) this.robot(team, 70.5, 110);
     const [x, y, z] = this.piece(id).position;
     this.robots.set(team, {
       ...this.robots.get(team)!,
       gripClosed: true,
-      toolPoint: [x, y - 0.01, z],
+      toolPoint: [x, y + above, z],
     });
     return this.touch(`robot:${team}:mechanism`, `piece:${id}`);
   }
