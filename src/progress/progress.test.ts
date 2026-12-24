@@ -237,6 +237,17 @@ describe('results', () => {
     expect(bestResult([], results[0]!)).toBeNull();
   });
 
+  test('a match against a bot that was stopped is never the best, a solo match can be', () => {
+    const opponent = { robotId: 'tree-lifter', skill: 'regular', score: { total: 0 } } as const;
+    const duel = { modeId: 'bot-match', opponent };
+    saveResult(match(300, duel));
+    const results = saveResult(match(900, { ...duel, seconds: 179.9 }));
+    expect(results).toHaveLength(2);
+    expect(bestResult(results, results[0]!)?.total).toBe(300);
+    const solo = saveResult(match(400, { seconds: 100 }));
+    expect(bestResult(solo, solo[0]!)?.total).toBe(400);
+  });
+
   test('results of a robot that no longer exists are still there', () => {
     saveResult(match(70, { robotId: 'a robot that was removed' }));
     expect(loadResults().map((result) => result.total)).toEqual([70]);
