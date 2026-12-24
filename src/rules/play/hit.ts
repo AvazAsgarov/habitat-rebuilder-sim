@@ -1,14 +1,14 @@
 import type { Vec2 } from '../../shared/math';
-import type { RobotState } from '../../sim/types';
 import { ruleEvent } from '../event';
 import { HIT_EQUAL_SHARE, HIT_LOOK_BACK, HIT_PAUSE, HIT_SPEED, PUSH_DISTANCE } from '../limits';
 import {
   closing,
-  isDriven,
   movedBy,
+  noEffort,
   noteDrive,
   opponentOf,
-  type DriveTimes,
+  ownMotion,
+  type Effort,
   type Motion,
 } from './encounter';
 import type { PlayRule } from './types';
@@ -21,18 +21,11 @@ interface Memory {
   lastContact: number | null;
   /** How far this robot has moved the other one in this encounter, along x and z in metres. */
   pushed: Vec2;
-  /** The moments just before now. */
+  /** The moments just before now. What moves a parked robot is the other one, so only own motion. */
   before: { readonly time: number; readonly own: Motion; readonly theirs: Motion }[];
-  readonly ownDrive: DriveTimes;
-  readonly theirDrive: DriveTimes;
+  readonly ownEffort: Effort;
+  readonly theirEffort: Effort;
 }
-
-/** A parked robot brings no speed of its own; what moves it is the other one. */
-const motionOf = (robot: RobotState, driven: boolean): Motion => ({
-  position: robot.position,
-  velocity: driven ? robot.velocity : [0, 0, 0],
-  yawRate: driven ? robot.yawRate : 0,
-});
 
 /**
  * P-HIT: this robot ran into the other one, or both ran into each other, or it pushed the other one
@@ -46,16 +39,16 @@ export function hitRule(): PlayRule {
     lastContact: null,
     pushed: [0, 0],
     before: [],
-    ownDrive: {},
-    theirDrive: {},
+    ownEffort: noEffort(),
+    theirEffort: noEffort(),
   };
 
   return (view, robot) => {
     const other = opponentOf(view, robot);
     if (!other) return null;
     const { time } = view.state;
-    noteDrive(memory.ownDrive, robot, time);
-    noteDrive(memory.theirDrive, other, time);
+    noteDrive(memory.ownEffort, robot, time);
+    noteDrive(memory.theirEffort, other, time);
     if (memory.lastContact !== null && time - memory.lastContact >= HIT_PAUSE) {
       memory.judged = memory.charged = false;
       memory.lastContact = null;
@@ -78,13 +71,13 @@ export function hitRule(): PlayRule {
     }
 
     const step = time - (memory.before.at(-1)?.time ?? time);
-    const [x, z] = movedBy(view, robot, other, memory.theirDrive);
+    const [x, z] = movedBy(view, memory.ownEffort, other, memory.theirEffort);
     memory.pushed = [memory.pushed[0] + x * step, memory.pushed[1] + z * step];
     memory.before = memory.before.filter((moment) => time - moment.time < HIT_LOOK_BACK);
     memory.before.push({
       time,
-      own: motionOf(robot, isDriven(memory.ownDrive, time)),
-      theirs: motionOf(other, isDriven(memory.theirDrive, time)),
+      own: ownMotion(robot, memory.ownEffort),
+      theirs: ownMotion(other, memory.theirEffort),
     });
 
     if (memory.charged || !(isMine || Math.hypot(...memory.pushed) > PUSH_DISTANCE)) return null;

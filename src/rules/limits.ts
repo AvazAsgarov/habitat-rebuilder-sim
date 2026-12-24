@@ -31,11 +31,18 @@ export const PUSH_DISTANCE = 0.05;
  * speed our robots need 0.47 s to stop.
  */
 export const ROLLS_ON = 0.5;
-/** A robot turns about its front axle, which is 14 cm from its middle. In metres, rounded up. */
-export const TURNS_ABOUT = 0.15;
+/** The most that the drive of our robots can do, measured and rounded up: m/s and radians per second. */
+export const FULL_SPEED = 1.5;
+export const FULL_TURN = 6.5;
+/** Seconds to full speed at the best. Our tyres cannot push harder than that. */
+export const SPEEDS_UP = 0.12;
+/** A robot turns about its front axle, which is 14 cm from its middle. In metres. */
+export const TURNS_ABOUT = 0.14;
+/** A crossing is over when the whole drivetrain is this far away from the line. */
+export const CROSS_LEFT = 0.02;
 /** Seconds that a robot has to drive back after the other one moved it over the border. */
 export const CROSS_WAY_BACK = 2;
-/** If it drives this much deeper instead, in metres, the crossing is its own. */
+/** If its front axle goes this much deeper instead, in metres, the crossing is its own. */
 export const CROSS_DEEPER = 0.05;
 /** Two robots bring "about the same" speed when the slower one brings this share of the faster. */
 export const HIT_EQUAL_SHARE = 0.8;
