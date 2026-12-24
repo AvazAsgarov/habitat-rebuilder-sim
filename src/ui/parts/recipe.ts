@@ -1,7 +1,8 @@
 /** How to build one tree with a robot: every step with the keys to press, in order. */
 import type { AssistLevel } from '../../control/types';
 import type { RobotDefinition, TreeStep } from '../../robots/types';
-import { recipeKeys } from '../logic/recipe-keys';
+import { keyFor } from '../logic/key-names';
+import { recipeKeys, type Press } from '../logic/recipe-keys';
 import { el } from './dom';
 import { icon } from './icons';
 import { keycap } from './keycaps';
@@ -12,13 +13,25 @@ const PLACES: Record<TreeStep['over'], string> = {
   container: 'Stop over a container',
 };
 
-/** Keycaps with an arrow between them: one after the other, not together. */
-const inOrder = (keys: readonly string[]): HTMLElement =>
+/** An arrow means one after the other, a plus means together. */
+const inOrder = (presses: readonly Press[]): HTMLElement =>
   el(
     'span',
     { class: 'keys in-order' },
-    ...keys.flatMap((key, index) => (index === 0 ? [keycap(key)] : [icon('right'), keycap(key)])),
+    ...presses.flatMap((keys, index) => [
+      index === 0 ? null : icon('right'),
+      ...keys.flatMap((key, at) => [at === 0 ? null : '+', keycap(key)]),
+    ]),
   );
+
+/** What the driver has to know on the hard level: nothing stops by itself there. */
+function handNote(presses: readonly Press[]): string {
+  const rolls = keyFor('tool-up');
+  const hold = 'You chose Hard: hold each key until the height is right.';
+  return presses.some((keys) => keys.includes(rolls))
+    ? `${hold} Keep ${rolls} down until the piece is inside.`
+    : hold;
+}
 
 export function treeRecipe(robot: RobotDefinition, level: AssistLevel): HTMLElement {
   const keys = recipeKeys(robot, level);
@@ -29,7 +42,7 @@ export function treeRecipe(robot: RobotDefinition, level: AssistLevel): HTMLElem
       'p',
       {},
       level === 'hard'
-        ? 'You chose Hard: hold the keys that move the lift or the arm, and stop at the right height.'
+        ? handNote(keys.flat())
         : 'Press the keys one after the other. Wait each time until the robot has finished moving.',
     ),
     el(
