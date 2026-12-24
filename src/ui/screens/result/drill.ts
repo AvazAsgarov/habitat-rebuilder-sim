@@ -45,7 +45,7 @@ export function drillResult(
           ? el('p', { class: 'drill-failed' }, because)
           : el(
               'p',
-              { class: 'total' },
+              { class: formatMeasure(value, unit).length > 5 ? 'total is-long' : 'total' },
               countUp(value, (number) => formatMeasure(number, unit)),
               ' ',
               el('span', {}, unit === 's' ? 'seconds' : 'mm'),
