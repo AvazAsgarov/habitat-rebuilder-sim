@@ -1,6 +1,6 @@
 # Working on this project
 
-Instructions for AI sessions and new contributors. [STATUS.md](STATUS.md) says where the work stands; read it first.
+Instructions for AI sessions and new contributors. [STATUS.md](STATUS.md) says where the work stands; read it first. [CONTRIBUTING.md](CONTRIBUTING.md) describes issues, branches and releases, and [docs](docs/README.md) lists all documents.
 
 ## What this is
 
@@ -12,12 +12,13 @@ An unofficial 3D practice simulator for the GENIUS Olympiad 2027 robotics game, 
 |---|---|
 | `npm install` | Installs the tools (Node 22 or newer) |
 | `npm run dev` | Starts the simulator at a local address |
-| `npm test` | Rules and physics tests, without a browser |
+| `npm test` | Rules and physics tests, without a browser. Also checks every link in the documents |
 | `npm run test:e2e` | Plays a match in a real browser |
+| `npm run measure` | Lets an automatic driver play with every robot and writes the results into `src/robots/measured.json` and the documents |
 | `npm run build` | Type check and production build |
 | `npm run format` | Formats the code |
 
-If the folder is synced by OneDrive or a similar service, keep `node_modules` outside of it and link it in. `npm install` replaces a link with a real folder, so install next door and link again.
+One test file: `npx vitest run src/sim/tree.test.ts`.
 
 ## Map
 
@@ -42,10 +43,21 @@ Everything up to `src/modes` runs without a browser, so matches can be tested in
 
 ## Adding things
 
-- **A mode:** one folder in `src/modes`, one line in `src/modes/index.ts`.
-- **A robot:** one file in `src/robots` and one in `src/render/robots`, one line in each `index.ts`. The robot tests run for it automatically.
+- **A mode:** one folder in `src/modes`, one line in `src/modes/list.ts`.
+- **A robot:** see below.
 - **A driver** (bot, gamepad, code): anything that returns a `RobotCommand`.
 - **A rule change:** the number in `src/spec`, the text in `docs/competition`, the test in `src/rules`.
+
+### A new robot
+
+1. Describe it in `src/robots/<name>.ts` and add one line to `src/robots/index.ts`. `chassis.ts` and `lift.ts` have parts you can use again. Besides parts, joints and ready positions a robot says two things in words:
+   - `keys`: what each key does on this robot. The key help shows it.
+   - `recipe`: the stops on the way to a finished tree, and the keys at each stop. The tests and the automatic driver follow it.
+2. Run `npx vitest run src/robots src/sim`. The robot tests find it by themselves: kit limits, start size, ready positions, a full load in fast turns, the bumper in both directions, a whole tree by its recipe.
+3. Start the simulator and drive it. Without a look of its own it is drawn as the plain shapes that the physics sees.
+4. Draw it in `src/render/robots/<name>.ts` and add one line to the `index.ts` there. Take the big sizes from the definition.
+5. Run `npm run measure`. Never tune the robot to get a better number: change it only so that it works as its builders would want.
+6. Add a section to [the robots](docs/robots/robots.md): sizes, how it builds a tree, natural limits and why.
 
 ## Rules
 
@@ -59,6 +71,19 @@ Everything up to `src/modes` runs without a browser, so matches can be tested in
 - No personal data of any kind, no GENIUS logo or poster art.
 - `private/` is for team-only notes and is ignored by git. Never move anything from there into public files without being asked.
 
+## Working side by side
+
+Several people or sessions can work at once, each in a folder and on a branch of its own:
+
+```bash
+git worktree add -b v0.3-bot ../hrs-bot v0.3
+```
+
+- Do not install the packages again: link `node_modules` in, with `ln -s` or on Windows `mklink /J`. `npm install` replaces a link with a real folder, so install in one place only. The same trick keeps `node_modules` out of a folder that OneDrive or a similar service syncs.
+- Give every folder its own port for the browser tests, for example `PORT=4185 npm run test:e2e`. On the same port the tests would play the other folder's copy.
+- When others test at the same time, use fewer processor cores: `npx vitest run --maxWorkers=2`.
+- Stay in your area. A small change in somebody else's area gets a commit of its own.
+
 ## Finishing a phase
 
-Work goes phase by phase; the list is in [the design](docs/design/simulator-design.md). A phase is finished when all checks pass, someone has played it in a browser, STATUS.md, CHANGELOG.md and README.md match the code, the site is updated and a release is published.
+Work goes phase by phase; the list is in [the design](docs/design/simulator-design.md#phases), and each phase starts with a plan in [docs/plans](docs/plans). A phase is finished when all checks pass, someone has played it in a browser with every robot, STATUS.md, CHANGELOG.md, README.md and the documents match the code, the site is updated and a release is published. [CONTRIBUTING.md](CONTRIBUTING.md#from-an-issue-to-a-release) has the steps.
