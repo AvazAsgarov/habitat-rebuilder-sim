@@ -1,14 +1,16 @@
 import type { Locator, Page } from '@playwright/test';
 import type { MatchResult, Moment, SessionStatus } from '../../src/modes/types';
+import type { SavedResult } from '../../src/progress/types';
 import { ROBOTS } from '../../src/robots';
 import measured from '../../src/robots/measured.json' with { type: 'json' };
 import type { Team } from '../../src/spec/field';
 import { event, side, trees, type Counts } from '../../src/ui/logic/testing';
 import { makeUp, type MadeUp } from './made-up';
 import { expect, test } from './problems';
-import { visitWith } from './visit';
+import { result as saved, visitWith } from './visit';
 
 const robotId = ROBOTS[0]!.id;
+const rival = { robotId, skill: 'regular' } as const;
 const RED = 'rgb(214, 59, 47)';
 
 const moment = (kind: Moment['kind'], team: Team, more: Partial<Moment> = {}): Moment => ({
@@ -20,9 +22,12 @@ const scores = (blue: Counts, red: Counts) => ({
 });
 
 /** The match display at 2:00, with nothing on it. */
-async function play(page: Page): Promise<(next: MadeUp) => Promise<void>> {
+async function play(
+  page: Page,
+  results: SavedResult[] = [],
+): Promise<(next: MadeUp) => Promise<void>> {
   const say = await makeUp(page);
-  await visitWith(page, { settings: { modeId: 'bot-match', botSkill: 'regular' } });
+  await visitWith(page, { settings: { modeId: 'bot-match', botSkill: 'regular' }, results });
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
   await say({
@@ -140,8 +145,13 @@ test('who does not get over the bumper reads how to cross it', async ({ page }) 
 });
 
 /** Ends the match with these points and penalties. */
-async function finish(page: Page, own: Counts, bot: Counts, seconds = 180): Promise<Locator> {
-  const say = await play(page);
+async function finish(
+  page: Page,
+  own: Counts,
+  bot: Counts,
+  { seconds = 180, before = [] as SavedResult[] } = {},
+): Promise<Locator> {
+  const say = await play(page, before);
   const result: MatchResult = {
     ...{ modeId: 'bot-match', robotId, level: 'easy', pace: 'calm', team: 'blue' },
     ...{ seed: 1, treeValue: 140, seconds, ...side('blue', own) },
@@ -170,6 +180,19 @@ test('after a defeat the result names the cause and the next tree', async ({ pag
   );
   await end.getByRole('button', { name: 'Home' }).click();
   await expect(page.getByText('Won 0 of 1')).toBeVisible();
+});
+
+test('after the fullest defeat every button is in view on a small notebook', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 633 });
+  const own = trees(2, { 'P-HIT': 2, 'P-LOOSE': 1 });
+  const before = [saved(10, { modeId: 'bot-match', opponent: { ...rival, total: 400 } })];
+  const end = await finish(page, own, trees(4), { before });
+  await expect(end).toContainText('New best! The old one was 10.');
+  await expect(decided(end)).toHaveCount(2);
+  await expect(end.locator('.result-warning')).toBeVisible();
+  for (const name of ['Play again', 'Play Rookie', 'All points', 'Home']) {
+    await expect(end.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+  }
 });
 
 test('a win with many hits is no clean win', async ({ page }) => {
@@ -201,7 +224,7 @@ test('a draw tells what was missing for the win', async ({ page }) => {
 });
 
 test('a match that was stopped has no winner and does not count', async ({ page }) => {
-  const end = await finish(page, { 'S-BLOCK1': 1 }, {}, 13);
+  const end = await finish(page, { 'S-BLOCK1': 1 }, {}, { seconds: 13 });
   await expect(title(end)).toHaveText('Stopped after 0:13');
   await expect(end).not.toContainText(/win(s|ner\b)? by|New best|What decided it/);
   await expect(end.locator('.winner')).toHaveCount(0);

@@ -138,7 +138,7 @@ The simulator cannot judge intent, so it never disqualifies. From a robot's seco
 
 **What the display says during a match.** One thing at a time. Points that the player lost come at once, the costliest first, in red. The bot's penalties are one quiet line. A tree that fell is announced after a second, because a tree may only tremble. A slow computer brings one line of help, never two.
 
-**The keys below the field.** They stand in one line until the first match was played to the end. A stopped match and free practice do not count. After that only `H` is left, and it brings them back. The browser remembers the choice.
+**The keys below the field.** They stand there until the first match was played to the end, on a notebook screen in one line. A stopped match and free practice do not count. After that only `H` is left, and it brings them back. The browser remembers the choice.
 
 ## Modes
 
