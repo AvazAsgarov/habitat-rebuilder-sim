@@ -62,6 +62,30 @@ test('the player chooses the pace, also in the middle of a match', async () => {
   expect(turn()).toBeGreaterThanOrEqual(0.5);
 });
 
+describe('breakdowns', () => {
+  const damage = { hardHits: 2, hitAgo: 1.5, broken: ['hand'], worn: ['hand'] } as const;
+  const crashed = () => scene().robot('blue', 12, 129, { ...DRIVES, damage });
+
+  test('are off unless the player wants them', async () => {
+    const { world, run, session } = await start({}, atHome);
+    expect(world.setup.breakdowns).toBeUndefined();
+    session.finish();
+    const { status, result } = run(4);
+    expect(status).not.toHaveProperty('damage');
+    expect(result).not.toHaveProperty('damage');
+  });
+
+  test('show in the status of the match and in its result', async () => {
+    const { world, run, session } = await start({ breakdowns: true }, crashed);
+    expect(world.setup.breakdowns).toBe(true);
+    run(COUNTDOWN / 120 + 1);
+    session.finish();
+    const { status, result } = run(4);
+    expect(status.damage).toEqual({ blue: damage });
+    expect(result!.damage).toEqual({ hardHits: 2, worn: ['hand'] });
+  });
+});
+
 test('the result keeps the fastest pace, so going slower at the end hides nothing', async () => {
   const { session, run } = await start({ modeId: 'free-practice', pace: 'calm' });
   session.setPace('normal');
