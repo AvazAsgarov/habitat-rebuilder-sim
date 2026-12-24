@@ -13,6 +13,7 @@ import { ROBOTS } from '../../../src/robots';
 import { MEASURED } from '../../../src/robots/measured';
 import { MODES } from '../../../src/modes';
 import { add, dot, length, scale, sub, type Vec3 } from '../../../src/shared/math';
+import { MATCH_SECONDS } from '../../../src/spec/rules';
 import type { SceneFrame } from '../../../src/sim/types';
 import { createGameUi } from '../../../src/ui';
 import type { UiActions } from '../../../src/ui/types';
@@ -36,8 +37,11 @@ export interface Take {
   readonly from: number | Cue;
   /** Length on the screen. */
   readonly seconds: number;
-  /** Seconds of the match in one second of the film, at a moment of the film. */
-  readonly speed?: (t: number) => number;
+  /**
+   * Seconds of the match in one second of the film, at a moment of the film. `mark` is the moment
+   * of the cue.
+   */
+  readonly speed?: (t: number, mark: Seen) => number;
   /**
    * `mark` is the moment of the cue; `seen` is the robot now. Or the cameras of the simulator, each
    * with the second in which the player changes to it.
@@ -114,7 +118,7 @@ class Moments {
 /** The parts of the view that a film takes into its own hands. */
 interface Inside {
   blender: Moments;
-  cameraman: { update(): CameraPose };
+  cameraman: { update(): CameraPose; readonly isFree: boolean };
   hand: { update(): CameraPose; readonly isNear: boolean };
   runShow: () => number;
   camera: { near: number };
@@ -174,6 +178,18 @@ async function rehearse(game: Game): Promise<Rehearsal> {
   const known = rehearsals.get(name) ?? (await Rehearsal.of(game));
   rehearsals.set(name, known);
   return known;
+}
+
+const LATE = MATCH_SECONDS - 14;
+const SEEDS = 30;
+/** The same game with a seed that brings what the film wants to tell. */
+async function choose(game: Game): Promise<Game> {
+  if (!game.isLateWin) return game;
+  for (let seed = game.seed; seed < game.seed + SEEDS; seed++) {
+    const played = { ...game, seed };
+    if (((await rehearse(played)).wonAt() ?? 0) > LATE) return played;
+  }
+  throw new Error('No match ends as the film wants it');
 }
 
 const NOWHERE: Seen = { time: 0, robot: [0, 0, 0], heading: 0, tool: [0, 0, 0] };
@@ -260,13 +276,17 @@ const film = {
     sheet.textContent = take.css ?? '';
     root.style.visibility = take.display ? '' : 'hidden';
     filmKeys.element.hidden = !take.keys;
+    Object.assign(inside, { cameraman, hand });
     if ('show' in take.game) this.beginShow(take.game.show);
     else await this.beginMatch(take.game);
     // Many exposures make smoother edges than many pixels.
     const fine = (take.exposures ?? USUAL) >= 8 ? 1 : 1.5;
     inside.renderer.setPixelRatio(fine * devicePixelRatio);
     inside.renderer.setSize(width, height, false);
-    return { pictures: Math.round(take.seconds * FPS), display: take.display || take.keys };
+    return {
+      pictures: Math.round(take.seconds * FPS),
+      display: Boolean(take.display || take.keys),
+    };
   },
 
   beginShow(robotId: string): void {
@@ -276,7 +296,8 @@ const film = {
     inside.runShow = () => showTime;
   },
 
-  async beginMatch(game: Game): Promise<void> {
+  async beginMatch(wish: Game): Promise<void> {
+    const game = await choose(wish);
     const { from, display = false, ring = false } = take;
     if (typeof from === 'number') mark = { ...NOWHERE, time: from };
     else mark = (await rehearse(game)).find(from);
@@ -284,7 +305,8 @@ const film = {
     play?.stop();
     play = await Play.start(game);
     [wanted, done] = [0, 0];
-    Object.assign(settings, { robotId: game.robot, camera: 'driver' });
+    const botSkill = game.foe?.skill ?? 'champion';
+    Object.assign(settings, { robotId: game.robot, botSkill, camera: 'driver' });
     view.setOptions(options(ring));
     view.load(play.setup, 'blue');
     view.resize(width, height);
@@ -305,23 +327,25 @@ const film = {
     wanted = done;
   },
 
-  /** Takes the next picture. */
-  next(): void {
-    const { speed = () => 1, shutter = 0.5, exposures = USUAL } = take;
+  /** Takes the next picture. One that nobody keeps only moves everything on. */
+  next(isKept: boolean): void {
+    const { speed = () => 1, shutter = 0.5 } = take;
+    const exposures = isKept ? (take.exposures ?? USUAL) : 1;
     const t = shot / FPS;
-    const pace = speed(t) / FPS;
+    const pace = speed(t, mark) / FPS;
     const start = clock.now;
     const began = showTime;
-    lens.open();
+    if (isKept) lens.open();
     for (let i = 0; i < exposures; i++) {
       const share = exposures === 1 ? 0 : (i / (exposures - 1)) * shutter;
       if (inShow()) showTime = began + share * pace;
       else this.playTo(wanted + share * pace * RATE);
       this.expose(t + share / FPS, i, exposures, start + (share * 1000) / FPS);
+      if (!isKept) continue;
       lens.expose(picture, 1 / exposures);
       lens.settle();
     }
-    lens.close(0.22);
+    if (isKept) lens.close(0.22);
     showTime = began + pace;
     wanted += pace * RATE;
     clock.pass(1000 / FPS);

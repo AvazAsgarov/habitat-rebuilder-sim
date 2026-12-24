@@ -87,22 +87,24 @@ body {
   rotate: 0.7deg;
 }
 
-/* The end of a film: the name in the middle, the address below it. */
+/* The end of a film: the name and the address, below what the picture shows. */
 .closing {
   position: absolute;
   inset: 0;
   z-index: 10;
   display: grid;
-  align-content: center;
+  align-content: end;
   justify-items: center;
-  gap: 26px;
+  gap: 18px;
+  padding-bottom: 64px;
 }
 
 .closing .tape {
-  font-size: 150px;
+  font-size: 128px;
 }
 
-.closing .address .tape {
+.closing .address .tape,
+.closing .note .tape {
   padding: 14px 44px 20px 40px;
   background: #15191c;
   color: #fff;
@@ -111,9 +113,10 @@ body {
   rotate: 0.5deg;
 }
 
-.closing .note {
-  color: #15191c;
-  font: 600 34px/1 'Barlow';
+.closing .note .tape {
+  padding: 10px 34px 15px;
+  font-size: 36px;
+  rotate: -0.4deg;
 }
 
 /* In a tutorial the keys lie below, so the steps go to the upper edge. */

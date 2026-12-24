@@ -1,6 +1,8 @@
 /** Every take of the films: which match, which moment, which camera. */
 import { clamp, type Vec3 } from '../../../src/shared/math';
-import { linear, move, settle, smooth, track, type Shot } from './camera';
+import { linear, move, smooth, track, type Shot } from './camera';
+import { LIFT } from '../../../src/robots/lift';
+import { MATCH_SECONDS } from '../../../src/spec/rules';
 import { IDLE_SPOT } from '../../../src/render/idle';
 import { beside, type Seen } from './cues';
 import type { Game } from './play';
@@ -14,15 +16,21 @@ const DUEL: Game = {
   seed: 3,
   foe: { robot: 'roller-tube', skill: 'champion' },
 };
-/** Somebody turns right too late and crosses the border. */
-const HURRY: Game = {
-  robot: 'class-bot-plus',
+/** The player takes time between the trees, and the last one decides the match. */
+const CLOSE: Game = {
+  robot: 'tree-lifter',
   seed: 3,
+  trees: 6,
+  isLateWin: true,
+  foe: { robot: 'roller-tube', skill: 'regular' },
+};
+/** Somebody hurries through the nursery and does not look where the bot stands. */
+const CRASH: Game = {
+  ...DUEL,
   keys: [
-    [0.2, 1.75, 'forward'],
-    [1.75, 2.3, 'right'],
-    [2.2, 3.65, 'forward'],
-    [3.9, 6, 'back'],
+    [0.2, 0.72, 'forward'],
+    [0.72, 1.38, 'right'],
+    [1.38, 3.6, 'forward'],
   ],
 };
 
@@ -43,6 +51,19 @@ const near = ({ robot: [x, , z] }: Seen, eye: Vec3, look: Vec3, lens: Lens): Sho
   at: [x + look[0], look[1], z + look[2]],
   ...lens,
 });
+
+/** A camera beside the place where a hand grips, with the axes of the field. */
+const by = ({ tool: [x, , z] }: Seen, eye: Vec3, look: Vec3, lens: Lens): Shot => ({
+  eye: [x + eye[0], eye[1], z + eye[2]],
+  at: [x + look[0], look[1], z + look[2]],
+  ...lens,
+});
+
+/** From the frame of the robot in the hall (ahead, up, to its right) to the field. */
+function inShow([ahead, up, right]: Vec3): Vec3 {
+  const [cos, sin] = [Math.cos(IDLE_SPOT.heading), Math.sin(IDLE_SPOT.heading)];
+  return [IDLE_SPOT.x + cos * ahead + sin * right, up, IDLE_SPOT.z - sin * ahead + cos * right];
+}
 
 /** A camera that follows the robot softly and always looks the same way, so that nobody gets lost. */
 function walkAlong(): (t: number, seen: Seen) => Shot {
@@ -180,55 +201,73 @@ export const SCENES: Readonly<Record<string, Take>> = {
         ...([0, 1.5, linear] as const),
       )(t),
   },
-  /** Both robots leave their Starting Plots; then the camera rises and the whole match flies past. */
-  match: {
+  /** Both robots pass the camera, left and right, on the way to the containers. */
+  passing: {
     game: DUEL,
-    from: 0.1,
-    seconds: 5,
-    speed: (t) => 1 + 51 * smooth(clamp((t - 1.3) / 0.9, 0, 1)),
+    from: { place: 'bumper', team: 'red', plus: -1.3 },
+    seconds: 1.9,
+    labels: false,
+    camera: move(
+      { eye: [0.1, 0.2, 1.77], at: [0.1, 0.18, -0.6], fov: 52 },
+      { eye: [0.1, 0.22, 1.5], at: [0.1, 0.18, -0.9], fov: 52 },
+      ...([0, 1.9, linear] as const),
+    ),
+  },
+  /** A whole match in fast motion. The camera comes down to the containers that fill up. */
+  match: {
+    game: CLOSE,
+    from: 20,
+    seconds: 2.2,
+    speed: () => 58,
     exposures: 12,
     shutter: 0.35,
     labels: false,
     display: true,
     // At this speed the news would come too late to be true.
     css: `${ONLY_NEWS} .banner { visibility: hidden }`,
-    camera: track([
-      [0, { eye: [-0.2, 0.8, 3.7], at: [0, 0.12, 0.6], fov: 52 }],
-      [1.3, { eye: [-0.1, 1, 3.65], at: [0, 0.1, 0.5], fov: 52 }],
-      [2.9, { eye: [0, 4.25, 1.2], at: [0, 0, -0.32], fov: 56 }],
-      [5, { eye: [0, 4.2, 0.85], at: [0, 0, -0.3], fov: 55 }],
-    ]),
+    camera: move(
+      { eye: [0, 2, 2.4], at: [0, 0, -0.4], fov: 42 },
+      { eye: [0, 1.45, 1.1], at: [0, 0, -1], fov: 44 },
+      ...([0, 2.2, linear] as const),
+    ),
   },
-  /** A robot crosses the border and the display says what that costs and why. */
+  /** A robot runs into the bot and the display says what that costs and why. */
   penalty: {
-    game: HURRY,
-    from: { rule: 'P-CROSS', plus: -0.65 },
+    game: CRASH,
+    from: { rule: 'P-HIT', plus: -0.75 },
     seconds: 2.6,
     display: true,
     css: ONLY_NEWS,
-    camera: (t) =>
+    camera: (t, _, mark) =>
       move(
-        { eye: [1.0, 0.24, 0.02], at: [-0.12, 0.14, -0.74], fov: 40, lens: 0.003 },
-        { eye: [0.95, 0.28, 0.06], at: [0.02, 0.14, -0.74], fov: 40, lens: 0.003 },
-        ...([0, 1.6, settle] as const),
+        near(mark, [0.02, 0.27, 1], [0.24, 0.2, 0], { fov: 52, lens: 0.003 }),
+        near(mark, [0.16, 0.26, 0.98], [0.44, 0.2, 0], { fov: 52, lens: 0.003 }),
+        ...([0, 2.6] as const),
       )(t),
   },
-  /** The last tree, the last seconds and the field after the match, in one shot. */
+  /** The last tree lands, wins the match, and the camera stays with it. */
   finish: {
-    game: DUEL,
+    game: CLOSE,
     from: { rule: 'S-TREE', nth: -1, plus: -0.8 },
-    seconds: 6.4,
-    // Real time while the tree lands; then the clock runs down faster.
-    speed: (t) => 1 + 3.4 * smooth(clamp((t - 1.1) / 0.6, 0, 1)),
+    seconds: 5.4,
+    // So near and so out of focus, fewer exposures would show as double edges.
+    exposures: 32,
+    // Real time while the tree lands; then the clock runs down, and ends when the camera is near.
+    speed: (t, { time }) => {
+      const faster = (MATCH_SECONDS - time) / 1.5 - 1;
+      return 1 + faster * smooth(clamp((t - 1.3) / 0.4, 0, 1));
+    },
     display: true,
     css: ONLY_NEWS,
-    camera: (t, _, mark) =>
-      track([
-        [0, near(mark, [0.62, 0.5, 0.5], [0.02, 0.12, -0.24], { fov: 42, lens: 0.003 })],
-        [1.2, near(mark, [0.6, 0.55, 0.6], [0.02, 0.14, -0.22], { fov: 42, lens: 0.003 })],
-        [3.4, { eye: [0, 0.95, 0.5], at: [0, 0, -1.12], fov: 50 }],
-        [6.4, { eye: [0, 1.02, 0.66], at: [0, 0, -1.1], fov: 50 }],
-      ])(t),
+    camera: (t, _, mark) => {
+      const lens = { fov: 40, focus: mark.tool };
+      return track([
+        [0, by(mark, [0.62, 0.36, 0.42], [-0.02, 0.16, 0.08], { ...lens, lens: 0.003 })],
+        [1.3, by(mark, [0.59, 0.35, 0.39], [-0.02, 0.14, 0.08], { ...lens, lens: 0.003 })],
+        [3, by(mark, [0.52, 0.34, 0.34], [-0.03, 0.1, 0.06], { ...lens, lens: 0.006 })],
+        [5.4, by(mark, [0.41, 0.31, 0.27], [-0.03, 0.09, 0.05], { ...lens, lens: 0.006 })],
+      ])(t);
+    },
   },
 
   // Loops for the README
@@ -238,54 +277,57 @@ export const SCENES: Readonly<Record<string, Take>> = {
   /** Both robots bring their first tree at nearly the same time. */
   duel: {
     game: DUEL,
-    from: { rule: 'S-TREE', plus: -3.2 },
-    seconds: 6,
+    from: { rule: 'S-TREE', plus: -2.6 },
+    seconds: 5.4,
     exposures: 12,
     display: true,
     css: ONLY_NEWS,
     camera: move(
-      { eye: [0, 0.78, 0.42], at: [0, 0.02, -1.1], fov: 52 },
-      { eye: [0, 0.7, 0.2], at: [0, 0.02, -1.2], fov: 52 },
-      ...([0, 6, linear] as const),
+      { eye: [0, 0.44, 0.72], at: [0, 0.17, -1.4], fov: 50 },
+      { eye: [0, 0.42, 0.55], at: [0, 0.17, -1.4], fov: 50 },
+      ...([0, 5.4, linear] as const),
     ),
   },
   /** The cameras of the player, changed with C. */
   cameras: {
     game: LIFTER,
     from: { key: 'pose:carry', nth: 4, plus: 0.6 },
-    seconds: 7.5,
+    seconds: 6,
     exposures: 6,
     display: true,
     css: ':root { font-size: 25px } .key-help, .key-hint { visibility: hidden }',
     camera: [
       [0, 'driver'],
-      [1.9, 'chase'],
-      [3.8, 'top'],
-      [5.7, 'claw'],
+      [1.5, 'chase'],
+      [3, 'top'],
+      [4.5, 'claw'],
     ],
   },
-  /** A robot of the page Robots, turned and looked at from near, down to the teeth of its gears. */
+  /** A robot in the hall, turned and looked at from near, down to the teeth of its gears. */
   gears: {
     game: { show: 'roller-tube' },
     from: 1,
-    seconds: 7,
+    seconds: 6,
     speed: () => 0,
     camera: (t) => {
-      const around = (angle: number, far: number, up: number, look: Vec3, fov: number): Shot => ({
-        eye: [
-          IDLE_SPOT.x + look[0] + Math.cos(angle) * far,
-          up,
-          IDLE_SPOT.z + look[2] + Math.sin(angle) * far,
-        ],
-        at: [IDLE_SPOT.x + look[0], look[1], IDLE_SPOT.z + look[2]],
-        fov,
+      const whole = (angle: number): Shot => ({
+        eye: inShow([Math.cos(angle) * 1.15, 0.42, Math.sin(angle) * 1.15]),
+        at: inShow([0.06, 0.2, 0]),
+        fov: 34,
+      });
+      const [x, y] = LIFT.pivot;
+      const gear = (ahead: number, far: number): Shot => ({
+        eye: inShow([x + ahead, y + 0.05, far]),
+        at: inShow([x + 0.01, y - 0.03, 0.05]),
+        fov: 34,
+        lens: 0.002,
       });
       return track([
-        [0, around(0.5, 1.15, 0.42, [0.05, 0.2, 0.05], 34)],
-        [2.2, around(2.1, 1.1, 0.4, [0.05, 0.2, 0.05], 34)],
-        [3.8, { ...around(2.7, 0.34, 0.27, [-0.04, 0.2, 0], 34), lens: 0.003 }],
-        [5, { ...around(3, 0.32, 0.25, [-0.04, 0.2, 0], 34), lens: 0.003 }],
-        [7, around(0.5 + 2 * Math.PI, 1.15, 0.42, [0.05, 0.2, 0.05], 34)],
+        [0, whole(0.3)],
+        [1.8, whole(1.3)],
+        [3.2, gear(0.09, 0.36)],
+        [4.3, gear(-0.05, 0.34)],
+        [6, whole(0.3 + 2 * Math.PI)],
       ])(t);
     },
   },

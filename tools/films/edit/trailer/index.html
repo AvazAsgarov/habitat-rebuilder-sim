@@ -13,7 +13,7 @@
       class="root"
       data-composition-id="main"
       data-start="0"
-      data-duration="29.6"
+      data-duration="27.6"
       data-fps="60"
       data-width="1920"
       data-height="1080"
@@ -109,11 +109,21 @@
         playsinline
       ></video>
       <video
+        id="passing-take"
+        class="clip take"
+        src="assets/takes/passing.mp4"
+        data-start="15.6"
+        data-duration="1.8"
+        data-track-index="0"
+        muted
+        playsinline
+      ></video>
+      <video
         id="match-take"
         class="clip take"
         src="assets/takes/match.mp4"
-        data-start="15.6"
-        data-duration="5.0"
+        data-start="17.4"
+        data-duration="2.2"
         data-track-index="0"
         muted
         playsinline
@@ -122,7 +132,7 @@
         id="penalty-take"
         class="clip take"
         src="assets/takes/penalty.mp4"
-        data-start="20.6"
+        data-start="19.6"
         data-duration="2.6"
         data-track-index="0"
         muted
@@ -132,8 +142,8 @@
         id="finish-take"
         class="clip take"
         src="assets/takes/finish.mp4"
-        data-start="23.2"
-        data-duration="6.4"
+        data-start="22.2"
+        data-duration="5.4"
         data-track-index="0"
         muted
         playsinline
@@ -145,7 +155,7 @@
         data-duration="1.95"
         data-track-index="1"
       >
-        <div id="t-cone-strip"><p class="tape">One cone</p></div>
+        <div id="t-cone-strip"><p class="tape">First the cone</p></div>
       </div>
       <div
         id="t-blocks"
@@ -154,7 +164,7 @@
         data-duration="2.38"
         data-track-index="1"
       >
-        <div id="t-blocks-strip"><p class="tape">Two blocks</p></div>
+        <div id="t-blocks-strip"><p class="tape">Two blocks go under it</p></div>
       </div>
       <div id="t-glue" class="clip title" data-start="6.5" data-duration="2.2" data-track-index="1">
         <div id="t-glue-strip"><p class="tape">Nothing is glued</p></div>
@@ -193,12 +203,12 @@
         id="t-match"
         class="clip title"
         data-start="15.8"
-        data-duration="4.55"
+        data-duration="3.6"
         data-track-index="1"
       >
         <div id="t-match-strip"><p class="tape">Three minutes against a bot</p></div>
       </div>
-      <div id="t-why" class="clip title" data-start="20.9" data-duration="2.2" data-track-index="1">
+      <div id="t-why" class="clip title" data-start="19.9" data-duration="2.2" data-track-index="1">
         <div id="t-why-strip"><p class="tape">Every penalty tells you why</p></div>
       </div>
       <div
@@ -213,14 +223,15 @@
       <div
         id="closing"
         class="clip closing"
-        data-start="26.5"
-        data-duration="3.1"
+        data-start="25"
+        data-duration="2.6"
         data-track-index="1"
       >
         <div id="closing-name"><p class="tape">Habitat Rebuilder Simulator</p></div>
         <div id="closing-address" class="address">
           <p class="tape">Play it in your browser: avazasgarov.github.io/habitat-rebuilder-sim</p>
         </div>
+        <div id="closing-note" class="note"><p class="tape">Unofficial practice tool</p></div>
       </div>
     </div>
     <script>
@@ -232,11 +243,12 @@
       lay(tl, '#t-class-strip', 11.15, 12.6);
       lay(tl, '#t-lifter-strip', 12.65, 14.1);
       lay(tl, '#t-tube-strip', 14.15, 15.55);
-      lay(tl, '#t-match-strip', 15.8, 20.35);
-      lay(tl, '#t-why-strip', 20.9, 23.1);
+      lay(tl, '#t-match-strip', 15.8, 19.4);
+      lay(tl, '#t-why-strip', 19.9, 22.1);
       lay(tl, '#t-pick-strip', 11.15, 15.55);
-      lay(tl, '#closing-name', 26.5);
-      lay(tl, '#closing-address', 26.85);
+      lay(tl, '#closing-name', 25);
+      lay(tl, '#closing-address', 25.25);
+      lay(tl, '#closing-note', 25.5);
       window.__timelines['main'] = tl;
     </script>
   </body>
