@@ -54,7 +54,7 @@ Because the physical world never touches graphics, the same match can run withou
 
 ## The robots
 
-All three come from [the REV kit](../robots/rev-kit.md), share the high-clearance chassis that passes the bumper, and start inside the 20-inch cube. Tree Lifter and Roller Tube also share their lift, so a comparison shows the difference between the hands and nothing else. The student swipes through them and picks one.
+All three come from [the REV kit](../robots/rev-kit.md), share the high-clearance chassis that passes the bumper, and start inside the 20-inch cube. Tree Lifter and Roller Tube also share their lift, so a comparison shows the difference between the hands and nothing else. In the menu the arrows go from one to the next.
 
 | Robot | How it works |
 |---|---|
@@ -71,7 +71,8 @@ Comparing prediction and result is a lesson in itself, and comparing the robots 
 - Player one: W A S D to drive. Player two: arrow keys.
 - One key moves the arm to a ready position: pick up a block, pick up a cone, carry, first block, second block, cone. One key grips and releases.
 - On the hardest level the presets are off and every joint is driven by hand.
-- Cameras: driver's spot outside the field (as in the real match), behind the robot, from above, and at the claw.
+- Cameras: driver's spot outside the field (as in the real match), behind the robot, from above, and at the claw. A drag or the wheel takes the camera into the hand, from exactly where it is: any side, any height, any distance. `C` gives it back. The way from one camera to the next is a walk round the robot, so the eye never loses it.
+- In the menu a drag turns the robot, and the wheel comes as near as a single screw.
 - A robot that is stuck can be rescued with one key. That costs the real P-TOUCH penalty; the referee table below says where the robot continues.
 
 ## The referee
@@ -95,11 +96,11 @@ The match display shows two numbers: penalties so far, and the score if the matc
 | S-TREE | Two blocks and a cone, all upright in one stack. At most two stacks per container earn points | |
 | P-WALL | At the end, a piece in a container touches its wall. Each piece counts once | |
 | P-TREE | At the end, a piece of a tree that earns points touches a piece that is not part of it. A piece that may have fallen from the only tree in the container is free. Each pair counts once | |
-| P-LOOSE | At the end, a piece lies on the team's side, outside a container and not held by the robot | |
-| P-CROSS | Any part of the drivetrain is in the opponent's zone, and the other robot did not move it there. A robot that was moved there has 2 seconds to drive back | after the whole drivetrain has left it |
+| P-LOOSE | At the end, a piece lies on the team's side, outside a container and not held by the robot. Pieces that came while its robot stood still are free | |
+| P-CROSS | Any part of the drivetrain is in the opponent's zone, and its own wheels brought it there. A robot that was moved there has 2 seconds to drive back | after the whole drivetrain has left and is 10 cm back from its deepest point |
 | P-CARRY | More than 3 pieces are held for a quarter of a second. Held means: carried by any part of the robot, or resting on a piece that is, and by nothing else. A piece that scrapes over the ground is not held, the pieces above it are | after the robot has let go of enough pieces |
-| P-FIELD | More than 3 loose pieces lie on the team's side for a quarter of a second | after the number has dropped to 3 |
-| P-HIT | The robots touch, and in the last 0.1 seconds before that the parts that meet were closing faster than 0.15 m/s. The robot that brings more of that speed is charged; if both bring about the same, both are. A robot is charged too when its motors move the other one 5 cm, although that one is parked or drives against it | after 1 second without contact |
+| P-FIELD | More than 3 loose pieces lie on the team's side for a quarter of a second. Pieces that came while its robot stood still are free | after the number has dropped to 3 |
+| P-HIT | The robots touch, and in the last 0.1 seconds before that the parts that meet were closing faster than 0.15 m/s. The robot that brings more of that speed is charged; if both bring about the same, both are. A robot is charged too when it moves the other one 5 cm, unless the other one started it | after 1 second without contact |
 | P-TOUCH | The player asks for a rescue. After 5 seconds the robot stands upright at the nearest free spot on its own side, before the obstacle. It keeps what it holds. It is not a ride home | each rescue |
 
 The official text gives no numbers for most of this. These are ours, from `src/rules/limits.ts`:
@@ -110,16 +111,30 @@ The official text gives no numbers for most of this. These are ours, from `src/r
 | A piece stands on a block | gap of at most 3 mm at the lowest point of its base | the physics lets resting pieces sink into each other by about 0.5 mm; the rest is reserve |
 | A piece is between the fingers | at most 20 mm from the middle of the closed hand, seen from above | the pads reach 21 mm to each side, so a piece they touch from outside is farther away |
 | Too many pieces | for 0.25 s | a piece that bounces past does not count |
-| Border | more than 1 mm over the line | hides rounding |
+| Border | more than 1 mm over the line; the next crossing counts once the robot is 10 cm back from its deepest point | hides rounding, and a robot that trembles on the line pays once. 10 cm are a hand's width |
 | Hit | closing at more than 0.15 m/s, the highest value in the last 0.1 s before the touch | a tenth of full speed. The physics brakes two robots a few steps before their contact shows |
 | About the same speed | the slower robot brings at least 80 % of the speed of the faster one | our estimate: nobody can see a smaller difference |
 | Push | 5 cm | more than a robot shifts by accident, less than any real shove |
 | Pause between two hits | 1 s without contact | one long shove is one mistake |
+| Free to leave | 0.5 s without contact | until then, whoever did not start it may push itself free |
+| A claw closes on the other robot | it touches within 0.5 s after the order | then its robot has started it |
+| Who moves a robot | its own keys have to explain half of its way in the last second | over a second, hammering on the keys adds up to nothing. At each single moment it would look like driving |
 | Rolling on | 0.5 s | measured: from full speed our robots stand still after 0.42 to 0.47 s |
-| Turning | a robot's middle may swing sideways as if it turned about a point 15 cm away | the front axle, about which it turns, is 14 cm from the middle |
-| Way back after being pushed over the border | 2 s, and at most 5 cm deeper | enough to stop, turn the wheels round and leave |
+| Turning | a robot's middle may swing round a point 14 cm away | that is how far the front axle is, about which it turns |
+| What a drive can do | 1.5 m/s and 6.5 radians per second; less when the driver asks for less | measured: 1.43 m/s and 6.3 radians per second. Movement beyond that comes from the other robot |
+| Way back after being pushed over the border | 2 s from the moment when its wheels work, and the front axle at most 5 cm deeper | enough to stop, turn the wheels round and leave |
 
-The simulator cannot judge intent, so it never disqualifies. After repeated hits it warns that a real referee might.
+The simulator cannot judge intent, so it never disqualifies. From a robot's second hit on, it warns that a real referee might: on the card of the player's own hit, and in the result for both teams.
+
+**When the score on screen changes.** The referee counts 20 times a second, and that number trembles: an opening claw still touches a block for a moment, or a fallen cone bounces against a tree. So a gain shows once it has lasted for a quarter of a second, and a loss after half a second. Everything that happens to one stack in that time is one change. A tree set down in one go shows as one +140, and a tree that falls over as one loss. Penalties during play show at once, together with everything else that has changed for that team. The number on screen may be late, but the referee really gave it: a block that lands against the wall never shows its 10 points without the 20 that the wall costs. At the end of a match nothing waits any longer, and the result is always the referee's own count.
+
+**What the field shows when points change.** The number appears at the place where it happened, and each place tells one story. A tree that falls ends its own plus at once, and everything the fall costs adds up in one number. Bigger numbers mean more points. A loss that is put right, such as a piece picked up again, is struck through with a tick. It is not a plus, because nobody earns points by dropping a piece first. A penalty card says YOU or BOT, so it can be read without its colour. If too much happens at once, the player's own news comes first.
+
+**What decided a match.** The result compares both teams by trees, single blocks and penalties, where all penalties together are one cause. The fewest causes that make up the whole margin decided the match: without them the winner would not have won. Below that, it lists everything that differed, each penalty by itself. The sentence on the screen leaves out a cause below a quarter of the margin, such as 20 points for a wall after a defeat by 580. It always names the player's own penalties from 100 points on. A match against the bot that somebody stops early has no winner and does not count.
+
+**What to try next.** The result gives one order, never a list. A mistake that cost at least as much as a finished tree comes first. Otherwise it is one more tree, up to what our automatic drivers reach with the same robot.
+
+**What the display says during a match.** One thing at a time. Points that the player lost come at once, the costliest first, in red. The bot's penalties are one quiet line. A tree that fell is announced after a second, because a tree may only tremble.
 
 ## Modes
 
@@ -172,7 +187,7 @@ After 1.0, in any order: tablets and phones, gamepad, code mode with FTC-style c
 
 - Name `habitat-rebuilder-sim`, public, MIT licence, topics, description, releases with notes, a site on GitHub Pages.
 - `README.md` with banner, badges, short video and quick start, and [an index](../README.md) of all documents.
-- `CLAUDE.md` and `AGENTS.md` tell an AI session how to work here; [the status page](../status.md) says what works, what does not and what is next.
+- `AGENTS.md` tells an AI session how to work here, and `.claude/CLAUDE.md` points to it; [the status page](../status.md) says what works, what does not and what is next.
 - Each phase is a milestone with its issues and has a branch of its own; [CONTRIBUTING.md](../../.github/CONTRIBUTING.md) describes the way from an issue to a release.
 - Everything public is in English. Team-only notes stay in `private/`, which git ignores.
 

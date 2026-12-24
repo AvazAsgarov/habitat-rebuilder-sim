@@ -2,8 +2,10 @@
 import { bestResult } from '../../../progress';
 import type { SavedResult, Settings } from '../../../progress/types';
 import { formatDate, formatPoints } from '../../logic/format';
-import { LEVEL_NAMES, withHelp } from '../../logic/names';
+import { LEVEL_NAMES } from '../../logic/names';
+import { duelLine } from '../../logic/record';
 import { el } from '../../parts/dom';
+import { SKILL_NAMES } from '../../parts/opponent-choice';
 import type { UiData } from '../../types';
 
 /** What fits next to the best scores without scrolling. */
@@ -44,7 +46,7 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
   const empty = el(
     'p',
     { class: 'empty', tabindex: -1 },
-    'No results yet. Play a match, then end it or let the clock run out: your score appears here.',
+    'No results yet. Finish a match to see your score here.',
   );
   const remove = createRemove(() => {
     clear();
@@ -56,6 +58,14 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
   const robotName = (id: string): string =>
     robots.find((robot) => robot.id === id)?.name ?? 'Retired robot';
 
+  /** How a match against a bot ended, with the bot's robot when it was another one. */
+  function duel({ opponent, ...own }: SavedResult): HTMLElement | null {
+    if (!opponent) return null;
+    const other = opponent.robotId === own.robotId ? '' : ` (${robotName(opponent.robotId)})`;
+    const name = `${SKILL_NAMES[opponent.skill]}${other}`;
+    return el('span', {}, duelLine({ ...own, opponent }, name));
+  }
+
   const matchRow = (result: SavedResult): HTMLElement =>
     el(
       'tr',
@@ -66,6 +76,7 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
         {},
         el('strong', {}, robotName(result.robotId)),
         el('span', {}, `${modeName(result.modeId)}, ${LEVEL_NAMES[result.level]}`),
+        duel(result),
       ),
       el('td', {}, String(result.trees)),
       el('td', { class: result.penalties < 0 ? 'loss' : false }, formatPoints(result.penalties)),
@@ -121,7 +132,7 @@ const scoreCell = (best: SavedResult | null): HTMLElement =>
         'td',
         {},
         el('strong', { class: 'total-cell' }, formatPoints(best.total)),
-        el('small', {}, withHelp(best.level)),
+        el('small', {}, LEVEL_NAMES[best.level]),
       )
     : el('td', { class: 'not-yet' }, 'Not yet');
 

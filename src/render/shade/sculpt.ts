@@ -330,20 +330,27 @@ export class Sculpt {
       }
     }
     this.dim = 1;
-    const contour = outline.map(([x, y]) => new Vector2(x, y));
-    const inner = holes.map((hole) => hole.map(([x, y]) => new Vector2(x, y)));
-    const faces = ShapeUtils.triangulateShape(contour, inner);
-    const points = all.flat();
-    for (const side of [-1, 1]) {
-      const ids = points.map(([x, y]) => this.vertex(x, y, side * h, 0, 0, side));
-      for (const face of faces) this.triangle(ids[face[0]!]!, ids[face[1]!]!, ids[face[2]!]!);
-    }
+    this.face(outline, [-h, h], holes);
     if (!solid) return this;
     const xs = outline.map(([x]) => x);
     const ys = outline.map(([, y]) => y);
     const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
     const [y0, y1] = [Math.min(...ys), Math.max(...ys)];
     return this.solid([x1 - x0, y1 - y0, length], [(x0 + x1) / 2, (y0 + y1) / 2, 0]);
+  }
+
+  /** Flat faces with this outline at some heights along z. Each looks away from the middle. */
+  face(outline: Outline, heights: readonly number[], holes: readonly Outline[] = []): this {
+    const [contour, ...inner] = [outline, ...holes].map((line) =>
+      line.map(([x, y]) => new Vector2(x, y)),
+    );
+    const triangles = ShapeUtils.triangulateShape(contour!, inner);
+    const points = [outline, ...holes].flat();
+    for (const z of heights) {
+      const ids = points.map(([x, y]) => this.vertex(x, y, z, 0, 0, Math.sign(z)));
+      for (const [a, b, c] of triangles) this.triangle(ids[a!]!, ids[b!]!, ids[c!]!);
+    }
+    return this;
   }
 
   /** A cable or hose through the given points. */

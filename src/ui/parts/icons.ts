@@ -8,11 +8,13 @@ const PATHS = {
   arrowRight: 'M3 8h10M9 4l4 4-4 4',
   arrowUp: 'M8 13V3M4 7l4-4 4 4',
   arrowDown: 'M8 3v10m-4-4 4 4 4-4',
-  plus: 'M8 3v10M3 8h10',
   minus: 'M3 8h10',
   block: 'M2 6h12v5H2z',
   cone: 'M8 2.5 12.5 13h-9z',
   container: 'M2 4h12l-1.5 9h-9z',
+  turn: 'M13 8.5a5 5 0 1 1-1.6-3.7L13.5 6.5M13.5 2.5v4h-4',
+  grow: 'M6 2.5H2.5V6M10 2.5h3.5V6M6 13.5H2.5V10M10 13.5h3.5V10',
+  shrink: 'M2.5 6H6V2.5M13.5 6H10V2.5M2.5 10H6v3.5M13.5 10H10v3.5',
   ring: 'M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z',
 } as const;
 export type IconName = keyof typeof PATHS;

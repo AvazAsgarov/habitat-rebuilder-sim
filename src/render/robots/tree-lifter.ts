@@ -20,18 +20,17 @@ import { drawWheels } from './chassis';
 import { boxesOf, boxOf, partOf, type Box } from './colliders';
 import {
   bolt,
-  endCaps,
   EXTRUSION,
   extrusion,
-  gear,
   gearRadius,
   grid,
   holes,
   rack,
   servo,
+  servoGear,
   slider,
 } from './kit';
-import { drawHinge, drawLift, HINGE_FRONT } from './lift';
+import { drawHinge, drawLift, HINGE_FRONT, liftGears } from './lift';
 import type { RobotBuilder } from './types';
 
 const HALF = EXTRUSION / 2;
@@ -62,8 +61,7 @@ function claw(robot: RobotDefinition): BufferGeometry {
   // Long enough for the sliders of the lower fingers, which sit further out.
   const length = rail.size[2] + 0.012;
   drawHinge(s, robot, 'claw');
-  extrusion(s, length, [RAIL_X, rail.at[1], 0], 'z');
-  endCaps(s, length, [RAIL_X, rail.at[1], 0]);
+  extrusion(s, length, [RAIL_X, rail.at[1], 0], 'z', [-1, 1]);
 
   // Both servos look through a plate above the rail.
   const gearY = PITCH_LINE + gearRadius(SERVO_GEAR);
@@ -79,9 +77,7 @@ function claw(robot: RobotDefinition): BufferGeometry {
         s.within([0, 0, 0], fromAxisAngle([0, 1, 0], (side * Math.PI) / 2), () => servo(s));
       });
     });
-    s.within([GEAR_X, gearY, side * SERVO_Z], FACING_FRONT, () =>
-      gear(s, SERVO_GEAR, 0.004, ORANGE),
-    );
+    s.within([GEAR_X, gearY, side * SERVO_Z], FACING_FRONT, () => servoGear(s, SERVO_GEAR, 0.004));
     bolt(s, [GEAR_X + 0.004, gearY, side * SERVO_Z], 'x');
     for (const y of [-0.006, 0.006]) {
       bolt(s, [plate[0] + 0.001, gearY + y, side * 0.021], 'x');
@@ -310,5 +306,6 @@ export const buildTreeLifter: RobotBuilder = (robot, team) => ({
     'jaw-low-left': () => lowerFinger(robot, 'jaw-low-left', -1),
     'jaw-low-right': () => lowerFinger(robot, 'jaw-low-right', 1),
   },
-  wheels: drawWheels(robot),
+  wheels: drawWheels(robot, team),
+  ...liftGears(robot),
 });

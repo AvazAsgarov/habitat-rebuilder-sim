@@ -29,62 +29,68 @@ const HEMISPHERE = new Float64Array(
   }).flat(),
 );
 
-/** Cells of the grid that a solid fills. */
+/** Cells that take about as long to fill as the rays of one vertex. */
+const CELLS_PER_VERTEX = 20;
+
+/** Cells of space, 1 where a solid fills them. */
 interface Grid {
   readonly min: Vector3;
   readonly size: readonly [nx: number, ny: number, nz: number];
   readonly cells: Uint8Array;
 }
 
-function fillGrid(solids: readonly Solid[]): Grid {
-  const bounds = new Box3();
+function boundsOf({ half, toPart }: Solid): Box3 {
+  const box = new Box3();
   const corner = new Vector3();
-  const boxes = solids.map((solid) => {
-    const box = new Box3();
-    for (let i = 0; i < 8; i++) {
-      corner.set(i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1).multiply(solid.half);
-      box.expandByPoint(corner.applyMatrix4(solid.toPart));
-    }
-    bounds.union(box);
-    return box;
-  });
+  for (let i = 0; i < 8; i++) {
+    corner.set(i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1).multiply(half);
+    box.expandByPoint(corner.applyMatrix4(toPart));
+  }
+  return box;
+}
+
+function emptyGrid(solids: readonly Solid[]): Grid {
+  const bounds = new Box3();
+  for (const solid of solids) bounds.union(boundsOf(solid));
   bounds.expandByScalar(CELL * 3);
-  const { min } = bounds;
-  const size = bounds.getSize(new Vector3()).divideScalar(CELL).ceil();
-  const [nx, ny, nz] = [size.x, size.y, size.z];
-  const cells = new Uint8Array(nx * ny * nz);
+  const { x, y, z } = bounds.getSize(new Vector3()).divideScalar(CELL).ceil();
+  return { min: bounds.min, size: [x, y, z], cells: new Uint8Array(x * y * z) };
+}
+
+/** Marks the cells of one solid and says how many had to be looked at. */
+function fill({ min, size: [nx, ny], cells }: Grid, solid: Solid): number {
+  const { half, toLocal } = solid;
+  const box = boundsOf(solid);
+  const from = box.min.sub(min).divideScalar(CELL).floor();
+  const to = box.max.sub(min).divideScalar(CELL).ceil();
   const point = new Vector3();
-  const margin = CELL * 0.5;
-  solids.forEach((solid, index) => {
-    const box = boxes[index]!;
-    const from = box.min.clone().sub(min).divideScalar(CELL).floor();
-    const to = box.max.clone().sub(min).divideScalar(CELL).ceil();
-    for (let z = from.z; z < to.z; z++) {
-      for (let y = from.y; y < to.y; y++) {
-        for (let x = from.x; x < to.x; x++) {
-          point
-            .set(x + 0.5, y + 0.5, z + 0.5)
-            .multiplyScalar(CELL)
-            .add(min);
-          point.applyMatrix4(solid.toLocal);
-          if (
-            Math.abs(point.x) < solid.half.x + margin * 0.6 &&
-            Math.abs(point.y) < solid.half.y + margin * 0.6 &&
-            Math.abs(point.z) < solid.half.z + margin * 0.6
-          ) {
-            cells[x + nx * (y + ny * z)] = 1;
-          }
+  const margin = CELL * 0.3;
+  for (let z = from.z; z < to.z; z++) {
+    for (let y = from.y; y < to.y; y++) {
+      for (let x = from.x; x < to.x; x++) {
+        point
+          .set(x + 0.5, y + 0.5, z + 0.5)
+          .multiplyScalar(CELL)
+          .add(min);
+        point.applyMatrix4(toLocal);
+        if (
+          Math.abs(point.x) < half.x + margin &&
+          Math.abs(point.y) < half.y + margin &&
+          Math.abs(point.z) < half.z + margin
+        ) {
+          cells[x + nx * (y + ny * z)] = 1;
         }
       }
     }
-  });
-  return { min, size: [nx, ny, nz], cells };
+  }
+  return (to.x - from.x) * (to.y - from.y) * (to.z - from.z);
 }
 
 export class OcclusionBake {
   /** Share of the light that arrives at each vertex. */
   readonly light: Float32Array;
   private grid: Grid | null = null;
+  private filled = 0;
   private next = 0;
 
   constructor(
@@ -97,17 +103,20 @@ export class OcclusionBake {
     this.light = new Float32Array(positions.length / 3).fill(1);
   }
 
-  /** Works out this many vertices more. True when all are done. */
+  /** Works out this many vertices more, or fills cells for as long. True when all are done. */
   work(vertices: number): boolean {
     const { light, solids } = this;
-    if (solids.length > 0) {
-      this.grid ??= fillGrid(solids);
-      const end = Math.min(light.length, this.next + vertices);
-      this.march(this.grid, this.next, end);
-      this.next = end;
-      if (end < light.length) return false;
+    if (solids.length === 0) return true;
+    this.grid ??= emptyGrid(solids);
+    let left = vertices;
+    while (this.filled < solids.length) {
+      if (left <= 0) return false;
+      left -= fill(this.grid, solids[this.filled++]!) / CELLS_PER_VERTEX;
     }
-    return true;
+    const end = Math.min(light.length, this.next + Math.max(0, Math.ceil(left)));
+    this.march(this.grid, this.next, end);
+    this.next = end;
+    return end === light.length;
   }
 
   private march({ min, size: [nx, ny, nz], cells }: Grid, from: number, to: number): void {

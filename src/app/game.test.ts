@@ -35,6 +35,7 @@ class FakeWorker {
 }
 
 let stored: Map<string, string>;
+let canvas: EventTarget;
 const [first, second, third] = ROBOTS.map((robot) => robot.id) as [string, string, string];
 
 beforeEach(() => {
@@ -57,7 +58,14 @@ beforeEach(() => {
     setItem: (key: string, value: string) => void stored.set(key, value),
     removeItem: (key: string) => void stored.delete(key),
   });
-  new Game({} as HTMLCanvasElement, {} as HTMLElement, 'test');
+  canvas = Object.assign(new EventTarget(), {
+    classList: { add: vi.fn(), remove: vi.fn() },
+    setPointerCapture: vi.fn(),
+    getContext: () => null,
+  });
+  view.stats!.mockReturnValue({ fps: 60, quality: 'balanced' });
+  vi.stubGlobal('WheelEvent', { DOM_DELTA_PIXEL: 0 });
+  new Game(canvas as unknown as HTMLCanvasElement, {} as HTMLElement, 'test');
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -66,7 +74,15 @@ afterEach(() => {
 
 const choose = (change: Partial<typeof DEFAULT_SETTINGS>): void =>
   actions.changeSettings({ ...loadSettings(), ...change });
+const answerReady = (): void =>
+  worker.onmessage({ data: { type: 'ready', setup: {}, options: { team: 'blue' } } });
+const startMatch = (): void => {
+  actions.start('free-practice');
+  answerReady();
+};
 const shownRobots = (): unknown[] => view.showIdle!.mock.calls.map(([id]) => id);
+const pointer = (type: string, clientX: number, clientY: number, more: object = {}): boolean =>
+  canvas.dispatchEvent(Object.assign(new Event(type), { pointerId: 1, clientX, clientY, ...more }));
 const press = (code: string): boolean =>
   window.dispatchEvent(Object.assign(new Event('keydown'), { code }));
 
@@ -83,8 +99,8 @@ const result = (total: number): MatchResult => ({
 });
 function finishMatch(total: number): void {
   actions.start('solo-match');
-  worker.onmessage({ data: { type: 'ready', setup: {}, options: { team: 'blue' } } });
-  const update = { status: {}, scene: {}, events: [], result: result(total) };
+  answerReady();
+  const update = { status: {}, scene: {}, events: [], moments: [], result: result(total) };
   worker.onmessage({ data: { type: 'update', update } });
 }
 
@@ -105,6 +121,17 @@ test('a change of something else does not build the robot again', () => {
   expect(shownRobots()).toEqual([first]);
 });
 
+test('the picture hears what the menu hides, once per change', () => {
+  const covered = { left: 0.4, bottom: 0.1 };
+  actions.cover(covered);
+  actions.cover({ ...covered });
+  vi.runAllTimers();
+  expect(view.showIdle!.mock.calls.slice(1)).toEqual([[first, { covered }]]);
+  actions.start('free-practice');
+  actions.quit();
+  expect(view.showIdle!.mock.lastCall).toEqual([first, { covered }]);
+});
+
 test('a change here does not turn back what another tab has chosen', () => {
   const here = loadSettings();
   stored.set(
@@ -120,7 +147,7 @@ test('a result of another tab appears here and counts as the best', () => {
   window.dispatchEvent(Object.assign(new Event('storage'), { key: 'habitat-rebuilder:results' }));
   expect(ui.showHome!.mock.lastCall![1]).toMatchObject([{ total: 450 }]);
   finishMatch(300);
-  expect(ui.showResult!.mock.lastCall).toMatchObject([{}, { total: 450 }, true]);
+  expect(ui.showResult!.mock.lastCall).toMatchObject([{}, { best: { total: 450 }, saved: true }]);
   expect(loadResults().map(({ total }) => total)).toEqual([300, 450]);
 });
 
@@ -129,18 +156,181 @@ test('says so when the browser did not keep the result', () => {
     throw new DOMException('full', 'QuotaExceededError');
   };
   finishMatch(120);
-  expect(ui.showResult!.mock.lastCall).toMatchObject([{}, null, false]);
+  expect(ui.showResult!.mock.lastCall).toMatchObject([{}, { best: null, saved: false }]);
   actions.quit();
   expect(ui.showHome!.mock.lastCall![1]).toMatchObject([{ total: 120 }]);
 });
 
+/** One picture of a match that goes on. */
+const play = (remaining: number | null = null): void => {
+  const update = { status: { remaining }, scene: {}, events: [], moments: [], result: null };
+  worker.onmessage({ data: { type: 'update', update } });
+};
+test('a slow picture brings one line of help, and none in the pause menu', () => {
+  startMatch();
+  view.stats!.mockReturnValue({ fps: 20, quality: 'fast' });
+  for (let second = 0; second < 9; second++) {
+    play();
+    vi.advanceTimersByTime(1000);
+  }
+  expect(ui.showSpeedHelp!.mock.lastCall).toEqual(['slow-at-lowest']);
+  actions.pause();
+  play();
+  expect(ui.showSpeedHelp!.mock.lastCall).toEqual([null]);
+});
+
+test('leaving the full screen pauses the match, entering it does not', () => {
+  startMatch();
+  const change = (element: object | null): void => {
+    Object.assign(document, { fullscreenElement: element });
+    document.dispatchEvent(new Event('fullscreenchange'));
+  };
+  change({});
+  expect(ui.showPause).not.toHaveBeenCalled();
+  change(null);
+  expect(ui.showPause).toHaveBeenCalledOnce();
+});
+
 test('the keys of the page do what the key help says', () => {
-  actions.start('free-practice');
-  worker.onmessage({ data: { type: 'ready', setup: {}, options: { team: 'blue' } } });
+  startMatch();
   press(PAGE_KEYS.camera);
   expect(loadSettings().camera).not.toBe(DEFAULT_SETTINGS.camera);
   press(PAGE_KEYS.rescue);
   expect(worker.sent.at(-1)).toEqual({ type: 'rescue' });
   press(PAGE_KEYS.pause);
   expect(ui.showPause).toHaveBeenCalledOnce();
+});
+
+test('a drag turns the robot in the menu and leaves the camera of the match alone', () => {
+  pointer('pointermove', 300, 300);
+  expect(view.turn).not.toHaveBeenCalled();
+  pointer('pointerdown', 300, 300);
+  pointer('pointermove', 340, 290);
+  expect(view.turn).toHaveBeenCalledExactlyOnceWith(40, -10);
+  pointer('pointerup', 340, 290);
+  pointer('pointermove', 400, 290);
+  expect(view.turn).toHaveBeenCalledOnce();
+  pointer('wheel', 200, 100, { deltaY: -100, deltaMode: 0 });
+  expect(view.zoom).toHaveBeenCalledWith(expect.closeTo(1 / 1.14, 5), 200, 100);
+  expect(loadSettings().camera).toBe(DEFAULT_SETTINGS.camera);
+});
+
+test('a drag during a match looks around, and the camera key brings the chosen camera back', () => {
+  actions.start('free-practice');
+  pointer('wheel', 200, 100, { deltaY: 100, deltaMode: 0 });
+  expect(view.zoom).not.toHaveBeenCalled();
+  answerReady();
+  pointer('pointerdown', 300, 300);
+  pointer('pointermove', 340, 290);
+  expect(view.turn).toHaveBeenCalledExactlyOnceWith(40, -10);
+  // Nobody asked for another camera in the settings.
+  expect(loadSettings().camera).toBe(DEFAULT_SETTINGS.camera);
+  view.letGo!.mockReturnValueOnce(true);
+  press(PAGE_KEYS.camera);
+  expect(loadSettings().camera).toBe('driver');
+  press(PAGE_KEYS.camera);
+  expect(loadSettings().camera).toBe('chase');
+});
+
+test('the camera key wins against a hand that still moves and a wheel that still rolls', () => {
+  startMatch();
+  const roll = (timeStamp: number): void => {
+    const event = new Event('wheel');
+    // The page only reads the time, so an event has no way to set it.
+    Object.defineProperty(event, 'timeStamp', { value: timeStamp });
+    canvas.dispatchEvent(
+      Object.assign(event, { clientX: 200, clientY: 100, deltaY: 40, deltaMode: 0 }),
+    );
+  };
+  pointer('pointerdown', 300, 300);
+  pointer('pointermove', 340, 300);
+  roll(1000);
+  press(PAGE_KEYS.camera);
+  pointer('pointermove', 380, 300);
+  for (const time of [1050, 1150, 1280]) roll(time);
+  expect(view.turn).toHaveBeenCalledOnce();
+  expect(view.zoom).toHaveBeenCalledOnce();
+  // A new turn of the wheel counts again.
+  roll(1500);
+  expect(view.zoom).toHaveBeenCalledTimes(2);
+});
+
+test('the pause menu knows a camera in the hand, and any choice there gives it back', () => {
+  view.isFree = true as never;
+  startMatch();
+  actions.pause();
+  expect(ui.showPause!.mock.lastCall![1]).toBe(true);
+  actions.chooseCamera(DEFAULT_SETTINGS.camera);
+  expect(view.letGo).toHaveBeenCalledOnce();
+  actions.chooseCamera('claw');
+  expect(loadSettings().camera).toBe('claw');
+});
+
+test('a click that slips and a wheel that rolls sideways are no drag', () => {
+  pointer('pointerdown', 300, 300);
+  pointer('pointermove', 303, 302);
+  pointer('pointerup', 303, 302);
+  pointer('wheel', 200, 100, { deltaY: 0, deltaX: 40, deltaMode: 0 });
+  expect(view.turn).not.toHaveBeenCalled();
+  expect(view.zoom).not.toHaveBeenCalled();
+});
+
+test('a drag ends with the button, wherever it came up, and with a pause', () => {
+  startMatch();
+  const drag = (): void => {
+    pointer('pointerdown', 300, 300);
+    pointer('pointermove', 340, 300);
+  };
+  const ends: [string, () => void][] = [
+    ['in another window', () => pointer('pointermove', 350, 300, { buttons: 0 })],
+    ['with a lost pointer', () => pointer('lostpointercapture', 350, 300)],
+    ['with a pause', () => press(PAGE_KEYS.pause)],
+  ];
+  for (const [how, end] of ends) {
+    drag();
+    end();
+    const before = view.turn!.mock.calls.length;
+    pointer('pointermove', 400, 300);
+    expect(view.turn!.mock.calls.length, how).toBe(before);
+  }
+});
+
+test('two fingers zoom towards the point between them', () => {
+  pointer('pointerdown', 100, 100);
+  pointer('pointerdown', 200, 100, { pointerId: 2 });
+  pointer('pointermove', 300, 100, { pointerId: 2 });
+  expect(view.turn).not.toHaveBeenCalled();
+  expect(view.zoom).toHaveBeenCalledExactlyOnceWith(0.5, 200, 100);
+});
+
+test('a pause holds the effects on the field, and going on releases them', () => {
+  actions.start('free-practice');
+  worker.onmessage({ data: { type: 'ready', setup: {}, options: { team: 'blue' } } });
+  actions.pause();
+  expect(view.pause).toHaveBeenLastCalledWith(true);
+  actions.resume();
+  expect(view.pause).toHaveBeenLastCalledWith(false);
+});
+
+test('the next input goes out with the picture, or at once while the physics is behind', () => {
+  const inputs = () => worker.sent.filter(({ type }) => type === 'input').length;
+  const draw = () => vi.mocked(requestAnimationFrame).mock.lastCall![0](0);
+  const answer = (isBehind: boolean) => {
+    const update = { status: {}, scene: {}, events: [], moments: [], result: null };
+    worker.onmessage({ data: { type: 'update', update, isBehind, isSlow: false } });
+  };
+  actions.start('free-practice');
+  worker.onmessage({ data: { type: 'ready', setup: {}, options: { team: 'blue' } } });
+  draw();
+  draw();
+  expect(inputs()).toBe(1);
+  answer(false);
+  expect(inputs()).toBe(1);
+  draw();
+  expect(inputs()).toBe(2);
+  answer(true);
+  expect(inputs()).toBe(3);
+  actions.pause();
+  answer(true);
+  expect(inputs()).toBe(3);
 });

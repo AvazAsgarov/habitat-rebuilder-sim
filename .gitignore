@@ -4,6 +4,7 @@ private/
 node_modules
 node_modules/
 dist/
+dist-films/
 coverage/
 test-results/
 playwright-report/

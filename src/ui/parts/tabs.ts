@@ -4,6 +4,8 @@ import { el } from './dom';
 export interface Tabs {
   readonly element: HTMLElement;
   open(index: number): void;
+  /** Offers a page or takes it away. An open page that goes away gives way to the first one. */
+  offer(index: number, offered: boolean): void;
 }
 
 export function tabs(
@@ -50,11 +52,19 @@ export function tabs(
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     if (step === 0) return;
     event.preventDefault();
-    const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    const next = (at + step + buttons.length) % buttons.length;
-    open(next);
-    buttons[next]?.focus();
+    const offered = buttons.filter((button) => !button.hidden);
+    const at = offered.indexOf(document.activeElement as HTMLButtonElement);
+    const next = offered[(at + step + offered.length) % offered.length]!;
+    open(buttons.indexOf(next));
+    next.focus();
   });
   open(0);
-  return { element: el('div', { class: 'pages' }, list, ...panels), open };
+  return {
+    element: el('div', { class: 'pages' }, list, ...panels),
+    open,
+    offer(index, offered) {
+      buttons[index]!.hidden = !offered;
+      if (!offered && !panels[index]!.hidden) open(0);
+    },
+  };
 }

@@ -1,6 +1,6 @@
 {
   "name": "habitat-rebuilder-sim",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Unofficial 3D practice simulator for the GENIUS Olympiad 2027 robotics game, Habitat Rebuilder",
   "license": "MIT",
@@ -17,6 +17,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test -c tests/e2e",
     "measure": "node tools/measure/run.mjs",
+    "measure:bot": "node tools/measure-bot/run.mjs",
+    "films": "node tools/films/shoot.mjs && node tools/films/cut.mjs && node tools/films/share.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

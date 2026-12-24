@@ -15,22 +15,17 @@ export const createLoading = (): HTMLElement =>
   );
 
 const WAYS_OUT = [
-  ['Load the page again.', 'Often this is enough.'],
-  ['Update your browser.', 'Use a new version of Chrome, Edge or Firefox.'],
-  [
-    'Turn on hardware acceleration.',
-    'Open the browser settings, search for \u201cacceleration\u201d, switch it on and restart the browser.',
-  ],
-] as const;
+  'Load the page again.',
+  'Update your browser.',
+  'Turn on \u201chardware acceleration\u201d in the browser settings.',
+];
 
 export interface ErrorScreen {
   readonly element: HTMLElement;
-  show(message: string): void;
   focus(): void;
 }
 
 export function createError(): ErrorScreen {
-  const message = el('p', { class: 'error-message' });
   const reload = mainButton('Load again');
   reload.addEventListener('click', () => location.reload());
   return {
@@ -40,21 +35,10 @@ export function createError(): ErrorScreen {
       sheet(
         'home',
         el('h1', {}, 'The simulator has stopped'),
-        message,
-        el('h2', {}, 'What you can do'),
-        el(
-          'ol',
-          { class: 'ways-out' },
-          ...WAYS_OUT.map(([title, text]) =>
-            el('li', {}, el('strong', {}, title), el('span', {}, text)),
-          ),
-        ),
+        el('ol', { class: 'ways-out' }, ...WAYS_OUT.map((text) => el('li', {}, text))),
         reload,
       ),
     ),
-    show(text) {
-      message.textContent = text;
-    },
     focus: () => reload.focus({ preventScroll: true }),
   };
 }

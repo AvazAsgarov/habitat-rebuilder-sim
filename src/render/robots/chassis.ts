@@ -3,16 +3,7 @@ import type { BufferGeometry } from 'three';
 import type { RobotDefinition } from '../../robots/types';
 import { fromAxisAngle, type Vec3 } from '../../shared/math';
 import type { Team } from '../../spec/field';
-import {
-  ALUMINIUM,
-  BLACK_PART,
-  CABLE,
-  CABLE_RED,
-  CHARCOAL,
-  NYLON,
-  STEEL,
-  TEAM_COLOR,
-} from '../shade/palette';
+import { ALUMINIUM, BLACK_PART, CABLE, CABLE_RED, STEEL, TEAM_COLOR } from '../shade/palette';
 import { roundedRect, Sculpt } from '../shade/sculpt';
 import { boxOf, type Box } from './colliders';
 import {
@@ -21,18 +12,27 @@ import {
   bolt,
   bracket,
   chain,
+  collar,
+  COLLAR,
   controlHub,
   driveMotor,
   EXTRUSION,
   extrusion,
+  FLANGE,
+  flange,
   grid,
   plate,
   shaft,
 } from './kit';
-import type { Draw } from './types';
+import { draws, type Draw } from './types';
 import { wheelLook } from './wheels';
 
 const HALF = EXTRUSION / 2;
+const FLAG = {
+  blue: { color: TEAM_COLOR.blue, roughness: 0.38 },
+  red: { color: TEAM_COLOR.red, roughness: 0.38 },
+} as const;
+const STRIPE_COLOR: Record<Team, number> = { blue: TEAM_COLOR.blue, red: 0xf1f1ee };
 const Z_AXIS: Vec3 = [0, 0, 1];
 const FLAT = fromAxisAngle([1, 0, 0], -Math.PI / 2);
 const BACK_TO_FRONT = fromAxisAngle([0, 1, 0], Math.PI);
@@ -80,8 +80,8 @@ function rails(s: Sculpt, { deck, tower, under }: Chassis): void {
   const side = width / 2 - HALF;
   const end = length / 2 - HALF;
   // Two long rails, five cross rails, corner brackets on top.
-  for (const z of [-side, side]) extrusion(s, length, [0, rail, z], 'x');
-  for (const x of [-end, -0.095, tower.at[0], 0.1, end]) {
+  for (const z of [-side, side]) extrusion(s, length, [0, rail, z], 'x', [-1, 1]);
+  for (const x of [-end, -0.095, tower.at[0] - POST_BEHIND, 0.1, end]) {
     extrusion(s, width - 2 * EXTRUSION, [x, rail, 0], 'z');
   }
   for (const [x, sx] of [
@@ -121,8 +121,8 @@ function drivetrain(
     // A spacer fills the shaft from the sprocket to the wheel.
     const from = (wheel.at[0] > 0 ? chainFront : chainRear) + 0.005;
     const to = middle - wheel.width / 2 + 0.001;
-    s.finish(NYLON).cylinder(
-      0.0062,
+    s.finish(BLACK_PART).cylinder(
+      0.0058,
       to - from,
       [wheel.at[0], axleY, (out * (from + to)) / 2],
       'z',
@@ -131,13 +131,7 @@ function drivetrain(
     // A narrow wheel leaves room for a clamping collar at the end of the shaft.
     const outside = middle + wheel.width / 2;
     if (tip - outside > 0.006) {
-      s.finish(CHARCOAL).cylinder(
-        0.0068,
-        0.005,
-        [wheel.at[0], axleY, out * (outside + 0.0028)],
-        'z',
-        18,
-      );
+      collar(s, [wheel.at[0], axleY, out * (outside + 0.0028)]);
     }
   }
   for (const out of [-1, 1] as const) {
@@ -210,15 +204,19 @@ function electronics(s: Sculpt, { electronics: box, under, top, shelf }: Chassis
   });
 }
 
-/** Plates in the team's colour around the electronics. */
+/**
+ * Plates in the team's colour around the electronics. The red ones have white stripes as well. On
+ * the blue ones the stripes are blue, so that both teams have the same shape.
+ */
 function teamPlates(s: Sculpt, { electronics: box, shelf }: Chassis, team: Team): void {
   const [length, , width] = box.size;
-  const flag = { color: TEAM_COLOR[team], roughness: 0.38 } as const;
+  const flag = FLAG[team];
   const height = 0.044;
   const y = shelf + height / 2 + 0.006;
   const back = box.at[0] - length / 2;
   s.within([back - 0.001, y, 0], fromAxisAngle([0, 1, 0], Math.PI / 2), () => {
     s.finish(flag).prism(roundedRect(width - 0.004, height, 0.006, 4), 0.0022);
+    stripes(s, height, team);
     for (const x of [-1, 1]) {
       bolt(s, [x * (width / 2 - 0.012), 0.012, -0.0011], 'z', -1);
       bolt(s, [x * (width / 2 - 0.012), -0.012, -0.0011], 'z', -1);
@@ -227,83 +225,109 @@ function teamPlates(s: Sculpt, { electronics: box, shelf }: Chassis, team: Team)
   for (const z of [-1, 1] as const) {
     s.within([box.at[0], y, z * (width / 2)], null, () => {
       s.finish(flag).prism(roundedRect(length * 0.86, height, 0.006, 4), 0.0022);
+      stripes(s, height, team);
       for (const x of [-1, 1]) bolt(s, [x * length * 0.37, 0, z * 0.0011], 'z', z);
     });
   }
 }
 
-/** Two uprights with gussets, and bearing plates where shafts turn in them. */
-export function drawTower(
-  s: Sculpt,
-  { tower, under }: Chassis,
-  /** Middle of each shaft; all of them lie in the tower. */
-  shafts: readonly Vec3[],
-  /** Sides that get bearing plates: left is -1, right is 1. */
-  bearings: readonly (1 | -1)[] = [-1, 1],
-): void {
+/** Slanted stripes across a plate, wide enough to be seen from the driver's place. */
+function stripes(s: Sculpt, height: number, team: Team): void {
+  const [half, wide, slant] = [height / 2, 0.011, 0.012];
+  s.finish({ ...FLAG[team], color: STRIPE_COLOR[team] });
+  for (const x of [-0.038, 0, 0.038]) {
+    s.prism(
+      [
+        [x - wide - slant, -half],
+        [x + wide - slant, -half],
+        [x + wide + slant, half],
+        [x - wide + slant, half],
+      ],
+      0.0024,
+      { solid: false },
+    );
+  }
+}
+
+/**
+ * The shafts of the mechanism run past the uprights, just in front of them: nobody drills a 9 mm
+ * hole through a 15 mm extrusion. A plate on each upright reaches forward and holds the bearing.
+ */
+export const POST_BEHIND = 0.0145;
+const PLATE = 0.003;
+
+/** Distance from the middle to the outer face of the plates that carry the shafts. */
+export const plateFace = ({ tower }: Chassis): number => tower.size[2] / 2 + PLATE;
+
+/** Two uprights with gussets. */
+export function drawTower(s: Sculpt, { tower, under }: Chassis): void {
   const bottom = tower.at[1] - tower.size[1] / 2;
   const top = tower.at[1] + tower.size[1] / 2;
   const upright = tower.size[2] / 2 - HALF;
   const foot = under + EXTRUSION;
+  const x = tower.at[0] - POST_BEHIND;
   for (const z of [-1, 1] as const) {
-    extrusion(s, top - foot, [tower.at[0], (top + foot) / 2, z * upright], 'y');
-    const outside = z * (upright + HALF + 0.0015);
-    s.within([tower.at[0], foot + 0.008, outside], z === 1 ? null : BACK_TO_FRONT, () => {
+    extrusion(s, top - foot, [x, (top + foot) / 2, z * upright], 'y', [1]);
+    // Behind the upright there is no room: the electronics begin there.
+    s.within([x, foot + 0.008, z * (upright + HALF + PLATE / 2)], null, () => {
       s.finish(BLACK_PART).prism(
         [
-          [-0.024, -0.02],
-          [0.024, -0.02],
-          [0.024, -0.008],
-          [0.0075, 0.03],
-          [-0.0075, 0.03],
-          [-0.024, -0.008],
+          [-HALF, -0.02],
+          [0.027, -0.02],
+          [0.027, -0.008],
+          [HALF, 0.03],
+          [-HALF, 0.03],
         ],
-        0.003,
+        PLATE,
       );
-      for (const [x, y] of [
-        [-0.017, -0.013],
-        [0.017, -0.013],
+      for (const [boltX, y] of [
+        [0, -0.013],
+        [0.02, -0.013],
         [0, 0.006],
         [0, 0.022],
       ] as const) {
-        bolt(s, [x, y, 0.0015], 'z');
+        bolt(s, [boltX, y, (z * PLATE) / 2], 'z', z);
       }
     });
-    for (const at of bearings.includes(z) ? shafts : []) {
-      s.within([at[0], at[1], outside], z === 1 ? null : BACK_TO_FRONT, () => {
-        s.finish(BLACK_PART).prism(roundedRect(0.024, 0.036, 0.005, 3), 0.003);
-        s.finish(CHARCOAL).cylinder(0.0082, 0.0045, [0, 0, 0.0008], 'z', 18);
-        for (const y of [-0.0135, 0.0135]) bolt(s, [0, y, 0.0015], 'z');
-      });
-    }
   }
-  extrusion(s, 2 * upright - EXTRUSION, [tower.at[0], bottom + 0.022, 0], 'z');
-  for (const at of shafts) {
-    shaft(s, tower.size[2] + 0.012, at);
-    for (const z of [-1, 1]) {
-      s.finish(NYLON).cylinder(
-        0.0062,
-        0.004,
-        [at[0], at[1], z * (tower.size[2] / 2 + 0.005)],
-        'z',
-        14,
-      );
-    }
-  }
+  extrusion(s, 2 * upright - EXTRUSION, [x, bottom + 0.022, 0], 'z');
 }
 
-export function drawWheels(robot: RobotDefinition): Record<string, Draw> {
-  const wheels: Record<string, Draw> = {};
-  const drawn = new Map<string, BufferGeometry>();
-  for (const wheel of robot.wheels) {
-    // Wheels that look the same share one shape.
-    const key = [wheel.type, wheel.side, wheel.radius, wheel.width].join(' ');
-    wheels[wheel.id] = () => {
-      const s = new Sculpt();
-      const look = drawn.get(key) ?? (wheelLook(s, wheel), s.build({ occlusion: true }));
-      drawn.set(key, look);
-      return look;
-    };
-  }
-  return wheels;
+/** A plate that carries one shaft beside an upright; left is -1, right is 1. */
+export function drawBearingPlate(
+  s: Sculpt,
+  chassis: Chassis,
+  [x, y]: readonly [x: number, y: number, z: number],
+  side: 1 | -1,
+): void {
+  const [back, front] = [-POST_BEHIND - HALF, 0.0085];
+  s.within([x, y, side * (plateFace(chassis) - PLATE / 2)], null, () => {
+    s.finish(BLACK_PART).within([(back + front) / 2, 0, 0], null, () => {
+      s.prism(roundedRect(front - back, 0.036, 0.005, 3), PLATE);
+    });
+    for (const dy of [-0.0125, 0.0125]) {
+      bolt(s, [-POST_BEHIND, dy, (side * PLATE) / 2], 'z', side);
+    }
+  });
+  drawShaftEnd(s, [x, y, side * plateFace(chassis)], side);
 }
+
+/** The end of a shaft in a plate: bearing, clamping collar, and a bit of the shaft. */
+export function drawShaftEnd(s: Sculpt, [x, y, z]: Vec3, side: 1 | -1): void {
+  flange(s, [x, y, z + (side * FLANGE) / 2]);
+  collar(s, [x, y, z + side * (FLANGE + COLLAR / 2)]);
+  shaft(s, 0.008, [x, y, z + side * (FLANGE + COLLAR - 0.0025)]);
+}
+
+export const drawWheels = (robot: RobotDefinition, team: Team): Record<string, Draw> =>
+  Object.fromEntries(
+    robot.wheels.map((wheel) => {
+      const key = ['wheel', wheel.type, wheel.side, wheel.radius, wheel.width].join(' ');
+      const draw = (): BufferGeometry => {
+        const s = new Sculpt();
+        wheelLook(s, wheel, team);
+        return s.build({ occlusion: true });
+      };
+      return [wheel.id, draws(draw, { key, painted: true })];
+    }),
+  );

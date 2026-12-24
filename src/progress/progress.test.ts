@@ -3,14 +3,18 @@ import {
   DEFAULT_SETTINGS,
   bestResult,
   clearResults,
+  isKnown,
   isSaved,
   loadResults,
   loadSettings,
+  markKnown,
   saveResult,
   saveSettings,
   type FinishedMatch,
   type SavedResult,
 } from './index';
+import type { AssistLevel } from '../control/types';
+import { PACE_OF_LEVEL } from './choices';
 
 class FakeStorage {
   readonly items = new Map<string, string>();
@@ -76,6 +80,15 @@ describe('settings', () => {
     });
   });
 
+  test('settings from before there were paces start with the pace of their level', () => {
+    for (const [level, pace] of Object.entries(PACE_OF_LEVEL)) {
+      storage.items.clear();
+      saveSettings({ ...DEFAULT_SETTINGS, level: level as AssistLevel });
+      editStored((stored) => delete (stored.data as Record<string, unknown>).pace);
+      expect(loadSettings()).toMatchObject({ level, pace });
+    }
+  });
+
   test('damaged storage gives the defaults', () => {
     for (const text of ['{', 'null', '7', '[]', '"x"', '{"version":1}', '{"version":1,"data":3}']) {
       saveSettings(mine);
@@ -104,6 +117,22 @@ describe('settings', () => {
   });
 });
 
+describe('a hint is shown until the player has used it', () => {
+  test('once used, it stays away', () => {
+    expect(isKnown('turn-picture')).toBe(false);
+    markKnown('turn-picture');
+    expect(isKnown('turn-picture')).toBe(true);
+  });
+
+  test('damaged storage shows it again', () => {
+    markKnown('turn-picture');
+    editStored((stored) => (stored.data = { 'turn-picture': true }));
+    expect(isKnown('turn-picture')).toBe(false);
+    damage('not json');
+    expect(isKnown('turn-picture')).toBe(false);
+  });
+});
+
 describe('results', () => {
   test('a finished match is kept, newest first', () => {
     saveResult(match(100), new Date('2027-01-02T10:00:00Z'));
@@ -122,6 +151,52 @@ describe('results', () => {
       penalties: -70,
       trees: 1,
     } satisfies SavedResult);
+  });
+
+  test('a match against a bot keeps the opponent and its points', () => {
+    const opponent = { robotId: 'tree-lifter', skill: 'regular', score: { total: 280 } } as const;
+    const [saved] = saveResult(match(100, { modeId: 'bot-match', opponent }));
+    expect(saved!.opponent).toEqual({ robotId: 'tree-lifter', skill: 'regular', total: 280 });
+    expect(loadResults()).toEqual([saved]);
+  });
+
+  test('results without an opponent, as versions 0.1 and 0.2 saved them, still load', () => {
+    const old =
+      '{"version":1,"data":[{"date":"2026-12-24T09:00:00.000Z","modeId":"solo-match",' +
+      '"robotId":"class-bot-plus","level":"easy","treeValue":140,"seconds":180,"total":-20,' +
+      '"earned":130,"penalties":-150,"trees":0}]}';
+    storage.setItem('habitat-rebuilder:results', old);
+    expect(loadResults()).toMatchObject([{ total: -20, earned: 130 }]);
+    expect(loadResults()[0]).not.toHaveProperty('opponent');
+    expect(saveResult(match(50))).toHaveLength(2);
+  });
+
+  test('a match with a damaged opponent is left out', () => {
+    saveResult(match(10));
+    editStored((stored) => {
+      const [good] = stored.data as Record<string, unknown>[];
+      const bot = { robotId: 'tree-lifter', skill: 'rookie', total: 5 };
+      const broken = [null, {}, { ...bot, skill: 'master' }, { ...bot, total: '5' }];
+      (stored.data as unknown[]).push(...broken.map((opponent) => ({ ...good, opponent })));
+      (stored.data as unknown[]).push({ ...good, total: 11, opponent: bot });
+    });
+    expect(loadResults().map((result) => result.total)).toEqual([10, 11]);
+  });
+
+  test('a match that could not be saved is saved together with the next one', () => {
+    const day = (date: number) => new Date(Date.UTC(2027, 0, date));
+    let known = saveResult(match(10), day(1));
+    const { setItem } = storage;
+    storage.setItem = () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+    known = saveResult(match(20), day(2), known);
+    expect(known.map(({ total }) => total)).toEqual([20, 10]);
+    expect(isSaved(known[0]!)).toBe(false);
+    storage.setItem = setItem;
+    known = saveResult(match(30), day(3), known);
+    expect(known.map(({ total }) => total)).toEqual([30, 20, 10]);
+    expect(loadResults()).toEqual(known);
   });
 
   test('only the newest 200 are kept', () => {
@@ -205,6 +280,17 @@ describe('results', () => {
     expect(best('free-practice', 'tree-lifter', 140)).toBeUndefined();
     expect(best('other', 'class-bot-plus', 140)).toBeUndefined();
     expect(bestResult([], results[0]!)).toBeNull();
+  });
+
+  test('a match against a bot that was stopped is never the best, a solo match can be', () => {
+    const opponent = { robotId: 'tree-lifter', skill: 'regular', score: { total: 0 } } as const;
+    const duel = { modeId: 'bot-match', opponent };
+    saveResult(match(300, duel));
+    const results = saveResult(match(900, { ...duel, seconds: 179.9 }));
+    expect(results).toHaveLength(2);
+    expect(bestResult(results, results[0]!)?.total).toBe(300);
+    const solo = saveResult(match(400, { seconds: 100 }));
+    expect(bestResult(solo, solo[0]!)?.total).toBe(400);
   });
 
   test('results of a robot that no longer exists are still there', () => {

@@ -53,7 +53,7 @@ export async function main(args: string[]): Promise<void> {
   const jobs = jobsFor(robotIds, Number(values.seeds));
   const start = performance.now();
   let done = 0;
-  const answers = await runAll(jobs, Number(values.processes), (answer) => {
+  const answers = await runAll<Job, Answer>(jobs, Number(values.processes), (answer) => {
     done += 1;
     console.log(`${String(done).padStart(3)}/${jobs.length} ${describe(answer)}`);
   });

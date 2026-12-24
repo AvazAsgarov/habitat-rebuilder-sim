@@ -1,5 +1,5 @@
 import type { BotSkill } from '../control/bot/types';
-import type { AssistLevel } from '../control/types';
+import type { AssistLevel, Pace } from '../control/types';
 import type { RuleEvent, TeamScore } from '../rules/types';
 import type { SceneFrame, WorldSetup } from '../sim/types';
 import type { Team } from '../spec/field';
@@ -10,6 +10,7 @@ import type { Vec3 } from '../shared/math';
 export interface ModeDefinition {
   readonly id: string;
   readonly title: string;
+  /** Two or three words for the home screen: what makes it different. */
   readonly summary: string;
   readonly teaches: string;
   /** Null plays without a clock. */
@@ -23,7 +24,7 @@ export interface SetupOptions {
   readonly seed: number;
   readonly robotId: string;
   readonly team: Team;
-  /** Used by modes with an opponent only. */
+  /** Needed by modes with an opponent, ignored by all others. */
   readonly opponent?: OpponentOptions;
 }
 
@@ -35,8 +36,13 @@ export interface OpponentOptions {
 export interface SessionOptions extends SetupOptions {
   readonly modeId: string;
   readonly level: AssistLevel;
+  /** Full pace if it is missing. */
+  readonly pace?: Pace;
   readonly treeValue: TreeValue;
 }
+
+/** One score for each team with a robot on the field. */
+export type Scores = Readonly<Partial<Record<Team, TeamScore>>>;
 
 /** countdown (3 s) - running - settling (robots off, pieces come to rest) - finished */
 export type SessionPhase = 'countdown' | 'running' | 'settling' | 'finished';
@@ -48,8 +54,13 @@ export interface SessionStatus {
   readonly countdown: number;
   readonly elapsed: number;
   readonly remaining: number | null;
-  /** The score if the match ended now. */
-  readonly scores: Readonly<Partial<Record<Team, TeamScore>>>;
+  /**
+   * The score if the match ended now. A change shows once it has lasted (a quarter of a second for
+   * a gain, half a second for a loss), together with its moment, so the numbers never flicker.
+   * Each total is one that the referee gave within the last second. A change that began together
+   * with it, such as a block that lands against the wall, is always part of it.
+   */
+  readonly scores: Scores;
   readonly robot: {
     readonly team: Team;
     readonly speed: number;
@@ -58,6 +69,8 @@ export interface SessionStatus {
     readonly gripClosed: boolean;
     readonly carrying: number;
     readonly rescueIn: number | null;
+    /** It has driven on the bumper for two seconds without getting on. True until it is off. */
+    readonly isStuckOnBumper: boolean;
     /** Loose pieces on the player's side: the fourth one costs 300. */
     readonly loose: number;
   };
@@ -65,21 +78,29 @@ export interface SessionStatus {
 
 /**
  * Something worth showing the moment it happens. Points gained and lost follow the referee's present
- * score, so a tree that falls over takes its points back.
+ * score, so a tree that falls over takes its points back. Every change comes once, a short time after
+ * it, when it is sure to last. All points of a match added up are its final score, except for what
+ * stood on the field from the start.
  */
 export interface Moment {
   readonly kind:
+    /** A placed piece, a finished tree, or a penalty of the final state that is gone again. */
     | 'gain'
+    /** The other way round: a stack that fell, or a piece that lies loose or touches a wall. */
     | 'loss'
     /** A penalty during play. */
     | 'penalty'
-    /** This team went ahead. */
+    /** This team went ahead, and the referee still sees it in front. */
     | 'lead'
-    /** The last half minute begins. */
+    /** The last half minute begins. It comes once, with the player's team. */
     | 'last-seconds';
   readonly team: Team;
   /** Points of this moment, negative for a loss or a penalty, 0 without points. */
   readonly points: number;
+  /**
+   * What the points are for. Everything that happens to one stack at the same time is one moment:
+   * S-TREE stands for a tree that was finished or lost, with all the points this changed.
+   */
   readonly rule: RuleId | null;
   /** Where it happened, if it has a place. */
   readonly at: Vec3 | null;
@@ -103,16 +124,16 @@ export interface MatchResult {
   /** Seconds played. */
   readonly seconds: number;
   readonly score: TeamScore;
-  /** Penalties during play, in the order they happened. */
+  /** The team's penalties during play, in the order they happened. */
   readonly log: readonly RuleEvent[];
-  /** Set in modes with an opponent. */
+  /** Set in modes with an opponent. Who won and why: `outcomeOf`. */
   readonly opponent?: OpponentResult;
 }
 
 export interface SessionUpdate {
   readonly status: SessionStatus;
   readonly scene: SceneFrame;
-  /** Penalties since the previous update. */
+  /** Penalties of both teams since the previous update. */
   readonly events: readonly RuleEvent[];
   /** What happened since the previous update, for effects and sounds. */
   readonly moments: readonly Moment[];

@@ -51,7 +51,7 @@ export function keyHelp({ keys }: RobotDefinition, level: AssistLevel): KeyHelp 
       lines: [
         {
           keys: [keyFor('slow')],
-          text: 'Hold to go slowly. Best with the left Shift',
+          text: 'Hold the left one to go slowly',
           brief: 'Slow',
         },
       ],
@@ -79,13 +79,14 @@ export function keyHelp({ keys }: RobotDefinition, level: AssistLevel): KeyHelp 
       title: 'Match',
       lines: [
         { keys: [pageKey('camera')], text: 'Next camera' },
+        { keys: ['Mouse'], text: 'Drag to look around, wheel to zoom' },
         {
           keys: [pageKey('rescue')],
           text: `Rescue a stuck robot (costs ${-RULES['P-TOUCH'].points})`,
           brief: 'Rescue',
         },
         { keys: [pageKey('penalties')], text: 'Penalty list', brief: 'Penalty list' },
-        { keys: [pageKey('help')], text: 'Show or hide the keys', brief: 'Hide keys' },
+        { keys: [pageKey('help')], text: 'Keys on or off', brief: 'Hide keys' },
         { keys: [pageKey('pause')], text: 'Pause' },
       ],
     },

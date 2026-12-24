@@ -1,0 +1,57 @@
+# Phase 7, "Think like a team": implementation plan
+
+**Goal:** students compare plans with numbers, practise the last half minute, and learn the rules by judging a match themselves.
+
+**Architecture:** all three modes use what exists. The strategy lab lets the bot play the same field with different plans, faster than real time, in workers next to the page. The last 30 seconds is a drill that starts from a prepared situation. Be the referee shows a match between two bots and compares the student's calls with the referee's log.
+
+**Read first:** [design](../design/simulator-design.md), [rules](../competition/rules.md), [phase 4 plan](2026-12-24-phase-4-training-ground.md), [phase 5 plan](2026-12-24-phase-5-var.md).
+
+## Decisions
+
+| Question | Decision | Why |
+|---|---|---|
+| Which plans does the lab compare? | One tree after the other. All blocks first, then all cones. Nearest piece first | They differ in what is worth something when time runs out |
+| How does the lab show it? | Points over three minutes for each plan: the middle of several matches and the range around it, and what is lost if the match ended now | One match is luck |
+| Who plays the plans? | The champion bot with the student's robot, alone or against a rival | Same hands for every plan, so the plan is the only difference |
+| How long does it take? | Under a minute on the notebook we measure on, with a curve that grows while it runs | Waiting without seeing anything feels broken |
+| Which situations does "Last 30 seconds" have? | Eight prepared ones and one from a seed: a loose piece at the container, one cone missing, four loose pieces, a piece that leans on a wall, and so on. Each has a best decision that can be explained | Risk is a decision, not a reflex |
+| How is it scored? | Points won or lost in 30 seconds, compared with leaving everything as it is | Sometimes doing nothing is right |
+| Where do the mistakes to judge come from? | Two bots that are made careless on purpose. The real referee's log is the answer | Endless matches, and the answer is always right |
+| How does the student call? | One key stops the match, then the team and the rule are chosen from the list, with the clock stopped | Knowing the rule matters, not typing fast |
+| When is a call right? | Same rule and team, up to three seconds after it happened | A real referee needs a moment too |
+| What happens after each call? | The clip with the reason, from phase 5 | A wrong call is the best moment to learn |
+
+## Contracts
+
+- `BotOptions.plan?: 'tree-by-tree' | 'blocks-first' | 'nearest-first'` and `BotOptions.careless?: readonly RuleId[]`.
+- `src/modes/lab`: `runPlan(options, plan, seed)` gives points for every second. It is a pure run of a session without a picture.
+- `Measure.unit` gets `'points'`. A drill can bring its own first situation with `createSetup`.
+- `Call = { rule, team, time }` and `judgeCalls(calls, log)`: right, wrong, missed. A pure function.
+
+## Tasks
+
+1. **Plans for the bot,** then the lab without a screen, checked with numbers.
+2. **The lab's screen:** curves, the best plan for this robot, and why.
+3. **Last 30 seconds:** situations as data, the drill, its explanation.
+4. **Careless bots,** the calls and their judgement.
+5. **The referee's screen,** with the clips of phase 5.
+6. **The learning path** gets the new skills.
+7. **Documents, site, release v0.7.0.**
+
+## Tests
+
+- [ ] The same seed and plan give the same curve, in the page and in Node.
+- [ ] The last point of a curve is the result of that match.
+- [ ] Every prepared situation is stable: nothing moves or counts by itself, and doing nothing gives exactly the points it says.
+- [ ] In every situation the explained best decision really gives the most points when the exact driver does it.
+- [ ] Every penalty rule comes up at least once in ten matches to judge.
+- [ ] A call for the wrong team, too late, twice, or for nothing is counted as what it is.
+
+## What could bite a player
+
+| Situation | Expected |
+|---|---|
+| Leaving the lab while it runs | The work stops at once and the computer is quiet |
+| Two violations at the same time | Both can be called |
+| A penalty of the final state | It is judged after the end, from a still picture |
+| A slow computer | Fewer matches for each plan, and the screen says how many it was |
