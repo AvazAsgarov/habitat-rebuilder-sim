@@ -1,22 +1,23 @@
 import type { HandControl, PoseName, RobotDefinition } from '../robots/types';
 import { clamp } from '../shared/math';
 import type { RobotCommand, RobotState } from '../sim/types';
+import { PACINGS, Ramp, RAMP_SECONDS, steady, type Pacing } from './pace';
 import { SpeedKeeper } from './speed-keeper';
 import { steeringHelp } from './steering-help';
-import type { Action, AssistLevel, Driver, PlayerInput } from './types';
+import type { Action, AssistLevel, Driver, Pace, PlayerInput } from './types';
 
 /** About 0.3 m/s: a short tap then moves the claw by about a centimetre. */
 const SLOW_DRIVE = 0.2;
 /** With ready positions the arm only needs small corrections. */
 const SLOW_ARM = 0.35;
-/**
- * Drivers aim better when turning is slower than the motors allow, so real teams limit it in their
- * program too. Half power turns the robot at about 195 degrees per second, the slow one at 42.
- */
-const FULL_TURN = 0.5;
+/** About 42 degrees per second. */
 const SLOW_TURN = 0.15;
-/** Seconds from standing to full speed, so that held pieces do not fly off. */
-const RAMP_SECONDS = 0.25;
+/** The slow mode is the same at every pace. */
+const slowStart = steady(RAMP_SECONDS);
+/** Power against a turn that should be over, per rad/s. Stronger makes the robot swing back. */
+const TURN_BRAKE = 0.15;
+/** A turn slower than this ends by itself, in rad/s. */
+const TURN_OVER = 0.2;
 
 const READY_POSITIONS: Partial<Record<Action, PoseName>> = {
   'pose:pickup-block': 'pickup-block',
@@ -33,56 +34,69 @@ const direction = (held: ReadonlySet<Action>, plus: Action, minus: Action): numb
 const speeds = (keys: HandControl | undefined, speed: number): Record<string, number> =>
   Object.fromEntries((keys?.joints ?? []).map((id) => [id, speed]));
 
-/** A speed that changes softly. */
-class Ramp {
-  private value = 0;
-
-  constructor(private readonly full = 1) {}
-
-  /** Speeding up to `full` takes RAMP_SECONDS; stopping is always as quick as from full speed. */
-  towards(target: number, dt: number, full = this.full): number {
-    const speedsUp = Math.abs(target) > Math.abs(this.value);
-    const step = ((speedsUp ? full : this.full) * dt) / RAMP_SECONDS;
-    this.value += clamp(target - this.value, -step, step);
-    return this.value;
-  }
-}
-
 /** Drives any robot from the keys that its definition gives to its joints. */
 export class ArmDriver implements Driver {
-  private readonly forward = new Ramp();
-  private readonly turn = new Ramp(FULL_TURN);
+  private readonly pacing: Pacing;
+  private readonly keeper: SpeedKeeper;
+  private readonly forward: Ramp;
+  private readonly turn: Ramp;
   private readonly armSpeed = new Ramp();
   private readonly toolSpeed = new Ramp();
-  private readonly keeper: SpeedKeeper;
   private grip = false;
+  /** The turn key was let go, and the robot still turns. */
+  private endsTurn = false;
 
   constructor(
     private readonly robot: RobotDefinition,
     private readonly level: AssistLevel,
+    pace: Pace = 'full',
   ) {
+    this.pacing = PACINGS[pace];
+    const { drive, turn, driveStart, turnStart, driveStop, turnStop } = this.pacing;
     this.keeper = new SpeedKeeper(robot);
+    this.forward = new Ramp(drive, driveStart, driveStop);
+    this.turn = new Ramp(turn, turnStart, turnStop);
   }
 
   update({ held, pressed }: PlayerInput, robot: RobotState, dt: number): RobotCommand {
-    const pace = held.has('slow') ? SLOW_DRIVE : 1;
-    const drive = direction(held, 'forward', 'back') * pace;
     if (pressed.has('grip')) this.grip = !this.grip;
     return {
-      forward: this.keeper.power(this.forward.towards(drive, dt, pace), drive !== 0, robot, dt),
-      turn: this.turn.towards(this.steer(held, robot, drive), dt),
+      forward: this.drive(held, robot, dt),
+      turn: this.steer(held, robot, dt),
       pose: this.readyPosition(pressed),
       jog: this.jog(held, dt),
       grip: this.grip,
     };
   }
 
-  private steer(held: ReadonlySet<Action>, robot: RobotState, drive: number): number {
-    if (held.has('left') || held.has('right')) {
-      return direction(held, 'left', 'right') * (held.has('slow') ? SLOW_TURN : FULL_TURN);
+  private drive(held: ReadonlySet<Action>, robot: RobotState, dt: number): number {
+    const slow = held.has('slow');
+    const most = slow ? SLOW_DRIVE : this.pacing.drive;
+    const wanted = direction(held, 'forward', 'back') * most;
+    const speed = this.forward.towards(wanted, dt, most, slow ? slowStart : undefined);
+    return this.keeper.power(speed, wanted !== 0, robot, dt);
+  }
+
+  private steer(held: ReadonlySet<Action>, robot: RobotState, dt: number): number {
+    const slow = held.has('slow');
+    const { turn, brakesTurns } = this.pacing;
+    const wanted = direction(held, 'left', 'right') * (slow ? SLOW_TURN : turn);
+    if (wanted !== 0) {
+      this.endsTurn = brakesTurns;
+      return slow
+        ? this.turn.towards(wanted, dt, PACINGS.full.turn, slowStart)
+        : this.turn.towards(wanted, dt);
     }
+    const rest = this.turn.towards(this.help(held, robot), dt);
+    this.endsTurn &&= Math.abs(robot.yawRate) > TURN_OVER;
+    return this.endsTurn ? clamp(-TURN_BRAKE * robot.yawRate, -turn, turn) : rest;
+  }
+
+  private help(held: ReadonlySet<Action>, { rotation }: RobotState): number {
+    const steers = held.has('left') || held.has('right');
     // Only while driving: a standing robot would turn away from the piece it was aimed at.
-    return this.level === 'easy' && drive !== 0 ? steeringHelp(robot.rotation) : 0;
+    const drives = direction(held, 'forward', 'back') !== 0;
+    return this.level === 'easy' && drives && !steers ? steeringHelp(rotation) : 0;
   }
 
   private readyPosition(pressed: ReadonlySet<Action>): PoseName | null {
