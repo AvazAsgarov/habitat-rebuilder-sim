@@ -2,17 +2,22 @@
 
 Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work here.
 
-**Phase 2 (v0.2, choose your robot) is finished.** Play it at <https://avazasgarov.github.io/habitat-rebuilder-sim/>. The next phase is 3, the opponent. [The milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show the open issues of every phase.
+**Phase 2 (v0.2, choose your robot) is almost finished.** Until it is released, [the public page](https://avazasgarov.github.io/habitat-rebuilder-sim/) shows v0.1. The next phase is 3, the opponent. [The milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show the open issues of every phase.
+
+## Still missing for v0.2
+
+- **Roller Tube fails two of its tests:** building a whole tree by its recipe, and coming down on the edge of a cone. The mouth of its tube is being rebuilt ([#1](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/1)).
+- The referee is wrong or unfair in eight situations ([#19](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/19)).
+- The screen to choose a robot, with a best score for each ([#3](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/3)), the measured numbers ([#4](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/4)) and the final look of the two new robots ([#2](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/2)) are being built on their own branches.
 
 ## What works
 
 | Part | State |
 |---|---|
 | Field, pieces, bumper, containers | Official sizes, checked by tests |
-| Three robots: Class Bot Plus, Tree Lifter, Roller Tube | Each one crosses the bumper with its full load and builds a whole tree in a container. The same tests run for all of them |
-| Choosing a robot | A screen with the measured numbers of all three. `npm run measure` writes them |
+| Three robots: Class Bot Plus, Tree Lifter, Roller Tube | The same tests run for all of them: cross the bumper with a full load, turn fast with it, build a whole tree in a container. Class Bot Plus and Tree Lifter pass them all |
 | Referee | Every rule has a test that triggers it and one that comes close |
-| Solo match, free practice | Complete, with countdown, pause, result and a best score for each robot |
+| Solo match, free practice | Complete, with countdown, pause, result and your best score |
 | Speed | 60 pictures per second at 1920 x 1080 on an Intel Core Ultra 7 laptop with integrated graphics, measured with v0.1 |
 
 ## Known gaps
