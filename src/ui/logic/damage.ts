@@ -1,4 +1,5 @@
 /** What hard hits did to the robot, in a few words. */
+import { RULES } from '../../spec/rules';
 import type { Breakable, Damage } from '../../sim/types';
 import { pageKey } from './key-names';
 
@@ -23,7 +24,9 @@ export function damageNow(damage: Damage | undefined): string {
   ].join(' and ');
   const isOne = broken.length === 1;
   const state = `${isOne ? 'is' : 'are'} ${hand ? 'broken' : 'off'}`;
-  const words = `${names} ${state}. ${pageKey('rescue')} repairs ${isOne ? 'it' : 'them'}.`;
+  const cost = -RULES['P-TOUCH'].points;
+  const help = `${pageKey('rescue')} repairs ${isOne ? 'it' : 'them'} for ${cost} points.`;
+  const words = `${names} ${state}. ${help}`;
   return words[0]!.toUpperCase() + words.slice(1);
 }
 
