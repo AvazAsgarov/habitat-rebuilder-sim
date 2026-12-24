@@ -72,7 +72,7 @@ Comparing prediction and result is a lesson in itself, and comparing the robots 
 - One key moves the arm to a ready position: pick up a block, pick up a cone, carry, first block, second block, cone. One key grips and releases.
 - On the hardest level the presets are off and every joint is driven by hand.
 - Cameras: driver's spot outside the field (as in the real match), behind the robot, from above, and at the claw. A drag or the wheel takes the camera into the hand, from exactly where it is: any side, any height, any distance. `C` gives it back. The way from one camera to the next is a walk round the robot, so the eye never loses it.
-- In the menu a drag turns the robot, and the wheel comes as near as a single screw.
+- In the menu a drag turns the robot, and the wheel comes as near as a single screw. The camera never goes into the robot.
 - A robot that is stuck can be rescued with one key. That costs the real P-TOUCH penalty; the referee table below says where the robot continues.
 
 ## The referee
