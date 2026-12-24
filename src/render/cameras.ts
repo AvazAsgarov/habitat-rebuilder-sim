@@ -188,8 +188,8 @@ export class ChaseRig implements Rig {
     ];
     const target = this.target.map((follow, i) => follow.update(goal[i]!, dt)) as Point;
     const distance = mix(1.25, 0.86, near);
-    const pitch = mix(degrees(34), degrees(50), near);
-    const from = yaw + Math.PI + mix(0, degrees(30), near);
+    const pitch = mix(degrees(34), degrees(55), near);
+    const from = yaw + Math.PI + mix(0, degrees(45), near);
     const flat = distance * Math.cos(pitch);
     return {
       position: clearWalls([
