@@ -110,12 +110,14 @@ describe('a good run', () => {
     look(run);
     look(run.drive(1, FAR));
     look(run.drive(1, TURNED));
-    look(run.drive(1, FAR, START));
+    look(run.drive(1, FAR));
+    look(run.drive(1, START));
     expect(seen).toEqual([
       ['Take the block.', 0, false, ['start', 'turn']],
       ['Drive over the start line.', 1, false, ['start', 'turn']],
       ['Over the bumper to the turn line!', 2, true, ['turn']],
-      ['Home over the bumper, hand first!', 3, true, ['finish']],
+      ['Turn round on the spot!', 3, true, ['finish']],
+      ['Home over the bumper!', 3, true, ['finish']],
       [expect.stringMatching(/^\d\.\d s to the turn, \d\.\d s back\.$/), 4, true, ['finish']],
     ]);
   });
@@ -123,7 +125,7 @@ describe('a good run', () => {
   test('ends only when the hand points home, so backwards is no short cut', () => {
     const run = new Run(START).drive(1, TURNED);
     run.show(robotAt(FAR, { velocity: [1, 0, 0] })).show(robotAt(START, { velocity: [1, 0, 0] }));
-    expect(run.judge.status).toMatchObject({ done: 3, task: 'Turn round, hand first!' });
+    expect(run.judge.status).toMatchObject({ done: 3, task: 'Turn round on the spot!' });
     run.show(robotAt(START, { heading: HOME - 60, yawRate: 3 }), 0.5);
     expect(run.judge.outcome).toBeNull();
     const before = run.judge.status.value!;

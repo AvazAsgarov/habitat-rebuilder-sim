@@ -7,8 +7,9 @@ export const TASK = {
   start: 'Drive over the start line.',
   goBack: 'Go back behind the start line.',
   out: 'Over the bumper to the turn line!',
-  back: 'Home over the bumper, hand first!',
-  turnRound: 'Turn round, hand first!',
+  // A curve needs more room than there is between the wall and the border.
+  turnRound: 'Turn round on the spot!',
+  back: 'Home over the bumper!',
 } as const;
 
 export const UNFINISHED = 'You did not reach the finish line.';

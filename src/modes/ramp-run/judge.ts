@@ -38,8 +38,7 @@ export class RampRunJudge implements DrillJudge {
   private startedAt: number | null = null;
   private turnedAt: number | null = null;
   private stood = 0;
-  /** Over the finish line, but it does not look home yet. */
-  private isHome = false;
+  private looksHome = false;
 
   constructor(private readonly options: SessionOptions) {
     this.course = courseOf(options.team);
@@ -99,7 +98,7 @@ export class RampRunJudge implements DrillJudge {
   }
 
   private task(): string {
-    if (this.turnedAt !== null) return this.isHome ? words.TASK.turnRound : words.TASK.back;
+    if (this.turnedAt !== null) return this.looksHome ? words.TASK.back : words.TASK.turnRound;
     if (this.startedAt !== null) return words.TASK.out;
     if (this.loadedAt === null) return this.load === 1 ? words.TASK.takeOne : words.TASK.takeAll;
     return this.isBeforeStart ? words.TASK.start : words.TASK.goBack;
@@ -131,18 +130,19 @@ export class RampRunJudge implements DrillJudge {
     const { start, turn } = this.course;
     const here: Vec2 = [robot.position[0], robot.position[2]];
     const wasHome = before[1] > start.from[1];
-    this.isHome = here[1] > start.from[1];
+    const isHome = here[1] > start.from[1];
+    this.looksHome = looksHome(robot);
     if (this.turnedAt === null) {
-      if (this.isHome && !wasHome) return { value: null, because: words.CUT };
+      if (isHome && !wasHome) return { value: null, because: words.CUT };
       // Whoever gets past the line beside its end has driven far enough, too.
       const [from, to] = [before[1] - turn.from[1], here[1] - turn.from[1]];
       if (from > 0 && to <= 0) this.turnedAt = this.time + (to / (from - to)) * passed;
       return null;
     }
-    if (!this.isHome) return null;
+    if (!isHome) return null;
     const share = wasHome ? 1 : crossing(start, before, here);
     if (share === null) return { value: null, because: words.MISSED_FINISH };
-    if (!looksHome(robot)) return null;
+    if (!this.looksHome) return null;
     const end = this.time - (1 - share) * passed;
     const [out, back] = [this.turnedAt - this.startedAt!, end - this.turnedAt];
     return {

@@ -178,6 +178,7 @@ A drill has one number that can get better. It ends as soon as that number is fi
 - The load rides along both ways. Bringing it back teaches the same as setting it down, and placing is another drill.
 - The turn line lies straight ahead on purpose. It used to lie on the way along the containers, 55 cm from the border. A driver who stops there a quarter of a second after seeing it rolls on for 70 cm at full speed, over the border. Straight ahead those 70 cm end before the containers.
 - The clock stops when the robot is home and its hand points there, to 45 degrees. In a match it has to turn round, too, before it can take the next piece. So driving home backwards is a second way and no secret short cut.
+- Behind the turn line the display says "Turn round on the spot!". There is no room for a curve between the wall and the border. A modelled driver who holds the keys for driving and turning together ends beside the finish line at Calm, and at the border or at the containers at Normal.
 - The clock starts when the middle of the robot crosses the line with the whole load, so picking up takes no time away. It counts to the moment between two physics steps.
 - A lost piece, a penalty, a rescue, or a way back before the turn line ends the run without a time.
 - The own best run drives along as a ghost. It starts when the student crosses the start line.
