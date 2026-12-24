@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { PACES } from '../progress';
 import { ROBOTS } from '../robots';
-import { MODES } from './list';
+import { starsFor } from './drill';
+import { getMode, MODES } from './list';
 import { targetsFrom } from './star-targets';
 import { PILOTS } from './testing/pilots';
 
@@ -20,9 +21,9 @@ describe('from runs to stars', () => {
     expect(targetsFrom({ learner: [8.3], expert: [4.7] }, 'lower', 0.1)).toEqual([8.3, 6.5, 4.7]);
   });
 
-  test('ease makes the first star easier, and only that one', () => {
+  test('ease makes the first star easier, and the second lies halfway again', () => {
     const runs = { learner: [6], expert: [4] };
-    expect(targetsFrom(runs, 'lower', 0.5, 1.5)).toEqual([9, 5, 4]);
+    expect(targetsFrom(runs, 'lower', 0.5, 1.5)).toEqual([9, 6.5, 4]);
   });
 
   test('a failed run is the worst of all', () => {
@@ -53,4 +54,19 @@ describe.each(drills)('$id', ({ drill }) => {
     expect(two).toBeGreaterThan(one);
     expect(three).toBeGreaterThan(two);
   });
+});
+
+test.each(driven)('$robotId at $pace speed earns a star with every win over the rival', (how) => {
+  const { drill } = getMode('nursery-rush');
+  expect(starsFor(drill!, how, 179.9)).toBe(1);
+  expect(starsFor(drill!, how, null)).toBe(0);
+});
+
+test.each(ROBOTS)('a faster robot has harder stars in the ramp run: $name', ({ id }) => {
+  const { drill } = getMode('ramp-run');
+  const [calm, normal, full] = PACES.map((pace) => drill!.targets({ robotId: id, pace }));
+  for (const star of [0, 1, 2]) {
+    expect(normal![star]).toBeLessThan(calm![star]!);
+    expect(full![star]).toBeLessThan(normal![star]!);
+  }
 });

@@ -37,12 +37,12 @@ export function targetsFrom(
     const bestFirst = runs.map((run) => run ?? worst).sort((a, b) => sign * (b - a));
     return bestFirst[Math.ceil(SHARE * runs.length) - 1]!;
   };
-  const [one, three] = [reachedBy(learner), reachedBy(expert)];
+  const [one, three] = [ease * reachedBy(learner), reachedBy(expert)];
   const easier = (value: number): number => {
     const steps = (sign * value) / step;
     return Number((sign * step * Math.floor(steps + 1e-9)).toFixed(3));
   };
-  return [easier(one * ease), easier((one + three) / 2), easier(three)];
+  return [easier(one), easier((one + three) / 2), easier(three)];
 }
 
 export const starTargets =
