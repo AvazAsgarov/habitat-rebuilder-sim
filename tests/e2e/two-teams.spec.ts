@@ -272,7 +272,7 @@ test('a first win finishes steps of the path and leads to the next one', async (
   await expect(next).toHaveAccessibleDescription(/^You win by 420 .*Steps 7 and 10 of 12 done/);
   await expect(end.getByRole('button')).toHaveText([/^Next step/, 'Play again', /^All/, 'Home']);
   await end.getByRole('button', { name: 'Play again' }).click();
-  await expect(page.getByText('Regular bot')).toBeVisible({ timeout: 30_000 });
+  await expect(team(page, 'Regular bot')).toBeVisible({ timeout: 30_000 });
 });
 
 test('in a small window what comes next is in view, and the rest scrolls above it', async ({

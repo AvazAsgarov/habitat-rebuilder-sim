@@ -173,7 +173,7 @@ test('one key starts a drill again, but never loses a finished run', async ({ pa
   const clock = page.getByRole('timer');
   const getReady = display(page).getByText('Get ready');
   await expect(getReady).toBeHidden();
-  await expect(display(page).getByText('Again')).toBeVisible();
+  await expect(display(page).getByText('Again').filter({ visible: true })).toBeVisible();
 
   // The run is over and the pieces come to rest: its result is still on the way.
   await say({ status: { phase: 'settling', remaining: 60 } });
