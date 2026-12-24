@@ -128,7 +128,7 @@ export function createMatch(onPause: () => void): MatchScreen {
         drillBoard.element,
         news.banner,
       ),
-      message,
+      el('div', { class: 'message-line' }, message),
     ),
     el('div', { class: 'match-right' }, tools, news.cards, penalties.element),
     el('div', { class: 'match-bottom' }, keyHelp, keyHint),

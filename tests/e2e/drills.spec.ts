@@ -116,6 +116,18 @@ test('in a drill against the bot both show their steps', async ({ page }) => {
   await expect(filled('Rival')).toHaveCount(3);
 });
 
+test('a long sentence leaves everything in a small window', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  const say = await play(page, 'nursery-rush', { rival: { done: 3, of: 4 }, value: 107.3 });
+  const task =
+    'First! The rival had 2 of 3 pieces. Your longest step: the second piece, 42.3 seconds.';
+  await say({ status: { drill: { ...running, task }, phase: 'settling' } });
+  await expect(display(page).getByText(task).first()).toBeVisible();
+  for (const part of ['.drill-board', '.tools', '.message']) {
+    await expect(display(page).locator(part)).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test('one key starts a drill again, but never loses a finished run', async ({ page }) => {
   const say = await play(page);
   const clock = page.getByRole('timer');
