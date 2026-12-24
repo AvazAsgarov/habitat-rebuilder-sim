@@ -49,9 +49,9 @@ A fourth cause was real and not the engine's: one stiff finger cannot hold two b
 
 | What | Why | Effect |
 |---|---|---|
-| A foam piece counts as 0.25 kg where a robot stands on it or presses it against the floor, and as little as 0.04 kg where a robot pushes it sideways | A robot thousands of times heavier would otherwise push it through the mat. Nothing sinks into the mat from a push sideways, so a smaller number is enough there | Driving over a block lifts the robot, as it should. A piece at the claw keeps its real mass, and so does everything between two robots. Only when the claw presses the piece on the floor, it counts 0.25 kg for the whole claw. With two numbers at the same piece, the claw of Tree Lifter once jumped up at 4 m/s |
+| A foam piece counts as 0.25 kg where a robot stands on it or presses it against the floor, as 0.013 kg where a robot pushes it sideways, and as 2 kg where a robot pushes it against a wall or the side of the bumper | A robot thousands of times heavier would otherwise push it through the mat or the wall. Nothing sinks into the mat from a push sideways, so a smaller number is enough there | Driving over a block lifts the robot, as it should. A piece at the claw keeps its real mass, and so does everything between two robots. Only when the claw presses the piece on the floor, it counts 0.25 kg for the whole claw. With two numbers at the same piece, the claw of Tree Lifter once jumped up at 4 m/s |
 | Standing cones brake a robot a little too much, because of the row above | With their real mass, pieces sank into the mat or shot away | At a fifth of full power one cone in front of the frame takes 3 % of the speed, three cones take 10 %. Real cones would hardly be felt |
-| Foam under the frame is as hard as stone | See "Foam does not dent" below | A fallen cone is higher than the gap under the frame. At full speed the robot climbs onto it, the wheels lose their grip, and a heap of cones can stop it. A real robot can get stuck like this too, but foam gives way a little |
+| Only the frame and the wheels dent foam | A claw presses with little force and would leave a mark of a few tenths of a millimetre | See [Foam gives way](#foam-gives-way) |
 | An omni wheel is two bodies: a tread that only meets the floor and slides along its axle, and a hub that meets pieces and walls | The engine knows friction in all directions only | The tread is put back on its axle after every step. Its rollers drag with 4 % of the weight (estimate) |
 | Each wheel has a guard of almost the same size that belongs to the frame. Only walls, containers and other robots touch it | Wheels weigh a fiftieth of the robot. A wall that stops only the wheel cannot stop the robot within one step | Before, a tail that swung against a wall went up to 25 mm into it, and a wheel could hook onto the wall of a container. Now it is 3 mm at most |
 | A turning robot and what it holds are shifted along their curved path | The engine moves everything straight ahead for one step | Without it a held cone creeps out of the claw after a few turns |
@@ -65,11 +65,41 @@ A fourth cause was real and not the engine's: one stiff finger cannot hold two b
 | Chains and bearings below the frame pass through the bumper | They hang 3 cm above the mat, and the bumper is 5 cm high. When they could touch it, Class Bot Plus got stuck in 10 of 24 tries at half speed or slower, always when it drove along the bumper or nearly so | On a slanted way over the bumper the picture shows a chain up to 15 mm inside it. **A real robot like this needs a guard for its chains, or it can hang on the bumper** |
 | Chains and axles are nearly smooth for foam | They run along with the wheels and carry a piece on. Our shapes for them stand still and would brake on it | With three to five loose pieces at the foot of the bumper, robots stopped for a second or more in 28 of 288 tries. Now it is 8 of 288 |
 | Containers are 4.9 in deep and the bumper is 245 x 50 mm; the official text says 4.75 in and 10 x 2 in | These are the sizes of the products that the official page links to | The container rim is 4 mm higher, the bumper 9 mm narrower and 1 mm lower than in the text |
-| Foam does not dent | Too costly to simulate | The claw's force is limited instead |
+| The mat gives way by 1 mm under a wheel, and not at all under a piece | Too costly to simulate | A cone under a robot stands a little too high, by less than a millimetre |
 | No other air drag | Small at these speeds | Falling and thrown pieces behave slightly too lively |
 | A contact that would push a piece through the thing it touches is left out for one step | About once in 100,000 contacts the engine takes the opposite direction. Of 2160 cones that fell over, 4 went through the mat | None that a player can see. Now it is 0 of 9360 |
 | A piece that gets out of the field is put back at the nearest free place. A fallen cone stays fallen | Nobody can fetch it during a match | Rare. The simulator counts how often it happens |
 | No fuse, no weak battery, no drag in chain and axles | Their values are not known for this kit | A real robot is a little slower, and long pushing can blow its fuse |
+
+## Foam gives way
+
+The pieces are expanded polystyrene, the white foam of packaging. Where the frame or a wheel presses on it, it gives way. Then most of the dent comes back.
+
+| | Block | Cone | Where the number comes from |
+|---|---|---|---|
+| Density | 17 kg/m3 | 24 kg/m3 | size and weight in [Materials](../competition/materials.md) |
+| Pressure at which it gives way | 90 kPa | 150 kPa | A slow press by a tenth of the height needs 83 to 96 kPa and 135 to 158 kPa at these densities, between the rows of [ASTM D6817](https://cdn.standards.iteh.ai/samples/84005/37b04f0a98ec4941a9ffda5db473055e/ASTM-D6817-13.pdf) and of [Syracuse University](https://geofoam.syr.edu/members/standards-table.html) |
+| Part of a dent that stays | 30 % | 40 % | 25 to 37 % and 35 to 50 %, worked out from [tests of 2022](https://www.mdpi.com/1996-1944/15/21/7548) |
+
+**How it works.** After every step the simulator compares each force with what the foam can carry at that depth: the pressure times the area that touches. The edge of a cone is a wedge, so the area grows with the depth. Where the force is too big, the robot may go a little deeper into the piece. A fallen cone under a level frame gives way by 1 mm for each 9 N, and the whole robot weighs 57 N.
+
+**The size of a piece never changes.** Only the robot reaches deeper into it. The referee and the drills measure the unpressed piece, and pieces on each other stand as before.
+
+What is an estimate:
+
+- The touching strip is 20 mm wide. A wheel is 25 mm wide, and the edge of a cone is round.
+- Foam springs back within 0.05 s, and nothing presses deeper than 12 mm.
+- A fast hit makes this foam [up to 40 % stiffer](https://www.frontiersin.org/journals/mechanical-engineering/articles/10.3389/fmech.2025.1718011/full). We leave that out.
+- Friction between foam and aluminium: 0.42 at rest, 0.35 when it slides. We found no test of this pair. Tests of polystyrene [on two plastics](https://geofoam.syr.edu/members/friction.html) and on steel gave 0.29 to 0.70 at rest and 0.23 to 0.40 when it slides. We took a value near the middle.
+
+### What a fallen cone does to a robot
+
+A fallen cone is 62 mm high at its thick end. The gap under the frame is 53.5 mm. So a cone that lies in the way is 8.5 mm too high, and foam gives way by only 2 to 4 mm of it. The forces say what happens next:
+
+- **A wheel at the thick end** meets the cone so high up that it pushes it along.
+- **A wheel at the thinner part** climbs over it, or it slips in front of it. Then a run-up or another way helps.
+- **A bar of the frame** rolls the cone in and climbs on it. Some weight of the robot now rests on the cone, and the wheels have less grip.
+- **Three fallen cones under the frame** can carry the whole robot. Then no wheel has grip, and no key helps. A real team would have to lift the robot. In the game it is a rescue.
 
 ## Measured in the finished simulator
 
