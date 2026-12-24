@@ -1,7 +1,16 @@
 /** Building blocks that look like the parts of the REV kit. Sizes: docs/robots/rev-kit.md. */
 import { CatmullRomCurve3, Matrix4, Quaternion, Vector3 } from 'three';
 import { fromAxisAngle, multiply, type Quat, type Vec3 } from '../../shared/math';
-import { ALUMINIUM, BLACK_PART, CHARCOAL, HOLE, NYLON, ORANGE, STEEL } from '../shade/palette';
+import {
+  ALUMINIUM,
+  BLACK_PART,
+  CABLE_RED,
+  CHARCOAL,
+  HOLE,
+  NYLON,
+  ORANGE,
+  STEEL,
+} from '../shade/palette';
 import { circle, roundedRect, type Axis, type Finish, Sculpt, type Outline } from '../shade/sculpt';
 import { draws, type Draw } from './types';
 
@@ -380,13 +389,25 @@ export function servo(s: Sculpt, horn: Finish = ORANGE): void {
   bolt(s, [0.01, 0.0234, 0], 'y');
 }
 
-const ASKEW = multiply(fromAxisAngle([1, 0, 0], 0.55), fromAxisAngle([0, 1, 0], 0.5));
+const ASKEW = multiply(fromAxisAngle([1, 0, 0], 0.6), fromAxisAngle([0, 1, 0], 0.6));
 
-/** Draws a servo in its seat, or torn out of it. */
+/** Draws a servo in its seat. Torn out of it, it hangs askew on its wire. */
 export function inSeat(s: Sculpt, seat: Vec3, isBroken: boolean, draw: () => void): void {
+  if (!isBroken) {
+    s.within(seat, null, draw);
+    return;
+  }
   const [x, y, z] = seat;
-  if (isBroken) s.within([x, y + 0.016, z], ASKEW, draw);
-  else s.within(seat, null, draw);
+  s.within([x, y + 0.026, z], ASKEW, draw);
+  s.finish(CABLE_RED).cable(
+    [
+      [x, y - 0.006, z],
+      [x - 0.012, y + 0.008, z + 0.006],
+      [x + 0.004, y + 0.014, z - 0.006],
+      [x, y + 0.024, z],
+    ],
+    0.0014,
+  );
 }
 
 /** Black nylon block that carries a shaft under an extrusion. Shaft along z through the origin. */
