@@ -231,7 +231,7 @@ test('the result says what to try next, with every button in view', async ({ pag
     stars: 0,
     because: 'You stood still for 2.0 s. Keep rolling.',
   });
-  await say({ result: { ...run, damage: { hardHits: 2, worn: ['hand', 'left-chain'] } } });
+  await say({ result: { ...run, damage: { hardHits: 2, worn: ['hand', 'left-rear-chain'] } } });
   const result = resultPage(page);
   await expect(result.getByText('13.50')).toBeVisible();
   await expect(result.getByText('1.50 s slower than your best, 12.00 s.')).toBeVisible();
