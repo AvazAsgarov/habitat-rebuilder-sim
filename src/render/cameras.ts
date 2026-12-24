@@ -176,11 +176,11 @@ export class DriverRig implements Rig {
     const inwards = Math.atan2(-eye[0], eye[2]) - middle;
     let [aim, tilt, view] = [middle, 0, least];
     // How high something appears depends on how far it is to the side, and the other way round.
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 3; i++) {
       const pitches = [...ways, ...trees].map(({ yaw, far, up }) =>
         Math.atan2(up, far * Math.cos(yaw - aim)),
       );
-      [tilt, view] = fitBetween(Math.min(...pitches), Math.max(...pitches), least, degrees(60));
+      [tilt, view] = fitBetween(Math.min(...pitches), Math.max(...pitches), least, degrees(65));
       // Turned to the middle of the field as far as that keeps everything in the picture.
       const room = Math.atan(Math.tan(view / 2) * aspect) - (yaw1 - yaw0) / 2 - edge;
       aim = middle + Math.sign(inwards) * clamp(Math.abs(inwards), 0, Math.max(0, room)) * 0.7;
