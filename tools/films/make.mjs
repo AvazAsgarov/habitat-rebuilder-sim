@@ -23,7 +23,8 @@ const stamp = JSON.stringify({
   ...{ EVERY: Number(process.env.EVERY ?? 1), EXPOSURES: Number(process.env.EXPOSURES ?? 0) },
 });
 const read = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : null);
-const isDone = (take) => read(join(TAKES, `${fileOf(take)}.json`)) === stamp;
+const about = (take) => JSON.parse(read(join(TAKES, `${fileOf(take)}.json`)) ?? '{}');
+const isDone = (take) => JSON.stringify(about(take).made) === stamp;
 /** `first-tree@2/3` lies in first-tree.2of3.mp4. */
 const fileOf = (take) => `${take.replace(/@(\d+)\/(\d+)/, '.$1of$2')}.mp4`;
 
@@ -105,7 +106,10 @@ for (const { take, names } of parted) {
   writeFileSync(list, names.map((name) => `file '${fileOf(name)}'\n`).join(''));
   const from = ['-v', 'error', '-y', '-f', 'concat', '-i', list];
   const { status } = spawnSync('ffmpeg', [...from, '-c', 'copy', join(TAKES, fileOf(take))]);
-  if (status === 0) writeFileSync(join(TAKES, `${fileOf(take)}.json`), stamp);
+  if (status !== 0) continue;
+  const notes = names.flatMap((name) => about(name).notes);
+  const whole = JSON.stringify({ made: JSON.parse(stamp), notes });
+  writeFileSync(join(TAKES, `${fileOf(take)}.json`), whole);
 }
 const missing = wanted.filter((take) => !isDone(take));
 if (missing.length > 0)

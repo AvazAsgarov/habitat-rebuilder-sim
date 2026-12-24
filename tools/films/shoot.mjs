@@ -147,12 +147,12 @@ try {
     }
     await video.end();
     renameSync(`${file}.part.mp4`, file);
-    if (hasWords && end === pictures) {
-      const notes = await page.evaluate(() => JSON.stringify(window.film.notes()));
-      writeFileSync(`${OUT}/${name}.js`, `const NOTES = ${notes};\n`);
-    }
-    // Whoever films again leaves out the takes that are as they have to be.
-    writeFileSync(`${file}.json`, JSON.stringify({ source, width, height, EVERY, EXPOSURES }));
+    // Whoever films again leaves out the takes that are as they have to be. The words of a film need
+    // the notes, and each part has its own.
+    const all = hasWords ? await page.evaluate(() => window.film.notes()) : [];
+    const notes = all.filter(({ at }) => at >= first / 60 && at < end / 60);
+    const made = { source, width, height, EVERY, EXPOSURES };
+    writeFileSync(`${file}.json`, JSON.stringify({ made, notes }));
     console.log(`${file}: ${end - first} pictures in ${Math.round((Date.now() - began) / 1000)} s`);
   }
 } finally {

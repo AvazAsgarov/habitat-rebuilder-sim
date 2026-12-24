@@ -4,6 +4,7 @@
  * them: the camera and the positions are handed in from outside.
  */
 import { clock, layout } from './clock';
+import type { Group, Mesh, PerspectiveCamera } from 'three';
 import type { MatchResult, SessionUpdate } from '../../../src/modes/types';
 import type { Settings } from '../../../src/progress/types';
 import type { CameraPose } from '../../../src/render/cameras';
@@ -83,7 +84,8 @@ interface Inside {
   cameraman: { update(): CameraPose; readonly isFree: boolean };
   hand: { update(): CameraPose; readonly isNear: boolean };
   runShow: () => number;
-  camera: { near: number };
+  camera: PerspectiveCamera;
+  aim: { readonly group: Group; readonly ring: Mesh };
   renderer: {
     setPixelRatio(ratio: number): void;
     setSize(w: number, h: number, css: boolean): void;
@@ -174,8 +176,22 @@ const robotNow = (): string =>
 const matchTime = (): number =>
   last.status.phase === 'countdown' ? -last.status.countdown : play.look().time;
 
-/** Every key and every tree, with its second of the film: the words of a tutorial follow them. */
-let notes: { readonly at: number; readonly what: string }[] = [];
+/**
+ * Every key and every tree, with its second of the film: the words of a tutorial follow them. And in
+ * every picture the place of the aim ring, from 0 to 1 across and down, so that a cut can point at it.
+ */
+interface Note {
+  readonly at: number;
+  readonly what: string;
+  readonly place?: readonly [number, number];
+}
+let notes: Note[] = [];
+function noteRing(): void {
+  if (!inside.aim.group.visible) return;
+  const { x, y } = inside.aim.ring.position.clone().project(inside.camera);
+  const place = [(1 + x) / 2, (1 - y) / 2].map((v) => Number(v.toFixed(4))) as [number, number];
+  notes.push({ at: shot / FPS, what: 'ring', place });
+}
 
 /** What happens before the film begins is nobody's news. */
 function step(isSeen = true): void {
@@ -357,6 +373,7 @@ const film = {
       lens.settle();
     }
     if (isKept && isDrawn) lens.close(0.22);
+    if (isDrawn && take.ring) noteRing();
     showTime = began + pace;
     wanted += pace * RATE;
     clock.pass(1000 / FPS);

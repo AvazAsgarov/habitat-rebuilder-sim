@@ -3,9 +3,9 @@
   left: 50%;
   bottom: 44px;
   display: flex;
-  align-items: end;
-  gap: 40px;
-  padding: 22px 34px 26px;
+  align-items: start;
+  gap: 38px;
+  padding: 20px 34px 16px;
   border-radius: 8px;
   background: rgb(21 25 28 / 0.9);
   translate: -50% 0;
@@ -15,9 +15,34 @@
   display: none;
 }
 
+.film-keys .group,
+.film-keys .named {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
 .film-keys .row {
   display: flex;
-  gap: 8px;
+  gap: 10px;
+}
+
+.film-keys small {
+  color: #fff;
+  font:
+    600 26px/1.15 'Barlow',
+    sans-serif;
+  white-space: nowrap;
+}
+
+.film-keys .named {
+  width: 84px;
+  gap: 6px;
+}
+
+.film-keys .named small {
+  color: #ffc400;
+  font-size: 23px;
 }
 
 .film-keys .key {

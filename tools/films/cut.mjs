@@ -4,7 +4,7 @@
  * With LOOK=1.5,8,20 it only takes single pictures at these seconds, to see the words in place.
  */
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, linkSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { runnerImport } from 'vite';
 
@@ -62,7 +62,12 @@ for (const film of names.length ? names : CUTS) {
   );
   writeFileSync(join(work, 'index.html'), page);
   for (const [, take] of page.matchAll(/assets\/takes\/([\w-]+\.(?:mp4|js))/g)) {
-    linkSync(join(OUT, 'takes', take), join(assets, 'takes', take));
+    const [from, to] = [join(OUT, 'takes', take), join(assets, 'takes', take)];
+    if (take.endsWith('.mp4')) linkSync(from, to);
+    else {
+      const { notes } = JSON.parse(readFileSync(from.replace(/js$/, 'mp4.json'), 'utf8'));
+      writeFileSync(to, `const NOTES = ${JSON.stringify(notes)};\n`);
+    }
   }
   const { LOOK } = process.env;
   const order = LOOK

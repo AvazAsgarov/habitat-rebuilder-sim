@@ -337,4 +337,17 @@ export const SCENES: Readonly<Record<string, Take>> = {
     keys: true,
     camera: walkAlong(),
   },
+  /** The same tree once the robot has left: what the tutorial shows first, as the goal. */
+  goal: {
+    game: LESSON,
+    from: { rule: 'S-TREE', plus: 3.3 },
+    seconds: 2.8,
+    labels: false,
+    camera: (t, _, mark) =>
+      move(
+        by(mark, [-0.5, 0.44, 0.34], [0, 0.02, 0], { fov: 34, focus: mark.tool, lens: 0.004 }),
+        by(mark, [-0.42, 0.4, 0.3], [0, 0.02, 0], { fov: 34, focus: mark.tool, lens: 0.004 }),
+        ...([0, 2.8, linear] as const),
+      )(t),
+  },
 };

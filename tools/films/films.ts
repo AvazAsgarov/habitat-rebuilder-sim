@@ -34,7 +34,7 @@ export const LOOPS: Readonly<Record<string, Loop>> = {
   },
   'first-tree': {
     ...{ width: 800, quality: 40, most: 4.5, site: true },
-    loop: [8, 9],
+    loop: [10.2, 9],
     still: -1.5,
   },
   build: { width: 960, quality: 45, most: 5, still: 7 },
