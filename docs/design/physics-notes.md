@@ -160,4 +160,6 @@ The other two robots are within a tenth of these numbers. Slow mode has the same
 
 Plain [three.js](https://threejs.org) with its WebGL renderer. At 1920 x 1080 on the integrated GPU a test scene took 7-9 ms per frame, 14-15 ms with ambient shadows and bloom, and 21 ms with the newer WebGPU renderer. Extra effects are therefore a quality setting.
 
+The marks and the ghost of a drill cost the same GPU 0 to 2 ms per frame, at 1920 x 1080 and balanced quality: 6.4 to 9.7 ms with them. The claw camera of the ramp run pays most. The processor needs less than 1 ms more. In the real app, a whole race against the ghost at automatic quality ran at 60 pictures per second, and the slowest single picture took 33 ms.
+
 GitHub Pages cannot send the headers that multi-threaded WebAssembly needs, so nothing here depends on threads.

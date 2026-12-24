@@ -198,11 +198,15 @@ A drill has one number that can get better. It ends as soon as that number is fi
 
 Everything lies there as a coach would lay it on a real mat: tape, a printed word, a small rule. Nothing glows. The official tapes are blue, red and green, so ours are white and black, and nobody takes them for a part of the game.
 
+![Precision: the hand holds a cone over a container beside a finished tree. Small green rules show the room on each side, 39 mm at the smallest](../media/drill-precision.jpg)
+
 - **Lines.** What counts is the thin black line in the middle of the tape. It lies exactly where the judge measures. The word stands beside it, on the side towards the middle of the field, and turns to whoever looks.
 - **Goals.** Four corners of tape. Around a piece they lie just outside its place, so the piece never covers them, and in a large area just inside.
 - **Rules.** They begin at the piece and end at the wall, exactly between the two points that were measured. A wall in front of them lets them through faintly, a piece or a robot hides them.
 - **Numbers.** The smallest room always has one, and a thin line leads to it when there is no place beside the rule. The others get one only where it fits. No number covers a piece near the container or the hand. They are rounded down, so the picture never promises more room than there is.
 - **The ghost.** It stands where the best run was at the same time after the start line, with the arm where it was then. The run is recorded without the pieces, so the ghost holds none. It has a hole around the hand and the body of the own robot, and fades when it comes close to the camera.
+
+![Ramp run: the best run drives along as a robot of glass, and the board says how far it is behind](../media/drill-ramp-run.jpg)
 
 Both come from the same moment as the robot in the picture, which is up to 30 ms behind the physics. Otherwise the ghost would seem to win or lose a few centimetres.
 
