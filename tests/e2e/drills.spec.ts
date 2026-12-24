@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { version } from '../../package.json' with { type: 'json' };
+import manifest from '../../package.json' with { type: 'json' };
 import type { DrillResult, MatchResult, SessionStatus } from '../../src/modes/types';
 import type { BestRun } from '../../src/progress/best-runs';
 import { ROBOTS } from '../../src/robots';
@@ -37,7 +37,7 @@ const best: BestRun = {
   better: 'lower',
   stars: 1,
   mostStars: 1,
-  version,
+  version: manifest.version,
   date: '2027-01-02T10:00:00.000Z',
   // Loaded at 3, over the line at 4, at the turn 6 seconds later, back at 16.
   steps: [3, 4, 10, 16],
