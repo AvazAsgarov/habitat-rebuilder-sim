@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: The official rules
+    url: https://geniusolympiad.org/disciplines.html#item-1-6
+    about: This project is unofficial. Questions about the competition itself belong to its organisers.
+  - name: A security problem
+    url: https://github.com/AvazAsgarov/habitat-rebuilder-sim/security/advisories/new
+    about: Please report it here, where only the maintainer can read it.
