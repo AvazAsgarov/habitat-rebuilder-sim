@@ -1,0 +1,159 @@
+import { describe, expect, test } from 'vitest';
+import type { Vec3 } from '../../shared/math';
+import { HIT } from '../../spec/strength';
+import { HitCounter, NO_PUSH, type Push } from './hits';
+
+const RATE = 120;
+const { drivetrain, mechanism, window, rest } = HIT;
+
+const counter = (): HitCounter => new HitCounter(RATE);
+const pushed = (part: 'drivetrain' | 'mechanism', by: Vec3, turn = 0): Push => ({
+  ...NO_PUSH,
+  [part]: by,
+  turn,
+});
+/** The same push spread over a number of steps. */
+function hit(hits: HitCounter, push: Push, steps = 1): void {
+  const share = (v: Vec3): Vec3 => [v[0] / steps, v[1] / steps, v[2] / steps];
+  for (let i = 0; i < steps; i++) {
+    hits.step({
+      drivetrain: share(push.drivetrain),
+      mechanism: share(push.mechanism),
+      turn: push.turn / steps,
+    });
+  }
+}
+const quiet = (hits: HitCounter, seconds: number): void => {
+  for (let i = 0; i < Math.round(seconds * RATE); i++) hits.step(NO_PUSH);
+};
+
+describe('the drive base', () => {
+  test('a push below the first limit is nothing', () => {
+    const hits = counter();
+    hit(hits, pushed('drivetrain', [-drivetrain.hard + 0.01, 0, 0]));
+    expect(hits.damage).toMatchObject({ hardHits: 0, broken: [], hitAgo: null });
+  });
+
+  test('a harder one is a warning', () => {
+    const hits = counter();
+    hit(hits, pushed('drivetrain', [-drivetrain.hard - 0.01, 0, 0]));
+    expect(hits.damage).toMatchObject({ hardHits: 1, broken: [], hitAgo: 0 });
+  });
+
+  test('a push from below, like a landing on the wheels, does not count', () => {
+    const hits = counter();
+    hit(hits, pushed('drivetrain', [0, 3, 0]));
+    expect(hits.damage.hardHits).toBe(0);
+  });
+
+  // The robot looks along +x and its right side is +z; turning to the left counts up.
+  test.each([
+    ['its left front corner', [-1, 0, 0], 2, 'left-chain'],
+    ['its right front corner', [-1, 0, 0], -2, 'right-chain'],
+    ['its left rear corner', [1, 0, 0], -2, 'left-chain'],
+    ['its right rear corner', [1, 0, 0], 2, 'right-chain'],
+    ['its left side', [0, 0, 1], 0, 'left-chain'],
+    ['its right side', [0, 0, -1], 0, 'right-chain'],
+  ] as const)('a blow on %s breaks the chain there', (_, [x, y, z], turn, chain) => {
+    const hits = counter();
+    const much = drivetrain.harm + 0.01;
+    hit(hits, pushed('drivetrain', [x * much, y, z * much], turn));
+    expect(hits.damage).toMatchObject({ hardHits: 1, broken: [chain], worn: [chain] });
+  });
+});
+
+describe('the hand', () => {
+  test('takes less than the drive base', () => {
+    const hits = counter();
+    hit(hits, pushed('mechanism', [-mechanism.hard - 0.01, 0, 0]));
+    expect(hits.damage).toMatchObject({ hardHits: 1, broken: [] });
+    quiet(hits, 1);
+    hit(hits, pushed('mechanism', [0, mechanism.harm + 0.01, 0]));
+    expect(hits.damage).toMatchObject({ hardHits: 2, broken: ['hand'], worn: ['hand'] });
+  });
+});
+
+describe('time', () => {
+  const harm = pushed('drivetrain', [-drivetrain.harm - 0.05, 0, 0], 1);
+
+  test('one blow is as hard over the whole window as in one step', () => {
+    const hits = counter();
+    hit(hits, harm, Math.round(window * RATE));
+    expect(hits.damage).toMatchObject({ hardHits: 1, broken: ['left-chain'] });
+  });
+
+  test('the same push over a long time is only pushing', () => {
+    const hits = counter();
+    hit(hits, harm, RATE / 2);
+    expect(hits.damage.hardHits).toBe(0);
+  });
+
+  test('what follows at once belongs to the same hit', () => {
+    const hits = counter();
+    const hard = pushed('drivetrain', [-drivetrain.hard - 0.1, 0, 0]);
+    hit(hits, hard);
+    quiet(hits, rest / 2);
+    hit(hits, hard);
+    expect(hits.damage.hardHits).toBe(1);
+    quiet(hits, rest + 0.1);
+    hit(hits, hard);
+    expect(hits.damage.hardHits).toBe(2);
+  });
+
+  test('a warning turns into harm when the blow gets harder', () => {
+    const hits = counter();
+    hit(hits, pushed('drivetrain', [-drivetrain.hard - 0.01, 0, 0], 1));
+    hit(hits, pushed('drivetrain', [-drivetrain.harm + drivetrain.hard, 0, 0], 1));
+    expect(hits.damage).toMatchObject({ hardHits: 1, broken: ['left-chain'] });
+  });
+
+  test('it knows how long ago the last hit was', () => {
+    const hits = counter();
+    hit(hits, harm);
+    quiet(hits, 1);
+    expect(hits.damage.hitAgo).toBeCloseTo(1);
+  });
+
+  test('twice as many steps per second judge the same', () => {
+    const hits = new HitCounter(2 * RATE);
+    hit(hits, harm, Math.round(window * 2 * RATE));
+    expect(hits.damage).toMatchObject({ hardHits: 1, broken: ['left-chain'] });
+  });
+});
+
+describe('repair', () => {
+  const blow = pushed('drivetrain', [-drivetrain.harm - 0.05, 0, 0], 1);
+
+  test('mends everything but remembers what broke', () => {
+    const hits = counter();
+    hit(hits, blow);
+    hits.repair();
+    expect(hits.damage).toMatchObject({ hardHits: 1, broken: [], worn: ['left-chain'] });
+  });
+
+  test('a chain that is off cannot jump off again until it is repaired', () => {
+    const hits = counter();
+    for (let i = 0; i < 2; i++) {
+      hit(hits, blow);
+      quiet(hits, 1);
+    }
+    expect(hits.damage).toMatchObject({ hardHits: 2, worn: ['left-chain'] });
+    hits.repair();
+    hit(hits, blow);
+    expect(hits.damage).toMatchObject({ hardHits: 3, worn: ['left-chain', 'left-chain'] });
+  });
+
+  test('a saved moment in the middle of a blow goes on in the same way', () => {
+    const hits = counter();
+    hit(hits, pushed('drivetrain', [-drivetrain.hard - 0.01, 0, 0], 1));
+    const saved = hits.save();
+    const rest = pushed('drivetrain', [-drivetrain.harm + drivetrain.hard, 0, 0], 1);
+    hit(hits, rest);
+    const first = hits.damage;
+    quiet(hits, 1);
+    hits.load(saved);
+    expect(hits.damage.broken).toEqual([]);
+    hit(hits, rest);
+    expect(hits.damage).toEqual(first);
+  });
+});

@@ -1,0 +1,14 @@
+/**
+ * How hard a hit a robot from the kit takes. A hit is measured by how suddenly the push of what it
+ * met changes the speed of the whole robot: m/s within `WINDOW` seconds. All limits are estimates;
+ * docs/design/physics-notes.md says where they come from.
+ */
+export const HIT = {
+  /** Aluminium and foam give way for about this long, s. Pushes inside it count as one. */
+  window: 0.025,
+  /** Pushes that follow a hit sooner than this belong to it, s: a robot bounces off a wall. */
+  rest: 0.3,
+  /** From `hard` on it is a warning, from `harm` on something breaks. */
+  drivetrain: { hard: 0.65, harm: 1.1 },
+  mechanism: { hard: 0.45, harm: 0.8 },
+} as const;

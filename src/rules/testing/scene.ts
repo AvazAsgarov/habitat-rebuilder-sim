@@ -93,6 +93,7 @@ export class Scene {
       landing: add([x, 0, z], rotate(rotation, [0.32, 0, 0])),
       current: 0,
       rescueIn,
+      damage: null,
     });
     return this;
   }
