@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { aimOf, findLanding, handPath, mouthRadius, reachOf } from './landing';
 import { ROBOTS } from '../robots/index';
-import { landingPoint, toolPointIn } from '../robots/placing';
+import {
+  jointPositions,
+  landingPoint,
+  partTransforms,
+  toolPointIn,
+} from '../robots/placing';
 import type { PoseName } from '../robots/types';
 import { add, fromHeading, IDENTITY, type Transform, type Vec3 } from '../shared/math';
 import { apply } from '../shared/transform';
@@ -25,6 +30,23 @@ describe('landing of the hand', () => {
         const tool = apply(TURNED, [x + 0.0003, y + 0.0001, z]);
         const { spot } = findLanding(path, TURNED, tool, 0, () => 0);
         expect(flat(spot, goal)).toBeLessThan(0.0015);
+      }
+    },
+  );
+
+  it.each(ROBOTS.map((robot) => [robot.id, robot] as const))(
+    '%s: the ring is right wherever the player drives the arm by hand',
+    (_, robot) => {
+      const { part, toolPoint } = robot.gripper;
+      const main = robot.joints.find(({ id }) => id === robot.keys.hand[0]!.joints[0])!;
+      const { joints } = robot.poses['pickup-block'];
+      const goal = landingPoint(robot);
+      for (let step = 0; step <= 20; step++) {
+        const value = joints[main.id]! + ((main.max - joints[main.id]!) * step) / 20;
+        const real = jointPositions(robot, { ...joints, [main.id]: value });
+        const tool = apply(partTransforms(robot, real).get(part)!, toolPoint);
+        const { spot } = findLanding(handPath(robot), STILL, tool, 0, () => 0);
+        expect(flat(spot, goal), `${main.id} at ${value}`).toBeLessThan(0.0015);
       }
     },
   );

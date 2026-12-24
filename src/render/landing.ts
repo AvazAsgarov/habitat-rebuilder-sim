@@ -1,5 +1,5 @@
 /** Finds where the hand will come down: a swinging arm moves it forward or back on its way. */
-import { posePositions, partTransforms } from '../robots/placing';
+import { jointPositions, partTransforms } from '../robots/placing';
 import type { RobotDefinition } from '../robots/types';
 import { clamp, conjugate, rotate, sub, type Transform, type Vec3 } from '../shared/math';
 import { apply } from '../shared/transform';
@@ -9,17 +9,18 @@ import { bumperHeight, bumperSlope, fieldHeight, heldPiece, supportHeight } from
 
 /** Points on the way are this many metres of height apart, at most. */
 const STEP = 0.004;
-const PATH_STEPS = 32;
+const PATH_STEPS = 40;
 
-/** The tool point in the robot frame, from the highest ready position down to the floor. */
+/** The tool point in the robot frame, from as high as the arm or lift can go down to the floor. */
 export function handPath(robot: RobotDefinition): readonly Vec3[] {
   const { part, toolPoint } = robot.gripper;
-  const [high, low] = [posePositions(robot, 'start'), posePositions(robot, 'pickup-block')];
+  const low = robot.poses['pickup-block'].joints;
+  // The first key of the hand raises it. By hand it goes higher than in any ready position.
+  const [main] = robot.keys.hand[0]!.joints;
+  const { max } = robot.joints.find(({ id }) => id === main)!;
   return Array.from({ length: PATH_STEPS + 1 }, (_, i) => {
     const t = i / PATH_STEPS;
-    const joints = Object.fromEntries(
-      Object.entries(high).map(([id, from]) => [id, from + (low[id]! - from) * t]),
-    );
+    const joints = jointPositions(robot, { ...low, [main!]: max + (low[main!]! - max) * t });
     return apply(partTransforms(robot, joints).get(part)!, toolPoint);
   });
 }
