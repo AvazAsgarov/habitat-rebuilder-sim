@@ -11,11 +11,11 @@
 
 # Habitat Rebuilder Simulator
 
-A practice simulator for the robotics game of the GENIUS Olympiad 2027, made for school teams who have to choose a robot before they can drive one. It has the exact field, three robots built from a real kit, real physics, and a referee who explains every penalty.
+A practice simulator for the robotics game of the GENIUS Olympiad 2027, made for school teams who have to choose a robot before they can drive one. It has the field in its official sizes, three robots built from a real kit, real physics, and a referee who explains every penalty.
 
 ### [Play now in your browser](https://avazasgarov.github.io/habitat-rebuilder-sim/)
 
-Nothing to install, no account, about 1.2 MB to load. You need a laptop with a keyboard.
+Nothing to install, no account, about 1.2 MB to load. Results stay in your browser. You need a laptop with a keyboard.
 
 ![A robot picks up a block, crosses the bumper and builds a tree in a container](docs/media/match.webp)
 
@@ -23,16 +23,13 @@ Nothing to install, no account, about 1.2 MB to load. You need a laptop with a k
 
 ## The game in four sentences
 
-Foam blocks and cones lie in a shared area. A robot takes at most three at a time over a bumper to its own containers. There it builds trees: block, block, cone. A finished tree is worth 140 points, and a mistake costs between 20 and 300.
+Foam blocks and cones lie in a shared area. A robot takes at most three at a time over a bumper to its own containers. There it builds trees: block, block, cone. We read the rules so that a finished tree is worth 140 points, but the poster says 90 ([why, and how to switch](docs/competition/rule-interpretations.md)).
 
 ## What you can do today
 
-- **Choose between three robots** that a beginner team could build, and see how they compare.
-- **Play a solo match:** 3 minutes, the full scoring, and a list of every penalty with its reason and its points.
-- **Practise freely** without a clock.
-- **Get as much help as you want.** Easy keeps you straight and moves the arm to ready positions. Hard leaves every joint to you.
-- **Look from four places:** the driver's place outside the field, behind the robot, from above, and at the claw.
-- **Beat your own best score** with each robot. Results stay in your browser, nothing is sent anywhere.
+- **Play a solo match:** 3 minutes, the full scoring, and every penalty with its reason. Beat your best score with each robot.
+- **Practise freely,** without a clock.
+- **Choose your help.** Easy keeps you straight and moves the arm to ready positions. Hard leaves every joint to you.
 
 <!-- New pictures needed for v0.2: the robot screen, and the match display with Tree Lifter or Roller Tube. -->
 
@@ -40,58 +37,53 @@ Foam blocks and cones lie in a shared area. A robot takes at most three at a tim
 |---|---|
 | ![The match display with score, clock and penalties](docs/media/drive.jpg) | ![The result screen lists where each point came from](docs/media/result.jpg) |
 
-## Three robots, one question: which one would you build?
+## Three robots: which one would you build?
 
 <!-- Picture needed for v0.2: the three robots side by side, each holding what it can carry. -->
 
 | Robot | How it works | The catch |
 |---|---|---|
 | **Class Bot Plus** | An arm with a claw. Brings one piece at a time | Three trips for one tree |
-| **Tree Lifter** | A lift with a tall claw. Stacks the whole tree first, then brings it in one trip | Stacking needs exact driving |
+| **Tree Lifter** | A lift with a tall claw. Stacks the whole tree first, then brings it in one trip | Stacking needs exact driving, and [nobody has said yet that it is allowed there](docs/robots/robots.md#tree-lifter) |
 | **Roller Tube** | A lift with a tube. Rollers pull in a cone and two blocks and set them down as a tree | The cone has to go in first |
 
-They share the same wheels and motors for driving, so you compare the idea and nothing else. An automatic driver played whole matches with each of them:
+They drive on the same wheels and motors, so you compare the idea and nothing else. An automatic driver played whole matches with each:
 
 <!-- measured:start -->
 *Not measured yet: `npm run measure` writes the table.*
 <!-- measured:end -->
 
-We wrote down our predictions before we measured. [The robots](docs/robots/robots.md) shows them next to the results, with every size, every motor and the reasons behind each limit.
+[The robots](docs/robots/robots.md) explains the numbers, the sizes and the limits.
 
 ## Keys
 
 | Key | What it does |
 |---|---|
-| `W` `A` `S` `D` or arrows | Drive and turn |
-| `Shift` | Slow and exact |
+| `W` `A` `S` `D` or arrows | Drive and turn. With `Shift` slowly and exactly |
 | `Space` | Grip or let go |
 | `1` `2` | Down to a block, down to a cone |
 | `3` | Up to carry |
 | `4` `5` `6` | Down to the height of the first block, the second block, the cone |
 | `Q` `E`, `R` `F` | Move the arm or the lift by hand, and on Hard also the wrist or the rollers |
-| `C` | Next camera |
-| `T` | Rescue a stuck robot: costs 50 points, as in the real match |
-| `L`, `H` | Penalty list, key help |
-| `Esc` | Pause |
+| `T` | Rescue a stuck robot. Costs 50 points, but nothing inside your own Starting Plot |
+| `C`, `L`, `H`, `Esc` | Next camera, penalty list, key help, pause |
 
-**Your first tree, with Class Bot Plus:** drive until the ring under the claw lies on a block. Press `1`, `Space`, `3`. Cross the yellow bumper, stop with the ring in a container, press `4`, `Space`, `3`. Then bring a second block (`5`) and a cone (`6`).
+The number keys work on Easy and Medium. The key help follows the robot you chose.
 
-The keys are the same for every robot, but each one uses them in its own way. The key help on the screen follows the robot you chose.
+**Your first tree, with Class Bot Plus on Easy**
+
+1. Drive until the ring under the claw lies on a block. Press `1`, `Space`, `3`: down, grip, up.
+2. Cross the yellow bumper and stop with the ring in a container. Press `4`, `Space`, `3`.
+3. Bring a second block, but set it down with `5`.
+4. Bring a cone: take it with `2`, set it down with `6`.
 
 ## How true is it?
 
-| What | In the simulator | How sure we are |
-|---|---|---|
-| Sizes, points, penalties | From the official 2027 documents, [each one explained](docs/competition/rules.md) | Official. Where the text leaves a question open, [our reading is written down](docs/competition/rule-interpretations.md) |
-| Motors | They turn wheels, arms and rollers. The faster a motor turns, the less force it has left | The maker's data |
-| Driving | Wheels push the robot only as hard as they grip the mat | Grip is an estimate |
-| Holding a piece | Fingers press, friction holds. Nothing is glued to the claw: in long fast turns a cone slips down | Grip is an estimate |
-| Stacks | They stand or fall by their weight and where they touch | Weights from the shop's page |
-| Bumper | The shape of the real product. A robot with a low frame gets stuck on it | Measured on a photo |
-| Foam | It does not dent. The force of the claws is limited instead | Simplified on purpose |
-| Battery | It never gets weak, and its fuse never blows | Simplified on purpose |
-
-The estimates wait for someone who can weigh and test the real pieces. All known differences are in [the physics notes](docs/design/physics-notes.md).
+- **Official:** sizes, points and penalties, from [the 2027 documents](docs/competition/rules.md). Where they leave a question open, [our reading](docs/competition/rule-interpretations.md) is written down.
+- **From the maker:** the motors. The faster one turns, the less force it has left.
+- **Measured on a photo:** the bumper. A robot with a low frame gets stuck on it.
+- **Estimated:** how well wheels, foam and fingers grip. Nothing is glued to the claw, friction holds a piece.
+- **Left out on purpose:** foam that dents, a battery that gets weak. [The physics notes](docs/design/physics-notes.md) list every known difference.
 
 ## How it works
 
@@ -117,31 +109,16 @@ flowchart TB
   worker -->|"positions, score, penalties"| page
 ```
 
-TypeScript, [three.js](https://threejs.org) for the picture, [Jolt](https://github.com/jrouwe/JoltPhysics) in WebAssembly for the physics, and no other library at run time. The physics and the referee know nothing about the screen, so whole matches run in tests without a browser.
+TypeScript, [three.js](https://threejs.org) for the picture, [Jolt](https://github.com/jrouwe/JoltPhysics) in WebAssembly for the physics. Physics and referee know nothing about the screen, so whole matches run in tests without a browser. Four places in the code that are worth a look:
 
-Some places in the code that are worth a look:
+- **A robot 3,000 times heavier than a foam block** would press it through the floor. [contacts.ts](src/sim/jolt/contacts.ts) corrects the weight in exactly those contacts, and nowhere else.
+- **The same keys give the same match,** to the last digit. [A test](src/sim/state.test.ts) saves the state in the middle of a rescue and compares the futures.
+- **A robot is one data file,** like [tree-lifter.ts](src/robots/tree-lifter.ts). The same tests make every robot cross the bumper and build a tree.
+- **The keys never wait.** On a slow computer the match runs late, but a key still acts at once, thanks to [pacer.ts](src/app/pacer.ts).
 
-- **A robot 3,000 times heavier than a foam block.** Physics engines are bad at that: the robot would press the block through the floor. [contacts.ts](src/sim/jolt/contacts.ts) corrects the weight in exactly those contacts, so a claw that carries a piece still feels its real mass.
-- **The same keys give the same match,** to the last digit. The complete state can be saved and restored in the middle of a rescue, and [a test](src/sim/state.test.ts) compares the futures. [The recorder](src/replay/recorder.ts) keeps such a state every five seconds, ready for replays.
-- **A robot is one data file,** like [tree-lifter.ts](src/robots/tree-lifter.ts). The physics builds it from its parts and joints, and the tests then make it cross the bumper and build a tree. [Two made-up robots](src/sim/any-robot.test.ts) prove that no robot gets special treatment.
-- **The keys never wait.** On a slow computer the match runs late, but a key still acts at once. [pacer.ts](src/app/pacer.ts) turns time into steps of equal length, and [a browser test](tests/e2e/play.spec.ts) slows the physics down on purpose.
-- **Every penalty has a test that triggers it and one that comes close.** [Here](src/rules/play-penalties.test.ts) a robot trembles on the border line and pays only once.
-- **No model or picture files.** The field, the robots and the hall [are built in code](src/render/world), and the soft shading in their corners is [computed when they are built](src/render/shade/occlusion.ts).
-- **Twelve layers, one direction.** Each may use only the ones before it, and [a short test](tests/layers.test.ts) stops everyone who tries something else.
+## What comes next
 
-## Roadmap
-
-| Release | What is new | State |
-|---|---|---|
-| v0.1 The field | The exact field, the first robot, solo match, penalty list | Released |
-| **v0.2 Choose your robot** | Three robots, a screen to compare them, measured numbers | **Released** |
-| v0.3 The opponent | A match against a bot with three levels, animated scores | Next |
-| v0.4 Training ground | Precision placement, ramp run, nursery rush, a learning path | Planned |
-| v0.5 VAR | Watch a penalty again, go back and fix it | Planned |
-| v0.6 Two players | Against each other, or as driver and operator | Planned |
-| v0.7 to v1.0 | Strategy lab, tournament day, polish | Planned |
-
-[The status page](docs/status.md) says what works and what does not. [The milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show what is being worked on, [the changelog](docs/changelog.md) what has changed, and [the design](docs/design/simulator-design.md) explains each step.
+A match against a bot (v0.3), then drills with a learning path (v0.4). [The phases](docs/design/simulator-design.md#phases) go on to v1.0. [The status page](docs/status.md) says what works and what does not, and [the changelog](docs/changelog.md) what is new.
 
 ## Run it yourself
 
@@ -154,14 +131,12 @@ npm install
 npm run dev
 ```
 
-[AGENTS.md](AGENTS.md) has the other commands, the map of the code and its rules.
+[AGENTS.md](AGENTS.md) has the other commands and the map of the code.
 
-## Documents
+## Read more, or help
 
-Useful for a team even without the simulator: [the rules in numbers](docs/competition/rules.md), [the field](docs/competition/field.md), [the pieces and materials](docs/competition/materials.md), and [what the REV kit can do](docs/robots/rev-kit.md). [All documents](docs/README.md) are listed by question.
+[The documents](docs/README.md) about the rules, the field, the pieces and the REV kit are useful without the simulator too.
 
-## Help
-
-Found a wrong size or a missing rule? [Tell us](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/new/choose), with a link to the official source: that is the most useful report there is. Ideas and code are welcome too, see [CONTRIBUTING.md](.github/CONTRIBUTING.md).
+Found a wrong size or a missing rule? [Tell us](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/new/choose), with a link to the official source. Ideas and code are welcome too, see [CONTRIBUTING.md](.github/CONTRIBUTING.md).
 
 [MIT licence](LICENSE)
