@@ -3,9 +3,12 @@ import type { ModeDefinition, SessionStatus } from '../../modes/types';
 import type { Settings } from '../../progress/types';
 import type { ViewStats } from '../../render/types';
 import type { RobotDefinition } from '../../robots/types';
+import { otherTeam } from '../../spec/field';
 import { formatClock, formatPoints } from '../logic/format';
 import { el, ignoreHeldKeys, walkWithArrows } from '../parts/dom';
+import { duelRules } from '../parts/duel-rules';
 import { keyOverview } from '../parts/keycaps';
+import { SKILL_NAMES } from '../parts/opponent-choice';
 import { treeRecipe } from '../parts/recipe';
 import { cameraChoice, LEVEL_NAMES, qualityChoice } from '../parts/settings';
 import { mainButton, sheet } from '../parts/sheet';
@@ -14,6 +17,12 @@ import type { UiActions } from '../types';
 
 /** A key held at the moment of the pause must not press "Continue". */
 const GUARD_MS = 250;
+
+/** The page about the other robot, offered only when there is one. */
+const DUEL_PAGE = 2;
+
+const fact = (name: string, points: number): HTMLElement =>
+  el('span', {}, `${name} `, el('strong', {}, formatPoints(points)));
 
 export interface PauseScreen {
   readonly element: HTMLElement;
@@ -66,6 +75,7 @@ export function createPause(actions: UiActions): PauseScreen {
   const pages = tabs('pause', [
     { title: 'Keys', content: keys },
     { title: 'How to build a tree', content: recipe },
+    { title: 'Two robots', content: el('div', { class: 'scroll' }, duelRules()) },
   ]);
   const element = el(
     'section',
@@ -93,16 +103,20 @@ export function createPause(actions: UiActions): PauseScreen {
       quality.set(settings.quality);
       camera.set(settings.camera);
       const own = status?.scores[status.robot.team];
+      const bot = status?.scores[otherTeam(status.robot.team)];
       const left = status?.remaining ?? null;
+      const against = mode?.opponent ? ` against the ${SKILL_NAMES[settings.botSkill]} bot` : '';
       playing.replaceChildren(
         el('strong', {}, robot.name),
-        ` with ${LEVEL_NAMES[settings.level]} help. ${mode?.title ?? ''}.`,
+        ` with ${LEVEL_NAMES[settings.level]} help. ${mode?.title ?? ''}${against}.`,
       );
+      pages.offer(DUEL_PAGE, against !== '');
       facts.replaceChildren(
         ...[
           left === null ? null : el('span', {}, el('strong', {}, formatClock(left)), ' left'),
-          el('span', {}, 'Score ', el('strong', {}, formatPoints(own?.total ?? 0))),
-          el('span', {}, 'Penalties ', el('strong', {}, formatPoints(own?.playPenalties ?? 0))),
+          fact(bot ? 'You' : 'Score', own?.total ?? 0),
+          bot ? fact('Bot', bot.total) : null,
+          fact(bot ? 'Your penalties' : 'Penalties', own?.playPenalties ?? 0),
         ].filter((fact) => fact !== null),
       );
       keys.replaceChildren(keyOverview(robot, settings.level));

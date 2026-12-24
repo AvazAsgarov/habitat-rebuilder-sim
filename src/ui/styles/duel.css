@@ -216,3 +216,30 @@
     left: auto;
   }
 }
+
+/* The page about two robots in the pause menu */
+.duel-rules {
+  border-bottom: 1px solid var(--line);
+}
+
+.duel-rules li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 0.65rem 0 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.duel-rules li:first-child {
+  border-top: 0;
+}
+
+.duel-rules strong {
+  font: 600 1.25rem/1.2 var(--display);
+}
+
+.duel-rules b {
+  color: var(--red-text);
+  font: 700 1.5rem/1 var(--display);
+}
