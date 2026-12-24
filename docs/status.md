@@ -25,6 +25,11 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - Tree Lifter sometimes loses its load on the way, most likely at the bumper. The drive test with a full load passes, but in whole matches it still happens.
 - No second robot is on the field before phase 3. The rules for it are built, three gaps are known ([#27](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/27)).
 
+**In the rules**
+
+- A push through one piece between two robots is seen. A push through two pieces in a row is not, so the pusher pays nothing. The pushed robot pays nothing either.
+- The robot that did not start a meeting may push itself free. The referee cannot see when it is free, so it may push too far until the two were apart for half a second.
+
 **On the screen**
 
 - In the "behind" camera the arm hides part of a container when the robot stands close to it.

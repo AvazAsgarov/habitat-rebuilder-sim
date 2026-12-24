@@ -6,6 +6,7 @@ import { expect, test } from 'vitest';
 import { headingOf } from '../shared/math';
 import { IDLE, type RobotCommand, type RobotState } from '../sim/types';
 import type { StartPose } from '../spec/field';
+import { standing } from '../sim/testing';
 import { PhysicsWorld } from '../sim/world';
 import { Referee } from './index';
 
@@ -21,11 +22,13 @@ interface Meeting {
     robots: readonly RobotState[],
   ) => { blue: RobotCommand; red?: RobotCommand };
   readonly seconds?: number;
+  /** Seconds after which somebody asks for blue to be rescued. */
+  readonly rescue?: number;
 }
 
 /** Lets two robots meet and returns who was charged for what. */
 async function meet(meeting: Meeting): Promise<string[]> {
-  const { robotId = 'class-bot-plus', blue, red, drive, seconds = 2 } = meeting;
+  const { robotId = 'class-bot-plus', blue, red, drive, seconds = 2, rescue } = meeting;
   const world = await PhysicsWorld.create({
     pieces: [],
     robots: [
@@ -37,6 +40,7 @@ async function meet(meeting: Meeting): Promise<string[]> {
   const charged: string[] = [];
   for (let i = 0; i < (1 + seconds) * SECOND; i++) {
     const time = i / SECOND - 1;
+    if (rescue !== undefined && i === Math.round((1 + rescue) * SECOND)) world.rescue('blue');
     world.step(
       time < 0
         ? { blue: { ...IDLE, pose: i ? null : 'pickup-cone' } }
@@ -140,4 +144,89 @@ test('a robot that was shoved over the border may turn round on the spot and dri
   });
   expect(charged.filter((charge) => charge.startsWith('blue'))).toEqual([]);
   expect(charged).toContain('red P-HIT');
+});
+
+test('a driver who hammers on the keys while he is shoved over the border pays nothing', async () => {
+  for (const [times, forward] of [
+    [2, 1],
+    [4, 0.5],
+    [8, 1],
+  ] as const) {
+    let touched = Infinity;
+    const charged = await meet({
+      blue: { x: -0.5, z: -0.6, heading: Math.PI },
+      red: { x: -1.1, z: -0.6, heading: 0 },
+      drive: (time, [blue]) => {
+        if (touched === Infinity && blue!.position[0] > -0.499) touched = time;
+        if (touched === Infinity) return { blue: IDLE, red: { ...IDLE, forward: 0.08 } };
+        const ahead = Math.floor(time * times * 2) % 2 === 1;
+        return {
+          blue: { ...IDLE, forward: ahead ? forward : -forward },
+          red: { ...IDLE, forward: 1 },
+        };
+      },
+      seconds: 4,
+    });
+    expect(charged, `${times} times a second`).toContain('red P-HIT');
+    expect(charged.filter((charge) => charge.startsWith('blue'))).toEqual([]);
+  }
+});
+
+test('a robot that is held against the wall may push itself free', async () => {
+  const charged = await meet({
+    blue: { x: -0.5, z: 1.55, heading: -Math.PI / 2 },
+    red: { x: -0.5, z: 0.85, heading: -Math.PI / 2 },
+    // Red closes in and keeps its key down. Then blue backs out and moves red more than a metre.
+    drive: (time) => ({
+      blue: { ...IDLE, forward: time < 3.5 ? 0 : -1 },
+      red: { ...IDLE, forward: 0.12 },
+    }),
+    seconds: 5.5,
+  });
+  expect(charged).toEqual(['red P-HIT']);
+});
+
+test('a robot that is caught by a claw may drive away with the other one behind it', async () => {
+  const charged = await meet({
+    blue: { x: -0.6, z: 0.95, heading: 0 },
+    red: { x: -0.1, z: 0.95, heading: Math.PI },
+    // Blue closes its claw on red and does nothing more.
+    drive: (time) => ({
+      blue: { ...IDLE, grip: time > 0.2 },
+      red: { ...IDLE, forward: time > 1.2 ? 0.3 : 0 },
+    }),
+    seconds: 2.5,
+  });
+  expect(charged).toEqual([]);
+});
+
+test('a rescue does not hide the roll over the border', async () => {
+  const roll = (rescue: number) =>
+    meet({
+      blue: { x: -1.1, z: -0.6, heading: 0 },
+      red: { x: 1.3, z: 0.9, heading: 0 },
+      drive: () => ({ blue: { ...IDLE, forward: 1 } }),
+      seconds: 1.7,
+      rescue,
+    });
+  expect(await roll(0.75)).toEqual(['blue P-TOUCH', 'blue P-CROSS']);
+  expect(await roll(0.4)).toEqual(['blue P-TOUCH']);
+});
+
+test('a shove through a loose cone is a shove', async () => {
+  const world = await PhysicsWorld.create({
+    pieces: [standing('cone', -0.05, 0.9)],
+    robots: [
+      { team: 'blue', robotId: 'class-bot-plus', pose: { x: -0.75, z: 0.9, heading: Math.PI } },
+      { team: 'red', robotId: 'class-bot-plus', pose: { x: 0.25, z: 0.9, heading: 0 } },
+    ],
+  });
+  const referee = new Referee({ treeValue: 140 });
+  const events = Array.from({ length: 3 * SECOND }, () => {
+    world.step({ blue: { ...IDLE, forward: -0.3 } });
+    return referee.update(world.observe());
+  }).flat();
+  expect(world.observe().robots[1]!.position[0]).toBeGreaterThan(0.4);
+  expect(events.map(({ team, rule }) => `${team} ${rule}`)).toEqual(['blue P-HIT']);
+  world.dispose();
 });

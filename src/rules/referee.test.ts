@@ -6,7 +6,7 @@ import { scene, type Scene } from './testing/scene';
 test('penalties during play stay in the score after the robot has gone back', () => {
   const referee = new Referee({ treeValue: 140 });
   const home = scene().tree([1, 2, 3], 'blue', 0).robot('blue', 40, 50);
-  play(referee, [0.1, scene().robot('blue', 72, 50)], [0.1, home]);
+  play(referee, [0.1, scene().robot('blue', 72, 50, { drive: { forward: 1 } })], [0.1, home]);
   const score = referee.score(home.state(), 'blue');
   expect(score).toMatchObject({ earned: 140, endPenalties: 0, playPenalties: -50, total: 90 });
   expect(score.items.map((item) => item.points)).toEqual([10, 30, 50, 50]);
