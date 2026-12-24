@@ -48,7 +48,18 @@ Foam blocks and cones lie in a shared area. A robot takes at most three at a tim
 They drive on the same wheels and motors, so you compare the idea and nothing else. An automatic driver played whole matches with each:
 
 <!-- measured:start -->
-*Not measured yet: `npm run measure` writes the table.*
+
+| Measured | Class Bot Plus | Tree Lifter | Roller Tube |
+| --- | --- | --- | --- |
+| Points, exact driver | **563** (510 to 600) | **968** (790 to 1120) | **1015** (980 to 1120) |
+| Trees, exact driver | 4 | 7 | 7.3 |
+| Points, learner | **420** (420 to 420) | **555** (410 to 700) | **700** (700 to 700) |
+| Trees, learner | 3 | 4.5 | 5 |
+| Seconds for one tree | 41 | 23 | 23 |
+| Trips for one tree | 3.1 | 1 | 1 |
+| Claw and arm keys for one tree | 18 | 17 | 10 |
+| How far the hand may miss a piece | 18 mm | 16 mm | 15 mm |
+
 <!-- measured:end -->
 
 <!-- After the last measurement: put the picture of the page Compare (compare.jpg in docs/media) here. -->
