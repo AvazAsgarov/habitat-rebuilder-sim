@@ -1,11 +1,11 @@
 /** Times the run from the start line over the turn line to the finish line. */
-import { heldBy } from '../../rules/hands';
-import { LASTS_SECONDS } from '../../rules/limits';
 import { StateView } from '../../rules/state-view';
 import type { RuleEvent } from '../../rules/types';
 import { length, type Vec2 } from '../../shared/math';
 import type { PieceState, RobotState, WorldState } from '../../sim/types';
 import type { DrillJudge, DrillOutcome, DrillStatus, Mark } from '../drill';
+import { foulOf } from '../foul';
+import { Hand } from '../hand';
 import { outOfPlay } from '../out-of-play';
 import { RestingPieces } from '../resting-pieces';
 import type { SessionOptions } from '../types';
@@ -20,8 +20,7 @@ export class RampRunJudge implements DrillJudge {
   private readonly course: Course;
   private readonly resting = new RestingPieces();
   private pieces: readonly PieceState[] = [];
-  /** When each piece was last in the hand. */
-  private readonly heldAt = new Map<number, number>();
+  private readonly hand: Hand;
   /** Since when all pieces are in the hand, before the start. */
   private loadedAt: number | null = null;
   private isBeforeStart = true;
@@ -34,6 +33,7 @@ export class RampRunJudge implements DrillJudge {
 
   constructor(private readonly options: SessionOptions) {
     this.course = courseOf(options.team);
+    this.hand = new Hand(options.team);
   }
 
   update(state: WorldState, events: readonly RuleEvent[]): void {
@@ -94,16 +94,13 @@ export class RampRunJudge implements DrillJudge {
     return this.isBeforeStart ? words.TASK.start : words.TASK.goBack;
   }
 
-  /** The pieces in the hand. A contact that is missing for a moment drops nothing. */
+  /** The pieces in the hand. */
   private look(state: WorldState): ReadonlySet<number> {
-    const { time, pieces } = state;
-    for (const id of heldBy(new StateView(state), this.options.team)) this.heldAt.set(id, time);
-    const isHeld = ({ id }: PieceState): boolean =>
-      time - (this.heldAt.get(id) ?? -Infinity) < LASTS_SECONDS;
+    const held = this.hand.look(new StateView(state));
     if (this.startedAt === null) {
-      this.loadedAt = pieces.every(isHeld) ? (this.loadedAt ?? time) : null;
+      this.loadedAt = held.length === state.pieces.length ? (this.loadedAt ?? state.time) : null;
     }
-    return new Set(pieces.filter(isHeld).map(({ id }) => id));
+    return new Set(held.map(({ id }) => id));
   }
 
   /** What makes a run not count. */
@@ -112,9 +109,8 @@ export class RampRunJudge implements DrillJudge {
     events: readonly RuleEvent[],
     held: ReadonlySet<number>,
   ): DrillOutcome | null {
-    const penalty = events.find(({ team }) => team === this.options.team);
-    if (robot.rescueIn !== null) return { value: null, because: words.RESCUED };
-    if (penalty) return { value: null, because: words.penalty(penalty.rule) };
+    const foul = foulOf(robot, events);
+    if (foul) return { value: null, because: foul };
     const lost = this.pieces.find(({ id }) => !held.has(id));
     return lost ? { value: null, because: words.lost(lost) } : null;
   }

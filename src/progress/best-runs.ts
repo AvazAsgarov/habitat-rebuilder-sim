@@ -80,29 +80,28 @@ export function keepBestRun(
   now = new Date(),
   known: readonly BestRun[] = [],
 ): BestRun[] {
-  const before = [...known, ...loadBestRuns()];
+  const runs = [...known, ...loadBestRuns()];
   // Nothing at all, such as no room to the wall, is no record.
-  if (!drill || drill.value === null || (better === 'higher' && drill.value <= 0)) {
-    return onePerCourse(before);
+  if (drill && drill.value !== null && (better === 'lower' || drill.value > 0)) {
+    const { value, stars, steps, track } = drill;
+    runs.push({
+      modeId,
+      robotId,
+      pace,
+      level,
+      value,
+      better,
+      stars,
+      mostStars: stars,
+      date: now.toISOString(),
+      version,
+      ...(steps && { steps }),
+      ...(track && { track }),
+    });
   }
-  const { value, stars, steps, track } = drill;
-  const run: BestRun = {
-    modeId,
-    robotId,
-    pace,
-    level,
-    value,
-    better,
-    stars,
-    mostStars: stars,
-    date: now.toISOString(),
-    version,
-    ...(steps && { steps }),
-    ...(track && { track }),
-  };
-  const runs = onePerCourse([...before, run]);
-  store(runs);
-  return runs;
+  const best = onePerCourse(runs);
+  store(best);
+  return best;
 }
 
 export const clearBestRuns = (): void => remove(NAME);
