@@ -6,6 +6,7 @@ import {
   CONTAINER,
   CONTAINER_SPOTS,
   FIELD_SIZE,
+  insideHalf,
   WALL_HEIGHT,
   type ContainerSpot,
 } from '../../spec/field';
@@ -104,14 +105,7 @@ function addContainer(engine: Engine, { team, index, position }: ContainerSpot):
 
 /** Four sloped walls that share their corner edges, so that there is no gap between them. */
 function containerWalls(): Vec3[][] {
-  const levels = [
-    { y: 0, x: CONTAINER.bottomLength / 2, z: CONTAINER.bottomWidth / 2 },
-    {
-      y: CONTAINER.height,
-      x: CONTAINER.topLength / 2 - CONTAINER.wall,
-      z: CONTAINER.topWidth / 2 - CONTAINER.wall,
-    },
-  ];
+  const levels = [0, CONTAINER.height].map((y) => ({ y, ...insideHalf(y) }));
   /** The corner in quarter `quarter`, on the inner face or `out` metres behind it. */
   const corner = (quarter: number, out: number): Vec3[] => {
     const signX = quarter === 0 || quarter === 3 ? 1 : -1;

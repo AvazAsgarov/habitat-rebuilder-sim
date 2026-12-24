@@ -125,6 +125,19 @@ export const CONTAINER = {
   cornerRadius: 0.025,
 } as const;
 
+/**
+ * Half the length and half the width of the space inside a container, at a height above the mat. The
+ * walls lean outwards.
+ */
+export function insideHalf(height: number): { readonly x: number; readonly z: number } {
+  const share = height / CONTAINER.height;
+  const between = (bottom: number, top: number): number => (bottom + (top - bottom) * share) / 2;
+  return {
+    x: between(CONTAINER.bottomLength, CONTAINER.topLength - 2 * CONTAINER.wall),
+    z: between(CONTAINER.bottomWidth, CONTAINER.topWidth - 2 * CONTAINER.wall),
+  };
+}
+
 export const CONTAINERS_PER_TEAM = 4;
 
 export interface ContainerSpot {
