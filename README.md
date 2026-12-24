@@ -27,9 +27,11 @@ Foam blocks and cones lie in a shared area. A robot takes at most three at a tim
 
 ## What you can do today
 
-- **Play a solo match:** 3 minutes, the full scoring, and every penalty with its reason. Beat your best score with each robot.
-- **Practise freely,** without a clock.
-- **Choose your help.** Easy keeps you straight and moves the arm to ready positions. Hard leaves every joint to you.
+- **Play against a bot:** three minutes, two robots, one nursery. It drives with the same keys, motors and rules as you, as Rookie, Regular or Champion.
+- **Play alone** for your best score, or practise freely without a clock.
+- **Learn from every penalty.** The referee says which rule it was, why, and what it cost.
+- **Choose your help.** Easy drives calmly, keeps you straight and moves the arm to ready positions. Hard leaves every joint to you.
+- **Look at everything from near.** Four cameras, and the mouse takes you round the robot down to its screws.
 
 | Drive | Result |
 |---|---|
@@ -134,7 +136,7 @@ TypeScript, [three.js](https://threejs.org) for the picture, [Jolt](https://gith
 
 ## What comes next
 
-A match against a bot (v0.3), then drills with a learning path (v0.4). [The phases](docs/design/simulator-design.md#phases) go on to v1.0. [The status page](docs/status.md) says what works and what does not, and [the changelog](docs/changelog.md) what is new.
+Drills with a learning path, and foam that dents (v0.4). Then replays that show what went wrong (v0.5) and two players on one keyboard (v0.6). [The phases](docs/design/simulator-design.md#phases) go on to v1.0. [The status page](docs/status.md) says what works and what does not, and [the changelog](docs/changelog.md) what is new.
 
 ## Run it yourself
 
@@ -162,5 +164,7 @@ Then open `http://localhost:8080`, or the address of that computer from any othe
 [The documents](docs/README.md) about the rules, the field, the pieces and the REV kit are useful without the simulator too.
 
 Found a wrong size or a missing rule? [Tell us](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/new/choose), with a link to the official source. Ideas and code are welcome too, see [CONTRIBUTING.md](.github/CONTRIBUTING.md).
+
+If it helps your team, [give it a star](https://github.com/AvazAsgarov/habitat-rebuilder-sim): that is how other teams find it.
 
 [MIT licence](LICENSE)

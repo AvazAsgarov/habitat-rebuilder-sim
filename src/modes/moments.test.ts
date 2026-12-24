@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { scene, type Scene } from '../rules/testing/scene';
+import { DRIVES, scene, type Scene } from '../rules/testing/scene';
 import type { Team } from '../spec/field';
 import type { TreeValue } from '../spec/rules';
 import { Scoreboard } from './scoreboard';
@@ -27,8 +27,8 @@ const moments = (...parts: Part[]): readonly Moment[] => follow(parts).moments;
 const brief = (all: readonly Moment[]) =>
   all.map(({ kind, team, points, rule }) => [kind, team, points, rule]);
 
-const start = () => scene().robot('blue', 12, 129);
-const duel = () => start().robot('red', 129, 129);
+const start = () => scene().robot('blue', 12, 129, DRIVES);
+const duel = () => start().robot('red', 129, 129, DRIVES);
 const oneBlock = () => start().block(1).inContainer('blue', 0);
 const twoBlocks = () => oneBlock().block(2).on(1);
 const tree = () => start().tree([1, 2, 3], 'blue', 0);
@@ -109,7 +109,7 @@ describe('points on the field', () => {
 
   test('what lies there at the start is not news', () => {
     expect(moments([2, tree()])).toEqual([]);
-    expect(moments([2, tree().robot('red', 129, 129)])).toEqual([]);
+    expect(moments([2, tree().robot('red', 129, 129, DRIVES)])).toEqual([]);
   });
 });
 
@@ -139,7 +139,7 @@ describe('trembling is not news', () => {
 });
 
 test('at the end nothing waits any longer, and all points add up to the score', () => {
-  const crossing = scene().robot('blue', 72, 50).tree([1, 2, 3], 'blue', 0);
+  const crossing = scene().robot('blue', 72, 50, DRIVES).tree([1, 2, 3], 'blue', 0);
   const last = tree().block(7).inContainer('blue', 1).block(8).onMat(10, 50);
   const {
     moments: during,

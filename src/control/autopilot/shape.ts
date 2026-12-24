@@ -1,5 +1,5 @@
 /** What a driver has to know about the size of a robot, read from its definition. */
-import { partTransforms, posePositions, toolPointIn } from '../../robots/placing';
+import { partTransforms, posePositions, solidsOf, toolPointIn } from '../../robots/placing';
 import type { PoseName, RobotDefinition } from '../../robots/types';
 import type { Vec3 } from '../../shared/math';
 import { apply } from '../../shared/transform';
@@ -45,9 +45,9 @@ export function shapeOf(robot: RobotDefinition): Shape {
     const places = partTransforms(robot, posePositions(robot, pose));
     const low = robot.parts
       .filter(({ role }) => role === 'mechanism')
-      .flatMap(({ id, colliders }) =>
-        colliders
-          .map((collider) => corners(collider).map((point) => apply(places.get(id)!, point)))
+      .flatMap((part) =>
+        solidsOf(part)
+          .map((solid) => corners(solid).map((point) => apply(places.get(part.id)!, point)))
           .filter((points) => points.some(([, y]) => y < CONE.height)),
       );
     return boxAround(low.flat(), axle);
