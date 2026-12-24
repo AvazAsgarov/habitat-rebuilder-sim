@@ -1,5 +1,5 @@
 import type { HandControl, PoseName, RobotDefinition } from '../robots/types';
-import { clamp } from '../shared/math';
+import { clamp, dot, rotate } from '../shared/math';
 import type { RobotCommand, RobotState } from '../sim/types';
 import { PACINGS, Ramp, RAMP_SECONDS, steady, type Pacing } from './pace';
 import { SpeedKeeper } from './speed-keeper';
@@ -19,6 +19,9 @@ const TURN_BRAKE = 0.15;
 /** A turn slower than this ends by itself, in rad/s. */
 const TURN_OVER = 0.2;
 
+/** Power that only beats the friction of wheels that slide sideways in a turn (measured). */
+const TURN_FRICTION = 0.054;
+
 const READY_POSITIONS: Partial<Record<Action, PoseName>> = {
   'pose:pickup-block': 'pickup-block',
   'pose:pickup-cone': 'pickup-cone',
@@ -37,7 +40,8 @@ const speeds = (keys: HandControl | undefined, speed: number): Record<string, nu
 /** Drives any robot from the keys that its definition gives to its joints. */
 export class ArmDriver implements Driver {
   private readonly pacing: Pacing;
-  private readonly keeper: SpeedKeeper;
+  private readonly driveKeeper: SpeedKeeper;
+  private readonly turnKeeper: SpeedKeeper;
   private readonly forward: Ramp;
   private readonly turn: Ramp;
   private readonly armSpeed = new Ramp();
@@ -53,16 +57,25 @@ export class ArmDriver implements Driver {
   ) {
     this.pacing = PACINGS[pace];
     const { drive, turn, driveStart, turnStart, driveStop, turnStop } = this.pacing;
-    this.keeper = new SpeedKeeper(robot);
+    const topSpeed = robot.driveMotor.freeSpeed * robot.wheels[0]!.radius;
+    const halfTrack = Math.abs(robot.wheels[0]!.at[2]);
+    this.driveKeeper = new SpeedKeeper({ topSpeed, friction: 0, gain: 10 });
+    // Turning answers more strongly to power than driving, so it gets less of it.
+    this.turnKeeper = new SpeedKeeper({
+      topSpeed: topSpeed / halfTrack,
+      friction: TURN_FRICTION,
+      gain: 5,
+    });
     this.forward = new Ramp(drive, driveStart, driveStop);
     this.turn = new Ramp(turn, turnStart, turnStop);
   }
 
   update({ held, pressed }: PlayerInput, robot: RobotState, dt: number): RobotCommand {
     if (pressed.has('grip')) this.grip = !this.grip;
+    const forward = this.drive(held, robot, dt);
     return {
-      forward: this.drive(held, robot, dt),
-      turn: this.steer(held, robot, dt),
+      forward,
+      turn: this.steer(held, forward, robot, dt),
       pose: this.readyPosition(pressed),
       jog: this.jog(held, dt),
       grip: this.grip,
@@ -73,20 +86,25 @@ export class ArmDriver implements Driver {
     const slow = held.has('slow');
     const most = slow ? SLOW_DRIVE : this.pacing.drive;
     const wanted = direction(held, 'forward', 'back') * most;
-    const speed = this.forward.towards(wanted, dt, most, slow ? slowStart : undefined);
-    return this.keeper.power(speed, wanted !== 0, robot, dt);
+    const power = this.forward.towards(wanted, dt, most, slow ? slowStart : undefined);
+    const speed = dot(robot.velocity, rotate(robot.rotation, [1, 0, 0]));
+    return this.driveKeeper.power(power, wanted !== 0, speed, dt);
   }
 
-  private steer(held: ReadonlySet<Action>, robot: RobotState, dt: number): number {
+  private steer(held: ReadonlySet<Action>, forward: number, robot: RobotState, dt: number): number {
     const slow = held.has('slow');
     const { turn, brakesTurns } = this.pacing;
     const wanted = direction(held, 'left', 'right') * (slow ? SLOW_TURN : turn);
     if (wanted !== 0) {
       this.endsTurn = brakesTurns;
-      return slow
+      const power = slow
         ? this.turn.towards(wanted, dt, PACINGS.full.turn, slowStart)
         : this.turn.towards(wanted, dt);
+      // A side that should give more than its motor can slows down both, and that is no lag.
+      const shared = Math.max(1, Math.abs(forward) + Math.abs(power));
+      return this.turnKeeper.power(power, true, robot.yawRate * shared, dt);
     }
+    this.turnKeeper.power(0, false, robot.yawRate, dt);
     const rest = this.turn.towards(this.help(held, robot), dt);
     this.endsTurn &&= Math.abs(robot.yawRate) > TURN_OVER;
     return this.endsTurn ? clamp(-TURN_BRAKE * robot.yawRate, -turn, turn) : rest;
