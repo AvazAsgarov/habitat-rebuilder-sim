@@ -23,6 +23,7 @@ A second robot on the field, and a referee who watches both.
 **Changed**
 
 - The robot gets over the bumper in slow mode and with short taps. Before, it stood still in front of it. A robot that stands along the bumper can turn free.
+- At calm and normal speed the robot turns square by itself when it drives on the bumper.
 - At calm and normal speed a short tap is a small step, and a turn stops when you let go of the key.
 - The camera walks from one view to the next. It no longer jumps, and the robot never leaves the picture.
 - The home screen shows the robot large. The arrows on the plate and the arrow keys change the robot.
