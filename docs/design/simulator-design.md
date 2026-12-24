@@ -96,11 +96,28 @@ The match display shows two numbers: penalties so far, and the score if the matc
 | P-WALL | At the end, a piece in a container touches its wall. Each piece counts once | |
 | P-TREE | At the end, a piece of a tree that earns points touches a piece that is not part of it. A piece that may have fallen from the only tree in the container is free. Each pair counts once | |
 | P-LOOSE | At the end, a piece lies on the team's side, outside a container and not held by the robot | |
-| P-CROSS | Any part of the drivetrain is in the opponent's zone, and the other robot did not push it there | after the whole drivetrain has left it |
+| P-CROSS | Any part of the drivetrain is in the opponent's zone, and the other robot did not move it there. A robot that was moved there has 2 seconds to drive back | after the whole drivetrain has left it |
 | P-CARRY | More than 3 pieces are held for a quarter of a second. Held means: carried by any part of the robot, or resting on a piece that is, and by nothing else. A piece that scrapes over the ground is not held, the pieces above it are | after the robot has let go of enough pieces |
 | P-FIELD | More than 3 loose pieces lie on the team's side for a quarter of a second | after the number has dropped to 3 |
-| P-HIT | The robots touch, and in the last 0.1 seconds before that the parts that meet were closing faster than 0.15 m/s. The robot that brings more of that speed is charged; if both bring about the same, both are. A robot that pushes the other one 5 cm away is charged too | after 1 second without contact |
+| P-HIT | The robots touch, and in the last 0.1 seconds before that the parts that meet were closing faster than 0.15 m/s. The robot that brings more of that speed is charged; if both bring about the same, both are. A robot is charged too when its motors move the other one 5 cm, although that one is parked or drives against it | after 1 second without contact |
 | P-TOUCH | The player asks for a rescue. After 5 seconds the robot stands upright at the nearest free spot on its own side, before the obstacle. It keeps what it holds. It is not a ride home | each rescue |
+
+The official text gives no numbers for most of this. These are ours, from `src/rules/limits.ts`:
+
+| Limit | Value | Why this value |
+|---|---|---|
+| A piece is upright | within 10 degrees | a referee sees more than that at a glance |
+| A piece stands on a block | gap of at most 3 mm at the lowest point of its base | resting pieces show less than 1 mm |
+| A piece is between the fingers | at most 20 mm from the middle of the closed hand, seen from above | the pads reach 21 mm to each side, so a piece they touch from outside is farther away |
+| Too many pieces | for 0.25 s | a piece that bounces past does not count |
+| Border | more than 1 mm over the line | hides rounding |
+| Hit | closing at more than 0.15 m/s, the highest value in the last 0.1 s before the touch | a tenth of full speed. The physics brakes two robots a few steps before their contact shows |
+| About the same speed | the slower robot brings at least 80 % of the speed of the faster one | a driver cannot see a smaller difference |
+| Push | 5 cm | more than a robot shifts by accident, less than any real shove |
+| Pause between two hits | 1 s without contact | one long shove is one mistake |
+| Rolling on | 0.3 s | a robot at full speed stands still after about that time |
+| Turning | a robot's middle may swing sideways as if it turned about a point 15 cm away | the front axle, about which it turns, is 14 cm from the middle |
+| Way back after being pushed over the border | 2 s, and at most 5 cm deeper | enough to stop, turn the wheels round and leave |
 
 The simulator cannot judge intent, so it never disqualifies. After repeated hits it warns that a real referee might.
 
