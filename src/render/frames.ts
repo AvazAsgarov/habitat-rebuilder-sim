@@ -48,11 +48,15 @@ export class FrameBlender<Note = never> {
   }
 
   /** Shows exactly this frame, for a scene that is worked out anew for every picture. */
-  set(frame: SceneFrame): void {
+  set(frame: SceneFrame, note?: Note): void {
     const bodies = [frame.pieces, ...frame.robots];
-    if (this.shown.length === bodies.length && same(this.shown, bodies)) return;
+    if (this.shown.length === bodies.length && same(this.shown, bodies)) {
+      for (const kept of this.frames) kept.note = note;
+      this.shownNote = note;
+      return;
+    }
     this.reset();
-    this.push(frame, 0);
+    this.push(frame, 0, null, note);
   }
 
   get ready(): boolean {

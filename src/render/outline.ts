@@ -44,6 +44,18 @@ export class Outline {
    * not lead through it.
    */
   wayOut(from: Vec3, way: Vec3): number {
+    const [enter, leave] = this.crossing(from, way);
+    return leave > Math.max(enter, 0) ? leave : 0;
+  }
+
+  /** Does the way from a point lead into the skin before it ends? */
+  isInWay(from: Vec3, way: Vec3, far: number): boolean {
+    const [enter, leave] = this.crossing(from, way);
+    return leave > Math.max(enter, 0) && enter < far;
+  }
+
+  /** Where a line goes into the skin and out of it. */
+  private crossing(from: Vec3, way: Vec3): [enter: number, leave: number] {
     let [enter, leave] = [-Infinity, Infinity];
     SIDES.forEach((side, i) => {
       const room = this.reach[i]! - dot(side, from);
@@ -52,7 +64,18 @@ export class Outline {
       else if (speed < -1e-9) enter = Math.max(enter, room / speed);
       else if (room < 0) leave = -Infinity;
     });
-    return leave > Math.max(enter, 0) ? leave : 0;
+    return [enter, leave];
+  }
+
+  /** The point itself, or from inside the nearest place on the skin. */
+  outside(point: Vec3): Vec3 {
+    let [least, nearest] = [Infinity, SIDES[0]!];
+    for (const [i, side] of SIDES.entries()) {
+      const room = this.reach[i]! - dot(side, point);
+      if (room <= 0) return point;
+      if (room < least) [least, nearest] = [room, side];
+    }
+    return add(point, scale(nearest, least));
   }
 
   /** The point itself, or where the way to it from a point inside leaves the skin. */

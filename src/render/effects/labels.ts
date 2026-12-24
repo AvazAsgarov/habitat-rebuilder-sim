@@ -58,6 +58,8 @@ export interface SignPainter {
   /** The number of a rule: white on red with too little room, and green on white with enough. */
   number(mm: string, stand: Stand, isTight: boolean, target?: Target): void;
   numberExtent(mm: string, height: number): Size;
+  /** One of several things that are counted. The last one is what is too much. */
+  count(text: string, stand: Stand, isLast: boolean): void;
   end(): void;
   dispose(): void;
 }
@@ -279,6 +281,13 @@ export class Labels implements SignPainter {
     const small = { ...stand, y: y + UNIT.down * height, height: UNIT.size * height };
     const along = (this.width(mm, height) + UNIT.gap * height) / 2;
     this.letters('mm', small, ink, { along });
+  }
+
+  count(text: string, stand: Stand, isLast: boolean): void {
+    const half = 0.74 * stand.height;
+    const [paper, ink] = isLast ? [YELLOW, INK] : [INK, WHITE];
+    this.plate({ halfWidth: half, halfHeight: half }, stand, paper, isLast ? INK : WHITE);
+    this.letters(text, stand, ink);
   }
 
   end(): void {

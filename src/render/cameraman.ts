@@ -4,7 +4,8 @@ import { createRig, type CameraPose, type Rig, type Subject } from './cameras';
 import { FreeRig } from './free-camera';
 import { LapRig } from './lap';
 import { arrived, Walk } from './orbit';
-import type { Covered } from './types';
+import type { LookRig } from './spot/look-rig';
+import type { Covered, SpotWalk } from './types';
 
 /**
  * Holds the camera during a match. It takes the one that the player chose, walks from one to the
@@ -14,6 +15,8 @@ export class Cameraman {
   private rig: Rig;
   private free: FreeRig | null = null;
   private lap: LapRig | null = null;
+  /** In a replay: at the spot of the decision. */
+  private spot: LookRig | null = null;
   private shown: CameraPose | null = null;
 
   constructor(
@@ -37,7 +40,7 @@ export class Cameraman {
 
   choose(mode: CameraMode): void {
     this.mode = mode;
-    this.lap = null;
+    this.lap = this.spot = null;
     this.walkTo(createRig(mode));
   }
 
@@ -51,18 +54,36 @@ export class Cameraman {
     this.walkTo(this.lap);
   }
 
+  /** To the spot of a scene. A new scene is a cut: the picture before showed another time. */
+  lookAt(spot: LookRig, isNewScene: boolean): void {
+    this.lap = null;
+    if (isNewScene) this.shown = null;
+    this.walkTo(spot);
+    this.spot = spot;
+  }
+
+  /** Goes on until the next call. Only the camera at the spot walks. */
+  walk(walk: SpotWalk): void {
+    this.spot?.walk(walk);
+  }
+
+  get isAtSpot(): boolean {
+    return this.spot !== null;
+  }
+
   /** Shares of the height of the picture, to the right and down. */
   turn(right: number, down: number): void {
-    this.hold()?.turn(right, down);
+    (this.spot ?? this.hold())?.turn(right, down);
   }
 
   /** Below 1 comes nearer. */
   zoom(factor: number): void {
-    this.hold()?.zoom(factor);
+    (this.spot ?? this.hold())?.zoom(factor);
   }
 
   /** Back to the chosen camera. False when the player did not hold it. */
   letGo(): boolean {
+    this.spot?.letGo();
     if (!this.free) return false;
     this.choose(this.mode);
     return true;
