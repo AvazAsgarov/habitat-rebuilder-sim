@@ -56,7 +56,9 @@ for (const [width, height] of [
       ratio: 1,
     });
     await expect(page.getByLabel('Its robot')).toBeInViewport({ ratio: 1 });
-    await expect(page.getByText('Calm speed')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'Robot speed: Calm' })).toBeInViewport({
+      ratio: 1,
+    });
     await expect(page.getByRole('button', { name: 'Start' })).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('button', { name: 'Settings' })).toBeInViewport({ ratio: 1 });
   });
@@ -124,9 +126,9 @@ test('every best score stands under its own robot, with its help and its speed',
     ],
   });
   const best = page.getByRole('region', { name: 'Play' }).locator('.best');
-  await expect(best).toHaveText('Best 110 (Easy, calm speed)');
+  await expect(best).toHaveText('Best 110 (Easy, calm)');
   await chosen(page, 'Tree Lifter').check({ force: true });
-  await expect(best).toHaveText('Best 220 (Hard, full speed)');
+  await expect(best).toHaveText('Best 220 (Hard, full)');
   await chosen(page, 'Roller Tube').check({ force: true });
   await expect(best).toHaveText('');
 
@@ -138,6 +140,9 @@ test('every best score stands under its own robot, with its help and its speed',
     'Not yet',
   ]);
   await expect(cells('Free practice')).toHaveText(['Not yet', 'Not yet', '330Medium, calm speed']);
+  // The best one of all is missing above, and both places say why.
+  await expect(page.getByText('Only matches with 140 points for a finished tree.')).toBeVisible();
+  await expect(page.getByRole('row', { name: /900$/ })).toContainText('calm speed, 90 per tree');
 });
 
 test('all stored matches can be seen, and deleting them asks first', async ({ page, context }) => {
@@ -181,16 +186,27 @@ test('the help level sets the robot speed until the player chooses one', async (
   await page.getByRole('group', { name: 'Help' }).getByText('Hard', { exact: true }).click();
   await page.getByRole('button', { name: 'Settings' }).click();
   await expect(speed('Normal')).toBeChecked();
-  await expect(page.locator('.go .speed')).toHaveText('Normal speed');
+  await expect(page.locator('.go .speed')).toHaveText('Robot speed: Normal');
   await page.getByRole('group', { name: 'Robot speed' }).getByText('Full', { exact: true }).click();
   await page.keyboard.press('Escape');
   await page.getByRole('group', { name: 'Help' }).getByText('Medium', { exact: true }).click();
   await page.getByRole('group', { name: 'Help' }).getByText('Easy', { exact: true }).click();
-  await expect(page.locator('.go .speed')).toHaveText('Full speed');
+  await expect(page.locator('.go .speed')).toHaveText('Robot speed: Full');
   await page.reload();
-  await expect(page.locator('.go .speed')).toHaveText('Full speed');
+  await expect(page.locator('.go .speed')).toHaveText('Robot speed: Full');
   await page.getByRole('button', { name: 'Settings' }).click();
   await expect(speed('Full')).toBeChecked();
+});
+
+test('the speed above Start leads to its setting and back', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Robot speed: Calm' }).press('Enter');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Settings');
+  await page.keyboard.press('ArrowRight');
+  const speed = page.getByRole('group', { name: 'Robot speed' });
+  await expect(speed.getByRole('radio', { name: 'Normal' })).toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Robot speed: Normal' })).toBeFocused();
 });
 
 test('a click on the speed that is already on is a choice, too', async ({ page }) => {
@@ -199,7 +215,7 @@ test('a click on the speed that is already on is a choice, too', async ({ page }
   await page.getByRole('group', { name: 'Robot speed' }).getByText('Calm', { exact: true }).click();
   await page.keyboard.press('Escape');
   await page.getByRole('group', { name: 'Help' }).getByText('Hard', { exact: true }).click();
-  await expect(page.locator('.go .speed')).toHaveText('Calm speed');
+  await expect(page.locator('.go .speed')).toHaveText('Robot speed: Calm');
 });
 
 test('the mode is remembered after leaving a match and after a reload', async ({ page }) => {

@@ -5,6 +5,8 @@ export interface Choice<T extends string | number> {
   readonly element: HTMLElement;
   /** Shows a value without reporting it, or that none is chosen. */
   set(value: T | null): void;
+  /** Gives the keyboard to the chosen answer. */
+  focus(): void;
 }
 
 export interface ChoiceOptions<T extends string | number> {
@@ -53,5 +55,6 @@ export function choice<T extends string | number>(options: ChoiceOptions<T>): Ch
       for (const { input, option } of inputs) input.checked = option.value === value;
       explain(value);
     },
+    focus: () => inputs.find(({ input }) => input.checked)?.input.focus({ preventScroll: true }),
   };
 }

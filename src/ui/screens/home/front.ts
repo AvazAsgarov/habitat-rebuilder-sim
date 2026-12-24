@@ -3,11 +3,12 @@ import type { AssistLevel } from '../../../control/types';
 import { bestResult, paceOf } from '../../../progress';
 import type { Settings } from '../../../progress/types';
 import { formatPoints } from '../../logic/format';
-import { LEVEL_NAMES, PACE_NAMES, speedName } from '../../logic/names';
+import { LEVEL_NAMES, PACE_NAMES } from '../../logic/names';
 import { recordAgainst } from '../../logic/record';
 import { choice } from '../../parts/choice';
 import { el } from '../../parts/dom';
 import { createFullScreenButton } from '../../parts/full-screen';
+import { icon } from '../../parts/icons';
 import { opponentChoice } from '../../parts/opponent-choice';
 import { fieldEdge, mainButton } from '../../parts/sheet';
 import type { UiData } from '../../types';
@@ -16,6 +17,8 @@ import type { HomeState } from './state';
 export interface FrontActions {
   change(part: Partial<Settings>): void;
   start(): void;
+  /** Opens the settings at the speed of the robot. */
+  openSpeed(): void;
 }
 
 /** `pages` are the buttons that lead to everything else. */
@@ -56,7 +59,14 @@ export function createFront(
   const start = mainButton('Start');
   start.addEventListener('click', () => actions.start());
   const best = el('p', { class: 'best' });
-  const speed = el('p', { class: 'speed' });
+  const pace = el('strong', {});
+  const speed = el(
+    'button',
+    { type: 'button', class: 'page-link speed' },
+    el('span', {}, 'Robot speed: ', pace),
+    icon('right'),
+  );
+  speed.addEventListener('click', () => actions.openSpeed());
 
   return {
     element: el(
@@ -79,7 +89,7 @@ export function createFront(
       opponent.element.hidden = !mode.opponent;
       opponent.show(settings);
       level.set(settings.level);
-      speed.textContent = `${PACE_NAMES[paceOf(settings)]} speed`;
+      pace.textContent = PACE_NAMES[paceOf(settings)];
       if (mode.opponent) {
         const { played, won } = recordAgainst(results, settings.botSkill);
         best.textContent = played === 0 ? '' : `Won ${won} of ${played}`;
@@ -87,7 +97,7 @@ export function createFront(
       }
       const record = bestResult(results, { ...settings, robotId: robot.id, modeId: mode.id });
       best.textContent = record
-        ? `Best ${formatPoints(record.total)} (${LEVEL_NAMES[record.level]}, ${speedName(record.pace)})`
+        ? `Best ${formatPoints(record.total)} (${LEVEL_NAMES[record.level]}, ${PACE_NAMES[record.pace].toLowerCase()})`
         : '';
     },
     focus: () => start.focus({ preventScroll: true }),
