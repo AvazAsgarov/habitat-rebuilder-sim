@@ -1,7 +1,7 @@
 import { BOT_SKILLS } from '../control/bot';
 import type { TeamScore } from '../rules/types';
 import { MATCH_SECONDS } from '../spec/rules';
-import { LEVELS, TREE_VALUES, isOneOf } from './choices';
+import { LEVELS, PACES, TREE_VALUES, isOneOf } from './choices';
 import { isRecord, onOtherTab, read, remove, write } from './storage';
 import type { SavedOpponent, SavedResult } from './types';
 
@@ -11,7 +11,7 @@ const KEEP = 200;
 /** What is needed of a match to remember it. A MatchResult has all of it. */
 export interface FinishedMatch extends Pick<
   SavedResult,
-  'modeId' | 'robotId' | 'level' | 'treeValue' | 'seconds'
+  'modeId' | 'robotId' | 'level' | 'pace' | 'treeValue' | 'seconds'
 > {
   readonly score: Pick<TeamScore, 'total' | 'earned' | 'endPenalties' | 'playPenalties' | 'trees'>;
   readonly opponent?: Pick<SavedOpponent, 'robotId' | 'skill'> & {
@@ -35,12 +35,13 @@ export function saveResult(
   now = new Date(),
   known: readonly SavedResult[] = [],
 ): SavedResult[] {
-  const { modeId, robotId, level, treeValue, seconds, score, opponent } = match;
+  const { modeId, robotId, level, pace, treeValue, seconds, score, opponent } = match;
   const result: SavedResult = {
     date: now.toISOString(),
     modeId,
     robotId,
     level,
+    ...(pace && { pace }),
     treeValue,
     seconds,
     total: score.total,
@@ -119,14 +120,15 @@ export function bestResult(
 
 function isResult(value: unknown): value is SavedResult {
   if (!isRecord(value)) return false;
-  const { date, modeId, robotId, level, treeValue, seconds, total, earned, penalties, trees } =
-    value;
+  const { date, modeId, robotId, level, pace, treeValue } = value;
+  const { seconds, total, earned, penalties, trees } = value;
   return (
     (value.opponent === undefined || isOpponent(value.opponent)) &&
     [date, modeId, robotId].every((text) => typeof text === 'string') &&
     !Number.isNaN(Date.parse(date as string)) &&
     [seconds, total, earned, penalties, trees].every(Number.isFinite) &&
     isOneOf(LEVELS, level) &&
+    (pace === undefined || isOneOf(PACES, pace)) &&
     isOneOf(TREE_VALUES, treeValue)
   );
 }

@@ -62,7 +62,7 @@ function morePoints({ bill, trees, treeValue, measured }: OwnMatch): Advice | nu
   ] as const) {
     const goal = Math.floor(average);
     if (trees < goal) {
-      return { title, text: `${done} A ${driver} driver gets ${goal} with this robot.` };
+      return { title, text: `${done} A ${driver} driver gets ${goal} at full speed.` };
     }
   }
   return null;

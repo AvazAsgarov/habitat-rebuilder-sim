@@ -24,9 +24,8 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 - Friction and foam are estimates. They need a measurement with real pieces on a real mat.
 - The chains hang lower than the bumper is high, and the simulator lets them pass through it. [A real robot needs a guard there](robots/robots.md#the-shared-chassis).
-- Foam does not dent. A robot that drives onto a fallen cone climbs it as if it was stone.
 - The current of the motors is computed, but the fuse never blows and the battery never gets weak.
-- Foam does not dent. Under the frame of a robot it is as hard as stone ([#52](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/52)).
+- Foam does not dent. A robot that drives onto a fallen cone climbs it as if it was stone ([#52](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/52)).
 - Standing cones still brake a robot a little too much ([#20](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/20)).
 - Tree Lifter sometimes loses its load on the way, most likely at the bumper. The drive test with a full load passes, but in whole matches it still happens.
 - Nothing on a robot breaks in a crash yet ([#53](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/53)).

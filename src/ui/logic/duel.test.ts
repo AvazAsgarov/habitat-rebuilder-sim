@@ -13,6 +13,7 @@ function match(own: Counts, bot: Counts, player: Team = 'blue') {
     ...{ modeId: 'bot-match', robotId: 'x', seed: 1, seconds: 180 },
     ...side(player, own),
     level: 'easy',
+    pace: 'calm',
     team: player,
     treeValue: 140,
     opponent,

@@ -34,6 +34,3 @@ export interface RobotMeasurement {
 }
 
 export const MEASURED: readonly RobotMeasurement[] = data;
-
-export const measuredOf = (robotId: string): RobotMeasurement | undefined =>
-  MEASURED.find((entry) => entry.robotId === robotId);

@@ -57,7 +57,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.2rem 1.1rem;
-  margin: 0.5rem 0 1.25rem;
+  margin: 0.4rem 0 1rem;
 }
 
 .facts strong {
@@ -65,15 +65,39 @@
   font-feature-settings: 'tnum';
 }
 
+.pause header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.unsaved {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.unsaved span {
+  color: var(--ink-soft);
+}
+
+.unsaved .button {
+  justify-content: center;
+}
+
 .pause .settings {
+  --question: 7.1rem;
+
   flex: none;
-  margin: 1.6rem 0 0;
+  gap: 0.5rem;
+  margin: 1.4rem 0 0;
   padding: 0;
 }
 
-.speed {
-  margin-top: -1rem;
-  color: var(--ink-soft);
+/* The page Settings explains every answer. Here it has to fit on a small notebook. */
+.pause .settings .choice-note {
+  display: none;
 }
 
 .pause .column-side {

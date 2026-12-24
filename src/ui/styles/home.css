@@ -137,19 +137,12 @@
   margin-top: 1rem;
 }
 
-.conditions .choice,
 .pick {
   display: grid;
   grid-template-columns: 4.75rem 1fr;
   align-items: center;
 }
 
-/* Only a floating legend can stand in line with the answers. */
-.conditions legend {
-  float: left;
-}
-
-.conditions legend,
 .pick span {
   font: 600 1.25rem/1.1 var(--display);
 }
@@ -161,7 +154,6 @@
 
 .conditions .choice-row,
 .pick select {
-  margin: 0;
   background: rgb(255 255 255 / 0.13);
   box-shadow: none;
 }
@@ -187,7 +179,17 @@
 }
 
 .go {
+  display: grid;
+  grid-template-columns: 1fr auto;
   margin-top: 0.75rem;
+}
+
+.go .main-button {
+  grid-column: 1 / -1;
+}
+
+.go .speed {
+  color: #d3dadd;
 }
 
 .go .lid {
@@ -379,7 +381,12 @@
   }
 
   .go .main-button {
+    grid-column: auto;
     padding-block: 0.3rem;
+  }
+
+  .go .speed {
+    display: none;
   }
 
   .go .lid {

@@ -92,6 +92,7 @@ const result = (total: number): MatchResult => ({
   modeId: 'solo-match',
   robotId: first,
   level: 'easy',
+  pace: 'calm',
   treeValue: 140,
   seconds: 180,
   score: { total, earned: total, endPenalties: 0, playPenalties: 0, trees: 0 } as never,
@@ -119,6 +120,18 @@ test('a change of something else does not build the robot again', () => {
   choose({ pieceLook: 'white', modeId: 'solo-match' });
   vi.runAllTimers();
   expect(shownRobots()).toEqual([first]);
+});
+
+test('a match starts at the speed of its level, or at the one that the player chose', () => {
+  const startedWith = (): unknown => {
+    actions.start('free-practice');
+    return worker.sent.at(-1);
+  };
+  expect(startedWith()).toMatchObject({ options: { level: 'easy', pace: 'calm' } });
+  choose({ pace: 'full' });
+  choose({ level: 'medium' });
+  choose({ level: 'easy' });
+  expect(startedWith()).toMatchObject({ options: { level: 'easy', pace: 'full' } });
 });
 
 test('the picture hears what the menu hides, once per change', () => {
