@@ -1,5 +1,6 @@
 import type { CameraMode, PieceLook, Quality } from '../progress/types';
 import type { Moment, SessionStatus } from '../modes/types';
+import type { Track } from '../replay/track';
 import type { SceneFrame, WorldSetup } from '../sim/types';
 import type { Team } from '../spec/field';
 
@@ -45,6 +46,11 @@ export interface GameView {
    * during a match. Moments without a place, such as a new leader, belong to the screens.
    */
   celebrate(moments: readonly Moment[]): void;
+  /**
+   * A see-through robot that drives the way of an earlier run, or null for none. It starts when
+   * the clock of the match starts. Call it after `load`.
+   */
+  setGhost(track: Track | null): void;
   /**
    * The scene behind the menu. The robot turns slowly and shows what it can do. Call it again for
    * another robot, which takes no time once the menu has been open for a few seconds, or for

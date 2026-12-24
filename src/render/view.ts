@@ -17,6 +17,7 @@ import type { CameraMode } from '../progress/types';
 import { getRobot } from '../robots/index';
 import type { RobotDefinition } from '../robots/types';
 import { headingOf, rotate, type Quat, type Vec3 } from '../shared/math';
+import type { Track } from '../replay/track';
 import type { SceneFrame, WorldSetup } from '../sim/types';
 import type { Team } from '../spec/field';
 import { pieceHeight, pieceRadius, type PieceKind } from '../spec/pieces';
@@ -179,6 +180,10 @@ export class View implements GameView {
 
   push(scene: SceneFrame, { elapsed }: SessionStatus, atMs: number): void {
     if (this.match && !this.idle) this.blender.push(scene, atMs, elapsed * 1000);
+  }
+
+  setGhost(track: Track | null): void {
+    void track;
   }
 
   celebrate(moments: readonly Moment[]): void {
