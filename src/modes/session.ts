@@ -5,11 +5,13 @@ import type { RobotCommand, World, WorldSetup, WorldState } from '../sim/types';
 import type { Team } from '../spec/field';
 import { Player, takeSeats, type BotFactory } from './drivers';
 import type { Bot } from '../control/bot/types';
+import { starsFor, type DrillJudge, type DrillOutcome } from './drill';
 import { getMode } from './list';
 import { RestWatcher } from './rest';
 import { makeResult } from './result';
 import { Scoreboard } from './scoreboard';
 import type {
+  DrillResult,
   MatchResult,
   ModeDefinition,
   SessionOptions,
@@ -39,6 +41,8 @@ export class Session {
   private played = 0;
   private state: WorldState;
   private result: MatchResult | null = null;
+  private readonly judge: DrillJudge | null;
+  private outcome: DrillOutcome | null = null;
 
   /** Fails when the mode or a robot does not exist or the physics cannot start. */
   static async create(
@@ -67,6 +71,7 @@ export class Session {
     this.state = world.observe();
     this.board = new Scoreboard(this.state, options.treeValue);
     this.rest = new RestWatcher(this.state, world.rate);
+    this.judge = mode.drill?.createJudge(options) ?? null;
     this.recording.record(this.state, []);
   }
 
@@ -114,7 +119,10 @@ export class Session {
   private play(): void {
     this.advance(this.askDrivers());
     this.played += 1;
-    this.recording.record(this.state, this.board.watch(this.state));
+    const events = this.board.watch(this.state);
+    this.recording.record(this.state, events);
+    this.judge?.update(this.state, events);
+    if (this.judge?.outcome) return this.enter('settling');
 
     const { seconds } = this.mode;
     if (seconds === null) return;
@@ -134,7 +142,14 @@ export class Session {
     this.board.settle(this.state, this.elapsed, over);
     if (!over) return;
     this.enter('finished');
-    this.result = makeResult(this.options, this.elapsed, this.board);
+    this.result = makeResult(this.options, this.elapsed, this.board, this.drillResult());
+  }
+
+  private drillResult(): DrillResult | undefined {
+    const { outcome } = this;
+    const { drill } = this.mode;
+    if (!drill || !outcome) return undefined;
+    return { ...outcome, stars: starsFor(drill, this.options.robotId, outcome.value) };
   }
 
   private askDrivers(): Partial<Record<Team, RobotCommand>> {
@@ -156,7 +171,10 @@ export class Session {
   private enter(phase: SessionPhase): void {
     this.phase = phase;
     this.steps = 0;
-    if (phase === 'settling') this.world.switchOff();
+    if (phase !== 'settling') return;
+    this.world.switchOff();
+    // Decided at the end of play: what still rolls or falls afterwards is no skill.
+    if (this.judge) this.outcome = this.judge.outcome ?? this.judge.finish(this.state);
   }
 
   private announceLastSeconds(): void {
@@ -194,6 +212,7 @@ export class Session {
         rescueIn,
         loose: board.loose(state, team),
       },
+      ...(this.judge && { drill: this.judge.status }),
     };
   }
 }

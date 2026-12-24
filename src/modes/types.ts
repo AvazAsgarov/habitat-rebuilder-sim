@@ -5,6 +5,8 @@ import type { SceneFrame, WorldSetup } from '../sim/types';
 import type { Team } from '../spec/field';
 import type { RuleId, TreeValue } from '../spec/rules';
 import type { Vec3 } from '../shared/math';
+import type { DrillDefinition, DrillOutcome, DrillStatus, Stars } from './drill';
+import type { Track } from '../replay/track';
 
 /** A way to play. A new mode is one folder in src/modes plus one line in src/modes/list.ts. */
 export interface ModeDefinition {
@@ -16,6 +18,8 @@ export interface ModeDefinition {
   readonly seconds: number | null;
   /** A second robot is on the field, driven by a bot. */
   readonly opponent?: 'bot';
+  /** The mode is a drill: a judge measures one skill and ends it. */
+  readonly drill?: DrillDefinition;
   createSetup(options: SetupOptions): WorldSetup;
 }
 
@@ -67,6 +71,8 @@ export interface SessionStatus {
     /** Loose pieces on the player's side: the fourth one costs 300. */
     readonly loose: number;
   };
+  /** Only in drills. */
+  readonly drill?: DrillStatus;
 }
 
 /**
@@ -121,6 +127,14 @@ export interface MatchResult {
   readonly log: readonly RuleEvent[];
   /** Set in modes with an opponent. Who won and why: `outcomeOf`. */
   readonly opponent?: OpponentResult;
+  /** Only in drills. */
+  readonly drill?: DrillResult;
+}
+
+export interface DrillResult extends DrillOutcome {
+  readonly stars: Stars;
+  /** Only in drills with a ghost, and only for a run that counts. */
+  readonly track?: Track;
 }
 
 export interface SessionUpdate {

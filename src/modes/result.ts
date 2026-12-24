@@ -1,12 +1,13 @@
 import type { RuleEvent, TeamScore } from '../rules/types';
 import { otherTeam, type Team } from '../spec/field';
-import type { MatchResult, Scores, SessionOptions } from './types';
+import type { DrillResult, MatchResult, Scores, SessionOptions } from './types';
 
 /** What is left of a match when it is over. */
 export function makeResult(
   options: SessionOptions,
   seconds: number,
   { scores, log }: { readonly scores: Scores; readonly log: readonly RuleEvent[] },
+  drill?: DrillResult,
 ): MatchResult {
   const { modeId, robotId, level, team, seed, treeValue, opponent } = options;
   const of = (side: Team): { readonly score: TeamScore; readonly log: readonly RuleEvent[] } => {
@@ -26,5 +27,6 @@ export function makeResult(
     seconds,
     ...of(team),
     ...(opponent && { opponent: { ...opponent, team: other, ...of(other) } }),
+    ...(drill && { drill }),
   };
 }

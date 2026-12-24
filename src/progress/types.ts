@@ -35,6 +35,15 @@ export interface SavedResult {
   readonly trees: number;
   /** Only for matches against an opponent. */
   readonly opponent?: SavedOpponent;
+  /** Only for drills. */
+  readonly drill?: SavedDrill;
+}
+
+/** What a drill was about, see DrillDefinition. */
+export interface SavedDrill {
+  /** Null for a run that did not count. */
+  readonly value: number | null;
+  readonly stars: number;
 }
 
 export interface SavedOpponent {
