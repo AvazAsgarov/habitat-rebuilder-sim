@@ -1,6 +1,6 @@
 # The three robots
 
-Three designs that a beginner team could build from the [REV kit](rev-kit.md). They exist so that students can compare ideas before they cut metal. All three share one chassis, so what you compare is the hand and nothing else.
+Three designs that a beginner team could build from the [REV kit](rev-kit.md). They exist so that students can compare ideas before they cut metal. All three share one chassis, so you compare how they handle the pieces and nothing else.
 
 Every size and every motor on this page is the one that the simulator uses. The robots are described as data in [`src/robots`](../../src/robots), and they are never adjusted to make a prediction come true.
 
@@ -88,7 +88,7 @@ One arm swings over the front of the robot. A servo in the wrist turns against t
 **Natural limits**
 
 - **One piece per trip.** Three pieces are three trips over the bumper and back, whatever the driver does.
-- **The tree leans forward.** The end of a turning arm moves on a circle. At the height of the second block it is 7 mm further forward than on the floor, and at the height of the cone 16 mm. The tree still stands. For a straight one, back up a centimetre before you place the cone.
+- **Its trees are crooked.** The end of a turning arm moves on a circle. At the height of the second block it is 7 mm further forward than on the floor, and at the height of the cone 16 mm. Such a tree still stands. For a straight one, back up a centimetre before you place the cone.
 - **Good in narrow places.** The claw is small and reaches every spot in a container. It sets a second tree next to the first without touching it.
 
 ## The lift of Tree Lifter and Roller Tube
@@ -106,13 +106,13 @@ Two bars of the same length turn side by side, like the arm of a desk lamp. What
 
 | Height of the hand | So far behind the place where it lands |
 |---|---|
-| Up to 7 cm | about 2 mm |
+| Up to 7 cm | 2 mm at most, before or behind |
 | 10 cm | 6 mm |
 | 15 cm | 23 mm |
 | 19.5 cm, where Tree Lifter carries | 50 mm |
 | 21.5 cm, where Roller Tube carries | 66 mm |
 
-So do not stop when the raised hand hangs over a piece. It would land 5 cm too far.
+So do not stop when the raised hand hangs right over a piece. It would land 5 to 7 cm too far.
 
 ## Tree Lifter
 
