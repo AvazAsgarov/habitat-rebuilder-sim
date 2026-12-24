@@ -197,9 +197,9 @@ class BlowWatcher {
     if (strength(push) > strength(this.hardest)) this.hardest = push;
   }
 
-  /** Null when nothing really hit the drive base. */
+  /** Null when nothing really hit the drive base: its own motors push with up to half a warning. */
   get chain(): string | null {
-    if (strength(this.hardest) < HIT.drivetrain.hard / 2) return null;
+    if (strength(this.hardest) < 0.6 * HIT.drivetrain.hard) return null;
     const times = (1.1 * HIT.drivetrain.harm) / strength(this.hardest);
     const hits = new HitCounter(120);
     hits.step({
@@ -223,7 +223,8 @@ describe.each(ROBOTS)('$name', ({ id, wheels }) => {
       const blows = new BlowWatcher();
       const pilot = new Pilot(world, 'blue', () => blows.look(world));
       pilot.goTo('carry');
-      pilot.drive(2.5, ahead ? FULL : -FULL);
+      // Not longer: a robot that keeps pushing rears up and falls on its back.
+      pilot.drive(1.6, ahead ? FULL : -FULL);
       // The Roller Tube carries its hand ahead of the base, so the hand takes the blow.
       expect(blows.chain).toBe(ahead && id === 'roller-tube' ? null : chain);
     },
