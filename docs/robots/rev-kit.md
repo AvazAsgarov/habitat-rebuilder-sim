@@ -50,6 +50,18 @@ Two HD Hex drive motors at 20:1 on 90 mm wheels, robot mass about 6 kg (estimate
 | Speed up a 30 deg slope at 6 kg | 0.9 m/s | computed |
 | Wheel friction needed for a 30 deg slope | 0.58 | computed; the 13 mm toe needs more for a moment |
 
+## What drives the arms, lifts and rollers
+
+| Mechanism | Drive | Free speed | Most torque | What the program allows |
+|---|---|---|---|---|
+| Arm of Class Bot Plus | Core Hex motor, 45T to 125T gears | 45 rpm | 8.0 N.m | 17 rpm with full strength |
+| Lift of Tree Lifter and Roller Tube | HD Hex motor, 3:1, 4:1 and 5:1 cartridges, 45T to 125T gears | 39 rpm | 12.8 N.m | 17 rpm; downwards 0.3 N.m, so that it does not push the robot off its front wheels |
+| Each roller of Roller Tube | one Core Hex motor for both | 125 rpm | 1.6 N.m | 95 rpm and 0.1 N.m, which is 8 N at the edge |
+| Claw of Tree Lifter | one servo per side | | 1.1 N.m | 3 N per side, shared by two fingers |
+| Roller arms | a rubber band closes, a servo opens | | 1.1 N.m | 1.5 N per roller |
+
+Computed from the values above, with 10 to 20 % lost in the gears (estimate).
+
 ## The bumper decides the chassis
 
 With the bumper's profile measured from the product photo (13 mm toe, 30 deg slope, 114 mm flat top, see [materials.md](../competition/materials.md)), a simple 2D check gives:
