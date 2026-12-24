@@ -196,21 +196,27 @@ export function loadAhead(robot: RobotDefinition, { x, z, heading }: StartPose):
   });
 }
 
-/** Takes the pieces of `loadAhead`. */
-export function collect(pilot: Pilot, robot: RobotDefinition): void {
+/** Takes the pieces of `loadAhead`, aiming `miss` metres beside the middle of each. */
+export function collect(pilot: Pilot, robot: RobotDefinition, miss: Vec2 = [0, 0]): void {
   pilot.goTo('carry');
   tripOf(robot).forEach((step, id) => {
     const [x, , z] = pilot.world.observe().pieces[id]!.position;
-    pilot.follow(step, [x, z]);
+    pilot.follow(step, [x + miss[0], z + miss[1]]);
   });
 }
 
-/** The pieces of one tree, standing around a robot that is parked 94 cm before the container. */
-export const treeAround = ([x, z]: Vec2): PieceStart[] => [
-  standing('block', x, z + 0.49),
-  standing('block', x - 0.35, z + 0.74),
-  standing('cone', x + 0.4, z + 0.79),
-];
+/**
+ * The pieces of one tree, standing around a robot that is parked 94 cm before the container. The
+ * cone waits on the other side than the tree, or a turning robot would run over it.
+ */
+export function treeAround([x, z]: Vec2, cone: 'left' | 'right' = 'right'): PieceStart[] {
+  const side = cone === 'right' ? 1 : -1;
+  return [
+    standing('block', x, z + 0.49),
+    standing('block', x - side * 0.35, z + 0.74),
+    standing('cone', x + side * 0.4, z + 0.79),
+  ];
+}
 
 /** Builds the pieces of `treeAround` into a tree in the container, by the robot's own recipe. */
 export function buildTree(pilot: Pilot, robot: RobotDefinition, [x, z]: Vec2): void {

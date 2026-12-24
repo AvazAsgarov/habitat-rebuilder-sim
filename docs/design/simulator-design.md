@@ -102,7 +102,11 @@ The match display shows two numbers: penalties so far, and the score if the matc
 | P-HIT | The robots touch, and in the last 0.1 seconds before that the parts that meet were closing faster than 0.15 m/s. The robot that brings more of that speed is charged; if both bring about the same, both are. A robot that pushes the other one 5 cm away is charged too | after 1 second without contact |
 | P-TOUCH | The player asks for a rescue. After 5 seconds the robot stands upright at the nearest free spot on its own side, before the obstacle. It keeps what it holds. It is not a ride home | each rescue |
 
-The simulator cannot judge intent, so it never disqualifies. After repeated hits it warns that a real referee might.
+The simulator cannot judge intent, so it never disqualifies. From a robot's second hit on, it warns that a real referee might.
+
+**When the score on screen changes.** The referee counts 20 times a second, and that number trembles: an opening claw still touches a block for a moment, or a fallen cone bounces against a tree. So a gain shows once it has lasted for a quarter of a second, and a loss after half a second. Everything that happens to one stack in that time is one change. A tree set down in one go shows as one +140, and a tree that falls over as one loss. Penalties during play show at once. At the end of a match nothing waits any longer, and the result is always the referee's own count.
+
+**What decided a match.** The result compares both teams cause by cause: trees, single blocks, and each penalty. The causes that helped the winner most come first.
 
 ## Modes
 
