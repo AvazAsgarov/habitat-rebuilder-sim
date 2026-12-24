@@ -33,7 +33,7 @@ const allowed = (player: Player, ...actions: Action[]): Action[] => [
 ];
 
 test('lets go of the keys that lead into another robot, and keeps the others', async () => {
-  const other = { x: 1, z: 0.4, heading: TO_CONTAINERS };
+  const other = { x: 1, z: 0.46, heading: TO_CONTAINERS };
   const close = await driverAt({ x: 1, z: 1, heading: TO_CONTAINERS }, other);
   expect(allowed(close, 'forward')).toEqual([]);
   expect(allowed(close, 'back')).toEqual(['back']);
@@ -46,11 +46,15 @@ test('robots that touch may only drive apart', async () => {
   const behind = await driverAt(own, { x: 1, z: 1.38, heading: TO_CONTAINERS });
   expect(allowed(behind, 'forward')).toEqual(['forward']);
   expect(allowed(behind, 'back')).toEqual([]);
+  // Turning would shove the other robot with a corner.
+  expect(allowed(behind, 'left')).toEqual([]);
+  const beside = await driverAt(own, { x: 1.39, z: 1, heading: TO_CONTAINERS });
+  expect(allowed(beside, 'forward', 'left')).toEqual(['forward']);
 });
 
 test('counts since when the other robot has been in the way', async () => {
   const own = { x: 1, z: 1, heading: TO_CONTAINERS };
-  const player = await driverAt(own, { x: 1, z: 0.4, heading: TO_CONTAINERS });
+  const player = await driverAt(own, { x: 1, z: 0.46, heading: TO_CONTAINERS });
   const caution = new Caution(player, Infinity);
   const press = (action: Action) => caution.check({ held: new Set([action]), pressed: new Set() });
   press('forward');

@@ -11,6 +11,8 @@ const ROOM = 0.04;
 /** One more step in this direction, to see whether the gap grows. */
 const STEP = 0.02;
 const STEP_TURN = 0.05;
+/** A gap that shrinks by less than this stays the same, in metres. */
+const SMALL = 0.0005;
 
 /** Metres and radians to a stop, for a robot that has just let go of the keys. */
 const wayToStop = (speed: number): number => 0.1 * speed + 0.12 * speed * speed;
@@ -69,17 +71,19 @@ export class Caution {
     const swing = swingToStop(Math.max(0, robot.yawRate * sign)) + STEP_TURN;
     const at = (angle: number) => turned(own, [stand.x, stand.z], sign * angle);
     const swept = convexHull([...own, ...at(swing / 2), ...at(swing)]);
-    return isBad(own, swept, at(STEP_TURN), rival);
+    // A robot that touches the other one would shove it with a corner.
+    const shoves = gapBetween(at(STEP_TURN), rival.outline) === 0;
+    return shoves || isBad(own, swept, at(STEP_TURN), rival);
   }
 }
 
-/** A movement is bad when it ends too close to the other robot, unless it leads away from it. */
+/** A movement is bad when it ends too close to the other robot, unless it does not get closer. */
 function isBad(own: Outline, swept: Outline, next: Outline, { outline, soon }: Rival): boolean {
   if (gapBetween(swept, soon) >= ROOM) return false;
-  const now = gapBetween(own, outline);
-  // Robots that touch have no gap that could grow: then the distance of their middles decides.
-  if (now === 0) return distance(next, outline) <= distance(own, outline);
-  return gapBetween(next, outline) <= now;
+  const [now, then] = [gapBetween(own, outline), gapBetween(next, outline)];
+  if (now > 0 || then > 0) return then < now - SMALL;
+  // Robots that touch have no gap that could shrink: then the distance of their middles decides.
+  return distance(next, outline) < distance(own, outline);
 }
 
 function distance(a: Outline, b: Outline): number {

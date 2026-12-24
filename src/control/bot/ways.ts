@@ -131,7 +131,8 @@ class Survey {
   private readonly ground: Ground;
   private readonly box: Box;
   private readonly occupied: Outline | null;
-  private readonly room: number;
+  /** Air between both robots now, in metres. */
+  private readonly gap: number;
   /** A robot that was pushed into a forbidden place has to be allowed to get out. */
   private readonly mayTrespass: boolean;
   /** Damage of the straight pieces that it has looked at. */
@@ -145,9 +146,7 @@ class Survey {
     this.box = { ...shape.body, front };
     const rival = rivalNear(player, Infinity);
     this.occupied = rival && rival.soon;
-    // A robot that is already closer than that has to be allowed to leave.
-    const gap = rival ? gapBetween(outlineOf(player.own), rival.soon) : Infinity;
-    this.room = Math.min(ROOM, gap - 0.01);
+    this.gap = this.occupied ? gapBetween(outlineOf(player.own), this.occupied) : Infinity;
     const still = { to: pointAhead(stand, 0.001), backwards: false };
     this.mayTrespass = this.ground.costOf(stand, still).cost > FORBIDDEN;
   }
@@ -166,7 +165,7 @@ class Survey {
     if (pick || !this.occupied) return true;
     const [x, z] = spot;
     const stand = { x, z: z + reach, heading: TO_CONTAINERS };
-    return gapBetween(boxAt(this.box, stand), this.occupied) >= this.room;
+    return gapBetween(boxAt(this.box, stand), this.occupied) >= ROOM;
   }
 
   /** Many ways share the same straight piece, so it is only looked at once. */
@@ -188,7 +187,8 @@ class Survey {
     const samples = Math.ceil(Math.abs(angle) / degrees(20));
     for (let i = 1; i < samples && this.occupied; i++) {
       const stand = { ...from, heading: from.heading + (i / samples) * angle };
-      if (gapBetween(boxAt(this.box, stand), this.occupied) < this.room) return IMPOSSIBLE;
+      const room = isSame(from, this.here) ? Math.min(ROOM, this.gap) : ROOM;
+      if (gapBetween(boxAt(this.box, stand), this.occupied) < room) return IMPOSSIBLE;
     }
     return this.damageOf(from, { to: pointAhead({ ...from, heading }, 0.001), backwards: false });
   }
@@ -196,15 +196,24 @@ class Survey {
   private damageOf(from: Stand, leg: Leg): number {
     this.looked += 1;
     const { end, time } = secondsFor(from, leg, null);
-    if (this.occupied) {
-      const { front, back, side } = this.box;
-      const way = Math.hypot(end.x - from.x, end.z - from.z) * (leg.backwards ? -1 : 1);
-      const swept = { front: front + Math.max(0, way), back: back + Math.min(0, way), side };
-      const stand = { ...from, heading: end.heading };
-      if (gapBetween(boxAt(swept, stand), this.occupied) < this.room) return IMPOSSIBLE;
-    }
+    const way = Math.hypot(end.x - from.x, end.z - from.z) * (leg.backwards ? -1 : 1);
+    if (this.meets({ ...from, heading: end.heading }, way)) return IMPOSSIBLE;
     const damage = this.ground.costOf(from, leg).cost - time;
     return damage >= FORBIDDEN && !this.mayTrespass ? IMPOSSIBLE : damage;
+  }
+
+  /** A straight way from here, negative for backwards, comes too close to the other robot. */
+  private meets(from: Stand, way: number): boolean {
+    const { occupied, gap } = this;
+    if (!occupied) return false;
+    const { front, back, side } = this.box;
+    const swept = { front: front + Math.max(0, way), back: back + Math.min(0, way), side };
+    if (gapBetween(boxAt(swept, from), occupied) >= ROOM) return false;
+    if (gap >= ROOM || !isSame(from, this.here)) return true;
+    // Two robots that are already closer than that have to be allowed to drive apart.
+    const [x, z] = pointAhead(from, way);
+    const end = boxAt(this.box, { ...from, x, z });
+    return gapBetween(end, occupied) < ROOM || !leadsAway(from, way, occupied);
   }
 
   /** Seconds for an idea, with damage. */
@@ -220,6 +229,15 @@ class Survey {
   crowded(end: Stand, { piece, hand }: NonNullable<Goal['pick']>): number {
     return this.ground.crowded(end, hand, piece);
   }
+}
+
+const isSame = (a: Stand, b: Stand): boolean => a.x === b.x && a.z === b.z;
+
+/** A drive goes away from the middle of the other robot. */
+function leadsAway({ x, z, heading }: Stand, way: number, other: Outline): boolean {
+  const middle = (i: 0 | 1) => other.reduce((sum, point) => sum + point[i], 0) / other.length;
+  const ahead = (x - middle(0)) * Math.cos(heading) - (z - middle(1)) * Math.sin(heading);
+  return ahead * way > 0;
 }
 
 /** Divides the thinking into small portions, one for each physics step. */
