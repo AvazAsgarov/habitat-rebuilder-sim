@@ -55,7 +55,7 @@ A prediction is worth more when it is written down before the test. These are ou
 ### What came out
 
 - **Class Bot Plus: as expected.** Three trips for each tree cost the most time. It is also the steadiest for a beginner: the learner built exactly three trees in every match.
-- **Tree Lifter: half right.** One trip for each tree, as planned. But the exact driver lost pieces in three of four matches too, and one of these matches ended with only 390 points. The stack stands loose in the claw, so exact driving alone is not enough.
+- **Tree Lifter: half right.** One trip for each tree, as planned. But the exact driver lost pieces in three of four matches too, and one of these matches ended with only 390 points. Exact driving alone is not enough. Why it lets go is not clear yet.
 - **Roller Tube: half right.** It needs 23 seconds for a tree, no less than Tree Lifter. It wins because it lost nothing in eight matches and needs the fewest keys. Its weak side is the aim: 15 mm off is all it forgives when it is loaded.
 
 Four matches for each driver are few. Trust the order of the robots more than the exact points.

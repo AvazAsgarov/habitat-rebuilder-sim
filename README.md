@@ -62,7 +62,7 @@ They drive on the same wheels and motors, so you compare the idea and nothing el
 
 <!-- measured:end -->
 
-<!-- After the last measurement: put the picture of the page Compare (compare.jpg in docs/media) here. -->
+![The page Compare: a table with points, trips, keys and room for error of all three robots](docs/media/compare.jpg)
 
 In the simulator, the page Robots shows each one from all sides, with its strengths, its weaknesses and the keys for a tree:
 
