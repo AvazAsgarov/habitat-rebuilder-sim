@@ -1,25 +1,22 @@
-/** The results page: the best score of every robot in every mode, and the last matches. */
-import { bestResult } from '../../../progress';
-import type { SavedResult, Settings } from '../../../progress/types';
-import { formatDate, formatPoints } from '../../logic/format';
-import { LEVEL_NAMES, speedName } from '../../logic/names';
+/** The results page: the best of every robot in every mode, and everything that was played last. */
+import type { SavedResult } from '../../../progress/types';
+import { formatDate, formatMeasure, formatPoints } from '../../logic/format';
+import { conditionsOf } from '../../logic/names';
 import { duelLine } from '../../logic/record';
 import { el } from '../../parts/dom';
 import { SKILL_NAMES } from '../../parts/opponent-choice';
+import { starRow } from '../../parts/stars';
 import type { UiData } from '../../types';
+import { createBests, headRow } from './bests';
+import { createRemove } from './remove';
+import type { HomeState } from './state';
 
 /** What fits next to the best scores without scrolling. */
 const SHOWN_AT_FIRST = 7;
 
-export function createResultList({ modes, robots }: UiData, clear: () => void) {
-  const bests = el('tbody', {});
-  const bestTable = el(
-    'table',
-    { class: 'bests' },
-    headRow('Mode', ...robots.map((robot) => robot.name)),
-    bests,
-  );
-  const noBest = el('p', { class: 'no-best' });
+export function createResultList(data: UiData, clear: () => void) {
+  const { modes, robots } = data;
+  const bests = createBests(data);
   const rows = el('tbody', {});
   let all = false;
   let last: readonly SavedResult[] = [];
@@ -31,22 +28,16 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
   const filled = el(
     'div',
     { class: 'filled' },
-    el('h2', {}, 'Best scores'),
-    bestTable,
-    noBest,
-    el('h2', {}, 'Last matches'),
-    el(
-      'table',
-      { class: 'matches' },
-      headRow('When', 'Match', 'Trees', 'Penalties', 'Score'),
-      rows,
-    ),
+    el('h2', {}, 'Your best'),
+    bests.element,
+    el('h2', {}, 'Played last'),
+    el('table', { class: 'matches' }, headRow('When', 'What', 'Trees', 'Penalties', 'Score'), rows),
     more,
   );
   const empty = el(
     'p',
     { class: 'empty', tabindex: -1 },
-    'No results yet. Finish a match to see your score here.',
+    'No results yet. Finish a match or a drill to see it here.',
   );
   const remove = createRemove(() => {
     clear();
@@ -54,22 +45,37 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
     empty.focus();
   });
 
-  const modeName = (id: string): string => modes.find((mode) => mode.id === id)?.title ?? id;
+  const modeOf = (id: string) => modes.find((mode) => mode.id === id);
   const robotName = (id: string): string =>
     robots.find((robot) => robot.id === id)?.name ?? 'Retired robot';
 
   /** How a match against a bot ended, with the bot's robot when it was another one. */
-  function duel({ opponent, ...own }: SavedResult): HTMLElement | null {
-    if (!opponent) return null;
+  function duel({ opponent, drill, ...own }: SavedResult): HTMLElement | null {
+    if (!opponent || drill) return null;
     const other = opponent.robotId === own.robotId ? '' : ` (${robotName(opponent.robotId)})`;
     const name = `${SKILL_NAMES[opponent.skill]}${other}`;
     return el('span', {}, duelLine({ ...own, opponent }, name));
   }
 
-  const conditions = ({ modeId, level, pace }: SavedResult): string =>
-    `${modeName(modeId)}, ${LEVEL_NAMES[level]}, ${speedName(pace)}`;
+  const points = ({ trees, penalties, total }: SavedResult): HTMLElement[] => [
+    el('td', {}, String(trees)),
+    el('td', { class: penalties < 0 ? 'loss' : false }, formatPoints(penalties)),
+    el('td', { class: 'total-cell' }, formatPoints(total)),
+  ];
 
-  const matchRow = (result: SavedResult): HTMLElement =>
+  function drillCell({ modeId, drill }: SavedResult): HTMLElement {
+    const { value, stars } = drill!;
+    const unit = modeOf(modeId)?.drill?.measure.unit;
+    if (value === null || !unit) return el('td', { colspan: 3 }, 'Did not count');
+    return el(
+      'td',
+      { colspan: 3 },
+      starRow(stars, `${stars} of 3 stars`),
+      el('strong', { class: 'total-cell' }, `${formatMeasure(value, unit)} ${unit}`),
+    );
+  }
+
+  const row = (result: SavedResult): HTMLElement =>
     el(
       'tr',
       {},
@@ -78,20 +84,16 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
         'td',
         {},
         el('strong', {}, robotName(result.robotId)),
-        el('span', {}, conditions(result)),
+        el('span', {}, `${modeOf(result.modeId)?.title ?? result.modeId}, ${conditionsOf(result)}`),
         duel(result),
       ),
-      el('td', {}, String(result.trees)),
-      el('td', { class: result.penalties < 0 ? 'loss' : false }, formatPoints(result.penalties)),
-      el('td', { class: 'total-cell' }, formatPoints(result.total)),
+      ...(result.drill ? [drillCell(result)] : points(result)),
     );
 
   function listMatches(): void {
-    rows.replaceChildren(...last.slice(0, all ? undefined : SHOWN_AT_FIRST).map(matchRow));
+    rows.replaceChildren(...last.slice(0, all ? undefined : SHOWN_AT_FIRST).map(row));
     more.hidden = last.length <= SHOWN_AT_FIRST;
-    more.textContent = all
-      ? `Show only the last ${SHOWN_AT_FIRST}`
-      : `Show all ${last.length} matches`;
+    more.textContent = all ? `Show only the last ${SHOWN_AT_FIRST}` : `Show all ${last.length}`;
   }
 
   return {
@@ -103,71 +105,14 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
       el('div', { class: 'scroll' }, filled, empty),
       remove.element,
     ),
-    show(results: readonly SavedResult[], { treeValue }: Settings) {
-      const none = results.length === 0;
+    show(state: HomeState) {
+      const none = state.results.length === 0 && state.runs.length === 0;
       filled.hidden = none;
       empty.hidden = !none;
       remove.show(!none);
-      const played = modes.flatMap((mode) => {
-        const scores = robots.map((robot) =>
-          bestResult(results, { modeId: mode.id, robotId: robot.id, treeValue }),
-        );
-        return scores.some((score) => score) ? { mode, scores } : [];
-      });
-      bests.replaceChildren(
-        ...played.map(({ mode, scores }) =>
-          el('tr', {}, el('th', { scope: 'row' }, mode.title), ...scores.map(scoreCell)),
-        ),
-      );
-      bestTable.hidden = played.length === 0;
-      noBest.hidden = played.length > 0;
-      noBest.textContent = `No match yet with ${treeValue} points for a finished tree.`;
-      last = results;
+      bests.show(state);
+      last = state.results;
       listMatches();
-    },
-  };
-}
-
-const headRow = (...titles: string[]): HTMLElement =>
-  el('thead', {}, el('tr', {}, ...titles.map((title) => el('th', { scope: 'col' }, title))));
-
-const scoreCell = (best: SavedResult | null): HTMLElement =>
-  best
-    ? el(
-        'td',
-        {},
-        el('strong', { class: 'total-cell' }, formatPoints(best.total)),
-        el('small', {}, `${LEVEL_NAMES[best.level]}, ${speedName(best.pace)}`),
-      )
-    : el('td', { class: 'not-yet' }, 'Not yet');
-
-/** Deleting asks once, in place. The question stays when a new result arrives from another tab. */
-function createRemove(clear: () => void) {
-  const ask = el('button', { type: 'button', class: 'button' }, 'Delete all results');
-  const yes = el('button', { type: 'button', class: 'button button-danger' }, 'Yes, delete');
-  const no = el('button', { type: 'button', class: 'button' }, 'No, keep them');
-  const question = el('p', {}, el('span', {}, 'Delete every result on this computer?'), yes, no);
-  const asking = (on: boolean): void => {
-    ask.hidden = on;
-    question.hidden = !on;
-  };
-  const element = el('div', { class: 'remove' }, ask, question);
-  ask.addEventListener('click', () => {
-    asking(true);
-    no.focus();
-  });
-  no.addEventListener('click', () => {
-    asking(false);
-    ask.focus();
-  });
-  yes.addEventListener('click', clear);
-  asking(false);
-  return {
-    element,
-    stopAsking: () => asking(false),
-    show(anything: boolean) {
-      element.hidden = !anything;
-      if (!anything) asking(false);
     },
   };
 }

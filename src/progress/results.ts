@@ -3,6 +3,7 @@ import type { Pace } from '../control/types';
 import type { TeamScore } from '../rules/types';
 import { MATCH_SECONDS } from '../spec/rules';
 import { LEVELS, PACES, STARS, TREE_VALUES, isOneOf } from './choices';
+import { proofs } from './path';
 import { isRecord, onOtherTab, read, remove, write } from './storage';
 import type { SavedDrill, SavedOpponent, SavedResult, Stars } from './types';
 
@@ -87,15 +88,17 @@ const summaryOf = ({ robotId, skill, score }: Required<FinishedMatch>['opponent'
 
 /**
  * Lets the oldest go. The record of a match stays, however old it is: it is the score to beat. Every level of
- * help has its own, because the same points are worth more with less help.
+ * help has its own, because the same points are worth more with less help. A match that proves a
+ * skill of the learning path stays as well.
  */
 function makeRoom(results: readonly SavedResult[]): SavedResult[] {
-  const records = new Set(
-    LEVELS.flatMap((level) => {
+  const records = new Set([
+    ...LEVELS.flatMap((level) => {
       const same = results.filter((result) => result.level === level);
       return same.map((result) => bestResult(same, result));
     }),
-  );
+    ...proofs(results),
+  ]);
   records.delete(null);
   const matches = results.filter((result) => !result.drill && !records.has(result));
   const drills = results.filter((result) => result.drill);

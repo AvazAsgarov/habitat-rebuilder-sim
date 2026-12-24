@@ -32,4 +32,6 @@ export const PAGE_KEYS = {
   penalties: 'KeyL',
   help: 'KeyH',
   pause: 'Escape',
+  /** Only in drills. Far from all other keys, because it throws the run away. */
+  again: 'Backspace',
 } as const;

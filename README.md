@@ -72,6 +72,12 @@ In the simulator you turn each one with the mouse and zoom in to its screws. The
 
 [The robots](docs/robots/robots.md) explains the numbers, the sizes and the limits.
 
+## The path
+
+Twelve steps lead from the first block to a win against the best bot. The yellow button on the home screen always starts the next one, and nothing is locked:
+
+![The page Path: twelve trees along a strip of blue tape. Five are finished, and the robot stands at the sixth](docs/media/path.jpg)
+
 ## Keys
 
 | Key | What it does |
@@ -84,6 +90,7 @@ In the simulator you turn each one with the mouse and zoom in to its screws. The
 | `Q` `E`, `R` `F` | Move the arm or the lift by hand, and on Hard also the wrist or the rollers |
 | `T` | Rescue a stuck robot. Costs 50 points, but nothing inside your own Starting Plot |
 | `C`, `L`, `H`, `Esc` | Next camera, penalty list, key help, pause |
+| `Backspace` | In a drill: start again |
 | Mouse | Drag to look around the robot, wheel to come nearer. The camera key brings it back |
 
 The number keys work on Easy and Medium. The key help follows the robot you chose.

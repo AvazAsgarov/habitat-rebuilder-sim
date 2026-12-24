@@ -19,6 +19,15 @@ export {
   type BestRun,
   type Course,
 } from './best-runs';
+export {
+  SKILLS,
+  nextStep,
+  pathOf,
+  type Evidence,
+  type Skill,
+  type Step,
+  type Target,
+} from './path';
 export { CAMERAS, PACES, paceOf } from './choices';
 export { isKnown, markKnown, type Hint } from './hints';
 export { DEFAULT_SETTINGS, loadSettings, saveSettings } from './settings';

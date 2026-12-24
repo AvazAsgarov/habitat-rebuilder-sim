@@ -3,7 +3,7 @@
  * writes the numbers; nobody types them in.
  */
 import type { MatchAverage } from '../../robots/measured';
-import data from './measured.json';
+import data from './measured.json' with { type: 'json' };
 import type { BotSkill } from './types';
 
 /** For each level the average of several matches alone on the field, with trees worth 140 points. */

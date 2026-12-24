@@ -4,16 +4,19 @@
  */
 import { BUMPER_HINT } from '../../control/bumper-hint';
 import type { ModeDefinition, Moment, SessionStatus } from '../../modes/types';
+import type { BestRun } from '../../progress';
 import type { Settings } from '../../progress/types';
 import type { RobotDefinition } from '../../robots/types';
 import type { RuleEvent } from '../../rules/types';
 import { otherTeam, type Team } from '../../spec/field';
 import { MAX_CARRIED, MAX_LOOSE } from '../../spec/rules';
 import { pageKey } from '../logic/key-names';
+import { isOver } from '../logic/phase';
 import { spokenWords } from '../logic/spoken';
 import { carriedLook, isFinalStretch, looseLook } from '../logic/warnings';
 import { createCountdown } from '../parts/countdown';
 import { el, liveText, onChange } from '../parts/dom';
+import { createDrillBoard } from '../parts/drill-board';
 import { createDuelBoard } from '../parts/duel-board';
 import { keycaps, matchKeys } from '../parts/keycaps';
 import { createMatchNews } from '../parts/match-news';
@@ -28,6 +31,10 @@ export interface MatchScreen {
   start(mode: ModeDefinition, robot: RobotDefinition, settings: Settings): void;
   /** `isFree`: the player holds the camera instead of using the chosen one. */
   update(status: SessionStatus, isFree: boolean): void;
+  /** The best run of a drill so far. */
+  setBest(best: BestRun | null): void;
+  /** Seconds behind it, negative for ahead. */
+  setGap(gap: number | null): void;
   addEvents(events: readonly RuleEvent[]): void;
   addMoments(moments: readonly Moment[]): void;
   setSettings(settings: Settings): void;
@@ -48,7 +55,10 @@ export function createMatch(onPause: () => void): MatchScreen {
 
   const soloBoard = createSoloBoard();
   const duelBoard = createDuelBoard();
-  const isDuel = (): boolean => mode?.opponent !== undefined;
+  const drillBoard = createDrillBoard();
+  const isDrill = (): boolean => mode?.drill !== undefined;
+  /** Two scores count. In a drill against the bot they do not. */
+  const isDuel = (): boolean => mode?.opponent !== undefined && !isDrill();
 
   // Counters
   const carried = createCounter('Carrying', MAX_CARRIED, carriedLook);
@@ -95,6 +105,7 @@ export function createMatch(onPause: () => void): MatchScreen {
   const penalties = createPenaltyList();
 
   const spoken = el('p', { class: 'only-spoken', role: 'status' });
+  const announce = liveText(spoken);
   const message = el('p', { class: 'plate message', hidden: true });
   const setMessage = onChange((text: string) => {
     message.textContent = text;
@@ -109,8 +120,15 @@ export function createMatch(onPause: () => void): MatchScreen {
     el(
       'div',
       { class: 'match-middle' },
-      el('div', { class: 'board' }, soloBoard.element, duelBoard.element, news.banner),
-      message,
+      el(
+        'div',
+        { class: 'board' },
+        soloBoard.element,
+        duelBoard.element,
+        drillBoard.element,
+        news.banner,
+      ),
+      el('div', { class: 'message-line' }, message),
     ),
     el('div', { class: 'match-right' }, tools, news.cards, penalties.element),
     el('div', { class: 'match-bottom' }, keyHelp, keyHint),
@@ -132,54 +150,56 @@ export function createMatch(onPause: () => void): MatchScreen {
       botName = `${SKILL_NAMES[settings.botSkill]} bot`;
       setNames();
       element.classList.toggle('is-duel', isDuel());
-      soloBoard.element.hidden = isDuel();
+      element.classList.toggle('is-drill', isDrill());
+      soloBoard.element.hidden = isDuel() || isDrill();
       duelBoard.element.hidden = !isDuel();
+      drillBoard.element.hidden = !isDrill();
       soloBoard.start(mode);
       duelBoard.start(mode);
+      if (isDrill()) drillBoard.start(mode, robot.id);
+      // The steps of a drill already say what is in the hand and what lies where.
+      counters.hidden = isDrill();
       news.start(isDuel());
       penalties.start(mode.seconds, isDuel() ? nameOf : null);
-      spoken.textContent = '';
+      announce('');
       carried.set(0);
       loose.set(0);
       setMessage('');
       countdown.start(isDuel() ? 'You are blue' : null);
       chosenCamera = CAMERA_NAMES[settings.camera];
       setCamera(chosenCamera);
-      keyList.replaceChildren(...matchKeys(robot, settings.level));
+      keyList.replaceChildren(...matchKeys(robot, settings.level, isDrill()));
     },
     update(status, isFree) {
-      const { phase, remaining, robot } = status;
+      const { phase, remaining, robot, drill } = status;
       last = status;
       setCamera(isFree ? 'Free' : chosenCamera);
       if (robot.team !== team) {
         team = robot.team;
         setNames();
       }
-      (isDuel() ? duelBoard : soloBoard).update(status);
+      (drill ? drillBoard : isDuel() ? duelBoard : soloBoard).update(status);
       news.update(status);
       carried.set(robot.carrying);
       loose.set(robot.loose, phase === 'running' && isFinalStretch(remaining));
       countdown.update(status);
-      setMessage(
-        phase === 'settling' || phase === 'finished'
-          ? 'Robots off. The pieces come to rest.'
-          : robot.rescueIn !== null
-            ? `Rescue: your robot drives again in ${Math.ceil(robot.rescueIn)}`
-            : robot.isStuckOnBumper
-              ? BUMPER_HINT
-              : '',
-      );
+      if (drill) announce(drill.task);
+      setMessage(messageOf(status));
     },
+    setBest: drillBoard.setBest,
+    setGap: drillBoard.setGap,
     addEvents(events) {
       news.addEvents(events);
       penalties.add(events);
     },
     addMoments(moments) {
+      // Points come and go in a drill too, but nobody counts them there.
+      if (isDrill()) return;
       news.addMoments(moments);
       if (!isDuel() || !last) return;
       for (const moment of moments) {
         const words = spokenWords(moment, last.scores, team);
-        if (words) spoken.textContent = words;
+        if (words) announce(words);
       }
     },
     setSettings(settings) {
@@ -193,7 +213,19 @@ export function createMatch(onPause: () => void): MatchScreen {
     },
     showKeys,
     toggleLog() {
+      if (isDrill()) return;
       news.cards.hidden = penalties.toggle();
     },
   };
+}
+
+/** One line below the board: what keeps the robot from driving, or what to do in a drill. */
+function messageOf(status: SessionStatus): string {
+  const { robot, drill } = status;
+  // The task of a drill that is over says why.
+  if (isOver(status)) return drill?.task ?? 'Robots off. The pieces come to rest.';
+  if (robot.rescueIn !== null) {
+    return `Rescue: your robot drives again in ${Math.ceil(robot.rescueIn)}`;
+  }
+  return robot.isStuckOnBumper ? BUMPER_HINT : (drill?.task ?? '');
 }

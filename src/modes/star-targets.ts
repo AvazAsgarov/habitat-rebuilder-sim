@@ -5,7 +5,7 @@
 import type { Pace } from '../control/types';
 import type { Better } from '../progress/types';
 import type { StarTargets } from './drill';
-import data from './measured-drills.json';
+import data from './measured-drills.json' with { type: 'json' };
 
 /** What the runs gave, in the unit of the drill. Null is a run that failed. */
 export interface DrillRuns {

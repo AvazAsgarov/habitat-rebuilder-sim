@@ -22,23 +22,26 @@ export function createDrawer(
   );
   const holders = pages.map(({ content }) => el('div', { class: 'page', hidden: true }, content));
   const element = sheet('drawer', el('header', {}, back, title), ...holders);
-  let current: string | null = null;
-  /** Gets the focus back when the page is closed. */
-  let openedBy: Element | null = null;
+  /** The open page is the last one. `openedBy` gets the focus back when it is closed. */
+  const opened: { readonly name: string; readonly openedBy: Element | null }[] = [];
 
-  const open = (name: string): void => {
-    openedBy = document.activeElement;
-    current = name;
-    pages.forEach((page, index) => (holders[index]!.hidden = page.name !== name));
-    title.textContent = titles.get(name)!;
+  const show = (): void => {
+    const current = opened.at(-1)?.name ?? null;
+    pages.forEach((page, index) => (holders[index]!.hidden = page.name !== current));
+    if (current !== null) title.textContent = titles.get(current)!;
     onChange(current);
+  };
+  const open = (name: string): void => {
+    opened.push({ name, openedBy: document.activeElement });
+    show();
     title.focus({ preventScroll: true });
   };
+  /** One page back, or to the title screen. */
   const close = (): void => {
-    if (current === null) return;
-    current = null;
-    onChange(null);
-    if (openedBy instanceof HTMLElement) openedBy.focus({ preventScroll: true });
+    const last = opened.pop();
+    if (!last) return;
+    show();
+    if (last.openedBy instanceof HTMLElement) last.openedBy.focus({ preventScroll: true });
   };
   back.addEventListener('click', close);
 
@@ -46,9 +49,13 @@ export function createDrawer(
     element,
     open,
     close,
+    closeAll(): void {
+      opened.length = 0;
+      show();
+    },
     rename(name: string, text: string) {
       titles.set(name, text);
-      if (current === name) title.textContent = text;
+      if (opened.at(-1)?.name === name) title.textContent = text;
     },
   };
 }
