@@ -17,7 +17,11 @@ export function everythingIn(
     }
     if (typeof value !== 'object' || value === null) return void found.set(path, value);
     const known = seen.get(value);
-    if (known !== undefined) return void found.set(path, `same as ${known}`);
+    // A copy of plain data is as good as the data, so only of other objects it matters which one it is.
+    const isPlain = Array.isArray(value) || Object.getPrototypeOf(value) === Object.prototype;
+    if (known !== undefined && (!isPlain || path.startsWith(`${known}.`))) {
+      return void found.set(path, `same as ${known}`);
+    }
     seen.set(value, path);
     if (ArrayBuffer.isView(value)) {
       found.set(path, Array.from(value as Float32Array).join());

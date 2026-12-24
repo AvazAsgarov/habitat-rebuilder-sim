@@ -25,6 +25,15 @@ test('finds private values, however deep they are', () => {
   expect(changed.map(([key]) => key)).toEqual(['Object.watch.dents<cone>', 'Object.watch.seconds']);
 });
 
+test('a copy of plain data is the same, another object of a class is not', () => {
+  const place = { x: 1 };
+  const all = (now: object, watch: Watch) => [...everythingIn({ start: place, now, watch }, {})];
+  const watch = new Watch();
+  expect(all({ ...place }, watch)).toEqual(all(place, watch));
+  const pair = (one: Watch, other: Watch) => [...everythingIn({ one, other }, {})];
+  expect(pair(watch, watch)).not.toEqual(pair(watch, new Watch()));
+});
+
 test('follows a circle only once', () => {
   const ring: { next?: unknown } = {};
   ring.next = { next: ring };
