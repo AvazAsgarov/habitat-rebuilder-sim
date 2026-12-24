@@ -70,7 +70,7 @@ export function createPause(actions: UiActions): PauseScreen {
   const starting = document.createTextNode('');
   const finishing = document.createTextNode('');
   const ending = document.createTextNode('');
-  const againKey = keycaps([pageKey('again')]);
+  const againKey = keycaps([pageKey('back')]);
   const menu = el(
     'div',
     { class: 'menu' },

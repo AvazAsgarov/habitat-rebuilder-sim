@@ -101,7 +101,7 @@ export function keyHelp({ keys }: RobotDefinition, level: AssistLevel, isDrill =
           brief: 'Rescue',
         },
         isDrill
-          ? { keys: [pageKey('again')], text: 'Start the drill again', brief: 'Again' }
+          ? { keys: [pageKey('back')], text: 'Start the drill again', brief: 'Again' }
           : { keys: [pageKey('penalties')], text: 'Penalty list', brief: 'Penalties' },
         { keys: [pageKey('help')], text: 'Keys on or off', brief: 'Hide' },
         { keys: [pageKey('pause')], text: 'Pause' },

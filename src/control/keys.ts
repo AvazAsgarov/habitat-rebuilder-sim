@@ -32,6 +32,26 @@ export const PAGE_KEYS = {
   penalties: 'KeyL',
   help: 'KeyH',
   pause: 'Escape',
-  /** Only in drills. Far from all other keys, because it throws the run away. */
-  again: 'Backspace',
+  /** Stops the match and shows the last mistake again. */
+  replay: 'KeyV',
+  /**
+   * Five seconds back, or in a drill to its start. Far from all other keys, because it throws
+   * something away.
+   */
+  back: 'Backspace',
 } as const;
+
+/** Keys of the replay screen, where nobody drives. The keys for camera and pause stay the same. */
+export const REPLAY_KEYS = {
+  play: 'Space',
+  again: 'KeyR',
+  earlier: 'ArrowLeft',
+  later: 'ArrowRight',
+  previous: 'ArrowUp',
+  next: 'ArrowDown',
+} as const;
+
+/** The digit is what the speed is divided by. */
+export const SPEED_KEYS = { Digit1: 1, Digit2: 1 / 2, Digit4: 1 / 4, Digit8: 1 / 8 } as const;
+export type ReplaySpeed = (typeof SPEED_KEYS)[keyof typeof SPEED_KEYS];
+export const REPLAY_SPEEDS: readonly ReplaySpeed[] = Object.values(SPEED_KEYS);

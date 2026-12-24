@@ -16,7 +16,7 @@ test('the names are those printed on the keys', () => {
   expect(keysFor('slow')).toEqual(['Shift']);
   expect(keyFor('grip')).toBe('Space');
   expect(keyFor('pose:place-cone')).toBe('6');
-  expect(page).toEqual(['C', 'T', 'L', 'H', 'Esc', 'Backspace']);
+  expect(page).toEqual(['C', 'T', 'L', 'H', 'Esc', 'V', 'Backspace']);
 });
 
 test('no key has two jobs', () => {

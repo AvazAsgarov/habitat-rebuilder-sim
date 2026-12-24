@@ -1,5 +1,5 @@
 /** What is printed on the keys, found from what they do. Every text about a key starts here. */
-import { KEYS, PAGE_KEYS } from '../../control';
+import { KEYS, PAGE_KEYS, REPLAY_KEYS } from '../../control';
 import type { Action } from '../../control/types';
 
 /** "KeyW" is W, "ArrowUp" is up. */
@@ -24,3 +24,5 @@ export const keyFor = (action: Action): string => keysFor(action)[0]!;
 
 /** The key for something that the page does itself. */
 export const pageKey = (name: keyof typeof PAGE_KEYS): string => nameOf(PAGE_KEYS[name]);
+
+export const replayKey = (name: keyof typeof REPLAY_KEYS): string => nameOf(REPLAY_KEYS[name]);

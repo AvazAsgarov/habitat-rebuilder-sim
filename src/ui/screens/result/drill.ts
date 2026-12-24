@@ -64,6 +64,6 @@ export function drillResult(
     ].filter((item) => item !== null),
     bill: null,
     takesMs: value === null || reducedMotion() ? 0 : COUNT_MS + (stars + 1) * STAR_MS,
-    again: el('span', { class: 'again' }, 'Again', keycaps([pageKey('again')])),
+    again: el('span', { class: 'again' }, 'Again', keycaps([pageKey('back')])),
   };
 }
