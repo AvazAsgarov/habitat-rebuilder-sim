@@ -167,6 +167,7 @@ test('with the keyboard alone: look along the path and start any skill', async (
 
 for (const [width, height] of [
   [640, 360],
+  [800, 450],
   [1366, 641],
   [1920, 1080],
 ] as const) {
@@ -193,6 +194,11 @@ for (const [width, height] of [
       .locator('.path-page')
       .evaluate((path) => path.scrollHeight - path.clientHeight);
     expect(over).toBeLessThanOrEqual(0);
+    // The name of the nearest steps stands right above the card. A drill has stars below its name.
+    await page.locator('.stop input[value="bumper"]').check({ force: true });
+    const name = await page.locator('.stop :checked ~ .stop-name').boundingBox();
+    const card = await page.locator('.path-card').boundingBox();
+    expect(name!.y + name!.height).toBeLessThanOrEqual(card!.y);
   });
 }
 
