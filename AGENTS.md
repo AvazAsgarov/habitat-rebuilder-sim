@@ -70,6 +70,7 @@ Everything up to `src/modes` runs without a browser, so matches can be tested in
 - A change is finished only when the documents that describe it changed in the same pull request. Before an area is merged, somebody who did not build it reviews it and tries to break it. Every finding is fixed or written down as a [known gap](docs/status.md#known-gaps).
 - Public text is in English, in short sentences a 13-year-old can follow.
 - No personal data of any kind, no GENIUS logo or poster art.
+- The root folder holds only what has to be there: README, licence, notes for AI sessions and tool settings. Other documents live in `docs`.
 - `private/` is for team-only notes and is ignored by git. Never move anything from there into public files without being asked.
 
 ## Working side by side
