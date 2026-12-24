@@ -14,6 +14,8 @@ Labels: `REV` = REV product page, docs or drawing. `computed` = arithmetic from 
 | Core Hex motor | 1 | 125 rpm | 3.2 N.m | 4.4 A | 288 counts/rev | 198 g | [REV](https://www.revrobotics.com/rev-41-1300/) |
 | Smart Robot Servo | 3 | 0.13-0.14 s per 60 deg | 1.32 N.m | 2 A | | 58-62 g | [REV](https://docs.revrobotics.com/rev-crossover-products/servo/srs), at 6 V |
 
+**What is a newton metre (N.m)?** The unit of turning force, which engineers call torque. With 1 N.m a motor can hold about 1 kg at the end of a bar that is 10 cm long. *Free speed* is how fast a motor turns when nothing holds it back. *Stall torque* is its turning force when it is held still. In between, the faster it turns, the less force is left.
+
 The Control Hub feeds servos 5 V, so the simulator uses 1.1 N.m and 0.165 s per 60 deg (estimate, linear scaling).
 
 UltraPlanetary cartridges, nominal and real ratio: 3:1 = 2.89, 4:1 = 3.61, 5:1 = 5.23 ([REV](https://docs.revrobotics.com/rev-crossover-products/ultraplanetary/cartridge-details)). Each HD Hex set has one of each.
@@ -43,12 +45,25 @@ Two HD Hex drive motors at 20:1 on 90 mm wheels, robot mass about 6 kg (estimate
 
 | Quantity | Value | Basis |
 |---|---|---|
-| Top speed, no load | 1.49 m/s | computed |
-| Top speed, loaded | 1.2-1.3 m/s | computed on estimated mass |
+| Top speed if nothing slowed the robot down | 1.49 m/s | computed |
+| Top speed in the simulator, reached after about 1 second | 1.43 m/s | simulated |
+| Top speed of a real robot | 1.2-1.3 m/s | estimate: chain and axles drag, and the simulator leaves that out |
 | Acceleration for a beginner | 3-4 m/s2 | estimate |
 | Turn rate in place, grip wheels in front and omni wheels behind | 5 rad/s at full power | simulated |
 | Speed up a 30 deg slope at 6 kg | 0.9 m/s | computed |
 | Wheel friction needed for a 30 deg slope | 0.58 | computed; the 13 mm toe needs more for a moment |
+
+## What drives the arms, lifts and rollers
+
+| Mechanism | Drive | Free speed | Most torque | What the program allows |
+|---|---|---|---|---|
+| Arm of Class Bot Plus | Core Hex motor, 45T to 125T gears | 45 rpm | 8.0 N.m | 17 rpm with full strength |
+| Lift of Tree Lifter and Roller Tube | HD Hex motor, 3:1, 4:1 and 5:1 cartridges, 45T to 125T gears | 39 rpm | 12.8 N.m | 17 rpm; downwards 0.3 N.m, so that it does not push the robot off its front wheels |
+| Each roller of Roller Tube | one Core Hex motor for both | 125 rpm | 1.6 N.m | 95 rpm and 0.1 N.m, which is 8 N at the edge |
+| Claw of Tree Lifter | one servo per side | | 1.1 N.m | 3 N per side, shared by two fingers |
+| Roller arms | a rubber band closes, a servo opens | | 1.1 N.m | 1.5 N per roller |
+
+Computed from the values above, with 10 to 20 % lost in the gears (estimate).
 
 ## The bumper decides the chassis
 
