@@ -105,6 +105,7 @@ test('who joins in the middle says nothing before it is sure', () => {
 test('a track that cannot be read leaves the steps', () => {
   const broken = { ...best.track, samples: 'nonsense' };
   const race = new Race({ ...best, track: broken });
+  race.update(status(0.1, 2), [0, 0]);
   expect(race.update(status(5.5, 3), [0, 0])).toBeCloseTo(1, 6);
 });
 

@@ -75,11 +75,11 @@ afterEach(() => {
 
 const choose = (change: Partial<typeof DEFAULT_SETTINGS>): void =>
   actions.changeSettings({ ...loadSettings(), ...change });
+const SETUP = { robots: [{ team: 'red' }, { team: 'blue' }] };
 /** Answers with what the game had asked for. */
 const answerReady = (): void => {
   const asked = worker.sent.filter(({ type }) => type === 'start').at(-1) as { options?: object };
-  const setup = { robots: [{ team: 'red' }, { team: 'blue' }] };
-  worker.onmessage({ data: { type: 'ready', setup, options: asked.options } });
+  worker.onmessage({ data: { type: 'ready', setup: SETUP, options: asked.options } });
 };
 const startMatch = (): void => {
   actions.start('free-practice');
@@ -477,7 +477,7 @@ test('two fingers zoom towards the point between them', () => {
 
 test('a pause holds the effects on the field, and going on releases them', () => {
   actions.start('free-practice');
-  worker.onmessage({ data: { type: 'ready', setup: {}, options: { team: 'blue' } } });
+  worker.onmessage({ data: { type: 'ready', setup: SETUP, options: { team: 'blue' } } });
   actions.pause();
   expect(view.pause).toHaveBeenLastCalledWith(true);
   actions.resume();
@@ -492,7 +492,7 @@ test('the next input goes out with the picture, or at once while the physics is 
     worker.onmessage({ data: { type: 'update', update, isBehind, isSlow: false } });
   };
   actions.start('free-practice');
-  worker.onmessage({ data: { type: 'ready', setup: {}, options: { team: 'blue' } } });
+  worker.onmessage({ data: { type: 'ready', setup: SETUP, options: { team: 'blue' } } });
   draw();
   draw();
   expect(inputs()).toBe(1);
