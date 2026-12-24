@@ -6,7 +6,7 @@ The trailer, the tutorial and the small loops in the README are made by code. Wh
 npm run films
 ```
 
-This takes about an hour. You need Google Chrome, a graphics card and [ffmpeg](https://ffmpeg.org). The titles are set with [HyperFrames](https://github.com/heygen-com/hyperframes), which `npx` downloads the first time.
+This takes one to two hours. You need Google Chrome, a graphics card and [ffmpeg](https://ffmpeg.org). The titles are set with [HyperFrames](https://github.com/heygen-com/hyperframes), which `npx` downloads the first time.
 
 ## Before a release
 
