@@ -36,6 +36,10 @@ type Screen = 'home' | 'loading' | 'match' | 'paused' | 'result' | 'error';
 /** Long enough for the menu to draw what was chosen. */
 const ANSWER_MS = 60;
 
+/** Played until the clock said 0:00. Free practice has no clock, so it never is. */
+const wasWhole = ({ modeId, seconds }: SavedResult): boolean =>
+  MODES.some((mode) => mode.id === modeId && mode.seconds !== null && seconds >= mode.seconds);
+
 export class Game implements UiActions {
   private readonly keys = new HeldKeys(KEYS);
   private readonly worker: Worker;
@@ -216,10 +220,10 @@ export class Game implements UiActions {
     else if (event.code === PAGE_KEYS.help) this.toggleKeys();
   }
 
-  /** Until the player chooses, the keys stand below the first match and then make room. */
+  /** Until the player chooses, the keys are shown up to the end of the first whole match. */
   private get showsKeys(): boolean {
     const { keyBar } = this.settings;
-    return keyBar === 'auto' ? this.results.length === 0 : keyBar === 'shown';
+    return keyBar === 'auto' ? !this.results.some(wasWhole) : keyBar === 'shown';
   }
 
   private toggleKeys(): void {
