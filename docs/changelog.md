@@ -14,7 +14,7 @@ Short drills that train one skill and show it as one number.
 - Your best run of every drill is kept for each robot and each robot speed. After an update it says from which version it is, until you drive a new one.
 - One to three stars for every drill and robot. They come from runs of the automatic driver: a learner reaches one, and three need practice.
 - The display of a drill shows what to do now, your steps, the one number, the stars you can still get, and how far you are ahead of or behind your best run. Points and trees stay away. A penalty still shows.
-- `Backspace` starts a drill again, during the run and on its result.
+- `Backspace` starts a drill again, during the run and on its result. The key stays in view when the other keys are hidden.
 - A drill ends with its number, its stars, your best run, what to do better and the next target.
 - The field shows what a drill needs: white tape for the start, the turn and the goal, a checkered line for the finish. The words on the mat turn so that you can read them from every camera.
 - In Precision a small rule stands between your pieces and every wall, with a line for each millimetre. Green has room enough, red is close. The smallest room always has its number.

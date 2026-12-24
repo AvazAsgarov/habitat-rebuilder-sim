@@ -173,7 +173,7 @@ test('one key starts a drill again, but never loses a finished run', async ({ pa
   const clock = page.getByRole('timer');
   const getReady = display(page).getByText('Get ready');
   await expect(getReady).toBeHidden();
-  await expect(display(page).getByText('Again')).toBeVisible();
+  await expect(display(page).getByText('Again').filter({ visible: true })).toBeVisible();
 
   // The run is over and the pieces come to rest: its result is still on the way.
   await say({ status: { phase: 'settling', remaining: 60 } });
@@ -226,18 +226,22 @@ test('the key does nothing in a whole match', async ({ page }) => {
 test('the result says what to try next, with every button in view', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   const say = await play(page);
-  await say({
-    result: finished({
-      value: 13.5,
-      stars: 0,
-      because: 'You stood still for 2.0 s. Keep rolling.',
-    }),
+  const run = finished({
+    value: 13.5,
+    stars: 0,
+    because: 'You stood still for 2.0 s. Keep rolling.',
   });
+  await say({ result: { ...run, damage: { hardHits: 2, worn: ['hand', 'left-chain'] } } });
   const result = resultPage(page);
   await expect(result.getByText('13.50')).toBeVisible();
   await expect(result.getByText('1.50 s slower than your best, 12.00 s.')).toBeVisible();
   await expect(result.getByText('Keep rolling.')).toBeVisible();
+  await expect(result.getByText('2 hard hits.')).toBeVisible();
   await expect(result.getByText(/^[\d.]+ s or less$/)).toBeVisible();
+  // The robot stands beside the title, in one line.
+  const title = await result.getByRole('heading', { level: 1 }).boundingBox();
+  const robot = await result.locator('.played-with').boundingBox();
+  expect(robot!.height).toBeLessThan(title!.height);
   const again = result.getByRole('button', { name: 'Again' });
   await expect(again).toBeFocused();
   for (const button of await result.getByRole('button').filter({ visible: true }).all()) {
