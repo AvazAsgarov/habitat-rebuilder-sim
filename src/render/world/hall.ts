@@ -233,7 +233,11 @@ export interface Hall {
   capture(renderer: WebGLRenderer): WebGLRenderTarget;
 }
 
-export function buildHall(textures: { parquet: Texture; floorShade: Texture }): Hall {
+export function buildHall(textures: {
+  parquet: Texture;
+  floorShade: Texture;
+  beams: Texture;
+}): Hall {
   const unlit = new MeshBasicMaterial({ vertexColors: true });
   const room = new Mesh(buildRoom(), unlit);
   const lights = new Mesh(buildLights(), unlit);
@@ -279,6 +283,12 @@ export function buildHall(textures: { parquet: Texture; floorShade: Texture }): 
         reliefStrength: 0.5,
         floorShade: textures.floorShade,
         floorShadeSize: FLOOR_SHADE_SIZE,
+        beams: {
+          map: textures.beams,
+          area: HALL,
+          beside: [0.4, 0.41, 0.45],
+          within: [1.42, 1.26, 1],
+        },
       },
     ),
   );
