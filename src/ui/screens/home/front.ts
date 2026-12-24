@@ -3,7 +3,7 @@ import type { AssistLevel } from '../../../control/types';
 import { bestResult, paceOf } from '../../../progress';
 import type { Settings } from '../../../progress/types';
 import { formatPoints } from '../../logic/format';
-import { LEVEL_NAMES, PACE_NAMES } from '../../logic/names';
+import { LEVEL_NAMES, PACE_NAMES, speedName } from '../../logic/names';
 import { recordAgainst } from '../../logic/record';
 import { choice } from '../../parts/choice';
 import { el } from '../../parts/dom';
@@ -79,21 +79,15 @@ export function createFront(
       opponent.element.hidden = !mode.opponent;
       opponent.show(settings);
       level.set(settings.level);
-      const pace = paceOf(settings);
-      speed.textContent = `${PACE_NAMES[pace]} speed`;
+      speed.textContent = `${PACE_NAMES[paceOf(settings)]} speed`;
       if (mode.opponent) {
         const { played, won } = recordAgainst(results, settings.botSkill);
         best.textContent = played === 0 ? '' : `Won ${won} of ${played}`;
         return;
       }
-      const record = bestResult(results, {
-        modeId: mode.id,
-        robotId: robot.id,
-        pace,
-        treeValue: settings.treeValue,
-      });
+      const record = bestResult(results, { ...settings, robotId: robot.id, modeId: mode.id });
       best.textContent = record
-        ? `Best ${formatPoints(record.total)} (${LEVEL_NAMES[record.level]})`
+        ? `Best ${formatPoints(record.total)} (${LEVEL_NAMES[record.level]}, ${speedName(record.pace)})`
         : '';
     },
     focus: () => start.focus({ preventScroll: true }),

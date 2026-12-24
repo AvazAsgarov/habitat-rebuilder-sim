@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import type { Pace } from '../control/types';
 import {
   DEFAULT_SETTINGS,
   bestResult,
@@ -149,16 +148,12 @@ describe('results', () => {
       [50, 'calm'],
       [100, 'full'],
     ]);
-    expect(bestResult(results, { ...results[0]!, pace: 'full' })?.total).toBe(100);
   });
 
-  test('every speed has its own best score, also in a full list', () => {
-    saveResult(match(400, { pace: 'full' }));
-    saveResult(match(300, { pace: 'normal' }));
-    for (let total = 0; total < 250; total++) saveResult(match(total));
-    const results = loadResults();
-    const best = (pace: Pace) => bestResult(results, { ...results[0]!, pace })?.total;
-    expect([best('calm'), best('normal'), best('full')]).toEqual([249, 300, 400]);
+  test('the best score counts whatever the speed was, and says it', () => {
+    saveResult(match(700, { pace: 'full' }));
+    const results = saveResult(match(300));
+    expect(bestResult(results, results[0]!)).toMatchObject({ total: 700, pace: 'full' });
   });
 
   test('a finished match is kept, newest first', () => {
@@ -301,7 +296,7 @@ describe('results', () => {
     saveResult(match(-50));
     const results = loadResults();
     const best = (modeId: string, robotId: string, treeValue: 90 | 140) =>
-      bestResult(results, { modeId, robotId, pace: 'calm', treeValue })?.total;
+      bestResult(results, { modeId, robotId, treeValue })?.total;
     expect(best('solo-match', 'class-bot-plus', 140)).toBe(250);
     expect(best('solo-match', 'class-bot-plus', 90)).toBe(300);
     expect(best('solo-match', 'tree-lifter', 140)).toBe(500);

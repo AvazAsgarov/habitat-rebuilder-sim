@@ -2,7 +2,7 @@
 import type { SavedResult } from '../../progress/types';
 import type { TreeValue } from '../../spec/rules';
 import { formatPoints } from './format';
-import { PACE_NAMES, withHelp } from './names';
+import { speedName, withHelp } from './names';
 
 /** Only matches that have all of this in common are compared. */
 export interface Compared {
@@ -20,8 +20,7 @@ export function compareWithBest(
   if (best === null) {
     return `Your first result in ${mode} with ${robot} at ${treeValue} points a tree.`;
   }
-  const speed = PACE_NAMES[best.pace].toLowerCase();
-  const old = `${formatPoints(best.total)} ${withHelp(best.level)} at ${speed} speed`;
+  const old = `${formatPoints(best.total)} ${withHelp(best.level)} at ${speedName(best.pace)}`;
   const gap = Math.abs(total - best.total);
   if (total > best.total) return `New best! ${gap} more than ${old}.`;
   if (total === best.total) return `The same as your best, ${old}.`;

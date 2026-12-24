@@ -106,20 +106,17 @@ export const wasStopped = (match: {
 }): boolean => match.opponent !== undefined && match.seconds < MATCH_SECONDS;
 
 /** What two matches must have in common before their scores can be compared. */
-export type Contest = Pick<SavedResult, 'modeId' | 'robotId' | 'pace' | 'treeValue'>;
+export type Contest = Pick<SavedResult, 'modeId' | 'robotId' | 'treeValue'>;
 
-/** The highest score with this robot in this mode, at this speed. */
+/** The highest score with this robot in this mode, at any speed: the result says at which. */
 export function bestResult(
   results: readonly SavedResult[],
-  { modeId, robotId, pace, treeValue }: Contest,
+  { modeId, robotId, treeValue }: Contest,
 ): SavedResult | null {
   let best: SavedResult | null = null;
   for (const result of results) {
     const same =
-      result.modeId === modeId &&
-      result.robotId === robotId &&
-      result.pace === pace &&
-      result.treeValue === treeValue;
+      result.modeId === modeId && result.robotId === robotId && result.treeValue === treeValue;
     if (!same || wasStopped(result)) continue;
     if (!best || result.total > best.total) best = result;
   }
