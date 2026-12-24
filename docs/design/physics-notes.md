@@ -130,7 +130,7 @@ The other two robots are within a tenth of these numbers. The slow mode is the s
 
 ## Looks odd, but is right
 
-- **A robot can end up along the bumper.** Who turns on it, or drives at it very slanted, gets the wheels of one side behind it. The robot then runs along the bumper to the wall. A real one would do this too. The way out is to turn on the spot until the robot looks across, and then to drive. After 2 seconds of standing still the match display says so: "Cross straight. Do not turn on the bumper."
+- **A robot can end up along the bumper.** Who turns on it, or drives at it very slanted, gets the wheels of one side behind it. The robot then runs along the bumper to the wall. A real one would do this too. The way out is to turn on the spot until the robot looks across, and then to drive. After 2 seconds of standing still the match display says so: "Turn to face across the bumper. Then drive."
 - **Roller Tube walks.** When a turning roller stands on top of a block, it is a driven wheel. It pulls the tube up to 6 cm along until the block is inside. Then the robot stops.
 - **A robot rears up at the wall.** With the hand raised, the wall holds the robot high up while the wheels push at the floor. At full power that lifts the front, and a robot with a lift can fall on its back. Letting go of the key at the wall is enough to prevent it. A rescue sets a fallen robot up again.
 - **An arm pushes its robot away.** A hand that is pressed against something keeps trying to reach its position, so the robot can move slowly without a driving key.

@@ -2,7 +2,7 @@ import type { RobotState } from '../sim/types';
 import { BUMPER } from '../spec/field';
 
 /** What to tell a driver who does not get over the bumper. */
-export const BUMPER_HINT = 'Cross straight. Do not turn on the bumper.';
+export const BUMPER_HINT = 'Turn to face across the bumper. Then drive.';
 
 /** Seconds of driving without getting on. A slow crossing never stands still for so long. */
 const PATIENCE = 2;
