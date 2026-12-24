@@ -1,0 +1,101 @@
+/** What the page says about the number of a drill, during the run and after it. */
+import {
+  starsFor,
+  type DrillStatus,
+  type Measure,
+  type ModeDefinition,
+  type Stars,
+} from '../../modes';
+import { isOutdated, type BestRun } from '../../progress';
+import { formatMeasure } from './format';
+
+type Drill = NonNullable<ModeDefinition['drill']>;
+
+/**
+ * The stars this run can still earn. In every drill the number only gets worse while it runs: the
+ * time goes on, and the smallest room can only shrink.
+ */
+export const starsInReach = (drill: Drill, robotId: string, value: number | null): Stars =>
+  value === null ? 3 : starsFor(drill, robotId, value);
+
+/** The value that keeps the stars which are still in reach, or an empty text when none is left. */
+export function limitFor(drill: Drill, robotId: string, stars: Stars): string {
+  const { unit, better } = drill.measure;
+  if (stars === 0) return '';
+  const target = drill.targets(robotId)[stars - 1]!;
+  return better === 'lower' ? `until ${target} ${unit}` : `from ${target} ${unit}`;
+}
+
+/** "9.7 s or less". */
+export const targetText = (target: number, { unit, better }: Measure): string =>
+  `${target} ${unit} or ${better === 'lower' ? 'less' : 'more'}`;
+
+/** A tenth of a second is all that somebody can read while driving. The worse side, as at the end. */
+export const formatRunning = (value: number, unit: Measure['unit']): string =>
+  unit === 'mm' ? formatMeasure(value, unit) : (Math.ceil(value * 10 - 1e-6) / 10).toFixed(1);
+
+export type GapSide = 'ahead' | 'even' | 'behind';
+
+/** `gap`: seconds behind the best run, negative for ahead. */
+export function describeGap(gap: number): { readonly side: GapSide; readonly text: string } {
+  const tenths = Math.round(Math.abs(gap) * 10);
+  if (tenths === 0) return { side: 'even', text: 'Even with your best' };
+  const side = gap < 0 ? 'ahead' : 'behind';
+  return { side, text: `${(tenths / 10).toFixed(1)} s ${side}` };
+}
+
+/** The run in two facts, for a glance in the pause menu. */
+export function runFacts(
+  status: Pick<DrillStatus, 'value' | 'done' | 'of'> | undefined,
+  { label, unit }: Measure,
+): [name: string, value: string][] {
+  if (!status) return [];
+  const { value, done, of } = status;
+  return [
+    ['Steps', `${done} of ${of}`],
+    [label, value === null ? '\u2013' : `${formatRunning(value, unit)} ${unit}`],
+  ];
+}
+
+type Best = Pick<BestRun, 'value' | 'version'>;
+
+/** "Best 9.82 s". An older version drove differently, so its best is only a memory. */
+export function bestText(best: Best, { unit }: Measure): string {
+  const value = `${formatMeasure(best.value, unit)} ${unit}`;
+  return isOutdated(best) ? `${value} in version ${best.version}` : `Best ${value}`;
+}
+
+export interface RunVerdict {
+  readonly isBest: boolean;
+  readonly text: string;
+  /** The best value from now on. */
+  readonly toBeat: number;
+}
+
+/**
+ * The number next to the best one before this run, both as the player reads them. `value` is null
+ * for a run that does not count.
+ */
+export function compareRuns(value: number | null, best: Best, measure: Measure): RunVerdict {
+  const { unit, better } = measure;
+  const old = `${formatMeasure(best.value, unit)} ${unit}`;
+  if (isOutdated(best)) {
+    // The first run of this version that counts takes its place, better or not.
+    const text = `Your best in version ${best.version} was ${old}.`;
+    return { isBest: false, text, toBeat: value ?? best.value };
+  }
+  if (value === null) {
+    return { isBest: false, text: `Your best is still ${old}.`, toBeat: best.value };
+  }
+  const change = Number(formatMeasure(value, unit)) - Number(formatMeasure(best.value, unit));
+  if (change === 0) return { isBest: false, text: `The same as your best, ${old}.`, toBeat: value };
+  const isBest = change > 0 === (better === 'higher');
+  const gap = Math.abs(change);
+  const size =
+    unit === 's'
+      ? `${gap.toFixed(2)} s ${change < 0 ? 'faster' : 'slower'}`
+      : `${gap} mm ${change > 0 ? 'more' : 'less'}`;
+  return isBest
+    ? { isBest, text: `New best! ${size} than ${old}.`, toBeat: value }
+    : { isBest, text: `${size} than your best, ${old}.`, toBeat: best.value };
+}
