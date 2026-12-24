@@ -18,6 +18,8 @@ const SLIDING_SPEED = 0.02;
 const HARDLY_TURNS = 0.05;
 /** Contacts steeper than this count as pressing down. */
 const PRESSING_DOWN = 0.7;
+/** An overlap of less than this never reaches the middle of a piece. A block is 25 mm thick. */
+const REACHES_MIDDLE = 0.01;
 /** Room for this many bodies in the number that stands for a pair. */
 const PAIR_BASE = 1024;
 
@@ -126,6 +128,10 @@ export class ContactWatcher {
     settings: Jolt.ContactSettings,
   ): void {
     const pair = Math.min(a.index, b.index) * PAIR_BASE + Math.max(a.index, b.index);
+    if (isInsideOut(a, b, manifold)) {
+      settings.mIsSensor = true;
+      return;
+    }
     this.near.add(pair);
     if (touches(manifold)) {
       this.touching.add(pair);
@@ -209,6 +215,25 @@ function touches(manifold: Jolt.ContactManifold): boolean {
     if (dot(sub(on2, on1), normal) < TOUCHING_GAP) return true;
   }
   return false;
+}
+
+/**
+ * About once in 100,000 contacts the engine takes the opposite direction and would push a cone out
+ * through the far side of the mat. The middle of a piece always lies on the side of the surface to
+ * which it is pushed, unless the two really overlap that far. Leaving a contact out for one step is
+ * enough.
+ */
+function isInsideOut(a: SimBody, b: SimBody, manifold: Jolt.ContactManifold): boolean {
+  if (manifold.mPenetrationDepth > REACHES_MIDDLE) return false;
+  if (manifold.mRelativeContactPointsOn1.size() === 0) return false;
+  // From a to b.
+  const normal = readVector(manifold.mWorldSpaceNormal);
+  const height = (piece: SimBody, surface: Vec3): number =>
+    dot(sub(piece.centerOfMass, surface), normal);
+  return (
+    (isPiece(b) && height(b, readVector(manifold.GetWorldSpaceContactPointOn1(0))) < 0) ||
+    (isPiece(a) && height(a, readVector(manifold.GetWorldSpaceContactPointOn2(0))) > 0)
+  );
 }
 
 const isPiece = ({ layer }: SimBody): boolean => layer === LAYER.piece;
