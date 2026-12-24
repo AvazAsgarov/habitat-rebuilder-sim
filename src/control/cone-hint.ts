@@ -14,14 +14,30 @@ const HARDLY = { metres: 0.05, turn: degrees(12) } as const;
 /** This far away the cone may come along, but it no longer stops the robot. */
 const FREE = 0.15;
 
+export interface ConeMemory {
+  readonly from: { readonly x: number; readonly z: number; readonly heading: number } | null;
+  readonly seconds: number;
+  readonly way: WayOff | null;
+}
+
 /** Notices a robot that hangs on a fallen cone, with its frame on the foam and its wheels in the air. */
 export class ConeWatch {
-  /** Where the robot last moved, or where it got stuck. */
-  private from: { x: number; z: number; heading: number } | null = null;
-  private seconds = 0;
-  private way: WayOff | null = null;
-
   /** The way off from the moment the hint should appear until the robot is free, otherwise null. */
+  way: WayOff | null = null;
+  /** Where the robot last moved, or where it got stuck. */
+  private from: ConeMemory['from'] = null;
+  private seconds = 0;
+
+  save(): ConeMemory {
+    const { from, seconds, way } = this;
+    return { from, seconds, way };
+  }
+
+  restore({ from, seconds, way }: ConeMemory): void {
+    Object.assign(this, { from, seconds, way });
+  }
+
+  /** Returns `way`. */
   update(state: WorldState, robot: RobotState, dt: number): WayOff | null {
     const [x, , z] = robot.position;
     const heading = headingOf(robot.rotation);

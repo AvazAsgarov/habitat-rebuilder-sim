@@ -1,5 +1,13 @@
 /** Who drives which robot. A player and a bot give the same kind of order, one for each step. */
-import { ArmDriver, BumperWatch, ConeWatch, type WayOff } from '../control';
+import {
+  ArmDriver,
+  BumperWatch,
+  ConeWatch,
+  type BumperMemory,
+  type ConeMemory,
+  type DriverMemory,
+  type WayOff,
+} from '../control';
 import { createBot } from '../control/bot';
 import type { Bot, BotOptions, BotOrder } from '../control/bot/types';
 import type { Action, Pace, PlayerInput } from '../control/types';
@@ -10,12 +18,14 @@ import type { SessionOptions } from './types';
 
 export type BotFactory = (options: BotOptions) => Bot;
 
+export interface PlayerMemory {
+  readonly driver: DriverMemory;
+  readonly bumper: BumperMemory;
+  readonly cone: ConeMemory;
+}
+
 /** The student at the keyboard. */
 export class Player implements Bot {
-  /** The robot drives on the bumper and does not get across. */
-  isStuckOnBumper = false;
-  /** The robot hangs on a fallen cone, and this is the way off. */
-  wayOffCone: WayOff | null = null;
   private readonly driver: ArmDriver;
   private readonly bumperWatch = new BumperWatch();
   private readonly coneWatch = new ConeWatch();
@@ -28,6 +38,32 @@ export class Player implements Bot {
     { robotId, level, pace }: Pick<SessionOptions, 'robotId' | 'level' | 'pace'>,
   ) {
     this.driver = new ArmDriver(getRobot(robotId), level, pace);
+  }
+
+  save(): PlayerMemory {
+    return {
+      driver: this.driver.save(),
+      bumper: this.bumperWatch.save(),
+      cone: this.coneWatch.save(),
+    };
+  }
+
+  /** The keys that are down now stay down: they belong to the present and not to the past. */
+  restore({ driver, bumper, cone }: PlayerMemory): void {
+    this.driver.restore(driver);
+    this.bumperWatch.restore(bumper);
+    this.coneWatch.restore(cone);
+    this.forgetPresses();
+  }
+
+  /** The robot drives on the bumper and does not get across. */
+  get isStuckOnBumper(): boolean {
+    return this.bumperWatch.needsHelp;
+  }
+
+  /** The robot hangs on a fallen cone, and this is the way off. */
+  get wayOffCone(): WayOff | null {
+    return this.coneWatch.way;
   }
 
   setPace(pace: Pace): void {
@@ -46,8 +82,8 @@ export class Player implements Bot {
   update(state: WorldState, dt: number): BotOrder {
     const robot = state.robots.find(({ team }) => team === this.team)!;
     const { held, pressed, wantsRescue } = this;
-    this.isStuckOnBumper = this.bumperWatch.update(robot, dt);
-    this.wayOffCone = this.coneWatch.update(state, robot, dt);
+    this.bumperWatch.update(robot, dt);
+    this.coneWatch.update(state, robot, dt);
     return { command: this.driver.update({ held, pressed }, robot, dt), rescue: wantsRescue };
   }
 

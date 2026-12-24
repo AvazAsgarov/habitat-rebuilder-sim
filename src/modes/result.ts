@@ -6,7 +6,7 @@ import type { DrillResult, MatchResult, Scores, SessionOptions } from './types';
 /** What is left of a match when it is over. */
 export function makeResult(
   options: SessionOptions & { readonly pace: Pace },
-  seconds: number,
+  { seconds, rewinds }: Pick<MatchResult, 'seconds' | 'rewinds'>,
   { scores, log }: { readonly scores: Scores; readonly log: readonly RuleEvent[] },
   drill?: DrillResult,
 ): MatchResult {
@@ -27,6 +27,7 @@ export function makeResult(
     seed,
     treeValue,
     seconds,
+    rewinds,
     ...of(team),
     ...(opponent && { opponent: { ...opponent, team: other, ...of(other) } }),
     ...(drill && { drill }),

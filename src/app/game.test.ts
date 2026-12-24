@@ -100,6 +100,7 @@ const result = (total: number): MatchResult => ({
   pace: 'calm',
   treeValue: 140,
   seconds: 180,
+  rewinds: 0,
   score: { total, earned: total, endPenalties: 0, playPenalties: 0, trees: 0, items: [] } as never,
   log: [],
 });
