@@ -1,8 +1,9 @@
+import { BOT_SKILLS } from '../control/bot';
 import type { TeamScore } from '../rules/types';
 import type { TreeValue } from '../spec/rules';
 import { LEVELS, TREE_VALUES, isOneOf } from './choices';
 import { isRecord, read, remove, write } from './storage';
-import type { SavedResult } from './types';
+import type { SavedOpponent, SavedResult } from './types';
 
 const NAME = 'results';
 const KEEP = 200;
@@ -13,6 +14,9 @@ export interface FinishedMatch extends Pick<
   'modeId' | 'robotId' | 'level' | 'treeValue' | 'seconds'
 > {
   readonly score: Pick<TeamScore, 'total' | 'earned' | 'endPenalties' | 'playPenalties' | 'trees'>;
+  readonly opponent?: Pick<SavedOpponent, 'robotId' | 'skill'> & {
+    readonly score: Pick<TeamScore, 'total'>;
+  };
 }
 
 /** All kept results, newest first. */
@@ -30,7 +34,7 @@ export function saveResult(
   now = new Date(),
   known: readonly SavedResult[] = [],
 ): SavedResult[] {
-  const { modeId, robotId, level, treeValue, seconds, score } = match;
+  const { modeId, robotId, level, treeValue, seconds, score, opponent } = match;
   const result: SavedResult = {
     date: now.toISOString(),
     modeId,
@@ -42,11 +46,18 @@ export function saveResult(
     earned: score.earned,
     penalties: score.endPenalties + score.playPenalties,
     trees: score.trees,
+    ...(opponent && { opponent: summaryOf(opponent) }),
   };
   const withNew = (old: readonly SavedResult[]) => [result, ...old].slice(0, KEEP);
   const results = withNew(loadResults());
   return write(NAME, results) ? results : withNew(known);
 }
+
+const summaryOf = ({ robotId, skill, score }: Required<FinishedMatch>['opponent']) => ({
+  robotId,
+  skill,
+  total: score.total,
+});
 
 export const clearResults = (): void => remove(NAME);
 
@@ -69,6 +80,7 @@ function isResult(value: unknown): value is SavedResult {
   const { date, modeId, robotId, level, treeValue, seconds, total, earned, penalties, trees } =
     value;
   return (
+    (value.opponent === undefined || isOpponent(value.opponent)) &&
     [date, modeId, robotId].every((text) => typeof text === 'string') &&
     !Number.isNaN(Date.parse(date as string)) &&
     [seconds, total, earned, penalties, trees].every(Number.isFinite) &&
@@ -76,3 +88,9 @@ function isResult(value: unknown): value is SavedResult {
     isOneOf(TREE_VALUES, treeValue)
   );
 }
+
+const isOpponent = (value: unknown): value is SavedOpponent =>
+  isRecord(value) &&
+  typeof value.robotId === 'string' &&
+  isOneOf(BOT_SKILLS, value.skill) &&
+  Number.isFinite(value.total);
