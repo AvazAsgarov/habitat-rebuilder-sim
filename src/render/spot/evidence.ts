@@ -88,6 +88,9 @@ function find(clip: Clip, setup: WorldSetup, solids: Solids): Found {
   const pieces = [...new Set(clip.pieces)];
   const placeOf = (id: number): Vec3 => solids.pieces[id]!.place.position;
   const own = setup.robots.findIndex((robot) => robot.team === team);
+  const ownRobot = (): Found => ({
+    ...{ robots: [own], points: [middleOfRobot(solids.robots[own]!)], around: AROUND.robot },
+  });
   switch (rule) {
     case 'P-WALL': {
       const bins = pieces.map((id) => containerNear(placeOf(id)));
@@ -144,8 +147,10 @@ function find(clip: Clip, setup: WorldSetup, solids: Solids): Found {
       return { robots: [own, 1 - own], touches: [touch], points: [touch.at], around: AROUND.hit };
     }
     case 'P-TOUCH':
-      return { robots: [own], points: [middleOfRobot(solids.robots[own]!)], around: AROUND.robot };
+      return ownRobot();
   }
+  // Nobody has to do anything to take the lead: the other team may have lost points.
+  if (pieces.length === 0) return ownRobot();
   const tree: Found = { pieces, points: pieces.map(placeOf), around: AROUND.tree };
   if (kind !== 'fall') return tree;
   return {

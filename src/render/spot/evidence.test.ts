@@ -67,6 +67,15 @@ test('P-FIELD: every piece that counts is in the picture, however far apart', ()
   }
 });
 
+test('a leader without a piece to show: the robot that leads now', () => {
+  const { setup, solids } = sceneOf([], [{ x: 0.2, z: 0.5, heading: 0 }, FAR]);
+  const lead = clip({ kind: 'lead', rule: null, team: 'red', at: null, pieces: [] });
+  const found = evidenceOf(lead, setup, solids);
+  expect(found).toMatchObject({ pieces: [], robots: [1], touches: [] });
+  // The arm reaches out, so its middle is not quite that of the frame.
+  expect(Math.hypot(found.middle[0] - FAR.x, found.middle[2] - FAR.z)).toBeLessThan(0.2);
+});
+
 test('P-CARRY: only the pieces are lit, and the picture knows whose hand holds them', () => {
   const { setup, solids } = sceneOf(
     [0.1, 0.13, 0.16, 0.19].map((y) => piece('block', [0.5, y, 0.5])),
