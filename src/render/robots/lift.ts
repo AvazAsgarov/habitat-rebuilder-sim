@@ -22,7 +22,7 @@ import {
   holes,
   shaft,
 } from './kit';
-import type { Draw } from './types';
+import { draws, type Draw } from './types';
 
 const HALF = EXTRUSION / 2;
 const SMALL_GEAR = 45;
@@ -47,9 +47,14 @@ const LINK_END = 0.0062;
 
 /** The parts that both robots share. */
 export const drawLift = (robot: RobotDefinition, team: Team): Record<string, Draw> => ({
-  frame: () => frame(robot, team),
-  'lift-lower': () => bars(robot, 'lift-lower'),
-  'lift-upper': () => bars(robot, 'lift-upper'),
+  frame: draws(() => frame(robot, team), { painted: true }),
+  ...Object.fromEntries(
+    (['lift-lower', 'lift-upper'] as const).map((id) => {
+      // All that `bars` reads from a robot.
+      const key = JSON.stringify([id, boxOf(robot, id, 0), chassisOf(robot).tower]);
+      return [id, draws(() => bars(robot, id), { key })];
+    }),
+  ),
 });
 
 function frame(robot: RobotDefinition, team: Team): BufferGeometry {

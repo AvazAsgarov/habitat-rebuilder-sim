@@ -29,11 +29,15 @@ import {
   plate,
   shaft,
 } from './kit';
-import type { Draw } from './types';
+import { draws, type Draw } from './types';
 import { wheelLook } from './wheels';
 
 const HALF = EXTRUSION / 2;
-const STRIPE = { color: 0xf1f1ee, roughness: 0.4 } as const;
+const FLAG = {
+  blue: { color: TEAM_COLOR.blue, roughness: 0.38 },
+  red: { color: TEAM_COLOR.red, roughness: 0.38 },
+} as const;
+const STRIPE_COLOR: Record<Team, number> = { blue: TEAM_COLOR.blue, red: 0xf1f1ee };
 const Z_AXIS: Vec3 = [0, 0, 1];
 const FLAT = fromAxisAngle([1, 0, 0], -Math.PI / 2);
 const BACK_TO_FRONT = fromAxisAngle([0, 1, 0], Math.PI);
@@ -211,16 +215,19 @@ function electronics(s: Sculpt, { electronics: box, under, top, shelf }: Chassis
   });
 }
 
-/** Plates in the team's colour around the electronics. The red ones have white stripes as well. */
+/**
+ * Plates in the team's colour around the electronics. The red ones have white stripes as well. On
+ * the blue ones the stripes are blue and hidden in the plate, so that both teams have the same shape.
+ */
 function teamPlates(s: Sculpt, { electronics: box, shelf }: Chassis, team: Team): void {
   const [length, , width] = box.size;
-  const flag = { color: TEAM_COLOR[team], roughness: 0.38 } as const;
+  const flag = FLAG[team];
   const height = 0.044;
   const y = shelf + height / 2 + 0.006;
   const back = box.at[0] - length / 2;
   s.within([back - 0.001, y, 0], fromAxisAngle([0, 1, 0], Math.PI / 2), () => {
     s.finish(flag).prism(roundedRect(width - 0.004, height, 0.006, 4), 0.0022);
-    if (team === 'red') stripes(s, height);
+    stripes(s, height, team);
     for (const x of [-1, 1]) {
       bolt(s, [x * (width / 2 - 0.012), 0.012, -0.0011], 'z', -1);
       bolt(s, [x * (width / 2 - 0.012), -0.012, -0.0011], 'z', -1);
@@ -229,16 +236,17 @@ function teamPlates(s: Sculpt, { electronics: box, shelf }: Chassis, team: Team)
   for (const z of [-1, 1] as const) {
     s.within([box.at[0], y, z * (width / 2)], null, () => {
       s.finish(flag).prism(roundedRect(length * 0.86, height, 0.006, 4), 0.0022);
-      if (team === 'red') stripes(s, height);
+      stripes(s, height, team);
       for (const x of [-1, 1]) bolt(s, [x * length * 0.37, 0, z * 0.0011], 'z', z);
     });
   }
 }
 
 /** Slanted stripes across a plate, wide enough to be seen from the driver's place. */
-function stripes(s: Sculpt, height: number): void {
+function stripes(s: Sculpt, height: number, team: Team): void {
   const [half, wide, slant] = [height / 2, 0.011, 0.012];
-  s.finish(STRIPE);
+  const thickness = team === 'red' ? 0.0027 : 0.0017;
+  s.finish({ ...FLAG[team], color: STRIPE_COLOR[team] });
   for (const x of [-0.038, 0, 0.038]) {
     s.prism(
       [
@@ -247,7 +255,7 @@ function stripes(s: Sculpt, height: number): void {
         [x + wide + slant, half],
         [x - wide + slant, half],
       ],
-      0.0027,
+      thickness,
       { solid: false },
     );
   }
@@ -313,18 +321,15 @@ export function drawTower(
   }
 }
 
-export function drawWheels(robot: RobotDefinition, team: Team): Record<string, Draw> {
-  const wheels: Record<string, Draw> = {};
-  const drawn = new Map<string, BufferGeometry>();
-  for (const wheel of robot.wheels) {
-    // Wheels that look the same share one shape.
-    const key = [wheel.type, wheel.side, wheel.radius, wheel.width].join(' ');
-    wheels[wheel.id] = () => {
-      const s = new Sculpt();
-      const look = drawn.get(key) ?? (wheelLook(s, wheel, team), s.build({ occlusion: true }));
-      drawn.set(key, look);
-      return look;
-    };
-  }
-  return wheels;
-}
+export const drawWheels = (robot: RobotDefinition, team: Team): Record<string, Draw> =>
+  Object.fromEntries(
+    robot.wheels.map((wheel) => {
+      const key = ['wheel', wheel.type, wheel.side, wheel.radius, wheel.width].join(' ');
+      const draw = (): BufferGeometry => {
+        const s = new Sculpt();
+        wheelLook(s, wheel, team);
+        return s.build({ occlusion: true });
+      };
+      return [wheel.id, draws(draw, { key, painted: true })];
+    }),
+  );

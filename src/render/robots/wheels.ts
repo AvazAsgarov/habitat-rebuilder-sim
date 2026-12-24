@@ -16,8 +16,8 @@ const WHITE_HUB: Hub = { plastic: NYLON, deep: { color: 0xd0d0cb, roughness: 0.5
 const HUB: Record<Team, Hub> = {
   blue: WHITE_HUB,
   red: {
-    plastic: { color: TEAM_COLOR.red, roughness: 0.45 },
-    deep: { color: 0xa8181e, roughness: 0.5 },
+    plastic: { ...NYLON, color: TEAM_COLOR.red },
+    deep: { ...WHITE_HUB.deep, color: 0xa8181e },
   },
 };
 
