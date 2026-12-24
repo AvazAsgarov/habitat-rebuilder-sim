@@ -423,6 +423,16 @@ describe('P-HIT', () => {
     expect(hit(0.4, 0.3).map((event) => event.team)).toEqual(['blue']);
   });
 
+  test('braking too late is still a crash', () => {
+    const late = play(
+      referee(),
+      [1, meeting(0.5, 0)],
+      [0.45, meeting(0.4, 0, false, { blue: -1 })],
+      [0.1, meeting(0, 0, true)],
+    );
+    expect(rulesOf(late)).toEqual(['P-HIT']);
+  });
+
   test('a gentle touch and a near miss cost nothing', () => {
     expect(hit(0.14, 0)).toEqual([]);
     expect(hit(0.08, 0.08)).toHaveLength(2);
@@ -594,6 +604,13 @@ describe('P-HIT', () => {
       test('costs like any other push once it was free to leave for half a second', () => {
         expect(teams(...bump, back(1), apart(0.6), back(0.1))).toEqual([]);
         expect(teams(...bump, back(1), apart(0.6), back(1))).toEqual(['red']);
+      });
+
+      test('nobody started it when they were put down side by side: the first to push did', () => {
+        const pushes = [0.5, meeting(0.3, -0.3, true, { red: 0 })] as const;
+        expect(teams([1, meeting(0, 0, true, { blue: 0, red: 0 })], pushes, back(3))).toEqual([
+          'blue',
+        ]);
       });
 
       test('a claw that closes on the other robot has started it', () => {
