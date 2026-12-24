@@ -89,9 +89,9 @@ const FINGERS = SIDES.flatMap((side) => [
     id: `jaw-${side}`,
     side,
     colliders: upperFinger(side),
-    // The plate behind the pads, the toothed rack, and the balance bar.
+    // The plate that carries the pads, the toothed rack, and the balance bar.
     covers: [
-      cover([0, 0.024, outOf(side) * 0.002], [0.021, 0.046, outOf(side) * 0.0085]),
+      cover([0, 0.024, outOf(side) * 0.002], [0.021, 0.202, outOf(side) * 0.0085]),
       cover([-0.026, 0.183, outOf(side) * -0.012], [0.003, 0.213, outOf(side) * 0.041]),
       cover([-0.016, 0.16, outOf(side) * 0.005], [0.016, 0.185, outOf(side) * 0.023]),
     ],

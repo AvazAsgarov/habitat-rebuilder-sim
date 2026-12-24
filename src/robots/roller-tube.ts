@@ -1,5 +1,5 @@
 /** Roller Tube: a lift that stays level and an upright tube that swallows pieces from above. */
-import { fromAxisAngle, multiply, type Vec2, type Vec3 } from '../shared/math';
+import { fromAxisAngle, multiply, rotate, type Vec2, type Vec3 } from '../shared/math';
 import { CONTAINER } from '../spec/field';
 import { DRIVE_MOTOR, ROLLER_MOTOR, ROLLER_RADIUS } from '../spec/kit';
 import { BLOCK } from '../spec/pieces';
@@ -86,13 +86,42 @@ const TUBE_COVERS: readonly (readonly [Vec3, Vec3])[] = [
     [0.0045, 0.125, 0.054],
     [0.0405, 0.205, 0.081],
   ],
-  // The plate above the tube, with the beams that it hangs on.
+  // The two beams that the tube hangs on, and the plate between them. A cone's tip fits through it.
   [
     [-0.028, 0.174, -0.034],
+    [0.038, 0.194, -0.0195],
+  ],
+  [
+    [-0.028, 0.174, 0.0195],
     [0.038, 0.194, 0.042],
+  ],
+  [
+    [0.0205, 0.174, -0.0195],
+    [0.038, 0.178, 0.0195],
   ],
 ];
 const fromMouth = ([x, y, z]: Vec3): Vec3 => [x + AHEAD, y - LIFT.drop, z];
+
+/** Hoops join the posts. Below, they are open in front and behind, where the arms need the room. */
+const SIDEWAYS = [67.5, 112.5, 247.5, 292.5];
+const ALL_AROUND = [22.5, 157.5, 202.5, 337.5, ...SIDEWAYS];
+const HOOPS = [
+  { y: 0.0095, height: 0.006, radius: FLARE.radius + 0.0085, thickness: 0.005, at: SIDEWAYS },
+  { y: 0.036, height: 0.007, radius: TUBE_RADIUS + 0.005, thickness: 0.005, at: SIDEWAYS },
+  { y: 0.0985, height: 0.007, radius: TUBE_RADIUS + 0.005, thickness: 0.005, at: SIDEWAYS },
+  { y: 0.118, height: 0.006, radius: TUBE_RADIUS + 0.002, thickness: 0.002, at: ALL_AROUND },
+] as const;
+const hoopCovers = HOOPS.flatMap(({ y, height, radius, thickness, at }) =>
+  at.map((angle): Collider => {
+    const turn = fromAxisAngle([0, 1, 0], degrees(-angle));
+    return {
+      shape: { type: 'box', size: [thickness, height, 0.75 * radius * degrees(45)] },
+      at: fromMouth(rotate(turn, [radius - thickness / 2, y, 0])),
+      rotation: turn,
+      material: 'plastic',
+    };
+  }),
+);
 
 /**
  * One roller in front and one behind. Side by side, the opened arms were 15 cm wide along a
@@ -223,7 +252,10 @@ export const rollerTube: RobotDefinition = {
             at: [collider.at[0] + AHEAD, collider.at[1] - LIFT.drop, collider.at[2]] as const,
           })),
       ],
-      covers: TUBE_COVERS.map(([from, to]) => cover(fromMouth(from), fromMouth(to))),
+      covers: [
+        ...TUBE_COVERS.map(([from, to]) => cover(fromMouth(from), fromMouth(to))),
+        ...hoopCovers,
+      ],
     },
     ...ENDS.map(arm),
     ...ENDS.map(roller),
