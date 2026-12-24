@@ -60,6 +60,20 @@ test.each(ROBOTS)(
   },
 );
 
+test('a slow robot hardly feels the cones that it pushes', async () => {
+  const speeds: number[] = [];
+  for (const sides of [[], [0], [-0.08, 0, 0.08]]) {
+    const cones = sides.map((side) => standing('cone', -0.95, Z + side));
+    const world = await start(cones, [blueAt(-1.35)]);
+    run(world, 2.5, { ...IDLE, forward: 0.2 });
+    speeds.push(world.observe().robots[0]!.velocity[0]);
+    world.dispose();
+  }
+  const [alone, one, three] = speeds as [number, number, number];
+  expect(one).toBeGreaterThan(alone * 0.94);
+  expect(three).toBeGreaterThan(alone * 0.85);
+});
+
 test('a wheel that pushes hard against a block climbs it', async () => {
   const ahead = wheels[0]!.at[0] + 0.0795;
   const world = await start([standing('block', -1 + ahead, Z + wheels[0]!.at[2])], [blueAt(-1)]);

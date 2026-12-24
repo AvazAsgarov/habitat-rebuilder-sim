@@ -18,6 +18,8 @@ const SLIDING_SPEED = 0.02;
 const HARDLY_TURNS = 0.05;
 /** Contacts steeper than this count as pressing down. */
 const PRESSING_DOWN = 0.7;
+/** The part of its pressed mass with which a loose piece counts where it is pushed level. */
+const SIDEWAYS = 0.15;
 /** An overlap of less than this never reaches the middle of a piece. A block is 25 mm thick. */
 const REACHES_MIDDLE = 0.01;
 const ROBOTS = [LAYER.blue, LAYER.red] as const;
@@ -140,9 +142,11 @@ export class ContactWatcher {
     settings: Jolt.ContactSettings,
   ): void {
     const pair = Math.min(a.index, b.index) * PAIR_BASE + Math.max(a.index, b.index);
-    const passes =
-      passesGuard(a, manifold.mSubShapeID1, b) || passesGuard(b, manifold.mSubShapeID2, a);
-    if (passes || isInsideOut(a, b, manifold)) {
+    if (
+      passesThrough(a, manifold.mSubShapeID1, b) ||
+      passesThrough(b, manifold.mSubShapeID2, a) ||
+      isInsideOut(a, b, manifold)
+    ) {
       settings.mIsSensor = true;
       return;
     }
@@ -196,12 +200,17 @@ export class ContactWatcher {
    * Foam under a robot needs that, or the robot would sink through it. But a piece with a changed mass
    * takes in less of a push than the robot gets back. Against the floor that does not matter. A piece
    * between two parts of a robot would drive that robot across the field, so there it keeps its mass.
+   *
+   * Nothing sinks into the floor from a level push, so there a piece counts less and brakes the robot
+   * less. Squeezed from two opposite sides it counts the same on both, whatever their direction.
    */
   private lightness(body: SimBody, other: SimBody, above: number): number {
     if (!isPiece(body) || other.pressedMass === undefined) return 1;
     const isPressed = above > PRESSING_DOWN && this.onFloor.has(body);
     const isLoose = !isMechanism(other) && !this.inClaw.get(other.layer)?.has(body);
-    return isPressed || isLoose ? body.mass / other.pressedMass : 1;
+    if (!isPressed && !isLoose) return 1;
+    const share = isPressed ? 1 : SIDEWAYS + (1 - SIDEWAYS) * Math.abs(above);
+    return body.mass / (other.pressedMass * share);
   }
 
   private friction(a: Material, b: Material): Friction {
@@ -227,9 +236,8 @@ function touches(manifold: Jolt.ContactManifold): boolean {
   return false;
 }
 
-/** The guard of a wheel is there for walls and other robots. The wheel itself meets the rest. */
-const passesGuard = (body: SimBody, subShape: Jolt.SubShapeID, { layer }: SimBody): boolean =>
-  (layer === LAYER.ground || layer === LAYER.piece) && body.isGuard(subShape.GetValue());
+const passesThrough = (body: SimBody, subShape: Jolt.SubShapeID, { layer }: SimBody): boolean =>
+  body.passes(subShape.GetValue()).includes(layer);
 
 /**
  * About once in 100,000 contacts the engine takes the opposite direction and would push a cone out

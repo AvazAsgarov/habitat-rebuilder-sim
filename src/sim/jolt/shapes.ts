@@ -1,10 +1,11 @@
 /** Collision shapes in the engine's own form. */
 import type Jolt from 'jolt-physics/wasm';
 import { sub, type Vec3 } from '../../shared/math';
+import { solidsOf } from '../../robots/placing';
 import type { Collider, Part, Shape, Wheel } from '../../robots/types';
 import type { Material } from '../../spec/materials';
-import type { Surface } from './body';
-import type { Engine } from './engine';
+import type { Passes, Surface } from './body';
+import { LAYER, type Engine, type Layer } from './engine';
 
 /** Edges are rounded by this much; the outer size stays the same. */
 const EDGE_RADIUS = 0.001;
@@ -23,7 +24,7 @@ export function cylinder(
   );
 }
 
-export function box(engine: Engine, size: Vec3): Jolt.ShapeSettings {
+export function box(engine: Engine, size: Vec3): Jolt.BoxShapeSettings {
   const half: Vec3 = [size[0] / 2, size[1] / 2, size[2] / 2];
   return new engine.jolt.BoxShapeSettings(
     engine.vector(half),
@@ -65,13 +66,18 @@ export function wheelShape(
   );
 }
 
-const simple = (engine: Engine, shape: Shape): Jolt.ShapeSettings =>
+const simple = (engine: Engine, shape: Shape): Jolt.ConvexShapeSettings =>
   shape.type === 'box' ? box(engine, shape.size) : cylinder(engine, shape.radius, shape.length);
 
-/** So little, kg per cubic metre, that guards do not change how hard it is to turn the frame. */
-const GUARD_DENSITY = 1;
+/** So little, in kg per cubic metre, that covers and guards do not change the balance of a part. */
+const NEXT_TO_NOTHING = 1;
 
-/** All colliders of a robot part as one rigid shape around the part's origin, then its guards. */
+function light<T extends Jolt.ConvexShapeSettings>(shape: T): T {
+  shape.mDensity = NEXT_TO_NOTHING;
+  return shape;
+}
+
+/** A robot part as one rigid shape around its origin: colliders, then covers, then guards. */
 export function partShape(
   engine: Engine,
   part: Part,
@@ -79,11 +85,15 @@ export function partShape(
 ): Jolt.ShapeSettings {
   const compound = compoundOf(engine, [
     ...part.colliders.map((collider) => ({ ...collider, shape: simple(engine, collider.shape) })),
-    ...guards.map(({ at, radius, width }) => {
-      const shape = cylinder(engine, radius, width);
-      shape.mDensity = GUARD_DENSITY;
-      return { shape, at: sub(at, part.at), rotation: Y_TO_Z };
-    }),
+    ...(part.covers ?? []).map((cover) => ({
+      ...cover,
+      shape: light(simple(engine, cover.shape)),
+    })),
+    ...guards.map(({ at, radius, width }) => ({
+      shape: light(cylinder(engine, radius, width)),
+      at: sub(at, part.at),
+      rotation: Y_TO_Z,
+    })),
   ]);
   return part.centerOfMass ? withCenterOfMass(engine, compound, part.centerOfMass) : compound;
 }
@@ -115,7 +125,7 @@ const indexIn = (count: number, subShape: number): number =>
 /** Reads the touched collider's material from the engine's sub-shape number. */
 export function partSurface(part: Part, guards: readonly Guard[] = []): Surface {
   const materials = [
-    ...part.colliders.map((collider): Material => collider.material),
+    ...solidsOf(part).map(({ material }) => material),
     ...guards.map((): Material => 'wheel'),
   ];
   const [first] = materials;
@@ -123,11 +133,24 @@ export function partSurface(part: Part, guards: readonly Guard[] = []): Surface 
   return (subShape) => materials[indexIn(materials.length, subShape)]!;
 }
 
-/** Says whether a sub-shape number stands for a guard. */
-export const guardsOf =
-  (part: Part, guards: readonly Guard[]) =>
-  (subShape: number): boolean =>
-    indexIn(part.colliders.length + guards.length, subShape) >= part.colliders.length;
+const NONE: readonly Layer[] = [];
+const GROUND: readonly Layer[] = [LAYER.ground];
+const GROUND_AND_PIECES: readonly Layer[] = [LAYER.ground, LAYER.piece];
+
+/**
+ * Guards are there for walls and other robots only: the wheel itself meets the rest. And the chains
+ * below the frame do not scrape over the bumper, where a robot could get stuck on them.
+ */
+export function partPasses(part: Part, guards: readonly Guard[]): Passes {
+  const covers = part.colliders.length;
+  const first = solidsOf(part).length;
+  const count = first + guards.length;
+  return (subShape) => {
+    const index = indexIn(count, subShape);
+    if (index >= first) return GROUND_AND_PIECES;
+    return index >= covers && part.role === 'drivetrain' ? GROUND : NONE;
+  };
+}
 
 function withCenterOfMass(
   engine: Engine,
