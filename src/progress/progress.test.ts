@@ -109,6 +109,36 @@ describe('results', () => {
     } satisfies SavedResult);
   });
 
+  test('a match against a bot keeps the opponent and its points', () => {
+    const opponent = { robotId: 'tree-lifter', skill: 'regular', score: { total: 280 } } as const;
+    const [saved] = saveResult(match(100, { modeId: 'bot-match', opponent }));
+    expect(saved!.opponent).toEqual({ robotId: 'tree-lifter', skill: 'regular', total: 280 });
+    expect(loadResults()).toEqual([saved]);
+  });
+
+  test('results without an opponent, as versions 0.1 and 0.2 saved them, still load', () => {
+    const old =
+      '{"version":1,"data":[{"date":"2026-12-24T09:00:00.000Z","modeId":"solo-match",' +
+      '"robotId":"class-bot-plus","level":"easy","treeValue":140,"seconds":180,"total":-20,' +
+      '"earned":130,"penalties":-150,"trees":0}]}';
+    storage.setItem('habitat-rebuilder:results', old);
+    expect(loadResults()).toMatchObject([{ total: -20, earned: 130 }]);
+    expect(loadResults()[0]).not.toHaveProperty('opponent');
+    expect(saveResult(match(50))).toHaveLength(2);
+  });
+
+  test('a match with a damaged opponent is left out', () => {
+    saveResult(match(10));
+    editStored((stored) => {
+      const [good] = stored.data as Record<string, unknown>[];
+      const bot = { robotId: 'tree-lifter', skill: 'rookie', total: 5 };
+      const broken = [null, {}, { ...bot, skill: 'master' }, { ...bot, total: '5' }];
+      (stored.data as unknown[]).push(...broken.map((opponent) => ({ ...good, opponent })));
+      (stored.data as unknown[]).push({ ...good, total: 11, opponent: bot });
+    });
+    expect(loadResults().map((result) => result.total)).toEqual([10, 11]);
+  });
+
   test('only the newest 200 are kept', () => {
     for (let total = 0; total < 205; total++) saveResult(match(total));
     const results = loadResults();

@@ -3,31 +3,17 @@ import { ROBOTS } from '../robots';
 import { tiltAngle } from '../shared/math';
 import { CONTAINER, CONTAINER_SPOTS } from '../spec/field';
 import { BLOCK, CONE } from '../spec/pieces';
-import { Pilot, standing } from './testing';
+import { buildTree, Pilot, treeAround } from './testing';
 import { PhysicsWorld } from './world';
 
 test.each(ROBOTS)('$name builds a whole tree in a container by its recipe', async (robot) => {
   const [x, , z] = CONTAINER_SPOTS[1]!.position;
   const world = await PhysicsWorld.create({
-    pieces: [
-      standing('block', x, z + 0.49),
-      standing('block', x - 0.35, z + 0.74),
-      standing('cone', x + 0.4, z + 0.79),
-    ],
+    pieces: treeAround([x, z]),
     robots: [{ team: 'blue', robotId: robot.id, pose: { x, z: z + 0.94, heading: Math.PI / 2 } }],
   });
   const pilot = new Pilot(world);
-  pilot.goTo('carry');
-  const waiting = { block: [0, 1], cone: [2] };
-  for (const step of robot.recipe) {
-    if (step.over === 'container') {
-      pilot.park([x, z + 0.75]);
-      pilot.follow(step, [x, z]);
-    } else {
-      const { position } = world.observe().pieces[waiting[step.over].shift()!]!;
-      pilot.follow(step, [position[0], position[2]]);
-    }
-  }
+  buildTree(pilot, robot, [x, z]);
   pilot.wait(2);
   const { pieces, contacts } = world.observe();
   const heights = [BLOCK.height / 2, BLOCK.height * 1.5, BLOCK.height * 2 + CONE.height / 2];
