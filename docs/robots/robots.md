@@ -192,7 +192,7 @@ The lift carries a tall claw. It does not carry pieces one by one: it stacks the
 - **It stacks in the nursery, and nobody has said yet that this is allowed.** The official text allows any order, but does not mention stacking there. The simulator allows it, see [reading 9](../competition/rule-interpretations.md). If the answer is no, this robot has to bring one piece at a time, and its whole advantage is gone. **Ask the organisers before you build it.** Roller Tube stacks in the nursery too, but inside its tube, and never sets the stack down there. That is closer to plain collecting. Still, ask about both.
 - **Two exact stops in the nursery.** The base of a cone is 7 mm smaller than a block all around. Come down further beside the middle than that, and the cone hangs over the edge.
 - **A tall load.** A whole tree is 20 cm tall and weighs 8 grams. Drive it like a tray full of glasses, above all in turns.
-- **Slow down at the bumper with a whole tree.** The robot tips there, and nothing but its own weight holds the cone down. In the simulator the cone fell off in 7 of 96 slanted crossings at full pace, and in none of 72 at calm pace.
+- **Slow down at the bumper with a whole tree.** The robot tips there, and nothing but its own weight holds the cone down. In our trials in the simulator it sometimes fell off at full pace, and never at calm pace.
 - **Only one placement.** Every placement in a container can cost 20 points for each touch. This robot does one for a whole tree instead of three.
 
 ## Roller Tube
