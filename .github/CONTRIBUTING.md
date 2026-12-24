@@ -9,6 +9,7 @@ Ideas, corrections and pull requests are welcome, above all from teams preparing
 - **A rule or a size is wrong.** The most useful report there is. Add a link to the official source, or say how you measured.
 - **Something does not work.** Say how to make it happen again.
 - **An idea for a mode or a robot.** Say what a student learns from it.
+- **A question** that [the documents](../docs/README.md) do not answer.
 
 Issues with the label [good first issue](https://github.com/AvazAsgarov/habitat-rebuilder-sim/labels/good%20first%20issue) are small and need little knowledge of the code.
 

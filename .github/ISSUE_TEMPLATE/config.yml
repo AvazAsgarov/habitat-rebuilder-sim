@@ -1,8 +1,5 @@
 blank_issues_enabled: false
 contact_links:
-  - name: A question about the game, the robots or the code
-    url: https://github.com/AvazAsgarov/habitat-rebuilder-sim/blob/main/docs/README.md
-    about: The documents answer most questions. This page says which one to open.
   - name: The official rules
     url: https://geniusolympiad.org/disciplines.html#item-1-6
     about: This project is unofficial. Questions about the competition itself belong to its organisers.
