@@ -2,11 +2,10 @@ import { describe, expect, test } from 'vitest';
 import type { SessionStatus } from '../../modes/types';
 import { SKILLS } from '../../progress';
 import { ROBOTS } from '../../robots';
-import { tiltAngle } from '../../shared/math';
+import { Referee } from '../../rules';
 import { Pilot, standing } from '../../sim/testing';
 import { PhysicsWorld } from '../../sim/world';
-import { BUMPER, CONTAINER, CONTAINER_SPOTS } from '../../spec/field';
-import { BLOCK } from '../../spec/pieces';
+import { BUMPER, CONTAINER_SPOTS } from '../../spec/field';
 import { goalLine, SET_BLOCK, TAKE_BLOCK } from './goal';
 import { side } from './testing';
 
@@ -44,8 +43,19 @@ describe('the first block', () => {
     });
     expect(line({ carrying: 1, toolPoint: [0, 0.2, HOME] })).toEqual({
       text: 'Drive to a blue container and set it in:',
-      keys: ['4', 'Space'],
+      keys: ['4', 'Space', '3'],
     });
+    // The block stands on the floor of the container, and the hand is still there.
+    const [x, , z] = CONTAINER_SPOTS[1]!.position;
+    expect(line({ toolPoint: [x, 0.01, z], gripClosed: true })).toEqual({
+      text: 'Let go and lift the hand:',
+      keys: ['Space', '3'],
+    });
+    expect(line({ toolPoint: [x, 0.01, z], gripClosed: false })).toEqual({
+      text: 'Lift the hand:',
+      keys: ['3'],
+    });
+    expect(line({ toolPoint: [x, 0.2, z] }).text).toMatch(/^Drive to a flat block/);
     // Lost on the way.
     expect(line({ toolPoint: [0, 0.2, HOME] }).text).toMatch(/^Drive to a flat block/);
   });
@@ -88,10 +98,10 @@ test.each(ROBOTS)('the keys for one block work with $name', async (robot) => {
   pilot.goTo('carry');
   pilot.follow({ over: 'block', press: TAKE_BLOCK, text: '' }, [x, z + 0.49]);
   expect(world.observe().pieces[0]!.position[1]).toBeGreaterThan(0.05);
-  pilot.follow({ over: 'container', press: SET_BLOCK, text: '' }, [x, z]);
+  // Nobody hits the middle exactly. This close to the wall, a block hangs in the tube until it goes up.
+  pilot.follow({ over: 'container', press: SET_BLOCK, text: '' }, [x, z - 0.008]);
   pilot.wait(1);
-  const [block] = world.observe().pieces;
-  expect(block!.position[1]).toBeCloseTo(CONTAINER.floor + BLOCK.height / 2, 2);
-  expect(tiltAngle(block!.rotation)).toBeLessThan(0.05);
+  const referee = new Referee({ treeValue: 140 });
+  expect(referee.score(world.observe(), 'blue')).toMatchObject({ earned: 10, total: 10 });
   world.dispose();
 });

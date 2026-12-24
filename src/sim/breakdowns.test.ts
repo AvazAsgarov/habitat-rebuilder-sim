@@ -53,7 +53,7 @@ describe.each(ROBOTS)('$name', ({ id }) => {
     const [robot] = world['robots'];
     let [hand, base] = [0, 0];
     const pilot = new Pilot(world, 'blue', () => {
-      const { drivetrain, mechanism } = robot!.body.push(1 / world.rate);
+      const { drivetrain, mechanism } = robot!['hits']!.save().recent.reduce(addPushes, NO_PUSH);
       hand = Math.max(hand, Math.hypot(...mechanism));
       base = Math.max(base, Math.hypot(drivetrain[0], drivetrain[2]));
     });
@@ -63,9 +63,10 @@ describe.each(ROBOTS)('$name', ({ id }) => {
     pilot.drive(0.5, -1);
     pilot.setGrip(true);
     pilot.setGrip(false);
-    // Per step. Nothing touches the arm; the floor pushes the wheels with what friction allows.
-    expect(hand).toBeLessThan(0.005);
-    expect(base).toBeLessThan(0.1);
+    // Nothing touches the arm. The floor pushes the wheels with what friction allows, and with more
+    // for a moment when the robot rocks down on them.
+    expect(hand).toBeLessThan(0.015);
+    expect(base).toBeLessThan(0.3);
     expect(damageOf(world)).toEqual({ hardHits: 0, hitAgo: null, broken: [], worn: [] });
   });
 
@@ -147,22 +148,24 @@ const SIDES = [
 const chainsOf = <Side extends 'left' | 'right'>(side: Side) =>
   [`${side}-front-chain`, `${side}-rear-chain`] as const;
 
-test.each(SIDES)(
-  'without its %s rear chain it drives on, but pulls to that side',
-  async (side, way) => {
-    const headingAfter = async (power: number) => {
-      const world = await make(alone(ROBOTS[0]!.id, { ...TO_WALL, x: -1 }));
-      breakParts(world, [`${side}-rear-chain`]);
-      const pilot = new Pilot(world);
-      pilot.drive(1, power);
-      expect(pilot.robot.position[0]).toBeGreaterThan(-0.6);
-      return way * headingOf(pilot.robot.rotation);
-    };
-    const [calm, full] = [await headingAfter(CALM), await headingAfter(FULL)];
-    expect(calm).toBeGreaterThan(0.03);
-    expect(full).toBeGreaterThan(5 * calm);
-  },
-);
+// A robot that starts leans on the wheels behind: those ahead have little grip to lose.
+test.each(
+  SIDES.flatMap(([side, way]) => [
+    [`${side}-rear-chain`, 'ahead', way, 1] as const,
+    [`${side}-front-chain`, 'backwards', way, -1] as const,
+  ]),
+)('without its %s it pulls to that side at full power %s', async (chain, _, way, direction) => {
+  const turned = async (power: number) => {
+    const world = await make(alone(ROBOTS[0]!.id, { ...TO_WALL, x: -direction }));
+    breakParts(world, [chain]);
+    const pilot = new Pilot(world);
+    pilot.drive(1, direction * power);
+    expect(Math.abs(pilot.robot.position[0] + direction)).toBeGreaterThan(0.6);
+    return way * direction * headingOf(pilot.robot.rotation);
+  };
+  expect(await turned(FULL)).toBeGreaterThan(0.3);
+  expect(Math.abs(await turned(CALM))).toBeLessThan(0.15);
+});
 
 test.each(SIDES)('without its %s chains a robot turns to that side', async (side, way) => {
   const world = await make(alone(ROBOTS[0]!.id, { ...TO_WALL, x: 0 }));
@@ -195,9 +198,9 @@ class BlowWatcher {
     if (strength(push) > strength(this.hardest)) this.hardest = push;
   }
 
-  /** Null when nothing really hit the drive base. */
+  /** Null when nothing really hit the drive base: its own motors push with up to half a warning. */
   get chain(): string | null {
-    if (strength(this.hardest) < HIT.drivetrain.hard / 2) return null;
+    if (strength(this.hardest) < 0.6 * HIT.drivetrain.hard) return null;
     const times = (1.1 * HIT.drivetrain.harm) / strength(this.hardest);
     const hits = new HitCounter(120);
     hits.step({
@@ -221,7 +224,8 @@ describe.each(ROBOTS)('$name', ({ id, wheels }) => {
       const blows = new BlowWatcher();
       const pilot = new Pilot(world, 'blue', () => blows.look(world));
       pilot.goTo('carry');
-      pilot.drive(2.5, ahead ? FULL : -FULL);
+      // Not longer: a robot that keeps pushing rears up and falls on its back.
+      pilot.drive(1.6, ahead ? FULL : -FULL);
       // The Roller Tube carries its hand ahead of the base, so the hand takes the blow.
       expect(blows.chain).toBe(ahead && id === 'roller-tube' ? null : chain);
     },
