@@ -42,10 +42,22 @@ export function saveResult(
     penalties: score.endPenalties + score.playPenalties,
     trees: score.trees,
   };
-  const withNew = (old: readonly SavedResult[]) => [result, ...old].slice(0, KEEP);
+  const withNew = (old: readonly SavedResult[]) => makeRoom([result, ...old]);
   const results = withNew(loadResults());
   return write(NAME, results) ? results : withNew(known);
 }
+
+/** Lets the oldest go. A record stays, however old it is: it is the score to beat. */
+function makeRoom(results: readonly SavedResult[]): SavedResult[] {
+  const records = new Set(results.map((result) => bestResult(results, result)));
+  const others = results.filter((result) => !records.has(result));
+  const kept = new Set(others.slice(0, Math.max(0, KEEP - records.size)));
+  return results.filter((result) => records.has(result) || kept.has(result));
+}
+
+/** False when the browser did not take the result: it is gone when the page closes. */
+export const isSaved = ({ date }: SavedResult): boolean =>
+  loadResults().some((stored) => stored.date === date);
 
 export const clearResults = (): void => remove(NAME);
 
