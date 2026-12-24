@@ -54,13 +54,20 @@ The prediction for Roller Tube was made for another design. It had a roller in f
 | Between the axles, between the wheels | 273 mm, 370 mm |
 | Underside | 53.5 mm above the floor |
 | Drive | One HD Hex motor for each side, 18.93:1 |
-| Top speed | 1.49 m/s |
+| Top speed | 1.43 m/s in the simulator. [A real robot will be a little slower](rev-kit.md#what-a-robot-from-this-kit-can-do) |
 | Turning with the key held | About 190 degrees per second. The program limits it to half power, because people aim better then |
 | A tap of 0.1 s in slow mode | Turns the robot by 1 to 2 degrees, or moves it by 7 mm |
 
 **Why is the frame so high?** The bumper decides it. With the frame above the axles the robot keeps about 1 cm of air over the bumper. REV's Channel Drivetrain sits 3 cm lower, and built as REV shows it, it hits the bumper. [The kit page](rev-kit.md#the-bumper-decides-the-chassis) has the numbers.
 
 **Why omni wheels behind?** Four grip wheels drag each other sideways when the robot turns. In the simulator a short tap on the turn key then did nothing, and a slightly longer one turned the robot 15 degrees at once. With two omni wheels behind, the robot turns around its front axle, close to the hand, and small taps give small turns. Both kinds of wheel are in the kit, so a real team can try the same comparison.
+
+## Arm and lift
+
+What moves the hand is different, but the program treats it the same on every robot:
+
+- **Not faster than 100 degrees per second.** The motors could do more than twice that. Slower is easier to aim.
+- **Down by its own weight.** With full power the motor would push the robot off its front wheels as soon as the hand meets a piece.
 
 ## Class Bot Plus
 
@@ -69,7 +76,7 @@ One arm swings over the front of the robot. A servo in the wrist turns against t
 | Part | Value |
 |---|---|
 | Arm | 300 mm long, on a tower 270 mm above the mat |
-| Arm motor | Core Hex behind 45 and 125 tooth gears: 270 degrees per second without load, 8.0 N.m at most |
+| Arm motor | Core Hex behind 45 and 125 tooth gears: 270 degrees per second without load, 8.0 [N.m](rev-kit.md#motors-and-servos) at most |
 | Wrist | One servo |
 | Claw | One servo moves both fingers together. They open about 10 cm wide and press with 3 N each at most, so that they do not dent the foam |
 | Pads | 3 cm tall, in a shallow V: a round piece slides to the middle by itself |
@@ -99,8 +106,6 @@ Two bars of the same length turn side by side, like the arm of a desk lamp. What
 |---|---|
 | Bars | 270 mm long, 45 mm above each other |
 | Motor | HD Hex with a 54.83:1 gearbox behind 45 and 125 tooth gears: 236 degrees per second without load, 12.8 N.m at most |
-| Speed | The program allows 100 degrees per second |
-| Going down | The lift sinks by its own weight. With full power it would push the robot off its front wheels as soon as the hand meets a piece |
 
 **The hand moves forward on its way down.** This lift too moves on a circle. We put its level position where it matters most, at the height where pieces are stacked: there the hand moves almost straight up and down. The price is paid higher up.
 
