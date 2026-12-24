@@ -42,7 +42,7 @@ export function duelResult(
 
   return {
     story: [
-      el('h1', { id: TITLE_ID }, title),
+      el('h1', { id: TITLE_ID, class: stopped ? '' : 'is-ending' }, title),
       ownWarning(own),
       el(
         'p',
