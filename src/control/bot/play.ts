@@ -47,6 +47,8 @@ const LOOK_AGAIN = 0.4;
 const LONGEST_WAIT = 1.2;
 /** Seconds that pushed pieces may cost while there is hope for a clean way. */
 const DAMAGE = 12;
+/** After this many times without a way it tries short moves. */
+const PATIENCE = 2;
 /** After this many times without a way it rocks back and forth instead. */
 const HOPELESS = 6;
 
@@ -94,7 +96,10 @@ export class Play {
       else if (failure === 'stuck' || this.noWay > HOPELESS) {
         this.noWay = 0;
         yield* escape.getFree();
-      } else if (failure === 'no way' || failure === 'late') yield* this.wait();
+      } else if (failure === 'no way' || failure === 'late') {
+        const isOut = this.noWay >= PATIENCE && (yield* escape.manoeuvre());
+        if (!isOut) yield* this.wait();
+      }
       // Whatever goes wrong, every round of this loop has to take time.
       if (player.state.tick === tick) yield* player.hold();
     }

@@ -6,6 +6,7 @@ import type { Guard } from './guard';
 import { gapToRival } from './rival';
 import { Survey } from './survey';
 import type { Trouble } from './trouble';
+import { wayOut } from './way-out';
 import { wayAside } from './ways';
 
 /** Seconds that it waits aside to let the other robot pass. */
@@ -57,6 +58,17 @@ export class Escape {
     this.pinned = distance(player.stand, start) > FREE ? 0 : this.pinned + 1;
     if (this.pinned > HOPELESS) yield* this.callForHelp();
     else yield* player.wait(LET_PASS);
+  }
+
+  /** Leaves a narrow place with short moves. False when that is not possible either. */
+  *manoeuvre(): Keys<boolean> {
+    const { player, guard } = this;
+    const way = yield* wayOut(player);
+    guard.reset();
+    if (!way) return false;
+    yield* guard.unless(follow(player, way), () => null);
+    guard.reset();
+    return true;
   }
 
   /**
