@@ -42,6 +42,7 @@ export class ContactWatcher {
    */
   private onFloor: ReadonlySet<SimBody> = new Set();
   private inClaw: ReadonlyMap<Layer, ReadonlySet<SimBody>> = new Map();
+  private dt = 0;
   private readonly listener: Jolt.ContactListenerJS;
   private readonly byPointer = new Map<number, SimBody>();
   private readonly frictions = new Map<string, Friction>();
@@ -65,8 +66,9 @@ export class ContactWatcher {
     this.listener = listener;
   }
 
-  /** Forgets the last step's contacts; call it right before the next step. */
-  begin(): void {
+  /** Forgets the last step's contacts; call it right before the next step of `dt` seconds. */
+  begin(dt: number): void {
+    this.dt = dt;
     this.onFloor = this.piecesOn(({ moves }) => !moves, this.touching);
     const before = this.clawPieces();
     this.inClaw = new Map(
@@ -151,7 +153,7 @@ export class ContactWatcher {
       return;
     }
     this.near.add(pair);
-    if (touches(manifold)) {
+    if (touches(a, b, manifold, this.dt)) {
       this.touching.add(pair);
       a.isTouched = true;
       b.isTouched = true;
@@ -224,14 +226,18 @@ export class ContactWatcher {
 /**
  * The engine's own depth may be measured to edges it rounds off, up to a millimetre inside the
  * real ones, so what looks like a gap is measured again between the points on both surfaces.
+ *
+ * Two bodies that close their gap within this step touch as well. The engine stops them in this
+ * step, and after a short hit they may be apart again before the next one looks.
  */
-function touches(manifold: Jolt.ContactManifold): boolean {
+function touches(a: SimBody, b: SimBody, manifold: Jolt.ContactManifold, dt: number): boolean {
   if (manifold.mPenetrationDepth > -TOUCHING_GAP) return true;
   const normal = readVector(manifold.mWorldSpaceNormal);
   for (let i = manifold.mRelativeContactPointsOn1.size() - 1; i >= 0; i--) {
     const on1 = readVector(manifold.GetWorldSpaceContactPointOn1(i));
     const on2 = readVector(manifold.GetWorldSpaceContactPointOn2(i));
-    if (dot(sub(on2, on1), normal) < TOUCHING_GAP) return true;
+    const closing = dot(sub(a.velocityAt(on1), b.velocityAt(on2)), normal);
+    if (dot(sub(on2, on1), normal) < Math.max(TOUCHING_GAP, closing * dt)) return true;
   }
   return false;
 }
