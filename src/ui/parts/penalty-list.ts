@@ -54,6 +54,10 @@ export function createPenaltyList() {
       penalties.push(...events);
       draw();
     },
+    forgetAfter(time: number) {
+      penalties = penalties.filter((event) => event.time <= time);
+      draw();
+    },
     /** Returns whether the list is open now. */
     toggle(): boolean {
       element.hidden = !element.hidden;

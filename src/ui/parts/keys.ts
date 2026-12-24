@@ -3,6 +3,8 @@
  * keys do lives in src/control; what they are good for comes with the robot.
  */
 import type { AssistLevel } from '../../control/types';
+import { allowsRewind } from '../../modes';
+import type { ModeDefinition } from '../../modes/types';
 import { POSES } from '../../robots';
 import type { KeyText, ReadyPose, RobotDefinition } from '../../robots/types';
 import { RULES } from '../../spec/rules';
@@ -52,8 +54,23 @@ const line = (keys: readonly string[], { text, brief }: KeyText): KeyLine => ({
   brief,
 });
 
-/** A drill has a key that starts it again. A match has none, so that nobody loses it by accident. */
-export function keyHelp({ keys }: RobotDefinition, level: AssistLevel, isDrill = false): KeyHelp {
+/** Null for the home screen, where any mode can come next. */
+type NextMode = Pick<ModeDefinition, 'drill' | 'opponent'> | null;
+
+/** A match has no key that starts it again, so that nobody loses it by accident. */
+function backLines(mode: NextMode): KeyLine[] {
+  const keys = [pageKey('back')];
+  if (mode?.drill) return [{ keys, text: 'Start the drill again', brief: 'Again' }];
+  if (mode && !allowsRewind(mode)) return [];
+  const text = mode ? '5 seconds back' : '5 seconds back, not against a bot';
+  return [{ keys, text, brief: '5 s back' }];
+}
+
+export function keyHelp(
+  { keys }: RobotDefinition,
+  level: AssistLevel,
+  mode: NextMode = null,
+): KeyHelp {
   const [arm, other] = keys.hand;
   const upAndDown = [keyFor('arm-up'), keyFor('arm-down')];
   return {
@@ -100,9 +117,11 @@ export function keyHelp({ keys }: RobotDefinition, level: AssistLevel, isDrill =
           text: `Rescue a stuck robot (costs ${-RULES['P-TOUCH'].points})`,
           brief: 'Rescue',
         },
-        isDrill
-          ? { keys: [pageKey('back')], text: 'Start the drill again', brief: 'Again' }
-          : { keys: [pageKey('penalties')], text: 'Penalty list', brief: 'Penalties' },
+        { keys: [pageKey('replay')], text: 'Replay a mistake', brief: 'Replay' },
+        ...backLines(mode),
+        ...(mode?.drill
+          ? []
+          : [{ keys: [pageKey('penalties')], text: 'Penalty list', brief: 'Penalties' }]),
         { keys: [pageKey('help')], text: 'Keys on or off', brief: 'Hide' },
         { keys: [pageKey('pause')], text: 'Pause' },
       ],

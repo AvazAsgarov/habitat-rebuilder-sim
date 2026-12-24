@@ -1,5 +1,6 @@
 /** Keys drawn as keycaps: alone, as the two driving clusters, and as the help for one robot. */
 import type { AssistLevel } from '../../control/types';
+import type { ModeDefinition } from '../../modes/types';
 import type { RobotDefinition } from '../../robots/types';
 import { el } from './dom';
 import { icon, type IconName } from './icons';
@@ -44,9 +45,9 @@ const section = (group: KeyGroup, ...before: HTMLElement[]): HTMLElement =>
 export function keyOverview(
   robot: RobotDefinition,
   level: AssistLevel,
-  isDrill = false,
+  mode: ModeDefinition | null = null,
 ): HTMLElement {
-  const { drive, grip, arm, match } = keyHelp(robot, level, isDrill);
+  const { drive, grip, arm, match } = keyHelp(robot, level, mode);
   const clusters = el(
     'p',
     { class: 'drive-keys' },
@@ -57,8 +58,8 @@ export function keyOverview(
   return el(
     'div',
     { class: 'key-overview' },
-    el('div', {}, section(drive, clusters), section(grip), section(match)),
-    el('div', {}, ...arm.map((group) => section(group))),
+    el('div', {}, section(drive, clusters), section(match)),
+    el('div', {}, section(grip), ...arm.map((group) => section(group))),
   );
 }
 
@@ -66,7 +67,7 @@ export function keyOverview(
 export function matchKeys(
   robot: RobotDefinition,
   level: AssistLevel,
-  isDrill: boolean,
+  mode: ModeDefinition,
 ): HTMLElement[] {
   const entry = (sign: SVGSVGElement | HTMLElement, text: string): HTMLElement =>
     el('div', {}, el('dt', {}, sign), el('dd', {}, text));
@@ -74,7 +75,7 @@ export function matchKeys(
     // Whoever sees the ring for the first time finds here what it means.
     ...(level === 'hard' ? [] : [entry(icon('ring'), 'Hand comes down')]),
     entry(keycaps(LETTERS), 'Drive'),
-    ...briefLines(keyHelp(robot, level, isDrill)).map(({ keys, brief }) =>
+    ...briefLines(keyHelp(robot, level, mode)).map(({ keys, brief }) =>
       entry(keycaps(keys), brief!),
     ),
   ];

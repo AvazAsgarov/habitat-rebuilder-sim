@@ -95,5 +95,10 @@ export function createMatchNews() {
     pause: desk.pause,
     resume: desk.resume,
     stop: desk.clear,
+    /** The player went back, and what waits here has never happened. */
+    forget() {
+      desk.clear();
+      losses.clear();
+    },
   };
 }

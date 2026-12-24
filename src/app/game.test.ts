@@ -66,6 +66,7 @@ beforeEach(() => {
   });
   view.stats!.mockReturnValue({ fps: 60, quality: 'balanced' });
   vi.stubGlobal('WheelEvent', { DOM_DELTA_PIXEL: 0 });
+  vi.stubGlobal('HTMLButtonElement', class {});
   new Game(canvas as unknown as HTMLCanvasElement, {} as HTMLElement, 'test');
 });
 afterEach(() => {
@@ -368,6 +369,102 @@ test('leaving the full screen pauses the match, entering it does not', () => {
   expect(ui.showPause).not.toHaveBeenCalled();
   change(null);
   expect(ui.showPause).toHaveBeenCalledOnce();
+});
+
+describe('the replay', () => {
+  const REVIEW = { data: { type: 'review', clips: [], start: 0, end: 9 } };
+  const status = { elapsed: 9, rewinds: 0, canRewind: true };
+  const update = (change: object = {}, scene: object = {}): void => {
+    const news = { status: { ...status, ...change }, scene, events: [], moments: [], result: null };
+    worker.onmessage({ data: { type: 'update', update: news } });
+  };
+  const sent = (): string[] => worker.sent.map(({ type }) => type);
+
+  test('opens with one key during play, without the pause menu in between', () => {
+    startMatch();
+    update();
+    press(PAGE_KEYS.replay);
+    expect(worker.sent.slice(-2)).toEqual([{ type: 'pause', paused: true }, { type: 'review' }]);
+    worker.onmessage(REVIEW);
+    expect(ui.openReplay).toHaveBeenCalledOnce();
+    expect(ui.showPause).not.toHaveBeenCalled();
+  });
+
+  test('gives back the picture and the menu that were there before', () => {
+    startMatch();
+    const scene = { robots: [], pieces: [] };
+    update({}, scene);
+    press(PAGE_KEYS.pause);
+    press(PAGE_KEYS.replay);
+    worker.onmessage(REVIEW);
+    worker.onmessage({ data: { type: 'scene', time: 4, scene: {}, status: {} } });
+    press(PAGE_KEYS.pause);
+    expect(view.push!.mock.lastCall![0]).toBe(scene);
+    expect(ui.showPause).toHaveBeenCalledTimes(2);
+    expect(sent().filter((type) => type === 'pause')).toHaveLength(1);
+    press(PAGE_KEYS.pause);
+    expect(worker.sent.at(-1)).toEqual({ type: 'pause', paused: false });
+  });
+
+  test('opens from the result and goes back there', () => {
+    startMatch();
+    update();
+    finishMatch(50);
+    actions.openReplay();
+    worker.onmessage(REVIEW);
+    // The lap round the last tree is over.
+    expect(view.letGo).toHaveBeenCalled();
+    actions.closeReplay();
+    expect(ui.returnToResult).toHaveBeenCalledOnce();
+    expect(ui.showPause).not.toHaveBeenCalled();
+    expect(sent()).not.toContain('stop');
+  });
+
+  test('has nothing to show before the match has begun', () => {
+    startMatch();
+    press(PAGE_KEYS.replay);
+    update({ elapsed: 0 });
+    press(PAGE_KEYS.replay);
+    expect(sent()).not.toContain('review');
+    expect(ui.showPause).not.toHaveBeenCalled();
+  });
+
+  test('does not open any more when the player goes on before it is there', () => {
+    startMatch();
+    update();
+    press(PAGE_KEYS.replay);
+    press(PAGE_KEYS.pause);
+    worker.onmessage(REVIEW);
+    expect(ui.openReplay).not.toHaveBeenCalled();
+  });
+
+  test('keeps the keys of the robot away from the match', () => {
+    startMatch();
+    update();
+    press(PAGE_KEYS.replay);
+    worker.onmessage(REVIEW);
+    worker.sent.length = 0;
+    for (const code of ['KeyW', 'Space', PAGE_KEYS.rescue, PAGE_KEYS.back]) press(code);
+    expect(worker.sent).toEqual([]);
+  });
+
+  test('five seconds back is asked for where it is allowed, and the display forgets them', () => {
+    startMatch();
+    update({ canRewind: false });
+    press(PAGE_KEYS.back);
+    expect(sent()).not.toContain('rewind');
+    update();
+    press(PAGE_KEYS.back);
+    expect(worker.sent.at(-1)).toEqual({ type: 'rewind' });
+    expect(ui.forgetAfter).not.toHaveBeenCalled();
+    update({ elapsed: 4, rewinds: 1 });
+    expect(ui.forgetAfter).toHaveBeenCalledWith(4);
+    // In the pause as well, and the pause stays.
+    press(PAGE_KEYS.pause);
+    actions.rewind();
+    expect(sent().at(-1)).toBe('rewind');
+    expect(ui.resumeMatch).not.toHaveBeenCalled();
+  });
 });
 
 test('the keys of the page do what the key help says', () => {

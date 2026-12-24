@@ -1,4 +1,5 @@
 /** The pause menu: what to do next on the left, the keys and the way to a tree on the right. */
+import { allowsRewind } from '../../modes';
 import type { ModeDefinition, SessionStatus } from '../../modes/types';
 import { paceOf } from '../../progress';
 import type { Settings } from '../../progress/types';
@@ -32,6 +33,8 @@ const fact = (name: string, value: string): HTMLElement =>
 
 export interface PauseScreen {
   readonly element: HTMLElement;
+  /** The match changed behind the menu: the player went back. */
+  update(status: SessionStatus): void;
   show(
     settings: Settings,
     robot: RobotDefinition,
@@ -44,6 +47,7 @@ export interface PauseScreen {
 
 export function createPause(actions: UiActions): PauseScreen {
   let settings: Settings;
+  let shownMode: ModeDefinition | null = null;
   const change = (part: Partial<Settings>): void => {
     settings = { ...settings, ...part };
     actions.changeSettings(settings);
@@ -57,7 +61,7 @@ export function createPause(actions: UiActions): PauseScreen {
 
   const resume = mainButton('Continue');
   resume.addEventListener('click', () => actions.resume());
-  const option = (act: () => void, label: string | Node, text?: Node): HTMLElement => {
+  const option = (act: () => void, label: string | Node, text?: Node): HTMLButtonElement => {
     const button = el(
       'button',
       { type: 'button', class: 'button button-row' },
@@ -67,6 +71,8 @@ export function createPause(actions: UiActions): PauseScreen {
     button.addEventListener('click', act);
     return button;
   };
+  const replay = option(() => actions.openReplay(), 'Replay', keycaps([pageKey('replay')]));
+  const rewind = option(() => actions.rewind(), '5 seconds back', keycaps([pageKey('back')]));
   const starting = document.createTextNode('');
   const finishing = document.createTextNode('');
   const ending = document.createTextNode('');
@@ -75,6 +81,7 @@ export function createPause(actions: UiActions): PauseScreen {
     'div',
     { class: 'menu' },
     resume,
+    el('div', { class: 'menu-row' }, replay, rewind),
     option(() => actions.finish(), finishing, ending),
     el(
       'div',
@@ -114,15 +121,43 @@ export function createPause(actions: UiActions): PauseScreen {
   );
   const guard = ignoreHeldKeys(element);
 
+  /** Where the match stands. */
+  function update(status: SessionStatus | null): void {
+    const drill = shownMode?.drill;
+    const own = status?.scores[status.robot.team];
+    const bot = status?.scores[otherTeam(status.robot.team)];
+    const left = status?.remaining ?? null;
+    const points = (name: string, value = 0): HTMLElement => fact(name, formatPoints(value));
+    facts.replaceChildren(
+      ...[
+        left === null ? null : el('span', {}, el('strong', {}, formatClock(left)), ' left'),
+        ...(drill
+          ? runFacts(status?.drill, drill.measure).map((args) => fact(...args))
+          : [
+              points(bot ? 'You' : 'Score', own?.total),
+              bot ? points('Bot', bot.total) : null,
+              bot && own
+                ? points('Your penalties', penaltiesOf(own))
+                : points('Penalties', own?.playPenalties),
+            ]),
+      ].filter((fact) => fact !== null),
+    );
+    const isOnRewind = document.activeElement === rewind;
+    replay.disabled = !status?.elapsed;
+    rewind.disabled = !status?.canRewind;
+    // Back at the start the button has nothing left to do, and the keyboard needs another one.
+    if (isOnRewind && rewind.disabled) resume.focus({ preventScroll: true });
+  }
+
   return {
     element,
+    update,
     show(next, robot, mode, status, isFree) {
       settings = next;
+      shownMode = mode;
       pace.set(paceOf(settings));
       quality.set(settings.quality);
       camera.set(isFree ? null : settings.camera);
-      const own = status?.scores[status.robot.team];
-      const bot = status?.scores[otherTeam(status.robot.team)];
       const left = status?.remaining ?? null;
       const against = mode?.opponent ? ` against the ${SKILL_NAMES[settings.botSkill]} bot` : '';
       playing.replaceChildren(
@@ -140,22 +175,9 @@ export function createPause(actions: UiActions): PauseScreen {
           : 'Saved in your results';
       starting.data = drill ? 'Again' : 'Start again';
       againKey.hidden = !drill;
-      const points = (name: string, value = 0): HTMLElement => fact(name, formatPoints(value));
-      facts.replaceChildren(
-        ...[
-          left === null ? null : el('span', {}, el('strong', {}, formatClock(left)), ' left'),
-          ...(drill
-            ? runFacts(status?.drill, drill.measure).map((args) => fact(...args))
-            : [
-                points(bot ? 'You' : 'Score', own?.total),
-                bot ? points('Bot', bot.total) : null,
-                bot && own
-                  ? points('Your penalties', penaltiesOf(own))
-                  : points('Penalties', own?.playPenalties),
-              ]),
-        ].filter((fact) => fact !== null),
-      );
-      keys.replaceChildren(keyOverview(robot, settings.level, drill !== undefined));
+      rewind.hidden = mode === null || !allowsRewind(mode);
+      update(status);
+      keys.replaceChildren(keyOverview(robot, settings.level, mode));
       recipe.replaceChildren(treeRecipe(robot, settings.level));
     },
     focus() {

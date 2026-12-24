@@ -9,11 +9,12 @@ import { createHome } from './screens/home';
 import { createMatch } from './screens/match';
 import { createError, createLoading } from './screens/notice';
 import { createPause } from './screens/pause';
+import { createReplay } from './screens/replay';
 import { createResult } from './screens/result';
 import './styles/index.css';
 import type { GameUi, UiActions, UiData } from './types';
 
-type ScreenName = 'home' | 'loading' | 'match' | 'pause' | 'result' | 'error';
+type ScreenName = 'home' | 'loading' | 'match' | 'pause' | 'replay' | 'result' | 'error';
 
 export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions): GameUi {
   const home = createHome(data, actions);
@@ -22,6 +23,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     (edges) => actions.coverMatch(edges),
   );
   const pause = createPause(actions);
+  const replay = createReplay(actions);
   const result = createResult(data, actions);
   const error = createError();
   const screens: Record<ScreenName, HTMLElement> = {
@@ -29,6 +31,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     loading: createLoading(),
     match: match.element,
     pause: pause.element,
+    replay: replay.element,
     result: result.element,
     error: error.element,
   };
@@ -45,7 +48,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
 
   /** Hidden screens are not displayed at all, so nothing in them can keep or take the focus. */
   const show = (name: ScreenName): void => {
-    if (current === 'match' && name !== 'pause') match.stop();
+    if (current === 'match' && name !== 'pause' && name !== 'replay') match.stop();
     current = name;
     root.dataset.screen = name;
     for (const [key, screen] of Object.entries(screens)) screen.hidden = key !== name;
@@ -82,6 +85,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     updateMatch(nextStatus, isFree) {
       status = nextStatus;
       match.update(nextStatus, isFree);
+      if (current === 'pause') pause.update(nextStatus);
     },
     showBestRun: match.setBest,
     showGap: match.setGap,
@@ -106,6 +110,18 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       if (current !== 'pause') return;
       show('match');
       match.resume();
+    },
+    openReplay(replayData) {
+      match.pause();
+      replay.open(replayData);
+      show('replay');
+      replay.focus();
+    },
+    drawReplay: replay.draw,
+    forgetAfter: match.forgetAfter,
+    returnToResult() {
+      show('result');
+      result.focusReplay();
     },
     showResult(matchResult, about) {
       result.show(matchResult, about);

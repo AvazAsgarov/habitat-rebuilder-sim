@@ -11,6 +11,7 @@ import type { RobotDefinition } from '../../robots/types';
 import type { RuleEvent } from '../../rules/types';
 import { otherTeam, type Team } from '../../spec/field';
 import { MAX_CARRIED, MAX_LOOSE } from '../../spec/rules';
+import { formatCount } from '../logic/format';
 import { pageKey } from '../logic/key-names';
 import { isOver } from '../logic/phase';
 import { spokenWords } from '../logic/spoken';
@@ -27,6 +28,7 @@ import { SKILL_NAMES } from '../parts/opponent-choice';
 import { createPenaltyList } from '../parts/penalty-list';
 import { CAMERA_NAMES } from '../parts/settings';
 import { createSoloBoard } from '../parts/solo-board';
+import { wipe } from '../parts/wipe';
 
 export interface MatchScreen {
   readonly element: HTMLElement;
@@ -37,6 +39,8 @@ export interface MatchScreen {
   setBest(best: BestRun | null): void;
   /** Seconds behind it, negative for ahead. */
   setGap(gap: number | null): void;
+  /** The player went back: nothing may speak of the lost seconds any more. */
+  forgetAfter(time: number): void;
   addEvents(events: readonly RuleEvent[]): void;
   addMoments(moments: readonly Moment[]): void;
   setSettings(settings: Settings): void;
@@ -66,6 +70,11 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   const carried = createCounter('Carrying', MAX_CARRIED, carriedLook);
   const loose = createCounter('Loose on your side', MAX_LOOSE, looseLook);
   const counters = el('div', { class: 'plate counters' }, carried.element, loose.element);
+  const rewinds = el('p', { class: 'plate rewinds', hidden: true });
+  const setRewinds = onChange((count: number) => {
+    rewinds.hidden = count === 0;
+    rewinds.textContent = formatCount(count, 'rewind');
+  });
 
   // Camera and pause
   const camera = el('strong', {});
@@ -115,7 +124,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   });
   const countdown = createCountdown();
 
-  const left = el('div', { class: 'match-left' }, counters);
+  const left = el('div', { class: 'match-left' }, counters, rewinds);
   const board = el(
     'div',
     { class: 'board' },
@@ -184,7 +193,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       countdown.start(isDuel() ? 'You are blue' : null);
       chosenCamera = settings.camera;
       setCamera(CAMERA_NAMES[chosenCamera]);
-      keyList.replaceChildren(...matchKeys(robot, settings.level, isDrill()));
+      keyList.replaceChildren(...matchKeys(robot, settings.level, mode));
     },
     update(status, isFree) {
       const { phase, remaining, robot, drill } = status;
@@ -200,12 +209,18 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       news.update(status);
       carried.set(robot.carrying);
       loose.set(robot.loose, phase === 'running' && isFinalStretch(remaining));
+      setRewinds(status.rewinds);
       countdown.update(status);
       if (drill) announce(drill.task);
       setMessage(messageOf(status));
     },
     setBest: drillBoard.setBest,
     setGap: drillBoard.setGap,
+    forgetAfter(time) {
+      news.forget();
+      penalties.forgetAfter(time);
+      wipe(element);
+    },
     addEvents(events) {
       news.addEvents(events);
       penalties.add(events);

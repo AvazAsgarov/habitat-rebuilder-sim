@@ -1,8 +1,8 @@
 /** Connects the picture, the menus, the keyboard and the physics worker. */
-import { KEYS, PAGE_KEYS } from '../control';
+import { KEYS, PAGE_KEYS, REPLAY_KEYS } from '../control';
 import type { Pace } from '../control/types';
 import { MODES, getMode } from '../modes';
-import type { ModeDefinition, SessionOptions, SessionStatus } from '../modes/types';
+import type { ModeDefinition, SessionOptions, SessionStatus, SessionUpdate } from '../modes/types';
 import {
   CAMERAS,
   PACES,
@@ -40,9 +40,10 @@ import { followPointer } from './pointer';
 import { LastTree } from './last-tree';
 import type { FromWorker, ToWorker } from './protocol';
 import { Race } from './race';
+import { ReplayRoom } from './replay-room';
 import { SpeedWatch } from './speed-watch';
 
-type Screen = 'home' | 'loading' | 'match' | 'paused' | 'result' | 'error';
+type Screen = 'home' | 'loading' | 'match' | 'paused' | 'replay' | 'result' | 'error';
 
 /** Long enough for the menu to draw what was chosen. */
 const ANSWER_MS = 60;
@@ -58,6 +59,7 @@ const isFaster = (pace: Pace, than: Pace = 'full'): boolean =>
   PACES.indexOf(pace) > PACES.indexOf(than);
 
 export class Game implements UiActions {
+  readonly replay: ReplayRoom;
   private readonly keys = new HeldKeys(KEYS);
   private readonly worker: Worker;
   private readonly view: GameView;
@@ -73,6 +75,9 @@ export class Game implements UiActions {
   private seat = 0;
   /** Only in a drill that takes the time, and with a best run to compare with. */
   private race: Race | null = null;
+  /** The match as it stands. A replay shows its past, and then it has to come back. */
+  private live: Pick<SessionUpdate, 'scene' | 'status'> | null = null;
+  private replayFrom: 'paused' | 'result' = 'paused';
   /** The worker still works on the last input. */
   private waiting = false;
   private robotTimer = 0;
@@ -80,6 +85,8 @@ export class Game implements UiActions {
   private readonly dropPicture: () => void;
   /** What the menu hides of the picture. */
   private covered: Covered | undefined;
+  /** What the match display hides of it. */
+  private matchEdges: Edges | null = null;
   private readonly speed = new SpeedWatch();
   private readonly lastTree = new LastTree();
   /** The tree beside the result; null for the robot. */
@@ -90,6 +97,7 @@ export class Game implements UiActions {
     const data = { modes: MODES, robots: ROBOTS, measured: MEASURED, version };
     this.ui = createGameUi(root, data, this);
     this.view = createGameView(canvas, this.viewOptions());
+    this.replay = new ReplayRoom(this.ui, this.view, (message) => this.send(message));
     this.withoutCard = drawsWithoutCard(canvas);
     this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
     this.worker.onmessage = (event: MessageEvent<FromWorker>) => this.receive(event.data);
@@ -146,11 +154,15 @@ export class Game implements UiActions {
   pause(): void {
     this.keys.clear();
     if (this.screen !== 'match') return;
+    this.stop();
+    this.ui.showPause(this.settings, this.view.isFree);
+  }
+
+  private stop(): void {
     this.screen = 'paused';
     this.dropPicture();
     this.send({ type: 'pause', paused: true });
     this.view.pause(true);
-    this.ui.showPause(this.settings, this.view.isFree);
   }
 
   resume(): void {
@@ -178,6 +190,32 @@ export class Game implements UiActions {
 
   rescue(): void {
     if (this.screen === 'match') this.send({ type: 'rescue' });
+  }
+
+  rewind(): void {
+    const isPlaying = this.screen === 'match' || this.screen === 'paused';
+    if (isPlaying && this.live?.status.canRewind) this.send({ type: 'rewind' });
+  }
+
+  /** It opens when the worker has answered. */
+  openReplay(): void {
+    if (this.screen !== 'match' && this.screen !== 'paused' && this.screen !== 'result') return;
+    // Before the start there is nothing to see.
+    if (!this.live?.status.elapsed) return;
+    this.keys.clear();
+    if (this.screen === 'match') this.stop();
+    this.send({ type: 'review' });
+  }
+
+  closeReplay(): void {
+    if (this.screen !== 'replay') return;
+    this.replay.close();
+    this.screen = this.replayFrom;
+    this.dropPicture();
+    if (this.matchEdges) this.view.coverMatch(this.matchEdges);
+    if (this.live) this.view.push(this.live.scene, this.live.status, performance.now());
+    if (this.screen === 'paused') this.ui.showPause(this.settings, this.view.isFree);
+    else this.ui.returnToResult();
   }
 
   changeSettings(settings: Settings): void {
@@ -218,7 +256,12 @@ export class Game implements UiActions {
   }
 
   coverMatch(edges: Edges): void {
+    this.matchEdges = edges;
     this.view.coverMatch(edges);
+  }
+
+  coverReplay(edges: Edges): void {
+    if (this.screen === 'replay') this.view.coverMatch(edges);
   }
 
   coverResult(covered: Covered): void {
@@ -256,14 +299,26 @@ export class Game implements UiActions {
     if (event.code === PAGE_KEYS.pause && !event.repeat) {
       if (this.screen === 'match') this.pause();
       else if (this.screen === 'paused') this.resume();
+      else if (this.screen === 'replay') this.closeReplay();
       return;
     }
+    if (this.screen === 'replay') return this.keyInReplay(event);
+    if (!event.repeat && event.code === PAGE_KEYS.replay) return this.openReplay();
+    if (!event.repeat && event.code === PAGE_KEYS.back) return this.rewind();
     if (this.screen !== 'match') return;
     if (this.keys.press(event.code, event.repeat)) event.preventDefault();
     else if (event.repeat) return;
     else if (event.code === PAGE_KEYS.camera) this.nextCamera();
     else if (event.code === PAGE_KEYS.rescue) this.rescue();
     else if (event.code === PAGE_KEYS.help) this.toggleKeys();
+  }
+
+  private keyInReplay(event: KeyboardEvent): void {
+    // A button that was reached with Tab answers to Space itself.
+    const isOnButton = event.target instanceof HTMLButtonElement;
+    if (event.code === REPLAY_KEYS.play && isOnButton) return;
+    if (this.replay.press(event.code, event.repeat)) event.preventDefault();
+    else if (event.code === PAGE_KEYS.camera && !event.repeat) this.nextCamera();
   }
 
   /** Until the player chooses, the keys are shown up to the end of the first whole match. */
@@ -288,7 +343,7 @@ export class Game implements UiActions {
   }
 
   /** The first press only brings back the camera that the player left by hand. */
-  private nextCamera(): void {
+  nextCamera(): void {
     this.dropPicture();
     if (this.view.letGo()) return;
     const camera = CAMERAS[(CAMERAS.indexOf(this.settings.camera) + 1) % CAMERAS.length]!;
@@ -297,7 +352,7 @@ export class Game implements UiActions {
   }
 
   private canLookAround(): boolean {
-    return this.screen === 'home' || this.screen === 'match' || this.screen === 'paused';
+    return ['home', 'match', 'paused', 'replay'].includes(this.screen);
   }
 
   private receive(message: FromWorker): void {
@@ -306,6 +361,7 @@ export class Game implements UiActions {
     if (message.type === 'ready') {
       if (this.screen !== 'loading') return;
       this.view.load(message.setup, message.options.team);
+      this.live = null;
       this.played = message.options;
       this.seat = message.setup.robots.findIndex(({ team }) => team === message.options.team);
       this.screen = 'match';
@@ -319,9 +375,13 @@ export class Game implements UiActions {
       if (!document.hasFocus()) this.pause();
       return;
     }
+    if (message.type === 'review') return this.showReplay(message);
+    if (message.type === 'scene') return this.replay.receive(message);
     if (message.type !== 'update') return;
     if (this.screen !== 'match' && this.screen !== 'paused') return;
     const { status, scene, events, moments, result } = message.update;
+    if (this.live && status.rewinds > this.live.status.rewinds) this.ui.forgetAfter(status.elapsed);
+    this.live = { scene, status };
     this.view.push(scene, status, performance.now());
     // In a drill nobody counts points. A penalty still matters.
     this.view.celebrate(
@@ -354,6 +414,18 @@ export class Game implements UiActions {
       });
     }
     if (message.isBehind && !result) this.ask();
+  }
+
+  private showReplay(review: Extract<FromWorker, { type: 'review' }>): void {
+    if (this.screen !== 'paused' && this.screen !== 'result') return;
+    this.replayFrom = this.screen;
+    this.screen = 'replay';
+    // The slow lap round the last tree ends here. A replay is seen from the chosen camera.
+    if (this.replayFrom === 'result') {
+      this.view.turn(0, 0);
+      this.view.letGo();
+    }
+    this.replay.open(review, this.played!.team, this.mode);
   }
 
   /** The best run on this course drives along, unless the robots of its version drove differently. */
@@ -395,6 +467,7 @@ export class Game implements UiActions {
   private readonly draw = (nowMs: number): void => {
     requestAnimationFrame(this.draw);
     this.ask();
+    this.replay.draw(nowMs);
     this.view.render(nowMs);
   };
 }

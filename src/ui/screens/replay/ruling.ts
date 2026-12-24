@@ -1,0 +1,49 @@
+/** The card of the referee: points, rule and one sentence why. It looks like the card in the match. */
+import type { Clip } from '../../../modes/clips';
+import { clipPoints, clipWords } from '../../logic/clip-words';
+import { el, onChange, reducedMotion } from '../../parts/dom';
+import type { ReplayData } from '../../types';
+
+export function createRuling() {
+  let data: ReplayData | null = null;
+  const element = el('div', { class: 'ruling', role: 'status' });
+
+  function cardFor(clip: Clip, { team, isDuel }: ReplayData): HTMLElement {
+    const { side, title, reason, lead } = clipWords(clip, team);
+    return el(
+      'article',
+      { class: isDuel ? `card card-${clip.team}` : 'card' },
+      el(
+        'div',
+        { class: clip.points < 0 ? 'card-points' : 'card-points is-gain' },
+        el('strong', {}, clipPoints(clip)),
+        isDuel ? el('span', {}, side === 'you' ? 'You' : 'Bot') : null,
+      ),
+      el(
+        'div',
+        { class: 'card-words' },
+        el('h3', {}, title),
+        el('p', {}, reason),
+        lead ? el('p', { class: 'card-lead' }, `${lead}.`) : null,
+      ),
+    );
+  }
+
+  const draw = onChange((clip: Clip | null) => {
+    element.replaceChildren(...(clip && data ? [cardFor(clip, data)] : []));
+    if (!clip || reducedMotion()) return;
+    element.firstElementChild!.animate(
+      [{ transform: 'translateX(calc(-100% - 2rem))' }, { transform: 'none' }],
+      { duration: 320, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+    );
+  });
+
+  return {
+    element,
+    open(next: ReplayData) {
+      data = next;
+      draw(null);
+    },
+    draw,
+  };
+}

@@ -1,7 +1,9 @@
 /** The result: who won or how many points, why, and the bill it came from. */
 import { outcomeOf } from '../../../modes';
 import type { MatchResult } from '../../../modes/types';
+import { pageKey } from '../../logic/key-names';
 import { el, ignoreHeldKeys, walkWithArrows } from '../../parts/dom';
+import { keycaps } from '../../parts/keycaps';
 import { mainButton, sheet } from '../../parts/sheet';
 import type { AboutResult, UiActions, UiData } from '../../types';
 import { drillResult } from './drill';
@@ -17,6 +19,8 @@ const BILL_ID = 'result-bill';
 export interface ResultScreen {
   readonly element: HTMLElement;
   show(result: MatchResult, about: AboutResult): void;
+  /** After a replay, which was opened with this button or its key. */
+  focusReplay(): void;
   /** The key that starts a drill again. It waits until the player could see how the run ended. */
   restartByKey(): void;
   focus(): void;
@@ -43,6 +47,9 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
     return element;
   };
   const home = button('Home', () => actions.quit());
+  const replay = button('Replay', () => actions.openReplay());
+  replay.append(keycaps([pageKey('replay')]));
+  replay.classList.add('button-with-key');
 
   // Whoever has opened the bill once wants to see it after the next match as well.
   let wantsBill = false;
@@ -96,7 +103,7 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
           'div',
           { class: 'menu' },
           again,
-          el('div', { class: 'menu-row' }, more, page.bill && billButton, home),
+          el('div', { class: 'menu-row' }, more, replay, page.bill && billButton, home),
         ),
       );
       bill.replaceChildren(...(page.bill ? [page.bill] : []));
@@ -104,6 +111,7 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
       bill.scrollTop = 0;
       main.scrollTop = 0;
     },
+    focusReplay: () => replay.focus({ preventScroll: true }),
     restartByKey() {
       if (!guard.isArmed()) actions.restart();
     },

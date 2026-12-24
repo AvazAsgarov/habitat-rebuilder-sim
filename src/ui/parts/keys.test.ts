@@ -57,7 +57,7 @@ describe.each(CASES)('$id on level $level', ({ robot, level }) => {
 
   test('the keys of the page do not drive the robot', () => {
     const page = match.lines.flatMap((line) => line.keys);
-    expect(page.sort()).toEqual(['C', 'Esc', 'H', 'L', 'Mouse', 'T']);
+    expect(page.sort()).toEqual(['Backspace', 'C', 'Esc', 'H', 'L', 'Mouse', 'T', 'V']);
     for (const action of Object.values(KEYS)) expect(page).not.toContain(keysFor(action)[0]);
   });
 });
