@@ -237,6 +237,8 @@ export function drawTower(
   { tower, under }: Chassis,
   /** Middle of each shaft; all of them lie in the tower. */
   shafts: readonly Vec3[],
+  /** Sides that get bearing plates: left is -1, right is 1. */
+  bearings: readonly (1 | -1)[] = [-1, 1],
 ): void {
   const bottom = tower.at[1] - tower.size[1] / 2;
   const top = tower.at[1] + tower.size[1] / 2;
@@ -266,7 +268,7 @@ export function drawTower(
         bolt(s, [x, y, 0.0015], 'z');
       }
     });
-    for (const at of shafts) {
+    for (const at of bearings.includes(z) ? shafts : []) {
       s.within([at[0], at[1], outside], z === 1 ? null : BACK_TO_FRONT, () => {
         s.finish(BLACK_PART).prism(roundedRect(0.024, 0.036, 0.005, 3), 0.003);
         s.finish(CHARCOAL).cylinder(0.0082, 0.0045, [0, 0, 0.0008], 'z', 18);

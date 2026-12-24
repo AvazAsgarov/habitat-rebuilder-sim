@@ -133,14 +133,19 @@ export function bracket(s: Sculpt, arm = 0.034, thickness = 0.003): void {
   }
 }
 
-/** Spur gear in the xy plane. The kit's teeth have module 0.8. */
+/** Tooth size of the kit's gears: pitch diameter divided by the number of teeth. */
+const MODULE = 0.0008;
+
+export const gearRadius = (teeth: number): number => (teeth * MODULE) / 2;
+
+/** Spur gear in the xy plane. */
 export function gear(
   s: Sculpt,
   teeth: number,
   thickness: number,
   finish: Finish = BLACK_PART,
 ): void {
-  const radius = (teeth * 0.0008) / 2;
+  const radius = gearRadius(teeth);
   const outline: [number, number][] = [];
   for (let i = 0; i < teeth; i++) {
     for (const [share, r] of [
@@ -196,20 +201,23 @@ export function shaft(s: Sculpt, length: number, at: Vec3, axis: Axis = 'z'): vo
   });
 }
 
-/** 37 mm motor with a two-stage planetary gearbox. The output looks along +z from the origin. */
-export function driveMotor(s: Sculpt): void {
-  const gearbox = 0.043;
+/**
+ * 37 mm motor with a planetary gearbox, one cartridge per stage. The output looks along +z from the
+ * origin.
+ */
+export function driveMotor(s: Sculpt, stages = 2): void {
+  const cover = 0.0115;
+  const stage = 0.015;
+  const gearbox = cover + stages * stage + 0.0015;
   const can = 0.05;
   const block = roundedRect(0.038, 0.038, 0.011, 4);
-  for (const [from, length, finish] of [
-    [0, 0.011, CHARCOAL],
-    [0.0115, 0.0145, BLACK_PART],
-    [0.0265, 0.0145, BLACK_PART],
-  ] as const) {
+  const housing = (from: number, length: number, finish: Finish): void => {
     s.finish(finish).within([0, 0, -from - length / 2], null, () => {
       s.prism(block, length, { smooth: true });
     });
-  }
+  };
+  housing(0, cover - 0.0005, CHARCOAL);
+  for (let i = 0; i < stages; i++) housing(cover + i * stage, stage - 0.0005, BLACK_PART);
   for (const [x, y] of [
     [1, 1],
     [1, -1],
@@ -384,4 +392,66 @@ export function battery(s: Sculpt): void {
     [-0.038, 0.0238, 0],
     0.004,
   );
+}
+
+/** Toothed bar along z that a small gear pushes. Its teeth look along +y; y = 0 is the pitch line. */
+export function rack(s: Sculpt, length: number, width: number, height: number): void {
+  const pitch = Math.PI * MODULE;
+  const count = Math.floor(length / pitch);
+  const outline: [number, number][] = [
+    [length / 2, -height],
+    [-length / 2, -height],
+  ];
+  for (let i = 0; i < count; i++) {
+    for (const [share, y] of [
+      [0, -0.0009],
+      [0.25, -0.0009],
+      [0.4, 0.0008],
+      [0.85, 0.0008],
+    ] as const) {
+      outline.push([(i + share - count / 2) * pitch, y]);
+    }
+  }
+  outline.push([length / 2, -0.0009]);
+  s.finish(BLACK_PART).within([0, 0, 0], fromAxisAngle([0, 1, 0], -Math.PI / 2), () => {
+    s.prism(outline, width);
+  });
+}
+
+/**
+ * Plastic block that slides on an extrusion along z through the origin. It holds the front, the top
+ * and the bottom of the extrusion; `front` is how far it reaches forward along +x.
+ */
+export function slider(s: Sculpt, length: number, front: number, at: Vec3 = [0, 0, 0]): void {
+  const [inside, outside] = [EXTRUSION / 2 + 0.0003, EXTRUSION / 2 + 0.0037];
+  const back = -EXTRUSION / 2 + 0.001;
+  s.finish(ORANGE).within(at, null, () => {
+    s.prism(
+      [
+        [back, -outside],
+        [front - 0.0015, -outside],
+        [front, -outside + 0.0015],
+        [front, outside - 0.0015],
+        [front - 0.0015, outside],
+        [back, outside],
+        [back, inside],
+        [inside, inside],
+        [inside, -inside],
+        [back, -inside],
+      ],
+      length,
+    );
+  });
+}
+
+/** Black caps on both ends of an extrusion that runs along z. */
+export function endCaps(s: Sculpt, length: number, at: Vec3): void {
+  s.finish(BLACK_PART);
+  for (const end of [-1, 1]) {
+    s.box(
+      [EXTRUSION + 0.001, EXTRUSION + 0.001, 0.003],
+      [at[0], at[1], at[2] + end * (length / 2 + 0.0005)],
+      0.001,
+    );
+  }
 }

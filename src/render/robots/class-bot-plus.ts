@@ -14,9 +14,11 @@ import { boxOf, partOf } from './colliders';
 import {
   bolt,
   coreHexMotor,
+  endCaps,
   EXTRUSION,
   extrusion,
   gear,
+  gearRadius,
   grid,
   holes,
   plate,
@@ -31,7 +33,7 @@ const FLAT = fromAxisAngle([1, 0, 0], -Math.PI / 2);
 /** Sizes of the arm drive: 45 and 125 teeth of module 0.8. */
 const SMALL_GEAR = 45;
 const LARGE_GEAR = 125;
-const GEAR_DISTANCE = ((SMALL_GEAR + LARGE_GEAR) * 0.0008) / 2;
+const GEAR_DISTANCE = gearRadius(SMALL_GEAR) + gearRadius(LARGE_GEAR);
 const GEAR_Z = 0.0235;
 
 function frame(robot: RobotDefinition, team: Team): BufferGeometry {
@@ -128,13 +130,7 @@ function claw(robot: RobotDefinition): BufferGeometry {
   const rail = bottom + HALF;
   // The rail the fingers slide on, and a fork up to the wrist shaft.
   extrusion(s, width, [0.004, rail, 0], 'z');
-  s.finish(BLACK_PART);
-  for (const z of [-1, 1])
-    s.box(
-      [EXTRUSION + 0.001, EXTRUSION + 0.001, 0.003],
-      [0.004, rail, z * (width / 2 + 0.0005)],
-      0.001,
-    );
+  endCaps(s, width, [0.004, rail, 0]);
   for (const z of [-1, 1] as const) {
     s.within([0.001, -0.004, z * 0.0145], null, () => {
       s.finish(ALUMINIUM).prism(roundedRect(0.024, 0.032, 0.006, 4), 0.0025);
