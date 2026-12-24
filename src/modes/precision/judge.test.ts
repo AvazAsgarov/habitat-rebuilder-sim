@@ -267,10 +267,21 @@ describe('the rulers under a load', () => {
   });
 
   test('a cone has more room than a block', () => {
-    const { status } = judged([withBlock(), 1], [carried(withBlock(), 5), 0.1]);
+    const blocks = withBlock().block(4).on(3);
+    const { status } = judged([blocks, 1], [carried(blocks, 5), 0.1]);
     expect(rulers(status.marks)[1]!.mm).toBeGreaterThan(
       toWall(0) + 1000 * (BLOCK.radius - CONE.radius),
     );
+  });
+
+  test('a cone that comes too early gets no rulers, and the task names what comes first', () => {
+    const one = judged([withBlock(), 1], [carried(withBlock(), 5), 0.1]).status;
+    expect(one.task).toBe('Not yet. A second block comes first.');
+    const none = judged([carried(start(), 5), 0.1]).status;
+    expect(none.task).toBe('Not yet. Two blocks come first.');
+    expect(rulers(none.marks)).toEqual([]);
+    // Only the room of the block that stands there already.
+    expect(rulers(one.marks).map(({ mm }) => mm)).toEqual([expect.closeTo(toWall(0), 1)]);
   });
 
   test('there are none while the load is somewhere else', () => {
