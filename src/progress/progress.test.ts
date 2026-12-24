@@ -3,6 +3,7 @@ import {
   DEFAULT_SETTINGS,
   bestResult,
   clearResults,
+  isSaved,
   loadResults,
   loadSettings,
   saveResult,
@@ -54,12 +55,25 @@ describe('settings', () => {
     treeValue: 90,
     camera: 'claw',
     quality: 'fast',
+    modeId: 'solo-match',
   } as const;
 
   test('are kept', () => {
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS);
     saveSettings(mine);
     expect(loadSettings()).toEqual(mine);
+  });
+
+  test('a change keeps what another tab has changed meanwhile', () => {
+    const here = loadSettings();
+    saveSettings({ ...here, robotId: 'roller-tube', level: 'hard' }, here);
+    saveSettings({ ...here, pieceLook: 'white' }, here);
+    expect(loadSettings()).toEqual({
+      ...DEFAULT_SETTINGS,
+      robotId: 'roller-tube',
+      level: 'hard',
+      pieceLook: 'white',
+    });
   });
 
   test('damaged storage gives the defaults', () => {
@@ -83,9 +97,10 @@ describe('settings', () => {
       data.camera = 'moon';
       data.robotId = 'a robot that was removed';
       data.treeValue = '90';
+      data.modeId = 7;
     });
-    const { camera, robotId, treeValue } = DEFAULT_SETTINGS;
-    expect(loadSettings()).toEqual({ ...mine, camera, robotId, treeValue });
+    const { camera, robotId, treeValue, modeId } = DEFAULT_SETTINGS;
+    expect(loadSettings()).toEqual({ ...mine, camera, robotId, treeValue, modeId });
   });
 });
 
@@ -117,6 +132,42 @@ describe('results', () => {
     expect(results.at(-1)!.total).toBe(5);
   });
 
+  test('a record stays, however many matches follow', () => {
+    saveResult(match(900));
+    saveResult(match(800, { treeValue: 90 }));
+    saveResult(match(700, { robotId: 'tree-lifter' }));
+    saveResult(match(600, { modeId: 'free-practice' }));
+    saveResult(match(-90, { modeId: 'free-practice', robotId: 'tree-lifter' }));
+    for (let total = 0; total < 300; total++) saveResult(match(total));
+    const results = loadResults();
+    expect(results).toHaveLength(200);
+    expect(results.slice(-5).map((result) => result.total)).toEqual([-90, 600, 700, 800, 900]);
+    expect(results.slice(0, 2).map((result) => result.total)).toEqual([299, 298]);
+    // An old record makes room as soon as it is beaten.
+    expect(saveResult(match(901)).map((result) => result.total)).not.toContain(900);
+  });
+
+  test('a record on Hard outlives a better one on Easy', () => {
+    saveResult(match(440, { level: 'hard' }));
+    saveResult(match(450));
+    for (let total = 0; total < 300; total++) saveResult(match(total, { level: 'medium' }));
+    const results = loadResults();
+    expect(results).toHaveLength(200);
+    expect(results.slice(-2)).toMatchObject([
+      { total: 450, level: 'easy' },
+      { total: 440, level: 'hard' },
+    ]);
+    expect(bestResult(results, results[0]!)).toMatchObject({ total: 450, level: 'easy' });
+  });
+
+  test('says whether the browser really keeps a result', () => {
+    expect(isSaved(saveResult(match(10))[0]!)).toBe(true);
+    storage.setItem = () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+    expect(isSaved(saveResult(match(20), new Date('2027-01-02T10:00:00Z'))[0]!)).toBe(false);
+  });
+
   test('damaged entries are left out, the rest survives', () => {
     saveResult(match(10));
     saveResult(match(20));
@@ -138,17 +189,27 @@ describe('results', () => {
     expect(loadSettings().level).toBe('hard');
   });
 
-  test('the best result compares only matches of the same mode and tree value', () => {
+  test('the best result compares only matches of the same mode, robot and tree value', () => {
     saveResult(match(100));
     saveResult(match(300, { treeValue: 90 }));
     saveResult(match(400, { modeId: 'free-practice' }));
+    saveResult(match(500, { robotId: 'tree-lifter' }));
     saveResult(match(250));
     saveResult(match(-50));
     const results = loadResults();
-    expect(bestResult(results, 'solo-match', 140)!.total).toBe(250);
-    expect(bestResult(results, 'solo-match', 90)!.total).toBe(300);
-    expect(bestResult(results, 'other', 140)).toBeNull();
-    expect(bestResult([], 'solo-match', 140)).toBeNull();
+    const best = (modeId: string, robotId: string, treeValue: 90 | 140) =>
+      bestResult(results, { modeId, robotId, treeValue })?.total;
+    expect(best('solo-match', 'class-bot-plus', 140)).toBe(250);
+    expect(best('solo-match', 'class-bot-plus', 90)).toBe(300);
+    expect(best('solo-match', 'tree-lifter', 140)).toBe(500);
+    expect(best('free-practice', 'tree-lifter', 140)).toBeUndefined();
+    expect(best('other', 'class-bot-plus', 140)).toBeUndefined();
+    expect(bestResult([], results[0]!)).toBeNull();
+  });
+
+  test('results of a robot that no longer exists are still there', () => {
+    saveResult(match(70, { robotId: 'a robot that was removed' }));
+    expect(loadResults().map((result) => result.total)).toEqual([70]);
   });
 });
 

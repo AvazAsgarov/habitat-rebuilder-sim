@@ -24,3 +24,12 @@ export const KEYS: Readonly<Record<string, Action>> = {
   KeyR: 'tool-up',
   KeyF: 'tool-down',
 };
+
+/** Keys for the page around the match. They never reach the robot. */
+export const PAGE_KEYS = {
+  camera: 'KeyC',
+  rescue: 'KeyT',
+  penalties: 'KeyL',
+  help: 'KeyH',
+  pause: 'Escape',
+} as const;

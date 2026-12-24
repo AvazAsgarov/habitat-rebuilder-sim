@@ -1,14 +1,14 @@
 /** The questions behind `Settings`, shared by the home screen and the pause menu. */
 import type { CameraMode, PieceLook, Quality, Settings } from '../../progress/types';
 import type { AssistLevel } from '../../control/types';
+import type { RobotDefinition } from '../../robots/types';
 import type { TreeValue } from '../../spec/rules';
+import { inWords, keyFor } from '../logic/key-names';
+import { LEVEL_NAMES } from '../logic/names';
 import { choice, type Choice } from './choice';
+import { keyHelp } from './keys';
 
-export const LEVEL_NAMES: Record<AssistLevel, string> = {
-  easy: 'Easy',
-  medium: 'Medium',
-  hard: 'Hard',
-};
+export { LEVEL_NAMES };
 
 export const CAMERA_NAMES: Record<CameraMode, string> = {
   driver: 'Driver',
@@ -19,29 +19,50 @@ export const CAMERA_NAMES: Record<CameraMode, string> = {
 
 type Change = (change: Partial<Settings>) => void;
 
-export const levelChoice = (screen: string, change: Change): Choice<AssistLevel> =>
-  choice({
+/** The first words a beginner reads about the ring and the number keys. */
+const GUIDE = `A ring shows where the hand comes down. Keys ${keyFor('pose:pickup-block')} to ${keyFor('pose:place-cone')} find the right height.`;
+
+export interface LevelChoice {
+  readonly element: HTMLElement;
+  /** What the hard level asks for depends on the robot. */
+  show(level: AssistLevel, robot: RobotDefinition): void;
+}
+
+export function levelChoice(screen: string, change: Change): LevelChoice {
+  let handKeys = '';
+  const levels = choice<AssistLevel>({
     name: `${screen}-level`,
     title: 'Help',
     options: [
       {
         value: 'easy',
         label: LEVEL_NAMES.easy,
-        note: 'The robot helps you drive straight. Keys 1 to 6 move the arm for you.',
+        note: `Helps you drive straight. ${GUIDE}`,
       },
       {
         value: 'medium',
         label: LEVEL_NAMES.medium,
-        note: 'You steer alone. Keys 1 to 6 move the arm for you.',
+        note: `You steer alone. ${GUIDE}`,
       },
       {
         value: 'hard',
         label: LEVEL_NAMES.hard,
-        note: 'You steer alone and move the arm by hand with E, Q, R and F.',
+        note: () =>
+          `You steer alone, without the ring, and find every height by hand with ${handKeys}.`,
       },
     ],
     onChoose: (level) => change({ level }),
   });
+  return {
+    element: levels.element,
+    show(level, robot) {
+      handKeys = inWords(
+        keyHelp(robot, 'hard').arm.flatMap((group) => group.lines.flatMap((line) => line.keys)),
+      );
+      levels.set(level);
+    },
+  };
+}
 
 export const qualityChoice = (screen: string, change: Change): Choice<Quality> =>
   choice({

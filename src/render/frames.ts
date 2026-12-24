@@ -43,6 +43,14 @@ export class FrameBlender {
     this.lastNow = NaN;
   }
 
+  /** Shows exactly this frame, for a scene that is worked out anew for every picture. */
+  set(frame: SceneFrame): void {
+    const bodies = [frame.pieces, ...frame.robots];
+    if (this.shown.length === bodies.length && same(this.shown, bodies)) return;
+    this.reset();
+    this.push(frame, 0);
+  }
+
   get ready(): boolean {
     return this.shown.length > 0;
   }

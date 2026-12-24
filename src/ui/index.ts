@@ -1,6 +1,9 @@
 /** Menus and match display: shows one screen at a time over the canvas. */
+import { PAGE_KEYS } from '../control';
 import type { ModeDefinition, SessionStatus } from '../modes/types';
+import type { Settings } from '../progress/types';
 import type { ViewStats } from '../render/types';
+import type { RobotDefinition } from '../robots/types';
 import { createHome } from './screens/home';
 import { createMatch } from './screens/match';
 import { createError, createLoading } from './screens/notice';
@@ -15,7 +18,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
   const home = createHome(data, actions);
   const match = createMatch(() => actions.pause());
   const pause = createPause(actions);
-  const result = createResult(data.modes, actions);
+  const result = createResult(data, actions);
   const error = createError();
   const screens: Record<ScreenName, HTMLElement> = {
     home: home.element,
@@ -33,6 +36,9 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
   let status: SessionStatus | null = null;
   let stats: ViewStats | null = null;
 
+  const robotOf = ({ robotId }: Settings): RobotDefinition =>
+    data.robots.find((robot) => robot.id === robotId) ?? data.robots[0]!;
+
   /** Hidden screens are not displayed at all, so nothing in them can keep or take the focus. */
   const show = (name: ScreenName): void => {
     if (current === 'match' && name !== 'pause') match.stop();
@@ -42,20 +48,19 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   };
 
-  // H and L belong to the display itself, so it listens to them on its own.
+  // These two belong to the display itself, so it listens to them on its own.
   window.addEventListener('keydown', (event) => {
     if (current !== 'match' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) {
       return;
     }
-    if (event.code === 'KeyH') match.toggleKeys();
-    if (event.code === 'KeyL') match.toggleLog();
+    if (event.code === PAGE_KEYS.help) match.toggleKeys();
+    if (event.code === PAGE_KEYS.penalties) match.toggleLog();
   });
 
   return {
     showHome(settings, results) {
-      const arriving = current !== 'home';
-      home.show(settings, results, arriving);
-      if (!arriving) return;
+      home.show(settings, results);
+      if (current === 'home') return;
       show('home');
       home.focus();
     },
@@ -65,7 +70,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     showMatch(nextMode, settings) {
       mode = nextMode;
       status = null;
-      match.start(mode, settings);
+      match.start(mode, robotOf(settings), settings);
       show('match');
     },
     updateMatch(nextStatus, nextStats) {
@@ -82,7 +87,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     showPause(settings) {
       if (current === 'pause') return;
       match.pause();
-      pause.show(settings, mode, status, stats);
+      pause.show(settings, robotOf(settings), mode, status, stats);
       show('pause');
       pause.focus();
     },
@@ -91,8 +96,8 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       show('match');
       match.resume();
     },
-    showResult(matchResult, best) {
-      result.show(matchResult, best);
+    showResult(matchResult, best, saved) {
+      result.show(matchResult, best, saved);
       show('result');
       result.focus();
     },
