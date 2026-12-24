@@ -42,8 +42,8 @@ describe('what becomes a clip', () => {
     const clips = clipsOf([block(10), tree(20), moment(30), fall(40)], WHOLE);
     expect(brief(clips)).toEqual([
       ['tree', 'S-TREE', 20],
-      ['fall', 'S-TREE', 40],
       ['penalty', 'P-HIT', 30],
+      ['fall', 'S-TREE', 40],
     ]);
   });
 
@@ -117,6 +117,11 @@ describe('a new leader', () => {
 });
 
 describe('order and length', () => {
+  test('a few clips follow the clock', () => {
+    const clips = clipsOf([loose(10), tree(50), moment(90)], WHOLE);
+    expect(clips.map(({ time }) => time)).toEqual([10, 50, 90]);
+  });
+
   test('the three that moved the score most come first, then the others in time', () => {
     const wall: Partial<Moment> = { rule: 'P-CROSS', points: -50 };
     const all = [
