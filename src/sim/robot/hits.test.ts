@@ -26,6 +26,8 @@ function hit(hits: HitCounter, push: Push, steps = 1): void {
 const quiet = (hits: HitCounter, seconds: number): void => {
   for (let i = 0; i < Math.round(seconds * RATE); i++) hits.step(NO_PUSH);
 };
+/** Long enough that the next push is a new hit. */
+const calmDown = (hits: HitCounter): void => quiet(hits, rest + 0.1);
 
 describe('the drive base', () => {
   test('a push below the first limit is nothing', () => {
@@ -42,7 +44,7 @@ describe('the drive base', () => {
 
   test('a push from below, like a landing on the wheels, does not count', () => {
     const hits = counter();
-    hit(hits, pushed('drivetrain', [0, 3, 0]));
+    hit(hits, pushed('drivetrain', [0, 2 * drivetrain.harm, 0]));
     expect(hits.damage.hardHits).toBe(0);
   });
 
@@ -67,7 +69,7 @@ describe('the hand', () => {
     const hits = counter();
     hit(hits, pushed('mechanism', [-mechanism.hard - 0.01, 0, 0]));
     expect(hits.damage).toMatchObject({ hardHits: 1, broken: [] });
-    quiet(hits, rest + 0.1);
+    calmDown(hits);
     hit(hits, pushed('mechanism', [0, mechanism.harm + 0.01, 0]));
     expect(hits.damage).toMatchObject({ hardHits: 2, broken: ['hand'], worn: ['hand'] });
   });
@@ -95,7 +97,7 @@ describe('time', () => {
     quiet(hits, rest / 2);
     hit(hits, hard);
     expect(hits.damage.hardHits).toBe(1);
-    quiet(hits, rest + 0.1);
+    calmDown(hits);
     hit(hits, hard);
     expect(hits.damage.hardHits).toBe(2);
   });
@@ -116,7 +118,7 @@ describe('time', () => {
     hit(hits, right!);
     hit(hits, right!);
     expect(hits.damage).toMatchObject({ hardHits: 1, broken: ['left-chain'] });
-    quiet(hits, rest + 0.1);
+    calmDown(hits);
     hit(hits, right!, 2);
     hit(hits, left!, 2);
     expect(hits.damage).toMatchObject({ hardHits: 2, broken: ['left-chain', 'right-chain'] });
@@ -150,7 +152,7 @@ describe('repair', () => {
     const hits = counter();
     for (let i = 0; i < 2; i++) {
       hit(hits, blow);
-      quiet(hits, rest + 0.1);
+      calmDown(hits);
     }
     expect(hits.damage).toMatchObject({ hardHits: 2, worn: ['left-chain'] });
     hits.repair();
@@ -162,13 +164,13 @@ describe('repair', () => {
     const hits = counter();
     hit(hits, pushed('drivetrain', [-drivetrain.hard - 0.01, 0, 0], 1));
     const saved = hits.save();
-    const rest = pushed('drivetrain', [-drivetrain.harm + drivetrain.hard, 0, 0], 1);
-    hit(hits, rest);
+    const more = pushed('drivetrain', [-drivetrain.harm + drivetrain.hard, 0, 0], 1);
+    hit(hits, more);
     const first = hits.damage;
-    quiet(hits, rest + 0.1);
+    calmDown(hits);
     hits.load(saved);
     expect(hits.damage.broken).toEqual([]);
-    hit(hits, rest);
+    hit(hits, more);
     expect(hits.damage).toEqual(first);
   });
 });

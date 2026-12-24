@@ -5,8 +5,8 @@ import type { PoseName } from '../robots/types';
 import { add, headingOf } from '../shared/math';
 import { BUMPER, FIELD_SIZE, type StartPose } from '../spec/field';
 import { HIT } from '../spec/strength';
-import { collect, loadAhead, Pilot, run } from './testing';
-import type { Damage, RobotStart, WorldSetup } from './types';
+import { collect, loadAhead, Pilot, touches } from './testing';
+import { IDLE, type Damage, type RobotStart, type WorldSetup } from './types';
 import { PhysicsWorld } from './world';
 
 const CALM = 0.6;
@@ -161,33 +161,32 @@ test('without both chains it stays where it is', async () => {
   expect(Math.abs(pilot.robot.position[0])).toBeLessThan(0.01);
 });
 
-const drive = (forward: number) =>
-  ({ forward, turn: 0, pose: null, jog: {}, grip: false }) as const;
-
-test('both robots break when they meet back to back at full speed', async () => {
+/** Class Bot Plus and Tree Lifter, 2 m apart, drive back to back into each other. */
+async function meetBackwards(power: number, before: (world: PhysicsWorld) => void = () => {}) {
   const world = await make([
     { team: 'blue', robotId: ROBOTS[0]!.id, pose: { x: -1, z: 1, heading: Math.PI } },
     { team: 'red', robotId: ROBOTS[1]!.id, pose: { x: 1, z: 1, heading: 0 } },
   ]);
-  for (let i = 0; i < 2 * world.rate; i++) world.step({ blue: drive(-FULL), red: drive(-FULL) });
-  for (const index of [0, 1]) expect(damageOf(world, index).broken).not.toEqual([]);
+  before(world);
+  const command = { ...IDLE, forward: -power };
+  let hasMet = false;
+  for (let i = 0; i < 3 * world.rate; i++) {
+    world.step({ blue: command, red: command });
+    hasMet ||= touches(world, 'robot:blue:drivetrain', 'robot:red:drivetrain');
+  }
+  return { blue: damageOf(world, 0), red: damageOf(world, 1), hasMet };
+}
+
+test('both robots break when they meet back to back at full speed', async () => {
+  const { blue, red } = await meetBackwards(FULL);
+  expect(blue.broken).toHaveLength(1);
+  expect(red.broken).toHaveLength(1);
 });
 
-test('a robot in the hands of its team takes no harm', async () => {
-  const ram = async (isRescued: boolean): Promise<Damage> => {
-    const world = await make([
-      { team: 'blue', robotId: ROBOTS[1]!.id, pose: { x: -1.2, z: 1, heading: 0 } },
-      { team: 'red', robotId: ROBOTS[0]!.id, pose: { x: 0.6, z: 1, heading: Math.PI } },
-    ]);
-    const carry = { ...drive(0), pose: 'carry' } as const;
-    world.step({ blue: carry, red: carry });
-    run(world, 1.2);
-    if (isRescued) world.rescue('blue');
-    for (let i = 0; i < 2 * world.rate; i++) world.step({ red: drive(FULL) });
-    return damageOf(world);
-  };
-  expect((await ram(false)).hardHits).toBeGreaterThan(0);
-  expect((await ram(true)).hardHits).toBe(0);
+test('the same crash does nothing to a robot in the hands of its team', async () => {
+  const { blue, hasMet } = await meetBackwards(FULL, (world) => world.rescue('blue'));
+  expect(hasMet).toBe(true);
+  expect(blue).toMatchObject({ hardHits: 0, broken: [] });
 });
 
 test('the setting changes nothing until something breaks', async () => {
@@ -246,6 +245,7 @@ test.each(ROBOTS)('$name crosses the bumper with its load far from a warning', a
   });
   collect(pilot, robot);
   const loaded = world.save();
+  let overall = 0;
   for (const [way, power, slant] of crossings) {
     const how = `${way === 1 ? 'front' : 'back'} first, power ${power}, slant ${slant}`;
     world.restore(loaded);
@@ -258,8 +258,11 @@ test.each(ROBOTS)('$name crosses the bumper with its load far from a warning', a
     expect(pilot.robot.position[2], how).toBeLessThan(BUMPER.centerZ - 0.5);
     // Measured: up to 0.76. Students cross about 30 times in a match.
     expect(hardest, how).toBeLessThan(0.85);
+    overall = Math.max(overall, hardest);
     expect(damageOf(world), how).toMatchObject({ hardHits: 0, broken: [] });
   }
+  // The bumper was really felt.
+  expect(overall).toBeGreaterThan(0.4);
 });
 const crossings = ([1, -1] as const).flatMap((way) =>
   ([CALM, FULL] as const).flatMap((power) =>
