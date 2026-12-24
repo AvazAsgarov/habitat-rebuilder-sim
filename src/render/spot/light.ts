@@ -14,6 +14,7 @@ import {
   LinearSRGBColorSpace,
   Matrix4,
   Mesh,
+  OneFactor,
   OneMinusSrcAlphaFactor,
   PlaneGeometry,
   Scene,
@@ -24,6 +25,7 @@ import {
   WebGLRenderTarget,
   type PerspectiveCamera,
   type WebGLRenderer,
+  ZeroFactor,
 } from 'three';
 import { clamp, type Vec3 } from '../../shared/math';
 import { Screen } from '../effects/screen';
@@ -82,6 +84,9 @@ export class SpotLight {
         blendEquation: AddEquation,
         blendSrc: SrcAlphaFactor,
         blendDst: OneMinusSrcAlphaFactor,
+        // The canvas stays solid, or the page behind it would shine through.
+        blendSrcAlpha: ZeroFactor,
+        blendDstAlpha: OneFactor,
       }),
     );
     this.veil.renderOrder = ORDER.veil;
