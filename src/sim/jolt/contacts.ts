@@ -29,6 +29,7 @@ const PAIR_BASE = 1024;
 export interface SavedContacts {
   readonly touching: ReadonlySet<number>;
   readonly near: ReadonlySet<number>;
+  readonly pressed: ReadonlySet<number>;
 }
 
 export class ContactWatcher {
@@ -36,12 +37,16 @@ export class ContactWatcher {
   private touching = new Set<number>();
   /** These and all others that came within a few millimetres. */
   private near = new Set<number>();
+  /** Pieces that an arm or a claw pressed down in this step and in the one before, by their index. */
+  private pressed = new Set<number>();
+  private pressedBefore: ReadonlySet<number> = new Set();
   /**
    * Pieces that lay on something fixed in the last step, and those at the arm or claw of each robot.
    * A clamped piece trembles and lets go for single steps, so for those being near is enough.
    */
   private onFloor: ReadonlySet<SimBody> = new Set();
   private inClaw: ReadonlyMap<Layer, ReadonlySet<SimBody>> = new Map();
+  private dt = 0;
   private readonly listener: Jolt.ContactListenerJS;
   private readonly byPointer = new Map<number, SimBody>();
   private readonly frictions = new Map<string, Friction>();
@@ -65,8 +70,9 @@ export class ContactWatcher {
     this.listener = listener;
   }
 
-  /** Forgets the last step's contacts; call it right before the next step. */
-  begin(): void {
+  /** Forgets the last step's contacts; call it right before the next step of `dt` seconds. */
+  begin(dt: number): void {
+    this.dt = dt;
     this.onFloor = this.piecesOn(({ moves }) => !moves, this.touching);
     const before = this.clawPieces();
     this.inClaw = new Map(
@@ -81,7 +87,8 @@ export class ContactWatcher {
       this.engine.solveExactly(piece, true);
       this.engine.refreshContacts(piece);
     }
-    this.load({ touching: new Set(), near: new Set() });
+    this.pressedBefore = this.pressed;
+    this.load({ touching: new Set(), near: new Set(), pressed: new Set() });
   }
 
   private clawPieces(): ReadonlySet<SimBody> {
@@ -89,12 +96,17 @@ export class ContactWatcher {
   }
 
   save(): SavedContacts {
-    return { touching: new Set(this.touching), near: new Set(this.near) };
+    return {
+      touching: new Set(this.touching),
+      near: new Set(this.near),
+      pressed: new Set(this.pressed),
+    };
   }
 
-  load({ touching, near }: SavedContacts): void {
+  load({ touching, near, pressed }: SavedContacts): void {
     this.touching = new Set(touching);
     this.near = new Set(near);
+    this.pressed = new Set(pressed);
     for (const body of this.engine.bodies) body.isTouched = false;
     for (const pair of this.pairs()) for (const body of pair) body.isTouched = true;
   }
@@ -151,7 +163,7 @@ export class ContactWatcher {
       return;
     }
     this.near.add(pair);
-    if (touches(manifold)) {
+    if (touches(a, b, manifold, this.dt)) {
       this.touching.add(pair);
       a.isTouched = true;
       b.isTouched = true;
@@ -200,13 +212,20 @@ export class ContactWatcher {
    * Foam under a robot needs that, or the robot would sink through it. But a piece with a changed mass
    * takes in less of a push than the robot gets back. Against the floor that does not matter. A piece
    * between two parts of a robot would drive that robot across the field, so there it keeps its mass.
+   * If a claw presses a piece down and also closes around it, the piece counts the same for the whole
+   * claw. With 0.25 kg above and 2 g at the sides, the arm once jumped up at 4 m/s. Rollers have to
+   * pull the piece up, and so heavy a piece would not move.
    *
    * Nothing sinks into the floor from a level push, so there a piece counts less and brakes the robot
    * less. Squeezed from two opposite sides it counts the same on both, whatever their direction.
    */
   private lightness(body: SimBody, other: SimBody, above: number): number {
     if (!isPiece(body) || other.pressedMass === undefined) return 1;
-    const isPressed = above > PRESSING_DOWN && this.onFloor.has(body);
+    const isUnder = above > PRESSING_DOWN;
+    const holds = isMechanism(other) && !other.rolls;
+    if (isUnder && holds) this.pressed.add(body.index);
+    const isHeldDown = holds && this.pressedBefore.has(body.index);
+    const isPressed = (isUnder || isHeldDown) && this.onFloor.has(body);
     const isLoose = !isMechanism(other) && !this.inClaw.get(other.layer)?.has(body);
     if (!isPressed && !isLoose) return 1;
     const share = isPressed ? 1 : SIDEWAYS + (1 - SIDEWAYS) * Math.abs(above);
@@ -224,14 +243,18 @@ export class ContactWatcher {
 /**
  * The engine's own depth may be measured to edges it rounds off, up to a millimetre inside the
  * real ones, so what looks like a gap is measured again between the points on both surfaces.
+ *
+ * Two bodies that close their gap within this step touch as well. The engine stops them in this
+ * step, and after a short hit they may be apart again before the next one looks.
  */
-function touches(manifold: Jolt.ContactManifold): boolean {
+function touches(a: SimBody, b: SimBody, manifold: Jolt.ContactManifold, dt: number): boolean {
   if (manifold.mPenetrationDepth > -TOUCHING_GAP) return true;
   const normal = readVector(manifold.mWorldSpaceNormal);
   for (let i = manifold.mRelativeContactPointsOn1.size() - 1; i >= 0; i--) {
     const on1 = readVector(manifold.GetWorldSpaceContactPointOn1(i));
     const on2 = readVector(manifold.GetWorldSpaceContactPointOn2(i));
-    if (dot(sub(on2, on1), normal) < TOUCHING_GAP) return true;
+    const closing = dot(sub(a.velocityAt(on1), b.velocityAt(on2)), normal);
+    if (dot(sub(on2, on1), normal) < Math.max(TOUCHING_GAP, closing * dt)) return true;
   }
   return false;
 }

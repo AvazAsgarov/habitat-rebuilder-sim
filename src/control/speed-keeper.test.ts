@@ -3,9 +3,10 @@ import { expect, test } from 'vitest';
 import { ROBOTS } from '../robots';
 import type { RobotDefinition } from '../robots/types';
 import { createWorld } from '../sim';
-import { headingOf } from '../shared/math';
+import { headingOf, rotate } from '../shared/math';
 import type { RobotCommand, RobotState } from '../sim/types';
 import { BUMPER } from '../spec/field';
+import { degrees } from '../spec/units';
 import { ArmDriver } from './index';
 import type { Action, Pace } from './types';
 
@@ -87,6 +88,66 @@ test.each(astride)('$name turns off the bumper at $pace pace, $slant', async (op
   for (; !isStraight() && seconds < 4; seconds += 1 / world.rate) step('left');
   world.dispose();
   expect(seconds).toBeLessThan(3.5);
+});
+
+test.each(ROBOTS)('$name does not strain against a wall in slow mode', async (robot) => {
+  const world = await createWorld({
+    pieces: [],
+    robots: [{ team: 'blue', robotId: robot.id, pose: { x: 0, z: 1.35, heading: -Math.PI / 2 } }],
+  });
+  const driver = new ArmDriver(robot, 'medium', 'calm');
+  const held = new Set<Action>(['forward', 'slow']);
+  const orders: number[] = [];
+  let upright = 1;
+  for (let i = 0; i < 3 * world.rate; i++) {
+    const state = world.observe().robots[0]!;
+    upright = Math.min(upright, rotate(state.rotation, [0, 1, 0])[1]);
+    const blue = driver.update({ held, pressed: new Set() }, state, 1 / world.rate);
+    world.step({ blue });
+    orders.push(blue.forward);
+  }
+  world.dispose();
+  expect(Math.max(...orders)).toBeLessThanOrEqual(0.55);
+  expect(orders.at(-1)).toBeCloseTo(0.2, 5);
+  expect(upright).toBeGreaterThan(Math.cos(degrees(5)));
+});
+
+test('slow mode does not push a parked robot across the field', async () => {
+  const [x, z] = [-0.9, 0.9];
+  const world = await createWorld({
+    pieces: [],
+    robots: [
+      { team: 'blue', robotId: ROBOTS[0]!.id, pose: { x, z, heading: 0 } },
+      { team: 'red', robotId: ROBOTS[0]!.id, pose: { x: x + 0.75, z, heading: Math.PI / 2 } },
+    ],
+  });
+  const driver = new ArmDriver(ROBOTS[0]!, 'medium', 'calm');
+  const input = { held: new Set<Action>(['forward', 'slow']), pressed: new Set<Action>() };
+  for (let i = 0; i < 4 * world.rate; i++) {
+    world.step({ blue: driver.update(input, world.observe().robots[0]!, 1 / world.rate) });
+  }
+  const pushed = world.observe().robots[1]!.position[0] - (x + 0.75);
+  world.dispose();
+  expect(pushed).toBeLessThan(0.3);
+});
+
+test.each([
+  { name: 'slow mode', keys: ['forward', 'slow'], most: 0.33 },
+  { name: 'calm pace', keys: ['forward'], most: 0.95 },
+] as const)('$name: after a rescue the robot starts as softly as ever', async ({ keys, most }) => {
+  const { world, state, step } = await atTheBumper(ROBOTS[0]!, 0, false, 1, 'calm');
+  for (let i = 0; i < 0.2 * world.rate; i++) step(...keys);
+  world.rescue('blue');
+  step(...keys);
+  while (state().rescueIn !== null) expect(step(...keys).forward).toBe(0);
+  let fastest = 0;
+  for (let i = 0; i < 0.8 * world.rate; i++) {
+    step(...keys);
+    fastest = Math.max(fastest, Math.hypot(...state().velocity));
+  }
+  world.dispose();
+  expect(fastest).toBeGreaterThan(most / 2);
+  expect(fastest).toBeLessThan(most);
 });
 
 test('on the flat mat the keys give the same power as without it', async () => {

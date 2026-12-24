@@ -92,9 +92,10 @@ const result = (total: number): MatchResult => ({
   modeId: 'solo-match',
   robotId: first,
   level: 'easy',
+  pace: 'calm',
   treeValue: 140,
   seconds: 180,
-  score: { total, earned: total, endPenalties: 0, playPenalties: 0, trees: 0 } as never,
+  score: { total, earned: total, endPenalties: 0, playPenalties: 0, trees: 0, items: [] } as never,
   log: [],
 });
 function finishMatch(total: number): void {
@@ -119,6 +120,18 @@ test('a change of something else does not build the robot again', () => {
   choose({ pieceLook: 'white', modeId: 'solo-match' });
   vi.runAllTimers();
   expect(shownRobots()).toEqual([first]);
+});
+
+test('a match starts at the speed of its level, or at the one that the player chose', () => {
+  const startedWith = (): unknown => {
+    actions.start('free-practice');
+    return worker.sent.at(-1);
+  };
+  expect(startedWith()).toMatchObject({ options: { level: 'easy', pace: 'calm' } });
+  choose({ pace: 'full' });
+  choose({ level: 'medium' });
+  choose({ level: 'easy' });
+  expect(startedWith()).toMatchObject({ options: { level: 'easy', pace: 'full' } });
 });
 
 test('the picture hears what the menu hides, once per change', () => {
@@ -177,6 +190,48 @@ test('a slow picture brings one line of help, and none in the pause menu', () =>
   actions.pause();
   play();
   expect(ui.showSpeedHelp!.mock.lastCall).toEqual([null]);
+});
+
+test('a match that runs late brings the same one line as a slow picture', () => {
+  startMatch();
+  const update = { status: { remaining: null }, scene: {}, events: [], moments: [], result: null };
+  for (let second = 0; second < 9; second++) {
+    expect(ui.showSpeedHelp!.mock.lastCall).toEqual([null]);
+    worker.onmessage({ data: { type: 'update', update, isSlow: true } });
+    vi.advanceTimersByTime(1000);
+  }
+  expect(ui.showSpeedHelp!.mock.lastCall).toEqual(['slow']);
+});
+
+test('the keys stand below the first match and make room after it', () => {
+  finishMatch(120);
+  expect(ui.showKeys!.mock.lastCall).toEqual([true]);
+  startMatch();
+  expect(ui.showKeys!.mock.lastCall).toEqual([false]);
+});
+
+test('whoever shows or hides the keys finds them like that in every later match', () => {
+  startMatch();
+  press(PAGE_KEYS.help);
+  expect(ui.showKeys!.mock.lastCall).toEqual([false]);
+  expect(loadSettings().keyBar).toBe('hidden');
+  finishMatch(120);
+  press(PAGE_KEYS.help);
+  startMatch();
+  expect(ui.showKeys!.mock.lastCall).toEqual([false]);
+  press(PAGE_KEYS.help);
+  expect(loadSettings().keyBar).toBe('shown');
+  startMatch();
+  expect(ui.showKeys!.mock.lastCall).toEqual([true]);
+});
+
+test('beside the result the camera goes round, but not beside another page', () => {
+  const covered = { left: 0.4, bottom: 0 };
+  actions.coverResult(covered);
+  expect(view.goRound).not.toHaveBeenCalled();
+  finishMatch(120);
+  actions.coverResult(covered);
+  expect(view.goRound!.mock.lastCall).toEqual([null, covered]);
 });
 
 test('leaving the full screen pauses the match, entering it does not', () => {

@@ -2,7 +2,7 @@
 import { bestResult } from '../../../progress';
 import type { SavedResult, Settings } from '../../../progress/types';
 import { formatDate, formatPoints } from '../../logic/format';
-import { LEVEL_NAMES } from '../../logic/names';
+import { LEVEL_NAMES, PACE_NAMES } from '../../logic/names';
 import { duelLine } from '../../logic/record';
 import { el } from '../../parts/dom';
 import { SKILL_NAMES } from '../../parts/opponent-choice';
@@ -66,6 +66,11 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
     return el('span', {}, duelLine({ ...own, opponent }, name));
   }
 
+  const conditions = ({ modeId, level, pace }: SavedResult): string =>
+    [modeName(modeId), LEVEL_NAMES[level], pace && `${PACE_NAMES[pace]} speed`]
+      .filter(Boolean)
+      .join(', ');
+
   const matchRow = (result: SavedResult): HTMLElement =>
     el(
       'tr',
@@ -75,7 +80,7 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
         'td',
         {},
         el('strong', {}, robotName(result.robotId)),
-        el('span', {}, `${modeName(result.modeId)}, ${LEVEL_NAMES[result.level]}`),
+        el('span', {}, conditions(result)),
         duel(result),
       ),
       el('td', {}, String(result.trees)),

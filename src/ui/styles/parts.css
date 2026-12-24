@@ -279,6 +279,23 @@
   color: var(--ink-soft);
 }
 
+/* Questions with the answers beside them, one below the other */
+.in-rows .choice {
+  display: grid;
+  grid-template-columns: var(--question, 4.75rem) 1fr;
+  align-items: center;
+}
+
+/* Only a floating legend can stand in line with the answers. */
+.in-rows legend {
+  float: left;
+  font: 600 1.25rem/1.1 var(--display);
+}
+
+.in-rows .choice-row {
+  margin: 0;
+}
+
 /* Keys */
 .key {
   display: inline-grid;

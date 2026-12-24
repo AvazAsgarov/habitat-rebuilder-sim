@@ -80,11 +80,11 @@ const TUBE_COVERS: readonly (readonly [Vec3, Vec3])[] = [
   ],
   [
     [-0.046, 0.119, 0.048],
-    [0.046, 0.167, 0.056],
+    [0.046, 0.167, 0.065],
   ],
   [
-    [0.0045, 0.125, 0.054],
-    [0.0405, 0.21, 0.081],
+    [-0.001, 0.125, 0.065],
+    [0.035, 0.21, 0.0905],
   ],
   // The two beams that the tube hangs on, and the plate between them. A cone's tip fits through it.
   [
@@ -285,12 +285,12 @@ export const rollerTube: RobotDefinition = {
   },
   keys: {
     ready: {
-      'pickup-block': { text: 'Down over a block, pull it in', brief: 'Take in block' },
-      'pickup-cone': { text: 'Down over a cone, pull it in', brief: 'Take in cone' },
-      carry: { text: 'Up to carry', brief: 'Carry' },
-      'place-1': { text: 'Down into the container', brief: 'Into container' },
-      'place-2': { text: 'Down on top of one block', brief: 'On one block' },
-      'place-cone': { text: 'Down on top of two blocks', brief: 'On two blocks' },
+      'pickup-block': 'Down over a block, pull it in',
+      'pickup-cone': 'Down over a cone, pull it in',
+      carry: 'Up to carry',
+      'place-1': 'Down into the container',
+      'place-2': 'Down on top of one block',
+      'place-cone': 'Down on top of two blocks',
     },
     grip: { text: 'Close or open the rollers', brief: 'Close / open' },
     hand: [

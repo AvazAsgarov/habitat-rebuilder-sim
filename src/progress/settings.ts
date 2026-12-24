@@ -2,8 +2,8 @@ import { BOT_SKILLS } from '../control/bot';
 import { ROBOTS } from '../robots';
 import {
   CAMERAS,
+  KEY_BARS,
   LEVELS,
-  PACE_OF_LEVEL,
   PACES,
   PIECE_LOOKS,
   QUALITIES,
@@ -17,11 +17,12 @@ const NAME = 'settings';
 
 export const DEFAULT_SETTINGS: Settings = {
   level: 'easy',
-  pace: PACE_OF_LEVEL.easy,
+  pace: null,
   treeValue: 140,
   quality: 'auto',
   pieceLook: 'colour',
   camera: 'driver',
+  keyBar: 'auto',
   robotId: ROBOTS[0]!.id,
   botSkill: 'rookie',
   botRobot: 'same',
@@ -35,15 +36,15 @@ export function loadSettings(): Settings {
     const value = stored[key];
     return isOneOf(choices, value) ? value : DEFAULT_SETTINGS[key];
   };
-  const level = pick('level', LEVELS);
   const ids = ROBOTS.map((robot) => robot.id);
   return {
-    level,
-    pace: isOneOf(PACES, stored.pace) ? stored.pace : PACE_OF_LEVEL[level],
+    level: pick('level', LEVELS),
+    pace: pick('pace', PACES),
     treeValue: pick('treeValue', TREE_VALUES),
     quality: pick('quality', QUALITIES),
     pieceLook: pick('pieceLook', PIECE_LOOKS),
     camera: pick('camera', CAMERAS),
+    keyBar: pick('keyBar', KEY_BARS),
     robotId: pick('robotId', ids),
     botSkill: pick('botSkill', BOT_SKILLS),
     botRobot: pick('botRobot', ['same', ...ids]),

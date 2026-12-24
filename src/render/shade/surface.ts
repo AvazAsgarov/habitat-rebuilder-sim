@@ -8,6 +8,7 @@ import {
   type MeshStandardMaterialParameters,
   type Texture,
 } from 'three';
+import type { Vec3 } from '../../shared/math';
 
 export interface SurfaceOptions {
   /** Reads the `surface` attribute written by Sculpt: roughness, metalness, occlusion. */
@@ -19,15 +20,42 @@ export interface SurfaceOptions {
   readonly detail?: Texture;
   readonly detailScale?: number;
   readonly detailStrength?: number;
-  /** Baked light on the ground, looked up by floor position: b = occlusion, a = direct sun. */
+  /**
+   * Baked light on the ground, looked up by floor position: b = occlusion, a = direct sun as a share
+   * of FLOOR_SUN.
+   */
   readonly floorShade?: Texture;
   /** For things that stand on the ground: takes only the shadow of the rails. */
   readonly sunOnly?: boolean;
   /** Edge length in metres of the square that `floorShade` covers. */
   readonly floorShadeSize?: number;
+  /** With `floorShade`: where the sun falls through the windows (b), over this part of the floor. */
+  readonly beams?: {
+    readonly map: Texture;
+    readonly area: Readonly<Record<'minX' | 'maxX' | 'minZ' | 'maxZ', number>>;
+    /** Direct sun beside the beams and in them; 1 is the normal sun. */
+    readonly beside: Vec3;
+    readonly within: Vec3;
+  };
 }
 
+/** The brightest sun in `floorShade`: a little more than the normal sun of 1, where a beam falls. */
+export const FLOOR_SUN = 1.4;
+
 const float = (value: number): string => value.toFixed(6);
+const vector = (values: readonly number[]): string =>
+  `vec${values.length}( ${values.map(float).join(', ')} )`;
+
+const beamConstants = ({
+  area,
+  beside,
+  within,
+}: NonNullable<SurfaceOptions['beams']>): string[] => [
+  `const vec2 BEAMS_FROM = ${vector([area.minX, area.minZ])};`,
+  `const vec2 BEAMS_SIZE = ${vector([area.maxX - area.minX, area.maxZ - area.minZ])};`,
+  `const vec3 BESIDE_BEAMS = ${vector(beside)};`,
+  `const vec3 WITHIN_BEAMS = ${vector(within)};`,
+];
 
 /**
  * Soft shadow edges without noise: nine filtered samples weighted as a 5 x 5 tent
@@ -64,13 +92,14 @@ export function surfaceMaterial(
   options: SurfaceOptions = {},
 ): MeshStandardMaterial {
   const material = new MeshStandardMaterial(parameters);
-  const { perVertex, relief, detail, floorShade } = options;
+  const { perVertex, relief, detail, floorShade, beams } = options;
   const defines = [
     perVertex && '#define PER_VERTEX',
     relief && '#define RELIEF',
     detail && '#define DETAIL',
     floorShade && '#define FLOOR_SHADE',
     options.sunOnly && '#define SUN_ONLY',
+    beams && '#define BEAMS',
   ]
     .filter(Boolean)
     .join('\n');
@@ -79,6 +108,8 @@ export function surfaceMaterial(
     `const float DETAIL_SCALE = ${float(options.detailScale ?? 1)};`,
     `const float DETAIL_STRENGTH = ${float(options.detailStrength ?? 1)};`,
     `const float FLOOR_SHADE_SIZE = ${float(options.floorShadeSize ?? 1)};`,
+    `const float FLOOR_SUN = ${float(FLOOR_SUN)};`,
+    ...(beams ? beamConstants(beams) : []),
   ].join('\n');
 
   material.customProgramCacheKey = () => defines + constants;
@@ -87,6 +118,7 @@ export function surfaceMaterial(
       reliefMap: { value: relief ?? null },
       detailMap: { value: detail ?? null },
       floorShadeMap: { value: floorShade ?? null },
+      beamsMap: { value: beams?.map ?? null },
     });
     let vertex = `${defines}\n${constants}\n${shader.vertexShader}`;
     vertex = swap(
@@ -102,6 +134,9 @@ export function surfaceMaterial(
       #endif
       #ifdef FLOOR_SHADE
         varying vec2 vFloorUv;
+      #endif
+      #ifdef BEAMS
+        varying vec2 vBeamsUv;
       #endif`,
     );
     vertex = swap(
@@ -115,7 +150,11 @@ export function surfaceMaterial(
         vReliefUv = uv;
       #endif
       #ifdef FLOOR_SHADE
-        vFloorUv = ( modelMatrix * vec4( transformed, 1.0 ) ).xz / FLOOR_SHADE_SIZE + 0.5;
+        vec2 floorAt = ( modelMatrix * vec4( transformed, 1.0 ) ).xz;
+        vFloorUv = floorAt / FLOOR_SHADE_SIZE + 0.5;
+        #ifdef BEAMS
+          vBeamsUv = ( floorAt - BEAMS_FROM ) / BEAMS_SIZE;
+        #endif
       #endif`,
     );
     shader.vertexShader = vertex;
@@ -136,6 +175,10 @@ export function surfaceMaterial(
       #ifdef FLOOR_SHADE
         varying vec2 vFloorUv;
         uniform sampler2D floorShadeMap;
+      #endif
+      #ifdef BEAMS
+        varying vec2 vBeamsUv;
+        uniform sampler2D beamsMap;
       #endif`,
     );
     fragment = swap(
@@ -216,8 +259,12 @@ export function surfaceMaterial(
       reflectedLight.indirectDiffuse *= max( vec3( occlusion ), ( ( occlusion * bounceA + bounceB ) * occlusion + bounceC ) * occlusion );
       reflectedLight.indirectSpecular *= mix( occlusion * occlusion, 1.0, 0.15 );
       #ifdef FLOOR_SHADE
-        reflectedLight.directDiffuse *= ground.a;
-        reflectedLight.directSpecular *= ground.a;
+        vec3 sun = vec3( ground.a * FLOOR_SUN );
+        #ifdef BEAMS
+          sun *= mix( BESIDE_BEAMS, WITHIN_BEAMS, texture2D( beamsMap, vBeamsUv ).b );
+        #endif
+        reflectedLight.directDiffuse *= sun;
+        reflectedLight.directSpecular *= sun;
       #endif`,
     );
     fragment = swap(

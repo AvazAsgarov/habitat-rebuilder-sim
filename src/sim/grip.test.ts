@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { getRobot } from '../robots';
 import { conjugate, headingOf, rotate, sub, tiltAngle, wrapAngle } from '../shared/math';
 import { Pilot, ROBOT, standing, touches } from './testing';
+import { IDLE } from './types';
 import { PhysicsWorld } from './world';
 
 const HALF_TURN = Math.PI / 2;
@@ -93,5 +94,36 @@ test('the fingers squeeze with their servo strength and no more', async () => {
   const forces = world['robots'][0]!.body.fingerForces(1 / world.rate);
   expect(forces).toHaveLength(2);
   for (const force of forces) expect(force / strength).toBeCloseTo(1, 1);
+  world.dispose();
+});
+
+// Off its middle, the pads for the upper block come down on top of it and the lower ones close below.
+test.each([
+  [0.02, -0.003],
+  [0.03, 0],
+  [0.03, 0.006],
+])('the lift stays down while its claw closes on a block %d m ahead, %d m aside', async (x, z) => {
+  const start = {
+    team: 'blue',
+    robotId: 'tree-lifter',
+    pose: { x: -1, z: 0.8, heading: 0 },
+  } as const;
+  const empty = await PhysicsWorld.create({ pieces: [], robots: [start] });
+  new Pilot(empty).goTo('pickup-block');
+  const [toolX, , toolZ] = empty.observe().robots[0]!.toolPoint;
+  empty.dispose();
+  const world = await PhysicsWorld.create({
+    pieces: [standing('block', toolX + x, toolZ + z)],
+    robots: [start],
+  });
+  const pilot = new Pilot(world);
+  pilot.goTo('pickup-block');
+  const height = (): number => world.observe().robots[0]!.toolPoint[1];
+  const before = height();
+  for (let i = 0; i < world.rate; i++) {
+    world.step({ blue: { ...IDLE, grip: true } });
+    expect(Math.abs(height() - before)).toBeLessThan(0.01);
+    expect(world.observe().pieces[0]!.speed).toBeLessThan(0.5);
+  }
   world.dispose();
 });
