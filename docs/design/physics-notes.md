@@ -26,6 +26,7 @@ Jolt was the only one that passed every test after tuning, and the only one that
 | Solver iterations | 20 velocity, 4 position; 80 velocity for everything connected with a piece in a claw |
 | Penetration slop, convex radius | 0.5 mm, 1 mm (the defaults, 20 mm and 50 mm, are for metre-sized objects) |
 | Motor | straight torque curve: torque limit = stall / free speed x speed error, capped at stall |
+| Wheels | one motor for each side. A chain links its two wheels: they always turn alike, and the wheel with the better grip gets what the other one cannot use |
 | Claw | position motors. All fingers are steered to their shared middle like a geared pair, and each one presses with its own limited force |
 | Lift | the two bars and the hand are three joints. The second bar and the hand follow the first one with a stiff motor each, which stands in for the closed frame of a real four-bar |
 | Lift going down | the program presses with 0.3 N.m at most, plus the weight of the lift. Upwards it has its full strength |
@@ -63,7 +64,6 @@ A fourth cause was real and not the engine's: one stiff finger cannot hold two b
 | Chains and bearings below the frame pass through the bumper | They hang 3 cm above the mat, and the bumper is 5 cm high. When they could touch it, Class Bot Plus got stuck in 10 of 24 tries at half speed or slower, always when it drove along the bumper or nearly so | On a slanted way over the bumper the picture shows a chain up to 15 mm inside it. **A real robot like this needs a guard for its chains, or it can hang on the bumper** |
 | Chains and axles are nearly smooth for foam | They run along with the wheels and carry a piece on. Our shapes for them stand still and would brake on it | With three to five loose pieces at the foot of the bumper, robots stopped for a second or more in 28 of 288 tries. Now it is 8 of 288 |
 | Containers are 4.9 in deep and the bumper is 245 x 50 mm; the official text says 4.75 in and 10 x 2 in | These are the sizes of the products that the official page links to | The container rim is 4 mm higher, the bumper 9 mm narrower and 1 mm lower than in the text |
-| The two wheels of a side are not linked by their chain. Each gets half of what the motor can give | Linking them was tried: modelled students got over the bumper just as often, 68 times in 96 tries instead of 69 | A wheel in the air wastes its half. On a real robot the chain gives it to the wheel on the ground |
 | Foam does not dent | Too costly to simulate | The claw's force is limited instead |
 | No other air drag | Small at these speeds | Falling and thrown pieces behave slightly too lively |
 | A contact that would push a piece through the thing it touches is left out for one step | About once in 100,000 contacts the engine takes the opposite direction. Of 2160 cones that fell over, 4 went through the mat | None that a player can see. Now it is 0 of 9360 |

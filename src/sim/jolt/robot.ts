@@ -8,7 +8,7 @@ import type { MotorOrder } from '../robot/motor';
 import { apply, compose, inverse } from '../../shared/transform';
 import type { SimBody } from './body';
 import { LAYER, type Engine } from './engine';
-import { hingeJoint, sliderJoint, wheelJoint, type EngineJoint } from './joints';
+import { chain, hingeJoint, sliderJoint, wheelJoint, type EngineJoint } from './joints';
 import { partPasses, partShape, partSurface, wheelShape, type Guard } from './shapes';
 
 /**
@@ -39,6 +39,7 @@ export class RobotBodies {
   private readonly joints = new Map<string, EngineJoint>();
   private readonly wheelJoints: readonly EngineJoint[];
   private readonly treadJoints: ReadonlyMap<number, EngineJoint>;
+  private readonly chains: readonly Jolt.Constraint[];
 
   /** The robot is built at the origin with every joint at zero; `place` puts it where it starts. */
   constructor(
@@ -98,6 +99,12 @@ export class RobotBodies {
         wheelJoint(engine, this.frame, this.treads.get(i)!, at, load, true),
       ]),
     );
+    this.chains = (['left', 'right'] as const).flatMap((side) => {
+      const rolling = this.wheels.flatMap((wheel, i) =>
+        definition.wheels[i]!.side === side ? [this.treads.get(i) ?? wheel] : [],
+      );
+      return rolling.slice(1).map((wheel, i) => chain(engine, rolling[i]!, wheel));
+    });
     for (const joint of definition.joints) this.joints.set(joint.id, this.addJoint(joint));
   }
 
@@ -211,9 +218,8 @@ export class RobotBodies {
 
   private forgetForces(): void {
     const joints = [this.wheelJoints, this.treadJoints.values(), this.joints.values()];
-    for (const joint of joints.flatMap((some) => [...some])) {
-      (joint.native as Jolt.Constraint).ResetWarmStart();
-    }
+    const natives = joints.flatMap((some) => Array.from(some, ({ native }) => native));
+    for (const native of [...natives, ...this.chains]) native.ResetWarmStart();
   }
 }
 
