@@ -432,7 +432,7 @@ describe('the replay', () => {
     actions.openReplay();
     worker.onmessage(REVIEW);
     // The lap round the last tree is over.
-    expect(view.letGo).toHaveBeenCalled();
+    expect(view.lookFrom).toHaveBeenCalled();
     actions.closeReplay();
     expect(ui.returnToResult).toHaveBeenCalledOnce();
     expect(ui.showPause).not.toHaveBeenCalled();
