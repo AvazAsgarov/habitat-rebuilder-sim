@@ -1,5 +1,5 @@
 import type { MatchResult, ModeDefinition, Moment, SessionStatus } from '../modes/types';
-import type { SavedResult, Settings } from '../progress/types';
+import type { CameraMode, SavedResult, Settings } from '../progress/types';
 import type { Covered, ViewStats } from '../render/types';
 import type { RobotMeasurement } from '../robots/measured';
 import type { RobotDefinition } from '../robots/types';
@@ -25,6 +25,8 @@ export interface UiActions {
   quit(): void;
   rescue(): void;
   changeSettings(settings: Settings): void;
+  /** Also the camera that was chosen before, for a player who looks around by hand. */
+  chooseCamera(camera: CameraMode): void;
   clearResults(): void;
   /** The home screen hides another part of the picture than before. */
   cover(covered: Covered): void;
@@ -47,15 +49,18 @@ export interface GameUi {
   showHome(settings: Settings, results: readonly SavedResult[]): void;
   showLoading(): void;
   showMatch(mode: ModeDefinition, settings: Settings): void;
-  /** `isSlow`: the computer cannot keep up, so the match runs slower than a real one. */
-  updateMatch(status: SessionStatus, stats: ViewStats, isSlow: boolean): void;
+  /**
+   * `isSlow`: the computer cannot keep up, so the match runs slower than a real one.
+   * `isFree`: the player looks around by hand instead of through the chosen camera.
+   */
+  updateMatch(status: SessionStatus, stats: ViewStats, isSlow: boolean, isFree: boolean): void;
   /** Settings changed by a key during a match, such as the camera with C. */
   updateSettings(settings: Settings): void;
   /** Penalties of both teams: a card with rule, reason and points, and a line in the list. */
   addEvents(events: readonly RuleEvent[]): void;
   /** What else happened, such as a new leader. Call it after `updateMatch` with the new scores. */
   addMoments(moments: readonly Moment[]): void;
-  showPause(settings: Settings): void;
+  showPause(settings: Settings, isFree: boolean): void;
   hidePause(): void;
   showResult(result: MatchResult, about: AboutResult): void;
   showError(): void;

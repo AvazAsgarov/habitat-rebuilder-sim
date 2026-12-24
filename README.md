@@ -82,7 +82,7 @@ In the simulator you turn each one with the mouse and zoom in to its screws. The
 | `Q` `E`, `R` `F` | Move the arm or the lift by hand, and on Hard also the wrist or the rollers |
 | `T` | Rescue a stuck robot. Costs 50 points, but nothing inside your own Starting Plot |
 | `C`, `L`, `H`, `Esc` | Next camera, penalty list, key help, pause |
-| Mouse | Drag to look around the robot, wheel to come nearer. `C` brings the camera back |
+| Mouse | Drag to look around the robot, wheel to come nearer. The camera key brings it back |
 
 The number keys work on Easy and Medium. The key help follows the robot you chose.
 

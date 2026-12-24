@@ -1,7 +1,7 @@
 import { Matrix4, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { CameraMode } from '../progress/types';
-import { wrapAngle } from '../shared/math';
+import { wrapAngle, type Vec3 } from '../shared/math';
 import { Cameraman } from './cameraman';
 import { createRig, type CameraPose, type Subject } from './cameras';
 import { orbitOf } from './orbit';
@@ -120,6 +120,31 @@ describe.each(DRIVE_NAMES)('changing the camera with %s', (name) => {
   });
 });
 
+it.each(DRIVE_NAMES)('never stops dead when the key is pressed again on the way: %s', (name) => {
+  for (const [first, second, third] of [
+    ['chase', 'top', 'claw'],
+    ['top', 'claw', 'driver'],
+    ['claw', 'driver', 'chase'],
+    ['driver', 'chase', 'top'],
+  ] as const) {
+    const press = (man: Cameraman, i: number): void => {
+      if (i === CHANGE) man.choose(second);
+      // In the middle of the way, where the camera is fastest.
+      if (i === CHANGE + 24) man.choose(third);
+      if (i === CHANGE + 40) man.choose(first);
+    };
+    const shots = film(first, DRIVES[name]!, press);
+    const steps = shots
+      .slice(1)
+      .map(({ pose }, i) => pose.position.map((value, k) => value - shots[i]!.pose.position[k]!));
+    const fastest = Math.max(...steps.map((step) => Math.hypot(...step)));
+    for (let i = 1; i < steps.length; i++) {
+      expect(distance(steps[i]!, steps[i - 1]!)).toBeLessThan(0.25 * fastest);
+    }
+    expect(largestStep(shots).moved).toBeLessThan(0.12);
+  }
+});
+
 it('takes its time for the way, and more for a long one', () => {
   const secondsOf = (from: CameraMode, to: CameraMode): number => {
     const shots = film(from, DRIVES['a robot that stands']!, changeTo(to));
@@ -148,7 +173,7 @@ it('starts and stops softly', () => {
 it('cuts from one to the next for a player who wants less motion', () => {
   const still = DRIVES['a robot that stands']!;
   const shots = film('driver', still, changeTo('claw'), { isCalm: true });
-  expect(shots[CHANGE]!.pose).toEqual(createRig('claw').update(still(0), Infinity));
+  expect(shots[CHANGE]!.pose).toEqual(createRig('claw').update(still(0), 0));
 });
 
 describe('the camera in the hand', () => {
@@ -173,9 +198,13 @@ describe('the camera in the hand', () => {
     }
   });
 
-  it.each(MODES)('brings the robot into the middle, coming from the %s camera', (mode) => {
+  /** What the player wants to see from another side. */
+  const centreOf = (mode: CameraMode, { robot, tool }: Subject): Vec3 =>
+    mode === 'claw' ? tool : [robot[0], 0.16, robot[2]];
+
+  it.each(MODES)('brings what it is about into the middle, coming from the %s camera', (mode) => {
     const { pose, subject } = film(mode, DRIVES['a robot that stands']!, drag).at(-1)!;
-    const { x, y } = project(pose, ASPECT, [subject.robot[0], 0.16, subject.robot[2]]);
+    const { x, y } = project(pose, ASPECT, centreOf(mode, subject));
     expect(Math.hypot(x, y)).toBeLessThan(0.02);
   });
 
@@ -204,6 +233,48 @@ describe('the camera in the hand', () => {
     expect(seen(1.25, 40)).toBeCloseTo(4.5, 2);
   });
 
+  it('comes very near to the claw', () => {
+    const still = (): Subject => subjectAt([0, 0, 0]);
+    const shots = film('claw', still, (man, i) => i === CHANGE && man.zoom(0.1));
+    const { pose, subject } = shots.at(-1)!;
+    expect(distance(pose.position, subject.tool)).toBeCloseTo(0.2, 2);
+  });
+
+  it('goes from the horizon to right above, and no farther', () => {
+    const still = (): Subject => subjectAt([0, 0, 0]);
+    const seen = (down: number): number => {
+      const act = (man: Cameraman, i: number): void => {
+        if (i === CHANGE) man.turn(0, down);
+      };
+      return orbitOf(film('chase', still, act).at(-1)!.pose).elevation;
+    };
+    expect(seen(3)).toBeCloseTo((88 / 180) * Math.PI, 3);
+    expect(seen(-3)).toBeCloseTo((3 / 180) * Math.PI, 3);
+  });
+
+  it('takes over from a camera on its way', () => {
+    const still = DRIVES['a robot that stands']!;
+    const shots = film('top', still, (man, i) => {
+      if (i === CHANGE) man.choose('claw');
+      if (i === CHANGE + 24) man.turn(0, 0);
+    });
+    const taken = shots[CHANGE + 24]!.pose;
+    expect(distance(taken.position, shots[CHANGE + 23]!.pose.position)).toBeLessThan(0.05);
+    // It stays where the player took it, and does not go on to the claw.
+    const [then, last] = [orbitOf(taken).distance, orbitOf(shots.at(-1)!.pose).distance];
+    expect(last / then).toBeCloseTo(1, 1);
+  });
+
+  it('has the robot in the middle at once for a player who wants less motion', () => {
+    const still = DRIVES['a robot that stands']!;
+    const act = (man: Cameraman, i: number): void => {
+      if (i === CHANGE) man.turn(0, 0);
+    };
+    const { pose, subject } = film('driver', still, act, { isCalm: true })[CHANGE]!;
+    const { x, y } = project(pose, ASPECT, centreOf('driver', subject));
+    expect(Math.hypot(x, y)).toBeLessThan(1e-6);
+  });
+
   it('answers at once after it was pushed against a limit', () => {
     const still = (): Subject => subjectAt([0, 0, 0]);
     const shots = film('chase', still, (man, i) => {
@@ -224,7 +295,7 @@ describe('the camera in the hand', () => {
         if (i >= CHANGE && i < CHANGE + 40) man.zoom(0.9);
       };
       for (const { pose, subject } of film(mode, race, near, { pictures: 500 }).slice(120)) {
-        const { x, y } = project(pose, ASPECT, [subject.robot[0], 0.16, subject.robot[2]]);
+        const { x, y } = project(pose, ASPECT, centreOf(mode, subject));
         expect(Math.max(Math.abs(x), Math.abs(y))).toBeLessThan(0.4);
       }
     }
@@ -251,27 +322,31 @@ describe('the camera in the hand', () => {
     expect(man.isFree).toBe(false);
   });
 
-  it('can stand anywhere without going through the mat or a wall', () => {
-    for (const [right, down, factor] of [
-      [0, -2, 0.1],
-      [0.3, -2, 9],
-      [0.6, 0, 9],
-      [0.9, -0.1, 1],
-      [0.5, 2, 9],
-    ] as const) {
-      for (const place of [START, [1.4, -1.4, 0], [0, 1.5, 3]] as const) {
-        const shots = film(
-          'chase',
-          () => subjectAt(place),
-          (man, i) => {
-            if (i !== CHANGE) return;
-            man.turn(right, down);
-            man.zoom(factor);
-          },
-        );
-        for (const { pose } of shots) {
-          expect(touchesWall(pose.position)).toBe(false);
-          expect(pose.position[1]).toBeGreaterThan(0.025);
+  it('goes round along the wall and back without going through it or the mat', () => {
+    const places: Place[] = [START, [1.45, -1.45, 0], [0.2, 1.48, 3], [-1.48, 0.1, 1.6]];
+    let ways = 0;
+    for (const mode of MODES) {
+      for (const place of places) {
+        for (const factor of [0.5, 1, 1.6]) {
+          for (const down of [-0.4, -0.12, 0]) {
+            // Part of the way round or all of it, then the chosen camera again.
+            const end = CHANGE + 10 + 7 * (ways++ % 14);
+            const act = (man: Cameraman, i: number): void => {
+              if (i === CHANGE) man.zoom(factor);
+              if (i === CHANGE) man.turn(0, down);
+              if (i > CHANGE && i < end) man.turn(0.02, 0);
+              if (i === end) man.letGo();
+            };
+            const shots = film(mode, () => subjectAt(place), act, { pictures: 220 });
+            expect(shots.filter(({ pose }) => touchesWall(pose.position))).toEqual([]);
+            expect(Math.min(...shots.map(({ pose }) => pose.position[1]))).toBeGreaterThan(0.025);
+            // A quick hand, but no jump: each step is small beside the distance.
+            const steps = shots.slice(1).map(({ pose }, i) => {
+              const step = distance(pose.position, shots[i]!.pose.position);
+              return step / distance(pose.position, pose.target);
+            });
+            expect(Math.max(...steps)).toBeLessThan(0.25);
+          }
         }
       }
     }

@@ -25,8 +25,8 @@ import { createSoloBoard } from '../parts/solo-board';
 export interface MatchScreen {
   readonly element: HTMLElement;
   start(mode: ModeDefinition, robot: RobotDefinition, settings: Settings): void;
-  /** `isLookingAround`: the player holds the camera instead of using the chosen one. */
-  update(status: SessionStatus, isSlow: boolean, isLookingAround: boolean): void;
+  /** `isFree`: the player holds the camera instead of using the chosen one. */
+  update(status: SessionStatus, isSlow: boolean, isFree: boolean): void;
   addEvents(events: readonly RuleEvent[]): void;
   addMoments(moments: readonly Moment[]): void;
   setSettings(settings: Settings): void;
@@ -153,10 +153,10 @@ export function createMatch(onPause: () => void): MatchScreen {
       setCamera(chosenCamera);
       keyList.replaceChildren(...matchKeys(robot, settings.level));
     },
-    update(status, isSlow, isLookingAround) {
+    update(status, isSlow, isFree) {
       const { phase, remaining, robot } = status;
       last = status;
-      setCamera(isLookingAround ? 'Free' : chosenCamera);
+      setCamera(isFree ? 'Free' : chosenCamera);
       if (robot.team !== team) {
         team = robot.team;
         setNames();

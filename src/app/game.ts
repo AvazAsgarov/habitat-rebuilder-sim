@@ -12,6 +12,7 @@ import {
   loadSettings,
   saveResult,
   saveSettings,
+  type CameraMode,
   type SavedResult,
   type Settings,
 } from '../progress';
@@ -110,7 +111,7 @@ export class Game implements UiActions {
     this.dropPicture();
     this.send({ type: 'pause', paused: true });
     this.view.pause(true);
-    this.ui.showPause(this.settings);
+    this.ui.showPause(this.settings, this.view.isFree);
   }
 
   resume(): void {
@@ -146,6 +147,11 @@ export class Game implements UiActions {
     saveSettings(settings, before);
     this.view.setOptions(this.viewOptions());
     if (settings.robotId !== before.robotId) this.showRobot();
+  }
+
+  chooseCamera(camera: CameraMode): void {
+    this.view.letGo();
+    this.changeSettings({ ...this.settings, camera });
   }
 
   clearResults(): void {
@@ -206,6 +212,7 @@ export class Game implements UiActions {
 
   /** The first press only brings back the camera that the player left by hand. */
   private nextCamera(): void {
+    this.dropPicture();
     if (this.view.letGo()) return;
     const camera = CAMERAS[(CAMERAS.indexOf(this.settings.camera) + 1) % CAMERAS.length]!;
     this.changeSettings({ ...this.settings, camera });
@@ -235,7 +242,7 @@ export class Game implements UiActions {
     const { status, scene, events, moments, result } = message.update;
     this.view.push(scene, status, performance.now());
     this.view.celebrate(moments);
-    this.ui.updateMatch(status, this.view.stats(), message.isSlow);
+    this.ui.updateMatch(status, this.view.stats(), message.isSlow, this.view.isFree);
     this.ui.showSpeedHelp(this.speedHelp(status));
     if (events.length > 0) this.ui.addEvents(events);
     if (moments.length > 0) this.ui.addMoments(moments);

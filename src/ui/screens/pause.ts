@@ -35,6 +35,7 @@ export interface PauseScreen {
     mode: ModeDefinition | null,
     status: SessionStatus | null,
     stats: ViewStats | null,
+    isFree: boolean,
   ): void;
   focus(): void;
 }
@@ -46,7 +47,10 @@ export function createPause(actions: UiActions): PauseScreen {
     actions.changeSettings(settings);
   };
   const quality = qualityChoice('pause', change);
-  const camera = cameraChoice('pause', change);
+  const camera = cameraChoice('pause', ({ camera }) => {
+    settings = { ...settings, camera: camera! };
+    actions.chooseCamera(camera!);
+  });
 
   const resume = mainButton('Continue');
   resume.addEventListener('click', () => actions.resume());
@@ -109,10 +113,10 @@ export function createPause(actions: UiActions): PauseScreen {
 
   return {
     element,
-    show(next, robot, mode, status, stats) {
+    show(next, robot, mode, status, stats, isFree) {
       settings = next;
       quality.set(settings.quality);
-      camera.set(settings.camera);
+      camera.set(isFree ? null : settings.camera);
       const own = status?.scores[status.robot.team];
       const bot = status?.scores[otherTeam(status.robot.team)];
       const left = status?.remaining ?? null;
