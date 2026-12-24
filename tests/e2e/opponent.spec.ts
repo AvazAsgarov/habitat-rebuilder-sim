@@ -65,3 +65,31 @@ test('a match without an opponent shows no trace of one', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Two robots' })).toBeHidden();
 });
+
+test('the scoreboard stays in the middle and clear of the other plates in every window', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByRole('group', { name: 'Mode' }).getByText('Full match').click();
+  await opponent(page).getByText('Champion').click();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(board(page, 'Champion bot')).toBeVisible({ timeout: 30_000 });
+
+  for (const [width, height] of [
+    [1920, 1080],
+    [1280, 720],
+    [1201, 700],
+    [1024, 768],
+    [1001, 600],
+    [640, 360],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const [left, middle, right] = await Promise.all(
+      ['.counters', '.scoreboard.duel', '.tools'].map((part) => page.locator(part).boundingBox()),
+    );
+    const size = `${width} x ${height}`;
+    expect(middle!.x + middle!.width / 2, size).toBeCloseTo(width / 2, 0);
+    expect(left!.x + left!.width, size).toBeLessThan(middle!.x);
+    expect(middle!.x + middle!.width, size).toBeLessThan(right!.x);
+  }
+});

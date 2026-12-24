@@ -4,7 +4,8 @@
  */
 .match {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  /* Equal sides, whatever lies in them, keep the clock in the middle. */
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   gap: 1rem;
   align-items: start;
   padding: 0.9rem 1rem;
@@ -26,7 +27,9 @@
   justify-items: center;
 }
 
+/* A penalty card is wider than the plate above it and may reach further to the left. */
 .match-right {
+  grid-template-columns: minmax(0, 1fr);
   justify-items: end;
 }
 
@@ -226,6 +229,8 @@
   display: grid;
   gap: 0.5rem;
   width: 19rem;
+  /* The scoreboard is taller than the plate above the card. */
+  margin-top: 0.75rem;
 }
 
 .card {
@@ -384,7 +389,7 @@
 }
 
 /* A small window: everything a size smaller, and the counters show either their places or a word. */
-@media (max-width: 860px) {
+@media (max-width: 1000px) {
   .match {
     gap: 0.5rem;
     padding: 0.5rem;
