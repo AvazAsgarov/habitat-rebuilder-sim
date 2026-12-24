@@ -8,7 +8,7 @@ import { makeUp, type MadeUp } from './made-up';
 import { expect, test } from './problems';
 import { visitWith } from './visit';
 
-for (const title of ['Precision', 'Ramp run']) {
+for (const title of ['Precision', 'Ramp run', 'Nursery rush']) {
   test(`${title} starts, runs, and ends with a result`, async ({ page }) => {
     await page.goto('/');
     await page.getByRole('group', { name: 'Mode' }).getByText(title).click();
@@ -113,7 +113,7 @@ test('in a drill against the bot both show their steps', async ({ page }) => {
   const filled = (name: string) =>
     display(page).locator('.drill-row', { hasText: name }).locator('.is-filled');
   await expect(filled('You')).toHaveCount(2);
-  await expect(filled('Bot')).toHaveCount(3);
+  await expect(filled('Rival')).toHaveCount(3);
 });
 
 test('one key starts a drill again, but never loses a finished run', async ({ page }) => {

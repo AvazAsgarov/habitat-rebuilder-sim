@@ -24,7 +24,7 @@ export interface DrillBoard {
 export function createDrillBoard(): DrillBoard {
   const clock = createClock();
   const own = createSteps('You');
-  const rival = createSteps('Bot');
+  const rival = createSteps('Rival');
   const steps = el('div', { class: 'drill-steps' }, own.element, rival.element, clock.element);
   const label = el('span', { class: 'score-name' });
   const number = el('strong', {});
