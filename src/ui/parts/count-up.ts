@@ -3,7 +3,7 @@ import { formatPoints } from '../logic/format';
 import { el, reducedMotion } from './dom';
 
 /** The stamps in duel-result.css and drill-result.css wait this long as well. */
-const COUNT_MS = 900;
+export const COUNT_MS = 900;
 
 /** Every score is a multiple of ten, so every number on the way is one too. */
 const points = (number: number): string => formatPoints(Math.round(number / 10) * 10);

@@ -164,12 +164,19 @@ test('who does not get over the bumper reads how to cross it', async ({ page }) 
   await expect(line).toBeHidden();
 });
 
+/** Three clean trees and a win against Champion: a match can finish no step of the path any more. */
+const treesBefore = saved(420, { trees: 3 });
+const winBefore = saved(600, {
+  modeId: 'bot-match',
+  opponent: { ...rival, skill: 'champion', total: 500 },
+});
+
 /** Ends the match with these points and penalties. */
 async function finish(
   page: Page,
   own: Counts,
   bot: Counts,
-  { seconds = 180, before = [] as SavedResult[] } = {},
+  { seconds = 180, before = [treesBefore, winBefore] } = {},
 ): Promise<Locator> {
   const say = await play(page, before);
   const result: MatchResult = {
@@ -205,7 +212,8 @@ test('after a defeat the result names the cause and the next tree', async ({ pag
 test('after the fullest defeat every button is in view on a small notebook', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 633 });
   const own = trees(2, { 'P-HIT': 2, 'P-LOOSE': 1 });
-  const before = [saved(10, { modeId: 'bot-match', opponent: { ...rival, total: 400 } })];
+  const lost = saved(10, { modeId: 'bot-match', opponent: { ...rival, total: 400 } });
+  const before = [lost, treesBefore];
   const end = await finish(page, own, trees(4), { before });
   await expect(end).toContainText('New best! The old one was 10.');
   await expect(decided(end)).toHaveCount(2);
@@ -213,6 +221,20 @@ test('after the fullest defeat every button is in view on a small notebook', asy
   for (const name of ['Play again', 'Play Rookie', 'All points', 'Home']) {
     await expect(end.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
   }
+});
+
+test('a first win finishes steps of the path and leads to the next one', async ({ page }) => {
+  const end = await finish(page, trees(4), trees(1), { before: [treesBefore] });
+  await expect(title(end)).toHaveText('You win by 420');
+  await expect(end.locator('.step-done')).toHaveText(
+    'Steps 7 and 10 of 12 doneBeat Rookie, Beat Regular',
+  );
+  const next = end.getByRole('button', { name: 'Next step Get over the bumper' });
+  await expect(next).toBeFocused();
+  await expect(next).toHaveAccessibleDescription(/^You win by 420 .*Steps 7 and 10 of 12 done/);
+  await expect(end.getByRole('button')).toHaveText([/^Next step/, 'Play again', /^All/, 'Home']);
+  await end.getByRole('button', { name: 'Play again' }).click();
+  await expect(page.getByText('Regular bot')).toBeVisible({ timeout: 30_000 });
 });
 
 test('a win with many hits is no clean win', async ({ page }) => {

@@ -1,5 +1,6 @@
 import type { MatchResult, ModeDefinition, Moment, SessionStatus } from '../modes/types';
 import type { BestRun } from '../progress/best-runs';
+import type { Evidence } from '../progress/path';
 import type { CameraMode, SavedResult, Settings } from '../progress/types';
 import type { Covered } from '../render/types';
 import type { RobotMeasurement } from '../robots/measured';
@@ -42,6 +43,9 @@ export interface AboutResult {
   readonly best: SavedResult | null;
   /** After a drill: the best run before this one. */
   readonly bestRun: BestRun | null;
+  /** What was known about the player before this result, and with it. The path follows from it. */
+  readonly before: Evidence;
+  readonly now: Evidence;
   /** False when the browser did not keep the result. */
   readonly saved: boolean;
   readonly settings: Settings;
