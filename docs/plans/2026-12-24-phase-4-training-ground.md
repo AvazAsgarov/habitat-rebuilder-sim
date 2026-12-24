@@ -43,7 +43,7 @@ Fixed before the work is split, in `src/modes/drill.ts`, `src/modes/types.ts`, `
 ## Tests
 
 - [ ] Every drill can be finished with every robot by the autopilot, and can be failed.
-- [ ] The measured room matches the geometry to a tenth of a millimetre, for blocks, cones and leaning pieces.
+- [x] The measured room matches the geometry to a tenth of a millimetre, for blocks, cones and leaning pieces.
 - [ ] A run that cuts the course, drops a piece or needs a rescue does not count as a best run.
 - [ ] The ghost follows exactly the run that was recorded, and a stored ghost survives a reload.
 - [ ] The path moves on only when a target is reached, and shows the right next step for old and new players.
