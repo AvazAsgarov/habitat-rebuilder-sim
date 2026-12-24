@@ -166,9 +166,15 @@ test('who does not get over the bumper or hangs on a cone reads what helps', asy
   await say({ events: [event('P-HIT')] });
   const card = news(page).getByRole('article');
   await expect(card).toBeVisible();
-  await card.evaluate((element) => Promise.all(element.getAnimations().map((a) => a.finished)));
-  const [message, below] = [await line.boundingBox(), await card.boundingBox()];
-  expect(below!.y).toBeGreaterThan(message!.y + message!.height);
+  // Both in one go: on a slow computer the card can be gone before a second question arrives.
+  const [message, below] = await card.evaluate(
+    async (element, sentence) => {
+      await Promise.all(element.getAnimations().map((a) => a.finished));
+      return [sentence.getBoundingClientRect(), element.getBoundingClientRect()] as const;
+    },
+    (await line.elementHandle())!,
+  );
+  expect(below.y).toBeGreaterThan(message.y + message.height);
 
   await say({ status: { robot: { ...stuck, isStuckOnBumper: false, wayOffCone: 'back' } } });
   await expect(line).toBeHidden();
