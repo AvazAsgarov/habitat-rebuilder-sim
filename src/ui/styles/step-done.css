@@ -49,6 +49,33 @@
   }
 }
 
+/* Above the score of a match without an opponent. */
+.column-main > .step-done:has(~ .total) {
+  margin: 0.9rem 0 0;
+}
+
+.step-done ~ .total ~ .menu {
+  margin-top: auto;
+}
+
+/* Never against the line above. In a low window the buttons have their own room. */
+@media (min-height: 561px) {
+  .step-done ~ .total ~ .menu {
+    padding-top: 1.25rem;
+  }
+}
+
+/* The points are not the news here, so a loss does not shout. */
+.step-done ~ .total.is-negative strong {
+  color: inherit;
+  font-size: 4rem;
+}
+
+.cost {
+  margin-top: 0.3rem;
+  font-size: 1.125rem;
+}
+
 @media (max-height: 700px) {
   .step-done {
     margin-top: 0.7rem;
@@ -61,7 +88,8 @@
 
 /* A low window: score, step and buttons are in view. What explains the score is one scroll away. */
 @media (max-height: 560px) {
-  .column-main > :is(.compare, .measure, .decided, .drill-tip, .next-step):has(~ .step-done) {
+  .column-main:has(> .step-done)
+    > :is(.compare, .measure, .hits, .decided, .drill-tip, .next-step) {
     order: 1;
   }
 
@@ -89,7 +117,7 @@
     line-height: 1.2;
   }
 
-  .total:has(~ .step-done) strong {
+  .step-done ~ .total strong {
     font-size: 6rem;
   }
 

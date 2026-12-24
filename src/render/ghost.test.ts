@@ -36,8 +36,8 @@ const shelf = {
     const parts = shapes(robot.parts);
     const on = robot.parts[0]!.id;
     const fitting = {
-      whole: { breaks: 'left-chain', on, isBroken: false },
-      torn: { breaks: 'left-chain', on, isBroken: true },
+      whole: { breaks: 'left-front-chain', on, isBroken: false },
+      torn: { breaks: 'left-front-chain', on, isBroken: true },
     };
     const fittings = { whole: CHAIN, torn: new BufferGeometry() };
     return { parts, wheels: shapes(robot.wheels), gears: {}, gearing: {}, fittings, fitting };

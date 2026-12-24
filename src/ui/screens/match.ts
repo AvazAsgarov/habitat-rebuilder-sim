@@ -4,7 +4,7 @@
  */
 import { BUMPER_HINT } from '../../control/bumper-hint';
 import type { ModeDefinition, Moment, SessionStatus } from '../../modes/types';
-import type { BestRun } from '../../progress';
+import { SKILLS, type BestRun, type Skill } from '../../progress';
 import type { CameraMode, Settings } from '../../progress/types';
 import type { Edges } from '../../render/types';
 import type { RobotDefinition } from '../../robots/types';
@@ -12,6 +12,7 @@ import type { RuleEvent } from '../../rules/types';
 import { otherTeam, type Team } from '../../spec/field';
 import { MAX_CARRIED, MAX_LOOSE } from '../../spec/rules';
 import { damageNow } from '../logic/damage';
+import { goalLine, type GoalLine } from '../logic/goal';
 import { pageKey } from '../logic/key-names';
 import { isOver } from '../logic/phase';
 import { spokenWords } from '../logic/spoken';
@@ -20,7 +21,7 @@ import { createCountdown } from '../parts/countdown';
 import { el, liveText, onChange } from '../parts/dom';
 import { createDrillBoard } from '../parts/drill-board';
 import { createDuelBoard } from '../parts/duel-board';
-import { keycaps, matchKeys } from '../parts/keycaps';
+import { keycaps, keysInOrder, matchKeys } from '../parts/keycaps';
 import { createMatchNews } from '../parts/match-news';
 import { placeNews } from '../parts/news-place';
 import { createCounter } from '../parts/numbers';
@@ -31,7 +32,9 @@ import { createSoloBoard } from '../parts/solo-board';
 
 export interface MatchScreen {
   readonly element: HTMLElement;
-  start(mode: ModeDefinition, robot: RobotDefinition, settings: Settings): void;
+  /** `step`: the step of the learning path that the match is played for. */
+  start(mode: ModeDefinition, robot: RobotDefinition, settings: Settings, step: Skill | null): void;
+  reachStep(): void;
   /** `isFree`: the player holds the camera instead of using the chosen one. */
   update(status: SessionStatus, isFree: boolean): void;
   /** The best run of a drill so far. */
@@ -50,11 +53,20 @@ export interface MatchScreen {
   toggleLog(): void;
 }
 
+/** After a step is done, for this many seconds of play: what now? */
+const WHAT_NOW_SECONDS = 12;
+const WHAT_NOW: GoalLine = { text: 'Play on, or end the match:', keys: [pageKey('pause')] };
+const NOTHING: GoalLine = { text: '', keys: [] };
+
 export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void): MatchScreen {
   let mode: ModeDefinition | null = null;
   let team: Team = 'blue';
   let botName = '';
   let last: SessionStatus | null = null;
+  let step: Skill | null = null;
+  let level: Settings['level'] = 'easy';
+  /** Match time when the step was reached. */
+  let reachedAt: number | null = null;
 
   const soloBoard = createSoloBoard();
   const duelBoard = createDuelBoard();
@@ -92,12 +104,10 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   // Keys
   const keyList = el('dl', {});
   const keyHelp = el('div', { class: 'plate key-help' }, keyList);
-  const keyHint = el(
-    'p',
-    { class: 'plate key-hint' },
-    el('span', {}, 'Keys'),
-    keycaps([pageKey('help')]),
-  );
+  // What is left when the keys are hidden.
+  const keyHint = el('p', { class: 'plate key-hint' });
+  const hintFor = (text: string, key: string): HTMLElement =>
+    el('span', {}, el('span', {}, text), keycaps([key]));
   const showKeys = (shown: boolean): void => {
     keyHelp.hidden = !shown;
     keyHint.hidden = shown;
@@ -110,10 +120,26 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   const spoken = el('p', { class: 'only-spoken', role: 'status' });
   const announce = liveText(spoken);
   const message = el('p', { class: 'plate message', hidden: true });
-  const setMessage = onChange((text: string) => {
-    message.textContent = text;
+  let shownText = '';
+  const setMessage = ({ text, keys }: GoalLine): void => {
+    if (text === shownText) return;
+    shownText = text;
+    message.replaceChildren(
+      text,
+      ...(keys.length > 0 ? [keysInOrder(keys.map((key) => [key]))] : []),
+    );
     message.hidden = text === '';
-  });
+  };
+  /** Said once for each move, with its keys. */
+  const say = onChange((line: string) => line && announce(line));
+  const spokenLine = ({ text, keys }: GoalLine): string => [text, keys.join(', ')].join(' ').trim();
+
+  /** What to do now, for whoever plays for a step of the path. */
+  function moveOf(status: SessionStatus): GoalLine {
+    if (!step) return NOTHING;
+    if (reachedAt === null) return goalLine(step, status, level);
+    return status.elapsed - reachedAt < WHAT_NOW_SECONDS ? WHAT_NOW : NOTHING;
+  }
   const countdown = createCountdown();
 
   const left = el('div', { class: 'match-left' }, counters);
@@ -159,9 +185,12 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
 
   return {
     element,
-    start(nextMode, robot, settings) {
+    start(nextMode, robot, settings, nextStep) {
       mode = nextMode;
       last = null;
+      step = nextStep;
+      level = settings.level;
+      reachedAt = null;
       team = 'blue';
       botName = `${SKILL_NAMES[settings.botSkill]} bot`;
       setNames();
@@ -178,13 +207,19 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       news.start(isDuel());
       penalties.start(mode.seconds, isDuel() ? nameOf : null);
       announce('');
+      say('');
       carried.set(0);
       loose.set(0);
-      setMessage('');
+      setMessage(NOTHING);
       countdown.start(isDuel() ? 'You are blue' : null);
       chosenCamera = settings.camera;
       setCamera(CAMERA_NAMES[chosenCamera]);
       keyList.replaceChildren(...matchKeys(robot, settings.level, isDrill()));
+      // The keys hide by themselves after the first match, and most drills come later.
+      keyHint.replaceChildren(
+        ...(isDrill() ? [hintFor('Again', pageKey('again'))] : []),
+        hintFor('Keys', pageKey('help')),
+      );
     },
     update(status, isFree) {
       const { phase, remaining, robot, drill } = status;
@@ -201,7 +236,17 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       loose.set(robot.loose, phase === 'running' && isFinalStretch(remaining));
       countdown.update(status);
       if (drill) announce(drill.task);
-      setMessage(messageOf(status));
+      const text = messageOf(status);
+      const move = text ? { text, keys: [] } : moveOf(status);
+      setMessage(move);
+      if (!text && reachedAt === null) say(spokenLine(move));
+    },
+    reachStep() {
+      if (!step || !last) return;
+      reachedAt = last.elapsed;
+      const text = `Step ${SKILLS.indexOf(step) + 1} done`;
+      news.addStep(text);
+      say(`${text}. ${spokenLine(WHAT_NOW)}`);
     },
     setBest: drillBoard.setBest,
     setGap: drillBoard.setGap,

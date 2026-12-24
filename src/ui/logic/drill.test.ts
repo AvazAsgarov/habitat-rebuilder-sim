@@ -8,6 +8,7 @@ import {
   describeGap,
   formatRunning,
   limitFor,
+  nextStar,
   runFacts,
   starsInReach,
   targetText,
@@ -20,6 +21,24 @@ const createJudge = () => {
 };
 const race = { measure: TIME, targets: () => [11.3, 10.5, 9.7] as const, createJudge };
 const room = { measure: ROOM, targets: () => [23, 27, 31] as const, createJudge };
+
+describe('what to try after a run', () => {
+  const after = (stars: 0 | 1 | 2 | 3, mostStars: 0 | 1 | 2 | 3) =>
+    nextStar(race, 'any', { stars, mostStars, toBeat: 9.41 });
+
+  test('is a star that the player does not have yet', () => {
+    expect(after(0, 0)).toEqual({ title: 'Next star', text: '11.3 s or less' });
+    expect(after(1, 0)).toEqual({ title: 'Next star', text: '10.5 s or less' });
+    expect(after(0, 2)).toEqual({ title: 'Next star', text: '9.7 s or less' });
+    expect(after(2, 1)).toEqual({ title: 'Next star', text: '9.7 s or less' });
+  });
+
+  test('is the own best run when there is no star left, or all three once more', () => {
+    expect(after(3, 1)).toEqual({ title: 'All three stars', text: 'Now beat 9.41 s.' });
+    expect(after(3, 3)).toEqual({ title: 'All three stars', text: 'Now beat 9.41 s.' });
+    expect(after(1, 3)).toEqual({ title: 'Three stars again', text: '9.7 s or less' });
+  });
+});
 
 describe('the stars during a run', () => {
   test('are all in reach at first, and go out one by one', () => {

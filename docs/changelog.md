@@ -14,16 +14,17 @@ Short drills that train one skill and show it as one number.
 - Your best run of every drill is kept for each robot and each robot speed. After an update it says from which version it is, until you drive a new one.
 - One to three stars for every drill and robot. They come from runs of the automatic driver: a learner reaches one, and three need practice.
 - The display of a drill shows what to do now, your steps, the one number, the stars you can still get, and how far you are ahead of or behind your best run. Points and trees stay away. A penalty still shows.
-- `Backspace` starts a drill again, during the run and on its result.
+- `Backspace` starts a drill again, during the run and on its result. The key stays in view when the other keys are hidden.
 - A drill ends with its number, its stars, your best run, what to do better and the next target.
 - The field shows what a drill needs: white tape for the start, the turn and the goal, a checkered line for the finish. The words on the mat turn so that you can read them from every camera.
 - In Precision a small rule stands between your pieces and every wall, with a line for each millimetre. Green has room enough, red is close. The smallest room always has its number.
 - In the ramp run your own best run drives along as a robot of glass. It never covers your robot or its hand, and it has no shadow.
 - A learning path of twelve steps, from the first block to a win against Champion. The home screen says what comes next, and `Enter` starts it. The page Path shows every step as a tree that grows. What you reached before counts, and nothing is locked.
+- A match that you start for a step says what to do, one move at a time and with its keys. It tells you at once when the step is done. A step that is done stays done, even if the block falls or you leave.
 - When a match or a drill finishes a step, the result shows its tree and says which step it was. The first button leads to the next one.
 - The page Results shows the best run of every drill with its number and its stars.
 - The home screen shows matches on the left and drills on the right. Compare is on the page of the robot, and the robot of the bot is in the settings.
-- Breakdowns, a setting that is off at first: a hard crash makes a chain jump off or strips the servo of the hand. You see it on the robot, and `T` repairs it. The result counts the hard hits. The bot's robot breaks too, and a drill in which something breaks does not count. [What breaks, and when](design/physics-notes.md#what-a-hard-hit-breaks).
+- Breakdowns, a setting that is off at first: a hard crash makes the nearest chain jump off or strips the servo of the hand. Without a chain the robot pulls to one side, without its servo the hand holds nothing. You see it on the robot, and `T` repairs it. The result counts the hard hits. The bot's robot breaks too, and a drill in which something breaks does not count. [What breaks, and when](design/physics-notes.md#what-a-hard-hit-breaks).
 
 **For contributors**
 

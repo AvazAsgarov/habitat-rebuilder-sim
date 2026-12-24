@@ -217,9 +217,9 @@ describe('a run that does not count', () => {
       return new Run(START).drive(1, AHEAD).show(robotAt(AHEAD, { damage }));
     };
     expect(outcomeOf(run([]))).toBeNull();
-    expect(outcomeOf(run(['left-chain']))).toEqual({
+    expect(outcomeOf(run(['left-front-chain']))).toEqual({
       value: null,
-      because: 'The left chain came off: this run does not count.',
+      because: 'The left front chain came off: this run does not count.',
     });
   });
 

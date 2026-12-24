@@ -49,7 +49,7 @@ function morePoints({ bill, trees, treeValue, measured }: OwnMatch): Advice | nu
   }
   if (trees === 0) {
     const text = `Two blocks and a cone on top: ${treeValue} points.`;
-    return { title: 'Finish a tree first', text };
+    return { title: 'Now finish a tree', text };
   }
   const title = `Try for ${trees + 1} trees`;
   const done = `You finished ${formatCount(trees, 'tree')}.`;

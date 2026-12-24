@@ -3,21 +3,10 @@ import type { AssistLevel } from '../../control/types';
 import type { RobotDefinition } from '../../robots/types';
 import { aiming } from '../logic/aiming';
 import { keyFor } from '../logic/key-names';
-import { recipeKeys, type Press } from '../logic/recipe-keys';
+import { recipeKeys } from '../logic/recipe-keys';
 import { el } from './dom';
 import { icon } from './icons';
-import { keycap } from './keycaps';
-
-/** An arrow means one after the other, a plus means together. */
-const inOrder = (presses: readonly Press[]): HTMLElement =>
-  el(
-    'span',
-    { class: 'keys in-order' },
-    ...presses.flatMap((keys, index) => [
-      index === 0 ? null : icon('right'),
-      ...keys.flatMap((key, at) => [at === 0 ? null : '+', keycap(key)]),
-    ]),
-  );
+import { keysInOrder } from './keycaps';
 
 export function treeRecipe(robot: RobotDefinition, level: AssistLevel): HTMLElement {
   const keys = recipeKeys(robot, level);
@@ -40,7 +29,7 @@ export function treeRecipe(robot: RobotDefinition, level: AssistLevel): HTMLElem
             'div',
             {},
             el('strong', {}, icon(over), text),
-            inOrder(keys[index]!),
+            keysInOrder(keys[index]!),
             aim ? el('span', { class: 'recipe-aim' }, `${aim.place}. ${aim.height}.`) : null,
           ),
         );

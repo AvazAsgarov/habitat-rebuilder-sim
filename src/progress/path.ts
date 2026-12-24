@@ -1,10 +1,11 @@
 /**
  * The learning path: which skills a driver needs, in the order that helps most. Nothing is locked,
- * the path only says what to try next. What is done follows from the saved results alone, so a
- * player from before there was a path finds everything that was already reached.
+ * the path only says what to try next. What is done follows from the saved results, so a player from
+ * before there was a path finds everything that was already reached.
  */
 import type { BotSkill } from '../control/bot/types';
 import { BOT_SKILLS } from '../control/bot';
+import type { TeamScore } from '../rules/types';
 import { MATCH_SECONDS, RULES } from '../spec/rules';
 import { mostStars, type BestRun } from './best-runs';
 import type { SavedResult, Stars } from './types';
@@ -137,6 +138,8 @@ export const SKILLS: readonly Skill[] = [
 export interface Evidence {
   readonly results: readonly SavedResult[];
   readonly runs: readonly BestRun[];
+  /** Ids of steps that were reached in the middle of a match, see steps.ts. */
+  readonly steps: readonly string[];
 }
 
 export interface Step {
@@ -151,8 +154,8 @@ export interface Step {
 /** All skills, with what is done and where to go on. */
 export const pathOf = (evidence: Evidence): readonly Step[] =>
   SKILLS.map((skill) => {
-    const { modeIds, target } = skill;
-    const shares = modeIds.map((modeId) => shareOf(target, modeId, evidence));
+    const { modeIds } = skill;
+    const shares = modeIds.map((modeId) => shareOf(skill, modeId, evidence));
     const missing = modeIds.find((_, index) => shares[index]! < 1);
     return {
       skill,
@@ -171,15 +174,27 @@ export const nextStep = (path: readonly Step[]): Step | null =>
  * follow, or a step of the path would open again.
  */
 export const proofs = (results: readonly SavedResult[]): readonly SavedResult[] =>
-  SKILLS.flatMap(({ target }) => results.find((result) => proves(result, target)) ?? []);
+  SKILLS.flatMap((skill) => results.find((result) => proves(result, skill)) ?? []);
 
-function shareOf(target: Target, modeId: string, { results, runs }: Evidence): number {
+/**
+ * Whether the present score of a match is enough already. Only for what a driver builds: whether a
+ * match was won or clean is known when it is over.
+ */
+export const isReached = (
+  { target }: Skill,
+  { earned, trees }: Pick<TeamScore, 'earned' | 'trees'>,
+): boolean =>
+  target.kind === 'block' ? earned > 0 : target.kind === 'trees' && trees >= target.trees;
+
+function shareOf(skill: Skill, modeId: string, { results, runs, steps }: Evidence): number {
+  const { id, target } = skill;
+  if (steps.includes(id)) return 1;
   if (target.kind === 'stars') {
     const inDrill = results.filter((result) => result.modeId === modeId);
     const stars = Math.max(mostStars(runs, modeId), ...inDrill.map(starsOf));
     return Math.min(1, stars / target.stars);
   }
-  if (results.some((result) => proves(result, target))) return 1;
+  if (results.some((result) => proves(result, skill))) return 1;
   if (target.kind !== 'trees') return 0;
   const matches = results.filter((result) => !result.drill && isInTime(result));
   return Math.max(0, ...matches.map(({ trees }) => trees)) / target.trees;
@@ -189,8 +204,11 @@ const isInTime = ({ seconds }: SavedResult): boolean => seconds < MATCH_SECONDS 
 
 const starsOf = ({ drill }: SavedResult): Stars => drill?.stars ?? 0;
 
-/** A first block and a first tree count in every mode. For the rest it has to be a match: free practice can take hours. */
-function proves(result: SavedResult, target: Target): boolean {
+/**
+ * Whether this result alone is enough. A first block and a first tree count in every mode. For the
+ * rest it has to be a match: free practice can take hours.
+ */
+export function proves(result: SavedResult, { target }: Skill): boolean {
   const { trees, earned, penalties, total, seconds, opponent, drill } = result;
   if (drill) return false;
   const isWhole = isInTime(result) && seconds >= MATCH_SECONDS;

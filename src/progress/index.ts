@@ -21,13 +21,16 @@ export {
 } from './best-runs';
 export {
   SKILLS,
+  isReached,
   nextStep,
   pathOf,
+  proves,
   type Evidence,
   type Skill,
   type Step,
   type Target,
 } from './path';
+export { clearSteps, followSteps, keepStep, loadSteps } from './steps';
 export { CAMERAS, PACES, paceOf } from './choices';
 export { isKnown, markKnown, type Hint } from './hints';
 export { DEFAULT_SETTINGS, loadSettings, saveSettings } from './settings';

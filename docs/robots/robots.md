@@ -230,13 +230,14 @@ The lift carries an upright tube that is open at the bottom. Two soft rollers at
 
 ## What breaks in a crash
 
-Only with the setting "Breakdowns". It is the same for all three: a hit on the drive base takes a chain, a hit on the hand strips its servo. [The physics notes](../design/physics-notes.md#what-a-hard-hit-breaks) have the numbers.
+Only with the setting "Breakdowns". It is the same for all three: a hit on the drive base takes the chain of the nearest wheel, a hit on the hand strips its servo. [The physics notes](../design/physics-notes.md#what-a-hard-hit-breaks) have the numbers.
 
 | At full speed | Class Bot Plus | Tree Lifter | Roller Tube |
 |---|---|---|---|
 | Backwards into a wall | a chain | a chain | a chain |
 | Ahead into a wall, hand up | a chain | a warning | a warning |
 | Ahead into a wall, hand down | the servo | the servo | the servo |
+| Without one chain | at full speed it pulls to that side | the same | the same |
 | With a broken hand | the piece falls out | the pieces fall out | the load stays inside, and nothing gets out or in |
 
 At calm speed all of these are a warning at most. So raise the hand before you drive fast, and slow down before a wall.

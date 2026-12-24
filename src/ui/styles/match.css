@@ -219,9 +219,14 @@
 
 .key-hint {
   display: flex;
+  gap: 1.1rem;
+  padding-block: 0.35rem 0.4rem;
+}
+
+.key-hint > span {
+  display: flex;
   align-items: center;
   gap: 0.6rem;
-  padding-block: 0.35rem 0.4rem;
 }
 
 /* Penalty cards and list */
@@ -390,6 +395,15 @@
   padding: 0.4rem 0.9rem 0.45rem;
   font-weight: 600;
   font-feature-settings: 'tnum';
+}
+
+.message .in-order {
+  margin-left: 0.5rem;
+  vertical-align: middle;
+}
+
+.message .in-order .icon {
+  color: inherit;
 }
 
 .countdown {
