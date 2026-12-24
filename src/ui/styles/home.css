@@ -77,6 +77,37 @@
 }
 
 /* Play */
+
+/* The level of the bot, and its robot in one line below. */
+.opponent .choice:last-child {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 0.6rem;
+}
+
+/* Only a floating legend can stand in line with the answers. */
+.opponent .choice:last-child legend {
+  float: left;
+  font-size: 1.0625rem;
+  white-space: nowrap;
+}
+
+.opponent .choice:last-child .choice-row {
+  flex: 1;
+  margin: 0;
+}
+
+.opponent .choice:last-child .taped {
+  flex: auto;
+}
+
+.opponent .choice:last-child .taped > span {
+  padding-inline: 0.3rem;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+
 .modes .choice-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
