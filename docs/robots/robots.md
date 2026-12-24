@@ -24,7 +24,7 @@ The kit has 4 motors and 3 servos, and a robot has to start inside a cube of 50.
 
 | Measured | Class Bot Plus | Tree Lifter | Roller Tube |
 | --- | --- | --- | --- |
-| Points, exact driver | **563** (510 to 600) | **968** (790 to 1120) | **1015** (980 to 1120) |
+| Points, exact driver | **563** (510 to 600) | **868** (390 to 1120) | **1015** (980 to 1120) |
 | Trees, exact driver | 4 | 7 | 7.3 |
 | Points, learner | **420** (420 to 420) | **555** (410 to 700) | **700** (700 to 700) |
 | Trees, learner | 3 | 4.5 | 5 |
