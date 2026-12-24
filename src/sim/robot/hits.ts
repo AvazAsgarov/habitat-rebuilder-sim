@@ -1,7 +1,7 @@
 /** Counts how hard a robot is hit and decides what breaks. Knows nothing about the engine. */
 import { add, type Vec3 } from '../../shared/math';
 import { HIT } from '../../spec/strength';
-import type { Breakable, Damage } from '../types';
+import type { Breakable, Chain, Damage } from '../types';
 
 /** What pushed on a robot from outside in one step, by how much it changes the robot's speed. */
 export interface Push {
@@ -53,7 +53,7 @@ export class HitCounter {
     const isNew = isHard && state.rest === 0;
     const tookChain = state.tookChain && !isNew;
     const breaks: Breakable[] = [];
-    if (base > HIT.drivetrain.harm && !tookChain) breaks.push(sideOf(sum));
+    if (base > HIT.drivetrain.harm && !tookChain) breaks.push(chainAt(sum));
     if (hand > HIT.mechanism.harm) breaks.push('hand');
     const fresh = breaks.filter((part) => !state.broken.includes(part));
     this.state = {
@@ -96,15 +96,19 @@ export class HitCounter {
   }
 }
 
-const addPushes = (a: Push, b: Push): Push => ({
+export const addPushes = (a: Push, b: Push): Push => ({
   drivetrain: add(a.drivetrain, b.drivetrain),
   mechanism: add(a.mechanism, b.mechanism),
   turn: a.turn + b.turn,
 });
 
 /**
- * The side on which the drive base was hit: the one that had to stop harder, or the one from which
- * the push came. A corner that hits a wall also turns the robot towards that corner.
+ * The chain next to the place where the blow landed. The push points away from that place; when it
+ * does not go through the middle of the robot it also turns it, and the turn tells how far beside.
  */
-const sideOf = ({ drivetrain: [x, , z], turn }: Push): Breakable =>
-  z - 2 * Math.sign(x) * turn > 0 ? 'left-chain' : 'right-chain';
+function chainAt({ drivetrain: [x, , z], turn }: Push): Chain {
+  const speed = Math.hypot(x, z);
+  const ahead = -x * speed - z * turn;
+  const right = -z * speed + x * turn;
+  return `${right > 0 ? 'right' : 'left'}-${ahead > 0 ? 'front' : 'rear'}-chain`;
+}

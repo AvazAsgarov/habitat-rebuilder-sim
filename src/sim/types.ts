@@ -76,8 +76,11 @@ export interface JointState {
   readonly target: number;
 }
 
+/** Each wheel has a chain of its own to the motor of its side. */
+export type Chain = `${'left' | 'right'}-${'front' | 'rear'}-chain`;
+
 /** A chain that jumped off, or a hand whose servo lost its teeth. */
-export type Breakable = 'left-chain' | 'right-chain' | 'hand';
+export type Breakable = Chain | 'hand';
 
 /** What hard hits did to a robot. */
 export interface Damage {
