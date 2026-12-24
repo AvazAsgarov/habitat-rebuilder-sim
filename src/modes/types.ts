@@ -1,5 +1,5 @@
 import type { BotSkill } from '../control/bot/types';
-import type { AssistLevel } from '../control/types';
+import type { AssistLevel, Pace } from '../control/types';
 import type { RuleEvent, TeamScore } from '../rules/types';
 import type { SceneFrame, WorldSetup } from '../sim/types';
 import type { Team } from '../spec/field';
@@ -35,6 +35,8 @@ export interface OpponentOptions {
 export interface SessionOptions extends SetupOptions {
   readonly modeId: string;
   readonly level: AssistLevel;
+  /** Full pace if it is missing. */
+  readonly pace?: Pace;
   readonly treeValue: TreeValue;
 }
 

@@ -11,6 +11,8 @@ import {
   type FinishedMatch,
   type SavedResult,
 } from './index';
+import type { AssistLevel } from '../control/types';
+import { PACE_OF_LEVEL } from './choices';
 
 class FakeStorage {
   readonly items = new Map<string, string>();
@@ -74,6 +76,15 @@ describe('settings', () => {
       level: 'hard',
       pieceLook: 'white',
     });
+  });
+
+  test('settings from before there were paces start with the pace of their level', () => {
+    for (const [level, pace] of Object.entries(PACE_OF_LEVEL)) {
+      storage.items.clear();
+      saveSettings({ ...DEFAULT_SETTINGS, level: level as AssistLevel });
+      editStored((stored) => delete (stored.data as Record<string, unknown>).pace);
+      expect(loadSettings()).toMatchObject({ level, pace });
+    }
   });
 
   test('damaged storage gives the defaults', () => {

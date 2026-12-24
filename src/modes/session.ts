@@ -50,7 +50,7 @@ export class Session {
   /** Fails when the mode or the robot does not exist or the physics cannot start. */
   static async create(options: SessionOptions, makeWorld: WorldFactory): Promise<Session> {
     const mode = getMode(options.modeId);
-    const driver = new ArmDriver(getRobot(options.robotId), options.level);
+    const driver = new ArmDriver(getRobot(options.robotId), options.level, options.pace);
     const world = await makeWorld(mode.createSetup(options));
     return new Session(options, mode, driver, world);
   }

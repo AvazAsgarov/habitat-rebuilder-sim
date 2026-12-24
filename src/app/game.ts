@@ -78,6 +78,7 @@ export class Game implements UiActions {
       modeId,
       robotId: this.settings.robotId,
       level: this.settings.level,
+      pace: this.settings.pace,
       treeValue: this.settings.treeValue,
       team: 'blue',
       seed: crypto.getRandomValues(new Uint32Array(1))[0]!,
