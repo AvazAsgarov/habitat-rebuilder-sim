@@ -4,6 +4,7 @@ import { judgeFinalState } from './final-state';
 import { heldBy } from './hands';
 import { looseOn } from './places';
 import { watchRobot, type PlayRule } from './play';
+import { follow, noEncounter } from './play/encounter';
 import { StateView } from './state-view';
 import type { RefereeOptions, RuleEvent, TeamScore } from './types';
 
@@ -13,6 +14,7 @@ export class Referee {
     blue: watchRobot(),
     red: watchRobot(),
   };
+  private readonly encounter = noEncounter();
   private readonly played: Record<Team, number> = { blue: 0, red: 0 };
   private latest: StateView | null = null;
 
@@ -22,9 +24,10 @@ export class Referee {
   update(state: WorldState): RuleEvent[] {
     const view = this.view(state);
     const events: RuleEvent[] = [];
+    follow(this.encounter, view);
     for (const robot of state.robots) {
       for (const watch of this.watchers[robot.team]) {
-        const event = watch(view, robot);
+        const event = watch(view, robot, this.encounter);
         if (!event) continue;
         this.played[event.team] += event.points;
         events.push(event);
@@ -35,7 +38,7 @@ export class Referee {
 
   /** The score if the match ended in this state, with all penalties of play so far. */
   score(state: WorldState, team: Team): TeamScore {
-    const items = judgeFinalState(this.view(state), team, this.options.treeValue);
+    const items = judgeFinalState(this.view(state), team, this.options.treeValue, this.given(team));
     let earned = 0;
     let endPenalties = 0;
     for (const { points } of items) {
@@ -59,7 +62,11 @@ export class Referee {
   }
 
   loosePieces(state: WorldState, team: Team): number[] {
-    return looseOn(this.view(state), team);
+    return looseOn(this.view(state), team, this.given(team));
+  }
+
+  private given(team: Team): readonly number[] {
+    return this.encounter.parties[team].gifts.given;
   }
 
   /** The same state is often asked about several times in a row. */
