@@ -1,6 +1,6 @@
 # Phase 1, "The field": implementation plan
 
-Finished on 2026-12-24 and released as v0.1.0. What was measured is in [the physics notes](../design/physics-notes.md), what is still open in [STATUS.md](../../STATUS.md).
+Finished on 2026-12-24 and released as v0.1.0. What was measured is in [the physics notes](../design/physics-notes.md), what is still open in [the status page](../status.md).
 
 **Goal:** a student opens a link, drives the Class Bot Plus on the exact field, builds trees, and plays a 3-minute solo match with full scoring and a penalty log.
 
