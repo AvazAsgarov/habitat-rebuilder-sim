@@ -66,9 +66,9 @@ They drive on the same wheels and motors, so you compare the idea and nothing el
 
 ![The page Compare: a table with points, trips, keys and room for error of all three robots](docs/media/compare.jpg)
 
-In the simulator you turn each one with the mouse and zoom in to its screws. The page Robot shows its numbers and the keys for a tree:
+In the simulator you turn each one with the mouse and zoom in to its screws. The page Robot shows three numbers and the keys for a tree:
 
-![The page Robot: Tree Lifter with its numbers as bars and the keys for a tree, beside the robot itself holding a cone](docs/media/choose.jpg)
+![The page Robot: Tree Lifter with three numbers and the keys for a tree, beside the robot itself holding a cone](docs/media/choose.jpg)
 
 [The robots](docs/robots/robots.md) explains the numbers, the sizes and the limits.
 
