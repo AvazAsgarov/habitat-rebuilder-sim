@@ -8,6 +8,15 @@ npm run films
 
 This takes about an hour. You need Google Chrome, a graphics card and [ffmpeg](https://ffmpeg.org). The titles are set with [HyperFrames](https://github.com/heygen-com/hyperframes), which `npx` downloads the first time.
 
+## Before a release
+
+Films are large, so they go into the repository only once for each version, after the last change to robots, light and screens:
+
+1. Run `npm run films`. Use the computer for nothing else meanwhile.
+2. Watch every film from beginning to end. A robot that drives differently can leave the picture.
+3. Compare the steps of the tutorial with the lit keys. Their times are written in [first-tree](../../tools/films/edit/first-tree/index.html), because words need longer than a key press.
+4. Commit `docs/media`. Together these files stay under 30 MB.
+
 ## What is real
 
 Every film shows real matches: the same physics, the same referee and the same drawings as in the simulator. The robots are driven by the automatic driver, by bots, or by keys that somebody wrote down. In the match of the trailer a bot sits in the seat of the player too, and takes a rest after each tree, as people do. Only the camera belongs to the film. Slow motion and time lapse are used, and the clock on the scoreboard always tells the true time of the match.

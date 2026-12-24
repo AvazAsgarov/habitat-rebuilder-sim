@@ -201,20 +201,19 @@ export const SCENES: Readonly<Record<string, Take>> = {
         ...([0, 1.5, linear] as const),
       )(t),
   },
-  /** Both robots go for the containers, seen from the floor beside the field. */
+  /** Both robots pass the camera, left and right, on the way to the containers. */
   passing: {
     game: DUEL,
-    from: { place: 'bumper', plus: -1.15 },
+    from: { place: 'bumper', plus: -0.9 },
     seconds: 1.9,
     labels: false,
-    camera: (t, seen, mark) => {
-      const ride = seen.robot[2] - mark.robot[2];
-      const from = near(mark, [-1.02, 0.17, -0.2], [0.3, 0.17, ride - 0.05], { fov: 46 });
-      const to = near(mark, [-0.98, 0.17, -0.34], [0.3, 0.17, ride - 0.02], { fov: 46 });
-      return { ...move(from, to, 0, 1.9, linear)(t), focus: seen.robot, lens: 0.002 };
-    },
+    camera: move(
+      { eye: [0, 0.2, 1.62], at: [0, 0.2, -0.6], fov: 54 },
+      { eye: [0, 0.2, 1.3], at: [0, 0.2, -0.9], fov: 54 },
+      ...([0, 1.9, linear] as const),
+    ),
   },
-  /** The same match in fast motion, above the containers that fill up. */
+  /** A whole match in fast motion. The camera comes down to the containers that fill up. */
   match: {
     game: CLOSE,
     from: 20,
@@ -227,8 +226,8 @@ export const SCENES: Readonly<Record<string, Take>> = {
     // At this speed the news would come too late to be true.
     css: `${ONLY_NEWS} .banner { visibility: hidden }`,
     camera: move(
-      { eye: [0, 3.3, 2.1], at: [0, 0, -0.42], fov: 50 },
-      { eye: [0, 2.9, 1.5], at: [0, 0, -0.56], fov: 50 },
+      { eye: [0, 2, 2.4], at: [0, 0, -0.4], fov: 42 },
+      { eye: [0, 1.45, 1.1], at: [0, 0, -1], fov: 44 },
       ...([0, 2.2, linear] as const),
     ),
   },
@@ -284,8 +283,8 @@ export const SCENES: Readonly<Record<string, Take>> = {
     display: true,
     css: ONLY_NEWS,
     camera: move(
-      { eye: [0, 0.78, 0.42], at: [0, 0.02, -1.1], fov: 52 },
-      { eye: [0, 0.7, 0.2], at: [0, 0.02, -1.2], fov: 52 },
+      { eye: [0, 0.44, 0.52], at: [0, 0.2, -1.4], fov: 45 },
+      { eye: [0, 0.42, 0.36], at: [0, 0.2, -1.4], fov: 45 },
       ...([0, 4.6, linear] as const),
     ),
   },
