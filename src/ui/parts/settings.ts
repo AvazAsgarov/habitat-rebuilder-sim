@@ -2,6 +2,7 @@
 import type { CameraMode, PieceLook, Quality, Settings } from '../../progress/types';
 import type { Pace } from '../../control/types';
 import type { TreeValue } from '../../spec/rules';
+import { PACE_NAMES } from '../logic/names';
 import { choice, type Choice } from './choice';
 
 export const CAMERA_NAMES: Record<CameraMode, string> = {
@@ -18,9 +19,9 @@ export const paceChoice = (screen: string, change: Change): Choice<Pace> =>
     name: `${screen}-pace`,
     title: 'Robot speed',
     options: [
-      { value: 'calm', label: 'Calm', note: 'Slow and easy to aim.' },
-      { value: 'normal', label: 'Normal', note: 'Fast, with gentle turns.' },
-      { value: 'full', label: 'Full', note: 'Turns fast. Hard to aim.' },
+      { value: 'calm', label: PACE_NAMES.calm, note: 'Slow and easy to aim.' },
+      { value: 'normal', label: PACE_NAMES.normal, note: 'Fast, with gentle turns.' },
+      { value: 'full', label: PACE_NAMES.full, note: 'Turns fast. Hard to aim.' },
     ],
     onChoose: (pace) => change({ pace }),
   });

@@ -14,7 +14,7 @@ A second robot on the field, and a referee who watches both.
 - A result for two: who won, what decided it, and the one thing to try next. The camera goes slowly round your last tree, the points count up, and all of them open with a button. Your record against each level is on the home screen.
 - Look around with the mouse during a match: drag to walk round the robot, scroll to come nearer. `C` brings your camera back.
 - The robot in the menu is in your hand too. Turn it and zoom in to its screws.
-- Robot speed: calm, normal or full. Easy starts with calm, Medium and Hard with normal. [What the three do](design/physics-notes.md#how-the-robot-follows-the-keys).
+- Robot speed: calm, normal or full. Easy starts with calm, Medium and Hard with normal. Once you choose a speed yourself, it stays. Your list of matches shows it. [What the three do](design/physics-notes.md#how-the-robot-follows-the-keys).
 - A hint for a robot that drives on the bumper and does not get across.
 - A button for the full screen, in the menu and in the pause menu.
 - One line of help when the game runs slowly or without the graphics card. It never shows in the last 30 seconds.
@@ -28,12 +28,14 @@ A second robot on the field, and a referee who watches both.
 - The home screen shows the robot large. The arrows on the plate and the arrow keys change the robot.
 - Start is one key away: press `Enter`. Robot, Compare, Keys, Results and Settings open beside the picture.
 - The keys below the field fit in one line. After your first match they make room, and `H` brings them back.
-- Fewer and shorter texts. The page of a robot shows numbers and bars in place of strengths and weaknesses.
-- Everything that starts a match fits on a small notebook screen without scrolling.
+- Fewer and shorter texts. The page of a robot shows three numbers in place of strengths and weaknesses. All others are on the page Compare.
+- Everything that starts a match fits on a small notebook screen without scrolling. So does the pause menu.
 - The robots are drawn in more detail, after the pages of the maker: gears that mesh and turn, bars with their real cross-section, black bearings, cables with clips.
 
 **Fixed**
 
+- Pieces no longer sink into the robot: chains, gears, motors and servos are solid now.
+- Loose foam in front of a robot brakes it much less.
 - A robot could wedge its frame between two containers and stay there.
 - A lift or an arm that was parked for a long time sank slowly.
 - A match that you stop early no longer counts as won or lost.

@@ -1,6 +1,6 @@
 import type { MatchResult, ModeDefinition, Moment, SessionStatus } from '../modes/types';
 import type { CameraMode, SavedResult, Settings } from '../progress/types';
-import type { Covered, ViewStats } from '../render/types';
+import type { Covered } from '../render/types';
 import type { RobotMeasurement } from '../robots/measured';
 import type { RobotDefinition } from '../robots/types';
 import type { RuleEvent } from '../rules/types';
@@ -52,7 +52,7 @@ export interface GameUi {
   showLoading(): void;
   showMatch(mode: ModeDefinition, settings: Settings): void;
   /** `isFree`: the player looks around by hand instead of through the chosen camera. */
-  updateMatch(status: SessionStatus, stats: ViewStats, isFree: boolean): void;
+  updateMatch(status: SessionStatus, isFree: boolean): void;
   /** During a match: all keys in one line, or only the one that shows them. */
   showKeys(shown: boolean): void;
   /** Settings changed by a key during a match, such as the camera with C. */

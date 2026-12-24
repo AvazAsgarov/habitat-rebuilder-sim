@@ -10,7 +10,8 @@ export type CameraMode = 'driver' | 'chase' | 'top' | 'claw';
 
 export interface Settings {
   readonly level: AssistLevel;
-  readonly pace: Pace;
+  /** Null until the player has chosen one. `paceOf` gives the one that counts. */
+  readonly pace: Pace | null;
   readonly treeValue: TreeValue;
   readonly quality: Quality;
   readonly pieceLook: PieceLook;
@@ -31,6 +32,8 @@ export interface SavedResult {
   readonly modeId: string;
   readonly robotId: string;
   readonly level: AssistLevel;
+  /** The fastest one that the player used. Results from before version 0.3 do not know it. */
+  readonly pace?: Pace;
   readonly treeValue: TreeValue;
   readonly seconds: number;
   readonly total: number;

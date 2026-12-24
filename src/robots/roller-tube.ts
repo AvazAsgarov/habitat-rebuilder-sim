@@ -80,11 +80,11 @@ const TUBE_COVERS: readonly (readonly [Vec3, Vec3])[] = [
   ],
   [
     [-0.046, 0.119, 0.048],
-    [0.046, 0.167, 0.056],
+    [0.046, 0.167, 0.065],
   ],
   [
-    [0.0045, 0.125, 0.054],
-    [0.0405, 0.21, 0.081],
+    [-0.001, 0.125, 0.065],
+    [0.035, 0.21, 0.0905],
   ],
   // The two beams that the tube hangs on, and the plate between them. A cone's tip fits through it.
   [

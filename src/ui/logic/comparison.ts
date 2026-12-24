@@ -100,35 +100,20 @@ const DRIVES: Question<RobotDefinition> = {
   read: ({ motors, servos }) => ({ ...whole(motors + servos), detail: `${motors} + ${servos}` }),
 };
 
-export interface Comparison {
-  /** Every row. As long as nothing is measured, only what the designs say. */
-  readonly table: readonly ComparisonRow[];
-  /** The few rows that describe one robot. */
-  readonly profile: readonly ComparisonRow[];
-}
-
+/** Every row of the table. As long as nothing is measured, only what the designs say. */
 export function compareRobots(
   robots: readonly RobotDefinition[],
   measurements: readonly RobotMeasurement[],
-): Comparison {
+): ComparisonRow[] {
   const known = robots.map((robot) => measurements.find((entry) => entry.robotId === robot.id));
-  const load = rows([LOAD], robots, 'each');
-  const design = rows([DRIVES], robots, 'each');
   const isMeasured = measurements.length > 0;
-  return {
-    table: [
-      // Both drivers on one scale, so that the gap between them can be seen.
-      ...(isMeasured ? rows(MATCHES, known, 'together') : []),
-      ...load,
-      ...(isMeasured ? rows([TIME, TRIPS, PRESSES, ROOM], known, 'each') : []),
-      ...design,
-    ],
-    profile: [
-      ...load,
-      ...(isMeasured ? rows([TIME, PRESSES, ROOM], known, 'each') : []),
-      ...design,
-    ],
-  };
+  return [
+    // Both drivers on one scale, so that the gap between them can be seen.
+    ...(isMeasured ? rows(MATCHES, known, 'together') : []),
+    ...rows([LOAD], robots, 'each'),
+    ...(isMeasured ? rows([TIME, TRIPS, PRESSES, ROOM], known, 'each') : []),
+    ...rows([DRIVES], robots, 'each'),
+  ];
 }
 
 const ofMost = (value: number, most: number): number => (most > 0 ? Math.max(0, value) / most : 0);

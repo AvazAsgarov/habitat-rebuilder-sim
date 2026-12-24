@@ -1,14 +1,15 @@
 import type { RuleEvent, TeamScore } from '../rules/types';
 import { otherTeam, type Team } from '../spec/field';
+import type { Pace } from '../control/types';
 import type { MatchResult, Scores, SessionOptions } from './types';
 
 /** What is left of a match when it is over. */
 export function makeResult(
-  options: SessionOptions,
+  options: SessionOptions & { readonly pace: Pace },
   seconds: number,
   { scores, log }: { readonly scores: Scores; readonly log: readonly RuleEvent[] },
 ): MatchResult {
-  const { modeId, robotId, level, team, seed, treeValue, opponent } = options;
+  const { modeId, robotId, level, pace, team, seed, treeValue, opponent } = options;
   const of = (side: Team): { readonly score: TeamScore; readonly log: readonly RuleEvent[] } => {
     const score = scores[side]!;
     // The pieces were judged a moment after the end, but they count for the end.
@@ -20,6 +21,7 @@ export function makeResult(
     modeId,
     robotId,
     level,
+    pace,
     team,
     seed,
     treeValue,

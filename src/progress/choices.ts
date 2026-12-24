@@ -1,16 +1,15 @@
 /** The values each setting may have, used to check what comes out of the storage. */
 import type { AssistLevel, Pace } from '../control/types';
 import type { TreeValue } from '../spec/rules';
-import type { CameraMode, KeyBar, PieceLook, Quality } from './types';
+import type { CameraMode, KeyBar, PieceLook, Quality, Settings } from './types';
 
 export const LEVELS: readonly AssistLevel[] = ['easy', 'medium', 'hard'];
+/** From slow to fast. */
 export const PACES: readonly Pace[] = ['calm', 'normal', 'full'];
-/** Beginners start gently. After that everybody chooses freely. */
-export const PACE_OF_LEVEL: Record<AssistLevel, Pace> = {
-  easy: 'calm',
-  medium: 'normal',
-  hard: 'normal',
-};
+const PACE_OF_LEVEL: Record<AssistLevel, Pace> = { easy: 'calm', medium: 'normal', hard: 'normal' };
+/** Beginners start gently: the speed follows the level, until the player chooses one. Then it stays. */
+export const paceOf = ({ level, pace }: Pick<Settings, 'level' | 'pace'>): Pace =>
+  pace ?? PACE_OF_LEVEL[level];
 export const TREE_VALUES: readonly TreeValue[] = [140, 90];
 export const QUALITIES: readonly Quality[] = ['auto', 'high', 'balanced', 'fast'];
 export const PIECE_LOOKS: readonly PieceLook[] = ['white', 'colour'];

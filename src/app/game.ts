@@ -10,6 +10,7 @@ import {
   isSaved,
   loadResults,
   loadSettings,
+  paceOf,
   saveResult,
   saveSettings,
   type CameraMode,
@@ -96,12 +97,12 @@ export class Game implements UiActions {
     this.screen = 'loading';
     this.ui.showLoading();
     this.keys.clear();
-    const { robotId, level, pace, treeValue, botRobot, botSkill } = this.settings;
+    const { robotId, level, treeValue, botRobot, botSkill } = this.settings;
     const options: SessionOptions = {
       modeId,
       robotId,
       level,
-      pace,
+      pace: paceOf(this.settings),
       treeValue,
       team: 'blue',
       seed: crypto.getRandomValues(new Uint32Array(1))[0]!,
@@ -153,7 +154,8 @@ export class Game implements UiActions {
     saveSettings(settings, before);
     this.view.setOptions(this.viewOptions());
     if (settings.robotId !== before.robotId) this.showRobot();
-    if (settings.pace !== before.pace) this.send({ type: 'pace', pace: settings.pace });
+    const pace = paceOf(settings);
+    if (pace !== paceOf(before)) this.send({ type: 'pace', pace });
   }
 
   chooseCamera(camera: CameraMode): void {
@@ -270,7 +272,7 @@ export class Game implements UiActions {
     this.view.push(scene, status, performance.now());
     this.view.celebrate(moments);
     this.lastTree.watch(moments);
-    this.ui.updateMatch(status, this.view.stats(), this.view.isFree);
+    this.ui.updateMatch(status, this.view.isFree);
     this.ui.showSpeedHelp(this.speedHelp(status, message.isSlow));
     if (events.length > 0) this.ui.addEvents(events);
     if (moments.length > 0) this.ui.addMoments(moments);

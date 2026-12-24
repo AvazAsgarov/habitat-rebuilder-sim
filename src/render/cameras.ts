@@ -106,7 +106,7 @@ export const liftOver = (position: Point, spare = 0): Point => [
 ];
 
 /** The driver's own eyes: outside the wall, behind the Starting Plot. */
-export class DriverRig implements Rig {
+class DriverRig implements Rig {
   private readonly yaw = new Follow(0.7);
   private readonly pitch = new Follow(0.7);
   private readonly fov = new Follow(0.9);
@@ -182,14 +182,14 @@ export const driverEye = (team: Team): Point => [
 ];
 
 /** Distance from a point to the middle of the nearest container, seen from above. */
-export const nearestContainer = (x: number, z: number): number =>
+const nearestContainer = (x: number, z: number): number =>
   Math.min(...CONTAINER_SPOTS.map(({ position }) => Math.hypot(position[0] - x, position[2] - z)));
 
 /**
  * Behind the robot. Close to a container it rises, comes nearer and steps to the side, because the
  * distance between claw and container cannot be judged from straight behind.
  */
-export class ChaseRig implements Rig {
+class ChaseRig implements Rig {
   private readonly heading = new Follow(0.32);
   private readonly near = new Follow(0.55);
   private readonly target = [new Follow(0.16), new Follow(0.3), new Follow(0.16)] as const;
@@ -226,7 +226,7 @@ export class ChaseRig implements Rig {
 }
 
 /** Straight down on the whole field, containers at the top and free of the match display. */
-export class TopRig implements Rig {
+class TopRig implements Rig {
   update({ aspect }: Subject): CameraPose {
     // Wide enough that the camera stays under the beams of the hall.
     const fov = degrees(38);
@@ -244,7 +244,7 @@ export class TopRig implements Rig {
 }
 
 /** Over the robot's shoulder at the claw, from the side, so that both directions can be judged. */
-export class ClawRig implements Rig {
+class ClawRig implements Rig {
   private readonly heading = new Follow(0.22);
   private readonly near = new Follow(0.5);
   private readonly target = [new Follow(0.1), new Follow(0.18), new Follow(0.1)] as const;

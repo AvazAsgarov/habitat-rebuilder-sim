@@ -128,7 +128,7 @@ test('a slow computer brings one line, and never two', async ({ page }) => {
 
 test('who does not get over the bumper reads how to cross it', async ({ page }) => {
   const say = await play(page);
-  const line = page.getByText('Cross straight. Do not turn on the bumper.');
+  const line = page.getByText('Turn to face across the bumper. Then drive.');
   const robot: SessionStatus['robot'] = {
     ...{ team: 'blue', speed: 0, current: 0, toolPoint: [-1, 0.2, 0.1], gripClosed: false },
     ...{ carrying: 0, loose: 0, rescueIn: null, isStuckOnBumper: true },
@@ -143,8 +143,8 @@ test('who does not get over the bumper reads how to cross it', async ({ page }) 
 async function finish(page: Page, own: Counts, bot: Counts, seconds = 180): Promise<Locator> {
   const say = await play(page);
   const result: MatchResult = {
-    ...{ modeId: 'bot-match', robotId, level: 'easy', team: 'blue', seed: 1, treeValue: 140 },
-    ...{ seconds, ...side('blue', own) },
+    ...{ modeId: 'bot-match', robotId, level: 'easy', pace: 'calm', team: 'blue' },
+    ...{ seed: 1, treeValue: 140, seconds, ...side('blue', own) },
     opponent: { robotId, skill: 'regular', team: 'red', ...side('red', bot) },
   };
   await say({ result });
@@ -163,7 +163,7 @@ test('after a defeat the result names the cause and the next tree', async ({ pag
   await expect(end.locator('.final-blue')).not.toContainText('Winner');
   await expect(decided(end)).toHaveText(['Finished trees: you 1, the bot 5.']);
   await expect(end.locator('.next-step')).toHaveText(
-    `Try for 2 treesYou finished 1 tree. A careful driver gets ${Math.floor(learner.trees)} with this robot.`,
+    `Try for 2 treesYou finished 1 tree. A careful driver gets ${Math.floor(learner.trees)} at full speed.`,
   );
   await expect(end.getByRole('button', { name: 'Play again' })).toHaveAccessibleDescription(
     /^The bot wins by 580 You 120 .*Regular bot 700/,

@@ -65,7 +65,7 @@ async function clamp(axis: Vec3, blocks: number): Promise<number> {
   for (let i = 0; i < STEPS; i += 1) {
     // In a match a piece comes near before it is clamped. Here the first step stands for that.
     motor.drive({ speed: -0.1, limit: i > 0 ? 10 : 0 });
-    contacts.begin();
+    contacts.begin(STEP);
     engine.step(STEP);
   }
   const [x, y, z] = frame.velocity;

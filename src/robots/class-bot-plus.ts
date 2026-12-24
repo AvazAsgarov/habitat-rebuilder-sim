@@ -37,6 +37,8 @@ const OPEN_IN_CONTAINER = 0.046;
 /** One jaw: a finger with two pads in a shallow V, so that round pieces centre themselves. */
 function jaw(side: 'left' | 'right'): Part {
   const out = side === 'left' ? -1 : 1;
+  /** The small gear turns between both racks, one behind it and one in front. */
+  const rack = side === 'left' ? 0.0275 : 0.049;
   const pad = (end: 1 | -1): Collider => ({
     shape: { type: 'box', size: [0.0207, PAD_HEIGHT, 0.005] },
     at: [end * 0.0106, PAD_HEIGHT / 2, out * -0.0003],
@@ -57,10 +59,12 @@ function jaw(side: 'left' | 'right'): Part {
         material: 'aluminium',
       },
     ],
-    // The foot that holds the pads, and the slider on the rail.
+    // The foot that holds the pads, the slider on the rail, and the toothed rack with its holder.
     covers: [
       cover([-0.015, 0.028, out * 0.002], [0.015, 0.04, out * 0.0085]),
-      cover([-0.0095, 0.128, out * 0.001], [0.018, 0.154, out * 0.016]),
+      cover([-0.0095, 0.1225, out * -0.0105], [0.026, 0.1525, out * 0.0035]),
+      cover([0.0255, 0.1445, out * -0.009], [rack + 0.0055, 0.153, out * 0.0035]),
+      cover([rack, 0.1445, out * -0.063], [rack + 0.0055, 0.153, out * 0.0035]),
     ],
   };
 }
@@ -77,8 +81,12 @@ export const classBotPlus: RobotDefinition = {
       towerX: PIVOT[0],
       towerTop: PIVOT[1] + 0.0185,
       mass: 4.75,
-      // Bearings on both sides of the tower.
-      covers: [cover([0.008, 0.252, -0.057], [0.032, 0.288, 0.057])],
+      // Bearings on both sides of the tower, for the arm and for the shaft that drives it, and wires.
+      covers: [
+        cover([0.008, 0.252, -0.06], [0.032, 0.288, 0.06]),
+        cover([0.008, 0.196, -0.06], [0.032, 0.217, 0.06]),
+        cover([-0.015, 0.106, -0.065], [0.006, 0.129, -0.047]),
+      ],
     }),
     {
       id: 'arm',
@@ -92,8 +100,8 @@ export const classBotPlus: RobotDefinition = {
           material: 'aluminium',
         },
       ],
-      // The gear that lifts the arm, and the servo of the wrist.
-      covers: [largeGear(0.0235), cover([0.222, -0.015, -0.0525], [0.309, 0.015, -0.01])],
+      // The gear that lifts the arm.
+      covers: [largeGear(0.0215)],
     },
     {
       id: 'claw',
@@ -107,8 +115,11 @@ export const classBotPlus: RobotDefinition = {
           material: 'aluminium',
         },
       ],
-      // The servo that moves the fingers.
-      covers: [cover([0.025, -0.012, -0.026], [0.056, 0.009, 0.026])],
+      // The servo that moves the fingers with its gear, and the holder of the servo at the wrist.
+      covers: [
+        cover([0.03, -0.017, -0.023], [0.053, 0.0235, 0.037]),
+        cover([-0.0375, -0.012, -0.0385], [0.0175, 0.0125, -0.0245]),
+      ],
     },
     jaw('left'),
     jaw('right'),
@@ -165,7 +176,7 @@ export const classBotPlus: RobotDefinition = {
   },
   poses: {
     // Everything inside the 20-inch cube.
-    start: { joints: { arm: degrees(40), wrist: 0 }, open: OPEN_IN_CONTAINER },
+    start: { joints: { arm: degrees(41), wrist: 0 }, open: OPEN_IN_CONTAINER },
     'pickup-block': pose(GRIP_BLOCK_AT, OPEN_WIDE),
     'pickup-cone': pose(GRIP_CONE_AT, OPEN_WIDE),
     // High enough to swing a cone over the container's rim.
