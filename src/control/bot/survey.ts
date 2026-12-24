@@ -4,7 +4,7 @@ import { degrees } from '../../spec/units';
 import type { Leg } from '../autopilot/driving';
 import { Ground } from '../autopilot/ground';
 import type { Player, Stand } from '../autopilot/player';
-import type { Box } from '../autopilot/shape';
+import type { Box, Hand } from '../autopilot/shape';
 import type { PieceState } from '../../sim/types';
 import { pointAhead, secondsFor, type Idea } from './ideas';
 import { boxAt, gapBetween, HAND, leadsInto, outlineOf, type Outline } from './outline';
@@ -155,7 +155,7 @@ export class Survey {
     return (idea.cost = Math.min(IMPOSSIBLE, cost + more));
   }
 
-  crowded(end: Stand, hand: Box, piece: PieceState): number {
+  crowded(end: Stand, hand: Hand, piece: PieceState): number {
     return this.ground.crowded(end, hand, piece);
   }
 }

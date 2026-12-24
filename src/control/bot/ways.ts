@@ -8,7 +8,7 @@ import { degrees } from '../../spec/units';
 import { headingOn, type Leg } from '../autopilot/driving';
 import type { Keys, Player, Stand } from '../autopilot/player';
 import type { PieceState } from '../../sim/types';
-import type { Box } from '../autopilot/shape';
+import type { Hand } from '../autopilot/shape';
 import { boxAt, gapBetween } from './outline';
 import {
   ideasFrom,
@@ -33,7 +33,7 @@ export interface Goal {
   /** Seconds that make this goal worse than others, negative for a better one. */
   readonly extra: number;
   /** Set for a piece on the floor: the hand must not hit others. */
-  readonly pick?: { readonly piece: PieceState; readonly hand: Box };
+  readonly pick?: { readonly piece: PieceState; readonly hand: Hand };
 }
 
 export interface Way {

@@ -16,7 +16,7 @@ import { degrees } from '../../spec/units';
 import { BEND, headingOn, type Leg } from './driving';
 import type { Care } from './options';
 import type { Player, Stand } from './player';
-import type { Box, Shape } from './shape';
+import type { Box, Hand, Shape } from './shape';
 import { lyingAround } from './sight';
 
 /** Seconds that a pushed piece costs. A cone falls over, and nobody can pick it up any more. */
@@ -102,12 +102,13 @@ export class Ground {
     return { cost: cost + damage, damage, end };
   }
 
-  /** Seconds for the pieces that a lowered hand would hit next to the one it wants. */
-  crowded(stand: Stand, hand: Box, wanted: PieceState): number {
+  /** Seconds for what a hand on its way down would hit beside the piece it wants. */
+  crowded(stand: Stand, hand: Hand, wanted: PieceState): number {
     const hit = new Set<PieceState>();
     this.touch(hand, stand, 0, hit);
     hit.delete(wanted);
-    let cost = 0;
+    const meetsWall = cornersOf(hand.way, stand).some(([x, z]) => Math.abs(x) > WALL || z > WALL);
+    let cost = meetsWall ? FORBIDDEN : 0;
     for (const { kind } of hit) cost += PUSHED[kind];
     return cost;
   }
