@@ -1,12 +1,15 @@
 import type { MatchResult, ModeDefinition, SessionStatus } from '../modes/types';
 import type { SavedResult, Settings } from '../progress/types';
 import type { ViewStats } from '../render/types';
+import type { RobotMeasurement } from '../robots/measured';
 import type { RobotDefinition } from '../robots/types';
 import type { RuleEvent } from '../rules/types';
 
 export interface UiData {
   readonly modes: readonly ModeDefinition[];
   readonly robots: readonly RobotDefinition[];
+  /** Results of the automatic driver; robots may be missing. */
+  readonly measured: readonly RobotMeasurement[];
   readonly version: string;
 }
 

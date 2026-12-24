@@ -3,9 +3,9 @@ import { RULES } from '../../spec/rules';
 import type { Bill } from './bill';
 import { formatPoints } from './format';
 
-/** The score next to the best one before this match. */
+/** The score next to the best one with the same robot before this match. */
 export function compareWithBest(total: number, best: number | null): string {
-  if (best === null) return 'Your first result. Now you have a score to beat.';
+  if (best === null) return 'Your first result with this robot. Now you have a score to beat.';
   const old = formatPoints(best);
   const gap = Math.abs(total - best);
   if (total > best) return `New best! ${gap} more than before.`;

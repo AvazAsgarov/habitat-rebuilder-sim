@@ -1,0 +1,71 @@
+import { expect, test } from 'vitest';
+import { ROBOTS } from '../../robots';
+import type { RobotMeasurement } from '../../robots/measured';
+import { compareRobots, type ComparisonRow } from './comparison';
+
+/** Invented numbers: these tests are about the table, not about the robots. */
+const measured = (index: number, change: Partial<RobotMeasurement> = {}): RobotMeasurement => ({
+  robotId: ROBOTS[index]!.id,
+  expert: { points: 400, trees: 3 },
+  learner: { points: 200, trees: 1 },
+  secondsPerTree: 40,
+  tripsPerTree: 2,
+  keysPerTree: 12,
+  allowedMissMm: 10,
+  ...change,
+});
+const row = (rows: readonly ComparisonRow[], title: string): ComparisonRow =>
+  rows.find((candidate) => candidate.title === title)!;
+const best = ({ cells }: ComparisonRow) => cells.map((cell) => cell?.best ?? null);
+
+test('marks the highest value where more is better and the lowest where less is', () => {
+  const { measured: rows } = compareRobots(ROBOTS, [
+    measured(0, { secondsPerTree: 60, allowedMissMm: 25 }),
+    measured(1, { secondsPerTree: 20, allowedMissMm: 5 }),
+    measured(2),
+  ]);
+  expect(best(row(rows, 'Time for a tree'))).toEqual([false, true, false]);
+  expect(best(row(rows, 'Room for error'))).toEqual([true, false, false]);
+});
+
+test('values that look the same share the mark, and no mark appears where all are the same', () => {
+  const { measured: rows } = compareRobots(ROBOTS, [
+    measured(0, { secondsPerTree: 20.4 }),
+    measured(1, { secondsPerTree: 19.8 }),
+    measured(2),
+  ]);
+  expect(best(row(rows, 'Time for a tree'))).toEqual([true, true, false]);
+  expect(best(row(rows, 'Trips for a tree'))).toEqual([false, false, false]);
+});
+
+test('finds the numbers of a robot in any order and leaves a gap where there are none', () => {
+  const { measured: rows } = compareRobots(ROBOTS, [
+    measured(2, { keysPerTree: 9 }),
+    measured(0, { keysPerTree: 18 }),
+  ]);
+  const { cells } = row(rows, 'Key presses for a tree');
+  expect(cells.map((cell) => cell?.text ?? null)).toEqual(['18', null, '9']);
+  expect(cells.map((cell) => cell?.best ?? null)).toEqual([false, null, true]);
+});
+
+test('expert and learner share one scale, and a score below zero has no bar', () => {
+  const { measured: rows } = compareRobots(ROBOTS, [
+    measured(0, { expert: { points: 800, trees: 5.04 }, learner: { points: -60, trees: 0 } }),
+    measured(1),
+    measured(2),
+  ]);
+  expect(row(rows, 'Points with an expert').cells.map((cell) => cell!.share)).toEqual([
+    1, 0.5, 0.5,
+  ]);
+  const [below, half] = row(rows, 'Points with a learner').cells;
+  expect(below).toMatchObject({ text: '\u221260', detail: '0 trees', share: 0 });
+  expect(half).toMatchObject({ text: '200', detail: '1 tree', share: 0.25 });
+});
+
+test('without any measurement the design still can be compared', () => {
+  const { measured: rows, design } = compareRobots(ROBOTS, []);
+  expect(rows.flatMap((entry) => entry.cells).every((cell) => cell === null)).toBe(true);
+  expect(row(design, 'Pieces in one trip').cells.map((cell) => cell!.text)).toEqual(
+    ROBOTS.map((robot) => String(robot.capacity)),
+  );
+});

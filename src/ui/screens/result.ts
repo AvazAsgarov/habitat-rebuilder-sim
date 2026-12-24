@@ -1,5 +1,5 @@
 /** The result: the total first, then the bill it came from, with a tip for every penalty. */
-import type { MatchResult, ModeDefinition } from '../../modes/types';
+import type { MatchResult } from '../../modes/types';
 import type { SavedResult } from '../../progress/types';
 import { makeBill, sumOf, type BillLine } from '../logic/bill';
 import { formatMoment, formatPoints } from '../logic/format';
@@ -8,7 +8,7 @@ import { el, ignoreHeldKeys, walkWithArrows } from '../parts/dom';
 import { LEVEL_NAMES } from '../parts/settings';
 import { mainButton, sheet } from '../parts/sheet';
 import { tapeMeasure } from '../parts/tape-measure';
-import type { UiActions } from '../types';
+import type { UiActions, UiData } from '../types';
 
 /** The match can end while the player still presses Space. */
 const GUARD_MS = 1000;
@@ -19,7 +19,7 @@ export interface ResultScreen {
   focus(): void;
 }
 
-export function createResult(modes: readonly ModeDefinition[], actions: UiActions): ResultScreen {
+export function createResult({ modes, robots }: UiData, actions: UiActions): ResultScreen {
   const main = el('div', { class: 'column-main' });
   const bill = el('div', {
     class: 'column-side scroll',
@@ -46,6 +46,7 @@ export function createResult(modes: readonly ModeDefinition[], actions: UiAction
     element,
     show(result, best) {
       const mode = modes.find((candidate) => candidate.id === result.modeId);
+      const robot = robots.find((candidate) => candidate.id === result.robotId);
       const seconds = mode?.seconds ?? null;
       const { score } = result;
       const lines = makeBill(score, result.log);
@@ -61,7 +62,8 @@ export function createResult(modes: readonly ModeDefinition[], actions: UiAction
         el(
           'p',
           { class: 'played-with' },
-          `Help: ${LEVEL_NAMES[result.level]}. A finished tree counts ${result.treeValue}.`,
+          el('strong', {}, robot?.name ?? result.robotId),
+          ` with ${LEVEL_NAMES[result.level]} help. A finished tree counts ${result.treeValue}.`,
         ),
         el(
           'p',

@@ -180,7 +180,7 @@ export const classBotPlus: RobotDefinition = {
       { joints: ['arm'], text: 'Arm up, arm down', brief: 'Arm up / down' },
       {
         joints: ['wrist'],
-        text: 'Wrist up, wrist down (Hard only)',
+        text: 'Wrist up, wrist down',
         brief: 'Wrist up / down',
       },
     ],

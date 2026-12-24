@@ -16,12 +16,16 @@ import {
 import { createGameView } from '../render';
 import type { GameView, ViewOptions } from '../render/types';
 import { ROBOTS } from '../robots';
+import { MEASURED } from '../robots/measured';
 import { createGameUi } from '../ui';
 import type { GameUi, UiActions } from '../ui/types';
 import { HeldKeys } from './keyboard';
 import type { FromWorker, ToWorker } from './protocol';
 
 type Screen = 'home' | 'loading' | 'match' | 'paused' | 'result' | 'error';
+
+/** Long enough for the menu to draw what was chosen. */
+const ANSWER_MS = 60;
 
 const CAMERAS: readonly CameraMode[] = ['driver', 'chase', 'top', 'claw'];
 
@@ -36,9 +40,11 @@ export class Game implements UiActions {
   private mode: ModeDefinition = MODES[0]!;
   /** The worker still works on the last input. */
   private waiting = false;
+  private robotTimer = 0;
 
   constructor(canvas: HTMLCanvasElement, root: HTMLElement, version: string) {
-    this.ui = createGameUi(root, { modes: MODES, robots: ROBOTS, version }, this);
+    const data = { modes: MODES, robots: ROBOTS, measured: MEASURED, version };
+    this.ui = createGameUi(root, data, this);
     this.view = createGameView(canvas, this.viewOptions());
     this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
     this.worker.onmessage = (event: MessageEvent<FromWorker>) => this.receive(event.data);
@@ -107,9 +113,11 @@ export class Game implements UiActions {
   }
 
   changeSettings(settings: Settings): void {
+    const otherRobot = settings.robotId !== this.settings.robotId;
     this.settings = settings;
     saveSettings(settings);
     this.view.setOptions(this.viewOptions());
+    if (otherRobot) this.showRobot();
   }
 
   clearResults(): void {
@@ -121,6 +129,14 @@ export class Game implements UiActions {
     this.screen = 'home';
     this.view.showIdle(this.settings.robotId);
     this.ui.showHome(this.settings, this.results);
+  }
+
+  /** Building a robot takes a moment: the menu answers first, and of many quick swipes only the last one is built. */
+  private showRobot(): void {
+    clearTimeout(this.robotTimer);
+    this.robotTimer = window.setTimeout(() => {
+      if (this.screen === 'home') this.view.showIdle(this.settings.robotId);
+    }, ANSWER_MS);
   }
 
   private viewOptions(): ViewOptions {
@@ -169,7 +185,7 @@ export class Game implements UiActions {
     // Ended during the countdown: there is nothing to count.
     if (result?.seconds === 0) return this.goHome();
     if (result) {
-      const best = bestResult(this.results, result.modeId, result.treeValue);
+      const best = bestResult(this.results, result);
       this.results = saveResult(result, new Date(), this.results);
       this.screen = 'result';
       this.ui.showResult(result, best);

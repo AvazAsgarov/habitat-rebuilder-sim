@@ -10,6 +10,9 @@ const PATHS = {
   arrowDown: 'M8 3v10m-4-4 4 4 4-4',
   plus: 'M8 3v10M3 8h10',
   minus: 'M3 8h10',
+  block: 'M2 6h12v5H2z',
+  cone: 'M8 2.5 12.5 13h-9z',
+  container: 'M2 4h12l-1.5 9h-9z',
 } as const;
 export type IconName = keyof typeof PATHS;
 
