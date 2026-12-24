@@ -6,14 +6,13 @@ import type { Edges } from '../../render/types';
 import { edgesBehind, edgesFromAbove, type DisplaySize } from '../logic/display-edges';
 import { onChange } from './dom';
 
-/** Banner and hint with the gap between them, in the size of the text. */
-const NEWS = 3.2;
+/** In the size of the text: the banner above the hint, and the narrowest column that both fit in. */
+const NEWS = { height: 3.2, width: 12.3 } as const;
 
 export interface DisplayParts {
   readonly display: HTMLElement;
   readonly left: HTMLElement;
   readonly counters: HTMLElement;
-  readonly middle: HTMLElement;
   readonly board: HTMLElement;
   readonly banner: HTMLElement;
   readonly hint: HTMLElement;
@@ -23,27 +22,31 @@ export interface DisplayParts {
 }
 
 export function placeNews(parts: DisplayParts, report: (edges: Edges) => void) {
-  const { display, left, counters, middle, board, banner, hint, cards, keys } = parts;
+  const { display, left, counters, board, banner, hint, cards, keys } = parts;
+  const below = hint.parentElement!;
   let isAbove = false;
 
   const putBeside = onChange((isBeside: boolean) => {
     display.classList.toggle('has-news-beside', isBeside);
     if (isBeside) return left.append(banner, hint);
     board.append(banner);
-    middle.append(hint);
+    below.append(hint);
   });
 
   const measure = (): void => {
     const { width, height } = display.getBoundingClientRect();
     if (width === 0) return;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    // Not every mode has counters.
+    const column = left.getBoundingClientRect().left + NEWS.width * rem;
     const size: DisplaySize = {
       width,
       height,
       board: board.getBoundingClientRect().bottom,
       keys: keys.getBoundingClientRect().top,
-      counters: counters.getBoundingClientRect().right,
+      counters: Math.max(column, counters.getBoundingClientRect().right),
       cards: cards().getBoundingClientRect().left,
-      news: NEWS * parseFloat(getComputedStyle(document.documentElement).fontSize),
+      news: NEWS.height * rem,
     };
     const above = edgesFromAbove(size);
     putBeside(isAbove && above.isBeside);
