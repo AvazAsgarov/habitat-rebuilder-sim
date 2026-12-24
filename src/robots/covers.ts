@@ -14,7 +14,7 @@ export const cover = (from: Vec3, to: Vec3): Collider => ({
 
 /** The 125-tooth gear of an arm or a lift, on the part's own origin. */
 export const largeGear = (z: number): Collider => ({
-  shape: { type: 'cylinder', radius: 0.051, length: 0.009 },
+  shape: { type: 'cylinder', radius: 0.048, length: 0.015 },
   at: [0, 0, z],
   rotation: fromAxisAngle([1, 0, 0], Math.PI / 2),
   material: 'plastic',
