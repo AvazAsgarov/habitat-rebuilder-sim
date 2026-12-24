@@ -6,10 +6,14 @@ import { icon } from './icons';
 type KeyboardWithLock = { readonly lock?: (keys: readonly string[]) => Promise<void> };
 
 export function createFullScreenButton(): HTMLElement {
-  const button = el('button', { type: 'button', class: 'page-link' });
+  const button = el('button', { type: 'button', class: 'page-link full-screen' });
   const show = (): void => {
     const on = document.fullscreenElement !== null;
-    button.replaceChildren(icon(on ? 'shrink' : 'grow'), on ? 'Leave full screen' : 'Full screen');
+    const name = on ? 'Leave full screen' : 'Full screen';
+    // A small window shows the picture alone.
+    button.setAttribute('aria-label', name);
+    button.title = name;
+    button.replaceChildren(icon(on ? 'shrink' : 'grow'), el('span', {}, name));
   };
   button.hidden = !document.fullscreenEnabled;
   button.addEventListener('click', () => {

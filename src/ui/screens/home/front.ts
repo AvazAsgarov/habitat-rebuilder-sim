@@ -26,21 +26,22 @@ export function createFront(
   pages: readonly HTMLElement[],
 ) {
   const modeInputs = modes.map((mode) => {
-    const input = el('input', { type: 'radio', name: 'home-mode', value: mode.id });
+    const input = el('input', {
+      type: 'radio',
+      name: 'home-mode',
+      value: mode.id,
+      'aria-description': mode.summary,
+    });
     input.addEventListener('change', () => actions.change({ modeId: mode.id }));
     return { mode, input };
   });
+  const summary = el('p', { class: 'mode-summary', 'aria-hidden': 'true' });
   const modeChoice = el(
     'fieldset',
     { class: 'modes' },
     el('legend', { class: 'only-spoken' }, 'Mode'),
     ...modeInputs.map(({ mode, input }) =>
-      el(
-        'label',
-        { class: 'taped mode' },
-        input,
-        el('span', {}, el('strong', {}, mode.title), el('small', {}, mode.summary)),
-      ),
+      el('label', { class: 'taped mode' }, input, el('span', {}, mode.title)),
     ),
   );
   const opponent = opponentChoice('home', robots, actions.change);
@@ -67,6 +68,7 @@ export function createFront(
         'div',
         { class: 'choices' },
         modeChoice,
+        summary,
         el('div', { class: 'conditions' }, opponent.element, level.element),
       ),
       el('div', { class: 'go' }, best, start),
@@ -76,6 +78,7 @@ export function createFront(
     ),
     show({ settings, robot, mode, results }: HomeState) {
       for (const entry of modeInputs) entry.input.checked = entry.mode === mode;
+      summary.textContent = mode.summary;
       opponent.element.hidden = !mode.opponent;
       opponent.show(settings);
       level.set(settings.level);

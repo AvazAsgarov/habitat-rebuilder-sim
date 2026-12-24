@@ -142,7 +142,7 @@ The simulator cannot judge intent, so it never disqualifies. From a robot's seco
 |---|---|---|
 | Free practice | No clock, no opponent | The controls |
 | Full match | 3 minutes against a bot (three levels) or a friend | The real thing |
-| Precision placement | Builds a tree beside a finished one in the same container, sees the room in millimetres | Avoiding the -20s |
+| Precision | Builds a tree beside a finished one in the same container, sees the room in millimetres | Avoiding the -20s |
 | Ramp run | Takes the chosen robot's full load over the bumper and back, races their own ghost | Driving with a load |
 | Nursery rush | Collects a full set before the rival does | Picking up fast |
 | VAR and highlights | Watches a penalty or a great moment again from any angle, with the rule and the points | Why it happened |
@@ -159,7 +159,7 @@ A learning path ties them together: each skill has a target, and results stay in
 
 A drill has one number that can get better. It ends as soon as that number is final or can no longer be reached, says why in one sentence, and never leaves a student waiting for a piece that no robot can pick up.
 
-**Precision placement** measures the smallest room that any piece of the new tree had, when it came to rest, to a wall or to the tree that stood there before.
+**Precision** measures the smallest room that any piece of the new tree had, when it came to rest, to a wall or to the tree that stood there before.
 
 - One tree stands in the container from the start. The best place for the second has the same 32 mm of room on all four sides, so being wrong in any direction costs something. The seed decides which end of the container is free.
 - Only three pieces wait on the mat. A fourth on the team's own side would cost points, and one tree is a short loop.

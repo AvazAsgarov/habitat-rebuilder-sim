@@ -8,7 +8,7 @@ Short drills that train one skill and show it as one number.
 
 **New**
 
-- Precision placement: build a tree beside a finished one in the same container. Rulers show the room to the walls and to the other tree in millimetres, before you let go and after. A touch is worth 0.
+- Precision: build a tree beside a finished one in the same container. Rulers show the room to the walls and to the other tree in millimetres, before you let go and after. A touch is worth 0.
 - Ramp run: take the full load over the bumper to a line in the planting area and back, as fast as you can. A lost piece, a penalty or a short cut does not count.
 - One to three stars for every drill and robot. They come from runs of the automatic driver: a learner reaches one, and three need practice.
 
