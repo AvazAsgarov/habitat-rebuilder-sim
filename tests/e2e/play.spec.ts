@@ -37,7 +37,7 @@ test('drive, get stuck, pay for the rescue, end, and find the result after a rel
   await expect(row).toContainText('50');
 });
 
-test('the keys make room after the first match, and the choice of the player stays', async ({
+test('the keys stay after free practice, and the choice of the player outlasts a reload', async ({
   page,
 }) => {
   const display = page.getByLabel('Match display');
@@ -52,14 +52,15 @@ test('the keys make room after the first match, and the choice of the player sta
   await page.getByRole('button', { name: /^End and count/ }).click();
   const result = page.getByLabel('Result', { exact: true });
   await result.getByRole('button', { name: 'Play again' }).click({ timeout: 20_000 });
-  await expect(plate).toBeVisible({ timeout: 30_000 });
-  await expect(drive).toBeHidden();
+  await expect(result).toBeHidden({ timeout: 30_000 });
+  await expect(drive).toBeVisible({ timeout: 30_000 });
 
   await page.keyboard.press('KeyH');
-  await expect(drive).toBeVisible();
+  await expect(plate).toBeVisible();
+  await expect(drive).toBeHidden();
   await start(page, 'Free practice');
-  await expect(drive).toBeVisible();
-  await expect(plate).toBeHidden();
+  await expect(plate).toBeVisible();
+  await expect(drive).toBeHidden();
 });
 
 test('leaving the window pauses the match and lets go of the keys', async ({ page }) => {

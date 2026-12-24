@@ -3,6 +3,10 @@ import type { SavedResult } from '../../progress/types';
 import { formatPoints } from './format';
 import { speedName, withHelp } from './names';
 
+/** A best that is not above 0 is nothing to celebrate: standing still would have been as good. */
+export const isNewBest = (total: number, best: Pick<SavedResult, 'total'> | null): boolean =>
+  best !== null && total > 0 && total > best.total;
+
 /** The score next to the best one before this match. */
 export function compareWithBest(
   total: number,
@@ -10,7 +14,8 @@ export function compareWithBest(
 ): string {
   const old = `${formatPoints(best.total)} ${withHelp(best.level)} at ${speedName(best.pace)}`;
   const gap = Math.abs(total - best.total);
-  if (total > best.total) return `New best! ${gap} more than ${old}.`;
+  if (isNewBest(total, best)) return `New best! ${gap} more than ${old}.`;
+  if (total > best.total) return `${gap} more than your best, ${old}.`;
   if (total === best.total) return `The same as your best, ${old}.`;
   if (total < 0) return `Your best is still ${old}.`;
   return `${gap} below your best, ${old}.`;

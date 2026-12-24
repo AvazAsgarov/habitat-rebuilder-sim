@@ -67,6 +67,18 @@
   }
 }
 
+/* Every word about the ending waits for the stamp, or it would give the ending away. */
+.is-ending,
+.is-ending ~ :is(.decided, .next-step) {
+  animation: tell 200ms ease-out 900ms backwards;
+}
+
+@keyframes tell {
+  from {
+    opacity: 0;
+  }
+}
+
 .finals + .next-step {
   margin-top: 1.1rem;
 }

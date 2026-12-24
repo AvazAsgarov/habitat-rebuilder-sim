@@ -98,10 +98,16 @@ const result = (total: number): MatchResult => ({
   score: { total, earned: total, endPenalties: 0, playPenalties: 0, trees: 0, items: [] } as never,
   log: [],
 });
-function finishMatch(total: number): void {
+function finishMatch(total: number, change: Partial<MatchResult> = {}): void {
   actions.start('solo-match');
   answerReady();
-  const update = { status: {}, scene: {}, events: [], moments: [], result: result(total) };
+  const update = {
+    status: {},
+    scene: {},
+    events: [],
+    moments: [],
+    result: { ...result(total), ...change },
+  };
   worker.onmessage({ data: { type: 'update', update } });
 }
 
@@ -203,9 +209,11 @@ test('a match that runs late brings the same one line as a slow picture', () => 
   expect(ui.showSpeedHelp!.mock.lastCall).toEqual(['slow']);
 });
 
-test('the keys stand below the first match and make room after it', () => {
+test('the keys stand below the field until a match was played to the end', () => {
+  finishMatch(120, { modeId: 'free-practice', seconds: 400 });
+  finishMatch(120, { seconds: 13 });
   finishMatch(120);
-  expect(ui.showKeys!.mock.lastCall).toEqual([true]);
+  expect(ui.showKeys!.mock.calls).toEqual([[true], [true], [true]]);
   startMatch();
   expect(ui.showKeys!.mock.lastCall).toEqual([false]);
 });
