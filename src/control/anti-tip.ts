@@ -5,11 +5,13 @@ import { degrees } from '../spec/units';
 /** On the bumper no robot tilts more than 19 degrees (measured), also with its arm up. */
 const REARS = Math.sin(degrees(25));
 const DOWN = Math.sin(degrees(8));
+/** Upwards share of its own up direction when a robot has fallen, and its wheels no longer help. */
+const FALLEN = Math.cos(degrees(70));
 
 /**
- * Takes the power off a robot that rears up, until it is down again. At a wall the back wheels go on
- * pushing while the front climbs, and with the arm up the robot falls on its back. The Control Hub
- * knows its tilt from its gyro, and many teams program this.
+ * Brings a robot down that rears up at a wall. The back wheels go on pushing while the front climbs,
+ * and the robot falls on its back. So the program drives the wheels back under the robot until it is
+ * down again. The Control Hub feels its tilt, and many teams program this.
  */
 export class AntiTip {
   private isUp = false;
@@ -18,12 +20,12 @@ export class AntiTip {
     this.isUp = false;
   }
 
-  /** True while power in this direction would lift the robot further. Back down it may drive. */
-  holds({ rotation }: RobotState, direction: number): boolean {
+  /** The power for driving that brings the robot down, or null while it stands well enough. */
+  power({ rotation }: RobotState): number | null {
     const nose = rotate(rotation, [1, 0, 0])[1];
-    const lifted = nose * Math.sign(direction);
-    if (lifted > REARS) this.isUp = true;
-    if (Math.abs(nose) < DOWN) this.isUp = false;
-    return this.isUp && lifted > 0;
+    const hasFallen = rotate(rotation, [0, 1, 0])[1] < FALLEN;
+    if (Math.abs(nose) > REARS) this.isUp = true;
+    if (Math.abs(nose) < DOWN || hasFallen) this.isUp = false;
+    return this.isUp ? -Math.sign(nose) : null;
   }
 }

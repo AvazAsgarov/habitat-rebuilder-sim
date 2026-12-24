@@ -111,15 +111,16 @@ export class ArmDriver implements Driver {
     // In the hands of the team the wheels turn in the air. Afterwards the robot starts from nothing.
     const isLifted = robot.rescueIn !== null;
     if (isLifted) this.antiTip.forget();
-    const ahead = direction(held, 'forward', 'back');
-    const rests = isLifted || (this.pacing.staysDown && this.antiTip.holds(robot, ahead));
-    if (rests) this.stop();
-    if (ahead === 0) this.squaring.forget();
-    const square = ahead && this.pacing.squaresUp ? this.squaring.update(robot, dt) : null;
-    const forward = rests ? 0 : this.drive(held, robot, square, dt);
+    // Safety comes before the keys.
+    const order = isLifted ? 0 : this.antiTip.power(robot);
+    if (order !== null) this.stop();
+    const drives = direction(held, 'forward', 'back') !== 0;
+    if (!drives) this.squaring.forget();
+    const square = drives && this.pacing.squaresUp ? this.squaring.update(robot, dt) : null;
+    const forward = order ?? this.drive(held, robot, square, dt);
     return {
       forward,
-      turn: rests ? 0 : this.steer(held, forward, robot, square, dt),
+      turn: order !== null ? 0 : this.steer(held, forward, robot, square, dt),
       pose: this.readyPosition(pressed),
       jog: this.jog(held, dt),
       grip: this.grip,
