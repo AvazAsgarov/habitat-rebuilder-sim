@@ -6,25 +6,34 @@ import type { ModeDefinition, SessionOptions, SessionStatus, SessionUpdate } fro
 import {
   CAMERAS,
   PACES,
+  SKILLS,
   bestResult,
   bestRun,
   clearBestRuns,
   clearResults,
+  clearSteps,
   followBestRuns,
   followResults,
+  followSteps,
   isOutdated,
+  isReached,
   isSaved,
   keepBestRun,
+  keepStep,
   loadBestRuns,
   loadResults,
   loadSettings,
+  loadSteps,
   paceOf,
+  proves,
   saveResult,
   saveSettings,
   type BestRun,
   type CameraMode,
+  type Evidence,
   type SavedResult,
   type Settings,
+  type Skill,
 } from '../progress';
 import { createGameView } from '../render';
 import type { Covered, Edges, GameView, ViewOptions } from '../render/types';
@@ -67,8 +76,13 @@ export class Game implements UiActions {
   private settings: Settings = loadSettings();
   private results: readonly SavedResult[] = loadResults();
   private bestRuns: readonly BestRun[] = loadBestRuns();
+  private steps: readonly string[] = loadSteps();
   private screen: Screen = 'home';
   private mode: ModeDefinition = MODES[0]!;
+  /** The step of the path that the match is played for, until it is done. */
+  private step: Skill | null = null;
+  /** The steps that were done before this match. */
+  private stepsBefore: readonly string[] = [];
   /** The options of this match, with the fastest speed so far: that is the one its result counts for. */
   private played: SessionOptions | null = null;
   /** The place of the player's robot in every frame. */
@@ -133,17 +147,25 @@ export class Game implements UiActions {
       this.bestRuns = runs;
       this.refreshHome();
     });
+    followSteps((steps) => {
+      this.steps = steps;
+      this.refreshHome();
+    });
 
     this.goHome();
     requestAnimationFrame(this.draw);
   }
 
-  start(modeId: string): void {
+  start(modeId: string, stepId?: string): void {
+    const { robotId, level, treeValue, breakdowns, botRobot, botSkill } = this.settings;
     this.mode = getMode(modeId);
+    // Against another bot than the one of the step, it is a match like any other.
+    this.step =
+      SKILLS.find(({ id, bot }) => id === stepId && (bot ?? botSkill) === botSkill) ?? null;
+    this.stepsBefore = this.steps;
     this.screen = 'loading';
     this.ui.showLoading();
     this.keys.clear();
-    const { robotId, level, treeValue, breakdowns, botRobot, botSkill } = this.settings;
     const options: SessionOptions = {
       modeId,
       robotId,
@@ -182,7 +204,7 @@ export class Game implements UiActions {
   }
 
   restart(): void {
-    this.start(this.mode.id);
+    this.start(this.mode.id, this.step?.id);
   }
 
   finish(): void {
@@ -251,8 +273,10 @@ export class Game implements UiActions {
   clearResults(): void {
     clearResults();
     clearBestRuns();
+    clearSteps();
     this.results = [];
     this.bestRuns = [];
+    this.steps = [];
   }
 
   cover(covered: Covered): void {
@@ -275,8 +299,12 @@ export class Game implements UiActions {
     if (this.screen === 'result') this.view.goRound(this.shownTree, covered);
   }
 
+  private get known(): Evidence {
+    return { results: this.results, runs: this.bestRuns, steps: this.steps };
+  }
+
   private refreshHome(): void {
-    if (this.screen === 'home') this.ui.showHome(this.settings, this.results, this.bestRuns);
+    if (this.screen === 'home') this.ui.showHome(this.settings, this.known);
   }
 
   private goHome(): void {
@@ -373,7 +401,7 @@ export class Game implements UiActions {
       this.played = message.options;
       this.seat = message.setup.robots.findIndex(({ team }) => team === message.options.team);
       this.screen = 'match';
-      this.ui.showMatch(this.mode, this.settings);
+      this.ui.showMatch(this.mode, this.settings, this.step);
       this.showRunToBeat();
       this.ui.showKeys(this.showsKeys);
       this.speed.start();
@@ -397,6 +425,7 @@ export class Game implements UiActions {
     );
     this.lastTree.watch(moments);
     this.ui.updateMatch(status, this.view.isFree);
+    this.checkStep(status);
     this.showGap(status, scene);
     this.ui.showSpeedHelp(this.speedHelp(status, message.isSlow));
     if (events.length > 0) this.ui.addEvents(events);
@@ -406,12 +435,14 @@ export class Game implements UiActions {
     if (result) {
       const best = bestResult(this.results, result);
       const bestBefore = bestRun(this.bestRuns, result);
-      const before = { results: this.results, runs: this.bestRuns };
+      const before = { ...this.known, steps: this.stepsBefore };
       const { drill } = this.mode;
       if (drill) {
         this.bestRuns = keepBestRun(result, drill.measure.better, new Date(), this.bestRuns);
       }
       this.results = saveResult(result, new Date(), this.results);
+      // Played once more, it is a match like any other.
+      if (this.step && proves(this.results[0]!, this.step)) this.step = null;
       this.screen = 'result';
       this.shownTree = this.lastTree.in(result);
       const saved = isSaved(this.results[0]!);
@@ -419,7 +450,7 @@ export class Game implements UiActions {
         best,
         bestRun: bestBefore,
         before,
-        now: { results: this.results, runs: this.bestRuns },
+        now: this.known,
         saved,
         settings: this.settings,
       });
@@ -443,6 +474,15 @@ export class Game implements UiActions {
     this.view.setGhost((drill?.ghost && rival?.track) || null);
     this.race = rival?.steps ? new Race({ ...rival, steps: rival.steps }) : null;
     this.ui.showBestRun(best);
+  }
+
+  /** Kept at this moment: a step that is done stays done, whatever happens in the rest of the match. */
+  private checkStep({ scores, robot, rewinds }: SessionStatus): void {
+    const score = this.step && scores[robot.team];
+    if (!score || !isReached(this.step!, score, rewinds)) return;
+    this.steps = keepStep(this.step!.id, this.steps);
+    this.step = null;
+    this.ui.showStepReached();
   }
 
   private showGap({ drill }: SessionStatus, { robots }: SceneFrame): void {

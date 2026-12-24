@@ -7,6 +7,7 @@ import {
   type Stars,
 } from '../../modes';
 import { isOutdated, type BestRun } from '../../progress';
+import type { Advice } from './advice';
 import { formatMeasure } from './format';
 
 type Drill = NonNullable<ModeDefinition['drill']>;
@@ -29,6 +30,26 @@ export function limitFor(drill: Drill, robotId: string, stars: Stars): string {
 /** "9.7 s or less". */
 export const targetText = (target: number, { unit, better }: Measure): string =>
   `${target} ${unit} or ${better === 'lower' ? 'less' : 'more'}`;
+
+/**
+ * What to try next. Stars that an earlier run has earned count as well: nobody is sent after a star
+ * that he has. `toBeat` is the best value from now on.
+ */
+export function nextStar(
+  { measure, targets }: Drill,
+  robotId: string,
+  { stars, mostStars, toBeat }: { stars: Stars; mostStars: Stars; toBeat: number },
+): Advice {
+  const all = targets(robotId);
+  const next = all[Math.max(stars, mostStars)];
+  if (next !== undefined) return { title: 'Next star', text: targetText(next, measure) };
+  return stars === 3
+    ? {
+        title: 'All three stars',
+        text: `Now beat ${formatMeasure(toBeat, measure.unit)} ${measure.unit}.`,
+      }
+    : { title: 'Three stars again', text: targetText(all[2], measure) };
+}
 
 /** A tenth of a second is all that somebody can read while driving. The worse side, as at the end. */
 export const formatRunning = (value: number, unit: Measure['unit']): string =>

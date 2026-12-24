@@ -16,8 +16,8 @@ import type { HomeState } from './state';
 
 export interface FrontActions {
   change(part: Partial<Settings>): void;
-  /** Starts the chosen mode, after this change. */
-  start(part?: Partial<Settings>): void;
+  /** Starts the chosen mode, after this change and for this step of the path. */
+  start(part?: Partial<Settings>, stepId?: string): void;
   openPath(): void;
 }
 
@@ -27,7 +27,10 @@ export function createFront(
   actions: FrontActions,
   pages: readonly HTMLElement[],
 ) {
-  const next = createNextStep((offer) => actions.start(offer.change), actions.openPath);
+  const next = createNextStep(
+    ({ change, stepId }) => actions.start(change, stepId),
+    actions.openPath,
+  );
   const modeInputs = modes.map((mode) => {
     const input = el('input', {
       type: 'radio',

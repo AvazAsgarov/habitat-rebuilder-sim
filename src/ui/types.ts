@@ -2,7 +2,7 @@ import type { ReplaySpeed } from '../control';
 import type { Clip, Span } from '../modes/clips';
 import type { MatchResult, ModeDefinition, Moment, SessionStatus } from '../modes/types';
 import type { BestRun } from '../progress/best-runs';
-import type { Evidence } from '../progress/path';
+import type { Evidence, Skill } from '../progress/path';
 import type { CameraMode, SavedResult, Settings } from '../progress/types';
 import type { Covered, Edges, ReplayCamera } from '../render/types';
 import type { RobotMeasurement } from '../robots/measured';
@@ -20,7 +20,8 @@ export interface UiData {
 
 /** What the player asks for by clicking. */
 export interface UiActions {
-  start(modeId: string): void;
+  /** `stepId`: the step of the learning path that this match is for. */
+  start(modeId: string, stepId?: string): void;
   pause(): void;
   resume(): void;
   restart(): void;
@@ -40,7 +41,7 @@ export interface UiActions {
   /** Also the camera that was chosen before, for a player who looks around by hand. */
   chooseCamera(camera: CameraMode): void;
   nextCamera(): void;
-  /** Also the best runs of the drills. */
+  /** Everything that is known about the player. */
   clearResults(): void;
   /** The home screen hides another part of the picture than before. */
   cover(covered: Covered): void;
@@ -108,9 +109,12 @@ export type SpeedHelp = 'no-card' | 'slow' | 'slow-at-lowest';
 
 /** Menus and match display as plain HTML over the canvas. */
 export interface GameUi {
-  showHome(settings: Settings, results: readonly SavedResult[], bestRuns: readonly BestRun[]): void;
+  showHome(settings: Settings, known: Evidence): void;
   showLoading(): void;
-  showMatch(mode: ModeDefinition, settings: Settings): void;
+  /** `step`: what the player has set out to do. The display says how, until it is reached. */
+  showMatch(mode: ModeDefinition, settings: Settings, step?: Skill | null): void;
+  /** The step is reached, and it stays done whatever happens now. */
+  showStepReached(): void;
   /** In a drill: the best run so far with this robot at this speed. */
   showBestRun(best: BestRun | null): void;
   /** In a drill: seconds behind the best run, negative for ahead, null while that is not known. */

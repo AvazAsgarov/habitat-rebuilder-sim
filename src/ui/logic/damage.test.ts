@@ -20,12 +20,15 @@ describe('during the match', () => {
   });
 
   test.each([
-    [['left-chain'], 'The left chain is off. T repairs it.'],
-    [['right-chain'], 'The right chain is off. T repairs it.'],
+    [['left-front-chain'], 'The left front chain is off. T repairs it.'],
+    [['right-rear-chain'], 'The right rear chain is off. T repairs it.'],
     [['hand'], 'The hand is broken. T repairs it.'],
-    [['left-chain', 'hand'], 'The left chain and the hand are broken. T repairs them.'],
-    [['right-chain', 'left-chain'], 'Both chains are off. T repairs them.'],
-    [['hand', 'left-chain', 'right-chain'], 'Both chains and the hand are broken. T repairs them.'],
+    [['left-rear-chain', 'hand'], 'The left rear chain and the hand are broken. T repairs them.'],
+    [['right-rear-chain', 'left-rear-chain'], '2 chains are off. T repairs them.'],
+    [
+      ['hand', 'left-front-chain', 'left-rear-chain', 'right-rear-chain'],
+      '3 chains and the hand are broken. T repairs them.',
+    ],
   ] as const)('%s', (broken, words) => {
     expect(damageNow(damage({ hardHits: 1, hitAgo: 0, broken, worn: broken }))).toBe(words);
   });
@@ -36,11 +39,11 @@ describe('after the match', () => {
     [0, [], 'No hard hits. Ready for the next match.'],
     [1, [], '1 hard hit. Nothing broke.'],
     [2, ['hand'], '2 hard hits. The robot needs a new servo.'],
-    [1, ['left-chain'], '1 hard hit. The robot needs a tighter chain.'],
-    [3, ['left-chain', 'left-chain'], '3 hard hits. The robot needs a tighter chain.'],
+    [1, ['left-rear-chain'], '1 hard hit. The robot needs a tighter chain.'],
+    [3, ['left-rear-chain', 'left-rear-chain'], '3 hard hits. The robot needs a tighter chain.'],
     [
       5,
-      ['left-chain', 'hand', 'right-chain', 'hand'],
+      ['left-front-chain', 'hand', 'left-rear-chain', 'hand'],
       '5 hard hits. The robot needs 2 new servos and 2 tighter chains.',
     ],
   ] as const)('%i hits and %s', (hardHits, worn, words) => {

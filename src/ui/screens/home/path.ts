@@ -16,7 +16,7 @@ import type { HomeState } from './state';
 
 export function createPathPage(
   { modes, robots }: UiData,
-  start: (part: Partial<Settings>) => void,
+  start: (part: Partial<Settings>, stepId: string) => void,
 ) {
   const drawings = robotDrawings(robots);
   const map = el('fieldset', { class: 'path-map' });
@@ -30,7 +30,7 @@ export function createPathPage(
 
   const go = (): void => {
     const step = state?.path.find(({ skill }) => skill.id === chosen);
-    if (step) start({ ...settingsFor(step.skill), modeId: step.modeId });
+    if (step) start({ ...settingsFor(step.skill), modeId: step.modeId }, step.skill.id);
   };
   button.addEventListener('click', go);
   map.addEventListener('keydown', (event) => {

@@ -171,7 +171,7 @@ test('a change here does not turn back what another tab has chosen', () => {
 test('a result of another tab appears here and counts as the best', () => {
   saveResult(result(450));
   window.dispatchEvent(Object.assign(new Event('storage'), { key: 'habitat-rebuilder:results' }));
-  expect(ui.showHome!.mock.lastCall![1]).toMatchObject([{ total: 450 }]);
+  expect(ui.showHome!.mock.lastCall![1]).toMatchObject({ results: [{ total: 450 }] });
   finishMatch(300);
   expect(ui.showResult!.mock.lastCall).toMatchObject([{}, { best: { total: 450 }, saved: true }]);
   expect(loadResults().map(({ total }) => total)).toEqual([300, 450]);
@@ -184,7 +184,7 @@ test('says so when the browser did not keep the result', () => {
   finishMatch(120);
   expect(ui.showResult!.mock.lastCall).toMatchObject([{}, { best: null, saved: false }]);
   actions.quit();
-  expect(ui.showHome!.mock.lastCall![1]).toMatchObject([{ total: 120 }]);
+  expect(ui.showHome!.mock.lastCall![1]).toMatchObject({ results: [{ total: 120 }] });
 });
 
 test('the result knows what was there before it, so it can tell what is new', () => {
@@ -204,6 +204,73 @@ test('the result knows what was there before it, so it can tell what is new', ()
   expect(two.before).toEqual(one.now);
   expect(three.before).toEqual(two.now);
   expect(three.now).toMatchObject({ results: [{}, {}, {}], runs: [{ value: 10 }] });
+});
+
+describe('a match for a step of the path', () => {
+  const steps = (): unknown => (ui.showHome!.mock.lastCall![1] as { steps: unknown }).steps;
+  const askedFor = (): unknown => (ui.showMatch!.mock.lastCall![2] as { id: string } | null)?.id;
+  /** The referee counts this much right now. */
+  const score = (earned: number, trees = 0): void => {
+    const status = { robot: { team: 'blue' }, scores: { blue: { earned, trees } } };
+    const update = { status, scene: {}, events: [], moments: [], result: null };
+    worker.onmessage({ data: { type: 'update', update } });
+  };
+
+  test('says when it is reached, once, and keeps it although the match is left', () => {
+    actions.start('solo-match', 'first-block');
+    answerReady();
+    expect(askedFor()).toBe('first-block');
+    score(0);
+    expect(ui.showStepReached).not.toHaveBeenCalled();
+    score(10);
+    score(10);
+    expect(ui.showStepReached).toHaveBeenCalledTimes(1);
+    actions.restart();
+    answerReady();
+    expect(askedFor()).toBeUndefined();
+    actions.quit();
+    expect(steps()).toEqual(['first-block']);
+    actions.clearResults();
+    actions.start('solo-match');
+    answerReady();
+    actions.quit();
+    expect(steps()).toEqual([]);
+  });
+
+  test('has it in the result, also when the block fell afterwards', () => {
+    actions.start('solo-match', 'first-block');
+    answerReady();
+    score(10);
+    const update = { status: {}, scene: {}, events: [], moments: [], result: result(0) };
+    worker.onmessage({ data: { type: 'update', update } });
+    const [, about] = ui.showResult!.mock.lastCall as [0, About];
+    expect([about.before.steps, about.now.steps]).toEqual([[], ['first-block']]);
+  });
+
+  test('is no longer for that step when the player takes another bot', () => {
+    choose({ botSkill: 'regular' });
+    actions.start('bot-match', 'beat-regular');
+    answerReady();
+    expect(askedFor()).toBe('beat-regular');
+    choose({ botSkill: 'rookie' });
+    actions.restart();
+    answerReady();
+    expect(askedFor()).toBeUndefined();
+  });
+
+  test('asks for it again until it is done, and not in a match that nobody played for it', () => {
+    actions.start('solo-match', 'clean-match');
+    answerReady();
+    score(140, 1);
+    actions.restart();
+    answerReady();
+    expect(askedFor()).toBe('clean-match');
+    actions.start('solo-match');
+    answerReady();
+    score(140, 1);
+    expect(askedFor()).toBeUndefined();
+    expect(ui.showStepReached).not.toHaveBeenCalled();
+  });
 });
 
 describe('the best run of a drill', () => {
@@ -243,7 +310,7 @@ describe('the best run of a drill', () => {
       { bestRun: { value: 10, version: '0.0.1' } },
     ]);
     actions.quit();
-    expect(ui.showHome!.mock.lastCall![2]).toMatchObject([{ value: 20, version }]);
+    expect(ui.showHome!.mock.lastCall![1]).toMatchObject({ runs: [{ value: 20, version }] });
   });
 
   /** One moment of a running ramp run. The other robot is somewhere else. */

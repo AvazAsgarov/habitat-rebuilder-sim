@@ -31,6 +31,11 @@ test('a match has points to beat, with the help and the speed they were made wit
   });
 });
 
+test('a score below zero is nothing to beat', () => {
+  expect(line('solo-match', [result('solo-match', -40)])).toBeNull();
+  expect(line('solo-match', [result('solo-match', 0)])).toBeNull();
+});
+
 test('a drill has its own number, and never the points of an old result', () => {
   expect(line('ramp-run', [result('ramp-run', 40)], [run])).toEqual({
     title: 'Best 9.70 s',

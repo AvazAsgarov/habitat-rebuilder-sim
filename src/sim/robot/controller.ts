@@ -4,6 +4,7 @@ import { posePositions, type JointValues } from '../../robots/placing';
 import type { Joint, Pose, RobotDefinition } from '../../robots/types';
 import type { Breakable, DriveOrder, JointState, RobotCommand } from '../types';
 import { ArmJoint, type ArmJointState, type Reading } from './arm-joint';
+import { chainOf } from './chains';
 import { clawTarget, reachOf, type ClawState } from './gripper';
 import { batteryCurrent, motorOrder, type MotorOrder } from './motor';
 
@@ -167,26 +168,31 @@ export class RobotController {
     return this.state.grip ? this.robot.gripper.closed : this.state.open;
   }
 
-  /** Forward and turn mix to the power of the two sides; the wheels of a side share its motor. */
+  /**
+   * Forward and turn mix to the power of the two sides. The wheels of a side share its motor; one
+   * that lost its chain rolls along, does not even brake, and leaves the whole motor to the other.
+   */
   private drive(forward: number, turn: number): void {
     const left = clamp(forward, -1, 1) - clamp(turn, -1, 1);
     const right = clamp(forward, -1, 1) + clamp(turn, -1, 1);
     const most = Math.max(1, Math.abs(left), Math.abs(right));
     const { driveMotor, wheels } = this.robot;
-    const isOff = { left: this.isBroken('left-chain'), right: this.isBroken('right-chain') };
+    const pulling = wheels.filter((wheel) => !this.isBroken(chainOf(wheel)));
+    const on = {
+      left: pulling.filter(({ side }) => side === 'left').length,
+      right: pulling.filter(({ side }) => side === 'right').length,
+    };
     this.state.drive =
-      isOff.left || isOff.right
-        ? orderOf(isOff.left ? 0 : left / most, isOff.right ? 0 : right / most)
-        : { forward: clamp(forward, -1, 1), turn: clamp(turn, -1, 1) };
+      on.left && on.right
+        ? { forward: clamp(forward, -1, 1), turn: clamp(turn, -1, 1) }
+        : orderOf(on.left && left / most, on.right && right / most);
     wheels.forEach((wheel, i) => {
-      const share = wheels.filter(({ side }) => side === wheel.side).length;
       const power = (wheel.side === 'left' ? left : right) / most;
       const speed = this.hardware.wheelSpeed(i);
-      // Without its chain a wheel rolls along and does not even brake.
-      if (isOff[wheel.side]) return this.hardware.driveWheel(i, { speed, limit: 0 });
+      if (!pulling.includes(wheel)) return this.hardware.driveWheel(i, { speed, limit: 0 });
       const { speed: target, limit } = motorOrder(driveMotor, power, speed);
-      this.hardware.driveWheel(i, { speed: target, limit: limit / share });
-      this.state.current += batteryCurrent(driveMotor, power, speed) / share;
+      this.hardware.driveWheel(i, { speed: target, limit: limit / on[wheel.side] });
+      this.state.current += batteryCurrent(driveMotor, power, speed) / on[wheel.side];
     });
   }
 

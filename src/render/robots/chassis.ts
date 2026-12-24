@@ -2,6 +2,7 @@
 import type { BufferGeometry } from 'three';
 import type { RobotDefinition } from '../../robots/types';
 import { fromAxisAngle, type Vec3 } from '../../shared/math';
+import { chainOf } from '../../sim/robot/chains';
 import type { Team } from '../../spec/field';
 import { ALUMINIUM, BLACK_PART, CABLE, CABLE_RED, STEEL, TEAM_COLOR } from '../shade/palette';
 import { roundedRect, Sculpt } from '../shade/sculpt';
@@ -119,45 +120,49 @@ function chainPlan({ wheels }: RobotDefinition, { deck }: Chassis) {
   } as const;
 }
 
-/** The two chains of each side. When one is off, both hang from the motor and drag over the floor. */
+/** One chain for each wheel. When it is off it hangs from the motor; the longer one lies on the floor. */
 export const drawChains = (robot: RobotDefinition) =>
-  ([-1, 1] as const).map((out) => {
+  robot.wheels.map((wheel) => {
+    const out = Math.sign(wheel.at[2]);
+    const isFront = wheel.at[0] > 0;
     const { axleX, axleY, motor, chainFront, chainRear } = chainPlan(robot, chassisOf(robot));
     const [x, y] = motor;
-    const outside = Math.max(...robot.wheels.map(({ at, width }) => Math.abs(at[2]) + width / 2));
-    const broken = (): BufferGeometry => {
-      const s = new Sculpt();
-      looseChain(s, [
-        [x, y + SPROCKET, out * chainFront],
-        [x + 0.014, y - 0.012, out * chainFront],
-        [x + 0.012, 0.03, out * (chainFront + 0.004)],
-        [x - 0.004, 0.016, out * (chainFront + 0.008)],
-        [x - 0.015, 0.035, out * (chainFront + 0.002)],
-        [x - 0.013, y - 0.01, out * chainFront],
-      ]);
-      looseChain(s, [
-        [x, y + SPROCKET, out * chainRear],
-        [x + 0.013, y - 0.01, out * chainRear],
-        [x + 0.008, 0.028, out * (chainRear + 0.012)],
-        [x - 0.012, LYING, out * outside],
-        [x - 0.06, LYING, out * (outside + 0.028)],
-        [x - 0.105, LYING, out * (outside + 0.012)],
-        [x - 0.09, LYING, out * (outside - 0.014)],
-        [x - 0.045, LYING, out * (outside - 0.006)],
-        [x - 0.018, 0.03, out * (chainRear + 0.006)],
-        [x - 0.013, y - 0.01, out * chainRear],
-      ]);
-      return s.build({ occlusion: true, floor: 0 });
-    };
+    const outside = Math.abs(wheel.at[2]) + wheel.width / 2;
     const whole = (): BufferGeometry =>
       running((turned) => {
         const s = new Sculpt();
-        chain(s, motor, [axleX, axleY], SPROCKET, out * chainFront, turned);
-        chain(s, [-axleX, axleY], motor, SPROCKET, out * chainRear, turned);
+        if (isFront) chain(s, motor, [axleX, axleY], SPROCKET, out * chainFront, turned);
+        else chain(s, [-axleX, axleY], motor, SPROCKET, out * chainRear, turned);
         return s.build({ occlusion: true, floor: 0 });
       });
-    const wheel = robot.wheels.find(({ at }) => Math.sign(at[2]) === out)!;
-    const name = out < 0 ? 'left-chain' : 'right-chain';
+    const broken = (): BufferGeometry => {
+      const s = new Sculpt();
+      if (isFront) {
+        looseChain(s, [
+          [x, y + SPROCKET, out * chainFront],
+          [x + 0.014, y - 0.012, out * chainFront],
+          [x + 0.012, 0.03, out * (chainFront + 0.004)],
+          [x - 0.004, 0.016, out * (chainFront + 0.008)],
+          [x - 0.015, 0.035, out * (chainFront + 0.002)],
+          [x - 0.013, y - 0.01, out * chainFront],
+        ]);
+      } else {
+        looseChain(s, [
+          [x, y + SPROCKET, out * chainRear],
+          [x + 0.013, y - 0.01, out * chainRear],
+          [x + 0.008, 0.028, out * (chainRear + 0.012)],
+          [x - 0.012, LYING, out * outside],
+          [x - 0.06, LYING, out * (outside + 0.028)],
+          [x - 0.105, LYING, out * (outside + 0.012)],
+          [x - 0.09, LYING, out * (outside - 0.014)],
+          [x - 0.045, LYING, out * (outside - 0.006)],
+          [x - 0.018, 0.03, out * (chainRear + 0.006)],
+          [x - 0.013, y - 0.01, out * chainRear],
+        ]);
+      }
+      return s.build({ occlusion: true, floor: 0 });
+    };
+    const name = chainOf(wheel);
     // All robots stand on the same chassis.
     const key = [name, axleX, axleY, ...motor, chainFront, outside].join(' ');
     return breakable(

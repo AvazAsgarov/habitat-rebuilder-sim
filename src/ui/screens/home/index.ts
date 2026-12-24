@@ -1,7 +1,7 @@
 /** The home screen: the chosen robot fills the picture, one panel starts the game, the rest opens over it. */
 import type { ModeDefinition } from '../../../modes/types';
-import { paceOf, pathOf, type BestRun } from '../../../progress';
-import type { SavedResult, Settings } from '../../../progress/types';
+import { paceOf, pathOf, type Evidence } from '../../../progress';
+import type { Settings } from '../../../progress/types';
 import { el, ignoreHeldKeys } from '../../parts/dom';
 import { keyOverview } from '../../parts/keycaps';
 import { icon } from '../../parts/icons';
@@ -26,14 +26,15 @@ import { createStage } from './stage';
 export interface HomeScreen {
   readonly element: HTMLElement;
   /** The newest result comes first. */
-  show(settings: Settings, results: readonly SavedResult[], runs: readonly BestRun[]): void;
+  show(settings: Settings, known: Evidence): void;
   focus(): void;
 }
 
+const NOTHING: Evidence = { results: [], runs: [], steps: [] };
+
 export function createHome(data: UiData, actions: UiActions): HomeScreen {
   let settings: Settings;
-  let results: readonly SavedResult[] = [];
-  let runs: readonly BestRun[] = [];
+  let known: Evidence = NOTHING;
 
   const change = (part: Partial<Settings>): void => {
     settings = { ...settings, ...part };
@@ -45,9 +46,9 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
   const modeOf = ({ modeId }: Settings): ModeDefinition =>
     data.modes.find(({ id }) => id === modeId) ?? data.modes[0]!;
 
-  const start = (part?: Partial<Settings>): void => {
+  const start = (part?: Partial<Settings>, stepId?: string): void => {
     if (part) change(part);
-    actions.start(modeOf(settings).id);
+    actions.start(modeOf(settings).id, stepId);
   };
 
   const pathPage = createPathPage(data, start);
@@ -55,8 +56,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
   const compare = createCompare(data, chooseRobot);
   const resultList = createResultList(data, () => {
     actions.clearResults();
-    results = [];
-    runs = [];
+    known = NOTHING;
     refresh();
   });
   const botRobot = botRobotChoice(data.robots, change);
@@ -165,7 +165,8 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
 
   function refresh(): void {
     const robot = data.robots.find(({ id }) => id === settings.robotId) ?? data.robots[0]!;
-    const path = pathOf({ results, runs });
+    const { results, runs } = known;
+    const path = pathOf(known);
     const state = { settings, robot, mode: modeOf(settings), results, runs, path };
     front.show(state);
     pathPage.show(state);
@@ -186,10 +187,9 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
 
   return {
     element,
-    show(nextSettings, nextResults, nextRuns) {
+    show(nextSettings, nextKnown) {
       settings = nextSettings;
-      results = nextResults;
-      runs = nextRuns;
+      known = nextKnown;
       refresh();
     },
     focus() {

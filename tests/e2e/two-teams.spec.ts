@@ -220,7 +220,7 @@ const winBefore = saved(600, {
 /** The longest note about how the robot was treated. */
 const crashed: MatchResult['damage'] = {
   hardHits: 12,
-  worn: ['hand', 'hand', 'left-chain', 'right-chain'],
+  worn: ['hand', 'hand', 'left-rear-chain', 'right-rear-chain'],
 };
 
 /** Ends the match with these points and penalties. */

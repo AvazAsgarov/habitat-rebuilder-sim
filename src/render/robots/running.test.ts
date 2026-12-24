@@ -1,6 +1,7 @@
 import { Mesh, Vector3, type BufferGeometry } from 'three';
 import { expect, test } from 'vitest';
 import { getRobot, ROBOTS } from '../../robots/index';
+import { chainOf } from '../../sim/robot/chains';
 import { robotBuilder } from './index';
 import { runChain } from './running';
 import type { Run } from './types';
@@ -44,13 +45,13 @@ function wayOfTop(shape: BufferGeometry, run: Run, isPart = (_x: number) => true
 test.each(ROBOTS.map(({ id }) => id))('the chains of %s run with their wheels', (id) => {
   const robot = getRobot(id);
   const { fittings, fitting } = robotBuilder(id)(robot, 'blue');
-  for (const side of ['left-chain', 'right-chain'] as const) {
-    const run = fitting[side]!.run!;
-    const wheel = robot.wheels.find((one) => one.id === run.by)!;
-    expect(Math.sign(wheel.at[2])).toBe(side === 'left-chain' ? -1 : 1);
-    expect(fitting[`${side} broken`]!.run).toBeUndefined();
+  for (const wheel of robot.wheels) {
+    const name = chainOf(wheel);
+    const run = fitting[name]!.run!;
+    expect(run.by).toBe(wheel.id);
+    expect(fitting[`${name} broken`]!.run).toBeUndefined();
 
-    const wayOf = wayOfTop(fittings[side]!(), run);
+    const wayOf = wayOfTop(fittings[name]!(), run);
     // A wheel that rolls forward turns against the angles of the maths book.
     for (const turn of [0.02, 0.1, 0.3, 0.8]) {
       expect(Math.abs(wayOf(-turn) / (turn * SPROCKET) - 1)).toBeLessThan(0.05);

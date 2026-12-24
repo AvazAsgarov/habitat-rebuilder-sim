@@ -406,6 +406,15 @@
   font-feature-settings: 'tnum';
 }
 
+.message .in-order {
+  margin-left: 0.5rem;
+  vertical-align: middle;
+}
+
+.message .in-order .icon {
+  color: inherit;
+}
+
 .countdown {
   position: absolute;
   top: 50%;
