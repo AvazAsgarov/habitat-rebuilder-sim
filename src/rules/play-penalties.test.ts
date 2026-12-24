@@ -89,8 +89,8 @@ describe('P-CROSS', () => {
 
     test('may roll over the line a moment later, but not long after', () => {
       const push = [0.1, blueAt(-1)] as const;
-      expect(crossings(push, [0.25, blueAt(-0.1, alone)], [1, blueAt(1, parked)])).toEqual([]);
-      const late = crossings(push, [0.35, blueAt(-0.1, alone)], [1, blueAt(1, parked)]);
+      expect(crossings(push, [0.45, blueAt(-0.1, alone)], [1, blueAt(1, parked)])).toEqual([]);
+      const late = crossings(push, [0.55, blueAt(-0.1, alone)], [1, blueAt(1, parked)]);
       expect(late).toHaveLength(1);
     });
 
@@ -368,8 +368,8 @@ describe('P-HIT', () => {
     test('a robot that rolls on, brakes or turns by itself is not pushed', () => {
       const drives = [0.1, meeting(0.5, -0.5, true)] as const;
       const rolls = meeting(0.5, -0.5, true, { red: 0 });
-      expect(teams(drives, [0.25, rolls])).toEqual([]);
-      expect(teams(drives, [0.5, rolls])).toEqual(['blue']);
+      expect(teams(drives, [0.45, rolls])).toEqual([]);
+      expect(teams(drives, [0.7, rolls])).toEqual(['blue']);
       const turns = (yawRate: number) =>
         meeting(0.5, 0, true).robot('red', 80, 110, {
           heading: 90,

@@ -106,16 +106,16 @@ The official text gives no numbers for most of this. These are ours, from `src/r
 
 | Limit | Value | Why this value |
 |---|---|---|
-| A piece is upright | within 10 degrees | a referee sees more than that at a glance |
-| A piece stands on a block | gap of at most 3 mm at the lowest point of its base | resting pieces show less than 1 mm |
+| A piece is upright | within 10 degrees | our estimate of what a referee calls upright |
+| A piece stands on a block | gap of at most 3 mm at the lowest point of its base | the physics lets resting pieces sink into each other by about 0.5 mm; the rest is reserve |
 | A piece is between the fingers | at most 20 mm from the middle of the closed hand, seen from above | the pads reach 21 mm to each side, so a piece they touch from outside is farther away |
 | Too many pieces | for 0.25 s | a piece that bounces past does not count |
 | Border | more than 1 mm over the line | hides rounding |
 | Hit | closing at more than 0.15 m/s, the highest value in the last 0.1 s before the touch | a tenth of full speed. The physics brakes two robots a few steps before their contact shows |
-| About the same speed | the slower robot brings at least 80 % of the speed of the faster one | a driver cannot see a smaller difference |
+| About the same speed | the slower robot brings at least 80 % of the speed of the faster one | our estimate: nobody can see a smaller difference |
 | Push | 5 cm | more than a robot shifts by accident, less than any real shove |
 | Pause between two hits | 1 s without contact | one long shove is one mistake |
-| Rolling on | 0.3 s | a robot at full speed stands still after about that time |
+| Rolling on | 0.5 s | measured: from full speed our robots stand still after 0.42 to 0.47 s |
 | Turning | a robot's middle may swing sideways as if it turned about a point 15 cm away | the front axle, about which it turns, is 14 cm from the middle |
 | Way back after being pushed over the border | 2 s, and at most 5 cm deeper | enough to stop, turn the wheels round and leave |
 

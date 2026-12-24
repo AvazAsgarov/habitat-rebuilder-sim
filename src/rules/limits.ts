@@ -26,8 +26,11 @@ export const HIT_LOOK_BACK = 0.1;
 export const HIT_PAUSE = 1;
 /** One robot has pushed the other once it has moved it this far, in metres, in one encounter. */
 export const PUSH_DISTANCE = 0.05;
-/** A robot that nobody drives or pushes any more rolls on for at most this long, in seconds. */
-export const ROLLS_ON = 0.3;
+/**
+ * A robot that nobody drives or pushes any more rolls on for at most this long, in seconds. From full
+ * speed our robots need 0.47 s to stop.
+ */
+export const ROLLS_ON = 0.5;
 /** A robot turns about its front axle, which is 14 cm from its middle. In metres, rounded up. */
 export const TURNS_ABOUT = 0.15;
 /** Seconds that a robot has to drive back after the other one moved it over the border. */
