@@ -71,4 +71,7 @@ test('a closed claw that nudges a standing piece from outside does not hold it',
   expect(held(tree().grip('blue', 3))).toEqual([3]);
   const nudged = tree().grip('blue', 3).move(3, [0.03, 0, 0]);
   expect(held(nudged)).toEqual([]);
+  // The fingers have closed over the tree and rest on its tip.
+  expect(referee.score(tree().grip('blue', 3, 0.08).state(), 'blue').earned).toBe(140);
+  expect(referee.score(tree().grip('blue', 3).state(), 'blue').earned).toBe(40);
 });

@@ -14,7 +14,14 @@ import {
   type Vec2,
   type Vec3,
 } from '../../shared/math';
-import type { BodyRef, ContactPair, PieceState, RobotState, WorldState } from '../../sim/types';
+import type {
+  BodyRef,
+  ContactPair,
+  DriveOrder,
+  PieceState,
+  RobotState,
+  WorldState,
+} from '../../sim/types';
 import { BUMPER, CONTAINER, CONTAINER_SPOTS, toWorld, type Team } from '../../spec/field';
 import { pieceHeight, type PieceKind } from '../../spec/pieces';
 import { degrees } from '../../spec/units';
@@ -25,6 +32,8 @@ export interface RobotOptions {
   readonly velocity?: Vec3;
   /** Radians per second, positive to the left. */
   readonly yawRate?: number;
+  /** What its driver orders, -1 to 1. Parked when left out. */
+  readonly drive?: Partial<DriveOrder>;
   readonly rescueIn?: number | null;
   readonly gripClosed?: boolean;
 }
@@ -59,7 +68,7 @@ export class Scene {
   /** Places the robot in plan inches. */
   robot(team: Team, xIn: number, yIn: number, options: RobotOptions = {}): this {
     const { heading = 90, velocity = [0, 0, 0], yawRate = 0 } = options;
-    const { rescueIn = null, gripClosed = false } = options;
+    const { rescueIn = null, gripClosed = false, drive } = options;
     const [x, z] = toWorld(xIn, yIn);
     const rotation = fromHeading(degrees(heading));
     const corner = (a: number, b: number): Vec2 => {
@@ -73,6 +82,7 @@ export class Scene {
       rotation,
       velocity,
       yawRate,
+      drive: { forward: 0, turn: 0, ...drive },
       joints: {},
       gripClosed,
       footprint: [corner(1, 1), corner(1, -1), corner(-1, -1), corner(-1, 1)],
@@ -89,14 +99,17 @@ export class Scene {
     return this;
   }
 
-  /** Closes the team's hand around a piece, wherever that piece is or stands. */
-  grip(team: Team, id: number): this {
+  /**
+   * Closes the team's hand around a piece, wherever that piece is or stands. `above` is the height
+   * of the hand over the middle of the piece.
+   */
+  grip(team: Team, id: number, above = -0.01): this {
     if (!this.robots.has(team)) this.robot(team, 70.5, 110);
     const [x, y, z] = this.piece(id).position;
     this.robots.set(team, {
       ...this.robots.get(team)!,
       gripClosed: true,
-      toolPoint: [x, y - 0.01, z],
+      toolPoint: [x, y + above, z],
     });
     return this.touch(`robot:${team}:mechanism`, `piece:${id}`);
   }
