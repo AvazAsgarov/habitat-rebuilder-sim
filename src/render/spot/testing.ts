@@ -68,6 +68,7 @@ export const clip = (change: Partial<Clip>): Clip => ({
   points: -50,
   count: 1,
   time: 10,
+  told: 10,
   from: 7,
   to: 12,
   at: [0, 0, 0],
