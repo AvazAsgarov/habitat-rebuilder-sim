@@ -9,7 +9,7 @@ Short drills that train one skill and show it as one number.
 **New**
 
 - Precision: build a tree beside a finished one in the same container. The result is the smallest room to a wall or to the other tree, in millimetres. A touch is worth 0.
-- Ramp run: take the full load over the bumper to a line in the planting area and back, as fast as you can. A lost piece, a penalty or a short cut does not count.
+- Ramp run: take the full load straight over the bumper to the line behind it, turn round and come home, as fast as you can. A lost piece, a penalty or a short cut does not count.
 - Nursery rush: bring two blocks and a cone home before the bot does. It plays on the level that you choose.
 - Your best run of every drill is kept for each robot and each robot speed, also after an update. Only when an update changes how the robots drive, you start afresh: the old run then says its version, until you drive a new one.
 - One to three stars for every drill and robot. They come from runs of the automatic driver: a learner reaches one, and three need practice.

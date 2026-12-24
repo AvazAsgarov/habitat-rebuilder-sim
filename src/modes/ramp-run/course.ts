@@ -1,13 +1,10 @@
-/** Where the run goes: from the lane beside the nursery over the bumper, and back. */
+/** Where the run goes: from the lane beside the nursery straight over the bumper, and home. */
 import { tripsOf } from '../../control/autopilot/trips';
 import { getRobot } from '../../robots';
 import { landingPoint } from '../../robots/placing';
 import { IDENTITY, type Vec2 } from '../../shared/math';
 import type { PieceStart, WorldSetup } from '../../sim/types';
 import {
-  BUMPER,
-  CONTAINER,
-  CONTAINER_SPOTS,
   FIELD_SIZE,
   PLAN,
   rectToWorld,
@@ -23,16 +20,20 @@ export interface Line {
   readonly to: Vec2;
 }
 
+/** Both lines lie across the lane between the outer wall and the nursery. */
 export interface Course {
-  /** Across the lane between the outer wall and the nursery. It is start and finish. */
+  /** It is start and finish. */
   readonly start: Line;
-  /** Across the whole planting area, so that nobody can drive around it. */
   readonly turn: Line;
 }
 
 const START_Z = 0.7;
-/** The robot still has 35 cm in front of it here before it crosses the border. */
-const TURN_X = 0.55;
+/**
+ * Straight behind the bumper, and not on the way along the containers. A driver who sees a line and
+ * stops at full speed rolls on for 70 cm. There that led over the border, here it ends before the
+ * containers. At this line the whole robot is off the bumper.
+ */
+const TURN_Z = -0.3;
 
 /** Blue plays on the left side of the field, red on the right. */
 export const outwards = (team: Team): 1 | -1 => (team === 'blue' ? -1 : 1);
@@ -40,14 +41,11 @@ export const outwards = (team: Team): 1 | -1 => (team === 'blue' ? -1 : 1);
 export function courseOf(team: Team): Course {
   const side = outwards(team);
   const nursery = rectToWorld(PLAN.nursery).maxX;
-  const containers = CONTAINER_SPOTS[0]!.position[2] + CONTAINER.topWidth / 2;
-  return {
-    start: { from: [(side * FIELD_SIZE) / 2, START_Z], to: [side * nursery, START_Z] },
-    turn: {
-      from: [side * TURN_X, BUMPER.centerZ - BUMPER.width / 2],
-      to: [side * TURN_X, containers],
-    },
-  };
+  const across = (z: number): Line => ({
+    from: [(side * FIELD_SIZE) / 2, z],
+    to: [side * nursery, z],
+  });
+  return { start: across(START_Z), turn: across(TURN_Z) };
 }
 
 /** Closer to the lane than the middle of the Starting Plot, for room to turn beside the wall. */

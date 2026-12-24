@@ -34,6 +34,8 @@ The learner beat a Rookie in 47 of 48 runs, and a Regular in 2 of 18. Against a 
 | What does precision placement measure? | The room left to the wall and to the other tree, in millimetres, for every piece | A touch costs 20 points, and a millimetre can be trained |
 | How many trees in precision placement? | One, beside a tree that stands there already | More than three loose pieces on the own side cost points, and one tree is a loop of half a minute |
 | Does the room get tighter from round to round? | No. The same room every time, on changing ends of the container | The number itself gets harder to beat, and results stay comparable |
+| Where does the ramp run turn? | Straight behind the bumper | Along the containers every line is a trap: a beginner stops up to 70 cm behind it, over the border |
+| When is the ramp run over? | At home, with the hand towards the nursery | Only then the next piece can be taken. Otherwise driving home backwards would win every time |
 | Does the ramp run come back empty? | No, with the whole load | Turning and braking with a load is the skill. Placing has its own drill |
 | Where does the ghost come from? | The student's own best run with the same robot, stored in the browser | Racing yourself is fair on any level |
 | Who is the rival in the nursery rush? | The bot of phase 3 with the chosen level | One brain for all modes |

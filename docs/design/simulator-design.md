@@ -172,9 +172,11 @@ A drill has one number that can get better. It ends as soon as that number is fi
 - While a load hangs over the container, the rulers show the room that it will have once it stands. Most hands swing on their way down, and the rulers already count that.
 - A touch is worth 0 and ends the drill, as it would cost 20 points in a match.
 
-**Ramp run** measures the seconds from the start line in the lane beside the nursery, over the bumper to the turn line in the planting area, and back to the start line.
+**Ramp run** measures the seconds from the start line in the lane beside the nursery, straight over the bumper to the turn line 30 cm behind it, and home over the start line.
 
 - The load rides along both ways. Bringing it back teaches the same as setting it down, and placing is another drill.
+- The turn line lies straight ahead on purpose. It used to lie on the way along the containers, 55 cm from the border. A driver who stops there a quarter of a second after seeing it rolls on for 70 cm at full speed, over the border. Straight ahead those 70 cm end before the containers.
+- The clock stops when the robot is home and its hand points there, to 45 degrees. In a match it has to turn round, too, before it can take the next piece. So driving home backwards is a second way and no secret short cut.
 - The clock starts when the middle of the robot crosses the line with the whole load, so picking up takes no time away. It counts to the moment between two physics steps.
 - A lost piece, a penalty, a rescue, or a way back before the turn line ends the run without a time.
 - The own best run drives along as a ghost. It starts when the student crosses the start line.
@@ -202,7 +204,7 @@ Everything lies there as a coach would lay it on a real mat: tape, a printed wor
 
 ![Precision: the hand holds a cone over a container beside a finished tree. Small green rules show the room on each side, 39 mm at the smallest](../media/drill-precision.jpg)
 
-- **Lines.** What counts is the thin black line in the middle of the tape. It lies exactly where the judge measures. The word stands beside it, on the side towards the middle of the field, and turns to whoever looks.
+- **Lines.** What counts is the thin black line in the middle of the tape. It lies exactly where the judge measures. The word stands beside it, on the side of the bumper, and turns to whoever looks. So TURN comes before its line: whoever stops at the word has not gone too far.
 - **Goals.** Four corners of tape. Around a piece they lie just outside its place, so the piece never covers them, and in a large area just inside.
 - **Rules.** They begin at the piece and end at the wall, exactly between the two points that were measured. A wall in front of them lets them through faintly, a piece or a robot hides them.
 - **Numbers.** The smallest room always has one, and a thin line leads to it when there is no place beside the rule. The others get one only where it fits. No number covers a piece near the container or the hand. They are rounded down, so the picture never promises more room than there is.

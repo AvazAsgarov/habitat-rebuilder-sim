@@ -7,7 +7,8 @@ export const TASK = {
   start: 'Drive over the start line.',
   goBack: 'Go back behind the start line.',
   out: 'Over the bumper to the turn line!',
-  back: 'Back over the bumper!',
+  back: 'Home over the bumper, hand first!',
+  turnRound: 'Turn round, hand first!',
 } as const;
 
 export const UNFINISHED = 'You did not reach the finish line.';

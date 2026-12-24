@@ -1,8 +1,12 @@
-/** Times the run from the start line over the turn line to the finish line. */
+/**
+ * Times the run from the start line over the turn line to the finish line. The clock stops when the
+ * robot is home and looks there: only then it could take the next piece.
+ */
 import { StateView } from '../../rules/state-view';
 import type { RuleEvent } from '../../rules/types';
-import { length, type Vec2 } from '../../shared/math';
+import { headingOf, length, type Vec2 } from '../../shared/math';
 import type { PieceState, RobotState, WorldState } from '../../sim/types';
+import { degrees } from '../../spec/units';
 import type { DrillJudge, DrillOutcome, DrillStatus, Mark } from '../drill';
 import { foulOf } from '../foul';
 import { Hand } from '../hand';
@@ -14,6 +18,8 @@ import * as words from './words';
 
 /** Slower than this a robot stands, in m/s and rad/s. */
 const STANDS = { speed: 0.05, rate: 0.2 } as const;
+/** The hand points home when it is no farther off than this, in radians. */
+const HAND_FIRST = degrees(45);
 
 export class RampRunJudge implements DrillJudge {
   outcome: DrillOutcome | null = null;
@@ -32,6 +38,8 @@ export class RampRunJudge implements DrillJudge {
   private startedAt: number | null = null;
   private turnedAt: number | null = null;
   private stood = 0;
+  /** Over the finish line, but it does not look home yet. */
+  private isHome = false;
 
   constructor(private readonly options: SessionOptions) {
     this.course = courseOf(options.team);
@@ -52,11 +60,12 @@ export class RampRunJudge implements DrillJudge {
     if (this.outcome) return;
 
     if (this.startedAt === null) {
-      const share = this.loadedAt !== null ? this.crossedStart(before, here, 'out') : null;
+      const isOnTheWay = this.loadedAt !== null && here[1] < before[1];
+      const share = isOnTheWay ? crossing(this.course.start, before, here) : null;
       if (share !== null) this.startedAt = state.time - (1 - share) * passed;
     } else {
       if (isStanding(robot)) this.stood += passed;
-      this.outcome = this.mistake(robot, events, held) ?? this.drive(before, here, passed);
+      this.outcome = this.mistake(robot, events, held) ?? this.drive(robot, before, passed);
     }
     this.outcome ??= this.lyingPiece(state, held);
   }
@@ -90,7 +99,7 @@ export class RampRunJudge implements DrillJudge {
   }
 
   private task(): string {
-    if (this.turnedAt !== null) return words.TASK.back;
+    if (this.turnedAt !== null) return this.isHome ? words.TASK.turnRound : words.TASK.back;
     if (this.startedAt !== null) return words.TASK.out;
     if (this.loadedAt === null) return this.load === 1 ? words.TASK.takeOne : words.TASK.takeAll;
     return this.isBeforeStart ? words.TASK.start : words.TASK.goBack;
@@ -118,19 +127,22 @@ export class RampRunJudge implements DrillJudge {
   }
 
   /** The turn and the finish. The time counts to the exact moment between two steps. */
-  private drive(before: Vec2, here: Vec2, passed: number): DrillOutcome | null {
+  private drive(robot: RobotState, before: Vec2, passed: number): DrillOutcome | null {
     const { start, turn } = this.course;
+    const here: Vec2 = [robot.position[0], robot.position[2]];
+    const wasHome = before[1] > start.from[1];
+    this.isHome = here[1] > start.from[1];
     if (this.turnedAt === null) {
-      const share = crossing(turn, before, here);
-      if (share !== null) this.turnedAt = this.time - (1 - share) * passed;
-      if (before[1] <= start.from[1] && here[1] > start.from[1]) {
-        return { value: null, because: words.CUT };
-      }
+      if (this.isHome && !wasHome) return { value: null, because: words.CUT };
+      // Whoever gets past the line beside its end has driven far enough, too.
+      const [from, to] = [before[1] - turn.from[1], here[1] - turn.from[1]];
+      if (from > 0 && to <= 0) this.turnedAt = this.time + (to / (from - to)) * passed;
       return null;
     }
-    if (before[1] > start.from[1] || here[1] <= start.from[1]) return null;
-    const share = this.crossedStart(before, here, 'back');
+    if (!this.isHome) return null;
+    const share = wasHome ? 1 : crossing(start, before, here);
     if (share === null) return { value: null, because: words.MISSED_FINISH };
+    if (!looksHome(robot)) return null;
     const end = this.time - (1 - share) * passed;
     const [out, back] = [this.turnedAt - this.startedAt!, end - this.turnedAt];
     return {
@@ -138,12 +150,6 @@ export class RampRunJudge implements DrillJudge {
       because: words.finished(out, back, this.stood),
       steps: [this.loadedAt!, this.startedAt!, this.turnedAt, end],
     };
-  }
-
-  /** Whether the robot has just crossed the line across the lane in this direction. */
-  private crossedStart(before: Vec2, here: Vec2, way: 'out' | 'back'): number | null {
-    const goesOut = here[1] < before[1];
-    return goesOut === (way === 'out') ? crossing(this.course.start, before, here) : null;
   }
 
   private lyingPiece(state: WorldState, held: ReadonlySet<number>): DrillOutcome | null {
@@ -159,3 +165,7 @@ export class RampRunJudge implements DrillJudge {
 
 const isStanding = ({ velocity, yawRate }: RobotState): boolean =>
   length(velocity) < STANDS.speed && Math.abs(yawRate) < STANDS.rate;
+
+/** Home is where z grows, for both teams. */
+const looksHome = ({ rotation }: RobotState): boolean =>
+  -Math.sin(headingOf(rotation)) > Math.cos(HAND_FIRST);

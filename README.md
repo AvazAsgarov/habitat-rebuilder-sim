@@ -81,7 +81,7 @@ Each drill trains one skill and shows it as one number:
 | Drill | What you do | The number |
 |---|---|---|
 | **Precision** | Build a tree beside a finished one, in the same container | The smallest gap to a wall or to the other tree, in millimetres |
-| **Ramp run** | Take a full load over the bumper to the line and back. Your best run drives along as a robot of glass | Seconds |
+| **Ramp run** | Take a full load over the bumper, turn round and come home. Your best run drives along as a robot of glass | Seconds |
 | **Nursery rush** | Bring two blocks and a cone home before the bot does | Seconds |
 
 A path of twelve steps leads from the first block to a win against the best bot. The yellow button on the home screen always starts the next step, and nothing is locked:
