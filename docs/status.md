@@ -29,7 +29,7 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - With three to five loose pieces at the foot of the bumper, a robot sometimes hangs on them for a second or more: Tree Lifter in 4 of 96 tries, Roller Tube in 3, Class Bot Plus in 1.
 - Foam does not dent. A robot that drives onto a fallen cone climbs it as if it was stone ([#52](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/52)).
 - Standing cones still brake a robot a little too much ([#20](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/20)).
-- Tree Lifter sometimes loses its load on the way, most likely at the bumper. The drive test with a full load passes, but in whole matches it still happens.
+- With three to five loose pieces at the foot of the bumper a robot sometimes hangs there for a second or more: 8 of 288 tries, most of them with Tree Lifter.
 - Nothing on a robot breaks in a crash yet ([#53](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/53)).
 - A robot that comes very slanted can still get stuck between the bumper and the side wall, when the player holds the turn key towards the wall. With modelled players that was 2 of 48 tries at calm pace and 6 of 49 at normal. At full pace nothing helps the player: 5 of 25 with Class Bot Plus.
 
@@ -63,7 +63,9 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 In this order:
 
-1. **Measure again.** Physics and driving changed after the last numbers: `npm run measure` for the robots, `npm run measure:bot` for the bot. The home page, the comparison and three documents show these numbers.
+1. **Two things that are not good enough yet.**
+   - The test `src/control/bot/foes.test.ts` is red on purpose. It asks that the bot still earns points when a robot pushes or rams it all the time, and the bot does not. It gets trapped between the wall and the pusher. Make the bot better, not the test softer. Everything else is green.
+   - In one of its eight measured matches Roller Tube tried the same cone 56 times and got only 280 points (exact driver, match 4 of `npm run measure`). Is it the driver, who should take another cone, or the new shapes of the robot? Measure again after the answer.
 2. **Play** a whole match in Chrome with every robot on the final build, and look at the pieces under the robot from close by.
 3. **Film.** `npm run films` makes the trailer and the loops from the final build, in one to two hours. [How it works](design/films.md). The new text of the README waits on the branch `v0.3-readme`; it goes in together with the loops, because it shows them. The tutorial film "The first tree" was never filmed.
 4. **Put the whole films on the public page.** They are too big for the repository. Plan: upload them to the release, and let the workflow copy them into the page when it publishes.
