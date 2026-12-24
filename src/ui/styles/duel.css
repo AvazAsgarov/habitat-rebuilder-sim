@@ -181,6 +181,10 @@
     min-width: 7.5rem;
     font-size: 3.75rem;
   }
+
+  .team .score-number {
+    font-size: 2.6rem;
+  }
 }
 
 /* A small window keeps the three numbers. The trees can be seen on the field. */

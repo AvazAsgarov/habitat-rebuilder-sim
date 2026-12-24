@@ -4,7 +4,7 @@ import type { MatchResult, OpponentResult } from '../../../modes/types';
 import type { SavedResult } from '../../../progress/types';
 import type { TeamScore } from '../../../rules/types';
 import { TEAMS } from '../../../spec/field';
-import { makeBill, sumOf, type BillLine } from '../../logic/bill';
+import { sumOf, type BillLine } from '../../logic/bill';
 import { endingOf, headline, nextTry, otherLevel, sideBySide, whatDecided } from '../../logic/duel';
 import { formatMoment, formatPoints } from '../../logic/format';
 import { hitWarning, reasonOf, type Side } from '../../logic/team-words';
@@ -14,7 +14,7 @@ import { SKILL_NAMES } from '../../parts/opponent-choice';
 import { LEVEL_NAMES } from '../../parts/settings';
 import { createTreeRow } from '../../parts/tree-row';
 import type { UiData } from '../../types';
-import { advice, countOf, pointsCell } from './parts';
+import { advice, billOf, countOf, pointsCell } from './parts';
 import type { ResultPage } from './index';
 
 export function duelResult(
@@ -25,8 +25,8 @@ export function duelResult(
 ): ResultPage {
   const opponent = result.opponent!;
   const { team, score, treeValue } = result;
-  const own = makeBill(score, result.log);
-  const bot = makeBill(opponent.score, opponent.log);
+  const own = billOf(score, result.log);
+  const bot = billOf(opponent.score, opponent.log);
   const ending = endingOf(outcome, team);
   const seconds = modes.find(({ id }) => id === result.modeId)?.seconds ?? null;
   const robotName = (id: string): string => robots.find((robot) => robot.id === id)?.name ?? id;

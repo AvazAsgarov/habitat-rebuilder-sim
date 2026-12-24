@@ -1,14 +1,14 @@
 /** The result of a match without an opponent: the total, then the bill with a tip for every penalty. */
 import type { MatchResult } from '../../../modes/types';
 import type { SavedResult } from '../../../progress/types';
-import { makeBill, sumOf, type BillLine } from '../../logic/bill';
+import { sumOf, type BillLine } from '../../logic/bill';
 import { formatMoment, formatPoints } from '../../logic/format';
 import { compareWithBest, nextStep } from '../../logic/verdict';
 import { el } from '../../parts/dom';
 import { LEVEL_NAMES } from '../../parts/settings';
 import { tapeMeasure } from '../../parts/tape-measure';
 import type { UiData } from '../../types';
-import { advice, countOf, pointsCell } from './parts';
+import { advice, billOf, countOf, pointsCell } from './parts';
 import type { ResultPage } from './index';
 
 export function soloResult(
@@ -19,7 +19,7 @@ export function soloResult(
   const mode = modes.find((candidate) => candidate.id === result.modeId);
   const robot = robots.find((candidate) => candidate.id === result.robotId);
   const { score } = result;
-  const lines = makeBill(score, result.log);
+  const lines = billOf(score, result.log);
   const old = best?.total ?? null;
   const isBest = old !== null && score.total > old;
   const during = (line: BillLine): string =>

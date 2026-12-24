@@ -4,6 +4,7 @@
  */
 import type { TeamScore } from '../../rules/types';
 import { TEAMS, type Team } from '../../spec/field';
+import { penaltiesOf } from '../logic/bill';
 import { formatPoints } from '../logic/format';
 import { NO_TREES, treesOf } from '../logic/trees';
 import { createClock } from './clock';
@@ -51,7 +52,7 @@ export function createDuelBoard(): DuelBoard {
 }
 
 function createSide(team: Team) {
-  const score = createScore('', team, false);
+  const score = createScore('', team);
   const trees = createTreeRow();
   const penalties = el('span', { class: 'team-penalties' });
   const setPenalties = onChange((points: number) => {
@@ -80,7 +81,7 @@ function createSide(team: Team) {
     },
     update(now: TeamScore) {
       score.set(now.total);
-      setPenalties(now.endPenalties + now.playPenalties);
+      setPenalties(penaltiesOf(now));
       if (now.earned === earned) return;
       earned = now.earned;
       trees.show(treesOf(now));

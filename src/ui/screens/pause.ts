@@ -4,6 +4,7 @@ import type { Settings } from '../../progress/types';
 import type { ViewStats } from '../../render/types';
 import type { RobotDefinition } from '../../robots/types';
 import { otherTeam } from '../../spec/field';
+import { penaltiesOf } from '../logic/bill';
 import { formatClock, formatPoints } from '../logic/format';
 import { el, ignoreHeldKeys, walkWithArrows } from '../parts/dom';
 import { duelRules } from '../parts/duel-rules';
@@ -116,7 +117,9 @@ export function createPause(actions: UiActions): PauseScreen {
           left === null ? null : el('span', {}, el('strong', {}, formatClock(left)), ' left'),
           fact(bot ? 'You' : 'Score', own?.total ?? 0),
           bot ? fact('Bot', bot.total) : null,
-          fact(bot ? 'Your penalties' : 'Penalties', own?.playPenalties ?? 0),
+          bot && own
+            ? fact('Your penalties', penaltiesOf(own))
+            : fact('Penalties', own?.playPenalties ?? 0),
         ].filter((fact) => fact !== null),
       );
       keys.replaceChildren(keyOverview(robot, settings.level));

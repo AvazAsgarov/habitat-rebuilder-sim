@@ -12,8 +12,8 @@ export interface Board {
 
 export function createSoloBoard(): Board {
   const clock = createClock();
-  const score = createScore('Score if it ended now', 'now', true);
-  const paid = createScore('Penalties so far', 'penalties', false);
+  const score = createScore('Score if it ended now', 'now');
+  const paid = createScore('Penalties so far', 'penalties');
   const setPaid = onChange((points: number) =>
     paid.element.classList.toggle('has-penalties', points < 0),
   );
