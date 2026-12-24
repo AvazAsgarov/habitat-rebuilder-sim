@@ -53,6 +53,10 @@ test('swiping with the mouse and the arrows changes the robot everywhere', async
   await expect(chosen(page, 'Tree Lifter')).toBeChecked();
   await page.getByRole('button', { name: 'Next robot' }).click();
   await expect(chosen(page, 'Roller Tube')).toBeChecked();
+  // A button keeps the arrows to itself; a click beside it gives them back to the robots.
+  await page.keyboard.press('ArrowRight');
+  await expect(chosen(page, 'Roller Tube')).toBeChecked();
+  await page.mouse.click(800, 100);
   await page.keyboard.press('ArrowRight');
   await expect(chosen(page, 'Class Bot Plus')).toBeChecked();
   await page.keyboard.press('ArrowLeft');
