@@ -2,7 +2,7 @@
  * Finds the quickest way that pushes no piece, crosses no border and stays clear of the other robot.
  * It thinks a little in every step, so that no step takes long.
  */
-import { wrapAngle, type Vec2 } from '../../shared/math';
+import { clamp, wrapAngle, type Vec2 } from '../../shared/math';
 import { BUMPER, type Team } from '../../spec/field';
 import { degrees } from '../../spec/units';
 import { BEND, headingOn, type Leg } from '../autopilot/driving';
@@ -10,7 +10,8 @@ import { driveSeconds, Ground, SPEED, turnSeconds } from '../autopilot/ground';
 import type { Keys, Player, Stand } from '../autopilot/player';
 import type { PieceState } from '../../sim/types';
 import type { Box } from '../autopilot/shape';
-import { boxAt, gapBetween, HAND, outlineOf, type Outline } from './outline';
+import { boxAt, gapBetween, HAND, leadsInto, outlineOf, type Outline } from './outline';
+import { Queue } from './queue';
 import { rivalNear } from './rival';
 
 /** Something the hand should come down on. */
@@ -32,6 +33,13 @@ export interface Way {
 
 /** Straight ahead or back out of a gap, in metres. */
 const FIRST = [-0.12, -0.25, -0.42, -0.6, 0.15, 0.35, 0.6];
+/** To get away from a robot that leans on this one it may have to drive farther. */
+const ESCAPE = [-1.2, -0.9, 0.9, 1.2];
+/** Room that it makes for the other robot, in metres, and what counts as better than nothing. */
+const ASIDE = 0.35;
+const BETTER = 0.08;
+/** Seconds for each metre that is missing to that room. */
+const TOO_CLOSE = 20;
 /** Places to turn, in the lane and in the own half of the nursery; x counts from the middle. */
 const TURN_X = [0.32, 0.56, 0.8, 0.98, 1.12, 1.28, 1.42];
 const TURN_Z = [0.7, 0.9, 1.1, 1.35];
@@ -47,6 +55,8 @@ const SMALL_TURN = degrees(1.5);
 
 /** Air that a planned way leaves between both robots, in metres. */
 const ROOM = 0.07;
+/** Closer than this a turn would shove the other robot with a corner. */
+const TOUCHES = 0.005;
 /** A leg with this much damage crosses the border, hits the plastic or turns on the bumper. */
 const FORBIDDEN = 38;
 /** No detour is as long as this, in seconds. */
@@ -54,8 +64,8 @@ const IMPOSSIBLE = 1000;
 
 /** What it does in each physics step at most, and altogether. */
 const IDEAS_PER_STEP = 250;
-const LOOKS_PER_STEP = 8;
-const ROUNDS_PER_STEP = 30;
+const LOOKS_PER_STEP = 14;
+const ROUNDS_PER_STEP = 60;
 const MOST_LOOKS = 900;
 
 /** Legs with the time that they take at least, if nothing is in the way. */
@@ -75,7 +85,7 @@ interface Candidate {
   /** Seconds for its last leg, if nothing is in the way, and what the goal adds. */
   readonly last: number;
   /** Seconds that it takes at least. */
-  least: number;
+  readonly least: number;
 }
 
 const towards = (team: Team): 1 | -1 => (team === 'blue' ? -1 : 1);
@@ -101,16 +111,25 @@ function longer(before: Idea, leg: Leg): Idea {
   return { before, leg, end: next.end, seconds: before.seconds + next.time, cost: null };
 }
 
+const standing = ({ stand }: Player): Idea => ({
+  before: null,
+  leg: null,
+  end: stand,
+  seconds: 0,
+  cost: 0,
+});
+
+/** Straight ahead, or back when it is negative. */
+const straight = (from: Idea, way: number): Idea =>
+  longer(from, { to: pointAhead(from.end, way), backwards: way < 0 });
+
 const legsOf = ({ before, leg }: Idea): Leg[] => (before && leg ? [...legsOf(before), leg] : []);
 
 /** Everything that could be the way to a place from which the robot goes on. */
-function ideasFrom({ stand, team }: Player): Idea[] {
-  const here: Idea = { before: null, leg: null, end: stand, seconds: 0, cost: 0 };
-  const starts = [
-    here,
-    ...FIRST.map((way) => longer(here, { to: pointAhead(stand, way), backwards: way < 0 })),
-  ];
-  const places = TURN_X.flatMap((x) => TURN_Z.map((z): Vec2 => [towards(team) * x, z]));
+function ideasFrom(player: Player): Idea[] {
+  const here = standing(player);
+  const starts = [here, ...FIRST.map((way) => straight(here, way))];
+  const places = TURN_X.flatMap((x) => TURN_Z.map((z): Vec2 => [towards(player.team) * x, z]));
   return starts.flatMap((start) => [
     start,
     ...places
@@ -130,6 +149,7 @@ class Survey {
   readonly here: Stand;
   private readonly ground: Ground;
   private readonly box: Box;
+  private readonly axle: number;
   private readonly occupied: Outline | null;
   /** Air between both robots now, in metres. */
   private readonly gap: number;
@@ -142,6 +162,7 @@ class Survey {
     const { state, team, shape, options, stand } = player;
     this.here = stand;
     this.ground = new Ground(state, team, shape, options.care);
+    this.axle = shape.axle;
     const front = Math.max(shape.body.front, shape.reach('carry') + HAND);
     this.box = { ...shape.body, front };
     const rival = rivalNear(player, Infinity);
@@ -187,7 +208,7 @@ class Survey {
     const samples = Math.ceil(Math.abs(angle) / degrees(20));
     for (let i = 1; i < samples && this.occupied; i++) {
       const stand = { ...from, heading: from.heading + (i / samples) * angle };
-      const room = isSame(from, this.here) ? Math.min(ROOM, this.gap) : ROOM;
+      const room = isSame(from, this.here) ? clamp(this.gap, TOUCHES, ROOM) : ROOM;
       if (gapBetween(boxAt(this.box, stand), this.occupied) < room) return IMPOSSIBLE;
     }
     return this.damageOf(from, { to: pointAhead({ ...from, heading }, 0.001), backwards: false });
@@ -213,7 +234,8 @@ class Survey {
     // Two robots that are already closer than that have to be allowed to drive apart.
     const [x, z] = pointAhead(from, way);
     const end = boxAt(this.box, { ...from, x, z });
-    return gapBetween(end, occupied) < ROOM || !leadsAway(from, way, occupied);
+    const middle = pointAhead(from, -this.axle);
+    return gapBetween(end, occupied) < ROOM || leadsInto(middle, from.heading, way, occupied);
   }
 
   /** Seconds for an idea, with damage. */
@@ -232,13 +254,6 @@ class Survey {
 }
 
 const isSame = (a: Stand, b: Stand): boolean => a.x === b.x && a.z === b.z;
-
-/** A drive goes away from the middle of the other robot. */
-function leadsAway({ x, z, heading }: Stand, way: number, other: Outline): boolean {
-  const middle = (i: 0 | 1) => other.reduce((sum, point) => sum + point[i], 0) / other.length;
-  const ahead = (x - middle(0)) * Math.cos(heading) - (z - middle(1)) * Math.sin(heading);
-  return ahead * way > 0;
-}
 
 /** Divides the thinking into small portions, one for each physics step. */
 class Portions {
@@ -269,7 +284,7 @@ export function* wayToGoal(
   damage: number,
 ): Keys<Way | null> {
   const survey = new Survey(player);
-  const candidates: Candidate[] = [];
+  const candidates = new Queue<Candidate>();
   let pause = IDEAS_PER_STEP;
   const reachable = goals.filter((goal) => survey.isReachable(goal));
   for (const idea of ideasFrom(player)) {
@@ -277,8 +292,8 @@ export function* wayToGoal(
       if (goal.pick) add(candidates, idea, goal);
       else for (const way of waysToContainer(idea, goal)) add(candidates, way, goal);
     }
-    if (candidates.length < pause) continue;
-    pause = candidates.length + IDEAS_PER_STEP;
+    if (candidates.size < pause) continue;
+    pause = candidates.size + IDEAS_PER_STEP;
     yield* player.hold();
   }
   const allowed = survey.mayTrespass ? IMPOSSIBLE : damage;
@@ -287,18 +302,22 @@ export function* wayToGoal(
   const work = new Portions(survey);
   while (survey.looked < MOST_LOOKS) {
     if (work.isEnough()) yield* player.hold();
-    const next = leastOf(candidates);
+    const next = candidates.pop();
     if (!next || next.least >= least) break;
     const { idea, goal } = next;
-    const leg = lastLeg(idea.end, goal);
     const { before } = idea;
+    if (before?.cost === IMPOSSIBLE) continue;
     if (idea.cost === null) {
       // The time for its last leg stays a guess until its other legs are the best of all.
       const known = before && before.cost === null ? before : idea;
-      next.least = survey.look(known) + idea.seconds - known.seconds + next.last;
+      candidates.push({
+        ...next,
+        least: survey.look(known) + idea.seconds - known.seconds + next.last,
+      });
       continue;
     }
-    next.least = Infinity;
+    if (idea.cost === IMPOSSIBLE) continue;
+    const leg = lastLeg(idea.end, goal);
     const quickest = idea.seconds + secondsFor(idea.end, leg, idea.leg).time;
     let cost = idea.cost + survey.costOf(idea.end, leg, idea.leg);
     if (goal.pick) cost += survey.crowded(endOf(idea.end, leg), goal.pick);
@@ -309,21 +328,27 @@ export function* wayToGoal(
   return best;
 }
 
-/** The way to the nearest place that is at least so far from the other robot, in metres. */
-export function* wayAside(player: Player, distance: number): Keys<readonly Leg[] | null> {
+/** A way out of reach of the other robot, or at least farther away from it than now. */
+export function* wayAside(player: Player): Keys<readonly Leg[] | null> {
   const rival = rivalNear(player, Infinity);
   if (!rival) return null;
   const survey = new Survey(player);
-  const ideas = ideasFrom(player)
-    .filter(({ end }) => gapBetween(boxAt(player.shape.body, end), rival.soon) > distance)
-    .sort((a, b) => a.seconds - b.seconds);
+  const here = standing(player);
+  const gapAt = (stand: Stand) => gapBetween(boxAt(player.shape.body, stand), rival.soon);
+  const enough = Math.min(ASIDE, gapAt(player.stand) + BETTER);
+  const candidates = [...ideasFrom(player), ...ESCAPE.map((way) => straight(here, way))]
+    .map((idea) => ({ idea, gap: gapAt(idea.end) }))
+    .filter(({ gap }) => gap > enough)
+    .map(({ idea, gap }) => ({ idea, extra: TOO_CLOSE * Math.max(0, ASIDE - gap) }))
+    .sort((a, b) => a.idea.seconds + a.extra - b.idea.seconds - b.extra);
   yield* player.hold();
   let best: Idea | null = null;
   let least = IMPOSSIBLE;
   const work = new Portions(survey);
-  for (const idea of ideas) {
-    if (idea.seconds >= least) break;
-    if (survey.look(idea) < least) [best, least] = [idea, survey.look(idea)];
+  for (const { idea, extra } of candidates) {
+    if (idea.seconds + extra >= least) break;
+    const cost = survey.look(idea) + extra;
+    if (cost < least) [best, least] = [idea, cost];
     if (work.isEnough()) yield* player.hold();
   }
   return best && legsOf(best);
@@ -341,7 +366,7 @@ function waysToContainer(idea: Idea, { spot: [x, z], reach }: Goal): Idea[] {
   });
 }
 
-function add(candidates: Candidate[], idea: Idea, goal: Goal): void {
+function add(candidates: Queue<Candidate>, idea: Idea, goal: Goal): void {
   const { end, leg, seconds } = idea;
   if (Math.hypot(goal.spot[0] - end.x, goal.spot[1] - end.z) < goal.reach) return;
   const { time } = secondsFor(end, lastLeg(end, goal), leg);
@@ -359,14 +384,3 @@ const endOf = (from: Stand, leg: Leg): Stand => ({
   z: leg.to[1],
   heading: headingOn(from, leg),
 });
-
-function leastOf(candidates: readonly Candidate[]): Candidate | null {
-  let best: Candidate | null = null;
-  let least = IMPOSSIBLE;
-  for (const candidate of candidates) {
-    if (candidate.least >= least || candidate.idea.before?.cost === IMPOSSIBLE) continue;
-    best = candidate;
-    least = candidate.least;
-  }
-  return best;
-}

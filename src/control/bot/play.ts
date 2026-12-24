@@ -54,8 +54,7 @@ const LOOK_AGAIN = 0.4;
 const DAMAGE = 12;
 /** After this many times without a way it rocks back and forth instead. */
 const HOPELESS = 8;
-/** So far it moves away to let the other robot pass, in metres, and the seconds it waits there. */
-const ASIDE = 0.35;
+/** Seconds that it waits aside to let the other robot pass. */
 const LET_PASS = 0.6;
 /** Closer than this it is in the way of the other robot. */
 const IN_THE_WAY = 0.15;
@@ -88,8 +87,9 @@ export class Play {
   private readonly missed = new Set<number>();
   /** Places in the containers that it could not reach since the last success. */
   private readonly unreached = new Set<number>();
-  /** How often in a row it has not found a way. */
+  /** How often in a row it has not found a way, and how often it could not get off another robot. */
   private noWay = 0;
+  private pinned = 0;
 
   constructor(
     robot: RobotDefinition,
@@ -272,10 +272,14 @@ export class Play {
   /** Makes room for the other robot and lets it pass. */
   private *stepAside(): Keys {
     const { player, watch } = this;
-    const way = yield* wayAside(player, ASIDE);
+    const { x, z } = player.stand;
+    const way = yield* wayAside(player);
     watch.reset();
-    if (way) yield* this.unless(follow(player, way), () => null);
-    yield* player.wait(LET_PASS);
+    if (way) yield* this.unless(follow(player, way), () => null, isInTheWay);
+    const isFree = Math.hypot(player.stand.x - x, player.stand.z - z) > FREE;
+    this.pinned = isFree ? 0 : this.pinned + 1;
+    if (this.pinned > HOPELESS) yield* this.callForHelp();
+    else yield* player.wait(LET_PASS);
   }
 
   /** Rocks back and forth, and asks for help when that does not work. */
@@ -293,7 +297,14 @@ export class Play {
       }
     }
     watch.reset();
-    if (this.timeLeft < LAST_RESCUE) return;
+    yield* this.callForHelp();
+  }
+
+  /** The team lifts the robot free, for the price of a rescue. */
+  private *callForHelp(): Keys {
+    const { player } = this;
+    this.pinned = 0;
+    if (this.timeLeft < LAST_RESCUE) return yield* player.wait(LET_PASS);
     this.rescue = true;
     yield* player.hold();
     this.rescue = false;
@@ -317,9 +328,15 @@ export class Play {
   }
 
   /** Does a job until it is done, or until something makes it pointless. */
-  private *unless<Result>(job: Keys<Result>, stop: () => Failure | null): Keys<Result | Failure> {
+  private *unless<Result>(
+    job: Keys<Result>,
+    stop: () => Failure | null,
+    matters: (trouble: Trouble) => boolean = () => true,
+  ): Keys<Result | Failure> {
     for (;;) {
-      const failure = this.trouble() ?? stop();
+      const trouble = this.trouble();
+      if (trouble && matters(trouble)) return trouble;
+      const failure = stop();
       if (failure) return failure;
       const step = job.next();
       if (step.done) return step.value;
@@ -329,10 +346,10 @@ export class Play {
 
   private trouble(): Trouble | null {
     const { caution, watch, player, skill } = this;
-    if (watch.isPushed) return 'pushed';
     const { blockedSince } = caution;
     if (blockedSince !== null && player.time - blockedSince > skill.notices) return 'blocked';
-    return watch.isStuck ? 'stuck' : null;
+    if (watch.isStuck) return 'stuck';
+    return watch.isPushed ? 'pushed' : null;
   }
 }
 
@@ -348,5 +365,8 @@ const WRIGGLE = [
   ['back', 'right'],
   ['forward', 'left'],
 ] as const;
+
+/** A robot that drives away from another one may still touch it for a while. */
+const isInTheWay = (trouble: Trouble): boolean => trouble !== 'pushed';
 
 const spotOf = ({ position: [x, , z] }: PieceState): Vec2 => [x, z];

@@ -3,7 +3,7 @@ import type { Vec2 } from '../../shared/math';
 import { convexHull } from '../../sim/geometry';
 import type { Player } from '../autopilot/player';
 import type { Action, PlayerInput } from '../types';
-import { gapBetween, moved, outlineOf, turned, type Outline } from './outline';
+import { gapBetween, leadsInto, moved, outlineOf, turned, type Outline } from './outline';
 import { rivalNear, type Rival } from './rival';
 
 /** Air that always stays between both robots, in metres. */
@@ -63,7 +63,12 @@ export class Caution {
     ];
     const stop = wayToStop(Math.max(0, this.speed * sign)) + STEP;
     const swept = convexHull([...own, ...moved(own, ahead(stop))]);
-    return isBad(own, swept, moved(own, ahead(STEP)), rival);
+    if (gapBetween(swept, rival.soon) >= ROOM) return false;
+    // It is already close. Then it may still drive along the other robot or away from it.
+    const next = gapBetween(moved(own, ahead(STEP)), rival.outline);
+    if (next > 0) return next < gapBetween(own, rival.outline) - SMALL;
+    const [x, , z] = this.player.own.position;
+    return leadsInto([x, z], heading, sign, rival.outline);
   }
 
   private swipes(own: Outline, rival: Rival, sign: 1 | -1): boolean {
@@ -71,25 +76,11 @@ export class Caution {
     const swing = swingToStop(Math.max(0, robot.yawRate * sign)) + STEP_TURN;
     const at = (angle: number) => turned(own, [stand.x, stand.z], sign * angle);
     const swept = convexHull([...own, ...at(swing / 2), ...at(swing)]);
+    if (gapBetween(swept, rival.soon) >= ROOM) return false;
     // A robot that touches the other one would shove it with a corner.
-    const shoves = gapBetween(at(STEP_TURN), rival.outline) === 0;
-    return shoves || isBad(own, swept, at(STEP_TURN), rival);
+    const next = gapBetween(at(STEP_TURN), rival.outline);
+    return next === 0 || next < gapBetween(own, rival.outline) - SMALL;
   }
-}
-
-/** A movement is bad when it ends too close to the other robot, unless it does not get closer. */
-function isBad(own: Outline, swept: Outline, next: Outline, { outline, soon }: Rival): boolean {
-  if (gapBetween(swept, soon) >= ROOM) return false;
-  const [now, then] = [gapBetween(own, outline), gapBetween(next, outline)];
-  if (now > 0 || then > 0) return then < now - SMALL;
-  // Robots that touch have no gap that could shrink: then the distance of their middles decides.
-  return distance(next, outline) < distance(own, outline);
-}
-
-function distance(a: Outline, b: Outline): number {
-  const middle = (outline: Outline, i: 0 | 1) =>
-    outline.reduce((sum, point) => sum + point[i], 0) / outline.length;
-  return Math.hypot(middle(a, 0) - middle(b, 0), middle(a, 1) - middle(b, 1));
 }
 
 const without = (held: ReadonlySet<Action>, bad: readonly Action[]): ReadonlySet<Action> =>

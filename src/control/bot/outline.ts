@@ -43,6 +43,17 @@ export function turned(outline: Outline, [cx, cz]: Vec2, angle: number): Outline
   });
 }
 
+/** Up to this share of a drive may lead towards a robot that stands beside this one. */
+const ALONG = 0.35;
+
+/** A drive, negative for backwards, would push the other robot and not just pass it. */
+export function leadsInto([x, z]: Vec2, heading: number, way: number, other: Outline): boolean {
+  const middle = (i: 0 | 1) => other.reduce((sum, point) => sum + point[i], 0) / other.length;
+  const [dx, dz] = [middle(0) - x, middle(1) - z];
+  const towards = (dx * Math.cos(heading) - dz * Math.sin(heading)) * Math.sign(way);
+  return towards > ALONG * Math.hypot(dx, dz);
+}
+
 /** Metres between two outlines without dents, 0 when they overlap. */
 export const gapBetween = (a: Outline, b: Outline): number =>
   overlap(a, b) ? 0 : Math.sqrt(Math.min(nearest(a, b), nearest(b, a)));
