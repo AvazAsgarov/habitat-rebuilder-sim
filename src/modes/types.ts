@@ -3,6 +3,7 @@ import type { BotSkill } from '../control/bot/types';
 import type { AssistLevel, Pace } from '../control/types';
 import type { RuleEvent, TeamScore } from '../rules/types';
 import type { Damage, SceneFrame, WorldSetup } from '../sim/types';
+import type { CameraMode } from '../progress/types';
 import type { Team } from '../spec/field';
 import type { RuleId, TreeValue } from '../spec/rules';
 import type { Vec3 } from '../shared/math';
@@ -22,6 +23,8 @@ export interface ModeDefinition {
   readonly opponent?: 'bot';
   /** The mode is a drill: a judge measures one skill and ends it. */
   readonly drill?: DrillDefinition;
+  /** Every match in this mode starts in this camera. Without one it starts in the chosen camera. */
+  readonly camera?: CameraMode;
   createSetup(options: SetupOptions): WorldSetup;
 }
 

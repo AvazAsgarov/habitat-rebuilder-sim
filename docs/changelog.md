@@ -17,7 +17,7 @@ Short drills that train one skill and show it as one number.
 - `Backspace` starts a drill again, during the run and on its result.
 - A drill ends with its number, its stars, your best run, what to do better and the next target.
 - The field shows what a drill needs: white tape for the start, the turn and the goal, a checkered line for the finish. The words on the mat turn so that you can read them from every camera.
-- In Precision a small rule stands between your pieces and every wall, with a line for each millimetre. Green has room enough, red is close. The smallest room always has its number.
+- In Precision a small rule stands between your pieces and every wall, with a line for each millimetre. Green has room enough, red is close. The smallest room always has its number. The drill starts in the camera behind the robot, where you can see them.
 - In the ramp run your own best run drives along as a robot of glass. It never covers your robot or its hand, and it has no shadow.
 - A learning path of twelve steps, from the first block to a win against Champion. The home screen says what comes next, and `Enter` starts it. The page Path shows every step as a tree that grows. What you reached before counts, and nothing is locked.
 - When a match or a drill finishes a step, the result shows its tree and says which step it was. The first button leads to the next one.

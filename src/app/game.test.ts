@@ -467,6 +467,34 @@ test('the pause menu knows a camera in the hand, and any choice there gives it b
   expect(loadSettings().camera).toBe('claw');
 });
 
+test('Precision starts in the camera that shows its rulers, and leaves the saved one alone', () => {
+  const cameraOf = (settings: unknown) => (settings as { camera: string }).camera;
+  const seen = () => cameraOf(view.setOptions!.mock.lastCall![0]);
+  choose({ camera: 'driver' });
+  actions.start('precision');
+  answerReady();
+  expect(seen()).toBe('chase');
+  expect(cameraOf(ui.showMatch!.mock.lastCall![1])).toBe('chase');
+  press(PAGE_KEYS.camera);
+  expect(seen()).toBe('top');
+  expect(cameraOf(ui.updateSettings!.mock.lastCall![0])).toBe('top');
+  actions.pause();
+  const inPause = ui.showPause!.mock.lastCall![0] as typeof DEFAULT_SETTINGS;
+  expect(inPause.camera).toBe('top');
+  actions.chooseCamera('claw');
+  expect(seen()).toBe('claw');
+  // The pause menu hands back all the settings that it was shown.
+  actions.changeSettings({ ...inPause, quality: 'fast' });
+  expect(seen()).toBe('claw');
+  expect(loadSettings()).toMatchObject({ camera: 'driver', quality: 'fast' });
+  actions.restart();
+  expect(seen()).toBe('chase');
+  actions.quit();
+  expect(seen()).toBe('driver');
+  actions.start('ramp-run');
+  expect(seen()).toBe('driver');
+});
+
 test('a click that slips and a wheel that rolls sideways are no drag', () => {
   pointer('pointerdown', 300, 300);
   pointer('pointermove', 303, 302);

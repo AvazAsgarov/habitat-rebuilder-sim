@@ -171,6 +171,7 @@ A drill has one number that can get better. It ends as soon as that number is fi
 - Only three pieces wait on the mat. A fourth on the team's own side would cost points, and one tree is a short loop.
 - While a load hangs over the container, the rulers show the room that it will have once it stands. Most hands swing on their way down, and the rulers already count that.
 - A touch is worth 0 and ends the drill, as it would cost 20 points in a match.
+- Every run starts in the camera behind the robot. From the driver's spot the rulers are too small to read, and the task is about them. `C` changes the camera as always, and the camera that was chosen for the matches stays the same.
 
 **Ramp run** measures the seconds from the start line in the lane beside the nursery, straight over the bumper to the turn line 30 cm behind it, and home over the start line.
 

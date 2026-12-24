@@ -63,6 +63,8 @@ export class Game implements UiActions {
   private readonly view: GameView;
   private readonly ui: GameUi;
   private settings: Settings = loadSettings();
+  /** Only while a mode is played that starts in a camera of its own. The saved one stays as it is. */
+  private ownCamera: CameraMode | undefined;
   private results: readonly SavedResult[] = loadResults();
   private bestRuns: readonly BestRun[] = loadBestRuns();
   private screen: Screen = 'home';
@@ -126,6 +128,8 @@ export class Game implements UiActions {
 
   start(modeId: string): void {
     this.mode = getMode(modeId);
+    this.ownCamera = this.mode.camera;
+    this.view.setOptions(this.viewOptions());
     this.screen = 'loading';
     this.ui.showLoading();
     this.keys.clear();
@@ -151,7 +155,7 @@ export class Game implements UiActions {
     this.dropPicture();
     this.send({ type: 'pause', paused: true });
     this.view.pause(true);
-    this.ui.showPause(this.settings, this.view.isFree);
+    this.ui.showPause(this.settingsHere, this.view.isFree);
   }
 
   resume(): void {
@@ -181,8 +185,10 @@ export class Game implements UiActions {
     if (this.screen === 'match') this.send({ type: 'rescue' });
   }
 
-  changeSettings(settings: Settings): void {
+  changeSettings(changed: Settings): void {
     const before = this.settings;
+    // The pause menu knows the camera of this mode, and it may not become the saved one.
+    const settings = this.ownCamera ? { ...changed, camera: before.camera } : changed;
     this.settings = settings;
     saveSettings(settings, before);
     this.view.setOptions(this.viewOptions());
@@ -201,7 +207,18 @@ export class Game implements UiActions {
 
   chooseCamera(camera: CameraMode): void {
     this.view.letGo();
-    this.changeSettings({ ...this.settings, camera });
+    this.setCamera(camera);
+  }
+
+  private setCamera(camera: CameraMode): void {
+    if (!this.ownCamera) return this.changeSettings({ ...this.settings, camera });
+    this.ownCamera = camera;
+    this.view.setOptions(this.viewOptions());
+  }
+
+  /** The settings with the camera of this mode. */
+  private get settingsHere(): Settings {
+    return this.ownCamera ? { ...this.settings, camera: this.ownCamera } : this.settings;
   }
 
   clearResults(): void {
@@ -232,6 +249,8 @@ export class Game implements UiActions {
 
   private goHome(): void {
     this.screen = 'home';
+    this.ownCamera = undefined;
+    this.view.setOptions(this.viewOptions());
     this.refreshHome();
     this.ui.showSpeedHelp(this.withoutCard ? 'no-card' : null);
     clearTimeout(this.robotTimer);
@@ -248,7 +267,7 @@ export class Game implements UiActions {
   }
 
   private viewOptions(): ViewOptions {
-    const { quality, pieceLook, camera, level } = this.settings;
+    const { quality, pieceLook, camera, level } = this.settingsHere;
     return { quality, pieceLook, camera, aimGuide: level !== 'hard' };
   }
 
@@ -292,9 +311,8 @@ export class Game implements UiActions {
   private nextCamera(): void {
     this.dropPicture();
     if (this.view.letGo()) return;
-    const camera = CAMERAS[(CAMERAS.indexOf(this.settings.camera) + 1) % CAMERAS.length]!;
-    this.changeSettings({ ...this.settings, camera });
-    this.ui.updateSettings(this.settings);
+    this.setCamera(CAMERAS[(CAMERAS.indexOf(this.settingsHere.camera) + 1) % CAMERAS.length]!);
+    this.ui.updateSettings(this.settingsHere);
   }
 
   private canLookAround(): boolean {
@@ -311,7 +329,7 @@ export class Game implements UiActions {
       this.played = message.options;
       this.seat = message.setup.robots.findIndex(({ team }) => team === message.options.team);
       this.screen = 'match';
-      this.ui.showMatch(this.mode, this.settings);
+      this.ui.showMatch(this.mode, this.settingsHere);
       this.showRunToBeat();
       this.ui.showKeys(this.showsKeys);
       this.speed.start();
