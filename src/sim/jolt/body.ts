@@ -27,6 +27,8 @@ export interface BodySpec {
   readonly maxSpeed?: number;
   /** A foam piece that this body presses against the floor counts as if it weighed this much, kg. */
   readonly pressedMass?: number;
+  /** A roller that pulls pieces in: it turns on and on. */
+  readonly rolls?: boolean;
   /** What a sub-shape passes through. Without it: nothing. */
   readonly passes?: Passes;
 }
@@ -42,6 +44,7 @@ export class SimBody {
   /** In kg; 0 for what never moves. */
   readonly mass: number;
   readonly pressedMass: number | undefined;
+  readonly rolls: boolean;
   readonly passes: Passes;
   /** Speeds at the end of the last step. The engine's own ones already include gravity while the
    * contacts of the next step are handled, which would make a held piece look as if it slid. */
@@ -65,6 +68,7 @@ export class SimBody {
     this.moves = spec.mass !== undefined;
     this.mass = spec.mass ?? 0;
     this.pressedMass = spec.pressedMass;
+    this.rolls = spec.rolls ?? false;
     this.passes = spec.passes ?? (() => NONE);
     const bounds = native.GetShape().GetLocalBounds();
     this.reach = Math.max(bounds.mMin.Length(), bounds.mMax.Length());
