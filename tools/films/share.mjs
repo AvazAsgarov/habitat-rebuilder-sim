@@ -15,12 +15,12 @@ const DOCS = resolve(process.env.MEDIA ?? 'docs/media');
  * Everything that people see: a film from cut.mjs, or a take as it is. A loop has all 60 pictures of
  * a second and stays under 8 MB. `loop` says where it begins and how long it is, in seconds, when the
  * film is longer.
- * `still` is the second that people see who asked their computer for less motion. `site` puts the
- * whole film on the site too.
+ * `still` is the second that people see who asked their computer for less motion; a negative one
+ * counts from the end. `site` puts the whole film on the site too.
  */
 const FILMS = {
-  trailer: { width: 800, quality: 40, loop: [3.3, 11.3], still: 13.6, site: true },
-  'first-tree': { width: 800, quality: 40, loop: [8, 9], still: 67, site: true },
+  trailer: { width: 800, quality: 40, loop: [5.4, 10.1], still: 14.4, site: true },
+  'first-tree': { width: 800, quality: 40, loop: [8, 9], still: -1.5, site: true },
   build: { width: 960, quality: 45, still: 7 },
   duel: { width: 800, quality: 45, still: 3.2 },
   penalty: { width: 800, quality: 45, still: 1.6 },
@@ -45,7 +45,8 @@ for (const film of names.length ? names : Object.keys(FILMS)) {
   const webp = ['-c:v', 'libwebp_anim', '-quality', quality, '-compression_level', 4, '-loop', 0];
   const part = cut ? ['-ss', String(cut[0]), '-t', String(cut[1])] : [];
   ffmpeg(...part, '-i', from, '-vf', small, ...webp.map(String), '-an', loop);
-  ffmpeg('-ss', String(still), '-i', from, '-frames:v', '1', '-vf', small, '-q:v', '3', picture);
+  const at = [still < 0 ? '-sseof' : '-ss', String(still)];
+  ffmpeg(...at, '-i', from, '-frames:v', '1', '-vf', small, '-q:v', '3', picture);
   console.log(size(loop), size(picture));
   if (!site) continue;
   const whole = join(SITE, `${film}.mp4`);
