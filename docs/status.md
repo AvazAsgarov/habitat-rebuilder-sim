@@ -14,6 +14,7 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 | Referee | Every rule has a test that triggers it and one that comes close. It judges two robots and who started a meeting. Reviewed four times by someone who did not write it |
 | Solo match, free practice | Complete, with countdown, pause, result and your best score for each robot |
 | Full match against a bot | Three levels, any of the three robots, a result for both teams and your record against each level |
+| Replay, and five seconds back | Every penalty, finished tree, fallen tree and new leader of a match so far, with the rule, four speeds and single pictures. Going back works in free practice and in the solo match. Built for 0.5, not reviewed yet |
 | How the robot drives | Three speeds. The robot keeps its speed on the bumper, turns square to it by itself at calm and normal speed, and a hint helps when it does not get across. Another one helps a robot that hangs on a fallen cone. [Reasons and numbers](design/physics-notes.md#how-the-robot-follows-the-keys) |
 | Cameras | Four, with a calm walk from one to the next, and a free one in your hand |
 | Speed | On an Intel Core Ultra 7 laptop with integrated graphics, at 1920 x 1080 and high quality, one picture takes 14 to 16 ms. 60 pictures per second allow 16.7 ms, so Roller Tube is close to the limit |
