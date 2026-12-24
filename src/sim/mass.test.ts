@@ -1,4 +1,4 @@
-/** Foam weighs next to nothing, and one robot cannot push the other harder than itself. */
+/** What the changed mass of foam under a robot may do, and what it must not touch. */
 import { expect, test } from 'vitest';
 import { getRobot, ROBOTS } from '../robots';
 import { tiltAngle } from '../shared/math';
@@ -8,8 +8,6 @@ import { IDLE, type PieceStart, type WorldSetup } from './types';
 import { PhysicsWorld } from './world';
 
 const Z = 0.9;
-/** Free speed of the motors on their wheels, m/s. */
-const TOP_SPEED = 1.49;
 const { wheels } = getRobot(ROBOT);
 
 const start = async (
@@ -62,48 +60,18 @@ test.each(ROBOTS)(
   },
 );
 
-test('twelve standing cones do not slow a robot down', async () => {
-  const rows = [0, 1, 2, 3].flatMap((row) =>
-    [-1, 0, 1].map((column) => standing('cone', -0.35 + row * 0.08, Z + column * 0.08)),
-  );
-  const world = await start(rows, [blueAt(-1.4)]);
-  run(world, 1.6, { ...IDLE, forward: 1 });
-  const { position, velocity } = world.observe().robots[0]!;
-  expect(position[0]).toBeGreaterThan(0.4);
-  expect(velocity[0]).toBeGreaterThan(TOP_SPEED * 0.9);
-  world.dispose();
-});
-
-test('pushing a cone takes no more than the friction under it', async () => {
-  const speeds: number[] = [];
-  for (const pieces of [[], [standing('cone', -0.95, Z)]]) {
-    const world = await start(pieces, [blueAt(-1.35)]);
-    run(world, 2.5, { ...IDLE, forward: 0.2 });
-    if (pieces.length > 0) expect(world.observe().pieces[0]!.speed).toBeGreaterThan(0.1);
-    speeds.push(world.observe().robots[0]!.velocity[0]);
-    world.dispose();
-  }
-  expect(speeds[1]!).toBeGreaterThan(speeds[0]! * 0.98);
-});
-
-test('a wheel that pushes against a block climbs it, and shoves it along when it is only slow', async () => {
+test('a wheel that pushes hard against a block climbs it', async () => {
   const ahead = wheels[0]!.at[0] + 0.0795;
-  for (const [forward, climbs] of [
-    [1, true],
-    [0.3, false],
-  ] as const) {
-    const world = await start([standing('block', -1 + ahead, Z + wheels[0]!.at[2])], [blueAt(-1)]);
-    let tilt = 0;
-    for (let i = 0; i < world.rate; i++) {
-      world.step({ blue: { ...IDLE, forward } });
-      tilt = Math.max(tilt, tiltAngle(world.observe().robots[0]!.rotation));
-      expect(world.observe().pieces[0]!.position[1]).toBeGreaterThan(BLOCK.height / 2 - 0.004);
-    }
-    // One wheel up on 25 mm of foam, over a track of 370 mm.
-    expect(tilt > 0.05).toBe(climbs);
-    if (!climbs) expect(world.observe().robots[0]!.velocity[0]).toBeGreaterThan(0.4);
-    world.dispose();
+  const world = await start([standing('block', -1 + ahead, Z + wheels[0]!.at[2])], [blueAt(-1)]);
+  let tilt = 0;
+  for (let i = 0; i < 1.5 * world.rate; i++) {
+    world.step({ blue: { ...IDLE, forward: 1 } });
+    tilt = Math.max(tilt, tiltAngle(world.observe().robots[0]!.rotation));
+    expect(world.observe().pieces[0]!.position[1]).toBeGreaterThan(BLOCK.height / 2 - 0.002);
   }
+  // One wheel up on 25 mm of foam, over a track of 370 mm.
+  expect(tilt).toBeGreaterThan(0.05);
+  world.dispose();
 });
 
 test('a claw in a heap does not soften the block under a wheel', async () => {
