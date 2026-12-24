@@ -14,7 +14,7 @@ Films are large, so they go into the repository only once for each version, afte
 
 1. Run `npm run films`. Use the computer for nothing else meanwhile.
 2. Watch every film from beginning to end. A robot that drives differently can leave the picture.
-3. Compare the steps of the tutorial with the lit keys. Their times are written in [first-tree](../../tools/films/edit/first-tree/index.html), because words need longer than a key press.
+3. Do what the tutorial says, in the simulator, at the same time. Is every line there when you need it?
 4. Commit `docs/media`. Together these files stay under 30 MB.
 5. Publish the release with the whole films from `dist-films/site`. [The command](../../.github/CONTRIBUTING.md#from-an-issue-to-a-release) is in the list for a release.
 
@@ -28,7 +28,10 @@ The whole films are too large for the repository, so they hang on a release. Whe
 
 ## What is real
 
-Every film shows real matches: the same physics, the same referee and the same drawings as in the simulator. The robots are driven by the automatic driver, by bots, or by keys that somebody wrote down. In the match of the trailer a bot sits in the seat of the player too, and takes a rest after each tree, as people do. Only the camera belongs to the film. Slow motion and time lapse are used, and the clock on the scoreboard always tells the true time of the match.
+Every film shows real matches: the same physics, the same referee and the same drawings as in the simulator. The robots are driven by the automatic driver, by bots, or by keys that somebody wrote down. Only the camera belongs to the film. Slow motion and time lapse are used, and the clock on the scoreboard always tells the true time of the match.
+
+- **The trailer** shows one match, from the countdown to the result. A bot sits in the seat of the player too, and takes a rest after each tree, as people do. Only the collision comes from another match, because no bot drives like that: somebody wrote down its keys.
+- **The tutorial** shows one tree from the menu to the 140 points, without a cut and without slow motion, at the calm speed that a beginner gets. The automatic driver waits a moment before each key, so that people can follow.
 
 ## How a picture is made
 
@@ -48,7 +51,11 @@ Each step also takes names, for example `node tools/films/shoot.mjs bumper`. For
 
 ## A new take
 
-A take says which match, from when, how long, and where the camera is. Write the start as something that happens, not as a time: `{ rule: 'S-TREE', plus: -0.5 }` begins half a second before the first tree of the blue robot. The film then still fits when a robot drives differently one day. For the end of the trailer the stage looks for a match in which the last tree wins: with `isLateWin` it plays one seed after the other until it finds one. If it finds none, change the number of `trees` that the player brings.
+A take says which match, from when, how long, and where the camera is. Write the start as something that happens, not as a time: `{ rule: 'S-TREE', plus: -0.5 }` begins half a second before the first tree of the blue robot. The film then still fits when a robot drives differently one day. For the trailer the stage looks for a match in which the last tree wins: with `isLateWin` it plays one seed after the other until it finds one. If it finds none, change the number of `trees` that the player brings. A quick look does not search and takes the first seed.
+
+Takes of the same match that follow each other are filmed in one go, so keep them in the order of the match. Otherwise the stage plays the match again from the start for each of them.
+
+The words of the tutorial need no times. The stage writes down when each key is pressed, and [the cut](../../tools/films/edit/first-tree/index.html) says beside which key a line appears.
 
 ## Why loops in the README
 

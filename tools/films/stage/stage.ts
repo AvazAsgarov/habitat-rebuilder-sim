@@ -199,9 +199,14 @@ async function rehearse(game: Game): Promise<Rehearsal> {
 
 const LATE = MATCH_SECONDS - 14;
 const SEEDS = 30;
+const chosen = new Map<Game, Game>();
 /** The same game with a seed that brings what the film wants to tell. */
 async function choose(game: Game): Promise<Game> {
-  if (!game.isLateWin) return game;
+  const known = chosen.get(game) ?? (game.isLateWin ? await search(game) : game);
+  chosen.set(game, known);
+  return known;
+}
+async function search(game: Game): Promise<Game> {
   for (let seed = game.seed; seed < game.seed + SEEDS; seed++) {
     const played = { ...game, seed };
     if (((await rehearse(played)).wonAt() ?? 0) > LATE) return played;
@@ -344,18 +349,22 @@ const film = {
     if (typeof from === 'number') mark = { ...NOWHERE, time: from };
     else mark = (await rehearse(game)).find(from);
     const start = mark.time + (typeof from === 'number' ? 0 : (from.plus ?? 0));
-    play?.stop();
-    play = await Play.start(game);
-    [wanted, done, result] = [0, 0, null];
-    lastTree.start('blue');
+    // The last half second runs with pictures: labels, numbers and shadows find their places.
+    const runIn = 0.5;
+    // Takes of one match that follow each other are filmed in one go.
+    const isLater = play?.game === game && !result && matchTime() < start - runIn;
+    if (!isLater) {
+      play?.stop();
+      play = await Play.start(game);
+      [wanted, done, result] = [0, 0, null];
+      lastTree.start('blue');
+    }
     const botSkill = game.foe?.skill ?? 'champion';
     Object.assign(settings, { robotId: game.robot, botSkill, camera: 'driver' });
     view.setOptions(options(ring));
     view.load(play.setup, 'blue');
     view.resize(width, height);
     if (display) ui.showMatch(play.mode, settings);
-    // The last half second runs with pictures: labels, numbers and shadows find their places.
-    const runIn = 0.5;
     do step(false);
     while (matchTime() < start - runIn);
     step();

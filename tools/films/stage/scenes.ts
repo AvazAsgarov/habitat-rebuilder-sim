@@ -218,9 +218,9 @@ export const SCENES: Readonly<Record<string, Take>> = {
   /** A whole match in fast motion. The camera comes down to the containers that fill up. */
   match: {
     game: MATCH,
-    from: 20,
+    from: 24,
     seconds: 2.2,
-    speed: () => 58,
+    speed: () => 57,
     exposures: 12,
     shutter: 0.35,
     labels: false,
