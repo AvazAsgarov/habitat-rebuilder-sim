@@ -1,205 +1,406 @@
-/* Home: the sheet, and the robot next to it */
-.sheet-home {
-  flex-direction: column;
-  gap: 0;
-  width: min(var(--home-width), 100vw);
-}
-
+/*
+ * Home is a title screen: the robot stands in the whole picture, and what starts the game lies on a
+ * shadow at the left. The inch rule and the tapes of the field run along the edge of the screen.
+ */
 .home {
-  --home-width: 36rem;
+  /* Up to here the picture belongs to the menu. */
+  --panel: 27rem;
 }
 
-.home.is-wide {
-  --home-width: min(66rem, 100vw - 5rem);
+.home:is([data-page='robot'], [data-page='settings']) {
+  --panel: 28rem;
 }
 
-/* The wide sheet rolls out from the narrow one. */
-.is-wide .sheet-home {
-  animation: roll-out 320ms cubic-bezier(0.16, 1, 0.3, 1);
+.home:is([data-page='results'], [data-page='keys']) {
+  --panel: min(38rem, 100vw);
 }
 
-@keyframes roll-out {
-  from {
-    clip-path: inset(0 calc(100% - 36rem) 0 0);
-  }
-  to {
-    clip-path: inset(0 -2rem 0 0);
-  }
+.home[data-page='compare'] {
+  --panel: min(62rem, 100vw - 5rem);
 }
 
-.home footer {
+/* Shade that the words need, and a little at the bottom that lets the robot stand in a room. */
+.home::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      rgb(13 17 20 / 0.94),
+      rgb(13 17 20 / 0.86) 20rem,
+      rgb(13 17 20 / 0.5) 30rem,
+      transparent 42rem
+    ),
+    linear-gradient(0deg, rgb(13 17 20 / 0.5), transparent 11rem);
+}
+
+.front {
+  position: absolute;
+  inset: 0 auto 0 0;
   display: flex;
+  flex-direction: column;
+  width: min(var(--panel), 100vw);
+  padding: 1.6rem 1.5rem 0.9rem 4rem;
+  color: #fff;
+  pointer-events: auto;
+}
+
+.front .edge {
+  inset: 0 auto 0 0;
+  color: rgb(255 255 255 / 0.55);
+}
+
+.front .edge-rule {
+  inset: 0 auto 0 0.6rem;
+  transform: scaleX(-1);
+}
+
+.front .edge-rule path {
+  stroke: rgb(255 255 255 / 0.4);
+}
+
+.front .edge b {
+  right: auto;
+  left: 1.55rem;
+}
+
+.front .edge-tapes {
+  inset: 0 auto 0 0;
+  width: 0.6rem;
+}
+
+.front h1 {
+  font-size: 3.5rem;
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+
+.front h1 span {
+  display: block;
+  margin-top: 0.35rem;
+  color: #c3ccd1;
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* Modes and Start keep their places when a mode asks one question more. */
+.choices {
+  flex: 0 1 auto;
+  min-height: 21rem;
+  overflow: hidden auto;
+  margin: 1rem -0.3rem 0 -1rem;
+  padding: 0.3rem;
+  scrollbar-width: none;
+}
+
+.modes {
+  display: grid;
+}
+
+.conditions {
+  padding-left: 0.7rem;
+}
+
+.mode > span {
+  display: flex;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 1rem;
-  margin-top: 0.8rem;
+  gap: 0.75rem;
+  padding: 0.3rem 0.9rem 0.45rem 0.7rem;
+}
+
+.mode strong {
+  font: 700 1.875rem/1.15 var(--display);
+}
+
+.front .taped:hover > span::before {
+  background: rgb(255 255 255 / 0.14);
+}
+
+.front .taped input:checked + span::before {
+  background: var(--blue);
+}
+
+.front :focus-visible,
+.front .taped input:focus-visible + span {
+  outline-color: #fff;
+}
+
+/* Rows of a question and its answers */
+.conditions {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: 1rem;
+}
+
+.conditions .choice,
+.pick {
+  display: grid;
+  grid-template-columns: 4.75rem 1fr;
+  align-items: center;
+}
+
+/* Only a floating legend can stand in line with the answers. */
+.conditions legend {
+  float: left;
+}
+
+.conditions legend,
+.pick span {
+  font: 600 1.25rem/1.1 var(--display);
+}
+
+.opponent {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.conditions .choice-row,
+.pick select {
+  margin: 0;
+  background: rgb(255 255 255 / 0.13);
+  box-shadow: none;
+}
+
+.pick select {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 0;
+  border-radius: 0.15rem;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pick option {
+  background: var(--rubber);
+}
+
+.conditions .choice-note {
+  grid-column: 2;
+  color: #d3dadd;
+}
+
+.go {
+  margin-top: 0.75rem;
+}
+
+.go .lid {
+  padding-block: 0.8rem 0.95rem;
+  font-size: 2.25rem;
+}
+
+.best {
+  min-height: 1lh;
+  margin-bottom: 0.35rem;
+  font-weight: 600;
+}
+
+.pages-nav {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: 0.1rem 1rem;
+  margin: auto 0;
+}
+
+.page-link {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.page-link .icon {
+  color: var(--lid);
+}
+
+.page-link:hover {
+  color: var(--lid-bright);
+}
+
+/* Settings */
+.version {
+  margin-top: auto;
   color: var(--ink-soft);
+}
+
+.front footer {
+  color: #c3ccd1;
   font-size: 0.875rem;
 }
 
-.home .sheet {
-  padding-top: 1.25rem;
+/* On arrival the menu slides in from the edge, line by line. */
+.front > :not(.edge) {
+  animation: arrive 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
-.home .tabs {
-  gap: 1.35rem;
-  margin: 0.4rem 0 0.9rem;
+.front > .choices {
+  animation-delay: 50ms;
 }
 
-.page-body {
-  display: flex;
-  flex: 1;
+.front > .go {
+  animation-delay: 100ms;
+}
+
+.front > :is(.pages-nav, footer) {
+  animation-delay: 150ms;
+}
+
+.sheet-drawer {
+  animation: arrive 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateX(-1.5rem);
+  }
+}
+
+/* A page over the title screen */
+.sheet-drawer {
   flex-direction: column;
-  gap: 0.5rem;
-  min-height: 0;
+  gap: 0;
+  width: min(var(--panel), 100vw);
+  padding: 1.1rem 3.75rem 0.9rem 1.75rem;
 }
 
-.home .scroll {
+.sheet-drawer header {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-bottom: 1rem;
+}
+
+.sheet-drawer h1 {
+  font-size: 2.25rem;
+}
+
+.back {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1.5px solid var(--ink);
+  border-radius: 0.15rem;
+  background: var(--plate);
+  font-size: 1.5rem;
+  cursor: pointer;
+  transition: background var(--quick);
+}
+
+.back:hover {
+  background: var(--tile);
+}
+
+.home .page > .scroll,
+.page-body .scroll {
   /* Room for the focus rings inside the scrolling area, and for its end to fade out. */
   margin: -0.4rem;
   padding: 0.4rem 0.4rem 1.2rem;
   mask-image: linear-gradient(#000 calc(100% - 1.2rem), transparent);
 }
 
-.page-body .scroll,
+.page-body,
 .settings {
   display: flex;
   flex: 1;
   flex-direction: column;
   gap: 0.95rem;
-}
-
-.page-body .scroll > * {
-  flex: none;
-}
-
-.keys-title {
-  margin-bottom: 0.9rem;
-}
-
-/* Play */
-
-/* The level of the bot, and its robot in one line below. */
-.opponent .choice:last-child {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  margin-top: 0.6rem;
-}
-
-/* Only a floating legend can stand in line with the answers. */
-.opponent .choice:last-child legend {
-  float: left;
-  font-size: 1.0625rem;
-  white-space: nowrap;
-}
-
-.opponent .choice:last-child .choice-row {
-  flex: 1;
-  margin: 0;
-}
-
-.opponent .choice:last-child .taped {
-  flex: auto;
-}
-
-.opponent .choice:last-child .taped > span {
-  padding-inline: 0.3rem;
-  font-size: 0.9375rem;
-  white-space: nowrap;
-}
-
-.modes .choice-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-}
-
-.choice-row .mode > span {
-  padding: 0.35rem 0.5rem 0.45rem;
-}
-
-.mode strong {
-  font: 600 1.375rem/1.15 var(--display);
-}
-
-.mode small {
-  font-size: 0.9375rem;
-  font-weight: 500;
-}
-
-.start-row {
-  display: grid;
-  grid-template-columns: 1fr 16.5rem;
-  align-items: center;
-  gap: 1.25rem;
-}
-
-.start-row p {
-  display: grid;
-  line-height: 1.25;
-}
-
-.start-row strong {
-  font: 700 2rem/1 var(--display);
-  font-feature-settings: 'tnum';
-}
-
-.start-row small {
-  font-size: 1.125rem;
-  font-weight: 600;
-}
-
-/* On a laptop the whole play page fits without scrolling. */
-@media (max-height: 760px) {
-  .home .sheet {
-    padding-top: 0.9rem;
-  }
-
-  .home h1 {
-    font-size: 2rem;
-  }
-
-  .home .tabs {
-    margin: 0.2rem 0 0.7rem;
-  }
-
-  .page-body .scroll {
-    gap: 0.65rem;
-  }
+  min-height: 0;
 }
 
 /* A small window: every line counts. */
-@media (max-height: 480px) {
-  .home .sheet {
-    padding-block: 0.8rem 0.6rem;
+@media (max-height: 560px) {
+  .front {
+    padding: 0.7rem 1rem 0.5rem 3.5rem;
   }
 
-  .home h1 {
-    font-size: 1.5rem;
+  .front h1 {
+    font-size: 1.875rem;
   }
 
-  .home .tabs {
-    margin: 0.2rem 0 0.7rem;
+  .front h1 span {
+    display: inline;
+    font-size: inherit;
   }
 
-  .modes .choice-note,
-  .robots .robot-drawing {
+  .choices {
+    min-height: 0;
+    margin-top: 0.4rem;
+  }
+
+  .modes {
+    grid-template-columns: repeat(auto-fit, minmax(6.75rem, 1fr));
+  }
+
+  .mode > span {
+    justify-content: center;
+    padding: 0.25rem 0 0.4rem;
+  }
+
+  .mode strong {
+    font-size: 1.375rem;
+  }
+
+  .mode small {
     display: none;
   }
 
-  .start-row strong {
-    font-size: 1.375rem;
+  .conditions {
+    gap: 0.35rem;
+    margin-top: 0.5rem;
   }
 
-  .home .main-button {
+  .go {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.4rem;
+  }
+
+  /* Without a best score Start has the whole row. */
+  .go:has(.best:empty) {
+    display: block;
+  }
+
+  .go .main-button {
     padding-block: 0.3rem;
   }
 
-  .home .main-button .lid {
-    padding-block: 0.3rem 0.35rem;
-    font-size: 1.375rem;
+  .go .lid {
+    padding-block: 0.35rem 0.45rem;
+    font-size: 1.625rem;
   }
 
-  .home footer {
-    margin-top: 0.5rem;
+  .best {
+    min-height: 0;
+    margin: 0;
+  }
+
+  .page-link {
+    gap: 0.25rem;
+    padding-block: 0.15rem;
+  }
+}
+
+/* No room for the robot beside a wide page */
+@media (max-width: 860px) {
+  .home:is([data-page='results'], [data-page='keys'], [data-page='compare']) {
+    --panel: 100vw;
   }
 }

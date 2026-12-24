@@ -15,8 +15,8 @@ export interface ComparisonCell {
 
 export interface ComparisonRow {
   readonly title: string;
-  /** What the number means, in one or two short sentences. */
-  readonly text: string;
+  /** What the number means, where the title does not say it. */
+  readonly text: string | null;
   /** In the order of the robots; null where nothing has been measured yet. */
   readonly cells: readonly (ComparisonCell | null)[];
 }
@@ -29,7 +29,7 @@ interface Amount {
 
 interface Question<T> {
   readonly title: string;
-  readonly text: string;
+  readonly text?: string;
   readonly better: 'more' | 'less';
   read(from: T): Amount;
 }
@@ -46,73 +46,65 @@ const points = ({ points, trees, lowest, highest }: RobotMeasurement['expert']):
   const value = Math.round(points);
   const spread = [lowest, highest].map((total) => formatPoints(Math.round(total)));
   const detail = [formatCount(tenths(trees), 'tree')];
-  if (spread[0] !== spread[1]) detail.push(`from ${spread[0]} to ${spread[1]}`);
+  if (spread[0] !== spread[1]) detail.push(`${spread[0]} to ${spread[1]}`);
   return { value, text: formatPoints(value), detail: detail.join(', ') };
 };
 
 const MATCHES: readonly Question<RobotMeasurement>[] = [
   {
     title: 'Points with an expert',
-    text: 'Aims exactly and never waits: the most this robot can do.',
+    text: 'Perfect aim, no waiting.',
     better: 'more',
     read: ({ expert }) => points(expert),
   },
   {
     title: 'Points with a learner',
-    text: 'Aims up to 1 cm off and thinks before each key. Close to the expert means: this robot forgives mistakes.',
+    text: 'Aims up to 1 cm off, thinks before each key.',
     better: 'more',
     read: ({ learner }) => points(learner),
   },
 ];
 
-const ONE_TREE: readonly Question<RobotMeasurement>[] = [
-  {
-    title: 'Time for a tree',
-    text: 'From leaving the containers to the tree. Less is better.',
-    better: 'less',
-    read: ({ secondsPerTree }) => amount(Math.round(secondsPerTree), (text) => `${text} s`),
-  },
-  {
-    title: 'Trips for a tree',
-    text: 'Every trip crosses the bumper twice. Less is better.',
-    better: 'less',
-    read: ({ tripsPerTree }) => amount(tenths(tripsPerTree), (text) => text),
-  },
-  {
-    title: 'Key presses for a tree',
-    text: 'Without driving. Less is better.',
-    better: 'less',
-    read: ({ keysPerTree }) => whole(keysPerTree),
-  },
-  {
-    title: 'Room for error',
-    text: 'How far off it may come down over a block. More is better.',
-    better: 'more',
-    read: ({ allowedMissMm }) => amount(Math.round(allowedMissMm), (text) => `${text} mm`),
-  },
-];
+const TIME: Question<RobotMeasurement> = {
+  title: 'Time for a tree',
+  better: 'less',
+  read: ({ secondsPerTree }) => amount(Math.round(secondsPerTree), (text) => `${text} s`),
+};
+const TRIPS: Question<RobotMeasurement> = {
+  title: 'Trips for a tree',
+  better: 'less',
+  read: ({ tripsPerTree }) => amount(tenths(tripsPerTree), (text) => text),
+};
+const PRESSES: Question<RobotMeasurement> = {
+  title: 'Keys for a tree',
+  better: 'less',
+  read: ({ keysPerTree }) => whole(keysPerTree),
+};
+const ROOM: Question<RobotMeasurement> = {
+  title: 'Room for error',
+  text: 'How far off it can still grip a block.',
+  better: 'more',
+  read: ({ allowedMissMm }) => amount(Math.round(allowedMissMm), (text) => `${text} mm`),
+};
 
 const LOAD: Question<RobotDefinition> = {
   title: 'Pieces in one trip',
-  text: `The rules allow ${MAX_CARRIED}. More is better.`,
+  text: `The rules allow ${MAX_CARRIED}.`,
   better: 'more',
   read: ({ capacity }) => whole(capacity),
 };
 
-const DESIGN: readonly Question<RobotDefinition>[] = [
-  {
-    title: 'Motors and servos',
-    text: 'Each one must be mounted and wired. Less is better.',
-    better: 'less',
-    read: ({ motors, servos }) => ({ ...whole(motors + servos), detail: `${motors} + ${servos}` }),
-  },
-];
+const DRIVES: Question<RobotDefinition> = {
+  title: 'Motors and servos',
+  better: 'less',
+  read: ({ motors, servos }) => ({ ...whole(motors + servos), detail: `${motors} + ${servos}` }),
+};
 
 export interface Comparison {
-  /** What the robot can do. As long as nothing is measured, only what its design says. */
-  readonly performance: readonly ComparisonRow[];
-  /** What it takes to build it. */
-  readonly design: readonly ComparisonRow[];
+  /** Every row. As long as nothing is measured, only what the designs say. */
+  readonly table: readonly ComparisonRow[];
+  /** The few rows that describe one robot. */
+  readonly profile: readonly ComparisonRow[];
 }
 
 export function compareRobots(
@@ -121,17 +113,21 @@ export function compareRobots(
 ): Comparison {
   const known = robots.map((robot) => measurements.find((entry) => entry.robotId === robot.id));
   const load = rows([LOAD], robots, 'each');
+  const design = rows([DRIVES], robots, 'each');
+  const isMeasured = measurements.length > 0;
   return {
-    performance:
-      measurements.length === 0
-        ? load
-        : [
-            // Both drivers on one scale, so that the gap between them can be seen.
-            ...rows(MATCHES, known, 'together'),
-            ...load,
-            ...rows(ONE_TREE, known, 'each'),
-          ],
-    design: rows(DESIGN, robots, 'each'),
+    table: [
+      // Both drivers on one scale, so that the gap between them can be seen.
+      ...(isMeasured ? rows(MATCHES, known, 'together') : []),
+      ...load,
+      ...(isMeasured ? rows([TIME, TRIPS, PRESSES, ROOM], known, 'each') : []),
+      ...design,
+    ],
+    profile: [
+      ...load,
+      ...(isMeasured ? rows([TIME, PRESSES, ROOM], known, 'each') : []),
+      ...design,
+    ],
   };
 }
 
@@ -158,7 +154,7 @@ function rows<T>(
     const best = question.better === 'more' ? most : least;
     return {
       title: question.title,
-      text: question.text,
+      text: question.text ?? null,
       cells: amounts.map(
         (entry) =>
           entry && {

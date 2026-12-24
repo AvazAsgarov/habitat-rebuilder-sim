@@ -6,12 +6,14 @@ import type { RobotDefinition } from '../../robots/types';
 import { otherTeam } from '../../spec/field';
 import { penaltiesOf } from '../logic/bill';
 import { formatClock, formatPoints } from '../logic/format';
+import { withHelp } from '../logic/names';
 import { el, ignoreHeldKeys, walkWithArrows } from '../parts/dom';
 import { duelRules } from '../parts/duel-rules';
+import { createFullScreenButton } from '../parts/full-screen';
 import { keyOverview } from '../parts/keycaps';
 import { SKILL_NAMES } from '../parts/opponent-choice';
 import { treeRecipe } from '../parts/recipe';
-import { cameraChoice, LEVEL_NAMES, qualityChoice } from '../parts/settings';
+import { cameraChoice, qualityChoice } from '../parts/settings';
 import { mainButton, sheet } from '../parts/sheet';
 import { tabs } from '../parts/tabs';
 import type { UiActions } from '../types';
@@ -48,12 +50,12 @@ export function createPause(actions: UiActions): PauseScreen {
 
   const resume = mainButton('Continue');
   resume.addEventListener('click', () => actions.resume());
-  const option = (label: string, note: string | Node, act: () => void): HTMLElement => {
+  const option = (label: string, text: string | Node, act: () => void): HTMLElement => {
     const button = el(
       'button',
       { type: 'button', class: 'button button-row' },
       el('strong', {}, label),
-      el('span', {}, note),
+      el('span', {}, text),
     );
     button.addEventListener('click', act);
     return button;
@@ -64,8 +66,8 @@ export function createPause(actions: UiActions): PauseScreen {
     { class: 'menu' },
     resume,
     option('End and count the score', ending, () => actions.finish()),
-    option('Start again', 'This match is not saved', () => actions.restart()),
-    option('Leave', 'This match is not saved', () => actions.quit()),
+    option('Start again', 'Not saved', () => actions.restart()),
+    option('Leave', 'Not saved', () => actions.quit()),
   );
   walkWithArrows(menu);
 
@@ -91,7 +93,14 @@ export function createPause(actions: UiActions): PauseScreen {
         playing,
         facts,
         menu,
-        el('div', { class: 'settings' }, camera.element, quality.element, speed),
+        el(
+          'div',
+          { class: 'settings' },
+          camera.element,
+          quality.element,
+          speed,
+          createFullScreenButton(),
+        ),
       ),
       el('div', { class: 'column-side' }, pages.element),
     ),
@@ -110,7 +119,7 @@ export function createPause(actions: UiActions): PauseScreen {
       const against = mode?.opponent ? ` against the ${SKILL_NAMES[settings.botSkill]} bot` : '';
       playing.replaceChildren(
         el('strong', {}, robot.name),
-        ` with ${LEVEL_NAMES[settings.level]} help. ${mode?.title ?? ''}${against}.`,
+        ` ${withHelp(settings.level)}. ${mode?.title ?? ''}${against}.`,
       );
       pages.offer(DUEL_PAGE, against !== '');
       ending.data = against && left ? 'Then nobody wins' : 'Saved in your results';
@@ -127,7 +136,7 @@ export function createPause(actions: UiActions): PauseScreen {
       keys.replaceChildren(keyOverview(robot, settings.level));
       recipe.replaceChildren(treeRecipe(robot, settings.level));
       speed.textContent = stats
-        ? `Now: ${stats.quality}, ${Math.round(stats.fps)} pictures per second.`
+        ? `Now ${stats.quality}, ${Math.round(stats.fps)} pictures a second.`
         : '';
     },
     focus() {

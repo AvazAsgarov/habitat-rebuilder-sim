@@ -3,9 +3,11 @@ import {
   DEFAULT_SETTINGS,
   bestResult,
   clearResults,
+  isKnown,
   isSaved,
   loadResults,
   loadSettings,
+  markKnown,
   saveResult,
   saveSettings,
   type FinishedMatch,
@@ -101,6 +103,22 @@ describe('settings', () => {
     });
     const { camera, robotId, treeValue, modeId } = DEFAULT_SETTINGS;
     expect(loadSettings()).toEqual({ ...mine, camera, robotId, treeValue, modeId });
+  });
+});
+
+describe('a hint is shown until the player has used it', () => {
+  test('once used, it stays away', () => {
+    expect(isKnown('turn-picture')).toBe(false);
+    markKnown('turn-picture');
+    expect(isKnown('turn-picture')).toBe(true);
+  });
+
+  test('damaged storage shows it again', () => {
+    markKnown('turn-picture');
+    editStored((stored) => (stored.data = { 'turn-picture': true }));
+    expect(isKnown('turn-picture')).toBe(false);
+    damage('not json');
+    expect(isKnown('turn-picture')).toBe(false);
   });
 });
 

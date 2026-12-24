@@ -61,7 +61,9 @@ beforeEach(() => {
   canvas = Object.assign(new EventTarget(), {
     classList: { add: vi.fn(), remove: vi.fn() },
     setPointerCapture: vi.fn(),
+    getContext: () => null,
   });
+  view.stats!.mockReturnValue({ fps: 60, quality: 'balanced' });
   vi.stubGlobal('WheelEvent', { DOM_DELTA_PIXEL: 0 });
   new Game(canvas as unknown as HTMLCanvasElement, {} as HTMLElement, 'test');
 });
@@ -72,8 +74,12 @@ afterEach(() => {
 
 const choose = (change: Partial<typeof DEFAULT_SETTINGS>): void =>
   actions.changeSettings({ ...loadSettings(), ...change });
-const startMatch = (): void =>
+const answerReady = (): void =>
   worker.onmessage({ data: { type: 'ready', setup: {}, options: { team: 'blue' } } });
+const startMatch = (): void => {
+  actions.start('free-practice');
+  answerReady();
+};
 const shownRobots = (): unknown[] => view.showIdle!.mock.calls.map(([id]) => id);
 const pointer = (type: string, clientX: number, clientY: number, more: object = {}): boolean =>
   canvas.dispatchEvent(Object.assign(new Event(type), { pointerId: 1, clientX, clientY, ...more }));
@@ -93,7 +99,7 @@ const result = (total: number): MatchResult => ({
 });
 function finishMatch(total: number): void {
   actions.start('solo-match');
-  startMatch();
+  answerReady();
   const update = { status: {}, scene: {}, events: [], moments: [], result: result(total) };
   worker.onmessage({ data: { type: 'update', update } });
 }
@@ -113,6 +119,17 @@ test('a change of something else does not build the robot again', () => {
   choose({ pieceLook: 'white', modeId: 'solo-match' });
   vi.runAllTimers();
   expect(shownRobots()).toEqual([first]);
+});
+
+test('the picture hears what the menu hides, once per change', () => {
+  const covered = { left: 0.4, bottom: 0.1 };
+  actions.cover(covered);
+  actions.cover({ ...covered });
+  vi.runAllTimers();
+  expect(view.showIdle!.mock.calls.slice(1)).toEqual([[first, { covered }]]);
+  actions.start('free-practice');
+  actions.quit();
+  expect(view.showIdle!.mock.lastCall).toEqual([first, { covered }]);
 });
 
 test('a change here does not turn back what another tab has chosen', () => {
@@ -144,8 +161,37 @@ test('says so when the browser did not keep the result', () => {
   expect(ui.showHome!.mock.lastCall![1]).toMatchObject([{ total: 120 }]);
 });
 
+/** One picture of a match that goes on. */
+const play = (remaining: number | null = null): void => {
+  const update = { status: { remaining }, scene: {}, events: [], moments: [], result: null };
+  worker.onmessage({ data: { type: 'update', update } });
+};
+test('a slow picture brings one line of help, and none in the pause menu', () => {
+  startMatch();
+  view.stats!.mockReturnValue({ fps: 20, quality: 'fast' });
+  for (let second = 0; second < 9; second++) {
+    play();
+    vi.advanceTimersByTime(1000);
+  }
+  expect(ui.showSpeedHelp!.mock.lastCall).toEqual(['slow-at-lowest']);
+  actions.pause();
+  play();
+  expect(ui.showSpeedHelp!.mock.lastCall).toEqual([null]);
+});
+
+test('leaving the full screen pauses the match, entering it does not', () => {
+  startMatch();
+  const change = (element: object | null): void => {
+    Object.assign(document, { fullscreenElement: element });
+    document.dispatchEvent(new Event('fullscreenchange'));
+  };
+  change({});
+  expect(ui.showPause).not.toHaveBeenCalled();
+  change(null);
+  expect(ui.showPause).toHaveBeenCalledOnce();
+});
+
 test('the keys of the page do what the key help says', () => {
-  actions.start('free-practice');
   startMatch();
   press(PAGE_KEYS.camera);
   expect(loadSettings().camera).not.toBe(DEFAULT_SETTINGS.camera);
@@ -173,7 +219,7 @@ test('a drag during a match looks around, and the camera key brings the chosen c
   actions.start('free-practice');
   pointer('wheel', 200, 100, { deltaY: 100, deltaMode: 0 });
   expect(view.zoom).not.toHaveBeenCalled();
-  startMatch();
+  answerReady();
   pointer('pointerdown', 300, 300);
   pointer('pointermove', 340, 290);
   expect(view.turn).toHaveBeenCalledExactlyOnceWith(40, -10);
@@ -196,7 +242,6 @@ test('a click that slips and a wheel that rolls sideways are no drag', () => {
 });
 
 test('a drag ends with the button, wherever it came up, and with a pause', () => {
-  actions.start('free-practice');
   startMatch();
   const drag = (): void => {
     pointer('pointerdown', 300, 300);

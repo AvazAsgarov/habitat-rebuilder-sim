@@ -31,7 +31,7 @@ test('drive, get stuck, pay for the rescue, end, and find the result after a rel
   await expect(result).toContainText('Robot rescued');
   await result.getByRole('button', { name: 'Home' }).click();
   await page.reload();
-  await page.getByRole('tab', { name: 'My results' }).click();
+  await page.getByRole('button', { name: 'Results' }).click();
   const row = page.getByRole('row', { name: /Class Bot Plus Free practice, Easy/ });
   await expect(row).toContainText('50');
 });
@@ -59,7 +59,7 @@ test('ending during the countdown leaves no result behind', async ({ page }) => 
   await start(page, 'Solo match');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /^end/i }).click();
-  await page.getByRole('tab', { name: 'My results' }).click();
+  await page.getByRole('button', { name: 'Results' }).click();
   await expect(page.getByText('No results yet')).toBeVisible();
 });
 

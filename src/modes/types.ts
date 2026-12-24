@@ -10,6 +10,7 @@ import type { Vec3 } from '../shared/math';
 export interface ModeDefinition {
   readonly id: string;
   readonly title: string;
+  /** Two or three words for the home screen: what makes it different. */
   readonly summary: string;
   readonly teaches: string;
   /** Null plays without a clock. */

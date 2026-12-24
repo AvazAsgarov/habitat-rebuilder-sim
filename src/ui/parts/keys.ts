@@ -51,7 +51,7 @@ export function keyHelp({ keys }: RobotDefinition, level: AssistLevel): KeyHelp 
       lines: [
         {
           keys: [keyFor('slow')],
-          text: 'Hold to go slowly. Best with the left Shift',
+          text: 'Hold the left one to go slowly',
           brief: 'Slow',
         },
       ],
@@ -86,7 +86,7 @@ export function keyHelp({ keys }: RobotDefinition, level: AssistLevel): KeyHelp 
           brief: 'Rescue',
         },
         { keys: [pageKey('penalties')], text: 'Penalty list', brief: 'Penalty list' },
-        { keys: [pageKey('help')], text: 'Show or hide the keys', brief: 'Hide keys' },
+        { keys: [pageKey('help')], text: 'Keys on or off', brief: 'Hide keys' },
         { keys: [pageKey('pause')], text: 'Pause' },
       ],
     },

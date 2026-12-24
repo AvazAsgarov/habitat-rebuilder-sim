@@ -62,9 +62,7 @@ function jaw(side: 'left' | 'right'): Part {
 export const classBotPlus: RobotDefinition = {
   id: 'class-bot-plus',
   name: 'Class Bot Plus',
-  summary: 'One arm, a wrist that keeps the claw level, and a two-finger claw. One piece per trip.',
-  strengths: ['Fewest moving parts to build', 'If it drops its load, only one piece is lost'],
-  weaknesses: ['One piece in one trip', 'Three trips over the bumper for one tree'],
+  summary: 'One arm, and a claw that stays level.',
   motors: 3,
   servos: 2,
   capacity: 1,

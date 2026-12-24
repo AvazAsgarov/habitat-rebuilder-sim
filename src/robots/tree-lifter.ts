@@ -91,10 +91,7 @@ const FINGERS = SIDES.flatMap((side) => [
 export const treeLifter: RobotDefinition = {
   id: 'tree-lifter',
   name: 'Tree Lifter',
-  summary:
-    'A lift that stays level and a tall claw. It stacks a whole tree in the nursery and carries it in one trip.',
-  strengths: ['A whole tree in one trip', 'No more motors and servos than Class Bot Plus'],
-  weaknesses: ['More moving parts than Class Bot Plus', 'Order matters: the cone goes in first'],
+  summary: 'A lift with a tall claw that grips a whole tree.',
   motors: 3,
   servos: 2,
   capacity: 3,
@@ -185,12 +182,12 @@ export const treeLifter: RobotDefinition = {
     {
       over: 'block',
       press: ['place-cone', 'grip', 'pickup-block', 'grip', 'carry'],
-      text: 'Set it on a block, then slide down and take both',
+      text: 'Set it on a block, then take both',
     },
     {
       over: 'block',
       press: ['place-2', 'grip', 'pickup-block', 'grip', 'carry'],
-      text: 'Set both on a second block and take the whole tree',
+      text: 'Set both on a block, then take all three',
     },
     { over: 'container', press: ['place-1', 'grip', 'carry'], text: 'Set the tree down' },
   ],

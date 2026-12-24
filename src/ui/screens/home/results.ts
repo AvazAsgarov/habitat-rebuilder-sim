@@ -2,7 +2,7 @@
 import { bestResult } from '../../../progress';
 import type { SavedResult, Settings } from '../../../progress/types';
 import { formatDate, formatPoints } from '../../logic/format';
-import { LEVEL_NAMES, withHelp } from '../../logic/names';
+import { LEVEL_NAMES } from '../../logic/names';
 import { duelLine } from '../../logic/record';
 import { el } from '../../parts/dom';
 import { SKILL_NAMES } from '../../parts/opponent-choice';
@@ -46,7 +46,7 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
   const empty = el(
     'p',
     { class: 'empty', tabindex: -1 },
-    'No results yet. Play a match, then end it or let the clock run out: your score appears here.',
+    'No results yet. Finish a match to see your score here.',
   );
   const remove = createRemove(() => {
     clear();
@@ -132,7 +132,7 @@ const scoreCell = (best: SavedResult | null): HTMLElement =>
         'td',
         {},
         el('strong', { class: 'total-cell' }, formatPoints(best.total)),
-        el('small', {}, withHelp(best.level)),
+        el('small', {}, LEVEL_NAMES[best.level]),
       )
     : el('td', { class: 'not-yet' }, 'Not yet');
 

@@ -185,5 +185,5 @@ test('a match that was stopped has no winner and does not count', async ({ page 
   await expect(end.locator('.winner')).toHaveCount(0);
   await expect(end.getByRole('button')).toHaveText(['Play again', 'Home']);
   await end.getByRole('button', { name: 'Home' }).click();
-  await expect(page.getByText('No match yet against the Regular bot')).toBeVisible();
+  await expect(page.getByText(/^Won \d/)).toHaveCount(0);
 });
