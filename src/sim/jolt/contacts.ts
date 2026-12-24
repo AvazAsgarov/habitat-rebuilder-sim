@@ -6,7 +6,7 @@ import type Jolt from 'jolt-physics/wasm';
 import { dot, sub, type Vec3 } from '../../shared/math';
 import { frictionBetween, type Friction, type Material } from '../../spec/materials';
 import { readVector, type SimBody } from './body';
-import type { Engine } from './engine';
+import { LAYER, type Engine } from './engine';
 
 /** The engine also reports bodies that are only near each other; those further apart do not touch. */
 const TOUCHING_GAP = 0.0002;
@@ -17,9 +17,22 @@ const PRESSING_DOWN = 0.7;
 /** Room for this many bodies in the number that stands for a pair. */
 const PAIR_BASE = 1024;
 
+export interface SavedContacts {
+  readonly touching: ReadonlySet<number>;
+  readonly near: ReadonlySet<number>;
+}
+
 export class ContactWatcher {
   /** Pairs that touched at the start of the last step; read them with `pairs`. */
   private touching = new Set<number>();
+  /** These and all others that came within a few millimetres. */
+  private near = new Set<number>();
+  /**
+   * Pieces that lay on something fixed in the last step, and those between parts of a robot. A
+   * clamped piece trembles and lets go for single steps, so for those being near is enough.
+   */
+  private onFloor: ReadonlySet<SimBody> = new Set();
+  private inClaw: ReadonlySet<SimBody> = new Set();
   private readonly listener: Jolt.ContactListenerJS;
   private readonly byPointer = new Map<number, SimBody>();
   private readonly frictions = new Map<string, Friction>();
@@ -45,23 +58,30 @@ export class ContactWatcher {
 
   /** Forgets the last step's contacts; call it right before the next step. */
   begin(): void {
-    this.load(new Set());
+    this.onFloor = this.piecesOn(({ moves }) => !moves, this.touching);
+    this.inClaw = this.piecesOn(({ scalesOnlyBelow }) => scalesOnlyBelow, this.near);
+    this.load({ touching: new Set(), near: new Set() });
   }
 
-  save(): ReadonlySet<number> {
-    return new Set(this.touching);
+  save(): SavedContacts {
+    return { touching: new Set(this.touching), near: new Set(this.near) };
   }
 
-  load(touching: ReadonlySet<number>): void {
+  load({ touching, near }: SavedContacts): void {
     this.touching = new Set(touching);
+    this.near = new Set(near);
     for (const body of this.engine.bodies) body.isTouched = false;
     for (const pair of this.pairs()) for (const body of pair) body.isTouched = true;
   }
 
   /** The touching bodies, each pair once. */
   pairs(): (readonly [SimBody, SimBody])[] {
+    return this.bodiesOf(this.touching);
+  }
+
+  private bodiesOf(pairs: ReadonlySet<number>): (readonly [SimBody, SimBody])[] {
     const { bodies } = this.engine;
-    return Array.from(this.touching, (pair) => [
+    return Array.from(pairs, (pair) => [
       bodies[Math.floor(pair / PAIR_BASE)]!,
       bodies[pair % PAIR_BASE]!,
     ]);
@@ -71,14 +91,32 @@ export class ContactWatcher {
     this.engine.jolt.destroy(this.listener);
   }
 
+  /** The pieces that touch one of these bodies, directly or with other pieces in between. */
+  private piecesOn(
+    isStart: (body: SimBody) => boolean,
+    contacts: ReadonlySet<number>,
+  ): ReadonlySet<SimBody> {
+    const found = new Set<SimBody>();
+    const counts = (body: SimBody): boolean => found.has(body) || isStart(body);
+    const pairs = this.bodiesOf(contacts).flatMap(([a, b]) => [[a, b] as const, [b, a] as const]);
+    let before = -1;
+    while (found.size > before) {
+      before = found.size;
+      for (const [a, b] of pairs) if (isPiece(a) && counts(b)) found.add(a);
+    }
+    return found;
+  }
+
   private handle(
     a: SimBody,
     b: SimBody,
     manifold: Jolt.ContactManifold,
     settings: Jolt.ContactSettings,
   ): void {
+    const pair = Math.min(a.index, b.index) * PAIR_BASE + Math.max(a.index, b.index);
+    this.near.add(pair);
     if (touches(manifold)) {
-      this.touching.add(Math.min(a.index, b.index) * PAIR_BASE + Math.max(a.index, b.index));
+      this.touching.add(pair);
       a.isTouched = true;
       b.isTouched = true;
     }
@@ -90,14 +128,26 @@ export class ContactWatcher {
     if (a.pieceMassScale === 1 && b.pieceMassScale === 1) return;
     // The normal points from a to b.
     const upwards = manifold.mWorldSpaceNormal.GetY();
-    if (scales(b, upwards)) {
+    if (this.scales(b, a, upwards)) {
       settings.mInvMassScale1 = b.pieceMassScale;
       settings.mInvInertiaScale1 = b.pieceMassScale;
     }
-    if (scales(a, -upwards)) {
+    if (this.scales(a, b, -upwards)) {
       settings.mInvMassScale2 = a.pieceMassScale;
       settings.mInvInertiaScale2 = a.pieceMassScale;
     }
+  }
+
+  /**
+   * Whether this body meets a heavier piece than there is. `above` is 1 when it lies on top of the
+   * piece, -1 when it is under it. With a changed mass the piece takes in less of a push than the
+   * robot gets back. Against the floor that does not matter, but a piece caught between two parts of
+   * a robot would drive that robot across the field.
+   */
+  private scales(body: SimBody, piece: SimBody, above: number): boolean {
+    if (body.pieceMassScale === 1) return false;
+    if (body.scalesOnlyBelow) return above > PRESSING_DOWN && this.onFloor.has(piece);
+    return !this.inClaw.has(piece);
   }
 
   private friction(a: Material, b: Material): Friction {
@@ -123,9 +173,7 @@ function touches(manifold: Jolt.ContactManifold): boolean {
   return false;
 }
 
-/** `above` is 1 when the body lies on top of the other one, -1 when it is under it. */
-const scales = (body: SimBody, above: number): boolean =>
-  body.pieceMassScale !== 1 && (!body.scalesOnlyBelow || above > PRESSING_DOWN);
+const isPiece = ({ layer }: SimBody): boolean => layer === LAYER.piece;
 
 function materialAt(
   { surface }: SimBody,

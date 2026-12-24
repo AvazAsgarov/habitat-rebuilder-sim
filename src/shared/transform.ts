@@ -1,5 +1,5 @@
 /** Rigid movements: first turn, then shift. */
-import { add, conjugate, multiply, rotate, scale, type Transform, type Vec3 } from '../shared/math';
+import { add, conjugate, multiply, rotate, scale, type Transform, type Vec3 } from './math';
 
 /** Where a point of a moved thing ends up. */
 export const apply = (t: Transform, point: Vec3): Vec3 =>

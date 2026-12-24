@@ -2,7 +2,7 @@
 import type Jolt from 'jolt-physics/wasm';
 import { add, sub, type Quat, type Transform, type Vec3 } from '../../shared/math';
 import type { Material } from '../../spec/materials';
-import { cross } from '../transform';
+import { cross } from '../../shared/transform';
 import type { BodyRef } from '../types';
 import type { Layer } from './engine';
 
@@ -23,7 +23,10 @@ export interface BodySpec {
   readonly maxSpeed?: number;
   /** Factor on the inverse mass of a foam piece in contacts with this body. */
   readonly pieceMassScale?: number;
-  /** Uses that factor only where the body presses a piece down: a claw has to feel its real mass. */
+  /**
+   * Uses that factor only where the body presses a piece against the floor: a claw has to feel its
+   * real mass.
+   */
   readonly scalesOnlyBelow?: boolean;
 }
 
