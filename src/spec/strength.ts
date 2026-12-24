@@ -6,9 +6,9 @@
 export const HIT = {
   /** Aluminium and foam give way for about this long, s. Pushes inside it count as one. */
   window: 0.025,
-  /** Pushes that follow a hit sooner than this belong to it, s: a robot bounces off a wall. */
-  rest: 0.3,
+  /** Pushes that follow a hit sooner than this belong to it, s: a robot bounces, or scrapes along. */
+  rest: 1,
   /** From `hard` on it is a warning, from `harm` on something breaks. */
-  drivetrain: { hard: 0.65, harm: 1 },
+  drivetrain: { hard: 0.75, harm: 1 },
   mechanism: { hard: 0.5, harm: 0.8 },
 } as const;

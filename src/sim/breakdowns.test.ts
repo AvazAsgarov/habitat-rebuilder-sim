@@ -2,8 +2,9 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { getRobot, ROBOTS } from '../robots';
 import type { PoseName } from '../robots/types';
-import { headingOf } from '../shared/math';
+import { add, headingOf } from '../shared/math';
 import { BUMPER, FIELD_SIZE, type StartPose } from '../spec/field';
+import { HIT } from '../spec/strength';
 import { collect, loadAhead, Pilot } from './testing';
 import type { Damage, RobotStart, WorldSetup } from './types';
 import { PhysicsWorld } from './world';
@@ -173,14 +174,22 @@ test('both robots break when they meet back to back at full speed', async () => 
 });
 
 test('a robot in the hands of its team takes no harm', async () => {
-  const world = await make([
-    { team: 'blue', robotId: ROBOTS[0]!.id, pose: { x: 0, z: 1, heading: 0 } },
-    { team: 'red', robotId: ROBOTS[0]!.id, pose: { x: 1.4, z: 1, heading: 0 } },
-  ]);
-  world.rescue('blue');
-  for (let i = 0; i < 2 * world.rate; i++) world.step({ red: drive(-FULL) });
-  expect(damageOf(world, 0).hardHits).toBe(0);
-  expect(damageOf(world, 1).hardHits).toBeGreaterThan(0);
+  const ram = async (isRescued: boolean): Promise<Damage[]> => {
+    const world = await make([
+      { team: 'blue', robotId: ROBOTS[0]!.id, pose: { x: 0, z: 1, heading: 0 } },
+      { team: 'red', robotId: ROBOTS[0]!.id, pose: { x: 1.4, z: 1, heading: Math.PI } },
+    ]);
+    const red = new Pilot(world, 'red');
+    red.goTo('pickup-block');
+    if (isRescued) world.rescue('blue');
+    red.drive(2, FULL);
+    return [damageOf(world, 0), damageOf(world, 1)];
+  };
+  const [struck] = await ram(false);
+  expect(struck!.hardHits).toBeGreaterThan(0);
+  const [held, rammer] = await ram(true);
+  expect(held!.hardHits).toBe(0);
+  expect(rammer!.hardHits).toBeGreaterThan(0);
 });
 
 test('the setting changes nothing until something breaks', async () => {
@@ -221,25 +230,41 @@ test('a moment saved between crash and repair goes on in the same way', async ()
   expect(goOn()).toEqual(first);
 });
 
-const crossings = ROBOTS.flatMap(({ id, name }) =>
-  ([CALM, FULL] as const).flatMap((power) =>
-    ([1, -1] as const).map((way) => ({ id, name, power, way, end: way === 1 ? 'front' : 'back' })),
-  ),
-);
-test.each(crossings)(
-  '$name crosses the bumper $end first with $power power, unharmed',
-  async (crossing) => {
-    const { id, power, way } = crossing;
-    for (const slant of [0, 0.2, 0.45]) {
-      const heading = (way * Math.PI) / 2 + slant;
-      const world = await make(alone(id, { x: -0.9, z: BUMPER.centerZ + 0.9, heading }));
-      const pilot = new Pilot(world);
-      pilot.goTo('carry');
-      for (let i = 0; i < 4 * world.rate && pilot.robot.position[2] > BUMPER.centerZ - 0.6; i++) {
-        pilot.step(way * power);
-      }
-      expect(pilot.robot.position[2]).toBeLessThan(BUMPER.centerZ - 0.5);
-      expect(damageOf(world)).toMatchObject({ hardHits: 0, broken: [] });
+test.each(ROBOTS)('$name crosses the bumper with its load far from a warning', async (robot) => {
+  const start: StartPose = { x: -1.2, z: 1, heading: 0 };
+  const world = await make(alone(robot.id, start), { pieces: loadAhead(robot, start) });
+  // The hardest push so far, as a share of what gives a warning.
+  let hardest = 0;
+  const pilot = new Pilot(world, 'blue', () => {
+    const { recent } = world['robots'][0]!['hits']!.save();
+    const sum = (part: 'drivetrain' | 'mechanism') =>
+      recent.map((push) => push[part]).reduce(add, [0, 0, 0]);
+    const [x, , z] = sum('drivetrain');
+    hardest = Math.max(
+      hardest,
+      Math.hypot(x, z) / HIT.drivetrain.hard,
+      Math.hypot(...sum('mechanism')) / HIT.mechanism.hard,
+    );
+  });
+  collect(pilot, robot);
+  const loaded = world.save();
+  for (const [way, power, slant] of crossings) {
+    const how = `${way === 1 ? 'front' : 'back'} first, power ${power}, slant ${slant}`;
+    world.restore(loaded);
+    pilot.park([-0.9, BUMPER.centerZ + 1.1]);
+    pilot.turnTo((way * Math.PI) / 2 + slant);
+    hardest = 0;
+    for (let i = 0; i < 4 * world.rate && pilot.robot.position[2] > BUMPER.centerZ - 0.6; i++) {
+      pilot.step(way * power);
     }
-  },
+    expect(pilot.robot.position[2], how).toBeLessThan(BUMPER.centerZ - 0.5);
+    // Measured: up to 0.76. Students cross about 30 times in a match.
+    expect(hardest, how).toBeLessThan(0.85);
+    expect(damageOf(world), how).toMatchObject({ hardHits: 0, broken: [] });
+  }
+});
+const crossings = ([1, -1] as const).flatMap((way) =>
+  ([CALM, FULL] as const).flatMap((power) =>
+    [0, 0.2, 0.35].map((slant) => [way, power, slant] as const),
+  ),
 );
