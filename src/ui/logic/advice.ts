@@ -33,8 +33,8 @@ export function adviceFor(match: OwnMatch): Advice {
   const { costliest } = match.bill;
   const more = morePoints(match);
   if (costliest && (!more || -costliest.sum >= match.treeValue)) {
-    const { id, tip } = costliest.rule;
-    return { title: ORDERS[id as PenaltyId], text: `This cost you ${-costliest.sum}. ${tip}` };
+    const { rule, sum, tip } = costliest;
+    return { title: ORDERS[rule.id as PenaltyId], text: `This cost you ${-sum}. ${tip}` };
   }
   if (more) return more;
   const done = `You finished ${formatCount(match.trees, 'tree')}.`;
