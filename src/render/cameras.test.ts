@@ -18,6 +18,7 @@ import { LOOP_SECONDS } from './showcase';
 import { robotCorners } from './testing';
 import { ROBOTS } from '../robots/index';
 import {
+  CONTAINER,
   CONTAINER_SPOTS,
   FIELD_SIZE,
   MAT_THICKNESS,
@@ -88,6 +89,21 @@ describe('driver camera', () => {
     }
   });
 
+  // Measured on the screen at 1366 x 768: the score covers the top, the key help the bottom.
+  it.each([16 / 9, 16 / 10])('keeps the whole robot out of the key help (%f wide)', (aspect) => {
+    for (const subject of subjects(aspect)) {
+      const pose = createRig('driver').update(subject, Infinity);
+      for (const [dx, dz] of [
+        [-0.2, 0.2],
+        [0.2, 0.2],
+        [0, 0.23],
+      ] as const) {
+        const near: Point = [subject.robot[0] + dx, 0, subject.robot[2] + dz];
+        expect(project(pose, aspect, near).y).toBeGreaterThan(-1 + 2 * 0.125);
+      }
+    }
+  });
+
   it('shows the containers of the team while the robot works on its own side', () => {
     for (const subject of subjects()) {
       const side = subject.team === 'blue' ? -1 : 1;
@@ -95,8 +111,11 @@ describe('driver camera', () => {
       const pose = createRig('driver').update(subject, Infinity);
       for (const { team, position } of CONTAINER_SPOTS) {
         if (team !== subject.team) continue;
-        const { x, y } = project(pose, subject.aspect, position);
-        expect(Math.max(Math.abs(x), Math.abs(y))).toBeLessThan(1);
+        const rim: Point = [position[0], CONTAINER.height, position[2]];
+        const { x, y } = project(pose, subject.aspect, rim);
+        expect(Math.abs(x)).toBeLessThan(1);
+        // Below the score.
+        expect(y).toBeLessThan(1 - 2 * 0.125);
       }
     }
   });
