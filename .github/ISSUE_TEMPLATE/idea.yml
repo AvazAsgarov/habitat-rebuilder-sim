@@ -1,0 +1,37 @@
+name: An idea for a mode or a robot
+description: Something new that helps a team to prepare.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [The plan](https://github.com/AvazAsgarov/habitat-rebuilder-sim/blob/main/docs/design/simulator-design.md#modes) lists the modes that are coming. A robot has to be buildable from [the REV kit](https://github.com/AvazAsgarov/habitat-rebuilder-sim/blob/main/docs/robots/rev-kit.md): at most 4 motors and 3 servos.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it?
+      options:
+        - A game mode or a drill
+        - A robot
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How does it work?
+      description: For a mode, what the player does and when it ends. For a robot, how it picks up a piece and how it sets it down. A photo of a sketch is welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: teaches
+    attributes:
+      label: What does a student learn from it?
+    validations:
+      required: true
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Building it
+      options:
+        - label: I would like to help build it.
