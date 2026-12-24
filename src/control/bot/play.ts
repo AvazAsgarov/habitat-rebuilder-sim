@@ -23,6 +23,8 @@ import { wayAside, wayToGoal, type Goal } from './ways';
 /** How a move ended when it did not work. */
 type Failure = Trouble | 'gone' | 'late' | 'no way';
 
+/** Seconds of detour for each place that it would rather have than the next one. */
+const ORDER_COUNTS = 1.5;
 /** Metres that it backs off from something that keeps its hand from a container. */
 const AWAY = 0.2;
 /** After this many misses in a row it lets go of everything and begins the trip again. */
@@ -51,6 +53,16 @@ const LET_PASS = 0.6;
 const IN_THE_WAY = 0.15;
 /** Seconds of trying to get free, one movement after the other. */
 const ATTEMPT = 0.8;
+/** It is free when it has got this far, in metres. */
+const FREE = 0.08;
+const WRIGGLE = [
+  ['back'],
+  ['forward'],
+  ['back', 'left'],
+  ['forward', 'right'],
+  ['back', 'right'],
+  ['forward', 'left'],
+] as const;
 /** With less time left a rescue is not worth its price. */
 const LAST_RESCUE = 25;
 /** Seconds until the next one. A robot that is caught again and again saves its points. */
@@ -322,19 +334,6 @@ export class Play {
     return watch.isPushed ? 'pushed' : null;
   }
 }
-
-/** Seconds of detour for each place that it would rather have than the next one. */
-const ORDER_COUNTS = 1.5;
-/** It is free when it has got this far, in metres. */
-const FREE = 0.08;
-const WRIGGLE = [
-  ['back'],
-  ['forward'],
-  ['back', 'left'],
-  ['forward', 'right'],
-  ['back', 'right'],
-  ['forward', 'left'],
-] as const;
 
 /** A robot that drives away from another one may still touch it for a while. */
 const isInTheWay = (trouble: Trouble): boolean => trouble !== 'pushed';
