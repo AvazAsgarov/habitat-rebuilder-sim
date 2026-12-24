@@ -38,8 +38,10 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 **In the bot**
 
 - It cannot pick up a piece that has fallen over. On its own side such a piece costs points until the end.
-- A robot that pushes it all the time can hold it against a wall for more than a minute. The bot does not push back: that would be a hit of its own. It asks for a rescue at most once a minute.
-- A robot that rams it at the start can shove four pieces onto its side before it has moved. That cost it 300 points in 1 of 48 tries.
+- Pushing it still pays. Champion gets 570 to 1120 points alone on the field. When a robot pushes it all the time, it ends at -145 points with Class Bot Plus, 27 with Tree Lifter and -128 with Roller Tube. When a robot rams it again and again, at -208, 222 and 100. These are averages of 6 matches, measured on commit 1412f75. The other robot loses more in all of them.
+- It pushes back only when the other robot started it. Even so it got 5 penalties for hits in these 36 matches.
+- Between a wall and another robot it turns round with short moves. In about half of the tight places there is no way out without a touch. Then it waits, at worst for two minutes, or asks for a rescue, at most once a minute.
+- A robot that rams it at the start can shove four pieces onto its side before it has moved. That costs it 300 points.
 
 **On the screen**
 
