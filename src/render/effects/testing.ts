@@ -12,6 +12,7 @@ export const moment = (change: Partial<Moment> = {}): Moment => ({
   rule: 'S-BLOCK1',
   at: [-1, 0.1, -1.5],
   time: 20,
+  since: 20,
   ...change,
 });
 

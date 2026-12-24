@@ -79,6 +79,7 @@ const finished = (drill: Partial<DrillResult>): MatchResult => ({
   seed: 1,
   treeValue: 140,
   seconds: 30,
+  rewinds: 0,
   score: side('blue', {}).score,
   log: [],
   drill: { value: null, stars: 0, because: 'You did not reach the finish line.', ...drill },

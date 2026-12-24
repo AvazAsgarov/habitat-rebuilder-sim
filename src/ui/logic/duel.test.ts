@@ -10,7 +10,7 @@ function match(own: Counts, bot: Counts, player: Team = 'blue') {
   const other = player === 'blue' ? 'red' : 'blue';
   const opponent = { robotId: 'y', skill: 'rookie', team: other, ...side(other, bot) } as const;
   const result: MatchResult = {
-    ...{ modeId: 'bot-match', robotId: 'x', seed: 1, seconds: 180 },
+    ...{ modeId: 'bot-match', robotId: 'x', seed: 1, seconds: 180, rewinds: 0 },
     ...side(player, own),
     level: 'easy',
     pace: 'calm',

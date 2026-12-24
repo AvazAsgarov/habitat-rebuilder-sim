@@ -14,7 +14,7 @@ const rival = { robotId, skill: 'regular' } as const;
 const RED = 'rgb(214, 59, 47)';
 
 const moment = (kind: Moment['kind'], team: Team, more: Partial<Moment> = {}): Moment => ({
-  ...{ kind, team, points: 0, rule: null, at: null, time: 60, ...more },
+  ...{ kind, team, points: 0, rule: null, at: null, time: 60, since: 60, ...more },
 });
 const scores = (blue: Counts, red: Counts) => ({
   blue: side('blue', blue).score,
@@ -174,7 +174,7 @@ async function finish(
   const say = await play(page, before);
   const result: MatchResult = {
     ...{ modeId: 'bot-match', robotId, level: 'easy', pace: 'calm', team: 'blue' },
-    ...{ seed: 1, treeValue: 140, seconds, ...side('blue', own) },
+    ...{ seed: 1, treeValue: 140, seconds, rewinds: 0, ...side('blue', own) },
     opponent: { robotId, skill: 'regular', team: 'red', ...side('red', bot) },
   };
   await say({ result });

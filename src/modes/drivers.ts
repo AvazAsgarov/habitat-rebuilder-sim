@@ -1,5 +1,5 @@
 /** Who drives which robot. A player and a bot give the same kind of order, one for each step. */
-import { ArmDriver, BumperWatch } from '../control';
+import { ArmDriver, BumperWatch, type BumperMemory, type DriverMemory } from '../control';
 import { createBot } from '../control/bot';
 import type { Bot, BotOptions, BotOrder } from '../control/bot/types';
 import type { Action, Pace, PlayerInput } from '../control/types';
@@ -10,10 +10,13 @@ import type { SessionOptions } from './types';
 
 export type BotFactory = (options: BotOptions) => Bot;
 
+export interface PlayerMemory {
+  readonly driver: DriverMemory;
+  readonly bumper: BumperMemory;
+}
+
 /** The student at the keyboard. */
 export class Player implements Bot {
-  /** The robot drives on the bumper and does not get across. */
-  isStuckOnBumper = false;
   private readonly driver: ArmDriver;
   private readonly bumperWatch = new BumperWatch();
   private held: ReadonlySet<Action> = new Set();
@@ -25,6 +28,22 @@ export class Player implements Bot {
     { robotId, level, pace }: Pick<SessionOptions, 'robotId' | 'level' | 'pace'>,
   ) {
     this.driver = new ArmDriver(getRobot(robotId), level, pace);
+  }
+
+  save(): PlayerMemory {
+    return { driver: this.driver.save(), bumper: this.bumperWatch.save() };
+  }
+
+  /** The keys that are down now stay down: they belong to the present and not to the past. */
+  restore({ driver, bumper }: PlayerMemory): void {
+    this.driver.restore(driver);
+    this.bumperWatch.restore(bumper);
+    this.forgetPresses();
+  }
+
+  /** The robot drives on the bumper and does not get across. */
+  get isStuckOnBumper(): boolean {
+    return this.bumperWatch.needsHelp;
   }
 
   setPace(pace: Pace): void {
@@ -43,7 +62,7 @@ export class Player implements Bot {
   update({ robots }: WorldState, dt: number): BotOrder {
     const robot = robots.find(({ team }) => team === this.team)!;
     const { held, pressed, wantsRescue } = this;
-    this.isStuckOnBumper = this.bumperWatch.update(robot, dt);
+    this.bumperWatch.update(robot, dt);
     return { command: this.driver.update({ held, pressed }, robot, dt), rescue: wantsRescue };
   }
 

@@ -21,6 +21,16 @@ export class RestWatcher {
     this.needed = Math.round(REST_SECONDS * rate);
   }
 
+  save(): number {
+    return this.still;
+  }
+
+  /** `state` is that of the saved moment. */
+  restore(still: number, state: WorldState): void {
+    this.still = still;
+    this.before = state;
+  }
+
   /** Shows the state after every step. */
   update(state: WorldState): void {
     const rests =

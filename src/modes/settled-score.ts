@@ -20,6 +20,7 @@ const SMALL = 1e-6;
 /** Everything that counts at one place: a whole stack, or one penalty. */
 type Items = readonly RuleEvent[];
 type Places = ReadonlyMap<string, Items>;
+type Changing = ReadonlyMap<string, { readonly items: Items; readonly since: number }>;
 
 interface Count {
   readonly score: TeamScore;
@@ -33,16 +34,32 @@ export interface Clock {
   readonly time: number;
 }
 
-export class SettledScore {
+/** Nothing in it is ever changed, only replaced, so a saved one stays as it is. */
+export interface SettledMemory {
   /** The count of the last news. */
-  private shown: Count;
+  readonly shown: Count;
   /** Places that are different from it, and since when they are as they are. */
-  private changing = new Map<string, { readonly items: Items; readonly since: number }>();
+  readonly changing: Changing;
   /** The latest counts, as far back as a change may have to wait. */
-  private counts: Count[] = [];
+  readonly counts: readonly Count[];
+}
+
+export class SettledScore {
+  private shown: Count;
+  private changing: Changing = new Map();
+  private counts: readonly Count[] = [];
 
   constructor(first: TeamScore) {
     this.shown = { score: first, places: placesOf(first), time: -Infinity };
+  }
+
+  static from({ shown, changing, counts }: SettledMemory): SettledScore {
+    return Object.assign(new SettledScore(shown.score), { shown, changing, counts });
+  }
+
+  save(): SettledMemory {
+    const { shown, changing, counts } = this;
+    return { shown, changing, counts };
   }
 
   get score(): TeamScore {
@@ -52,28 +69,36 @@ export class SettledScore {
   /** Shows the present score. With `atOnce`, no change waits: after a penalty and at the very end. */
   update(score: TeamScore, { now, time }: Clock, atOnce = false): Moment[] {
     const present: Count = { score, places: placesOf(score), time: now };
-    this.counts = this.counts.filter((count) => now - count.time <= LOSS_LASTS + SMALL);
-    this.counts.push(present);
+    const recent = this.counts.filter((count) => now - count.time <= LOSS_LASTS + SMALL);
+    this.counts = [...recent, present];
     this.follow(present);
     // The same points, but a loose piece may have been pushed to another spot.
     if (this.changing.size === 0) this.shown = present;
     const next = atOnce ? present : this.settled(now);
     if (!next) return [];
-    const changes = changesBetween(this.shown.places, next.places);
+    const moments = changesBetween(this.shown.places, next.places).map(([before, after]) =>
+      momentOf(score, before, after, { time, since: this.beginOf(before, after) ?? next.time }),
+    );
     this.shown = next;
     this.follow(present);
-    return changes.map(([before, after]) => momentOf(score, before, after, time));
+    return moments;
   }
 
   /** Notes since when each place is different from what is shown. */
   private follow({ places, time }: Count): void {
-    const changing: typeof this.changing = new Map();
+    const changing = new Map<string, { readonly items: Items; readonly since: number }>();
     for (const [place] of differences(this.shown.places, places)) {
       const items = places.get(place) ?? [];
       const known = this.changing.get(place);
       changing.set(place, known && isSame(known.items, items) ? known : { items, since: time });
     }
     this.changing = changing;
+  }
+
+  /** Since when a place looks as it does after a change. */
+  private beginOf(before: Items, after: Items): number | undefined {
+    const change = this.changing.get(nameOf((after[0] ?? before[0])!));
+    return change && isSame(change.items, after) ? change.since : undefined;
   }
 
   /**
@@ -154,7 +179,12 @@ const without = (items: Items, others: Items): Items =>
 
 const pointsOf = (items: Items): number => items.reduce((sum, { points }) => sum + points, 0);
 
-function momentOf({ team }: TeamScore, before: Items, now: Items, time: number): Moment {
+function momentOf(
+  { team }: TeamScore,
+  before: Items,
+  now: Items,
+  when: Pick<Moment, 'time' | 'since'>,
+): Moment {
   const points = pointsOf(now) - pointsOf(before);
   const changed = [...without(now, before), ...without(before, now)];
   // The piece on top is the one that was just placed, or the first one to fall.
@@ -166,6 +196,6 @@ function momentOf({ team }: TeamScore, before: Items, now: Items, time: number):
     // A cone only counts on a whole tree. This way the 90-point tree is a finished tree as well.
     rule: changed.some(({ rule }) => rule === 'S-CONE') ? 'S-TREE' : top.rule,
     at: top.at,
-    time,
+    ...when,
   };
 }

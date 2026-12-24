@@ -299,7 +299,6 @@ export class Game implements UiActions {
   private receive(message: FromWorker): void {
     this.waiting = false;
     if (message.type === 'error') return this.fail(message.message);
-    if (message.type === 'idle') return;
     if (message.type === 'ready') {
       if (this.screen !== 'loading') return;
       this.view.load(message.setup, message.options.team);
@@ -316,6 +315,7 @@ export class Game implements UiActions {
       if (!document.hasFocus()) this.pause();
       return;
     }
+    if (message.type !== 'update') return;
     if (this.screen !== 'match' && this.screen !== 'paused') return;
     const { status, scene, events, moments, result } = message.update;
     this.view.push(scene, status, performance.now());

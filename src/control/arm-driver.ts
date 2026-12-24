@@ -3,7 +3,7 @@ import { clamp, dot, rotate } from '../shared/math';
 import type { RobotCommand, RobotState } from '../sim/types';
 import { degrees } from '../spec/units';
 import { PACINGS, Ramp, RAMP_SECONDS, steady, type Pacing } from './pace';
-import { SpeedKeeper } from './speed-keeper';
+import { SpeedKeeper, type KeeperMemory } from './speed-keeper';
 import { squareUp } from './square-up';
 import { steeringHelp } from './steering-help';
 import type { Action, AssistLevel, Driver, Pace, PlayerInput } from './types';
@@ -42,6 +42,18 @@ const isLevel = ({ rotation }: RobotState): boolean => rotate(rotation, [0, 1, 0
 
 const speeds = (keys: HandControl | undefined, speed: number): Record<string, number> =>
   Object.fromEntries((keys?.joints ?? []).map((id) => [id, speed]));
+
+/** What the driver knows from the steps before. Its pace is a setting and no memory. */
+export interface DriverMemory {
+  readonly forward: number;
+  readonly turn: number;
+  readonly armSpeed: number;
+  readonly toolSpeed: number;
+  readonly grip: boolean;
+  readonly endsTurn: boolean;
+  readonly driveKeeper: KeeperMemory;
+  readonly turnKeeper: KeeperMemory;
+}
 
 /** Drives any robot from the keys that its definition gives to its joints. */
 export class ArmDriver implements Driver {
@@ -84,6 +96,30 @@ export class ArmDriver implements Driver {
   setPace(pace: Pace): void {
     this.pacing = PACINGS[pace];
     this.stop();
+  }
+
+  save(): DriverMemory {
+    return {
+      forward: this.forward.save(),
+      turn: this.turn.save(),
+      armSpeed: this.armSpeed.save(),
+      toolSpeed: this.toolSpeed.save(),
+      grip: this.grip,
+      endsTurn: this.endsTurn,
+      driveKeeper: this.driveKeeper.save(),
+      turnKeeper: this.turnKeeper.save(),
+    };
+  }
+
+  restore(memory: DriverMemory): void {
+    this.forward.restore(memory.forward);
+    this.turn.restore(memory.turn);
+    this.armSpeed.restore(memory.armSpeed);
+    this.toolSpeed.restore(memory.toolSpeed);
+    this.grip = memory.grip;
+    this.endsTurn = memory.endsTurn;
+    this.driveKeeper.restore(memory.driveKeeper);
+    this.turnKeeper.restore(memory.turnKeeper);
   }
 
   /** From standing, as at the start of a match. */
