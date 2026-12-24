@@ -21,13 +21,8 @@ export interface BodySpec {
   readonly mass?: number;
   readonly restitution?: number;
   readonly maxSpeed?: number;
-  /** Factor on the inverse mass of a foam piece in contacts with this body. */
-  readonly pieceMassScale?: number;
-  /**
-   * Uses that factor only where the body presses a piece against the floor: a claw has to feel its
-   * real mass.
-   */
-  readonly scalesOnlyBelow?: boolean;
+  /** A foam piece that this body presses against the floor counts as if it weighed this much, kg. */
+  readonly pressedMass?: number;
 }
 
 export const readVector = (v: Jolt.Vec3 | Jolt.RVec3): Vec3 => [v.GetX(), v.GetY(), v.GetZ()];
@@ -38,8 +33,9 @@ export class SimBody {
   readonly surface: Surface;
   readonly layer: Layer;
   readonly moves: boolean;
-  readonly pieceMassScale: number;
-  readonly scalesOnlyBelow: boolean;
+  /** In kg; 0 for what never moves. */
+  readonly mass: number;
+  readonly pressedMass: number | undefined;
   /** Speeds at the end of the last step. The engine's own ones already include gravity while the
    * contacts of the next step are handled, which would make a held piece look as if it slid. */
   velocity: Vec3 = [0, 0, 0];
@@ -60,8 +56,8 @@ export class SimBody {
     this.surface = spec.surface;
     this.layer = spec.layer;
     this.moves = spec.mass !== undefined;
-    this.pieceMassScale = spec.pieceMassScale ?? 1;
-    this.scalesOnlyBelow = spec.scalesOnlyBelow ?? false;
+    this.mass = spec.mass ?? 0;
+    this.pressedMass = spec.pressedMass;
     const bounds = native.GetShape().GetLocalBounds();
     this.reach = Math.max(bounds.mMin.Length(), bounds.mMax.Length());
   }

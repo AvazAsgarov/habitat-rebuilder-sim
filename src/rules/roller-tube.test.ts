@@ -52,3 +52,26 @@ test('the rollers turn only while the tube is down and closed', async () => {
   expect(turned(1), 'up again').toBeLessThan(0.05);
   world.dispose();
 });
+
+test.each([0.05, 0.03, -0.05])(
+  'the rollers pull the tube over a block that is %f m too far ahead, and then it stops',
+  async (ahead) => {
+    const x = START.x + landingPoint(robot)[0] + ahead;
+    const world = await PhysicsWorld.create({
+      pieces: [standing('block', x, START.z)],
+      robots: [{ team: 'blue', robotId: robot.id, pose: START }],
+    });
+    const pilot = new Pilot(world);
+    pilot.goTo('carry');
+    pilot.goTo('pickup-block');
+    pilot.setGrip(true);
+    pilot.wait(1.5);
+    const moved = pilot.robot.position[0] - START.x;
+    expect(Math.abs(moved - ahead)).toBeLessThan(0.02);
+    pilot.wait(2);
+    expect(Math.abs(pilot.robot.position[0] - START.x - moved)).toBeLessThan(0.005);
+    pilot.goTo('carry');
+    expect(new Referee({ treeValue: 140 }).heldPieces(world.observe(), 'blue').size).toBe(1);
+    world.dispose();
+  },
+);
