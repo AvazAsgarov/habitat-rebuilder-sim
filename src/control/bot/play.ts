@@ -9,13 +9,13 @@ import { aimAt } from '../autopilot/carrying';
 import { backOff, bringHand, follow, type Leg } from '../autopilot/driving';
 import { pressAll, putDown, setGrip } from '../autopilot/hand';
 import type { Keys, Player } from '../autopilot/player';
-import { beside, canBeTaken, inHand, lyingAround, looseOnOwnSide } from '../autopilot/sight';
+import { beside, canBeTaken, inHand, looseOnOwnSide } from '../autopilot/sight';
 import { firstPose, takeOne, tripsOf, type Take, type Trip } from '../autopilot/trips';
-import { sideAt } from '../../rules/zones';
 import type { Vec2 } from '../../shared/math';
 import type { Caution } from './caution';
 import { fits, openJobs, type Job } from './jobs';
-import { gapToRival, rivalNear } from './rival';
+import { MISSED, piecesWorthTaking } from './pieces';
+import { gapToRival } from './rival';
 import type { SkillLevel } from './skills';
 import type { Trouble, TroubleWatch } from './trouble';
 import { wayAside, wayToGoal, type Goal } from './ways';
@@ -23,20 +23,8 @@ import { wayAside, wayToGoal, type Goal } from './ways';
 /** How a move ended when it did not work. */
 type Failure = Trouble | 'gone' | 'late' | 'no way';
 
-/** A loose piece on the own side costs 50 points at the end: taking it is worth a detour. */
-const CLEANING = 8;
-/** Seconds that it would rather drive than try again what has just not worked. */
-const MISSED = 10;
 /** Metres that it backs off from something that keeps its hand from a container. */
 const AWAY = 0.2;
-/** The other robot is about to take a piece this close to its hand, in metres. */
-const THEIRS = 0.3;
-const TAKEN = 6;
-/** Seconds for each metre deeper in the nursery: from there the next ways are longer, too. */
-const DEEP = 0.7;
-const LANE = 1;
-/** Pieces that it thinks about, the nearest ones. */
-const CHOICE = 9;
 /** After this many misses in a row it lets go of everything and begins the trip again. */
 const TRIES = 4;
 
@@ -171,7 +159,7 @@ export class Play {
     const pose = firstPose(take.press);
     const reach = player.shape.reach(pose);
     const hand = player.shape.hand(pose);
-    const goals = this.piecesFor(take).map(({ piece, extra }): Goal => ({
+    const goals = piecesWorthTaking(player, take.kind, missed).map(({ piece, extra }): Goal => ({
       spot: spotOf(piece),
       reach,
       extra,
@@ -199,26 +187,6 @@ export class Play {
     const { player } = this;
     yield* follow(player, legs);
     return yield* bringHand(player, aimAt(player, spotOf(player.state.pieces[id]!)), reach);
-  }
-
-  /** Pieces of the right kind, the most promising first. */
-  private piecesFor({ kind }: Take): { piece: PieceState; extra: number }[] {
-    const { state, team, stand } = this.player;
-    const rival = rivalNear(this.player, Infinity);
-    const inwards = team === 'blue' ? -1 : 1;
-    return lyingAround(state)
-      .filter((piece) => piece.kind === kind && canBeTaken(piece))
-      .map((piece) => {
-        const [x, , z] = piece.position;
-        const owner = sideAt(x, z);
-        let extra = owner === team ? -CLEANING : DEEP * Math.max(0, LANE - inwards * x);
-        if (this.missed.has(piece.id)) extra += MISSED;
-        const [hx, , hz] = rival?.robot.toolPoint ?? [Infinity, 0, 0];
-        if (Math.hypot(x - hx, z - hz) < THEIRS) extra += TAKEN;
-        return { piece, extra, far: extra + beside(piece, stand.x, stand.z) };
-      })
-      .sort((a, b) => a.far - b.far)
-      .slice(0, CHOICE);
   }
 
   private *deliver(jobs: readonly Job[]): Keys<Failure | null> {

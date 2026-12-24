@@ -4,12 +4,16 @@ import { playAgainst } from './testing';
 const rulesBrokenBy = (team: 'red' | 'blue', log: readonly { rule: string; team: string }[]) =>
   log.filter((event) => event.team === team).map(({ rule }) => rule);
 
-test.each(['on the bumper', 'at the containers', 'in circles'] as const)(
-  'finds another way when a robot is %s',
+test.each([
+  ['tree-lifter', 'on the bumper'],
+  ['class-bot-plus', 'at the containers'],
+  ['roller-tube', 'in circles'],
+] as const)(
+  '%s finds another way when a robot is %s',
   { timeout: 120_000 },
-  async (foe) => {
+  async (robotId, foe) => {
     const report = await playAgainst({
-      robotId: 'tree-lifter',
+      robotId,
       skill: 'champion',
       seed: 2,
       foe,
