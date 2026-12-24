@@ -3,6 +3,7 @@
  * every robot, once aiming exactly and once like a learner, and writes down what each run gave.
  */
 import type { Pace } from '../control/types';
+import type { Better } from '../progress/types';
 import type { StarTargets } from './drill';
 import data from './measured-drills.json';
 
@@ -12,19 +13,17 @@ export interface DrillRuns {
   readonly learner: readonly (number | null)[];
 }
 
-type Better = 'higher' | 'lower';
-
 /**
  * Easy starts with this pace, and three stars have to be possible there. Whoever has learned to drive
  * faster gets them sooner, and races the own best run.
  */
 export const STAR_PACE: Pace = 'calm';
-/** One star is what the learner reaches in so many of its runs. */
-const LEARNER_SHARE = 0.75;
+/** A driver can reach what it reached in so many of its runs. In the others something went wrong. */
+const SHARE = 0.75;
 
 /**
  * One star is what the learner reaches in three of four runs, three stars what the exact driver
- * reaches in every run, and two stars lie halfway. All are rounded to the easier side of a step.
+ * reaches in three of four, and two stars lie halfway. All are rounded to the easier side of a step.
  */
 export function targetsFrom(
   { expert, learner }: DrillRuns,
@@ -33,10 +32,11 @@ export function targetsFrom(
 ): StarTargets {
   const worst = better === 'higher' ? -Infinity : Infinity;
   const sign = better === 'higher' ? 1 : -1;
-  const bestFirst = (runs: DrillRuns['expert']): number[] =>
-    runs.map((run) => run ?? worst).sort((a, b) => sign * (b - a));
-  const one = bestFirst(learner)[Math.ceil(LEARNER_SHARE * learner.length) - 1]!;
-  const three = bestFirst(expert).at(-1)!;
+  const reachedBy = (runs: DrillRuns['expert']): number => {
+    const bestFirst = runs.map((run) => run ?? worst).sort((a, b) => sign * (b - a));
+    return bestFirst[Math.ceil(SHARE * runs.length) - 1]!;
+  };
+  const [one, three] = [reachedBy(learner), reachedBy(expert)];
   const easier = (value: number): number => {
     const steps = (sign * value) / step;
     return Number((sign * step * Math.floor(steps + 1e-9)).toFixed(3));

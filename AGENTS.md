@@ -46,7 +46,7 @@ Everything up to `src/modes` runs without a browser, so matches can be tested in
 ## Adding things
 
 - **A mode:** one folder in `src/modes`, one line in `src/modes/list.ts`.
-- **A drill:** a mode with a judge, see `src/modes/drill.ts`. It also needs an automatic driver in `src/modes/testing/pilots.ts`, and `npm run measure -- --only drills` for its stars.
+- **A drill:** a mode with a judge, see `src/modes/drill.ts`. It also needs an automatic driver in `src/modes/testing/pilots.ts`, and `npm run measure -- --only drills` for its stars. A branch named `measure-drills/anything` lets GitHub measure them.
 - **A robot:** see below.
 - **A driver** (bot, gamepad, code): anything that returns a `RobotCommand`.
 - **A rule change:** the number in `src/spec`, the text in `docs/competition`, the test in `src/rules`.

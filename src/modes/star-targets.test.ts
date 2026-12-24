@@ -5,10 +5,10 @@ import { targetsFrom } from './star-targets';
 import { PILOTS } from './testing/pilots';
 
 describe('from runs to stars', () => {
-  test('one star is three of four learner runs, three stars every exact run', () => {
-    const runs = { learner: [12, 30, 20, 25], expert: [31, 29, 32] };
+  test('one star is three of four learner runs, three stars three of four exact runs', () => {
+    const runs = { learner: [12, 30, 20, 25], expert: [31, 29, 32, 3] };
     expect(targetsFrom(runs, 'higher', 1)).toEqual([20, 24, 29]);
-    const times = { learner: [9, 7, 12, 8], expert: [5, 6, 5.5] };
+    const times = { learner: [9, 7, 12, 8], expert: [5, 6, 5.5, null] };
     expect(targetsFrom(times, 'lower', 0.5)).toEqual([9, 7.5, 6]);
   });
 

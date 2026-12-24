@@ -13,6 +13,7 @@ export interface DrillPilot {
   readonly wantsRescue: boolean;
 }
 
+/** As a beginner plays it: Easy, blue, and against a Rookie with the same robot if there is a rival. */
 export const drillOptions = (
   options: Pick<SessionOptions, 'modeId' | 'robotId' | 'seed'> & Partial<SessionOptions>,
 ): SessionOptions => ({
@@ -20,6 +21,7 @@ export const drillOptions = (
   level: 'easy',
   pace: STAR_PACE,
   treeValue: 140,
+  opponent: { robotId: options.robotId, skill: 'rookie' },
   ...options,
 });
 
