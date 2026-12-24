@@ -1,9 +1,11 @@
 /** Fallback look: exactly what the physics sees. */
 import type { BufferGeometry } from 'three';
+import type { Part } from '../../robots/types';
+import type { Team } from '../../spec/field';
 import type { Material } from '../../spec/materials';
 import { ALUMINIUM, BLACK_PART, CHARCOAL, PAD, TEAM_COLOR } from '../shade/palette';
 import { Sculpt, type Finish } from '../shade/sculpt';
-import { wheelLook } from './kit';
+import { drawWheels } from './chassis';
 import type { RobotBuilder } from './types';
 
 const FINISH: Partial<Record<Material, Finish>> = {
@@ -12,29 +14,27 @@ const FINISH: Partial<Record<Material, Finish>> = {
   pad: PAD,
 };
 
-export const buildPlain: RobotBuilder = (robot, team) => {
-  const parts: Record<string, BufferGeometry> = {};
-  const wheels: Record<string, BufferGeometry> = {};
-  robot.parts.forEach((part, index) => {
-    const s = new Sculpt();
-    for (const { shape, at, rotation, material } of part.colliders) {
-      s.finish(FINISH[material] ?? BLACK_PART).within(at, rotation ?? null, () => {
-        if (shape.type === 'box') s.box(shape.size, [0, 0, 0], 0.0015);
-        else s.cylinder(shape.radius, shape.length);
-      });
-    }
-    const first = part.colliders[0];
-    if (index === 0 && first?.shape.type === 'box') {
-      const [x, y, z] = first.shape.size;
-      s.finish({ color: TEAM_COLOR[team], roughness: 0.5 });
-      s.box([x * 0.5, 0.002, z * 0.5], [first.at[0], first.at[1] + y / 2 + 0.001, first.at[2]]);
-    }
-    parts[part.id] = s.build({ occlusion: true });
-  });
-  for (const wheel of robot.wheels) {
-    const s = new Sculpt();
-    wheelLook(s, wheel);
-    wheels[wheel.id] = s.build({ occlusion: true });
+/** `team` paints a plate on top. */
+function plain(part: Part, team: Team | null): BufferGeometry {
+  const s = new Sculpt();
+  for (const { shape, at, rotation, material } of part.colliders) {
+    s.finish(FINISH[material] ?? BLACK_PART).within(at, rotation ?? null, () => {
+      if (shape.type === 'box') s.box(shape.size, [0, 0, 0], 0.0015);
+      else s.cylinder(shape.radius, shape.length);
+    });
   }
-  return { parts, wheels };
-};
+  const first = part.colliders[0];
+  if (team && first?.shape.type === 'box') {
+    const [x, y, z] = first.shape.size;
+    s.finish({ color: TEAM_COLOR[team], roughness: 0.5 });
+    s.box([x * 0.5, 0.002, z * 0.5], [first.at[0], first.at[1] + y / 2 + 0.001, first.at[2]]);
+  }
+  return s.build({ occlusion: true });
+}
+
+export const buildPlain: RobotBuilder = (robot, team) => ({
+  parts: Object.fromEntries(
+    robot.parts.map((part, index) => [part.id, () => plain(part, index === 0 ? team : null)]),
+  ),
+  wheels: drawWheels(robot),
+});

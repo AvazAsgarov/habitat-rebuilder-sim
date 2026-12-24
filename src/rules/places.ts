@@ -1,7 +1,7 @@
 /** Where the pieces are: in a container, loose on a side, or neither. */
 import type { PieceState } from '../sim/types';
 import { TEAMS, type Team } from '../spec/field';
-import { grippedBy } from './hands';
+import { heldBy } from './hands';
 import type { StateView } from './state-view';
 import { containerAt, sideAt } from './zones';
 
@@ -9,17 +9,17 @@ import { containerAt, sideAt } from './zones';
 export const containerOf = (view: StateView, piece: PieceState): number =>
   view.onGround.has(piece.id) ? -1 : containerAt(piece.position[0], piece.position[2]);
 
-/** Pieces in the claw of any robot. */
-export const inAnyClaw = (view: StateView): ReadonlySet<number> =>
-  new Set(TEAMS.flatMap((team) => [...grippedBy(view, team)]));
+/** Pieces that any robot holds. */
+export const heldByAny = (view: StateView): ReadonlySet<number> =>
+  new Set(TEAMS.flatMap((team) => [...heldBy(view, team)]));
 
-/** Pieces on a team's side, outside the containers and not in a claw. */
+/** Pieces on a team's side, outside the containers and not held. */
 export function looseOn(view: StateView, team: Team): number[] {
-  const gripped = inAnyClaw(view);
+  const held = heldByAny(view);
   const loose: number[] = [];
   for (const piece of view.state.pieces) {
     if (sideAt(piece.position[0], piece.position[2]) !== team) continue;
-    if (containerOf(view, piece) >= 0 || gripped.has(piece.id)) continue;
+    if (containerOf(view, piece) >= 0 || held.has(piece.id)) continue;
     loose.push(piece.id);
   }
   return loose;

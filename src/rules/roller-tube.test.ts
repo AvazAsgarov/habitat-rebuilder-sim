@@ -1,4 +1,4 @@
-/** Roller Tube is the only robot that can take in more than it may. The referee has to notice. */
+/** Roller Tube can take in one piece after the other. The referee has to notice the fourth. */
 import { expect, test } from 'vitest';
 import { getRobot } from '../robots';
 import { landingPoint } from '../robots/placing';
