@@ -2,7 +2,7 @@
 import { tripsOf } from '../../control/autopilot/trips';
 import { getRobot } from '../../robots';
 import { landingPoint } from '../../robots/placing';
-import { IDENTITY, type Vec2 } from '../../shared/math';
+import { clamp, IDENTITY, wrapAngle, type Vec2 } from '../../shared/math';
 import type { PieceStart, WorldSetup } from '../../sim/types';
 import {
   FIELD_SIZE,
@@ -70,6 +70,23 @@ export function rampRunSetup({ team, robotId }: SetupOptions): WorldSetup {
     rotation: IDENTITY,
   }));
   return { pieces, robots: [{ team, robotId, pose }] };
+}
+
+/** Looks at the nursery, for both teams. */
+const HOME = -Math.PI / 2;
+/** At every robot speed, turning by one radian takes about as long as driving this far, in metres. */
+const TURN_AS_WAY = 0.5;
+const TURNED = 3;
+
+/**
+ * How much of the present step the robot has behind it, in metres. Half of the way home is a turn on
+ * the spot, so turning counts as well as driving. Some turn at the line and others at home, and what
+ * they have done can still be compared.
+ */
+export function wayDone(done: number, { z, heading }: StartPose): number {
+  if (done < TURNED) return START_Z - z;
+  const driven = clamp(z, TURN_Z, START_Z) - TURN_Z;
+  return driven + TURN_AS_WAY * (Math.PI - Math.abs(wrapAngle(heading - HOME)));
 }
 
 /**

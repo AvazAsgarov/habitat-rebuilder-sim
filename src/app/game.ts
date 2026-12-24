@@ -416,7 +416,7 @@ export class Game implements UiActions {
     const best = drill ? bestRun(this.bestRuns, { ...options, pace }) : null;
     const rival = best && !isOutdated(best) ? best : null;
     this.view.setGhost((drill?.ghost && rival?.track) || null);
-    this.race = rival?.steps ? new Race({ ...rival, steps: rival.steps }) : null;
+    this.race = rival?.steps ? new Race({ ...rival, steps: rival.steps }, drill?.ghost) : null;
     this.ui.showBestRun(best);
   }
 
@@ -431,8 +431,7 @@ export class Game implements UiActions {
 
   private showGap({ drill }: SessionStatus, { robots }: SceneFrame): void {
     if (!drill || !this.race) return;
-    const place = robots[this.seat]!;
-    this.ui.showGap(this.race.update(drill, [place[0]!, place[2]!]));
+    this.ui.showGap(this.race.update(drill, robots[this.seat]!));
   }
 
   /** The engine's own words help a developer, not a student. */

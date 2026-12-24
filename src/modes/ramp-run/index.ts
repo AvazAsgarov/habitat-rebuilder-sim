@@ -1,6 +1,6 @@
 import { starTargets } from '../star-targets';
 import type { ModeDefinition } from '../types';
-import { rampRunSetup } from './course';
+import { rampRunSetup, wayDone } from './course';
 import { RampRunJudge } from './judge';
 
 /**
@@ -18,7 +18,7 @@ export const rampRun: ModeDefinition = {
   drill: {
     measure: { label: 'Time', unit: 's', better: 'lower' },
     targets: starTargets('ramp-run', 'lower', 0.1, TIME_TO_THINK),
-    ghost: true,
+    ghost: { wayDone },
     createJudge: (options) => new RampRunJudge(options),
   },
   createSetup: rampRunSetup,
