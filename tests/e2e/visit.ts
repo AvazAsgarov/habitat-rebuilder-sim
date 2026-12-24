@@ -1,12 +1,17 @@
 /** Opens the page as somebody who has been here before. */
 import type { Page } from '@playwright/test';
+import type { BestRun } from '../../src/progress/best-runs';
 import type { SavedResult, Settings } from '../../src/progress/types';
 import { ROBOTS } from '../../src/robots';
 
 /** Fills the browser's storage once, as earlier visits would have. */
 export async function visitWith(
   page: Page,
-  stored: { settings?: Partial<Settings>; results?: readonly SavedResult[] },
+  stored: {
+    settings?: Partial<Settings>;
+    results?: readonly SavedResult[];
+    'best-runs'?: readonly BestRun[];
+  },
 ): Promise<void> {
   await page.addInitScript((data) => {
     if (sessionStorage.getItem('filled')) return;
