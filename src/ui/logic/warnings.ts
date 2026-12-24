@@ -1,6 +1,8 @@
 /** When the match display changes its look. */
+import type { WayOff } from '../../control';
 import { MAX_CARRIED, MAX_LOOSE, RULES } from '../../spec/rules';
 import { formatPoints } from './format';
+import { pageKey } from './key-names';
 
 /** The clock stands out for this many seconds before the end. */
 export const FINAL_SECONDS = 30;
@@ -34,3 +36,7 @@ export function looseLook(count: number, final: boolean): CounterLook {
     text: formatPoints(count * RULES['P-LOOSE'].points),
   };
 }
+
+/** What frees a robot that hangs on a fallen cone. The rescue comes last, because it costs points. */
+export const coneHint = (way: WayOff): string =>
+  `On a cone? Drive ${way}. Still stuck? Press ${pageKey('rescue')} (${formatPoints(RULES['P-TOUCH'].points)}).`;

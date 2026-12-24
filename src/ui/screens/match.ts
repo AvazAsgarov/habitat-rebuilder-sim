@@ -11,7 +11,7 @@ import { otherTeam, type Team } from '../../spec/field';
 import { MAX_CARRIED, MAX_LOOSE } from '../../spec/rules';
 import { pageKey } from '../logic/key-names';
 import { spokenWords } from '../logic/spoken';
-import { carriedLook, isFinalStretch, looseLook } from '../logic/warnings';
+import { carriedLook, coneHint, isFinalStretch, looseLook } from '../logic/warnings';
 import { createCountdown } from '../parts/countdown';
 import { el, liveText, onChange } from '../parts/dom';
 import { createDuelBoard } from '../parts/duel-board';
@@ -167,7 +167,9 @@ export function createMatch(onPause: () => void): MatchScreen {
             ? `Rescue: your robot drives again in ${Math.ceil(robot.rescueIn)}`
             : robot.isStuckOnBumper
               ? BUMPER_HINT
-              : '',
+              : robot.wayOffCone
+                ? coneHint(robot.wayOffCone)
+                : '',
       );
     },
     addEvents(events) {

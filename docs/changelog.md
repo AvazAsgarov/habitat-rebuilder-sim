@@ -15,7 +15,7 @@ A second robot on the field, and a referee who watches both.
 - Look around with the mouse during a match: drag to walk round the robot, scroll to come nearer. `C` brings your camera back.
 - The robot in the menu is in your hand too. Turn it and zoom in to its screws.
 - Robot speed: calm, normal or full. Easy starts with calm, Medium and Hard with normal. Once you choose a speed yourself, it stays. Every score says at which speed it was reached. [What the three do](design/physics-notes.md#how-the-robot-follows-the-keys).
-- A hint for a robot that drives on the bumper and does not get across.
+- Hints for a robot that does not move: on the bumper, and with its frame on a fallen cone. They say how to get free.
 - A button for the full screen, in the menu and in the pause menu.
 - One line of help when the game runs slowly or without the graphics card. It never shows in the last 30 seconds.
 - [An offline package](../README.md#run-it-yourself) for a classroom without internet.
