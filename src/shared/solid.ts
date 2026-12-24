@@ -72,52 +72,57 @@ export function gapBetween(first: Solid, second: Solid): Gap {
     const to = second.farthest(scale(direction, -1));
     return { value: sub(from, to), from, to };
   };
-  let corners: readonly Difference[] = [inDirection([1, 0, 0])];
-  let nearest: Difference = corners[0]!;
-  for (let round = 0; round < MOST_ROUNDS; round++) {
-    const distance = length(nearest.value);
-    if (distance < EXACT) break;
-    const next = inDirection(scale(nearest.value, -1));
+  let nearest = nearestIn([], inDirection([1, 0, 0]))!;
+  for (let round = 0; round < MOST_ROUNDS && nearest.distance >= EXACT; round++) {
+    const { value, distance, corners } = nearest;
+    const next = inDirection(scale(value, -1));
     // No point of the solids can be nearer than this one says.
-    if (distance - dot(nearest.value, next.value) / distance < EXACT) break;
-    const closer = nearestIn([...corners, next]);
-    if (length(closer.nearest.value) >= distance) break;
-    ({ nearest, corners } = closer);
+    if (distance - dot(value, next.value) / distance < EXACT) break;
+    const closer = nearestIn(corners, next);
+    if (!closer || closer.distance >= distance) break;
+    nearest = closer;
   }
-  const { from, to, value } = nearest;
-  const distance = length(value);
-  return { from, to, distance: distance < EXACT ? 0 : distance };
+  const { corners, shares, distance } = nearest;
+  return {
+    from: mix(
+      corners.map(({ from }) => from),
+      shares,
+    ),
+    to: mix(
+      corners.map(({ to }) => to),
+      shares,
+    ),
+    distance: distance < EXACT ? 0 : distance,
+  };
 }
 
-/** The subsets of up to four corners: points, edges, triangles and the whole body. */
-const SUBSETS: readonly (readonly number[])[] = Array.from({ length: 15 }, (_, i) =>
-  [0, 1, 2, 3].filter((corner) => ((i + 1) >> corner) & 1),
+const mix = (points: readonly Vec3[], shares: readonly number[]): Vec3 =>
+  points.reduce<Vec3>((sum, point, i) => add(sum, scale(point, shares[i]!)), [0, 0, 0]);
+
+interface Nearest {
+  readonly value: Vec3;
+  readonly distance: number;
+  /** The corners it lies between, and how much each of them counts. */
+  readonly corners: readonly Difference[];
+  readonly shares: readonly number[];
+}
+
+/** All ways to leave out some of up to three corners. */
+const CHOICES: readonly (readonly number[])[] = Array.from({ length: 8 }, (_, choice) =>
+  [0, 1, 2].filter((corner) => (choice >> corner) & 1),
 );
 
-/** The point closest to zero in the body between up to four corners, and the corners it needs. */
-function nearestIn(corners: readonly Difference[]): {
-  readonly nearest: Difference;
-  readonly corners: readonly Difference[];
-} {
-  let best = { nearest: corners[0]!, corners: corners.slice(0, 1) };
-  let least = Infinity;
-  for (const subset of SUBSETS) {
-    if (subset.at(-1)! >= corners.length) continue;
-    const used = subset.map((i) => corners[i]!);
-    const shares = sharesOf(used.map(({ value }) => value));
+/** The point closest to zero in the body between the old corners and a new one, which it needs. */
+function nearestIn(old: readonly Difference[], next: Difference): Nearest | null {
+  let best: Nearest | null = null;
+  for (const choice of CHOICES.slice(0, 2 ** old.length)) {
+    const corners = [next, ...choice.map((i) => old[i]!)];
+    const values = corners.map(({ value }) => value);
+    const shares = sharesOf(values);
     if (!shares) continue;
-    const mix = (pick: (corner: Difference) => Vec3): Vec3 =>
-      used.reduce<Vec3>((sum, corner, i) => add(sum, scale(pick(corner), shares[i]!)), [0, 0, 0]);
-    const nearest = {
-      value: mix(({ value }) => value),
-      from: mix(({ from }) => from),
-      to: mix(({ to }) => to),
-    };
-    const distance = length(nearest.value);
-    if (distance < least) {
-      least = distance;
-      best = { nearest, corners: used };
-    }
+    const value = mix(values, shares);
+    const distance = length(value);
+    if (!best || distance < best.distance) best = { value, distance, corners, shares };
   }
   return best;
 }
