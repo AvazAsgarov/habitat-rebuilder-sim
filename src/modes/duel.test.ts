@@ -199,7 +199,8 @@ test('pieces that blue pushes out of the nursery count for the side they end up 
   );
   const [line] = toWorld(100.5, 0);
   until(() => positions().every(([ahead]) => ahead > line + 0.001), { blue: ['forward', 'slow'] });
-  run(0.1, { blue: ['back', 'slow'] });
+  // Long enough to stop: a robot that only lets go rolls on over the line.
+  run(0.25, { blue: ['back', 'slow'] });
   const { status } = run(1);
   expect(charged()).toEqual(['red P-FIELD']);
   expect(status.scores.blue!.total).toBe(0);
