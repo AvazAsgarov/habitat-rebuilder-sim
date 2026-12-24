@@ -80,8 +80,9 @@ test('standing still falls back second by second', () => {
 test('without a track the steps tell it, and a late step already before it is done', () => {
   const race = new Race({ value: 9, steps: [3, 6, 9] });
   const at = (value: number, done: number) => race.update(status(value, done), [0, 0]);
-  expect(at(0, 0)).toBe(0);
-  expect(at(1, 0)).toBe(0);
+  // Before the first step nobody knows who is faster.
+  expect(at(0, 0)).toBeNull();
+  expect(at(1, 0)).toBeNull();
   expect(at(2, 1)).toBe(-1);
   // Still ahead: the best run had the second piece at 6.
   expect(at(5, 1)).toBe(-1);

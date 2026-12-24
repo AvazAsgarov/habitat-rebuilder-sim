@@ -14,8 +14,6 @@ export interface RunToBeat {
 
 /** Often enough to follow, and slow enough to read. In seconds. */
 const EVERY = 0.2;
-/** A run that is not older than this has only just begun, in seconds. */
-const FRESH = 1;
 const SAMPLES_PER_SECOND = 50;
 /** Places closer together than this are the same one, in metres. */
 const SAME_PLACE = 0.01;
@@ -43,15 +41,14 @@ export class Race {
   }
 
   /**
-   * Seconds behind the best run, negative when this one is ahead. Null before the time runs and
-   * after a mistake. `place` is where the robot is, counted like in the track.
+   * Seconds behind the best run, negative when this one is ahead. Null before there is anything to
+   * compare, and after a mistake. `place` is where the robot is, counted like in the track.
    */
   update({ value, done }: DrillStatus, place: Vec2): number | null {
     if (value === null) return (this.gap = null);
     if (done === this.seenDone && value - this.seenAt < EVERY) return this.gap;
     // Who joins in the middle, after a change of speed, has not seen when the last step was done.
-    const isStart = this.seenAt === -Infinity && value < FRESH;
-    const isStep = this.seenAt === -Infinity ? isStart : done > this.seenDone;
+    const isStep = this.seenAt !== -Infinity && done > this.seenDone;
     this.seenAt = value;
     this.seenDone = done;
     return (this.gap = this.look(value, done, isStep, place));

@@ -126,6 +126,16 @@
 /* What to do now is the second thing to look at. */
 .is-drill .message {
   font-size: 1.25rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* The last sentence of a drill can be long. It wraps below the board and never makes it wider. */
+.is-drill .message-line {
+  display: grid;
+  justify-items: center;
+  width: 0;
+  min-width: 100%;
 }
 
 /* Stars */
@@ -167,6 +177,10 @@
 
 /* The board and the task are wide here, so a penalty finds its place below them. */
 @media (max-width: 1100px) {
+  .is-drill:not([hidden]) ~ .speed-line {
+    max-width: 15rem;
+  }
+
   .is-drill .cards {
     margin-top: 3.25rem;
   }
