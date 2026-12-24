@@ -129,6 +129,20 @@ describe('a new leader', () => {
     expect(brief(clipsOf([lead(10)], WHOLE))).toEqual([['lead', null, 10]]);
   });
 
+  test('by a piece that was picked up does not hide one that falls right after it', () => {
+    const all = [
+      { ...loose(10), pieces: [7] },
+      { ...pickedUp(30), pieces: [7] },
+      lead(30.5),
+      { ...loose(30.4), pieces: [9] },
+    ];
+    const clips = clipsOf(all, WHOLE);
+    expect(clips).toEqual([
+      expect.objectContaining({ kind: 'lead', points: 50, pieces: [7] }),
+      expect.objectContaining({ kind: 'penalty', points: -50, pieces: [9] }),
+    ]);
+  });
+
   test('is not lost with a loose piece that was picked up later', () => {
     const clips = clipsOf([loose(10), lead(10.5, 'red'), pickedUp(20)], WHOLE);
     expect(clips).toEqual([expect.objectContaining({ kind: 'lead', team: 'red' })]);

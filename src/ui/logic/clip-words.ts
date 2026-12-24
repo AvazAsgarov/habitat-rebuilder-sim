@@ -4,7 +4,7 @@ import type { SessionStatus } from '../../modes/types';
 import type { Team } from '../../spec/field';
 import { RULES } from '../../spec/rules';
 import { formatChange } from './format';
-import { leadTitle, lossTitle, reasonFor, type Side } from './team-words';
+import { gainReason, leadTitle, lossTitle, reasonFor, type Side } from './team-words';
 
 export interface ClipWords {
   readonly side: Side;
@@ -24,7 +24,7 @@ export function clipWords(clip: Clip, player: Team): ClipWords {
   const side = sideOf(clip.team);
   const { kind, rule } = clip;
   if (kind === 'lead') {
-    const reason = rule ? RULES[rule].reason : `${side === 'you' ? 'The bot' : 'You'} lost points.`;
+    const reason = rule ? gainReason(rule) : `${side === 'you' ? 'The bot' : 'You'} lost points.`;
     return { side, title: leadTitle(side), reason, lead: null };
   }
   return {

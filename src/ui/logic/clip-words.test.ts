@@ -53,6 +53,17 @@ describe('a new leader', () => {
     expect(clipWords(given, 'red').reason).toBe('You lost points.');
     expect(clipPoints(given)).toBe('1st');
   });
+
+  test('by a mistake that was put right does not speak of the mistake', () => {
+    for (const rule of ['P-LOOSE', 'P-WALL', 'P-TREE'] as const) {
+      const lead = clip({ kind: 'lead', rule, points: -RULES[rule].points });
+      for (const player of ['blue', 'red'] as const) {
+        const { reason } = clipWords(lead, player);
+        expect(reason).not.toBe(RULES[rule].reason);
+        expect(reason).not.toMatch(/\byour?\b/i);
+      }
+    }
+  });
 });
 
 test('a tree is explained at the moment at which it was finished, not at the end', () => {

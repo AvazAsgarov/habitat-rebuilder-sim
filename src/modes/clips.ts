@@ -146,6 +146,7 @@ function clipFor(kind: ClipKind, moment: Moment, leader: Team | undefined): Clip
 /** A penalty during play is always a scene of its own: a second hit is a second mistake. */
 const isOneScene = (one: Clip, other: Clip, { kind }: Moment): boolean =>
   kind === 'loss' &&
+  one.kind === 'penalty' &&
   other.kind === 'penalty' &&
   one.team === other.team &&
   one.rule === other.rule &&
