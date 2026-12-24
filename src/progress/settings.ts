@@ -1,6 +1,15 @@
 import { BOT_SKILLS } from '../control/bot';
 import { ROBOTS } from '../robots';
-import { CAMERAS, LEVELS, PACES, PIECE_LOOKS, QUALITIES, TREE_VALUES, isOneOf } from './choices';
+import {
+  CAMERAS,
+  KEY_BARS,
+  LEVELS,
+  PACES,
+  PIECE_LOOKS,
+  QUALITIES,
+  TREE_VALUES,
+  isOneOf,
+} from './choices';
 import { isRecord, read, write } from './storage';
 import type { Settings } from './types';
 
@@ -13,6 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quality: 'auto',
   pieceLook: 'colour',
   camera: 'driver',
+  keyBar: 'auto',
   robotId: ROBOTS[0]!.id,
   botSkill: 'rookie',
   botRobot: 'same',
@@ -34,6 +44,7 @@ export function loadSettings(): Settings {
     quality: pick('quality', QUALITIES),
     pieceLook: pick('pieceLook', PIECE_LOOKS),
     camera: pick('camera', CAMERAS),
+    keyBar: pick('keyBar', KEY_BARS),
     robotId: pick('robotId', ids),
     botSkill: pick('botSkill', BOT_SKILLS),
     botRobot: pick('botRobot', ['same', ...ids]),

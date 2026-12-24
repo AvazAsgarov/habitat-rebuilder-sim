@@ -193,12 +193,12 @@ export const classBotPlus: RobotDefinition = {
   },
   keys: {
     ready: {
-      'pickup-block': { text: 'Down to pick up a block', brief: 'Pick up block' },
-      'pickup-cone': { text: 'Down to pick up a cone', brief: 'Pick up cone' },
-      carry: { text: 'Up to carry', brief: 'Carry' },
-      'place-1': { text: 'Place the first block', brief: 'First block' },
-      'place-2': { text: 'Place the second block', brief: 'Second block' },
-      'place-cone': { text: 'Place the cone', brief: 'Place cone' },
+      'pickup-block': 'Down to pick up a block',
+      'pickup-cone': 'Down to pick up a cone',
+      carry: 'Up to carry',
+      'place-1': 'Place the first block',
+      'place-2': 'Place the second block',
+      'place-cone': 'Place the cone',
     },
     grip: { text: 'Grip or let go', brief: 'Grip / let go' },
     hand: [

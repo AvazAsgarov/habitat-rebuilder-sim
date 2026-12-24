@@ -101,7 +101,8 @@
   grid-template-columns: subgrid;
   grid-column: 1 / -1;
   gap: 0 0.9rem;
-  padding: 0.5rem 0 0.65rem;
+  align-items: center;
+  padding: 0.4rem 0;
   border-top: 1px solid var(--line);
   counter-increment: step;
 }
@@ -109,6 +110,14 @@
 .recipe li::before {
   content: counter(step);
   font: 700 1.75rem/1 var(--display);
+}
+
+.recipe li > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
 }
 
 .recipe li strong {
@@ -124,14 +133,10 @@
 }
 
 .recipe-aim {
-  display: block;
+  width: 100%;
   color: var(--ink-soft);
   font-size: 0.9375rem;
   line-height: 1.3;
-}
-
-.recipe .in-order {
-  margin-top: 0.35rem;
 }
 
 .in-order {

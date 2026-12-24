@@ -13,7 +13,9 @@ export function createStage(robots: readonly RobotDefinition[], choose: (robotId
 
   const step = (by: 1 | -1): void => {
     const next = robots[walk(at, by, robots.length)]!;
+    const onCards = cards.cards.some((card) => card.contains(document.activeElement));
     choose(next.id);
+    if (onCards) cards.cards[at]!.querySelector('input')!.focus();
     spoken.textContent = `${next.name}, ${at + 1} of ${robots.length}`;
   };
   const arrow = (side: 'left' | 'right', label: string, by: 1 | -1): HTMLElement => {

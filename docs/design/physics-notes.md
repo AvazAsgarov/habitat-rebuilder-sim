@@ -96,9 +96,21 @@ What each robot does in the same test:
 
 A key is only on or off. The driver of a real robot has a stick, and a program between the stick and the motors. Ours does what teams program, in [src/control](../../src/control). The motors and the floor stay the same.
 
-**It keeps the speed.** Slow mode used to be a fifth of the motor power. That is about 15 N of push, too little for the foot of the bumper, and the robot stood still in front of it in 85 of 86 tries. Now the program compares the speed with the speed that the flat mat would give, and adds power where it is missing. Real motors count their turns for this, and the setting is called `RUN_USING_ENCODER`. Our program looks at the speed of the robot, not of its wheels. It never gets more than the whole motor.
+**It keeps the speed.** Slow mode used to be a fifth of the motor power. That is about 15 N of push, too little for the foot of the bumper, and the robot stood still in front of it in 85 of 86 tries. Now the program compares the speed with the speed that the flat mat would give, and adds power where it is missing. Real motors count their turns for this, and the setting is called `RUN_USING_ENCODER`. Our program looks at the speed of the robot, not of its wheels.
 
-**It keeps the turning speed in the same way.** A robot that stands along the bumper, two wheels on each side, can now turn on the spot until it looks across. That takes about 2 seconds. Before, it often stood still.
+**It gives up at a wall.** The added power stops at 55 % of the motor. When the robot needs it for longer than 0.7 s and stands level, the program takes it back until the key is up. A real program sees the same: the motors use much current, and the wheels do not turn. On the bumper the robot tilts, so there it may go on. After a rescue everything starts from zero.
+
+**It keeps the turning speed in the same way.** A robot that stands along the bumper, two wheels on each side, can now turn on the spot until it looks across. That takes 1.3 to 6.4 seconds. Before, it often stood still.
+
+**It turns square on the bumper.** The bumper pushes the front of a slanted robot aside, until the robot stands along it. So at calm and normal pace the robot turns by itself until it looks across, but only on the bumper, only while it drives, and never while the player holds a turn key. More than 50 degrees off, it does not drive until it has turned, also with a turn key down: at the side wall, driving would block the turn. A real robot can do this too: it knows its place from the turns of its wheels, and its heading from the gyro in the Control Hub. At full pace the player is alone, as in version 0.2.
+
+| Not over the bumper within 6 s | Calm, without it | Calm, with it | Normal, without it | Normal, with it |
+|---|---|---|---|---|
+| Class Bot Plus | 6 of 24 | 0 of 24 | 6 of 25 | 4 of 25 |
+| Tree Lifter | 3 of 12 | 1 of 12 | 2 of 12 | 1 of 12 |
+| Roller Tube | 5 of 12 | 1 of 12 | 2 of 12 | 1 of 12 |
+
+These are modelled players who come 40 to 75 degrees askew and press turn keys late and sometimes wrongly. Who comes straight gets over nearly always. With `Shift` all 72 tries of careful players got over, 24 at each pace.
 
 | Number | Value | Reason |
 |---|---|---|
@@ -106,6 +118,9 @@ A key is only on or off. The driver of a real robot has a stick, and a program b
 | Lag that is normal | 15 % | a full load makes the robot start later |
 | Power added for each missing metre | 7 times the motor in full. For turning half as much | the robot is on the bumper after about half a second of slow driving. Much more, and it would swing |
 | Power that only beats the friction in a turn | 5.4 % | measured: with less, the wheels do not slide sideways |
+| Most power with the added part | 55 % | the bumper needs up to 52 % in slow mode, a wall would take all there is |
+| Patience at a wall | 0.7 s | with 0.4 s a robot 30 degrees askew no longer gets onto the bumper at full pace. Tree Lifter leans on the wall by 3.4 degrees in that time and then stands again |
+| Power for turning square | 35 % at most | as much as the turn key gives at normal pace |
 | Memory between two taps | 1.5 s | without it a player who only taps never gets onto the bumper |
 
 **The three paces**
@@ -127,11 +142,11 @@ A key is only on or off. The driver of a real robot has a stick, and a program b
 | Turning speed | 73 degrees/s | 124 degrees/s | 195 degrees/s |
 | Too far in a turn of 90 degrees, letting go 0.2 s late | 16 degrees | 29 degrees | 78 degrees |
 
-The other two robots are within a tenth of these numbers. The slow mode is the same at every pace. The automatic driver plays at full pace, so the measured results of the robots stay comparable with version 0.2.
+The other two robots are within a tenth of these numbers. Slow mode has the same speeds at every pace. Only the end of a turn differs, because calm and normal brake it: a tap of 0.12 s turns 1.3 degrees at calm and 2.4 at full. The automatic driver plays at full pace, so the measured results of the robots stay comparable with version 0.2.
 
 ## Looks odd, but is right
 
-- **A robot can end up along the bumper.** Who turns on it, or drives at it very slanted, gets the wheels of one side behind it. The robot then runs along the bumper to the wall. A real one would do this too. The way out is to turn on the spot until the robot looks across, and then to drive. After 2 seconds of standing still the match display says so: "Turn to face across the bumper. Then drive."
+- **A robot can end up along the bumper.** Who turns on it, or drives at it very slanted, gets the wheels of one side behind it. The robot then runs along the bumper to the wall. A real one would do this too. At calm and normal pace it turns square by itself, as long as no turn key is down. The way out is to turn on the spot until the robot looks across, and then to drive. After 2 seconds of standing still the match display says so: "Turn to face across the bumper. Then drive."
 - **Roller Tube walks.** When a turning roller stands on top of a block, it is a driven wheel. It pulls the tube up to 6 cm along until the block is inside. Then the robot stops.
 - **A robot rears up at the wall.** With the hand raised, the wall holds the robot high up while the wheels push at the floor. At full power that lifts the front, and a robot with a lift can fall on its back. Letting go of the key at the wall is enough to prevent it. A rescue sets a fallen robot up again.
 - **An arm pushes its robot away.** A hand that is pressed against something keeps trying to reach its position, so the robot can move slowly without a driving key.

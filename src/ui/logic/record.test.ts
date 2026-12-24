@@ -3,8 +3,8 @@ import type { SavedOpponent, SavedResult } from '../../progress/types';
 import { duelLine, recordAgainst } from './record';
 
 const played = (total: number, opponent?: Partial<SavedOpponent>, seconds = 180): SavedResult => ({
-  ...{ date: '2027-01-02T10:00:00Z', modeId: 'x', robotId: 'y', level: 'easy', treeValue: 140 },
-  ...{ seconds, total, earned: total, penalties: 0, trees: 0 },
+  ...{ date: '2027-01-02T10:00:00Z', modeId: 'x', robotId: 'y', level: 'easy' },
+  ...{ pace: 'calm', treeValue: 140, seconds, total, earned: total, penalties: 0, trees: 0 },
   ...(opponent && { opponent: { robotId: 'z', skill: 'rookie', total: 100, ...opponent } }),
 });
 

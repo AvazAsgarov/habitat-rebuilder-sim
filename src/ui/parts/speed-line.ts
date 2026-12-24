@@ -1,12 +1,12 @@
-/** One line of help for a slow picture. There is only this one, so there are never two. */
+/** One line of help for a slow computer. There is only this one, so there are never two. */
 import type { SpeedHelp } from '../types';
 import { el } from './dom';
 
 const WORDS: Record<SpeedHelp, string> = {
   'no-card':
     'Your browser does not use the graphics card. Turn on \u201chardware acceleration\u201d in its settings.',
-  slow: 'Slow picture? Close other tabs, plug in the charger, or pause and lower the quality.',
-  'slow-at-lowest': 'Slow picture? Close other tabs and plug in the charger.',
+  slow: 'Slow? Close other tabs, plug in the charger, or pause and lower the quality.',
+  'slow-at-lowest': 'Slow? Close other tabs and plug in the charger.',
 };
 
 export function createSpeedLine() {

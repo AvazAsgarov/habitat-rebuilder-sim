@@ -28,7 +28,8 @@ export function choice<T extends string | number>(options: ChoiceOptions<T>): Ch
   };
   const inputs = options.options.map((option) => {
     const input = el('input', { type: 'radio', name: options.name, value: option.value });
-    input.addEventListener('change', () => {
+    // Not 'change': whoever clicks the answer that is already on has chosen it, too.
+    input.addEventListener('click', () => {
       explain(option.value);
       options.onChoose(option.value);
     });

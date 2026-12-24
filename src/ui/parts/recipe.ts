@@ -39,10 +39,9 @@ export function treeRecipe(robot: RobotDefinition, level: AssistLevel): HTMLElem
           el(
             'div',
             {},
-            aim ? el('span', { class: 'recipe-aim' }, aim.place) : null,
             el('strong', {}, icon(over), text),
-            aim ? el('span', { class: 'recipe-aim' }, aim.height) : null,
             inOrder(keys[index]!),
+            aim ? el('span', { class: 'recipe-aim' }, `${aim.place}. ${aim.height}.`) : null,
           ),
         );
       }),

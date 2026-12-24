@@ -1,26 +1,14 @@
 /** What the result screen says about a score next to earlier ones. Honest and short. */
 import type { SavedResult } from '../../progress/types';
-import type { TreeValue } from '../../spec/rules';
 import { formatPoints } from './format';
-import { withHelp } from './names';
-
-/** Only matches that have all of this in common are compared. */
-export interface Compared {
-  readonly mode: string;
-  readonly robot: string;
-  readonly treeValue: TreeValue;
-}
+import { speedName, withHelp } from './names';
 
 /** The score next to the best one before this match. */
 export function compareWithBest(
   total: number,
-  best: Pick<SavedResult, 'total' | 'level'> | null,
-  { mode, robot, treeValue }: Compared,
+  best: Pick<SavedResult, 'total' | 'level' | 'pace'>,
 ): string {
-  if (best === null) {
-    return `Your first result in ${mode} with ${robot} at ${treeValue} points a tree.`;
-  }
-  const old = `${formatPoints(best.total)} ${withHelp(best.level)}`;
+  const old = `${formatPoints(best.total)} ${withHelp(best.level)} at ${speedName(best.pace)}`;
   const gap = Math.abs(total - best.total);
   if (total > best.total) return `New best! ${gap} more than ${old}.`;
   if (total === best.total) return `The same as your best, ${old}.`;
