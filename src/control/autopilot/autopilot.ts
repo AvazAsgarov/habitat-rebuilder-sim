@@ -51,6 +51,11 @@ export class Autopilot {
     return this.player.command;
   }
 
+  /** True in a step in which the team should lift the stuck robot out. That costs points. */
+  get wantsRescue(): boolean {
+    return this.player.wantsRescue;
+  }
+
   private *play(): Keys {
     const { player } = this;
     yield* pressAll(player, ['carry']);
