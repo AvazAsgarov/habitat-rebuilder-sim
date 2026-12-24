@@ -11,6 +11,8 @@ import { soloResult } from './solo';
 /** The match can end while the player still presses Space. */
 const GUARD_MS = 1000;
 
+const BILL_ID = 'result-bill';
+
 export interface ResultScreen {
   readonly element: HTMLElement;
   show(result: MatchResult, about: AboutResult): void;
@@ -20,6 +22,8 @@ export interface ResultScreen {
 export function createResult(data: UiData, actions: UiActions): ResultScreen {
   const main = el('div', { class: 'column-main' });
   const bill = el('div', {
+    id: BILL_ID,
+    hidden: true,
     class: 'column-side scroll',
     tabindex: 0,
     role: 'region',
@@ -36,11 +40,29 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
   };
   const home = button('Home', () => actions.quit());
 
-  const element = el(
-    'section',
-    { class: 'screen result', 'aria-label': 'Result' },
-    sheet('wide', main, bill),
-  );
+  // Whoever has opened the bill once wants to see it after the next match as well.
+  let wantsBill = false;
+  const billButton = button('All points', () => {
+    wantsBill = !wantsBill;
+    showBill();
+    // In a small window it opens below the buttons.
+    if (wantsBill) bill.scrollIntoView({ block: 'nearest' });
+  });
+  billButton.setAttribute('aria-controls', BILL_ID);
+  const showBill = (): void => {
+    const isOpen = wantsBill && bill.hasChildNodes();
+    bill.hidden = !isOpen;
+    paper.classList.toggle('sheet-wide', isOpen);
+    billButton.setAttribute('aria-expanded', String(isOpen));
+  };
+
+  const paper = sheet('result', main, bill);
+  const element = el('section', { class: 'screen result', 'aria-label': 'Result' }, paper);
+  // The picture goes on beside the page.
+  new ResizeObserver(() => {
+    const { right, width } = paper.getBoundingClientRect();
+    if (width > 0) actions.coverResult({ left: right / window.innerWidth, bottom: 0 });
+  }).observe(paper);
   walkWithArrows(main);
   const guard = ignoreHeldKeys(element);
 
@@ -60,9 +82,15 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
         : null;
       main.replaceChildren(
         ...page.story,
-        el('div', { class: 'menu' }, again, el('div', { class: 'menu-row' }, more, home)),
+        el(
+          'div',
+          { class: 'menu' },
+          again,
+          el('div', { class: 'menu-row' }, more, page.bill && billButton, home),
+        ),
       );
-      bill.replaceChildren(page.bill);
+      bill.replaceChildren(...(page.bill ? [page.bill] : []));
+      showBill();
       bill.scrollTop = 0;
       main.scrollTop = 0;
     },

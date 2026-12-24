@@ -4,7 +4,8 @@ import type { Settings } from '../../../progress/types';
 export interface ResultPage {
   /** From the title down to the advice. */
   readonly story: readonly HTMLElement[];
-  readonly bill: HTMLElement;
+  /** Null when there is nothing to list. */
+  readonly bill: HTMLElement | null;
   /** Another match worth playing, next to "Play again". */
   readonly other?: { readonly label: string; readonly change: Partial<Settings> };
 }

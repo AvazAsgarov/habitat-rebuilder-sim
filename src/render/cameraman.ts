@@ -1,7 +1,10 @@
 import type { CameraMode } from '../progress/types';
+import type { Vec3 } from '../shared/math';
 import { createRig, type CameraPose, type Rig, type Subject } from './cameras';
 import { FreeRig } from './free-camera';
+import { LapRig } from './lap';
 import { arrived, Walk } from './orbit';
+import type { Covered } from './types';
 
 /**
  * Holds the camera during a match. It takes the one that the player chose, walks from one to the
@@ -10,6 +13,7 @@ import { arrived, Walk } from './orbit';
 export class Cameraman {
   private rig: Rig;
   private free: FreeRig | null = null;
+  private lap: LapRig | null = null;
   private shown: CameraPose | null = null;
 
   constructor(
@@ -33,9 +37,18 @@ export class Cameraman {
 
   choose(mode: CameraMode): void {
     this.mode = mode;
-    this.free = null;
-    const next = createRig(mode);
-    this.rig = this.shown && !this.isCalm() ? new Walk(this.rig, next) : next;
+    this.lap = null;
+    this.walkTo(createRig(mode));
+  }
+
+  /** The match is over: slowly round this tree, or round the robot. Again for another page size. */
+  goRound(tree: Vec3 | null, covered: Covered): void {
+    if (this.lap) {
+      this.lap.covered = covered;
+      return;
+    }
+    this.lap = new LapRig(tree, covered, this.isCalm());
+    this.walkTo(this.lap);
   }
 
   /** Shares of the height of the picture, to the right and down. */
@@ -59,6 +72,11 @@ export class Cameraman {
     this.shown = this.rig.update(subject, dt);
     this.rig = arrived(this.rig);
     return this.shown;
+  }
+
+  private walkTo(next: Rig): void {
+    this.free = null;
+    this.rig = this.shown && !this.isCalm() ? new Walk(this.rig, next) : next;
   }
 
   /** The hand needs no way to go: it starts from the picture that is there. */

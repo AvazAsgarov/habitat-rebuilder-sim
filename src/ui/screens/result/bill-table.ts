@@ -31,7 +31,7 @@ export function billTable(bills: readonly Bill[], matchSeconds: number | null): 
         const warning = bot ? hitWarning(rule.id, bot.count, 'bot') : null;
         return [
           el('tr', {}, el('th', { scope: 'row' }, rule.title), ...lines.map(lineCell)),
-          own && rule.tip ? note(when(own) + rule.tip) : null,
+          own?.tip ? note(when(own) + own.tip) : null,
           warning ? note(warning) : null,
         ];
       }),

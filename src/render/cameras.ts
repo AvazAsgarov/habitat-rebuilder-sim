@@ -60,7 +60,7 @@ export function clearWalls(position: Point): Point {
 
 /**
  * Shares of the picture that the match display covers: the score at the top, the key help at the
- * bottom. Measured at 1366 x 768, where the key help needs two lines.
+ * bottom. Measured at 1366 x 768 with two lines of keys, which a small window still needs.
  */
 const COVERED = { top: 0.13, bottom: 0.13 } as const;
 /** Everything that matters keeps this share of the picture away from the display. */
@@ -281,7 +281,7 @@ const IDLE_FOV = degrees(32);
 /** Looking down on the robot behind the menu. */
 const IDLE_PITCH = degrees(15);
 /** A drum around everything that the largest robot reaches while it turns and lifts. */
-const DRUM = { radius: 0.385, height: 0.475 } as const;
+export const DRUM = { radius: 0.385, height: 0.475 } as const;
 /** No robot fills the edges of the drum, so the picture may cut them off a little. */
 const DRUM_FILLS = 1.13;
 
@@ -294,23 +294,30 @@ export const NARROW_MENU: Covered & { readonly width: number } = {
   bottom: 0,
 };
 
+/** From how far away a drum fills what a page leaves free, for a camera that looks down on it. */
+export function distanceTo(
+  drum: { readonly radius: number; readonly height: number },
+  view: { readonly fov: number; readonly pitch: number; readonly aspect: number },
+  { left, bottom }: Covered,
+): number {
+  const { radius, height } = drum;
+  // At a distance of one metre the picture is this large.
+  const tall = 2 * Math.tan(view.fov / 2);
+  const wide = tall * view.aspect;
+  const [cos, sin] = [Math.cos(view.pitch), Math.sin(view.pitch)];
+  const across = (2 * radius) / (wide * (1 - left));
+  const upright = (height * cos + 2 * radius * sin) / (tall * (1 - bottom));
+  return Math.max(across, upright) / DRUM_FILLS + radius * cos;
+}
+
 /** Puts the robot behind the menu into the middle of what the menu leaves free, and sways a little. */
 export function idlePose(seconds: number, aspect: number, { left, bottom }: Covered): CameraPose {
   const phase = (seconds / IDLE_PERIOD) * 2 * Math.PI;
   const angle = degrees(-4) + degrees(6) * Math.sin(phase);
-  const { radius, height } = DRUM;
-  // At a distance of one metre the picture is this large.
-  const tall = 2 * Math.tan(IDLE_FOV / 2);
-  const wide = tall * aspect;
+  const view = { fov: IDLE_FOV, pitch: IDLE_PITCH, aspect };
+  const distance = distanceTo(DRUM, view, { left, bottom });
   const [cos, sin] = [Math.cos(IDLE_PITCH), Math.sin(IDLE_PITCH)];
-  const distance =
-    Math.max(
-      (2 * radius) / (wide * (1 - left)),
-      (height * cos + 2 * radius * sin) / (tall * (1 - bottom)),
-    ) /
-      DRUM_FILLS +
-    radius * cos;
-  const target: Point = [IDLE_SPOT.x, height / 2, IDLE_SPOT.z];
+  const target: Point = [IDLE_SPOT.x, DRUM.height / 2, IDLE_SPOT.z];
   return {
     position: [
       target[0] + Math.sin(angle) * cos * distance,

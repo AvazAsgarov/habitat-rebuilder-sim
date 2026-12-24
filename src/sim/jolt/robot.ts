@@ -57,6 +57,7 @@ export class RobotBodies {
         position: part.at,
         mass: part.mass,
         pressedMass: PIECE_MASS_UNDER_ROBOT,
+        rolls: definition.joints.some(({ child, max }) => child === part.id && max === Infinity),
         passes: partPasses(part, guards),
       });
     };

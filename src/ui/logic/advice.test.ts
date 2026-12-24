@@ -8,6 +8,7 @@ const line = (id: RuleId, count = 1): BillLine => ({
   count,
   each: RULES[id].points,
   sum: RULES[id].points * count,
+  tip: RULES[id].tip,
   times: [],
 });
 const average = (trees: number) => ({ points: 0, trees, lowest: 0, highest: 0 });
