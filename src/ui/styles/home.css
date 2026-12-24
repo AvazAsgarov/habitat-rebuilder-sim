@@ -212,7 +212,7 @@
 }
 
 .go :is(.best, .speed) {
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
 }
 
 .pages-nav {
