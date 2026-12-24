@@ -9,7 +9,7 @@ test.each(PENALTIES)('%s has own words for the bot', (rule) => {
   const words = reasonOf(rule, 'bot');
   expect(words).not.toBe(RULES[rule].reason);
   // The bot is not "you": only its victim may be.
-  expect(words.replace(/your (field|robot)/, '')).not.toMatch(/\byour?\b/i);
+  expect(words.replace(/your (side|robot)/, '')).not.toMatch(/\byour?\b/i);
 });
 
 test('the warning about disqualification starts with the second hit, for either robot', () => {
