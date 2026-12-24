@@ -45,6 +45,7 @@ import { buildGround } from './world/ground';
 import { buildHall, type Hall } from './world/hall';
 import { buildPerimeter, type Perimeter } from './world/perimeter';
 import { buildSun } from './world/sun';
+import { BEAMS } from './world/windows';
 
 /** The robot in the menu goes on with its show this many seconds after the player let go of it. */
 const ADMIRE = 3;
@@ -144,7 +145,11 @@ export class View implements GameView {
     const grain = this.baker.add(GRAIN);
     this.beads = this.baker.add(BEADS);
     this.perimeter = buildPerimeter();
-    this.hall = buildHall({ parquet: this.baker.add(PARQUET), floorShade });
+    this.hall = buildHall({
+      parquet: this.baker.add(PARQUET),
+      floorShade,
+      beams: this.baker.add(BEAMS),
+    });
     this.still = [
       ...buildGround({
         mat: this.baker.add(MAT),

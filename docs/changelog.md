@@ -26,6 +26,7 @@ A second robot on the field, and a referee who watches both.
 - At calm and normal speed a short tap is a small step, and a turn stops when you let go of the key.
 - The camera walks from one view to the next. It no longer jumps, and the robot never leaves the picture.
 - The home screen shows the robot large. The arrows on the plate and the arrow keys change the robot.
+- The hall looks like a sports hall in the afternoon: the sun falls through the windows onto the floor.
 - Start is one key away: press `Enter`. Robot, Compare, Keys, Results and Settings open beside the picture.
 - The keys below the field fit in one line. After your first match they make room, and `H` brings them back.
 - Fewer and shorter texts. The page of a robot shows three numbers in place of strengths and weaknesses. All others are on the page Compare.
