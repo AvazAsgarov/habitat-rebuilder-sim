@@ -104,6 +104,14 @@ A key is only on or off. The driver of a real robot has a stick, and a program b
 
 **It turns square on the bumper.** The bumper pushes the front of a slanted robot aside, until the robot stands along it. So at calm and normal pace the robot turns by itself until it looks across, but only on the bumper, only while it drives, and never while the player holds a turn key. More than 50 degrees off, it does not drive until it has turned, also with a turn key down: at the side wall, driving would block the turn. A real robot can do this too: it knows its place from the turns of its wheels, and its heading from the gyro in the Control Hub. At full pace the player is alone, as in version 0.2.
 
+| Not over the bumper within 6 s | Calm, without it | Calm, with it | Normal, without it | Normal, with it |
+|---|---|---|---|---|
+| Class Bot Plus | 6 of 24 | 0 of 24 | 6 of 25 | 4 of 25 |
+| Tree Lifter | 3 of 12 | 1 of 12 | 2 of 12 | 1 of 12 |
+| Roller Tube | 5 of 12 | 1 of 12 | 2 of 12 | 1 of 12 |
+
+These are modelled players who come 40 to 75 degrees askew and press turn keys late and sometimes wrongly. Who comes straight gets over nearly always. With `Shift` all 72 tries of careful players got over, 24 at each pace.
+
 | Number | Value | Reason |
 |---|---|---|
 | Time to follow on the flat mat | 0.11 s | mass x free speed / push of the motors, 6 kg on four wheels. With it the program adds nothing on the flat mat |
@@ -111,7 +119,7 @@ A key is only on or off. The driver of a real robot has a stick, and a program b
 | Power added for each missing metre | 7 times the motor in full. For turning half as much | the robot is on the bumper after about half a second of slow driving. Much more, and it would swing |
 | Power that only beats the friction in a turn | 5.4 % | measured: with less, the wheels do not slide sideways |
 | Most power with the added part | 55 % | the bumper needs up to 52 % in slow mode, a wall would take all there is |
-| Patience at a wall | 0.7 s | the robot stands level at the foot of the bumper for less than that |
+| Patience at a wall | 0.7 s | with 0.4 s a robot 30 degrees askew no longer gets onto the bumper at full pace. Tree Lifter leans on the wall by 3.4 degrees in that time and then stands again |
 | Power for turning square | 35 % at most | as much as the turn key gives at normal pace |
 | Memory between two taps | 1.5 s | without it a player who only taps never gets onto the bumper |
 
