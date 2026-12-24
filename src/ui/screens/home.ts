@@ -2,6 +2,7 @@
 import type { ModeDefinition } from '../../modes/types';
 import { bestResult } from '../../progress';
 import type { SavedResult, Settings } from '../../progress/types';
+import type { RobotDefinition } from '../../robots/types';
 import { formatCount, formatDate, formatPoints } from '../logic/format';
 import { el } from '../parts/dom';
 import { icon } from '../parts/icons';
@@ -40,6 +41,9 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     actions.changeSettings(settings);
     refresh();
   };
+
+  const robotOf = ({ robotId }: Settings): RobotDefinition =>
+    data.robots.find((candidate) => candidate.id === robotId) ?? data.robots[0]!;
 
   // Mode
   const roomy = data.modes.length <= ROOMY_MODES;
@@ -107,6 +111,8 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     refresh();
   });
 
+  const keys = el('div', { class: 'scroll' });
+
   const pages = tabs('home', [
     { title: 'Play', content: play },
     { title: 'My results', content: resultList.element },
@@ -121,13 +127,14 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
         tree.element,
       ),
     },
-    { title: 'Keys', content: el('div', { class: 'scroll' }, keyOverview()) },
+    { title: 'Keys', content: keys },
   ]);
 
   function refresh(): void {
     for (const { option, input } of modeInputs) input.checked = option === mode;
     modeText.textContent = `${mode.summary} ${timeOf(mode)}.`;
     robot.show(settings.robotId);
+    keys.replaceChildren(keyOverview(robotOf(settings), settings.level));
     level.set(settings.level);
     quality.set(settings.quality);
     camera.set(settings.camera);

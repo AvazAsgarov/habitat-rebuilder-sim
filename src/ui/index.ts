@@ -1,6 +1,8 @@
 /** Menus and match display: shows one screen at a time over the canvas. */
 import type { ModeDefinition, SessionStatus } from '../modes/types';
+import type { Settings } from '../progress/types';
 import type { ViewStats } from '../render/types';
+import type { RobotDefinition } from '../robots/types';
 import { createHome } from './screens/home';
 import { createMatch } from './screens/match';
 import { createError, createLoading } from './screens/notice';
@@ -32,6 +34,9 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
   let mode: ModeDefinition | null = null;
   let status: SessionStatus | null = null;
   let stats: ViewStats | null = null;
+
+  const robotOf = ({ robotId }: Settings): RobotDefinition =>
+    data.robots.find((robot) => robot.id === robotId) ?? data.robots[0]!;
 
   /** Hidden screens are not displayed at all, so nothing in them can keep or take the focus. */
   const show = (name: ScreenName): void => {
@@ -65,7 +70,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     showMatch(nextMode, settings) {
       mode = nextMode;
       status = null;
-      match.start(mode, settings);
+      match.start(mode, robotOf(settings), settings);
       show('match');
     },
     updateMatch(nextStatus, nextStats) {
@@ -82,7 +87,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     showPause(settings) {
       if (current === 'pause') return;
       match.pause();
-      pause.show(settings, mode, status, stats);
+      pause.show(settings, robotOf(settings), mode, status, stats);
       show('pause');
       pause.focus();
     },

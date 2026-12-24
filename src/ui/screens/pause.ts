@@ -2,6 +2,7 @@
 import type { ModeDefinition, SessionStatus } from '../../modes/types';
 import type { Settings } from '../../progress/types';
 import type { ViewStats } from '../../render/types';
+import type { RobotDefinition } from '../../robots/types';
 import { formatClock, formatPoints } from '../logic/format';
 import { el, ignoreHeldKeys, walkWithArrows } from '../parts/dom';
 import { keyOverview } from '../parts/keycaps';
@@ -16,6 +17,7 @@ export interface PauseScreen {
   readonly element: HTMLElement;
   show(
     settings: Settings,
+    robot: RobotDefinition,
     mode: ModeDefinition | null,
     status: SessionStatus | null,
     stats: ViewStats | null,
@@ -56,6 +58,7 @@ export function createPause(actions: UiActions): PauseScreen {
 
   const facts = el('p', { class: 'facts' });
   const speed = el('p', { class: 'speed' });
+  const keys = el('div', { class: 'column-side scroll' });
   const element = el(
     'section',
     { class: 'screen pause', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Paused' },
@@ -69,14 +72,14 @@ export function createPause(actions: UiActions): PauseScreen {
         menu,
         el('div', { class: 'settings' }, camera.element, quality.element, speed),
       ),
-      el('div', { class: 'column-side scroll' }, el('h2', {}, 'Keys'), keyOverview()),
+      keys,
     ),
   );
   const guard = ignoreHeldKeys(element);
 
   return {
     element,
-    show(next, mode, status, stats) {
+    show(next, robot, mode, status, stats) {
       settings = next;
       quality.set(settings.quality);
       camera.set(settings.camera);
@@ -85,11 +88,13 @@ export function createPause(actions: UiActions): PauseScreen {
       facts.replaceChildren(
         ...[
           el('span', {}, mode?.title ?? ''),
+          el('span', {}, robot.name),
           left === null ? null : el('span', {}, el('strong', {}, formatClock(left)), ' left'),
           el('span', {}, 'Score ', el('strong', {}, formatPoints(own?.total ?? 0))),
           el('span', {}, 'Penalties ', el('strong', {}, formatPoints(own?.playPenalties ?? 0))),
         ].filter((fact) => fact !== null),
       );
+      keys.replaceChildren(el('h2', {}, 'Keys'), keyOverview(robot, settings.level));
       speed.textContent = stats
         ? `Now: ${stats.quality}, ${Math.round(stats.fps)} pictures per second.`
         : '';
