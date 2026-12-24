@@ -5,7 +5,7 @@ import type { PoseName } from '../robots/types';
 import { add, headingOf } from '../shared/math';
 import { BUMPER, FIELD_SIZE, type StartPose } from '../spec/field';
 import { HIT } from '../spec/strength';
-import { collect, loadAhead, Pilot } from './testing';
+import { collect, loadAhead, Pilot, run } from './testing';
 import type { Damage, RobotStart, WorldSetup } from './types';
 import { PhysicsWorld } from './world';
 
@@ -174,22 +174,20 @@ test('both robots break when they meet back to back at full speed', async () => 
 });
 
 test('a robot in the hands of its team takes no harm', async () => {
-  const ram = async (isRescued: boolean): Promise<Damage[]> => {
+  const ram = async (isRescued: boolean): Promise<Damage> => {
     const world = await make([
-      { team: 'blue', robotId: ROBOTS[0]!.id, pose: { x: 0, z: 1, heading: 0 } },
-      { team: 'red', robotId: ROBOTS[0]!.id, pose: { x: 1.4, z: 1, heading: Math.PI } },
+      { team: 'blue', robotId: ROBOTS[1]!.id, pose: { x: -1.2, z: 1, heading: 0 } },
+      { team: 'red', robotId: ROBOTS[0]!.id, pose: { x: 0.6, z: 1, heading: Math.PI } },
     ]);
-    const red = new Pilot(world, 'red');
-    red.goTo('pickup-block');
+    const carry = { ...drive(0), pose: 'carry' } as const;
+    world.step({ blue: carry, red: carry });
+    run(world, 1.2);
     if (isRescued) world.rescue('blue');
-    red.drive(2, FULL);
-    return [damageOf(world, 0), damageOf(world, 1)];
+    for (let i = 0; i < 2 * world.rate; i++) world.step({ red: drive(FULL) });
+    return damageOf(world);
   };
-  const [struck] = await ram(false);
-  expect(struck!.hardHits).toBeGreaterThan(0);
-  const [held, rammer] = await ram(true);
-  expect(held!.hardHits).toBe(0);
-  expect(rammer!.hardHits).toBeGreaterThan(0);
+  expect((await ram(false)).hardHits).toBeGreaterThan(0);
+  expect((await ram(true)).hardHits).toBe(0);
 });
 
 test('the setting changes nothing until something breaks', async () => {

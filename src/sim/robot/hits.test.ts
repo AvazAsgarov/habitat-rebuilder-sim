@@ -67,7 +67,7 @@ describe('the hand', () => {
     const hits = counter();
     hit(hits, pushed('mechanism', [-mechanism.hard - 0.01, 0, 0]));
     expect(hits.damage).toMatchObject({ hardHits: 1, broken: [] });
-    quiet(hits, 1);
+    quiet(hits, rest + 0.1);
     hit(hits, pushed('mechanism', [0, mechanism.harm + 0.01, 0]));
     expect(hits.damage).toMatchObject({ hardHits: 2, broken: ['hand'], worn: ['hand'] });
   });
@@ -150,7 +150,7 @@ describe('repair', () => {
     const hits = counter();
     for (let i = 0; i < 2; i++) {
       hit(hits, blow);
-      quiet(hits, 1);
+      quiet(hits, rest + 0.1);
     }
     expect(hits.damage).toMatchObject({ hardHits: 2, worn: ['left-chain'] });
     hits.repair();
@@ -165,7 +165,7 @@ describe('repair', () => {
     const rest = pushed('drivetrain', [-drivetrain.harm + drivetrain.hard, 0, 0], 1);
     hit(hits, rest);
     const first = hits.damage;
-    quiet(hits, 1);
+    quiet(hits, rest + 0.1);
     hits.load(saved);
     expect(hits.damage.broken).toEqual([]);
     hit(hits, rest);
