@@ -91,15 +91,15 @@ The match display shows two numbers: penalties so far, and the score if the matc
 
 | Rule | How the simulator decides | When it can count again |
 |---|---|---|
-| S-BLOCK1, S-BLOCK2, S-CONE | At the end, the piece is released, upright within 10 degrees, and rests on the container floor, on one block, or on two stacked blocks | |
+| S-BLOCK1, S-BLOCK2, S-CONE | At the end, the piece is not in the closed hand of its own robot, stands upright within 10 degrees, and rests on the container floor, on one block, or on two stacked blocks. A robot that only touches it changes nothing | |
 | S-TREE | Two blocks and a cone, all upright in one stack. At most two stacks per container earn points | |
 | P-WALL | At the end, a piece in a container touches its wall. Each piece counts once | |
-| P-TREE | At the end, two pieces in a container touch and are not in the same stack. A fallen cone leaning on a stack is such a pair. Each pair counts once | |
+| P-TREE | At the end, a piece of a tree that earns points touches a piece that is not part of it. A piece that may have fallen from the only tree in the container is free. Each pair counts once | |
 | P-LOOSE | At the end, a piece lies on the team's side, outside a container and not held by the robot | |
-| P-CROSS | Any part of the drivetrain is in the opponent's zone | after the whole drivetrain has left it |
-| P-CARRY | More than 3 pieces are held for a quarter of a second. Held means: touching the robot's mechanism, or resting on a piece that does, and touching neither floor, bumper, container nor a piece that is not held | after the number has dropped to 3 |
+| P-CROSS | Any part of the drivetrain is in the opponent's zone, and the other robot did not push it there | after the whole drivetrain has left it |
+| P-CARRY | More than 3 pieces are held for a quarter of a second. Held means: carried by any part of the robot, or resting on a piece that is, and by nothing else. A piece that scrapes over the ground is not held, the pieces above it are | after the robot has let go of enough pieces |
 | P-FIELD | More than 3 loose pieces lie on the team's side for a quarter of a second | after the number has dropped to 3 |
-| P-HIT | The robots touch while closing faster than 0.15 m/s. The robot that brings more of that speed is charged; if both bring about the same, both are | after 1 second without contact |
+| P-HIT | The robots touch, and in the last 0.1 seconds before that the parts that meet were closing faster than 0.15 m/s. The robot that brings more of that speed is charged; if both bring about the same, both are. A robot that pushes the other one 5 cm away is charged too | after 1 second without contact |
 | P-TOUCH | The player asks for a rescue. After 5 seconds the robot stands upright at the nearest free spot on its own side, before the obstacle. It keeps what it holds. It is not a ride home | each rescue |
 
 The simulator cannot judge intent, so it never disqualifies. After repeated hits it warns that a real referee might.

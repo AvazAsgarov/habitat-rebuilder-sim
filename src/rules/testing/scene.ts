@@ -23,7 +23,10 @@ export interface RobotOptions {
   /** Degrees; 90 looks at the containers. */
   readonly heading?: number;
   readonly velocity?: Vec3;
+  /** Radians per second, positive to the left. */
+  readonly yawRate?: number;
   readonly rescueIn?: number | null;
+  readonly gripClosed?: boolean;
 }
 
 /** Half the length and half the width of the test robot's drivetrain. */
@@ -55,7 +58,8 @@ export class Scene {
 
   /** Places the robot in plan inches. */
   robot(team: Team, xIn: number, yIn: number, options: RobotOptions = {}): this {
-    const { heading = 90, velocity = [0, 0, 0], rescueIn = null } = options;
+    const { heading = 90, velocity = [0, 0, 0], yawRate = 0 } = options;
+    const { rescueIn = null, gripClosed = false } = options;
     const [x, z] = toWorld(xIn, yIn);
     const rotation = fromHeading(degrees(heading));
     const corner = (a: number, b: number): Vec2 => {
@@ -68,9 +72,9 @@ export class Scene {
       position: [x, 0, z],
       rotation,
       velocity,
-      yawRate: 0,
+      yawRate,
       joints: {},
-      gripClosed: false,
+      gripClosed,
       footprint: [corner(1, 1), corner(1, -1), corner(-1, -1), corner(-1, 1)],
       toolPoint: add([x, 0.2, z], rotate(rotation, [0.32, 0, 0])),
       landing: add([x, 0, z], rotate(rotation, [0.32, 0, 0])),
@@ -83,6 +87,18 @@ export class Scene {
   touch(a: BodyRef, b: BodyRef): this {
     this.contacts.push({ a, b });
     return this;
+  }
+
+  /** Closes the team's hand around a piece, wherever that piece is or stands. */
+  grip(team: Team, id: number): this {
+    if (!this.robots.has(team)) this.robot(team, 70.5, 110);
+    const [x, y, z] = this.piece(id).position;
+    this.robots.set(team, {
+      ...this.robots.get(team)!,
+      gripClosed: true,
+      toolPoint: [x, y - 0.01, z],
+    });
+    return this.touch(`robot:${team}:mechanism`, `piece:${id}`);
   }
 
   /** Takes away every contact between the two. */
@@ -172,12 +188,18 @@ class Placer {
       .touch(`piece:${this.id}`, 'bumper');
   }
 
-  /** In the claw, touching nothing else. Plan inches. */
+  /** In the closed claw, touching nothing else. Plan inches. */
   inClaw(team: Team, xIn: number, yIn: number, height = 0.2): Scene {
     const [x, z] = toWorld(xIn, yIn);
+    return this.scene.put(this.id, this.kind, [x, height, z]).grip(team, this.id);
+  }
+
+  /** On top of the robot's frame, touching nothing else. Plan inches. */
+  onDeck(team: Team, xIn: number, yIn: number): Scene {
+    const [x, z] = toWorld(xIn, yIn);
     return this.scene
-      .put(this.id, this.kind, [x, height, z])
-      .touch(`robot:${team}:mechanism`, `piece:${this.id}`);
+      .put(this.id, this.kind, [x, 0.16 + this.middle, z])
+      .touch(`robot:${team}:drivetrain`, `piece:${this.id}`);
   }
 
   private get middle(): number {

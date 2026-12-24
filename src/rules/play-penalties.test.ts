@@ -55,6 +55,30 @@ describe('P-CROSS', () => {
     expect(play(referee(), [0.1, red])).toMatchObject([{ team: 'red', rule: 'P-CROSS' }]);
   });
 
+  test('a robot that the other one pushes across the line is not charged', () => {
+    /** Red stands left of blue. Blue is `gap` inches past the line, both move right. */
+    const pushed = (gap: number, blue: number, touching = true) => {
+      const built = past(gap)
+        .robot('blue', 70.5 - HALF_IN + gap, 50, { heading: 0, velocity: [blue, 0, 0] })
+        .robot('red', 70.5 - 3 * HALF_IN + gap, 50, { heading: 0, velocity: [0.3, 0, 0] });
+      return touching ? built.touch('robot:red:drivetrain', 'robot:blue:drivetrain') : built;
+    };
+    const crossings = (...parts: Parameters<typeof play>[1][]) =>
+      play(referee(), ...parts).filter((event) => event.team === 'blue');
+    expect(crossings([0.1, pushed(-1, 0.3)], [1, pushed(1, 0.3)])).toEqual([]);
+    // It may roll a moment longer than the push lasts.
+    expect(crossings([0.1, pushed(-1, 0.3)], [0.2, pushed(1, 0.3, false)])).toEqual([]);
+    // Still hooked into each other after the push, both creep on.
+    const creeping = pushed(1, 0.3)
+      .robot('red', 45, 50)
+      .robot('blue', 71.5 - HALF_IN, 50);
+    expect(crossings([0.1, pushed(-1, 0.3)], [1, creeping])).toEqual([]);
+    // Driving across alone, or away from a robot that does not touch, is its own mistake.
+    expect(crossings([0.1, pushed(-1, 0.3, false)], [1, pushed(1, 0.3, false)])).toHaveLength(1);
+    const later = [0.6, pushed(-1, 0.3, false)] as const;
+    expect(crossings([0.1, pushed(-1, 0.3)], later, [1, pushed(1, 0.3, false)])).toHaveLength(1);
+  });
+
   test('being carried by hand is not driving across', () => {
     const lifted = scene().robot('blue', 71, 50, { rescueIn: 4 });
     expect(rulesOf(play(referee(), [1, lifted]))).toEqual(['P-TOUCH']);
@@ -123,30 +147,20 @@ describe('P-CARRY', () => {
     expect(flicker).toHaveLength(1);
   });
 
-  test('held means carried by the robot and by nothing else', () => {
-    const held = (built: ReturnType<typeof scene>) => [
-      ...referee().heldPieces(built.state(), 'blue'),
-    ];
-    expect(held(carrying(3))).toEqual([0, 1, 2]);
-    expect(held(carrying(3).touch('piece:0', 'mat'))).toEqual([]);
-    expect(held(carrying(2).touch('piece:1', 'bumper'))).toEqual([]);
-    expect(held(carrying(1).touch('piece:0', 'container:blue:0:wall'))).toEqual([]);
-    // Pushing a piece that stands on the mat: neither of the two is carried.
-    const pushing = carrying(1).block(7).onMat(70, 88).touch('piece:0', 'piece:7');
-    expect(held(pushing)).toEqual([]);
-    // A piece that falls past the claw touches a held piece, but does not rest on it.
-    const passing = carrying(1)
-      .block(7)
-      .inClaw('blue', 73, 90)
-      .part('robot:blue:mechanism', 'piece:7');
-    expect(held(passing.touch('piece:7', 'piece:0'))).not.toContain(7);
-    // Lying on the frame is not being held by the mechanism.
-    const stowaway = scene()
-      .block(3)
-      .inClaw('blue', 70, 100)
-      .part('robot:blue:mechanism', 'piece:3');
-    expect(held(stowaway.touch('robot:blue:drivetrain', 'piece:3'))).toEqual([]);
-    expect(referee().heldPieces(carrying(2).state(), 'red').size).toBe(0);
+  test('scraping over something does not make it a new occurrence, letting go does', () => {
+    const scraping = carrying(4).touch('piece:0', 'bumper');
+    const wall = carrying(4).touch('piece:0', 'container:blue:1:wall');
+    expect(play(referee(), [1, carrying(4)], [1, scraping], [1, carrying(4)])).toHaveLength(1);
+    expect(play(referee(), [1, carrying(4)], [1, wall], [1, carrying(4)])).toHaveLength(1);
+    const setDown = scene().robot('blue', 70, 100).block(0).onMat(70, 90);
+    for (let id = 1; id < 4; id++) setDown.block(id).on(id - 1);
+    expect(play(referee(), [1, carrying(4)], [1, setDown], [1, carrying(4)])).toHaveLength(2);
+  });
+
+  test('pieces that ride on the deck count like those in the claw', () => {
+    const tray = carrying(3).block(8).onDeck('blue', 70, 101);
+    expect(rulesOf(play(referee(), [1, carrying(2).block(8).onDeck('blue', 70, 101)]))).toEqual([]);
+    expect(rulesOf(play(referee(), [1, tray]))).toEqual(['P-CARRY']);
   });
 });
 
@@ -223,9 +237,67 @@ describe('P-HIT', () => {
     expect(play(referee(), [1, meeting(1, 1)])).toEqual([]);
   });
 
-  test('pushing after a gentle touch is not a hit', () => {
-    const events = play(referee(), [0.1, meeting(0.1, 0)], [1, meeting(0.5, 0, true)]);
-    expect(events).toEqual([]);
+  test('the speed just before the touch counts: the crash brakes both before it shows', () => {
+    const slowed = play(
+      referee(),
+      [0.2, meeting(0.5, 0)],
+      [0.05, meeting(0.05, 0)],
+      [0.1, meeting(0, 0, true)],
+    );
+    expect(rulesOf(slowed)).toEqual(['P-HIT']);
+    const braked = play(
+      referee(),
+      [0.2, meeting(0.5, 0)],
+      [0.15, meeting(0.05, 0)],
+      [0.1, meeting(0, 0, true)],
+    );
+    expect(braked).toEqual([]);
+  });
+
+  test('pushing the other robot away after a gentle touch is a hit', () => {
+    const pushing = (seconds: number) =>
+      play(referee(), [0.1, meeting(0.1, 0)], [seconds, meeting(0.2, -0.2, true)]);
+    expect(pushing(1)).toMatchObject([{ rule: 'P-HIT', team: 'blue' }]);
+    expect(pushing(0.2)).toEqual([]);
+    // One long push is one mistake, a second one after a clear pause is another.
+    expect(pushing(20)).toHaveLength(1);
+    const twice = play(
+      referee(),
+      [1, meeting(0.2, -0.2, true)],
+      [1.1, meeting(-0.1, 0)],
+      [1, meeting(0.1, -0.1, true)],
+    );
+    expect(twice).toHaveLength(2);
+  });
+
+  test('driving against a robot that does not move is not pushing it', () => {
+    expect(play(referee(), [0.1, meeting(0.1, 0)], [9, meeting(0.5, 0, true)])).toEqual([]);
+    expect(play(referee(), [30, meeting(0.01, -0.01, true)])).toEqual([]);
+  });
+
+  test('whoever is hit first can still be charged for pushing back', () => {
+    const events = play(
+      referee(),
+      [0.1, meeting(0.5, 0)],
+      [0.1, meeting(0, 0, true)],
+      [1, meeting(-0.2, 0.2, true)],
+    );
+    expect(events.map((event) => event.team)).toEqual(['blue', 'red']);
+  });
+
+  test('a claw that swings into the other robot hits it, though its middle stands still', () => {
+    // Blue looks at the drivers and turns left, so that its claw comes round towards red.
+    const spinning = (yawRate: number, touching: boolean) => {
+      const built = scene()
+        .robot('blue', 60, 110, { heading: -90, yawRate })
+        .robot('red', 78, 98, { heading: 0 });
+      return touching ? built.touch('robot:blue:mechanism', 'robot:red:drivetrain') : built;
+    };
+    const swing = (yawRate: number) =>
+      play(referee(), [0.1, spinning(yawRate, false)], [0.1, spinning(0, true)]);
+    expect(swing(3)).toMatchObject([{ rule: 'P-HIT', team: 'blue' }]);
+    expect(swing(0.2)).toEqual([]);
+    expect(swing(-3)).toEqual([]);
   });
 
   test('driving the same way is not closing in', () => {
@@ -242,14 +314,17 @@ describe('P-HIT', () => {
     expect(later).toHaveLength(2);
   });
 
-  test('a robot that is being rescued is not charged', () => {
-    const lifted = (touching: boolean) => {
+  test('asking for a rescue while still rolling does not help', () => {
+    const rescued = (speed: number, touching: boolean) => {
       const built = scene()
-        .robot('blue', 60, 110, { velocity: [2, 0, 0], rescueIn: 3 })
-        .robot('red', 80, 110);
+        .robot('blue', 60, 110, { heading: 0, velocity: [speed, 0, 0], rescueIn: 3 })
+        .robot('red', 80, 110, { heading: 180 });
       return touching ? built.touch('robot:red:drivetrain', 'robot:blue:drivetrain') : built;
     };
-    const events = play(referee(), [0.1, lifted(false)], [0.1, lifted(true)]);
-    expect(rulesOf(events)).toEqual(['P-TOUCH']);
+    const rolling = play(referee(), [0.1, rescued(1, false)], [0.1, rescued(0, true)]);
+    expect(rulesOf(rolling)).toEqual(['P-TOUCH', 'P-HIT']);
+    // Hands put a robot down gently, also right beside the other one.
+    const putDown = play(referee(), [0.1, rescued(0, false)], [0.1, rescued(0, true)]);
+    expect(rulesOf(putDown)).toEqual(['P-TOUCH']);
   });
 });
