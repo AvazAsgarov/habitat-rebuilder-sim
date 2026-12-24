@@ -54,11 +54,30 @@ describe('what becomes a clip', () => {
   });
 
   test('a piece that still lies loose is a penalty, one that was picked up is none', () => {
-    const near: Vec3 = [1, 0, 0];
-    const pushed: Vec3 = [1.2, 0, 0.1];
-    const far: Vec3 = [0, 0, 1];
-    const all = [loose(10, near), loose(20, far), pickedUp(30, pushed)];
-    expect(brief(clipsOf(all, WHOLE))).toEqual([['penalty', 'P-LOOSE', 20]]);
+    // The first piece was pushed since, so it is picked up beside the place of the second one.
+    const [here, there]: Vec3[] = [
+      [1, 0, 0],
+      [0, 0, 1],
+    ];
+    const all = [
+      { ...loose(10, here), pieces: [33] },
+      { ...loose(20, there), pieces: [32] },
+      { ...pickedUp(30, there), pieces: [33] },
+    ];
+    const [clip, ...more] = clipsOf(all, WHOLE);
+    expect(clip).toMatchObject({ rule: 'P-LOOSE', points: -50, time: 20, pieces: [32] });
+    expect(more).toEqual([]);
+  });
+
+  test('two trees that touch are put right only by the same two', () => {
+    const touching = (since: number, pieces: number[]) => ({
+      ...loose(since),
+      rule: 'P-TREE' as const,
+      pieces,
+    });
+    const apart = { ...touching(30, [4, 9]), kind: 'gain' as const, points: 50 };
+    const clips = clipsOf([touching(10, [4, 9]), touching(20, [4, 12]), apart], WHOLE);
+    expect(clips.map(({ pieces }) => pieces)).toEqual([[4, 12]]);
   });
 
   test('a piece picked up in this team does not mend one of the other', () => {
