@@ -3,7 +3,9 @@ import { bestResult } from '../../../progress';
 import type { SavedResult, Settings } from '../../../progress/types';
 import { formatDate, formatPoints } from '../../logic/format';
 import { LEVEL_NAMES, withHelp } from '../../logic/names';
+import { duelLine } from '../../logic/record';
 import { el } from '../../parts/dom';
+import { SKILL_NAMES } from '../../parts/opponent-choice';
 import type { UiData } from '../../types';
 
 /** What fits next to the best scores without scrolling. */
@@ -56,6 +58,17 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
   const robotName = (id: string): string =>
     robots.find((robot) => robot.id === id)?.name ?? 'Retired robot';
 
+  /** How a match against a bot ended, with the bot's robot when it was another one. */
+  function duel({ robotId, total, opponent }: SavedResult): HTMLElement | null {
+    if (!opponent) return null;
+    const other = opponent.robotId === robotId ? '' : ` (${robotName(opponent.robotId)})`;
+    return el(
+      'span',
+      {},
+      duelLine(total, opponent.total, `${SKILL_NAMES[opponent.skill]}${other}`),
+    );
+  }
+
   const matchRow = (result: SavedResult): HTMLElement =>
     el(
       'tr',
@@ -66,6 +79,7 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
         {},
         el('strong', {}, robotName(result.robotId)),
         el('span', {}, `${modeName(result.modeId)}, ${LEVEL_NAMES[result.level]}`),
+        duel(result),
       ),
       el('td', {}, String(result.trees)),
       el('td', { class: result.penalties < 0 ? 'loss' : false }, formatPoints(result.penalties)),

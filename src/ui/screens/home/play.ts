@@ -4,8 +4,10 @@ import { bestResult } from '../../../progress';
 import type { Settings } from '../../../progress/types';
 import { formatCount, formatPoints } from '../../logic/format';
 import { withHelp } from '../../logic/names';
+import { recordAgainst } from '../../logic/record';
 import { el } from '../../parts/dom';
 import { icon } from '../../parts/icons';
+import { opponentChoice, SKILL_NAMES } from '../../parts/opponent-choice';
 import { robotCards } from '../../parts/robot-choice';
 import { levelChoice } from '../../parts/settings';
 import type { UiData } from '../../types';
@@ -61,6 +63,7 @@ export function createPlay({ modes, robots }: UiData, actions: PlayActions) {
     el('p', { class: 'choice-note robot-note' }, icon('plus'), robotText, explain),
   );
 
+  const opponent = opponentChoice('home', robots, actions.change);
   const level = levelChoice('home', actions.change);
   const start = startRow(() => actions.start());
 
@@ -68,15 +71,24 @@ export function createPlay({ modes, robots }: UiData, actions: PlayActions) {
     element: el(
       'div',
       { class: 'page-body' },
-      el('div', { class: 'scroll' }, modeChoice, robotChoice, level.element),
+      el('div', { class: 'scroll' }, modeChoice, opponent.element, robotChoice, level.element),
       start.element,
     ),
     show({ settings, robot, mode, results }: HomeState) {
       for (const entry of modeInputs) entry.input.checked = entry.mode === mode;
       modeText.textContent = mode.summary;
+      opponent.element.hidden = !mode.opponent;
+      opponent.show(settings);
       cards.set(robot.id);
       robotText.textContent = robot.strengths[0] ?? robot.summary;
       level.show(settings.level, robot);
+      if (mode.opponent) {
+        const name = SKILL_NAMES[settings.botSkill];
+        const { played, won } = recordAgainst(results, settings.botSkill);
+        if (played === 0) start.show(null, `No match yet against the ${name} bot`);
+        else start.show(`${won} of ${played} won`, `against the ${name} bot`);
+        return;
+      }
       const best = bestResult(results, { ...settings, modeId: mode.id });
       const contest = `in ${mode.title} with ${robot.name}`;
       start.show(

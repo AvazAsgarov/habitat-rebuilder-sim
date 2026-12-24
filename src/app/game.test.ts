@@ -84,7 +84,7 @@ const result = (total: number): MatchResult => ({
 function finishMatch(total: number): void {
   actions.start('solo-match');
   worker.onmessage({ data: { type: 'ready', setup: {}, options: { team: 'blue' } } });
-  const update = { status: {}, scene: {}, events: [], result: result(total) };
+  const update = { status: {}, scene: {}, events: [], moments: [], result: result(total) };
   worker.onmessage({ data: { type: 'update', update } });
 }
 
@@ -120,7 +120,7 @@ test('a result of another tab appears here and counts as the best', () => {
   window.dispatchEvent(Object.assign(new Event('storage'), { key: 'habitat-rebuilder:results' }));
   expect(ui.showHome!.mock.lastCall![1]).toMatchObject([{ total: 450 }]);
   finishMatch(300);
-  expect(ui.showResult!.mock.lastCall).toMatchObject([{}, { total: 450 }, true]);
+  expect(ui.showResult!.mock.lastCall).toMatchObject([{}, { best: { total: 450 }, saved: true }]);
   expect(loadResults().map(({ total }) => total)).toEqual([300, 450]);
 });
 
@@ -129,7 +129,7 @@ test('says so when the browser did not keep the result', () => {
     throw new DOMException('full', 'QuotaExceededError');
   };
   finishMatch(120);
-  expect(ui.showResult!.mock.lastCall).toMatchObject([{}, null, false]);
+  expect(ui.showResult!.mock.lastCall).toMatchObject([{}, { best: null, saved: false }]);
   actions.quit();
   expect(ui.showHome!.mock.lastCall![1]).toMatchObject([{ total: 120 }]);
 });

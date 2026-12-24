@@ -84,6 +84,9 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     addEvents(events) {
       match.addEvents(events);
     },
+    addMoments(moments) {
+      match.addMoments(moments);
+    },
     showPause(settings) {
       if (current === 'pause') return;
       match.pause();
@@ -96,8 +99,8 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       show('match');
       match.resume();
     },
-    showResult(matchResult, best, saved) {
-      result.show(matchResult, best, saved);
+    showResult(matchResult, about) {
+      result.show(matchResult, about);
       show('result');
       result.focus();
     },

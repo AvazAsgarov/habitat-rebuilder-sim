@@ -42,6 +42,10 @@ export function makeBill(score: TeamScore, log: readonly RuleEvent[]): Bill {
   };
 }
 
+/** Everything the team would have to pay if the match ended now. */
+export const penaltiesOf = ({ endPenalties, playPenalties }: TeamScore): number =>
+  endPenalties + playPenalties;
+
 export const sumOf = (lines: readonly BillLine[]): number =>
   lines.reduce((sum, line) => sum + line.sum, 0);
 

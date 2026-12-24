@@ -1,4 +1,4 @@
-import type { MatchResult, ModeDefinition, SessionStatus } from '../modes/types';
+import type { MatchResult, ModeDefinition, Moment, SessionStatus } from '../modes/types';
 import type { SavedResult, Settings } from '../progress/types';
 import type { ViewStats } from '../render/types';
 import type { RobotMeasurement } from '../robots/measured';
@@ -29,6 +29,15 @@ export interface UiActions {
 }
 
 /** Menus and match display as plain HTML over the canvas. */
+/** What the result screen needs besides the match itself. */
+export interface AboutResult {
+  /** The best score before this match. */
+  readonly best: SavedResult | null;
+  /** False when the browser did not keep the result. */
+  readonly saved: boolean;
+  readonly settings: Settings;
+}
+
 export interface GameUi {
   showHome(settings: Settings, results: readonly SavedResult[]): void;
   showLoading(): void;
@@ -36,11 +45,12 @@ export interface GameUi {
   updateMatch(status: SessionStatus, stats: ViewStats): void;
   /** Settings changed by a key during a match, such as the camera with C. */
   updateSettings(settings: Settings): void;
-  /** A penalty happened: a card with rule, reason and points, and a line in the log. */
+  /** Penalties of both teams: a card with rule, reason and points, and a line in the list. */
   addEvents(events: readonly RuleEvent[]): void;
+  /** What else happened, such as a new leader. Call it after `updateMatch` with the new scores. */
+  addMoments(moments: readonly Moment[]): void;
   showPause(settings: Settings): void;
   hidePause(): void;
-  /** `best` is from before this match; `saved` is false when the browser did not keep the result. */
-  showResult(result: MatchResult, best: SavedResult | null, saved: boolean): void;
+  showResult(result: MatchResult, about: AboutResult): void;
   showError(message: string): void;
 }
