@@ -82,6 +82,7 @@ Friction is written as static / sliding.
 | Foam on floor tile | 0.70 / 0.55 | estimate |
 | Foam on rubber | 0.90 / 0.70 | estimate |
 | Foam on aluminium | 0.35-0.50 | estimate |
+| Foam on a chain or axle | 0.05 / 0.05 | our choice: they run along with the wheel and carry the foam on, which a fixed shape cannot do |
 | Rubber wheel on floor tile | 0.90 / 0.75 | [informal tilt tests](https://www.vexforum.com/t/anyone-have-friction-coefficient-of-vex-wheels/19261), 0.67-0.93 |
 | Rubber wheel on rubber ramp | 1.00 / 0.80 | estimate from a rubber-on-rubber table value |
 | Rubber wheel on the PVC lid | 0.70 / 0.55 | estimate |
