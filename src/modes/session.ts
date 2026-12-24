@@ -6,6 +6,7 @@ import type { Team } from '../spec/field';
 import { Player, takeSeats, type BotFactory } from './drivers';
 import type { Bot } from '../control/bot/types';
 import { getMode } from './list';
+import { RestWatcher } from './rest';
 import { makeResult } from './result';
 import { Scoreboard } from './scoreboard';
 import type {
@@ -20,10 +21,8 @@ import type {
 export type WorldFactory = (setup: WorldSetup) => Promise<World>;
 
 const COUNTDOWN_SECONDS = 3;
-/** After the end the pieces get this long to come to rest. */
+/** After the end, everything gets this long to come to rest. */
 const SETTLE_SECONDS = 3;
-/** A piece slower than this lies still, in m/s. */
-const STILL = 0.01;
 /** The moment for a last look at what still lies loose. */
 const LAST_SECONDS = 30;
 
@@ -32,6 +31,7 @@ export class Session {
   /** Positions, events and saved states so far. */
   readonly recording: Recorder;
   private readonly board: Scoreboard;
+  private readonly rest: RestWatcher;
   private phase: SessionPhase;
   /** Steps spent in the present phase. */
   private steps = 0;
@@ -66,6 +66,7 @@ export class Session {
     this.phase = mode.seconds === null ? 'running' : 'countdown';
     this.state = world.observe();
     this.board = new Scoreboard(this.state, options.treeValue);
+    this.rest = new RestWatcher(this.state, world.rate);
     this.recording.record(this.state, []);
   }
 
@@ -121,12 +122,15 @@ export class Session {
     if (this.played >= this.stepsIn(seconds)) this.enter('settling');
   }
 
-  /** The robots are off and penalties for play have stopped; the pieces may still fall. */
+  /**
+   * The robots are off and penalties for play have stopped, but robots still roll and pieces still
+   * fall. All of them have to rest: otherwise a piece that rolls far away would decide whether a
+   * robot gets as far as a tree.
+   */
   private settle(): void {
     this.advance({});
     this.recording.record(this.state, []);
-    const still = this.state.pieces.every((piece) => piece.speed < STILL);
-    const over = still || this.steps >= this.stepsIn(SETTLE_SECONDS);
+    const over = this.rest.isReached || this.steps >= this.stepsIn(SETTLE_SECONDS);
     this.board.settle(this.state, this.elapsed, over);
     if (!over) return;
     this.enter('finished');
@@ -146,6 +150,7 @@ export class Session {
   private advance(commands: Partial<Record<Team, RobotCommand>>): void {
     this.world.step(commands);
     this.state = this.world.observe();
+    this.rest.update(this.state);
   }
 
   private enter(phase: SessionPhase): void {
