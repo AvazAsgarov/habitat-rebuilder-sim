@@ -1,12 +1,15 @@
 import type { MatchResult, ModeDefinition, SessionStatus } from '../modes/types';
 import type { SavedResult, Settings } from '../progress/types';
 import type { ViewStats } from '../render/types';
+import type { RobotMeasurement } from '../robots/measured';
 import type { RobotDefinition } from '../robots/types';
 import type { RuleEvent } from '../rules/types';
 
 export interface UiData {
   readonly modes: readonly ModeDefinition[];
   readonly robots: readonly RobotDefinition[];
+  /** Results of the automatic driver; robots may be missing. */
+  readonly measured: readonly RobotMeasurement[];
   readonly version: string;
 }
 
@@ -37,6 +40,7 @@ export interface GameUi {
   addEvents(events: readonly RuleEvent[]): void;
   showPause(settings: Settings): void;
   hidePause(): void;
-  showResult(result: MatchResult, best: SavedResult | null): void;
+  /** `best` is from before this match; `saved` is false when the browser did not keep the result. */
+  showResult(result: MatchResult, best: SavedResult | null, saved: boolean): void;
   showError(message: string): void;
 }

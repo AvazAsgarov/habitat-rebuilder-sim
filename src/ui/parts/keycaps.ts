@@ -1,7 +1,9 @@
-/** Keys drawn as keycaps, alone, as the two driving clusters, and as the full overview. */
+/** Keys drawn as keycaps: alone, as the two driving clusters, and as the help for one robot. */
+import type { AssistLevel } from '../../control/types';
+import type { RobotDefinition } from '../../robots/types';
 import { el } from './dom';
 import { icon, type IconName } from './icons';
-import { ARROWS, KEY_GROUPS, LETTERS, type KeyGroup } from './keys';
+import { ARROWS, keyHelp, LETTERS, type KeyGroup } from './keys';
 
 const ARROW_ICONS: Record<string, IconName> = {
   left: 'arrowLeft',
@@ -23,9 +25,6 @@ export const keycaps = (keys: readonly string[]): HTMLElement =>
 const cluster = (keys: readonly string[]): HTMLElement =>
   el('span', { class: 'cluster' }, ...keys.map(keycap));
 
-export const letterCluster = (): HTMLElement => cluster(LETTERS);
-export const arrowCluster = (): HTMLElement => cluster(ARROWS);
-
 const section = (group: KeyGroup, ...before: HTMLElement[]): HTMLElement =>
   el(
     'section',
@@ -41,20 +40,35 @@ const section = (group: KeyGroup, ...before: HTMLElement[]): HTMLElement =>
     ),
   );
 
-/** Every key, for the home screen and the pause menu. */
-export const keyOverview = (): HTMLElement =>
-  el(
+/** Every key that works, for the home screen and the pause menu. */
+export function keyOverview(robot: RobotDefinition, level: AssistLevel): HTMLElement {
+  const { drive, grip, arm, match } = keyHelp(robot, level);
+  const clusters = el(
+    'p',
+    { class: 'drive-keys' },
+    cluster(LETTERS),
+    el('span', {}, 'or'),
+    cluster(ARROWS),
+  );
+  return el(
     'div',
     { class: 'key-overview' },
-    el(
-      'div',
-      {},
-      section(
-        KEY_GROUPS.drive,
-        el('p', { class: 'drive-keys' }, letterCluster(), el('span', {}, 'or'), arrowCluster()),
-      ),
-      section(KEY_GROUPS.claw),
-      section(KEY_GROUPS.match),
-    ),
-    el('div', {}, section(KEY_GROUPS.ready), section(KEY_GROUPS.hand)),
+    el('div', {}, section(drive, clusters), section(grip), section(match)),
+    el('div', {}, ...arm.map((group) => section(group))),
   );
+}
+
+/** The few words that fit into the match display. */
+export function matchKeys(robot: RobotDefinition, level: AssistLevel): HTMLElement[] {
+  const { drive, grip, arm, match } = keyHelp(robot, level);
+  // Whoever sees the ring for the first time finds here what it means.
+  const ring = el('div', {}, el('dt', {}, icon('ring')), el('dd', {}, 'Here the hand comes down'));
+  return [
+    ...(level === 'hard' ? [] : [ring]),
+    el('div', {}, el('dt', {}, keycaps(LETTERS)), el('dd', {}, 'Drive')),
+    ...[drive, grip, ...arm, match]
+      .flatMap((group) => group.lines)
+      .filter((line) => line.brief)
+      .map(({ keys, brief }) => el('div', {}, el('dt', {}, keycaps(keys)), el('dd', {}, brief))),
+  ];
+}

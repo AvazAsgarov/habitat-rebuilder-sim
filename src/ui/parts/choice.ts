@@ -14,7 +14,8 @@ export interface ChoiceOptions<T extends string | number> {
   readonly options: readonly {
     readonly value: T;
     readonly label: string;
-    readonly note?: string;
+    /** Explains the chosen answer; a function where the words can change. */
+    readonly note?: string | (() => string);
   }[];
   onChoose(value: T): void;
 }
@@ -22,7 +23,8 @@ export interface ChoiceOptions<T extends string | number> {
 export function choice<T extends string | number>(options: ChoiceOptions<T>): Choice<T> {
   const note = el('p', { class: 'choice-note' });
   const explain = (value: T): void => {
-    note.textContent = options.options.find((option) => option.value === value)?.note ?? '';
+    const words = options.options.find((option) => option.value === value)?.note ?? '';
+    note.textContent = typeof words === 'string' ? words : words();
   };
   const inputs = options.options.map((option) => {
     const input = el('input', { type: 'radio', name: options.name, value: option.value });
