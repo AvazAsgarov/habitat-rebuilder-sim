@@ -198,7 +198,7 @@ test('a match that was stopped has no winner and does not count', async ({ page 
   await expect(title(end)).toHaveText('Stopped after 0:13');
   await expect(end).not.toContainText(/win(s|ner\b)? by|New best|What decided it/);
   await expect(end.locator('.winner')).toHaveCount(0);
-  await expect(end.getByRole('button')).toHaveText(['Play again', 'Home']);
+  await expect(end.getByRole('button')).toHaveText(['Play again', 'All points', 'Home']);
   await end.getByRole('button', { name: 'Home' }).click();
   await expect(page.getByText(/^Won \d/)).toHaveCount(0);
 });
