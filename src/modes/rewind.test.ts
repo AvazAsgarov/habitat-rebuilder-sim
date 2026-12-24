@@ -178,7 +178,8 @@ describe.each(ROBOTS.map(({ id }) => id))('%s', (robotId) => {
     play(PLAY_STEPS, 'after the last press');
     // The robots are switched off now. Going back switches them on again.
     session.finish();
-    for (let settling = 0; settling < 12; settling++) session.step();
+    // One step before the last one, or the result would be out.
+    for (let left = digests.length - PLAY_STEPS - 1; left > 0; left--) session.step();
     goBack(i);
     play(PLAY_STEPS, 'after going back from the end');
     session.finish();
