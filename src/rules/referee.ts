@@ -1,5 +1,6 @@
 import type { WorldState } from '../sim/types';
 import type { Team } from '../spec/field';
+import type { RuleId } from '../spec/rules';
 import { judgeFinalState } from './final-state';
 import { heldBy } from './hands';
 import { looseOn } from './places';
@@ -14,6 +15,7 @@ export class Referee {
     red: watchRobot(),
   };
   private readonly played: Record<Team, number> = { blue: 0, red: 0 };
+  private readonly counts: Record<Team, Partial<Record<RuleId, number>>> = { blue: {}, red: {} };
   private latest: StateView | null = null;
 
   constructor(private readonly options: RefereeOptions) {}
@@ -26,8 +28,11 @@ export class Referee {
       for (const watch of this.watchers[robot.team]) {
         const event = watch(view, robot);
         if (!event) continue;
-        this.played[event.team] += event.points;
-        events.push(event);
+        const { team, rule, points } = event;
+        const count = (this.counts[team][rule] ?? 0) + 1;
+        this.counts[team][rule] = count;
+        this.played[team] += points;
+        events.push({ ...event, count });
       }
     }
     return events;

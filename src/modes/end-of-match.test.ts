@@ -1,6 +1,7 @@
 /** The last moment of a match with real physics: a robot that is switched off changes nothing. */
 import { describe, expect, test } from 'vitest';
 import type { Action } from '../control/types';
+import { ROBOTS } from '../robots';
 import { createWorld } from '../sim';
 import { standing } from '../sim/testing';
 import type { PieceStart, World } from '../sim/types';
@@ -12,21 +13,24 @@ const NORTH = Math.PI / 2;
 /** From the robot's middle to a block that lies ready for the claw. */
 const REACH = 0.302;
 
-async function start(x: number, z: number, pieces: readonly PieceStart[]) {
+async function start(
+  x: number,
+  z: number,
+  pieces: readonly PieceStart[],
+  robotId = 'class-bot-plus',
+) {
   let world!: World;
   const session = await Session.create(
     {
       modeId: 'free-practice',
-      robotId: 'class-bot-plus',
+      robotId,
       level: 'medium',
       treeValue: 140,
       team: 'blue',
       seed: 1,
     },
     async () => {
-      const robots = [
-        { team: 'blue', robotId: 'class-bot-plus', pose: { x, z, heading: NORTH } },
-      ] as const;
+      const robots = [{ team: 'blue', robotId, pose: { x, z, heading: NORTH } }] as const;
       world = await createWorld({ robots, pieces });
       return world;
     },
@@ -60,6 +64,15 @@ async function start(x: number, z: number, pieces: readonly PieceStart[]) {
 }
 
 describe('at the end of a match', () => {
+  test.each(ROBOTS)('$name lets the result come soon after it was switched off', async ({ id }) => {
+    const { run, session } = await start(-1, -0.6, [], id);
+    run(0.5, [], ['forward', 'left']);
+    session.finish();
+    run(1.5);
+    expect(session.update().status.phase).toBe('finished');
+    session.dispose();
+  });
+
   test('an arm on its way down stops, and the held block stays in the claw', async () => {
     const { run, pickUp, height, end, session } = await start(-1, -0.6, [
       standing('block', -1, -0.6 - REACH),

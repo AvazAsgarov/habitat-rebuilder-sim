@@ -4,7 +4,7 @@ import type { RobotDefinition } from '../robots/types';
 import { tiltAngle } from '../shared/math';
 import { CONTAINER, CONTAINER_SPOTS } from '../spec/field';
 import { BLOCK, CONE } from '../spec/pieces';
-import { Pilot, standing } from './testing';
+import { buildTree, Pilot, standing, treeAround } from './testing';
 import type { PieceStart, PieceState } from './types';
 import { PhysicsWorld } from './world';
 
@@ -12,35 +12,16 @@ const [X, , Z] = CONTAINER_SPOTS[1]!.position;
 const FLOOR = 'container:blue:1:floor';
 const HEIGHTS = [BLOCK.height / 2, BLOCK.height * 1.5, BLOCK.height * 2 + CONE.height / 2];
 
-/**
- * Lets a robot build one tree at x by its recipe. Its pieces are the first three. The cone waits on
- * the other side than the tree, or a turning robot would run over it.
- */
+/** Lets a robot build one tree at x by its recipe. Its pieces are the first three. */
 async function build(robot: RobotDefinition, x: number, others: PieceStart[] = []) {
-  const side = x > X ? -1 : 1;
   const world = await PhysicsWorld.create({
-    pieces: [
-      standing('block', X, Z + 0.49),
-      standing('block', X - side * 0.35, Z + 0.74),
-      standing('cone', X + side * 0.4, Z + 0.79),
-      ...others,
-    ],
+    pieces: [...treeAround([X, Z], x > X ? 'left' : 'right'), ...others],
     robots: [
       { team: 'blue', robotId: robot.id, pose: { x: X, z: Z + 0.94, heading: Math.PI / 2 } },
     ],
   });
   const pilot = new Pilot(world);
-  pilot.goTo('carry');
-  const waiting = { block: [0, 1], cone: [2] };
-  for (const step of robot.recipe) {
-    if (step.over === 'container') {
-      pilot.park([x, Z + 0.75]);
-      pilot.follow(step, [x, Z]);
-    } else {
-      const { position } = world.observe().pieces[waiting[step.over].shift()!]!;
-      pilot.follow(step, [position[0], position[2]]);
-    }
-  }
+  buildTree(pilot, robot, [x, Z]);
   pilot.wait(2);
   return world;
 }

@@ -119,7 +119,11 @@ The official text gives no numbers for most of this. These are ours, from `src/r
 | Turning | a robot's middle may swing sideways as if it turned about a point 15 cm away | the front axle, about which it turns, is 14 cm from the middle |
 | Way back after being pushed over the border | 2 s, and at most 5 cm deeper | enough to stop, turn the wheels round and leave |
 
-The simulator cannot judge intent, so it never disqualifies. After repeated hits it warns that a real referee might.
+The simulator cannot judge intent, so it never disqualifies. From a robot's second hit on, it warns that a real referee might.
+
+**When the score on screen changes.** The referee counts 20 times a second, and that number trembles: an opening claw still touches a block for a moment, or a fallen cone bounces against a tree. So a gain shows once it has lasted for a quarter of a second, and a loss after half a second. Everything that happens to one stack in that time is one change. A tree set down in one go shows as one +140, and a tree that falls over as one loss. Penalties during play show at once. At the end of a match nothing waits any longer, and the result is always the referee's own count.
+
+**What decided a match.** The result compares both teams cause by cause: trees, single blocks, and each penalty. The causes that helped the winner most come first.
 
 ## Modes
 
