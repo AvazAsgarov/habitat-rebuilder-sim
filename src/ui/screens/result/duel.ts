@@ -1,89 +1,110 @@
 /** The result of a match against a bot: who won, what decided it, and both bills side by side. */
 import type { Outcome } from '../../../modes';
 import type { MatchResult, OpponentResult } from '../../../modes/types';
+import { wasStopped } from '../../../progress';
+import { mightDisqualify } from '../../../rules';
 import type { TeamScore } from '../../../rules/types';
-import { TEAMS } from '../../../spec/field';
-import { sumOf, type BillLine } from '../../logic/bill';
-import { endingOf, headline, nextTry, otherLevel, sideBySide, whatDecided } from '../../logic/duel';
+import { TEAMS, type Team } from '../../../spec/field';
+import type { Bill } from '../../logic/bill';
+import { endingOf, headline, otherLevel, whatDecided } from '../../logic/duel';
 import { formatMoment, formatPoints } from '../../logic/format';
 import { withHelp } from '../../logic/names';
-import { hitWarning, reasonOf, type Side } from '../../logic/team-words';
 import { treesOf } from '../../logic/trees';
-import { compareWithBest } from '../../logic/verdict';
 import { el } from '../../parts/dom';
 import { SKILL_NAMES } from '../../parts/opponent-choice';
 import { createTreeRow } from '../../parts/tree-row';
 import type { AboutResult, UiData } from '../../types';
-import { advice, billOf, contestOf, countOf, pointsCell, savedNote } from './parts';
-import type { ResultPage } from './index';
+import { billTable } from './bill-table';
+import { SCORE_ID, TITLE_ID, type ResultPage } from './page';
+import { adviceSection, billOf, matchSeconds, nextStep, robotName, savedNote } from './parts';
+
+const NO_WINNER = {
+  title: 'No winner',
+  text: 'Only a whole match counts. Play until the clock says 0:00.',
+};
 
 export function duelResult(
   data: UiData,
   result: MatchResult,
   outcome: Outcome,
-  { best, saved }: AboutResult,
+  about: AboutResult,
 ): ResultPage {
   const opponent = result.opponent!;
-  const { team, score, treeValue } = result;
-  const own = billOf(score, result.log);
+  const { team, treeValue } = result;
+  const own = billOf(result.score, result.log);
   const bot = billOf(opponent.score, opponent.log);
+  const stopped = wasStopped(result);
+  const title = stopped ? `Stopped ${formatMoment(result.seconds, null)}` : headline(outcome, team);
   const ending = endingOf(outcome, team);
-  const contest = contestOf(data, result);
-  const seconds = data.modes.find(({ id }) => id === result.modeId)?.seconds ?? null;
-  const botRobot = data.robots.find(({ id }) => id === opponent.robotId)?.name ?? opponent.robotId;
-  const skill = otherLevel(opponent.skill, ending, outcome.margin, treeValue);
+  const skill = stopped ? null : otherLevel(opponent.skill, ending, outcome.margin, treeValue);
 
   return {
     story: [
-      el('h1', {}, headline(outcome, team)),
+      el('h1', { id: TITLE_ID }, title),
+      ownWarning(own),
       el(
         'p',
         { class: 'played-with' },
-        el('strong', {}, contest.robot),
-        ` ${withHelp(result.level)} against the ${SKILL_NAMES[opponent.skill]} bot with `,
-        el('strong', {}, botRobot),
+        el('strong', {}, robotName(data, result.robotId)),
+        ` ${withHelp(result.level)} against `,
+        el('strong', {}, robotName(data, opponent.robotId)),
         '.',
       ),
-      finalScores(result, opponent, outcome),
-      best && score.total > best.total
-        ? el('p', { class: 'compare is-best' }, compareWithBest(score.total, best, contest))
-        : null,
-      savedNote(saved),
-      el(
-        'section',
-        { class: 'decided' },
-        el('h2', {}, 'What decided it'),
-        el('p', {}, whatDecided(outcome, team)),
-      ),
-      advice(nextTry(own, ending, outcome.margin, treeValue)),
+      finalScores(result, opponent, stopped ? null : outcome.winner),
+      ...(stopped ? [adviceSection(NO_WINNER)] : whyAndNext(data, result, outcome, own, about)),
+      savedNote(about.saved),
     ].filter((item) => item !== null),
-    bill: [
-      el(
-        'div',
-        { class: 'duel-bill' },
-        el('p', { class: 'duel-heads' }, el('span', {}), el('b', {}, 'You'), el('b', {}, 'Bot')),
-        part('Points', own.earned, bot.earned, null),
-        part('Penalties at the end', own.end, bot.end, () => null),
-        part('Penalties during the match', own.play, bot.play, ({ times }) =>
-          times.map((time) => formatMoment(time, seconds)).join(', '),
-        ),
-        el(
-          'p',
-          { class: 'sum' },
-          el('span', {}, 'Total'),
-          el('strong', {}, formatPoints(own.total)),
-          el('strong', {}, formatPoints(bot.total)),
-        ),
-      ),
-    ],
+    bill: billTable([own, bot], matchSeconds(data, result)),
     ...(skill && {
       other: { label: `Play ${SKILL_NAMES[skill]}`, change: { botSkill: skill } },
     }),
   };
 }
 
+/** Said right below the headline: it may matter more than the points. */
+function ownWarning({ play }: Bill): HTMLElement | null {
+  const hits = play.find(({ rule, count }) => mightDisqualify({ rule: rule.id, count }));
+  if (!hits) return null;
+  const text = `${hits.count} hits: a real referee might disqualify you.`;
+  return el('p', { class: 'result-warning' }, text);
+}
+
+/** What a whole match teaches: whether it was a record, what decided it, and what to try next. */
+function whyAndNext(
+  data: UiData,
+  result: MatchResult,
+  outcome: Outcome,
+  own: Bill,
+  { best }: AboutResult,
+): (HTMLElement | null)[] {
+  const { total } = result.score;
+  const lines = whatDecided(outcome, result, result.opponent!);
+  return [
+    best && total > best.total
+      ? el(
+          'p',
+          { class: 'compare is-best' },
+          `New best! The old one was ${formatPoints(best.total)}.`,
+        )
+      : null,
+    lines.length === 0
+      ? null
+      : el(
+          'section',
+          { class: 'decided' },
+          el('h2', {}, 'What decided it'),
+          ...lines.map((line) => el('p', {}, line)),
+        ),
+    nextStep(data, result, own),
+  ];
+}
+
 /** Both scores where they hung during the match: blue on the left, red on the right. */
-function finalScores(result: MatchResult, opponent: OpponentResult, { winner }: Outcome) {
+function finalScores(
+  result: MatchResult,
+  opponent: OpponentResult,
+  winner: Team | null,
+): HTMLElement {
   const plate = (score: TeamScore): HTMLElement => {
     const trees = createTreeRow();
     trees.show(treesOf(score));
@@ -100,59 +121,7 @@ function finalScores(result: MatchResult, opponent: OpponentResult, { winner }: 
   const scores = [result.score, opponent.score];
   return el(
     'div',
-    { class: 'finals' },
+    { id: SCORE_ID, class: 'finals' },
     ...TEAMS.map((team) => plate(scores.find((score) => score.team === team)!)),
-  );
-}
-
-/** One part of both bills. `when` belongs to penalties: it says when they happened. */
-function part(
-  title: string,
-  own: readonly BillLine[],
-  bot: readonly BillLine[],
-  when: ((line: BillLine) => string | null) | null,
-): HTMLElement {
-  const rows = sideBySide(own, bot);
-  return el(
-    'section',
-    { class: 'bill-part' },
-    el('h2', {}, el('span', {}, title), pointsCell(sumOf(own)), pointsCell(sumOf(bot))),
-    rows.length === 0 ? el('p', { class: 'none' }, 'None on either side.') : null,
-    ...rows.map((row) =>
-      el(
-        'div',
-        { class: 'bill-line' },
-        el('strong', {}, (row.own ?? row.bot)!.rule.title),
-        cell(row.own),
-        cell(row.bot),
-        when && row.own ? reason('you', row.own, when(row.own)) : null,
-        when && row.bot ? reason('bot', row.bot, when(row.bot)) : null,
-      ),
-    ),
-  );
-}
-
-const cell = (line: BillLine | null): HTMLElement =>
-  line === null
-    ? el('span', { class: 'bill-sum is-none' }, '0')
-    : el(
-        'span',
-        { class: 'bill-cell' },
-        el('span', { class: 'bill-count' }, countOf(line)),
-        pointsCell(line.sum),
-      );
-
-/** Why it cost points. The player also gets a tip; the bot has to find out by itself. */
-function reason(side: Side, { rule, count }: BillLine, when: string | null): HTMLElement {
-  const words = [
-    reasonOf(rule.id, side),
-    side === 'you' ? rule.tip : null,
-    hitWarning(rule.id, count, side),
-  ];
-  return el(
-    'p',
-    {},
-    el('b', {}, `${side === 'you' ? 'You' : 'Bot'}${when ? `, ${when}` : ''}. `),
-    words.filter((text) => text !== null).join(' '),
   );
 }

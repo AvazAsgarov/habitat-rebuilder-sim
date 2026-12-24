@@ -8,7 +8,7 @@ import { el, svg } from './dom';
 const FOOT = 12;
 const percent = (inch: number): string => `${((inch / FIELD_SIZE_IN) * 100).toFixed(2)}%`;
 
-function edge(): HTMLElement {
+export function fieldEdge(): HTMLElement {
   const { blueTape, bumper, nursery } = PLAN;
   const strip = (name: string, area: { readonly y0: number; readonly y1: number }): HTMLElement =>
     el('i', {
@@ -37,7 +37,7 @@ function edge(): HTMLElement {
 }
 
 export const sheet = (name: string, ...content: readonly (HTMLElement | null)[]): HTMLElement =>
-  el('div', { class: `sheet sheet-${name}` }, ...content, edge());
+  el('div', { class: `sheet sheet-${name}` }, ...content, fieldEdge());
 
 /** The one main action of a screen: a piece of the bumper, black rubber with the yellow lid on top. */
 export function mainButton(label: string | HTMLElement, type: 'button' | 'submit' = 'button') {

@@ -62,6 +62,6 @@ describe.each(['blue', 'red'] as const)('the start for %s', (team) => {
     expect(containerAt(...best)).toBe(container);
     expect(containerAt(before[0]!.position[0], before[0]!.position[2])).toBe(container);
     expect(Math.sign(best[0] - before[0]!.position[0])).toBe(freeEnd);
-    expect(looseOn(new StateView(state), team).length).toBeLessThanOrEqual(MAX_LOOSE);
+    expect(looseOn(new StateView(state), team, []).length).toBeLessThanOrEqual(MAX_LOOSE);
   });
 });

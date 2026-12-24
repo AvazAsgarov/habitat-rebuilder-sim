@@ -1,117 +1,259 @@
-/** What two robots do to each other when they meet, and whose drive does the work. */
+/** What two robots do to each other when they meet: who started it, and who moves whom. */
 import { rotate, type Vec2, type Vec3 } from '../../shared/math';
 import type { RobotState } from '../../sim/types';
-import { FULL_SPEED, FULL_TURN, ROLLS_ON, SPEEDS_UP, TURNS_ABOUT } from '../limits';
+import { otherTeam, TEAMS, type Team } from '../../spec/field';
+import {
+  CLAW_CLOSES,
+  FREE_TO_LEAVE,
+  FULL_SPEED,
+  FULL_TURN,
+  HIT_EQUAL_SHARE,
+  HIT_LOOK_BACK,
+  HIT_PAUSE,
+  HIT_SPEED,
+  LATELY,
+  PUSH_DISTANCE,
+  ROLLS_ON,
+  TURNS_ABOUT,
+} from '../limits';
 import type { StateView } from '../state-view';
+import { NO_GIFTS, noteGifts, type Gifts } from './gifts';
 
-export const opponentOf = (view: StateView, robot: RobotState): RobotState | undefined =>
-  view.state.robots.find((candidate) => candidate.team !== robot.team);
+/** A way along x and z in metres, and a turn to the left in radians. */
+type Way = Vec3;
+
+interface Party {
+  /** Match seconds of the last order to its wheels. */
+  ordered: number | null;
+  /** Its way in the last second, older parts fading out, and the way that its orders explain. */
+  way: Way;
+  own: Way;
+  gripClosed: boolean;
+  closedAt: number | null;
+  /** How far it has moved the other one in this encounter, along x and z. */
+  pushed: Vec2;
+  /** Since when it has run into the other one, or pushed it away. Counts once in an encounter. */
+  guiltySince: number | null;
+  gifts: Gifts;
+}
+
+type Motion = Pick<RobotState, 'position' | 'velocity' | 'yawRate'>;
 
 /**
- * What a robot's own drive can make it do at this moment: its possible speed each way, as a share of
- * full speed. A short tap on the key gives little, and it fades while the robot rolls to a stop.
+ * Two robots meet with the first touch, and it is over when they were apart for a second. Whoever
+ * started it answers for what follows; the other one may push itself free.
  */
-export interface Effort {
-  ahead: number;
-  back: number;
-  left: number;
-  right: number;
-  /** Match seconds of the last look, and of the last order to drive. */
-  seen: number | null;
-  ordered: number | null;
+export interface Encounter {
+  /** Match seconds of the last look; before the first one, null. */
+  time: number | null;
+  robotsTouch: boolean;
+  /** When the two last touched, directly or through a piece between them. */
+  touchedAt: number | null;
+  /** Empty as long as nobody can be named, for example when both were put down side by side. */
+  starters: readonly Team[];
+  /** The moments just before now, with the part of the movement that each robot made by itself. */
+  before: readonly { readonly time: number; readonly robots: Record<Team, Motion> }[];
+  readonly parties: Record<Team, Party>;
 }
 
-export const noEffort = (): Effort => ({
-  ahead: 0,
-  back: 0,
-  left: 0,
-  right: 0,
-  seen: null,
+const newParty = (): Party => ({
   ordered: null,
+  way: [0, 0, 0],
+  own: [0, 0, 0],
+  gripClosed: false,
+  closedAt: null,
+  pushed: [0, 0],
+  guiltySince: null,
+  gifts: NO_GIFTS,
 });
 
-export const drivesNow = ({ drive }: RobotState): boolean =>
-  drive.forward !== 0 || drive.turn !== 0;
+export const noEncounter = (): Encounter => ({
+  time: null,
+  robotsTouch: false,
+  touchedAt: null,
+  starters: [],
+  before: [],
+  parties: { blue: newParty(), red: newParty() },
+});
 
-export function noteDrive(effort: Effort, robot: RobotState, time: number): void {
-  const { forward, turn } = robot.drive;
-  // Seen for the first time, a robot may already be at the speed it asks for.
-  const step = effort.seen === null ? Infinity : time - effort.seen;
-  const follow = (now: number, order: number): number =>
-    order > now
-      ? Math.min(order, now + step / SPEEDS_UP)
-      : Math.max(order, 0, now - step / ROLLS_ON);
-  effort.ahead = follow(effort.ahead, forward);
-  effort.back = follow(effort.back, -forward);
-  effort.left = follow(effort.left, turn);
-  effort.right = follow(effort.right, -turn);
-  effort.seen = time;
-  if (drivesNow(robot)) effort.ordered = time;
+const since = (now: number | null, then: number | null): number =>
+  now === null || then === null ? Infinity : now - then;
+
+/** Its wheels do nothing, and it does not roll any more either. */
+export const isIdle = ({ time, parties }: Encounter, team: Team): boolean =>
+  since(time, parties[team].ordered) >= ROLLS_ON;
+
+/** The other robot touches this one, or did so just now. */
+export const isTouched = ({ time, touchedAt }: Encounter): boolean =>
+  since(time, touchedAt) < ROLLS_ON;
+
+/**
+ * The robot moves by itself. While the two touch, its own orders have to explain most of its way in
+ * the last second. Not at each moment: a driver who hammers on the keys while the other one pushes
+ * goes nowhere by himself, and a robot rolls on without orders.
+ */
+export const drives = (encounter: Encounter, team: Team): boolean =>
+  doesItself(encounter, team, 0, 2);
+const turns = (encounter: Encounter, team: Team): boolean => doesItself(encounter, team, 2, 3);
+
+function doesItself(encounter: Encounter, team: Team, from: number, to: number): boolean {
+  if (isIdle(encounter, team)) return false;
+  if (!isTouched(encounter)) return true;
+  const { way, own } = encounter.parties[team];
+  let more = 0;
+  for (let i = from; i < to; i++) more += (own[i]! - way[i]! / 2) * way[i]!;
+  return more >= 0;
 }
 
-export type Motion = Pick<RobotState, 'position' | 'velocity' | 'yawRate'>;
+/**
+ * The other robot is the only one to blame and drives on. In doubt it brings this one wherever the
+ * two go now, even if this one's driver happens to press the same way.
+ */
+export const isShoved = (encounter: Encounter, team: Team): boolean =>
+  isTouched(encounter) &&
+  encounter.parties[team].guiltySince === null &&
+  encounter.parties[otherTeam(team)].guiltySince !== null &&
+  drives(encounter, otherTeam(team));
 
-/** Not more than `most`, in the direction that `value` has. */
-const limited = (value: number, most: number): number =>
-  Math.sign(value) * Math.min(Math.abs(value), most);
+/** Shows the encounter the next state, before any rule asks about it. */
+export function follow(encounter: Encounter, view: StateView): void {
+  const { state } = view;
+  const { parties } = encounter;
+  // A referee may also come in the middle of a match.
+  const step = state.time - (encounter.time ?? state.time);
+  encounter.time = state.time;
+  for (const robot of state.robots) {
+    noteDrive(encounter, robot, step);
+    const party = parties[robot.team];
+    party.gifts = noteGifts(party.gifts, view, robot.team, isIdle(encounter, robot.team));
+  }
+  if (state.robots.length < 2) return;
 
-/** The part of a robot's motion that its own drive explains. */
-export function ownMotion(
-  { position, rotation, velocity, yawRate }: RobotState,
-  effort: Effort,
-): Motion {
-  const [aheadX, , aheadZ] = rotate(rotation, [1, 0, 0]);
-  const yaw = limited(yawRate, (yawRate > 0 ? effort.left : effort.right) * FULL_TURN);
-  const ahead = velocity[0] * aheadX + velocity[2] * aheadZ;
-  const forward = limited(ahead, (ahead > 0 ? effort.ahead : effort.back) * FULL_SPEED);
-  const [x, z] = [velocity[0] - forward * aheadX, velocity[2] - forward * aheadZ];
-  // A robot turns about its front axle and slides a little, so its middle swings round.
-  const swing = Math.min(1, (Math.abs(yaw) * TURNS_ABOUT) / (Math.hypot(x, z) || 1));
+  const apart = since(state.time, encounter.touchedAt);
+  if (apart >= FREE_TO_LEAVE) encounter.starters = [];
+  if (apart >= HIT_PAUSE) for (const team of TEAMS) Object.assign(parties[team], OVER);
+  if (areLinked(view)) encounter.touchedAt = state.time;
+
+  if (view.robotsTouch && !encounter.robotsTouch) judgeTouch(encounter, view);
+  encounter.robotsTouch = view.robotsTouch;
+  for (const team of TEAMS) {
+    if (view.reaching.has(team) && since(state.time, parties[team].closedAt) < CLAW_CLOSES) {
+      encounter.starters = [team];
+    }
+  }
+  if (encounter.touchedAt === state.time) {
+    for (const robot of state.robots) notePush(encounter, robot, step);
+  }
+  encounter.before = [
+    ...encounter.before.filter(({ time }) => state.time - time < HIT_LOOK_BACK),
+    {
+      time: state.time,
+      robots: { blue: byItself(encounter, view, 'blue'), red: byItself(encounter, view, 'red') },
+    },
+  ];
+}
+
+const OVER = { pushed: [0, 0], guiltySince: null } as const;
+
+const areLinked = ({ robotsTouch, onRobot }: StateView): boolean =>
+  robotsTouch || [...onRobot.blue].some((id) => onRobot.red.has(id));
+
+function noteDrive(encounter: Encounter, robot: RobotState, step: number): void {
+  const party = encounter.parties[robot.team];
+  const { drive, yawRate, gripClosed } = robot;
+  if (drive.forward !== 0 || drive.turn !== 0) party.ordered = encounter.time;
+  if (gripClosed && !party.gripClosed) party.closedAt = encounter.time;
+  party.gripClosed = gripClosed;
+
+  const [x, , z] = rotate(robot.rotation, [1, 0, 0]);
+  const forward = explained(
+    drive.forward * FULL_SPEED,
+    robot.velocity[0] * x + robot.velocity[2] * z,
+  );
+  const turn = explained(drive.turn * FULL_TURN, yawRate);
+  const fade = Math.max(0, 1 - step / LATELY);
+  const add = (sum: Way, way: Way): Way => [
+    sum[0] * fade + way[0] * step,
+    sum[1] * fade + way[1] * step,
+    sum[2] * fade + way[2] * step,
+  ];
+  party.own = add(party.own, [forward * x, forward * z, turn]);
+  party.way = add(party.way, [...travel(encounter, robot), yawRate]);
+}
+
+/**
+ * The speed that an order explains. It may be twice the real one: a robot rolls on after an order at
+ * least as far as it came during it. An order against the movement counts in full.
+ */
+const explained = (order: number, speed: number): number =>
+  order * speed > 0 ? Math.sign(order) * Math.min(Math.abs(order), 2 * Math.abs(speed)) : order;
+
+/** How fast a robot moves along x and z. One that turns by itself swings round its front axle. */
+function travel(encounter: Encounter, { team, rotation, velocity, yawRate }: RobotState): Vec2 {
+  const swing = turns(encounter, team) ? yawRate * TURNS_ABOUT : 0;
+  const [x, , z] = rotate(rotation, [1, 0, 0]);
+  return [velocity[0] + swing * z, velocity[2] - swing * x];
+}
+
+/** Adds what the other robot does to this one. */
+function notePush(encounter: Encounter, robot: RobotState, step: number): void {
+  const { starters, parties } = encounter;
+  const pusher = otherTeam(robot.team);
+  if (isIdle(encounter, pusher) || drives(encounter, robot.team)) return;
+  if (starters.length > 0 && !starters.includes(pusher)) return;
+  const { pushed } = parties[pusher];
+  const [x, z] = travel(encounter, robot);
+  parties[pusher].pushed = [pushed[0] + x * step, pushed[1] + z * step];
+  if (Math.hypot(...parties[pusher].pushed) <= PUSH_DISTANCE) return;
+  parties[pusher].guiltySince ??= encounter.time;
+  if (starters.length === 0) encounter.starters = [pusher];
+}
+
+const robotOf = ({ state }: StateView, team: Team): RobotState =>
+  state.robots.find((robot) => robot.team === team)!;
+
+/** Nobody counts for the speed that something else gave it. */
+function byItself(encounter: Encounter, view: StateView, team: Team): Motion {
+  const { position, velocity, yawRate } = robotOf(view, team);
   return {
     position,
-    velocity: [forward * aheadX + swing * x, 0, forward * aheadZ + swing * z],
-    yawRate: yaw,
+    velocity: drives(encounter, team) ? velocity : [0, 0, 0],
+    yawRate: turns(encounter, team) ? yawRate : 0,
   };
 }
 
-const NOT_MOVED: Vec2 = [0, 0];
+const STILL: Record<Team, number> = { blue: 0, red: 0 };
 
-/**
- * The part of a robot's speed that its own drive does not explain, along x and z in m/s. It is zero
- * unless it is the larger part: the robot is parked and moves, or moves against its drive.
- */
-export function strayMotion(robot: RobotState, effort: Effort): Vec2 {
-  const [ownX, , ownZ] = ownMotion(robot, effort).velocity;
-  const [x, z] = [robot.velocity[0] - ownX, robot.velocity[2] - ownZ];
-  return Math.hypot(x, z) > Math.hypot(ownX, ownZ) ? [x, z] : NOT_MOVED;
+/** Names who brought the speed into this touch, and judges whether it was a hit. */
+function judgeTouch(encounter: Encounter, view: StateView): void {
+  const { blue, red } = encounter.before
+    .map(({ robots }) => closing(view, robots))
+    .reduce((best, next) => (next.blue + next.red > best.blue + best.red ? next : best), STILL);
+  const brought = { blue, red };
+  const fast = TEAMS.filter(
+    (team) => brought[team] > 0 && brought[team] >= HIT_EQUAL_SHARE * brought[otherTeam(team)],
+  );
+  if (encounter.starters.length === 0) encounter.starters = fast;
+  if (blue + red <= HIT_SPEED) return;
+  for (const team of fast) {
+    if (encounter.starters.includes(team)) encounter.parties[team].guiltySince ??= encounter.time;
+  }
 }
-
-/**
- * The speed at which the other robot moves this one: the two touch, and the other one's drive works
- * or has worked just now.
- */
-export const movedBy = (
-  view: StateView,
-  theirs: Effort,
-  robot: RobotState,
-  effort: Effort,
-): Vec2 =>
-  view.robotsTouch && theirs.ordered !== null && view.state.time - theirs.ordered < ROLLS_ON
-    ? strayMotion(robot, effort)
-    : NOT_MOVED;
 
 const flat = ([x, , z]: Vec3): Vec2 => [x, z];
 const distance = (a: Vec2, b: Vec2): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 /** The claw that touches, or else the corner of a drivetrain that is nearest to the other robot. */
-function meetingPoint(view: StateView, robot: RobotState, other: RobotState): Vec2 {
-  if (view.reaching.has(robot.team)) return flat(robot.toolPoint);
-  if (view.reaching.has(other.team)) return flat(other.toolPoint);
-  const [here, there] = [flat(robot.position), flat(other.position)];
-  const nearest = (corners: readonly Vec2[], to: Vec2): Vec2 =>
-    corners.reduce((best, next) => (distance(next, to) < distance(best, to) ? next : best));
-  const [own, theirs] = [nearest(robot.footprint, there), nearest(other.footprint, here)];
-  return distance(own, there) < distance(theirs, here) ? own : theirs;
+function meetingPoint({ state, reaching }: StateView): Vec2 {
+  const claw = state.robots.find(({ team }) => reaching.has(team));
+  if (claw) return flat(claw.toolPoint);
+  const [one, other] = [state.robots[0]!, state.robots[1]!];
+  const near = (robot: RobotState, to: RobotState): [Vec2, number] =>
+    robot.footprint
+      .map((corner): [Vec2, number] => [corner, distance(corner, flat(to.position))])
+      .reduce((best, next) => (next[1] < best[1] ? next : best));
+  const [a, b] = [near(one, other), near(other, one)];
+  return a[1] < b[1] ? a[0] : b[0];
 }
 
 /**
@@ -119,20 +261,14 @@ function meetingPoint(view: StateView, robot: RobotState, other: RobotState): Ve
  * share; negative means away. Driving and turning both count, so a claw that swings round has speed
  * although the middle of its robot stands still.
  */
-export function closing(
-  view: StateView,
-  robot: RobotState,
-  other: RobotState,
-  ownMotion: Motion,
-  theirMotion: Motion,
-): { own: number; theirs: number } {
-  const at = meetingPoint(view, robot, other);
-  const x = other.position[0] - robot.position[0];
-  const z = other.position[2] - robot.position[2];
-  const between = Math.hypot(x, z) || 1;
-  const along = ({ position, velocity, yawRate }: Motion): number =>
-    ((velocity[0] + yawRate * (at[1] - position[2])) * x +
-      (velocity[2] - yawRate * (at[0] - position[0])) * z) /
+function closing(view: StateView, robots: Record<Team, Motion>): Record<Team, number> {
+  const at = meetingPoint(view);
+  const blue = flat(robotOf(view, 'blue').position);
+  const red = flat(robotOf(view, 'red').position);
+  const between = distance(blue, red) || 1;
+  const towardsRed = ({ position, velocity, yawRate }: Motion): number =>
+    ((velocity[0] + yawRate * (at[1] - position[2])) * (red[0] - blue[0]) +
+      (velocity[2] - yawRate * (at[0] - position[0])) * (red[1] - blue[1])) /
     between;
-  return { own: along(ownMotion), theirs: -along(theirMotion) };
+  return { blue: towardsRed(robots.blue), red: -towardsRed(robots.red) };
 }

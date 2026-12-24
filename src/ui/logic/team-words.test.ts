@@ -1,15 +1,9 @@
 import { expect, test } from 'vitest';
-import { RULES, type RuleId } from '../../spec/rules';
-import { hitWarning, reasonOf } from './team-words';
+import { hitWarning, lossTitle } from './team-words';
 
-const PENALTIES = (Object.keys(RULES) as RuleId[]).filter((id) => RULES[id].points < 0);
-
-test.each(PENALTIES)('%s has own words for the bot', (rule) => {
-  expect(reasonOf(rule, 'you')).toBe(RULES[rule].reason);
-  const words = reasonOf(rule, 'bot');
-  expect(words).not.toBe(RULES[rule].reason);
-  // The bot is not "you": only its victim may be.
-  expect(words.replace(/your (side|robot)/, '')).not.toMatch(/\byour?\b/i);
+test('a tree that falls has words, and a loose piece has its counter instead', () => {
+  expect(lossTitle('S-TREE')).toBe('Your tree fell');
+  expect(lossTitle('P-LOOSE')).toBeNull();
 });
 
 test('the warning about disqualification starts with the second hit, for either robot', () => {

@@ -12,6 +12,8 @@ const RAMP = 0.2;
 /** How fast the control loops correct an error, in rad/s. */
 const MOTOR_QUICKNESS = 25;
 const SERVO_QUICKNESS = 40;
+/** The same for a bar that is linked to another joint. */
+const LINK_QUICKNESS = 40;
 
 export interface Reading {
   readonly position: number;
@@ -108,10 +110,14 @@ export class ArmJoint {
       power = Math.min(gentlest, 1);
       state.sum = Math.max(sum, state.sum);
     }
-    return {
-      order: motorOrder(motor, power, now.speed),
-      current: batteryCurrent(motor, power, now.speed),
-    };
+    const order = motorOrder(motor, power, now.speed);
+    if (joint.drive.type === 'link') {
+      // Bars this light overshoot in every step when they are driven like a motor. A link knows the
+      // speed that it needs; only its force grows with the error, so that it gives way to a shock.
+      const speed = target.speed + LINK_QUICKNESS * (target.position - real.position);
+      return { order: { ...order, speed: clamp(speed, -joint.speed, joint.speed) }, current: 0 };
+    }
+    return { order, current: batteryCurrent(motor, power, now.speed) };
   }
 
   /** The engine counts angles from -pi to pi; a roller turns on and on. */
@@ -121,10 +127,7 @@ export class ArmJoint {
   }
 }
 
-/**
- * A hobby servo is a small motor with its own loop inside. Its current is not in the kit data. A bar
- * that follows another joint works the same way, only stronger.
- */
+/** A hobby servo is a small motor with its own loop inside. Its current is not in the kit data. */
 function motorOf({ drive, speed }: Joint): MotorSpec {
   if (drive.type === 'motor') return drive.motor;
   return { freeSpeed: speed, stallTorque: drive.strength, stallCurrent: 0 };

@@ -82,8 +82,8 @@ export interface MatchReport {
   readonly foe: TeamScore;
   /** Penalties of both teams during play. */
   readonly log: readonly RuleEvent[];
-  /** Seconds of the longest time in which the bot hardly moved. */
-  readonly stood: number;
+  /** The longest time in which the bot hardly moved, in seconds, and when it began. */
+  readonly stood: { readonly seconds: number; readonly since: number };
   readonly rescues: number;
 }
 
@@ -107,7 +107,7 @@ export async function playAgainst(options: MatchOptions): Promise<MatchReport> {
   const other = rival && createBot({ ...rival, team: 'blue', seed: seed + 1000 });
   const log: RuleEvent[] = [];
   let rescues = 0;
-  let stood = 0;
+  let stood = { seconds: 0, since: 0 };
   let state = world.observe();
   let from = state;
   for (let i = 0; i < seconds * world.rate; i++) {
@@ -126,7 +126,8 @@ export async function playAgainst(options: MatchOptions): Promise<MatchReport> {
     state = world.observe();
     log.push(...referee.update(state));
     if (hasMoved(from.robots[0]!, state.robots[0]!)) from = state;
-    stood = Math.max(stood, state.time - from.time);
+    const seconds = state.time - from.time;
+    if (seconds > stood.seconds) stood = { seconds, since: from.time };
     watch?.(state, order, cost);
   }
   world.switchOff();

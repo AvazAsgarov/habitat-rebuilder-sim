@@ -2,7 +2,7 @@
 import { bestResult } from '../../../progress';
 import type { SavedResult, Settings } from '../../../progress/types';
 import { formatDate, formatPoints } from '../../logic/format';
-import { LEVEL_NAMES, withHelp } from '../../logic/names';
+import { LEVEL_NAMES } from '../../logic/names';
 import { duelLine } from '../../logic/record';
 import { el } from '../../parts/dom';
 import { SKILL_NAMES } from '../../parts/opponent-choice';
@@ -46,7 +46,7 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
   const empty = el(
     'p',
     { class: 'empty', tabindex: -1 },
-    'No results yet. Play a match, then end it or let the clock run out: your score appears here.',
+    'No results yet. Finish a match to see your score here.',
   );
   const remove = createRemove(() => {
     clear();
@@ -59,14 +59,11 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
     robots.find((robot) => robot.id === id)?.name ?? 'Retired robot';
 
   /** How a match against a bot ended, with the bot's robot when it was another one. */
-  function duel({ robotId, total, opponent }: SavedResult): HTMLElement | null {
+  function duel({ opponent, ...own }: SavedResult): HTMLElement | null {
     if (!opponent) return null;
-    const other = opponent.robotId === robotId ? '' : ` (${robotName(opponent.robotId)})`;
-    return el(
-      'span',
-      {},
-      duelLine(total, opponent.total, `${SKILL_NAMES[opponent.skill]}${other}`),
-    );
+    const other = opponent.robotId === own.robotId ? '' : ` (${robotName(opponent.robotId)})`;
+    const name = `${SKILL_NAMES[opponent.skill]}${other}`;
+    return el('span', {}, duelLine({ ...own, opponent }, name));
   }
 
   const matchRow = (result: SavedResult): HTMLElement =>
@@ -135,7 +132,7 @@ const scoreCell = (best: SavedResult | null): HTMLElement =>
         'td',
         {},
         el('strong', { class: 'total-cell' }, formatPoints(best.total)),
-        el('small', {}, withHelp(best.level)),
+        el('small', {}, LEVEL_NAMES[best.level]),
       )
     : el('td', { class: 'not-yet' }, 'Not yet');
 

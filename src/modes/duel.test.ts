@@ -190,7 +190,6 @@ test('each team pays for its own way over the middle line', async () => {
 });
 
 test('pieces that blue pushes out of the nursery count for the side they end up on', async () => {
-  // The cones are 2 cm ahead of the frame, so blue can still stop before the line.
   const [x, z] = toWorld(95, 105);
   const { run, until, charged, positions, moments } = await duel(
     at(78, 105, EAST),
@@ -198,8 +197,9 @@ test('pieces that blue pushes out of the nursery count for the side they end up 
     [-0.15, -0.05, 0.05, 0.15].map((side) => standing('cone', x, z + side)),
   );
   const [line] = toWorld(100.5, 0);
-  until(() => positions().every(([ahead]) => ahead > line + 0.001), { blue: ['forward', 'slow'] });
-  run(0.1, { blue: ['back', 'slow'] });
+  // Blue brakes 1 cm early: robot and cones still slide 2 cm, so only the cones get over the line.
+  until(() => positions().every(([ahead]) => ahead > line - 0.01), { blue: ['forward', 'slow'] });
+  run(0.25, { blue: ['back', 'slow'] });
   const { status } = run(1);
   expect(charged()).toEqual(['red P-FIELD']);
   expect(status.scores.blue!.total).toBe(0);

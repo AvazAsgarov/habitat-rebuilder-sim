@@ -1,171 +1,237 @@
 /** Shows what happens on the field at the place where it happens. */
-import { Color, Group, LinearSRGBColorSpace, Vector3, type PerspectiveCamera } from 'three';
+import { Group, Vector3, type PerspectiveCamera } from 'three';
 import type { Moment } from '../../modes/types';
 import { clamp, type Vec3 } from '../../shared/math';
 import type { Team } from '../../spec/field';
-import { TEAM_COLOR } from '../shade/palette';
-import { Labels, type Sign } from './labels';
+import { Labels, type Sign, type SignPainter } from './labels';
+import { chooseSide, inside, placeSign, type Box, type Room, type Side, type Wish } from './layout';
 import { Leaves } from './leaves';
-import { SIZE, stanceAt } from './motion';
-import { effectOf, EffectQueue, MOST_SHOWN, type EffectKind, type Running } from './plan';
+import { stanceAt } from './motion';
+import { effectOf, sizeOf, textOf } from './plan';
+import { MOST_SHOWN, Stories, type Story } from './stories';
 
 /** Height of the points as a share of the picture, and its limits in CSS pixels. */
-const TEXT = { share: 0.056, least: 23, most: 58 } as const;
+const TEXT = { share: 0.044, least: 19, most: 46 } as const;
 /** The opponent's effects are smaller and paler. */
-const OTHER = { size: 0.74, strength: 0.88 } as const;
+const OTHER = { size: 0.76, strength: 0.9 } as const;
 /** Metres between the place and the text beside it: room for the claw and the aim ring. */
 const BESIDE = 0.085;
-/** A border, a character and a card for the longest text, and one mark. */
-const SQUARES = MOST_SHOWN * 9 + 1;
+/** The boards of the match display cover this much at the top and, with the keys, at the bottom. */
+const BOARDS = { share: 0.185, most: 96 } as const;
+/** A banner of the match display hangs under the boards for a while: seconds and CSS pixels. */
+const BANNER = { lasts: 3.3, height: 32 } as const;
+const MARGIN = 8;
 /** Metres above the floor of the mark over the opponent, and its half height in CSS pixels. */
 const MARK = { up: 0.5, share: 0.017, least: 7, most: 18 } as const;
 /** Closer than this the red robot fills the picture and needs no mark. */
 const MARK_FROM = 1.1;
 const MARK_CLEAR = 1.5;
+/** Two robots that touch are at most so many metres apart, from middle to middle. */
+const TOUCHING = 0.8;
+/** After so many seconds without a picture, as in a hidden tab, everything on screen is old. */
+const LONG = 1;
+/** More trees than this are never finished in the same second. */
+const TREES = 2;
 
-/** Colours that are shown as they are, without the light of the hall. */
-const shown = (hex: number): Color => new Color().setHex(hex, LinearSRGBColorSpace);
-const WHITE = shown(0xffffff);
-const INK = shown(0x15191c);
-const CARD = shown(0xffc400);
-const TEXT_COLOR: Record<EffectKind, Color> = {
-  gain: WHITE,
-  tree: shown(0xdcff9e),
-  back: shown(0xe6eaec),
-  loss: shown(0xccd3d8),
-  penalty: INK,
-};
-const TEAM: Record<Team, Color> = { blue: shown(TEAM_COLOR.blue), red: shown(TEAM_COLOR.red) };
-const DULL: Record<Team, Color> = { blue: shown(0x1a3157), red: shown(0x571c1e) };
-
-/** A robot of the other team, and the place it stands at. */
-export interface Opponent {
+/** A robot and the place it stands at. */
+export interface Standing {
   readonly team: Team;
   readonly at: Vec3;
 }
 
+/** What a text keeps while it is on screen: its side, and how far others have pushed it. */
+interface Spot {
+  readonly side: Side;
+  readonly pushed: number;
+}
+
 export class Effects {
   readonly group = new Group();
-  private readonly queue = new EffectQueue();
-  private readonly labels = new Labels(SQUARES);
-  /** One for each team: both can finish a tree in the same second. */
-  private readonly leaves: Record<Team, Leaves> = { blue: new Leaves(), red: new Leaves() };
-  /** Which side of its place each text stands on, chosen when it begins. */
-  private readonly sides: number[] = Array.from({ length: MOST_SHOWN }, () => 1);
+  private readonly stories = new Stories();
+  private readonly spots = new WeakMap<Story, Spot>();
+  private readonly leaves = Array.from({ length: TREES }, () => new Leaves());
+  private player: Team = 'blue';
+  private paused = false;
+  /** Seconds for which a banner still hangs under the boards. */
+  private banner = 0;
   /** Pictures in which everything is drawn unseen, so that the first real effect costs nothing. */
   private rehearsal = 0;
 
-  constructor(private readonly calm: () => boolean) {
-    this.group.add(this.labels.mesh, this.leaves.blue.mesh, this.leaves.red.mesh);
+  constructor(
+    private readonly calm: () => boolean,
+    private readonly painter: SignPainter = new Labels(MOST_SHOWN),
+  ) {
+    this.group.add(painter.mesh, ...this.leaves.map(({ mesh }) => mesh));
   }
 
   /** Call with a new match. */
-  reset(): void {
-    this.queue.clear();
+  reset(player: Team): void {
+    this.player = player;
+    this.paused = false;
+    this.banner = 0;
+    this.stories.clear();
     this.rehearsal = 2;
   }
 
-  show(moments: readonly Moment[], player: Team): void {
-    this.queue.add(moments.flatMap((moment) => effectOf(moment, player) ?? []));
+  /** A match that stands still does not let its news run out. */
+  pause(paused: boolean): void {
+    this.paused = paused;
   }
 
-  /** Sizes are in CSS pixels. */
+  show(moments: readonly Moment[]): void {
+    // Whoever scores and takes the lead must see both, the points and the banner.
+    if (moments.some(({ kind }) => kind === 'lead' || kind === 'last-seconds')) {
+      this.banner = BANNER.lasts;
+    }
+    this.stories.add(moments.flatMap((moment) => effectOf(moment, this.player) ?? []));
+  }
+
+  /** `seconds` since the last picture. Sizes are in CSS pixels. */
   update(
     seconds: number,
     camera: PerspectiveCamera,
     width: number,
     height: number,
-    opponents: readonly Opponent[],
+    robots: readonly Standing[],
   ): void {
-    this.queue.update(seconds);
-    const calm = this.calm();
+    if (seconds > LONG) this.stories.clear();
+    else if (!this.paused) this.stories.update(seconds);
+    if (!this.paused) this.banner = Math.max(0, this.banner - seconds);
+    const { painter } = this;
     camera.updateMatrixWorld();
-    this.labels.begin(width, height);
-    this.leaves.blue.hide();
-    this.leaves.red.hide();
+    painter.begin(width, height);
+    for (const leaves of this.leaves) leaves.hide();
     if (this.rehearsal > 0) this.rehearse();
-    for (const opponent of opponents) this.mark(opponent, camera, width, height);
-    for (const effect of this.queue.running) this.draw(effect, camera, width, height, calm);
-    this.labels.end();
+    const screen = new Screen(camera, width, height, this.banner > 0);
+    const taken: Box[] = [];
+    for (const robot of robots) {
+      if (robot.team !== this.player) taken.push(...this.mark(robot, screen));
+    }
+    const calm = this.calm();
+    for (const story of this.stories.running) {
+      taken.push(...this.draw(story, screen, robots, taken, calm));
+    }
+    painter.end();
   }
 
   dispose(): void {
-    this.labels.dispose();
-    this.leaves.blue.dispose();
-    this.leaves.red.dispose();
+    this.painter.dispose();
+    for (const leaves of this.leaves) leaves.dispose();
   }
 
+  /** Returns the box that is taken now. */
   private draw(
-    effect: Running,
-    camera: PerspectiveCamera,
-    width: number,
-    height: number,
+    story: Story,
+    screen: Screen,
+    robots: readonly Standing[],
+    taken: readonly Box[],
     calm: boolean,
-  ): void {
-    const { kind, team, own, text, at, age, slot, level } = effect;
-    const { rise, scale, strength } = stanceAt(kind, age, calm);
+  ): Box[] {
+    const { kind, team, own, points, at, age } = story;
+    const { rise, scale, strength } = stanceAt(story, calm);
     if (kind === 'tree') {
-      const far = camera.position.distanceTo(place.set(...at));
-      this.leaves[team].place(at, age, own, far, calm, strength);
+      const free = this.leaves.find(({ mesh }) => !mesh.visible);
+      free?.place(at, age, own, screen.distanceTo(at), calm, strength);
     }
-    if (!project(at, camera, width, height)) return;
-    const middle = screen.x;
-    if (age === 0) this.sides[slot] = middle > width / 2 ? -1 : 1;
-    const side = this.sides[slot]!;
-    right.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(BESIDE * side);
-    if (!project([at[0] + right.x, at[1] + right.y, at[2] + right.z], camera, width, height))
-      return;
+    const place = screen.find(at);
+    // What the opponent does outside of the picture is no news. Own news waits at the edge.
+    if (!own && !place.isSeen) return [];
 
-    const line = clamp(height * TEXT.share, TEXT.least, TEXT.most) * (own ? 1 : OTHER.size);
-    const size = line * SIZE[kind];
-    const half = this.labels.width(text, size) / 2;
-    const sign: Sign = {
-      x: screen.x + side * (half + line * 0.55),
-      y: screen.y - rise * line - level * line * 1.25,
-      height: size * scale,
-      strength: strength * (own ? 1 : OTHER.strength),
-      fill: TEXT_COLOR[kind],
-      border: kind === 'loss' ? DULL[team] : TEAM[team],
+    const line = clamp(screen.height * TEXT.share, TEXT.least, TEXT.most);
+    const full = line * sizeOf(points) * (own ? 1 : OTHER.size);
+    const sign: Sign = { kind, team, text: textOf(story), word: own ? 'YOU' : 'BOT' };
+    const size = this.painter.extent(sign, full);
+    const spot = this.spots.get(story);
+    // The edge of the picture is no push: a text that waited there must find its place again.
+    const { y: free } = inside({ ...size, x: place.x, y: place.y - rise * full }, screen.room);
+    const wish: Wish = {
+      ...size,
+      x: place.x,
+      y: free + (spot?.pushed ?? 0),
+      gap: screen.pixels(BESIDE, at) + line * 0.2,
     };
-    if (kind === 'penalty') this.labels.card(text, sign, CARD);
-    else this.labels.points(text, sign);
+    const other = kind === 'penalty' ? robots.find((robot) => robot.team !== team) : undefined;
+    const inwards: Side = place.x > screen.width / 2 ? -1 : 1;
+    const side =
+      spot?.side ??
+      (other && awayFrom(other, at, screen)) ??
+      chooseSide(wish, inwards, taken, screen.room);
+    const box = placeSign(wish, side, taken, screen.room);
+    this.spots.set(story, { side, pushed: box.y - free });
+    const stand = { x: box.x, y: box.y, height: full * scale };
+    this.painter.sign(sign, { ...stand, strength: strength * (own ? 1 : OTHER.strength) }, place);
+    return [box];
   }
 
-  private mark(
-    { team, at: [x, , z] }: Opponent,
-    camera: PerspectiveCamera,
-    width: number,
-    height: number,
-  ): void {
+  private mark({ team, at: [x, , z] }: Standing, screen: Screen): Box[] {
     const at: Vec3 = [x, MARK.up, z];
-    const far = camera.position.distanceTo(place.set(...at));
+    const far = screen.distanceTo(at);
     const strength = clamp((far - MARK_FROM) / (MARK_CLEAR - MARK_FROM), 0, 1);
-    if (strength === 0 || !project(at, camera, width, height)) return;
-    const size = clamp(height * MARK.share, MARK.least, MARK.most);
-    this.labels.mark({
-      ...{ x: screen.x, y: screen.y - size, height: size, strength },
-      ...{ fill: TEAM[team], border: WHITE },
-    });
+    const place = screen.find(at);
+    if (strength === 0 || !place.isSeen) return [];
+    const size = clamp(screen.height * MARK.share, MARK.least, MARK.most);
+    const stand = { x: place.x, y: place.y - size };
+    this.painter.mark(team, { ...stand, height: size, strength });
+    return [{ ...stand, halfWidth: size, halfHeight: size }];
   }
 
   private rehearse(): void {
     this.rehearsal--;
-    const unseen: Sign = { x: 0, y: 0, height: 1, strength: 0, fill: WHITE, border: WHITE };
-    this.labels.points('+0', unseen);
-    for (const leaves of Object.values(this.leaves)) leaves.place([0, -9, 0], 0, true, 1, true, 0);
+    const unseen = { x: 0, y: 0, height: 1, strength: 0 };
+    this.painter.sign({ kind: 'gain', team: 'blue', text: '+0', word: '' }, unseen);
+    for (const leaves of this.leaves) leaves.place([0, -9, 0], 0, true, 1, true, 0);
   }
 }
 
-const place = new Vector3();
-const right = new Vector3();
-const screen = { x: 0, y: 0 };
+/** The card of a hit stands at the robot that pays, and must not lie on the one beside it. */
+function awayFrom(other: Standing, at: Vec3, screen: Screen): Side | undefined {
+  if (Math.hypot(other.at[0] - at[0], other.at[2] - at[2]) > TOUCHING) return undefined;
+  const way = screen.find(at).x - screen.find(other.at).x;
+  if (Math.abs(way) < MARGIN) return undefined;
+  return way > 0 ? 1 : -1;
+}
 
-/** Writes the CSS pixels of a place into `screen`. False when it is behind the camera. */
-function project(at: Vec3, camera: PerspectiveCamera, width: number, height: number): boolean {
-  place.set(...at).applyMatrix4(camera.matrixWorldInverse);
-  if (place.z > -camera.near) return false;
-  place.applyMatrix4(camera.projectionMatrix);
-  screen.x = ((place.x + 1) / 2) * width;
-  screen.y = ((1 - place.y) / 2) * height;
-  return true;
+interface Place {
+  readonly x: number;
+  readonly y: number;
+  readonly isSeen: boolean;
+}
+
+const point = new Vector3();
+
+/** Tells where the places of the field are in the picture, in CSS pixels. */
+class Screen {
+  readonly room: Room;
+
+  constructor(
+    private readonly camera: PerspectiveCamera,
+    readonly width: number,
+    readonly height: number,
+    hasBanner: boolean,
+  ) {
+    const boards = Math.min(BOARDS.most, height * BOARDS.share);
+    const top = boards + (hasBanner ? BANNER.height : 0);
+    this.room = { left: MARGIN, right: width - MARGIN, top, bottom: height - boards };
+  }
+
+  find(at: Vec3): Place {
+    const { camera, width, height } = this;
+    point.set(...at).applyMatrix4(camera.matrixWorldInverse);
+    const isAhead = point.z < -camera.near;
+    if (isAhead) point.applyMatrix4(camera.projectionMatrix);
+    // Behind the camera: far out in the same direction, so that it ends at the edge.
+    else point.multiplyScalar(1e3 / Math.max(1e-6, Math.hypot(point.x, point.y)));
+    const isSeen = isAhead && Math.abs(point.x) <= 1 && Math.abs(point.y) <= 1;
+    return { x: ((point.x + 1) / 2) * width, y: ((1 - point.y) / 2) * height, isSeen };
+  }
+
+  /** How long this many metres look at a place of the field. */
+  pixels(metres: number, at: Vec3): number {
+    const far = Math.max(this.camera.near, this.distanceTo(at));
+    return (metres * this.camera.projectionMatrix.elements[5]! * this.height) / 2 / far;
+  }
+
+  distanceTo(at: Vec3): number {
+    return this.camera.position.distanceTo(point.set(...at));
+  }
 }

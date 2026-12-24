@@ -5,7 +5,7 @@ import type { ModeDefinition } from '../types';
 export const botMatch: ModeDefinition = {
   id: 'bot-match',
   title: 'Full match',
-  summary: 'Three minutes against a bot. You share one nursery.',
+  summary: 'Against a bot',
   teaches: 'Choosing your next piece, and keeping clear of the other robot',
   seconds: MATCH_SECONDS,
   opponent: 'bot',

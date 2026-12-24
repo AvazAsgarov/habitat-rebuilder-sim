@@ -1,25 +1,22 @@
 /** Shows news one after the other. While the match is paused, their time stands still. */
-import { queueUp, showTime, type News, type NewsKind } from '../logic/news';
+import { HURRY_MS, queueUp, showTime, takesOver, type News } from '../logic/news';
 
 /** Between two news the first one leaves. */
 const LEAVE_MS = 220;
 
 export interface NewsDesk<T> {
   add(news: News<T>): void;
+  /** Takes news away that are not true any more. */
+  check(): void;
   pause(): void;
   resume(): void;
   /** Takes everything away at once. */
   clear(): void;
 }
 
-interface Shown {
-  readonly kind: NewsKind;
-  /** Milliseconds on display before `since`. */
-  before: number;
-  since: number;
-}
-
 export interface NewsStand<T> {
+  /** False when time has overtaken the news, such as a lead that is lost again. */
+  isTrue(news: News<T>): boolean;
   show(news: News<T>): void;
   /** Begins to take away what is shown. */
   leave(): void;
@@ -27,58 +24,77 @@ export interface NewsStand<T> {
   empty(): void;
 }
 
+interface Shown<T> {
+  readonly news: News<T>;
+  /** Milliseconds on display before `since`. */
+  before: number;
+  since: number;
+}
+
 export function createNewsDesk<T>(stand: NewsStand<T>): NewsDesk<T> {
   let waiting: News<T>[] = [];
-  let shown: Shown | null = null;
+  let shown: Shown<T> | null = null;
   let leaving = false;
   let paused = false;
   let timer = 0;
 
-  function next(): void {
-    leaving = false;
-    const [first, ...others] = waiting;
-    if (paused || !first) return;
-    waiting = others;
-    shown = { kind: first.kind, before: 0, since: performance.now() };
+  const seenFor = ({ before, since }: Shown<T>): number => before + performance.now() - since;
+
+  /** Decides what stands on display now, and for how long. */
+  function arrange(): void {
+    if (paused || leaving) return;
+    waiting = waiting.filter(stand.isTrue);
+    const first = waiting[0];
+    if (shown && !(first && takesOver(first, shown.news))) return keepTime(shown);
+    if (!first) return;
+    waiting = waiting.slice(1);
+    if (shown) {
+      stand.empty();
+      // Everything else can be read on the scoreboard as well.
+      const unread = shown.news.kind === 'own-loss' && seenFor(shown) < HURRY_MS;
+      if (unread) waiting = queueUp(waiting, shown.news);
+    }
+    shown = { news: first, before: 0, since: performance.now() };
     stand.show(first);
-    run();
+    keepTime(shown);
   }
 
-  function run(): void {
+  function keepTime(now: Shown<T>): void {
     clearTimeout(timer);
-    if (!shown || paused) return;
-    const seen = shown.before + performance.now() - shown.since;
-    timer = window.setTimeout(leave, showTime(shown.kind, waiting.length > 0) - seen);
+    const left = showTime(now.news.kind, waiting.length > 0) - seenFor(now);
+    timer = window.setTimeout(leave, left);
   }
 
   function leave(): void {
+    clearTimeout(timer);
     shown = null;
     leaving = true;
     stand.leave();
     timer = window.setTimeout(() => {
       stand.empty();
-      next();
+      leaving = false;
+      arrange();
     }, LEAVE_MS);
   }
 
   return {
     add(news) {
       waiting = queueUp(waiting, news);
-      if (shown) run();
-      else if (!leaving) next();
+      arrange();
+    },
+    check() {
+      if (shown && !paused && !stand.isTrue(shown.news)) leave();
     },
     pause() {
       paused = true;
       if (!shown) return;
       clearTimeout(timer);
-      shown.before += performance.now() - shown.since;
+      shown.before = seenFor(shown);
     },
     resume() {
       paused = false;
-      if (shown) {
-        shown.since = performance.now();
-        run();
-      } else if (!leaving) next();
+      if (shown) shown.since = performance.now();
+      arrange();
     },
     clear() {
       clearTimeout(timer);

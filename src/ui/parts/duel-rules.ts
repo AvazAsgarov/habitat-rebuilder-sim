@@ -10,22 +10,22 @@ const LINES: readonly {
 }[] = [
   {
     title: 'The nursery belongs to both',
-    text: 'Both robots may drive and collect everywhere in it. Pick another piece when the bot is closer.',
+    text: 'Pick another piece when the bot is closer.',
   },
   {
     rule: 'P-HIT',
     title: 'Do not run into the other robot',
-    text: 'Who drives into the other robot or pushes it away has to pay. If both are about equally fast, both pay.',
+    text: 'Who drives into the other pays. If both are about equally fast, both pay.',
   },
   {
     rule: 'P-CROSS',
     title: 'Stay on your side',
-    text: 'You may touch your own tape. The tape next to it already belongs to the other side.',
+    text: 'Your own tape is free. The tape next to it is not.',
   },
   {
     rule: 'P-LOOSE',
     title: 'Clean up your side',
-    text: 'Every loose piece on it costs you points at the end, no matter who pushed it there.',
+    text: 'Every loose piece costs points at the end, whoever pushed it there.',
   },
   {
     title: 'Never block or ram on purpose',

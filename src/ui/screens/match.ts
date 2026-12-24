@@ -2,6 +2,7 @@
  * The match display. It keeps to the top and bottom edges, because the student drives in the
  * middle. Nothing here can take the keyboard: Space and the arrow keys belong to the robot.
  */
+import { BUMPER_HINT } from '../../control/bumper-hint';
 import type { ModeDefinition, Moment, SessionStatus } from '../../modes/types';
 import type { Settings } from '../../progress/types';
 import type { RobotDefinition } from '../../robots/types';
@@ -9,17 +10,15 @@ import type { RuleEvent } from '../../rules/types';
 import { otherTeam, type Team } from '../../spec/field';
 import { MAX_CARRIED, MAX_LOOSE } from '../../spec/rules';
 import { pageKey } from '../logic/key-names';
-import type { News } from '../logic/news';
 import { spokenWords } from '../logic/spoken';
 import { carriedLook, isFinalStretch, looseLook } from '../logic/warnings';
 import { createCountdown } from '../parts/countdown';
 import { el, liveText, onChange } from '../parts/dom';
 import { createDuelBoard } from '../parts/duel-board';
 import { keycaps, matchKeys } from '../parts/keycaps';
-import { createNewsDesk } from '../parts/news-desk';
+import { createMatchNews } from '../parts/match-news';
 import { createCounter } from '../parts/numbers';
 import { SKILL_NAMES } from '../parts/opponent-choice';
-import { penaltyCard } from '../parts/penalty-card';
 import { createPenaltyList } from '../parts/penalty-list';
 import { CAMERA_NAMES } from '../parts/settings';
 import { createSoloBoard } from '../parts/solo-board';
@@ -27,7 +26,8 @@ import { createSoloBoard } from '../parts/solo-board';
 export interface MatchScreen {
   readonly element: HTMLElement;
   start(mode: ModeDefinition, robot: RobotDefinition, settings: Settings): void;
-  update(status: SessionStatus): void;
+  /** `isFree`: the player holds the camera instead of using the chosen one. */
+  update(status: SessionStatus, isSlow: boolean, isFree: boolean): void;
   addEvents(events: readonly RuleEvent[]): void;
   addMoments(moments: readonly Moment[]): void;
   setSettings(settings: Settings): void;
@@ -38,11 +38,6 @@ export interface MatchScreen {
   toggleKeys(): void;
   toggleLog(): void;
 }
-
-/** What the player gets to read during a match, one at a time. */
-type Headline =
-  | { readonly type: 'penalty'; readonly event: RuleEvent }
-  | { readonly type: 'banner'; readonly text: string; readonly place: Team | 'clock' };
 
 export function createMatch(onPause: () => void): MatchScreen {
   let mode: ModeDefinition | null = null;
@@ -63,6 +58,7 @@ export function createMatch(onPause: () => void): MatchScreen {
   // Camera and pause
   const camera = el('strong', {});
   const setCamera = liveText(camera);
+  let chosenCamera = '';
   // Reachable with the mouse only: the keyboard has Escape, and focus must stay off the page.
   const pauseButton = el(
     'button',
@@ -95,32 +91,8 @@ export function createMatch(onPause: () => void): MatchScreen {
     keyHint.hidden = shown;
   };
 
-  // News: a card at the side for a penalty, a banner under the scoreboard for everything else
-  const cards = el('div', { class: 'cards', role: 'log', 'aria-label': 'Penalties' });
-  const banner = el('p', { class: 'banner', hidden: true });
   const nameOf = (one: Team): string => (one === team ? 'You' : 'Bot');
-  const news = createNewsDesk<Headline>({
-    show({ content }) {
-      if (content.type === 'penalty') {
-        const { event } = content;
-        const side = event.team === team ? 'you' : 'bot';
-        cards.replaceChildren(penaltyCard(event, side, isDuel() ? nameOf(event.team) : null));
-        return;
-      }
-      banner.textContent = content.text;
-      banner.dataset.place = content.place;
-      banner.hidden = false;
-    },
-    leave() {
-      cards.firstElementChild?.classList.add('is-leaving');
-      banner.classList.add('is-leaving');
-    },
-    empty() {
-      cards.replaceChildren();
-      banner.hidden = true;
-      banner.classList.remove('is-leaving');
-    },
-  });
+  const news = createMatchNews();
   const penalties = createPenaltyList();
 
   const spoken = el('p', { class: 'only-spoken', role: 'status' });
@@ -129,19 +101,23 @@ export function createMatch(onPause: () => void): MatchScreen {
     message.textContent = text;
     message.hidden = text === '';
   });
+  const slow = el('p', { class: 'plate slow', role: 'status' });
+  const setSlow = onChange((isSlow: boolean) => {
+    slow.textContent = isSlow ? 'Slow computer: the match and its clock run slower.' : '';
+  });
   const countdown = createCountdown();
 
   const element = el(
     'section',
     { class: 'screen match', 'aria-label': 'Match display' },
-    el('div', { class: 'match-left' }, counters),
+    el('div', { class: 'match-left' }, counters, slow),
     el(
       'div',
       { class: 'match-middle' },
-      el('div', { class: 'board' }, soloBoard.element, duelBoard.element, banner),
+      el('div', { class: 'board' }, soloBoard.element, duelBoard.element, news.banner),
       message,
     ),
-    el('div', { class: 'match-right' }, tools, cards, penalties.element),
+    el('div', { class: 'match-right' }, tools, news.cards, penalties.element),
     el('div', { class: 'match-bottom' }, keyHelp, keyHint),
     countdown.element,
     spoken,
@@ -150,16 +126,6 @@ export function createMatch(onPause: () => void): MatchScreen {
   function setNames(): void {
     const names = { [team]: 'You', [otherTeam(team)]: botName };
     duelBoard.setNames(names as Record<Team, string>);
-  }
-
-  /** What a moment says on the screen. Points are shown where they were earned, not here. */
-  function newsOf({ kind, team: whose }: Moment): News<Headline> | null {
-    if (kind === 'last-seconds') {
-      return { kind, content: { type: 'banner', text: 'Last 30 seconds', place: 'clock' } };
-    }
-    if (kind !== 'lead') return null;
-    const text = whose === team ? 'You take the lead' : 'The bot takes the lead';
-    return { kind, content: { type: 'banner', text, place: whose } };
   }
 
   return {
@@ -175,65 +141,67 @@ export function createMatch(onPause: () => void): MatchScreen {
       duelBoard.element.hidden = !isDuel();
       soloBoard.start(mode);
       duelBoard.start(mode);
-      news.clear();
+      news.start(isDuel());
       penalties.start(mode.seconds, isDuel() ? nameOf : null);
-      cards.hidden = false;
       spoken.textContent = '';
       carried.set(0);
       loose.set(0);
       setMessage('');
+      setSlow(false);
       countdown.start(isDuel() ? 'You are blue' : null);
       showKeys(keysShown);
-      setCamera(CAMERA_NAMES[settings.camera]);
+      chosenCamera = CAMERA_NAMES[settings.camera];
+      setCamera(chosenCamera);
       keyList.replaceChildren(...matchKeys(robot, settings.level));
     },
-    update(status) {
+    update(status, isSlow, isFree) {
       const { phase, remaining, robot } = status;
       last = status;
+      setCamera(isFree ? 'Free' : chosenCamera);
       if (robot.team !== team) {
         team = robot.team;
         setNames();
       }
       (isDuel() ? duelBoard : soloBoard).update(status);
+      news.update(status);
       carried.set(robot.carrying);
       loose.set(robot.loose, phase === 'running' && isFinalStretch(remaining));
       countdown.update(status);
+      setSlow(isSlow);
       setMessage(
         phase === 'settling' || phase === 'finished'
-          ? 'Robots off. Waiting until the pieces lie still.'
+          ? 'Robots off. The pieces come to rest.'
           : robot.rescueIn !== null
             ? `Rescue: your robot drives again in ${Math.ceil(robot.rescueIn)}`
-            : '',
+            : robot.isStuckOnBumper
+              ? BUMPER_HINT
+              : '',
       );
     },
     addEvents(events) {
-      for (const event of events) {
-        const kind = event.team === team ? 'own-penalty' : 'bot-penalty';
-        news.add({ kind, content: { type: 'penalty', event } });
-      }
+      news.addEvents(events);
       penalties.add(events);
     },
     addMoments(moments) {
+      news.addMoments(moments);
       if (!isDuel() || !last) return;
       for (const moment of moments) {
-        const item = newsOf(moment);
-        if (item) news.add(item);
         const words = spokenWords(moment, last.scores, team);
         if (words) spoken.textContent = words;
       }
     },
     setSettings(settings) {
-      setCamera(CAMERA_NAMES[settings.camera]);
+      chosenCamera = CAMERA_NAMES[settings.camera];
     },
     pause: news.pause,
     resume: news.resume,
     stop() {
-      news.clear();
+      news.stop();
       countdown.stop();
     },
     toggleKeys: () => showKeys(!keysShown),
     toggleLog() {
-      cards.hidden = penalties.toggle();
+      news.cards.hidden = penalties.toggle();
     },
   };
 }

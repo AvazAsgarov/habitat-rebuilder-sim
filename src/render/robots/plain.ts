@@ -40,4 +40,6 @@ export const buildPlain: RobotBuilder = (robot, team) => ({
     ]),
   ),
   wheels: drawWheels(robot, team),
+  gears: {},
+  gearing: {},
 });

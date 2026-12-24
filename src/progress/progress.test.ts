@@ -3,14 +3,18 @@ import {
   DEFAULT_SETTINGS,
   bestResult,
   clearResults,
+  isKnown,
   isSaved,
   loadResults,
   loadSettings,
+  markKnown,
   saveResult,
   saveSettings,
   type FinishedMatch,
   type SavedResult,
 } from './index';
+import type { AssistLevel } from '../control/types';
+import { PACE_OF_LEVEL } from './choices';
 
 class FakeStorage {
   readonly items = new Map<string, string>();
@@ -76,6 +80,15 @@ describe('settings', () => {
     });
   });
 
+  test('settings from before there were paces start with the pace of their level', () => {
+    for (const [level, pace] of Object.entries(PACE_OF_LEVEL)) {
+      storage.items.clear();
+      saveSettings({ ...DEFAULT_SETTINGS, level: level as AssistLevel });
+      editStored((stored) => delete (stored.data as Record<string, unknown>).pace);
+      expect(loadSettings()).toMatchObject({ level, pace });
+    }
+  });
+
   test('damaged storage gives the defaults', () => {
     for (const text of ['{', 'null', '7', '[]', '"x"', '{"version":1}', '{"version":1,"data":3}']) {
       saveSettings(mine);
@@ -101,6 +114,22 @@ describe('settings', () => {
     });
     const { camera, robotId, treeValue, modeId } = DEFAULT_SETTINGS;
     expect(loadSettings()).toEqual({ ...mine, camera, robotId, treeValue, modeId });
+  });
+});
+
+describe('a hint is shown until the player has used it', () => {
+  test('once used, it stays away', () => {
+    expect(isKnown('turn-picture')).toBe(false);
+    markKnown('turn-picture');
+    expect(isKnown('turn-picture')).toBe(true);
+  });
+
+  test('damaged storage shows it again', () => {
+    markKnown('turn-picture');
+    editStored((stored) => (stored.data = { 'turn-picture': true }));
+    expect(isKnown('turn-picture')).toBe(false);
+    damage('not json');
+    expect(isKnown('turn-picture')).toBe(false);
   });
 });
 
@@ -152,6 +181,22 @@ describe('results', () => {
       (stored.data as unknown[]).push({ ...good, total: 11, opponent: bot });
     });
     expect(loadResults().map((result) => result.total)).toEqual([10, 11]);
+  });
+
+  test('a match that could not be saved is saved together with the next one', () => {
+    const day = (date: number) => new Date(Date.UTC(2027, 0, date));
+    let known = saveResult(match(10), day(1));
+    const { setItem } = storage;
+    storage.setItem = () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    };
+    known = saveResult(match(20), day(2), known);
+    expect(known.map(({ total }) => total)).toEqual([20, 10]);
+    expect(isSaved(known[0]!)).toBe(false);
+    storage.setItem = setItem;
+    known = saveResult(match(30), day(3), known);
+    expect(known.map(({ total }) => total)).toEqual([30, 20, 10]);
+    expect(loadResults()).toEqual(known);
   });
 
   test('only the newest 200 are kept', () => {
@@ -235,6 +280,17 @@ describe('results', () => {
     expect(best('free-practice', 'tree-lifter', 140)).toBeUndefined();
     expect(best('other', 'class-bot-plus', 140)).toBeUndefined();
     expect(bestResult([], results[0]!)).toBeNull();
+  });
+
+  test('a match against a bot that was stopped is never the best, a solo match can be', () => {
+    const opponent = { robotId: 'tree-lifter', skill: 'regular', score: { total: 0 } } as const;
+    const duel = { modeId: 'bot-match', opponent };
+    saveResult(match(300, duel));
+    const results = saveResult(match(900, { ...duel, seconds: 179.9 }));
+    expect(results).toHaveLength(2);
+    expect(bestResult(results, results[0]!)?.total).toBe(300);
+    const solo = saveResult(match(400, { seconds: 100 }));
+    expect(bestResult(solo, solo[0]!)?.total).toBe(400);
   });
 
   test('results of a robot that no longer exists are still there', () => {

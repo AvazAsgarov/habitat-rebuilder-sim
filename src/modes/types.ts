@@ -1,5 +1,5 @@
 import type { BotSkill } from '../control/bot/types';
-import type { AssistLevel } from '../control/types';
+import type { AssistLevel, Pace } from '../control/types';
 import type { RuleEvent, TeamScore } from '../rules/types';
 import type { SceneFrame, WorldSetup } from '../sim/types';
 import type { Team } from '../spec/field';
@@ -12,6 +12,7 @@ import type { Track } from '../replay/track';
 export interface ModeDefinition {
   readonly id: string;
   readonly title: string;
+  /** Two or three words for the home screen: what makes it different. */
   readonly summary: string;
   readonly teaches: string;
   /** Null plays without a clock. */
@@ -39,6 +40,8 @@ export interface OpponentOptions {
 export interface SessionOptions extends SetupOptions {
   readonly modeId: string;
   readonly level: AssistLevel;
+  /** Full pace if it is missing. */
+  readonly pace?: Pace;
   readonly treeValue: TreeValue;
 }
 
@@ -58,6 +61,8 @@ export interface SessionStatus {
   /**
    * The score if the match ended now. A change shows once it has lasted (a quarter of a second for
    * a gain, half a second for a loss), together with its moment, so the numbers never flicker.
+   * Each total is one that the referee gave within the last second. A change that began together
+   * with it, such as a block that lands against the wall, is always part of it.
    */
   readonly scores: Scores;
   readonly robot: {
@@ -68,6 +73,8 @@ export interface SessionStatus {
     readonly gripClosed: boolean;
     readonly carrying: number;
     readonly rescueIn: number | null;
+    /** It has driven on the bumper for two seconds without getting on. True until it is off. */
+    readonly isStuckOnBumper: boolean;
     /** Loose pieces on the player's side: the fourth one costs 300. */
     readonly loose: number;
   };
@@ -89,7 +96,7 @@ export interface Moment {
     | 'loss'
     /** A penalty during play. */
     | 'penalty'
-    /** This team went ahead. */
+    /** This team went ahead, and the referee still sees it in front. */
     | 'lead'
     /** The last half minute begins. It comes once, with the player's team. */
     | 'last-seconds';

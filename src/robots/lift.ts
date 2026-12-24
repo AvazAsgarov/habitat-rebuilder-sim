@@ -8,7 +8,8 @@
 import type { Vec3 } from '../shared/math';
 import { LIFT_MOTOR } from '../spec/kit';
 import { degrees } from '../spec/units';
-import type { Joint, Part } from './types';
+import { cover, largeGear } from './covers';
+import type { Collider, Joint, Part } from './types';
 
 const LENGTH = 0.27;
 /** Between the lower and the upper bar. */
@@ -32,7 +33,13 @@ export const LIFT = {
 /** Lift angle that puts the lowest point of the hand at a height above the floor. */
 export const liftAngle = (height: number): number => Math.asin((height - LEVEL) / LENGTH);
 
-const bar = (id: string, y: number): Part => ({
+/** On the tower: the motor with its small gear, and the plate that carries both shafts. */
+export const liftCovers: readonly Collider[] = [
+  cover([-0.064, 0.162, -0.076], [-0.021, 0.221, 0.073]),
+  cover([-0.024, 0.2, -0.057], [0.018, 0.293, 0.057]),
+];
+
+const bar = (id: string, y: number, covers: readonly Collider[] = []): Part => ({
   id,
   role: 'mechanism',
   mass: 0.12,
@@ -44,9 +51,13 @@ const bar = (id: string, y: number): Part => ({
       material: 'aluminium',
     },
   ],
+  covers,
 });
 
-export const liftParts: readonly Part[] = [bar('lift-lower', 0), bar('lift-upper', GAP)];
+export const liftParts: readonly Part[] = [
+  bar('lift-lower', 0, [largeGear(0.0635)]),
+  bar('lift-upper', GAP),
+];
 
 /** `hand` is the part on the front end of the bars. */
 export const liftJoints = (hand: string): readonly Joint[] => {

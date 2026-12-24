@@ -1,5 +1,6 @@
 import { BOT_SKILLS } from '../control/bot';
 import type { TeamScore } from '../rules/types';
+import { MATCH_SECONDS } from '../spec/rules';
 import { LEVELS, TREE_VALUES, isOneOf } from './choices';
 import { isRecord, onOtherTab, read, remove, write } from './storage';
 import type { SavedOpponent, SavedResult } from './types';
@@ -26,7 +27,8 @@ export function loadResults(): SavedResult[] {
 
 /**
  * Adds a match to the kept results and returns them all, newest first. When the browser cannot keep
- * them, the match is added to the `known` ones, so that they last as long as the page is open.
+ * them, they last as long as the page is open: it hands them in again as `known`, and the next time
+ * that saving works, they are saved as well.
  */
 export function saveResult(
   match: FinishedMatch,
@@ -47,9 +49,13 @@ export function saveResult(
     trees: score.trees,
     ...(opponent && { opponent: summaryOf(opponent) }),
   };
-  const withNew = (old: readonly SavedResult[]) => makeRoom([result, ...old]);
-  const results = withNew(loadResults());
-  return write(NAME, results) ? results : withNew(known);
+  const stored = loadResults();
+  const dates = new Set(stored.map(({ date }) => date));
+  const unsaved = known.filter(({ date }) => !dates.has(date));
+  const old = [...unsaved, ...stored].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+  const results = makeRoom([result, ...old]);
+  write(NAME, results);
+  return results;
 }
 
 const summaryOf = ({ robotId, skill, score }: Required<FinishedMatch>['opponent']) => ({
@@ -84,6 +90,15 @@ export const followResults = (changed: (results: SavedResult[]) => void): void =
 
 export const clearResults = (): void => remove(NAME);
 
+/**
+ * A match against a bot that somebody ended before the time was over. The other side could still
+ * have scored, so it has no winner and never counts.
+ */
+export const wasStopped = (match: {
+  readonly seconds: number;
+  readonly opponent?: object;
+}): boolean => match.opponent !== undefined && match.seconds < MATCH_SECONDS;
+
 /** What two matches must have in common before their scores can be compared. */
 export type Contest = Pick<SavedResult, 'modeId' | 'robotId' | 'treeValue'>;
 
@@ -96,7 +111,8 @@ export function bestResult(
   for (const result of results) {
     const same =
       result.modeId === modeId && result.robotId === robotId && result.treeValue === treeValue;
-    if (same && (!best || result.total > best.total)) best = result;
+    if (!same || wasStopped(result)) continue;
+    if (!best || result.total > best.total) best = result;
   }
   return best;
 }

@@ -1,5 +1,7 @@
 # Phase 2, "Choose your robot": implementation plan
 
+Finished on 2026-12-24 and released as v0.2.0. What is still open is in [the status page](../status.md).
+
 **Goal:** a student swipes through three robots, drives each one, and sees measured numbers that show what each design is good and bad at.
 
 **Architecture:** the new robots are data, like the first one. They share the chassis, and the two new ones share one lift, so a comparison shows the difference between the "hands" and nothing else. An autopilot that presses the same keys as a student plays every robot; `npm run measure` writes its results into a file that the menu and the documents read.
@@ -30,21 +32,21 @@
 
 For every robot:
 
-- [ ] Starts inside the 0.508 m cube, keeps the kit's motor and servo limits.
-- [ ] Crosses the bumper both ways, at full and half speed, empty and with its full load. The frame never touches, nothing falls out.
-- [ ] Holds a block and a cone, or its whole load, through three turns on the spot.
-- [ ] Every ready position ends within 4 mm of the height it is made for.
-- [ ] Builds a whole tree in a container by commands alone.
-- [ ] Stands still after 0:00 and keeps what it holds.
-- [ ] The drawing covers the colliders; the key help names only keys that do something.
+- [x] Starts inside the 0.508 m cube, keeps the kit's motor and servo limits.
+- [x] Crosses the bumper both ways, at full and half speed, empty and with its full load. The frame never touches, nothing falls out.
+- [x] Holds a block and a cone, or its whole load, through three turns on the spot.
+- [x] Every ready position ends within 4 mm of the height it is made for.
+- [x] Builds a whole tree in a container by commands alone.
+- [x] Stands still after 0:00 and keeps what it holds.
+- [x] The drawing covers the colliders; the key help names only keys that do something.
 
 For the new parts:
 
-- [ ] The lift keeps the hand level within 1 degree while it moves.
-- [ ] Rollers turn only while the tube is down and closed, and stop when it goes up.
-- [ ] Roller Tube takes a cone, a block and a block, and sets down a standing tree.
-- [ ] A fourth piece in the tube is counted by the referee.
-- [ ] The measured numbers have one entry per robot and the menu shows them.
+- [x] The lift keeps the hand level within 1 degree while it moves.
+- [x] Rollers turn only while the tube is down and closed, and stop when it goes up.
+- [x] Roller Tube takes a cone, a block and a block, and sets down a standing tree.
+- [x] A fourth piece in the tube is counted by the referee.
+- [x] The measured numbers have one entry per robot and the menu shows them.
 
 ## What could bite a player
 

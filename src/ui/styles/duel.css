@@ -43,13 +43,12 @@
 }
 
 .team-penalties {
+  /* Keeps its place, so that the trees do not jump with the first penalty. */
+  min-height: 1.1em;
+  color: var(--red-light);
   font-size: 0.9375rem;
   line-height: 1.1;
   font-feature-settings: 'tnum';
-}
-
-.team-penalties.is-loss {
-  color: var(--red-light);
 }
 
 .team .score {

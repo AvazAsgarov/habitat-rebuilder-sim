@@ -1,9 +1,10 @@
-/** Pieces of the bill and the advice, shared by both kinds of result. */
+/** What both kinds of result share. */
 import type { MatchResult } from '../../../modes/types';
+import type { RobotMeasurement } from '../../../robots/measured';
 import type { RuleEvent, TeamScore } from '../../../rules/types';
-import { makeBill, type Bill, type BillLine } from '../../logic/bill';
-import { formatPoints } from '../../logic/format';
-import type { Compared, NextStep } from '../../logic/verdict';
+import { adviceFor, type Advice } from '../../logic/advice';
+import { makeBill, type Bill } from '../../logic/bill';
+import type { Compared } from '../../logic/verdict';
 import { el } from '../../parts/dom';
 import { icon } from '../../parts/icons';
 import type { UiData } from '../../types';
@@ -17,24 +18,40 @@ export function billOf(score: TeamScore, log: readonly RuleEvent[]): Bill {
   return bill;
 }
 
-const NOT_SAVED =
-  'This result is not saved. Your browser does not let this page store it, so it is gone when you close the page.';
+const NOT_SAVED = 'Not saved: your browser does not let this page keep results.';
 
 export const savedNote = (saved: boolean): HTMLElement | null =>
   saved ? null : el('p', { class: 'not-saved' }, icon('minus'), NOT_SAVED);
 
+export const matchSeconds = ({ modes }: UiData, { modeId }: MatchResult): number | null =>
+  modes.find(({ id }) => id === modeId)?.seconds ?? null;
+
+export const robotName = ({ robots }: UiData, robotId: string): string =>
+  robots.find(({ id }) => id === robotId)?.name ?? robotId;
+
 /** What a score is compared with: matches in the same mode, with the same robot and tree value. */
-export const contestOf = ({ modes, robots }: UiData, result: MatchResult): Compared => ({
-  mode: modes.find(({ id }) => id === result.modeId)?.title ?? result.modeId,
-  robot: robots.find(({ id }) => id === result.robotId)?.name ?? result.robotId,
+export const contestOf = (data: UiData, result: MatchResult): Compared => ({
+  mode: data.modes.find(({ id }) => id === result.modeId)?.title ?? result.modeId,
+  robot: robotName(data, result.robotId),
   treeValue: result.treeValue,
 });
 
-export const pointsCell = (points: number): HTMLElement =>
-  el('span', { class: points < 0 ? 'bill-sum is-loss' : 'bill-sum' }, formatPoints(points));
+/** The measured drivers played whole matches, so only a whole match is compared with them. */
+function measuredFor(data: UiData, result: MatchResult): RobotMeasurement | null {
+  const seconds = matchSeconds(data, result);
+  if (seconds === null || result.seconds < seconds) return null;
+  return data.measured.find(({ robotId }) => robotId === result.robotId) ?? null;
+}
 
-export const countOf = ({ count, each }: BillLine): string =>
-  each === null ? `${count}` : `${count} \u00d7 ${formatPoints(each)}`;
+export const nextStep = (data: UiData, result: MatchResult, bill: Bill): HTMLElement =>
+  adviceSection(
+    adviceFor({
+      bill,
+      trees: result.score.trees,
+      treeValue: result.treeValue,
+      measured: measuredFor(data, result),
+    }),
+  );
 
-export const advice = ({ title, text }: NextStep): HTMLElement =>
+export const adviceSection = ({ title, text }: Advice): HTMLElement =>
   el('section', { class: 'next-step' }, el('h2', {}, title), el('p', {}, text));

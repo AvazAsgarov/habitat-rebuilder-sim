@@ -10,8 +10,8 @@ import { ALUMINIUM, BLACK_PART, CABLE, CHARCOAL, ORANGE, STEEL } from '../shade/
 import { circle, Sculpt } from '../shade/sculpt';
 import { drawWheels } from './chassis';
 import { boxesOf, boxOf, type Box } from './colliders';
-import { bolt, endCaps, EXTRUSION, extrusion, gear, servo } from './kit';
-import { drawHinge, drawLift, HINGE_FRONT } from './lift';
+import { bolt, EXTRUSION, extrusion, servo, servoGear } from './kit';
+import { drawHinge, drawLift, HINGE_FRONT, liftGears } from './lift';
 import { ACROSS, drawArm, drawRoller, HOOP, RACK, RAIL, SERVO } from './roller-arm';
 import { DRIVE, DRIVE_BOLTS, drawRollerDrive } from './roller-drive';
 import type { RobotBuilder } from './types';
@@ -143,8 +143,7 @@ function hanger(s: Sculpt, back: number): void {
 /** Rail for both arms. It hangs on one plate, which passes between the servos. */
 function railPlate(s: Sculpt): void {
   const { x, y, length } = RAIL;
-  extrusion(s, length, [x, y, 0], 'z');
-  endCaps(s, length, [x, y, 0]);
+  extrusion(s, length, [x, y, 0], 'z', [-1, 1]);
   const thickness = 0.0025;
   const [low, high] = [y - HALF + 0.001, TOP.y - TOP.thickness / 2];
   const face = x - HALF;
@@ -180,7 +179,7 @@ function armServo(s: Sculpt, out: 1 | -1): void {
     'y',
     12,
   );
-  s.within([SERVO.gearX, RACK.y, out * SERVO.z], FLAT, () => gear(s, SERVO.teeth, 0.004, ORANGE));
+  s.within([SERVO.gearX, RACK.y, out * SERVO.z], FLAT, () => servoGear(s, SERVO.teeth, 0.004));
 }
 
 function wires(s: Sculpt, mouth: Vec3): void {
@@ -232,9 +231,10 @@ export const buildRollerTube: RobotBuilder = (robot, team) => ({
     ...Object.fromEntries(
       ['front', 'back'].flatMap((end) => [
         [`arm-${end}`, () => drawArm(robot, `arm-${end}`)],
-        [`roller-${end}`, () => drawRoller(robot, `roller-${end}`)],
+        [`roller-${end}`, drawRoller(robot, `roller-${end}`)],
       ]),
     ),
   },
   wheels: drawWheels(robot, team),
+  ...liftGears(robot),
 });

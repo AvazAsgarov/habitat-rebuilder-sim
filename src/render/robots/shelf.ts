@@ -14,14 +14,17 @@ const PORTION = 400;
 
 export type DrawnRobot = RobotLook<BufferGeometry>;
 
+const GROUPS = ['parts', 'wheels', 'gears'] as const;
+type Group = (typeof GROUPS)[number];
+
 interface Place {
-  readonly look: { parts: Record<string, BufferGeometry>; wheels: Record<string, BufferGeometry> };
+  readonly look: Record<Group, Record<string, BufferGeometry>> & Pick<RobotLook, 'gearing'>;
   /** Shapes that are not drawn yet. */
   readonly missing: Missing[];
 }
 
 interface Missing {
-  readonly group: 'parts' | 'wheels';
+  readonly group: Group;
   readonly id: string;
   readonly draw: Draw;
   readonly key: string;
@@ -85,7 +88,7 @@ export class RobotShelf {
     let place = this.places.get(name);
     if (!place) {
       const plan = robotBuilder(robotId)(getRobot(robotId), team);
-      const missing = (['parts', 'wheels'] as const).flatMap((group) =>
+      const missing = GROUPS.flatMap((group) =>
         Object.entries(plan[group]).map(([id, draw]): Missing => ({
           group,
           id,
@@ -94,7 +97,7 @@ export class RobotShelf {
           team,
         })),
       );
-      place = { look: { parts: {}, wheels: {} }, missing };
+      place = { look: { parts: {}, wheels: {}, gears: {}, gearing: plan.gearing }, missing };
       this.places.set(name, place);
     }
     return place;
@@ -115,7 +118,5 @@ export class RobotShelf {
   }
 }
 
-const shapesOf = ({ parts, wheels }: DrawnRobot): BufferGeometry[] => [
-  ...Object.values(parts),
-  ...Object.values(wheels),
-];
+const shapesOf = (look: DrawnRobot): BufferGeometry[] =>
+  GROUPS.flatMap((group) => Object.values(look[group]));

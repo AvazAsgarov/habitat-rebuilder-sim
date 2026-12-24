@@ -6,7 +6,7 @@ import { RampRunJudge } from './judge';
 export const rampRun: ModeDefinition = {
   id: 'ramp-run',
   title: 'Ramp run',
-  summary: 'Take a full load over the bumper, turn, and bring it back. Race your best run.',
+  summary: 'There and back, on time',
   teaches: 'Crossing the bumper fast without losing a piece',
   seconds: 90,
   drill: {

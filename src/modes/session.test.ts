@@ -50,18 +50,40 @@ async function start(
   };
 }
 
+test('the player chooses the pace, also in the middle of a match', async () => {
+  const { session, world, keys, run } = await start({ modeId: 'free-practice', pace: 'calm' });
+  const turn = () => Math.abs(world.steps.at(-1)!.blue!.turn);
+  keys(['left']);
+  run(0.05);
+  const calm = turn();
+  session.setPace('full');
+  run(0.25);
+  expect(calm).toBeLessThan(0.3);
+  expect(turn()).toBeGreaterThanOrEqual(0.5);
+});
+
+test('the player hears about the bumper, but only while the robot drives and stands on it', async () => {
+  const onIt = (forward: number) => () => scene().robot('blue', 60, 84, { drive: { forward } });
+  const stuck = async (forward: number, seconds: number) =>
+    (await start({ modeId: 'free-practice' }, onIt(forward))).run(seconds).status.robot;
+  expect(await stuck(1, 2.1)).toMatchObject({ isStuckOnBumper: true });
+  expect(await stuck(1, 1.9)).toMatchObject({ isStuckOnBumper: false });
+  expect(await stuck(0, 2.1)).toMatchObject({ isStuckOnBumper: false });
+});
+
 describe('the match clock', () => {
   test('three seconds of countdown, in which nothing moves', async () => {
     const { session, world, keys, run } = await start();
     expect(session.update().status).toMatchObject({ phase: 'countdown', countdown: 3 });
-    keys(['forward'], ['grip']);
+    keys(['forward', 'left'], ['grip']);
     expect(run(2).status).toMatchObject({ phase: 'countdown', countdown: 1, elapsed: 0 });
     expect(world.steps).toHaveLength(0);
     expect(run(1).status).toMatchObject({ phase: 'running', countdown: 0, remaining: 180 });
     run(0.125);
-    expect(world.steps.at(-1)!.blue!.forward).toBeCloseTo(0.5, 1);
+    // The ramp starts now. Driving is no measure for it: this robot stands still and gets more power.
+    expect(world.steps.at(-1)!.blue!.turn).toBeCloseTo(0.25, 1);
     run(0.5);
-    // The key is still down and drives now, but the claw forgot the early press.
+    // The keys are still down and drive now, but the claw forgot the early press.
     expect(world.steps.at(-1)!.blue).toMatchObject({ forward: 1, grip: false });
   });
 

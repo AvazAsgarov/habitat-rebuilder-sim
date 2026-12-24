@@ -1,10 +1,12 @@
 /**
- * The characters of the points as distance fields: each texel says how far it is from the outline.
+ * The characters of the signs as distance fields: each texel says how far it is from the outline.
  * One small texture then gives sharp text with an even border at every size.
  */
-import { DataTexture, LinearFilter, RedFormat } from 'three';
+import { DataTexture, LinearFilter, RedFormat, type Texture } from 'three';
 
-const CHARACTERS = '0123456789+\u2212';
+/** The digits, the letters of the words on the cards, and a tick. */
+export const TICK = '\u2713';
+const CHARACTERS = `0123456789+\u2212YOUBT${TICK}`;
 /** The display face of the menus. Until it has arrived, a similar one stands in. */
 const FACE = '"Barlow Condensed", "Arial Narrow", sans-serif';
 /** Texels per em, and the size of one cell. */
@@ -21,7 +23,18 @@ export const CELL = {
   reach: REACH / EM,
 } as const;
 
-export class Glyphs {
+/** What the signs need to know about their characters. */
+export interface Alphabet {
+  readonly texture: Texture;
+  /** Width of one character's cell, as a share of the texture. */
+  readonly share: number;
+  /** Width of one character, in heights of the text. */
+  width(character: string): number;
+  /** Left edge of a character's cell, as a share of the texture. */
+  place(character: string): number;
+}
+
+export class Glyphs implements Alphabet {
   readonly texture = new DataTexture(
     new Uint8Array(CHARACTERS.length * CELL_WIDTH * CELL_HEIGHT),
     CHARACTERS.length * CELL_WIDTH,
@@ -37,12 +50,10 @@ export class Glyphs {
     void document.fonts.load(`700 ${EM}px ${FACE}`, CHARACTERS).then(this.draw, () => undefined);
   }
 
-  /** Width of one character, in heights of the text. */
   width(character: string): number {
     return this.widths.get(character) ?? 0.45;
   }
 
-  /** Left edge of a character's cell, as a share of the texture. */
   place(character: string): number {
     return Math.max(0, CHARACTERS.indexOf(character)) / CHARACTERS.length;
   }
@@ -60,6 +71,7 @@ export class Glyphs {
     // Digits have no parts below the line, so their middle is the middle of the cell.
     const { actualBoundingBoxAscent: ascent } = context.measureText('0');
     [...CHARACTERS].forEach((character, i) => {
+      if (character === TICK) return this.drawTick(context, (i + 0.5) * CELL_WIDTH);
       this.widths.set(character, context.measureText(character).width / EM);
       context.fillText(character, (i + 0.5) * CELL_WIDTH, (CELL_HEIGHT + ascent) / 2);
     });
@@ -77,6 +89,19 @@ export class Glyphs {
     }
     this.texture.needsUpdate = true;
   };
+
+  /** Drawn by hand: the display face has no tick, and every system would put in another one. */
+  private drawTick(context: CanvasRenderingContext2D, x: number): void {
+    const y = CELL_HEIGHT / 2;
+    context.beginPath();
+    context.moveTo(x - 0.24 * EM, y + 0.03 * EM);
+    context.lineTo(x - 0.07 * EM, y + 0.21 * EM);
+    context.lineTo(x + 0.25 * EM, y - 0.22 * EM);
+    context.lineWidth = 0.14 * EM;
+    context.strokeStyle = '#fff';
+    context.stroke();
+    this.widths.set(TICK, 0.66);
+  }
 }
 
 /** Squared distance of every texel to the nearest covered one (Felzenszwalb and Huttenlocher). */

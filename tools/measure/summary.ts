@@ -19,7 +19,9 @@ export const matchesOf = (
     .sort((a, b) => a.job.seed - b.job.seed)
     .map(({ match }) => match);
 
-function averageOf(matches: readonly MatchNumbers[]): MatchAverage {
+export function averageOf(
+  matches: readonly { readonly points: number; readonly trees: number }[],
+): MatchAverage {
   const points = matches.map((match) => match.points);
   return {
     points: rounded(average(points), 0),

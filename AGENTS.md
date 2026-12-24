@@ -15,6 +15,8 @@ An unofficial 3D practice simulator for the GENIUS Olympiad 2027 robotics game, 
 | `npm test` | Rules and physics tests, without a browser. Also checks every link between our documents |
 | `npm run test:e2e` | Plays a match in a real browser. Needs Google Chrome installed |
 | `npm run measure` | Lets an automatic driver play matches and drills with every robot and writes the results into `src/robots/measured.json`, `src/modes/measured-drills.json` and the documents. `npm run measure -- --only drills` plays only the drills |
+| `npm run measure:bot` | Lets the bot play on every level with every robot and writes the results into `src/control/bot/measured.json` and the documents |
+| `npm run films` | Films the trailer, the tutorial and the loops of the README anew. See [films](docs/design/films.md) |
 | `npm run build` | Type check and production build |
 | `npm run format` | Formats the code |
 

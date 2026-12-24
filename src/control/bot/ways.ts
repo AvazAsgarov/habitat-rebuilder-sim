@@ -48,6 +48,8 @@ const ASIDE = 0.35;
 const BETTER = 0.03;
 /** Seconds for each metre that is missing to that room. */
 const TOO_CLOSE = 20;
+/** Seconds that it would rather drive than wait on the wrong side of a line. */
+const WRONG_SIDE = 40;
 /** In front of a container the robot can turn here, away from the bumper and from the plastic. */
 const BEFORE_CONTAINER = [0.32, 0.55];
 /** A robot that sets something down looks almost straight at the containers. */
@@ -142,7 +144,7 @@ export function* wayToGoal(
   return best;
 }
 
-/** A way out of reach of the other robot, or at least farther away from it than now. */
+/** A way out of reach of the other robot, or at least farther away, to where it is allowed to be. */
 export function* wayAside(player: Player): Keys<readonly Leg[] | null> {
   const rival = rivalNear(player, Infinity);
   if (!rival) return null;
@@ -161,7 +163,8 @@ export function* wayAside(player: Player): Keys<readonly Leg[] | null> {
   const work = new Portions(survey);
   for (const { idea, extra } of candidates) {
     if (idea.seconds + extra >= least) break;
-    const cost = survey.look(idea) + extra;
+    const place = survey.isForbidden(idea.end) ? WRONG_SIDE : 0;
+    const cost = survey.look(idea) + extra + place;
     if (cost < least) [best, least] = [idea, cost];
     if (work.isEnough()) yield* player.hold();
   }

@@ -1,18 +1,15 @@
-/** The free part of the picture: here the chosen robot stands, and here it can be swiped away. */
+/** The picture beside the panel: the chosen robot, the plate to choose another, and a hint. */
 import type { RobotDefinition } from '../../../robots/types';
-import { swipeStep, walk, wayTo } from '../../logic/swipe';
+import { walk } from '../../logic/walk';
 import { el } from '../../parts/dom';
 import { icon } from '../../parts/icons';
-import { slideIn } from '../../parts/motion';
-
-/** The name follows the finger, but only half as far: it stays on its plate. */
-const PULL = 0.5;
+import { robotCards } from '../../parts/robot-choice';
+import { turnHint } from '../../parts/turn-hint';
 
 export function createStage(robots: readonly RobotDefinition[], choose: (robotId: string) => void) {
   let at = 0;
-  const name = el('strong', {});
-  const dots = robots.map(() => el('i', {}));
   const spoken = el('p', { class: 'only-spoken', role: 'status' });
+  const cards = robotCards('home-robot', robots, choose, false);
 
   const step = (by: 1 | -1): void => {
     const next = robots[walk(at, by, robots.length)]!;
@@ -26,48 +23,33 @@ export function createStage(robots: readonly RobotDefinition[], choose: (robotId
   };
   const plate = el(
     'div',
-    { class: 'plate name-plate' },
+    { class: 'plate picker' },
     arrow('left', 'Previous robot', -1),
-    el('p', { 'aria-hidden': 'true' }, name, el('span', { class: 'dots' }, ...dots)),
+    el(
+      'fieldset',
+      { class: 'picker-cards' },
+      el('legend', { class: 'only-spoken' }, 'Robot'),
+      ...cards.cards,
+    ),
     arrow('right', 'Next robot', 1),
   );
-  const element = el('section', { class: 'stage', 'aria-label': 'Chosen robot' }, plate);
-
-  let drag: { readonly id: number; readonly x: number; readonly since: number } | null = null;
-  const release = (distance: number): void => {
-    name.style.translate = '';
-    element.classList.remove('is-dragged');
-    const by = drag ? swipeStep(distance, performance.now() - drag.since) : 0;
-    drag = null;
-    if (by !== 0) step(by);
-  };
-  element.addEventListener('pointerdown', (event) => {
-    if (drag || event.button !== 0 || (event.target as Element).closest('button')) return;
-    drag = { id: event.pointerId, x: event.clientX, since: performance.now() };
-    element.setPointerCapture(event.pointerId);
-    element.classList.add('is-dragged');
-  });
-  element.addEventListener('pointermove', (event) => {
-    if (drag?.id !== event.pointerId) return;
-    name.style.translate = `${(event.clientX - drag.x) * PULL}px`;
-  });
-  element.addEventListener('pointerup', (event) => {
-    if (drag?.id === event.pointerId) release(event.clientX - drag.x);
-  });
-  element.addEventListener('pointercancel', () => release(0));
+  const element = el(
+    'section',
+    { class: 'stage', 'aria-label': 'Chosen robot' },
+    turnHint(),
+    plate,
+  );
 
   return {
     element,
+    plate,
     /** Kept apart, because a screen reader skips what stands in a hidden box. */
     spoken,
     step,
     show(robot: RobotDefinition) {
-      const next = robots.indexOf(robot);
-      if (next !== at) slideIn(name, wayTo(at, next, robots.length), '5rem');
-      at = next;
+      at = robots.indexOf(robot);
       spoken.textContent = '';
-      name.textContent = robot.name;
-      dots.forEach((dot, index) => dot.classList.toggle('is-here', index === at));
+      cards.set(robot.id);
     },
   };
 }
