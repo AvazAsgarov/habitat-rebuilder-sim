@@ -158,3 +158,12 @@ legend {
     animation: none !important;
   }
 }
+
+#view {
+  cursor: grab;
+  touch-action: none;
+}
+
+#view.is-held {
+  cursor: grabbing;
+}

@@ -62,11 +62,11 @@ They drive on the same wheels and motors, so you compare the idea and nothing el
 
 <!-- measured:end -->
 
-<!-- After the last measurement: put the picture of the page Compare (compare.jpg in docs/media) here. -->
+![The page Compare: a table with points, trips, keys and room for error of all three robots](docs/media/compare.jpg)
 
-In the simulator, the page Robots shows each one from all sides, with its strengths, its weaknesses and the keys for a tree:
+In the simulator you turn each one with the mouse and zoom in to its screws. The page Robot shows its numbers and the keys for a tree:
 
-![The page Robots: Tree Lifter with its strengths and weaknesses, and the robot itself holding a whole tree](docs/media/choose.jpg)
+![The page Robot: Tree Lifter with its numbers as bars and the keys for a tree, beside the robot itself holding a cone](docs/media/choose.jpg)
 
 [The robots](docs/robots/robots.md) explains the numbers, the sizes and the limits.
 
@@ -74,7 +74,7 @@ In the simulator, the page Robots shows each one from all sides, with its streng
 
 | Key | What it does |
 |---|---|
-| `W` `A` `S` `D` or arrows | Drive and turn. With `Shift` slowly and exactly |
+| `W` `A` `S` `D` or arrows | Drive and turn. With `Shift` slowly and exactly. Too quick or too slow? Change the robot speed in the settings or the pause menu |
 | `Space` | Grip or let go |
 | `1` `2` | Down to a block, down to a cone |
 | `3` | Up to carry |
@@ -82,6 +82,7 @@ In the simulator, the page Robots shows each one from all sides, with its streng
 | `Q` `E`, `R` `F` | Move the arm or the lift by hand, and on Hard also the wrist or the rollers |
 | `T` | Rescue a stuck robot. Costs 50 points, but nothing inside your own Starting Plot |
 | `C`, `L`, `H`, `Esc` | Next camera, penalty list, key help, pause |
+| Mouse | Drag to look around the robot, wheel to come nearer. The camera key brings it back |
 
 The number keys work on Easy and Medium. The key help follows the robot you chose.
 
@@ -147,6 +148,14 @@ npm run dev
 ```
 
 [AGENTS.md](AGENTS.md) has the other commands and the map of the code.
+
+**A classroom without internet?** Take the [offline package](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pkgs/container/habitat-rebuilder-sim) with you. One computer with [Docker](https://www.docker.com) runs it for all:
+
+```bash
+docker run --rm -p 8080:8080 ghcr.io/avazasgarov/habitat-rebuilder-sim
+```
+
+Then open `http://localhost:8080`, or the address of that computer from any other one in the same network.
 
 ## Read more, or help
 

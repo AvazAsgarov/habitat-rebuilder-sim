@@ -74,6 +74,8 @@ async function handle(message: ToWorker): Promise<void> {
     case 'pause':
       paused = message.paused;
       return pacer.reset();
+    case 'pace':
+      return session?.setPace(message.pace);
     case 'rescue':
       return session?.rescue();
     case 'finish':

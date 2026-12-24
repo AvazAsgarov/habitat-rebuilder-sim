@@ -6,7 +6,17 @@
 import { fromAxisAngle, type Vec3 } from '../../shared/math';
 import { BLACK_PART, CHARCOAL } from '../shade/palette';
 import type { Outline, Sculpt } from '../shade/sculpt';
-import { bolt, chain, coreHexMotor, gear, gearRadius, shaft } from './kit';
+import {
+  bolt,
+  chain,
+  collar,
+  COLLAR,
+  coreHexMotor,
+  gear,
+  gearRadius,
+  GEAR_WIDTH,
+  shaft,
+} from './kit';
 
 const FACING_FRONT = fromAxisAngle([0, 1, 0], Math.PI / 2);
 const TEETH = 45;
@@ -19,9 +29,9 @@ const INNER_Z = gearRadius(TEETH);
 const OUTER_Z = 0.076;
 const SPROCKET = { radius: 0.0103, teeth: 10 } as const;
 const CHAIN_X = 0.0456;
-const GEAR = { x: 0.0517, width: 0.005 } as const;
+const GEAR_X = CHAIN_X + 0.0034 + GEAR_WIDTH / 2;
 const PLATE = { x: 0.0405, thickness: 0.002 } as const;
-const MOTOR: Vec3 = [0.0675, Y, -INNER_Z];
+const MOTOR: Vec3 = [GEAR_X + GEAR_WIDTH / 2 + 0.0145, Y, -INNER_Z];
 
 /** Inner face of the plate that carries all this, and the middle of the motor. */
 export const DRIVE = { inside: PLATE.x - PLATE.thickness / 2, motor: MOTOR } as const;
@@ -59,17 +69,21 @@ export function drawRollerDrive(s: Sculpt): void {
       const [a, b] = [-out * INNER_Z, -out * OUTER_Z];
       chain(s, [Math.max(a, b), Y], [Math.min(a, b), Y], SPROCKET.radius, 0);
     });
-    s.within([GEAR.x, Y, out * INNER_Z], FACING_FRONT, () => {
+    s.within([GEAR_X, Y, out * INNER_Z], FACING_FRONT, () => {
       // Half a tooth further on one side, so that the teeth mesh.
       const turn = out === 1 ? 0 : Math.PI / TEETH;
-      s.within([0, 0, 0], fromAxisAngle([0, 0, 1], turn), () => gear(s, TEETH, GEAR.width));
+      s.within([0, 0, 0], fromAxisAngle([0, 0, 1], turn), () => gear(s, TEETH));
     });
-    for (const z of [INNER_Z, OUTER_Z]) {
-      const length = z === INNER_Z ? 0.024 : 0.013;
-      shaft(s, length, [PLATE.x - 0.003 + length / 2, Y, out * z], 'x');
+    const end = GEAR_X + GEAR_WIDTH / 2 + COLLAR;
+    collar(s, [end - COLLAR / 2, Y, out * INNER_Z], 'x');
+    for (const [z, to] of [
+      [INNER_Z, end + 0.0015],
+      [OUTER_Z, PLATE.x + 0.01],
+    ] as const) {
+      const from = PLATE.x - 0.003;
+      shaft(s, to - from, [(from + to) / 2, Y, out * z], 'x');
     }
     bolt(s, [front, DRIVE_BOLTS.y, out * DRIVE_BOLTS.z], 'x');
-    s.finish(CHARCOAL).cylinder(0.0056, 0.004, [GEAR.x + 0.0062, Y, out * INNER_Z], 'x', 16);
   }
   // The motor stands upright on three spacers.
   s.within(MOTOR, FACING_FRONT, () => {

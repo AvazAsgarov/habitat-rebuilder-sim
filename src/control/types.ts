@@ -3,6 +3,9 @@ import type { RobotCommand, RobotState } from '../sim/types';
 /** How much the robot helps its driver. */
 export type AssistLevel = 'easy' | 'medium' | 'hard';
 
+/** How fast the robot's program lets it go. The motors are the same at every pace. */
+export type Pace = 'calm' | 'normal' | 'full';
+
 /** What a player can ask for, independent of the key that asks. */
 export type Action =
   | 'forward'

@@ -9,9 +9,15 @@ import {
   type Vec3,
 } from '../shared/math';
 import { apply, compose } from '../shared/transform';
-import type { Joint, PoseName, RobotDefinition } from './types';
+import type { Collider, Joint, Part, PoseName, RobotDefinition } from './types';
 
 export type JointValues = Readonly<Record<string, number>>;
+
+/** Everything of a part that something else can touch. */
+export const solidsOf = ({ colliders, covers = [] }: Part): readonly Collider[] => [
+  ...colliders,
+  ...covers,
+];
 
 /** Real joint positions for commanded ones: a joint that follows another one adds its movement. */
 export function jointPositions(robot: RobotDefinition, targets: JointValues): JointValues {

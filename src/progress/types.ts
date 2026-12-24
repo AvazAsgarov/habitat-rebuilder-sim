@@ -1,5 +1,5 @@
 import type { BotSkill } from '../control/bot/types';
-import type { AssistLevel } from '../control/types';
+import type { AssistLevel, Pace } from '../control/types';
 import type { TreeValue } from '../spec/rules';
 
 export type Quality = 'auto' | 'high' | 'balanced' | 'fast';
@@ -8,6 +8,7 @@ export type CameraMode = 'driver' | 'chase' | 'top' | 'claw';
 
 export interface Settings {
   readonly level: AssistLevel;
+  readonly pace: Pace;
   readonly treeValue: TreeValue;
   readonly quality: Quality;
   readonly pieceLook: PieceLook;

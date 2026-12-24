@@ -1,5 +1,6 @@
 import { BOT_SKILLS } from '../control/bot';
 import type { TeamScore } from '../rules/types';
+import { MATCH_SECONDS } from '../spec/rules';
 import { LEVELS, TREE_VALUES, isOneOf } from './choices';
 import { isRecord, onOtherTab, read, remove, write } from './storage';
 import type { SavedOpponent, SavedResult } from './types';
@@ -89,6 +90,15 @@ export const followResults = (changed: (results: SavedResult[]) => void): void =
 
 export const clearResults = (): void => remove(NAME);
 
+/**
+ * A match against a bot that somebody ended before the time was over. The other side could still
+ * have scored, so it has no winner and never counts.
+ */
+export const wasStopped = (match: {
+  readonly seconds: number;
+  readonly opponent?: object;
+}): boolean => match.opponent !== undefined && match.seconds < MATCH_SECONDS;
+
 /** What two matches must have in common before their scores can be compared. */
 export type Contest = Pick<SavedResult, 'modeId' | 'robotId' | 'treeValue'>;
 
@@ -101,7 +111,8 @@ export function bestResult(
   for (const result of results) {
     const same =
       result.modeId === modeId && result.robotId === robotId && result.treeValue === treeValue;
-    if (same && (!best || result.total > best.total)) best = result;
+    if (!same || wasStopped(result)) continue;
+    if (!best || result.total > best.total) best = result;
   }
   return best;
 }

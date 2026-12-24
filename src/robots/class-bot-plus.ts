@@ -5,6 +5,7 @@ import { BLOCK } from '../spec/pieces';
 import { CONTAINER } from '../spec/field';
 import { degrees } from '../spec/units';
 import { frame, WHEELS } from './chassis';
+import { cover, largeGear } from './covers';
 import type { Collider, Part, Pose, RobotDefinition } from './types';
 
 const PIVOT: Vec3 = [0.02, 0.27, 0];
@@ -56,20 +57,29 @@ function jaw(side: 'left' | 'right'): Part {
         material: 'aluminium',
       },
     ],
+    // The foot that holds the pads, and the slider on the rail.
+    covers: [
+      cover([-0.015, 0.028, out * 0.002], [0.015, 0.04, out * 0.0085]),
+      cover([-0.0095, 0.128, out * 0.001], [0.018, 0.154, out * 0.016]),
+    ],
   };
 }
 
 export const classBotPlus: RobotDefinition = {
   id: 'class-bot-plus',
   name: 'Class Bot Plus',
-  summary: 'One arm, a wrist that keeps the claw level, and a two-finger claw. One piece per trip.',
-  strengths: ['Fewest moving parts to build', 'If it drops its load, only one piece is lost'],
-  weaknesses: ['One piece in one trip', 'Three trips over the bumper for one tree'],
+  summary: 'One arm, and a claw that stays level.',
   motors: 3,
   servos: 2,
   capacity: 1,
   parts: [
-    frame({ towerX: PIVOT[0], towerTop: PIVOT[1] + 0.0185, mass: 4.75 }),
+    frame({
+      towerX: PIVOT[0],
+      towerTop: PIVOT[1] + 0.0185,
+      mass: 4.75,
+      // Bearings on both sides of the tower.
+      covers: [cover([0.008, 0.252, -0.057], [0.032, 0.288, 0.057])],
+    }),
     {
       id: 'arm',
       role: 'mechanism',
@@ -82,6 +92,8 @@ export const classBotPlus: RobotDefinition = {
           material: 'aluminium',
         },
       ],
+      // The gear that lifts the arm, and the servo of the wrist.
+      covers: [largeGear(0.0235), cover([0.222, -0.015, -0.0525], [0.309, 0.015, -0.01])],
     },
     {
       id: 'claw',
@@ -95,6 +107,8 @@ export const classBotPlus: RobotDefinition = {
           material: 'aluminium',
         },
       ],
+      // The servo that moves the fingers.
+      covers: [cover([0.025, -0.012, -0.026], [0.056, 0.009, 0.026])],
     },
     jaw('left'),
     jaw('right'),

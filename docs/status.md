@@ -2,13 +2,7 @@
 
 Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work here.
 
-**Phase 2 (v0.2, choose your robot) is almost finished.** Until it is released, [the public page](https://avazasgarov.github.io/habitat-rebuilder-sim/) shows v0.1. The next phase is 3, the opponent. [The milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show the open issues of every phase.
-
-## Still missing for v0.2
-
-- **One test fails:** when Roller Tube comes down on the edge of a block, the robot is pushed 35 mm away. Up to 20 mm would be fine ([#1](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/1)).
-- The referee is wrong or unfair in eight situations ([#19](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/19)).
-- The screen to choose a robot, with a best score for each ([#3](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/3)), the measured numbers ([#4](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/4)) and the final look of the two new robots ([#2](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/2)) are being built on their own branches.
+**Phase 2 (v0.2, choose your robot) is finished** and released. [The public page](https://avazasgarov.github.io/habitat-rebuilder-sim/) shows it. Phase 3, the opponent, is being built on the branch `v0.3`. [The milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show the open issues of every phase.
 
 ## What works
 
@@ -16,9 +10,10 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 |---|---|
 | Field, pieces, bumper, containers | Official sizes, checked by tests |
 | Three robots: Class Bot Plus, Tree Lifter, Roller Tube | The same tests run for all of them: cross the bumper with a full load, turn fast with it, build a whole tree in a container and a second one beside it |
-| Referee | Every rule has a test that triggers it and one that comes close |
-| Solo match, free practice | Complete, with countdown, pause, result and your best score |
-| Speed | 60 pictures per second at 1920 x 1080 on an Intel Core Ultra 7 laptop with integrated graphics, measured with v0.1 |
+| Choosing a robot | A page for each robot, and one that compares them with numbers an automatic driver measured |
+| Referee | Every rule has a test that triggers it and one that comes close. Reviewed three times by someone who did not write it |
+| Solo match, free practice | Complete, with countdown, pause, result and your best score for each robot |
+| Speed | On an Intel Core Ultra 7 laptop with integrated graphics, at 1920 x 1080 and high quality, one picture takes 14 to 16 ms. 60 pictures per second allow 16.7 ms, so Roller Tube is close to the limit |
 
 ## Known gaps
 
@@ -26,7 +21,14 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 - Friction and foam are estimates. They need a measurement with real pieces on a real mat.
 - The current of the motors is computed, but the fuse never blows and the battery never gets weak.
-- P-HIT, robots touching, is built and tested, but no second robot is on the field before phase 3. The warning after repeated hits belongs to phase 3 too.
+- Foam that lies in front of a robot brakes it too hard ([#20](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/20)).
+- Tree Lifter sometimes loses its load on the way, most likely at the bumper. The drive test with a full load passes, but in whole matches it still happens.
+- No second robot is on the field before phase 3. The rules for it are built, three gaps are known ([#27](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/27)).
+
+**In the rules**
+
+- A push through one piece between two robots is seen. A push through two pieces in a row is not, so the pusher pays nothing. The pushed robot pays nothing either.
+- The robot that did not start a meeting may push itself free. The referee cannot see when it is free, so it may push too far until the two were apart for half a second.
 
 **In the bot**
 
@@ -37,6 +39,7 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 **On the screen**
 
 - In the "behind" camera the arm hides part of a container when the robot stands close to it.
+- The small orange gears of the servos stand still while the racks move, on all three robots. The gears of the arm and the lift turn ([#26](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/26)).
 - The hall around the field is plain. Its final look belongs to phase 8.
 - Holding the right Shift key for 8 seconds can open a Windows question about Filter Keys. The left one does not.
 

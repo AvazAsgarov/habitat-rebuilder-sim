@@ -1,4 +1,4 @@
-import type { PlayerInput } from '../control/types';
+import type { Pace, PlayerInput } from '../control/types';
 import { Recorder } from '../replay';
 import { length } from '../shared/math';
 import type { RobotCommand, World, WorldSetup, WorldState } from '../sim/types';
@@ -73,6 +73,11 @@ export class Session {
   /** Can be called more often than `step`: no key press gets lost. */
   setInput(input: PlayerInput): void {
     this.player.setInput(input);
+  }
+
+  /** The player may change the speed of the robot in the middle of a match. */
+  setPace(pace: Pace): void {
+    this.player.setPace(pace);
   }
 
   /** The player asks the team to lift the robot free. */
@@ -192,6 +197,7 @@ export class Session {
         gripClosed,
         carrying: board.held(state, team),
         rescueIn,
+        isStuckOnBumper: this.player.isStuckOnBumper,
         loose: board.loose(state, team),
       },
     };

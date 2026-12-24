@@ -1,5 +1,5 @@
 /** Where the camera stands. Pure numbers, so that the limits can be tested without a screen. */
-import { clamp, wrapAngle, type Vec3 } from '../shared/math';
+import { clamp, type Vec3 } from '../shared/math';
 import type { CameraMode } from '../progress/types';
 import {
   CONTAINER,
@@ -12,6 +12,7 @@ import {
   type Team,
 } from '../spec/field';
 import { degrees } from '../spec/units';
+import { Follow, mix, smoothstep } from './follow';
 import { IDLE_SPOT } from './idle';
 import type { Covered } from './types';
 
@@ -19,12 +20,13 @@ export type Point = [x: number, y: number, z: number];
 
 export interface CameraPose {
   position: Point;
+  /** What the camera looks at, at its true distance. */
   target: Point;
   /** Vertical field of view in radians. */
   fov: number;
   up: Vec3;
-  /** Moves the picture sideways, in half screen widths; positive to the right. */
-  shift: number;
+  /** Moves the picture to the right and up, in halves of its width and height. */
+  shift: readonly [right: number, up: number];
 }
 
 export interface Subject {
@@ -37,50 +39,15 @@ export interface Subject {
 }
 
 export interface Rig {
-  /** `dt` in seconds; Infinity jumps straight to the goal. */
+  /** `dt` in seconds. The first picture is already at its goal. */
   update(subject: Subject, dt: number): CameraPose;
 }
 
 const UP: Vec3 = [0, 1, 0];
+export const CENTRED = [0, 0] as const;
 const WALL = FIELD_SIZE / 2;
 /** The camera stays this far above the rail wherever it is not inside the field. */
 export const RAIL_CLEARANCE = 0.14;
-
-export const smoothstep = (from: number, to: number, value: number): number => {
-  const t = clamp((value - from) / (to - from), 0, 1);
-  return t * t * (3 - 2 * t);
-};
-const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
-
-/** A value that follows its goal like a well damped spring: no jerk, no overshoot. */
-class Follow {
-  private speed = 0;
-  private value = NaN;
-
-  constructor(private readonly time: number) {}
-
-  update(goal: number, dt: number): number {
-    if (Number.isNaN(this.value) || dt === Infinity) {
-      this.value = goal;
-      this.speed = 0;
-      return goal;
-    }
-    const omega = 2 / this.time;
-    const x = omega * dt;
-    const decay = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
-    const change = this.value - goal;
-    const temp = (this.speed + omega * change) * dt;
-    this.speed = (this.speed - omega * temp) * decay;
-    this.value = goal + (change + temp) * decay;
-    return this.value;
-  }
-
-  /** For angles: takes the short way round. */
-  turn(goal: number, dt: number): number {
-    const now = Number.isNaN(this.value) ? goal : this.value;
-    return this.update(now + wrapAngle(goal - now), dt);
-  }
-}
 
 /** Lifts a camera that hangs over or behind the wall, so that the rail never blocks the view. */
 export function clearWalls(position: Point): Point {
@@ -91,8 +58,52 @@ export function clearWalls(position: Point): Point {
   return [position[0], Math.max(position[1] + lift, lowest), position[2]];
 }
 
-/** Share of the picture at the top that the score and the clock cover during a match. */
-const PANELS = 0.11;
+/**
+ * Shares of the picture that the match display covers: the score at the top, the key help at the
+ * bottom. Measured at 1366 x 768, where the key help needs two lines.
+ */
+const COVERED = { top: 0.13, bottom: 0.13 } as const;
+/** Everything that matters keeps this share of the picture away from the display. */
+const MARGIN = 0.02;
+
+/**
+ * Tilt and field of view for a picture that shows everything between two directions, given as
+ * angles above the horizon, in the part that the display leaves free.
+ */
+function fitBetween(low: number, high: number, least: number, most: number): [number, number] {
+  // As shares of half the picture, above and below its middle.
+  const above = 1 - 2 * (COVERED.top + MARGIN);
+  const below = 1 - 2 * (COVERED.bottom + MARGIN);
+  const spanOf = (fov: number): number =>
+    Math.atan(above * Math.tan(fov / 2)) + Math.atan(below * Math.tan(fov / 2));
+  let [small, large] = [least, most];
+  for (let i = 0; i < 12; i++) {
+    const fov = (small + large) / 2;
+    if (spanOf(fov) < high - low) small = fov;
+    else large = fov;
+  }
+  const lowest = high - Math.atan(above * Math.tan(large / 2));
+  const highest = low + Math.atan(below * Math.tan(large / 2));
+  // The way ahead lies in front of the containers, not behind them: keep them in the upper half.
+  // When there is no room for everything, the robot comes first.
+  return [Math.min(mix(lowest, highest, 0.14), highest), large];
+}
+
+/** The lowest place for a camera that the player moves: above the mat, and above the rail near it. */
+function lowestAt([x, , z]: Point): number {
+  const inside = WALL - Math.max(Math.abs(x), Math.abs(z));
+  return 0.03 + (WALL_HEIGHT + RAIL_CLEARANCE) * (1 - smoothstep(0.1, 0.4, inside));
+}
+
+/** How far a camera is below its lowest place. */
+export const depthOf = (position: Point): number => Math.max(0, lowestAt(position) - position[1]);
+
+/** `spare` lets it stay that much lower, for a camera that comes from down there. */
+export const liftOver = (position: Point, spare = 0): Point => [
+  position[0],
+  position[1] + Math.max(0, depthOf(position) - spare),
+  position[2],
+];
 
 /** The driver's own eyes: outside the wall, behind the Starting Plot. */
 export class DriverRig implements Rig {
@@ -108,57 +119,66 @@ export class DriverRig implements Rig {
     const last = spots[spots.length - 1]!.position;
     const margin = CONTAINER.topLength / 2;
     const points: Vec3[] = [
-      [robot[0], 0, robot[2]],
+      [robot[0] - ROBOT_REACH, 0, robot[2] + ROBOT_REACH],
+      [robot[0] + ROBOT_REACH, 0, robot[2] + ROBOT_REACH],
       [tool[0], tool[1] + 0.12, tool[2]],
       [first[0] - margin, 0.1, first[2]],
       [last[0] + margin, 0.1, last[2]],
     ];
-    let [yaw0, yaw1, pitch0, pitch1] = [Infinity, -Infinity, Infinity, -Infinity];
-    for (const [x, y, z] of points) {
-      const dx = x - eye[0];
-      const dz = eye[2] - z;
-      const yaw = Math.atan2(dx, dz);
-      const pitch = Math.atan2(y - eye[1], Math.hypot(dx, dz));
-      yaw0 = Math.min(yaw0, yaw);
-      yaw1 = Math.max(yaw1, yaw);
-      pitch0 = Math.min(pitch0, pitch);
-      pitch1 = Math.max(pitch1, pitch);
-    }
+    const wayTo = ([x, y, z]: Vec3) => ({
+      yaw: Math.atan2(x - eye[0], eye[2] - z),
+      far: Math.hypot(x - eye[0], z - eye[2]),
+      up: y - eye[1],
+    });
+    const ways = points.map(wayTo);
+    // The trees of both teams only need room below the score, not at the sides.
+    const trees = CONTAINER_SPOTS.map(({ position: [x, , z] }) => wayTo([x, TREE_TOP, z]));
+    const yaws = ways.map((way) => way.yaw);
+    const [yaw0, yaw1] = [Math.min(...yaws), Math.max(...yaws)];
     const edge = degrees(5);
-    const tall = (pitch1 - pitch0 + 2 * edge) / (1 - PANELS);
     const wide = 2 * Math.atan(Math.tan((yaw1 - yaw0) / 2 + edge) / aspect);
-    const fov = this.fov.update(clamp(Math.max(tall, wide), degrees(27), degrees(58)), dt);
-    // Turned to the middle of the field as far as that keeps everything in the picture.
-    const room = Math.atan(Math.tan(fov / 2) * aspect) - (yaw1 - yaw0) / 2 - edge;
+    const least = clamp(wide, degrees(27), degrees(58));
     const middle = (yaw0 + yaw1) / 2;
     const inwards = Math.atan2(-eye[0], eye[2]) - middle;
-    const yaw = this.yaw.update(
-      middle + Math.sign(inwards) * clamp(Math.abs(inwards), 0, Math.max(0, room)) * 0.7,
-      dt,
-    );
-    // The way ahead lies in front of the containers, not behind them: keep them in the upper half.
-    // When there is no room for everything, the robot comes first.
-    const wanted = (pitch0 + pitch1) / 2 + (PANELS / 2) * fov - Math.max(0, fov - tall) * 0.36;
-    const pitch = this.pitch.update(Math.min(wanted, pitch0 + fov / 2 - 1.6 * edge), dt);
+    let [aim, tilt, view] = [middle, 0, least];
+    // How high something appears depends on how far it is to the side, and the other way round.
+    for (let i = 0; i < 3; i++) {
+      const pitches = [...ways, ...trees].map(({ yaw, far, up }) =>
+        Math.atan2(up, far * Math.cos(yaw - aim)),
+      );
+      [tilt, view] = fitBetween(Math.min(...pitches), Math.max(...pitches), least, degrees(65));
+      // Turned to the middle of the field as far as that keeps everything in the picture.
+      const room = Math.atan(Math.tan(view / 2) * aspect) - (yaw1 - yaw0) / 2 - edge;
+      aim = middle + Math.sign(inwards) * clamp(Math.abs(inwards), 0, Math.max(0, room)) * 0.7;
+    }
+    const fov = this.fov.update(view, dt);
+    const yaw = this.yaw.update(aim, dt);
+    const pitch = this.pitch.update(tilt, dt);
+    const distance = Math.hypot(robot[0] - eye[0], robot[1] - eye[1], robot[2] - eye[2]);
     return {
       position: eye,
       target: [
-        eye[0] + Math.sin(yaw) * Math.cos(pitch),
-        eye[1] + Math.sin(pitch),
-        eye[2] - Math.cos(yaw) * Math.cos(pitch),
+        eye[0] + Math.sin(yaw) * Math.cos(pitch) * distance,
+        eye[1] + Math.sin(pitch) * distance,
+        eye[2] - Math.cos(yaw) * Math.cos(pitch) * distance,
       ],
       fov,
       up: UP,
-      shift: 0,
+      shift: CENTRED,
     };
   }
 }
 
 export const EYE_HEIGHT = 1.5;
+/** Height of a finished tree in its container. */
+const TREE_TOP = 0.2;
+/** From the middle of a robot to its edge on the driver's side. */
+const ROBOT_REACH = 0.21;
 export const driverEye = (team: Team): Point => [
   START_POSES[team].x,
   EYE_HEIGHT - MAT_THICKNESS,
-  WALL + WALL_THICKNESS + 0.65,
+  // One step back from the wall: from closer by, robot and containers do not fit into one picture.
+  WALL + WALL_THICKNESS + 0.8,
 ];
 
 /** Distance from a point to the middle of the nearest container, seen from above. */
@@ -200,20 +220,17 @@ export class ChaseRig implements Rig {
       target,
       fov: mix(degrees(48), degrees(42), near),
       up: UP,
-      shift: 0,
+      shift: CENTRED,
     };
   }
 }
-
-/** Shares of the picture that the display covers in the view from above: score and key help. */
-const ABOVE_COVERED = { top: 0.14, bottom: 0.12 } as const;
 
 /** Straight down on the whole field, containers at the top and free of the match display. */
 export class TopRig implements Rig {
   update({ aspect }: Subject): CameraPose {
     // Wide enough that the camera stays under the beams of the hall.
     const fov = degrees(38);
-    const { top, bottom } = ABOVE_COVERED;
+    const { top, bottom } = COVERED;
     const height = (2 * (WALL + 0.06)) / (1 - top - bottom) / Math.min(1, aspect);
     const z = (-(top - bottom) / 2) * height;
     return {
@@ -221,7 +238,7 @@ export class TopRig implements Rig {
       target: [0, 0, z],
       fov,
       up: [0, 0, -1],
-      shift: 0,
+      shift: CENTRED,
     };
   }
 }
@@ -254,7 +271,7 @@ export class ClawRig implements Rig {
       target,
       fov: degrees(36),
       up: UP,
-      shift: 0,
+      shift: CENTRED,
     };
   }
 }
@@ -293,12 +310,7 @@ export function idlePose(seconds: number, aspect: number, { left, bottom }: Cove
     ) /
       DRUM_FILLS +
     radius * cos;
-  // Looking at a point below the robot lifts it above the plate.
-  const target: Point = [
-    IDLE_SPOT.x,
-    height / 2 - ((bottom / 2) * tall * distance) / cos,
-    IDLE_SPOT.z,
-  ];
+  const target: Point = [IDLE_SPOT.x, height / 2, IDLE_SPOT.z];
   return {
     position: [
       target[0] + Math.sin(angle) * cos * distance,
@@ -308,7 +320,7 @@ export function idlePose(seconds: number, aspect: number, { left, bottom }: Cove
     target,
     fov: IDLE_FOV,
     up: UP,
-    shift: left,
+    shift: [left, bottom],
   };
 }
 

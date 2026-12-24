@@ -9,11 +9,11 @@ import {
   Scene,
   Vector3,
   WebGLRenderer,
+  type BufferGeometry,
   type MeshStandardMaterial,
   type WebGLRenderTarget,
 } from 'three';
-import type { SessionStatus } from '../modes/types';
-import type { CameraMode } from '../progress/types';
+import type { Moment, SessionStatus } from '../modes/types';
 import { getRobot } from '../robots/index';
 import type { RobotDefinition } from '../robots/types';
 import { headingOf, rotate, type Quat, type Vec3 } from '../shared/math';
@@ -21,22 +21,19 @@ import type { SceneFrame, WorldSetup } from '../sim/types';
 import type { Team } from '../spec/field';
 import { pieceHeight, pieceRadius, type PieceKind } from '../spec/pieces';
 import { AimGuide } from './aim';
-import {
-  createRig,
-  idlePose,
-  MENU,
-  NARROW_MENU,
-  type CameraPose,
-  type Rig,
-  type Subject,
-} from './cameras';
+import { Cameraman } from './cameraman';
+import { idlePose, MENU, NARROW_MENU, type CameraPose, type Subject } from './cameras';
 import { ContactShadows } from './decals';
+import { Effects, type Standing } from './effects/index';
 import { FrameBlender } from './frames';
 import { IdleScene } from './idle';
 import { aimOf, reachOf, type Reach } from './landing';
+import { MenuHand } from './menu-hand';
 import { Pieces } from './pieces';
 import { LEVELS, pixelRatio, QualityGovernor, type Level } from './quality';
+import { placeGear, transformAt } from './robots/gearing';
 import { RobotShelf } from './robots/shelf';
+import type { Gearing } from './robots/types';
 import { Baker } from './shade/baker';
 import { BEADS, CLOTH, FLOOR_SHADE, GRAIN, MAT, PARQUET, TREAD } from './shade/recipes';
 import { surfaceMaterial } from './shade/surface';
@@ -49,18 +46,34 @@ import { buildHall, type Hall } from './world/hall';
 import { buildPerimeter, type Perimeter } from './world/perimeter';
 import { buildSun } from './world/sun';
 
-/** Seconds for the way from one camera to the next. */
-const GLIDE = 0.4;
+/** The robot in the menu goes on with its show this many seconds after the player let go of it. */
+const ADMIRE = 3;
 /** Shadow of the hall's light: how strongly things darken the ground right below them. */
 const CONTACT = 0.55;
 /** Milliseconds per picture that the menu can spare to draw the robots that are not on screen. */
 const SPARE = 5;
 
 interface RobotModel {
+  readonly team: Team;
   readonly robot: RobotDefinition;
   readonly reach: Reach;
+  /** Parts and wheels, in the order of SceneFrame. */
   readonly bodies: readonly Mesh[];
+  readonly gears: readonly Gear[];
 }
+
+interface Gear {
+  readonly mesh: Mesh;
+  readonly gearing: Gearing;
+  /** The places of the two parts among the bodies. */
+  readonly on: number;
+  readonly by: number;
+}
+
+const meshesOf = ({ bodies, gears }: RobotModel): Mesh[] => [
+  ...bodies,
+  ...gears.map(({ mesh }) => mesh),
+];
 
 /** Everything that belongs to one match. */
 interface Match {
@@ -80,6 +93,7 @@ export class View implements GameView {
   private readonly sun = buildSun();
   private readonly contacts = new ContactShadows(56);
   private readonly aim = new AimGuide();
+  private readonly effects = new Effects(() => CALM?.matches ?? false);
   private readonly beads;
   private readonly robotMaterial: MeshStandardMaterial;
   private readonly still: Mesh[];
@@ -90,10 +104,12 @@ export class View implements GameView {
   private match: Match | null = null;
   /** What the menu shows; null during a match. */
   private idle: { scene: IdleScene; options: IdleOptions } | null = null;
-  private rig: Rig;
-  private rigMode: CameraMode;
-  private shown: CameraPose | null = null;
-  private glide: { from: CameraPose; age: number } | null = null;
+  private readonly cameraman: Cameraman;
+  private readonly hand = new MenuHand();
+  /** Time of the show in the menu, in seconds, and how fast it runs now. */
+  private showTime = 0;
+  private showPace = 1;
+  private untouched = ADMIRE;
   private lastMs = NaN;
   private frameMs = 1000 / 60;
   private width = 1;
@@ -119,8 +135,7 @@ export class View implements GameView {
 
     this.governor = new QualityGovernor(options.quality);
     this.level = this.governor.level;
-    this.rigMode = options.camera;
-    this.rig = createRig(options.camera);
+    this.cameraman = new Cameraman(options.camera, () => CALM?.matches ?? false);
 
     this.baker = new Baker(renderer);
     const floorShade = this.baker.add(FLOOR_SHADE);
@@ -145,7 +160,8 @@ export class View implements GameView {
       { vertexColors: true, roughness: 1, metalness: 1 },
       { perVertex: true },
     );
-    scene.add(...this.still, this.sun.light, this.sun.target, this.contacts.mesh, this.aim.group);
+    scene.add(...this.still, this.sun.light, this.sun.target);
+    scene.add(this.contacts.mesh, this.aim.group, this.effects.group);
     for (const mesh of this.still) {
       mesh.updateMatrixWorld();
       mesh.matrixAutoUpdate = false;
@@ -161,13 +177,13 @@ export class View implements GameView {
 
   load(setup: WorldSetup, player: Team): void {
     this.idle = null;
+    this.hand.meet(null);
     this.build(setup, player);
     for (const { robotId, team } of setup.robots) this.shelf.finish(robotId, team);
-    this.rig = createRig(this.options.camera);
-    this.rigMode = this.options.camera;
   }
 
   showIdle(robotId: string, options: IdleOptions = {}): void {
+    this.hand.meet(robotId);
     const scene = new IdleScene(robotId);
     this.idle = { scene, options };
     this.build(scene.setup, scene.setup.robots[0]!.team);
@@ -177,11 +193,43 @@ export class View implements GameView {
     if (this.match && !this.idle) this.blender.push(scene, atMs, elapsed * 1000);
   }
 
+  celebrate(moments: readonly Moment[]): void {
+    if (this.match && !this.idle) this.effects.show(moments);
+  }
+
+  pause(paused: boolean): void {
+    this.effects.pause(paused);
+  }
+
+  turn(right: number, down: number): void {
+    this.untouched = 0;
+    const holder = this.idle ? this.hand : this.cameraman;
+    holder.turn(right / this.height, down / this.height);
+  }
+
+  zoom(factor: number, x: number, y: number): void {
+    this.untouched = 0;
+    if (!this.idle) return this.cameraman.zoom(factor);
+    const at = [(2 * x) / this.width - 1, 1 - (2 * y) / this.height] as const;
+    this.hand.zoom(factor, at, this.width / this.height);
+  }
+
+  letGo(): boolean {
+    if (!this.idle) return this.cameraman.letGo();
+    this.hand.letGo();
+    return false;
+  }
+
+  get isFree(): boolean {
+    return this.cameraman.isFree;
+  }
+
   setOptions(options: ViewOptions): void {
     const before = this.options;
     this.options = options;
     this.governor.set(options.quality);
     if (this.level !== this.governor.level) this.applyLevel();
+    if (before.camera !== options.camera) this.cameraman.choose(options.camera);
     if (before.pieceLook !== options.pieceLook) this.match?.pieces.setLook(options.pieceLook);
   }
 
@@ -199,7 +247,8 @@ export class View implements GameView {
     if (this.governor.update(passed)) this.applyLevel();
 
     const { idle } = this;
-    const idleSeconds = idle && !(idle.options.calm ?? CALM?.matches) ? nowMs / 1000 : 0;
+    const dt = Math.min(passed / 1000, 0.1);
+    const idleSeconds = this.runShow(dt);
     if (idle) this.blender.set(idle.scene.frame(idleSeconds));
     const moved = this.blender.sample(nowMs);
     const { match } = this;
@@ -207,16 +256,23 @@ export class View implements GameView {
     if (match && ready && moved) this.placeMatch(match);
     if (match) {
       match.pieces.meshes.forEach((mesh) => (mesh.visible = ready));
-      for (const { bodies } of match.robots) for (const body of bodies) body.visible = ready;
+      for (const mesh of match.robots.flatMap(meshesOf)) mesh.visible = ready;
     }
-    this.moveCamera(idleSeconds, Math.min(passed / 1000, 0.1));
+    this.moveCamera(idleSeconds, dt);
+    // Not `dt`: after a hidden tab the effects have to know how long nobody was looking.
+    this.effects.update(passed / 1000, this.camera, this.width, this.height, this.standings());
     this.renderer.render(this.scene, this.camera);
     if (idle && match) this.shelf.work(SPARE, match.team);
   }
 
   stats(): ViewStats {
     const { calls, triangles } = this.renderer.info.render;
-    return { fps: 1000 / this.frameMs, quality: this.level, drawCalls: calls, triangles };
+    return {
+      fps: 1000 / this.frameMs,
+      quality: this.level,
+      drawCalls: calls,
+      triangles,
+    };
   }
 
   dispose(): void {
@@ -231,6 +287,7 @@ export class View implements GameView {
     this.robotMaterial.dispose();
     this.contacts.dispose();
     this.aim.dispose();
+    this.effects.dispose();
     this.baker.dispose();
     this.environment.dispose();
     this.sun.light.dispose();
@@ -241,27 +298,35 @@ export class View implements GameView {
     const robots = setup.robots.map(({ robotId, team }): RobotModel => {
       const robot = getRobot(robotId);
       const look = this.shelf.get(robotId, team);
-      const bodies = [
-        ...robot.parts.map((part) => look.parts[part.id]),
-        ...robot.wheels.map((wheel) => look.wheels[wheel.id]),
-      ].map((geometry, i) => {
-        if (!geometry) throw new Error(`${robotId}: nothing to draw for body ${i}`);
+      const meshOf = (geometry: BufferGeometry | undefined, name: string): Mesh => {
+        if (!geometry) throw new Error(`${robotId}: nothing to draw for ${name}`);
         const mesh = new Mesh(geometry, this.robotMaterial);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         mesh.matrixAutoUpdate = false;
         return mesh;
-      });
-      return { robot, reach: reachOf(robot), bodies };
+      };
+      const bodies = [
+        ...robot.parts.map(({ id }) => meshOf(look.parts[id], id)),
+        ...robot.wheels.map(({ id }) => meshOf(look.wheels[id], id)),
+      ];
+      const partAt = (name: string): number => robot.parts.findIndex(({ id }) => id === name);
+      const gears = Object.entries(look.gearing).map(([id, gearing]) => ({
+        mesh: meshOf(look.gears[id], id),
+        gearing,
+        on: partAt(gearing.on),
+        by: partAt(gearing.by),
+      }));
+      return { team, robot, reach: reachOf(robot), bodies, gears };
     });
     const kinds = setup.pieces.map((piece) => piece.kind);
     const pieces = this.unload(kinds) ?? new Pieces(kinds, this.beads, this.options.pieceLook);
-    this.scene.add(...pieces.meshes, ...robots.flatMap((robot) => robot.bodies));
+    this.scene.add(...pieces.meshes, ...robots.flatMap(meshesOf));
     const index = setup.robots.findIndex((robot) => robot.team === player);
     this.match = { pieces, robots, team: player, player: Math.max(0, index) };
     this.blender.reset();
-    this.shown = null;
-    this.glide = null;
+    this.effects.reset(player);
+    this.cameraman.begin();
     this.governor.settle();
     this.renderer.compile(this.scene, this.camera);
   }
@@ -272,7 +337,7 @@ export class View implements GameView {
     if (!match) return null;
     const { pieces, robots } = match;
     this.match = null;
-    this.scene.remove(...pieces.meshes, ...robots.flatMap(({ bodies }) => bodies));
+    this.scene.remove(...pieces.meshes, ...robots.flatMap(meshesOf));
     if (pieces.kinds.length === next.length && pieces.kinds.every((kind, i) => kind === next[i])) {
       return pieces;
     }
@@ -283,14 +348,23 @@ export class View implements GameView {
   private placeMatch({ pieces, robots, player }: Match): void {
     const poses = this.blender.pieces;
     pieces.place(poses);
-    robots.forEach(({ bodies }, r) => {
+    robots.forEach(({ bodies, gears }, r) => {
       const values = this.blender.robot(r);
+      const put = (mesh: Mesh): void => {
+        mesh.matrix.compose(place, turn, ONE);
+        mesh.matrixWorldNeedsUpdate = true;
+      };
       bodies.forEach((body, i) => {
         place.fromArray(values, i * 7);
         turn.fromArray(values, i * 7 + 3);
-        body.matrix.compose(place, turn, ONE);
-        body.matrixWorldNeedsUpdate = true;
+        put(body);
       });
+      for (const { mesh, gearing, on, by } of gears) {
+        const at = placeGear(gearing, transformAt(values, on), transformAt(values, by));
+        place.fromArray(at.position);
+        turn.fromArray(at.rotation);
+        put(mesh);
+      }
     });
     this.sun.light.shadow.needsUpdate = true;
     this.placeContacts(pieces.kinds, poses, robots);
@@ -396,62 +470,49 @@ export class View implements GameView {
     };
   }
 
+  /** The show in the menu slows down and waits while the player looks at the robot from close by. */
+  private runShow(dt: number): number {
+    if (!this.idle || (this.idle.options.calm ?? CALM?.matches)) return 0;
+    this.untouched += dt;
+    const pace = this.untouched < ADMIRE || this.hand.isNear ? 0 : 1;
+    this.showPace += (pace - this.showPace) * Math.min(1, dt * 5);
+    this.showTime += dt * this.showPace;
+    return this.showTime;
+  }
+
+  private standings(): readonly Standing[] {
+    const { match } = this;
+    if (!match || this.idle || !this.blender.ready) return [];
+    return match.robots.map(({ team, robot }, i) => ({
+      team,
+      at: robotFrame(robot, this.blender.robot(i)).position,
+    }));
+  }
+
   private moveCamera(idleSeconds: number, dt: number): void {
     let pose: CameraPose;
     if (this.idle) {
       const usual = this.width > NARROW_MENU.width ? MENU : NARROW_MENU;
       const { covered = usual } = this.idle.options;
-      pose = idlePose(idleSeconds, this.width / this.height, covered);
+      pose = this.hand.update(idlePose(idleSeconds, this.width / this.height, covered), dt);
     } else {
       const subject = this.subject();
       if (!subject) return;
-      let step = this.shown ? dt : Infinity;
-      if (this.rigMode !== this.options.camera) {
-        this.rigMode = this.options.camera;
-        this.rig = createRig(this.rigMode);
-        if (this.shown) this.glide = { from: this.shown, age: 0 };
-        step = Infinity;
-      }
-      pose = this.rig.update(subject, step);
+      pose = this.cameraman.update(subject, dt);
     }
-    this.aimCamera(pose, dt);
+    this.aimCamera(pose);
   }
 
-  private aimCamera(goal: CameraPose, dt: number): void {
-    const { camera, glide } = this;
-    lookAlong(goal, place, turn);
-    let { fov, shift } = goal;
-    if (glide) {
-      glide.age += dt;
-      const t = Math.min(1, glide.age / GLIDE);
-      const ease = t * t * (3 - 2 * t);
-      lookAlong(glide.from, place2, turn2);
-      place.lerpVectors(place2, place, ease);
-      turn.slerpQuaternions(turn2, turn, ease);
-      fov = glide.from.fov + (fov - glide.from.fov) * ease;
-      shift = glide.from.shift + (shift - glide.from.shift) * ease;
-      if (t >= 1) this.glide = null;
-    }
-    camera.position.copy(place);
-    camera.quaternion.copy(turn);
-    camera.fov = (fov * 180) / Math.PI;
+  private aimCamera(pose: CameraPose): void {
+    const { camera } = this;
+    camera.position.set(...pose.position);
+    look.lookAt(camera.position, front.set(...pose.target), above.set(...pose.up));
+    camera.quaternion.setFromRotationMatrix(look);
+    camera.fov = (pose.fov * 180) / Math.PI;
     camera.updateProjectionMatrix();
-    camera.projectionMatrix.elements[8]! -= shift;
+    camera.projectionMatrix.elements[8]! -= pose.shift[0];
+    camera.projectionMatrix.elements[9]! -= pose.shift[1];
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-    if (this.glide) {
-      // A second change on the way starts from what is on screen now.
-      front.set(0, 0, -1).applyQuaternion(turn).add(place);
-      above.set(0, 1, 0).applyQuaternion(turn);
-      this.shown = {
-        position: [place.x, place.y, place.z],
-        target: [front.x, front.y, front.z],
-        up: [above.x, above.y, above.z],
-        fov,
-        shift,
-      };
-    } else {
-      this.shown = goal;
-    }
   }
 
   private applyLevel(): void {
@@ -495,9 +556,7 @@ const CALM = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 const UP_AXIS: Vec3 = [0, 1, 0];
 const ONE = new Vector3(1, 1, 1);
 const place = new Vector3();
-const place2 = new Vector3();
 const turn = new Quaternion();
-const turn2 = new Quaternion();
 const front = new Vector3();
 const above = new Vector3();
 const look = new Matrix4();
@@ -508,12 +567,6 @@ const quatAt = (values: Float32Array, o: number): Quat => [
   values[o + 2]!,
   values[o + 3]!,
 ];
-
-function lookAlong(pose: CameraPose, position: Vector3, rotation: Quaternion): void {
-  position.set(...pose.position);
-  look.lookAt(position, front.set(...pose.target), above.set(...pose.up));
-  rotation.setFromRotationMatrix(look);
-}
 
 /** The robot's own frame, found from its first part. */
 function robotFrame(

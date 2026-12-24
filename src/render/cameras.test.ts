@@ -1,4 +1,3 @@
-import { Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   clearWalls,
@@ -9,15 +8,15 @@ import {
   MENU,
   NARROW_MENU,
   RAIL_CLEARANCE,
-  type CameraPose,
   type Point,
   type Subject,
 } from './cameras';
 import { IdleScene } from './idle';
 import { LOOP_SECONDS } from './showcase';
-import { robotCorners } from './testing';
+import { project, robotCorners, touchesWall } from './testing';
 import { ROBOTS } from '../robots/index';
 import {
+  CONTAINER,
   CONTAINER_SPOTS,
   FIELD_SIZE,
   MAT_THICKNESS,
@@ -31,10 +30,12 @@ const HALF = FIELD_SIZE / 2;
 const RAIL = WALL_HEIGHT;
 
 /** Robots everywhere a robot can stand, turned every way, with the claw in front. */
+const REACH = HALF - 0.25;
 function* subjects(aspect = 16 / 9): Generator<Subject> {
   for (const team of TEAMS) {
-    for (let x = -HALF + 0.25; x <= HALF - 0.25; x += 0.42) {
-      for (let z = -HALF + 0.3; z <= HALF - 0.25; z += 0.42) {
+    // From wall to wall, so the Starting Plots in the corners belong to it.
+    for (let x = -REACH; x <= REACH + 0.01; x += REACH / 4) {
+      for (let z = -REACH; z <= REACH + 0.01; z += REACH / 4) {
         for (let turn = 0; turn < 8; turn++) {
           const heading = (turn * Math.PI) / 4;
           const tool: Point = [x + 0.3 * Math.cos(heading), 0.2, z - 0.3 * Math.sin(heading)];
@@ -43,27 +44,6 @@ function* subjects(aspect = 16 / 9): Generator<Subject> {
       }
     }
   }
-}
-
-/** Where a point appears in the picture: -1 to 1 in both directions. */
-function project(pose: CameraPose, aspect: number, point: readonly number[]): Vector3 {
-  const camera = new PerspectiveCamera((pose.fov * 180) / Math.PI, aspect, 0.05, 50);
-  camera.position.set(...pose.position);
-  camera.up.set(...pose.up);
-  camera.lookAt(...pose.target);
-  camera.updateMatrixWorld();
-  const view = new Matrix4().copy(camera.matrixWorld).invert();
-  const seen = new Vector3(point[0], point[1], point[2]).applyMatrix4(view);
-  const front = seen.z < 0;
-  seen.applyMatrix4(camera.projectionMatrix);
-  seen.x += pose.shift;
-  return front ? seen : new Vector3(9, 9, 9);
-}
-
-/** True when the camera is inside the clear sheets or the rails, or the wall hides it from there. */
-function touchesWall([x, y, z]: Point): boolean {
-  const out = Math.max(Math.abs(x), Math.abs(z));
-  return y < RAIL + 0.03 && out > HALF - 0.05 && out < HALF + WALL_THICKNESS + 0.05;
 }
 
 describe('driver camera', () => {
@@ -78,7 +58,7 @@ describe('driver camera', () => {
 
   it.each([16 / 9, 16 / 10, 21 / 9])('always shows the robot and its claw (%f wide)', (aspect) => {
     for (const subject of subjects(aspect)) {
-      const pose = createRig('driver').update(subject, Infinity);
+      const pose = createRig('driver').update(subject, 0);
       expect(pose.position).toEqual(driverEye(subject.team));
       for (const point of [subject.robot, subject.tool]) {
         const { x, y } = project(pose, aspect, point);
@@ -88,15 +68,46 @@ describe('driver camera', () => {
     }
   });
 
+  // Measured on the screen at 1366 x 768: the score covers the top, the key help the bottom.
+  it.each([16 / 9, 16 / 10])('keeps the whole robot out of the key help (%f wide)', (aspect) => {
+    for (const subject of subjects(aspect)) {
+      const pose = createRig('driver').update(subject, 0);
+      for (const [dx, dz] of [
+        [-0.2, 0.2],
+        [0.2, 0.2],
+        [0, 0.23],
+      ] as const) {
+        const near: Point = [subject.robot[0] + dx, 0, subject.robot[2] + dz];
+        expect(project(pose, aspect, near).y).toBeGreaterThan(-1 + 2 * 0.125);
+      }
+    }
+  });
+
   it('shows the containers of the team while the robot works on its own side', () => {
     for (const subject of subjects()) {
       const side = subject.team === 'blue' ? -1 : 1;
       if (subject.robot[0] * side < 0) continue;
-      const pose = createRig('driver').update(subject, Infinity);
+      const pose = createRig('driver').update(subject, 0);
       for (const { team, position } of CONTAINER_SPOTS) {
         if (team !== subject.team) continue;
-        const { x, y } = project(pose, subject.aspect, position);
-        expect(Math.max(Math.abs(x), Math.abs(y))).toBeLessThan(1);
+        const rim: Point = [position[0], CONTAINER.height, position[2]];
+        const { x, y } = project(pose, subject.aspect, rim);
+        expect(Math.abs(x)).toBeLessThan(1);
+        // Below the score.
+        expect(y).toBeLessThan(1 - 2 * 0.125);
+      }
+    }
+  });
+
+  it.each([16 / 9, 16 / 10])('hides no tree behind the score (%f wide)', (aspect) => {
+    for (const subject of subjects(aspect)) {
+      const pose = createRig('driver').update(subject, 0);
+      for (const { position } of CONTAINER_SPOTS) {
+        // The top of a finished tree.
+        const top: Point = [position[0], 0.2, position[2]];
+        const { x, y } = project(pose, aspect, top);
+        // The score stands in the middle, a little more than half as wide as the picture.
+        if (Math.abs(x) < 0.55) expect(y).toBeLessThan(1 - 2 * 0.118);
       }
     }
   });
@@ -106,7 +117,7 @@ describe('chase and claw camera', () => {
   it('never stand in a wall or below the mat', () => {
     for (const mode of ['chase', 'claw'] as const) {
       for (const subject of subjects()) {
-        const { position } = createRig(mode).update(subject, Infinity);
+        const { position } = createRig(mode).update(subject, 0);
         expect(touchesWall(position)).toBe(false);
         expect(position[1]).toBeGreaterThan(0.05);
       }
@@ -116,7 +127,7 @@ describe('chase and claw camera', () => {
   it('keep the claw in the picture', () => {
     for (const mode of ['chase', 'claw'] as const) {
       for (const subject of subjects()) {
-        const pose = createRig(mode).update(subject, Infinity);
+        const pose = createRig(mode).update(subject, 0);
         const { x, y } = project(pose, subject.aspect, subject.tool);
         expect(Math.abs(x)).toBeLessThan(0.8);
         expect(Math.abs(y)).toBeLessThan(0.8);
@@ -137,7 +148,7 @@ describe('chase and claw camera', () => {
         const x = -1 + 0.4 * Math.min(t, 2);
         const tool: Point = [x + 0.3 * Math.cos(heading), 0.2, 0.6 - 0.3 * Math.sin(heading)];
         const subject = { team: 'blue', robot: [x, 0, 0.6], heading, tool, aspect: 1.78 } as const;
-        const { position } = rig.update(subject, i === 0 ? Infinity : dt);
+        const { position } = rig.update(subject, dt);
         if (last) {
           const move = Math.hypot(
             position[0] - last[0],
@@ -168,7 +179,7 @@ describe('top camera', () => {
     'shows the whole field with the containers up (%f wide)',
     (aspect) => {
       const [subject] = subjects(aspect);
-      const pose = createRig('top').update(subject!, Infinity);
+      const pose = createRig('top').update(subject!, 0);
       for (const x of [-HALF, HALF]) {
         for (const z of [-HALF, HALF]) {
           const corner = project(pose, aspect, [x, 0, z]);
@@ -182,7 +193,7 @@ describe('top camera', () => {
 
   it('keeps the field clear of the score at the top and the key help at the bottom', () => {
     const [subject] = subjects(16 / 9);
-    const pose = createRig('top').update(subject!, Infinity);
+    const pose = createRig('top').update(subject!, 0);
     // The score takes 92 and the key help 85 of 720 lines.
     expect(project(pose, 16 / 9, [0, 0, -HALF]).y).toBeLessThan(1 - (2 * 92) / 720);
     expect(project(pose, 16 / 9, [0, 0, HALF]).y).toBeGreaterThan((2 * 85) / 720 - 1);

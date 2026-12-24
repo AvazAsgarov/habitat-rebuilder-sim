@@ -1,20 +1,25 @@
 /** How the robot answers the keys in the real physics: this decides whether students can aim. */
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { headingOf } from '../shared/math';
 import { createWorld, type World } from '../sim';
+import type { RobotState } from '../sim/types';
 import { getRobot } from '../robots';
 import { ArmDriver } from './index';
-import type { Action } from './types';
+import type { Action, Pace } from './types';
 
 const ROBOT = 'class-bot-plus';
 
+const inDegrees = (radians: number): number => (radians * 180) / Math.PI;
+
 /** Holds keys for a while, lets go, and waits until the robot stands still. */
-async function tap(milliseconds: number, ...keys: Action[]) {
+const tap = (milliseconds: number, ...keys: Action[]) => tapAt('full', milliseconds, ...keys);
+
+async function tapAt(pace: Pace, milliseconds: number, ...keys: Action[]) {
   const world: World = await createWorld({
     pieces: [],
-    robots: [{ team: 'blue', robotId: ROBOT, pose: { x: 0, z: 0.9, heading: 0 } }],
+    robots: [{ team: 'blue', robotId: ROBOT, pose: { x: -1.5, z: 0.9, heading: 0 } }],
   });
-  const driver = new ArmDriver(getRobot(ROBOT), 'medium');
+  const driver = new ArmDriver(getRobot(ROBOT), 'medium', pace);
   const hold = (seconds: number, held: Action[]) => {
     let fastest = 0;
     for (let i = 0; i < Math.round(seconds * world.rate); i++) {
@@ -28,14 +33,19 @@ async function tap(milliseconds: number, ...keys: Action[]) {
   hold(0.5, []);
   const start = world.observe().robots[0]!;
   const fastest = hold(milliseconds / 1000, keys);
+  const released = world.observe().robots[0]!;
   hold(0.6, []);
   const end = world.observe().robots[0]!;
   world.dispose();
-  const degrees = (radians: number) => (radians * 180) / Math.PI;
+  const turned = (to: RobotState) => inDegrees(headingOf(to.rotation) - headingOf(start.rotation));
+  const drove = ({ position: [x, , z] }: RobotState) =>
+    Math.hypot(x - start.position[0], z - start.position[2]);
   return {
-    turned: degrees(headingOf(end.rotation) - headingOf(start.rotation)),
-    drove: Math.hypot(end.position[0] - start.position[0], end.position[2] - start.position[2]),
-    turnRate: degrees(fastest),
+    turned: turned(end),
+    turnedBefore: turned(released),
+    drove: drove(end),
+    droveBefore: drove(released),
+    turnRate: inDegrees(fastest),
   };
 }
 
@@ -58,4 +68,35 @@ test('a quick slow tap forward moves the claw a few millimetres', async () => {
   const { drove } = await tap(120, 'slow', 'forward');
   expect(drove).toBeGreaterThan(0.001);
   expect(drove).toBeLessThan(0.03);
+});
+
+describe.each(['calm', 'normal'] as const)('at %s pace', (pace) => {
+  test('a short tap moves the robot a little: 1 to 2 cm or 3 to 5 degrees', async () => {
+    const { drove } = await tapAt(pace, 100, 'forward');
+    expect(drove).toBeGreaterThan(0.01);
+    expect(drove).toBeLessThan(0.02);
+    const { turned } = await tapAt(pace, 100, 'left');
+    expect(turned).toBeGreaterThan(3);
+    expect(turned).toBeLessThan(5);
+  });
+
+  test('the turn ends with the key', async () => {
+    const { turned, turnedBefore } = await tapAt(pace, 600, 'left');
+    expect(turned - turnedBefore).toBeLessThan(6);
+    // Braking must not swing the robot back either.
+    expect(turned - turnedBefore).toBeGreaterThan(0);
+  });
+});
+
+test('at calm pace a player who lets go 0.2 s late turns less than 20 degrees too far', async () => {
+  const { turnRate, turned, turnedBefore } = await tapAt('calm', 900, 'left');
+  expect(turnRate * 0.2 + turned - turnedBefore).toBeLessThan(20);
+});
+
+test('at normal pace crossing the field takes at most a tenth longer than at full pace', async () => {
+  const [full, normal] = [
+    await tapAt('full', 1900, 'forward'),
+    await tapAt('normal', 2090, 'forward'),
+  ];
+  expect(normal.droveBefore).toBeGreaterThan(full.droveBefore);
 });
