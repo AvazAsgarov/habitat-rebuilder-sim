@@ -41,15 +41,16 @@ describe('the match clock', () => {
   test('three seconds of countdown, in which nothing moves', async () => {
     const { session, world, keys, run } = await start();
     expect(session.update().status).toMatchObject({ phase: 'countdown', countdown: 3 });
-    keys(['forward'], ['grip']);
+    keys(['forward', 'left'], ['grip']);
     expect(run(2).status).toMatchObject({ phase: 'countdown', countdown: 1, elapsed: 0 });
     expect(world.steps).toHaveLength(0);
     expect(run(1).status).toMatchObject({ phase: 'running', countdown: 0, remaining: 180 });
     run(0.125);
-    expect(world.steps.at(-1)!.blue!.forward).toBeCloseTo(0.5, 1);
+    // The ramp starts now. Driving is no measure for it: this robot stands still and gets more power.
+    expect(world.steps.at(-1)!.blue!.turn).toBeCloseTo(0.25, 1);
     run(0.5);
-    // The key is still down and drives now, but the claw forgot the early press.
-    expect(world.steps.at(-1)!.blue).toMatchObject({ forward: 1, grip: false });
+    // The keys are still down and drive now, but the claw forgot the early press.
+    expect(world.steps.at(-1)!.blue).toMatchObject({ forward: 1, turn: 0.5, grip: false });
   });
 
   test('a full match takes 180 seconds and gives one result', async () => {
