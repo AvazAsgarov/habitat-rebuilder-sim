@@ -7,7 +7,7 @@ import { el } from '../../parts/dom';
 import { icon } from '../../parts/icons';
 import type { AboutResult, UiData } from '../../types';
 import { SCORE_ID, TITLE_ID, type ResultPage } from './page';
-import { robotName, savedNote } from './parts';
+import { adviceSection, robotName, savedNote } from './parts';
 
 export function drillResult(
   data: UiData,
@@ -46,13 +46,8 @@ export function drillResult(
       el('p', { class: 'compare' }, because),
       savedNote(saved),
       next === undefined
-        ? null
-        : el(
-            'section',
-            { class: 'next-step' },
-            el('h2', {}, 'Next star'),
-            el('p', {}, `${measure.label}: ${target(next, measure)}`),
-          ),
+        ? adviceSection({ title: 'All three stars', text: 'Now beat yourself.' })
+        : adviceSection({ title: 'Next star', text: `${measure.label}: ${target(next, measure)}` }),
     ].filter((item) => item !== null),
     bill: starTable(measure, steps, stars),
   };

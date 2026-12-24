@@ -26,9 +26,9 @@ describe.each(ROBOTS.map(({ id }) => id))('%s', (robotId) => {
   });
 
   // Roller Tube comes off better than it aims: its tube meets the wall first and pushes the tree back.
-  test('three centimetres beside the best spot are not worth a star', async () => {
+  test('two and a half centimetres beside the best spot are not worth a star', async () => {
     const options = optionsFor(robotId, 2);
-    const pilot = precisionPilot(options, EXPERT, [0.031, 0]);
+    const pilot = precisionPilot(options, EXPERT, [0.025, 0]);
     const { drill } = await playDrill(options, pilot);
     expect(drill!.stars).toBe(0);
     expect(drill!.value).toBeLessThan(18);
