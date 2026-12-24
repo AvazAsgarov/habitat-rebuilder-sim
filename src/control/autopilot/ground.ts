@@ -1,7 +1,7 @@
 /** What it costs to move the robot over the floor: time, pushed pieces, and forbidden places. */
 import { grow, overlaps } from '../../rules/zones';
 import { wrapAngle, type Vec2 } from '../../shared/math';
-import type { PieceState, WorldState } from '../../sim/types';
+import type { PieceState } from '../../sim/types';
 import {
   BUMPER,
   CONTAINER,
@@ -10,13 +10,12 @@ import {
   otherTeam,
   sideOf,
   type FloorRect,
-  type Team,
 } from '../../spec/field';
 import { pieceRadius } from '../../spec/pieces';
 import { degrees } from '../../spec/units';
 import { BEND, headingOn, type Leg } from './driving';
 import type { Care } from './options';
-import type { Stand } from './player';
+import type { Player, Stand } from './player';
 import type { Box, Shape } from './shape';
 import { lyingAround } from './sight';
 
@@ -43,6 +42,7 @@ export const driveSeconds = (distance: number): number => START_AND_STOP + dista
 const FROM_BORDER = 0.06;
 const FROM_BUMPER = 0.02;
 const FROM_WALL = 0.005;
+const SLIDES = 0.005;
 
 const WALL = FIELD_SIZE / 2 - FROM_WALL;
 /** The front edge of the containers at the height of a robot's frame. */
@@ -64,17 +64,22 @@ function cornersOf({ front, back, side }: Box, { x, z, heading }: Stand): Vec2[]
 }
 
 export class Ground {
+  private readonly shape: Shape;
+  private readonly care: Care;
   private readonly pieces: readonly PieceState[];
   private readonly forbidden: readonly FloorRect[];
   /** Farther from the axle than this, a turning robot touches nothing. */
   private readonly radius: number;
+  /** A robot that already stands close to a wall or a container may leave along it. */
+  private readonly wall: number;
+  private readonly containers: number;
 
-  constructor(
-    state: WorldState,
-    team: Team,
-    private readonly shape: Shape,
-    private readonly care: Care,
-  ) {
+  constructor({ state, team, shape, stand, options }: Player) {
+    this.shape = shape;
+    this.care = options.care;
+    const now = cornersOf(shape.body, stand);
+    this.wall = Math.max(WALL, ...now.map(([x]) => Math.abs(x) + SLIDES));
+    this.containers = Math.min(CONTAINERS_Z, ...now.map(([, z]) => z - SLIDES));
     this.pieces = lyingAround(state);
     this.forbidden = sideOf(otherTeam(team)).map((zone) => grow(zone, FROM_BORDER));
     const { front, back, side } = shape.body;
@@ -162,7 +167,7 @@ export class Ground {
 
   private isFree(outline: readonly Vec2[]): boolean {
     return (
-      outline.every(([x, z]) => Math.abs(x) < WALL && z < WALL && z > CONTAINERS_Z) &&
+      outline.every(([x, z]) => Math.abs(x) < this.wall && z < WALL && z > this.containers) &&
       !this.forbidden.some((zone) => overlaps(outline, zone))
     );
   }

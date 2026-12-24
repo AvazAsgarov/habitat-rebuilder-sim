@@ -3,6 +3,7 @@ import { wrapAngle, type Vec2 } from '../../shared/math';
 import type { PieceState } from '../../sim/types';
 import { BUMPER, type Team } from '../../spec/field';
 import type { PoseName } from '../../robots/types';
+import { MAX_LOOSE } from '../../spec/rules';
 import { degrees } from '../../spec/units';
 import { headingOn, type Leg } from './driving';
 import { driveSeconds, Ground, SPEED, turnSeconds } from './ground';
@@ -68,19 +69,35 @@ function openings(player: Player, ground: Ground): Route[] {
 export interface Choice {
   readonly piece: PieceState;
   readonly route: Route;
+  /** Seconds, less than zero when taking the piece is worth more than the time. */
+  readonly cost: number;
+}
+
+export interface Wish {
+  readonly kind: PieceState['kind'];
+  /** The hand goes down like this over the piece. */
+  readonly pose: PoseName;
+  /** Pieces in the hand already. The hand may set them down for a moment. */
+  readonly holding: number;
+  /** Pieces that it has just missed. */
+  readonly avoid: ReadonlySet<number>;
 }
 
 /** The piece that the robot can fetch most quickly, and the way to where it looks at it. */
-export function wayToPiece(
-  player: Player,
-  kind: PieceState['kind'],
-  pose: PoseName,
-  avoid: ReadonlySet<number>,
-): Choice | null {
-  const { state, team, shape, options } = player;
-  const ground = new Ground(state, team, shape, options.care);
+export function wayToPiece(player: Player, wish: Wish): Choice | null {
+  const { kind, pose, holding, avoid } = wish;
+  const { state, team, shape } = player;
+  const ground = new Ground(player);
   const [reach, hand] = [shape.reach(pose), shape.hand(pose)];
-  const pieces = lyingAround(state).filter((piece) => piece.kind === kind && canBeTaken(piece));
+  const around = lyingAround(state);
+  const strewn = around.filter((piece) => isOnSideOf(team, piece)).length;
+  const pieces = around.filter(
+    (piece) =>
+      piece.kind === kind &&
+      canBeTaken(piece) &&
+      // Set down on the own side, the load would count as loose pieces, too.
+      (holding === 0 || strewn + holding <= MAX_LOOSE || !isOnSideOf(team, piece)),
+  );
   let best: Choice | null = null;
   let least = Infinity;
   for (const route of openings(player, ground)) {
@@ -104,24 +121,26 @@ export function wayToPiece(
       const total = route.cost + cost + inTheWay + extra;
       if (total < least) {
         least = total;
-        best = { piece, route };
+        best = { piece, route, cost: total };
       }
     }
   }
   return best;
 }
 
-function extraFor({ team }: Player, { position: [x, , z] }: PieceState): number {
-  const owner = sideAt(x, z);
-  if (owner === team) return -CLEANING;
+const isOnSideOf = (team: Team, { position: [x, , z] }: PieceState): boolean =>
+  sideAt(x, z) === team;
+
+function extraFor({ team }: Player, piece: PieceState): number {
+  const x = piece.position[0];
+  if (isOnSideOf(team, piece)) return -CLEANING;
   return DEEP * Math.max(0, LANE - towards(team) * x);
 }
 
 /** The way to a spot in a container, up to where only the last straight drive is left. */
 export function wayToSpot(player: Player, [x, z]: Vec2, pose: PoseName): Route | null {
-  const { state, team, shape, options } = player;
-  const ground = new Ground(state, team, shape, options.care);
-  const reach = shape.reach(pose);
+  const ground = new Ground(player);
+  const reach = player.shape.reach(pose);
   const goal: Vec2 = [x, z + reach];
   let best = null as Route | null;
   const consider = (route: Route) => {

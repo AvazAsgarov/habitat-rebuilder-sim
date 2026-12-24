@@ -35,5 +35,5 @@ export const DEFAULTS: AutopilotOptions = {
   ...EXPERT,
   seed: 1,
   seconds: MATCH_SECONDS,
-  care: { clearance: 0.012, slant: degrees(20), slowWithin: 0.02, exact: 0.002 },
+  care: { clearance: 0.012, slant: degrees(12), slowWithin: 0.02, exact: 0.002 },
 };
