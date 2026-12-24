@@ -4,7 +4,8 @@ import { ROBOTS } from '../robots';
 import { IDENTITY, type Quat } from '../shared/math';
 import { FIELD_SIZE, PLAN, rectToWorld, START_POSES, TEAMS } from '../spec/field';
 import { apart, inside } from './geometry';
-import { standing } from './testing';
+import { ROBOT, run, standing } from './testing';
+import { IDLE } from './types';
 import { PhysicsWorld } from './world';
 
 test.each(ROBOTS)('$name starts inside the Starting Plot of either team', async ({ id }) => {
@@ -59,6 +60,28 @@ test.each(strays)(
       const [x, , z] = before[i]!.position;
       expect(Math.hypot(position[0] - x, position[2] - z)).toBeLessThan(0.002);
     });
+    world.dispose();
+  },
+);
+
+test.each([0, 0.004, 0.008, 0.012])(
+  'no robot is pushed without a touch, also when a turning corner only grazes it (%d m nearer)',
+  async (nearer) => {
+    const world = await PhysicsWorld.create({
+      pieces: [],
+      robots: [
+        { team: 'blue', robotId: 'tree-lifter', pose: { x: -0.35, z: 1, heading: 0 } },
+        { team: 'red', robotId: ROBOT, pose: { x: -0.45, z: 0.48 + nearer, heading: 0 } },
+      ],
+    });
+    run(world, 1, { ...IDLE, pose: 'pickup-cone' });
+    const speedOfRed = (): number => Math.hypot(...world.observe().robots[1]!.velocity);
+    for (let i = 0; i < 2 * world.rate && speedOfRed() < 0.05; i++) {
+      world.step({ blue: { ...IDLE, turn: 1 } });
+    }
+    expect(speedOfRed()).toBeGreaterThan(0.05);
+    const touching = world.observe().contacts.map(({ a, b }) => `${a} ${b}`);
+    expect(touching.some((pair) => /blue/.test(pair) && /red/.test(pair))).toBe(true);
     world.dispose();
   },
 );

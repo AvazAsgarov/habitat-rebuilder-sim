@@ -78,7 +78,7 @@ export class PhysicsWorld implements World {
       }
     }
     slowRolling(this.engine, this.pieces, this.dt);
-    this.contacts.begin();
+    this.contacts.begin(this.dt);
     this.engine.step(this.dt);
     for (const { body } of this.robots) body.centreTreads();
     this.tick += 1;

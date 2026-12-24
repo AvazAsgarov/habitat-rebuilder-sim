@@ -124,6 +124,8 @@ export interface MatchResult {
   readonly modeId: string;
   readonly robotId: string;
   readonly level: AssistLevel;
+  /** The fastest one that the player used. */
+  readonly pace: Pace;
   readonly team: Team;
   readonly seed: number;
   readonly treeValue: TreeValue;

@@ -1,4 +1,5 @@
 import type { Pace, PlayerInput } from '../control/types';
+import { PACES } from '../progress';
 import { packTrack, Recorder, type Track } from '../replay';
 import { length } from '../shared/math';
 import type { RobotCommand, World, WorldSetup, WorldState } from '../sim/types';
@@ -43,6 +44,7 @@ export class Session {
   private result: MatchResult | null = null;
   private readonly judge: DrillJudge | null;
   private outcome: DrillOutcome | null = null;
+  private fastest: Pace;
 
   /** Fails when the mode or a robot does not exist or the physics cannot start. */
   static async create(
@@ -66,6 +68,7 @@ export class Session {
     private readonly world: World,
   ) {
     this.recording = new Recorder(world);
+    this.fastest = options.pace ?? 'full';
     // Without a clock there is nothing to count down to.
     this.phase = mode.seconds === null ? 'running' : 'countdown';
     this.state = world.observe();
@@ -83,6 +86,7 @@ export class Session {
   /** The player may change the speed of the robot in the middle of a match. */
   setPace(pace: Pace): void {
     this.player.setPace(pace);
+    if (PACES.indexOf(pace) > PACES.indexOf(this.fastest)) this.fastest = pace;
   }
 
   /** The player asks the team to lift the robot free. */
@@ -147,7 +151,8 @@ export class Session {
     this.board.settle(this.state, this.elapsed, over);
     if (!over) return;
     this.enter('finished');
-    this.result = makeResult(this.options, this.elapsed, this.board, this.drillResult());
+    const options = { ...this.options, pace: this.fastest };
+    this.result = makeResult(options, this.elapsed, this.board, this.drillResult());
   }
 
   private drillResult(): DrillResult | undefined {

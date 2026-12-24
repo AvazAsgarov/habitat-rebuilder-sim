@@ -38,12 +38,12 @@ const advise = (
 test('the next goal is one more tree, and never more than this robot can do', () => {
   expect(after(1)).toEqual({
     title: 'Try for 2 trees',
-    text: 'You finished 1 tree. A careful driver gets 3 with this robot.',
+    text: 'You finished 1 tree. A careful driver gets 3 at full speed.',
   });
   expect(after(2).title).toBe('Try for 3 trees');
   expect(after(3)).toEqual({
     title: 'Try for 4 trees',
-    text: 'You finished 3 trees. A perfect driver gets 4 with this robot.',
+    text: 'You finished 3 trees. A perfect driver gets 4 at full speed.',
   });
   expect(after(4).title).toBe('Try another robot');
   expect(after(8).title).toBe('Try another robot');

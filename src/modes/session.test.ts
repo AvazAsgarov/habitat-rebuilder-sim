@@ -62,6 +62,15 @@ test('the player chooses the pace, also in the middle of a match', async () => {
   expect(turn()).toBeGreaterThanOrEqual(0.5);
 });
 
+test('the result keeps the fastest pace, so going slower at the end hides nothing', async () => {
+  const { session, run } = await start({ modeId: 'free-practice', pace: 'calm' });
+  session.setPace('normal');
+  run(0.1);
+  session.setPace('calm');
+  session.finish();
+  expect(run(4).result!.pace).toBe('normal');
+});
+
 test('the player hears about the bumper, but only while the robot drives and stands on it', async () => {
   const onIt = (forward: number) => () => scene().robot('blue', 60, 84, { drive: { forward } });
   const stuck = async (forward: number, seconds: number) =>
