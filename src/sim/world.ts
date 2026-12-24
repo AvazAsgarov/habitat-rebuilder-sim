@@ -174,10 +174,8 @@ export class PhysicsWorld implements World {
       bank: robot.bank,
       now,
       points: [...robot.localPoints(), ...heldPoints],
-      obstacles: [
-        ...this.pieceOutlines((piece) => !held.has(piece)),
-        ...this.robots.filter((other) => other !== robot).map((other) => other.outline()),
-      ],
+      pieces: this.pieceOutlines((piece) => !held.has(piece)),
+      robots: this.robots.filter((other) => other !== robot).map((other) => other.outline()),
     });
     robot.body.carry(place, [...held]);
   }

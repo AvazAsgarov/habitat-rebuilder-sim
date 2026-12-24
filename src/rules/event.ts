@@ -13,3 +13,10 @@ export function ruleEvent(
 ): RuleEvent {
   return { rule, team, points: RULES[rule].points, time: view.state.time, pieces, at };
 }
+
+/**
+ * Interfering on purpose means disqualification. Nobody can read intent from positions, but after
+ * the second hit a real referee might not believe in bad luck any more.
+ */
+export const mightDisqualify = ({ rule, count = 1 }: RuleEvent): boolean =>
+  rule === 'P-HIT' && count > 1;

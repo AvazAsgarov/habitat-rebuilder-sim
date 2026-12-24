@@ -33,4 +33,12 @@ export interface SavedResult {
   readonly earned: number;
   readonly penalties: number;
   readonly trees: number;
+  /** Only for matches against an opponent. */
+  readonly opponent?: SavedOpponent;
+}
+
+export interface SavedOpponent {
+  readonly robotId: string;
+  readonly skill: BotSkill;
+  readonly total: number;
 }

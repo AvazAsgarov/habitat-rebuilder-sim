@@ -1,0 +1,30 @@
+import type { RuleEvent, TeamScore } from '../rules/types';
+import { otherTeam, type Team } from '../spec/field';
+import type { MatchResult, Scores, SessionOptions } from './types';
+
+/** What is left of a match when it is over. */
+export function makeResult(
+  options: SessionOptions,
+  seconds: number,
+  { scores, log }: { readonly scores: Scores; readonly log: readonly RuleEvent[] },
+): MatchResult {
+  const { modeId, robotId, level, team, seed, treeValue, opponent } = options;
+  const of = (side: Team): { readonly score: TeamScore; readonly log: readonly RuleEvent[] } => {
+    const score = scores[side]!;
+    // The pieces were judged a moment after the end, but they count for the end.
+    const items = score.items.map((item) => ({ ...item, time: seconds }));
+    return { score: { ...score, items }, log: log.filter((event) => event.team === side) };
+  };
+  const other = otherTeam(team);
+  return {
+    modeId,
+    robotId,
+    level,
+    team,
+    seed,
+    treeValue,
+    seconds,
+    ...of(team),
+    ...(opponent && { opponent: { ...opponent, team: other, ...of(other) } }),
+  };
+}
