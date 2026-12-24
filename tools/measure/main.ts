@@ -1,9 +1,9 @@
 /**
  * Plays matches with every robot and writes what came out. Options after `npm run measure --`:
  *
- *   --seeds 4            matches per robot and player (default 6)
+ *   --seeds 4            matches per robot and player (default 4)
  *   --robots tree-lifter only these robots, separated by commas; the others keep their numbers
- *   --processes 3        matches at the same time (default 6)
+ *   --processes 3        matches at the same time (default 4)
  *   --dry                only show the numbers
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -43,9 +43,9 @@ export async function main(args: string[]): Promise<void> {
   const { values } = parseArgs({
     args,
     options: {
-      seeds: { type: 'string', default: '6' },
+      seeds: { type: 'string', default: '4' },
       robots: { type: 'string', default: ROBOTS.map(({ id }) => id).join() },
-      processes: { type: 'string', default: '6' },
+      processes: { type: 'string', default: '4' },
       dry: { type: 'boolean', default: false },
     },
   });
