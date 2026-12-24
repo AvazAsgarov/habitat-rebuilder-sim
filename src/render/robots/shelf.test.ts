@@ -8,9 +8,9 @@ import { ROBOTS } from '../../robots/index';
 const [first, second] = ROBOTS as [(typeof ROBOTS)[number], (typeof ROBOTS)[number]];
 
 /** Sum of the light that arrives at all corners: less when the soft shade is there. */
-const light = ({ parts, wheels }: DrawnRobot): number => {
+const light = ({ parts, wheels, gears }: DrawnRobot): number => {
   let sum = 0;
-  for (const shape of [...Object.values(parts), ...Object.values(wheels)]) {
+  for (const shape of Object.values({ ...parts, ...wheels, ...gears })) {
     const surface = shape.getAttribute('surface');
     for (let i = 0; i < surface.count; i++) sum += surface.getZ(i);
   }
@@ -28,6 +28,7 @@ describe('robot shelf', () => {
     const look = shelf.get(first.id, 'blue');
     expect(Object.keys(look.parts)).toEqual(first.parts.map(({ id }) => id));
     expect(Object.keys(look.wheels)).toEqual(first.wheels.map(({ id }) => id));
+    expect(Object.keys(look.gears)).toEqual(Object.keys(look.gearing));
     expect(shelf.get(first.id, 'blue')).toBe(look);
     expect(shelf.get(first.id, 'red')).not.toBe(look);
   });
@@ -69,6 +70,7 @@ describe('robot shelf', () => {
     const other = shelf.get('roller-tube', 'blue');
     expect(red.parts.claw).toBe(blue.parts.claw);
     expect(other.parts['lift-lower']).toBe(blue.parts['lift-lower']);
+    expect(other.gears.motor).toBe(blue.gears.motor);
     expect(other.wheels['wheel-rear-left']).toBe(blue.wheels['wheel-rear-left']);
     expect(red.parts.frame).not.toBe(blue.parts.frame);
     expect(red.wheels['wheel-rear-left']).not.toBe(blue.wheels['wheel-rear-left']);
@@ -86,7 +88,7 @@ describe('robot shelf', () => {
       const alone = new RobotShelf();
       alone.finish(id, 'red');
       const [one, two] = [together, alone].map((shelf) => shelf.get(id, 'red'));
-      for (const group of ['parts', 'wheels'] as const) {
+      for (const group of ['parts', 'wheels', 'gears'] as const) {
         for (const [part, shape] of Object.entries(one![group])) {
           const [a, b] = [shape, two![group][part]!].map((s) => s.getAttribute('surface').array);
           expect(
@@ -110,7 +112,7 @@ describe('robot shelf', () => {
     const keys = new Map<string, string>();
     for (const robot of ROBOTS) {
       const look = robotBuilder(robot.id)(robot, 'blue');
-      for (const [id, draw] of Object.entries({ ...look.parts, ...look.wheels })) {
+      for (const [id, draw] of Object.entries({ ...look.parts, ...look.wheels, ...look.gears })) {
         const key = draw.key ?? `${robot.id} ${id}`;
         const shape = content(draw());
         expect(drawn.get(key) ?? shape, `${robot.id} ${id} is what its key says`).toBe(shape);
@@ -127,7 +129,7 @@ describe('robot shelf', () => {
       const values = (shape: BufferGeometry, name: string): string =>
         Array.from(shape.getAttribute(name).array).join();
       const [blue, red] = (['blue', 'red'] as const).map((team) => robotBuilder(id)(robot, team));
-      for (const group of ['parts', 'wheels'] as const) {
+      for (const group of ['parts', 'wheels', 'gears'] as const) {
         for (const [part, draw] of Object.entries(blue![group])) {
           const [one, two] = [draw(), red![group][part]!()];
           // The shade depends on the shape, so both colours can use the same one.
@@ -145,6 +147,7 @@ describe('robot shelf', () => {
     const shapes = new Set<BufferGeometry>([
       ...Object.values(look.parts),
       ...Object.values(look.wheels),
+      ...Object.values(look.gears),
     ]);
     let freed = 0;
     for (const shape of shapes) shape.addEventListener('dispose', () => freed++);

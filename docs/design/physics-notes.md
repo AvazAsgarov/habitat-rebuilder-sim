@@ -55,7 +55,8 @@ A fourth cause was real and not the engine's: one stiff finger cannot hold two b
 | Walls, mat and containers are thicker on the side nobody sees | A fast piece could jump through a thin wall within one step | None that a player can see |
 | Pieces are never faster than 8 m/s | Foam this light cannot fall faster through air | None in normal play |
 | Each wheel has 1 mm of springy travel | Stands in for soft tyres and the foam mat | Without it the robot turns at less than half the right speed |
-| Rail, chains and motor of Roller Tube are drawn, but nothing can touch them | They are thin, and the tube below them does the work | They reach up to 4 cm further out than the tube. They stay above the rim of a container. Close to the field wall or a tall tree, a corner of them can pass through it |
+| Rail, chains and motor of Roller Tube are drawn, but nothing can touch them | They are thin, and the tube below them does the work | They reach up to 5 cm further out than the tube. They stay above the rim of a container. Close to the field wall or a tall tree, a corner of them can pass through it |
+| The same is true for the two servos on the claw of Class Bot Plus | The rail behind them does the work | The front one reaches 3 cm further forward than the claw that the physics feels, also above the rim |
 | Containers are 4.9 in deep and the bumper is 245 x 50 mm; the official text says 4.75 in and 10 x 2 in | These are the sizes of the products that the official page links to | The container rim is 4 mm higher, the bumper 9 mm narrower and 1 mm lower than in the text |
 | Foam does not dent | Too costly to simulate | The claw's force is limited instead |
 | No other air drag | Small at these speeds | Falling and thrown pieces behave slightly too lively |

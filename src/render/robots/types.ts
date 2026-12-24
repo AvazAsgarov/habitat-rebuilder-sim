@@ -1,4 +1,5 @@
 import type { BufferGeometry } from 'three';
+import type { Vec3 } from '../../shared/math';
 import type { RobotDefinition } from '../../robots/types';
 import type { Team } from '../../spec/field';
 
@@ -16,10 +17,28 @@ export const draws = (
   { key, painted = false }: { readonly key?: string; readonly painted?: boolean },
 ): Draw => Object.assign(() => draw(), { painted, ...(key && { key }) });
 
+/**
+ * Where a gear sits that turns while a part swings, such as the one on a motor. Its shape lies in
+ * the xy plane around its centre.
+ */
+export interface Gearing {
+  /** The part it is mounted in, and the place there. */
+  readonly on: string;
+  readonly at: Vec3;
+  /** The part that swings. */
+  readonly by: string;
+  /** Turn in radians while that part is at angle 0, and turns for each of its own. */
+  readonly turn: number;
+  readonly ratio: number;
+}
+
 /** One shape per part, in the part's own frame, and one per wheel around its centre. */
 export interface RobotLook<Shape = Draw> {
   readonly parts: Readonly<Record<string, Shape>>;
   readonly wheels: Readonly<Record<string, Shape>>;
+  readonly gears: Readonly<Record<string, Shape>>;
+  /** Says for each of the gears how it turns. */
+  readonly gearing: Readonly<Record<string, Gearing>>;
 }
 
 /** Says how to draw a robot. Detail may be added, but it stays close to the colliders. */

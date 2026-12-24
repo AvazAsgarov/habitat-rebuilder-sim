@@ -65,6 +65,17 @@ Two HD Hex drive motors at 20:1 on 90 mm wheels, robot mass about 6 kg (estimate
 
 Computed from the values above, with 10 to 20 % lost in the gears (estimate).
 
+## Shapes of the parts
+
+The robots are drawn with the real sizes of these parts, so a team can compare them with the ones in its box.
+
+| Part | Size | Source |
+|---|---|---|
+| [Extrusion](https://docs.revrobotics.com/duo-build/structure/intro/15mm-extrusion) | 15 x 15 mm, a slot for M3 screws in each side, five holes of 2.5 mm in the end. The kit has no caps for it | REV |
+| Plastic gears | Module 0.75: a gear with 125 teeth is 93.75 mm wide where the teeth meet, one with 45 teeth 33.75 mm. All are 15 mm thick | REV |
+| Bearings and shaft collars | Black plastic bearings with a 5 mm hexagon, bare steel collars | REV |
+| Distance between the shafts of a 45 and a 125 tooth gear | 63.75 mm | computed |
+
 ## The bumper decides the chassis
 
 With the bumper's profile measured from the product photo (13 mm toe, 30 deg slope, 114 mm flat top, see [materials.md](../competition/materials.md)), a simple 2D check gives:
