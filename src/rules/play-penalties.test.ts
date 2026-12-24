@@ -397,7 +397,7 @@ describe('P-HIT', () => {
       expect(teams([1, turns(2, 1)])).toEqual([]);
       expect(teams([1, turns(-2, -1)])).toEqual([]);
       // Too slow a turn for that much movement, or a turn that it did not order.
-      expect(teams([1, turns(0.2, 1)])).toEqual(['blue']);
+      expect(teams([1, turns(0.7, 1)])).toEqual(['blue']);
       expect(teams([1, turns(2, 0)])).toEqual(['blue']);
       expect(teams([1, turns(2, -1)])).toEqual(['blue']);
     });
