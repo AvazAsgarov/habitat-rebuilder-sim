@@ -34,6 +34,8 @@ test('with the keyboard alone: choose each robot, play it, and find its keys', a
     const pause = page.getByRole('dialog', { name: 'Paused' });
     await expect(pause).toContainText(name);
     await expect(pause.getByText(key)).toBeVisible();
+    // For a quarter of a second the menu ignores Enter: it may still be held from driving.
+    await page.waitForTimeout(300);
     await tabTo(page, 'Leave This match is not saved');
     await page.keyboard.press('Enter');
   }
