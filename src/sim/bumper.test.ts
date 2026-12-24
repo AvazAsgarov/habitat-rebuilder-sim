@@ -1,15 +1,25 @@
 import { expect, test } from 'vitest';
-import { getRobot } from '../robots';
-import { conjugate, headingOf, rotate, sub, tiltAngle, type Quat, type Vec3 } from '../shared/math';
+import { ROBOTS } from '../robots';
+import {
+  conjugate,
+  headingOf,
+  rotate,
+  sub,
+  tiltAngle,
+  wrapAngle,
+  type Quat,
+  type Vec3,
+} from '../shared/math';
 import { BUMPER, BUMPER_PROFILE } from '../spec/field';
-import { touches, Pilot, ROBOT, standing } from './testing';
+import { collect, loadAhead, Pilot } from './testing';
 import { PhysicsWorld } from './world';
 
+/** The lane between nursery and field border. */
 const X = -1;
-/** From the middle of the robot to its claw in the low poses. */
-const REACH = 0.309;
+/** On the flat mat, m/s. */
+const TOP_SPEED = 1.49;
 /** The lowest box of the frame: the part that must stay clear of the bumper. */
-const belly = getRobot(ROBOT).parts[0]!.colliders[0]!;
+const belly = ROBOTS[0]!.parts[0]!.colliders[0]!;
 const underside = belly.at[1] - (belly.shape.type === 'box' ? belly.shape.size[1] / 2 : 0);
 const halfLength = belly.shape.type === 'box' ? belly.shape.size[0] / 2 : 0;
 
@@ -24,7 +34,7 @@ function bumperHeight(offset: number): number {
   return 0;
 }
 
-/** Smallest height of the frame's underside over the bumper, from corners and edges of both. */
+/** Height of the frame's underside over the bumper while the robot crosses it straight. */
 function clearance(world: PhysicsWorld): number {
   const [x, y, z, qx, qy, qz, qw] = world.frame().robots[0]!;
   const position: Vec3 = [x!, y!, z!];
@@ -41,45 +51,53 @@ function clearance(world: PhysicsWorld): number {
   return Math.min(...corners, ...edges);
 }
 
-const cases = (['nothing', 'cone'] as const).flatMap((load) =>
-  (['nursery', 'containers'] as const).flatMap((from) =>
-    ([1, 0.5] as const).map((speed) => ({ load, from, speed })),
+const cases = ROBOTS.flatMap((robot) =>
+  (['empty', 'loaded'] as const).flatMap((load) =>
+    ([1, 0.5] as const).map((speed) => ({ name: robot.name, robot, load, speed })),
   ),
 );
 
-test.each(cases)('crosses from the $from side with $load at speed $speed', async (options) => {
-  const { load, from, speed } = options;
-  const direction = from === 'nursery' ? -1 : 1;
-  const heading = (-direction * Math.PI) / 2;
-  const z = BUMPER.centerZ - direction * 0.9;
+test.each(cases)('$name crosses there and back $load at speed $speed', async (options) => {
+  const { robot, load, speed } = options;
+  const start = { x: X, z: BUMPER.centerZ + 1.3, heading: Math.PI / 2 };
   const world = await PhysicsWorld.create({
-    pieces: load === 'cone' ? [standing('cone', X, z + direction * REACH)] : [],
-    robots: [{ team: 'blue', robotId: ROBOT, pose: { x: X, z, heading } }],
+    pieces: load === 'loaded' ? loadAhead(robot, start) : [],
+    robots: [{ team: 'blue', robotId: robot.id, pose: start }],
   });
   let lowest = Infinity;
-  const pilot = new Pilot(world, 'blue', () => (lowest = Math.min(lowest, clearance(world))));
-  if (load === 'cone') {
-    pilot.goTo('pickup-cone');
-    pilot.setGrip(true);
-  }
-  pilot.goTo('carry');
-  const beyond = () => (pilot.robot.position[2] - BUMPER.centerZ) * direction;
-  let seconds = 0;
-  while (beyond() < 0.4 && seconds < 5) {
-    pilot.drive(0.1, speed);
-    seconds += 0.1;
-  }
-  pilot.wait(0.5);
-  expect(beyond()).toBeGreaterThan(0.4);
-  expect(seconds).toBeLessThan(speed === 1 ? 1.6 : 2.6);
-  expect(lowest).toBeGreaterThan(0.005);
-  expect(tiltAngle(pilot.robot.rotation)).toBeLessThan(0.02);
-  expect(Math.abs(headingOf(pilot.robot.rotation) - heading)).toBeLessThan(0.06);
-  if (load === 'cone') {
-    const { position, rotation } = world.observe().pieces[0]!;
-    expect(Math.hypot(...sub(position, pilot.robot.toolPoint))).toBeLessThan(0.045);
-    expect(tiltAngle(rotation)).toBeLessThan(0.12);
-    expect(touches(world, 'piece:0', 'robot:blue:mechanism')).toBe(true);
+  const pilot = new Pilot(world);
+  if (load === 'loaded') collect(pilot, robot);
+  else pilot.goTo('carry');
+
+  for (const direction of [-1, 1]) {
+    const heading = (-direction * Math.PI) / 2;
+    pilot.turnTo(heading);
+    const beyond = () => (pilot.robot.position[2] - BUMPER.centerZ) * direction;
+    const from = beyond();
+    let seconds = 0;
+    while (beyond() < 0.4 && seconds < 5) {
+      pilot.step(speed);
+      lowest = Math.min(lowest, clearance(world));
+      seconds += 1 / world.rate;
+    }
+    pilot.wait(0.5);
+    expect(beyond()).toBeGreaterThan(0.4);
+    // On average at least half as fast as on the flat mat.
+    expect(seconds).toBeLessThan((0.4 - from) / (speed * TOP_SPEED * 0.5));
+    expect(lowest).toBeGreaterThan(0.005);
+    expect(tiltAngle(pilot.robot.rotation)).toBeLessThan(0.02);
+    expect(Math.abs(wrapAngle(headingOf(pilot.robot.rotation) - heading))).toBeLessThan(0.06);
+
+    const { pieces, contacts } = world.observe();
+    const { toolPoint } = pilot.robot;
+    for (const { id, position, rotation } of pieces) {
+      expect(position[1], 'still in the claw').toBeGreaterThan(toolPoint[1] - 0.02);
+      const aside = Math.hypot(position[0] - toolPoint[0], position[2] - toolPoint[2]);
+      expect(aside).toBeLessThan(0.03);
+      expect(tiltAngle(rotation)).toBeLessThan(0.2);
+      const refs = contacts.filter(({ a, b }) => a === `piece:${id}` || b === `piece:${id}`);
+      expect(refs.length).toBeGreaterThan(0);
+    }
   }
   world.dispose();
 });

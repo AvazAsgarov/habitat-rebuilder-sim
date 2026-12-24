@@ -1,45 +1,40 @@
 import { expect, test } from 'vitest';
-import { getRobot, POSES } from '../robots';
-import type { PoseName } from '../robots/types';
+import { POSES, ROBOTS } from '../robots';
+import { toolPointIn } from '../robots/placing';
+import type { PoseName, RobotDefinition } from '../robots/types';
 import { START_CUBE } from '../spec/kit';
 import { add, rotate, tiltAngle, type Quat, type Vec3 } from '../shared/math';
-import { corners, partTransforms, resolveLevels } from './robot/kinematics';
-import { ROBOT, run } from './testing';
+import { corners } from './robot/kinematics';
+import { run } from './testing';
 import { IDLE } from './types';
 import { PhysicsWorld } from './world';
 
-const robot = getRobot(ROBOT);
-const create = () =>
+const create = ({ id }: RobotDefinition) =>
   PhysicsWorld.create({
     pieces: [],
-    robots: [{ team: 'blue', robotId: ROBOT, pose: { x: -1.2, z: 1.2, heading: 0.7 } }],
+    robots: [{ team: 'blue', robotId: id, pose: { x: -1.2, z: 1.2, heading: 0.7 } }],
   });
 
-/** Height of the point between the pads, by the definition alone. */
-function wantedHeight(pose: PoseName): number {
-  const { part, toolPoint } = robot.gripper;
-  const joints = resolveLevels(robot, robot.poses[pose].joints);
-  const { position, rotation } = partTransforms(robot, joints).get(part)!;
-  return add(position, rotate(rotation, toolPoint))[1];
-}
-
-test('in every pose the pads settle within 4 mm of their height, coming from any other pose', async () => {
-  const world = await create();
-  for (const pose of [...POSES, ...[...POSES].reverse(), 'carry', 'pickup-cone'] as PoseName[]) {
-    run(world, 1 / 120, { ...IDLE, pose });
-    run(world, 1.2, IDLE);
-    const { toolPoint, joints } = world.observe().robots[0]!;
-    expect(Math.abs(toolPoint[1] - wantedHeight(pose)), pose).toBeLessThan(0.004);
-    for (const id of robot.gripper.joints) {
-      expect(joints[id]!.position).toBeCloseTo(robot.poses[pose].open, 2);
+test.each(ROBOTS)(
+  '$name settles within 4 mm of every pose, coming from any other',
+  async (robot) => {
+    const world = await create(robot);
+    for (const pose of [...POSES, ...[...POSES].reverse(), 'carry', 'pickup-cone'] as PoseName[]) {
+      run(world, 1 / 120, { ...IDLE, pose });
+      run(world, 1.2, IDLE);
+      const { toolPoint, joints } = world.observe().robots[0]!;
+      expect(Math.abs(toolPoint[1] - toolPointIn(robot, pose)[1]), pose).toBeLessThan(0.004);
+      for (const id of robot.gripper.joints) {
+        expect(joints[id]!.position).toBeCloseTo(robot.poses[pose].open, 2);
+      }
     }
-  }
-  world.dispose();
-});
+    world.dispose();
+  },
+);
 
-test('the claw stays level while the arm swings', async () => {
-  const world = await create();
-  const claw = robot.parts.findIndex((part) => part.id === 'claw');
+test.each(ROBOTS)('the claw of $name stays level while the arm swings', async (robot) => {
+  const world = await create(robot);
+  const claw = robot.parts.findIndex((part) => part.id === robot.gripper.part);
   for (const pose of ['pickup-block', 'carry', 'start'] as const) {
     for (let i = 0; i < 120; i++) {
       world.step({ blue: { ...IDLE, pose: i === 0 ? pose : null } });
@@ -50,8 +45,8 @@ test('the claw stays level while the arm swings', async () => {
   world.dispose();
 });
 
-test('at the start every part is inside the 20-inch cube', async () => {
-  const world = await create();
+test.each(ROBOTS)('at the start all of $name is inside the 20-inch cube', async (robot) => {
+  const world = await create(robot);
   for (const seconds of [0, 0.5]) {
     run(world, seconds, IDLE);
     const numbers = world.frame().robots[0]!;
@@ -77,21 +72,25 @@ test('at the start every part is inside the 20-inch cube', async () => {
   world.dispose();
 });
 
-test('by hand the arm moves at a part of its speed, stops softly, and keeps its limits', async () => {
-  const world = await create();
-  const arm = () => world.observe().robots[0]!.joints.arm!;
-  run(world, 0.3, IDLE);
-  const before = arm().position;
-  run(world, 1, { ...IDLE, jog: { arm: -0.5 } });
-  const moved = before - arm().position;
-  const { speed, min } = robot.joints.find((joint) => joint.id === 'arm')!;
-  expect(moved).toBeGreaterThan(speed * 0.5 * 0.8);
-  expect(moved).toBeLessThan(speed * 0.5);
-  run(world, 0.5, IDLE);
-  const stopped = arm();
-  expect(before - stopped.position).toBeLessThan(speed * 0.5 * 1.1);
-  expect(stopped.position).toBeCloseTo(stopped.target, 2);
-  run(world, 2, { ...IDLE, pose: 'pickup-block', jog: { arm: -1 } });
-  expect(arm().target).toBeGreaterThanOrEqual(min - 1e-9);
-  world.dispose();
-});
+test.each(ROBOTS)(
+  'by hand the arm of $name moves, stops softly, keeps its limits',
+  async (robot) => {
+    const world = await create(robot);
+    const id = robot.keys.hand[0].joints[0]!;
+    const arm = () => world.observe().robots[0]!.joints[id]!;
+    run(world, 0.3, IDLE);
+    const before = arm().position;
+    run(world, 1, { ...IDLE, jog: { [id]: -0.5 } });
+    const moved = before - arm().position;
+    const { speed, min } = robot.joints.find((joint) => joint.id === id)!;
+    expect(moved).toBeGreaterThan(speed * 0.5 * 0.8);
+    expect(moved).toBeLessThan(speed * 0.5);
+    run(world, 0.5, IDLE);
+    const stopped = arm();
+    expect(before - stopped.position).toBeLessThan(speed * 0.5 * 1.1);
+    expect(stopped.position).toBeCloseTo(stopped.target, 2);
+    run(world, 2, { ...IDLE, pose: 'pickup-block', jog: { [id]: -1 } });
+    expect(arm().target).toBeGreaterThanOrEqual(min - 1e-9);
+    world.dispose();
+  },
+);
