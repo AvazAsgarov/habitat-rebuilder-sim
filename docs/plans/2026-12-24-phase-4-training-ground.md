@@ -8,17 +8,26 @@
 
 ## Where it stands
 
-Two drills work from start to result, on the branch `v0.4-drills` ([#60](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/60)): **Precision** and **Ramp run**. A student can choose them on the home screen, play them with every robot, and sees the number, the stars and what to do better.
+Three drills work from start to result: **Precision**, **Ramp run** and **Nursery rush** ([#69](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/69)). A student can choose them on the home screen, play them with every robot, and sees the number, the stars and what to do better. The best run of each is kept.
 
 Still missing, in this order:
 
 1. **The match display does not know drills** (task 4). It shows points and penalties. `SessionStatus.drill` already has the task in one sentence, the steps done and the number so far.
-2. **The best run is not kept** (tasks 2 and 4, [#11](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/11)). `saveResult` leaves the drill out, so the page "Results" lists a drill with its points. The result already carries the track for the ghost, and nobody stores it or hands it to `GameView.setGhost`.
-3. **Nursery rush** (task 3, [#12](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/12)). It has not been started. The bot it needs exists.
-4. **Learning path** (task 4, [#13](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/13)). It has not been started.
-5. **A review by somebody who did not build the drills**, and a real beginner who tries them.
+2. **The page "Results" lists a drill with 0 points** (task 4). The saved result has the number and the stars in `drill`, and `src/progress/best-runs.ts` has the best runs.
+3. **Learning path** (task 4, [#13](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/13)). It has not been started.
+4. **A review by somebody who did not build the drills**, and a real beginner who tries them.
 
-After every change of the physics or of the way a robot drives: `npm run measure -- --only drills`, or `--only ramp-run` for that one alone. The stars follow the new numbers by themselves. The present ones come from 4 exact and 8 learner runs for each robot, measured on 24 December with version 0.3 as it was at 16:00. Measure once more with all 16 learner runs when version 0.3 is finished.
+After every change of the physics or of the way a robot drives, push a branch named `measure-drills/anything` and copy the finished numbers into `src/modes/measured-drills.json`. The stars follow by themselves. The present ones come from 8 exact and 16 learner runs for each robot, measured on 24 December with version 0.3 as it was at 23:00. Measure once more when version 0.3 is finished.
+
+**How hard is the rival?** Measured in the nursery rush on 24 December, with the same robot on both sides. The first three columns are the seconds that the bot needs for its set when nobody else drives, in six matches.
+
+| Robot | Rookie | Regular | Champion | Our learner at calm speed |
+|---|---|---|---|---|
+| Class Bot Plus | 107 to 126 | 43 to 48 | 31 to 34 | 57 to 69 |
+| Tree Lifter | 51 to 94 | 23 to 51 | 15 to 18 | 29 to 38 |
+| Roller Tube | 46 to 77 | 24 to 40 | 18 to 29 | 28 to 46 |
+
+The learner beat a Rookie in 47 of 48 runs, and a Regular in 2 of 18. Against a Champion it has no chance, and even the exact driver at full speed won only 10 of 18 times. So the level decides how fast a student has to be, and it means about the same for every robot.
 
 ## Decisions
 
@@ -31,6 +40,13 @@ After every change of the physics or of the way a robot drives: `npm run measure
 | Does the ramp run come back empty? | No, with the whole load | Turning and braking with a load is the skill. Placing has its own drill |
 | Where does the ghost come from? | The student's own best run with the same robot, stored in the browser | Racing yourself is fair on any level |
 | Who is the rival in the nursery rush? | The bot of phase 3 with the chosen level | One brain for all modes |
+| What is a full set? | Two blocks and a cone, the pieces of one tree | Every robot can bring them, and a match is decided by how fast trees begin. Four pieces would cost points as soon as they lie at home |
+| Where is home? | The planting area behind the bumper | Only there a tree can be built. Beside the nursery a robot could drop pieces that help nobody |
+| Does the bot play the nursery rush in a special way? | No, it plays its match | Its first tree is the same task, and what beats it here beats it in a match |
+| Do the pieces lie the same way every time? | No, randomly as in a match | Choosing the next piece is half of the skill |
+| Why does the nursery rush have no ghost? | The other robot is there already | Three robots in one nursery are too many to look at |
+| Which best runs are compared? | The same drill, robot and robot speed, whatever the level of help or the rival | These three change the time. The rival only decides how long a student has |
+| What happens to best runs of an older version? | They stay visible and say so, until the first run of this version that counts | Another physics is another race |
 | How are stars given? | From fixed targets per drill and robot, set with the autopilot: one star a learner reaches, three only with practice | Targets that nobody measured are guesses |
 | At which speed are the stars measured? | Calm | Easy starts with it, and three stars have to be possible there. Whoever drives at Normal or Full gets the stars of the ramp run sooner |
 | Is anything locked? | No. The path recommends the next step, every mode stays open | Students come with different experience |
@@ -43,27 +59,29 @@ Fixed before the work is split, in `src/modes/drill.ts`, `src/modes/types.ts`, `
 - `DrillJudge`: `update(state, events)` after every step, `status` for the display and the picture, `outcome` as soon as the drill is over, `finish(state)` when the clock or the player ends it.
 - `DrillStatus.marks`: what the picture draws, as data: a goal on the floor, a line, or the room between a piece and the nearest wall in millimetres.
 - `SessionStatus.drill?`, `MatchResult.drill?` with the stars, `SavedResult.drill?: { value; stars }`.
-- `Track`: the way one robot drove, packed small enough for the browser's storage. The result of a drill with a ghost carries it, the storage keeps the best one for each drill and robot, and the page hands it to the picture with `GameView.setGhost`. The physics never sees a ghost.
+- `DrillStatus.rival`: the steps of the bot, in a drill against it. `DrillResult.steps`: when each step was done, for drills that take the time.
+- `src/progress/best-runs.ts`: the best run for each drill, robot and robot speed. How to use it stands at its top.
+- `Track`: the way one robot drove, packed small enough for the browser's storage. The result of a drill with a ghost carries it, the storage keeps the best one for each drill, robot and robot speed, and the page hands it to the picture with `GameView.setGhost`. The physics never sees a ghost.
 - `SKILLS` in `src/progress/path.ts`: id, title, why it matters, the mode that proves it, the target.
 
 ## Tasks
 
 1. **Precision placement**, on the screen "Precision" (`src/modes/precision`), done: pieces wait next to the containers, every placement is measured, a second tree in the container makes it tight.
 2. **Ramp run and ghost** (`src/modes/ramp-run`), done: the full load over the bumper and back against the clock and the own best run.
-3. **Nursery rush** (`src/modes/nursery-rush`): a full set of pieces before the rival has one.
+3. **Nursery rush** (`src/modes/nursery-rush`), done: a full set of pieces before the rival has one.
 4. **Learning path** (`src/progress/path.ts`, `src/ui`): the skills in order, stars, the next step, drill displays and drill results. The result page of a drill is done.
 5. **The picture** (`src/render/marks`, `src/render/ghost.ts`), done: rulers in millimetres at the container, start and finish on the mat, the ghost, marks that show the goal. [How it is drawn](../design/simulator-design.md#what-the-field-shows-in-a-drill).
 6. **Documents, site, release v0.4.0.**
 
 ## Tests
 
-- [ ] Every drill can be finished with every robot by the autopilot, and can be failed. True for Precision and Ramp run.
+- [x] Every drill can be finished with every robot by the autopilot, and can be failed.
 - [x] The measured room matches the geometry to a tenth of a millimetre, for blocks, cones and leaning pieces.
 - [x] A run that cuts the course, drops a piece or needs a rescue does not count as a best run.
 - [ ] The ghost follows exactly the run that was recorded, and a stored ghost survives a reload. The first half is tested in `src/replay/track.test.ts`, and that the picture shows it at the right moment in `src/render/view.test.ts`.
 - [ ] The path moves on only when a target is reached, and shows the right next step for old and new players.
 - [x] Stars: the learner autopilot gets at least one, the expert three, for every robot, or the reason is written down.
-- [ ] A full browser storage or a broken entry never stops the game.
+- [x] A full browser storage or a broken entry never stops the game.
 
 ## What could bite a player
 

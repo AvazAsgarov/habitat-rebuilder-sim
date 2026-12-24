@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { PAGE_KEYS } from '../control';
-import type { MatchResult } from '../modes/types';
+import { version } from '../../package.json';
+import type { DrillResult, MatchResult } from '../modes/types';
 import { DEFAULT_SETTINGS, loadResults, loadSettings, saveResult } from '../progress';
 import { ROBOTS } from '../robots';
 import type { UiActions } from '../ui/types';
@@ -74,8 +75,11 @@ afterEach(() => {
 
 const choose = (change: Partial<typeof DEFAULT_SETTINGS>): void =>
   actions.changeSettings({ ...loadSettings(), ...change });
-const answerReady = (): void =>
-  worker.onmessage({ data: { type: 'ready', setup: {}, options: { team: 'blue' } } });
+/** Answers with what the game had asked for. */
+const answerReady = (): void => {
+  const asked = worker.sent.filter(({ type }) => type === 'start').at(-1) as { options?: object };
+  worker.onmessage({ data: { type: 'ready', setup: {}, options: asked.options } });
+};
 const startMatch = (): void => {
   actions.start('free-practice');
   answerReady();
@@ -99,7 +103,7 @@ const result = (total: number): MatchResult => ({
   log: [],
 });
 function finishMatch(total: number, change: Partial<MatchResult> = {}): void {
-  actions.start('solo-match');
+  actions.start(change.modeId ?? 'solo-match');
   answerReady();
   const update = {
     status: {},
@@ -178,6 +182,55 @@ test('says so when the browser did not keep the result', () => {
   expect(ui.showResult!.mock.lastCall).toMatchObject([{}, { best: null, saved: false }]);
   actions.quit();
   expect(ui.showHome!.mock.lastCall![1]).toMatchObject([{ total: 120 }]);
+});
+
+describe('the best run of a drill', () => {
+  const track = { robotId: first, seconds: 10, version, samples: 'x' };
+  const drill: DrillResult = { value: 10, because: '', stars: 2, steps: [1, 2], track };
+  const RUNS = 'habitat-rebuilder:best-runs';
+
+  test('drives along as a ghost in its own drill, with its own robot and at its own speed', () => {
+    finishMatch(0, { modeId: 'ramp-run', drill });
+    expect(view.setGhost!.mock.calls).toEqual([[null]]);
+    const ghostIn = (modeId: string): unknown => {
+      actions.start(modeId);
+      answerReady();
+      return view.setGhost!.mock.lastCall![0];
+    };
+    expect(ghostIn('ramp-run')).toEqual(track);
+    for (const modeId of ['free-practice', 'solo-match', 'bot-match', 'precision']) {
+      expect(ghostIn(modeId)).toBeNull();
+    }
+    choose({ robotId: second });
+    expect(ghostIn('ramp-run')).toBeNull();
+    choose({ robotId: first, pace: 'full' });
+    expect(ghostIn('ramp-run')).toBeNull();
+    choose({ pace: 'calm' });
+    expect(ghostIn('ramp-run')).toEqual(track);
+  });
+
+  test('of another version is shown, but does not race against this one', () => {
+    finishMatch(0, { modeId: 'ramp-run', drill });
+    const old = stored.get(RUNS)!.replaceAll(version, '0.0.1');
+    stored.set(RUNS, old);
+    window.dispatchEvent(Object.assign(new Event('storage'), { key: RUNS }));
+    finishMatch(0, { modeId: 'ramp-run', drill: { ...drill, value: 20 } });
+    expect(view.setGhost!.mock.lastCall).toEqual([null]);
+    expect(ui.showResult!.mock.lastCall).toMatchObject([
+      {},
+      { bestRun: { value: 10, version: '0.0.1' } },
+    ]);
+    actions.quit();
+    expect(ui.showHome!.mock.lastCall![2]).toMatchObject([{ value: 20, version }]);
+  });
+
+  test('is deleted with the results', () => {
+    finishMatch(0, { modeId: 'ramp-run', drill });
+    actions.quit();
+    actions.clearResults();
+    finishMatch(0, { modeId: 'ramp-run', drill });
+    expect(ui.showResult!.mock.lastCall).toMatchObject([{}, { bestRun: null }]);
+  });
 });
 
 /** One picture of a match that goes on. */

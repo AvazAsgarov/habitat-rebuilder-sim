@@ -65,13 +65,13 @@ export class PrecisionJudge implements DrillJudge {
   }
 
   get status(): DrillStatus {
-    const { view, least } = this;
+    const { view, least, outcome } = this;
     const placed = view ? this.placed(view) : [];
     return {
-      task: this.outcome?.because ?? this.task(placed),
+      task: outcome?.because ?? this.task(placed),
       done: placed.filter(({ id }) => this.resting.has(id)).length,
       of: LOOSE_PIECES.length,
-      value: least && least.mm,
+      value: outcome ? outcome.value : least && least.mm,
       marks: view ? this.marks(view, placed) : [this.goal([])],
     };
   }

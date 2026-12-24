@@ -40,7 +40,7 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 **In the drills**
 
-- The match display still shows points, and the best run is not kept. [The plan](plans/2026-12-24-phase-4-training-ground.md#where-it-stands) has the list.
+- The match display still shows points, and the page "Results" lists drills with 0 points. [The plan](plans/2026-12-24-phase-4-training-ground.md#where-it-stands) has the list.
 - Tree Lifter and Roller Tube set down a whole tree at once, so a lucky try can come close to three stars in Precision. The learner never got them in 8 runs with each robot, but was only 1 mm away with these two.
 - The stars are measured at the calm speed. At Normal or Full the stars of the ramp run are easier to get.
 - The stars come from an automatic learner, and no real beginner has tried them yet. In the ramp run it drives straighter than a beginner does, so the first star may be too hard.
@@ -80,6 +80,6 @@ In this order:
 
 ## Next: phase 4, the training ground
 
-Short drills with stars, and foam that dents. Two drills, Precision and Ramp run, can be played on the branch `v0.4-drills`. [The plan](plans/2026-12-24-phase-4-training-ground.md#where-it-stands) says what works, what is missing and in which order to go on.
+Short drills with stars, and foam that dents. Three drills can be played on the branch `v0.4`: Precision, Ramp run and Nursery rush. [The plan](plans/2026-12-24-phase-4-training-ground.md#where-it-stands) says what works, what is missing and in which order to go on.
 
 On `v0.5-referee-memory` the referee can be saved and loaded in the middle of a match, also while two robots touch. Going back in a match (phase 5) needs that. [The plans](plans) say what was decided for every phase and how it is tested.

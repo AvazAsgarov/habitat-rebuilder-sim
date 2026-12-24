@@ -177,7 +177,18 @@ A drill has one number that can get better. It ends as soon as that number is fi
 - A lost piece, a penalty, a rescue, or a way back before the turn line ends the run without a time.
 - The own best run drives along as a ghost. It starts when the student crosses the start line.
 
-**Stars** come from measurements, never from a guess. `npm run measure` lets [the automatic driver](../robots/robots.md#measured) play each drill with each robot on both sides of the field and writes all results into `src/modes/measured-drills.json`. One star is what the learner reaches in three of four runs, three stars what the exact driver reaches in every run, and two stars lie halfway. Both drive at the calm speed, because Easy starts with it and three stars have to be possible there. A faster robot gets the stars of the ramp run sooner, and still has its own best run to beat.
+**Nursery rush** measures the seconds until the student has a full set at home: two blocks and a cone, the pieces of one tree. The bot has the same task on the chosen level. If it is first, the run has no time.
+
+- It is the beginning of every real match, up to the first tree: the right pieces, in the right order, from the near side of the nursery, and home over the bumper.
+- Home is the planting area behind the bumper. A piece counts there once it stands upright, wherever that is, or once the robot has brought it across in its hand. A robot that carries one piece drives three times, one that carries three drives once.
+- A step is done for every useful piece in the hand or at home, and the last one when all three are at home. The bot is counted in the same way, so the student sees it coming.
+- A piece that falls over takes its step back. There are enough others.
+- A penalty or a rescue ends the run. Ramming the bot must never be a way to win.
+- The bot does nothing special here. It plays its match and builds its first tree.
+
+**The best run** of every drill, robot and robot speed stays in the browser, with its stars, the time of each step, the way of the robot and the version of the simulator. Another version can drive differently, so its runs stay visible with their number, but the first run of the present version that counts takes their place. The most stars ever earned stay. When the browser has little room, the ghosts go before the numbers.
+
+**Stars** come from measurements, never from a guess. `npm run measure` lets [the automatic driver](../robots/robots.md#measured) play each drill with each robot on both sides of the field and writes all results into `src/modes/measured-drills.json`. One star is what the learner reaches in three of four runs, three stars what the exact driver reaches in three of four, and two stars lie halfway. In the fourth run something may go wrong, such as a block that gets in the way. Both drive at the calm speed, because Easy starts with it and three stars have to be possible there. In the nursery rush the rival is a Rookie with the same robot. A faster robot gets the stars of a drill against the clock sooner, and still has its own best run to beat.
 
 ### What the field shows in a drill
 
