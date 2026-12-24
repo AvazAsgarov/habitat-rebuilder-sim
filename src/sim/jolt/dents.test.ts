@@ -104,8 +104,8 @@ describe('foam under a robot', () => {
     for (const mass of [2, 6]) {
       const world = await press(fallen, mass);
       run(world, 120);
-      // The edge of a cone carries about 10 N per millimetre: see the physics notes.
-      const expected = (mass * GRAVITY) / 3 / 10_000;
+      // The edge of a cone carries about 9 N per millimetre: see the physics notes.
+      const expected = (mass * GRAVITY) / 3 / 9_000;
       for (const depth of depths(world)) {
         expect(depth).toBeGreaterThan(expected * 0.8);
         expect(depth).toBeLessThan(expected * 1.2);

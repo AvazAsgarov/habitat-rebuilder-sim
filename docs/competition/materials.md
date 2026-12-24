@@ -13,7 +13,7 @@ The physical data the simulator uses for every game element, with where each val
 | | Density | | 17 kg/m3 | computed |
 | Cone | Base diameter x height | 2.44 x 5.86 in | 62.0 x 148.8 mm | official, [listing](https://www.amazon.com/dp/B0D9MP24GD) |
 | | Mass | 3.52 oz per 24-pack | **4.2 g** | listing, computed; an upper limit if the weight includes packaging |
-| | Density | | 28 kg/m3 | computed |
+| | Density | | 24 kg/m3 | computed, with the rounded tip |
 | | Centre of mass above the base | 1.47 in | 37.2 mm | computed |
 | | Tip | rounded | radius about 5 mm | estimate from the listing photo |
 
