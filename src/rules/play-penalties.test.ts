@@ -32,9 +32,13 @@ describe('P-CROSS', () => {
     expect(play(referee(), [1, across], [0.1, back], [1, across])).toHaveLength(2);
   });
 
-  test('trembling on the line counts once', () => {
-    const events = play(referee(), [0.1, past(0.05)], [0.1, past(0.03)], [0.1, past(0.05)]);
-    expect(events).toHaveLength(1);
+  test('trembling on the line counts once, also when it is just left for a moment', () => {
+    const trembling = (back: number) =>
+      play(referee(), [0.1, past(0.05)], [0.1, past(back)], [0.1, past(0.05)]);
+    expect(trembling(0.03)).toHaveLength(1);
+    // 0.7 in are 18 mm, 0.9 in are 23 mm.
+    expect(trembling(-0.7)).toHaveLength(1);
+    expect(trembling(-0.9)).toHaveLength(2);
   });
 
   test("the nursery is shared, the opponent's side lane is not", () => {
@@ -111,10 +115,38 @@ describe('P-CROSS', () => {
       expect(events[0]!.time).toBeCloseTo(0.2, 1);
       // Also when the other robot still touches it: its own drive moves it now.
       const touched = { forward: 1 };
-      expect(crossings([0.1, blueAt(1)], [1, blueAt(4, touched)])).toHaveLength(1);
+      const driving = [
+        [0.1, blueAt(2, touched)],
+        [1, blueAt(4.5, touched)],
+      ] as const;
+      expect(crossings([0.1, blueAt(1)], ...driving)).toHaveLength(1);
       // A second crossing after the excused one is a crossing like any other.
       const again = crossings([0.1, blueAt(1)], [1, blueAt(-3, alone)], [1, blueAt(1, on)]);
       expect(again).toHaveLength(1);
+    });
+
+    test('may turn on the spot to get home, which swings its middle deeper', () => {
+      // The front axle stays where it is; the middle of the robot goes round it, 14 cm away.
+      const turning = (heading: number, driveOn = 0) => {
+        const angle = (heading * Math.PI) / 180;
+        const x = 70.5 - 5 - (Math.cos(angle) * 0.1365 - driveOn) / inches(1);
+        return scene().robot('blue', x, 50, { heading, drive: { turn: 1 } });
+      };
+      const shoved = turning(80)
+        .robot('blue', 70.5 - 5 - (Math.cos(1.4) * 0.1365) / inches(1), 50, {
+          heading: 80,
+          velocity: [0.3, 0, 0],
+        })
+        .robot('red', 45, 50, { heading: 0, drive: { forward: 1 } })
+        .touch('robot:red:drivetrain', 'robot:blue:drivetrain');
+      const turn = (driveOn: number) =>
+        crossings(
+          [0.1, shoved],
+          ...[110, 140, 170, 180].map((heading) => [0.2, turning(heading, driveOn)] as const),
+        );
+      expect(turn(0)).toEqual([]);
+      expect(turn(0.03)).toEqual([]);
+      expect(turn(0.09)).toHaveLength(1);
     });
 
     test('the same holds for red, whose way across goes to the left', () => {
@@ -127,9 +159,12 @@ describe('P-CROSS', () => {
       };
       const push = [0.1, redAt(1, true, 0)] as const;
       const after = (gap: number, forward: number) =>
-        play(referee(), push, [0.6, redAt(gap, false, forward)]).filter(
-          (event) => event.team === 'red',
-        );
+        play(
+          referee(),
+          push,
+          [0.1, redAt(1 + Math.sign(forward) * 0.4, false, forward)],
+          [0.5, redAt(gap, false, forward)],
+        ).filter((event) => event.team === 'red');
       expect(after(4, 1)).toHaveLength(1);
       expect(after(0.5, -1)).toEqual([]);
     });
@@ -400,6 +435,41 @@ describe('P-HIT', () => {
       expect(teams([1, turns(0.7, 1)])).toEqual(['blue']);
       expect(teams([1, turns(2, 0)])).toEqual(['blue']);
       expect(teams([1, turns(2, -1)])).toEqual(['blue']);
+    });
+
+    test('tapping the key does not make a push the fault of the pushed robot', () => {
+      /** Red is moved to the right, the way it looks. It taps its key for one step in 40. */
+      const shoved = (speed: number, forward: number) =>
+        meeting(speed, -speed, true, { red: 0 }).robot('red', 80, 110, {
+          heading: 0,
+          velocity: [speed, 0, 0],
+          drive: { forward },
+        });
+      const tapping = (forward: number, speed: number) =>
+        Array.from({ length: 4 }, () => [
+          [1 / 120, shoved(speed, forward)] as const,
+          [39 / 120, shoved(speed, 0)] as const,
+        ]).flat();
+      for (const forward of [0.05, 1, -0.05]) {
+        expect(teams(...tapping(forward, 0.5))).toEqual(['blue']);
+      }
+      // A robot that drives as fast as its key asks for is not pushed, one that is made faster is.
+      expect(teams([2, shoved(0.42, 0.3)])).toEqual([]);
+      expect(teams([2, shoved(1.2, 0.3)])).toEqual(['blue']);
+    });
+
+    test('tapping the key does not hide the push either', () => {
+      const tapping = (steps: number) =>
+        Array.from({ length: Math.ceil(120 / steps) }, () => [
+          [1 / 120, meeting(0.1, -0.1, true, { blue: 1, red: 0 })] as const,
+          [(steps - 1) / 120, meeting(0.1, -0.1, true, { blue: 0, red: 0 })] as const,
+        ]).flat();
+      expect(teams(...tapping(8))).toEqual(['blue']);
+      expect(teams(...tapping(40))).toEqual(['blue']);
+      // Long after the last key press nobody does any work.
+      const once = [1 / 120, meeting(0, 0, true, { blue: 1 })] as const;
+      const idle = [0.55, meeting(0, 0, true)] as const;
+      expect(teams(once, idle, [2, meeting(0.1, -0.1, true, { blue: 0, red: 0 })])).toEqual([]);
     });
 
     test('driving against a robot that does not move, or only trembles, is not pushing', () => {
