@@ -164,6 +164,39 @@
   margin-top: 1.25rem;
 }
 
+/* A low window: what comes next is always in view, and the rest of the page scrolls above it. */
+@media (max-height: 560px) {
+  .result .menu {
+    position: sticky;
+    /* Over the mark on the tape measure. */
+    z-index: 2;
+    /* Down to the edge of the window, over the padding of what scrolls. */
+    bottom: -1rem;
+    gap: 0.3rem;
+    margin-top: 0.4rem;
+    padding-block: 0.4rem 0.5rem;
+    background: var(--sheet);
+    /* The numbers of the tape are a little wider than the buttons. */
+    box-shadow:
+      -1rem 0 var(--sheet),
+      1rem 0 var(--sheet);
+  }
+
+  .result .main-button {
+    padding-block: 0.3rem;
+  }
+
+  .result .menu .lid {
+    padding-block: 0.3rem 0.4rem;
+    font-size: 1.5rem;
+  }
+
+  .result .menu .button {
+    padding-block: 0.25rem 0.3rem;
+    font-size: 1.125rem;
+  }
+}
+
 /* The bill: what it was for, then a column for each team */
 .bill {
   width: 100%;

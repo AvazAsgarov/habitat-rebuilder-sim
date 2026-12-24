@@ -1,6 +1,7 @@
 [
   {
     "robotId": "class-bot-plus",
+    "matches": 4,
     "expert": {
       "points": 568,
       "trees": 4,
@@ -20,6 +21,7 @@
   },
   {
     "robotId": "tree-lifter",
+    "matches": 4,
     "expert": {
       "points": 1120,
       "trees": 8,
@@ -39,6 +41,7 @@
   },
   {
     "robotId": "roller-tube",
+    "matches": 4,
     "expert": {
       "points": 805,
       "trees": 5.8,

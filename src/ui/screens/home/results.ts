@@ -1,5 +1,6 @@
 /** The results page: the best of every robot in every mode, and everything that was played last. */
 import type { SavedResult } from '../../../progress/types';
+import type { TreeValue } from '../../../spec/rules';
 import { formatDate, formatMeasure, formatPoints } from '../../logic/format';
 import { conditionsOf } from '../../logic/names';
 import { duelLine } from '../../logic/record';
@@ -20,6 +21,7 @@ export function createResultList(data: UiData, clear: () => void) {
   const rows = el('tbody', {});
   let all = false;
   let last: readonly SavedResult[] = [];
+  let countsFor: TreeValue = 140;
   const more = el('button', { type: 'button', class: 'link-button' });
   more.addEventListener('click', () => {
     all = !all;
@@ -75,8 +77,13 @@ export function createResultList(data: UiData, clear: () => void) {
     );
   }
 
-  const about = (result: SavedResult): string =>
-    `${modeOf(result.modeId)?.title ?? result.modeId}, ${conditionsOf(result)}${result.breakdowns ? ', breakdowns' : ''}`;
+  /** Says when a tree gave other points than now: such a score is missing in the table above. */
+  function conditions(result: SavedResult): string {
+    const mode = modeOf(result.modeId)?.title ?? result.modeId;
+    const words = `${mode}, ${conditionsOf(result)}${result.breakdowns ? ', breakdowns' : ''}`;
+    if (result.drill || result.treeValue === countsFor) return words;
+    return `${words}, ${result.treeValue}\u00a0per\u00a0tree`;
+  }
 
   const row = (result: SavedResult): HTMLElement =>
     el(
@@ -87,7 +94,7 @@ export function createResultList(data: UiData, clear: () => void) {
         'td',
         {},
         el('strong', {}, robotName(result.robotId)),
-        el('span', {}, about(result)),
+        el('span', {}, conditions(result)),
         duel(result),
       ),
       ...(result.drill ? [drillCell(result)] : points(result)),
@@ -115,6 +122,7 @@ export function createResultList(data: UiData, clear: () => void) {
       remove.show(!none);
       bests.show(state);
       last = state.results;
+      countsFor = state.settings.treeValue;
       listMatches();
     },
   };

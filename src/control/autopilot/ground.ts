@@ -16,7 +16,7 @@ import { degrees } from '../../spec/units';
 import { BEND, headingOn, type Leg } from './driving';
 import type { Care } from './options';
 import type { Player, Stand } from './player';
-import type { Box, Shape } from './shape';
+import type { Box, Hand, Shape } from './shape';
 import { lyingAround } from './sight';
 
 /** Seconds that a pushed piece costs. A cone falls over, and nobody can pick it up any more. */
@@ -26,6 +26,11 @@ const PUSHED = { block: 5, cone: 9 } as const;
  * such a place still has to find the best way out.
  */
 const FORBIDDEN = 40;
+/**
+ * Seconds for each metre that a hand on its way down reaches into a wall. The wall pushes the robot
+ * back: after one or two centimetres the hand often still gets its piece, after more it hangs there.
+ */
+const LEANS = 400;
 
 /** Seconds for getting to speed and stopping again, and the speeds in between, all measured. */
 const START_AND_STOP = 0.5;
@@ -110,6 +115,12 @@ export class Ground {
     let cost = 0;
     for (const { kind } of hit) cost += PUSHED[kind];
     return cost;
+  }
+
+  /** Seconds for a hand that comes down too close to a wall. */
+  leaning(stand: Stand, { way }: Hand): number {
+    const outmost = cornersOf(way, stand).map(([x, z]) => Math.max(Math.abs(x), z));
+    return LEANS * Math.max(0, Math.max(...outmost) - WALL);
   }
 
   /** Notes the pieces that a turn on the spot pushes. False when the turn is forbidden. */

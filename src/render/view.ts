@@ -1,5 +1,6 @@
 /** Puts the picture together: one lasting world, the pieces and robots of a match, one camera. */
 import {
+  Box3,
   NeutralToneMapping,
   Matrix4,
   Mesh,
@@ -24,7 +25,7 @@ import type { Team } from '../spec/field';
 import { pieceHeight, pieceRadius, type PieceKind } from '../spec/pieces';
 import { AimGuide } from './aim';
 import { Cameraman } from './cameraman';
-import { idlePose, MENU, NARROW_MENU, type CameraPose, type Subject } from './cameras';
+import { idlePose, MENU, NARROW_MENU, USUAL_EDGES, type CameraPose, type Subject } from './cameras';
 import { ContactShadows } from './decals';
 import { Effects, type Measured, type Standing } from './effects/index';
 import { FrameBlender } from './frames';
@@ -33,6 +34,7 @@ import { IdleScene } from './idle';
 import { aimOf, reachOf, type Reach } from './landing';
 import { Marks } from './marks';
 import { MenuHand } from './menu-hand';
+import { Outline } from './outline';
 import { Pieces } from './pieces';
 import { LEVELS, pixelRatio, QualityGovernor, type Level } from './quality';
 import { placeGear, transformAt } from './robots/gearing';
@@ -42,7 +44,7 @@ import { Baker } from './shade/baker';
 import { BEADS, CLOTH, FLOOR_SHADE, GRAIN, MAT, PARQUET, TREAD } from './shade/recipes';
 import { surfaceMaterial } from './shade/surface';
 import { supportHeight } from './support';
-import type { Covered, GameView, IdleOptions, ViewOptions, ViewStats } from './types';
+import type { Covered, Edges, GameView, IdleOptions, ViewOptions, ViewStats } from './types';
 import { buildBumper } from './world/bumper';
 import { buildContainers } from './world/containers';
 import { buildGround } from './world/ground';
@@ -57,6 +59,8 @@ const ADMIRE = 3;
 const CONTACT = 0.55;
 /** Milliseconds per picture that the menu can spare to draw the robots that are not on screen. */
 const SPARE = 5;
+/** Metres between the camera and the robot in the menu: from closer by the picture cuts it open. */
+const ROBOT_AIR = 0.07;
 
 interface RobotModel {
   readonly team: Team;
@@ -123,7 +127,10 @@ export class View implements GameView {
   /** What the menu shows; null during a match. */
   private idle: { scene: IdleScene; options: IdleOptions } | null = null;
   private readonly cameraman: Cameraman;
+  /** What the match display hides. */
+  private edges = USUAL_EDGES;
   private readonly hand = new MenuHand();
+  private readonly outline = new Outline(ROBOT_AIR);
   /** Time of the show in the menu, in seconds, and how fast it runs now. */
   private showTime = 0;
   private showPace = 1;
@@ -228,6 +235,10 @@ export class View implements GameView {
 
   celebrate(moments: readonly Moment[]): void {
     if (this.match && !this.idle) this.effects.show(moments);
+  }
+
+  coverMatch(edges: Edges): void {
+    this.edges = edges;
   }
 
   goRound(tree: Vec3 | null, covered: Covered): void {
@@ -559,6 +570,7 @@ export class View implements GameView {
       heading: headingOf(base.rotation),
       tool: this.toolPoint(model),
       aspect: this.width / this.height,
+      covered: this.edges,
     };
   }
 
@@ -586,13 +598,31 @@ export class View implements GameView {
     if (this.idle) {
       const usual = this.width > NARROW_MENU.width ? MENU : NARROW_MENU;
       const { covered = usual } = this.idle.options;
-      pose = this.hand.update(idlePose(idleSeconds, this.width / this.height, covered), dt);
+      const menu = idlePose(idleSeconds, this.width / this.height, covered);
+      this.wrap(this.idle.scene);
+      pose = this.hand.update(menu, dt, this.outline);
     } else {
       const subject = this.subject();
       if (!subject) return;
       pose = this.cameraman.update(subject, dt);
     }
     this.aimCamera(pose);
+  }
+
+  /** The outline of the robot in the menu and of what it carries, as they are drawn now. */
+  private wrap({ carried }: IdleScene): void {
+    const { match, outline, blender } = this;
+    outline.clear();
+    if (!match || !blender.ready) return;
+    for (const { geometry, matrix } of match.robots.flatMap(meshesOf)) {
+      if (!geometry.boundingBox) geometry.computeBoundingBox();
+      outline.addBox(geometry.boundingBox!, matrix);
+    }
+    for (const i of carried) {
+      place.fromArray(blender.pieces, i * 7);
+      turn.fromArray(blender.pieces, i * 7 + 3);
+      outline.addBox(PIECE_BOXES[match.pieces.kinds[i]!], frame.compose(place, turn, ONE));
+    }
   }
 
   private aimCamera(pose: CameraPose): void {
@@ -658,6 +688,13 @@ const turn = new Quaternion();
 const front = new Vector3();
 const above = new Vector3();
 const look = new Matrix4();
+const frame = new Matrix4();
+
+const boxOf = (kind: PieceKind): Box3 => {
+  const [r, h] = [pieceRadius(kind), pieceHeight(kind) / 2];
+  return new Box3(new Vector3(-r, -h, -r), new Vector3(r, h, r));
+};
+const PIECE_BOXES = { block: boxOf('block'), cone: boxOf('cone') } as const;
 
 const quatAt = (values: Float32Array, o: number): Quat => [
   values[o]!,

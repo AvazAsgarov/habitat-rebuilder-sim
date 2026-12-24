@@ -40,6 +40,7 @@ export function measurementOf(answers: readonly Answer[], robotId: string): Robo
   );
   return {
     robotId,
+    matches: expert.length,
     expert: averageOf(expert),
     learner: averageOf(matchesOf(answers, robotId, 'learner')),
     secondsPerTree: rounded(average(built.map(({ seconds }) => seconds)), 0),

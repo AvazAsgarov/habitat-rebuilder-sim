@@ -11,7 +11,6 @@ Every size and every motor on this page is the one that the simulator uses. The 
 | Pieces per trip | 1 | 3 | 3 |
 | Trips over the bumper for one tree | 3 | 1 | 1 |
 | Stops for one tree | 6 | 4 | 4 |
-| Keys for one tree, without driving | 18 | 16 | 10 |
 | Motors, servos | 3, 2 | 3, 2 | 4, 2 |
 | Size at the start: long x wide x high | 47 x 40 x 47 cm | 43 x 40 x 49 cm | 47 x 40 x 49 cm |
 | Mass (estimate) | 5.8 kg | 6.0 kg | 6.3 kg |
@@ -32,6 +31,7 @@ The kit has 4 motors and 3 servos, and a robot has to start inside a cube of 50.
 | Trips for one tree | 3 | 1 | 1 |
 | Claw and arm keys for one tree | 19 | 16 | 10 |
 | How far the hand may miss a piece | 18 mm | 18 mm | 15 mm |
+| Matches with each driver | 4 | 4 | 4 |
 
 <!-- measured:end -->
 
@@ -40,6 +40,7 @@ Nobody types these numbers in. `npm run measure` lets an automatic driver play w
 - **The exact driver** aims exactly and never waits. This is what the design can do.
 - **The learner** aims up to a centimetre off and thinks for half a second before each key. This is closer to your first week.
 - **How far the hand may miss** counts for the most delicate pickup of that robot: it still picks up the piece and keeps what it holds.
+- **Claw and arm keys** are the keys of the recipe, and those that it needs again after a miss.
 - **Points** count 140 for a finished tree. The poster says 90, see [reading 1](../competition/rule-interpretations.md).
 
 ### The bot
@@ -77,11 +78,11 @@ A prediction is worth more when it is written down before the test. These are ou
 
 ### What came out
 
-- **Class Bot Plus: as expected.** Three trips for each tree cost the most time. It is also the steadiest for a beginner: the learner built exactly three trees in every match.
-- **Tree Lifter: half right.** One trip for each tree, as planned. But the exact driver lost pieces in three of four matches too, and one of these matches ended with only 390 points. Exact driving alone is not enough. Why it lets go is not clear yet.
-- **Roller Tube: half right.** It needs 23 seconds for a tree, no less than Tree Lifter. It wins because it lost nothing in eight matches and needs the fewest keys. Its weak side is the aim: 15 mm off is all it forgives when it is loaded.
+- **Class Bot Plus: as expected.** It needs the most trips and the most time for a tree, and it gets the fewest points. But it is steady: the learner got the same points in every match.
+- **Tree Lifter: as expected.** It needs a single trip for a tree, and the exact driver gets the most points with it. Exact driving matters: no other robot loses so many points in the hands of the learner. Still, its hand may miss a piece by no less than the hand of Class Bot Plus.
+- **Roller Tube: half right.** We expected the fastest tree, but Tree Lifter is faster. Roller Tube needs the fewest keys. Its weak side is the aim: of the three hands, the loaded tube forgives the smallest miss.
 
-Four matches for each driver are few. Trust the order of the robots more than the exact points.
+A few matches are not many. Trust the order of the robots more than the exact points. A test compares these sentences with the table, so they stay true after the next measurement.
 
 The prediction for Roller Tube was made for another design. It collected from the floor, with a roller ahead of the tube and a gate under it. While building it we saw that such a roller does not fit into a container next to a tree, so now the tube comes down over a piece from above. In a simulator that costs a few lines. In the workshop it costs new metal.
 
@@ -140,6 +141,7 @@ One arm swings over the front of the robot. A servo in the wrist turns against t
 - **One piece per trip.** Three pieces are three trips over the bumper and back, whatever the driver does.
 - **Its trees are crooked.** The end of a turning arm moves on a circle. At the height of the second block it is 7 mm further forward than on the floor, and at the height of the cone 16 mm. Such a tree still stands. For a straight one, back up a centimetre before you place the cone.
 - **Good in narrow places.** The claw is small and reaches every spot in a container.
+- **The wall is in the way.** On its way down the arm swings further forward than where it lands. [How near to the wall](#shared-limits) it can take a piece.
 
 ## The lift of Tree Lifter and Roller Tube
 
@@ -217,6 +219,8 @@ The lift carries an upright tube that is open at the bottom. Two soft rollers at
 **Natural limits**
 
 - **The cone goes in first.** Pieces come in from below, so what goes in first ends up on top.
+- **It needs room at the wall.** The chains above the tube reach 9 cm ahead of its middle. Closer to the wall they lean on it, and the tube hangs above the piece. [How near is near enough](#shared-limits).
+- **A cone can get stuck.** A block that comes in slanted can turn on its edge, and then it is three times as high. It pushes the cone up into the narrow upper end of the tube. The sides of a cone are so steep that friction holds it there, also with open rollers. After that no new cone fits in. A stop above the tip would help; this design has none.
 - **It cannot count.** Nothing stops a fourth piece, and the referee takes 300 points for it.
 - **Everything comes out at once.** When the rollers open, the whole load goes.
 - **All four motors are in use.** There is no motor port left for another idea.
@@ -235,6 +239,13 @@ Only with the setting "Breakdowns". It is the same for all three: a hit on the d
 At calm speed all of these are a warning at most. So raise the hand before you drive fast, and slow down before a wall.
 
 ## Shared limits
+
+- A piece can stand too close to the wall of the field for a hand. The table counts from the wall to the middle of the piece. Closer than that the hand cannot take it. Look straight at the wall: 20 degrees beside that, Class Bot Plus and Roller Tube need up to 2 cm more.
+
+  | Nearest to the wall | Class Bot Plus | Tree Lifter | Roller Tube |
+  |---|---|---|---|
+  | Block | 6.6 cm | even when it touches the wall | 7.2 cm |
+  | Cone | 5.4 cm | even when it touches the wall | 5.2 cm |
 
 - Two trees fit into one container, 5.5 cm left and right of its middle. All three robots build the second one in our tests without knocking over the first. So do not put the first tree in the middle.
 - Servos run at 5 V from the Control Hub: about 1.1 N.m, and 0.165 s for 60 degrees (estimate).

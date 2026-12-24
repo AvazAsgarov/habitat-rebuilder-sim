@@ -7,7 +7,7 @@ import { fromAxisAngle, IDENTITY, rotate, sub, type Vec3 } from '../shared/math'
 import { compose } from '../shared/transform';
 import { CONTAINER_SPOTS, START_POSES } from '../spec/field';
 import { Cameraman } from './cameraman';
-import type { CameraPose, Subject } from './cameras';
+import { USUAL_EDGES, type CameraPose, type Subject } from './cameras';
 import { project, touchesWall } from './testing';
 
 const DT = 1 / 30;
@@ -20,6 +20,7 @@ const subject = (aspect: number): Subject => ({
     heading: 1,
     tool: [-1, 0.2, 0.9],
     aspect,
+    covered: USUAL_EDGES,
   },
 });
 

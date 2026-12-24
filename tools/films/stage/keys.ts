@@ -14,6 +14,11 @@ const GROUPS: readonly (readonly Action[])[] = [
 ];
 /** Even a short press stays lit this long, in milliseconds. */
 const LIT = 320;
+/** Nobody drives to the left and to the right at once, so one of them puts the other one out. */
+const OPPOSITE: Partial<Record<Action, Action>> = {
+  ...{ left: 'right', right: 'left' },
+  ...{ forward: 'back', back: 'forward' },
+};
 
 export class FilmKeys {
   readonly element: HTMLElement;
@@ -33,7 +38,11 @@ export class FilmKeys {
   }
 
   press({ held, pressed }: PlayerInput, now: number): void {
-    for (const action of [...held, ...pressed]) this.until.set(action, now + LIT);
+    for (const action of [...held, ...pressed]) {
+      this.until.set(action, now + LIT);
+      const other = OPPOSITE[action];
+      if (other) this.until.delete(other);
+    }
   }
 
   light(now: number): void {
