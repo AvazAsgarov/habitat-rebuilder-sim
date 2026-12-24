@@ -99,6 +99,11 @@ const TUBE_COVERS: readonly (readonly [Vec3, Vec3])[] = [
     [0.0205, 0.174, -0.0195],
     [0.038, 0.178, 0.0195],
   ],
+  // The joints to the lift, with the wires.
+  [
+    [-0.042, 0.19, -0.04],
+    [-0.016, 0.245, 0.04],
+  ],
 ];
 const fromMouth = ([x, y, z]: Vec3): Vec3 => [x + AHEAD, y - LIFT.drop, z];
 
