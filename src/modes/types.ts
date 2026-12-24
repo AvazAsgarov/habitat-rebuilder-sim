@@ -1,5 +1,5 @@
 import type { BotSkill } from '../control/bot/types';
-import type { AssistLevel } from '../control/types';
+import type { AssistLevel, Pace } from '../control/types';
 import type { RuleEvent, TeamScore } from '../rules/types';
 import type { SceneFrame, WorldSetup } from '../sim/types';
 import type { Team } from '../spec/field';
@@ -36,6 +36,8 @@ export interface OpponentOptions {
 export interface SessionOptions extends SetupOptions {
   readonly modeId: string;
   readonly level: AssistLevel;
+  /** Full pace if it is missing. */
+  readonly pace?: Pace;
   readonly treeValue: TreeValue;
 }
 
@@ -67,6 +69,8 @@ export interface SessionStatus {
     readonly gripClosed: boolean;
     readonly carrying: number;
     readonly rescueIn: number | null;
+    /** It has driven on the bumper for two seconds without getting on. True until it is off. */
+    readonly isStuckOnBumper: boolean;
     /** Loose pieces on the player's side: the fourth one costs 300. */
     readonly loose: number;
   };

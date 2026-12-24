@@ -1,6 +1,7 @@
 /** The title screen: what to play, with how much help, and one button that starts it. */
 import type { AssistLevel } from '../../../control/types';
 import { bestResult } from '../../../progress';
+import { PACE_OF_LEVEL } from '../../../progress/choices';
 import type { Settings } from '../../../progress/types';
 import { formatPoints } from '../../logic/format';
 import { LEVEL_NAMES } from '../../logic/names';
@@ -51,7 +52,7 @@ export function createFront(
       { value: 'medium', label: LEVEL_NAMES.medium, note: 'Shows where to grip.' },
       { value: 'hard', label: LEVEL_NAMES.hard, note: 'You move the arm yourself.' },
     ],
-    onChoose: (chosen) => actions.change({ level: chosen }),
+    onChoose: (chosen) => actions.change({ level: chosen, pace: PACE_OF_LEVEL[chosen] }),
   });
   const start = mainButton('Start');
   start.addEventListener('click', () => actions.start());

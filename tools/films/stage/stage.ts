@@ -132,7 +132,14 @@ const root = document.querySelector<HTMLElement>('#ui')!;
 const lens = new Lens(screen);
 
 const settings: Settings = {
-  ...{ level: 'easy', treeValue: 140, quality: 'high', pieceLook: 'colour', camera: 'driver' },
+  ...{
+    level: 'easy',
+    pace: 'full',
+    treeValue: 140,
+    quality: 'high',
+    pieceLook: 'colour',
+    camera: 'driver',
+  },
   ...{ robotId: ROBOTS[0]!.id, botSkill: 'champion', botRobot: 'same', modeId: 'solo-match' },
 };
 const options = (aimGuide: boolean): ViewOptions => ({ ...settings, aimGuide });

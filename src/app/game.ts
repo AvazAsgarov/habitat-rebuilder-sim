@@ -91,11 +91,12 @@ export class Game implements UiActions {
     this.screen = 'loading';
     this.ui.showLoading();
     this.keys.clear();
-    const { robotId, level, treeValue, botRobot, botSkill } = this.settings;
+    const { robotId, level, pace, treeValue, botRobot, botSkill } = this.settings;
     const options: SessionOptions = {
       modeId,
       robotId,
       level,
+      pace,
       treeValue,
       team: 'blue',
       seed: crypto.getRandomValues(new Uint32Array(1))[0]!,
@@ -147,6 +148,7 @@ export class Game implements UiActions {
     saveSettings(settings, before);
     this.view.setOptions(this.viewOptions());
     if (settings.robotId !== before.robotId) this.showRobot();
+    if (settings.pace !== before.pace) this.send({ type: 'pace', pace: settings.pace });
   }
 
   chooseCamera(camera: CameraMode): void {

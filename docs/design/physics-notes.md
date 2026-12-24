@@ -59,6 +59,7 @@ A fourth cause was real and not the engine's: one stiff finger cannot hold two b
 | Rail, chains and motor of Roller Tube are drawn, but nothing can touch them | They are thin, and the tube below them does the work | They reach up to 5 cm further out than the tube. They stay above the rim of a container. Close to the field wall or a tall tree, a corner of them can pass through it |
 | The same is true for the two servos on the claw of Class Bot Plus | The rail behind them does the work | The front one reaches 3 cm further forward than the claw that the physics feels, also above the rim |
 | Containers are 4.9 in deep and the bumper is 245 x 50 mm; the official text says 4.75 in and 10 x 2 in | These are the sizes of the products that the official page links to | The container rim is 4 mm higher, the bumper 9 mm narrower and 1 mm lower than in the text |
+| The two wheels of a side are not linked by their chain. Each gets half of what the motor can give | Linking them was tried: modelled students got over the bumper just as often, 68 times in 96 tries instead of 69 | A wheel in the air wastes its half. On a real robot the chain gives it to the wheel on the ground |
 | Foam does not dent | Too costly to simulate | The claw's force is limited instead |
 | No other air drag | Small at these speeds | Falling and thrown pieces behave slightly too lively |
 | A contact that would push a piece through the thing it touches is left out for one step | About once in 100,000 contacts the engine takes the opposite direction. Of 2160 cones that fell over, 4 went through the mat | None that a player can see. Now it is 0 of 9360 |
@@ -87,8 +88,46 @@ What each robot does in the same test:
 | Top speed on the mat | 1.43 m/s | 1.43 m/s | 1.43 m/s |
 | Turning on the spot at full power | 5.2 rad/s | 5.0 rad/s | 5.2 rad/s |
 
+## How the robot follows the keys
+
+A key is only on or off. The driver of a real robot has a stick, and a program between the stick and the motors. Ours does what teams program, in [src/control](../../src/control). The motors and the floor stay the same.
+
+**It keeps the speed.** Slow mode used to be a fifth of the motor power. That is about 15 N of push, too little for the foot of the bumper, and the robot stood still in front of it in 85 of 86 tries. Now the program compares the speed with the speed that the flat mat would give, and adds power where it is missing. Real motors count their turns for this, and the setting is called `RUN_USING_ENCODER`. Our program looks at the speed of the robot, not of its wheels. It never gets more than the whole motor.
+
+**It keeps the turning speed in the same way.** A robot that stands along the bumper, two wheels on each side, can now turn on the spot until it looks across. That takes about 2 seconds. Before, it often stood still.
+
+| Number | Value | Reason |
+|---|---|---|
+| Time to follow on the flat mat | 0.11 s | mass x free speed / push of the motors, 6 kg on four wheels. With it the program adds nothing on the flat mat |
+| Lag that is normal | 15 % | a full load makes the robot start later |
+| Power added for each missing metre | 7 times the motor in full. For turning half as much | the robot is on the bumper after about half a second of slow driving. Much more, and it would swing |
+| Power that only beats the friction in a turn | 5.4 % | measured: with less, the wheels do not slide sideways |
+| Memory between two taps | 1.5 s | without it a player who only taps never gets onto the bumper |
+
+**The three paces**
+
+| | Calm | Normal | Full | Reason |
+|---|---|---|---|---|
+| Driving power | 60 % | 100 % | 100 % | on normal, 2.5 m take 2.17 s instead of 1.98 s, less than a tenth more |
+| Turning power | 22 % | 33 % | 50 % | sets how far a turn goes on while the player reacts |
+| Start | 9 % for driving, 22 % for turning, then growing to the most in 0.5 s | the same | even, in 0.25 s | a tap of 0.1 s moves 2 cm or 4 degrees. With less than 22 % the turn hardly beats the friction |
+| Stop of driving | 0.12 s | 0.15 s | 0.25 s | short, but a full load stays in the hand |
+| Stop of turning | at once, motors against the turn | the same | 0.25 s | on full the robot rolls on for 39 degrees |
+
+| Class Bot Plus | Calm | Normal | Full, and version 0.2 |
+|---|---|---|---|
+| Tap of 0.1 s, forward | 18 mm | 19 mm | 60 mm |
+| Tap of 0.1 s, turn | 3.5 degrees | 3.7 degrees | 3.0 degrees |
+| Top speed | 0.90 m/s | 1.43 m/s | 1.43 m/s |
+| Way to a stop | 15 cm | 30 cm | 35 cm |
+| Turning speed | 73 degrees/s | 124 degrees/s | 195 degrees/s |
+| Too far in a turn of 90 degrees, letting go 0.2 s late | 16 degrees | 29 degrees | 78 degrees |
+
+The other two robots are within a tenth of these numbers. The slow mode is the same at every pace. The automatic driver plays at full pace, so the measured results of the robots stay comparable with version 0.2.
+
 ## Looks odd, but is right
 
+- **A robot can end up along the bumper.** Who turns on it, or drives at it very slanted, gets the wheels of one side behind it. The robot then runs along the bumper to the wall. A real one would do this too. The way out is to turn on the spot until the robot looks across, and then to drive. After 2 seconds of standing still the match display says so: "Cross straight. Do not turn on the bumper."
 - **Roller Tube walks.** When a turning roller stands on top of a block, it is a driven wheel. It pulls the tube up to 6 cm along until the block is inside. Then the robot stops.
 - **A robot rears up at the wall.** With the hand raised, the wall holds the robot high up while the wheels push at the floor. At full power that lifts the front, and a robot with a lift can fall on its back. Letting go of the key at the wall is enough to prevent it. A rescue sets a fallen robot up again.
 - **An arm pushes its robot away.** A hand that is pressed against something keeps trying to reach its position, so the robot can move slowly without a driving key.

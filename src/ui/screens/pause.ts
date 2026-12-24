@@ -13,7 +13,7 @@ import { createFullScreenButton } from '../parts/full-screen';
 import { keyOverview } from '../parts/keycaps';
 import { SKILL_NAMES } from '../parts/opponent-choice';
 import { treeRecipe } from '../parts/recipe';
-import { cameraChoice, qualityChoice } from '../parts/settings';
+import { cameraChoice, paceChoice, qualityChoice } from '../parts/settings';
 import { mainButton, sheet } from '../parts/sheet';
 import { tabs } from '../parts/tabs';
 import type { UiActions } from '../types';
@@ -46,6 +46,7 @@ export function createPause(actions: UiActions): PauseScreen {
     settings = { ...settings, ...part };
     actions.changeSettings(settings);
   };
+  const pace = paceChoice('pause', change);
   const quality = qualityChoice('pause', change);
   const camera = cameraChoice('pause', ({ camera }) => {
     settings = { ...settings, camera: camera! };
@@ -100,6 +101,7 @@ export function createPause(actions: UiActions): PauseScreen {
         el(
           'div',
           { class: 'settings' },
+          pace.element,
           camera.element,
           quality.element,
           speed,
@@ -115,6 +117,7 @@ export function createPause(actions: UiActions): PauseScreen {
     element,
     show(next, robot, mode, status, stats, isFree) {
       settings = next;
+      pace.set(settings.pace);
       quality.set(settings.quality);
       camera.set(isFree ? null : settings.camera);
       const own = status?.scores[status.robot.team];

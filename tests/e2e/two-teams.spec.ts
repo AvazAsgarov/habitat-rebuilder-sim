@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import type { MatchResult, Moment } from '../../src/modes/types';
+import type { MatchResult, Moment, SessionStatus } from '../../src/modes/types';
 import { ROBOTS } from '../../src/robots';
 import measured from '../../src/robots/measured.json' with { type: 'json' };
 import type { Team } from '../../src/spec/field';
@@ -126,6 +126,19 @@ test('a slow computer is named, calmly', async ({ page }) => {
   await expect(line).toBeHidden();
 });
 
+test('who does not get over the bumper reads how to cross it', async ({ page }) => {
+  const say = await play(page);
+  const line = page.getByText('Cross straight. Do not turn on the bumper.');
+  const robot: SessionStatus['robot'] = {
+    ...{ team: 'blue', speed: 0, current: 0, toolPoint: [-1, 0.2, 0.1], gripClosed: false },
+    ...{ carrying: 0, loose: 0, rescueIn: null, isStuckOnBumper: true },
+  };
+  await say({ status: { robot } });
+  await expect(line).toBeVisible();
+  await say({ status: { robot: { ...robot, isStuckOnBumper: false } } });
+  await expect(line).toBeHidden();
+});
+
 /** Ends the match with these points and penalties. */
 async function finish(page: Page, own: Counts, bot: Counts, seconds = 180): Promise<Locator> {
   const say = await play(page);
@@ -156,7 +169,7 @@ test('after a defeat the result names the cause and the next tree', async ({ pag
     /^The bot wins by 580 You 120 .*Regular bot 700/,
   );
   await end.getByRole('button', { name: 'Home' }).click();
-  await expect(page.getByText('0 of 1 won')).toBeVisible();
+  await expect(page.getByText('Won 0 of 1')).toBeVisible();
 });
 
 test('a win with many hits is no clean win', async ({ page }) => {

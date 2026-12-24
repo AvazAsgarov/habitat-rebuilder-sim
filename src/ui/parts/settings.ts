@@ -1,5 +1,6 @@
 /** The questions behind `Settings`, shared by the home screen and the pause menu. */
 import type { CameraMode, PieceLook, Quality, Settings } from '../../progress/types';
+import type { Pace } from '../../control/types';
 import type { TreeValue } from '../../spec/rules';
 import { choice, type Choice } from './choice';
 
@@ -11,6 +12,18 @@ export const CAMERA_NAMES: Record<CameraMode, string> = {
 };
 
 type Change = (change: Partial<Settings>) => void;
+
+export const paceChoice = (screen: string, change: Change): Choice<Pace> =>
+  choice({
+    name: `${screen}-pace`,
+    title: 'Robot speed',
+    options: [
+      { value: 'calm', label: 'Calm', note: 'Slow and easy to aim.' },
+      { value: 'normal', label: 'Normal', note: 'Fast, with gentle turns.' },
+      { value: 'full', label: 'Full', note: 'Turns fast. Hard to aim.' },
+    ],
+    onChoose: (pace) => change({ pace }),
+  });
 
 export const qualityChoice = (screen: string, change: Change): Choice<Quality> =>
   choice({
