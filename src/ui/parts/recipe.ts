@@ -1,17 +1,12 @@
 /** How to build one tree with a robot: every step with the keys to press, in order. */
 import type { AssistLevel } from '../../control/types';
-import type { RobotDefinition, TreeStep } from '../../robots/types';
+import type { RobotDefinition } from '../../robots/types';
+import { aiming } from '../logic/aiming';
 import { keyFor } from '../logic/key-names';
 import { recipeKeys, type Press } from '../logic/recipe-keys';
 import { el } from './dom';
 import { icon } from './icons';
 import { keycap } from './keycaps';
-
-const PLACES: Record<TreeStep['over'], string> = {
-  block: 'Stop over a block',
-  cone: 'Stop over a cone',
-  container: 'Stop over a container',
-};
 
 /** An arrow means one after the other, a plus means together. */
 const inOrder = (presses: readonly Press[]): HTMLElement =>
@@ -24,43 +19,33 @@ const inOrder = (presses: readonly Press[]): HTMLElement =>
     ]),
   );
 
-/** What the driver has to know on the hard level: nothing stops by itself there. */
-function handNote(presses: readonly Press[]): string {
-  const rolls = keyFor('tool-up');
-  const hold = 'You chose Hard: hold each key until the height is right.';
-  return presses.some((keys) => keys.includes(rolls))
-    ? `${hold} Keep ${rolls} down until the piece is inside.`
-    : hold;
-}
-
 export function treeRecipe(robot: RobotDefinition, level: AssistLevel): HTMLElement {
   const keys = recipeKeys(robot, level);
+  const { intro, steps } = aiming(robot, level);
+  const rolls = keyFor('tool-up');
+  const rolling = level === 'hard' && keys.flat().some((press) => press.includes(rolls));
   return el(
     'div',
     { class: 'recipe' },
-    el(
-      'p',
-      {},
-      level === 'hard'
-        ? handNote(keys.flat())
-        : 'Press the keys one after the other. Wait each time until the robot has finished moving.',
-    ),
+    el('p', {}, intro, rolling ? ` Keep ${rolls} down until the piece is inside.` : null),
     el(
       'ol',
       {},
-      ...robot.recipe.map((step, index) =>
-        el(
+      ...robot.recipe.map(({ over, text }, index) => {
+        const { place, height } = steps[index]!;
+        return el(
           'li',
           {},
           el(
             'div',
             {},
-            el('span', { class: 'recipe-place' }, icon(step.over), PLACES[step.over]),
-            el('strong', {}, step.text),
+            el('span', { class: 'recipe-place' }, icon(over), place),
+            el('strong', {}, text),
+            height && el('span', { class: 'recipe-height' }, height),
           ),
           inOrder(keys[index]!),
-        ),
-      ),
+        );
+      }),
     ),
   );
 }
