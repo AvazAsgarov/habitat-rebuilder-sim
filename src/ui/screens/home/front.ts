@@ -83,7 +83,7 @@ export function createFront(
       opponent.show(settings);
       level.set(settings.level);
       speed.textContent = `${PACE_NAMES[paceOf(settings)]} speed`;
-      if (mode.opponent) {
+      if (mode.opponent && !mode.drill) {
         const { played, won } = recordAgainst(results, settings.botSkill);
         best.textContent = played === 0 ? '' : `Won ${won} of ${played}`;
         return;

@@ -17,7 +17,7 @@ Still missing, in this order:
 3. **Learning path** (task 4, [#13](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/13)). It has not been started.
 4. **A review by somebody who did not build the drills**, and a real beginner who tries them.
 
-After every change of the physics or of the way a robot drives, push a branch named `measure-drills/anything` and copy the finished numbers into `src/modes/measured-drills.json`. The stars follow by themselves. The present ones come from 4 exact and 16 learner runs for each robot, measured on 24 December with version 0.3 as it was at 22:00. Measure once more when version 0.3 is finished.
+After every change of the physics or of the way a robot drives, push a branch named `measure-drills/anything` and copy the finished numbers into `src/modes/measured-drills.json`. The stars follow by themselves. The present ones come from 8 exact and 16 learner runs for each robot, measured on 24 December with version 0.3 as it was at 23:00. Measure once more when version 0.3 is finished.
 
 **How hard is the rival?** Measured in the nursery rush on 24 December, with the same robot on both sides. The first three columns are the seconds that the bot needs for its set when nobody else drives, in six matches.
 
@@ -43,6 +43,7 @@ The learner beat a Rookie in 47 of 48 runs, and a Regular in 2 of 18. Against a 
 | What is a full set? | Two blocks and a cone, the pieces of one tree | Every robot can bring them, and a match is decided by how fast trees begin. Four pieces would cost points as soon as they lie at home |
 | Where is home? | The planting area behind the bumper | Only there a tree can be built. Beside the nursery a robot could drop pieces that help nobody |
 | Does the bot play the nursery rush in a special way? | No, it plays its match | Its first tree is the same task, and what beats it here beats it in a match |
+| Do the pieces lie the same way every time? | No, randomly as in a match | Choosing the next piece is half of the skill |
 | Why does the nursery rush have no ghost? | The other robot is there already | Three robots in one nursery are too many to look at |
 | Which best runs are compared? | The same drill, robot and robot speed, whatever the level of help or the rival | These three change the time. The rival only decides how long a student has |
 | What happens to best runs of an older version? | They stay visible and say so, until the first run of this version that counts | Another physics is another race |
