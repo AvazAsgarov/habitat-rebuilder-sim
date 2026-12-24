@@ -21,10 +21,9 @@ import { createRandom } from '../../shared/random';
 import { FLOOR_SHADE_SIZE, PARQUET_SIZE } from '../shade/recipes';
 import { Sculpt, type Finish } from '../shade/sculpt';
 import { surfaceMaterial } from '../shade/surface';
+import { BARS, HALL, WINDOWS, type Pane } from './windows';
 
 const FLOOR = -MAT_THICKNESS;
-/** Inside of the hall in metres, field in the middle. */
-const HALL = { minX: -11.5, maxX: 13, minZ: -9.5, maxZ: 13, top: 7.6 } as const;
 
 const plain = (color: number, glow?: number): Finish => ({
   color,
@@ -40,30 +39,6 @@ const BENCH = plain(0xbf9c6e);
 const DARK = plain(0x7d8288);
 const GYM_MAT = plain(0x3f6fa8);
 
-/** Large windows: rectangles on the left and the back wall. */
-interface Pane {
-  readonly corner: Vec3;
-  readonly along: Vec3;
-  readonly height: number;
-  readonly normal: Vec3;
-  readonly width: number;
-}
-const WINDOWS: readonly Pane[] = [
-  ...Array.from({ length: 5 }, (_, i): Pane => ({
-    corner: [HALL.minX, 1.75, 10.9 - i * 4.15],
-    along: [0, 0, -1],
-    width: 3.45,
-    height: 4.6,
-    normal: [1, 0, 0],
-  })),
-  ...Array.from({ length: 5 }, (_, i): Pane => ({
-    corner: [-10.4 + i * 4.75, 1.75, HALL.minZ],
-    along: [1, 0, 0],
-    width: 3.5,
-    height: 4.4,
-    normal: [0, 0, 1],
-  })),
-];
 const SKY = new Color(5.4, 6, 6.6);
 const LAMPS = Array.from({ length: 4 }, (_, i) => -7 + i * 4.8);
 
@@ -208,8 +183,10 @@ function frames(room: Sculpt, { corner, along, width, height, normal }: Pane): v
     );
   };
   room.finish(FRAME);
-  for (let i = 0; i <= 3; i++) bar((i * width) / 3, height / 2, 0.07, height);
-  for (const y of [0, height * 0.32, height]) bar(width / 2, y, width, 0.07);
+  for (let i = 0; i <= BARS.across; i++) {
+    bar((i * width) / BARS.across, height / 2, BARS.width, height);
+  }
+  for (const y of [0, height * BARS.crossbar, height]) bar(width / 2, y, width, BARS.width);
 }
 
 /** Sky and lamps, far brighter than white. */
