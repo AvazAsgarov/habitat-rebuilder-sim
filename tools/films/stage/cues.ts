@@ -79,7 +79,7 @@ export class Rehearsal {
   brings(wish: Wish): boolean {
     if (wish === 'late win') return (this.wonAt() ?? 0) > MATCH_SECONDS - 14;
     if (wish === 'a hit') {
-      this.playTo(6);
+      this.playTo(this.play.game.keys!.at(-1)![1] + 2);
       const first = this.entries.find(({ what }) => what.startsWith('P-'));
       return first?.what === 'P-HIT' && first.team === 'blue';
     }

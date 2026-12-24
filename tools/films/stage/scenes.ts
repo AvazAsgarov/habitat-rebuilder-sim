@@ -345,8 +345,16 @@ export const SCENES: Readonly<Record<string, Take>> = {
     labels: false,
     camera: (t, _, mark) =>
       move(
-        by(mark, [-0.5, 0.44, 0.34], [0, 0.02, 0], { fov: 34, focus: mark.tool, lens: 0.004 }),
-        by(mark, [-0.42, 0.4, 0.3], [0, 0.02, 0], { fov: 34, focus: mark.tool, lens: 0.004 }),
+        by(mark, [0.35, 0.5, -0.07], [-0.02, 0.025, 0.02], {
+          fov: 30,
+          focus: mark.tool,
+          lens: 0.004,
+        }),
+        by(mark, [0.29, 0.46, 0.0], [-0.02, 0.025, 0.02], {
+          fov: 30,
+          focus: mark.tool,
+          lens: 0.004,
+        }),
         ...([0, 2.8, linear] as const),
       )(t),
   },

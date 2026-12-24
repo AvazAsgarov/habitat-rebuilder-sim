@@ -38,15 +38,15 @@ export const LESSON: Game = {
   seek: { trees: 1, within: 67 },
 };
 
-/** Somebody hurries through the nursery and does not look where the bot stands. */
+/** Somebody waits for eight seconds, hurries, and does not look where the bot picks up its blocks. */
 export const CRASH: Game = {
   robot: 'roller-tube',
-  seed: 1,
+  seed: 3,
   seek: 'a hit',
   foe: { robot: 'tree-lifter', skill: 'champion' },
   keys: [
-    [0.2, 0.72, 'forward'],
-    [0.72, 1.38, 'right'],
-    [1.38, 3.42, 'forward'],
+    [8.2, 8.72, 'forward'],
+    [8.72, 9.38, 'right'],
+    [9.38, 11.42, 'forward'],
   ],
 };

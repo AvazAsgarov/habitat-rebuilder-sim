@@ -118,7 +118,7 @@
       LINES.forEach(([from, text, thing], i) => {
         const strip = document.createElement('div');
         strip.id = `line-${i}`;
-        strip.className = text === 'Press Start' ? 'title title-start' : 'title title-top';
+        strip.className = ['title', 'title title-start'][i] ?? 'title title-top';
         strip.innerHTML = `<div id="line-${i}-strip"><p class="tape">${text}</p></div>`;
         document.querySelector('#words').append(strip);
         const next = LINES[i + 1]?.[0];
