@@ -1,0 +1,31 @@
+name: A rule or a size is wrong
+description: The simulator does not match the official game or a real part.
+labels: [accuracy]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is the most useful report there is: a wrong number teaches the wrong thing.
+
+        Some rules leave a question open. [Our readings](https://github.com/AvazAsgarov/habitat-rebuilder-sim/blob/main/docs/competition/rule-interpretations.md) say how the simulator answers it, and [the physics notes](https://github.com/AvazAsgarov/habitat-rebuilder-sim/blob/main/docs/design/physics-notes.md) list what differs from reality on purpose.
+  - type: input
+    id: what
+    attributes:
+      label: Which rule or part?
+      description: The penalty list in the game shows the names of the rules.
+      placeholder: Touching the wall, container height, weight of a cone
+    validations:
+      required: true
+  - type: textarea
+    id: simulator
+    attributes:
+      label: What does the simulator do?
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: What is right, and how do you know?
+      description: A link to the official page and the short passage, or how you measured it.
+    validations:
+      required: true

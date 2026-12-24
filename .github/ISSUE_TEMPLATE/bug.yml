@@ -1,0 +1,45 @@
+name: Something does not work
+description: The simulator does something it should not do, or stops working.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thank you for telling us. Please leave out names, photos and other personal data.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened, and what did you expect?
+      description: A screenshot or a short video helps a lot. Drag it into this field.
+    validations:
+      required: true
+  - type: textarea
+    id: again
+    attributes:
+      label: How can we make it happen again?
+      placeholder: |
+        1. Choose the robot ... and the mode ...
+        2. Drive to ... and press ...
+        3. Look at ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: It is shown at the bottom of the home screen.
+      placeholder: '0.2.0'
+    validations:
+      required: true
+  - type: input
+    id: computer
+    attributes:
+      label: Browser and computer
+      placeholder: Chrome on a Windows 11 laptop
+    validations:
+      required: true
+  - type: textarea
+    id: messages
+    attributes:
+      label: Messages in the browser's console
+      description: Only if you know how. Press F12, open "Console" and copy the red lines.
+      render: text
