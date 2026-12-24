@@ -48,12 +48,11 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   };
 
-  // These two belong to the display itself, so it listens to them on its own.
+  // The list belongs to the display itself, so it listens to its key on its own.
   window.addEventListener('keydown', (event) => {
     if (current !== 'match' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) {
       return;
     }
-    if (event.code === PAGE_KEYS.help) match.toggleKeys();
     if (event.code === PAGE_KEYS.penalties) match.toggleLog();
   });
 
@@ -74,10 +73,11 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       match.start(mode, robotOf(settings), settings);
       show('match');
     },
-    updateMatch(nextStatus, isSlow, isFree) {
+    updateMatch(nextStatus, isFree) {
       status = nextStatus;
-      match.update(nextStatus, isSlow, isFree);
+      match.update(nextStatus, isFree);
     },
+    showKeys: match.showKeys,
     updateSettings(settings) {
       match.setSettings(settings);
     },

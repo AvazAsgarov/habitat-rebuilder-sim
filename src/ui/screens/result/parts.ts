@@ -4,7 +4,6 @@ import type { RobotMeasurement } from '../../../robots/measured';
 import type { RuleEvent, TeamScore } from '../../../rules/types';
 import { adviceFor, type Advice } from '../../logic/advice';
 import { makeBill, type Bill } from '../../logic/bill';
-import type { Compared } from '../../logic/verdict';
 import { el } from '../../parts/dom';
 import { icon } from '../../parts/icons';
 import type { UiData } from '../../types';
@@ -23,18 +22,14 @@ const NOT_SAVED = 'Not saved: your browser does not let this page keep results.'
 export const savedNote = (saved: boolean): HTMLElement | null =>
   saved ? null : el('p', { class: 'not-saved' }, icon('minus'), NOT_SAVED);
 
+export const modeTitle = ({ modes }: UiData, { modeId }: MatchResult): string =>
+  modes.find(({ id }) => id === modeId)?.title ?? modeId;
+
 export const matchSeconds = ({ modes }: UiData, { modeId }: MatchResult): number | null =>
   modes.find(({ id }) => id === modeId)?.seconds ?? null;
 
 export const robotName = ({ robots }: UiData, robotId: string): string =>
   robots.find(({ id }) => id === robotId)?.name ?? robotId;
-
-/** What a score is compared with: matches in the same mode, with the same robot and tree value. */
-export const contestOf = (data: UiData, result: MatchResult): Compared => ({
-  mode: data.modes.find(({ id }) => id === result.modeId)?.title ?? result.modeId,
-  robot: robotName(data, result.robotId),
-  treeValue: result.treeValue,
-});
 
 /** The measured drivers played whole matches, so only a whole match is compared with them. */
 function measuredFor(data: UiData, result: MatchResult): RobotMeasurement | null {

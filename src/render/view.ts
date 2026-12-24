@@ -38,13 +38,14 @@ import { Baker } from './shade/baker';
 import { BEADS, CLOTH, FLOOR_SHADE, GRAIN, MAT, PARQUET, TREAD } from './shade/recipes';
 import { surfaceMaterial } from './shade/surface';
 import { supportHeight } from './support';
-import type { GameView, IdleOptions, ViewOptions, ViewStats } from './types';
+import type { Covered, GameView, IdleOptions, ViewOptions, ViewStats } from './types';
 import { buildBumper } from './world/bumper';
 import { buildContainers } from './world/containers';
 import { buildGround } from './world/ground';
 import { buildHall, type Hall } from './world/hall';
 import { buildPerimeter, type Perimeter } from './world/perimeter';
 import { buildSun } from './world/sun';
+import { BEAMS } from './world/windows';
 
 /** The robot in the menu goes on with its show this many seconds after the player let go of it. */
 const ADMIRE = 3;
@@ -102,6 +103,8 @@ export class View implements GameView {
   private readonly shelf = new RobotShelf();
   private environment: WebGLRenderTarget;
   private match: Match | null = null;
+  /** The result is on the screen: nobody aims any more, and nobody looks for a robot. */
+  private isOver = false;
   /** What the menu shows; null during a match. */
   private idle: { scene: IdleScene; options: IdleOptions } | null = null;
   private readonly cameraman: Cameraman;
@@ -142,7 +145,11 @@ export class View implements GameView {
     const grain = this.baker.add(GRAIN);
     this.beads = this.baker.add(BEADS);
     this.perimeter = buildPerimeter();
-    this.hall = buildHall({ parquet: this.baker.add(PARQUET), floorShade });
+    this.hall = buildHall({
+      parquet: this.baker.add(PARQUET),
+      floorShade,
+      beams: this.baker.add(BEAMS),
+    });
     this.still = [
       ...buildGround({
         mat: this.baker.add(MAT),
@@ -195,6 +202,13 @@ export class View implements GameView {
 
   celebrate(moments: readonly Moment[]): void {
     if (this.match && !this.idle) this.effects.show(moments);
+  }
+
+  goRound(tree: Vec3 | null, covered: Covered): void {
+    if (!this.match || this.idle) return;
+    this.isOver = true;
+    this.aim.group.visible = false;
+    this.cameraman.goRound(tree, covered);
   }
 
   pause(paused: boolean): void {
@@ -324,6 +338,7 @@ export class View implements GameView {
     this.scene.add(...pieces.meshes, ...robots.flatMap(meshesOf));
     const index = setup.robots.findIndex((robot) => robot.team === player);
     this.match = { pieces, robots, team: player, player: Math.max(0, index) };
+    this.isOver = false;
     this.blender.reset();
     this.effects.reset(player);
     this.cameraman.begin();
@@ -442,7 +457,8 @@ export class View implements GameView {
     poses: Float32Array,
     model: RobotModel | undefined,
   ): void {
-    this.aim.group.visible = this.options.aimGuide && !this.idle && model !== undefined;
+    const isPlaying = !this.idle && !this.isOver;
+    this.aim.group.visible = this.options.aimGuide && isPlaying && model !== undefined;
     if (!model) return;
     const base = robotFrame(model.robot, this.blender.robot(this.match!.player));
     this.aim.place(aimOf(model.reach, base, this.toolPoint(model), kinds, poses));
@@ -482,7 +498,7 @@ export class View implements GameView {
 
   private standings(): readonly Standing[] {
     const { match } = this;
-    if (!match || this.idle || !this.blender.ready) return [];
+    if (!match || this.idle || this.isOver || !this.blender.ready) return [];
     return match.robots.map(({ team, robot }, i) => ({
       team,
       at: robotFrame(robot, this.blender.robot(i)).position,

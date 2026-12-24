@@ -27,7 +27,7 @@ export interface MatchScreen {
   readonly element: HTMLElement;
   start(mode: ModeDefinition, robot: RobotDefinition, settings: Settings): void;
   /** `isFree`: the player holds the camera instead of using the chosen one. */
-  update(status: SessionStatus, isSlow: boolean, isFree: boolean): void;
+  update(status: SessionStatus, isFree: boolean): void;
   addEvents(events: readonly RuleEvent[]): void;
   addMoments(moments: readonly Moment[]): void;
   setSettings(settings: Settings): void;
@@ -35,7 +35,8 @@ export interface MatchScreen {
   resume(): void;
   /** Removes everything that still runs. */
   stop(): void;
-  toggleKeys(): void;
+  /** All keys in one line, or only the one that shows them. */
+  showKeys(shown: boolean): void;
   toggleLog(): void;
 }
 
@@ -44,7 +45,6 @@ export function createMatch(onPause: () => void): MatchScreen {
   let team: Team = 'blue';
   let botName = '';
   let last: SessionStatus | null = null;
-  let keysShown = true;
 
   const soloBoard = createSoloBoard();
   const duelBoard = createDuelBoard();
@@ -82,11 +82,10 @@ export function createMatch(onPause: () => void): MatchScreen {
   const keyHint = el(
     'p',
     { class: 'plate key-hint' },
-    el('span', {}, 'Show keys'),
+    el('span', {}, 'Keys'),
     keycaps([pageKey('help')]),
   );
   const showKeys = (shown: boolean): void => {
-    keysShown = shown;
     keyHelp.hidden = !shown;
     keyHint.hidden = shown;
   };
@@ -101,16 +100,12 @@ export function createMatch(onPause: () => void): MatchScreen {
     message.textContent = text;
     message.hidden = text === '';
   });
-  const slow = el('p', { class: 'plate slow', role: 'status' });
-  const setSlow = onChange((isSlow: boolean) => {
-    slow.textContent = isSlow ? 'Slow computer: the match and its clock run slower.' : '';
-  });
   const countdown = createCountdown();
 
   const element = el(
     'section',
     { class: 'screen match', 'aria-label': 'Match display' },
-    el('div', { class: 'match-left' }, counters, slow),
+    el('div', { class: 'match-left' }, counters),
     el(
       'div',
       { class: 'match-middle' },
@@ -147,14 +142,12 @@ export function createMatch(onPause: () => void): MatchScreen {
       carried.set(0);
       loose.set(0);
       setMessage('');
-      setSlow(false);
       countdown.start(isDuel() ? 'You are blue' : null);
-      showKeys(keysShown);
       chosenCamera = CAMERA_NAMES[settings.camera];
       setCamera(chosenCamera);
       keyList.replaceChildren(...matchKeys(robot, settings.level));
     },
-    update(status, isSlow, isFree) {
+    update(status, isFree) {
       const { phase, remaining, robot } = status;
       last = status;
       setCamera(isFree ? 'Free' : chosenCamera);
@@ -167,7 +160,6 @@ export function createMatch(onPause: () => void): MatchScreen {
       carried.set(robot.carrying);
       loose.set(robot.loose, phase === 'running' && isFinalStretch(remaining));
       countdown.update(status);
-      setSlow(isSlow);
       setMessage(
         phase === 'settling' || phase === 'finished'
           ? 'Robots off. The pieces come to rest.'
@@ -199,7 +191,7 @@ export function createMatch(onPause: () => void): MatchScreen {
       news.stop();
       countdown.stop();
     },
-    toggleKeys: () => showKeys(!keysShown),
+    showKeys,
     toggleLog() {
       news.cards.hidden = penalties.toggle();
     },
