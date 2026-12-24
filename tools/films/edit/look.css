@@ -119,12 +119,24 @@ body {
   rotate: -0.4deg;
 }
 
+/* Below the countdown, which says who is blue. */
+.title-low {
+  bottom: 22px;
+}
+
 /* In a tutorial the keys lie below, so the steps go to the upper edge. */
 .title-top {
   top: 74px;
   bottom: auto;
 }
 
-.title-top .tape {
+.title-top .tape,
+.title-start .tape {
   font-size: 92px;
+}
+
+/* Beside the button in the menu, not over the name of the simulator. */
+.title-start {
+  left: 676px;
+  bottom: 178px;
 }

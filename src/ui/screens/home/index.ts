@@ -90,7 +90,11 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     return button;
   };
   const start = (): void => actions.start(modeOf(settings).id);
-  const front = createFront(data, { change, start }, [
+  const openSpeed = (): void => {
+    drawer.open('settings');
+    pace.focus();
+  };
+  const front = createFront(data, { change, start, openSpeed }, [
     link('robot', 'Robot'),
     link('compare', 'Compare'),
     link('keys', 'Keys'),

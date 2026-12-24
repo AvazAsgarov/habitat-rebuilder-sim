@@ -4,6 +4,7 @@
  * rollers has a frame of its own, turned by `ACROSS`.
  */
 import type { BufferGeometry } from 'three';
+import { STOP } from '../../robots/roller-tube';
 import type { RobotDefinition } from '../../robots/types';
 import { fromAxisAngle, type Vec3 } from '../../shared/math';
 import { ALUMINIUM, BLACK_PART, CABLE, CHARCOAL, ORANGE, STEEL } from '../shade/palette';
@@ -133,11 +134,21 @@ function hanger(s: Sculpt, back: number): void {
       0.001,
     );
   }
+  stop(s);
   // Two spacers hold the plate of the drive beside the right beam.
   const [from, to] = [BEAM_Z + HALF, DRIVE.inside];
   for (const x of [-DRIVE_BOLTS.z, DRIVE_BOLTS.z]) {
     s.finish(CHARCOAL).cylinder(0.0038, to - from, [x, DRIVE_BOLTS.y, (from + to) / 2], 'z', 14);
   }
+}
+
+/** The plate that stops the tip of a cone, under a short bar on the plate behind the tube. */
+function stop(s: Sculpt): void {
+  const { from, to, y, thickness, width } = STOP;
+  const middle = (from + to) / 2;
+  extrusion(s, to - from, [middle, y + thickness + HALF, 0], 'x', [1]);
+  s.finish(BLACK_PART).box([to - from, thickness, width], [middle, y + thickness / 2, 0], 0.0008);
+  for (const x of [from + 0.01, to - 0.01]) bolt(s, [x, y, 0], 'y', -1);
 }
 
 /** Rail for both arms. It hangs on one plate, which passes between the servos. */

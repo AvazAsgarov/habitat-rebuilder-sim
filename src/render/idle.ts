@@ -63,7 +63,7 @@ export class IdleScene {
   readonly setup: WorldSetup;
   private readonly robot: RobotDefinition;
   /** Index of each piece that the robot carries. The others stay where they are. */
-  private readonly carried: readonly number[];
+  readonly carried: readonly number[];
 
   constructor(robotId: string) {
     this.robot = getRobot(robotId);

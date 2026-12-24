@@ -202,6 +202,7 @@ export class Session {
         carrying: board.held(state, team),
         rescueIn,
         isStuckOnBumper: this.player.isStuckOnBumper,
+        wayOffCone: this.player.wayOffCone,
         loose: board.loose(state, team),
       },
     };

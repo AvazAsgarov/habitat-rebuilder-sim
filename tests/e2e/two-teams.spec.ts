@@ -151,17 +151,61 @@ test('a slow computer brings one line, and never two', async ({ page }) => {
   await expect(others).toHaveText([/^Slow$/]);
 });
 
-test('who does not get over the bumper reads how to cross it', async ({ page }) => {
+const stuck: SessionStatus['robot'] = {
+  ...{ team: 'blue', speed: 0, current: 0, toolPoint: [-1, 0.2, 0.1], gripClosed: false },
+  ...{ carrying: 0, loose: 0, rescueIn: null, isStuckOnBumper: true, wayOffCone: null },
+};
+
+test('who does not get over the bumper or hangs on a cone reads what helps', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 360 });
   const say = await play(page);
   const line = page.getByText('Turn to face across the bumper. Then drive.');
-  const robot: SessionStatus['robot'] = {
-    ...{ team: 'blue', speed: 0, current: 0, toolPoint: [-1, 0.2, 0.1], gripClosed: false },
-    ...{ carrying: 0, loose: 0, rescueIn: null, isStuckOnBumper: true },
-  };
-  await say({ status: { robot } });
+  await say({ status: { robot: stuck } });
   await expect(line).toBeVisible();
-  await say({ status: { robot: { ...robot, isStuckOnBumper: false } } });
+  // A penalty that comes now leaves the sentence free.
+  await say({ events: [event('P-HIT')] });
+  const card = news(page).getByRole('article');
+  await expect(card).toBeVisible();
+  // Both in one go: on a slow computer the card can be gone before a second question arrives.
+  const [message, below] = await card.evaluate(
+    async (element, sentence) => {
+      await Promise.all(element.getAnimations().map((a) => a.finished));
+      return [sentence.getBoundingClientRect(), element.getBoundingClientRect()] as const;
+    },
+    (await line.elementHandle())!,
+  );
+  expect(below.y).toBeGreaterThan(message.y + message.height);
+
+  await say({ status: { robot: { ...stuck, isStuckOnBumper: false, wayOffCone: 'back' } } });
   await expect(line).toBeHidden();
+  const cone = page.getByText('On a cone? Drive back. Still stuck? Press T (\u221250).');
+  await expect(cone).toBeInViewport({ ratio: 1 });
+  await say({ status: { robot: { ...stuck, isStuckOnBumper: false } } });
+  await expect(cone).toBeHidden();
+});
+
+test('from above, the hint stands beside the field, and goes back with the next camera', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  const say = await play(page);
+  await say({ status: { robot: stuck } });
+  const hint = page.getByText('Turn to face across the bumper. Then drive.');
+  await expect(hint).toBeVisible();
+  const boxOf = async (part: Locator) => (await part.boundingBox())!;
+  const board = await boxOf(page.locator('.board'));
+  const middle = (await boxOf(hint)).x;
+  for (const name of ['Behind', 'Above']) {
+    await page.keyboard.press('KeyC');
+    await expect(page.getByText(/^Camera:/)).toHaveText(`Camera: ${name}`);
+  }
+  await expect.poll(async () => (await boxOf(hint)).x).toBeLessThan(middle);
+  const beside = await boxOf(hint);
+  expect(beside.x + beside.width).toBeLessThan(board.x);
+  // Wide enough for a few words in a line.
+  expect(beside.width).toBeGreaterThan(150);
+  await page.keyboard.press('KeyC');
+  await expect.poll(async () => (await boxOf(hint)).x).toBe(middle);
 });
 
 /** Ends the match with these points and penalties. */
@@ -213,6 +257,22 @@ test('after the fullest defeat every button is in view on a small notebook', asy
   for (const name of ['Play again', 'Play Rookie', 'All points', 'Home']) {
     await expect(end.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
   }
+});
+
+test('in a small window what comes next is in view, and the rest scrolls above it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  const end = await finish(page, trees(2, { 'P-HIT': 2, 'P-LOOSE': 1 }), trees(4));
+  await expect(end.getByRole('button', { name: 'Play again' })).toBeFocused();
+  for (const name of ['Play again', 'Play Rookie', 'All points', 'Home']) {
+    await expect(end.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+  }
+  const advice = end.locator('.next-step');
+  await advice.scrollIntoViewIfNeeded();
+  await end.locator('.sheet').evaluate((sheet) => sheet.scrollTo(0, sheet.scrollHeight));
+  const [words, buttons] = [await advice.boundingBox(), await end.locator('.menu').boundingBox()];
+  expect(words!.y + words!.height).toBeLessThanOrEqual(buttons!.y);
 });
 
 test('a win with many hits is no clean win', async ({ page }) => {

@@ -365,6 +365,26 @@
   border-top: 1px solid var(--rubber-line);
 }
 
+/*
+ * From above, the containers lie right below the scoreboard. There the news stand under the counters
+ * and are as wide as they are. Without counters they keep the width that the camera leaves free.
+ */
+.has-news-beside .match-left {
+  grid-template-columns: minmax(12.3rem, max-content);
+}
+
+.has-news-beside :is(.banner, .message) {
+  position: static;
+  box-sizing: border-box;
+  width: 0;
+  min-width: 100%;
+  white-space: normal;
+}
+
+.has-news-beside ~ .speed-line {
+  top: 14rem;
+}
+
 /* Messages */
 .message {
   padding: 0.4rem 0.9rem 0.45rem;
@@ -441,7 +461,7 @@
   }
 
   .speed-line {
-    top: 5.6rem;
+    top: 7.5rem;
     left: 0.5rem;
     max-width: 13rem;
     font-size: 0.8125rem;
@@ -462,9 +482,11 @@
     min-width: 0;
   }
 
+  /* They begin below the message, which is wider here than the room between the plates. */
   .cards,
   .log {
     width: 15rem;
+    margin-top: 3rem;
     font-size: 0.875rem;
   }
 

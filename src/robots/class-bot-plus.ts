@@ -212,7 +212,7 @@ export const classBotPlus: RobotDefinition = {
   },
   recipe: [
     { over: 'block', press: ['pickup-block', 'grip', 'carry'], text: 'Take a block' },
-    { over: 'container', press: ['place-1', 'grip', 'carry'], text: 'Set it on the floor' },
+    { over: 'container', press: ['place-1', 'grip', 'carry'], text: 'Set it into a container' },
     { over: 'block', press: ['pickup-block', 'grip', 'carry'], text: 'Take a second block' },
     { over: 'container', press: ['place-2', 'grip', 'carry'], text: 'Set it on the first block' },
     { over: 'cone', press: ['pickup-cone', 'grip', 'carry'], text: 'Take a cone' },
