@@ -9,20 +9,31 @@ const pause = (page: Page): Locator => page.getByRole('dialog', { name: 'Paused'
 const result = (page: Page): Locator => page.getByLabel('Result', { exact: true });
 const time = (page: Page): Locator => page.getByRole('slider', { name: 'Time' });
 
-/** Drives a little and calls for a rescue: a mistake that costs 50 points. */
-async function playWithMistake(page: Page, modeId: string): Promise<void> {
+/**
+ * Some seconds of play. The clock of the match tells when: on a computer without a graphics card
+ * they take much longer than on the wall.
+ */
+const someSeconds = (page: Page): Promise<void> =>
+  expect(page.getByRole('timer')).toHaveText(/2:(5[0-6]|[0-4]\d)/, { timeout: 90_000 });
+
+async function start(page: Page, modeId: string): Promise<void> {
   await visitWith(page, { settings: { modeId, quality: 'fast' } });
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(display(page)).toBeVisible({ timeout: 30_000 });
+}
+
+/** Drives a little and calls for a rescue: a mistake that costs 50 points. */
+async function playWithMistake(page: Page): Promise<void> {
+  await start(page, 'solo-match');
   await page.keyboard.down('KeyW');
-  await page.waitForTimeout(modeId === 'free-practice' ? 2500 : 5500);
+  await someSeconds(page);
   await page.keyboard.up('KeyW');
   await page.keyboard.press('KeyT');
   await expect(page.getByRole('log', { name: 'Lost points' })).toContainText('Robot rescued');
 }
 
 test('one key shows the last mistake again and stops where it counted', async ({ page }) => {
-  await playWithMistake(page, 'solo-match');
+  await playWithMistake(page);
   await page.keyboard.press('KeyV');
   const room = replay(page);
   await expect(room).toBeVisible();
@@ -47,6 +58,14 @@ test('one key shows the last mistake again and stops where it counted', async ({
   await expect(room.getByText('Play', { exact: true })).toBeVisible({ timeout: 10_000 });
   expect(Number(await time(page).inputValue())).toBeCloseTo(stopped, 2);
 
+  // It begins close to the spot, with the keys to look around it. The next camera has none.
+  const camera = room.getByRole('button', { name: 'Next camera' });
+  await expect(camera).toContainText('Close-up');
+  await expect(room.locator('.spot-keys')).toBeVisible();
+  await page.keyboard.press('KeyC');
+  await expect(camera).toContainText('Driver');
+  await expect(room.locator('.spot-keys')).toBeHidden();
+
   // It closes to the pause, and the match goes on where it was.
   await page.keyboard.press('Escape');
   await expect(room).toBeHidden();
@@ -58,7 +77,7 @@ test('one key shows the last mistake again and stops where it counted', async ({
 });
 
 test('the result opens the replay as well, also with the keyboard alone', async ({ page }) => {
-  await playWithMistake(page, 'free-practice');
+  await playWithMistake(page);
   await page.keyboard.press('Escape');
   await pause(page).getByRole('button', { name: /^End/ }).click();
   await expect(result(page)).toBeVisible({ timeout: 20_000 });
@@ -79,19 +98,22 @@ test('the result opens the replay as well, also with the keyboard alone', async 
 });
 
 test('five seconds back undoes a mistake, and the result says so', async ({ page }) => {
-  await playWithMistake(page, 'free-practice');
+  await playWithMistake(page);
   await page.keyboard.press('Backspace');
   await expect(display(page).getByText('1 rewind')).toBeVisible();
   await expect(display(page).getByText(/Get ready/)).toBeVisible();
   await expect(page.getByRole('log', { name: 'Lost points' })).not.toContainText('Robot rescued');
 
-  // Long enough not to land at the start again, where there is nothing to count.
-  await page.waitForTimeout(8000);
+  await someSeconds(page);
   await page.keyboard.press('Escape');
   await pause(page)
     .getByRole('button', { name: /^5 seconds back/ })
     .click();
   await expect(pause(page)).toBeVisible();
+  // A match that ends at its very start gives no result, so it goes on for a moment.
+  await page.keyboard.press('Escape');
+  await someSeconds(page);
+  await page.keyboard.press('Escape');
   await pause(page).getByRole('button', { name: /^End/ }).click();
   await expect(result(page)).toBeVisible({ timeout: 20_000 });
   await expect(result(page).getByText(/2 rewinds/)).toBeVisible();
@@ -102,10 +124,8 @@ test('five seconds back undoes a mistake, and the result says so', async ({ page
 });
 
 test('against the bot there is a replay, but no way back', async ({ page }) => {
-  await visitWith(page, { settings: { modeId: 'bot-match', quality: 'fast' } });
-  await page.getByRole('button', { name: 'Start' }).click();
-  await expect(display(page)).toBeVisible({ timeout: 30_000 });
-  await page.waitForTimeout(6000);
+  await start(page, 'bot-match');
+  await someSeconds(page);
   await page.keyboard.press('Backspace');
   await page.keyboard.press('Escape');
   await expect(pause(page).getByRole('button', { name: /Replay/ })).toBeEnabled();
@@ -118,7 +138,7 @@ test('against the bot there is a replay, but no way back', async ({ page }) => {
 
 test('in the smallest window every control of the replay is there', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
-  await playWithMistake(page, 'free-practice');
+  await playWithMistake(page);
   await page.keyboard.press('KeyV');
   await expect(replay(page)).toBeVisible();
   for (const button of await replay(page).getByRole('button').all()) {

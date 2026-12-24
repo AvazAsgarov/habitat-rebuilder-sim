@@ -1,5 +1,12 @@
 /** What is printed on the keys, found from what they do. Every text about a key starts here. */
-import { KEYS, PAGE_KEYS, REPLAY_KEYS, SPEED_KEYS, type ReplaySpeed } from '../../control';
+import {
+  KEYS,
+  PAGE_KEYS,
+  REPLAY_KEYS,
+  SPEED_KEYS,
+  SPOT_KEYS,
+  type ReplaySpeed,
+} from '../../control';
 import type { Action } from '../../control/types';
 
 /** "KeyW" is W, "ArrowUp" is up. */
@@ -26,6 +33,8 @@ export const keyFor = (action: Action): string => keysFor(action)[0]!;
 export const pageKey = (name: keyof typeof PAGE_KEYS): string => nameOf(PAGE_KEYS[name]);
 
 export const replayKey = (name: keyof typeof REPLAY_KEYS): string => nameOf(REPLAY_KEYS[name]);
+
+export const spotKey = (name: keyof typeof SPOT_KEYS): string => nameOf(SPOT_KEYS[name]);
 
 export const speedKey = (speed: ReplaySpeed): string =>
   nameOf(Object.entries(SPEED_KEYS).find(([, one]) => one === speed)![0]);

@@ -1,14 +1,16 @@
 /** The buttons of the replay. Every one shows the key that does the same. */
 import { REPLAY_SPEEDS, type ReplaySpeed } from '../../../control';
+import type { ReplayCamera } from '../../../render/types';
 import { pageKey, replayKey, SPEED_LABELS, SPEED_NAMES, speedKey } from '../../logic/key-names';
 import { el, liveText, onChange } from '../../parts/dom';
 import { keycaps } from '../../parts/keycaps';
-import type { UiActions } from '../../types';
+import { CAMERA_NAMES } from '../../parts/settings';
+import type { ReplayState, UiActions } from '../../types';
 
 interface DeckButton {
   /** Said by a screen reader, and shown beside the mouse. */
   readonly name: string;
-  readonly kind?: 'play' | 'step' | 'speed';
+  readonly kind?: 'play' | 'step' | 'speed' | 'camera';
   /** What stands on it, beside its key. */
   readonly label: string | Node;
   readonly key: string;
@@ -32,6 +34,8 @@ function deckButton({ name, kind, label, key, act }: DeckButton): HTMLButtonElem
   button.addEventListener('click', act);
   return button;
 }
+
+const NAMES: Record<ReplayCamera, string> = { ...CAMERA_NAMES, spot: 'Close-up' };
 
 export function createDeck(actions: UiActions) {
   const playing = el('strong', {});
@@ -69,6 +73,8 @@ export function createDeck(actions: UiActions) {
     }
   });
   const word = (text: string): HTMLElement => el('span', { class: 'deck-word' }, text);
+  const camera = el('strong', {});
+  const setCamera = liveText(camera);
 
   return {
     element: el(
@@ -87,7 +93,8 @@ export function createDeck(actions: UiActions) {
         { class: 'deck-end' },
         deckButton({
           name: 'Next camera',
-          label: word('Camera'),
+          kind: 'camera',
+          label: el('span', { class: 'deck-word' }, 'Camera: ', camera),
           key: pageKey('camera'),
           act: () => actions.nextCamera(),
         }),
@@ -99,9 +106,10 @@ export function createDeck(actions: UiActions) {
         }),
       ),
     ),
-    draw(isPlaying: boolean, speed: ReplaySpeed) {
+    draw({ isPlaying, speed, camera }: ReplayState) {
       setPlaying(isPlaying ? 'Stop' : 'Play');
       setSpeed(speed);
+      setCamera(NAMES[camera]);
     },
     focus: () => play.focus({ preventScroll: true }),
   };

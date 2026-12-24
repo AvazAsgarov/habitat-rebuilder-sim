@@ -54,7 +54,8 @@ const SMALL = 0.02;
 
 /**
  * Every penalty, every finished tree, every tree that fell and every new leader is in exactly one
- * clip. The three that moved the score most come first, the others follow in the order of the match.
+ * clip. Of more than three, those three that moved the score most come first. The others follow in
+ * the order of the match.
  */
 export function clipsOf(moments: readonly Moment[], span: Span): Clip[] {
   const news = withoutPutRight(moments);
@@ -169,6 +170,8 @@ function cutTo({ start, end }: Span, clip: Clip): Clip[] {
 
 function ranked(clips: readonly Clip[]): Clip[] {
   const inOrder = [...clips].sort((one, other) => one.time - other.time);
+  // A list this short is read at one look, so it follows the clock.
+  if (inOrder.length <= MOST_IMPORTANT) return inOrder;
   const first = [...inOrder]
     .sort((one, other) => Math.abs(other.points) - Math.abs(one.points))
     .slice(0, MOST_IMPORTANT);
