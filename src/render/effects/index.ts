@@ -1,13 +1,14 @@
 /** Shows what happens on the field at the place where it happens. */
-import { Group, Vector3, type PerspectiveCamera } from 'three';
+import { Group, type PerspectiveCamera } from 'three';
 import type { Moment } from '../../modes/types';
 import { clamp, type Vec3 } from '../../shared/math';
 import type { Team } from '../../spec/field';
 import { Labels, type Sign, type SignPainter } from './labels';
-import { chooseSide, inside, placeSign, type Box, type Room, type Side, type Wish } from './layout';
+import { chooseSide, inside, placeSign, type Box, type Side, type Wish } from './layout';
 import { Leaves } from './leaves';
 import { stanceAt } from './motion';
 import { effectOf, sizeOf, textOf } from './plan';
+import { Screen } from './screen';
 import { MOST_SHOWN, Stories, type Story } from './stories';
 
 /** Height of the points as a share of the picture, and its limits in CSS pixels. */
@@ -16,11 +17,10 @@ const TEXT = { share: 0.044, least: 19, most: 46 } as const;
 const OTHER = { size: 0.76, strength: 0.9 } as const;
 /** Metres between the place and the text beside it: room for the claw and the aim ring. */
 const BESIDE = 0.085;
-/** The boards of the match display cover this much at the top and, with the keys, at the bottom. */
-const BOARDS = { share: 0.185, most: 96 } as const;
-/** A banner of the match display hangs under the boards for a while: seconds and CSS pixels. */
-const BANNER = { lasts: 3.3, height: 32 } as const;
-const MARGIN = 8;
+/** Seconds for which a banner of the match display hangs under the boards. */
+const BANNER = 3.3;
+/** Two robots that stand no more pixels than this beside each other have no left and right. */
+const BESIDE_EACH_OTHER = 8;
 /** Metres above the floor of the mark over the opponent, and its half height in CSS pixels. */
 const MARK = { up: 0.5, share: 0.017, least: 7, most: 18 } as const;
 /** Closer than this the red robot fills the picture and needs no mark. */
@@ -81,7 +81,7 @@ export class Effects {
   show(moments: readonly Moment[]): void {
     // Whoever scores and takes the lead must see both, the points and the banner.
     if (moments.some(({ kind }) => kind === 'lead' || kind === 'last-seconds')) {
-      this.banner = BANNER.lasts;
+      this.banner = BANNER;
     }
     this.stories.add(moments.flatMap((moment) => effectOf(moment, this.player) ?? []));
   }
@@ -187,51 +187,6 @@ export class Effects {
 function awayFrom(other: Standing, at: Vec3, screen: Screen): Side | undefined {
   if (Math.hypot(other.at[0] - at[0], other.at[2] - at[2]) > TOUCHING) return undefined;
   const way = screen.find(at).x - screen.find(other.at).x;
-  if (Math.abs(way) < MARGIN) return undefined;
+  if (Math.abs(way) < BESIDE_EACH_OTHER) return undefined;
   return way > 0 ? 1 : -1;
-}
-
-interface Place {
-  readonly x: number;
-  readonly y: number;
-  readonly isSeen: boolean;
-}
-
-const point = new Vector3();
-
-/** Tells where the places of the field are in the picture, in CSS pixels. */
-class Screen {
-  readonly room: Room;
-
-  constructor(
-    private readonly camera: PerspectiveCamera,
-    readonly width: number,
-    readonly height: number,
-    hasBanner: boolean,
-  ) {
-    const boards = Math.min(BOARDS.most, height * BOARDS.share);
-    const top = boards + (hasBanner ? BANNER.height : 0);
-    this.room = { left: MARGIN, right: width - MARGIN, top, bottom: height - boards };
-  }
-
-  find(at: Vec3): Place {
-    const { camera, width, height } = this;
-    point.set(...at).applyMatrix4(camera.matrixWorldInverse);
-    const isAhead = point.z < -camera.near;
-    if (isAhead) point.applyMatrix4(camera.projectionMatrix);
-    // Behind the camera: far out in the same direction, so that it ends at the edge.
-    else point.multiplyScalar(1e3 / Math.max(1e-6, Math.hypot(point.x, point.y)));
-    const isSeen = isAhead && Math.abs(point.x) <= 1 && Math.abs(point.y) <= 1;
-    return { x: ((point.x + 1) / 2) * width, y: ((1 - point.y) / 2) * height, isSeen };
-  }
-
-  /** How long this many metres look at a place of the field. */
-  pixels(metres: number, at: Vec3): number {
-    const far = Math.max(this.camera.near, this.distanceTo(at));
-    return (metres * this.camera.projectionMatrix.elements[5]! * this.height) / 2 / far;
-  }
-
-  distanceTo(at: Vec3): number {
-    return this.camera.position.distanceTo(point.set(...at));
-  }
 }
