@@ -43,6 +43,7 @@ A second robot on the field, and a referee who watches both.
 - A robot could wedge its frame between two containers and stay there.
 - A lift or an arm that was parked for a long time sank slowly.
 - A match that you stop early no longer counts as won or lost.
+- In the view from above, the scoreboard and the messages covered containers. Now the field fits between the parts of the display, and the messages stand beside it.
 - The camera in the menu could go into the robot. Now it stays outside, from every side.
 
 ## 0.2.0 Choose your robot, 2026-12-24
