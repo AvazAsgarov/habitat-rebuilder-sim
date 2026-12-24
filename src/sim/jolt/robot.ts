@@ -32,6 +32,8 @@ const HUB_INSET = 0.002;
 /** The guard of a wheel is this much smaller, so that the wheel itself still climbs what it meets. */
 const GUARD_INSET = 0.003;
 
+type Side = Wheel['side'];
+
 const ZERO: Vec3 = [0, 0, 0];
 const NOT_YET = { speeds: [], yaw: 0 } as const;
 
@@ -53,7 +55,8 @@ export class RobotBodies {
   private readonly joints = new Map<string, EngineJoint>();
   private readonly wheelJoints: readonly EngineJoint[];
   private readonly treadJoints: ReadonlyMap<number, EngineJoint>;
-  private readonly chains: readonly Jolt.Constraint[];
+  /** What makes the wheels of a side turn alike. */
+  private readonly links: Readonly<Record<Side, readonly Jolt.Constraint[]>>;
   /** Where the arm hangs on the drive base. */
   private readonly shoulders: readonly EngineJoint[];
   private readonly mass: number;
@@ -124,12 +127,13 @@ export class RobotBodies {
         wheelJoint(engine, this.frame, this.treads.get(i)!, at, load, true),
       ]),
     );
-    this.chains = (['left', 'right'] as const).flatMap((side) => {
+    const linksOf = (side: Side): Jolt.Constraint[] => {
       const rolling = this.wheels.flatMap((wheel, i) =>
         definition.wheels[i]!.side === side ? [this.treads.get(i) ?? wheel] : [],
       );
       return rolling.slice(1).map((wheel, i) => chain(engine, rolling[i]!, wheel));
-    });
+    };
+    this.links = { left: linksOf('left'), right: linksOf('right') };
     for (const joint of definition.joints) this.joints.set(joint.id, this.addJoint(joint));
     const roles = new Map(definition.parts.map(({ id, role }) => [id, role]));
     this.shoulders = definition.joints
@@ -211,6 +215,11 @@ export class RobotBodies {
     this.joints.get(id)!.drive(order);
   }
 
+  /** Without the link each wheel of that side turns as it wants. A saved state remembers it. */
+  linkWheels(side: Side, isLinked: boolean): void {
+    for (const link of this.links[side]) link.SetEnabled(isLinked);
+  }
+
   driveWheel(index: number, order: MotorOrder): void {
     this.engine.refreshContacts(this.wheels[index]!);
     const tread = this.treads.get(index);
@@ -288,7 +297,8 @@ export class RobotBodies {
   private forgetForces(): void {
     const joints = [this.wheelJoints, this.treadJoints.values(), this.joints.values()];
     const natives = joints.flatMap((some) => Array.from(some, ({ native }) => native));
-    for (const native of [...natives, ...this.chains]) native.ResetWarmStart();
+    const { left, right } = this.links;
+    for (const native of [...natives, ...left, ...right]) native.ResetWarmStart();
   }
 }
 
