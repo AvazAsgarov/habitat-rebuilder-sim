@@ -1,2 +1,2 @@
 export { Recorder } from './recorder';
-export type { Track } from './track';
+export { packTrack, unpackTrack, type Run, type Track } from './track';
