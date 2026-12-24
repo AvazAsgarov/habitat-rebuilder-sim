@@ -42,6 +42,19 @@ Nobody types these numbers in. `npm run measure` lets an automatic driver play w
 - **How far the hand may miss** counts for the most delicate pickup of that robot: it still picks up the piece and keeps what it holds.
 - **Points** count 140 for a finished tree. The poster says 90, see [reading 1](../competition/rule-interpretations.md).
 
+### The bot
+
+In a match against the bot it builds by the same recipes, with the same keys. Here every level played alone on the field.
+
+<!-- measured-bot:start -->
+<!-- measured-bot:end -->
+
+`npm run measure:bot` writes this table. The levels differ only in what you can see. The robot, the physics and the points are the same for all of them, and for you.
+
+- **Rookie** drives slowly, thinks before every key and sometimes comes down beside a piece.
+- **Regular** drives fast, thinks for a moment and rarely misses.
+- **Champion** drives as fast as the robot can, aims exactly and never waits.
+
 ### What we expected before measuring
 
 A prediction is worth more when it is written down before the test. These are ours, from the day the robots were designed, before any of them had driven.
