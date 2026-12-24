@@ -1,0 +1,30 @@
+/** Everything the drill says. */
+import type { PieceState } from '../../sim/types';
+import type { Room } from './room';
+
+/** What to do now. */
+export const TASK = {
+  begin: 'Build a tree beside the other one.',
+  aim: 'The same room on all sides? Let go.',
+  leave: 'Take the hand away.',
+  next: 'Set the next piece on top.',
+} as const;
+
+/** What to change next time, by the side with the least room. */
+export const LEAST_ROOM: Readonly<Record<Room['to'], string>> = {
+  tree: 'Least room: to the other tree. Aim a little away from it.',
+  left: 'Least room: to the left wall. Aim a little closer to the tree.',
+  right: 'Least room: to the right wall. Aim a little closer to the tree.',
+  front: 'Least room: to the front wall. Drive a little farther in.',
+  back: 'Least room: to the back wall. Stop a little earlier.',
+};
+
+export const touches = ({ kind }: PieceState, to: Room['to']): string =>
+  `A ${kind} touches ${to === 'tree' ? 'the other tree' : `the ${to} wall`}: 20 points lost in a match.`;
+
+export const TREE_FELL = 'You knocked over the other tree.';
+export const fell = ({ kind }: PieceState): string => `The ${kind} fell over in the container.`;
+export const misplaced = ({ kind }: PieceState): string =>
+  kind === 'cone' ? 'A cone goes on top of two blocks.' : 'The block does not stand in the tree.';
+export const unfinished = (placed: number, all: number): string =>
+  `Not finished: ${placed} of ${all} pieces in place.`;
