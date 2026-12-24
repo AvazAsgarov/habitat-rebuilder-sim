@@ -50,6 +50,7 @@ const LEFT_OUT = {
       'Engine.bodyInterface',
       'SimBody.native',
       'RobotBodies.joints',
+      'RobotBodies.shoulders',
       'RobotBodies.wheelJoints',
       'RobotBodies.treadJoints',
       'ContactWatcher.listener',
