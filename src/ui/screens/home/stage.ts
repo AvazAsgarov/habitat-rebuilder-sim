@@ -31,7 +31,7 @@ export function createStage(robots: readonly RobotDefinition[], choose: (robotId
     el('p', { 'aria-hidden': 'true' }, name, el('span', { class: 'dots' }, ...dots)),
     arrow('right', 'Next robot', 1),
   );
-  const element = el('section', { class: 'stage', 'aria-label': 'Chosen robot' }, plate, spoken);
+  const element = el('section', { class: 'stage', 'aria-label': 'Chosen robot' }, plate);
 
   let drag: { readonly id: number; readonly x: number; readonly since: number } | null = null;
   const release = (distance: number): void => {
@@ -58,6 +58,8 @@ export function createStage(robots: readonly RobotDefinition[], choose: (robotId
 
   return {
     element,
+    /** Kept apart, because a screen reader skips what stands in a hidden box. */
+    spoken,
     step,
     show(robot: RobotDefinition) {
       const next = robots.indexOf(robot);

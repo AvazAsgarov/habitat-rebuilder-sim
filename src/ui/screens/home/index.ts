@@ -1,4 +1,5 @@
 /** The home screen: choose, start, and look things up, with the chosen robot in view on the right. */
+import type { ModeDefinition } from '../../../modes/types';
 import type { SavedResult, Settings } from '../../../progress/types';
 import { el } from '../../parts/dom';
 import { keyOverview } from '../../parts/keycaps';
@@ -14,8 +15,8 @@ import { createStage } from './stage';
 
 export interface HomeScreen {
   readonly element: HTMLElement;
-  /** The newest result comes first. On arrival the mode played last is chosen; later calls keep the player's choice. */
-  show(settings: Settings, results: readonly SavedResult[], arriving: boolean): void;
+  /** The newest result comes first. */
+  show(settings: Settings, results: readonly SavedResult[]): void;
   focus(): void;
 }
 
@@ -24,7 +25,6 @@ const PAGES = { play: 0, robots: 1, compare: 2 } as const;
 export function createHome(data: UiData, actions: UiActions): HomeScreen {
   let settings: Settings;
   let results: readonly SavedResult[] = [];
-  let mode = data.modes[0]!;
 
   const change = (part: Partial<Settings>): void => {
     settings = { ...settings, ...part };
@@ -32,13 +32,12 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     refresh();
   };
   const chooseRobot = (robotId: string): void => change({ robotId });
-  const start = (): void => actions.start(mode.id);
+  /** A mode stored by another version of the page may be unknown here. */
+  const modeOf = ({ modeId }: Settings): ModeDefinition =>
+    data.modes.find(({ id }) => id === modeId) ?? data.modes[0]!;
+  const start = (): void => actions.start(modeOf(settings).id);
 
   const play = createPlay(data, {
-    chooseMode(next) {
-      mode = next;
-      refresh();
-    },
     change,
     explainRobots() {
       pages.open(PAGES.robots);
@@ -101,21 +100,23 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
       ),
     ),
     stage.element,
+    stage.spoken,
   );
 
-  // Radio buttons and tabs use the arrow keys themselves; everywhere else they swipe the robots.
+  // The arrow keys swipe only while nothing has the focus: whoever walks through the page with the
+  // keyboard does not expect a robot to change under the button that he is about to press.
   window.addEventListener('keydown', (event) => {
     const by = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
     if (by === 0 || element.hidden || event.ctrlKey || event.metaKey || event.altKey) return;
-    const { target } = event;
-    if (target instanceof Element && target.closest('input, [role="tab"]')) return;
+    if (event.target instanceof Element && event.target.closest('input, button, [tabindex]'))
+      return;
     event.preventDefault();
     stage.step(by);
   });
 
   function refresh(): void {
     const robot = data.robots.find(({ id }) => id === settings.robotId) ?? data.robots[0]!;
-    const state = { settings, robot, mode, results };
+    const state = { settings, robot, mode: modeOf(settings), results };
     play.show(state);
     robotPage.show(state);
     compare.show(state);
@@ -133,11 +134,9 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
 
   return {
     element,
-    show(nextSettings, nextResults, arriving) {
+    show(nextSettings, nextResults) {
       settings = nextSettings;
       results = nextResults;
-      const last = arriving ? results[0] : undefined;
-      mode = data.modes.find(({ id }) => id === last?.modeId) ?? mode;
       refresh();
     },
     focus() {

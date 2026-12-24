@@ -59,9 +59,8 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
 
   return {
     showHome(settings, results) {
-      const arriving = current !== 'home';
-      home.show(settings, results, arriving);
-      if (!arriving) return;
+      home.show(settings, results);
+      if (current === 'home') return;
       show('home');
       home.focus();
     },

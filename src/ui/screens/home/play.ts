@@ -3,6 +3,7 @@ import type { ModeDefinition } from '../../../modes/types';
 import { bestResult } from '../../../progress';
 import type { Settings } from '../../../progress/types';
 import { formatCount, formatPoints } from '../../logic/format';
+import { withHelp } from '../../logic/names';
 import { el } from '../../parts/dom';
 import { icon } from '../../parts/icons';
 import { robotCards } from '../../parts/robot-choice';
@@ -12,7 +13,6 @@ import { startRow } from './start-row';
 import type { HomeState } from './state';
 
 export interface PlayActions {
-  chooseMode(mode: ModeDefinition): void;
   change(part: Partial<Settings>): void;
   explainRobots(): void;
   start(): void;
@@ -22,7 +22,7 @@ export function createPlay({ modes, robots }: UiData, actions: PlayActions) {
   const modeText = el('p', { class: 'choice-note' });
   const modeInputs = modes.map((mode) => {
     const input = el('input', { type: 'radio', name: 'home-mode', value: mode.id });
-    input.addEventListener('change', () => actions.chooseMode(mode));
+    input.addEventListener('change', () => actions.change({ modeId: mode.id }));
     return { mode, input };
   });
   const modeChoice = el(
@@ -78,11 +78,12 @@ export function createPlay({ modes, robots }: UiData, actions: PlayActions) {
       robotText.textContent = robot.strengths[0] ?? robot.summary;
       level.show(settings.level, robot);
       const best = bestResult(results, { ...settings, modeId: mode.id });
+      const contest = `in ${mode.title} with ${robot.name}`;
       start.show(
-        best ? formatPoints(best.total) : null,
+        best ? `${formatPoints(best.total)} ${withHelp(best.level)}` : null,
         best
-          ? `Your best in ${mode.title} with ${robot.name}`
-          : `No result yet in ${mode.title} with ${robot.name}`,
+          ? `Your best ${contest}`
+          : `No result yet ${contest} and ${settings.treeValue} points for a finished tree`,
       );
     },
     focus() {
