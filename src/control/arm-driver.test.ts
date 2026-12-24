@@ -1,19 +1,30 @@
 import { describe, expect, test } from 'vitest';
 import { getRobot } from '../robots';
 import { scene } from '../rules/testing/scene';
+import { rotate, scale } from '../shared/math';
 import type { RobotCommand, RobotState } from '../sim/types';
+import { DRIVE_MOTOR, WHEEL } from '../spec/kit';
 import { ArmDriver, KEYS } from './index';
 import type { Action, AssistLevel } from './types';
 
 const DT = 1 / 120;
+const TOP_SPEED = DRIVE_MOTOR.freeSpeed * WHEEL.radius;
 const facing = (heading: number): RobotState =>
   scene().robot('blue', 60, 100, { heading }).state().robots[0]!;
 
 /** A driver at the keyboard: hold keys for a while, tap others, and look at the last command. */
 function keyboard(level: AssistLevel, heading = 45) {
   const driver = new ArmDriver(getRobot('class-bot-plus'), level);
-  const send = (held: readonly Action[], pressed: readonly Action[] = []): RobotCommand =>
-    driver.update({ held: new Set(held), pressed: new Set(pressed) }, facing(heading), DT);
+  /** On the flat mat the robot goes as fast as its program tells it. */
+  let speed = 0;
+  const send = (held: readonly Action[], pressed: readonly Action[] = []): RobotCommand => {
+    const input = { held: new Set(held), pressed: new Set(pressed) };
+    const robot = facing(heading);
+    const velocity = scale(rotate(robot.rotation, [1, 0, 0]), speed);
+    const command = driver.update(input, { ...robot, velocity }, DT);
+    speed = command.forward * TOP_SPEED;
+    return command;
+  };
   return {
     send,
     hold(seconds: number, ...held: Action[]): RobotCommand {

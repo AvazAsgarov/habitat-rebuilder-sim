@@ -1,6 +1,7 @@
 import type { HandControl, PoseName, RobotDefinition } from '../robots/types';
 import { clamp } from '../shared/math';
 import type { RobotCommand, RobotState } from '../sim/types';
+import { SpeedKeeper } from './speed-keeper';
 import { steeringHelp } from './steering-help';
 import type { Action, AssistLevel, Driver, PlayerInput } from './types';
 
@@ -53,19 +54,22 @@ export class ArmDriver implements Driver {
   private readonly turn = new Ramp(FULL_TURN);
   private readonly armSpeed = new Ramp();
   private readonly toolSpeed = new Ramp();
+  private readonly keeper: SpeedKeeper;
   private grip = false;
 
   constructor(
     private readonly robot: RobotDefinition,
     private readonly level: AssistLevel,
-  ) {}
+  ) {
+    this.keeper = new SpeedKeeper(robot);
+  }
 
   update({ held, pressed }: PlayerInput, robot: RobotState, dt: number): RobotCommand {
     const pace = held.has('slow') ? SLOW_DRIVE : 1;
     const drive = direction(held, 'forward', 'back') * pace;
     if (pressed.has('grip')) this.grip = !this.grip;
     return {
-      forward: this.forward.towards(drive, dt, pace),
+      forward: this.keeper.power(this.forward.towards(drive, dt, pace), drive !== 0, robot, dt),
       turn: this.turn.towards(this.steer(held, robot, drive), dt),
       pose: this.readyPosition(pressed),
       jog: this.jog(held, dt),
