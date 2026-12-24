@@ -195,7 +195,8 @@ for (const [width, height] of [
       .evaluate((path) => path.scrollHeight - path.clientHeight);
     expect(over).toBeLessThanOrEqual(0);
     // The name of the nearest steps stands right above the card. A drill has stars below its name.
-    await page.locator('.stop input[value="bumper"]').check({ force: true });
+    await trees.nth(1).click();
+    await expect(skill(page, SECOND)).toBeChecked();
     const name = await page.locator('.stop :checked ~ .stop-name').boundingBox();
     const card = await page.locator('.path-card').boundingBox();
     expect(name!.y + name!.height).toBeLessThanOrEqual(card!.y);
