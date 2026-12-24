@@ -13,6 +13,7 @@ const OPTIONS: SessionOptions = {
   team: 'blue',
   seed: 7,
 };
+const RIVAL = { robotId: 'tree-lifter', skill: 'regular' } as const;
 const COUNTDOWN = 3 * 120;
 
 const atHome = () => scene().robot('blue', 12, 129);
@@ -230,24 +231,30 @@ test('an unknown mode or robot fails before the physics starts', async () => {
 });
 
 describe('modes', () => {
-  test('free practice and the solo match exist', () => {
-    expect(MODES.map(({ id, seconds }) => [id, seconds])).toEqual([
-      ['free-practice', null],
-      ['solo-match', 180],
+  test('free practice, the solo match and the full match exist', () => {
+    expect(MODES.map(({ id, seconds, opponent }) => [id, seconds, opponent])).toEqual([
+      ['free-practice', null, undefined],
+      ['solo-match', 180, undefined],
+      ['bot-match', 180, 'bot'],
     ]);
     expect(() => getMode('nothing')).toThrow('nothing');
   });
 
   test.each(MODES)(
-    '$title puts the robot in its plot and fills the nursery by the seed',
+    '$title puts every robot in its own plot and fills the nursery by the seed',
     (mode) => {
       const setup = (seed: number, team: 'blue' | 'red' = 'blue') =>
-        mode.createSetup({ seed, team, robotId: 'class-bot-plus' });
+        mode.createSetup({ seed, team, robotId: 'class-bot-plus', opponent: RIVAL });
       expect(setup(1).pieces).toHaveLength(36);
       expect(setup(1)).toEqual(setup(1));
       expect(setup(1).pieces).not.toEqual(setup(2).pieces);
-      expect(setup(1, 'red').robots).toMatchObject([{ team: 'red', robotId: 'class-bot-plus' }]);
-      expect(setup(1, 'red').robots[0]!.pose.x).toBeGreaterThan(0);
+      expect(setup(1, 'red').robots).toMatchObject([
+        { team: 'red', robotId: 'class-bot-plus' },
+        ...(mode.opponent ? [{ team: 'blue', robotId: 'tree-lifter' }] : []),
+      ]);
+      const [mine, other] = setup(1, 'red').robots;
+      expect(mine!.pose.x).toBeGreaterThan(0);
+      if (other) expect(other.pose.x).toBeLessThan(0);
     },
   );
 });
