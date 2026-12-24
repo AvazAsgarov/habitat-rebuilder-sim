@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { MODES } from '../../src/modes';
 import { ROBOTS } from '../../src/robots';
 import { expect, test } from './problems';
 import { result, visitWith } from './visit';
@@ -7,10 +8,6 @@ import { result, visitWith } from './visit';
 test.use({ viewport: { width: 900, height: 506 } });
 
 const [classBot, treeLifter, rollerTube] = ROBOTS;
-const MODES = [
-  ...['Free practice', 'Solo match', 'Full match'],
-  ...['Precision', 'Ramp run', 'Nursery rush'],
-];
 
 const open = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();
 const back = (page: Page) => page.getByRole('button', { name: 'Back' }).click();
@@ -50,7 +47,7 @@ for (const [width, height] of [
   test(`at ${width} x ${height} all that starts a match is in view`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await visitWith(page, { settings: { modeId: 'bot-match' } });
-    for (const name of [...MODES, 'Champion', 'Hard']) {
+    for (const name of [...MODES.map(({ title }) => title), 'Champion', 'Hard']) {
       await expect(page.locator('.front label', { hasText: name })).toBeInViewport({ ratio: 1 });
     }
     await expect(page.locator('.picker label', { hasText: classBot!.name })).toBeInViewport({
