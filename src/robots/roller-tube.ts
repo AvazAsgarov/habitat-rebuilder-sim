@@ -140,8 +140,12 @@ export const rollerTube: RobotDefinition = {
   name: 'Roller Tube',
   summary:
     'A lift that stays level and an open tube. Two soft rollers at its mouth pull pieces in from above.',
-  strengths: ['Forgives an inexact approach', 'Three pieces in one trip'],
-  weaknesses: ['The most parts to build', 'Order matters: the cone goes in first'],
+  strengths: ['Fewest keys for one tree', 'A whole tree in one trip'],
+  weaknesses: [
+    'Most motors to buy and to wire',
+    'More moving parts than Class Bot Plus',
+    'Order matters: the cone goes in first',
+  ],
   motors: 4,
   servos: 2,
   capacity: 3,
@@ -204,7 +208,7 @@ export const rollerTube: RobotDefinition = {
       { joints: ['lift'], text: 'Lift up, lift down', brief: 'Lift up / down' },
       {
         joints: rollerJoints.map(({ id }) => id),
-        text: 'Rollers in, rollers out (Hard only)',
+        text: 'Rollers in, rollers out',
         brief: 'Rollers in / out',
       },
     ],

@@ -102,6 +102,7 @@ export class Session {
       status: this.status(),
       scene: this.world.frame(),
       events: this.news,
+      moments: [],
       result: this.result,
     };
     this.news = [];
