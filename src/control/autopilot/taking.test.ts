@@ -48,7 +48,7 @@ const seesWrongly =
         };
 
 test('it leaves a cone at the wall that the tube cannot come down on', async () => {
-  // The tube needs 9 cm to every side. This cone made it try 56 times in one match.
+  // The chains of the tube reach 9 cm ahead. They lean on the wall, and the tube hangs over the cone.
   const atTheWall = standing('cone', START.x, WALL - 0.052);
   const inTheOpen = standing('cone', 0.2, 1.2);
   expect(await takeFirst([atTheWall, inTheOpen], 20)).toEqual({ held: [1], misses: 0 });
