@@ -4,7 +4,7 @@ import { linear, move, smooth, track, type Shot } from './camera';
 import { LIFT } from '../../../src/robots/lift';
 import { IDLE_SPOT } from '../../../src/render/idle';
 import { beside, type Seen } from './cues';
-import { CLASS_BOT, CRASH, DUEL, LESSON, LIFTER, MATCH, TUBE } from './games';
+import { CLASS_BOT, CRASH, DRILL, DUEL, LESSON, LIFTER, MATCH, TUBE } from './games';
 import type { Game } from './play';
 import { withClearView } from './sight';
 import type { Take } from './take';
@@ -263,6 +263,22 @@ export const SCENES: Readonly<Record<string, Take>> = {
         near(mark, [0.06, 0.27, 0.78], [0.26, 0.2, 0], { fov: 58, lens: 0.003 }),
         near(mark, [0.2, 0.26, 0.76], [0.4, 0.2, 0], { fov: 58, lens: 0.003 }),
         ...([0, 2.6] as const),
+      )(t),
+  },
+
+  /** A drill: the robot comes over the bumper towards the camera, and the clock runs. */
+  drill: {
+    game: DRILL,
+    from: { place: 'bumper', plus: -0.9 },
+    seconds: 2.6,
+    display: true,
+    labels: false,
+    css: ONLY_NEWS,
+    camera: (t, _, mark) =>
+      move(
+        near(mark, [0.95, 0.5, 1.05], [0.14, 0.12, -0.1], { fov: 46, lens: 0.003 }),
+        near(mark, [0.85, 0.46, 0.75], [0.14, 0.12, -0.35], { fov: 46, lens: 0.003 }),
+        ...([0, 2.6, linear] as const),
       )(t),
   },
 

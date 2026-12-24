@@ -38,6 +38,9 @@ export const LESSON: Game = {
   seek: { trees: 1, within: 67, twoColours: true },
 };
 
+/** Over the bumper, around the turn and back, against the clock. */
+export const DRILL: Game = { robot: 'tree-lifter', seed: 1, mode: 'ramp-run' };
+
 /** Somebody waits for eight seconds, hurries, and does not look where the bot picks up its blocks. */
 export const CRASH: Game = {
   robot: 'roller-tube',

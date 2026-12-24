@@ -5,6 +5,7 @@
  */
 import { clock, layout } from './clock';
 import type { Group, Mesh, PerspectiveCamera } from 'three';
+import type { Mark } from '../../../src/modes/drill';
 import type { MatchResult, SessionUpdate } from '../../../src/modes/types';
 import type { Settings } from '../../../src/progress/types';
 import type { CameraPose } from '../../../src/render/cameras';
@@ -34,6 +35,8 @@ class Moments {
   private from: readonly Float32Array[] = [];
   private to: readonly Float32Array[] = [];
   private shown: Float32Array[] = [];
+  /** The marks of a drill on the field. */
+  note: readonly Mark[] = [];
 
   push(): void {}
   reset(): void {}
@@ -50,7 +53,8 @@ class Moments {
     return this.shown[0]!;
   }
   robot(index: number): Float32Array {
-    return this.shown[index + 1]!;
+    // Nobody drives along as a ghost.
+    return this.shown[index + 1] ?? new Float32Array();
   }
 
   next({ pieces, robots }: SceneFrame): void {
@@ -208,6 +212,7 @@ function step(isSeen = true): void {
   if (!isSeen) return;
   if (take.keys) filmKeys.press(play.keys, clock.now);
   moments.next(last.scene);
+  moments.note = last.status.drill?.marks ?? [];
   if (take.labels !== false) view.celebrate(last.moments);
   if (!take.display) return;
   ui.updateMatch(last.status, false);
