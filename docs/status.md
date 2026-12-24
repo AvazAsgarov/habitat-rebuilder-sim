@@ -88,4 +88,4 @@ In this order:
 
 Short drills with stars, and foam that dents. Three drills can be played on the branch `v0.4`: Precision, Ramp run and Nursery rush. [The plan](plans/2026-12-24-phase-4-training-ground.md#where-it-stands) says what works, what is missing and in which order to go on.
 
-On `v0.5-referee-memory` the referee can be saved and loaded in the middle of a match, also while two robots touch. Going back in a match (phase 5) needs that. [The plans](plans) say what was decided for every phase and how it is tested.
+On `v0.5` the replays of phase 5 begin. A match can be saved and taken back with everything it remembers; [its plan](plans/2026-12-24-phase-5-var.md) lists what that is and what it costs. [The plans](plans) say what was decided for every phase and how it is tested.

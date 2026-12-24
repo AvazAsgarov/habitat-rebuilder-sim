@@ -2,6 +2,20 @@
 
 All notable changes, newest first. Versions follow [the phases](design/simulator-design.md#phases).
 
+## 0.5.0 VAR, not released yet
+
+See what went wrong, go back and do it better.
+
+**New**
+
+- Go back five seconds in free practice and in the solo match, and again five more, down to the start. Everything waits for a second until your fingers are on the keys. From there on it is the same match, as if the lost seconds had never been.
+- A match in which you went back is practice. The result says how often, it is never your best score, and on the learning path it proves only your first block and your first tree.
+
+**For contributors**
+
+- The recording shows any moment of a match, blended between two pictures, together with what the display said.
+- Everything in a match can be saved and restored as plain data. A test looks into every object of a match and names what somebody forgot to save.
+
 ## 0.4.0 Training ground, not released yet
 
 Short drills that train one skill and show it as one number.
