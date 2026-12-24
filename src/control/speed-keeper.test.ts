@@ -3,15 +3,22 @@ import { expect, test } from 'vitest';
 import { ROBOTS } from '../robots';
 import type { RobotDefinition } from '../robots/types';
 import { createWorld } from '../sim';
+import { headingOf } from '../shared/math';
 import type { RobotCommand, RobotState } from '../sim/types';
 import { BUMPER } from '../spec/field';
 import { ArmDriver } from './index';
-import type { Action } from './types';
+import type { Action, Pace } from './types';
 
 /** The front wheels stand just before the bumper. */
 const AGAINST_IT = 0.3;
 
-async function atTheBumper(robot: RobotDefinition, slant: number, back: boolean, z = AGAINST_IT) {
+async function atTheBumper(
+  robot: RobotDefinition,
+  slant: number,
+  back: boolean,
+  z = AGAINST_IT,
+  pace: Pace = 'full',
+) {
   const travel = Math.PI / 2 + (slant * Math.PI) / 180;
   const heading = back ? travel + Math.PI : travel;
   const world = await createWorld({
@@ -20,7 +27,7 @@ async function atTheBumper(robot: RobotDefinition, slant: number, back: boolean,
       { team: 'blue', robotId: robot.id, pose: { x: -1.1, z: BUMPER.centerZ + z, heading } },
     ],
   });
-  const driver = new ArmDriver(robot, 'medium');
+  const driver = new ArmDriver(robot, 'medium', pace);
   const state = (): RobotState => world.observe().robots[0]!;
   const step = (...held: Action[]): RobotCommand => {
     const input = { held: new Set(held), pressed: new Set<Action>() };
@@ -51,6 +58,35 @@ test.each(cases)('$name creeps over the bumper, $key, $slant degrees askew', asy
   expect(seconds).toBeLessThan(5);
   // It is still the slow mode: it does not jump off the other side.
   expect(fastest).toBeLessThan(0.75);
+});
+
+const PACES: readonly Pace[] = ['calm', 'normal'];
+
+test.each(PACES)('at %s pace someone who only taps gets onto the bumper too', async (pace) => {
+  const { world, state, step } = await atTheBumper(ROBOTS[0]!, 0, false, AGAINST_IT, pace);
+  for (let i = 0; i < 6 * world.rate; i++) {
+    // 0.14 s down, 0.2 s up.
+    if (i % 41 < 17) step('forward');
+    else step();
+  }
+  const across = state().position[2] - BUMPER.centerZ;
+  world.dispose();
+  expect(across).toBeLessThan(0.1);
+});
+
+const astride = ROBOTS.flatMap((robot) =>
+  PACES.flatMap((pace) => [90, -90].map((slant) => ({ name: robot.name, robot, pace, slant }))),
+);
+
+test.each(astride)('$name turns off the bumper at $pace pace, $slant', async (options) => {
+  const { robot, pace, slant } = options;
+  // Two wheels on each side: whoever turned on the bumper may end like this.
+  const { world, state, step } = await atTheBumper(robot, slant, false, 0, pace);
+  const isStraight = () => Math.abs(Math.cos(headingOf(state().rotation))) < 0.25;
+  let seconds = 0;
+  for (; !isStraight() && seconds < 4; seconds += 1 / world.rate) step('left');
+  world.dispose();
+  expect(seconds).toBeLessThan(3.5);
 });
 
 test('on the flat mat the keys give the same power as without it', async () => {
