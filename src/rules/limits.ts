@@ -5,7 +5,7 @@
 import { degrees } from '../spec/units';
 
 export const UPRIGHT_WITHIN = degrees(10);
-/** A piece stands on a block when its base is this close to the block's top. */
+/** A piece stands on a block when the lowest point of its base is this close to the block's top. */
 export const STACK_GAP = 0.003;
 /**
  * A piece in the closed hand is nearer to the middle between the fingers than this, seen from above.

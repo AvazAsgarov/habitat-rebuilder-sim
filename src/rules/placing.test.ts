@@ -1,5 +1,6 @@
 /** Points for placed pieces: S-BLOCK1, S-BLOCK2, S-CONE, S-TREE. */
 import { expect, test } from 'vitest';
+import { BLOCK, CONE } from '../spec/pieces';
 import type { TreeValue } from '../spec/rules';
 import { Referee } from './index';
 import { rulesOf } from './testing/play';
@@ -64,7 +65,23 @@ test('a second block on the first earns 30 more', () => {
 test('the second block counts by its support, not by its place alone', () => {
   expect(rules(twoBlocks().part('piece:1', 'piece:2'))).toEqual(['S-BLOCK1']);
   expect(rules(twoBlocks().move(2, [0, 0.0025, 0]))).toEqual(['S-BLOCK1', 'S-BLOCK2']);
-  expect(rules(twoBlocks().move(2, [0, 0.0035, 0]))).toContain('P-TREE');
+  expect(rules(twoBlocks().move(2, [0, 0.0035, 0]))).toEqual(['S-BLOCK1']);
+});
+
+test('a piece that leans on its lower edge stands as long as it leans less than 10 degrees', () => {
+  // Resting on its edge, the middle of a leaning piece is higher than that of a flat one.
+  const leaning = (id: 2 | 3, degrees: number) => {
+    const radius = id === 2 ? BLOCK.radius : CONE.radius;
+    const rise = radius * Math.sin((degrees * Math.PI) / 180);
+    const built = twoBlocks();
+    if (id === 3) built.cone(3).on(2);
+    return rules(built.tilt(id, degrees).move(id, [0, rise, 0]));
+  };
+  expect(leaning(2, 5)).toEqual(['S-BLOCK1', 'S-BLOCK2']);
+  expect(leaning(2, 9.5)).toEqual(['S-BLOCK1', 'S-BLOCK2']);
+  expect(leaning(2, 10.5)).toEqual(['S-BLOCK1']);
+  expect(leaning(3, 9.5)).toContain('S-CONE');
+  expect(leaning(3, 10.5)).toEqual(['S-BLOCK1', 'S-BLOCK2']);
 });
 
 test("the second block's centre must lie above the first", () => {
@@ -99,7 +116,7 @@ test('a cone needs two blocks under it', () => {
 
 test('a cone must stand on its base', () => {
   expect(rules(tree().tilt(3, 9.5))).toContain('S-CONE');
-  expect(rules(tree().tilt(3, 180))).toEqual(['S-BLOCK1', 'S-BLOCK2', 'P-TREE']);
+  expect(rules(tree().tilt(3, 180))).toEqual(['S-BLOCK1', 'S-BLOCK2']);
 });
 
 test('a cone still in the claw earns nothing, the blocks below it do', () => {

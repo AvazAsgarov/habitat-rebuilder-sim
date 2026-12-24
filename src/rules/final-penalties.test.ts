@@ -1,5 +1,5 @@
 /** Penalties for the final state: P-WALL, P-TREE, P-LOOSE. */
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { Referee } from './index';
 import { rulesOf } from './testing/play';
 import { scene, type Scene } from './testing/scene';
@@ -52,10 +52,43 @@ test('P-TREE: two trees that touch lose 20 for each touching pair', () => {
   expect(penalties(trees.touch('piece:5', 'piece:2'))).toEqual(['P-TREE', 'P-TREE']);
 });
 
-test('P-TREE: a fallen cone leaning on a stack counts', () => {
-  const fallen = scene().block(1).inContainer('blue', 0).block(2).on(1);
-  fallen.cone(3).inContainer('blue', 0, 0.09).tilt(3, 35).touch('piece:3', 'piece:2');
-  expect(rulesOf(judge(fallen).items)).toEqual(['S-BLOCK1', 'S-BLOCK2', 'P-TREE']);
+describe('P-TREE: a fallen piece that leans on a stack', () => {
+  /** The cone or block 9 lies beside the stack that ends with this piece, and touches it. */
+  const leaningOn = (built: Scene, kind: 'block' | 'cone', touched: number) =>
+    built[kind](9).inContainer('blue', 0, 0.09).tilt(9, 35).touch('piece:9', `piece:${touched}`);
+  const stack = (blocks: 1 | 2) => {
+    const built = scene().block(1).inContainer('blue', 0);
+    return blocks === 2 ? built.block(2).on(1) : built;
+  };
+
+  test('costs nothing when it may have come from there: no other tree is touched', () => {
+    expect(penalties(leaningOn(stack(2), 'cone', 2))).toEqual([]);
+    expect(penalties(leaningOn(stack(1), 'cone', 1))).toEqual([]);
+    expect(penalties(leaningOn(stack(1), 'block', 1))).toEqual([]);
+  });
+
+  test('costs 20 when the stack already has such a piece', () => {
+    expect(penalties(leaningOn(stack(2), 'block', 2))).toEqual(['P-TREE']);
+    expect(penalties(leaningOn(scene().tree([1, 2, 3], 'blue', 0), 'cone', 3))).toEqual(['P-TREE']);
+  });
+
+  test('costs 20 when another tree stands in the container', () => {
+    const two = stack(2).block(4).inContainer('blue', 0, -0.08);
+    expect(penalties(leaningOn(two, 'cone', 2))).toEqual(['P-TREE']);
+  });
+});
+
+test('P-TREE: pieces that touch each other but no tree cost nothing', () => {
+  const heap = scene();
+  for (const id of [1, 2, 3])
+    heap
+      .block(id)
+      .inContainer('blue', 0, 0.03 * id)
+      .tilt(id, 40);
+  heap.touch('piece:1', 'piece:2').touch('piece:2', 'piece:3');
+  expect(judge(heap).items).toEqual([]);
+  const cones = scene().cone(1).inContainer('blue', 0).cone(2).inContainer('blue', 0, 0.063);
+  expect(judge(cones.touch('piece:1', 'piece:2')).items).toEqual([]);
 });
 
 test('P-TREE: a loose block that touches a tree counts', () => {
@@ -70,6 +103,8 @@ test('P-TREE: a cone on a single block, or a third block, belongs to the same st
   expect(penalties(scene().block(1).inContainer('blue', 0).cone(2).on(1))).toEqual([]);
   const tower = scene().block(1).inContainer('blue', 0).block(2).on(1).block(3).on(2);
   expect(penalties(tower)).toEqual([]);
+  expect(penalties(tower.block(4).inContainer('blue', 0, 0.076))).toEqual([]);
+  expect(penalties(tower.touch('piece:4', 'piece:3'))).toEqual(['P-TREE']);
 });
 
 test('P-TREE: a stack that leans too far as a whole earns nothing, but does not touch another', () => {
