@@ -128,7 +128,7 @@ test('a slow computer is named, calmly', async ({ page }) => {
 
 test('who does not get over the bumper reads how to cross it', async ({ page }) => {
   const say = await play(page);
-  const line = page.getByText('Cross straight. Do not turn on the bumper.');
+  const line = page.getByText('Turn to face across the bumper. Then drive.');
   const robot: SessionStatus['robot'] = {
     ...{ team: 'blue', speed: 0, current: 0, toolPoint: [-1, 0.2, 0.1], gripClosed: false },
     ...{ carrying: 0, loose: 0, rescueIn: null, isStuckOnBumper: true },
