@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { wrapAngle } from '../shared/math';
 import type { CameraMode } from '../progress/types';
-import { createRig, type CameraPose, type Subject } from './cameras';
+import { createRig, USUAL_EDGES, type CameraPose, type Subject } from './cameras';
 import { lookPast, orbitOf, placeOn, Walk } from './orbit';
 
 /** In the Starting Plot: far from the middle of the field, where the camera from above looks. */
@@ -11,6 +11,7 @@ const SUBJECT: Subject = {
   heading: Math.PI / 2,
   tool: [-1.485, 0.3, 1.18],
   aspect: 16 / 9,
+  covered: USUAL_EDGES,
 };
 const MODES: readonly CameraMode[] = ['driver', 'chase', 'top', 'claw'];
 const poseOf = (mode: CameraMode): CameraPose => createRig(mode).update(SUBJECT, 0);

@@ -1,6 +1,6 @@
 import type { MatchResult, ModeDefinition, Moment, SessionStatus } from '../modes/types';
 import type { CameraMode, SavedResult, Settings } from '../progress/types';
-import type { Covered } from '../render/types';
+import type { Covered, Edges } from '../render/types';
 import type { RobotMeasurement } from '../robots/measured';
 import type { RobotDefinition } from '../robots/types';
 import type { RuleEvent } from '../rules/types';
@@ -30,6 +30,8 @@ export interface UiActions {
   clearResults(): void;
   /** The home screen hides another part of the picture than before. */
   cover(covered: Covered): void;
+  /** The match display hides this much at each edge of the picture. */
+  coverMatch(edges: Edges): void;
   /** The result hides this part of the picture. The camera shows the last tree beside it. */
   coverResult(covered: Covered): void;
 }

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { CameraMode } from '../progress/types';
 import { wrapAngle, type Vec3 } from '../shared/math';
 import { Cameraman } from './cameraman';
-import { createRig, type CameraPose, type Subject } from './cameras';
+import { createRig, USUAL_EDGES, type CameraPose, type Subject } from './cameras';
 import { orbitOf } from './orbit';
 import { project, touchesWall } from './testing';
 
@@ -21,6 +21,7 @@ const subjectAt = ([x, z, heading]: Place): Subject => ({
   heading,
   tool: [x + 0.3 * Math.cos(heading), 0.2, z - 0.3 * Math.sin(heading)],
   aspect: ASPECT,
+  covered: USUAL_EDGES,
 });
 
 /** In the Starting Plot: far from the middle of the field, where the camera from above looks. */

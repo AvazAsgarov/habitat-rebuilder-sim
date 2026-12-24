@@ -8,6 +8,7 @@ import {
   MENU,
   NARROW_MENU,
   RAIL_CLEARANCE,
+  USUAL_EDGES,
   type Point,
   type Subject,
 } from './cameras';
@@ -31,7 +32,7 @@ const RAIL = WALL_HEIGHT;
 
 /** Robots everywhere a robot can stand, turned every way, with the claw in front. */
 const REACH = HALF - 0.25;
-function* subjects(aspect = 16 / 9): Generator<Subject> {
+function* subjects(aspect = 16 / 9, covered = USUAL_EDGES): Generator<Subject> {
   for (const team of TEAMS) {
     // From wall to wall, so the Starting Plots in the corners belong to it.
     for (let x = -REACH; x <= REACH + 0.01; x += REACH / 4) {
@@ -39,7 +40,7 @@ function* subjects(aspect = 16 / 9): Generator<Subject> {
         for (let turn = 0; turn < 8; turn++) {
           const heading = (turn * Math.PI) / 4;
           const tool: Point = [x + 0.3 * Math.cos(heading), 0.2, z - 0.3 * Math.sin(heading)];
-          yield { team, robot: [x, 0, z], heading, tool, aspect };
+          yield { team, robot: [x, 0, z], heading, tool, aspect, covered };
         }
       }
     }
@@ -147,7 +148,8 @@ describe('chase and claw camera', () => {
         const heading = t < 2 ? 1.5 : 1.5 + (t - 2) * 2.5;
         const x = -1 + 0.4 * Math.min(t, 2);
         const tool: Point = [x + 0.3 * Math.cos(heading), 0.2, 0.6 - 0.3 * Math.sin(heading)];
-        const subject = { team: 'blue', robot: [x, 0, 0.6], heading, tool, aspect: 1.78 } as const;
+        const place = { team: 'blue', robot: [x, 0, 0.6], heading, tool, aspect: 1.78 } as const;
+        const subject = { ...place, covered: USUAL_EDGES };
         const { position } = rig.update(subject, dt);
         if (last) {
           const move = Math.hypot(
