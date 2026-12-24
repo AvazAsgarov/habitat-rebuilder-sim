@@ -2,6 +2,7 @@
 import { expect, test } from 'vitest';
 import type { Action } from '../control/types';
 import { POSES, ROBOTS } from '../robots';
+import { Referee } from '../rules';
 import { createRandom, type Random } from '../shared/random';
 import { createWorld, IDLE, type World } from '../sim';
 import { standing } from '../sim/testing';
@@ -9,6 +10,7 @@ import type { PieceStart, RobotStart } from '../sim/types';
 import { CONTAINER, CONTAINER_SPOTS, otherTeam, TEAMS, type Team } from '../spec/field';
 import { BLOCK } from '../spec/pieces';
 import { outcomeOf, Session, type Moment } from './index';
+import type { SessionUpdate } from './types';
 
 const KEYS: readonly Action[] = ['forward', 'forward', 'back', 'left', 'right'];
 const PRESSES: readonly Action[] = ['grip', 'pose:pickup-block', 'pose:carry', 'pose:place-2'];
@@ -77,10 +79,31 @@ test.each(matches)('$robotId as $team against $other', async ({ robotId, other, 
     }),
   );
   const moments: Moment[] = [];
+  // Another referee watches the same match. What the screen shows may be late, but not made up.
+  const referee = new Referee({ treeValue: 140 });
+  const charged = { blue: 0, red: 0 };
+  const totals: Record<Team, number[]> = { blue: [], red: [] };
   const step = (seconds: number) => {
-    for (let i = 0; i < seconds * world.rate; i++) session.step();
-    const update = session.update();
-    moments.push(...update.moments);
+    let update!: SessionUpdate;
+    for (let i = 0; i < seconds * world.rate && !update?.result; i++) {
+      session.step();
+      update = session.update();
+      moments.push(...update.moments);
+      const { phase, scores } = update.status;
+      if (phase === 'countdown') continue;
+      const state = world.observe();
+      if (phase === 'running') {
+        for (const { team: payer, points } of referee.update(state)) charged[payer] += points;
+      }
+      for (const side of TEAMS) {
+        const { earned, endPenalties } = referee.score(state, side);
+        totals[side] = [earned + endPenalties + charged[side], ...totals[side]].slice(
+          0,
+          world.rate,
+        );
+        expect(totals[side]).toContain(scores[side]!.total);
+      }
+    }
     return update;
   };
 
