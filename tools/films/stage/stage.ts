@@ -252,7 +252,10 @@ function step(isSeen = true): void {
   ui.updateMatch(last.status, false);
   if (last.events.length > 0) ui.addEvents(last.events);
   if (last.moments.length > 0) ui.addMoments(last.moments);
-  if (result) ui.showResult(result, { best: null, bestRun: null, saved: true, settings });
+  // The player of the films has no path, so no step can be done.
+  const path = { results: [], runs: [] };
+  const about = { best: null, bestRun: null, before: path, now: path, saved: true, settings };
+  if (result) ui.showResult(result, about);
 }
 
 const cross = (a: Vec3, b: Vec3): Vec3 => [

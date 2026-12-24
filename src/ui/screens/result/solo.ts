@@ -48,8 +48,8 @@ export function soloResult(
             tapeMeasure(score.total, best.total, score.total > best.total ? 'Old best' : 'Best'),
           ]
         : []),
-      nextStep(data, result, bill),
     ].filter((item) => item !== null),
+    advice: nextStep(data, result, bill),
     bill: isEmpty ? null : billTable([bill], matchSeconds(data, result)),
   };
 }

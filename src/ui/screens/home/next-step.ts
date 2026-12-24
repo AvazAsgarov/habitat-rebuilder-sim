@@ -3,13 +3,13 @@ import type { Step } from '../../../progress';
 import type { Offer } from '../../logic/path-words';
 import { el } from '../../parts/dom';
 import { icon } from '../../parts/icons';
+import { offerLabel } from '../../parts/offer';
 import { mainButton } from '../../parts/sheet';
 import { skillTree } from '../../parts/skill-tree';
 
 export function createNextStep(go: (offer: Offer) => void, openPath: () => void) {
-  const about = el('small', {});
-  const title = el('strong', {});
-  const button = mainButton(el('span', { class: 'offer' }, about, ' ', title, icon('enter')));
+  const button = mainButton('');
+  const words = button.querySelector('.lid')!;
   let offer: Offer | null = null;
   button.addEventListener('click', () => offer && go(offer));
 
@@ -22,8 +22,7 @@ export function createNextStep(go: (offer: Offer) => void, openPath: () => void)
     element: el('div', { class: 'next' }, button, path),
     show(next: Offer, steps: readonly Step[]) {
       offer = next;
-      about.textContent = next.about;
-      title.textContent = next.title;
+      words.replaceChildren(offerLabel(next));
       const at = steps.findIndex(({ isDone }) => !isDone);
       trees.replaceChildren(
         ...steps.map(({ share }, index) => {

@@ -4,7 +4,7 @@ import { compareRuns, targetText } from '../../logic/drill';
 import { formatMeasure } from '../../logic/format';
 import { pageKey } from '../../logic/key-names';
 import { withHelp } from '../../logic/names';
-import { countUp } from '../../parts/count-up';
+import { COUNT_MS, countUp } from '../../parts/count-up';
 import { el, reducedMotion } from '../../parts/dom';
 import { keycaps } from '../../parts/keycaps';
 import { starRow } from '../../parts/stars';
@@ -12,8 +12,7 @@ import type { AboutResult, UiData } from '../../types';
 import { SCORE_ID, TITLE_ID, type ResultPage } from './page';
 import { adviceSection, robotName, savedNote } from './parts';
 
-/** Counting the number, and from one star to the next. The animations are in drill-result.css. */
-const COUNT_MS = 900;
+/** From one star to the next. The animations are in drill-result.css. */
 const STAR_MS = 250;
 
 export function drillResult(
@@ -55,13 +54,14 @@ export function drillResult(
       verdict && el('p', { class: verdict.isBest ? 'compare is-best' : 'compare' }, verdict.text),
       value === null ? null : el('p', { class: 'drill-tip' }, because),
       savedNote(saved),
+    ].filter((item) => item !== null),
+    advice:
       next === undefined
         ? adviceSection({
             title: 'All three stars',
             text: `Now beat ${formatMeasure(verdict?.toBeat ?? value!, unit)} ${unit}.`,
           })
         : adviceSection({ title: 'Next star', text: targetText(next, measure) }),
-    ].filter((item) => item !== null),
     bill: null,
     takesMs: value === null || reducedMotion() ? 0 : COUNT_MS + (stars + 1) * STAR_MS,
     again: el('span', { class: 'again' }, 'Again', keycaps([pageKey('again')])),
