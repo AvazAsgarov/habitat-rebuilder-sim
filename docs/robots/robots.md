@@ -109,7 +109,7 @@ One arm swings over the front of the robot. A servo in the wrist turns against t
 | Arm | 300 mm long, on a tower 270 mm above the mat |
 | Arm motor | Core Hex behind 45 and 125 tooth gears: 270 degrees per second without load, 8.0 [N.m](rev-kit.md#motors-and-servos) at most |
 | Wrist | One servo |
-| Claw | One servo moves both fingers together. They open about 10 cm wide and press with 3 N each at most, so that they do not dent the foam |
+| Claw | One servo turns a small gear between two toothed racks, one on each finger, so both fingers move together. They open about 10 cm wide and press with 3 N each at most, so that they do not dent the foam |
 | Pads | 3 cm tall, in a shallow V: a round piece slides to the middle by itself |
 
 **How it builds a tree**

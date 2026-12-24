@@ -4,7 +4,7 @@ import type { Moment } from '../../modes/types';
 import { clamp, type Vec3 } from '../../shared/math';
 import type { Team } from '../../spec/field';
 import { Labels, type Sign, type SignPainter } from './labels';
-import { chooseSide, placeSign, type Box, type Room, type Side, type Wish } from './layout';
+import { chooseSide, inside, placeSign, type Box, type Room, type Side, type Wish } from './layout';
 import { Leaves } from './leaves';
 import { stanceAt } from './motion';
 import { effectOf, sizeOf, textOf } from './plan';
@@ -26,6 +26,8 @@ const MARK = { up: 0.5, share: 0.017, least: 7, most: 18 } as const;
 /** Closer than this the red robot fills the picture and needs no mark. */
 const MARK_FROM = 1.1;
 const MARK_CLEAR = 1.5;
+/** Two robots that touch are at most so many metres apart, from middle to middle. */
+const TOUCHING = 0.8;
 /** After so many seconds without a picture, as in a hidden tab, everything on screen is old. */
 const LONG = 1;
 /** More trees than this are never finished in the same second. */
@@ -140,20 +142,22 @@ export class Effects {
     const sign: Sign = { kind, team, text: textOf(story), word: own ? 'YOU' : 'BOT' };
     const size = this.painter.extent(sign, full);
     const spot = this.spots.get(story);
+    // The edge of the picture is no push: a text that waited there must find its place again.
+    const { y: free } = inside({ ...size, x: place.x, y: place.y - rise * full }, screen.room);
     const wish: Wish = {
       ...size,
       x: place.x,
-      y: place.y - rise * full + (spot?.pushed ?? 0),
+      y: free + (spot?.pushed ?? 0),
       gap: screen.pixels(BESIDE, at) + line * 0.2,
     };
-    const guilty = kind === 'penalty' ? robots.find((robot) => robot.team === team) : undefined;
+    const other = kind === 'penalty' ? robots.find((robot) => robot.team !== team) : undefined;
     const inwards: Side = place.x > screen.width / 2 ? -1 : 1;
     const side =
       spot?.side ??
-      (guilty && sideOf(guilty, place, screen)) ??
+      (other && awayFrom(other, at, screen)) ??
       chooseSide(wish, inwards, taken, screen.room);
     const box = placeSign(wish, side, taken, screen.room);
-    this.spots.set(story, { side, pushed: box.y - place.y + rise * full });
+    this.spots.set(story, { side, pushed: box.y - free });
     const stand = { x: box.x, y: box.y, height: full * scale };
     this.painter.sign(sign, { ...stand, strength: strength * (own ? 1 : OTHER.strength) }, place);
     return [box];
@@ -179,9 +183,10 @@ export class Effects {
   }
 }
 
-/** A penalty card stands on the side of the robot that pays, never on the one that was hit. */
-function sideOf(guilty: Standing, place: Place, screen: Screen): Side | undefined {
-  const way = screen.find(guilty.at).x - place.x;
+/** The card of a hit stands at the robot that pays, and must not lie on the one beside it. */
+function awayFrom(other: Standing, at: Vec3, screen: Screen): Side | undefined {
+  if (Math.hypot(other.at[0] - at[0], other.at[2] - at[2]) > TOUCHING) return undefined;
+  const way = screen.find(at).x - screen.find(other.at).x;
   if (Math.abs(way) < MARGIN) return undefined;
   return way > 0 ? 1 : -1;
 }

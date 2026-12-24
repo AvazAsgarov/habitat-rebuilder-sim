@@ -169,27 +169,28 @@ describe('effects', () => {
     expect(leaves()).toBe(2);
   });
 
-  it('a penalty names who pays and stands on the side of that robot', () => {
-    const [hit, blueAt, redAt]: Vec3[] = [
-      [0, 0.1, 0],
-      [-0.3, 0, 0],
-      [0.3, 0, 0],
-    ];
-    const standing: Standing[] = [
-      { team: 'blue', at: blueAt! },
-      { team: 'red', at: redAt! },
-    ];
-    for (const [team, word, side] of [
-      ['blue', 'YOU', -1],
-      ['red', 'BOT', 1],
-    ] as const) {
-      effects.reset('blue');
-      show({ kind: 'penalty', team, points: -100, rule: 'P-HIT', at: hit! });
-      const [card] = draw(STEP, top, standing);
-      expect(card).toMatchObject({ kind: 'penalty', team, word, text: '\u2212100' });
-      expect(Math.sign(card!.x - WIDTH / 2)).toBe(side);
-    }
-  });
+  it.each([
+    ['blue', 'YOU', -1],
+    ['red', 'BOT', 1],
+  ] as const)(
+    'the penalty of the %s robot names who pays and keeps off the robot that was hit',
+    (team, word, side) => {
+      // On both sides of the middle, so that the way inwards is wrong once for each robot.
+      for (const x of [-0.8, 0, 0.8]) {
+        const standing: Standing[] = [
+          { team: 'blue', at: [x - 0.27, 0, 0.75] },
+          { team: 'red', at: [x + 0.27, 0, 0.75] },
+        ];
+        // The referee reports a hit at the middle of the robot that pays.
+        const { at } = standing.find((robot) => robot.team === team)!;
+        effects.reset('blue');
+        show({ kind: 'penalty', team, points: -100, rule: 'P-HIT', at });
+        const [card] = draw(STEP, top, standing);
+        expect(card).toMatchObject({ kind: 'penalty', team, word, text: '\u2212100' });
+        expect(Math.sign(card!.x - card!.target!.x), `at ${x}`).toBe(side);
+      }
+    },
+  );
 
   it("news behind the camera shows at the edge, but the opponent's does not", () => {
     const loss = { kind: 'loss', points: -50, rule: 'P-LOOSE', at: [-1.4, 0, 3] } as const;
@@ -199,6 +200,26 @@ describe('effects', () => {
     const [text] = draw();
     expect(text!.x - text!.halfWidth).toBeGreaterThanOrEqual(0);
     expect(text!.y + text!.halfHeight).toBeLessThanOrEqual(HEIGHT);
+  });
+
+  it('own news below the picture stays at the lower edge while the robot drives', () => {
+    const loss = { kind: 'loss', points: -50, rule: 'P-LOOSE' } as const;
+    show({ ...loss, at: [0, 0, 0.6] }, { ...loss, at: [0.3, 0, 0.6] });
+    for (let z = 0; z < 0.8; z += 0.02) {
+      const signs = draw(STEP, cameraAt([0, 0.6, z], [0, 0, z - 1.2], 45));
+      expect(signs).toHaveLength(2);
+      for (const { y, target } of signs) {
+        if (target!.y > HEIGHT) expect(y).toBeGreaterThan(HEIGHT * 0.6);
+      }
+    }
+  });
+
+  it('news that waited at the edge goes to its place when another camera shows it', () => {
+    const loss = { kind: 'loss', points: -50, rule: 'P-LOOSE' } as const;
+    show({ ...loss, at: [0, 0, 0.6] }, { ...loss, at: [0.3, 0, 0.6] });
+    after(0.4, cameraAt([0, 0.6, 0], [0, 0, -1.2], 45));
+    const signs = draw(STEP, cameraAt([0, 2, 2.6], [0, 0, 0.6], 45));
+    for (const { y, target } of signs) expect(Math.abs(y - target!.y)).toBeLessThan(100);
   });
 
   it('stands still during a pause and goes on after it', () => {
