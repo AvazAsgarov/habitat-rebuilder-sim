@@ -9,6 +9,7 @@ import {
   Scene,
   Vector3,
   WebGLRenderer,
+  type BufferGeometry,
   type MeshStandardMaterial,
   type WebGLRenderTarget,
 } from 'three';
@@ -40,7 +41,9 @@ import { aimOf, reachOf, type Reach } from './landing';
 import { between, easeInOut, secondsBetween } from './orbit';
 import { Pieces } from './pieces';
 import { LEVELS, pixelRatio, QualityGovernor, type Level } from './quality';
+import { placeGear, transformAt } from './robots/gearing';
 import { RobotShelf } from './robots/shelf';
+import type { Gearing } from './robots/types';
 import { Baker } from './shade/baker';
 import { BEADS, CLOTH, FLOOR_SHADE, GRAIN, MAT, PARQUET, TREAD } from './shade/recipes';
 import { surfaceMaterial } from './shade/surface';
@@ -64,8 +67,23 @@ interface RobotModel {
   readonly team: Team;
   readonly robot: RobotDefinition;
   readonly reach: Reach;
+  /** Parts and wheels, in the order of SceneFrame. */
   readonly bodies: readonly Mesh[];
+  readonly gears: readonly Gear[];
 }
+
+interface Gear {
+  readonly mesh: Mesh;
+  readonly gearing: Gearing;
+  /** The places of the two parts among the bodies. */
+  readonly on: number;
+  readonly by: number;
+}
+
+const meshesOf = ({ bodies, gears }: RobotModel): Mesh[] => [
+  ...bodies,
+  ...gears.map(({ mesh }) => mesh),
+];
 
 /** Everything that belongs to one match. */
 interface Match {
@@ -247,7 +265,7 @@ export class View implements GameView {
     if (match && ready && moved) this.placeMatch(match);
     if (match) {
       match.pieces.meshes.forEach((mesh) => (mesh.visible = ready));
-      for (const { bodies } of match.robots) for (const body of bodies) body.visible = ready;
+      for (const mesh of match.robots.flatMap(meshesOf)) mesh.visible = ready;
     }
     this.moveCamera(idleSeconds, dt);
     // Not `dt`: after a hidden tab the effects have to know how long nobody was looking.
@@ -284,22 +302,30 @@ export class View implements GameView {
     const robots = setup.robots.map(({ robotId, team }): RobotModel => {
       const robot = getRobot(robotId);
       const look = this.shelf.get(robotId, team);
-      const bodies = [
-        ...robot.parts.map((part) => look.parts[part.id]),
-        ...robot.wheels.map((wheel) => look.wheels[wheel.id]),
-      ].map((geometry, i) => {
-        if (!geometry) throw new Error(`${robotId}: nothing to draw for body ${i}`);
+      const meshOf = (geometry: BufferGeometry | undefined, name: string): Mesh => {
+        if (!geometry) throw new Error(`${robotId}: nothing to draw for ${name}`);
         const mesh = new Mesh(geometry, this.robotMaterial);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         mesh.matrixAutoUpdate = false;
         return mesh;
-      });
-      return { team, robot, reach: reachOf(robot), bodies };
+      };
+      const bodies = [
+        ...robot.parts.map(({ id }) => meshOf(look.parts[id], id)),
+        ...robot.wheels.map(({ id }) => meshOf(look.wheels[id], id)),
+      ];
+      const partAt = (name: string): number => robot.parts.findIndex(({ id }) => id === name);
+      const gears = Object.entries(look.gearing).map(([id, gearing]) => ({
+        mesh: meshOf(look.gears[id], id),
+        gearing,
+        on: partAt(gearing.on),
+        by: partAt(gearing.by),
+      }));
+      return { team, robot, reach: reachOf(robot), bodies, gears };
     });
     const kinds = setup.pieces.map((piece) => piece.kind);
     const pieces = this.unload(kinds) ?? new Pieces(kinds, this.beads, this.options.pieceLook);
-    this.scene.add(...pieces.meshes, ...robots.flatMap((robot) => robot.bodies));
+    this.scene.add(...pieces.meshes, ...robots.flatMap(meshesOf));
     const index = setup.robots.findIndex((robot) => robot.team === player);
     this.match = { pieces, robots, team: player, player: Math.max(0, index) };
     this.blender.reset();
@@ -316,7 +342,7 @@ export class View implements GameView {
     if (!match) return null;
     const { pieces, robots } = match;
     this.match = null;
-    this.scene.remove(...pieces.meshes, ...robots.flatMap(({ bodies }) => bodies));
+    this.scene.remove(...pieces.meshes, ...robots.flatMap(meshesOf));
     if (pieces.kinds.length === next.length && pieces.kinds.every((kind, i) => kind === next[i])) {
       return pieces;
     }
@@ -327,14 +353,23 @@ export class View implements GameView {
   private placeMatch({ pieces, robots, player }: Match): void {
     const poses = this.blender.pieces;
     pieces.place(poses);
-    robots.forEach(({ bodies }, r) => {
+    robots.forEach(({ bodies, gears }, r) => {
       const values = this.blender.robot(r);
+      const put = (mesh: Mesh): void => {
+        mesh.matrix.compose(place, turn, ONE);
+        mesh.matrixWorldNeedsUpdate = true;
+      };
       bodies.forEach((body, i) => {
         place.fromArray(values, i * 7);
         turn.fromArray(values, i * 7 + 3);
-        body.matrix.compose(place, turn, ONE);
-        body.matrixWorldNeedsUpdate = true;
+        put(body);
       });
+      for (const { mesh, gearing, on, by } of gears) {
+        const at = placeGear(gearing, transformAt(values, on), transformAt(values, by));
+        place.fromArray(at.position);
+        turn.fromArray(at.rotation);
+        put(mesh);
+      }
     });
     this.sun.light.shadow.needsUpdate = true;
     this.placeContacts(pieces.kinds, poses, robots);
