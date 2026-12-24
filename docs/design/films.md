@@ -16,6 +16,15 @@ Films are large, so they go into the repository only once for each version, afte
 2. Watch every film from beginning to end. A robot that drives differently can leave the picture.
 3. Compare the steps of the tutorial with the lit keys. Their times are written in [first-tree](../../tools/films/edit/first-tree/index.html), because words need longer than a key press.
 4. Commit `docs/media`. Together these files stay under 30 MB.
+5. Publish the release with the whole films from `dist-films/site`. [The command](../../.github/CONTRIBUTING.md#from-an-issue-to-a-release) is in the list for a release.
+
+## How a film gets onto the site
+
+The whole films are too large for the repository, so they hang on a release. Whenever the site is published, [bring.ts](../../tools/films/bring.ts) copies them from there into the folder `films` of the page, each one from the newest release that has it. Since a release comes after the page, [a small workflow](../../.github/workflows/films.yml) publishes the page again after every release.
+
+- Without a film the page is published as it is, and its link in the README leads to "not found" until the release is out.
+- When a film does not arrive whole, the page is published without it and the run shows a warning.
+- The package for classrooms without internet is built from the code alone, so it has no films and does not grow.
 
 ## What is real
 
