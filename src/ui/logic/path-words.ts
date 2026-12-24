@@ -1,4 +1,5 @@
 /** What the learning path says: what has to be reached, and what to do next. */
+import type { Driven } from '../../modes';
 import type { ModeDefinition } from '../../modes/types';
 import {
   nextStep,
@@ -20,12 +21,12 @@ import { SKILL_NAMES } from './names';
 export function goalOf(
   { skill: { target } }: Step,
   { drill }: ModeDefinition,
-  robotId: string,
+  driven: Driven,
 ): string {
   switch (target.kind) {
     case 'stars': {
       const { measure, targets } = drill!;
-      return `${measure.label} ${targetText(targets(robotId)[target.stars - 1]!, measure)}`;
+      return `${measure.label} ${targetText(targets(driven)[target.stars - 1]!, measure)}`;
     }
     case 'block':
       return '1 block in a container';

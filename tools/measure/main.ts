@@ -3,8 +3,9 @@
  * `npm run measure --`:
  *
  *   --seeds 4            matches per robot and player (default 4)
- *   --drill-seeds 16     drills per robot for the learner (default 16); the exact driver needs 8
+ *   --drill-seeds 16     drills per robot and speed for the learner (default 16)
  *   --robots tree-lifter only these robots, separated by commas; the others keep their numbers
+ *   --paces calm,full    drills only at these robot speeds; the others keep their numbers
  *   --only drills        only the drills, only the matches, or one drill such as ramp-run
  *   --processes 3        matches at the same time (default 4)
  *   --dry                only show the numbers
@@ -13,9 +14,11 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { format, resolveConfig } from 'prettier';
 import { EXPERT, LEARNER } from '../../src/control/autopilot';
+import type { Pace } from '../../src/control/types';
 import { MODES } from '../../src/modes';
 import drillData from '../../src/modes/measured-drills.json';
-import type { DrillRuns } from '../../src/modes/star-targets';
+import type { Measured } from '../../src/modes/star-targets';
+import { PACES } from '../../src/progress';
 import { getRobot, ROBOTS } from '../../src/robots';
 import { MEASURED } from '../../src/robots/measured';
 import type { Answer, Job } from './jobs';
@@ -53,16 +56,24 @@ const matchJobs = (robotIds: readonly string[], seeds: number): Job[] => [
 /** The exact driver needs fewer runs: only the start and the other robot make them different. */
 const EXACT_RUNS = 8;
 
-const drillJobs = (drills: readonly string[], robotIds: readonly string[], seeds: number): Job[] =>
+const drillJobs = (
+  drills: readonly string[],
+  robotIds: readonly string[],
+  paces: readonly Pace[],
+  seeds: number,
+): Job[] =>
   drills.flatMap((drill) =>
-    runs(robotIds, seeds)
-      .filter(({ player, seed }) => player === 'learner' || seed <= EXACT_RUNS)
-      .map((run): Job => ({
-        type: 'drill',
-        drill,
-        team: run.seed % 4 < 2 ? 'blue' : 'red',
-        ...run,
-      })),
+    paces.flatMap((pace) =>
+      runs(robotIds, seeds)
+        .filter(({ player, seed }) => player === 'learner' || seed <= EXACT_RUNS)
+        .map((run): Job => ({
+          type: 'drill',
+          drill,
+          pace,
+          team: run.seed % 4 < 2 ? 'blue' : 'red',
+          ...run,
+        })),
+    ),
   );
 
 export async function main(args: string[]): Promise<void> {
@@ -71,6 +82,7 @@ export async function main(args: string[]): Promise<void> {
     options: {
       seeds: { type: 'string', default: '4' },
       'drill-seeds': { type: 'string', default: '16' },
+      paces: { type: 'string', default: PACES.join() },
       robots: { type: 'string', default: ROBOTS.map(({ id }) => id).join() },
       only: { type: 'string' },
       processes: { type: 'string', default: '4' },
@@ -78,13 +90,15 @@ export async function main(args: string[]): Promise<void> {
     },
   });
   const robotIds = values.robots.split(',');
+  const paces = PACES.filter((pace) => values.paces.split(',').includes(pace));
   const { only } = values;
   const matches = only === undefined || only === 'matches';
   const drills = DRILLS.filter((id) => only === undefined || only === 'drills' || only === id);
   if (!matches && drills.length === 0) throw new Error(`There is no drill "${only}"`);
+  if (paces.length === 0) throw new Error(`There is no robot speed "${values.paces}"`);
   const jobs = [
     ...(matches ? matchJobs(robotIds, Number(values.seeds)) : []),
-    ...drillJobs(drills, robotIds, Number(values['drill-seeds'])),
+    ...drillJobs(drills, robotIds, paces, Number(values['drill-seeds'])),
   ];
   const start = performance.now();
   let done = 0;
@@ -93,7 +107,7 @@ export async function main(args: string[]): Promise<void> {
     console.log(`${String(done).padStart(3)}/${jobs.length} ${describe(answer)}`);
   });
   if (matches) await reportMatches(answers, robotIds, values.dry);
-  if (drills.length > 0) await reportDrills(answers, drills, robotIds, values.dry);
+  if (drills.length > 0) await reportDrills(answers, { drills, robotIds, paces }, values.dry);
   console.log(`\n${((performance.now() - start) / 1000).toFixed(0)} seconds`);
 }
 
@@ -126,30 +140,42 @@ async function reportMatches(
 
 async function reportDrills(
   answers: readonly Answer[],
-  drills: readonly string[],
-  robotIds: readonly string[],
+  {
+    drills,
+    robotIds,
+    paces,
+  }: Readonly<Record<'drills' | 'robotIds', readonly string[]>> & {
+    readonly paces: readonly Pace[];
+  },
   dry: boolean,
 ): Promise<void> {
-  const known: Readonly<Record<string, Readonly<Record<string, DrillRuns>>>> = drillData;
+  const known: Readonly<Record<string, Measured>> = drillData;
   const measured = Object.fromEntries(
     DRILLS.map((drill) => [
       drill,
       Object.fromEntries(
         ROBOTS.map(({ id }) => [
           id,
-          drills.includes(drill) && robotIds.includes(id)
-            ? runsOf(answers, drill, id)
-            : known[drill]![id],
+          Object.fromEntries(
+            PACES.map((pace) => [
+              pace,
+              drills.includes(drill) && robotIds.includes(id) && paces.includes(pace)
+                ? runsOf(answers, drill, id, pace)
+                : known[drill]![id]![pace],
+            ]),
+          ),
         ]),
       ),
     ]),
   );
   for (const drill of drills) {
     for (const robotId of robotIds) {
-      for (const [player, values] of Object.entries(measured[drill]![robotId]!)) {
-        const sorted = [...values].sort((a, b) => (a ?? Infinity) - (b ?? Infinity));
-        const list = sorted.map((value) => value ?? 'failed').join(' ');
-        console.log(`${drill}, ${getRobot(robotId).name}, ${player}: ${list}`);
+      for (const pace of paces) {
+        for (const [player, values] of Object.entries(measured[drill]![robotId]![pace]!)) {
+          const sorted = [...values].sort((a, b) => (a ?? Infinity) - (b ?? Infinity));
+          const list = sorted.map((value) => value ?? 'failed').join(' ');
+          console.log(`${drill}, ${getRobot(robotId).name}, ${pace}, ${player}: ${list}`);
+        }
       }
     }
   }
@@ -170,9 +196,9 @@ function describe(answer: Answer): string {
   const { player, seed } = answer.job;
   const who = `${job.robotId}, ${player} ${seed}`;
   if ('value' in answer) {
-    const { drill, team } = answer.job;
+    const { drill, team, pace } = answer.job;
     const value = answer.value === null ? 'failed' : answer.value.toFixed(2);
-    return `${drill}, ${who}, ${team}: ${value}. ${answer.because}`;
+    return `${drill}, ${who}, ${pace}, ${team}: ${value}. ${answer.because}`;
   }
   const { points, trees, mishaps } = answer.match;
   const notes = Object.entries(mishaps).map(([name, times]) => `; ${times} x ${name}`);

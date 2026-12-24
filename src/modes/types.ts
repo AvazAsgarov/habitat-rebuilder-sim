@@ -57,6 +57,8 @@ export type SessionPhase = 'countdown' | 'running' | 'settling' | 'finished';
 /** Everything the match display and the camera need, about 60 times a second. */
 export interface SessionStatus {
   readonly phase: SessionPhase;
+  /** The fastest robot speed so far. The result counts for it, and so do the stars of a drill. */
+  readonly pace: Pace;
   /** Seconds left in the countdown, whole match time played, and seconds left (null: no clock). */
   readonly countdown: number;
   readonly elapsed: number;

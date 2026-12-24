@@ -1,6 +1,13 @@
 import { expect, test } from 'vitest';
-import { starsFor, type DrillDefinition, type Measure, type StarTargets } from './drill';
+import {
+  starsFor,
+  type DrillDefinition,
+  type Driven,
+  type Measure,
+  type StarTargets,
+} from './drill';
 
+const ANY: Driven = { robotId: 'any', pace: 'calm' };
 const drill = (better: Measure['better'], targets: StarTargets): DrillDefinition => ({
   measure: { label: 'Something', unit: 'mm', better },
   targets: () => targets,
@@ -18,7 +25,7 @@ test.each([
   [15, 3],
   [40, 3],
 ])('more room is better: %s mm earns %i stars', (value, stars) => {
-  expect(starsFor(drill('higher', [5, 10, 15]), 'any', value)).toBe(stars);
+  expect(starsFor(drill('higher', [5, 10, 15]), ANY, value)).toBe(stars);
 });
 
 test.each([
@@ -30,5 +37,5 @@ test.each([
   [12, 3],
   [1, 3],
 ])('less time is better: %s s earns %i stars', (value, stars) => {
-  expect(starsFor(drill('lower', [30, 20, 12]), 'any', value)).toBe(stars);
+  expect(starsFor(drill('lower', [30, 20, 12]), ANY, value)).toBe(stars);
 });

@@ -46,8 +46,8 @@ The learner beat a Rookie in 47 of 48 runs, and a Regular in 2 of 18. Against a 
 | Why does the nursery rush have no ghost? | The other robot is there already | Three robots in one nursery are too many to look at |
 | Which best runs are compared? | The same drill, robot and robot speed, whatever the level of help or the rival | These three change the time. The rival only decides how long a student has |
 | What happens to best runs of an older version? | They stay the ones to beat. Only when the physics or a course has changed, the first new run that counts takes their place | Another physics is another race, a new menu is not |
-| How are stars given? | From fixed targets per drill and robot, set with the autopilot: one star a learner reaches, three only with practice | Targets that nobody measured are guesses |
-| At which speed are the stars measured? | Calm | Easy starts with it, and three stars have to be possible there. Whoever drives at Normal or Full gets the stars of the ramp run sooner |
+| How are stars given? | From fixed targets per drill, robot and robot speed, set with the autopilot: one star a learner reaches, three only with practice | Targets that nobody measured are guesses |
+| At which speed are the stars measured? | At all three, and each has its own targets | With targets for Calm only, changing to Full turned one star into three without driving better |
 | How does a player know that a step is done? | It follows from the saved results and best runs. Nothing else is stored. The result compares the path before and after, and says so at once | Whoever played before there was a path finds what was already reached |
 | Is anything locked? | No. The path recommends the next step, every mode stays open | Students come with different experience |
 
@@ -79,7 +79,7 @@ Twelve steps, four in a row on the map. Each row has its own theme: what every r
 
 Fixed before the work is split, in `src/modes/drill.ts`, `src/modes/types.ts`, `src/replay/track.ts` and `src/progress/types.ts`:
 
-- `ModeDefinition.drill?: DrillDefinition` with `measure` (label, unit, which way is better), `targets(robotId)` for the three stars, and `createJudge(options)`.
+- `ModeDefinition.drill?: DrillDefinition` with `measure` (label, unit, which way is better), `targets({ robotId, pace })` for the three stars, and `createJudge(options)`.
 - `DrillJudge`: `update(state, events)` after every step, `status` for the display and the picture, `outcome` as soon as the drill is over, `finish(state)` when the clock or the player ends it.
 - `DrillStatus.marks`: what the picture draws, as data: a goal on the floor, a line, or the room between a piece and the nearest wall in millimetres.
 - `SessionStatus.drill?`, `MatchResult.drill?` with the stars, `SavedResult.drill?: { value; stars }`.

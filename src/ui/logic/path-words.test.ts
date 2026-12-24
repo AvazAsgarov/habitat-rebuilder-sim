@@ -27,7 +27,7 @@ test('every skill is played in a mode that exists, and has a goal for every robo
   for (const step of pathOf({ results: [], runs: [] })) {
     for (const id of step.skill.modeIds) expect(MODES.map((mode) => mode.id)).toContain(id);
     for (const { id } of ROBOTS) {
-      const goal = goalOf(step, modeOf(step), id);
+      const goal = goalOf(step, modeOf(step), { robotId: id, pace: 'full' });
       expect(goal, step.skill.id).not.toMatch(/undefined|NaN/);
       expect(goal.length).toBeLessThan(45);
     }

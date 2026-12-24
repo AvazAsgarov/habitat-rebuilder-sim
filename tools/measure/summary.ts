@@ -1,4 +1,5 @@
 /** Turns the answers of all jobs into the numbers of the two files with measurements. */
+import type { Pace } from '../../src/control/types';
 import type { MatchAverage, RobotMeasurement } from '../../src/robots/measured';
 import type { DrillRuns } from '../../src/modes/star-targets';
 import type { Answer, DrillJob, MatchJob, MatchNumbers } from './jobs';
@@ -50,11 +51,22 @@ export function measurementOf(answers: readonly Answer[], robotId: string): Robo
   };
 }
 
-export function runsOf(answers: readonly Answer[], drill: string, robotId: string): DrillRuns {
+export function runsOf(
+  answers: readonly Answer[],
+  drill: string,
+  robotId: string,
+  pace: Pace,
+): DrillRuns {
   const of = (player: DrillJob['player']): (number | null)[] =>
     answers
       .flatMap((answer) => ('value' in answer ? [answer] : []))
-      .filter(({ job }) => job.drill === drill && job.robotId === robotId && job.player === player)
+      .filter(
+        ({ job }) =>
+          job.drill === drill &&
+          job.robotId === robotId &&
+          job.pace === pace &&
+          job.player === player,
+      )
       .sort((a, b) => a.job.seed - b.job.seed)
       .map(({ value }) => (value === null ? null : rounded(value, 2)));
   return { expert: of('expert'), learner: of('learner') };

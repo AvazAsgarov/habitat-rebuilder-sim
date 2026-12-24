@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { PACES } from '../progress';
 import { ROBOTS } from '../robots';
 import { MODES } from './list';
 import { targetsFrom } from './star-targets';
@@ -33,10 +34,12 @@ test('every drill has an automatic driver', () => {
   expect(Object.keys(PILOTS)).toEqual(drills.map(({ id }) => id));
 });
 
+const driven = ROBOTS.flatMap(({ id }) => PACES.map((pace) => ({ robotId: id, pace })));
+
 describe.each(drills)('$id', ({ drill }) => {
-  test.each(ROBOTS)('each star of the $name is harder than the one before', ({ id }) => {
+  test.each(driven)('each star of $robotId at $pace speed is harder than the last', (how) => {
     const sign = drill.measure.better === 'higher' ? 1 : -1;
-    const [one, two, three] = drill.targets(id).map((target) => sign * target) as [
+    const [one, two, three] = drill.targets(how).map((target) => sign * target) as [
       number,
       number,
       number,

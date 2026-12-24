@@ -1,4 +1,5 @@
 /** A drill trains one skill: it has one number that can get better, and one to three stars. */
+import type { Pace } from '../control/types';
 import type { Better, Stars } from '../progress/types';
 import type { RuleEvent } from '../rules/types';
 import type { Vec2, Vec3 } from '../shared/math';
@@ -19,10 +20,17 @@ export type StarTargets = readonly [one: number, two: number, three: number];
 
 export type { Stars };
 
+/** Every robot has its own stars, and at every robot speed. */
+export interface Driven {
+  readonly robotId: string;
+  /** The fastest one that the player used. */
+  readonly pace: Pace;
+}
+
 export interface DrillDefinition {
   readonly measure: Measure;
   /** Comes from matches of the automatic driver, never from a guess. */
-  targets(robotId: string): StarTargets;
+  targets(driven: Driven): StarTargets;
   /**
    * The value is a time. The result carries the way the robot drove in these last seconds, and the
    * best run drives along next time: it is where it was when its own value was the present one.
@@ -89,9 +97,9 @@ export interface DrillOutcome {
 }
 
 /** How many stars a value earns. */
-export function starsFor(drill: DrillDefinition, robotId: string, value: number | null): Stars {
+export function starsFor(drill: DrillDefinition, driven: Driven, value: number | null): Stars {
   if (value === null) return 0;
   const sign = drill.measure.better === 'higher' ? 1 : -1;
-  const reached = drill.targets(robotId).filter((target) => sign * (value - target) >= 0);
+  const reached = drill.targets(driven).filter((target) => sign * (value - target) >= 0);
   return reached.length as Stars;
 }

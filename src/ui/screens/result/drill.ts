@@ -25,7 +25,7 @@ export function drillResult(
   const { robotId, level } = result;
   const { measure, targets } = drill!;
   const { unit } = measure;
-  const next = [...targets(robotId)][stars];
+  const next = [...targets(result)][stars];
   const verdict = bestRun && compareRuns(value, bestRun, measure);
 
   return {

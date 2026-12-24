@@ -1,10 +1,11 @@
 /**
  * What earns the stars of a drill. `npm run measure` lets the automatic driver play every drill with
- * every robot, once aiming exactly and once like a learner, and writes down what each run gave.
+ * every robot at every robot speed, once aiming exactly and once like a learner, and writes down what
+ * each run gave. A faster robot has harder targets: whoever only changes the speed earns nothing.
  */
 import type { Pace } from '../control/types';
 import type { Better } from '../progress/types';
-import type { StarTargets } from './drill';
+import type { Driven, StarTargets } from './drill';
 import data from './measured-drills.json' with { type: 'json' };
 
 /** What the runs gave, in the unit of the drill. Null is a run that failed. */
@@ -13,11 +14,9 @@ export interface DrillRuns {
   readonly learner: readonly (number | null)[];
 }
 
-/**
- * Easy starts with this pace, and three stars have to be possible there. Whoever has learned to drive
- * faster gets them sooner, and races the own best run.
- */
-export const STAR_PACE: Pace = 'calm';
+/** The runs of one drill, for every robot and every robot speed. */
+export type Measured = Readonly<Record<string, Readonly<Record<Pace, DrillRuns>>>>;
+
 /** A driver can reach what it reached in so many of its runs. In the others something went wrong. */
 const SHARE = 0.75;
 
@@ -46,5 +45,5 @@ export function targetsFrom(
 
 export const starTargets =
   (drill: keyof typeof data, better: Better, step: number) =>
-  (robotId: string): StarTargets =>
-    targetsFrom((data[drill] as Readonly<Record<string, DrillRuns>>)[robotId]!, better, step);
+  ({ robotId, pace }: Driven): StarTargets =>
+    targetsFrom((data[drill] as Measured)[robotId]![pace], better, step);

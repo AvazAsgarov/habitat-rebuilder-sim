@@ -15,7 +15,8 @@ export const precision: ModeDefinition = {
     measure: { label: 'Smallest room', unit: 'mm', better: 'higher' },
     targets,
     // Less room than for the first star is closer than a student should risk.
-    createJudge: (options) => new PrecisionJudge(options, targets(options.robotId)[0]),
+    createJudge: ({ pace = 'full', ...options }) =>
+      new PrecisionJudge(options, targets({ robotId: options.robotId, pace })[0]),
   },
   createSetup: precisionSetup,
 };

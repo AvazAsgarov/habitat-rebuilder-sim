@@ -1,6 +1,7 @@
 /** What the page says about the number of a drill, during the run and after it. */
 import {
   starsFor,
+  type Driven,
   type DrillStatus,
   type Measure,
   type ModeDefinition,
@@ -15,14 +16,14 @@ type Drill = NonNullable<ModeDefinition['drill']>;
  * The stars this run can still earn. In every drill the number only gets worse while it runs: the
  * time goes on, and the smallest room can only shrink.
  */
-export const starsInReach = (drill: Drill, robotId: string, value: number | null): Stars =>
-  value === null ? 3 : starsFor(drill, robotId, value);
+export const starsInReach = (drill: Drill, driven: Driven, value: number | null): Stars =>
+  value === null ? 3 : starsFor(drill, driven, value);
 
 /** The value that keeps the stars which are still in reach, or an empty text when none is left. */
-export function limitFor(drill: Drill, robotId: string, stars: Stars): string {
+export function limitFor(drill: Drill, driven: Driven, stars: Stars): string {
   const { unit, better } = drill.measure;
   if (stars === 0) return '';
-  const target = drill.targets(robotId)[stars - 1]!;
+  const target = drill.targets(driven)[stars - 1]!;
   return better === 'lower' ? `until ${target} ${unit}` : `from ${target} ${unit}`;
 }
 

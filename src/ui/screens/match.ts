@@ -4,7 +4,7 @@
  */
 import { BUMPER_HINT } from '../../control/bumper-hint';
 import type { ModeDefinition, Moment, SessionStatus } from '../../modes/types';
-import type { BestRun } from '../../progress';
+import { paceOf, type BestRun } from '../../progress';
 import type { CameraMode, Settings } from '../../progress/types';
 import type { Edges } from '../../render/types';
 import type { RobotDefinition } from '../../robots/types';
@@ -172,7 +172,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       drillBoard.element.hidden = !isDrill();
       soloBoard.start(mode);
       duelBoard.start(mode);
-      if (isDrill()) drillBoard.start(mode, robot.id);
+      if (isDrill()) drillBoard.start(mode, { robotId: robot.id, pace: paceOf(settings) });
       // The steps of a drill already say what is in the hand and what lies where.
       counters.hidden = isDrill();
       news.start(isDuel());

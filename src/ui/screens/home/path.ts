@@ -2,7 +2,7 @@
  * The learning path as a map: a strip of tape winds over the mat from tree to tree. Every skill is
  * a tree that grows with it, and the chosen robot stands where the player is.
  */
-import type { Step } from '../../../progress';
+import { paceOf, type Step } from '../../../progress';
 import type { Settings } from '../../../progress/types';
 import { placeOf, seams, wayBetween } from '../../logic/path-map';
 import { bestOf, goalOf, settingsFor } from '../../logic/path-words';
@@ -39,13 +39,14 @@ export function createPathPage(
 
   function showCard(step: Step): void {
     const { skill, isDone, modeId } = step;
+    const { robot, runs, settings } = state!;
     const mode = modes.find(({ id }) => id === modeId)!;
     reason.replaceChildren(el('h2', {}, skill.title), el('p', {}, skill.why));
     goal.className = isDone ? 'path-goal is-done' : 'path-goal';
     goal.replaceChildren(
       el('strong', {}, isDone ? 'Done' : mode.title),
-      el('p', {}, goalOf(step, mode, state!.robot.id)),
-      el('p', {}, bestOf(mode, state!.runs, state!.robot.id)),
+      el('p', {}, goalOf(step, mode, { robotId: robot.id, pace: paceOf(settings) })),
+      el('p', {}, bestOf(mode, runs, robot.id)),
     );
   }
 

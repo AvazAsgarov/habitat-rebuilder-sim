@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { MODES, type ModeDefinition } from '../../modes';
+import { MODES, type Driven, type ModeDefinition } from '../../modes';
+import { PACES } from '../../progress';
 import { EDITION } from '../../replay';
 import { ROBOTS } from '../../robots';
 import {
@@ -13,6 +14,7 @@ import {
   targetText,
 } from './drill';
 
+const ANY: Driven = { robotId: 'any', pace: 'calm' };
 const TIME = { label: 'Time', unit: 's', better: 'lower' } as const;
 const ROOM = { label: 'Smallest room', unit: 'mm', better: 'higher' } as const;
 const createJudge = () => {
@@ -24,28 +26,33 @@ const room = { measure: ROOM, targets: () => [23, 27, 31] as const, createJudge 
 describe('the stars during a run', () => {
   test('are all in reach at first, and go out one by one', () => {
     const left = (drill: typeof race | typeof room, values: (number | null)[]) =>
-      values.map((value) => starsInReach(drill, 'any', value));
+      values.map((value) => starsInReach(drill, ANY, value));
     expect(left(race, [null, 0, 9.7, 9.71, 10.51, 11.31])).toEqual([3, 3, 3, 2, 1, 0]);
     expect(left(room, [null, 40, 31, 30.9, 26, 22])).toEqual([3, 3, 3, 2, 1, 0]);
   });
 
   test('come with the value that keeps them', () => {
-    expect([3, 2, 1, 0].map((stars) => limitFor(race, 'any', stars as 0 | 1 | 2 | 3))).toEqual([
+    expect([3, 2, 1, 0].map((stars) => limitFor(race, ANY, stars as 0 | 1 | 2 | 3))).toEqual([
       'until 9.7 s',
       'until 10.5 s',
       'until 11.3 s',
       '',
     ]);
-    expect(limitFor(room, 'any', 2)).toBe('from 27 mm');
+    expect(limitFor(room, ANY, 2)).toBe('from 27 mm');
   });
 
   const drills = MODES.filter(({ drill }) => drill).map((mode) => [mode.title, mode] as const);
   test.each<readonly [string, ModeDefinition]>(drills)(
-    'in %s every robot has targets that get harder',
+    'in %s every robot has targets that get harder, at every speed',
     (_, { drill }) => {
       for (const { id } of ROBOTS) {
-        const stars = drill!.targets(id).map((target) => starsInReach(drill!, id, target));
-        expect(stars).toEqual([1, 2, 3]);
+        for (const pace of PACES) {
+          const driven = { robotId: id, pace };
+          const stars = drill!
+            .targets(driven)
+            .map((target) => starsInReach(drill!, driven, target));
+          expect(stars).toEqual([1, 2, 3]);
+        }
       }
     },
   );
