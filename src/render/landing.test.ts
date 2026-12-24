@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { aimOf, findLanding, handPath, mouthRadius, reachOf } from './landing';
 import { ROBOTS } from '../robots/index';
-import {
-  jointPositions,
-  landingPoint,
-  partTransforms,
-  toolPointIn,
-} from '../robots/placing';
+import { jointPositions, landingPoint, partTransforms, toolPointIn } from '../robots/placing';
 import type { PoseName } from '../robots/types';
 import { add, fromHeading, IDENTITY, type Transform, type Vec3 } from '../shared/math';
 import { apply } from '../shared/transform';
