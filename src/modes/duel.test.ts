@@ -89,6 +89,7 @@ async function duel(blue: StartPose, red: StartPose, pieces: readonly PieceStart
     charged: () => events.map(({ team, rule }) => `${team} ${rule}`),
     events,
     robot: (team: 'blue' | 'red') => world.observe().robots.find((r) => r.team === team)!,
+    positions: () => world.observe().pieces.map(({ position }) => position),
     robotsTouch: () =>
       world.observe().contacts.some(({ a, b }) => a.startsWith('robot') && b.startsWith('robot')),
   };
@@ -191,14 +192,18 @@ test('each team pays for its own way over the middle line', async () => {
 test('pieces that blue pushes out of the nursery count for the side they end up on', async () => {
   const [x, z] = toWorld(97, 105);
   const cones = [-0.15, -0.05, 0.05, 0.15].map((side) => standing('cone', x, z + side));
-  const { run, until, charged, robot, moments } = await duel(
+  const { run, until, charged, positions, moments } = await duel(
     at(80, 105, EAST),
     at(129, 129, NORTH),
     cones,
   );
+  // First it drives, then it creeps: the cones are ahead of it, so it can stop before the line.
   const [line] = toWorld(100.5, 0);
-  const front = () => Math.max(...robot('blue').footprint.map(([x]) => x));
-  until(() => front() > line - 0.015, { blue: ['forward', 'slow'] });
+  until(() => positions().every(([x]) => x > line - 0.05), { blue: ['forward', 'slow'] });
+  for (let i = 0; i < 50 && positions().some(([x]) => x < line + 0.002); i++) {
+    run(0.05, { blue: ['forward', 'slow'] });
+    run(0.2);
+  }
   const { status } = run(1);
   expect(charged()).toEqual(['red P-FIELD']);
   expect(status.scores.blue!.total).toBe(0);
