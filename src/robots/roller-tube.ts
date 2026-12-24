@@ -138,14 +138,7 @@ const down = pose(GAP, { 'roller-front': 1, 'roller-back': 1 });
 export const rollerTube: RobotDefinition = {
   id: 'roller-tube',
   name: 'Roller Tube',
-  summary:
-    'A lift that stays level and an open tube. Two soft rollers at its mouth pull pieces in from above.',
-  strengths: ['Fewest keys for one tree', 'A whole tree in one trip'],
-  weaknesses: [
-    'Most motors to buy and to wire',
-    'More moving parts than Class Bot Plus',
-    'Order matters: the cone goes in first',
-  ],
+  summary: 'A lift with a tube. Rollers at its mouth pull pieces in.',
   motors: 4,
   servos: 2,
   capacity: 3,
@@ -217,14 +210,14 @@ export const rollerTube: RobotDefinition = {
     {
       over: 'cone',
       press: ['pickup-cone', 'grip', 'carry'],
-      text: 'Go down over a cone and close: the rollers pull it in',
+      text: 'Go down over a cone and close',
     },
     { over: 'block', press: ['pickup-block', 'carry'], text: 'Press down over a block' },
-    { over: 'block', press: ['pickup-block', 'carry'], text: 'Press down over a second block' },
+    { over: 'block', press: ['pickup-block', 'carry'], text: 'Press down over another block' },
     {
       over: 'container',
       press: ['place-1', 'grip', 'carry'],
-      text: 'Go down, open, and lift the tube off the tree',
+      text: 'Go down, open, lift off',
     },
   ],
 };
