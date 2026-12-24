@@ -65,8 +65,6 @@ function createSide(team: Team) {
     el('div', { class: 'team-work' }, trees.element, penalties),
     score.element,
   );
-  /** A stack cannot change without changing the points, so the trees are looked for only then. */
-  let earned = 0;
   return {
     element,
     name(name: string) {
@@ -74,7 +72,6 @@ function createSide(team: Team) {
       element.setAttribute('aria-label', name);
     },
     reset() {
-      earned = 0;
       score.reset();
       trees.show(NO_TREES);
       setPenalties(0);
@@ -82,8 +79,6 @@ function createSide(team: Team) {
     update(now: TeamScore) {
       score.set(now.total);
       setPenalties(penaltiesOf(now));
-      if (now.earned === earned) return;
-      earned = now.earned;
       trees.show(treesOf(now));
     },
   };
