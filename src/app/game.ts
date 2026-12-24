@@ -10,6 +10,7 @@ import {
   isSaved,
   loadResults,
   loadSettings,
+  paceOf,
   saveResult,
   saveSettings,
   type CameraMode,
@@ -20,11 +21,13 @@ import { createGameView } from '../render';
 import type { Covered, GameView, ViewOptions } from '../render/types';
 import { ROBOTS } from '../robots';
 import { MEASURED } from '../robots/measured';
+import type { Vec3 } from '../shared/math';
 import { createGameUi } from '../ui';
 import type { GameUi, SpeedHelp, UiActions } from '../ui/types';
 import { drawsWithoutCard } from './graphics-card';
 import { HeldKeys } from './keyboard';
 import { followPointer } from './pointer';
+import { LastTree } from './last-tree';
 import type { FromWorker, ToWorker } from './protocol';
 import { SpeedWatch } from './speed-watch';
 
@@ -50,6 +53,9 @@ export class Game implements UiActions {
   /** What the menu hides of the picture. */
   private covered: Covered | undefined;
   private readonly speed = new SpeedWatch();
+  private readonly lastTree = new LastTree();
+  /** The tree beside the result; null for the robot. */
+  private shownTree: Vec3 | null = null;
   private readonly withoutCard: boolean;
 
   constructor(canvas: HTMLCanvasElement, root: HTMLElement, version: string) {
@@ -91,12 +97,12 @@ export class Game implements UiActions {
     this.screen = 'loading';
     this.ui.showLoading();
     this.keys.clear();
-    const { robotId, level, pace, treeValue, botRobot, botSkill } = this.settings;
+    const { robotId, level, treeValue, botRobot, botSkill } = this.settings;
     const options: SessionOptions = {
       modeId,
       robotId,
       level,
-      pace,
+      pace: paceOf(this.settings),
       treeValue,
       team: 'blue',
       seed: crypto.getRandomValues(new Uint32Array(1))[0]!,
@@ -148,7 +154,8 @@ export class Game implements UiActions {
     saveSettings(settings, before);
     this.view.setOptions(this.viewOptions());
     if (settings.robotId !== before.robotId) this.showRobot();
-    if (settings.pace !== before.pace) this.send({ type: 'pace', pace: settings.pace });
+    const pace = paceOf(settings);
+    if (pace !== paceOf(before)) this.send({ type: 'pace', pace });
   }
 
   chooseCamera(camera: CameraMode): void {
@@ -166,6 +173,10 @@ export class Game implements UiActions {
     if (before?.left === covered.left && before.bottom === covered.bottom) return;
     this.covered = covered;
     this.showRobot();
+  }
+
+  coverResult(covered: Covered): void {
+    if (this.screen === 'result') this.view.goRound(this.shownTree, covered);
   }
 
   private goHome(): void {
@@ -202,11 +213,25 @@ export class Game implements UiActions {
     else if (event.repeat) return;
     else if (event.code === PAGE_KEYS.camera) this.nextCamera();
     else if (event.code === PAGE_KEYS.rescue) this.rescue();
+    else if (event.code === PAGE_KEYS.help) this.toggleKeys();
   }
 
-  private speedHelp({ remaining }: SessionStatus): SpeedHelp | null {
+  /** Until the player chooses, the keys stand below the first match and then make room. */
+  private get showsKeys(): boolean {
+    const { keyBar } = this.settings;
+    return keyBar === 'auto' ? this.results.length === 0 : keyBar === 'shown';
+  }
+
+  private toggleKeys(): void {
+    this.changeSettings({ ...this.settings, keyBar: this.showsKeys ? 'hidden' : 'shown' });
+    this.ui.showKeys(this.showsKeys);
+  }
+
+  private speedHelp({ remaining }: SessionStatus, isLate: boolean): SpeedHelp | null {
     const { fps, quality } = this.view.stats();
-    if (this.screen !== 'match' || !this.speed.update(fps, remaining, performance.now()))
+    // A match that runs slower than its clock feels like a slow picture, and the same helps.
+    const rate = isLate ? 0 : fps;
+    if (this.screen !== 'match' || !this.speed.update(rate, remaining, performance.now()))
       return null;
     if (this.withoutCard) return 'no-card';
     return quality === 'fast' ? 'slow-at-lowest' : 'slow';
@@ -234,7 +259,9 @@ export class Game implements UiActions {
       this.view.load(message.setup, message.options.team);
       this.screen = 'match';
       this.ui.showMatch(this.mode, this.settings);
+      this.ui.showKeys(this.showsKeys);
       this.speed.start();
+      this.lastTree.start(message.options.team);
       this.ui.showSpeedHelp(null);
       // The window may have lost its focus while the match was loading.
       if (!document.hasFocus()) this.pause();
@@ -244,8 +271,9 @@ export class Game implements UiActions {
     const { status, scene, events, moments, result } = message.update;
     this.view.push(scene, status, performance.now());
     this.view.celebrate(moments);
-    this.ui.updateMatch(status, this.view.stats(), message.isSlow, this.view.isFree);
-    this.ui.showSpeedHelp(this.speedHelp(status));
+    this.lastTree.watch(moments);
+    this.ui.updateMatch(status, this.view.isFree);
+    this.ui.showSpeedHelp(this.speedHelp(status, message.isSlow));
     if (events.length > 0) this.ui.addEvents(events);
     if (moments.length > 0) this.ui.addMoments(moments);
     // Ended during the countdown: there is nothing to count.
@@ -254,6 +282,7 @@ export class Game implements UiActions {
       const best = bestResult(this.results, result);
       this.results = saveResult(result, new Date(), this.results);
       this.screen = 'result';
+      this.shownTree = this.lastTree.in(result);
       const saved = isSaved(this.results[0]!);
       this.ui.showResult(result, { best, saved, settings: this.settings });
     }

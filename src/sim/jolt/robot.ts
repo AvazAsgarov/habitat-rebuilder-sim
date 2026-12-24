@@ -9,7 +9,7 @@ import { apply, compose, inverse } from '../../shared/transform';
 import type { SimBody } from './body';
 import { LAYER, type Engine } from './engine';
 import { hingeJoint, sliderJoint, wheelJoint, type EngineJoint } from './joints';
-import { guardsOf, partShape, partSurface, wheelShape, type Guard } from './shapes';
+import { partPasses, partShape, partSurface, wheelShape, type Guard } from './shapes';
 
 /**
  * A foam piece would let a robot thousands of times heavier sink through it. Between a robot and the
@@ -57,7 +57,8 @@ export class RobotBodies {
         position: part.at,
         mass: part.mass,
         pressedMass: PIECE_MASS_UNDER_ROBOT,
-        isGuard: guardsOf(part, guards),
+        rolls: definition.joints.some(({ child, max }) => child === part.id && max === Infinity),
+        passes: partPasses(part, guards),
       });
     };
     const addWheel = (wheel: Wheel): SimBody =>

@@ -38,6 +38,9 @@ export interface RobotOptions {
   readonly gripClosed?: boolean;
 }
 
+/** Its driver holds a key. The referee charges a robot that stands still for almost nothing. */
+export const DRIVES: RobotOptions = { drive: { forward: 1 } };
+
 /** Half the length and half the width of the test robot's drivetrain. */
 export const ROBOT_HALF: Vec2 = [0.2, 0.2];
 

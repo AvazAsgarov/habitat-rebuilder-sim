@@ -32,6 +32,11 @@ export interface Part {
   /** Centre of mass from the part's origin; computed from the colliders when missing. */
   readonly centerOfMass?: Vec3;
   readonly colliders: readonly Collider[];
+  /**
+   * Rough shapes around chains, gears, motors and servos, so that nothing passes through them. Their
+   * weight is part of `mass`, but they do not count for the balance of the part.
+   */
+  readonly covers?: readonly Collider[];
 }
 
 export interface Wheel {
@@ -131,7 +136,7 @@ export interface HandControl extends KeyText {
 
 /** The same keys work for every robot; what they are good for differs. */
 export interface RobotKeys {
-  readonly ready: Readonly<Record<ReadyPose, KeyText>>;
+  readonly ready: Readonly<Record<ReadyPose, string>>;
   readonly grip: KeyText;
   /** First the arm (E and Q), then what else the hardest level moves by hand (R and F). */
   readonly hand: readonly [arm: HandControl, other?: HandControl];

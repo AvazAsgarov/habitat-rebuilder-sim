@@ -30,6 +30,8 @@ export interface Pacing {
   readonly turnStop: number;
   /** Turns the motors against a turn that should be over. */
   readonly brakesTurns: boolean;
+  /** Turns a robot on the bumper until it looks across. */
+  readonly squaresUp: boolean;
 }
 
 /**
@@ -46,6 +48,7 @@ export const PACINGS: Record<Pace, Pacing> = {
     driveStop: 0.12,
     turnStop: 0.05,
     brakesTurns: true,
+    squaresUp: true,
   },
   normal: {
     drive: 1,
@@ -55,6 +58,7 @@ export const PACINGS: Record<Pace, Pacing> = {
     driveStop: 0.15,
     turnStop: 0.05,
     brakesTurns: true,
+    squaresUp: true,
   },
   full: {
     drive: 1,
@@ -64,6 +68,7 @@ export const PACINGS: Record<Pace, Pacing> = {
     driveStop: RAMP_SECONDS,
     turnStop: RAMP_SECONDS,
     brakesTurns: false,
+    squaresUp: false,
   },
 };
 

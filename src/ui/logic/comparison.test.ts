@@ -19,7 +19,7 @@ const row = (rows: readonly ComparisonRow[], title: string): ComparisonRow =>
 const best = ({ cells }: ComparisonRow) => cells.map((cell) => cell?.best ?? null);
 
 test('marks the highest value where more is better and the lowest where less is', () => {
-  const { table: rows } = compareRobots(ROBOTS, [
+  const rows = compareRobots(ROBOTS, [
     measured(0, { secondsPerTree: 60, allowedMissMm: 25 }),
     measured(1, { secondsPerTree: 20, allowedMissMm: 5 }),
     measured(2),
@@ -29,7 +29,7 @@ test('marks the highest value where more is better and the lowest where less is'
 });
 
 test('values that look the same share the mark, and no mark appears where all are the same', () => {
-  const { table: rows } = compareRobots(ROBOTS, [
+  const rows = compareRobots(ROBOTS, [
     measured(0, { secondsPerTree: 20.4 }),
     measured(1, { secondsPerTree: 19.8 }),
     measured(2),
@@ -39,7 +39,7 @@ test('values that look the same share the mark, and no mark appears where all ar
 });
 
 test('finds the numbers of a robot in any order and leaves a gap where there are none', () => {
-  const { table: rows } = compareRobots(ROBOTS, [
+  const rows = compareRobots(ROBOTS, [
     measured(2, { keysPerTree: 9 }),
     measured(0, { keysPerTree: 18 }),
   ]);
@@ -49,7 +49,7 @@ test('finds the numbers of a robot in any order and leaves a gap where there are
 });
 
 test('expert and learner share one scale, and a score below zero has no bar', () => {
-  const { table: rows } = compareRobots(ROBOTS, [
+  const rows = compareRobots(ROBOTS, [
     measured(0, {
       expert: { points: 800, trees: 5.04, lowest: 690, highest: 980 },
       learner: { points: -60, trees: 0, lowest: -300, highest: 90.4 },
@@ -71,7 +71,7 @@ test('expert and learner share one scale, and a score below zero has no bar', ()
 });
 
 test('a longer bar is always better, also where less is better', () => {
-  const { table: rows } = compareRobots(ROBOTS, [
+  const rows = compareRobots(ROBOTS, [
     measured(0, { secondsPerTree: 60 }),
     measured(1, { secondsPerTree: 30 }),
     measured(2, { secondsPerTree: 40 }),
@@ -84,21 +84,14 @@ test('a longer bar is always better, also where less is better', () => {
 });
 
 test('matches that all ended the same have no spread to show', () => {
-  const { table: rows } = compareRobots(ROBOTS, [measured(0)]);
+  const rows = compareRobots(ROBOTS, [measured(0)]);
   expect(row(rows, 'Points with an expert').cells[0]!.detail).toBe('3 trees');
 });
 
 test('without any measurement the load and the design still can be compared', () => {
-  const { table, profile } = compareRobots(ROBOTS, []);
+  const table = compareRobots(ROBOTS, []);
   expect(table.map(({ title }) => title)).toEqual(['Pieces in one trip', 'Motors and servos']);
   expect(row(table, 'Pieces in one trip').cells.map((cell) => cell!.text)).toEqual(
     ROBOTS.map((robot) => String(robot.capacity)),
   );
-  expect(profile).toEqual(table);
-});
-
-test('the numbers of one robot are the ones of the table', () => {
-  const { table, profile } = compareRobots(ROBOTS, [measured(0), measured(1), measured(2)]);
-  expect(profile.length).toBeGreaterThan(3);
-  for (const entry of profile) expect(row(table, entry.title)).toEqual(entry);
 });

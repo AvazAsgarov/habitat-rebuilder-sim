@@ -29,7 +29,7 @@ test('with the keyboard alone: choose each robot, play it, and find its keys', a
     await expect(pause.getByText(key)).toBeVisible();
     // For a quarter of a second the menu ignores Enter: it may still be held from driving.
     await page.waitForTimeout(300);
-    await tabTo(page, 'Leave Not saved');
+    await tabTo(page, 'Leave');
     await page.keyboard.press('Enter');
     // The home screen ignores a held Enter for just as long.
     await page.waitForTimeout(300);
@@ -63,7 +63,12 @@ test('a drag turns the picture and keeps the robot; plate and arrow keys change 
   await page.getByRole('button', { name: 'Robot', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Roller Tube' })).toBeVisible();
   await expect(page.getByText('Go down over a cone and close')).toBeVisible();
+  // The arrows change the robot with a page open, and also after it was closed.
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByRole('heading', { name: 'Tree Lifter' })).toBeVisible();
   await page.keyboard.press('Escape');
+  await page.keyboard.press('ArrowRight');
+  await expect(chosen(page, 'Roller Tube')).toBeChecked();
   await page.getByRole('button', { name: 'Compare' }).click();
   for (const { name } of ROBOTS) await expect(page.getByRole('radio', { name })).toBeAttached();
   await expect(page.getByRole('row', { name: /Motors and servos/ })).toBeVisible();

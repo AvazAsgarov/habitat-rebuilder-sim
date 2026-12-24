@@ -1,10 +1,9 @@
 /** The title screen: what to play, with how much help, and one button that starts it. */
 import type { AssistLevel } from '../../../control/types';
-import { bestResult } from '../../../progress';
-import { PACE_OF_LEVEL } from '../../../progress/choices';
+import { bestResult, paceOf } from '../../../progress';
 import type { Settings } from '../../../progress/types';
 import { formatPoints } from '../../logic/format';
-import { LEVEL_NAMES } from '../../logic/names';
+import { LEVEL_NAMES, PACE_NAMES } from '../../logic/names';
 import { recordAgainst } from '../../logic/record';
 import { choice } from '../../parts/choice';
 import { el } from '../../parts/dom';
@@ -52,11 +51,12 @@ export function createFront(
       { value: 'medium', label: LEVEL_NAMES.medium, note: 'Shows where to grip.' },
       { value: 'hard', label: LEVEL_NAMES.hard, note: 'You move the arm yourself.' },
     ],
-    onChoose: (chosen) => actions.change({ level: chosen, pace: PACE_OF_LEVEL[chosen] }),
+    onChoose: (chosen) => actions.change({ level: chosen }),
   });
   const start = mainButton('Start');
   start.addEventListener('click', () => actions.start());
   const best = el('p', { class: 'best' });
+  const speed = el('p', { class: 'speed' });
 
   return {
     element: el(
@@ -67,9 +67,9 @@ export function createFront(
         'div',
         { class: 'choices' },
         modeChoice,
-        el('div', { class: 'conditions' }, opponent.element, level.element),
+        el('div', { class: 'conditions in-rows' }, opponent.element, level.element),
       ),
-      el('div', { class: 'go' }, best, start),
+      el('div', { class: 'go' }, best, speed, start),
       el('nav', { class: 'pages-nav', 'aria-label': 'More' }, ...pages, createFullScreenButton()),
       el('footer', {}, 'Unofficial. Not affiliated with GENIUS Olympiad.'),
       fieldEdge(),
@@ -79,6 +79,7 @@ export function createFront(
       opponent.element.hidden = !mode.opponent;
       opponent.show(settings);
       level.set(settings.level);
+      speed.textContent = `${PACE_NAMES[paceOf(settings)]} speed`;
       if (mode.opponent) {
         const { played, won } = recordAgainst(results, settings.botSkill);
         best.textContent = played === 0 ? '' : `Won ${won} of ${played}`;

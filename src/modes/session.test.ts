@@ -3,7 +3,7 @@ import type { BotOptions, BotOrder } from '../control/bot/types';
 import type { Action } from '../control/types';
 import { FakeWorld } from '../rules/testing/fake-world';
 import { rulesOf } from '../rules/testing/play';
-import { scene, type Scene } from '../rules/testing/scene';
+import { DRIVES, scene, type Scene } from '../rules/testing/scene';
 import { IDLE } from '../sim';
 import type { WorldSetup, WorldState } from '../sim/types';
 import {
@@ -26,7 +26,7 @@ const OPTIONS: SessionOptions = {
 const RIVAL = { robotId: 'tree-lifter', skill: 'regular' } as const;
 const COUNTDOWN = 3 * 120;
 
-const atHome = () => scene().robot('blue', 12, 129);
+const atHome = () => scene().robot('blue', 12, 129, DRIVES);
 const withTree = () => atHome().tree([1, 2, 3], 'blue', 0);
 
 async function start(
@@ -60,6 +60,15 @@ test('the player chooses the pace, also in the middle of a match', async () => {
   run(0.25);
   expect(calm).toBeLessThan(0.3);
   expect(turn()).toBeGreaterThanOrEqual(0.5);
+});
+
+test('the result keeps the fastest pace, so going slower at the end hides nothing', async () => {
+  const { session, run } = await start({ modeId: 'free-practice', pace: 'calm' });
+  session.setPace('normal');
+  run(0.1);
+  session.setPace('calm');
+  session.finish();
+  expect(run(4).result!.pace).toBe('normal');
 });
 
 test('the player hears about the bumper, but only while the robot drives and stands on it', async () => {
@@ -190,7 +199,7 @@ describe('the match clock', () => {
 
 describe('penalties', () => {
   /** Drives over the middle line one second into the match and stays there. */
-  const crossing = (time: number) => (time < 1 ? atHome() : scene().robot('blue', 72, 50));
+  const crossing = (time: number) => (time < 1 ? atHome() : scene().robot('blue', 72, 50, DRIVES));
 
   test('are handed over once and stay in the score and the log', async () => {
     const { session, run } = await start({}, crossing);
@@ -210,11 +219,9 @@ describe('penalties', () => {
   test('show up in the score at the same moment', async () => {
     const { run } = await start({}, crossing);
     run(3.9);
-    for (let update = run(1 / 120); ; update = run(1 / 120)) {
-      if (update.events.length === 0) continue;
-      expect(update.status.scores.blue!.total).toBe(-50);
-      break;
-    }
+    const updates = Array.from({ length: 30 }, () => run(1 / 120));
+    const first = updates.find(({ events }) => events.length > 0)!;
+    expect(first.status.scores.blue!.total).toBe(-50);
   });
 
   test('for play stop at 0:00', async () => {
@@ -229,7 +236,7 @@ describe('penalties', () => {
   });
 
   test('a rescue costs one P-TOUCH', async () => {
-    const { session, run } = await start({}, () => scene().robot('blue', 30, 76));
+    const { session, run } = await start({}, () => scene().robot('blue', 30, 76, DRIVES));
     session.rescue();
     expect(run(3.5).status.robot.rescueIn).toBeNull();
     session.rescue();
@@ -255,7 +262,7 @@ describe('input and display', () => {
 
   test('the display shows what is carried and what lies loose', async () => {
     const { run } = await start({}, () =>
-      scene().robot('blue', 30, 40).cone(1).inClaw('blue', 30, 28).block(2).onMat(10, 50),
+      scene().robot('blue', 30, 40, DRIVES).cone(1).inClaw('blue', 30, 28).block(2).onMat(10, 50),
     );
     const { status } = run(4);
     expect(status.robot).toMatchObject({ team: 'blue', carrying: 1, loose: 1, speed: 0 });
@@ -290,7 +297,7 @@ describe('input and display', () => {
 
 describe('a match against a bot', () => {
   const AGAINST: Partial<SessionOptions> = { modeId: 'bot-match', opponent: RIVAL };
-  const bothHome = () => atHome().robot('red', 129, 129);
+  const bothHome = () => atHome().robot('red', 129, 129, DRIVES);
 
   /** Remembers what it was shown and gives the orders of a script. */
   const scripted = (script: (time: number) => Partial<BotOrder> = () => ({})) => {
@@ -342,7 +349,7 @@ describe('a match against a bot', () => {
   );
 
   test('the bot can ask for a rescue, which costs its own team', async () => {
-    const away = () => atHome().robot('red', 110, 76);
+    const away = () => atHome().robot('red', 110, 76, DRIVES);
     const { makeBot } = scripted((time) => ({ rescue: time === 1 }));
     const { run, session } = await start(AGAINST, away, makeBot);
     const { events, moments, status } = run(5);
@@ -394,7 +401,7 @@ describe('moments', () => {
   });
 
   test('the last 30 seconds begin once, and only with a clock', async () => {
-    const { run } = await start({ team: 'red' }, () => scene().robot('red', 129, 129));
+    const { run } = await start({ team: 'red' }, () => scene().robot('red', 129, 129, DRIVES));
     expect(run(3 + 149.9).moments).toEqual([]);
     expect(run(0.2).moments).toEqual([
       { kind: 'last-seconds', team: 'red', points: 0, rule: null, at: null, time: 150 },

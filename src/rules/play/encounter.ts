@@ -105,6 +105,15 @@ function doesItself(encounter: Encounter, team: Team, from: number, to: number):
   return more >= 0;
 }
 
+/**
+ * The other robot is to blame and drives on. In doubt it brings this one wherever the two go now,
+ * even if this one's driver happens to press the same way.
+ */
+export const isShoved = (encounter: Encounter, team: Team): boolean =>
+  isTouched(encounter) &&
+  encounter.parties[otherTeam(team)].guiltySince !== null &&
+  drives(encounter, otherTeam(team));
+
 /** Shows the encounter the next state, before any rule asks about it. */
 export function follow(encounter: Encounter, view: StateView): void {
   const { state } = view;

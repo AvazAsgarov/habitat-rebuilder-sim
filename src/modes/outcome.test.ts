@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { scene, type Scene } from '../rules/testing/scene';
+import { DRIVES, scene, type Scene } from '../rules/testing/scene';
 import type { TreeValue } from '../spec/rules';
 import { outcomeOf, type Outcome } from './index';
 import { makeResult } from './result';
@@ -16,7 +16,7 @@ const OPTIONS: SessionOptions = {
   opponent: { robotId: 'tree-lifter', skill: 'rookie' },
 };
 
-const start = () => scene().robot('blue', 12, 129).robot('red', 129, 129);
+const start = () => scene().robot('blue', 12, 129, DRIVES).robot('red', 129, 129, DRIVES);
 
 /** The outcome of a match that ends like this, after a second in which the robots stood as given. */
 function outcome(end: Scene, during = end, change: Partial<SessionOptions> = {}): Outcome | null {
@@ -24,7 +24,7 @@ function outcome(end: Scene, during = end, change: Partial<SessionOptions> = {})
   const board = new Scoreboard(start().state(), options.treeValue);
   for (let tick = 1; tick <= 120; tick++) board.watch({ ...during.state(tick / 120), tick });
   board.settle(end.state(1), 1, true);
-  return outcomeOf(makeResult(options, 1, board));
+  return outcomeOf(makeResult({ ...options, pace: 'full' }, 1, board));
 }
 
 /** The gaps of a match added up again, seen from blue. */
@@ -71,7 +71,7 @@ test('loose pieces lost it, although the own side has more blocks', () => {
 });
 
 test('a penalty during play counts for the team that got it', () => {
-  const across = scene().robot('blue', 12, 129).robot('red', 60, 50);
+  const across = scene().robot('blue', 12, 129, DRIVES).robot('red', 60, 50, DRIVES);
   const { winner, reasons } = outcome(start(), across)!;
   expect(winner).toBe('blue');
   expect(reasons).toMatchObject([{ cause: 'P-CROSS', points: { blue: 0, red: -50 }, gap: 50 }]);
@@ -97,7 +97,7 @@ describe('what decided it', () => {
 
   test('penalties of different kinds count together', () => {
     const end = trees(1, 0).block(90).onMat(130, 50).block(91).onMat(120, 50);
-    const across = scene().robot('blue', 12, 129).robot('red', 60, 50);
+    const across = scene().robot('blue', 12, 129, DRIVES).robot('red', 60, 50, DRIVES);
     const { margin, decidedBy } = outcome(end, across)!;
     expect(margin).toBe(290);
     expect(decidedBy).toEqual([

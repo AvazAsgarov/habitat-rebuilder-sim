@@ -8,13 +8,12 @@ import {
   loadResults,
   loadSettings,
   markKnown,
+  paceOf,
   saveResult,
   saveSettings,
   type FinishedMatch,
   type SavedResult,
 } from './index';
-import type { AssistLevel } from '../control/types';
-import { PACE_OF_LEVEL } from './choices';
 
 class FakeStorage {
   readonly items = new Map<string, string>();
@@ -80,12 +79,18 @@ describe('settings', () => {
     });
   });
 
-  test('settings from before there were paces start with the pace of their level', () => {
-    for (const [level, pace] of Object.entries(PACE_OF_LEVEL)) {
-      storage.items.clear();
-      saveSettings({ ...DEFAULT_SETTINGS, level: level as AssistLevel });
-      editStored((stored) => delete (stored.data as Record<string, unknown>).pace);
-      expect(loadSettings()).toMatchObject({ level, pace });
+  test('the speed follows the level until the player chooses one, also with old settings', () => {
+    saveSettings({ ...DEFAULT_SETTINGS, level: 'hard' });
+    editStored((stored) => delete (stored.data as Record<string, unknown>).pace);
+    const old = loadSettings();
+    expect(paceOf(old)).toBe('normal');
+    expect(paceOf({ ...old, level: 'easy' })).toBe('calm');
+
+    saveSettings({ ...old, pace: 'full' }, old);
+    for (const level of ['easy', 'medium', 'hard'] as const) {
+      const before = loadSettings();
+      saveSettings({ ...before, level }, before);
+      expect(paceOf(loadSettings())).toBe('full');
     }
   });
 
@@ -134,6 +139,16 @@ describe('a hint is shown until the player has used it', () => {
 });
 
 describe('results', () => {
+  test('remember the speed, and those from before there was one are kept', () => {
+    saveResult(match(100, { pace: 'full' }));
+    expect(loadResults()[0]!.pace).toBe('full');
+    saveResult(match(200));
+    expect(loadResults().map(({ total, pace }) => [total, pace])).toEqual([
+      [200, undefined],
+      [100, 'full'],
+    ]);
+  });
+
   test('a finished match is kept, newest first', () => {
     saveResult(match(100), new Date('2027-01-02T10:00:00Z'));
     const list = saveResult(match(200), new Date('2027-01-03T10:00:00Z'));

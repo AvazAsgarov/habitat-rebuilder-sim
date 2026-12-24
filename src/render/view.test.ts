@@ -129,6 +129,15 @@ describe('the view', () => {
     expect(run(0.01)).toEqual([]);
   });
 
+  it('marks nobody any more when the match is over, until the next one', () => {
+    view.goRound(null, { left: 0.4, bottom: 0 });
+    run(0.2);
+    expect(asked.painter!.marks).toHaveLength(0);
+    start();
+    run(0.2);
+    expect(asked.painter!.marks).toHaveLength(1);
+  });
+
   it('celebrates nothing in the menu', () => {
     view.showIdle(robots[0]);
     view.celebrate(news);

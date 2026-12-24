@@ -116,19 +116,19 @@ test('a tree that falls has words, but not one that only trembles', async ({ pag
   await expect(news(page)).toHaveText('\u2212140YouYour tree fell');
 });
 
-test('a slow computer is named, calmly', async ({ page }) => {
+test('a slow computer brings one line, and never two', async ({ page }) => {
   const say = await play(page);
-  const line = page.getByText('Slow computer');
-  await expect(line).toBeHidden();
+  const lines = page.getByText(/slow(er)?\b/i).filter({ visible: true });
   await say({ isSlow: true });
-  await expect(line).toBeVisible();
-  await say({ isSlow: false });
-  await expect(line).toBeHidden();
+  const help = page.getByText(/^Slow\? Close other tabs/);
+  await expect(help).toBeVisible({ timeout: 30_000 });
+  // The other one is the name of the Shift key.
+  await expect(lines).toHaveText([/^Slow$/, /^Slow\?/]);
 });
 
 test('who does not get over the bumper reads how to cross it', async ({ page }) => {
   const say = await play(page);
-  const line = page.getByText('Cross straight. Do not turn on the bumper.');
+  const line = page.getByText('Turn to face across the bumper. Then drive.');
   const robot: SessionStatus['robot'] = {
     ...{ team: 'blue', speed: 0, current: 0, toolPoint: [-1, 0.2, 0.1], gripClosed: false },
     ...{ carrying: 0, loose: 0, rescueIn: null, isStuckOnBumper: true },
@@ -143,8 +143,8 @@ test('who does not get over the bumper reads how to cross it', async ({ page }) 
 async function finish(page: Page, own: Counts, bot: Counts, seconds = 180): Promise<Locator> {
   const say = await play(page);
   const result: MatchResult = {
-    ...{ modeId: 'bot-match', robotId, level: 'easy', team: 'blue', seed: 1, treeValue: 140 },
-    ...{ seconds, ...side('blue', own) },
+    ...{ modeId: 'bot-match', robotId, level: 'easy', pace: 'calm', team: 'blue' },
+    ...{ seed: 1, treeValue: 140, seconds, ...side('blue', own) },
     opponent: { robotId, skill: 'regular', team: 'red', ...side('red', bot) },
   };
   await say({ result });
@@ -163,7 +163,7 @@ test('after a defeat the result names the cause and the next tree', async ({ pag
   await expect(end.locator('.final-blue')).not.toContainText('Winner');
   await expect(decided(end)).toHaveText(['Finished trees: you 1, the bot 5.']);
   await expect(end.locator('.next-step')).toHaveText(
-    `Try for 2 treesYou finished 1 tree. A careful driver gets ${Math.floor(learner.trees)} with this robot.`,
+    `Try for 2 treesYou finished 1 tree. A careful driver gets ${Math.floor(learner.trees)} at full speed.`,
   );
   await expect(end.getByRole('button', { name: 'Play again' })).toHaveAccessibleDescription(
     /^The bot wins by 580 You 120 .*Regular bot 700/,
@@ -184,6 +184,8 @@ test('a win with many hits is no clean win', async ({ page }) => {
   ]);
   await expect(end.getByRole('heading', { name: 'Do not hit the other robot' })).toBeVisible();
 
+  await expect(end.getByRole('table')).toBeHidden();
+  await end.getByRole('button', { name: 'All points' }).click();
   const row = end.getByRole('row', { name: /^Hitting the opponent/ });
   await expect(row.getByRole('cell')).toHaveText([/^4 .*\u2212400$/, /^2 .*\u2212200$/]);
   await expect(end.getByRole('columnheader')).toHaveText(['You', 'Bot']);
@@ -196,7 +198,7 @@ test('a match that was stopped has no winner and does not count', async ({ page 
   await expect(title(end)).toHaveText('Stopped after 0:13');
   await expect(end).not.toContainText(/win(s|ner\b)? by|New best|What decided it/);
   await expect(end.locator('.winner')).toHaveCount(0);
-  await expect(end.getByRole('button')).toHaveText(['Play again', 'Home']);
+  await expect(end.getByRole('button')).toHaveText(['Play again', 'All points', 'Home']);
   await end.getByRole('button', { name: 'Home' }).click();
   await expect(page.getByText(/^Won \d/)).toHaveCount(0);
 });

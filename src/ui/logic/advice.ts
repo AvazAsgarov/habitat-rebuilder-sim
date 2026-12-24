@@ -33,8 +33,8 @@ export function adviceFor(match: OwnMatch): Advice {
   const { costliest } = match.bill;
   const more = morePoints(match);
   if (costliest && (!more || -costliest.sum >= match.treeValue)) {
-    const { id, tip } = costliest.rule;
-    return { title: ORDERS[id as PenaltyId], text: `This cost you ${-costliest.sum}. ${tip}` };
+    const { rule, sum, tip } = costliest;
+    return { title: ORDERS[rule.id as PenaltyId], text: `This cost you ${-sum}. ${tip}` };
   }
   if (more) return more;
   const done = `You finished ${formatCount(match.trees, 'tree')}.`;
@@ -62,7 +62,7 @@ function morePoints({ bill, trees, treeValue, measured }: OwnMatch): Advice | nu
   ] as const) {
     const goal = Math.floor(average);
     if (trees < goal) {
-      return { title, text: `${done} A ${driver} driver gets ${goal} with this robot.` };
+      return { title, text: `${done} A ${driver} driver gets ${goal} at full speed.` };
     }
   }
   return null;

@@ -9,6 +9,10 @@ import type { Layer } from './engine';
 /** One material, or a choice by the touched sub-shape (its engine number) and contact height. */
 export type Surface = Material | ((subShape: number, height: number) => Material);
 
+/** The layers that a sub-shape, named by its engine number, does not touch. */
+export type Passes = (subShape: number) => readonly Layer[];
+const NONE: readonly Layer[] = [];
+
 export interface BodySpec {
   readonly ref: BodyRef;
   /** Freed by the engine once the body exists. */
@@ -23,8 +27,10 @@ export interface BodySpec {
   readonly maxSpeed?: number;
   /** A foam piece that this body presses against the floor counts as if it weighed this much, kg. */
   readonly pressedMass?: number;
-  /** Sub-shapes that only walls and other robots can touch. */
-  readonly isGuard?: (subShape: number) => boolean;
+  /** A roller that pulls pieces in: it turns on and on. */
+  readonly rolls?: boolean;
+  /** What a sub-shape passes through. Without it: nothing. */
+  readonly passes?: Passes;
 }
 
 export const readVector = (v: Jolt.Vec3 | Jolt.RVec3): Vec3 => [v.GetX(), v.GetY(), v.GetZ()];
@@ -38,7 +44,8 @@ export class SimBody {
   /** In kg; 0 for what never moves. */
   readonly mass: number;
   readonly pressedMass: number | undefined;
-  readonly isGuard: (subShape: number) => boolean;
+  readonly rolls: boolean;
+  readonly passes: Passes;
   /** Speeds at the end of the last step. The engine's own ones already include gravity while the
    * contacts of the next step are handled, which would make a held piece look as if it slid. */
   velocity: Vec3 = [0, 0, 0];
@@ -61,7 +68,8 @@ export class SimBody {
     this.moves = spec.mass !== undefined;
     this.mass = spec.mass ?? 0;
     this.pressedMass = spec.pressedMass;
-    this.isGuard = spec.isGuard ?? (() => false);
+    this.rolls = spec.rolls ?? false;
+    this.passes = spec.passes ?? (() => NONE);
     const bounds = native.GetShape().GetLocalBounds();
     this.reach = Math.max(bounds.mMin.Length(), bounds.mMax.Length());
   }

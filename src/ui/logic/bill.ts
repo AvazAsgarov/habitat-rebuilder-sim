@@ -2,6 +2,7 @@
 import type { RuleEvent, TeamScore } from '../../rules/types';
 import { RULES, type RuleId, type RuleInfo } from '../../spec/rules';
 import { formatInstant } from './format';
+import { tipFor } from './tips';
 
 export interface BillLine {
   readonly rule: RuleInfo;
@@ -9,6 +10,8 @@ export interface BillLine {
   /** Points of one, or null when they differ. */
   readonly each: number | null;
   readonly sum: number;
+  /** What helps against it. Empty for points. */
+  readonly tip: string;
   /** Match times in seconds, in order. */
   readonly times: readonly number[];
 }
@@ -80,6 +83,7 @@ function toLines(events: readonly RuleEvent[]): BillLine[] {
       count: same.length,
       each: same.every((event) => event.points === first.points) ? first.points : null,
       sum: same.reduce((sum, event) => sum + event.points, 0),
+      tip: tipFor(id, same),
       times: same.map((event) => event.time).sort((a, b) => a - b),
     };
   });

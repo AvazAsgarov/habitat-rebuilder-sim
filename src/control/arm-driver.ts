@@ -1,8 +1,10 @@
 import type { HandControl, PoseName, RobotDefinition } from '../robots/types';
 import { clamp, dot, rotate } from '../shared/math';
 import type { RobotCommand, RobotState } from '../sim/types';
+import { degrees } from '../spec/units';
 import { PACINGS, Ramp, RAMP_SECONDS, steady, type Pacing } from './pace';
 import { SpeedKeeper } from './speed-keeper';
+import { squareUp, type SquareUp } from './square-up';
 import { steeringHelp } from './steering-help';
 import type { Action, AssistLevel, Driver, Pace, PlayerInput } from './types';
 
@@ -21,6 +23,8 @@ const TURN_OVER = 0.2;
 
 /** Power that only beats the friction of wheels that slide sideways in a turn (measured). */
 const TURN_FRICTION = 0.054;
+/** Upwards share of the robot's own up direction at 3 degrees of tilt. */
+const LEVEL = Math.cos(degrees(3));
 
 const READY_POSITIONS: Partial<Record<Action, PoseName>> = {
   'pose:pickup-block': 'pickup-block',
@@ -33,6 +37,8 @@ const READY_POSITIONS: Partial<Record<Action, PoseName>> = {
 
 const direction = (held: ReadonlySet<Action>, plus: Action, minus: Action): number =>
   Number(held.has(plus)) - Number(held.has(minus));
+
+const isLevel = ({ rotation }: RobotState): boolean => rotate(rotation, [0, 1, 0])[1] > LEVEL;
 
 const speeds = (keys: HandControl | undefined, speed: number): Record<string, number> =>
   Object.fromEntries((keys?.joints ?? []).map((id) => [id, speed]));
@@ -57,29 +63,48 @@ export class ArmDriver implements Driver {
   ) {
     const topSpeed = robot.driveMotor.freeSpeed * robot.wheels[0]!.radius;
     const halfTrack = Math.abs(robot.wheels[0]!.at[2]);
-    this.driveKeeper = new SpeedKeeper({ topSpeed, friction: 0, gain: 10 });
+    this.driveKeeper = new SpeedKeeper({
+      topSpeed,
+      friction: 0,
+      gain: 10,
+      most: 0.55,
+      patience: 0.7,
+    });
     // Turning answers more strongly to power than driving, so it gets less of it.
     this.turnKeeper = new SpeedKeeper({
       topSpeed: topSpeed / halfTrack,
       friction: TURN_FRICTION,
       gain: 5,
+      most: 1,
+      patience: Infinity,
     });
     this.setPace(pace);
   }
 
   setPace(pace: Pace): void {
     this.pacing = PACINGS[pace];
+    this.stop();
+  }
+
+  /** From standing, as at the start of a match. */
+  private stop(): void {
     const { drive, turn, driveStart, turnStart, driveStop, turnStop } = this.pacing;
     this.forward = new Ramp(drive, driveStart, driveStop);
     this.turn = new Ramp(turn, turnStart, turnStop);
+    this.driveKeeper.forget();
+    this.turnKeeper.forget();
+    this.endsTurn = false;
   }
 
   update({ held, pressed }: PlayerInput, robot: RobotState, dt: number): RobotCommand {
     if (pressed.has('grip')) this.grip = !this.grip;
-    const forward = this.drive(held, robot, dt);
+    // In the hands of the team the wheels turn in the air. Afterwards the robot starts from nothing.
+    const isLifted = robot.rescueIn !== null;
+    if (isLifted) this.stop();
+    const forward = isLifted ? 0 : this.drive(held, robot, dt);
     return {
       forward,
-      turn: this.steer(held, forward, robot, dt),
+      turn: isLifted ? 0 : this.steer(held, forward, robot, dt),
       pose: this.readyPosition(pressed),
       jog: this.jog(held, dt),
       grip: this.grip,
@@ -89,10 +114,11 @@ export class ArmDriver implements Driver {
   private drive(held: ReadonlySet<Action>, robot: RobotState, dt: number): number {
     const slow = held.has('slow');
     const most = slow ? SLOW_DRIVE : this.pacing.drive;
-    const wanted = direction(held, 'forward', 'back') * most;
+    const waits = this.squaresUp(held, robot)?.waits;
+    const wanted = waits ? 0 : direction(held, 'forward', 'back') * most;
     const power = this.forward.towards(wanted, dt, most, slow ? slowStart : undefined);
     const speed = dot(robot.velocity, rotate(robot.rotation, [1, 0, 0]));
-    return this.driveKeeper.power(power, wanted !== 0, speed, dt);
+    return this.driveKeeper.power(power, wanted !== 0, speed, isLevel(robot), dt);
   }
 
   private steer(held: ReadonlySet<Action>, forward: number, robot: RobotState, dt: number): number {
@@ -106,12 +132,20 @@ export class ArmDriver implements Driver {
         : this.turn.towards(wanted, dt);
       // A side that should give more than its motor can slows down both, and that is no lag.
       const shared = Math.max(1, Math.abs(forward) + Math.abs(power));
-      return this.turnKeeper.power(power, true, robot.yawRate * shared, dt);
+      return this.turnKeeper.power(power, true, robot.yawRate * shared, true, dt);
     }
-    this.turnKeeper.power(0, false, robot.yawRate, dt);
+    this.turnKeeper.power(0, false, robot.yawRate, true, dt);
     const rest = this.turn.towards(this.help(held, robot), dt);
     this.endsTurn &&= Math.abs(robot.yawRate) > TURN_OVER;
-    return this.endsTurn ? clamp(-TURN_BRAKE * robot.yawRate, -turn, turn) : rest;
+    if (this.endsTurn) return clamp(-TURN_BRAKE * robot.yawRate, -turn, turn);
+    return this.squaresUp(held, robot)?.turn ?? rest;
+  }
+
+  /** Only while driving, and never against the player. */
+  private squaresUp(held: ReadonlySet<Action>, robot: RobotState): SquareUp | null {
+    const drives = direction(held, 'forward', 'back') !== 0;
+    const steers = held.has('left') || held.has('right');
+    return this.pacing.squaresUp && drives && !steers ? squareUp(robot) : null;
   }
 
   private help(held: ReadonlySet<Action>, { rotation }: RobotState): number {

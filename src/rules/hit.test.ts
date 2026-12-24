@@ -147,19 +147,21 @@ test('a robot that was shoved over the border may turn round on the spot and dri
 });
 
 test('a driver who hammers on the keys while he is shoved over the border pays nothing', async () => {
-  for (const [times, forward] of [
-    [2, 1],
-    [4, 0.5],
-    [8, 1],
+  // Where in its stroke the shove finds the robot must not matter, so the slow one starts twice.
+  for (const [times, forward, stroke] of [
+    [2, 1, 0],
+    [2, 1, 1],
+    [4, 0.5, 0],
+    [8, 1, 0],
   ] as const) {
     let touched = Infinity;
     const charged = await meet({
-      blue: { x: -0.5, z: -0.6, heading: Math.PI },
-      red: { x: -1.1, z: -0.6, heading: 0 },
+      blue: { x: -0.4, z: -0.6, heading: 0 },
+      red: { x: -1, z: -0.6, heading: 0 },
       drive: (time, [blue]) => {
-        if (touched === Infinity && blue!.position[0] > -0.499) touched = time;
+        if (touched === Infinity && blue!.position[0] > -0.399) touched = time;
         if (touched === Infinity) return { blue: IDLE, red: { ...IDLE, forward: 0.08 } };
-        const ahead = Math.floor(time * times * 2) % 2 === 1;
+        const ahead = Math.floor((time - touched) * times * 2 + stroke) % 2 === 1;
         return {
           blue: { ...IDLE, forward: ahead ? forward : -forward },
           red: { ...IDLE, forward: 1 },

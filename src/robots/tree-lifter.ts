@@ -5,7 +5,8 @@ import { DRIVE_MOTOR } from '../spec/kit';
 import { BLOCK } from '../spec/pieces';
 import { degrees } from '../spec/units';
 import { frame, WHEELS } from './chassis';
-import { LIFT, liftAngle, liftJoints, liftParts } from './lift';
+import { cover } from './covers';
+import { LIFT, liftAngle, liftCovers, liftJoints, liftParts } from './lift';
 import type { Collider, Joint, Part, Pose, RobotDefinition } from './types';
 
 /** From the lift to the middle of the claw. The rail stays this far behind the cone's tip. */
@@ -84,8 +85,24 @@ const lowerFinger = (side: Side): Collider[] => [
  * of each other. With one stiff finger for both, a block 3 mm further back was left behind.
  */
 const FINGERS = SIDES.flatMap((side) => [
-  { id: `jaw-${side}`, side, colliders: upperFinger(side) },
-  { id: `jaw-low-${side}`, side, colliders: lowerFinger(side) },
+  {
+    id: `jaw-${side}`,
+    side,
+    colliders: upperFinger(side),
+    // The plate that carries the pads, the toothed rack, and the balance bar.
+    covers: [
+      cover([0, 0.024, outOf(side) * 0.002], [0.021, 0.202, outOf(side) * 0.0085]),
+      cover([-0.026, 0.183, outOf(side) * -0.012], [0.003, 0.213, outOf(side) * 0.041]),
+      cover([-0.016, 0.16, outOf(side) * 0.005], [0.016, 0.185, outOf(side) * 0.023]),
+    ],
+  },
+  {
+    id: `jaw-low-${side}`,
+    side,
+    colliders: lowerFinger(side),
+    // The slider on the rail.
+    covers: [cover([-0.026, 0.183, outOf(side) * 0.0075], [0.001, 0.206, outOf(side) * 0.019])],
+  },
 ]);
 
 export const treeLifter: RobotDefinition = {
@@ -96,7 +113,12 @@ export const treeLifter: RobotDefinition = {
   servos: 2,
   capacity: 3,
   parts: [
-    frame({ towerX: LIFT.pivot[0], towerTop: LIFT.towerTop, mass: 4.95 }),
+    frame({
+      towerX: LIFT.pivot[0],
+      towerTop: LIFT.towerTop,
+      mass: 4.95,
+      covers: liftCovers,
+    }),
     ...liftParts,
     {
       id: 'claw',
@@ -116,13 +138,21 @@ export const treeLifter: RobotDefinition = {
           material: 'aluminium',
         },
       ],
+      // The ends of the rail, and a servo with its gear on each side.
+      covers: [
+        cover([0.008, -0.009, -0.078], [0.025, 0.009, 0.078]),
+        ...SIDES.map((side) =>
+          cover([-0.018, 0.009, outOf(side) * 0.015], [0.03, 0.041, outOf(side) * 0.084]),
+        ),
+      ],
     },
-    ...FINGERS.map(({ id, colliders }): Part => ({
+    ...FINGERS.map(({ id, colliders, covers }): Part => ({
       id,
       role: 'mechanism',
       mass: 0.04,
       at: [CLAW_X, LIFT.mount[1] - LIFT.drop, 0],
       colliders,
+      covers,
     })),
   ],
   wheels: WHEELS,
@@ -167,12 +197,12 @@ export const treeLifter: RobotDefinition = {
   },
   keys: {
     ready: {
-      'pickup-block': { text: 'Down to grip a block or a whole stack', brief: 'Grip lowest block' },
-      'pickup-cone': { text: 'Down to grip a cone', brief: 'Grip cone' },
-      carry: { text: 'Up to carry', brief: 'Carry' },
-      'place-1': { text: 'Set the tree into the container', brief: 'Into container' },
-      'place-2': { text: 'Set what you hold on one block', brief: 'Block on block' },
-      'place-cone': { text: 'Set a cone on one block', brief: 'Cone on block' },
+      'pickup-block': 'Down to grip a block or a whole stack',
+      'pickup-cone': 'Down to grip a cone',
+      carry: 'Up to carry',
+      'place-1': 'Set the tree into the container',
+      'place-2': 'Set what you hold on one block',
+      'place-cone': 'Set a cone on one block',
     },
     grip: { text: 'Grip or let go', brief: 'Grip / let go' },
     hand: [{ joints: ['lift'], text: 'Lift up, lift down', brief: 'Lift up / down' }],
