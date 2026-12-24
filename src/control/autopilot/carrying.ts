@@ -31,7 +31,7 @@ export function* collect(
     yield* player.hold();
     const take = takes[load.length]!;
     yield* setGrip(player, closed[load.length]!);
-    const piece = yield* fetch(player, take, missed);
+    const piece = yield* fetch(player, take, load.length, missed);
     const wanted = piece === null ? load : [...load, piece];
     const kept = yield* keepLoad(player, wanted);
     if (kept.length > load.length) {
@@ -55,10 +55,11 @@ export function* collect(
 export function* fetch(
   player: Player,
   { kind, press }: Take,
+  holding = 0,
   avoid: ReadonlySet<number> = new Set(),
 ): Keys<number | null> {
   const pose = firstPose(press);
-  const choice = wayToPiece(player, kind, pose, avoid);
+  const choice = wayToPiece(player, { kind, pose, holding, avoid });
   if (!choice) {
     yield* player.wait(LOOK_AGAIN);
     return null;
