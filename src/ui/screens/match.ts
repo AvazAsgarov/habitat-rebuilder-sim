@@ -194,7 +194,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       keyList.replaceChildren(...matchKeys(robot, settings.level, mode));
       // The keys hide by themselves after the first match, and most drills come later.
       keyHint.replaceChildren(
-        ...(isDrill() ? [hintFor('Again', pageKey('again'))] : []),
+        ...(isDrill() ? [hintFor('Again', pageKey('back'))] : []),
         hintFor('Keys', pageKey('help')),
       );
     },
