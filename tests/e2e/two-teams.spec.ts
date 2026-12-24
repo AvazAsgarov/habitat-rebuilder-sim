@@ -116,14 +116,14 @@ test('a tree that falls has words, but not one that only trembles', async ({ pag
   await expect(news(page)).toHaveText('\u2212140YouYour tree fell');
 });
 
-test('a slow computer is named, calmly', async ({ page }) => {
+test('a slow computer brings one line, and never two', async ({ page }) => {
   const say = await play(page);
-  const line = page.getByText('Slow computer');
-  await expect(line).toBeHidden();
+  const lines = page.getByText(/slow(er)?\b/i).filter({ visible: true });
   await say({ isSlow: true });
-  await expect(line).toBeVisible();
-  await say({ isSlow: false });
-  await expect(line).toBeHidden();
+  const help = page.getByText(/^Slow\? Close other tabs/);
+  await expect(help).toBeVisible({ timeout: 30_000 });
+  // The other one is the name of the Shift key.
+  await expect(lines).toHaveText([/^Slow$/, /^Slow\?/]);
 });
 
 test('who does not get over the bumper reads how to cross it', async ({ page }) => {
@@ -184,6 +184,8 @@ test('a win with many hits is no clean win', async ({ page }) => {
   ]);
   await expect(end.getByRole('heading', { name: 'Do not hit the other robot' })).toBeVisible();
 
+  await expect(end.getByRole('table')).toBeHidden();
+  await end.getByRole('button', { name: 'All points' }).click();
   const row = end.getByRole('row', { name: /^Hitting the opponent/ });
   await expect(row.getByRole('cell')).toHaveText([/^4 .*\u2212400$/, /^2 .*\u2212200$/]);
   await expect(end.getByRole('columnheader')).toHaveText(['You', 'Bot']);

@@ -212,6 +212,15 @@ test('whoever shows or hides the keys finds them like that in every later match'
   expect(ui.showKeys!.mock.lastCall).toEqual([true]);
 });
 
+test('beside the result the camera goes round, but not beside another page', () => {
+  const covered = { left: 0.4, bottom: 0 };
+  actions.coverResult(covered);
+  expect(view.goRound).not.toHaveBeenCalled();
+  finishMatch(120);
+  actions.coverResult(covered);
+  expect(view.goRound!.mock.lastCall).toEqual([null, covered]);
+});
+
 test('leaving the full screen pauses the match, entering it does not', () => {
   startMatch();
   const change = (element: object | null): void => {

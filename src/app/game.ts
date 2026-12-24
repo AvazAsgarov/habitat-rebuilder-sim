@@ -20,11 +20,13 @@ import { createGameView } from '../render';
 import type { Covered, GameView, ViewOptions } from '../render/types';
 import { ROBOTS } from '../robots';
 import { MEASURED } from '../robots/measured';
+import type { Vec3 } from '../shared/math';
 import { createGameUi } from '../ui';
 import type { GameUi, SpeedHelp, UiActions } from '../ui/types';
 import { drawsWithoutCard } from './graphics-card';
 import { HeldKeys } from './keyboard';
 import { followPointer } from './pointer';
+import { LastTree } from './last-tree';
 import type { FromWorker, ToWorker } from './protocol';
 import { SpeedWatch } from './speed-watch';
 
@@ -50,6 +52,9 @@ export class Game implements UiActions {
   /** What the menu hides of the picture. */
   private covered: Covered | undefined;
   private readonly speed = new SpeedWatch();
+  private readonly lastTree = new LastTree();
+  /** The tree beside the result; null for the robot. */
+  private shownTree: Vec3 | null = null;
   private readonly withoutCard: boolean;
 
   constructor(canvas: HTMLCanvasElement, root: HTMLElement, version: string) {
@@ -168,6 +173,10 @@ export class Game implements UiActions {
     this.showRobot();
   }
 
+  coverResult(covered: Covered): void {
+    if (this.screen === 'result') this.view.goRound(this.shownTree, covered);
+  }
+
   private goHome(): void {
     this.screen = 'home';
     this.ui.showHome(this.settings, this.results);
@@ -250,6 +259,7 @@ export class Game implements UiActions {
       this.ui.showMatch(this.mode, this.settings);
       this.ui.showKeys(this.showsKeys);
       this.speed.start();
+      this.lastTree.start(message.options.team);
       this.ui.showSpeedHelp(null);
       // The window may have lost its focus while the match was loading.
       if (!document.hasFocus()) this.pause();
@@ -259,6 +269,7 @@ export class Game implements UiActions {
     const { status, scene, events, moments, result } = message.update;
     this.view.push(scene, status, performance.now());
     this.view.celebrate(moments);
+    this.lastTree.watch(moments);
     this.ui.updateMatch(status, this.view.stats(), this.view.isFree);
     this.ui.showSpeedHelp(this.speedHelp(status, message.isSlow));
     if (events.length > 0) this.ui.addEvents(events);
@@ -269,6 +280,7 @@ export class Game implements UiActions {
       const best = bestResult(this.results, result);
       this.results = saveResult(result, new Date(), this.results);
       this.screen = 'result';
+      this.shownTree = this.lastTree.in(result);
       const saved = isSaved(this.results[0]!);
       this.ui.showResult(result, { best, saved, settings: this.settings });
     }

@@ -1,5 +1,6 @@
 import type { CameraMode, PieceLook, Quality } from '../progress/types';
 import type { Moment, SessionStatus } from '../modes/types';
+import type { Vec3 } from '../shared/math';
 import type { SceneFrame, WorldSetup } from '../sim/types';
 import type { Team } from '../spec/field';
 
@@ -50,6 +51,11 @@ export interface GameView {
    * it goes on. After `load` nothing is paused.
    */
   pause(paused: boolean): void;
+  /**
+   * After a match: the camera goes slowly round this tree, or round the player's robot, beside what
+   * the result hides of the picture. Call it again when that changes. The next `load` ends it.
+   */
+  goRound(tree: Vec3 | null, covered: Covered): void;
   /**
    * The scene behind the menu. The robot turns slowly and shows what it can do. Call it again for
    * another robot, which takes no time once the menu has been open for a few seconds, or for

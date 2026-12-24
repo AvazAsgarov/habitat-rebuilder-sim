@@ -30,6 +30,8 @@ export interface UiActions {
   clearResults(): void;
   /** The home screen hides another part of the picture than before. */
   cover(covered: Covered): void;
+  /** The result hides this part of the picture. The camera shows the last tree beside it. */
+  coverResult(covered: Covered): void;
 }
 
 /** What the result screen needs besides the match itself. */
