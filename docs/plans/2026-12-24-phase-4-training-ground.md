@@ -19,7 +19,7 @@ Still missing, in this order:
 5. **Learning path** (task 4, [#13](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/13)). It has not been started.
 6. **A review by somebody who did not build the drills**, and a real beginner who tries them.
 
-After every change of the physics or of the way a robot drives: `npm run measure -- --only drills`, or `--only ramp-run` for that one alone. The stars follow the new numbers by themselves.
+After every change of the physics or of the way a robot drives: `npm run measure -- --only drills`, or `--only ramp-run` for that one alone. The stars follow the new numbers by themselves. The present ones come from 4 exact and 8 learner runs for each robot, measured on 24 December with version 0.3 as it was at 16:00. Measure once more with all 16 learner runs when version 0.3 is finished.
 
 ## Decisions
 
