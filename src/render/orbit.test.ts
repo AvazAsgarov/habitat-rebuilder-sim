@@ -13,7 +13,7 @@ const SUBJECT: Subject = {
   aspect: 16 / 9,
 };
 const MODES: readonly CameraMode[] = ['driver', 'chase', 'top', 'claw'];
-const poseOf = (mode: CameraMode): CameraPose => createRig(mode).update(SUBJECT, Infinity);
+const poseOf = (mode: CameraMode): CameraPose => createRig(mode).update(SUBJECT, 0);
 
 const distance = (a: readonly number[], b: readonly number[]): number =>
   Math.hypot(...a.map((value, i) => value - b[i]!));
@@ -57,19 +57,19 @@ describe('a walk', () => {
   });
 
   it('takes the short way round', () => {
-    const walk = new Walk(at(3));
+    const walk = new Walk({ update: () => at(3) }, { update: () => at(-3) });
     while (!walk.isOver) {
-      const { azimuth } = orbitOf(walk.step(at(-3), 1 / 60));
+      const { azimuth } = orbitOf(walk.update(SUBJECT, 1 / 60));
       expect(Math.abs(azimuth)).toBeGreaterThan(2.99);
     }
   });
 
   it('keeps its side when the goal turns over to the other one', () => {
-    const walk = new Walk(at(0));
     let last = 0;
     let goal = 3;
+    const walk = new Walk({ update: () => at(0) }, { update: () => at((goal += 0.02)) });
     while (!walk.isOver) {
-      const { azimuth } = orbitOf(walk.step(at((goal += 0.02)), 1 / 60));
+      const { azimuth } = orbitOf(walk.update(SUBJECT, 1 / 60));
       const step = wrapAngle(azimuth - last);
       expect(step).toBeGreaterThan(-1e-9);
       expect(step).toBeLessThan(0.2);

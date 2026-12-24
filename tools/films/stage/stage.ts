@@ -185,7 +185,7 @@ function step(isSeen = true): void {
   moments.next(last.scene);
   if (take.labels !== false) view.celebrate(last.moments);
   if (!take.display) return;
-  ui.updateMatch(last.status, view.stats(), false);
+  ui.updateMatch(last.status, view.stats(), false, false);
   if (last.events.length > 0) ui.addEvents(last.events);
   if (last.moments.length > 0) ui.addMoments(last.moments);
 }

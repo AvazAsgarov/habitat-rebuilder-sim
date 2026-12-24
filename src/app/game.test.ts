@@ -232,6 +232,40 @@ test('a drag during a match looks around, and the camera key brings the chosen c
   expect(loadSettings().camera).toBe('chase');
 });
 
+test('the camera key wins against a hand that still moves and a wheel that still rolls', () => {
+  startMatch();
+  const roll = (timeStamp: number): void => {
+    const event = new Event('wheel');
+    // The page only reads the time, so an event has no way to set it.
+    Object.defineProperty(event, 'timeStamp', { value: timeStamp });
+    canvas.dispatchEvent(
+      Object.assign(event, { clientX: 200, clientY: 100, deltaY: 40, deltaMode: 0 }),
+    );
+  };
+  pointer('pointerdown', 300, 300);
+  pointer('pointermove', 340, 300);
+  roll(1000);
+  press(PAGE_KEYS.camera);
+  pointer('pointermove', 380, 300);
+  for (const time of [1050, 1150, 1280]) roll(time);
+  expect(view.turn).toHaveBeenCalledOnce();
+  expect(view.zoom).toHaveBeenCalledOnce();
+  // A new turn of the wheel counts again.
+  roll(1500);
+  expect(view.zoom).toHaveBeenCalledTimes(2);
+});
+
+test('the pause menu knows a camera in the hand, and any choice there gives it back', () => {
+  view.isFree = true as never;
+  startMatch();
+  actions.pause();
+  expect(ui.showPause!.mock.lastCall![1]).toBe(true);
+  actions.chooseCamera(DEFAULT_SETTINGS.camera);
+  expect(view.letGo).toHaveBeenCalledOnce();
+  actions.chooseCamera('claw');
+  expect(loadSettings().camera).toBe('claw');
+});
+
 test('a click that slips and a wheel that rolls sideways are no drag', () => {
   pointer('pointerdown', 300, 300);
   pointer('pointermove', 303, 302);

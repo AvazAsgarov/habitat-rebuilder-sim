@@ -105,7 +105,7 @@ export class View implements GameView {
   /** What the menu shows; null during a match. */
   private idle: { scene: IdleScene; options: IdleOptions } | null = null;
   private readonly cameraman: Cameraman;
-  private hand = new MenuHand();
+  private readonly hand = new MenuHand();
   /** Time of the show in the menu, in seconds, and how fast it runs now. */
   private showTime = 0;
   private showPace = 1;
@@ -177,13 +177,13 @@ export class View implements GameView {
 
   load(setup: WorldSetup, player: Team): void {
     this.idle = null;
+    this.hand.meet(null);
     this.build(setup, player);
     for (const { robotId, team } of setup.robots) this.shelf.finish(robotId, team);
   }
 
   showIdle(robotId: string, options: IdleOptions = {}): void {
-    // Another robot, or back from a match: nobody has touched this one yet.
-    if (this.idle?.scene.setup.robots[0]!.robotId !== robotId) this.hand = new MenuHand();
+    this.hand.meet(robotId);
     const scene = new IdleScene(robotId);
     this.idle = { scene, options };
     this.build(scene.setup, scene.setup.robots[0]!.team);
@@ -218,6 +218,10 @@ export class View implements GameView {
     if (!this.idle) return this.cameraman.letGo();
     this.hand.letGo();
     return false;
+  }
+
+  get isFree(): boolean {
+    return this.cameraman.isFree;
   }
 
   setOptions(options: ViewOptions): void {
@@ -268,7 +272,6 @@ export class View implements GameView {
       quality: this.level,
       drawCalls: calls,
       triangles,
-      isFree: this.cameraman.isFree,
     };
   }
 
