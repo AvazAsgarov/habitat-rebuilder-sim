@@ -313,7 +313,7 @@ export const rollerTube: RobotDefinition = {
     {
       over: 'container',
       press: ['place-1', 'grip', 'carry'],
-      text: 'Go down, open, lift off',
+      text: 'Go down into a container and open',
     },
   ],
 };

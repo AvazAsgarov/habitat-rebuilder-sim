@@ -25,7 +25,7 @@ export class Courier extends KeyDriver {
   protected override *play(): Keys {
     const { player } = this;
     yield* pressAll(player, ['carry']);
-    yield* collect(player, this.journal, tripsOf(this.robot)[0]!, []);
+    yield* collect(player, this.journal, tripsOf(this.robot)[0]!, [], new Map());
     yield* follow(player, this.way);
   }
 }

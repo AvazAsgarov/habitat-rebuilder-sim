@@ -27,7 +27,7 @@ import {
   type Settings,
 } from '../progress';
 import { createGameView } from '../render';
-import type { Covered, GameView, ViewOptions } from '../render/types';
+import type { Covered, Edges, GameView, ViewOptions } from '../render/types';
 import { ROBOTS } from '../robots';
 import { MEASURED } from '../robots/measured';
 import type { Vec3 } from '../shared/math';
@@ -215,6 +215,10 @@ export class Game implements UiActions {
     if (before?.left === covered.left && before.bottom === covered.bottom) return;
     this.covered = covered;
     this.showRobot();
+  }
+
+  coverMatch(edges: Edges): void {
+    this.view.coverMatch(edges);
   }
 
   coverResult(covered: Covered): void {

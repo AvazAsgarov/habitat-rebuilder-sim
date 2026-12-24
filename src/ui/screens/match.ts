@@ -5,7 +5,8 @@
 import { BUMPER_HINT } from '../../control/bumper-hint';
 import type { ModeDefinition, Moment, SessionStatus } from '../../modes/types';
 import type { BestRun } from '../../progress';
-import type { Settings } from '../../progress/types';
+import type { CameraMode, Settings } from '../../progress/types';
+import type { Edges } from '../../render/types';
 import type { RobotDefinition } from '../../robots/types';
 import type { RuleEvent } from '../../rules/types';
 import { otherTeam, type Team } from '../../spec/field';
@@ -13,13 +14,14 @@ import { MAX_CARRIED, MAX_LOOSE } from '../../spec/rules';
 import { pageKey } from '../logic/key-names';
 import { isOver } from '../logic/phase';
 import { spokenWords } from '../logic/spoken';
-import { carriedLook, isFinalStretch, looseLook } from '../logic/warnings';
+import { carriedLook, coneHint, isFinalStretch, looseLook } from '../logic/warnings';
 import { createCountdown } from '../parts/countdown';
 import { el, liveText, onChange } from '../parts/dom';
 import { createDrillBoard } from '../parts/drill-board';
 import { createDuelBoard } from '../parts/duel-board';
 import { keycaps, matchKeys } from '../parts/keycaps';
 import { createMatchNews } from '../parts/match-news';
+import { placeNews } from '../parts/news-place';
 import { createCounter } from '../parts/numbers';
 import { SKILL_NAMES } from '../parts/opponent-choice';
 import { createPenaltyList } from '../parts/penalty-list';
@@ -47,7 +49,7 @@ export interface MatchScreen {
   toggleLog(): void;
 }
 
-export function createMatch(onPause: () => void): MatchScreen {
+export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void): MatchScreen {
   let mode: ModeDefinition | null = null;
   let team: Team = 'blue';
   let botName = '';
@@ -68,7 +70,7 @@ export function createMatch(onPause: () => void): MatchScreen {
   // Camera and pause
   const camera = el('strong', {});
   const setCamera = liveText(camera);
-  let chosenCamera = '';
+  let chosenCamera: CameraMode = 'driver';
   // Reachable with the mouse only: the keyboard has Escape, and focus must stay off the page.
   const pauseButton = el(
     'button',
@@ -113,27 +115,41 @@ export function createMatch(onPause: () => void): MatchScreen {
   });
   const countdown = createCountdown();
 
+  const left = el('div', { class: 'match-left' }, counters);
+  const board = el(
+    'div',
+    { class: 'board' },
+    soloBoard.element,
+    duelBoard.element,
+    drillBoard.element,
+    news.banner,
+  );
+  const line = el('div', { class: 'message-line' }, message);
+  const keys = el('div', { class: 'match-bottom' }, keyHelp, keyHint);
   const element = el(
     'section',
     { class: 'screen match', 'aria-label': 'Match display' },
-    el('div', { class: 'match-left' }, counters),
-    el(
-      'div',
-      { class: 'match-middle' },
-      el(
-        'div',
-        { class: 'board' },
-        soloBoard.element,
-        duelBoard.element,
-        drillBoard.element,
-        news.banner,
-      ),
-      el('div', { class: 'message-line' }, message),
-    ),
+    left,
+    el('div', { class: 'match-middle' }, board, line),
     el('div', { class: 'match-right' }, tools, news.cards, penalties.element),
-    el('div', { class: 'match-bottom' }, keyHelp, keyHint),
+    keys,
     countdown.element,
     spoken,
+  );
+  const cards = (): HTMLElement => (news.cards.hidden ? penalties.element : news.cards);
+  const seeFromAbove = placeNews(
+    {
+      display: element,
+      left,
+      counters,
+      line,
+      board,
+      banner: news.banner,
+      hint: message,
+      cards,
+      keys,
+    },
+    onEdges,
   );
 
   function setNames(): void {
@@ -166,14 +182,16 @@ export function createMatch(onPause: () => void): MatchScreen {
       loose.set(0);
       setMessage('');
       countdown.start(isDuel() ? 'You are blue' : null);
-      chosenCamera = CAMERA_NAMES[settings.camera];
-      setCamera(chosenCamera);
+      chosenCamera = settings.camera;
+      setCamera(CAMERA_NAMES[chosenCamera]);
       keyList.replaceChildren(...matchKeys(robot, settings.level, isDrill()));
     },
     update(status, isFree) {
       const { phase, remaining, robot, drill } = status;
       last = status;
-      setCamera(isFree ? 'Free' : chosenCamera);
+      setCamera(isFree ? 'Free' : CAMERA_NAMES[chosenCamera]);
+      // The task of a drill stays below the board: there are no counters to stand under.
+      seeFromAbove(!isFree && chosenCamera === 'top' && !drill);
       if (robot.team !== team) {
         team = robot.team;
         setNames();
@@ -203,7 +221,7 @@ export function createMatch(onPause: () => void): MatchScreen {
       }
     },
     setSettings(settings) {
-      chosenCamera = CAMERA_NAMES[settings.camera];
+      chosenCamera = settings.camera;
     },
     pause: news.pause,
     resume: news.resume,
@@ -227,5 +245,6 @@ function messageOf(status: SessionStatus): string {
   if (robot.rescueIn !== null) {
     return `Rescue: your robot drives again in ${Math.ceil(robot.rescueIn)}`;
   }
-  return robot.isStuckOnBumper ? BUMPER_HINT : (drill?.task ?? '');
+  if (robot.isStuckOnBumper) return BUMPER_HINT;
+  return robot.wayOffCone ? coneHint(robot.wayOffCone) : (drill?.task ?? '');
 }

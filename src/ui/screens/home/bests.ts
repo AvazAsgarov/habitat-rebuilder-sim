@@ -19,6 +19,7 @@ export function createBests({ modes, robots }: UiData) {
     body,
   );
   const none = el('p', { class: 'no-best' });
+  const onlyFor = el('p', { class: 'only-for' });
 
   function cellsOf(mode: ModeDefinition, { results, runs, settings }: HomeState) {
     const { drill, id: modeId } = mode;
@@ -33,7 +34,7 @@ export function createBests({ modes, robots }: UiData) {
   }
 
   return {
-    element: el('div', {}, table, none),
+    element: el('div', {}, onlyFor, table, none),
     show(state: HomeState) {
       const rows = modes.flatMap((mode) => {
         const cells = cellsOf(mode, state);
@@ -44,7 +45,12 @@ export function createBests({ modes, robots }: UiData) {
       body.replaceChildren(...rows);
       table.hidden = rows.length === 0;
       none.hidden = rows.length > 0;
-      none.textContent = `No match yet with ${state.settings.treeValue} points for a finished tree.`;
+      const { treeValue } = state.settings;
+      none.textContent = `No match yet with ${treeValue} points for a finished tree.`;
+      onlyFor.textContent = `Only matches with ${treeValue} points for a finished tree.`;
+      onlyFor.hidden =
+        rows.length === 0 ||
+        state.results.every((result) => result.drill || result.treeValue === treeValue);
     },
   };
 }

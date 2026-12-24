@@ -370,6 +370,12 @@ test('beside the result the camera goes round, but not beside another page', () 
   expect(view.goRound!.mock.lastCall).toEqual([null, covered]);
 });
 
+test('tells the camera what the match display hides', () => {
+  const edges = { top: 0.1, bottom: 0.1, left: 0, right: 0.2 };
+  actions.coverMatch(edges);
+  expect(view.coverMatch!.mock.lastCall).toEqual([edges]);
+});
+
 test('leaving the full screen pauses the match, entering it does not', () => {
   startMatch();
   const change = (element: object | null): void => {
