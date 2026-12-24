@@ -148,6 +148,7 @@ export class Engine {
     if (spec.mass !== undefined) {
       settings.mOverrideMassProperties = jolt.EOverrideMassProperties_CalculateInertia;
       settings.mMassPropertiesOverride.mMass = spec.mass;
+      if (spec.rotor) this.addRotor(settings, spec.rotor);
     }
     const native = this.bodyInterface.CreateBody(settings);
     this.bodyInterface.AddBody(
@@ -159,6 +160,16 @@ export class Engine {
     const body = new SimBody(this.bodies.length, native, spec);
     this.bodies.push(body);
     return body;
+  }
+
+  /** Only turning about the axle gets heavier. In the other directions it would shake the robot. */
+  private addRotor(settings: Jolt.BodyCreationSettings, rotor: number): void {
+    const whole = settings.GetMassProperties();
+    const axle = whole.mInertia.GetColumn3(2);
+    axle.SetZ(axle.GetZ() + rotor);
+    whole.mInertia.SetColumn3(2, axle);
+    settings.mMassPropertiesOverride = whole;
+    settings.mOverrideMassProperties = this.jolt.EOverrideMassProperties_MassAndInertiaProvided;
   }
 
   /** Puts a body somewhere else, at rest. */

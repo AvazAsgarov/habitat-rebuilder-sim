@@ -4,6 +4,7 @@ import { add, dot, rotate, scale, sub, type Transform } from '../../shared/math'
 import { partTransforms, type JointValues } from '../../robots/placing';
 import type { Joint, Part, RobotDefinition, Wheel } from '../../robots/types';
 import type { Team } from '../../spec/field';
+import { DRIVE_ROTOR } from '../../spec/kit';
 import type { MotorOrder } from '../robot/motor';
 import { apply, compose, inverse } from '../../shared/transform';
 import type { SimBody } from './body';
@@ -62,6 +63,9 @@ export class RobotBodies {
         passes: partPasses(part, guards),
       });
     };
+    /** All wheels of a side together turn the rotor in their motor along. */
+    const rotorOf = ({ side }: Wheel): number =>
+      DRIVE_ROTOR / definition.wheels.filter((wheel) => wheel.side === side).length;
     const addWheel = (wheel: Wheel): SimBody =>
       engine.add({
         ref: `robot:${team}:drivetrain`,
@@ -70,6 +74,7 @@ export class RobotBodies {
         surface: 'wheel',
         position: wheel.at,
         mass: isOmni(wheel) ? wheel.mass / 2 : wheel.mass,
+        rotor: isOmni(wheel) ? 0 : rotorOf(wheel),
         pressedMass: PIECE_MASS_UNDER_ROBOT,
       });
     const addTread = (wheel: Wheel): SimBody =>
@@ -80,6 +85,7 @@ export class RobotBodies {
         surface: 'wheel',
         position: wheel.at,
         mass: wheel.mass / 2,
+        rotor: rotorOf(wheel),
       });
     definition.parts.forEach((part, i) => this.parts.set(part.id, addPart(part, i)));
     this.wheels = definition.wheels.map(addWheel);
