@@ -12,7 +12,7 @@ When something stops it, give the same command again: it goes on where it was. `
 
 Films are large, so they go into the repository only once for each version, after the last change to robots, light and screens:
 
-1. Run `npm run films`. Use the computer for nothing else meanwhile. Two browsers film side by side; `LANES=3` in front of the command makes it three, if the graphics card is strong enough.
+1. Run `npm run films`. Use the computer for nothing else meanwhile. Two browsers film side by side. `LANES=3` in front of the command makes it three, but on a notebook with 16 GB a third one filled the memory and made the work only an eighth faster.
 2. Watch every film from beginning to end. A robot that drives differently can leave the picture.
 3. Do what the tutorial says, in the simulator, at the same time. Is every line there when you need it?
 4. Commit `docs/media`. Together these files stay under 30 MB.
@@ -48,7 +48,7 @@ Each picture is the sum of 6 to 32 exposures at slightly different moments and p
 | `node tools/films/cut.mjs` | Cuts takes together and lays titles on them. Each film is a list of shots or a page in [edit](../../tools/films/edit) | `dist-films` |
 | `node tools/films/share.mjs` | Makes small loops for the README, and whole films for the site | `docs/media`, `dist-films/site` |
 
-`npm run films` does them in this order. The last three also take names, for example `node tools/films/shoot.mjs bumper`. For a quick look, `SIZE=960x540 EVERY=12 EXPOSURES=4` films only every twelfth picture, small and rough. `LOOK=1.5,8,20 node tools/films/cut.mjs trailer` then shows the words at these seconds, without cutting the whole film. Every cut checks its page first, because a mistake in a script would leave a film without words.
+`npm run films` does them in this order. The last three also take names, for example `node tools/films/shoot.mjs bumper`. For a quick look, `SIZE=960x540 EVERY=12 EXPOSURES=4` films only every twelfth picture, small and rough. The keys and the menu need the full 1920 pixels, so below that they are cut off at the sides. `LOOK=1.5,8,20 node tools/films/cut.mjs trailer` then shows the words at these seconds, without cutting the whole film. Every cut checks its page first, because a mistake in a script would leave a film without words.
 
 ## A new take
 
