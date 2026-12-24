@@ -6,14 +6,10 @@ import { result, visitWith } from './visit';
 
 const [classBot, treeLifter] = ROBOTS;
 
-const choices = (page: Page, name: string) => page.getByRole('group', { name });
+const choices = (page: Page, name: string) => page.getByRole('group', { name, exact: true });
 const board = (page: Page, name: string) =>
   page.getByLabel('Match display').getByRole('group', { name, exact: true });
-const startRow = (page: Page) =>
-  page.getByRole('tabpanel', { name: 'Play' }).locator('.start-row p');
-
-/** Lines below each other are apart, as a player sees them. */
-const SEEN = { useInnerText: true };
+const record = (page: Page) => page.getByRole('region', { name: 'Play' }).locator('.best');
 
 /** The options that are painted as chosen, whatever the radio buttons behind them say. */
 const painted = (group: Locator) =>
@@ -39,19 +35,21 @@ test('with the keyboard alone: choose an opponent, play, pay, and read who won',
   page,
 }) => {
   await page.goto('/');
-  await expect(choices(page, 'Opponent')).toBeHidden();
+  await expect(choices(page, 'Bot')).toBeHidden();
+  // Back from Start: help, then the mode.
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('ArrowLeft');
   await expectPainted(choices(page, 'Mode'), 'Full match');
-  await expectPainted(choices(page, 'Opponent'), 'Rookie');
+  await expectPainted(choices(page, 'Bot'), 'Rookie');
   await page.keyboard.press('Tab');
   await page.keyboard.press('ArrowRight');
-  await expectPainted(choices(page, 'Opponent'), 'Regular');
-  await expect(choices(page, 'Opponent')).toContainText('Its aim is not perfect yet.');
-  await expect(startRow(page)).toHaveText('No match yet against the Regular bot', SEEN);
+  await expectPainted(choices(page, 'Bot'), 'Regular');
+  await expect(record(page)).toHaveText('');
   await page.keyboard.press('Tab');
-  await page.keyboard.press('ArrowRight');
-  await page.keyboard.press('ArrowRight');
-  await expectPainted(choices(page, 'Its robot'), 'Tree Lifter');
+  await expect(page.getByLabel('Its robot')).toBeFocused();
+  await page.keyboard.press('T');
+  await expect(page.getByLabel('Its robot')).toHaveValue(treeLifter!.id);
   await tabTo(page, 'Start');
   await page.keyboard.press('Enter');
 
@@ -99,9 +97,9 @@ test('with the keyboard alone: choose an opponent, play, pay, and read who won',
   await page.getByRole('button', { name: /^Leave/ }).click();
 
   await page.reload();
-  await expectPainted(choices(page, 'Opponent'), 'Regular');
-  await expectPainted(choices(page, 'Its robot'), 'Tree Lifter');
-  await expect(startRow(page)).toHaveText('0 of 1 won against the Regular bot', SEEN);
+  await expectPainted(choices(page, 'Bot'), 'Regular');
+  await expect(page.getByLabel('Its robot')).toHaveValue(treeLifter!.id);
+  await expect(record(page)).toHaveText('Won 0 of 1');
 });
 
 test('earlier matches say who won, against which bot, and how often', async ({ page }) => {
@@ -111,11 +109,11 @@ test('earlier matches say who won, against which bot, and how often', async ({ p
     settings: { modeId: 'bot-match' },
     results: [against(330, 190), against(-50, 40, treeLifter!.id), against(140, 140), result(500)],
   });
-  await expect(startRow(page)).toHaveText('1 of 3 won against the Rookie bot', SEEN);
-  await choices(page, 'Opponent').getByText('Champion').click();
-  await expect(startRow(page)).toHaveText('No match yet against the Champion bot', SEEN);
+  await expect(record(page)).toHaveText('Won 1 of 3');
+  await choices(page, 'Bot').getByText('Champion').click();
+  await expect(record(page)).toHaveText('');
 
-  await page.getByRole('tab', { name: 'My results' }).click();
+  await page.getByRole('button', { name: 'Results' }).click();
   const matches = page.getByRole('table').last().locator('tbody tr');
   await expect(matches).toHaveCount(4);
   await expect(matches.nth(0)).toContainText('Beat Rookie, 330 to 190');
@@ -140,7 +138,7 @@ test('the scoreboard stays in the middle and clear of the other plates in every 
 }) => {
   await page.goto('/');
   await choices(page, 'Mode').getByText('Full match').click();
-  await choices(page, 'Opponent').getByText('Champion').click();
+  await choices(page, 'Bot').getByText('Champion').click();
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(board(page, 'Champion bot')).toBeVisible({ timeout: 30_000 });
 

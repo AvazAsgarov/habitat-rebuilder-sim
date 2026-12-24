@@ -1,7 +1,7 @@
 /** Connects the picture, the menus, the keyboard and the physics worker. */
 import { KEYS, PAGE_KEYS } from '../control';
 import { MODES, getMode } from '../modes';
-import type { ModeDefinition, SessionOptions } from '../modes/types';
+import type { ModeDefinition, SessionOptions, SessionStatus } from '../modes/types';
 import {
   CAMERAS,
   bestResult,
@@ -17,14 +17,16 @@ import {
   type Settings,
 } from '../progress';
 import { createGameView } from '../render';
-import type { GameView, ViewOptions } from '../render/types';
+import type { Covered, GameView, ViewOptions } from '../render/types';
 import { ROBOTS } from '../robots';
 import { MEASURED } from '../robots/measured';
 import { createGameUi } from '../ui';
-import type { GameUi, UiActions } from '../ui/types';
+import type { GameUi, SpeedHelp, UiActions } from '../ui/types';
+import { drawsWithoutCard } from './graphics-card';
 import { HeldKeys } from './keyboard';
 import { followPointer } from './pointer';
 import type { FromWorker, ToWorker } from './protocol';
+import { SpeedWatch } from './speed-watch';
 
 type Screen = 'home' | 'loading' | 'match' | 'paused' | 'result' | 'error';
 
@@ -43,11 +45,16 @@ export class Game implements UiActions {
   /** The worker still works on the last input. */
   private waiting = false;
   private robotTimer = 0;
+  /** What the menu hides of the picture. */
+  private covered: Covered | undefined;
+  private readonly speed = new SpeedWatch();
+  private readonly withoutCard: boolean;
 
   constructor(canvas: HTMLCanvasElement, root: HTMLElement, version: string) {
     const data = { modes: MODES, robots: ROBOTS, measured: MEASURED, version };
     this.ui = createGameUi(root, data, this);
     this.view = createGameView(canvas, this.viewOptions());
+    this.withoutCard = drawsWithoutCard(canvas);
     this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
     this.worker.onmessage = (event: MessageEvent<FromWorker>) => this.receive(event.data);
     this.worker.onerror = (event) => this.fail(event.message);
@@ -59,6 +66,8 @@ export class Game implements UiActions {
     window.addEventListener('keyup', (event) => this.keys.release(event.code));
     window.addEventListener('blur', () => this.pause());
     document.addEventListener('visibilitychange', () => document.hidden && this.pause());
+    // Escape may only give the screen back, without telling the page. The player meant a break.
+    document.addEventListener('fullscreenchange', () => document.fullscreenElement ?? this.pause());
 
     followPointer(canvas, {
       turn: (right, down) => this.freeCamera() && this.view.turn(right, down),
@@ -140,17 +149,27 @@ export class Game implements UiActions {
     this.results = [];
   }
 
-  private goHome(): void {
-    this.screen = 'home';
-    this.view.showIdle(this.settings.robotId);
-    this.ui.showHome(this.settings, this.results);
+  cover(covered: Covered): void {
+    const { covered: before } = this;
+    if (before?.left === covered.left && before.bottom === covered.bottom) return;
+    this.covered = covered;
+    this.showRobot();
   }
 
-  /** Building a robot takes a moment: the menu answers first, and of many quick swipes only the last one is built. */
+  private goHome(): void {
+    this.screen = 'home';
+    this.ui.showHome(this.settings, this.results);
+    this.ui.showSpeedHelp(this.withoutCard ? 'no-card' : null);
+    clearTimeout(this.robotTimer);
+    this.view.showIdle(this.settings.robotId, { covered: this.covered });
+  }
+
+  /** Building a robot takes a moment: the menu answers first, and of many quick changes only the last one is built. */
   private showRobot(): void {
     clearTimeout(this.robotTimer);
     this.robotTimer = window.setTimeout(() => {
-      if (this.screen === 'home') this.view.showIdle(this.settings.robotId);
+      if (this.screen !== 'home') return;
+      this.view.showIdle(this.settings.robotId, { covered: this.covered });
     }, ANSWER_MS);
   }
 
@@ -171,6 +190,14 @@ export class Game implements UiActions {
     else if (event.repeat) return;
     else if (event.code === PAGE_KEYS.camera) this.nextCamera();
     else if (event.code === PAGE_KEYS.rescue) this.rescue();
+  }
+
+  private speedHelp({ remaining }: SessionStatus): SpeedHelp | null {
+    const { fps, quality } = this.view.stats();
+    if (this.screen !== 'match' || !this.speed.update(fps, remaining, performance.now()))
+      return null;
+    if (this.withoutCard) return 'no-card';
+    return quality === 'fast' ? 'slow-at-lowest' : 'slow';
   }
 
   private nextCamera(): void {
@@ -198,6 +225,8 @@ export class Game implements UiActions {
       this.view.load(message.setup, message.options.team);
       this.screen = 'match';
       this.ui.showMatch(this.mode, this.settings);
+      this.speed.start();
+      this.ui.showSpeedHelp(null);
       // The window may have lost its focus while the match was loading.
       if (!document.hasFocus()) this.pause();
       return;
@@ -207,6 +236,7 @@ export class Game implements UiActions {
     this.view.push(scene, status, performance.now());
     this.view.celebrate(moments);
     this.ui.updateMatch(status, this.view.stats());
+    this.ui.showSpeedHelp(this.speedHelp(status));
     if (events.length > 0) this.ui.addEvents(events);
     if (moments.length > 0) this.ui.addMoments(moments);
     // Ended during the countdown: there is nothing to count.
@@ -225,7 +255,7 @@ export class Game implements UiActions {
     console.error('The physics stopped:', details);
     this.screen = 'error';
     this.send({ type: 'stop' });
-    this.ui.showError('The simulator could not load or stopped working.');
+    this.ui.showError();
   }
 
   private send(message: ToWorker): void {

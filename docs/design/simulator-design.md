@@ -54,7 +54,7 @@ Because the physical world never touches graphics, the same match can run withou
 
 ## The robots
 
-All three come from [the REV kit](../robots/rev-kit.md), share the high-clearance chassis that passes the bumper, and start inside the 20-inch cube. Tree Lifter and Roller Tube also share their lift, so a comparison shows the difference between the hands and nothing else. The student swipes through them and picks one.
+All three come from [the REV kit](../robots/rev-kit.md), share the high-clearance chassis that passes the bumper, and start inside the 20-inch cube. Tree Lifter and Roller Tube also share their lift, so a comparison shows the difference between the hands and nothing else. In the menu the arrows go from one to the next.
 
 | Robot | How it works |
 |---|---|

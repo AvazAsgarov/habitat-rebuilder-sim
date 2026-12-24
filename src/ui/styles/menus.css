@@ -301,6 +301,10 @@
   color: var(--ink-soft);
 }
 
+.sheet .page-link .icon {
+  color: var(--blue);
+}
+
 /* Loading and error */
 .loading {
   display: grid;
@@ -344,24 +348,13 @@
   }
 }
 
-.error-message {
-  margin: 0.9rem 0 2rem;
-  font-size: 1.125rem;
-}
-
 .ways-out {
   display: grid;
-  gap: 1rem;
-  margin: 0.75rem 0 2.25rem;
-}
-
-.ways-out strong,
-.ways-out span {
-  display: block;
-}
-
-.ways-out strong {
-  font-weight: 700;
+  gap: 0.6rem;
+  margin: 1.25rem 0 2.25rem;
+  padding-left: 1.2em;
+  list-style: decimal;
+  font-size: 1.125rem;
 }
 
 /* Written by src/main.ts when the page cannot start at all. */

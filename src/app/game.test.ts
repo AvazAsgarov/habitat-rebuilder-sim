@@ -61,7 +61,9 @@ beforeEach(() => {
   canvas = Object.assign(new EventTarget(), {
     classList: { add: vi.fn(), remove: vi.fn() },
     setPointerCapture: vi.fn(),
+    getContext: () => null,
   });
+  view.stats!.mockReturnValue({ fps: 60, quality: 'balanced' });
   vi.stubGlobal('WheelEvent', { DOM_DELTA_PIXEL: 0 });
   new Game(canvas as unknown as HTMLCanvasElement, {} as HTMLElement, 'test');
 });
@@ -113,6 +115,17 @@ test('a change of something else does not build the robot again', () => {
   expect(shownRobots()).toEqual([first]);
 });
 
+test('the picture hears what the menu hides, once per change', () => {
+  const covered = { left: 0.4, bottom: 0.1 };
+  actions.cover(covered);
+  actions.cover({ ...covered });
+  vi.runAllTimers();
+  expect(view.showIdle!.mock.calls.slice(1)).toEqual([[first, { covered }]]);
+  actions.start('free-practice');
+  actions.quit();
+  expect(view.showIdle!.mock.lastCall).toEqual([first, { covered }]);
+});
+
 test('a change here does not turn back what another tab has chosen', () => {
   const here = loadSettings();
   stored.set(
@@ -142,9 +155,43 @@ test('says so when the browser did not keep the result', () => {
   expect(ui.showHome!.mock.lastCall![1]).toMatchObject([{ total: 120 }]);
 });
 
-test('the keys of the page do what the key help says', () => {
+/** One picture of a match that goes on. */
+const play = (remaining: number | null = null): void => {
+  const update = { status: { remaining }, scene: {}, events: [], moments: [], result: null };
+  worker.onmessage({ data: { type: 'update', update } });
+};
+function startMatch(): void {
   actions.start('free-practice');
   worker.onmessage({ data: { type: 'ready', setup: {}, options: { team: 'blue' } } });
+}
+
+test('a slow picture brings one line of help, and none in the pause menu', () => {
+  startMatch();
+  view.stats!.mockReturnValue({ fps: 20, quality: 'fast' });
+  for (let second = 0; second < 9; second++) {
+    play();
+    vi.advanceTimersByTime(1000);
+  }
+  expect(ui.showSpeedHelp!.mock.lastCall).toEqual(['slow-at-lowest']);
+  actions.pause();
+  play();
+  expect(ui.showSpeedHelp!.mock.lastCall).toEqual([null]);
+});
+
+test('leaving the full screen pauses the match, entering it does not', () => {
+  startMatch();
+  const change = (element: object | null): void => {
+    Object.assign(document, { fullscreenElement: element });
+    document.dispatchEvent(new Event('fullscreenchange'));
+  };
+  change({});
+  expect(ui.showPause).not.toHaveBeenCalled();
+  change(null);
+  expect(ui.showPause).toHaveBeenCalledOnce();
+});
+
+test('the keys of the page do what the key help says', () => {
+  startMatch();
   press(PAGE_KEYS.camera);
   expect(loadSettings().camera).not.toBe(DEFAULT_SETTINGS.camera);
   press(PAGE_KEYS.rescue);

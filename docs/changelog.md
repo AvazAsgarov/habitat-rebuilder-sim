@@ -2,6 +2,20 @@
 
 All notable changes, newest first. Versions follow [the phases](design/simulator-design.md#phases).
 
+## 0.3.0 The opponent, not released yet
+
+**New**
+
+- A button for the full screen, in the menu and in the pause menu.
+- One line of help when the game runs slowly or without the graphics card. It never shows in the last 30 seconds.
+
+**Changed**
+
+- The home screen shows the robot large. Drag to turn it, scroll to zoom. The arrows on the plate and the arrow keys change the robot.
+- Start is one key away: press `Enter`. Robot, Compare, Keys, Results and Settings open beside the picture.
+- Fewer and shorter texts. The page of a robot shows numbers and bars in place of strengths and weaknesses.
+- Everything that starts a match fits on a small notebook screen without scrolling.
+
 ## 0.2.0 Choose your robot, not released yet
 
 Three robots instead of one, and numbers to compare them.

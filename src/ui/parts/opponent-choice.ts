@@ -23,40 +23,30 @@ export function opponentChoice(
 ): OpponentChoice {
   const skill = choice<BotSkill>({
     name: `${screen}-bot-skill`,
-    title: 'Opponent',
-    options: [
-      {
-        value: 'rookie',
-        label: SKILL_NAMES.rookie,
-        note: 'Drives slowly, stops to think, and its aim is a little off.',
-      },
-      {
-        value: 'regular',
-        label: SKILL_NAMES.regular,
-        note: 'Drives faster and thinks only briefly. Its aim is not perfect yet.',
-      },
-      {
-        value: 'champion',
-        label: SKILL_NAMES.champion,
-        note: 'Drives as fast as it can, never stops to think, and aims exactly.',
-      },
-    ],
+    title: 'Bot',
+    options: (['rookie', 'regular', 'champion'] as const).map((value) => ({
+      value,
+      label: SKILL_NAMES[value],
+    })),
     onChoose: (botSkill) => change({ botSkill }),
   });
-  const robot = choice<Settings['botRobot']>({
-    name: `${screen}-bot-robot`,
-    title: 'Its robot',
-    options: [
-      { value: 'same', label: 'Same as mine' },
-      ...robots.map(({ id, name }) => ({ value: id, label: name })),
-    ],
-    onChoose: (botRobot) => change({ botRobot }),
-  });
+  const robot = el(
+    'select',
+    {},
+    el('option', { value: 'same' }, 'Same as mine'),
+    ...robots.map(({ id, name }) => el('option', { value: id }, name)),
+  );
+  robot.addEventListener('change', () => change({ botRobot: robot.value }));
   return {
-    element: el('div', { class: 'opponent' }, skill.element, robot.element),
+    element: el(
+      'div',
+      { class: 'opponent' },
+      skill.element,
+      el('label', { class: 'pick' }, el('span', {}, 'Its robot'), robot),
+    ),
     show({ botSkill, botRobot }) {
       skill.set(botSkill);
-      robot.set(botRobot);
+      robot.value = botRobot;
     },
   };
 }

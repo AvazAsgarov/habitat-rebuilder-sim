@@ -2,6 +2,9 @@ import type { Page } from '@playwright/test';
 import { tabTo } from './keyboard';
 import { expect, test } from './problems';
 
+// Wide enough for the names of all robots, small enough for a machine without a graphics card.
+test.use({ viewport: { width: 900, height: 506 } });
+
 const ROBOTS = [
   { name: 'Class Bot Plus', key: 'Down to pick up a cone' },
   { name: 'Tree Lifter', key: 'Down to grip a cone' },
@@ -14,11 +17,10 @@ const chosen = (page: Page, name: string) =>
 test('with the keyboard alone: choose each robot, play it, and find its keys', async ({ page }) => {
   await page.goto('/');
   for (const [index, { name, key }] of ROBOTS.entries()) {
-    // The mode has the focus on arrival; the robots come next.
-    await page.keyboard.press('Tab');
+    // Start has the focus on arrival, and the arrows choose the robot.
+    await expect(page.getByRole('button', { name: 'Start' })).toBeFocused();
     if (index > 0) await page.keyboard.press('ArrowRight');
     await expect(chosen(page, name)).toBeChecked();
-    await tabTo(page, 'Start');
     await page.keyboard.press('Enter');
     await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
     await page.keyboard.press('Escape');
@@ -27,32 +29,57 @@ test('with the keyboard alone: choose each robot, play it, and find its keys', a
     await expect(pause.getByText(key)).toBeVisible();
     // For a quarter of a second the menu ignores Enter: it may still be held from driving.
     await page.waitForTimeout(300);
-    await tabTo(page, 'Leave This match is not saved');
+    await tabTo(page, 'Leave Not saved');
     await page.keyboard.press('Enter');
+    // The home screen ignores a held Enter for just as long.
+    await page.waitForTimeout(300);
   }
   await page.reload();
   await expect(chosen(page, 'Roller Tube')).toBeChecked();
 });
 
-test('swiping with the mouse and the arrows changes the robot everywhere', async ({ page }) => {
-  await page.setViewportSize({ width: 900, height: 450 });
+test('a drag turns the picture and keeps the robot; plate and arrow keys change it', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const hint = page.getByText('Drag to turn, scroll to zoom');
+  await expect(hint).toBeVisible();
+  await page.mouse.move(800, 200);
+  await page.mouse.down();
+  await page.mouse.move(640, 200, { steps: 4 });
+  await page.mouse.up();
+  await expect(hint).toBeHidden();
+  await expect(chosen(page, 'Class Bot Plus')).toBeChecked();
+
+  await page.getByRole('button', { name: 'Next robot' }).click();
+  await expect(chosen(page, 'Tree Lifter')).toBeChecked();
+  // The focus is still on the button that was clicked.
+  await page.keyboard.press('ArrowRight');
+  await expect(chosen(page, 'Roller Tube')).toBeChecked();
+  await page.keyboard.press('ArrowRight');
+  await expect(chosen(page, 'Class Bot Plus')).toBeChecked();
+  await page.locator('.picker label', { hasText: 'Roller Tube' }).click();
+
+  await page.getByRole('button', { name: 'Robot', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Roller Tube' })).toBeVisible();
+  await expect(page.getByText('Go down over a cone and close')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Compare' }).click();
+  for (const { name } of ROBOTS) await expect(page.getByRole('radio', { name })).toBeAttached();
+  await expect(page.getByRole('row', { name: /Motors and servos/ })).toBeVisible();
+
+  await page.reload();
+  await expect(chosen(page, 'Roller Tube')).toBeChecked();
+  await expect(hint).toBeHidden();
+});
+
+test('Enter starts the match also after a drag, when no button has the focus', async ({ page }) => {
   await page.goto('/');
   await page.mouse.move(800, 200);
   await page.mouse.down();
-  await page.mouse.move(680, 200, { steps: 4 });
+  await page.mouse.move(700, 220, { steps: 4 });
   await page.mouse.up();
-  await expect(chosen(page, 'Tree Lifter')).toBeChecked();
-  await page.getByRole('button', { name: 'Next robot' }).click();
-  await expect(chosen(page, 'Roller Tube')).toBeChecked();
-  // The focus is still on the button that was clicked.
-  await page.keyboard.press('ArrowRight');
-  await expect(chosen(page, 'Class Bot Plus')).toBeChecked();
-  await page.keyboard.press('ArrowLeft');
-
-  await page.getByRole('tab', { name: 'Robots' }).click();
-  await expect(chosen(page, 'Roller Tube')).toBeChecked();
-  await expect(page.getByText('Go down over a cone and close')).toBeVisible();
-  await page.getByRole('tab', { name: 'Compare' }).click();
-  for (const { name } of ROBOTS) await expect(page.getByRole('radio', { name })).toBeAttached();
-  await expect(page.getByRole('row', { name: /Motors and servos/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Start' })).not.toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
 });

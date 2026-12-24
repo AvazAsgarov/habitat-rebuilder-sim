@@ -1,6 +1,6 @@
 import type { MatchResult, ModeDefinition, Moment, SessionStatus } from '../modes/types';
 import type { SavedResult, Settings } from '../progress/types';
-import type { ViewStats } from '../render/types';
+import type { Covered, ViewStats } from '../render/types';
 import type { RobotMeasurement } from '../robots/measured';
 import type { RobotDefinition } from '../robots/types';
 import type { RuleEvent } from '../rules/types';
@@ -26,9 +26,10 @@ export interface UiActions {
   rescue(): void;
   changeSettings(settings: Settings): void;
   clearResults(): void;
+  /** The home screen hides another part of the picture than before. */
+  cover(covered: Covered): void;
 }
 
-/** Menus and match display as plain HTML over the canvas. */
 /** What the result screen needs besides the match itself. */
 export interface AboutResult {
   /** The best score before this match. */
@@ -38,6 +39,10 @@ export interface AboutResult {
   readonly settings: Settings;
 }
 
+/** Why the picture is slow, as far as the page can tell. */
+export type SpeedHelp = 'no-card' | 'slow' | 'slow-at-lowest';
+
+/** Menus and match display as plain HTML over the canvas. */
 export interface GameUi {
   showHome(settings: Settings, results: readonly SavedResult[]): void;
   showLoading(): void;
@@ -52,5 +57,7 @@ export interface GameUi {
   showPause(settings: Settings): void;
   hidePause(): void;
   showResult(result: MatchResult, about: AboutResult): void;
-  showError(message: string): void;
+  showError(): void;
+  /** One line on the home screen and during a match, or none. */
+  showSpeedHelp(help: SpeedHelp | null): void;
 }

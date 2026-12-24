@@ -64,9 +64,9 @@ They drive on the same wheels and motors, so you compare the idea and nothing el
 
 <!-- After the last measurement: put the picture of the page Compare (compare.jpg in docs/media) here. -->
 
-In the simulator, the page Robots shows each one from all sides, with its strengths, its weaknesses and the keys for a tree:
+In the simulator you turn each one with the mouse and zoom in to its screws. The page Robot shows its numbers and the keys for a tree:
 
-![The page Robots: Tree Lifter with its strengths and weaknesses, and the robot itself holding a whole tree](docs/media/choose.jpg)
+![The page Robot: Tree Lifter with its numbers as bars and the keys for a tree, beside the robot itself holding a cone](docs/media/choose.jpg)
 
 [The robots](docs/robots/robots.md) explains the numbers, the sizes and the limits.
 
