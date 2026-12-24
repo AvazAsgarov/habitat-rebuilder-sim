@@ -121,6 +121,8 @@ export interface Gripper {
   /** Middle between the pads in the claw part's frame: the point the driver aims with. */
   readonly part: string;
   readonly toolPoint: Vec3;
+  /** A rubber band closes the fingers and the servo opens them. Without it the servo does both. */
+  readonly closedByBand?: boolean;
 }
 
 /** What a key does, in full and in the few words that fit into the match display. */

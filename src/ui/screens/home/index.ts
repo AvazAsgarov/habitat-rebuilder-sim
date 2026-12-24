@@ -7,6 +7,7 @@ import { keyOverview } from '../../parts/keycaps';
 import { icon } from '../../parts/icons';
 import { botRobotChoice } from '../../parts/opponent-choice';
 import {
+  breakdownsChoice,
   cameraChoice,
   paceChoice,
   pieceChoice,
@@ -60,6 +61,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
   });
   const botRobot = botRobotChoice(data.robots, change);
   const pace = paceChoice('home', change);
+  const breakdowns = breakdownsChoice('home', change);
   const quality = qualityChoice('home', change);
   const camera = cameraChoice('home', change);
   const pieces = pieceChoice('home', change);
@@ -80,6 +82,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
           'div',
           { class: 'scroll settings' },
           pace.element,
+          breakdowns.element,
           quality.element,
           camera.element,
           pieces.element,
@@ -171,6 +174,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     compare.show(state);
     stage.show(robot);
     pace.set(paceOf(settings));
+    breakdowns.set(settings.breakdowns ? 'on' : 'off');
     quality.set(settings.quality);
     camera.set(settings.camera);
     pieces.set(settings.pieceLook);

@@ -9,7 +9,7 @@ import { tapeMeasure } from '../../parts/tape-measure';
 import type { AboutResult, UiData } from '../../types';
 import { billTable } from './bill-table';
 import { SCORE_ID, TITLE_ID, type ResultPage } from './page';
-import { billOf, matchSeconds, modeTitle, nextStep, robotName, savedNote } from './parts';
+import { billOf, hitsNote, matchSeconds, modeTitle, nextStep, robotName, savedNote } from './parts';
 
 export function soloResult(
   data: UiData,
@@ -50,8 +50,9 @@ export function soloResult(
             tapeMeasure(score.total, best.total, isBest ? 'Old best' : 'Best'),
           ]
         : []),
-      nextStep(data, result, bill),
+      hitsNote(result),
     ].filter((item) => item !== null),
+    advice: nextStep(data, result, bill),
     bill: isEmpty ? null : billTable([bill], matchSeconds(data, result)),
   };
 }

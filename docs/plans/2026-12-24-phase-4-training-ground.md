@@ -46,7 +46,7 @@ The learner beat a Rookie in 47 of 48 runs, and a Regular in 2 of 18. Against a 
 | What happens to best runs of an older version? | They stay visible and say so, until the first run of this version that counts | Another physics is another race |
 | How are stars given? | From fixed targets per drill and robot, set with the autopilot: one star a learner reaches, three only with practice | Targets that nobody measured are guesses |
 | At which speed are the stars measured? | Calm | Easy starts with it, and three stars have to be possible there. Whoever drives at Normal or Full gets the stars of the ramp run sooner |
-| How does a player know that a step is done? | It follows from the saved results and best runs. Nothing else is stored | Whoever played before there was a path finds what was already reached |
+| How does a player know that a step is done? | It follows from the saved results and best runs. Nothing else is stored. The result compares the path before and after, and says so at once | Whoever played before there was a path finds what was already reached |
 | Is anything locked? | No. The path recommends the next step, every mode stays open | Students come with different experience |
 
 ## The learning path
@@ -93,7 +93,8 @@ Fixed before the work is split, in `src/modes/drill.ts`, `src/modes/types.ts`, `
 3. **Nursery rush** (`src/modes/nursery-rush`), done: a full set of pieces before the rival has one.
 4. **Learning path** (`src/progress/path.ts`, `src/ui`), done: the skills in order, stars, the next step, drill displays and drill results.
 5. **The picture** (`src/render/marks`, `src/render/ghost.ts`), done: rulers in millimetres at the container, start and finish on the mat, the ghost, marks that show the goal. [How it is drawn](../design/simulator-design.md#what-the-field-shows-in-a-drill).
-6. **Documents, site, release v0.4.0.**
+6. **Breakdowns** ([#53](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/53)), done: a setting with which a hard crash breaks something, for both robots. [How it works](../design/physics-notes.md#what-a-hard-hit-breaks).
+7. **Documents, site, release v0.4.0.**
 
 ## Tests
 

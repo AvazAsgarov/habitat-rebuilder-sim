@@ -57,7 +57,7 @@
     column-gap: 0.8rem;
   }
 
-  .column-main > :is(.drill-score, .compare, .drill-tip, .not-saved) {
+  .column-main > :is(.drill-score, .compare, .drill-tip, .not-saved, .step-done) {
     grid-column: 1 / -1;
     justify-self: start;
   }
@@ -106,14 +106,8 @@
   }
 
   .drill-score ~ .menu {
-    position: sticky;
-    bottom: 0;
-    display: grid;
     grid-column: 1 / -1;
     grid-template-columns: 1fr auto;
     gap: 0.6rem;
-    margin-top: 0.6rem;
-    padding-block: 0.3rem;
-    background: var(--sheet);
   }
 }

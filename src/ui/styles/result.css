@@ -68,6 +68,11 @@
   margin-top: 0.2rem;
 }
 
+.hits {
+  margin-top: 0.6rem;
+  font-weight: 600;
+}
+
 /* The score on a tape measure */
 .measure {
   position: relative;

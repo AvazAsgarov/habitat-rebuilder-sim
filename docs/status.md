@@ -16,6 +16,7 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 | Full match against a bot | Three levels, any of the three robots, a result for both teams and your record against each level |
 | Replay, and five seconds back | Every penalty, finished tree, fallen tree and new leader of a match so far, with the rule, four speeds and single pictures. Going back works in free practice and in the solo match. Built for 0.5, not reviewed yet |
 | How the robot drives | Three speeds. The robot keeps its speed on the bumper, turns square to it by itself at calm and normal speed, and a hint helps when it does not get across. Another one helps a robot that hangs on a fallen cone. [Reasons and numbers](design/physics-notes.md#how-the-robot-follows-the-keys) |
+| Breakdowns | A setting, off at first. A hard crash breaks a chain or the hand of either robot, a rescue repairs it. Whole matches of the automatic drivers and every way over the bumper stay without a warning |
 | Cameras | Four, with a calm walk from one to the next, and a free one in your hand |
 | Speed | On an Intel Core Ultra 7 laptop with integrated graphics, at 1920 x 1080 and high quality, one picture takes 14 to 16 ms. 60 pictures per second allow 16.7 ms, so Roller Tube is close to the limit |
 
@@ -26,12 +27,12 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - Friction and foam are estimates. They need a measurement with real pieces on a real mat.
 - The chains hang lower than the bumper is high, and the simulator lets them pass through it. [A real robot needs a guard there](robots/robots.md#the-shared-chassis).
 - The current of the motors is computed, but the fuse never blows and the battery never gets weak.
-- In Roller Tube a block can turn on its edge and push the cone up until it is stuck. The learner lost most of its points to this in 2 of 16 matches, and some in a third. A real tube would jam too, because foam grips plastic. [A stop above the tip would help](robots/robots.md#roller-tube).
 - When Roller Tube comes down on a block that lies 2 cm beside its middle, it can push itself away. Seen in 1 of 110 tries.
 - With three to five loose pieces at the foot of the bumper, a robot sometimes hangs on them for a second or more: Tree Lifter in 4 of 96 tries, Roller Tube in 3, Class Bot Plus in 1.
 - Foam does not dent. A robot that drives onto a fallen cone climbs it as if it was stone ([#52](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/52)).
 - Standing cones still brake a robot a little too much ([#20](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/20)).
-- Nothing on a robot breaks in a crash yet ([#53](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/53)).
+- With breakdowns on, the limits for a warning and for harm are estimates. Nobody has crashed a real robot from this kit to measure them ([why these numbers](design/physics-notes.md#what-a-hard-hit-breaks)).
+- The recording of a match does not say yet what was broken. A later replay would show a whole robot.
 - A robot that comes very slanted can still get stuck between the bumper and the side wall, when the player holds the turn key towards the wall. With modelled players that was 2 of 48 tries at calm pace and 6 of 49 at normal. At full pace nothing helps the player: 5 of 25 with Class Bot Plus.
 
 **In the rules**
@@ -49,10 +50,10 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 - It cannot pick up a piece that has fallen over. On its own side such a piece costs points until the end.
 - It does not see that a wall can keep its hand from a piece, and it may try the same piece again and again. The automatic driver of `npm run measure` had the same fault and does better now ([#67](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/67)).
-- Pushing it still pays. Champion gets 570 to 1120 points alone on the field. When a robot pushes it all the time, it ends at -145 points with Class Bot Plus, 27 with Tree Lifter and -128 with Roller Tube. When a robot rams it again and again, at -208, 222 and 100. These are averages of 6 matches, measured on commit 1412f75. The other robot loses more in all of them.
+- A robot that only pushes it all the time spoils its match ([#65](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/65)). It loses points itself, too, so it does not win that way. Champion gets 570 to 1120 points alone on the field. When a robot pushes it all the time, it ends at -145 points with Class Bot Plus, 27 with Tree Lifter and -128 with Roller Tube. When a robot rams it again and again, at -208, 222 and 100. These are averages of 6 matches, measured on commit 1412f75. The other robot lost more in all of them. Two tests in `src/control/bot/foes.test.ts` ask for more and are marked as expected to fail: they turn red as soon as the bot can do it.
 - It pushes back only when the other robot started it. Even so it got 5 penalties for hits in these 36 matches.
 - Between a wall and another robot it turns round with short moves. In about half of the tight places there is no way out without a touch. Then it waits, at worst for two minutes, or asks for a rescue, at most once a minute.
-- A robot that rams it at the start can shove four pieces onto its side before it has moved. That costs it 300 points.
+- A robot that rams it at the start can shove four pieces onto its side before it has moved. That costs it 300 points. It could avoid this: we replayed the first 8 seconds of 90 matches with 60 different drives, and in every match at least three quarters of them avoided the 300. The surest is to drive straight on to its own containers. Then the Champion bot played on up to 60 seconds. In every match at least one of the 60 drives ended above 0, but against a robot that pushes only about every fourth one did. The bot cannot tell the good drives from the bad ones yet.
 
 **In the measurements**
 
@@ -75,8 +76,7 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 In this order:
 
-1. **Two things that are not good enough yet.**
-   - The test `src/control/bot/foes.test.ts` is red on purpose. It asks that the bot still earns points when a robot pushes or rams it all the time, and the bot does not. It gets trapped between the wall and the pusher. Make the bot better, not the test softer ([#65](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/65)).
+1. **One thing that is not good enough yet.**
    - The table of the three robots is older than the last work on the automatic driver. In match 4 it tried the same cone 56 times with Roller Tube and got 280 points. That is mended ([#67](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/67)). Run `npm run measure` again when the foam gives way, because that changes the matches too.
 2. **Play** a whole match in Chrome with every robot on the final build, and look at the pieces under the robot from close by.
 3. **Film**, after the last change to robots, light and screens. `npm run films` makes the trailer, the tutorial and the loops from the final build, in one to two hours. [How it works](design/films.md). The new text of the README waits on the branch `v0.3-readme`. It goes in together with the loops, because it shows them.
@@ -87,4 +87,4 @@ In this order:
 
 Short drills with stars, and foam that dents. Three drills can be played on the branch `v0.4`: Precision, Ramp run and Nursery rush. [The plan](plans/2026-12-24-phase-4-training-ground.md#where-it-stands) says what works, what is missing and in which order to go on.
 
-On `v0.5-referee-memory` the referee can be saved and loaded in the middle of a match, also while two robots touch. Going back in a match (phase 5) needs that. [The plans](plans) say what was decided for every phase and how it is tested.
+On `v0.5` the replays of phase 5 begin. A match can be saved and taken back with everything it remembers; [its plan](plans/2026-12-24-phase-5-var.md) lists what that is and what it costs. [The plans](plans) say what was decided for every phase and how it is tested.

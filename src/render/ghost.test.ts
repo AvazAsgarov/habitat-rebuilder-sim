@@ -27,12 +27,20 @@ function trackOf(robot: RobotDefinition): Track {
   return packTrack(robot.id, { seconds: SECONDS, poseAt: (t) => moved(start, t * SPEED) });
 }
 
+const CHAIN = new BufferGeometry();
 const shelf = {
   get(robotId: string) {
     const robot = ROBOTS.find(({ id }) => id === robotId)!;
     const shapes = (all: readonly { id: string }[]) =>
       Object.fromEntries(all.map(({ id }) => [id, new BufferGeometry()]));
-    return { parts: shapes(robot.parts), wheels: shapes(robot.wheels), gears: {}, gearing: {} };
+    const parts = shapes(robot.parts);
+    const on = robot.parts[0]!.id;
+    const fitting = {
+      whole: { breaks: 'left-chain', on, isBroken: false },
+      torn: { breaks: 'left-chain', on, isBroken: true },
+    };
+    const fittings = { whole: CHAIN, torn: new BufferGeometry() };
+    return { parts, wheels: shapes(robot.wheels), gears: {}, gearing: {}, fittings, fitting };
   },
 } as unknown as RobotShelf;
 
@@ -68,12 +76,17 @@ describe.each(ROBOTS)('the ghost of $name', (robot) => {
   it('has every part and every wheel in its place, twice: for the depth and for the glass', () => {
     const pose = show(2);
     const bodies = pose.length / 7;
-    expect(meshes()).toHaveLength(2 * bodies);
+    // The last one is a chain on the frame. The robot of a best run is whole.
+    expect(meshes()).toHaveLength(2 * bodies + 2);
     for (let i = 0; i < bodies; i++) {
       for (const { position, quaternion } of meshes().slice(2 * i, 2 * i + 2)) {
         expect(position.toArray()).toEqual([...pose.subarray(i * 7, i * 7 + 3)]);
         expect(quaternion.toArray()).toEqual([...pose.subarray(i * 7 + 3, i * 7 + 7)]);
       }
+    }
+    for (const { geometry, position } of meshes().slice(-2)) {
+      expect(geometry).toBe(CHAIN);
+      expect(position.toArray()).toEqual([...pose.subarray(0, 3)]);
     }
   });
 });

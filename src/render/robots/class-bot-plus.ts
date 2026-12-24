@@ -12,6 +12,7 @@ import { roundedRect, Sculpt, type Outline } from '../shade/sculpt';
 import {
   chassisOf,
   drawBearingPlate,
+  drawChains,
   drawChassis,
   drawShaftEnd,
   drawTower,
@@ -32,6 +33,7 @@ import {
   gearRadius,
   GEAR_WIDTH,
   holes,
+  inSeat,
   loop,
   meshing,
   rack,
@@ -40,7 +42,7 @@ import {
   shaft,
   slider,
 } from './kit';
-import { draws, type RobotBuilder } from './types';
+import { allFittings, breakable, draws, type RobotBuilder } from './types';
 
 const HALF = EXTRUSION / 2;
 const FLAT = fromAxisAngle([1, 0, 0], -Math.PI / 2);
@@ -274,10 +276,7 @@ function claw(robot: RobotDefinition): BufferGeometry {
   });
   drawShaftEnd(s, [0, 0, right + 0.00125], 1);
 
-  // The servo of the claw stands on the plate. Its gear turns below it.
-  s.within([PINION_X, DECK_TOP + 0.0205, 0], UPSIDE_DOWN, () => {
-    s.within([-0.01, 0, 0], null, () => servo(s));
-  });
+  // The servo of the claw stands on two posts. Its gear turns below the plate.
   for (const z of [-0.0137, 0.0337]) {
     const height = 0.0205 - 0.006 - 0.00125;
     s.finish(CHARCOAL).cylinder(0.0032, height, [PINION_X, DECK_TOP + height / 2, z], 'y', 8);
@@ -317,6 +316,16 @@ function claw(robot: RobotDefinition): BufferGeometry {
 
 /** A servo with its output down, and its long side across the robot. */
 const UPSIDE_DOWN = multiply(fromAxisAngle([0, 1, 0], Math.PI / 2), DOWN);
+
+/** The servo that closes the claw. Broken, it has come off its posts. */
+function clawServo(isBroken: boolean): BufferGeometry {
+  const s = new Sculpt();
+  const seat: Vec3 = [PINION_X, DECK_TOP + 0.0205, 0];
+  inSeat(s, seat, isBroken, () =>
+    s.within([0, 0, 0], UPSIDE_DOWN, () => s.within([-0.01, 0, 0], null, () => servo(s))),
+  );
+  return s.build({ occlusion: true });
+}
 
 function jaw(robot: RobotDefinition, id: string): BufferGeometry {
   const s = new Sculpt();
@@ -425,4 +434,8 @@ export const buildClassBotPlus: RobotBuilder = (robot, team) => ({
       ...meshing(LARGE_GEAR, SMALL_GEAR, -Math.PI / 2),
     },
   },
+  ...allFittings([
+    ...drawChains(robot),
+    breakable('hand', 'claw', (isBroken) => () => clawServo(isBroken)),
+  ]),
 });

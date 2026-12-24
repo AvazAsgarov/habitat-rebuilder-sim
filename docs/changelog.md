@@ -4,14 +4,20 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 
 ## 0.5.0 VAR, not released yet
 
-Watch it again, see why it counted, and do it better.
+See what went wrong, go back and do it better.
 
 **New**
 
 - Replay: `V` shows your last mistake again, during a match, in the pause and on the result. The picture stops at the exact moment at which the referee decided, with the rule, the points and one sentence why.
 - A list of everything that counted: penalties, finished trees, trees that fell and every new leader. The three with the most points come first.
 - A tape measure for the time, with a flag for every scene in the colour of its team. Normal, half, a quarter and one eighth speed, and single pictures.
-- `Backspace` goes five seconds back in free practice and in the solo match, during play and in the pause. The display and the result count the rewinds. Such a score is practice and never becomes your best.
+- `Backspace` goes back five seconds in free practice and in the solo match, and again five more, down to the start. Everything waits for a second until your fingers are on the keys. From there on it is the same match, as if the lost seconds had never been.
+- A match in which you went back is practice. The result says how often, it is never your best score, and on the learning path it proves only your first block and your first tree.
+
+**For contributors**
+
+- The recording shows any moment of a match, blended between two pictures, together with what the display said.
+- Everything in a match can be saved and restored as plain data. A test looks into every object of a match and names what somebody forgot to save.
 
 ## 0.4.0 Training ground, not released yet
 
@@ -31,8 +37,10 @@ Short drills that train one skill and show it as one number.
 - In Precision a small rule stands between your pieces and every wall, with a line for each millimetre. Green has room enough, red is close. The smallest room always has its number.
 - In the ramp run your own best run drives along as a robot of glass. It never covers your robot or its hand, and it has no shadow.
 - A learning path of twelve steps, from the first block to a win against Champion. The home screen says what comes next, and `Enter` starts it. The page Path shows every step as a tree that grows. What you reached before counts, and nothing is locked.
+- When a match or a drill finishes a step, the result shows its tree and says which step it was. The first button leads to the next one.
 - The page Results shows the best run of every drill with its number and its stars.
 - The home screen shows matches on the left and drills on the right. Compare is on the page of the robot, and the robot of the bot is in the settings.
+- Breakdowns, a setting that is off at first: a hard crash makes a chain jump off or strips the servo of the hand. You see it on the robot, and `T` repairs it. The result counts the hard hits. The bot's robot breaks too, and a drill in which something breaks does not count. [What breaks, and when](design/physics-notes.md#what-a-hard-hit-breaks).
 
 **For contributors**
 
@@ -79,6 +87,7 @@ A second robot on the field, and a referee who watches both.
 - Pieces no longer sink into the robot: chains, gears, motors and servos are solid now.
 - Loose foam in front of a robot brakes it much less.
 - The lift of Tree Lifter no longer jumps up when the claw closes a little beside a block. It now builds 8 trees in every measured match of the exact driver, 7 on average before.
+- A cone no longer jams in Roller Tube. A small plate above the tube stops it.
 - The automatic driver that measures the robots leaves a piece that its hand cannot reach at the wall, and takes another one after two misses. In one match it had tried the same cone 56 times.
 - A very short hit between two robots is a hit too.
 - A robot could wedge its frame between two containers and stay there.

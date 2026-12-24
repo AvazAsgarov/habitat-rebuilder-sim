@@ -18,7 +18,15 @@ import { createTreeRow } from '../../parts/tree-row';
 import type { AboutResult, UiData } from '../../types';
 import { billTable } from './bill-table';
 import { SCORE_ID, TITLE_ID, type ResultPage } from './page';
-import { adviceSection, billOf, matchSeconds, nextStep, robotName, savedNote } from './parts';
+import {
+  adviceSection,
+  billOf,
+  hitsNote,
+  matchSeconds,
+  nextStep,
+  robotName,
+  savedNote,
+} from './parts';
 
 const NO_WINNER = {
   title: 'No winner',
@@ -53,9 +61,11 @@ export function duelResult(
         '.',
       ),
       finalScores(result, opponent, stopped ? null : outcome.winner),
-      ...(stopped ? [adviceSection(NO_WINNER)] : whyAndNext(data, result, outcome, own, about)),
+      hitsNote(result),
+      ...(stopped ? [adviceSection(NO_WINNER)] : why(result, outcome, about)),
       savedNote(about.saved),
     ].filter((item) => item !== null),
+    advice: stopped ? null : nextStep(data, result, own),
     bill: billTable([own, bot], matchSeconds(data, result)),
     ...(skill && {
       other: { label: `Play ${SKILL_NAMES[skill]}`, change: { botSkill: skill } },
@@ -71,14 +81,8 @@ function ownWarning({ play }: Bill): HTMLElement | null {
   return el('p', { class: 'result-warning' }, text);
 }
 
-/** What a whole match teaches: whether it was a record, what decided it, and what to try next. */
-function whyAndNext(
-  data: UiData,
-  result: MatchResult,
-  outcome: Outcome,
-  own: Bill,
-  { best }: AboutResult,
-): (HTMLElement | null)[] {
+/** What a whole match teaches: whether it was a record, and what decided it. */
+function why(result: MatchResult, outcome: Outcome, { best }: AboutResult): (HTMLElement | null)[] {
   const { total } = result.score;
   const lines = whatDecided(outcome, result, result.opponent!);
   return [
@@ -97,7 +101,6 @@ function whyAndNext(
           el('h2', {}, outcome.winner ? 'What decided it' : 'What was missing'),
           ...lines.map((line) => el('p', {}, line)),
         ),
-    nextStep(data, result, own),
   ];
 }
 

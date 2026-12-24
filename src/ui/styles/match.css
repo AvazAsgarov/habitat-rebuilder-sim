@@ -379,10 +379,10 @@
 
 /*
  * From above, the containers lie right below the scoreboard. There the news stand under the counters
- * and are as wide as they are.
+ * and are as wide as they are. Without counters they keep the width that the camera leaves free.
  */
 .has-news-beside .match-left {
-  grid-template-columns: max-content;
+  grid-template-columns: minmax(12.3rem, max-content);
 }
 
 .has-news-beside :is(.banner, .message) {

@@ -4,7 +4,7 @@ import { MODES } from '../../modes';
 import { SKILLS, pathOf, type BestRun, type Step } from '../../progress';
 import type { SavedResult } from '../../progress/types';
 import { ROBOTS } from '../../robots';
-import { goalOf, offerOf } from './path-words';
+import { goalOf, offerOf, stepsDone } from './path-words';
 
 const robot = ROBOTS[0]!;
 const modeOf = (step: Step) => MODES.find(({ id }) => id === step.modeId)!;
@@ -61,5 +61,47 @@ describe('what to do next', () => {
     const { change, title } = offer([won], runs);
     expect(change.modeId).toBe(drills[1]!.id);
     expect(title).toMatch(/^Beat your 9\.70 s$|^Beat your 9 mm$|^Beat your 10 mm$/);
+  });
+});
+
+describe('a result that finishes a step', () => {
+  const nothing = { results: [], runs: [] };
+  const { opponent: _, ...alone } = won;
+  const block = { ...alone, earned: 10, trees: 0, penalties: -50 };
+  const tree = { ...alone, trees: 1 };
+  const all = drills.map(({ id }) => run(id));
+
+  test('says which one, and what the player can do now', () => {
+    expect(stepsDone(nothing, { ...nothing, results: [block] })).toEqual({
+      title: `Step 1 of ${SKILLS.length} done`,
+      skills: ['Place a block'],
+    });
+    const drill = { ...nothing, runs: [run('ramp-run', { stars: 1, mostStars: 1 })] };
+    expect(stepsDone(nothing, drill)).toEqual({
+      title: `Step 2 of ${SKILLS.length} done`,
+      skills: ['Get over the bumper'],
+    });
+  });
+
+  test('names all of them when it finishes several', () => {
+    expect(stepsDone(nothing, { ...nothing, results: [tree] })).toEqual({
+      title: `Steps 1, 4 and 5 of ${SKILLS.length} done`,
+      skills: ['Place a block', 'Finish a tree', 'Play without a penalty'],
+    });
+  });
+
+  test('is silent when the same is reached again, or only a part of a step', () => {
+    const known = { ...nothing, results: [tree] };
+    expect(stepsDone(known, { ...known, results: [tree, tree] })).toBeNull();
+    const one = { ...nothing, runs: [run('ramp-run', { stars: 1, mostStars: 1 })] };
+    const two = { ...nothing, runs: [run('ramp-run', { stars: 2, mostStars: 2 })] };
+    expect(stepsDone(one, two)).toBeNull();
+  });
+
+  test('says so when it was the last one', () => {
+    const before = { results: [won], runs: all.slice(1) };
+    expect(stepsDone(before, { results: [won], runs: all })?.title).toBe(
+      `All ${SKILLS.length} steps done`,
+    );
   });
 });

@@ -89,7 +89,7 @@ Twelve steps lead from the first block to a win against the best bot. The yellow
 | `3` | Up to carry |
 | `4` `5` `6` | Down to the height of the first block, the second block, the cone |
 | `Q` `E`, `R` `F` | Move the arm or the lift by hand, and on Hard also the wrist or the rollers |
-| `T` | Rescue a stuck robot. Costs 50 points, but nothing inside your own Starting Plot |
+| `T` | Rescue a stuck or broken robot. Costs 50 points, but nothing inside your own Starting Plot |
 | `C`, `L`, `H`, `Esc` | Next camera, penalty list, key help, pause |
 | `V` | Replay: see your last mistake again |
 | `Backspace` | In a drill: start again. In free practice and the solo match: 5 seconds back |

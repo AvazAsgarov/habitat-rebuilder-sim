@@ -204,8 +204,11 @@ The lift carries an upright tube that is open at the bottom. Two soft rollers at
 | Rollers | 1 inch soft grip wheels in a row, 40 mm long, driven by one Core Hex motor. They turn by themselves while the tube is down and closed. On the Hard level `R` and `F` turn them in and out |
 | Force | The program limits the motor to 8 N at the edge of a roller. With full power it would press more than 100 N against a jammed piece |
 | Roller arms | Two plates on each roller, 7.5 mm wide, so that they stay clear of the blocks in the tube. A rubber band pulls each arm in with 1.5 N, so it gives way to a piece. A servo opens it, 42.5 mm from the middle: just enough to let a whole tree go |
+| Stop | A plate of 46 x 44 mm under a 46 mm piece of extrusion, 23 cm above the mouth. The tip of a whole tree passes 6 mm below it |
 
 **Why in front and behind?** Our first version had the rollers left and right. With open arms the hand was 14.9 cm wide, and it hit the first tree or the wall when it set a second one beside it. Turned by a quarter, the same parts are 11 cm wide, and nothing is in their way.
+
+**Why a stop?** A block that comes in slanted can turn on its edge, and then it is three times as high. In our first version it pushed the cone up into the narrow end of the tube. The sides of a cone are so steep that friction held it there, also with open rollers, and no new cone fitted in. That spoiled 3 of 16 matches of the learner. A narrow bar did not help, because the tip slid past it. The plate does.
 
 **How it builds a tree**
 
@@ -220,10 +223,23 @@ The lift carries an upright tube that is open at the bottom. Two soft rollers at
 
 - **The cone goes in first.** Pieces come in from below, so what goes in first ends up on top.
 - **It needs room at the wall.** The chains above the tube reach 9 cm ahead of its middle. Closer to the wall they lean on it, and the tube hangs above the piece. [How near is near enough](#shared-limits).
-- **A cone can get stuck.** A block that comes in slanted can turn on its edge, and then it is three times as high. It pushes the cone up into the narrow upper end of the tube. The sides of a cone are so steep that friction holds it there, also with open rollers. After that no new cone fits in. A stop above the tip would help; this design has none.
+- **A block can turn on its edge.** It comes in slanted when the tube goes down beside its middle. Then there is no room for the next block. Open the rollers and begin again.
 - **It cannot count.** Nothing stops a fourth piece, and the referee takes 300 points for it.
 - **Everything comes out at once.** When the rollers open, the whole load goes.
 - **All four motors are in use.** There is no motor port left for another idea.
+
+## What breaks in a crash
+
+Only with the setting "Breakdowns". It is the same for all three: a hit on the drive base takes a chain, a hit on the hand strips its servo. [The physics notes](../design/physics-notes.md#what-a-hard-hit-breaks) have the numbers.
+
+| At full speed | Class Bot Plus | Tree Lifter | Roller Tube |
+|---|---|---|---|
+| Backwards into a wall | a chain | a chain | a chain |
+| Ahead into a wall, hand up | a chain | a warning | a warning |
+| Ahead into a wall, hand down | the servo | the servo | the servo |
+| With a broken hand | the piece falls out | the pieces fall out | the load stays inside, and nothing gets out or in |
+
+At calm speed all of these are a warning at most. So raise the hand before you drive fast, and slow down before a wall.
 
 ## Shared limits
 

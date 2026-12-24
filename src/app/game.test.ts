@@ -4,7 +4,7 @@ import { version } from '../../package.json';
 import type { DrillResult, MatchResult } from '../modes/types';
 import { DEFAULT_SETTINGS, loadResults, loadSettings, saveResult } from '../progress';
 import { ROBOTS } from '../robots';
-import type { UiActions } from '../ui/types';
+import type { AboutResult as About, UiActions } from '../ui/types';
 import { Game } from './game';
 
 /** The picture and the menus only write down what they are asked for. */
@@ -185,6 +185,25 @@ test('says so when the browser did not keep the result', () => {
   expect(ui.showResult!.mock.lastCall).toMatchObject([{}, { best: null, saved: false }]);
   actions.quit();
   expect(ui.showHome!.mock.lastCall![1]).toMatchObject([{ total: 120 }]);
+});
+
+test('the result knows what was there before it, so it can tell what is new', () => {
+  finishMatch(10);
+  finishMatch(140);
+  const drill: DrillResult = { value: 10, because: '', stars: 1 };
+  finishMatch(0, { modeId: 'ramp-run', drill });
+  const [[, one], [, two], [, three]] = ui.showResult!.mock.calls as [
+    [0, About],
+    [0, About],
+    [0, About],
+  ];
+  expect(one).toMatchObject({
+    before: { results: [], runs: [] },
+    now: { results: [{ total: 10 }] },
+  });
+  expect(two.before).toEqual(one.now);
+  expect(three.before).toEqual(two.now);
+  expect(three.now).toMatchObject({ results: [{}, {}, {}], runs: [{ value: 10 }] });
 });
 
 describe('the best run of a drill', () => {

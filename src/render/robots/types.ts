@@ -1,6 +1,7 @@
 import type { BufferGeometry } from 'three';
 import type { Vec3 } from '../../shared/math';
 import type { RobotDefinition } from '../../robots/types';
+import type { Breakable } from '../../sim/types';
 import type { Team } from '../../spec/field';
 
 /** Draws one shape. A whole robot at once would hold up the picture. */
@@ -32,6 +33,14 @@ export interface Gearing {
   readonly ratio: number;
 }
 
+/** Something a hard crash can break. It has one shape that works and one that does not. */
+export interface Fitting {
+  readonly breaks: Breakable;
+  /** The part it is mounted in. Its shapes are in the frame of that part. */
+  readonly on: string;
+  readonly isBroken: boolean;
+}
+
 /** One shape per part, in the part's own frame, and one per wheel around its centre. */
 export interface RobotLook<Shape = Draw> {
   readonly parts: Readonly<Record<string, Shape>>;
@@ -39,7 +48,33 @@ export interface RobotLook<Shape = Draw> {
   readonly gears: Readonly<Record<string, Shape>>;
   /** Says for each of the gears how it turns. */
   readonly gearing: Readonly<Record<string, Gearing>>;
+  readonly fittings: Readonly<Record<string, Shape>>;
+  /** Says for each of the fittings where it sits and when it is there. */
+  readonly fitting: Readonly<Record<string, Fitting>>;
 }
+
+type Fittings = Pick<RobotLook, 'fittings' | 'fitting'>;
+
+/** Both shapes of something that can break. */
+export const breakable = (
+  breaks: Breakable,
+  on: string,
+  draw: (isBroken: boolean) => Draw,
+): Fittings => {
+  const states = [false, true].map((isBroken) => ({
+    id: isBroken ? `${breaks} broken` : breaks,
+    isBroken,
+  }));
+  return {
+    fittings: Object.fromEntries(states.map(({ id, isBroken }) => [id, draw(isBroken)])),
+    fitting: Object.fromEntries(states.map(({ id, isBroken }) => [id, { breaks, on, isBroken }])),
+  };
+};
+
+export const allFittings = (list: readonly Fittings[]): Fittings => ({
+  fittings: Object.assign({}, ...list.map(({ fittings }) => fittings)),
+  fitting: Object.assign({}, ...list.map(({ fitting }) => fitting)),
+});
 
 /** Says how to draw a robot. Detail may be added, but it stays close to the colliders. */
 export type RobotBuilder = (robot: RobotDefinition, team: Team) => RobotLook;

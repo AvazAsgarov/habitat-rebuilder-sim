@@ -10,6 +10,7 @@ import type { Engine } from './jolt/engine';
 import { RobotBodies } from './jolt/robot';
 import { bankOf, nearerBank, type Bank } from './rescue';
 import { RobotController, type ControllerState } from './robot/controller';
+import { HitCounter, type HitState } from './robot/hits';
 import { corners } from './robot/kinematics';
 import { apply, inverse } from '../shared/transform';
 import type { RobotCommand, RobotStart, RobotState } from './types';
@@ -20,6 +21,7 @@ export interface UnitState {
   readonly controller: ControllerState;
   readonly bank: Bank;
   readonly rescueSteps: number | null;
+  readonly hits: HitState | null;
 }
 
 export class RobotUnit {
@@ -34,6 +36,8 @@ export class RobotUnit {
   private readonly definition: RobotDefinition;
   private readonly controller: RobotController;
   private readonly landing: Vec3;
+  /** Null in a world without breakdowns. */
+  private readonly hits: HitCounter | null;
   /** Outer points of each body in its own frame, in the order of `body.bodies`. */
   private readonly outlines: readonly (readonly Vec3[])[];
 
@@ -41,6 +45,7 @@ export class RobotUnit {
     engine: Engine,
     private readonly start: RobotStart,
     private readonly rate: number,
+    breakdowns: boolean,
   ) {
     this.team = start.team;
     this.definition = getRobot(start.robotId);
@@ -48,6 +53,7 @@ export class RobotUnit {
     this.body = new RobotBodies(engine, this.definition, start.team);
     this.controller = new RobotController(this.definition, this.body);
     this.landing = landingPoint(this.definition);
+    this.hits = breakdowns ? new HitCounter(rate) : null;
     const { x, z, heading } = start.pose;
     this.body.place(
       { position: [x, 0, z], rotation: fromHeading(heading) },
@@ -67,7 +73,22 @@ export class RobotUnit {
 
   /** Orders the motors for the next step. A robot that is being rescued ignores its driver. */
   control(command: RobotCommand | null, dt: number): void {
-    this.controller.step(this.rescueSteps === null ? command : null, dt);
+    this.controller.step(this.rescueSteps === null ? command : null, dt, this.hits?.broken);
+  }
+
+  beforeStep(): void {
+    if (this.hits) this.body.beforeStep();
+  }
+
+  /** Looks for hard hits in the step that just ended. While the team repairs, nothing counts. */
+  afterStep(dt: number): void {
+    if (this.rescueSteps === null) this.hits?.step(this.body.push(dt));
+    else this.hits?.pause();
+  }
+
+  /** The team mends what broke while it has the robot in its hands. */
+  repair(): void {
+    this.hits?.repair();
   }
 
   /** For good: brakes, holds still, and no longer waits for a rescue. */
@@ -116,15 +137,18 @@ export class RobotUnit {
       landing: apply(body.transform, this.landing),
       current: controller.amperes,
       rescueIn: rescueSteps === null ? null : rescueSteps / this.rate,
+      damage: this.hits?.damage ?? null,
     };
   }
 
   save(): UnitState {
     const { bank, rescueSteps } = this;
-    return { controller: this.controller.save(), bank, rescueSteps };
+    const hits = this.hits?.save() ?? null;
+    return { controller: this.controller.save(), bank, rescueSteps, hits };
   }
 
-  load({ controller, bank, rescueSteps }: UnitState): void {
+  load({ controller, bank, rescueSteps, hits }: UnitState): void {
+    if (hits) this.hits?.load(hits);
     this.controller.load(controller);
     this.bank = bank;
     this.rescueSteps = rescueSteps;

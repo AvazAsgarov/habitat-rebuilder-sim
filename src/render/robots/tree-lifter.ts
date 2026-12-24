@@ -16,7 +16,7 @@ import {
   STEEL,
 } from '../shade/palette';
 import { roundedRect, Sculpt, type Finish, type Outline } from '../shade/sculpt';
-import { drawWheels } from './chassis';
+import { drawChains, drawWheels } from './chassis';
 import { boxesOf, boxOf, partOf, type Box } from './colliders';
 import {
   bolt,
@@ -25,13 +25,14 @@ import {
   gearRadius,
   grid,
   holes,
+  inSeat,
   rack,
   servo,
   servoGear,
   slider,
 } from './kit';
 import { drawHinge, drawLift, HINGE_FRONT, liftGears } from './lift';
-import type { RobotBuilder } from './types';
+import { allFittings, breakable, type RobotBuilder } from './types';
 
 const HALF = EXTRUSION / 2;
 const FLAT = fromAxisAngle([1, 0, 0], -Math.PI / 2);
@@ -46,6 +47,8 @@ const SLIDER_FRONT = RAIL_X + 0.0207;
 const SLIDER_TOP = HALF + 0.0037;
 const PITCH_LINE = SLIDER_TOP + 0.0046;
 const GEAR_X = RAIL_X + 0.009;
+/** Height of the servos and their gears. */
+const GEAR_Y = PITCH_LINE + gearRadius(SERVO_GEAR);
 
 /** Places on a finger, outwards from its pads. */
 const PAD_BACK = 0.0052;
@@ -64,36 +67,49 @@ function claw(robot: RobotDefinition): BufferGeometry {
   extrusion(s, length, [RAIL_X, rail.at[1], 0], 'z', [-1, 1]);
 
   // Both servos look through a plate above the rail.
-  const gearY = PITCH_LINE + gearRadius(SERVO_GEAR);
-  const plate: Vec3 = [HINGE_FRONT + 0.001, gearY - 0.001, 0];
+  const plate: Vec3 = [HINGE_FRONT + 0.001, GEAR_Y - 0.001, 0];
   s.within(plate, FACING_FRONT, () => {
     s.finish(BLACK_PART).prism(roundedRect(2 * SERVO_Z + 0.066, 0.029, 0.004, 3), 0.002);
     holes(s, grid(0.026, 0.018), 0.002);
   });
   for (const side of [-1, 1] as const) {
-    s.within([HINGE_FRONT - 0.0073, gearY, side * (SERVO_Z + 0.01)], null, () => {
-      // Output to the front, long side along the rail, output shaft towards the middle.
-      s.within([0, 0, 0], fromAxisAngle([0, 0, 1], -Math.PI / 2), () => {
-        s.within([0, 0, 0], fromAxisAngle([0, 1, 0], (side * Math.PI) / 2), () => servo(s));
-      });
-    });
-    s.within([GEAR_X, gearY, side * SERVO_Z], FACING_FRONT, () => servoGear(s, SERVO_GEAR, 0.004));
-    bolt(s, [GEAR_X + 0.004, gearY, side * SERVO_Z], 'x');
+    if (side !== WEAK) fingerServo(s, side, false);
+    s.within([GEAR_X, GEAR_Y, side * SERVO_Z], FACING_FRONT, () => servoGear(s, SERVO_GEAR, 0.004));
+    bolt(s, [GEAR_X + 0.004, GEAR_Y, side * SERVO_Z], 'x');
     for (const y of [-0.006, 0.006]) {
-      bolt(s, [plate[0] + 0.001, gearY + y, side * 0.021], 'x');
+      bolt(s, [plate[0] + 0.001, GEAR_Y + y, side * 0.021], 'x');
     }
     s.finish(CABLE).cable(
       [
-        [HINGE_FRONT - 0.018, gearY, side * (SERVO_Z + 0.014)],
-        [HINGE_FRONT - 0.026, gearY + 0.004, side * SERVO_Z],
-        [HINGE_FRONT - 0.018, gearY + 0.012, side * 0.034],
-        [HINGE_FRONT - 0.006, gearY + 0.006, side * 0.009],
+        [HINGE_FRONT - 0.018, GEAR_Y, side * (SERVO_Z + 0.014)],
+        [HINGE_FRONT - 0.026, GEAR_Y + 0.004, side * SERVO_Z],
+        [HINGE_FRONT - 0.018, GEAR_Y + 0.012, side * 0.034],
+        [HINGE_FRONT - 0.006, GEAR_Y + 0.006, side * 0.009],
         [0.0045, 0.006, side * 0.004 - 0.004],
         [0, -0.001, -0.008],
       ],
       0.0014,
     );
   }
+  return s.build({ occlusion: true });
+}
+
+/** The side whose servo gives way in a hard crash. */
+const WEAK = -1;
+
+function fingerServo(s: Sculpt, side: 1 | -1, isBroken: boolean): void {
+  const seat: Vec3 = [HINGE_FRONT - 0.0073, GEAR_Y, side * (SERVO_Z + 0.01)];
+  inSeat(s, seat, isBroken, () => {
+    // Output to the front, long side along the rail, output shaft towards the middle.
+    s.within([0, 0, 0], fromAxisAngle([0, 0, 1], -Math.PI / 2), () => {
+      s.within([0, 0, 0], fromAxisAngle([0, 1, 0], (side * Math.PI) / 2), () => servo(s));
+    });
+  });
+}
+
+function weakServo(isBroken: boolean): BufferGeometry {
+  const s = new Sculpt();
+  fingerServo(s, WEAK, isBroken);
   return s.build({ occlusion: true });
 }
 
@@ -308,4 +324,8 @@ export const buildTreeLifter: RobotBuilder = (robot, team) => ({
   },
   wheels: drawWheels(robot, team),
   ...liftGears(robot),
+  ...allFittings([
+    ...drawChains(robot),
+    breakable('hand', 'claw', (isBroken) => () => weakServo(isBroken)),
+  ]),
 });
