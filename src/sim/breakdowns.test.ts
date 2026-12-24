@@ -147,22 +147,24 @@ const SIDES = [
 const chainsOf = <Side extends 'left' | 'right'>(side: Side) =>
   [`${side}-front-chain`, `${side}-rear-chain`] as const;
 
-test.each(SIDES)(
-  'without its %s rear chain it drives on, but pulls to that side',
-  async (side, way) => {
-    const headingAfter = async (power: number) => {
-      const world = await make(alone(ROBOTS[0]!.id, { ...TO_WALL, x: -1 }));
-      breakParts(world, [`${side}-rear-chain`]);
-      const pilot = new Pilot(world);
-      pilot.drive(1, power);
-      expect(pilot.robot.position[0]).toBeGreaterThan(-0.6);
-      return way * headingOf(pilot.robot.rotation);
-    };
-    const [calm, full] = [await headingAfter(CALM), await headingAfter(FULL)];
-    expect(calm).toBeGreaterThan(0.03);
-    expect(full).toBeGreaterThan(5 * calm);
-  },
-);
+// A robot that starts leans on the wheels behind: those ahead have little grip to lose.
+test.each(
+  SIDES.flatMap(([side, way]) => [
+    [`${side}-rear-chain`, 'ahead', way, 1] as const,
+    [`${side}-front-chain`, 'backwards', way, -1] as const,
+  ]),
+)('without its %s it pulls to that side at full power %s', async (chain, _, way, direction) => {
+  const turned = async (power: number) => {
+    const world = await make(alone(ROBOTS[0]!.id, { ...TO_WALL, x: -direction }));
+    breakParts(world, [chain]);
+    const pilot = new Pilot(world);
+    pilot.drive(1, direction * power);
+    expect(Math.abs(pilot.robot.position[0] + direction)).toBeGreaterThan(0.6);
+    return way * direction * headingOf(pilot.robot.rotation);
+  };
+  expect(await turned(FULL)).toBeGreaterThan(0.3);
+  expect(Math.abs(await turned(CALM))).toBeLessThan(0.15);
+});
 
 test.each(SIDES)('without its %s chains a robot turns to that side', async (side, way) => {
   const world = await make(alone(ROBOTS[0]!.id, { ...TO_WALL, x: 0 }));
