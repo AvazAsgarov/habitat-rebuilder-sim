@@ -7,12 +7,11 @@ import { otherTeam } from '../../spec/field';
 import { penaltiesOf } from '../logic/bill';
 import { runFacts } from '../logic/drill';
 import { formatClock, formatPoints } from '../logic/format';
-import { pageKey } from '../logic/key-names';
 import { LEVEL_NAMES } from '../logic/names';
 import { el, ignoreHeldKeys, walkWithArrows } from '../parts/dom';
 import { duelRules } from '../parts/duel-rules';
 import { createFullScreenButton } from '../parts/full-screen';
-import { keycaps, keyOverview } from '../parts/keycaps';
+import { keyOverview } from '../parts/keycaps';
 import { SKILL_NAMES } from '../parts/opponent-choice';
 import { treeRecipe } from '../parts/recipe';
 import { cameraChoice, paceChoice, qualityChoice } from '../parts/settings';
@@ -69,7 +68,6 @@ export function createPause(actions: UiActions): PauseScreen {
   const starting = document.createTextNode('');
   const finishing = document.createTextNode('');
   const ending = document.createTextNode('');
-  const againKey = keycaps([pageKey('again')]);
   const menu = el(
     'div',
     { class: 'menu' },
@@ -79,7 +77,7 @@ export function createPause(actions: UiActions): PauseScreen {
       'div',
       { class: 'unsaved', role: 'group', 'aria-labelledby': 'unsaved' },
       el('span', { id: 'unsaved' }, 'Without saving'),
-      option(() => actions.restart(), starting, againKey),
+      option(() => actions.restart(), starting),
       option(() => actions.quit(), 'Leave'),
     ),
   );
@@ -137,7 +135,6 @@ export function createPause(actions: UiActions): PauseScreen {
           ? 'Then nobody wins'
           : 'Saved in your results';
       starting.data = drill ? 'Again' : 'Start again';
-      againKey.hidden = !drill;
       const points = (name: string, value = 0): HTMLElement => fact(name, formatPoints(value));
       facts.replaceChildren(
         ...[

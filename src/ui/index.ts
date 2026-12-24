@@ -52,14 +52,17 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   };
 
+  /** A run that counts has to reach its result. One that does not has nothing to lose. */
+  const canLeaveRun = (): boolean => !isOver(status) || status?.drill?.value === null;
+
   // Keys of the display itself: the penalty list, and in a drill the way back to its start.
   window.addEventListener('keydown', (event) => {
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.code === PAGE_KEYS.penalties && current === 'match') match.toggleLog();
     if (event.code !== PAGE_KEYS.again || !mode?.drill) return;
     if (current === 'result') result.restartByKey();
-    // A run that is over still has to reach its result.
-    else if ((current === 'match' || current === 'pause') && !isOver(status)) actions.restart();
+    // Not in the pause menu: there the key looks like the way back, and would throw a run away.
+    else if (current === 'match' && canLeaveRun()) actions.restart();
   });
 
   return {

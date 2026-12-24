@@ -110,7 +110,7 @@ Fixed before the work is split, in `src/modes/drill.ts`, `src/modes/types.ts`, `
 
 | Situation | Expected |
 |---|---|
-| Restarting quickly many times | The drill starts again at once, nothing is left over |
+| Restarting quickly many times | The drill starts again and nothing is left over. After a run that counts, the key waits until the stars are counted |
 | Changing the robot | Best value, ghost and targets belong to that robot |
 | Dropping the last piece of a drill | The drill says so and offers a restart instead of waiting forever |
 | A new version changes the physics | Old best runs say which version they come from |

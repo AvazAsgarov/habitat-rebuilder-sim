@@ -23,7 +23,7 @@ const BILL_ID = 'result-bill';
 export interface ResultScreen {
   readonly element: HTMLElement;
   show(result: MatchResult, about: AboutResult): void;
-  /** The key that starts a drill again. It waits until the player could see how the run ended. */
+  /** The key that starts a drill again. After a run that counts it waits for the number and its stars. */
   restartByKey(): void;
   focus(): void;
 }
@@ -55,6 +55,7 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
   // Whoever has opened the bill once wants to see it after the next match as well.
   let wantsBill = false;
   let guardMs = GUARD_MS;
+  let hasNumber = false;
   const billButton = button('All points', () => {
     wantsBill = !wantsBill;
     showBill();
@@ -91,6 +92,7 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
           : soloResult(data, result, about);
       const { other, takesMs = COUNT_MS } = page;
       guardMs = Math.max(GUARD_MS, takesMs);
+      hasNumber = result.drill?.value !== null;
       const again = page.again ?? 'Play again';
       const playAgain = (): void => actions.restart();
       const change = (part: Partial<Settings>): void =>
@@ -129,7 +131,7 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
       main.scrollTop = 0;
     },
     restartByKey() {
-      if (!guard.isArmed()) actions.restart();
+      if (!hasNumber || !guard.isArmed()) actions.restart();
     },
     focus() {
       guard.arm(guardMs);
