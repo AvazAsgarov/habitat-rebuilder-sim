@@ -103,12 +103,12 @@ describe('the best run', () => {
   });
 
   test('is another one for every drill, robot and speed', () => {
-    keepBestRun(run(10), 'lower');
+    keepBestRun(run(10), 'lower', at(1));
     for (const other of [{ modeId: 'x' }, { robotId: 'x' }, { pace: 'full' }] as const) {
       expect(bestRun(loadBestRuns(), { ...RAMP, ...other })).toBeNull();
-      keepBestRun(run(12, {}, other), 'lower');
+      keepBestRun(run(12, {}, other), 'lower', at(2));
     }
-    expect(loadBestRuns().map(({ value }) => value)).toEqual([10, 12, 12, 12]);
+    expect(loadBestRuns().map(({ value }) => value)).toEqual([12, 12, 12, 10]);
   });
 
   test('a run that does not count, no room at all and a match change nothing', () => {
