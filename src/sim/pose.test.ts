@@ -73,7 +73,7 @@ test.each(ROBOTS)('at the start all of $name is inside the 20-inch cube', async 
 });
 
 test.each(ROBOTS)(
-  'by hand the arm of $name moves, stops softly, keeps its limits',
+  'by hand the arm of $name moves, stops softly and keeps its limits',
   async (robot) => {
     const world = await create(robot);
     const id = robot.keys.hand[0].joints[0]!;
@@ -94,3 +94,22 @@ test.each(ROBOTS)(
     world.dispose();
   },
 );
+
+const joints = ROBOTS.flatMap((robot) =>
+  robot.keys.hand
+    .flatMap((keys) => keys?.joints ?? [])
+    .map((id) => ({ name: robot.name, robot, id })),
+);
+
+test.each(joints)('the $id joint of $name goes both ways by hand', async ({ robot, id }) => {
+  const world = await create(robot);
+  const position = () => world.observe().robots[0]!.joints[id]!.position;
+  run(world, 1 / 120, { ...IDLE, pose: 'carry' });
+  run(world, 1.3, IDLE);
+  for (const way of [-1, 1]) {
+    const before = position();
+    run(world, 0.5, { ...IDLE, jog: { [id]: way } });
+    expect((position() - before) * way).toBeGreaterThan(0.2);
+  }
+  world.dispose();
+});
