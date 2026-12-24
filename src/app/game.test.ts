@@ -72,6 +72,8 @@ afterEach(() => {
 
 const choose = (change: Partial<typeof DEFAULT_SETTINGS>): void =>
   actions.changeSettings({ ...loadSettings(), ...change });
+const startMatch = (): void =>
+  worker.onmessage({ data: { type: 'ready', setup: {}, options: { team: 'blue' } } });
 const shownRobots = (): unknown[] => view.showIdle!.mock.calls.map(([id]) => id);
 const pointer = (type: string, clientX: number, clientY: number, more: object = {}): boolean =>
   canvas.dispatchEvent(Object.assign(new Event(type), { pointerId: 1, clientX, clientY, ...more }));
@@ -91,7 +93,7 @@ const result = (total: number): MatchResult => ({
 });
 function finishMatch(total: number): void {
   actions.start('solo-match');
-  worker.onmessage({ data: { type: 'ready', setup: {}, options: { team: 'blue' } } });
+  startMatch();
   const update = { status: {}, scene: {}, events: [], moments: [], result: result(total) };
   worker.onmessage({ data: { type: 'update', update } });
 }
@@ -144,7 +146,7 @@ test('says so when the browser did not keep the result', () => {
 
 test('the keys of the page do what the key help says', () => {
   actions.start('free-practice');
-  worker.onmessage({ data: { type: 'ready', setup: {}, options: { team: 'blue' } } });
+  startMatch();
   press(PAGE_KEYS.camera);
   expect(loadSettings().camera).not.toBe(DEFAULT_SETTINGS.camera);
   press(PAGE_KEYS.rescue);
@@ -167,18 +169,51 @@ test('a drag turns the robot in the menu and leaves the camera of the match alon
   expect(loadSettings().camera).toBe(DEFAULT_SETTINGS.camera);
 });
 
-test('a drag during a match takes the free camera, and the camera key leaves it again', () => {
+test('a drag during a match looks around, and the camera key brings the chosen camera back', () => {
   actions.start('free-practice');
   pointer('wheel', 200, 100, { deltaY: 100, deltaMode: 0 });
   expect(view.zoom).not.toHaveBeenCalled();
-  worker.onmessage({ data: { type: 'ready', setup: {}, options: { team: 'blue' } } });
+  startMatch();
   pointer('pointerdown', 300, 300);
-  expect(loadSettings().camera).toBe(DEFAULT_SETTINGS.camera);
   pointer('pointermove', 340, 290);
-  expect(loadSettings().camera).toBe('free');
   expect(view.turn).toHaveBeenCalledExactlyOnceWith(40, -10);
+  // Nobody asked for another camera in the settings.
+  expect(loadSettings().camera).toBe(DEFAULT_SETTINGS.camera);
+  view.letGo!.mockReturnValueOnce(true);
   press(PAGE_KEYS.camera);
   expect(loadSettings().camera).toBe('driver');
+  press(PAGE_KEYS.camera);
+  expect(loadSettings().camera).toBe('chase');
+});
+
+test('a click that slips and a wheel that rolls sideways are no drag', () => {
+  pointer('pointerdown', 300, 300);
+  pointer('pointermove', 303, 302);
+  pointer('pointerup', 303, 302);
+  pointer('wheel', 200, 100, { deltaY: 0, deltaX: 40, deltaMode: 0 });
+  expect(view.turn).not.toHaveBeenCalled();
+  expect(view.zoom).not.toHaveBeenCalled();
+});
+
+test('a drag ends with the button, wherever it came up, and with a pause', () => {
+  actions.start('free-practice');
+  startMatch();
+  const drag = (): void => {
+    pointer('pointerdown', 300, 300);
+    pointer('pointermove', 340, 300);
+  };
+  const ends: [string, () => void][] = [
+    ['in another window', () => pointer('pointermove', 350, 300, { buttons: 0 })],
+    ['with a lost pointer', () => pointer('lostpointercapture', 350, 300)],
+    ['with a pause', () => press(PAGE_KEYS.pause)],
+  ];
+  for (const [how, end] of ends) {
+    drag();
+    end();
+    const before = view.turn!.mock.calls.length;
+    pointer('pointermove', 400, 300);
+    expect(view.turn!.mock.calls.length, how).toBe(before);
+  }
 });
 
 test('two fingers zoom towards the point between them', () => {

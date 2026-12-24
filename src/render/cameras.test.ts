@@ -1,23 +1,19 @@
-import { Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   clearWalls,
   createRig,
   driverEye,
-  FreeRig,
-  MenuHand,
   EYE_HEIGHT,
   idlePose,
   MENU,
   NARROW_MENU,
   RAIL_CLEARANCE,
-  type CameraPose,
   type Point,
   type Subject,
 } from './cameras';
 import { IdleScene } from './idle';
 import { LOOP_SECONDS } from './showcase';
-import { robotCorners } from './testing';
+import { project, robotCorners, touchesWall } from './testing';
 import { ROBOTS } from '../robots/index';
 import {
   CONTAINER,
@@ -48,28 +44,6 @@ function* subjects(aspect = 16 / 9): Generator<Subject> {
       }
     }
   }
-}
-
-/** Where a point appears in the picture: -1 to 1 in both directions. */
-function project(pose: CameraPose, aspect: number, point: readonly number[]): Vector3 {
-  const camera = new PerspectiveCamera((pose.fov * 180) / Math.PI, aspect, 0.05, 50);
-  camera.position.set(...pose.position);
-  camera.up.set(...pose.up);
-  camera.lookAt(...pose.target);
-  camera.updateMatrixWorld();
-  const view = new Matrix4().copy(camera.matrixWorld).invert();
-  const seen = new Vector3(point[0], point[1], point[2]).applyMatrix4(view);
-  const front = seen.z < 0;
-  seen.applyMatrix4(camera.projectionMatrix);
-  seen.x += pose.shift[0];
-  seen.y += pose.shift[1];
-  return front ? seen : new Vector3(9, 9, 9);
-}
-
-/** True when the camera is inside the clear sheets or the rails, or the wall hides it from there. */
-function touchesWall([x, y, z]: Point): boolean {
-  const out = Math.max(Math.abs(x), Math.abs(z));
-  return y < RAIL + 0.03 && out > HALF - 0.05 && out < HALF + WALL_THICKNESS + 0.05;
 }
 
 describe('driver camera', () => {
@@ -269,67 +243,4 @@ describe('idle camera', () => {
       }
     },
   );
-});
-
-describe('free camera', () => {
-  const subject = subjects().next().value!;
-
-  it('goes on exactly from the picture before it', () => {
-    for (const mode of ['driver', 'chase', 'top', 'claw'] as const) {
-      const before = createRig(mode).update(subject, Infinity);
-      const after = new FreeRig(before).update(subject, Infinity);
-      for (const i of [0, 1, 2]) expect(after.position[i]).toBeCloseTo(before.position[i]!, 6);
-      expect(after.fov).toBeCloseTo(before.fov, 6);
-    }
-  });
-
-  it('can stand anywhere without going through the mat or a wall', () => {
-    for (const { robot, ...rest } of subjects()) {
-      const rig = new FreeRig(null);
-      rig.turn(robot[0] * 3, robot[2]);
-      rig.zoom(robot[0] > 0 ? 3 : 0.1);
-      const { position, target } = rig.update({ robot, ...rest }, Infinity);
-      expect(touchesWall(position)).toBe(false);
-      expect(position[1]).toBeGreaterThan(0.04);
-      expect(target[0]).toBeCloseTo(robot[0], 9);
-    }
-  });
-});
-
-describe('the robot in the hand', () => {
-  const menu = (): CameraPose => idlePose(0, 16 / 9, MENU);
-
-  it('changes nothing until it is touched, and again after it was let go', () => {
-    const hand = new MenuHand();
-    const before = hand.update(menu(), Infinity);
-    for (const i of [0, 1, 2]) expect(before.position[i]).toBeCloseTo(menu().position[i]!, 9);
-    hand.turn(0.4, 0.2);
-    hand.zoom(0.4, [0.7, 0.2], 16 / 9);
-    expect(hand.isNear).toBe(true);
-    hand.letGo();
-    const after = hand.update(menu(), Infinity);
-    for (const i of [0, 1, 2]) expect(after.position[i]).toBeCloseTo(menu().position[i]!, 9);
-  });
-
-  it('keeps the detail under the pointer while it comes nearer', () => {
-    const hand = new MenuHand();
-    const aspect = 16 / 9;
-    const before = hand.update(menu(), Infinity);
-    const detail: Point = [before.target[0] + 0.1, 0.12, before.target[2] + 0.02];
-    const at = project(before, aspect, detail);
-    for (let i = 0; i < 6; i++) {
-      hand.zoom(0.88, [at.x, at.y], aspect);
-      hand.update(menu(), Infinity);
-    }
-    const now = project(hand.update(menu(), Infinity), aspect, detail);
-    expect(now.x).toBeCloseTo(at.x, 1);
-    expect(now.y).toBeCloseTo(at.y, 1);
-  });
-
-  it('never looks from below the mat', () => {
-    const hand = new MenuHand();
-    hand.turn(0, -3);
-    for (let i = 0; i < 20; i++) hand.zoom(0.8, [0.5, -0.9], 16 / 9);
-    expect(hand.update(menu(), Infinity).position[1]).toBeGreaterThan(0.015);
-  });
 });

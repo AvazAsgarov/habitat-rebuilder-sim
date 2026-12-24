@@ -7,7 +7,7 @@ export const LEVELS: readonly AssistLevel[] = ['easy', 'medium', 'hard'];
 export const TREE_VALUES: readonly TreeValue[] = [140, 90];
 export const QUALITIES: readonly Quality[] = ['auto', 'high', 'balanced', 'fast'];
 export const PIECE_LOOKS: readonly PieceLook[] = ['white', 'colour'];
-export const CAMERAS: readonly CameraMode[] = ['driver', 'chase', 'top', 'claw', 'free'];
+export const CAMERAS: readonly CameraMode[] = ['driver', 'chase', 'top', 'claw'];
 
 export const isOneOf = <T>(choices: readonly T[], value: unknown): value is T =>
   (choices as readonly unknown[]).includes(value);

@@ -22,32 +22,48 @@ export function wheelFactor(delta: number, mode: number, isPinch: boolean): numb
   return NOTCH ** Math.max(-3, Math.min(3, notches));
 }
 
-export function followPointer(canvas: HTMLElement, actions: PointerActions): void {
-  const down = new Map<number, { x: number; y: number }>();
-  canvas.addEventListener('pointerdown', (event) => {
-    down.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    canvas.setPointerCapture(event.pointerId);
-    canvas.classList.add('is-held');
+/** A click that slips by a few pixels is still a click. */
+const SLIP = 5;
+
+interface Finger {
+  x: number;
+  y: number;
+  isDragging: boolean;
+}
+
+/** Returns a function that ends every drag, for a moment when the picture is no longer in the hand. */
+export function followPointer(canvas: HTMLElement, actions: PointerActions): () => void {
+  const down = new Map<number, Finger>();
+  const release = (id: number): void => {
+    down.delete(id);
+    if (![...down.values()].some(({ isDragging }) => isDragging))
+      canvas.classList.remove('is-held');
+  };
+  canvas.addEventListener('pointerdown', ({ pointerId, clientX: x, clientY: y }) => {
+    down.set(pointerId, { x, y, isDragging: false });
+    canvas.setPointerCapture(pointerId);
   });
   canvas.addEventListener('pointermove', (event) => {
-    const last = down.get(event.pointerId);
-    if (!last) return;
-    const now = { x: event.clientX, y: event.clientY };
+    const finger = down.get(event.pointerId);
+    if (!finger) return;
+    // The button came up where nobody could see it, such as in another window.
+    if (event.buttons === 0) return release(event.pointerId);
+    const { x, y } = finger;
+    const [right, below] = [event.clientX - x, event.clientY - y];
     const other = [...down].find(([id]) => id !== event.pointerId)?.[1];
-    down.set(event.pointerId, now);
-    if (!other) return actions.turn(now.x - last.x, now.y - last.y);
-    const before = Math.hypot(last.x - other.x, last.y - other.y);
-    const after = Math.hypot(now.x - other.x, now.y - other.y);
+    if (!finger.isDragging && !other && Math.hypot(right, below) < SLIP) return;
+    Object.assign(finger, { x: event.clientX, y: event.clientY, isDragging: true });
+    canvas.classList.add('is-held');
+    if (!other) return actions.turn(right, below);
+    const before = Math.hypot(x - other.x, y - other.y);
+    const after = Math.hypot(finger.x - other.x, finger.y - other.y);
     if (before > 0 && after > 0) {
-      actions.zoom(before / after, (now.x + other.x) / 2, (now.y + other.y) / 2);
+      actions.zoom(before / after, (finger.x + other.x) / 2, (finger.y + other.y) / 2);
     }
   });
-  const release = (event: PointerEvent): void => {
-    down.delete(event.pointerId);
-    if (down.size === 0) canvas.classList.remove('is-held');
-  };
-  canvas.addEventListener('pointerup', release);
-  canvas.addEventListener('pointercancel', release);
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
+    canvas.addEventListener(type, ({ pointerId }) => release(pointerId));
+  }
   canvas.addEventListener('dblclick', () => actions.letGo());
   // Any mouse button may drag, so the right one must not open a menu.
   canvas.addEventListener('contextmenu', (event) => event.preventDefault());
@@ -55,9 +71,11 @@ export function followPointer(canvas: HTMLElement, actions: PointerActions): voi
     'wheel',
     (event) => {
       event.preventDefault();
+      if (event.deltaY === 0) return;
       const factor = wheelFactor(event.deltaY, event.deltaMode, event.ctrlKey);
       actions.zoom(factor, event.clientX, event.clientY);
     },
     { passive: false },
   );
+  return () => [...down.keys()].forEach(release);
 }
