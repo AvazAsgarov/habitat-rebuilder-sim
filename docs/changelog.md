@@ -12,6 +12,9 @@ Short drills that train one skill and show it as one number.
 - Ramp run: take the full load over the bumper to a line in the planting area and back, as fast as you can. A lost piece, a penalty or a short cut does not count.
 - One to three stars for every drill and robot. They come from runs of the automatic driver: a learner reaches one, and three need practice.
 - A drill ends with its number, its stars and what to do better, not with points.
+- The field shows what a drill needs: white tape for the start, the turn and the goal, a checkered line for the finish. The words on the mat turn so that you can read them from every camera.
+- In Precision a small rule stands between your pieces and every wall, with a line for each millimetre. Green has room enough, red is close. The smallest room always has its number.
+- In the ramp run your own best run drives along as a robot of glass. It never covers your robot or its hand, and it has no shadow.
 - The home screen shows matches on the left and drills on the right, and says more only about the chosen one.
 
 **For contributors**

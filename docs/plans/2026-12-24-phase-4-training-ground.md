@@ -13,11 +13,10 @@ Two drills work from start to result, on the branch `v0.4-drills` ([#60](https:/
 Still missing, in this order:
 
 1. **The match display does not know drills** (task 4). It shows points and penalties. `SessionStatus.drill` already has the task in one sentence, the steps done and the number so far.
-2. **Nothing is drawn on the field** (task 5, [#14](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/14)): no start line, no turn line, no rulers. `DrillStatus.marks` already has them all with their places. Without the lines nobody can know where the ramp run turns, so this comes before any release.
-3. **The best run is not kept** (tasks 2 and 4, [#11](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/11)). `saveResult` leaves the drill out, so the page "Results" lists a drill with its points. The result already carries the track for the ghost, and nobody stores it or hands it to `GameView.setGhost`.
-4. **Nursery rush** (task 3, [#12](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/12)). It has not been started. The bot it needs exists.
-5. **Learning path** (task 4, [#13](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/13)). It has not been started.
-6. **A review by somebody who did not build the drills**, and a real beginner who tries them.
+2. **The best run is not kept** (tasks 2 and 4, [#11](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/11)). `saveResult` leaves the drill out, so the page "Results" lists a drill with its points. The result already carries the track for the ghost, and nobody stores it or hands it to `GameView.setGhost`.
+3. **Nursery rush** (task 3, [#12](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/12)). It has not been started. The bot it needs exists.
+4. **Learning path** (task 4, [#13](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/13)). It has not been started.
+5. **A review by somebody who did not build the drills**, and a real beginner who tries them.
 
 After every change of the physics or of the way a robot drives: `npm run measure -- --only drills`, or `--only ramp-run` for that one alone. The stars follow the new numbers by themselves. The present ones come from 4 exact and 8 learner runs for each robot, measured on 24 December with version 0.3 as it was at 16:00. Measure once more with all 16 learner runs when version 0.3 is finished.
 
@@ -50,10 +49,10 @@ Fixed before the work is split, in `src/modes/drill.ts`, `src/modes/types.ts`, `
 ## Tasks
 
 1. **Precision placement**, on the screen "Precision" (`src/modes/precision`), done: pieces wait next to the containers, every placement is measured, a second tree in the container makes it tight.
-2. **Ramp run and ghost** (`src/modes/ramp-run`), done but for the picture of the ghost: the full load over the bumper and back against the clock and the own best run.
+2. **Ramp run and ghost** (`src/modes/ramp-run`), done: the full load over the bumper and back against the clock and the own best run.
 3. **Nursery rush** (`src/modes/nursery-rush`): a full set of pieces before the rival has one.
 4. **Learning path** (`src/progress/path.ts`, `src/ui`): the skills in order, stars, the next step, drill displays and drill results. The result page of a drill is done.
-5. **The picture** (`src/render`): rulers in millimetres at the container, start and finish on the mat, the ghost, marks that show the goal.
+5. **The picture** (`src/render/marks`, `src/render/ghost.ts`), done: rulers in millimetres at the container, start and finish on the mat, the ghost, marks that show the goal. [How it is drawn](../design/simulator-design.md#what-the-field-shows-in-a-drill).
 6. **Documents, site, release v0.4.0.**
 
 ## Tests
@@ -61,7 +60,7 @@ Fixed before the work is split, in `src/modes/drill.ts`, `src/modes/types.ts`, `
 - [ ] Every drill can be finished with every robot by the autopilot, and can be failed. True for Precision and Ramp run.
 - [x] The measured room matches the geometry to a tenth of a millimetre, for blocks, cones and leaning pieces.
 - [x] A run that cuts the course, drops a piece or needs a rescue does not count as a best run.
-- [ ] The ghost follows exactly the run that was recorded, and a stored ghost survives a reload. The first half is tested in `src/replay/track.test.ts`.
+- [ ] The ghost follows exactly the run that was recorded, and a stored ghost survives a reload. The first half is tested in `src/replay/track.test.ts`, and that the picture shows it at the right moment in `src/render/view.test.ts`.
 - [ ] The path moves on only when a target is reached, and shows the right next step for old and new players.
 - [x] Stars: the learner autopilot gets at least one, the expert three, for every robot, or the reason is written down.
 - [ ] A full browser storage or a broken entry never stops the game.
