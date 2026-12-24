@@ -150,6 +150,7 @@ describe('P-CROSS', () => {
       // A second crossing after the excused one is a crossing like any other.
       const again = crossings([0.1, blueAt(1)], [1, blueAt(-3, alone)], [1, blueAt(1, on)]);
       expect(again).toHaveLength(1);
+      expect(again[0]!.time).toBeCloseTo(1.1, 1);
     });
 
     test('may turn on the spot to get home, which swings its middle deeper', () => {
