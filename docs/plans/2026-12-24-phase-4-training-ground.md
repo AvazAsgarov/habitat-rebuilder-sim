@@ -44,6 +44,7 @@ The learner beat a Rookie in 47 of 48 runs, and a Regular in 2 of 18. Against a 
 | What is a full set? | Two blocks and a cone, the pieces of one tree | Every robot can bring them, and a match is decided by how fast trees begin. Four pieces would cost points as soon as they lie at home |
 | Where is home? | The planting area behind the bumper | Only there a tree can be built. Beside the nursery a robot could drop pieces that help nobody |
 | Does the bot play the nursery rush in a special way? | No, it plays its match | Its first tree is the same task, and what beats it here beats it in a match |
+| Do the pieces lie the same way every time? | No, randomly as in a match | Choosing the next piece is half of the skill |
 | Why does the nursery rush have no ghost? | The other robot is there already | Three robots in one nursery are too many to look at |
 | Which best runs are compared? | The same drill, robot and robot speed, whatever the level of help or the rival | These three change the time. The rival only decides how long a student has |
 | What happens to best runs of an older version? | They stay visible and say so, until the first run of this version that counts | Another physics is another race |
