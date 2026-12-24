@@ -211,6 +211,11 @@ export class Engine {
       .SetNumVelocityStepsOverride(exactly ? VELOCITY_ITERATIONS_IN_CLAW : 0);
   }
 
+  /** A share of 1 lets gravity pull at the body as usual. */
+  pullDown(body: SimBody, share: number): void {
+    body.native.GetMotionProperties().SetGravityFactor(share);
+  }
+
   step(dt: number): void {
     this.core.Step(dt, 1);
     this.readSpeeds();

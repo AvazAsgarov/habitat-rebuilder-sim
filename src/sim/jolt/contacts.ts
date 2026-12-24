@@ -35,6 +35,7 @@ export interface SavedContacts {
   readonly near: ReadonlySet<number>;
   readonly pressed: ReadonlySet<number>;
   readonly steepest: ReadonlyMap<number, number>;
+  readonly under: ReadonlyMap<number, number>;
 }
 
 export class ContactWatcher {
@@ -51,6 +52,9 @@ export class ContactWatcher {
    */
   private steepest = new Map<number, number>();
   private steepestBefore: ReadonlyMap<number, number> = new Map();
+  /** Pieces under a robot, by their index, each with the lightness that it had there. */
+  private under = new Map<number, number>();
+  private underBefore: ReadonlyMap<number, number> = new Map();
   /**
    * Pieces that something fixed holds from the side in this step, such as a wall. The engine looks at
    * fixed things first, so this is complete when it comes to the robots.
@@ -114,11 +118,21 @@ export class ContactWatcher {
       const piece = loadedPiece(a, b);
       if (piece && this.dents.has(piece)) this.engine.refreshContacts(piece);
     }
+    for (const i of this.underBefore.keys()) this.engine.pullDown(this.engine.bodies[i]!, 1);
+    this.underBefore = this.under;
+    // A piece that counts as heavier than it is must not press on the floor with that weight.
+    for (const [i, share] of this.under) this.engine.pullDown(this.engine.bodies[i]!, share);
     this.hasLoad = false;
     this.pressedBefore = this.pressed;
     this.steepestBefore = this.shared(this.steepest);
     this.pinned.clear();
-    this.load({ touching: new Set(), near: new Set(), pressed: new Set(), steepest: new Map() });
+    this.load({
+      touching: new Set(),
+      near: new Set(),
+      pressed: new Set(),
+      steepest: new Map(),
+      under: new Map(),
+    });
   }
 
   /** Lets the foam give way to what pressed on it; call it right after the step. */
@@ -137,14 +151,16 @@ export class ContactWatcher {
       near: new Set(this.near),
       pressed: new Set(this.pressed),
       steepest: new Map(this.steepest),
+      under: new Map(this.under),
     };
   }
 
-  load({ touching, near, pressed, steepest }: SavedContacts): void {
+  load({ touching, near, pressed, steepest, under }: SavedContacts): void {
     this.touching = new Set(touching);
     this.near = new Set(near);
     this.pressed = new Set(pressed);
     this.steepest = new Map(steepest);
+    this.under = new Map(under);
     for (const body of this.engine.bodies) body.isTouched = false;
     for (const pair of this.pairs()) for (const body of pair) body.isTouched = true;
   }
@@ -221,7 +237,8 @@ export class ContactWatcher {
       return;
     }
     this.near.add(pair);
-    if (touches(a, b, manifold, this.dt)) {
+    const isTouching = touches(a, b, manifold, this.dt);
+    if (isTouching) {
       this.touching.add(pair);
       a.isTouched = true;
       b.isTouched = true;
@@ -237,8 +254,11 @@ export class ContactWatcher {
     const upwards = manifold.mWorldSpaceNormal.GetY();
     if (isPiece(a) && holdsFromSide(b, upwards)) this.pinned.add(a.index);
     if (isPiece(b) && holdsFromSide(a, upwards)) this.pinned.add(b.index);
-    settings.mInvMassScale1 = settings.mInvInertiaScale1 = this.lightness(a, b, upwards);
-    settings.mInvMassScale2 = settings.mInvInertiaScale2 = this.lightness(b, a, -upwards);
+    const [one, other] = [this.lightness(a, b, upwards), this.lightness(b, a, -upwards)];
+    settings.mInvMassScale1 = settings.mInvInertiaScale1 = one;
+    settings.mInvMassScale2 = settings.mInvInertiaScale2 = other;
+    if (isTouching && one < 1) this.remember(a, upwards, one);
+    if (isTouching && other < 1) this.remember(b, -upwards, other);
   }
 
   /** Moves the surface of a dented piece back to the bottom of its dent. */
@@ -316,11 +336,16 @@ export class ContactWatcher {
     const isLoose = !isMechanism(other) && !this.inClaw.get(other.layer)?.has(body);
     if (!isPressed && !isLoose) return 1;
     if (isLoose && this.pinned.has(body.index)) return body.mass / PINNED_MASS;
-    const steep = Math.abs(above);
-    this.steepest.set(body.index, Math.max(steep, this.steepest.get(body.index) ?? 0));
     if (isPressed) return body.mass / other.pressedMass;
-    const share = SIDEWAYS + (1 - SIDEWAYS) * (this.steepestBefore.get(body.index) ?? steep);
+    const steep = this.steepestBefore.get(body.index) ?? Math.abs(above);
+    const share = SIDEWAYS + (1 - SIDEWAYS) * steep;
     return body.mass / (other.pressedMass * share);
+  }
+
+  /** Keeps for the next step how a robot touches a piece that counts as heavier than it is. */
+  private remember({ index }: SimBody, above: number, lightness: number): void {
+    this.steepest.set(index, Math.max(Math.abs(above), this.steepest.get(index) ?? 0));
+    if (above > PRESSING_DOWN) this.under.set(index, lightness);
   }
 
   private friction(a: Material, b: Material): Friction {
