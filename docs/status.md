@@ -15,6 +15,8 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 | Solo match, free practice | Complete, with countdown, pause, result and your best score for each robot |
 | Full match against a bot | Three levels, any of the three robots, a result for both teams and your record against each level |
 | How the robot drives | Three speeds. The robot keeps its speed on the bumper, turns square to it by itself at calm and normal speed, and a hint helps when it does not get across. Another one helps a robot that hangs on a fallen cone. [Reasons and numbers](design/physics-notes.md#how-the-robot-follows-the-keys) |
+| Drills: Precision, Ramp run, Nursery rush | Each shows one number, one to three stars for every robot, and your best run. In the ramp run that run drives along as a robot of glass |
+| Learning path | Twelve steps from the first block to a win against Champion. The home screen starts the next one, and the result says when one is done |
 | Breakdowns | A setting, off at first. A hard crash breaks a chain or the hand of either robot, a rescue repairs it. Whole matches of the automatic drivers and every way over the bumper stay without a warning |
 | Cameras | Four, with a calm walk from one to the next, and a free one in your hand |
 | Speed | On an Intel Core Ultra 7 laptop with integrated graphics, at 1920 x 1080 and high quality, one picture takes 14 to 16 ms. 60 pictures per second allow 16.7 ms, so Roller Tube is close to the limit |
@@ -61,6 +63,7 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 **On the screen**
 
 - In the "behind" camera the arm hides part of a container when the robot stands close to it.
+- In the view from above, in a window that is higher than wide, a penalty card lies over one or two containers of the opponent while it shows.
 - The small orange gears of the servos stand still while the racks move, on all three robots. The gears of the arm and the lift turn ([#26](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/26)).
 - The hall around the field is empty: no people, no tables, no other teams. Its final look belongs to phase 8.
 - Holding the right Shift key for 8 seconds can open a Windows question about Filter Keys. The left one does not.
