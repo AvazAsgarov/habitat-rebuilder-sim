@@ -20,6 +20,7 @@ import {
   straight,
   type Idea,
 } from './ideas';
+import { Portions } from './portions';
 import { Queue } from './queue';
 import { rivalNear } from './rival';
 import { IMPOSSIBLE, Survey } from './survey';
@@ -57,8 +58,6 @@ const STRAIGHT = degrees(4);
 const TO_CONTAINERS = Math.PI / 2;
 /** What it does in each physics step at most, and altogether. */
 const IDEAS_PER_STEP = 250;
-const LOOKS_PER_STEP = 14;
-const ROUNDS_PER_STEP = 60;
 const MOST_LOOKS = 900;
 
 /** A way that is not looked at yet, or only up to its last leg. */
@@ -69,24 +68,6 @@ interface Candidate {
   readonly last: number;
   /** Seconds that it takes at least. */
   readonly least: number;
-}
-
-/** Divides the thinking into small portions, one for each physics step. */
-class Portions {
-  private rounds = 0;
-  private looked = 0;
-
-  constructor(private readonly survey: Survey) {}
-
-  /** Call once in every round. True when the rest has to wait for the next step. */
-  isEnough(): boolean {
-    this.rounds += 1;
-    const looks = this.survey.looked - this.looked;
-    if (this.rounds < ROUNDS_PER_STEP && looks < LOOKS_PER_STEP) return false;
-    this.rounds = 0;
-    this.looked = this.survey.looked;
-    return true;
-  }
 }
 
 /**

@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { Referee } from '../../rules';
 import { createRandom } from '../../shared/random';
 import { fillNursery } from '../../sim';
-import type { RobotCommand } from '../../sim/types';
+import type { RobotCommand, WorldState } from '../../sim/types';
 import { PhysicsWorld } from '../../sim/world';
 import { START_POSES } from '../../spec/field';
 import { createBot, type Bot } from './index';
@@ -33,15 +33,16 @@ test('a new bot takes over in the middle of a match, with pieces in the hand', a
     robots: [{ team: 'red', robotId: options.robotId, pose: START_POSES.red }],
   });
   const referee = new Referee({ treeValue: 140 });
-  const drive = (bot: Bot, until: number): void => {
-    while (world.observe().time < until) {
+  const drive = (bot: Bot, isOver: (state: WorldState) => boolean): void => {
+    while (!isOver(world.observe())) {
       world.step({ red: bot.update(world.observe(), 1 / world.rate).command });
     }
   };
-  drive(createBot({ ...options, seed: 1 }), 11);
-  expect(referee.heldPieces(world.observe(), 'red').size).toBe(2);
+  const held = (state: WorldState): number => referee.heldPieces(state, 'red').size;
+  drive(createBot({ ...options, seed: 1 }), (state) => held(state) === 2 || state.time > 20);
+  expect(held(world.observe())).toBe(2);
   // This is what playing on from a saved moment needs: nothing but the world.
-  drive(createBot({ ...options, seed: 2 }), 24);
+  drive(createBot({ ...options, seed: 2 }), ({ time }) => time > 24);
   expect(referee.score(world.observe(), 'red').total).toBe(140);
   world.dispose();
 }, 120_000);

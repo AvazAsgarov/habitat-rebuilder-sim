@@ -61,7 +61,7 @@ A fourth cause was real and not the engine's: one stiff finger cannot hold two b
 | The same is true for the two servos on the claw of Class Bot Plus | The rail behind them does the work | The front one reaches 3 cm further forward than the claw that the physics feels, also above the rim |
 | Chains, gears, motors and servos are simple boxes and discs | Their real shapes would cost too much computing time | Nothing passes through them any more. A box can stop a piece up to 1 cm before it reaches the drawn part, and a loose wire can still touch one |
 | Chains and bearings below the frame pass through the bumper | They hang 3 cm above the mat, and the bumper is 5 cm high. When they could touch it, Class Bot Plus got stuck in 10 of 24 tries at half speed or slower, always when it drove along the bumper or nearly so | On a slanted way over the bumper the picture shows a chain up to 15 mm inside it. **A real robot like this needs a guard for its chains, or it can hang on the bumper** |
-| Chains and axles are nearly smooth for foam | They run along with the wheels and carry a piece on. Our shapes for them stand still and would brake on it | With three to five loose pieces at the foot of the bumper, Class Bot Plus stopped for a second or more in 8 of 96 tries. Now it is 1 of 96 |
+| Chains and axles are nearly smooth for foam | They run along with the wheels and carry a piece on. Our shapes for them stand still and would brake on it | With three to five loose pieces at the foot of the bumper, robots stopped for a second or more in 28 of 288 tries. Now it is 8 of 288 |
 | Containers are 4.9 in deep and the bumper is 245 x 50 mm; the official text says 4.75 in and 10 x 2 in | These are the sizes of the products that the official page links to | The container rim is 4 mm higher, the bumper 9 mm narrower and 1 mm lower than in the text |
 | The two wheels of a side are not linked by their chain. Each gets half of what the motor can give | Linking them was tried: modelled students got over the bumper just as often, 68 times in 96 tries instead of 69 | A wheel in the air wastes its half. On a real robot the chain gives it to the wheel on the ground |
 | Foam does not dent | Too costly to simulate | The claw's force is limited instead |
@@ -104,6 +104,14 @@ A key is only on or off. The driver of a real robot has a stick, and a program b
 
 **It turns square on the bumper.** The bumper pushes the front of a slanted robot aside, until the robot stands along it. So at calm and normal pace the robot turns by itself until it looks across, but only on the bumper, only while it drives, and never while the player holds a turn key. More than 50 degrees off, it does not drive until it has turned, also with a turn key down: at the side wall, driving would block the turn. A real robot can do this too: it knows its place from the turns of its wheels, and its heading from the gyro in the Control Hub. At full pace the player is alone, as in version 0.2.
 
+| Not over the bumper within 6 s | Calm, without it | Calm, with it | Normal, without it | Normal, with it |
+|---|---|---|---|---|
+| Class Bot Plus | 6 of 24 | 0 of 24 | 6 of 25 | 4 of 25 |
+| Tree Lifter | 3 of 12 | 1 of 12 | 2 of 12 | 1 of 12 |
+| Roller Tube | 5 of 12 | 1 of 12 | 2 of 12 | 1 of 12 |
+
+These are modelled players who come 40 to 75 degrees askew and press turn keys late and sometimes wrongly. Who comes straight gets over nearly always. With `Shift` all 72 tries of careful players got over, 24 at each pace.
+
 | Number | Value | Reason |
 |---|---|---|
 | Time to follow on the flat mat | 0.11 s | mass x free speed / push of the motors, 6 kg on four wheels. With it the program adds nothing on the flat mat |
@@ -111,7 +119,7 @@ A key is only on or off. The driver of a real robot has a stick, and a program b
 | Power added for each missing metre | 7 times the motor in full. For turning half as much | the robot is on the bumper after about half a second of slow driving. Much more, and it would swing |
 | Power that only beats the friction in a turn | 5.4 % | measured: with less, the wheels do not slide sideways |
 | Most power with the added part | 55 % | the bumper needs up to 52 % in slow mode, a wall would take all there is |
-| Patience at a wall | 0.7 s | the robot stands level at the foot of the bumper for less than that |
+| Patience at a wall | 0.7 s | with 0.4 s a robot 30 degrees askew no longer gets onto the bumper at full pace. Tree Lifter leans on the wall by 3.4 degrees in that time and then stands again |
 | Power for turning square | 35 % at most | as much as the turn key gives at normal pace |
 | Memory between two taps | 1.5 s | without it a player who only taps never gets onto the bumper |
 

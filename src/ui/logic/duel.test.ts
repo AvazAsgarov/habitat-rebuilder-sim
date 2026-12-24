@@ -58,11 +58,7 @@ describe('what decided it', () => {
     ]);
   });
 
-  test('never hides big penalties of the player, whoever won', () => {
-    expect(match(trees(4, { 'P-HIT': 3 }), {}).why).toEqual([
-      'Finished trees: you 4, the bot 0.',
-      'Your own penalties cost you 300.',
-    ]);
+  test('never hides big penalties of the player after a defeat', () => {
     expect(match(trees(1, { 'P-HIT': 1 }), trees(5)).why).toEqual([
       'Finished trees: you 1, the bot 5.',
       'Your own penalties cost you 100.',
@@ -71,9 +67,13 @@ describe('what decided it', () => {
     expect(match({ 'P-HIT': 3 }, {}).why).toHaveLength(1);
   });
 
+  test('leaves them to the advice after a win, because they did not decide it', () => {
+    expect(match(trees(4, { 'P-HIT': 3 }), {}).why).toEqual(['Finished trees: you 4, the bot 0.']);
+  });
+
   test('after a draw it is the own penalties, or nothing at all', () => {
     expect(match({ 'S-BLOCK1': 5, 'P-LOOSE': 1 }, {}).why).toEqual([
-      'Your penalties cost you 50. Without them you win.',
+      'Your penalties cost you 50. Without them you would have won.',
     ]);
     expect(match(trees(1), trees(1)).why).toEqual([]);
   });

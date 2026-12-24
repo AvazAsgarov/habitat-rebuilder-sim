@@ -10,6 +10,7 @@ import { endingOf, headline, otherLevel, whatDecided } from '../../logic/duel';
 import { formatMoment, formatPoints } from '../../logic/format';
 import { withHelp } from '../../logic/names';
 import { treesOf } from '../../logic/trees';
+import { isNewBest } from '../../logic/verdict';
 import { countUp } from '../../parts/count-up';
 import { el } from '../../parts/dom';
 import { SKILL_NAMES } from '../../parts/opponent-choice';
@@ -41,7 +42,7 @@ export function duelResult(
 
   return {
     story: [
-      el('h1', { id: TITLE_ID }, title),
+      el('h1', { id: TITLE_ID, class: stopped ? '' : 'is-ending' }, title),
       ownWarning(own),
       el(
         'p',
@@ -81,7 +82,7 @@ function whyAndNext(
   const { total } = result.score;
   const lines = whatDecided(outcome, result, result.opponent!);
   return [
-    best && total > best.total
+    best && isNewBest(total, best)
       ? el(
           'p',
           { class: 'compare is-best' },
@@ -93,7 +94,7 @@ function whyAndNext(
       : el(
           'section',
           { class: 'decided' },
-          el('h2', {}, 'What decided it'),
+          el('h2', {}, outcome.winner ? 'What decided it' : 'What was missing'),
           ...lines.map((line) => el('p', {}, line)),
         ),
     nextStep(data, result, own),

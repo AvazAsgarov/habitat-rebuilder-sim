@@ -6,6 +6,7 @@ import { DEFAULTS } from '../autopilot/options';
 import { Player } from '../autopilot/player';
 import type { Action } from '../types';
 import { Caution } from './caution';
+import { Contact } from './contact';
 import { openJobs } from './jobs';
 import { wayToGoal, type Way } from './ways';
 
@@ -28,7 +29,10 @@ async function driverAt(own: StartPose, other: StartPose): Promise<Player> {
 }
 
 const allowed = (player: Player, ...actions: Action[]): Action[] => [
-  ...new Caution(player, Infinity).check({ held: new Set(actions), pressed: new Set() }).held,
+  ...new Caution(player, Infinity, new Contact(player)).check({
+    held: new Set(actions),
+    pressed: new Set(),
+  }).held,
 ];
 
 test('lets go of the keys that lead into another robot, and keeps the others', async () => {
@@ -54,7 +58,7 @@ test('robots that touch may only drive apart', async () => {
 test('counts since when the other robot has been in the way', async () => {
   const own = { x: 1, z: 1, heading: TO_CONTAINERS };
   const player = await driverAt(own, { x: 1, z: 0.46, heading: TO_CONTAINERS });
-  const caution = new Caution(player, Infinity);
+  const caution = new Caution(player, Infinity, new Contact(player));
   const press = (action: Action) => caution.check({ held: new Set([action]), pressed: new Set() });
   press('forward');
   expect(caution.blockedSince).toBe(player.time);

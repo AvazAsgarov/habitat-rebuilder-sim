@@ -2,7 +2,7 @@
 import { bestResult } from '../../../progress';
 import type { SavedResult, Settings } from '../../../progress/types';
 import { formatDate, formatPoints } from '../../logic/format';
-import { LEVEL_NAMES, PACE_NAMES } from '../../logic/names';
+import { LEVEL_NAMES, speedName } from '../../logic/names';
 import { duelLine } from '../../logic/record';
 import { el } from '../../parts/dom';
 import { SKILL_NAMES } from '../../parts/opponent-choice';
@@ -67,9 +67,7 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
   }
 
   const conditions = ({ modeId, level, pace }: SavedResult): string =>
-    [modeName(modeId), LEVEL_NAMES[level], pace && `${PACE_NAMES[pace]} speed`]
-      .filter(Boolean)
-      .join(', ');
+    `${modeName(modeId)}, ${LEVEL_NAMES[level]}, ${speedName(pace)}`;
 
   const matchRow = (result: SavedResult): HTMLElement =>
     el(
@@ -97,6 +95,8 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
   }
 
   return {
+    /** Whoever leaves the page has not said yes. */
+    stopAsking: remove.stopAsking,
     element: el(
       'div',
       { class: 'results' },
@@ -137,7 +137,7 @@ const scoreCell = (best: SavedResult | null): HTMLElement =>
         'td',
         {},
         el('strong', { class: 'total-cell' }, formatPoints(best.total)),
-        el('small', {}, LEVEL_NAMES[best.level]),
+        el('small', {}, `${LEVEL_NAMES[best.level]}, ${speedName(best.pace)}`),
       )
     : el('td', { class: 'not-yet' }, 'Not yet');
 
@@ -164,6 +164,7 @@ function createRemove(clear: () => void) {
   asking(false);
   return {
     element,
+    stopAsking: () => asking(false),
     show(anything: boolean) {
       element.hidden = !anything;
       if (!anything) asking(false);

@@ -6,11 +6,20 @@ The trailer, the tutorial and the small loops in the README are made by code. Wh
 npm run films
 ```
 
-This takes about an hour. You need Google Chrome, a graphics card and [ffmpeg](https://ffmpeg.org). The titles are set with [HyperFrames](https://github.com/heygen-com/hyperframes), which `npx` downloads the first time.
+This takes one to two hours. You need Google Chrome, a graphics card and [ffmpeg](https://ffmpeg.org). The titles are set with [HyperFrames](https://github.com/heygen-com/hyperframes), which `npx` downloads the first time.
+
+## Before a release
+
+Films are large, so they go into the repository only once for each version, after the last change to robots, light and screens:
+
+1. Run `npm run films`. Use the computer for nothing else meanwhile.
+2. Watch every film from beginning to end. A robot that drives differently can leave the picture.
+3. Compare the steps of the tutorial with the lit keys. Their times are written in [first-tree](../../tools/films/edit/first-tree/index.html), because words need longer than a key press.
+4. Commit `docs/media`. Together these files stay under 30 MB.
 
 ## What is real
 
-Every film shows real matches: the same physics, the same referee and the same drawings as in the simulator. The robots are driven by the automatic driver, by bots, or by keys that somebody wrote down. Only the camera belongs to the film. Slow motion and time lapse are used, and the clock on the scoreboard always tells the true time of the match.
+Every film shows real matches: the same physics, the same referee and the same drawings as in the simulator. The robots are driven by the automatic driver, by bots, or by keys that somebody wrote down. In the match of the trailer a bot sits in the seat of the player too, and takes a rest after each tree, as people do. Only the camera belongs to the film. Slow motion and time lapse are used, and the clock on the scoreboard always tells the true time of the match.
 
 ## How a picture is made
 
@@ -30,8 +39,8 @@ Each step also takes names, for example `node tools/films/shoot.mjs bumper`. For
 
 ## A new take
 
-A take says which match, from when, how long, and where the camera is. Write the start as something that happens, not as a time: `{ rule: 'S-TREE', plus: -0.5 }` begins half a second before the first tree of the blue robot. The film then still fits when a robot drives differently one day.
+A take says which match, from when, how long, and where the camera is. Write the start as something that happens, not as a time: `{ rule: 'S-TREE', plus: -0.5 }` begins half a second before the first tree of the blue robot. The film then still fits when a robot drives differently one day. For the end of the trailer the stage looks for a match in which the last tree wins: with `isLateWin` it plays one seed after the other until it finds one. If it finds none, change the number of `trees` that the player brings.
 
 ## Why loops in the README
 
-GitHub removes `autoplay` from a video, so a film there waits as a gray box for a click. An animated WebP starts by itself. A film as a file of a release does not help either: the browser saves it instead of playing it. So the README shows loops, and the trailer and the tutorial lead to the whole film on our site. People who asked their computer for less motion see a still picture.
+GitHub removes `autoplay` from a video, so a film there waits as a gray box for a click. An animated WebP starts by itself, with all 60 pictures a second. It gets large, so a loop is short: under 8 MB, or people with a slow line wait too long. A film as a file of a release does not help either: the browser saves it instead of playing it. So the README shows loops, and the trailer and the tutorial lead to the whole film on our site. People who asked their computer for less motion see a still picture.

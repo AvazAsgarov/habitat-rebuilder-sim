@@ -1,8 +1,9 @@
-/** The last word on the driving keys: not too fast, and never into the other robot. */
+/** The last word on the driving keys: not too fast, and into the other robot only to get free. */
 import type { Vec2 } from '../../shared/math';
 import { convexHull } from '../../sim/geometry';
 import type { Player } from '../autopilot/player';
 import type { Action, PlayerInput } from '../types';
+import type { Contact } from './contact';
 import { gapBetween, leadsInto, moved, outlineOf, turned, type Outline } from './outline';
 import { rivalNear, type Rival } from './rival';
 
@@ -29,6 +30,7 @@ export class Caution {
     private readonly player: Player,
     /** Fastest speed, in m/s. */
     private readonly fastest: number,
+    private readonly contact: Contact,
   ) {}
 
   /** The same keys without those that would do harm. */
@@ -38,7 +40,7 @@ export class Caution {
     const turn = held.has('left') ? 'left' : held.has('right') ? 'right' : null;
     if (!drive && !turn) return keys;
     const bad: Action[] = [];
-    const rival = rivalNear(this.player);
+    const rival = this.contact.mayPush ? null : rivalNear(this.player);
     if (rival) {
       const own = outlineOf(this.player.own);
       if (drive && this.hits(own, rival, DRIVE[drive])) bad.push(drive);

@@ -113,8 +113,8 @@ try {
     for (let i = 0; i < pictures; i++) {
       const wanted = i % EVERY === 0;
       await page.evaluate(
-        (send) => (window.film.next(), send && window.film.send()),
-        wanted && !display,
+        ([keep, send]) => (window.film.next(keep), send && window.film.send()),
+        [wanted, wanted && !display],
       );
       if (wanted && display) await video.add(await page.screenshot({ type: 'jpeg', quality: 100 }));
       if (i % 60 === 59)
