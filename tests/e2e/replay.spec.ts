@@ -64,6 +64,8 @@ test('the result opens the replay as well, also with the keyboard alone', async 
   await expect(result(page)).toBeVisible({ timeout: 20_000 });
   const button = result(page).getByRole('button', { name: /Replay/ });
   await tabTo(page, 'Replay V');
+  // Right after the result a held key may still be down, so Enter waits.
+  await page.waitForTimeout(1500);
   await page.keyboard.press('Enter');
   await expect(replay(page)).toBeVisible();
   await expect(replay(page).getByRole('button', { name: /Robot rescued/ })).toHaveAttribute(
@@ -83,7 +85,8 @@ test('five seconds back undoes a mistake, and the result says so', async ({ page
   await expect(display(page).getByText(/Get ready/)).toBeVisible();
   await expect(page.getByRole('log', { name: 'Lost points' })).not.toContainText('Robot rescued');
 
-  await page.waitForTimeout(3000);
+  // Long enough not to land at the start again, where there is nothing to count.
+  await page.waitForTimeout(8000);
   await page.keyboard.press('Escape');
   await pause(page)
     .getByRole('button', { name: /^5 seconds back/ })
