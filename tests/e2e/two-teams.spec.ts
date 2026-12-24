@@ -37,6 +37,22 @@ async function play(
   return say;
 }
 
+/** How many pictures the page draws until something appears. A slow machine needs no more than a fast one. */
+const picturesUntil = (page: Page, selector: string): Promise<number> =>
+  page.evaluate(
+    (wanted) =>
+      new Promise<number>((resolve) => {
+        let pictures = 0;
+        const look = (): void => {
+          if (document.querySelector(wanted)) return resolve(pictures);
+          pictures += 1;
+          requestAnimationFrame(look);
+        };
+        look();
+      }),
+    selector,
+  );
+
 const news = (page: Page) => page.getByRole('log', { name: 'Lost points' });
 const banner = (page: Page) => page.locator('.banner');
 const team = (page: Page, name: string) =>
@@ -77,9 +93,12 @@ test('an own penalty comes at once and in red, the bot\u2019s is one quiet line'
   await expect(news(page)).toHaveText('BotCrossing the border\u221250');
   await expect(news(page).getByRole('article')).toHaveCount(0);
 
-  await say({ events: [event('P-TOUCH'), event('P-FIELD')] });
   const card = news(page).getByRole('article');
-  await expect(card).toContainText('\u2212300', { timeout: 1000 });
+  const pictures = picturesUntil(page, '.cards article');
+  await say({ events: [event('P-TOUCH'), event('P-FIELD')] });
+  // At 60 pictures per second this is a third of a second.
+  expect(await pictures).toBeLessThanOrEqual(20);
+  await expect(card).toContainText('\u2212300');
   await expect(card).toContainText('You');
   await expect(card.locator('.card-points')).toHaveCSS('background-color', RED);
   await expect(card).toContainText('Robot rescued', { timeout: 4000 });
