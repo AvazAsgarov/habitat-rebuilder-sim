@@ -17,8 +17,8 @@ const chosen = (page: Page, name: string) =>
 test('with the keyboard alone: choose each robot, play it, and find its keys', async ({ page }) => {
   await page.goto('/');
   for (const [index, { name, key }] of ROBOTS.entries()) {
-    // Start has the focus on arrival, and the arrows choose the robot.
-    await expect(page.getByRole('button', { name: 'Start' })).toBeFocused();
+    // The next step has the focus on arrival, and the arrows choose the robot.
+    await expect(page.getByRole('button', { name: /^Next step/ })).toBeFocused();
     if (index > 0) await page.keyboard.press('ArrowRight');
     await expect(chosen(page, name)).toBeChecked();
     await page.keyboard.press('Enter');
@@ -74,7 +74,8 @@ test('a drag turns the picture and keeps the robot; plate and arrow keys change 
   await page.keyboard.press('Escape');
   await page.keyboard.press('ArrowRight');
   await expect(chosen(page, 'Roller Tube')).toBeChecked();
-  await page.getByRole('button', { name: 'Compare' }).click();
+  await page.getByRole('button', { name: 'Robot', exact: true }).click();
+  await page.getByRole('button', { name: 'Compare the robots' }).click();
   for (const { name } of ROBOTS) await expect(page.getByRole('radio', { name })).toBeAttached();
   await expect(page.getByRole('row', { name: /Motors and servos/ })).toBeVisible();
 
@@ -83,13 +84,15 @@ test('a drag turns the picture and keeps the robot; plate and arrow keys change 
   await expect(hint).toBeHidden();
 });
 
-test('Enter starts the match also after a drag, when no button has the focus', async ({ page }) => {
+test('Enter starts the next step also after a drag, when no button has the focus', async ({
+  page,
+}) => {
   await page.goto('/');
   await page.mouse.move(800, 200);
   await page.mouse.down();
   await page.mouse.move(700, 220, { steps: 4 });
   await page.mouse.up();
-  await expect(page.getByRole('button', { name: 'Start' })).not.toBeFocused();
+  await expect(page.getByRole('button', { name: /^Next step/ })).not.toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
 });

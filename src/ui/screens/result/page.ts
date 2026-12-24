@@ -6,6 +6,10 @@ export interface ResultPage {
   readonly story: readonly HTMLElement[];
   /** Null when there is nothing to list. */
   readonly bill: HTMLElement | null;
+  /** How long the page counts and stamps, when that takes longer than usual. */
+  readonly takesMs?: number;
+  /** The words on the first button, when they are not "Play again". */
+  readonly again?: HTMLElement;
   /** Another match worth playing, next to "Play again". */
   readonly other?: { readonly label: string; readonly change: Partial<Settings> };
 }

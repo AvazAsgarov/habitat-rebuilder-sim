@@ -11,13 +11,14 @@
  * - `mostStars(runs, modeId)`: the most stars ever earned in a drill, with any robot at any speed.
  *   They stay when an outdated run is replaced, so a learning path never goes back.
  */
-import { version } from '../../package.json';
+import manifest from '../../package.json' with { type: 'json' };
 import type { Pace } from '../control/types';
 import type { Track } from '../replay/track';
 import { isOneOf, LEVELS, PACES, STARS } from './choices';
 import { isRecord, onOtherTab, read, remove, write } from './storage';
 import type { Better, SavedDrill, SavedResult, Stars } from './types';
 
+const { version } = manifest;
 const NAME = 'best-runs';
 
 /** What two runs must have in common before they can be compared. */

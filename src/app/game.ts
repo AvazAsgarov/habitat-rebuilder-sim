@@ -1,9 +1,11 @@
 /** Connects the picture, the menus, the keyboard and the physics worker. */
 import { KEYS, PAGE_KEYS } from '../control';
+import type { Pace } from '../control/types';
 import { MODES, getMode } from '../modes';
 import type { ModeDefinition, SessionOptions, SessionStatus } from '../modes/types';
 import {
   CAMERAS,
+  PACES,
   bestResult,
   bestRun,
   clearBestRuns,
@@ -26,10 +28,10 @@ import {
 } from '../progress';
 import { createGameView } from '../render';
 import type { Covered, GameView, ViewOptions } from '../render/types';
-import type { Track } from '../replay/track';
 import { ROBOTS } from '../robots';
 import { MEASURED } from '../robots/measured';
 import type { Vec3 } from '../shared/math';
+import type { SceneFrame } from '../sim/types';
 import { createGameUi } from '../ui';
 import type { GameUi, SpeedHelp, UiActions } from '../ui/types';
 import { drawsWithoutCard } from './graphics-card';
@@ -37,6 +39,7 @@ import { HeldKeys } from './keyboard';
 import { followPointer } from './pointer';
 import { LastTree } from './last-tree';
 import type { FromWorker, ToWorker } from './protocol';
+import { Race } from './race';
 import { SpeedWatch } from './speed-watch';
 
 type Screen = 'home' | 'loading' | 'match' | 'paused' | 'result' | 'error';
@@ -44,9 +47,15 @@ type Screen = 'home' | 'loading' | 'match' | 'paused' | 'result' | 'error';
 /** Long enough for the menu to draw what was chosen. */
 const ANSWER_MS = 60;
 
-/** Played until the clock said 0:00. Free practice has no clock, so it never is. */
+/** Played until the clock said 0:00. Free practice has no clock, and a drill is no match. */
 const wasWhole = ({ modeId, seconds }: SavedResult): boolean =>
-  MODES.some((mode) => mode.id === modeId && mode.seconds !== null && seconds >= mode.seconds);
+  MODES.some(
+    ({ id, drill, seconds: whole }) =>
+      id === modeId && !drill && whole !== null && seconds >= whole,
+  );
+
+const isFaster = (pace: Pace, than: Pace = 'full'): boolean =>
+  PACES.indexOf(pace) > PACES.indexOf(than);
 
 export class Game implements UiActions {
   private readonly keys = new HeldKeys(KEYS);
@@ -58,6 +67,12 @@ export class Game implements UiActions {
   private bestRuns: readonly BestRun[] = loadBestRuns();
   private screen: Screen = 'home';
   private mode: ModeDefinition = MODES[0]!;
+  /** The options of this match, with the fastest speed so far: that is the one its result counts for. */
+  private played: SessionOptions | null = null;
+  /** The place of the player's robot in every frame. */
+  private seat = 0;
+  /** Only in a drill that takes the time, and with a best run to compare with. */
+  private race: Race | null = null;
   /** The worker still works on the last input. */
   private waiting = false;
   private robotTimer = 0;
@@ -173,7 +188,15 @@ export class Game implements UiActions {
     this.view.setOptions(this.viewOptions());
     if (settings.robotId !== before.robotId) this.showRobot();
     const pace = paceOf(settings);
-    if (pace !== paceOf(before)) this.send({ type: 'pace', pace });
+    if (pace !== paceOf(before)) this.changePace(pace);
+  }
+
+  private changePace(pace: Pace): void {
+    this.send({ type: 'pace', pace });
+    const isPlaying = this.screen === 'match' || this.screen === 'paused';
+    if (!isPlaying || !this.played || !isFaster(pace, this.played.pace)) return;
+    this.played = { ...this.played, pace };
+    this.showRunToBeat();
   }
 
   chooseCamera(camera: CameraMode): void {
@@ -281,9 +304,11 @@ export class Game implements UiActions {
     if (message.type === 'ready') {
       if (this.screen !== 'loading') return;
       this.view.load(message.setup, message.options.team);
-      this.view.setGhost(this.ghostFor(message.options));
+      this.played = message.options;
+      this.seat = message.setup.robots.findIndex(({ team }) => team === message.options.team);
       this.screen = 'match';
       this.ui.showMatch(this.mode, this.settings);
+      this.showRunToBeat();
       this.ui.showKeys(this.showsKeys);
       this.speed.start();
       this.lastTree.start(message.options.team);
@@ -295,9 +320,13 @@ export class Game implements UiActions {
     if (this.screen !== 'match' && this.screen !== 'paused') return;
     const { status, scene, events, moments, result } = message.update;
     this.view.push(scene, status, performance.now());
-    this.view.celebrate(moments);
+    // In a drill nobody counts points. A penalty still matters.
+    this.view.celebrate(
+      this.mode.drill ? moments.filter(({ kind }) => kind === 'penalty') : moments,
+    );
     this.lastTree.watch(moments);
     this.ui.updateMatch(status, this.view.isFree);
+    this.showGap(status, scene);
     this.ui.showSpeedHelp(this.speedHelp(status, message.isSlow));
     if (events.length > 0) this.ui.addEvents(events);
     if (moments.length > 0) this.ui.addMoments(moments);
@@ -325,10 +354,20 @@ export class Game implements UiActions {
   }
 
   /** The best run on this course drives along, unless the robots of its version drove differently. */
-  private ghostFor({ pace = 'full', ...options }: SessionOptions): Track | null {
-    if (!this.mode.drill?.ghost) return null;
-    const run = bestRun(this.bestRuns, { ...options, pace });
-    return run && !isOutdated(run) ? (run.track ?? null) : null;
+  private showRunToBeat(): void {
+    const { drill } = this.mode;
+    const { pace = 'full', ...options } = this.played!;
+    const best = drill ? bestRun(this.bestRuns, { ...options, pace }) : null;
+    const rival = best && !isOutdated(best) ? best : null;
+    this.view.setGhost((drill?.ghost && rival?.track) || null);
+    this.race = rival?.steps ? new Race({ ...rival, steps: rival.steps }) : null;
+    this.ui.showBestRun(best);
+  }
+
+  private showGap({ drill }: SessionStatus, { robots }: SceneFrame): void {
+    if (!drill || !this.race) return;
+    const place = robots[this.seat]!;
+    this.ui.showGap(this.race.update(drill, [place[0]!, place[2]!]));
   }
 
   /** The engine's own words help a developer, not a student. */

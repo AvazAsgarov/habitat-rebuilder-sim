@@ -1,0 +1,240 @@
+/* The board of a drill: steps, the number, and the stars that are still in reach */
+.scoreboard.drill-board {
+  grid-template-columns: 11.5rem auto 11.5rem;
+}
+
+.drill-steps,
+.drill-stars {
+  display: grid;
+  align-content: center;
+  gap: 0.35rem;
+  padding: 0.5rem 0.9rem 0.6rem;
+}
+
+.drill-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  line-height: 1.2;
+}
+
+.drill-row strong {
+  font: 600 1.25rem/1.1 var(--display);
+  font-feature-settings: 'tnum';
+  white-space: nowrap;
+}
+
+.drill-row .places i {
+  width: 1.25rem;
+  height: 0.85rem;
+}
+
+.drill-who {
+  width: 2.4rem;
+  font-size: 0.9375rem;
+}
+
+.drill-steps:not(.has-rival) .drill-who {
+  display: none;
+}
+
+/* Two rows are compared by their places. The numbers are for those who listen. */
+.has-rival .drill-row strong {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Beside the big number the clock of the match is only the latest end. */
+.drill-steps .clock {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  justify-self: start;
+  min-width: 0;
+  margin-left: -0.35rem;
+  padding: 0.05rem 0.35rem 0.1rem;
+  border: 0;
+  border-radius: 0.1rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.drill-steps .clock::after {
+  content: 'left';
+  font: 500 0.9375rem/1.2 var(--text);
+}
+
+.drill-number {
+  display: grid;
+  justify-items: center;
+  min-width: 11.5rem;
+  padding: 0.35rem 1rem 0.55rem;
+  border-inline: 1.5px solid var(--rubber-line);
+}
+
+.drill-number p:first-of-type {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  font: 700 4rem/0.95 var(--display);
+  font-feature-settings: 'tnum';
+}
+
+.drill-number strong {
+  font-weight: inherit;
+}
+
+.drill-unit {
+  font: 600 1.375rem/1 var(--display);
+}
+
+/* It keeps its place, so that nothing jumps when the run begins. */
+.drill-race {
+  min-height: 1.55rem;
+  margin-top: 0.2rem;
+  padding: 0.05rem 0.6rem 0.1rem;
+  border-radius: 0.1rem;
+  font: 600 1.25rem/1.15 var(--display);
+  font-feature-settings: 'tnum';
+}
+
+.drill-race[data-side='ahead'] {
+  background: var(--green);
+}
+
+.drill-race[data-side='behind'] {
+  background: var(--red);
+}
+
+.drill-stars {
+  justify-items: center;
+}
+
+.drill-stars .stars {
+  font-size: 2rem;
+}
+
+.drill-limit {
+  min-height: 1.2em;
+  font: 600 1.25rem/1.1 var(--display);
+  font-feature-settings: 'tnum';
+}
+
+/* What to do now is the second thing to look at. */
+.is-drill .message {
+  font-size: 1.25rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* The last sentence of a drill can be long. It wraps below the board and never makes it wider. */
+.is-drill .message-line {
+  display: grid;
+  justify-items: center;
+  width: 0;
+  min-width: 100%;
+}
+
+/* Stars */
+.stars {
+  display: inline-flex;
+  gap: 0.2em;
+}
+
+.stars > span {
+  position: relative;
+}
+
+.stars .icon {
+  display: block;
+  opacity: 0.55;
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.stars .is-earned {
+  position: absolute;
+  inset: 0;
+}
+
+.stars .is-earned .icon {
+  color: var(--ink);
+  fill: var(--lid);
+  opacity: 1;
+}
+
+.drill-stars .is-earned .icon {
+  color: var(--lid);
+}
+
+/* The help for a slow computer stands where a match has its counters. */
+.is-drill:not([hidden]) ~ .speed-line {
+  top: 0.9rem;
+}
+
+/* The board and the task are wide here, so a penalty finds its place below them. */
+@media (max-width: 1100px) {
+  .is-drill:not([hidden]) ~ .speed-line {
+    max-width: 15rem;
+  }
+
+  .is-drill .cards {
+    margin-top: 3.25rem;
+  }
+}
+
+@media (max-width: 1000px) {
+  .scoreboard.drill-board {
+    grid-template-columns: 7.6rem auto 7.6rem;
+  }
+
+  .drill-steps,
+  .drill-stars {
+    padding: 0.35rem 0.5rem 0.4rem;
+  }
+
+  .drill-row {
+    gap: 0.35rem;
+  }
+
+  .drill-row .places i {
+    width: 0.8rem;
+    height: 0.6rem;
+  }
+
+  .drill-row strong,
+  .drill-steps .clock,
+  .drill-limit,
+  .drill-race {
+    font-size: 1.0625rem;
+  }
+
+  .drill-number {
+    min-width: 8rem;
+    padding: 0.25rem 0.5rem 0.4rem;
+  }
+
+  .drill-number p:first-of-type {
+    font-size: 2.75rem;
+  }
+
+  .drill-stars .stars {
+    font-size: 1.5rem;
+  }
+
+  .is-drill .message {
+    font-size: 1.0625rem;
+  }
+
+  .is-drill:not([hidden]) ~ .speed-line {
+    top: 0.5rem;
+    max-width: 8.5rem;
+  }
+
+  .is-drill .cards {
+    margin-top: 4.75rem;
+  }
+}

@@ -42,7 +42,6 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 **In the drills**
 
-- The match display still shows points, and the page "Results" lists drills with 0 points. [The plan](plans/2026-12-24-phase-4-training-ground.md#where-it-stands) has the list.
 - Tree Lifter and Roller Tube set down a whole tree at once, so a lucky try can come close to three stars in Precision. The learner never got them in 8 runs with each robot, but was only 1 mm away with these two.
 - The stars are measured at the calm speed. At Normal or Full the stars of the ramp run are easier to get.
 - The stars come from an automatic learner, and no real beginner has tried them yet. In the ramp run it drives straighter than a beginner does, so the first star may be too hard.

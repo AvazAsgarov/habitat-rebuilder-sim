@@ -1,10 +1,12 @@
 /** The way one robot drove: recorded once, stored as text, and shown again beside the next run. */
-import { version } from '../../package.json';
+import manifest from '../../package.json' with { type: 'json' };
 import { getRobot, ROBOTS } from '../robots';
 import type { RobotDefinition } from '../robots/types';
 import { clamp, type Quat, type Transform } from '../shared/math';
 import { compose, inverse } from '../shared/transform';
 import { fromText, toText } from './packing';
+
+const { version } = manifest;
 
 export interface Track {
   readonly robotId: string;

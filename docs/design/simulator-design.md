@@ -158,7 +158,7 @@ The simulator cannot judge intent, so it never disqualifies. From a robot's seco
 | Strategy lab | Runs the three building orders and compares points over time | Which plan suits which robot |
 | Tournament day | Plays 5 matches in a row, as at the finals | Steady results |
 
-A learning path ties them together: each skill has a target, and results stay in the browser.
+A learning path ties them together: twelve skills, from the first block to a win against Champion. Each has a target in one mode. The large button on the home screen starts the next one, and the page Path shows them all as trees that grow piece by piece. What is done follows from the results in the browser. Nothing is locked. [The plan of phase 4](../plans/2026-12-24-phase-4-training-ground.md#the-learning-path) has the order and the reasons.
 
 ### Drills
 
@@ -188,6 +188,10 @@ A drill has one number that can get better. It ends as soon as that number is fi
 - The bot does nothing special here. It plays its match and builds its first tree.
 
 **The best run** of every drill, robot and robot speed stays in the browser, with its stars, the time of each step, the way of the robot and the version of the simulator. Another version can drive differently, so its runs stay visible with their number, but the first run of the present version that counts takes their place. The most stars ever earned stay. When the browser has little room, the ghosts go before the numbers.
+
+**The display of a drill** is made for one glance. In the middle is the number, on the left the steps, on the right the stars that this run can still earn: a star goes out as soon as its target is missed. A running time is rounded up to tenths, so it never looks better than it is. Below the number stands how far the run is ahead of or behind the best one. It compares places, not only times: when was the best run where the robot is now? That is worked out five times a second (`src/app/race.ts`). A drill without a ghost compares the times of the steps. A best run of another version is shown but not raced, because the robots drove differently then.
+
+`Backspace` starts a drill again. It lies far from the driving keys, and it waits while the pieces come to rest and the stars are counted, so nobody loses a finished run. In a match it does nothing.
 
 **Stars** come from measurements, never from a guess. `npm run measure` lets [the automatic driver](../robots/robots.md#measured) play each drill with each robot on both sides of the field and writes all results into `src/modes/measured-drills.json`. One star is what the learner reaches in three of four runs, three stars what the exact driver reaches in three of four, and two stars lie halfway. In the fourth run something may go wrong, such as a block that gets in the way. Both drive at the calm speed, because Easy starts with it and three stars have to be possible there. In the nursery rush the rival is a Rookie with the same robot. A faster robot gets the stars of a drill against the clock sooner, and still has its own best run to beat.
 

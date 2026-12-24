@@ -9,7 +9,7 @@ import { duelResult } from './duel';
 import { SCORE_ID, TITLE_ID } from './page';
 import { soloResult } from './solo';
 
-/** The match can end while the player still presses Space. */
+/** The match can end while the player still presses a key. */
 const GUARD_MS = 1000;
 
 const BILL_ID = 'result-bill';
@@ -17,6 +17,8 @@ const BILL_ID = 'result-bill';
 export interface ResultScreen {
   readonly element: HTMLElement;
   show(result: MatchResult, about: AboutResult): void;
+  /** The key that starts a drill again. It waits until the player could see how the run ended. */
+  restartByKey(): void;
   focus(): void;
 }
 
@@ -32,6 +34,7 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
   });
 
   const again = mainButton('Play again');
+  const againWords = again.querySelector('.lid')!;
   again.setAttribute('aria-describedby', `${TITLE_ID} ${SCORE_ID}`);
   again.addEventListener('click', () => actions.restart());
   const button = (label: string, act: () => void): HTMLElement => {
@@ -43,6 +46,7 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
 
   // Whoever has opened the bill once wants to see it after the next match as well.
   let wantsBill = false;
+  let guardMs = GUARD_MS;
   const billButton = button('All points', () => {
     wantsBill = !wantsBill;
     showBill();
@@ -77,7 +81,9 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
         : mode?.drill && result.drill
           ? drillResult(data, result, result.drill, mode, about)
           : soloResult(data, result, about);
-      const { other } = page;
+      const { other, takesMs = 0 } = page;
+      guardMs = Math.max(GUARD_MS, takesMs);
+      againWords.replaceChildren(page.again ?? 'Play again');
       const more = other
         ? button(other.label, () => {
             actions.changeSettings({ ...about.settings, ...other.change });
@@ -98,8 +104,11 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
       bill.scrollTop = 0;
       main.scrollTop = 0;
     },
+    restartByKey() {
+      if (!guard.isArmed()) actions.restart();
+    },
     focus() {
-      guard.arm(GUARD_MS);
+      guard.arm(guardMs);
       again.focus({ preventScroll: true });
     },
   };

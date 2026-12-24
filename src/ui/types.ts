@@ -55,6 +55,10 @@ export interface GameUi {
   showHome(settings: Settings, results: readonly SavedResult[], bestRuns: readonly BestRun[]): void;
   showLoading(): void;
   showMatch(mode: ModeDefinition, settings: Settings): void;
+  /** In a drill: the best run so far with this robot at this speed. */
+  showBestRun(best: BestRun | null): void;
+  /** In a drill: seconds behind the best run, negative for ahead, null while that is not known. */
+  showGap(gap: number | null): void;
   /** `isFree`: the player looks around by hand instead of through the chosen camera. */
   updateMatch(status: SessionStatus, isFree: boolean): void;
   /** During a match: all keys in one line, or only the one that shows them. */
