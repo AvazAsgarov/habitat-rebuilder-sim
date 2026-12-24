@@ -1,6 +1,7 @@
 /**
  * Cuts films out of the takes: puts takes, fonts and look beside the edit and lets HyperFrames render
  * it. Usage: node tools/films/cut.mjs <film>... (all of them without a name)
+ * With LOOK=1.5,8,20 it only takes single pictures at these seconds, to see the words in place.
  */
 import { spawnSync } from 'node:child_process';
 import {
@@ -62,11 +63,12 @@ for (const film of names.length ? names : all) {
   for (const [, take] of page.matchAll(/assets\/takes\/([\w-]+\.(?:mp4|js))/g)) {
     linkSync(join(OUT, 'takes', take), join(assets, 'takes', take));
   }
-  const options = process.env.DRAFT ? ['--quality', 'draft'] : ['--crf', '14'];
-  const { status } = spawnSync(
-    'npx',
-    ['--yes', HYPERFRAMES, 'render', '--fps', '60', ...options, '--workers', '1', '--output', file],
-    { cwd: work, env, stdio: 'inherit', shell: process.platform === 'win32' },
-  );
+  const { LOOK } = process.env;
+  const order = LOOK
+    ? ['snapshot', '--at', LOOK, '--no-end', '--output', join(OUT, 'looks', film)]
+    : ['render', '--fps', '60', '--crf', '14', '--workers', '1', '--output', file];
+  const { status } = spawnSync('npx', ['--yes', HYPERFRAMES, ...order], {
+    ...{ cwd: work, env, stdio: 'inherit', shell: process.platform === 'win32' },
+  });
   if (status !== 0) throw new Error(`${film} was not cut`);
 }
