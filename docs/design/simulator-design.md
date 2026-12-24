@@ -121,7 +121,7 @@ The official text gives no numbers for most of this. These are ours, from `src/r
 
 The simulator cannot judge intent, so it never disqualifies. From a robot's second hit on, it warns that a real referee might.
 
-**When the score on screen changes.** The referee counts 20 times a second, and that number trembles: an opening claw still touches a block for a moment, or a fallen cone bounces against a tree. So a gain shows once it has lasted for a quarter of a second, and a loss after half a second. Everything that happens to one stack in that time is one change. A tree set down in one go shows as one +140, and a tree that falls over as one loss. Penalties during play show at once. At the end of a match nothing waits any longer, and the result is always the referee's own count.
+**When the score on screen changes.** The referee counts 20 times a second, and that number trembles: an opening claw still touches a block for a moment, or a fallen cone bounces against a tree. So a gain shows once it has lasted for a quarter of a second, and a loss after half a second. Everything that happens to one stack in that time is one change. A tree set down in one go shows as one +140, and a tree that falls over as one loss. Penalties during play show at once, together with everything else that has changed for that team. The number on screen may be late, but the referee really gave it: a block that lands against the wall never shows its 10 points without the 20 that the wall costs. At the end of a match nothing waits any longer, and the result is always the referee's own count.
 
 **What decided a match.** The result compares both teams cause by cause: trees, single blocks, and each penalty. The causes that helped the winner most come first.
 
