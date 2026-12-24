@@ -4,7 +4,9 @@ import type { Moment } from '../../modes/types';
 import { clamp, type Vec3 } from '../../shared/math';
 import type { Team } from '../../spec/field';
 import { Labels, type Sign, type SignPainter } from './labels';
-import { chooseSide, inside, placeSign, type Box, type Side, type Wish } from './layout';
+import { chooseSide, inside, placeSign, type Box, type Side, type Size, type Wish } from './layout';
+import { boxAround, placeNumbers, type NumberPlate } from '../marks/numbers';
+import type { RoomMark } from '../marks/rulers';
 import { Leaves } from './leaves';
 import { stanceAt } from './motion';
 import { effectOf, sizeOf, textOf } from './plan';
@@ -13,6 +15,8 @@ import { MOST_SHOWN, Stories, type Story } from './stories';
 
 /** Height of the points as a share of the picture, and its limits in CSS pixels. */
 const TEXT = { share: 0.044, least: 19, most: 46 } as const;
+/** Height of the number of a rule, in the same way. */
+const NUMBER = { share: 0.032, least: 14, most: 32 } as const;
 /** The opponent's effects are smaller and paler. */
 const OTHER = { size: 0.76, strength: 0.9 } as const;
 /** Metres between the place and the text beside it: room for the claw and the aim ring. */
@@ -39,6 +43,15 @@ export interface Standing {
   readonly at: Vec3;
 }
 
+/** The rules of a drill, and what their numbers must not cover. */
+export interface Measured {
+  readonly rooms: readonly RoomMark[];
+  /** The corners of each such thing. */
+  readonly keepClear: readonly (readonly Vec3[])[];
+}
+
+const NOTHING: Measured = { rooms: [], keepClear: [] };
+
 /** What a text keeps while it is on screen: its side, and how far others have pushed it. */
 interface Spot {
   readonly side: Side;
@@ -50,6 +63,7 @@ export class Effects {
   private readonly stories = new Stories();
   private readonly spots = new WeakMap<Story, Spot>();
   private readonly leaves = Array.from({ length: TREES }, () => new Leaves());
+  private numbers: readonly NumberPlate[] = [];
   private player: Team = 'blue';
   private paused = false;
   /** Seconds for which a banner still hangs under the boards. */
@@ -70,6 +84,7 @@ export class Effects {
     this.paused = false;
     this.banner = 0;
     this.stories.clear();
+    this.numbers = [];
     this.rehearsal = 2;
   }
 
@@ -93,6 +108,7 @@ export class Effects {
     width: number,
     height: number,
     robots: readonly Standing[],
+    measured: Measured = NOTHING,
   ): void {
     if (seconds > LONG) this.stories.clear();
     else if (!this.paused) this.stories.update(seconds);
@@ -111,6 +127,7 @@ export class Effects {
     for (const story of this.stories.running) {
       taken.push(...this.draw(story, screen, robots, taken, calm));
     }
+    this.drawNumbers(measured, screen, taken);
     painter.end();
   }
 
@@ -163,6 +180,17 @@ export class Effects {
     return [box];
   }
 
+  private drawNumbers({ rooms, keepClear }: Measured, screen: Screen, taken: Box[]): void {
+    const height = clamp(screen.height * NUMBER.share, NUMBER.least, NUMBER.most);
+    const sizeOf = ({ mm }: RoomMark): Size => this.painter.numberExtent(textFor(mm), height);
+    const clear = keepClear.map((corners) => boxAround(corners, screen));
+    this.numbers = placeNumbers(rooms, screen, sizeOf, [...taken, ...clear], this.numbers);
+    for (const { x, y, room, target } of this.numbers) {
+      const stand = { x, y, height, strength: 1 };
+      this.painter.number(textFor(room.mm), stand, room.tight, target);
+    }
+  }
+
   private mark({ team, at: [x, , z] }: Standing, screen: Screen): Box[] {
     const at: Vec3 = [x, MARK.up, z];
     const far = screen.distanceTo(at);
@@ -182,6 +210,9 @@ export class Effects {
     for (const leaves of this.leaves) leaves.place([0, -9, 0], 0, true, 1, true, 0);
   }
 }
+
+/** Whole millimetres, rounded down like everywhere: 21.7 is less than 22. */
+const textFor = (mm: number): string => `${Math.floor(mm)}`;
 
 /** The card of a hit stands at the robot that pays, and must not lie on the one beside it. */
 function awayFrom(other: Standing, at: Vec3, screen: Screen): Side | undefined {

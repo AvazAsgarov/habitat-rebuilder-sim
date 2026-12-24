@@ -1,5 +1,6 @@
 import { Texture, WebGLRenderTarget } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DrillStatus, Mark } from '../modes/drill';
 import type { Moment, SessionStatus } from '../modes/types';
 import { getRobot, ROBOTS } from '../robots/index';
 import { posePositions } from '../robots/placing';
@@ -51,6 +52,14 @@ vi.mock('./effects/labels', async () => {
     },
   };
 });
+
+vi.mock('./marks/stencil', () => ({
+  Stencil: class {
+    texture = new Texture();
+    width = (): number => 3;
+    cut = (): number[] => [0, 0, 1, 1];
+  },
+}));
 
 const robots = [ROBOTS[0]!.id, ROBOTS[0]!.id] as const;
 const setup: WorldSetup = {
@@ -136,6 +145,18 @@ describe('the view', () => {
     start();
     run(0.2);
     expect(asked.painter!.marks).toHaveLength(1);
+  });
+
+  it('takes the marks of a drill away with the next match', () => {
+    const goal: Mark = { kind: 'goal', area: { minX: -1, maxX: -0.9, minZ: -1, maxZ: -0.9 } };
+    const drill = { value: 1, marks: [goal] } as unknown as DrillStatus;
+    const shown = (): number => view['marks']['goals'].geometry.drawRange.count;
+    view.push(scene, { elapsed: 0.1, drill } as SessionStatus, now);
+    run(0.5);
+    expect(shown()).toBeGreaterThan(0);
+    start();
+    run(0.1);
+    expect(shown()).toBe(0);
   });
 
   it('celebrates nothing in the menu', () => {
