@@ -4,7 +4,6 @@ import { defineConfig } from '@playwright/test';
 const PORT = Number(process.env.PORT ?? 4173);
 
 export default defineConfig({
-  testDir: 'tests/e2e',
   timeout: process.env.CI ? 180_000 : 60_000,
   retries: process.env.CI ? 1 : 0,
   fullyParallel: true,

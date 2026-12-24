@@ -1,8 +1,7 @@
 import { BOT_SKILLS } from '../control/bot';
 import type { TeamScore } from '../rules/types';
-import type { TreeValue } from '../spec/rules';
 import { LEVELS, TREE_VALUES, isOneOf } from './choices';
-import { isRecord, read, remove, write } from './storage';
+import { isRecord, onOtherTab, read, remove, write } from './storage';
 import type { SavedOpponent, SavedResult } from './types';
 
 const NAME = 'results';
@@ -48,7 +47,7 @@ export function saveResult(
     trees: score.trees,
     ...(opponent && { opponent: summaryOf(opponent) }),
   };
-  const withNew = (old: readonly SavedResult[]) => [result, ...old].slice(0, KEEP);
+  const withNew = (old: readonly SavedResult[]) => makeRoom([result, ...old]);
   const results = withNew(loadResults());
   return write(NAME, results) ? results : withNew(known);
 }
@@ -59,18 +58,45 @@ const summaryOf = ({ robotId, skill, score }: Required<FinishedMatch>['opponent'
   total: score.total,
 });
 
+/**
+ * Lets the oldest go. A record stays, however old it is: it is the score to beat. Every level of
+ * help has its own, because the same points are worth more with less help.
+ */
+function makeRoom(results: readonly SavedResult[]): SavedResult[] {
+  const records = new Set(
+    LEVELS.flatMap((level) => {
+      const same = results.filter((result) => result.level === level);
+      return same.map((result) => bestResult(same, result));
+    }),
+  );
+  const others = results.filter((result) => !records.has(result));
+  const kept = new Set(others.slice(0, Math.max(0, KEEP - records.size)));
+  return results.filter((result) => records.has(result) || kept.has(result));
+}
+
+/** False when the browser did not take the result: it is gone when the page closes. */
+export const isSaved = ({ date }: SavedResult): boolean =>
+  loadResults().some((stored) => stored.date === date);
+
+/** Reports the results again whenever another tab has added or deleted some. */
+export const followResults = (changed: (results: SavedResult[]) => void): void =>
+  onOtherTab(NAME, () => changed(loadResults()));
+
 export const clearResults = (): void => remove(NAME);
 
-/** The highest score in a mode. Matches with another tree value cannot be compared. */
+/** What two matches must have in common before their scores can be compared. */
+export type Contest = Pick<SavedResult, 'modeId' | 'robotId' | 'treeValue'>;
+
+/** The highest score with this robot in this mode. */
 export function bestResult(
   results: readonly SavedResult[],
-  modeId: string,
-  treeValue: TreeValue,
+  { modeId, robotId, treeValue }: Contest,
 ): SavedResult | null {
   let best: SavedResult | null = null;
   for (const result of results) {
-    if (result.modeId !== modeId || result.treeValue !== treeValue) continue;
-    if (!best || result.total > best.total) best = result;
+    const same =
+      result.modeId === modeId && result.robotId === robotId && result.treeValue === treeValue;
+    if (same && (!best || result.total > best.total)) best = result;
   }
   return best;
 }
