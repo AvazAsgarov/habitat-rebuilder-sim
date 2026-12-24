@@ -1,0 +1,69 @@
+/** The whole drill in the real physics, played by the automatic driver. */
+import { describe, expect, test } from 'vitest';
+import { EXPERT, LEARNER } from '../../control/autopilot';
+import { unpackTrack } from '../../replay';
+import { ROBOTS } from '../../robots';
+import { drillOptions, playDrill, type DrillPilot } from '../testing/play-drill';
+import type { SessionOptions } from '../types';
+import { courseOf } from './course';
+import { rampRunPilot } from './pilot';
+
+const optionsFor = (robotId: string, more: Partial<SessionOptions> = {}) =>
+  drillOptions({ modeId: 'ramp-run', robotId, seed: 1, ...more });
+
+/** Drives like the other one, but opens the hand soon after the start of the run. */
+function dropping(pilot: DrillPilot, startZ: number): DrillPilot {
+  return {
+    next(state) {
+      const keys = pilot.next(state);
+      const { position, gripClosed } = state.robots[0]!;
+      const isOut = position[2] < startZ - 0.1;
+      return isOut && gripClosed ? { held: keys.held, pressed: new Set(['grip']) } : keys;
+    },
+    wantsRescue: false,
+  };
+}
+
+describe.each(ROBOTS.map(({ id }) => id))('%s', (robotId) => {
+  test('a learner finishes the run and earns a star, and the way is kept', async () => {
+    const options = optionsFor(robotId);
+    const { drill, score } = await playDrill(options, rampRunPilot(options, LEARNER));
+    expect(drill!.value).toBeGreaterThan(4);
+    expect(drill!.stars).toBeGreaterThanOrEqual(1);
+    expect(score.playPenalties).toBe(0);
+    const run = unpackTrack(drill!.track!)!;
+    expect(run.seconds).toBe(drill!.value);
+    // The first body is the frame. It crosses the line in the lane at the start and at the end.
+    const { start } = courseOf('blue');
+    for (const time of [0, run.seconds]) {
+      const [x, , z] = run.poseAt(time);
+      expect(z).toBeCloseTo(start.from[1], 1);
+      expect(x).toBeGreaterThan(start.from[0]);
+      expect(x).toBeLessThan(start.to[0]);
+    }
+  });
+
+  test('without the turn it does not count', async () => {
+    const options = optionsFor(robotId);
+    const pilot = rampRunPilot(options, EXPERT, { skipTurn: true });
+    const { drill } = await playDrill(options, pilot);
+    expect(drill).toMatchObject({ value: null, stars: 0 });
+    expect(drill!.because).toMatch(/before the turn line/);
+    expect(drill!.track).toBeUndefined();
+  });
+
+  test('an open hand ends the run at once', async () => {
+    const options = optionsFor(robotId);
+    const pilot = dropping(rampRunPilot(options, EXPERT), courseOf('blue').start.from[1]);
+    const { drill, seconds } = await playDrill(options, pilot);
+    expect(drill).toMatchObject({ value: null, stars: 0 });
+    expect(drill!.because).toMatch(/^You lost a (block|cone)\.$/);
+    expect(seconds).toBeLessThan(25);
+  });
+});
+
+test('it can be run on the red side, too', async () => {
+  const options = optionsFor(ROBOTS[0]!.id, { team: 'red' });
+  const { drill } = await playDrill(options, rampRunPilot(options, EXPERT));
+  expect(drill!.stars).toBeGreaterThanOrEqual(2);
+});
