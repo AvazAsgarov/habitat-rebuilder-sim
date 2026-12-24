@@ -8,18 +8,18 @@ import { BLOCK } from '../../spec/pieces';
 import { DEFAULTS } from '../autopilot/options';
 import { treePlaces } from '../autopilot/places';
 import { Player } from '../autopilot/player';
-import { tripsOf } from '../autopilot/trips';
-import { fits, openJobs } from './jobs';
+import { openJobs, stackOf } from './jobs';
+import type { Stack } from './stacks';
 
 const PLACES = treePlaces('red');
 
-async function jobsWith(robotId: string, pieces: readonly PieceStart[]) {
+async function jobsWith(robotId: string, pieces: readonly PieceStart[], load: Stack = []) {
   const pose = START_POSES.red;
   const world = await PhysicsWorld.create({ pieces, robots: [{ team: 'red', robotId, pose }] });
   const player = new Player(getRobot(robotId), 'red', DEFAULTS);
   player.see(world.observe());
   world.dispose();
-  return openJobs(player, tripsOf(getRobot(robotId)));
+  return openJobs(player, load).map((job) => ({ ...job, stack: stackOf(job).join(' ') }));
 }
 
 const tree = (place: (typeof PLACES)[number], levels: number): PieceStart[] =>
@@ -30,32 +30,37 @@ const tree = (place: (typeof PLACES)[number], levels: number): PieceStart[] =>
   ].slice(0, levels);
 
 test('an empty side has room for eight trees', async () => {
-  expect(await jobsWith('class-bot-plus', [])).toHaveLength(8);
-  expect(await jobsWith('tree-lifter', [])).toHaveLength(8);
+  const single = await jobsWith('class-bot-plus', []);
+  expect(single.map(({ stack }) => stack)).toEqual(Array(8).fill('block'));
+  const whole = await jobsWith('tree-lifter', [], ['block', 'cone']);
+  expect(whole.map(({ stack }) => stack)).toEqual(Array(8).fill('block block cone'));
 });
 
-test('the tree that needs the least comes first, a finished one not at all', async () => {
-  const pieces = [...tree(PLACES[0]!, 3), ...tree(PLACES[2]!, 1), ...tree(PLACES[4]!, 2)];
-  const jobs = await jobsWith('class-bot-plus', pieces);
-  expect(jobs).toHaveLength(7);
-  expect(jobs[0]!.trip.takes[0]!.kind).toBe('cone');
-  expect(jobs[0]!.spot[0]).toBeCloseTo(PLACES[4]!.x);
-  expect(jobs[1]!.trip.place.press[0]).toBe('place-2');
-  expect(jobs[1]!.spot[0]).toBeCloseTo(PLACES[2]!.x);
+test('it goes on with what stands there, and leaves finished trees alone', async () => {
+  const built = [...tree(PLACES[0]!, 3), ...tree(PLACES[2]!, 1), ...tree(PLACES[4]!, 2)];
+  const at = async (robotId: string, place: number) =>
+    (await jobsWith(robotId, built)).filter((job) => job.place === place).map(({ stack }) => stack);
+  expect(await at('class-bot-plus', 0)).toEqual([]);
+  expect(await at('class-bot-plus', 2)).toEqual(['block']);
+  expect(await at('class-bot-plus', 4)).toEqual(['cone']);
+  expect(await at('roller-tube', 2)).toEqual(['block', 'block cone']);
+  // Tree Lifter cannot raise a cone above two blocks.
+  expect(await at('tree-lifter', 4)).toEqual([]);
 });
 
 test('nothing is built where a piece has fallen over', async () => {
   const { x, z } = PLACES[0]!;
-  const jobs = await jobsWith('tree-lifter', [lying('cone', x, z, 0.06)]);
-  expect(jobs).toHaveLength(6);
+  const jobs = await jobsWith('class-bot-plus', [lying('cone', x, z, 0.06)]);
+  expect(new Set(jobs.map(({ place }) => place))).toEqual(new Set([2, 3, 4, 5, 6, 7]));
 });
 
-test('a load fits when the trip takes the same pieces first', () => {
-  const [whole] = tripsOf(getRobot('tree-lifter'));
-  const load = (...kinds: ('block' | 'cone')[]) => kinds.map((kind) => ({ kind }) as never);
-  expect(fits(load(), whole!)).toBe(true);
-  expect(fits(load('block', 'cone'), whole!)).toBe(true);
-  expect(fits(load('block', 'cone', 'block'), whole!)).toBe(true);
-  expect(fits(load('block'), whole!)).toBe(false);
-  expect(fits(load('cone', 'cone'), whole!)).toBe(false);
+test('a load only fits where its lowest piece is the next one', async () => {
+  const built = [...tree(PLACES[2]!, 1), ...tree(PLACES[4]!, 2)];
+  const at = async (load: Stack) =>
+    (await jobsWith('roller-tube', built, load))
+      .filter(({ stack }) => stack === load.join(' '))
+      .map(({ place }) => place);
+  expect(await at(['cone'])).toEqual([4]);
+  expect(await at(['block', 'cone'])).toEqual([2]);
+  expect(await jobsWith('roller-tube', built, ['cone', 'cone'])).toEqual([]);
 });

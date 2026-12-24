@@ -3,7 +3,6 @@ import { getRobot } from '../../robots';
 import { PhysicsWorld } from '../../sim/world';
 import type { StartPose } from '../../spec/field';
 import { DEFAULTS } from '../autopilot/options';
-import { firstPose, tripsOf } from '../autopilot/trips';
 import { Player } from '../autopilot/player';
 import type { Action } from '../types';
 import { Caution } from './caution';
@@ -65,9 +64,8 @@ test('counts since when the other robot has been in the way', async () => {
 
 /** Thinks to the end. The time stands still meanwhile. */
 function think(player: Player): { way: Way | null; steps: number } {
-  const trips = tripsOf(ROBOT);
-  const reach = player.shape.reach(firstPose(trips[0]!.place.press));
-  const goals = openJobs(player, trips).map(({ spot }, i) => ({ spot, reach, extra: i }));
+  const reach = player.shape.reach('place-1');
+  const goals = openJobs(player, []).map(({ spot }, i) => ({ spot, reach, extra: i }));
   const thoughts = wayToGoal(player, goals, 10);
   for (let steps = 0; ; steps++) {
     const { done, value } = thoughts.next();
