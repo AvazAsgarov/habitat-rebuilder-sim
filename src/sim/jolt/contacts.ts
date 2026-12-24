@@ -8,7 +8,9 @@ import { add, dot, scale, sub, type Vec3 } from '../../shared/math';
 import { cross } from '../../shared/transform';
 import { frictionBetween, type Friction, type Material } from '../../spec/materials';
 import { readVector, type SimBody } from './body';
+import type { Dents } from './dents';
 import { LAYER, type Engine, type Layer } from './engine';
+import { PushReader } from './pushes';
 
 /** The engine also reports bodies that are only near each other; those further apart do not touch. */
 const TOUCHING_GAP = 0.0002;
@@ -47,12 +49,19 @@ export class ContactWatcher {
   private onFloor: ReadonlySet<SimBody> = new Set();
   private inClaw: ReadonlyMap<Layer, ReadonlySet<SimBody>> = new Map();
   private dt = 0;
+  /** Whether a robot touches foam in this step, other than with an arm or a claw. */
+  private hasLoad = false;
+  private readonly reader: PushReader;
   private readonly listener: Jolt.ContactListenerJS;
   private readonly byPointer = new Map<number, SimBody>();
   private readonly frictions = new Map<string, Friction>();
 
-  constructor(private readonly engine: Engine) {
+  constructor(
+    private readonly engine: Engine,
+    private readonly dents: Dents,
+  ) {
     const { jolt, system } = engine;
+    this.reader = new PushReader(engine);
     for (const body of engine.bodies) this.byPointer.set(jolt.getPointer(body.native), body);
     const listener = new jolt.ContactListenerJS();
     const handle = (a: number, b: number, manifold: number, settings: number): void =>
@@ -87,8 +96,19 @@ export class ContactWatcher {
       this.engine.solveExactly(piece, true);
       this.engine.refreshContacts(piece);
     }
+    for (const [a, b] of this.bodiesOf(this.near)) {
+      const piece = loadedPiece(a, b);
+      if (piece && this.dents.has(piece)) this.engine.refreshContacts(piece);
+    }
+    this.hasLoad = false;
     this.pressedBefore = this.pressed;
     this.load({ touching: new Set(), near: new Set(), pressed: new Set() });
+  }
+
+  /** Lets the foam give way to what pressed on it; call it right after the step. */
+  end(): void {
+    const isLoad = (a: SimBody, b: SimBody): boolean => loadedPiece(a, b) !== undefined;
+    this.dents.yield(this.hasLoad ? this.reader.read(isLoad, this.dt) : [], this.dt);
   }
 
   private clawPieces(): ReadonlySet<SimBody> {
@@ -129,6 +149,7 @@ export class ContactWatcher {
 
   dispose(): void {
     this.engine.jolt.destroy(this.listener);
+    this.reader.dispose();
   }
 
   /** The pieces that touch one of these bodies, directly or with other pieces in between. */
@@ -168,6 +189,7 @@ export class ContactWatcher {
       a.isTouched = true;
       b.isTouched = true;
     }
+    this.giveWay(a, b, manifold);
     const friction = this.friction(
       materialAt(a, manifold.mSubShapeID1, manifold),
       materialAt(b, manifold.mSubShapeID2, manifold),
@@ -178,6 +200,27 @@ export class ContactWatcher {
     const upwards = manifold.mWorldSpaceNormal.GetY();
     settings.mInvMassScale1 = settings.mInvInertiaScale1 = this.lightness(a, b, upwards);
     settings.mInvMassScale2 = settings.mInvInertiaScale2 = this.lightness(b, a, -upwards);
+  }
+
+  /** Moves the surface of a dented piece back to the bottom of its dent. */
+  private giveWay(a: SimBody, b: SimBody, manifold: Jolt.ContactManifold): void {
+    const piece = loadedPiece(a, b);
+    if (!piece) return;
+    this.hasLoad = true;
+    const isFirst = piece === a;
+    // The normal points from a to b.
+    const into = scale(readVector(manifold.mWorldSpaceNormal), isFirst ? -1 : 1);
+    const depth = this.dents.depth(piece, into);
+    if (depth === 0) return;
+    const shift = scale(into, depth);
+    const points = isFirst
+      ? manifold.mRelativeContactPointsOn1
+      : manifold.mRelativeContactPointsOn2;
+    for (let i = points.size() - 1; i >= 0; i--) {
+      const point = points.at(i);
+      const [x, y, z] = add(readVector(point), shift);
+      point.Set(x, y, z);
+    }
   }
 
   /**
@@ -283,6 +326,13 @@ function isInsideOut(a: SimBody, b: SimBody, manifold: Jolt.ContactManifold): bo
 
 const isPiece = ({ layer }: SimBody): boolean => layer === LAYER.piece;
 const isMechanism = ({ ref }: SimBody): boolean => ref.endsWith('mechanism');
+
+/** The piece, where a robot meets one with its frame or a wheel. Claws press with little force. */
+function loadedPiece(a: SimBody, b: SimBody): SimBody | undefined {
+  if (isPiece(a) && b.pressedMass !== undefined && !isMechanism(b)) return a;
+  if (isPiece(b) && a.pressedMass !== undefined && !isMechanism(a)) return b;
+  return undefined;
+}
 
 function materialAt(
   { surface }: SimBody,

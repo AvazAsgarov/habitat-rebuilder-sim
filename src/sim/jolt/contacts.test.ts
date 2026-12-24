@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import type { Joint } from '../../robots/types';
 import type { Vec3 } from '../../shared/math';
 import { ContactWatcher } from './contacts';
+import { Dents } from './dents';
 import { Engine, LAYER, loadJolt } from './engine';
 import { sliderJoint } from './joints';
 import { box } from './shapes';
@@ -36,17 +37,16 @@ async function clamp(axis: Vec3, blocks: number): Promise<number> {
       pressedMass: 0.2,
     });
   const frame = half(0, 5, false);
-  for (let i = 1; i <= blocks; i += 1) {
-    const ref = `piece:${i}` as const;
+  const pieces = Array.from({ length: blocks }, (_, i) =>
     engine.add({
-      ref,
+      ref: `piece:${i}`,
       shape: cube(),
       layer: LAYER.piece,
       surface: 'foam',
-      position: at(i),
+      position: at(i + 1),
       mass: 0.002,
-    });
-  }
+    }),
+  );
   const claw = half(blocks + 1, 1, true);
   const joint: Joint = {
     id: 'clamp',
@@ -61,7 +61,10 @@ async function clamp(axis: Vec3, blocks: number): Promise<number> {
     speed: 0.1,
   };
   const motor = sliderJoint(engine, frame, claw, joint);
-  const contacts = new ContactWatcher(engine);
+  const contacts = new ContactWatcher(
+    engine,
+    new Dents(new Map(pieces.map((piece) => [piece, 'block']))),
+  );
   for (let i = 0; i < STEPS; i += 1) {
     // In a match a piece comes near before it is clamped. Here the first step stands for that.
     motor.drive({ speed: -0.1, limit: i > 0 ? 10 : 0 });
