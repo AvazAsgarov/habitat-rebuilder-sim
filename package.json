@@ -17,6 +17,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "measure": "node tools/measure/run.mjs",
+    "measure:bot": "node tools/measure-bot/run.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

@@ -1,8 +1,7 @@
 /** Spreads jobs over several child processes. */
-import { fork } from 'node:child_process';
-import type { Answer, Job } from './jobs';
+import { fork, type Serializable } from 'node:child_process';
 
-export function runAll(
+export function runAll<Job extends object, Answer extends object>(
   jobs: readonly Job[],
   processes: number,
   onAnswer: (answer: Answer) => void,
@@ -18,7 +17,7 @@ export function runAll(
           onAnswer(message);
         }
         const next = waiting.shift();
-        if (next) child.send(next);
+        if (next) child.send(next as Serializable);
         else child.kill();
       });
       child.on('error', reject);
