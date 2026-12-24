@@ -38,14 +38,14 @@ Each layer only knows the ones above it in this list.
 | Layer | Job |
 |---|---|
 | `spec` | The official numbers: field, pieces, points, penalties, kit parts. SI units, each with its source |
-| `robots` | Robot definitions as data: chassis, mechanism, motor ratios, ready positions, look |
+| `robots` | Robot definitions as data: chassis, mechanism, motors, ready positions, what each key does, how it builds a tree |
 | `sim` | The physical world: field, pieces, robots, motors. Fixed time step, no graphics, runs in Node for tests. Can save and restore its complete state |
 | `rules` | The referee: watches the world and issues scored events, each with a rule ID |
 | `control` | Anything that drives a robot: keyboard, bot, and later gamepad, touch and student code. All of them produce the same command |
 | `replay` | Records positions and events in every match from phase 1 on, and keeps a complete state every few seconds so play can resume from the past |
 | `progress` | Results and learning path in the browser's local storage |
 | `modes` | One folder per mode: how it starts, what counts as success, what it teaches |
-| `render` | The 3D scene, cameras, effects |
+| `render` | The 3D scene, how each robot looks, cameras, effects |
 | `ui` | Menus, match display, penalty cards, results |
 
 Because the physical world never touches graphics, the same match can run without a screen. That is how rules are tested, bots are tuned and strategies are compared.
@@ -54,17 +54,17 @@ Because the physical world never touches graphics, the same match can run withou
 
 ## The robots
 
-All three come from [the REV kit](../robots/rev-kit.md), share the high-clearance chassis that passes the bumper, and start inside the 20-inch cube. Their mechanisms, motors and sizes are in [the robots](../robots/robots.md). The student swipes through them and picks one.
+All three come from [the REV kit](../robots/rev-kit.md), share the high-clearance chassis that passes the bumper, and start inside the 20-inch cube. Tree Lifter and Roller Tube also share their lift, so a comparison shows the difference between the hands and nothing else. The student swipes through them and picks one.
 
-| Robot | How it works | What we expect |
+| Robot | How it works | What we expected before measuring |
 |---|---|---|
 | **Class Bot Plus** | One arm, a wrist and a claw. One piece per trip | Easiest to drive, most trips |
 | **Tree Lifter** | A level lift and a tall claw. Stacks a whole tree in the nursery and carries it in one trip | Fewest trips, needs precise driving |
-| **Roller Tube** | A roller pulls blocks into a tube and drops them from below | Collects fast, tips cones over |
+| **Roller Tube** | A level lift and an upright tube. Two rollers at its mouth pull pieces in from below. One trip | Collects fast, tips cones over |
 
-These expectations are predictions. The robots are built from real motor and part data and are not adjusted to make a prediction come true; the measured results replace the last column.
+The last column was written before any robot had driven, and it stays as it was. The robots are built from real motor and part data and are not adjusted to make a prediction come true. What an automatic driver then reached with each of them stands next to these predictions in [the robots](../robots/robots.md#measured), together with their mechanisms, motors, sizes and limits.
 
-Comparing them is the point: what the students learn here feeds their choice of real robot.
+Comparing the two is a lesson in itself, and comparing the robots is the point: what the students learn here feeds their choice of a real robot.
 
 ## Driving
 
@@ -156,6 +156,7 @@ After 1.0, in any order: tablets and phones, gamepad, code mode with FTC-style c
 - Name `habitat-rebuilder-sim`, public, MIT licence, topics, description, releases with notes, a site on GitHub Pages.
 - `README.md` with banner, badges, short video and quick start; `CHANGELOG.md`; `CONTRIBUTING.md`.
 - `CLAUDE.md` and `AGENTS.md` tell an AI session how to work here; `STATUS.md` says what is done, what is next and what is expected.
+- Each phase is a milestone with its issues and has a branch of its own; [CONTRIBUTING.md](../../CONTRIBUTING.md) describes the way from an issue to a release.
 - Everything public is in English. Team-only notes stay in `private/`, which git ignores.
 
 ## Left to the builder
