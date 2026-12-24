@@ -38,10 +38,11 @@ export class Cameraman {
     this.choose(this.mode);
   }
 
-  choose(mode: CameraMode): void {
+  /** `isFree` says where there is room for a camera, if it has to go round things. */
+  choose(mode: CameraMode, isFree?: (point: Vec3) => boolean): void {
     this.mode = mode;
     this.lap = this.spot = null;
-    this.walkTo(createRig(mode));
+    this.walkTo(createRig(mode), isFree);
   }
 
   /** The match is over: slowly round this tree, or round the robot. Again for another page size. */
@@ -55,20 +56,16 @@ export class Cameraman {
   }
 
   /** To the spot of a scene. A new scene is a cut: the picture before showed another time. */
-  lookAt(spot: LookRig, isNewScene: boolean): void {
+  lookAt(spot: LookRig, isNewScene: boolean, isFree?: (point: Vec3) => boolean): void {
     this.lap = null;
     if (isNewScene) this.shown = null;
-    this.walkTo(spot);
+    this.walkTo(spot, isFree);
     this.spot = spot;
   }
 
   /** Goes on until the next call. Only the camera at the spot walks. */
   walk(walk: SpotWalk): void {
     this.spot?.walk(walk);
-  }
-
-  get isAtSpot(): boolean {
-    return this.spot !== null;
   }
 
   /** Shares of the height of the picture, to the right and down. */
@@ -95,9 +92,9 @@ export class Cameraman {
     return this.shown;
   }
 
-  private walkTo(next: Rig): void {
+  private walkTo(next: Rig, isFree?: (point: Vec3) => boolean): void {
     this.free = null;
-    this.rig = this.shown && !this.isCalm() ? new Walk(this.rig, next) : next;
+    this.rig = this.shown && !this.isCalm() ? new Walk(this.rig, next, isFree) : next;
   }
 
   /** The hand needs no way to go: it starts from the picture that is there. */

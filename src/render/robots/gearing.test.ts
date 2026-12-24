@@ -2,7 +2,14 @@ import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { ROBOTS } from '../../robots/index';
 import { jointPositions, partTransforms, posePositions } from '../../robots/placing';
-import { length, sub, wrapAngle, type Transform, type Vec3 } from '../../shared/math';
+import {
+  fromAxisAngle,
+  length,
+  sub,
+  wrapAngle,
+  type Transform,
+  type Vec3,
+} from '../../shared/math';
 import { apply } from '../../shared/transform';
 import { placeGear } from './gearing';
 import { robotBuilder } from './index';
@@ -20,9 +27,17 @@ function cornersOf(shape: BufferGeometry, place: Transform): Vec3[] {
 }
 
 describe('gears', () => {
-  const pairs = ROBOTS.flatMap((robot) => {
+  const all = ROBOTS.flatMap((robot) => {
     const { gearing, gears, parts } = robotBuilder(robot.id)(robot, 'blue');
     return Object.entries(gearing).map(([id, gear]) => ({ robot, id, gear, gears, parts }));
+  });
+  /** These drive a part that swings. The others stand between a motor and something that spins. */
+  const pairs = all.filter(({ robot, gear }) =>
+    robot.joints.some(({ child, max }) => child === gear.by && max < Infinity),
+  );
+  it('of every robot are tested here', () => {
+    expect(pairs.map(({ robot }) => robot.id)).toEqual(ROBOTS.map(({ id }) => id));
+    expect(all.length - pairs.length).toBe(2);
   });
 
   it.each(pairs.map((pair) => [pair.robot.id, pair.id, pair] as const))(
@@ -74,4 +89,24 @@ describe('gears', () => {
       }
     },
   );
+
+  it('of the rollers fit into each other at every angle', () => {
+    const [front, back] = all.filter(({ id }) => id.startsWith('drive-'));
+    const still: Transform = { position: [0, 0, 0], rotation: [0, 0, 0, 1] };
+    const radius = gearRadius(45);
+    expect(front!.gear.at[0] - back!.gear.at[0]).toBeCloseTo(2 * radius, 6);
+    const middle = (front!.gear.at[0] + back!.gear.at[0]) / 2;
+    const shape = front!.gears['drive-front']!();
+    for (let i = 0; i <= 24; i++) {
+      const roller: Transform = { ...still, rotation: fromAxisAngle([0, 0, 1], i / 24) };
+      /** Heights of the tips that reach over the middle, into the teeth of the other gear. */
+      const [a, b] = [front!, back!].map(({ gear }, k) =>
+        cornersOf(shape, placeGear(gear, still, roller))
+          .filter(([x]) => (k === 0 ? middle - x : x - middle) > 0.0005)
+          .map(([, y]) => y),
+      );
+      const gap = Math.min(...a!.flatMap((y) => b!.map((other) => Math.abs(y - other))));
+      expect(gap, `at ${i}`).toBeGreaterThan(0.0004);
+    }
+  });
 });

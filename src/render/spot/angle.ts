@@ -73,6 +73,8 @@ const BLOCKED = 6;
 const CREVICE = [0.005, 0.008, 0.012, 0.018, 0.026, 0.036, 0.05];
 /** A point is in the open this far away from every surface. */
 const OPEN = 0.0012;
+/** And so far from the surface at the touch, to one side or the other. */
+const ASIDE = [0, 0.0015, -0.0015, 0.003, -0.003, 0.006, -0.006, 0.01, -0.01];
 /** So many points round a touch are enough. */
 const NEAREST = 14;
 /** A point on a surface is looked at from this far in front of it, in metres. */
@@ -80,7 +82,7 @@ const OFF = 0.0025;
 const SAMPLES = 28;
 
 export function bestAngle(
-  { touches, pieces, robots, middle, radius }: Evidence,
+  { touches, pieces, bins, robots, middle, radius }: Evidence,
   solids: Solids,
   skins: Skins,
   distance: number,
@@ -91,7 +93,7 @@ export function bestAngle(
     ...BINS,
     ...FIELD,
   ].filter((solid) => length(sub(solid.middle, middle)) < distance + radius + solid.reach);
-  const spots = touches.map((touch) => pointsRound(touch, all));
+  const spots = touches.map((touch) => pointsRound(touch, bins.length > 0, all));
   const things = [
     ...pieces.map((id) => [solids.pieces[id]!]),
     ...robots.map((i) => [...solids.robots[i]!.drivetrain, ...solids.robots[i]!.mechanism]),
@@ -142,18 +144,25 @@ const mean = (values: readonly number[]): number =>
 const least = (values: readonly number[]): number =>
   values.length === 0 ? 0 : (Math.min(...values) + mean(values)) / 2;
 
-/** The points nearest to a touch that are in the open, where the gap between the two things is wide. */
-function pointsRound({ at, across }: Touch, all: readonly Solid[]): Vec3[] {
+/**
+ * The points nearest to a touch that are in the open, where the gap between the two things is wide.
+ * A container is hollow: behind its wall it is open, too, but nobody sees the touch from there.
+ */
+function pointsRound({ at, across }: Touch, isAtWall: boolean, all: readonly Solid[]): Vec3[] {
   const side = normalize(cross(across, Math.abs(across[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]));
   const other = cross(across, side);
+  const isOpen = (point: Vec3): boolean =>
+    point[1] > OPEN && all.every((solid) => distanceTo(solid, point) > OPEN);
+  const aside = isAtWall ? ASIDE.filter((far) => far >= 0) : ASIDE;
   return CREVICE.flatMap((far) =>
     Array.from({ length: 12 }, (_, i) => {
       const angle = (i / 12) * 2 * Math.PI;
       const [a, b] = [far * Math.cos(angle), far * Math.sin(angle)];
-      return add(at, add(scale(side, a), scale(other, b)));
+      const point = add(at, add(scale(side, a), scale(other, b)));
+      return aside.map((shift) => add(point, scale(across, shift))).find(isOpen);
     }),
   )
-    .filter((point) => point[1] > OPEN && all.every((solid) => distanceTo(solid, point) > OPEN))
+    .filter((point) => point !== undefined)
     .slice(0, NEAREST);
 }
 

@@ -38,7 +38,8 @@ import { MenuHand } from './menu-hand';
 import { Outline } from './outline';
 import { Pieces } from './pieces';
 import { LEVELS, pixelRatio, QualityGovernor, type Level } from './quality';
-import { placeGear, transformAt } from './robots/gearing';
+import { placeGear, swing, transformAt } from './robots/gearing';
+import { runChain } from './robots/running';
 import { RobotShelf } from './robots/shelf';
 import type { Fitting, Gearing } from './robots/types';
 import { Baker } from './shade/baker';
@@ -90,8 +91,9 @@ interface RobotModel {
 interface Mounted {
   readonly mesh: Mesh;
   readonly fitting: Fitting;
-  /** The place of its part among the bodies. */
+  /** The places of its part among the bodies, and of what it runs with. */
   readonly on: number;
+  readonly by?: number;
 }
 
 interface Gear {
@@ -277,8 +279,9 @@ export class View implements GameView {
     if (!this.match || this.idle) return;
     this.isReplay = true;
     this.isCut = false;
-    if (camera !== 'spot') this.cameraman.choose(camera);
-    else if (this.closeUp) this.cameraman.lookAt(this.closeUp, false);
+    const isFree = (point: Vec3): boolean => this.skins.isFree(point);
+    if (camera !== 'spot') this.cameraman.choose(camera, isFree);
+    else if (this.closeUp) this.cameraman.lookAt(this.closeUp, false, isFree);
   }
 
   walk(walk: SpotWalk): void {
@@ -373,7 +376,8 @@ export class View implements GameView {
       for (const model of match.robots) {
         for (const mesh of meshesOf(model)) mesh.visible = ready;
         for (const { mesh, fitting } of model.fittings) {
-          mesh.visible &&= fitting.isBroken === model.broken.includes(fitting.breaks);
+          const { breaks, isBroken } = fitting;
+          if (breaks) mesh.visible &&= isBroken === model.broken.includes(breaks);
         }
       }
     }
@@ -437,7 +441,8 @@ export class View implements GameView {
         ...robot.parts.map(({ id }) => meshOf(look.parts[id], id)),
         ...robot.wheels.map(({ id }) => meshOf(look.wheels[id], id)),
       ];
-      const partAt = (name: string): number => robot.parts.findIndex(({ id }) => id === name);
+      const names = [...robot.parts, ...robot.wheels].map(({ id }) => id);
+      const partAt = (name: string): number => names.indexOf(name);
       const gears = Object.entries(look.gearing).map(([id, gearing]) => ({
         mesh: meshOf(look.gears[id], id),
         gearing,
@@ -448,6 +453,7 @@ export class View implements GameView {
         mesh: meshOf(look.fittings[id], id),
         fitting,
         on: partAt(fitting.on),
+        ...(fitting.run && { by: partAt(fitting.run.by) }),
       }));
       const limbs = [
         ...bodies.map(({ geometry }, on) => ({ box: boxAround(geometry), on })),
@@ -506,7 +512,11 @@ export class View implements GameView {
         turn.fromArray(at.rotation);
         put(mesh);
       }
-      for (const { mesh, on } of fittings) {
+      for (const { mesh, fitting, on, by } of fittings) {
+        if (fitting.run) {
+          const [from, to] = [transformAt(values, on), transformAt(values, by!)];
+          runChain(mesh, fitting.run, swing(from.rotation, to.rotation));
+        }
         place.fromArray(values, on * 7);
         turn.fromArray(values, on * 7 + 3);
         put(mesh);

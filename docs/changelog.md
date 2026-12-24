@@ -10,6 +10,9 @@ See what went wrong, go back and do it better.
 
 - Replay: `V` shows your last mistake again, during a match, in the pause and on the result. The picture stops at the exact moment at which the referee decided, with the rule, the points and one sentence why.
 - A list of everything that counted: penalties, finished trees, trees that fell and every new leader. The three with the most points come first.
+- The picture shows where and why. At the decision everything goes dark but for the things that the rule is about, and a ring closes round the point where they touch. Too many pieces are counted, and a border that was crossed lights up.
+- A close-up camera for every scene. It chooses by itself a side from which the touch is not hidden. You turn it with the mouse or with `W` `A` `S` `D`, and `E` and `Q` bring it nearer and farther. It never goes through a robot or a container.
+- Chains and gears run with the wheels and the rollers, in a match and in slow motion.
 - A tape measure for the time, with a flag for every scene in the colour of its team. Normal, half, a quarter and one eighth speed, and single pictures.
 - `Backspace` goes back five seconds in free practice and in the solo match, and again five more, down to the start. Everything waits for a second until your fingers are on the keys. From there on it is the same match, as if the lost seconds had never been.
 - A match in which you went back is practice. The result says how often, it is never your best score, and on the learning path it proves only your first block and your first tree.

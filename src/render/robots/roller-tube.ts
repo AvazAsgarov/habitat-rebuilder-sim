@@ -14,7 +14,7 @@ import { boxesOf, boxOf, type Box } from './colliders';
 import { bolt, EXTRUSION, extrusion, inSeat, servo, servoGear } from './kit';
 import { drawHinge, drawLift, HINGE_FRONT, liftGears } from './lift';
 import { ACROSS, drawArm, drawRoller, HOOP, RACK, RAIL, SERVO } from './roller-arm';
-import { DRIVE, DRIVE_BOLTS, drawRollerDrive } from './roller-drive';
+import { DRIVE, DRIVE_BOLTS, drawRollerDrive, rollerChains, rollerGears } from './roller-drive';
 import { allFittings, breakable, type RobotBuilder } from './types';
 
 const HALF = EXTRUSION / 2;
@@ -249,21 +249,27 @@ function wires(s: Sculpt, mouth: Vec3): void {
   );
 }
 
-export const buildRollerTube: RobotBuilder = (robot, team) => ({
-  parts: {
-    ...drawLift(robot, team),
-    tube: () => tube(robot),
-    ...Object.fromEntries(
-      ['front', 'back'].flatMap((end) => [
-        [`arm-${end}`, () => drawArm(robot, `arm-${end}`)],
-        [`roller-${end}`, drawRoller(robot, `roller-${end}`)],
-      ]),
-    ),
-  },
-  wheels: drawWheels(robot, team),
-  ...liftGears(robot),
-  ...allFittings([
-    ...drawChains(robot),
-    breakable('hand', 'tube', (isBroken) => () => weakServo(robot, isBroken)),
-  ]),
-});
+export const buildRollerTube: RobotBuilder = (robot, team) => {
+  const lift = liftGears(robot);
+  const drive = rollerGears(robot.gripper.toolPoint);
+  return {
+    parts: {
+      ...drawLift(robot, team),
+      tube: () => tube(robot),
+      ...Object.fromEntries(
+        ['front', 'back'].flatMap((end) => [
+          [`arm-${end}`, () => drawArm(robot, `arm-${end}`)],
+          [`roller-${end}`, drawRoller(robot, `roller-${end}`)],
+        ]),
+      ),
+    },
+    wheels: drawWheels(robot, team),
+    gears: { ...lift.gears, ...drive.gears },
+    gearing: { ...lift.gearing, ...drive.gearing },
+    ...allFittings([
+      ...drawChains(robot),
+      rollerChains(robot.gripper.toolPoint),
+      breakable('hand', 'tube', (isBroken) => () => weakServo(robot, isBroken)),
+    ]),
+  };
+};
