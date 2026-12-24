@@ -38,7 +38,8 @@ import { MenuHand } from './menu-hand';
 import { Outline } from './outline';
 import { Pieces } from './pieces';
 import { LEVELS, pixelRatio, QualityGovernor, type Level } from './quality';
-import { placeGear, transformAt } from './robots/gearing';
+import { placeGear, swing, transformAt } from './robots/gearing';
+import { runChain } from './robots/running';
 import { RobotShelf } from './robots/shelf';
 import type { Fitting, Gearing } from './robots/types';
 import { Baker } from './shade/baker';
@@ -489,7 +490,7 @@ export class View implements GameView {
   private placeMatch({ pieces, robots, player }: Match): void {
     const poses = this.blender.pieces;
     pieces.place(poses);
-    robots.forEach(({ bodies, gears, fittings }, r) => {
+    robots.forEach(({ robot, bodies, gears, fittings }, r) => {
       const values = this.blender.robot(r);
       const put = (mesh: Mesh): void => {
         mesh.matrix.compose(place, turn, ONE);
@@ -506,7 +507,11 @@ export class View implements GameView {
         turn.fromArray(at.rotation);
         put(mesh);
       }
-      for (const { mesh, on } of fittings) {
+      for (const { mesh, fitting, on } of fittings) {
+        if (fitting.run) {
+          const wheel = transformAt(values, robot.parts.length + fitting.run.wheel);
+          runChain(mesh, fitting.run, swing(transformAt(values, on).rotation, wheel.rotation));
+        }
         place.fromArray(values, on * 7);
         turn.fromArray(values, on * 7 + 3);
         put(mesh);

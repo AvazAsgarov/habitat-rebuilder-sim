@@ -22,7 +22,10 @@ vi.mock('three', async (original) => ({
   WebGLRenderer: class {
     shadowMap = {};
     info = { render: { calls: 0, triangles: 0 } };
+    getClearColor(): void {}
+    getClearAlpha = (): number => 1;
     setClearColor(): void {}
+    setRenderTarget(): void {}
     setPixelRatio(): void {}
     setSize(): void {}
     compile(): void {}

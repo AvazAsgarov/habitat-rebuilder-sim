@@ -4,7 +4,7 @@ import { compose } from '../../shared/transform';
 import type { Gearing } from './types';
 
 /** Angle around the z axis of `on` that `by` has turned, in radians. */
-function swing(on: Quat, by: Quat): number {
+export function swing(on: Quat, by: Quat): number {
   const [, , z, w] = multiply(conjugate(on), by);
   return 2 * Math.atan2(z, w);
 }

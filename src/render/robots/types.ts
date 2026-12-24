@@ -39,6 +39,15 @@ export interface Fitting {
   /** The part it is mounted in. Its shapes are in the frame of that part. */
   readonly on: string;
   readonly isBroken: boolean;
+  /** A chain that is on its sprockets runs with a wheel. */
+  readonly run?: Run;
+}
+
+export interface Run {
+  /** Its place in RobotDefinition.wheels. */
+  readonly wheel: number;
+  /** Pairs of links that go round with one turn of the wheel. */
+  readonly pairs: number;
 }
 
 /** One shape per part, in the part's own frame, and one per wheel around its centre. */
@@ -60,6 +69,7 @@ export const breakable = (
   breaks: Breakable,
   on: string,
   draw: (isBroken: boolean) => Draw,
+  run?: Run,
 ): Fittings => {
   const states = [false, true].map((isBroken) => ({
     id: isBroken ? `${breaks} broken` : breaks,
@@ -67,7 +77,12 @@ export const breakable = (
   }));
   return {
     fittings: Object.fromEntries(states.map(({ id, isBroken }) => [id, draw(isBroken)])),
-    fitting: Object.fromEntries(states.map(({ id, isBroken }) => [id, { breaks, on, isBroken }])),
+    fitting: Object.fromEntries(
+      states.map(({ id, isBroken }) => [
+        id,
+        { breaks, on, isBroken, ...(run && !isBroken && { run }) },
+      ]),
+    ),
   };
 };
 

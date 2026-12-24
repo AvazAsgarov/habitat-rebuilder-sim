@@ -27,6 +27,7 @@ import {
   sprockets,
 } from './kit';
 import { breakable, draws, type Draw } from './types';
+import { running } from './running';
 import { wheelLook } from './wheels';
 
 const HALF = EXTRUSION / 2;
@@ -101,6 +102,8 @@ function rails(s: Sculpt, { deck, tower, under }: Chassis): void {
 }
 
 const SPROCKET = 0.0125;
+/** So many links of the chain go round with one turn of a wheel. */
+const TEETH = 12;
 
 /** Where the chains run: outside the rails, from the motor of each side to its two axles. */
 function chainPlan({ wheels }: RobotDefinition, { deck }: Chassis) {
@@ -122,40 +125,46 @@ export const drawChains = (robot: RobotDefinition) =>
     const { axleX, axleY, motor, chainFront, chainRear } = chainPlan(robot, chassisOf(robot));
     const [x, y] = motor;
     const outside = Math.max(...robot.wheels.map(({ at, width }) => Math.abs(at[2]) + width / 2));
-    const draw = (isBroken: boolean) => (): BufferGeometry => {
+    const broken = (): BufferGeometry => {
       const s = new Sculpt();
-      if (isBroken) {
-        looseChain(s, [
-          [x, y + SPROCKET, out * chainFront],
-          [x + 0.014, y - 0.012, out * chainFront],
-          [x + 0.012, 0.03, out * (chainFront + 0.004)],
-          [x - 0.004, 0.016, out * (chainFront + 0.008)],
-          [x - 0.015, 0.035, out * (chainFront + 0.002)],
-          [x - 0.013, y - 0.01, out * chainFront],
-        ]);
-        looseChain(s, [
-          [x, y + SPROCKET, out * chainRear],
-          [x + 0.013, y - 0.01, out * chainRear],
-          [x + 0.008, 0.028, out * (chainRear + 0.012)],
-          [x - 0.012, LYING, out * outside],
-          [x - 0.06, LYING, out * (outside + 0.028)],
-          [x - 0.105, LYING, out * (outside + 0.012)],
-          [x - 0.09, LYING, out * (outside - 0.014)],
-          [x - 0.045, LYING, out * (outside - 0.006)],
-          [x - 0.018, 0.03, out * (chainRear + 0.006)],
-          [x - 0.013, y - 0.01, out * chainRear],
-        ]);
-      } else {
-        chain(s, motor, [axleX, axleY], SPROCKET, out * chainFront);
-        chain(s, [-axleX, axleY], motor, SPROCKET, out * chainRear);
-      }
+      looseChain(s, [
+        [x, y + SPROCKET, out * chainFront],
+        [x + 0.014, y - 0.012, out * chainFront],
+        [x + 0.012, 0.03, out * (chainFront + 0.004)],
+        [x - 0.004, 0.016, out * (chainFront + 0.008)],
+        [x - 0.015, 0.035, out * (chainFront + 0.002)],
+        [x - 0.013, y - 0.01, out * chainFront],
+      ]);
+      looseChain(s, [
+        [x, y + SPROCKET, out * chainRear],
+        [x + 0.013, y - 0.01, out * chainRear],
+        [x + 0.008, 0.028, out * (chainRear + 0.012)],
+        [x - 0.012, LYING, out * outside],
+        [x - 0.06, LYING, out * (outside + 0.028)],
+        [x - 0.105, LYING, out * (outside + 0.012)],
+        [x - 0.09, LYING, out * (outside - 0.014)],
+        [x - 0.045, LYING, out * (outside - 0.006)],
+        [x - 0.018, 0.03, out * (chainRear + 0.006)],
+        [x - 0.013, y - 0.01, out * chainRear],
+      ]);
       return s.build({ occlusion: true, floor: 0 });
     };
+    const whole = (): BufferGeometry =>
+      running((turned) => {
+        const s = new Sculpt();
+        chain(s, motor, [axleX, axleY], SPROCKET, out * chainFront, turned);
+        chain(s, [-axleX, axleY], motor, SPROCKET, out * chainRear, turned);
+        return s.build({ occlusion: true, floor: 0 });
+      });
+    const wheel = robot.wheels.findIndex(({ at }) => Math.sign(at[2]) === out);
     const name = out < 0 ? 'left-chain' : 'right-chain';
     // All robots stand on the same chassis.
     const key = [name, axleX, axleY, ...motor, chainFront, outside].join(' ');
-    return breakable(name, 'frame', (isBroken) =>
-      draws(draw(isBroken), { key: isBroken ? `${key} broken` : key }),
+    return breakable(
+      name,
+      'frame',
+      (isBroken) => (isBroken ? draws(broken, { key: `${key} broken` }) : draws(whole, { key })),
+      { wheel, pairs: TEETH / 2 },
     );
   });
 
