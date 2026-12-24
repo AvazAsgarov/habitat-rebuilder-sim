@@ -47,8 +47,8 @@ export interface GameView {
    */
   celebrate(moments: readonly Moment[]): void;
   /**
-   * A see-through robot that drives the way of an earlier run, or null for none. It starts when
-   * the clock of the match starts. Call it after `load`.
+   * A see-through robot that drives the way of an earlier run, or null for none. Its clock is the
+   * value of the drill, so it waits on the start line until the run begins. Call it after `load`.
    */
   setGhost(track: Track | null): void;
   /**
