@@ -3,6 +3,7 @@ import { POSES, ROBOTS } from '../robots';
 import { toolPointIn } from '../robots/placing';
 import type { PoseName, RobotDefinition } from '../robots/types';
 import { START_CUBE } from '../spec/kit';
+import { degrees } from '../spec/units';
 import { add, rotate, tiltAngle, type Quat, type Vec3 } from '../shared/math';
 import { corners } from './robot/kinematics';
 import { run } from './testing';
@@ -39,7 +40,7 @@ test.each(ROBOTS)('the claw of $name stays level while the arm swings', async (r
     for (let i = 0; i < 120; i++) {
       world.step({ blue: { ...IDLE, pose: i === 0 ? pose : null } });
       const rotation = Array.from(world.frame().robots[0]!.slice(claw * 7 + 3, claw * 7 + 7));
-      expect(tiltAngle(rotation as unknown as Quat)).toBeLessThan(0.035);
+      expect(tiltAngle(rotation as unknown as Quat)).toBeLessThan(degrees(1));
     }
   }
   world.dispose();
