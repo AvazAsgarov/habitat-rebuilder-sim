@@ -18,7 +18,7 @@ export class Follow {
   ) {}
 
   update(goal: number, dt: number): number {
-    if (Number.isNaN(this.value) || dt === Infinity) {
+    if (Number.isNaN(this.value)) {
       this.value = goal;
       this.speed = 0;
       return goal;

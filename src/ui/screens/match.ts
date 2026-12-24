@@ -2,6 +2,7 @@
  * The match display. It keeps to the top and bottom edges, because the student drives in the
  * middle. Nothing here can take the keyboard: Space and the arrow keys belong to the robot.
  */
+import { BUMPER_HINT } from '../../control/bumper-hint';
 import type { ModeDefinition, Moment, SessionStatus } from '../../modes/types';
 import type { Settings } from '../../progress/types';
 import type { RobotDefinition } from '../../robots/types';
@@ -25,8 +26,8 @@ import { createSoloBoard } from '../parts/solo-board';
 export interface MatchScreen {
   readonly element: HTMLElement;
   start(mode: ModeDefinition, robot: RobotDefinition, settings: Settings): void;
-  /** `isLookingAround`: the player holds the camera instead of using the chosen one. */
-  update(status: SessionStatus, isSlow: boolean, isLookingAround: boolean): void;
+  /** `isFree`: the player holds the camera instead of using the chosen one. */
+  update(status: SessionStatus, isSlow: boolean, isFree: boolean): void;
   addEvents(events: readonly RuleEvent[]): void;
   addMoments(moments: readonly Moment[]): void;
   setSettings(settings: Settings): void;
@@ -153,10 +154,10 @@ export function createMatch(onPause: () => void): MatchScreen {
       setCamera(chosenCamera);
       keyList.replaceChildren(...matchKeys(robot, settings.level));
     },
-    update(status, isSlow, isLookingAround) {
+    update(status, isSlow, isFree) {
       const { phase, remaining, robot } = status;
       last = status;
-      setCamera(isLookingAround ? 'Free' : chosenCamera);
+      setCamera(isFree ? 'Free' : chosenCamera);
       if (robot.team !== team) {
         team = robot.team;
         setNames();
@@ -172,7 +173,9 @@ export function createMatch(onPause: () => void): MatchScreen {
           ? 'Robots off. The pieces come to rest.'
           : robot.rescueIn !== null
             ? `Rescue: your robot drives again in ${Math.ceil(robot.rescueIn)}`
-            : '',
+            : robot.isStuckOnBumper
+              ? BUMPER_HINT
+              : '',
       );
     },
     addEvents(events) {

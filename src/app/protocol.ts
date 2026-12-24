@@ -1,5 +1,5 @@
 /** Messages between the page and the physics worker. */
-import type { Action } from '../control/types';
+import type { Action, Pace } from '../control/types';
 import type { SessionOptions, SessionUpdate } from '../modes/types';
 import type { WorldSetup } from '../sim/types';
 
@@ -11,6 +11,7 @@ export type ToWorker =
       readonly pressed: readonly Action[];
     }
   | { readonly type: 'pause'; readonly paused: boolean }
+  | { readonly type: 'pace'; readonly pace: Pace }
   | { readonly type: 'rescue' }
   /** Ends the match early and counts the score. */
   | { readonly type: 'finish' }

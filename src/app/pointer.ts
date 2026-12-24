@@ -22,6 +22,8 @@ export function wheelFactor(delta: number, mode: number, isPinch: boolean): numb
   return NOTCH ** Math.max(-3, Math.min(3, notches));
 }
 
+/** A touch pad rolls on by itself. Its reports come closer together than this, in milliseconds. */
+const ROLL = 150;
 /** A click that slips by a few pixels is still a click. */
 const SLIP = 5;
 
@@ -34,6 +36,9 @@ interface Finger {
 /** Returns a function that ends every drag, for a moment when the picture is no longer in the hand. */
 export function followPointer(canvas: HTMLElement, actions: PointerActions): () => void {
   const down = new Map<number, Finger>();
+  let rolledAt = -Infinity;
+  /** The rest of a roll that began before the picture was dropped. */
+  let isRest = false;
   const release = (id: number): void => {
     down.delete(id);
     if (![...down.values()].some(({ isDragging }) => isDragging))
@@ -71,11 +76,16 @@ export function followPointer(canvas: HTMLElement, actions: PointerActions): () 
     'wheel',
     (event) => {
       event.preventDefault();
-      if (event.deltaY === 0) return;
+      isRest &&= event.timeStamp - rolledAt < ROLL;
+      rolledAt = event.timeStamp;
+      if (isRest || event.deltaY === 0) return;
       const factor = wheelFactor(event.deltaY, event.deltaMode, event.ctrlKey);
       actions.zoom(factor, event.clientX, event.clientY);
     },
     { passive: false },
   );
-  return () => [...down.keys()].forEach(release);
+  return () => {
+    isRest = true;
+    [...down.keys()].forEach(release);
+  };
 }

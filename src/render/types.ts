@@ -17,8 +17,6 @@ export interface ViewStats {
   readonly quality: Exclude<Quality, 'auto'>;
   readonly drawCalls: number;
   readonly triangles: number;
-  /** The player looks around by hand instead of through the chosen camera. */
-  readonly isFree: boolean;
 }
 
 /** What the menu hides of the picture, as shares of its width and height. */
@@ -68,6 +66,8 @@ export interface GameView {
   zoom(factor: number, x: number, y: number): void;
   /** Back to the usual look in the menu, or to the chosen camera: true if the match had left it. */
   letGo(): boolean;
+  /** In a match: the player looks around by hand instead of through the chosen camera. */
+  readonly isFree: boolean;
   /** Draws one picture; call it from requestAnimationFrame. */
   render(nowMs: number): void;
   resize(width: number, height: number): void;

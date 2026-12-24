@@ -76,10 +76,10 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       match.start(mode, robotOf(settings), settings);
       show('match');
     },
-    updateMatch(nextStatus, nextStats, isSlow) {
+    updateMatch(nextStatus, nextStats, isSlow, isFree) {
       status = nextStatus;
       stats = nextStats;
-      match.update(nextStatus, isSlow, nextStats.isFree);
+      match.update(nextStatus, isSlow, isFree);
     },
     updateSettings(settings) {
       match.setSettings(settings);
@@ -90,10 +90,10 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     addMoments(moments) {
       match.addMoments(moments);
     },
-    showPause(settings) {
+    showPause(settings, isFree) {
       if (current === 'pause') return;
       match.pause();
-      pause.show(settings, robotOf(settings), mode, status, stats);
+      pause.show(settings, robotOf(settings), mode, status, stats, isFree);
       show('pause');
       pause.focus();
     },

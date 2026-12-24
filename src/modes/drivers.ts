@@ -1,8 +1,8 @@
 /** Who drives which robot. A player and a bot give the same kind of order, one for each step. */
-import { ArmDriver } from '../control';
+import { ArmDriver, BumperWatch } from '../control';
 import { createBot } from '../control/bot';
 import type { Bot, BotOptions, BotOrder } from '../control/bot/types';
-import type { Action, PlayerInput } from '../control/types';
+import type { Action, Pace, PlayerInput } from '../control/types';
 import { getRobot } from '../robots';
 import type { WorldState } from '../sim/types';
 import { otherTeam, type Team } from '../spec/field';
@@ -12,16 +12,23 @@ export type BotFactory = (options: BotOptions) => Bot;
 
 /** The student at the keyboard. */
 export class Player implements Bot {
+  /** The robot drives on the bumper and does not get across. */
+  isStuckOnBumper = false;
   private readonly driver: ArmDriver;
+  private readonly bumperWatch = new BumperWatch();
   private held: ReadonlySet<Action> = new Set();
   private pressed = new Set<Action>();
   private wantsRescue = false;
 
   constructor(
     private readonly team: Team,
-    { robotId, level }: Pick<SessionOptions, 'robotId' | 'level'>,
+    { robotId, level, pace }: Pick<SessionOptions, 'robotId' | 'level' | 'pace'>,
   ) {
-    this.driver = new ArmDriver(getRobot(robotId), level);
+    this.driver = new ArmDriver(getRobot(robotId), level, pace);
+  }
+
+  setPace(pace: Pace): void {
+    this.driver.setPace(pace);
   }
 
   setInput({ held, pressed }: PlayerInput): void {
@@ -36,6 +43,7 @@ export class Player implements Bot {
   update({ robots }: WorldState, dt: number): BotOrder {
     const robot = robots.find(({ team }) => team === this.team)!;
     const { held, pressed, wantsRescue } = this;
+    this.isStuckOnBumper = this.bumperWatch.update(robot, dt);
     return { command: this.driver.update({ held, pressed }, robot, dt), rescue: wantsRescue };
   }
 

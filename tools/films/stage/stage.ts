@@ -134,7 +134,14 @@ const root = document.querySelector<HTMLElement>('#ui')!;
 const lens = new Lens(screen);
 
 const settings: Settings = {
-  ...{ level: 'easy', treeValue: 140, quality: 'high', pieceLook: 'colour', camera: 'driver' },
+  ...{
+    level: 'easy',
+    pace: 'full',
+    treeValue: 140,
+    quality: 'high',
+    pieceLook: 'colour',
+    camera: 'driver',
+  },
   ...{ robotId: ROBOTS[0]!.id, botSkill: 'champion', botRobot: 'same', modeId: 'solo-match' },
 };
 const options = (aimGuide: boolean): ViewOptions => ({ ...settings, aimGuide });
@@ -187,7 +194,7 @@ function step(isSeen = true): void {
   moments.next(last.scene);
   if (take.labels !== false) view.celebrate(last.moments);
   if (!take.display) return;
-  ui.updateMatch(last.status, view.stats(), false);
+  ui.updateMatch(last.status, view.stats(), false, false);
   if (last.events.length > 0) ui.addEvents(last.events);
   if (last.moments.length > 0) ui.addMoments(last.moments);
 }

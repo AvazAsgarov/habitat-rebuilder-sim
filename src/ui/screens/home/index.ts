@@ -4,7 +4,13 @@ import type { SavedResult, Settings } from '../../../progress/types';
 import { el, ignoreHeldKeys } from '../../parts/dom';
 import { keyOverview } from '../../parts/keycaps';
 import { icon } from '../../parts/icons';
-import { cameraChoice, pieceChoice, qualityChoice, treeChoice } from '../../parts/settings';
+import {
+  cameraChoice,
+  paceChoice,
+  pieceChoice,
+  qualityChoice,
+  treeChoice,
+} from '../../parts/settings';
 import type { UiActions, UiData } from '../../types';
 import { createCompare } from './compare';
 import { createDrawer } from './drawer';
@@ -41,6 +47,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     results = [];
     refresh();
   });
+  const pace = paceChoice('home', change);
   const quality = qualityChoice('home', change);
   const camera = cameraChoice('home', change);
   const pieces = pieceChoice('home', change);
@@ -59,6 +66,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
         content: el(
           'div',
           { class: 'scroll settings' },
+          pace.element,
           quality.element,
           camera.element,
           pieces.element,
@@ -130,6 +138,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     drawer.rename('robot', robot.name);
     compare.show(state);
     stage.show(robot);
+    pace.set(settings.pace);
     quality.set(settings.quality);
     camera.set(settings.camera);
     pieces.set(settings.pieceLook);

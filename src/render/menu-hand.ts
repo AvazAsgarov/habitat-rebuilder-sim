@@ -8,6 +8,8 @@ import { DRAG, orbitOf, placeOn, STEEPEST } from './orbit';
 /** As near as the smallest screw can still be seen as one, and a little back. */
 const NEAREST = 0.16;
 const FARTHEST = 1.2;
+/** The lowest point to look at, in metres. */
+const GROUND = 0.01;
 
 /** Until the player touches it, the picture only sways a little. */
 export class MenuHand {
@@ -19,6 +21,13 @@ export class MenuHand {
   private readonly eases = [HAND, HAND, HAND, HAND, HAND, HAND].map((time) => new Follow(time));
   /** The menu's own look at the robot, and the picture that the player sees. */
   private last: { readonly menu: CameraPose; readonly shown: CameraPose } | null = null;
+  private robotId: string | null = null;
+
+  /** Nobody has touched another robot yet, or the same one after a match, which is null. */
+  meet(robotId: string | null): void {
+    if (robotId !== this.robotId) this.letGo();
+    this.robotId = robotId;
+  }
 
   /** Shares of the height of the picture, to the right and down. */
   turn(right: number, down: number): void {
@@ -62,14 +71,16 @@ export class MenuHand {
 
   update(menu: CameraPose, dt: number): CameraPose {
     const base = orbitOf(menu);
-    const lowest = Math.asin((0.03 - base.target[1]) / (base.distance * this.near));
+    // Counted from the detail, or the hand would go on below the lowest picture.
+    const below = 0.03 - Math.max(GROUND, base.target[1] + this.aside[1]);
+    const lowest = Math.asin(Math.max(-1, below / (base.distance * this.near)));
     const elevation = clamp(base.elevation + this.elevation, lowest, STEEPEST);
     this.elevation = elevation - base.elevation;
     const goals = [this.azimuth, this.elevation, this.near, ...this.aside];
     const [turned, raised, near, x, y, z] = this.eases.map((ease, i) => ease.update(goals[i]!, dt));
     const target: Point = [
       base.target[0] + x!,
-      Math.max(0.01, base.target[1] + y!),
+      Math.max(GROUND, base.target[1] + y!),
       base.target[2] + z!,
     ];
     const place = placeOn({

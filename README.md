@@ -74,7 +74,7 @@ In the simulator you turn each one with the mouse and zoom in to its screws. The
 
 | Key | What it does |
 |---|---|
-| `W` `A` `S` `D` or arrows | Drive and turn. With `Shift` slowly and exactly |
+| `W` `A` `S` `D` or arrows | Drive and turn. With `Shift` slowly and exactly. Too quick or too slow? Change the robot speed in the settings or the pause menu |
 | `Space` | Grip or let go |
 | `1` `2` | Down to a block, down to a cone |
 | `3` | Up to carry |
@@ -82,7 +82,7 @@ In the simulator you turn each one with the mouse and zoom in to its screws. The
 | `Q` `E`, `R` `F` | Move the arm or the lift by hand, and on Hard also the wrist or the rollers |
 | `T` | Rescue a stuck robot. Costs 50 points, but nothing inside your own Starting Plot |
 | `C`, `L`, `H`, `Esc` | Next camera, penalty list, key help, pause |
-| Mouse | Drag to look around the robot, wheel to come nearer. `C` brings the camera back |
+| Mouse | Drag to look around the robot, wheel to come nearer. The camera key brings it back |
 
 The number keys work on Easy and Medium. The key help follows the robot you chose.
 

@@ -8,6 +8,8 @@ import { project } from './testing';
 const ASPECT = 16 / 9;
 const DT = 1 / 60;
 const menu = (): CameraPose => idlePose(0, ASPECT, MENU);
+const distance = (a: readonly number[], b: readonly number[]): number =>
+  Math.hypot(...a.map((value, i) => value - b[i]!));
 const rest = (hand: MenuHand): CameraPose => {
   for (let i = 0; i < 120; i++) hand.update(menu(), DT);
   return hand.update(menu(), DT);
@@ -67,13 +69,44 @@ describe('the robot in the hand', () => {
     expect(last / orbitOf(menu()).distance).toBeCloseTo(0.6, 2);
   });
 
+  it('forgets everything for another robot, and nothing for the same one', () => {
+    const hand = new MenuHand();
+    const touch = (): void => {
+      hand.meet('one');
+      hand.zoom(0.4, [0, 0], ASPECT);
+    };
+    touch();
+    hand.meet('one');
+    expect(hand.isNear).toBe(true);
+    for (const next of ['two', null]) {
+      touch();
+      hand.meet(next);
+      expect(hand.isNear).toBe(false);
+    }
+  });
+
+  it('keeps the robot in the picture, wherever the wheel is turned', () => {
+    const hand = new MenuHand();
+    const { target } = hand.update(menu(), DT);
+    for (let step = 0; step < 60; step++) {
+      hand.zoom(step % 20 < 12 ? 0.8 : 1.25, [1, 0.9], ASPECT);
+      expect(distance(rest(hand).target, target)).toBeLessThan(0.45);
+    }
+  });
+
   it('never looks from below the mat', () => {
     const hand = new MenuHand();
     hand.update(menu(), DT);
     hand.turn(0, -3);
     for (let i = 0; i < 20; i++) hand.zoom(0.8, [0.5, -0.9], ASPECT);
     for (let i = 0; i < 120; i++) {
-      expect(hand.update(menu(), DT).position[1]).toBeGreaterThan(0.015);
+      const { position, target } = hand.update(menu(), DT);
+      expect(position[1]).toBeGreaterThan(0.015);
+      expect(target[1]).toBeGreaterThan(0);
     }
+    // It comes back as soon as the hand does.
+    const lowest = orbitOf(rest(hand)).elevation;
+    hand.turn(0, 0.05);
+    expect(orbitOf(rest(hand)).elevation).toBeGreaterThan(lowest + 0.1);
   });
 });

@@ -39,7 +39,7 @@ export interface Subject {
 }
 
 export interface Rig {
-  /** `dt` in seconds. The first picture is already at its goal, and so is one with Infinity. */
+  /** `dt` in seconds. The first picture is already at its goal. */
   update(subject: Subject, dt: number): CameraPose;
 }
 
@@ -95,9 +95,13 @@ function lowestAt([x, , z]: Point): number {
   return 0.03 + (WALL_HEIGHT + RAIL_CLEARANCE) * (1 - smoothstep(0.1, 0.4, inside));
 }
 
-export const liftOver = (position: Point): Point => [
+/** How far a camera is below its lowest place. */
+export const depthOf = (position: Point): number => Math.max(0, lowestAt(position) - position[1]);
+
+/** `spare` lets it stay that much lower, for a camera that comes from down there. */
+export const liftOver = (position: Point, spare = 0): Point => [
   position[0],
-  Math.max(position[1], lowestAt(position)),
+  position[1] + Math.max(0, depthOf(position) - spare),
   position[2],
 ];
 

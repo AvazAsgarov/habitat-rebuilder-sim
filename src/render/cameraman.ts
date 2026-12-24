@@ -1,8 +1,7 @@
 import type { CameraMode } from '../progress/types';
-import { sub, type Vec3 } from '../shared/math';
 import { createRig, type CameraPose, type Rig, type Subject } from './cameras';
 import { FreeRig } from './free-camera';
-import { Walk } from './orbit';
+import { arrived, Walk } from './orbit';
 
 /**
  * Holds the camera during a match. It takes the one that the player chose, walks from one to the
@@ -12,10 +11,6 @@ export class Cameraman {
   private rig: Rig;
   private free: FreeRig | null = null;
   private shown: CameraPose | null = null;
-  private walk: Walk | null = null;
-  /** Where the claw was when a camera that follows it was left. */
-  private leftAt: Vec3 | null = null;
-  private claw: Vec3 | null = null;
 
   constructor(
     private mode: CameraMode,
@@ -37,11 +32,10 @@ export class Cameraman {
   }
 
   choose(mode: CameraMode): void {
-    this.leftAt = this.free || this.isFollowing ? this.claw : null;
     this.mode = mode;
     this.free = null;
-    this.rig = createRig(mode);
-    this.walk = this.shown && !this.isCalm() ? new Walk(this.shown) : null;
+    const next = createRig(mode);
+    this.rig = this.shown && !this.isCalm() ? new Walk(this.rig, next) : next;
   }
 
   /** Shares of the height of the picture, to the right and down. */
@@ -49,7 +43,7 @@ export class Cameraman {
     this.hold()?.turn(right, down);
   }
 
-  /** Below 1 comes nearer to the robot. */
+  /** Below 1 comes nearer. */
   zoom(factor: number): void {
     this.hold()?.zoom(factor);
   }
@@ -62,24 +56,15 @@ export class Cameraman {
   }
 
   update(subject: Subject, dt: number): CameraPose {
-    const goal = this.rig.update(subject, dt);
-    this.claw = subject.tool;
-    const along = this.leftAt ? sub(subject.tool, this.leftAt) : undefined;
-    this.shown = this.walk?.step(goal, dt, along) ?? goal;
-    if (this.walk?.isOver) this.walk = null;
+    this.shown = this.rig.update(subject, dt);
+    this.rig = arrived(this.rig);
     return this.shown;
   }
 
-  /** The chosen camera drives and turns with the robot. */
-  private get isFollowing(): boolean {
-    return this.mode === 'chase' || this.mode === 'claw';
-  }
-
-  /** The free camera needs no way to go: it starts from the picture that is there. */
+  /** The hand needs no way to go: it starts from the picture that is there. */
   private hold(): FreeRig | null {
     if (!this.free && this.shown) {
-      this.rig = this.free = new FreeRig(this.shown, this.isFollowing, this.isCalm());
-      this.walk = null;
+      this.rig = this.free = new FreeRig(this.shown, this.mode, this.isCalm());
     }
     return this.free;
   }

@@ -4,7 +4,7 @@
  */
 import { add, clamp, dot, length, scale, sub, wrapAngle, type Vec3 } from '../shared/math';
 import { degrees } from '../spec/units';
-import type { CameraPose } from './cameras';
+import { depthOf, liftOver, type CameraPose, type Rig, type Subject } from './cameras';
 import { mix } from './follow';
 
 export interface Orbit {
@@ -58,11 +58,10 @@ function secondsFor(a: Orbit, b: Orbit): number {
 const easeInOut = (t: number): number => t * t * t * (t * (6 * t - 15) + 10);
 
 /**
- * The way from one picture to a camera that may be moving itself: an arc round what both look at,
- * never a straight line through it.
+ * The way from one camera to the next: an arc round what they look at, never a straight line
+ * through it. Both cameras go on working until the end, so nothing stops dead on the way.
  */
-export class Walk {
-  private start: Orbit | null = null;
+export class Walk implements Rig {
   /**
    * The way round, decided once. A robot that turns meanwhile must not send the camera round the
    * other side.
@@ -71,17 +70,15 @@ export class Walk {
   private seconds = 0;
   private age = 0;
 
-  constructor(private readonly from: CameraPose) {}
+  constructor(
+    private from: Rig,
+    readonly to: Rig,
+  ) {}
 
-  get isOver(): boolean {
-    return this.turned !== null && this.age >= this.seconds;
-  }
-
-  /** `along` is how far the picture before would have gone with the robot by now. */
-  step(goal: CameraPose, dt: number, along: Vec3 = [0, 0, 0]): CameraPose {
-    const { from } = this;
-    const b = orbitOf(goal);
-    const a = (this.start ??= orbitOf(lookPast(from, goal.target)));
+  update(subject: Subject, dt: number): CameraPose {
+    const [from, to] = [this.from.update(subject, dt), this.to.update(subject, dt)];
+    this.from = arrived(this.from);
+    const [a, b] = [orbitOf(lookPast(from, to.target)), orbitOf(to)];
     const ahead = b.azimuth - a.azimuth;
     if (this.turned === null) {
       this.turned = wrapAngle(ahead);
@@ -89,7 +86,7 @@ export class Walk {
     }
     this.turned += wrapAngle(ahead - this.turned);
     this.age += dt;
-    if (this.isOver) return goal;
+    if (this.isOver) return to;
     const t = easeInOut(this.age / this.seconds);
     // Even steps for the eye: from 4 m to 2 m looks like as much as from 1 m to 0.5 m.
     const distance = a.distance * (b.distance / a.distance) ** t;
@@ -97,32 +94,40 @@ export class Walk {
     const isNearer = Math.abs(Math.log(b.distance / a.distance)) > 0.01;
     const s = isNearer ? (distance - a.distance) / (b.distance - a.distance) : t;
     const target: CameraPose['target'] = [
-      mix(a.target[0] + along[0], b.target[0], s),
-      mix(a.target[1] + along[1], b.target[1], s),
-      mix(a.target[2] + along[2], b.target[2], s),
+      mix(a.target[0], b.target[0], s),
+      mix(a.target[1], b.target[1], s),
+      mix(a.target[2], b.target[2], s),
     ];
-    return {
-      ...placeOn({
-        target,
-        distance,
-        azimuth: a.azimuth + this.turned * t,
-        elevation: mix(a.elevation, b.elevation, t),
-      }),
+    const { position, up } = placeOn({
       target,
-      fov: mix(from.fov, goal.fov, t),
-      shift: [mix(from.shift[0], goal.shift[0], t), mix(from.shift[1], goal.shift[1], t)],
+      distance,
+      azimuth: a.azimuth + this.turned * t,
+      elevation: mix(a.elevation, b.elevation, t),
+    });
+    return {
+      position: liftOver(position, mix(depthOf(from.position), depthOf(to.position), t)),
+      target,
+      fov: mix(from.fov, to.fov, t),
+      up,
+      shift: [mix(from.shift[0], to.shift[0], t), mix(from.shift[1], to.shift[1], t)],
     };
+  }
+
+  get isOver(): boolean {
+    return this.turned !== null && this.age >= this.seconds;
   }
 }
 
+/** At the end of a walk, the camera that it went to. */
+export const arrived = (rig: Rig): Rig => (rig instanceof Walk && rig.isOver ? rig.to : rig);
+
 /**
- * The same picture, looking at the point of its line of sight that is nearest to `goal`. So
- * the way from here to there has nothing to do with how far away the old target was.
+ * The same picture, looking at the point of its line of sight that is nearest to `goal`. So the way
+ * from here to there has nothing to do with how far away the old target was.
  */
 export function lookPast(pose: CameraPose, goal: Vec3): CameraPose {
   const sight = sub(pose.target, pose.position);
   const whole = length(sight);
-  const along = dot(sub(goal, pose.position), sight) / whole;
-  if (along < 0.2 * whole) return pose;
+  const along = Math.max(0.2 * whole, dot(sub(goal, pose.position), sight) / whole);
   return { ...pose, target: [...add(pose.position, scale(sight, along / whole))] };
 }
