@@ -11,7 +11,6 @@ Every size and every motor on this page is the one that the simulator uses. The 
 | Pieces per trip | 1 | 3 | 3 |
 | Trips over the bumper for one tree | 3 | 1 | 1 |
 | Stops for one tree | 6 | 4 | 4 |
-| Keys for one tree, without driving | 18 | 16 | 10 |
 | Motors, servos | 3, 2 | 3, 2 | 4, 2 |
 | Size at the start: long x wide x high | 47 x 40 x 47 cm | 43 x 40 x 49 cm | 47 x 40 x 49 cm |
 | Mass (estimate) | 5.8 kg | 6.0 kg | 6.3 kg |
@@ -41,6 +40,7 @@ Nobody types these numbers in. `npm run measure` lets an automatic driver play w
 - **The exact driver** aims exactly and never waits. This is what the design can do.
 - **The learner** aims up to a centimetre off and thinks for half a second before each key. This is closer to your first week.
 - **How far the hand may miss** counts for the most delicate pickup of that robot: it still picks up the piece and keeps what it holds.
+- **Claw and arm keys** are the keys of the recipe, and those that it needs again after a miss.
 - **Points** count 140 for a finished tree. The poster says 90, see [reading 1](../competition/rule-interpretations.md).
 
 ### The bot
@@ -78,11 +78,11 @@ A prediction is worth more when it is written down before the test. These are ou
 
 ### What came out
 
-- **Class Bot Plus: as expected.** Three trips for each tree cost the most time. It is also the steadiest for a beginner: the learner built exactly three trees in every match.
-- **Tree Lifter: half right.** One trip for each tree, as planned. But the exact driver lost pieces in three of four matches too, and one of these matches ended with only 390 points. Exact driving alone is not enough. Why it lets go is not clear yet.
-- **Roller Tube: half right.** It needs 23 seconds for a tree, no less than Tree Lifter. It wins because it lost nothing in eight matches and needs the fewest keys. Its weak side is the aim: 15 mm off is all it forgives when it is loaded.
+- **Class Bot Plus: as expected.** It needs the most trips and the most time for a tree, and it gets the fewest points. But it is steady: the learner got the same points in every match.
+- **Tree Lifter: as expected.** It needs a single trip for a tree, and the exact driver gets the most points with it. Exact driving matters: no other robot loses so many points in the hands of the learner. Still, its hand may miss a piece by no less than the hand of Class Bot Plus.
+- **Roller Tube: half right.** We expected the fastest tree, but Tree Lifter is faster. Roller Tube needs the fewest keys. Its weak side is the aim: of the three hands, the loaded tube forgives the smallest miss.
 
-Four matches for each driver are few. Trust the order of the robots more than the exact points.
+A few matches are not many. Trust the order of the robots more than the exact points. A test compares these sentences with the table, so they stay true after the next measurement.
 
 The prediction for Roller Tube was made for another design. It collected from the floor, with a roller ahead of the tube and a gate under it. While building it we saw that such a roller does not fit into a container next to a tree, so now the tube comes down over a piece from above. In a simulator that costs a few lines. In the workshop it costs new metal.
 
