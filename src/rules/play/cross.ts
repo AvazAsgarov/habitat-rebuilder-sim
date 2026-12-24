@@ -1,6 +1,9 @@
+import type { Vec2 } from '../../shared/math';
+import type { RobotState } from '../../sim/types';
 import { TEAMS, otherTeam, sideOf, type FloorRect, type Team } from '../../spec/field';
 import { ruleEvent } from '../event';
 import { CROSS_DEEPER, CROSS_TOLERANCE, CROSS_WAY_BACK, ROLLS_ON } from '../limits';
+import type { StateView } from '../state-view';
 import { grow, overlaps } from '../zones';
 import {
   drivesNow,
@@ -10,9 +13,6 @@ import {
   strayMotion,
   type DriveTimes,
 } from './encounter';
-import type { Vec2 } from '../../shared/math';
-import type { RobotState } from '../../sim/types';
-import type { StateView } from '../state-view';
 import type { PlayRule } from './types';
 
 /** Each team's side, smaller by the tolerance. */

@@ -190,20 +190,16 @@ test('each team pays for its own way over the middle line', async () => {
 });
 
 test('pieces that blue pushes out of the nursery count for the side they end up on', async () => {
-  const [x, z] = toWorld(97, 105);
-  const cones = [-0.15, -0.05, 0.05, 0.15].map((side) => standing('cone', x, z + side));
+  // The cones are 2 cm ahead of the frame, so blue can still stop before the line.
+  const [x, z] = toWorld(95, 105);
   const { run, until, charged, positions, moments } = await duel(
-    at(80, 105, EAST),
+    at(78, 105, EAST),
     at(129, 129, NORTH),
-    cones,
+    [-0.15, -0.05, 0.05, 0.15].map((side) => standing('cone', x, z + side)),
   );
-  // First it drives, then it creeps: the cones are ahead of it, so it can stop before the line.
   const [line] = toWorld(100.5, 0);
-  until(() => positions().every(([x]) => x > line - 0.05), { blue: ['forward', 'slow'] });
-  for (let i = 0; i < 50 && positions().some(([x]) => x < line + 0.002); i++) {
-    run(0.05, { blue: ['forward', 'slow'] });
-    run(0.2);
-  }
+  until(() => positions().every(([ahead]) => ahead > line + 0.001), { blue: ['forward', 'slow'] });
+  run(0.1, { blue: ['back', 'slow'] });
   const { status } = run(1);
   expect(charged()).toEqual(['red P-FIELD']);
   expect(status.scores.blue!.total).toBe(0);
