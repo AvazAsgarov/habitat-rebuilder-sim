@@ -66,7 +66,7 @@ const WORTH = {
   /** Seen as the drivers see the field: left stays left. */
   home: 0.7,
   /** Neither flat over the floor, nor from straight above. */
-  usual: 1,
+  usual: 2,
   /** Over the wall of the field and not through its sheets, which look a little milky. */
   clean: 1.5,
 } as const;
