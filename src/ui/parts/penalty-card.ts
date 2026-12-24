@@ -6,7 +6,7 @@ import { formatPoints } from '../logic/format';
 import { hitWarning } from '../logic/team-words';
 import { pageKey } from '../logic/key-names';
 import { el } from './dom';
-import { keycaps } from './keycaps';
+import { keycap } from './keycaps';
 
 interface CardWords {
   readonly title: string;
@@ -31,7 +31,7 @@ function card(points: number, team: Team | null, { title, text, warning }: CardW
       el('h3', {}, title),
       text ? el('p', {}, text) : null,
       warning ? el('p', { class: 'card-warning' }, warning) : null,
-      el('p', { class: 'card-again' }, keycaps([pageKey('replay')]), 'See it again'),
+      el('p', { class: 'card-again' }, 'Press ', keycap(pageKey('replay')), ' to see it again.'),
     ),
   );
 }
