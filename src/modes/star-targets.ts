@@ -23,11 +23,13 @@ const SHARE = 0.75;
 /**
  * One star is what the learner reaches in three of four runs, three stars what the exact driver
  * reaches in three of four, and two stars lie halfway. All are rounded to the easier side of a step.
+ * `ease` makes the first star easier: 1.5 gives half as much time again as the learner needs.
  */
 export function targetsFrom(
   { expert, learner }: DrillRuns,
   better: Better,
   step: number,
+  ease = 1,
 ): StarTargets {
   const worst = better === 'higher' ? -Infinity : Infinity;
   const sign = better === 'higher' ? 1 : -1;
@@ -40,10 +42,10 @@ export function targetsFrom(
     const steps = (sign * value) / step;
     return Number((sign * step * Math.floor(steps + 1e-9)).toFixed(3));
   };
-  return [easier(one), easier((one + three) / 2), easier(three)];
+  return [easier(one * ease), easier((one + three) / 2), easier(three)];
 }
 
 export const starTargets =
-  (drill: keyof typeof data, better: Better, step: number) =>
+  (drill: keyof typeof data, better: Better, step: number, ease?: number) =>
   ({ robotId, pace }: Driven): StarTargets =>
-    targetsFrom((data[drill] as Measured)[robotId]![pace], better, step);
+    targetsFrom((data[drill] as Measured)[robotId]![pace], better, step, ease);

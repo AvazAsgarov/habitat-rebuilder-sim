@@ -20,6 +20,11 @@ describe('from runs to stars', () => {
     expect(targetsFrom({ learner: [8.3], expert: [4.7] }, 'lower', 0.1)).toEqual([8.3, 6.5, 4.7]);
   });
 
+  test('ease makes the first star easier, and only that one', () => {
+    const runs = { learner: [6], expert: [4] };
+    expect(targetsFrom(runs, 'lower', 0.5, 1.5)).toEqual([9, 5, 4]);
+  });
+
   test('a failed run is the worst of all', () => {
     const runs = { learner: [null, 20, 22, 24], expert: [30] };
     expect(targetsFrom(runs, 'higher', 1)[0]).toBe(20);
