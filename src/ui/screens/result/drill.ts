@@ -1,6 +1,6 @@
 /** The result of a drill: the one number it is about, the stars, the best run, and what to do better. */
 import type { DrillResult, MatchResult, ModeDefinition } from '../../../modes/types';
-import { compareRuns, targetText } from '../../logic/drill';
+import { compareRuns, nextStar } from '../../logic/drill';
 import { formatMeasure } from '../../logic/format';
 import { pageKey } from '../../logic/key-names';
 import { withHelp } from '../../logic/names';
@@ -23,9 +23,9 @@ export function drillResult(
   { saved, bestRun }: AboutResult,
 ): ResultPage {
   const { robotId, level } = result;
-  const { measure, targets } = drill!;
+  const { measure } = drill!;
   const { unit } = measure;
-  const next = [...targets(result)][stars];
+  const next = nextStar(drill!, result, stars);
   const verdict = bestRun && compareRuns(value, bestRun, measure);
 
   return {
@@ -58,12 +58,12 @@ export function drillResult(
       savedNote(saved),
     ].filter((item) => item !== null),
     advice:
-      next === undefined
+      next === null
         ? adviceSection({
             title: 'All three stars',
             text: `Now beat ${formatMeasure(verdict?.toBeat ?? value!, unit)} ${unit}.`,
           })
-        : adviceSection({ title: 'Next star', text: targetText(next, measure) }),
+        : adviceSection({ title: 'Next star', text: next }),
     bill: null,
     takesMs: value === null || reducedMotion() ? 0 : COUNT_MS + (stars + 1) * STAR_MS,
     again: el('span', { class: 'again' }, 'Again', keycaps([pageKey('again')])),

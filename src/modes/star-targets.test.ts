@@ -44,7 +44,7 @@ describe.each(drills)('$id', ({ drill }) => {
       number,
       number,
     ];
-    expect(Number.isFinite(one)).toBe(true);
+    expect(Number.isFinite(one)).toBe(drill.firstStar === undefined);
     expect(two).toBeGreaterThan(one);
     expect(three).toBeGreaterThan(two);
   });

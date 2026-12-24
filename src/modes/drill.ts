@@ -32,6 +32,11 @@ export interface DrillDefinition {
   /** Comes from matches of the automatic driver, never from a guess. */
   targets(driven: Driven): StarTargets;
   /**
+   * Set when every run that counts earns the first star, whatever its number. It says what such a run
+   * is, in a few words.
+   */
+  readonly firstStar?: string;
+  /**
    * The value is a time. The result carries the way the robot drove in these last seconds, and the
    * best run drives along next time: it is where it was when its own value was the present one.
    */

@@ -62,7 +62,7 @@ Twelve steps, four in a row on the map. Each row has its own theme: what every r
 | Place without a touch | Precision | 1 star | Before the first tree, because a touch costs 20 points |
 | Finish a tree | Solo match | 1 tree, in any mode | The first three steps in one |
 | Play without a penalty | Solo match | A whole match with a tree and no penalty | One of the worst penalties costs more than two trees |
-| Collect before a rival | Nursery rush, against Rookie | 1 star | The first meeting is short |
+| Collect before a rival | Nursery rush, against Rookie | 1 star, that is any win | The first meeting is short |
 | Beat Rookie | Full match | More points in a whole match | The same bot for three minutes |
 | Two stars in every drill | The drill where one is missing | 2 stars | The next bot makes few mistakes |
 | Three trees in one match | Solo match | 3 trees in the time of a match | Now the plan of the trips counts |

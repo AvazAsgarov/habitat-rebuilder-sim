@@ -23,12 +23,20 @@ export const starsInReach = (drill: Drill, driven: Driven, value: number | null)
 export function limitFor(drill: Drill, driven: Driven, stars: Stars): string {
   const { unit, better } = drill.measure;
   if (stars === 0) return '';
+  if (stars === 1 && drill.firstStar) return drill.firstStar;
   const target = drill.targets(driven)[stars - 1]!;
   return better === 'lower' ? `until ${target} ${unit}` : `from ${target} ${unit}`;
 }
 
+/** What earns the next star after so many, or null when there is none. */
+export function nextStar(drill: Drill, driven: Driven, stars: Stars): string | null {
+  if (stars === 0 && drill.firstStar) return drill.firstStar;
+  const target = [...drill.targets(driven)][stars];
+  return target === undefined ? null : targetText(target, drill.measure);
+}
+
 /** "9.7 s or less". */
-export const targetText = (target: number, { unit, better }: Measure): string =>
+const targetText = (target: number, { unit, better }: Measure): string =>
   `${target} ${unit} or ${better === 'lower' ? 'less' : 'more'}`;
 
 /** A tenth of a second is all that somebody can read while driving. The worse side, as at the end. */

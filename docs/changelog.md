@@ -12,7 +12,7 @@ Short drills that train one skill and show it as one number.
 - Ramp run: take the full load straight over the bumper to the line behind it, turn round and come home, as fast as you can. A lost piece, a penalty or a short cut does not count.
 - Nursery rush: bring two blocks and a cone home before the bot does. It plays on the level that you choose.
 - Your best run of every drill is kept for each robot and each robot speed, also after an update. Only when an update changes how the robots drive, you start afresh: the old run then says its version, until you drive a new one.
-- One to three stars for every drill, robot and robot speed. They come from runs of the automatic driver: a learner reaches one, and three need practice.
+- One to three stars for every drill, robot and robot speed. They come from runs of the automatic driver: a learner reaches one, and three need practice. In the nursery rush every win earns the first one.
 - The display of a drill shows what to do now, your steps, the one number, the stars you can still get, and how far you are ahead of or behind your best run. Points and trees stay away. A penalty still shows.
 - `Backspace` starts a drill again, during the run and on its result.
 - A drill ends with its number, its stars, your best run, what to do better and the next target.

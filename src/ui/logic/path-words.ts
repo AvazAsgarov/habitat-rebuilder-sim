@@ -9,10 +9,10 @@ import {
   type Skill,
   type Step,
 } from '../../progress';
-import type { Settings } from '../../progress/types';
+import type { Settings, Stars } from '../../progress/types';
 import type { RobotDefinition } from '../../robots/types';
 import { MATCH_SECONDS } from '../../spec/rules';
-import { targetText } from './drill';
+import { nextStar } from './drill';
 import { drillRecord } from './drill-record';
 import { formatMeasure } from './format';
 import { SKILL_NAMES } from './names';
@@ -25,8 +25,8 @@ export function goalOf(
 ): string {
   switch (target.kind) {
     case 'stars': {
-      const { measure, targets } = drill!;
-      return `${measure.label} ${targetText(targets(driven)[target.stars - 1]!, measure)}`;
+      const text = nextStar(drill!, driven, (target.stars - 1) as Stars)!;
+      return text === drill!.firstStar ? text : `${drill!.measure.label} ${text}`;
     }
     case 'block':
       return '1 block in a container';

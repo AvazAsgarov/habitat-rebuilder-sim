@@ -9,9 +9,9 @@ import {
   describeGap,
   formatRunning,
   limitFor,
+  nextStar,
   runFacts,
   starsInReach,
-  targetText,
 } from './drill';
 
 const ANY: Driven = { robotId: 'any', pace: 'calm' };
@@ -138,7 +138,17 @@ test('the pause menu shows a run in two facts', () => {
   expect(runFacts(undefined, TIME)).toEqual([]);
 });
 
-test('a target says which way is better', () => {
-  expect(targetText(9.7, TIME)).toBe('9.7 s or less');
-  expect(targetText(31, ROOM)).toBe('31 mm or more');
+test('the next star says its target and which way is better', () => {
+  expect(nextStar(race, ANY, 0)).toBe('11.3 s or less');
+  expect(nextStar(race, ANY, 2)).toBe('9.7 s or less');
+  expect(nextStar(room, ANY, 2)).toBe('31 mm or more');
+  expect(nextStar(race, ANY, 3)).toBeNull();
+});
+
+test('a first star for every run that counts needs no number', () => {
+  const rush = { ...race, firstStar: 'Beat the rival', targets: () => [Infinity, 30, 20] as const };
+  expect(starsInReach(rush, ANY, 170)).toBe(1);
+  expect(limitFor(rush, ANY, 1)).toBe('Beat the rival');
+  expect(nextStar(rush, ANY, 0)).toBe('Beat the rival');
+  expect(nextStar(rush, ANY, 1)).toBe('30 s or less');
 });

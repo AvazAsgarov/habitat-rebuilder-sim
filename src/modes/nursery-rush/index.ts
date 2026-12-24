@@ -4,6 +4,8 @@ import { starTargets } from '../star-targets';
 import type { ModeDefinition } from '../types';
 import { NurseryRushJudge } from './judge';
 
+const measured = starTargets('nursery-rush', 'lower', 0.1);
+
 export const nurseryRush: ModeDefinition = {
   id: 'nursery-rush',
   title: 'Nursery rush',
@@ -14,7 +16,12 @@ export const nurseryRush: ModeDefinition = {
   opponent: 'bot',
   drill: {
     measure: { label: 'Time', unit: 's', better: 'lower' },
-    targets: starTargets('nursery-rush', 'lower', 0.1),
+    // Whoever is first has done what the drill asks for. The time earns the other two.
+    firstStar: 'Beat the rival',
+    targets: (driven) => {
+      const [, two, three] = measured(driven);
+      return [Infinity, two, three];
+    },
     createJudge: (options) => new NurseryRushJudge(options),
   },
   createSetup: duelSetup,

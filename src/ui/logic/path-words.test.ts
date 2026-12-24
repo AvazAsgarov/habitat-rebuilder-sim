@@ -34,6 +34,11 @@ test('every skill is played in a mode that exists, and has a goal for every robo
   }
 });
 
+test('the goal beside a rival is to win, not a time', () => {
+  const step = pathOf({ results: [], runs: [] }).find(({ skill }) => skill.id === 'rival')!;
+  expect(goalOf(step, modeOf(step), { robotId: robot.id, pace: 'calm' })).toBe('Beat the rival');
+});
+
 describe('what to do next', () => {
   test('is the first step of the path, with the bot that it needs', () => {
     expect(offer([], [])).toMatchObject({
