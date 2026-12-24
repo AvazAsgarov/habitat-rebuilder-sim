@@ -31,7 +31,7 @@ import {
   type Subject,
 } from './cameras';
 import { ContactShadows } from './decals';
-import { Effects, type Opponent } from './effects/index';
+import { Effects, type Standing } from './effects/index';
 import { FrameBlender } from './frames';
 import { IdleScene } from './idle';
 import { aimOf, reachOf, type Reach } from './landing';
@@ -182,7 +182,11 @@ export class View implements GameView {
   }
 
   celebrate(moments: readonly Moment[]): void {
-    if (this.match && !this.idle) this.effects.show(moments, this.match.team);
+    if (this.match && !this.idle) this.effects.show(moments);
+  }
+
+  pause(paused: boolean): void {
+    this.effects.pause(paused);
   }
 
   setOptions(options: ViewOptions): void {
@@ -219,7 +223,8 @@ export class View implements GameView {
     }
     const dt = Math.min(passed / 1000, 0.1);
     this.moveCamera(idleSeconds, dt);
-    this.effects.update(dt, this.camera, this.width, this.height, this.opponents());
+    // Not `dt`: after a hidden tab the effects have to know how long nobody was looking.
+    this.effects.update(passed / 1000, this.camera, this.width, this.height, this.standings());
     this.renderer.render(this.scene, this.camera);
     if (idle && match) this.shelf.work(SPARE, match.team);
   }
@@ -271,7 +276,7 @@ export class View implements GameView {
     const index = setup.robots.findIndex((robot) => robot.team === player);
     this.match = { pieces, robots, team: player, player: Math.max(0, index) };
     this.blender.reset();
-    this.effects.reset();
+    this.effects.reset(player);
     this.shown = null;
     this.glide = null;
     this.governor.settle();
@@ -408,12 +413,13 @@ export class View implements GameView {
     };
   }
 
-  private opponents(): readonly Opponent[] {
+  private standings(): readonly Standing[] {
     const { match } = this;
     if (!match || this.idle || !this.blender.ready) return [];
-    return match.robots.flatMap(({ team, robot }, i) =>
-      team === match.team ? [] : [{ team, at: robotFrame(robot, this.blender.robot(i)).position }],
-    );
+    return match.robots.map(({ team, robot }, i) => ({
+      team,
+      at: robotFrame(robot, this.blender.robot(i)).position,
+    }));
   }
 
   private moveCamera(idleSeconds: number, dt: number): void {
