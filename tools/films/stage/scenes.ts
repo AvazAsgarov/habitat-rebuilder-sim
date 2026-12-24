@@ -20,7 +20,7 @@ const DUEL: Game = {
 const CLOSE: Game = {
   robot: 'tree-lifter',
   seed: 3,
-  trees: 5,
+  trees: 6,
   isLateWin: true,
   foe: { robot: 'roller-tube', skill: 'regular' },
 };

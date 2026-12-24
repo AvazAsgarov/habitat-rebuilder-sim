@@ -187,7 +187,7 @@ async function choose(game: Game): Promise<Game> {
   if (!game.isLateWin) return game;
   for (let seed = game.seed; seed < game.seed + SEEDS; seed++) {
     const played = { ...game, seed };
-    if (((await rehearse(played)).leadsFrom() ?? 0) > LATE) return played;
+    if (((await rehearse(played)).wonAt() ?? 0) > LATE) return played;
   }
   throw new Error('No match ends as the film wants it');
 }

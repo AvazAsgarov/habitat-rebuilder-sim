@@ -39,7 +39,7 @@ Each step also takes names, for example `node tools/films/shoot.mjs bumper`. For
 
 ## A new take
 
-A take says which match, from when, how long, and where the camera is. Write the start as something that happens, not as a time: `{ rule: 'S-TREE', plus: -0.5 }` begins half a second before the first tree of the blue robot. The film then still fits when a robot drives differently one day. For the end of the trailer the stage looks for a match in which the last tree wins: with `isLateWin` it plays one seed after the other until it finds one.
+A take says which match, from when, how long, and where the camera is. Write the start as something that happens, not as a time: `{ rule: 'S-TREE', plus: -0.5 }` begins half a second before the first tree of the blue robot. The film then still fits when a robot drives differently one day. For the end of the trailer the stage looks for a match in which the last tree wins: with `isLateWin` it plays one seed after the other until it finds one. If it finds none, change the number of `trees` that the player brings.
 
 ## Why loops in the README
 

@@ -40,6 +40,8 @@ export function seenIn(play: Play, team: Team = 'blue'): Seen {
 interface Entry extends Required<Pick<Cue, 'team'>> {
   readonly what: string;
   readonly seen: Seen;
+  /** By how many points the blue robot was in front just before. */
+  readonly ahead: number;
 }
 
 /** Plays a match ahead of the film and writes down what happens. */
@@ -47,6 +49,7 @@ export class Rehearsal {
   private readonly entries: Entry[] = [];
   /** On which side of the bumper each robot was. */
   private readonly behind = new Map<Team, boolean>();
+  private ahead = 0;
 
   private constructor(private readonly play: Play) {}
 
@@ -68,17 +71,21 @@ export class Rehearsal {
     }
   }
 
-  /** Plays to the end. When the leader of the end took the lead, if that is the blue robot. */
-  leadsFrom(): number | null {
+  /** Plays to the end. When the blue robot was not ahead and its last tree won the match. */
+  wonAt(): number | null {
     while (!this.play.isOver) this.advance();
-    const lead = this.entries.filter(({ what }) => what === 'lead').at(-1);
-    return lead?.team === 'blue' ? lead.seen.time : null;
+    const last = this.entries
+      .filter(({ what, team }) => what === 'S-TREE' && team === 'blue')
+      .at(-1);
+    return last && last.ahead <= 0 && this.ahead > 0 ? last.seen.time : null;
   }
 
   private advance(): void {
-    const { moments, events } = this.play.step();
+    const { moments, events, status } = this.play.step();
+    const { ahead } = this;
+    this.ahead = (status.scores.blue?.total ?? 0) - (status.scores.red?.total ?? 0);
     const note = (what: string, team: Team): void => {
-      this.entries.push({ what, team, seen: seenIn(this.play, team) });
+      this.entries.push({ what, team, ahead, seen: seenIn(this.play, team) });
     };
     for (const key of this.play.keys.pressed) note(key, 'blue');
     for (const { rule, team } of events) note(rule, team);
@@ -87,10 +94,7 @@ export class Rehearsal {
       if (isBehind !== (this.behind.get(team) ?? false)) note('bumper', team);
       this.behind.set(team, isBehind);
     }
-    for (const { rule, team, kind } of moments) {
-      if (rule && kind === 'gain') note(rule, team);
-      if (kind === 'lead') note('lead', team);
-    }
+    for (const { rule, team, kind } of moments) if (rule && kind === 'gain') note(rule, team);
   }
 }
 

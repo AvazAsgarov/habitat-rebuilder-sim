@@ -25,8 +25,8 @@ export interface Game {
    */
   readonly trees?: number;
   /**
-   * The blue robot has to take the lead in the last seconds and keep it. If it does not with this
-   * seed, the film looks for the next one with which it does.
+   * The last tree of the blue robot has to win the match in the last seconds. If it does not with
+   * this seed, the film looks for the next one with which it does.
    */
   readonly isLateWin?: boolean;
 }
