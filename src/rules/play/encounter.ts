@@ -44,7 +44,8 @@ type Motion = Pick<RobotState, 'position' | 'velocity' | 'yawRate'>;
  * started it answers for what follows; the other one may push itself free.
  */
 export interface Encounter {
-  time: number;
+  /** Match seconds of the last look; before the first one, null. */
+  time: number | null;
   robotsTouch: boolean;
   /** When the two last touched, directly or through a piece between them. */
   touchedAt: number | null;
@@ -67,7 +68,7 @@ const newParty = (): Party => ({
 });
 
 export const noEncounter = (): Encounter => ({
-  time: 0,
+  time: null,
   robotsTouch: false,
   touchedAt: null,
   starters: [],
@@ -75,7 +76,8 @@ export const noEncounter = (): Encounter => ({
   parties: { blue: newParty(), red: newParty() },
 });
 
-const since = (now: number, then: number | null): number => (then === null ? Infinity : now - then);
+const since = (now: number | null, then: number | null): number =>
+  now === null || then === null ? Infinity : now - then;
 
 /** Its wheels do nothing, and it does not roll any more either. */
 export const isIdle = ({ time, parties }: Encounter, team: Team): boolean =>
@@ -98,16 +100,17 @@ function doesItself(encounter: Encounter, team: Team, from: number, to: number):
   if (isIdle(encounter, team)) return false;
   if (!isTouched(encounter)) return true;
   const { way, own } = encounter.parties[team];
-  let explained = 0;
-  for (let i = from; i < to; i++) explained += (own[i]! - way[i]! / 2) * way[i]!;
-  return explained >= 0;
+  let more = 0;
+  for (let i = from; i < to; i++) more += (own[i]! - way[i]! / 2) * way[i]!;
+  return more >= 0;
 }
 
 /** Shows the encounter the next state, before any rule asks about it. */
 export function follow(encounter: Encounter, view: StateView): void {
   const { state } = view;
   const { parties } = encounter;
-  const step = state.time - encounter.time;
+  // A referee may also come in the middle of a match.
+  const step = state.time - (encounter.time ?? state.time);
   encounter.time = state.time;
   for (const robot of state.robots) {
     noteDrive(encounter, robot, step);

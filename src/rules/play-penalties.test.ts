@@ -448,6 +448,18 @@ describe('P-HIT', () => {
       }
     });
 
+    test('a referee who comes in the middle of a match sees the same push', () => {
+      const late = (seconds: number) => {
+        const judge = referee();
+        const pushed = push(0)[1];
+        return Array.from({ length: seconds * 120 }, (_, i) =>
+          judge.update(pushed.state(100 + i / 120)),
+        ).flat();
+      };
+      expect(late(0.4)).toEqual([]);
+      expect(late(0.6)).toHaveLength(1);
+    });
+
     test('pulling it along is the same', () => {
       const pull = meeting(-0.1, 0.1, true, { red: 0 });
       expect(teams([0.4, pull])).toEqual([]);
