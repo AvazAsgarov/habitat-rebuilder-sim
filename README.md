@@ -82,7 +82,7 @@ In the simulator you turn each one with the mouse and zoom in to its screws. The
 | `3` | Up to carry |
 | `4` `5` `6` | Down to the height of the first block, the second block, the cone |
 | `Q` `E`, `R` `F` | Move the arm or the lift by hand, and on Hard also the wrist or the rollers |
-| `T` | Rescue a stuck robot. Costs 50 points, but nothing inside your own Starting Plot |
+| `T` | Rescue a stuck or broken robot. Costs 50 points, but nothing inside your own Starting Plot |
 | `C`, `L`, `H`, `Esc` | Next camera, penalty list, key help, pause |
 | Mouse | Drag to look around the robot, wheel to come nearer. The camera key brings it back |
 

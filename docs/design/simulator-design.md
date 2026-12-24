@@ -74,6 +74,7 @@ Comparing prediction and result is a lesson in itself, and comparing the robots 
 - Cameras: driver's spot outside the field (as in the real match), behind the robot, from above, and at the claw. A drag or the wheel takes the camera into the hand, from exactly where it is: any side, any height, any distance. `C` gives it back. The way from one camera to the next is a walk round the robot, so the eye never loses it.
 - In the menu a drag turns the robot, and the wheel comes as near as a single screw.
 - A robot that is stuck can be rescued with one key. That costs the real P-TOUCH penalty; the referee table below says where the robot continues.
+- With the setting "Breakdowns" a hard crash breaks a chain or the servo of the hand. A softer one is a warning. The robot can still be driven with what works, and the rescue key repairs it for the usual price. Both robots break in the same way, and the bot asks for its rescue. The setting is off at first, so no beginner meets it by surprise. The result says how many hard hits there were and what the robot needs now: a team plays up to five matches in one day with the same robot. [Limits and reasons](physics-notes.md#what-a-hard-hit-breaks).
 
 ## The referee
 

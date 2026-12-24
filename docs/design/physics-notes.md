@@ -144,6 +144,46 @@ These are modelled players who come 40 to 75 degrees askew and press turn keys l
 
 The other two robots are within a tenth of these numbers. Slow mode has the same speeds at every pace. Only the end of a turn differs, because calm and normal brake it: a tap of 0.12 s turns 1.3 degrees at calm and 2.4 at full. The automatic driver plays at full pace, so the measured results of the robots stay comparable with version 0.2.
 
+## What a hard hit breaks
+
+Real robots from this kit break: a servo strips its gears, a chain jumps off. With the setting "Breakdowns" ours do too. It is off at first. The numbers are in [src/spec/strength.ts](../../src/spec/strength.ts), the counting is in [src/sim/robot/hits.ts](../../src/sim/robot/hits.ts).
+
+**How hard is a hit?** The engine knows every push on the robot from outside. Divided by the mass of the robot, a push is a sudden change of its speed. We add up what comes within 0.025 s. So driving at full power against something counts little, and a stop at a wall counts a lot. The joint that carries the arm or the lift tells how much of the push came through the hand, and how much through the drive base. For the drive base only pushes along the floor count: its wheels are made for landings.
+
+| Where the hit lands | "That was hard." | Something breaks | What breaks |
+|---|---|---|---|
+| Drive base | 0.75 m/s | 1.0 m/s | the chain on the side that was hit. This side no longer pulls |
+| Hand, arm or lift | 0.5 m/s | 0.8 m/s | the servo of the hand. The hand no longer holds |
+
+**What our robots feel**, all three, straight at the wall, in m/s:
+
+| | Drive base | Hand |
+|---|---|---|
+| Whole matches of the automatic drivers, alone on the field | up to 0.53 | up to 0.38 |
+| Over the bumper with a full load, straight or slanted, calm or full, both directions | up to 0.57 | 0 |
+| Backwards into the wall at calm speed | 0.85 to 0.91 | 0 |
+| Backwards into the wall at full speed | 1.36 to 1.45 | 0 |
+| Into the wall with the hand down, calm | up to 0.22 | 0.58 to 0.76 |
+| Into the wall with the hand down, full speed | up to 0.28 | 0.88 to 1.19 |
+| Into the wall with the hand up, full speed | Class Bot Plus 1.18, the others up to 0.35 | Class Bot Plus 0.13, the others 0.52 to 0.62 |
+| Back to back into another robot, both at full speed | 1.35 to 1.53 | 0 |
+
+So the hardest crossing of the bumper stays a quarter below the first warning. Tree Lifter and Roller Tube carry their hand in front of the wheels, and the lift gives way like a spring.
+
+**Where the limits come from.** They are estimates. Nobody has published at which blow these parts fail.
+
+- **The servo.** It holds 1.1 N.m, about 120 N at the edge of its small gear. During 0.025 s that stops a robot of 6 kg by 0.5 m/s. Below this the motor can hold on, above it the teeth take the blow. REV says that a shock load can damage the gears of [this servo](https://docs.revrobotics.com/rev-crossover-products/servo/srs), and sells [new ones](https://docs.revrobotics.com/rev-crossover-products/servo/srs/srs-v1-gear-replacement).
+- **The chain.** It does not tear. A chain of this size holds [about 3500 N](https://catalog.tsubaki.ca/viewitems/rs25-through-rs240-chains/rs25-roller-chains), and the wheels slide long before, at about 95 N. But a hard stop can move a motor or an axle in its slot. Then the chain is loose, and [a loose chain jumps over the teeth or falls off](https://game-manual-0.readthedocs.io/en/stable/docs/power-transmission/chain.html). The limit lies between a calm hit at a wall, which a robot should survive, and one at full speed.
+
+**What is simpler than in reality**
+
+- One motor drives two chains on its side. In the simulator both are off together.
+- One hit takes one chain at most. What follows within a second belongs to the same hit.
+- A hand with two servos loses both at once. The picture shows one of them hanging.
+- The broken hand falls open slowly, so that everybody sees it. Roller Tube is different: its rubber band closes the arms, so the load stays inside and cannot get out.
+- A repair takes the 5 seconds of a rescue. A real team needs minutes.
+- Nothing bends, and nothing wears out from many small hits.
+
 ## Looks odd, but is right
 
 - **A robot can end up along the bumper.** Who turns on it, or drives at it very slanted, gets the wheels of one side behind it. The robot then runs along the bumper to the wall. A real one would do this too. At calm and normal pace it turns square by itself, as long as no turn key is down. The way out is to turn on the spot until the robot looks across, and then to drive. After 2 seconds of standing still the match display says so: "Turn to face across the bumper. Then drive."

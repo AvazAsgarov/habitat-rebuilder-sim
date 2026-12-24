@@ -221,6 +221,19 @@ The lift carries an upright tube that is open at the bottom. Two soft rollers at
 - **Everything comes out at once.** When the rollers open, the whole load goes.
 - **All four motors are in use.** There is no motor port left for another idea.
 
+## What breaks in a crash
+
+Only with the setting "Breakdowns". It is the same for all three: a hit on the drive base takes a chain, a hit on the hand strips its servo. [The physics notes](../design/physics-notes.md#what-a-hard-hit-breaks) have the numbers.
+
+| At full speed | Class Bot Plus | Tree Lifter | Roller Tube |
+|---|---|---|---|
+| Backwards into a wall | a chain | a chain | a chain |
+| Ahead into a wall, hand up | a chain | a warning | a warning |
+| Ahead into a wall, hand down | the servo | the servo | the servo |
+| With a broken hand | the piece falls out | the pieces fall out | the load stays inside, and nothing gets out or in |
+
+At calm speed all of these are a warning at most. So raise the hand before you drive fast, and slow down before a wall.
+
 ## Shared limits
 
 - Two trees fit into one container, 5.5 cm left and right of its middle. All three robots build the second one in our tests without knocking over the first. So do not put the first tree in the middle.

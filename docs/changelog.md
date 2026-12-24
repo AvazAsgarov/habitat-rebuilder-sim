@@ -13,6 +13,7 @@ Short drills that train one skill and show it as one number.
 - One to three stars for every drill and robot. They come from runs of the automatic driver: a learner reaches one, and three need practice.
 - A drill ends with its number, its stars and what to do better, not with points.
 - The home screen shows matches on the left and drills on the right, and says more only about the chosen one.
+- Breakdowns, a setting that is off at first: a hard crash makes a chain jump off or strips the servo of the hand. You see it on the robot, and `T` repairs it. The result counts the hard hits. The bot's robot breaks too. [What breaks, and when](design/physics-notes.md#what-a-hard-hit-breaks).
 
 **For contributors**
 
