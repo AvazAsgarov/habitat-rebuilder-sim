@@ -2,7 +2,7 @@
 
 Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work here.
 
-**Phase 2 (v0.2, choose your robot) is finished** and released. [The public page](https://avazasgarov.github.io/habitat-rebuilder-sim/) shows it. Phase 3, the opponent, is being built on the branch `v0.3`. [The milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show the open issues of every phase.
+**Phase 2 (v0.2, choose your robot) is finished** and released. [The public page](https://avazasgarov.github.io/habitat-rebuilder-sim/) shows it. Phase 3, the opponent, is built on the branch `integrate/v0.3` but not released yet. [The status page there](https://github.com/AvazAsgarov/habitat-rebuilder-sim/blob/integrate/v0.3/docs/status.md) says what is new, what is left and where to go on. [The milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show the open issues of every phase.
 
 ## What works
 
