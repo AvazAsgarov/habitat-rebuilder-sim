@@ -14,11 +14,12 @@ const PORTION = 400;
 
 export type DrawnRobot = RobotLook<BufferGeometry>;
 
-const GROUPS = ['parts', 'wheels', 'gears'] as const;
+const GROUPS = ['parts', 'wheels', 'gears', 'fittings'] as const;
 type Group = (typeof GROUPS)[number];
 
 interface Place {
-  readonly look: Record<Group, Record<string, BufferGeometry>> & Pick<RobotLook, 'gearing'>;
+  readonly look: Record<Group, Record<string, BufferGeometry>> &
+    Pick<RobotLook, 'gearing' | 'fitting'>;
   /** Shapes that are not drawn yet. */
   readonly missing: Missing[];
 }
@@ -97,7 +98,11 @@ export class RobotShelf {
           team,
         })),
       );
-      place = { look: { parts: {}, wheels: {}, gears: {}, gearing: plan.gearing }, missing };
+      const { gearing, fitting } = plan;
+      place = {
+        look: { parts: {}, wheels: {}, gears: {}, fittings: {}, gearing, fitting },
+        missing,
+      };
       this.places.set(name, place);
     }
     return place;

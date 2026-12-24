@@ -8,9 +8,9 @@ import { ROBOTS } from '../../robots/index';
 const [first, second] = ROBOTS as [(typeof ROBOTS)[number], (typeof ROBOTS)[number]];
 
 /** Sum of the light that arrives at all corners: less when the soft shade is there. */
-const light = ({ parts, wheels, gears }: DrawnRobot): number => {
+const light = ({ parts, wheels, gears, fittings }: DrawnRobot): number => {
   let sum = 0;
-  for (const shape of Object.values({ ...parts, ...wheels, ...gears })) {
+  for (const shape of Object.values({ ...parts, ...wheels, ...gears, ...fittings })) {
     const surface = shape.getAttribute('surface');
     for (let i = 0; i < surface.count; i++) sum += surface.getZ(i);
   }
@@ -29,6 +29,7 @@ describe('robot shelf', () => {
     expect(Object.keys(look.parts)).toEqual(first.parts.map(({ id }) => id));
     expect(Object.keys(look.wheels)).toEqual(first.wheels.map(({ id }) => id));
     expect(Object.keys(look.gears)).toEqual(Object.keys(look.gearing));
+    expect(Object.keys(look.fittings)).toEqual(Object.keys(look.fitting));
     expect(shelf.get(first.id, 'blue')).toBe(look);
     expect(shelf.get(first.id, 'red')).not.toBe(look);
   });
@@ -76,6 +77,21 @@ describe('robot shelf', () => {
     expect(red.wheels['wheel-rear-left']).not.toBe(blue.wheels['wheel-rear-left']);
   });
 
+  it.each(ROBOTS.map((robot) => [robot.id, robot] as const))(
+    '%s looks different with a broken chain and with a broken hand',
+    (id, robot) => {
+      const { fittings, fitting } = robotBuilder(id)(robot, 'blue');
+      for (const breaks of ['left-chain', 'right-chain', 'hand'] as const) {
+        const states = Object.entries(fitting).filter(([, one]) => one.breaks === breaks);
+        expect(states.map(([, { isBroken }]) => isBroken)).toEqual([false, true]);
+        for (const [, { on }] of states) expect(robot.parts.map((part) => part.id)).toContain(on);
+        const [whole, broken] = states.map(([name]) => fittings[name]!());
+        for (const shape of [whole!, broken!]) shape.computeBoundingBox();
+        expect(broken!.boundingBox!.equals(whole!.boundingBox!)).toBe(false);
+      }
+    },
+  );
+
   it('gives a robot the same shade as if it had been drawn alone', () => {
     const together = new RobotShelf();
     // Both colours are drawn before the first one has its shade, as in a match of two equal robots.
@@ -88,7 +104,7 @@ describe('robot shelf', () => {
       const alone = new RobotShelf();
       alone.finish(id, 'red');
       const [one, two] = [together, alone].map((shelf) => shelf.get(id, 'red'));
-      for (const group of ['parts', 'wheels', 'gears'] as const) {
+      for (const group of ['parts', 'wheels', 'gears', 'fittings'] as const) {
         for (const [part, shape] of Object.entries(one![group])) {
           const [a, b] = [shape, two![group][part]!].map((s) => s.getAttribute('surface').array);
           expect(
@@ -112,7 +128,9 @@ describe('robot shelf', () => {
     const keys = new Map<string, string>();
     for (const robot of ROBOTS) {
       const look = robotBuilder(robot.id)(robot, 'blue');
-      for (const [id, draw] of Object.entries({ ...look.parts, ...look.wheels, ...look.gears })) {
+      const { parts, wheels, gears, fittings } = look;
+      const draws = { ...parts, ...wheels, ...gears, ...fittings };
+      for (const [id, draw] of Object.entries(draws)) {
         const key = draw.key ?? `${robot.id} ${id}`;
         const shape = content(draw());
         expect(drawn.get(key) ?? shape, `${robot.id} ${id} is what its key says`).toBe(shape);
@@ -129,7 +147,7 @@ describe('robot shelf', () => {
       const values = (shape: BufferGeometry, name: string): string =>
         Array.from(shape.getAttribute(name).array).join();
       const [blue, red] = (['blue', 'red'] as const).map((team) => robotBuilder(id)(robot, team));
-      for (const group of ['parts', 'wheels', 'gears'] as const) {
+      for (const group of ['parts', 'wheels', 'gears', 'fittings'] as const) {
         for (const [part, draw] of Object.entries(blue![group])) {
           const [one, two] = [draw(), red![group][part]!()];
           // The shade depends on the shape, so both colours can use the same one.

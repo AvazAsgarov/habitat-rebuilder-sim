@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Moment, SessionStatus } from '../modes/types';
 import { getRobot, ROBOTS } from '../robots/index';
 import { posePositions } from '../robots/placing';
-import type { SceneFrame, WorldSetup } from '../sim/types';
+import type { Breakable, SceneFrame, WorldSetup } from '../sim/types';
 import { START_POSES } from '../spec/field';
 import { moment, type Recorder } from './effects/testing';
 import { piecesFrame, placeRobot } from './stage';
@@ -121,6 +121,29 @@ describe('the view', () => {
     expect(asked.pictures).toBeGreaterThan(before + 150);
     view.pause(false);
     expect(run(1)).toEqual([]);
+  });
+
+  it('shows on each robot what is broken, until it is repaired', () => {
+    const shown = (): string[][] =>
+      view['match']!.robots.map(({ fittings }) =>
+        fittings
+          .filter(({ mesh, fitting }) => mesh.visible && fitting.isBroken)
+          .map(({ fitting }) => fitting.breaks),
+      );
+    const whole = (): number =>
+      view['match']!.robots[0]!.fittings.filter(({ mesh }) => mesh.visible).length;
+    const push = (broken: readonly Breakable[]): void => {
+      const damage = { red: { hardHits: 1, hitAgo: 0, broken, worn: broken } };
+      view.push(scene, { elapsed: 0, damage } as unknown as SessionStatus, now);
+      run(0.1);
+    };
+    expect(shown()).toEqual([[], []]);
+    push(['left-chain', 'hand']);
+    expect(shown()).toEqual([[], ['left-chain', 'hand']]);
+    // Each fitting is there once, whole or broken.
+    expect(whole()).toBe(3);
+    push([]);
+    expect(shown()).toEqual([[], []]);
   });
 
   it('drops old news when nobody was looking for a while', () => {
