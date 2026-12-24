@@ -10,12 +10,11 @@ import { IDENTITY, type Vec2 } from '../../src/shared/math';
 import { createWorld } from '../../src/sim';
 import type { World } from '../../src/sim/types';
 import { pieceHeight } from '../../src/spec/pieces';
-import { degrees } from '../../src/spec/units';
 import type { MissJob } from './jobs';
 
-const START = { x: 0, z: 1, heading: 0 };
-/** The pieces wait around the robot, so that it only has to turn from one to the next. */
-const APART = degrees(42);
+const START = { x: -0.5, z: 1, heading: 0 };
+/** The pieces wait in a row in front of the robot. Once it holds one, the way to the next is free. */
+const APART = 0.3;
 const DIRECTIONS = 8;
 /** Millimetres. Larger misses do not happen to anyone who looks. */
 const MOST = 24;
@@ -59,8 +58,7 @@ export async function allowedMiss(
   const { shape } = player;
   const reachOf = ({ press }: Take): number => shape.reach(firstPose(press));
   const spots = takes.map((step, i): Vec2 => {
-    const [way, angle] = [reachOf(step), i * APART];
-    return [START.x + shape.axle + way * Math.cos(angle), START.z - way * Math.sin(angle)];
+    return [START.x + shape.axle + reachOf(step) + i * APART, START.z];
   });
   const world = await createWorld({
     pieces: takes.map(({ kind }, i) => ({
@@ -78,6 +76,7 @@ export async function allowedMiss(
     perform(world, player, pressAll(player, earlier.press));
   });
   perform(world, player, bringHand(player, [x, z], reachOf(step)));
+  if (inHand(player).size < take) throw new Error(`${robot.name} lost its load before the test`);
   const saved = world.save();
 
   const works = (millimetres: number): boolean =>

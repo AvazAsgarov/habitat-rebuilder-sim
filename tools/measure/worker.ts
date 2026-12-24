@@ -6,7 +6,7 @@ import { allowedMiss } from './miss';
 
 async function answer(job: Job): Promise<Answer> {
   if (job.type === 'match') {
-    return { job, match: await playMatch(job.robotId, job.seed, job.skill) };
+    return { job, match: await playMatch(job) };
   }
   return { job, allowed: await allowedMiss(getRobot(job.robotId), job) };
 }
