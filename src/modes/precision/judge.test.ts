@@ -169,6 +169,16 @@ describe('what cannot be finished any more ends the drill', () => {
     });
   });
 
+  test('a hand that breaks in a crash, but not a hard hit without harm', () => {
+    const crash = (broken: readonly 'hand'[]) =>
+      start().robot('blue', 26, 44, { damage: { hardHits: 1, broken, worn: broken, hitAgo: 0 } });
+    expect(judged([crash([]), 2]).outcome).toBeNull();
+    expect(judged([crash(['hand']), 0.01]).outcome).toEqual({
+      value: null,
+      because: 'The hand broke: this run does not count.',
+    });
+  });
+
   test('a piece that stands on the mat can be taken again', () => {
     expect(judged([start().cone(5).onMat(30, 30), 5]).outcome).toBeNull();
     expect(judged([start().block(3).onMat(60, 100), 5]).outcome).toBeNull();

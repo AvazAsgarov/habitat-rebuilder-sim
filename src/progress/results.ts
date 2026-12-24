@@ -17,6 +17,8 @@ export interface FinishedMatch extends Pick<
   'modeId' | 'robotId' | 'level' | 'pace' | 'treeValue' | 'seconds'
 > {
   readonly score: Pick<TeamScore, 'total' | 'earned' | 'endPenalties' | 'playPenalties' | 'trees'>;
+  /** Set when a robot could break. */
+  readonly damage?: object;
   readonly opponent?: Pick<SavedOpponent, 'robotId' | 'skill'> & {
     readonly score: Pick<TeamScore, 'total'>;
   };
@@ -43,7 +45,8 @@ export function saveResult(
   now = new Date(),
   known: readonly SavedResult[] = [],
 ): SavedResult[] {
-  const { modeId, robotId, level, pace, treeValue, seconds, score, opponent, drill } = match;
+  const { modeId, robotId, level, pace, treeValue, seconds, score } = match;
+  const { damage, opponent, drill } = match;
   const result: SavedResult = {
     date: now.toISOString(),
     modeId,
@@ -53,6 +56,7 @@ export function saveResult(
     treeValue,
     seconds,
     ...(drill ? NO_POINTS : pointsOf(score)),
+    ...(damage && { breakdowns: true }),
     ...(opponent && { opponent: summaryOf(opponent) }),
     ...(drill && { drill: { value: drill.value, stars: drill.stars } }),
   };
@@ -157,6 +161,7 @@ function isResult(value: unknown): value is SavedResult {
   const { seconds, total, earned, penalties, trees } = value;
   return (
     (value.opponent === undefined || isOpponent(value.opponent)) &&
+    (value.breakdowns === undefined || value.breakdowns === true) &&
     (value.drill === undefined || isDrill(value.drill)) &&
     [date, modeId, robotId].every((text) => typeof text === 'string') &&
     !Number.isNaN(Date.parse(date as string)) &&

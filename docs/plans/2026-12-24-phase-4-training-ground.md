@@ -93,7 +93,8 @@ Fixed before the work is split, in `src/modes/drill.ts`, `src/modes/types.ts`, `
 3. **Nursery rush** (`src/modes/nursery-rush`), done: a full set of pieces before the rival has one.
 4. **Learning path** (`src/progress/path.ts`, `src/ui`), done: the skills in order, stars, the next step, drill displays and drill results.
 5. **The picture** (`src/render/marks`, `src/render/ghost.ts`), done: rulers in millimetres at the container, start and finish on the mat, the ghost, marks that show the goal. [How it is drawn](../design/simulator-design.md#what-the-field-shows-in-a-drill).
-6. **Documents, site, release v0.4.0.**
+6. **Breakdowns** ([#53](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/53)), done: a setting with which a hard crash breaks something, for both robots. [How it works](../design/physics-notes.md#what-a-hard-hit-breaks).
+7. **Documents, site, release v0.4.0.**
 
 ## Tests
 

@@ -10,18 +10,19 @@ import { keycaps } from '../../parts/keycaps';
 import { starRow } from '../../parts/stars';
 import type { AboutResult, UiData } from '../../types';
 import { SCORE_ID, TITLE_ID, type ResultPage } from './page';
-import { adviceSection, robotName, savedNote } from './parts';
+import { adviceSection, hitsNote, robotName, savedNote } from './parts';
 
 /** From one star to the next. The animations are in drill-result.css. */
 const STAR_MS = 250;
 
 export function drillResult(
   data: UiData,
-  { robotId, level }: MatchResult,
+  result: MatchResult,
   { value, stars, because }: DrillResult,
   { title, drill }: ModeDefinition,
   { saved, bestRun }: AboutResult,
 ): ResultPage {
+  const { robotId, level } = result;
   const { measure, targets } = drill!;
   const { unit } = measure;
   const next = [...targets(robotId)][stars];
@@ -53,6 +54,7 @@ export function drillResult(
       ),
       verdict && el('p', { class: verdict.isBest ? 'compare is-best' : 'compare' }, verdict.text),
       value === null ? null : el('p', { class: 'drill-tip' }, because),
+      hitsNote(result),
       savedNote(saved),
     ].filter((item) => item !== null),
     advice:

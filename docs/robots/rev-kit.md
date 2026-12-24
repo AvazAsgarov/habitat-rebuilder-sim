@@ -65,6 +65,15 @@ Two HD Hex drive motors at 20:1 on 90 mm wheels, robot mass about 6 kg (estimate
 
 Computed from the values above, with 10 to 20 % lost in the gears (estimate).
 
+## What a crash can break
+
+| Part | What is known | What the simulator does with it |
+|---|---|---|
+| Smart Robot Servo | Its gears are made of brass. A shock load can damage them, and [REV sells new ones](https://docs.revrobotics.com/rev-crossover-products/servo/srs/srs-v1-gear-replacement). The kit has 3 servos and our robots use 2, so there is one to spare | strips after a hard hit on the hand |
+| #25 chain | A steel chain of this size may pull 0.62 kN all the time and tears at 3.5 kN or more ([Tsubaki](https://catalog.tsubaki.ca/viewitems/rs25-through-rs240-chains/rs25-roller-chains)). It has to go [half round a sprocket](https://docs.revrobotics.com/duo-build/motion/sprockets-and-chain) and must be tight | jumps off after a hard hit on the drive base |
+
+At which blow they fail is an estimate. [The physics notes](../design/physics-notes.md#what-a-hard-hit-breaks) say how we came to it.
+
 ## Shapes of the parts
 
 The robots are drawn with the real sizes of these parts, so a team can compare them with the ones in its box.

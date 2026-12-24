@@ -11,6 +11,7 @@ import type { RobotDefinition } from '../../robots/types';
 import type { RuleEvent } from '../../rules/types';
 import { otherTeam, type Team } from '../../spec/field';
 import { MAX_CARRIED, MAX_LOOSE } from '../../spec/rules';
+import { damageNow } from '../logic/damage';
 import { pageKey } from '../logic/key-names';
 import { isOver } from '../logic/phase';
 import { spokenWords } from '../logic/spoken';
@@ -238,11 +239,15 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
 /** One line below the board: what keeps the robot from driving, or what to do in a drill. */
 function messageOf(status: SessionStatus): string {
   const { robot, drill } = status;
+  const damage = status.damage?.[robot.team];
   // The task of a drill that is over says why.
   if (isOver(status)) return drill?.task ?? 'Robots off. The pieces come to rest.';
   if (robot.rescueIn !== null) {
-    return `Rescue: your robot drives again in ${Math.ceil(robot.rescueIn)}`;
+    const help = damage?.broken.length ? 'Repair' : 'Rescue';
+    return `${help}: your robot drives again in ${Math.ceil(robot.rescueIn)}`;
   }
+  const broken = damageNow(damage);
+  if (broken) return broken;
   if (robot.isStuckOnBumper) return BUMPER_HINT;
   return robot.wayOffCone ? coneHint(robot.wayOffCone) : (drill?.task ?? '');
 }

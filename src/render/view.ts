@@ -20,7 +20,7 @@ import { getRobot } from '../robots/index';
 import type { RobotDefinition } from '../robots/types';
 import { headingOf, rotate, type Quat, type Vec3 } from '../shared/math';
 import type { Track } from '../replay/track';
-import type { SceneFrame, WorldSetup } from '../sim/types';
+import type { Breakable, SceneFrame, WorldSetup } from '../sim/types';
 import type { Team } from '../spec/field';
 import { pieceHeight, pieceRadius, type PieceKind } from '../spec/pieces';
 import { AimGuide } from './aim';
@@ -39,7 +39,7 @@ import { Pieces } from './pieces';
 import { LEVELS, pixelRatio, QualityGovernor, type Level } from './quality';
 import { placeGear, transformAt } from './robots/gearing';
 import { RobotShelf } from './robots/shelf';
-import type { Gearing } from './robots/types';
+import type { Fitting, Gearing } from './robots/types';
 import { Baker } from './shade/baker';
 import { BEADS, CLOTH, FLOOR_SHADE, GRAIN, MAT, PARQUET, TREAD } from './shade/recipes';
 import { surfaceMaterial } from './shade/surface';
@@ -69,6 +69,15 @@ interface RobotModel {
   /** Parts and wheels, in the order of SceneFrame. */
   readonly bodies: readonly Mesh[];
   readonly gears: readonly Gear[];
+  readonly fittings: readonly Mounted[];
+  broken: readonly Breakable[];
+}
+
+interface Mounted {
+  readonly mesh: Mesh;
+  readonly fitting: Fitting;
+  /** The place of its part among the bodies. */
+  readonly on: number;
 }
 
 interface Gear {
@@ -79,9 +88,9 @@ interface Gear {
   readonly by: number;
 }
 
-const meshesOf = ({ bodies, gears }: RobotModel): Mesh[] => [
+const meshesOf = ({ bodies, gears, fittings }: RobotModel): Mesh[] => [
   ...bodies,
-  ...gears.map(({ mesh }) => mesh),
+  ...[...gears, ...fittings].map(({ mesh }) => mesh),
 ];
 
 /** Everything that belongs to one match. */
@@ -211,8 +220,9 @@ export class View implements GameView {
     this.build(scene.setup, scene.setup.robots[0]!.team);
   }
 
-  push(scene: SceneFrame, { elapsed, drill }: SessionStatus, atMs: number): void {
+  push(scene: SceneFrame, { elapsed, damage, drill }: SessionStatus, atMs: number): void {
     if (!this.match || this.idle) return;
+    for (const model of this.match.robots) model.broken = damage?.[model.team]?.broken ?? [];
     // The ghost goes the same way to the screen as the robots, so that both show the same moment.
     const ghost = this.ghost.poseAt(drill?.value ?? null);
     const robots = ghost ? [...scene.robots, ghost] : scene.robots;
@@ -298,7 +308,12 @@ export class View implements GameView {
     if (match && ready && moved) this.placeMatch(match);
     if (match) {
       match.pieces.meshes.forEach((mesh) => (mesh.visible = ready));
-      for (const mesh of match.robots.flatMap(meshesOf)) mesh.visible = ready;
+      for (const model of match.robots) {
+        for (const mesh of meshesOf(model)) mesh.visible = ready;
+        for (const { mesh, fitting } of model.fittings) {
+          mesh.visible &&= fitting.isBroken === model.broken.includes(fitting.breaks);
+        }
+      }
     }
     this.moveCamera(idleSeconds, dt);
     this.drawDrill(dt);
@@ -363,7 +378,12 @@ export class View implements GameView {
         on: partAt(gearing.on),
         by: partAt(gearing.by),
       }));
-      return { team, robot, reach: reachOf(robot), bodies, gears };
+      const fittings = Object.entries(look.fitting).map(([id, fitting]) => ({
+        mesh: meshOf(look.fittings[id], id),
+        fitting,
+        on: partAt(fitting.on),
+      }));
+      return { team, robot, reach: reachOf(robot), bodies, gears, fittings, broken: [] };
     });
     const kinds = setup.pieces.map((piece) => piece.kind);
     const pieces = this.unload(kinds) ?? new Pieces(kinds, this.beads, this.options.pieceLook);
@@ -397,7 +417,7 @@ export class View implements GameView {
   private placeMatch({ pieces, robots, player }: Match): void {
     const poses = this.blender.pieces;
     pieces.place(poses);
-    robots.forEach(({ bodies, gears }, r) => {
+    robots.forEach(({ bodies, gears, fittings }, r) => {
       const values = this.blender.robot(r);
       const put = (mesh: Mesh): void => {
         mesh.matrix.compose(place, turn, ONE);
@@ -412,6 +432,11 @@ export class View implements GameView {
         const at = placeGear(gearing, transformAt(values, on), transformAt(values, by));
         place.fromArray(at.position);
         turn.fromArray(at.rotation);
+        put(mesh);
+      }
+      for (const { mesh, on } of fittings) {
+        place.fromArray(values, on * 7);
+        turn.fromArray(values, on * 7 + 3);
         put(mesh);
       }
     });

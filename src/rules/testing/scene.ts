@@ -17,6 +17,7 @@ import {
 import type {
   BodyRef,
   ContactPair,
+  Damage,
   DriveOrder,
   PieceState,
   RobotState,
@@ -36,6 +37,7 @@ export interface RobotOptions {
   readonly drive?: Partial<DriveOrder>;
   readonly rescueIn?: number | null;
   readonly gripClosed?: boolean;
+  readonly damage?: Damage;
 }
 
 /** Its driver holds a key. The referee charges a robot that stands still for almost nothing. */
@@ -71,7 +73,7 @@ export class Scene {
   /** Places the robot in plan inches. */
   robot(team: Team, xIn: number, yIn: number, options: RobotOptions = {}): this {
     const { heading = 90, velocity = [0, 0, 0], yawRate = 0 } = options;
-    const { rescueIn = null, gripClosed = false, drive } = options;
+    const { rescueIn = null, gripClosed = false, damage = null, drive } = options;
     const [x, z] = toWorld(xIn, yIn);
     const rotation = fromHeading(degrees(heading));
     const corner = (a: number, b: number): Vec2 => {
@@ -93,6 +95,7 @@ export class Scene {
       landing: add([x, 0, z], rotate(rotation, [0.32, 0, 0])),
       current: 0,
       rescueIn,
+      damage,
     });
     return this;
   }

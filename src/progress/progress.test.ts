@@ -57,6 +57,7 @@ describe('settings', () => {
     ...DEFAULT_SETTINGS,
     level: 'hard',
     treeValue: 90,
+    breakdowns: true,
     camera: 'claw',
     quality: 'fast',
     modeId: 'solo-match',
@@ -116,10 +117,11 @@ describe('settings', () => {
       data.camera = 'moon';
       data.robotId = 'a robot that was removed';
       data.treeValue = '90';
+      data.breakdowns = 'on';
       data.modeId = 7;
     });
-    const { camera, robotId, treeValue, modeId } = DEFAULT_SETTINGS;
-    expect(loadSettings()).toEqual({ ...mine, camera, robotId, treeValue, modeId });
+    const { camera, robotId, treeValue, breakdowns, modeId } = DEFAULT_SETTINGS;
+    expect(loadSettings()).toEqual({ ...mine, camera, robotId, treeValue, breakdowns, modeId });
   });
 });
 
@@ -148,6 +150,16 @@ describe('results', () => {
       [50, 'calm'],
       [100, 'full'],
     ]);
+  });
+
+  test('a match in which the robot could break says so, all others stay as they were', () => {
+    const [plain] = saveResult(match(100));
+    expect(plain).not.toHaveProperty('breakdowns');
+    const damage = { hardHits: 0, worn: [] };
+    saveResult(match(50, { damage }));
+    expect(loadResults().map(({ breakdowns }) => breakdowns)).toEqual([true, undefined]);
+    editStored((stored) => ((stored.data as Record<string, unknown>[])[0]!.breakdowns = 'maybe'));
+    expect(loadResults().map(({ total }) => total)).toEqual([100]);
   });
 
   test('the best score counts whatever the speed was, and says it', () => {

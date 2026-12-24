@@ -4,6 +4,7 @@ import type { RobotMeasurement } from '../../../robots/measured';
 import type { RuleEvent, TeamScore } from '../../../rules/types';
 import { adviceFor, type Advice } from '../../logic/advice';
 import { makeBill, type Bill } from '../../logic/bill';
+import { hitsLine } from '../../logic/damage';
 import { el } from '../../parts/dom';
 import { icon } from '../../parts/icons';
 import type { UiData } from '../../types';
@@ -21,6 +22,10 @@ const NOT_SAVED = 'Not saved: your browser does not let this page keep results.'
 
 export const savedNote = (saved: boolean): HTMLElement | null =>
   saved ? null : el('p', { class: 'not-saved' }, icon('minus'), NOT_SAVED);
+
+/** Only in a match with breakdowns: how the robot was treated. */
+export const hitsNote = ({ damage }: MatchResult): HTMLElement | null =>
+  damage ? el('p', { class: 'hits' }, hitsLine(damage)) : null;
 
 export const modeTitle = ({ modes }: UiData, { modeId }: MatchResult): string =>
   modes.find(({ id }) => id === modeId)?.title ?? modeId;

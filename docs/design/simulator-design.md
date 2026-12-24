@@ -75,6 +75,7 @@ Comparing prediction and result is a lesson in itself, and comparing the robots 
 - From above, the whole field fits into the part of the picture that the display leaves free. Messages stand beside the field there. In a narrow window they stand above it.
 - In the menu a drag turns the robot, and the wheel comes as near as a single screw. The camera never goes into the robot.
 - A robot that is stuck can be rescued with one key. That costs the real P-TOUCH penalty; the referee table below says where the robot continues.
+- With the setting "Breakdowns" a hard crash breaks a chain or the servo of the hand. A softer one is a warning. The robot can still be driven with what works, and the rescue key repairs it for the usual price. Both robots break in the same way, and the bot asks for its rescue. The setting is off at first, so no beginner meets it by surprise. The result says how many hard hits there were and what the robot needs now: a team plays up to five matches in one day with the same robot. [Limits and reasons](physics-notes.md#what-a-hard-hit-breaks).
 
 ## The referee
 
@@ -162,7 +163,7 @@ A learning path ties them together: twelve skills, from the first block to a win
 
 ### Drills
 
-A drill has one number that can get better. It ends as soon as that number is final or can no longer be reached, says why in one sentence, and never leaves a student waiting for a piece that no robot can pick up.
+A drill has one number that can get better. It ends as soon as that number is final or can no longer be reached, says why in one sentence, and never leaves a student waiting for a piece that no robot can pick up. With the setting "Breakdowns" it also ends when a crash breaks something: such a run does not count, in any drill.
 
 **Precision** measures the smallest room that any piece of the new tree had, when it came to rest, to a wall or to the tree that stood there before.
 

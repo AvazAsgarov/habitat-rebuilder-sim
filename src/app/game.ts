@@ -129,13 +129,14 @@ export class Game implements UiActions {
     this.screen = 'loading';
     this.ui.showLoading();
     this.keys.clear();
-    const { robotId, level, treeValue, botRobot, botSkill } = this.settings;
+    const { robotId, level, treeValue, breakdowns, botRobot, botSkill } = this.settings;
     const options: SessionOptions = {
       modeId,
       robotId,
       level,
       pace: paceOf(this.settings),
       treeValue,
+      breakdowns,
       team: 'blue',
       seed: crypto.getRandomValues(new Uint32Array(1))[0]!,
       opponent: { robotId: botRobot === 'same' ? robotId : botRobot, skill: botSkill },
