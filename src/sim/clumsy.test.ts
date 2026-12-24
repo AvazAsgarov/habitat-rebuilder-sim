@@ -149,7 +149,7 @@ test.each(gentle)('$name hits the wall $how: it stays on its wheels', async (opt
   world.dispose();
 });
 
-/** With the hand up, 75 N of drive against the top of the wall lift the front, as in reality. */
+/** The wheels push at the floor and the wall holds the raised hand, so the front may lift off. */
 test.each(ROBOTS)('$name pushes on at full power: a rescue sets it up again', async (robot) => {
   const { world, pilot } = await hitWall(robot, 1, 2);
   expect(world.returned).toBe(0);
