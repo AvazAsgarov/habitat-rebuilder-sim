@@ -246,5 +246,5 @@ function messageOf(status: SessionStatus): string {
     return `Rescue: your robot drives again in ${Math.ceil(robot.rescueIn)}`;
   }
   if (robot.isStuckOnBumper) return BUMPER_HINT;
-  return robot.wayOffCone ? coneHint(robot.wayOffCone) : (drill?.task ?? '');
+  return robot.wayOffCone ? coneHint(robot.wayOffCone, drill !== undefined) : (drill?.task ?? '');
 }
