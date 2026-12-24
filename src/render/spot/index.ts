@@ -10,7 +10,7 @@ import { bestAngle } from './angle';
 import { Border } from './border';
 import { borderOf, evidenceOf, type Evidence } from './evidence';
 import { LitCopies, setLit, SpotLight, type Role } from './light';
-import { distanceFor, LookRig } from './look-rig';
+import { distanceFor, LookRig, roomFor } from './look-rig';
 import type { Skins } from './skins';
 import { solidsOf } from './solids';
 
@@ -63,9 +63,10 @@ export class Spot {
     const solids = solidsOf(setup, decision);
     const evidence = evidenceOf(clip, setup, solids);
     this.found.set(clip, evidence);
-    const { middle, radius } = evidence;
-    const angle = bestAngle(evidence, solids, then, distanceFor(radius, aspect, covered));
-    return new LookRig(middle, radius, angle, now);
+    const { middle, radius, isCounted } = evidence;
+    const distance = distanceFor(radius, aspect, roomFor(covered, isCounted));
+    const angle = bestAngle(evidence, solids, then, distance);
+    return new LookRig(middle, radius, angle, now, isCounted);
   }
 
   /** The picture shows the decision of this scene, or that of none. */

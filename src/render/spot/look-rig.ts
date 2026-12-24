@@ -20,6 +20,16 @@ const STANDS: SpotWalk = { right: 0, up: 0, nearer: 0 };
 /** The things keep this share of the free picture away from its edges. */
 const MARGIN = 0.06;
 
+/** A card that hides more than this share of the free width has the pieces above it, not beside it. */
+const WIDE_CARD = 0.4;
+
+/** What a scene has to keep clear of. All the pieces that are counted must be seen. */
+export function roomFor(covered: Edges, isCounted: boolean): Edges {
+  const { bottom, left, right, card } = covered;
+  if (!isCounted || !card || card.width < WIDE_CARD * (1 - left - right)) return covered;
+  return { ...covered, bottom: bottom + card.height };
+}
+
 /** From how far away a ball fills what the replay leaves free of the picture. */
 export function distanceFor(
   radius: number,
@@ -39,6 +49,7 @@ export class LookRig implements Rig {
   private walking = STANDS;
   private readonly eases = [new Follow(HAND), new Follow(HAND), new Follow(HAND)] as const;
   private readonly distance = new Follow(0.25);
+  private readonly shift = [new Follow(0.25), new Follow(0.25)] as const;
   private readonly way: WayRound;
 
   constructor(
@@ -47,6 +58,7 @@ export class LookRig implements Rig {
     private readonly angle: Angle,
     /** Everything the camera must not go into, as it is in the picture now. */
     private readonly skins: () => Skins,
+    private readonly isCounted = false,
   ) {
     ({ azimuth: this.azimuth, elevation: this.elevation } = angle);
     this.way = new WayRound(middle);
@@ -74,7 +86,8 @@ export class LookRig implements Rig {
     this.near = 1;
   }
 
-  update({ aspect, covered }: Subject, dt: number): CameraPose {
+  update({ aspect, covered: edges }: Subject, dt: number): CameraPose {
+    const covered = roomFor(edges, this.isCounted);
     const { right, up: higher, nearer } = this.walking;
     this.azimuth += right * PACE.round * dt;
     this.elevation = clamp(this.elevation + higher * PACE.up * dt, LOWEST, STEEPEST);
@@ -85,6 +98,7 @@ export class LookRig implements Rig {
       Math.max(1, FARTHEST / base),
     );
     const [turned, raised, near] = this.eases;
+    const [aside, above] = this.shift;
     const goal = {
       distance: base * near.update(this.near, dt),
       azimuth: turned.update(this.azimuth, dt),
@@ -95,7 +109,10 @@ export class LookRig implements Rig {
       target: [...this.middle],
       fov: FOV,
       up: [0, 1, 0],
-      shift: [covered.left - covered.right, covered.bottom - covered.top],
+      shift: [
+        aside.update(covered.left - covered.right, dt),
+        above.update(covered.bottom - covered.top, dt),
+      ],
     };
   }
 }
