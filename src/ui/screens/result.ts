@@ -3,9 +3,10 @@ import type { MatchResult } from '../../modes/types';
 import type { SavedResult } from '../../progress/types';
 import { makeBill, sumOf, type BillLine } from '../logic/bill';
 import { formatMoment, formatPoints } from '../logic/format';
+import { withHelp } from '../logic/names';
 import { compareWithBest, nextStep } from '../logic/verdict';
 import { el, ignoreHeldKeys, walkWithArrows } from '../parts/dom';
-import { LEVEL_NAMES } from '../parts/settings';
+import { icon } from '../parts/icons';
 import { mainButton, sheet } from '../parts/sheet';
 import { tapeMeasure } from '../parts/tape-measure';
 import type { UiActions, UiData } from '../types';
@@ -13,9 +14,16 @@ import type { UiActions, UiData } from '../types';
 /** The match can end while the player still presses Space. */
 const GUARD_MS = 1000;
 
+const NOT_SAVED =
+  'This result is not saved. Your browser does not let this page store it, so it is gone when you close the page.';
+
+/** True for an empty container as well as for a lonely cone or a tree still in the claw. */
+const NOTHING =
+  'Nothing counted. A tree starts with a block on the container floor, let go by the robot.';
+
 export interface ResultScreen {
   readonly element: HTMLElement;
-  show(result: MatchResult, best: SavedResult | null): void;
+  show(result: MatchResult, best: SavedResult | null, saved: boolean): void;
   focus(): void;
 }
 
@@ -44,10 +52,14 @@ export function createResult({ modes, robots }: UiData, actions: UiActions): Res
 
   return {
     element,
-    show(result, best) {
+    show(result, best, saved) {
       const mode = modes.find((candidate) => candidate.id === result.modeId);
-      const robot = robots.find((candidate) => candidate.id === result.robotId);
       const seconds = mode?.seconds ?? null;
+      const contest = {
+        mode: mode?.title ?? result.modeId,
+        robot: robots.find(({ id }) => id === result.robotId)?.name ?? result.robotId,
+        treeValue: result.treeValue,
+      };
       const { score } = result;
       const lines = makeBill(score, result.log);
       if (lines.total !== score.total) {
@@ -58,34 +70,37 @@ export function createResult({ modes, robots }: UiData, actions: UiActions): Res
       const isBest = old !== null && score.total > old;
 
       main.replaceChildren(
-        el('h1', {}, mode?.title ?? result.modeId),
-        el(
-          'p',
-          { class: 'played-with' },
-          el('strong', {}, robot?.name ?? result.robotId),
-          ` with ${LEVEL_NAMES[result.level]} help. A finished tree counts ${result.treeValue}.`,
-        ),
-        el(
-          'p',
-          { class: score.total < 0 ? 'total is-negative' : 'total' },
-          el('strong', {}, formatPoints(score.total)),
-          el('span', {}, 'points'),
-        ),
-        el(
-          'p',
-          { class: isBest ? 'compare is-best' : 'compare' },
-          compareWithBest(score.total, old),
-        ),
-        tapeMeasure(score.total, old, isBest ? 'Old best' : 'Best'),
-        el('section', { class: 'next-step' }, el('h2', {}, step.title), el('p', {}, step.text)),
-        menu,
+        ...[
+          el('h1', {}, contest.mode),
+          el(
+            'p',
+            { class: 'played-with' },
+            el('strong', {}, contest.robot),
+            ` ${withHelp(result.level)}. A finished tree counts ${result.treeValue}.`,
+          ),
+          el(
+            'p',
+            { class: score.total < 0 ? 'total is-negative' : 'total' },
+            el('strong', {}, formatPoints(score.total)),
+            el('span', {}, 'points'),
+          ),
+          el(
+            'p',
+            { class: isBest ? 'compare is-best' : 'compare' },
+            compareWithBest(score.total, best, contest),
+          ),
+          saved ? null : el('p', { class: 'not-saved' }, icon('minus'), NOT_SAVED),
+          tapeMeasure(score.total, old, isBest ? 'Old best' : 'Best'),
+          el('section', { class: 'next-step' }, el('h2', {}, step.title), el('p', {}, step.text)),
+          menu,
+        ].filter((item) => item !== null),
       );
 
       const during = (line: BillLine): string =>
         line.times.map((time) => formatMoment(time, seconds)).join(', ');
       bill.replaceChildren(
         ...[
-          part('Points', lines.earned, 'No piece stood in a container.'),
+          part('Points', lines.earned, NOTHING),
           part('Penalties at the end', lines.end),
           part('Penalties during the match', lines.play, null, during),
           lines.costliest ? null : part('Penalties', [], 'None.'),

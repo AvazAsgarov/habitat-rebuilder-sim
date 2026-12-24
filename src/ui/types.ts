@@ -40,6 +40,7 @@ export interface GameUi {
   addEvents(events: readonly RuleEvent[]): void;
   showPause(settings: Settings): void;
   hidePause(): void;
-  showResult(result: MatchResult, best: SavedResult | null): void;
+  /** `best` is from before this match; `saved` is false when the browser did not keep the result. */
+  showResult(result: MatchResult, best: SavedResult | null, saved: boolean): void;
   showError(message: string): void;
 }

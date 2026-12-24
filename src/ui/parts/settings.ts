@@ -3,13 +3,10 @@ import type { CameraMode, PieceLook, Quality, Settings } from '../../progress/ty
 import type { AssistLevel } from '../../control/types';
 import type { RobotDefinition } from '../../robots/types';
 import type { TreeValue } from '../../spec/rules';
+import { LEVEL_NAMES } from '../logic/names';
 import { choice, type Choice } from './choice';
 
-export const LEVEL_NAMES: Record<AssistLevel, string> = {
-  easy: 'Easy',
-  medium: 'Medium',
-  hard: 'Hard',
-};
+export { LEVEL_NAMES };
 
 export const CAMERA_NAMES: Record<CameraMode, string> = {
   driver: 'Driver',
