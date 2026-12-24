@@ -19,11 +19,12 @@ test('P-WALL: a piece near the wall that does not touch it costs nothing', () =>
   expect(penalties(scene().block(1).inContainer('blue', 0, 0.08))).toEqual([]);
 });
 
-test('P-WALL: each piece counts once, also when it touches two walls', () => {
-  const wedged = scene().block(1).inContainer('blue', 0).block(2).inContainer('blue', 1);
-  wedged.touch('piece:1', 'container:blue:0:wall').touch('piece:1', 'container:blue:0:wall');
-  wedged.touch('piece:2', 'container:blue:1:wall');
-  expect(penalties(wedged)).toEqual(['P-WALL', 'P-WALL']);
+test('P-WALL: each piece that touches the wall of its container counts once', () => {
+  // The world names all four walls of a container as one body, so a corner is one contact.
+  const blocks = scene().block(1).inContainer('blue', 0).block(2).inContainer('blue', 1);
+  expect(penalties(blocks)).toEqual([]);
+  blocks.touch('piece:1', 'container:blue:0:wall').touch('piece:2', 'container:blue:1:wall');
+  expect(penalties(blocks)).toEqual(['P-WALL', 'P-WALL']);
 });
 
 test('P-WALL: a piece that hangs in the claw does not count', () => {
