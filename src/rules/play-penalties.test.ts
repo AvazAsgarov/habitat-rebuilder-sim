@@ -123,6 +123,16 @@ describe('P-CARRY', () => {
     expect(flicker).toHaveLength(1);
   });
 
+  test('scraping over something does not make it a new occurrence, letting go does', () => {
+    const scraping = carrying(4).touch('piece:0', 'bumper');
+    const wall = carrying(4).touch('piece:0', 'container:blue:1:wall');
+    expect(play(referee(), [1, carrying(4)], [1, scraping], [1, carrying(4)])).toHaveLength(1);
+    expect(play(referee(), [1, carrying(4)], [1, wall], [1, carrying(4)])).toHaveLength(1);
+    const setDown = scene().robot('blue', 70, 100).block(0).onMat(70, 90);
+    for (let id = 1; id < 4; id++) setDown.block(id).on(id - 1);
+    expect(play(referee(), [1, carrying(4)], [1, setDown], [1, carrying(4)])).toHaveLength(2);
+  });
+
   test('pieces that ride on the deck count like those in the claw', () => {
     const tray = carrying(3).block(8).onDeck('blue', 70, 101);
     expect(rulesOf(play(referee(), [1, carrying(2).block(8).onDeck('blue', 70, 101)]))).toEqual([]);
