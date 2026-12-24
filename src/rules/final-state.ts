@@ -8,7 +8,12 @@ import { countedStacks, findStacks, touchTrees } from './stacks';
 import type { StateView } from './state-view';
 import type { RuleEvent } from './types';
 
-export function judgeFinalState(view: StateView, team: Team, treeValue: TreeValue): RuleEvent[] {
+export function judgeFinalState(
+  view: StateView,
+  team: Team,
+  treeValue: TreeValue,
+  given: readonly number[],
+): RuleEvent[] {
   const items: RuleEvent[] = [];
   const count = (rule: RuleId, ...pieces: readonly number[]): void => {
     items.push(ruleEvent(view, rule, team, pieces));
@@ -43,6 +48,6 @@ export function judgeFinalState(view: StateView, team: Team, treeValue: TreeValu
     }
   });
 
-  for (const id of looseOn(view, team)) count('P-LOOSE', id);
+  for (const id of looseOn(view, team, given)) count('P-LOOSE', id);
   return items;
 }

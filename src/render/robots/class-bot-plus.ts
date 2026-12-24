@@ -25,7 +25,7 @@ import {
   servo,
   shaft,
 } from './kit';
-import type { RobotBuilder } from './types';
+import { draws, type RobotBuilder } from './types';
 
 const HALF = EXTRUSION / 2;
 const FLAT = fromAxisAngle([1, 0, 0], -Math.PI / 2);
@@ -215,11 +215,11 @@ function jaw(robot: RobotDefinition, id: string): BufferGeometry {
 
 export const buildClassBotPlus: RobotBuilder = (robot, team) => ({
   parts: {
-    frame: () => frame(robot, team),
+    frame: draws(() => frame(robot, team), { painted: true }),
     arm: () => arm(robot),
     claw: () => claw(robot),
     'jaw-left': () => jaw(robot, 'jaw-left'),
     'jaw-right': () => jaw(robot, 'jaw-right'),
   },
-  wheels: drawWheels(robot),
+  wheels: drawWheels(robot, team),
 });

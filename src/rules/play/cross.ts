@@ -1,75 +1,57 @@
-import type { Vec2 } from '../../shared/math';
-import type { RobotState } from '../../sim/types';
-import { TEAMS, otherTeam, sideOf, type FloorRect, type Team } from '../../spec/field';
+import { rotate } from '../../shared/math';
+import { otherTeam, sideOf, type FloorRect, type Team } from '../../spec/field';
 import { ruleEvent } from '../event';
-import { CROSS_DEEPER, CROSS_TOLERANCE, CROSS_WAY_BACK, ROLLS_ON } from '../limits';
-import type { StateView } from '../state-view';
+import { CROSS_BACK, CROSS_DEEPER, CROSS_TOLERANCE, CROSS_WAY_BACK, TURNS_ABOUT } from '../limits';
 import { grow, overlaps } from '../zones';
-import {
-  drivesNow,
-  movedBy,
-  noteDrive,
-  opponentOf,
-  strayMotion,
-  type DriveTimes,
-} from './encounter';
+import { drives, isIdle, isTouched } from './encounter';
 import type { PlayRule } from './types';
 
-/** Each team's side, smaller by the tolerance. */
-const DEEP = Object.fromEntries(
-  TEAMS.map((team) => [team, sideOf(team).map((rect) => grow(rect, -CROSS_TOLERANCE))]),
-) as unknown as Record<Team, readonly FloorRect[]>;
+/** A robot crosses when it is this far in. */
+const sideInside = (team: Team): readonly FloorRect[] =>
+  sideOf(team).map((rect) => grow(rect, -CROSS_TOLERANCE));
+const SIDES: Record<Team, readonly FloorRect[]> = {
+  blue: sideInside('blue'),
+  red: sideInside('red'),
+};
 
 interface Memory {
-  /** The present crossing has been counted. */
-  across: boolean;
-  /** Set while the crossing is not this robot's fault: since when it moves freely, and how deep. */
+  /** How deep the present crossing went, or null when the next one counts. */
+  deepest: number | null;
+  /** Since when a robot that was moved across may drive back, and how deep it was then. */
   excused: { readonly since: number; readonly depth: number } | null;
-  readonly ownDrive: DriveTimes;
 }
 
 /**
- * P-CROSS: the drivetrain is on the opponent's side. Counts again once all of it has left. A robot
- * that the other one moves across is excused, and then has a short time to drive back.
+ * P-CROSS: the drivetrain is on the opponent's side. Counts again once it has left and has come back
+ * by a hand's width. A robot that did not get there by itself has a short time to drive home.
  */
 export function crossRule(): PlayRule {
-  const memory: Memory = { across: false, excused: null, ownDrive: {} };
-  return (view, robot) => {
-    // Hands lift the robot now; where they carry it is not a crossing.
-    if (robot.rescueIn !== null) return null;
+  const memory: Memory = { deepest: null, excused: null };
+  return (view, robot, encounter) => {
     const { time } = view.state;
-    noteDrive(memory.ownDrive, robot, time);
-    const opponent = otherTeam(robot.team);
-    const zones = memory.across ? sideOf(opponent) : DEEP[opponent];
-    const isInside = zones.some((zone) => overlaps(robot.footprint, zone));
-    if (!isInside) memory.across = false;
-
-    const depth = robot.position[0] * (robot.team === 'blue' ? 1 : -1);
-    memory.excused = excuse(view, robot, memory, depth, isInside);
-    if (memory.excused || !isInside || memory.across) return null;
-    memory.across = true;
+    const isInside = SIDES[otherTeam(robot.team)].some((zone) => overlaps(robot.footprint, zone));
+    // The front axle stays where it is when the robot turns round to drive home.
+    const axle = robot.position[0] + rotate(robot.rotation, [TURNS_ABOUT, 0, 0])[0];
+    const depth = axle * (robot.team === 'blue' ? 1 : -1);
+    if (!isInside) {
+      memory.excused = null;
+      if (memory.deepest !== null && depth <= memory.deepest - CROSS_BACK) memory.deepest = null;
+      return null;
+    }
+    if (memory.deepest !== null) {
+      memory.deepest = Math.max(memory.deepest, depth);
+      return null;
+    }
+    // In doubt a robot that is touched gets a chance to show where it wants to go.
+    const isMoved = isTouched(encounter) && !(memory.excused && drives(encounter, robot.team));
+    if (isMoved || isIdle(encounter, robot.team)) memory.excused = { since: time, depth };
+    const { excused } = memory;
+    const isOnItsWay =
+      excused !== null &&
+      time - excused.since < CROSS_WAY_BACK &&
+      depth <= excused.depth + CROSS_DEEPER;
+    if (isOnItsWay) return null;
+    memory.deepest = depth;
     return ruleEvent(view, 'P-CROSS', robot.team, [], robot.position);
   };
-}
-
-/** Whether the robot is excused after this moment, given that it was or was not before. */
-function excuse(
-  view: StateView,
-  robot: RobotState,
-  { excused, ownDrive }: Memory,
-  depth: number,
-  isInside: boolean,
-): Memory['excused'] {
-  const { time } = view.state;
-  const other = opponentOf(view, robot);
-  const isMoving = ([x, z]: Vec2): boolean => x !== 0 || z !== 0;
-  if (other && isMoving(movedBy(view, other, robot, ownDrive))) return { since: time, depth };
-  if (!excused) return null;
-  // Two robots that hook into each other: the other one still holds this one here.
-  if (view.robotsTouch && !drivesNow(robot)) return { since: time, depth };
-  const free = time - excused.since;
-  if (free < ROLLS_ON && isMoving(strayMotion(robot, ownDrive, time))) return { ...excused, depth };
-  const drivesOn = depth > excused.depth + CROSS_DEEPER;
-  const isOver = free >= (isInside ? CROSS_WAY_BACK : ROLLS_ON);
-  return drivesOn || isOver ? null : excused;
 }

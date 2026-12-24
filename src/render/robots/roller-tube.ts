@@ -232,9 +232,9 @@ export const buildRollerTube: RobotBuilder = (robot, team) => ({
     ...Object.fromEntries(
       ['front', 'back'].flatMap((end) => [
         [`arm-${end}`, () => drawArm(robot, `arm-${end}`)],
-        [`roller-${end}`, () => drawRoller(robot, `roller-${end}`)],
+        [`roller-${end}`, drawRoller(robot, `roller-${end}`)],
       ]),
     ),
   },
-  wheels: drawWheels(robot),
+  wheels: drawWheels(robot, team),
 });

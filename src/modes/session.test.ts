@@ -1,9 +1,19 @@
 import { describe, expect, test, vi } from 'vitest';
+import type { BotOptions, BotOrder } from '../control/bot/types';
 import type { Action } from '../control/types';
 import { FakeWorld } from '../rules/testing/fake-world';
 import { rulesOf } from '../rules/testing/play';
 import { scene, type Scene } from '../rules/testing/scene';
-import { MODES, Session, getMode, type SessionOptions, type SessionUpdate } from './index';
+import { IDLE } from '../sim';
+import type { WorldSetup, WorldState } from '../sim/types';
+import {
+  MODES,
+  Session,
+  getMode,
+  type BotFactory,
+  type SessionOptions,
+  type SessionUpdate,
+} from './index';
 
 const OPTIONS: SessionOptions = {
   modeId: 'solo-match',
@@ -13,17 +23,20 @@ const OPTIONS: SessionOptions = {
   team: 'blue',
   seed: 7,
 };
+const RIVAL = { robotId: 'tree-lifter', skill: 'regular' } as const;
 const COUNTDOWN = 3 * 120;
 
 const atHome = () => scene().robot('blue', 12, 129);
 const withTree = () => atHome().tree([1, 2, 3], 'blue', 0);
 
-async function start(change: Partial<SessionOptions> = {}, show: (time: number) => Scene = atHome) {
+async function start(
+  change: Partial<SessionOptions> = {},
+  show: (time: number) => Scene = atHome,
+  makeBot?: BotFactory,
+) {
   let world!: FakeWorld;
-  const session = await Session.create({ ...OPTIONS, ...change }, (setup) => {
-    world = new FakeWorld(setup, show);
-    return Promise.resolve(world);
-  });
+  const makeWorld = (setup: WorldSetup) => Promise.resolve((world = new FakeWorld(setup, show)));
+  const session = await Session.create({ ...OPTIONS, ...change }, makeWorld, makeBot);
   return {
     session,
     world,
@@ -102,6 +115,33 @@ describe('the match clock', () => {
     session.finish();
     expect(run(2.9).status.phase).toBe('settling');
     expect(run(0.1).result?.score.total).toBe(140);
+  });
+
+  test('a robot that still rolls into a tree does so whatever happens elsewhere', async () => {
+    const rolling = (elsewhere: boolean) => (time: number) => {
+      const at = Math.min(time, 1.5);
+      const speed = time < 1.5 ? 1.3 : 0;
+      const shown = scene().robot('blue', 40, 90 - 10 * at, { velocity: [0, 0, -speed] });
+      if (time < 1.4) shown.tree([1, 2, 3], 'blue', 0);
+      else shown.block(1).inContainer('blue', 0);
+      return elsewhere ? shown.block(9).onMat(70, 110).speed(9, 0.5) : shown;
+    };
+    for (const elsewhere of [false, true]) {
+      const { session, run } = await start({}, rolling(elsewhere));
+      run(4);
+      session.finish();
+      expect(run(3).result!.score.total).toBe(10);
+    }
+  });
+
+  test('a cone that stands still for an instant while it rocks is not at rest', async () => {
+    const rocking = (time: number) =>
+      time < 2 ? withTree().speed(3, Math.abs(0.2 * Math.sin(time * 20))) : atHome();
+    const { session, run } = await start({}, rocking);
+    run(4);
+    session.finish();
+    expect(run(0.9).status.phase).toBe('settling');
+    expect(run(0.5).result!.score.total).toBe(0);
   });
 
   test('ending early counts the score of that moment', async () => {
@@ -202,15 +242,156 @@ describe('input and display', () => {
     expect(status.scores.red).toBeUndefined();
   });
 
-  test('the score follows the pieces within a fifth of a second', async () => {
+  test('the score follows the pieces within a third of a second, together with the moment', async () => {
     const { run } = await start({}, (time) => (time < 1 ? atHome() : withTree()));
-    expect(run(3.9).status.scores.blue!.total).toBe(0);
-    expect(run(0.35).status.scores.blue!.total).toBe(140);
+    for (let update = run(3.9); ; update = run(1 / 60)) {
+      expect(update.status.elapsed).toBeLessThan(1.34);
+      expect(update.status.scores.blue!.total).toBe(update.moments.length > 0 ? 140 : 0);
+      if (update.moments.length > 0) break;
+    }
+  });
+
+  test('the score does not flicker while a claw opens around a tree', async () => {
+    const opening = (time: number) =>
+      time < 1 ? atHome() : Math.floor(time * 20) % 2 && time < 2 ? twoLeft() : withTree();
+    const twoLeft = () => atHome().block(1).inContainer('blue', 0).block(2).on(1);
+    const { run } = await start({}, opening);
+    const shown = new Set([run(3.9).status.scores.blue!.total]);
+    for (let i = 0; i < 120; i++) shown.add(run(1 / 60).status.scores.blue!.total);
+    expect([...shown]).toEqual([0, 140]);
   });
 
   test('the picture matches the state', async () => {
     const { run } = await start();
     expect(run(4).scene.robots[0]![0]).toBe(120);
+  });
+});
+
+describe('a match against a bot', () => {
+  const AGAINST: Partial<SessionOptions> = { modeId: 'bot-match', opponent: RIVAL };
+  const bothHome = () => atHome().robot('red', 129, 129);
+
+  /** Remembers what it was shown and gives the orders of a script. */
+  const scripted = (script: (time: number) => Partial<BotOrder> = () => ({})) => {
+    const seen: WorldState[] = [];
+    const made: BotOptions[] = [];
+    const makeBot: BotFactory = (options) => {
+      made.push(options);
+      return {
+        update(state, dt) {
+          expect(dt).toBeCloseTo(1 / 120, 9);
+          seen.push(state);
+          return { command: IDLE, rescue: false, ...script(state.time) };
+        },
+      };
+    };
+    return { seen, made, makeBot };
+  };
+
+  test('the bot gets its team, robot, level and seed, and is asked once per step of play', async () => {
+    const { seen, made, makeBot } = scripted();
+    const { session, run, world } = await start(AGAINST, bothHome, makeBot);
+    expect(made).toEqual([{ team: 'red', ...RIVAL, seed: 7 }]);
+    run(3);
+    expect(seen).toHaveLength(0);
+    run(2);
+    expect(seen.map(({ tick }) => tick)).toEqual(Array.from({ length: 240 }, (_, i) => i));
+    session.finish();
+    run(1);
+    expect(seen).toHaveLength(240);
+    expect(world.steps.at(-1)).toEqual({});
+  });
+
+  test.each(['blue', 'red'] as const)(
+    'both robots get their orders, the player is %s',
+    async (team) => {
+      const other = team === 'blue' ? 'red' : 'blue';
+      const { makeBot, made } = scripted(() => ({ command: { ...IDLE, forward: -0.5 } }));
+      const { run, keys, world } = await start({ ...AGAINST, team }, bothHome, makeBot);
+      expect(made[0]!.team).toBe(other);
+      keys(['forward']);
+      const { status } = run(4);
+      expect(world.steps.at(-1)).toMatchObject({
+        [team]: { forward: 1 },
+        [other]: { forward: -0.5 },
+      });
+      expect(status.robot.team).toBe(team);
+      expect(Object.keys(status.scores).sort()).toEqual(['blue', 'red']);
+    },
+  );
+
+  test('the bot can ask for a rescue, which costs its own team', async () => {
+    const away = () => atHome().robot('red', 110, 76);
+    const { makeBot } = scripted((time) => ({ rescue: time === 1 }));
+    const { run, session } = await start(AGAINST, away, makeBot);
+    const { events, moments, status } = run(5);
+    expect(events).toMatchObject([{ rule: 'P-TOUCH', team: 'red', points: -50 }]);
+    expect(moments).toMatchObject([{ kind: 'penalty', rule: 'P-TOUCH', team: 'red', points: -50 }]);
+    expect(status.scores).toMatchObject({ blue: { total: 0 }, red: { total: -50 } });
+    expect(status.robot.rescueIn).toBeNull();
+    session.finish();
+    const result = run(0.1).result!;
+    expect(result.log).toEqual([]);
+    expect(rulesOf(result.opponent!.log)).toEqual(['P-TOUCH']);
+  });
+
+  test('the result has both teams', async () => {
+    const show = () => bothHome().tree([1, 2, 3], 'red', 2).block(4).inContainer('blue', 0);
+    const { run, session } = await start(AGAINST, show, scripted().makeBot);
+    run(4);
+    session.finish();
+    const result = run(0.1).result!;
+    expect(result).toMatchObject({ team: 'blue', score: { team: 'blue', total: 10 } });
+    expect(result.opponent).toMatchObject({
+      team: 'red',
+      ...RIVAL,
+      score: { total: 140 },
+      log: [],
+    });
+    expect(result.opponent!.score.items.every(({ time }) => time === 1)).toBe(true);
+  });
+
+  test('a mode without an opponent ignores one, a mode with one needs it', async () => {
+    const { makeBot, made } = scripted();
+    const { run, session } = await start({ opponent: RIVAL }, atHome, makeBot);
+    run(4);
+    session.finish();
+    expect(run(0.1).result).not.toHaveProperty('opponent');
+    expect(made).toEqual([]);
+    await expect(start({ modeId: 'bot-match' })).rejects.toThrow('opponent');
+  });
+});
+
+describe('moments', () => {
+  test('are handed over once', async () => {
+    const { run, session } = await start({}, (time) => (time < 1 ? atHome() : withTree()));
+    expect(run(3.9).moments).toEqual([]);
+    expect(run(1).moments).toMatchObject([{ kind: 'gain', team: 'blue', points: 140 }]);
+    expect(run(1).moments).toEqual([]);
+    session.finish();
+    expect(run(1).moments).toEqual([]);
+  });
+
+  test('the last 30 seconds begin once, and only with a clock', async () => {
+    const { run } = await start({ team: 'red' }, () => scene().robot('red', 129, 129));
+    expect(run(3 + 149.9).moments).toEqual([]);
+    expect(run(0.2).moments).toEqual([
+      { kind: 'last-seconds', team: 'red', points: 0, rule: null, at: null, time: 150 },
+    ]);
+    expect(run(40).moments).toEqual([]);
+    const practice = await start({ modeId: 'free-practice' });
+    expect(practice.run(200).moments).toEqual([]);
+  });
+
+  test('points that change after the end count for the end', async () => {
+    const falling = (time: number) =>
+      time < 1.5 ? withTree().speed(3, 0.5) : atHome().block(1).inContainer('blue', 0);
+    const { session, run } = await start({}, falling);
+    run(4);
+    session.finish();
+    const { moments, result } = run(3);
+    expect(moments).toMatchObject([{ kind: 'loss', points: -130, rule: 'S-TREE', time: 1 }]);
+    expect(result!.score.total).toBe(10);
   });
 });
 
@@ -227,28 +408,36 @@ test('an unknown mode or robot fails before the physics starts', async () => {
   const makeWorld = vi.fn();
   await expect(Session.create({ ...OPTIONS, modeId: 'x' }, makeWorld)).rejects.toThrow('x');
   await expect(Session.create({ ...OPTIONS, robotId: 'y' }, makeWorld)).rejects.toThrow('y');
+  const strange = { modeId: 'bot-match', opponent: { ...RIVAL, robotId: 'z' } };
+  await expect(Session.create({ ...OPTIONS, ...strange }, makeWorld)).rejects.toThrow('z');
   expect(makeWorld).not.toHaveBeenCalled();
 });
 
 describe('modes', () => {
-  test('free practice and the solo match exist', () => {
-    expect(MODES.map(({ id, seconds }) => [id, seconds])).toEqual([
-      ['free-practice', null],
-      ['solo-match', 180],
+  test('free practice, the solo match and the full match exist', () => {
+    expect(MODES.map(({ id, seconds, opponent }) => [id, seconds, opponent])).toEqual([
+      ['free-practice', null, undefined],
+      ['solo-match', 180, undefined],
+      ['bot-match', 180, 'bot'],
     ]);
     expect(() => getMode('nothing')).toThrow('nothing');
   });
 
   test.each(MODES)(
-    '$title puts the robot in its plot and fills the nursery by the seed',
+    '$title puts every robot in its own plot and fills the nursery by the seed',
     (mode) => {
       const setup = (seed: number, team: 'blue' | 'red' = 'blue') =>
-        mode.createSetup({ seed, team, robotId: 'class-bot-plus' });
+        mode.createSetup({ seed, team, robotId: 'class-bot-plus', opponent: RIVAL });
       expect(setup(1).pieces).toHaveLength(36);
       expect(setup(1)).toEqual(setup(1));
       expect(setup(1).pieces).not.toEqual(setup(2).pieces);
-      expect(setup(1, 'red').robots).toMatchObject([{ team: 'red', robotId: 'class-bot-plus' }]);
-      expect(setup(1, 'red').robots[0]!.pose.x).toBeGreaterThan(0);
+      expect(setup(1, 'red').robots).toMatchObject([
+        { team: 'red', robotId: 'class-bot-plus' },
+        ...(mode.opponent ? [{ team: 'blue', robotId: 'tree-lifter' }] : []),
+      ]);
+      const [mine, other] = setup(1, 'red').robots;
+      expect(mine!.pose.x).toBeGreaterThan(0);
+      if (other) expect(other.pose.x).toBeLessThan(0);
     },
   );
 });

@@ -41,7 +41,8 @@ export class Player {
     readonly options: AutopilotOptions,
   ) {
     this.shape = shapeOf(robot);
-    this.driver = new ArmDriver(robot, 'easy');
+    // The routes and all measured results belong to this pace.
+    this.driver = new ArmDriver(robot, 'easy', 'full');
     this.random = createRandom(options.seed);
   }
 

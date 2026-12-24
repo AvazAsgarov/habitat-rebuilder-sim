@@ -16,7 +16,7 @@
 | Which side? | The student is blue, the bot is red | The menus and cameras already show blue. Changing sides comes with two players |
 | Does the bot steal or block? | It takes the best free piece and keeps out of the way. It never rams, and it never enters the blue side | Interfering on purpose means disqualification |
 | When are points celebrated? | When the referee's present score changes: a block placed, a tree finished, a tree lost | The score on screen is always the score if the match ended now |
-| What after repeated hits? | From the second P-HIT of a robot on, its card says that a real referee might disqualify | The simulator cannot judge intent |
+| What after repeated hits? | From the second P-HIT of a robot on, the player's card and the result say that a real referee might disqualify | The simulator cannot judge intent |
 
 ## Contracts
 

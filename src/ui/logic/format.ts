@@ -26,6 +26,10 @@ export const formatMoment = (time: number, matchSeconds: number | null): string 
     ? `after ${minutesAndSeconds(Math.max(0, Math.floor(time)))}`
     : `${formatClock(matchSeconds - time)} left`;
 
+/** The same as a point in time: "at 1:48" or "after 1:12". */
+export const formatInstant = (time: number, matchSeconds: number | null): string =>
+  matchSeconds === null ? formatMoment(time, null) : `at ${formatClock(matchSeconds - time)}`;
+
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 
 /** "24 Dec, 14:05" in the player's own time zone; an unreadable date gives an empty text. */

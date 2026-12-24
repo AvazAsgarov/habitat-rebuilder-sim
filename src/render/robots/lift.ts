@@ -10,7 +10,7 @@ import type { Team } from '../../spec/field';
 import { ALUMINIUM, BLACK_PART, CABLE, CHARCOAL, NYLON, STEEL } from '../shade/palette';
 import { roundedRect, Sculpt } from '../shade/sculpt';
 import { chassisOf, drawChassis, drawTower, type Chassis } from './chassis';
-import { boxOf } from './colliders';
+import { boxOf, partOf } from './colliders';
 import {
   bolt,
   driveMotor,
@@ -22,7 +22,7 @@ import {
   holes,
   shaft,
 } from './kit';
-import type { Draw } from './types';
+import { draws, type Draw } from './types';
 
 const HALF = EXTRUSION / 2;
 const SMALL_GEAR = 45;
@@ -47,9 +47,18 @@ const LINK_END = 0.0062;
 
 /** The parts that both robots share. */
 export const drawLift = (robot: RobotDefinition, team: Team): Record<string, Draw> => ({
-  frame: () => frame(robot, team),
-  'lift-lower': () => bars(robot, 'lift-lower'),
-  'lift-upper': () => bars(robot, 'lift-upper'),
+  frame: draws(() => frame(robot, team), {
+    painted: true,
+    // All that `frame` reads from a robot.
+    key: JSON.stringify(['lift frame', partOf(robot, 'frame').colliders, robot.wheels]),
+  }),
+  ...Object.fromEntries(
+    (['lift-lower', 'lift-upper'] as const).map((id) => {
+      // All that `bars` reads from a robot.
+      const key = JSON.stringify([id, boxOf(robot, id, 0), chassisOf(robot).tower]);
+      return [id, draws(() => bars(robot, id), { key })];
+    }),
+  ),
 });
 
 function frame(robot: RobotDefinition, team: Team): BufferGeometry {

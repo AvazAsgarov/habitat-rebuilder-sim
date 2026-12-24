@@ -6,7 +6,7 @@ import type { Material } from '../../spec/materials';
 import { ALUMINIUM, BLACK_PART, CHARCOAL, PAD, TEAM_COLOR } from '../shade/palette';
 import { Sculpt, type Finish } from '../shade/sculpt';
 import { drawWheels } from './chassis';
-import type { RobotBuilder } from './types';
+import { draws, type RobotBuilder } from './types';
 
 const FINISH: Partial<Record<Material, Finish>> = {
   aluminium: ALUMINIUM,
@@ -34,7 +34,10 @@ function plain(part: Part, team: Team | null): BufferGeometry {
 
 export const buildPlain: RobotBuilder = (robot, team) => ({
   parts: Object.fromEntries(
-    robot.parts.map((part, index) => [part.id, () => plain(part, index === 0 ? team : null)]),
+    robot.parts.map((part, index) => [
+      part.id,
+      draws(() => plain(part, index === 0 ? team : null), { painted: index === 0 }),
+    ]),
   ),
-  wheels: drawWheels(robot),
+  wheels: drawWheels(robot, team),
 });

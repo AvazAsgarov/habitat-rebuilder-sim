@@ -50,6 +50,7 @@ A fourth cause was real and not the engine's: one stiff finger cannot hold two b
 | A foam piece counts as 0.25 kg where a robot's frame or wheels touch it, and wherever a robot presses it against the floor | A robot thousands of times heavier would otherwise push it through the mat | Driving over a block lifts the robot, as it should. A piece at the claw keeps its real mass, and so does everything between two robots |
 | Loose foam brakes a robot too much, because of the row above | Giving only pressed pieces the changed mass was tried: pieces then sank into the mat or shot away | At a fifth of full power one standing cone in front of the frame takes 10 % of the speed. Twelve cones in a block can stop a robot. Real cones would hardly be felt |
 | An omni wheel is two bodies: a tread that only meets the floor and slides along its axle, and a hub that meets pieces and walls | The engine knows friction in all directions only | The tread is put back on its axle after every step. Its rollers drag with 4 % of the weight (estimate) |
+| Each wheel has a guard of almost the same size that belongs to the frame. Only walls, containers and other robots touch it | Wheels weigh a fiftieth of the robot. A wall that stops only the wheel cannot stop the robot within one step | Before, a tail that swung against a wall went up to 25 mm into it, and a wheel could hook onto the wall of a container. Now it is 3 mm at most |
 | A turning robot and what it holds are shifted along their curved path | The engine moves everything straight ahead for one step | Without it a held cone creeps out of the claw after a few turns |
 | Lying pieces roll with a resistance of 20 rad/s2 | The engine has no rolling resistance | A fallen cone stops instead of rolling around for the whole match |
 | Walls, mat and containers are thicker on the side nobody sees | A fast piece could jump through a thin wall within one step | None that a player can see |
@@ -60,6 +61,9 @@ A fourth cause was real and not the engine's: one stiff finger cannot hold two b
 | The two wheels of a side are not linked by their chain. Each gets half of what the motor can give | Linking them was tried: modelled students got over the bumper just as often, 68 times in 96 tries instead of 69 | A wheel in the air wastes its half. On a real robot the chain gives it to the wheel on the ground |
 | Foam does not dent | Too costly to simulate | The claw's force is limited instead |
 | No other air drag | Small at these speeds | Falling and thrown pieces behave slightly too lively |
+| A contact that would push a piece through the thing it touches is left out for one step | About once in 100,000 contacts the engine takes the opposite direction. Of 2160 cones that fell over, 4 went through the mat | None that a player can see. Now it is 0 of 9360 |
+| A piece that gets out of the field is put back at the nearest free place. A fallen cone stays fallen | Nobody can fetch it during a match | Rare. The simulator counts how often it happens |
+| No fuse, no weak battery, no drag in chain and axles | Their values are not known for this kit | A real robot is a little slower, and long pushing can blow its fuse |
 
 ## Measured in the finished simulator
 
@@ -68,6 +72,7 @@ A fourth cause was real and not the engine's: one stiff finger cannot hold two b
 | Trees with the exact pieces (2.0 g block, 4.2 g cone with a rounded tip) | 10 of 10 stand for 10 s |
 | Bumper, both directions, full and half speed, empty and with the full load, all robots | always crosses; the frame stays at least 9 mm clear, and nothing falls out |
 | Two to four minutes of random full-power driving among 36 pieces with each robot | nothing leaves the field, nothing sinks into the mat |
+| 24 more games like that, 40 s each | nothing leaves the field. In one of them Roller Tube pressed a piece 4 mm into the mat for 0.3 s |
 | Slip of a held piece in ten seconds of spinning at full power | about 2 mm at most, block or cone, all robots |
 | Full load through three fast turns, 20 trips with different directions and small errors in aiming | Tree Lifter and Roller Tube keep it in 20 of 20 |
 | Second tree next to a finished one, aimed up to 10 mm off | Roller Tube: 14 of 14 stand, and nothing touches a wall |

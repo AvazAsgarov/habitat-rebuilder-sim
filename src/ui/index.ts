@@ -4,6 +4,7 @@ import type { ModeDefinition, SessionStatus } from '../modes/types';
 import type { Settings } from '../progress/types';
 import type { ViewStats } from '../render/types';
 import type { RobotDefinition } from '../robots/types';
+import { createSpeedLine } from './parts/speed-line';
 import { createHome } from './screens/home';
 import { createMatch } from './screens/match';
 import { createError, createLoading } from './screens/notice';
@@ -29,7 +30,8 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     error: error.element,
   };
   for (const screen of Object.values(screens)) screen.hidden = true;
-  root.replaceChildren(...Object.values(screens));
+  const speedLine = createSpeedLine();
+  root.replaceChildren(...Object.values(screens), speedLine.element);
 
   let current: ScreenName | null = null;
   let mode: ModeDefinition | null = null;
@@ -58,6 +60,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
   });
 
   return {
+    showSpeedHelp: speedLine.show,
     showHome(settings, results) {
       home.show(settings, results);
       if (current === 'home') return;
@@ -73,16 +76,19 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       match.start(mode, robotOf(settings), settings);
       show('match');
     },
-    updateMatch(nextStatus, nextStats) {
+    updateMatch(nextStatus, nextStats, isSlow) {
       status = nextStatus;
       stats = nextStats;
-      match.update(nextStatus);
+      match.update(nextStatus, isSlow, nextStats.isFree);
     },
     updateSettings(settings) {
       match.setSettings(settings);
     },
     addEvents(events) {
       match.addEvents(events);
+    },
+    addMoments(moments) {
+      match.addMoments(moments);
     },
     showPause(settings) {
       if (current === 'pause') return;
@@ -96,13 +102,12 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       show('match');
       match.resume();
     },
-    showResult(matchResult, best, saved) {
-      result.show(matchResult, best, saved);
+    showResult(matchResult, about) {
+      result.show(matchResult, about);
       show('result');
       result.focus();
     },
-    showError(message) {
-      error.show(message);
+    showError() {
       show('error');
       error.focus();
     },

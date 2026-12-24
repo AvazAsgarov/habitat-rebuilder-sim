@@ -1,0 +1,151 @@
+/** The worker with real matches, but without a page: every message goes in and out by hand. */
+import { beforeAll, beforeEach, expect, test, vi } from 'vitest';
+import type { SessionOptions } from '../modes/types';
+import type { FromWorker, ToWorker } from './protocol';
+
+// In Node the physics finds its own file.
+vi.mock('jolt-physics/jolt-physics.wasm.wasm?url', () => ({ default: undefined }));
+
+const page = {
+  answers: [] as FromWorker[],
+  postMessage: (message: FromWorker): void => void page.answers.push(message),
+  onmessage: (_event: { data: ToWorker }): void => {},
+};
+let clock = 0;
+/** What the clock gains whenever somebody looks at it: a computer that is busy. */
+let busy = 0;
+
+const send = (data: ToWorker): void => page.onmessage({ data });
+const taken = (): FromWorker[] => page.answers.splice(0);
+const types = (): string[] => taken().map(({ type }) => type);
+
+/** One picture later the page asks again. */
+function ask(ms = 1000 / 60): FromWorker {
+  clock += ms;
+  send({ type: 'input', held: [], pressed: [] });
+  const answers = taken();
+  expect(answers).toHaveLength(1);
+  return answers[0]!;
+}
+function update(ms?: number) {
+  const answer = ask(ms);
+  if (answer.type !== 'update') throw new Error(`The answer was ${answer.type}`);
+  return answer;
+}
+const loaded = (): Promise<void> =>
+  vi.waitFor(() => expect(page.answers.length).toBeGreaterThan(0), { timeout: 20_000 });
+/** Long enough for a start that should not say anything any more. */
+const later = (): Promise<unknown> => new Promise((resolve) => setTimeout(resolve, 300));
+
+const options = (change: Partial<SessionOptions> = {}): SessionOptions => ({
+  modeId: 'free-practice',
+  robotId: 'class-bot-plus',
+  level: 'easy',
+  treeValue: 140,
+  team: 'blue',
+  seed: 1,
+  ...change,
+});
+async function start(change?: Partial<SessionOptions>): Promise<void> {
+  send({ type: 'start', options: options(change) });
+  await loaded();
+  expect(types()).toEqual(['ready']);
+}
+
+beforeAll(async () => {
+  vi.stubGlobal('self', page);
+  vi.spyOn(performance, 'now').mockImplementation(() => (clock += busy));
+  await import('./worker');
+});
+beforeEach(() => {
+  busy = 0;
+  send({ type: 'pause', paused: false });
+  send({ type: 'stop' });
+  taken();
+});
+
+test('without a match every input is answered with idle', async () => {
+  expect(ask().type).toBe('idle');
+  await start();
+  expect(ask().type).toBe('update');
+  send({ type: 'stop' });
+  expect(ask().type).toBe('idle');
+});
+
+test('the match runs as fast as the clock, and a pause does not count', async () => {
+  await start();
+  for (let picture = 0; picture <= 60; picture++) update();
+  send({ type: 'pause', paused: true });
+  expect(ask(5000).type).toBe('idle');
+  send({ type: 'pause', paused: false });
+  const { update: after, isBehind, isSlow } = update(5000);
+  expect(after.status.elapsed).toBeCloseTo(1, 1);
+  expect([isBehind, isSlow]).toEqual([false, false]);
+});
+
+test('of two quick starts only the last one is played', async () => {
+  send({ type: 'start', options: options({ seed: 1 }) });
+  send({ type: 'start', options: options({ seed: 2 }) });
+  await loaded();
+  await later();
+  expect(taken()).toMatchObject([{ type: 'ready', options: { seed: 2 } }]);
+});
+
+test('a start that is cancelled says nothing', async () => {
+  send({ type: 'start', options: options() });
+  send({ type: 'stop' });
+  await later();
+  expect(taken()).toEqual([]);
+  expect(ask().type).toBe('idle');
+});
+
+test('a start that fails is reported, and the next one works', async () => {
+  send({ type: 'start', options: options({ robotId: 'gone' }) });
+  await loaded();
+  expect(taken()).toMatchObject([{ type: 'error', message: expect.stringContaining('gone') }]);
+  expect(ask().type).toBe('idle');
+  await start();
+});
+
+test('a start that fails late does not stop the one after it', async () => {
+  send({ type: 'start', options: options({ robotId: 'gone' }) });
+  send({ type: 'start', options: options({ seed: 7 }) });
+  await loaded();
+  await later();
+  expect(taken()).toMatchObject([{ type: 'ready', options: { seed: 7 } }]);
+  expect(ask().type).toBe('update');
+});
+
+test('a pause while the match is loading holds', async () => {
+  send({ type: 'start', options: options() });
+  send({ type: 'pause', paused: true });
+  await loaded();
+  expect(types()).toEqual(['ready']);
+  expect(ask().type).toBe('idle');
+  send({ type: 'pause', paused: false });
+  expect(ask().type).toBe('update');
+});
+
+test('a match that is ended gives its result once', async () => {
+  await start({
+    modeId: 'bot-match',
+    opponent: { robotId: 'class-bot-plus', skill: 'rookie' },
+  });
+  for (let picture = 0; picture < 4 * 60; picture++) update();
+  send({ type: 'finish' });
+  const results = [];
+  for (let picture = 0; picture < 4 * 60 && results.length === 0; picture++) {
+    const { result } = update().update;
+    if (result) results.push(result);
+  }
+  expect(results).toMatchObject([{ modeId: 'bot-match', opponent: { skill: 'rookie' } }]);
+  expect(ask().type).toBe('idle');
+});
+
+test('a computer that is too slow says so, and asks for the next input at once', async () => {
+  await start();
+  // One look before the steps and one after them: every step costs at least ten milliseconds.
+  busy = 40;
+  const answers = Array.from({ length: 60 }, () => update());
+  expect(answers.at(-1)).toMatchObject({ isBehind: true, isSlow: true });
+});

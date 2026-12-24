@@ -97,12 +97,15 @@ export class ContactWatcher {
     for (const pair of this.pairs()) for (const body of pair) body.isTouched = true;
   }
 
-  /** The touching bodies, each pair once. */
+  /**
+   * The touching bodies, each pair once. The engine reports them in another order after a restore, so
+   * they are sorted.
+   */
   pairs(): (readonly [SimBody, SimBody])[] {
-    return this.bodiesOf(this.touching);
+    return this.bodiesOf([...this.touching].sort((one, other) => one - other));
   }
 
-  private bodiesOf(pairs: ReadonlySet<number>): (readonly [SimBody, SimBody])[] {
+  private bodiesOf(pairs: Iterable<number>): (readonly [SimBody, SimBody])[] {
     const { bodies } = this.engine;
     return Array.from(pairs, (pair) => [
       bodies[Math.floor(pair / PAIR_BASE)]!,
@@ -137,7 +140,9 @@ export class ContactWatcher {
     settings: Jolt.ContactSettings,
   ): void {
     const pair = Math.min(a.index, b.index) * PAIR_BASE + Math.max(a.index, b.index);
-    if (isInsideOut(a, b, manifold)) {
+    const passes =
+      passesGuard(a, manifold.mSubShapeID1, b) || passesGuard(b, manifold.mSubShapeID2, a);
+    if (passes || isInsideOut(a, b, manifold)) {
       settings.mIsSensor = true;
       return;
     }
@@ -221,6 +226,10 @@ function touches(manifold: Jolt.ContactManifold): boolean {
   }
   return false;
 }
+
+/** The guard of a wheel is there for walls and other robots. The wheel itself meets the rest. */
+const passesGuard = (body: SimBody, subShape: Jolt.SubShapeID, { layer }: SimBody): boolean =>
+  (layer === LAYER.ground || layer === LAYER.piece) && body.isGuard(subShape.GetValue());
 
 /**
  * About once in 100,000 contacts the engine takes the opposite direction and would push a cone out

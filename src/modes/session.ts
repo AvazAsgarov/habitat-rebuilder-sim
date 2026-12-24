@@ -1,13 +1,14 @@
-import { ArmDriver } from '../control';
-import type { Action, PlayerInput } from '../control/types';
+import type { Pace, PlayerInput } from '../control/types';
 import { Recorder } from '../replay';
-import { getRobot } from '../robots';
-import { Referee } from '../rules';
-import type { RuleEvent, TeamScore } from '../rules/types';
 import { length } from '../shared/math';
-import type { RobotCommand, RobotState, World, WorldSetup, WorldState } from '../sim/types';
+import type { RobotCommand, World, WorldSetup, WorldState } from '../sim/types';
 import type { Team } from '../spec/field';
+import { Player, takeSeats, type BotFactory } from './drivers';
+import type { Bot } from '../control/bot/types';
 import { getMode } from './list';
+import { RestWatcher } from './rest';
+import { makeResult } from './result';
+import { Scoreboard } from './scoreboard';
 import type {
   MatchResult,
   ModeDefinition,
@@ -18,66 +19,70 @@ import type {
 } from './types';
 
 export type WorldFactory = (setup: WorldSetup) => Promise<World>;
-type Scores = Partial<Record<Team, TeamScore>>;
 
 const COUNTDOWN_SECONDS = 3;
-/** After the end the pieces get this long to come to rest. */
+/** After the end, everything gets this long to come to rest. */
 const SETTLE_SECONDS = 3;
-/** A piece slower than this lies still, in m/s. */
-const STILL = 0.01;
-const SCORE_SECONDS = 0.2;
+/** The moment for a last look at what still lies loose. */
+const LAST_SECONDS = 30;
 
 /** One match from the countdown to the result. It counts time in physics steps, never in clock time. */
 export class Session {
   /** Positions, events and saved states so far. */
   readonly recording: Recorder;
-  private readonly referee: Referee;
+  private readonly board: Scoreboard;
+  private readonly rest: RestWatcher;
   private phase: SessionPhase;
   /** Steps spent in the present phase. */
   private steps = 0;
   /** Steps played before the end. */
   private played = 0;
   private state: WorldState;
-  private held: ReadonlySet<Action> = new Set();
-  private pressed = new Set<Action>();
-  private readonly log: RuleEvent[] = [];
-  /** Events and result that the next update hands over. */
-  private news: RuleEvent[] = [];
   private result: MatchResult | null = null;
-  private scores: Scores = {};
-  private scoredAt = 0;
 
-  /** Fails when the mode or the robot does not exist or the physics cannot start. */
-  static async create(options: SessionOptions, makeWorld: WorldFactory): Promise<Session> {
+  /** Fails when the mode or a robot does not exist or the physics cannot start. */
+  static async create(
+    options: SessionOptions,
+    makeWorld: WorldFactory,
+    makeBot?: BotFactory,
+  ): Promise<Session> {
     const mode = getMode(options.modeId);
-    const driver = new ArmDriver(getRobot(options.robotId), options.level, options.pace);
-    const world = await makeWorld(mode.createSetup(options));
-    return new Session(options, mode, driver, world);
+    const chosen = mode.opponent ? options : { ...options, opponent: undefined };
+    const player = new Player(chosen.team, chosen);
+    const seats = takeSeats(chosen, player, makeBot);
+    const world = await makeWorld(mode.createSetup(chosen));
+    return new Session(chosen, mode, player, seats, world);
   }
 
   private constructor(
     private readonly options: SessionOptions,
     private readonly mode: ModeDefinition,
-    private readonly driver: ArmDriver,
+    private readonly player: Player,
+    private readonly seats: ReadonlyMap<Team, Bot>,
     private readonly world: World,
   ) {
-    this.referee = new Referee({ treeValue: options.treeValue });
     this.recording = new Recorder(world);
     // Without a clock there is nothing to count down to.
     this.phase = mode.seconds === null ? 'running' : 'countdown';
     this.state = world.observe();
+    this.board = new Scoreboard(this.state, options.treeValue);
+    this.rest = new RestWatcher(this.state, world.rate);
     this.recording.record(this.state, []);
-    this.countScores();
   }
 
   /** Can be called more often than `step`: no key press gets lost. */
-  setInput({ held, pressed }: PlayerInput): void {
-    this.held = held;
-    for (const action of pressed) this.pressed.add(action);
+  setInput(input: PlayerInput): void {
+    this.player.setInput(input);
   }
 
+  /** The player may change the speed of the robot in the middle of a match. */
+  setPace(pace: Pace): void {
+    this.player.setPace(pace);
+  }
+
+  /** The player asks the team to lift the robot free. */
   rescue(): void {
-    if (this.phase === 'running') this.world.rescue(this.options.team);
+    this.player.rescue();
   }
 
   /** Ends the match now and counts the score. */
@@ -92,22 +97,13 @@ export class Session {
     else if (this.phase === 'running') this.play();
     else if (this.phase === 'settling') this.settle();
     // A key pressed before the start or after the end does nothing later.
-    this.pressed.clear();
+    this.player.forgetPresses();
   }
 
   update(): SessionUpdate {
-    const age = this.state.tick - this.scoredAt;
-    if (this.news.length > 0 || age >= this.stepsIn(SCORE_SECONDS)) this.countScores();
-    const update: SessionUpdate = {
-      status: this.status(),
-      scene: this.world.frame(),
-      events: this.news,
-      moments: [],
-      result: this.result,
-    };
-    this.news = [];
+    const { result } = this;
     this.result = null;
-    return update;
+    return { status: this.status(), scene: this.world.frame(), ...this.board.takeNews(), result };
   }
 
   dispose(): void {
@@ -121,40 +117,57 @@ export class Session {
   }
 
   private play(): void {
-    const input: PlayerInput = { held: this.held, pressed: this.pressed };
-    const command = this.driver.update(input, this.robot, 1 / this.world.rate);
-    this.advance({ [this.options.team]: command });
+    this.advance(this.askDrivers());
     this.played += 1;
-
-    const events = this.referee.update(this.state);
-    this.log.push(...events);
-    this.news.push(...events);
-    this.recording.record(this.state, events);
+    this.recording.record(this.state, this.board.watch(this.state));
 
     const { seconds } = this.mode;
-    if (seconds !== null && this.played >= this.stepsIn(seconds)) this.enter('settling');
+    if (seconds === null) return;
+    if (this.played === this.stepsIn(seconds - LAST_SECONDS)) this.announceLastSeconds();
+    if (this.played >= this.stepsIn(seconds)) this.enter('settling');
   }
 
-  /** The robots are off and penalties for play have stopped; the pieces may still fall. */
+  /**
+   * The robots are off and penalties for play have stopped, but robots still roll and pieces still
+   * fall. All of them have to rest: otherwise a piece that rolls far away would decide whether a
+   * robot gets as far as a tree.
+   */
   private settle(): void {
     this.advance({});
     this.recording.record(this.state, []);
-    const still = this.state.pieces.every((piece) => piece.speed < STILL);
-    if (!still && this.steps < this.stepsIn(SETTLE_SECONDS)) return;
+    const over = this.rest.isReached || this.steps >= this.stepsIn(SETTLE_SECONDS);
+    this.board.settle(this.state, this.elapsed, over);
+    if (!over) return;
     this.enter('finished');
-    this.countScores();
-    this.result = this.createResult();
+    this.result = makeResult(this.options, this.elapsed, this.board);
+  }
+
+  private askDrivers(): Partial<Record<Team, RobotCommand>> {
+    const commands: Partial<Record<Team, RobotCommand>> = {};
+    for (const [team, driver] of this.seats) {
+      const { command, rescue } = driver.update(this.state, 1 / this.world.rate);
+      commands[team] = command;
+      if (rescue) this.world.rescue(team);
+    }
+    return commands;
   }
 
   private advance(commands: Partial<Record<Team, RobotCommand>>): void {
     this.world.step(commands);
     this.state = this.world.observe();
+    this.rest.update(this.state);
   }
 
   private enter(phase: SessionPhase): void {
     this.phase = phase;
     this.steps = 0;
     if (phase === 'settling') this.world.switchOff();
+  }
+
+  private announceLastSeconds(): void {
+    const { team } = this.options;
+    const time = this.elapsed;
+    this.board.announce({ kind: 'last-seconds', team, points: 0, rule: null, at: null, time });
   }
 
   private stepsIn(seconds: number): number {
@@ -165,56 +178,27 @@ export class Session {
     return this.played / this.world.rate;
   }
 
-  private get robot(): RobotState {
-    return this.state.robots.find((robot) => robot.team === this.options.team)!;
-  }
-
-  private countScores(): void {
-    const scores: Scores = {};
-    for (const { team } of this.world.setup.robots) {
-      scores[team] = this.referee.score(this.state, team);
-    }
-    this.scores = scores;
-    this.scoredAt = this.state.tick;
-  }
-
   private status(): SessionStatus {
     const { seconds } = this.mode;
-    const { team, velocity, current, toolPoint, gripClosed, rescueIn } = this.robot;
+    const { phase, board, state } = this;
+    const robot = state.robots.find((candidate) => candidate.team === this.options.team)!;
+    const { team, velocity, current, toolPoint, gripClosed, rescueIn } = robot;
     return {
-      phase: this.phase,
-      countdown: this.phase === 'countdown' ? COUNTDOWN_SECONDS - this.steps / this.world.rate : 0,
+      phase,
+      countdown: phase === 'countdown' ? COUNTDOWN_SECONDS - this.steps / this.world.rate : 0,
       elapsed: this.elapsed,
       remaining: seconds === null ? null : seconds - this.elapsed,
-      scores: this.scores,
+      scores: board.scores,
       robot: {
         team,
         speed: length(velocity),
         current,
         toolPoint,
         gripClosed,
-        carrying: this.referee.heldPieces(this.state, team).size,
+        carrying: board.held(state, team),
         rescueIn,
-        loose: this.referee.loosePieces(this.state, team).length,
+        loose: board.loose(state, team),
       },
-    };
-  }
-
-  private createResult(): MatchResult {
-    const { modeId, robotId, level, team, seed, treeValue } = this.options;
-    const score = this.scores[team]!;
-    // The pieces were judged a moment after the end, but they count for the end.
-    const items = score.items.map((item) => ({ ...item, time: this.elapsed }));
-    return {
-      modeId,
-      robotId,
-      level,
-      team,
-      seed,
-      treeValue,
-      seconds: this.elapsed,
-      score: { ...score, items },
-      log: this.log,
     };
   }
 }

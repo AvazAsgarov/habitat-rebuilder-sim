@@ -7,13 +7,19 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 **New**
 
 - Robot speed: calm, normal or full. Easy starts with calm, Medium and Hard with normal. [What the three do](design/physics-notes.md#how-the-robot-follows-the-keys).
+- A button for the full screen, in the menu and in the pause menu.
+- One line of help when the game runs slowly or without the graphics card. It never shows in the last 30 seconds.
 
 **Changed**
 
 - The robot gets over the bumper in slow mode and with short taps. Before, it stood still in front of it.
 - At calm and normal speed a short tap is a small step, and a turn stops when you let go of the key.
+- The home screen shows the robot large. Drag to turn it, scroll to zoom. The arrows on the plate and the arrow keys change the robot.
+- Start is one key away: press `Enter`. Robot, Compare, Keys, Results and Settings open beside the picture.
+- Fewer and shorter texts. The page of a robot shows numbers and bars in place of strengths and weaknesses.
+- Everything that starts a match fits on a small notebook screen without scrolling.
 
-## 0.2.0 Choose your robot, not released yet
+## 0.2.0 Choose your robot, 2026-12-24
 
 Three robots instead of one, and numbers to compare them.
 
@@ -23,13 +29,16 @@ Three robots instead of one, and numbers to compare them.
 - Roller Tube: the same lift with an upright tube. It comes down over a cone and two blocks, two rollers pull them in, and it sets them down as a tree.
 - A screen to choose the robot: it turns in the light, and the numbers of all three stand side by side.
 - Measured results for every robot: points and trees in a match, seconds, trips and keys for one tree, and how exactly you have to aim. An automatic driver plays the matches, once without mistakes and once like a learner.
-- A best score for each robot in every mode, and every saved result says which robot it was.
+- A best score for each robot, mode and level of help. Every saved result says which robot it was.
+- A ring on the floor shows from every height where the hand will come down. Steps for a whole tree, with the keys of the chosen robot, stand on the page Robots.
 
 **Changed**
 
 - The key help shows what each key does on the chosen robot, and leaves out keys that do nothing.
 - On the Hard level every robot is moved by hand, joint by joint, down to the rollers of Roller Tube.
-- A piece caught between two parts of a robot no longer pushes that robot across the field.
+- A piece caught between two parts of a robot no longer pushes that robot across the field, and a cone no longer sinks through the mat.
+- The referee is fairer. Pieces that ride on the robot count as carried, one mistake is charged once, and a tree that stands by itself keeps its points when a robot brushes it at the end.
+- The referee is ready for a second robot: whoever drives into the other one pays, and a robot that is pushed over the border gets two seconds to drive back.
 
 **For contributors**
 

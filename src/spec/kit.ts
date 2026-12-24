@@ -49,7 +49,5 @@ export const WHEEL = {
   grip: { width: 0.025, mass: 0.088 },
   omni: { width: 0.015, mass: 0.0655 },
 } as const;
-/** The battery's fuse. */
-export const FUSE_CURRENT = 20;
 /** Largest starting size, a cube. */
 export const START_CUBE = 20 * 0.0254;

@@ -39,11 +39,11 @@ const speeds = (keys: HandControl | undefined, speed: number): Record<string, nu
 
 /** Drives any robot from the keys that its definition gives to its joints. */
 export class ArmDriver implements Driver {
-  private readonly pacing: Pacing;
+  private pacing!: Pacing;
   private readonly driveKeeper: SpeedKeeper;
   private readonly turnKeeper: SpeedKeeper;
-  private readonly forward: Ramp;
-  private readonly turn: Ramp;
+  private forward!: Ramp;
+  private turn!: Ramp;
   private readonly armSpeed = new Ramp();
   private readonly toolSpeed = new Ramp();
   private grip = false;
@@ -55,8 +55,6 @@ export class ArmDriver implements Driver {
     private readonly level: AssistLevel,
     pace: Pace = 'full',
   ) {
-    this.pacing = PACINGS[pace];
-    const { drive, turn, driveStart, turnStart, driveStop, turnStop } = this.pacing;
     const topSpeed = robot.driveMotor.freeSpeed * robot.wheels[0]!.radius;
     const halfTrack = Math.abs(robot.wheels[0]!.at[2]);
     this.driveKeeper = new SpeedKeeper({ topSpeed, friction: 0, gain: 10 });
@@ -66,6 +64,12 @@ export class ArmDriver implements Driver {
       friction: TURN_FRICTION,
       gain: 5,
     });
+    this.setPace(pace);
+  }
+
+  setPace(pace: Pace): void {
+    this.pacing = PACINGS[pace];
+    const { drive, turn, driveStart, turnStart, driveStop, turnStop } = this.pacing;
     this.forward = new Ramp(drive, driveStart, driveStop);
     this.turn = new Ramp(turn, turnStart, turnStop);
   }

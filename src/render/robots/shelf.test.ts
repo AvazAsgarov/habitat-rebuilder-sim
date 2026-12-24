@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto';
 import type { BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
+import { robotBuilder } from './index';
 import { RobotShelf, type DrawnRobot } from './shelf';
 import { ROBOTS } from '../../robots/index';
 
@@ -47,6 +49,95 @@ describe('robot shelf', () => {
       expect(light(shelf.get(id, 'blue')), id).toBeCloseTo(finished(id), 3);
     }
   });
+
+  it('prepares the robots of the other team as well, so that a match starts at once', () => {
+    const shelf = new RobotShelf();
+    shelf.get(first.id, 'blue');
+    while (!shelf.work(50, 'blue'));
+    const before = performance.now();
+    for (const { id } of ROBOTS) shelf.finish(id, 'red');
+    // Drawing them would take many times longer.
+    expect(performance.now() - before).toBeLessThan(20);
+    for (const { id } of ROBOTS) {
+      expect(light(shelf.get(id, 'red')), id).toBeCloseTo(light(shelf.get(id, 'blue')), 3);
+    }
+  });
+
+  it('keeps one shape for everything that looks the same', () => {
+    const shelf = new RobotShelf();
+    const [blue, red] = [shelf.get('tree-lifter', 'blue'), shelf.get('tree-lifter', 'red')];
+    const other = shelf.get('roller-tube', 'blue');
+    expect(red.parts.claw).toBe(blue.parts.claw);
+    expect(other.parts['lift-lower']).toBe(blue.parts['lift-lower']);
+    expect(other.wheels['wheel-rear-left']).toBe(blue.wheels['wheel-rear-left']);
+    expect(red.parts.frame).not.toBe(blue.parts.frame);
+    expect(red.wheels['wheel-rear-left']).not.toBe(blue.wheels['wheel-rear-left']);
+  });
+
+  it('gives a robot the same shade as if it had been drawn alone', () => {
+    const together = new RobotShelf();
+    // Both colours are drawn before the first one has its shade, as in a match of two equal robots.
+    for (const { id } of ROBOTS) {
+      together.get(id, 'blue');
+      together.get(id, 'red');
+    }
+    while (!together.work(0, 'red'));
+    for (const { id } of ROBOTS) {
+      const alone = new RobotShelf();
+      alone.finish(id, 'red');
+      const [one, two] = [together, alone].map((shelf) => shelf.get(id, 'red'));
+      for (const group of ['parts', 'wheels'] as const) {
+        for (const [part, shape] of Object.entries(one![group])) {
+          const [a, b] = [shape, two![group][part]!].map((s) => s.getAttribute('surface').array);
+          expect(
+            a!.every((value, i) => value === b![i]),
+            `${id} ${part}`,
+          ).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('draws nothing twice, on whichever robot and side it is', () => {
+    const content = (shape: BufferGeometry): string => {
+      const hash = createHash('sha1');
+      for (const name of ['position', 'color', 'surface']) {
+        hash.update(shape.getAttribute(name).array as Float32Array);
+      }
+      return hash.digest('hex');
+    };
+    const drawn = new Map<string, string>();
+    const keys = new Map<string, string>();
+    for (const robot of ROBOTS) {
+      const look = robotBuilder(robot.id)(robot, 'blue');
+      for (const [id, draw] of Object.entries({ ...look.parts, ...look.wheels })) {
+        const key = draw.key ?? `${robot.id} ${id}`;
+        const shape = content(draw());
+        expect(drawn.get(key) ?? shape, `${robot.id} ${id} is what its key says`).toBe(shape);
+        expect(keys.get(shape) ?? key, `${robot.id} ${id} is drawn twice`).toBe(key);
+        drawn.set(key, shape);
+        keys.set(shape, key);
+      }
+    }
+  });
+
+  it.each(ROBOTS.map((robot) => [robot.id, robot] as const))(
+    'shares only what is really equal: %s',
+    (id, robot) => {
+      const values = (shape: BufferGeometry, name: string): string =>
+        Array.from(shape.getAttribute(name).array).join();
+      const [blue, red] = (['blue', 'red'] as const).map((team) => robotBuilder(id)(robot, team));
+      for (const group of ['parts', 'wheels'] as const) {
+        for (const [part, draw] of Object.entries(blue![group])) {
+          const [one, two] = [draw(), red![group][part]!()];
+          // The shade depends on the shape, so both colours can use the same one.
+          expect(values(one, 'surface') === values(two, 'surface'), part).toBe(true);
+          const paint = values(one, 'color') === values(two, 'color');
+          expect(paint, `${part} has the same colours`).toBe(!draw.painted);
+        }
+      }
+    },
+  );
 
   it('frees every shape at the end', () => {
     const shelf = new RobotShelf();

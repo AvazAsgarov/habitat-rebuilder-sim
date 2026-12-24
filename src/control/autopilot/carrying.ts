@@ -127,7 +127,7 @@ export function* keepLoad(player: Player, load: readonly number[]): Keys<readonl
 }
 
 /** Where it really aims: beside the target, by up to the mistake that it is allowed to make. */
-function aimAt({ random, options }: Player, [x, z]: Vec2): Vec2 {
+export function aimAt({ random, options }: Player, [x, z]: Vec2): Vec2 {
   const miss = options.aim * Math.sqrt(random());
   const angle = 2 * Math.PI * random();
   return [x + miss * Math.cos(angle), z + miss * Math.sin(angle)];

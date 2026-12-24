@@ -147,9 +147,8 @@ export interface TreeStep {
 export interface RobotDefinition {
   readonly id: string;
   readonly name: string;
+  /** What the driver sees at the front, in one short sentence. */
   readonly summary: string;
-  readonly strengths: readonly string[];
-  readonly weaknesses: readonly string[];
   readonly motors: number;
   readonly servos: number;
   /** Pieces it can carry in one trip. */

@@ -1,5 +1,5 @@
 import type { CameraMode, PieceLook, Quality } from '../progress/types';
-import type { SessionStatus } from '../modes/types';
+import type { Moment, SessionStatus } from '../modes/types';
 import type { SceneFrame, WorldSetup } from '../sim/types';
 import type { Team } from '../spec/field';
 
@@ -17,6 +17,8 @@ export interface ViewStats {
   readonly quality: Exclude<Quality, 'auto'>;
   readonly drawCalls: number;
   readonly triangles: number;
+  /** The player looks around by hand instead of through the chosen camera. */
+  readonly isFree: boolean;
 }
 
 /** What the menu hides of the picture, as shares of its width and height. */
@@ -41,12 +43,31 @@ export interface GameView {
   /** Latest positions. Drawing blends between the last two, so call it once per new frame. */
   push(scene: SceneFrame, status: SessionStatus, atMs: number): void;
   /**
+   * Shows points and penalties at the place where they happened. Give it the moments of every update
+   * during a match. Moments without a place, such as a new leader, belong to the screens.
+   */
+  celebrate(moments: readonly Moment[]): void;
+  /**
+   * Stops and continues the points and leaves on the field. Call it when a match is paused and when
+   * it goes on. After `load` nothing is paused.
+   */
+  pause(paused: boolean): void;
+  /**
    * The scene behind the menu. The robot turns slowly and shows what it can do. Call it again for
    * another robot, which takes no time once the menu has been open for a few seconds, or for
    * another size of the menu.
    */
   showIdle(robotId: string, options?: IdleOptions): void;
   setOptions(options: ViewOptions): void;
+  /**
+   * The player drags the picture by this many pixels. In the menu that turns the robot; in a match
+   * it walks round the robot, away from the chosen camera, until `letGo` or another camera.
+   */
+  turn(right: number, down: number): void;
+  /** Nearer (a factor below 1) or back: to this point of the picture in the menu, else to the robot. */
+  zoom(factor: number, x: number, y: number): void;
+  /** Back to the usual look in the menu, or to the chosen camera: true if the match had left it. */
+  letGo(): boolean;
   /** Draws one picture; call it from requestAnimationFrame. */
   render(nowMs: number): void;
   resize(width: number, height: number): void;
