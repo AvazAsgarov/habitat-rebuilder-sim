@@ -105,6 +105,6 @@ export interface DrillOutcome {
 export function starsFor(drill: DrillDefinition, driven: Driven, value: number | null): Stars {
   if (value === null) return 0;
   const sign = drill.measure.better === 'higher' ? 1 : -1;
-  const reached = drill.targets(driven).filter((target) => sign * (value - target) >= 0);
+  const reached = drill.targets(driven).filter((target) => sign * value >= sign * target);
   return reached.length as Stars;
 }
