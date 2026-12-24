@@ -13,6 +13,7 @@ import { ROBOTS } from '../../../src/robots';
 import { MEASURED } from '../../../src/robots/measured';
 import { MODES } from '../../../src/modes';
 import { add, dot, length, scale, sub, type Vec3 } from '../../../src/shared/math';
+import { MATCH_SECONDS } from '../../../src/spec/rules';
 import type { SceneFrame } from '../../../src/sim/types';
 import { createGameUi } from '../../../src/ui';
 import type { UiActions } from '../../../src/ui/types';
@@ -178,6 +179,18 @@ async function rehearse(game: Game): Promise<Rehearsal> {
   return known;
 }
 
+const LATE = MATCH_SECONDS - 14;
+const SEEDS = 30;
+/** The same game with a seed that brings what the film wants to tell. */
+async function choose(game: Game): Promise<Game> {
+  if (!game.isLateWin) return game;
+  for (let seed = game.seed; seed < game.seed + SEEDS; seed++) {
+    const played = { ...game, seed };
+    if (((await rehearse(played)).leadsFrom() ?? 0) > LATE) return played;
+  }
+  throw new Error('No match ends as the film wants it');
+}
+
 const NOWHERE: Seen = { time: 0, robot: [0, 0, 0], heading: 0, tool: [0, 0, 0] };
 let mark = NOWHERE;
 const seen = (): Seen => (inShow() ? { ...NOWHERE, time: showTime } : seenIn(play));
@@ -282,7 +295,8 @@ const film = {
     inside.runShow = () => showTime;
   },
 
-  async beginMatch(game: Game): Promise<void> {
+  async beginMatch(wish: Game): Promise<void> {
+    const game = await choose(wish);
     const { from, display = false, ring = false } = take;
     if (typeof from === 'number') mark = { ...NOWHERE, time: from };
     else mark = (await rehearse(game)).find(from);

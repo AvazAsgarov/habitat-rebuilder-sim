@@ -21,6 +21,7 @@ const CLOSE: Game = {
   robot: 'tree-lifter',
   seed: 3,
   trees: 5,
+  isLateWin: true,
   foe: { robot: 'roller-tube', skill: 'regular' },
 };
 /** Somebody hurries through the nursery and does not look where the bot stands. */

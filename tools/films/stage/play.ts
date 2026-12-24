@@ -24,6 +24,11 @@ export interface Game {
    * last tree begins 32 seconds before the end, so that it lands when the clock is nearly out.
    */
   readonly trees?: number;
+  /**
+   * The blue robot has to take the lead in the last seconds and keep it. If it does not with this
+   * seed, the film looks for the next one with which it does.
+   */
+  readonly isLateWin?: boolean;
 }
 
 const LAST_TRIP = MATCH_SECONDS - 32;

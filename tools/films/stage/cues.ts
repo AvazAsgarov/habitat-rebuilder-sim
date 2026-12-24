@@ -68,6 +68,13 @@ export class Rehearsal {
     }
   }
 
+  /** Plays to the end. When the leader of the end took the lead, if that is the blue robot. */
+  leadsFrom(): number | null {
+    while (!this.play.isOver) this.advance();
+    const lead = this.entries.filter(({ what }) => what === 'lead').at(-1);
+    return lead?.team === 'blue' ? lead.seen.time : null;
+  }
+
   private advance(): void {
     const { moments, events } = this.play.step();
     const note = (what: string, team: Team): void => {
@@ -80,7 +87,10 @@ export class Rehearsal {
       if (isBehind !== (this.behind.get(team) ?? false)) note('bumper', team);
       this.behind.set(team, isBehind);
     }
-    for (const { rule, team, kind } of moments) if (rule && kind === 'gain') note(rule, team);
+    for (const { rule, team, kind } of moments) {
+      if (rule && kind === 'gain') note(rule, team);
+      if (kind === 'lead') note('lead', team);
+    }
   }
 }
 
