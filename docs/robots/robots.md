@@ -47,6 +47,16 @@ Nobody types these numbers in. `npm run measure` lets an automatic driver play w
 In a match against the bot it builds by the same recipes, with the same keys. Here every level played alone on the field.
 
 <!-- measured-bot:start -->
+
+| Bot | Class Bot Plus | Tree Lifter | Roller Tube |
+| --- | --- | --- | --- |
+| Points, Rookie | **122** (-10 to 150) | **255** (130 to 280) | **282** (280 to 290) |
+| Trees, Rookie | 0.8 | 1.8 | 2 |
+| Points, Regular | **423** (420 to 430) | **710** (700 to 740) | **678** (560 to 710) |
+| Trees, Regular | 3 | 5 | 4.8 |
+| Points, Champion | **570** (570 to 570) | **1120** (1120 to 1120) | **935** (840 to 980) |
+| Trees, Champion | 4 | 8 | 6.7 |
+
 <!-- measured-bot:end -->
 
 `npm run measure:bot` writes this table. The levels differ only in what you can see. The robot, the physics and the points are the same for all of them, and for you.

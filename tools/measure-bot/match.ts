@@ -2,6 +2,7 @@
 import type { BotSkill } from '../../src/control/bot';
 import { playAgainst, type FoeName, type MatchReport } from '../../src/control/bot/testing';
 import { FIELD_SIZE } from '../../src/spec/field';
+import { isSkill } from './jobs';
 
 export interface BotJob {
   readonly robotId: string;
@@ -33,9 +34,6 @@ const HALF = FIELD_SIZE / 2;
 /** The first seconds are slower, because the program is still being translated. */
 const WARM_UP_STEPS = 2400;
 const SLOW = 4;
-
-const isSkill = (foe: BotJob['foe']): foe is BotSkill =>
-  foe === 'rookie' || foe === 'regular' || foe === 'champion';
 
 export async function play(job: BotJob): Promise<BotAnswer> {
   const { foe, foeRobot, robotId, skill, seed } = job;
