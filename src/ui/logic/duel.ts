@@ -19,7 +19,7 @@ export function headline(outcome: Outcome, player: Team): string {
   return `${ending === 'won' ? 'You win' : 'The bot wins'} by ${outcome.margin}`;
 }
 
-/** The player's own penalties are always named from here on. */
+/** After a defeat the player's own penalties are always named from here on. */
 const BIG_PENALTIES = 100;
 /** 20 points for a wall belong to a defeat by 580, but they did not decide it. */
 const BIG_SHARE = 1 / 4;
@@ -27,7 +27,7 @@ const BIG_SHARE = 1 / 4;
 /** A few short lines. Every number in them can be found in the bill next to it. */
 export function whatDecided(
   { winner, margin, decidedBy }: Outcome,
-  { score, treeValue }: Pick<MatchResult, 'score' | 'treeValue'>,
+  { score, treeValue, team }: Pick<MatchResult, 'score' | 'treeValue' | 'team'>,
   { score: bot }: Pick<OpponentResult, 'score'>,
 ): string[] {
   const blocks = ({ earned, trees }: TeamScore): number => earned - trees * treeValue;
@@ -38,11 +38,12 @@ export function whatDecided(
   };
   const own = -penaltiesOf(score);
   if (winner === null) {
-    return own > 0 ? [`Your penalties cost you ${own}. Without them you win.`] : [];
+    return own > 0 ? [`Your penalties cost you ${own}. Without them you would have won.`] : [];
   }
   const causes = decidedBy.filter(({ gap }) => gap >= BIG_SHARE * margin).map(({ cause }) => cause);
   const decided = causes.map((cause) => lines[cause]);
-  return own < BIG_PENALTIES || causes.includes('penalties')
+  // After a win they decided nothing, and the advice below names them.
+  return winner === team || own < BIG_PENALTIES || causes.includes('penalties')
     ? decided
     : [...decided, `Your own penalties cost you ${own}.`];
 }

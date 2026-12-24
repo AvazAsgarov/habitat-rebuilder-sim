@@ -94,7 +94,7 @@ function whyAndNext(
       : el(
           'section',
           { class: 'decided' },
-          el('h2', {}, 'What decided it'),
+          el('h2', {}, outcome.winner ? 'What decided it' : 'What was missing'),
           ...lines.map((line) => el('p', {}, line)),
         ),
     nextStep(data, result, own),

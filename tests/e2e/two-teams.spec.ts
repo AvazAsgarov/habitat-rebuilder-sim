@@ -178,10 +178,7 @@ test('a win with many hits is no clean win', async ({ page }) => {
   await expect(title(end).locator('+ p')).toHaveText(
     '4 hits: a real referee might disqualify you.',
   );
-  await expect(decided(end)).toHaveText([
-    'Finished trees: you 4, the bot 0.',
-    'Your own penalties cost you 400.',
-  ]);
+  await expect(decided(end)).toHaveText(['Finished trees: you 4, the bot 0.']);
   await expect(end.getByRole('heading', { name: 'Do not hit the other robot' })).toBeVisible();
 
   await expect(end.getByRole('table')).toBeHidden();
@@ -191,6 +188,16 @@ test('a win with many hits is no clean win', async ({ page }) => {
   await expect(end.getByRole('columnheader')).toHaveText(['You', 'Bot']);
   await expect(end.getByRole('table')).toContainText('4 times, first at 2:44.');
   await expect(end.getByRole('table')).toContainText('disqualify the bot\u2019s team');
+});
+
+test('a draw tells what was missing for the win', async ({ page }) => {
+  const end = await finish(page, { 'S-BLOCK1': 5, 'P-LOOSE': 1 }, {});
+  await expect(title(end)).toHaveText('A draw');
+  await expect(end.locator('.winner')).toHaveCount(0);
+  await expect(end.getByRole('heading', { name: 'What was missing' })).toBeVisible();
+  await expect(decided(end)).toHaveText([
+    'Your penalties cost you 50. Without them you would have won.',
+  ]);
 });
 
 test('a match that was stopped has no winner and does not count', async ({ page }) => {
