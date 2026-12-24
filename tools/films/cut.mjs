@@ -4,17 +4,13 @@
  * With LOOK=1.5,8,20 it only takes single pictures at these seconds, to see the words in place.
  */
 import { spawnSync } from 'node:child_process';
-import {
-  copyFileSync,
-  cpSync,
-  linkSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { copyFileSync, linkSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { runnerImport } from 'vite';
+
+const options = { configFile: false, logLevel: 'error' };
+const { module } = await runnerImport('./tools/films/films.ts', options);
+const { CUTS, pageFor } = module;
 
 const HYPERFRAMES = 'hyperframes@0.10.43';
 const OUT = resolve(process.env.FILMS ?? 'dist-films');
@@ -47,15 +43,11 @@ function secondsOf(take) {
   return Number(spawnSync('ffprobe', ['-v', 'error', ...show, file], { encoding: 'utf8' }).stdout);
 }
 
-const all = readdirSync(join(HERE, 'edit'), { withFileTypes: true })
-  .filter((entry) => entry.isDirectory())
-  .map(({ name }) => name);
 const names = process.argv.slice(2);
-for (const film of names.length ? names : all) {
+for (const film of names.length ? names : CUTS) {
   const work = join(OUT, 'edit', film);
   const assets = join(work, 'assets');
   rmSync(work, { recursive: true, force: true });
-  cpSync(join(HERE, 'edit', film), work, { recursive: true });
   mkdirSync(join(assets, 'fonts'), { recursive: true });
   mkdirSync(join(assets, 'takes'));
   for (const part of ['look.css', 'tape.js'])
@@ -64,7 +56,7 @@ for (const film of names.length ? names : all) {
     copyFileSync(resolve('node_modules', font), join(assets, 'fonts', font.split('/').pop()));
   }
   const file = join(OUT, `${film}.mp4`);
-  const page = readFileSync(join(work, 'index.html'), 'utf8').replace(
+  const page = pageFor(film).replace(
     /"([\d.]+) \+ length of ([\w-]+)"/g,
     (_, before, take) => `"${(Number(before) + secondsOf(take)).toFixed(3)}"`,
   );

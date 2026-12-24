@@ -1,20 +1,33 @@
 /**
  * Films takes in a real Chrome, picture by picture, and stores them as videos that are nearly without
  * loss. Usage: node tools/films/shoot.mjs <take>... (all of them without a name)
+ * `first-tree@2/3` films the second of three parts, so that several browsers can share a long take.
  */
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
+import { sourceOf } from './source.ts';
 
 const FPS = 60;
-const OUT = `${process.env.FILMS ?? 'dist-films'}/takes`;
+const FOLDER = process.env.FILMS ?? 'dist-films';
+const OUT = `${FOLDER}/takes`;
 const [width, height] = (process.env.SIZE ?? '1920x1080').split('x').map(Number);
 /** For a quick look: only every so many pictures, and fewer exposures for each. */
 const EVERY = Number(process.env.EVERY ?? 1);
 const EXPOSURES = Number(process.env.EXPOSURES ?? 0);
-const LIMIT = Number(process.env.LIMIT ?? 3600);
+const LIMIT = Number(process.env.LIMIT ?? 3 * 3600);
+/** So many pictures before a part are drawn but not kept: dust, labels and shadows find their places. */
+const RUN_IN = 90;
+
+/** Which match each take shows and when it begins. An old plan is of no use for new code. */
+const PLAN = `${FOLDER}/plan.json`;
+const plan = existsSync(PLAN) ? JSON.parse(readFileSync(PLAN, 'utf8')) : null;
+const source = sourceOf();
+const isPlanned = plan?.source === source;
+if (!isPlanned && EVERY === 1)
+  throw new Error('The matches are not planned for this code: node tools/films/plan.mjs');
 
 /** Takes JPEG pictures one after the other and writes a video in which every picture is a key picture. */
 function film(file) {
@@ -102,34 +115,45 @@ try {
     await new Promise((later) => setTimeout(later, 200));
   }
   const names = process.argv.slice(2);
-  for (const name of names.length ? names : await page.evaluate(() => window.film.names)) {
+  for (const wanted of names.length ? names : await page.evaluate(() => window.film.names)) {
     const began = Date.now();
+    const [, name, part, parts] = /^([^@]+)(?:@(\d+)\/(\d+))?$/.exec(wanted);
     const { pictures, display, hasWords } = await page.evaluate(
       (take) => window.film.begin(...take),
-      [name, EXPOSURES, EVERY > 1],
+      [name, EXPOSURES, (isPlanned && plan.takes[name]) || null],
     );
-    const file = `${OUT}/${name}.mp4`;
+    const [first, end] = part
+      ? [part - 1, part].map((n) => Math.round((pictures * n) / parts / EVERY) * EVERY)
+      : [0, pictures];
+    const file = `${OUT}/${name}${part ? `.${part}of${parts}` : ''}.mp4`;
     video = film(`${file}.part.mp4`);
-    for (let i = 0; i < pictures; i++) {
-      const wanted = i % EVERY === 0;
+    const skipped = Math.max(0, first - RUN_IN);
+    await page.evaluate((n) => {
+      for (let i = 0; i < n; i++) window.film.next(false, false);
+    }, skipped);
+    for (let i = skipped; i < end; i++) {
+      const isKept = i % EVERY === 0;
+      const isSent = isKept && i >= first;
       await page.evaluate(
         ([keep, send]) => (window.film.next(keep), send && window.film.send()),
-        [wanted, wanted && !display],
+        [isKept, isSent && !display],
       );
-      if (wanted && display) await video.add(await page.screenshot({ type: 'jpeg', quality: 100 }));
+      if (isSent && display) await video.add(await page.screenshot({ type: 'jpeg', quality: 100 }));
       if (i % 60 === 59)
         console.log(
-          `${name} ${i + 1}/${pictures}`,
+          `${wanted} ${i + 1}/${end}`,
           await page.evaluate(() => JSON.stringify(window.film.where())),
         );
     }
     await video.end();
     renameSync(`${file}.part.mp4`, file);
-    if (hasWords) {
+    if (hasWords && end === pictures) {
       const notes = await page.evaluate(() => JSON.stringify(window.film.notes()));
       writeFileSync(`${OUT}/${name}.js`, `const NOTES = ${notes};\n`);
     }
-    console.log(`${file}: ${pictures} pictures in ${Math.round((Date.now() - began) / 1000)} s`);
+    // Whoever films again leaves out the takes that are as they have to be.
+    writeFileSync(`${file}.json`, JSON.stringify({ source, width, height, EVERY, EXPOSURES }));
+    console.log(`${file}: ${end - first} pictures in ${Math.round((Date.now() - began) / 1000)} s`);
   }
 } finally {
   await close();

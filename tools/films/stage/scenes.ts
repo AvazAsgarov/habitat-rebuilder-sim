@@ -4,48 +4,9 @@ import { linear, move, smooth, track, type Shot } from './camera';
 import { LIFT } from '../../../src/robots/lift';
 import { IDLE_SPOT } from '../../../src/render/idle';
 import { beside, type Seen } from './cues';
+import { CLASS_BOT, CRASH, DUEL, LESSON, LIFTER, MATCH, TUBE } from './games';
 import type { Game } from './play';
-import type { Take } from './stage';
-
-const TUBE: Game = { robot: 'roller-tube', seed: 5 };
-const LIFTER: Game = { robot: 'tree-lifter', seed: 2 };
-const CLASS_BOT: Game = { robot: 'class-bot-plus', seed: 3 };
-const DUEL: Game = {
-  robot: 'tree-lifter',
-  seed: 3,
-  foe: { robot: 'roller-tube', skill: 'champion' },
-};
-/**
- * The match of the trailer, from the start to the result. The player takes time between the trees,
- * and the last one decides.
- */
-const MATCH: Game = {
-  robot: 'roller-tube',
-  seed: 3,
-  trees: 6,
-  seek: 'late win',
-  foe: { robot: 'tree-lifter', skill: 'regular' },
-};
-/** A first tree at the speed that the simulator suggests to beginners. */
-const LESSON: Game = {
-  robot: 'class-bot-plus',
-  seed: 2,
-  pace: 'calm',
-  skill: 'teacher',
-  isPractice: true,
-  seek: 'quick tree',
-};
-/** Somebody hurries through the nursery and does not look where the bot stands. */
-const CRASH: Game = {
-  robot: 'roller-tube',
-  seed: 3,
-  foe: { robot: 'tree-lifter', skill: 'champion' },
-  keys: [
-    [0.2, 0.72, 'forward'],
-    [0.72, 1.38, 'right'],
-    [1.38, 3.42, 'forward'],
-  ],
-};
+import type { Take } from './take';
 
 /** Keys, camera and pause are for players, not for a film, and a film needs larger letters. */
 const ONLY_NEWS =

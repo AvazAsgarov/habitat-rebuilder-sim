@@ -1,0 +1,46 @@
+/** What a take of a film is. */
+import type { CameraMode } from '../../../src/progress/types';
+import type { Shot } from './camera';
+import type { Cue, Seen } from './cues';
+import type { Game } from './play';
+
+/** Pictures in a second of the film. */
+export const FPS = 60;
+/** Exposures for one picture, if a take does not say otherwise. */
+export const USUAL = 16;
+
+export interface Take {
+  /** A match, or the robots behind the menu, each until the second in which the next one comes. */
+  readonly game: Game | { readonly show: readonly (readonly [from: number, robot: string])[] };
+  /** The first picture: a time in seconds, negative before the start, or something that happens. */
+  readonly from: number | Cue;
+  /** Length on the screen, or for a film in real time what happens at its end. */
+  readonly seconds: number | Cue;
+  /**
+   * Seconds of the match in one second of the film, at a moment of the film. `mark` is the moment
+   * of the cue.
+   */
+  readonly speed?: (t: number, mark: Seen) => number;
+  /**
+   * `mark` is the moment of the cue; `seen` is the robot now. Or the cameras of the simulator, each
+   * with the second in which the player changes to it. Without one it holds its own camera.
+   */
+  readonly camera:
+    | ((t: number, seen: Seen, mark: Seen) => Shot)
+    | readonly (readonly [from: number, mode: CameraMode])[];
+  /** Shows the menu, the display of the match and the result, as the player sees them. */
+  readonly display?: boolean;
+  /** Shows which keys are pressed. */
+  readonly keys?: boolean;
+  /** Points and penalties at the place where they happen. */
+  readonly labels?: boolean;
+  /** The ring where the hand comes down. */
+  readonly ring?: boolean;
+  /** Nothing nearer than this is drawn, in metres. Inside a robot it has to be small. */
+  readonly near?: number;
+  /** How long the shutter is open, as a share of the time between two pictures. */
+  readonly shutter?: number;
+  readonly exposures?: number;
+  /** Style rules for this film only, for example to hide the key help. */
+  readonly css?: string;
+}

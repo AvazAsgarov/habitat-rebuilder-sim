@@ -21,20 +21,26 @@ export interface Game {
   readonly skill?: BotSkill | keyof typeof DRIVERS;
   /** How fast the robot of a solo match drives. Full speed without it. */
   readonly pace?: Pace;
-  /** Without a clock, as somebody plays who has just opened the page. */
-  readonly isPractice?: boolean;
+  /** A way to play from src/modes. Without it a match with a clock. */
+  readonly mode?: string;
   /**
    * The player brings this many trees and takes time between them, as people do. The way to the
    * last tree begins 32 seconds before the end, so that it lands when the clock is nearly out.
    */
   readonly trees?: number;
-  /**
-   * What the film wants to tell. If that does not happen with this seed, it looks for the next one
-   * with which it does. `late win`: the last tree of the blue robot wins the match in the last
-   * seconds. `quick tree`: the first tree stands soon enough for a short film.
-   */
-  readonly seek?: 'late win' | 'quick tree';
+  /** What has to happen in it. The plan looks for a seed with which it does, from `seed` on. */
+  readonly seek?: Wish;
 }
+
+export type Wish =
+  /** The last tree of the blue robot wins the match in the last seconds. */
+  | 'late win'
+  /** Both robots finish their first tree within two seconds of each other. */
+  | 'first trees together'
+  /** The blue robot runs into the other one, and nothing else happens before. */
+  | 'a hit'
+  /** So many trees of the blue robot within so many seconds. */
+  | { readonly trees: number; readonly within: number };
 
 /** How well the driver of a solo match aims, and how long it thinks before a key. */
 const DRIVERS = {
@@ -85,8 +91,7 @@ class Seat implements Bot {
   }
 }
 
-const modeOf = ({ foe, isPractice }: Game): string =>
-  foe ? 'bot-match' : isPractice ? 'free-practice' : 'solo-match';
+const modeOf = ({ foe, mode }: Game): string => mode ?? (foe ? 'bot-match' : 'solo-match');
 
 export const RATE = 120;
 

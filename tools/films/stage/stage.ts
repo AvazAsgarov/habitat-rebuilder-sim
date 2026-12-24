@@ -5,7 +5,7 @@
  */
 import { clock, layout } from './clock';
 import type { MatchResult, SessionUpdate } from '../../../src/modes/types';
-import type { CameraMode, Settings } from '../../../src/progress/types';
+import type { Settings } from '../../../src/progress/types';
 import type { CameraPose } from '../../../src/render/cameras';
 import type { Covered, ViewOptions } from '../../../src/render/types';
 import { View } from '../../../src/render/view';
@@ -19,52 +19,14 @@ import type { UiActions } from '../../../src/ui/types';
 import { LastTree } from '../../../src/app/last-tree';
 import { version } from '../../../package.json';
 import type { Shot } from './camera';
-import { Rehearsal, seenIn, type Cue, type Seen } from './cues';
+import { NOWHERE, planned, Rehearsal, seenIn, type Planned, type Seen } from './cues';
 import { FilmKeys } from './keys';
 import { Lens } from './lens';
 import { Play, RATE, type Game } from './play';
 import { SCENES } from './scenes';
+import { FPS, USUAL, type Take } from './take';
 
-const FPS = 60;
-/** Exposures for one picture, if a take does not say otherwise. */
-const USUAL = 16;
 const STRIDE = 7;
-
-export interface Take {
-  /** A match, or the robots behind the menu, each until the second in which the next one comes. */
-  readonly game: Game | { readonly show: readonly (readonly [from: number, robot: string])[] };
-  /** The first picture: a time in seconds, negative before the start, or something that happens. */
-  readonly from: number | Cue;
-  /** Length on the screen, or for a film in real time what happens at its end. */
-  readonly seconds: number | Cue;
-  /**
-   * Seconds of the match in one second of the film, at a moment of the film. `mark` is the moment
-   * of the cue.
-   */
-  readonly speed?: (t: number, mark: Seen) => number;
-  /**
-   * `mark` is the moment of the cue; `seen` is the robot now. Or the cameras of the simulator, each
-   * with the second in which the player changes to it. Without one it holds its own camera.
-   */
-  readonly camera:
-    | ((t: number, seen: Seen, mark: Seen) => Shot)
-    | readonly (readonly [from: number, mode: CameraMode])[];
-  /** Shows the menu, the display of the match and the result, as the player sees them. */
-  readonly display?: boolean;
-  /** Shows which keys are pressed. */
-  readonly keys?: boolean;
-  /** Points and penalties at the place where they happen. */
-  readonly labels?: boolean;
-  /** The ring where the hand comes down. */
-  readonly ring?: boolean;
-  /** Nothing nearer than this is drawn, in metres. Inside a robot it has to be small. */
-  readonly near?: number;
-  /** How long the shutter is open, as a share of the time between two pictures. */
-  readonly shutter?: number;
-  readonly exposures?: number;
-  /** Style rules for this film only, for example to hide the key help. */
-  readonly css?: string;
-}
 
 /** Shows exactly the moment that the film wants, between two steps of the physics. */
 class Moments {
@@ -189,32 +151,14 @@ let long = 0;
 let wanted = 0;
 let done = 0;
 
-/** Matches played ahead, by their games. */
-const rehearsals = new Map<string, Rehearsal>();
+/** Matches played ahead for a quick look without a plan. */
+const rehearsals = new Map<Game, Rehearsal>();
 async function rehearse(game: Game): Promise<Rehearsal> {
-  const name = JSON.stringify(game);
-  const known = rehearsals.get(name) ?? (await Rehearsal.of(game));
-  rehearsals.set(name, known);
+  const known = rehearsals.get(game) ?? (await Rehearsal.of(game));
+  rehearsals.set(game, known);
   return known;
 }
 
-const SEEDS = 30;
-const chosen = new Map<Game, Game>();
-/** The same game with a seed that brings what the film wants to tell. */
-async function choose(game: Game): Promise<Game> {
-  const known = chosen.get(game) ?? (game.seek ? await search(game) : game);
-  chosen.set(game, known);
-  return known;
-}
-async function search(game: Game): Promise<Game> {
-  for (let seed = game.seed; seed < game.seed + SEEDS; seed++) {
-    const played = { ...game, seed };
-    if ((await rehearse(played)).brings(game.seek)) return played;
-  }
-  throw new Error('No match ends as the film wants it');
-}
-
-const NOWHERE: Seen = { time: 0, robot: [0, 0, 0], heading: 0, tool: [0, 0, 0] };
 let mark = NOWHERE;
 const seen = (): Seen => (inShow() ? { ...NOWHERE, time: showTime } : seenIn(play));
 
@@ -308,8 +252,11 @@ const film = {
   names: Object.keys(SCENES),
   width: screen.width,
   height: screen.height,
-  /** Plays up to the first picture of a scene. A quick look takes the first match, won or not. */
-  async begin(name: string, exposures: number, isQuick: boolean) {
+  /**
+   * Plays up to the first picture of a scene. Without a plan it takes the match as it is, whether
+   * it tells what the film wants to tell or not.
+   */
+  async begin(name: string, exposures: number, known: Planned | null) {
     const scene = SCENES[name];
     if (!scene) throw new Error(`No scene ${name}. There are: ${Object.keys(SCENES).join(', ')}`);
     take = { ...scene, ...(exposures && { exposures }) };
@@ -319,7 +266,7 @@ const film = {
     filmKeys.element.hidden = !take.keys;
     letGo();
     if ('show' in take.game) await this.beginShow();
-    else await this.beginMatch(isQuick ? take.game : await choose(take.game));
+    else await this.beginMatch(known ?? planned(await rehearse(take.game), take.game, take));
     notes = [];
     // Many exposures make smoother edges than many pixels.
     const fine = (take.exposures ?? USUAL) >= 8 ? 1 : 1.5;
@@ -345,17 +292,14 @@ const film = {
     await layout();
   },
 
-  async beginMatch(game: Game): Promise<void> {
-    const { from, seconds, display = false, ring = false } = take;
-    if (typeof from === 'number') mark = { ...NOWHERE, time: from };
-    else mark = (await rehearse(game)).find(from);
-    const start = mark.time + (typeof from === 'number' ? 0 : (from.plus ?? 0));
-    if (typeof seconds === 'number') long = seconds;
-    else long = (await rehearse(game)).find(seconds).time + (seconds.plus ?? 0) - start;
+  async beginMatch({ game, start, ...known }: Planned): Promise<void> {
+    const { display = false, ring = false } = take;
+    [mark, long] = [known.mark, known.seconds];
     // The last half second runs with pictures: labels, numbers and shadows find their places.
     const runIn = 0.5;
     // Takes of one match that follow each other are filmed in one go.
-    const isLater = play?.game === game && !result && matchTime() < start - runIn;
+    const isSame = JSON.stringify(play?.game) === JSON.stringify(game);
+    const isLater = isSame && !result && matchTime() < start - runIn;
     if (!isLater) {
       play?.stop();
       play = await Play.start(game);
@@ -383,10 +327,13 @@ const film = {
     if (display) await layout();
   },
 
-  /** Takes the next picture. One that nobody keeps only moves everything on. */
-  next(isKept: boolean): void {
-    const { speed = () => 1, shutter = 0.5 } = take;
-    const exposures = isKept ? (take.exposures ?? USUAL) : 1;
+  /**
+   * Takes the next picture. One that nobody keeps only moves everything on. One that is not even
+   * drawn does that as well, but the camera goes the same way: so a long take can be filmed in parts.
+   */
+  next(isKept: boolean, isDrawn = true): void {
+    const { speed = () => 1, shutter = 0.5, camera } = take;
+    const exposures = isKept || !isDrawn ? (take.exposures ?? USUAL) : 1;
     const t = shot / FPS;
     const pace = speed(t, mark) / FPS;
     const start = clock.now;
@@ -395,17 +342,21 @@ const film = {
       letGo();
       view.showIdle((shown = robotNow()));
     }
-    if (isKept) lens.open();
+    if (isKept && isDrawn) lens.open();
     for (let i = 0; i < exposures; i++) {
       const share = exposures === 1 ? 0 : (i / (exposures - 1)) * shutter;
       if (inShow()) showTime = began + share * pace;
       else this.playTo(wanted + share * pace * RATE);
+      if (!isDrawn) {
+        if (typeof camera === 'function') camera(t + share / FPS, seen(), mark);
+        continue;
+      }
       this.expose(t + share / FPS, i, exposures, start + (share * 1000) / FPS);
       if (!isKept) continue;
       lens.expose(picture, 1 / exposures);
       lens.settle();
     }
-    if (isKept) lens.close(0.22);
+    if (isKept && isDrawn) lens.close(0.22);
     showTime = began + pace;
     wanted += pace * RATE;
     clock.pass(1000 / FPS);
