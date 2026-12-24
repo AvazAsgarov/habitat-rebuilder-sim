@@ -71,8 +71,6 @@ class Pace {
 }
 
 export class Play {
-  /** Asks the team for a rescue in this step. */
-  rescue = false;
   private readonly trips: readonly Trip[];
   private readonly fetching = new Pace();
   private readonly delivering = new Pace();
@@ -187,7 +185,7 @@ export class Play {
 
   private *approach(legs: readonly Leg[], { id }: PieceState, reach: number): Keys<boolean> {
     const { player } = this;
-    yield* follow(player, legs);
+    if (!(yield* follow(player, legs))) return false;
     return yield* bringHand(player, aimAt(player, spotOf(player.state.pieces[id]!)), reach);
   }
 
@@ -224,7 +222,7 @@ export class Play {
     reach: number,
   ): Keys<boolean> {
     const { player } = this;
-    yield* follow(player, legs);
+    if (!(yield* follow(player, legs))) return false;
     yield* setGrip(player, closed[takes.length]!);
     return yield* bringHand(player, aimAt(player, spot), reach);
   }
@@ -281,11 +279,7 @@ export class Play {
     const isTooSoon = player.time - this.rescuedAt < NEXT_RESCUE;
     if (this.timeLeft < LAST_RESCUE || isTooSoon) return yield* player.wait(LET_PASS);
     this.rescuedAt = player.time;
-    this.rescue = true;
-    yield* player.hold();
-    this.rescue = false;
-    do yield* player.hold();
-    while (player.own.rescueIn !== null);
+    yield* player.rescue();
   }
 
   private isStillThere({ id, position }: PieceState): boolean {

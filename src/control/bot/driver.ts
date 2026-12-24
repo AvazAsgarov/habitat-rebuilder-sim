@@ -34,6 +34,6 @@ export class BotDriver implements Bot {
     if (step.done) return { command: IDLE, rescue: false };
     const keys = this.caution.check(step.value);
     this.watch.see(keys);
-    return { command: player.send(keys), rescue: this.play.rescue };
+    return { command: player.send(keys), rescue: player.wantsRescue };
   }
 }
