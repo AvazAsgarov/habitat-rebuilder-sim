@@ -12,8 +12,8 @@ An unofficial 3D practice simulator for the GENIUS Olympiad 2027 robotics game, 
 |---|---|
 | `npm install` | Installs the tools. Needs Node 24, 22.12 or newer 22, or 26 and newer: that is what Vitest supports |
 | `npm run dev` | Starts the simulator at a local address |
-| `npm test` | Rules and physics tests, without a browser. Also checks every link in the documents |
-| `npm run test:e2e` | Plays a match in a real browser |
+| `npm test` | Rules and physics tests, without a browser. Also checks every link between our documents |
+| `npm run test:e2e` | Plays a match in a real browser. Needs Google Chrome installed |
 | `npm run measure` | Lets an automatic driver play with every robot and writes the results into `src/robots/measured.json` and the documents |
 | `npm run build` | Type check and production build |
 | `npm run format` | Formats the code |
@@ -78,11 +78,20 @@ Everything up to `src/modes` runs without a browser, so matches can be tested in
 Several people or sessions can work at once, each in a folder and on a branch of its own:
 
 ```bash
-git worktree add -b v0.3-bot ../hrs-bot v0.3
+git fetch
+git worktree add --no-track -b v0.3-bot ../hrs-bot origin/v0.3
+cd ../hrs-bot
 ```
 
-- Do not install the packages again: link `node_modules` in, with `ln -s` or on Windows `mklink /J`. `npm install` replaces a link with a real folder, so install in one place only. The same trick keeps `node_modules` out of a folder that OneDrive or a similar service syncs.
-- Give every folder its own port for the browser tests, for example `PORT=4185 npm run test:e2e`. On the same port the tests would play the other folder's copy.
+Do not install the packages again: link them in. And give every folder its own port for the browser tests, or they play the other folder's copy.
+
+| | macOS, Linux | Windows PowerShell |
+|---|---|---|
+| Link | `ln -s ../habitat-rebuilder-sim/node_modules node_modules` | `New-Item -ItemType Junction -Path node_modules -Target ../habitat-rebuilder-sim/node_modules` |
+| Port | `PORT=4185 npm run test:e2e` | `$env:PORT = 4185; npm run test:e2e` |
+
+- In Git Bash on Windows `ln -s` makes a copy, so use the PowerShell line there.
+- `npm install` replaces a link with a real folder, so install in one place only. The same link keeps `node_modules` out of a folder that OneDrive or a similar service syncs.
 - When others test at the same time, use fewer processor cores: `npx vitest run --maxWorkers=2`.
 - Stay in your area. A small change in somebody else's area gets a commit of its own.
 
