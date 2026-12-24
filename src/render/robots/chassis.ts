@@ -29,6 +29,7 @@ import {
   plate,
   shaft,
 } from './kit';
+import type { Draw } from './types';
 import { wheelLook } from './wheels';
 
 const HALF = EXTRUSION / 2;
@@ -291,20 +292,18 @@ export function drawTower(
   }
 }
 
-export function drawWheels(robot: RobotDefinition): Record<string, BufferGeometry> {
-  const wheels: Record<string, BufferGeometry> = {};
-  const looks = new Map<string, BufferGeometry>();
+export function drawWheels(robot: RobotDefinition): Record<string, Draw> {
+  const wheels: Record<string, Draw> = {};
+  const drawn = new Map<string, BufferGeometry>();
   for (const wheel of robot.wheels) {
-    // Wheels that look the same share one geometry.
+    // Wheels that look the same share one shape.
     const key = [wheel.type, wheel.side, wheel.radius, wheel.width].join(' ');
-    let look = looks.get(key);
-    if (!look) {
+    wheels[wheel.id] = () => {
       const s = new Sculpt();
-      wheelLook(s, wheel);
-      look = s.build({ occlusion: true });
-      looks.set(key, look);
-    }
-    wheels[wheel.id] = look;
+      const look = drawn.get(key) ?? (wheelLook(s, wheel), s.build({ occlusion: true }));
+      drawn.set(key, look);
+      return look;
+    };
   }
   return wheels;
 }

@@ -22,6 +22,7 @@ import {
   holes,
   shaft,
 } from './kit';
+import type { Draw } from './types';
 
 const HALF = EXTRUSION / 2;
 const SMALL_GEAR = 45;
@@ -44,7 +45,14 @@ const LINK = 0.002;
 /** Thin ends, so that what hangs on the bars can sit close to their shafts. */
 const LINK_END = 0.0062;
 
-export function drawLiftFrame(robot: RobotDefinition, team: Team): BufferGeometry {
+/** The parts that both robots share. */
+export const drawLift = (robot: RobotDefinition, team: Team): Record<string, Draw> => ({
+  frame: () => frame(robot, team),
+  'lift-lower': () => bars(robot, 'lift-lower'),
+  'lift-upper': () => bars(robot, 'lift-upper'),
+});
+
+function frame(robot: RobotDefinition, team: Team): BufferGeometry {
   const s = new Sculpt();
   const chassis = chassisOf(robot);
   const upper: Vec3 = [LIFT.pivot[0], LIFT.pivot[1] + LIFT.gap, 0];
@@ -113,11 +121,6 @@ export function drawLiftFrame(robot: RobotDefinition, team: Team): BufferGeometr
   }
   return s.build({ occlusion: true, floor: 0 });
 }
-
-export const drawBars = (robot: RobotDefinition): Record<string, BufferGeometry> => ({
-  'lift-lower': bars(robot, 'lift-lower'),
-  'lift-upper': bars(robot, 'lift-upper'),
-});
 
 function bars(robot: RobotDefinition, id: 'lift-lower' | 'lift-upper'): BufferGeometry {
   const s = new Sculpt();

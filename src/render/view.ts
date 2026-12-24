@@ -9,7 +9,6 @@ import {
   Scene,
   Vector3,
   WebGLRenderer,
-  type BufferGeometry,
   type MeshStandardMaterial,
   type WebGLRenderTarget,
 } from 'three';
@@ -28,7 +27,7 @@ import { FrameBlender } from './frames';
 import { aimOf, reachOf, type Reach } from './landing';
 import { Pieces } from './pieces';
 import { LEVELS, pixelRatio, QualityGovernor, type Level } from './quality';
-import { robotBuilder, type RobotLook } from './robots/index';
+import { RobotShelf } from './robots/shelf';
 import { Baker } from './shade/baker';
 import { BEADS, CLOTH, FLOOR_SHADE, GRAIN, MAT, PARQUET, TREAD } from './shade/recipes';
 import { surfaceMaterial } from './shade/surface';
@@ -46,11 +45,11 @@ import { buildSun } from './world/sun';
 const GLIDE = 0.4;
 /** Shadow of the hall's light: how strongly things darken the ground right below them. */
 const CONTACT = 0.55;
+/** Milliseconds per picture that the menu can spare to draw the robots that are not on screen. */
+const SPARE = 5;
 
 interface RobotModel {
-  readonly key: string;
   readonly robot: RobotDefinition;
-  readonly look: RobotLook;
   readonly reach: Reach;
   readonly bodies: readonly Mesh[];
 }
@@ -78,6 +77,7 @@ export class View implements GameView {
   private readonly still: Mesh[];
   private readonly governor: QualityGovernor;
   private readonly blender = new FrameBlender();
+  private readonly shelf = new RobotShelf();
   private environment: WebGLRenderTarget;
   private match: Match | null = null;
   private idle = true;
@@ -153,6 +153,7 @@ export class View implements GameView {
   load(setup: WorldSetup, player: Team): void {
     this.idle = false;
     this.build(setup, player);
+    for (const { robotId, team } of setup.robots) this.shelf.finish(robotId, team);
     this.rig = createRig(this.options.camera);
     this.rigMode = this.options.camera;
   }
@@ -199,6 +200,7 @@ export class View implements GameView {
     }
     this.moveCamera(nowMs, Math.min(passed / 1000, 0.1));
     this.renderer.render(this.scene, this.camera);
+    if (this.idle && match) this.shelf.work(SPARE, match.team);
   }
 
   stats(): ViewStats {
@@ -208,7 +210,8 @@ export class View implements GameView {
 
   dispose(): void {
     this.canvas.removeEventListener('webglcontextrestored', this.restore);
-    this.unload([]);
+    this.unload();
+    this.shelf.dispose();
     for (const mesh of this.still) {
       mesh.geometry.dispose();
       for (const material of [mesh.material].flat()) material.dispose();
@@ -224,12 +227,9 @@ export class View implements GameView {
   }
 
   private build(setup: WorldSetup, player: Team): void {
-    const kept = this.match?.robots ?? [];
     const robots = setup.robots.map(({ robotId, team }): RobotModel => {
-      const key = `${robotId} ${team}`;
       const robot = getRobot(robotId);
-      const look =
-        kept.find((model) => model.key === key)?.look ?? robotBuilder(robotId)(robot, team);
+      const look = this.shelf.get(robotId, team);
       const bodies = [
         ...robot.parts.map((part) => look.parts[part.id]),
         ...robot.wheels.map((wheel) => look.wheels[wheel.id]),
@@ -241,14 +241,10 @@ export class View implements GameView {
         mesh.matrixAutoUpdate = false;
         return mesh;
       });
-      return { key, robot, look, reach: reachOf(robot), bodies };
+      return { robot, reach: reachOf(robot), bodies };
     });
-    this.unload(robots);
-    const pieces = new Pieces(
-      setup.pieces.map((piece) => piece.kind),
-      this.beads,
-      this.options.pieceLook,
-    );
+    const kinds = setup.pieces.map((piece) => piece.kind);
+    const pieces = this.unload(kinds) ?? new Pieces(kinds, this.beads, this.options.pieceLook);
     this.scene.add(...pieces.meshes, ...robots.flatMap((robot) => robot.bodies));
     const index = setup.robots.findIndex((robot) => robot.team === player);
     this.match = { pieces, robots, team: player, player: Math.max(0, index) };
@@ -259,22 +255,18 @@ export class View implements GameView {
     this.renderer.compile(this.scene, this.camera);
   }
 
-  /** Frees the match on screen, except for robots that the next one uses again. */
-  private unload(next: readonly RobotModel[]): void {
+  /** Clears the match on screen. Returns its pieces when the next one has the same kinds. */
+  private unload(next: readonly PieceKind[] = []): Pieces | null {
     const { match } = this;
-    if (!match) return;
-    this.scene.remove(...match.pieces.meshes);
-    match.pieces.dispose();
-    for (const { bodies, look } of match.robots) {
-      this.scene.remove(...bodies);
-      if (next.some((model) => model.look === look)) continue;
-      const geometries = new Set<BufferGeometry>([
-        ...Object.values(look.parts),
-        ...Object.values(look.wheels),
-      ]);
-      for (const geometry of geometries) geometry.dispose();
-    }
+    if (!match) return null;
+    const { pieces, robots } = match;
     this.match = null;
+    this.scene.remove(...pieces.meshes, ...robots.flatMap(({ bodies }) => bodies));
+    if (pieces.kinds.length === next.length && pieces.kinds.every((kind, i) => kind === next[i])) {
+      return pieces;
+    }
+    pieces.dispose();
+    return null;
   }
 
   private placeMatch({ pieces, robots, player }: Match): void {

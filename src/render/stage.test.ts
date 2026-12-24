@@ -48,7 +48,10 @@ describe('robots', () => {
     (id, robot) => {
       const look = robotBuilder(id)(robot, 'blue');
       const bodies = [
-        ...robot.parts.map(({ id: part, colliders }) => ({ shape: look.parts[part], colliders })),
+        ...robot.parts.map(({ id: part, colliders }) => ({
+          shape: look.parts[part]?.(),
+          colliders,
+        })),
       ];
       for (const { shape, colliders } of bodies) {
         shape!.computeBoundingBox();
@@ -67,7 +70,7 @@ describe('robots', () => {
         shape!.dispose();
       }
       for (const wheel of robot.wheels) {
-        const shape = look.wheels[wheel.id]!;
+        const shape = look.wheels[wheel.id]!();
         shape.computeBoundingBox();
         expect(shape.boundingBox!.max.x).toBeCloseTo(wheel.radius, 2);
         expect(shape.boundingBox!.max.z).toBeLessThan(wheel.width / 2 + 0.02);

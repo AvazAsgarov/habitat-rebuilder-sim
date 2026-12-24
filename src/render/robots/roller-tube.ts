@@ -11,7 +11,7 @@ import { circle, Sculpt } from '../shade/sculpt';
 import { drawWheels } from './chassis';
 import { boxesOf, boxOf, type Box } from './colliders';
 import { bolt, endCaps, EXTRUSION, extrusion, gear, servo } from './kit';
-import { drawBars, drawHinge, drawLiftFrame, HINGE_FRONT } from './lift';
+import { drawHinge, drawLift, HINGE_FRONT } from './lift';
 import { ACROSS, drawArm, drawRoller, HOOP, RACK, RAIL, SERVO } from './roller-arm';
 import { DRIVE, DRIVE_BOLTS, drawRollerDrive } from './roller-drive';
 import type { RobotBuilder } from './types';
@@ -229,13 +229,12 @@ function wires(s: Sculpt, mouth: Vec3): void {
 
 export const buildRollerTube: RobotBuilder = (robot, team) => ({
   parts: {
-    frame: drawLiftFrame(robot, team),
-    ...drawBars(robot),
-    tube: tube(robot),
+    ...drawLift(robot, team),
+    tube: () => tube(robot),
     ...Object.fromEntries(
       ['front', 'back'].flatMap((end) => [
-        [`arm-${end}`, drawArm(robot, `arm-${end}`)],
-        [`roller-${end}`, drawRoller(robot, `roller-${end}`)],
+        [`arm-${end}`, () => drawArm(robot, `arm-${end}`)],
+        [`roller-${end}`, () => drawRoller(robot, `roller-${end}`)],
       ]),
     ),
   },

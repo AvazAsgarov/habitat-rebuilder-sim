@@ -1,6 +1,7 @@
 /**
  * Ambient occlusion baked once per vertex: corners and gaps get less light from the hall than open
- * faces. The solids are written into a coarse grid of cells and short rays march through it.
+ * faces. The solids are written into a coarse grid of cells and short rays march through it. This
+ * takes longer than one picture may take, so it can be done in portions.
  */
 import { Box3, Matrix4, Vector3 } from 'three';
 
@@ -28,17 +29,14 @@ const HEMISPHERE = new Float64Array(
   }).flat(),
 );
 
-export function bakeOcclusion(
-  positions: ArrayLike<number>,
-  normals: ArrayLike<number>,
-  solids: readonly Solid[],
-  /** Height of the floor in the frame of the vertices, or null for parts that fly around. */
-  floor: number | null = null,
-): Float32Array {
-  const count = positions.length / 3;
-  const result = new Float32Array(count).fill(1);
-  if (solids.length === 0) return result;
+/** Cells of the grid that a solid fills. */
+interface Grid {
+  readonly min: Vector3;
+  readonly size: readonly [nx: number, ny: number, nz: number];
+  readonly cells: Uint8Array;
+}
 
+function fillGrid(solids: readonly Solid[]): Grid {
   const bounds = new Box3();
   const corner = new Vector3();
   const boxes = solids.map((solid) => {
@@ -80,57 +78,90 @@ export function bakeOcclusion(
       }
     }
   });
+  return { min, size: [nx, ny, nz], cells };
+}
 
-  const normal = new Vector3();
-  const side = new Vector3();
-  const other = new Vector3();
-  const steps = Math.floor(REACH / (CELL * PACE));
-  // Without a floor every comparison with NaN is false.
-  const ground = floor === null ? NaN : (floor - min.y) / CELL;
-  for (let i = 0; i < count; i++) {
-    const at = i * 3;
-    normal.fromArray(normals, at);
-    side.set(Math.abs(normal.y) < 0.9 ? 0 : 1, Math.abs(normal.y) < 0.9 ? 1 : 0, 0);
-    side.cross(normal).normalize();
-    other.crossVectors(normal, side);
-    // Start outside the vertex's own cell, or every surface would shade itself. In grid units.
-    const x0 = (positions[at]! - min.x) / CELL + normal.x * 1.6;
-    const y0 = (positions[at + 1]! - min.y) / CELL + normal.y * 1.6;
-    const z0 = (positions[at + 2]! - min.z) / CELL + normal.z * 1.6;
-    let blocked = 0;
-    for (let ray = 0; ray < HEMISPHERE.length; ray += 3) {
-      const a = HEMISPHERE[ray]! * PACE;
-      const b = HEMISPHERE[ray + 1]! * PACE;
-      const c = HEMISPHERE[ray + 2]! * PACE;
-      const dx = side.x * a + normal.x * b + other.x * c;
-      const dy = side.y * a + normal.y * b + other.y * c;
-      const dz = side.z * a + normal.z * b + other.z * c;
-      let last = steps;
-      let dark = 0;
-      if (dy < 0) {
-        const hit = (ground - y0) / dy;
-        if (hit < steps) {
-          last = Math.max(0, hit);
-          dark = FLOOR_BLOCKS * (1 - last / steps);
-        }
-      }
-      let x = x0;
-      let y = y0;
-      let z = z0;
-      for (let s = 1; s <= last; s++) {
-        x += dx;
-        y += dy;
-        z += dz;
-        // The grid is a box: a ray that has left it never comes back.
-        if (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz) break;
-        if (cells[(x | 0) + nx * ((y | 0) + ny * (z | 0))]) {
-          dark = 1 - (s / steps) * 0.7;
-          break;
-        }
-      }
-      blocked += dark;
-    }
-    result[i] = 1 - blocked / RAYS;
+export class OcclusionBake {
+  /** Share of the light that arrives at each vertex. */
+  readonly light: Float32Array;
+  private grid: Grid | null = null;
+  private next = 0;
+
+  constructor(
+    private readonly positions: ArrayLike<number>,
+    private readonly normals: ArrayLike<number>,
+    private readonly solids: readonly Solid[],
+    /** Height of the floor in the frame of the vertices, or null for parts that fly around. */
+    private readonly floor: number | null = null,
+  ) {
+    this.light = new Float32Array(positions.length / 3).fill(1);
   }
-  return result;
+
+  /** Works out this many vertices more. True when all are done. */
+  work(vertices: number): boolean {
+    const { light, solids } = this;
+    if (solids.length > 0) {
+      this.grid ??= fillGrid(solids);
+      const end = Math.min(light.length, this.next + vertices);
+      this.march(this.grid, this.next, end);
+      this.next = end;
+      if (end < light.length) return false;
+    }
+    return true;
+  }
+
+  private march({ min, size: [nx, ny, nz], cells }: Grid, from: number, to: number): void {
+    const { positions, normals, light, floor } = this;
+    const normal = new Vector3();
+    const side = new Vector3();
+    const other = new Vector3();
+    const steps = Math.floor(REACH / (CELL * PACE));
+    // Without a floor every comparison with NaN is false.
+    const ground = floor === null ? NaN : (floor - min.y) / CELL;
+    for (let i = from; i < to; i++) {
+      const at = i * 3;
+      normal.fromArray(normals, at);
+      side.set(Math.abs(normal.y) < 0.9 ? 0 : 1, Math.abs(normal.y) < 0.9 ? 1 : 0, 0);
+      side.cross(normal).normalize();
+      other.crossVectors(normal, side);
+      // Start outside the vertex's own cell, or every surface would shade itself. In grid units.
+      const x0 = (positions[at]! - min.x) / CELL + normal.x * 1.6;
+      const y0 = (positions[at + 1]! - min.y) / CELL + normal.y * 1.6;
+      const z0 = (positions[at + 2]! - min.z) / CELL + normal.z * 1.6;
+      let blocked = 0;
+      for (let ray = 0; ray < HEMISPHERE.length; ray += 3) {
+        const a = HEMISPHERE[ray]! * PACE;
+        const b = HEMISPHERE[ray + 1]! * PACE;
+        const c = HEMISPHERE[ray + 2]! * PACE;
+        const dx = side.x * a + normal.x * b + other.x * c;
+        const dy = side.y * a + normal.y * b + other.y * c;
+        const dz = side.z * a + normal.z * b + other.z * c;
+        let last = steps;
+        let dark = 0;
+        if (dy < 0) {
+          const hit = (ground - y0) / dy;
+          if (hit < steps) {
+            last = Math.max(0, hit);
+            dark = FLOOR_BLOCKS * (1 - last / steps);
+          }
+        }
+        let x = x0;
+        let y = y0;
+        let z = z0;
+        for (let s = 1; s <= last; s++) {
+          x += dx;
+          y += dy;
+          z += dz;
+          // The grid is a box: a ray that has left it never comes back.
+          if (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz) break;
+          if (cells[(x | 0) + nx * ((y | 0) + ny * (z | 0))]) {
+            dark = 1 - (s / steps) * 0.7;
+            break;
+          }
+        }
+        blocked += dark;
+      }
+      light[i] = 1 - blocked / RAYS;
+    }
+  }
 }

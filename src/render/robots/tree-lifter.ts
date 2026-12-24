@@ -31,7 +31,7 @@ import {
   servo,
   slider,
 } from './kit';
-import { drawBars, drawHinge, drawLiftFrame, HINGE_FRONT } from './lift';
+import { drawHinge, drawLift, HINGE_FRONT } from './lift';
 import type { RobotBuilder } from './types';
 
 const HALF = EXTRUSION / 2;
@@ -303,13 +303,12 @@ function ribbedPad(s: Sculpt, { at, size, rotation }: Box, out: 1 | -1): void {
 
 export const buildTreeLifter: RobotBuilder = (robot, team) => ({
   parts: {
-    frame: drawLiftFrame(robot, team),
-    ...drawBars(robot),
-    claw: claw(robot),
-    'jaw-left': upperFinger(robot, 'jaw-left', -1),
-    'jaw-right': upperFinger(robot, 'jaw-right', 1),
-    'jaw-low-left': lowerFinger(robot, 'jaw-low-left', -1),
-    'jaw-low-right': lowerFinger(robot, 'jaw-low-right', 1),
+    ...drawLift(robot, team),
+    claw: () => claw(robot),
+    'jaw-left': () => upperFinger(robot, 'jaw-left', -1),
+    'jaw-right': () => upperFinger(robot, 'jaw-right', 1),
+    'jaw-low-left': () => lowerFinger(robot, 'jaw-low-left', -1),
+    'jaw-low-right': () => lowerFinger(robot, 'jaw-low-right', 1),
   },
   wheels: drawWheels(robot),
 });
