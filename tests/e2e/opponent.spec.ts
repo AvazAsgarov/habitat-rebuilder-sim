@@ -24,8 +24,8 @@ const painted = (group: Locator) =>
         )
         .map((label) => (label.querySelector('strong') ?? label).textContent),
     );
-const expectPainted = (group: Locator, name: string) =>
-  expect.poll(() => painted(group)).toEqual([name]);
+const expectPainted = (group: Locator, name: string, options?: { timeout: number }) =>
+  expect.poll(() => painted(group), options).toEqual([name]);
 
 /** "\u221250" is -50. */
 const points = async (text: Locator): Promise<number> =>
@@ -91,7 +91,8 @@ test('with the keyboard alone: choose an opponent, play, pay, and stop', async (
   await page.getByRole('button', { name: /^Leave/ }).click();
 
   await page.reload();
-  await expectPainted(choices(page, 'Bot'), 'Regular');
+  // Without a graphics card the first picture of a page takes many seconds.
+  await expectPainted(choices(page, 'Bot'), 'Regular', { timeout: 30_000 });
   await expect(page.getByLabel('Its robot')).toHaveValue(treeLifter!.id);
   // Only a whole match counts.
   await expect(record(page)).toHaveText('');

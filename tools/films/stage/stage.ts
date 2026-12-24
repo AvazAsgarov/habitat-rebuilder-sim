@@ -114,12 +114,10 @@ class Moments {
 /** The parts of the view that a film takes into its own hands. */
 interface Inside {
   blender: Moments;
-  rig: { update(): CameraPose };
+  cameraman: { update(): CameraPose };
   hand: { update(): CameraPose; readonly isNear: boolean };
   runShow: () => number;
-  rigMode: string;
   camera: { near: number };
-  glide: null;
   renderer: {
     setPixelRatio(ratio: number): void;
     setSize(w: number, h: number, css: boolean): void;
@@ -146,7 +144,7 @@ const ui = createGameUi(
 );
 const view = new View(picture, options(false));
 const inside = view as unknown as Inside;
-const { hand } = inside;
+const { hand, cameraman } = inside;
 const filmKeys = new FilmKeys();
 document.body.append(filmKeys.element);
 const moments = new Moments();
@@ -333,10 +331,10 @@ const film = {
     inside.camera.near = near;
     if (typeof camera === 'function') {
       const pose = poseOf(camera(t, seen(), mark), i, n);
-      const rig = { update: () => pose, isNear: false };
-      Object.assign(inside, { rig, hand: rig, rigMode: settings.camera, glide: null });
+      const own = { update: () => pose, isNear: false, isFree: false };
+      Object.assign(inside, { cameraman: own, hand: own });
     } else {
-      inside.hand = hand;
+      Object.assign(inside, { cameraman, hand });
       const mode = camera.filter(([from]) => from <= t).at(-1)?.[1] ?? 'driver';
       if (mode !== settings.camera) {
         Object.assign(settings, { camera: mode });
