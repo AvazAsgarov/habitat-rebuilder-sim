@@ -202,14 +202,16 @@ test('the setting changes nothing until something breaks', async () => {
 });
 
 test('a moment saved between crash and repair goes on in the same way', async () => {
-  const world = await crash(ROBOTS[0]!.id, FULL);
+  const world = await crash(ROBOTS[0]!.id, -FULL);
   const pilot = new Pilot(world);
   const saved = world.save();
   const goOn = () => {
-    pilot.drive(1, -0.6);
+    // Away from the wall in a curve, a repair, and back into the wall.
+    pilot.drive(1, 0.6);
     world.rescue('blue');
     pilot.wait(6);
-    pilot.drive(1.5, 1);
+    pilot.turnTo(Math.PI);
+    pilot.drive(2.5, -FULL);
     return { places: [...world.frame().robots[0]!], damage: damageOf(world) };
   };
   const first = goOn();
