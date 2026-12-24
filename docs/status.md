@@ -2,7 +2,7 @@
 
 Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work here.
 
-**Phase 3 (v0.3, the opponent) is built and in its last review.** All parts are joined on the branch `integrate/v0.3`; it goes to `v0.3` and `main` when every check is green and somebody has played it with all three robots. [The public page](https://avazasgarov.github.io/habitat-rebuilder-sim/) still shows version 0.2. [What is left for 0.3](#left-for-version-03) is below, and [the milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show the open issues of every phase.
+**Phase 3 (v0.3, the opponent) is built, joined and reviewed, but not released.** Work paused on 2026-12-24. Everything is on the branch `integrate/v0.3`. [The public page](https://avazasgarov.github.io/habitat-rebuilder-sim/) still shows version 0.2. [What is left for 0.3](#left-for-version-03) says where to go on, and [the milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show the open issues of every phase.
 
 ## What works
 
@@ -14,7 +14,7 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 | Referee | Every rule has a test that triggers it and one that comes close. It judges two robots and who started a meeting. Reviewed four times by someone who did not write it |
 | Solo match, free practice | Complete, with countdown, pause, result and your best score for each robot |
 | Full match against a bot | Three levels, any of the three robots, a result for both teams and your record against each level |
-| How the robot drives | Three speeds. The robot keeps its speed on the bumper, and a hint helps when it does not get across. [Reasons and numbers](design/physics-notes.md#how-the-robot-follows-the-keys) |
+| How the robot drives | Three speeds. The robot keeps its speed on the bumper, turns square to it by itself at calm and normal speed, and a hint helps when it does not get across. [Reasons and numbers](design/physics-notes.md#how-the-robot-follows-the-keys) |
 | Cameras | Four, with a calm walk from one to the next, and a free one in your hand |
 | Speed | On an Intel Core Ultra 7 laptop with integrated graphics, at 1920 x 1080 and high quality, one picture takes 14 to 16 ms. 60 pictures per second allow 16.7 ms, so Roller Tube is close to the limit |
 
@@ -53,11 +53,13 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 ## Left for version 0.3
 
-1. The findings of the last review: menu, match display, result page and the way the robot drives.
-2. New measurements for all robots and for the three levels of the bot, because the physics changed (`npm run measure`, `npm run measure:bot`).
-3. A whole match in a browser with every robot.
-4. The films and pictures of the README with the new look.
-5. Merge into `v0.3` and `main`, release, public page.
+In this order:
+
+1. **Measure again.** Physics and driving changed after the last numbers: `npm run measure` for the robots, `npm run measure:bot` for the bot. The home page, the comparison and three documents show these numbers.
+2. **Play** a whole match in Chrome with every robot on the final build, and look at the pieces under the robot from close by.
+3. **Film.** `npm run films` makes the trailer and the loops from the final build, in one to two hours. [How it works](design/films.md). The new text of the README waits on the branch `v0.3-readme`; it goes in together with the loops, because it shows them. The tutorial film "The first tree" was never filmed.
+4. **Put the whole films on the public page.** They are too big for the repository. Plan: upload them to the release, and let the workflow copy them into the page when it publishes.
+5. **Release:** version 0.3.0 in `package.json`, date in the changelog, `integrate/v0.3` into `v0.3`, then into `main` (pull request 28), release notes, public page. Open the draft pull request from `v0.4` first.
 
 ## Next: phase 4, the training ground
 
