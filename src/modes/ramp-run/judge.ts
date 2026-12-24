@@ -22,7 +22,8 @@ export class RampRunJudge implements DrillJudge {
   private pieces: readonly PieceState[] = [];
   /** When each piece was last in the hand. */
   private readonly heldAt = new Map<number, number>();
-  private isLoaded = false;
+  /** Since when all pieces are in the hand, before the start. */
+  private loadedAt: number | null = null;
   private isBeforeStart = true;
   /** The middle of the robot in the step before. */
   private before: Vec2 | null = null;
@@ -48,7 +49,7 @@ export class RampRunJudge implements DrillJudge {
     if (this.outcome) return;
 
     if (this.startedAt === null) {
-      const share = this.isLoaded ? this.crossedStart(before, here, 'out') : null;
+      const share = this.loadedAt !== null ? this.crossedStart(before, here, 'out') : null;
       if (share !== null) this.startedAt = state.time - (1 - share) * passed;
     } else {
       if (isStanding(robot)) this.stood += passed;
@@ -62,9 +63,8 @@ export class RampRunJudge implements DrillJudge {
   }
 
   get status(): DrillStatus {
-    const { startedAt, turnedAt, outcome, isLoaded } = this;
+    const { loadedAt, startedAt, turnedAt, outcome } = this;
     const { start, turn } = this.course;
-    const steps = [isLoaded || startedAt !== null, startedAt !== null, turnedAt !== null];
     const marks: Mark[] =
       startedAt === null
         ? [
@@ -76,7 +76,10 @@ export class RampRunJudge implements DrillJudge {
           : [{ kind: 'line', ...start, label: 'finish' }];
     return {
       task: outcome?.because ?? this.task(),
-      done: outcome && outcome.value !== null ? 4 : steps.filter(Boolean).length,
+      done:
+        outcome && outcome.value !== null
+          ? 4
+          : [loadedAt, startedAt, turnedAt].filter((at) => at !== null).length,
       of: 4,
       value: outcome ? outcome.value : startedAt === null ? null : this.time - startedAt,
       marks,
@@ -86,7 +89,8 @@ export class RampRunJudge implements DrillJudge {
   private task(): string {
     if (this.turnedAt !== null) return words.TASK.back;
     if (this.startedAt !== null) return words.TASK.out;
-    if (!this.isLoaded) return this.pieces.length === 1 ? words.TASK.takeOne : words.TASK.takeAll;
+    if (this.loadedAt === null)
+      return this.pieces.length === 1 ? words.TASK.takeOne : words.TASK.takeAll;
     return this.isBeforeStart ? words.TASK.start : words.TASK.goBack;
   }
 
@@ -96,7 +100,9 @@ export class RampRunJudge implements DrillJudge {
     for (const id of heldBy(new StateView(state), this.options.team)) this.heldAt.set(id, time);
     const isHeld = ({ id }: PieceState): boolean =>
       time - (this.heldAt.get(id) ?? -Infinity) < LASTS_SECONDS;
-    this.isLoaded = pieces.every(isHeld);
+    if (this.startedAt === null) {
+      this.loadedAt = pieces.every(isHeld) ? (this.loadedAt ?? time) : null;
+    }
     return new Set(pieces.filter(isHeld).map(({ id }) => id));
   }
 
@@ -129,7 +135,11 @@ export class RampRunJudge implements DrillJudge {
     if (share === null) return { value: null, because: words.MISSED_FINISH };
     const end = this.time - (1 - share) * passed;
     const [out, back] = [this.turnedAt - this.startedAt!, end - this.turnedAt];
-    return { value: out + back, because: words.finished(out, back, this.stood) };
+    return {
+      value: out + back,
+      because: words.finished(out, back, this.stood),
+      steps: [this.loadedAt!, this.startedAt!, this.turnedAt, end],
+    };
   }
 
   /** Whether the robot has just crossed the line across the lane in this direction. */
