@@ -4,48 +4,10 @@ import { linear, move, smooth, track, type Shot } from './camera';
 import { LIFT } from '../../../src/robots/lift';
 import { IDLE_SPOT } from '../../../src/render/idle';
 import { beside, type Seen } from './cues';
+import { CLASS_BOT, CRASH, DUEL, LESSON, LIFTER, MATCH, TUBE } from './games';
 import type { Game } from './play';
-import type { Take } from './stage';
-
-const TUBE: Game = { robot: 'roller-tube', seed: 5 };
-const LIFTER: Game = { robot: 'tree-lifter', seed: 2 };
-const CLASS_BOT: Game = { robot: 'class-bot-plus', seed: 3 };
-const DUEL: Game = {
-  robot: 'tree-lifter',
-  seed: 3,
-  foe: { robot: 'roller-tube', skill: 'champion' },
-};
-/**
- * The match of the trailer, from the start to the result. The player takes time between the trees,
- * and the last one decides.
- */
-const MATCH: Game = {
-  robot: 'roller-tube',
-  seed: 3,
-  trees: 6,
-  seek: 'late win',
-  foe: { robot: 'tree-lifter', skill: 'regular' },
-};
-/** A first tree at the speed that the simulator suggests to beginners. */
-const LESSON: Game = {
-  robot: 'class-bot-plus',
-  seed: 2,
-  pace: 'calm',
-  skill: 'teacher',
-  isPractice: true,
-  seek: 'quick tree',
-};
-/** Somebody hurries through the nursery and does not look where the bot stands. */
-const CRASH: Game = {
-  robot: 'roller-tube',
-  seed: 3,
-  foe: { robot: 'tree-lifter', skill: 'champion' },
-  keys: [
-    [0.2, 0.72, 'forward'],
-    [0.72, 1.38, 'right'],
-    [1.38, 3.42, 'forward'],
-  ],
-};
+import { withClearView } from './sight';
+import type { Take } from './take';
 
 /** Keys, camera and pause are for players, not for a film, and a film needs larger letters. */
 const ONLY_NEWS =
@@ -71,6 +33,10 @@ const by = ({ tool: [x, , z] }: Seen, eye: Vec3, look: Vec3, lens: Lens): Shot =
   at: [x + look[0], look[1], z + look[2]],
   ...lens,
 });
+
+/** Both ends of a move, turned about the hand until no cone and no bumper hides it. */
+const clear = ({ tool, things = [] }: Seen, from: Shot, to: Shot): readonly [Shot, Shot] =>
+  withClearView([from, to] as const, tool, things);
 
 /** From the frame of the robot in the hall (ahead, up, to its right) to the field. */
 function inShow([ahead, up, right]: Vec3): Vec3 {
@@ -154,7 +120,7 @@ export const SCENES: Readonly<Record<string, Take>> = {
       const lens = { focus: mark.tool, lens: 0.004 };
       const from = at(mark, [0.68, 0.045, 0.3], [-0.1, 0.185, 0.02], { fov: 32, ...lens });
       const to = at(mark, [0.5, 0.045, 0.3], [-0.04, 0.16, 0], { fov: 34, ...lens });
-      return move(from, to, 0, 2.4)(t);
+      return move(...clear(mark, from, to), 0, 2.4)(t);
     },
   },
   /** The same cone from inside the tube. */
@@ -175,8 +141,11 @@ export const SCENES: Readonly<Record<string, Take>> = {
     seconds: 1.2,
     camera: (t, _, mark) =>
       move(
-        at(mark, [0.36, 0.03, -0.3], [0.05, 0.09, 0], { fov: 34, lens: 0.003 }),
-        at(mark, [0.36, 0.03, -0.22], [0.05, 0.08, 0], { fov: 34, lens: 0.003 }),
+        ...clear(
+          mark,
+          at(mark, [0.36, 0.03, -0.3], [0.05, 0.09, 0], { fov: 34, lens: 0.003 }),
+          at(mark, [0.36, 0.03, -0.22], [0.05, 0.08, 0], { fov: 34, lens: 0.003 }),
+        ),
         ...([0, 1.2, linear] as const),
       )(t),
   },
@@ -188,8 +157,11 @@ export const SCENES: Readonly<Record<string, Take>> = {
     speed: () => 1.5,
     camera: (t, _, mark) =>
       move(
-        at(mark, [0.44, 0.05, 0.2], [0.04, 0.1, 0], { fov: 34, lens: 0.003 }),
-        at(mark, [0.4, 0.09, 0.24], [0.02, 0.19, 0], { fov: 36, lens: 0.003 }),
+        ...clear(
+          mark,
+          at(mark, [0.44, 0.05, 0.2], [0.04, 0.1, 0], { fov: 34, lens: 0.003 }),
+          at(mark, [0.4, 0.09, 0.24], [0.02, 0.19, 0], { fov: 36, lens: 0.003 }),
+        ),
         ...([0.4, 1.4] as const),
       )(t),
   },
@@ -375,5 +347,26 @@ export const SCENES: Readonly<Record<string, Take>> = {
     ring: true,
     keys: true,
     camera: walkAlong(),
+  },
+  /** The same tree once the robot has left: what the tutorial shows first, as the goal. */
+  goal: {
+    game: LESSON,
+    from: { rule: 'S-TREE', plus: 3.3 },
+    seconds: 2.8,
+    labels: false,
+    camera: (t, _, mark) =>
+      move(
+        by(mark, [0.35, 0.5, -0.07], [-0.02, 0.025, 0.02], {
+          fov: 30,
+          focus: mark.tool,
+          lens: 0.004,
+        }),
+        by(mark, [0.29, 0.46, 0.0], [-0.02, 0.025, 0.02], {
+          fov: 30,
+          focus: mark.tool,
+          lens: 0.004,
+        }),
+        ...([0, 2.8, linear] as const),
+      )(t),
   },
 };
