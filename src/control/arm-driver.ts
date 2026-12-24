@@ -2,6 +2,7 @@ import type { HandControl, PoseName, RobotDefinition } from '../robots/types';
 import { clamp, dot, rotate } from '../shared/math';
 import type { RobotCommand, RobotState } from '../sim/types';
 import { degrees } from '../spec/units';
+import { AntiTip } from './anti-tip';
 import { isOnBumper } from './bumper-hint';
 import { PACINGS, Ramp, RAMP_SECONDS, steady, type Pacing } from './pace';
 import { SpeedKeeper, type Push } from './speed-keeper';
@@ -57,6 +58,7 @@ export class ArmDriver implements Driver {
   private readonly driveKeeper: SpeedKeeper;
   private readonly turnKeeper: SpeedKeeper;
   private readonly swing = new Swing();
+  private readonly antiTip = new AntiTip();
   private forward!: Ramp;
   private turn!: Ramp;
   private readonly armSpeed = new Ramp();
@@ -106,11 +108,14 @@ export class ArmDriver implements Driver {
     if (pressed.has('grip')) this.grip = !this.grip;
     // In the hands of the team the wheels turn in the air. Afterwards the robot starts from nothing.
     const isLifted = robot.rescueIn !== null;
-    if (isLifted) this.stop();
-    const forward = isLifted ? 0 : this.drive(held, robot, dt);
+    if (isLifted) this.antiTip.forget();
+    const ahead = direction(held, 'forward', 'back');
+    const rests = isLifted || (this.pacing.staysDown && this.antiTip.holds(robot, ahead));
+    if (rests) this.stop();
+    const forward = rests ? 0 : this.drive(held, robot, dt);
     return {
       forward,
-      turn: isLifted ? 0 : this.steer(held, forward, robot, dt),
+      turn: rests ? 0 : this.steer(held, forward, robot, dt),
       pose: this.readyPosition(pressed),
       jog: this.jog(held, dt),
       grip: this.grip,
