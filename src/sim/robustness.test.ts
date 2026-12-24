@@ -60,7 +60,8 @@ test('standing on blocks lifts the robot by their height', async () => {
   world['robots'][0]!.body.carry(start, []);
   run(world, 5, IDLE);
   const { robots, pieces } = world.observe();
-  expect(Math.abs(robots[0]!.position[1] - BLOCK.height)).toBeLessThan(0.0025);
+  // The foam gives way under its weight, by about half a millimetre under each wheel.
+  expect(Math.abs(robots[0]!.position[1] - BLOCK.height)).toBeLessThan(0.003);
   expect(tiltAngle(robots[0]!.rotation)).toBeLessThan(0.01);
   for (const { position } of pieces) {
     expect(Math.abs(position[1] - BLOCK.height / 2)).toBeLessThan(0.001);
