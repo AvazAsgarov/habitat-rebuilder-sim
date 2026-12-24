@@ -15,6 +15,7 @@ export const CAMERA_NAMES: Record<CameraMode, string> = {
   chase: 'Behind',
   top: 'Above',
   claw: 'Claw',
+  free: 'Free',
 };
 
 type Change = (change: Partial<Settings>) => void;
@@ -90,6 +91,7 @@ export const cameraChoice = (screen: string, change: Change): Choice<CameraMode>
       { value: 'chase', label: CAMERA_NAMES.chase, note: 'Follows behind the robot.' },
       { value: 'top', label: CAMERA_NAMES.top, note: 'Looks down on the whole field.' },
       { value: 'claw', label: CAMERA_NAMES.claw, note: 'Looks at the claw from close by.' },
+      { value: 'free', label: CAMERA_NAMES.free, note: 'Drag to look around, scroll to zoom.' },
     ],
     onChoose: (camera) => change({ camera }),
   });

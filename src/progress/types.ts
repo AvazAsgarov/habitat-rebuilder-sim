@@ -4,7 +4,7 @@ import type { TreeValue } from '../spec/rules';
 
 export type Quality = 'auto' | 'high' | 'balanced' | 'fast';
 export type PieceLook = 'white' | 'colour';
-export type CameraMode = 'driver' | 'chase' | 'top' | 'claw';
+export type CameraMode = 'driver' | 'chase' | 'top' | 'claw' | 'free';
 
 export interface Settings {
   readonly level: AssistLevel;

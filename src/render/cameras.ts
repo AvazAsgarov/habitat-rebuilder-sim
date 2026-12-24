@@ -13,18 +13,20 @@ import {
 } from '../spec/field';
 import { degrees } from '../spec/units';
 import { IDLE_SPOT } from './idle';
+import { orbitOf, placeOn } from './orbit';
 import type { Covered } from './types';
 
 export type Point = [x: number, y: number, z: number];
 
 export interface CameraPose {
   position: Point;
+  /** What the camera looks at, at its true distance. */
   target: Point;
   /** Vertical field of view in radians. */
   fov: number;
   up: Vec3;
-  /** Moves the picture sideways, in half screen widths; positive to the right. */
-  shift: number;
+  /** Moves the picture to the right and up, in halves of its width and height. */
+  shift: readonly [right: number, up: number];
 }
 
 export interface Subject {
@@ -42,6 +44,7 @@ export interface Rig {
 }
 
 const UP: Vec3 = [0, 1, 0];
+const CENTRED = [0, 0] as const;
 const WALL = FIELD_SIZE / 2;
 /** The camera stays this far above the rail wherever it is not inside the field. */
 export const RAIL_CLEARANCE = 0.14;
@@ -55,9 +58,11 @@ const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 /** A value that follows its goal like a well damped spring: no jerk, no overshoot. */
 class Follow {
   private speed = 0;
-  private value = NaN;
 
-  constructor(private readonly time: number) {}
+  constructor(
+    private readonly time: number,
+    private value = NaN,
+  ) {}
 
   update(goal: number, dt: number): number {
     if (Number.isNaN(this.value) || dt === Infinity) {
@@ -122,6 +127,18 @@ function fitBetween(low: number, high: number, least: number, most: number): [nu
   return [Math.min(mix(lowest, highest, 0.14), highest), large];
 }
 
+/** The lowest place for a camera that the player moves: above the mat, and above the rail near it. */
+function lowestAt([x, , z]: Point): number {
+  const inside = WALL - Math.max(Math.abs(x), Math.abs(z));
+  return 0.03 + (WALL_HEIGHT + RAIL_CLEARANCE) * (1 - smoothstep(0.1, 0.4, inside));
+}
+
+const liftOver = (position: Point): Point => [
+  position[0],
+  Math.max(position[1], lowestAt(position)),
+  position[2],
+];
+
 /** The driver's own eyes: outside the wall, behind the Starting Plot. */
 export class DriverRig implements Rig {
   private readonly yaw = new Follow(0.7);
@@ -166,16 +183,17 @@ export class DriverRig implements Rig {
     const fov = this.fov.update(view, dt);
     const yaw = this.yaw.update(aim, dt);
     const pitch = this.pitch.update(tilt, dt);
+    const distance = Math.hypot(robot[0] - eye[0], robot[1] - eye[1], robot[2] - eye[2]);
     return {
       position: eye,
       target: [
-        eye[0] + Math.sin(yaw) * Math.cos(pitch),
-        eye[1] + Math.sin(pitch),
-        eye[2] - Math.cos(yaw) * Math.cos(pitch),
+        eye[0] + Math.sin(yaw) * Math.cos(pitch) * distance,
+        eye[1] + Math.sin(pitch) * distance,
+        eye[2] - Math.cos(yaw) * Math.cos(pitch) * distance,
       ],
       fov,
       up: UP,
-      shift: 0,
+      shift: CENTRED,
     };
   }
 }
@@ -229,7 +247,7 @@ export class ChaseRig implements Rig {
       target,
       fov: mix(degrees(48), degrees(42), near),
       up: UP,
-      shift: 0,
+      shift: CENTRED,
     };
   }
 }
@@ -247,7 +265,7 @@ export class TopRig implements Rig {
       target: [0, 0, z],
       fov,
       up: [0, 0, -1],
-      shift: 0,
+      shift: CENTRED,
     };
   }
 }
@@ -280,7 +298,7 @@ export class ClawRig implements Rig {
       target,
       fov: degrees(36),
       up: UP,
-      shift: 0,
+      shift: CENTRED,
     };
   }
 }
@@ -319,12 +337,7 @@ export function idlePose(seconds: number, aspect: number, { left, bottom }: Cove
     ) /
       DRUM_FILLS +
     radius * cos;
-  // Looking at a point below the robot lifts it above the plate.
-  const target: Point = [
-    IDLE_SPOT.x,
-    height / 2 - ((bottom / 2) * tall * distance) / cos,
-    IDLE_SPOT.z,
-  ];
+  const target: Point = [IDLE_SPOT.x, height / 2, IDLE_SPOT.z];
   return {
     position: [
       target[0] + Math.sin(angle) * cos * distance,
@@ -334,11 +347,167 @@ export function idlePose(seconds: number, aspect: number, { left, bottom }: Cove
     target,
     fov: IDLE_FOV,
     up: UP,
-    shift: left,
+    shift: [left, bottom],
   };
 }
 
-export const createRig = (mode: CameraMode): Rig => {
+/** Radians for a drag over the whole height of the picture. */
+const DRAG = Math.PI * 1.1;
+/** The hand is steadier than the mouse. */
+const HAND = 0.12;
+
+/** A camera that the player holds: a drag walks round the robot, the wheel comes nearer. */
+export interface Handheld extends Rig {
+  /** Shares of the height of the picture, to the right and down. */
+  turn(right: number, down: number): void;
+  /** Below 1 comes nearer. `at` is the pointer, from -1 to 1 in both directions. */
+  zoom(factor: number, at: readonly [number, number]): void;
+}
+
+const LOWEST = degrees(3);
+const STEEPEST = degrees(88);
+
+/** Any side, any height, any distance. It starts from the camera before it, so nothing jumps. */
+export class FreeRig implements Handheld {
+  private azimuth = 0;
+  private elevation = degrees(38);
+  private distance = 1.7;
+  private eases: { azimuth: Follow; elevation: Follow; distance: Follow; fov: Follow };
+  private target = [new Follow(0.3), new Follow(0.3), new Follow(0.3)] as const;
+  private placed: boolean;
+
+  constructor(from: CameraPose | null) {
+    this.placed = from !== null;
+    this.eases = this.easesFrom(NaN, NaN, NaN, NaN);
+    if (!from) return;
+    const { azimuth, elevation, distance, target } = orbitOf(from);
+    this.eases = this.easesFrom(azimuth, elevation, distance, from.fov);
+    this.target = [
+      new Follow(0.3, target[0]),
+      new Follow(0.3, target[1]),
+      new Follow(0.3, target[2]),
+    ];
+    this.azimuth = azimuth;
+    this.elevation = clamp(elevation, degrees(20), degrees(70));
+    this.distance = clamp(distance, 1.1, 2.6);
+  }
+
+  turn(right: number, down: number): void {
+    this.azimuth -= right * DRAG;
+    this.elevation = clamp(this.elevation + down * DRAG, LOWEST, STEEPEST);
+  }
+
+  zoom(factor: number): void {
+    this.distance = clamp(this.distance * factor, 0.45, 4.5);
+  }
+
+  update({ robot, heading }: Subject, dt: number): CameraPose {
+    // It has no jump to make: either it starts from the picture before it, or everything is new.
+    if (dt === Infinity && this.placed) dt = 0;
+    if (!this.placed) this.azimuth = heading - Math.PI / 2;
+    this.placed = true;
+    const { eases } = this;
+    const goal: Vec3 = [robot[0], robot[1] + 0.16, robot[2]];
+    const target = this.target.map((follow, i) => follow.update(goal[i]!, dt)) as Point;
+    const place = placeOn({
+      target,
+      distance: eases.distance.update(this.distance, dt),
+      azimuth: eases.azimuth.update(this.azimuth, dt),
+      elevation: eases.elevation.update(this.elevation, dt),
+    });
+    return {
+      position: liftOver(place.position),
+      target,
+      fov: eases.fov.update(degrees(45), dt),
+      up: place.up,
+      shift: CENTRED,
+    };
+  }
+
+  private easesFrom(azimuth: number, elevation: number, distance: number, fov: number) {
+    return {
+      azimuth: new Follow(HAND, azimuth),
+      elevation: new Follow(HAND, elevation),
+      distance: new Follow(HAND, distance),
+      fov: new Follow(0.4, fov),
+    };
+  }
+}
+
+/** As near as the smallest screw can still be seen as one, and a little back. */
+const MENU_ZOOM = { nearest: 0.16, farthest: 1.2 } as const;
+
+/** Lets the player take the robot in the menu into the hand. Until then it only sways a little. */
+export class MenuHand {
+  private azimuth = 0;
+  private elevation = 0;
+  private near = 1;
+  /** From the middle of the robot to the detail that the player looks at. */
+  private aside: Vec3 = [0, 0, 0];
+  private readonly eases = [HAND, HAND, HAND, HAND, HAND, HAND].map((time) => new Follow(time));
+  private last: CameraPose | null = null;
+
+  turn(right: number, down: number): void {
+    this.azimuth -= right * DRAG;
+    this.elevation += down * DRAG;
+  }
+
+  /** What is under the pointer stays there. */
+  zoom(factor: number, at: readonly [number, number], aspect: number): void {
+    const near = clamp(this.near * factor, MENU_ZOOM.nearest, MENU_ZOOM.farthest);
+    const { last } = this;
+    if (last) {
+      const { azimuth, distance } = orbitOf(last);
+      const half = Math.tan(last.fov / 2) * distance * (1 - near / this.near);
+      const right = (at[0] - last.shift[0]) * half * aspect;
+      const up = (at[1] - last.shift[1]) * half;
+      this.aside = [
+        this.aside[0] + Math.cos(azimuth) * right + last.up[0] * up,
+        this.aside[1] + last.up[1] * up,
+        this.aside[2] - Math.sin(azimuth) * right + last.up[2] * up,
+      ];
+    }
+    this.near = near;
+    // From farther away there is nothing beside the robot to look at.
+    const reach = 0.5 * Math.max(0, 1 - near);
+    const far = Math.hypot(...this.aside);
+    if (far > reach) this.aside = this.aside.map((value) => (value * reach) / far) as Point;
+  }
+
+  letGo(): void {
+    [this.azimuth, this.elevation, this.near, this.aside] = [0, 0, 1, [0, 0, 0]];
+  }
+
+  /** True while the player looks at a detail: then the robot should hold still. */
+  get isNear(): boolean {
+    return this.near < 0.75;
+  }
+
+  update(menu: CameraPose, dt: number): CameraPose {
+    const base = orbitOf(menu);
+    const lowest = Math.asin((0.03 - base.target[1]) / (base.distance * this.near));
+    const elevation = clamp(base.elevation + this.elevation, lowest, STEEPEST);
+    this.elevation = elevation - base.elevation;
+    const goals = [this.azimuth, this.elevation, this.near, ...this.aside];
+    const [turned, raised, near, x, y, z] = this.eases.map((ease, i) => ease.update(goals[i]!, dt));
+    const target: Point = [
+      base.target[0] + x!,
+      Math.max(0.01, base.target[1] + y!),
+      base.target[2] + z!,
+    ];
+    const place = placeOn({
+      target,
+      distance: base.distance * near!,
+      azimuth: base.azimuth + turned!,
+      elevation: base.elevation + raised!,
+    });
+    this.last = { ...menu, ...place, position: liftOver(place.position), target };
+    return this.last;
+  }
+}
+
+/** `from` is the picture before the change; only the free camera goes on from there. */
+export const createRig = (mode: CameraMode, from: CameraPose | null = null): Rig => {
   switch (mode) {
     case 'driver':
       return new DriverRig();
@@ -348,5 +517,7 @@ export const createRig = (mode: CameraMode): Rig => {
       return new TopRig();
     case 'claw':
       return new ClawRig();
+    case 'free':
+      return new FreeRig(from);
   }
 };

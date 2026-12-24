@@ -52,6 +52,15 @@ export interface GameView {
    */
   showIdle(robotId: string, options?: IdleOptions): void;
   setOptions(options: ViewOptions): void;
+  /**
+   * The player drags the picture by this many pixels: it turns the robot in the menu, or the free
+   * camera in a match. The other cameras stay where they are.
+   */
+  turn(right: number, down: number): void;
+  /** The player comes nearer (a factor below 1) or goes back, towards a point of the picture. */
+  zoom(factor: number, x: number, y: number): void;
+  /** Back to the usual look at the robot in the menu. */
+  letGo(): void;
   /** Draws one picture; call it from requestAnimationFrame. */
   render(nowMs: number): void;
   resize(width: number, height: number): void;
