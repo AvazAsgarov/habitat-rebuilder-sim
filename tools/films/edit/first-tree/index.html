@@ -59,13 +59,14 @@
         now = NOTES.find((note) => note.what === what && note.at > now).at;
         return MATCH + now;
       });
-      const [block, load1, floor, free1, block2, load2, middle, free2, cone, load3, top, tree] =
+      const [block, load1, floor, free1, block2, load2, middle, free2, cone, load3, finish, tree] =
         times;
       // Each line stays until the next one comes, so there is always one, and only one. After the
       // last key of a line a person needs a moment to read on.
       const LINES = [
         [0.3, 'Press Start'],
-        [MATCH + 0.1, 'W, A, S, D drive the robot'],
+        [MATCH + 0.1, 'W, A, S, D drive'],
+        [MATCH + 2.5, 'Shift drives slowly'],
         [block - 2.4, 'Put the ring on a block'],
         [block - 0.1, '1 down, Space grips, 3 up'],
         [load1 + 1.1, 'Straight over the bumper'],
@@ -78,14 +79,14 @@
         [free2 + 1.1, 'Now a cone'],
         [cone - 0.1, '2 goes down for a cone'],
         [load3 + 1.1, 'One last time over the bumper'],
-        [top - 0.1, '6, then Space'],
+        [finish - 0.1, '6, then Space'],
         [tree + 0.2, 'Your first tree!'],
       ];
       const tl = gsap.timeline({ paused: true });
       LINES.forEach(([from, text], i) => {
         const strip = document.createElement('div');
         strip.id = `line-${i}`;
-        strip.className = 'title title-top';
+        strip.className = i === 0 ? 'title title-start' : 'title title-top';
         strip.innerHTML = `<div id="line-${i}-strip"><p class="tape">${text}</p></div>`;
         document.querySelector('#words').append(strip);
         const next = LINES[i + 1]?.[0];

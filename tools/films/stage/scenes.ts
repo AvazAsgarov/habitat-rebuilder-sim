@@ -84,9 +84,11 @@ function walkAlong(): (t: number, seen: Seen) => Shot {
   return (t, { robot, tool }) => {
     const [toX, toZ] = [(robot[0] + tool[0]) / 2, (robot[2] + tool[2]) / 2];
     if (t < last || last < 0) [x, z] = [toX, toZ];
-    const share = 1 - Math.exp(-2.6 * Math.max(0, t - last));
+    const share = 1 - Math.exp(-4.5 * Math.max(0, t - last));
     [x, z, last] = [x + (toX - x) * share, z + (toZ - z) * share, t];
-    return { eye: [x + 0.62, 0.72, z + 0.95], at: [x + 0.04, 0.09, z - 0.03], fov: 40 };
+    // The wheels stay above the strip with the keys, also on the way back, and the claw stays to the
+    // right of the words
+    return { eye: [x + 0.52, 0.74, z + 1.07], at: [x - 0.08, 0.02, z + 0.07], fov: 43 };
   };
 }
 
@@ -231,7 +233,7 @@ export const SCENES: Readonly<Record<string, Take>> = {
     css: `${ONLY_NEWS} .banner { visibility: hidden }`,
     camera: move(
       { eye: [0, 2, 2.4], at: [0, 0, -0.4], fov: 42 },
-      { eye: [0, 1, 0.8], at: [0, 0.26, -1.6], fov: 44 },
+      { eye: [0, 0.72, 0.3], at: [0, 0.16, -1.7], fov: 44 },
       ...([0, 2.2, linear] as const),
     ),
   },
