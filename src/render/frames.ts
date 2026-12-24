@@ -21,15 +21,18 @@ const LOST = 150;
 /** Frames kept: more than ever arrive between two pictures. */
 const KEPT = 6;
 
-interface Frame {
+interface Frame<Note> {
   /** Milliseconds on the clock of the match. */
   readonly at: number;
   readonly bodies: readonly Float32Array[];
+  note: Note | undefined;
 }
 
-export class FrameBlender {
-  private frames: Frame[] = [];
+/** `Note` is something that is true at the moment of a frame and has to be shown with it. */
+export class FrameBlender<Note = never> {
+  private frames: Frame<Note>[] = [];
   private shown: Float32Array[] = [];
+  private shownNote: Note | undefined;
   private head = 0;
   private arrived = 0;
   private clock: number | null = null;
@@ -40,6 +43,7 @@ export class FrameBlender {
   reset(): void {
     this.frames = [];
     this.shown = [];
+    this.shownNote = undefined;
     this.lastNow = NaN;
   }
 
@@ -59,7 +63,7 @@ export class FrameBlender {
    * Takes a frame that arrived at `atMs`; the arrays are copied. `clockMs` is the time in the match,
    * when it is known. It is more even than the arrival, which depends on two busy threads.
    */
-  push(frame: SceneFrame, atMs: number, clockMs: number | null = null): void {
+  push(frame: SceneFrame, atMs: number, clockMs: number | null = null, note?: Note): void {
     const bodies = [frame.pieces, ...frame.robots].map((values) => values.slice());
     const last = this.frames[this.frames.length - 1];
     const passed =
@@ -69,15 +73,19 @@ export class FrameBlender {
     this.arrived = atMs;
     this.clock = clockMs;
     if (!last || last.bodies.length !== bodies.length) {
-      this.frames = [{ at: 0, bodies }];
+      this.frames = [{ at: 0, bodies, note }];
+      this.shownNote = note;
       this.shown = bodies.map((values) => values.slice());
       this.head = 0;
       this.fresh = true;
       return;
     }
     // On a fast screen two pictures can fall between two steps of the physics.
-    if (same(last.bodies, bodies)) return;
-    this.frames.push({ at: last.at + Math.min(Math.max(passed, 1), PAUSE), bodies });
+    if (same(last.bodies, bodies)) {
+      last.note = note;
+      return;
+    }
+    this.frames.push({ at: last.at + Math.min(Math.max(passed, 1), PAUSE), bodies, note });
     if (this.frames.length > KEPT) this.frames.shift();
   }
 
@@ -99,7 +107,13 @@ export class FrameBlender {
     const t = to === from ? 1 : Math.max(0, (this.head - from.at) / (to.at - from.at));
     const changed = this.show(from, to, t) || this.fresh;
     this.fresh = false;
+    this.shownNote = (t < 0.5 ? from : to).note;
     return changed;
+  }
+
+  /** What was noted at the moment that is shown. */
+  get note(): Note | undefined {
+    return this.shownNote;
   }
 
   get pieces(): Float32Array {
@@ -110,7 +124,7 @@ export class FrameBlender {
     return this.shown[index + 1] ?? EMPTY;
   }
 
-  private show(from: Frame, to: Frame, t: number): boolean {
+  private show(from: Frame<Note>, to: Frame<Note>, t: number): boolean {
     const next = to.bodies.map((values, k) => blend(from.bodies[k]!, values, t));
     if (same(this.shown, next)) return false;
     this.shown = next;

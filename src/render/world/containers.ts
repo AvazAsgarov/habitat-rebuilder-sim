@@ -126,6 +126,7 @@ export function buildContainers(): InstancedMesh {
   mesh.computeBoundingSphere();
   mesh.castShadow = true;
   mesh.receiveShadow = true;
-  mesh.renderOrder = 2;
+  // First of all solid things: the marks of a drill show faintly through the walls.
+  mesh.renderOrder = -2;
   return mesh;
 }

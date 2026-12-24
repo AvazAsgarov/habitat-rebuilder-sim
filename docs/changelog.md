@@ -14,6 +14,9 @@ Short drills that train one skill and show it as one number.
 - Your best run of every drill is kept for each robot and each robot speed. After an update it says from which version it is, until you drive a new one.
 - One to three stars for every drill and robot. They come from runs of the automatic driver: a learner reaches one, and three need practice.
 - A drill ends with its number, its stars and what to do better, not with points.
+- The field shows what a drill needs: white tape for the start, the turn and the goal, a checkered line for the finish. The words on the mat turn so that you can read them from every camera.
+- In Precision a small rule stands between your pieces and every wall, with a line for each millimetre. Green has room enough, red is close. The smallest room always has its number.
+- In the ramp run your own best run drives along as a robot of glass. It never covers your robot or its hand, and it has no shadow.
 - The home screen shows matches on the left and drills on the right, and says more only about the chosen one.
 - Breakdowns, a setting that is off at first: a hard crash makes a chain jump off or strips the servo of the hand. You see it on the robot, and `T` repairs it. The result counts the hard hits. The bot's robot breaks too, and a drill in which something breaks does not count. [What breaks, and when](design/physics-notes.md#what-a-hard-hit-breaks).
 
