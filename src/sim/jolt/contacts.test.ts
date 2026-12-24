@@ -1,26 +1,28 @@
 import { expect, test } from 'vitest';
 import { getRobot } from '../../robots';
 import type { Joint } from '../../robots/types';
-import type { Vec3 } from '../../shared/math';
+import { fromAxisAngle, type Vec3 } from '../../shared/math';
 import { ContactWatcher } from './contacts';
 import { Dents } from './dents';
 import { Engine, LAYER, loadJolt } from './engine';
 import { addField } from './field';
 import { sliderJoint } from './joints';
-import { box, partShape } from './shapes';
+import { box, compoundOf, partShape } from './shapes';
 
 const SIZE = 0.05;
 const HEIGHT = 5;
 const STEP = 1 / 120;
 const STEPS = 60;
 const GRAVITY = 9.81;
+/** Turned by 45 degrees. */
+const EDGE_ON = fromAxisAngle([0, 0, 1], Math.PI / 4);
 
 /**
  * Two halves of a robot press a row of foam blocks together with 10 N while all of it falls freely.
  * Whatever happens between them, the whole thing may only fall. Returns the speed of the first half
  * against that.
  */
-async function clamp(axis: Vec3, blocks: number): Promise<number> {
+async function clamp(axis: Vec3, blocks: number, isWedged = false): Promise<number> {
   const engine = new Engine(await loadJolt());
   const at = (steps: number): Vec3 => [
     axis[0] * steps * SIZE,
@@ -28,10 +30,20 @@ async function clamp(axis: Vec3, blocks: number): Promise<number> {
     axis[2] * steps * SIZE,
   ];
   const cube = () => box(engine, [SIZE, SIZE, SIZE]);
+  // Two bars of a frame from which the edge of a block looks out, and its flat side behind them.
+  const bars = () =>
+    compoundOf(
+      engine,
+      [1, -1].map((side) => ({
+        shape: cube(),
+        at: [SIZE * (1 - Math.SQRT1_2), side * SIZE * Math.SQRT1_2, 0],
+        rotation: EDGE_ON,
+      })),
+    );
   const half = (place: number, mass: number, isClaw: boolean) =>
     engine.add({
-      ref: `robot:blue:${isClaw ? 'mechanism' : 'drivetrain'}`,
-      shape: cube(),
+      ref: `robot:blue:${isClaw && !isWedged ? 'mechanism' : 'drivetrain'}`,
+      shape: isWedged && !isClaw ? bars() : cube(),
       layer: LAYER.blue,
       surface: 'plastic',
       position: at(place),
@@ -46,10 +58,11 @@ async function clamp(axis: Vec3, blocks: number): Promise<number> {
       layer: LAYER.piece,
       surface: 'foam',
       position: at(i + 1),
+      ...(isWedged && { rotation: EDGE_ON }),
       mass: 0.002,
     }),
   );
-  const claw = half(blocks + 1, 1, true);
+  const claw = half(blocks + (isWedged ? 0.5 + Math.SQRT1_2 : 1), 1, true);
   const joint: Joint = {
     id: 'clamp',
     type: 'slider',
@@ -86,6 +99,10 @@ test.each([
   ['the claw below', [0, -1, 0], 1],
 ] as const)('a robot cannot push itself away on foam it clamps: %s', async (_, axis, blocks) => {
   expect(await clamp(axis, blocks)).toBeLessThan(0.05);
+});
+
+test('nor on foam that is stuck between the bars of its frame', async () => {
+  expect(await clamp([1, 0, 0], 1, true)).toBeLessThan(0.05);
 });
 
 /**
