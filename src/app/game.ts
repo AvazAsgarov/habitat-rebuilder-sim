@@ -169,7 +169,7 @@ export class Game implements UiActions {
     // Ended during the countdown: there is nothing to count.
     if (result?.seconds === 0) return this.goHome();
     if (result) {
-      const best = bestResult(this.results, result.modeId, result.treeValue);
+      const best = bestResult(this.results, result);
       this.results = saveResult(result, new Date(), this.results);
       this.screen = 'result';
       this.ui.showResult(result, best);

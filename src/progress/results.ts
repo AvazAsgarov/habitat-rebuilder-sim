@@ -1,5 +1,4 @@
 import type { TeamScore } from '../rules/types';
-import type { TreeValue } from '../spec/rules';
 import { LEVELS, TREE_VALUES, isOneOf } from './choices';
 import { isRecord, read, remove, write } from './storage';
 import type { SavedResult } from './types';
@@ -50,16 +49,19 @@ export function saveResult(
 
 export const clearResults = (): void => remove(NAME);
 
-/** The highest score in a mode. Matches with another tree value cannot be compared. */
+/** What two matches must have in common before their scores can be compared. */
+export type Contest = Pick<SavedResult, 'modeId' | 'robotId' | 'treeValue'>;
+
+/** The highest score with this robot in this mode. */
 export function bestResult(
   results: readonly SavedResult[],
-  modeId: string,
-  treeValue: TreeValue,
+  { modeId, robotId, treeValue }: Contest,
 ): SavedResult | null {
   let best: SavedResult | null = null;
   for (const result of results) {
-    if (result.modeId !== modeId || result.treeValue !== treeValue) continue;
-    if (!best || result.total > best.total) best = result;
+    const same =
+      result.modeId === modeId && result.robotId === robotId && result.treeValue === treeValue;
+    if (same && (!best || result.total > best.total)) best = result;
   }
   return best;
 }

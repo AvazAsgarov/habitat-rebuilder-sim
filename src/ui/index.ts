@@ -17,7 +17,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
   const home = createHome(data, actions);
   const match = createMatch(() => actions.pause());
   const pause = createPause(actions);
-  const result = createResult(data.modes, actions);
+  const result = createResult(data, actions);
   const error = createError();
   const screens: Record<ScreenName, HTMLElement> = {
     home: home.element,

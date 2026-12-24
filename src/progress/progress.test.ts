@@ -138,17 +138,27 @@ describe('results', () => {
     expect(loadSettings().level).toBe('hard');
   });
 
-  test('the best result compares only matches of the same mode and tree value', () => {
+  test('the best result compares only matches of the same mode, robot and tree value', () => {
     saveResult(match(100));
     saveResult(match(300, { treeValue: 90 }));
     saveResult(match(400, { modeId: 'free-practice' }));
+    saveResult(match(500, { robotId: 'tree-lifter' }));
     saveResult(match(250));
     saveResult(match(-50));
     const results = loadResults();
-    expect(bestResult(results, 'solo-match', 140)!.total).toBe(250);
-    expect(bestResult(results, 'solo-match', 90)!.total).toBe(300);
-    expect(bestResult(results, 'other', 140)).toBeNull();
-    expect(bestResult([], 'solo-match', 140)).toBeNull();
+    const best = (modeId: string, robotId: string, treeValue: 90 | 140) =>
+      bestResult(results, { modeId, robotId, treeValue })?.total;
+    expect(best('solo-match', 'class-bot-plus', 140)).toBe(250);
+    expect(best('solo-match', 'class-bot-plus', 90)).toBe(300);
+    expect(best('solo-match', 'tree-lifter', 140)).toBe(500);
+    expect(best('free-practice', 'tree-lifter', 140)).toBeUndefined();
+    expect(best('other', 'class-bot-plus', 140)).toBeUndefined();
+    expect(bestResult([], results[0]!)).toBeNull();
+  });
+
+  test('results of a robot that no longer exists are still there', () => {
+    saveResult(match(70, { robotId: 'a robot that was removed' }));
+    expect(loadResults().map((result) => result.total)).toEqual([70]);
   });
 });
 
