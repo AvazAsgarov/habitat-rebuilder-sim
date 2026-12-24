@@ -56,18 +56,19 @@ export function findRescuePlace(request: {
   readonly now: Transform;
   /** Outer points of the robot and of what it holds, in the robot frame. */
   readonly points: readonly Vec3[];
-  /** Outlines of loose pieces and of the other robot. */
-  readonly obstacles: readonly (readonly Vec2[])[];
+  /** Outlines of loose pieces and of the other robots. */
+  readonly pieces: readonly (readonly Vec2[])[];
+  readonly robots: readonly (readonly Vec2[])[];
 }): Transform {
-  const { team, bank, now, points, obstacles } = request;
+  const { team, bank, now, points, pieces, robots } = request;
   const area = shrink(rescueArea(team, bank), GAP);
   const from: Vec2 = [
     clamp(now.position[0], area.minX, area.maxX),
     clamp(now.position[2], area.minZ, area.maxZ),
   ];
   const height = DROP - Math.min(0, ...points.map((point) => point[1]));
-  // Pieces in the way are the last thing to give up: a robot can also be put down on them.
-  for (const avoid of [obstacles, []]) {
+  // When there is no room, a robot can be put down on pieces, but never on another robot.
+  for (const avoid of [[...pieces, ...robots], robots]) {
     for (const turn of TURNS) {
       const rotation = fromHeading(headingOf(now.rotation) + turn);
       const outline = convexHull(
