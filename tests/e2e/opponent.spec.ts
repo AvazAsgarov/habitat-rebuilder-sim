@@ -30,7 +30,8 @@ const expectPainted = (group: Locator, name: string, options?: { timeout: number
 test('with the keyboard alone: choose an opponent, play, pay, and stop', async ({ page }) => {
   await page.goto('/');
   await expect(choices(page, 'Bot')).toBeHidden();
-  // Back from Start: help, then the mode.
+  // Back from Start: the speed of the robot, help, then the mode.
+  await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('ArrowLeft');
