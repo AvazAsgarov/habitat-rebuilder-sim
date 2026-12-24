@@ -141,6 +141,7 @@ One arm swings over the front of the robot. A servo in the wrist turns against t
 - **One piece per trip.** Three pieces are three trips over the bumper and back, whatever the driver does.
 - **Its trees are crooked.** The end of a turning arm moves on a circle. At the height of the second block it is 7 mm further forward than on the floor, and at the height of the cone 16 mm. Such a tree still stands. For a straight one, back up a centimetre before you place the cone.
 - **Good in narrow places.** The claw is small and reaches every spot in a container.
+- **The wall is in the way.** On its way down the arm swings further forward than where it lands. [How near to the wall](#shared-limits) it can take a piece.
 
 ## The lift of Tree Lifter and Roller Tube
 
@@ -218,11 +219,20 @@ The lift carries an upright tube that is open at the bottom. Two soft rollers at
 **Natural limits**
 
 - **The cone goes in first.** Pieces come in from below, so what goes in first ends up on top.
+- **It needs room at the wall.** The chains above the tube reach 9 cm ahead of its middle. Closer to the wall they lean on it, and the tube hangs above the piece. [How near is near enough](#shared-limits).
+- **A cone can get stuck.** A block that comes in slanted can turn on its edge, and then it is three times as high. It pushes the cone up into the narrow upper end of the tube. The sides of a cone are so steep that friction holds it there, also with open rollers. After that no new cone fits in. A stop above the tip would help; this design has none.
 - **It cannot count.** Nothing stops a fourth piece, and the referee takes 300 points for it.
 - **Everything comes out at once.** When the rollers open, the whole load goes.
 - **All four motors are in use.** There is no motor port left for another idea.
 
 ## Shared limits
+
+- A piece can stand too close to the wall of the field for a hand. The table counts from the wall to the middle of the piece. Closer than that the hand cannot take it. Look straight at the wall: 20 degrees beside that, Class Bot Plus and Roller Tube need up to 2 cm more.
+
+  | Nearest to the wall | Class Bot Plus | Tree Lifter | Roller Tube |
+  |---|---|---|---|
+  | Block | 6.6 cm | even when it touches the wall | 7.2 cm |
+  | Cone | 5.4 cm | even when it touches the wall | 5.2 cm |
 
 - Two trees fit into one container, 5.5 cm left and right of its middle. All three robots build the second one in our tests without knocking over the first. So do not put the first tree in the middle.
 - Servos run at 5 V from the Control Hub: about 1.1 N.m, and 0.165 s for 60 degrees (estimate).
