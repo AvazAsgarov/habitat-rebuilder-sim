@@ -1,7 +1,11 @@
-/** What a screen reader says during a match against a bot. The penalty cards speak for themselves. */
+/** What a screen reader says during a match against a bot. The cards speak for themselves. */
 import type { Moment, Scores } from '../../modes/types';
 import { otherTeam, type Team } from '../../spec/field';
 import { formatChange, formatPoints } from './format';
+import { lossTitle } from './team-words';
+
+const hasCard = ({ kind, rule }: Moment): boolean =>
+  kind === 'loss' && rule !== null && lossTitle(rule) !== null;
 
 /** Null for moments that would only talk over the match. */
 export function spokenWords(moment: Moment, scores: Scores, player: Team): string | null {
@@ -14,7 +18,8 @@ export function spokenWords(moment: Moment, scores: Scores, player: Team): strin
       return `30 seconds left. You ${own}, bot ${bot}.`;
     case 'gain':
     case 'loss':
-      return moment.team === player ? `${formatChange(moment.points)}. You have ${own}.` : null;
+      if (moment.team !== player || hasCard(moment)) return null;
+      return `${formatChange(moment.points)}. You have ${own}.`;
     case 'penalty':
       return null;
   }

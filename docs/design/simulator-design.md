@@ -120,11 +120,15 @@ The official text gives no numbers for most of this. These are ours, from `src/r
 | What a drive can do | 1.5 m/s, 6.5 radians per second, reached in 0.12 s at the best; less when the driver asks for less | measured: 1.43 m/s and 6.3 radians per second, reached in about 0.3 s. Movement beyond that comes from the other robot |
 | Way back after being pushed over the border | 2 s, and the front axle at most 5 cm deeper | enough to stop, turn the wheels round and leave |
 
-The simulator cannot judge intent, so it never disqualifies. From a robot's second hit on, it warns that a real referee might.
+The simulator cannot judge intent, so it never disqualifies. From a robot's second hit on, it warns that a real referee might: on the card of the player's own hit, and in the result for both teams.
 
 **When the score on screen changes.** The referee counts 20 times a second, and that number trembles: an opening claw still touches a block for a moment, or a fallen cone bounces against a tree. So a gain shows once it has lasted for a quarter of a second, and a loss after half a second. Everything that happens to one stack in that time is one change. A tree set down in one go shows as one +140, and a tree that falls over as one loss. Penalties during play show at once, together with everything else that has changed for that team. The number on screen may be late, but the referee really gave it: a block that lands against the wall never shows its 10 points without the 20 that the wall costs. At the end of a match nothing waits any longer, and the result is always the referee's own count.
 
-**What decided a match.** The result compares both teams by trees, single blocks and penalties, where all penalties together are one cause. The fewest causes that make up the whole margin decided the match: without them the winner would not have won. Below that, it lists everything that differed, each penalty by itself.
+**What decided a match.** The result compares both teams by trees, single blocks and penalties, where all penalties together are one cause. The fewest causes that make up the whole margin decided the match: without them the winner would not have won. Below that, it lists everything that differed, each penalty by itself. The sentence on the screen leaves out a cause below a quarter of the margin, such as 20 points for a wall after a defeat by 580. It always names the player's own penalties from 100 points on. A match against the bot that somebody stops early has no winner and does not count.
+
+**What to try next.** The result gives one order, never a list. A mistake that cost at least as much as a finished tree comes first. Otherwise it is one more tree, up to what our automatic drivers reach with the same robot.
+
+**What the display says during a match.** One thing at a time. Points that the player lost come at once, the costliest first, in red. The bot's penalties are one quiet line. A tree that fell is announced after a second, because a tree may only tremble.
 
 ## Modes
 
