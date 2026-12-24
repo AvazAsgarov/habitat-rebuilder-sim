@@ -48,7 +48,7 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 **In the measurements**
 
-- The automatic driver still spoils a match now and then. In 1 of 16 matches with Tree Lifter it crossed the border at the bumper and was lifted out twice: 540 points, not 1120.
+- The automatic driver still spoils a match now and then. It crosses the bumper at full pace, also with a whole tree in the claw. In 3 of 16 matches of the learner with Tree Lifter the cone fell off there. A careful student slows down.
 
 **On the screen**
 
@@ -68,12 +68,10 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 In this order:
 
-1. **One thing that is not good enough yet.**
-   - The table of the three robots is older than the last work on the automatic driver. In match 4 it tried the same cone 56 times with Roller Tube and got 280 points. That is mended ([#67](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/67)). Run `npm run measure` again when the foam gives way, because that changes the matches too.
-2. **Play** a whole match in Chrome with every robot on the final build, and look at the pieces under the robot from close by.
-3. **Film**, after the last change to robots, light and screens. `npm run films` makes the trailer, the tutorial and the loops from the final build, in one to two hours. [How it works](design/films.md). The new text of the README waits on the branch `v0.3-readme`. It goes in together with the loops, because it shows them.
-4. **Hang the whole films on the release.** The site takes them from there by itself ([#66](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/66)). Nobody could try that with a real release yet: click the trailer in the README afterwards.
-5. **Release:** version 0.3.0 in `package.json`, date in the changelog, `integrate/v0.3` into `v0.3`, then into `main` (pull request 28), release notes, public page. Open the draft pull request from `v0.4` first.
+1. **Play** a whole match in Chrome with every robot on the final build, and look at the pieces under the robot from close by.
+2. **Film**, after the last change to robots, light and screens. `npm run films` makes the trailer, the tutorial and the loops from the final build, in one to two hours. [How it works](design/films.md). The new text of the README waits on the branch `v0.3-readme`. It goes in together with the loops, because it shows them.
+3. **Hang the whole films on the release.** The site takes them from there by itself ([#66](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/66)). Nobody could try that with a real release yet: click the trailer in the README afterwards.
+4. **Release:** version 0.3.0 in `package.json`, date in the changelog, `integrate/v0.3` into `v0.3`, then into `main` (pull request 28), release notes, public page. Open the draft pull request from `v0.4` first.
 
 ## Next: phase 4, the training ground
 
