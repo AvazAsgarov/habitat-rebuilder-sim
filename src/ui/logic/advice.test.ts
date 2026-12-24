@@ -58,7 +58,7 @@ test('nobody is compared with numbers that are not known', () => {
 test('a first block and a first tree come before small mistakes', () => {
   expect(after(0, line('P-TOUCH')).title).toBe('Place one block first');
   const blocks = [line('S-BLOCK1', 2)];
-  expect(advise(0, blocks, line('P-WALL')).title).toBe('Finish a tree first');
+  expect(advise(0, blocks, line('P-WALL')).title).toBe('Now finish a tree');
   expect(advise(0, blocks, line('P-WALL')).text).toContain('140 points');
 });
 

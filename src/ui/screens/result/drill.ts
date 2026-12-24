@@ -28,7 +28,7 @@ export function drillResult(
   const verdict = bestRun && compareRuns(value, bestRun, measure);
 
   return {
-    story: [
+    title: [
       el('h1', { id: TITLE_ID }, title),
       el(
         'p',
@@ -36,6 +36,8 @@ export function drillResult(
         el('strong', {}, robotName(data, robotId)),
         ` ${withHelp(level)}`,
       ),
+    ],
+    story: [
       el(
         'div',
         { id: SCORE_ID, class: 'drill-score' },

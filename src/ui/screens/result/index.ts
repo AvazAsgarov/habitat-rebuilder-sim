@@ -97,7 +97,8 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
       const playAgain = (): void => actions.restart();
       const change = (part: Partial<Settings>): void =>
         actions.changeSettings({ ...about.settings, ...part });
-      const done = stepDone(about, takesMs);
+      const isFirst = page.isStepFirst === true;
+      const done = stepDone(about, isFirst ? 0 : takesMs);
       const { now } = about;
       const robot = data.robots.find(({ id }) => id === result.robotId)!;
       const offer = done && offerOf(pathOf(now), data.modes, now.runs, robot);
@@ -105,7 +106,7 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
       goOn = offer
         ? () => {
             change(offer.change);
-            actions.start(offer.change.modeId);
+            actions.start(offer.change.modeId, offer.stepId);
           }
         : playAgain;
       const second = offer
@@ -116,8 +117,10 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
             playAgain();
           });
       main.replaceChildren(
-        ...page.story,
-        ...[done ?? page.advice].filter((item) => item !== null),
+        ...page.title,
+        ...(done && isFirst ? [done, ...page.story] : [...page.story, done ?? page.advice]).filter(
+          (item) => item !== null,
+        ),
         el(
           'div',
           { class: 'menu' },

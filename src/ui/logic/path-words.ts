@@ -59,6 +59,8 @@ export interface Offer {
   readonly about: string;
   readonly title: string;
   readonly change: Partial<Settings> & Pick<Settings, 'modeId'>;
+  /** The step of the path, if it is one. */
+  readonly stepId?: string;
 }
 
 /**
@@ -77,6 +79,7 @@ export function offerOf(
       about: 'Next step',
       title: step.skill.title,
       change: { ...settingsFor(step.skill), modeId: step.modeId },
+      stepId: step.skill.id,
     };
   const records = modes
     .filter(({ drill }) => drill)

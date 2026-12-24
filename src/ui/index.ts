@@ -67,8 +67,8 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
 
   return {
     showSpeedHelp: speedLine.show,
-    showHome(settings, results, bestRuns) {
-      home.show(settings, results, bestRuns);
+    showHome(settings, known) {
+      home.show(settings, known);
       if (current === 'home') return;
       show('home');
       home.focus();
@@ -76,16 +76,17 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     showLoading() {
       show('loading');
     },
-    showMatch(nextMode, settings) {
+    showMatch(nextMode, settings, step = null) {
       mode = nextMode;
       status = null;
-      match.start(mode, robotOf(settings), settings);
+      match.start(mode, robotOf(settings), settings, step);
       show('match');
     },
     updateMatch(nextStatus, isFree) {
       status = nextStatus;
       match.update(nextStatus, isFree);
     },
+    showStepReached: match.reachStep,
     showBestRun: match.setBest,
     showGap: match.setGap,
     showKeys: match.showKeys,
