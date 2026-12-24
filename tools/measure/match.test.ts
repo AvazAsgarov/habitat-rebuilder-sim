@@ -5,33 +5,28 @@ import { ROBOTS } from '../../src/robots';
 import { MEASURED } from '../../src/robots/measured';
 import { playMatch } from './match';
 
-const SECONDS = 50;
+/** Long enough for the first tree of every robot, and for the first of the quickest one. */
+const FIRST_TREE = 45;
+const QUICK = { robotId: 'tree-lifter', seed: 1, skill: EXPERT, seconds: 26 };
 
 test.each(ROBOTS)('$name builds a tree without a penalty', async ({ id }) => {
-  const match = await playMatch({ robotId: id, seed: 1, skill: EXPERT, seconds: SECONDS });
+  const match = await playMatch({ ...QUICK, robotId: id, seconds: FIRST_TREE });
   expect(match.trees).toBeGreaterThan(0);
   expect(match.penalties).toBe(0);
   expect(match.built).toHaveLength(match.trees);
 });
 
 test('it drives for the red team, too', async () => {
-  const match = await playMatch({
-    robotId: 'tree-lifter',
-    seed: 1,
-    skill: EXPERT,
-    team: 'red',
-    seconds: SECONDS,
-  });
-  expect(match.trees).toBeGreaterThan(0);
+  const match = await playMatch({ ...QUICK, team: 'red' });
+  expect(match.trees).toBe(1);
   expect(match.penalties).toBe(0);
 });
 
 test('the same seed gives the same match, and a learner is slower than an expert', async () => {
-  const play = (skill: typeof EXPERT) =>
-    playMatch({ robotId: 'tree-lifter', seed: 2, skill, seconds: SECONDS });
-  const learner = await play(LEARNER);
-  expect(await play(LEARNER)).toEqual(learner);
-  expect(learner.points).toBeLessThan((await play(EXPERT)).points);
+  const expert = await playMatch(QUICK);
+  expect(await playMatch(QUICK)).toEqual(expert);
+  const learner = await playMatch({ ...QUICK, skill: LEARNER });
+  expect(learner.points).toBeLessThan(expert.points);
 });
 
 test('every robot has its measured numbers', () => {
