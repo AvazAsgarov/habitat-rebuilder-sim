@@ -55,28 +55,77 @@ describe('P-CROSS', () => {
     expect(play(referee(), [0.1, red])).toMatchObject([{ team: 'red', rule: 'P-CROSS' }]);
   });
 
-  test('a robot that the other one pushes across the line is not charged', () => {
-    /** Red stands left of blue. Blue is `gap` inches past the line, both move right. */
-    const pushed = (gap: number, blue: number, touching = true) => {
-      const built = past(gap)
-        .robot('blue', 70.5 - HALF_IN + gap, 50, { heading: 0, velocity: [blue, 0, 0] })
-        .robot('red', 70.5 - 3 * HALF_IN + gap, 50, { heading: 0, velocity: [0.3, 0, 0] });
+  describe('a robot that the other one moves across', () => {
+    /** Red stands left of blue and drives right. Blue is `gap` inches past the line. */
+    const blueAt = (
+      gap: number,
+      { touching = true, speed = 0.3, forward = 0, lane = false, red = 1 } = {},
+    ) => {
+      const x = (lane ? 100.5 : 70.5) - HALF_IN + gap;
+      const y = lane ? 110 : 50;
+      const built = scene()
+        .robot('blue', x, y, { heading: 0, velocity: [speed, 0, 0], drive: { forward } })
+        .robot('red', x - 2 * HALF_IN, y, { heading: 0, drive: { forward: red } });
       return touching ? built.touch('robot:red:drivetrain', 'robot:blue:drivetrain') : built;
     };
     const crossings = (...parts: Parameters<typeof play>[1][]) =>
       play(referee(), ...parts).filter((event) => event.team === 'blue');
-    expect(crossings([0.1, pushed(-1, 0.3)], [1, pushed(1, 0.3)])).toEqual([]);
-    // It may roll a moment longer than the push lasts.
-    expect(crossings([0.1, pushed(-1, 0.3)], [0.2, pushed(1, 0.3, false)])).toEqual([]);
-    // Still hooked into each other after the push, both creep on.
-    const creeping = pushed(1, 0.3)
-      .robot('red', 45, 50)
-      .robot('blue', 71.5 - HALF_IN, 50);
-    expect(crossings([0.1, pushed(-1, 0.3)], [1, creeping])).toEqual([]);
-    // Driving across alone, or away from a robot that does not touch, is its own mistake.
-    expect(crossings([0.1, pushed(-1, 0.3, false)], [1, pushed(1, 0.3, false)])).toHaveLength(1);
-    const later = [0.6, pushed(-1, 0.3, false)] as const;
-    expect(crossings([0.1, pushed(-1, 0.3)], later, [1, pushed(1, 0.3, false)])).toHaveLength(1);
+    const alone = { touching: false };
+    const parked = { touching: false, speed: 0 };
+
+    test('is not charged while it is moved, neither parked nor against its drive', () => {
+      for (const lane of [false, true]) {
+        for (const forward of [0, -1]) {
+          const push = { lane, forward };
+          expect(crossings([0.1, blueAt(-1, push)], [9, blueAt(3, push)])).toEqual([]);
+        }
+      }
+    });
+
+    test('is not charged while the two are hooked into each other afterwards', () => {
+      const hooked = blueAt(2, { speed: 0, red: 0 });
+      expect(crossings([0.1, blueAt(-1)], [9, hooked])).toEqual([]);
+    });
+
+    test('may roll over the line a moment later, but not long after', () => {
+      const push = [0.1, blueAt(-1)] as const;
+      expect(crossings(push, [0.45, blueAt(-0.1, alone)], [1, blueAt(1, parked)])).toEqual([]);
+      const late = crossings(push, [0.55, blueAt(-0.1, alone)], [1, blueAt(1, parked)]);
+      expect(late).toHaveLength(1);
+    });
+
+    test('has two seconds to drive back', () => {
+      const push = [0.1, blueAt(3)] as const;
+      const back = { touching: false, speed: -0.3, forward: -1 };
+      const out = crossings(push, [1.9, blueAt(1, back)], [1, blueAt(-1, back)]);
+      expect(out).toEqual([]);
+      const stays = crossings(push, [2.2, blueAt(3, parked)], [9, blueAt(3, parked)]);
+      expect(stays).toHaveLength(1);
+      expect(stays[0]!.time).toBeCloseTo(2.1, 1);
+    });
+
+    test('is charged at once when it drives on instead', () => {
+      const on = { touching: false, forward: 1 };
+      const events = crossings([0.1, blueAt(1)], [0.1, blueAt(2, on)], [1, blueAt(4, on)]);
+      expect(events).toHaveLength(1);
+      expect(events[0]!.time).toBeCloseTo(0.2, 1);
+      // Also when the other robot still touches it: its own drive moves it now.
+      const touched = { forward: 1 };
+      expect(crossings([0.1, blueAt(1)], [1, blueAt(4, touched)])).toHaveLength(1);
+      // A second crossing after the excused one is a crossing like any other.
+      const again = crossings([0.1, blueAt(1)], [1, blueAt(-3, alone)], [1, blueAt(1, on)]);
+      expect(again).toHaveLength(1);
+    });
+
+    test('pays like anyone else when it drives across itself', () => {
+      for (const touching of [true, false]) {
+        const own = { touching, forward: 1 };
+        expect(crossings([0.1, blueAt(-1, own)], [1, blueAt(1, own)])).toHaveLength(1);
+      }
+      // A robot that touches it but does not drive moves nobody.
+      const beside = { red: 0, forward: 0 };
+      expect(crossings([0.1, blueAt(-1, beside)], [1, blueAt(1, beside)])).toHaveLength(1);
+    });
   });
 
   test('being carried by hand is not driving across', () => {
@@ -208,12 +257,27 @@ describe('P-FIELD', () => {
 });
 
 describe('P-HIT', () => {
+  /** A robot orders what it does, unless the test says otherwise. */
+  const driving = (speed: number, forward = Math.sign(speed)) => ({ forward });
   /** Blue on the left, red on the right, driving towards each other with these speeds. */
-  const meeting = (blue: number, red: number, touching = false) => {
+  const meeting = (
+    blue: number,
+    red: number,
+    touching = false,
+    orders: { blue?: number; red?: number } = {},
+  ) => {
     const right = (speed: number): Vec3 => [speed, 0, 0];
     const built = scene()
-      .robot('blue', 60, 110, { heading: 0, velocity: right(blue) })
-      .robot('red', 80, 110, { heading: 180, velocity: right(-red) });
+      .robot('blue', 60, 110, {
+        heading: 0,
+        velocity: right(blue),
+        drive: driving(blue, orders.blue),
+      })
+      .robot('red', 80, 110, {
+        heading: 180,
+        velocity: right(-red),
+        drive: driving(red, orders.red),
+      });
     return touching ? built.touch('robot:blue:drivetrain', 'robot:red:mechanism') : built;
   };
   const hit = (blue: number, red: number) =>
@@ -254,42 +318,108 @@ describe('P-HIT', () => {
     expect(braked).toEqual([]);
   });
 
-  test('pushing the other robot away after a gentle touch is a hit', () => {
-    const pushing = (seconds: number) =>
-      play(referee(), [0.1, meeting(0.1, 0)], [seconds, meeting(0.2, -0.2, true)]);
-    expect(pushing(1)).toMatchObject([{ rule: 'P-HIT', team: 'blue' }]);
-    expect(pushing(0.2)).toEqual([]);
-    // One long push is one mistake, a second one after a clear pause is another.
-    expect(pushing(20)).toHaveLength(1);
-    const twice = play(
-      referee(),
-      [1, meeting(0.2, -0.2, true)],
-      [1.1, meeting(-0.1, 0)],
-      [1, meeting(0.1, -0.1, true)],
-    );
-    expect(twice).toHaveLength(2);
+  describe('pushing', () => {
+    /** Blue moves red to the right for some seconds, at 0.1 m/s. Red orders `red`. */
+    const push = (seconds: number, red = 0) =>
+      [seconds, meeting(0.1, -0.1, true, { red })] as const;
+    const apart = (seconds: number) => [seconds, meeting(0, 0)] as const;
+    const teams = (...parts: Parameters<typeof play>[1][]) =>
+      play(referee(), ...parts).map((event) => event.team);
+
+    test('moving a parked robot, or one that drives against it, by 5 cm is a hit', () => {
+      for (const red of [0, 1]) {
+        expect(teams(push(0.4, red))).toEqual([]);
+        expect(teams(push(0.6, red))).toEqual(['blue']);
+      }
+    });
+
+    test('pulling it along is the same', () => {
+      const pull = meeting(-0.1, 0.1, true, { red: 0 });
+      expect(teams([0.4, pull])).toEqual([]);
+      expect(teams([0.6, pull])).toEqual(['blue']);
+    });
+
+    test('one long push counts once, the next one after a clear pause', () => {
+      expect(teams(push(20))).toEqual(['blue']);
+      expect(teams(push(1), apart(0.8), push(1))).toEqual(['blue']);
+      expect(teams(push(1), apart(1.1), push(1))).toEqual(['blue', 'blue']);
+    });
+
+    test('small shoves add up only within one encounter', () => {
+      expect(teams(push(0.3), apart(0.5), push(0.3))).toEqual(['blue']);
+      expect(teams(push(0.3), apart(1.1), push(0.3))).toEqual([]);
+    });
+
+    test('two robots that drive along together cost nothing', () => {
+      const along = meeting(0.5, -0.5, true);
+      expect(teams([5, along])).toEqual([]);
+      // Side by side and turned a little towards each other, they press sideways all the time.
+      const abreast = scene();
+      for (const [team, x, heading] of [
+        ['blue', 50, 86],
+        ['red', 66, 94],
+      ] as const) {
+        abreast.robot(team, x, 110, { heading, velocity: [0, 0, -0.5], drive: { forward: 0.4 } });
+      }
+      abreast.touch('robot:blue:drivetrain', 'robot:red:drivetrain');
+      expect(teams([5, abreast])).toEqual([]);
+    });
+
+    test('a robot that rolls on, brakes or turns by itself is not pushed', () => {
+      const drives = [0.1, meeting(0.5, -0.5, true)] as const;
+      const rolls = meeting(0.5, -0.5, true, { red: 0 });
+      expect(teams(drives, [0.45, rolls])).toEqual([]);
+      expect(teams(drives, [0.7, rolls])).toEqual(['blue']);
+      const turns = (yawRate: number) =>
+        meeting(0.5, 0, true).robot('red', 80, 110, {
+          heading: 90,
+          velocity: [0.3, 0, 0],
+          yawRate,
+          drive: { turn: 1 },
+        });
+      expect(teams([1, turns(2)])).toEqual([]);
+      expect(teams([1, turns(0.2)])).toEqual(['blue']);
+    });
+
+    test('driving against a robot that does not move, or only trembles, is not pushing', () => {
+      expect(teams([9, meeting(0, 0, true, { blue: 1 })])).toEqual([]);
+      const tremble = [push(0.1), [0.1, meeting(-0.1, 0.1, true, { blue: 1, red: 0 })]] as const;
+      expect(teams(...Array.from({ length: 40 }, () => tremble).flat())).toEqual([]);
+    });
+
+    test('a robot whose drive does nothing never pays', () => {
+      const still = { blue: 0, red: 0 };
+      expect(teams([5, meeting(0.3, -0.3, true, still)])).toEqual([]);
+      // It is shoved against the other one: that is not its hit.
+      const shoved = [0.1, meeting(0.1, 0.5, false, { red: 0 })] as const;
+      expect(teams(shoved, [0.1, meeting(0, 0, true)])).toEqual([]);
+    });
+
+    test('whoever is hit first can still be charged for pushing back', () => {
+      const back = meeting(-0.2, 0.2, true, { blue: 0 });
+      expect(teams([0.1, meeting(0.5, 0)], [0.1, meeting(0, 0, true)], [1, back])).toEqual([
+        'blue',
+        'red',
+      ]);
+    });
   });
 
-  test('driving against a robot that does not move is not pushing it', () => {
-    expect(play(referee(), [0.1, meeting(0.1, 0)], [9, meeting(0.5, 0, true)])).toEqual([]);
-    expect(play(referee(), [30, meeting(0.01, -0.01, true)])).toEqual([]);
-  });
-
-  test('whoever is hit first can still be charged for pushing back', () => {
+  test('a rebound is not a second crash', () => {
     const events = play(
       referee(),
-      [0.1, meeting(0.5, 0)],
+      [0.1, meeting(0.6, 0.3)],
+      [0.05, meeting(0, 0, true)],
+      [0.1, meeting(0.2, 0.3)],
       [0.1, meeting(0, 0, true)],
-      [1, meeting(-0.2, 0.2, true)],
     );
-    expect(events.map((event) => event.team)).toEqual(['blue', 'red']);
+    expect(events.map((event) => event.team)).toEqual(['blue']);
   });
 
   test('a claw that swings into the other robot hits it, though its middle stands still', () => {
     // Blue looks at the drivers and turns left, so that its claw comes round towards red.
     const spinning = (yawRate: number, touching: boolean) => {
       const built = scene()
-        .robot('blue', 60, 110, { heading: -90, yawRate })
+        .robot('blue', 60, 110, { heading: -90, yawRate, drive: { turn: Math.sign(yawRate) } })
         .robot('red', 78, 98, { heading: 0 });
       return touching ? built.touch('robot:blue:mechanism', 'robot:red:drivetrain') : built;
     };
@@ -315,13 +445,19 @@ describe('P-HIT', () => {
   });
 
   test('asking for a rescue while still rolling does not help', () => {
-    const rescued = (speed: number, touching: boolean) => {
+    const rescued = (speed: number, touching: boolean, rescueIn: number | null = 3) => {
+      const drive = { forward: rescueIn === null ? 1 : 0 };
       const built = scene()
-        .robot('blue', 60, 110, { heading: 0, velocity: [speed, 0, 0], rescueIn: 3 })
+        .robot('blue', 60, 110, { heading: 0, velocity: [speed, 0, 0], rescueIn, drive })
         .robot('red', 80, 110, { heading: 180 });
       return touching ? built.touch('robot:red:drivetrain', 'robot:blue:drivetrain') : built;
     };
-    const rolling = play(referee(), [0.1, rescued(1, false)], [0.1, rescued(0, true)]);
+    const rolling = play(
+      referee(),
+      [0.1, rescued(1, false, null)],
+      [0.1, rescued(1, false)],
+      [0.1, rescued(0, true)],
+    );
     expect(rulesOf(rolling)).toEqual(['P-TOUCH', 'P-HIT']);
     // Hands put a robot down gently, also right beside the other one.
     const putDown = play(referee(), [0.1, rescued(0, false)], [0.1, rescued(0, true)]);
