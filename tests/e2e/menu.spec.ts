@@ -202,6 +202,22 @@ test('a click on the speed that is already on is a choice, too', async ({ page }
   await expect(page.locator('.go .speed')).toHaveText('Calm speed');
 });
 
+test('breakdowns are off until the player wants them, and stay on after a reload', async ({
+  page,
+}) => {
+  const breakdowns = (name: string): Locator =>
+    page.getByRole('group', { name: 'Breakdowns' }).getByRole('radio', { name });
+  await page.goto('/');
+  await expect(page.locator('.go .speed')).toHaveText('Calm speed');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(breakdowns('Off')).toBeChecked();
+  await page.getByRole('group', { name: 'Breakdowns' }).getByText('On', { exact: true }).click();
+  await page.reload();
+  await expect(page.locator('.go .speed')).toHaveText('Calm speed, breakdowns');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(breakdowns('On')).toBeChecked();
+});
+
 test('the mode is remembered after leaving a match and after a reload', async ({ page }) => {
   await page.goto('/');
   const solo = page.getByRole('radio', { name: 'Solo match' });
