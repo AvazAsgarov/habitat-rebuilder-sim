@@ -1,3 +1,4 @@
+import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { wrapAngle } from '../shared/math';
 import type { CameraMode } from '../progress/types';
@@ -19,6 +20,17 @@ const WAYS = MODES.flatMap((from) =>
 
 const distance = (a: readonly number[], b: readonly number[]): number =>
   Math.hypot(...a.map((value, i) => value - b[i]!));
+
+/** How far the claw is from the middle of the picture: 1 is its edge. */
+function outOfMiddle({ position, target, up, fov }: CameraPose): number {
+  const camera = new PerspectiveCamera((fov * 180) / Math.PI, SUBJECT.aspect, 0.05, 50);
+  camera.position.set(...position);
+  camera.up.set(...up);
+  camera.lookAt(...target);
+  camera.updateMatrixWorld();
+  const { x, y } = new Vector3(...SUBJECT.tool).project(camera);
+  return Math.max(Math.abs(x), Math.abs(y));
+}
 
 describe('an orbit', () => {
   it.each(MODES)('puts the %s camera exactly back where it was', (mode) => {
@@ -52,17 +64,9 @@ describe('the way from one camera to the next', () => {
 
   it.each(WAYS)('keeps the robot in the picture all the way: %s to %s', (a, b) => {
     const [from, to] = [poseOf(a), poseOf(b)];
+    const farthest = Math.max(outOfMiddle(from), outOfMiddle(to));
     for (let t = 0; t <= 1; t += 0.05) {
-      const { position, target, fov } = between(from, to, t);
-      const [sight, robot] = [target, SUBJECT.tool].map((point) =>
-        point.map((value, i) => value - position[i]!),
-      ) as [number[], number[]];
-      const cos =
-        sight.reduce((sum, value, i) => sum + value * robot[i]!, 0) /
-        (Math.hypot(...sight) * Math.hypot(...robot));
-      // The picture is wider than high; its corners are this far from the middle.
-      const corner = Math.atan(Math.tan(fov / 2) * Math.hypot(1, SUBJECT.aspect));
-      expect(Math.acos(Math.min(1, cos))).toBeLessThan(corner * 0.85);
+      expect(outOfMiddle(between(from, to, t))).toBeLessThan(Math.max(0.6, farthest + 0.05));
     }
   });
 
