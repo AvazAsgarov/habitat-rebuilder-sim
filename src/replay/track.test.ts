@@ -109,7 +109,9 @@ describe('a text that is not a run', () => {
     const texts = ['', ' ', '{', 'AAAA', 'null', '€', samples.slice(1), samples.slice(0, -4)];
     texts.push(`${samples}AAAA`, samples.replace(/.$/, ''), samples + samples);
     for (const broken of texts) expect(unpackTrack({ ...track, samples: broken })).toBeNull();
-    expect(unpackTrack({ ...track, samples: undefined as unknown as string })).toBeNull();
+    for (const broken of [null, {}, 7, 'track', [], { ...track, samples: undefined }]) {
+      expect(unpackTrack(broken as Partial<Track> | null)).toBeNull();
+    }
   });
 
   test('one changed character is noticed wherever it is', () => {

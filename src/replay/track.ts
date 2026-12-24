@@ -53,8 +53,8 @@ export function packTrack(robotId: string, run: Run): Track {
 }
 
 /** The run of a stored track, or null when it is broken, foreign, or of a robot that has changed. */
-export function unpackTrack(track: Track): Run | null {
-  const { robotId, seconds, samples: text } = track;
+export function unpackTrack(track: Partial<Track> | null): Run | null {
+  const { robotId, seconds = 0, samples: text } = track ?? {};
   if (!(seconds > 0 && seconds <= MOST_SECONDS) || typeof text !== 'string') return null;
   const robot = ROBOTS.find(({ id }) => id === robotId);
   if (!robot) return null;
