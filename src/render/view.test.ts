@@ -161,10 +161,10 @@ describe('the view', () => {
       run(0.1);
     };
     expect(shown()).toEqual([[], []]);
-    push(['left-chain', 'hand']);
-    expect(shown()).toEqual([[], ['left-chain', 'hand']]);
+    push(['left-front-chain', 'hand']);
+    expect(shown()).toEqual([[], ['left-front-chain', 'hand']]);
     // Each fitting is there once, whole or broken.
-    expect(whole()).toBe(3);
+    expect(whole()).toBe(5);
     push([]);
     expect(shown()).toEqual([[], []]);
   });
