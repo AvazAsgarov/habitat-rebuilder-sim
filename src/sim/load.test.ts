@@ -7,24 +7,38 @@ import { PhysicsWorld } from './world';
 
 const START = { x: -1, z: 1, heading: 0 };
 
-test.each(ROBOTS)('$name keeps its full load through three fast turns', async (robot) => {
-  const world = await PhysicsWorld.create({
-    pieces: loadAhead(robot, START),
-    robots: [{ team: 'blue', robotId: robot.id, pose: START }],
-  });
-  const pilot = new Pilot(world);
-  collect(pilot, robot);
-  // The driver program allows half power for turning: about 195 degrees per second.
-  pilot.drive(5.6, 0, 0.5);
-  pilot.wait(0.5);
-  const { toolPoint } = pilot.robot;
-  for (const { position, rotation } of world.observe().pieces) {
-    expect(position[1]).toBeGreaterThan(toolPoint[1] - 0.02);
-    expect(Math.hypot(position[0] - toolPoint[0], position[2] - toolPoint[2])).toBeLessThan(0.03);
-    expect(tiltAngle(rotation)).toBeLessThan(0.2);
-  }
-  world.dispose();
-});
+/** Once with a perfect aim, once a little beside each piece. */
+const spins = ROBOTS.flatMap((robot) =>
+  (
+    [
+      { heading: 0, miss: [0, 0], turn: 0.5 },
+      { heading: 1.4, miss: [-0.005, 0.002], turn: -0.5 },
+    ] as const
+  ).map((options) => ({ name: robot.name, robot, ...options })),
+);
+
+test.each(spins)(
+  '$name keeps its full load through three fast turns, heading $heading',
+  async ({ robot, heading, miss, turn }) => {
+    const pose = { ...START, heading };
+    const world = await PhysicsWorld.create({
+      pieces: loadAhead(robot, pose),
+      robots: [{ team: 'blue', robotId: robot.id, pose }],
+    });
+    const pilot = new Pilot(world);
+    collect(pilot, robot, miss);
+    // The driver program allows half power for turning: about 195 degrees per second.
+    pilot.drive(5.6, 0, turn);
+    pilot.wait(0.5);
+    const { toolPoint } = pilot.robot;
+    for (const { position, rotation } of world.observe().pieces) {
+      expect(position[1]).toBeGreaterThan(toolPoint[1] - 0.02);
+      expect(Math.hypot(position[0] - toolPoint[0], position[2] - toolPoint[2])).toBeLessThan(0.03);
+      expect(tiltAngle(rotation)).toBeLessThan(0.2);
+    }
+    world.dispose();
+  },
+);
 
 const landings = ROBOTS.flatMap((robot) =>
   (
