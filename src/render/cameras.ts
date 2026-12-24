@@ -12,6 +12,8 @@ import {
   type Team,
 } from '../spec/field';
 import { degrees } from '../spec/units';
+import { IDLE_SPOT } from './idle';
+import type { Covered } from './types';
 
 export type Point = [x: number, y: number, z: number];
 
@@ -258,24 +260,55 @@ export class ClawRig implements Rig {
 }
 
 const IDLE_PERIOD = 80;
+const IDLE_FOV = degrees(32);
+/** Looking down on the robot behind the menu. */
+const IDLE_PITCH = degrees(15);
+/** A drum around everything that the largest robot reaches while it turns and lifts. */
+const DRUM = { radius: 0.385, height: 0.475 } as const;
+/** No robot fills the edges of the drum, so the picture may cut them off a little. */
+const DRUM_FILLS = 1.13;
 
-/** Slow sweep across the filled field for the home screen. */
-export function idlePose(seconds: number, aspect: number): CameraPose {
+/** What the menu usually covers: a panel at the left and a name plate with arrows below the robot. */
+export const MENU: Covered = { left: 0.46, bottom: 0.14 };
+/** In a narrow window, up to this many pixels, the panel is nearly as wide and has no plate. */
+export const NARROW_MENU: Covered & { readonly width: number } = {
+  width: 860,
+  left: 0.79,
+  bottom: 0,
+};
+
+/** Puts the robot behind the menu into the middle of what the menu leaves free, and sways a little. */
+export function idlePose(seconds: number, aspect: number, { left, bottom }: Covered): CameraPose {
   const phase = (seconds / IDLE_PERIOD) * 2 * Math.PI;
-  const angle = degrees(15) + degrees(11) * Math.sin(phase);
-  const distance = 2.06 - 0.06 * Math.cos(phase);
-  const target: Point = [0.26, 0.24, 0.1];
+  const angle = degrees(-4) + degrees(6) * Math.sin(phase);
+  const { radius, height } = DRUM;
+  // At a distance of one metre the picture is this large.
+  const tall = 2 * Math.tan(IDLE_FOV / 2);
+  const wide = tall * aspect;
+  const [cos, sin] = [Math.cos(IDLE_PITCH), Math.sin(IDLE_PITCH)];
+  const distance =
+    Math.max(
+      (2 * radius) / (wide * (1 - left)),
+      (height * cos + 2 * radius * sin) / (tall * (1 - bottom)),
+    ) /
+      DRUM_FILLS +
+    radius * cos;
+  // Looking at a point below the robot lifts it above the plate.
+  const target: Point = [
+    IDLE_SPOT.x,
+    height / 2 - ((bottom / 2) * tall * distance) / cos,
+    IDLE_SPOT.z,
+  ];
   return {
     position: [
-      target[0] + Math.sin(angle) * distance,
-      0.64 + 0.07 * Math.sin(phase * 2 + 1),
-      target[2] + Math.cos(angle) * distance,
+      target[0] + Math.sin(angle) * cos * distance,
+      target[1] + sin * distance,
+      target[2] + Math.cos(angle) * cos * distance,
     ],
     target,
-    fov: degrees(aspect > 1 ? 40 : 54),
+    fov: IDLE_FOV,
     up: UP,
-    // The menu covers the left third.
-    shift: aspect > 1.2 ? 0.25 : 0,
+    shift: left,
   };
 }
 

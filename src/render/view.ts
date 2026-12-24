@@ -21,9 +21,18 @@ import type { SceneFrame, WorldSetup } from '../sim/types';
 import type { Team } from '../spec/field';
 import { pieceHeight, pieceRadius, type PieceKind } from '../spec/pieces';
 import { AimGuide } from './aim';
-import { createRig, idlePose, type CameraPose, type Rig, type Subject } from './cameras';
+import {
+  createRig,
+  idlePose,
+  MENU,
+  NARROW_MENU,
+  type CameraPose,
+  type Rig,
+  type Subject,
+} from './cameras';
 import { ContactShadows } from './decals';
 import { FrameBlender } from './frames';
+import { IdleScene } from './idle';
 import { aimOf, reachOf, type Reach } from './landing';
 import { Pieces } from './pieces';
 import { LEVELS, pixelRatio, QualityGovernor, type Level } from './quality';
@@ -31,9 +40,8 @@ import { RobotShelf } from './robots/shelf';
 import { Baker } from './shade/baker';
 import { BEADS, CLOTH, FLOOR_SHADE, GRAIN, MAT, PARQUET, TREAD } from './shade/recipes';
 import { surfaceMaterial } from './shade/surface';
-import { idleStage } from './stage';
 import { supportHeight } from './support';
-import type { GameView, ViewOptions, ViewStats } from './types';
+import type { GameView, IdleOptions, ViewOptions, ViewStats } from './types';
 import { buildBumper } from './world/bumper';
 import { buildContainers } from './world/containers';
 import { buildGround } from './world/ground';
@@ -80,7 +88,8 @@ export class View implements GameView {
   private readonly shelf = new RobotShelf();
   private environment: WebGLRenderTarget;
   private match: Match | null = null;
-  private idle = true;
+  /** What the menu shows; null during a match. */
+  private idle: { scene: IdleScene; options: IdleOptions } | null = null;
   private rig: Rig;
   private rigMode: CameraMode;
   private shown: CameraPose | null = null;
@@ -151,18 +160,17 @@ export class View implements GameView {
   }
 
   load(setup: WorldSetup, player: Team): void {
-    this.idle = false;
+    this.idle = null;
     this.build(setup, player);
     for (const { robotId, team } of setup.robots) this.shelf.finish(robotId, team);
     this.rig = createRig(this.options.camera);
     this.rigMode = this.options.camera;
   }
 
-  showIdle(robotId: string): void {
-    const { setup, frame } = idleStage(robotId);
-    this.idle = true;
-    this.build(setup, setup.robots[0]!.team);
-    this.blender.push(frame, 0);
+  showIdle(robotId: string, options: IdleOptions = {}): void {
+    const scene = new IdleScene(robotId);
+    this.idle = { scene, options };
+    this.build(scene.setup, scene.setup.robots[0]!.team);
   }
 
   push(scene: SceneFrame, { elapsed }: SessionStatus, atMs: number): void {
@@ -190,6 +198,9 @@ export class View implements GameView {
     if (passed > 0 && passed < 1000) this.frameMs += (passed - this.frameMs) * 0.05;
     if (this.governor.update(passed)) this.applyLevel();
 
+    const { idle } = this;
+    const idleSeconds = idle && !(idle.options.calm ?? CALM?.matches) ? nowMs / 1000 : 0;
+    if (idle) this.blender.set(idle.scene.frame(idleSeconds));
     const moved = this.blender.sample(nowMs);
     const { match } = this;
     const ready = match !== null && this.blender.ready;
@@ -198,9 +209,9 @@ export class View implements GameView {
       match.pieces.meshes.forEach((mesh) => (mesh.visible = ready));
       for (const { bodies } of match.robots) for (const body of bodies) body.visible = ready;
     }
-    this.moveCamera(nowMs, Math.min(passed / 1000, 0.1));
+    this.moveCamera(idleSeconds, Math.min(passed / 1000, 0.1));
     this.renderer.render(this.scene, this.camera);
-    if (this.idle && match) this.shelf.work(SPARE, match.team);
+    if (idle && match) this.shelf.work(SPARE, match.team);
   }
 
   stats(): ViewStats {
@@ -385,10 +396,12 @@ export class View implements GameView {
     };
   }
 
-  private moveCamera(nowMs: number, dt: number): void {
+  private moveCamera(idleSeconds: number, dt: number): void {
     let pose: CameraPose;
     if (this.idle) {
-      pose = idlePose(CALM?.matches ? 0 : nowMs / 1000, this.width / this.height);
+      const usual = this.width > NARROW_MENU.width ? MENU : NARROW_MENU;
+      const { covered = usual } = this.idle.options;
+      pose = idlePose(idleSeconds, this.width / this.height, covered);
     } else {
       const subject = this.subject();
       if (!subject) return;

@@ -2,45 +2,11 @@ import { ShaderChunk } from 'three';
 import { describe, expect, it } from 'vitest';
 import { robotBuilder } from './robots/index';
 import { SHADOW_PATTERN } from './shade/surface';
-import { idleStage, placeRobot } from './stage';
-import { heldPiece } from './support';
+import { placeRobot } from './stage';
 import { tapeStrips } from './world/ground';
-import { rotate, type Vec3 } from '../shared/math';
 import { ROBOTS } from '../robots/index';
 import { posePositions } from '../robots/placing';
 import { FIELD_SIZE } from '../spec/field';
-import { BLOCK_COUNT, CONE_COUNT } from '../spec/pieces';
-
-describe('scene behind the menu', () => {
-  it('has all pieces of a match, none of them outside or inside another', () => {
-    const { setup, frame } = idleStage();
-    const count = (kind: string): number =>
-      setup.pieces.filter((piece) => piece.kind === kind).length;
-    expect([count('block'), count('cone')]).toEqual([BLOCK_COUNT, CONE_COUNT]);
-    expect(frame.pieces.length).toBe(setup.pieces.length * 7);
-    setup.pieces.forEach(({ position: [x, y, z] }, i) => {
-      expect(Math.max(Math.abs(x), Math.abs(z))).toBeLessThan(FIELD_SIZE / 2);
-      expect(y).toBeGreaterThan(0);
-      setup.pieces.slice(i + 1).forEach(({ position: [ox, oy, oz] }) => {
-        if (Math.abs(oy - y) < 0.02) expect(Math.hypot(ox - x, oz - z)).toBeGreaterThan(0.07);
-      });
-    });
-  });
-
-  it('shows a robot that holds a piece between its pads', () => {
-    const { setup, frame } = idleStage();
-    const robot = ROBOTS.find(({ id }) => id === setup.robots[0]!.robotId)!;
-    const o = robot.parts.findIndex(({ id }) => id === robot.gripper.part) * 7;
-    const values = frame.robots[0]!;
-    const [x, y, z] = rotate(
-      [values[o + 3]!, values[o + 4]!, values[o + 5]!, values[o + 6]!],
-      robot.gripper.toolPoint,
-    );
-    const tool: Vec3 = [values[o]! + x, values[o + 1]! + y, values[o + 2]! + z];
-    const kinds = setup.pieces.map(({ kind }) => kind);
-    expect(heldPiece(tool, kinds, frame.pieces)).toBeGreaterThanOrEqual(0);
-  });
-});
 
 describe('robots', () => {
   it.each(ROBOTS.map((robot) => [robot.id, robot] as const))(
