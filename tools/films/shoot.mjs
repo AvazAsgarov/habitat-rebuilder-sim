@@ -14,6 +14,9 @@ const FPS = 60;
 const FOLDER = process.env.FILMS ?? 'dist-films';
 const OUT = `${FOLDER}/takes`;
 const [width, height] = (process.env.SIZE ?? '1920x1080').split('x').map(Number);
+/** A small film shows the same page with fewer pixels, so that a quick look shows the real film. */
+const PAGE = { width: 1920, height: 1080 };
+if (width / height !== PAGE.width / PAGE.height) throw new Error('A film is 16:9, like 960x540');
 /** For a quick look: only every so many pictures, and fewer exposures for each. */
 const EVERY = Number(process.env.EVERY ?? 1);
 const EXPOSURES = Number(process.env.EXPOSURES ?? 0);
@@ -105,7 +108,10 @@ try {
     channel: 'chrome',
     args: ['--ignore-gpu-blocklist', '--use-angle=d3d11', '--force-color-profile=srgb'],
   });
-  const page = await browser.newPage({ viewport: { width, height } });
+  const page = await browser.newPage({
+    viewport: PAGE,
+    deviceScaleFactor: width / PAGE.width,
+  });
   page.setDefaultTimeout(LIMIT * 1000);
   page.on('pageerror', (error) => console.error('PAGE', error.message));
   page.on('console', (line) => line.type() === 'error' && console.error('CONSOLE', line.text()));
