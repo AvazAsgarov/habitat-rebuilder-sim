@@ -294,6 +294,10 @@ export class View implements GameView {
     this.spot.mark(clip, this.pictureOf(match));
   }
 
+  forget(): void {
+    this.effects.forget();
+  }
+
   setGhost(track: Track | null): void {
     if (this.match && !this.idle) this.ghost.begin(track, this.match.team, this.shelf);
   }

@@ -266,6 +266,7 @@ export class LitCopies {
   ) {
     this.mesh = new InstancedMesh(source.geometry, source.material, source.count);
     this.mesh.count = 0;
+    this.mesh.visible = false;
     this.mesh.frustumCulled = false;
     this.mesh.receiveShadow = true;
     // The original throws the shadow already.

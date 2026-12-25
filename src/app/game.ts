@@ -416,7 +416,10 @@ export class Game implements UiActions {
     if (message.type !== 'update') return;
     if (this.screen !== 'match' && this.screen !== 'paused') return;
     const { status, scene, events, moments, result } = message.update;
-    if (this.live && status.rewinds > this.live.status.rewinds) this.ui.forgetAfter(status.elapsed);
+    if (this.live && status.rewinds > this.live.status.rewinds) {
+      this.ui.forgetAfter(status.elapsed);
+      this.view.forget();
+    }
     this.live = { scene, status };
     this.view.push(scene, status, performance.now());
     // In a drill nobody counts points. A penalty still matters.

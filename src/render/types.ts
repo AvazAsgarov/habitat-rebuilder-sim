@@ -88,6 +88,11 @@ export interface GameView {
    */
   celebrate(moments: readonly Moment[]): void;
   /**
+   * The match went back in time. Points that still fly belong to the lost seconds: none of them stays
+   * as long as the way back is. Call it before `celebrate` gets what happens from there on.
+   */
+  forget(): void;
+  /**
    * A see-through robot that drives the way of an earlier run, or null for none. Its clock is the
    * value of the drill, so it waits on the start line until the run begins. Call it after `load`.
    */

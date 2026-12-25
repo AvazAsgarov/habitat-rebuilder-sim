@@ -87,10 +87,15 @@ export class Effects {
   reset(player: Team): void {
     this.player = player;
     this.paused = false;
-    this.banner = 0;
-    this.stories.clear();
+    this.forget();
     this.numbers = [];
     this.rehearsal = 2;
+  }
+
+  /** All news that is on screen, or waits for a place there, never happened. */
+  forget(): void {
+    this.banner = 0;
+    this.stories.clear();
   }
 
   /** A match that stands still does not let its news run out. */
