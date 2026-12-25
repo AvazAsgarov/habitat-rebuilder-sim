@@ -54,6 +54,7 @@ const LEFT_OUT = {
       'RobotBodies.shoulders',
       'RobotBodies.wheelJoints',
       'RobotBodies.treadJoints',
+      'RobotBodies.links',
       'ContactWatcher.listener',
     ].map((name) => [name, 'belongs to the engine']),
   ),
