@@ -1,17 +1,26 @@
-import type { AssistLevel } from '../control/types';
+import type { BotSkill } from '../control/bot/types';
+import type { AssistLevel, Pace } from '../control/types';
 import type { TreeValue } from '../spec/rules';
 
 export type Quality = 'auto' | 'high' | 'balanced' | 'fast';
 export type PieceLook = 'white' | 'colour';
+/** The keys below the field: `auto` shows them until the first match is finished. */
+export type KeyBar = 'auto' | 'shown' | 'hidden';
 export type CameraMode = 'driver' | 'chase' | 'top' | 'claw';
 
 export interface Settings {
   readonly level: AssistLevel;
+  /** Null until the player has chosen one. `paceOf` gives the one that counts. */
+  readonly pace: Pace | null;
   readonly treeValue: TreeValue;
   readonly quality: Quality;
   readonly pieceLook: PieceLook;
   readonly camera: CameraMode;
+  readonly keyBar: KeyBar;
   readonly robotId: string;
+  readonly botSkill: BotSkill;
+  /** The bot drives the same robot as the player, or this one. */
+  readonly botRobot: 'same' | (string & {});
   /** The mode chosen last. Which ones exist is known further down, so look it up before use. */
   readonly modeId: string;
 }
@@ -23,10 +32,20 @@ export interface SavedResult {
   readonly modeId: string;
   readonly robotId: string;
   readonly level: AssistLevel;
+  /** The fastest one that the player used. */
+  readonly pace: Pace;
   readonly treeValue: TreeValue;
   readonly seconds: number;
   readonly total: number;
   readonly earned: number;
   readonly penalties: number;
   readonly trees: number;
+  /** Only for matches against an opponent. */
+  readonly opponent?: SavedOpponent;
+}
+
+export interface SavedOpponent {
+  readonly robotId: string;
+  readonly skill: BotSkill;
+  readonly total: number;
 }

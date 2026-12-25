@@ -5,6 +5,7 @@ import { BLOCK } from '../spec/pieces';
 import { CONTAINER } from '../spec/field';
 import { degrees } from '../spec/units';
 import { frame, WHEELS } from './chassis';
+import { cover, largeGear } from './covers';
 import type { Collider, Part, Pose, RobotDefinition } from './types';
 
 const PIVOT: Vec3 = [0.02, 0.27, 0];
@@ -36,6 +37,8 @@ const OPEN_IN_CONTAINER = 0.046;
 /** One jaw: a finger with two pads in a shallow V, so that round pieces centre themselves. */
 function jaw(side: 'left' | 'right'): Part {
   const out = side === 'left' ? -1 : 1;
+  /** The small gear turns between both racks, one behind it and one in front. */
+  const rack = side === 'left' ? 0.0275 : 0.049;
   const pad = (end: 1 | -1): Collider => ({
     shape: { type: 'box', size: [0.0207, PAD_HEIGHT, 0.005] },
     at: [end * 0.0106, PAD_HEIGHT / 2, out * -0.0003],
@@ -56,20 +59,35 @@ function jaw(side: 'left' | 'right'): Part {
         material: 'aluminium',
       },
     ],
+    // The foot that holds the pads, the slider on the rail, and the toothed rack with its holder.
+    covers: [
+      cover([-0.015, 0.028, out * 0.002], [0.015, 0.04, out * 0.0085]),
+      cover([-0.0095, 0.1225, out * -0.0105], [0.026, 0.1525, out * 0.0035]),
+      cover([0.0255, 0.1445, out * -0.009], [rack + 0.0055, 0.153, out * 0.0035]),
+      cover([rack, 0.1445, out * -0.063], [rack + 0.0055, 0.153, out * 0.0035]),
+    ],
   };
 }
 
 export const classBotPlus: RobotDefinition = {
   id: 'class-bot-plus',
   name: 'Class Bot Plus',
-  summary: 'One arm, a wrist that keeps the claw level, and a two-finger claw. One piece per trip.',
-  strengths: ['Fewest moving parts to build', 'If it drops its load, only one piece is lost'],
-  weaknesses: ['One piece in one trip', 'Three trips over the bumper for one tree'],
+  summary: 'One arm, and a claw that stays level.',
   motors: 3,
   servos: 2,
   capacity: 1,
   parts: [
-    frame({ towerX: PIVOT[0], towerTop: PIVOT[1] + 0.0185, mass: 4.75 }),
+    frame({
+      towerX: PIVOT[0],
+      towerTop: PIVOT[1] + 0.0185,
+      mass: 4.75,
+      // Bearings on both sides of the tower, for the arm and for the shaft that drives it, and wires.
+      covers: [
+        cover([0.008, 0.252, -0.06], [0.032, 0.288, 0.06]),
+        cover([0.008, 0.196, -0.06], [0.032, 0.217, 0.06]),
+        cover([-0.015, 0.106, -0.065], [0.006, 0.129, -0.047]),
+      ],
+    }),
     {
       id: 'arm',
       role: 'mechanism',
@@ -82,6 +100,8 @@ export const classBotPlus: RobotDefinition = {
           material: 'aluminium',
         },
       ],
+      // The gear that lifts the arm.
+      covers: [largeGear(0.0215)],
     },
     {
       id: 'claw',
@@ -94,6 +114,11 @@ export const classBotPlus: RobotDefinition = {
           at: [0, -0.005, 0],
           material: 'aluminium',
         },
+      ],
+      // The servo that moves the fingers with its gear, and the holder of the servo at the wrist.
+      covers: [
+        cover([0.03, -0.017, -0.023], [0.053, 0.0235, 0.037]),
+        cover([-0.0375, -0.012, -0.0385], [0.0175, 0.0125, -0.0245]),
       ],
     },
     jaw('left'),
@@ -151,7 +176,7 @@ export const classBotPlus: RobotDefinition = {
   },
   poses: {
     // Everything inside the 20-inch cube.
-    start: { joints: { arm: degrees(40), wrist: 0 }, open: OPEN_IN_CONTAINER },
+    start: { joints: { arm: degrees(41), wrist: 0 }, open: OPEN_IN_CONTAINER },
     'pickup-block': pose(GRIP_BLOCK_AT, OPEN_WIDE),
     'pickup-cone': pose(GRIP_CONE_AT, OPEN_WIDE),
     // High enough to swing a cone over the container's rim.
@@ -168,12 +193,12 @@ export const classBotPlus: RobotDefinition = {
   },
   keys: {
     ready: {
-      'pickup-block': { text: 'Down to pick up a block', brief: 'Pick up block' },
-      'pickup-cone': { text: 'Down to pick up a cone', brief: 'Pick up cone' },
-      carry: { text: 'Up to carry', brief: 'Carry' },
-      'place-1': { text: 'Place the first block', brief: 'First block' },
-      'place-2': { text: 'Place the second block', brief: 'Second block' },
-      'place-cone': { text: 'Place the cone', brief: 'Place cone' },
+      'pickup-block': 'Down to pick up a block',
+      'pickup-cone': 'Down to pick up a cone',
+      carry: 'Up to carry',
+      'place-1': 'Place the first block',
+      'place-2': 'Place the second block',
+      'place-cone': 'Place the cone',
     },
     grip: { text: 'Grip or let go', brief: 'Grip / let go' },
     hand: [
@@ -187,7 +212,7 @@ export const classBotPlus: RobotDefinition = {
   },
   recipe: [
     { over: 'block', press: ['pickup-block', 'grip', 'carry'], text: 'Take a block' },
-    { over: 'container', press: ['place-1', 'grip', 'carry'], text: 'Set it on the floor' },
+    { over: 'container', press: ['place-1', 'grip', 'carry'], text: 'Set it into a container' },
     { over: 'block', press: ['pickup-block', 'grip', 'carry'], text: 'Take a second block' },
     { over: 'container', press: ['place-2', 'grip', 'carry'], text: 'Set it on the first block' },
     { over: 'cone', press: ['pickup-cone', 'grip', 'carry'], text: 'Take a cone' },

@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 import { fromHeading, multiply, tiltAngle, type Transform, type Vec2 } from '../shared/math';
 import { BUMPER, insideRect, type Team } from '../spec/field';
-import { bankOf, rescueArea, type Bank } from './rescue';
+import { apart } from './geometry';
+import { bankOf, RESCUE_SECONDS, rescueArea, type Bank } from './rescue';
 import { Pilot, ROBOT, run, standing, touches } from './testing';
 import { IDLE } from './types';
 import { PhysicsWorld } from './world';
@@ -88,10 +89,10 @@ test('never puts the robot on the far side of the bumper, wherever it gave up', 
       while ((start - pilot.robot.position[2]) * from < way) pilot.step(0.6);
       const crossed = bankOf(pilot.robot.footprint);
       world.rescue('blue');
-      // The robot still rolls a little while its brakes work.
-      pilot.wait(1);
+      // Its motors only brake while it turns, so on the slope it creeps down until the team lifts it.
+      pilot.wait(RESCUE_SECONDS - 0.05);
       const stopped = bankOf(pilot.robot.footprint) ?? crossed;
-      pilot.wait(4.6);
+      pilot.wait(0.65);
       expectStanding(world, 'blue', stopped ?? bank);
     }
     world.dispose();
@@ -142,6 +143,30 @@ test('puts the robot down clear of loose pieces and of the other robot', async (
   pieces.forEach(({ position }, id) => {
     expect(Math.hypot(position[0] - spots[id]![0], position[2] - spots[id]![1])).toBeLessThan(0.01);
   });
+  world.dispose();
+});
+
+test('in a lane full of pieces it stands on them, but not on the other robot', async () => {
+  const pieces = [];
+  for (let x = -1.7; x < -0.8; x += 0.11) {
+    for (let z = 0.35; z < 1.75; z += 0.11) {
+      if (Math.abs(x + 1.1) > 0.28 || Math.abs(z - 0.75) > 0.4) pieces.push([x, z] as Vec2);
+    }
+  }
+  const world = await PhysicsWorld.create({
+    pieces: pieces.map(([x, z]) => standing('block', x, z)),
+    robots: [
+      { team: 'blue', robotId: ROBOT, pose: { x: 0, z: 0.8, heading: NORTH } },
+      { team: 'red', robotId: ROBOT, pose: { x: -1.1, z: 0.75, heading: NORTH } },
+    ],
+  });
+  world.rescue('blue');
+  for (let i = 0; i < 5 * 120; i++) world.step({});
+  const [blue, red] = world['robots'];
+  expect(apart(blue!.outline(), red!.outline(), 0.015)).toBe(true);
+  for (const [x, z] of blue!.footprint()) {
+    expect(insideRect(rescueArea('blue', 'drivers'), x, z)).toBe(true);
+  }
   world.dispose();
 });
 

@@ -1,0 +1,38 @@
+/** Opens the page as somebody who has been here before. */
+import type { Page } from '@playwright/test';
+import type { SavedResult, Settings } from '../../src/progress/types';
+import { ROBOTS } from '../../src/robots';
+
+/** Fills the browser's storage once, as earlier visits would have. */
+export async function visitWith(
+  page: Page,
+  stored: { settings?: Partial<Settings>; results?: readonly SavedResult[] },
+): Promise<void> {
+  await page.addInitScript((data) => {
+    if (sessionStorage.getItem('filled')) return;
+    sessionStorage.setItem('filled', 'yes');
+    for (const [name, value] of Object.entries(data)) {
+      localStorage.setItem(
+        `habitat-rebuilder:${name}`,
+        JSON.stringify({ version: 1, data: value }),
+      );
+    }
+  }, stored);
+  await page.goto('/');
+}
+
+/** A saved match, as the browser keeps it. */
+export const result = (total: number, change: Partial<SavedResult> = {}): SavedResult => ({
+  date: '2027-01-02T10:00:00.000Z',
+  modeId: 'solo-match',
+  robotId: ROBOTS[0]!.id,
+  level: 'easy',
+  pace: 'calm',
+  treeValue: 140,
+  seconds: 180,
+  total,
+  earned: total,
+  penalties: 0,
+  trees: 0,
+  ...change,
+});

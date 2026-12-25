@@ -17,9 +17,9 @@ test('drive, get stuck, pay for the rescue, end, and find the result after a rel
   await page.waitForTimeout(3000);
   await page.keyboard.up('KeyW');
   await page.keyboard.press('KeyT');
-  const card = page.getByRole('log', { name: 'Penalties' });
-  await expect(card).toContainText('Robot rescued');
-  await expect(card).toContainText('50');
+  const card = page.getByRole('log', { name: 'Lost points' });
+  // Both at once: the card stays for a few seconds only.
+  await expect(card).toContainText(/50.*Robot rescued/);
 
   await page.keyboard.press('Escape');
   const pause = page.getByRole('dialog', { name: 'Paused' });
@@ -28,12 +28,39 @@ test('drive, get stuck, pay for the rescue, end, and find the result after a rel
 
   const result = page.getByLabel('Result', { exact: true });
   await expect(result).toBeVisible({ timeout: 20_000 });
-  await expect(result).toContainText('Robot rescued');
+  await result.getByRole('button', { name: 'All points' }).click();
+  await expect(result.getByRole('row', { name: /^Robot rescued/ })).toBeVisible();
   await result.getByRole('button', { name: 'Home' }).click();
   await page.reload();
-  await page.getByRole('tab', { name: 'My results' }).click();
+  await page.getByRole('button', { name: 'Results' }).click();
   const row = page.getByRole('row', { name: /Class Bot Plus Free practice, Easy/ });
   await expect(row).toContainText('50');
+});
+
+test('the keys stay after free practice, and the choice of the player outlasts a reload', async ({
+  page,
+}) => {
+  const display = page.getByLabel('Match display');
+  const drive = display.getByText('Drive', { exact: true });
+  const plate = display.getByText('Keys', { exact: true });
+  await start(page, 'Free practice');
+  await expect(drive).toBeVisible();
+  await expect(plate).toBeHidden();
+
+  await page.waitForTimeout(1000);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /^End and count/ }).click();
+  const result = page.getByLabel('Result', { exact: true });
+  await result.getByRole('button', { name: 'Play again' }).click({ timeout: 20_000 });
+  await expect(result).toBeHidden({ timeout: 30_000 });
+  await expect(drive).toBeVisible({ timeout: 30_000 });
+
+  await page.keyboard.press('KeyH');
+  await expect(plate).toBeVisible();
+  await expect(drive).toBeHidden();
+  await start(page, 'Free practice');
+  await expect(plate).toBeVisible();
+  await expect(drive).toBeHidden();
 });
 
 test('leaving the window pauses the match and lets go of the keys', async ({ page }) => {
@@ -59,7 +86,7 @@ test('ending during the countdown leaves no result behind', async ({ page }) => 
   await start(page, 'Solo match');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /^end/i }).click();
-  await page.getByRole('tab', { name: 'My results' }).click();
+  await page.getByRole('button', { name: 'Results' }).click();
   await expect(page.getByText('No results yet')).toBeVisible();
 });
 

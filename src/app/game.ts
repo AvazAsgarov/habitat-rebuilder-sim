@@ -1,14 +1,16 @@
 /** Connects the picture, the menus, the keyboard and the physics worker. */
 import { KEYS, PAGE_KEYS } from '../control';
 import { MODES, getMode } from '../modes';
-import type { ModeDefinition, SessionOptions } from '../modes/types';
+import type { ModeDefinition, SessionOptions, SessionStatus } from '../modes/types';
 import {
+  CAMERAS,
   bestResult,
   clearResults,
   followResults,
   isSaved,
   loadResults,
   loadSettings,
+  paceOf,
   saveResult,
   saveSettings,
   type CameraMode,
@@ -16,20 +18,27 @@ import {
   type Settings,
 } from '../progress';
 import { createGameView } from '../render';
-import type { GameView, ViewOptions } from '../render/types';
+import type { Covered, Edges, GameView, ViewOptions } from '../render/types';
 import { ROBOTS } from '../robots';
 import { MEASURED } from '../robots/measured';
+import type { Vec3 } from '../shared/math';
 import { createGameUi } from '../ui';
-import type { GameUi, UiActions } from '../ui/types';
+import type { GameUi, SpeedHelp, UiActions } from '../ui/types';
+import { drawsWithoutCard } from './graphics-card';
 import { HeldKeys } from './keyboard';
+import { followPointer } from './pointer';
+import { LastTree } from './last-tree';
 import type { FromWorker, ToWorker } from './protocol';
+import { SpeedWatch } from './speed-watch';
 
 type Screen = 'home' | 'loading' | 'match' | 'paused' | 'result' | 'error';
 
 /** Long enough for the menu to draw what was chosen. */
 const ANSWER_MS = 60;
 
-const CAMERAS: readonly CameraMode[] = ['driver', 'chase', 'top', 'claw'];
+/** Played until the clock said 0:00. Free practice has no clock, so it never is. */
+const wasWhole = ({ modeId, seconds }: SavedResult): boolean =>
+  MODES.some((mode) => mode.id === modeId && mode.seconds !== null && seconds >= mode.seconds);
 
 export class Game implements UiActions {
   private readonly keys = new HeldKeys(KEYS);
@@ -43,11 +52,21 @@ export class Game implements UiActions {
   /** The worker still works on the last input. */
   private waiting = false;
   private robotTimer = 0;
+  /** Ends a drag of the picture. */
+  private readonly dropPicture: () => void;
+  /** What the menu hides of the picture. */
+  private covered: Covered | undefined;
+  private readonly speed = new SpeedWatch();
+  private readonly lastTree = new LastTree();
+  /** The tree beside the result; null for the robot. */
+  private shownTree: Vec3 | null = null;
+  private readonly withoutCard: boolean;
 
   constructor(canvas: HTMLCanvasElement, root: HTMLElement, version: string) {
     const data = { modes: MODES, robots: ROBOTS, measured: MEASURED, version };
     this.ui = createGameUi(root, data, this);
     this.view = createGameView(canvas, this.viewOptions());
+    this.withoutCard = drawsWithoutCard(canvas);
     this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
     this.worker.onmessage = (event: MessageEvent<FromWorker>) => this.receive(event.data);
     this.worker.onerror = (event) => this.fail(event.message);
@@ -59,6 +78,14 @@ export class Game implements UiActions {
     window.addEventListener('keyup', (event) => this.keys.release(event.code));
     window.addEventListener('blur', () => this.pause());
     document.addEventListener('visibilitychange', () => document.hidden && this.pause());
+    // Escape may only give the screen back, without telling the page. The player meant a break.
+    document.addEventListener('fullscreenchange', () => document.fullscreenElement ?? this.pause());
+
+    this.dropPicture = followPointer(canvas, {
+      turn: (right, down) => this.canLookAround() && this.view.turn(right, down),
+      zoom: (factor, x, y) => this.canLookAround() && this.view.zoom(factor, x, y),
+      letGo: () => this.view.letGo(),
+    });
 
     followResults((results) => {
       this.results = results;
@@ -74,13 +101,16 @@ export class Game implements UiActions {
     this.screen = 'loading';
     this.ui.showLoading();
     this.keys.clear();
+    const { robotId, level, treeValue, botRobot, botSkill } = this.settings;
     const options: SessionOptions = {
       modeId,
-      robotId: this.settings.robotId,
-      level: this.settings.level,
-      treeValue: this.settings.treeValue,
+      robotId,
+      level,
+      pace: paceOf(this.settings),
+      treeValue,
       team: 'blue',
       seed: crypto.getRandomValues(new Uint32Array(1))[0]!,
+      opponent: { robotId: botRobot === 'same' ? robotId : botRobot, skill: botSkill },
     };
     this.send({ type: 'start', options });
   }
@@ -89,8 +119,10 @@ export class Game implements UiActions {
     this.keys.clear();
     if (this.screen !== 'match') return;
     this.screen = 'paused';
+    this.dropPicture();
     this.send({ type: 'pause', paused: true });
-    this.ui.showPause(this.settings);
+    this.view.pause(true);
+    this.ui.showPause(this.settings, this.view.isFree);
   }
 
   resume(): void {
@@ -99,6 +131,7 @@ export class Game implements UiActions {
     this.keys.clear();
     this.ui.hidePause();
     this.send({ type: 'pause', paused: false });
+    this.view.pause(false);
   }
 
   restart(): void {
@@ -125,6 +158,13 @@ export class Game implements UiActions {
     saveSettings(settings, before);
     this.view.setOptions(this.viewOptions());
     if (settings.robotId !== before.robotId) this.showRobot();
+    const pace = paceOf(settings);
+    if (pace !== paceOf(before)) this.send({ type: 'pace', pace });
+  }
+
+  chooseCamera(camera: CameraMode): void {
+    this.view.letGo();
+    this.changeSettings({ ...this.settings, camera });
   }
 
   clearResults(): void {
@@ -132,17 +172,35 @@ export class Game implements UiActions {
     this.results = [];
   }
 
-  private goHome(): void {
-    this.screen = 'home';
-    this.view.showIdle(this.settings.robotId);
-    this.ui.showHome(this.settings, this.results);
+  cover(covered: Covered): void {
+    const { covered: before } = this;
+    if (before?.left === covered.left && before.bottom === covered.bottom) return;
+    this.covered = covered;
+    this.showRobot();
   }
 
-  /** Building a robot takes a moment: the menu answers first, and of many quick swipes only the last one is built. */
+  coverMatch(edges: Edges): void {
+    this.view.coverMatch(edges);
+  }
+
+  coverResult(covered: Covered): void {
+    if (this.screen === 'result') this.view.goRound(this.shownTree, covered);
+  }
+
+  private goHome(): void {
+    this.screen = 'home';
+    this.ui.showHome(this.settings, this.results);
+    this.ui.showSpeedHelp(this.withoutCard ? 'no-card' : null);
+    clearTimeout(this.robotTimer);
+    this.view.showIdle(this.settings.robotId, { covered: this.covered });
+  }
+
+  /** Building a robot takes a moment: the menu answers first, and of many quick changes only the last one is built. */
   private showRobot(): void {
     clearTimeout(this.robotTimer);
     this.robotTimer = window.setTimeout(() => {
-      if (this.screen === 'home') this.view.showIdle(this.settings.robotId);
+      if (this.screen !== 'home') return;
+      this.view.showIdle(this.settings.robotId, { covered: this.covered });
     }, ANSWER_MS);
   }
 
@@ -163,12 +221,41 @@ export class Game implements UiActions {
     else if (event.repeat) return;
     else if (event.code === PAGE_KEYS.camera) this.nextCamera();
     else if (event.code === PAGE_KEYS.rescue) this.rescue();
+    else if (event.code === PAGE_KEYS.help) this.toggleKeys();
   }
 
+  /** Until the player chooses, the keys are shown up to the end of the first whole match. */
+  private get showsKeys(): boolean {
+    const { keyBar } = this.settings;
+    return keyBar === 'auto' ? !this.results.some(wasWhole) : keyBar === 'shown';
+  }
+
+  private toggleKeys(): void {
+    this.changeSettings({ ...this.settings, keyBar: this.showsKeys ? 'hidden' : 'shown' });
+    this.ui.showKeys(this.showsKeys);
+  }
+
+  private speedHelp({ remaining }: SessionStatus, isLate: boolean): SpeedHelp | null {
+    const { fps, quality } = this.view.stats();
+    // A match that runs slower than its clock feels like a slow picture, and the same helps.
+    const rate = isLate ? 0 : fps;
+    if (this.screen !== 'match' || !this.speed.update(rate, remaining, performance.now()))
+      return null;
+    if (this.withoutCard) return 'no-card';
+    return quality === 'fast' ? 'slow-at-lowest' : 'slow';
+  }
+
+  /** The first press only brings back the camera that the player left by hand. */
   private nextCamera(): void {
-    const next = CAMERAS[(CAMERAS.indexOf(this.settings.camera) + 1) % CAMERAS.length]!;
-    this.changeSettings({ ...this.settings, camera: next });
+    this.dropPicture();
+    if (this.view.letGo()) return;
+    const camera = CAMERAS[(CAMERAS.indexOf(this.settings.camera) + 1) % CAMERAS.length]!;
+    this.changeSettings({ ...this.settings, camera });
     this.ui.updateSettings(this.settings);
+  }
+
+  private canLookAround(): boolean {
+    return this.screen === 'home' || this.screen === 'match' || this.screen === 'paused';
   }
 
   private receive(message: FromWorker): void {
@@ -180,23 +267,34 @@ export class Game implements UiActions {
       this.view.load(message.setup, message.options.team);
       this.screen = 'match';
       this.ui.showMatch(this.mode, this.settings);
+      this.ui.showKeys(this.showsKeys);
+      this.speed.start();
+      this.lastTree.start(message.options.team);
+      this.ui.showSpeedHelp(null);
       // The window may have lost its focus while the match was loading.
       if (!document.hasFocus()) this.pause();
       return;
     }
     if (this.screen !== 'match' && this.screen !== 'paused') return;
-    const { status, scene, events, result } = message.update;
+    const { status, scene, events, moments, result } = message.update;
     this.view.push(scene, status, performance.now());
-    this.ui.updateMatch(status, this.view.stats());
+    this.view.celebrate(moments);
+    this.lastTree.watch(moments);
+    this.ui.updateMatch(status, this.view.isFree);
+    this.ui.showSpeedHelp(this.speedHelp(status, message.isSlow));
     if (events.length > 0) this.ui.addEvents(events);
+    if (moments.length > 0) this.ui.addMoments(moments);
     // Ended during the countdown: there is nothing to count.
     if (result?.seconds === 0) return this.goHome();
     if (result) {
       const best = bestResult(this.results, result);
       this.results = saveResult(result, new Date(), this.results);
       this.screen = 'result';
-      this.ui.showResult(result, best, isSaved(this.results[0]!));
+      this.shownTree = this.lastTree.in(result);
+      const saved = isSaved(this.results[0]!);
+      this.ui.showResult(result, { best, saved, settings: this.settings });
     }
+    if (message.isBehind && !result) this.ask();
   }
 
   /** The engine's own words help a developer, not a student. */
@@ -204,20 +302,23 @@ export class Game implements UiActions {
     console.error('The physics stopped:', details);
     this.screen = 'error';
     this.send({ type: 'stop' });
-    this.ui.showError('The simulator could not load or stopped working.');
+    this.ui.showError();
   }
 
   private send(message: ToWorker): void {
     this.worker.postMessage(message);
   }
 
+  /** One input at a time. On a slow computer the match then runs late, but the keys never do. */
+  private ask(): void {
+    if (this.screen !== 'match' || this.waiting) return;
+    this.waiting = true;
+    this.send({ type: 'input', held: this.keys.held(), pressed: this.keys.takePressed() });
+  }
+
   private readonly draw = (nowMs: number): void => {
     requestAnimationFrame(this.draw);
-    // One input at a time. On a slow computer the match then runs late, but the keys never do.
-    if (this.screen === 'match' && !this.waiting) {
-      this.waiting = true;
-      this.send({ type: 'input', held: this.keys.held(), pressed: this.keys.takePressed() });
-    }
+    this.ask();
     this.view.render(nowMs);
   };
 }

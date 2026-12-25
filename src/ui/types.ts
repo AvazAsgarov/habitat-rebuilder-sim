@@ -1,6 +1,6 @@
-import type { MatchResult, ModeDefinition, SessionStatus } from '../modes/types';
-import type { SavedResult, Settings } from '../progress/types';
-import type { ViewStats } from '../render/types';
+import type { MatchResult, ModeDefinition, Moment, SessionStatus } from '../modes/types';
+import type { CameraMode, SavedResult, Settings } from '../progress/types';
+import type { Covered, Edges } from '../render/types';
 import type { RobotMeasurement } from '../robots/measured';
 import type { RobotDefinition } from '../robots/types';
 import type { RuleEvent } from '../rules/types';
@@ -25,22 +25,48 @@ export interface UiActions {
   quit(): void;
   rescue(): void;
   changeSettings(settings: Settings): void;
+  /** Also the camera that was chosen before, for a player who looks around by hand. */
+  chooseCamera(camera: CameraMode): void;
   clearResults(): void;
+  /** The home screen hides another part of the picture than before. */
+  cover(covered: Covered): void;
+  /** The match display hides this much at each edge of the picture. */
+  coverMatch(edges: Edges): void;
+  /** The result hides this part of the picture. The camera shows the last tree beside it. */
+  coverResult(covered: Covered): void;
 }
+
+/** What the result screen needs besides the match itself. */
+export interface AboutResult {
+  /** The best score before this match. */
+  readonly best: SavedResult | null;
+  /** False when the browser did not keep the result. */
+  readonly saved: boolean;
+  readonly settings: Settings;
+}
+
+/** Why the picture or the match is slow, as far as the page can tell. */
+export type SpeedHelp = 'no-card' | 'slow' | 'slow-at-lowest';
 
 /** Menus and match display as plain HTML over the canvas. */
 export interface GameUi {
   showHome(settings: Settings, results: readonly SavedResult[]): void;
   showLoading(): void;
   showMatch(mode: ModeDefinition, settings: Settings): void;
-  updateMatch(status: SessionStatus, stats: ViewStats): void;
+  /** `isFree`: the player looks around by hand instead of through the chosen camera. */
+  updateMatch(status: SessionStatus, isFree: boolean): void;
+  /** During a match: all keys in one line, or only the one that shows them. */
+  showKeys(shown: boolean): void;
   /** Settings changed by a key during a match, such as the camera with C. */
   updateSettings(settings: Settings): void;
-  /** A penalty happened: a card with rule, reason and points, and a line in the log. */
+  /** Penalties of both teams: a card with rule, reason and points, and a line in the list. */
   addEvents(events: readonly RuleEvent[]): void;
-  showPause(settings: Settings): void;
+  /** What else happened, such as a new leader. Call it after `updateMatch` with the new scores. */
+  addMoments(moments: readonly Moment[]): void;
+  showPause(settings: Settings, isFree: boolean): void;
   hidePause(): void;
-  /** `best` is from before this match; `saved` is false when the browser did not keep the result. */
-  showResult(result: MatchResult, best: SavedResult | null, saved: boolean): void;
-  showError(message: string): void;
+  showResult(result: MatchResult, about: AboutResult): void;
+  showError(): void;
+  /** One line on the home screen and during a match, or none. Nothing else speaks of slowness. */
+  showSpeedHelp(help: SpeedHelp | null): void;
 }

@@ -9,8 +9,8 @@ import type { PlayRule } from './types';
 export function looseRule(): PlayRule {
   const starts = lasting(LASTS_SECONDS);
   let allowed: readonly number[] = [];
-  return (view, robot) => {
-    const loose = looseOn(view, robot.team);
+  return (view, robot, { parties }) => {
+    const loose = looseOn(view, robot.team, parties[robot.team].gifts.given);
     const tooMany = loose.length > MAX_LOOSE;
     if (!tooMany) allowed = loose;
     if (!starts(tooMany, view.state.time)) return null;

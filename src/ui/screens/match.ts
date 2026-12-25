@@ -2,64 +2,65 @@
  * The match display. It keeps to the top and bottom edges, because the student drives in the
  * middle. Nothing here can take the keyboard: Space and the arrow keys belong to the robot.
  */
-import type { ModeDefinition, SessionStatus } from '../../modes/types';
-import type { Settings } from '../../progress/types';
+import { BUMPER_HINT } from '../../control/bumper-hint';
+import type { ModeDefinition, Moment, SessionStatus } from '../../modes/types';
+import type { CameraMode, Settings } from '../../progress/types';
+import type { Edges } from '../../render/types';
 import type { RobotDefinition } from '../../robots/types';
 import type { RuleEvent } from '../../rules/types';
-import type { Team } from '../../spec/field';
-import { MAX_CARRIED, MAX_LOOSE, RULES } from '../../spec/rules';
-import { formatClock, formatMoment, formatPoints } from '../logic/format';
+import { otherTeam, type Team } from '../../spec/field';
+import { MAX_CARRIED, MAX_LOOSE } from '../../spec/rules';
 import { pageKey } from '../logic/key-names';
-import { carriedState, isFinalStretch, looseState } from '../logic/warnings';
-import { el, liveText, onChange, reducedMotion } from '../parts/dom';
+import { spokenWords } from '../logic/spoken';
+import { carriedLook, coneHint, isFinalStretch, looseLook } from '../logic/warnings';
+import { createCountdown } from '../parts/countdown';
+import { el, liveText, onChange } from '../parts/dom';
+import { createDuelBoard } from '../parts/duel-board';
 import { keycaps, matchKeys } from '../parts/keycaps';
-import { createCounter, createScore } from '../parts/numbers';
-import { createPenaltyCards } from '../parts/penalty-cards';
+import { createMatchNews } from '../parts/match-news';
+import { placeNews } from '../parts/news-place';
+import { createCounter } from '../parts/numbers';
+import { SKILL_NAMES } from '../parts/opponent-choice';
+import { createPenaltyList } from '../parts/penalty-list';
 import { CAMERA_NAMES } from '../parts/settings';
-
-const LOG_LINES = 7;
-const GO_MS = 700;
+import { createSoloBoard } from '../parts/solo-board';
 
 export interface MatchScreen {
   readonly element: HTMLElement;
   start(mode: ModeDefinition, robot: RobotDefinition, settings: Settings): void;
-  update(status: SessionStatus): void;
+  /** `isFree`: the player holds the camera instead of using the chosen one. */
+  update(status: SessionStatus, isFree: boolean): void;
   addEvents(events: readonly RuleEvent[]): void;
+  addMoments(moments: readonly Moment[]): void;
   setSettings(settings: Settings): void;
   pause(): void;
   resume(): void;
   /** Removes everything that still runs. */
   stop(): void;
-  toggleKeys(): void;
+  /** All keys in one line, or only the one that shows them. */
+  showKeys(shown: boolean): void;
   toggleLog(): void;
 }
 
-export function createMatch(onPause: () => void): MatchScreen {
+export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void): MatchScreen {
   let mode: ModeDefinition | null = null;
   let team: Team = 'blue';
-  let penalties: RuleEvent[] = [];
-  let keysShown = true;
+  let botName = '';
+  let last: SessionStatus | null = null;
 
-  // Scoreboard
-  const clock = el('span', { class: 'clock-time' });
-  const clockPlate = el('div', { class: 'clock', role: 'timer' }, clock);
-  const score = createScore('Score if it ended now', 'now', true);
-  const paid = createScore('Penalties so far', 'penalties', false);
-  const scoreboard = el('div', { class: 'scoreboard' }, score.element, clockPlate, paid.element);
-  const setClock = liveText(clock);
-  const setFinal = onChange((final: boolean) => clockPlate.classList.toggle('is-final', final));
-  const setPaid = onChange((points: number) =>
-    paid.element.classList.toggle('has-penalties', points < 0),
-  );
+  const soloBoard = createSoloBoard();
+  const duelBoard = createDuelBoard();
+  const isDuel = (): boolean => mode?.opponent !== undefined;
 
   // Counters
-  const carried = createCounter('Carrying', MAX_CARRIED, carriedState, 'Full');
-  const loose = createCounter('Loose on your side', MAX_LOOSE, looseState, 'Limit');
+  const carried = createCounter('Carrying', MAX_CARRIED, carriedLook);
+  const loose = createCounter('Loose on your side', MAX_LOOSE, looseLook);
   const counters = el('div', { class: 'plate counters' }, carried.element, loose.element);
 
   // Camera and pause
   const camera = el('strong', {});
   const setCamera = liveText(camera);
+  let chosenCamera: CameraMode = 'driver';
   // Reachable with the mouse only: the keyboard has Escape, and focus must stay off the page.
   const pauseButton = el(
     'button',
@@ -83,160 +84,134 @@ export function createMatch(onPause: () => void): MatchScreen {
   const keyHint = el(
     'p',
     { class: 'plate key-hint' },
-    el('span', {}, 'Show keys'),
+    el('span', {}, 'Keys'),
     keycaps([pageKey('help')]),
   );
   const showKeys = (shown: boolean): void => {
-    keysShown = shown;
     keyHelp.hidden = !shown;
     keyHint.hidden = shown;
   };
 
-  // Penalties
-  const cards = createPenaltyCards();
-  const logLines = el('ol', {});
-  const logMore = el('p', { class: 'log-more' });
-  const log = el(
-    'section',
-    { class: 'plate log', hidden: true },
-    el('header', {}, el('h2', {}, 'Penalty list'), keycaps([pageKey('penalties')])),
-    logLines,
-    logMore,
-  );
+  const nameOf = (one: Team): string => (one === team ? 'You' : 'Bot');
+  const news = createMatchNews();
+  const penalties = createPenaltyList();
 
-  // Messages
+  const spoken = el('p', { class: 'only-spoken', role: 'status' });
   const message = el('p', { class: 'plate message', hidden: true });
   const setMessage = onChange((text: string) => {
     message.textContent = text;
     message.hidden = text === '';
   });
-  const count = el('strong', {});
-  const countdown = el(
-    'div',
-    { class: 'countdown', hidden: true },
-    el('span', {}, 'Get ready'),
-    count,
-  );
-  let goTimer = 0;
-  const setCountdown = onChange((text: string) => {
-    clearTimeout(goTimer);
-    count.textContent = text;
-    countdown.hidden = text === '';
-    countdown.classList.toggle('is-go', text === 'Go');
-    if (text === 'Go') goTimer = window.setTimeout(() => (countdown.hidden = true), GO_MS);
-    if (text === '' || reducedMotion()) return;
-    count.animate(
-      [
-        { transform: 'scale(1.25)', opacity: 0.4 },
-        { transform: 'scale(1)', opacity: 1 },
-      ],
-      { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
-    );
-  });
+  const countdown = createCountdown();
 
+  const left = el('div', { class: 'match-left' }, counters);
+  const board = el('div', { class: 'board' }, soloBoard.element, duelBoard.element, news.banner);
+  const middle = el('div', { class: 'match-middle' }, board, message);
+  const keys = el('div', { class: 'match-bottom' }, keyHelp, keyHint);
   const element = el(
     'section',
     { class: 'screen match', 'aria-label': 'Match display' },
-    el('div', { class: 'match-left' }, counters),
-    el('div', { class: 'match-middle' }, scoreboard, message),
-    el('div', { class: 'match-right' }, tools, cards.element, log),
-    el('div', { class: 'match-bottom' }, keyHelp, keyHint),
-    countdown,
+    left,
+    middle,
+    el('div', { class: 'match-right' }, tools, news.cards, penalties.element),
+    keys,
+    countdown.element,
+    spoken,
+  );
+  const cards = (): HTMLElement => (news.cards.hidden ? penalties.element : news.cards);
+  const seeFromAbove = placeNews(
+    {
+      display: element,
+      left,
+      counters,
+      board,
+      banner: news.banner,
+      hint: message,
+      cards,
+      keys,
+    },
+    onEdges,
   );
 
-  function drawLog(): void {
-    const shown = penalties.slice(-LOG_LINES).reverse();
-    logLines.replaceChildren(
-      ...shown.map((event) =>
-        el(
-          'li',
-          {},
-          el('span', { class: 'log-time' }, formatMoment(event.time, mode?.seconds ?? null)),
-          el('span', {}, RULES[event.rule].title),
-          el('strong', {}, formatPoints(event.points)),
-        ),
-      ),
-    );
-    const earlier = penalties.length - shown.length;
-    logMore.hidden = shown.length > 0 && earlier === 0;
-    logMore.textContent =
-      shown.length === 0 ? 'Nothing yet. Keep it clean!' : `and ${earlier} more`;
+  function setNames(): void {
+    const names = { [team]: 'You', [otherTeam(team)]: botName };
+    duelBoard.setNames(names as Record<Team, string>);
   }
 
   return {
     element,
     start(nextMode, robot, settings) {
       mode = nextMode;
-      penalties = [];
-      cards.clear();
-      clearTimeout(goTimer);
-      drawLog();
-      log.hidden = true;
-      cards.element.hidden = false;
-      scoreboard.classList.toggle('no-clock', mode.seconds === null);
-      clockPlate.hidden = mode.seconds === null;
-      setClock(formatClock(mode.seconds ?? 0));
-      setFinal(false);
-      score.reset();
-      paid.reset();
-      setPaid(0);
+      last = null;
+      team = 'blue';
+      botName = `${SKILL_NAMES[settings.botSkill]} bot`;
+      setNames();
+      element.classList.toggle('is-duel', isDuel());
+      soloBoard.element.hidden = isDuel();
+      duelBoard.element.hidden = !isDuel();
+      soloBoard.start(mode);
+      duelBoard.start(mode);
+      news.start(isDuel());
+      penalties.start(mode.seconds, isDuel() ? nameOf : null);
+      spoken.textContent = '';
       carried.set(0);
       loose.set(0);
       setMessage('');
-      setCountdown('');
-      countdown.hidden = true;
-      showKeys(keysShown);
-      setCamera(CAMERA_NAMES[settings.camera]);
+      countdown.start(isDuel() ? 'You are blue' : null);
+      chosenCamera = settings.camera;
+      setCamera(CAMERA_NAMES[chosenCamera]);
       keyList.replaceChildren(...matchKeys(robot, settings.level));
     },
-    update({ phase, countdown: left, remaining, scores, robot }) {
-      team = robot.team;
-      if (remaining !== null) {
-        setClock(formatClock(remaining));
-        setFinal(phase !== 'countdown' && isFinalStretch(remaining));
+    update(status, isFree) {
+      const { phase, remaining, robot } = status;
+      last = status;
+      setCamera(isFree ? 'Free' : CAMERA_NAMES[chosenCamera]);
+      seeFromAbove(!isFree && chosenCamera === 'top');
+      if (robot.team !== team) {
+        team = robot.team;
+        setNames();
       }
-      const own = scores[team];
-      score.set(own?.total ?? 0);
-      paid.set(own?.playPenalties ?? 0);
-      setPaid(own?.playPenalties ?? 0);
+      (isDuel() ? duelBoard : soloBoard).update(status);
+      news.update(status);
       carried.set(robot.carrying);
-      loose.set(robot.loose);
-      setCountdown(
-        phase === 'countdown' ? String(Math.max(1, Math.ceil(left))) : afterwards(phase),
-      );
+      loose.set(robot.loose, phase === 'running' && isFinalStretch(remaining));
+      countdown.update(status);
       setMessage(
         phase === 'settling' || phase === 'finished'
-          ? 'Robots off. Waiting until the pieces lie still.'
+          ? 'Robots off. The pieces come to rest.'
           : robot.rescueIn !== null
             ? `Rescue: your robot drives again in ${Math.ceil(robot.rescueIn)}`
-            : '',
+            : robot.isStuckOnBumper
+              ? BUMPER_HINT
+              : robot.wayOffCone
+                ? coneHint(robot.wayOffCone)
+                : '',
       );
     },
     addEvents(events) {
-      const own = events.filter((event) => event.team === team);
-      if (own.length === 0) return;
-      penalties.push(...own);
-      own.forEach(cards.add);
-      drawLog();
+      news.addEvents(events);
+      penalties.add(events);
+    },
+    addMoments(moments) {
+      news.addMoments(moments);
+      if (!isDuel() || !last) return;
+      for (const moment of moments) {
+        const words = spokenWords(moment, last.scores, team);
+        if (words) spoken.textContent = words;
+      }
     },
     setSettings(settings) {
-      setCamera(CAMERA_NAMES[settings.camera]);
+      chosenCamera = settings.camera;
     },
-    pause: cards.pause,
-    resume: cards.resume,
+    pause: news.pause,
+    resume: news.resume,
     stop() {
-      cards.clear();
-      clearTimeout(goTimer);
+      news.stop();
+      countdown.stop();
     },
-    toggleKeys: () => showKeys(!keysShown),
+    showKeys,
     toggleLog() {
-      log.hidden = !log.hidden;
-      cards.element.hidden = !log.hidden;
+      news.cards.hidden = penalties.toggle();
     },
   };
-
-  /** "Go" follows the countdown; a match that starts without one shows nothing. */
-  function afterwards(phase: SessionStatus['phase']): string {
-    return phase === 'running' && count.textContent !== '' ? 'Go' : '';
-  }
 }

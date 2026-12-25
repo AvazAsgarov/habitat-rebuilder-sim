@@ -4,7 +4,7 @@
  */
 import type { AssistLevel } from '../../control/types';
 import { POSES } from '../../robots';
-import type { KeyText, RobotDefinition } from '../../robots/types';
+import type { KeyText, ReadyPose, RobotDefinition } from '../../robots/types';
 import { RULES } from '../../spec/rules';
 import { keyFor, keysFor, pageKey } from '../logic/key-names';
 
@@ -36,6 +36,16 @@ export const ARROWS = DRIVE.map(([, arrow]) => arrow!);
 
 const READY_POSES = POSES.filter((pose) => pose !== 'start');
 
+/** In the one line below the match, keys with the same words stand together. */
+const READY_BRIEF: Record<ReadyPose, string> = {
+  'pickup-block': 'Pick up',
+  'pickup-cone': 'Pick up',
+  carry: 'Carry',
+  'place-1': 'Place',
+  'place-2': 'Place',
+  'place-cone': 'Place',
+};
+
 const line = (keys: readonly string[], { text, brief }: KeyText): KeyLine => ({
   keys,
   text,
@@ -51,7 +61,7 @@ export function keyHelp({ keys }: RobotDefinition, level: AssistLevel): KeyHelp 
       lines: [
         {
           keys: [keyFor('slow')],
-          text: 'Hold to go slowly. Best with the left Shift',
+          text: 'Hold the left one to go slowly',
           brief: 'Slow',
         },
       ],
@@ -71,7 +81,11 @@ export function keyHelp({ keys }: RobotDefinition, level: AssistLevel): KeyHelp 
         : [
             {
               title: 'Ready positions',
-              lines: READY_POSES.map((pose) => line([keyFor(`pose:${pose}`)], keys.ready[pose])),
+              lines: READY_POSES.map((pose) => ({
+                keys: [keyFor(`pose:${pose}`)],
+                text: keys.ready[pose],
+                brief: READY_BRIEF[pose],
+              })),
             },
             { title: 'Small corrections', lines: [{ keys: upAndDown, text: arm.text }] },
           ],
@@ -79,15 +93,27 @@ export function keyHelp({ keys }: RobotDefinition, level: AssistLevel): KeyHelp 
       title: 'Match',
       lines: [
         { keys: [pageKey('camera')], text: 'Next camera' },
+        { keys: ['Mouse'], text: 'Drag to look around, wheel to zoom' },
         {
           keys: [pageKey('rescue')],
           text: `Rescue a stuck robot (costs ${-RULES['P-TOUCH'].points})`,
           brief: 'Rescue',
         },
-        { keys: [pageKey('penalties')], text: 'Penalty list', brief: 'Penalty list' },
-        { keys: [pageKey('help')], text: 'Show or hide the keys', brief: 'Hide keys' },
+        { keys: [pageKey('penalties')], text: 'Penalty list', brief: 'Penalties' },
+        { keys: [pageKey('help')], text: 'Keys on or off', brief: 'Hide' },
         { keys: [pageKey('pause')], text: 'Pause' },
       ],
     },
   };
+}
+
+/** The help in one line: only what has short words, and neighbours with the same words as one. */
+export function briefLines({ drive, grip, arm, match }: KeyHelp): KeyLine[] {
+  const lines = [drive, grip, ...arm, match].flatMap((group) => group.lines);
+  return lines.reduce<KeyLine[]>((all, line) => {
+    const before = all.at(-1);
+    if (!line.brief) return all;
+    if (before?.brief !== line.brief) return [...all, line];
+    return [...all.slice(0, -1), { ...before, keys: [...before.keys, ...line.keys] }];
+  }, []);
 }

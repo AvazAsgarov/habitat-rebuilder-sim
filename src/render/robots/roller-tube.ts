@@ -4,14 +4,15 @@
  * rollers has a frame of its own, turned by `ACROSS`.
  */
 import type { BufferGeometry } from 'three';
+import { STOP } from '../../robots/roller-tube';
 import type { RobotDefinition } from '../../robots/types';
 import { fromAxisAngle, type Vec3 } from '../../shared/math';
 import { ALUMINIUM, BLACK_PART, CABLE, CHARCOAL, ORANGE, STEEL } from '../shade/palette';
 import { circle, Sculpt } from '../shade/sculpt';
 import { drawWheels } from './chassis';
 import { boxesOf, boxOf, type Box } from './colliders';
-import { bolt, endCaps, EXTRUSION, extrusion, gear, servo } from './kit';
-import { drawHinge, drawLift, HINGE_FRONT } from './lift';
+import { bolt, EXTRUSION, extrusion, servo, servoGear } from './kit';
+import { drawHinge, drawLift, HINGE_FRONT, liftGears } from './lift';
 import { ACROSS, drawArm, drawRoller, HOOP, RACK, RAIL, SERVO } from './roller-arm';
 import { DRIVE, DRIVE_BOLTS, drawRollerDrive } from './roller-drive';
 import type { RobotBuilder } from './types';
@@ -133,6 +134,7 @@ function hanger(s: Sculpt, back: number): void {
       0.001,
     );
   }
+  stop(s);
   // Two spacers hold the plate of the drive beside the right beam.
   const [from, to] = [BEAM_Z + HALF, DRIVE.inside];
   for (const x of [-DRIVE_BOLTS.z, DRIVE_BOLTS.z]) {
@@ -140,11 +142,19 @@ function hanger(s: Sculpt, back: number): void {
   }
 }
 
+/** The plate that stops the tip of a cone, under a short bar on the plate behind the tube. */
+function stop(s: Sculpt): void {
+  const { from, to, y, thickness, width } = STOP;
+  const middle = (from + to) / 2;
+  extrusion(s, to - from, [middle, y + thickness + HALF, 0], 'x', [1]);
+  s.finish(BLACK_PART).box([to - from, thickness, width], [middle, y + thickness / 2, 0], 0.0008);
+  for (const x of [from + 0.01, to - 0.01]) bolt(s, [x, y, 0], 'y', -1);
+}
+
 /** Rail for both arms. It hangs on one plate, which passes between the servos. */
 function railPlate(s: Sculpt): void {
   const { x, y, length } = RAIL;
-  extrusion(s, length, [x, y, 0], 'z');
-  endCaps(s, length, [x, y, 0]);
+  extrusion(s, length, [x, y, 0], 'z', [-1, 1]);
   const thickness = 0.0025;
   const [low, high] = [y - HALF + 0.001, TOP.y - TOP.thickness / 2];
   const face = x - HALF;
@@ -180,7 +190,7 @@ function armServo(s: Sculpt, out: 1 | -1): void {
     'y',
     12,
   );
-  s.within([SERVO.gearX, RACK.y, out * SERVO.z], FLAT, () => gear(s, SERVO.teeth, 0.004, ORANGE));
+  s.within([SERVO.gearX, RACK.y, out * SERVO.z], FLAT, () => servoGear(s, SERVO.teeth, 0.004));
 }
 
 function wires(s: Sculpt, mouth: Vec3): void {
@@ -232,9 +242,10 @@ export const buildRollerTube: RobotBuilder = (robot, team) => ({
     ...Object.fromEntries(
       ['front', 'back'].flatMap((end) => [
         [`arm-${end}`, () => drawArm(robot, `arm-${end}`)],
-        [`roller-${end}`, () => drawRoller(robot, `roller-${end}`)],
+        [`roller-${end}`, drawRoller(robot, `roller-${end}`)],
       ]),
     ),
   },
-  wheels: drawWheels(robot),
+  wheels: drawWheels(robot, team),
+  ...liftGears(robot),
 });

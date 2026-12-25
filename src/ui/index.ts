@@ -2,8 +2,8 @@
 import { PAGE_KEYS } from '../control';
 import type { ModeDefinition, SessionStatus } from '../modes/types';
 import type { Settings } from '../progress/types';
-import type { ViewStats } from '../render/types';
 import type { RobotDefinition } from '../robots/types';
+import { createSpeedLine } from './parts/speed-line';
 import { createHome } from './screens/home';
 import { createMatch } from './screens/match';
 import { createError, createLoading } from './screens/notice';
@@ -16,7 +16,10 @@ type ScreenName = 'home' | 'loading' | 'match' | 'pause' | 'result' | 'error';
 
 export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions): GameUi {
   const home = createHome(data, actions);
-  const match = createMatch(() => actions.pause());
+  const match = createMatch(
+    () => actions.pause(),
+    (edges) => actions.coverMatch(edges),
+  );
   const pause = createPause(actions);
   const result = createResult(data, actions);
   const error = createError();
@@ -29,12 +32,12 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     error: error.element,
   };
   for (const screen of Object.values(screens)) screen.hidden = true;
-  root.replaceChildren(...Object.values(screens));
+  const speedLine = createSpeedLine();
+  root.replaceChildren(...Object.values(screens), speedLine.element);
 
   let current: ScreenName | null = null;
   let mode: ModeDefinition | null = null;
   let status: SessionStatus | null = null;
-  let stats: ViewStats | null = null;
 
   const robotOf = ({ robotId }: Settings): RobotDefinition =>
     data.robots.find((robot) => robot.id === robotId) ?? data.robots[0]!;
@@ -48,16 +51,16 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   };
 
-  // These two belong to the display itself, so it listens to them on its own.
+  // The list belongs to the display itself, so it listens to its key on its own.
   window.addEventListener('keydown', (event) => {
     if (current !== 'match' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) {
       return;
     }
-    if (event.code === PAGE_KEYS.help) match.toggleKeys();
     if (event.code === PAGE_KEYS.penalties) match.toggleLog();
   });
 
   return {
+    showSpeedHelp: speedLine.show,
     showHome(settings, results) {
       home.show(settings, results);
       if (current === 'home') return;
@@ -73,21 +76,24 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       match.start(mode, robotOf(settings), settings);
       show('match');
     },
-    updateMatch(nextStatus, nextStats) {
+    updateMatch(nextStatus, isFree) {
       status = nextStatus;
-      stats = nextStats;
-      match.update(nextStatus);
+      match.update(nextStatus, isFree);
     },
+    showKeys: match.showKeys,
     updateSettings(settings) {
       match.setSettings(settings);
     },
     addEvents(events) {
       match.addEvents(events);
     },
-    showPause(settings) {
+    addMoments(moments) {
+      match.addMoments(moments);
+    },
+    showPause(settings, isFree) {
       if (current === 'pause') return;
       match.pause();
-      pause.show(settings, robotOf(settings), mode, status, stats);
+      pause.show(settings, robotOf(settings), mode, status, isFree);
       show('pause');
       pause.focus();
     },
@@ -96,13 +102,12 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       show('match');
       match.resume();
     },
-    showResult(matchResult, best, saved) {
-      result.show(matchResult, best, saved);
+    showResult(matchResult, about) {
+      result.show(matchResult, about);
       show('result');
       result.focus();
     },
-    showError(message) {
-      error.show(message);
+    showError() {
       show('error');
       error.focus();
     },

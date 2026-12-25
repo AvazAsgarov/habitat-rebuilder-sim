@@ -1,9 +1,16 @@
 /** What a driver has to know about the size of a robot, read from its definition. */
-import { partTransforms, posePositions, toolPointIn } from '../../robots/placing';
+import {
+  partTransforms,
+  posePositions,
+  solidsOf,
+  toolPointIn,
+  type JointValues,
+} from '../../robots/placing';
 import type { PoseName, RobotDefinition } from '../../robots/types';
 import type { Vec3 } from '../../shared/math';
 import { apply } from '../../shared/transform';
 import { corners } from '../../sim/robot/kinematics';
+import { WALL_HEIGHT } from '../../spec/field';
 import { CONE } from '../../spec/pieces';
 
 /** A box seen from above. Lengths in metres, measured from the axle around which the robot turns. */
@@ -12,6 +19,12 @@ export interface Box {
   readonly back: number;
   /** Half its width. */
   readonly side: number;
+}
+
+/** Everything that comes down among the pieces in a ready position. */
+export interface Hand extends Box {
+  /** The room between the walls that it needs on its way down. An arm swings further out there. */
+  readonly way: Box;
 }
 
 export interface Shape {
@@ -24,9 +37,11 @@ export interface Shape {
   readonly body: Box;
   /** From the axle forward to where the hand comes down in this ready position. */
   reach(pose: PoseName): number;
-  /** Everything that comes down among the pieces in this ready position. */
-  hand(pose: PoseName): Box;
+  hand(pose: PoseName): Hand;
 }
+
+/** The hand is looked at in so many places between carrying and a ready position. */
+const STOPS = [0, 0.25, 0.5, 0.75, 1];
 
 export function shapeOf(robot: RobotDefinition): Shape {
   const grip = robot.wheels.filter(({ type }) => type === 'grip');
@@ -41,16 +56,31 @@ export function shapeOf(robot: RobotDefinition): Shape {
     ],
     axle,
   );
-  const hand = (pose: PoseName): Box => {
-    const places = partTransforms(robot, posePositions(robot, pose));
-    const low = robot.parts
+  /** Corners of every moving part that reaches down below a height. */
+  const lowerThan = (height: number, joints: JointValues): Vec3[] => {
+    const places = partTransforms(robot, joints);
+    return robot.parts
       .filter(({ role }) => role === 'mechanism')
-      .flatMap(({ id, colliders }) =>
-        colliders
-          .map((collider) => corners(collider).map((point) => apply(places.get(id)!, point)))
-          .filter((points) => points.some(([, y]) => y < CONE.height)),
+      .flatMap((part) =>
+        solidsOf(part)
+          .map((solid) => corners(solid).map((point) => apply(places.get(part.id)!, point)))
+          .filter((points) => points.some(([, y]) => y < height)),
+      )
+      .flat();
+  };
+  const hand = (pose: PoseName): Hand => {
+    const [from, to] = [posePositions(robot, 'carry'), posePositions(robot, pose)];
+    const between = (part: number): JointValues =>
+      Object.fromEntries(
+        Object.entries(to).map(([id, end]) => [id, from[id]! + part * (end - from[id]!)]),
       );
-    return boxAround(low.flat(), axle);
+    return {
+      ...boxAround(lowerThan(CONE.height, to), axle),
+      way: boxAround(
+        STOPS.flatMap((part) => lowerThan(WALL_HEIGHT, between(part))),
+        axle,
+      ),
+    };
   };
   return { axle, body, hand, reach: (pose) => toolPointIn(robot, pose)[0] - axle };
 }

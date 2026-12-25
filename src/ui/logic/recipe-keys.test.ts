@@ -87,14 +87,14 @@ async function buildByHand(robot: RobotDefinition): Promise<readonly PieceState[
     const way = ahead([x, 0, z]);
     pilot.reach([x + ((x - position[0]) / way) * beyond, z + ((z - position[2]) / way) * beyond]);
   };
-  const { steps } = aiming(robot, 'hard');
+  const { intro, steps } = aiming(robot, 'hard');
+  const [, above] = /hand is (\d+) cm higher than a cone/.exec(intro)!;
+  const raised = CONE.height + Number(above) / 100;
 
   const waiting = { block: [0, 1], cone: [2] };
   recipeKeys(robot, 'hard').forEach((presses, index) => {
     const { over, press } = robot.recipe[index]!;
     const { place } = steps[index]!;
-    const [, above] = /hand (\d+) cm higher than a cone/.exec(place)!;
-    const raised = CONE.height + Number(above) / 100;
     handTo(raised);
     if (over === 'container') {
       pilot.park([X, Z + 0.75]);

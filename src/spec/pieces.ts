@@ -21,7 +21,6 @@ export const CONE = {
 
 export const BLOCK_COUNT = 24;
 export const CONE_COUNT = 12;
-export const PIECE_COUNT = BLOCK_COUNT + CONE_COUNT;
 /** Smallest gap between two pieces when the nursery is filled. */
 export const PIECE_START_GAP = 0.02;
 

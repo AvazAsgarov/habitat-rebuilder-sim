@@ -1,11 +1,13 @@
 /** Spreads jobs over several child processes. */
-import { fork } from 'node:child_process';
-import type { Answer, Job } from './jobs';
+import { fork, type Serializable } from 'node:child_process';
 
-/** Seconds after which a job must have hung: it needs about 10 of them on a quiet computer. */
-const TIME_LIMIT = 240;
+/**
+ * Seconds after which a job must have hung. It needs about 10 of them on a quiet computer, but many
+ * more when it gives way to other programs.
+ */
+const TIME_LIMIT = 900;
 
-export function runAll(
+export function runAll<Job extends object, Answer extends object>(
   jobs: readonly Job[],
   processes: number,
   onAnswer: (answer: Answer) => void,
@@ -24,7 +26,7 @@ export function runAll(
         clearTimeout(watchdog);
         const next = waiting.shift();
         if (!next) return child.kill();
-        child.send(next);
+        child.send(next as Serializable);
         watchdog = setTimeout(() => {
           child.kill();
           reject(new Error(`This took more than ${TIME_LIMIT} s: ${JSON.stringify(next)}`));

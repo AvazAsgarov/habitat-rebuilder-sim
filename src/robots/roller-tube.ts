@@ -1,11 +1,12 @@
 /** Roller Tube: a lift that stays level and an upright tube that swallows pieces from above. */
-import { fromAxisAngle, multiply, type Vec2 } from '../shared/math';
+import { fromAxisAngle, multiply, rotate, type Vec2, type Vec3 } from '../shared/math';
 import { CONTAINER } from '../spec/field';
 import { DRIVE_MOTOR, ROLLER_MOTOR, ROLLER_RADIUS } from '../spec/kit';
 import { BLOCK } from '../spec/pieces';
 import { degrees } from '../spec/units';
 import { frame, WHEELS } from './chassis';
-import { LIFT, liftAngle, liftJoints, liftParts } from './lift';
+import { cover } from './covers';
+import { LIFT, liftAngle, liftCovers, liftJoints, liftParts } from './lift';
 import type { Collider, Joint, Part, Pose, RobotDefinition } from './types';
 
 /** From the lift to the middle of the tube. */
@@ -62,12 +63,119 @@ const post = (index: number): Collider[] => {
 };
 
 /**
+ * A small plate over the tube, and the short bar that holds it, seen from the middle of the mouth. A block that turned on its edge
+ * pushed the cone up until its side was stuck between the posts. Now the tip meets the plate first.
+ * Wide enough for a cone that leans, and high enough for the tip of a whole tree.
+ */
+export const STOP = {
+  from: -0.0262,
+  to: 0.02,
+  y: 0.2315,
+  thickness: 0.003,
+  width: 0.044,
+  bar: 0.015,
+} as const;
+
+/** What turns the rollers and moves the arms, as corners of boxes seen from the middle of the mouth. */
+const TUBE_COVERS: readonly (readonly [Vec3, Vec3])[] = [
+  // Left: the rail of both arms, and the servos above it.
+  [
+    [-0.086, 0.125, -0.058],
+    [0.086, 0.14, -0.043],
+  ],
+  [
+    [-0.047, 0.142, -0.089],
+    [0.047, 0.187, -0.034],
+  ],
+  // Right: two chains, the two gears, and the motor in front of them.
+  [
+    [-0.089, 0.129, 0.039],
+    [0.089, 0.165, 0.05],
+  ],
+  [
+    [-0.046, 0.119, 0.048],
+    [0.046, 0.167, 0.065],
+  ],
+  [
+    [-0.001, 0.125, 0.065],
+    [0.035, 0.21, 0.0905],
+  ],
+  // The two beams that the tube hangs on, and the plate between them. A cone's tip fits through it.
+  [
+    [-0.028, 0.174, -0.034],
+    [0.038, 0.194, -0.0195],
+  ],
+  [
+    [-0.028, 0.174, 0.0195],
+    [0.038, 0.202, 0.05],
+  ],
+  [
+    [0.0205, 0.174, -0.0195],
+    [0.038, 0.178, 0.0195],
+  ],
+  // The joints to the lift, with the wires.
+  [
+    [-0.042, 0.19, -0.04],
+    [-0.016, 0.245, 0.04],
+  ],
+  [
+    [STOP.from, STOP.y, -STOP.width / 2],
+    [STOP.to, STOP.y + STOP.thickness, STOP.width / 2],
+  ],
+  [
+    [STOP.from, STOP.y + STOP.thickness, -STOP.bar / 2],
+    [STOP.to, STOP.y + STOP.thickness + STOP.bar, STOP.bar / 2],
+  ],
+];
+const fromMouth = ([x, y, z]: Vec3): Vec3 => [x + AHEAD, y - LIFT.drop, z];
+
+/** Hoops join the posts. Below, they are open in front and behind, where the arms need the room. */
+const SIDEWAYS = [67.5, 112.5, 247.5, 292.5];
+const ALL_AROUND = [22.5, 157.5, 202.5, 337.5, ...SIDEWAYS];
+const HOOPS = [
+  { y: 0.0095, height: 0.006, radius: FLARE.radius + 0.0085, thickness: 0.005, at: SIDEWAYS },
+  { y: 0.036, height: 0.007, radius: TUBE_RADIUS + 0.005, thickness: 0.005, at: SIDEWAYS },
+  { y: 0.0985, height: 0.007, radius: TUBE_RADIUS + 0.005, thickness: 0.005, at: SIDEWAYS },
+  { y: 0.118, height: 0.006, radius: TUBE_RADIUS + 0.002, thickness: 0.002, at: ALL_AROUND },
+] as const;
+const hoopCovers = HOOPS.flatMap(({ y, height, radius, thickness, at }) =>
+  at.map((angle): Collider => {
+    const turn = fromAxisAngle([0, 1, 0], degrees(-angle));
+    return {
+      shape: { type: 'box', size: [thickness, height, 0.75 * radius * degrees(45)] },
+      at: fromMouth(rotate(turn, [radius - thickness / 2, y, 0])),
+      rotation: turn,
+      material: 'plastic',
+    };
+  }),
+);
+
+/**
  * One roller in front and one behind. Side by side, the opened arms were 15 cm wide along a
  * container and left no room for a second tree in it. Across the container nothing is in their way.
  */
 const ENDS = ['front', 'back'] as const;
 type End = (typeof ENDS)[number];
 const outOf = (end: End): 1 | -1 => (end === 'front' ? 1 : -1);
+
+/**
+ * What joins both sides of an arm, its slider on the rail, and the end of its chain. The upper ends
+ * leave some room: the base of a cone on two blocks comes up to there.
+ */
+const armCovers: Readonly<Record<End, readonly Collider[]>> = {
+  front: [
+    cover([0.0335, 0.079, -0.058], [0.0385, 0.13, 0.056]),
+    cover([0.017, 0.114, -0.063], [0.038, 0.151, -0.035]),
+    cover([0.01, 0.1, 0.035], [0.034, 0.133, 0.059]),
+    ...[1, -1].map((side) => cover([0.0255, 0.09, side * 0.022], [0.0355, 0.129, side * 0.028])),
+  ],
+  back: [
+    cover([-0.0385, 0.079, -0.058], [-0.0335, 0.1, 0.056]),
+    cover([-0.038, 0.1, -0.063], [-0.017, 0.151, -0.035]),
+    cover([-0.034, 0.1, 0.035], [-0.01, 0.133, 0.059]),
+    cover([-0.0355, 0.09, 0.022], [-0.0255, 0.127, 0.028]),
+  ],
+};
 
 /** Two plates that carry a roller, pulled inwards by a rubber band and outwards by a servo. */
 const arm = (end: End): Part => ({
@@ -84,6 +192,7 @@ const arm = (end: End): Part => ({
     ],
     material: 'aluminium',
   })),
+  covers: armCovers[end],
 });
 
 const roller = (end: End): Part => ({
@@ -138,19 +247,17 @@ const down = pose(GAP, { 'roller-front': 1, 'roller-back': 1 });
 export const rollerTube: RobotDefinition = {
   id: 'roller-tube',
   name: 'Roller Tube',
-  summary:
-    'A lift that stays level and an open tube. Two soft rollers at its mouth pull pieces in from above.',
-  strengths: ['Fewest keys for one tree', 'A whole tree in one trip'],
-  weaknesses: [
-    'Most motors to buy and to wire',
-    'More moving parts than Class Bot Plus',
-    'Order matters: the cone goes in first',
-  ],
+  summary: 'A lift with a tube. Rollers at its mouth pull pieces in.',
   motors: 4,
   servos: 2,
   capacity: 3,
   parts: [
-    frame({ towerX: LIFT.pivot[0], towerTop: LIFT.towerTop, mass: 4.95 }),
+    frame({
+      towerX: LIFT.pivot[0],
+      towerTop: LIFT.towerTop,
+      mass: 4.95,
+      covers: liftCovers,
+    }),
     ...liftParts,
     {
       id: 'tube',
@@ -169,6 +276,10 @@ export const rollerTube: RobotDefinition = {
             ...collider,
             at: [collider.at[0] + AHEAD, collider.at[1] - LIFT.drop, collider.at[2]] as const,
           })),
+      ],
+      covers: [
+        ...TUBE_COVERS.map(([from, to]) => cover(fromMouth(from), fromMouth(to))),
+        ...hoopCovers,
       ],
     },
     ...ENDS.map(arm),
@@ -196,12 +307,12 @@ export const rollerTube: RobotDefinition = {
   },
   keys: {
     ready: {
-      'pickup-block': { text: 'Down over a block, pull it in', brief: 'Take in block' },
-      'pickup-cone': { text: 'Down over a cone, pull it in', brief: 'Take in cone' },
-      carry: { text: 'Up to carry', brief: 'Carry' },
-      'place-1': { text: 'Down into the container', brief: 'Into container' },
-      'place-2': { text: 'Down on top of one block', brief: 'On one block' },
-      'place-cone': { text: 'Down on top of two blocks', brief: 'On two blocks' },
+      'pickup-block': 'Down over a block, pull it in',
+      'pickup-cone': 'Down over a cone, pull it in',
+      carry: 'Up to carry',
+      'place-1': 'Down into the container',
+      'place-2': 'Down on top of one block',
+      'place-cone': 'Down on top of two blocks',
     },
     grip: { text: 'Close or open the rollers', brief: 'Close / open' },
     hand: [
@@ -217,14 +328,14 @@ export const rollerTube: RobotDefinition = {
     {
       over: 'cone',
       press: ['pickup-cone', 'grip', 'carry'],
-      text: 'Go down over a cone and close: the rollers pull it in',
+      text: 'Go down over a cone and close',
     },
     { over: 'block', press: ['pickup-block', 'carry'], text: 'Press down over a block' },
-    { over: 'block', press: ['pickup-block', 'carry'], text: 'Press down over a second block' },
+    { over: 'block', press: ['pickup-block', 'carry'], text: 'Press down over another block' },
     {
       over: 'container',
       press: ['place-1', 'grip', 'carry'],
-      text: 'Go down, open, and lift the tube off the tree',
+      text: 'Go down into a container and open',
     },
   ],
 };

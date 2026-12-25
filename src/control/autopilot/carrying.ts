@@ -17,37 +17,44 @@ const AWAY = 0.2;
 /** Seconds that a robot without a way waits before it looks again. */
 const LOOK_AGAIN = 0.5;
 
-/** Fills the hand. Returns the pieces in the order in which it took them. */
+/**
+ * Fills the hand. Returns the pieces in the order in which it took them. `missed` counts how often
+ * it has missed each piece in this match.
+ */
 export function* collect(
   player: Player,
   journal: Journal,
   { takes, closed }: Trip,
   load: readonly number[],
+  missed: Map<number, number>,
 ): Keys<readonly number[]> {
-  /** Pieces that it could not take since the last success: it tries another one first. */
-  const missed = new Set<number>();
+  let missesInARow = 0;
   while (load.length < takes.length) {
     // Every round takes at least one step, so that nothing can freeze the match.
     yield* player.hold();
     const take = takes[load.length]!;
     yield* setGrip(player, closed[load.length]!);
     const { kind, press } = take;
-    const wish = { kind, pose: firstPose(press), holding: load.length, avoid: missed };
+    const wish = { kind, pose: firstPose(press), holding: load.length, missed };
     const choice = wayToPiece(player, wish);
     if (!choice) {
+      // With nothing else left, it comes back to the pieces that it had given up.
+      missed.clear();
       yield* player.wait(LOOK_AGAIN);
       continue;
     }
     yield* pickUp(player, take, choice);
     const kept = yield* keepLoad(player, [...load, choice.piece.id]);
     if (kept.length > load.length) {
-      missed.clear();
+      missesInARow = 0;
     } else if (kept.length < load.length) {
       journal.note(player.time, 'lost', take.text);
     } else {
       journal.note(player.time, 'missed', take.text);
-      missed.add(choice.piece.id);
-      if (missed.size === TRIES && load.length > 0) {
+      const { id } = choice.piece;
+      missed.set(id, (missed.get(id) ?? 0) + 1);
+      missesInARow += 1;
+      if (missesInARow === TRIES && load.length > 0) {
         yield* putDown(player);
         return [];
       }
@@ -127,7 +134,7 @@ export function* keepLoad(player: Player, load: readonly number[]): Keys<readonl
 }
 
 /** Where it really aims: beside the target, by up to the mistake that it is allowed to make. */
-function aimAt({ random, options }: Player, [x, z]: Vec2): Vec2 {
+export function aimAt({ random, options }: Player, [x, z]: Vec2): Vec2 {
   const miss = options.aim * Math.sqrt(random());
   const angle = 2 * Math.PI * random();
   return [x + miss * Math.cos(angle), z + miss * Math.sin(angle)];

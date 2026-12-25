@@ -1,19 +1,31 @@
 /** The pause menu: what to do next on the left, the keys and the way to a tree on the right. */
 import type { ModeDefinition, SessionStatus } from '../../modes/types';
+import { paceOf } from '../../progress';
 import type { Settings } from '../../progress/types';
-import type { ViewStats } from '../../render/types';
 import type { RobotDefinition } from '../../robots/types';
+import { otherTeam } from '../../spec/field';
+import { penaltiesOf } from '../logic/bill';
 import { formatClock, formatPoints } from '../logic/format';
+import { LEVEL_NAMES } from '../logic/names';
 import { el, ignoreHeldKeys, walkWithArrows } from '../parts/dom';
+import { duelRules } from '../parts/duel-rules';
+import { createFullScreenButton } from '../parts/full-screen';
 import { keyOverview } from '../parts/keycaps';
+import { SKILL_NAMES } from '../parts/opponent-choice';
 import { treeRecipe } from '../parts/recipe';
-import { cameraChoice, LEVEL_NAMES, qualityChoice } from '../parts/settings';
+import { cameraChoice, paceChoice, qualityChoice } from '../parts/settings';
 import { mainButton, sheet } from '../parts/sheet';
 import { tabs } from '../parts/tabs';
 import type { UiActions } from '../types';
 
 /** A key held at the moment of the pause must not press "Continue". */
 const GUARD_MS = 250;
+
+/** The page about the other robot, offered only when there is one. */
+const DUEL_PAGE = 2;
+
+const fact = (name: string, points: number): HTMLElement =>
+  el('span', {}, `${name} `, el('strong', {}, formatPoints(points)));
 
 export interface PauseScreen {
   readonly element: HTMLElement;
@@ -22,7 +34,7 @@ export interface PauseScreen {
     robot: RobotDefinition,
     mode: ModeDefinition | null,
     status: SessionStatus | null,
-    stats: ViewStats | null,
+    isFree: boolean,
   ): void;
   focus(): void;
 }
@@ -33,39 +45,49 @@ export function createPause(actions: UiActions): PauseScreen {
     settings = { ...settings, ...part };
     actions.changeSettings(settings);
   };
+  const pace = paceChoice('pause', change);
   const quality = qualityChoice('pause', change);
-  const camera = cameraChoice('pause', change);
+  const camera = cameraChoice('pause', ({ camera }) => {
+    settings = { ...settings, camera: camera! };
+    actions.chooseCamera(camera!);
+  });
 
   const resume = mainButton('Continue');
   resume.addEventListener('click', () => actions.resume());
-  const option = (label: string, text: string, act: () => void): HTMLElement => {
+  const option = (act: () => void, label: string, text?: Node): HTMLElement => {
     const button = el(
       'button',
       { type: 'button', class: 'button button-row' },
       el('strong', {}, label),
-      el('span', {}, text),
+      text && el('span', {}, text),
     );
     button.addEventListener('click', act);
     return button;
   };
+  const ending = document.createTextNode('');
   const menu = el(
     'div',
     { class: 'menu' },
     resume,
-    option('End and count the score', 'Saved in your results', () => actions.finish()),
-    option('Start again', 'This match is not saved', () => actions.restart()),
-    option('Leave', 'This match is not saved', () => actions.quit()),
+    option(() => actions.finish(), 'End and count the score', ending),
+    el(
+      'div',
+      { class: 'unsaved', role: 'group', 'aria-labelledby': 'unsaved' },
+      el('span', { id: 'unsaved' }, 'Without saving'),
+      option(() => actions.restart(), 'Start again'),
+      option(() => actions.quit(), 'Leave'),
+    ),
   );
   walkWithArrows(menu);
 
   const playing = el('p', { class: 'played-with' });
   const facts = el('p', { class: 'facts' });
-  const speed = el('p', { class: 'speed' });
   const keys = el('div', { class: 'scroll' });
   const recipe = el('div', { class: 'scroll' });
   const pages = tabs('pause', [
     { title: 'Keys', content: keys },
     { title: 'How to build a tree', content: recipe },
+    { title: 'Two robots', content: el('div', { class: 'scroll' }, duelRules()) },
   ]);
   const element = el(
     'section',
@@ -75,11 +97,11 @@ export function createPause(actions: UiActions): PauseScreen {
       el(
         'div',
         { class: 'column-main' },
-        el('h1', {}, 'Paused'),
+        el('header', {}, el('h1', {}, 'Paused'), createFullScreenButton()),
         playing,
         facts,
         menu,
-        el('div', { class: 'settings' }, camera.element, quality.element, speed),
+        el('div', { class: 'settings in-rows' }, pace.element, camera.element, quality.element),
       ),
       el('div', { class: 'column-side' }, pages.element),
     ),
@@ -88,28 +110,33 @@ export function createPause(actions: UiActions): PauseScreen {
 
   return {
     element,
-    show(next, robot, mode, status, stats) {
+    show(next, robot, mode, status, isFree) {
       settings = next;
+      pace.set(paceOf(settings));
       quality.set(settings.quality);
-      camera.set(settings.camera);
+      camera.set(isFree ? null : settings.camera);
       const own = status?.scores[status.robot.team];
+      const bot = status?.scores[otherTeam(status.robot.team)];
       const left = status?.remaining ?? null;
+      const against = mode?.opponent ? ` against the ${SKILL_NAMES[settings.botSkill]} bot` : '';
       playing.replaceChildren(
         el('strong', {}, robot.name),
-        ` with ${LEVEL_NAMES[settings.level]} help. ${mode?.title ?? ''}.`,
+        `, ${LEVEL_NAMES[settings.level]}. ${mode?.title ?? ''}${against}.`,
       );
+      pages.offer(DUEL_PAGE, against !== '');
+      ending.data = against && left ? 'Then nobody wins' : 'Saved in your results';
       facts.replaceChildren(
         ...[
           left === null ? null : el('span', {}, el('strong', {}, formatClock(left)), ' left'),
-          el('span', {}, 'Score ', el('strong', {}, formatPoints(own?.total ?? 0))),
-          el('span', {}, 'Penalties ', el('strong', {}, formatPoints(own?.playPenalties ?? 0))),
+          fact(bot ? 'You' : 'Score', own?.total ?? 0),
+          bot ? fact('Bot', bot.total) : null,
+          bot && own
+            ? fact('Your penalties', penaltiesOf(own))
+            : fact('Penalties', own?.playPenalties ?? 0),
         ].filter((fact) => fact !== null),
       );
       keys.replaceChildren(keyOverview(robot, settings.level));
       recipe.replaceChildren(treeRecipe(robot, settings.level));
-      speed.textContent = stats
-        ? `Now: ${stats.quality}, ${Math.round(stats.fps)} pictures per second.`
-        : '';
     },
     focus() {
       guard.arm(GUARD_MS);

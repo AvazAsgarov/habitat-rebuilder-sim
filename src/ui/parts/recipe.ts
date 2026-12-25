@@ -27,22 +27,21 @@ export function treeRecipe(robot: RobotDefinition, level: AssistLevel): HTMLElem
   return el(
     'div',
     { class: 'recipe' },
-    el('p', {}, intro, rolling ? ` Keep ${rolls} down until the piece is inside.` : null),
+    el('p', {}, intro, rolling ? ` Hold ${rolls} until the piece is inside.` : null),
     el(
       'ol',
       {},
       ...robot.recipe.map(({ over, text }, index) => {
-        const { place, height } = steps[index]!;
+        const aim = steps[index];
         return el(
           'li',
           {},
           el(
             'div',
             {},
-            el('span', { class: 'recipe-place' }, icon(over), place),
-            el('strong', {}, text),
-            height && el('span', { class: 'recipe-height' }, height),
+            el('strong', {}, icon(over), text),
             inOrder(keys[index]!),
+            aim ? el('span', { class: 'recipe-aim' }, `${aim.place}. ${aim.height}.`) : null,
           ),
         );
       }),

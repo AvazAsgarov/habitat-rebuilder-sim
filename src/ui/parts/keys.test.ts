@@ -5,7 +5,7 @@ import { ROBOTS } from '../../robots';
 import type { RobotDefinition } from '../../robots/types';
 import { scene } from '../../rules/testing/scene';
 import { keysFor } from '../logic/key-names';
-import { ARROWS, keyHelp, LETTERS } from './keys';
+import { ARROWS, briefLines, keyHelp, LETTERS } from './keys';
 
 const LEVELS: readonly AssistLevel[] = ['easy', 'medium', 'hard'];
 const CASES = ROBOTS.flatMap((robot) => LEVELS.map((level) => ({ robot, level, id: robot.name })));
@@ -39,13 +39,25 @@ describe.each(CASES)('$id on level $level', ({ robot, level }) => {
 
   test('says it in the words of the robot', () => {
     const texts = [grip, ...arm].flatMap((group) => group.lines.map((line) => line.text));
-    const own = level === 'hard' ? robot.keys.hand : Object.values(robot.keys.ready);
-    for (const key of [robot.keys.grip, ...own]) if (key) expect(texts).toContain(key.text);
+    const { grip: own, hand, ready } = robot.keys;
+    const moves = level === 'hard' ? hand.map((key) => key!.text) : Object.values(ready);
+    expect(texts).toEqual(expect.arrayContaining([own.text, ...moves]));
+  });
+
+  test('one line below the match has every key once, and the numbers in groups', () => {
+    const lines = briefLines(keyHelp(robot, level));
+    const keys = lines.flatMap((line) => line.keys);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys).toEqual(expect.arrayContaining(['Space', 'T', 'H']));
+    const numbers = lines.filter((line) => /^\d$/.test(line.keys[0]!));
+    expect(numbers.map((line) => line.keys.join(''))).toEqual(
+      level === 'hard' ? [] : ['12', '3', '456'],
+    );
   });
 
   test('the keys of the page do not drive the robot', () => {
     const page = match.lines.flatMap((line) => line.keys);
-    expect(page.sort()).toEqual(['C', 'Esc', 'H', 'L', 'T']);
+    expect(page.sort()).toEqual(['C', 'Esc', 'H', 'L', 'Mouse', 'T']);
     for (const action of Object.values(KEYS)) expect(page).not.toContain(keysFor(action)[0]);
   });
 });

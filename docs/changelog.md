@@ -2,6 +2,61 @@
 
 All notable changes, newest first. Versions follow [the phases](design/simulator-design.md#phases).
 
+## 0.3.0 The opponent, 2026-12-25
+
+A second robot on the field, and a referee who watches both.
+
+**New**
+
+- Full match: three minutes against a bot. It drives any of the three robots, on three levels: Rookie, Regular and Champion. It uses the same keys, motors and rules as you.
+- Penalties between two robots, such as a hit, a push or crossing into the other half. The referee judges who started a meeting. [How we read the open cases](competition/rule-interpretations.md).
+- Points show where they happen: a tree that is finished, a piece that falls out, a penalty with YOU or BOT on it.
+- A result for two: who won, what decided it, and the one thing to try next. The camera goes slowly round your last tree, the points count up, and all of them open with a button. Your record against each level is on the home screen.
+- Look around with the mouse during a match: drag to walk round the robot, scroll to come nearer. `C` brings your camera back.
+- The robot in the menu is in your hand too. Turn it and zoom in to its screws.
+- Robot speed: calm, normal or full. Easy starts with calm, Medium and Hard with normal. Once you choose a speed yourself, it stays. Every score says at which speed it was reached. [What the three do](design/physics-notes.md#how-the-robot-follows-the-keys).
+- Hints for a robot that does not move: on the bumper, and with its frame on a fallen cone. They say how to get free.
+- A button for the full screen, in the menu and in the pause menu.
+- One line of help when the game runs slowly or without the graphics card. It never shows in the last 30 seconds.
+- [An offline package](../README.md#run-it-yourself) for a classroom without internet.
+- A trailer, and a film that shows a first tree key by key. Both play in the browser, from the README.
+
+**Changed**
+
+- The robot gets over the bumper in slow mode and with short taps. Before, it stood still in front of it. A robot that stands along the bumper can turn free.
+- At calm and normal speed the robot turns square by itself when it drives on the bumper. When the bumper blocks that turn, your key counts again after half a second.
+- Foam gives way: the frame and the wheels press into a piece and leave a dent in it. [How much](design/physics-notes.md#foam-gives-way).
+- A chain links the two wheels of a side, as on the real robot. A wheel with good grip now gets the power that the other one cannot use.
+- The frame is open between its bars. A piece can stand there, and it is no longer pressed under a closed plate.
+- A robot that rears up at a wall no longer falls on its back. It drives back by itself until it stands, at every speed, and then goes on with little power until you let go of the key. [Why it needs that](design/physics-notes.md#how-the-robot-follows-the-keys).
+- A robot that something throws back again and again stops pushing until you let go of the key. [Why](design/physics-notes.md#how-the-robot-follows-the-keys)
+- At calm and normal speed a short tap is a small step, and a turn stops when you let go of the key.
+- The camera walks from one view to the next. It no longer jumps, and the robot never leaves the picture.
+- The home screen shows the robot large. The arrows on the plate and the arrow keys change the robot.
+- The hall looks like a sports hall in the afternoon: the sun falls through the windows onto the floor.
+- Start is one key away: press `Enter`. Robot, Compare, Keys, Results and Settings open beside the picture.
+- The keys below the field fit in one line on a notebook screen. After your first whole match they make room, and `H` brings them back.
+- Fewer and shorter texts. The page of a robot shows three numbers in place of strengths and weaknesses. All others are on the page Compare.
+- Everything that starts a match fits on a small notebook screen without scrolling. So does the pause menu.
+- The robots are drawn in more detail, after the pages of the maker: gears that mesh and turn, bars with their real cross-section, black bearings, cables with clips.
+
+**Fixed**
+
+- Pieces no longer sink into the robot: chains, gears, motors and servos are solid now.
+- Loose foam in front of a robot brakes it much less.
+- Among fallen cones robots lose less time, and they almost never hang for good. They are still slowed about as often. [The numbers](design/physics-notes.md#what-a-fallen-cone-does-to-a-robot).
+- A robot on its back could shoot away at 100 m/s when its hand moved. The mat pushed the hand down into the floor.
+- A robot with a cone stuck between two parts could drive off by itself.
+- The lift of Tree Lifter no longer jumps up when the claw closes a little beside a block. It now builds 8 trees in nearly every measured match of the exact driver, 7 on average before.
+- A cone no longer jams in Roller Tube. A small plate above the tube stops it.
+- The automatic driver that measures the robots leaves a piece that its hand cannot reach at the wall, and takes another one after two misses. In one match it had tried the same cone 56 times.
+- A very short hit between two robots is a hit too.
+- A robot could wedge its frame between two containers and stay there.
+- A lift or an arm that was parked for a long time sank slowly.
+- A match that you stop early no longer counts as won or lost.
+- In the view from above, the scoreboard and the messages covered containers. Now the field fits between the parts of the display, and the messages stand beside it.
+- The camera in the menu could go into the robot. Now it stays outside, from every side.
+
 ## 0.2.0 Choose your robot, 2026-12-24
 
 Three robots instead of one, and numbers to compare them.

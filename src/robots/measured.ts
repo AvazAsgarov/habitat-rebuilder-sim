@@ -16,6 +16,8 @@ export interface MatchAverage {
 
 export interface RobotMeasurement {
   readonly robotId: string;
+  /** Matches with each of the two drivers. */
+  readonly matches: number;
   /** Aims exactly and never waits. */
   readonly expert: MatchAverage;
   /** Aims up to a centimetre off and thinks for half a second before each key. */
@@ -34,6 +36,3 @@ export interface RobotMeasurement {
 }
 
 export const MEASURED: readonly RobotMeasurement[] = data;
-
-export const measuredOf = (robotId: string): RobotMeasurement | undefined =>
-  MEASURED.find((entry) => entry.robotId === robotId);

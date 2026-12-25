@@ -6,6 +6,7 @@ import { compareRobots, type ComparisonRow } from './comparison';
 /** Invented numbers: these tests are about the table, not about the robots. */
 const measured = (index: number, change: Partial<RobotMeasurement> = {}): RobotMeasurement => ({
   robotId: ROBOTS[index]!.id,
+  matches: 4,
   expert: { points: 400, trees: 3, lowest: 400, highest: 400 },
   learner: { points: 200, trees: 1, lowest: 200, highest: 200 },
   secondsPerTree: 40,
@@ -19,7 +20,7 @@ const row = (rows: readonly ComparisonRow[], title: string): ComparisonRow =>
 const best = ({ cells }: ComparisonRow) => cells.map((cell) => cell?.best ?? null);
 
 test('marks the highest value where more is better and the lowest where less is', () => {
-  const { performance: rows } = compareRobots(ROBOTS, [
+  const rows = compareRobots(ROBOTS, [
     measured(0, { secondsPerTree: 60, allowedMissMm: 25 }),
     measured(1, { secondsPerTree: 20, allowedMissMm: 5 }),
     measured(2),
@@ -29,7 +30,7 @@ test('marks the highest value where more is better and the lowest where less is'
 });
 
 test('values that look the same share the mark, and no mark appears where all are the same', () => {
-  const { performance: rows } = compareRobots(ROBOTS, [
+  const rows = compareRobots(ROBOTS, [
     measured(0, { secondsPerTree: 20.4 }),
     measured(1, { secondsPerTree: 19.8 }),
     measured(2),
@@ -39,17 +40,17 @@ test('values that look the same share the mark, and no mark appears where all ar
 });
 
 test('finds the numbers of a robot in any order and leaves a gap where there are none', () => {
-  const { performance: rows } = compareRobots(ROBOTS, [
+  const rows = compareRobots(ROBOTS, [
     measured(2, { keysPerTree: 9 }),
     measured(0, { keysPerTree: 18 }),
   ]);
-  const { cells } = row(rows, 'Key presses for a tree');
+  const { cells } = row(rows, 'Keys for a tree');
   expect(cells.map((cell) => cell?.text ?? null)).toEqual(['18', null, '9']);
   expect(cells.map((cell) => cell?.best ?? null)).toEqual([false, null, true]);
 });
 
 test('expert and learner share one scale, and a score below zero has no bar', () => {
-  const { performance: rows } = compareRobots(ROBOTS, [
+  const rows = compareRobots(ROBOTS, [
     measured(0, {
       expert: { points: 800, trees: 5.04, lowest: 690, highest: 980 },
       learner: { points: -60, trees: 0, lowest: -300, highest: 90.4 },
@@ -61,38 +62,37 @@ test('expert and learner share one scale, and a score below zero has no bar', ()
     1, 0.5, 0.5,
   ]);
   const [below, half] = row(rows, 'Points with a learner').cells;
-  expect(row(rows, 'Points with an expert').cells[0]!.detail).toBe('5 trees, from 690 to 980');
+  expect(row(rows, 'Points with an expert').cells[0]!.detail).toBe('5 trees, 690 to 980');
   expect(below).toMatchObject({
     text: '\u221260',
-    detail: '0 trees, from \u2212300 to 90',
+    detail: '0 trees, \u2212300 to 90',
     share: 0,
   });
   expect(half).toMatchObject({ text: '200', detail: '1 tree', share: 0.25 });
 });
 
 test('a longer bar is always better, also where less is better', () => {
-  const { performance: rows, design } = compareRobots(ROBOTS, [
+  const rows = compareRobots(ROBOTS, [
     measured(0, { secondsPerTree: 60 }),
     measured(1, { secondsPerTree: 30 }),
     measured(2, { secondsPerTree: 40 }),
   ]);
   expect(row(rows, 'Time for a tree').cells.map((cell) => cell!.share)).toEqual([0.5, 1, 0.75]);
-  for (const { cells } of [...rows, ...design]) {
+  for (const { cells } of rows) {
     const marked = cells.filter((cell) => cell!.best);
     for (const cell of marked) expect(cell!.share).toBe(Math.max(...cells.map((c) => c!.share)));
   }
 });
 
 test('matches that all ended the same have no spread to show', () => {
-  const { performance: rows } = compareRobots(ROBOTS, [measured(0)]);
+  const rows = compareRobots(ROBOTS, [measured(0)]);
   expect(row(rows, 'Points with an expert').cells[0]!.detail).toBe('3 trees');
 });
 
 test('without any measurement the load and the design still can be compared', () => {
-  const { performance, design } = compareRobots(ROBOTS, []);
-  expect(performance).toHaveLength(1);
-  expect(row(performance, 'Pieces in one trip').cells.map((cell) => cell!.text)).toEqual(
+  const table = compareRobots(ROBOTS, []);
+  expect(table.map(({ title }) => title)).toEqual(['Pieces in one trip', 'Motors and servos']);
+  expect(row(table, 'Pieces in one trip').cells.map((cell) => cell!.text)).toEqual(
     ROBOTS.map((robot) => String(robot.capacity)),
   );
-  expect(design.map(({ title }) => title)).toEqual(['Motors and servos']);
 });

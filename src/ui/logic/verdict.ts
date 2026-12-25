@@ -1,51 +1,22 @@
-/** What the result screen says about a score. Honest, short, and always with a next step. */
+/** What the result screen says about a score next to earlier ones. Honest and short. */
 import type { SavedResult } from '../../progress/types';
-import { RULES, type TreeValue } from '../../spec/rules';
-import type { Bill } from './bill';
 import { formatPoints } from './format';
-import { withHelp } from './names';
+import { speedName, withHelp } from './names';
 
-/** Only matches that have all of this in common are compared. */
-export interface Compared {
-  readonly mode: string;
-  readonly robot: string;
-  readonly treeValue: TreeValue;
-}
+/** A best that is not above 0 is nothing to celebrate: standing still would have been as good. */
+export const isNewBest = (total: number, best: Pick<SavedResult, 'total'> | null): boolean =>
+  best !== null && total > 0 && total > best.total;
 
 /** The score next to the best one before this match. */
 export function compareWithBest(
   total: number,
-  best: Pick<SavedResult, 'total' | 'level'> | null,
-  { mode, robot, treeValue }: Compared,
+  best: Pick<SavedResult, 'total' | 'level' | 'pace'>,
 ): string {
-  if (best === null) {
-    return `Your first result in ${mode} with ${robot} at ${treeValue} points a tree. Now you have a score to beat.`;
-  }
-  const old = `${formatPoints(best.total)} ${withHelp(best.level)}`;
+  const old = `${formatPoints(best.total)} ${withHelp(best.level)} at ${speedName(best.pace)}`;
   const gap = Math.abs(total - best.total);
-  if (total > best.total) return `New best! ${gap} more than ${old}.`;
+  if (isNewBest(total, best)) return `New best! ${gap} more than ${old}.`;
+  if (total > best.total) return `${gap} more than your best, ${old}.`;
   if (total === best.total) return `The same as your best, ${old}.`;
-  if (total < 0) return `A hard match. Every team has them. Your best is still ${old}.`;
+  if (total < 0) return `Your best is still ${old}.`;
   return `${gap} below your best, ${old}.`;
-}
-
-export interface NextStep {
-  readonly title: string;
-  readonly text: string;
-}
-
-/** One thing to try in the next match: the costliest mistake, or the next points to earn. */
-export function nextStep(bill: Bill): NextStep {
-  const { costliest, earned, total } = bill;
-  if (costliest) {
-    const without = `Without \u201c${costliest.rule.title}\u201d this match gives ${formatPoints(total - costliest.sum)}.`;
-    return { title: 'Work on this first', text: `${without} ${costliest.rule.tip}` };
-  }
-  if (earned.length === 0) {
-    return {
-      title: 'Try this first',
-      text: `Put one block in a container. That is already ${RULES['S-BLOCK1'].points} points.`,
-    };
-  }
-  return { title: 'No penalties', text: 'A clean match. Now try to place one more piece.' };
 }

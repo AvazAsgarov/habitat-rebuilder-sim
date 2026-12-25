@@ -167,3 +167,16 @@ export function wheelJoint(
     effort: () => Math.abs(native.GetTotalLambdaMotorRotation().GetZ()),
   };
 }
+
+/** The chain between two wheels of a side: both turn alike, whichever of them has the grip. */
+export function chain(engine: Engine, one: SimBody, other: SimBody): Jolt.Constraint {
+  const { jolt, system } = engine;
+  const settings = new jolt.GearConstraintSettings();
+  settings.mHingeAxis1 = settings.mHingeAxis2 = engine.vector([0, 0, 1]);
+  // Two gears that mesh turn against each other. A chain does not.
+  settings.mRatio = -1;
+  const native = settings.Create(one.native, other.native);
+  jolt.destroy(settings);
+  system.AddConstraint(native);
+  return native;
+}

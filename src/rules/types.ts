@@ -13,6 +13,8 @@ export interface RuleEvent {
   readonly pieces: readonly number[];
   /** Where it happened. */
   readonly at: Vec3;
+  /** Only for penalties during play: 2 when this is the team's second one by this rule. */
+  readonly count?: number;
 }
 
 export interface TeamScore {
@@ -26,7 +28,10 @@ export interface TeamScore {
   readonly total: number;
   /** Finished trees. */
   readonly trees: number;
-  /** One entry for each single point or penalty of the state at this moment. */
+  /**
+   * One entry for each single point or penalty of the state at this moment. The entries of one stack
+   * follow each other, its first block in front.
+   */
   readonly items: readonly RuleEvent[];
 }
 

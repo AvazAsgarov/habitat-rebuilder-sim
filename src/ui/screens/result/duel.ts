@@ -1,0 +1,129 @@
+/** The result of a match against a bot: who won, what decided it, and both bills side by side. */
+import type { Outcome } from '../../../modes';
+import type { MatchResult, OpponentResult } from '../../../modes/types';
+import { wasStopped } from '../../../progress';
+import { mightDisqualify } from '../../../rules';
+import type { TeamScore } from '../../../rules/types';
+import { TEAMS, type Team } from '../../../spec/field';
+import type { Bill } from '../../logic/bill';
+import { endingOf, headline, otherLevel, whatDecided } from '../../logic/duel';
+import { formatMoment, formatPoints } from '../../logic/format';
+import { withHelp } from '../../logic/names';
+import { treesOf } from '../../logic/trees';
+import { isNewBest } from '../../logic/verdict';
+import { countUp } from '../../parts/count-up';
+import { el } from '../../parts/dom';
+import { SKILL_NAMES } from '../../parts/opponent-choice';
+import { createTreeRow } from '../../parts/tree-row';
+import type { AboutResult, UiData } from '../../types';
+import { billTable } from './bill-table';
+import { SCORE_ID, TITLE_ID, type ResultPage } from './page';
+import { adviceSection, billOf, matchSeconds, nextStep, robotName, savedNote } from './parts';
+
+const NO_WINNER = {
+  title: 'No winner',
+  text: 'Only a whole match counts. Play until the clock says 0:00.',
+};
+
+export function duelResult(
+  data: UiData,
+  result: MatchResult,
+  outcome: Outcome,
+  about: AboutResult,
+): ResultPage {
+  const opponent = result.opponent!;
+  const { team, treeValue } = result;
+  const own = billOf(result.score, result.log);
+  const bot = billOf(opponent.score, opponent.log);
+  const stopped = wasStopped(result);
+  const title = stopped ? `Stopped ${formatMoment(result.seconds, null)}` : headline(outcome, team);
+  const ending = endingOf(outcome, team);
+  const skill = stopped ? null : otherLevel(opponent.skill, ending, outcome.margin, treeValue);
+
+  return {
+    story: [
+      el('h1', { id: TITLE_ID, class: stopped ? '' : 'is-ending' }, title),
+      ownWarning(own),
+      el(
+        'p',
+        { class: 'played-with' },
+        el('strong', {}, robotName(data, result.robotId)),
+        ` ${withHelp(result.level)} against `,
+        el('strong', {}, robotName(data, opponent.robotId)),
+        '.',
+      ),
+      finalScores(result, opponent, stopped ? null : outcome.winner),
+      ...(stopped ? [adviceSection(NO_WINNER)] : whyAndNext(data, result, outcome, own, about)),
+      savedNote(about.saved),
+    ].filter((item) => item !== null),
+    bill: billTable([own, bot], matchSeconds(data, result)),
+    ...(skill && {
+      other: { label: `Play ${SKILL_NAMES[skill]}`, change: { botSkill: skill } },
+    }),
+  };
+}
+
+/** Said right below the headline: it may matter more than the points. */
+function ownWarning({ play }: Bill): HTMLElement | null {
+  const hits = play.find(({ rule, count }) => mightDisqualify({ rule: rule.id, count }));
+  if (!hits) return null;
+  const text = `${hits.count} hits: a real referee might disqualify you.`;
+  return el('p', { class: 'result-warning' }, text);
+}
+
+/** What a whole match teaches: whether it was a record, what decided it, and what to try next. */
+function whyAndNext(
+  data: UiData,
+  result: MatchResult,
+  outcome: Outcome,
+  own: Bill,
+  { best }: AboutResult,
+): (HTMLElement | null)[] {
+  const { total } = result.score;
+  const lines = whatDecided(outcome, result, result.opponent!);
+  return [
+    best && isNewBest(total, best)
+      ? el(
+          'p',
+          { class: 'compare is-best' },
+          `New best! The old one was ${formatPoints(best.total)}.`,
+        )
+      : null,
+    lines.length === 0
+      ? null
+      : el(
+          'section',
+          { class: 'decided' },
+          el('h2', {}, outcome.winner ? 'What decided it' : 'What was missing'),
+          ...lines.map((line) => el('p', {}, line)),
+        ),
+    nextStep(data, result, own),
+  ];
+}
+
+/** Both scores where they hung during the match: blue on the left, red on the right. */
+function finalScores(
+  result: MatchResult,
+  opponent: OpponentResult,
+  winner: Team | null,
+): HTMLElement {
+  const plate = (score: TeamScore): HTMLElement => {
+    const trees = createTreeRow();
+    trees.show(treesOf(score));
+    const name = score.team === result.team ? 'You' : `${SKILL_NAMES[opponent.skill]} bot`;
+    return el(
+      'div',
+      { class: `final final-${score.team}` },
+      el('span', {}, name),
+      countUp(score.total),
+      trees.element,
+      winner === score.team ? el('b', { class: 'winner' }, 'Winner') : null,
+    );
+  };
+  const scores = [result.score, opponent.score];
+  return el(
+    'div',
+    { id: SCORE_ID, class: 'finals' },
+    ...TEAMS.map((team) => plate(scores.find((score) => score.team === team)!)),
+  );
+}

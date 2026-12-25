@@ -24,7 +24,3 @@ export const keyFor = (action: Action): string => keysFor(action)[0]!;
 
 /** The key for something that the page does itself. */
 export const pageKey = (name: keyof typeof PAGE_KEYS): string => nameOf(PAGE_KEYS[name]);
-
-/** "E, Q, R and F" */
-export const inWords = (keys: readonly string[]): string =>
-  new Intl.ListFormat('en-GB').format(keys);

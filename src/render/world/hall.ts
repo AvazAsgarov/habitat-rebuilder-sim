@@ -21,10 +21,9 @@ import { createRandom } from '../../shared/random';
 import { FLOOR_SHADE_SIZE, PARQUET_SIZE } from '../shade/recipes';
 import { Sculpt, type Finish } from '../shade/sculpt';
 import { surfaceMaterial } from '../shade/surface';
+import { BARS, HALL, WINDOWS, type Pane } from './windows';
 
 const FLOOR = -MAT_THICKNESS;
-/** Inside of the hall in metres, field in the middle. */
-const HALL = { minX: -11.5, maxX: 13, minZ: -9.5, maxZ: 13, top: 7.6 } as const;
 
 const plain = (color: number, glow?: number): Finish => ({
   color,
@@ -40,31 +39,9 @@ const BENCH = plain(0xbf9c6e);
 const DARK = plain(0x7d8288);
 const GYM_MAT = plain(0x3f6fa8);
 
-/** Large windows: rectangles on the left and the back wall. */
-interface Pane {
-  readonly corner: Vec3;
-  readonly along: Vec3;
-  readonly height: number;
-  readonly normal: Vec3;
-  readonly width: number;
-}
-const WINDOWS: readonly Pane[] = [
-  ...Array.from({ length: 5 }, (_, i): Pane => ({
-    corner: [HALL.minX, 1.75, 10.9 - i * 4.15],
-    along: [0, 0, -1],
-    width: 3.45,
-    height: 4.6,
-    normal: [1, 0, 0],
-  })),
-  ...Array.from({ length: 5 }, (_, i): Pane => ({
-    corner: [-10.4 + i * 4.75, 1.75, HALL.minZ],
-    along: [1, 0, 0],
-    width: 3.5,
-    height: 4.4,
-    normal: [0, 0, 1],
-  })),
-];
 const SKY = new Color(5.4, 6, 6.6);
+/** Middle of a basketball hoop: metres in front of the side wall, and its place along the wall. */
+const HOOP = { reach: 1.16, z: 1 } as const;
 const LAMPS = Array.from({ length: 4 }, (_, i) => -7 + i * 4.8);
 
 /** Daylight that reaches a point: a base level plus each window as a small bright area. */
@@ -165,12 +142,12 @@ function buildRoom(): BufferGeometry {
     [minX, 1],
     [maxX, -1],
   ] as const) {
-    room.finish(DARK).box([0.9, 0.08, 0.08], [x + side * 0.45, 3.35, 1], 0.004);
-    room.finish(plain(0xf1f1ee)).box([0.04, 1.05, 1.8], [x + side * 0.92, 3.45, 1], 0.01);
+    room.finish(DARK).box([0.9, 0.08, 0.08], [x + side * 0.45, 3.35, HOOP.z], 0.004);
+    room.finish(plain(0xf1f1ee)).box([0.04, 1.05, 1.8], [x + side * 0.92, 3.45, HOOP.z], 0.01);
     room.finish(plain(0xd8622a));
-    room.box([0.45, 0.025, 0.025], [x + side * 1.16, 3.05, 0.78], 0.004);
-    room.box([0.45, 0.025, 0.025], [x + side * 1.16, 3.05, 1.22], 0.004);
-    room.box([0.025, 0.025, 0.45], [x + side * 1.38, 3.05, 1], 0.004);
+    room.box([0.45, 0.025, 0.025], [x + side * HOOP.reach, 3.05, HOOP.z - 0.22], 0.004);
+    room.box([0.45, 0.025, 0.025], [x + side * HOOP.reach, 3.05, HOOP.z + 0.22], 0.004);
+    room.box([0.025, 0.025, 0.45], [x + side * (HOOP.reach + 0.22), 3.05, HOOP.z], 0.004);
   }
   for (const pane of WINDOWS) frames(room, pane);
 
@@ -208,8 +185,10 @@ function frames(room: Sculpt, { corner, along, width, height, normal }: Pane): v
     );
   };
   room.finish(FRAME);
-  for (let i = 0; i <= 3; i++) bar((i * width) / 3, height / 2, 0.07, height);
-  for (const y of [0, height * 0.32, height]) bar(width / 2, y, width, 0.07);
+  for (let i = 0; i <= BARS.across; i++) {
+    bar((i * width) / BARS.across, height / 2, BARS.width, height);
+  }
+  for (const y of [0, height * BARS.crossbar, height]) bar(width / 2, y, width, BARS.width);
 }
 
 /** Sky and lamps, far brighter than white. */
@@ -250,13 +229,46 @@ function buildLights(): BufferGeometry {
   return light.build();
 }
 
+/** The black line around a basketball hoop, 6.75 m from it and straight beside the walls. */
+function threePointLine(
+  floor: Sculpt,
+  side: 1 | -1,
+  uv: (point: Vec3) => readonly [number, number],
+): void {
+  const [radius, straight, width, steps] = [6.75, 6.6, 0.05, 40];
+  // On top of the lines that it crosses.
+  const height = FLOOR + 0.0025;
+  const wall = side < 0 ? HALL.minX : HALL.maxX;
+  const hoop = [wall - side * HOOP.reach, HOOP.z] as const;
+  const end = Math.asin(straight / radius);
+  const edge = (r: number): Vec3[] => [
+    [wall, height, hoop[1] - straight + radius - r],
+    ...Array.from({ length: steps + 1 }, (_, i): Vec3 => {
+      const angle = ((2 * i) / steps - 1) * end;
+      return [hoop[0] - side * r * Math.cos(angle), height, hoop[1] + r * Math.sin(angle)];
+    }),
+    [wall, height, hoop[1] + straight - radius + r],
+  ];
+  floor.finish(plain(0x55504a));
+  const [outer, inner] = [edge(radius), edge(radius - width)].map((points) =>
+    points.map((point) => floor.vertex(...point, 0, 1, 0, ...uv(point))),
+  );
+  for (let i = 0; i + 1 < outer!.length; i++) {
+    floor.quad(outer![i]!, outer![i + 1]!, inner![i + 1]!, inner![i]!);
+  }
+}
+
 export interface Hall {
   readonly meshes: readonly Mesh[];
   /** Renders the light of the hall as seen from the field; again after a lost graphics card. */
   capture(renderer: WebGLRenderer): WebGLRenderTarget;
 }
 
-export function buildHall(textures: { parquet: Texture; floorShade: Texture }): Hall {
+export function buildHall(textures: {
+  parquet: Texture;
+  floorShade: Texture;
+  beams: Texture;
+}): Hall {
   const unlit = new MeshBasicMaterial({ vertexColors: true });
   const room = new Mesh(buildRoom(), unlit);
   const lights = new Mesh(buildLights(), unlit);
@@ -293,6 +305,7 @@ export function buildHall(textures: { parquet: Texture; floorShade: Texture }): 
   for (const x of [-8.4, 9.8]) line(x, x + 0.05, -6.6, 9.45, 0xf3f4f4);
   for (const x of [-4.4, 5.6]) line(x, x + 0.05, minZ + 1.6, maxZ - 1.6, 0x4f86a8);
   line(-4.4, 5.65, -3.6, -3.55, 0x4f86a8);
+  for (const side of [-1, 1] as const) threePointLine(wood, side, uv);
   const floor = new Mesh(
     wood.build(),
     surfaceMaterial(
@@ -302,6 +315,12 @@ export function buildHall(textures: { parquet: Texture; floorShade: Texture }): 
         reliefStrength: 0.5,
         floorShade: textures.floorShade,
         floorShadeSize: FLOOR_SHADE_SIZE,
+        beams: {
+          map: textures.beams,
+          area: HALL,
+          beside: [0.4, 0.41, 0.45],
+          within: [1.42, 1.26, 1],
+        },
       },
     ),
   );

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Your first tree</title>
+    <link rel="stylesheet" href="assets/look.css" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <script src="assets/tape.js"></script>
+    <script src="assets/takes/first-tree.js"></script>
+  </head>
+  <body>
+    <div
+      id="root"
+      class="root"
+      data-margin="0.04"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="5 + length of first-tree"
+      data-fps="60"
+      data-width="1920"
+      data-height="1080"
+    >
+      <video
+        id="goal-take"
+        class="clip take"
+        src="assets/takes/goal.mp4"
+        data-start="0"
+        data-duration="2.7"
+        data-track-index="0"
+        muted
+        playsinline
+      ></video>
+      <video
+        id="menu-take"
+        class="clip take"
+        src="assets/takes/menu.mp4"
+        data-start="2.7"
+        data-duration="2.3"
+        data-track-index="0"
+        muted
+        playsinline
+      ></video>
+      <video
+        id="first-tree-take"
+        class="clip take"
+        src="assets/takes/first-tree.mp4"
+        data-start="5"
+        data-duration="0 + length of first-tree"
+        data-track-index="0"
+        muted
+        playsinline
+      ></video>
+      <div
+        id="words"
+        class="clip"
+        data-start="0"
+        data-duration="5 + length of first-tree"
+        data-track-index="1"
+      ></div>
+      <div
+        id="look-here"
+        class="clip"
+        data-start="0"
+        data-duration="5 + length of first-tree"
+        data-track-index="2"
+      >
+        <div id="circle" class="circle"></div>
+      </div>
+    </div>
+    <script>
+      const [MENU, MATCH] = [2.7, 5];
+      let now = 0;
+      /** When each of these keys is pressed in the film, one after the other. */
+      const times = [
+        ...['pose:pickup-block', 'pose:carry', 'pose:place-1', 'pose:carry'],
+        ...['pose:pickup-block', 'pose:carry', 'pose:place-2', 'pose:carry'],
+        ...['pose:pickup-cone', 'pose:carry', 'pose:place-cone', 'tree'],
+      ].map((what) => {
+        now = NOTES.find((note) => note.what === what && note.at > now).at;
+        return MATCH + now;
+      });
+      const [block, load1, floor, free1, block2, load2, middle, free2, cone, load3, finish, tree] =
+        times;
+      // Each line stays until the next one comes, so there is always one, and only one. After the
+      // last key of a line a person needs a moment to read on.
+      const LINES = [
+        [0.15, 'A tree: two blocks and a cone'],
+        [MENU + 0.15, 'Press Start'],
+        [MATCH + 0.1, 'W, A, S, D drive'],
+        [MATCH + 2.5, 'Shift drives slowly'],
+        [block - 2.4, 'Put the ring on a block', 'ring'],
+        [block - 0.1, '1 down, Space grips, 3 up'],
+        [load1 + 1.1, 'Straight over the bumper'],
+        [floor - 2.2, 'Put the ring in a container', 'ring'],
+        [floor - 0.1, '4 down, Space lets go, 3 up'],
+        [free1 + 1.1, 'Back for a second block'],
+        [free1 + 4.2, 'Any colour counts'],
+        [block2 - 0.1, '1, Space, 3 again'],
+        [load2 + 1.1, 'To the same container'],
+        [middle - 0.1, '5 sets it on the first block'],
+        [free2 + 1.1, 'Now a cone'],
+        [cone - 0.1, '2 goes down for a cone'],
+        [load3 + 1.1, 'Over the bumper again'],
+        [finish - 1.5, '6 sets the cone on top'],
+        [tree + 0.2, 'Your first tree!'],
+      ];
+      const tl = gsap.timeline({ paused: true });
+      /** A yellow circle goes with a thing in the picture that is too fine to find alone. */
+      function pointAt(what, from, to) {
+        const places = NOTES.filter((note) => note.what === what && note.at + MATCH >= from);
+        for (const { at, place } of places.filter((note) => note.at + MATCH <= to)) {
+          const [x, y] = [place[0] * 1920, place[1] * 1080];
+          tl.set('#circle', { x, y }, Math.max(from, MATCH + at - 1 / 120));
+        }
+        tl.fromTo('#circle', { scale: 2.2 }, { scale: 1, duration: 0.45, ease: 'expo.out' }, from);
+        tl.fromTo('#circle', { opacity: 0 }, { opacity: 1, duration: 0.2 }, from);
+        tl.to('#circle', { opacity: 0, duration: 0.2 }, to - 0.2);
+      }
+      LINES.forEach(([from, text, thing], i) => {
+        const strip = document.createElement('div');
+        strip.id = `line-${i}`;
+        strip.className = ['title', 'title title-start'][i] ?? 'title title-top';
+        strip.innerHTML = `<div id="line-${i}-strip"><p class="tape">${text}</p></div>`;
+        document.querySelector('#words').append(strip);
+        const next = LINES[i + 1]?.[0];
+        if (next - from < 1.8) throw new Error(`Too short to read: ${text}`);
+        lay(tl, `#line-${i}-strip`, from, next && next - 0.06);
+        if (thing) pointAt(thing, from + 0.3, next - 0.2);
+      });
+      window.__timelines['main'] = tl;
+    </script>
+  </body>
+</html>

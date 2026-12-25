@@ -54,11 +54,17 @@ flowchart LR
 **Publishing a release**
 
 1. All issues of the milestone are done or moved to a later one.
-2. If a robot or the physics changed, run `npm run measure` and read the new numbers. Do they make sense?
-3. Play a whole match in a browser, with every robot.
-4. Set the version in `package.json` with `npm version 0.3.0 --no-git-tag-version`. The home screen shows it.
+2. If a robot or the physics changed, run `npm run measure` and read the new numbers. Do they make sense? If a sentence under [What came out](../docs/robots/robots.md#what-came-out) is no longer true, a test fails. Then change the sentence there and in the test.
+3. Play a whole match in a browser, with every robot. If the robots, the light or the screens look different now, [make the films again](../docs/design/films.md#before-a-release).
+4. Set the version in `package.json` with `npm version 0.3.0 --no-git-tag-version`. The page Settings shows it.
 5. Bring [the changelog](../docs/changelog.md) with its date, [the status page](../docs/status.md) and [README.md](../README.md) up to date.
 6. Open the pull request from `v0.3` into `main` and merge it when the checks pass.
 7. Open the public link and play a moment: is it the new version?
-8. Publish the release `v0.3.0` from `main`. GitHub collects the notes; write the first lines yourself, for players.
+8. Publish the release `v0.3.0` from `main`, together with the films. GitHub collects the notes; write the first lines yourself, for players.
+
+   ```bash
+   gh release create v0.3.0 --target main --title "v0.3.0 The opponent" --notes-file notes.md --generate-notes dist-films/site/*.mp4
+   ```
+
+   The site then publishes itself once more and takes the films along. Without new films leave the last part out: the page keeps those of the release before.
 9. Close the milestone and delete the branches.

@@ -1,9 +1,12 @@
 /** The results page: the best score of every robot in every mode, and the last matches. */
 import { bestResult } from '../../../progress';
 import type { SavedResult, Settings } from '../../../progress/types';
+import type { TreeValue } from '../../../spec/rules';
 import { formatDate, formatPoints } from '../../logic/format';
-import { LEVEL_NAMES, withHelp } from '../../logic/names';
+import { LEVEL_NAMES, speedName } from '../../logic/names';
+import { duelLine } from '../../logic/record';
 import { el } from '../../parts/dom';
+import { SKILL_NAMES } from '../../parts/opponent-choice';
 import type { UiData } from '../../types';
 
 /** What fits next to the best scores without scrolling. */
@@ -18,9 +21,11 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
     bests,
   );
   const noBest = el('p', { class: 'no-best' });
+  const onlyFor = el('p', { class: 'only-for' });
   const rows = el('tbody', {});
   let all = false;
   let last: readonly SavedResult[] = [];
+  let countsFor: TreeValue = 140;
   const more = el('button', { type: 'button', class: 'link-button' });
   more.addEventListener('click', () => {
     all = !all;
@@ -30,6 +35,7 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
     'div',
     { class: 'filled' },
     el('h2', {}, 'Best scores'),
+    onlyFor,
     bestTable,
     noBest,
     el('h2', {}, 'Last matches'),
@@ -44,7 +50,7 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
   const empty = el(
     'p',
     { class: 'empty', tabindex: -1 },
-    'No results yet. Play a match, then end it or let the clock run out: your score appears here.',
+    'No results yet. Finish a match to see your score here.',
   );
   const remove = createRemove(() => {
     clear();
@@ -56,6 +62,20 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
   const robotName = (id: string): string =>
     robots.find((robot) => robot.id === id)?.name ?? 'Retired robot';
 
+  /** How a match against a bot ended, with the bot's robot when it was another one. */
+  function duel({ opponent, ...own }: SavedResult): HTMLElement | null {
+    if (!opponent) return null;
+    const other = opponent.robotId === own.robotId ? '' : ` (${robotName(opponent.robotId)})`;
+    const name = `${SKILL_NAMES[opponent.skill]}${other}`;
+    return el('span', {}, duelLine({ ...own, opponent }, name));
+  }
+
+  /** Says when a tree gave other points than now: such a score is missing in the table above. */
+  const conditions = ({ modeId, level, pace, treeValue }: SavedResult): string => {
+    const words = `${modeName(modeId)}, ${LEVEL_NAMES[level]}, ${speedName(pace)}`;
+    return treeValue === countsFor ? words : `${words}, ${treeValue}\u00a0per\u00a0tree`;
+  };
+
   const matchRow = (result: SavedResult): HTMLElement =>
     el(
       'tr',
@@ -65,7 +85,8 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
         'td',
         {},
         el('strong', {}, robotName(result.robotId)),
-        el('span', {}, `${modeName(result.modeId)}, ${LEVEL_NAMES[result.level]}`),
+        el('span', {}, conditions(result)),
+        duel(result),
       ),
       el('td', {}, String(result.trees)),
       el('td', { class: result.penalties < 0 ? 'loss' : false }, formatPoints(result.penalties)),
@@ -81,6 +102,8 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
   }
 
   return {
+    /** Whoever leaves the page has not said yes. */
+    stopAsking: remove.stopAsking,
     element: el(
       'div',
       { class: 'results' },
@@ -106,7 +129,11 @@ export function createResultList({ modes, robots }: UiData, clear: () => void) {
       bestTable.hidden = played.length === 0;
       noBest.hidden = played.length > 0;
       noBest.textContent = `No match yet with ${treeValue} points for a finished tree.`;
+      onlyFor.textContent = `Only matches with ${treeValue} points for a finished tree.`;
+      onlyFor.hidden =
+        played.length === 0 || results.every((result) => result.treeValue === treeValue);
       last = results;
+      countsFor = treeValue;
       listMatches();
     },
   };
@@ -121,7 +148,7 @@ const scoreCell = (best: SavedResult | null): HTMLElement =>
         'td',
         {},
         el('strong', { class: 'total-cell' }, formatPoints(best.total)),
-        el('small', {}, withHelp(best.level)),
+        el('small', {}, `${LEVEL_NAMES[best.level]}, ${speedName(best.pace)}`),
       )
     : el('td', { class: 'not-yet' }, 'Not yet');
 
@@ -148,6 +175,7 @@ function createRemove(clear: () => void) {
   asking(false);
   return {
     element,
+    stopAsking: () => asking(false),
     show(anything: boolean) {
       element.hidden = !anything;
       if (!anything) asking(false);

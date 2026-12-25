@@ -84,6 +84,7 @@ export class Engine {
   private readonly vectors: Ring<Jolt.Vec3>;
   private readonly points: Ring<Jolt.RVec3>;
   private readonly rotations: Ring<Jolt.Quat>;
+  private remembers = true;
 
   constructor(readonly jolt: JoltModule) {
     this.vectors = ring(() => new jolt.Vec3(0, 0, 0));
@@ -124,6 +125,18 @@ export class Engine {
     return rotation;
   }
 
+  /**
+   * Whether steps start from the pushes of the step before. That is normally right: the engine gets
+   * further with the same work.
+   */
+  rememberPushes(isWanted: boolean): void {
+    if (this.remembers === isWanted) return;
+    this.remembers = isWanted;
+    const settings = this.system.GetPhysicsSettings();
+    settings.mConstraintWarmStart = isWanted;
+    this.system.SetPhysicsSettings(settings);
+  }
+
   /** Builds a body and frees the shape settings it was given. */
   add(spec: BodySpec): SimBody {
     const { jolt } = this;
@@ -148,6 +161,7 @@ export class Engine {
     if (spec.mass !== undefined) {
       settings.mOverrideMassProperties = jolt.EOverrideMassProperties_CalculateInertia;
       settings.mMassPropertiesOverride.mMass = spec.mass;
+      if (spec.rotor) this.addRotor(settings, spec.rotor);
     }
     const native = this.bodyInterface.CreateBody(settings);
     this.bodyInterface.AddBody(
@@ -159,6 +173,16 @@ export class Engine {
     const body = new SimBody(this.bodies.length, native, spec);
     this.bodies.push(body);
     return body;
+  }
+
+  /** Only turning about the axle gets heavier. In the other directions it would shake the robot. */
+  private addRotor(settings: Jolt.BodyCreationSettings, rotor: number): void {
+    const whole = settings.GetMassProperties();
+    const axle = whole.mInertia.GetColumn3(2);
+    axle.SetZ(axle.GetZ() + rotor);
+    whole.mInertia.SetColumn3(2, axle);
+    settings.mMassPropertiesOverride = whole;
+    settings.mOverrideMassProperties = this.jolt.EOverrideMassProperties_MassAndInertiaProvided;
   }
 
   /** Puts a body somewhere else, at rest. */
@@ -198,6 +222,11 @@ export class Engine {
     body.native
       .GetMotionProperties()
       .SetNumVelocityStepsOverride(exactly ? VELOCITY_ITERATIONS_IN_CLAW : 0);
+  }
+
+  /** A share of 1 lets gravity pull at the body as usual. */
+  pullDown(body: SimBody, share: number): void {
+    body.native.GetMotionProperties().SetGravityFactor(share);
   }
 
   step(dt: number): void {

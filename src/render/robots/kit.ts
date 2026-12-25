@@ -1,44 +1,59 @@
 /** Building blocks that look like the parts of the REV kit. Sizes: docs/robots/rev-kit.md. */
 import { fromAxisAngle, type Quat, type Vec3 } from '../../shared/math';
+import { EXTRUSION } from '../../spec/kit';
 import { ALUMINIUM, BLACK_PART, CHARCOAL, HOLE, NYLON, ORANGE, STEEL } from '../shade/palette';
-import {
-  circle,
-  roundedRect,
-  type Axis,
-  type Finish,
-  type Outline,
-  type Sculpt,
-} from '../shade/sculpt';
+import { circle, roundedRect, type Axis, type Finish, Sculpt, type Outline } from '../shade/sculpt';
+import { draws, type Draw } from './types';
 
-export const EXTRUSION = 0.015;
+export { EXTRUSION };
 const M3 = 0.003;
 
-const PROFILE: Outline = (() => {
-  const h = EXTRUSION / 2;
-  const c = 0.0006;
-  // One face from corner to corner, with the slot in its middle.
-  const face = [
-    [h, -h + c],
-    [h, -0.0029],
-    [h - 0.0014, -0.0021],
-    [h - 0.0042, -0.0021],
-    [h - 0.0042, 0.0021],
-    [h - 0.0014, 0.0021],
-    [h, 0.0029],
-    [h, h - c],
-  ] as const;
-  return [0, 1, 2, 3].flatMap((quarter) => {
-    const [cos, sin] = (
-      [
-        [1, 0],
-        [0, 1],
-        [-1, 0],
-        [0, -1],
-      ] as const
-    )[quarter]!;
+/** One face of the extrusion from corner to corner, repeated around it. */
+const around = (face: Outline): Outline =>
+  [0, 1, 2, 3].flatMap((quarter) => {
+    const [cos, sin] = [[1, 0] as const, [0, 1] as const, [-1, 0] as const, [0, -1] as const][
+      quarter
+    ]!;
     return face.map(([x, y]) => [x * cos - y * sin, x * sin + y * cos] as const);
   });
-})();
+
+const H = EXTRUSION / 2;
+const CORNER = 0.0006;
+/** Half the opening of a slot: a 3 mm screw fits through, its head does not. */
+const SLOT = 0.0017;
+const DEEP = H - 0.0045;
+/** From the side nobody sees how a slot gets wider inside. */
+const PROFILE = around([
+  [H, -H + CORNER],
+  [H, -SLOT],
+  [DEEP, -SLOT],
+  [DEEP, SLOT],
+  [H, SLOT],
+  [H, H - CORNER],
+]);
+/** The true cross-section, for the ends that can be seen. */
+const SECTION = around([
+  [H, -H + CORNER],
+  [H, -SLOT],
+  [H - 0.0015, -SLOT],
+  [H - 0.0015, -0.00285],
+  [H - 0.0029, -0.00285],
+  [DEEP, -0.0013],
+  [DEEP, 0.0013],
+  [H - 0.0029, 0.00285],
+  [H - 0.0015, 0.00285],
+  [H - 0.0015, SLOT],
+  [H, SLOT],
+  [H, H - CORNER],
+]);
+/** Holes for a 3 mm thread, one in the middle and one in each corner. */
+const TAPPED: Outline = [
+  [0, 0],
+  [0.005, 0.005],
+  [-0.005, 0.005],
+  [-0.005, -0.005],
+  [0.005, -0.005],
+];
 
 const ALONG: Record<Axis, Quat | null> = {
   x: fromAxisAngle([0, 1, 0], Math.PI / 2),
@@ -46,13 +61,28 @@ const ALONG: Record<Axis, Quat | null> = {
   z: null,
 };
 
-/** 15 mm aluminium extrusion with a slot in every face. */
-export function extrusion(s: Sculpt, length: number, at: Vec3, axis: Axis): void {
+/**
+ * 15 mm aluminium extrusion with a slot in every face. `open` names the ends that nothing covers:
+ * -1 is the one at the lower end of the axis.
+ */
+export function extrusion(
+  s: Sculpt,
+  length: number,
+  at: Vec3,
+  axis: Axis,
+  open: readonly (-1 | 1)[] = [],
+): void {
   s.finish(ALUMINIUM).within(at, ALONG[axis], () => {
     s.prism(PROFILE, length, {
       divisions: Math.max(1, Math.round(length / 0.045)),
-      dim: (x, y) => (Math.max(Math.abs(x), Math.abs(y)) < EXTRUSION / 2 - 0.0005 ? 0.22 : 1),
+      dim: (x, y) => (Math.max(Math.abs(x), Math.abs(y)) < H - 0.0005 ? 0.22 : 1),
     });
+    if (open.length === 0) return;
+    const ends = (lift: number): number[] => open.map((end) => end * (length / 2 + lift));
+    s.finish(HOLE).face(PROFILE, ends(0.0001));
+    s.finish(ALUMINIUM).face(SECTION, ends(0.0002));
+    s.finish(HOLE);
+    for (const [x, y] of TAPPED) s.face(circle(0.00125, 6, x, y), ends(0.0003));
   });
 }
 
@@ -134,71 +164,164 @@ export function bracket(s: Sculpt, arm = 0.034, thickness = 0.003): void {
 }
 
 /** Tooth size of the kit's gears: pitch diameter divided by the number of teeth. */
-const MODULE = 0.0008;
+const MODULE = 0.00075;
+/** Teeth of the kit's gears reach this far beyond and below the pitch circle. */
+const TIP = MODULE;
+const ROOT = 1.2 * MODULE;
+/** The kit's plastic gears are all this thick. */
+export const GEAR_WIDTH = 0.015;
 
 export const gearRadius = (teeth: number): number => (teeth * MODULE) / 2;
 
-/** Spur gear in the xy plane. */
-export function gear(
-  s: Sculpt,
-  teeth: number,
-  thickness: number,
-  finish: Finish = BLACK_PART,
-): void {
+/** Outline of a gear. At angle 0 there is the gap between two teeth. */
+function toothed(teeth: number): Outline {
   const radius = gearRadius(teeth);
-  const outline: [number, number][] = [];
-  for (let i = 0; i < teeth; i++) {
-    for (const [share, r] of [
-      [0, -0.0009],
-      [0.25, -0.0009],
-      [0.42, 0.0008],
-      [0.72, 0.0008],
-    ] as const) {
+  return Array.from({ length: teeth }, (_, i) =>
+    (
+      [
+        [-0.12, -ROOT],
+        [0.12, -ROOT],
+        [0.37, TIP],
+        [0.63, TIP],
+      ] as const
+    ).map(([share, r]) => {
       const angle = ((i + share) / teeth) * 2 * Math.PI;
-      outline.push([(radius + r) * Math.cos(angle), (radius + r) * Math.sin(angle)]);
-    }
-  }
-  s.finish(finish).prism(outline, thickness, { solid: false });
-  s.solid([radius * 1.7, radius * 1.7, thickness]);
-  // A raised rim and hub, then rings of holes.
-  for (const side of [-1, 1]) {
-    s.within([0, 0, side * (thickness / 2)], fromAxisAngle([1, 0, 0], (side * Math.PI) / 2), () => {
-      if (radius > 0.025) {
-        const rim: Outline = [
-          [radius - 0.002, 0],
-          [radius - 0.0025, 0.0012],
-          [radius - 0.0055, 0.0012],
-          [radius - 0.0065, 0],
-        ];
-        s.lathe(rim, 48, 0.3);
-      }
-      s.lathe(
-        [
-          [0.0085, 0],
-          [0.0075, 0.002],
-          [0, 0.002],
-        ],
-        18,
-        0.3,
-      );
-    });
-  }
-  const pattern: [number, number][] = [];
-  for (let ring = 0.0125; ring < radius - 0.009; ring += 0.008) {
-    const count = Math.round((2 * Math.PI * ring) / 0.0085);
-    for (let i = 0; i < count; i++) {
-      const angle = (i / count) * 2 * Math.PI;
-      pattern.push([ring * Math.cos(angle), ring * Math.sin(angle)]);
-    }
-  }
-  holes(s, pattern, thickness, 0.0021);
+      return [(radius + r) * Math.cos(angle), (radius + r) * Math.sin(angle)] as const;
+    }),
+  ).flat();
 }
 
-/** Hex shaft with a white clamping collar at each end. */
+/**
+ * How a gear must be turned so that its teeth fit into those of another one. `towards` is the
+ * direction from the other gear to this one, in radians.
+ */
+export function meshing(
+  other: number,
+  own: number,
+  towards: number,
+): { readonly turn: number; readonly ratio: number } {
+  // A tooth of the one meets a gap of the other. Both turn against each other.
+  const ratio = -other / own;
+  return { turn: towards * (1 - ratio) + Math.PI - Math.PI / own, ratio };
+}
+
+/** A plastic gear of the kit in the xy plane: a rim and a hub, joined by thin ribs and tubes. */
+export function gear(s: Sculpt, teeth: number): void {
+  const half = GEAR_WIDTH / 2;
+  const inside = gearRadius(teeth) - 0.0036;
+  const hub = 0.0062;
+  s.finish(BLACK_PART).prism(toothed(teeth), GEAR_WIDTH, {
+    solid: false,
+    holes: [circle(inside, Math.min(48, teeth))],
+  });
+  s.solid([inside * 1.8, inside * 1.8, GEAR_WIDTH]);
+  // Between the ribs one looks at the wall in the middle.
+  s.finish(HOLE).face(circle(inside + 0.0002, 24), [-half + RIB, half - RIB]);
+  s.finish(BLACK_PART).prism(circle(hub, 16), GEAR_WIDTH, { smooth: true, solid: false });
+
+  // The tubes stand 8 mm apart, like the holes of all plates.
+  const tubes: { x: number; y: number; ring: number }[] = [];
+  for (let ring = 1; hub + ring * 0.008 < inside + 0.002; ring++) {
+    const r = Math.min(0.0035 + ring * 0.008, inside - 0.0015);
+    const count = 2 * Math.round((Math.PI * r) / 0.0095);
+    for (let i = 0; i < count; i++) {
+      const angle = ((i + (ring % 2) / 2) / count) * 2 * Math.PI;
+      tubes.push({ x: r * Math.cos(angle), y: r * Math.sin(angle), ring });
+    }
+  }
+  for (const { x, y } of tubes) {
+    s.face(circle(0.0027, 8, x, y), [-half, half], [circle(0.0016, 6, x, y)]);
+  }
+  for (const [i, from] of tubes.entries()) {
+    const near = tubes.filter(
+      (to, k) => k > i && Math.hypot(to.x - from.x, to.y - from.y) < 0.0112,
+    );
+    for (const to of near) rib(s, [from.x, from.y], [to.x, to.y]);
+    // The innermost tubes hang on the hub, the outermost on the rim.
+    const r = Math.hypot(from.x, from.y);
+    const outer = r + 0.008 > inside;
+    for (const end of [from.ring === 1 && hub, outer && inside]) {
+      if (end) rib(s, [from.x, from.y], [(from.x / r) * end, (from.y / r) * end]);
+    }
+  }
+}
+
+/** The same gear as a shape of its own, for one that turns by itself. */
+export const drawGear = (teeth: number): Draw =>
+  draws(
+    () => {
+      const s = new Sculpt();
+      gear(s, teeth);
+      return s.build({ occlusion: true });
+    },
+    { key: `gear ${teeth}` },
+  );
+
+/** How far the wall in the middle of a gear lies below its faces. */
+const RIB = 0.0045;
+
+/** The two edges of a thin wall between two tubes. */
+function rib(s: Sculpt, from: readonly [number, number], to: readonly [number, number]): void {
+  const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+  const length = Math.hypot(dx, dy);
+  const [x, y] = [dx / length, dy / length];
+  const [a, b, w] = [0.0024, length - 0.0024, 0.0005];
+  if (b <= a) return;
+  const corner = (along: number, side: number): [number, number] => [
+    from[0] + x * along - y * side,
+    from[1] + y * along + x * side,
+  ];
+  s.face(
+    [corner(a, -w), corner(b, -w), corner(b, w), corner(a, w)],
+    [-GEAR_WIDTH / 2, GEAR_WIDTH / 2],
+  );
+}
+
+/** A small printed gear for a servo. */
+export function servoGear(s: Sculpt, teeth: number, thickness: number): void {
+  const radius = gearRadius(teeth);
+  s.finish(ORANGE).prism(toothed(teeth), thickness, { solid: false });
+  s.solid([radius * 1.7, radius * 1.7, thickness]);
+  for (const side of [-1, 1]) {
+    s.within([0, 0, (side * thickness) / 2], null, () => {
+      s.cylinder(radius * 0.62, 0.0016, [0, 0, 0], 'z', 16, 0.0004);
+    });
+  }
+}
+
+/** Hex shaft, 5 mm across its flats. */
 export function shaft(s: Sculpt, length: number, at: Vec3, axis: Axis = 'z'): void {
   s.finish(STEEL).within(at, ALONG[axis], () => {
     s.prism(circle(0.0029, 6), length, { solid: false });
   });
+}
+
+/**
+ * Points of a wire that goes a good turn around a shaft along z and leaves it at the top, towards
+ * +x. Such a loop has play, so the wire lasts when the part turns.
+ */
+export const loop = (radius: number, from: number, to: number): Vec3[] =>
+  Array.from({ length: 11 }, (_, i) => {
+    const angle = Math.PI / 2 + ((10 - i) / 8) * 2 * Math.PI;
+    return [
+      radius * Math.cos(angle),
+      radius * Math.sin(angle),
+      from + ((to - from) * i) / 10,
+    ] as const;
+  });
+
+/** Thickness of a clamping collar and of the flange of a bearing. */
+export const COLLAR = 0.005;
+export const FLANGE = 0.002;
+
+/** Steel ring that is clamped on a shaft, so that nothing slides along it. */
+export function collar(s: Sculpt, at: Vec3, axis: Axis = 'z'): void {
+  s.finish(STEEL).cylinder(0.0055, COLLAR, at, axis, 14, 0.0005);
+}
+
+/** Black plastic bearing. Only its flange shows; the rest sits in a hole of 9 mm. */
+export function flange(s: Sculpt, at: Vec3, axis: Axis = 'z'): void {
+  s.finish(CHARCOAL).cylinder(0.0062, FLANGE, at, axis, 16, 0.0004);
 }
 
 /**
@@ -273,7 +396,7 @@ export function bearing(s: Sculpt, height: number): void {
     { solid: false },
   );
   s.solid([0.018, height, 0.008], [0, height / 2, 0]);
-  s.finish(STEEL).cylinder(0.0055, 0.0092, [0, 0, 0], 'z', 14);
+  s.finish(CHARCOAL).cylinder(0.0055, 0.0092, [0, 0, 0], 'z', 14);
 }
 
 /** Sprocket pair with a roller chain between two shafts in the xy plane. */
@@ -385,7 +508,7 @@ export function controlHub(s: Sculpt): void {
 export function battery(s: Sculpt): void {
   s.finish({ color: 0x1b1c1e, roughness: 0.38 }).box([0.132, 0.046, 0.045], [0, 0.023, 0], 0.004);
   s.finish(ORANGE).box([0.05, 0.0464, 0.0454], [0.018, 0.023, 0], 0.004);
-  s.finish(NYLON).box([0.006, 0.0465, 0.0455], [-0.0125, 0.023, 0], 0.004);
+  s.finish(NYLON).box([0.003, 0.0466, 0.0456], [-0.0115, 0.023, 0], 0.0006);
   // Hook-and-loop strap that holds it down.
   s.finish({ color: 0x141416, roughness: 0.95 }).box(
     [0.02, 0.0485, 0.048],
@@ -404,15 +527,15 @@ export function rack(s: Sculpt, length: number, width: number, height: number): 
   ];
   for (let i = 0; i < count; i++) {
     for (const [share, y] of [
-      [0, -0.0009],
-      [0.25, -0.0009],
-      [0.4, 0.0008],
-      [0.85, 0.0008],
+      [0, -ROOT],
+      [0.24, -ROOT],
+      [0.49, TIP],
+      [0.75, TIP],
     ] as const) {
       outline.push([(i + share - count / 2) * pitch, y]);
     }
   }
-  outline.push([length / 2, -0.0009]);
+  outline.push([length / 2, -ROOT]);
   s.finish(BLACK_PART).within([0, 0, 0], fromAxisAngle([0, 1, 0], -Math.PI / 2), () => {
     s.prism(outline, width);
   });
@@ -442,16 +565,4 @@ export function slider(s: Sculpt, length: number, front: number, at: Vec3 = [0, 
       length,
     );
   });
-}
-
-/** Black caps on both ends of an extrusion that runs along z. */
-export function endCaps(s: Sculpt, length: number, at: Vec3): void {
-  s.finish(BLACK_PART);
-  for (const end of [-1, 1]) {
-    s.box(
-      [EXTRUSION + 0.001, EXTRUSION + 0.001, 0.003],
-      [at[0], at[1], at[2] + end * (length / 2 + 0.0005)],
-      0.001,
-    );
-  }
 }

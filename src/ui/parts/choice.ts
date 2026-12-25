@@ -3,8 +3,10 @@ import { el } from './dom';
 
 export interface Choice<T extends string | number> {
   readonly element: HTMLElement;
-  /** Shows a value without reporting it. */
-  set(value: T): void;
+  /** Shows a value without reporting it, or that none is chosen. */
+  set(value: T | null): void;
+  /** Gives the keyboard to the chosen answer. */
+  focus(): void;
 }
 
 export interface ChoiceOptions<T extends string | number> {
@@ -22,13 +24,14 @@ export interface ChoiceOptions<T extends string | number> {
 
 export function choice<T extends string | number>(options: ChoiceOptions<T>): Choice<T> {
   const note = el('p', { class: 'choice-note' });
-  const explain = (value: T): void => {
+  const explain = (value: T | null): void => {
     const words = options.options.find((option) => option.value === value)?.note ?? '';
     note.textContent = typeof words === 'string' ? words : words();
   };
   const inputs = options.options.map((option) => {
     const input = el('input', { type: 'radio', name: options.name, value: option.value });
-    input.addEventListener('change', () => {
+    // Not 'change': whoever clicks the answer that is already on has chosen it, too.
+    input.addEventListener('click', () => {
       explain(option.value);
       options.onChoose(option.value);
     });
@@ -52,5 +55,6 @@ export function choice<T extends string | number>(options: ChoiceOptions<T>): Ch
       for (const { input, option } of inputs) input.checked = option.value === value;
       explain(value);
     },
+    focus: () => inputs.find(({ input }) => input.checked)?.input.focus({ preventScroll: true }),
   };
 }

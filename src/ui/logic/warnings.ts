@@ -1,5 +1,8 @@
 /** When the match display changes its look. */
-import { MAX_CARRIED, MAX_LOOSE } from '../../spec/rules';
+import type { WayOff } from '../../control';
+import { MAX_CARRIED, MAX_LOOSE, RULES } from '../../spec/rules';
+import { formatPoints } from './format';
+import { pageKey } from './key-names';
 
 /** The clock stands out for this many seconds before the end. */
 export const FINAL_SECONDS = 30;
@@ -10,8 +13,30 @@ export const isFinalStretch = (remaining: number | null): boolean =>
 /** calm: room left. full: the next piece breaks the rule. over: the rule is broken. */
 export type CounterState = 'calm' | 'full' | 'over';
 
-const counterState = (count: number, limit: number): CounterState =>
-  count > limit ? 'over' : count === limit ? 'full' : 'calm';
+export interface CounterLook {
+  readonly state: CounterState;
+  readonly text: string;
+}
 
-export const carriedState = (count: number): CounterState => counterState(count, MAX_CARRIED);
-export const looseState = (count: number): CounterState => counterState(count, MAX_LOOSE);
+function look(count: number, limit: number, full: string): CounterLook {
+  if (count > limit) return { state: 'over', text: 'Too many' };
+  return count === limit
+    ? { state: 'full', text: full }
+    : { state: 'calm', text: `${count} of ${limit}` };
+}
+
+export const carriedLook = (count: number): CounterLook => look(count, MAX_CARRIED, 'Full');
+
+/** Near the end every loose piece is about to cost points, so the counter says how many. */
+export function looseLook(count: number, final: boolean): CounterLook {
+  const now = look(count, MAX_LOOSE, 'Limit');
+  if (!final || count === 0) return now;
+  return {
+    state: now.state === 'over' ? 'over' : 'full',
+    text: formatPoints(count * RULES['P-LOOSE'].points),
+  };
+}
+
+/** What frees a robot that hangs on a fallen cone. The rescue comes last, because it costs points. */
+export const coneHint = (way: WayOff): string =>
+  `On a cone? Drive ${way}. Still stuck? Press ${pageKey('rescue')} (${formatPoints(RULES['P-TOUCH'].points)}).`;
