@@ -9,6 +9,11 @@ import type { Keys, Player, Stand } from './player';
 export interface Leg {
   readonly to: Vec2;
   readonly backwards: boolean;
+  /**
+   * The robot drives off as soon as it looks this close to the way, in radians, and steers the rest of
+   * the turn. Missing: it first turns on the spot until it looks there.
+   */
+  readonly rolling?: number;
 }
 
 type Point = Pick<Stand, 'x' | 'z'>;
@@ -80,6 +85,16 @@ export function* turnTo(player: Player, heading: () => number, exact = degrees(0
   }
 }
 
+/** Turns until it looks roughly there, and turns on. */
+function* turnTowards(player: Player, heading: () => number, roughly: number): Keys {
+  const end = player.time + PATIENCE.least + PATIENCE.turn * Math.PI;
+  while (player.time < end) {
+    const error = wrapAngle(heading() - player.stand.heading);
+    if (Math.abs(error) < roughly) return;
+    yield* player.hold(error > 0 ? 'left' : 'right');
+  }
+}
+
 /**
  * Drives along the legs. Between two legs that hardly bend the robot does not stop. False when
  * something in the way ends the drive early.
@@ -89,7 +104,9 @@ export function* follow(player: Player, legs: readonly Leg[]): Keys<boolean> {
   for (const [i, leg] of legs.entries()) {
     if (!flows) {
       yield* player.think();
-      yield* turnTo(player, () => headingOn(player.stand, leg), degrees(2));
+      const heading = () => headingOn(player.stand, leg);
+      if (leg.rolling) yield* turnTowards(player, heading, leg.rolling);
+      else yield* turnTo(player, heading, degrees(2));
     }
     const start = player.stand;
     const next = legs[i + 1];
