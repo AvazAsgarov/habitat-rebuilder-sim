@@ -222,7 +222,7 @@ So the hardest crossing of the bumper stays more than a quarter below the first 
 
 - **A robot can end up along the bumper.** Who turns on it, or drives at it very slanted, gets the wheels of one side behind it. The robot then runs along the bumper to the wall. A real one would do this too. At calm and normal pace it turns square by itself, as long as no turn key is down. The way out is to turn on the spot until the robot looks across, and then to drive. After 2 seconds of standing still the match display says so: "Turn to face across the bumper. Then drive."
 - **Roller Tube walks.** When a turning roller stands on top of a block, it is a driven wheel. It pulls the tube up to 6 cm along until the block is inside. Then the robot stops.
-- **A robot rears up at the wall.** With the hand raised, the wall holds the robot high up while the wheels push at the floor. At full power that lifts the front, and a robot with a lift can fall on its back. Letting go of the key at the wall is enough to prevent it. A rescue sets a fallen robot up again.
+- **A robot rears up at the wall.** With the hand raised, the wall holds the robot high up while the wheels push at the floor. That lifts the front, and in the end the robot would fall on its back. So a program feels the tilt. From 25 degrees on it drives the wheels back under the robot, until the robot stands again. In 168 tries, most of them with one or two chains off, no robot tilted by more than 29 degrees. A rescue sets a robot up again that falls all the same.
 - **An arm pushes its robot away.** A hand that is pressed against something keeps trying to reach its position, so the robot can move slowly without a driving key.
 
 ## Not checked yet
