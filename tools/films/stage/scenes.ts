@@ -207,8 +207,8 @@ export const SCENES: Readonly<Record<string, Take>> = {
     // At this speed the news would come too late to be true.
     css: `${ONLY_NEWS} .banner { visibility: hidden }`,
     camera: move(
-      { eye: [0, 2.45, 3.2], at: [0, 0, -0.02], fov: 46 },
-      { eye: [0, 2.2, 3.12], at: [0, 0, -0.02], fov: 46 },
+      { eye: [0, 2.5, 3.2], at: [0, 0.04, -0.06], fov: 51 },
+      { eye: [0, 2.3, 3.12], at: [0, 0.04, -0.06], fov: 51 },
       ...([0, 2.2, linear] as const),
     ),
   },
