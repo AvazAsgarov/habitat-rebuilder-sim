@@ -149,7 +149,7 @@ for (const [width, height] of [
     const missing = end(page).locator('.not-yet');
     await expect(missing.getByRole('heading')).toHaveText('Not yet: Play without a penalty');
     await expect(missing.locator('p')).toHaveText(
-      'It counts only without going back. Penalties: Loose piece, Touching the wall.',
+      'It counts only without going back. Penalties: Touching the wall, Loose piece.',
     );
     const verdict = end(page).getByText(
       'With rewinds it is practice, and "Three trees in one match" is not done.',
