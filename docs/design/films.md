@@ -18,6 +18,8 @@ Films are large, so they go into the repository only once for each version, afte
 4. Commit `docs/media`. Together these files stay under 30 MB.
 5. Publish the release with the whole films from `dist-films/site`. [The command](../../.github/CONTRIBUTING.md#from-an-issue-to-a-release) is in the list for a release.
 
+The films of version 0.3 were made from commit 37472a3. The physics changed a little after that, so today the same matches can end differently: other points, another second for the last tree. The films are not wrong because of it: they show the game, not a promise how a match ends. The next `npm run films` looks for matches that tell the same story by itself.
+
 ## How a film gets onto the site
 
 The whole films are too large for the repository, so they hang on a release. Whenever the site is published, [bring.ts](../../tools/films/bring.ts) copies them from there into the folder `films` of the page, each one from the newest release that has it. Since a release comes after the page, [a small workflow](../../.github/workflows/films.yml) publishes the page again after every release.
