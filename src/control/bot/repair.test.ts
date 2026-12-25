@@ -1,4 +1,4 @@
-/** A bot whose robot breaks asks for its rescue, as a person would, and goes on building. */
+/** A bot asks for a repair when it can no longer build without one, as a person would. */
 import { expect, test } from 'vitest';
 import { ROBOTS } from '../../robots';
 import { Referee } from '../../rules';
@@ -36,33 +36,41 @@ async function start(robotId: string) {
       world.step({ red: command });
     }
   };
-  const breakPart = (part: Breakable): void => {
+  const breakParts = (...broken: Breakable[]): void => {
     const hits = world['robots'][0]!['hits']!;
-    hits.load({ ...hits.save(), broken: [part], worn: [part] });
+    hits.load({ ...hits.save(), broken, worn: broken });
   };
-  return { world, play, breakPart, rescues: () => rescues };
+  const referee = new Referee({ treeValue: 140 });
+  const trees = () => referee.score(world.observe(), 'red').trees;
+  const playForTree = () => play(45, ({ tick }) => tick % 60 === 0 && trees() > 0);
+  return { world, play, playForTree, breakParts, trees, rescues: () => rescues };
 }
 
 const cases = ROBOTS.map(({ id, name }, i) => ({
   id,
   name,
-  part: (['hand', 'left-front-chain', 'right-rear-chain'] as const)[i]!,
+  chain: (['right-front-chain', 'left-front-chain', 'right-rear-chain'] as const)[i]!,
+  parts: (
+    [
+      ['left-front-chain', 'left-rear-chain'],
+      ['right-front-chain', 'right-rear-chain'],
+      ['hand'],
+    ] as const
+  )[i]!,
 }));
 
 test.each(cases)(
-  '$name is repaired and builds a tree after its $part broke',
+  '$name is repaired and builds a tree after losing $parts',
   async (options) => {
-    const { world, play, breakPart, rescues } = await start(options.id);
+    const { world, play, playForTree, breakParts, trees, rescues } = await start(options.id);
     play(4);
     expect(rescues()).toBe(0);
-    breakPart(options.part);
+    breakParts(...options.parts);
     play(SKILLS.champion.notices + 3);
     expect(rescues()).toBe(1);
     play(5.1);
-    expect(world.observe().robots[0]!.damage).toMatchObject({ broken: [], worn: [options.part] });
-    const referee = new Referee({ treeValue: 140 });
-    const trees = () => referee.score(world.observe(), 'red').trees;
-    play(45, ({ tick }) => tick % 60 === 0 && trees() > 0);
+    expect(world.observe().robots[0]!.damage).toMatchObject({ broken: [], worn: options.parts });
+    playForTree();
     expect(trees()).toBeGreaterThan(0);
     expect(rescues()).toBe(1);
     world.dispose();
@@ -70,11 +78,26 @@ test.each(cases)(
   120_000,
 );
 
+test.each(cases)(
+  '$name builds on without a repair when only its $chain is off',
+  async ({ id, chain }) => {
+    const { world, play, playForTree, breakParts, trees, rescues } = await start(id);
+    play(4);
+    breakParts(chain);
+    playForTree();
+    expect(trees()).toBeGreaterThan(0);
+    expect(rescues()).toBe(0);
+    expect(world.observe().robots[0]!.damage).toMatchObject({ broken: [chain] });
+    world.dispose();
+  },
+  120_000,
+);
+
 test('near the end a repair costs more than it brings', async () => {
-  const { world, play, breakPart, rescues } = await start(ROBOTS[0]!.id);
+  const { world, play, breakParts, rescues } = await start(ROBOTS[0]!.id);
   const late = MATCH_SECONDS - 15;
   play(2, undefined, late);
-  breakPart('hand');
+  breakParts('hand');
   play(6, undefined, late);
   expect(rescues()).toBe(0);
   world.dispose();
