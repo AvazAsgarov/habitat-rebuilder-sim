@@ -2,6 +2,7 @@
  * When loose pieces have fallen. For the referee a piece is loose as soon as the hand lets go of it.
  * A picture of that moment shows it in the air, and nobody understands what it did wrong there.
  */
+import { STRIDE } from '../replay/blend';
 import { rotate } from '../shared/math';
 import type { SceneFrame } from '../sim/types';
 import { CONE, pieceHeight, pieceRadius, type PieceKind } from '../spec/pieces';
@@ -37,7 +38,9 @@ export function landedBy(pieces: readonly number[], time: number, recorded: Reco
   );
   const falls = moments.map((moment) => {
     const { pieces: poses } = sceneAt(moment);
-    return pieces.map((id) => lowestPoint(kinds[id]!, poses.subarray(id * 7, id * 7 + 7)));
+    return pieces.map((id) =>
+      lowestPoint(kinds[id]!, poses.subarray(id * STRIDE, (id + 1) * STRIDE)),
+    );
   });
   const ground = pieces.map((_, i) => Math.min(...falls.map((heights) => heights[i]!)));
   const lies = (height: number, i: number): boolean => height <= ground[i]! + NO_GAP;

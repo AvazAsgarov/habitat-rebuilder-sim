@@ -10,6 +10,7 @@ import type { Settings } from '../../../src/progress/types';
 import type { CameraPose } from '../../../src/render/cameras';
 import type { Covered, ViewOptions } from '../../../src/render/types';
 import { View } from '../../../src/render/view';
+import { STRIDE } from '../../../src/replay/blend';
 import { ROBOTS } from '../../../src/robots';
 import { MEASURED } from '../../../src/robots/measured';
 import { MODES } from '../../../src/modes';
@@ -26,8 +27,6 @@ import { Lens } from './lens';
 import { Play, RATE, type Game } from './play';
 import { SCENES } from './scenes';
 import { FPS, USUAL, type Take } from './take';
-
-const STRIDE = 7;
 
 /** Shows exactly the moment that the film wants, between two steps of the physics. */
 class Moments {
