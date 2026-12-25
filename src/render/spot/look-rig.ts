@@ -23,11 +23,12 @@ const MARGIN = 0.06;
 /** A card that hides more than this share of the free width has the pieces above it, not beside it. */
 const WIDE_CARD = 0.4;
 
-/** What a scene has to keep clear of. All the pieces that are counted must be seen. */
-export function roomFor(covered: Edges, isCounted: boolean): Edges {
-  const { bottom, left, right, card } = covered;
-  if (!isCounted || !card || card.width < WIDE_CARD * (1 - left - right)) return covered;
-  return { ...covered, bottom: bottom + card.height };
+/** What a scene has to keep clear of. `isWhole`: every piece of it must be seen. */
+export function roomFor(covered: Edges, isWhole: boolean): Edges {
+  const { card, ...plates } = covered;
+  if (!isWhole || !card) return covered;
+  if (card.width < WIDE_CARD * (1 - plates.left - plates.right)) return covered;
+  return { ...plates, bottom: plates.bottom + card.height };
 }
 
 /** From how far away a ball fills what the replay leaves free of the picture. */
@@ -58,7 +59,7 @@ export class LookRig implements Rig {
     private readonly angle: Angle,
     /** Everything the camera must not go into, as it is in the picture now. */
     private readonly skins: () => Skins,
-    private readonly isCounted = false,
+    private readonly isWhole = false,
   ) {
     ({ azimuth: this.azimuth, elevation: this.elevation } = angle);
     this.way = new WayRound(middle);
@@ -87,7 +88,7 @@ export class LookRig implements Rig {
   }
 
   update({ aspect, covered: edges }: Subject, dt: number): CameraPose {
-    const covered = roomFor(edges, this.isCounted);
+    const covered = roomFor(edges, this.isWhole);
     const { right, up: higher, nearer } = this.walking;
     this.azimuth += right * PACE.round * dt;
     this.elevation = clamp(this.elevation + higher * PACE.up * dt, LOWEST, STEEPEST);

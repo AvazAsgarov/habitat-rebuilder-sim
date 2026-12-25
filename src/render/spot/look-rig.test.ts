@@ -44,7 +44,7 @@ describe('the camera at the spot', () => {
     expect(Math.max(...steps)).toBeGreaterThan(0.005);
   });
 
-  test('counted pieces lie beside or above a card that hides a small window', () => {
+  test('all the pieces of a scene lie beside or above a card that hides a small window', () => {
     // The replay in a window of 640 by 360.
     const [aspect, right, deck] = [640 / 360, 0.21, 0.28];
     const card = { width: 0.52, height: 0.22 };
@@ -53,8 +53,8 @@ describe('the camera at the spot', () => {
       const angle = (i / 12) * Math.PI;
       return [0.9 + Math.cos(angle), 0.02, 0.6 + Math.sin(angle)];
     });
-    const hidden = (isCounted: boolean): number => {
-      const rig = new LookRig([0.9, 0.05, 0.6], 1, START, () => crowd.skins, isCounted);
+    const hidden = (isWhole: boolean): number => {
+      const rig = new LookRig([0.9, 0.05, 0.6], 1, START, () => crowd.skins, isWhole);
       const pose = rig.update(small, DT);
       return pieces.filter((at) => {
         const seen = project(pose, aspect, at);

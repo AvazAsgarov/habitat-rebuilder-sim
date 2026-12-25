@@ -23,12 +23,25 @@ test('P-WALL: the piece, its container and the spot on the wall', () => {
 
 test('of two penalties in one scene, only what touches in this picture gets a mark', () => {
   const { setup, solids } = sceneOf([blockIn(third, 0), blockIn(first, 0.02)]);
-  const { pieces, touches, radius } = evidenceOf(clip({ pieces: [0, 1] }), setup, solids);
+  const { pieces, touches } = evidenceOf(clip({ pieces: [0, 1], count: 2 }), setup, solids);
   expect(pieces).toEqual([0, 1]);
   expect(touches).toHaveLength(1);
-  // The other container is far away, and would make both of them small.
-  expect(radius).toBeLessThan(0.3);
 });
+
+test.each(['P-WALL', 'P-TREE', 'P-LOOSE'] as const)(
+  '%s: every piece of several penalties is in the picture, however far apart',
+  (rule) => {
+    const at = [blockIn(first, 0), blockIn(third, 0.02), piece('block', [-0.3, 0.3, 1.2])];
+    const { setup, solids } = sceneOf([...at, piece('block', [-0.2, 0.3, 1.2])]);
+    const several = clip({ rule, pieces: [0, 1, 2, 3], count: rule === 'P-TREE' ? 2 : 4 });
+    const { isWhole, isCounted, middle, radius } = evidenceOf(several, setup, solids);
+    expect({ isWhole, isCounted }).toEqual({ isWhole: true, isCounted: false });
+    for (const { place } of solids.pieces) {
+      const away = place.position.map((value, i) => value - middle[i]!);
+      expect(Math.hypot(...away) + BLOCK.radius).toBeLessThan(radius);
+    }
+  },
+);
 
 test('P-TREE: the piece that is wrong and the one that it touches', () => {
   const blocks = [0, 2 * BLOCK.radius].map((x) => piece('block', [first[0] + x, FLOOR, first[2]]));

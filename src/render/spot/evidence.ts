@@ -26,6 +26,8 @@ export interface Evidence {
   readonly bins: readonly number[];
   /** There are too many pieces, so the picture counts them. */
   readonly isCounted: boolean;
+  /** Every piece has to be in the picture: they are counted, or each of them is a penalty. */
+  readonly isWhole: boolean;
   /** The robot that holds the counted ones. It stays dark: its hand is not what one has to see. */
   readonly holder: number | null;
   /** The border that a robot crossed, as a line on the floor. */
@@ -36,7 +38,7 @@ export interface Evidence {
   readonly radius: number;
 }
 
-type Found = Partial<Omit<Evidence, 'middle' | 'radius'>> & {
+type Found = Partial<Omit<Evidence, 'isWhole' | 'middle' | 'radius'>> & {
   /** Metres round each of the points below that belong into the picture as well. */
   readonly around: number;
   readonly points: readonly Vec3[];
@@ -60,12 +62,14 @@ const JUST_TOUCHED = 0.006;
 
 export function evidenceOf(clip: Clip, setup: WorldSetup, solids: Solids): Evidence {
   const { around, points, ...found } = find(clip, setup, solids);
-  const first = points[0] ?? clip.at ?? ([0, 0, 0] as const);
-  // What happened far away in the same second would make everything small. All that is counted has
-  // to be there, but for a piece that flew out of the field.
-  const near = found.isCounted ? FIELD_SIZE : TOGETHER;
-  const all = [first, ...points.slice(1)].filter((point) => length(sub(point, first)) < near);
-  const middle = middleOf(all);
+  const each = clip.count > 1 ? clip.pieces.map((id) => solids.pieces[id]!.place.position) : [];
+  const [first = clip.at ?? ([0, 0, 0] as const), ...others] = [...points, ...each];
+  const isWhole = found.isCounted === true || clip.count > 1;
+  // What lies far away would make everything small. If all of it has to be there, only a piece that
+  // flew out of the field is left out.
+  const near = isWhole ? FIELD_SIZE : TOGETHER;
+  const all = [first, ...others.filter((point) => length(sub(point, first)) < near)];
+  const middle = betweenAll(all);
   return {
     ...{
       pieces: [],
@@ -78,6 +82,7 @@ export function evidenceOf(clip: Clip, setup: WorldSetup, solids: Solids): Evide
       touches: [],
     },
     ...found,
+    isWhole,
     middle,
     radius: around + Math.max(...all.map((point) => length(sub(point, middle)))),
   };
@@ -185,6 +190,15 @@ const middleOf = (points: readonly Vec3[]): Vec3 =>
     points.reduce((sum, point) => add(sum, point), [0, 0, 0] as Vec3),
     1 / points.length,
   );
+
+/** Between the outermost ones. Many that lie together do not pull it towards them. */
+const betweenAll = (points: readonly Vec3[]): Vec3 => {
+  const along = (axis: 0 | 1 | 2): number => {
+    const values = points.map((point) => point[axis]);
+    return (Math.min(...values) + Math.max(...values)) / 2;
+  };
+  return [along(0), along(1), along(2)];
+};
 
 export const middleOfRobot = (robot: RobotSolids): Vec3 =>
   middleOf(allOf(robot).map(({ middle }) => middle));
