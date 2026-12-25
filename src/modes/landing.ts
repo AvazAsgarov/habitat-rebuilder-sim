@@ -25,20 +25,25 @@ export interface Recorded {
 
 /**
  * The first moment from `time` on at which all these pieces lie as low as they will. That need not be
- * the floor: a piece may come to lie on another one, or on a robot.
+ * the floor: a piece may come to lie on another one, or on a robot. A hand can lift one of them again
+ * before the last one lies. Then it is the moment at which the last one has come down.
  */
 export function landedBy(pieces: readonly number[], time: number, recorded: Recorded): number {
   const { kinds, end, sceneAt } = recorded;
-  const latest = Math.min(time + LONGEST_FALL, end);
-  const heightsAt = (moment: number): number[] => {
+  const latest = Math.max(time, Math.min(time + LONGEST_FALL, end));
+  const pictures = Math.ceil((latest - time) / PICTURE);
+  const moments = Array.from({ length: pictures + 1 }, (_, i) =>
+    Math.min(time + i * PICTURE, latest),
+  );
+  const falls = moments.map((moment) => {
     const { pieces: poses } = sceneAt(moment);
     return pieces.map((id) => lowestPoint(kinds[id]!, poses.subarray(id * 7, id * 7 + 7)));
-  };
-  const ground = heightsAt(latest);
-  for (let moment = time; moment < latest; moment += PICTURE) {
-    if (heightsAt(moment).every((height, i) => height <= ground[i]! + NO_GAP)) return moment;
-  }
-  return Math.max(time, latest);
+  });
+  const ground = pieces.map((_, i) => Math.min(...falls.map((heights) => heights[i]!)));
+  const lies = (height: number, i: number): boolean => height <= ground[i]! + NO_GAP;
+  const together = falls.findIndex((heights) => heights.every(lies));
+  const landings = pieces.map((_, i) => falls.findIndex((heights) => lies(heights[i]!, i)));
+  return moments[together < 0 ? Math.max(...landings) : together]!;
 }
 
 function lowestPoint(kind: PieceKind, pose: Float32Array): number {
