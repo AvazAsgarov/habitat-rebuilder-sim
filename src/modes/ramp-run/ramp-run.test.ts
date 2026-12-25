@@ -13,14 +13,17 @@ import { rampRunPilot } from './pilot';
 const optionsFor = (robotId: string, more: Partial<SessionOptions> = {}) =>
   drillOptions({ modeId: 'ramp-run', robotId, seed: 1, ...more });
 
-/** Drives like the other one, but opens the hand soon after the start of the run. */
-function dropping(pilot: DrillPilot, startZ: number): DrillPilot {
+/**
+ * Drives like the other one, but opens the hand behind the bumper. There the load falls on the floor.
+ * On the bumper the nose comes up under it, and a load that lies on the frame is still carried.
+ */
+function dropping(pilot: DrillPilot, turnZ: number): DrillPilot {
   return {
     next(state) {
       const keys = pilot.next(state);
       const { position, gripClosed } = state.robots[0]!;
-      const isOut = position[2] < startZ - 0.1;
-      return isOut && gripClosed ? { held: keys.held, pressed: new Set(['grip']) } : keys;
+      const isBehind = position[2] < turnZ;
+      return isBehind && gripClosed ? { held: keys.held, pressed: new Set(['grip']) } : keys;
     },
     wantsRescue: false,
   };
@@ -55,7 +58,7 @@ describe.each(ROBOTS.map(({ id }) => id))('%s', (robotId) => {
 
   test('an open hand ends the run at once', async () => {
     const options = optionsFor(robotId);
-    const pilot = dropping(rampRunPilot(options, EXPERT), courseOf('blue').start.from[1]);
+    const pilot = dropping(rampRunPilot(options, EXPERT), courseOf('blue').turn.from[1]);
     const { drill, seconds } = await playDrill(options, pilot);
     expect(drill).toMatchObject({ value: null, stars: 0 });
     expect(drill!.because).toMatch(/^You lost a (block|cone)\.$/);

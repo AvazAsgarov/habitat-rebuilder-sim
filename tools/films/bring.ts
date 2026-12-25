@@ -36,10 +36,16 @@ export function newestFilms(releases: readonly Release[]): Film[] {
 
 const TRIES = 3;
 
-async function load(url: string, pause: number, size?: number): Promise<Buffer> {
+interface Request {
+  readonly pause: number;
+  readonly size?: number;
+  readonly headers?: Readonly<Record<string, string>>;
+}
+
+async function load(url: string, { pause, size, headers = {} }: Request): Promise<Buffer> {
   for (let left = TRIES - 1; ; left--) {
     try {
-      const answer = await fetch(url, { signal: AbortSignal.timeout(120_000) });
+      const answer = await fetch(url, { headers, signal: AbortSignal.timeout(120_000) });
       if (!answer.ok) throw new Error(`the server answered ${answer.status}`);
       const bytes = Buffer.from(await answer.arrayBuffer());
       if (size !== undefined && bytes.length !== size)
@@ -56,12 +62,15 @@ async function load(url: string, pause: number, size?: number): Promise<Buffer> 
 export async function bring(
   repository: string,
   folder: string,
-  { api = 'https://api.github.com', pause = 5000 } = {},
+  { api = 'https://api.github.com', pause = 5000, token = '' } = {},
 ): Promise<string[]> {
+  // Without a name GitHub answers only 60 times an hour, and its machines share their addresses.
+  // Only the list needs the name. The films themselves lie on another server.
+  const headers = token ? { authorization: `Bearer ${token}` } : undefined;
   const words = (error: unknown): string => (error instanceof Error ? error.message : `${error}`);
   let films: Film[];
   try {
-    const list = await load(`${api}/repos/${repository}/releases?per_page=100`, pause);
+    const list = await load(`${api}/repos/${repository}/releases?per_page=100`, { pause, headers });
     films = newestFilms(JSON.parse(list.toString()) as Release[]);
   } catch (error) {
     return [
@@ -73,7 +82,7 @@ export async function bring(
   return Promise.all(
     films.map(async ({ name, size, release, browser_download_url: url }) => {
       try {
-        writeFileSync(join(folder, name), await load(url, pause, size));
+        writeFileSync(join(folder, name), await load(url, { pause, size }));
         return `${name} from ${release}: ${(size / 1e6).toFixed(1)} MB`;
       } catch (error) {
         return `::warning::${name} from ${release} is missing on the page: ${words(error)}`;
@@ -86,5 +95,6 @@ if (import.meta.main) {
   const [repository, folder] = process.argv.slice(2);
   if (!repository || !folder)
     throw new Error('Usage: node tools/films/bring.ts <owner/name> <folder>');
-  for (const line of await bring(repository, folder)) console.log(line);
+  const token = process.env.GITHUB_TOKEN;
+  for (const line of await bring(repository, folder, { token })) console.log(line);
 }
