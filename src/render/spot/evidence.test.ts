@@ -67,6 +67,17 @@ test('P-FIELD: every piece that counts is in the picture, however far apart', ()
   }
 });
 
+test('P-CARRY: only the pieces are lit, and the picture knows whose hand holds them', () => {
+  const { setup, solids } = sceneOf(
+    [0.1, 0.13, 0.16, 0.19].map((y) => piece('block', [0.5, y, 0.5])),
+    [{ x: 0.2, z: 0.5, heading: 0 }, FAR],
+  );
+  const rule = clip({ rule: 'P-CARRY', pieces: [2, 0, 1, 3] });
+  const found = evidenceOf(rule, setup, solids);
+  expect(found).toMatchObject({ pieces: [2, 0, 1, 3], isCounted: true, holder: 0, robots: [] });
+  expect(found.radius).toBeLessThan(0.3);
+});
+
 test('P-CROSS: the border of the other side, and the part that is farthest beyond it', () => {
   const { setup, solids } = sceneOf([], [{ x: -0.1, z: -0.9, heading: 0 }, FAR]);
   const { robots, border, touches } = evidenceOf(clip({ rule: 'P-CROSS' }), setup, solids);

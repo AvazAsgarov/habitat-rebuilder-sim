@@ -15,10 +15,15 @@ const SAME_TOUCH = 5e-4;
 /** Step for the slope of a distance, in metres. */
 const STEP = 1e-3;
 
-/** Where the two groups come closest. Null when one of them is empty. */
-export function nearest(ones: readonly Solid[], others: readonly Solid[]): Touch | null {
+/** Where the two groups come closest. Null when all of it is farther apart than `within` metres. */
+export function nearest(
+  ones: readonly Solid[],
+  others: readonly Solid[],
+  within = Infinity,
+): Touch | null {
   const pairs = ones
     .flatMap((one) => others.map((other) => ({ one, other, least: gapOfBalls(one, other) })))
+    .filter(({ least }) => least <= within)
     .sort((a, b) => a.least - b.least);
   let best: Touch | null = null;
   for (const { one, other, least } of pairs) {
@@ -26,7 +31,7 @@ export function nearest(ones: readonly Solid[], others: readonly Solid[]): Touch
     const touch = touchOf(one, other);
     if (!best || touch.gap < best.gap) best = touch;
   }
-  return best;
+  return best && best.gap <= within ? best : null;
 }
 
 const gapOfBalls = (a: Solid, b: Solid): number =>

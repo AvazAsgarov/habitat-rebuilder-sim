@@ -2,14 +2,15 @@
 import { Group, type InstancedMesh, type Mesh, type PerspectiveCamera, type Scene } from 'three';
 import type { WebGLRenderer } from 'three';
 import type { Clip } from '../../modes/clips';
+import type { Vec3 } from '../../shared/math';
 import type { SceneFrame, WorldSetup } from '../../sim/types';
 import type { Pieces } from '../pieces';
 import type { Edges } from '../types';
 import { bestAngle } from './angle';
 import { Border } from './border';
-import { evidenceOf, type Evidence } from './evidence';
+import { borderOf, evidenceOf, type Evidence } from './evidence';
 import { LitCopies, setLit, SpotLight, type Role } from './light';
-import { distanceFor, LookRig } from './look-rig';
+import { distanceFor, LookRig, roomFor } from './look-rig';
 import type { Skins } from './skins';
 import { solidsOf } from './solids';
 
@@ -31,6 +32,7 @@ export class Spot {
   private stage: Stage | null = null;
   private copies: Record<Role, Copies> | null = null;
   private evidence: Evidence | null = null;
+  private isRehearsed = false;
   /** Finding the spot takes a moment, and the same scene is often shown again. */
   private found = new WeakMap<Clip, Evidence>();
 
@@ -61,9 +63,10 @@ export class Spot {
     const solids = solidsOf(setup, decision);
     const evidence = evidenceOf(clip, setup, solids);
     this.found.set(clip, evidence);
-    const { middle, radius } = evidence;
-    const angle = bestAngle(evidence, solids, then, distanceFor(radius, aspect, covered));
-    return new LookRig(middle, radius, angle, now);
+    const { middle, radius, isCounted } = evidence;
+    const distance = distanceFor(radius, aspect, roomFor(covered, isCounted));
+    const angle = bestAngle(evidence, solids, then, distance);
+    return new LookRig(middle, radius, angle, now, isCounted);
   }
 
   /** The picture shows the decision of this scene, or that of none. */
@@ -80,6 +83,27 @@ export class Spot {
     );
   }
 
+  /**
+   * The graphics card translates a program when it draws with it for the first time, and the picture
+   * would hang at the first mistake. So the first picture of all draws everything once, unseen. True
+   * when this is that picture: `draw` and `end` have to follow.
+   */
+  rehearse(): boolean {
+    if (this.isRehearsed || !this.stage) return false;
+    this.isRehearsed = true;
+    const first = this.stage.setup.pieces.length > 0 ? [0] : [];
+    const at: Vec3 = [0, 0, 0];
+    this.dress({
+      ...{ pieces: first, partners: first, robots: [0], bins: [0], border: borderOf('blue') },
+      ...{ touches: [{ at, across: at, gap: 0 }], isCounted: false, holder: null },
+      ...{ middle: at, radius: 1 },
+    });
+    this.light.hint();
+    this.border.strength = this.light.power;
+    this.showAll();
+    return true;
+  }
+
   /** At once, as for another scene. */
   end(): void {
     this.light.goOut();
@@ -89,6 +113,11 @@ export class Spot {
   /** The pieces that the picture has to count, while they are lit. */
   get counted(): readonly number[] {
     return this.evidence?.isCounted ? this.evidence.pieces : [];
+  }
+
+  /** The robot that holds them, if they are in a hand. */
+  get holder(): number | null {
+    return this.evidence?.holder ?? null;
   }
 
   get power(): number {
@@ -104,10 +133,7 @@ export class Spot {
     this.light.update(seconds);
     this.border.strength = this.light.power;
     if (!this.light.isSeen) return this.undress();
-    const { evidence } = this;
-    if (!evidence) return;
-    this.showCopies('first', evidence.pieces, []);
-    this.showCopies('second', evidence.partners, evidence.bins);
+    this.showAll();
   }
 
   /** On top of the picture that was just drawn. */
@@ -119,6 +145,14 @@ export class Spot {
     this.dropCopies();
     this.light.dispose();
     this.border.dispose();
+  }
+
+  /** Copies of what is lit, at the places where the things are now. */
+  private showAll(): void {
+    const { evidence } = this;
+    if (!evidence) return;
+    this.showCopies('first', evidence.pieces, []);
+    this.showCopies('second', evidence.partners, evidence.bins);
   }
 
   private dress(evidence: Evidence): void {

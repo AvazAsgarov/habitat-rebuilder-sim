@@ -36,6 +36,8 @@ export interface Edges {
   readonly bottom: number;
   readonly left: number;
   readonly right: number;
+  /** A card in a corner above the bottom edge. Only a picture of many things makes room for it. */
+  readonly card?: { readonly width: number; readonly height: number };
 }
 
 export interface IdleOptions {

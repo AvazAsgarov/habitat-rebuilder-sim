@@ -16,8 +16,9 @@ import {
 import { cross } from '../../shared/transform';
 import { FIELD_SIZE, WALL_HEIGHT } from '../../spec/field';
 import { degrees } from '../../spec/units';
+import { smoothstep } from '../follow';
 import { placeOn } from '../orbit';
-import type { Evidence } from './evidence';
+import { middleOfRobot, type Evidence } from './evidence';
 import type { Skins } from './skins';
 import {
   BINS,
@@ -50,22 +51,32 @@ const ANGLES: readonly Angle[] = ELEVATIONS.flatMap((elevation) =>
 /** What a good place is worth. To see the spot itself counts most. */
 const WORTH = {
   spot: 6,
-  /** The things that touch. */
-  things: 3.5,
+  /** The things that touch, and that enough of them can be seen to know what they are. */
+  things: 3,
+  known: 6,
   /** Nothing big stands close before the spot, such as a rail or another container. */
   clear: 3,
-  /** Along the surfaces that touch, not straight at one of them, which would hide the other. */
+  /**
+   * Along the surfaces that touch, not straight at one of them, which would hide the other. In the
+   * same way two robots stand side by side.
+   */
   along: 2,
   /** A cone from its side looks like a cone. From its tip it is only a disc. */
   shape: 1.8,
   /** Seen as the drivers see the field: left stays left. */
   home: 0.7,
   /** Neither flat over the floor, nor from straight above. */
-  usual: 1,
+  usual: 2,
   /** Over the wall of the field and not through its sheets, which look a little milky. */
   clean: 1.5,
 } as const;
 const USUAL = degrees(36);
+/** This share of the points round a touch is as good as all of them. */
+const ENOUGH = 0.6;
+/** With less than the first share of a thing nobody knows it, with the second one everybody does. */
+const KNOWN = [0.25, 0.7] as const;
+/** More than this share of the most is not seen better: the rest is chance. */
+const WHOLE = 0.85;
 /** Inside a thing there is no place for a camera. */
 const BLOCKED = 6;
 
@@ -79,7 +90,10 @@ const ASIDE = [0, 0.0015, -0.0015, 0.003, -0.003, 0.006, -0.006, 0.01, -0.01];
 const NEAREST = 14;
 /** A point on a surface is looked at from this far in front of it, in metres. */
 const OFF = 0.0025;
-const SAMPLES = 28;
+const SAMPLES = 40;
+/** First every place is tried with one of so many points, and then so many good ones with all. */
+const FEW = 4;
+const BEST = 24;
 
 export function bestAngle(
   { touches, pieces, bins, robots, middle, radius }: Evidence,
@@ -105,28 +119,49 @@ export function bestAngle(
     return isCone(form) ? [rotate(place.rotation, [0, 1, 0])] : [];
   });
 
-  const views = ANGLES.map((angle) => {
+  const [one, other] = robots.map((i) => middleOfRobot(solids.robots[i]!));
+  const between = one && other ? [normalize(sub(one, other))] : [];
+  const lines = [...touches.map(({ across }) => across), ...between];
+
+  /** Looks from there at every so many-th point only. */
+  const viewFrom = (angle: Angle, every: number): View => {
     const { position } = placeOn({ target: middle, distance, ...angle });
     const way = normalize(sub(position, middle));
     const inWay = all.filter((solid) => isNearLine(solid, middle, way, distance, radius));
-    const seen = (points: readonly Vec3[]): number =>
-      points.filter((point) => isSeen(point, position, inWay)).length / Math.max(1, points.length);
+    const seen = (points: readonly Vec3[]): number => {
+      const some = points.filter((_, i) => i % every === 0);
+      return some.filter((point) => isSeen(point, position, inWay)).length / (some.length || 1);
+    };
     const worth =
       (skins.isFree(position) ? 0 : -BLOCKED) +
-      WORTH.spot * least(spots.map(seen)) +
-      WORTH.clear * least(targets.map((at) => clearness(at, position, inWay))) +
-      WORTH.along * mean(touches.map(({ across }) => 1 - Math.abs(dot(across, way)))) +
+      WORTH.spot * Math.min(1, least(spots.map(seen)) / ENOUGH) +
+      WORTH.clear * least(targets.map((at) => clearness(at, position, inWay, every))) +
+      WORTH.along * mean(lines.map((line) => 1 - Math.abs(dot(line, way)))) +
       (isThroughSheet(middle, position) ? 0 : WORTH.clean) +
       WORTH.shape * mean(cones.map((axis) => 1 - Math.abs(dot(axis, way)))) +
       WORTH.home * (1 - Math.abs(angle.azimuth) / Math.PI) +
       WORTH.usual * (1 - Math.abs(angle.elevation - USUAL) / degrees(50));
     return { angle, worth, seen: mean(things.map(seen)) };
-  });
-  // Nobody sees a thing from all sides. What counts is how much more there is from somewhere else.
+  };
+  const rough = ranked(ANGLES.map((angle) => viewFrom(angle, FEW)));
+  return ranked(rough.slice(0, BEST).map(({ angle }) => viewFrom(angle, 1)))[0]!.angle;
+}
+
+interface View {
+  readonly angle: Angle;
+  readonly worth: number;
+  /** Share of the points on the things that can be seen. */
+  readonly seen: number;
+}
+
+/** The best one first. Nobody sees a thing from all sides, so the most that is seen counts as all. */
+function ranked(views: readonly View[]): View[] {
   const most = Math.max(1e-6, ...views.map(({ seen }) => seen));
-  const total = ({ worth, seen }: (typeof views)[number]): number =>
-    worth + (WORTH.things * seen) / most;
-  return views.reduce((best, view) => (total(view) > total(best) ? view : best)).angle;
+  const total = ({ worth, seen }: View): number => {
+    const share = Math.min(1, seen / most / WHOLE);
+    return worth + WORTH.things * share + WORTH.known * smoothstep(...KNOWN, share);
+  };
+  return [...views].sort((a, b) => total(b) - total(a));
 }
 
 /** Does the line of sight go through a sheet of the wall instead of over the rail? */
@@ -175,18 +210,21 @@ const fewOf = (points: readonly Vec3[]): Vec3[] => {
 };
 
 /** How much of the picture round a spot is free of things that stand well before it. */
-function clearness(at: Vec3, eye: Vec3, inWay: readonly Solid[]): number {
+function clearness(at: Vec3, eye: Vec3, inWay: readonly Solid[], every: number): number {
   const way = normalize(sub(eye, at));
   const right = normalize(cross([0, 1, 0], way));
   const up = cross(way, right);
   const from = add(at, scale(way, BEFORE));
   const far = length(sub(eye, from));
-  const free = Array.from({ length: 16 }, (_, i) => {
+  const steps = Array.from({ length: 16 }, (_, i) => i).filter((i) => i % every === 0);
+  const free = steps.filter((i) => {
     const angle = (i / 8) * 2 * Math.PI;
     const wide = i < 8 ? ROOM : 2 * ROOM;
-    return add(from, add(scale(right, wide * Math.cos(angle)), scale(up, wide * Math.sin(angle))));
-  }).filter((point) => !inWay.some((solid) => blocks(solid, point, way, far)));
-  return free.length / 16;
+    const side = add(scale(right, wide * Math.cos(angle)), scale(up, wide * Math.sin(angle)));
+    const point = add(from, side);
+    return !inWay.some((solid) => blocks(solid, point, way, far));
+  });
+  return free.length / steps.length;
 }
 /** Metres before the spot, and round it. */
 const BEFORE = 0.1;

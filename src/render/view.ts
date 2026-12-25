@@ -388,8 +388,10 @@ export class View implements GameView {
     this.moveCamera(idleSeconds, dt);
     this.drawDrill(dt);
     this.drawSigns(passed / 1000);
+    const isRehearsal = ready && !this.isReplay && this.spot.rehearse();
     this.renderer.render(this.scene, this.camera);
-    if (this.isReplay) this.spot.draw(this.renderer, this.scene, this.camera);
+    if (this.isReplay || isRehearsal) this.spot.draw(this.renderer, this.scene, this.camera);
+    if (isRehearsal) this.spot.end();
     if (idle && match) this.shelf.work(SPARE, match.team);
   }
 
@@ -674,12 +676,11 @@ export class View implements GameView {
       effects.update(seconds, camera, width, height, this.standings(), this.measured());
       return;
     }
-    const { counted, power } = this.spot;
-    const places = counted.map((i): Vec3 => {
-      const [x, y, z] = blender.pieces.subarray(i * 7, i * 7 + 3) as unknown as Vec3;
-      return [x, y + ABOVE, z];
-    });
-    effects.count(places, camera, width, height, power);
+    const { counted, holder, power } = this.spot;
+    const placeIn = (values: Float32Array, i: number): Vec3 => transformAt(values, i).position;
+    const pieces = counted.map((i) => placeIn(blender.pieces, i));
+    const robot = holder === null ? null : placeIn(blender.robot(holder), 0);
+    effects.count(pieces, robot, camera, width, height, power);
   }
 
   /** The scene with the ghost in it, and with what was broken at that moment. */
@@ -804,8 +805,6 @@ const NO_MARKS: readonly Mark[] = [];
 const HAND = 0.05;
 /** Pieces farther from a rule than this are in another container or on the mat. */
 const NEAR = 0.35;
-/** Metres from the middle of a piece to its number. */
-const ABOVE = 0.05;
 const place = new Vector3();
 const turn = new Quaternion();
 const front = new Vector3();

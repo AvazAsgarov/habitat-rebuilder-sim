@@ -3,6 +3,7 @@ import { Group, type PerspectiveCamera } from 'three';
 import type { Moment } from '../../modes/types';
 import { clamp, type Vec3 } from '../../shared/math';
 import type { Team } from '../../spec/field';
+import { placeCounts } from './counting';
 import { Labels, type Sign, type SignPainter } from './labels';
 import { chooseSide, inside, placeSign, type Box, type Side, type Size, type Wish } from './layout';
 import { boxAround, placeNumbers, type NumberPlate } from '../marks/numbers';
@@ -19,6 +20,8 @@ const TEXT = { share: 0.044, least: 19, most: 46 } as const;
 const NUMBER = { share: 0.032, least: 14, most: 32 } as const;
 /** Height of the numbers that count pieces in a replay. */
 const COUNT = { share: 0.036, least: 15, most: 36 } as const;
+/** Metres from the middle of a piece to its edge, with a little air. */
+const REACH = 0.045;
 /** The opponent's effects are smaller and paler. */
 const OTHER = { size: 0.76, strength: 0.9 } as const;
 /** Metres between the place and the text beside it: room for the claw and the aim ring. */
@@ -133,9 +136,13 @@ export class Effects {
     painter.end();
   }
 
-  /** In a replay, instead of `update`: only a number over each of these places. */
+  /**
+   * In a replay, instead of `update`: only a number for each of these pieces. Where they are crowded
+   * the numbers stand beside them, away from `robot`.
+   */
   count(
-    places: readonly Vec3[],
+    pieces: readonly Vec3[],
+    robot: Vec3 | null,
     camera: PerspectiveCamera,
     width: number,
     height: number,
@@ -147,10 +154,15 @@ export class Effects {
     for (const leaves of this.leaves) leaves.hide();
     const screen = new Screen(camera, width, height, false);
     const tall = clamp(height * COUNT.share, COUNT.least, COUNT.most);
-    places.forEach((at, i) => {
-      const { x, y, isSeen } = screen.find(at);
-      const stand = { x, y: y - tall, height: tall, strength };
-      if (isSeen) painter.count(`${i + 1}`, stand, i === places.length - 1);
+    const seen = pieces
+      .map((at, i) => ({ i, ...screen.find(at), reach: screen.pixels(REACH, at) }))
+      .filter(({ isSeen }) => isSeen);
+    const middle = seen.reduce((sum, { x }) => sum + x, 0) / seen.length;
+    const side = robot && screen.find(robot).x > middle ? -1 : 1;
+    placeCounts(seen, tall, side, screen.room).forEach(({ x, y, target }, k) => {
+      const { i } = seen[k]!;
+      const stand = { x, y, height: tall, strength };
+      painter.count(`${i + 1}`, stand, i === pieces.length - 1, target);
     });
     painter.end();
   }

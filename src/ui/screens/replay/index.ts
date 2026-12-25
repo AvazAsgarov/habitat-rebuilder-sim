@@ -66,13 +66,16 @@ export function createReplay(actions: UiActions): ReplayScreen {
   }
 
   // What happened belongs in the middle of what the plates leave free.
-  new ResizeObserver(() => {
+  const plates = new ResizeObserver(() => {
     const { width, height } = element.getBoundingClientRect();
     if (width === 0) return;
     const list = scenes.element.getBoundingClientRect();
     const bottom = 1 - deckPlate.getBoundingClientRect().top / height;
-    actions.coverReplay({ top: 0, bottom, left: 0, right: 1 - list.left / width });
-  }).observe(element);
+    const { offsetWidth, offsetHeight } = ruling.element;
+    const card = { width: offsetWidth / width, height: offsetHeight / height };
+    actions.coverReplay({ top: 0, bottom, left: 0, right: 1 - list.left / width, card });
+  });
+  for (const plate of [element, ruling.element]) plates.observe(plate);
 
   return {
     element,

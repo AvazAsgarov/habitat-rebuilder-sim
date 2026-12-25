@@ -26,6 +26,8 @@ export interface Evidence {
   readonly bins: readonly number[];
   /** There are too many pieces, so the picture counts them. */
   readonly isCounted: boolean;
+  /** The robot that holds the counted ones. It stays dark: its hand is not what one has to see. */
+  readonly holder: number | null;
   /** The border that a robot crossed, as a line on the floor. */
   readonly border: readonly Vec2[] | null;
   readonly touches: readonly Touch[];
@@ -45,7 +47,7 @@ const AROUND = {
   container: 0.17,
   piece: 0.17,
   tree: 0.2,
-  load: 0.22,
+  load: 0.18,
   robot: 0.32,
   hit: 0.36,
 } as const;
@@ -71,6 +73,7 @@ export function evidenceOf(clip: Clip, setup: WorldSetup, solids: Solids): Evide
       robots: [],
       bins: [],
       isCounted: false,
+      holder: null,
       border: null,
       touches: [],
     },
@@ -124,7 +127,7 @@ function find(clip: Clip, setup: WorldSetup, solids: Solids): Found {
       return { pieces, isCounted: true, points: pieces.map(placeOf), around: AROUND.piece };
     case 'P-CARRY':
       return {
-        ...{ pieces, isCounted: true, robots: [own] },
+        ...{ pieces, isCounted: true, holder: own },
         ...{ points: pieces.map(placeOf), around: AROUND.load },
       };
     case 'P-CROSS': {
@@ -163,8 +166,8 @@ function stillTouching(touches: readonly Touch[]): readonly Touch[] {
 /** The robot that has just touched a tree which falls. */
 function culprit(tree: readonly Solid[], robots: readonly RobotSolids[]): Partial<Found> {
   const touches = robots
-    .map((robot, i) => ({ robot: i, touch: nearest(allOf(robot), tree) }))
-    .filter(({ touch }) => touch && touch.gap < JUST_TOUCHED)
+    .map((robot, i) => ({ robot: i, touch: nearest(allOf(robot), tree, JUST_TOUCHED) }))
+    .filter(({ touch }) => touch)
     .sort((a, b) => a.touch!.gap - b.touch!.gap);
   const first = touches[0];
   return first ? { robots: [first.robot], touches: [first.touch!] } : {};
@@ -178,7 +181,7 @@ const middleOf = (points: readonly Vec3[]): Vec3 =>
     1 / points.length,
   );
 
-const middleOfRobot = (robot: RobotSolids): Vec3 =>
+export const middleOfRobot = (robot: RobotSolids): Vec3 =>
   middleOf(allOf(robot).map(({ middle }) => middle));
 
 const pairsOf = (pieces: readonly number[]): [number, number][] =>
