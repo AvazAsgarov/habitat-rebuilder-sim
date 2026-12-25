@@ -179,13 +179,24 @@ describe('a storage that does not play along', () => {
       { ...runs[0], modeId: 'c', pace: 'wild' },
       { ...runs[0], modeId: 'd', date: 'yesterday' },
       { ...runs[0], modeId: 'e', better: 'other' },
-      { ...runs[0], modeId: 'f', edition: undefined },
+      { ...runs[0], modeId: 'f', edition: 'new' },
       ...runs,
     ]);
     expect(loadBestRuns()).toMatchObject([{ value: 10 }]);
     editStored(() => 'nothing');
     expect(loadBestRuns()).toEqual([]);
     expect(keepBestRun(run(11), 'lower')).toHaveLength(1);
+  });
+
+  test('a run from before there were editions stays as an outdated one', () => {
+    keepBestRun(run(10, { stars: 3, track: ghost() }), 'lower');
+    editStored((runs) => runs.map(({ edition: _, ...old }) => old));
+    const [old] = loadBestRuns();
+    expect(old).toMatchObject({ value: 10, stars: 3, edition: 0 });
+    expect(isOutdated(old!)).toBe(true);
+    expect(old).not.toHaveProperty('track');
+    keepBestRun(run(12, { stars: 1 }), 'lower');
+    expect(loadBestRuns()).toMatchObject([{ value: 12, mostStars: 3, edition: EDITION }]);
   });
 
   test('a broken track costs the ghost and broken steps the comparison, never the record', () => {

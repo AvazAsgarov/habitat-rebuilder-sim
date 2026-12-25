@@ -142,10 +142,17 @@ function beats(run: BestRun, other: BestRun): boolean {
   return run.better === 'higher' ? run.value > other.value : run.value < other.value;
 }
 
-/** Broken steps or a broken track cost the comparison or the ghost, not the record. */
+/** Older than every edition: such a run is shown as outdated. */
+const BEFORE_EDITIONS = 0;
+
+/**
+ * Broken steps or a broken track cost the comparison or the ghost, not the record. Runs from before
+ * there were editions do not name one.
+ */
 function repaired(stored: unknown): unknown {
   if (!isRecord(stored)) return stored;
-  const { steps, track, ...run } = stored;
+  const { steps, track, edition = BEFORE_EDITIONS, ...others } = stored;
+  const run = { ...others, edition };
   return {
     ...run,
     ...(Array.isArray(steps) && steps.length > 0 && steps.every(Number.isFinite) && { steps }),
