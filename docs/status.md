@@ -1,8 +1,8 @@
 # Status
 
-Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work here.
+Updated: 2026-12-25. Read this first; [AGENTS.md](../AGENTS.md) says how to work here.
 
-**Phase 3 (v0.3, the opponent) is built, joined and reviewed, but not released.** Work paused on 2026-12-24. Everything is on the branch `integrate/v0.3`. [The public page](https://avazasgarov.github.io/habitat-rebuilder-sim/) still shows version 0.2. [What is left for 0.3](#left-for-version-03) says where to go on, and [the milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show the open issues of every phase.
+**Phase 4 (v0.4, the training ground) is released** and on [the public page](https://avazasgarov.github.io/habitat-rebuilder-sim/). Phase 5, replay and a way back, is next and nearly done. [The milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show the open issues of every phase.
 
 ## What works
 
@@ -31,7 +31,7 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - When Roller Tube comes down on a block that lies 2 cm beside its middle, it can push itself away. Seen in 1 of 110 tries.
 - With three to five loose pieces at the foot of the bumper, a robot sometimes hangs on them for a second or more: Tree Lifter in 11 of 208 tries, Class Bot Plus in 13, Roller Tube in 16.
 - Three or four fallen cones under the frame can carry the whole robot. Then no wheel has grip, and only a rescue helps. A real team would have to lift it too. [Why](design/physics-notes.md#what-a-fallen-cone-does-to-a-robot).
-- Foam gives way, but the picture does not show the dent yet ([#52](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/52)).
+- Foam gives way, but the picture does not show the dent yet ([#100](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/100)).
 - Standing cones brake a robot too much when many of them stand close together ([#20](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/20)). Twelve cones in one block stop every robot at a fifth of the motor power, and two of the three at half power. Real ones would brake with about 0.35 N, here the robot feels about 20 N. One to three cones take 2 to 12 % of the speed.
 - With breakdowns on, the limits for a warning and for harm are estimates. Nobody has crashed a real robot from this kit to measure them ([why these numbers](design/physics-notes.md#what-a-hard-hit-breaks)).
 - The recording of a match does not say yet what was broken. A later replay would show a whole robot.
@@ -87,16 +87,6 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - Without a graphics card the picture is slow, and the match then runs in slow motion. The keys still react at once.
 - Phones and tablets cannot play yet: there are no touch controls.
 
-## Left for version 0.3
+## Next: phase 5, the replay
 
-In this order:
-
-1. **Play** a whole match in Chrome with every robot on the final build, and look at the pieces under the robot from close by.
-2. **Hang the whole films on the release.** They are made ([how](design/films.md)), and the site takes them from the release by itself ([#66](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/66)). Nobody could try that with a real release yet: click the trailer in the README afterwards.
-3. **Release:** version 0.3.0 in `package.json`, date in the changelog, `integrate/v0.3` into `v0.3`, then into `main` (pull request 28), release notes, public page. Open the draft pull request from `v0.4` first.
-
-## Next: phase 4, the training ground
-
-Short drills with stars, and a picture that shows the dents in the foam. Three drills can be played on the branch `v0.4`: Precision, Ramp run and Nursery rush. [The plan](plans/2026-12-24-phase-4-training-ground.md#where-it-stands) says what works, what is missing and in which order to go on.
-
-On `v0.5-referee-memory` the referee can be saved and loaded in the middle of a match, also while two robots touch. Going back in a match (phase 5) needs that. [The plans](plans) say what was decided for every phase and how it is tested.
+After a match you see again why points were lost or won, from any side and in slow motion. You can also go back five seconds and do it better. All of it can be played on the branch `v0.5`. [The plan](plans/2026-12-24-phase-5-var.md) says what was decided and how it is tested, and [the other plans](plans) do the same for every phase.

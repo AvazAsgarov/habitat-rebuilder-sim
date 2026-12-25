@@ -10,9 +10,7 @@
 
 Three drills work from start to result: **Precision**, **Ramp run** and **Nursery rush** ([#69](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/69)). A student can choose them on the home screen, play them with every robot, race against the own best run, start again with `Backspace`, and see the number, the stars and what to do better. The home screen offers the next step of the learning path, and the page Path shows the whole way.
 
-Still missing, in this order:
-
-1. **A review by somebody who did not build the drills**, and a real beginner who tries them.
+Two people who did not build the drills have reviewed them. What they found is fixed or stands under the [known gaps](../status.md#known-gaps). **Still missing:** a real beginner who tries them.
 
 After every change of the physics or of the way a robot drives, push a branch named `measure-drills/anything` and copy the finished numbers into `src/modes/measured-drills.json`. The stars follow by themselves. Each of them comes from 48 runs of the learner and one run of the exact driver from every different start: 2 starts in the ramp run, 4 in Precision and 48 in the nursery rush. With 16 runs a few lucky ones could move a star in Precision. The exact driver makes no mistakes of its own, so a second run from the same start would give the same number again.
 

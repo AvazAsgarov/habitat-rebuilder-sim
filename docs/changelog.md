@@ -2,7 +2,7 @@
 
 All notable changes, newest first. Versions follow [the phases](design/simulator-design.md#phases).
 
-## 0.4.0 Training ground, not released yet
+## 0.4.0 Training ground, 2026-12-25
 
 Short drills that train one skill and show it as one number.
 
@@ -34,7 +34,7 @@ Short drills that train one skill and show it as one number.
 - Push a branch named `measure-drills/anything`, and GitHub measures the stars of all drills.
 - The way of a robot can be packed into short text and shown again, for the ghost of an earlier run.
 
-## 0.3.0 The opponent, not released yet
+## 0.3.0 The opponent, 2026-12-25
 
 A second robot on the field, and a referee who watches both.
 
