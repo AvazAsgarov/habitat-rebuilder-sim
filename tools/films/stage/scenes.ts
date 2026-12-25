@@ -4,7 +4,7 @@ import { linear, move, smooth, track, type Shot } from './camera';
 import { LIFT } from '../../../src/robots/lift';
 import { IDLE_SPOT } from '../../../src/render/idle';
 import { beside, type Seen } from './cues';
-import { CLASS_BOT, CRASH, DRILL, DUEL, LESSON, LIFTER, MATCH, TUBE } from './games';
+import { CLASS_BOT, CRASH, DRILL, DUEL, LESSON, LIFTER, MATCH, PRECISION, TUBE } from './games';
 import type { Game } from './play';
 import { withClearView } from './sight';
 import type { Take } from './take';
@@ -270,23 +270,46 @@ export const SCENES: Readonly<Record<string, Take>> = {
       )(t),
   },
 
-  /** A drill: the robot comes over the bumper towards the camera, and the clock runs. */
+  /** A drill: the robot comes home over the bumper, and the best run so far is behind it. */
   drill: {
     game: DRILL,
-    from: { place: 'bumper', plus: -0.9 },
+    // Until just before the result.
+    from: { place: 'bumper', nth: 2, plus: -1.5 },
     seconds: 2.6,
     display: true,
     labels: false,
     css: ONLY_NEWS,
     camera: (t, _, mark) =>
       move(
-        near(mark, [0.95, 0.5, 1.05], [0.14, 0.12, -0.1], { fov: 46, lens: 0.003 }),
-        near(mark, [0.85, 0.46, 0.75], [0.14, 0.12, -0.35], { fov: 46, lens: 0.003 }),
+        near(mark, [1.05, 0.52, 1.1], [0.1, 0.2, -0.25], { fov: 46, lens: 0.003 }),
+        near(mark, [1.25, 0.6, 1.25], [0, 0.2, 0.3], { fov: 46, lens: 0.003 }),
         ...([0, 2.6, linear] as const),
       )(t),
   },
 
   // Loops for the README
+  /** The whole run against the clock, with the own best run beside it as a robot of glass. */
+  'ramp-run': {
+    game: DRILL,
+    from: { moment: 'step', nth: 2, plus: -0.4 },
+    seconds: 4.4,
+    exposures: 12,
+    display: true,
+    labels: false,
+    css: ONLY_NEWS,
+    camera: () => ({ eye: [0.08, 0.98, 0.32], at: [-1.3, 0.2, 0.16], fov: 48 }),
+  },
+  /** A whole tree goes down between two walls and a finished tree, and rules show the room. */
+  precision: {
+    game: PRECISION,
+    from: { key: 'pose:place-1', plus: -1.7 },
+    // The result of the drill would lie over the tree.
+    seconds: { moment: 'end', plus: -0.15 },
+    exposures: 12,
+    labels: false,
+    // Above the next container: the robot comes from the left and hides none of the four rules.
+    camera: () => ({ eye: [-0.6, 0.62, -1.76], at: [-1.12, 0.12, -1.57], fov: 40 }),
+  },
   'build-class-bot': building(CLASS_BOT),
   'build-lifter': building(LIFTER),
   'build-tube': building(TUBE),

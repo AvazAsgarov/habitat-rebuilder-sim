@@ -6,7 +6,7 @@ import type { Action, Pace, PlayerInput } from '../../../src/control/types';
 import { getMode, Session } from '../../../src/modes';
 import { PILOTS } from '../../../src/modes/testing/pilots';
 import type { DrillPilot } from '../../../src/modes/testing/play-drill';
-import type { SessionOptions, SessionUpdate } from '../../../src/modes/types';
+import type { DrillResult, SessionOptions, SessionUpdate } from '../../../src/modes/types';
 import { getRobot } from '../../../src/robots';
 import { createWorld } from '../../../src/sim';
 import { IDLE, type World, type WorldSetup, type WorldState } from '../../../src/sim/types';
@@ -25,6 +25,8 @@ export interface Game {
   readonly pace?: Pace;
   /** A way to play from src/modes. Without it a match with a clock. */
   readonly mode?: string;
+  /** Who drove the best run of this drill so far. It drives along as a robot of glass. */
+  readonly best?: { readonly seed: number; readonly skill: keyof typeof DRIVERS };
   /**
    * The player brings this many trees and takes time between them, as people do. The way to the
    * last tree begins 32 seconds before the end, so that it lands when the clock is nearly out.
@@ -112,6 +114,8 @@ export class Play {
     private readonly world: World,
     private readonly pilot: DrillPilot | null,
     private readonly player: Seat | null,
+    /** The best run before this one, played from the start to its result. */
+    readonly best: DrillResult | null,
   ) {}
 
   static async start(game: Game): Promise<Play> {
@@ -146,7 +150,20 @@ export class Play {
         ? drill(options, aim)
         : new Autopilot(getRobot(robotId), 'blue', { seed, ...aim });
     }
-    return new Play(game, setup!, session, world!, pilot, player);
+    const best = game.best ? await this.drillOf({ ...game, ...game.best, best: undefined }) : null;
+    return new Play(game, setup!, session, world!, pilot, player, best);
+  }
+
+  private static async drillOf(game: Game): Promise<DrillResult> {
+    const play = await Play.start(game);
+    try {
+      for (;;) {
+        const { result } = play.step();
+        if (result) return result.drill!;
+      }
+    } finally {
+      play.stop();
+    }
   }
 
   get mode() {
