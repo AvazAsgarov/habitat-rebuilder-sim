@@ -194,6 +194,15 @@
     padding-block: 0.3rem;
   }
 
+  /* What going back has cost stays in view, too. */
+  .total:has(~ .is-practice) strong {
+    font-size: 5rem;
+  }
+
+  .is-practice {
+    line-height: 1.3;
+  }
+
   .result .menu .lid {
     padding-block: 0.3rem 0.4rem;
     font-size: 1.5rem;

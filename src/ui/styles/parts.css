@@ -164,6 +164,10 @@
   gap: 1rem;
 }
 
+.button-row strong + span {
+  margin-left: auto;
+}
+
 .button-row span {
   color: var(--ink-soft);
   font-size: 0.9375rem;

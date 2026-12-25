@@ -177,17 +177,35 @@ export const proofs = (results: readonly SavedResult[]): readonly SavedResult[] 
   SKILLS.flatMap((skill) => results.find((result) => proves(result, skill)) ?? []);
 
 /**
+ * Whether a match can still do this step after its driver went back so often. Who goes back can try
+ * as often as it takes, so from the first time on only a first block and a first tree count. This is
+ * the one place that knows it: the path, the match and the result all ask here.
+ */
+export const isOpenAfter = ({ target }: Skill, rewinds: number): boolean =>
+  rewinds === 0 || target.kind === 'block' || (target.kind === 'trees' && target.trees === 1);
+
+/**
  * Whether the present score of a match is enough already. Only for what a driver builds: whether a
  * match was won or clean is known when it is over.
  */
-export const isReached = (
-  { target }: Skill,
+export function isReached(
+  skill: Skill,
   { earned, trees }: Pick<TeamScore, 'earned' | 'trees'>,
   rewinds: number,
-): boolean =>
-  target.kind === 'block'
-    ? earned > 0
-    : target.kind === 'trees' && trees >= target.trees && (target.trees === 1 || rewinds === 0);
+): boolean {
+  const { target } = skill;
+  if (!isOpenAfter(skill, rewinds)) return false;
+  return target.kind === 'block' ? earned > 0 : target.kind === 'trees' && trees >= target.trees;
+}
+
+/** Steps that the newest match would have done, had its driver not gone back. */
+export function lostToRewinds(evidence: Evidence): readonly Skill[] {
+  const [newest] = evidence.results;
+  if (!newest?.rewinds) return [];
+  return pathOf(evidence)
+    .filter(({ skill, isDone }) => !isDone && proves({ ...newest, rewinds: 0 }, skill))
+    .map(({ skill }) => skill);
+}
 
 function shareOf(skill: Skill, modeId: string, { results, runs, steps }: Evidence): number {
   const { id, target } = skill;
@@ -199,31 +217,33 @@ function shareOf(skill: Skill, modeId: string, { results, runs, steps }: Evidenc
   }
   if (results.some((result) => proves(result, skill))) return 1;
   if (target.kind !== 'trees') return 0;
-  const matches = results.filter((result) => !result.drill && isMatch(result));
+  const matches = results.filter(
+    (result) => !result.drill && isInTime(result) && isOpenAfter(skill, result.rewinds ?? 0),
+  );
   return Math.max(0, ...matches.map(({ trees }) => trees)) / target.trees;
 }
 
-/** Free practice can take hours, and who goes back can try as often as it takes. */
-const isMatch = ({ seconds, rewinds }: SavedResult): boolean =>
-  !rewinds && seconds < MATCH_SECONDS + 1;
+/** Free practice can take hours. */
+const isInTime = ({ seconds }: SavedResult): boolean => seconds < MATCH_SECONDS + 1;
 
 const starsOf = ({ drill }: SavedResult): Stars => drill?.stars ?? 0;
 
 /**
  * Whether this result alone is enough. A first block and a first tree count in every mode. For the
- * rest it has to be a match without a way back.
+ * rest it has to be a match.
  */
-export function proves(result: SavedResult, { target }: Skill): boolean {
-  const { trees, earned, penalties, total, seconds, opponent, drill } = result;
-  if (drill) return false;
-  const isWhole = isMatch(result) && seconds >= MATCH_SECONDS;
+export function proves(result: SavedResult, skill: Skill): boolean {
+  const { target } = skill;
+  const { trees, earned, penalties, total, seconds, rewinds = 0, opponent, drill } = result;
+  if (drill || !isOpenAfter(skill, rewinds)) return false;
+  const isWhole = isInTime(result) && seconds >= MATCH_SECONDS;
   switch (target.kind) {
     case 'stars':
       return false;
     case 'block':
       return earned > 0;
     case 'trees':
-      return trees >= target.trees && (target.trees === 1 || isMatch(result));
+      return trees >= target.trees && (target.trees === 1 || isInTime(result));
     case 'clean':
       return isWhole && trees > 0 && penalties === 0;
     case 'win':

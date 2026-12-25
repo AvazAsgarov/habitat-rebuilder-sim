@@ -13,6 +13,8 @@ export async function visitWith(
     settings?: Partial<Settings>;
     results?: readonly SavedResult[];
     'best-runs'?: readonly BestRun[];
+    /** Ids of the steps of the path that are done. */
+    steps?: readonly string[];
   },
 ): Promise<void> {
   await page.addInitScript((data) => {

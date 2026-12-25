@@ -57,13 +57,16 @@ const line = (keys: readonly string[], { text, brief }: KeyText): KeyLine => ({
 /** Null for the home screen, where any mode can come next. */
 type NextMode = Pick<ModeDefinition, 'drill' | 'opponent'> | null;
 
-/** A match has no key that starts it again, so that nobody loses it by accident. */
+/**
+ * A match has no key that starts it again, so that nobody loses it by accident. What going back costs
+ * has to be read before the first press.
+ */
 function backLines(mode: NextMode): KeyLine[] {
   const keys = [pageKey('back')];
   if (mode?.drill) return [{ keys, text: 'Start the drill again', brief: 'Again' }];
   if (mode && !allowsRewind(mode)) return [];
-  const text = mode ? '5 seconds back' : '5 seconds back, not against a bot';
-  return [{ keys, text, brief: '5 s back' }];
+  const text = `5 seconds back (practice: no best score)${mode ? '' : ', not against a bot'}`;
+  return [{ keys, text, brief: '5 s back (practice)' }];
 }
 
 export function keyHelp(

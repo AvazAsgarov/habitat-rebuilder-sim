@@ -104,7 +104,7 @@ test('the result opens the replay as well, also with the keyboard alone', async 
 test('five seconds back undoes a mistake, and the result says so', async ({ page }) => {
   await playWithMistake(page);
   await page.keyboard.press('Backspace');
-  await expect(display(page).getByText('1 rewind')).toBeVisible();
+  await expect(display(page).getByText('1 rewind', { exact: true })).toBeVisible();
   await expect(display(page).getByText(/Get ready/)).toBeVisible();
   await expect(page.getByRole('log', { name: 'Lost points' })).not.toContainText('Robot rescued');
 

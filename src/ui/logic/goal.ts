@@ -4,7 +4,7 @@
  */
 import type { AssistLevel } from '../../control/types';
 import type { SessionStatus } from '../../modes/types';
-import type { Skill } from '../../progress';
+import { isOpenAfter, type Skill } from '../../progress';
 import type { TreeStep } from '../../robots/types';
 import type { Vec3 } from '../../shared/math';
 import { BUMPER, CONTAINER, CONTAINER_SPOTS, type Team } from '../../spec/field';
@@ -23,11 +23,17 @@ export const SET_BLOCK: TreeStep['press'] = ['place-1', 'grip', 'carry'];
 
 const say = (text: string, keys: readonly string[] = []): GoalLine => ({ text, keys });
 
+/** What this match cannot do any more, a new one can. */
+const newMatch = (why: string): GoalLine =>
+  say(`${why} This step needs a new match:`, [pageKey('pause')]);
+
 export function goalLine(
-  { target }: Skill,
-  status: Pick<SessionStatus, 'phase' | 'robot' | 'scores'>,
+  skill: Skill,
+  status: Pick<SessionStatus, 'phase' | 'robot' | 'scores' | 'rewinds'>,
   level: AssistLevel,
 ): GoalLine {
+  const { target } = skill;
+  if (!isOpenAfter(skill, status.rewinds)) return newMatch('You went back.');
   const { trees = 0, playPenalties = 0 } = status.scores[status.robot.team] ?? {};
   switch (target.kind) {
     case 'block':
@@ -39,9 +45,7 @@ export function goalLine(
           : `Build ${target.trees} trees. You have ${trees}.`,
       );
     case 'clean':
-      return playPenalties < 0
-        ? say('A penalty. This step needs a new match:', [pageKey('pause')])
-        : say('Build a tree and get no penalty.');
+      return playPenalties < 0 ? newMatch('A penalty.') : say('Build a tree and get no penalty.');
     case 'win':
       return say(`Get more points than ${SKILL_NAMES[target.bot]}.`);
     case 'stars':
