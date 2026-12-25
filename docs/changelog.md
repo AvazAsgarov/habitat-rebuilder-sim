@@ -24,7 +24,7 @@ Short drills that train one skill and show it as one number.
 - When a match or a drill finishes a step, the result shows its tree and says which step it was. The first button leads to the next one.
 - The page Results shows the best run of every drill with its number and its stars.
 - The home screen shows matches on the left and drills on the right. Compare is on the page of the robot, and the robot of the bot is in the settings.
-- Breakdowns, a setting that is off at first: a hard crash makes the nearest chain jump off or strips the servo of the hand. Without a chain the robot pulls to one side, without its servo the hand holds nothing. You see it on the robot, and `T` repairs it. The result counts the hard hits. The bot's robot breaks too, and a drill in which something breaks does not count. [What breaks, and when](design/physics-notes.md#what-a-hard-hit-breaks).
+- Breakdowns, a setting that is off at first: a hard crash makes the nearest chain jump off or strips the servo of the hand. With one chain off the robot drives on, and only at full speed it pulls to one side. Without both chains of a side it only turns, and without its servo the hand builds nothing. You see it on the robot. The display says what you can still do, and what a repair with `T` costs. The result counts the hard hits and says what to do before the next match. The bot's robot breaks too, and it decides by the same rule. A drill in which something breaks does not count. [What breaks, and when](design/physics-notes.md#what-a-hard-hit-breaks).
 
 **For contributors**
 
