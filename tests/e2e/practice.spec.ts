@@ -91,6 +91,44 @@ for (const [width, height] of [
   });
 }
 
+/** Pairs of plates that lie on each other. */
+const overlaps = (page: Page) =>
+  page.evaluate(() => {
+    const plates = [...document.querySelectorAll('.match .plate, .match .message, .speed-line')]
+      .map((plate) => ({ name: plate.className, box: plate.getBoundingClientRect() }))
+      .filter(({ box }) => box.width > 0);
+    return plates.flatMap(({ name, box }, i) =>
+      plates
+        .slice(i + 1)
+        .filter(
+          (other) =>
+            Math.min(box.right, other.box.right) - Math.max(box.left, other.box.left) > 1 &&
+            Math.min(box.bottom, other.box.bottom) - Math.max(box.top, other.box.top) > 1,
+        )
+        .map((other) => `${name} and ${other.name}`),
+    );
+  });
+
+for (const [width, height] of [
+  [1280, 720],
+  [800, 600],
+  [640, 360],
+] as const) {
+  test(`at ${width} x ${height} the plate about practice covers nothing, in any camera`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const say = await playFor(page, 'three-trees');
+    await say({ status: { rewinds: 1 }, isSlow: true });
+    await expect(page.locator('.speed-line')).toBeVisible({ timeout: 20_000 });
+    for (const camera of ['Driver', 'Behind', 'Above', 'Claw']) {
+      await expect(display(page).locator('.tools')).toContainText(`Camera: ${camera}`);
+      await expect.poll(() => overlaps(page), camera).toEqual([]);
+      await page.keyboard.press('KeyC');
+    }
+  });
+}
+
 test('a first tree counts, however often the player went back', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   const say = await playFor(page, 'first-tree');
