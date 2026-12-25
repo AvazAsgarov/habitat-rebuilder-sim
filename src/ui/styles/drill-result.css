@@ -97,7 +97,7 @@
     font-size: 1rem;
   }
 
-  .drill-score ~ .next-step {
+  .drill-score ~ .next-step:not(.not-yet) {
     display: flex;
     align-items: baseline;
     gap: 0.6rem;

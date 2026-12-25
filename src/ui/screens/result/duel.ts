@@ -64,7 +64,8 @@ export function duelResult(
     story: [
       finalScores(result, opponent, stopped ? null : outcome.winner),
       hitsNote(result),
-      ...(stopped ? [adviceSection(NO_WINNER)] : why(result, outcome, about)),
+      // Whoever played for a step reads there that the match was too short.
+      ...(stopped ? [about.step ? null : adviceSection(NO_WINNER)] : why(result, outcome, about)),
       savedNote(about.saved),
     ].filter((item) => item !== null),
     advice: stopped ? null : nextStep(data, result, own),

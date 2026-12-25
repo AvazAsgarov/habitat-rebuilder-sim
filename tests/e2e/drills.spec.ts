@@ -161,7 +161,14 @@ test('a robot on a cone reads that a drill can start again, and no price', async
   const say = await play(page);
   const robot: SessionStatus['robot'] = {
     ...{ team: 'blue', speed: 0, current: 0, toolPoint: [-1, 0.2, 0.1], gripClosed: false },
-    ...{ carrying: 0, loose: 0, rescueIn: null, isStuckOnBumper: false, wayOffCone: 'back' },
+    ...{
+      carrying: 0,
+      cones: 0,
+      loose: 0,
+      rescueIn: null,
+      isStuckOnBumper: false,
+      wayOffCone: 'back',
+    },
   };
   const line = display(page).locator('.message');
   await say({ status: { robot } });

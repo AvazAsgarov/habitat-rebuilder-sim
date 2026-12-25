@@ -19,6 +19,7 @@ import { goalLine, type GoalLine } from '../logic/goal';
 import { keyFor, pageKey } from '../logic/key-names';
 import { isOver } from '../logic/phase';
 import { spokenWords } from '../logic/spoken';
+import { createSteadyLine } from '../logic/steady';
 import { carriedLook, coneHint, isFinalStretch, looseLook } from '../logic/warnings';
 import { createCountdown } from '../parts/countdown';
 import { el, liveText, onChange } from '../parts/dom';
@@ -138,11 +139,12 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   const say = onChange((line: string) => line && announce(line));
   const spokenLine = ({ text, keys }: GoalLine): string => [text, keys.join(', ')].join(' ').trim();
 
+  let steady = createSteadyLine();
   /** What to do now, in a drill or for a step of the path. */
   function moveOf(status: SessionStatus): GoalLine {
     if (status.drill) return drillLine(status.drill);
     if (!step) return NOTHING;
-    if (reachedAt === null) return goalLine(step, status, level);
+    if (reachedAt === null) return steady(goalLine(step, status, level), performance.now());
     return status.elapsed - reachedAt < WHAT_NOW_SECONDS ? WHAT_NOW : NOTHING;
   }
   const countdown = createCountdown();
@@ -197,6 +199,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       level = settings.level;
       pace = paceOf(settings);
       reachedAt = null;
+      steady = createSteadyLine();
       team = 'blue';
       botName = `${SKILL_NAMES[settings.botSkill]} bot`;
       setNames();
@@ -244,7 +247,9 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       if (drill) announce(spokenLine(drillLine(drill)));
       const driving = { level, pace, remaining };
       const text = messageOf(status, driving);
-      const move = text ? { text, keys: [] } : moveOf(status);
+      // Also behind a warning, so that no old line comes back after it.
+      const goal = moveOf(status);
+      const move = text ? { text, keys: [] } : goal;
       const pull = pullNow(status.damage?.[robot.team], driving);
       setMessage(move.text ? move : { text: pull, keys: [] });
       if (!text && !drill && reachedAt === null) say(spokenLine(move));

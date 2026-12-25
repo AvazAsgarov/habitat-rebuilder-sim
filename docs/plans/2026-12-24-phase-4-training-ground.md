@@ -62,7 +62,7 @@ Twelve steps, four in a row on the map. Each row has its own theme: what every r
 | Get over the bumper | Ramp run | 1 star | Every piece has to come across |
 | Place without a touch | Precision | 1 star | Before the first tree, because a touch costs 20 points |
 | Finish a tree | Solo match | The same with 1 tree | The first three steps in one |
-| Play without a penalty | Solo match | A whole match with a tree and no penalty | One of the worst penalties costs more than two trees |
+| Play without a penalty | Solo match | A whole match with a tree and no penalty, also none for what lies loose at the end | One of the worst penalties costs more than two trees |
 | Collect before a rival | Nursery rush, against Rookie | 1 star, that is any win | The first meeting is short |
 | Beat Rookie | Full match | More points in a whole match | The same bot for three minutes |
 | Two stars in every drill | The drill where one is missing | 2 stars | The next bot makes few mistakes |
@@ -106,6 +106,7 @@ Fixed before the work is split, in `src/modes/drill.ts`, `src/modes/types.ts`, `
 - [x] A run that cuts the course, drops a piece or needs a rescue does not count as a best run.
 - [ ] The ghost follows exactly the run that was recorded, and a stored ghost survives a reload. The first half is tested in `src/replay/track.test.ts`, and that the picture shows it at the right moment in `src/render/view.test.ts`.
 - [x] The path moves on only when a target is reached, and shows the right next step for old and new players.
+- [x] For each of the twelve steps, a match that ends without it says what was missing, exactly when it does not count.
 - [x] Stars: the learner autopilot gets at least one, the expert three, for every robot, or the reason is written down.
 - [x] A full browser storage or a broken entry never stops the game.
 
@@ -116,5 +117,7 @@ Fixed before the work is split, in `src/modes/drill.ts`, `src/modes/types.ts`, `
 | Restarting quickly many times | The drill starts again and nothing is left over. After a run that counts, the key waits until the stars are counted |
 | Changing the robot | Best value, ghost and targets belong to that robot |
 | Dropping the last piece of a drill | The drill says so and offers a restart instead of waiting forever |
+| Taking a cone for the first block | The display says at once that a block comes first, and how to put the cone back |
+| Ending the match as soon as the tree stands | The step "Play without a penalty" says to play until 0:00, and the result says how much was missing |
 | A new version changes the physics | Old best runs say which version they come from |
 | A new version changes only the menus | All best runs and ghosts stay |
