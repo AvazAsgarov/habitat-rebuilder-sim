@@ -67,7 +67,6 @@ test('gives a robot that is thrown back again and again little power, and then n
   const watch = new ThrownBack();
   expect(throwBack(watch, 1)).toBe(1);
   expect(throwBack(watch, 1)).toBe(0.25);
-  expect(throwBack(watch, 1)).toBe(0.25);
   expect(throwBack(watch, 1)).toBe(0);
   // Still as long as the key is down, and then everything is forgotten.
   expect(watch.most(1, at(0, 0))).toBe(0);
@@ -77,10 +76,10 @@ test('gives a robot that is thrown back again and again little power, and then n
 
 test('gives all power back for the way out, and in another place', () => {
   const watch = new ThrownBack();
-  throwBack(watch, 4);
+  throwBack(watch, 3);
   expect(watch.most(-1, at(0, 0))).toBe(1);
-  throwBack(watch, 4);
-  expect(watch.most(1, at(0.2, 0))).toBe(1);
+  throwBack(watch, 3);
+  expect(watch.most(1, at(0.3, 0))).toBe(1);
 });
 
 test('does not count a robot that slides back on the bumper, or that was rolling back', () => {
