@@ -19,7 +19,7 @@ export const DUEL: Game = {
  */
 export const MATCH: Game = {
   robot: 'roller-tube',
-  seed: 3,
+  seed: 6,
   trees: 6,
   seek: 'late win',
   foe: { robot: 'tree-lifter', skill: 'regular' },

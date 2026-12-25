@@ -19,6 +19,7 @@ import { createGameUi } from '../../../src/ui';
 import type { UiActions } from '../../../src/ui/types';
 import { LastTree } from '../../../src/app/last-tree';
 import { version } from '../../../package.json';
+import { CUT_OFF, watcher } from '../inside';
 import type { Shot } from './camera';
 import { NOWHERE, planned, Rehearsal, seenIn, type Planned, type Seen } from './cues';
 import { FilmKeys } from './keys';
@@ -142,6 +143,9 @@ const sheet = document.head.appendChild(document.createElement('style'));
 const lastTree = new LastTree();
 
 let take: Take;
+let takeName = '';
+/** Looks for words and keys that the picture cuts off. */
+let cutOff = watcher();
 let play: Play;
 let last: SessionUpdate;
 /** The match is over and its result is on the screen. */
@@ -276,7 +280,7 @@ const film = {
     const scene = SCENES[name];
     if (!scene) throw new Error(`No scene ${name}. There are: ${Object.keys(SCENES).join(', ')}`);
     take = { ...scene, ...(exposures && { exposures }) };
-    shot = 0;
+    [shot, takeName, cutOff] = [0, name, watcher()];
     sheet.textContent = take.css ?? '';
     root.style.visibility = take.display ? '' : 'hidden';
     filmKeys.element.hidden = !take.keys;
@@ -378,6 +382,11 @@ const film = {
     wanted += pace * RATE;
     clock.pass(1000 / FPS);
     filmKeys.light(clock.now);
+    // Ten times a second is often enough, and does not slow the work down.
+    if (isDrawn && (take.display || take.keys) && shot % 6 === 0) {
+      const fault = cutOff(t);
+      if (fault) throw new Error(`${CUT_OFF}: ${takeName} at ${t.toFixed(1)} s, ${fault}`);
+    }
     shot += 1;
   },
 
