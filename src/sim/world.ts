@@ -5,6 +5,7 @@ import { convexHull } from './geometry';
 import { heldPieces } from './held';
 import type { SimBody } from './jolt/body';
 import { ContactWatcher, type SavedContacts } from './jolt/contacts';
+import { Dents, type Dent } from './jolt/dents';
 import { Engine, loadJolt, type JoltModule } from './jolt/engine';
 import { addField } from './jolt/field';
 import { addPiece, pieceOutline } from './jolt/pieces';
@@ -46,6 +47,7 @@ export class PhysicsWorld implements World {
   private readonly pieces: readonly SimBody[];
   private readonly robots: readonly RobotUnit[];
   private readonly contacts: ContactWatcher;
+  private readonly dents: Dents;
   private readonly snapshots = new Set<Snapshot>();
 
   static async create(setup: WorldSetup, options: WorldOptions = {}): Promise<PhysicsWorld> {
@@ -64,7 +66,8 @@ export class PhysicsWorld implements World {
     this.robots = setup.robots.map(
       (start) => new RobotUnit(this.engine, start, rate, setup.breakdowns ?? false),
     );
-    this.contacts = new ContactWatcher(this.engine);
+    this.dents = new Dents(new Map(this.pieces.map((body, id) => [body, setup.pieces[id]!.kind])));
+    this.contacts = new ContactWatcher(this.engine, this.dents);
     this.engine.system.OptimizeBroadPhase();
   }
 
@@ -83,6 +86,7 @@ export class PhysicsWorld implements World {
     this.contacts.begin(this.dt);
     for (const robot of this.robots) robot.beforeStep();
     this.engine.step(this.dt);
+    this.contacts.end();
     for (const robot of this.robots) robot.afterStep(this.dt);
     for (const { body } of this.robots) body.centreTreads();
     this.tick += 1;
@@ -135,6 +139,7 @@ export class PhysicsWorld implements World {
       returned: this.returned,
       engine: new EngineSnapshot(this.engine),
       contacts: this.contacts.save(),
+      dents: this.dents.save(),
       robots: this.robots.map((robot) => robot.save()),
       release: () => {
         if (this.snapshots.delete(snapshot)) snapshot.engine.release();
@@ -151,6 +156,7 @@ export class PhysicsWorld implements World {
     this.tick = snapshot.tick;
     this.returned = snapshot.returned;
     this.contacts.load(snapshot.contacts);
+    this.dents.load(snapshot.dents);
     this.robots.forEach((robot, i) => robot.load(snapshot.robots[i]!));
   }
 
@@ -246,6 +252,7 @@ interface Snapshot extends SavedWorld {
   readonly returned: number;
   readonly engine: EngineSnapshot;
   readonly contacts: SavedContacts;
+  readonly dents: ReadonlyMap<SimBody, Dent>;
   readonly robots: readonly UnitState[];
 }
 

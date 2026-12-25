@@ -5,12 +5,27 @@ import { el } from '../../../src/ui/parts/dom';
 import { keycap } from '../../../src/ui/parts/keycaps';
 import './keys.css';
 
-const GROUPS: readonly (readonly Action[])[] = [
-  ['forward', 'left', 'back', 'right'],
-  ['slow'],
-  ['grip'],
-  ['pose:pickup-block', 'pose:pickup-cone', 'pose:carry'],
-  ['pose:place-1', 'pose:place-2', 'pose:place-cone'],
+/** What a group does, and under each key what it stands for: nobody can guess that from a number. */
+const GROUPS: readonly (readonly [does: string, keys: readonly (readonly [Action, string])[]])[] = [
+  ['', (['forward', 'left', 'back', 'right'] as const).map((action) => [action, ''] as const)],
+  ['slowly', [['slow', '']]],
+  ['grip, let go', [['grip', '']]],
+  [
+    'pick up',
+    [
+      ['pose:pickup-block', 'block'],
+      ['pose:pickup-cone', 'cone'],
+      ['pose:carry', 'carry'],
+    ],
+  ],
+  [
+    'put down',
+    [
+      ['pose:place-1', 'block 1'],
+      ['pose:place-2', 'block 2'],
+      ['pose:place-cone', 'cone'],
+    ],
+  ],
 ];
 /** Even a short press stays lit this long, in milliseconds. */
 const LIT = 320;
@@ -26,13 +41,19 @@ export class FilmKeys {
   private readonly until = new Map<Action, number>();
 
   constructor() {
-    const groups = GROUPS.map((actions, i) => {
-      const caps = actions.map((action) => {
+    const groups = GROUPS.map(([does, keys], i) => {
+      const caps = keys.map(([action, text]) => {
         const cap = keycap(keyFor(action));
         this.caps.set(action, cap);
-        return cap;
+        return text ? el('span', { class: 'named' }, cap, el('small', {}, text)) : cap;
       });
-      return el('span', { class: i === 0 ? 'cluster' : 'row' }, ...caps);
+      if (i === 0) return el('span', { class: 'cluster' }, ...caps);
+      return el(
+        'span',
+        { class: 'group' },
+        el('small', {}, does),
+        el('span', { class: 'row' }, ...caps),
+      );
     });
     this.element = el('div', { class: 'film-keys', hidden: true }, ...groups);
   }

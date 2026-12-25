@@ -1,0 +1,52 @@
+/** The matches that the films show. */
+import type { Game } from './play';
+
+/** One robot from the start line for the loop in which all three build at the same time. */
+export const TUBE: Game = { robot: 'roller-tube', seed: 2, seek: { trees: 2, within: 43 } };
+export const LIFTER: Game = { robot: 'tree-lifter', seed: 1, seek: { trees: 2, within: 43 } };
+export const CLASS_BOT: Game = { robot: 'class-bot-plus', seed: 1, seek: { trees: 1, within: 43 } };
+
+export const DUEL: Game = {
+  robot: 'tree-lifter',
+  seed: 2,
+  seek: 'first trees together',
+  foe: { robot: 'roller-tube', skill: 'champion' },
+};
+
+/**
+ * The match of the trailer, from the start to the result. The player takes time between the trees,
+ * and the last one decides.
+ */
+export const MATCH: Game = {
+  robot: 'roller-tube',
+  seed: 3,
+  trees: 6,
+  seek: 'late win',
+  foe: { robot: 'tree-lifter', skill: 'regular' },
+};
+
+/**
+ * A first tree at the speed that the simulator suggests to beginners. With the menu before it and a
+ * look at the tree the film has to stay under 75 seconds.
+ */
+export const LESSON: Game = {
+  robot: 'class-bot-plus',
+  seed: 4,
+  pace: 'calm',
+  skill: 'teacher',
+  mode: 'free-practice',
+  seek: { trees: 1, within: 67, twoColours: true },
+};
+
+/** Somebody waits for eight seconds, hurries, and does not look where the bot picks up its blocks. */
+export const CRASH: Game = {
+  robot: 'roller-tube',
+  seed: 3,
+  seek: 'a hit',
+  foe: { robot: 'tree-lifter', skill: 'champion' },
+  keys: [
+    [8.2, 8.72, 'forward'],
+    [8.72, 9.38, 'right'],
+    [9.38, 11.42, 'forward'],
+  ],
+};

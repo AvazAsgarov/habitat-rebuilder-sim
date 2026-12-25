@@ -1,0 +1,79 @@
+import { expect, test } from 'vitest';
+import { ROBOTS } from '../robots';
+import type { RobotDefinition } from '../robots/types';
+import { fromAxisAngle, fromHeading, multiply, tiltAngle } from '../shared/math';
+import { createWorld } from '../sim';
+import type { RobotState } from '../sim/types';
+import type { StartPose } from '../spec/field';
+import { degrees } from '../spec/units';
+import { AntiTip } from './anti-tip';
+import { ArmDriver } from './index';
+import type { Action, Pace } from './types';
+
+/** Drives into the side wall for three seconds. Returns the most tilt, in degrees. */
+async function tiltAtWall(robot: RobotDefinition, pace: Pace, pose: Action, start: StartPose) {
+  const world = await createWorld({
+    pieces: [],
+    robots: [{ team: 'blue', robotId: robot.id, pose: start }],
+  });
+  const driver = new ArmDriver(robot, 'medium', pace);
+  let most = 0;
+  const run = (seconds: number, held: Action[], pressed: Action[] = []) => {
+    for (let i = 0; i < seconds * world.rate; i++) {
+      const input = { held: new Set(held), pressed: new Set(i === 0 ? pressed : []) };
+      const state = world.observe().robots[0]!;
+      world.step({ blue: driver.update(input, state, 1 / world.rate) });
+      most = Math.max(most, tiltAngle(state.rotation));
+    }
+  };
+  run(2, [], [pose]);
+  run(3, ['forward']);
+  world.dispose();
+  return most / degrees(1);
+}
+
+const cases = ROBOTS.flatMap((robot) =>
+  (['normal', 'full'] as const).flatMap((pace) =>
+    (['pose:carry', 'pose:place-cone'] as const).map((pose) => ({
+      name: robot.name,
+      robot,
+      pace,
+      pose,
+    })),
+  ),
+);
+
+test.each(cases)('$name does not fall over at a wall, $pace, $pose', async (options) => {
+  const { robot, pace, pose } = options;
+  const atTheWall = { x: -1, z: 1.2, heading: degrees(-90) };
+  const withRunUp = { x: -1, z: 0.7, heading: degrees(-83) };
+  for (const start of [atTheWall, withRunUp]) {
+    expect(await tiltAtWall(robot, pace, pose, start)).toBeLessThan(35);
+  }
+});
+
+const tilted = (nose: number, heading = 0.7) => ({
+  rotation: multiply(fromHeading(heading), fromAxisAngle([0, 0, 1], degrees(nose))),
+});
+
+test('drives back under a robot that rears up, until it is down again', () => {
+  const antiTip = new AntiTip();
+  const power = (nose: number) => antiTip.power(tilted(nose) as RobotState);
+  // As much as on the bumper.
+  expect(power(20)).toBeNull();
+  expect(power(26)).toBe(-1);
+  expect(power(15)).toBe(-1);
+  expect(power(5)).toBeNull();
+  expect(power(20)).toBeNull();
+  // The same with its back in the air.
+  expect(power(-26)).toBe(1);
+  expect(power(-15)).toBe(1);
+  antiTip.forget();
+  expect(power(-20)).toBeNull();
+});
+
+test('leaves the wheels to the player once the robot has fallen', () => {
+  const antiTip = new AntiTip();
+  expect(antiTip.power(tilted(60) as RobotState)).toBe(-1);
+  expect(antiTip.power(tilted(80) as RobotState)).toBeNull();
+});
