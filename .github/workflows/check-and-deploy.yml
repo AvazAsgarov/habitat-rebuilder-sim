@@ -58,7 +58,7 @@ jobs:
       - run: npm test -- --shard=${{ matrix.part }}/2
 
   browser:
-    name: Play in a browser (${{ matrix.part }} of 6)
+    name: Browser group ${{ matrix.part }} of 6
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -80,6 +80,22 @@ jobs:
         with:
           name: playwright-report-${{ matrix.part }}
           path: playwright-report
+
+  # The protection of main asks for these two names. Each is green only when every group above is, so
+  # the number of groups can change. It has to run always: a skipped job would count as passed.
+  played:
+    name: Play in a browser (${{ matrix.part }} of 2)
+    if: always()
+    needs: browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        part: [1, 2]
+    steps:
+      - run: test "$GROUPS_ARE" = success
+        env:
+          GROUPS_ARE: ${{ needs.browser.result }}
 
   deploy:
     name: Publish the site
