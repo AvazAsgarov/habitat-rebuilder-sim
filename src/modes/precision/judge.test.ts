@@ -210,25 +210,109 @@ describe('at the end of the clock', () => {
   });
 });
 
-describe('the rulers under a load', () => {
-  /** A piece in the hand, high over a spot in the container, `short` metres behind its last place. */
-  const carried = (
-    shown: Scene,
-    id: number,
-    { aside = 0, before = 0, robotId = OPTIONS.robotId, short = 0 } = {},
-  ): Scene => {
-    const [reach] = toolPointIn(getRobot(robotId), 'place-1');
-    const [x, z] = [X + BEST + aside, Z + before];
-    return shown
-      .robot('blue', ...toPlan(x, z + reach))
-      .put(id, shown.piece(id).kind, [x, 0.25, z + short])
-      .grip('blue', id, 0);
-  };
-  const toPlan = (x: number, z: number): [number, number] => [
-    (x + FIELD_SIZE / 2) / inches(1),
-    (z + FIELD_SIZE / 2) / inches(1),
-  ];
+/** A piece in the hand, high over a spot in the container, `short` metres behind its last place. */
+const carried = (
+  shown: Scene,
+  id: number,
+  { aside = 0, before = 0, robotId = OPTIONS.robotId, short = 0, height = 0.25 } = {},
+): Scene => {
+  const [reach] = toolPointIn(getRobot(robotId), 'place-1');
+  const [x, z] = [X + BEST + aside, Z + before];
+  return shown
+    .robot('blue', ...toPlan(x, z + reach))
+    .put(id, shown.piece(id).kind, [x, height, z + short])
+    .grip('blue', id, 0);
+};
+const toPlan = (x: number, z: number): [number, number] => [
+  (x + FIELD_SIZE / 2) / inches(1),
+  (z + FIELD_SIZE / 2) / inches(1),
+];
 
+/** Everything over the floor of the container, `up` metres above the place where it will stand. */
+const above = (up: number): { height: number } => ({
+  height: CONTAINER.floor + BLOCK.height / 2 + up,
+});
+
+describe('the way down', () => {
+  const said = (judge: PrecisionJudge) => [judge.status.task, judge.status.keys];
+  const opened = (shown: Scene, id: number) =>
+    shown
+      .robot('blue', 26, 60, { toolPoint: shown.piece(id).position })
+      .touch('robot:blue:mechanism', `piece:${id}`);
+
+  test('first the key that takes the hand down, then the key that opens it', () => {
+    const [DOWN, OPEN] = ['The same room on all sides? Go down:', 'Let go:'];
+    const hold = (up: number) => judged([carried(start(), 3, above(up)), 0.1]);
+    expect(said(hold(0.2))).toEqual([DOWN, ['pose:place-1']]);
+    expect(said(hold(0.015))).toEqual([DOWN, ['pose:place-1']]);
+    expect(said(hold(0.005))).toEqual([OPEN, ['grip']]);
+  });
+
+  test('the second block and the cone have a ready position of their own', () => {
+    const second = judged([withBlock(), 1], [carried(withBlock(), 4), 0.1]);
+    expect(second.status.keys).toEqual(['pose:place-2']);
+    const blocks = withBlock().block(4).on(3);
+    const cone = judged([blocks, 1], [carried(blocks, 5), 0.1]);
+    expect(cone.status.keys).toEqual(['pose:place-cone']);
+  });
+
+  test('a hand that holds its load a little higher is down, too', () => {
+    const shown = carried(start(), 3, above(0.024));
+    const [, down] = toolPointIn(getRobot(OPTIONS.robotId), 'place-1');
+    shown.grip('blue', 3, down - shown.piece(3).position[1]);
+    expect(said(judged([shown, 0.1]))).toEqual(['Let go:', ['grip']]);
+  });
+
+  test('the hard level has no ready positions, only the keys for the arm', () => {
+    const judge = new PrecisionJudge({ ...OPTIONS, level: 'hard' }, 20);
+    judge.update(start().state(0));
+    judge.update(carried(start(), 3).state(1));
+    expect(judge.status.keys).toEqual(['arm-down']);
+    judge.update(opened(withBlock(), 3).state(1.1));
+    expect(judge.status.keys).toEqual(['arm-up']);
+  });
+
+  test('the open hand has to leave before the next piece, also when the block rests', () => {
+    const waiting = opened(withBlock(), 3);
+    const { status } = judged([waiting, 0.1]);
+    expect([status.task, status.keys]).toEqual(['Take the hand away:', ['pose:carry']]);
+    const inside = judged([withBlock(), 1], [waiting, 0.1]);
+    expect(inside.status).toMatchObject({ done: 1, task: 'Take the hand away:' });
+    const gone = judged([withBlock(), 1]).status;
+    expect([gone.task, gone.keys]).toEqual(['Set the next piece on top.', undefined]);
+  });
+});
+
+describe('a piece that was let go from high up', () => {
+  const dropped = (up: number, then: Scene) =>
+    judged([carried(start(), 3, above(up)), 0.1], [then, 1]).outcome?.because;
+
+  test('the hint names the height, not the side with the least room', () => {
+    expect(dropped(0.19, finished(0.004))).toBe('You let go 19 cm up. Go all the way down first.');
+    expect(dropped(0.025, finished(0.004))).toMatch(/^Least room: to the right wall/);
+  });
+
+  test('a touch and a fall say it, too', () => {
+    const touching = withBlock(0.0335).touch('piece:3', 'container:blue:1:wall');
+    expect(dropped(0.19, touching)).toMatch(
+      /^You let go 19 cm up\. A block touches the right wall/,
+    );
+    expect(dropped(0.02, touching)).toMatch(/^A block touches the right wall/);
+    const fallen = withBlock().tilt(3, 90);
+    expect(dropped(0.1, fallen)).toBe('You let go 10 cm up. The block fell over in the container.');
+  });
+
+  test('only the last time counts, and only over the container', () => {
+    const high = [carried(start(), 3, above(0.19)), 0.1] as const;
+    const low = [carried(start(), 3, above(0.002)), 0.1] as const;
+    const away = [start().block(3).inClaw('blue', 40, 60), 0.1] as const;
+    const end = [finished(0.004), 1] as const;
+    expect(judged(high, low, end).outcome?.because).toMatch(/^Least room/);
+    expect(judged(high, away, end).outcome?.because).toMatch(/^Least room/);
+  });
+});
+
+describe('the rulers under a load', () => {
   test('show the room on all four sides at the height where the block will stand', () => {
     const { status } = judged([carried(start(), 3, { aside: 0.005, before: -0.003 }), 0.1]);
     expect(status.task).toMatch(/same room on all sides/);

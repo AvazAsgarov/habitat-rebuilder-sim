@@ -37,6 +37,8 @@ export interface RobotOptions {
   readonly drive?: Partial<DriveOrder>;
   readonly rescueIn?: number | null;
   readonly gripClosed?: boolean;
+  /** The middle of the hand, in world metres. Missing: before the robot. */
+  readonly toolPoint?: Vec3;
   readonly damage?: Damage;
 }
 
@@ -91,7 +93,7 @@ export class Scene {
       joints: {},
       gripClosed,
       footprint: [corner(1, 1), corner(1, -1), corner(-1, -1), corner(-1, 1)],
-      toolPoint: add([x, 0.2, z], rotate(rotation, [0.32, 0, 0])),
+      toolPoint: options.toolPoint ?? add([x, 0.2, z], rotate(rotation, [0.32, 0, 0])),
       landing: add([x, 0, z], rotate(rotation, [0.32, 0, 0])),
       current: 0,
       rescueIn,

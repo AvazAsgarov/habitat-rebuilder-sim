@@ -1,5 +1,5 @@
 /** A drill trains one skill: it has one number that can get better, and one to three stars. */
-import type { Pace } from '../control/types';
+import type { Action, Pace } from '../control/types';
 import type { Better, Stars } from '../progress/types';
 import type { RuleEvent } from '../rules/types';
 import type { Vec2, Vec3 } from '../shared/math';
@@ -64,10 +64,15 @@ export interface DrillJudge {
   finish(state: WorldState): DrillOutcome;
 }
 
-/** What the display and the picture show while the drill runs. */
-export interface DrillStatus {
+export interface Instruction {
   /** What to do now, in one short sentence. */
   readonly task: string;
+  /** What to press for it, one after the other. Then the sentence ends with a colon. */
+  readonly keys?: readonly Action[];
+}
+
+/** What the display and the picture show while the drill runs. */
+export interface DrillStatus extends Instruction {
   /** Steps done, out of how many. */
   readonly done: number;
   readonly of: number;
