@@ -18,6 +18,8 @@ export interface Loop {
   readonly most: number;
   /** Where it begins and how long it is, in seconds, or from which shot to which. */
   readonly loop?: readonly [number, number] | { readonly from: string; readonly to: string };
+  /** Seconds in which its end turns into its beginning, so that nobody sees it jump. */
+  readonly dissolve?: number;
   /**
    * The second that people see who asked their computer for less motion. A negative one counts from
    * the end, and with a shot it counts from the beginning of that shot.
@@ -45,7 +47,7 @@ export const LOOPS: Readonly<Record<string, Loop>> = {
   gears: { width: 800, quality: 40, most: 4.2, loop: [0.7, 5], still: 3.6 },
   'ramp-run': { width: 960, quality: 55, most: 2.4, still: 4.2 },
   precision: { width: 960, quality: 45, most: 2.4, still: 1.35 },
-  replay: { width: 960, quality: 45, most: 4.5, still: 3.4 },
+  replay: { width: 960, quality: 55, most: 4, dissolve: 0.4, still: 4 },
 };
 
 /** The page that HyperFrames turns into a film. */

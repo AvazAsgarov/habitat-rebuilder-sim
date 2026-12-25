@@ -6,7 +6,6 @@
 import { clock, layout } from './clock';
 import type { Group, Mesh, PerspectiveCamera } from 'three';
 import type { Mark } from '../../../src/modes/drill';
-import { SPOT_KEYS } from '../../../src/control';
 import type { MatchResult, SessionUpdate } from '../../../src/modes/types';
 import type { BestRun } from '../../../src/progress/best-runs';
 import type { Settings } from '../../../src/progress/types';
@@ -366,7 +365,7 @@ const film = {
     }
     wanted = done;
     if (display) await layout();
-    if (take.replay) await this.openReplay(take.replay.rule);
+    if (take.replay) await this.openReplay(take.replay);
   },
 
   /** The replay as the simulator opens it. Only the worker is missing: the answers come at once. */
@@ -415,7 +414,6 @@ const film = {
       letGo();
       view.showIdle((shown = robotNow()));
     }
-    if (room) this.walkRound(t);
     if (isKept && isDrawn) lens.open();
     for (let i = 0; i < exposures; i++) {
       const share = exposures === 1 ? 0 : (i / (exposures - 1)) * shutter;
@@ -443,12 +441,6 @@ const film = {
       if (fault) throw new Error(`${CUT_OFF}: ${takeName} at ${t.toFixed(1)} s, ${fault}`);
     }
     shot += 1;
-  },
-
-  walkRound(t: number): void {
-    const [from, to] = take.replay!.walk;
-    if (t >= from && t < to) room!.press(SPOT_KEYS.right, false);
-    else room!.release(SPOT_KEYS.right);
   },
 
   playTo(due: number): void {

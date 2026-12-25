@@ -31,10 +31,9 @@ export interface Take {
     | readonly (readonly [from: number, mode: CameraMode])[];
   /**
    * Opens the replay at the first picture and shows the scene in which this rule counted. It runs
-   * for two seconds, stops where the referee decided, and stays there. The camera is its own. From
-   * one second to the other somebody holds the key that walks round the spot to the right.
+   * for two seconds, stops where the referee decided, and stays there. The camera is its own.
    */
-  readonly replay?: { readonly rule: RuleId; readonly walk: readonly [from: number, to: number] };
+  readonly replay?: RuleId;
   /** Shows the menu, the display of the match and the result, as the player sees them. */
   readonly display?: boolean;
   /** Shows which keys are pressed. */

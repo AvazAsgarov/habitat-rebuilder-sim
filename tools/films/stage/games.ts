@@ -63,16 +63,16 @@ export const CRASH: Game = {
 };
 
 /**
- * Somebody collects blocks first, one in front of each container, and wants to build later. The
- * fourth one costs 300 points.
+ * Arranged for the film: somebody collects blocks first and wants to build later. The fourth one lies
+ * between the others and costs 300 points. In this order the robot hides none of them.
  */
 export const STRAYS: Game = {
   robot: 'class-bot-plus',
   seed: 1,
   collects: [
-    [-1.38, -1.34],
-    [-1.13, -1.26],
-    [-0.92, -1.36],
-    [-0.67, -1.28],
+    [-1.4, -1.3],
+    [-1.16, -1.36],
+    [-0.55, -1.4],
+    [-0.9, -1.24],
   ],
 };

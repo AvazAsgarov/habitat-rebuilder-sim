@@ -313,8 +313,9 @@ export const SCENES: Readonly<Record<string, Take>> = {
     game: STRAYS,
     // The scene ends two seconds after the decision, so the match has to be that far.
     from: { rule: 'P-FIELD', plus: 2.5 },
-    seconds: 6,
-    replay: { rule: 'P-FIELD', walk: [4, 4.6] },
+    seconds: 5.8,
+    exposures: 12,
+    replay: 'P-FIELD',
     display: true,
     css: ONLY_RULING,
     camera: [],
