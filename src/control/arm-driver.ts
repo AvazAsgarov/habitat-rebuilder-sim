@@ -2,10 +2,11 @@ import type { HandControl, PoseName, RobotDefinition } from '../robots/types';
 import { clamp, dot, rotate } from '../shared/math';
 import type { RobotCommand, RobotState } from '../sim/types';
 import { degrees } from '../spec/units';
+import { AntiTip } from './anti-tip';
 import { isOnBumper } from './bumper-hint';
 import { PACINGS, Ramp, RAMP_SECONDS, steady, type Pacing } from './pace';
 import { SpeedKeeper, type Push } from './speed-keeper';
-import { squareUp } from './square-up';
+import { squareUp, Squaring, type SquareUp } from './square-up';
 import { steeringHelp } from './steering-help';
 import { Swing } from './swing';
 import type { Action, AssistLevel, Driver, Pace, PlayerInput } from './types';
@@ -57,6 +58,8 @@ export class ArmDriver implements Driver {
   private readonly driveKeeper: SpeedKeeper;
   private readonly turnKeeper: SpeedKeeper;
   private readonly swing = new Swing();
+  private readonly squaring = new Squaring();
+  private readonly antiTip = new AntiTip();
   private forward!: Ramp;
   private turn!: Ramp;
   private readonly armSpeed = new Ramp();
@@ -99,6 +102,7 @@ export class ArmDriver implements Driver {
     this.driveKeeper.forget();
     this.turnKeeper.forget();
     this.swing.forget();
+    this.squaring.forget();
     this.endsTurn = false;
   }
 
@@ -106,29 +110,45 @@ export class ArmDriver implements Driver {
     if (pressed.has('grip')) this.grip = !this.grip;
     // In the hands of the team the wheels turn in the air. Afterwards the robot starts from nothing.
     const isLifted = robot.rescueIn !== null;
-    if (isLifted) this.stop();
-    const forward = isLifted ? 0 : this.drive(held, robot, dt);
+    if (isLifted) this.antiTip.forget();
+    // Safety comes before the keys.
+    const order = isLifted ? 0 : this.antiTip.power(robot);
+    if (order !== null) this.stop();
+    const drives = direction(held, 'forward', 'back') !== 0;
+    if (!drives) this.squaring.forget();
+    const square = drives && this.pacing.squaresUp ? this.squaring.update(robot, dt) : null;
+    const forward = order ?? this.drive(held, robot, square, dt);
     return {
       forward,
-      turn: isLifted ? 0 : this.steer(held, forward, robot, dt),
+      turn: order !== null ? 0 : this.steer(held, forward, robot, square, dt),
       pose: this.readyPosition(pressed),
       jog: this.jog(held, dt),
       grip: this.grip,
     };
   }
 
-  private drive(held: ReadonlySet<Action>, robot: RobotState, dt: number): number {
+  private drive(
+    held: ReadonlySet<Action>,
+    robot: RobotState,
+    square: SquareUp | null,
+    dt: number,
+  ): number {
     const slow = held.has('slow');
     const most = slow ? SLOW_DRIVE : this.pacing.drive;
     // Driving would press its nose against the side wall, and then it cannot turn.
-    const waits = this.pacing.squaresUp && squareUp(robot)?.waits;
-    const wanted = waits ? 0 : direction(held, 'forward', 'back') * most;
+    const wanted = square?.waits ? 0 : direction(held, 'forward', 'back') * most;
     const power = this.forward.towards(wanted, dt, most, slow ? slowStart : undefined);
     const speed = dot(robot.velocity, rotate(robot.rotation, [1, 0, 0]));
     return this.driveKeeper.power(power, wanted !== 0, speed, pushAt(robot), dt);
   }
 
-  private steer(held: ReadonlySet<Action>, forward: number, robot: RobotState, dt: number): number {
+  private steer(
+    held: ReadonlySet<Action>,
+    forward: number,
+    robot: RobotState,
+    square: SquareUp | null,
+    dt: number,
+  ): number {
     const slow = held.has('slow');
     const { turn, brakesTurns, squaresUp } = this.pacing;
     const wanted = direction(held, 'left', 'right') * (slow ? SLOW_TURN : turn);
@@ -150,10 +170,8 @@ export class ArmDriver implements Driver {
     const rest = this.turn.towards(this.help(held, robot), dt);
     this.endsTurn &&= Math.abs(robot.yawRate) > TURN_OVER;
     if (this.endsTurn) return clamp(-TURN_BRAKE * robot.yawRate, -turn, turn);
-    const drives = direction(held, 'forward', 'back') !== 0;
     const steers = held.has('left') || held.has('right');
-    const square = squaresUp && drives && !steers ? squareUp(robot) : null;
-    return square?.turn ?? rest;
+    return (steers ? null : square?.turn) ?? rest;
   }
 
   private help(held: ReadonlySet<Action>, { rotation }: RobotState): number {

@@ -34,7 +34,8 @@ export interface SavedContacts {
   readonly touching: ReadonlySet<number>;
   readonly near: ReadonlySet<number>;
   readonly pressed: ReadonlySet<number>;
-  readonly pinned: ReadonlySet<number>;
+  readonly steepest: ReadonlyMap<number, number>;
+  readonly under: ReadonlyMap<number, number>;
 }
 
 export class ContactWatcher {
@@ -45,9 +46,20 @@ export class ContactWatcher {
   /** Pieces that an arm or a claw pressed down in this step and in the one before, by their index. */
   private pressed = new Set<number>();
   private pressedBefore: ReadonlySet<number> = new Set();
-  /** Pieces that something fixed held from the side, such as a wall, in this step and the one before. */
-  private pinned = new Set<number>();
-  private pinnedBefore: ReadonlySet<number> = new Set();
+  /**
+   * How steeply robots push each piece in this step, by its index: 0 level, 1 from above or below. The
+   * steepest push counts, and for the step after also that on every other piece it touches.
+   */
+  private steepest = new Map<number, number>();
+  private steepestBefore: ReadonlyMap<number, number> = new Map();
+  /** Pieces under a robot, by their index, each with the lightness that it had there. */
+  private under = new Map<number, number>();
+  private underBefore: ReadonlyMap<number, number> = new Map();
+  /**
+   * Pieces that something fixed holds from the side in this step, such as a wall. The engine looks at
+   * fixed things first, so this is complete when it comes to the robots.
+   */
+  private readonly pinned = new Set<number>();
   /**
    * Pieces that lay on something fixed in the last step, and those at the arm or claw of each robot.
    * A clamped piece trembles and lets go for single steps, so for those being near is enough.
@@ -106,10 +118,21 @@ export class ContactWatcher {
       const piece = loadedPiece(a, b);
       if (piece && this.dents.has(piece)) this.engine.refreshContacts(piece);
     }
+    for (const i of this.underBefore.keys()) this.engine.pullDown(this.engine.bodies[i]!, 1);
+    this.underBefore = this.under;
+    // A piece that counts as heavier than it is must not press on the floor with that weight.
+    for (const [i, share] of this.under) this.engine.pullDown(this.engine.bodies[i]!, share);
     this.hasLoad = false;
     this.pressedBefore = this.pressed;
-    this.pinnedBefore = this.pinned;
-    this.load({ touching: new Set(), near: new Set(), pressed: new Set(), pinned: new Set() });
+    this.steepestBefore = this.shared(this.steepest);
+    this.pinned.clear();
+    this.load({
+      touching: new Set(),
+      near: new Set(),
+      pressed: new Set(),
+      steepest: new Map(),
+      under: new Map(),
+    });
   }
 
   /** Lets the foam give way to what pressed on it; call it right after the step. */
@@ -127,15 +150,17 @@ export class ContactWatcher {
       touching: new Set(this.touching),
       near: new Set(this.near),
       pressed: new Set(this.pressed),
-      pinned: new Set(this.pinned),
+      steepest: new Map(this.steepest),
+      under: new Map(this.under),
     };
   }
 
-  load({ touching, near, pressed, pinned }: SavedContacts): void {
+  load({ touching, near, pressed, steepest, under }: SavedContacts): void {
     this.touching = new Set(touching);
     this.near = new Set(near);
     this.pressed = new Set(pressed);
-    this.pinned = new Set(pinned);
+    this.steepest = new Map(steepest);
+    this.under = new Map(under);
     for (const body of this.engine.bodies) body.isTouched = false;
     for (const pair of this.pairs()) for (const body of pair) body.isTouched = true;
   }
@@ -177,6 +202,25 @@ export class ContactWatcher {
     return found;
   }
 
+  /** Gives all pieces that touch each other the largest of their numbers. */
+  private shared(numbers: ReadonlyMap<number, number>): ReadonlyMap<number, number> {
+    const all = new Map(numbers);
+    const pairs = this.bodiesOf(this.touching).filter(([a, b]) => isPiece(a) && isPiece(b));
+    let isDone = numbers.size === 0;
+    while (!isDone) {
+      isDone = true;
+      for (const pair of pairs) {
+        const most = Math.max(...pair.map(({ index }) => all.get(index) ?? 0));
+        for (const { index } of pair) {
+          if ((all.get(index) ?? 0) >= most) continue;
+          all.set(index, most);
+          isDone = false;
+        }
+      }
+    }
+    return all;
+  }
+
   private handle(
     a: SimBody,
     b: SimBody,
@@ -193,7 +237,8 @@ export class ContactWatcher {
       return;
     }
     this.near.add(pair);
-    if (touches(a, b, manifold, this.dt)) {
+    const isTouching = touches(a, b, manifold, this.dt);
+    if (isTouching) {
       this.touching.add(pair);
       a.isTouched = true;
       b.isTouched = true;
@@ -209,8 +254,11 @@ export class ContactWatcher {
     const upwards = manifold.mWorldSpaceNormal.GetY();
     if (isPiece(a) && holdsFromSide(b, upwards)) this.pinned.add(a.index);
     if (isPiece(b) && holdsFromSide(a, upwards)) this.pinned.add(b.index);
-    settings.mInvMassScale1 = settings.mInvInertiaScale1 = this.lightness(a, b, upwards);
-    settings.mInvMassScale2 = settings.mInvInertiaScale2 = this.lightness(b, a, -upwards);
+    const [one, other] = [this.lightness(a, b, upwards), this.lightness(b, a, -upwards)];
+    settings.mInvMassScale1 = settings.mInvInertiaScale1 = one;
+    settings.mInvMassScale2 = settings.mInvInertiaScale2 = other;
+    if (isTouching && one < 1) this.remember(a, upwards, one);
+    if (isTouching && other < 1) this.remember(b, -upwards, other);
   }
 
   /** Moves the surface of a dented piece back to the bottom of its dent. */
@@ -271,22 +319,33 @@ export class ContactWatcher {
    * pull the piece up, and so heavy a piece would not move.
    *
    * Nothing sinks into the floor from a level push, so there a piece counts less and brakes the robot
-   * less. Squeezed from two opposite sides it counts the same on both, whatever their direction. But a
-   * wall behind it has to stop the whole robot, within a step or two. With less mass the robot would
-   * push the tip of a cone through the wall or under the mat.
+   * less. But the steepest push decides for the whole piece and for those that touch it. When a cone
+   * stuck between the bars of a frame counted more below than at its side, the robot raced off with it
+   * at 3 m/s.
+   *
+   * A wall behind a piece has to stop the whole robot, within a step. With less mass the robot would
+   * push the tip of a cone through the wall, or its base down into the mat.
    */
   private lightness(body: SimBody, other: SimBody, above: number): number {
     if (!isPiece(body) || other.pressedMass === undefined) return 1;
     const isUnder = above > PRESSING_DOWN;
     const holds = isMechanism(other) && !other.rolls;
     if (isUnder && holds) this.pressed.add(body.index);
-    const isHeldDown = holds && this.pressedBefore.has(body.index);
+    const isHeldDown = !other.rolls && this.pressedBefore.has(body.index);
     const isPressed = (isUnder || isHeldDown) && this.onFloor.has(body);
     const isLoose = !isMechanism(other) && !this.inClaw.get(other.layer)?.has(body);
     if (!isPressed && !isLoose) return 1;
-    if (this.pinnedBefore.has(body.index)) return body.mass / PINNED_MASS;
-    const share = isPressed ? 1 : SIDEWAYS + (1 - SIDEWAYS) * Math.abs(above);
+    if (isLoose && this.pinned.has(body.index)) return body.mass / PINNED_MASS;
+    if (isPressed) return body.mass / other.pressedMass;
+    const steep = this.steepestBefore.get(body.index) ?? Math.abs(above);
+    const share = SIDEWAYS + (1 - SIDEWAYS) * steep;
     return body.mass / (other.pressedMass * share);
+  }
+
+  /** Keeps for the next step how a robot touches a piece that counts as heavier than it is. */
+  private remember({ index }: SimBody, above: number, lightness: number): void {
+    this.steepest.set(index, Math.max(Math.abs(above), this.steepest.get(index) ?? 0));
+    if (above > PRESSING_DOWN) this.under.set(index, lightness);
   }
 
   private friction(a: Material, b: Material): Friction {
@@ -320,16 +379,17 @@ const passesThrough = (body: SimBody, subShape: Jolt.SubShapeID, { layer }: SimB
   body.passes(subShape.GetValue()).includes(layer);
 
 /**
- * About once in 100,000 contacts the engine takes the opposite direction and would push a cone out
- * through the far side of the mat. The middle of a piece always lies on the side of the surface to
- * which it is pushed, unless the two really overlap that far. Leaving a contact out for one step is
- * enough.
+ * About once in 100,000 contacts the engine takes the opposite direction and would push a cone or a
+ * claw out through the far side of the mat. The mat only has a top. And the middle of a piece always
+ * lies on the side of the surface to which it is pushed, unless the two really overlap that far.
+ * Leaving a contact out for one step is enough.
  */
 function isInsideOut(a: SimBody, b: SimBody, manifold: Jolt.ContactManifold): boolean {
-  if (manifold.mPenetrationDepth > REACHES_MIDDLE) return false;
-  if (manifold.mRelativeContactPointsOn1.size() === 0) return false;
   // From a to b.
   const normal = readVector(manifold.mWorldSpaceNormal);
+  if ((isMat(a) && normal[1] < 0) || (isMat(b) && normal[1] > 0)) return true;
+  if (manifold.mPenetrationDepth > REACHES_MIDDLE) return false;
+  if (manifold.mRelativeContactPointsOn1.size() === 0) return false;
   const height = (piece: SimBody, surface: Vec3): number =>
     dot(sub(piece.centerOfMass, surface), normal);
   return (
@@ -339,6 +399,7 @@ function isInsideOut(a: SimBody, b: SimBody, manifold: Jolt.ContactManifold): bo
 }
 
 const isPiece = ({ layer }: SimBody): boolean => layer === LAYER.piece;
+const isMat = ({ ref }: SimBody): boolean => ref === 'mat';
 /** The tip of a cone is so thin that the engine may take the side of a wall for its top. */
 const holdsFromSide = ({ layer }: SimBody, upwards: number): boolean =>
   layer === LAYER.fixed || (layer === LAYER.ground && Math.abs(upwards) < PRESSING_DOWN);

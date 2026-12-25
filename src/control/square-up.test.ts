@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { ROBOTS } from '../robots';
 import type { RobotDefinition } from '../robots/types';
 import { createWorld } from '../sim';
-import { headingOf } from '../shared/math';
+import { headingOf, sub, wrapAngle } from '../shared/math';
 import type { RobotState } from '../sim/types';
 import { BUMPER, type StartPose } from '../spec/field';
 import { degrees } from '../spec/units';
@@ -20,6 +20,22 @@ async function place(robot: RobotDefinition, pace: Pace, pose: StartPose) {
   const order = (...held: Action[]) =>
     driver.update({ held: new Set(held), pressed: new Set() }, state(), 1 / world.rate);
   return { world, state, order };
+}
+
+/** Holds a key until the robot has moved by 10 cm or turned by 20 degrees. Returns the seconds. */
+async function hold(robot: RobotDefinition, pace: Pace, pose: StartPose, key: Action) {
+  const { world, state, order } = await place(robot, pace, pose);
+  for (let i = 0; i < 60; i++) world.step({ blue: order() });
+  const start = state();
+  const isElsewhere = () => {
+    const { position, rotation } = state();
+    const turned = wrapAngle(headingOf(rotation) - headingOf(start.rotation));
+    return Math.hypot(...sub(position, start.position)) > 0.1 || Math.abs(turned) > degrees(20);
+  };
+  let seconds = 0;
+  for (; !isElsewhere() && seconds < 5; seconds += 1 / world.rate) world.step({ blue: order(key) });
+  world.dispose();
+  return seconds;
 }
 
 const cases = ROBOTS.flatMap((robot) =>
@@ -72,6 +88,23 @@ test.each(['calm', 'normal'] as const)(
     expect(seconds).toBeLessThan(6);
   },
 );
+
+const corners = ROBOTS.flatMap((robot) =>
+  (['calm', 'normal'] as const).flatMap((pace) =>
+    (['forward', 'back'] as const).map((key) => ({ name: robot.name, robot, pace, key })),
+  ),
+);
+
+test.each(corners)('$name with a corner on the bumper obeys: $pace, $key', async (options) => {
+  const { robot, pace, key } = options;
+  for (const heading of [-35, -20, -8, 8, 20, 35].map(degrees)) {
+    const { world, state } = await place(robot, pace, { x: -0.9, z: 0.8, heading });
+    const corner = Math.min(...state().footprint.map(([, z]) => z));
+    const z = 0.8 - corner + BUMPER.centerZ + BUMPER.width / 2 - 0.02;
+    world.dispose();
+    expect(await hold(robot, pace, { x: -0.9, z, heading }, key)).toBeLessThan(2.5);
+  }
+});
 
 test('beside the bumper and at full pace it goes where it points', async () => {
   const beside = { x: -1, z: BUMPER.centerZ + 0.6, heading: degrees(20) };
