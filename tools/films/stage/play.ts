@@ -11,7 +11,9 @@ import type { DrillResult, SessionOptions, SessionUpdate } from '../../../src/mo
 import { getRobot } from '../../../src/robots';
 import { createWorld } from '../../../src/sim';
 import { IDLE, type World, type WorldSetup, type WorldState } from '../../../src/sim/types';
+import type { Vec2 } from '../../../src/shared/math';
 import { MATCH_SECONDS, type RuleId } from '../../../src/spec/rules';
+import { Collector } from './collector';
 
 export interface Game {
   readonly robot: string;
@@ -24,6 +26,8 @@ export interface Game {
   readonly skill?: BotSkill | keyof typeof DRIVERS;
   /** How fast the robot of a solo match drives. Full speed without it. */
   readonly pace?: Pace;
+  /** The driver builds no trees: it sets one block after the other down at these places. */
+  readonly collects?: readonly Vec2[];
   /** A way to play from src/modes. Without it a match with a clock. */
   readonly mode?: string;
   /** Who drove the best run of this drill so far. It drives along as a robot of glass. */
@@ -149,9 +153,11 @@ export class Play {
       seats.set('blue', player);
     } else {
       const aim = DRIVERS[skill as keyof typeof DRIVERS] ?? EXPERT;
-      pilot = drill
-        ? drill(options, aim)
-        : new Autopilot(getRobot(robotId), 'blue', { seed, ...aim });
+      const robot = getRobot(robotId);
+      const careful = { seed, ...aim };
+      if (drill) pilot = drill(options, aim);
+      else if (game.collects) pilot = new Collector(robot, careful, game.collects);
+      else pilot = new Autopilot(robot, 'blue', careful);
     }
     const best = game.best ? await this.drillOf({ ...game, ...game.best, best: undefined }) : null;
     return new Play(game, setup!, session, world!, pilot, player, best);

@@ -4,7 +4,18 @@ import { linear, move, smooth, track, type Shot } from './camera';
 import { LIFT } from '../../../src/robots/lift';
 import { IDLE_SPOT } from '../../../src/render/idle';
 import { beside, type Seen } from './cues';
-import { CLASS_BOT, CRASH, DRILL, DUEL, LESSON, LIFTER, MATCH, PRECISION, TUBE } from './games';
+import {
+  CLASS_BOT,
+  CRASH,
+  DRILL,
+  DUEL,
+  LESSON,
+  LIFTER,
+  MATCH,
+  PRECISION,
+  STRAYS,
+  TUBE,
+} from './games';
 import type { Game } from './play';
 import { withClearView } from './sight';
 import type { Take } from './take';
@@ -299,11 +310,11 @@ export const SCENES: Readonly<Record<string, Take>> = {
   // Loops for the README
   /** The replay stops at the decision, and only what the rule is about stays bright. */
   replay: {
-    game: CRASH,
+    game: STRAYS,
     // The scene ends two seconds after the decision, so the match has to be that far.
-    from: { rule: 'P-HIT', plus: 2.5 },
+    from: { rule: 'P-FIELD', plus: 2.5 },
     seconds: 6,
-    replay: { rule: 'P-HIT', walk: [3.6, 4.2] },
+    replay: { rule: 'P-FIELD', walk: [4, 4.6] },
     display: true,
     css: ONLY_RULING,
     camera: [],

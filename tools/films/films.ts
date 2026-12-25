@@ -45,6 +45,7 @@ export const LOOPS: Readonly<Record<string, Loop>> = {
   gears: { width: 800, quality: 40, most: 4.2, loop: [0.7, 5], still: 3.6 },
   'ramp-run': { width: 960, quality: 55, most: 2.4, still: 4.2 },
   precision: { width: 960, quality: 45, most: 2.4, still: 1.35 },
+  replay: { width: 960, quality: 45, most: 4.5, still: 3.4 },
 };
 
 /** The page that HyperFrames turns into a film. */

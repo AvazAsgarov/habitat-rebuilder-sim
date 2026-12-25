@@ -61,3 +61,18 @@ export const CRASH: Game = {
     [9.38, 11.42, 'forward'],
   ],
 };
+
+/**
+ * Somebody collects blocks first, one in front of each container, and wants to build later. The
+ * fourth one costs 300 points.
+ */
+export const STRAYS: Game = {
+  robot: 'class-bot-plus',
+  seed: 1,
+  collects: [
+    [-1.38, -1.34],
+    [-1.13, -1.26],
+    [-0.92, -1.36],
+    [-0.67, -1.28],
+  ],
+};
