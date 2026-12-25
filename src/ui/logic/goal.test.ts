@@ -1,13 +1,15 @@
 import { describe, expect, test } from 'vitest';
+import { allowsRewind, getMode } from '../../modes';
 import type { SessionStatus } from '../../modes/types';
-import { SKILLS } from '../../progress';
+import { isReached, proves, SKILLS } from '../../progress';
+import type { SavedResult } from '../../progress/types';
 import { ROBOTS } from '../../robots';
 import { Referee } from '../../rules';
 import { Pilot, standing } from '../../sim/testing';
 import { PhysicsWorld } from '../../sim/world';
 import { BUMPER, CONTAINER_SPOTS } from '../../spec/field';
 import { goalLine, SET_BLOCK, TAKE_BLOCK } from './goal';
-import { side } from './testing';
+import { side, trees } from './testing';
 
 const NURSERY = BUMPER.centerZ + 0.8;
 const HOME = BUMPER.centerZ - 0.8;
@@ -18,6 +20,7 @@ const during = (robot: Partial<Robot>, own = side('blue', {})) =>
     phase: 'running',
     robot: { team: 'blue', carrying: 0, toolPoint: [0, 0.2, NURSERY], ...robot } as Robot,
     scores: { blue: own.score },
+    rewinds: 0,
   }) as const;
 const skill = (id: string) => SKILLS.find((one) => one.id === id)!;
 
@@ -83,6 +86,60 @@ test('after a penalty nobody goes on for a match without one', () => {
   expect(clean(side('blue', { 'P-HIT': 1 }))).toEqual({
     text: 'A penalty. This step needs a new match:',
     keys: ['Esc'],
+  });
+});
+
+describe('after going back', () => {
+  const line = (id: string, rewinds: number, count = 0) =>
+    goalLine(skill(id), { ...during({}, side('blue', trees(count))), rewinds }, 'easy');
+
+  test('a step that needs a match without it says so, and what to do', () => {
+    for (const id of ['clean-match', 'three-trees']) {
+      expect(line(id, 1)).toEqual({
+        text: 'You went back. This step needs a new match:',
+        keys: ['Esc'],
+      });
+      expect(line(id, 4, 3)).toEqual(line(id, 1));
+    }
+  });
+
+  test('the first block and the first tree go on as before', () => {
+    for (const id of ['first-block', 'first-tree']) expect(line(id, 2)).toEqual(line(id, 0));
+  });
+
+  /** As good as a match can be: every tree, no penalty, and the best bot without a point. */
+  const best = (rewinds: number): SavedResult => ({
+    ...{ date: '2027-01-02T10:00:00.000Z', modeId: 'solo-match', robotId: 'tree-lifter' },
+    ...{ level: 'easy', pace: 'calm', treeValue: 140, seconds: 180, rewinds },
+    ...{ total: 1120, earned: 1120, penalties: 0, trees: 8 },
+    opponent: { robotId: 'tree-lifter', skill: 'champion', total: 0 },
+  });
+
+  test.each(SKILLS)('the display and the path agree about "$title"', (one) => {
+    // A drill says its goal itself, and nobody can go back there.
+    const isInDrills = one.modeIds.every((id) => getMode(id).drill);
+    expect(line(one.id, 0).text === '').toBe(isInDrills);
+    if (isInDrills) return expect(one.modeIds.some((id) => allowsRewind(getMode(id)))).toBe(false);
+
+    for (const rewinds of [0, 1, 5]) {
+      const now = Array.from({ length: 9 }, (_, count) => {
+        const { score } = side('blue', trees(count));
+        return {
+          count,
+          isDone: isReached(one, score, rewinds),
+          text: line(one.id, rewinds, count).text,
+        };
+      });
+      const canBeDone = now.some(({ isDone }) => isDone) || proves(best(rewinds), one);
+      for (const { count, isDone, text } of now) {
+        const name = `${rewinds} rewinds, ${count} trees: ${text}`;
+        // Told to begin again exactly when nothing in this match can do it any more.
+        expect(/needs a new match/.test(text), name).toBe(!canBeDone);
+        // And it never counts up to the goal while nothing happens.
+        const [, wanted, have] = /Build (\d) trees. You have (\d)/.exec(text) ?? [];
+        if (wanted) expect(Number(have) >= Number(wanted), name).toBe(isDone);
+      }
+    }
   });
 });
 
