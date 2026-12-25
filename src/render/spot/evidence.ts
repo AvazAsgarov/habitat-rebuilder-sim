@@ -51,6 +51,8 @@ const AROUND = {
 } as const;
 /** The picture shows what lies this close together, in metres. */
 const TOGETHER = 0.6;
+/** Higher than any hand reaches. A piece up there flies, and to show it would make all others tiny. */
+const SKY = 2;
 /** Things this close still touch for the eye, in metres. */
 const TOUCHING = 0.004;
 /** A robot this close to a tree that falls has just touched it, in metres. */
@@ -59,13 +61,14 @@ const JUST_TOUCHED = 0.006;
 export function evidenceOf(clip: Clip, setup: WorldSetup, solids: Solids): Evidence {
   const { around, points, ...found } = find(clip, setup, solids);
   const each = clip.count > 1 ? clip.pieces.map((id) => solids.pieces[id]!.place.position) : [];
-  const [first = clip.at ?? ([0, 0, 0] as const), ...others] = [...points, ...each];
+  const wanted = [...points, ...each];
+  const [first = clip.at ?? ([0, 0, 0] as const)] = wanted;
   // They are counted, or each of them is a penalty.
   const isWhole = found.isCounted === true || clip.count > 1;
-  // What lies far away would make everything small. If all of it has to be there, only a piece that
-  // flew out of the field is left out.
-  const near = isWhole ? FIELD_SIZE : TOGETHER;
-  const all = [first, ...others.filter((point) => length(sub(point, first)) < near)];
+  const belongs = (point: Vec3): boolean =>
+    isWhole ? point[1] < SKY : length(sub(point, first)) < TOGETHER;
+  const shown = wanted.filter(belongs);
+  const all = shown.length > 0 ? shown : [first];
   const middle = betweenAll(all);
   return {
     ...{

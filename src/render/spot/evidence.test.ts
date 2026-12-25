@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import type { Vec3 } from '../../shared/math';
+import { length, sub, type Vec3 } from '../../shared/math';
 import { CONTAINER, CONTAINER_SPOTS, insideHalf } from '../../spec/field';
 import { BLOCK, CONE } from '../../spec/pieces';
 import { borderOf, evidenceOf } from './evidence';
@@ -76,6 +76,21 @@ test('P-FIELD: every piece that counts is in the picture, however far apart', ()
   for (const place of at.slice(0, 3)) {
     expect(Math.hypot(...place.map((value, i) => value - middle[i]!))).toBeLessThan(radius);
   }
+});
+
+test('P-FIELD: pieces in opposite corners, and the first one still in the air', () => {
+  const corners: Vec3[] = [
+    [-1.7, 0.02, -1.7],
+    [-0.05, 0.02, 1.7],
+    [-0.05, 0.02, -1.7],
+  ];
+  const { setup, solids } = sceneOf(
+    [[-1, 9, 0], ...corners].map((at) => piece('block', at as Vec3)),
+  );
+  const rule = clip({ rule: 'P-FIELD', pieces: [0, 1, 2, 3] });
+  const { whole } = evidenceOf(rule, setup, solids);
+  expect(whole).toHaveLength(corners.length);
+  whole.forEach((place, i) => expect(length(sub(place, corners[i]!))).toBeLessThan(0.001));
 });
 
 test('a leader without a piece to show: the robot that leads now', () => {
