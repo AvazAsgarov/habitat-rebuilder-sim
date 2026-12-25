@@ -253,16 +253,30 @@ describe('P-TOUCH', () => {
 
 describe('P-CARRY', () => {
   /** A stack in the claw: the first block touches the claw, the others rest on it. */
-  const carrying = (count: number) => {
-    const built = scene().robot('blue', 70, 100).block(0).inClaw('blue', 70, 90);
-    for (let id = 1; id < count; id++) built.block(id).on(id - 1);
+  const stack = (first: number, ...others: number[]) => {
+    const built = scene().robot('blue', 70, 100).block(first).inClaw('blue', 70, 90);
+    others.forEach((id, i) => built.block(id).on([first, ...others][i]!));
     return built;
   };
+  const carrying = (count: number) => stack(0, ...[1, 2, 3, 4].slice(0, count - 1));
 
   test('four pieces for a quarter of a second cost 300', () => {
     const events = play(referee(), [1, carrying(4)]);
     expect(events).toMatchObject([{ rule: 'P-CARRY', points: -300, pieces: [0, 1, 2, 3] }]);
     expect(events[0]!.time).toBeCloseTo(0.25, 1);
+  });
+
+  test('the pieces are named in the order in which they came, the one too many last', () => {
+    const one = [0.5, stack(7)] as const;
+    const two = [0.5, stack(7, 2)] as const;
+    const three = [0.5, stack(7, 2, 5)] as const;
+    // Its place in the hand says nothing: Roller Tube takes a new piece in from below.
+    const four = [0.5, stack(1, 7, 2, 5)] as const;
+    expect(play(referee(), one, two, three, four)[0]!.pieces).toEqual([7, 2, 5, 1]);
+    const rattles = [0.02, stack(2, 5)] as const;
+    expect(play(referee(), one, two, three, rattles, four)[0]!.pieces).toEqual([7, 2, 5, 1]);
+    const lost = [0.5, stack(2, 5)] as const;
+    expect(play(referee(), one, two, three, lost, four)[0]!.pieces).toEqual([2, 5, 1, 7]);
   });
 
   test('three pieces, or four for a moment, cost nothing', () => {
@@ -315,7 +329,9 @@ describe('P-FIELD', () => {
   test('it points at the piece that was one too many', () => {
     const three = scene().robot('blue', 70, 100, DRIVES);
     for (const id of [0, 1, 3]) three.block(id).onMat(10 + 6 * id, 50);
-    expect(play(referee(), [1, three], [1, strewn(4)])[0]!.at).toEqual(strewn(4).piece(2).position);
+    const [event] = play(referee(), [1, three], [1, strewn(4)]);
+    expect(event!.at).toEqual(strewn(4).piece(2).position);
+    expect(event!.pieces).toEqual([0, 1, 3, 2]);
   });
 
   test('three loose pieces, or a fourth for a moment, cost nothing', () => {
