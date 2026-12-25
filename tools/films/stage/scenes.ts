@@ -16,6 +16,15 @@ import type { Take } from './take';
 const ONLY_NEWS = `:root { font-size: 36px }
   :is(.key-help, .key-hint, .tools, .counters, .message) { visibility: hidden }`;
 
+/**
+ * Of the replay only the word, the score and the card stay. The list and the buttons take no room, so
+ * the camera puts the spot into the middle.
+ */
+const ONLY_RULING = `:root { font-size: 34px }
+  .replay { grid-template: auto minmax(0, 1fr) 0 / minmax(0, 1fr) 0 }
+  .replay :is(.scenes, .deck) { width: 0; height: 0; margin: 0; padding: 0; overflow: hidden }
+  .replay :is(.scenes, .deck, .spot-keys) { visibility: hidden }`;
+
 type Lens = Partial<Shot> & { readonly fov: number };
 /** A camera beside a moment of the match: metres ahead of the hand, above the floor, to the right. */
 const at = (mark: Seen, eye: Vec3, look: Vec3, lens: Lens): Shot => ({
@@ -288,6 +297,17 @@ export const SCENES: Readonly<Record<string, Take>> = {
   },
 
   // Loops for the README
+  /** The replay stops at the decision, and only what the rule is about stays bright. */
+  replay: {
+    game: CRASH,
+    // The scene ends two seconds after the decision, so the match has to be that far.
+    from: { rule: 'P-HIT', plus: 2.5 },
+    seconds: 6,
+    replay: { rule: 'P-HIT', walk: [3.6, 4.2] },
+    display: true,
+    css: ONLY_RULING,
+    camera: [],
+  },
   /** The whole run against the clock, with the own best run beside it as a robot of glass. */
   'ramp-run': {
     game: DRILL,

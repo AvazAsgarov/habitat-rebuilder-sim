@@ -6,11 +6,12 @@ import type { Action, Pace, PlayerInput } from '../../../src/control/types';
 import { getMode, Session } from '../../../src/modes';
 import { PILOTS } from '../../../src/modes/testing/pilots';
 import type { DrillPilot } from '../../../src/modes/testing/play-drill';
+import type { Review } from '../../../src/modes/clips';
 import type { DrillResult, SessionOptions, SessionUpdate } from '../../../src/modes/types';
 import { getRobot } from '../../../src/robots';
 import { createWorld } from '../../../src/sim';
 import { IDLE, type World, type WorldSetup, type WorldState } from '../../../src/sim/types';
-import { MATCH_SECONDS } from '../../../src/spec/rules';
+import { MATCH_SECONDS, type RuleId } from '../../../src/spec/rules';
 
 export interface Game {
   readonly robot: string;
@@ -43,6 +44,8 @@ export type Wish =
   | 'first trees together'
   /** The blue robot runs into the other one, and nothing else happens before. */
   | 'a hit'
+  /** This rule costs the blue robot points within so many seconds. */
+  | { readonly rule: RuleId; readonly within: number }
   /**
    * So many trees of the blue robot within so many seconds. With `twoColours` the blocks of the
    * first one differ: two of the same colour look like one thick block.
@@ -173,6 +176,16 @@ export class Play {
   /** Where everything is now. */
   look(): WorldState {
     return this.world.observe();
+  }
+
+  /** What can be watched again. */
+  review(): Review {
+    return this.session.review();
+  }
+
+  /** The picture and the display of an earlier moment. */
+  lookAt(time: number) {
+    return this.session.lookAt(time)!;
   }
 
   get isOver(): boolean {

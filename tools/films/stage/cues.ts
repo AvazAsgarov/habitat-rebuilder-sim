@@ -113,6 +113,9 @@ export class Rehearsal {
       return Boolean(blue && red && Math.abs(blue - red) < 2);
     }
     this.playTo(wish.within);
+    if ('rule' in wish) {
+      return this.entries.some(({ what, team }) => what === wish.rule && team === 'blue');
+    }
     if (this.trees('blue').length < wish.trees) return false;
     return !wish.twoColours || this.coloursAt(this.find({ rule: 'S-TREE' })) > 1;
   }

@@ -6,12 +6,13 @@
 import { clock, layout } from './clock';
 import type { Group, Mesh, PerspectiveCamera } from 'three';
 import type { Mark } from '../../../src/modes/drill';
+import { SPOT_KEYS } from '../../../src/control';
 import type { MatchResult, SessionUpdate } from '../../../src/modes/types';
 import type { BestRun } from '../../../src/progress/best-runs';
 import type { Settings } from '../../../src/progress/types';
 import type { CameraPose } from '../../../src/render/cameras';
 import type { Ghost } from '../../../src/render/ghost';
-import type { Covered, ViewOptions } from '../../../src/render/types';
+import type { Covered, Edges, ViewOptions } from '../../../src/render/types';
 import { View } from '../../../src/render/view';
 import { STRIDE } from '../../../src/replay/blend';
 import { ROBOTS } from '../../../src/robots';
@@ -20,10 +21,12 @@ import { MODES } from '../../../src/modes';
 import { EDITION } from '../../../src/replay';
 import { add, dot, length, scale, sub, type Vec3 } from '../../../src/shared/math';
 import type { SceneFrame } from '../../../src/sim/types';
+import type { RuleId } from '../../../src/spec/rules';
 import { createGameUi } from '../../../src/ui';
 import type { UiActions } from '../../../src/ui/types';
 import { LastTree } from '../../../src/app/last-tree';
 import { Race } from '../../../src/app/race';
+import { ReplayRoom } from '../../../src/app/replay-room';
 import { version } from '../../../package.json';
 import { CUT_OFF, watcher } from '../inside';
 import type { Shot } from './camera';
@@ -124,6 +127,7 @@ const settings: Settings = {
 const options = (aimGuide: boolean): ViewOptions => ({ ...settings, aimGuide });
 /** What the screens hide of the picture. The simulator then moves its own camera aside. */
 const actions = {
+  coverReplay: (edges: Edges) => room && view.coverMatch(edges),
   cover: (covered: Covered) => inShow() && take.display && view.showIdle(robotNow(), { covered }),
   coverResult: (covered: Covered) => {
     letGo();
@@ -158,6 +162,8 @@ let cutOff = watcher();
 let play: Play;
 /** How far the player is ahead of the best run of a drill. */
 let race: Race | null = null;
+/** Open while the film shows a replay. */
+let room: ReplayRoom | null = null;
 let last: SessionUpdate;
 /** The match is over and its result is on the screen. */
 let result: MatchResult | null = null;
@@ -312,6 +318,7 @@ const film = {
     root.style.visibility = take.display ? '' : 'hidden';
     filmKeys.element.hidden = !take.keys;
     letGo();
+    room = null;
     if ('show' in take.game) await this.beginShow();
     else await this.beginMatch(known ?? planned(await rehearse(take.game), take.game, take));
     notes = [];
@@ -373,6 +380,22 @@ const film = {
     }
     wanted = done;
     if (display) await layout();
+    if (take.replay) await this.openReplay(take.replay.rule);
+  },
+
+  /** The replay as the simulator opens it. Only the worker is missing: the answers come at once. */
+  async openReplay(rule: RuleId): Promise<void> {
+    const { clips, ...rest } = play.review();
+    const clip = clips.find((one) => one.rule === rule && one.team === 'blue');
+    if (!clip) throw new Error(`Nothing to watch again: ${rule}`);
+    room = new ReplayRoom(ui, view, (message) => {
+      if (message.type === 'look') room!.receive({ type: 'scene', ...play.lookAt(message.time) });
+    });
+    room.open({ type: 'review', clips, ...rest }, 'blue', play.mode, 'driver');
+    // The camera has to know what the plates hide before it chooses its place.
+    await layout();
+    room.show(clip);
+    room.draw(clock.now);
   },
 
   /** The best run of a drill drives along, as in the simulator. */
@@ -406,10 +429,12 @@ const film = {
       letGo();
       view.showIdle((shown = robotNow()));
     }
+    if (room) this.walkRound(t);
     if (isKept && isDrawn) lens.open();
     for (let i = 0; i < exposures; i++) {
       const share = exposures === 1 ? 0 : (i / (exposures - 1)) * shutter;
       if (inShow()) showTime = began + share * pace;
+      else if (room) room.draw(start + (share * 1000) / FPS);
       else this.playTo(wanted + share * pace * RATE);
       if (!isDrawn) {
         if (typeof camera === 'function') camera(t + share / FPS, seen(), mark);
@@ -432,6 +457,12 @@ const film = {
       if (fault) throw new Error(`${CUT_OFF}: ${takeName} at ${t.toFixed(1)} s, ${fault}`);
     }
     shot += 1;
+  },
+
+  walkRound(t: number): void {
+    const [from, to] = take.replay!.walk;
+    if (t >= from && t < to) room!.press(SPOT_KEYS.right, false);
+    else room!.release(SPOT_KEYS.right);
   },
 
   playTo(due: number): void {
