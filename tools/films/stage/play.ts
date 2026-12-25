@@ -4,7 +4,9 @@ import { createBot } from '../../../src/control/bot';
 import type { Bot, BotOrder, BotSkill } from '../../../src/control/bot/types';
 import type { Action, Pace, PlayerInput } from '../../../src/control/types';
 import { getMode, Session } from '../../../src/modes';
-import type { SessionUpdate } from '../../../src/modes/types';
+import { PILOTS } from '../../../src/modes/testing/pilots';
+import type { DrillPilot } from '../../../src/modes/testing/play-drill';
+import type { DrillResult, SessionOptions, SessionUpdate } from '../../../src/modes/types';
 import { getRobot } from '../../../src/robots';
 import { createWorld } from '../../../src/sim';
 import { IDLE, type World, type WorldSetup, type WorldState } from '../../../src/sim/types';
@@ -23,6 +25,8 @@ export interface Game {
   readonly pace?: Pace;
   /** A way to play from src/modes. Without it a match with a clock. */
   readonly mode?: string;
+  /** Who drove the best run of this drill so far. It drives along as a robot of glass. */
+  readonly best?: { readonly seed: number; readonly skill: keyof typeof DRIVERS };
   /**
    * The player brings this many trees and takes time between them, as people do. The way to the
    * last tree begins 32 seconds before the end, so that it lands when the clock is nearly out.
@@ -108,26 +112,28 @@ export class Play {
     readonly setup: WorldSetup,
     private readonly session: Session,
     private readonly world: World,
-    private readonly pilot: Autopilot | null,
+    private readonly pilot: DrillPilot | null,
     private readonly player: Seat | null,
+    /** The best run before this one, played from the start to its result. */
+    readonly best: DrillResult | null,
   ) {}
 
   static async start(game: Game): Promise<Play> {
     const { robot: robotId, seed, foe, skill } = game;
     let [setup, world] = [null as WorldSetup | null, null as World | null];
-    const session = await Session.create(
-      {
-        ...{ modeId: modeOf(game), team: 'blue', robotId, seed },
-        ...{ level: 'easy', treeValue: 140, pace: game.pace ?? 'full' },
-        ...(foe && { opponent: { robotId: foe.robot, skill: foe.skill } }),
-      },
-      async (wanted) => {
-        setup = wanted;
-        world = await createWorld(wanted, { rate: RATE });
-        return world;
-      },
-    );
-    let pilot: Autopilot | null = null;
+    const options: SessionOptions = {
+      ...({ modeId: modeOf(game), team: 'blue', robotId, seed } as const),
+      ...({ level: 'easy', treeValue: 140, pace: game.pace ?? 'full' } as const),
+      ...(foe && { opponent: { robotId: foe.robot, skill: foe.skill } }),
+    };
+    const session = await Session.create(options, async (wanted) => {
+      setup = wanted;
+      world = await createWorld(wanted, { rate: RATE });
+      return world;
+    });
+    // A drill has a driver of its own, who knows the way.
+    const drill = PILOTS[options.modeId];
+    let pilot: DrillPilot | null = null;
     let player: Seat | null = null;
     if (game.keys) {
       // Somebody wrote down which keys to press.
@@ -140,9 +146,24 @@ export class Play {
       seats.set('blue', player);
     } else {
       const aim = DRIVERS[skill as keyof typeof DRIVERS] ?? EXPERT;
-      pilot = new Autopilot(getRobot(robotId), 'blue', { seed, ...aim });
+      pilot = drill
+        ? drill(options, aim)
+        : new Autopilot(getRobot(robotId), 'blue', { seed, ...aim });
     }
-    return new Play(game, setup!, session, world!, pilot, player);
+    const best = game.best ? await this.drillOf({ ...game, ...game.best, best: undefined }) : null;
+    return new Play(game, setup!, session, world!, pilot, player, best);
+  }
+
+  private static async drillOf(game: Game): Promise<DrillResult> {
+    const play = await Play.start(game);
+    try {
+      for (;;) {
+        const { result } = play.step();
+        if (result) return result.drill!;
+      }
+    } finally {
+      play.stop();
+    }
   }
 
   get mode() {

@@ -84,6 +84,7 @@ export class Engine {
   private readonly vectors: Ring<Jolt.Vec3>;
   private readonly points: Ring<Jolt.RVec3>;
   private readonly rotations: Ring<Jolt.Quat>;
+  private remembers = true;
 
   constructor(readonly jolt: JoltModule) {
     this.vectors = ring(() => new jolt.Vec3(0, 0, 0));
@@ -122,6 +123,18 @@ export class Engine {
     const rotation = this.rotations.take();
     rotation.Set(x, y, z, w);
     return rotation;
+  }
+
+  /**
+   * Whether steps start from the pushes of the step before. That is normally right: the engine gets
+   * further with the same work.
+   */
+  rememberPushes(isWanted: boolean): void {
+    if (this.remembers === isWanted) return;
+    this.remembers = isWanted;
+    const settings = this.system.GetPhysicsSettings();
+    settings.mConstraintWarmStart = isWanted;
+    this.system.SetPhysicsSettings(settings);
   }
 
   /** Builds a body and frees the shape settings it was given. */

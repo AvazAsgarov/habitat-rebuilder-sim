@@ -36,10 +36,15 @@ export const shots: readonly Shot[] = [
     seconds: 2.4,
     words: [{ text: 'Every penalty tells you why', from: 0.4, to: 2.3 }],
   },
-  // A shot for the drills of 0.4 and one for the replay of 0.5 belong here.
-  { take: 'match', seconds: 2.2 },
+  {
+    take: 'drill',
+    seconds: 2.4,
+    words: [{ text: 'Train one skill at a time', from: 0.2, to: 2.3 }],
+  },
+  // A shot for the replay of 0.5 belongs here.
+  { take: 'match', seconds: 1.9 },
   { take: 'finish', seconds: 2.5 },
-  { take: 'result', seconds: 3.2 },
+  { take: 'result', seconds: 2.6 },
   {
     take: 'closing',
     seconds: 2.7,

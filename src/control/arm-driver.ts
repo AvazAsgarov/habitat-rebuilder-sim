@@ -9,6 +9,7 @@ import { SpeedKeeper, type KeeperMemory, type Push } from './speed-keeper';
 import { squareUp, Squaring, type SquareUp, type SquaringMemory } from './square-up';
 import { steeringHelp } from './steering-help';
 import { Swing, type SwingMemory } from './swing';
+import { ThrownBack, type ThrownBackMemory } from './thrown-back';
 import type { Action, AssistLevel, Driver, Pace, PlayerInput } from './types';
 
 /** About 0.3 m/s: a short tap then moves the claw by about a centimetre. */
@@ -48,6 +49,7 @@ const pushAt = (robot: RobotState): Push => {
   return { most: 0.55, patience: climbs ? Infinity : 0.7 };
 };
 const TURNING: Push = { most: 1, patience: Infinity };
+const NO_PUSH: Push = { most: 0, patience: 0 };
 
 const speeds = (keys: HandControl | undefined, speed: number): Record<string, number> =>
   Object.fromEntries((keys?.joints ?? []).map((id) => [id, speed]));
@@ -65,6 +67,7 @@ export interface DriverMemory {
   readonly swing: SwingMemory;
   readonly squaring: SquaringMemory;
   readonly antiTip: AntiTipMemory;
+  readonly thrownBack: ThrownBackMemory;
 }
 
 /** Drives any robot from the keys that its definition gives to its joints. */
@@ -75,6 +78,7 @@ export class ArmDriver implements Driver {
   private readonly swing = new Swing();
   private readonly squaring = new Squaring();
   private readonly antiTip = new AntiTip();
+  private readonly thrownBack = new ThrownBack();
   private forward!: Ramp;
   private turn!: Ramp;
   private readonly armSpeed = new Ramp();
@@ -122,6 +126,7 @@ export class ArmDriver implements Driver {
       swing: this.swing.save(),
       squaring: this.squaring.save(),
       antiTip: this.antiTip.save(),
+      thrownBack: this.thrownBack.save(),
     };
   }
 
@@ -137,6 +142,7 @@ export class ArmDriver implements Driver {
     this.swing.restore(memory.swing);
     this.squaring.restore(memory.squaring);
     this.antiTip.restore(memory.antiTip);
+    this.thrownBack.restore(memory.thrownBack);
   }
 
   /** From standing, as at the start of a match. */
@@ -155,14 +161,19 @@ export class ArmDriver implements Driver {
     if (pressed.has('grip')) this.grip = !this.grip;
     // In the hands of the team the wheels turn in the air. Afterwards the robot starts from nothing.
     const isLifted = robot.rescueIn !== null;
-    if (isLifted) this.antiTip.forget();
+    if (isLifted) {
+      this.antiTip.forget();
+      this.thrownBack.forget();
+    }
     // Safety comes before the keys.
     const order = isLifted ? 0 : this.antiTip.power(robot);
     if (order !== null) this.stop();
-    const drives = direction(held, 'forward', 'back') !== 0;
+    const way = direction(held, 'forward', 'back');
+    const drives = way !== 0;
     if (!drives) this.squaring.forget();
     const square = drives && this.pacing.squaresUp ? this.squaring.update(robot, dt) : null;
-    const forward = order ?? this.drive(held, robot, square, dt);
+    const most = Math.min(this.antiTip.most(way, robot), this.thrownBack.most(way, robot));
+    const forward = order ?? this.drive(held, robot, square, most, dt);
     return {
       forward,
       turn: order !== null ? 0 : this.steer(held, forward, robot, square, dt),
@@ -176,15 +187,17 @@ export class ArmDriver implements Driver {
     held: ReadonlySet<Action>,
     robot: RobotState,
     square: SquareUp | null,
+    allowed: number,
     dt: number,
   ): number {
     const slow = held.has('slow');
-    const most = slow ? SLOW_DRIVE : this.pacing.drive;
+    const most = Math.min(slow ? SLOW_DRIVE : this.pacing.drive, allowed);
     // Driving would press its nose against the side wall, and then it cannot turn.
     const wanted = square?.waits ? 0 : direction(held, 'forward', 'back') * most;
     const power = this.forward.towards(wanted, dt, most, slow ? slowStart : undefined);
     const speed = dot(robot.velocity, rotate(robot.rotation, [1, 0, 0]));
-    return this.driveKeeper.power(power, wanted !== 0, speed, pushAt(robot), dt);
+    const push = allowed < 1 ? NO_PUSH : pushAt(robot);
+    return this.driveKeeper.power(power, wanted !== 0, speed, push, dt);
   }
 
   private steer(

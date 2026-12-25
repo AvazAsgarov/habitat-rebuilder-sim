@@ -124,7 +124,8 @@ async function playOnce(robotId: string) {
       });
       return { name, second: second + 1 };
     })
-    .filter(({ second }) => second > 0);
+    // From a later one the tape is too short to come back to it.
+    .filter(({ second }) => second > 0 && second * RATE + REWIND_STEPS <= PLAY_STEPS);
   return { session, steps, digests, memories, hard, result: update.result };
 }
 
@@ -136,7 +137,10 @@ describe.each(ROBOTS.map(({ id }) => id))('%s', (robotId) => {
     const { steps, digests, memories, hard } = original;
     const random = createRandom(11);
     const presses = [
-      ...hard.map(({ second }) => second * RATE + REWIND_STEPS + Math.floor(random() * RATE)),
+      ...hard.map(({ second }) => {
+        const press = second * RATE + REWIND_STEPS + Math.floor(random() * RATE);
+        return Math.min(press, PLAY_STEPS);
+      }),
       ...Array.from({ length: 10 }, () => Math.floor(random() * PLAY_STEPS)),
     ].sort((a, b) => a - b);
     for (const { name } of hard) missing.delete(name);
