@@ -170,6 +170,18 @@ This is the one help that also works at full pace. It is for safety and does not
 | Tree Lifter | 15 | 1 |
 | Roller Tube | 3 | 1 |
 
+**It stops pushing when something throws it back.** The two robots with a lift can bounce at a wall while the key is down. The wheels push the hand against the wall, the bars of the lift bend like a spring, and the spring throws the robot back. So the program counts: thrown back twice in the same place, the motors get 25 % of their power. After the third time they get none. Letting go of the key gives all of it back, and so does another place. On the bumper it never acts, because there a robot needs all its power. A real drive hub does something like it: it turns down the current of a motor that cannot turn.
+
+Part of the bouncing is a fault of the simulator. Its bars give back more energy than the wall puts into them ([#113](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/113)). At a wall the program hides that, but the bars still have to be repaired.
+
+| Robots that still swing 4 seconds after `W` goes down, all paces, 7 hand positions | Before | Now |
+|---|---|---|
+| Tree Lifter at a wall, in a corner, at a container | 114, 22 and 86 of 168 each | 1, 3 and 10 |
+| Roller Tube | 18, 9 and 24 of 168 each | 0, 3 and 2 |
+| Class Bot Plus | 23, 0 and 1 of 168 each | 15, 0 and 1 |
+
+A swing counts from 3 mm on. Those of Class Bot Plus are about 1 cm wide, and too slow to count as a throw. Most robots stand still 2 to 3 seconds after the key goes down, and the way to the wall is part of that.
+
 Robots that fell on their backs at full pace, of 72 for each start:
 
 | | With a run-up of half a metre | From standing at the wall |
@@ -203,6 +215,7 @@ Which part of the robot does it? Falls in 16 tries at full pace with a run-up, i
 | Patience at a wall | 0.7 s | with 0.4 s a robot 30 degrees askew no longer gets onto the bumper at full pace. Tree Lifter leans on the wall by 3.4 degrees in that time and then stands again |
 | Power for turning square | 35 % at most | as much as the turn key gives at normal pace |
 | Most power after a rescue at a wall | 35 %, until the key is let go or the robot is 0.5 m away | less than 30 % does not get a robot over the bumper, more lifts it at the wall again. The rescue itself moves a robot by less than 0.3 m |
+| Power for a robot that is thrown back | 25 % after the second time, none after the third, within 25 cm | one time is a normal crash. With 25 % it can still line up with the wall. With its hand high up, a lift swings even at 15 % |
 | Memory between two taps | 1.5 s | without it a player who only taps never gets onto the bumper |
 
 **The three paces**
@@ -231,6 +244,7 @@ The other two robots are within a tenth of these numbers. Slow mode has the same
 - **A robot can end up along the bumper.** Who turns on it, or drives at it very slanted, gets the wheels of one side behind it. The robot then runs along the bumper to the wall. A real one would do this too. At calm and normal pace it turns square by itself, as long as no turn key is down. The way out is to turn on the spot until the robot looks across, and then to drive. After 2 seconds of standing still the match display says so: "Turn to face across the bumper. Then drive."
 - **Roller Tube walks.** When a turning roller stands on top of a block, it is a driven wheel. It pulls the tube up to 6 cm along until the block is inside. Then the robot stops.
 - **A robot rears up at the wall and backs off.** With the hand raised, the wall holds the robot high up while the wheels push at the floor. That lifts the front. The program then drives back until the robot stands again. With the key still down it drives on with little power. Let go of `W` and drive back. [Why](#how-the-robot-follows-the-keys).
+- **A robot at a wall stops pushing, although `W` is down.** The wall has thrown it back three times. The program then turns the motors off, or the robot would bounce there without end. Let go of `W` and drive back. [Why](#how-the-robot-follows-the-keys).
 - **An arm pushes its robot away.** A hand that is pressed against something keeps trying to reach its position, so the robot can move slowly without a driving key.
 
 ## Not checked yet
