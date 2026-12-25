@@ -5,10 +5,11 @@ import type { PieceStart } from '../../sim/types';
 import { CONTAINER, CONTAINER_SPOTS, insideHalf, type StartPose } from '../../spec/field';
 import { BLOCK } from '../../spec/pieces';
 import { placeOn } from '../orbit';
-import { bestAngle } from './angle';
+import { bestAngle, type Angle } from './angle';
 import { evidenceOf } from './evidence';
+import { fitOf } from './fit';
 import { BINS, blocks, FIELD, type Solid } from './solids';
-import { clip, piece, sceneOf } from './testing';
+import { clip, piece, sceneOf, WINDOWS } from './testing';
 
 const DISTANCE = 0.8;
 /** From the lower rim of a block, which touches the wall, to just over its upper one. */
@@ -79,4 +80,14 @@ test('a hit is seen from the side, with one robot left and one right', () => {
   const { position, touch } = lookAt(clip({ rule: 'P-HIT' }), [], places);
   const way = normalize(sub(position, touch.at));
   expect(Math.abs(way[0])).toBeLessThan(0.5);
+});
+
+test.each(WINDOWS)('pieces far apart fill the width, in a window of %s', (_, aspect, edges) => {
+  // One behind the other for the drivers: seen from there, they would need a tall picture.
+  const blocks = [-1.3, 0.3].map((z) => piece('block', [-0.9, BLOCK.height / 2, z]));
+  const { setup, solids, skins } = sceneOf(blocks);
+  const evidence = evidenceOf(clip({ rule: 'P-LOOSE', pieces: [0, 1], count: 2 }), setup, solids);
+  const far = (angle: Angle): number => fitOf(evidence, angle, aspect, edges).distance;
+  const chosen = bestAngle(evidence, solids, skins, far);
+  expect(far(chosen)).toBeLessThan(0.95 * far({ azimuth: 0, elevation: chosen.elevation }));
 });

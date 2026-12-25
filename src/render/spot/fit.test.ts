@@ -6,35 +6,8 @@ import { project } from '../testing';
 import type { Edges } from '../types';
 import { FARTHEST, fitOf, FOV } from './fit';
 import { LookRig } from './look-rig';
-import { sceneOf } from './testing';
+import { sceneOf, WINDOWS } from './testing';
 
-/** What the replay covers in windows of these sizes. */
-const WINDOWS: [string, number, Edges][] = [
-  [
-    '640x360',
-    640 / 360,
-    {
-      ...{ top: 0, bottom: 0.28, left: 0, right: 0.21 },
-      corners: {
-        topLeft: { width: 0.59, height: 0.17 },
-        bottomLeft: { width: 0.52, height: 0.23 },
-        bottomRight: { width: 0.24, height: 0.18 },
-      },
-    },
-  ],
-  [
-    '1366x641',
-    1366 / 641,
-    {
-      ...{ top: 0, bottom: 0.17, left: 0, right: 0.21 },
-      corners: {
-        topLeft: { width: 0.31, height: 0.11 },
-        bottomLeft: { width: 0.31, height: 0.16 },
-        bottomRight: { width: 0.23, height: 0.12 },
-      },
-    },
-  ],
-];
 const AROUND = 0.1;
 const { skins } = sceneOf([]);
 

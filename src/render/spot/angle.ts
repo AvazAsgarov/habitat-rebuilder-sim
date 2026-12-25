@@ -66,7 +66,7 @@ const WORTH = {
   /** Seen as the drivers see the field: left stays left. */
   home: 0.7,
   /** Pieces that lie far apart look bigger from a side where they fill the width of the picture. */
-  near: 4,
+  near: 2.5,
   /** Neither flat over the floor, nor from straight above. */
   usual: 2,
   /** Over the wall of the field and not through its sheets, which look a little milky. */
@@ -98,7 +98,7 @@ const FEW = 4;
 const BEST = 24;
 
 export function bestAngle(
-  { touches, pieces, bins, robots, middle, radius }: Evidence,
+  { touches, pieces, bins, robots, middle, radius, whole }: Evidence,
   solids: Solids,
   skins: Skins,
   distanceFrom: (angle: Angle) => number,
@@ -118,6 +118,7 @@ export function bestAngle(
     ...robots.map((i) => [...solids.robots[i]!.drivetrain, ...solids.robots[i]!.mechanism]),
   ].map((thing) => fewOf(thing.flatMap(pointsOn)));
 
+  const looked = whole.length > 0 ? whole : [middle];
   const targets = touches.length > 0 ? touches.map(({ at }) => at) : [middle];
   const cones = pieces.flatMap((id) => {
     const { form, place } = solids.pieces[id]!;
@@ -143,7 +144,7 @@ export function bestAngle(
       WORTH.spot * Math.min(1, least(spots.map(seen)) / ENOUGH) +
       WORTH.clear * least(targets.map((at) => clearness(at, position, inWay, every))) +
       WORTH.along * mean(lines.map((line) => 1 - Math.abs(dot(line, way)))) +
-      (isThroughSheet(middle, position) ? 0 : WORTH.clean) +
+      WORTH.clean * mean(looked.map((at) => (isThroughSheet(at, position) ? 0 : 1))) +
       WORTH.shape * mean(cones.map((axis) => 1 - Math.abs(dot(axis, way)))) +
       WORTH.near * (nearest / distance) +
       WORTH.home * (1 - Math.abs(angle.azimuth) / Math.PI) +
