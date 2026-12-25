@@ -154,6 +154,11 @@
     }
   }
 
+  /* Room for the flag of the winner above the name. */
+  .finals:has(~ .not-yet) .final {
+    padding-top: 0.7rem;
+  }
+
   .result .offer {
     grid-template-columns: auto 1fr auto;
     align-items: baseline;
