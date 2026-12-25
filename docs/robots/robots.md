@@ -97,12 +97,14 @@ The prediction for Roller Tube was made for another design. It collected from th
 | Underside | 53.5 mm above the floor |
 | Drive | One HD Hex motor for each side, 18.93:1 |
 | Top speed | 1.43 m/s in the simulator. [A real robot will be a little slower](rev-kit.md#what-a-robot-from-this-kit-can-do) |
-| Turning with the key held | About 73 degrees per second at calm pace, 124 at normal, 195 at full. [Why these numbers](../design/physics-notes.md#how-the-robot-follows-the-keys) |
-| A tap of 0.1 s | Turns the robot by 3 to 4 degrees, or moves it by 2 cm. In slow mode 1 to 2 degrees or 7 mm |
+| Turning with the key held | About 73 degrees per second at calm pace, 123 at normal, 191 at full. [Why these numbers](../design/physics-notes.md#how-the-robot-follows-the-keys) |
+| A tap of 0.1 s | Turns the robot by about 3 degrees, or moves it by 2 cm. In slow mode 1 to 2 degrees or 7 mm |
 
 **Why is the frame so high?** The bumper decides it. With the frame above the axles the robot keeps about 1 cm of air over the bumper. REV's Channel Drivetrain sits 3 cm lower, and built as REV shows it, it hits the bumper. [The kit page](rev-kit.md#the-bumper-decides-the-chassis) has the numbers.
 
 **Watch the chains.** Chains and bearings hang lower than the frame, 3 cm above the mat, and the bumper is 5 cm high. Straight over the bumper they pass. Along the bumper they can catch: in a test with solid chains Class Bot Plus got stuck in 10 of 24 tries at half speed or slower. In all of them it drove along the bumper, or at 20 degrees or less to it. The simulator lets the chains pass. A real robot needs a guard below them.
+
+**Why is one chain for two wheels good and bad?** A chain links the two wheels of a side. When one of them stands on foam or in the air, the other one gets the whole motor. That helps over the bumper and off a cone. At a wall it also lifts the front, and a robot with its hand high up can fall on its back. [What our program does about it](../design/physics-notes.md#how-the-robot-follows-the-keys).
 
 **Why omni wheels behind?** Four grip wheels drag each other sideways when the robot turns. In the simulator a short tap on the turn key then did nothing, and a slightly longer one turned the robot 15 degrees at once. With two omni wheels behind, the robot turns around its front axle, close to the hand, and small taps give small turns. Both kinds of wheel are in the kit, so a real team can try the same comparison.
 
@@ -238,6 +240,7 @@ The lift carries an upright tube that is open at the bottom. Two soft rollers at
   | Cone | 5.4 cm | even when it touches the wall | 5.2 cm |
 
 - Two trees fit into one container, 5.5 cm left and right of its middle. All three robots build the second one in our tests without knocking over the first. So do not put the first tree in the middle.
+- A fallen cone is 62 mm high, and the frame is 53.5 mm above the mat. So fallen cones are in the way of every robot: they brake it, and three of them under the frame can lift all wheels off the mat. Then only a rescue helps. Drive round fallen cones. [What happens](../design/physics-notes.md#what-a-fallen-cone-does-to-a-robot).
 - Servos run at 5 V from the Control Hub: about 1.1 N.m, and 0.165 s for 60 degrees (estimate).
 - The battery's fuse allows 20 A for long, and two stalled drive motors already take 17 A. The simulator computes the current, but its fuse never blows. A real one does.
 - Friction, foam and masses are estimates until someone measures the real parts. [The physics notes](../design/physics-notes.md) list every known difference.

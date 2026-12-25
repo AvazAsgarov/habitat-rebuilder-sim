@@ -26,11 +26,12 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - The chains hang lower than the bumper is high, and the simulator lets them pass through it. [A real robot needs a guard there](robots/robots.md#the-shared-chassis).
 - The current of the motors is computed, but the fuse never blows and the battery never gets weak.
 - When Roller Tube comes down on a block that lies 2 cm beside its middle, it can push itself away. Seen in 1 of 110 tries.
-- With three to five loose pieces at the foot of the bumper, a robot sometimes hangs on them for a second or more: Tree Lifter in 4 of 96 tries, Roller Tube in 3, Class Bot Plus in 1.
-- Foam does not dent. A robot that drives onto a fallen cone climbs it as if it was stone ([#52](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/52)).
+- With three to five loose pieces at the foot of the bumper, a robot sometimes hangs on them for a second or more: Tree Lifter in 11 of 208 tries, Class Bot Plus in 13, Roller Tube in 16.
+- Three or four fallen cones under the frame can carry the whole robot. Then no wheel has grip, and only a rescue helps. A real team would have to lift it too. [Why](design/physics-notes.md#what-a-fallen-cone-does-to-a-robot).
+- Foam gives way, but the picture does not show the dent yet ([#52](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/52)).
 - Standing cones still brake a robot a little too much ([#20](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/20)).
 - Nothing on a robot breaks in a crash yet ([#53](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/53)).
-- A robot that comes very slanted can still get stuck between the bumper and the side wall, when the player holds the turn key towards the wall. With modelled players that was 2 of 48 tries at calm pace and 6 of 49 at normal. At full pace nothing helps the player: 5 of 25 with Class Bot Plus.
+- A robot that comes very slanted can still get stuck between the bumper and the side wall. With modelled players who steer late and sometimes the wrong way, that was 0 of 288 tries at calm and normal pace, 6 of 144 at full pace and 19 of 432 in slow mode. A player at full pace who holds `W` and never steers got stuck in 6 of 24 tries with Class Bot Plus.
 
 **In the rules**
 
@@ -77,6 +78,6 @@ In this order:
 
 ## Next: phase 4, the training ground
 
-Short drills with stars, and foam that dents. On the branch `v0.4-drills` two drills run from start to result with all three robots: precise placing and the ramp run. Missing before a release: the lines and rulers on the field ([#14](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/14)), the task on the match display, saving the best run ([#11](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/11)), nursery rush and the learning path. The plan on that branch has the details.
+Short drills with stars, and a picture that shows the dents in the foam. On the branch `v0.4-drills` two drills run from start to result with all three robots: precise placing and the ramp run. Missing before a release: the lines and rulers on the field ([#14](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/14)), the task on the match display, saving the best run ([#11](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/11)), nursery rush and the learning path. The plan on that branch has the details.
 
 On `v0.5-referee-memory` the referee can be saved and loaded in the middle of a match, also while two robots touch. Going back in a match (phase 5) needs that. [The plans](plans) say what was decided for every phase and how it is tested.

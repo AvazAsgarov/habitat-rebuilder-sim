@@ -24,7 +24,11 @@ A second robot on the field, and a referee who watches both.
 **Changed**
 
 - The robot gets over the bumper in slow mode and with short taps. Before, it stood still in front of it. A robot that stands along the bumper can turn free.
-- At calm and normal speed the robot turns square by itself when it drives on the bumper.
+- At calm and normal speed the robot turns square by itself when it drives on the bumper. When the bumper blocks that turn, your key counts again after half a second.
+- Foam gives way: the frame and the wheels press into a piece and leave a dent in it. [How much](design/physics-notes.md#foam-gives-way).
+- A chain links the two wheels of a side, as on the real robot. A wheel with good grip now gets the power that the other one cannot use.
+- The frame is open between its bars. A piece can stand there, and it is no longer pressed under a closed plate.
+- A robot that rears up at a wall drives back until it stands again, at every speed. [Why it needs that](design/physics-notes.md#how-the-robot-follows-the-keys).
 - At calm and normal speed a short tap is a small step, and a turn stops when you let go of the key.
 - The camera walks from one view to the next. It no longer jumps, and the robot never leaves the picture.
 - The home screen shows the robot large. The arrows on the plate and the arrow keys change the robot.
@@ -39,6 +43,9 @@ A second robot on the field, and a referee who watches both.
 
 - Pieces no longer sink into the robot: chains, gears, motors and servos are solid now.
 - Loose foam in front of a robot brakes it much less.
+- Among fallen cones robots lose less time, and they almost never hang for good. They are still slowed about as often. [The numbers](design/physics-notes.md#what-a-fallen-cone-does-to-a-robot).
+- A robot on its back could shoot away at 100 m/s when its hand moved. The mat pushed the hand down into the floor.
+- A robot with a cone stuck between two parts could drive off by itself.
 - The lift of Tree Lifter no longer jumps up when the claw closes a little beside a block. It now builds 8 trees in every measured match of the exact driver, 7 on average before.
 - A cone no longer jams in Roller Tube. A small plate above the tube stops it.
 - The automatic driver that measures the robots leaves a piece that its hand cannot reach at the wall, and takes another one after two misses. In one match it had tried the same cone 56 times.
