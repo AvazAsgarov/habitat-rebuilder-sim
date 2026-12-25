@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest';
-import type { Vec3 } from '../../shared/math';
+import { length, sub, type Vec3 } from '../../shared/math';
 import { CONTAINER, CONTAINER_SPOTS, insideHalf } from '../../spec/field';
 import { BLOCK, CONE } from '../../spec/pieces';
 import { borderOf, evidenceOf } from './evidence';
+import { distanceTo, pointsOn } from './solids';
 import { clip, LYING, piece, sceneOf } from './testing';
 
 const [first, , third] = CONTAINER_SPOTS.map(({ position }) => position) as [Vec3, Vec3, Vec3];
@@ -34,12 +35,9 @@ test.each(['P-WALL', 'P-TREE', 'P-LOOSE'] as const)(
     const at = [blockIn(first, 0), blockIn(third, 0.02), piece('block', [-0.3, 0.3, 1.2])];
     const { setup, solids } = sceneOf([...at, piece('block', [-0.2, 0.3, 1.2])]);
     const several = clip({ rule, pieces: [0, 1, 2, 3], count: rule === 'P-TREE' ? 2 : 4 });
-    const { isWhole, isCounted, middle, radius } = evidenceOf(several, setup, solids);
-    expect({ isWhole, isCounted }).toEqual({ isWhole: true, isCounted: false });
-    for (const { place } of solids.pieces) {
-      const away = place.position.map((value, i) => value - middle[i]!);
-      expect(Math.hypot(...away) + BLOCK.radius).toBeLessThan(radius);
-    }
+    const { whole, isCounted } = evidenceOf(several, setup, solids);
+    expect(isCounted).toBe(false);
+    for (const { place } of solids.pieces) expect(whole).toContainEqual(place.position);
   },
 );
 
@@ -80,6 +78,21 @@ test('P-FIELD: every piece that counts is in the picture, however far apart', ()
   }
 });
 
+test('P-FIELD: pieces in opposite corners, and the first one still in the air', () => {
+  const corners: Vec3[] = [
+    [-1.7, 0.02, -1.7],
+    [-0.05, 0.02, 1.7],
+    [-0.05, 0.02, -1.7],
+  ];
+  const { setup, solids } = sceneOf(
+    [[-1, 9, 0], ...corners].map((at) => piece('block', at as Vec3)),
+  );
+  const rule = clip({ rule: 'P-FIELD', pieces: [0, 1, 2, 3] });
+  const { whole } = evidenceOf(rule, setup, solids);
+  expect(whole).toHaveLength(corners.length);
+  whole.forEach((place, i) => expect(length(sub(place, corners[i]!))).toBeLessThan(0.001));
+});
+
 test('a leader without a piece to show: the robot that leads now', () => {
   const { setup, solids } = sceneOf([], [{ x: 0.2, z: 0.5, heading: 0 }, FAR]);
   const lead = clip({ kind: 'lead', rule: null, team: 'red', at: null, pieces: [] });
@@ -105,9 +118,19 @@ test('P-CROSS: the border of the other side, and the part that is farthest beyon
   const { robots, border, touches } = evidenceOf(clip({ rule: 'P-CROSS' }), setup, solids);
   expect(robots).toEqual([0]);
   expect(border).toEqual(borderOf('red'));
-  const [x, y] = touches[0]!.at;
-  expect(x).toBeGreaterThan(0.05);
-  expect(y).toBe(0);
+  expect(touches[0]!.at[0]).toBeGreaterThan(0.05);
+});
+
+test('P-CROSS: the ring lies on the robot, however it stands, and never on the floor beside it', () => {
+  for (let heading = -3; heading <= 3; heading += 0.5) {
+    const { setup, solids } = sceneOf([], [{ x: -0.1, z: -0.9, heading }, FAR]);
+    const { at } = evidenceOf(clip({ rule: 'P-CROSS' }), setup, solids).touches[0]!;
+    const { drivetrain } = solids.robots[0]!;
+    const label = `heading ${heading}`;
+    expect(Math.min(...drivetrain.map((solid) => distanceTo(solid, at))), label).toBeLessThan(0.01);
+    const farthest = Math.max(...drivetrain.flatMap(pointsOn).map(([x]) => x));
+    expect(at[0], label).toBeCloseTo(farthest, 2);
+  }
 });
 
 test('P-HIT: the robot that pays comes first', () => {

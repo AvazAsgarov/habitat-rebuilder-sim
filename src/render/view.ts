@@ -46,7 +46,7 @@ import { Baker } from './shade/baker';
 import { BEADS, CLOTH, FLOOR_SHADE, GRAIN, MAT, PARQUET, TREAD } from './shade/recipes';
 import { surfaceMaterial } from './shade/surface';
 import { Spot } from './spot';
-import { roomFor, type LookRig } from './spot/look-rig';
+import type { LookRig } from './spot/look-rig';
 import { Skins, skinsOf, type Limb } from './spot/skins';
 import { rimsOf } from './spot/solids';
 import { supportHeight } from './support';
@@ -688,7 +688,7 @@ export class View implements GameView {
       return { at: place.position, rims: rimsOf(kinds[i]!, place) };
     });
     const robot = holder === null ? null : transformAt(blender.robot(holder), 0).position;
-    effects.count(pieces, robot, roomFor(this.edges, true), camera, width, height, power);
+    effects.count(pieces, robot, this.edges, camera, width, height, power);
   }
 
   /** The scene with the ghost in it, and with what was broken at that moment. */

@@ -65,6 +65,8 @@ const WORTH = {
   shape: 1.8,
   /** Seen as the drivers see the field: left stays left. */
   home: 0.7,
+  /** Pieces that lie far apart look bigger from a side where they fill the width of the picture. */
+  near: 2.5,
   /** Neither flat over the floor, nor from straight above. */
   usual: 2,
   /** Over the wall of the field and not through its sheets, which look a little milky. */
@@ -96,23 +98,27 @@ const FEW = 4;
 const BEST = 24;
 
 export function bestAngle(
-  { touches, pieces, bins, robots, middle, radius }: Evidence,
+  { touches, pieces, bins, robots, middle, radius, whole }: Evidence,
   solids: Solids,
   skins: Skins,
-  distance: number,
+  distanceFrom: (angle: Angle) => number,
 ): Angle {
+  const distances = new Map(ANGLES.map((angle) => [angle, distanceFrom(angle)]));
+  const nearest = Math.min(...distances.values());
+  const farthest = Math.max(...distances.values());
   const all = [
     ...solids.pieces,
     ...solids.robots.flatMap(({ drivetrain, mechanism }) => [...drivetrain, ...mechanism]),
     ...BINS,
     ...FIELD,
-  ].filter((solid) => length(sub(solid.middle, middle)) < distance + radius + solid.reach);
+  ].filter((solid) => length(sub(solid.middle, middle)) < farthest + radius + solid.reach);
   const spots = touches.map((touch) => pointsRound(touch, bins.length > 0, all));
   const things = [
     ...pieces.map((id) => [solids.pieces[id]!]),
     ...robots.map((i) => [...solids.robots[i]!.drivetrain, ...solids.robots[i]!.mechanism]),
   ].map((thing) => fewOf(thing.flatMap(pointsOn)));
 
+  const looked = whole.length > 0 ? whole : [middle];
   const targets = touches.length > 0 ? touches.map(({ at }) => at) : [middle];
   const cones = pieces.flatMap((id) => {
     const { form, place } = solids.pieces[id]!;
@@ -125,6 +131,7 @@ export function bestAngle(
 
   /** Looks from there at every so many-th point only. */
   const viewFrom = (angle: Angle, every: number): View => {
+    const distance = distances.get(angle)!;
     const { position } = placeOn({ target: middle, distance, ...angle });
     const way = normalize(sub(position, middle));
     const inWay = all.filter((solid) => isNearLine(solid, middle, way, distance, radius));
@@ -137,8 +144,9 @@ export function bestAngle(
       WORTH.spot * Math.min(1, least(spots.map(seen)) / ENOUGH) +
       WORTH.clear * least(targets.map((at) => clearness(at, position, inWay, every))) +
       WORTH.along * mean(lines.map((line) => 1 - Math.abs(dot(line, way)))) +
-      (isThroughSheet(middle, position) ? 0 : WORTH.clean) +
+      WORTH.clean * mean(looked.map((at) => (isThroughSheet(at, position) ? 0 : 1))) +
       WORTH.shape * mean(cones.map((axis) => 1 - Math.abs(dot(axis, way)))) +
+      WORTH.near * (nearest / distance) +
       WORTH.home * (1 - Math.abs(angle.azimuth) / Math.PI) +
       WORTH.usual * (1 - Math.abs(angle.elevation - USUAL) / degrees(50));
     return { angle, worth, seen: mean(things.map(seen)) };
