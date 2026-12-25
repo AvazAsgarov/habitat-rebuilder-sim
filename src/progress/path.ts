@@ -147,7 +147,9 @@ export interface Step {
   readonly isDone: boolean;
   /** How much of it is reached, from 0 to 1. */
   readonly share: number;
-  /** The mode to start for it: the first one in which something is still missing. */
+  /** The modes in which something is still missing. */
+  readonly missing: readonly string[];
+  /** The mode to start for it: the first one of those. */
   readonly modeId: string;
 }
 
@@ -156,12 +158,13 @@ export const pathOf = (evidence: Evidence): readonly Step[] =>
   SKILLS.map((skill) => {
     const { modeIds } = skill;
     const shares = modeIds.map((modeId) => shareOf(skill, modeId, evidence));
-    const missing = modeIds.find((_, index) => shares[index]! < 1);
+    const missing = modeIds.filter((_, index) => shares[index]! < 1);
     return {
       skill,
-      isDone: missing === undefined,
+      isDone: missing.length === 0,
       share: shares.reduce((sum, share) => sum + share, 0) / shares.length,
-      modeId: missing ?? modeIds[0],
+      missing,
+      modeId: missing[0] ?? modeIds[0],
     };
   });
 
@@ -204,29 +207,53 @@ const isInTime = ({ seconds }: SavedResult): boolean => seconds < MATCH_SECONDS 
 
 const starsOf = ({ drill }: SavedResult): Stars => drill?.stars ?? 0;
 
+/** What a result can lack for a skill. */
+export type Lack =
+  /** It was a drill, or free practice, which can take hours. */
+  | 'match'
+  /** It ended before the clock did. */
+  | 'time'
+  | 'block'
+  | 'trees'
+  /** There was a penalty, during play or at the end. */
+  | 'clean'
+  /** The bot had as many points or more, or it was an easier one. */
+  | 'points'
+  /** Only drills give them, see `shareOf`. */
+  | 'stars';
+
 /**
- * Whether this result alone is enough. A first block and a first tree count in every mode. For the
- * rest it has to be a match: free practice can take hours.
+ * Everything that this result lacks for a skill. A first block and a first tree count in every mode,
+ * the rest needs a match. The page tells the player from this list what was missing.
  */
-export function proves(result: SavedResult, { target }: Skill): boolean {
+export function lacks(result: SavedResult, { target }: Skill): readonly Lack[] {
   const { trees, earned, penalties, total, seconds, opponent, drill } = result;
-  if (drill) return false;
-  const isWhole = isInTime(result) && seconds >= MATCH_SECONDS;
+  const lack = (name: Lack, isMissing: boolean): readonly Lack[] => (isMissing ? [name] : []);
+  const isDrill = drill !== undefined;
+  const isMatch = !isDrill && isInTime(result);
+  const whole = [...lack('match', !isMatch), ...lack('time', seconds < MATCH_SECONDS)];
   switch (target.kind) {
     case 'stars':
-      return false;
+      return ['stars'];
     case 'block':
-      return earned > 0;
+      return [...lack('match', isDrill), ...lack('block', earned <= 0)];
     case 'trees':
-      return trees >= target.trees && (target.trees === 1 || isInTime(result));
+      return [
+        ...lack('match', target.trees === 1 ? isDrill : !isMatch),
+        ...lack('trees', trees < target.trees),
+      ];
     case 'clean':
-      return isWhole && trees > 0 && penalties === 0;
-    case 'win':
-      return (
-        isWhole &&
+      return [...whole, ...lack('trees', trees === 0), ...lack('clean', penalties !== 0)];
+    case 'win': {
+      const isBeaten =
         opponent !== undefined &&
         total > opponent.total &&
-        BOT_SKILLS.indexOf(opponent.skill) >= BOT_SKILLS.indexOf(target.bot)
-      );
+        BOT_SKILLS.indexOf(opponent.skill) >= BOT_SKILLS.indexOf(target.bot);
+      return [...whole, ...lack('points', !isBeaten)];
+    }
   }
 }
+
+/** Whether this result alone is enough. */
+export const proves = (result: SavedResult, skill: Skill): boolean =>
+  lacks(result, skill).length === 0;

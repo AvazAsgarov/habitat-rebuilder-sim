@@ -43,15 +43,13 @@ function measuredFor(data: UiData, result: MatchResult): RobotMeasurement | null
   return data.measured.find(({ robotId }) => robotId === result.robotId) ?? null;
 }
 
-export const nextStep = (data: UiData, result: MatchResult, bill: Bill): HTMLElement =>
-  adviceSection(
-    adviceFor({
-      bill,
-      trees: result.score.trees,
-      treeValue: result.treeValue,
-      measured: measuredFor(data, result),
-    }),
-  );
+export const nextStep = (data: UiData, result: MatchResult, bill: Bill): Advice =>
+  adviceFor({
+    bill,
+    trees: result.score.trees,
+    treeValue: result.treeValue,
+    measured: measuredFor(data, result),
+  });
 
-export const adviceSection = ({ title, text }: Advice): HTMLElement =>
-  el('section', { class: 'next-step' }, el('h2', {}, title), el('p', {}, text));
+export const adviceSection = ({ title, text }: Advice, look = 'next-step'): HTMLElement =>
+  el('section', { class: look }, el('h2', {}, title), el('p', {}, text));

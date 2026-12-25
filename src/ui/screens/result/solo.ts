@@ -15,14 +15,16 @@ import { billOf, hitsNote, matchSeconds, modeTitle, nextStep, robotName, savedNo
 export function soloResult(
   data: UiData,
   result: MatchResult,
-  { best, saved, before, now }: AboutResult,
+  { best, saved, before, now, step }: AboutResult,
 ): ResultPage {
   const { score } = result;
   const bill = billOf(score, result.log);
   const isEmpty = [bill.earned, bill.end, bill.play].every((lines) => lines.length === 0);
   const isBest = isNewBest(score.total, best);
-  // Whoever has just done what the path asks for gets no advice, but may wonder about the points.
-  const cost = score.total < 0 && stepsDone(before, now) ? bill.costliest : null;
+  // Whoever plays for a step gets no advice about the points, but may wonder about them. A match
+  // without a penalty names them anyway.
+  const isForStep = step ? step.skill.target.kind !== 'clean' : stepsDone(before, now) !== null;
+  const cost = score.total < 0 && isForStep ? bill.costliest : null;
 
   return {
     title: [
