@@ -170,6 +170,17 @@ test('a robot on a cone reads that a drill can start again, and no price', async
   await expect(line).toHaveText(running.task);
 });
 
+test('the next move of a drill comes with its key, to read and to hear', async ({ page }) => {
+  const say = await play(page, 'precision');
+  const line = display(page).locator('.message');
+  await say({ status: { drill: { ...running, task: 'Let go:', keys: ['grip'] } } });
+  await expect(line).toHaveText('Let go:Space');
+  await expect(line.locator('kbd')).toHaveText('Space');
+  await expect(display(page).locator('.only-spoken')).toHaveText('Let go: Space');
+  await say({ status: { drill: running } });
+  await expect(line).toHaveText(running.task);
+});
+
 test('one key starts a drill again, but never loses a finished run', async ({ page }) => {
   const say = await play(page);
   const clock = page.getByRole('timer');
