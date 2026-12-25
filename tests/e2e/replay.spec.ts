@@ -110,10 +110,14 @@ test('five seconds back undoes a mistake, and the result says so', async ({ page
 
   await someSeconds(page);
   await page.keyboard.press('Escape');
+  const timeLeft = pause(page).getByText(/\d:\d\d left/);
+  const before = await timeLeft.innerText();
   await pause(page)
     .getByRole('button', { name: /^5 seconds back/ })
     .click();
   await expect(pause(page)).toBeVisible();
+  // The old time stands for a moment longer, and it would pass for the time after going on.
+  await expect(timeLeft).not.toHaveText(before);
   // A match that ends at its very start gives no result, so it goes on for a moment.
   await page.keyboard.press('Escape');
   await someSeconds(page);
