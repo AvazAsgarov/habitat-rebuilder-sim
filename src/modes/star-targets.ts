@@ -17,13 +17,22 @@ export interface DrillRuns {
 /** The runs of one drill, for every robot and every robot speed. */
 export type Measured = Readonly<Record<string, Readonly<Record<Pace, DrillRuns>>>>;
 
-/** A driver can reach what it reached in so many of its runs. In the others something went wrong. */
-const SHARE = 0.75;
+/** How many of its runs a driver has to do this well in. In the others something may go wrong. */
+const SHARES = {
+  /** The first star is for everybody who has learned what the drill is about. */
+  surely: 7 / 8,
+  /** The exact driver has no bad days, but a block can get in its way. */
+  exactly: 3 / 4,
+  /** What a learner reaches this seldom is luck, or practice. */
+  seldom: 1 / 4,
+} as const;
 
 /**
- * One star is what the learner reaches in three of four runs, three stars what the exact driver
- * reaches in three of four, and two stars lie halfway. All are rounded to the easier side of a step.
- * `ease` makes the first star easier: 1.5 gives half as much time again as the learner needs.
+ * One star is what the learner reaches in seven of eight runs, three stars what the exact driver
+ * reaches in three of four. Two stars lie halfway between the good runs of the learner, one in four,
+ * and three stars. There is always a step between them, so luck does not earn the second star. All are
+ * rounded to the easier side of a step. `ease` makes the first star easier: 1.5 gives half as much time
+ * again as the learner needs.
  */
 export function targetsFrom(
   { expert, learner }: DrillRuns,
@@ -31,18 +40,23 @@ export function targetsFrom(
   step: number,
   ease = 1,
 ): StarTargets {
-  const worst = better === 'higher' ? -Infinity : Infinity;
   const sign = better === 'higher' ? 1 : -1;
-  const reachedBy = (runs: DrillRuns['expert']): number => {
-    const bestFirst = runs.map((run) => run ?? worst).sort((a, b) => sign * (b - a));
-    return bestFirst[Math.ceil(SHARE * runs.length) - 1]!;
+  /** The higher, the better, also for a time. */
+  const inSteps = (value: number): number => Math.floor((sign * value) / step + 1e-9);
+  const reachedIn = (share: number, runs: DrillRuns['expert'], by = 1): number => {
+    const bestFirst = runs
+      .map((run) => (run === null ? -Infinity : inSteps(by * run)))
+      .sort((a, b) => b - a);
+    return bestFirst[Math.ceil(share * runs.length) - 1]!;
   };
-  const [one, three] = [ease * reachedBy(learner), reachedBy(expert)];
-  const easier = (value: number): number => {
-    const steps = (sign * value) / step;
-    return Number((sign * step * Math.floor(steps + 1e-9)).toFixed(3));
-  };
-  return [easier(one), easier((one + three) / 2), easier(three)];
+  const one = reachedIn(SHARES.surely, learner, ease);
+  const good = reachedIn(SHARES.seldom, learner);
+  const three = Math.max(reachedIn(SHARES.exactly, expert), good + 2);
+  const two = Math.floor((good + three) / 2);
+  const [first, second, third] = [one, two, three].map((steps) =>
+    Number((sign * steps * step).toFixed(3)),
+  );
+  return [first!, second!, third!];
 }
 
 export const starTargets =
