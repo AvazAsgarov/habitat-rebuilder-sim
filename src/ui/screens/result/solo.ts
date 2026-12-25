@@ -27,7 +27,7 @@ export function soloResult(
   // A first result has nothing to stand next to, but going back always has its price.
   const verdict =
     rewinds > 0 ? practiceNote(best, lost) : best && compareWithBest(score.total, best);
-  const look = rewinds > 0 ? 'is-practice' : isBest ? 'is-best' : '';
+  const look = rewinds > 0 ? 'compare is-practice' : isBest ? 'compare is-best' : 'compare';
   // Whoever has just done what the path asks for gets no advice, but may wonder about the points.
   const cost = score.total < 0 && stepsDone(before, now) ? bill.costliest : null;
 
@@ -52,7 +52,7 @@ export function soloResult(
       ),
       cost && el('p', { class: 'cost' }, `${cost.rule.title}: ${formatPoints(cost.sum)}`),
       savedNote(saved),
-      verdict === null ? null : el('p', { class: `compare ${look}` }, verdict),
+      verdict === null ? null : el('p', { class: look }, verdict),
       best && tapeMeasure(score.total, best.total, isBest ? 'Old best' : 'Best'),
       hitsNote(result),
     ].filter((item) => item !== null),
