@@ -51,7 +51,7 @@ A fourth cause was real and not the engine's: one stiff finger cannot hold two b
 |---|---|---|
 | A foam piece counts as 0.25 kg where a robot stands on it or presses it against the floor, as 0.013 kg where a robot pushes it sideways, and as 2 kg where a robot pushes a loose piece against a wall or the side of the bumper | A robot thousands of times heavier would otherwise push it through the mat or the wall. Nothing sinks into the mat from a push sideways, so a smaller number is enough there | Driving over a block lifts the robot, as it should. A piece at the claw keeps its real mass, and so does everything between two robots. A piece under a robot still presses on the floor with its own weight only |
 | When several parts of one robot touch a piece, it counts alike for all of them | With two numbers for one piece the forces no longer fit together, and the robot pushes itself. A cone stuck between two bars of the frame drove robots off at up to 5 m/s, and the claw of Tree Lifter once jumped up at 4 m/s | None that a player can see. We put 720 robots down in the middle of standing pieces, and none got faster than 1 m/s |
-| Standing cones brake a robot a little too much, because of the row above | With their real mass, pieces sank into the mat or shot away | At a fifth of full power one cone in front of the frame takes 2 to 3 % of the speed, three cones take 7 to 8 %. At half power three cones take 9 to 12 %. Blocks take nothing. Real cones would hardly be felt |
+| Standing cones brake a robot too much, because of the row above | With their real mass, pieces sank into the mat or shot away | At a fifth of full power one cone in front of the frame takes 2 to 3 % of the speed, three cones take 7 to 8 %. At half power three cones take 9 to 12 %. Blocks take nothing. Twelve cones in one block stop every robot at a fifth of the power, and two of the three at half power. At full power all three push them away. Real cones would hardly be felt |
 | The frame is open between its bars, as on the real robot. Above the bars everything is one box | The parts up there have many small gaps, and a shape for each would cost too much computing time | A cone can stand between two bars, but only as deep as the bars are thick |
 | Only the frame and the wheels dent foam | A claw presses with little force and would leave a mark of a few tenths of a millimetre | See [Foam gives way](#foam-gives-way) |
 | An omni wheel is two bodies: a tread that only meets the floor and slides along its axle, and a hub that meets pieces and walls | The engine knows friction in all directions only | The tread is put back on its axle after every step. Its rollers drag with 4 % of the weight (estimate) |
@@ -168,7 +168,7 @@ Robots that fell on their backs at full pace, of 72 for each start:
 | Class Bot Plus, without the program | 26 | 17 |
 | Tree Lifter, without the program | 16 | 15 |
 | Roller Tube, without the program | 9 | 10 |
-| All three with the program, 144 tries each, also at calm and normal pace | 0 | 0 |
+| With the program, 144 tries for each robot and each of the three paces | 0 | 0 |
 
 Each of the six ready positions was tried equally often. The dangerous ones are the hand in front of the wall and high up: carry for the two robots with a lift, `place-cone` and `pickup-cone` for Class Bot Plus.
 
