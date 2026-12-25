@@ -236,6 +236,7 @@ export class Session {
     const { seconds } = this.mode;
     const { phase, board, state } = this;
     const { team, velocity, current, toolPoint, gripClosed, rescueIn } = this.own;
+    const held = board.held(state, team);
     return {
       phase,
       pace: this.fastest,
@@ -249,7 +250,8 @@ export class Session {
         current,
         toolPoint,
         gripClosed,
-        carrying: board.held(state, team),
+        carrying: held.length,
+        cones: held.filter(({ kind }) => kind === 'cone').length,
         rescueIn,
         isStuckOnBumper: this.player.isStuckOnBumper,
         wayOffCone: this.player.wayOffCone,

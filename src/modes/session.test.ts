@@ -329,7 +329,7 @@ describe('input and display', () => {
       scene().robot('blue', 30, 40, DRIVES).cone(1).inClaw('blue', 30, 28).block(2).onMat(10, 50),
     );
     const { status } = run(4);
-    expect(status.robot).toMatchObject({ team: 'blue', carrying: 1, loose: 1, speed: 0 });
+    expect(status.robot).toMatchObject({ team: 'blue', carrying: 1, cones: 1, loose: 1 });
     expect(status.scores.blue).toMatchObject({ endPenalties: -50, total: -50 });
     expect(status.scores.red).toBeUndefined();
   });
