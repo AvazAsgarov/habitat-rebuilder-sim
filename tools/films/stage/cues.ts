@@ -4,9 +4,12 @@
  */
 import type { Action } from '../../../src/control/types';
 import { headingOf, type Vec3 } from '../../../src/shared/math';
+import { POSTER_COLORS } from '../../../src/render/shade/palette';
 import { MATCH_SECONDS, type RuleId } from '../../../src/spec/rules';
 import { BUMPER, type Team } from '../../../src/spec/field';
-import { Play, type Game } from './play';
+import { BLOCK, CONE } from '../../../src/spec/pieces';
+import { Play, type Game, type Wish } from './play';
+import type { Thing } from './sight';
 
 /** Where a robot was. */
 export interface Seen {
@@ -15,6 +18,8 @@ export interface Seen {
   readonly heading: number;
   /** Where the hand grips. */
   readonly tool: Vec3;
+  /** What stands within a metre of the hand and can hide it from a camera. */
+  readonly things?: readonly Thing[];
 }
 
 export interface Cue {
@@ -39,15 +44,29 @@ export function seenIn(play: Play, team: Team = 'blue'): Seen {
   return { time, robot: position, heading: headingOf(rotation), tool: toolPoint };
 }
 
+/** The pieces and the other robot around the hand, to the millimetre. */
+function thingsBeside(play: Play, { tool: [x, , z] }: Seen, team: Team): Thing[] {
+  const { pieces, robots } = play.look();
+  const things = pieces.map(({ kind, position }): Thing => {
+    // A cone that lies on its side is as wide as it is high.
+    const { radius, height } = kind === 'cone' ? CONE : BLOCK;
+    const isLow = position[1] < height / 2 - 0.01;
+    return [position[0], position[2], isLow ? height / 2 : radius, isLow ? 2 * radius : height];
+  });
+  for (const robot of robots) {
+    if (robot.team !== team) things.push([robot.position[0], robot.position[2], 0.24, 0.4]);
+  }
+  return things
+    .filter((thing) => Math.hypot(thing[0] - x, thing[1] - z) < 1)
+    .map(([...sizes]) => sizes.map((v) => Number(v.toFixed(3))) as unknown as Thing);
+}
+
 interface Entry extends Required<Pick<Cue, 'team'>> {
   readonly what: string;
   readonly seen: Seen;
   /** By how many points the blue robot was in front just before. */
   readonly ahead: number;
 }
-
-/** Seconds for a first tree. With the menu before it and a look at the tree, the film stays under 75. */
-const QUICK = 67;
 
 /** Plays a match ahead of the film and writes down what happens. */
 export class Rehearsal {
@@ -79,10 +98,47 @@ export class Rehearsal {
   }
 
   /** Does this match tell what the film wants to tell? */
-  brings(wish: Game['seek']): boolean {
+  brings(wish: Wish): boolean {
     if (wish === 'late win') return (this.wonAt() ?? 0) > MATCH_SECONDS - 14;
-    while (this.play.look().time < QUICK) this.advance();
-    return this.entries.some(({ what }) => what === 'S-TREE');
+    if (wish === 'a hit') {
+      this.playTo(this.play.game.keys!.at(-1)![1] + 2);
+      const first = this.entries.find(({ what }) => what.startsWith('P-'));
+      return first?.what === 'P-HIT' && first.team === 'blue';
+    }
+    if (wish === 'first trees together') {
+      this.playTo(40);
+      const [blue, red] = (['blue', 'red'] as const).map((team) => this.trees(team)[0]);
+      return Boolean(blue && red && Math.abs(blue - red) < 2);
+    }
+    this.playTo(wish.within);
+    if (this.trees('blue').length < wish.trees) return false;
+    return !wish.twoColours || this.coloursAt(this.find({ rule: 'S-TREE' })) > 1;
+  }
+
+  /** How many colours the blocks have that lie where this hand was. */
+  private coloursAt({ tool: [x, , z] }: Seen): number {
+    const blocks = this.play.look().pieces.filter(({ kind }) => kind === 'block');
+    const colours = blocks.flatMap(({ position }, i) =>
+      Math.hypot(position[0] - x, position[2] - z) < BLOCK.radius
+        ? [i % POSTER_COLORS.block.length]
+        : [],
+    );
+    return new Set(colours).size;
+  }
+
+  stop(): void {
+    this.play.stop();
+  }
+
+  private playTo(time: number): void {
+    while (this.play.look().time < time) this.advance();
+  }
+
+  /** The seconds in which the trees of a robot stood. */
+  private trees(team: Team): number[] {
+    return this.entries
+      .filter((entry) => entry.what === 'S-TREE' && entry.team === team)
+      .map(({ seen }) => seen.time);
   }
 
   /** Plays to the end. When the blue robot was not ahead and its last tree won the match. */
@@ -99,7 +155,9 @@ export class Rehearsal {
     const { ahead } = this;
     this.ahead = (status.scores.blue?.total ?? 0) - (status.scores.red?.total ?? 0);
     const note = (what: string, team: Team): void => {
-      this.entries.push({ what, team, ahead, seen: seenIn(this.play, team) });
+      const seen = seenIn(this.play, team);
+      const things = thingsBeside(this.play, seen, team);
+      this.entries.push({ what, team, ahead, seen: { ...seen, things } });
     };
     for (const key of this.play.keys.pressed) note(key, 'blue');
     for (const { rule, team } of events) note(rule, team);
@@ -111,6 +169,29 @@ export class Rehearsal {
     for (const { rule, team, kind } of moments) if (rule && kind === 'gain') note(rule, team);
     if (result) note('end', 'blue');
   }
+}
+
+/** When a take begins and how long it is, in seconds of the match that `game` is. */
+export interface Planned {
+  readonly game: Game;
+  readonly mark: Seen;
+  readonly start: number;
+  readonly seconds: number;
+}
+export const NOWHERE: Seen = { time: 0, robot: [0, 0, 0], heading: 0, tool: [0, 0, 0] };
+
+/** Finds the moments of a take in a match that is played as far as they need it. */
+export function planned(
+  match: Rehearsal,
+  game: Game,
+  { from, seconds }: { readonly from: number | Cue; readonly seconds: number | Cue },
+): Planned {
+  const isTime = typeof from === 'number';
+  const mark = isTime ? { ...NOWHERE, time: from } : match.find(from);
+  const start = mark.time + (isTime ? 0 : (from.plus ?? 0));
+  const long =
+    typeof seconds === 'number' ? seconds : match.find(seconds).time + (seconds.plus ?? 0) - start;
+  return { game, mark, start, seconds: long };
 }
 
 /** A place seen from a moment: metres ahead of the hand, above the floor and to the robot's right. */
