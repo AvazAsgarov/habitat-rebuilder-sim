@@ -58,6 +58,19 @@ describe('a loose piece', () => {
     expect(landed).toBeLessThan(secondsFor(0.2) + 0.02);
   });
 
+  test('that a robot presses into the floor later on lay there before', () => {
+    const { sceneAt, ...rest } = recorded([flat]);
+    const pressed: Recorded = {
+      ...rest,
+      sceneAt(time) {
+        const scene = sceneAt(time);
+        if (time > LET_GO + 0.5) scene.pieces[1]! -= 0.006;
+        return scene;
+      },
+    };
+    expect(landedBy([0], LET_GO, pressed)).toBe(LET_GO);
+  });
+
   test('is not looked for after the end of the recording', () => {
     const high = recorded([{ ...flat, drop: 5 }], LET_GO + 0.1);
     expect(landedBy([0], LET_GO, high)).toBeCloseTo(LET_GO + 0.1);

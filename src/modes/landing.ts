@@ -38,8 +38,9 @@ export function landedBy(pieces: readonly number[], time: number, recorded: Reco
   );
   const falls = moments.map((moment) => {
     const { pieces: poses } = sceneAt(moment);
+    // A robot can press a piece some millimetres into the floor. It does not lie any lower then.
     return pieces.map((id) =>
-      lowestPoint(kinds[id]!, poses.subarray(id * STRIDE, (id + 1) * STRIDE)),
+      Math.max(0, lowestPoint(kinds[id]!, poses.subarray(id * STRIDE, (id + 1) * STRIDE))),
     );
   });
   const ground = pieces.map((_, i) => Math.min(...falls.map((heights) => heights[i]!)));
