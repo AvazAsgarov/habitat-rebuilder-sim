@@ -45,16 +45,13 @@ const areaOf = ({ right, up }: Patch): number => 4 * Math.hypot(...right) * Math
 
 describe.each(MARKS)('the tape of the $label line from $from', (line) => {
   const { from, to, label } = line;
-  const isAcross = from[1] === to[1];
   const patches = tapeOf(line);
 
   it('begins and ends where the line does, with its middle on it', () => {
     const { minX, maxX, minZ, maxZ } = together(patches);
-    const ends = isAcross ? [minX, maxX] : [minZ, maxZ];
-    const sides = isAcross ? [minZ, maxZ] : [minX, maxX];
-    const [a, b] = (isAcross ? [from[0], to[0]] : [from[1], to[1]]).sort((x, y) => x - y);
-    expect(ends).toEqual([expect.closeTo(a!, 5), expect.closeTo(b!, 5)]);
-    expect((sides[0]! + sides[1]!) / 2).toBeCloseTo(from[isAcross ? 1 : 0], 5);
+    const [a, b] = [from[0], to[0]].sort((x, y) => x - y);
+    expect([minX, maxX]).toEqual([expect.closeTo(a!, 5), expect.closeTo(b!, 5)]);
+    expect((minZ + maxZ) / 2).toBeCloseTo(from[1], 5);
   });
 
   it('shows the exact place in black', () => {
@@ -65,8 +62,7 @@ describe.each(MARKS)('the tape of the $label line from $from', (line) => {
       return;
     }
     // Every square touches the line with one edge, and half of them lie on each side.
-    const at = isAcross ? 1 : 0;
-    const beside = black.map(({ middle }) => middle[at] - from[at]);
+    const beside = black.map(({ middle }) => middle[1] - from[1]);
     for (const [i, { up }] of black.entries()) {
       expect(Math.abs(beside[i]!)).toBeCloseTo(Math.hypot(...up), 5);
     }
@@ -77,24 +73,22 @@ describe.each(MARKS)('the tape of the $label line from $from', (line) => {
     expect(beside.some((way) => way > 0) && beside.some((way) => way < 0)).toBe(true);
   });
 
-  it('has its word beside it, on no other thing of the field', () => {
-    const lane = rectToWorld(PLAN.nursery);
+  it('has its word between itself and the bumper, on no other thing of the field', () => {
+    const nursery = rectToWorld(PLAN.nursery);
+    const half = BUMPER.width / 2;
     for (const reading of directionsFor(line)) {
       const word = boundsOf(wordOf(line, reading, WIDE));
       const tape = together(patches);
-      if (isAcross) {
-        expect(word.maxZ).toBeLessThan(tape.minZ);
-        expect(word.minZ).toBeGreaterThan(BUMPER.centerZ + BUMPER.width / 2);
-        const isBlue = from[0] < 0;
-        if (isBlue) expect(word.maxX).toBeLessThan(lane.minX);
-        else expect(word.minX).toBeGreaterThan(lane.maxX);
+      if (label === 'turn') {
+        // Whoever drives out reads it before the line, and stops early rather than late.
+        expect(word.minZ).toBeGreaterThan(tape.maxZ);
+        expect(word.maxZ).toBeLessThan(BUMPER.centerZ - half);
       } else {
-        const inner = Math.min(Math.abs(word.minX), Math.abs(word.maxX));
-        const outer = Math.max(Math.abs(word.minX), Math.abs(word.maxX));
-        const border = rectToWorld(PLAN.redTape).maxX;
-        expect(inner).toBeGreaterThan(border);
-        expect(outer).toBeLessThan(Math.abs(from[0]));
+        expect(word.maxZ).toBeLessThan(tape.minZ);
+        expect(word.minZ).toBeGreaterThan(BUMPER.centerZ + half);
       }
+      if (from[0] < 0) expect(word.maxX).toBeLessThan(nursery.minX);
+      else expect(word.minX).toBeGreaterThan(nursery.maxX);
     }
   });
 

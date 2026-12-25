@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { version } from '../../package.json';
+import { EDITION } from '../replay/edition';
 import {
   bestResult,
   bestRun,
@@ -43,7 +44,7 @@ const RAMP = { modeId: 'ramp-run', robotId: 'tree-lifter', pace: 'calm' } as con
 const ghost = (length = 100) => ({
   robotId: RAMP.robotId,
   seconds: 10,
-  version,
+  edition: EDITION,
   samples: 'x'.repeat(length),
 });
 const run = (value: number | null, change: Partial<Drill> = {}, course = {}): FinishedDrill => ({
@@ -61,8 +62,9 @@ const editStored = (edit: (runs: Record<string, unknown>[]) => unknown): void =>
     storage.items.set(key, JSON.stringify({ ...stored, data: edit(stored.data) }));
   }
 };
-const fromVersion = (old: string): void =>
-  editStored((runs) => runs.map((stored) => ({ ...stored, version: old, track: undefined })));
+/** The stored runs come from an older release, with or without another physics since then. */
+const fromVersion = (old: string, edition = EDITION - 1): void =>
+  editStored((runs) => runs.map((stored) => ({ ...stored, version: old, edition })));
 
 describe('the best run', () => {
   test('is kept with stars, date, version, steps and track', () => {
@@ -77,6 +79,7 @@ describe('the best run', () => {
         mostStars: 2,
         date: at(5).toISOString(),
         version,
+        edition: EDITION,
         ...drill,
       },
     ]);
@@ -126,6 +129,16 @@ describe('the best run', () => {
 });
 
 describe('a best run of another version', () => {
+  test('in which the robots drove as today has to be beaten, and keeps its ghost', () => {
+    keepBestRun(run(10, { track: ghost() }), 'lower', at(1));
+    fromVersion('0.1.0', EDITION);
+    expect(isOutdated(loadBestRuns()[0]!)).toBe(false);
+    keepBestRun(run(11), 'lower', at(2));
+    expect(loadBestRuns()).toMatchObject([{ value: 10, version: '0.1.0', track: ghost() }]);
+    keepBestRun(run(9), 'lower', at(3));
+    expect(loadBestRuns()).toMatchObject([{ value: 9, version }]);
+  });
+
   test('stays visible and says so', () => {
     keepBestRun(run(10, { stars: 3 }), 'lower');
     expect(isOutdated(loadBestRuns()[0]!)).toBe(false);
@@ -166,6 +179,7 @@ describe('a storage that does not play along', () => {
       { ...runs[0], modeId: 'c', pace: 'wild' },
       { ...runs[0], modeId: 'd', date: 'yesterday' },
       { ...runs[0], modeId: 'e', better: 'other' },
+      { ...runs[0], modeId: 'f', edition: undefined },
       ...runs,
     ]);
     expect(loadBestRuns()).toMatchObject([{ value: 10 }]);
@@ -179,7 +193,7 @@ describe('a storage that does not play along', () => {
       ['track', 7],
       ['track', { ...ghost(), samples: null }],
       ['track', { ...ghost(), robotId: 'roller-tube' }],
-      ['track', { ...ghost(), version: '0.0.1' }],
+      ['track', { ...ghost(), edition: EDITION - 1 }],
       ['steps', 'four'],
       ['steps', [1, null]],
       ['steps', []],

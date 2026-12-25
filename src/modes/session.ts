@@ -277,7 +277,7 @@ export class Session {
     const { value } = outcome;
     return {
       ...outcome,
-      stars: starsFor(drill, this.options.robotId, value),
+      stars: starsFor(drill, { robotId: this.options.robotId, pace: this.fastest }, value),
       ...(drill.ghost && value !== null && { track: this.trackOf(value) }),
     };
   }
@@ -341,6 +341,7 @@ export class Session {
     const { team, velocity, current, toolPoint, gripClosed, rescueIn } = this.own;
     return {
       phase,
+      pace: this.fastest,
       countdown: phase === 'countdown' ? this.waits - this.steps / this.world.rate : 0,
       elapsed: this.elapsed,
       remaining: seconds === null ? null : seconds - this.elapsed,

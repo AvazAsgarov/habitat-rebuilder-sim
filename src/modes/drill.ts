@@ -1,9 +1,10 @@
 /** A drill trains one skill: it has one number that can get better, and one to three stars. */
+import type { Pace } from '../control/types';
 import type { Better, Stars } from '../progress/types';
 import type { RuleEvent } from '../rules/types';
 import type { Vec2, Vec3 } from '../shared/math';
 import type { WorldState } from '../sim/types';
-import type { FloorRect } from '../spec/field';
+import type { FloorRect, StartPose } from '../spec/field';
 import type { SessionOptions } from './types';
 
 /** The number a drill is about. */
@@ -19,15 +20,36 @@ export type StarTargets = readonly [one: number, two: number, three: number];
 
 export type { Stars };
 
+/** Every robot has its own stars, and at every robot speed. */
+export interface Driven {
+  readonly robotId: string;
+  /** The fastest one that the player used. */
+  readonly pace: Pace;
+}
+
+/** What a drill has to know so that a run can be compared with the best one while it goes on. */
+export interface Ghost {
+  /**
+   * How much of the present step a robot in this place has behind it, in metres. `done` counts the
+   * finished steps. Two runs that show the same number are equally far.
+   */
+  wayDone(done: number, pose: StartPose): number;
+}
+
 export interface DrillDefinition {
   readonly measure: Measure;
   /** Comes from matches of the automatic driver, never from a guess. */
-  targets(robotId: string): StarTargets;
+  targets(driven: Driven): StarTargets;
+  /**
+   * Set when every run that counts earns the first star, whatever its number. It says what such a run
+   * is, in a few words.
+   */
+  readonly firstStar?: string;
   /**
    * The value is a time. The result carries the way the robot drove in these last seconds, and the
    * best run drives along next time: it is where it was when its own value was the present one.
    */
-  readonly ghost?: true;
+  readonly ghost?: Ghost;
   createJudge(options: SessionOptions): DrillJudge;
 }
 
@@ -89,9 +111,9 @@ export interface DrillOutcome {
 }
 
 /** How many stars a value earns. */
-export function starsFor(drill: DrillDefinition, robotId: string, value: number | null): Stars {
+export function starsFor(drill: DrillDefinition, driven: Driven, value: number | null): Stars {
   if (value === null) return 0;
   const sign = drill.measure.better === 'higher' ? 1 : -1;
-  const reached = drill.targets(robotId).filter((target) => sign * (value - target) >= 0);
+  const reached = drill.targets(driven).filter((target) => sign * value >= sign * target);
   return reached.length as Stars;
 }

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { version } from '../../../package.json';
-import { MODES, type ModeDefinition } from '../../modes';
+import { MODES, type Driven, type ModeDefinition } from '../../modes';
+import { PACES } from '../../progress';
+import { EDITION } from '../../replay';
 import { ROBOTS } from '../../robots';
 import {
   bestText,
@@ -10,10 +11,11 @@ import {
   limitFor,
   nextStar,
   runFacts,
+  starGoal,
   starsInReach,
-  targetText,
 } from './drill';
 
+const ANY: Driven = { robotId: 'any', pace: 'calm' };
 const TIME = { label: 'Time', unit: 's', better: 'lower' } as const;
 const ROOM = { label: 'Smallest room', unit: 'mm', better: 'higher' } as const;
 const createJudge = () => {
@@ -24,7 +26,7 @@ const room = { measure: ROOM, targets: () => [23, 27, 31] as const, createJudge 
 
 describe('what to try after a run', () => {
   const after = (stars: 0 | 1 | 2 | 3, mostStars: 0 | 1 | 2 | 3) =>
-    nextStar(race, 'any', { stars, mostStars, toBeat: 9.41 });
+    nextStar(race, ANY, { stars, mostStars, toBeat: 9.41 });
 
   test('is a star that the player does not have yet', () => {
     expect(after(0, 0)).toEqual({ title: 'Next star', text: '11.3 s or less' });
@@ -43,28 +45,33 @@ describe('what to try after a run', () => {
 describe('the stars during a run', () => {
   test('are all in reach at first, and go out one by one', () => {
     const left = (drill: typeof race | typeof room, values: (number | null)[]) =>
-      values.map((value) => starsInReach(drill, 'any', value));
+      values.map((value) => starsInReach(drill, ANY, value));
     expect(left(race, [null, 0, 9.7, 9.71, 10.51, 11.31])).toEqual([3, 3, 3, 2, 1, 0]);
     expect(left(room, [null, 40, 31, 30.9, 26, 22])).toEqual([3, 3, 3, 2, 1, 0]);
   });
 
   test('come with the value that keeps them', () => {
-    expect([3, 2, 1, 0].map((stars) => limitFor(race, 'any', stars as 0 | 1 | 2 | 3))).toEqual([
+    expect([3, 2, 1, 0].map((stars) => limitFor(race, ANY, stars as 0 | 1 | 2 | 3))).toEqual([
       'until 9.7 s',
       'until 10.5 s',
       'until 11.3 s',
       '',
     ]);
-    expect(limitFor(room, 'any', 2)).toBe('from 27 mm');
+    expect(limitFor(room, ANY, 2)).toBe('from 27 mm');
   });
 
   const drills = MODES.filter(({ drill }) => drill).map((mode) => [mode.title, mode] as const);
   test.each<readonly [string, ModeDefinition]>(drills)(
-    'in %s every robot has targets that get harder',
+    'in %s every robot has targets that get harder, at every speed',
     (_, { drill }) => {
       for (const { id } of ROBOTS) {
-        const stars = drill!.targets(id).map((target) => starsInReach(drill!, id, target));
-        expect(stars).toEqual([1, 2, 3]);
+        for (const pace of PACES) {
+          const driven = { robotId: id, pace };
+          const stars = drill!
+            .targets(driven)
+            .map((target) => starsInReach(drill!, driven, target));
+          expect(stars).toEqual([1, 2, 3]);
+        }
       }
     },
   );
@@ -85,7 +92,7 @@ test('the gap to the best run has a side and a size', () => {
 });
 
 describe('a finished run', () => {
-  const best = (value: number) => ({ value, version });
+  const best = (value: number) => ({ value, version: '0.4.0', edition: EDITION });
 
   test('is compared with the numbers that the player sees', () => {
     expect(compareRuns(9.741, best(10.12), TIME)).toEqual({
@@ -126,8 +133,8 @@ describe('a finished run', () => {
     });
   });
 
-  test('is not measured against an older version, where the robots drove differently', () => {
-    const old = { value: 8, version: '0.0.1' };
+  test('is not measured against a version in which the robots drove differently', () => {
+    const old = { value: 8, version: '0.0.1', edition: EDITION - 1 };
     expect(compareRuns(9.7, old, TIME)).toEqual({
       isBest: false,
       text: 'Your best in version 0.0.1 was 8.00 s.',
@@ -150,7 +157,16 @@ test('the pause menu shows a run in two facts', () => {
   expect(runFacts(undefined, TIME)).toEqual([]);
 });
 
-test('a target says which way is better', () => {
-  expect(targetText(9.7, TIME)).toBe('9.7 s or less');
-  expect(targetText(31, ROOM)).toBe('31 mm or more');
+test('a star says its target and which way is better', () => {
+  expect(starGoal(race, ANY, 1)).toBe('11.3 s or less');
+  expect(starGoal(race, ANY, 3)).toBe('9.7 s or less');
+  expect(starGoal(room, ANY, 3)).toBe('31 mm or more');
+});
+
+test('a first star for every run that counts needs no number', () => {
+  const rush = { ...race, firstStar: 'Beat the rival', targets: () => [Infinity, 30, 20] as const };
+  expect(starsInReach(rush, ANY, 170)).toBe(1);
+  expect(limitFor(rush, ANY, 1)).toBe('Beat the rival');
+  expect(starGoal(rush, ANY, 1)).toBe('Beat the rival');
+  expect(starGoal(rush, ANY, 2)).toBe('30.0 s or less');
 });

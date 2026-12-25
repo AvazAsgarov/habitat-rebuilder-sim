@@ -74,6 +74,8 @@ export class Game implements UiActions {
   private readonly view: GameView;
   private readonly ui: GameUi;
   private settings: Settings = loadSettings();
+  /** Only while a mode is played that starts in a camera of its own. The saved one stays as it is. */
+  private ownCamera: CameraMode | undefined;
   private results: readonly SavedResult[] = loadResults();
   private bestRuns: readonly BestRun[] = loadBestRuns();
   private steps: readonly string[] = loadSteps();
@@ -159,6 +161,8 @@ export class Game implements UiActions {
   start(modeId: string, stepId?: string): void {
     const { robotId, level, treeValue, breakdowns, botRobot, botSkill } = this.settings;
     this.mode = getMode(modeId);
+    this.ownCamera = this.mode.camera;
+    this.view.setOptions(this.viewOptions());
     // Against another bot than the one of the step, it is a match like any other.
     this.step =
       SKILLS.find(({ id, bot }) => id === stepId && (bot ?? botSkill) === botSkill) ?? null;
@@ -184,7 +188,7 @@ export class Game implements UiActions {
     this.keys.clear();
     if (this.screen !== 'match') return;
     this.stop();
-    this.ui.showPause(this.settings, this.view.isFree);
+    this.ui.showPause(this.settingsHere, this.view.isFree);
   }
 
   private stop(): void {
@@ -243,12 +247,14 @@ export class Game implements UiActions {
     this.dropPicture();
     if (this.matchEdges) this.view.coverMatch(this.matchEdges);
     if (this.live) this.view.push(this.live.scene, this.live.status, performance.now());
-    if (this.screen === 'paused') this.ui.showPause(this.settings, this.view.isFree);
+    if (this.screen === 'paused') this.ui.showPause(this.settingsHere, this.view.isFree);
     else this.ui.returnToResult();
   }
 
-  changeSettings(settings: Settings): void {
+  changeSettings(changed: Settings): void {
     const before = this.settings;
+    // The pause menu knows the camera of this mode, and it may not become the saved one.
+    const settings = this.ownCamera ? { ...changed, camera: before.camera } : changed;
     this.settings = settings;
     saveSettings(settings, before);
     this.view.setOptions(this.viewOptions());
@@ -267,7 +273,18 @@ export class Game implements UiActions {
 
   chooseCamera(camera: CameraMode): void {
     this.view.letGo();
-    this.changeSettings({ ...this.settings, camera });
+    this.setCamera(camera);
+  }
+
+  private setCamera(camera: CameraMode): void {
+    if (!this.ownCamera) return this.changeSettings({ ...this.settings, camera });
+    this.ownCamera = camera;
+    this.view.setOptions(this.viewOptions());
+  }
+
+  /** The settings with the camera of this mode. */
+  private get settingsHere(): Settings {
+    return this.ownCamera ? { ...this.settings, camera: this.ownCamera } : this.settings;
   }
 
   clearResults(): void {
@@ -309,6 +326,8 @@ export class Game implements UiActions {
 
   private goHome(): void {
     this.screen = 'home';
+    this.ownCamera = undefined;
+    this.view.setOptions(this.viewOptions());
     this.refreshHome();
     this.ui.showSpeedHelp(this.withoutCard ? 'no-card' : null);
     clearTimeout(this.robotTimer);
@@ -325,7 +344,7 @@ export class Game implements UiActions {
   }
 
   private viewOptions(): ViewOptions {
-    const { quality, pieceLook, camera, level } = this.settings;
+    const { quality, pieceLook, camera, level } = this.settingsHere;
     return { quality, pieceLook, camera, aimGuide: level !== 'hard' };
   }
 
@@ -382,9 +401,8 @@ export class Game implements UiActions {
     this.dropPicture();
     if (this.screen === 'replay') return this.replay.nextCamera();
     if (this.view.letGo()) return;
-    const camera = CAMERAS[(CAMERAS.indexOf(this.settings.camera) + 1) % CAMERAS.length]!;
-    this.changeSettings({ ...this.settings, camera });
-    this.ui.updateSettings(this.settings);
+    this.setCamera(CAMERAS[(CAMERAS.indexOf(this.settingsHere.camera) + 1) % CAMERAS.length]!);
+    this.ui.updateSettings(this.settingsHere);
   }
 
   private canLookAround(): boolean {
@@ -401,7 +419,7 @@ export class Game implements UiActions {
       this.played = message.options;
       this.seat = message.setup.robots.findIndex(({ team }) => team === message.options.team);
       this.screen = 'match';
-      this.ui.showMatch(this.mode, this.settings, this.step);
+      this.ui.showMatch(this.mode, this.settingsHere, this.step);
       this.showRunToBeat();
       this.ui.showKeys(this.showsKeys);
       this.speed.start();
@@ -465,7 +483,7 @@ export class Game implements UiActions {
     if (this.screen !== 'paused' && this.screen !== 'result') return;
     this.replayFrom = this.screen;
     this.screen = 'replay';
-    this.replay.open(review, this.played!.team, this.mode, this.settings.camera);
+    this.replay.open(review, this.played!.team, this.mode, this.settingsHere.camera);
   }
 
   /** The best run on this course drives along, unless the robots of its version drove differently. */
@@ -475,7 +493,7 @@ export class Game implements UiActions {
     const best = drill ? bestRun(this.bestRuns, { ...options, pace }) : null;
     const rival = best && !isOutdated(best) ? best : null;
     this.view.setGhost((drill?.ghost && rival?.track) || null);
-    this.race = rival?.steps ? new Race({ ...rival, steps: rival.steps }) : null;
+    this.race = rival?.steps ? new Race({ ...rival, steps: rival.steps }, drill?.ghost) : null;
     this.ui.showBestRun(best);
   }
 
@@ -490,8 +508,7 @@ export class Game implements UiActions {
 
   private showGap({ drill }: SessionStatus, { robots }: SceneFrame): void {
     if (!drill || !this.race) return;
-    const place = robots[this.seat]!;
-    this.ui.showGap(this.race.update(drill, [place[0]!, place[2]!]));
+    this.ui.showGap(this.race.update(drill, robots[this.seat]!));
   }
 
   /** The engine's own words help a developer, not a student. */

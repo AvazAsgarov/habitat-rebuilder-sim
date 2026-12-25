@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import type { BotOptions, BotOrder } from '../control/bot/types';
-import type { Action } from '../control/types';
+import type { Action, Pace } from '../control/types';
 import { FakeWorld } from '../rules/testing/fake-world';
 import { rulesOf } from '../rules/testing/play';
 import { DRIVES, scene, type Scene } from '../rules/testing/scene';
@@ -93,6 +93,26 @@ test('the result keeps the fastest pace, so going slower at the end hides nothin
   session.setPace('calm');
   session.finish();
   expect(run(4).result!.pace).toBe('normal');
+});
+
+test('the stars of a drill count for the fastest pace, so a change on the way earns nothing', async () => {
+  /** A ramp run at one speed: out over both lines, and home with the hand first. */
+  const drive = (time: number): Scene => {
+    const isOut = time < 3;
+    const y = isOut ? 110 - 20 * time : 50 + 20 * (time - 3);
+    const heading = isOut ? 90 : -90;
+    return scene().robot('blue', 20, y, { heading }).block(0).inClaw('blue', 20, y);
+  };
+  const starsAt = async (atTheEnd: Pace): Promise<number> => {
+    const { session, run } = await start({ modeId: 'ramp-run', pace: 'calm' }, drive);
+    run(3 + 4);
+    session.setPace(atTheEnd);
+    const { stars, value } = run(6).result!.drill!;
+    expect(value).toBeCloseTo(4.8, 1);
+    return stars;
+  };
+  expect(await starsAt('calm')).toBe(3);
+  expect(await starsAt('full')).toBeLessThan(3);
 });
 
 test('the player hears about the bumper, but only while the robot drives and stands on it', async () => {

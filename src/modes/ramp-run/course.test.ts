@@ -3,7 +3,7 @@ import { ROBOTS } from '../../robots';
 import { createWorld } from '../../sim';
 import type { WorldState } from '../../sim/types';
 import { PLAN, rectToWorld, TEAMS } from '../../spec/field';
-import { courseOf, crossing, rampRunSetup, type Line } from './course';
+import { courseOf, crossing, rampRunSetup, wayDone, type Line } from './course';
 
 const LINE: Line = { from: [-1, 2], to: [1, 2] };
 
@@ -60,4 +60,17 @@ describe.each(TEAMS)('the start for %s', (team) => {
       expect(z).toBeLessThan(plot.maxZ);
     }
   });
+});
+
+test('the way home is done by driving and by turning, in whichever order', () => {
+  const [out, home] = [Math.PI / 2, -Math.PI / 2];
+  const at = (z: number, heading: number): number => wayDone(3, { x: 0, z, heading });
+  expect(at(-0.3, out)).toBeCloseTo(0);
+  // Whoever rolls on beyond the turn line has done nothing for the way home.
+  expect(at(-0.9, out)).toBeCloseTo(0);
+  expect(at(-0.3, home)).toBeGreaterThan(at(-0.3, 0));
+  expect(at(-0.3, 0)).toBeCloseTo(at(-0.3, Math.PI));
+  expect(at(0.7, out)).toBeGreaterThan(at(0.2, out));
+  expect(at(0.7, home)).toBeCloseTo(at(-0.3, home) + at(0.7, out));
+  expect(wayDone(2, { x: 0, z: 0.2, heading: out })).toBeCloseTo(0.5);
 });
