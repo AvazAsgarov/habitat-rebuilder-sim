@@ -192,7 +192,7 @@ Real robots from this kit break: a servo strips its gears, a chain jumps off. Wi
 
 | | Drive base | Hand |
 |---|---|---|
-| Whole matches of the automatic drivers, alone on the field | up to 0.44 | up to 0.27 |
+| Whole matches of the automatic drivers, alone on the field | up to 0.44 | up to 0.28 |
 | Over the bumper with a full load, straight or slanted, calm or full, both directions | up to 0.53 | 0 |
 | Backwards into the wall at calm speed | 0.86 to 0.90 | 0 |
 | Backwards into the wall at full speed | 1.36 to 1.42 | 0 |
