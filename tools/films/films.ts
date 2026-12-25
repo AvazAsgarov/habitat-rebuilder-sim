@@ -14,8 +14,13 @@ export const CUTS: readonly string[] = ['trailer', 'first-tree', 'build'];
 export interface Loop {
   readonly width: number;
   readonly quality: number;
-  /** The most that it may weigh, in MB. All of them together stay under 30 with the other pictures. */
+  /**
+   * The most that it may weigh, in MB. Those of version 0.3 together stay under 30 with the other
+   * pictures, and every version after it may add 5.
+   */
   readonly most: number;
+  /** The version that brought it, for all that came after 0.3. */
+  readonly since?: string;
   /** Where it begins and how long it is, in seconds, or from which shot to which. */
   readonly loop?: readonly [number, number] | { readonly from: string; readonly to: string };
   /**
@@ -43,6 +48,8 @@ export const LOOPS: Readonly<Record<string, Loop>> = {
   penalty: { width: 800, quality: 45, most: 2.2, still: 1.6 },
   cameras: { width: 800, quality: 40, most: 3.9, still: 0.8 },
   gears: { width: 800, quality: 40, most: 4.2, loop: [0.7, 5], still: 3.6 },
+  'ramp-run': { width: 800, quality: 45, most: 2.6, still: 3.3, since: '0.4' },
+  precision: { width: 800, quality: 45, most: 2, still: -0.4, since: '0.4' },
 };
 
 /** The page that HyperFrames turns into a film. */
