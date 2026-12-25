@@ -546,9 +546,10 @@ describe('the replay', () => {
     update();
     press(PAGE_KEYS.back);
     expect(worker.sent.at(-1)).toEqual({ type: 'rewind' });
-    expect(ui.forgetAfter).not.toHaveBeenCalled();
+    for (const forget of [ui.forgetAfter, view.forget]) expect(forget).not.toHaveBeenCalled();
     update({ elapsed: 4, rewinds: 1 });
     expect(ui.forgetAfter).toHaveBeenCalledWith(4);
+    expect(view.forget).toHaveBeenCalledOnce();
     // In the pause as well, and the pause stays.
     press(PAGE_KEYS.pause);
     actions.rewind();

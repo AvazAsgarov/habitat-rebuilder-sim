@@ -63,7 +63,7 @@ test('every scene stops with the things touching', async () => {
       // It counts from the moment at which it is out of the container, and then it still falls.
       expect(touches.length, label).toBe(clip.pieces.length);
     } else {
-      // Several of them in one scene stop at the last one, so that nothing is still on its way.
+      // Several of them in one scene stop at the last one. The first ones may be over by then.
       expect(touches.length, label).toBeGreaterThan(0);
       for (const { gap } of touches) expect(gap, label).toBeLessThan(TOUCH);
     }

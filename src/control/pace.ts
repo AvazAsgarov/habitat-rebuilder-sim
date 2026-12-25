@@ -53,7 +53,7 @@ export const PACINGS: Record<Pace, Pacing> = {
   normal: {
     drive: 1,
     turn: 0.33,
-    driveStart: gentle(0.09, 0.5),
+    driveStart: gentle(0.09, 0.47),
     turnStart: gentle(0.22, 0.5),
     driveStop: 0.15,
     turnStop: 0.05,

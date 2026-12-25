@@ -11,6 +11,7 @@ import {
   CustomBlending,
   Group,
   InstancedMesh,
+  LinearMipmapLinearFilter,
   LinearSRGBColorSpace,
   Matrix4,
   Mesh,
@@ -32,9 +33,11 @@ import { Screen } from '../effects/screen';
 
 /** Drawn after every solid thing, and what is lit after that. */
 export const ORDER = { veil: 90, lit: 91, solid: 0 } as const;
-/** Layers of the camera for the two outlines. Everything is in layer 0 as well. */
-const LAYER = { first: 1, second: 2 } as const;
-export type Role = keyof typeof LAYER;
+/** Layer of the camera for the outlines. Everything is in layer 0 as well. */
+const LIT_LAYER = 1;
+/** The channel of the mask: red for the first things, green for the second ones. */
+const CHANNEL = { first: new Vector2(1, 0), second: new Vector2(0, 1) } as const;
+export type Role = keyof typeof CHANNEL;
 
 /** Seconds until the light is on, and until it is off again. */
 const FADE = { on: 0.22, off: 0.3 } as const;
@@ -49,16 +52,23 @@ const HINT = 1e-6;
 export function setLit(mesh: Mesh, role: Role | null): void {
   mesh.renderOrder = role ? ORDER.lit : ORDER.solid;
   mesh.layers.set(0);
-  if (role) mesh.layers.enable(LAYER[role]);
+  mesh.userData.role = role;
+  if (role) mesh.layers.enable(LIT_LAYER);
 }
 
 export class SpotLight {
   /** Belongs into the scene of the match. */
   readonly group = new Group();
   private readonly veil: Mesh<PlaneGeometry, ShaderMaterial>;
-  private readonly masks: Record<Role, ShaderMaterial>;
-  /** Red where the first things are in the picture, green where the second ones are. */
-  private readonly mask = new WebGLRenderTarget(1, 1, { depthBuffer: false, samples: 4 });
+  /** Paints everything flat in the channel of its role. */
+  private readonly flatPaint: ShaderMaterial;
+  /** Where the lit things are in the picture. Its smaller copies tell where an outline may be. */
+  private readonly mask = new WebGLRenderTarget(1, 1, {
+    depthBuffer: false,
+    samples: 4,
+    generateMipmaps: true,
+    minFilter: LinearMipmapLinearFilter,
+  });
   private readonly paper: Mesh<PlaneGeometry, ShaderMaterial>;
   private readonly screen = new Scene();
   private readonly flat = new Camera();
@@ -92,21 +102,27 @@ export class SpotLight {
     this.veil.renderOrder = ORDER.veil;
     this.veil.frustumCulled = false;
     this.group.add(this.veil);
-    const flat = (color: string): ShaderMaterial =>
-      new ShaderMaterial({
-        vertexShader: MASK_VERTEX,
-        fragmentShader: `void main() { gl_FragColor = vec4( ${color}, 1.0 ); }`,
-        blending: AdditiveBlending,
-        depthTest: false,
-        depthWrite: false,
-      });
-    this.masks = { first: flat('1.0, 0.0, 0.0'), second: flat('0.0, 1.0, 0.0') };
+    const channel = { value: CHANNEL.first as Vector2 };
+    this.flatPaint = new ShaderMaterial({
+      uniforms: { channel },
+      vertexShader: MASK_VERTEX,
+      fragmentShader:
+        'uniform vec2 channel; void main() { gl_FragColor = vec4( channel, 0.0, 1.0 ); }',
+      blending: AdditiveBlending,
+      depthTest: false,
+      depthWrite: false,
+    });
+    this.flatPaint.onBeforeRender = (_renderer, _scene, _camera, _geometry, object) => {
+      channel.value = CHANNEL[object.userData.role as Role];
+      this.flatPaint.uniformsNeedUpdate = true;
+    };
     this.paper = new Mesh(
       new PlaneGeometry(2, 2),
       new ShaderMaterial({
         uniforms: {
           mask: { value: this.mask.texture },
           size: { value: new Vector2(1, 1) },
+          texel: { value: new Vector2(1, 1) },
           pixel: { value: 1 },
           strength: { value: 0 },
           spots: { value: this.spots },
@@ -163,10 +179,12 @@ export class SpotLight {
   /** In CSS pixels, and how many real ones each of them has. */
   resize(width: number, height: number, ratio: number): void {
     [this.width, this.height] = [width, height];
-    this.mask.setSize(
-      Math.max(1, Math.round(width * ratio)),
-      Math.max(1, Math.round(height * ratio)),
+    // A line is wide and soft enough for a mask without the extra pixels of a sharp screen.
+    const [wide, high] = [width, height].map((length) =>
+      Math.max(1, Math.round(length * Math.min(1, ratio))),
     );
+    this.mask.setSize(wide!, high!);
+    this.paper.material.uniforms.texel!.value.set(1 / wide!, 1 / high!);
     const { size, pixel } = this.paper.material.uniforms;
     size!.value.set(width * ratio, height * ratio);
     pixel!.value = ratio * clamp(height / 800, 0.8, 1.6);
@@ -198,8 +216,7 @@ export class SpotLight {
       mesh.geometry.dispose();
       mesh.material.dispose();
     }
-    this.masks.first.dispose();
-    this.masks.second.dispose();
+    this.flatPaint.dispose();
   }
 
   /** Whole outlines, also of what stands behind something else. */
@@ -209,13 +226,9 @@ export class SpotLight {
     const clearAlpha = renderer.getClearAlpha();
     renderer.setClearColor(0x000000, 0);
     renderer.setRenderTarget(this.mask);
-    for (const role of ['first', 'second'] as const) {
-      camera.layers.set(LAYER[role]);
-      scene.overrideMaterial = this.masks[role];
-      renderer.render(scene, camera);
-      renderer.autoClear = false;
-    }
-    renderer.autoClear = true;
+    camera.layers.set(LIT_LAYER);
+    scene.overrideMaterial = this.flatPaint;
+    renderer.render(scene, camera);
     scene.overrideMaterial = null;
     camera.layers.mask = layers;
     renderer.setRenderTarget(null);
@@ -253,6 +266,7 @@ export class LitCopies {
   ) {
     this.mesh = new InstancedMesh(source.geometry, source.material, source.count);
     this.mesh.count = 0;
+    this.mesh.visible = false;
     this.mesh.frustumCulled = false;
     this.mesh.receiveShadow = true;
     // The original throws the shadow already.
@@ -305,23 +319,40 @@ const PAPER_VERTEX = /* glsl */ `
 const PAPER = /* glsl */ `
   uniform sampler2D mask;
   uniform vec2 size;
+  uniform vec2 texel;
   uniform float pixel;
   uniform float strength;
   uniform vec4 spots[ SPOTS ];
   uniform vec3 first;
   uniform vec3 second;
   varying vec2 vAt;
-  void main() {
-    vec2 here = texture2D( mask, vAt ).rg;
+  vec2 maskAt( vec2 at ) {
+    return textureLod( mask, at, 0.0 ).rg;
+  }
+  /** In a small copy of the mask: is every pixel around here alike? Most of the picture ends here. */
+  bool isFarFromLines() {
+    vec2 a = textureLod( mask, vAt + vec2( 4.0, 4.0 ) * texel, 3.0 ).rg;
+    vec2 b = textureLod( mask, vAt + vec2( - 4.0, 4.0 ) * texel, 3.0 ).rg;
+    vec2 c = textureLod( mask, vAt + vec2( 4.0, - 4.0 ) * texel, 3.0 ).rg;
+    vec2 d = textureLod( mask, vAt + vec2( - 4.0, - 4.0 ) * texel, 3.0 ).rg;
+    vec2 low = min( min( a, b ), min( c, d ) );
+    vec2 high = max( max( a, b ), max( c, d ) );
+    return all( lessThan( min( high, 1.0 - low ), vec2( 0.0005 ) ) );
+  }
+  vec2 lines() {
+    if ( isFarFromLines() ) return vec2( 0.0 );
     vec2 near = vec2( 0.0 );
     vec2 wide = 2.4 * pixel / size;
     for ( int i = 0; i < 12; i ++ ) {
       float angle = float( i ) * 0.5235988;
       vec2 way = vec2( cos( angle ), sin( angle ) ) * wide;
-      near = max( near, texture2D( mask, vAt + way ).rg );
-      near = max( near, texture2D( mask, vAt + 0.5 * way ).rg );
+      near = max( near, maskAt( vAt + way ) );
+      near = max( near, maskAt( vAt + 0.5 * way ) );
     }
-    vec2 line = near * ( 1.0 - here );
+    return near * ( 1.0 - maskAt( vAt ) );
+  }
+  void main() {
+    vec2 line = lines();
     vec4 color = vec4( second, line.g );
     color = mix( color, vec4( first, 1.0 ), line.r );
     color.a = max( line.r, line.g );

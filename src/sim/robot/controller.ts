@@ -14,6 +14,8 @@ export interface RobotHardware {
   wheelSpeed(index: number): number;
   driveJoint(id: string, order: MotorOrder): void;
   driveWheel(index: number, order: MotorOrder): void;
+  /** Whether the chains of a side make its wheels turn alike. */
+  linkWheels(side: 'left' | 'right', isLinked: boolean): void;
   /** Pulls a finger towards a position like a spring. */
   pullJoint(id: string, position: number): void;
 }
@@ -186,6 +188,10 @@ export class RobotController {
       on.left && on.right
         ? { forward: clamp(forward, -1, 1), turn: clamp(turn, -1, 1) }
         : orderOf(on.left && left / most, on.right && right / most);
+    for (const side of ['left', 'right'] as const) {
+      const all = wheels.filter((wheel) => wheel.side === side).length;
+      this.hardware.linkWheels(side, on[side] === all);
+    }
     wheels.forEach((wheel, i) => {
       const power = (wheel.side === 'left' ? left : right) / most;
       const speed = this.hardware.wheelSpeed(i);

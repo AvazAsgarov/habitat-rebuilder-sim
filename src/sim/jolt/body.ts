@@ -23,6 +23,8 @@ export interface BodySpec {
   readonly rotation?: Quat;
   /** Fixed in place when missing. */
   readonly mass?: number;
+  /** Turning mass of a motor that turns along with this wheel, kg.m2. The axle is the z axis. */
+  readonly rotor?: number;
   readonly restitution?: number;
   readonly maxSpeed?: number;
   /** A foam piece that this body presses against the floor counts as if it weighed this much, kg. */
