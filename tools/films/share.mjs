@@ -21,32 +21,22 @@ function ffmpeg(...args) {
   if (status !== 0) throw new Error('ffmpeg stopped');
 }
 const megabytes = (file) => statSync(file).size / 1e6;
-const secondsIn = (file) => {
-  const show = ['-show_entries', 'format=duration', '-of', 'csv=p=0'];
-  return Number(spawnSync('ffprobe', ['-v', 'error', ...show, file], { encoding: 'utf8' }).stdout);
-};
-/** The loop begins a little later, and that little comes at its end, on top of the last pictures. */
-const dissolved = (long, soft) =>
-  `split[a][b];[a]trim=start=${soft},setpts=PTS-STARTPTS[rest];` +
-  `[b]trim=end=${soft},setpts=PTS-STARTPTS[begin];` +
-  `[rest][begin]xfade=duration=${soft}:offset=${long - 2 * soft},`;
 const size = (file) => `${file}: ${megabytes(file).toFixed(1)} MB`;
 
 for (const folder of [SITE, DOCS]) mkdirSync(folder, { recursive: true });
 const names = process.argv.slice(2);
 for (const film of names.length ? names : Object.keys(LOOPS)) {
-  const { width, quality, most, site, dissolve } = LOOPS[film];
+  const { width, quality, most, site } = LOOPS[film];
   const { loop: cut, still } = secondsOf(film);
   const from = [join(OUT, `${film}.mp4`), join(OUT, 'takes', `${film}.mp4`)].find(existsSync);
   if (!from) throw new Error(`${film} is missing: run shoot.mjs and cut.mjs first`);
   const [loop, picture] = [join(DOCS, `${film}.webp`), join(DOCS, `${film}.jpg`)];
   const small = `scale=${width}:-2:flags=lanczos`;
   const part = cut ? ['-ss', String(cut[0]), '-t', String(cut[1])] : [];
-  const soft = dissolve ? dissolved(cut ? cut[1] : secondsIn(from), dissolve) : '';
   // A film with much movement gets heavier. Then its pictures get a little simpler, not fewer.
   for (let q = quality; ; q -= 6) {
     const webp = ['-c:v', 'libwebp_anim', '-quality', q, '-compression_level', 4, '-loop', 0];
-    ffmpeg(...part, '-i', from, '-vf', soft + small, ...webp.map(String), '-an', loop);
+    ffmpeg(...part, '-i', from, '-vf', small, ...webp.map(String), '-an', loop);
     console.log(size(loop), `with quality ${q}`);
     if (megabytes(loop) <= most) break;
     if (q < 16) throw new Error(`${film} does not fit into ${most} MB: make its loop shorter`);

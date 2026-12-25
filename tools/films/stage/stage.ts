@@ -22,6 +22,7 @@ import { add, dot, length, scale, sub, type Vec3 } from '../../../src/shared/mat
 import type { SceneFrame } from '../../../src/sim/types';
 import type { RuleId } from '../../../src/spec/rules';
 import { createGameUi } from '../../../src/ui';
+import { wipe } from '../../../src/ui/parts/wipe';
 import type { UiActions } from '../../../src/ui/types';
 import { LastTree } from '../../../src/app/last-tree';
 import { Race } from '../../../src/app/race';
@@ -88,6 +89,9 @@ interface Inside {
     setSize(w: number, h: number, css: boolean): void;
   };
 }
+
+/** Pictures until the strip that opens a replay covers the most: nine tenths. */
+const COVERED = 13;
 
 const [width, height] = [window.innerWidth, window.innerHeight];
 const picture = document.createElement('canvas');
@@ -414,6 +418,7 @@ const film = {
       letGo();
       view.showIdle((shown = robotNow()));
     }
+    if (room && shot === Math.round(long * FPS) - COVERED) wipe(root.querySelector('.replay')!);
     if (isKept && isDrawn) lens.open();
     for (let i = 0; i < exposures; i++) {
       const share = exposures === 1 ? 0 : (i / (exposures - 1)) * shutter;

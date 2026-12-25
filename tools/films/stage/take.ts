@@ -31,7 +31,8 @@ export interface Take {
     | readonly (readonly [from: number, mode: CameraMode])[];
   /**
    * Opens the replay at the first picture and shows the scene in which this rule counted. It runs
-   * for two seconds, stops where the referee decided, and stays there. The camera is its own.
+   * for two seconds, stops where the referee decided, and stays there. The camera is its own. The
+   * strip that opens a replay comes again at the end, so that a loop can begin again under it.
    */
   readonly replay?: RuleId;
   /** Shows the menu, the display of the match and the result, as the player sees them. */
