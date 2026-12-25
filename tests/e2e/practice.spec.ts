@@ -4,7 +4,8 @@ import type { MatchResult } from '../../src/modes/types';
 import { SKILLS } from '../../src/progress/path';
 import { ROBOTS } from '../../src/robots';
 import { side, trees } from '../../src/ui/logic/testing';
-import { makeUp, type MadeUp } from './made-up';
+import { makeUp } from './made-up';
+import { playFor } from './play-for';
 import { expect, test } from './problems';
 import { result, visitWith } from './visit';
 
@@ -20,17 +21,6 @@ const finished = (
   ...{ modeId: 'solo-match', robotId: ROBOTS[0]!.id, level: 'easy', pace: 'calm', team: 'blue' },
   ...{ seed: 1, treeValue: 140, seconds: 100, rewinds, ...side('blue', trees(count)), ...change },
 });
-
-/** Everything before this step is done, and Enter starts it. */
-async function playFor(page: Page, stepId: string): Promise<(next: MadeUp) => Promise<void>> {
-  const say = await makeUp(page);
-  const ids = SKILLS.map(({ id }) => id);
-  await visitWith(page, { steps: ids.slice(0, ids.indexOf(stepId)) });
-  await page.keyboard.press('Enter');
-  await expect(display(page)).toBeVisible({ timeout: 30_000 });
-  await say({ status: { phase: 'running', countdown: 0, elapsed: 20, remaining: 160 } });
-  return say;
-}
 
 /** All the buttons are in view, and nothing covers these words. */
 async function expectAboveButtons(page: Page, words: Locator): Promise<void> {
