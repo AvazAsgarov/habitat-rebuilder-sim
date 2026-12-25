@@ -46,35 +46,64 @@ export function fitOf(extent: Extent, angle: Angle, aspect: number, edges: Edges
     const from = sub(point, middle);
     return [dot(from, right), dot(from, up), dot(from, position)];
   });
-  const fit = fitAll(places, around, aspect, edges);
+  const fit = fitAll(places, around, aspect, edges, edges);
   if (!places.some((place) => isUnderCorner(place, aspect, fit))) return fit;
-  return fitAll(places, around, aspect, withoutCorners(edges));
+  return fitAll(places, around, aspect, edges, withoutCorners(edges));
 }
 
 function fitBall(radius: number, aspect: number, edges: Edges): Fit {
-  const { tall, wide } = freeOf(aspect, edges);
+  const { up: tall, left: wide } = roomIn(edges, edges, aspect);
   const half = Math.atan(Math.max(LEAST, Math.tan(FOV / 2) * Math.min(tall, wide)));
   return { distance: clamp(radius / Math.sin(half), NEAREST, FARTHEST), fov: FOV, edges };
 }
 
-/** The camera goes back until it sees all of them. At the wall of the hall it opens its lens. */
-function fitAll(places: readonly Place[], around: number, aspect: number, edges: Edges): Fit {
-  const { tall, wide } = freeOf(aspect, edges);
+/**
+ * The camera goes back until it sees all of them, and stands so that `clear` is round its middle: no
+ * plate may hide a piece there. The air round the pieces has to fit into `edges` only. At the wall of
+ * the hall the camera opens its lens.
+ */
+function fitAll(
+  places: readonly Place[],
+  around: number,
+  aspect: number,
+  edges: Edges,
+  clear: Edges,
+): Fit {
+  const forAir = roomIn(edges, clear, aspect);
+  const forPieces = roomIn(clear, clear, aspect);
   /** How wide the lens has to be for one that is a metre away. */
   const lensFor = ([x, y]: Place): number =>
-    Math.max((Math.abs(x) + around) / wide, (Math.abs(y) + around) / tall);
+    Math.max(
+      ...[
+        { room: forAir, wide: around } as const,
+        { room: forPieces, wide: PIECE } as const,
+      ].flatMap(({ room, wide }) => [
+        (wide - x) / room.left,
+        (wide + x) / room.right,
+        (wide + y) / room.up,
+        (wide - y) / room.down,
+      ]),
+    );
   const usual = Math.tan(FOV / 2);
   const needed = Math.max(...places.map((place) => lensFor(place) / usual + place[2]));
   const distance = clamp(needed, NEAREST, FARTHEST);
   const lens = Math.max(usual, ...places.map((place) => lensFor(place) / (distance - place[2])));
-  return { distance, fov: 2 * Math.atan(lens), edges };
+  return { distance, fov: 2 * Math.atan(lens), edges: clear };
 }
 
-/** Heights and widths of the free part, where the height of the picture is 1. */
-const freeOf = (aspect: number, { top, bottom, left, right }: Edges) => ({
-  tall: Math.max(LEAST, 1 - top - bottom - MARGIN),
-  wide: Math.max(LEAST, aspect * (1 - left - right - MARGIN)),
-});
+/** From the middle of `clear` to each of these edges, where half the height of the picture is 1. */
+function roomIn(edges: Edges, clear: Edges, aspect: number) {
+  const across = (1 + clear.left - clear.right) / 2;
+  const down = (1 + clear.top - clear.bottom) / 2;
+  const room = (share: number, unit: number): number =>
+    Math.max(LEAST, unit * (2 * share - MARGIN));
+  return {
+    left: room(across - edges.left, aspect),
+    right: room(1 - edges.right - across, aspect),
+    up: room(down - edges.top, 1),
+    down: room(1 - edges.bottom - down, 1),
+  };
+}
 
 function isUnderCorner([x, y, z]: Place, aspect: number, { distance, fov, edges }: Fit): boolean {
   const { top, bottom, left, right, corners = {} } = edges;

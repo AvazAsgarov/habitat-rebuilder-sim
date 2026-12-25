@@ -71,6 +71,17 @@ describe.each(WINDOWS)('a window of %s', (_, aspect, edges) => {
   });
 });
 
+test('a full container stays big between the plates of a small window', () => {
+  const [, aspect, edges] = WINDOWS[0]!;
+  const whole = [-0.05, 0.05].flatMap((x) => [0.05, 0.13].map((y): Vec3 => [x, y, 0]));
+  const extent = { middle: [0, 0.09, 0] as const, radius: 0.24, whole, around: 0.17 };
+  const far = (covered: Edges): number =>
+    fitOf(extent, { azimuth: 0, elevation: 0.6 }, aspect, covered).distance;
+  const { corners, ...plain } = edges;
+  expect(corners).toBeDefined();
+  expect(far(edges) / far(plain)).toBeLessThan(1.35);
+});
+
 test('pieces that lie together are looked at from nearby, with the usual lens', () => {
   const [, aspect, edges] = WINDOWS[1]!;
   const whole: Vec3[] = [
