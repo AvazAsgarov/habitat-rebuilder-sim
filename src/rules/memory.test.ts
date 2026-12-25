@@ -108,12 +108,12 @@ test('a meeting of two robots ends with the same charges, wherever it is saved',
       { team: 'red', robotId: ROBOT, pose: { x: -1.1, z: -0.6, heading: 0 } },
     ],
   });
-  /** Red shoves blue over the border. Blue pushes itself free, and then runs into red. */
+  /** Red runs into blue and shoves it over the border. Blue pushes itself free and runs into red. */
   const steps = Array.from({ length: 4.2 * RATE }, (_, i): Step => {
     const time = i / RATE;
-    const hammers = Math.floor(time * 8) % 2 ? 1 : -1;
-    const blue = time < 1.2 ? hammers : time < 1.6 ? 0 : time < 2.4 ? -0.5 : time < 3 ? 0 : -1;
-    const red = time < 1.2 ? 1 : time < 2.4 ? 0 : time < 3 ? -1 : 0;
+    const hammers = time < 0.4 ? 0 : Math.floor(time * 8) % 2 ? 1 : -1;
+    const blue = time < 1.4 ? hammers : time < 1.8 ? 0 : time < 2.6 ? -0.5 : time < 3.2 ? 0 : -1;
+    const red = time < 1.4 ? 1 : time < 2.6 ? 0 : time < 3.2 ? -1 : 0;
     const commands = { blue: { ...IDLE, forward: blue }, red: { ...IDLE, forward: red } };
     return { commands, rescued: [] };
   });
