@@ -144,6 +144,29 @@ test('the player hears how to get off a cone', async () => {
   expect(run(0.2).status.robot.wayOffCone).toBe('back');
 });
 
+/** A block in the open nursery holds the frame of the robot. */
+const atBlock = () =>
+  scene().robot('blue', 70, 110).block(0).onMat(70, 100).touch('robot:blue:drivetrain', 'piece:0');
+
+test('the player hears when pieces hold the robot, but only where no other hint knows better', async () => {
+  const heldBy = async (look: () => Scene) => {
+    const { keys, run } = await start({ modeId: 'free-practice' }, look);
+    keys(['forward']);
+    expect(run(2.9).status.robot.wayFree).toBeNull();
+    return run(0.2).status.robot;
+  };
+  expect(await heldBy(atBlock)).toMatchObject({ wayFree: 'back', wayOffCone: null });
+  const onCone = () =>
+    scene()
+      .robot('blue', 70, 110, DRIVES)
+      .cone(1)
+      .onMat(70, 110)
+      .tilt(1, 90)
+      .move(1, [0, -0.057, 0])
+      .touch('robot:blue:drivetrain', 'piece:1');
+  expect(await heldBy(onCone)).toMatchObject({ wayFree: null, wayOffCone: 'back' });
+});
+
 describe('the match clock', () => {
   test('three seconds of countdown, in which nothing moves', async () => {
     const { session, world, keys, run } = await start();
@@ -584,6 +607,28 @@ describe('going back', () => {
     expect(rulesOf(result!.log)).toEqual(['P-CROSS']);
     expect(result).toMatchObject({ rewinds: 1, seconds: 7, score: { playPenalties: -50 } });
     expect(kindsOf(session.moments)).toEqual(['penalty']);
+  });
+
+  test('takes back a hint of the lost seconds, and leaves one that was there before', async () => {
+    const { session, keys, run } = await start({ modeId: 'free-practice' }, atBlock);
+    const hint = () => session.update().status.robot.wayFree;
+    keys(['forward']);
+    expect(run(7.5).status.robot.wayFree).toBe('back');
+    session.rewind();
+    expect(session.update().status.elapsed).toBe(2);
+    expect(hint()).toBeNull();
+    // It comes at the same moment as before: after three seconds with the key down.
+    run(1 + 0.9);
+    expect(hint()).toBeNull();
+    run(0.2);
+    expect(hint()).toBe('back');
+    run(6.4);
+    keys([]);
+    session.rewind();
+    expect(session.update().status.elapsed).toBe(4);
+    expect(hint()).toBe('back');
+    run(1 + 1);
+    expect(hint()).toBe('back');
   });
 
   test('goes further each time, down to the start', async () => {

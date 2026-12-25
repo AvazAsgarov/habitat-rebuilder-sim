@@ -153,10 +153,18 @@ test('a slow computer brings one line, and never two', async ({ page }) => {
 
 const stuck: SessionStatus['robot'] = {
   ...{ team: 'blue', speed: 0, current: 0, toolPoint: [-1, 0.2, 0.1], gripClosed: false },
-  ...{ carrying: 0, cones: 0, loose: 0, rescueIn: null, isStuckOnBumper: true, wayOffCone: null },
+  ...{
+    carrying: 0,
+    cones: 0,
+    loose: 0,
+    rescueIn: null,
+    isStuckOnBumper: true,
+    wayOffCone: null,
+    wayFree: null,
+  },
 };
 
-test('who does not get over the bumper or hangs on a cone reads what helps', async ({ page }) => {
+test('who does not get over the bumper or hangs on pieces reads what helps', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   const say = await play(page);
   const line = page.getByText('Turn to face across the bumper. Then drive.');
@@ -180,8 +188,12 @@ test('who does not get over the bumper or hangs on a cone reads what helps', asy
   await expect(line).toBeHidden();
   const cone = page.getByText('On a cone? Drive back. Still stuck? Press T (\u221250).');
   await expect(cone).toBeInViewport({ ratio: 1 });
-  await say({ status: { robot: { ...stuck, isStuckOnBumper: false } } });
+  await say({ status: { robot: { ...stuck, isStuckOnBumper: false, wayFree: 'back' } } });
   await expect(cone).toBeHidden();
+  const held = page.getByText('Something holds the robot. Drive back with S.');
+  await expect(held).toBeInViewport({ ratio: 1 });
+  await say({ status: { robot: { ...stuck, isStuckOnBumper: false } } });
+  await expect(held).toBeHidden();
 });
 
 test('from above, the hint stands beside the field, and goes back with the next camera', async ({

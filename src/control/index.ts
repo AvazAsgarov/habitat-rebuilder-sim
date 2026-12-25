@@ -1,5 +1,11 @@
 export { ArmDriver, type DriverMemory } from './arm-driver';
-export { BUMPER_HINT, BumperWatch, type BumperMemory } from './bumper-hint';
+export {
+  BUMPER_HINT,
+  BumperWatch,
+  HoldWatch,
+  type BumperMemory,
+  type HoldMemory,
+} from './bumper-hint';
 export { ConeWatch, type ConeMemory, type WayOff } from './cone-hint';
 export {
   KEYS,

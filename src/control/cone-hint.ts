@@ -65,7 +65,7 @@ export class ConeWatch {
 const isPart = (ref: BodyRef, { team }: RobotState): boolean => ref.startsWith(`robot:${team}:`);
 
 /** Everything that touches the robot, except the mat. */
-const touching = ({ contacts }: WorldState, robot: RobotState): BodyRef[] =>
+export const touching = ({ contacts }: WorldState, robot: RobotState): BodyRef[] =>
   contacts
     .filter(({ a, b }) => isPart(a, robot) !== isPart(b, robot))
     .map(({ a, b }) => (isPart(a, robot) ? b : a))

@@ -202,6 +202,8 @@ export class ArmDriver implements Driver {
       if (squaresUp && squareUp(robot)?.waits) {
         const swing = this.swing.power(Math.sign(wanted), robot.yawRate, dt);
         if (swing !== null) return swing;
+      } else {
+        this.swing.forget();
       }
       const power = slow
         ? this.turn.towards(wanted, dt, PACINGS.full.turn, slowStart)

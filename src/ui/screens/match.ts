@@ -21,7 +21,7 @@ import { keyFor, pageKey } from '../logic/key-names';
 import { isOver } from '../logic/phase';
 import { spokenWords } from '../logic/spoken';
 import { createSteadyLine } from '../logic/steady';
-import { carriedLook, coneHint, isFinalStretch, looseLook } from '../logic/warnings';
+import { carriedLook, coneHint, holdHint, isFinalStretch, looseLook } from '../logic/warnings';
 import { createCountdown } from '../parts/countdown';
 import { el, liveText, onChange } from '../parts/dom';
 import { createDrillBoard } from '../parts/drill-board';
@@ -342,5 +342,6 @@ function messageOf(status: SessionStatus, driving: Driving): string {
   // Hints for getting free come first, as long as the robot can still build.
   if (damage && needsRepair(damage.broken)) return hits;
   if (robot.isStuckOnBumper) return BUMPER_HINT;
+  if (robot.wayFree) return holdHint(robot.wayFree);
   return robot.wayOffCone ? coneHint(robot.wayOffCone, drill !== undefined) : hits;
 }

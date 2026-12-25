@@ -374,6 +374,7 @@ export class Session {
         rescueIn,
         isStuckOnBumper: this.player.isStuckOnBumper,
         wayOffCone: this.player.wayOffCone,
+        wayFree: this.player.wayFree,
         loose: board.loose(state, team),
       },
       ...(this.own.damage && {

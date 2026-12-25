@@ -113,6 +113,10 @@ How often does that happen? A modelled player drove without care through a full 
 
 In brackets is the range in which the true number lies with 95 % certainty. So a robot stops about as often as in version 0.2, but it loses less time and almost never hangs for good.
 
+The display says how to get free. It knows two reasons: the bumper, and a fallen cone under the frame. When neither fits, but `W` or `S` is down for three seconds and pieces stop the robot, it says "Something holds the robot" and names the key for the other way. It stays silent while the robot leans on a container, a wall or the other robot, because there a driver may hold the key on purpose.
+
+We counted this with a careless modelled player, one minute in each of 12 nurseries: Class Bot Plus at normal pace, Roller Tube at calm pace, Tree Lifter at both. In 107 stops of three seconds, 89 already had one of the two older hints. The new one came in 14 more, and following it freed the robot in 12. The last 4 stay without a hint: in 3 of them a corner of the robot touched the outer wall, and in 1 the player only held a turn key.
+
 ## Measured in the finished simulator
 
 | What | Result |
@@ -145,7 +149,7 @@ A key is only on or off. The driver of a real robot has a stick, and a program b
 
 **It gives up at a wall.** On the bumper the program may go up to 55 % of the motor, everywhere else up to 30 %. When the robot needs the added power for longer than 0.7 s and stands level, the program takes it back until the key is up. A real program sees the same: the motors use much current, and the wheels do not turn. On the bumper the robot tilts, so there it may go on. After a rescue everything starts from zero.
 
-**It keeps the turning speed in the same way.** A robot that stands along the bumper, two wheels on each side, can now turn on the spot until it looks across. That takes 1.2 to 2.8 seconds. Where the foot of the bumper stops the turn, the program turns back for a moment and comes again with full power, as you rock a car out of snow.
+**It keeps the turning speed in the same way.** A robot that stands along the bumper, two wheels on each side, can now turn on the spot until it looks across. That takes 1.2 to 2.8 seconds. Where the foot of the bumper stops the turn, the program turns back for a moment and comes again with full power, as you rock a car out of snow. Once the robot looks across, the swing is over, also with the key still down.
 
 **It turns square on the bumper.** The bumper pushes the front of a slanted robot aside, until the robot stands along it. So at calm and normal pace the robot turns by itself until it looks across, but only on the bumper, only while it drives, and never while the player holds a turn key. More than 50 degrees off, it does not drive until it has turned, also with a turn key down: at the side wall, driving would block the turn. **The key of the player wins:** when the robot has not turned by at least 3 degrees within half a second, `W` and `S` count again. Before, a robot with one corner on the bumper could stand still while a key was down. Now all robots moved off within 2 seconds, in 576 tries of that kind. A real robot can do this too: it knows its place from the turns of its wheels, and its heading from the gyro in the Control Hub. At full pace the player does this alone, as in version 0.2.
 

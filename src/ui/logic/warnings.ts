@@ -2,7 +2,7 @@
 import type { WayOff } from '../../control';
 import { MAX_CARRIED, MAX_LOOSE, RULES } from '../../spec/rules';
 import { formatPoints } from './format';
-import { pageKey } from './key-names';
+import { keyFor, pageKey } from './key-names';
 
 /** The clock stands out for this many seconds before the end. */
 export const FINAL_SECONDS = 30;
@@ -47,3 +47,7 @@ export const coneHint = (way: WayOff, isDrill: boolean): string => {
     : `Press ${pageKey('rescue')} (${formatPoints(RULES['P-TOUCH'].points)}).`;
   return `On a cone? Drive ${way}. Still stuck? ${lastWay}`;
 };
+
+/** What frees a robot that pieces hold. The other hints know their reason, this one does not. */
+export const holdHint = (way: WayOff): string =>
+  `Something holds the robot. Drive ${way} with ${keyFor(way)}.`;
