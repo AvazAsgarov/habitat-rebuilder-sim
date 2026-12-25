@@ -48,6 +48,7 @@ const pushAt = (robot: RobotState): Push => {
   return { most: 0.55, patience: climbs ? Infinity : 0.7 };
 };
 const TURNING: Push = { most: 1, patience: Infinity };
+const NO_PUSH: Push = { most: 0, patience: 0 };
 
 const speeds = (keys: HandControl | undefined, speed: number): Record<string, number> =>
   Object.fromEntries((keys?.joints ?? []).map((id) => [id, speed]));
@@ -114,10 +115,12 @@ export class ArmDriver implements Driver {
     // Safety comes before the keys.
     const order = isLifted ? 0 : this.antiTip.power(robot);
     if (order !== null) this.stop();
-    const drives = direction(held, 'forward', 'back') !== 0;
+    const way = direction(held, 'forward', 'back');
+    const drives = way !== 0;
     if (!drives) this.squaring.forget();
     const square = drives && this.pacing.squaresUp ? this.squaring.update(robot, dt) : null;
-    const forward = order ?? this.drive(held, robot, square, dt);
+    const most = this.antiTip.most(way, robot);
+    const forward = order ?? this.drive(held, robot, square, most, dt);
     return {
       forward,
       turn: order !== null ? 0 : this.steer(held, forward, robot, square, dt),
@@ -131,15 +134,17 @@ export class ArmDriver implements Driver {
     held: ReadonlySet<Action>,
     robot: RobotState,
     square: SquareUp | null,
+    allowed: number,
     dt: number,
   ): number {
     const slow = held.has('slow');
-    const most = slow ? SLOW_DRIVE : this.pacing.drive;
+    const most = Math.min(slow ? SLOW_DRIVE : this.pacing.drive, allowed);
     // Driving would press its nose against the side wall, and then it cannot turn.
     const wanted = square?.waits ? 0 : direction(held, 'forward', 'back') * most;
     const power = this.forward.towards(wanted, dt, most, slow ? slowStart : undefined);
     const speed = dot(robot.velocity, rotate(robot.rotation, [1, 0, 0]));
-    return this.driveKeeper.power(power, wanted !== 0, speed, pushAt(robot), dt);
+    const push = allowed < 1 ? NO_PUSH : pushAt(robot);
+    return this.driveKeeper.power(power, wanted !== 0, speed, push, dt);
   }
 
   private steer(
