@@ -3,6 +3,7 @@
  * middle. Nothing here can take the keyboard: Space and the arrow keys belong to the robot.
  */
 import { BUMPER_HINT } from '../../control/bumper-hint';
+import type { Instruction } from '../../modes/drill';
 import type { ModeDefinition, Moment, SessionStatus } from '../../modes/types';
 import { paceOf, SKILLS, type BestRun, type Skill } from '../../progress';
 import type { CameraMode, Settings } from '../../progress/types';
@@ -13,7 +14,7 @@ import { otherTeam, type Team } from '../../spec/field';
 import { MAX_CARRIED, MAX_LOOSE } from '../../spec/rules';
 import { damageNow } from '../logic/damage';
 import { goalLine, type GoalLine } from '../logic/goal';
-import { pageKey } from '../logic/key-names';
+import { keyFor, pageKey } from '../logic/key-names';
 import { isOver } from '../logic/phase';
 import { spokenWords } from '../logic/spoken';
 import { carriedLook, coneHint, isFinalStretch, looseLook } from '../logic/warnings';
@@ -134,8 +135,9 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   const say = onChange((line: string) => line && announce(line));
   const spokenLine = ({ text, keys }: GoalLine): string => [text, keys.join(', ')].join(' ').trim();
 
-  /** What to do now, for whoever plays for a step of the path. */
+  /** What to do now, in a drill or for a step of the path. */
   function moveOf(status: SessionStatus): GoalLine {
+    if (status.drill) return drillLine(status.drill);
     if (!step) return NOTHING;
     if (reachedAt === null) return goalLine(step, status, level);
     return status.elapsed - reachedAt < WHAT_NOW_SECONDS ? WHAT_NOW : NOTHING;
@@ -235,11 +237,11 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       carried.set(robot.carrying);
       loose.set(robot.loose, phase === 'running' && isFinalStretch(remaining));
       countdown.update(status);
-      if (drill) announce(drill.task);
+      if (drill) announce(spokenLine(drillLine(drill)));
       const text = messageOf(status);
       const move = text ? { text, keys: [] } : moveOf(status);
       setMessage(move);
-      if (!text && reachedAt === null) say(spokenLine(move));
+      if (!text && !drill && reachedAt === null) say(spokenLine(move));
     },
     reachStep() {
       if (!step || !last) return;
@@ -281,7 +283,12 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   };
 }
 
-/** One line below the board: what keeps the robot from driving, or what to do in a drill. */
+const drillLine = ({ task, keys = [] }: Instruction): GoalLine => ({
+  text: task,
+  keys: keys.map(keyFor),
+});
+
+/** One line below the board, if there is something else to say than what to do now. */
 function messageOf(status: SessionStatus): string {
   const { robot, drill } = status;
   const damage = status.damage?.[robot.team];
@@ -294,5 +301,5 @@ function messageOf(status: SessionStatus): string {
   const broken = damageNow(damage);
   if (broken) return broken;
   if (robot.isStuckOnBumper) return BUMPER_HINT;
-  return robot.wayOffCone ? coneHint(robot.wayOffCone, drill !== undefined) : (drill?.task ?? '');
+  return robot.wayOffCone ? coneHint(robot.wayOffCone, drill !== undefined) : '';
 }
