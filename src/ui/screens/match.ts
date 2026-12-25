@@ -16,6 +16,7 @@ import { goalLine, type GoalLine } from '../logic/goal';
 import { pageKey } from '../logic/key-names';
 import { isOver } from '../logic/phase';
 import { spokenWords } from '../logic/spoken';
+import { createSteadyLine } from '../logic/steady';
 import { carriedLook, coneHint, isFinalStretch, looseLook } from '../logic/warnings';
 import { createCountdown } from '../parts/countdown';
 import { el, liveText, onChange } from '../parts/dom';
@@ -134,10 +135,11 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   const say = onChange((line: string) => line && announce(line));
   const spokenLine = ({ text, keys }: GoalLine): string => [text, keys.join(', ')].join(' ').trim();
 
+  let steady = createSteadyLine();
   /** What to do now, for whoever plays for a step of the path. */
   function moveOf(status: SessionStatus): GoalLine {
     if (!step) return NOTHING;
-    if (reachedAt === null) return goalLine(step, status, level);
+    if (reachedAt === null) return steady(goalLine(step, status, level), performance.now());
     return status.elapsed - reachedAt < WHAT_NOW_SECONDS ? WHAT_NOW : NOTHING;
   }
   const countdown = createCountdown();
@@ -191,6 +193,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       step = nextStep;
       level = settings.level;
       reachedAt = null;
+      steady = createSteadyLine();
       team = 'blue';
       botName = `${SKILL_NAMES[settings.botSkill]} bot`;
       setNames();
@@ -237,7 +240,9 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       countdown.update(status);
       if (drill) announce(drill.task);
       const text = messageOf(status);
-      const move = text ? { text, keys: [] } : moveOf(status);
+      // Also behind a warning, so that no old line comes back after it.
+      const goal = moveOf(status);
+      const move = text ? { text, keys: [] } : goal;
       setMessage(move);
       if (!text && reachedAt === null) say(spokenLine(move));
     },
