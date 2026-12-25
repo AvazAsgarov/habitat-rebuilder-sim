@@ -28,7 +28,7 @@ A second robot on the field, and a referee who watches both.
 - Foam gives way: the frame and the wheels press into a piece and leave a dent in it. [How much](design/physics-notes.md#foam-gives-way).
 - A chain links the two wheels of a side, as on the real robot. A wheel with good grip now gets the power that the other one cannot use.
 - The frame is open between its bars. A piece can stand there, and it is no longer pressed under a closed plate.
-- A robot that rears up at a wall drives back until it stands again, at every speed. [Why it needs that](design/physics-notes.md#how-the-robot-follows-the-keys).
+- A robot that rears up at a wall no longer falls on its back. It drives back by itself until it stands, at every speed, and then goes on with little power until you let go of the key. [Why it needs that](design/physics-notes.md#how-the-robot-follows-the-keys).
 - At calm and normal speed a short tap is a small step, and a turn stops when you let go of the key.
 - The camera walks from one view to the next. It no longer jumps, and the robot never leaves the picture.
 - The home screen shows the robot large. The arrows on the plate and the arrow keys change the robot.

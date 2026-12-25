@@ -68,6 +68,7 @@ A fourth cause was real and not the engine's: one stiff finger cannot hold two b
 | The mat gives way by 1 mm under a wheel, and not at all under a piece | Too costly to simulate | A cone under a robot stands a little too high, by less than a millimetre |
 | No other air drag | Small at these speeds | Falling and thrown pieces behave slightly too lively |
 | A contact that would push a piece through the thing it touches is left out for one step | About once in 100,000 contacts the engine takes the opposite direction. Of 2160 cones that fell over, 4 went through the mat | None that a player can see. Now it is 0 of 9360 |
+| After a push of more than 1,500 N between a robot and a wall, a container, a post or the bumper, the next step starts afresh | The engine starts every step from the pushes of the step before. A tube wedged between two containers kept pushes that nothing caused any more. They grew to 18,000 N and threw Roller Tube out of the field. One fresh step deletes them | None in a match: in 240 measured matches it never happened. A crash at full speed gives 1,200 N at most, and another robot that presses for 3 seconds does not give more. In 1,300 tries to jam Roller Tube for 8 seconds, with the hand moving, there were at most 10 fresh steps, and it never got faster than 2.2 m/s |
 | The mat can only push up | The same fault once pushed the claw of a fallen robot 16 cm down into the mat, and the robot flew up at 128 m/s | None that a player can see |
 | A piece that gets out of the field is put back at the nearest free place. A fallen cone stays fallen | Nobody can fetch it during a match | Rare. The simulator counts how often it happens |
 | No fuse, no weak battery, no drag in chain and axles | Their values are not known for this kit | A real robot is a little slower, and long pushing can blow its fuse |
@@ -161,6 +162,14 @@ These are modelled players who come 40 to 75 degrees askew. The first two rows a
 
 This is the one help that also works at full pace. It is for safety and does not help with driving: a robot on the bumper tilts by 19 degrees at most, empty or loaded, with its hand up or low, straight or up to 45 degrees slanted. That was so in 431 of 432 crossings. In the last one Class Bot Plus would have fallen over, and the program saved it. Some teams in other robot games write such a program and call it "anti-tip". We assume that the gyro in the Control Hub feels the tilt fast enough.
 
+**It does not climb the same wall twice.** With the key still down the robot would drive at the wall again, rise again and come down again. Tree Lifter and Class Bot Plus did that up to 15 times in 8 seconds. So after such a rescue the motors get little power, until you let go of the key or the robot is somewhere else. We looked for a power that lifts no robot at the wall and still gets it over the bumper. Class Bot Plus and Roller Tube cross the bumper from 30 % on, wherever they can cross it at all. With 35 % against the wall the front rose by 14 degrees at most. Only once, with a load, Tree Lifter went up all the same. The program still watches for that. Without a load it goes up at about 55 %, Class Bot Plus at about 75 %.
+
+| Rescues while `W` or `S` is down for 8 s, 432 tries at walls, corners and the bumper at each pace | Most before | Most now |
+|---|---|---|
+| Class Bot Plus | 15 | 3, in one try |
+| Tree Lifter | 15 | 1 |
+| Roller Tube | 3 | 1 |
+
 Robots that fell on their backs at full pace, of 72 for each start:
 
 | | With a run-up of half a metre | From standing at the wall |
@@ -193,6 +202,7 @@ Which part of the robot does it? Falls in 16 tries at full pace with a run-up, i
 | Patience of turning square | 0.5 s without 3 degrees of turning | a turn that works is faster than that |
 | Patience at a wall | 0.7 s | with 0.4 s a robot 30 degrees askew no longer gets onto the bumper at full pace. Tree Lifter leans on the wall by 3.4 degrees in that time and then stands again |
 | Power for turning square | 35 % at most | as much as the turn key gives at normal pace |
+| Most power after a rescue at a wall | 35 %, until the key is let go or the robot is 0.5 m away | less than 30 % does not get a robot over the bumper, more lifts it at the wall again. The rescue itself moves a robot by less than 0.3 m |
 | Memory between two taps | 1.5 s | without it a player who only taps never gets onto the bumper |
 
 **The three paces**
@@ -220,7 +230,7 @@ The other two robots are within a tenth of these numbers. Slow mode has the same
 
 - **A robot can end up along the bumper.** Who turns on it, or drives at it very slanted, gets the wheels of one side behind it. The robot then runs along the bumper to the wall. A real one would do this too. At calm and normal pace it turns square by itself, as long as no turn key is down. The way out is to turn on the spot until the robot looks across, and then to drive. After 2 seconds of standing still the match display says so: "Turn to face across the bumper. Then drive."
 - **Roller Tube walks.** When a turning roller stands on top of a block, it is a driven wheel. It pulls the tube up to 6 cm along until the block is inside. Then the robot stops.
-- **A robot rears up at the wall and backs off.** With the hand raised, the wall holds the robot high up while the wheels push at the floor. That lifts the front. The program then drives back until the robot stands again, and with the key still down it begins anew. [Why](#how-the-robot-follows-the-keys).
+- **A robot rears up at the wall and backs off.** With the hand raised, the wall holds the robot high up while the wheels push at the floor. That lifts the front. The program then drives back until the robot stands again. With the key still down it drives on with little power. Let go of `W` and drive back. [Why](#how-the-robot-follows-the-keys).
 - **An arm pushes its robot away.** A hand that is pressed against something keeps trying to reach its position, so the robot can move slowly without a driving key.
 
 ## Not checked yet
