@@ -4,6 +4,7 @@ import type { Moment } from '../../modes/types';
 import { clamp, type Vec3 } from '../../shared/math';
 import type { Team } from '../../spec/field';
 import { placeCounts } from './counting';
+import type { Edges } from '../types';
 import { Labels, type Sign, type SignPainter } from './labels';
 import { chooseSide, inside, placeSign, type Box, type Side, type Size, type Wish } from './layout';
 import { boxAround, placeNumbers, type NumberPlate } from '../marks/numbers';
@@ -20,8 +21,6 @@ const TEXT = { share: 0.044, least: 19, most: 46 } as const;
 const NUMBER = { share: 0.032, least: 14, most: 32 } as const;
 /** Height of the numbers that count pieces in a replay. */
 const COUNT = { share: 0.036, least: 15, most: 36 } as const;
-/** Metres from the middle of a piece to its edge, with a little air. */
-const REACH = 0.045;
 /** The opponent's effects are smaller and paler. */
 const OTHER = { size: 0.76, strength: 0.9 } as const;
 /** Metres between the place and the text beside it: room for the claw and the aim ring. */
@@ -57,6 +56,13 @@ export interface Measured {
 
 const NOTHING: Measured = { rooms: [], keepClear: [] };
 
+/** A piece that gets a number. */
+export interface Counted {
+  readonly at: Vec3;
+  /** Points on its edges, which show how much of the picture it takes. */
+  readonly rims: readonly Vec3[];
+}
+
 /** What a text keeps while it is on screen: its side, and how far others have pushed it. */
 interface Spot {
   readonly side: Side;
@@ -87,10 +93,15 @@ export class Effects {
   reset(player: Team): void {
     this.player = player;
     this.paused = false;
-    this.banner = 0;
-    this.stories.clear();
+    this.forget();
     this.numbers = [];
     this.rehearsal = 2;
+  }
+
+  /** All news that is on screen, or waits for a place there, never happened. */
+  forget(): void {
+    this.banner = 0;
+    this.stories.clear();
   }
 
   /** A match that stands still does not let its news run out. */
@@ -138,11 +149,12 @@ export class Effects {
 
   /**
    * In a replay, instead of `update`: only a number for each of these pieces. Where they are crowded
-   * the numbers stand beside them, away from `robot`.
+   * the numbers stand beside them, away from `robot`. Never under what `edges` says is covered.
    */
   count(
-    pieces: readonly Vec3[],
+    pieces: readonly Counted[],
     robot: Vec3 | null,
+    edges: Edges,
     camera: PerspectiveCamera,
     width: number,
     height: number,
@@ -155,11 +167,12 @@ export class Effects {
     const screen = new Screen(camera, width, height, false);
     const tall = clamp(height * COUNT.share, COUNT.least, COUNT.most);
     const seen = pieces
-      .map((at, i) => ({ i, ...screen.find(at), reach: screen.pixels(REACH, at) }))
-      .filter(({ isSeen }) => isSeen);
+      .map(({ at, rims }, i) => ({ i, at, ...boxAround(rims, screen) }))
+      .filter(({ at }) => screen.find(at).isSeen);
     const middle = seen.reduce((sum, { x }) => sum + x, 0) / seen.length;
     const side = robot && screen.find(robot).x > middle ? -1 : 1;
-    placeCounts(seen, tall, side, screen.room).forEach(({ x, y, target }, k) => {
+    const { room, card } = screen.without(edges);
+    placeCounts(seen, tall, side, room, card).forEach(({ x, y, target }, k) => {
       const { i } = seen[k]!;
       const stand = { x, y, height: tall, strength };
       painter.count(`${i + 1}`, stand, i === pieces.length - 1, target);

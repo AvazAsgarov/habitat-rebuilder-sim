@@ -13,12 +13,13 @@ import {
 import { partTransforms, type JointValues } from '../../robots/placing';
 import type { Joint, Part, RobotDefinition, Wheel } from '../../robots/types';
 import type { Team } from '../../spec/field';
+import { DRIVE_ROTOR } from '../../spec/kit';
 import type { Push } from '../robot/hits';
 import type { MotorOrder } from '../robot/motor';
 import { apply, compose, inverse } from '../../shared/transform';
 import { readVector, type SimBody } from './body';
 import { GRAVITY, LAYER, type Engine } from './engine';
-import { hingeJoint, sliderJoint, wheelJoint, type EngineJoint } from './joints';
+import { chain, hingeJoint, sliderJoint, wheelJoint, type EngineJoint } from './joints';
 import { partPasses, partShape, partSurface, wheelShape, type Guard } from './shapes';
 
 /**
@@ -30,6 +31,8 @@ const PIECE_MASS_UNDER_ROBOT = 0.25;
 const HUB_INSET = 0.002;
 /** The guard of a wheel is this much smaller, so that the wheel itself still climbs what it meets. */
 const GUARD_INSET = 0.003;
+
+type Side = Wheel['side'];
 
 const ZERO: Vec3 = [0, 0, 0];
 const NOT_YET = { speeds: [], yaw: 0 } as const;
@@ -52,6 +55,8 @@ export class RobotBodies {
   private readonly joints = new Map<string, EngineJoint>();
   private readonly wheelJoints: readonly EngineJoint[];
   private readonly treadJoints: ReadonlyMap<number, EngineJoint>;
+  /** What makes the wheels of a side turn alike. */
+  private readonly links: Readonly<Record<Side, readonly Jolt.Constraint[]>>;
   /** Where the arm hangs on the drive base. */
   private readonly shoulders: readonly EngineJoint[];
   private readonly mass: number;
@@ -80,6 +85,9 @@ export class RobotBodies {
         passes: partPasses(part, guards),
       });
     };
+    /** All wheels of a side together turn the rotor in their motor along. */
+    const rotorOf = ({ side }: Wheel): number =>
+      DRIVE_ROTOR / definition.wheels.filter((wheel) => wheel.side === side).length;
     const addWheel = (wheel: Wheel): SimBody =>
       engine.add({
         ref: `robot:${team}:drivetrain`,
@@ -88,6 +96,7 @@ export class RobotBodies {
         surface: 'wheel',
         position: wheel.at,
         mass: isOmni(wheel) ? wheel.mass / 2 : wheel.mass,
+        rotor: isOmni(wheel) ? 0 : rotorOf(wheel),
         pressedMass: PIECE_MASS_UNDER_ROBOT,
       });
     const addTread = (wheel: Wheel): SimBody =>
@@ -98,6 +107,7 @@ export class RobotBodies {
         surface: 'wheel',
         position: wheel.at,
         mass: wheel.mass / 2,
+        rotor: rotorOf(wheel),
       });
     definition.parts.forEach((part, i) => this.parts.set(part.id, addPart(part, i)));
     this.wheels = definition.wheels.map(addWheel);
@@ -117,6 +127,13 @@ export class RobotBodies {
         wheelJoint(engine, this.frame, this.treads.get(i)!, at, load, true),
       ]),
     );
+    const linksOf = (side: Side): Jolt.Constraint[] => {
+      const rolling = this.wheels.flatMap((wheel, i) =>
+        definition.wheels[i]!.side === side ? [this.treads.get(i) ?? wheel] : [],
+      );
+      return rolling.slice(1).map((wheel, i) => chain(engine, rolling[i]!, wheel));
+    };
+    this.links = { left: linksOf('left'), right: linksOf('right') };
     for (const joint of definition.joints) this.joints.set(joint.id, this.addJoint(joint));
     const roles = new Map(definition.parts.map(({ id, role }) => [id, role]));
     this.shoulders = definition.joints
@@ -198,6 +215,11 @@ export class RobotBodies {
     this.joints.get(id)!.drive(order);
   }
 
+  /** Without the link each wheel of that side turns as it wants. A saved state remembers it. */
+  linkWheels(side: Side, isLinked: boolean): void {
+    for (const link of this.links[side]) link.SetEnabled(isLinked);
+  }
+
   driveWheel(index: number, order: MotorOrder): void {
     this.engine.refreshContacts(this.wheels[index]!);
     const tread = this.treads.get(index);
@@ -274,9 +296,9 @@ export class RobotBodies {
 
   private forgetForces(): void {
     const joints = [this.wheelJoints, this.treadJoints.values(), this.joints.values()];
-    for (const joint of joints.flatMap((some) => [...some])) {
-      (joint.native as Jolt.Constraint).ResetWarmStart();
-    }
+    const natives = joints.flatMap((some) => Array.from(some, ({ native }) => native));
+    const { left, right } = this.links;
+    for (const native of [...natives, ...left, ...right]) native.ResetWarmStart();
   }
 }
 

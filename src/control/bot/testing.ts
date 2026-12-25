@@ -33,7 +33,11 @@ function chase(own: RobotState, bot: RobotState, power: number): RobotCommand {
   return { ...IDLE, forward: Math.abs(error) < 0.5 ? power : 0, turn: clamp(error, -0.4, 0.4) };
 }
 
-/** The bot is red in these matches, so its containers and its lane are on the right. */
+/**
+ * The bot is red in these matches, so its containers and its lane are on the right. These opponents
+ * give the motors their orders directly, without the programs that help a player. So a fall of one of
+ * them says nothing about a robot that is driven with keys.
+ */
 export const FOES = {
   /** Stands on the bumper, in front of the bot's containers. */
   'on the bumper': {

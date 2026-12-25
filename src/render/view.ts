@@ -46,8 +46,9 @@ import { Baker } from './shade/baker';
 import { BEADS, CLOTH, FLOOR_SHADE, GRAIN, MAT, PARQUET, TREAD } from './shade/recipes';
 import { surfaceMaterial } from './shade/surface';
 import { Spot } from './spot';
-import type { LookRig } from './spot/look-rig';
+import { roomFor, type LookRig } from './spot/look-rig';
 import { Skins, skinsOf, type Limb } from './spot/skins';
+import { rimsOf } from './spot/solids';
 import { supportHeight } from './support';
 import type {
   Covered,
@@ -292,6 +293,10 @@ export class View implements GameView {
     const { match } = this;
     if (!match || !this.isReplay) return;
     this.spot.mark(clip, this.pictureOf(match));
+  }
+
+  forget(): void {
+    this.effects.forget();
   }
 
   setGhost(track: Track | null): void {
@@ -677,10 +682,13 @@ export class View implements GameView {
       return;
     }
     const { counted, holder, power } = this.spot;
-    const placeIn = (values: Float32Array, i: number): Vec3 => transformAt(values, i).position;
-    const pieces = counted.map((i) => placeIn(blender.pieces, i));
-    const robot = holder === null ? null : placeIn(blender.robot(holder), 0);
-    effects.count(pieces, robot, camera, width, height, power);
+    const { kinds } = this.match!.pieces;
+    const pieces = counted.map((i) => {
+      const place = transformAt(blender.pieces, i);
+      return { at: place.position, rims: rimsOf(kinds[i]!, place) };
+    });
+    const robot = holder === null ? null : transformAt(blender.robot(holder), 0).position;
+    effects.count(pieces, robot, roomFor(this.edges, true), camera, width, height, power);
   }
 
   /** The scene with the ghost in it, and with what was broken at that moment. */

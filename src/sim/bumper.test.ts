@@ -18,10 +18,14 @@ import { PhysicsWorld } from './world';
 const X = -1;
 /** On the flat mat, m/s. */
 const TOP_SPEED = 1.49;
-/** The lowest box of the frame: the part that must stay clear of the bumper. */
-const belly = ROBOTS[0]!.parts[0]!.colliders[0]!;
-const underside = belly.at[1] - (belly.shape.type === 'box' ? belly.shape.size[1] / 2 : 0);
-const halfLength = belly.shape.type === 'box' ? belly.shape.size[0] / 2 : 0;
+/** The bars of the frame: the lowest part of it, which must stay clear of the bumper. */
+const bars = ROBOTS[0]!.parts[0]!.colliders.flatMap(({ shape, at }) =>
+  shape.type === 'box'
+    ? [{ under: at[1] - shape.size[1] / 2, end: at[0] + shape.size[0] / 2 }]
+    : [],
+);
+const underside = Math.min(...bars.map(({ under }) => under));
+const halfLength = Math.max(...bars.map(({ end }) => end));
 
 function bumperHeight(offset: number): number {
   for (let i = 1; i < BUMPER_PROFILE.length; i++) {

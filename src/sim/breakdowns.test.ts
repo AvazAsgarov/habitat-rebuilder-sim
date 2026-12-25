@@ -224,7 +224,7 @@ describe.each(ROBOTS)('$name', ({ id, wheels }) => {
       const blows = new BlowWatcher();
       const pilot = new Pilot(world, 'blue', () => blows.look(world));
       pilot.goTo('carry');
-      // Not longer: a robot that keeps pushing rears up and falls on its back.
+      // Not longer: nothing here keeps a robot at a wall from rearing up, and its fall is a blow too.
       pilot.drive(1.6, ahead ? FULL : -FULL);
       // The Roller Tube carries its hand ahead of the base, so the hand takes the blow.
       expect(blows.chain).toBe(ahead && id === 'roller-tube' ? null : chain);

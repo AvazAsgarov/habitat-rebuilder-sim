@@ -1,4 +1,4 @@
-import { Matrix4, Texture, Vector3, WebGLRenderTarget, type Mesh } from 'three';
+import { Matrix4, Texture, Vector3, WebGLRenderTarget, Mesh } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Clip } from '../modes/clips';
 import type { DrillStatus, Mark } from '../modes/drill';
@@ -368,12 +368,51 @@ describe('the view', () => {
       expect(robots()).toBe(0);
     });
 
+    it('leaves nothing dark or lit behind when it is closed at the decision', () => {
+      const traces = (): Mesh[] => {
+        const left: Mesh[] = [];
+        view['spot'].group.traverseVisible((thing) => thing instanceof Mesh && left.push(thing));
+        const parts = (view['match']?.robots ?? []).flatMap(({ bodies }) => bodies);
+        return [...left, ...parts.filter(({ renderOrder }) => renderOrder > 0)];
+      };
+      const back = {
+        'the match': () => view.push(scene, live, now),
+        'the menu': () => view.showIdle(robots[0]),
+        'a new match': start,
+      };
+      for (const [place, goTo] of Object.entries(back)) {
+        start();
+        view.show(scene, live);
+        view.mark({ ...decision, rule: 'P-CROSS' });
+        run(0.5);
+        view.mark({ ...decision, rule: 'P-FIELD' });
+        run(0.1);
+        expect(traces().length, place).toBeGreaterThan(1);
+        goTo();
+        run(1 / 60);
+        expect(traces(), place).toEqual([]);
+        expect(asked.painter!.counts, place).toEqual([]);
+      }
+    });
+
     it('counts the pieces when there are too many', () => {
       view.show(scene, live);
       view.mark({ ...decision, rule: 'P-FIELD' });
       run(0.5);
       expect(asked.painter!.counts).toMatchObject([{ text: '1', isLast: true, strength: 1 }]);
     });
+  });
+
+  it('forgets the points of the seconds that a match went back, also in the pause', () => {
+    view.celebrate(news);
+    expect(run(0.2)).toEqual(['+30']);
+    view.pause(true);
+    view.forget();
+    expect(run(0.1)).toEqual([]);
+    view.pause(false);
+    expect(run(0.1)).toEqual([]);
+    view.celebrate(news);
+    expect(run(0.2)).toEqual(['+30']);
   });
 
   it('celebrates nothing in the menu', () => {

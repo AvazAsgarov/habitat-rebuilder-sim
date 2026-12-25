@@ -63,10 +63,10 @@ export class Spot {
     const solids = solidsOf(setup, decision);
     const evidence = evidenceOf(clip, setup, solids);
     this.found.set(clip, evidence);
-    const { middle, radius, isCounted } = evidence;
-    const distance = distanceFor(radius, aspect, roomFor(covered, isCounted));
+    const { middle, radius, isWhole } = evidence;
+    const distance = distanceFor(radius, aspect, roomFor(covered, isWhole));
     const angle = bestAngle(evidence, solids, then, distance);
-    return new LookRig(middle, radius, angle, now, isCounted);
+    return new LookRig(middle, radius, angle, now, isWhole);
   }
 
   /** The picture shows the decision of this scene, or that of none. */
@@ -95,7 +95,7 @@ export class Spot {
     const at: Vec3 = [0, 0, 0];
     this.dress({
       ...{ pieces: first, partners: first, robots: [0], bins: [0], border: borderOf('blue') },
-      ...{ touches: [{ at, across: at, gap: 0 }], isCounted: false, holder: null },
+      ...{ touches: [{ at, across: at, gap: 0 }], isCounted: false, isWhole: false, holder: null },
       ...{ middle: at, radius: 1 },
     });
     this.light.hint();

@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Moment } from '../../modes/types';
 import type { Vec3 } from '../../shared/math';
 import { CONTAINER_SPOTS } from '../../spec/field';
-import { Effects, type Standing } from './index';
+import { PLATE } from './counting';
+import { Effects, type Counted, type Standing } from './index';
 import { overlap } from './layout';
 import { LASTS } from './stories';
 import { moment, Recorder, type Drawn } from './testing';
@@ -258,5 +259,30 @@ describe('effects', () => {
     show({ at: container(blues[0]!) });
     const course = Array.from({ length: 50 }, () => draw()[0]!);
     expect(new Set(course.map(({ y, height }) => `${y} ${height}`)).size).toBe(1);
+  });
+
+  it('numbers of pieces keep clear of the list, the time line and the card of a replay', () => {
+    const edges = {
+      top: 0,
+      bottom: 0.17,
+      left: 0,
+      right: 0.3,
+      card: { width: 0.32, height: 0.13 },
+    };
+    // From above, over all of the field: pieces lie under the list and under the card as well.
+    const pieces = [-1.6, -0.8, 0, 0.8, 1.6].flatMap((x) =>
+      [-1.5, 0, 1.5].map((z): Counted => {
+        const at: Vec3 = [x, 0.02, z];
+        return { at, rims: [-0.04, 0.04].map((side): Vec3 => [x + side, 0.02, z + side]) };
+      }),
+    );
+    effects.count(pieces, null, edges, top, WIDTH, HEIGHT, 1);
+    expect(painter.counts).toHaveLength(pieces.length);
+    for (const { x, y, height } of painter.counts) {
+      const half = PLATE * height;
+      expect(x + half).toBeLessThan(0.7 * WIDTH);
+      expect(y + half).toBeLessThan(0.83 * HEIGHT);
+      expect(x - half > 0.32 * WIDTH || y + half < 0.7 * HEIGHT).toBe(true);
+    }
   });
 });
