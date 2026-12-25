@@ -144,12 +144,23 @@ test('against the bot there is a replay, but no way back', async ({ page }) => {
   await expect(replay(page)).toBeVisible();
 });
 
-test('in the smallest window every control of the replay is there', async ({ page }) => {
+test('in a small or narrow window every control of the replay is there', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   await playWithMistake(page);
   await page.keyboard.press('KeyV');
   await expect(replay(page)).toBeVisible();
-  for (const button of await replay(page).getByRole('button').all()) {
-    await expect(button).toBeInViewport({ ratio: 1 });
+  for (const [width, height] of [
+    [640, 360],
+    [500, 800],
+    [360, 640],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const button of await replay(page).getByRole('button').all()) {
+      await expect(button).toBeInViewport({ ratio: 1 });
+    }
+    const card = (await replay(page).locator('.ruling').boundingBox())!;
+    const keys = (await replay(page).locator('.spot-keys').boundingBox())!;
+    const isBeside = keys.x >= card.x + card.width || keys.y + keys.height <= card.y;
+    expect(isBeside, `the keys lie on the card at ${width} x ${height}`).toBe(true);
   }
 });

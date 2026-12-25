@@ -63,7 +63,10 @@ type NextMode = Pick<ModeDefinition, 'drill' | 'opponent'> | null;
  */
 function backLines(mode: NextMode): KeyLine[] {
   const keys = [pageKey('back')];
-  if (mode?.drill) return [{ keys, text: 'Start the drill again', brief: 'Again' }];
+  // The pause menu shows the list too, and there nobody may lose a run by one wrong key.
+  if (mode?.drill) {
+    return [{ keys, text: 'Start the drill again (not during a pause)', brief: 'Again' }];
+  }
   if (mode && !allowsRewind(mode)) return [];
   const text = `5 seconds back (practice: no best score)${mode ? '' : ', not against a bot'}`;
   return [{ keys, text, brief: '5 s back (practice)' }];

@@ -8,6 +8,7 @@ import type { PieceStart, SceneFrame, WorldSetup } from '../../sim/types';
 import type { StartPose } from '../../spec/field';
 import type { PieceKind } from '../../spec/pieces';
 import { piecesFrame, placeRobot } from '../stage';
+import type { Edges } from '../types';
 import { skinsOf, type Limb, type Skins } from './skins';
 import { solidsOf } from './solids';
 
@@ -75,3 +76,31 @@ export const clip = (change: Partial<Clip>): Clip => ({
   pieces: [],
   ...change,
 });
+
+/** What the replay covers in windows of these sizes. */
+export const WINDOWS: readonly (readonly [string, number, Edges])[] = [
+  [
+    '640x360',
+    640 / 360,
+    {
+      ...{ top: 0, bottom: 0.28, left: 0, right: 0.21 },
+      corners: {
+        topLeft: { width: 0.59, height: 0.17 },
+        bottomLeft: { width: 0.52, height: 0.23 },
+        bottomRight: { width: 0.24, height: 0.18 },
+      },
+    },
+  ],
+  [
+    '1366x641',
+    1366 / 641,
+    {
+      ...{ top: 0, bottom: 0.17, left: 0, right: 0.21 },
+      corners: {
+        topLeft: { width: 0.31, height: 0.11 },
+        bottomLeft: { width: 0.31, height: 0.16 },
+        bottomRight: { width: 0.23, height: 0.12 },
+      },
+    },
+  ],
+];

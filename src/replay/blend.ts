@@ -5,11 +5,19 @@ export const STRIDE = 7;
 /** Farther than this from one picture to the next is no movement: a rescue, or a piece that was put back. */
 const JUMP = 0.2;
 
-/** `share` of the way from one picture to the next. A body that jumped stays until the jump is over. */
-export function blend(from: Float32Array, to: Float32Array, share: number): Float32Array {
-  const mixed = from.slice();
-  if (share <= 0) return mixed;
+/**
+ * `share` of the way from one picture to the next. A body that jumped stands where `jumped` has it: in
+ * a replay at its old place until the jump is over.
+ */
+export function blend(
+  from: Float32Array,
+  to: Float32Array,
+  share: number,
+  jumped = from,
+): Float32Array {
+  if (share <= 0) return from.slice();
   if (share >= 1) return to.slice();
+  const mixed = jumped.slice();
   for (let at = 0; at < mixed.length; at += STRIDE) {
     const way = Math.hypot(
       to[at]! - from[at]!,

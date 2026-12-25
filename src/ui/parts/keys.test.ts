@@ -67,6 +67,8 @@ describe.each(CASES)('$id on level $level', ({ robot, level }) => {
     }
     expect(backIn('bot-match')).toBeUndefined();
     expect(backIn('ramp-run')!.brief).toBe('Again');
+    // The list stands in the pause menu, where the key does nothing.
+    expect(backIn('ramp-run')!.text).toBe('Start the drill again (not during a pause)');
   });
 
   test('the keys of the page do not drive the robot', () => {

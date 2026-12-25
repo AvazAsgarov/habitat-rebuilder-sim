@@ -171,8 +171,8 @@ export class Effects {
       .filter(({ at }) => screen.find(at).isSeen);
     const middle = seen.reduce((sum, { x }) => sum + x, 0) / seen.length;
     const side = robot && screen.find(robot).x > middle ? -1 : 1;
-    const { room, card } = screen.without(edges);
-    placeCounts(seen, tall, side, room, card).forEach(({ x, y, target }, k) => {
+    const { room, taken } = screen.without(edges);
+    placeCounts(seen, tall, side, room, taken).forEach(({ x, y, target }, k) => {
       const { i } = seen[k]!;
       const stand = { x, y, height: tall, strength };
       painter.count(`${i + 1}`, stand, i === pieces.length - 1, target);

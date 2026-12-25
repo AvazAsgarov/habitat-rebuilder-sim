@@ -497,3 +497,31 @@
     margin-right: 0.3rem;
   }
 }
+
+/* Narrower than any notebook, such as half a screen: everything gets a row of its own. */
+@media (max-width: 639px) {
+  .replay {
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+  }
+
+  .replay-top {
+    grid-column: 1 / 3;
+  }
+
+  .scenes {
+    grid-area: 2 / 2;
+    margin-top: 0;
+  }
+
+  .ruling {
+    grid-area: 3 / 1 / 4 / 3;
+  }
+
+  .deck {
+    grid-row: 4;
+  }
+
+  .deck-row {
+    flex-wrap: wrap;
+  }
+}

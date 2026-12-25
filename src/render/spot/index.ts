@@ -10,7 +10,8 @@ import { bestAngle } from './angle';
 import { Border } from './border';
 import { borderOf, evidenceOf, type Evidence } from './evidence';
 import { LitCopies, setLit, SpotLight, type Role } from './light';
-import { distanceFor, LookRig, roomFor } from './look-rig';
+import { fitOf } from './fit';
+import { LookRig } from './look-rig';
 import type { Skins } from './skins';
 import { solidsOf } from './solids';
 
@@ -63,10 +64,13 @@ export class Spot {
     const solids = solidsOf(setup, decision);
     const evidence = evidenceOf(clip, setup, solids);
     this.found.set(clip, evidence);
-    const { middle, radius, isWhole } = evidence;
-    const distance = distanceFor(radius, aspect, roomFor(covered, isWhole));
-    const angle = bestAngle(evidence, solids, then, distance);
-    return new LookRig(middle, radius, angle, now, isWhole);
+    const angle = bestAngle(
+      evidence,
+      solids,
+      then,
+      (side) => fitOf(evidence, side, aspect, covered).distance,
+    );
+    return new LookRig(evidence, angle, now);
   }
 
   /** The picture shows the decision of this scene, or that of none. */
@@ -95,8 +99,8 @@ export class Spot {
     const at: Vec3 = [0, 0, 0];
     this.dress({
       ...{ pieces: first, partners: first, robots: [0], bins: [0], border: borderOf('blue') },
-      ...{ touches: [{ at, across: at, gap: 0 }], isCounted: false, isWhole: false, holder: null },
-      ...{ middle: at, radius: 1 },
+      ...{ touches: [{ at, across: at, gap: 0 }], isCounted: false, holder: null },
+      ...{ middle: at, radius: 1, whole: [], around: 0 },
     });
     this.light.hint();
     this.border.strength = this.light.power;

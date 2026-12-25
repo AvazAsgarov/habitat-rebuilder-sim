@@ -167,6 +167,16 @@ test('going back is answered at once, also during a pause', async () => {
   expect(update().update.status.elapsed).toBeCloseTo(4, 1);
 });
 
+test('the time that going back takes is not caught up', async () => {
+  await start();
+  play(8);
+  // The page and the physics were busy with it for a while.
+  clock += 90;
+  answer({ type: 'rewind' });
+  const { status } = update(90).update;
+  expect(status).toMatchObject({ phase: 'countdown', countdown: 1, elapsed: 3 });
+});
+
 /** What the worker shows of a moment that is over. */
 function shownAt(time: number) {
   const seen = answer({ type: 'look', time });

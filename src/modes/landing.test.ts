@@ -12,6 +12,8 @@ interface Falling {
   readonly ground: number;
   readonly drop: number;
   readonly from?: number;
+  /** So many seconds after the decision a hand takes it up again. */
+  readonly lifted?: number;
 }
 
 /** Pieces that fall one after the other, as the recording shows them. */
@@ -19,9 +21,10 @@ const recorded = (pieces: readonly Falling[], end = 60): Recorded => ({
   kinds: pieces.map(({ kind }) => kind),
   end,
   sceneAt(time) {
-    const poses = pieces.flatMap(({ ground, drop, from = LET_GO }) => {
+    const poses = pieces.flatMap(({ ground, drop, from = LET_GO, lifted = Infinity }) => {
       const fallen = (GRAVITY / 2) * Math.max(0, time - from) ** 2;
-      return [0, ground + Math.max(0, drop - fallen), 0, ...IDENTITY];
+      const height = time > LET_GO + lifted ? 0.25 : Math.max(0, drop - fallen);
+      return [0, ground + height, 0, ...IDENTITY];
     });
     return { pieces: new Float32Array(poses), robots: [] };
   },
@@ -49,6 +52,25 @@ describe('a loose piece', () => {
     expect(landedBy([0], LET_GO, recorded([{ ...flat, ground: 0.12 }]))).toBe(LET_GO);
   });
 
+  test('that is lifted again is seen on the floor, and not in the hand', () => {
+    const landed = landedBy([0], LET_GO, recorded([{ ...flat, drop: 0.2, lifted: 0.7 }])) - LET_GO;
+    expect(landed).toBeGreaterThan(secondsFor(0.2) - 0.02);
+    expect(landed).toBeLessThan(secondsFor(0.2) + 0.02);
+  });
+
+  test('that a robot presses into the floor later on lay there before', () => {
+    const { sceneAt, ...rest } = recorded([flat]);
+    const pressed: Recorded = {
+      ...rest,
+      sceneAt(time) {
+        const scene = sceneAt(time);
+        if (time > LET_GO + 0.5) scene.pieces[1]! -= 0.006;
+        return scene;
+      },
+    };
+    expect(landedBy([0], LET_GO, pressed)).toBe(LET_GO);
+  });
+
   test('is not looked for after the end of the recording', () => {
     const high = recorded([{ ...flat, drop: 5 }], LET_GO + 0.1);
     expect(landedBy([0], LET_GO, high)).toBeCloseTo(LET_GO + 0.1);
@@ -62,6 +84,16 @@ test('of several pieces the last one has to land', () => {
   expect(landed).toBeGreaterThan(0.1 + secondsFor(0.3) - 0.02);
   // The others are none of its business.
   expect(landedBy([0], LET_GO, all)).toBe(LET_GO);
+});
+
+test('when the first piece is lifted again before the last one lies, the last one counts', () => {
+  const all = recorded([
+    { ...flat, drop: 0.1, lifted: 0.3 },
+    { ...flat, drop: 0.1, from: LET_GO + 0.4 },
+  ]);
+  const landed = landedBy([0, 1], LET_GO, all) - LET_GO;
+  expect(landed).toBeGreaterThan(0.4 + secondsFor(0.1) - 0.02);
+  expect(landed).toBeLessThan(0.4 + secondsFor(0.1) + 0.02);
 });
 
 test('a cone that tips over on the floor has landed, although its middle still sinks', () => {
