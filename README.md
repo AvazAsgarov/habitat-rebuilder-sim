@@ -101,7 +101,7 @@ A path of twelve steps leads from the first block to a win against the best bot.
 | `T` | Rescue a stuck or broken robot. Costs 50 points, but nothing inside your own Starting Plot |
 | `C`, `L`, `H`, `Esc` | Next camera, penalty list, key help, pause |
 | `V` | Replay: see your last mistake again |
-| `Backspace` | In a drill: start again. In free practice and the solo match: 5 seconds back |
+| `Backspace` | In a drill: start again. In free practice and the solo match: 5 seconds back, and then it is practice |
 | Mouse | Drag to look around the robot, wheel to come nearer. The camera key brings it back |
 
 The number keys work on Easy and Medium. The key help follows the robot you chose.

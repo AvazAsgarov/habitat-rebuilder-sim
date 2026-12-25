@@ -71,7 +71,11 @@ export function createPause(actions: UiActions): PauseScreen {
     return button;
   };
   const replay = option(() => actions.openReplay(), 'Replay', keycaps([pageKey('replay')]));
-  const rewind = option(() => actions.rewind(), '5 seconds back', keycaps([pageKey('back')]));
+  const rewind = option(
+    () => actions.rewind(),
+    '5 seconds back',
+    el('span', {}, 'Practice ', keycaps([pageKey('back')])),
+  );
   const starting = document.createTextNode('');
   const finishing = document.createTextNode('');
   const ending = document.createTextNode('');

@@ -295,6 +295,11 @@
 }
 
 .rewinds {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.rewinds strong {
   font: 600 1.125rem/1.1 var(--display);
 }
 
