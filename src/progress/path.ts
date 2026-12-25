@@ -180,14 +180,35 @@ export const proofs = (results: readonly SavedResult[]): readonly SavedResult[] 
   SKILLS.flatMap((skill) => results.find((result) => proves(result, skill)) ?? []);
 
 /**
+ * Whether a match can still do this step after its driver went back so often. Who goes back can try
+ * as often as it takes, so from the first time on only a first block and a first tree count. This is
+ * the one place that knows it: the match asks here, and `lacks` does for a match that is over.
+ */
+export const isOpenAfter = ({ target }: Skill, rewinds: number): boolean =>
+  rewinds === 0 || target.kind === 'block' || (target.kind === 'trees' && target.trees === 1);
+
+/**
  * Whether the present score of a match is enough already. Only for what a driver builds: whether a
  * match was won or clean is known when it is over.
  */
-export const isReached = (
-  { target }: Skill,
+export function isReached(
+  skill: Skill,
   { earned, trees }: Pick<TeamScore, 'earned' | 'trees'>,
-): boolean =>
-  target.kind === 'block' ? earned > 0 : target.kind === 'trees' && trees >= target.trees;
+  rewinds: number,
+): boolean {
+  const { target } = skill;
+  if (!isOpenAfter(skill, rewinds)) return false;
+  return target.kind === 'block' ? earned > 0 : target.kind === 'trees' && trees >= target.trees;
+}
+
+/** Steps for which the newest match lacks only that its driver never went back. */
+export function lostToRewinds(evidence: Evidence): readonly Skill[] {
+  const [newest] = evidence.results;
+  if (!newest) return [];
+  return pathOf(evidence)
+    .filter(({ skill, isDone }) => !isDone && lacks(newest, skill).join() === 'rewind')
+    .map(({ skill }) => skill);
+}
 
 function shareOf(skill: Skill, modeId: string, { results, runs, steps }: Evidence): number {
   const { id, target } = skill;
@@ -199,16 +220,19 @@ function shareOf(skill: Skill, modeId: string, { results, runs, steps }: Evidenc
   }
   if (results.some((result) => proves(result, skill))) return 1;
   if (target.kind !== 'trees') return 0;
-  const matches = results.filter((result) => !result.drill && isInTime(result));
+  const matches = results.filter((one) => lacks(one, skill).every((lack) => lack === 'trees'));
   return Math.max(0, ...matches.map(({ trees }) => trees)) / target.trees;
 }
 
+/** Free practice can take hours. */
 const isInTime = ({ seconds }: SavedResult): boolean => seconds < MATCH_SECONDS + 1;
 
 const starsOf = ({ drill }: SavedResult): Stars => drill?.stars ?? 0;
 
 /** What a result can lack for a skill. */
 export type Lack =
+  /** Its driver went back, see `isOpenAfter`. */
+  | 'rewind'
   /** It was a drill, or free practice, which can take hours. */
   | 'match'
   /** It ended before the clock did. */
@@ -223,33 +247,42 @@ export type Lack =
   | 'stars';
 
 /**
+/**
  * Everything that this result lacks for a skill. A first block and a first tree count in every mode,
  * the rest needs a match. The page tells the player from this list what was missing.
  */
-export function lacks(result: SavedResult, { target }: Skill): readonly Lack[] {
-  const { trees, earned, penalties, total, seconds, opponent, drill } = result;
+export function lacks(result: SavedResult, skill: Skill): readonly Lack[] {
+  const { target } = skill;
+  const { trees, earned, penalties, total, seconds, rewinds = 0, opponent, drill } = result;
   const lack = (name: Lack, isMissing: boolean): readonly Lack[] => (isMissing ? [name] : []);
   const isDrill = drill !== undefined;
   const isMatch = !isDrill && isInTime(result);
   const whole = [...lack('match', !isMatch), ...lack('time', seconds < MATCH_SECONDS)];
+  const rewind = lack('rewind', !isOpenAfter(skill, rewinds));
   switch (target.kind) {
     case 'stars':
-      return ['stars'];
+      return [...rewind, 'stars'];
     case 'block':
       return [...lack('match', isDrill), ...lack('block', earned <= 0)];
     case 'trees':
       return [
+        ...rewind,
         ...lack('match', target.trees === 1 ? isDrill : !isMatch),
         ...lack('trees', trees < target.trees),
       ];
     case 'clean':
-      return [...whole, ...lack('trees', trees === 0), ...lack('clean', penalties !== 0)];
+      return [
+        ...rewind,
+        ...whole,
+        ...lack('trees', trees === 0),
+        ...lack('clean', penalties !== 0),
+      ];
     case 'win': {
       const isBeaten =
         opponent !== undefined &&
         total > opponent.total &&
         BOT_SKILLS.indexOf(opponent.skill) >= BOT_SKILLS.indexOf(target.bot);
-      return [...whole, ...lack('points', !isBeaten)];
+      return [...rewind, ...whole, ...lack('points', !isBeaten)];
     }
   }
 }

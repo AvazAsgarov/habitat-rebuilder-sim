@@ -39,6 +39,10 @@ export class Outline {
     }
   }
 
+  contains(point: Vec3): boolean {
+    return SIDES.every((side, i) => dot(side, point) < this.reach[i]!);
+  }
+
   /**
    * How far it is from a point in this direction to the other side of the skin. 0 when the way does
    * not lead through it.

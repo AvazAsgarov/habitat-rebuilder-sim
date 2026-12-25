@@ -41,6 +41,11 @@ export function squareUp(robot: RobotState): SquareUp | null {
   };
 }
 
+export interface SquaringMemory {
+  readonly least: number;
+  readonly seconds: number;
+}
+
 /**
  * Waits with driving until the robot has turned, but only while it does turn. Where the bumper or a
  * wall is in the way, the key of the driver counts again.
@@ -48,6 +53,15 @@ export function squareUp(robot: RobotState): SquareUp | null {
 export class Squaring {
   private least = Infinity;
   private seconds = 0;
+
+  save(): SquaringMemory {
+    const { least, seconds } = this;
+    return { least, seconds };
+  }
+
+  restore({ least, seconds }: SquaringMemory): void {
+    Object.assign(this, { least, seconds });
+  }
 
   forget(): void {
     this.least = Infinity;

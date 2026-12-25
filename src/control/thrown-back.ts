@@ -23,6 +23,13 @@ const meetsBumper = (way: number, robot: RobotState): boolean => {
   return isOnBumper(robot) || isOnBumper({ footprint });
 };
 
+export interface ThrownBackMemory {
+  readonly way: number;
+  readonly at: Vec3 | null;
+  readonly times: number;
+  readonly getsOn: boolean;
+}
+
 /**
  * Notices a robot that drives against something and is thrown back again and again. The bars of a
  * lift bend at a wall like a spring, and as long as the key is down the wheels bend them anew. A real
@@ -33,6 +40,15 @@ export class ThrownBack {
   private at: Vec3 | null = null;
   private times = 0;
   private getsOn = false;
+
+  save(): ThrownBackMemory {
+    const { way, at, times, getsOn } = this;
+    return { way, at, times, getsOn };
+  }
+
+  restore({ way, at, times, getsOn }: ThrownBackMemory): void {
+    Object.assign(this, { way, at, times, getsOn });
+  }
 
   forget(): void {
     this.at = null;

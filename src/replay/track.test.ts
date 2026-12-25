@@ -14,11 +14,11 @@ async function drive(robotId: string) {
     pieces: [],
     robots: [{ team: 'blue', robotId, pose: START_POSES.blue }],
   });
-  const recorder = new Recorder(world);
+  const recorder = new Recorder(world, SECONDS);
   const random = createRandom(4);
   let command = IDLE;
   for (let i = 0; i <= SECONDS * world.rate; i++) {
-    recorder.record(world.observe(), []);
+    recorder.record(i, () => null);
     if (i % 60 === 0) {
       const pose = i % 240 === 0 ? 'pickup-block' : i % 240 === 120 ? 'carry' : null;
       const turn = i < 300 ? 0 : 2 * random() - 1;
@@ -26,7 +26,7 @@ async function drive(robotId: string) {
     } else command = { ...command, pose: null };
     world.step({ blue: command });
   }
-  const poseAt = (time: number) => recorder.frameAt(time)!.robots[0]!;
+  const poseAt = (time: number) => recorder.lookAt(time)!.scene.robots[0]!;
   world.dispose();
   return { poseAt, track: packTrack(robotId, { seconds: SECONDS, poseAt }) };
 }

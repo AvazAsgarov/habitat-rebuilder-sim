@@ -6,11 +6,14 @@ import type { Action, Pace, PlayerInput } from '../../../src/control/types';
 import { getMode, Session } from '../../../src/modes';
 import { PILOTS } from '../../../src/modes/testing/pilots';
 import type { DrillPilot } from '../../../src/modes/testing/play-drill';
+import type { Review } from '../../../src/modes/clips';
 import type { DrillResult, SessionOptions, SessionUpdate } from '../../../src/modes/types';
 import { getRobot } from '../../../src/robots';
 import { createWorld } from '../../../src/sim';
 import { IDLE, type World, type WorldSetup, type WorldState } from '../../../src/sim/types';
-import { MATCH_SECONDS } from '../../../src/spec/rules';
+import type { Vec2 } from '../../../src/shared/math';
+import { MATCH_SECONDS, type RuleId } from '../../../src/spec/rules';
+import { Collector } from './collector';
 
 export interface Game {
   readonly robot: string;
@@ -23,6 +26,8 @@ export interface Game {
   readonly skill?: BotSkill | keyof typeof DRIVERS;
   /** How fast the robot of a solo match drives. Full speed without it. */
   readonly pace?: Pace;
+  /** The driver builds no trees: it sets one block after the other down at these places. */
+  readonly collects?: readonly Vec2[];
   /** A way to play from src/modes. Without it a match with a clock. */
   readonly mode?: string;
   /** Who drove the best run of this drill so far. It drives along as a robot of glass. */
@@ -43,6 +48,8 @@ export type Wish =
   | 'first trees together'
   /** The blue robot runs into the other one, and nothing else happens before. */
   | 'a hit'
+  /** This rule costs the blue robot points within so many seconds. */
+  | { readonly rule: RuleId; readonly within: number }
   /**
    * So many trees of the blue robot within so many seconds. With `twoColours` the blocks of the
    * first one differ: two of the same colour look like one thick block.
@@ -146,9 +153,11 @@ export class Play {
       seats.set('blue', player);
     } else {
       const aim = DRIVERS[skill as keyof typeof DRIVERS] ?? EXPERT;
-      pilot = drill
-        ? drill(options, aim)
-        : new Autopilot(getRobot(robotId), 'blue', { seed, ...aim });
+      const robot = getRobot(robotId);
+      const careful = { seed, ...aim };
+      if (drill) pilot = drill(options, aim);
+      else if (game.collects) pilot = new Collector(robot, careful, game.collects);
+      else pilot = new Autopilot(robot, 'blue', careful);
     }
     const best = game.best ? await this.drillOf({ ...game, ...game.best, best: undefined }) : null;
     return new Play(game, setup!, session, world!, pilot, player, best);
@@ -173,6 +182,16 @@ export class Play {
   /** Where everything is now. */
   look(): WorldState {
     return this.world.observe();
+  }
+
+  /** What can be watched again. */
+  review(): Review {
+    return this.session.review();
+  }
+
+  /** The picture and the display of an earlier moment. */
+  lookAt(time: number) {
+    return this.session.lookAt(time)!;
   }
 
   get isOver(): boolean {

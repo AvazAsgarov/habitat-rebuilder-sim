@@ -23,7 +23,9 @@ export function whatIsMissing(
   modes: readonly ModeDefinition[],
 ): Advice {
   const { skill } = step;
-  const all = lacks(match.saved, skill);
+  const found = lacks(match.saved, skill);
+  // After going back the display asks for a new match, so ending this one early was right.
+  const all = found.includes('rewind') ? found.filter((lack) => lack !== 'time') : found;
   // In half a match nobody has lost yet.
   const told = skill.target.kind === 'win' ? all.slice(0, 1) : all;
   return {
@@ -39,6 +41,8 @@ function sentence(
   modes: readonly ModeDefinition[],
 ): string {
   switch (lack) {
+    case 'rewind':
+      return 'It counts only without going back.';
     case 'match':
       return 'It needs a match against the clock.';
     case 'time':

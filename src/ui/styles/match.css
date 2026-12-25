@@ -289,6 +289,20 @@
   font-weight: 600;
 }
 
+.card .card-again {
+  margin-top: 0.35rem;
+  color: var(--ink-soft);
+}
+
+.rewinds {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.rewinds strong {
+  font: 600 1.125rem/1.1 var(--display);
+}
+
 .card h3 {
   font-size: 1.25rem;
   font-weight: 600;
@@ -390,6 +404,11 @@
   top: 14rem;
 }
 
+/* The line for slow computers makes room for the plate that counts the rewinds. */
+.match:not([hidden]):has(.rewinds:not([hidden])) ~ .speed-line {
+  margin-top: 4.6rem;
+}
+
 /* Messages */
 .message {
   padding: 0.4rem 0.9rem 0.45rem;
@@ -481,6 +500,19 @@
     font-size: 0.8125rem;
   }
 
+  /* Below the message, which is wider here than the room between the plates. */
+  .match:not(.has-news-beside) .rewinds {
+    margin-top: 2.6rem;
+  }
+
+  .match:not([hidden]):has(.rewinds:not([hidden])) ~ .speed-line {
+    margin-top: 7rem;
+  }
+
+  .match.has-news-beside:not([hidden]):has(.rewinds:not([hidden])) ~ .speed-line {
+    margin-top: 1.75rem;
+  }
+
   .counters .counter {
     grid-template-columns: 7rem 3.6rem;
     gap: 0.35rem;
@@ -506,6 +538,11 @@
 
   .card {
     grid-template-columns: 4.25rem 1fr;
+  }
+
+  /* The longest card would reach the keys, and there this key has its name already. */
+  .card .card-again {
+    display: none;
   }
 
   .match-bottom {

@@ -14,7 +14,7 @@ const rival = { robotId, skill: 'regular' } as const;
 const RED = 'rgb(214, 59, 47)';
 
 const moment = (kind: Moment['kind'], team: Team, more: Partial<Moment> = {}): Moment => ({
-  ...{ kind, team, points: 0, rule: null, at: null, time: 60, ...more },
+  ...{ kind, team, points: 0, rule: null, at: null, pieces: [], time: 60, since: 60, ...more },
 });
 const scores = (blue: Counts, red: Counts) => ({
   blue: side('blue', blue).score,
@@ -137,7 +137,7 @@ test('a tree that falls has words, but not one that only trembles', async ({ pag
   await page.waitForTimeout(500);
   await expect(news(page)).toBeEmpty();
   await say({ status: { elapsed: 63 } });
-  await expect(news(page)).toHaveText('\u2212140YouYour tree fell');
+  await expect(news(page)).toHaveText('\u2212140YouYour tree fellPress V to see it again.');
 });
 
 test('a slow computer brings one line, and never two', async ({ page }) => {
@@ -209,7 +209,9 @@ test('from above, the hint stands beside the field, and goes back with the next 
   const middle = (await boxOf(hint)).x;
   for (const name of ['Behind', 'Above']) {
     await page.keyboard.press('KeyC');
-    await expect(page.getByText(/^Camera:/)).toHaveText(`Camera: ${name}`);
+    await expect(page.getByLabel('Match display').getByText(/^Camera:/)).toHaveText(
+      `Camera: ${name}`,
+    );
   }
   await expect.poll(async () => (await boxOf(hint)).x).toBeLessThan(middle);
   const beside = await boxOf(hint);
@@ -247,7 +249,7 @@ async function finish(
   const say = await play(page, before);
   const result: MatchResult = {
     ...{ modeId: 'bot-match', robotId, level: 'easy', pace: 'calm', team: 'blue' },
-    ...{ seed: 1, treeValue: 140, seconds, ...side('blue', own) },
+    ...{ seed: 1, treeValue: 140, seconds, rewinds: 0, ...side('blue', own) },
     opponent: { robotId, skill: 'regular', team: 'red', ...side('red', bot) },
     ...(damage && { damage }),
   };
@@ -300,7 +302,13 @@ test('a first win finishes steps of the path and leads to the next one', async (
   const next = end.getByRole('button', { name: 'Next step Get over the bumper' });
   await expect(next).toBeFocused();
   await expect(next).toHaveAccessibleDescription(/^You win by 420 .*Steps 7 and 10 of 12 done/);
-  await expect(end.getByRole('button')).toHaveText([/^Next step/, 'Play again', /^All/, 'Home']);
+  await expect(end.getByRole('button')).toHaveText([
+    /^Next step/,
+    'Play again',
+    /^Replay/,
+    /^All/,
+    'Home',
+  ]);
   await end.getByRole('button', { name: 'Play again' }).click();
   await expect(team(page, 'Regular bot')).toBeVisible({ timeout: 30_000 });
 });
@@ -371,7 +379,7 @@ test('a match that was stopped has no winner and does not count', async ({ page 
   await expect(title(end)).toHaveText('Stopped after 0:13');
   await expect(end).not.toContainText(/win(s|ner\b)? by|New best|What decided it/);
   await expect(end.locator('.winner')).toHaveCount(0);
-  await expect(end.getByRole('button')).toHaveText(['Play again', 'All points', 'Home']);
+  await expect(end.getByRole('button')).toHaveText(['Play again', /^Replay/, 'All points', 'Home']);
   await end.getByRole('button', { name: 'Home' }).click();
   await expect(page.getByText(/^Won \d/)).toHaveCount(0);
 });

@@ -1,11 +1,14 @@
+import type { ReplaySpeed } from '../control';
+import type { Clip, Span } from '../modes/clips';
 import type { MatchResult, ModeDefinition, Moment, SessionStatus } from '../modes/types';
 import type { BestRun } from '../progress/best-runs';
 import type { Evidence, Skill, Step } from '../progress/path';
 import type { CameraMode, SavedResult, Settings } from '../progress/types';
-import type { Covered, Edges } from '../render/types';
+import type { Covered, Edges, ReplayCamera } from '../render/types';
 import type { RobotMeasurement } from '../robots/measured';
 import type { RobotDefinition } from '../robots/types';
 import type { RuleEvent } from '../rules/types';
+import type { Team } from '../spec/field';
 
 export interface UiData {
   readonly modes: readonly ModeDefinition[];
@@ -27,17 +30,64 @@ export interface UiActions {
   /** Leave to the home screen without a result. */
   quit(): void;
   rescue(): void;
+  /** Five seconds back, where the mode allows it: `SessionStatus.canRewind`. */
+  rewind(): void;
+  /** The last mistake again: from the match, its pause or its result. */
+  openReplay(): void;
+  /** Back to the pause of the match, or to the result. */
+  closeReplay(): void;
+  readonly replay: ReplayActions;
   changeSettings(settings: Settings): void;
   /** Also the camera that was chosen before, for a player who looks around by hand. */
   chooseCamera(camera: CameraMode): void;
+  nextCamera(): void;
   /** Everything that is known about the player. */
   clearResults(): void;
   /** The home screen hides another part of the picture than before. */
   cover(covered: Covered): void;
   /** The match display hides this much at each edge of the picture. */
   coverMatch(edges: Edges): void;
+  /** The same for the replay, as long as it is open. */
+  coverReplay(edges: Edges): void;
   /** The result hides this part of the picture. The camera shows the last tree beside it. */
   coverResult(covered: Covered): void;
+}
+
+/** What the player asks for while a replay is open. */
+export interface ReplayActions {
+  /** Plays up to the decision of this scene and stops there. */
+  show(clip: Clip): void;
+  /** Plays or stops. */
+  toggle(): void;
+  /** The scene from its beginning, or the last two seconds. */
+  again(): void;
+  /** One picture on or back. */
+  step(direction: 1 | -1): void;
+  seek(time: number): void;
+  setSpeed(speed: ReplaySpeed): void;
+}
+
+/** What can be watched again. */
+export interface ReplayData extends Span {
+  readonly clips: readonly Clip[];
+  /** Everything that changed the scores. */
+  readonly moments: readonly Moment[];
+  /** The player's. */
+  readonly team: Team;
+  /** Length of the match, null without a clock. */
+  readonly seconds: number | null;
+  readonly isDuel: boolean;
+  readonly isDrill: boolean;
+}
+
+/** Where a replay stands. */
+export interface ReplayState {
+  /** Seconds on the clock of the recording. */
+  readonly time: number;
+  readonly clip: Clip | null;
+  readonly isPlaying: boolean;
+  readonly speed: ReplaySpeed;
+  readonly camera: ReplayCamera;
 }
 
 /** What the result screen needs besides the match itself. */
@@ -83,7 +133,14 @@ export interface GameUi {
   addMoments(moments: readonly Moment[]): void;
   showPause(settings: Settings, isFree: boolean): void;
   hidePause(): void;
+  openReplay(data: ReplayData): void;
+  /** Call it with every picture of a replay. */
+  drawReplay(state: ReplayState): void;
+  /** The player went back: what the display says about the lost seconds goes away. */
+  forgetAfter(time: number): void;
   showResult(result: MatchResult, about: AboutResult): void;
+  /** The same result again, after its replay. */
+  returnToResult(): void;
   showError(): void;
   /** One line on the home screen and during a match, or none. Nothing else speaks of slowness. */
   showSpeedHelp(help: SpeedHelp | null): void;

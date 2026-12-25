@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { ArmDriver, KEYS } from '../../control';
 import type { Action, AssistLevel } from '../../control/types';
+import { getMode } from '../../modes';
 import { ROBOTS } from '../../robots';
 import type { RobotDefinition } from '../../robots/types';
 import { scene } from '../../rules/testing/scene';
@@ -55,9 +56,24 @@ describe.each(CASES)('$id on level $level', ({ robot, level }) => {
     );
   });
 
+  test('says before the first press what going back costs, where it is allowed', () => {
+    const backIn = (id: string) => {
+      const { lines } = keyHelp(robot, level, getMode(id)).match;
+      return lines.find((line) => line.keys.includes('Backspace'));
+    };
+    for (const id of ['free-practice', 'solo-match']) {
+      expect(backIn(id)!.brief).toBe('5 s back (practice)');
+      expect(backIn(id)!.text).toBe('5 seconds back (practice: no best score)');
+    }
+    expect(backIn('bot-match')).toBeUndefined();
+    expect(backIn('ramp-run')!.brief).toBe('Again');
+    // The list stands in the pause menu, where the key does nothing.
+    expect(backIn('ramp-run')!.text).toBe('Start the drill again (not during a pause)');
+  });
+
   test('the keys of the page do not drive the robot', () => {
     const page = match.lines.flatMap((line) => line.keys);
-    expect(page.sort()).toEqual(['C', 'Esc', 'H', 'L', 'Mouse', 'T']);
+    expect(page.sort()).toEqual(['Backspace', 'C', 'Esc', 'H', 'L', 'Mouse', 'T', 'V']);
     for (const action of Object.values(KEYS)) expect(page).not.toContain(keysFor(action)[0]);
   });
 });

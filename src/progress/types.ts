@@ -43,6 +43,8 @@ export interface SavedResult {
   readonly earned: number;
   readonly penalties: number;
   readonly trees: number;
+  /** How often the player went back in the match. Such a match is practice. Missing for never. */
+  readonly rewinds?: number;
   /** Only for matches in which a robot could break. */
   readonly breakdowns?: true;
   /** Only for matches against an opponent. */

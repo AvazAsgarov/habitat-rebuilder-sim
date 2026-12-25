@@ -7,6 +7,11 @@ const STUCK_AFTER = 0.4;
 const BACK = 0.25;
 const FORWARD = 0.5;
 
+export interface SwingMemory {
+  readonly stuck: number;
+  readonly since: number;
+}
+
 /**
  * Takes a swing. A robot that stands along the bumper turns until two of its wheels lean sideways on
  * the foot of the bumper. From there its strength is not enough, but with a run-up it is. So it turns
@@ -16,6 +21,15 @@ export class Swing {
   private stuck = 0;
   /** Seconds since the swing began. */
   private since = Infinity;
+
+  save(): SwingMemory {
+    const { stuck, since } = this;
+    return { stuck, since };
+  }
+
+  restore({ stuck, since }: SwingMemory): void {
+    Object.assign(this, { stuck, since });
+  }
 
   forget(): void {
     this.stuck = 0;

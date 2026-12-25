@@ -1,4 +1,5 @@
 import type { CameraMode, PieceLook, Quality } from '../progress/types';
+import type { Clip } from '../modes/clips';
 import type { Moment, SessionStatus } from '../modes/types';
 import type { Track } from '../replay/track';
 import type { Vec3 } from '../shared/math';
@@ -35,6 +36,18 @@ export interface Edges {
   readonly bottom: number;
   readonly left: number;
   readonly right: number;
+  /** Plates in the corners of what is left free. Only a picture of many things makes room for them. */
+  readonly corners?: {
+    readonly topLeft?: Size;
+    readonly bottomLeft?: Size;
+    readonly bottomRight?: Size;
+  };
+}
+
+/** Shares of the width and the height of the picture. */
+export interface Size {
+  readonly width: number;
+  readonly height: number;
 }
 
 export interface IdleOptions {
@@ -44,6 +57,16 @@ export interface IdleOptions {
   readonly calm?: boolean;
 }
 
+/** A replay has one more camera than a match: at the spot where the referee decided. */
+export type ReplayCamera = 'spot' | CameraMode;
+
+/** How the camera at the spot walks while keys are held down, each from -1 to 1. */
+export interface SpotWalk {
+  readonly right: number;
+  readonly up: number;
+  readonly nearer: number;
+}
+
 /** The 3D picture. It knows nothing about physics or rules, it only draws what it is given. */
 export interface GameView {
   /** Builds the pieces and robots of a match; replaces the previous ones. */
@@ -51,10 +74,34 @@ export interface GameView {
   /** Latest positions. Drawing blends between the last two, so call it once per new frame. */
   push(scene: SceneFrame, status: SessionStatus, atMs: number): void;
   /**
+   * One picture of a replay, exactly as it was. Nothing else that belongs to live play is on it, such
+   * as points that fly up. The next `push` ends the replay, with its marks and cameras.
+   */
+  show(scene: SceneFrame, status: SessionStatus): void;
+  /**
+   * In a replay: goes to where the referee decided, to the side from which it can be seen best.
+   * `decision` is the picture of that moment. Call it before the first picture of a scene.
+   */
+  lookAt(clip: Clip, decision: SceneFrame): void;
+  /** Another camera for the replay. The one that was chosen for the match stays as it is. */
+  lookFrom(camera: ReplayCamera): void;
+  /** Goes on until the next call. It moves only the camera at the spot. */
+  walk(walk: SpotWalk): void;
+  /**
+   * Says that the picture shows the decision of this scene: what touched what stands out, with a mark
+   * on the spot. Null takes it away.
+   */
+  mark(clip: Clip | null): void;
+  /**
    * Shows points and penalties at the place where they happened. Give it the moments of every update
    * during a match. Moments without a place, such as a new leader, belong to the screens.
    */
   celebrate(moments: readonly Moment[]): void;
+  /**
+   * The match went back in time. Points that still fly belong to the lost seconds: none of them stays
+   * as long as the way back is. Call it before `celebrate` gets what happens from there on.
+   */
+  forget(): void;
   /**
    * A see-through robot that drives the way of an earlier run, or null for none. Its clock is the
    * value of the drill, so it waits on the start line until the run begins. Call it after `load`.

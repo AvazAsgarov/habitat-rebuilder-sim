@@ -1,10 +1,10 @@
 /** Everything the referee says during one match: the scores, the penalties and what is worth showing. */
-import { Referee } from '../rules';
+import { Referee, type RefereeMemory } from '../rules';
 import type { RuleEvent } from '../rules/types';
 import type { PieceState, WorldState } from '../sim/types';
 import type { Team } from '../spec/field';
 import type { TreeValue } from '../spec/rules';
-import { MomentWatcher } from './moments';
+import { MomentWatcher, type WatcherMemory } from './moments';
 import type { Moment, Scores } from './types';
 
 /** Seconds between two counts of the score. A penalty is counted at once. */
@@ -17,11 +17,23 @@ export interface News {
   readonly moments: readonly Moment[];
 }
 
+/** Plain data in which nothing changes any more. */
+export interface ScoreboardMemory {
+  readonly referee: RefereeMemory;
+  readonly watcher: WatcherMemory;
+  readonly scores: Scores;
+  readonly countedAt: number;
+  readonly log: readonly RuleEvent[];
+  readonly history: readonly Moment[];
+}
+
 export class Scoreboard {
   /** The scores if the match ended now, as soon as they last. */
   scores: Scores;
   /** Penalties of all teams during play, in the order they happened. */
-  readonly log: RuleEvent[] = [];
+  log: readonly RuleEvent[] = [];
+  /** All moments so far. */
+  history: readonly Moment[] = [];
   private readonly referee: Referee;
   /** Starts with the first count: before the first step of the physics nothing touches anything. */
   private readonly watcher = new MomentWatcher();
@@ -40,7 +52,7 @@ export class Scoreboard {
   /** Shows the referee one step of play. Returns the penalties that count now. */
   watch(state: WorldState): readonly RuleEvent[] {
     const events = this.referee.update(state);
-    this.log.push(...events);
+    if (events.length > 0) this.log = [...this.log, ...events];
     this.events.push(...events);
     const due = state.time - this.countedAt >= COUNT_SECONDS - SMALL;
     if (due || events.length > 0) this.count(state, state.time, events);
@@ -53,8 +65,25 @@ export class Scoreboard {
     if (due || final) this.count(state, time, [], final);
   }
 
-  announce(moment: Moment): void {
-    this.moments.push(moment);
+  announce(...moments: Moment[]): void {
+    if (moments.length > 0) this.history = [...this.history, ...moments];
+    this.moments.push(...moments);
+  }
+
+  save(): ScoreboardMemory {
+    const { referee, watcher, scores, countedAt, log, history } = this;
+    return {
+      referee: referee.save(),
+      watcher: watcher.save(),
+      ...{ scores, countedAt, log, history },
+    };
+  }
+
+  /** Nobody will hear any more of what happened after the saved moment. */
+  restore({ referee, watcher, scores, countedAt, log, history }: ScoreboardMemory): void {
+    this.referee.restore(referee);
+    this.watcher.restore(watcher);
+    Object.assign(this, { scores, countedAt, log, history, events: [], moments: [] });
   }
 
   /** What happened since the last call. */
@@ -81,7 +110,7 @@ export class Scoreboard {
     final = false,
   ): void {
     const clock = { now: state.time, time };
-    this.moments.push(...this.watcher.update(this.judge(state), penalties, clock, final));
+    this.announce(...this.watcher.update(this.judge(state), penalties, clock, final));
     this.scores = this.watcher.scores;
     this.countedAt = state.time;
   }

@@ -331,6 +331,19 @@ describe('results', () => {
     expect(bestResult(solo, solo[0]!)?.total).toBe(400);
   });
 
+  test('a match in which the player went back is kept, but it is never the best', () => {
+    saveResult(match(300));
+    const results = saveResult(match(700, { rewinds: 2 }));
+    expect(results[0]).toMatchObject({ total: 700, rewinds: 2 });
+    expect(loadResults()).toEqual(results);
+    expect(bestResult(results, results[0]!)?.total).toBe(300);
+    expect(bestResult(results.slice(0, 1), results[0]!)).toBeNull();
+  });
+
+  test('a match without going back says nothing about it', () => {
+    expect(saveResult(match(300, { rewinds: 0 }))[0]).not.toHaveProperty('rewinds');
+  });
+
   test('results of a robot that no longer exists are still there', () => {
     saveResult(match(70, { robotId: 'a robot that was removed' }));
     expect(loadResults().map((result) => result.total)).toEqual([70]);

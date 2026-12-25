@@ -9,5 +9,5 @@ export {
 } from './drill';
 export { MODES, getMode } from './list';
 export { outcomeOf, type Cause, type Decision, type Outcome, type Reason } from './outcome';
-export { Session, type WorldFactory } from './session';
+export { allowsRewind, Session, type WorldFactory } from './session';
 export type * from './types';

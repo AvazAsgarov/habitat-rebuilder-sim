@@ -1,12 +1,31 @@
 /** Turns scores and penalties into the moments that the picture, the sounds and the menus show. */
 import type { RuleEvent, TeamScore } from '../rules/types';
 import { TEAMS, type Team } from '../spec/field';
-import { SettledScore, type Clock } from './settled-score';
+import { SettledScore, type Clock, type SettledMemory } from './settled-score';
 import type { Moment, Scores } from './types';
+
+export interface WatcherMemory {
+  readonly settled: Readonly<Partial<Record<Team, SettledMemory>>>;
+  readonly leader: Team | null;
+}
 
 export class MomentWatcher {
   private readonly settled = new Map<Team, SettledScore>();
   private leader: Team | null = null;
+
+  save(): WatcherMemory {
+    const settled = [...this.settled].map(([team, score]) => [team, score.save()]);
+    return { settled: Object.fromEntries(settled), leader: this.leader };
+  }
+
+  restore({ settled, leader }: WatcherMemory): void {
+    this.settled.clear();
+    for (const team of TEAMS) {
+      const memory = settled[team];
+      if (memory) this.settled.set(team, SettledScore.from(memory));
+    }
+    this.leader = leader;
+  }
 
   /** The present scores without their trembling. They change together with the moments. */
   get scores(): Scores {
@@ -19,7 +38,7 @@ export class MomentWatcher {
    * else that has changed for its team, so that the total is one that the referee gave.
    */
   update(scores: Scores, penalties: readonly RuleEvent[], clock: Clock, final = false): Moment[] {
-    const { time } = clock;
+    const { now, time } = clock;
     const isStart = this.settled.size === 0;
     const news = penalties.map(penaltyMoment);
     const totals = new Map<Team, number>();
@@ -37,20 +56,26 @@ export class MomentWatcher {
       return news;
     }
     this.leader = ahead;
-    if (!isStart) news.push({ kind: 'lead', team: ahead, points: 0, rule: null, at: null, time });
+    if (!isStart) {
+      const nothing = { points: 0, rule: null, at: null, pieces: [] };
+      news.push({ kind: 'lead', team: ahead, ...nothing, time, since: now });
+    }
     return news;
   }
 }
 
 const scoresOf = (scores: Scores): TeamScore[] => TEAMS.flatMap((team) => scores[team] ?? []);
 
-const penaltyMoment = ({ team, points, rule, at, time }: RuleEvent): Moment => ({
+const penaltyMoment = ({ team, points, rule, at, pieces, time }: RuleEvent): Moment => ({
   kind: 'penalty',
   team,
   points,
   rule,
   at,
+  pieces,
   time,
+  // The clock of the match and that of the recording are the same during play.
+  since: time,
 });
 
 /**

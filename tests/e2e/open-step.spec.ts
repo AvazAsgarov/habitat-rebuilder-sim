@@ -1,12 +1,10 @@
 /** A match for a step of the path that ends without it says what was missing, and what to do before. */
 import type { Page } from '@playwright/test';
 import type { MatchResult, SessionStatus } from '../../src/modes/types';
-import { SKILLS } from '../../src/progress/path';
 import { ROBOTS } from '../../src/robots';
 import { side, trees, type Counts } from '../../src/ui/logic/testing';
-import { makeUp, type MadeUp } from './made-up';
+import { playFor } from './play-for';
 import { expect, test } from './problems';
-import { visitWith } from './visit';
 
 const display = (page: Page) => page.getByLabel('Match display');
 const line = (page: Page) => display(page).locator('.message');
@@ -15,19 +13,8 @@ const missing = (page: Page) => end(page).locator('.not-yet');
 
 const ended = (counts: Counts, change: Partial<MatchResult> = {}): MatchResult => ({
   ...{ modeId: 'solo-match', robotId: ROBOTS[0]!.id, level: 'easy', pace: 'calm', team: 'blue' },
-  ...{ seed: 1, treeValue: 140, seconds: 180, ...side('blue', counts), ...change },
+  ...{ seed: 1, treeValue: 140, seconds: 180, rewinds: 0, ...side('blue', counts), ...change },
 });
-
-/** Everything before this step is done, and Enter starts it. */
-async function playFor(page: Page, stepId: string): Promise<(next: MadeUp) => Promise<void>> {
-  const say = await makeUp(page);
-  const ids = SKILLS.map(({ id }) => id);
-  await visitWith(page, { steps: ids.slice(0, ids.indexOf(stepId)) });
-  await page.keyboard.press('Enter');
-  await expect(display(page)).toBeVisible({ timeout: 30_000 });
-  await say({ status: { phase: 'running', countdown: 0, elapsed: 20, remaining: 160 } });
-  return say;
-}
 
 /** Reads what was missing without scrolling, and the buttons cover nothing of it. */
 async function expectMissing(page: Page, title: string, text: string | RegExp): Promise<void> {

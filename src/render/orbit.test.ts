@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { wrapAngle } from '../shared/math';
+import { length, sub, wrapAngle, type Vec3 } from '../shared/math';
 import type { CameraMode } from '../progress/types';
 import { createRig, USUAL_EDGES, type CameraPose, type Subject } from './cameras';
 import { lookPast, orbitOf, placeOn, Walk } from './orbit';
@@ -63,6 +63,19 @@ describe('a walk', () => {
       const { azimuth } = orbitOf(walk.update(SUBJECT, 1 / 60));
       expect(Math.abs(azimuth)).toBeGreaterThan(2.99);
     }
+  });
+
+  it('is a cut when a robot stands in the way', () => {
+    const past = (isFree: (point: Vec3) => boolean): Walk => {
+      const walk = new Walk({ update: () => at(-1) }, { update: () => at(1) }, isFree);
+      walk.update(SUBJECT, 1 / 60);
+      return walk;
+    };
+    expect(past(() => true).isOver).toBe(false);
+    const robot = placeOn({ target: [0, 0, 0], distance: 1, azimuth: 0, elevation: 0.5 }).position;
+    const walk = past((point) => length(sub(point, robot)) > 0.2);
+    expect(walk.isOver).toBe(true);
+    expect(walk.update(SUBJECT, 1 / 60)).toEqual(at(1));
   });
 
   it('keeps its side when the goal turns over to the other one', () => {

@@ -4,20 +4,33 @@ import type { RuleId } from '../spec/rules';
 import { judgeFinalState } from './final-state';
 import { heldBy } from './hands';
 import { looseOn } from './places';
-import { watchRobot, type PlayRule } from './play';
-import { follow, noEncounter } from './play/encounter';
+import { startMemory, watchRobot, type PlayMemory } from './play';
+import { follow, noEncounter, type Encounter } from './play/encounter';
 import { StateView } from './state-view';
 import type { RefereeOptions, RuleEvent, TeamScore } from './types';
 
+/**
+ * All that the referee knows from the moments before. Plain data: it can be cloned, sent to another
+ * thread or written as JSON. Only the version that made it is sure to understand it.
+ */
+export type RefereeMemory = {
+  /** Penalty points from play. */
+  readonly played: Record<Team, number>;
+  /** How often each team has been charged by each rule. */
+  readonly counts: Record<Team, Partial<Record<RuleId, number>>>;
+  /** What the two robots do to each other. */
+  readonly encounter: Encounter;
+  readonly rules: Record<Team, PlayMemory>;
+};
+
 /** Watches the world and counts. It sees positions and contacts, never the physics engine. */
 export class Referee {
-  private readonly watchers: Record<Team, readonly PlayRule[]> = {
-    blue: watchRobot(),
-    red: watchRobot(),
+  private memory: RefereeMemory = {
+    played: { blue: 0, red: 0 },
+    counts: { blue: {}, red: {} },
+    encounter: noEncounter(),
+    rules: { blue: startMemory(), red: startMemory() },
   };
-  private readonly encounter = noEncounter();
-  private readonly played: Record<Team, number> = { blue: 0, red: 0 };
-  private readonly counts: Record<Team, Partial<Record<RuleId, number>>> = { blue: {}, red: {} };
   private latest: StateView | null = null;
 
   constructor(private readonly options: RefereeOptions) {}
@@ -25,20 +38,18 @@ export class Referee {
   /** Shows the referee the next state during play. Returns the penalties that count now. */
   update(state: WorldState): RuleEvent[] {
     const view = this.view(state);
-    const events: RuleEvent[] = [];
-    follow(this.encounter, view);
-    for (const robot of state.robots) {
-      for (const watch of this.watchers[robot.team]) {
-        const event = watch(view, robot, this.encounter);
-        if (!event) continue;
-        const { team, rule, points } = event;
-        const count = (this.counts[team][rule] ?? 0) + 1;
-        this.counts[team][rule] = count;
-        this.played[team] += points;
-        events.push({ ...event, count });
-      }
-    }
-    return events;
+    const { played, counts, encounter, rules } = this.memory;
+    follow(encounter, view);
+    const events = state.robots.flatMap((robot) =>
+      watchRobot(view, robot, rules[robot.team], encounter),
+    );
+    return events.map((event) => {
+      const { team, rule, points } = event;
+      const count = (counts[team][rule] ?? 0) + 1;
+      counts[team][rule] = count;
+      played[team] += points;
+      return { ...event, count };
+    });
   }
 
   /** The score if the match ended in this state, with all penalties of play so far. */
@@ -50,7 +61,7 @@ export class Referee {
       if (points > 0) earned += points;
       else endPenalties += points;
     }
-    const playPenalties = this.played[team];
+    const playPenalties = this.memory.played[team];
     return {
       team,
       earned,
@@ -71,7 +82,19 @@ export class Referee {
   }
 
   private given(team: Team): readonly number[] {
-    return this.encounter.parties[team].gifts.given;
+    return this.memory.encounter.parties[team].gifts.given;
+  }
+
+  /** Save it together with the world: the two belong to the same moment. */
+  save(): RefereeMemory {
+    return structuredClone(this.memory);
+  }
+
+  /** Goes on from a saved moment, whatever this referee has seen before. */
+  restore(memory: RefereeMemory): void {
+    this.memory = structuredClone(memory);
+    // The world may show other things at a tick that was seen already.
+    this.latest = null;
   }
 
   /** The same state is often asked about several times in a row. */

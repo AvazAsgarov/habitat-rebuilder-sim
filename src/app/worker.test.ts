@@ -142,6 +142,69 @@ test('a match that is ended gives its result once', async () => {
   expect(ask().type).toBe('idle');
 });
 
+/** The one answer to a message that is no input. */
+function answer(message: ToWorker): FromWorker {
+  send(message);
+  const answers = taken();
+  expect(answers).toHaveLength(1);
+  return answers[0]!;
+}
+const play = (seconds: number): void => {
+  for (let picture = 0; picture <= seconds * 60; picture++) update();
+};
+
+test('going back is answered at once, also during a pause', async () => {
+  await start();
+  play(8);
+  send({ type: 'pause', paused: true });
+  const back = answer({ type: 'rewind' });
+  if (back.type !== 'update') throw new Error(`The answer was ${back.type}`);
+  expect(back.update.status).toMatchObject({ phase: 'countdown', elapsed: 3, rewinds: 1 });
+  expect(back.update.scene).toEqual(shownAt(3).scene);
+  expect(ask().type).toBe('idle');
+  send({ type: 'pause', paused: false });
+  play(2);
+  expect(update().update.status.elapsed).toBeCloseTo(4, 1);
+});
+
+test('the time that going back takes is not caught up', async () => {
+  await start();
+  play(8);
+  // The page and the physics were busy with it for a while.
+  clock += 90;
+  answer({ type: 'rewind' });
+  const { status } = update(90).update;
+  expect(status).toMatchObject({ phase: 'countdown', countdown: 1, elapsed: 3 });
+});
+
+/** What the worker shows of a moment that is over. */
+function shownAt(time: number) {
+  const seen = answer({ type: 'look', time });
+  if (seen.type !== 'scene') throw new Error(`The answer was ${seen.type}`);
+  return seen;
+}
+
+test('a match can be watched again, also after its result and until it is left', async () => {
+  await start();
+  play(4);
+  expect(answer({ type: 'review' })).toMatchObject({ type: 'review', start: 0 });
+  expect(shownAt(2)).toMatchObject({ time: 2, status: { phase: 'running', elapsed: 2 } });
+  send({ type: 'finish' });
+  while (!update().update.result);
+  expect(ask().type).toBe('idle');
+  const review = answer({ type: 'review' });
+  if (review.type !== 'review') throw new Error(`The answer was ${review.type}`);
+  // The recording runs on while the pieces come to rest.
+  expect(review.end).toBeGreaterThan(4);
+  expect(shownAt(99)).toMatchObject({ time: review.end, status: { phase: 'settling' } });
+  // The result is out: nobody can change it any more.
+  expect(answer({ type: 'rewind' })).toMatchObject({ update: { result: null } });
+  expect(answer({ type: 'review' })).toEqual(review);
+  send({ type: 'stop' });
+  for (const type of ['review', 'rewind'] as const) expect(answer({ type }).type).toBe('idle');
+  expect(answer({ type: 'look', time: 1 }).type).toBe('idle');
+});
+
 test('a computer that is too slow says so, and asks for the next input at once', async () => {
   await start();
   // One look before the steps and one after them: every step costs at least ten milliseconds.

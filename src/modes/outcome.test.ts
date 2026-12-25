@@ -24,7 +24,7 @@ function outcome(end: Scene, during = end, change: Partial<SessionOptions> = {})
   const board = new Scoreboard(start().state(), options.treeValue);
   for (let tick = 1; tick <= 120; tick++) board.watch({ ...during.state(tick / 120), tick });
   board.settle(end.state(1), 1, true);
-  return outcomeOf(makeResult({ ...options, pace: 'full' }, 1, board));
+  return outcomeOf(makeResult({ ...options, pace: 'full' }, { seconds: 1, rewinds: 0 }, board));
 }
 
 /** The gaps of a match added up again, seen from blue. */

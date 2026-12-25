@@ -11,7 +11,9 @@ export const moment = (change: Partial<Moment> = {}): Moment => ({
   points: 10,
   rule: 'S-BLOCK1',
   at: [-1, 0.1, -1.5],
+  pieces: [],
   time: 20,
+  since: 20,
   ...change,
 });
 
@@ -34,6 +36,7 @@ export class Recorder implements SignPainter {
   readonly mesh = new Group();
   drawn: Drawn[] = [];
   marks: Stand[] = [];
+  counts: (Stand & { text: string; isLast: boolean; target?: Target | undefined })[] = [];
   numbers: (Stand & { mm: string; isTight: boolean; target: Target | undefined })[] = [];
 
   extent({ text }: Sign, height: number): Size {
@@ -43,6 +46,7 @@ export class Recorder implements SignPainter {
     this.drawn = [];
     this.marks = [];
     this.numbers = [];
+    this.counts = [];
   }
   sign(sign: Sign, stand: Stand, target?: Target): void {
     if (sign.text !== '+0') {
@@ -54,6 +58,9 @@ export class Recorder implements SignPainter {
   }
   number(mm: string, stand: Stand, isTight: boolean, target?: Target): void {
     this.numbers.push({ mm, isTight, target, ...stand });
+  }
+  count(text: string, stand: Stand, isLast: boolean, target?: Target): void {
+    this.counts.push({ text, isLast, target, ...stand });
   }
   numberExtent(mm: string, height: number): Size {
     return this.extent({ text: mm } as Sign, height);

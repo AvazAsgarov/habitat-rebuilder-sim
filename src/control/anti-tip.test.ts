@@ -140,3 +140,16 @@ test('leaves the wheels to the player once the robot has fallen', () => {
   expect(antiTip.power(tilted(60) as RobotState)).toBe(-1);
   expect(antiTip.power(tilted(80) as RobotState)).toBeNull();
 });
+
+test('knows after going back where the robot reared up', () => {
+  const antiTip = new AntiTip();
+  const robot = { ...tilted(26), position: [0, 0, 0] } as unknown as RobotState;
+  antiTip.power(robot);
+  const saved = antiTip.save();
+  expect(antiTip.most(1, robot)).toBeLessThan(1);
+  antiTip.forget();
+  expect(antiTip.most(1, robot)).toBe(1);
+  antiTip.restore(saved);
+  expect(antiTip.most(1, robot)).toBeLessThan(1);
+  expect(antiTip.power({ ...robot, ...tilted(15) })).toBe(-1);
+});

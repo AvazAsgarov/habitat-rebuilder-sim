@@ -27,18 +27,35 @@ export interface Push {
   readonly patience: number;
 }
 
+/** What a keeper knows from the steps before. */
+export interface KeeperMemory {
+  /** Where the speed would be by now on the flat mat, as a share of the top speed. */
+  readonly expected: number;
+  readonly extra: number;
+  readonly direction: number;
+  readonly strained: number;
+}
+
 /**
  * Adds power where the robot is slower than its driver wants, as on the slope of the bumper. Real
  * teams program it like that: the motors count their turns, and `RUN_USING_ENCODER` keeps the speed.
  */
 export class SpeedKeeper {
-  /** Where the speed would be by now on the flat mat, as a share of the top speed. */
   private expected = 0;
   private extra = 0;
   private direction = 0;
   private strained = 0;
 
   constructor(private readonly answer: Answer) {}
+
+  save(): KeeperMemory {
+    const { expected, extra, direction, strained } = this;
+    return { expected, extra, direction, strained };
+  }
+
+  restore({ expected, extra, direction, strained }: KeeperMemory): void {
+    Object.assign(this, { expected, extra, direction, strained });
+  }
 
   /** For a robot that was lifted: what it needed before says nothing about the place it comes to. */
   forget(): void {

@@ -2,7 +2,7 @@
 import type { Moment, Scores } from '../../modes/types';
 import { otherTeam, type Team } from '../../spec/field';
 import { formatChange, formatPoints } from './format';
-import { lossTitle } from './team-words';
+import { leadTitle, lossTitle } from './team-words';
 
 const hasCard = ({ kind, rule }: Moment): boolean =>
   kind === 'loss' && rule !== null && lossTitle(rule) !== null;
@@ -13,7 +13,7 @@ export function spokenWords(moment: Moment, scores: Scores, player: Team): strin
   const bot = formatPoints(scores[otherTeam(player)]?.total ?? 0);
   switch (moment.kind) {
     case 'lead':
-      return `${moment.team === player ? 'You take' : 'The bot takes'} the lead. You ${own}, bot ${bot}.`;
+      return `${leadTitle(moment.team === player ? 'you' : 'bot')}. You ${own}, bot ${bot}.`;
     case 'last-seconds':
       return `30 seconds left. You ${own}, bot ${bot}.`;
     case 'gain':

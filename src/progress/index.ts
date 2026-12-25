@@ -21,8 +21,10 @@ export {
 } from './best-runs';
 export {
   SKILLS,
+  isOpenAfter,
   isReached,
   lacks,
+  lostToRewinds,
   nextStep,
   pathOf,
   proves,

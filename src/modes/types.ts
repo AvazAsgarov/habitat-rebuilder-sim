@@ -54,7 +54,10 @@ export interface SessionOptions extends SetupOptions {
 /** One score for each team with a robot on the field. */
 export type Scores = Readonly<Partial<Record<Team, TeamScore>>>;
 
-/** countdown (3 s) - running - settling (robots off, pieces come to rest) - finished */
+/**
+ * countdown (3 s) - running - settling (robots off, pieces come to rest) - finished. Going back leads
+ * to a countdown of 1 s, in which the match clock and the world stand still.
+ */
 export type SessionPhase = 'countdown' | 'running' | 'settling' | 'finished';
 
 /** Everything the match display and the camera need, about 60 times a second. */
@@ -96,6 +99,10 @@ export interface SessionStatus {
   readonly damage?: Readonly<Partial<Record<Team, Damage>>>;
   /** Only in drills. */
   readonly drill?: DrillStatus;
+  /** How often the player went back in this match. */
+  readonly rewinds: number;
+  /** This mode allows it, and there is something to go back to. */
+  readonly canRewind: boolean;
 }
 
 /**
@@ -126,8 +133,15 @@ export interface Moment {
   readonly rule: RuleId | null;
   /** Where it happened, if it has a place. */
   readonly at: Vec3 | null;
+  /** Everything that it is about, as indexes in WorldSetup.pieces: of a tree that fell, all three. */
+  readonly pieces: readonly number[];
   /** Match time in seconds. */
   readonly time: number;
+  /**
+   * When it began, on the clock of the recording: a change of points comes late, when it is sure to
+   * last, and after the end the recording runs on while the match clock stands. A replay stops here.
+   */
+  readonly since: number;
 }
 
 export interface OpponentResult extends OpponentOptions {
@@ -147,6 +161,8 @@ export interface MatchResult {
   readonly treeValue: TreeValue;
   /** Seconds played. */
   readonly seconds: number;
+  /** How often the player went back. Such a match is practice: it is never a best result. */
+  readonly rewinds: number;
   readonly score: TeamScore;
   /** The team's penalties during play, in the order they happened. */
   readonly log: readonly RuleEvent[];

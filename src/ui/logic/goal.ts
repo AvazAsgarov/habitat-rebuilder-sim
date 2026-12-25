@@ -4,7 +4,7 @@
  */
 import type { AssistLevel } from '../../control/types';
 import type { SessionStatus } from '../../modes/types';
-import type { Skill } from '../../progress';
+import { isOpenAfter, type Skill } from '../../progress';
 import type { TreeStep } from '../../robots/types';
 import type { TeamScore } from '../../rules/types';
 import type { Vec3 } from '../../shared/math';
@@ -34,11 +34,17 @@ const PUT_RIGHT: Record<EndPenaltyId, string> = {
 
 const say = (text: string, keys: readonly string[] = []): GoalLine => ({ text, keys });
 
+/** What this match cannot do any more, a new one can. */
+const newMatch = (why: string): GoalLine =>
+  say(`${why} This step needs a new match:`, [pageKey('pause')]);
+
 export function goalLine(
-  { target }: Skill,
-  status: Pick<SessionStatus, 'phase' | 'robot' | 'scores'>,
+  skill: Skill,
+  status: Pick<SessionStatus, 'phase' | 'robot' | 'scores' | 'rewinds'>,
   level: AssistLevel,
 ): GoalLine {
+  const { target } = skill;
+  if (!isOpenAfter(skill, status.rewinds)) return newMatch('You went back.');
   const score = status.scores[status.robot.team];
   const trees = score?.trees ?? 0;
   switch (target.kind) {
@@ -61,9 +67,7 @@ export function goalLine(
 
 /** The tree is only half of it: the match has to go on to its end without a penalty. */
 function cleanLine(score: TeamScore | undefined): GoalLine {
-  if (score && score.playPenalties < 0) {
-    return say('A penalty. This step needs a new match:', [pageKey('pause')]);
-  }
+  if (score && score.playPenalties < 0) return newMatch('A penalty.');
   if (!score || score.trees === 0) return say('Build a tree. Get no penalty until 0:00.');
   const { rule } = score.items.find(({ points }) => points < 0) ?? {};
   return say(

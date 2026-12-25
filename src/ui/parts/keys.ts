@@ -3,6 +3,8 @@
  * keys do lives in src/control; what they are good for comes with the robot.
  */
 import type { AssistLevel } from '../../control/types';
+import { allowsRewind } from '../../modes';
+import type { ModeDefinition } from '../../modes/types';
 import { POSES } from '../../robots';
 import type { KeyText, ReadyPose, RobotDefinition } from '../../robots/types';
 import { RULES } from '../../spec/rules';
@@ -52,8 +54,29 @@ const line = (keys: readonly string[], { text, brief }: KeyText): KeyLine => ({
   brief,
 });
 
-/** A drill has a key that starts it again. A match has none, so that nobody loses it by accident. */
-export function keyHelp({ keys }: RobotDefinition, level: AssistLevel, isDrill = false): KeyHelp {
+/** Null for the home screen, where any mode can come next. */
+type NextMode = Pick<ModeDefinition, 'drill' | 'opponent'> | null;
+
+/**
+ * A match has no key that starts it again, so that nobody loses it by accident. What going back costs
+ * has to be read before the first press.
+ */
+function backLines(mode: NextMode): KeyLine[] {
+  const keys = [pageKey('back')];
+  // The pause menu shows the list too, and there nobody may lose a run by one wrong key.
+  if (mode?.drill) {
+    return [{ keys, text: 'Start the drill again (not during a pause)', brief: 'Again' }];
+  }
+  if (mode && !allowsRewind(mode)) return [];
+  const text = `5 seconds back (practice: no best score)${mode ? '' : ', not against a bot'}`;
+  return [{ keys, text, brief: '5 s back (practice)' }];
+}
+
+export function keyHelp(
+  { keys }: RobotDefinition,
+  level: AssistLevel,
+  mode: NextMode = null,
+): KeyHelp {
   const [arm, other] = keys.hand;
   const upAndDown = [keyFor('arm-up'), keyFor('arm-down')];
   return {
@@ -100,9 +123,11 @@ export function keyHelp({ keys }: RobotDefinition, level: AssistLevel, isDrill =
           text: `Rescue a stuck or broken robot (costs ${-RULES['P-TOUCH'].points})`,
           brief: 'Rescue',
         },
-        isDrill
-          ? { keys: [pageKey('again')], text: 'Start the drill again', brief: 'Again' }
-          : { keys: [pageKey('penalties')], text: 'Penalty list', brief: 'Penalties' },
+        { keys: [pageKey('replay')], text: 'Replay a mistake', brief: 'Replay' },
+        ...backLines(mode),
+        ...(mode?.drill
+          ? []
+          : [{ keys: [pageKey('penalties')], text: 'Penalty list', brief: 'Penalties' }]),
         { keys: [pageKey('help')], text: 'Keys on or off', brief: 'Hide' },
         { keys: [pageKey('pause')], text: 'Pause' },
       ],

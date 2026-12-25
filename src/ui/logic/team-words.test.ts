@@ -1,9 +1,11 @@
 import { expect, test } from 'vitest';
-import { hitWarning, lossTitle } from './team-words';
+import { hitWarning, leadTitle, lossTitle } from './team-words';
 
 test('a tree that falls has words, and a loose piece has its counter instead', () => {
   expect(lossTitle('S-TREE')).toBe('Your tree fell');
   expect(lossTitle('P-LOOSE')).toBeNull();
+  expect(lossTitle('S-TREE', 'bot')).toBe('The bot\u2019s tree fell');
+  expect(leadTitle('bot')).toBe('The bot takes the lead');
 });
 
 test('the warning about disqualification starts with the second hit, for either robot', () => {

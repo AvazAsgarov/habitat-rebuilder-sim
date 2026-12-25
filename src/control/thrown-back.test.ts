@@ -108,3 +108,15 @@ test('does not count a robot that was already rolling back', () => {
   const watch = new ThrownBack();
   for (let i = 0; i < 4; i++) expect(watch.most(1, at(0, -0.3))).toBe(1);
 });
+
+test('knows after going back what it knew then', () => {
+  const watch = new ThrownBack();
+  throwBack(watch, 2);
+  watch.most(1, at(0, 0.3));
+  const saved = watch.save();
+  const goesOn = () => [watch.most(1, at(0.2, -0.3)), watch.most(1, at(0.3, 0))];
+  expect(goesOn()).toEqual([0, 1]);
+  watch.most(-1, at(1, 0));
+  watch.restore(saved);
+  expect(goesOn()).toEqual([0, 1]);
+});

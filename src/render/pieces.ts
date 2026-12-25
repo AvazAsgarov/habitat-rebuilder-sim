@@ -167,6 +167,11 @@ export class Pieces {
     this.material.roughness = look === 'white' ? 0.9 : 0.74;
   }
 
+  /** Where a piece is drawn: in which mesh, and which copy in it. */
+  slotOf(piece: number): { readonly mesh: InstancedMesh; readonly index: number } {
+    return this.slots[piece]!;
+  }
+
   place(poses: Float32Array): void {
     this.slots.forEach(({ mesh, index, turn }, i) => {
       position.fromArray(poses, i * 7);

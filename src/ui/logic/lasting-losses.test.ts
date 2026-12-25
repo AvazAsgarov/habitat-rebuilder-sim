@@ -3,7 +3,7 @@ import type { Moment } from '../../modes/types';
 import { createLossWatch } from './lasting-losses';
 
 const moment = (kind: Moment['kind'], points: number, time: number): Moment => ({
-  ...{ kind, points, time, rule: 'S-TREE', team: 'blue', at: null },
+  ...{ kind, points, time, since: time, rule: 'S-TREE', team: 'blue', at: null, pieces: [] },
 });
 
 test('a loss becomes news after a second, and only once', () => {
@@ -28,6 +28,18 @@ test('another gain does not hide the loss, and a gain alone does nothing', () =>
   watch.add(moment('loss', -140, 60));
   watch.add(moment('gain', 100, 60.5));
   expect(watch.take(61, false)).toHaveLength(1);
+});
+
+test('a piece that was put right does not hide another one', () => {
+  const touching = (kind: Moment['kind'], pieces: number[], time: number): Moment => ({
+    ...moment(kind, kind === 'loss' ? -20 : 20, time),
+    ...{ rule: 'P-WALL', pieces },
+  });
+  const watch = createLossWatch();
+  const loss = touching('loss', [4], 60);
+  watch.add(loss);
+  watch.add(touching('gain', [7], 60.3));
+  expect(watch.take(61, false)).toEqual([loss]);
 });
 
 test('after the end nothing waits any longer, and a new match starts empty', () => {

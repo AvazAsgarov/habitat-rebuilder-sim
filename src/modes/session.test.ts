@@ -144,6 +144,10 @@ test('the player hears how to get off a cone', async () => {
   expect(run(0.2).status.robot.wayOffCone).toBe('back');
 });
 
+/** A block in the open nursery holds the frame of the robot. */
+const atBlock = () =>
+  scene().robot('blue', 70, 110).block(0).onMat(70, 100).touch('robot:blue:drivetrain', 'piece:0');
+
 test('the player hears when pieces hold the robot, but only where no other hint knows better', async () => {
   const heldBy = async (look: () => Scene) => {
     const { keys, run } = await start({ modeId: 'free-practice' }, look);
@@ -151,12 +155,6 @@ test('the player hears when pieces hold the robot, but only where no other hint 
     expect(run(2.9).status.robot.wayFree).toBeNull();
     return run(0.2).status.robot;
   };
-  const atBlock = () =>
-    scene()
-      .robot('blue', 70, 110)
-      .block(0)
-      .onMat(70, 100)
-      .touch('robot:blue:drivetrain', 'piece:0');
   expect(await heldBy(atBlock)).toMatchObject({ wayFree: 'back', wayOffCone: null });
   const onCone = () =>
     scene()
@@ -302,7 +300,7 @@ describe('penalties', () => {
     const { result } = run(0.1);
     expect(rulesOf(result!.log)).toEqual(['P-CROSS']);
     expect(result!.score.total).toBe(-50);
-    expect(rulesOf(session.recording.events)).toEqual(['P-CROSS']);
+    expect(session.moments).toMatchObject([{ kind: 'penalty', rule: 'P-CROSS' }]);
   });
 
   test('show up in the score at the same moment', async () => {
@@ -536,7 +534,16 @@ describe('moments', () => {
     const { run } = await start({ team: 'red' }, () => scene().robot('red', 129, 129, DRIVES));
     expect(run(3 + 149.9).moments).toEqual([]);
     expect(run(0.2).moments).toEqual([
-      { kind: 'last-seconds', team: 'red', points: 0, rule: null, at: null, time: 150 },
+      {
+        kind: 'last-seconds',
+        team: 'red',
+        points: 0,
+        rule: null,
+        at: null,
+        pieces: [],
+        time: 150,
+        since: 150,
+      },
     ]);
     expect(run(40).moments).toEqual([]);
     const practice = await start({ modeId: 'free-practice' });
@@ -562,6 +569,162 @@ test('records from the first moment to the end', async () => {
   session.dispose();
   expect(world.disposed).toBe(true);
   expect(world.saved.every((saved) => saved.released)).toBe(true);
+});
+
+describe('going back', () => {
+  /** Over the middle line in the fifth second. */
+  const crossing = (time: number) =>
+    time > 4.2 && time < 5 ? scene().robot('blue', 72, 50, DRIVES) : atHome();
+  const kindsOf = (moments: readonly { kind: string }[]) => moments.map(({ kind }) => kind);
+
+  test('leads five seconds back or a little more, and then everything waits for a second', async () => {
+    const { session, world, run } = await start({}, crossing);
+    const before = run(3 + 8.4);
+    expect(before.status).toMatchObject({ elapsed: 8.4, canRewind: true, rewinds: 0 });
+    expect(before.status.scores.blue!.playPenalties).toBe(-50);
+    expect(session.rewind()).toBe(true);
+    const { status, scene, events, moments } = session.update();
+    expect(status).toMatchObject({ phase: 'countdown', countdown: 1, elapsed: 3, remaining: 177 });
+    expect(status.rewinds).toBe(1);
+    expect(scene.pieces[0]).toBe(3 * 120);
+    expect([events, moments]).toEqual([[], []]);
+    expect(run(0.5).status).toMatchObject({ countdown: 0.5, elapsed: 3 });
+    expect(world.steps).toHaveLength(3 * 120);
+    expect(run(1.5).status).toMatchObject({ phase: 'running', countdown: 0, elapsed: 4 });
+  });
+
+  test('takes back what happened since, and it can happen again', async () => {
+    const { session, run } = await start({}, crossing);
+    expect(rulesOf(run(3 + 8).events)).toEqual(['P-CROSS']);
+    expect(kindsOf(session.moments)).toEqual(['penalty']);
+    session.rewind();
+    expect(session.moments).toEqual([]);
+    expect(session.recording.end).toBe(3);
+    expect(session.update().status.scores.blue!.playPenalties).toBe(0);
+    expect(rulesOf(run(1 + 4).events)).toEqual(['P-CROSS']);
+    session.finish();
+    const { result } = run(1);
+    expect(rulesOf(result!.log)).toEqual(['P-CROSS']);
+    expect(result).toMatchObject({ rewinds: 1, seconds: 7, score: { playPenalties: -50 } });
+    expect(kindsOf(session.moments)).toEqual(['penalty']);
+  });
+
+  test('takes back a hint of the lost seconds, and leaves one that was there before', async () => {
+    const { session, keys, run } = await start({ modeId: 'free-practice' }, atBlock);
+    const hint = () => session.update().status.robot.wayFree;
+    keys(['forward']);
+    expect(run(7.5).status.robot.wayFree).toBe('back');
+    session.rewind();
+    expect(session.update().status.elapsed).toBe(2);
+    expect(hint()).toBeNull();
+    // It comes at the same moment as before: after three seconds with the key down.
+    run(1 + 0.9);
+    expect(hint()).toBeNull();
+    run(0.2);
+    expect(hint()).toBe('back');
+    run(6.4);
+    keys([]);
+    session.rewind();
+    expect(session.update().status.elapsed).toBe(4);
+    expect(hint()).toBe('back');
+    run(1 + 1);
+    expect(hint()).toBe('back');
+  });
+
+  test('goes further each time, down to the start', async () => {
+    const { session, run } = await start();
+    const back = () => {
+      const isDone = session.rewind();
+      const { elapsed, canRewind, rewinds } = session.update().status;
+      return [isDone, elapsed, canRewind, rewinds];
+    };
+    run(3 + 12.5);
+    expect(back()).toEqual([true, 7, true, 1]);
+    expect(back()).toEqual([true, 2, true, 2]);
+    expect(back()).toEqual([true, 0, false, 3]);
+    expect(back()).toEqual([false, 0, false, 3]);
+    run(1 + 0.5);
+    expect(back()).toEqual([true, 0, false, 4]);
+  });
+
+  test('is not possible before the start and after the result', async () => {
+    const { session, run } = await start();
+    expect(run(2).status.canRewind).toBe(false);
+    expect(session.rewind()).toBe(false);
+    run(5);
+    session.finish();
+    expect(run(1)).toMatchObject({ status: { canRewind: false }, result: { rewinds: 0 } });
+    expect(session.rewind()).toBe(false);
+  });
+
+  test('switches robots on again that the end has switched off', async () => {
+    const rolling = () => atHome().block(1).inContainer('blue', 0).speed(1, 1);
+    const { session, world, run } = await start({}, rolling);
+    run(3 + 180 + 1);
+    expect(world.off).toBe(true);
+    expect(session.update().status).toMatchObject({ phase: 'settling', canRewind: true });
+    session.rewind();
+    expect(world.off).toBe(false);
+    expect(run(1 + 4).status).toMatchObject({ phase: 'running', elapsed: 179 });
+    expect(run(5).result).toMatchObject({ seconds: 180, rewinds: 1 });
+  });
+
+  test.each([155.5, 156.5])(
+    'from %d s the last seconds begin once, whether they are taken back or not',
+    async (seconds) => {
+      const { session, run } = await start();
+      run(3 + seconds);
+      session.rewind();
+      run(1 + 20);
+      expect(kindsOf(session.moments)).toEqual(['last-seconds']);
+      expect(session.moments[0]).toMatchObject({ time: 150, since: 150 });
+    },
+  );
+
+  test('the speed that was tried only in the lost seconds is forgotten', async () => {
+    const paceAfter = async (inTheEnd: 'calm' | 'normal') => {
+      const { session, run } = await start({ pace: 'calm' });
+      run(3 + 6);
+      session.setPace('full');
+      run(1);
+      session.setPace(inTheEnd);
+      session.rewind();
+      session.finish();
+      return run(1).result!.pace;
+    };
+    expect(await paceAfter('calm')).toBe('calm');
+    // This one goes on after going back.
+    expect(await paceAfter('normal')).toBe('normal');
+  });
+
+  test('works in free practice, which forgets what is older than five minutes', async () => {
+    const { session, world, run } = await start({ modeId: 'free-practice' });
+    run(400);
+    const kept = () => world.saved.filter(({ released }) => !released).length;
+    expect(kept()).toBe(301);
+    expect(session.recording.start).toBeGreaterThanOrEqual(90);
+    session.rewind();
+    expect(kept()).toBe(296);
+    expect(session.update().status).toMatchObject({ phase: 'countdown', elapsed: 395 });
+    while (session.rewind());
+    expect(session.update().status).toMatchObject({ elapsed: 100, remaining: null });
+    expect(kept()).toBe(1);
+    session.dispose();
+    expect(kept()).toBe(0);
+  });
+
+  test.each(MODES.filter(({ opponent, drill }) => opponent || drill))(
+    'is not possible in $title, and costs nothing there',
+    async ({ id }) => {
+      // Precision looks at the pieces 3 to 5.
+      const show = () => atHome().robot('red', 129, 129, DRIVES).tree([3, 4, 5], 'blue', 0);
+      const makeBot: BotFactory = () => ({ update: () => ({ command: IDLE, rescue: false }) });
+      const { session, world, run } = await start({ modeId: id, opponent: RIVAL }, show, makeBot);
+      expect(run(3 + 8).status).toMatchObject({ canRewind: false, rewinds: 0 });
+      expect(session.rewind()).toBe(false);
+      expect(world.saved).toEqual([]);
+    },
+  );
 });
 
 test('an unknown mode or robot fails before the physics starts', async () => {

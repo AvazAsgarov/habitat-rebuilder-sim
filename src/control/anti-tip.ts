@@ -12,6 +12,17 @@ const CAREFUL = 0.35;
 /** Metres. The program itself drives a robot back by less than this. */
 const ELSEWHERE = 0.5;
 
+/** Where a robot reared up, and the direction in which it drove. */
+interface Reared {
+  readonly at: Vec3;
+  readonly way: number;
+}
+
+export interface AntiTipMemory {
+  readonly isUp: boolean;
+  readonly reared: Reared | null;
+}
+
 /**
  * Brings a robot down that rears up at a wall. The back wheels go on pushing while the front climbs,
  * and the robot falls on its back. So the program drives the wheels back under the robot until it is
@@ -19,8 +30,17 @@ const ELSEWHERE = 0.5;
  */
 export class AntiTip {
   private isUp = false;
-  /** Where the robot reared up, and the direction in which it drove. */
-  private reared: { readonly at: Vec3; readonly way: number } | null = null;
+  /** The last time that it reared up, as long as that still matters. */
+  private reared: Reared | null = null;
+
+  save(): AntiTipMemory {
+    const { isUp, reared } = this;
+    return { isUp, reared };
+  }
+
+  restore({ isUp, reared }: AntiTipMemory): void {
+    Object.assign(this, { isUp, reared });
+  }
 
   forget(): void {
     this.isUp = false;

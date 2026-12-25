@@ -81,6 +81,7 @@ const finished = (drill: Partial<DrillResult>): MatchResult => ({
   seed: 1,
   treeValue: 140,
   seconds: 30,
+  rewinds: 0,
   score: side('blue', {}).score,
   log: [],
   drill: { value: null, stars: 0, because: 'You did not reach the finish line.', ...drill },
@@ -142,7 +143,7 @@ test('from above, the longest task stands beside the field and clear of everythi
   const below = await boxOf('.message');
   for (const name of ['Behind', 'Above']) {
     await page.keyboard.press('KeyC');
-    await expect(page.getByText(/^Camera:/)).toHaveText(`Camera: ${name}`);
+    await expect(display(page).getByText(/^Camera:/)).toHaveText(`Camera: ${name}`);
   }
   await expect.poll(async () => (await boxOf('.message')).x).toBeLessThan(below.x);
   const [hint, board, keys] = [

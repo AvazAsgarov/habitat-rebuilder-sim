@@ -2,7 +2,7 @@
 
 Updated: 2026-12-25. Read this first; [AGENTS.md](../AGENTS.md) says how to work here.
 
-**Phase 4 (v0.4, the training ground) is released** and on [the public page](https://avazasgarov.github.io/habitat-rebuilder-sim/). Phase 5, replay and a way back, is next and nearly done. [The milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show the open issues of every phase.
+**Phase 5 (v0.5, VAR) is released** and on [the public page](https://avazasgarov.github.io/habitat-rebuilder-sim/). Phase 6, two players, is next. [The milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show the open issues of every phase.
 
 ## What works
 
@@ -14,12 +14,13 @@ Updated: 2026-12-25. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 | Referee | Every rule has a test that triggers it and one that comes close. It judges two robots and who started a meeting. Reviewed four times by someone who did not write it |
 | Solo match, free practice | Complete, with countdown, pause, result and your best score for each robot |
 | Full match against a bot | Three levels, any of the three robots, a result for both teams and your record against each level |
+| Replay, and five seconds back | Every penalty, finished tree, fallen tree and new leader of a match so far, with the rule, four speeds and single pictures. A close-up camera shows the spot where things touched. Going back works in free practice and in the solo match. Reviewed by someone who did not build it |
 | How the robot drives | Three speeds. The robot keeps its speed on the bumper, turns square to it by itself at calm and normal speed, and a hint helps when it does not get across. Two more help a robot that hangs on a fallen cone or that other pieces hold. [Reasons and numbers](design/physics-notes.md#how-the-robot-follows-the-keys) |
 | Drills: Precision, Ramp run, Nursery rush | Each shows one number, one to three stars for every robot, and your best run. In the ramp run that run drives along as a robot of glass |
 | Learning path | Twelve steps from the first block to a win against Champion. The home screen starts the next one, and the result says when one is done |
 | Breakdowns | A setting, off at first. A hard crash breaks a chain or the hand of either robot, a rescue repairs it. Whole matches of the automatic drivers and every way over the bumper stay without a warning |
 | Cameras | Four, with a calm walk from one to the next, and a free one in your hand |
-| Speed | On an Intel Core Ultra 7 laptop with integrated graphics, at 1920 x 1080 and high quality, one picture takes 14 to 16 ms. 60 pictures per second allow 16.7 ms, so Roller Tube is close to the limit |
+| Speed | 60 pictures per second for every robot, in a full match and in a replay with the close-up camera. Measured on an Intel Core Ultra 7 laptop with integrated graphics, at 1920 x 1080 and high quality. The graphics chip needs 8 to 9 ms for a picture, and 16.7 ms are allowed |
 
 ## Known gaps
 
@@ -34,7 +35,6 @@ Updated: 2026-12-25. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - Foam gives way, but the picture does not show the dent yet ([#100](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/100)).
 - Standing cones brake a robot too much when many of them stand close together ([#20](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/20)). Twelve cones in one block stop every robot at a fifth of the motor power, and two of the three at half power. Real ones would brake with about 0.35 N, here the robot feels about 20 N. One to three cones take 2 to 12 % of the speed.
 - With breakdowns on, the limits for a warning and for harm are estimates. Nobody has crashed a real robot from this kit to measure them ([why these numbers](design/physics-notes.md#what-a-hard-hit-breaks)).
-- The recording of a match does not say yet what was broken. A later replay would show a whole robot.
 - The bars of a lift give back more energy than a wall puts into them ([#113](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/113)). Tree Lifter and Roller Tube bounced at a wall because of it. Now the driver program stops that, but the bars are still wrong.
 - Very rarely a wall or a container throws a robot away that presses its full hand against it and moves its arm. We tried it on purpose: Roller Tube 2 of 1,212 times, Tree Lifter 4 of 1,708 times, Class Bot Plus 1 of 868 times. One of them left the field. The bars of the lift probably have a part in it ([#113](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/113)).
 - A robot that comes very slanted can still get stuck between the bumper and the side wall. With modelled players who steer late and sometimes the wrong way, that was 0 of 288 tries at calm and normal pace, 6 of 144 at full pace and 19 of 432 in slow mode. A player at full pace who holds `W` and never steers got stuck in 6 of 24 tries with Class Bot Plus.
@@ -87,6 +87,6 @@ Updated: 2026-12-25. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - Without a graphics card the picture is slow, and the match then runs in slow motion. The keys still react at once.
 - Phones and tablets cannot play yet: there are no touch controls.
 
-## Next: phase 5, the replay
+## Next: phase 6, two players
 
-After a match you see again why points were lost or won, from any side and in slow motion. You can also go back five seconds and do it better. All of it can be played on the branch `v0.5`. [The plan](plans/2026-12-24-phase-5-var.md) says what was decided and how it is tested, and [the other plans](plans) do the same for every phase.
+Two people play against each other on one keyboard. Before that the simulator gets better where it is still wrong: [the bars of the lifts](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/113), [the dent in the foam](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/100) and [a bot that keeps its head when it is pushed](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/65). Nobody has started yet. [The plans](plans) say what is decided for every phase and how it is tested.

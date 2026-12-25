@@ -1,0 +1,527 @@
+/*
+ * The replay: television in a gym. The picture stays free in the middle. Below it lies the deck of
+ * black rubber with a tape measure for the time, on the left the ruling, on the right all scenes.
+ */
+.replay {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 19rem;
+}
+
+.replay .key {
+  min-width: 1.4rem;
+  height: 1.4rem;
+  font-size: 0.875rem;
+}
+
+.replay-top {
+  display: flex;
+  align-items: stretch;
+  justify-self: start;
+  gap: 0.6rem;
+  padding: 0.9rem 1rem;
+}
+
+.replay-top h1 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.3rem 1.4rem 0.4rem 0.8rem;
+  background: var(--lid);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.7rem) 100%, 0 100%);
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.replay-board {
+  display: flex;
+  overflow: hidden;
+  border-radius: 0.2rem;
+  background: var(--rubber);
+  box-shadow: var(--shadow);
+  color: #fff;
+}
+
+.replay-board p {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.85rem;
+  font-weight: 600;
+}
+
+.replay-board strong {
+  font: 700 1.75rem/1 var(--display);
+  font-feature-settings: 'tnum';
+}
+
+.score-blue {
+  background: var(--blue-dark);
+}
+
+.score-red {
+  background: var(--red-text);
+}
+
+/* All scenes */
+.scenes {
+  display: flex;
+  grid-area: 1 / 2 / 3 / 3;
+  flex-direction: column;
+  align-self: start;
+  max-height: calc(100% - 1.8rem);
+  margin: 0.9rem 1rem 0.9rem 0;
+  padding: 0.5rem 0.4rem;
+  pointer-events: auto;
+}
+
+.scenes header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.4rem 0.4rem 0.5rem;
+}
+
+.scenes h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.scenes > p {
+  padding: 0 0.5rem 0.3rem;
+}
+
+/* The three that counted most stand apart. */
+.scenes li:nth-child(4) {
+  margin-top: 0.3rem;
+  padding-top: 0.3rem;
+  border-top: 1.5px solid var(--rubber-line);
+}
+
+.scene {
+  display: grid;
+  grid-template-columns: 3.1rem 1fr auto;
+  align-items: baseline;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.3rem 0.5rem 0.36rem 0.4rem;
+  border: 0;
+  border-left: 0.4rem solid var(--blue);
+  border-radius: 0.1rem;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.scene-red {
+  border-left-color: var(--red);
+}
+
+.scene:hover {
+  background: var(--rubber-line);
+}
+
+.scene strong {
+  color: var(--red-light);
+  font: 700 1.25rem/1 var(--display);
+  font-feature-settings: 'tnum';
+  text-align: right;
+}
+
+.scene .is-gain {
+  color: var(--green-light);
+}
+
+.scene span {
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.scene time {
+  color: #b9c3c9;
+  font-feature-settings: 'tnum';
+}
+
+.scene[aria-current] {
+  background: var(--lid);
+  color: var(--ink);
+}
+
+.scene[aria-current] > * {
+  color: inherit;
+}
+
+/* On rubber the ring of the focus is white. */
+.replay :focus-visible {
+  outline-color: #fff;
+}
+
+.scene:focus-visible {
+  outline-offset: -0.19rem;
+}
+
+.scene[aria-current]:focus-visible {
+  outline-color: var(--ink);
+}
+
+/* The ruling */
+.ruling {
+  grid-area: 2 / 1;
+  align-self: end;
+  width: min(26rem, 100% - 2rem);
+  margin: 0 1rem 1rem;
+}
+
+.ruling .card {
+  grid-template-columns: 7rem 1fr;
+  animation: none;
+}
+
+.ruling .card-points strong {
+  font-size: 3rem;
+}
+
+.ruling .card-points.is-gain {
+  background: var(--green);
+}
+
+.ruling h3 {
+  font-size: 1.625rem;
+  font-weight: 700;
+}
+
+.ruling .card-lead {
+  font-weight: 600;
+}
+
+/* It stands beside the ruling, above the deck. */
+.spot-keys {
+  display: flex;
+  grid-area: 2 / 1;
+  align-items: center;
+  align-self: end;
+  justify-self: end;
+  gap: 0.5rem;
+  margin: 0 1rem 1rem;
+  padding: 0.5rem 0.7rem;
+  font-weight: 600;
+}
+
+.spot-keys .cluster + span {
+  margin-right: 0.7rem;
+}
+
+/* The deck */
+.deck {
+  grid-area: 3 / 1 / 4 / 3;
+  padding: 0.5rem 1rem 0.7rem;
+  background: var(--rubber);
+  box-shadow: 0 -0.2rem 1rem rgb(10 14 17 / 0.35);
+  color: #fff;
+  pointer-events: auto;
+}
+
+.reel {
+  --lane: 1.2rem;
+  --tape: 1.45rem;
+
+  position: relative;
+  height: calc(2 * var(--lane) + var(--tape));
+  margin: 0 0.6rem;
+}
+
+.reel-scale {
+  position: absolute;
+  inset: var(--lane) 0;
+  overflow: hidden;
+  background: var(--lid);
+  color: var(--ink);
+}
+
+.reel-scale svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.reel-scale path {
+  stroke: var(--ink);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The number stands to the right of its line, as on a real tape measure. */
+.reel-scale b {
+  position: absolute;
+  bottom: 0.1rem;
+  margin-left: 0.25rem;
+  font: 600 0.9375rem/1 var(--display);
+  font-feature-settings: 'tnum';
+}
+
+/* It lies over the tape without being seen, and gives it mouse, finger and keyboard. */
+.reel input {
+  position: absolute;
+  inset: var(--lane) 0;
+  width: 100%;
+  height: var(--tape);
+  margin: 0;
+  background: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.reel input::-webkit-slider-thumb {
+  width: 1px;
+  height: var(--tape);
+  appearance: none;
+}
+
+.reel input::-moz-range-thumb {
+  width: 1px;
+  height: var(--tape);
+  border: 0;
+  background: none;
+}
+
+.reel-head {
+  position: absolute;
+  inset: calc(var(--lane) - 0.3rem) auto calc(var(--lane) - 0.3rem);
+  width: 0.25rem;
+  background: #fff;
+  box-shadow: 0 0 0 0.12rem var(--ink);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* Blue stands on the tape, red hangs from it: nobody has to tell the colours apart. */
+.reel-flag {
+  position: absolute;
+  width: 0.7rem;
+  padding: 0;
+  border: 0;
+  background: var(--blue);
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+
+.reel-flag-blue {
+  bottom: calc(var(--lane) + var(--tape));
+}
+
+.reel-flag-red {
+  top: calc(var(--lane) + var(--tape));
+  background: var(--red);
+}
+
+.reel-flag:hover,
+.reel-flag.is-shown {
+  z-index: 1;
+  box-shadow: 0 0 0 0.14rem #fff;
+}
+
+.deck-row {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  margin-top: 0.35rem;
+}
+
+.deck-row > div {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.deck-row .deck-end {
+  margin-left: auto;
+}
+
+.deck-button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.2rem;
+  padding: 0 0.6rem;
+  border: 1.5px solid var(--rubber-line);
+  border-radius: 0.15rem;
+  background: #20272b;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.deck-button:hover {
+  background: var(--rubber-line);
+}
+
+.deck-play,
+.deck-play:hover {
+  justify-content: space-between;
+  width: 8.4rem;
+  border-color: var(--lid);
+  background: var(--lid);
+  color: var(--ink);
+}
+
+.deck-play strong {
+  font: 700 1.375rem/1 var(--display);
+}
+
+/* Wide enough for every name: a button must not move under the mouse. */
+.deck-camera {
+  justify-content: space-between;
+  min-width: 11.6rem;
+}
+
+.deck-speeds .deck-button {
+  gap: 0.4rem;
+  position: relative;
+  z-index: 0;
+  border-color: transparent;
+  background: none;
+}
+
+.deck-speeds .deck-button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: var(--torn);
+}
+
+.deck-speeds .deck-button:hover::before {
+  background: var(--rubber-line);
+}
+
+.deck-speeds [aria-pressed='true']::before,
+.deck-speeds [aria-pressed='true']:hover::before {
+  background: var(--blue);
+}
+
+.deck-speed > span:first-child {
+  font: 700 1.25rem/1 var(--display);
+}
+
+.wipe {
+  position: fixed;
+  inset: -10% -6%;
+  z-index: 3;
+  background: linear-gradient(100deg, var(--blue) 0 22%, var(--lid) 22% 78%, var(--rubber) 78%);
+  clip-path: polygon(12% 0, 100% 0, 88% 100%, 0 100%);
+  transform: translateX(-115%);
+  pointer-events: none;
+}
+
+/* A small window: the picture needs the room, so the list keeps to points and times. */
+@media (max-width: 1000px) {
+  .replay {
+    grid-template-columns: minmax(0, 1fr) 9.5rem;
+  }
+
+  .replay-top {
+    padding: 0.5rem;
+  }
+
+  .scenes {
+    max-height: calc(100% - 1rem);
+    margin: 0.5rem 0.5rem 0.5rem 0;
+  }
+
+  .scenes h2,
+  .scene span {
+    display: none;
+  }
+
+  .scenes header {
+    justify-content: end;
+  }
+
+  .scene {
+    grid-template-columns: 1fr auto;
+  }
+
+  .ruling {
+    width: min(23rem, 100% - 1rem);
+    margin: 0 0.5rem 0.5rem;
+  }
+
+  .ruling .card {
+    grid-template-columns: 5.5rem 1fr;
+  }
+
+  .ruling .card-points strong {
+    font-size: 2.25rem;
+  }
+
+  .ruling h3 {
+    font-size: 1.375rem;
+  }
+
+  .deck {
+    padding: 0.3rem 0.5rem 0.5rem;
+  }
+
+  .deck-row {
+    gap: 0.5rem;
+  }
+
+  .deck-row > div {
+    gap: 0.2rem;
+  }
+
+  .deck-play {
+    width: 7.4rem;
+  }
+
+  .deck-button {
+    gap: 0.35rem;
+    padding: 0 0.35rem;
+  }
+}
+
+@media (max-width: 760px) {
+  .deck-camera {
+    min-width: 0;
+  }
+
+  .deck-camera .deck-word,
+  .spot-keys span:not([class]) {
+    display: none;
+  }
+
+  .spot-keys {
+    margin: 0 0.5rem 0.5rem;
+  }
+
+  .spot-keys .cluster {
+    margin-right: 0.3rem;
+  }
+}
+
+/* Narrower than any notebook, such as half a screen: everything gets a row of its own. */
+@media (max-width: 639px) {
+  .replay {
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+  }
+
+  .replay-top {
+    grid-column: 1 / 3;
+  }
+
+  .scenes {
+    grid-area: 2 / 2;
+    margin-top: 0;
+  }
+
+  .ruling {
+    grid-area: 3 / 1 / 4 / 3;
+  }
+
+  .deck {
+    grid-row: 4;
+  }
+
+  .deck-row {
+    flex-wrap: wrap;
+  }
+}

@@ -136,6 +136,7 @@ We counted this with a careless modelled player, one minute in each of 12 nurser
 | Second tree next to a finished one, aimed up to 10 mm off | Roller Tube: 14 of 14 stand, and nothing touches a wall |
 | Tilt of the hand while the arm or lift moves | below 0.5 degrees |
 | Computing time per simulated second, two robots that push 48 pieces around, on a computer of GitHub | 178 ms with Class Bot Plus, 222 ms with Tree Lifter, 278 ms with Roller Tube. The chain, the open frame and the foam that gives way are 15 to 22 % of the time before them |
+| Saving the memory of the referee, on a busy computer | 6 KB as text, 0.2 ms to save and 0.2 ms to restore. Once a second that is about 1 MB in a match |
 
 What each robot does in the same test:
 

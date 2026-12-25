@@ -14,6 +14,7 @@ import {
   type MeshStandardMaterial,
   type WebGLRenderTarget,
 } from 'three';
+import type { Clip } from '../modes/clips';
 import type { Mark } from '../modes/drill';
 import type { Moment, SessionStatus } from '../modes/types';
 import { getRobot } from '../robots/index';
@@ -31,20 +32,34 @@ import { Effects, type Measured, type Standing } from './effects/index';
 import { FrameBlender } from './frames';
 import { Ghost } from './ghost';
 import { IdleScene } from './idle';
-import { aimOf, reachOf, type Reach } from './landing';
+import { aimOf, reachOf, type Reach } from './reach';
 import { Marks } from './marks';
 import { MenuHand } from './menu-hand';
 import { Outline } from './outline';
 import { Pieces } from './pieces';
 import { LEVELS, pixelRatio, QualityGovernor, type Level } from './quality';
-import { placeGear, transformAt } from './robots/gearing';
+import { placeGear, swing, transformAt } from './robots/gearing';
+import { runChain } from './robots/running';
 import { RobotShelf } from './robots/shelf';
 import type { Fitting, Gearing } from './robots/types';
 import { Baker } from './shade/baker';
 import { BEADS, CLOTH, FLOOR_SHADE, GRAIN, MAT, PARQUET, TREAD } from './shade/recipes';
 import { surfaceMaterial } from './shade/surface';
+import { Spot } from './spot';
+import type { LookRig } from './spot/look-rig';
+import { Skins, skinsOf, type Limb } from './spot/skins';
+import { rimsOf } from './spot/solids';
 import { supportHeight } from './support';
-import type { Covered, Edges, GameView, IdleOptions, ViewOptions, ViewStats } from './types';
+import type {
+  Covered,
+  Edges,
+  GameView,
+  IdleOptions,
+  ReplayCamera,
+  SpotWalk,
+  ViewOptions,
+  ViewStats,
+} from './types';
 import { buildBumper } from './world/bumper';
 import { buildContainers } from './world/containers';
 import { buildGround } from './world/ground';
@@ -70,14 +85,16 @@ interface RobotModel {
   readonly bodies: readonly Mesh[];
   readonly gears: readonly Gear[];
   readonly fittings: readonly Mounted[];
+  readonly limbs: readonly Limb[];
   broken: readonly Breakable[];
 }
 
 interface Mounted {
   readonly mesh: Mesh;
   readonly fitting: Fitting;
-  /** The place of its part among the bodies. */
+  /** The places of its part among the bodies, and of what it runs with. */
   readonly on: number;
+  readonly by?: number;
 }
 
 interface Gear {
@@ -95,6 +112,7 @@ const meshesOf = ({ bodies, gears, fittings }: RobotModel): Mesh[] => [
 
 /** Everything that belongs to one match. */
 interface Match {
+  readonly setup: WorldSetup;
   readonly pieces: Pieces;
   readonly robots: readonly RobotModel[];
   readonly player: number;
@@ -114,6 +132,7 @@ export class View implements GameView {
   private readonly effects = new Effects(() => CALM?.matches ?? false);
   private readonly ghost = new Ghost();
   private readonly marks: Marks;
+  private readonly spot: Spot;
   private readonly beads;
   private readonly robotMaterial: MeshStandardMaterial;
   private readonly still: Mesh[];
@@ -124,6 +143,13 @@ export class View implements GameView {
   private match: Match | null = null;
   /** The result is on the screen: nobody aims any more, and nobody looks for a robot. */
   private isOver = false;
+  /** The pictures come from the recording. */
+  private isReplay = false;
+  /** The camera at the spot of the scene that was opened last, and what it must not go into. */
+  private closeUp: LookRig | null = null;
+  private skins = new Skins();
+  /** The camera goes there together with the first picture of the scene, not before. */
+  private isCut = false;
   /** What the menu shows; null during a match. */
   private idle: { scene: IdleScene; options: IdleOptions } | null = null;
   private readonly cameraman: Cameraman;
@@ -172,6 +198,7 @@ export class View implements GameView {
       floorShade,
       beams: this.baker.add(BEAMS),
     });
+    const containers = buildContainers();
     this.still = [
       ...buildGround({
         mat: this.baker.add(MAT),
@@ -180,7 +207,7 @@ export class View implements GameView {
         floorShade,
       }),
       buildBumper(this.baker.add(TREAD), floorShade),
-      buildContainers(),
+      containers,
       this.perimeter.frame,
       this.perimeter.sheets,
       ...this.hall.meshes,
@@ -191,8 +218,9 @@ export class View implements GameView {
     );
     scene.add(...this.still, this.sun.light, this.sun.target);
     this.marks = new Marks(floorShade);
+    this.spot = new Spot(() => CALM?.matches ?? false, containers);
     scene.add(this.contacts.mesh, this.aim.group, this.effects.group);
-    scene.add(this.marks.group, this.ghost.group);
+    scene.add(this.marks.group, this.ghost.group, this.spot.group);
     for (const mesh of this.still) {
       mesh.updateMatrixWorld();
       mesh.matrixAutoUpdate = false;
@@ -220,13 +248,55 @@ export class View implements GameView {
     this.build(scene.setup, scene.setup.robots[0]!.team);
   }
 
-  push(scene: SceneFrame, { elapsed, damage, drill }: SessionStatus, atMs: number): void {
+  push(scene: SceneFrame, status: SessionStatus, atMs: number): void {
     if (!this.match || this.idle) return;
-    for (const model of this.match.robots) model.broken = damage?.[model.team]?.broken ?? [];
-    // The ghost goes the same way to the screen as the robots, so that both show the same moment.
-    const ghost = this.ghost.poseAt(drill?.value ?? null);
-    const robots = ghost ? [...scene.robots, ghost] : scene.robots;
-    this.blender.push({ ...scene, robots }, atMs, elapsed * 1000, drill?.marks);
+    if (this.isReplay) this.endReplay();
+    const { elapsed, drill } = status;
+    this.blender.push(this.dress(scene, status), atMs, elapsed * 1000, drill?.marks);
+  }
+
+  show(scene: SceneFrame, status: SessionStatus): void {
+    if (!this.match || this.idle) return;
+    this.isReplay = true;
+    this.blender.set(this.dress(scene, status), status.drill?.marks);
+    if (!this.isCut || !this.closeUp) return;
+    this.isCut = false;
+    this.spot.end();
+    this.cameraman.lookAt(this.closeUp, true);
+  }
+
+  lookAt(clip: Clip, decision: SceneFrame): void {
+    const { match } = this;
+    if (!match || this.idle) return;
+    this.isReplay = true;
+    const { kinds } = match.pieces;
+    const picture = { aspect: this.width / this.height, covered: this.edges };
+    const then = skinsOf(decision, kinds, match.robots);
+    this.closeUp = this.spot.look(clip, decision, then, () => this.skins, picture);
+    this.isCut = true;
+  }
+
+  lookFrom(camera: ReplayCamera): void {
+    if (!this.match || this.idle) return;
+    this.isReplay = true;
+    this.isCut = false;
+    const isFree = (point: Vec3): boolean => this.skins.isFree(point);
+    if (camera !== 'spot') this.cameraman.choose(camera, isFree);
+    else if (this.closeUp) this.cameraman.lookAt(this.closeUp, false, isFree);
+  }
+
+  walk(walk: SpotWalk): void {
+    this.cameraman.walk(walk);
+  }
+
+  mark(clip: Clip | null): void {
+    const { match } = this;
+    if (!match || !this.isReplay) return;
+    this.spot.mark(clip, this.pictureOf(match));
+  }
+
+  forget(): void {
+    this.effects.forget();
   }
 
   setGhost(track: Track | null): void {
@@ -311,16 +381,22 @@ export class View implements GameView {
       for (const model of match.robots) {
         for (const mesh of meshesOf(model)) mesh.visible = ready;
         for (const { mesh, fitting } of model.fittings) {
-          mesh.visible &&= fitting.isBroken === model.broken.includes(fitting.breaks);
+          const { breaks, isBroken } = fitting;
+          if (breaks) mesh.visible &&= isBroken === model.broken.includes(breaks);
         }
       }
     }
+    if (match && ready && this.isReplay) {
+      if (moved) this.skins = skinsOf(this.pictureOf(match), match.pieces.kinds, match.robots);
+      this.spot.update(dt);
+    }
     this.moveCamera(idleSeconds, dt);
     this.drawDrill(dt);
-    // Not `dt`: after a hidden tab the effects have to know how long nobody was looking.
-    const { camera, width, height } = this;
-    this.effects.update(passed / 1000, camera, width, height, this.standings(), this.measured());
+    this.drawSigns(passed / 1000);
+    const isRehearsal = ready && !this.isReplay && this.spot.rehearse();
     this.renderer.render(this.scene, this.camera);
+    if (this.isReplay || isRehearsal) this.spot.draw(this.renderer, this.scene, this.camera);
+    if (isRehearsal) this.spot.end();
     if (idle && match) this.shelf.work(SPARE, match.team);
   }
 
@@ -349,6 +425,7 @@ export class View implements GameView {
     this.effects.dispose();
     this.marks.dispose();
     this.ghost.dispose();
+    this.spot.dispose();
     this.baker.dispose();
     this.environment.dispose();
     this.sun.light.dispose();
@@ -371,7 +448,8 @@ export class View implements GameView {
         ...robot.parts.map(({ id }) => meshOf(look.parts[id], id)),
         ...robot.wheels.map(({ id }) => meshOf(look.wheels[id], id)),
       ];
-      const partAt = (name: string): number => robot.parts.findIndex(({ id }) => id === name);
+      const names = [...robot.parts, ...robot.wheels].map(({ id }) => id);
+      const partAt = (name: string): number => names.indexOf(name);
       const gears = Object.entries(look.gearing).map(([id, gearing]) => ({
         mesh: meshOf(look.gears[id], id),
         gearing,
@@ -382,15 +460,22 @@ export class View implements GameView {
         mesh: meshOf(look.fittings[id], id),
         fitting,
         on: partAt(fitting.on),
+        ...(fitting.run && { by: partAt(fitting.run.by) }),
       }));
-      return { team, robot, reach: reachOf(robot), bodies, gears, fittings, broken: [] };
+      const limbs = [
+        ...bodies.map(({ geometry }, on) => ({ box: boxAround(geometry), on })),
+        ...fittings.map(({ mesh, on }) => ({ box: boxAround(mesh.geometry), on })),
+      ];
+      return { team, robot, reach: reachOf(robot), bodies, gears, fittings, limbs, broken: [] };
     });
     const kinds = setup.pieces.map((piece) => piece.kind);
     const pieces = this.unload(kinds) ?? new Pieces(kinds, this.beads, this.options.pieceLook);
     this.scene.add(...pieces.meshes, ...robots.flatMap(meshesOf));
     const index = setup.robots.findIndex((robot) => robot.team === player);
-    this.match = { pieces, robots, team: player, player: Math.max(0, index) };
-    this.isOver = false;
+    this.match = { setup, pieces, robots, team: player, player: Math.max(0, index) };
+    this.isOver = this.isReplay = this.isCut = false;
+    this.closeUp = null;
+    this.spot.begin({ setup, pieces, robots: robots.map(meshesOf) });
     this.blender.reset();
     this.marks.clear();
     this.ghost.begin(null, player, this.shelf);
@@ -434,7 +519,11 @@ export class View implements GameView {
         turn.fromArray(at.rotation);
         put(mesh);
       }
-      for (const { mesh, on } of fittings) {
+      for (const { mesh, fitting, on, by } of fittings) {
+        if (fitting.run) {
+          const [from, to] = [transformAt(values, on), transformAt(values, by!)];
+          runChain(mesh, fitting.run, swing(from.rotation, to.rotation));
+        }
         place.fromArray(values, on * 7);
         turn.fromArray(values, on * 7 + 3);
         put(mesh);
@@ -516,7 +605,7 @@ export class View implements GameView {
     poses: Float32Array,
     model: RobotModel | undefined,
   ): void {
-    const isPlaying = !this.idle && !this.isOver;
+    const isPlaying = !this.idle && !this.isOver && !this.isReplay;
     this.aim.group.visible = this.options.aimGuide && isPlaying && model !== undefined;
     if (!model) return;
     const base = robotFrame(model.robot, this.blender.robot(this.match!.player));
@@ -584,6 +673,47 @@ export class View implements GameView {
     return this.showTime;
   }
 
+  /** What stands on the picture: points in a match, and in a replay the numbers of the pieces. */
+  private drawSigns(seconds: number): void {
+    const { camera, width, height, effects, blender } = this;
+    if (!this.isReplay) {
+      // Not cut short: after a hidden tab the effects have to know how long nobody was looking.
+      effects.update(seconds, camera, width, height, this.standings(), this.measured());
+      return;
+    }
+    const { counted, holder, power } = this.spot;
+    const { kinds } = this.match!.pieces;
+    const pieces = counted.map((i) => {
+      const place = transformAt(blender.pieces, i);
+      return { at: place.position, rims: rimsOf(kinds[i]!, place) };
+    });
+    const robot = holder === null ? null : transformAt(blender.robot(holder), 0).position;
+    effects.count(pieces, robot, this.edges, camera, width, height, power);
+  }
+
+  /** The scene with the ghost in it, and with what was broken at that moment. */
+  private dress(scene: SceneFrame, { damage, drill }: SessionStatus): SceneFrame {
+    for (const model of this.match!.robots) model.broken = damage?.[model.team]?.broken ?? [];
+    // The ghost goes the same way to the screen as the robots, so that both show the same moment.
+    const ghost = this.ghost.poseAt(drill?.value ?? null);
+    return ghost ? { ...scene, robots: [...scene.robots, ghost] } : scene;
+  }
+
+  /** The picture of now, without the ghost. */
+  private pictureOf({ robots }: Match): SceneFrame {
+    const { blender } = this;
+    return { pieces: blender.pieces, robots: robots.map((_, i) => blender.robot(i)) };
+  }
+
+  /** Back to live play and to the camera of the match. */
+  private endReplay(): void {
+    this.isReplay = this.isCut = false;
+    this.closeUp = null;
+    this.spot.end();
+    this.blender.reset();
+    this.cameraman.choose(this.options.camera);
+  }
+
   private standings(): readonly Standing[] {
     const { match } = this;
     if (!match || this.idle || this.isOver || !this.blender.ready) return [];
@@ -615,8 +745,7 @@ export class View implements GameView {
     outline.clear();
     if (!match || !blender.ready) return;
     for (const { geometry, matrix } of match.robots.flatMap(meshesOf)) {
-      if (!geometry.boundingBox) geometry.computeBoundingBox();
-      outline.addBox(geometry.boundingBox!, matrix);
+      outline.addBox(boxAround(geometry), matrix);
     }
     for (const i of carried) {
       place.fromArray(blender.pieces, i * 7);
@@ -658,6 +787,7 @@ export class View implements GameView {
     this.camera.aspect = this.width / this.height;
     this.aim.resize(this.width * ratio, this.height * ratio);
     this.marks.resize(this.width * ratio, this.height * ratio);
+    this.spot.resize(this.width, this.height, ratio);
   }
 
   private useEnvironment(): void {
@@ -689,6 +819,11 @@ const front = new Vector3();
 const above = new Vector3();
 const look = new Matrix4();
 const frame = new Matrix4();
+
+const boxAround = (geometry: BufferGeometry): Box3 => {
+  if (!geometry.boundingBox) geometry.computeBoundingBox();
+  return geometry.boundingBox!;
+};
 
 const boxOf = (kind: PieceKind): Box3 => {
   const [r, h] = [pieceRadius(kind), pieceHeight(kind) / 2];

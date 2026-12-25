@@ -1,5 +1,6 @@
-import { Matrix4, Texture, Vector3, WebGLRenderTarget, type Mesh } from 'three';
+import { Matrix4, Texture, Vector3, WebGLRenderTarget, Mesh } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Clip } from '../modes/clips';
 import type { DrillStatus, Mark } from '../modes/drill';
 import type { Moment, SessionStatus } from '../modes/types';
 import { packTrack } from '../replay/track';
@@ -21,7 +22,10 @@ vi.mock('three', async (original) => ({
   WebGLRenderer: class {
     shadowMap = {};
     info = { render: { calls: 0, triangles: 0 } };
+    getClearColor(): void {}
+    getClearAlpha = (): number => 1;
     setClearColor(): void {}
+    setRenderTarget(): void {}
     setPixelRatio(): void {}
     setSize(): void {}
     compile(): void {}
@@ -79,6 +83,7 @@ const scene: SceneFrame = {
   }),
 };
 
+const matrix = new Matrix4();
 let view: View;
 let now = 0;
 const texts = (): string[] => asked.painter!.drawn.map(({ text }) => text);
@@ -151,7 +156,7 @@ describe('the view', () => {
       view['match']!.robots.map(({ fittings }) =>
         fittings
           .filter(({ mesh, fitting }) => mesh.visible && fitting.isBroken)
-          .map(({ fitting }) => fitting.breaks),
+          .map(({ fitting }) => fitting.breaks!),
       );
     const whole = (): number =>
       view['match']!.robots[0]!.fittings.filter(({ mesh }) => mesh.visible).length;
@@ -264,6 +269,150 @@ describe('the view', () => {
       // The head of an M3 screw is 5.5 mm wide.
       expect(0.0055 * lines, id).toBeGreaterThan(25);
     }
+  });
+
+  describe('in a replay', () => {
+    const decision: Clip = {
+      ...{ kind: 'penalty', team: 'blue', rule: 'P-LOOSE', points: -50, count: 1, pieces: [0] },
+      ...{ time: 10, first: 10, from: 7, to: 12, at: [0, 0, 0.8] },
+    };
+    const live = { elapsed: 0 } as SessionStatus;
+    const poseOf = (): number[] => [
+      ...view['camera'].position.toArray(),
+      ...view['camera'].quaternion.toArray(),
+    ];
+    const moved = (x: number): SceneFrame => ({
+      ...scene,
+      pieces: scene.pieces.map((value, i) => (i === 0 ? value + x : value)),
+    });
+    const pieceAt = (): number =>
+      new Vector3().setFromMatrixPosition(
+        view['match']!.pieces.meshes[1]!.getMatrixAt(0, matrix) ?? matrix,
+      ).x;
+
+    it('shows every picture exactly as it was, at once', () => {
+      for (const x of [0.3, 0.01, 0.02]) {
+        view.show(moved(x), live);
+        run(0.001);
+        expect(pieceAt()).toBeCloseTo(x, 5);
+      }
+    });
+
+    it('shows nothing that belongs to live play, and has it back afterwards', () => {
+      view.celebrate(news);
+      expect(run(0.2)).toEqual(['+30']);
+      expect(view['aim'].group.visible).toBe(true);
+      view.show(moved(0.1), live);
+      expect(run(3)).toEqual([]);
+      expect(asked.painter!.marks).toHaveLength(0);
+      expect(view['aim'].group.visible).toBe(false);
+      view.push(scene, live, now);
+      expect(run(0.1)).toEqual(['+30']);
+      expect(view['aim'].group.visible).toBe(true);
+    });
+
+    it('shows what was broken at that moment, not what is broken now', () => {
+      const broken = (): string[] =>
+        view['match']!.robots.flatMap(({ fittings }) =>
+          fittings
+            .filter(({ mesh, fitting }) => mesh.visible && fitting.isBroken)
+            .map(({ fitting }) => fitting.breaks!),
+        );
+      const chain = { red: { hardHits: 1, hitAgo: 0, broken: ['left-front-chain'], worn: [] } };
+      const later = { elapsed: 9, damage: chain } as unknown as SessionStatus;
+      view.push(scene, later, now);
+      run(0.1);
+      expect(broken()).toEqual(['left-front-chain']);
+      view.show(moved(0.1), live);
+      run(0.1);
+      expect(broken()).toEqual([]);
+      view.show(moved(0.2), later);
+      run(0.1);
+      expect(broken()).toEqual(['left-front-chain']);
+    });
+
+    it('goes to the spot with the first picture of the scene, and back with the match', () => {
+      const match = poseOf();
+      view.lookAt(decision, scene);
+      run(0.1);
+      expect(poseOf()).toEqual(match);
+      view.show(moved(0.1), live);
+      run(0.02);
+      const spot = poseOf();
+      expect(Math.hypot(spot[0]! - 0, spot[1]!, spot[2]! - 0.8)).toBeLessThan(1.5);
+      view.turn(200, 0);
+      run(1);
+      expect(poseOf()).not.toEqual(spot);
+      expect(view.isFree).toBe(false);
+      view.push(scene, live, now);
+      run(2);
+      poseOf().forEach((value, i) => expect(value).toBeCloseTo(match[i]!, 2));
+    });
+
+    it('lights the pieces and robots of the decision, and nothing after it', () => {
+      const lit = (): number =>
+        view['spot']['allCopies']().reduce((sum, { mesh }) => sum + mesh.count, 0);
+      const robots = (): number => view['match']!.robots[0]!.bodies[0]!.renderOrder;
+      view.show(scene, live);
+      view.mark(decision);
+      run(0.5);
+      expect(lit()).toBe(1);
+      view.mark(null);
+      run(0.5);
+      expect(lit()).toBe(0);
+      view.mark({ ...decision, rule: 'P-TOUCH', pieces: [] });
+      run(0.5);
+      expect(robots()).toBeGreaterThan(0);
+      view.push(scene, live, now);
+      run(0.02);
+      expect(robots()).toBe(0);
+    });
+
+    it('leaves nothing dark or lit behind when it is closed at the decision', () => {
+      const traces = (): Mesh[] => {
+        const left: Mesh[] = [];
+        view['spot'].group.traverseVisible((thing) => thing instanceof Mesh && left.push(thing));
+        const parts = (view['match']?.robots ?? []).flatMap(({ bodies }) => bodies);
+        return [...left, ...parts.filter(({ renderOrder }) => renderOrder > 0)];
+      };
+      const back = {
+        'the match': () => view.push(scene, live, now),
+        'the menu': () => view.showIdle(robots[0]),
+        'a new match': start,
+      };
+      for (const [place, goTo] of Object.entries(back)) {
+        start();
+        view.show(scene, live);
+        view.mark({ ...decision, rule: 'P-CROSS' });
+        run(0.5);
+        view.mark({ ...decision, rule: 'P-FIELD' });
+        run(0.1);
+        expect(traces().length, place).toBeGreaterThan(1);
+        goTo();
+        run(1 / 60);
+        expect(traces(), place).toEqual([]);
+        expect(asked.painter!.counts, place).toEqual([]);
+      }
+    });
+
+    it('counts the pieces when there are too many', () => {
+      view.show(scene, live);
+      view.mark({ ...decision, rule: 'P-FIELD' });
+      run(0.5);
+      expect(asked.painter!.counts).toMatchObject([{ text: '1', isLast: true, strength: 1 }]);
+    });
+  });
+
+  it('forgets the points of the seconds that a match went back, also in the pause', () => {
+    view.celebrate(news);
+    expect(run(0.2)).toEqual(['+30']);
+    view.pause(true);
+    view.forget();
+    expect(run(0.1)).toEqual([]);
+    view.pause(false);
+    expect(run(0.1)).toEqual([]);
+    view.celebrate(news);
+    expect(run(0.2)).toEqual(['+30']);
   });
 
   it('celebrates nothing in the menu', () => {

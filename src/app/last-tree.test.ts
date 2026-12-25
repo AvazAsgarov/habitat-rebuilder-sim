@@ -6,7 +6,9 @@ import { LastTree } from './last-tree';
 const { score } = side('blue', trees(3));
 const cones = score.items.filter(({ rule }) => rule === 'S-CONE').map(({ at }) => at);
 const gain = (more: Partial<Moment>): Moment => ({
-  ...{ kind: 'gain', team: 'blue', points: 140, rule: 'S-TREE', at: cones[0]!, time: 60, ...more },
+  ...{ kind: 'gain', team: 'blue', points: 140, rule: 'S-TREE', at: cones[0]! },
+  ...{ pieces: [], time: 60, since: 60 },
+  ...more,
 });
 let last: LastTree;
 beforeEach(() => {

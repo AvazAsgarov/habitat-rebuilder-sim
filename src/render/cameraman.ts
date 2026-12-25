@@ -4,7 +4,8 @@ import { createRig, type CameraPose, type Rig, type Subject } from './cameras';
 import { FreeRig } from './free-camera';
 import { LapRig } from './lap';
 import { arrived, Walk } from './orbit';
-import type { Covered } from './types';
+import type { LookRig } from './spot/look-rig';
+import type { Covered, SpotWalk } from './types';
 
 /**
  * Holds the camera during a match. It takes the one that the player chose, walks from one to the
@@ -14,6 +15,8 @@ export class Cameraman {
   private rig: Rig;
   private free: FreeRig | null = null;
   private lap: LapRig | null = null;
+  /** In a replay: at the spot of the decision. */
+  private spot: LookRig | null = null;
   private shown: CameraPose | null = null;
 
   constructor(
@@ -35,10 +38,11 @@ export class Cameraman {
     this.choose(this.mode);
   }
 
-  choose(mode: CameraMode): void {
+  /** `isFree` says where there is room for a camera, if it has to go round things. */
+  choose(mode: CameraMode, isFree?: (point: Vec3) => boolean): void {
     this.mode = mode;
-    this.lap = null;
-    this.walkTo(createRig(mode));
+    this.lap = this.spot = null;
+    this.walkTo(createRig(mode), isFree);
   }
 
   /** The match is over: slowly round this tree, or round the robot. Again for another page size. */
@@ -51,18 +55,32 @@ export class Cameraman {
     this.walkTo(this.lap);
   }
 
+  /** To the spot of a scene. A new scene is a cut: the picture before showed another time. */
+  lookAt(spot: LookRig, isNewScene: boolean, isFree?: (point: Vec3) => boolean): void {
+    this.lap = null;
+    if (isNewScene) this.shown = null;
+    this.walkTo(spot, isFree);
+    this.spot = spot;
+  }
+
+  /** Goes on until the next call. Only the camera at the spot walks. */
+  walk(walk: SpotWalk): void {
+    this.spot?.walk(walk);
+  }
+
   /** Shares of the height of the picture, to the right and down. */
   turn(right: number, down: number): void {
-    this.hold()?.turn(right, down);
+    (this.spot ?? this.hold())?.turn(right, down);
   }
 
   /** Below 1 comes nearer. */
   zoom(factor: number): void {
-    this.hold()?.zoom(factor);
+    (this.spot ?? this.hold())?.zoom(factor);
   }
 
   /** Back to the chosen camera. False when the player did not hold it. */
   letGo(): boolean {
+    this.spot?.letGo();
     if (!this.free) return false;
     this.choose(this.mode);
     return true;
@@ -74,9 +92,9 @@ export class Cameraman {
     return this.shown;
   }
 
-  private walkTo(next: Rig): void {
+  private walkTo(next: Rig, isFree?: (point: Vec3) => boolean): void {
     this.free = null;
-    this.rig = this.shown && !this.isCalm() ? new Walk(this.rig, next) : next;
+    this.rig = this.shown && !this.isCalm() ? new Walk(this.rig, next, isFree) : next;
   }
 
   /** The hand needs no way to go: it starts from the picture that is there. */

@@ -1,6 +1,7 @@
 import type { BotSkill } from '../../control/bot/types';
 import type { AssistLevel, Pace } from '../../control/types';
 import type { SavedResult } from '../../progress/types';
+import { formatCount } from './format';
 
 export const LEVEL_NAMES: Record<AssistLevel, string> = {
   easy: 'Easy',
@@ -19,9 +20,15 @@ export const PACE_NAMES: Record<Pace, string> = { calm: 'Calm', normal: 'Normal'
 /** Compare scores only with this beside them: a fast robot has time for more trees. */
 export const speedName = (pace: Pace): string => `${PACE_NAMES[pace].toLowerCase()} speed`;
 
-/** "Easy, calm speed" */
-export const conditionsOf = ({ level, pace }: Pick<SavedResult, 'level' | 'pace'>): string =>
-  `${LEVEL_NAMES[level]}, ${speedName(pace)}`;
+/** "Easy, calm speed", or "Easy, calm speed, with 2 rewinds" */
+export const conditionsOf = ({
+  level,
+  pace,
+  rewinds,
+}: Pick<SavedResult, 'level' | 'pace' | 'rewinds'>): string =>
+  [LEVEL_NAMES[level], speedName(pace), rewinds ? `with ${formatCount(rewinds, 'rewind')}` : '']
+    .filter(Boolean)
+    .join(', ');
 
 /** Less help makes the same score worth more, so a score is never shown without it. */
 export const withHelp = (level: AssistLevel): string => `with ${LEVEL_NAMES[level]} help`;

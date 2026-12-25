@@ -11,18 +11,22 @@ import type { BestRun } from '../../../src/progress/best-runs';
 import type { Settings } from '../../../src/progress/types';
 import type { CameraPose } from '../../../src/render/cameras';
 import type { Ghost } from '../../../src/render/ghost';
-import type { Covered, ViewOptions } from '../../../src/render/types';
+import type { Covered, Edges, ViewOptions } from '../../../src/render/types';
 import { View } from '../../../src/render/view';
+import { blend } from '../../../src/replay/blend';
 import { ROBOTS } from '../../../src/robots';
 import { MEASURED } from '../../../src/robots/measured';
 import { MODES } from '../../../src/modes';
 import { EDITION } from '../../../src/replay';
 import { add, dot, length, scale, sub, type Vec3 } from '../../../src/shared/math';
 import type { SceneFrame } from '../../../src/sim/types';
+import type { RuleId } from '../../../src/spec/rules';
 import { createGameUi } from '../../../src/ui';
+import { wipe } from '../../../src/ui/parts/wipe';
 import type { UiActions } from '../../../src/ui/types';
 import { LastTree } from '../../../src/app/last-tree';
 import { Race } from '../../../src/app/race';
+import { ReplayRoom } from '../../../src/app/replay-room';
 import { version } from '../../../package.json';
 import { CUT_OFF, watcher } from '../inside';
 import type { Shot } from './camera';
@@ -32,8 +36,6 @@ import { Lens } from './lens';
 import { Play, RATE, type Game } from './play';
 import { SCENES } from './scenes';
 import { FPS, USUAL, type Take } from './take';
-
-const STRIDE = 7;
 
 /** Shows exactly the moment that the film wants, between two steps of the physics. */
 class Moments {
@@ -69,21 +71,7 @@ class Moments {
   }
 
   at(t: number): void {
-    this.shown = this.to.map((to, k) => {
-      const from = this.from[k]!;
-      const out = to.slice();
-      for (let o = 0; o < to.length; o += STRIDE) {
-        let dot = 0;
-        for (let i = o + 3; i < o + STRIDE; i++) dot += from[i]! * to[i]!;
-        for (let i = o; i < o + STRIDE; i++) {
-          const start = i > o + 2 && dot < 0 ? -from[i]! : from[i]!;
-          out[i] = start + (to[i]! - start) * t;
-        }
-        const length = Math.hypot(out[o + 3]!, out[o + 4]!, out[o + 5]!, out[o + 6]!);
-        for (let i = o + 3; i < o + STRIDE; i++) out[i]! /= length;
-      }
-      return out;
-    });
+    this.shown = this.to.map((to, k) => blend(this.from[k]!, to, t));
   }
 }
 
@@ -101,6 +89,9 @@ interface Inside {
     setSize(w: number, h: number, css: boolean): void;
   };
 }
+
+/** Pictures until the strip that opens a replay covers the most: nine tenths. */
+const COVERED = 13;
 
 const [width, height] = [window.innerWidth, window.innerHeight];
 const picture = document.createElement('canvas');
@@ -125,6 +116,7 @@ const settings: Settings = {
 const options = (aimGuide: boolean): ViewOptions => ({ ...settings, aimGuide });
 /** What the screens hide of the picture. The simulator then moves its own camera aside. */
 const actions = {
+  coverReplay: (edges: Edges) => room && view.coverMatch(edges),
   cover: (covered: Covered) => inShow() && take.display && view.showIdle(robotNow(), { covered }),
   coverResult: (covered: Covered) => {
     letGo();
@@ -159,6 +151,8 @@ let cutOff = watcher();
 let play: Play;
 /** How far the player is ahead of the best run of a drill. */
 let race: Race | null = null;
+/** Open while the film shows a replay. */
+let room: ReplayRoom | null = null;
 let last: SessionUpdate;
 /** The match is over and its result is on the screen. */
 let result: MatchResult | null = null;
@@ -313,6 +307,7 @@ const film = {
     root.style.visibility = take.display ? '' : 'hidden';
     filmKeys.element.hidden = !take.keys;
     letGo();
+    room = null;
     if ('show' in take.game) await this.beginShow();
     else await this.beginMatch(known ?? planned(await rehearse(take.game), take.game, take));
     notes = [];
@@ -374,6 +369,22 @@ const film = {
     }
     wanted = done;
     if (display) await layout();
+    if (take.replay) await this.openReplay(take.replay);
+  },
+
+  /** The replay as the simulator opens it. Only the worker is missing: the answers come at once. */
+  async openReplay(rule: RuleId): Promise<void> {
+    const { clips, ...rest } = play.review();
+    const clip = clips.find((one) => one.rule === rule && one.team === 'blue');
+    if (!clip) throw new Error(`Nothing to watch again: ${rule}`);
+    room = new ReplayRoom(ui, view, (message) => {
+      if (message.type === 'look') room!.receive({ type: 'scene', ...play.lookAt(message.time) });
+    });
+    room.open({ type: 'review', clips, ...rest }, 'blue', play.mode, 'driver');
+    // The camera has to know what the plates hide before it chooses its place.
+    await layout();
+    room.show(clip);
+    room.draw(clock.now);
   },
 
   /** The best run of a drill drives along, as in the simulator. */
@@ -407,10 +418,12 @@ const film = {
       letGo();
       view.showIdle((shown = robotNow()));
     }
+    if (room && shot === Math.round(long * FPS) - COVERED) wipe(root.querySelector('.replay')!);
     if (isKept && isDrawn) lens.open();
     for (let i = 0; i < exposures; i++) {
       const share = exposures === 1 ? 0 : (i / (exposures - 1)) * shutter;
       if (inShow()) showTime = began + share * pace;
+      else if (room) room.draw(start + (share * 1000) / FPS);
       else this.playTo(wanted + share * pace * RATE);
       if (!isDrawn) {
         if (typeof camera === 'function') camera(t + share / FPS, seen(), mark);

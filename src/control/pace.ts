@@ -82,6 +82,14 @@ export class Ramp {
     private readonly stopSeconds = RAMP_SECONDS,
   ) {}
 
+  save(): number {
+    return this.value;
+  }
+
+  restore(value: number): void {
+    this.value = value;
+  }
+
   /** Slowing down is always as quick as from the most speed. */
   towards(target: number, dt: number, most = this.most, start = this.start): number {
     const now = Math.abs(this.value);

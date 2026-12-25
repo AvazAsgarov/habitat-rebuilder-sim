@@ -71,6 +71,16 @@
   justify-content: space-between;
 }
 
+.pause .menu-row .button {
+  align-items: center;
+  padding-inline: 0.9rem 0.5rem;
+}
+
+.pause .menu-row .button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .unsaved {
   display: grid;
   grid-template-columns: auto 1fr 1fr;

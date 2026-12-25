@@ -15,6 +15,7 @@ import type { RuleEvent } from '../../rules/types';
 import { otherTeam, type Team } from '../../spec/field';
 import { MAX_CARRIED, MAX_LOOSE } from '../../spec/rules';
 import { damageNow, pullNow, type Driving } from '../logic/damage';
+import { formatCount } from '../logic/format';
 import { goalLine, type GoalLine } from '../logic/goal';
 import { keyFor, pageKey } from '../logic/key-names';
 import { isOver } from '../logic/phase';
@@ -33,6 +34,7 @@ import { SKILL_NAMES } from '../parts/opponent-choice';
 import { createPenaltyList } from '../parts/penalty-list';
 import { CAMERA_NAMES } from '../parts/settings';
 import { createSoloBoard } from '../parts/solo-board';
+import { wipe } from '../parts/wipe';
 
 export interface MatchScreen {
   readonly element: HTMLElement;
@@ -45,6 +47,8 @@ export interface MatchScreen {
   setBest(best: BestRun | null): void;
   /** Seconds behind it, negative for ahead. */
   setGap(gap: number | null): void;
+  /** The player went back: nothing may speak of the lost seconds any more. */
+  forgetAfter(time: number): void;
   addEvents(events: readonly RuleEvent[]): void;
   addMoments(moments: readonly Moment[]): void;
   setSettings(settings: Settings): void;
@@ -61,6 +65,8 @@ export interface MatchScreen {
 const WHAT_NOW_SECONDS = 12;
 const WHAT_NOW: GoalLine = { text: 'Play on, or end the match:', keys: [pageKey('pause')] };
 const NOTHING: GoalLine = { text: '', keys: [] };
+/** What going back costs, on the plate that counts it. */
+const PRACTICE = 'Practice: no best score';
 
 export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void): MatchScreen {
   let mode: ModeDefinition | null = null;
@@ -84,6 +90,18 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   const carried = createCounter('Carrying', MAX_CARRIED, carriedLook);
   const loose = createCounter('Loose on your side', MAX_LOOSE, looseLook);
   const counters = el('div', { class: 'plate counters' }, carried.element, loose.element);
+  const rewindCount = el('strong', {});
+  const rewinds = el(
+    'p',
+    { class: 'plate rewinds', hidden: true },
+    rewindCount,
+    el('span', {}, PRACTICE),
+  );
+  const setRewinds = onChange((count: number) => {
+    rewinds.hidden = count === 0;
+    rewindCount.textContent = formatCount(count, 'rewind');
+    if (count > 0) announce(`${rewindCount.textContent}. ${PRACTICE}`);
+  });
 
   // Camera and pause
   const camera = el('strong', {});
@@ -149,7 +167,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   }
   const countdown = createCountdown();
 
-  const left = el('div', { class: 'match-left' }, counters);
+  const left = el('div', { class: 'match-left' }, counters, rewinds);
   const board = el(
     'div',
     { class: 'board' },
@@ -223,10 +241,10 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       countdown.start(isDuel() ? 'You are blue' : null);
       chosenCamera = settings.camera;
       setCamera(CAMERA_NAMES[chosenCamera]);
-      keyList.replaceChildren(...matchKeys(robot, settings.level, isDrill()));
+      keyList.replaceChildren(...matchKeys(robot, settings.level, mode));
       // The keys hide by themselves after the first match, and most drills come later.
       keyHint.replaceChildren(
-        ...(isDrill() ? [hintFor('Again', pageKey('again'))] : []),
+        ...(isDrill() ? [hintFor('Again', pageKey('back'))] : []),
         hintFor('Keys', pageKey('help')),
       );
     },
@@ -243,6 +261,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       news.update(status);
       carried.set(robot.carrying);
       loose.set(robot.loose, phase === 'running' && isFinalStretch(remaining));
+      setRewinds(status.rewinds);
       countdown.update(status);
       if (drill) announce(spokenLine(drillLine(drill)));
       const driving = { level, pace, remaining };
@@ -263,6 +282,13 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
     },
     setBest: drillBoard.setBest,
     setGap: drillBoard.setGap,
+    forgetAfter(time) {
+      // What going back has changed shows at once.
+      steady = createSteadyLine();
+      news.forget();
+      penalties.forgetAfter(time);
+      wipe(element);
+    },
     addEvents(events) {
       news.addEvents(events);
       penalties.add(events);

@@ -7,6 +7,24 @@ import { speedName, withHelp } from './names';
 export const isNewBest = (total: number, best: Pick<SavedResult, 'total'> | null): boolean =>
   best !== null && total > 0 && total > best.total;
 
+/**
+ * After going back the score is practice, however high it is. `lost`: titles of the steps that the
+ * match would have done otherwise.
+ */
+export function practiceNote(
+  best: Pick<SavedResult, 'total'> | null,
+  lost: readonly string[],
+): string {
+  const practice = 'With rewinds it is practice';
+  if (lost.length > 0) {
+    const steps = lost.map((title) => `"${title}"`).join(' and ');
+    return `${practice}, and ${steps} ${lost.length === 1 ? 'is' : 'are'} not done.`;
+  }
+  return best
+    ? `${practice}. Your best stays ${formatPoints(best.total)}.`
+    : `${practice}, not a best score.`;
+}
+
 /** The score next to the best one before this match. */
 export function compareWithBest(
   total: number,

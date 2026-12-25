@@ -15,6 +15,7 @@ declare const self: DedicatedWorkerGlobalScope;
 
 const RATE = 120;
 const pacer = new Pacer(RATE);
+/** The match in play, or the last one until the next start: it can still be watched again. */
 let session: Session | null = null;
 let paused = false;
 /** Counts the starts, so that a slow start that was cancelled does not come back. */
@@ -50,7 +51,7 @@ async function start(options: SessionOptions): Promise<void> {
 }
 
 function advance(held: readonly string[], pressed: readonly string[]): void {
-  if (!session || paused) return send({ type: 'idle' });
+  if (!session || session.isOver || paused) return send({ type: 'idle' });
   session.setInput({ held: new Set(held), pressed: new Set(pressed) } as Parameters<
     Session['setInput']
   >[0]);
@@ -60,9 +61,29 @@ function advance(held: readonly string[], pressed: readonly string[]): void {
     for (let i = 0; i < steps; i++) session.step();
     pacer.took(steps, performance.now() - before);
   }
-  const update = session.update();
+  sendUpdate(session);
+}
+
+function sendUpdate(from: Session): void {
+  const update = from.update();
   send({ type: 'update', update, isBehind: pacer.isBehind, isSlow: pacer.isSlow });
-  if (update.result) stop();
+}
+
+function rewind(): void {
+  if (!session) return send({ type: 'idle' });
+  session.rewind();
+  pacer.reset();
+  sendUpdate(session);
+}
+
+function review(): void {
+  if (!session) return send({ type: 'idle' });
+  send({ type: 'review', ...session.review() });
+}
+
+function look(time: number): void {
+  const seen = session?.lookAt(time);
+  send(seen ? { type: 'scene', ...seen } : { type: 'idle' });
 }
 
 async function handle(message: ToWorker): Promise<void> {
@@ -80,6 +101,12 @@ async function handle(message: ToWorker): Promise<void> {
       return session?.rescue();
     case 'finish':
       return session?.finish();
+    case 'rewind':
+      return rewind();
+    case 'review':
+      return review();
+    case 'look':
+      return look(message.time);
     case 'stop':
       return stop();
   }

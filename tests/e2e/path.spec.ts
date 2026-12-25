@@ -125,7 +125,7 @@ test('the first match leads to a block in a container, and says so at once', asy
   await say({
     result: {
       ...{ modeId: 'solo-match', robotId: ROBOTS[0]!.id, level: 'easy', pace: 'calm' },
-      ...{ team: 'blue', seed: 1, treeValue: 140, seconds: 44, ...nothing },
+      ...{ team: 'blue', seed: 1, treeValue: 140, seconds: 44, rewinds: 0, ...nothing },
     },
   });
   const end = page.getByLabel('Result', { exact: true });
@@ -161,7 +161,8 @@ test('a finished step leads on to the next one, once', async ({ page }) => {
   const step = end.locator('.step-done');
   const played = (change: Partial<MatchResult>): MatchResult => ({
     ...{ modeId: 'solo-match', robotId: ROBOTS[0]!.id, level: 'easy', pace: 'calm', team: 'blue' },
-    ...{ seed: 1, treeValue: 140, seconds: 180, ...side('blue', trees(1)), ...change },
+    ...{ seed: 1, treeValue: 140, seconds: 180, rewinds: 0, ...side('blue', trees(1)) },
+    ...change,
   });
   const begin = async (): Promise<void> => {
     // The keys sleep until the player could see how it ended.

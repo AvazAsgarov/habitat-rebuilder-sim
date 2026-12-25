@@ -6,7 +6,7 @@ import { spokenWords } from './spoken';
 const total = (points: number): TeamScore => ({ total: points }) as TeamScore;
 const SCORES: Scores = { blue: total(-50), red: total(90) };
 const moment = (kind: Moment['kind'], team: Moment['team'], points = 0): Moment => ({
-  ...{ kind, team, points, rule: null, at: null, time: 60 },
+  ...{ kind, team, points, rule: null, at: null, pieces: [], time: 60, since: 60 },
 });
 
 test('the lead and the last seconds come with both scores, from the player\u2019s side', () => {

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { BestRun } from './best-runs';
-import { SKILLS, isReached, lacks, nextStep, pathOf, type Evidence } from './path';
+import { SKILLS, isReached, lacks, lostToRewinds, nextStep, pathOf, type Evidence } from './path';
 import { loadResults, saveResult } from './results';
 import type { SavedResult, Stars } from './types';
 
@@ -78,12 +78,13 @@ test('what was reached in the middle of a match is done, whatever the match ende
 });
 
 test('during a match only what a driver builds can be reached', () => {
-  const at = (earned: number, trees: number) =>
-    SKILLS.filter((skill) => isReached(skill, { earned, trees })).map(({ id }) => id);
+  const at = (earned: number, trees: number, rewinds = 0) =>
+    SKILLS.filter((skill) => isReached(skill, { earned, trees }, rewinds)).map(({ id }) => id);
   expect(at(0, 0)).toEqual([]);
   expect(at(10, 0)).toEqual(['first-block']);
   expect(at(140, 1)).toEqual(['first-block', 'first-tree']);
   expect(at(420, 3)).toEqual(['first-block', 'first-tree', 'three-trees']);
+  expect(at(420, 3, 1)).toEqual(['first-block', 'first-tree']);
 });
 
 test('a skill grows on the way to its target', () => {
@@ -154,6 +155,28 @@ describe('a skill is reached', () => {
     expect(done({ results: [{ ...against('rookie', 150, 0), seconds: 40 }] })).toEqual([]);
   });
 
+  test('after going back in a match only by the first block and the first tree', () => {
+    const results = [match({ trees: 3, earned: 420, total: 420, rewinds: 1 })];
+    expect(done({ results })).toEqual(['first-block', 'first-tree']);
+    const three = pathOf({ results, runs: [], steps: [] }).find(
+      ({ skill }) => skill.id === 'three-trees',
+    );
+    expect(three!.share).toBe(0);
+  });
+
+  test('and a match says which steps it lost by going back', () => {
+    const lost = (change: Partial<SavedResult>, evidence: Partial<Evidence> = {}) =>
+      lostToRewinds({ ...NOTHING, results: [match(change)], ...evidence }).map(({ id }) => id);
+    const three = { trees: 3, earned: 420, total: 420, penalties: -20 };
+    expect(lost({ ...three, rewinds: 2 })).toEqual(['three-trees']);
+    expect(lost({ ...three, penalties: 0, rewinds: 1 })).toEqual(['clean-match', 'three-trees']);
+    // Nothing went back, nothing was good enough, or it had been done before.
+    expect(lost(three)).toEqual([]);
+    expect(lost({ ...three, trees: 2, rewinds: 1 })).toEqual([]);
+    expect(lost({ ...three, rewinds: 1 }, { steps: ['three-trees'] })).toEqual([]);
+    expect(lostToRewinds(NOTHING)).toEqual([]);
+  });
+
   test('and whatever is missing for one has a name', () => {
     const missing = (id: string, change: Partial<SavedResult>) =>
       lacks(
@@ -168,6 +191,9 @@ describe('a skill is reached', () => {
     expect(missing('three-trees', { trees: 2, seconds: 39 })).toEqual(['trees']);
     expect(missing('beat-rookie', { total: 500 })).toEqual(['points']);
     expect(missing('clean-match', { trees: 1 })).toEqual([]);
+    expect(missing('clean-match', { trees: 1, rewinds: 1 })).toEqual(['rewind']);
+    expect(missing('three-trees', { trees: 2, rewinds: 1 })).toEqual(['rewind', 'trees']);
+    expect(missing('first-tree', { trees: 1, rewinds: 9 })).toEqual([]);
   });
 
   test('never by the points of a drill', () => {

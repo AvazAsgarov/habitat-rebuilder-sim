@@ -2,6 +2,26 @@
 
 All notable changes, newest first. Versions follow [the phases](design/simulator-design.md#phases).
 
+## 0.5.0 VAR, 2026-12-25
+
+See what went wrong, go back and do it better.
+
+**New**
+
+- Replay: `V` shows your last mistake again, during a match, in the pause and on the result. The picture stops at the exact moment at which the referee decided, with the rule, the points and one sentence why.
+- A list of everything that counted: penalties, finished trees, trees that fell and every new leader. The three with the most points come first.
+- The picture shows where and why. At the decision everything goes dark but for the things that the rule is about, and a ring closes round the point where they touch. Too many pieces are counted, and a border that was crossed lights up.
+- A close-up camera for every scene. It chooses by itself a side from which the touch is not hidden. You turn it with the mouse or with `W` `A` `S` `D`, and `E` and `Q` bring it nearer and farther. It never goes through a robot or a container.
+- Chains and gears run with the wheels and the rollers, in a match and in slow motion.
+- A tape measure for the time, with a flag for every scene in the colour of its team. Normal, half, a quarter and one eighth speed, and single pictures.
+- `Backspace` goes back five seconds in free practice and in the solo match, and again five more, down to the start. Everything waits for a second until your fingers are on the keys. From there on it is the same match, as if the lost seconds had never been.
+- A match in which you went back is practice. It is never your best score, and on the learning path it proves only your first block and your first tree. The key says so before you press it. After the press a plate says it, and so does the goal of a step that needs a new match. The result says that such a step counts only without going back.
+
+**For contributors**
+
+- The recording shows any moment of a match, blended between two pictures, together with what the display said.
+- Everything in a match can be saved and restored as plain data. A test looks into every object of a match and names what somebody forgot to save.
+
 ## 0.4.0 Training ground, 2026-12-25
 
 Short drills that train one skill and show it as one number.

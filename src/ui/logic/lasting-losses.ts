@@ -2,6 +2,7 @@
  * Holds back the news that the player lost points until the loss has lasted. A penalty shows all
  * pending changes at once, so a tree that only trembles may count as lost for a moment.
  */
+import { isSameMistake } from '../../modes/clips';
 import type { Moment } from '../../modes/types';
 
 /** Seconds of match time. */
@@ -19,7 +20,7 @@ export function createLossWatch(): LossWatch {
   return {
     add(moment) {
       const back = waiting.findIndex(
-        ({ rule, points }) => rule === moment.rule && points === -moment.points,
+        (loss) => isSameMistake(loss, moment) && loss.points === -moment.points,
       );
       if (moment.kind === 'loss') waiting.push(moment);
       else if (moment.kind === 'gain' && back >= 0) waiting.splice(back, 1);

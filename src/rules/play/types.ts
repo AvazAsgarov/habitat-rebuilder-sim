@@ -3,12 +3,25 @@ import type { StateView } from '../state-view';
 import type { RuleEvent } from '../types';
 import type { Encounter } from './encounter';
 
+/** Data that can be copied, sent and written to a file as it is. */
+export type Plain =
+  null | boolean | number | string | readonly Plain[] | { readonly [key: string]: Plain };
+
 /**
- * Watches one robot for one kind of penalty. It is shown every state in order, remembers what it
- * needs, and answers when the penalty counts.
+ * One penalty during play. A rule has to remember when it may count again. It keeps nothing itself:
+ * everything is in its memory, so that a match can be saved and continued from any moment.
  */
-export type PlayRule = (
-  view: StateView,
-  robot: RobotState,
-  encounter: Encounter,
-) => RuleEvent | null;
+export interface PlayRule<Memory extends Plain> {
+  /** What it knows about one robot before the match. */
+  readonly start: () => Memory;
+  /**
+   * Is shown every state in order, writes into its memory, and answers when the penalty counts.
+   * What the two robots do to each other is known already and is the same for all rules.
+   */
+  readonly watch: (
+    view: StateView,
+    robot: RobotState,
+    memory: Memory,
+    encounter: Encounter,
+  ) => RuleEvent | null;
+}

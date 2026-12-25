@@ -3,12 +3,9 @@
  * or 144 pictures a second. A play head runs through the frames at an even pace, just far enough
  * behind the newest one that it never has to wait, and never past it: no guess about the future.
  */
+import { blend } from '../replay/blend';
 import type { SceneFrame } from '../sim/types';
 
-/** Values per body: x y z and quaternion x y z w. */
-const STRIDE = 7;
-/** Farther than this from one frame to the next is a jump (a rescue, a restart), not a movement. */
-const JUMP = 0.2;
 /** A longer gap in milliseconds is a pause; it says nothing about the pace of the movement. */
 const PAUSE = 100;
 /** Smaller changes cannot be seen; without them nothing has to be drawn again. */
@@ -48,11 +45,15 @@ export class FrameBlender<Note = never> {
   }
 
   /** Shows exactly this frame, for a scene that is worked out anew for every picture. */
-  set(frame: SceneFrame): void {
+  set(frame: SceneFrame, note?: Note): void {
     const bodies = [frame.pieces, ...frame.robots];
-    if (this.shown.length === bodies.length && same(this.shown, bodies)) return;
+    if (this.shown.length === bodies.length && same(this.shown, bodies)) {
+      for (const kept of this.frames) kept.note = note;
+      this.shownNote = note;
+      return;
+    }
     this.reset();
-    this.push(frame, 0);
+    this.push(frame, 0, null, note);
   }
 
   get ready(): boolean {
@@ -125,36 +126,12 @@ export class FrameBlender<Note = never> {
   }
 
   private show(from: Frame<Note>, to: Frame<Note>, t: number): boolean {
-    const next = to.bodies.map((values, k) => blend(from.bodies[k]!, values, t));
+    // What was moved by hand is at its new place at once.
+    const next = to.bodies.map((values, k) => blend(from.bodies[k]!, values, t, values));
     if (same(this.shown, next)) return false;
     this.shown = next;
     return true;
   }
-}
-
-function blend(from: Float32Array, to: Float32Array, t: number): Float32Array {
-  const out = to.slice();
-  if (t >= 1) return out;
-  for (let o = 0; o < to.length; o += STRIDE) {
-    if (
-      Math.hypot(to[o]! - from[o]!, to[o + 1]! - from[o + 1]!, to[o + 2]! - from[o + 2]!) > JUMP
-    ) {
-      continue;
-    }
-    for (let i = o; i < o + 3; i++) out[i] = from[i]! + (to[i]! - from[i]!) * t;
-    // Of the two ways to write a rotation take the one closer to the last.
-    let dot = 0;
-    for (let i = o + 3; i < o + STRIDE; i++) dot += from[i]! * to[i]!;
-    const sign = dot < 0 ? -1 : 1;
-    let length = 0;
-    for (let i = o + 3; i < o + STRIDE; i++) {
-      out[i] = from[i]! * sign + (to[i]! - from[i]! * sign) * t;
-      length += out[i]! * out[i]!;
-    }
-    length = Math.sqrt(length) || 1;
-    for (let i = o + 3; i < o + STRIDE; i++) out[i]! /= length;
-  }
-  return out;
 }
 
 const same = (a: readonly Float32Array[], b: readonly Float32Array[]): boolean =>

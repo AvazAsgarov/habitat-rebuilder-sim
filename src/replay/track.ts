@@ -3,6 +3,7 @@ import { getRobot, ROBOTS } from '../robots';
 import type { RobotDefinition } from '../robots/types';
 import { clamp, type Quat, type Transform } from '../shared/math';
 import { compose, inverse } from '../shared/transform';
+import { blend, STRIDE } from './blend';
 import { EDITION } from './edition';
 import { fromText, toText } from './packing';
 
@@ -29,7 +30,6 @@ export interface Run {
 const SAMPLES_PER_SECOND = 20;
 /** A longer run than any drill allows. */
 const MOST_SECONDS = 600;
-const STRIDE = 7;
 /** Positions are rounded to 0.1 mm, and the four numbers of a rotation to about 0.02 degrees. */
 const STEPS_PER_METRE = 10_000;
 const STEPS_PER_TURN = 4096;
@@ -145,16 +145,4 @@ const transformOf = (numbers: readonly number[], at: number): Transform => ({
 function unit([x, y, z, w]: Quat): Quat {
   const size = Math.hypot(x, y, z, w) || 1;
   return [x / size, y / size, z / size, w / size];
-}
-
-function blend(from: Pose, to: Pose, share: number): Pose {
-  const pose = new Float32Array(from.length);
-  for (let at = 0; at < pose.length; at += STRIDE) {
-    for (let i = at; i < at + 3; i++) pose[i] = from[i]! + share * (to[i]! - from[i]!);
-    const [a, b] = [transformAt(from, at).rotation, transformAt(to, at).rotation];
-    const sign = a.reduce((sum, value, i) => sum + value * b[i]!, 0) < 0 ? -1 : 1;
-    const mixed = a.map((value, i) => value + share * (sign * b[i]! - value));
-    pose.set(unit(mixed as unknown as Quat), at + 3);
-  }
-  return pose;
 }

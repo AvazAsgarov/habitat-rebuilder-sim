@@ -2,19 +2,26 @@ import { MAX_CARRIED } from '../../spec/rules';
 import { ruleEvent } from '../event';
 import { graspedBy, heldBy } from '../hands';
 import { LASTS_SECONDS } from '../limits';
-import { lasting } from './lasting';
+import { inOrder, type Arrivals } from './arrivals';
+import { hasLasted, notYet, type Lasting } from './lasting';
 import type { PlayRule } from './types';
+
+type Memory = { readonly tooMany: Lasting; readonly arrivals: Arrivals };
 
 /**
  * P-CARRY: more than three pieces are held for a moment. It counts again only after the robot has
  * let go of enough of them: scraping over the bumper with the same load is not a new mistake.
  */
-export function carryRule(): PlayRule {
-  const starts = lasting(LASTS_SECONDS);
-  return (view, robot) => {
+export const carryRule: PlayRule<Memory> = {
+  start: () => ({ tooMany: notYet(), arrivals: [] }),
+  watch(view, robot, memory) {
+    const { time } = view.state;
     const held = heldBy(view, robot.team);
-    const stillHas = graspedBy(view, robot.team).size > MAX_CARRIED;
-    if (!starts(held.size > MAX_CARRIED, view.state.time, stillHas)) return null;
-    return ruleEvent(view, 'P-CARRY', robot.team, [...held], robot.toolPoint);
-  };
-}
+    const grasped = inOrder(memory.arrivals, graspedBy(view, robot.team), time);
+    const tooMany = held.size > MAX_CARRIED;
+    const stillHas = grasped.length > MAX_CARRIED;
+    if (!hasLasted(memory.tooMany, LASTS_SECONDS, time, tooMany, stillHas)) return null;
+    const pieces = grasped.filter((id) => held.has(id));
+    return ruleEvent(view, 'P-CARRY', robot.team, pieces, robot.toolPoint);
+  },
+};

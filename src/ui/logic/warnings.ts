@@ -43,7 +43,7 @@ export function looseLook(count: number, final: boolean): CounterLook {
  */
 export const coneHint = (way: WayOff, isDrill: boolean): string => {
   const lastWay = isDrill
-    ? `Start again with ${pageKey('again')}.`
+    ? `Start again with ${pageKey('back')}.`
     : `Press ${pageKey('rescue')} (${formatPoints(RULES['P-TOUCH'].points)}).`;
   return `On a cone? Drive ${way}. Still stuck? ${lastWay}`;
 };

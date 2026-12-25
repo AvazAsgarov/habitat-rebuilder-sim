@@ -2,14 +2,14 @@ import type { HandControl, PoseName, RobotDefinition } from '../robots/types';
 import { clamp, dot, rotate } from '../shared/math';
 import type { RobotCommand, RobotState } from '../sim/types';
 import { degrees } from '../spec/units';
-import { AntiTip } from './anti-tip';
+import { AntiTip, type AntiTipMemory } from './anti-tip';
 import { isOnBumper } from './bumper-hint';
 import { PACINGS, Ramp, RAMP_SECONDS, steady, type Pacing } from './pace';
-import { SpeedKeeper, type Push } from './speed-keeper';
-import { squareUp, Squaring, type SquareUp } from './square-up';
+import { SpeedKeeper, type KeeperMemory, type Push } from './speed-keeper';
+import { squareUp, Squaring, type SquareUp, type SquaringMemory } from './square-up';
 import { steeringHelp } from './steering-help';
-import { Swing } from './swing';
-import { ThrownBack } from './thrown-back';
+import { Swing, type SwingMemory } from './swing';
+import { ThrownBack, type ThrownBackMemory } from './thrown-back';
 import type { Action, AssistLevel, Driver, Pace, PlayerInput } from './types';
 
 /** About 0.3 m/s: a short tap then moves the claw by about a centimetre. */
@@ -54,6 +54,22 @@ const NO_PUSH: Push = { most: 0, patience: 0 };
 const speeds = (keys: HandControl | undefined, speed: number): Record<string, number> =>
   Object.fromEntries((keys?.joints ?? []).map((id) => [id, speed]));
 
+/** What the driver knows from the steps before. Its pace is a setting and no memory. */
+export interface DriverMemory {
+  readonly forward: number;
+  readonly turn: number;
+  readonly armSpeed: number;
+  readonly toolSpeed: number;
+  readonly grip: boolean;
+  readonly endsTurn: boolean;
+  readonly driveKeeper: KeeperMemory;
+  readonly turnKeeper: KeeperMemory;
+  readonly swing: SwingMemory;
+  readonly squaring: SquaringMemory;
+  readonly antiTip: AntiTipMemory;
+  readonly thrownBack: ThrownBackMemory;
+}
+
 /** Drives any robot from the keys that its definition gives to its joints. */
 export class ArmDriver implements Driver {
   private pacing!: Pacing;
@@ -95,6 +111,38 @@ export class ArmDriver implements Driver {
   setPace(pace: Pace): void {
     this.pacing = PACINGS[pace];
     this.stop();
+  }
+
+  save(): DriverMemory {
+    return {
+      forward: this.forward.save(),
+      turn: this.turn.save(),
+      armSpeed: this.armSpeed.save(),
+      toolSpeed: this.toolSpeed.save(),
+      grip: this.grip,
+      endsTurn: this.endsTurn,
+      driveKeeper: this.driveKeeper.save(),
+      turnKeeper: this.turnKeeper.save(),
+      swing: this.swing.save(),
+      squaring: this.squaring.save(),
+      antiTip: this.antiTip.save(),
+      thrownBack: this.thrownBack.save(),
+    };
+  }
+
+  restore(memory: DriverMemory): void {
+    this.forward.restore(memory.forward);
+    this.turn.restore(memory.turn);
+    this.armSpeed.restore(memory.armSpeed);
+    this.toolSpeed.restore(memory.toolSpeed);
+    this.grip = memory.grip;
+    this.endsTurn = memory.endsTurn;
+    this.driveKeeper.restore(memory.driveKeeper);
+    this.turnKeeper.restore(memory.turnKeeper);
+    this.swing.restore(memory.swing);
+    this.squaring.restore(memory.squaring);
+    this.antiTip.restore(memory.antiTip);
+    this.thrownBack.restore(memory.thrownBack);
   }
 
   /** From standing, as at the start of a match. */
