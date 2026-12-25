@@ -41,8 +41,8 @@ describe('a loose piece', () => {
     expect(landed).toBeLessThan(fall + 0.02);
   });
 
-  test('that falls from very high is not waited for longer than the display waits', () => {
-    expect(landedBy([0], LET_GO, recorded([{ ...flat, drop: 5 }]))).toBeCloseTo(LET_GO + 0.5);
+  test('that falls from very high is not waited for longer than a second', () => {
+    expect(landedBy([0], LET_GO, recorded([{ ...flat, drop: 10 }]))).toBeCloseTo(LET_GO + 1);
   });
 
   test('that lies on something else has landed as well', () => {

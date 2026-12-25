@@ -6,8 +6,11 @@ import { rotate } from '../shared/math';
 import type { SceneFrame } from '../sim/types';
 import { CONE, pieceHeight, pieceRadius, type PieceKind } from '../spec/pieces';
 
-/** The display of a match waits as long before it speaks of a loose piece. Seconds. */
-const LONGEST_FALL = 0.5;
+/**
+ * Seconds. A robot drops things from less than half a metre, which takes a third of a second, but a
+ * tree slides out of the hand slowly.
+ */
+const LONGEST_FALL = 1;
 /** Between two pictures of the recording, in seconds. */
 const PICTURE = 1 / 60;
 /** So little above the ground nobody sees a gap, in metres. */
