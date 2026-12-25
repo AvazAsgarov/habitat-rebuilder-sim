@@ -22,10 +22,12 @@ export {
 export {
   SKILLS,
   isReached,
+  lacks,
   nextStep,
   pathOf,
   proves,
   type Evidence,
+  type Lack,
   type Skill,
   type Step,
   type Target,

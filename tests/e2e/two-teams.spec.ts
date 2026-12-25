@@ -153,7 +153,7 @@ test('a slow computer brings one line, and never two', async ({ page }) => {
 
 const stuck: SessionStatus['robot'] = {
   ...{ team: 'blue', speed: 0, current: 0, toolPoint: [-1, 0.2, 0.1], gripClosed: false },
-  ...{ carrying: 0, loose: 0, rescueIn: null, isStuckOnBumper: true, wayOffCone: null },
+  ...{ carrying: 0, cones: 0, loose: 0, rescueIn: null, isStuckOnBumper: true, wayOffCone: null },
 };
 
 test('who does not get over the bumper or hangs on a cone reads what helps', async ({ page }) => {

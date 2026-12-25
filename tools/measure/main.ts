@@ -3,7 +3,7 @@
  * `npm run measure --`:
  *
  *   --seeds 4            matches per robot and player (default 16)
- *   --drill-seeds 16     drills per robot and speed for the learner (default 16)
+ *   --drill-seeds 16     drills per robot and speed for the learner (default 48)
  *   --robots tree-lifter only these robots, separated by commas; the others keep their numbers
  *   --paces calm,full    drills only at these robot speeds; the others keep their numbers
  *   --only drills        only the drills, only the matches, or one drill such as ramp-run
@@ -79,7 +79,7 @@ export async function main(args: string[]): Promise<void> {
     args,
     options: {
       seeds: { type: 'string', default: '16' },
-      'drill-seeds': { type: 'string', default: '16' },
+      'drill-seeds': { type: 'string', default: '48' },
       paces: { type: 'string', default: PACES.join() },
       robots: { type: 'string', default: ROBOTS.map(({ id }) => id).join() },
       only: { type: 'string' },

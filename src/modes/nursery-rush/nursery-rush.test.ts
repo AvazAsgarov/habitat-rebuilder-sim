@@ -23,7 +23,14 @@ const nobody: DrillPilot = {
 describe.each(ROBOTS.map(({ id }) => id))('%s', (robotId) => {
   test.each(RUNS)('a learner in $team is faster than a Rookie', async (run) => {
     const options = optionsFor(robotId, run);
-    const { drill, opponent } = await playDrill(options, nurseryRushPilot(options, LEARNER));
+    const pilot = nurseryRushPilot(options, LEARNER);
+    let before = { task: '', done: 0 };
+    const { drill, opponent } = await playDrill(options, pilot, ({ status }) => {
+      const { task, done } = status.drill!;
+      // Every step that led to the win is one that the display had asked for.
+      if (done > before.done && done < 4) expect(before.task).toMatch(/^Take a (block|cone)\.$/);
+      before = { task, done };
+    });
     expect(drill!.value, drill!.because).not.toBeNull();
     expect(drill!.stars).toBeGreaterThanOrEqual(1);
     expect(drill!.steps).toHaveLength(4);

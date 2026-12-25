@@ -11,6 +11,7 @@ import { getMode } from './list';
 import { RestWatcher } from './rest';
 import { makeResult } from './result';
 import { Scoreboard } from './scoreboard';
+import { SteadyInstruction } from './steady';
 import type {
   DrillResult,
   MatchResult,
@@ -43,6 +44,7 @@ export class Session {
   private state: WorldState;
   private result: MatchResult | null = null;
   private readonly judge: DrillJudge | null;
+  private readonly instruction = new SteadyInstruction();
   private outcome: DrillOutcome | null = null;
   private fastest: Pace;
 
@@ -236,6 +238,7 @@ export class Session {
     const { seconds } = this.mode;
     const { phase, board, state } = this;
     const { team, velocity, current, toolPoint, gripClosed, rescueIn } = this.own;
+    const held = board.held(state, team);
     return {
       phase,
       pace: this.fastest,
@@ -249,7 +252,8 @@ export class Session {
         current,
         toolPoint,
         gripClosed,
-        carrying: board.held(state, team),
+        carrying: held.length,
+        cones: held.filter(({ kind }) => kind === 'cone').length,
         rescueIn,
         isStuckOnBumper: this.player.isStuckOnBumper,
         wayOffCone: this.player.wayOffCone,
@@ -258,7 +262,9 @@ export class Session {
       ...(this.own.damage && {
         damage: Object.fromEntries(state.robots.map(({ team, damage }) => [team, damage])),
       }),
-      ...(this.judge && { drill: this.judge.status }),
+      ...(this.judge && {
+        drill: this.instruction.hold(this.judge.status, this.elapsed, this.outcome !== null),
+      }),
     };
   }
 }

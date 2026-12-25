@@ -2,11 +2,12 @@
 import type { PieceState } from '../../sim/types';
 import type { Room } from './room';
 
-/** What to do now. */
+/** What to do now. The key follows a colon. */
 export const TASK = {
   begin: 'Build a tree beside the other one.',
-  aim: 'The same room on all sides? Let go.',
-  leave: 'Take the hand away.',
+  down: 'The same room on all sides? Go down:',
+  open: 'Let go:',
+  leave: 'Take the hand away:',
   next: 'Set the next piece on top.',
 } as const;
 
@@ -22,6 +23,12 @@ export const LEAST_ROOM: Readonly<Record<Room['to'], string>> = {
   front: 'Least room: to the front wall. Drive a little farther in.',
   back: 'Least room: to the back wall. Stop a little earlier.',
 };
+
+const high = (height: number): string => `You let go ${Math.round(100 * height)} cm up.`;
+
+/** `height` is the way that the hand still had to go down, in metres. */
+export const goDownFirst = (height: number): string => `${high(height)} Go all the way down first.`;
+export const letGo = (height: number, what: string): string => `${high(height)} ${what}`;
 
 export const touches = ({ kind }: PieceState, to: Room['to']): string =>
   `A ${kind} touches ${to === 'tree' ? 'the other tree' : `the ${to} wall`}: 20 points lost in a match.`;

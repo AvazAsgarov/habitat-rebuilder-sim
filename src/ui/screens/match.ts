@@ -5,6 +5,7 @@
 import { BUMPER_HINT } from '../../control/bumper-hint';
 import { needsRepair } from '../../control/repair';
 import type { Pace } from '../../control/types';
+import type { Instruction } from '../../modes/drill';
 import type { ModeDefinition, Moment, SessionStatus } from '../../modes/types';
 import { paceOf, SKILLS, type BestRun, type Skill } from '../../progress';
 import type { CameraMode, Settings } from '../../progress/types';
@@ -15,9 +16,10 @@ import { otherTeam, type Team } from '../../spec/field';
 import { MAX_CARRIED, MAX_LOOSE } from '../../spec/rules';
 import { damageNow, pullNow, type Driving } from '../logic/damage';
 import { goalLine, type GoalLine } from '../logic/goal';
-import { pageKey } from '../logic/key-names';
+import { keyFor, pageKey } from '../logic/key-names';
 import { isOver } from '../logic/phase';
 import { spokenWords } from '../logic/spoken';
+import { createSteadyLine } from '../logic/steady';
 import { carriedLook, coneHint, isFinalStretch, looseLook } from '../logic/warnings';
 import { createCountdown } from '../parts/countdown';
 import { el, liveText, onChange } from '../parts/dom';
@@ -137,10 +139,12 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   const say = onChange((line: string) => line && announce(line));
   const spokenLine = ({ text, keys }: GoalLine): string => [text, keys.join(', ')].join(' ').trim();
 
-  /** What to do now, for whoever plays for a step of the path. */
+  let steady = createSteadyLine();
+  /** What to do now, in a drill or for a step of the path. */
   function moveOf(status: SessionStatus): GoalLine {
+    if (status.drill) return drillLine(status.drill);
     if (!step) return NOTHING;
-    if (reachedAt === null) return goalLine(step, status, level);
+    if (reachedAt === null) return steady(goalLine(step, status, level), performance.now());
     return status.elapsed - reachedAt < WHAT_NOW_SECONDS ? WHAT_NOW : NOTHING;
   }
   const countdown = createCountdown();
@@ -195,6 +199,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       level = settings.level;
       pace = paceOf(settings);
       reachedAt = null;
+      steady = createSteadyLine();
       team = 'blue';
       botName = `${SKILL_NAMES[settings.botSkill]} bot`;
       setNames();
@@ -239,13 +244,15 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       carried.set(robot.carrying);
       loose.set(robot.loose, phase === 'running' && isFinalStretch(remaining));
       countdown.update(status);
-      if (drill) announce(drill.task);
+      if (drill) announce(spokenLine(drillLine(drill)));
       const driving = { level, pace, remaining };
       const text = messageOf(status, driving);
-      const move = text ? { text, keys: [] } : moveOf(status);
+      // Also behind a warning, so that no old line comes back after it.
+      const goal = moveOf(status);
+      const move = text ? { text, keys: [] } : goal;
       const pull = pullNow(status.damage?.[robot.team], driving);
       setMessage(move.text ? move : { text: pull, keys: [] });
-      if (!text && reachedAt === null) say(spokenLine(move));
+      if (!text && !drill && reachedAt === null) say(spokenLine(move));
     },
     reachStep() {
       if (!step || !last) return;
@@ -288,7 +295,12 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   };
 }
 
-/** One line below the board: what keeps the robot from driving, or what to do in a drill. */
+const drillLine = ({ task, keys = [] }: Instruction): GoalLine => ({
+  text: task,
+  keys: keys.map(keyFor),
+});
+
+/** One line below the board, if there is something else to say than what to do now. */
 function messageOf(status: SessionStatus, driving: Driving): string {
   const { robot, drill } = status;
   const damage = status.damage?.[robot.team];
@@ -298,10 +310,11 @@ function messageOf(status: SessionStatus, driving: Driving): string {
     const help = damage?.broken.length ? 'Repair' : 'Rescue';
     return `${help}: your robot drives again in ${Math.ceil(robot.rescueIn)}`;
   }
-  const hits = damageNow(damage, driving);
+  // A drill is short, and its next move matters more than a hit without harm. The result counts those.
+  const isHarmless = !damage || damage.broken.length === 0;
+  const hits = drill && isHarmless ? '' : damageNow(damage, driving);
   // Hints for getting free come first, as long as the robot can still build.
   if (damage && needsRepair(damage.broken)) return hits;
   if (robot.isStuckOnBumper) return BUMPER_HINT;
-  if (robot.wayOffCone) return coneHint(robot.wayOffCone, drill !== undefined);
-  return hits || (drill?.task ?? '');
+  return robot.wayOffCone ? coneHint(robot.wayOffCone, drill !== undefined) : hits;
 }

@@ -224,7 +224,15 @@ function step(isSeen = true): void {
   if (last.moments.length > 0) ui.addMoments(last.moments);
   // The player of the films has no path, so no step can be done.
   const path = { results: [], runs: [], steps: [] };
-  const about = { best: null, bestRun: null, before: path, now: path, saved: true, settings };
+  const about = {
+    best: null,
+    bestRun: null,
+    step: null,
+    before: path,
+    now: path,
+    saved: true,
+    settings,
+  };
   if (result) ui.showResult(result, about);
 }
 

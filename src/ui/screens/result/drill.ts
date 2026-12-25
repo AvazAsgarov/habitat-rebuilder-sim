@@ -10,7 +10,7 @@ import { keycaps } from '../../parts/keycaps';
 import { starRow } from '../../parts/stars';
 import type { AboutResult, UiData } from '../../types';
 import { SCORE_ID, TITLE_ID, type ResultPage } from './page';
-import { adviceSection, hitsNote, robotName, savedNote } from './parts';
+import { hitsNote, robotName, savedNote } from './parts';
 
 /** From one star to the next. The animations are in drill-result.css. */
 const STAR_MS = 250;
@@ -58,13 +58,11 @@ export function drillResult(
       hitsNote(result),
       savedNote(saved),
     ].filter((item) => item !== null),
-    advice: adviceSection(
-      nextStar(drill!, result, {
-        stars,
-        mostStars: bestRun?.mostStars ?? 0,
-        toBeat: verdict?.toBeat ?? value ?? 0,
-      }),
-    ),
+    advice: nextStar(drill!, result, {
+      stars,
+      mostStars: bestRun?.mostStars ?? 0,
+      toBeat: verdict?.toBeat ?? value ?? 0,
+    }),
     bill: null,
     takesMs: value === null || reducedMotion() ? 0 : COUNT_MS + (stars + 1) * STAR_MS,
     again: el('span', { class: 'again' }, 'Again', keycaps([pageKey('again')])),

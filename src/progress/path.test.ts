@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { BestRun } from './best-runs';
-import { SKILLS, isReached, nextStep, pathOf, type Evidence } from './path';
+import { SKILLS, isReached, lacks, nextStep, pathOf, type Evidence } from './path';
 import { loadResults, saveResult } from './results';
 import type { SavedResult, Stars } from './types';
 
@@ -152,6 +152,22 @@ describe('a skill is reached', () => {
     ]);
     expect(done({ results: [against('rookie', 140, 140)] })).toEqual([]);
     expect(done({ results: [{ ...against('rookie', 150, 0), seconds: 40 }] })).toEqual([]);
+  });
+
+  test('and whatever is missing for one has a name', () => {
+    const missing = (id: string, change: Partial<SavedResult>) =>
+      lacks(
+        match(change),
+        SKILLS.find((skill) => skill.id === id)!,
+      );
+    expect(missing('clean-match', { trees: 1, penalties: -50, seconds: 39 })).toEqual([
+      ...['time', 'clean'],
+    ]);
+    expect(missing('clean-match', { trees: 1, seconds: 600 })).toEqual(['match']);
+    expect(missing('first-block', { seconds: 600 })).toEqual(['block']);
+    expect(missing('three-trees', { trees: 2, seconds: 39 })).toEqual(['trees']);
+    expect(missing('beat-rookie', { total: 500 })).toEqual(['points']);
+    expect(missing('clean-match', { trees: 1 })).toEqual([]);
   });
 
   test('never by the points of a drill', () => {

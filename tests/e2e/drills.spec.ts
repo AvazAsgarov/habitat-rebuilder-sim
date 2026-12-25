@@ -161,12 +161,36 @@ test('a robot on a cone reads that a drill can start again, and no price', async
   const say = await play(page);
   const robot: SessionStatus['robot'] = {
     ...{ team: 'blue', speed: 0, current: 0, toolPoint: [-1, 0.2, 0.1], gripClosed: false },
-    ...{ carrying: 0, loose: 0, rescueIn: null, isStuckOnBumper: false, wayOffCone: 'back' },
+    ...{
+      carrying: 0,
+      cones: 0,
+      loose: 0,
+      rescueIn: null,
+      isStuckOnBumper: false,
+      wayOffCone: 'back',
+    },
   };
   const line = display(page).locator('.message');
   await say({ status: { robot } });
   await expect(line).toHaveText('On a cone? Drive back. Still stuck? Start again with Backspace.');
   await say({ status: { robot: { ...robot, wayOffCone: null } } });
+  await expect(line).toHaveText(running.task);
+});
+
+test('the next move of a drill comes with its key, to read and to hear', async ({ page }) => {
+  const say = await play(page, 'precision');
+  const line = display(page).locator('.message');
+  await say({ status: { drill: { ...running, task: 'Let go:', keys: ['grip'] } } });
+  await expect(line).toHaveText('Let go:Space');
+  await expect(line.locator('kbd')).toHaveText('Space');
+  await expect(display(page).locator('.only-spoken')).toHaveText('Let go: Space');
+  // A hard hit without harm has time until the result.
+  const damage = { blue: { hardHits: 1, broken: [], worn: [], hitAgo: 0.1 } };
+  await say({
+    status: { damage, drill: { ...running, task: 'Go down:', keys: ['pose:place-1'] } },
+  });
+  await expect(line).toHaveText('Go down:4');
+  await say({ status: { drill: running } });
   await expect(line).toHaveText(running.task);
 });
 

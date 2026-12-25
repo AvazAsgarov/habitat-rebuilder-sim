@@ -20,6 +20,8 @@ import * as words from './words';
 const STANDS = { speed: 0.05, rate: 0.2 } as const;
 /** The hand points home when it is no farther off than this, in radians. */
 const HAND_FIRST = degrees(45);
+/** Whoever backs up faster than this has chosen to come home like that, in m/s. */
+const BACKWARDS = 0.1;
 
 export class RampRunJudge implements DrillJudge {
   outcome: DrillOutcome | null = null;
@@ -39,6 +41,8 @@ export class RampRunJudge implements DrillJudge {
   private turnedAt: number | null = null;
   private stood = 0;
   private looksHome = false;
+  /** The hand points home, or the robot comes home backwards. */
+  private isComingHome = false;
 
   constructor(private readonly options: SessionOptions) {
     this.course = courseOf(options.team);
@@ -98,7 +102,7 @@ export class RampRunJudge implements DrillJudge {
   }
 
   private task(): string {
-    if (this.turnedAt !== null) return this.looksHome ? words.TASK.back : words.TASK.turnRound;
+    if (this.turnedAt !== null) return this.isComingHome ? words.TASK.back : words.TASK.turnRound;
     if (this.startedAt !== null) return words.TASK.out;
     if (this.loadedAt === null) return this.load === 1 ? words.TASK.takeOne : words.TASK.takeAll;
     return this.isBeforeStart ? words.TASK.start : words.TASK.goBack;
@@ -139,6 +143,9 @@ export class RampRunJudge implements DrillJudge {
       if (from > 0 && to <= 0) this.turnedAt = this.time + (to / (from - to)) * passed;
       return null;
     }
+    // At home, whoever came backwards still has to turn round. That is what ends the run.
+    const isBackingUp = here[1] > turn.from[1] || robot.velocity[2] > BACKWARDS;
+    this.isComingHome = this.looksHome || (!isHome && looksAway(robot) && isBackingUp);
     if (!isHome) return null;
     const share = wasHome ? 1 : crossing(start, before, here);
     if (share === null) return { value: null, because: words.MISSED_FINISH };
@@ -166,6 +173,7 @@ export class RampRunJudge implements DrillJudge {
 const isStanding = ({ velocity, yawRate }: RobotState): boolean =>
   length(velocity) < STANDS.speed && Math.abs(yawRate) < STANDS.rate;
 
-/** Home is where z grows, for both teams. */
-const looksHome = ({ rotation }: RobotState): boolean =>
-  -Math.sin(headingOf(rotation)) > Math.cos(HAND_FIRST);
+/** 1 when the hand points straight home, -1 straight away from it. Home is where z grows, for both teams. */
+const homeward = ({ rotation }: RobotState): number => -Math.sin(headingOf(rotation));
+const looksHome = (robot: RobotState): boolean => homeward(robot) > Math.cos(HAND_FIRST);
+const looksAway = (robot: RobotState): boolean => homeward(robot) < -Math.cos(HAND_FIRST);
