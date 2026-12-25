@@ -152,27 +152,36 @@ test('a first tree counts, however often the player went back', async ({ page })
   );
 });
 
-test('a match without a step says the price as well, with or without an older best', async ({
-  page,
-}) => {
-  const say = await makeUp(page);
-  await visitWith(page, {
-    settings: { modeId: 'solo-match' },
-    steps: SKILLS.map(({ id }) => id),
+for (const { name, results, verdict } of [
+  {
+    name: 'an older best',
     results: [result(190)],
+    verdict: 'With rewinds it is practice. Your best stays 190.',
+  },
+  {
+    name: 'no older best',
+    results: [],
+    verdict: 'With rewinds it is practice, not a best score.',
+  },
+]) {
+  test(`a match without a step says the price as well, with ${name}`, async ({ page }) => {
+    const say = await makeUp(page);
+    await visitWith(page, {
+      settings: { modeId: 'solo-match' },
+      steps: SKILLS.map(({ id }) => id),
+      results,
+    });
+    await page.getByRole('button', { name: /^Start/ }).click();
+    await expect(display(page)).toBeVisible({ timeout: 30_000 });
+    await say({ status: { rewinds: 1 } });
+    await expect(display(page).locator('.rewinds')).toBeVisible();
+    await expect(line(page)).toBeHidden();
+    await say({ result: finished(7, 1) });
+    await expect(end(page).getByText(verdict)).toBeVisible();
+    // What to try next is still there: no step was lost.
+    await expect(end(page).locator('.next-step')).toBeVisible();
   });
-  await page.getByRole('button', { name: /^Start/ }).click();
-  await expect(display(page)).toBeVisible({ timeout: 30_000 });
-  await say({ status: { rewinds: 1 } });
-  await expect(display(page).locator('.rewinds')).toBeVisible();
-  await expect(line(page)).toBeHidden();
-  await say({ result: finished(7, 1) });
-  await expect(
-    end(page).getByText('With rewinds it is practice. Your best stays 190.'),
-  ).toBeVisible();
-  // What to try next is still there: no step was lost.
-  await expect(end(page).locator('.next-step')).toBeVisible();
-});
+}
 
 test('the pause names the price before the button is pressed', async ({ page }) => {
   await visitWith(page, { settings: { modeId: 'solo-match' } });
