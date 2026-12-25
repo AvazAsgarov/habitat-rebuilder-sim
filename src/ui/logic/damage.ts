@@ -1,41 +1,96 @@
 /** What hard hits did to the robot, in a few words. */
-import { isChain } from '../../sim/robot/chains';
-import type { Damage } from '../../sim/types';
+import { LAST_RESCUE, needsRepair } from '../../control/repair';
+import type { AssistLevel, Pace } from '../../control/types';
+import { isChain, lameSides } from '../../sim/robot/chains';
+import type { Breakable, Chain, Damage } from '../../sim/types';
+import { RULES } from '../../spec/rules';
 import { pageKey } from './key-names';
 
 /** Seconds for which a hard hit without harm is worth a line. */
 const HARD_HIT_SHOWN = 2;
+/** Seconds for which a line tells that the robot still drives well. */
+const DRIVE_ON_SHOWN = 10;
 
-/** For the match display: what does not work, and which key helps. Empty when all is well. */
-export function damageNow(damage: Damage | undefined): string {
-  if (!damage) return '';
-  const { broken, hitAgo } = damage;
-  if (broken.length === 0) {
-    return hitAgo !== null && hitAgo < HARD_HIT_SHOWN ? 'That was hard.' : '';
-  }
-  const chains = broken.filter(isChain);
-  const hand = broken.includes('hand');
-  const names = [
-    ...(chains.length > 1 ? [`${chains.length} chains`] : []),
-    ...(chains.length === 1 ? [`the ${chains[0]!.replaceAll('-', ' ')}`] : []),
-    ...(hand ? ['the hand'] : []),
-  ].join(' and ');
-  const isOne = broken.length === 1;
-  const state = `${isOne ? 'is' : 'are'} ${hand ? 'broken' : 'off'}`;
-  const words = `${names} ${state}. ${pageKey('rescue')} repairs ${isOne ? 'it' : 'them'}.`;
-  return words[0]!.toUpperCase() + words.slice(1);
+const PRICE = `${-RULES['P-TOUCH'].points} points`;
+
+/** What decides how much of a missing chain the player feels. */
+export interface Driving {
+  readonly level: AssistLevel;
+  readonly pace: Pace;
+  /** Seconds left, or null without a clock. */
+  readonly remaining: number | null;
 }
 
-/** For the result: one line about how the robot was treated. */
+/** What is broken, what the robot can still do, and what helps. Empty when there is nothing to say. */
+export function damageNow(damage: Damage | undefined, driving: Driving): string {
+  if (!damage) return '';
+  const { broken, hitAgo } = damage;
+  const isNew = (seconds: number): boolean => hitAgo !== null && hitAgo < seconds;
+  if (broken.length === 0) return isNew(HARD_HIT_SHOWN) ? 'That was hard.' : '';
+  if (!needsRepair(broken)) return isNew(DRIVE_ON_SHOWN) ? driveOn(broken, driving) : '';
+  const isLate = driving.remaining !== null && driving.remaining < LAST_RESCUE;
+  const help = isLate
+    ? 'Too late for a repair.'
+    : `Press ${pageKey('rescue')} to repair it, ${PRICE}.`;
+  return `${trouble(broken)} ${help}`;
+}
+
+/** Stays as long as the robot pulls to a side, for when nothing else has to be said. */
+export const pullNow = (damage: Damage | undefined, driving: Driving): string =>
+  damage && driving.pace === 'full' && damage.broken.length > 0 && !needsRepair(damage.broken)
+    ? driveOn(damage.broken, driving)
+    : '';
+
+/** Without the hand, or with a side that no motor turns, nothing more gets built. */
+function trouble(broken: readonly Breakable[]): string {
+  const count = broken.filter(isChain).length;
+  if (broken.includes('hand')) {
+    const chains = count === 1 ? 'a chain' : `${count} chains`;
+    const what = count === 0 ? 'The hand is' : `The hand and ${chains} are`;
+    return `${what} broken: you cannot build.`;
+  }
+  const [side, other] = lameSides(broken);
+  if (other) return 'All chains off: it cannot drive.';
+  return `${count === 2 ? `Both ${side}` : count} chains off: it only turns ${side}.`;
+}
+
+function driveOn(broken: readonly Breakable[], { level, pace }: Driving): string {
+  const chains = broken.filter(isChain);
+  const off = chains.length === 1 ? capital(named(chains[0]!)) : `${chains.length} chains`;
+  const advice =
+    pace === 'full' ? `${pullOf(chains, level)}: steer against it` : 'You hardly feel it: drive on';
+  return `${off} off. ${advice}. Repair: ${pageKey('rescue')}, ${PRICE}.`;
+}
+
+/**
+ * The wheels behind carry most of the push, so a chain is missed when it is on that end. The help of
+ * Easy holds the robot straight along the field, but not on a slanted way.
+ */
+function pullOf(chains: readonly Chain[], level: AssistLevel): string {
+  const [first, second] = chains;
+  const side = second ? 'to one side' : first!.split('-')[0];
+  if (level === 'easy') return `On a slant it pulls ${side}`;
+  const isFront = chains.map((chain) => chain.includes('front'));
+  if (isFront.every(Boolean)) return `Backwards it pulls ${side}`;
+  return `${isFront.some(Boolean) ? 'It' : 'Forwards it'} pulls ${side}`;
+}
+
+/** For the result: how the robot was treated, and what a real team does now. */
 export function hitsLine({ hardHits, worn }: Pick<Damage, 'hardHits' | 'worn'>): string {
   if (hardHits === 0) return 'No hard hits. Ready for the next match.';
   const hits = `${hardHits} hard ${hardHits === 1 ? 'hit' : 'hits'}.`;
   const servos = worn.filter((part) => part === 'hand').length;
   // The same chain is tightened once, however often it came off.
-  const chains = new Set(worn.filter(isChain)).size;
-  const needs = [...some(servos, 'new servo'), ...some(chains, 'tighter chain')];
-  return `${hits} ${needs.length > 0 ? `The robot needs ${needs.join(' and ')}.` : 'Nothing broke.'}`;
+  const chains = [...new Set(worn.filter(isChain))];
+  const jobs = [
+    ...(chains.length === 1 ? [`tighten the ${named(chains[0]!)}`] : []),
+    ...(chains.length > 1 ? [`tighten ${chains.length} chains`] : []),
+    ...(servos === 1 ? ['change the servo of the hand'] : []),
+    ...(servos > 1 ? [`change ${servos} servos`] : []),
+  ];
+  if (jobs.length === 0) return `${hits} Nothing broke. Check the chains all the same.`;
+  return `${hits} Before the next match: ${jobs.join(' and ')}.`;
 }
 
-const some = (count: number, thing: string): string[] =>
-  count === 0 ? [] : [count === 1 ? `a ${thing}` : `${count} ${thing}s`];
+const named = (chain: Chain): string => chain.replaceAll('-', ' ');
+const capital = (words: string): string => words[0]!.toUpperCase() + words.slice(1);
