@@ -1,19 +1,27 @@
-/**
- * Somebody who trusts the display. It drives and aims like the exact driver, but over the container it
- * presses what the display says, in the very moment when it says it, and nothing else.
- */
+/** People who trust the display. The words of a drill have to be right for them, too. */
 import { collect } from '../../control/autopilot/carrying';
 import { bringHand, follow } from '../../control/autopilot/driving';
 import { Journal } from '../../control/autopilot/journal';
 import { KeyDriver } from '../../control/autopilot/key-driver';
+import { LEARNER } from '../../control/autopilot/options';
 import type { Keys } from '../../control/autopilot/player';
 import { wayToSpot } from '../../control/autopilot/route';
 import { firstPose, tripsOf } from '../../control/autopilot/trips';
+import type { Action, PlayerInput } from '../../control/types';
 import { getRobot } from '../../robots';
-import type { Vec2 } from '../../shared/math';
+import { headingOf, wrapAngle, type Vec2 } from '../../shared/math';
+import type { WorldState } from '../../sim/types';
+import { degrees } from '../../spec/units';
 import type { Instruction } from '../drill';
+import { rampRunPilot } from '../ramp-run/pilot';
+import { TASK } from '../ramp-run/words';
 import type { SessionOptions } from '../types';
+import type { DrillPilot } from './play-drill';
 
+/**
+ * In Precision it drives and aims like the exact driver, but over the container it presses what the
+ * display says, in the very moment when it says it, and nothing else.
+ */
 export class Obedient extends KeyDriver {
   /** What the display says now. */
   said: Instruction = { task: '' };
@@ -47,5 +55,43 @@ export class Obedient extends KeyDriver {
       else for (const key of keys) yield* this.player.press(key);
       done = task;
     }
+  }
+}
+
+const REACTION = 0.25;
+const STRAIGHT = degrees(4);
+const [OUT, HOME] = [Math.PI / 2, -Math.PI / 2];
+
+/**
+ * In the ramp run it never looks at the lines. It holds the key for what the display said a quarter of
+ * a second ago, and steers straight. A learner brings it to the start line.
+ */
+export class Led implements DrillPilot {
+  /** What the display says now. */
+  said = '';
+  readonly wantsRescue = false;
+  private readonly heard: { readonly at: number; readonly task: string }[] = [];
+  private readonly loader: DrillPilot;
+  private isUnderWay = false;
+
+  constructor(options: SessionOptions) {
+    this.loader = rampRunPilot(options, LEARNER);
+  }
+
+  next(state: WorldState): PlayerInput {
+    const { heard } = this;
+    heard.push({ at: state.time, task: this.said });
+    while (state.time - heard[0]!.at > REACTION) heard.shift();
+    this.isUnderWay ||= heard[0]!.task === TASK.out;
+    if (!this.isUnderWay) return this.loader.next(state);
+    return { held: new Set(this.keysFor(heard[0]!.task, state)), pressed: new Set() };
+  }
+
+  private keysFor(task: string, state: WorldState): Action[] {
+    if (task === TASK.turnRound) return ['left'];
+    const { rotation, yawRate } = state.robots[0]!;
+    const error = wrapAngle((task === TASK.out ? OUT : HOME) - headingOf(rotation) - 0.1 * yawRate);
+    if (Math.abs(error) < STRAIGHT) return ['forward'];
+    return ['forward', error > 0 ? 'left' : 'right'];
   }
 }
