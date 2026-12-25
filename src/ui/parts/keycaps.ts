@@ -1,6 +1,7 @@
 /** Keys drawn as keycaps: alone, as the two driving clusters, and as the help for one robot. */
 import type { AssistLevel } from '../../control/types';
 import type { RobotDefinition } from '../../robots/types';
+import type { Press } from '../logic/recipe-keys';
 import { el } from './dom';
 import { icon, type IconName } from './icons';
 import { ARROWS, briefLines, keyHelp, LETTERS, type KeyGroup } from './keys';
@@ -20,6 +21,17 @@ export function keycap(key: string): HTMLElement {
 
 export const keycaps = (keys: readonly string[]): HTMLElement =>
   el('span', { class: 'keys' }, ...keys.map(keycap));
+
+/** An arrow means one after the other, a plus means together. */
+export const keysInOrder = (presses: readonly Press[]): HTMLElement =>
+  el(
+    'span',
+    { class: 'keys in-order' },
+    ...presses.flatMap((keys, index) => [
+      index === 0 ? null : icon('right'),
+      ...keys.flatMap((key, at) => [at === 0 ? null : '+', keycap(key)]),
+    ]),
+  );
 
 /** Four keys in the shape they have on the keyboard. */
 const cluster = (keys: readonly string[]): HTMLElement =>
@@ -41,8 +53,12 @@ const section = (group: KeyGroup, ...before: HTMLElement[]): HTMLElement =>
   );
 
 /** Every key that works, for the home screen and the pause menu. */
-export function keyOverview(robot: RobotDefinition, level: AssistLevel): HTMLElement {
-  const { drive, grip, arm, match } = keyHelp(robot, level);
+export function keyOverview(
+  robot: RobotDefinition,
+  level: AssistLevel,
+  isDrill = false,
+): HTMLElement {
+  const { drive, grip, arm, match } = keyHelp(robot, level, isDrill);
   const clusters = el(
     'p',
     { class: 'drive-keys' },
@@ -59,13 +75,19 @@ export function keyOverview(robot: RobotDefinition, level: AssistLevel): HTMLEle
 }
 
 /** The few words that fit into the match display. */
-export function matchKeys(robot: RobotDefinition, level: AssistLevel): HTMLElement[] {
+export function matchKeys(
+  robot: RobotDefinition,
+  level: AssistLevel,
+  isDrill: boolean,
+): HTMLElement[] {
   const entry = (sign: SVGSVGElement | HTMLElement, text: string): HTMLElement =>
     el('div', {}, el('dt', {}, sign), el('dd', {}, text));
   return [
     // Whoever sees the ring for the first time finds here what it means.
     ...(level === 'hard' ? [] : [entry(icon('ring'), 'Hand comes down')]),
     entry(keycaps(LETTERS), 'Drive'),
-    ...briefLines(keyHelp(robot, level)).map(({ keys, brief }) => entry(keycaps(keys), brief!)),
+    ...briefLines(keyHelp(robot, level, isDrill)).map(({ keys, brief }) =>
+      entry(keycaps(keys), brief!),
+    ),
   ];
 }

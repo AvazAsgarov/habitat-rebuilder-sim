@@ -2,8 +2,9 @@
 import { clamp } from '../../shared/math';
 import { posePositions, type JointValues } from '../../robots/placing';
 import type { Joint, Pose, RobotDefinition } from '../../robots/types';
-import type { DriveOrder, JointState, RobotCommand } from '../types';
+import type { Breakable, DriveOrder, JointState, RobotCommand } from '../types';
 import { ArmJoint, type ArmJointState, type Reading } from './arm-joint';
+import { chainOf } from './chains';
 import { clawTarget, reachOf, type ClawState } from './gripper';
 import { batteryCurrent, motorOrder, type MotorOrder } from './motor';
 
@@ -13,6 +14,8 @@ export interface RobotHardware {
   wheelSpeed(index: number): number;
   driveJoint(id: string, order: MotorOrder): void;
   driveWheel(index: number, order: MotorOrder): void;
+  /** Whether the chains of a side make its wheels turn alike. */
+  linkWheels(side: 'left' | 'right', isLinked: boolean): void;
   /** Pulls a finger towards a position like a spring. */
   pullJoint(id: string, position: number): void;
 }
@@ -20,6 +23,8 @@ export interface RobotHardware {
 interface OwnState {
   /** The drive order of this step. */
   drive: DriveOrder;
+  /** What does not work in this step. */
+  broken: readonly Breakable[];
   /** Switched off at the end of the match: it stands still and holds what it holds. */
   off: boolean;
   /** Closed or open, as last commanded. */
@@ -38,12 +43,18 @@ export interface ControllerState extends OwnState {
 }
 
 const STILL: Reading = { position: 0, speed: 0 };
+/**
+ * With stripped gears nothing holds the fingers. We let them fall open with this share of their
+ * strength, so that everybody sees what happened; it is too little to push a piece away.
+ */
+const LIMP = 0.15;
 
 export class RobotController {
   /** Joint positions in the start pose. */
   readonly startJoints: JointValues;
   private readonly fingers: readonly Joint[];
   private readonly fingerReach: number;
+  private readonly widest: number;
   private readonly arms: ReadonlyMap<string, ArmJoint>;
   private readonly state: OwnState;
 
@@ -54,6 +65,7 @@ export class RobotController {
     const { start } = robot.poses;
     const { gripper, joints } = robot;
     this.fingers = joints.filter(({ id }) => gripper.joints.includes(id));
+    this.widest = Math.min(...this.fingers.map(({ max }) => max));
     this.startJoints = posePositions(robot, 'start');
     this.arms = new Map(
       joints
@@ -73,6 +85,7 @@ export class RobotController {
     );
     this.state = {
       drive: { forward: 0, turn: 0 },
+      broken: [],
       off: false,
       grip: false,
       open: start.open,
@@ -89,9 +102,10 @@ export class RobotController {
   }
 
   /** One step. Without a command the robot brakes and finishes the movement of its arm. */
-  step(wanted: RobotCommand | null, dt: number): void {
+  step(wanted: RobotCommand | null, dt: number, broken: readonly Breakable[] = []): void {
     const { state } = this;
     const command = state.off ? null : wanted;
+    state.broken = broken;
     state.current = 0;
     this.drive(command?.forward ?? 0, command?.turn ?? 0);
     if (command) state.grip = command.grip;
@@ -150,24 +164,41 @@ export class RobotController {
   }
 
   private get clawGoal(): number {
+    if (this.isLimp)
+      return this.robot.gripper.closedByBand ? this.robot.gripper.closed : this.widest;
     if (this.state.off) return this.state.claw.position;
     return this.state.grip ? this.robot.gripper.closed : this.state.open;
   }
 
-  /** Forward and turn mix to the power of the two sides; the wheels of a side share its motor. */
+  /**
+   * Forward and turn mix to the power of the two sides. The wheels of a side share its motor; one
+   * that lost its chain rolls along, does not even brake, and leaves the whole motor to the other.
+   */
   private drive(forward: number, turn: number): void {
-    this.state.drive = { forward: clamp(forward, -1, 1), turn: clamp(turn, -1, 1) };
     const left = clamp(forward, -1, 1) - clamp(turn, -1, 1);
     const right = clamp(forward, -1, 1) + clamp(turn, -1, 1);
     const most = Math.max(1, Math.abs(left), Math.abs(right));
     const { driveMotor, wheels } = this.robot;
+    const pulling = wheels.filter((wheel) => !this.isBroken(chainOf(wheel)));
+    const on = {
+      left: pulling.filter(({ side }) => side === 'left').length,
+      right: pulling.filter(({ side }) => side === 'right').length,
+    };
+    this.state.drive =
+      on.left && on.right
+        ? { forward: clamp(forward, -1, 1), turn: clamp(turn, -1, 1) }
+        : orderOf(on.left && left / most, on.right && right / most);
+    for (const side of ['left', 'right'] as const) {
+      const all = wheels.filter((wheel) => wheel.side === side).length;
+      this.hardware.linkWheels(side, on[side] === all);
+    }
     wheels.forEach((wheel, i) => {
-      const share = wheels.filter(({ side }) => side === wheel.side).length;
       const power = (wheel.side === 'left' ? left : right) / most;
       const speed = this.hardware.wheelSpeed(i);
+      if (!pulling.includes(wheel)) return this.hardware.driveWheel(i, { speed, limit: 0 });
       const { speed: target, limit } = motorOrder(driveMotor, power, speed);
-      this.hardware.driveWheel(i, { speed: target, limit: limit / share });
-      this.state.current += batteryCurrent(driveMotor, power, speed) / share;
+      this.hardware.driveWheel(i, { speed: target, limit: limit / on[wheel.side] });
+      this.state.current += batteryCurrent(driveMotor, power, speed) / on[wheel.side];
     });
   }
 
@@ -179,11 +210,19 @@ export class RobotController {
       this.state.claw,
       this.clawGoal,
       first,
-      this.fingerReach,
+      this.isLimp && !this.robot.gripper.closedByBand ? LIMP * this.fingerReach : this.fingerReach,
       positions,
       dt,
     );
     for (const finger of this.fingers) this.hardware.pullJoint(finger.id, target);
+  }
+
+  private get isLimp(): boolean {
+    return this.isBroken('hand');
+  }
+
+  private isBroken(part: Breakable): boolean {
+    return this.state.broken.includes(part);
   }
 
   /** Rollers pull only while the claw is closed around what they pull in. */
@@ -199,3 +238,9 @@ export class RobotController {
     return { position: follows.ratio * position, speed: follows.ratio * speed };
   }
 }
+
+/** What the motors of both sides do together, as forward and turn. */
+const orderOf = (left: number, right: number): DriveOrder => ({
+  forward: (left + right) / 2,
+  turn: (right - left) / 2,
+});

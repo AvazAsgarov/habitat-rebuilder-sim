@@ -3,11 +3,15 @@ import { otherTeam, type Team } from '../spec/field';
 import type { Pace } from '../control/types';
 import type { MatchResult, Scores, SessionOptions } from './types';
 
+type Extras = { readonly [Key in 'damage' | 'drill']?: MatchResult[Key] | null };
+
 /** What is left of a match when it is over. */
 export function makeResult(
   options: SessionOptions & { readonly pace: Pace },
   seconds: number,
   { scores, log }: { readonly scores: Scores; readonly log: readonly RuleEvent[] },
+  /** What only some matches have. */
+  { damage, drill }: Extras = {},
 ): MatchResult {
   const { modeId, robotId, level, pace, team, seed, treeValue, opponent } = options;
   const of = (side: Team): { readonly score: TeamScore; readonly log: readonly RuleEvent[] } => {
@@ -28,5 +32,7 @@ export function makeResult(
     seconds,
     ...of(team),
     ...(opponent && { opponent: { ...opponent, team: other, ...of(other) } }),
+    ...(damage && { damage }),
+    ...(drill && { drill }),
   };
 }

@@ -14,28 +14,32 @@ import {
   type MeshStandardMaterial,
   type WebGLRenderTarget,
 } from 'three';
+import type { Mark } from '../modes/drill';
 import type { Moment, SessionStatus } from '../modes/types';
 import { getRobot } from '../robots/index';
 import type { RobotDefinition } from '../robots/types';
 import { headingOf, rotate, type Quat, type Vec3 } from '../shared/math';
-import type { SceneFrame, WorldSetup } from '../sim/types';
+import type { Track } from '../replay/track';
+import type { Breakable, SceneFrame, WorldSetup } from '../sim/types';
 import type { Team } from '../spec/field';
 import { pieceHeight, pieceRadius, type PieceKind } from '../spec/pieces';
 import { AimGuide } from './aim';
 import { Cameraman } from './cameraman';
 import { idlePose, MENU, NARROW_MENU, USUAL_EDGES, type CameraPose, type Subject } from './cameras';
 import { ContactShadows } from './decals';
-import { Effects, type Standing } from './effects/index';
+import { Effects, type Measured, type Standing } from './effects/index';
 import { FrameBlender } from './frames';
+import { Ghost } from './ghost';
 import { IdleScene } from './idle';
 import { aimOf, reachOf, type Reach } from './landing';
+import { Marks } from './marks';
 import { MenuHand } from './menu-hand';
 import { Outline } from './outline';
 import { Pieces } from './pieces';
 import { LEVELS, pixelRatio, QualityGovernor, type Level } from './quality';
 import { placeGear, transformAt } from './robots/gearing';
 import { RobotShelf } from './robots/shelf';
-import type { Gearing } from './robots/types';
+import type { Fitting, Gearing } from './robots/types';
 import { Baker } from './shade/baker';
 import { BEADS, CLOTH, FLOOR_SHADE, GRAIN, MAT, PARQUET, TREAD } from './shade/recipes';
 import { surfaceMaterial } from './shade/surface';
@@ -65,6 +69,15 @@ interface RobotModel {
   /** Parts and wheels, in the order of SceneFrame. */
   readonly bodies: readonly Mesh[];
   readonly gears: readonly Gear[];
+  readonly fittings: readonly Mounted[];
+  broken: readonly Breakable[];
+}
+
+interface Mounted {
+  readonly mesh: Mesh;
+  readonly fitting: Fitting;
+  /** The place of its part among the bodies. */
+  readonly on: number;
 }
 
 interface Gear {
@@ -75,9 +88,9 @@ interface Gear {
   readonly by: number;
 }
 
-const meshesOf = ({ bodies, gears }: RobotModel): Mesh[] => [
+const meshesOf = ({ bodies, gears, fittings }: RobotModel): Mesh[] => [
   ...bodies,
-  ...gears.map(({ mesh }) => mesh),
+  ...[...gears, ...fittings].map(({ mesh }) => mesh),
 ];
 
 /** Everything that belongs to one match. */
@@ -99,11 +112,13 @@ export class View implements GameView {
   private readonly contacts = new ContactShadows(56);
   private readonly aim = new AimGuide();
   private readonly effects = new Effects(() => CALM?.matches ?? false);
+  private readonly ghost = new Ghost();
+  private readonly marks: Marks;
   private readonly beads;
   private readonly robotMaterial: MeshStandardMaterial;
   private readonly still: Mesh[];
   private readonly governor: QualityGovernor;
-  private readonly blender = new FrameBlender();
+  private readonly blender = new FrameBlender<readonly Mark[]>();
   private readonly shelf = new RobotShelf();
   private environment: WebGLRenderTarget;
   private match: Match | null = null;
@@ -175,7 +190,9 @@ export class View implements GameView {
       { perVertex: true },
     );
     scene.add(...this.still, this.sun.light, this.sun.target);
+    this.marks = new Marks(floorShade);
     scene.add(this.contacts.mesh, this.aim.group, this.effects.group);
+    scene.add(this.marks.group, this.ghost.group);
     for (const mesh of this.still) {
       mesh.updateMatrixWorld();
       mesh.matrixAutoUpdate = false;
@@ -203,8 +220,17 @@ export class View implements GameView {
     this.build(scene.setup, scene.setup.robots[0]!.team);
   }
 
-  push(scene: SceneFrame, { elapsed }: SessionStatus, atMs: number): void {
-    if (this.match && !this.idle) this.blender.push(scene, atMs, elapsed * 1000);
+  push(scene: SceneFrame, { elapsed, damage, drill }: SessionStatus, atMs: number): void {
+    if (!this.match || this.idle) return;
+    for (const model of this.match.robots) model.broken = damage?.[model.team]?.broken ?? [];
+    // The ghost goes the same way to the screen as the robots, so that both show the same moment.
+    const ghost = this.ghost.poseAt(drill?.value ?? null);
+    const robots = ghost ? [...scene.robots, ghost] : scene.robots;
+    this.blender.push({ ...scene, robots }, atMs, elapsed * 1000, drill?.marks);
+  }
+
+  setGhost(track: Track | null): void {
+    if (this.match && !this.idle) this.ghost.begin(track, this.match.team, this.shelf);
   }
 
   celebrate(moments: readonly Moment[]): void {
@@ -219,6 +245,7 @@ export class View implements GameView {
     if (!this.match || this.idle) return;
     this.isOver = true;
     this.aim.group.visible = false;
+    this.ghost.leave();
     this.cameraman.goRound(tree, covered);
   }
 
@@ -281,11 +308,18 @@ export class View implements GameView {
     if (match && ready && moved) this.placeMatch(match);
     if (match) {
       match.pieces.meshes.forEach((mesh) => (mesh.visible = ready));
-      for (const mesh of match.robots.flatMap(meshesOf)) mesh.visible = ready;
+      for (const model of match.robots) {
+        for (const mesh of meshesOf(model)) mesh.visible = ready;
+        for (const { mesh, fitting } of model.fittings) {
+          mesh.visible &&= fitting.isBroken === model.broken.includes(fitting.breaks);
+        }
+      }
     }
     this.moveCamera(idleSeconds, dt);
+    this.drawDrill(dt);
     // Not `dt`: after a hidden tab the effects have to know how long nobody was looking.
-    this.effects.update(passed / 1000, this.camera, this.width, this.height, this.standings());
+    const { camera, width, height } = this;
+    this.effects.update(passed / 1000, camera, width, height, this.standings(), this.measured());
     this.renderer.render(this.scene, this.camera);
     if (idle && match) this.shelf.work(SPARE, match.team);
   }
@@ -313,6 +347,8 @@ export class View implements GameView {
     this.contacts.dispose();
     this.aim.dispose();
     this.effects.dispose();
+    this.marks.dispose();
+    this.ghost.dispose();
     this.baker.dispose();
     this.environment.dispose();
     this.sun.light.dispose();
@@ -342,7 +378,12 @@ export class View implements GameView {
         on: partAt(gearing.on),
         by: partAt(gearing.by),
       }));
-      return { team, robot, reach: reachOf(robot), bodies, gears };
+      const fittings = Object.entries(look.fitting).map(([id, fitting]) => ({
+        mesh: meshOf(look.fittings[id], id),
+        fitting,
+        on: partAt(fitting.on),
+      }));
+      return { team, robot, reach: reachOf(robot), bodies, gears, fittings, broken: [] };
     });
     const kinds = setup.pieces.map((piece) => piece.kind);
     const pieces = this.unload(kinds) ?? new Pieces(kinds, this.beads, this.options.pieceLook);
@@ -351,6 +392,8 @@ export class View implements GameView {
     this.match = { pieces, robots, team: player, player: Math.max(0, index) };
     this.isOver = false;
     this.blender.reset();
+    this.marks.clear();
+    this.ghost.begin(null, player, this.shelf);
     this.effects.reset(player);
     this.cameraman.begin();
     this.governor.settle();
@@ -374,7 +417,7 @@ export class View implements GameView {
   private placeMatch({ pieces, robots, player }: Match): void {
     const poses = this.blender.pieces;
     pieces.place(poses);
-    robots.forEach(({ bodies, gears }, r) => {
+    robots.forEach(({ bodies, gears, fittings }, r) => {
       const values = this.blender.robot(r);
       const put = (mesh: Mesh): void => {
         mesh.matrix.compose(place, turn, ONE);
@@ -389,6 +432,11 @@ export class View implements GameView {
         const at = placeGear(gearing, transformAt(values, on), transformAt(values, by));
         place.fromArray(at.position);
         turn.fromArray(at.rotation);
+        put(mesh);
+      }
+      for (const { mesh, on } of fittings) {
+        place.fromArray(values, on * 7);
+        turn.fromArray(values, on * 7 + 3);
         put(mesh);
       }
     });
@@ -473,6 +521,34 @@ export class View implements GameView {
     if (!model) return;
     const base = robotFrame(model.robot, this.blender.robot(this.match!.player));
     this.aim.place(aimOf(model.reach, base, this.toolPoint(model), kinds, poses));
+  }
+
+  /** The marks on the field and the ghost. */
+  private drawDrill(seconds: number): void {
+    const { blender, match } = this;
+    this.camera.updateMatrixWorld();
+    this.marks.update(blender.note ?? NO_MARKS, this.camera, seconds);
+    const own = match?.robots[match.player];
+    const pose = blender.robot(match?.robots.length ?? 0);
+    if (!match || !own || pose.length === 0) return;
+    const { position } = robotFrame(own.robot, blender.robot(match.player));
+    this.ghost.update(pose, position, this.toolPoint(own), seconds);
+  }
+
+  /** The rules on the field, and what their numbers must not cover: pieces close by and the hand. */
+  private measured(): Measured {
+    const { match, blender } = this;
+    const { rooms } = this.marks;
+    const own = match?.robots[match.player];
+    const place = rooms[0]?.to;
+    if (!match || !own || !place) return { rooms: [], keepClear: [] };
+    const { pieces: poses } = blender;
+    const near = match.pieces.kinds.flatMap((kind, i) => {
+      const at: Vec3 = [poses[i * 7]!, poses[i * 7 + 1]!, poses[i * 7 + 2]!];
+      if (Math.hypot(at[0] - place[0], at[2] - place[2]) > NEAR) return [];
+      return [cornersAround(at, pieceRadius(kind), pieceHeight(kind) / 2)];
+    });
+    return { rooms, keepClear: [...near, cornersAround(this.toolPoint(own), HAND, HAND)] };
   }
 
   private toolPoint({ robot }: RobotModel): Vec3 {
@@ -581,6 +657,7 @@ export class View implements GameView {
     this.renderer.setSize(this.width, this.height, false);
     this.camera.aspect = this.width / this.height;
     this.aim.resize(this.width * ratio, this.height * ratio);
+    this.marks.resize(this.width * ratio, this.height * ratio);
   }
 
   private useEnvironment(): void {
@@ -601,6 +678,11 @@ export class View implements GameView {
 const CALM = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 const UP_AXIS: Vec3 = [0, 1, 0];
 const ONE = new Vector3(1, 1, 1);
+const NO_MARKS: readonly Mark[] = [];
+/** Half the size of the fingers around the point where they hold a piece. */
+const HAND = 0.05;
+/** Pieces farther from a rule than this are in another container or on the mat. */
+const NEAR = 0.35;
 const place = new Vector3();
 const turn = new Quaternion();
 const front = new Vector3();
@@ -630,3 +712,11 @@ function robotFrame(
   const [x, y, z] = rotate(rotation, robot.parts[0]!.at);
   return { position: [values[0]! - x, values[1]! - y, values[2]! - z], rotation };
 }
+
+/** Corners of an upright box around a middle, for things that nothing on the screen may cover. */
+const cornersAround = ([x, y, z]: Vec3, halfWidth: number, halfHeight: number): Vec3[] =>
+  [-1, 1].flatMap((a) =>
+    [-1, 1].flatMap((b) =>
+      [-1, 1].map((c): Vec3 => [x + a * halfWidth, y + b * halfHeight, z + c * halfWidth]),
+    ),
+  );

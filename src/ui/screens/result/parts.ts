@@ -4,6 +4,7 @@ import type { RobotMeasurement } from '../../../robots/measured';
 import type { RuleEvent, TeamScore } from '../../../rules/types';
 import { adviceFor, type Advice } from '../../logic/advice';
 import { makeBill, type Bill } from '../../logic/bill';
+import { hitsLine } from '../../logic/damage';
 import { el } from '../../parts/dom';
 import { icon } from '../../parts/icons';
 import type { UiData } from '../../types';
@@ -22,6 +23,10 @@ const NOT_SAVED = 'Not saved: your browser does not let this page keep results.'
 export const savedNote = (saved: boolean): HTMLElement | null =>
   saved ? null : el('p', { class: 'not-saved' }, icon('minus'), NOT_SAVED);
 
+/** Only in a match with breakdowns: how the robot was treated. */
+export const hitsNote = ({ damage }: MatchResult): HTMLElement | null =>
+  damage ? el('p', { class: 'hits' }, hitsLine(damage)) : null;
+
 export const modeTitle = ({ modes }: UiData, { modeId }: MatchResult): string =>
   modes.find(({ id }) => id === modeId)?.title ?? modeId;
 
@@ -38,15 +43,13 @@ function measuredFor(data: UiData, result: MatchResult): RobotMeasurement | null
   return data.measured.find(({ robotId }) => robotId === result.robotId) ?? null;
 }
 
-export const nextStep = (data: UiData, result: MatchResult, bill: Bill): HTMLElement =>
-  adviceSection(
-    adviceFor({
-      bill,
-      trees: result.score.trees,
-      treeValue: result.treeValue,
-      measured: measuredFor(data, result),
-    }),
-  );
+export const nextStep = (data: UiData, result: MatchResult, bill: Bill): Advice =>
+  adviceFor({
+    bill,
+    trees: result.score.trees,
+    treeValue: result.treeValue,
+    measured: measuredFor(data, result),
+  });
 
-export const adviceSection = ({ title, text }: Advice): HTMLElement =>
-  el('section', { class: 'next-step' }, el('h2', {}, title), el('p', {}, text));
+export const adviceSection = ({ title, text }: Advice, look = 'next-step'): HTMLElement =>
+  el('section', { class: look }, el('h2', {}, title), el('p', {}, text));

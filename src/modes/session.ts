@@ -1,16 +1,19 @@
 import type { Pace, PlayerInput } from '../control/types';
 import { PACES } from '../progress';
-import { Recorder } from '../replay';
+import { packTrack, Recorder, type Track } from '../replay';
 import { length } from '../shared/math';
-import type { RobotCommand, World, WorldSetup, WorldState } from '../sim/types';
+import type { RobotCommand, RobotState, World, WorldSetup, WorldState } from '../sim/types';
 import type { Team } from '../spec/field';
 import { Player, takeSeats, type BotFactory } from './drivers';
 import type { Bot } from '../control/bot/types';
+import { starsFor, type DrillJudge, type DrillOutcome } from './drill';
 import { getMode } from './list';
 import { RestWatcher } from './rest';
 import { makeResult } from './result';
 import { Scoreboard } from './scoreboard';
+import { SteadyInstruction } from './steady';
 import type {
+  DrillResult,
   MatchResult,
   ModeDefinition,
   SessionOptions,
@@ -40,6 +43,9 @@ export class Session {
   private played = 0;
   private state: WorldState;
   private result: MatchResult | null = null;
+  private readonly judge: DrillJudge | null;
+  private readonly instruction = new SteadyInstruction();
+  private outcome: DrillOutcome | null = null;
   private fastest: Pace;
 
   /** Fails when the mode or a robot does not exist or the physics cannot start. */
@@ -52,7 +58,8 @@ export class Session {
     const chosen = mode.opponent ? options : { ...options, opponent: undefined };
     const player = new Player(chosen.team, chosen);
     const seats = takeSeats(chosen, player, makeBot);
-    const world = await makeWorld(mode.createSetup(chosen));
+    const setup = mode.createSetup(chosen);
+    const world = await makeWorld(chosen.breakdowns ? { ...setup, breakdowns: true } : setup);
     return new Session(chosen, mode, player, seats, world);
   }
 
@@ -70,6 +77,7 @@ export class Session {
     this.state = world.observe();
     this.board = new Scoreboard(this.state, options.treeValue);
     this.rest = new RestWatcher(this.state, world.rate);
+    this.judge = mode.drill?.createJudge(options) ?? null;
     this.recording.record(this.state, []);
   }
 
@@ -105,9 +113,17 @@ export class Session {
   }
 
   update(): SessionUpdate {
-    const { result } = this;
+    const { result, judge, board } = this;
     this.result = null;
-    return { status: this.status(), scene: this.world.frame(), ...this.board.takeNews(), result };
+    const { events, moments } = board.takeNews();
+    return {
+      status: this.status(),
+      scene: this.world.frame(),
+      events,
+      // Points decide nothing in a drill, so nobody leads by them.
+      moments: judge ? moments.filter(({ kind }) => kind !== 'lead') : moments,
+      result,
+    };
   }
 
   dispose(): void {
@@ -123,7 +139,10 @@ export class Session {
   private play(): void {
     this.advance(this.askDrivers());
     this.played += 1;
-    this.recording.record(this.state, this.board.watch(this.state));
+    const events = this.board.watch(this.state);
+    this.recording.record(this.state, events);
+    this.judge?.update(this.state, events);
+    if (this.judge?.outcome) return this.enter('settling');
 
     const { seconds } = this.mode;
     if (seconds === null) return;
@@ -143,7 +162,32 @@ export class Session {
     this.board.settle(this.state, this.elapsed, over);
     if (!over) return;
     this.enter('finished');
-    this.result = makeResult({ ...this.options, pace: this.fastest }, this.elapsed, this.board);
+    const options = { ...this.options, pace: this.fastest };
+    const { damage } = this.own;
+    this.result = makeResult(options, this.elapsed, this.board, {
+      damage: damage && { hardHits: damage.hardHits, worn: damage.worn },
+      drill: this.drillResult(),
+    });
+  }
+
+  private drillResult(): DrillResult | undefined {
+    const { outcome } = this;
+    const { drill } = this.mode;
+    if (!drill || !outcome) return undefined;
+    const { value } = outcome;
+    return {
+      ...outcome,
+      stars: starsFor(drill, { robotId: this.options.robotId, pace: this.fastest }, value),
+      ...(drill.ghost && value !== null && { track: this.trackOf(value) }),
+    };
+  }
+
+  /** The way of the player's robot in the last seconds of play: a run ends the drill. */
+  private trackOf(seconds: number): Track {
+    const start = this.elapsed - seconds;
+    const robot = this.world.setup.robots.findIndex(({ team }) => team === this.options.team);
+    const poseAt = (time: number) => this.recording.frameAt(start + time)!.robots[robot]!;
+    return packTrack(this.options.robotId, { seconds, poseAt });
   }
 
   private askDrivers(): Partial<Record<Team, RobotCommand>> {
@@ -165,7 +209,10 @@ export class Session {
   private enter(phase: SessionPhase): void {
     this.phase = phase;
     this.steps = 0;
-    if (phase === 'settling') this.world.switchOff();
+    if (phase !== 'settling') return;
+    this.world.switchOff();
+    // Decided at the end of play: what still rolls or falls afterwards is no skill.
+    if (this.judge) this.outcome = this.judge.outcome ?? this.judge.finish(this.state);
   }
 
   private announceLastSeconds(): void {
@@ -178,6 +225,11 @@ export class Session {
     return Math.round(seconds * this.world.rate);
   }
 
+  /** The player's robot. */
+  private get own(): RobotState {
+    return this.state.robots.find(({ team }) => team === this.options.team)!;
+  }
+
   private get elapsed(): number {
     return this.played / this.world.rate;
   }
@@ -185,10 +237,11 @@ export class Session {
   private status(): SessionStatus {
     const { seconds } = this.mode;
     const { phase, board, state } = this;
-    const robot = state.robots.find((candidate) => candidate.team === this.options.team)!;
-    const { team, velocity, current, toolPoint, gripClosed, rescueIn } = robot;
+    const { team, velocity, current, toolPoint, gripClosed, rescueIn } = this.own;
+    const held = board.held(state, team);
     return {
       phase,
+      pace: this.fastest,
       countdown: phase === 'countdown' ? COUNTDOWN_SECONDS - this.steps / this.world.rate : 0,
       elapsed: this.elapsed,
       remaining: seconds === null ? null : seconds - this.elapsed,
@@ -199,12 +252,20 @@ export class Session {
         current,
         toolPoint,
         gripClosed,
-        carrying: board.held(state, team),
+        carrying: held.length,
+        cones: held.filter(({ kind }) => kind === 'cone').length,
         rescueIn,
         isStuckOnBumper: this.player.isStuckOnBumper,
         wayOffCone: this.player.wayOffCone,
+        wayFree: this.player.wayFree,
         loose: board.loose(state, team),
       },
+      ...(this.own.damage && {
+        damage: Object.fromEntries(state.robots.map(({ team, damage }) => [team, damage])),
+      }),
+      ...(this.judge && {
+        drill: this.instruction.hold(this.judge.status, this.elapsed, this.outcome !== null),
+      }),
     };
   }
 }

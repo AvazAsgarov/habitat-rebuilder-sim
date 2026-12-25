@@ -1,10 +1,12 @@
 import { Matrix4, Texture, Vector3, WebGLRenderTarget, type Mesh } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DrillStatus, Mark } from '../modes/drill';
 import type { Moment, SessionStatus } from '../modes/types';
+import { packTrack } from '../replay/track';
 import { getRobot, ROBOTS } from '../robots/index';
 import { posePositions } from '../robots/placing';
 import { createRandom } from '../shared/random';
-import type { SceneFrame, WorldSetup } from '../sim/types';
+import type { Breakable, SceneFrame, WorldSetup } from '../sim/types';
 import { START_POSES } from '../spec/field';
 import { moment, type Recorder } from './effects/testing';
 import { piecesFrame, placeRobot } from './stage';
@@ -52,6 +54,14 @@ vi.mock('./effects/labels', async () => {
     },
   };
 });
+
+vi.mock('./marks/stencil', () => ({
+  Stencil: class {
+    texture = new Texture();
+    width = (): number => 3;
+    cut = (): number[] => [0, 0, 1, 1];
+  },
+}));
 
 const robots = [ROBOTS[0]!.id, ROBOTS[0]!.id] as const;
 const setup: WorldSetup = {
@@ -136,6 +146,29 @@ describe('the view', () => {
     expect(run(1)).toEqual([]);
   });
 
+  it('shows on each robot what is broken, until it is repaired', () => {
+    const shown = (): string[][] =>
+      view['match']!.robots.map(({ fittings }) =>
+        fittings
+          .filter(({ mesh, fitting }) => mesh.visible && fitting.isBroken)
+          .map(({ fitting }) => fitting.breaks),
+      );
+    const whole = (): number =>
+      view['match']!.robots[0]!.fittings.filter(({ mesh }) => mesh.visible).length;
+    const push = (broken: readonly Breakable[]): void => {
+      const damage = { red: { hardHits: 1, hitAgo: 0, broken, worn: broken } };
+      view.push(scene, { elapsed: 0, damage } as unknown as SessionStatus, now);
+      run(0.1);
+    };
+    expect(shown()).toEqual([[], []]);
+    push(['left-front-chain', 'hand']);
+    expect(shown()).toEqual([[], ['left-front-chain', 'hand']]);
+    // Each fitting is there once, whole or broken.
+    expect(whole()).toBe(5);
+    push([]);
+    expect(shown()).toEqual([[], []]);
+  });
+
   it('drops old news when nobody was looking for a while', () => {
     view.celebrate(news);
     now += 60_000;
@@ -149,6 +182,52 @@ describe('the view', () => {
     start();
     run(0.2);
     expect(asked.painter!.marks).toHaveLength(1);
+  });
+
+  it('shows the ghost at the same moment of the race as the robot', () => {
+    const robot = getRobot(robots[0]);
+    const lane = scene.robots[0]!;
+    /** Drives along x and stops for a moment now and then. */
+    const poseAt = (t: number): Float32Array =>
+      lane.map((value, i) => (i % 7 === 0 ? value + 0.4 * t + 0.05 * Math.sin(5 * t) : value));
+    view.load({ ...setup, robots: [setup.robots[0]!] }, 'blue');
+    view.setGhost(packTrack(robot.id, { seconds: 9, poseAt }));
+    const { bodies } = view['match']!.robots[0]!;
+    const parts = view['ghost']['robot'].children;
+    const place = new Vector3();
+    let apart = 0;
+    let pictures = 0;
+    for (let i = 0; i < 200; i++) {
+      now += 1000 / 60;
+      // The physics answers a little later or earlier each time.
+      const value = i / 60 + 0.004 * (i % 3);
+      const status = { elapsed: value, drill: { value, marks: [] as readonly Mark[] } };
+      view.push({ pieces: scene.pieces, robots: [poseAt(value)] }, status as SessionStatus, now);
+      view.render(now + (i % 5));
+      if (!view['ghost']['robot'].visible) continue;
+      pictures++;
+      const ways = bodies.map(({ matrix }, k) =>
+        place.setFromMatrixPosition(matrix).distanceTo(parts[2 * k]!.position),
+      );
+      apart = Math.max(apart, ...ways);
+    }
+    expect(pictures).toBeGreaterThan(190);
+    expect(parts[0]!.position.x - lane[0]!).toBeGreaterThan(1);
+    // The track itself rounds and blends by less than this.
+    expect(apart).toBeLessThan(0.002);
+  });
+
+  it('takes the marks and the ghost of a drill away with the next match', () => {
+    const goal: Mark = { kind: 'goal', area: { minX: -1, maxX: -0.9, minZ: -1, maxZ: -0.9 } };
+    const drill = { value: 1, marks: [goal] } as unknown as DrillStatus;
+    const shown = (): number => view['marks']['goals'].geometry.drawRange.count;
+    view.push(scene, { elapsed: 0.1, drill } as SessionStatus, now);
+    run(0.5);
+    expect(shown()).toBeGreaterThan(0);
+    start();
+    run(0.1);
+    expect(shown()).toBe(0);
+    expect(view['ghost'].poseAt(1)).toBeNull();
   });
 
   it.each([

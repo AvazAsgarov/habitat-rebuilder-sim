@@ -14,7 +14,7 @@ An unofficial 3D practice simulator for the GENIUS Olympiad 2027 robotics game, 
 | `npm run dev` | Starts the simulator at a local address |
 | `npm test` | Rules and physics tests, without a browser. Also checks every link between our documents |
 | `npm run test:e2e` | Plays a match in a real browser. Needs Google Chrome installed |
-| `npm run measure` | Lets an automatic driver play with every robot and writes the results into `src/robots/measured.json` and the documents |
+| `npm run measure` | Lets an automatic driver play matches and drills with every robot and writes the results into `src/robots/measured.json`, `src/modes/measured-drills.json` and the documents. `npm run measure -- --only drills` plays only the drills |
 | `npm run measure:bot` | Lets the bot play on every level with every robot and writes the results into `src/control/bot/measured.json` and the documents. Many matches: push a branch `measure/<anything>` and [GitHub plays them](.github/workflows/measure.yml) in about 5 minutes |
 | `npm run films` | Films the trailer, the tutorial and the loops of the README anew. See [films](docs/design/films.md) |
 | `npm run build` | Type check and production build |
@@ -46,6 +46,8 @@ Everything up to `src/modes` runs without a browser, so matches can be tested in
 ## Adding things
 
 - **A mode:** one folder in `src/modes`, one line in `src/modes/list.ts`.
+- **A drill:** a mode with a judge, see `src/modes/drill.ts`. It also needs an automatic driver in `src/modes/testing/pilots.ts`, and `npm run measure -- --only drills` for its stars. A branch named `measure-drills/anything` lets GitHub measure them.
+- **A step of the learning path:** one entry in `SKILLS`, in `src/progress/path.ts`.
 - **A robot:** see below.
 - **A driver** (bot, gamepad, code): anything that returns a `RobotCommand`.
 - **A rule change:** the number in `src/spec`, the text in `docs/competition`, the test in `src/rules`.

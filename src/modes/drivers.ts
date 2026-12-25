@@ -1,5 +1,5 @@
 /** Who drives which robot. A player and a bot give the same kind of order, one for each step. */
-import { ArmDriver, BumperWatch, ConeWatch, type WayOff } from '../control';
+import { ArmDriver, BumperWatch, ConeWatch, HoldWatch, type WayOff } from '../control';
 import { createBot } from '../control/bot';
 import type { Bot, BotOptions, BotOrder } from '../control/bot/types';
 import type { Action, Pace, PlayerInput } from '../control/types';
@@ -16,9 +16,12 @@ export class Player implements Bot {
   isStuckOnBumper = false;
   /** The robot hangs on a fallen cone, and this is the way off. */
   wayOffCone: WayOff | null = null;
+  /** Something else holds the robot, and this is the way that it came. */
+  wayFree: WayOff | null = null;
   private readonly driver: ArmDriver;
   private readonly bumperWatch = new BumperWatch();
   private readonly coneWatch = new ConeWatch();
+  private readonly holdWatch = new HoldWatch();
   private held: ReadonlySet<Action> = new Set();
   private pressed = new Set<Action>();
   private wantsRescue = false;
@@ -46,12 +49,14 @@ export class Player implements Bot {
   update(state: WorldState, dt: number): BotOrder {
     const robot = state.robots.find(({ team }) => team === this.team)!;
     const { held, pressed, wantsRescue } = this;
-    this.isStuckOnBumper = this.bumperWatch.update(
-      robot,
-      held.has('forward') !== held.has('back'),
-      dt,
-    );
+    const key = held.has('forward') ? 'forward' : 'back';
+    const driven = held.has('forward') === held.has('back') ? null : key;
+    this.isStuckOnBumper = this.bumperWatch.update(robot, driven !== null, dt);
     this.wayOffCone = this.coneWatch.update(state, robot, dt);
+    // The other two know the reason, so they say it better.
+    if (this.isStuckOnBumper || this.wayOffCone) this.holdWatch.forget();
+    else this.holdWatch.update(state, robot, driven, dt);
+    this.wayFree = this.holdWatch.way;
     return { command: this.driver.update({ held, pressed }, robot, dt), rescue: wantsRescue };
   }
 

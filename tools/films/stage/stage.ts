@@ -5,19 +5,24 @@
  */
 import { clock, layout } from './clock';
 import type { Group, Mesh, PerspectiveCamera } from 'three';
+import type { Mark } from '../../../src/modes/drill';
 import type { MatchResult, SessionUpdate } from '../../../src/modes/types';
+import type { BestRun } from '../../../src/progress/best-runs';
 import type { Settings } from '../../../src/progress/types';
 import type { CameraPose } from '../../../src/render/cameras';
+import type { Ghost } from '../../../src/render/ghost';
 import type { Covered, ViewOptions } from '../../../src/render/types';
 import { View } from '../../../src/render/view';
 import { ROBOTS } from '../../../src/robots';
 import { MEASURED } from '../../../src/robots/measured';
 import { MODES } from '../../../src/modes';
+import { EDITION } from '../../../src/replay';
 import { add, dot, length, scale, sub, type Vec3 } from '../../../src/shared/math';
 import type { SceneFrame } from '../../../src/sim/types';
 import { createGameUi } from '../../../src/ui';
 import type { UiActions } from '../../../src/ui/types';
 import { LastTree } from '../../../src/app/last-tree';
+import { Race } from '../../../src/app/race';
 import { version } from '../../../package.json';
 import { CUT_OFF, watcher } from '../inside';
 import type { Shot } from './camera';
@@ -35,6 +40,8 @@ class Moments {
   private from: readonly Float32Array[] = [];
   private to: readonly Float32Array[] = [];
   private shown: Float32Array[] = [];
+  /** The marks of a drill on the field. */
+  note: readonly Mark[] = [];
 
   push(): void {}
   reset(): void {}
@@ -51,7 +58,8 @@ class Moments {
     return this.shown[0]!;
   }
   robot(index: number): Float32Array {
-    return this.shown[index + 1]!;
+    // Most of the time nobody drives along as a ghost.
+    return this.shown[index + 1] ?? new Float32Array();
   }
 
   next({ pieces, robots }: SceneFrame): void {
@@ -82,6 +90,7 @@ class Moments {
 /** The parts of the view that a film takes into its own hands. */
 interface Inside {
   blender: Moments;
+  readonly ghost: Ghost;
   cameraman: { update(): CameraPose; readonly isFree: boolean };
   hand: { update(): CameraPose; readonly isNear: boolean };
   runShow: () => number;
@@ -105,6 +114,7 @@ const settings: Settings = {
     level: 'easy',
     pace: 'full',
     treeValue: 140,
+    breakdowns: false,
     quality: 'high',
     pieceLook: 'colour',
     camera: 'driver',
@@ -147,6 +157,8 @@ let takeName = '';
 /** Looks for words and keys that the picture cuts off. */
 let cutOff = watcher();
 let play: Play;
+/** How far the player is ahead of the best run of a drill. */
+let race: Race | null = null;
 let last: SessionUpdate;
 /** The match is over and its result is on the screen. */
 let result: MatchResult | null = null;
@@ -210,13 +222,29 @@ function step(isSeen = true): void {
     notes.push({ at: shot / FPS, what });
   if (!isSeen) return;
   if (take.keys) filmKeys.press(play.keys, clock.now);
-  moments.next(last.scene);
+  const { drill } = last.status;
+  const ghost = inside.ghost.poseAt(drill?.value ?? null);
+  const { pieces, robots } = last.scene;
+  moments.next({ pieces, robots: ghost ? [...robots, ghost] : robots });
+  moments.note = drill?.marks ?? [];
   if (take.labels !== false) view.celebrate(last.moments);
   if (!take.display) return;
   ui.updateMatch(last.status, false);
+  if (drill && race) ui.showGap(race.update(drill, robots[0]!));
   if (last.events.length > 0) ui.addEvents(last.events);
   if (last.moments.length > 0) ui.addMoments(last.moments);
-  if (result) ui.showResult(result, { best: null, saved: true, settings });
+  // The player of the films has no path, so no step can be done.
+  const path = { results: [], runs: [], steps: [] };
+  const about = {
+    best: null,
+    bestRun: null,
+    step: null,
+    before: path,
+    now: path,
+    saved: true,
+    settings,
+  };
+  if (result) ui.showResult(result, about);
 }
 
 const cross = (a: Vec3, b: Vec3): Vec3 => [
@@ -308,7 +336,7 @@ const film = {
     inside.runShow = () => showTime;
     if (!take.display) return;
     Object.assign(settings, { robotId: robotNow(), camera: 'driver', level: 'easy', pace: null });
-    ui.showHome({ ...settings, modeId: 'free-practice' }, []);
+    ui.showHome({ ...settings, modeId: 'free-practice' }, { results: [], runs: [], steps: [] });
     await layout();
   },
 
@@ -332,6 +360,7 @@ const film = {
     view.load(play.setup, 'blue');
     view.resize(width, height);
     if (display) ui.showMatch(play.mode, settings);
+    this.beginRace();
     do step(false);
     while (matchTime() < start - runIn);
     step();
@@ -345,6 +374,22 @@ const film = {
     }
     wanted = done;
     if (display) await layout();
+  },
+
+  /** The best run of a drill drives along, as in the simulator. */
+  beginRace(): void {
+    const { best, game, mode } = play;
+    const { value, steps, stars, track = null } = best ?? {};
+    view.setGhost(track);
+    race = null;
+    if (!mode.drill || !value || !steps || !stars || !track) return;
+    race = new Race({ value, steps, track }, mode.drill.ghost);
+    const run: BestRun = {
+      ...{ modeId: mode.id, robotId: game.robot, pace: game.pace ?? 'full', level: 'easy' },
+      ...{ value, better: mode.drill.measure.better, stars, mostStars: stars, steps, track },
+      ...{ date: '', version, edition: EDITION },
+    };
+    if (take.display) ui.showBestRun(run);
   },
 
   /**

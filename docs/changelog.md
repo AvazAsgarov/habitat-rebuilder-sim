@@ -2,6 +2,38 @@
 
 All notable changes, newest first. Versions follow [the phases](design/simulator-design.md#phases).
 
+## 0.4.0 Training ground, 2026-12-25
+
+Short drills that train one skill and show it as one number.
+
+**New**
+
+- Precision: build a tree beside a finished one in the same container. The result is the smallest room to a wall or to the other tree, in millimetres. A touch is worth 0.
+- Ramp run: take the full load straight over the bumper to the line behind it, turn round and come home, as fast as you can. A lost piece, a penalty or a short cut does not count.
+- Nursery rush: bring two blocks and a cone home before the bot does. It plays on the level that you choose.
+- Your best run of every drill is kept for each robot and each robot speed, also after an update. Only when an update changes how the robots drive, you start afresh: the old run then says its version, until you drive a new one.
+- One to three stars for every drill, robot and robot speed. They come from runs of the automatic driver: a learner is sure of the first, two need practice, and three are as good as our exact driver. In the nursery rush every win earns the first one.
+- The display of a drill shows what to do now, with the key where one is needed, your steps, the one number, the stars you can still get, and how far you are ahead of or behind your best run. Points and trees stay away. A penalty still shows.
+- `Backspace` starts a drill again, during the run and on its result. The key stays in view when the other keys are hidden.
+- A drill ends with its number, its stars, your best run, what to do better and the next target.
+- The field shows what a drill needs: white tape for the start, the turn and the goal, a checkered line for the finish. The words on the mat turn so that you can read them from every camera.
+- In Precision a small rule stands between your pieces and every wall, with a line for each millimetre. Green has room enough, red is close. The smallest room always has its number. The drill starts in the camera behind the robot, where you can see them. When you let go from too high up, the result says so.
+- In the ramp run your own best run drives along as a robot of glass. It never covers your robot or its hand, and it has no shadow.
+- A learning path of twelve steps, from the first block to a win against Champion. The home screen says what comes next, and `Enter` starts it. The page Path shows every step as a tree that grows. What you reached before counts, and nothing is locked.
+- A match that you start for a step says what to do, one move at a time and with its keys. It tells you at once when the step is done. A step that is done stays done, even if the block falls or you leave.
+- When a match or a drill finishes a step, the result shows its tree and says which step it was. The first button leads to the next one. When the step is still open, the result says what was missing.
+- When pieces hold your robot for three seconds, the display says which key leads back out.
+- The page Results shows the best run of every drill with its number and its stars.
+- The home screen shows matches on the left and drills on the right. Compare is on the page of the robot, and the robot of the bot is in the settings.
+- Breakdowns, a setting that is off at first: a hard crash makes the nearest chain jump off or strips the servo of the hand. With one chain off the robot drives on, and only at full speed it pulls to one side. Without both chains of a side it only turns, and without its servo the hand builds nothing. You see it on the robot. The display says what you can still do, and what a repair with `T` costs. The result counts the hard hits and says what to do before the next match. The bot's robot breaks too, and it decides by the same rule. A drill in which something breaks does not count. [What breaks, and when](design/physics-notes.md#what-a-hard-hit-breaks).
+
+**For contributors**
+
+- A drill is a mode with a judge. `npm run measure` plays all drills too and writes what earns the stars.
+- The automatic driver can play at every robot speed, not only at Full.
+- Push a branch named `measure-drills/anything`, and GitHub measures the stars of all drills.
+- The way of a robot can be packed into short text and shown again, for the ghost of an earlier run.
+
 ## 0.3.0 The opponent, 2026-12-25
 
 A second robot on the field, and a referee who watches both.

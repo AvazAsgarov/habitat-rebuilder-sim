@@ -3,6 +3,7 @@ import { PAGE_KEYS } from '../control';
 import type { ModeDefinition, SessionStatus } from '../modes/types';
 import type { Settings } from '../progress/types';
 import type { RobotDefinition } from '../robots/types';
+import { isOver } from './logic/phase';
 import { createSpeedLine } from './parts/speed-line';
 import { createHome } from './screens/home';
 import { createMatch } from './screens/match';
@@ -51,18 +52,23 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   };
 
-  // The list belongs to the display itself, so it listens to its key on its own.
+  /** A run that counts has to reach its result. One that does not has nothing to lose. */
+  const canLeaveRun = (): boolean => !isOver(status) || status?.drill?.value === null;
+
+  // Keys of the display itself: the penalty list, and in a drill the way back to its start.
   window.addEventListener('keydown', (event) => {
-    if (current !== 'match' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) {
-      return;
-    }
-    if (event.code === PAGE_KEYS.penalties) match.toggleLog();
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.code === PAGE_KEYS.penalties && current === 'match') match.toggleLog();
+    if (event.code !== PAGE_KEYS.again || !mode?.drill) return;
+    if (current === 'result') result.restartByKey();
+    // Not in the pause menu: there the key looks like the way back, and would throw a run away.
+    else if (current === 'match' && canLeaveRun()) actions.restart();
   });
 
   return {
     showSpeedHelp: speedLine.show,
-    showHome(settings, results) {
-      home.show(settings, results);
+    showHome(settings, known) {
+      home.show(settings, known);
       if (current === 'home') return;
       show('home');
       home.focus();
@@ -70,16 +76,19 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     showLoading() {
       show('loading');
     },
-    showMatch(nextMode, settings) {
+    showMatch(nextMode, settings, step = null) {
       mode = nextMode;
       status = null;
-      match.start(mode, robotOf(settings), settings);
+      match.start(mode, robotOf(settings), settings, step);
       show('match');
     },
     updateMatch(nextStatus, isFree) {
       status = nextStatus;
       match.update(nextStatus, isFree);
     },
+    showStepReached: match.reachStep,
+    showBestRun: match.setBest,
+    showGap: match.setGap,
     showKeys: match.showKeys,
     updateSettings(settings) {
       match.setSettings(settings);

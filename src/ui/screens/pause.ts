@@ -5,6 +5,7 @@ import type { Settings } from '../../progress/types';
 import type { RobotDefinition } from '../../robots/types';
 import { otherTeam } from '../../spec/field';
 import { penaltiesOf } from '../logic/bill';
+import { runFacts } from '../logic/drill';
 import { formatClock, formatPoints } from '../logic/format';
 import { LEVEL_NAMES } from '../logic/names';
 import { el, ignoreHeldKeys, walkWithArrows } from '../parts/dom';
@@ -21,11 +22,11 @@ import type { UiActions } from '../types';
 /** A key held at the moment of the pause must not press "Continue". */
 const GUARD_MS = 250;
 
-/** The page about the other robot, offered only when there is one. */
+/** The page that does not fit every mode: only a match against a bot has two scores. */
 const DUEL_PAGE = 2;
 
-const fact = (name: string, points: number): HTMLElement =>
-  el('span', {}, `${name} `, el('strong', {}, formatPoints(points)));
+const fact = (name: string, value: string): HTMLElement =>
+  el('span', {}, `${name} `, el('strong', {}, value));
 
 export interface PauseScreen {
   readonly element: HTMLElement;
@@ -54,7 +55,7 @@ export function createPause(actions: UiActions): PauseScreen {
 
   const resume = mainButton('Continue');
   resume.addEventListener('click', () => actions.resume());
-  const option = (act: () => void, label: string, text?: Node): HTMLElement => {
+  const option = (act: () => void, label: string | Node, text?: Node): HTMLElement => {
     const button = el(
       'button',
       { type: 'button', class: 'button button-row' },
@@ -64,17 +65,19 @@ export function createPause(actions: UiActions): PauseScreen {
     button.addEventListener('click', act);
     return button;
   };
+  const starting = document.createTextNode('');
+  const finishing = document.createTextNode('');
   const ending = document.createTextNode('');
   const menu = el(
     'div',
     { class: 'menu' },
     resume,
-    option(() => actions.finish(), 'End and count the score', ending),
+    option(() => actions.finish(), finishing, ending),
     el(
       'div',
       { class: 'unsaved', role: 'group', 'aria-labelledby': 'unsaved' },
       el('span', { id: 'unsaved' }, 'Without saving'),
-      option(() => actions.restart(), 'Start again'),
+      option(() => actions.restart(), starting),
       option(() => actions.quit(), 'Leave'),
     ),
   );
@@ -123,19 +126,31 @@ export function createPause(actions: UiActions): PauseScreen {
         el('strong', {}, robot.name),
         `, ${LEVEL_NAMES[settings.level]}. ${mode?.title ?? ''}${against}.`,
       );
-      pages.offer(DUEL_PAGE, against !== '');
-      ending.data = against && left ? 'Then nobody wins' : 'Saved in your results';
+      const drill = mode?.drill;
+      pages.offer(DUEL_PAGE, against !== '' && !drill);
+      finishing.data = drill ? 'End the run' : 'End and count the score';
+      ending.data = drill
+        ? 'Unfinished, it earns no star'
+        : against && left
+          ? 'Then nobody wins'
+          : 'Saved in your results';
+      starting.data = drill ? 'Again' : 'Start again';
+      const points = (name: string, value = 0): HTMLElement => fact(name, formatPoints(value));
       facts.replaceChildren(
         ...[
           left === null ? null : el('span', {}, el('strong', {}, formatClock(left)), ' left'),
-          fact(bot ? 'You' : 'Score', own?.total ?? 0),
-          bot ? fact('Bot', bot.total) : null,
-          bot && own
-            ? fact('Your penalties', penaltiesOf(own))
-            : fact('Penalties', own?.playPenalties ?? 0),
+          ...(drill
+            ? runFacts(status?.drill, drill.measure).map((args) => fact(...args))
+            : [
+                points(bot ? 'You' : 'Score', own?.total),
+                bot ? points('Bot', bot.total) : null,
+                bot && own
+                  ? points('Your penalties', penaltiesOf(own))
+                  : points('Penalties', own?.playPenalties),
+              ]),
         ].filter((fact) => fact !== null),
       );
-      keys.replaceChildren(keyOverview(robot, settings.level));
+      keys.replaceChildren(keyOverview(robot, settings.level, drill !== undefined));
       recipe.replaceChildren(treeRecipe(robot, settings.level));
     },
     focus() {

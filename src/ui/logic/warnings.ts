@@ -2,7 +2,7 @@
 import type { WayOff } from '../../control';
 import { MAX_CARRIED, MAX_LOOSE, RULES } from '../../spec/rules';
 import { formatPoints } from './format';
-import { pageKey } from './key-names';
+import { keyFor, pageKey } from './key-names';
 
 /** The clock stands out for this many seconds before the end. */
 export const FINAL_SECONDS = 30;
@@ -37,6 +37,17 @@ export function looseLook(count: number, final: boolean): CounterLook {
   };
 }
 
-/** What frees a robot that hangs on a fallen cone. The rescue comes last, because it costs points. */
-export const coneHint = (way: WayOff): string =>
-  `On a cone? Drive ${way}. Still stuck? Press ${pageKey('rescue')} (${formatPoints(RULES['P-TOUCH'].points)}).`;
+/**
+ * What frees a robot that hangs on a fallen cone. The rescue comes last, because it costs points. In
+ * a drill nobody counts points, and a rescue can only spoil the run: a new one is the better way out.
+ */
+export const coneHint = (way: WayOff, isDrill: boolean): string => {
+  const lastWay = isDrill
+    ? `Start again with ${pageKey('again')}.`
+    : `Press ${pageKey('rescue')} (${formatPoints(RULES['P-TOUCH'].points)}).`;
+  return `On a cone? Drive ${way}. Still stuck? ${lastWay}`;
+};
+
+/** What frees a robot that pieces hold. The other hints know their reason, this one does not. */
+export const holdHint = (way: WayOff): string =>
+  `Something holds the robot. Drive ${way} with ${keyFor(way)}.`;

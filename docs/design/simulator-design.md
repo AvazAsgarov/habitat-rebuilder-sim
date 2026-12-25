@@ -75,6 +75,7 @@ Comparing prediction and result is a lesson in itself, and comparing the robots 
 - From above, the whole field fits into the part of the picture that the display leaves free. Messages stand beside the field there. In a narrow window they stand above it.
 - In the menu a drag turns the robot, and the wheel comes as near as a single screw. The camera never goes into the robot.
 - A robot that is stuck can be rescued with one key. That costs the real P-TOUCH penalty; the referee table below says where the robot continues.
+- With the setting "Breakdowns" a hard crash breaks a chain or the servo of the hand. A softer one is a warning. The robot can still be driven with what works, and the rescue key repairs it for the usual price. The display says what is lost, what that means at the chosen speed and help, and what a repair costs: one missing chain is not worth 50 points, a broken hand is. Both robots break in the same way, and the bot decides by the same rule. The setting is off at first, so no beginner meets it by surprise. The result says how many hard hits there were and what a team does before the next match: a team plays up to five matches in one day with the same robot. [Limits and reasons](physics-notes.md#what-a-hard-hit-breaks).
 
 ## The referee
 
@@ -147,8 +148,8 @@ The simulator cannot judge intent, so it never disqualifies. From a robot's seco
 |---|---|---|
 | Free practice | No clock, no opponent | The controls |
 | Full match | 3 minutes against a bot (three levels) or a friend | The real thing |
-| Precision placement | Builds trees in a tight container, sees the error in millimetres | Avoiding the -20s |
-| Ramp run | Crosses the bumper with the chosen robot's full load, races their own ghost | Driving with a load |
+| Precision | Builds a tree beside a finished one in the same container, sees the room in millimetres | Avoiding the -20s |
+| Ramp run | Takes the chosen robot's full load over the bumper and back, races their own ghost | Driving with a load |
 | Nursery rush | Collects a full set before the rival does | Picking up fast |
 | VAR and highlights | Watches a penalty or a great moment again from any angle, with the rule and the points | Why it happened |
 | Rewind and fix | Goes back 5 seconds before a mistake and tries again | Correcting at once |
@@ -158,7 +159,65 @@ The simulator cannot judge intent, so it never disqualifies. From a robot's seco
 | Strategy lab | Runs the three building orders and compares points over time | Which plan suits which robot |
 | Tournament day | Plays 5 matches in a row, as at the finals | Steady results |
 
-A learning path ties them together: each skill has a target, and results stay in the browser.
+A learning path ties them together: twelve skills, from the first block to a win against Champion. Each has a target in one mode. The large button on the home screen starts the next one, and the page Path shows them all as trees that grow piece by piece. A match that is started for a step shows one line under the clock: what to do now, and with which keys. A warning goes before it. When a block or a tree is what the step asks for, a banner says at that moment that it is done, and it stays done. The result of a solo match then shows the step above the points, because a beginner's first block often ends below zero, and that is no failure. A result that finishes a step leads to the next one, in place of the usual advice. A result that leaves it open says what was missing. `lacks` in `src/progress/path.ts` is the one list of that: a step is done when nothing is on it, and the page puts it into words. What is done follows from the results in the browser and from the steps that were announced. Nothing is locked. [The plan of phase 4](../plans/2026-12-24-phase-4-training-ground.md#the-learning-path) has the order and the reasons.
+
+### Drills
+
+A drill has one number that can get better. It ends as soon as that number is final or can no longer be reached, says why in one sentence, and never leaves a student waiting for a piece that no robot can pick up. With the setting "Breakdowns" it also ends when a crash breaks something: such a run does not count, in any drill.
+
+**Precision** measures the smallest room that any piece of the new tree had, when it came to rest, to a wall or to the tree that stood there before.
+
+- One tree stands in the container from the start. The best place for the second has the same 32 mm of room on all four sides, so being wrong in any direction costs something. The seed decides which end of the container is free.
+- Only three pieces wait on the mat. A fourth on the team's own side would cost points, and one tree is a short loop.
+- While a load hangs over the container, the rulers show the room that it will have once it stands. Most hands swing on their way down, and the rulers already count that.
+- The display says one move at a time, with its key: go down, let go, take the hand away. "Let go" comes only when the hand is down. It used to come together with the rulers, while the hand was still 19 cm up. Whoever obeyed dropped the tree. Now a test plays a driver who does what the display says, in the moment it says it, and has to earn two stars with every robot.
+- A piece that was let go from more than 3 cm up is a mistake of its own. Then the result names the height and not the side with the least room.
+- At the start the robot looks aside, at the blocks. If it looked straight ahead, its arm and the display would cover the container and the tree.
+- A touch is worth 0 and ends the drill, as it would cost 20 points in a match.
+- Every run starts in the camera behind the robot. From the driver's spot the rulers are too small to read, and the task is about them. `C` changes the camera as always, and the camera that was chosen for the matches stays the same.
+
+**Ramp run** measures the seconds from the start line in the lane beside the nursery, straight over the bumper to the turn line 30 cm behind it, and home over the start line.
+
+- The load rides along both ways. Bringing it back teaches the same as setting it down, and placing is another drill.
+- The turn line lies straight ahead on purpose. It used to lie on the way along the containers, 55 cm from the border. A driver who stops there a quarter of a second after seeing it rolls on for 70 cm at full speed, over the border. Straight ahead those 70 cm end before the containers.
+- The clock stops when the robot is home and its hand points there, to 45 degrees. In a match it has to turn round, too, before it can take the next piece. So driving home backwards is a second way and no secret short cut. Whoever does it reads "Home over the bumper!" on the way, and at home that the robot has to turn round.
+- Behind the turn line the display says "Turn round on the spot!". There is no room for a curve between the wall and the border. A modelled driver who holds the keys for driving and turning together came home in 3 of 25 runs, all at Calm and with a curve away from the border. The others missed the finish line, never reached it or lost a block. Three crossed the border: at Normal, when they had stopped first and then curved towards it.
+- The clock starts when the middle of the robot crosses the line with the whole load, so picking up takes no time away. It counts to the moment between two physics steps.
+- A lost piece, a penalty, a rescue, or a way back before the turn line ends the run without a time.
+- The own best run drives along as a ghost. It starts when the student crosses the start line.
+
+**Nursery rush** measures the seconds until the student has a full set at home: two blocks and a cone, the pieces of one tree. The bot has the same task on the chosen level. If it is first, the run has no time.
+
+- It is the beginning of every real match, up to the first tree: the right pieces, in the right order, from the near side of the nursery, and home over the bumper.
+- Home is the planting area behind the bumper. A piece counts there once it stands upright, wherever that is, or once the robot has brought it across in its hand. A robot that carries one piece drives three times, one that carries three drives once.
+- A step is done for every useful piece in the hand or at home, and the last one when all three are at home. The bot is counted in the same way, so the student sees it coming.
+- A piece that falls over takes its step back. There are enough others.
+- A penalty or a rescue ends the run. Ramming the bot must never be a way to win.
+- The bot does nothing special here. It plays its match and builds its first tree.
+
+**The best run** of every drill, robot and robot speed stays in the browser, with its stars, the time of each step, the way of the robot and the version of the simulator. A new version keeps them, as long as the robots drive as before. When the physics, a robot or a course changes, `EDITION` in `src/replay/edition.ts` gets a new number. Then the old runs stay visible and say their version, but the first new run that counts takes their place. The most stars ever earned stay. When the browser has little room, the ghosts go before the numbers.
+
+**The display of a drill** is made for one glance. A line below it says what to do now. Every sentence stands for at least 0.3 seconds, because nobody can read one that flickers. In the middle is the number, on the left the steps, on the right the stars that this run can still earn: a star goes out as soon as its target is missed. A running time is rounded up to tenths, so it never looks better than it is. Below the number stands how far the run is ahead of or behind the best one. It compares the way that is done, not only the times: when had the best run done as much of this step as the robot has now? In the ramp run half of the way home is a turn on the spot, so a radian of turning counts as much as 50 cm of driving. That is worked out five times a second (`src/app/race.ts`). A drill without a ghost compares the times of the steps. A best run from before the physics changed is shown but not raced, because the robots drove differently then.
+
+`Backspace` starts a drill again. It lies far from the driving keys. After a run that counts it waits until the pieces rest and the stars are counted, so nobody loses a finished run. A run that does not count can start again at once. In the pause menu and in a match the key does nothing.
+
+**Stars** come from measurements, never from a guess. `npm run measure` lets [the automatic driver](../robots/robots.md#measured) play each drill with each robot at each robot speed on both sides of the field and writes all results into `src/modes/measured-drills.json`. One star is what the learner reaches in seven of eight runs, so everybody who has understood the drill gets it. Three stars are what the exact driver reaches in three of four. Two stars lie halfway between the good runs of the learner, one in four, and three stars. So two stars need practice, and luck does not earn them. The same rule holds for every drill, robot and robot speed. In the ramp run the first star gives 1.6 times that time, because the learner knows the way and a beginner stops to think. A modelled beginner proves it: it sees everything a quarter of a second late, stops at the turn and turns in taps. Every robot speed has its own stars, so changing the speed earns nothing by itself: a faster robot has to be driven better. Whoever changes it in the middle of a run is measured by the fastest one. In the nursery rush the rival is a Rookie with the same robot, and every win is worth the first star, whatever the time: being first is what the drill asks for.
+
+### What the field shows in a drill
+
+Everything lies there as a coach would lay it on a real mat: tape, a printed word, a small rule. Nothing glows. The official tapes are blue, red and green, so ours are white and black, and nobody takes them for a part of the game.
+
+![Precision: the claw holds a whole tree over a container beside a finished one. Small green rules show the room on each side, 30 mm at the smallest](../media/precision.jpg)
+
+- **Lines.** What counts is the thin black line in the middle of the tape. It lies exactly where the judge measures. The word stands beside it, on the side of the bumper, and turns to whoever looks. So TURN comes before its line: whoever stops at the word has not gone too far.
+- **Goals.** Four corners of tape. Around a piece they lie just outside its place, so the piece never covers them, and in a large area just inside.
+- **Rules.** They begin at the piece and end at the wall, exactly between the two points that were measured. A wall in front of them lets them through faintly, a piece or a robot hides them.
+- **Numbers.** The smallest room always has one, and a thin line leads to it when there is no place beside the rule. The others get one only where it fits. No number covers a piece near the container or the hand. They are rounded down, so the picture never promises more room than there is.
+- **The ghost.** It stands where the best run was at the same time after the start line, with the arm where it was then. The run is recorded without the pieces, so the ghost holds none. It has a hole around the hand and the body of the own robot, and fades when it comes close to the camera.
+
+![Ramp run: the robot is over the finish line, the best run is still at the bumper as a robot of glass, and the board says 0.7 s ahead](../media/ramp-run.jpg)
+
+Both come from the same moment as the robot in the picture, which is up to 30 ms behind the physics. Otherwise the ghost would seem to win or lose a few centimetres.
 
 ## Phases
 

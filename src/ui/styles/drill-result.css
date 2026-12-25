@@ -1,0 +1,115 @@
+/* The result of a drill: the number counts up, then every star lands with a stamp */
+.drill-score .stars {
+  margin-top: 0.7rem;
+  font-size: 3.5rem;
+}
+
+.result .stars .is-earned {
+  animation: stamp 260ms cubic-bezier(0.3, 0, 0.4, 1.3) 900ms backwards;
+}
+
+/* From 100 seconds on. The unit still has to fit beside it. */
+.total.is-long strong {
+  font-size: 7.5rem;
+}
+
+/* STAR_MS in screens/result/drill.ts. */
+.result .stars > :nth-child(2) .is-earned {
+  animation-delay: 1150ms;
+}
+
+.result .stars > :nth-child(3) .is-earned {
+  animation-delay: 1400ms;
+}
+
+.result .drill-score ~ .compare.is-best {
+  animation-delay: 1650ms;
+}
+
+.drill-failed {
+  margin-top: 1.1rem;
+  font: 700 2.25rem/1.1 var(--display);
+  text-wrap: balance;
+}
+
+.drill-tip {
+  margin-top: 0.7rem;
+  font-size: 1.125rem;
+}
+
+.again {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.again .key {
+  font-size: 1rem;
+}
+
+/* A low window: number and stars side by side, and both buttons always in view. */
+@media (max-height: 560px) {
+  .column-main:has(> .drill-score) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    align-content: start;
+    column-gap: 0.8rem;
+  }
+
+  /* The robot stands beside the title. Everything else has a line of its own. */
+  .column-main:has(> .drill-score) > :not(h1, .played-with) {
+    grid-column: 1 / -1;
+  }
+
+  .drill-score ~ .compare {
+    justify-self: start;
+  }
+
+  .drill-score {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 1.5rem;
+    margin: 0.4rem 0 0.1rem;
+  }
+
+  .drill-score .total,
+  .drill-failed,
+  .drill-score .stars {
+    margin-top: 0;
+  }
+
+  .drill-score .total strong {
+    font-size: 5.25rem;
+  }
+
+  .drill-failed {
+    font-size: 1.75rem;
+  }
+
+  .drill-score .stars {
+    font-size: 2.5rem;
+  }
+
+  .drill-tip {
+    margin-top: 0.4rem;
+    font-size: 1rem;
+  }
+
+  .drill-score ~ .next-step:not(.not-yet) {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    margin: 0.4rem 0 0;
+  }
+
+  .drill-score ~ .next-step h2 {
+    font-size: 1.375rem;
+  }
+
+  .drill-score ~ .menu {
+    grid-template-columns: 1fr auto;
+    gap: 0.6rem;
+  }
+}

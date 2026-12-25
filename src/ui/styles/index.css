@@ -7,6 +7,8 @@
 @import './parts.css';
 @import './menus.css';
 @import './home.css';
+@import './front.css';
+@import './path.css';
 @import './robots.css';
 @import './stage.css';
 @import './compare.css';
@@ -15,3 +17,6 @@
 @import './duel.css';
 @import './result.css';
 @import './duel-result.css';
+@import './drill.css';
+@import './drill-result.css';
+@import './step-done.css';

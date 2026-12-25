@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import type { BotOptions, BotOrder } from '../control/bot/types';
-import type { Action } from '../control/types';
+import type { Action, Pace } from '../control/types';
 import { FakeWorld } from '../rules/testing/fake-world';
 import { rulesOf } from '../rules/testing/play';
 import { DRIVES, scene, type Scene } from '../rules/testing/scene';
@@ -62,6 +62,30 @@ test('the player chooses the pace, also in the middle of a match', async () => {
   expect(turn()).toBeGreaterThanOrEqual(0.5);
 });
 
+describe('breakdowns', () => {
+  const damage = { hardHits: 2, hitAgo: 1.5, broken: ['hand'], worn: ['hand'] } as const;
+  const crashed = () => scene().robot('blue', 12, 129, { ...DRIVES, damage });
+
+  test('are off unless the player wants them', async () => {
+    const { world, run, session } = await start({}, atHome);
+    expect(world.setup.breakdowns).toBeUndefined();
+    session.finish();
+    const { status, result } = run(4);
+    expect(status).not.toHaveProperty('damage');
+    expect(result).not.toHaveProperty('damage');
+  });
+
+  test('show in the status of the match and in its result', async () => {
+    const { world, run, session } = await start({ breakdowns: true }, crashed);
+    expect(world.setup.breakdowns).toBe(true);
+    run(COUNTDOWN / 120 + 1);
+    session.finish();
+    const { status, result } = run(4);
+    expect(status.damage).toEqual({ blue: damage });
+    expect(result!.damage).toEqual({ hardHits: 2, worn: ['hand'] });
+  });
+});
+
 test('the result keeps the fastest pace, so going slower at the end hides nothing', async () => {
   const { session, run } = await start({ modeId: 'free-practice', pace: 'calm' });
   session.setPace('normal');
@@ -69,6 +93,26 @@ test('the result keeps the fastest pace, so going slower at the end hides nothin
   session.setPace('calm');
   session.finish();
   expect(run(4).result!.pace).toBe('normal');
+});
+
+test('the stars of a drill count for the fastest pace, so a change on the way earns nothing', async () => {
+  /** A ramp run at one speed: out over both lines, and home with the hand first. */
+  const drive = (time: number): Scene => {
+    const isOut = time < 3;
+    const y = isOut ? 110 - 20 * time : 50 + 20 * (time - 3);
+    const heading = isOut ? 90 : -90;
+    return scene().robot('blue', 20, y, { heading }).block(0).inClaw('blue', 20, y);
+  };
+  const starsAt = async (atTheEnd: Pace): Promise<number> => {
+    const { session, run } = await start({ modeId: 'ramp-run', pace: 'calm' }, drive);
+    run(3 + 4);
+    session.setPace(atTheEnd);
+    const { stars, value } = run(6).result!.drill!;
+    expect(value).toBeCloseTo(4.8, 1);
+    return stars;
+  };
+  expect(await starsAt('calm')).toBe(3);
+  expect(await starsAt('full')).toBeLessThan(3);
 });
 
 test('the player hears about the bumper, but only while a drive key is down on it', async () => {
@@ -98,6 +142,31 @@ test('the player hears how to get off a cone', async () => {
   const { run } = await start({ modeId: 'free-practice' }, onCone);
   expect(run(1.9).status.robot.wayOffCone).toBeNull();
   expect(run(0.2).status.robot.wayOffCone).toBe('back');
+});
+
+test('the player hears when pieces hold the robot, but only where no other hint knows better', async () => {
+  const heldBy = async (look: () => Scene) => {
+    const { keys, run } = await start({ modeId: 'free-practice' }, look);
+    keys(['forward']);
+    expect(run(2.9).status.robot.wayFree).toBeNull();
+    return run(0.2).status.robot;
+  };
+  const atBlock = () =>
+    scene()
+      .robot('blue', 70, 110)
+      .block(0)
+      .onMat(70, 100)
+      .touch('robot:blue:drivetrain', 'piece:0');
+  expect(await heldBy(atBlock)).toMatchObject({ wayFree: 'back', wayOffCone: null });
+  const onCone = () =>
+    scene()
+      .robot('blue', 70, 110, DRIVES)
+      .cone(1)
+      .onMat(70, 110)
+      .tilt(1, 90)
+      .move(1, [0, -0.057, 0])
+      .touch('robot:blue:drivetrain', 'piece:1');
+  expect(await heldBy(onCone)).toMatchObject({ wayFree: null, wayOffCone: 'back' });
 });
 
 describe('the match clock', () => {
@@ -285,7 +354,7 @@ describe('input and display', () => {
       scene().robot('blue', 30, 40, DRIVES).cone(1).inClaw('blue', 30, 28).block(2).onMat(10, 50),
     );
     const { status } = run(4);
-    expect(status.robot).toMatchObject({ team: 'blue', carrying: 1, loose: 1, speed: 0 });
+    expect(status.robot).toMatchObject({ team: 'blue', carrying: 1, cones: 1, loose: 1 });
     expect(status.scores.blue).toMatchObject({ endPenalties: -50, total: -50 });
     expect(status.scores.red).toBeUndefined();
   });
@@ -410,6 +479,49 @@ describe('a match against a bot', () => {
   });
 });
 
+describe('a race against a bot', () => {
+  const RUSH: Partial<SessionOptions> = { modeId: 'nursery-rush', opponent: RIVAL };
+  const idle: BotFactory = () => ({ update: () => ({ command: IDLE, rescue: false }) });
+  const field = () => atHome().robot('red', 129, 129, DRIVES);
+
+  test('ends with the clock when both are stuck', async () => {
+    const { run } = await start(RUSH, field, idle);
+    expect(run(3 + 179).status).toMatchObject({
+      phase: 'running',
+      drill: { done: 0, value: 179, rival: { done: 0 } },
+    });
+    const { status, result } = run(4);
+    expect(status.phase).toBe('finished');
+    expect(result!.drill).toEqual({ value: null, because: 'You had 0 of 3 pieces.', stars: 0 });
+  });
+
+  test('ends in the moment in which one has the set, and nobody leads by points', async () => {
+    const show = (time: number) => (time < 2 ? field() : field().tree([1, 2, 3], 'blue', 0));
+    const { run } = await start(RUSH, show, idle);
+    const { result, moments } = run(8);
+    expect(moments).toContainEqual(expect.objectContaining({ kind: 'gain', points: 140 }));
+    expect(moments.map(({ kind }) => kind)).not.toContain('lead');
+    expect(result!.drill!.value).toBeCloseTo(2, 2);
+    expect(result!.seconds).toBe(result!.drill!.value);
+  });
+
+  test('a player who stops has no set, and the next start has nothing of this one', async () => {
+    const carrying = () => field().block(1).inContainer('blue', 0);
+    const first = await start(RUSH, carrying, idle);
+    expect(first.run(5).status.drill).toMatchObject({ done: 1 });
+    first.session.finish();
+    expect(first.run(4).result!.drill).toMatchObject({ value: null, stars: 0 });
+    first.session.dispose();
+    const second = await start({ ...RUSH, robotId: 'roller-tube' }, field, idle);
+    expect(second.session.update().status.drill).toMatchObject({
+      task: 'Take a cone.',
+      done: 0,
+      value: 0,
+      rival: { done: 0 },
+    });
+  });
+});
+
 describe('moments', () => {
   test('are handed over once', async () => {
     const { run, session } = await start({}, (time) => (time < 1 ? atHome() : withTree()));
@@ -462,16 +574,20 @@ test('an unknown mode or robot fails before the physics starts', async () => {
 });
 
 describe('modes', () => {
-  test('free practice, the solo match and the full match exist', () => {
+  test('free practice, both matches and the drills exist', () => {
     expect(MODES.map(({ id, seconds, opponent }) => [id, seconds, opponent])).toEqual([
       ['free-practice', null, undefined],
       ['solo-match', 180, undefined],
       ['bot-match', 180, 'bot'],
+      ['precision', 120, undefined],
+      ['ramp-run', 90, undefined],
+      ['nursery-rush', 180, 'bot'],
     ]);
     expect(() => getMode('nothing')).toThrow('nothing');
   });
 
-  test.each(MODES)(
+  // The drills have starts of their own, and tests of them.
+  test.each(MODES.filter(({ drill }) => !drill))(
     '$title puts every robot in its own plot and fills the nursery by the seed',
     (mode) => {
       const setup = (seed: number, team: 'blue' | 'red' = 'blue') =>

@@ -13,6 +13,8 @@ export interface Settings {
   /** Null until the player has chosen one. `paceOf` gives the one that counts. */
   readonly pace: Pace | null;
   readonly treeValue: TreeValue;
+  /** Hard hits break something on a robot. */
+  readonly breakdowns: boolean;
   readonly quality: Quality;
   readonly pieceLook: PieceLook;
   readonly camera: CameraMode;
@@ -36,12 +38,28 @@ export interface SavedResult {
   readonly pace: Pace;
   readonly treeValue: TreeValue;
   readonly seconds: number;
+  /** Points are 0 for a drill, which is about something else. */
   readonly total: number;
   readonly earned: number;
   readonly penalties: number;
   readonly trees: number;
+  /** Only for matches in which a robot could break. */
+  readonly breakdowns?: true;
   /** Only for matches against an opponent. */
   readonly opponent?: SavedOpponent;
+  /** Only for drills. The best ones are in best-runs.ts. */
+  readonly drill?: SavedDrill;
+}
+
+export type Stars = 0 | 1 | 2 | 3;
+
+export type Better = 'higher' | 'lower';
+
+/** What a drill was about, see DrillDefinition. */
+export interface SavedDrill {
+  /** Null for a run that did not count. */
+  readonly value: number | null;
+  readonly stars: Stars;
 }
 
 export interface SavedOpponent {

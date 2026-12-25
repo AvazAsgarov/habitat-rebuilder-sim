@@ -1,0 +1,71 @@
+name: Measure the drills
+
+# The stars of a drill come from runs of the automatic driver. Push a branch named
+# measure-drills/anything, and take the finished numbers from the artifact measured-drills.
+on:
+  push:
+    branches: ['measure-drills/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  play:
+    name: ${{ matrix.drill }}, ${{ matrix.robot }}, ${{ matrix.pace }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        drill: [precision, ramp-run, nursery-rush]
+        robot: [class-bot-plus, tree-lifter, roller-tube]
+        pace: [calm, normal, full]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: >
+          npm run measure -- --only ${{ matrix.drill }} --robots ${{ matrix.robot }}
+          --paces ${{ matrix.pace }}
+      - run: >
+          jq '{ "${{ matrix.drill }}": { "${{ matrix.robot }}": { "${{ matrix.pace }}":
+          .["${{ matrix.drill }}"]["${{ matrix.robot }}"]["${{ matrix.pace }}"] } } }'
+          src/modes/measured-drills.json > part.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: part-${{ matrix.drill }}-${{ matrix.robot }}-${{ matrix.pace }}
+          path: part.json
+
+  join:
+    name: Put the numbers together
+    needs: play
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: part-*
+          path: parts
+      - run: |
+          jq -s 'reduce .[] as $part ({}; . * $part)' \
+            src/modes/measured-drills.json parts/*/part.json > joined.json
+          mv joined.json src/modes/measured-drills.json
+          npx prettier --write src/modes/measured-drills.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: measured-drills
+          path: src/modes/measured-drills.json

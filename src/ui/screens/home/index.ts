@@ -1,11 +1,13 @@
 /** The home screen: the chosen robot fills the picture, one panel starts the game, the rest opens over it. */
 import type { ModeDefinition } from '../../../modes/types';
-import { paceOf } from '../../../progress';
-import type { SavedResult, Settings } from '../../../progress/types';
+import { paceOf, pathOf, type Evidence } from '../../../progress';
+import type { Settings } from '../../../progress/types';
 import { el, ignoreHeldKeys } from '../../parts/dom';
 import { keyOverview } from '../../parts/keycaps';
 import { icon } from '../../parts/icons';
+import { botRobotChoice } from '../../parts/opponent-choice';
 import {
+  breakdownsChoice,
   cameraChoice,
   paceChoice,
   pieceChoice,
@@ -16,6 +18,7 @@ import type { UiActions, UiData } from '../../types';
 import { createCompare } from './compare';
 import { createDrawer } from './drawer';
 import { createFront } from './front';
+import { createPathPage } from './path';
 import { createResultList } from './results';
 import { createRobotPage } from './robots';
 import { createStage } from './stage';
@@ -23,13 +26,15 @@ import { createStage } from './stage';
 export interface HomeScreen {
   readonly element: HTMLElement;
   /** The newest result comes first. */
-  show(settings: Settings, results: readonly SavedResult[]): void;
+  show(settings: Settings, known: Evidence): void;
   focus(): void;
 }
 
+const NOTHING: Evidence = { results: [], runs: [], steps: [] };
+
 export function createHome(data: UiData, actions: UiActions): HomeScreen {
   let settings: Settings;
-  let results: readonly SavedResult[] = [];
+  let known: Evidence = NOTHING;
 
   const change = (part: Partial<Settings>): void => {
     settings = { ...settings, ...part };
@@ -41,14 +46,22 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
   const modeOf = ({ modeId }: Settings): ModeDefinition =>
     data.modes.find(({ id }) => id === modeId) ?? data.modes[0]!;
 
-  const robotPage = createRobotPage(data);
+  const start = (part?: Partial<Settings>, stepId?: string): void => {
+    if (part) change(part);
+    actions.start(modeOf(settings).id, stepId);
+  };
+
+  const pathPage = createPathPage(data, start);
+  const robotPage = createRobotPage(data, () => drawer.open('compare'));
   const compare = createCompare(data, chooseRobot);
   const resultList = createResultList(data, () => {
     actions.clearResults();
-    results = [];
+    known = NOTHING;
     refresh();
   });
+  const botRobot = botRobotChoice(data.robots, change);
   const pace = paceChoice('home', change);
+  const breakdowns = breakdownsChoice('home', change);
   const quality = qualityChoice('home', change);
   const camera = cameraChoice('home', change);
   const pieces = pieceChoice('home', change);
@@ -58,6 +71,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
   const element = el('main', { class: 'screen home' });
   const drawer = createDrawer(
     [
+      { name: 'path', title: 'Path', content: pathPage.element },
       { name: 'robot', title: 'Robot', content: robotPage.element },
       { name: 'compare', title: 'Compare the robots', content: compare.element },
       { name: 'results', title: 'My results', content: resultList.element },
@@ -68,10 +82,12 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
           'div',
           { class: 'scroll settings' },
           pace.element,
+          breakdowns.element,
           quality.element,
           camera.element,
           pieces.element,
           tree.element,
+          botRobot.element,
           el('p', { class: 'version' }, `Version ${data.version}`),
         ),
       },
@@ -89,14 +105,12 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     button.addEventListener('click', () => drawer.open(page));
     return button;
   };
-  const start = (): void => actions.start(modeOf(settings).id);
-  const openSpeed = (): void => {
-    drawer.open('settings');
-    pace.focus();
+  const openPath = (): void => {
+    drawer.open('path');
+    pathPage.open();
   };
-  const front = createFront(data, { change, start, openSpeed }, [
+  const front = createFront(data, { change, start, openPath }, [
     link('robot', 'Robot'),
-    link('compare', 'Compare'),
     link('keys', 'Keys'),
     link('results', 'Results'),
     link('settings', 'Settings'),
@@ -123,11 +137,23 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
   window.addEventListener('keydown', (event) => {
     if (element.hidden || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key === 'Escape') drawer.close();
-    // After a drag on the picture nothing has the focus, and Enter still means Start.
-    const isIdle = document.activeElement === document.body && !front.element.hidden;
-    if (event.key === 'Enter' && isIdle && !event.defaultPrevented && !event.repeat) start();
+    // After a drag on the picture nothing has the focus, after a click on a robot its name has it.
+    // Enter still means the next step.
+    const focused = document.activeElement;
+    const isIdle =
+      focused === document.body ||
+      (focused instanceof HTMLInputElement && stage.element.contains(focused));
+    if (
+      event.key === 'Enter' &&
+      isIdle &&
+      !front.element.hidden &&
+      !event.defaultPrevented &&
+      !event.repeat
+    )
+      front.goOn();
     const by = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-    if (by === 0) return;
+    // The path has no robots to choose from.
+    if (by === 0 || element.dataset.page === 'path') return;
     const { target } = event;
     // These have their own use for the arrows. Other buttons do not, whichever has the focus.
     const taken =
@@ -139,30 +165,35 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
 
   function refresh(): void {
     const robot = data.robots.find(({ id }) => id === settings.robotId) ?? data.robots[0]!;
-    const state = { settings, robot, mode: modeOf(settings), results };
+    const { results, runs } = known;
+    const path = pathOf(known);
+    const state = { settings, robot, mode: modeOf(settings), results, runs, path };
     front.show(state);
+    pathPage.show(state);
     robotPage.show(state);
     drawer.rename('robot', robot.name);
     compare.show(state);
     stage.show(robot);
     pace.set(paceOf(settings));
+    breakdowns.set(settings.breakdowns ? 'on' : 'off');
     quality.set(settings.quality);
     camera.set(settings.camera);
     pieces.set(settings.pieceLook);
     tree.set(settings.treeValue);
-    resultList.show(results, settings);
+    botRobot.set(settings.botRobot);
+    resultList.show(state);
     keys.replaceChildren(keyOverview(robot, settings.level));
   }
 
   return {
     element,
-    show(nextSettings, nextResults) {
+    show(nextSettings, nextKnown) {
       settings = nextSettings;
-      results = nextResults;
+      known = nextKnown;
       refresh();
     },
     focus() {
-      drawer.close();
+      drawer.closeAll();
       // The picture is drawn right after this, so it has to know its room already.
       measure();
       guard.arm(250);

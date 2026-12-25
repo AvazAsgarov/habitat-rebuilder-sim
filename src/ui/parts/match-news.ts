@@ -14,7 +14,7 @@ import { botLine, lossCard, penaltyCard } from './penalty-card';
 
 type Headline =
   | { readonly type: 'card'; readonly card: HTMLElement }
-  | { readonly type: 'banner'; readonly text: string; readonly place: Team | 'clock' };
+  | { readonly type: 'banner'; readonly text: string; readonly place: Team | 'clock' | 'step' };
 
 export function createMatchNews() {
   const cards = el('div', { class: 'cards', role: 'log', 'aria-label': 'Lost points' });
@@ -90,6 +90,11 @@ export function createMatchNews() {
           content: { type: 'card', card },
         });
       }
+    },
+    /** What the player has set out to do is done. */
+    addStep(text: string) {
+      const content = { type: 'banner', text, place: 'step' } as const;
+      desk.add({ kind: 'step', points: 0, content });
     },
     addMoments: (moments: readonly Moment[]) => moments.forEach(addMoment),
     pause: desk.pause,

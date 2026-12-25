@@ -52,7 +52,8 @@ const line = (keys: readonly string[], { text, brief }: KeyText): KeyLine => ({
   brief,
 });
 
-export function keyHelp({ keys }: RobotDefinition, level: AssistLevel): KeyHelp {
+/** A drill has a key that starts it again. A match has none, so that nobody loses it by accident. */
+export function keyHelp({ keys }: RobotDefinition, level: AssistLevel, isDrill = false): KeyHelp {
   const [arm, other] = keys.hand;
   const upAndDown = [keyFor('arm-up'), keyFor('arm-down')];
   return {
@@ -96,10 +97,12 @@ export function keyHelp({ keys }: RobotDefinition, level: AssistLevel): KeyHelp 
         { keys: ['Mouse'], text: 'Drag to look around, wheel to zoom' },
         {
           keys: [pageKey('rescue')],
-          text: `Rescue a stuck robot (costs ${-RULES['P-TOUCH'].points})`,
+          text: `Rescue a stuck or broken robot (costs ${-RULES['P-TOUCH'].points})`,
           brief: 'Rescue',
         },
-        { keys: [pageKey('penalties')], text: 'Penalty list', brief: 'Penalties' },
+        isDrill
+          ? { keys: [pageKey('again')], text: 'Start the drill again', brief: 'Again' }
+          : { keys: [pageKey('penalties')], text: 'Penalty list', brief: 'Penalties' },
         { keys: [pageKey('help')], text: 'Keys on or off', brief: 'Hide' },
         { keys: [pageKey('pause')], text: 'Pause' },
       ],

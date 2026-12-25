@@ -26,7 +26,7 @@ Jolt was the only one that passed every test after tuning, and the only one that
 | Solver iterations | 20 velocity, 4 position; 80 velocity for everything connected with a piece in a claw |
 | Penetration slop, convex radius | 0.5 mm, 1 mm (the defaults, 20 mm and 50 mm, are for metre-sized objects) |
 | Motor | straight torque curve: torque limit = stall / free speed x speed error, capped at stall |
-| Wheels | one motor for each side. A chain links its two wheels: they always turn alike, and the wheel with the better grip gets what the other one cannot use |
+| Wheels | one motor for each side, with a chain to each of its two wheels. So they always turn alike, and the wheel with the better grip gets what the other one cannot use. [A hard hit](#what-a-hard-hit-breaks) can take a chain off |
 | Rotor of a drive motor | 0.000005 kg.m2 in the motor. Behind the gears it counts 358 times as much, so the robot starts and stops as if it was 1.8 kg heavier. The maker does not publish it: this is an estimate from the size and weight of the motor, and 0.000003 to 0.000007 are possible. Without it a wheel is so light that it jumps between standing and spinning 60 times a second when it slips. That shook pieces out of the claw |
 | Claw | position motors. All fingers are steered to their shared middle like a geared pair, and each one presses with its own limited force |
 | Lift | the two bars and the hand are three joints. The second bar and the hand follow the first one with a stiff motor each, which stands in for the closed frame of a real four-bar |
@@ -118,6 +118,10 @@ How often does that happen? A modelled player drove without care through a full 
 
 In brackets is the range in which the true number lies with 95 % certainty. So a robot stops about as often as in version 0.2, but it loses less time and almost never hangs for good.
 
+The display says how to get free. It knows two reasons: the bumper, and a fallen cone under the frame. When neither fits, but `W` or `S` is down for three seconds and pieces stop the robot, it says "Something holds the robot" and names the key for the other way. It stays silent while the robot leans on a container, a wall or the other robot, because there a driver may hold the key on purpose.
+
+We counted this with a careless modelled player, one minute in each of 12 nurseries: Class Bot Plus at normal pace, Roller Tube at calm pace, Tree Lifter at both. In 107 stops of three seconds, 89 already had one of the two older hints. The new one came in 14 more, and following it freed the robot in 12. The last 4 stay without a hint: in 3 of them a corner of the robot touched the outer wall, and in 1 the player only held a turn key.
+
 ## Measured in the finished simulator
 
 | What | Result |
@@ -149,7 +153,7 @@ A key is only on or off. The driver of a real robot has a stick, and a program b
 
 **It gives up at a wall.** On the bumper the program may go up to 55 % of the motor, everywhere else up to 30 %. When the robot needs the added power for longer than 0.7 s and stands level, the program takes it back until the key is up. A real program sees the same: the motors use much current, and the wheels do not turn. On the bumper the robot tilts, so there it may go on. After a rescue everything starts from zero.
 
-**It keeps the turning speed in the same way.** A robot that stands along the bumper, two wheels on each side, can now turn on the spot until it looks across. That takes 1.2 to 2.8 seconds. Where the foot of the bumper stops the turn, the program turns back for a moment and comes again with full power, as you rock a car out of snow.
+**It keeps the turning speed in the same way.** A robot that stands along the bumper, two wheels on each side, can now turn on the spot until it looks across. That takes 1.2 to 2.8 seconds. Where the foot of the bumper stops the turn, the program turns back for a moment and comes again with full power, as you rock a car out of snow. Once the robot looks across, the swing is over, also with the key still down.
 
 **It turns square on the bumper.** The bumper pushes the front of a slanted robot aside, until the robot stands along it. So at calm and normal pace the robot turns by itself until it looks across, but only on the bumper, only while it drives, and never while the player holds a turn key. More than 50 degrees off, it does not drive until it has turned, also with a turn key down: at the side wall, driving would block the turn. **The key of the player wins:** when the robot has not turned by at least 3 degrees within half a second, `W` and `S` count again. Before, a robot with one corner on the bumper could stand still while a key was down. Now all robots moved off within 2 seconds, in 576 tries of that kind. A real robot can do this too: it knows its place from the turns of its wheels, and its heading from the gyro in the Control Hub. At full pace the player does this alone, as in version 0.2.
 
@@ -245,11 +249,68 @@ Which part of the robot does it? Falls in 16 tries at full pace with a run-up, i
 
 The other two robots are within a tenth of these numbers. Slow mode has the same speeds at every pace. Only the end of a turn differs, because calm and normal brake it: a tap of 0.1 s turns 1.1 degrees at calm and 2.1 at full. The automatic driver plays at full pace.
 
+## What a hard hit breaks
+
+Real robots from this kit break: a servo strips its gears, a chain jumps off. With the setting "Breakdowns" ours do too. It is off at first. The numbers are in [src/spec/strength.ts](../../src/spec/strength.ts), the counting is in [src/sim/robot/hits.ts](../../src/sim/robot/hits.ts).
+
+**How hard is a hit?** The engine knows every push on the robot from outside. Divided by the mass of the robot, a push is a sudden change of its speed. We add up what comes within 0.025 s. So driving at full power against something counts little, and a stop at a wall counts a lot. The joint that carries the arm or the lift tells how much of the push came through the hand, and how much through the drive base. For the drive base only pushes along the floor count: its wheels are made for landings.
+
+| Where the hit lands | "That was hard." | Something breaks | What breaks |
+|---|---|---|---|
+| Drive base | 0.75 m/s | 1.0 m/s | the chain nearest to the blow. Its wheel no longer pulls |
+| Hand, arm or lift | 0.5 m/s | 0.8 m/s | the servo of the hand. The hand no longer holds |
+
+**Which chain?** Every wheel has a chain of its own to the motor of its side. A push points away from the place where it landed. When it does not go through the middle of the robot, it also turns the robot. From the direction and the turn we know the corner that was hit, and the chain of the wheel there jumps off.
+
+**What is lost with it?** That wheel only rolls along, and the other wheel of the side gets the whole motor. At calm speed you do not notice it. At full speed the robot pulls to this side. A robot that starts leans on its wheels behind, so those carry most of its push. When one of them has no chain, the wheel ahead of it cannot bring the whole motor to the floor and slips. So you feel a missing rear chain when you drive ahead, and a missing front chain when you drive backwards. Without both chains of a side the robot only turns.
+
+This is how far a robot turns by itself when `W` or `S` is down for 1.2 seconds. All robots and all help levels, along the field and 25 degrees askew:
+
+| Off | Calm | Normal | Full |
+|---|---|---|---|
+| A rear chain, driving ahead | 0 degrees | up to 4 | up to 19 |
+| A front chain, driving backwards | 0 degrees | up to 9 | up to 25 |
+| Both chains of a side, driving ahead | 31 to 58 degrees | 135 to 162 | more than 200 |
+
+The help of Easy steers against the pull, but only near the lines of the field: there the robot stays straight at every speed, also over the bumper. On a slanted way it pulls as on the other levels. Turning on the spot works as before.
+
+**Is a repair worth it?** It costs 50 points and 5 seconds. We let the bot lose something after 40 seconds of a match, once with a repair and once without, on all three levels and with all robots. With one chain off, driving on was better in 66 of 72 matches, by 50 points on average: that is the price. Without both chains of a side it was worse in all 36 matches, by 560 points on average. So the display says "Drive on" for one chain, and the bot does the same. For the last 25 seconds nothing is repaired any more.
+
+**What our robots feel**, all three, straight at the wall, in m/s:
+
+| | Drive base | Hand |
+|---|---|---|
+| Whole matches of the automatic drivers, alone on the field | up to 0.44 | up to 0.28 |
+| Over the bumper with a full load, straight or slanted, calm or full, both directions | up to 0.53 | 0 |
+| Backwards into the wall at calm speed | 0.86 to 0.90 | 0 |
+| Backwards into the wall at full speed | 1.36 to 1.42 | 0 |
+| Into the wall with the hand down, calm | up to 0.31 | 0.62 to 0.77 |
+| Into the wall with the hand down, full speed | up to 0.51 | 0.85 to 1.19 |
+| Into the wall with the hand up, full speed | Class Bot Plus 1.19, the others up to 0.44 | Class Bot Plus 0.13, the others 0.51 to 0.62 |
+| Back to back into another robot, both at full speed | 1.30 to 1.46 | 0 |
+
+So the hardest crossing of the bumper stays more than a quarter below the first warning. Tree Lifter and Roller Tube carry their hand in front of the wheels, and the lift gives way like a spring.
+
+**Where the limits come from.** They are estimates. Nobody has published at which blow these parts fail.
+
+- **The servo.** It holds 1.1 N.m, about 120 N at the edge of its small gear. During 0.025 s that stops a robot of 6 kg by 0.5 m/s. Below this the motor can hold on, above it the teeth take the blow. REV says that a shock load can damage the gears of [this servo](https://docs.revrobotics.com/rev-crossover-products/servo/srs), and sells [new ones](https://docs.revrobotics.com/rev-crossover-products/servo/srs/srs-v1-gear-replacement).
+- **The chain.** It does not tear. A chain of this size holds [about 3500 N](https://catalog.tsubaki.ca/viewitems/rs25-through-rs240-chains/rs25-roller-chains), and the wheels slide long before, at about 95 N. But a hard stop can move a motor or an axle in its slot. Then the chain is loose, and [a loose chain jumps over the teeth or falls off](https://game-manual-0.readthedocs.io/en/stable/docs/power-transmission/chain.html). The limit lies between a calm hit at a wall, which a robot should survive, and one at full speed.
+
+**What is simpler than in reality**
+
+- A loose chain only hangs down. A real one can also get caught in a wheel and stop it.
+- A wheel without its chain keeps its half of the turning mass of the motor, so it is a little lazy.
+- One hit takes one chain at most. What follows within a second belongs to the same hit.
+- A hand with two servos loses both at once. The picture shows one of them hanging.
+- The broken hand falls open slowly, so that everybody sees it. Roller Tube is different: its rubber band closes the arms, so the load stays inside and cannot get out.
+- A repair takes the 5 seconds of a rescue. A real team needs minutes.
+- Nothing bends, and nothing wears out from many small hits.
+
 ## Looks odd, but is right
 
 - **A robot can end up along the bumper.** Who turns on it, or drives at it very slanted, gets the wheels of one side behind it. The robot then runs along the bumper to the wall. A real one would do this too. At calm and normal pace it turns square by itself, as long as no turn key is down. The way out is to turn on the spot until the robot looks across, and then to drive. After 2 seconds of standing still the match display says so: "Turn to face across the bumper. Then drive."
 - **Roller Tube walks.** When a turning roller stands on top of a block, it is a driven wheel. It pulls the tube up to 6 cm along until the block is inside. Then the robot stops.
-- **A robot rears up at the wall and backs off.** With the hand raised, the wall holds the robot high up while the wheels push at the floor. That lifts the front. The program then drives back until the robot stands again. With the key still down it drives on with little power. Let go of `W` and drive back. [Why](#how-the-robot-follows-the-keys).
+- **A robot rears up at the wall and backs off.** With the hand raised, the wall holds the robot high up while the wheels push at the floor. That lifts the front. The program then drives back until the robot stands again. With the key still down it drives on with little power. Let go of `W` and drive back. [Why](#how-the-robot-follows-the-keys). It works without one or two chains too: in 144 tries no robot tilted by more than 29 degrees.
 - **A robot at a wall stops pushing, although `W` is down.** The wall has thrown it back three times. The program then turns the motors off, or the robot would bounce there without end. Let go of `W` and drive back. [Why](#how-the-robot-follows-the-keys).
 - **An arm pushes its robot away.** A hand that is pressed against something keeps trying to reach its position, so the robot can move slowly without a driving key.
 
@@ -261,5 +322,7 @@ The other two robots are within a tenth of these numbers. Slow mode has the same
 ## Drawing
 
 Plain [three.js](https://threejs.org) with its WebGL renderer. At 1920 x 1080 on the integrated GPU a test scene took 7-9 ms per frame, 14-15 ms with ambient shadows and bloom, and 21 ms with the newer WebGPU renderer. Extra effects are therefore a quality setting.
+
+The marks and the ghost of a drill cost the same GPU 0 to 2 ms per frame, at 1920 x 1080 and balanced quality: 6.4 to 9.7 ms with them. The claw camera of the ramp run pays most. The processor needs less than 1 ms more. In the real app, a whole race against the ghost at automatic quality ran at 60 pictures per second, and the slowest single picture took 33 ms.
 
 GitHub Pages cannot send the headers that multi-threaded WebAssembly needs, so nothing here depends on threads.

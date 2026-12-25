@@ -1,4 +1,6 @@
 import type { MatchResult, ModeDefinition, Moment, SessionStatus } from '../modes/types';
+import type { BestRun } from '../progress/best-runs';
+import type { Evidence, Skill, Step } from '../progress/path';
 import type { CameraMode, SavedResult, Settings } from '../progress/types';
 import type { Covered, Edges } from '../render/types';
 import type { RobotMeasurement } from '../robots/measured';
@@ -15,7 +17,8 @@ export interface UiData {
 
 /** What the player asks for by clicking. */
 export interface UiActions {
-  start(modeId: string): void;
+  /** `stepId`: the step of the learning path that this match is for. */
+  start(modeId: string, stepId?: string): void;
   pause(): void;
   resume(): void;
   restart(): void;
@@ -27,6 +30,7 @@ export interface UiActions {
   changeSettings(settings: Settings): void;
   /** Also the camera that was chosen before, for a player who looks around by hand. */
   chooseCamera(camera: CameraMode): void;
+  /** Everything that is known about the player. */
   clearResults(): void;
   /** The home screen hides another part of the picture than before. */
   cover(covered: Covered): void;
@@ -40,6 +44,13 @@ export interface UiActions {
 export interface AboutResult {
   /** The best score before this match. */
   readonly best: SavedResult | null;
+  /** After a drill: the best run before this one. */
+  readonly bestRun: BestRun | null;
+  /** What was known about the player before this result, and with it. The path follows from it. */
+  readonly before: Evidence;
+  readonly now: Evidence;
+  /** The step of the path that this match was played for, if it is still open now. */
+  readonly step: Step | null;
   /** False when the browser did not keep the result. */
   readonly saved: boolean;
   readonly settings: Settings;
@@ -50,9 +61,16 @@ export type SpeedHelp = 'no-card' | 'slow' | 'slow-at-lowest';
 
 /** Menus and match display as plain HTML over the canvas. */
 export interface GameUi {
-  showHome(settings: Settings, results: readonly SavedResult[]): void;
+  showHome(settings: Settings, known: Evidence): void;
   showLoading(): void;
-  showMatch(mode: ModeDefinition, settings: Settings): void;
+  /** `step`: what the player has set out to do. The display says how, until it is reached. */
+  showMatch(mode: ModeDefinition, settings: Settings, step?: Skill | null): void;
+  /** The step is reached, and it stays done whatever happens now. */
+  showStepReached(): void;
+  /** In a drill: the best run so far with this robot at this speed. */
+  showBestRun(best: BestRun | null): void;
+  /** In a drill: seconds behind the best run, negative for ahead, null while that is not known. */
+  showGap(gap: number | null): void;
   /** `isFree`: the player looks around by hand instead of through the chosen camera. */
   updateMatch(status: SessionStatus, isFree: boolean): void;
   /** During a match: all keys in one line, or only the one that shows them. */

@@ -4,7 +4,7 @@ import { linear, move, smooth, track, type Shot } from './camera';
 import { LIFT } from '../../../src/robots/lift';
 import { IDLE_SPOT } from '../../../src/render/idle';
 import { beside, type Seen } from './cues';
-import { CLASS_BOT, CRASH, DUEL, LESSON, LIFTER, MATCH, TUBE } from './games';
+import { CLASS_BOT, CRASH, DRILL, DUEL, LESSON, LIFTER, MATCH, PRECISION, TUBE } from './games';
 import type { Game } from './play';
 import { withClearView } from './sight';
 import type { Take } from './take';
@@ -270,7 +270,46 @@ export const SCENES: Readonly<Record<string, Take>> = {
       )(t),
   },
 
+  /** A drill: the robot comes home over the bumper, and the best run so far is behind it. */
+  drill: {
+    game: DRILL,
+    // Until just before the result.
+    from: { place: 'bumper', nth: 2, plus: -1.5 },
+    seconds: 2.6,
+    display: true,
+    labels: false,
+    css: ONLY_NEWS,
+    camera: (t, _, mark) =>
+      move(
+        near(mark, [1.05, 0.52, 1.1], [0.1, 0.2, -0.25], { fov: 46, lens: 0.003 }),
+        near(mark, [1.25, 0.6, 1.25], [0, 0.2, 0.3], { fov: 46, lens: 0.003 }),
+        ...([0, 2.6, linear] as const),
+      )(t),
+  },
+
   // Loops for the README
+  /** The whole run against the clock, with the own best run beside it as a robot of glass. */
+  'ramp-run': {
+    game: DRILL,
+    from: { moment: 'step', nth: 2, plus: -0.4 },
+    seconds: 4.4,
+    exposures: 12,
+    display: true,
+    labels: false,
+    css: ONLY_NEWS,
+    camera: () => ({ eye: [0.14, 0.98, 0.33], at: [-1.3, 0.3, 0.16], fov: 48 }),
+  },
+  /** A whole tree goes down between two walls and a finished tree, and rules show the room. */
+  precision: {
+    game: PRECISION,
+    from: { key: 'pose:place-1', plus: -1.5 },
+    // After the end one rule stays, the one that counts. The display has no number before.
+    seconds: { moment: 'end', plus: 0.8 },
+    exposures: 12,
+    labels: false,
+    // Above the next container: the robot comes from the left and hides none of the four rules.
+    camera: () => ({ eye: [-0.48, 0.86, -1.68], at: [-1.15, 0.13, -1.43], fov: 37 }),
+  },
   'build-class-bot': building(CLASS_BOT),
   'build-lifter': building(LIFTER),
   'build-tube': building(TUBE),

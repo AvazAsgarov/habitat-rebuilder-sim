@@ -4,6 +4,7 @@ import { scene } from '../rules/testing/scene';
 import { rotate, scale } from '../shared/math';
 import type { RobotCommand, RobotState } from '../sim/types';
 import { DRIVE_MOTOR, WHEEL } from '../spec/kit';
+import { isOnBumper } from './bumper-hint';
 import { ArmDriver, KEYS } from './index';
 import type { Action, AssistLevel } from './types';
 
@@ -85,6 +86,36 @@ describe('driving', () => {
     const command = keyboard('medium').hold(1, 'forward', 'left', 'slow');
     expect(command.forward).toBeCloseTo(0.2, 5);
     expect(command.turn).toBeCloseTo(0.15, 5);
+  });
+});
+
+describe('a turn along the bumper', () => {
+  /** Holds the key for a turn to the left on the bumper and gives the turning power of each step. */
+  function turnOnBumper() {
+    const driver = new ArmDriver(getRobot('class-bot-plus'), 'medium', 'calm');
+    const held = new Set<Action>(['left']);
+    return (seconds: number, heading: number, yawRate: number): number[] => {
+      const robot = { ...scene().robot('blue', 60, 74, { heading }).state().robots[0]!, yawRate };
+      expect(isOnBumper(robot)).toBe(true);
+      return Array.from(
+        { length: Math.round(seconds / DT) },
+        () => driver.update({ held, pressed: new Set() }, robot, DT).turn,
+      );
+    };
+  }
+
+  test('takes a swing when it is stuck', () => {
+    const turns = turnOnBumper()(1, 0, 0);
+    expect(turns).toContain(-1);
+    expect(turns.at(-1)).toBe(1);
+  });
+
+  test('forgets the swing once it is free, so the next turn begins gently', () => {
+    const turn = turnOnBumper();
+    expect(turn(0.85, 0, 0).at(-1)).toBe(1);
+    // It looks across the bumper now, turns on with the key still down, and nothing stops it.
+    turn(2, 90, 1.3);
+    for (const power of turn(1, 145, 1.3)) expect(Math.abs(power)).toBeLessThan(0.5);
   });
 });
 

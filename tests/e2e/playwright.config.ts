@@ -5,6 +5,8 @@ const PORT = Number(process.env.PORT ?? 4173);
 
 export default defineConfig({
   timeout: process.env.CI ? 180_000 : 60_000,
+  // The same things have to happen, but without a graphics card one picture can take a second.
+  expect: { timeout: process.env.CI ? 15_000 : 5_000 },
   retries: process.env.CI ? 1 : 0,
   fullyParallel: true,
   workers: process.env.CI ? 1 : 3,

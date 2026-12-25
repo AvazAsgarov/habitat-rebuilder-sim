@@ -3,7 +3,7 @@
  * the numbers; nobody types them in. It drives by the robot's own recipe, with the keys that a
  * student has.
  */
-import data from './measured.json';
+import data from './measured.json' with { type: 'json' };
 
 /** Average of several 3-minute solo matches on the easy level, with trees worth 140 points. */
 export interface MatchAverage {

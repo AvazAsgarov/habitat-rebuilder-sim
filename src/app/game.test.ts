@@ -1,9 +1,11 @@
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { PAGE_KEYS } from '../control';
-import type { MatchResult } from '../modes/types';
+import { version } from '../../package.json';
+import type { DrillResult, MatchResult } from '../modes/types';
 import { DEFAULT_SETTINGS, loadResults, loadSettings, saveResult } from '../progress';
+import { EDITION } from '../replay';
 import { ROBOTS } from '../robots';
-import type { UiActions } from '../ui/types';
+import type { AboutResult as About, UiActions } from '../ui/types';
 import { Game } from './game';
 
 /** The picture and the menus only write down what they are asked for. */
@@ -74,8 +76,12 @@ afterEach(() => {
 
 const choose = (change: Partial<typeof DEFAULT_SETTINGS>): void =>
   actions.changeSettings({ ...loadSettings(), ...change });
-const answerReady = (): void =>
-  worker.onmessage({ data: { type: 'ready', setup: {}, options: { team: 'blue' } } });
+const SETUP = { robots: [{ team: 'red' }, { team: 'blue' }] };
+/** Answers with what the game had asked for. */
+const answerReady = (): void => {
+  const asked = worker.sent.filter(({ type }) => type === 'start').at(-1) as { options?: object };
+  worker.onmessage({ data: { type: 'ready', setup: SETUP, options: asked.options } });
+};
 const startMatch = (): void => {
   actions.start('free-practice');
   answerReady();
@@ -98,11 +104,11 @@ const result = (total: number): MatchResult => ({
   score: { total, earned: total, endPenalties: 0, playPenalties: 0, trees: 0, items: [] } as never,
   log: [],
 });
-function finishMatch(total: number, change: Partial<MatchResult> = {}): void {
-  actions.start('solo-match');
+function finishMatch(total: number, change: Partial<MatchResult> = {}, stepId?: string): void {
+  actions.start(change.modeId ?? 'solo-match', stepId);
   answerReady();
   const update = {
-    status: {},
+    status: { robot: { team: 'blue' }, scores: {} },
     scene: {},
     events: [],
     moments: [],
@@ -164,7 +170,7 @@ test('a change here does not turn back what another tab has chosen', () => {
 test('a result of another tab appears here and counts as the best', () => {
   saveResult(result(450));
   window.dispatchEvent(Object.assign(new Event('storage'), { key: 'habitat-rebuilder:results' }));
-  expect(ui.showHome!.mock.lastCall![1]).toMatchObject([{ total: 450 }]);
+  expect(ui.showHome!.mock.lastCall![1]).toMatchObject({ results: [{ total: 450 }] });
   finishMatch(300);
   expect(ui.showResult!.mock.lastCall).toMatchObject([{}, { best: { total: 450 }, saved: true }]);
   expect(loadResults().map(({ total }) => total)).toEqual([300, 450]);
@@ -177,7 +183,199 @@ test('says so when the browser did not keep the result', () => {
   finishMatch(120);
   expect(ui.showResult!.mock.lastCall).toMatchObject([{}, { best: null, saved: false }]);
   actions.quit();
-  expect(ui.showHome!.mock.lastCall![1]).toMatchObject([{ total: 120 }]);
+  expect(ui.showHome!.mock.lastCall![1]).toMatchObject({ results: [{ total: 120 }] });
+});
+
+test('the result knows what was there before it, so it can tell what is new', () => {
+  finishMatch(10);
+  finishMatch(140);
+  const drill: DrillResult = { value: 10, because: '', stars: 1 };
+  finishMatch(0, { modeId: 'ramp-run', drill });
+  const [[, one], [, two], [, three]] = ui.showResult!.mock.calls as [
+    [0, About],
+    [0, About],
+    [0, About],
+  ];
+  expect(one).toMatchObject({
+    before: { results: [], runs: [] },
+    now: { results: [{ total: 10 }] },
+  });
+  expect(two.before).toEqual(one.now);
+  expect(three.before).toEqual(two.now);
+  expect(three.now).toMatchObject({ results: [{}, {}, {}], runs: [{ value: 10 }] });
+});
+
+describe('a match for a step of the path', () => {
+  const steps = (): unknown => (ui.showHome!.mock.lastCall![1] as { steps: unknown }).steps;
+  const askedFor = (): unknown => (ui.showMatch!.mock.lastCall![2] as { id: string } | null)?.id;
+  /** The referee counts this much right now. */
+  const score = (earned: number, trees = 0): void => {
+    const status = { robot: { team: 'blue' }, scores: { blue: { earned, trees } } };
+    const update = { status, scene: {}, events: [], moments: [], result: null };
+    worker.onmessage({ data: { type: 'update', update } });
+  };
+
+  test('says when it is reached, once, and keeps it although the match is left', () => {
+    actions.start('solo-match', 'first-block');
+    answerReady();
+    expect(askedFor()).toBe('first-block');
+    score(0);
+    expect(ui.showStepReached).not.toHaveBeenCalled();
+    score(10);
+    score(10);
+    expect(ui.showStepReached).toHaveBeenCalledTimes(1);
+    actions.restart();
+    answerReady();
+    expect(askedFor()).toBeUndefined();
+    actions.quit();
+    expect(steps()).toEqual(['first-block']);
+    actions.clearResults();
+    actions.start('solo-match');
+    answerReady();
+    actions.quit();
+    expect(steps()).toEqual([]);
+  });
+
+  test('has it in the result, also when the block fell afterwards', () => {
+    actions.start('solo-match', 'first-block');
+    answerReady();
+    score(10);
+    const update = { status: {}, scene: {}, events: [], moments: [], result: result(0) };
+    worker.onmessage({ data: { type: 'update', update } });
+    const [, about] = ui.showResult!.mock.lastCall as [0, About];
+    expect([about.before.steps, about.now.steps]).toEqual([[], ['first-block']]);
+  });
+
+  test('is told to the result as long as it is open', () => {
+    const openStep = (): unknown => (ui.showResult!.mock.lastCall as [0, About])[1].step?.skill.id;
+    finishMatch(140, { seconds: 39 }, 'clean-match');
+    expect(openStep()).toBe('clean-match');
+    finishMatch(140, { seconds: 39 });
+    expect(openStep()).toBeUndefined();
+    // The stars of a drill are kept with its runs.
+    const drill = (stars: 0 | 1): DrillResult => ({ value: 10, because: '', stars });
+    finishMatch(0, { modeId: 'ramp-run', drill: drill(0) }, 'bumper');
+    expect(openStep()).toBe('bumper');
+    finishMatch(0, { modeId: 'ramp-run', drill: drill(1) }, 'bumper');
+    expect(openStep()).toBeUndefined();
+  });
+
+  test('is no longer for that step when the player takes another bot', () => {
+    choose({ botSkill: 'regular' });
+    actions.start('bot-match', 'beat-regular');
+    answerReady();
+    expect(askedFor()).toBe('beat-regular');
+    choose({ botSkill: 'rookie' });
+    actions.restart();
+    answerReady();
+    expect(askedFor()).toBeUndefined();
+  });
+
+  test('asks for it again until it is done, and not in a match that nobody played for it', () => {
+    actions.start('solo-match', 'clean-match');
+    answerReady();
+    score(140, 1);
+    actions.restart();
+    answerReady();
+    expect(askedFor()).toBe('clean-match');
+    actions.start('solo-match');
+    answerReady();
+    score(140, 1);
+    expect(askedFor()).toBeUndefined();
+    expect(ui.showStepReached).not.toHaveBeenCalled();
+  });
+});
+
+describe('the best run of a drill', () => {
+  const track = { robotId: first, seconds: 10, edition: EDITION, samples: 'x' };
+  const drill: DrillResult = { value: 10, because: '', stars: 2, steps: [1, 2], track };
+  const RUNS = 'habitat-rebuilder:best-runs';
+
+  test('drives along as a ghost in its own drill, with its own robot and at its own speed', () => {
+    finishMatch(0, { modeId: 'ramp-run', drill });
+    expect(view.setGhost!.mock.calls).toEqual([[null]]);
+    const ghostIn = (modeId: string): unknown => {
+      actions.start(modeId);
+      answerReady();
+      return view.setGhost!.mock.lastCall![0];
+    };
+    expect(ghostIn('ramp-run')).toEqual(track);
+    for (const modeId of ['free-practice', 'solo-match', 'bot-match', 'precision']) {
+      expect(ghostIn(modeId)).toBeNull();
+    }
+    choose({ robotId: second });
+    expect(ghostIn('ramp-run')).toBeNull();
+    choose({ robotId: first, pace: 'full' });
+    expect(ghostIn('ramp-run')).toBeNull();
+    choose({ pace: 'calm' });
+    expect(ghostIn('ramp-run')).toEqual(track);
+  });
+
+  test('from before the physics changed is shown, but does not race against today', () => {
+    finishMatch(0, { modeId: 'ramp-run', drill });
+    const old = stored
+      .get(RUNS)!
+      .replaceAll(version, '0.0.1')
+      .replaceAll(`"edition":${EDITION}`, `"edition":${EDITION - 1}`);
+    stored.set(RUNS, old);
+    window.dispatchEvent(Object.assign(new Event('storage'), { key: RUNS }));
+    finishMatch(0, { modeId: 'ramp-run', drill: { ...drill, value: 20 } });
+    expect(view.setGhost!.mock.lastCall).toEqual([null]);
+    expect(ui.showResult!.mock.lastCall).toMatchObject([
+      {},
+      { bestRun: { value: 10, version: '0.0.1' } },
+    ]);
+    actions.quit();
+    expect(ui.showHome!.mock.lastCall![1]).toMatchObject({ runs: [{ value: 20, version }] });
+  });
+
+  /** One moment of a running ramp run. The other robot is somewhere else. */
+  const drive = (value: number | null, done: number): void => {
+    const status = { remaining: 60, drill: { value, done } };
+    const scene = { robots: [new Float32Array(7).fill(9), new Float32Array(7)] };
+    const update = { status, scene, events: [], moments: [], result: null };
+    worker.onmessage({ data: { type: 'update', update } });
+  };
+
+  test('is on the board, with the seconds that this run is behind it', () => {
+    finishMatch(0, { modeId: 'ramp-run', drill: { ...drill, value: 10, steps: [5, 15] } });
+    expect(ui.showBestRun!.mock.lastCall).toEqual([null]);
+    actions.start('ramp-run');
+    answerReady();
+    expect(ui.showBestRun!.mock.lastCall).toMatchObject([{ value: 10 }]);
+    drive(null, 1);
+    expect(ui.showGap!.mock.lastCall).toEqual([null]);
+    drive(12.5, 2);
+    expect(ui.showGap!.mock.lastCall).toEqual([2.5]);
+    // Nothing to compare with in a drill that was never finished.
+    ui.showGap!.mockClear();
+    actions.start('precision');
+    answerReady();
+    drive(20, 1);
+    expect(ui.showBestRun!.mock.lastCall).toEqual([null]);
+    expect(ui.showGap).not.toHaveBeenCalled();
+  });
+
+  test('is the one of the fastest speed in this run, as the result will be', () => {
+    finishMatch(0, { modeId: 'ramp-run', drill });
+    finishMatch(0, { modeId: 'ramp-run', pace: 'full', drill: { ...drill, value: 7 } });
+    actions.start('ramp-run');
+    answerReady();
+    expect(ui.showBestRun!.mock.lastCall).toMatchObject([{ value: 10, pace: 'calm' }]);
+    actions.pause();
+    choose({ pace: 'full' });
+    expect(ui.showBestRun!.mock.lastCall).toMatchObject([{ value: 7, pace: 'full' }]);
+    choose({ pace: 'calm' });
+    expect(ui.showBestRun!.mock.lastCall).toMatchObject([{ value: 7 }]);
+  });
+
+  test('is deleted with the results', () => {
+    finishMatch(0, { modeId: 'ramp-run', drill });
+    actions.quit();
+    actions.clearResults();
+    finishMatch(0, { modeId: 'ramp-run', drill });
+    expect(ui.showResult!.mock.lastCall).toMatchObject([{}, { bestRun: null }]);
+  });
 });
 
 /** One picture of a match that goes on. */
@@ -185,6 +383,19 @@ const play = (remaining: number | null = null): void => {
   const update = { status: { remaining }, scene: {}, events: [], moments: [], result: null };
   worker.onmessage({ data: { type: 'update', update } });
 };
+test('only a penalty shows points on the field of a drill', () => {
+  const moments = [{ kind: 'gain' }, { kind: 'penalty' }];
+  const shownIn = (modeId: string): unknown => {
+    actions.start(modeId);
+    answerReady();
+    const update = { status: {}, scene: {}, events: [], moments, result: null };
+    worker.onmessage({ data: { type: 'update', update } });
+    return view.celebrate!.mock.lastCall![0];
+  };
+  expect(shownIn('precision')).toEqual([{ kind: 'penalty' }]);
+  expect(shownIn('solo-match')).toEqual(moments);
+});
+
 test('a slow picture brings one line of help, and none in the pause menu', () => {
   startMatch();
   view.stats!.mockReturnValue({ fps: 20, quality: 'fast' });
@@ -212,8 +423,10 @@ test('a match that runs late brings the same one line as a slow picture', () => 
 test('the keys stand below the field until a match was played to the end', () => {
   finishMatch(120, { modeId: 'free-practice', seconds: 400 });
   finishMatch(120, { seconds: 13 });
+  // The clock of a drill ran out. That is no whole match.
+  finishMatch(0, { modeId: 'precision', seconds: 120 });
   finishMatch(120);
-  expect(ui.showKeys!.mock.calls).toEqual([[true], [true], [true]]);
+  expect(ui.showKeys!.mock.calls).toEqual([[true], [true], [true], [true]]);
   startMatch();
   expect(ui.showKeys!.mock.lastCall).toEqual([false]);
 });
@@ -335,6 +548,34 @@ test('the pause menu knows a camera in the hand, and any choice there gives it b
   expect(loadSettings().camera).toBe('claw');
 });
 
+test('Precision starts in the camera that shows its rulers, and leaves the saved one alone', () => {
+  const cameraOf = (settings: unknown) => (settings as { camera: string }).camera;
+  const seen = () => cameraOf(view.setOptions!.mock.lastCall![0]);
+  choose({ camera: 'driver' });
+  actions.start('precision');
+  answerReady();
+  expect(seen()).toBe('chase');
+  expect(cameraOf(ui.showMatch!.mock.lastCall![1])).toBe('chase');
+  press(PAGE_KEYS.camera);
+  expect(seen()).toBe('top');
+  expect(cameraOf(ui.updateSettings!.mock.lastCall![0])).toBe('top');
+  actions.pause();
+  const inPause = ui.showPause!.mock.lastCall![0] as typeof DEFAULT_SETTINGS;
+  expect(inPause.camera).toBe('top');
+  actions.chooseCamera('claw');
+  expect(seen()).toBe('claw');
+  // The pause menu hands back all the settings that it was shown.
+  actions.changeSettings({ ...inPause, quality: 'fast' });
+  expect(seen()).toBe('claw');
+  expect(loadSettings()).toMatchObject({ camera: 'driver', quality: 'fast' });
+  actions.restart();
+  expect(seen()).toBe('chase');
+  actions.quit();
+  expect(seen()).toBe('driver');
+  actions.start('ramp-run');
+  expect(seen()).toBe('driver');
+});
+
 test('a click that slips and a wheel that rolls sideways are no drag', () => {
   pointer('pointerdown', 300, 300);
   pointer('pointermove', 303, 302);
@@ -374,7 +615,7 @@ test('two fingers zoom towards the point between them', () => {
 
 test('a pause holds the effects on the field, and going on releases them', () => {
   actions.start('free-practice');
-  worker.onmessage({ data: { type: 'ready', setup: {}, options: { team: 'blue' } } });
+  worker.onmessage({ data: { type: 'ready', setup: SETUP, options: { team: 'blue' } } });
   actions.pause();
   expect(view.pause).toHaveBeenLastCalledWith(true);
   actions.resume();
@@ -389,7 +630,7 @@ test('the next input goes out with the picture, or at once while the physics is 
     worker.onmessage({ data: { type: 'update', update, isBehind, isSlow: false } });
   };
   actions.start('free-practice');
-  worker.onmessage({ data: { type: 'ready', setup: {}, options: { team: 'blue' } } });
+  worker.onmessage({ data: { type: 'ready', setup: SETUP, options: { team: 'blue' } } });
   draw();
   draw();
   expect(inputs()).toBe(1);

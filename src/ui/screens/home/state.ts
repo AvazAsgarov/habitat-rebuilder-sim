@@ -1,4 +1,5 @@
 import type { ModeDefinition } from '../../../modes/types';
+import type { BestRun, Step } from '../../../progress';
 import type { SavedResult, Settings } from '../../../progress/types';
 import type { RobotDefinition } from '../../../robots/types';
 
@@ -9,4 +10,6 @@ export interface HomeState {
   readonly mode: ModeDefinition;
   /** Newest first. */
   readonly results: readonly SavedResult[];
+  readonly runs: readonly BestRun[];
+  readonly path: readonly Step[];
 }

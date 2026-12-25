@@ -1,30 +1,26 @@
 /** Plays a whole match by a robot's own recipe, with the keys that a student has. */
 import type { RobotDefinition } from '../../robots/types';
 import type { Vec2 } from '../../shared/math';
-import type { RobotCommand, WorldState } from '../../sim/types';
 import { CONTAINER, type Team } from '../../spec/field';
-import type { PlayerInput } from '../types';
 import { collect, deliver, keepLoad, pickUp, type Delivery } from './carrying';
 import { pressAll } from './hand';
 import { Journal } from './journal';
-import { DEFAULTS, type AutopilotOptions } from './options';
+import { KeyDriver } from './key-driver';
+import type { AutopilotOptions } from './options';
 import { treePlaces, type TreePlace } from './places';
-import { Player, type Keys } from './player';
+import type { Keys } from './player';
 import { wayToPiece } from './route';
 import { inHand, isStack, looseOnOwnSide } from './sight';
 import { firstPose, takeOne, tripsOf, type Trip } from './trips';
 
-const NOTHING: PlayerInput = { held: new Set(), pressed: new Set() };
 /** A trip only starts when as much time is left as the last trips took on average. */
 const LAST_TRIPS = 3;
 /** Seconds to fetch one loose piece from the own side at the end. */
 const TIDY_SECONDS = 6;
 
-export class Autopilot {
+export class Autopilot extends KeyDriver {
   readonly journal = new Journal();
-  private readonly player: Player;
   private readonly trips: readonly Trip[];
-  private readonly run: Keys;
   /** Pieces in the hand, in the order in which it took them. */
   private load: readonly number[] = [];
   /** How often it has missed each piece. */
@@ -33,35 +29,15 @@ export class Autopilot {
   private readonly took: number[] = [];
 
   constructor(robot: RobotDefinition, team: Team, options: Partial<AutopilotOptions> = {}) {
-    this.player = new Player(robot, team, { ...DEFAULTS, ...options });
+    super(robot, team, options);
     this.trips = tripsOf(robot);
-    this.run = this.play();
   }
 
-  /** The keys for the next step. Call it once for every physics step of the match. */
-  next(state: WorldState): PlayerInput {
-    this.player.see(state);
-    const step = this.run.next();
-    const keys = step.done ? NOTHING : step.value;
-    this.player.send(keys);
-    return keys;
-  }
-
-  /** What the keys of the last step tell the robot, for a match without a keyboard. */
-  get command(): RobotCommand {
-    return this.player.command;
-  }
-
-  /** True in a step in which the team should lift the stuck robot out. That costs points. */
-  get wantsRescue(): boolean {
-    return this.player.wantsRescue;
-  }
-
-  private *play(): Keys {
+  protected override *play(): Keys {
     const { player } = this;
     yield* pressAll(player, ['carry']);
     const spoiled = new Set<number>();
-    for (const place of treePlaces(player.team)) {
+    for (const place of player.options.places ?? treePlaces(player.team)) {
       if (spoiled.has(place.container)) continue;
       const result = yield* this.build(place);
       if (result === 'no time') break;

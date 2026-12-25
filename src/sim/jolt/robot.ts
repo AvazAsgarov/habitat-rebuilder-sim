@@ -1,14 +1,24 @@
 /** Builds any robot definition out of engine bodies, joints and motors. */
 import type Jolt from 'jolt-physics/wasm';
-import { add, dot, rotate, scale, sub, type Transform } from '../../shared/math';
+import {
+  add,
+  conjugate,
+  dot,
+  rotate,
+  scale,
+  sub,
+  type Transform,
+  type Vec3,
+} from '../../shared/math';
 import { partTransforms, type JointValues } from '../../robots/placing';
 import type { Joint, Part, RobotDefinition, Wheel } from '../../robots/types';
 import type { Team } from '../../spec/field';
 import { DRIVE_ROTOR } from '../../spec/kit';
+import type { Push } from '../robot/hits';
 import type { MotorOrder } from '../robot/motor';
 import { apply, compose, inverse } from '../../shared/transform';
-import type { SimBody } from './body';
-import { LAYER, type Engine } from './engine';
+import { readVector, type SimBody } from './body';
+import { GRAVITY, LAYER, type Engine } from './engine';
 import { chain, hingeJoint, sliderJoint, wheelJoint, type EngineJoint } from './joints';
 import { partPasses, partShape, partSurface, wheelShape, type Guard } from './shapes';
 
@@ -21,6 +31,11 @@ const PIECE_MASS_UNDER_ROBOT = 0.25;
 const HUB_INSET = 0.002;
 /** The guard of a wheel is this much smaller, so that the wheel itself still climbs what it meets. */
 const GUARD_INSET = 0.003;
+
+type Side = Wheel['side'];
+
+const ZERO: Vec3 = [0, 0, 0];
+const NOT_YET = { speeds: [], yaw: 0 } as const;
 
 export interface Reading {
   readonly position: number;
@@ -40,7 +55,14 @@ export class RobotBodies {
   private readonly joints = new Map<string, EngineJoint>();
   private readonly wheelJoints: readonly EngineJoint[];
   private readonly treadJoints: ReadonlyMap<number, EngineJoint>;
-  private readonly chains: readonly Jolt.Constraint[];
+  /** What makes the wheels of a side turn alike. */
+  private readonly links: Readonly<Record<Side, readonly Jolt.Constraint[]>>;
+  /** Where the arm hangs on the drive base. */
+  private readonly shoulders: readonly EngineJoint[];
+  private readonly mass: number;
+  private readonly halfTrack: number;
+  /** Speeds of all bodies and the turning speed of the frame, right before a step. */
+  private before: { readonly speeds: readonly Vec3[]; readonly yaw: number } = NOT_YET;
 
   /** The robot is built at the origin with every joint at zero; `place` puts it where it starts. */
   constructor(
@@ -105,13 +127,20 @@ export class RobotBodies {
         wheelJoint(engine, this.frame, this.treads.get(i)!, at, load, true),
       ]),
     );
-    this.chains = (['left', 'right'] as const).flatMap((side) => {
+    const linksOf = (side: Side): Jolt.Constraint[] => {
       const rolling = this.wheels.flatMap((wheel, i) =>
         definition.wheels[i]!.side === side ? [this.treads.get(i) ?? wheel] : [],
       );
       return rolling.slice(1).map((wheel, i) => chain(engine, rolling[i]!, wheel));
-    });
+    };
+    this.links = { left: linksOf('left'), right: linksOf('right') };
     for (const joint of definition.joints) this.joints.set(joint.id, this.addJoint(joint));
+    const roles = new Map(definition.parts.map(({ id, role }) => [id, role]));
+    this.shoulders = definition.joints
+      .filter(({ parent, child }) => roles.get(parent) !== roles.get(child))
+      .map(({ id }) => this.joints.get(id)!);
+    this.mass = totalMass(definition);
+    this.halfTrack = Math.max(...definition.wheels.map(({ at }) => Math.abs(at[2])));
   }
 
   get frame(): SimBody {
@@ -140,7 +169,7 @@ export class RobotBodies {
   /** Carries the robot and some pieces to another place as one rigid thing, at rest. */
   carry(to: Transform, pieces: readonly SimBody[]): void {
     const move = compose(to, inverse(this.transform));
-    for (const body of [...this.bodies, ...this.treads.values(), ...pieces]) {
+    for (const body of [...this.everything, ...pieces]) {
       this.engine.place(body, compose(move, body.transform));
     }
     this.forgetForces();
@@ -186,6 +215,11 @@ export class RobotBodies {
     this.joints.get(id)!.drive(order);
   }
 
+  /** Without the link each wheel of that side turns as it wants. A saved state remembers it. */
+  linkWheels(side: Side, isLinked: boolean): void {
+    for (const link of this.links[side]) link.SetEnabled(isLinked);
+  }
+
   driveWheel(index: number, order: MotorOrder): void {
     this.engine.refreshContacts(this.wheels[index]!);
     const tread = this.treads.get(index);
@@ -195,6 +229,40 @@ export class RobotBodies {
     // The hub turns with its tread, with all the torque the motor could give.
     const limit = this.definition.driveMotor.stallTorque;
     this.wheelJoints[index]!.drive({ speed: this.wheelSpeed(index), limit });
+  }
+
+  /** Call it right before a step, so that `push` can tell afterwards what the step changed. */
+  beforeStep(): void {
+    this.before = {
+      speeds: this.everything.map(({ native }) => readVector(native.GetLinearVelocity())),
+      yaw: this.frame.spin[1],
+    };
+  }
+
+  /**
+   * What everything else pushed on the robot in the last step. That is the change of its momentum
+   * without gravity. What the arm and the drive base gave each other is known from the joint between
+   * them, so the two can be told apart.
+   */
+  push(dt: number): Push {
+    let [drivetrain, mechanism]: [Vec3, Vec3] = [ZERO, ZERO];
+    this.everything.forEach((body, i) => {
+      const [x, y, z] = sub(body.velocity, this.before.speeds[i]!);
+      const change = scale([x, y + GRAVITY * dt, z], body.mass);
+      if (body.ref.endsWith('mechanism')) mechanism = add(mechanism, change);
+      else drivetrain = add(drivetrain, change);
+    });
+    for (const shoulder of this.shoulders) {
+      const carried = shoulder.carried();
+      mechanism = sub(mechanism, carried);
+      drivetrain = add(drivetrain, carried);
+    }
+    const toRobot = conjugate(this.frame.rotation);
+    return {
+      drivetrain: rotate(toRobot, scale(drivetrain, 1 / this.mass)),
+      mechanism: rotate(toRobot, scale(mechanism, 1 / this.mass)),
+      turn: (this.frame.spin[1] - this.before.yaw) * this.halfTrack,
+    };
   }
 
   /** Pulls a gripper joint towards a position like a spring. */
@@ -222,10 +290,15 @@ export class RobotBodies {
     return sliderJoint(this.engine, parent, child, joint, spring);
   }
 
+  private get everything(): SimBody[] {
+    return [...this.bodies, ...this.treads.values()];
+  }
+
   private forgetForces(): void {
     const joints = [this.wheelJoints, this.treadJoints.values(), this.joints.values()];
     const natives = joints.flatMap((some) => Array.from(some, ({ native }) => native));
-    for (const native of [...natives, ...this.chains]) native.ResetWarmStart();
+    const { left, right } = this.links;
+    for (const native of [...natives, ...left, ...right]) native.ResetWarmStart();
   }
 }
 

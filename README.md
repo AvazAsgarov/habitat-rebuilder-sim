@@ -38,6 +38,24 @@ The bot has the same robots, keys and rules as you. It comes in three levels: Ro
 
 The referee says at once what you lost and why. Here the blue robot hurries through the shared area and runs into the bot: 100 points gone.
 
+### Train one skill at a time
+
+Each drill gives you one number to beat and up to three stars. `Backspace` starts it again.
+
+**Precision.** Build a tree beside a finished one, in the same container. Small rules measure the room on each side, in millimetres. Red means too close, and the smallest room counts.
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/precision.jpg"><img src="docs/media/precision.webp" alt="Tree Lifter sets a whole tree beside a finished one. A rule turns from red to green, and at the end the smallest room is 30 millimetres" width="100%"></picture>
+
+**Ramp run.** Take a full load over the bumper, turn round and come home. The seconds count, and your best run drives along as a robot of glass.
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/ramp-run.jpg"><img src="docs/media/ramp-run.webp" alt="Tree Lifter drives over the yellow bumper and back with a tree in its claw. It crosses the finish line after 3.44 seconds, 0.7 seconds ahead of a robot of glass" width="100%"></picture>
+
+**Nursery rush.** Bring two blocks and a cone home before the bot does. That is the first star. The other two are for your time.
+
+![The page Path: twelve trees along a strip of blue tape. Five are finished, and the robot stands at the sixth](docs/media/path.jpg)
+
+A path of twelve steps leads from the first block to a win against the best bot. The yellow button on the home screen always starts the next step, and nothing is locked.
+
 ### Look at everything from anywhere
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/cameras.jpg"><img src="docs/media/cameras.webp" alt="The same moment from the place of the driver, from behind the robot, from above and from the claw" width="100%"></picture>
@@ -53,8 +71,6 @@ The referee says at once what you lost and why. Here the blue robot hurries thro
 | **Class Bot Plus** | An arm with a claw. Brings one piece at a time | Three trips for one tree |
 | **Tree Lifter** | A lift with a tall claw. Stacks the whole tree first, then brings it in one trip | Stacking needs exact driving, and [nobody has said yet that it is allowed in the shared area](docs/robots/robots.md#tree-lifter) |
 | **Roller Tube** | A lift with a tube. Rollers pull in a cone and two blocks and set them down as a tree | The cone has to go in first |
-
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/gears.jpg"><img src="docs/media/gears.webp" alt="Roller Tube turns in the light, then the camera goes near until the teeth of its gears fill the picture" width="100%"></picture>
 
 All three have the same wheels and motors and only parts from a real kit. In the menu you turn them with the mouse and zoom in to the screws. An automatic driver played whole matches with each of them:
 
@@ -87,7 +103,7 @@ Click the picture and watch it once. Then do the same with Class Bot Plus on Eas
 3. Bring a second block, but set it down with `5`.
 4. Bring a cone: take it with `2`, set it down with `6`.
 
-`Shift` drives slowly, `T` rescues a stuck robot for 50 points, and `H` shows all keys of your robot. Too slow for you? Calm, normal and full speed are in the settings.
+`Shift` drives slowly, `T` rescues a stuck or broken robot for 50 points, and `H` shows all keys of your robot. Too slow for you? Calm, normal and full speed are in the settings.
 
 ## How true is it?
 
@@ -141,7 +157,7 @@ Then open `http://localhost:8080`, or the address of that computer from any othe
 
 ## Join in
 
-You do not have to write code. If you find a wrong size or a missing rule, [tell us](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/new/choose) and add a link to the official source. If you want to build a robot or a drill, [CONTRIBUTING.md](.github/CONTRIBUTING.md) shows the way. [The status page](docs/status.md) says what works. Next come drills with a learning path.
+You do not have to write code. If you find a wrong size or a missing rule, [tell us](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/new/choose) and add a link to the official source. If you want to build a robot or a drill, [CONTRIBUTING.md](.github/CONTRIBUTING.md) shows the way. [The status page](docs/status.md) says what works. Next come replays that show what went wrong.
 
 Did it help your team? A star helps the next team find it.
 

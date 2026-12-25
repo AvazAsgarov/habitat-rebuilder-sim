@@ -35,6 +35,8 @@ export interface RobotStart {
 export interface WorldSetup {
   readonly pieces: readonly PieceStart[];
   readonly robots: readonly RobotStart[];
+  /** Hard hits break something on a robot, until a rescue repairs it. */
+  readonly breakdowns?: boolean;
 }
 
 /** Names of the things that can touch each other. */
@@ -74,6 +76,24 @@ export interface JointState {
   readonly target: number;
 }
 
+/** Each wheel has a chain of its own to the motor of its side. */
+export type Chain = `${'left' | 'right'}-${'front' | 'rear'}-chain`;
+
+/** A chain that jumped off, or a hand whose servo lost its teeth. */
+export type Breakable = Chain | 'hand';
+
+/** What hard hits did to a robot. */
+export interface Damage {
+  /** Since the start. One that breaks something counts as well. */
+  readonly hardHits: number;
+  /** Seconds since the last one began, or null. */
+  readonly hitAgo: number | null;
+  /** What does not work now. */
+  readonly broken: readonly Breakable[];
+  /** Everything that broke since the start, also what a rescue repaired. */
+  readonly worn: readonly Breakable[];
+}
+
 export interface RobotState {
   readonly team: Team;
   readonly robotId: string;
@@ -97,6 +117,8 @@ export interface RobotState {
   readonly current: number;
   /** Seconds until a requested rescue is done, or null. */
   readonly rescueIn: number | null;
+  /** Null in a world without breakdowns. */
+  readonly damage: Damage | null;
 }
 
 export interface WorldState {

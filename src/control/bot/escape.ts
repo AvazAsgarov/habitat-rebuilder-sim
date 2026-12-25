@@ -2,6 +2,7 @@
 import { MATCH_SECONDS } from '../../spec/rules';
 import { follow } from '../autopilot/driving';
 import type { Keys, Player, Stand } from '../autopilot/player';
+import { LAST_RESCUE } from '../repair';
 import type { Guard } from './guard';
 import { gapToRival } from './rival';
 import { Survey } from './survey';
@@ -29,8 +30,6 @@ const WRIGGLE = [
   ['back', 'right'],
   ['forward', 'left'],
 ] as const;
-/** With less time left a rescue is not worth its price. */
-const LAST_RESCUE = 25;
 /** Seconds until the next one. A robot that is caught again and again saves its points. */
 const NEXT_RESCUE = 60;
 
@@ -90,11 +89,17 @@ export class Escape {
     yield* this.callForHelp();
   }
 
+  /** A broken robot builds nothing, so it does not wait for help, however soon that comes again. */
+  *getRepaired(): Keys {
+    yield* this.callForHelp(0);
+    this.guard.reset();
+  }
+
   /** The team lifts the robot free, for the price of a rescue. */
-  private *callForHelp(): Keys {
+  private *callForHelp(pause = NEXT_RESCUE): Keys {
     const { player } = this;
     this.pinned = 0;
-    const isTooSoon = player.time - this.rescuedAt < NEXT_RESCUE;
+    const isTooSoon = player.time - this.rescuedAt < pause;
     const isTooLate = MATCH_SECONDS - player.time < LAST_RESCUE;
     if (isTooSoon || isTooLate) return yield* player.wait(LET_PASS);
     this.rescuedAt = player.time;

@@ -55,6 +55,9 @@ export interface SignPainter {
   sign(sign: Sign, stand: Stand, target?: Target): void;
   /** A triangle that points down at a robot of this team. */
   mark(team: Team, stand: Stand): void;
+  /** The number of a rule: white on red with too little room, and green on white with enough. */
+  number(mm: string, stand: Stand, isTight: boolean, target?: Target): void;
+  numberExtent(mm: string, height: number): Size;
   end(): void;
   dispose(): void;
 }
@@ -67,6 +70,7 @@ const LEAF = shown(0xdcff9e);
 const PAPER = shown(0xf4f7f7);
 const PENCIL = shown(0x56616a);
 const GREEN = shown(0x14853f);
+const RED = shown(0xc4201c);
 const YELLOW = shown(0xffc400);
 const TEAM: Record<Team, Color> = { blue: shown(TEAM_COLOR.blue), red: shown(TEAM_COLOR.red) };
 
@@ -78,6 +82,8 @@ const MARK = 3;
 
 /** Squares for the longest card: a pointer, two plates, a word and a number. */
 const SQUARES = 11;
+/** Six rules with a line, a plate, three digits and the unit. */
+const NUMBERS = 6 * 7;
 const LETTER_SPACING = 0.03;
 /** A tilted card looks as if somebody held it up. */
 const CARD_TURN = 0.09;
@@ -86,6 +92,10 @@ const AIR = 0.24;
 const PLATE_HALF = 0.52;
 const CARD_HALF = 0.6;
 const WORD = 0.66;
+/** The unit of a rule is smaller than its number and stands on the same line. */
+const UNIT = { size: 0.62, down: 0.13, gap: 0.08 } as const;
+/** Half the width of the line from a number to its rule, in CSS pixels. */
+const LEADER = 1.1;
 /** Half length of the pointer. It is slim: a triangle with equal sides points in three directions. */
 const POINTER = 0.26;
 /** The coloured rim of a card. */
@@ -102,12 +112,12 @@ export class Labels implements SignPainter {
   private readonly capacity: number;
   private used = 0;
 
-  /** Room for this many signs and one mark. */
+  /** Room for this many signs, one mark, and the numbers of the rules of a drill. */
   constructor(
     signs: number,
     private readonly glyphs: Alphabet = new Glyphs(),
   ) {
-    this.capacity = signs * SQUARES + 1;
+    this.capacity = signs * SQUARES + 1 + NUMBERS;
     const { capacity } = this;
     const square = new PlaneGeometry(2, 2);
     this.geometry.index = square.index;
@@ -253,6 +263,24 @@ export class Labels implements SignPainter {
     this.put([x, y, height, height], MARK, 0, strength, 0, TEAM[team], WHITE);
   }
 
+  numberExtent(mm: string, height: number): Size {
+    const text = this.width(mm, height) + this.unitRoom(height);
+    return { halfWidth: text / 2 + 0.32 * height, halfHeight: 0.68 * height };
+  }
+
+  number(mm: string, stand: Stand, isTight: boolean, target?: Target): void {
+    const { y, height } = stand;
+    const [paper, ink] = isTight ? [RED, WHITE] : [PAPER, GREEN];
+    const size = this.numberExtent(mm, height);
+    if (target) this.leader(stand, target);
+    this.plate(size, stand, paper, ink);
+    const unit = this.unitRoom(height);
+    this.letters(mm, stand, ink, { along: -unit / 2 });
+    const small = { ...stand, y: y + UNIT.down * height, height: UNIT.size * height };
+    const along = (this.width(mm, height) + UNIT.gap * height) / 2;
+    this.letters('mm', small, ink, { along });
+  }
+
   end(): void {
     this.geometry.instanceCount = this.used;
     this.mesh.visible = this.used > 0;
@@ -281,6 +309,14 @@ export class Labels implements SignPainter {
       TEAM[sign.team],
       TEAM[sign.team],
     );
+  }
+
+  /** A thin white line from the middle of a plate to its place. */
+  private leader({ x, y, height, strength }: Stand, target: Target): void {
+    const [dx, dy] = [target.x - x, target.y - y];
+    const middle = { x: x + dx / 2, y: y + dy / 2, height, strength };
+    const size = { halfWidth: Math.hypot(dx, dy) / 2, halfHeight: LEADER };
+    this.plate(size, middle, WHITE, WHITE, { turn: Math.atan2(dy, dx) });
   }
 
   /** Struck through and ticked off. */
@@ -312,6 +348,10 @@ export class Labels implements SignPainter {
     this.letters(sign.text, stand, INK, { along, turn });
     const small = { ...stand, height: height * WORD };
     this.letters(sign.word, small, WHITE, { along: (word + RIM * height) / 2 - halfWidth, turn });
+  }
+
+  private unitRoom(height: number): number {
+    return this.width('mm', UNIT.size * height) + UNIT.gap * height;
   }
 
   private wordRoom(word: string, height: number): number {

@@ -1,7 +1,7 @@
 /** The values each setting may have, used to check what comes out of the storage. */
 import type { AssistLevel, Pace } from '../control/types';
 import type { TreeValue } from '../spec/rules';
-import type { CameraMode, KeyBar, PieceLook, Quality, Settings } from './types';
+import type { CameraMode, KeyBar, PieceLook, Quality, Settings, Stars } from './types';
 
 export const LEVELS: readonly AssistLevel[] = ['easy', 'medium', 'hard'];
 /** From slow to fast. */
@@ -15,6 +15,8 @@ export const QUALITIES: readonly Quality[] = ['auto', 'high', 'balanced', 'fast'
 export const PIECE_LOOKS: readonly PieceLook[] = ['white', 'colour'];
 export const CAMERAS: readonly CameraMode[] = ['driver', 'chase', 'top', 'claw'];
 export const KEY_BARS: readonly KeyBar[] = ['auto', 'shown', 'hidden'];
+
+export const STARS: readonly Stars[] = [0, 1, 2, 3];
 
 export const isOneOf = <T>(choices: readonly T[], value: unknown): value is T =>
   (choices as readonly unknown[]).includes(value);

@@ -1,5 +1,6 @@
 import type { CameraMode, PieceLook, Quality } from '../progress/types';
 import type { Moment, SessionStatus } from '../modes/types';
+import type { Track } from '../replay/track';
 import type { Vec3 } from '../shared/math';
 import type { SceneFrame, WorldSetup } from '../sim/types';
 import type { Team } from '../spec/field';
@@ -54,6 +55,11 @@ export interface GameView {
    * during a match. Moments without a place, such as a new leader, belong to the screens.
    */
   celebrate(moments: readonly Moment[]): void;
+  /**
+   * A see-through robot that drives the way of an earlier run, or null for none. Its clock is the
+   * value of the drill, so it waits on the start line until the run begins. Call it after `load`.
+   */
+  setGhost(track: Track | null): void;
   /**
    * Stops and continues the points and leaves on the field. Call it when a match is paused and when
    * it goes on. After `load` nothing is paused.

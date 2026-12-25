@@ -1,3 +1,6 @@
 export { Autopilot } from './autopilot';
+export { Courier } from './courier';
+export type { Leg } from './driving';
 export { EXPERT, LEARNER, type AutopilotOptions, type Care, type Skill } from './options';
 export type { Journal, Mishap, TreeRecord } from './journal';
+export type { TreePlace } from './places';

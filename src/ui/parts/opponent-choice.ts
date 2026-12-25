@@ -2,26 +2,16 @@
 import type { BotSkill } from '../../control/bot/types';
 import type { Settings } from '../../progress/types';
 import type { RobotDefinition } from '../../robots/types';
-import { choice } from './choice';
+import { SKILL_NAMES } from '../logic/names';
+import { choice, type Choice } from './choice';
 import { el } from './dom';
 
-export const SKILL_NAMES: Record<BotSkill, string> = {
-  rookie: 'Rookie',
-  regular: 'Regular',
-  champion: 'Champion',
-};
+export { SKILL_NAMES };
 
-export interface OpponentChoice {
-  readonly element: HTMLElement;
-  show(settings: Settings): void;
-}
+type Change = (part: Partial<Settings>) => void;
 
-export function opponentChoice(
-  screen: string,
-  robots: readonly RobotDefinition[],
-  change: (part: Partial<Settings>) => void,
-): OpponentChoice {
-  const skill = choice<BotSkill>({
+export const skillChoice = (screen: string, change: Change): Choice<BotSkill> =>
+  choice({
     name: `${screen}-bot-skill`,
     title: 'Bot',
     options: (['rookie', 'regular', 'champion'] as const).map((value) => ({
@@ -30,6 +20,8 @@ export function opponentChoice(
     })),
     onChoose: (botSkill) => change({ botSkill }),
   });
+
+export function botRobotChoice(robots: readonly RobotDefinition[], change: Change) {
   const robot = el(
     'select',
     {},
@@ -38,14 +30,8 @@ export function opponentChoice(
   );
   robot.addEventListener('change', () => change({ botRobot: robot.value }));
   return {
-    element: el(
-      'div',
-      { class: 'opponent' },
-      skill.element,
-      el('label', { class: 'pick' }, el('span', {}, 'Its robot'), robot),
-    ),
-    show({ botSkill, botRobot }) {
-      skill.set(botSkill);
+    element: el('label', { class: 'pick' }, el('span', {}, 'Robot of the bot'), robot),
+    set(botRobot: Settings['botRobot']): void {
       robot.value = botRobot;
     },
   };

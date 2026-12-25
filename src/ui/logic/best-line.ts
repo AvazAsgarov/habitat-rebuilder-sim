@@ -1,0 +1,38 @@
+/** The line beside Start: what this player has to beat in the chosen mode. */
+import type { ModeDefinition } from '../../modes/types';
+import { bestResult, type BestRun } from '../../progress';
+import type { SavedResult, Settings } from '../../progress/types';
+import { drillRecord } from './drill-record';
+import { formatMeasure, formatPoints } from './format';
+import { conditionsOf } from './names';
+import { recordAgainst } from './record';
+
+export interface BestLine {
+  readonly title: string;
+  /** With how much help, and how fast the robot was. */
+  readonly detail: string;
+}
+
+/** Null when there is nothing to beat yet. */
+export function bestLine(
+  { id: modeId, drill, opponent }: ModeDefinition,
+  settings: Settings,
+  results: readonly SavedResult[],
+  runs: readonly BestRun[],
+): BestLine | null {
+  if (drill) {
+    const run = drillRecord(runs, modeId, settings.robotId);
+    const { unit } = drill.measure;
+    return (
+      run && { title: `Best ${formatMeasure(run.value, unit)} ${unit}`, detail: conditionsOf(run) }
+    );
+  }
+  if (opponent) {
+    const { played, won } = recordAgainst(results, settings.botSkill);
+    return played > 0 ? { title: `Won ${won} of ${played}`, detail: '' } : null;
+  }
+  const best = bestResult(results, { ...settings, modeId });
+  // A first try often ends below zero. That is nothing to beat, and no way to greet a beginner.
+  if (!best || best.total <= 0) return null;
+  return { title: `Best ${formatPoints(best.total)}`, detail: conditionsOf(best) };
+}

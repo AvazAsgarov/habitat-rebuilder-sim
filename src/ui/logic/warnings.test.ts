@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { carriedLook, coneHint, isFinalStretch, looseLook } from './warnings';
+import { carriedLook, coneHint, holdHint, isFinalStretch, looseLook } from './warnings';
 
 test('a counter warns at the limit, before the rule is broken', () => {
   const states = (counts: number[], lookOf: typeof carriedLook) =>
@@ -24,6 +24,14 @@ test('the last 30 seconds begin when the clock shows 0:30', () => {
 });
 
 test('the hint for a robot on a cone says the way off first, then the rescue and its price', () => {
-  expect(coneHint('back')).toBe('On a cone? Drive back. Still stuck? Press T (\u221250).');
-  expect(coneHint('forward')).toContain('Drive forward.');
+  expect(coneHint('back', false)).toBe('On a cone? Drive back. Still stuck? Press T (\u221250).');
+  expect(coneHint('forward', false)).toContain('Drive forward.');
+  expect(coneHint('back', true)).toBe(
+    'On a cone? Drive back. Still stuck? Start again with Backspace.',
+  );
+});
+
+test('the hint for a robot that something holds names the key', () => {
+  expect(holdHint('back')).toBe('Something holds the robot. Drive back with S.');
+  expect(holdHint('forward')).toBe('Something holds the robot. Drive forward with W.');
 });

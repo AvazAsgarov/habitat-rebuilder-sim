@@ -15,11 +15,13 @@ async function inTheAir(
   robot: RobotDefinition,
   power: (wheel: number, step: number) => number | null,
   steps: number,
+  isLinked: (step: number) => boolean = () => true,
 ): Promise<number[][]> {
   const engine = new Engine(await loadJolt());
   const bodies = new RobotBodies(engine, robot, 'blue');
   const speeds: number[][] = [];
   for (let step = 0; step < steps; step++) {
+    bodies.linkWheels('left', isLinked(step));
     robot.wheels.forEach((_, i) => {
       const now = power(i, step);
       const { speed, limit } = motorOrder(DRIVE_MOTOR, now ?? 0, bodies.wheelSpeed(i));
@@ -68,4 +70,20 @@ test.each(ROBOTS)('$name: its wheels turn evenly while they slip', async (robot)
   }
   world.dispose();
   expect(jumps / 120).toBeLessThan(0.5);
+});
+
+test('without its link each wheel of a side turns on its own, until it is linked again', async () => {
+  const [robot] = ROBOTS;
+  const [driven, other] = robot!.wheels.flatMap(({ side }, i) => (side === 'left' ? [i] : []));
+  const speeds = await inTheAir(
+    robot!,
+    (wheel) => (wheel === driven ? 0.5 : null),
+    120,
+    (step) => step >= 60,
+  );
+  const speed = DRIVE_MOTOR.freeSpeed / 2;
+  expect(speeds[59]![driven!]).toBeCloseTo(speed, 0);
+  // The robot hangs in the air and swings back a little, so the loose wheel seems to turn slowly.
+  expect(Math.abs(speeds[59]![other!]!)).toBeLessThan(speed / 50);
+  for (const wheel of [driven!, other!]) expect(speeds[119]![wheel]).toBeCloseTo(speed, 0);
 });

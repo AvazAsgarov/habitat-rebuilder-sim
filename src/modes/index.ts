@@ -1,4 +1,12 @@
 export type { BotFactory } from './drivers';
+export {
+  starsFor,
+  type Driven,
+  type DrillStatus,
+  type Mark,
+  type Measure,
+  type Stars,
+} from './drill';
 export { MODES, getMode } from './list';
 export { outcomeOf, type Cause, type Decision, type Outcome, type Reason } from './outcome';
 export { Session, type WorldFactory } from './session';

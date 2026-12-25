@@ -15,7 +15,7 @@ Films are large, so they go into the repository only once for each version, afte
 1. Run `npm run films`. Use the computer for nothing else meanwhile. Two browsers film side by side. `LANES=3` in front of the command makes it three, but on a notebook with 16 GB a third one filled the memory and made the work only an eighth faster. For version 0.3 it took an hour and a quarter, although other programs used the computer too: 39 minutes for the 22 takes, the rest for the cuts and loops.
 2. Watch every film from beginning to end, not only a few pictures. A robot that drives differently can leave the picture.
 3. Do what the tutorial says, in the simulator, at the same time. Is every line there when you need it?
-4. Commit `docs/media`. Together these files stay under 30 MB.
+4. Commit `docs/media`. What the README loads stays under 30 MB, and any other page under 10 MB. A test adds it up. The old loops stay as they are, so make only the new ones: `npm run films -- ramp-run precision`.
 5. Publish the release with the whole films from `dist-films/site`. [The command](../../.github/CONTRIBUTING.md#from-an-issue-to-a-release) is in the list for a release.
 
 The films of version 0.3 were made from commit 37472a3. The physics changed a little after that, so today the same matches can end differently: other points, another second for the last tree. The films are not wrong because of it: they show the game, not a promise how a match ends. The next `npm run films` looks for matches that tell the same story by itself.
@@ -66,12 +66,28 @@ A camera near the floor needs a free view, and in every match the pieces lie som
 
 The trailer needs a new shot then, not a new film:
 
-1. Add a take to [scenes.ts](../../tools/films/stage/scenes.ts). `mode` in its game chooses the mode, for example a drill.
+1. Add a take to [scenes.ts](../../tools/films/stage/scenes.ts). `mode` in its game chooses the mode, for example a drill. `best` says who drove the best run of the drill before, and that one drives along as a robot of glass.
 2. Add one entry to [the shots of the trailer](../../tools/films/edit/trailer/shots.ts): the take, its seconds, and at most one short line. Everything after it moves by itself, and the loop in the README finds its shots by their names.
 3. Take out an older shot if the trailer gets longer than 40 seconds. A test checks that, and that every line stays long enough to read it.
 4. Run `npm run films -- trailer`.
 
 The words of the tutorial need no times. The stage writes down when each key is pressed, and [the cut](../../tools/films/edit/first-tree/index.html) says beside which key a line appears.
+
+## The next loops
+
+A new version brings one or two loops. A camera that stands still keeps them small. Since the README stays under 30 MB, an older loop moves to the page that explains what it shows: the gears went to [the robots](../robots/robots.md#arm-and-lift) with version 0.4, and the cameras go with version 0.5.
+
+| Loop | Version | What one sees | Seconds |
+|---|---|---|---|
+| `ramp-run` | 0.4 | The whole run over the bumper and back. The best run so far waits at the line as a robot of glass and keeps level until the turn. When the robot crosses the finish line, the glass one is only at the bumper. The display says how far ahead the robot is | 4.4 |
+| `precision` | 0.4 | A whole tree goes down beside a finished one. Four small rules show the room to the walls and to the other tree. The one at the wall turns from red to green when there is enough room for the first star. At the end one rule stays, the one that counts. The display stays out, because it has no number before the end | 3.6 |
+| `replay` | 0.5 | Too many loose pieces. The match runs in normal light until the fourth piece lies still. There it stops, and everything goes dark except these pieces. They get the numbers 1 to 4, and the card says the rule and its price | 6 |
+
+The loops of version 0.4 were made from commit e58b0fa, after the stars were measured again. Film them again whenever the stars change: the display and the colour of the rules show them.
+
+The take for 0.5 needs a stage that can open a replay. It plays the match past the decision and asks `Session.review()` for the scene. `Playback` says which moment comes next and where the picture stops, and `GameView.show`, `lookAt` and `mark` draw it, as in the simulator. The camera of the replay finds its place by itself, so this take has none of its own. The list on the right and the row of buttons stay out of the film: in the README nobody could read or press them. What stays is the word "Replay", the score of that moment and the card.
+
+The trailer and the tutorial stay those of version 0.3 until somebody films them again. The site takes each film from the newest release that has it. The trailer has a shot for the drills ready.
 
 ## Why loops in the README
 

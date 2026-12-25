@@ -1,7 +1,17 @@
 /** Building blocks that look like the parts of the REV kit. Sizes: docs/robots/rev-kit.md. */
-import { fromAxisAngle, type Quat, type Vec3 } from '../../shared/math';
+import { CatmullRomCurve3, Matrix4, Quaternion, Vector3 } from 'three';
+import { fromAxisAngle, multiply, type Quat, type Vec3 } from '../../shared/math';
 import { EXTRUSION } from '../../spec/kit';
-import { ALUMINIUM, BLACK_PART, CHARCOAL, HOLE, NYLON, ORANGE, STEEL } from '../shade/palette';
+import {
+  ALUMINIUM,
+  BLACK_PART,
+  CABLE_RED,
+  CHARCOAL,
+  HOLE,
+  NYLON,
+  ORANGE,
+  STEEL,
+} from '../shade/palette';
 import { circle, roundedRect, type Axis, type Finish, Sculpt, type Outline } from '../shade/sculpt';
 import { draws, type Draw } from './types';
 
@@ -380,6 +390,27 @@ export function servo(s: Sculpt, horn: Finish = ORANGE): void {
   bolt(s, [0.01, 0.0234, 0], 'y');
 }
 
+const ASKEW = multiply(fromAxisAngle([1, 0, 0], 0.6), fromAxisAngle([0, 1, 0], 0.6));
+
+/** Draws a servo in its seat. Torn out of it, it hangs askew on its wire. */
+export function inSeat(s: Sculpt, seat: Vec3, isBroken: boolean, draw: () => void): void {
+  if (!isBroken) {
+    s.within(seat, null, draw);
+    return;
+  }
+  const [x, y, z] = seat;
+  s.within([x, y + 0.026, z], ASKEW, draw);
+  s.finish(CABLE_RED).cable(
+    [
+      [x, y - 0.006, z],
+      [x - 0.012, y + 0.008, z + 0.006],
+      [x + 0.004, y + 0.014, z - 0.006],
+      [x, y + 0.024, z],
+    ],
+    0.0014,
+  );
+}
+
 /** Black nylon block that carries a shaft under an extrusion. Shaft along z through the origin. */
 export function bearing(s: Sculpt, height: number): void {
   s.finish(BLACK_PART).prism(
@@ -399,21 +430,47 @@ export function bearing(s: Sculpt, height: number): void {
   s.finish(CHARCOAL).cylinder(0.0055, 0.0092, [0, 0, 0], 'z', 14);
 }
 
-/** Sprocket pair with a roller chain between two shafts in the xy plane. */
-export function chain(
-  s: Sculpt,
-  a: readonly [number, number],
-  b: readonly [number, number],
-  radius: number,
-  z: number,
-): void {
-  const pitch = 0.00635;
+type Point = readonly [x: number, y: number];
+const PITCH = 0.00635;
+
+/** The two sprockets of a chain, and the shade that the chain gives. */
+export function sprockets(s: Sculpt, a: Point, b: Point, radius: number, z: number): void {
+  for (const [x, y] of [a, b]) {
+    s.within([x, y, z], null, () => {
+      s.finish(BLACK_PART).prism(circle(radius - 0.0012, 20), 0.003, {
+        solid: false,
+        smooth: true,
+      });
+      s.finish(CHARCOAL).cylinder(0.0065, 0.01, [0, 0, 0], 'z', 14);
+    });
+  }
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  const slope = fromAxisAngle([0, 0, 1], Math.atan2(dy, dx));
+  s.within([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z], slope, () => {
+    s.solid([Math.hypot(dx, dy), 2 * radius, 0.005]);
+  });
+}
+
+function link(s: Sculpt, i: number, at: Vec3, turn: Quat): void {
+  s.finish(
+    i % 2
+      ? { color: 0x4a4b4e, roughness: 0.4, metalness: 1 }
+      : { color: 0x77787b, roughness: 0.35, metalness: 1 },
+  );
+  s.within(at, turn, () => s.brick([PITCH * 0.98, 0.0052, i % 2 ? 0.0062 : 0.0042]));
+}
+
+/** How many links a chain has. The number is always even. */
+const linksOf = (length: number): number => 2 * Math.round(length / PITCH / 2);
+
+/** Roller chain around the sprockets of two shafts, in the xy plane. */
+export function chain(s: Sculpt, a: Point, b: Point, radius: number, z: number): void {
   const dx = b[0] - a[0];
   const dy = b[1] - a[1];
   const distance = Math.hypot(dx, dy);
   const slope = Math.atan2(dy, dx);
   const perimeter = 2 * distance + 2 * Math.PI * radius;
-  const links = 2 * Math.round(perimeter / pitch / 2);
+  const links = linksOf(perimeter);
   const at = (t: number): readonly [x: number, y: number, angle: number] => {
     let d = t * perimeter;
     const [cos, sin] = [Math.cos(slope), Math.sin(slope)];
@@ -435,27 +492,29 @@ export function chain(
   };
   for (let i = 0; i < links; i++) {
     const [x, y, angle] = at(i / links);
-    s.finish(
-      i % 2
-        ? { color: 0x4a4b4e, roughness: 0.4, metalness: 1 }
-        : { color: 0x77787b, roughness: 0.35, metalness: 1 },
-    );
-    s.within([x, y, z], fromAxisAngle([0, 0, 1], angle), () => {
-      s.brick([pitch * 0.98, 0.0052, i % 2 ? 0.0062 : 0.0042]);
-    });
+    link(s, i, [x, y, z], fromAxisAngle([0, 0, 1], angle));
   }
-  for (const [x, y] of [a, b]) {
-    s.within([x, y, z], null, () => {
-      s.finish(BLACK_PART).prism(circle(radius - 0.0012, 20), 0.003, {
-        solid: false,
-        smooth: true,
-      });
-      s.finish(CHARCOAL).cylinder(0.0065, 0.01, [0, 0, 0], 'z', 14);
-    });
+}
+
+/** The same chain after it jumped off: a loose loop through these points. */
+export function looseChain(s: Sculpt, points: readonly Vec3[]): void {
+  const curve = new CatmullRomCurve3(
+    points.map((point) => new Vector3(...point)),
+    true,
+  );
+  const links = linksOf(curve.getLength());
+  const basis = new Matrix4();
+  for (let i = 0; i < links; i++) {
+    const at = curve.getPointAt(i / links);
+    const along = curve.getTangentAt(i / links);
+    // It hangs upright and lies on its side.
+    const lying = Math.min(1, Math.max(0, 1 - (at.y - 0.006) / 0.02));
+    const up = new Vector3(-along.y, along.x, 0).lerp(new Vector3(-along.z, 0, along.x), lying);
+    const across = new Vector3().crossVectors(along, up).normalize();
+    basis.makeBasis(along, new Vector3().crossVectors(across, along), across);
+    const [x, y, z, w] = new Quaternion().setFromRotationMatrix(basis).toArray();
+    link(s, i, [at.x, at.y, at.z], [x!, y!, z!, w!]);
   }
-  s.within([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z], fromAxisAngle([0, 0, 1], slope), () => {
-    s.solid([distance, 2 * radius, 0.005]);
-  });
 }
 
 /** Control Hub, 143 x 103 x 29.5 mm, lying flat: long side along x, bottom at y = 0. */

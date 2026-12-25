@@ -115,6 +115,10 @@ What moves the hand is different, but the program treats it the same on every ro
 - **Not faster than 100 degrees per second.** The motors could do more than twice that. Slower is easier to aim.
 - **Down by its own weight.** With full power the motor would push the robot off its front wheels as soon as the hand meets a piece.
 
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="../media/gears.jpg"><img src="../media/gears.webp" alt="Roller Tube turns in the light, then the camera goes near until the teeth of its gears fill the picture" width="100%"></picture>
+
+The motor turns a gear with 45 teeth, and that one turns a gear with 125 teeth. So the arm turns almost three times slower than the motor, and almost three times stronger.
+
 ## Class Bot Plus
 
 One arm swings over the front of the robot. A servo in the wrist turns against the arm, so the claw always hangs level.
@@ -230,6 +234,21 @@ The lift carries an upright tube that is open at the bottom. Two soft rollers at
 - **It cannot count.** Nothing stops a fourth piece, and the referee takes 300 points for it.
 - **Everything comes out at once.** When the rollers open, the whole load goes.
 - **All four motors are in use.** There is no motor port left for another idea.
+
+## What breaks in a crash
+
+Only with the setting "Breakdowns". It is the same for all three: a hit on the drive base takes the chain of the nearest wheel, a hit on the hand strips its servo. [The physics notes](../design/physics-notes.md#what-a-hard-hit-breaks) have the numbers.
+
+| At full speed | Class Bot Plus | Tree Lifter | Roller Tube |
+|---|---|---|---|
+| Backwards into a wall | a chain | a chain | a chain |
+| Ahead into a wall, hand up | a chain | a warning | a warning |
+| Ahead into a wall, hand down | the servo | the servo | the servo |
+| Without one chain | it drives on and pulls to that side: ahead when a rear chain is off, backwards when a front chain is off | the same | the same |
+| Without both chains of a side | it only turns to that side | the same | the same |
+| With a broken hand | the piece falls out | the pieces fall out | the load stays inside, and nothing gets out or in |
+
+At calm speed all of these hits are a warning at most, and one missing chain is not felt at all. So raise the hand before you drive fast, and slow down before a wall.
 
 ## Shared limits
 

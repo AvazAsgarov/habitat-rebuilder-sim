@@ -1,27 +1,47 @@
 /** Connects the picture, the menus, the keyboard and the physics worker. */
 import { KEYS, PAGE_KEYS } from '../control';
+import type { Pace } from '../control/types';
 import { MODES, getMode } from '../modes';
 import type { ModeDefinition, SessionOptions, SessionStatus } from '../modes/types';
 import {
   CAMERAS,
+  PACES,
+  SKILLS,
   bestResult,
+  bestRun,
+  clearBestRuns,
   clearResults,
+  clearSteps,
+  followBestRuns,
   followResults,
+  followSteps,
+  isOutdated,
+  isReached,
   isSaved,
+  keepBestRun,
+  keepStep,
+  loadBestRuns,
   loadResults,
   loadSettings,
+  loadSteps,
   paceOf,
+  pathOf,
+  proves,
   saveResult,
   saveSettings,
+  type BestRun,
   type CameraMode,
+  type Evidence,
   type SavedResult,
   type Settings,
+  type Skill,
 } from '../progress';
 import { createGameView } from '../render';
 import type { Covered, Edges, GameView, ViewOptions } from '../render/types';
 import { ROBOTS } from '../robots';
 import { MEASURED } from '../robots/measured';
 import type { Vec3 } from '../shared/math';
+import type { SceneFrame } from '../sim/types';
 import { createGameUi } from '../ui';
 import type { GameUi, SpeedHelp, UiActions } from '../ui/types';
 import { drawsWithoutCard } from './graphics-card';
@@ -29,6 +49,7 @@ import { HeldKeys } from './keyboard';
 import { followPointer } from './pointer';
 import { LastTree } from './last-tree';
 import type { FromWorker, ToWorker } from './protocol';
+import { Race } from './race';
 import { SpeedWatch } from './speed-watch';
 
 type Screen = 'home' | 'loading' | 'match' | 'paused' | 'result' | 'error';
@@ -36,9 +57,15 @@ type Screen = 'home' | 'loading' | 'match' | 'paused' | 'result' | 'error';
 /** Long enough for the menu to draw what was chosen. */
 const ANSWER_MS = 60;
 
-/** Played until the clock said 0:00. Free practice has no clock, so it never is. */
+/** Played until the clock said 0:00. Free practice has no clock, and a drill is no match. */
 const wasWhole = ({ modeId, seconds }: SavedResult): boolean =>
-  MODES.some((mode) => mode.id === modeId && mode.seconds !== null && seconds >= mode.seconds);
+  MODES.some(
+    ({ id, drill, seconds: whole }) =>
+      id === modeId && !drill && whole !== null && seconds >= whole,
+  );
+
+const isFaster = (pace: Pace, than: Pace = 'full'): boolean =>
+  PACES.indexOf(pace) > PACES.indexOf(than);
 
 export class Game implements UiActions {
   private readonly keys = new HeldKeys(KEYS);
@@ -46,9 +73,23 @@ export class Game implements UiActions {
   private readonly view: GameView;
   private readonly ui: GameUi;
   private settings: Settings = loadSettings();
+  /** Only while a mode is played that starts in a camera of its own. The saved one stays as it is. */
+  private ownCamera: CameraMode | undefined;
   private results: readonly SavedResult[] = loadResults();
+  private bestRuns: readonly BestRun[] = loadBestRuns();
+  private steps: readonly string[] = loadSteps();
   private screen: Screen = 'home';
   private mode: ModeDefinition = MODES[0]!;
+  /** The step of the path that the match is played for, until it is done. */
+  private step: Skill | null = null;
+  /** The steps that were done before this match. */
+  private stepsBefore: readonly string[] = [];
+  /** The options of this match, with the fastest speed so far: that is the one its result counts for. */
+  private played: SessionOptions | null = null;
+  /** The place of the player's robot in every frame. */
+  private seat = 0;
+  /** Only in a drill that takes the time, and with a best run to compare with. */
+  private race: Race | null = null;
   /** The worker still works on the last input. */
   private waiting = false;
   private robotTimer = 0;
@@ -89,25 +130,40 @@ export class Game implements UiActions {
 
     followResults((results) => {
       this.results = results;
-      if (this.screen === 'home') this.ui.showHome(this.settings, results);
+      this.refreshHome();
+    });
+    followBestRuns((runs) => {
+      this.bestRuns = runs;
+      this.refreshHome();
+    });
+    followSteps((steps) => {
+      this.steps = steps;
+      this.refreshHome();
     });
 
     this.goHome();
     requestAnimationFrame(this.draw);
   }
 
-  start(modeId: string): void {
+  start(modeId: string, stepId?: string): void {
+    const { robotId, level, treeValue, breakdowns, botRobot, botSkill } = this.settings;
     this.mode = getMode(modeId);
+    this.ownCamera = this.mode.camera;
+    this.view.setOptions(this.viewOptions());
+    // Against another bot than the one of the step, it is a match like any other.
+    this.step =
+      SKILLS.find(({ id, bot }) => id === stepId && (bot ?? botSkill) === botSkill) ?? null;
+    this.stepsBefore = this.steps;
     this.screen = 'loading';
     this.ui.showLoading();
     this.keys.clear();
-    const { robotId, level, treeValue, botRobot, botSkill } = this.settings;
     const options: SessionOptions = {
       modeId,
       robotId,
       level,
       pace: paceOf(this.settings),
       treeValue,
+      breakdowns,
       team: 'blue',
       seed: crypto.getRandomValues(new Uint32Array(1))[0]!,
       opponent: { robotId: botRobot === 'same' ? robotId : botRobot, skill: botSkill },
@@ -122,7 +178,7 @@ export class Game implements UiActions {
     this.dropPicture();
     this.send({ type: 'pause', paused: true });
     this.view.pause(true);
-    this.ui.showPause(this.settings, this.view.isFree);
+    this.ui.showPause(this.settingsHere, this.view.isFree);
   }
 
   resume(): void {
@@ -135,7 +191,7 @@ export class Game implements UiActions {
   }
 
   restart(): void {
-    this.start(this.mode.id);
+    this.start(this.mode.id, this.step?.id);
   }
 
   finish(): void {
@@ -152,24 +208,49 @@ export class Game implements UiActions {
     if (this.screen === 'match') this.send({ type: 'rescue' });
   }
 
-  changeSettings(settings: Settings): void {
+  changeSettings(changed: Settings): void {
     const before = this.settings;
+    // The pause menu knows the camera of this mode, and it may not become the saved one.
+    const settings = this.ownCamera ? { ...changed, camera: before.camera } : changed;
     this.settings = settings;
     saveSettings(settings, before);
     this.view.setOptions(this.viewOptions());
     if (settings.robotId !== before.robotId) this.showRobot();
     const pace = paceOf(settings);
-    if (pace !== paceOf(before)) this.send({ type: 'pace', pace });
+    if (pace !== paceOf(before)) this.changePace(pace);
+  }
+
+  private changePace(pace: Pace): void {
+    this.send({ type: 'pace', pace });
+    const isPlaying = this.screen === 'match' || this.screen === 'paused';
+    if (!isPlaying || !this.played || !isFaster(pace, this.played.pace)) return;
+    this.played = { ...this.played, pace };
+    this.showRunToBeat();
   }
 
   chooseCamera(camera: CameraMode): void {
     this.view.letGo();
-    this.changeSettings({ ...this.settings, camera });
+    this.setCamera(camera);
+  }
+
+  private setCamera(camera: CameraMode): void {
+    if (!this.ownCamera) return this.changeSettings({ ...this.settings, camera });
+    this.ownCamera = camera;
+    this.view.setOptions(this.viewOptions());
+  }
+
+  /** The settings with the camera of this mode. */
+  private get settingsHere(): Settings {
+    return this.ownCamera ? { ...this.settings, camera: this.ownCamera } : this.settings;
   }
 
   clearResults(): void {
     clearResults();
+    clearBestRuns();
+    clearSteps();
     this.results = [];
+    this.bestRuns = [];
+    this.steps = [];
   }
 
   cover(covered: Covered): void {
@@ -187,9 +268,19 @@ export class Game implements UiActions {
     if (this.screen === 'result') this.view.goRound(this.shownTree, covered);
   }
 
+  private get known(): Evidence {
+    return { results: this.results, runs: this.bestRuns, steps: this.steps };
+  }
+
+  private refreshHome(): void {
+    if (this.screen === 'home') this.ui.showHome(this.settings, this.known);
+  }
+
   private goHome(): void {
     this.screen = 'home';
-    this.ui.showHome(this.settings, this.results);
+    this.ownCamera = undefined;
+    this.view.setOptions(this.viewOptions());
+    this.refreshHome();
     this.ui.showSpeedHelp(this.withoutCard ? 'no-card' : null);
     clearTimeout(this.robotTimer);
     this.view.showIdle(this.settings.robotId, { covered: this.covered });
@@ -205,7 +296,7 @@ export class Game implements UiActions {
   }
 
   private viewOptions(): ViewOptions {
-    const { quality, pieceLook, camera, level } = this.settings;
+    const { quality, pieceLook, camera, level } = this.settingsHere;
     return { quality, pieceLook, camera, aimGuide: level !== 'hard' };
   }
 
@@ -249,9 +340,8 @@ export class Game implements UiActions {
   private nextCamera(): void {
     this.dropPicture();
     if (this.view.letGo()) return;
-    const camera = CAMERAS[(CAMERAS.indexOf(this.settings.camera) + 1) % CAMERAS.length]!;
-    this.changeSettings({ ...this.settings, camera });
-    this.ui.updateSettings(this.settings);
+    this.setCamera(CAMERAS[(CAMERAS.indexOf(this.settingsHere.camera) + 1) % CAMERAS.length]!);
+    this.ui.updateSettings(this.settingsHere);
   }
 
   private canLookAround(): boolean {
@@ -265,8 +355,11 @@ export class Game implements UiActions {
     if (message.type === 'ready') {
       if (this.screen !== 'loading') return;
       this.view.load(message.setup, message.options.team);
+      this.played = message.options;
+      this.seat = message.setup.robots.findIndex(({ team }) => team === message.options.team);
       this.screen = 'match';
-      this.ui.showMatch(this.mode, this.settings);
+      this.ui.showMatch(this.mode, this.settingsHere, this.step);
+      this.showRunToBeat();
       this.ui.showKeys(this.showsKeys);
       this.speed.start();
       this.lastTree.start(message.options.team);
@@ -278,9 +371,14 @@ export class Game implements UiActions {
     if (this.screen !== 'match' && this.screen !== 'paused') return;
     const { status, scene, events, moments, result } = message.update;
     this.view.push(scene, status, performance.now());
-    this.view.celebrate(moments);
+    // In a drill nobody counts points. A penalty still matters.
+    this.view.celebrate(
+      this.mode.drill ? moments.filter(({ kind }) => kind === 'penalty') : moments,
+    );
     this.lastTree.watch(moments);
     this.ui.updateMatch(status, this.view.isFree);
+    this.checkStep(status);
+    this.showGap(status, scene);
     this.ui.showSpeedHelp(this.speedHelp(status, message.isSlow));
     if (events.length > 0) this.ui.addEvents(events);
     if (moments.length > 0) this.ui.addMoments(moments);
@@ -288,13 +386,55 @@ export class Game implements UiActions {
     if (result?.seconds === 0) return this.goHome();
     if (result) {
       const best = bestResult(this.results, result);
+      const bestBefore = bestRun(this.bestRuns, result);
+      const before = { ...this.known, steps: this.stepsBefore };
+      const { drill } = this.mode;
+      if (drill) {
+        this.bestRuns = keepBestRun(result, drill.measure.better, new Date(), this.bestRuns);
+      }
       this.results = saveResult(result, new Date(), this.results);
+      // Played once more, it is a match like any other.
+      if (this.step && proves(this.results[0]!, this.step)) this.step = null;
       this.screen = 'result';
       this.shownTree = this.lastTree.in(result);
       const saved = isSaved(this.results[0]!);
-      this.ui.showResult(result, { best, saved, settings: this.settings });
+      const step = pathOf(this.known).find(({ skill }) => skill === this.step);
+      this.ui.showResult(result, {
+        best,
+        bestRun: bestBefore,
+        before,
+        now: this.known,
+        step: step && !step.isDone ? step : null,
+        saved,
+        settings: this.settings,
+      });
     }
     if (message.isBehind && !result) this.ask();
+  }
+
+  /** The best run on this course drives along, unless the robots of its version drove differently. */
+  private showRunToBeat(): void {
+    const { drill } = this.mode;
+    const { pace = 'full', ...options } = this.played!;
+    const best = drill ? bestRun(this.bestRuns, { ...options, pace }) : null;
+    const rival = best && !isOutdated(best) ? best : null;
+    this.view.setGhost((drill?.ghost && rival?.track) || null);
+    this.race = rival?.steps ? new Race({ ...rival, steps: rival.steps }, drill?.ghost) : null;
+    this.ui.showBestRun(best);
+  }
+
+  /** Kept at this moment: a step that is done stays done, whatever happens in the rest of the match. */
+  private checkStep({ scores, robot }: SessionStatus): void {
+    const score = this.step && scores[robot.team];
+    if (!score || !isReached(this.step!, score)) return;
+    this.steps = keepStep(this.step!.id, this.steps);
+    this.step = null;
+    this.ui.showStepReached();
+  }
+
+  private showGap({ drill }: SessionStatus, { robots }: SceneFrame): void {
+    if (!drill || !this.race) return;
+    this.ui.showGap(this.race.update(drill, robots[this.seat]!));
   }
 
   /** The engine's own words help a developer, not a student. */
