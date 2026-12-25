@@ -28,8 +28,8 @@ export interface Cue {
   readonly rule?: RuleId;
   /** The middle of the robot is over the middle of the bumper. */
   readonly place?: 'bumper';
-  /** Everything lies still after the match, and the result comes. */
-  readonly moment?: 'end';
+  /** Everything lies still after the match, and the result comes. Or a step of a drill is done. */
+  readonly moment?: 'end' | 'step';
   readonly team?: Team;
   /** The first time (1), the second time and so on, or the last time (-1). */
   readonly nth?: number;
@@ -74,6 +74,8 @@ export class Rehearsal {
   /** On which side of the bumper each robot was. */
   private readonly behind = new Map<Team, boolean>();
   private ahead = 0;
+  /** Steps of a drill. */
+  private steps = 0;
 
   private constructor(private readonly play: Play) {}
 
@@ -167,6 +169,9 @@ export class Rehearsal {
       this.behind.set(team, isBehind);
     }
     for (const { rule, team, kind } of moments) if (rule && kind === 'gain') note(rule, team);
+    const { done = 0 } = status.drill ?? {};
+    if (done > this.steps) note('step', 'blue');
+    this.steps = done;
     if (result) note('end', 'blue');
   }
 }

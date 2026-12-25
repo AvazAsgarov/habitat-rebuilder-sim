@@ -1,58 +1,54 @@
+/* One row on the lower edge, over the whole width: nothing of the field is left below it, and the
+   robot above it stays free. The README shows the film at half the size, and the words are still
+   14 pixels high there. */
 .film-keys {
   position: fixed;
-  left: 50%;
-  bottom: 44px;
+  inset: auto 0 0;
   display: flex;
+  justify-content: center;
   align-items: start;
-  gap: 38px;
-  padding: 20px 34px 16px;
-  border-radius: 8px;
-  background: rgb(21 25 28 / 0.9);
-  translate: -50% 0;
+  gap: 40px;
+  height: 112px;
+  padding-top: 11px;
+  background: rgb(21 25 28 / 0.92);
 }
 
 .film-keys[hidden] {
   display: none;
 }
 
-.film-keys .group,
+.film-keys .group {
+  display: flex;
+  gap: 26px;
+}
+
 .film-keys .named {
   display: grid;
   justify-items: center;
-  gap: 8px;
+  gap: 3px;
 }
 
 .film-keys .row {
   display: flex;
-  gap: 10px;
+  gap: 8px;
 }
 
 .film-keys small {
-  color: #fff;
+  color: #ffc400;
   font:
-    600 26px/1.15 'Barlow',
+    600 28px/1.1 'Barlow',
     sans-serif;
   white-space: nowrap;
-}
-
-.film-keys .named {
-  width: 84px;
-  gap: 6px;
-}
-
-.film-keys .named small {
-  color: #ffc400;
-  font-size: 23px;
 }
 
 .film-keys .key {
   display: grid;
   place-items: center;
-  min-width: 62px;
-  height: 62px;
-  padding: 0 16px;
+  min-width: 58px;
+  height: 56px;
+  padding: 0 14px;
   border-radius: 8px;
-  font-size: 32px;
+  font-size: 34px;
 }
 
 .film-keys .key.is-lit {

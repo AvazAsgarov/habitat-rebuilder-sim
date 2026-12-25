@@ -19,7 +19,7 @@ export const DUEL: Game = {
  */
 export const MATCH: Game = {
   robot: 'roller-tube',
-  seed: 3,
+  seed: 6,
   trees: 6,
   seek: 'late win',
   foe: { robot: 'tree-lifter', skill: 'regular' },
@@ -37,6 +37,17 @@ export const LESSON: Game = {
   mode: 'free-practice',
   seek: { trees: 1, within: 67, twoColours: true },
 };
+
+/** Over the bumper, around the turn and back. Somebody who thinks before each turn drove the best run. */
+export const DRILL: Game = {
+  robot: 'tree-lifter',
+  seed: 1,
+  mode: 'ramp-run',
+  best: { seed: 1, skill: 'teacher' },
+};
+
+/** A whole tree goes down beside a finished one. With an even seed the free end is on the right. */
+export const PRECISION: Game = { robot: 'tree-lifter', seed: 2, mode: 'precision' };
 
 /** Somebody waits for eight seconds, hurries, and does not look where the bot picks up its blocks. */
 export const CRASH: Game = {

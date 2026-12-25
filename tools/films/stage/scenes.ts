@@ -4,14 +4,17 @@ import { linear, move, smooth, track, type Shot } from './camera';
 import { LIFT } from '../../../src/robots/lift';
 import { IDLE_SPOT } from '../../../src/render/idle';
 import { beside, type Seen } from './cues';
-import { CLASS_BOT, CRASH, DUEL, LESSON, LIFTER, MATCH, TUBE } from './games';
+import { CLASS_BOT, CRASH, DRILL, DUEL, LESSON, LIFTER, MATCH, PRECISION, TUBE } from './games';
 import type { Game } from './play';
 import { withClearView } from './sight';
 import type { Take } from './take';
 
-/** Keys, camera and pause are for players, not for a film, and a film needs larger letters. */
-const ONLY_NEWS =
-  ':root { font-size: 25px } .key-help, .key-hint, .tools, .counters, .message { visibility: hidden }';
+/**
+ * Keys, camera and pause are for players, not for a film. And a film needs larger letters: in the
+ * README it is less than half as wide.
+ */
+const ONLY_NEWS = `:root { font-size: 36px }
+  :is(.key-help, .key-hint, .tools, .counters, .message) { visibility: hidden }`;
 
 type Lens = Partial<Shot> & { readonly fov: number };
 /** A camera beside a moment of the match: metres ahead of the hand, above the floor, to the right. */
@@ -52,9 +55,9 @@ function walkAlong(): (t: number, seen: Seen) => Shot {
     if (t < last || last < 0) [x, z] = [toX, toZ];
     const share = 1 - Math.exp(-4.5 * Math.max(0, t - last));
     [x, z, last] = [x + (toX - x) * share, z + (toZ - z) * share, t];
-    // The wheels stay above the strip with the keys, also on the way back, and the claw stays to the
-    // right of the words
-    return { eye: [x + 0.52, 0.74, z + 1.07], at: [x - 0.08, 0.02, z + 0.07], fov: 43 };
+    // The wheels stay above the strip with the keys, also on the way back, and the claw stays below
+    // the words
+    return { eye: [x + 0.52, 0.74, z + 1.07], at: [x - 0.08, 0.08, z + 0.07], fov: 43 };
   };
 }
 
@@ -105,15 +108,15 @@ export const SCENES: Readonly<Record<string, Take>> = {
     display: true,
     css: ONLY_NEWS,
     camera: move(
-      { eye: [0, 0.72, 3.45], at: [0, 0.16, 0.4], fov: 52 },
-      { eye: [0, 0.52, 2.95], at: [0, 0.16, 0.2], fov: 52 },
+      { eye: [0, 0.78, 3.6], at: [0, 0.1, 0.4], fov: 56 },
+      { eye: [0, 0.6, 3.15], at: [0, 0.1, 0.2], fov: 56 },
       ...([0, 2.2, linear] as const),
     ),
   },
   /** Roller Tube comes in at speed and its tube goes down over the first cone. */
   cone: {
     game: MATCH,
-    from: { key: 'grip', plus: -1.75 },
+    from: { key: 'grip', plus: -1.25 },
     seconds: 2.4,
     exposures: 24,
     camera: (t, _, mark) => {
@@ -191,7 +194,7 @@ export const SCENES: Readonly<Record<string, Take>> = {
       return move(from, to, 0, 2.4)(t);
     },
   },
-  /** A whole match in fast motion. The camera comes down to the containers that fill up. */
+  /** A whole match in fast motion. Both robots stay in the picture, from the pieces to the containers. */
   match: {
     game: MATCH,
     from: 24,
@@ -204,8 +207,8 @@ export const SCENES: Readonly<Record<string, Take>> = {
     // At this speed the news would come too late to be true.
     css: `${ONLY_NEWS} .banner { visibility: hidden }`,
     camera: move(
-      { eye: [0, 2, 2.4], at: [0, 0, -0.4], fov: 42 },
-      { eye: [0, 0.8, 0.55], at: [0, 0.18, -1.68], fov: 44 },
+      { eye: [0, 2.5, 3.2], at: [0, 0.04, -0.06], fov: 51 },
+      { eye: [0, 2.3, 3.12], at: [0, 0.04, -0.06], fov: 51 },
       ...([0, 2.2, linear] as const),
     ),
   },
@@ -261,28 +264,67 @@ export const SCENES: Readonly<Record<string, Take>> = {
     css: ONLY_NEWS,
     camera: (t, _, mark) =>
       move(
-        near(mark, [0.06, 0.27, 0.78], [0.26, 0.2, 0], { fov: 58, lens: 0.003 }),
-        near(mark, [0.2, 0.26, 0.76], [0.4, 0.2, 0], { fov: 58, lens: 0.003 }),
+        near(mark, [0.12, 0.27, 0.8], [0.36, 0.25, 0], { fov: 58, lens: 0.003 }),
+        near(mark, [0.28, 0.26, 0.78], [0.54, 0.25, 0], { fov: 58, lens: 0.003 }),
         ...([0, 2.6] as const),
       )(t),
   },
 
+  /** A drill: the robot comes home over the bumper, and the best run so far is behind it. */
+  drill: {
+    game: DRILL,
+    // Until just before the result.
+    from: { place: 'bumper', nth: 2, plus: -1.5 },
+    seconds: 2.6,
+    display: true,
+    labels: false,
+    css: ONLY_NEWS,
+    camera: (t, _, mark) =>
+      move(
+        near(mark, [1.05, 0.52, 1.1], [0.1, 0.2, -0.25], { fov: 46, lens: 0.003 }),
+        near(mark, [1.25, 0.6, 1.25], [0, 0.2, 0.3], { fov: 46, lens: 0.003 }),
+        ...([0, 2.6, linear] as const),
+      )(t),
+  },
+
   // Loops for the README
+  /** The whole run against the clock, with the own best run beside it as a robot of glass. */
+  'ramp-run': {
+    game: DRILL,
+    from: { moment: 'step', nth: 2, plus: -0.4 },
+    seconds: 4.4,
+    exposures: 12,
+    display: true,
+    labels: false,
+    css: ONLY_NEWS,
+    camera: () => ({ eye: [0.08, 0.98, 0.32], at: [-1.3, 0.2, 0.16], fov: 48 }),
+  },
+  /** A whole tree goes down between two walls and a finished tree, and rules show the room. */
+  precision: {
+    game: PRECISION,
+    from: { key: 'pose:place-1', plus: -1.7 },
+    // The result of the drill would lie over the tree.
+    seconds: { moment: 'end', plus: -0.15 },
+    exposures: 12,
+    labels: false,
+    // Above the next container: the robot comes from the left and hides none of the four rules.
+    camera: () => ({ eye: [-0.6, 0.62, -1.76], at: [-1.12, 0.12, -1.57], fov: 40 }),
+  },
   'build-class-bot': building(CLASS_BOT),
   'build-lifter': building(LIFTER),
   'build-tube': building(TUBE),
   /** Both robots bring their first tree at nearly the same time. */
   duel: {
     game: DUEL,
-    from: { rule: 'S-TREE', plus: -2.6 },
-    seconds: 5.4,
+    from: { rule: 'S-TREE', plus: -2.5 },
+    seconds: 4.4,
     exposures: 12,
     display: true,
     css: ONLY_NEWS,
     camera: move(
-      { eye: [0, 0.44, 0.72], at: [0, 0.17, -1.4], fov: 50 },
-      { eye: [0, 0.42, 0.55], at: [0, 0.17, -1.4], fov: 50 },
-      ...([0, 5.4, linear] as const),
+      { eye: [0, 0.44, 0.72], at: [0, 0.27, -1.4], fov: 50 },
+      { eye: [0, 0.42, 0.55], at: [0, 0.27, -1.4], fov: 50 },
+      ...([0, 4.4, linear] as const),
     ),
   },
   /** The cameras of the player, changed with C. */
@@ -292,7 +334,7 @@ export const SCENES: Readonly<Record<string, Take>> = {
     seconds: 6,
     exposures: 6,
     display: true,
-    css: ':root { font-size: 25px } .key-help, .key-hint { visibility: hidden }',
+    css: ':root { font-size: 24px } .key-help, .key-hint { visibility: hidden }',
     camera: [
       [0, 'driver'],
       [1.5, 'chase'],

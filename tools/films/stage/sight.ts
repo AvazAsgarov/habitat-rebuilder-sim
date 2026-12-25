@@ -24,7 +24,8 @@ export function hidden({ eye, at }: Pick<Shot, 'eye' | 'at'>, things: readonly T
     if (Math.hypot(x - at[0], z - at[2]) < SUBJECT) continue;
     const [dx, dz] = [x - eye[0], z - eye[2]];
     const away = Math.hypot(dx, dz);
-    if (away < radius + TOO_NEAR && eye[1] < height + 0.05) sum += 2;
+    // A camera at 5 cm looks over a block, even over one right before its lens.
+    if (away < radius + TOO_NEAR && eye[1] < height + 0.02) sum += 2;
     const depth = dx * ahead[0] + dz * ahead[1];
     if (depth <= 0 || depth >= far) continue;
     // The lowest point that has to be seen is the floor below the hand.
@@ -37,8 +38,9 @@ export function hidden({ eye, at }: Pick<Shot, 'eye' | 'at'>, things: readonly T
   // Inside the bumper, or behind it and too low to look over it.
   if (Math.abs(beyond) < edge && eye[1] < BUMPER.height + 0.03) sum += 3;
   else if (beyond * (at[2] - BUMPER.centerZ) < 0 && eye[1] < 0.2) sum += 1;
+  // Outside the field the rail and its posts stand before the lens.
   if (Math.abs(eye[0]) > FIELD_SIZE / 2 - 0.05 || Math.abs(eye[2]) > FIELD_SIZE / 2 - 0.05)
-    sum += 1;
+    sum += 3;
   return sum;
 }
 
