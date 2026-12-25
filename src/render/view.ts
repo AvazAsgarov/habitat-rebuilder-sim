@@ -32,7 +32,7 @@ import { Effects, type Measured, type Standing } from './effects/index';
 import { FrameBlender } from './frames';
 import { Ghost } from './ghost';
 import { IdleScene } from './idle';
-import { aimOf, reachOf, type Reach } from './landing';
+import { aimOf, reachOf, type Reach } from './reach';
 import { Marks } from './marks';
 import { MenuHand } from './menu-hand';
 import { Outline } from './outline';
