@@ -33,7 +33,8 @@ export const LOOPS: Readonly<Record<string, Loop>> = {
     still: { shot: 'tree', plus: 1.1 },
   },
   'first-tree': {
-    ...{ width: 800, quality: 40, most: 4, site: true },
+    // Wider than the other loops: people read the keys.
+    ...{ width: 960, quality: 40, most: 4, site: true },
     loop: [10.2, 9],
     still: -1.5,
   },
