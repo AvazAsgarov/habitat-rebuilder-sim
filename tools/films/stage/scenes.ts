@@ -297,18 +297,18 @@ export const SCENES: Readonly<Record<string, Take>> = {
     display: true,
     labels: false,
     css: ONLY_NEWS,
-    camera: () => ({ eye: [0.08, 0.98, 0.32], at: [-1.3, 0.2, 0.16], fov: 48 }),
+    camera: () => ({ eye: [0.14, 0.98, 0.33], at: [-1.3, 0.3, 0.16], fov: 48 }),
   },
   /** A whole tree goes down between two walls and a finished tree, and rules show the room. */
   precision: {
     game: PRECISION,
-    from: { key: 'pose:place-1', plus: -1.7 },
-    // The result of the drill would lie over the tree.
-    seconds: { moment: 'end', plus: -0.15 },
+    from: { key: 'pose:place-1', plus: -1.5 },
+    // After the end one rule stays, the one that counts. The display has no number before.
+    seconds: { moment: 'end', plus: 0.8 },
     exposures: 12,
     labels: false,
     // Above the next container: the robot comes from the left and hides none of the four rules.
-    camera: () => ({ eye: [-0.6, 0.62, -1.76], at: [-1.12, 0.12, -1.57], fov: 40 }),
+    camera: () => ({ eye: [-0.48, 0.86, -1.68], at: [-1.15, 0.13, -1.43], fov: 37 }),
   },
   'build-class-bot': building(CLASS_BOT),
   'build-lifter': building(LIFTER),

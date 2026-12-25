@@ -1,8 +1,8 @@
 # Status
 
-Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work here.
+Updated: 2026-12-25. Read this first; [AGENTS.md](../AGENTS.md) says how to work here.
 
-**Phase 3 (v0.3, the opponent) is built, joined and reviewed, but not released.** Work paused on 2026-12-24. Everything is on the branch `integrate/v0.3`. [The public page](https://avazasgarov.github.io/habitat-rebuilder-sim/) still shows version 0.2. [What is left for 0.3](#left-for-version-03) says where to go on, and [the milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show the open issues of every phase.
+**Phase 5 (v0.5, VAR) is released** and on [the public page](https://avazasgarov.github.io/habitat-rebuilder-sim/). Phase 6, two players, is next. [The milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show the open issues of every phase.
 
 ## What works
 
@@ -14,7 +14,7 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 | Referee | Every rule has a test that triggers it and one that comes close. It judges two robots and who started a meeting. Reviewed four times by someone who did not write it |
 | Solo match, free practice | Complete, with countdown, pause, result and your best score for each robot |
 | Full match against a bot | Three levels, any of the three robots, a result for both teams and your record against each level |
-| Replay, and five seconds back | Every penalty, finished tree, fallen tree and new leader of a match so far, with the rule, four speeds and single pictures. A close-up camera shows the spot where things touched. Going back works in free practice and in the solo match. Built for 0.5, not reviewed yet |
+| Replay, and five seconds back | Every penalty, finished tree, fallen tree and new leader of a match so far, with the rule, four speeds and single pictures. A close-up camera shows the spot where things touched. Going back works in free practice and in the solo match. Reviewed by someone who did not build it |
 | How the robot drives | Three speeds. The robot keeps its speed on the bumper, turns square to it by itself at calm and normal speed, and a hint helps when it does not get across. Two more help a robot that hangs on a fallen cone or that other pieces hold. [Reasons and numbers](design/physics-notes.md#how-the-robot-follows-the-keys) |
 | Drills: Precision, Ramp run, Nursery rush | Each shows one number, one to three stars for every robot, and your best run. In the ramp run that run drives along as a robot of glass |
 | Learning path | Twelve steps from the first block to a win against Champion. The home screen starts the next one, and the result says when one is done |
@@ -32,7 +32,7 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - When Roller Tube comes down on a block that lies 2 cm beside its middle, it can push itself away. Seen in 1 of 110 tries.
 - With three to five loose pieces at the foot of the bumper, a robot sometimes hangs on them for a second or more: Tree Lifter in 11 of 208 tries, Class Bot Plus in 13, Roller Tube in 16.
 - Three or four fallen cones under the frame can carry the whole robot. Then no wheel has grip, and only a rescue helps. A real team would have to lift it too. [Why](design/physics-notes.md#what-a-fallen-cone-does-to-a-robot).
-- Foam gives way, but the picture does not show the dent yet ([#52](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/52)).
+- Foam gives way, but the picture does not show the dent yet ([#100](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/100)).
 - Standing cones brake a robot too much when many of them stand close together ([#20](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/20)). Twelve cones in one block stop every robot at a fifth of the motor power, and two of the three at half power. Real ones would brake with about 0.35 N, here the robot feels about 20 N. One to three cones take 2 to 12 % of the speed.
 - With breakdowns on, the limits for a warning and for harm are estimates. Nobody has crashed a real robot from this kit to measure them ([why these numbers](design/physics-notes.md#what-a-hard-hit-breaks)).
 - The bars of a lift give back more energy than a wall puts into them ([#113](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/113)). Tree Lifter and Roller Tube bounced at a wall because of it. Now the driver program stops that, but the bars are still wrong.
@@ -87,16 +87,6 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - Without a graphics card the picture is slow, and the match then runs in slow motion. The keys still react at once.
 - Phones and tablets cannot play yet: there are no touch controls.
 
-## Left for version 0.3
+## Next: phase 6, two players
 
-In this order:
-
-1. **Play** a whole match in Chrome with every robot on the final build, and look at the pieces under the robot from close by.
-2. **Hang the whole films on the release.** They are made ([how](design/films.md)), and the site takes them from the release by itself ([#66](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/66)). Nobody could try that with a real release yet: click the trailer in the README afterwards.
-3. **Release:** version 0.3.0 in `package.json`, date in the changelog, `integrate/v0.3` into `v0.3`, then into `main` (pull request 28), release notes, public page. Open the draft pull request from `v0.4` first.
-
-## Next: phase 4, the training ground
-
-Short drills with stars, and a picture that shows the dents in the foam. Three drills can be played on the branch `v0.4`: Precision, Ramp run and Nursery rush. [The plan](plans/2026-12-24-phase-4-training-ground.md#where-it-stands) says what works, what is missing and in which order to go on.
-
-On `v0.5` the replays of phase 5 begin. A match can be saved and taken back with everything it remembers; [its plan](plans/2026-12-24-phase-5-var.md) lists what that is and what it costs. [The plans](plans) say what was decided for every phase and how it is tested.
+Two people play against each other on one keyboard. Before that the simulator gets better where it is still wrong: [the bars of the lifts](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/113), [the dent in the foam](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/100) and [a bot that keeps its head when it is pushed](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/65). Nobody has started yet. [The plans](plans) say what is decided for every phase and how it is tested.
