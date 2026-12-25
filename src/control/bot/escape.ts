@@ -2,6 +2,7 @@
 import { MATCH_SECONDS } from '../../spec/rules';
 import { follow } from '../autopilot/driving';
 import type { Keys, Player, Stand } from '../autopilot/player';
+import { LAST_RESCUE } from '../repair';
 import type { Guard } from './guard';
 import { gapToRival } from './rival';
 import { Survey } from './survey';
@@ -29,8 +30,6 @@ const WRIGGLE = [
   ['back', 'right'],
   ['forward', 'left'],
 ] as const;
-/** With less time left a rescue is not worth its price. */
-const LAST_RESCUE = 25;
 /** Seconds until the next one. A robot that is caught again and again saves its points. */
 const NEXT_RESCUE = 60;
 

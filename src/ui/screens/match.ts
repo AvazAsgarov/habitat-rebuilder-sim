@@ -3,6 +3,8 @@
  * middle. Nothing here can take the keyboard: Space and the arrow keys belong to the robot.
  */
 import { BUMPER_HINT } from '../../control/bumper-hint';
+import { needsRepair } from '../../control/repair';
+import type { Pace } from '../../control/types';
 import type { ModeDefinition, Moment, SessionStatus } from '../../modes/types';
 import { paceOf, SKILLS, type BestRun, type Skill } from '../../progress';
 import type { CameraMode, Settings } from '../../progress/types';
@@ -11,7 +13,7 @@ import type { RobotDefinition } from '../../robots/types';
 import type { RuleEvent } from '../../rules/types';
 import { otherTeam, type Team } from '../../spec/field';
 import { MAX_CARRIED, MAX_LOOSE } from '../../spec/rules';
-import { damageNow } from '../logic/damage';
+import { damageNow, pullNow, type Driving } from '../logic/damage';
 import { goalLine, type GoalLine } from '../logic/goal';
 import { pageKey } from '../logic/key-names';
 import { isOver } from '../logic/phase';
@@ -65,6 +67,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   let last: SessionStatus | null = null;
   let step: Skill | null = null;
   let level: Settings['level'] = 'easy';
+  let pace: Pace = 'calm';
   /** Match time when the step was reached. */
   let reachedAt: number | null = null;
 
@@ -190,6 +193,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       last = null;
       step = nextStep;
       level = settings.level;
+      pace = paceOf(settings);
       reachedAt = null;
       team = 'blue';
       botName = `${SKILL_NAMES[settings.botSkill]} bot`;
@@ -236,9 +240,11 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       loose.set(robot.loose, phase === 'running' && isFinalStretch(remaining));
       countdown.update(status);
       if (drill) announce(drill.task);
-      const text = messageOf(status);
+      const driving = { level, pace, remaining };
+      const text = messageOf(status, driving);
       const move = text ? { text, keys: [] } : moveOf(status);
-      setMessage(move);
+      const pull = pullNow(status.damage?.[robot.team], driving);
+      setMessage(move.text ? move : { text: pull, keys: [] });
       if (!text && reachedAt === null) say(spokenLine(move));
     },
     reachStep() {
@@ -266,6 +272,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
     },
     setSettings(settings) {
       chosenCamera = settings.camera;
+      pace = paceOf(settings);
     },
     pause: news.pause,
     resume: news.resume,
@@ -282,7 +289,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
 }
 
 /** One line below the board: what keeps the robot from driving, or what to do in a drill. */
-function messageOf(status: SessionStatus): string {
+function messageOf(status: SessionStatus, driving: Driving): string {
   const { robot, drill } = status;
   const damage = status.damage?.[robot.team];
   // The task of a drill that is over says why.
@@ -291,8 +298,10 @@ function messageOf(status: SessionStatus): string {
     const help = damage?.broken.length ? 'Repair' : 'Rescue';
     return `${help}: your robot drives again in ${Math.ceil(robot.rescueIn)}`;
   }
-  const broken = damageNow(damage);
-  if (broken) return broken;
+  const hits = damageNow(damage, driving);
+  // Hints for getting free come first, as long as the robot can still build.
+  if (damage && needsRepair(damage.broken)) return hits;
   if (robot.isStuckOnBumper) return BUMPER_HINT;
-  return robot.wayOffCone ? coneHint(robot.wayOffCone, drill !== undefined) : (drill?.task ?? '');
+  if (robot.wayOffCone) return coneHint(robot.wayOffCone, drill !== undefined);
+  return hits || (drill?.task ?? '');
 }
