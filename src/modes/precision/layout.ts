@@ -21,7 +21,7 @@ const LOOKS_ASIDE = degrees(40);
 const LOOSE: readonly { kind: PieceKind; aside: number; before: number }[] = [
   { kind: 'block', aside: -0.4, before: 0.66 },
   { kind: 'block', aside: -0.46, before: 0.98 },
-  { kind: 'cone', aside: 0.46, before: 0.86 },
+  { kind: 'cone', aside: 0.46, before: 0.68 },
 ];
 
 /** The first three pieces are the tree that stands there from the start. */
