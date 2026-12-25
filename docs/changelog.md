@@ -15,7 +15,7 @@ See what went wrong, go back and do it better.
 - Chains and gears run with the wheels and the rollers, in a match and in slow motion.
 - A tape measure for the time, with a flag for every scene in the colour of its team. Normal, half, a quarter and one eighth speed, and single pictures.
 - `Backspace` goes back five seconds in free practice and in the solo match, and again five more, down to the start. Everything waits for a second until your fingers are on the keys. From there on it is the same match, as if the lost seconds had never been.
-- A match in which you went back is practice. The result says how often, it is never your best score, and on the learning path it proves only your first block and your first tree.
+- A match in which you went back is practice. It is never your best score, and on the learning path it proves only your first block and your first tree. The key says so before you press it. After the press a plate says it, and so does the goal of a step that needs a new match. The result names the step that you lost.
 
 **For contributors**
 
