@@ -264,8 +264,8 @@ export const SCENES: Readonly<Record<string, Take>> = {
     css: ONLY_NEWS,
     camera: (t, _, mark) =>
       move(
-        near(mark, [0.06, 0.27, 0.78], [0.26, 0.2, 0], { fov: 58, lens: 0.003 }),
-        near(mark, [0.2, 0.26, 0.76], [0.4, 0.2, 0], { fov: 58, lens: 0.003 }),
+        near(mark, [0.12, 0.27, 0.8], [0.36, 0.25, 0], { fov: 58, lens: 0.003 }),
+        near(mark, [0.28, 0.26, 0.78], [0.54, 0.25, 0], { fov: 58, lens: 0.003 }),
         ...([0, 2.6] as const),
       )(t),
   },
@@ -277,14 +277,14 @@ export const SCENES: Readonly<Record<string, Take>> = {
   /** Both robots bring their first tree at nearly the same time. */
   duel: {
     game: DUEL,
-    from: { rule: 'S-TREE', plus: -2.6 },
+    from: { rule: 'S-TREE', plus: -2.2 },
     seconds: 5.4,
     exposures: 12,
     display: true,
     css: ONLY_NEWS,
     camera: move(
-      { eye: [0, 0.44, 0.72], at: [0, 0.17, -1.4], fov: 50 },
-      { eye: [0, 0.42, 0.55], at: [0, 0.17, -1.4], fov: 50 },
+      { eye: [0, 0.44, 0.72], at: [0, 0.27, -1.4], fov: 50 },
+      { eye: [0, 0.42, 0.55], at: [0, 0.27, -1.4], fov: 50 },
       ...([0, 5.4, linear] as const),
     ),
   },
