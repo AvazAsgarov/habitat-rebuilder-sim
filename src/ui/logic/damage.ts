@@ -43,24 +43,23 @@ export const pullNow = (damage: Damage | undefined, driving: Driving): string =>
 
 /** Without the hand, or with a side that no motor turns, nothing more gets built. */
 function trouble(broken: readonly Breakable[]): string {
-  const chains = broken.filter(isChain);
-  const [side, other] = lameSides(broken);
+  const count = broken.filter(isChain).length;
   if (broken.includes('hand')) {
-    const more =
-      ['', ' and a chain is off'][chains.length] ?? ` and ${chains.length} chains are off`;
-    return `The hand is broken${more}: you cannot build.`;
+    const chains = count === 1 ? 'a chain' : `${count} chains`;
+    const what = count === 0 ? 'The hand is' : `The hand and ${chains} are`;
+    return `${what} broken: you cannot build.`;
   }
-  if (other) return 'All chains off: the robot cannot drive.';
-  const which = chains.length === 2 ? `Both ${side}` : `${chains.length}`;
-  return `${which} chains off: the robot only turns ${side}.`;
+  const [side, other] = lameSides(broken);
+  if (other) return 'All chains off: it cannot drive.';
+  return `${count === 2 ? `Both ${side}` : count} chains off: it only turns ${side}.`;
 }
 
 function driveOn(broken: readonly Breakable[], { level, pace }: Driving): string {
   const chains = broken.filter(isChain);
-  const off = chains.length === 1 ? named(chains[0]!) : `${chains.length} chains`;
+  const off = chains.length === 1 ? capital(named(chains[0]!)) : `${chains.length} chains`;
   const advice =
-    pace === 'full' ? `${pullOf(chains, level)} Steer against it` : 'You hardly feel it. Drive on';
-  return `${capital(off)} off. ${advice}: a repair (${pageKey('rescue')}) costs ${PRICE}.`;
+    pace === 'full' ? `${pullOf(chains, level)}: steer against it` : 'You hardly feel it: drive on';
+  return `${off} off. ${advice}. Repair: ${pageKey('rescue')}, ${PRICE}.`;
 }
 
 /**
@@ -68,12 +67,12 @@ function driveOn(broken: readonly Breakable[], { level, pace }: Driving): string
  * Easy holds the robot straight along the field, but not on a slanted way.
  */
 function pullOf(chains: readonly Chain[], level: AssistLevel): string {
+  const [first, second] = chains;
+  const side = second ? 'to one side' : first!.split('-')[0];
+  if (level === 'easy') return `On a slant it pulls ${side}`;
   const isFront = chains.map((chain) => chain.includes('front'));
-  const way = isFront.every(Boolean) ? 'backwards' : isFront.some(Boolean) ? '' : 'forwards';
-  const slant = level === 'easy' ? 'on a slant' : '';
-  const side = chains.length > 1 ? 'to one side' : chains[0]!.split('-')[0];
-  const when = [way, slant].filter(Boolean).join(' ');
-  return capital(`${when ? `${when} the` : 'the'} robot pulls ${side}.`);
+  if (isFront.every(Boolean)) return `Backwards it pulls ${side}`;
+  return `${isFront.some(Boolean) ? 'It' : 'Forwards it'} pulls ${side}`;
 }
 
 /** For the result: how the robot was treated, and what a real team does now. */

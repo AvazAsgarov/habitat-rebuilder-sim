@@ -29,19 +29,19 @@ describe('during the match', () => {
 
   test.each([
     [['hand'], 'The hand is broken: you cannot build.'],
-    [['left-rear-chain', 'hand'], 'The hand is broken and a chain is off: you cannot build.'],
+    [['left-rear-chain', 'hand'], 'The hand and a chain are broken: you cannot build.'],
     [
       ['hand', 'left-front-chain', 'right-rear-chain'],
-      'The hand is broken and 2 chains are off: you cannot build.',
+      'The hand and 2 chains are broken: you cannot build.',
     ],
-    [['left-rear-chain', 'left-front-chain'], 'Both left chains off: the robot only turns left.'],
+    [['left-rear-chain', 'left-front-chain'], 'Both left chains off: it only turns left.'],
     [
       ['right-rear-chain', 'left-front-chain', 'right-front-chain'],
-      '3 chains off: the robot only turns right.',
+      '3 chains off: it only turns right.',
     ],
     [
       ['left-rear-chain', 'left-front-chain', 'right-front-chain', 'right-rear-chain'],
-      'All chains off: the robot cannot drive.',
+      'All chains off: it cannot drive.',
     ],
   ] as const)('%s: a repair is worth it, until there is no time to use it', (broken, trouble) => {
     const early = damageNow(broke(broken, 60), driving());
@@ -55,8 +55,7 @@ describe('during the match', () => {
   test.each(['calm', 'normal'] as const)('at %s speed one chain is hardly missed', (pace) => {
     const say = (hitAgo: number) =>
       damageNow(broke(['left-front-chain'], hitAgo), driving({ pace }));
-    const words =
-      'Left front chain off. You hardly feel it. Drive on: a repair (T) costs 50 points.';
+    const words = 'Left front chain off. You hardly feel it: drive on. Repair: T, 50 points.';
     expect(say(0)).toBe(words);
     expect(say(9.9)).toBe(words);
     expect(say(10.1)).toBe('');
@@ -64,21 +63,17 @@ describe('during the match', () => {
   });
 
   test.each([
-    ['medium', ['left-front-chain'], 'Left front chain off. Backwards the robot pulls left.'],
-    ['hard', ['right-rear-chain'], 'Right rear chain off. Forwards the robot pulls right.'],
-    ['easy', ['left-rear-chain'], 'Left rear chain off. Forwards on a slant the robot pulls left.'],
+    ['medium', ['left-front-chain'], 'Left front chain off. Backwards it pulls left'],
+    ['hard', ['right-rear-chain'], 'Right rear chain off. Forwards it pulls right'],
+    ['easy', ['left-rear-chain'], 'Left rear chain off. On a slant it pulls left'],
     [
       'medium',
       ['left-front-chain', 'right-front-chain'],
-      '2 chains off. Backwards the robot pulls to one side.',
+      '2 chains off. Backwards it pulls to one side',
     ],
-    [
-      'medium',
-      ['left-front-chain', 'right-rear-chain'],
-      '2 chains off. The robot pulls to one side.',
-    ],
+    ['medium', ['left-front-chain', 'right-rear-chain'], '2 chains off. It pulls to one side'],
   ] as const)('at full speed on %s, %s', (level, broken, pull) => {
-    const words = `${pull} Steer against it: a repair (T) costs 50 points.`;
+    const words = `${pull}: steer against it. Repair: T, 50 points.`;
     const at = driving({ level, pace: 'full' });
     expect(damageNow(broke(broken), at)).toBe(words);
     expect(damageNow(broke(broken, 11), at)).toBe('');
