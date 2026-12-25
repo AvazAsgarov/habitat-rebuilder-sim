@@ -144,6 +144,31 @@ test('the player hears how to get off a cone', async () => {
   expect(run(0.2).status.robot.wayOffCone).toBe('back');
 });
 
+test('the player hears when pieces hold the robot, but only where no other hint knows better', async () => {
+  const heldBy = async (look: () => Scene) => {
+    const { keys, run } = await start({ modeId: 'free-practice' }, look);
+    keys(['forward']);
+    expect(run(2.9).status.robot.wayFree).toBeNull();
+    return run(0.2).status.robot;
+  };
+  const atBlock = () =>
+    scene()
+      .robot('blue', 70, 110)
+      .block(0)
+      .onMat(70, 100)
+      .touch('robot:blue:drivetrain', 'piece:0');
+  expect(await heldBy(atBlock)).toMatchObject({ wayFree: 'back', wayOffCone: null });
+  const onCone = () =>
+    scene()
+      .robot('blue', 70, 110, DRIVES)
+      .cone(1)
+      .onMat(70, 110)
+      .tilt(1, 90)
+      .move(1, [0, -0.057, 0])
+      .touch('robot:blue:drivetrain', 'piece:1');
+  expect(await heldBy(onCone)).toMatchObject({ wayFree: null, wayOffCone: 'back' });
+});
+
 describe('the match clock', () => {
   test('three seconds of countdown, in which nothing moves', async () => {
     const { session, world, keys, run } = await start();

@@ -128,7 +128,14 @@ test('a cone in the hand is not a first block', async ({ page }) => {
   const robot: SessionStatus['robot'] = {
     team: 'blue',
     ...{ speed: 0, current: 0, toolPoint: [-1, 0.2, 0.9], gripClosed: true },
-    ...{ carrying: 1, cones: 1, rescueIn: null, isStuckOnBumper: false, wayOffCone: null },
+    ...{
+      carrying: 1,
+      cones: 1,
+      rescueIn: null,
+      isStuckOnBumper: false,
+      wayOffCone: null,
+      wayFree: null,
+    },
     loose: 0,
   };
   await say({ status: { robot } });

@@ -87,6 +87,8 @@ export interface SessionStatus {
     readonly isStuckOnBumper: boolean;
     /** Set while the robot hangs on a fallen cone: the way it has to drive to get off. */
     readonly wayOffCone: WayOff | null;
+    /** Set while anything else holds it, after three seconds with a drive key: the way it came. */
+    readonly wayFree: WayOff | null;
     /** Loose pieces on the player's side: the fourth one costs 300. */
     readonly loose: number;
   };
