@@ -20,12 +20,6 @@ const POSITION_ITERATIONS = 4;
 const PENETRATION_SLOP = 0.0005;
 const SPECULATIVE_DISTANCE = 0.005;
 const MANIFOLD_TOLERANCE = 0.0005;
-/**
- * Every step begins with the pushes of the last one, wherever a contact has moved by less than this.
- * With Jolt's 10 mm a tube that was stuck between two containers kept pushes that no longer fitted.
- * They grew to 18 kN and threw the robot out of the field.
- */
-const SAME_PLACE = 0.002;
 /** Slower impacts do not bounce, so that stacks come to rest. */
 const BOUNCE_FROM_SPEED = 0.2;
 const MAX_SPIN = 300;
@@ -90,6 +84,7 @@ export class Engine {
   private readonly vectors: Ring<Jolt.Vec3>;
   private readonly points: Ring<Jolt.RVec3>;
   private readonly rotations: Ring<Jolt.Quat>;
+  private remembers = true;
 
   constructor(readonly jolt: JoltModule) {
     this.vectors = ring(() => new jolt.Vec3(0, 0, 0));
@@ -105,7 +100,6 @@ export class Engine {
     settings.mPenetrationSlop = PENETRATION_SLOP;
     settings.mSpeculativeContactDistance = SPECULATIVE_DISTANCE;
     settings.mManifoldTolerance = MANIFOLD_TOLERANCE;
-    settings.mContactPointPreserveLambdaMaxDistSq = SAME_PLACE ** 2;
     settings.mMinVelocityForRestitution = BOUNCE_FROM_SPEED;
     // Sleeping bodies report no contacts, and the referee needs those all the time.
     settings.mAllowSleeping = false;
@@ -129,6 +123,18 @@ export class Engine {
     const rotation = this.rotations.take();
     rotation.Set(x, y, z, w);
     return rotation;
+  }
+
+  /**
+   * Whether steps start from the pushes of the step before. That is normally right: the engine gets
+   * further with the same work.
+   */
+  rememberPushes(isWanted: boolean): void {
+    if (this.remembers === isWanted) return;
+    this.remembers = isWanted;
+    const settings = this.system.GetPhysicsSettings();
+    settings.mConstraintWarmStart = isWanted;
+    this.system.SetPhysicsSettings(settings);
   }
 
   /** Builds a body and frees the shape settings it was given. */
