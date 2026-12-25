@@ -111,7 +111,7 @@ How often does that happen? A modelled player drove without care through a full 
 | Traps: none of the eight ways helped | 0.05 (0.02 to 0.07) | 0.40 (0.30 to 0.51) |
 | Runs | 216: 24 nurseries, 3 robots, 3 paces | 144: 48 nurseries, 3 robots |
 
-In brackets is the range in which the true number lies with 95 % certainty. So a robot stops about as often as in version 0.2, but it loses less time and almost never hangs for good. Careful drivers stop less often.
+In brackets is the range in which the true number lies with 95 % certainty. So a robot stops about as often as in version 0.2, but it loses less time and almost never hangs for good.
 
 ## Measured in the finished simulator
 
@@ -159,7 +159,7 @@ These are modelled players who come 40 to 75 degrees askew. The first two rows a
 
 **It does not fall over at a wall.** A raised hand leans on the wall while the wheels push on. The front lifts, and then the back wheels do all the pushing: a chain links the wheels of a side, so the whole motor works on the wheel that still has grip. The robot climbs the wall and falls on its back. Letting go of the key does not save it, because it is already on its way. So the program watches the tilt. Above 25 degrees it drives the wheels back under the robot, until the robot is below 8 degrees again.
 
-This is the one help that also works at full pace. It is for safety and does not help with driving: a robot on the bumper tilts by 19 degrees at most, empty or loaded, with its hand up or low, straight or up to 45 degrees slanted. That was so in 431 of 432 crossings. In the last one Class Bot Plus would have fallen over, and the program saved it. Many teams write such a program and call it "anti-tip". We assume that the gyro in the Control Hub feels the tilt fast enough.
+This is the one help that also works at full pace. It is for safety and does not help with driving: a robot on the bumper tilts by 19 degrees at most, empty or loaded, with its hand up or low, straight or up to 45 degrees slanted. That was so in 431 of 432 crossings. In the last one Class Bot Plus would have fallen over, and the program saved it. Some teams in other robot games write such a program and call it "anti-tip". We assume that the gyro in the Control Hub feels the tilt fast enough.
 
 Robots that fell on their backs at full pace, of 72 for each start:
 
