@@ -21,7 +21,7 @@ const STANDING = 'Only a tree that stands at the end counts.';
 export function clipWords(clip: Clip, player: Team): ClipWords {
   const sideOf = (team: Team): Side => (team === player ? 'you' : 'bot');
   const side = sideOf(clip.team);
-  const { kind, rule } = clip;
+  const { kind, rule, count } = clip;
   if (kind === 'lead') {
     const reason = rule ? gainReason(rule) : `${side === 'you' ? 'The bot' : 'You'} lost points.`;
     return { side, title: leadTitle(side), reason, lead: null };
@@ -29,7 +29,7 @@ export function clipWords(clip: Clip, player: Team): ClipWords {
   return {
     side,
     title: titleOf(clip, side),
-    reason: kind === 'tree' ? BUILT : kind === 'fall' ? STANDING : reasonFor(rule!, side),
+    reason: kind === 'tree' ? BUILT : kind === 'fall' ? STANDING : reasonFor(rule!, side, count),
     lead: clip.leader ? leadTitle(sideOf(clip.leader)) : null,
   };
 }

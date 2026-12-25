@@ -29,6 +29,18 @@ test('a penalty has the words of its card', () => {
   expect(clipWords(clip({ count: 2 }), 'blue').title).toBe(`2 \u00d7 ${RULES['P-LOOSE'].title}`);
 });
 
+test('several pieces in one scene are not spoken of as one', () => {
+  for (const rule of ['P-LOOSE', 'P-WALL', 'P-TREE'] as const) {
+    expect(clipWords(clip({ rule }), 'blue').reason, rule).toMatch(/^A piece /);
+    const [own, foreign] = (['blue', 'red'] as const).map(
+      (player) => clipWords(clip({ rule, count: 3 }), player).reason,
+    );
+    expect(own, rule).toMatch(/^Pieces /);
+    expect(foreign, rule).toMatch(/^Pieces /);
+    expect(foreign, rule).not.toMatch(/\byour?\b/i);
+  }
+});
+
 test('no sentence blames the player for what the bot did', () => {
   const rules = Object.keys(RULES) as RuleId[];
   for (const rule of rules.filter((id) => id.startsWith('P-'))) {

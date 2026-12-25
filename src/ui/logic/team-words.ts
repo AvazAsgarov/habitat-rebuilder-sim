@@ -8,6 +8,8 @@ export type Side = 'you' | 'bot';
 export const leadTitle = (side: Side): string =>
   side === 'you' ? 'You take the lead' : 'The bot takes the lead';
 
+const both = (words: string): Record<Side, string> => ({ you: words, bot: words });
+
 /** The reasons in the rules speak to the player. These say the same about the bot. */
 const BOT_REASONS: Partial<Record<RuleId, string>> = {
   'P-LOOSE': 'A piece was left loose on the bot\u2019s side.',
@@ -17,9 +19,21 @@ const BOT_REASONS: Partial<Record<RuleId, string>> = {
   'P-HIT': 'The bot ran into your robot or pushed it away.',
 };
 
-/** Why a rule counted, in one sentence. */
-export const reasonFor = (rule: RuleId, side: Side): string =>
-  (side === 'bot' && BOT_REASONS[rule]) || RULES[rule].reason;
+/** Penalties of the final state come together at times, such as three pieces of one tree. */
+const SEVERAL: Partial<Record<RuleId, Record<Side, string>>> = {
+  'P-LOOSE': {
+    you: 'Pieces were left loose on your side.',
+    bot: 'Pieces were left loose on the bot\u2019s side.',
+  },
+  'P-WALL': both('Pieces touch the wall of their container.'),
+  'P-TREE': both('Pieces touch the other tree in the same container.'),
+};
+
+/** Why a rule counted, in one sentence, also when it counted more than once. */
+export const reasonFor = (rule: RuleId, side: Side, count = 1): string =>
+  (count > 1 && SEVERAL[rule]?.[side]) ||
+  (side === 'bot' && BOT_REASONS[rule]) ||
+  RULES[rule].reason;
 
 /** Why points came back: a mistake that was put right in time. */
 const MENDED: Partial<Record<RuleId, string>> = {
