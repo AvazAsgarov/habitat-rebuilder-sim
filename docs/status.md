@@ -41,8 +41,17 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 - It cannot pick up a piece that has fallen over. On its own side such a piece costs points until the end.
 - It does not see that a wall can keep its hand from a piece, and it may try the same piece again and again. The automatic driver of `npm run measure` had the same fault and does better now ([#67](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/67)).
-- A robot that only pushes it all the time spoils its match ([#65](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/65)). It loses points itself, too, so it does not win that way. Champion gets 570 to 1120 points alone on the field. When a robot pushes it all the time, it ends at -145 points with Class Bot Plus, 27 with Tree Lifter and -128 with Roller Tube. When a robot rams it again and again, at -208, 222 and 100. These are averages of 6 matches, measured on commit 1412f75. The other robot lost more in all of them. Two tests in `src/control/bot/foes.test.ts` ask for more and are marked as expected to fail: they turn red as soon as the bot can do it.
-- It pushes back only when the other robot started it. Even so it got 5 penalties for hits in these 36 matches.
+- A robot that only pushes it all the time spoils its match ([#65](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/65)). It loses points itself, too: it ended lower than the bot in 28 of 36 matches. This is what the Champion bot gets, as an average of 6 matches with the lowest and the highest, measured on commit b843cd2:
+
+  | Champion bot | Class Bot Plus | Tree Lifter | Roller Tube |
+  |---|---|---|---|
+  | Alone on the field | 583 (560 to 600) | 1055 (880 to 1120) | 908 (740 to 990) |
+  | A robot pushes it all the time | -230 (-1240 to 360) | -115 (-750 to 550) | -93 (-180 to 80) |
+  | A robot rams it again and again | -703 (-1270 to -200) | -348 (-820 to 100) | -525 (-1510 to 190) |
+
+  Six matches are few, and they differ a lot. But since foam gives way, the same bot does worse in 22 of these 36 matches and better in 13. Two tests in `src/control/bot/foes.test.ts` ask for more and are marked as expected to fail: they turn red as soon as the bot can do it.
+- It pushes back only when the other robot started it. Even so it got 16 penalties for hits in these 36 matches. In 54 matches against a bot that plays its own match it got one.
+- The robots that push and ram in these matches drive without our help programs, and they never let go. In 12 of the 36 matches such a robot fell over. In those that we replayed it had climbed up on the bot. The bot itself did not fall.
 - Between a wall and another robot it turns round with short moves. In about half of the tight places there is no way out without a touch. Then it waits, at worst for two minutes, or asks for a rescue, at most once a minute.
 - A robot that rams it at the start can shove four pieces onto its side before it has moved. That costs it 300 points. It could avoid this: we replayed the first 8 seconds of 90 matches with 60 different drives, and in every match at least three quarters of them avoided the 300. The surest is to drive straight on to its own containers. Then the Champion bot played on up to 60 seconds. In every match at least one of the 60 drives ended above 0, but against a robot that pushes only about every fourth one did. The bot cannot tell the good drives from the bad ones yet.
 
