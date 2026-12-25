@@ -2,7 +2,14 @@
  * The board of a drill, for one glance: the steps on the left, the number it is about in the middle,
  * and on the right the stars that this run can still earn.
  */
-import type { DrillStatus, Measure, ModeDefinition, SessionStatus, Stars } from '../../modes';
+import type {
+  Driven,
+  DrillStatus,
+  Measure,
+  ModeDefinition,
+  SessionStatus,
+  Stars,
+} from '../../modes';
 import type { BestRun } from '../../progress';
 import { bestText, describeGap, formatRunning, limitFor, starsInReach } from '../logic/drill';
 import { formatMeasure } from '../logic/format';
@@ -13,7 +20,7 @@ import { starRow } from './stars';
 
 export interface DrillBoard {
   readonly element: HTMLElement;
-  start(mode: ModeDefinition, robotId: string): void;
+  start(mode: ModeDefinition, driven: Driven): void;
   update(status: SessionStatus): void;
   /** The best run so far. */
   setBest(best: BestRun | null): void;
@@ -38,14 +45,14 @@ export function createDrillBoard(): DrillBoard {
   const limit = el('span', { class: 'drill-limit' });
 
   let mode: ModeDefinition | null = null;
-  let robotId = '';
+  let driven: Driven = { robotId: '', pace: 'calm' };
   let best = '';
   let shown: Stars | null = null;
   const setStars = (left: Stars): void => {
     if (left === shown) return;
     shown = left;
     stars.replaceChildren(starRow(left, `${left} of 3 stars in reach`));
-    limit.textContent = limitFor(mode!.drill!, robotId, left);
+    limit.textContent = limitFor(mode!.drill!, driven, left);
   };
 
   const showSteps = ({ done, of, rival: other }: DrillStatus): void => {
@@ -74,9 +81,9 @@ export function createDrillBoard(): DrillBoard {
       el('div', { class: 'drill-number' }, label, el('p', {}, number, unit), race),
       el('div', { class: 'drill-stars' }, stars, limit),
     ),
-    start(next, robot) {
+    start(next, nextDriven) {
       mode = next;
-      robotId = robot;
+      driven = nextDriven;
       const { measure } = next.drill!;
       label.textContent = measure.label;
       unit.textContent = measure.unit;
@@ -87,15 +94,20 @@ export function createDrillBoard(): DrillBoard {
       setStars(3);
     },
     update(status) {
-      const { drill } = status;
+      const { drill, pace } = status;
       if (!drill || !mode) return;
+      if (pace !== driven.pace) {
+        // A faster robot has harder targets.
+        driven = { ...driven, pace };
+        shown = null;
+      }
       const { value } = drill;
       const { unit } = mode.drill!.measure;
       clock.update(status);
       showSteps(drill);
       const isFinal = isOver(status);
       setNumber(numberOf(value, unit, isFinal));
-      setStars(isFinal && value === null ? 0 : starsInReach(mode.drill!, robotId, value));
+      setStars(isFinal && value === null ? 0 : starsInReach(mode.drill!, driven, value));
     },
     setBest,
     setGap,

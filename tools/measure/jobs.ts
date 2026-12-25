@@ -1,5 +1,6 @@
 /** What the child processes do, and what they answer. */
 import type { Skill } from '../../src/control/autopilot';
+import type { Pace } from '../../src/control/types';
 import type { Team } from '../../src/spec/field';
 
 export interface MatchJob {
@@ -15,6 +16,7 @@ export interface DrillJob extends Omit<MatchJob, 'type'> {
   readonly type: 'drill';
   readonly drill: string;
   readonly team: Team;
+  readonly pace: Pace;
 }
 
 /** Finds out how far beside a piece the hand may come down in one pickup of the recipe. */

@@ -4,8 +4,8 @@
  * - `Game` holds the list. It comes from `loadBestRuns()`, grows with `keepBestRun(...)`, and
  *   reaches the menus with `showHome` and the result with `AboutResult.bestRun`.
  * - `bestRun(runs, { modeId, robotId, pace })` is the one to beat, or null.
- * - `isOutdated(run)`: another version of the simulator measured it. Show it and say so
- *   (`run.version`). The first run of this version that counts takes its place, better or not.
+ * - `isOutdated(run)`: the robots drove differently then. Show it and say from which version it is
+ *   (`run.version`). The first run of today that counts takes its place, better or not.
  * - `run.steps`: when each step was done, to say live how far ahead the player is. The clock of the
  *   drill began at `run.steps.at(-1) - run.value`.
  * - `mostStars(runs, modeId)`: the most stars ever earned in a drill, with any robot at any speed.
@@ -13,6 +13,7 @@
  */
 import manifest from '../../package.json' with { type: 'json' };
 import type { Pace } from '../control/types';
+import { EDITION } from '../replay/edition';
 import type { Track } from '../replay/track';
 import { isOneOf, LEVELS, PACES, STARS } from './choices';
 import { isRecord, onOtherTab, read, remove, write } from './storage';
@@ -37,8 +38,10 @@ export interface BestRun extends Course, Pick<SavedResult, 'date' | 'level'> {
   readonly stars: Stars;
   /** The most that was ever earned on this course, also with an older version. */
   readonly mostStars: Stars;
-  /** Version of the simulator that measured it. */
+  /** Version of the simulator that measured it, for the player to read. */
   readonly version: string;
+  /** Only runs of the same edition are compared, see EDITION. */
+  readonly edition: number;
   /** Match time in seconds when step 1, 2, 3 and so on was done. Only for drills that take the time. */
   readonly steps?: readonly number[];
   /** The way of the robot, only for drills with a ghost. Missing when the browser had no room. */
@@ -63,7 +66,7 @@ export const bestRun = (
 ): BestRun | null =>
   runs.find((run) => run.modeId === modeId && run.robotId === robotId && run.pace === pace) ?? null;
 
-export const isOutdated = (run: Pick<BestRun, 'version'>): boolean => run.version !== version;
+export const isOutdated = (run: Pick<BestRun, 'edition'>): boolean => run.edition !== EDITION;
 
 export const mostStars = (runs: readonly BestRun[], modeId: string): Stars =>
   runs.reduce<Stars>(
@@ -96,6 +99,7 @@ export function keepBestRun(
       mostStars: stars,
       date: now.toISOString(),
       version,
+      edition: EDITION,
       ...(steps && { steps }),
       ...(track && { track }),
     });
@@ -134,7 +138,7 @@ function onePerCourse(runs: readonly BestRun[]): BestRun[] {
 
 function beats(run: BestRun, other: BestRun): boolean {
   if (isOutdated(run) !== isOutdated(other)) return isOutdated(other);
-  if (run.version !== other.version) return Date.parse(run.date) > Date.parse(other.date);
+  if (run.edition !== other.edition) return Date.parse(run.date) > Date.parse(other.date);
   return run.better === 'higher' ? run.value > other.value : run.value < other.value;
 }
 
@@ -152,7 +156,7 @@ function repaired(stored: unknown): unknown {
 const isTrackOf = (run: Record<string, unknown>, track: unknown): boolean =>
   isRecord(track) &&
   track.robotId === run.robotId &&
-  track.version === run.version &&
+  track.edition === run.edition &&
   Number.isFinite(track.seconds) &&
   typeof track.samples === 'string';
 
@@ -162,6 +166,7 @@ const isBestRun = (value: unknown): value is BestRun =>
     (text) => typeof text === 'string',
   ) &&
   !Number.isNaN(Date.parse(value.date as string)) &&
+  Number.isInteger(value.edition) &&
   isOneOf(PACES, value.pace) &&
   isOneOf(LEVELS, value.level) &&
   isOneOf<Better>(['higher', 'lower'], value.better) &&

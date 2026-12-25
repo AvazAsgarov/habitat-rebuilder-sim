@@ -1,4 +1,5 @@
 /** Measures every piece that comes to rest in the container, and ends the drill when it cannot go on. */
+import { TREE } from '../../control/bot/stacks';
 import { getRobot } from '../../robots';
 import type { RobotDefinition } from '../../robots/types';
 import { graspedBy } from '../../rules/hands';
@@ -178,7 +179,10 @@ export class PrecisionJudge implements DrillJudge {
 
   private task(placed: readonly PieceState[]): string {
     const { view } = this;
-    if (view && this.hovering(view, placed).length > 0) return words.TASK.aim;
+    const load = view ? this.hovering(view, placed) : [];
+    if (load.length > 0) {
+      return fitsOn(placed, load) ? words.TASK.aim : words.tooEarly(missingUnder(placed, load));
+    }
     const isLetGo = (id: number): boolean =>
       !this.grasped.has(id) && !this.resting.has(id) && this.isInside(view!.piece(id));
     if (view && LOOSE_PIECES.some(isLetGo)) return words.TASK.leave;
@@ -196,7 +200,8 @@ export class PrecisionJudge implements DrillJudge {
 
   private marks(view: StateView, placed: readonly PieceState[]): Mark[] {
     const load = this.hovering(view, placed);
-    if (load.length > 0) {
+    // Rulers would say that this load belongs here.
+    if (load.length > 0 && fitsOn(placed, load)) {
       const standing = this.others(view, LOOSE_PIECES[0]!);
       const rooms = load.flatMap((piece) => this.roomsOf(piece, standing));
       return this.onEachSide(rooms).map((room) => this.ruler(room));
@@ -229,4 +234,17 @@ export class PrecisionJudge implements DrillJudge {
     };
     return { kind: 'goal', area };
   }
+}
+
+/** The load is what the tree needs next, from the bottom up. */
+function fitsOn(placed: readonly PieceState[], load: readonly PieceState[]): boolean {
+  const kinds = [...load].sort((a, b) => a.position[1] - b.position[1]).map(({ kind }) => kind);
+  return kinds.every((kind, i) => kind === TREE[placed.length + i]);
+}
+
+/** Blocks that have to come first. */
+function missingUnder(placed: readonly PieceState[], load: readonly PieceState[]): number {
+  const isBlock = ({ kind }: Pick<PieceState, 'kind'>): boolean => kind === 'block';
+  const blocks = TREE.filter((kind) => kind === 'block').length;
+  return blocks - [...placed, ...load].filter(isBlock).length;
 }

@@ -1,7 +1,9 @@
 /** How far a timed run is behind the own best one while it goes on. */
 import type { DrillStatus } from '../modes';
+import type { Ghost } from '../modes/drill';
 import { unpackTrack, type Run, type Track } from '../replay/track';
-import type { Vec2 } from '../shared/math';
+import { headingOf } from '../shared/math';
+import type { StartPose } from '../spec/field';
 
 export interface RunToBeat {
   /** Its whole time. */
@@ -12,15 +14,19 @@ export interface RunToBeat {
   readonly track?: Track;
 }
 
+/** Where the robot is, as in a frame or a track: place and rotation of its first part, then the rest. */
+export type Frame = ArrayLike<number>;
+
 /** Often enough to follow, and slow enough to read. In seconds. */
 const EVERY = 0.2;
 const SAMPLES_PER_SECOND = 50;
-/** Places closer together than this are the same one, in metres. */
-const SAME_PLACE = 0.01;
+/** Two robots are equally far when their ways differ by less than this, in metres. */
+const EQUAL = 0.03;
 
 interface Sample {
   readonly time: number;
-  readonly place: Vec2;
+  /** The way of the present step that it had behind it. It never gets less, even in a detour. */
+  readonly way: number;
 }
 
 export class Race {
@@ -31,61 +37,77 @@ export class Race {
   private seenAt = -Infinity;
   private seenDone = 0;
   private gap: number | null = null;
+  /** The way of the present step so far. */
+  private way = -Infinity;
 
-  constructor({ value, steps, track }: RunToBeat) {
+  constructor(
+    { value, steps, track }: RunToBeat,
+    private readonly ghost?: Ghost,
+  ) {
     // The clock of a drill may start later than the match, for example at a line.
     const start = (steps.at(-1) ?? value) - value;
     this.steps = steps.map((time) => Math.max(0, time - start));
     const run = track ? unpackTrack(track) : null;
-    this.samples = run ? samplesOf(run) : [];
+    this.samples = run && ghost ? this.samplesOf(run, ghost) : [];
   }
 
   /**
    * Seconds behind the best run, negative when this one is ahead. Null before there is anything to
-   * compare, and after a mistake. `place` is where the robot is, counted like in the track.
+   * compare, and after a mistake.
    */
-  update({ value, done }: DrillStatus, place: Vec2): number | null {
+  update({ value, done }: DrillStatus, robot: Frame): number | null {
     if (value === null) return (this.gap = null);
     if (done === this.seenDone && value - this.seenAt < EVERY) return this.gap;
     // Who joins in the middle, after a change of speed, has not seen when the last step was done.
     const isStep = this.seenAt !== -Infinity && done > this.seenDone;
+    if (done !== this.seenDone) this.way = -Infinity;
     this.seenAt = value;
     this.seenDone = done;
-    return (this.gap = this.look(value, done, isStep, place));
+    if (this.ghost) this.way = Math.max(this.way, this.ghost.wayDone(done, poseOf(robot)));
+    return (this.gap = this.look(value, done, isStep));
   }
 
-  private look(value: number, done: number, isStep: boolean, place: Vec2): number | null {
+  private look(value: number, done: number, isStep: boolean): number | null {
     const last = this.steps[done - 1] ?? 0;
     const next = this.steps[done];
     if (next === undefined) return value - last;
-    const there = this.timeAt(place, last, next, value);
+    const before = isStep ? value - last : this.gap;
+    const there = this.timeAt(this.way, last, next, value - (before ?? 0));
     if (there !== null) return value - there;
     // The best run had done the next step by now, so this one has fallen back since the last one.
-    const before = isStep ? value - last : this.gap;
     if (before === null) return value > next ? value - next : null;
     return Math.max(before, value - next);
   }
 
-  /** When the best run was at this place, on its way from one step to the next. */
-  private timeAt(place: Vec2, from: number, to: number, now: number): number | null {
-    const way = this.samples.filter(({ time }) => time >= from && time <= to);
-    if (way.length === 0) return null;
-    const far = way.map((sample) => distance(sample.place, place));
-    const nearest = Math.min(...far);
-    // Where it stood or turned, it was for a while. The moment closest to now is the fair one.
-    return way
-      .filter((_, i) => far[i]! <= nearest + SAME_PLACE)
+  /** When the best run was as far as this, on its way from one step to the next. */
+  private timeAt(way: number, from: number, to: number, expected: number): number | null {
+    const step = this.samples.filter(({ time }) => time >= from && time < to);
+    if (step.length === 0) return null;
+    const off = step.map((sample) => Math.abs(sample.way - way));
+    const least = Math.min(...off);
+    // Where it stood, it was for a while. The moment that changes the gap least is the fair one.
+    return step
+      .filter((_, i) => off[i]! <= least + EQUAL)
       .map(({ time }) => time)
-      .reduce((best, time) => (Math.abs(time - now) < Math.abs(best - now) ? time : best));
+      .reduce((best, time) =>
+        Math.abs(time - expected) < Math.abs(best - expected) ? time : best,
+      );
+  }
+
+  private samplesOf(run: Run, ghost: Ghost): Sample[] {
+    let [step, way] = [0, -Infinity];
+    return Array.from({ length: Math.ceil(run.seconds * SAMPLES_PER_SECOND) + 1 }, (_, i) => {
+      const time = Math.min(i / SAMPLES_PER_SECOND, run.seconds);
+      const done = this.steps.filter((at) => at <= time).length;
+      if (done !== step) [step, way] = [done, -Infinity];
+      way = Math.max(way, ghost.wayDone(done, poseOf(run.poseAt(time))));
+      return { time, way };
+    });
   }
 }
 
-function samplesOf(run: Run): Sample[] {
-  return Array.from({ length: Math.ceil(run.seconds * SAMPLES_PER_SECOND) + 1 }, (_, i) => {
-    const time = Math.min(i / SAMPLES_PER_SECOND, run.seconds);
-    const pose = run.poseAt(time);
-    return { time, place: [pose[0]!, pose[2]!] };
-  });
-}
-
-const distance = (a: Vec2, b: Vec2): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const poseOf = (frame: Frame): StartPose => ({
+  x: frame[0]!,
+  z: frame[2]!,
+  heading: headingOf([frame[3]!, frame[4]!, frame[5]!, frame[6]!]),
+});

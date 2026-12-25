@@ -3,6 +3,7 @@ import { PAGE_KEYS } from '../control';
 import { version } from '../../package.json';
 import type { DrillResult, MatchResult } from '../modes/types';
 import { DEFAULT_SETTINGS, loadResults, loadSettings, saveResult } from '../progress';
+import { EDITION } from '../replay';
 import { ROBOTS } from '../robots';
 import type { AboutResult as About, UiActions } from '../ui/types';
 import { Game } from './game';
@@ -274,7 +275,7 @@ describe('a match for a step of the path', () => {
 });
 
 describe('the best run of a drill', () => {
-  const track = { robotId: first, seconds: 10, version, samples: 'x' };
+  const track = { robotId: first, seconds: 10, edition: EDITION, samples: 'x' };
   const drill: DrillResult = { value: 10, because: '', stars: 2, steps: [1, 2], track };
   const RUNS = 'habitat-rebuilder:best-runs';
 
@@ -298,9 +299,12 @@ describe('the best run of a drill', () => {
     expect(ghostIn('ramp-run')).toEqual(track);
   });
 
-  test('of another version is shown, but does not race against this one', () => {
+  test('from before the physics changed is shown, but does not race against today', () => {
     finishMatch(0, { modeId: 'ramp-run', drill });
-    const old = stored.get(RUNS)!.replaceAll(version, '0.0.1');
+    const old = stored
+      .get(RUNS)!
+      .replaceAll(version, '0.0.1')
+      .replaceAll(`"edition":${EDITION}`, `"edition":${EDITION - 1}`);
     stored.set(RUNS, old);
     window.dispatchEvent(Object.assign(new Event('storage'), { key: RUNS }));
     finishMatch(0, { modeId: 'ramp-run', drill: { ...drill, value: 20 } });
@@ -626,6 +630,34 @@ test('the pause menu knows a camera in the hand, and any choice there gives it b
   expect(view.letGo).toHaveBeenCalledOnce();
   actions.chooseCamera('claw');
   expect(loadSettings().camera).toBe('claw');
+});
+
+test('Precision starts in the camera that shows its rulers, and leaves the saved one alone', () => {
+  const cameraOf = (settings: unknown) => (settings as { camera: string }).camera;
+  const seen = () => cameraOf(view.setOptions!.mock.lastCall![0]);
+  choose({ camera: 'driver' });
+  actions.start('precision');
+  answerReady();
+  expect(seen()).toBe('chase');
+  expect(cameraOf(ui.showMatch!.mock.lastCall![1])).toBe('chase');
+  press(PAGE_KEYS.camera);
+  expect(seen()).toBe('top');
+  expect(cameraOf(ui.updateSettings!.mock.lastCall![0])).toBe('top');
+  actions.pause();
+  const inPause = ui.showPause!.mock.lastCall![0] as typeof DEFAULT_SETTINGS;
+  expect(inPause.camera).toBe('top');
+  actions.chooseCamera('claw');
+  expect(seen()).toBe('claw');
+  // The pause menu hands back all the settings that it was shown.
+  actions.changeSettings({ ...inPause, quality: 'fast' });
+  expect(seen()).toBe('claw');
+  expect(loadSettings()).toMatchObject({ camera: 'driver', quality: 'fast' });
+  actions.restart();
+  expect(seen()).toBe('chase');
+  actions.quit();
+  expect(seen()).toBe('driver');
+  actions.start('ramp-run');
+  expect(seen()).toBe('driver');
 });
 
 test('a click that slips and a wheel that rolls sideways are no drag', () => {

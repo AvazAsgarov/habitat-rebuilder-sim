@@ -19,14 +19,15 @@ const STEP = 1 / 120;
 const { start, turn } = courseOf('blue');
 const LINE_Z = start.from[1];
 const LANE = (start.from[0] + start.to[0]) / 2;
-const PLANTING_Z = (turn.from[1] + turn.to[1]) / 2;
-const TURN_X = turn.from[0];
+const TURN_Z = turn.from[1];
 
 type Spot = readonly [x: number, z: number];
 const START: Spot = [LANE, LINE_Z + 0.5];
 const AHEAD: Spot = [LANE, LINE_Z - 0.5];
-const FAR: Spot = [LANE, PLANTING_Z];
-const TURNED: Spot = [TURN_X + 0.05, PLANTING_Z];
+const FAR: Spot = [LANE, TURN_Z + 0.05];
+const TURNED: Spot = [LANE, TURN_Z - 0.05];
+/** Looks at the nursery, in degrees. */
+const HOME = -90;
 
 const toPlan = ([x, z]: Spot): Spot => {
   const [x0, z0] = toWorld(0, 0);
@@ -41,7 +42,7 @@ function robotAt(at: Spot, options: RobotOptions = {}, isLoaded = true): Scene {
   return isLoaded ? shown.block(0).inClaw('blue', xIn, yIn) : shown.block(0).onMat(12, 100);
 }
 
-/** Lets the judge see a robot that drives in straight lines at one speed, in m/s. */
+/** Lets the judge see a robot that drives in straight lines at one speed, in m/s, hand first. */
 class Run {
   readonly judge = new RampRunJudge(OPTIONS);
   time = 0;
@@ -70,12 +71,13 @@ class Run {
   drive(speed: number, ...way: readonly Spot[]): this {
     for (const to of way) {
       const from = this.at;
+      const heading = to[1] > from[1] ? HOME : 90;
       const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
       const steps = Math.ceil(length / speed / STEP - 1e-6);
       for (let i = 1; i <= steps; i++) {
         const share = Math.min((i * speed * STEP) / length, 1);
         this.at = [from[0] + share * (to[0] - from[0]), from[1] + share * (to[1] - from[1])];
-        this.show(robotAt(this.at, { velocity: [speed, 0, 0] }, this.isLoaded));
+        this.show(robotAt(this.at, { heading, velocity: [speed, 0, 0] }, this.isLoaded));
       }
       this.at = to;
     }
@@ -89,7 +91,7 @@ const event = (team: Team): RuleEvent =>
 describe('a good run', () => {
   test('is worth the time from the start line to the finish line, to the thousandth', () => {
     const { judge } = new Run(START).drive(1.03, AHEAD, FAR, TURNED, FAR, START);
-    const way = 2 * (LINE_Z - PLANTING_Z) + 2 * (TURNED[0] - LANE);
+    const way = 2 * (LINE_Z - TURNED[1]);
     expect(judge.outcome!.value).toBeCloseTo(way / 1.03, 1);
     // One step of 6 mm that starts 2 mm before the line: two thirds of the step count.
     const one = new Run([LANE, LINE_Z + 0.002]).drive(0.006 / STEP, [LANE, LINE_Z - 0.004]);
@@ -108,14 +110,33 @@ describe('a good run', () => {
     look(run);
     look(run.drive(1, FAR));
     look(run.drive(1, TURNED));
-    look(run.drive(1, FAR, START));
+    look(run.drive(1, FAR));
+    look(run.drive(1, START));
     expect(seen).toEqual([
       ['Take the block.', 0, false, ['start', 'turn']],
       ['Drive over the start line.', 1, false, ['start', 'turn']],
       ['Over the bumper to the turn line!', 2, true, ['turn']],
-      ['Back over the bumper!', 3, true, ['finish']],
+      ['Turn round on the spot!', 3, true, ['finish']],
+      ['Home over the bumper!', 3, true, ['finish']],
       [expect.stringMatching(/^\d\.\d s to the turn, \d\.\d s back\.$/), 4, true, ['finish']],
     ]);
+  });
+
+  test('ends only when the hand points home, so backwards is no short cut', () => {
+    const run = new Run(START).drive(1, TURNED);
+    run.show(robotAt(FAR, { velocity: [1, 0, 0] })).show(robotAt(START, { velocity: [1, 0, 0] }));
+    expect(run.judge.status).toMatchObject({ done: 3, task: 'Turn round on the spot!' });
+    run.show(robotAt(START, { heading: HOME - 60, yawRate: 3 }), 0.5);
+    expect(run.judge.outcome).toBeNull();
+    const before = run.judge.status.value!;
+    run.show(robotAt(START, { heading: HOME - 40, yawRate: 3 }));
+    expect(run.judge.outcome!.value).toBeCloseTo(before + STEP, 6);
+  });
+
+  test('a robot that passes the turn line beside its end has turned, too', () => {
+    const beside = turn.to[0] + 0.05;
+    const run = new Run(START).drive(1, AHEAD, [beside, TURN_Z + 0.1], [beside, TURN_Z - 0.05]);
+    expect(run.judge.status.done).toBe(3);
   });
 
   test('a long stop is the hint for next time', () => {
@@ -131,6 +152,14 @@ describe('a good run', () => {
 });
 
 describe('before the start', () => {
+  test.each([
+    ['class-bot-plus', 'Take the block.'],
+    ['tree-lifter', 'Take all three pieces.'],
+    ['roller-tube', 'Take all three pieces.'],
+  ])('the countdown already names the load of the %s', (robotId, task) => {
+    expect(new RampRunJudge({ ...OPTIONS, robotId }).status.task).toBe(task);
+  });
+
   test('without the whole load the line starts nothing', () => {
     const { judge } = new Run(START, false).drive(1, FAR, TURNED, FAR, START);
     expect(judge.outcome).toBeNull();
@@ -176,7 +205,7 @@ describe('a run that does not count', () => {
   const outcomeOf = ({ judge }: Run) => judge.outcome;
 
   test('back before the turn line', () => {
-    const short: Spot = [TURN_X - 0.01, PLANTING_Z];
+    const short: Spot = [LANE, TURN_Z + 0.01];
     expect(outcomeOf(new Run(START).drive(1, FAR, short, FAR, START))).toEqual({
       value: null,
       because: 'You came back before the turn line.',

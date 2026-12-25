@@ -10,6 +10,10 @@ export const TASK = {
   next: 'Set the next piece on top.',
 } as const;
 
+/** A cone is in the hand, over a tree that still needs so many blocks. */
+export const tooEarly = (blocks: number): string =>
+  blocks > 1 ? 'Not yet. Two blocks come first.' : 'Not yet. A second block comes first.';
+
 /** What to change next time, by the side with the least room. */
 export const LEAST_ROOM: Readonly<Record<Room['to'], string>> = {
   tree: 'Least room: to the other tree. Aim a little away from it.',

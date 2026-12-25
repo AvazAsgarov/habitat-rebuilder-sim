@@ -3,7 +3,6 @@ import type { PlayerInput } from '../../control/types';
 import { createWorld } from '../../sim';
 import type { WorldState } from '../../sim/types';
 import { Session } from '../session';
-import { STAR_PACE } from '../star-targets';
 import type { MatchResult, SessionOptions, SessionUpdate } from '../types';
 
 export interface DrillPilot {
@@ -13,13 +12,13 @@ export interface DrillPilot {
   readonly wantsRescue: boolean;
 }
 
-/** As a beginner plays it: Easy, blue, and against a Rookie with the same robot if there is a rival. */
+/** As a beginner plays it: Easy, calm, blue, and against a Rookie with the same robot if there is a rival. */
 export const drillOptions = (
   options: Pick<SessionOptions, 'modeId' | 'robotId' | 'seed'> & Partial<SessionOptions>,
 ): SessionOptions => ({
   team: 'blue',
   level: 'easy',
-  pace: STAR_PACE,
+  pace: 'calm',
   treeValue: 140,
   opponent: { robotId: options.robotId, skill: 'rookie' },
   ...options,

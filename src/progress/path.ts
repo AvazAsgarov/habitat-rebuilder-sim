@@ -12,7 +12,7 @@ import type { SavedResult, Stars } from './types';
 
 export type Target =
   /** Stars in a drill, with any robot. */
-  | { readonly kind: 'stars'; readonly stars: Stars }
+  | { readonly kind: 'stars'; readonly stars: Exclude<Stars, 0> }
   /** One block that stands in a container at the end. */
   | { readonly kind: 'block' }
   /** Finished trees in one match. */

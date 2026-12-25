@@ -1,6 +1,7 @@
 /** What the page says about the number of a drill, during the run and after it. */
 import {
   starsFor,
+  type Driven,
   type DrillStatus,
   type Measure,
   type ModeDefinition,
@@ -16,39 +17,47 @@ type Drill = NonNullable<ModeDefinition['drill']>;
  * The stars this run can still earn. In every drill the number only gets worse while it runs: the
  * time goes on, and the smallest room can only shrink.
  */
-export const starsInReach = (drill: Drill, robotId: string, value: number | null): Stars =>
-  value === null ? 3 : starsFor(drill, robotId, value);
+export const starsInReach = (drill: Drill, driven: Driven, value: number | null): Stars =>
+  value === null ? 3 : starsFor(drill, driven, value);
+
+/** A target as it stands on the board, so that "6.0 s" is as long as "6.1 s". */
+const targetText = (target: number, { unit }: Measure): string =>
+  `${unit === 's' ? target.toFixed(1) : target} ${unit}`;
 
 /** The value that keeps the stars which are still in reach, or an empty text when none is left. */
-export function limitFor(drill: Drill, robotId: string, stars: Stars): string {
-  const { unit, better } = drill.measure;
+export function limitFor(drill: Drill, driven: Driven, stars: Stars): string {
+  const { measure } = drill;
   if (stars === 0) return '';
-  const target = drill.targets(robotId)[stars - 1]!;
-  return better === 'lower' ? `until ${target} ${unit}` : `from ${target} ${unit}`;
+  if (stars === 1 && drill.firstStar) return drill.firstStar;
+  const target = targetText(drill.targets(driven)[stars - 1]!, measure);
+  return measure.better === 'lower' ? `until ${target}` : `from ${target}`;
 }
 
-/** "9.7 s or less". */
-export const targetText = (target: number, { unit, better }: Measure): string =>
-  `${target} ${unit} or ${better === 'lower' ? 'less' : 'more'}`;
+/** What earns this star: "9.7 s or less". */
+export function starGoal(drill: Drill, driven: Driven, star: Exclude<Stars, 0>): string {
+  if (star === 1 && drill.firstStar) return drill.firstStar;
+  const target = targetText(drill.targets(driven)[star - 1]!, drill.measure);
+  return `${target} or ${drill.measure.better === 'lower' ? 'less' : 'more'}`;
+}
 
 /**
  * What to try next. Stars that an earlier run has earned count as well: nobody is sent after a star
  * that he has. `toBeat` is the best value from now on.
  */
 export function nextStar(
-  { measure, targets }: Drill,
-  robotId: string,
+  drill: Drill,
+  driven: Driven,
   { stars, mostStars, toBeat }: { stars: Stars; mostStars: Stars; toBeat: number },
 ): Advice {
-  const all = targets(robotId);
-  const next = all[Math.max(stars, mostStars)];
-  if (next !== undefined) return { title: 'Next star', text: targetText(next, measure) };
+  const { unit } = drill.measure;
+  const have = Math.max(stars, mostStars) as Stars;
+  if (have < 3) {
+    const next = (have + 1) as Exclude<Stars, 0>;
+    return { title: 'Next star', text: starGoal(drill, driven, next) };
+  }
   return stars === 3
-    ? {
-        title: 'All three stars',
-        text: `Now beat ${formatMeasure(toBeat, measure.unit)} ${measure.unit}.`,
-      }
-    : { title: 'Three stars again', text: targetText(all[2], measure) };
+    ? { title: 'All three stars', text: `Now beat ${formatMeasure(toBeat, unit)} ${unit}.` }
+    : { title: 'Three stars again', text: starGoal(drill, driven, 3) };
 }
 
 /** A tenth of a second is all that somebody can read while driving. The worse side, as at the end. */
@@ -78,9 +87,9 @@ export function runFacts(
   ];
 }
 
-type Best = Pick<BestRun, 'value' | 'version'>;
+type Best = Pick<BestRun, 'value' | 'version' | 'edition'>;
 
-/** "Best 9.82 s". An older version drove differently, so its best is only a memory. */
+/** "Best 9.82 s". When the robots drove differently then, it is only a memory. */
 export function bestText(best: Best, { unit }: Measure): string {
   const value = `${formatMeasure(best.value, unit)} ${unit}`;
   return isOutdated(best) ? `${value} in version ${best.version}` : `Best ${value}`;
@@ -101,7 +110,7 @@ export function compareRuns(value: number | null, best: Best, measure: Measure):
   const { unit, better } = measure;
   const old = `${formatMeasure(best.value, unit)} ${unit}`;
   if (isOutdated(best)) {
-    // The first run of this version that counts takes its place, better or not.
+    // The first run of today that counts takes its place, better or not.
     const text = `Your best in version ${best.version} was ${old}.`;
     return { isBest: false, text, toBeat: value ?? best.value };
   }

@@ -27,8 +27,8 @@ const SQUARE = 0.04;
 /** Height of the capital letters, and the gap between them and the line. */
 const CAPITALS = 0.2;
 const GAP = 0.045;
-/** A word that is read across its line has only this room: then come the bumper or the border. */
-const LONGEST = 0.34;
+/** A word that is read across its line has only this room before the bumper begins. */
+const LONGEST: Readonly<Record<Word, number>> = { start: 0.34, turn: 0.24, finish: 0.34 };
 
 const plus = ([a, b]: Vec2, [c, d]: Vec2, share = 1): Vec2 => [a + share * c, b + share * d];
 const times = ([a, b]: Vec2, k: number): Vec2 => [a * k, b * k];
@@ -98,13 +98,14 @@ export function readableFrom(right: Vec2, ways: readonly Vec2[], now: number | n
 }
 
 /**
- * The word on the inner side of its line: whoever drives towards the line has it in view until the
- * end. `width` is that of the word at a height of one metre.
+ * The word between its line and the bumper. Whoever drives out sees START behind its line and TURN
+ * before it: a robot that stops at that word has not gone too far. `width` is that of the word at a
+ * height of one metre.
  */
 export function wordOf(line: LineMark, reading: Vec2, width: number): Patch {
   const { middle, inward } = courseOf(line);
   const isAlong = Math.abs(dot(reading, inward)) < 0.5;
-  const height = isAlong ? CAPITALS : Math.min(CAPITALS, LONGEST / width);
+  const height = isAlong ? CAPITALS : Math.min(CAPITALS, LONGEST[line.label] / width);
   const half = [(height * width) / 2, height / 2] as const;
   const edge = line.label === 'finish' ? SQUARE : TAPE;
   return {
