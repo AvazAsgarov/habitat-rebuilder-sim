@@ -115,6 +115,10 @@ What moves the hand is different, but the program treats it the same on every ro
 - **Not faster than 100 degrees per second.** The motors could do more than twice that. Slower is easier to aim.
 - **Down by its own weight.** With full power the motor would push the robot off its front wheels as soon as the hand meets a piece.
 
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="../media/gears.jpg"><img src="../media/gears.webp" alt="Roller Tube turns in the light, then the camera goes near until the teeth of its gears fill the picture" width="100%"></picture>
+
+The motor turns a gear with 45 teeth, and that one turns a gear with 125 teeth. So the arm turns almost three times slower than the motor, and almost three times stronger.
+
 ## Class Bot Plus
 
 One arm swings over the front of the robot. A servo in the wrist turns against the arm, so the claw always hangs level.

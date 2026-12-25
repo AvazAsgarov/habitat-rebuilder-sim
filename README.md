@@ -66,8 +66,6 @@ Each drill gives you one number to beat and up to three stars. A path of twelve 
 | **Tree Lifter** | A lift with a tall claw. Stacks the whole tree first, then brings it in one trip | Stacking needs exact driving, and [nobody has said yet that it is allowed in the shared area](docs/robots/robots.md#tree-lifter) |
 | **Roller Tube** | A lift with a tube. Rollers pull in a cone and two blocks and set them down as a tree | The cone has to go in first |
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/gears.jpg"><img src="docs/media/gears.webp" alt="Roller Tube turns in the light, then the camera goes near until the teeth of its gears fill the picture" width="100%"></picture>
-
 All three have the same wheels and motors and only parts from a real kit. In the menu you turn them with the mouse and zoom in to the screws. An automatic driver played whole matches with each of them:
 
 <!-- measured:start -->

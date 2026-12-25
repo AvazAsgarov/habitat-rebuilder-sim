@@ -3,11 +3,15 @@ import { describe, expect, test } from 'vitest';
 import { CUTS, LOOPS, secondsOf, takesOf } from './films';
 import { SCENES } from './stage/scenes';
 
-/** The most that the loops of one version may weigh, each with its still picture of about 0.2 MB. */
-const weightOf = (version: string | undefined): number =>
-  Object.values(LOOPS)
-    .filter(({ since }) => since === version)
-    .reduce((all, { most }) => all + most + 0.2, 0);
+/** What a page loads, in MB. A loop counts with the most that it may weigh. */
+function weightOf(page: string): number {
+  const found = readFileSync(page, 'utf8').matchAll(/media\/([\w-]+)\.(webp|jpg|png)/g);
+  const pictures = new Map(Array.from(found, ([, name, kind]) => [`${name}.${kind}`, name!]));
+  return [...pictures].reduce((all, [file, name]) => {
+    const loop = file.endsWith('.webp') ? LOOPS[name] : undefined;
+    return all + (loop?.most ?? statSync(`docs/media/${file}`).size / 1e6);
+  }, 0);
+}
 
 describe('the films', () => {
   test('are made of takes that exist', () => {
@@ -18,21 +22,13 @@ describe('the films', () => {
     }
   });
 
-  test('stay under 30 MB together with the other pictures of the README', () => {
-    const media = 'docs/media';
-    const readme = readFileSync('README.md', 'utf8');
-    const others = readdirSync(media).filter(
-      (file) => readme.includes(`${media}/${file}`) && !(file.replace(/\.\w+$/, '') in LOOPS),
-    );
-    const pictures = others.reduce((all, file) => all + statSync(`${media}/${file}`).size, 0);
+  test('leave every page light: 30 MB for the README, 10 MB for any other', () => {
     for (const { most } of Object.values(LOOPS)) expect(most).toBeLessThanOrEqual(8);
-    expect(weightOf(undefined) + pictures / 1e6).toBeLessThan(30);
-  });
-
-  test('of a later version add at most 5 MB', () => {
-    const later = new Set(Object.values(LOOPS).flatMap(({ since }) => since ?? []));
-    expect(later.size).toBeGreaterThan(0);
-    for (const version of later) expect(weightOf(version), version).toBeLessThanOrEqual(5.001);
+    expect(weightOf('README.md')).toBeGreaterThan(10);
+    expect(weightOf('README.md')).toBeLessThan(30);
+    const others = readdirSync('docs', { recursive: true, encoding: 'utf8' });
+    for (const page of others.filter((file) => file.endsWith('.md')))
+      expect(weightOf(`docs/${page}`), page).toBeLessThan(10);
   });
 
   test('the loop of the trailer shows how one tree is built, from the cone to the points', () => {
