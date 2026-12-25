@@ -14,7 +14,7 @@ import type { CameraPose } from '../../../src/render/cameras';
 import type { Ghost } from '../../../src/render/ghost';
 import type { Covered, Edges, ViewOptions } from '../../../src/render/types';
 import { View } from '../../../src/render/view';
-import { STRIDE } from '../../../src/replay/blend';
+import { blend } from '../../../src/replay/blend';
 import { ROBOTS } from '../../../src/robots';
 import { MEASURED } from '../../../src/robots/measured';
 import { MODES } from '../../../src/modes';
@@ -71,21 +71,7 @@ class Moments {
   }
 
   at(t: number): void {
-    this.shown = this.to.map((to, k) => {
-      const from = this.from[k]!;
-      const out = to.slice();
-      for (let o = 0; o < to.length; o += STRIDE) {
-        let dot = 0;
-        for (let i = o + 3; i < o + STRIDE; i++) dot += from[i]! * to[i]!;
-        for (let i = o; i < o + STRIDE; i++) {
-          const start = i > o + 2 && dot < 0 ? -from[i]! : from[i]!;
-          out[i] = start + (to[i]! - start) * t;
-        }
-        const length = Math.hypot(out[o + 3]!, out[o + 4]!, out[o + 5]!, out[o + 6]!);
-        for (let i = o + 3; i < o + STRIDE; i++) out[i]! /= length;
-      }
-      return out;
-    });
+    this.shown = this.to.map((to, k) => blend(this.from[k]!, to, t));
   }
 }
 
