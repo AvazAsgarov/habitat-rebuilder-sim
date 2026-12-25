@@ -15,7 +15,7 @@ Films are large, so they go into the repository only once for each version, afte
 1. Run `npm run films`. Use the computer for nothing else meanwhile. Two browsers film side by side. `LANES=3` in front of the command makes it three, but on a notebook with 16 GB a third one filled the memory and made the work only an eighth faster. For version 0.3 it took an hour and a quarter, although other programs used the computer too: 39 minutes for the 22 takes, the rest for the cuts and loops.
 2. Watch every film from beginning to end, not only a few pictures. A robot that drives differently can leave the picture.
 3. Do what the tutorial says, in the simulator, at the same time. Is every line there when you need it?
-4. Commit `docs/media`. What the README loads stays under 30 MB, and any other page under 10 MB. A test adds it up. The old loops stay as they are, so make only the new ones: `npm run films -- ramp-run precision`.
+4. Commit `docs/media`. What the README loads stays under 30 MB, and any other page under 10 MB. A test adds it up. The old loops stay as they are, so make only the new ones: `npm run films -- replay`.
 5. Publish the release with the whole films from `dist-films/site`. [The command](../../.github/CONTRIBUTING.md#from-an-issue-to-a-release) is in the list for a release.
 
 The films of version 0.3 were made from commit 37472a3. The physics changed a little after that, so today the same matches can end differently: other points, another second for the last tree. The films are not wrong because of it: they show the game, not a promise how a match ends. The next `npm run films` looks for matches that tell the same story by itself.
@@ -30,9 +30,10 @@ The whole films are too large for the repository, so they hang on a release. Whe
 
 ## What is real
 
-Every film shows real matches: the same physics, the same referee and the same drawings as in the simulator. The robots are driven by the automatic driver, by bots, or by keys that somebody wrote down. Only the camera belongs to the film. Slow motion and time lapse are used, and the clock on the scoreboard always tells the true time of the match.
+Every film is played and not drawn: the same physics, the same referee and the same pictures as in the simulator. The robots are driven by the automatic driver, by bots, or by keys that somebody wrote down. Only the camera belongs to the film. Slow motion and time lapse are used, and the clock on the scoreboard always tells the true time of the match.
 
 - **The trailer** shows one match, from the countdown to the result. A bot sits in the seat of the player too, and takes a rest after each tree, as people do. Only the collision comes from another match, because no bot drives like that: somebody wrote down its keys.
+- **The replay** in the README shows an arranged match. None of the matches that we looked through had four loose pieces on one side. So a [small driver](../../tools/films/stage/collector.ts) of the film sets one block after the other onto the mat. The decision, the replay and its camera are those of the simulator.
 - **The tutorial** first shows the finished tree, because nobody can build what they do not know. Then it shows the whole way there, from the menu to the 140 points, without a cut and without slow motion, at the calm speed that a beginner gets. The automatic driver waits a moment before each key, so that people can follow. The words on the keys and the yellow circle belong to the film: the circle goes around the aim ring while a line talks about it. In the README the film is half as large, so everything has to be readable at 960x540 too.
 
 ## How a picture is made
@@ -75,17 +76,17 @@ The words of the tutorial need no times. The stage writes down when each key is 
 
 ## The next loops
 
-A new version brings one or two loops. A camera that stands still keeps them small. Since the README stays under 30 MB, an older loop moves to the page that explains what it shows: the gears went to [the robots](../robots/robots.md#arm-and-lift) with version 0.4, and the cameras go with version 0.5.
+A new version brings one or two loops. A camera that stands still keeps them small. Since the README stays under 30 MB, an older loop moves to the page that explains what it shows: the gears went to [the robots](../robots/robots.md#arm-and-lift) with version 0.4, and the cameras went to [the design](simulator-design.md#driving) with version 0.5.
 
 | Loop | Version | What one sees | Seconds |
 |---|---|---|---|
 | `ramp-run` | 0.4 | The whole run over the bumper and back. The best run so far waits at the line as a robot of glass and keeps level until the turn. When the robot crosses the finish line, the glass one is only at the bumper. The display says how far ahead the robot is | 4.4 |
 | `precision` | 0.4 | A whole tree goes down beside a finished one. Four small rules show the room to the walls and to the other tree. The one at the wall turns from red to green when there is enough room for the first star. At the end one rule stays, the one that counts. The display stays out, because it has no number before the end | 3.6 |
-| `replay` | 0.5 | Too many loose pieces. The match runs in normal light until the fourth piece lies still. There it stops, and everything goes dark except these pieces. They get the numbers 1 to 4, and the card says the rule and its price | 6 |
+| `replay` | 0.5 | Too many loose pieces. The match runs in normal light until the fourth block lies still. There it stops, and everything goes dark except these blocks. They get the numbers 1 to 4, and the card says the rule and its price. The yellow strip that opens a replay comes again at the end, and under it the loop begins again | 5.6 |
 
-The loops of version 0.4 were made from commit e58b0fa, after the stars were measured again. Film them again whenever the stars change: the display and the colour of the rules show them.
+The loops of version 0.4 were made from commit e58b0fa, after the stars were measured again. Film them again whenever the stars change: the display and the colour of the rules show them. The loop of version 0.5 was made from commit 5855de4.
 
-The take for 0.5 needs a stage that can open a replay. It plays the match past the decision and asks `Session.review()` for the scene. `Playback` says which moment comes next and where the picture stops, and `GameView.show`, `lookAt` and `mark` draw it, as in the simulator. The camera of the replay finds its place by itself, so this take has none of its own. The list on the right and the row of buttons stay out of the film: in the README nobody could read or press them. What stays is the word "Replay", the score of that moment and the card.
+A take with `replay` plays the match past the decision and then opens the replay as the simulator does. It names the rule that people should see. The camera of the replay finds its place by itself, so such a take has none of its own. The list on the right and the row of buttons stay out of the film: in the README nobody could read or press them. What stays is the word "Replay", the score of that moment and the card.
 
 The trailer and the tutorial stay those of version 0.3 until somebody films them again. The site takes each film from the newest release that has it. The trailer has a shot for the drills ready.
 

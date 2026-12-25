@@ -38,6 +38,12 @@ The bot has the same robots, keys and rules as you. It comes in three levels: Ro
 
 The referee says at once what you lost and why. Here the blue robot hurries through the shared area and runs into the bot: 100 points gone.
 
+### See your mistake again
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/replay.jpg"><img src="docs/media/replay.webp" alt="A replay: three blocks lie loose on the mat, and the robot sets down a fourth. The picture stops and gets dark, the blocks get the numbers 1 to 4, and a card says: minus 300, too many loose pieces" width="100%"></picture>
+
+`V` shows your last mistake again and stops at the moment when the referee decided. Everything goes dark except what the rule is about. In free practice and in the solo match, `Backspace` goes back five seconds, and you can do it better.
+
 ### Train one skill at a time
 
 Each drill gives you one number to beat and up to three stars. `Backspace` starts it again.
@@ -55,12 +61,6 @@ Each drill gives you one number to beat and up to three stars. `Backspace` start
 ![The page Path: twelve trees along a strip of blue tape. Five are finished, and the robot stands at the sixth](docs/media/path.jpg)
 
 A path of twelve steps leads from the first block to a win against the best bot. The yellow button on the home screen always starts the next step, and nothing is locked.
-
-### Look at everything from anywhere
-
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/cameras.jpg"><img src="docs/media/cameras.webp" alt="The same moment from the place of the driver, from behind the robot, from above and from the claw" width="100%"></picture>
-
-`C` changes the camera: from the place where you will stand in the real match, from behind, from above, from the claw. Or drag with the mouse and walk round the robot yourself.
 
 ## Which robot would you build?
 
@@ -103,7 +103,7 @@ Click the picture and watch it once. Then do the same with Class Bot Plus on Eas
 3. Bring a second block, but set it down with `5`.
 4. Bring a cone: take it with `2`, set it down with `6`.
 
-`Shift` drives slowly, `T` rescues a stuck or broken robot for 50 points, and `H` shows all keys of your robot. Too slow for you? Calm, normal and full speed are in the settings.
+`Shift` drives slowly, `C` [changes the camera](docs/design/simulator-design.md#driving), `T` rescues a stuck or broken robot for 50 points, and `H` shows all keys of your robot. Too slow for you? Calm, normal and full speed are in the settings.
 
 ## How true is it?
 
