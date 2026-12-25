@@ -113,7 +113,8 @@ describe('a text that is not a run', () => {
   test('gives null and never fails', () => {
     const { samples } = track;
     const texts = ['', ' ', '{', 'AAAA', 'null', '€', samples.slice(1), samples.slice(0, -4)];
-    texts.push(`${samples}AAAA`, samples.replace(/.$/, ''), samples + samples);
+    // Without the signs that only fill up the end, a text would still be whole.
+    texts.push(`${samples}AAAA`, samples.replace(/.=*$/, ''), samples + samples);
     for (const broken of texts) expect(unpackTrack({ ...track, samples: broken })).toBeNull();
     for (const broken of [null, {}, 7, 'track', [], { ...track, samples: undefined }]) {
       expect(unpackTrack(broken as Partial<Track> | null)).toBeNull();
