@@ -2,47 +2,26 @@
   {
     "robotId": "class-bot-plus",
     "rookie": {
-      "points": 123,
+      "points": 125,
       "trees": 0.8,
       "lowest": 0,
       "highest": 150
     },
     "regular": {
-      "points": 425,
-      "trees": 3,
-      "lowest": 420,
+      "points": 410,
+      "trees": 2.8,
+      "lowest": 320,
       "highest": 430
     },
     "champion": {
-      "points": 572,
-      "trees": 3.8,
-      "lowest": 460,
+      "points": 583,
+      "trees": 4,
+      "lowest": 560,
       "highest": 600
     }
   },
   {
     "robotId": "tree-lifter",
-    "rookie": {
-      "points": 248,
-      "trees": 1.8,
-      "lowest": 90,
-      "highest": 280
-    },
-    "regular": {
-      "points": 660,
-      "trees": 4.7,
-      "lowest": 550,
-      "highest": 740
-    },
-    "champion": {
-      "points": 1055,
-      "trees": 7.5,
-      "lowest": 870,
-      "highest": 1120
-    }
-  },
-  {
-    "robotId": "roller-tube",
     "rookie": {
       "points": 280,
       "trees": 2,
@@ -50,16 +29,37 @@
       "highest": 280
     },
     "regular": {
-      "points": 682,
+      "points": 693,
       "trees": 4.8,
-      "lowest": 570,
+      "lowest": 600,
+      "highest": 740
+    },
+    "champion": {
+      "points": 1055,
+      "trees": 7.5,
+      "lowest": 880,
+      "highest": 1120
+    }
+  },
+  {
+    "robotId": "roller-tube",
+    "rookie": {
+      "points": 252,
+      "trees": 1.8,
+      "lowest": 110,
+      "highest": 280
+    },
+    "regular": {
+      "points": 695,
+      "trees": 5,
+      "lowest": 650,
       "highest": 710
     },
     "champion": {
-      "points": 878,
-      "trees": 6.2,
-      "lowest": 700,
-      "highest": 980
+      "points": 908,
+      "trees": 6.3,
+      "lowest": 740,
+      "highest": 990
     }
   }
 ]

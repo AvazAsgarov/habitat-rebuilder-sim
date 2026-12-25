@@ -51,12 +51,12 @@ In a match against the bot it builds by the same recipes, with the same keys. He
 
 | Bot | Class Bot Plus | Tree Lifter | Roller Tube |
 | --- | --- | --- | --- |
-| Points, Rookie | **123** (0 to 150) | **248** (90 to 280) | **280** (280 to 280) |
-| Trees, Rookie | 0.8 | 1.8 | 2 |
-| Points, Regular | **425** (420 to 430) | **660** (550 to 740) | **682** (570 to 710) |
-| Trees, Regular | 3 | 4.7 | 4.8 |
-| Points, Champion | **572** (460 to 600) | **1055** (870 to 1120) | **878** (700 to 980) |
-| Trees, Champion | 3.8 | 7.5 | 6.2 |
+| Points, Rookie | **125** (0 to 150) | **280** (280 to 280) | **252** (110 to 280) |
+| Trees, Rookie | 0.8 | 2 | 1.8 |
+| Points, Regular | **410** (320 to 430) | **693** (600 to 740) | **695** (650 to 710) |
+| Trees, Regular | 2.8 | 4.8 | 5 |
+| Points, Champion | **583** (560 to 600) | **1055** (880 to 1120) | **908** (740 to 990) |
+| Trees, Champion | 4 | 7.5 | 6.3 |
 
 <!-- measured-bot:end -->
 
