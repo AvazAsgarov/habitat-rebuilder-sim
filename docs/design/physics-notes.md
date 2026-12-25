@@ -96,6 +96,10 @@ What is an estimate:
 
 ### What a fallen cone does to a robot
 
+![Class Bot Plus, Tree Lifter and Roller Tube from below, each with cones and blocks under its frame](../media/under-the-robots.jpg)
+
+The pictures show three robots that drove without care, seen through the mat. They are among the moments in which a piece was pressed hardest. No piece sits inside a motor, a chain or the battery plate.
+
 A fallen cone is 62 mm high at its thick end. The gap under the frame is 53.5 mm. So a cone that lies in the way is 8.5 mm too high, and foam gives way by only 2 to 4 mm of it. The forces say what happens next:
 
 - **A wheel at the thick end** meets the cone so high up that it pushes it along.
