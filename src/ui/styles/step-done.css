@@ -89,7 +89,7 @@
 /* A low window: score, step and buttons are in view. What explains the score is one scroll away. */
 @media (max-height: 560px) {
   .column-main:has(> .step-done)
-    > :is(.compare, .measure, .hits, .decided, .drill-tip, .next-step) {
+    > :is(.compare:not(.is-practice), .measure, .hits, .decided, .drill-tip, .next-step) {
     order: 1;
   }
 
@@ -119,6 +119,10 @@
 
   .step-done ~ .total strong {
     font-size: 6rem;
+  }
+
+  .step-done ~ .total:has(~ .is-practice) strong {
+    font-size: 3.5rem;
   }
 
   .finals:has(~ .step-done) {

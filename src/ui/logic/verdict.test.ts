@@ -13,11 +13,23 @@ test('compares with the best result so far and names the help and the speed it w
 });
 
 test('a score with rewinds is called practice wherever it is shown', () => {
-  expect(practiceNote({ total: 190 })).toBe('With rewinds it is practice. Your best stays 190.');
+  expect(practiceNote(null, [])).toBe('With rewinds it is practice, not a best score.');
+  expect(practiceNote({ total: 190 }, [])).toBe(
+    'With rewinds it is practice. Your best stays 190.',
+  );
   const match = { level: 'easy', pace: 'calm' } as const;
   expect(conditionsOf(match)).toBe('Easy, calm speed');
   expect(conditionsOf({ ...match, rewinds: 1 })).toBe('Easy, calm speed, with 1 rewind');
   expect(conditionsOf({ ...match, rewinds: 2 })).toBe('Easy, calm speed, with 2 rewinds');
+});
+
+test('a step that a match lost by going back is named', () => {
+  expect(practiceNote({ total: 190 }, ['Three trees in one match'])).toBe(
+    'With rewinds it is practice, and "Three trees in one match" is not done.',
+  );
+  expect(practiceNote(null, ['Play without a penalty', 'Three trees in one match'])).toBe(
+    'With rewinds it is practice, and "Play without a penalty" and "Three trees in one match" are not done.',
+  );
 });
 
 test('a score of 0 or less is nothing to celebrate, even when it was worse before', () => {
