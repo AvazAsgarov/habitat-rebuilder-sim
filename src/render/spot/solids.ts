@@ -2,7 +2,15 @@
  * The simple shapes of one picture: what the physics knows of robots, pieces and containers. They tell
  * where two things touch, and what stands in front of what, without asking the graphics card.
  */
-import { clamp, conjugate, IDENTITY, rotate, type Transform, type Vec3 } from '../../shared/math';
+import {
+  add,
+  clamp,
+  conjugate,
+  IDENTITY,
+  rotate,
+  type Transform,
+  type Vec3,
+} from '../../shared/math';
 import { compose } from '../../shared/transform';
 import type { RobotDefinition, Shape } from '../../robots/types';
 import type { SceneFrame, WorldSetup } from '../../sim/types';
@@ -68,6 +76,7 @@ export const BINS: readonly Solid[] = CONTAINER_SPOTS.map(({ position }) =>
   solid({ type: 'bin' }, { position, rotation: IDENTITY }),
 );
 
+const RIM_POINTS = 12;
 const RAIL = 0.026;
 const OUT = FIELD_SIZE / 2 + WALL_THICKNESS / 2;
 /** What else can stand in the way. The sheets of the wall are clear. */
@@ -95,6 +104,21 @@ const pieceForm = (kind: PieceKind): Form => ({
   tip: kind === 'cone' ? CONE.tipRadius : pieceRadius(kind),
   half: pieceHeight(kind) / 2,
 });
+
+/** Points on the two rims of a piece. All of it lies between them. */
+export function rimsOf(kind: PieceKind, { position, rotation }: Transform): Vec3[] {
+  const [half, radius] = [pieceHeight(kind) / 2, pieceRadius(kind)];
+  const rings = [
+    [radius, -half],
+    [kind === 'cone' ? CONE.tipRadius : radius, half],
+  ] as const;
+  return rings.flatMap(([r, y]) =>
+    Array.from({ length: RIM_POINTS }, (_, i): Vec3 => {
+      const angle = (2 * Math.PI * i) / RIM_POINTS;
+      return add(position, rotate(rotation, [r * Math.cos(angle), y, r * Math.sin(angle)]));
+    }),
+  );
+}
 
 function formOf(shape: Shape): Form {
   if (shape.type === 'box') {

@@ -1,7 +1,8 @@
 /** Tells where the places of the field are in the picture, in CSS pixels. */
 import { Vector3, type PerspectiveCamera } from 'three';
 import type { Vec3 } from '../../shared/math';
-import type { Room } from './layout';
+import type { Edges } from '../types';
+import type { Box, Room } from './layout';
 
 /** The boards of the match display cover this much at the top and, with the keys, at the bottom. */
 const BOARDS = { share: 0.185, most: 96 } as const;
@@ -29,6 +30,30 @@ export class Screen {
     const boards = Math.min(BOARDS.most, height * BOARDS.share);
     const top = boards + (hasBanner ? BANNER : 0);
     this.room = { left: MARGIN, right: width - MARGIN, top, bottom: height - boards };
+  }
+
+  /** What plates leave free of the room, and the card if it stands in there. */
+  without({ top, bottom, left, right, card }: Edges): { room: Room; card: Box[] } {
+    const { width, height, room } = this;
+    const floor = (1 - bottom) * height;
+    return {
+      room: {
+        left: Math.max(room.left, left * width + MARGIN),
+        right: Math.min(room.right, (1 - right) * width - MARGIN),
+        top: Math.max(room.top, top * height + MARGIN),
+        bottom: Math.min(room.bottom, floor - MARGIN),
+      },
+      card: card
+        ? [
+            {
+              x: left * width + (card.width * width) / 2,
+              y: floor - (card.height * height) / 2,
+              halfWidth: (card.width * width) / 2 + MARGIN,
+              halfHeight: (card.height * height) / 2 + MARGIN,
+            },
+          ]
+        : [],
+    };
   }
 
   find(at: Vec3): Place {
