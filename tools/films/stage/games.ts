@@ -61,3 +61,18 @@ export const CRASH: Game = {
     [9.38, 11.42, 'forward'],
   ],
 };
+
+/**
+ * Arranged for the film: somebody collects blocks first and wants to build later. The fourth one lies
+ * between the others and costs 300 points. In this order the robot hides none of them.
+ */
+export const STRAYS: Game = {
+  robot: 'class-bot-plus',
+  seed: 1,
+  collects: [
+    [-1.4, -1.3],
+    [-1.16, -1.36],
+    [-0.55, -1.4],
+    [-0.9, -1.24],
+  ],
+};
