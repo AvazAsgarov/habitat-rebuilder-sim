@@ -2,8 +2,8 @@ import { expect, test } from 'vitest';
 import { ROBOTS } from '../robots';
 import type { RobotDefinition } from '../robots/types';
 import { fromAxisAngle, fromHeading, multiply, tiltAngle } from '../shared/math';
-import { createWorld } from '../sim';
-import type { RobotState } from '../sim/types';
+import type { Breakable, RobotState } from '../sim/types';
+import { PhysicsWorld } from '../sim/world';
 import type { StartPose } from '../spec/field';
 import { degrees } from '../spec/units';
 import { AntiTip } from './anti-tip';
@@ -11,11 +11,20 @@ import { ArmDriver } from './index';
 import type { Action, Pace } from './types';
 
 /** Drives into the side wall for three seconds. Returns the most tilt, in degrees. */
-async function tiltAtWall(robot: RobotDefinition, pace: Pace, pose: Action, start: StartPose) {
-  const world = await createWorld({
+async function tiltAtWall(
+  robot: RobotDefinition,
+  pace: Pace,
+  pose: Action,
+  start: StartPose,
+  broken: readonly Breakable[] = [],
+) {
+  const world = await PhysicsWorld.create({
     pieces: [],
     robots: [{ team: 'blue', robotId: robot.id, pose: start }],
+    breakdowns: broken.length > 0,
   });
+  const hits = world['robots'][0]!['hits'];
+  hits?.load({ ...hits.save(), broken });
   const driver = new ArmDriver(robot, 'medium', pace);
   let most = 0;
   const run = (seconds: number, held: Action[], pressed: Action[] = []) => {
@@ -43,12 +52,21 @@ const cases = ROBOTS.flatMap((robot) =>
   ),
 );
 
+const atTheWall = { x: -1, z: 1.2, heading: degrees(-90) };
+const withRunUp = { x: -1, z: 0.7, heading: degrees(-83) };
+
 test.each(cases)('$name does not fall over at a wall, $pace, $pose', async (options) => {
   const { robot, pace, pose } = options;
-  const atTheWall = { x: -1, z: 1.2, heading: degrees(-90) };
-  const withRunUp = { x: -1, z: 0.7, heading: degrees(-83) };
   for (const start of [atTheWall, withRunUp]) {
     expect(await tiltAtWall(robot, pace, pose, start)).toBeLessThan(35);
+  }
+});
+
+test.each(ROBOTS)('$name does not fall over at a wall without a chain either', async (robot) => {
+  for (const chain of ['left-front-chain', 'left-rear-chain'] as const) {
+    for (const pose of ['pose:carry', 'pose:place-cone'] as const) {
+      expect(await tiltAtWall(robot, 'full', pose, atTheWall, [chain]), chain).toBeLessThan(35);
+    }
   }
 });
 
