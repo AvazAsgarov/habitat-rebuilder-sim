@@ -52,9 +52,9 @@ function walkAlong(): (t: number, seen: Seen) => Shot {
     if (t < last || last < 0) [x, z] = [toX, toZ];
     const share = 1 - Math.exp(-4.5 * Math.max(0, t - last));
     [x, z, last] = [x + (toX - x) * share, z + (toZ - z) * share, t];
-    // The wheels stay above the strip with the keys, also on the way back, and the claw stays to the
-    // right of the words
-    return { eye: [x + 0.52, 0.74, z + 1.07], at: [x - 0.08, 0.02, z + 0.07], fov: 43 };
+    // The wheels stay above the strip with the keys, also on the way back, and the claw stays below
+    // the words
+    return { eye: [x + 0.52, 0.74, z + 1.07], at: [x - 0.08, 0.08, z + 0.07], fov: 43 };
   };
 }
 
@@ -191,7 +191,7 @@ export const SCENES: Readonly<Record<string, Take>> = {
       return move(from, to, 0, 2.4)(t);
     },
   },
-  /** A whole match in fast motion. The camera comes down to the containers that fill up. */
+  /** A whole match in fast motion. Both robots stay in the picture, from the pieces to the containers. */
   match: {
     game: MATCH,
     from: 24,
@@ -204,8 +204,8 @@ export const SCENES: Readonly<Record<string, Take>> = {
     // At this speed the news would come too late to be true.
     css: `${ONLY_NEWS} .banner { visibility: hidden }`,
     camera: move(
-      { eye: [0, 2, 2.4], at: [0, 0, -0.4], fov: 42 },
-      { eye: [0, 0.8, 0.55], at: [0, 0.18, -1.68], fov: 44 },
+      { eye: [0, 2.45, 3.2], at: [0, 0, -0.02], fov: 46 },
+      { eye: [0, 2.2, 3.12], at: [0, 0, -0.02], fov: 46 },
       ...([0, 2.2, linear] as const),
     ),
   },
