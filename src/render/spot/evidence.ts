@@ -14,10 +14,11 @@ import {
   sideOf,
   type Team,
 } from '../../spec/field';
+import type { Extent } from './fit';
 import { BINS, pointsOn, type RobotSolids, type Solid, type Solids } from './solids';
 import { nearest, type Touch } from './touch';
 
-export interface Evidence {
+export interface Evidence extends Extent {
   /** Things that stand out, as indexes in WorldSetup and in CONTAINER_SPOTS. */
   readonly pieces: readonly number[];
   /** Pieces that others of them touch, and that did nothing wrong themselves. */
@@ -26,19 +27,14 @@ export interface Evidence {
   readonly bins: readonly number[];
   /** There are too many pieces, so the picture counts them. */
   readonly isCounted: boolean;
-  /** Every piece has to be in the picture: they are counted, or each of them is a penalty. */
-  readonly isWhole: boolean;
   /** The robot that holds the counted ones. It stays dark: its hand is not what one has to see. */
   readonly holder: number | null;
   /** The border that a robot crossed, as a line on the floor. */
   readonly border: readonly Vec2[] | null;
   readonly touches: readonly Touch[];
-  /** A ball round everything that has to be in the picture. */
-  readonly middle: Vec3;
-  readonly radius: number;
 }
 
-type Found = Partial<Omit<Evidence, 'isWhole' | 'middle' | 'radius'>> & {
+type Found = Partial<Omit<Evidence, keyof Extent>> & {
   /** Metres round each of the points below that belong into the picture as well. */
   readonly around: number;
   readonly points: readonly Vec3[];
@@ -64,6 +60,7 @@ export function evidenceOf(clip: Clip, setup: WorldSetup, solids: Solids): Evide
   const { around, points, ...found } = find(clip, setup, solids);
   const each = clip.count > 1 ? clip.pieces.map((id) => solids.pieces[id]!.place.position) : [];
   const [first = clip.at ?? ([0, 0, 0] as const), ...others] = [...points, ...each];
+  // They are counted, or each of them is a penalty.
   const isWhole = found.isCounted === true || clip.count > 1;
   // What lies far away would make everything small. If all of it has to be there, only a piece that
   // flew out of the field is left out.
@@ -82,8 +79,9 @@ export function evidenceOf(clip: Clip, setup: WorldSetup, solids: Solids): Evide
       touches: [],
     },
     ...found,
-    isWhole,
     middle,
+    whole: isWhole ? all : [],
+    around,
     radius: around + Math.max(...all.map((point) => length(sub(point, middle)))),
   };
 }

@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { length, sub, type Vec3 } from '../../shared/math';
 import { USUAL_EDGES, type Subject } from '../cameras';
-import { project } from '../testing';
 import { LookRig } from './look-rig';
 import { sceneOf } from './testing';
 
@@ -18,7 +17,7 @@ const crowd = sceneOf(
 );
 const SPOT: Vec3 = [-0.78, 0.08, -0.8];
 const rigAt = (middle: Vec3, radius = 0.2): LookRig =>
-  new LookRig(middle, radius, START, () => crowd.skins);
+  new LookRig({ middle, radius, whole: [], around: 0 }, START, () => crowd.skins);
 
 /** Metres that the camera goes from one picture to the next. */
 function stepsOf(rig: LookRig, pictures: number, each: (i: number) => void = () => {}): number[] {
@@ -42,29 +41,6 @@ describe('the camera at the spot', () => {
     });
     expect(Math.max(...steps)).toBeLessThan(0.13);
     expect(Math.max(...steps)).toBeGreaterThan(0.005);
-  });
-
-  test('all the pieces of a scene lie beside or above a card that hides a small window', () => {
-    // The replay in a window of 640 by 360.
-    const [aspect, right, deck] = [640 / 360, 0.21, 0.28];
-    const card = { width: 0.52, height: 0.22 };
-    const small = { aspect, covered: { top: 0, bottom: deck, left: 0, right, card } } as Subject;
-    const pieces = Array.from({ length: 24 }, (_, i): Vec3 => {
-      const angle = (i / 12) * Math.PI;
-      return [0.9 + Math.cos(angle), 0.02, 0.6 + Math.sin(angle)];
-    });
-    const hidden = (isWhole: boolean): number => {
-      const rig = new LookRig([0.9, 0.05, 0.6], 1, START, () => crowd.skins, isWhole);
-      const pose = rig.update(small, DT);
-      return pieces.filter((at) => {
-        const seen = project(pose, aspect, at);
-        const [across, down] = [(1 + seen.x) / 2, (1 - seen.y) / 2];
-        expect(across > 0 && across < 1 - right && down > 0 && down < 1 - deck).toBe(true);
-        return across < card.width && down > 1 - deck - card.height;
-      }).length;
-    };
-    expect(hidden(false)).toBeGreaterThan(3);
-    expect(hidden(true)).toBe(0);
   });
 
   test('stays over the floor and does not turn over', () => {

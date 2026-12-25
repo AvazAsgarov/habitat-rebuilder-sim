@@ -1,7 +1,7 @@
 /** Tells where the places of the field are in the picture, in CSS pixels. */
 import { Vector3, type PerspectiveCamera } from 'three';
 import type { Vec3 } from '../../shared/math';
-import type { Edges } from '../types';
+import type { Edges, Size } from '../types';
 import type { Box, Room } from './layout';
 
 /** The boards of the match display cover this much at the top and, with the keys, at the bottom. */
@@ -32,27 +32,30 @@ export class Screen {
     this.room = { left: MARGIN, right: width - MARGIN, top, bottom: height - boards };
   }
 
-  /** What plates leave free of the room, and the card if it stands in there. */
-  without({ top, bottom, left, right, card }: Edges): { room: Room; card: Box[] } {
-    const { width, height, room } = this;
-    const floor = (1 - bottom) * height;
+  /** The part of the picture that plates leave free, and those that stand in its corners. */
+  without({ top, bottom, left, right, corners = {} }: Edges): { room: Room; taken: Box[] } {
+    const { width, height } = this;
+    const [west, east] = [left * width, (1 - right) * width];
+    const [north, south] = [top * height, (1 - bottom) * height];
+    const box = (size: Size | undefined, isRight: boolean, isLow: boolean): Box[] => {
+      if (!size) return [];
+      const [halfWidth, halfHeight] = [(size.width * width) / 2, (size.height * height) / 2];
+      const x = isRight ? east - halfWidth : west + halfWidth;
+      const y = isLow ? south - halfHeight : north + halfHeight;
+      return [{ x, y, halfWidth: halfWidth + MARGIN, halfHeight: halfHeight + MARGIN }];
+    };
     return {
       room: {
-        left: Math.max(room.left, left * width + MARGIN),
-        right: Math.min(room.right, (1 - right) * width - MARGIN),
-        top: Math.max(room.top, top * height + MARGIN),
-        bottom: Math.min(room.bottom, floor - MARGIN),
+        left: west + MARGIN,
+        right: east - MARGIN,
+        top: north + MARGIN,
+        bottom: south - MARGIN,
       },
-      card: card
-        ? [
-            {
-              x: left * width + (card.width * width) / 2,
-              y: floor - (card.height * height) / 2,
-              halfWidth: (card.width * width) / 2 + MARGIN,
-              halfHeight: (card.height * height) / 2 + MARGIN,
-            },
-          ]
-        : [],
+      taken: [
+        ...box(corners.topLeft, false, false),
+        ...box(corners.bottomLeft, false, true),
+        ...box(corners.bottomRight, true, true),
+      ],
     };
   }
 

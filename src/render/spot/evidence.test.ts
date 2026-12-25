@@ -34,12 +34,9 @@ test.each(['P-WALL', 'P-TREE', 'P-LOOSE'] as const)(
     const at = [blockIn(first, 0), blockIn(third, 0.02), piece('block', [-0.3, 0.3, 1.2])];
     const { setup, solids } = sceneOf([...at, piece('block', [-0.2, 0.3, 1.2])]);
     const several = clip({ rule, pieces: [0, 1, 2, 3], count: rule === 'P-TREE' ? 2 : 4 });
-    const { isWhole, isCounted, middle, radius } = evidenceOf(several, setup, solids);
-    expect({ isWhole, isCounted }).toEqual({ isWhole: true, isCounted: false });
-    for (const { place } of solids.pieces) {
-      const away = place.position.map((value, i) => value - middle[i]!);
-      expect(Math.hypot(...away) + BLOCK.radius).toBeLessThan(radius);
-    }
+    const { whole, isCounted } = evidenceOf(several, setup, solids);
+    expect(isCounted).toBe(false);
+    for (const { place } of solids.pieces) expect(whole).toContainEqual(place.position);
   },
 );
 

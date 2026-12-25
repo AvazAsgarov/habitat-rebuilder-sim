@@ -43,16 +43,17 @@ export function createReplay(actions: UiActions): ReplayScreen {
   const own = score('You');
   const bot = score('Bot');
 
+  const heading = el(
+    'header',
+    { class: 'replay-top' },
+    el('h1', {}, 'Replay', speedNote),
+    el('div', { class: 'replay-board' }, own.element, el('p', {}, clock), bot.element),
+  );
   const deckPlate = el('footer', { class: 'deck' }, timeLine.element, deck.element);
   const element = el(
     'section',
     { class: 'screen replay', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Replay' },
-    el(
-      'header',
-      { class: 'replay-top' },
-      el('h1', {}, 'Replay', speedNote),
-      el('div', { class: 'replay-board' }, own.element, el('p', {}, clock), bot.element),
-    ),
+    heading,
     ruling.element,
     spotKeys.element,
     scenes.element,
@@ -70,12 +71,25 @@ export function createReplay(actions: UiActions): ReplayScreen {
     const { width, height } = element.getBoundingClientRect();
     if (width === 0) return;
     const list = scenes.element.getBoundingClientRect();
-    const bottom = 1 - deckPlate.getBoundingClientRect().top / height;
-    const { offsetWidth, offsetHeight } = ruling.element;
-    const card = { width: offsetWidth / width, height: offsetHeight / height };
-    actions.coverReplay({ top: 0, bottom, left: 0, right: 1 - list.left / width, card });
+    const [right, deckTop] = [list.left, deckPlate.getBoundingClientRect().top];
+    /** From the corner of what is free to the far edges of a plate. The gap behind it hides, too. */
+    const corner = (plate: HTMLElement, isRight: boolean, isLow: boolean) => {
+      const { offsetLeft: x, offsetTop: y, offsetWidth, offsetHeight } = plate;
+      return {
+        width: (isRight ? right - x : x + offsetWidth) / width,
+        height: (isLow ? deckTop - y : y + offsetHeight) / height,
+      };
+    };
+    actions.coverReplay({
+      ...{ top: 0, bottom: 1 - deckTop / height, left: 0, right: 1 - right / width },
+      corners: {
+        topLeft: corner(heading, false, false),
+        bottomLeft: corner(ruling.element, false, true),
+        ...(!spotKeys.element.hidden && { bottomRight: corner(spotKeys.element, true, true) }),
+      },
+    });
   });
-  for (const plate of [element, ruling.element]) plates.observe(plate);
+  for (const plate of [element, heading, ruling.element, spotKeys.element]) plates.observe(plate);
 
   return {
     element,

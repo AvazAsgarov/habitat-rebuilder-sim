@@ -18,7 +18,7 @@ const ABOVE = BLOCK.height + 0.003;
 function lookAt(made: Clip, pieces: readonly PieceStart[], robots: readonly StartPose[] = []) {
   const { setup, solids, skins } = sceneOf(pieces, robots);
   const evidence = evidenceOf(made, setup, solids);
-  const angle = bestAngle(evidence, solids, skins, DISTANCE);
+  const angle = bestAngle(evidence, solids, skins, () => DISTANCE);
   const { position } = placeOn({ target: evidence.middle, distance: DISTANCE, ...angle });
   const limbs = solids.robots.flatMap(({ drivetrain, mechanism }) => [...drivetrain, ...mechanism]);
   const hides = (point: Vec3): Solid[] => {

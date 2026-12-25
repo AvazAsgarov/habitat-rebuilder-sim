@@ -261,13 +261,14 @@ describe('effects', () => {
     expect(new Set(course.map(({ y, height }) => `${y} ${height}`)).size).toBe(1);
   });
 
-  it('numbers of pieces keep clear of the list, the time line and the card of a replay', () => {
+  it('numbers of pieces keep clear of everything that a replay lays over the picture', () => {
     const edges = {
-      top: 0,
-      bottom: 0.17,
-      left: 0,
-      right: 0.3,
-      card: { width: 0.32, height: 0.13 },
+      ...{ top: 0, bottom: 0.17, left: 0, right: 0.3 },
+      corners: {
+        topLeft: { width: 0.4, height: 0.1 },
+        bottomLeft: { width: 0.32, height: 0.13 },
+        bottomRight: { width: 0.2, height: 0.1 },
+      },
     };
     // From above, over all of the field: pieces lie under the list and under the card as well.
     const pieces = [-1.6, -0.8, 0, 0.8, 1.6].flatMap((x) =>
@@ -283,6 +284,8 @@ describe('effects', () => {
       expect(x + half).toBeLessThan(0.7 * WIDTH);
       expect(y + half).toBeLessThan(0.83 * HEIGHT);
       expect(x - half > 0.32 * WIDTH || y + half < 0.7 * HEIGHT).toBe(true);
+      expect(x - half > 0.4 * WIDTH || y - half > 0.1 * HEIGHT).toBe(true);
+      expect(x + half < 0.5 * WIDTH || y + half < 0.73 * HEIGHT).toBe(true);
     }
   });
 });
