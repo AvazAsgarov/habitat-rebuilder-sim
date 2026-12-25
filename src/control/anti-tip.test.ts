@@ -52,6 +52,50 @@ test.each(cases)('$name does not fall over at a wall, $pace, $pose', async (opti
   }
 });
 
+/** Times that the program takes over while a key is held down at the wall for eight seconds. */
+async function takeOvers(
+  robot: RobotDefinition,
+  pace: Pace,
+  pose: Action,
+  key: 'forward' | 'back',
+) {
+  const world = await createWorld({
+    pieces: [],
+    robots: [
+      {
+        team: 'blue',
+        robotId: robot.id,
+        pose: { x: -1.3, z: 0.85, heading: degrees(key === 'forward' ? 180 : 0) },
+      },
+    ],
+  });
+  const driver = new ArmDriver(robot, 'medium', pace);
+  const drive = (held: Action[], pressed: Action[] = []) => {
+    const input = { held: new Set(held), pressed: new Set(pressed) };
+    const order = driver.update(input, world.observe().robots[0]!, 1 / world.rate);
+    world.step({ blue: order });
+    return order.forward * (key === 'forward' ? 1 : -1);
+  };
+  drive([], [pose]);
+  for (let i = 0; i < 2 * world.rate; i++) drive([]);
+  let times = 0;
+  let last = 0;
+  for (let i = 0; i < 8 * world.rate; i++) {
+    const power = drive([key]);
+    if (power < 0 && last >= 0) times++;
+    last = power;
+  }
+  world.dispose();
+  return times;
+}
+
+test.each(cases)('$name does not hammer at a wall, $pace, $pose', async (options) => {
+  const { robot, pace, pose } = options;
+  for (const key of ['forward', 'back'] as const) {
+    expect(await takeOvers(robot, pace, pose, key), key).toBeLessThanOrEqual(2);
+  }
+});
+
 const tilted = (nose: number, heading = 0.7) => ({
   rotation: multiply(fromHeading(heading), fromAxisAngle([0, 0, 1], degrees(nose))),
 });
