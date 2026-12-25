@@ -2,7 +2,7 @@
 
 All notable changes, newest first. Versions follow [the phases](design/simulator-design.md#phases).
 
-## 0.3.0 The opponent, not released yet
+## 0.3.0 The opponent, 2026-12-25
 
 A second robot on the field, and a referee who watches both.
 

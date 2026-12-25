@@ -1,8 +1,8 @@
 # Status
 
-Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work here.
+Updated: 2026-12-25. Read this first; [AGENTS.md](../AGENTS.md) says how to work here.
 
-**Phase 3 (v0.3, the opponent) is built, joined and reviewed, but not released.** Work paused on 2026-12-24. Everything is on the branch `integrate/v0.3`. [The public page](https://avazasgarov.github.io/habitat-rebuilder-sim/) still shows version 0.2. [What is left for 0.3](#left-for-version-03) says where to go on, and [the milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show the open issues of every phase.
+**Phase 3 (v0.3, the opponent) is released** and on [the public page](https://avazasgarov.github.io/habitat-rebuilder-sim/). Phase 4, the training ground, is next and nearly done. [The milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show the open issues of every phase.
 
 ## What works
 
@@ -28,7 +28,7 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - When Roller Tube comes down on a block that lies 2 cm beside its middle, it can push itself away. Seen in 1 of 110 tries.
 - With three to five loose pieces at the foot of the bumper, a robot sometimes hangs on them for a second or more: Tree Lifter in 11 of 208 tries, Class Bot Plus in 13, Roller Tube in 16.
 - Three or four fallen cones under the frame can carry the whole robot. Then no wheel has grip, and only a rescue helps. A real team would have to lift it too. [Why](design/physics-notes.md#what-a-fallen-cone-does-to-a-robot).
-- Foam gives way, but the picture does not show the dent yet ([#52](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/52)).
+- Foam gives way, but the picture does not show the dent yet ([#100](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/100)).
 - Standing cones brake a robot too much when many of them stand close together ([#20](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/20)). Twelve cones in one block stop every robot at a fifth of the motor power, and two of the three at half power. Real ones would brake with about 0.35 N, here the robot feels about 20 N. One to three cones take 2 to 12 % of the speed.
 - Nothing on a robot breaks in a crash yet ([#53](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/53)).
 - A robot that comes very slanted can still get stuck between the bumper and the side wall. With modelled players who steer late and sometimes the wrong way, that was 0 of 288 tries at calm and normal pace, 6 of 144 at full pace and 19 of 432 in slow mode. A player at full pace who holds `W` and never steers got stuck in 6 of 24 tries with Class Bot Plus.
@@ -74,17 +74,8 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - Without a graphics card the picture is slow, and the match then runs in slow motion. The keys still react at once.
 - Phones and tablets cannot play yet: there are no touch controls.
 
-## Left for version 0.3
-
-In this order:
-
-1. **Play** a whole match in Chrome with every robot on the final build, and look at the pieces under the robot from close by.
-2. **Film**, after the last change to robots, light and screens. `npm run films` makes the trailer, the tutorial and the loops from the final build, in one to two hours. [How it works](design/films.md). The new text of the README waits on the branch `v0.3-readme`. It goes in together with the loops, because it shows them.
-3. **Hang the whole films on the release.** The site takes them from there by itself ([#66](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/66)). Nobody could try that with a real release yet: click the trailer in the README afterwards.
-4. **Release:** version 0.3.0 in `package.json`, date in the changelog, `integrate/v0.3` into `v0.3`, then into `main` (pull request 28), release notes, public page. Open the draft pull request from `v0.4` first.
-
 ## Next: phase 4, the training ground
 
-Short drills with stars, and a picture that shows the dents in the foam. On the branch `v0.4-drills` two drills run from start to result with all three robots: precise placing and the ramp run. Missing before a release: the lines and rulers on the field ([#14](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/14)), the task on the match display, saving the best run ([#11](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/11)), nursery rush and the learning path. The plan on that branch has the details.
+Short drills that train one skill and give stars, and a learning path from the first block to a win against Champion. All of it can be played on the branch `v0.4`. Before its release somebody who did not build it reviews it once more. Breakdowns after a hard crash come with it, as a setting.
 
-On `v0.5-referee-memory` the referee can be saved and loaded in the middle of a match, also while two robots touch. Going back in a match (phase 5) needs that. [The plans](plans) say what was decided for every phase and how it is tested.
+Phase 5, replay and going back five seconds, is built on the branch `v0.5`. [The plans](plans) say what was decided for every phase and how it is tested.
