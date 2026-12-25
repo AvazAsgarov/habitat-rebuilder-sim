@@ -89,9 +89,8 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 In this order:
 
 1. **Play** a whole match in Chrome with every robot on the final build, and look at the pieces under the robot from close by.
-2. **Film**, after the last change to robots, light and screens. `npm run films` makes the trailer, the tutorial and the loops from the final build, in one to two hours. [How it works](design/films.md). The new text of the README waits on the branch `v0.3-readme`. It goes in together with the loops, because it shows them.
-3. **Hang the whole films on the release.** The site takes them from there by itself ([#66](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/66)). Nobody could try that with a real release yet: click the trailer in the README afterwards.
-4. **Release:** version 0.3.0 in `package.json`, date in the changelog, `integrate/v0.3` into `v0.3`, then into `main` (pull request 28), release notes, public page. Open the draft pull request from `v0.4` first.
+2. **Hang the whole films on the release.** They are made ([how](design/films.md)), and the site takes them from the release by itself ([#66](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/66)). Nobody could try that with a real release yet: click the trailer in the README afterwards.
+3. **Release:** version 0.3.0 in `package.json`, date in the changelog, `integrate/v0.3` into `v0.3`, then into `main` (pull request 28), release notes, public page. Open the draft pull request from `v0.4` first.
 
 ## Next: phase 4, the training ground
 

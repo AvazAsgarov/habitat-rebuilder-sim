@@ -67,7 +67,7 @@ export function pageOf(title: string, shots: readonly Shot[]): string {
     <script src="assets/tape.js"></script>
   </head>
   <body>
-    <div id="root" class="root" data-composition-id="main" data-start="0" data-duration="${total}" data-fps="60" data-width="1920" data-height="1080">
+    <div id="root" class="root" data-margin="0.04" data-composition-id="main" data-start="0" data-duration="${total}" data-fps="60" data-width="1920" data-height="1080">
       ${clips.join('\n      ')}
     </div>
     <script>

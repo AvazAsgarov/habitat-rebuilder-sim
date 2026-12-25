@@ -25,12 +25,26 @@ test('no key has two jobs', () => {
 });
 
 /** The README is the one text about keys that is not made from them. */
-test('the README lists every key, and no other', () => {
-  const [, table = ''] = /## Keys\s+([^#]*?)\n\n/.exec(readFileSync('README.md', 'utf8')) ?? [];
-  const listed = [...table.matchAll(/`([^`]+)`/g)].map(([, key]) => key!);
-  const arrows = ['up', 'left', 'down', 'right'];
+const README = readFileSync('README.md', 'utf8');
+/** Every key that a text writes as `code`. */
+const keysIn = (text: string): string[] =>
+  [...text.matchAll(/`([A-Z\d]|Space|Shift|Esc|Backspace)`/g)].map(([, key]) => key!);
+
+test('the README names no key that the game does not have', () => {
   const real = [...Object.values(KEYS).flatMap(keysFor), ...page];
-  expect([...listed].sort()).toEqual(
-    [...new Set(real)].filter((key) => !arrows.includes(key)).sort(),
-  );
+  const named = keysIn(README);
+  expect(named).not.toEqual([]);
+  expect(named.filter((key) => !real.includes(key))).toEqual([]);
+});
+
+test('the README tells the right keys for a first tree', () => {
+  const [, chapter = ''] = /## Your first tree\n([^]*?)\n## /.exec(README) ?? [];
+  const steps = chapter.split('\n').filter((line) => /^\d\. /.test(line));
+  const does = (key: string) => Object.values(KEYS).find((action) => keysFor(action).includes(key));
+  expect(steps.map((step) => keysIn(step).map(does))).toEqual([
+    ['pose:pickup-block', 'grip', 'pose:carry'],
+    ['pose:place-1', 'grip', 'pose:carry'],
+    ['pose:place-2'],
+    ['pose:pickup-cone', 'pose:place-cone'],
+  ]);
 });
