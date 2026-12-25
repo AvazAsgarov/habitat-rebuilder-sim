@@ -1,4 +1,4 @@
-import { dot, rotate, type Vec3 } from '../shared/math';
+import { dot, rotate, type Vec2, type Vec3 } from '../shared/math';
 import type { RobotState } from '../sim/types';
 import { isOnBumper } from './bumper-hint';
 
@@ -13,6 +13,15 @@ const LITTLE = 0.25;
 const STOPS = 3;
 /** Metres around the first time that count as the same place. */
 const PLACE = 0.25;
+/** A hand reaches up to 21 cm ahead of the wheels. */
+const REACH = 0.25;
+
+/** On the bumper and right in front of it a robot is thrown back at times, and needs all its power. */
+const meetsBumper = (way: number, robot: RobotState): boolean => {
+  const [ahead, , aside] = rotate(robot.rotation, [way * REACH, 0, 0]);
+  const footprint = robot.footprint.map(([x, z]): Vec2 => [x + ahead, z + aside]);
+  return isOnBumper(robot) || isOnBumper({ footprint });
+};
 
 /**
  * Notices a robot that drives against something and is thrown back again and again. The bars of a
@@ -36,8 +45,7 @@ export class ThrownBack {
     const { position, rotation, velocity } = robot;
     const { at } = this;
     const isElsewhere = at && Math.hypot(position[0] - at[0], position[2] - at[2]) > PLACE;
-    // On the bumper a robot slides back at times, and there it needs all its power.
-    if (way !== this.way || isElsewhere || isOnBumper(robot)) this.forget();
+    if (way !== this.way || isElsewhere || meetsBumper(way, robot)) this.forget();
     this.way = way;
     const speed = dot(velocity, rotate(rotation, [1, 0, 0])) * way;
     if (speed > GETS_ON) this.getsOn = true;

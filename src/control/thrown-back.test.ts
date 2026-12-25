@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { ROBOTS } from '../robots';
-import { fromHeading } from '../shared/math';
+import { fromHeading, rotate, scale } from '../shared/math';
 import { createWorld } from '../sim';
 import type { RobotState } from '../sim/types';
 import { BUMPER, FIELD_SIZE } from '../spec/field';
@@ -82,8 +82,29 @@ test('gives all power back for the way out, and in another place', () => {
   expect(watch.most(1, at(0.3, 0))).toBe(1);
 });
 
-test('does not count a robot that slides back on the bumper, or that was rolling back', () => {
-  expect(throwBack(new ThrownBack(), 4, 0, BUMPER.centerZ)).toBe(1);
+test('leaves all power to a robot on the bumper, and to one that drives at it', () => {
+  const drivesAt = (z: number, degreesFromX: number) => {
+    const watch = new ThrownBack();
+    const rotation = fromHeading(degrees(degreesFromX));
+    const velocity = rotate(rotation, [0.3, 0, 0]);
+    let most = 1;
+    for (let i = 0; i < 4; i++) {
+      watch.most(1, { ...at(0, 0, z), rotation, velocity });
+      most = watch.most(1, { ...at(0, 0, z), rotation, velocity: scale(velocity, -1) });
+    }
+    return most;
+  };
+  const edge = BUMPER.centerZ + BUMPER.width / 2;
+  expect(drivesAt(BUMPER.centerZ, 0)).toBe(1);
+  // Its wheels are 20 cm away, but its hand is there already.
+  expect(drivesAt(edge + 0.4, 90)).toBe(1);
+  // It drives along the bumper, away from it, or something else is in its way.
+  expect(drivesAt(edge + 0.4, 0)).toBe(0);
+  expect(drivesAt(edge + 0.4, -90)).toBe(0);
+  expect(drivesAt(edge + 0.6, 90)).toBe(0);
+});
+
+test('does not count a robot that was already rolling back', () => {
   const watch = new ThrownBack();
   for (let i = 0; i < 4; i++) expect(watch.most(1, at(0, -0.3))).toBe(1);
 });
