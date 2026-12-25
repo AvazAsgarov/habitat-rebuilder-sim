@@ -80,10 +80,10 @@ A new version brings one or two loops. A camera that stands still keeps them sma
 | Loop | Version | What one sees | Seconds |
 |---|---|---|---|
 | `ramp-run` | 0.4 | The whole run over the bumper and back. The best run so far waits at the line as a robot of glass and keeps level until the turn. When the robot crosses the finish line, the glass one is only at the bumper. The display says how far ahead the robot is | 4.4 |
-| `precision` | 0.4 | A whole tree goes down beside a finished one. Four small rules show the room to the walls and to the other tree, first red, then green | 2.8 |
+| `precision` | 0.4 | A whole tree goes down beside a finished one. Four small rules show the room to the walls and to the other tree. The one at the wall turns from red to green when there is enough room for the first star. At the end one rule stays, the one that counts. The display stays out, because it has no number before the end | 3.6 |
 | `replay` | 0.5 | Too many loose pieces. The match runs in normal light until the fourth piece lies still. There it stops, and everything goes dark except these pieces. They get the numbers 1 to 4, and the card says the rule and its price | 6 |
 
-The takes for 0.4 are in [scenes.ts](../../tools/films/stage/scenes.ts). They are filmed when the words of the drills and the physics are final.
+The loops of version 0.4 were made from commit e58b0fa, after the stars were measured again. Film them again whenever the stars change: the display and the colour of the rules show them.
 
 The take for 0.5 needs a stage that can open a replay. It plays the match past the decision and asks `Session.review()` for the scene. `Playback` says which moment comes next and where the picture stops, and `GameView.show`, `lookAt` and `mark` draw it, as in the simulator. The camera of the replay finds its place by itself, so this take has none of its own. The list on the right and the row of buttons stay out of the film: in the README nobody could read or press them. What stays is the word "Replay", the score of that moment and the card.
 

@@ -40,15 +40,21 @@ The referee says at once what you lost and why. Here the blue robot hurries thro
 
 ### Train one skill at a time
 
-| Drill | What you do | The number |
-|---|---|---|
-| **Precision** | Build a tree beside a finished one, in the same container | The smallest gap to a wall or to the other tree, in millimetres |
-| **Ramp run** | Take a full load over the bumper, turn round and come home. Your best run drives along as a robot of glass | Seconds |
-| **Nursery rush** | Bring two blocks and a cone home before the bot does | Seconds |
+Each drill gives you one number to beat and up to three stars. `Backspace` starts it again.
+
+**Precision.** Build a tree beside a finished one, in the same container. Small rules measure the room on each side, in millimetres. Red means too close, and the smallest room counts.
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/precision.jpg"><img src="docs/media/precision.webp" alt="Tree Lifter sets a whole tree beside a finished one. A rule turns from red to green, and at the end the smallest room is 30 millimetres" width="100%"></picture>
+
+**Ramp run.** Take a full load over the bumper, turn round and come home. The seconds count, and your best run drives along as a robot of glass.
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/ramp-run.jpg"><img src="docs/media/ramp-run.webp" alt="Tree Lifter drives over the yellow bumper and back with a tree in its claw. It crosses the finish line after 3.44 seconds, 0.7 seconds ahead of a robot of glass" width="100%"></picture>
+
+**Nursery rush.** Bring two blocks and a cone home before the bot does. That is the first star. The other two are for your time.
 
 ![The page Path: twelve trees along a strip of blue tape. Five are finished, and the robot stands at the sixth](docs/media/path.jpg)
 
-Each drill gives you one number to beat and up to three stars. A path of twelve steps leads from the first block to a win against the best bot. The yellow button on the home screen always starts the next step, and nothing is locked. `Backspace` starts a drill again.
+A path of twelve steps leads from the first block to a win against the best bot. The yellow button on the home screen always starts the next step, and nothing is locked.
 
 ### Look at everything from anywhere
 

@@ -43,8 +43,8 @@ export const LOOPS: Readonly<Record<string, Loop>> = {
   penalty: { width: 800, quality: 45, most: 2.2, still: 1.6 },
   cameras: { width: 800, quality: 40, most: 3.9, still: 0.8 },
   gears: { width: 800, quality: 40, most: 4.2, loop: [0.7, 5], still: 3.6 },
-  'ramp-run': { width: 800, quality: 45, most: 2.6, still: 3.3 },
-  precision: { width: 800, quality: 45, most: 2, still: -0.4 },
+  'ramp-run': { width: 960, quality: 55, most: 2.4, still: 4.2 },
+  precision: { width: 960, quality: 45, most: 2.4, still: 1.35 },
 };
 
 /** The page that HyperFrames turns into a film. */
