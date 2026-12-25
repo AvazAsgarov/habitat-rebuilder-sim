@@ -9,7 +9,7 @@
       "highest": 600
     },
     "learner": {
-      "points": 423,
+      "points": 421,
       "trees": 3,
       "lowest": 420,
       "highest": 430
@@ -23,15 +23,15 @@
     "robotId": "tree-lifter",
     "matches": 16,
     "expert": {
-      "points": 1090,
-      "trees": 7.9,
-      "lowest": 790,
+      "points": 1076,
+      "trees": 7.8,
+      "lowest": 690,
       "highest": 1120
     },
     "learner": {
-      "points": 639,
-      "trees": 4.8,
-      "lowest": 360,
+      "points": 562,
+      "trees": 4.4,
+      "lowest": -180,
       "highest": 700
     },
     "secondsPerTree": 21,
@@ -43,20 +43,20 @@
     "robotId": "roller-tube",
     "matches": 16,
     "expert": {
-      "points": 989,
+      "points": 994,
       "trees": 7.1,
-      "lowest": 840,
+      "lowest": 930,
       "highest": 1120
     },
     "learner": {
-      "points": 653,
-      "trees": 4.7,
+      "points": 671,
+      "trees": 4.8,
       "lowest": 420,
       "highest": 700
     },
-    "secondsPerTree": 24,
+    "secondsPerTree": 23,
     "tripsPerTree": 1,
     "keysPerTree": 10,
-    "allowedMissMm": 15
+    "allowedMissMm": 17
   }
 ]
