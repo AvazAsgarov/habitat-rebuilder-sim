@@ -154,9 +154,17 @@
     }
   }
 
-  /* Room for the flag of the winner above the name. */
+  /* Room for the flag of the winner above the name, and for two lines about the step below. */
   .finals:has(~ .not-yet) .final {
     padding-top: 0.7rem;
+  }
+
+  .finals:has(~ .not-yet) .final > strong {
+    font-size: 2.5rem;
+  }
+
+  .played-with:has(~ .finals ~ .not-yet) {
+    order: 1;
   }
 
   .result .offer {
