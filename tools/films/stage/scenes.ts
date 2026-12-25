@@ -108,15 +108,15 @@ export const SCENES: Readonly<Record<string, Take>> = {
     display: true,
     css: ONLY_NEWS,
     camera: move(
-      { eye: [0, 0.72, 3.45], at: [0, 0.16, 0.4], fov: 52 },
-      { eye: [0, 0.52, 2.95], at: [0, 0.16, 0.2], fov: 52 },
+      { eye: [0, 0.78, 3.6], at: [0, 0.1, 0.4], fov: 56 },
+      { eye: [0, 0.6, 3.15], at: [0, 0.1, 0.2], fov: 56 },
       ...([0, 2.2, linear] as const),
     ),
   },
   /** Roller Tube comes in at speed and its tube goes down over the first cone. */
   cone: {
     game: MATCH,
-    from: { key: 'grip', plus: -1.75 },
+    from: { key: 'grip', plus: -1.25 },
     seconds: 2.4,
     exposures: 24,
     camera: (t, _, mark) => {
@@ -295,7 +295,7 @@ export const SCENES: Readonly<Record<string, Take>> = {
     seconds: 6,
     exposures: 6,
     display: true,
-    css: ':root { font-size: 36px } .key-help, .key-hint { visibility: hidden }',
+    css: ':root { font-size: 24px } .key-help, .key-hint { visibility: hidden }',
     camera: [
       [0, 'driver'],
       [1.5, 'chase'],
