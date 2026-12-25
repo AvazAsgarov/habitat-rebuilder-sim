@@ -9,9 +9,12 @@ import type { Game } from './play';
 import { withClearView } from './sight';
 import type { Take } from './take';
 
-/** Keys, camera and pause are for players, not for a film, and a film needs larger letters. */
-const ONLY_NEWS =
-  ':root { font-size: 25px } .key-help, .key-hint, .tools, .counters, .message { visibility: hidden }';
+/**
+ * Keys, camera and pause are for players, not for a film. And a film needs larger letters: in the
+ * README it is less than half as wide.
+ */
+const ONLY_NEWS = `:root { font-size: 36px }
+  :is(.key-help, .key-hint, .tools, .counters, .message) { visibility: hidden }`;
 
 type Lens = Partial<Shot> & { readonly fov: number };
 /** A camera beside a moment of the match: metres ahead of the hand, above the floor, to the right. */
@@ -292,7 +295,7 @@ export const SCENES: Readonly<Record<string, Take>> = {
     seconds: 6,
     exposures: 6,
     display: true,
-    css: ':root { font-size: 25px } .key-help, .key-hint { visibility: hidden }',
+    css: ':root { font-size: 36px } .key-help, .key-hint { visibility: hidden }',
     camera: [
       [0, 'driver'],
       [1.5, 'chase'],
