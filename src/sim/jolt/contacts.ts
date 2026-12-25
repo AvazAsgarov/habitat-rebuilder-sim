@@ -27,12 +27,12 @@ const PINNED_MASS = 2;
 /** An overlap of less than this never reaches the middle of a piece. A block is 25 mm thick. */
 const REACHES_MIDDLE = 0.01;
 /**
- * Nothing fixed really pushes a robot harder than this, in N; a crash at full speed gives about 1,000.
+ * Nothing fixed really pushes a robot harder than this, in N; a crash at full speed gives up to 1,200.
  * Every step starts from the pushes of the one before. Two walls that hold a part between them can
  * keep up pushes that nothing causes any more. They grew to 18,000 N on a tube between two
  * containers, and when it turned a little, they threw the robot out of the field.
  */
-const HARDEST_PUSH = 2000;
+const HARDEST_PUSH = 1500;
 const ROBOTS = [LAYER.blue, LAYER.red] as const;
 /** Room for this many bodies in the number that stands for a pair. */
 const PAIR_BASE = 1024;
@@ -43,7 +43,7 @@ export interface SavedContacts {
   readonly pressed: ReadonlySet<number>;
   readonly steepest: ReadonlyMap<number, number>;
   readonly under: ReadonlyMap<number, number>;
-  readonly isFalse: boolean;
+  readonly hasFalsePush: boolean;
 }
 
 export class ContactWatcher {
@@ -80,7 +80,7 @@ export class ContactWatcher {
   /** Whether a robot touches something fixed in this step, other than the mat. */
   private hasStop = false;
   /** Whether the last step ended with a push that cannot be real. */
-  private isFalse = false;
+  private hasFalsePush = false;
   private readonly reader: PushReader;
   private readonly listener: Jolt.ContactListenerJS;
   private readonly byPointer = new Map<number, SimBody>();
@@ -136,7 +136,7 @@ export class ContactWatcher {
     for (const [i, share] of this.under) this.engine.pullDown(this.engine.bodies[i]!, share);
     this.hasLoad = false;
     this.hasStop = false;
-    this.engine.rememberPushes(!this.isFalse);
+    this.engine.rememberPushes(!this.hasFalsePush);
     this.pressedBefore = this.pressed;
     this.steepestBefore = this.shared(this.steepest);
     this.pinned.clear();
@@ -146,7 +146,7 @@ export class ContactWatcher {
       pressed: new Set(),
       steepest: new Map(),
       under: new Map(),
-      isFalse: false,
+      hasFalsePush: false,
     });
   }
 
@@ -154,7 +154,7 @@ export class ContactWatcher {
   end(): void {
     const isLoad = (a: SimBody, b: SimBody): boolean => loadedPiece(a, b) !== undefined;
     this.dents.yield(this.hasLoad ? this.reader.read(isLoad, this.dt) : [], this.dt);
-    this.isFalse =
+    this.hasFalsePush =
       this.hasStop &&
       this.reader.read(isStop, this.dt).some(({ impulse }) => impulse > HARDEST_PUSH * this.dt);
   }
@@ -170,17 +170,17 @@ export class ContactWatcher {
       pressed: new Set(this.pressed),
       steepest: new Map(this.steepest),
       under: new Map(this.under),
-      isFalse: this.isFalse,
+      hasFalsePush: this.hasFalsePush,
     };
   }
 
-  load({ touching, near, pressed, steepest, under, isFalse }: SavedContacts): void {
+  load({ touching, near, pressed, steepest, under, hasFalsePush }: SavedContacts): void {
     this.touching = new Set(touching);
     this.near = new Set(near);
     this.pressed = new Set(pressed);
     this.steepest = new Map(steepest);
     this.under = new Map(under);
-    this.isFalse = isFalse;
+    this.hasFalsePush = hasFalsePush;
     for (const body of this.engine.bodies) body.isTouched = false;
     for (const pair of this.pairs()) for (const body of pair) body.isTouched = true;
   }
