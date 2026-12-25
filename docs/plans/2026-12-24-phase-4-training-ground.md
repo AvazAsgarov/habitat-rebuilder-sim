@@ -14,7 +14,7 @@ Still missing, in this order:
 
 1. **A review by somebody who did not build the drills**, and a real beginner who tries them.
 
-After every change of the physics or of the way a robot drives, push a branch named `measure-drills/anything` and copy the finished numbers into `src/modes/measured-drills.json`. The stars follow by themselves. Each of them comes from 16 runs of the learner and one run of the exact driver from every different start: 2 starts in the ramp run, 4 in Precision and 16 in the nursery rush. The exact driver makes no mistakes of its own, so a second run from the same start would give the same number again.
+After every change of the physics or of the way a robot drives, push a branch named `measure-drills/anything` and copy the finished numbers into `src/modes/measured-drills.json`. The stars follow by themselves. Each of them comes from 48 runs of the learner and one run of the exact driver from every different start: 2 starts in the ramp run, 4 in Precision and 48 in the nursery rush. With 16 runs a few lucky ones could move a star in Precision. The exact driver makes no mistakes of its own, so a second run from the same start would give the same number again.
 
 **How hard is the rival?** Measured in the nursery rush on 24 December, with the same robot on both sides. The first three columns are the seconds that the bot needs for its set when nobody else drives, in six matches.
 
@@ -47,7 +47,7 @@ The learner beat a Rookie in 47 of 48 runs, and a Regular in 2 of 18. Against a 
 | Why does the nursery rush have no ghost? | The other robot is there already | Three robots in one nursery are too many to look at |
 | Which best runs are compared? | The same drill, robot and robot speed, whatever the level of help or the rival | These three change the time. The rival only decides how long a student has |
 | What happens to best runs of an older version? | They stay the ones to beat. Only when the physics or a course has changed, the first new run that counts takes their place | Another physics is another race, a new menu is not |
-| How are stars given? | From fixed targets per drill, robot and robot speed, set with the autopilot: one star a learner reaches, three only with practice | Targets that nobody measured are guesses |
+| How are stars given? | From fixed targets per drill, robot and robot speed, set with the autopilot: a learner is sure of one star, and two need practice | Targets that nobody measured are guesses |
 | At which speed are the stars measured? | At all three, and each has its own targets | With targets for Calm only, changing to Full turned one star into three without driving better |
 | How does a player know that a step is done? | It follows from the saved results and best runs. A block or a tree also counts at the moment it stands, in a match that was started for it: the match says so, and the browser keeps it. The result compares the path before and after | Whoever played before there was a path finds what was already reached. And what the game has called done may not be undone by a block that falls later |
 | Is anything locked? | No. The path recommends the next step, every mode stays open | Students come with different experience |
