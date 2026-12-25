@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
-import { version } from '../../../package.json';
 import { MODES } from '../../modes';
 import { SKILLS, pathOf, type BestRun, type Step } from '../../progress';
 import type { SavedResult } from '../../progress/types';
+import { EDITION } from '../../replay';
 import { ROBOTS } from '../../robots';
 import { goalOf, offerOf, stepsDone } from './path-words';
 
@@ -11,7 +11,8 @@ const modeOf = (step: Step) => MODES.find(({ id }) => id === step.modeId)!;
 const drills = MODES.filter(({ drill }) => drill);
 const run = (modeId: string, change: Partial<BestRun> = {}): BestRun => ({
   ...{ modeId, robotId: robot.id, pace: 'calm', level: 'easy', value: 9.7, better: 'lower' },
-  ...{ stars: 3, mostStars: 3, date: '2027-01-02T10:00:00.000Z', version },
+  ...{ stars: 3, mostStars: 3, date: '2027-01-02T10:00:00.000Z' },
+  ...{ version: '0.4.0', edition: EDITION },
   ...change,
 });
 const won: SavedResult = {
@@ -26,11 +27,18 @@ test('every skill is played in a mode that exists, and has a goal for every robo
   for (const step of pathOf({ results: [], runs: [], steps: [] })) {
     for (const id of step.skill.modeIds) expect(MODES.map((mode) => mode.id)).toContain(id);
     for (const { id } of ROBOTS) {
-      const goal = goalOf(step, modeOf(step), id);
+      const goal = goalOf(step, modeOf(step), { robotId: id, pace: 'full' });
       expect(goal, step.skill.id).not.toMatch(/undefined|NaN/);
       expect(goal.length).toBeLessThan(45);
     }
   }
+});
+
+test('the goal beside a rival is to win, not a time', () => {
+  const step = pathOf({ results: [], runs: [], steps: [] }).find(
+    ({ skill }) => skill.id === 'rival',
+  )!;
+  expect(goalOf(step, modeOf(step), { robotId: robot.id, pace: 'calm' })).toBe('Beat the rival');
 });
 
 describe('what to do next', () => {

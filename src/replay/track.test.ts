@@ -1,11 +1,10 @@
 import { beforeAll, describe, expect, test } from 'vitest';
-import { version } from '../../package.json';
 import { ROBOTS } from '../robots';
 import { createRandom } from '../shared/random';
 import { createWorld } from '../sim';
 import { IDLE } from '../sim/types';
 import { START_POSES } from '../spec/field';
-import { packTrack, Recorder, unpackTrack, type Track } from './index';
+import { EDITION, packTrack, Recorder, unpackTrack, type Track } from './index';
 
 const SECONDS = 20;
 
@@ -89,8 +88,8 @@ describe.each(ROBOTS.map(({ id }) => id))('%s', (robotId) => {
     expect((driven.track.samples.length * 60) / SECONDS).toBeLessThan(80_000);
   });
 
-  test('says which robot and which version of the simulator drove', () => {
-    expect(driven.track).toMatchObject({ robotId, version, seconds: SECONDS });
+  test('says which robot drove, and with which runs it can be compared', () => {
+    expect(driven.track).toMatchObject({ robotId, edition: EDITION, seconds: SECONDS });
   });
 
   test('before the start and after the end the robot stands still', () => {
@@ -114,7 +113,8 @@ describe('a text that is not a run', () => {
   test('gives null and never fails', () => {
     const { samples } = track;
     const texts = ['', ' ', '{', 'AAAA', 'null', '€', samples.slice(1), samples.slice(0, -4)];
-    texts.push(`${samples}AAAA`, samples.replace(/.$/, ''), samples + samples);
+    // Without the signs that only fill up the end, a text would still be whole.
+    texts.push(`${samples}AAAA`, samples.replace(/.=*$/, ''), samples + samples);
     for (const broken of texts) expect(unpackTrack({ ...track, samples: broken })).toBeNull();
     for (const broken of [null, {}, 7, 'track', [], { ...track, samples: undefined }]) {
       expect(unpackTrack(broken as Partial<Track> | null)).toBeNull();

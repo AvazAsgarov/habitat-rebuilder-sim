@@ -3,11 +3,11 @@ import { clamp } from '../shared/math';
 /** A small lag is normal, for example with a full load. Share of the expected speed. */
 const NORMAL_LAG = 0.15;
 /** Seconds in which the robot follows a change of power on the flat mat (measured). */
-const FOLLOWS = 0.11;
+const FOLLOWS = 0.15;
 /** Seconds in which most of the extra power is forgotten once the key is up. */
 const MEMORY = 1.5;
 /** Extra power that no longer comes from a start or a load. */
-const STRAIN = 0.1;
+const STRAIN = 0.05;
 
 /** How a movement answers the power on the flat mat. */
 export interface Answer {
@@ -17,9 +17,13 @@ export interface Answer {
   readonly friction: number;
   /** Extra power per second for each share of the top speed that is missing. */
   readonly gain: number;
+}
+
+/** How hard the program may push where the robot is now. */
+export interface Push {
   /** Extra power never lifts the whole above this. */
   readonly most: number;
-  /** After so many seconds of strain on level ground the keeper gives up until the key is up. */
+  /** After so many seconds of strain the program gives up until the key is up. */
   readonly patience: number;
 }
 
@@ -47,12 +51,10 @@ export class SpeedKeeper {
    * The power for the wanted speed, both as a share of the most. While the key is up the robot gets
    * no extra power, but it is remembered for a moment: someone who climbs the bumper with short taps
    * gets on a little with each of them.
-   *
-   * A robot on level ground that needs extra power for long stands at a wall or pushes another robot.
-   * On the bumper it tilts.
    */
-  power(wanted: number, isHeld: boolean, speed: number, isLevel: boolean, dt: number): number {
-    const { topSpeed, friction, gain, most, patience } = this.answer;
+  power(wanted: number, isHeld: boolean, speed: number, push: Push, dt: number): number {
+    const { topSpeed, friction, gain } = this.answer;
+    const { most, patience } = push;
     if (wanted * this.direction < 0) this.extra = 0;
     this.direction = Math.sign(wanted) || this.direction;
     const goal = Math.sign(wanted) * Math.max(0, Math.abs(wanted) - friction);
@@ -62,7 +64,7 @@ export class SpeedKeeper {
     const lag = Math.sign(missing) * Math.max(0, Math.abs(missing) - normal);
     if (!isHeld) this.extra *= 1 - dt / MEMORY;
     if (!isHeld) this.strained = 0;
-    else if (isLevel && this.extra > STRAIN) this.strained += dt;
+    else if (patience < Infinity && this.extra > STRAIN) this.strained += dt;
     const room = this.strained > patience ? 0 : Math.max(0, most - Math.abs(wanted));
     this.extra = clamp(this.extra + gain * lag * dt, 0, room);
     return isHeld ? wanted + this.direction * this.extra : wanted;

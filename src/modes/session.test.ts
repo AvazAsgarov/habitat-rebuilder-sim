@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 import type { BotOptions, BotOrder } from '../control/bot/types';
-import type { Action } from '../control/types';
+import type { Action, Pace } from '../control/types';
 import { FakeWorld } from '../rules/testing/fake-world';
 import { rulesOf } from '../rules/testing/play';
 import { DRIVES, scene, type Scene } from '../rules/testing/scene';
@@ -95,13 +95,39 @@ test('the result keeps the fastest pace, so going slower at the end hides nothin
   expect(run(4).result!.pace).toBe('normal');
 });
 
-test('the player hears about the bumper, but only while the robot drives and stands on it', async () => {
-  const onIt = (forward: number) => () => scene().robot('blue', 60, 84, { drive: { forward } });
-  const stuck = async (forward: number, seconds: number) =>
-    (await start({ modeId: 'free-practice' }, onIt(forward))).run(seconds).status.robot;
-  expect(await stuck(1, 2.1)).toMatchObject({ isStuckOnBumper: true });
-  expect(await stuck(1, 1.9)).toMatchObject({ isStuckOnBumper: false });
-  expect(await stuck(0, 2.1)).toMatchObject({ isStuckOnBumper: false });
+test('the stars of a drill count for the fastest pace, so a change on the way earns nothing', async () => {
+  /** A ramp run at one speed: out over both lines, and home with the hand first. */
+  const drive = (time: number): Scene => {
+    const isOut = time < 3;
+    const y = isOut ? 110 - 20 * time : 50 + 20 * (time - 3);
+    const heading = isOut ? 90 : -90;
+    return scene().robot('blue', 20, y, { heading }).block(0).inClaw('blue', 20, y);
+  };
+  const starsAt = async (atTheEnd: Pace): Promise<number> => {
+    const { session, run } = await start({ modeId: 'ramp-run', pace: 'calm' }, drive);
+    run(3 + 4);
+    session.setPace(atTheEnd);
+    const { stars, value } = run(6).result!.drill!;
+    expect(value).toBeCloseTo(4.8, 1);
+    return stars;
+  };
+  expect(await starsAt('calm')).toBe(3);
+  expect(await starsAt('full')).toBeLessThan(3);
+});
+
+test('the player hears about the bumper, but only while a drive key is down on it', async () => {
+  // The program holds the robot back until it has turned. The player still needs the hint.
+  const onIt = () => scene().robot('blue', 60, 84, { drive: { forward: 0 } });
+  const stuck = async (held: Action[], seconds: number) => {
+    const { keys, run } = await start({ modeId: 'free-practice' }, onIt);
+    keys(held);
+    return run(seconds).status.robot;
+  };
+  expect(await stuck(['forward'], 2.1)).toMatchObject({ isStuckOnBumper: true });
+  expect(await stuck(['back'], 2.1)).toMatchObject({ isStuckOnBumper: true });
+  expect(await stuck(['forward'], 1.9)).toMatchObject({ isStuckOnBumper: false });
+  expect(await stuck([], 2.1)).toMatchObject({ isStuckOnBumper: false });
+  expect(await stuck(['forward', 'back'], 2.1)).toMatchObject({ isStuckOnBumper: false });
 });
 
 test('the player hears how to get off a cone', async () => {

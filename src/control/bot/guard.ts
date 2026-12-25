@@ -1,11 +1,12 @@
 /** Watches over a movement, and ends it when something makes it pointless. */
+import { needsRepair } from '../repair';
 import type { Keys, Player } from '../autopilot/player';
 import type { Caution } from './caution';
 import type { SkillLevel } from './skills';
 import type { Trouble, TroubleWatch } from './trouble';
 
 export class Guard {
-  private readonly isBroken = this.later(() => !!this.player.own.damage?.broken.length);
+  private readonly isBroken = this.later(() => needsRepair(this.player.own.damage?.broken ?? []));
 
   constructor(
     private readonly player: Player,

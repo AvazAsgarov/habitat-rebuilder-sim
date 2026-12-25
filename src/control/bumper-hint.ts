@@ -21,8 +21,11 @@ export class BumperWatch {
   private seconds = 0;
   private needsHelp = false;
 
-  /** True from the moment the hint should appear until the robot is off the bumper. */
-  update(robot: RobotState, dt: number): boolean {
+  /**
+   * True from the moment the hint should appear until the robot is off the bumper. The key counts,
+   * not the power: the program may hold the robot back.
+   */
+  update(robot: RobotState, wantsToDrive: boolean, dt: number): boolean {
     if (!isOnBumper(robot)) {
       this.from = null;
       this.needsHelp = false;
@@ -33,7 +36,7 @@ export class BumperWatch {
       this.from = across;
       this.seconds = 0;
     }
-    if (robot.drive.forward !== 0) this.seconds += dt;
+    if (wantsToDrive) this.seconds += dt;
     if (this.seconds >= PATIENCE) this.needsHelp = true;
     return this.needsHelp;
   }

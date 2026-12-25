@@ -54,15 +54,15 @@ They drive on the same wheels and motors, so you compare the idea and nothing el
 
 | Measured | Class Bot Plus | Tree Lifter | Roller Tube |
 | --- | --- | --- | --- |
-| Points, exact driver | **568** (560 to 570) | **1120** (1120 to 1120) | **805** (280 to 980) |
-| Trees, exact driver | 4 | 8 | 5.8 |
-| Points, learner | **420** (420 to 420) | **700** (700 to 700) | **630** (560 to 700) |
-| Trees, learner | 3 | 5 | 4.5 |
-| Seconds for one tree | 41 | 21 | 24 |
+| Points, exact driver | **585** (570 to 600) | **1076** (690 to 1120) | **994** (930 to 1120) |
+| Trees, exact driver | 4 | 7.8 | 7.1 |
+| Points, learner | **421** (420 to 430) | **562** (-180 to 700) | **671** (420 to 700) |
+| Trees, learner | 3 | 4.4 | 4.8 |
+| Seconds for one tree | 39 | 21 | 23 |
 | Trips for one tree | 3 | 1 | 1 |
-| Claw and arm keys for one tree | 19 | 16 | 10 |
-| How far the hand may miss a piece | 18 mm | 18 mm | 15 mm |
-| Matches with each driver | 4 | 4 | 4 |
+| Claw and arm keys for one tree | 18 | 16 | 10 |
+| How far the hand may miss a piece | 18 mm | 18 mm | 17 mm |
+| Matches with each driver | 16 | 16 | 16 |
 
 <!-- measured:end -->
 
@@ -81,7 +81,7 @@ Each drill trains one skill and shows it as one number:
 | Drill | What you do | The number |
 |---|---|---|
 | **Precision** | Build a tree beside a finished one, in the same container | The smallest gap to a wall or to the other tree, in millimetres |
-| **Ramp run** | Take a full load over the bumper to the line and back. Your best run drives along as a robot of glass | Seconds |
+| **Ramp run** | Take a full load over the bumper, turn round and come home. Your best run drives along as a robot of glass | Seconds |
 | **Nursery rush** | Bring two blocks and a cone home before the bot does | Seconds |
 
 A path of twelve steps leads from the first block to a win against the best bot. The yellow button on the home screen always starts the next step, and nothing is locked:

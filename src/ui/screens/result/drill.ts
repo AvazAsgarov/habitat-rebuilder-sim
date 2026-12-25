@@ -59,7 +59,7 @@ export function drillResult(
       savedNote(saved),
     ].filter((item) => item !== null),
     advice: adviceSection(
-      nextStar(drill!, robotId, {
+      nextStar(drill!, result, {
         stars,
         mostStars: bestRun?.mostStars ?? 0,
         toBeat: verdict?.toBeat ?? value ?? 0,

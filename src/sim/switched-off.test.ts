@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { ROBOTS } from '../robots';
 import type { RobotDefinition } from '../robots/types';
 import { headingOf, sub, wrapAngle } from '../shared/math';
-import { WHEEL } from '../spec/kit';
+import { DRIVE_ROTOR, WHEEL } from '../spec/kit';
 import { collect, loadAhead, Pilot } from './testing';
 import { PhysicsWorld } from './world';
 
@@ -13,10 +13,12 @@ const MOTORS = 2;
 
 /**
  * A shorted motor brakes in proportion to its speed, so a robot rolls on for speed times this time:
- * its mass times its free speed, divided by the push of its motors at a standstill.
+ * its mass times its free speed, divided by the push of its motors at a standstill. The rotors of the
+ * motors turn along, and behind the gears they count like more mass.
  */
 function rollOut({ parts, wheels, driveMotor }: RobotDefinition, speed: number): number {
-  const mass = [...parts, ...wheels].reduce((sum, part) => sum + part.mass, 0);
+  const rotors = (MOTORS * DRIVE_ROTOR) / WHEEL.radius ** 2;
+  const mass = [...parts, ...wheels].reduce((sum, part) => sum + part.mass, rotors);
   const { freeSpeed, stallTorque } = driveMotor;
   return (speed * mass * freeSpeed * WHEEL.radius ** 2) / (MOTORS * stallTorque);
 }
@@ -37,7 +39,7 @@ test.each(ROBOTS)('at 0:00 $name stops, stands still and keeps its load', async 
   pilot.goTo('pickup-block', 0.5);
   pilot.drive(0.5, 1, 1);
   const stopped = pilot.robot;
-  const longest = 1.2 * rollOut(robot, Math.hypot(...velocity));
+  const longest = 1.1 * rollOut(robot, Math.hypot(...velocity));
   expect(Math.hypot(...sub(stopped.position, end))).toBeLessThan(longest);
   pilot.drive(5, 1, 1);
   const { position, rotation, toolPoint } = pilot.robot;

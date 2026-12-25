@@ -9,22 +9,22 @@ Short drills that train one skill and show it as one number.
 **New**
 
 - Precision: build a tree beside a finished one in the same container. The result is the smallest room to a wall or to the other tree, in millimetres. A touch is worth 0.
-- Ramp run: take the full load over the bumper to a line in the planting area and back, as fast as you can. A lost piece, a penalty or a short cut does not count.
+- Ramp run: take the full load straight over the bumper to the line behind it, turn round and come home, as fast as you can. A lost piece, a penalty or a short cut does not count.
 - Nursery rush: bring two blocks and a cone home before the bot does. It plays on the level that you choose.
-- Your best run of every drill is kept for each robot and each robot speed. After an update it says from which version it is, until you drive a new one.
-- One to three stars for every drill and robot. They come from runs of the automatic driver: a learner reaches one, and three need practice.
+- Your best run of every drill is kept for each robot and each robot speed, also after an update. Only when an update changes how the robots drive, you start afresh: the old run then says its version, until you drive a new one.
+- One to three stars for every drill, robot and robot speed. They come from runs of the automatic driver: a learner reaches one, and three need practice. In the nursery rush every win earns the first one.
 - The display of a drill shows what to do now, your steps, the one number, the stars you can still get, and how far you are ahead of or behind your best run. Points and trees stay away. A penalty still shows.
 - `Backspace` starts a drill again, during the run and on its result. The key stays in view when the other keys are hidden.
 - A drill ends with its number, its stars, your best run, what to do better and the next target.
 - The field shows what a drill needs: white tape for the start, the turn and the goal, a checkered line for the finish. The words on the mat turn so that you can read them from every camera.
-- In Precision a small rule stands between your pieces and every wall, with a line for each millimetre. Green has room enough, red is close. The smallest room always has its number.
+- In Precision a small rule stands between your pieces and every wall, with a line for each millimetre. Green has room enough, red is close. The smallest room always has its number. The drill starts in the camera behind the robot, where you can see them.
 - In the ramp run your own best run drives along as a robot of glass. It never covers your robot or its hand, and it has no shadow.
 - A learning path of twelve steps, from the first block to a win against Champion. The home screen says what comes next, and `Enter` starts it. The page Path shows every step as a tree that grows. What you reached before counts, and nothing is locked.
 - A match that you start for a step says what to do, one move at a time and with its keys. It tells you at once when the step is done. A step that is done stays done, even if the block falls or you leave.
 - When a match or a drill finishes a step, the result shows its tree and says which step it was. The first button leads to the next one.
 - The page Results shows the best run of every drill with its number and its stars.
 - The home screen shows matches on the left and drills on the right. Compare is on the page of the robot, and the robot of the bot is in the settings.
-- Breakdowns, a setting that is off at first: a hard crash makes the nearest chain jump off or strips the servo of the hand. Without a chain the robot pulls to one side, without its servo the hand holds nothing. You see it on the robot, and `T` repairs it. The result counts the hard hits. The bot's robot breaks too, and a drill in which something breaks does not count. [What breaks, and when](design/physics-notes.md#what-a-hard-hit-breaks).
+- Breakdowns, a setting that is off at first: a hard crash makes the nearest chain jump off or strips the servo of the hand. With one chain off the robot drives on, and only at full speed it pulls to one side. Without both chains of a side it only turns, and without its servo the hand builds nothing. You see it on the robot. The display says what you can still do, and what a repair with `T` costs. The result counts the hard hits and says what to do before the next match. The bot's robot breaks too, and it decides by the same rule. A drill in which something breaks does not count. [What breaks, and when](design/physics-notes.md#what-a-hard-hit-breaks).
 
 **For contributors**
 
@@ -55,7 +55,11 @@ A second robot on the field, and a referee who watches both.
 **Changed**
 
 - The robot gets over the bumper in slow mode and with short taps. Before, it stood still in front of it. A robot that stands along the bumper can turn free.
-- At calm and normal speed the robot turns square by itself when it drives on the bumper.
+- At calm and normal speed the robot turns square by itself when it drives on the bumper. When the bumper blocks that turn, your key counts again after half a second.
+- Foam gives way: the frame and the wheels press into a piece and leave a dent in it. [How much](design/physics-notes.md#foam-gives-way).
+- A chain links the two wheels of a side, as on the real robot. A wheel with good grip now gets the power that the other one cannot use.
+- The frame is open between its bars. A piece can stand there, and it is no longer pressed under a closed plate.
+- A robot that rears up at a wall drives back until it stands again, at every speed. [Why it needs that](design/physics-notes.md#how-the-robot-follows-the-keys).
 - At calm and normal speed a short tap is a small step, and a turn stops when you let go of the key.
 - The camera walks from one view to the next. It no longer jumps, and the robot never leaves the picture.
 - The home screen shows the robot large. The arrows on the plate and the arrow keys change the robot.
@@ -70,7 +74,10 @@ A second robot on the field, and a referee who watches both.
 
 - Pieces no longer sink into the robot: chains, gears, motors and servos are solid now.
 - Loose foam in front of a robot brakes it much less.
-- The lift of Tree Lifter no longer jumps up when the claw closes a little beside a block. It now builds 8 trees in every measured match of the exact driver, 7 on average before.
+- Among fallen cones robots lose less time, and they almost never hang for good. They are still slowed about as often. [The numbers](design/physics-notes.md#what-a-fallen-cone-does-to-a-robot).
+- A robot on its back could shoot away at 100 m/s when its hand moved. The mat pushed the hand down into the floor.
+- A robot with a cone stuck between two parts could drive off by itself.
+- The lift of Tree Lifter no longer jumps up when the claw closes a little beside a block. It now builds 8 trees in nearly every measured match of the exact driver, 7 on average before.
 - A cone no longer jams in Roller Tube. A small plate above the tube stops it.
 - The automatic driver that measures the robots leaves a piece that its hand cannot reach at the wall, and takes another one after two misses. In one match it had tried the same cone 56 times.
 - A very short hit between two robots is a hit too.

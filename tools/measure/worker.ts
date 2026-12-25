@@ -11,8 +11,8 @@ async function answer(job: Job): Promise<Answer> {
     return { job, match: await playMatch(job) };
   }
   if (job.type === 'drill') {
-    const { drill: modeId, robotId, team, seed } = job;
-    const options = drillOptions({ modeId, robotId, team, seed });
+    const { drill: modeId, robotId, team, seed, pace } = job;
+    const options = drillOptions({ modeId, robotId, team, seed, pace });
     const { drill } = await playDrill(options, PILOTS[modeId]!(options, job.skill));
     return { job, value: drill!.value, because: drill!.because };
   }

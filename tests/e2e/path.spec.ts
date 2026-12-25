@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { MatchResult, SessionStatus } from '../../src/modes/types';
 import type { SavedResult } from '../../src/progress/types';
+import { EDITION } from '../../src/replay/edition';
 import { ROBOTS } from '../../src/robots';
 import { side, trees } from '../../src/ui/logic/testing';
 import { tabTo } from './keyboard';
@@ -102,8 +103,8 @@ test('the first match leads to a block in a container, and says so at once', asy
   await say({ status: { robot: { ...robot, carrying: 1 } } });
   await expect(line).toHaveText('Drive straight over the yellow bumper.');
   await say({ status: { robot: { ...robot, carrying: 1, toolPoint: [-1, 0.2, -1] } } });
-  await expect(line).toHaveText('Drive to a blue container and set it in:4Space');
-  await expect(match.getByRole('status')).toHaveText(/set it in: 4, Space$/);
+  await expect(line).toHaveText('Drive to a blue container and set it in:4Space3');
+  await expect(match.getByRole('status')).toHaveText(/set it in: 4, Space, 3$/);
 
   await say({ status: { robot, scores: { blue: block.score } } });
   await expect(match.locator('.banner')).toHaveText('Step 1 done');
@@ -277,7 +278,7 @@ test('a drill shows its number and its stars, and never points', async ({ page }
     ],
     'best-runs': [
       bestRun('ramp-run', 10.92, { stars: 2, mostStars: 2 }),
-      bestRun('ramp-run', 9.2, { robotId: ROBOTS[1]!.id, version: '0.0.1' }),
+      bestRun('ramp-run', 9.2, { robotId: ROBOTS[1]!.id, version: '0.0.1', edition: EDITION - 1 }),
     ],
   });
   await expect(page.locator('.front .best')).toHaveText('Best 10.92 s Easy, calm speed');

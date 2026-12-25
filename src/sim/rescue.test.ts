@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { fromHeading, multiply, tiltAngle, type Transform, type Vec2 } from '../shared/math';
 import { BUMPER, insideRect, type Team } from '../spec/field';
 import { apart } from './geometry';
-import { bankOf, rescueArea, type Bank } from './rescue';
+import { bankOf, RESCUE_SECONDS, rescueArea, type Bank } from './rescue';
 import { Pilot, ROBOT, run, standing, touches } from './testing';
 import { IDLE } from './types';
 import { PhysicsWorld } from './world';
@@ -89,10 +89,10 @@ test('never puts the robot on the far side of the bumper, wherever it gave up', 
       while ((start - pilot.robot.position[2]) * from < way) pilot.step(0.6);
       const crossed = bankOf(pilot.robot.footprint);
       world.rescue('blue');
-      // The robot still rolls a little while its brakes work.
-      pilot.wait(1);
+      // Its motors only brake while it turns, so on the slope it creeps down until the team lifts it.
+      pilot.wait(RESCUE_SECONDS - 0.05);
       const stopped = bankOf(pilot.robot.footprint) ?? crossed;
-      pilot.wait(4.6);
+      pilot.wait(0.65);
       expectStanding(world, 'blue', stopped ?? bank);
     }
     world.dispose();

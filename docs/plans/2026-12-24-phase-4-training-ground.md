@@ -14,7 +14,7 @@ Still missing, in this order:
 
 1. **A review by somebody who did not build the drills**, and a real beginner who tries them.
 
-After every change of the physics or of the way a robot drives, push a branch named `measure-drills/anything` and copy the finished numbers into `src/modes/measured-drills.json`. The stars follow by themselves. The present ones come from 8 exact and 16 learner runs for each robot, measured on 24 December with version 0.3 as it was at 23:00. Measure once more when version 0.3 is finished.
+After every change of the physics or of the way a robot drives, push a branch named `measure-drills/anything` and copy the finished numbers into `src/modes/measured-drills.json`. The stars follow by themselves. Each of them comes from 16 runs of the learner and one run of the exact driver from every different start: 2 starts in the ramp run, 4 in Precision and 16 in the nursery rush. The exact driver makes no mistakes of its own, so a second run from the same start would give the same number again.
 
 **How hard is the rival?** Measured in the nursery rush on 24 December, with the same robot on both sides. The first three columns are the seconds that the bot needs for its set when nobody else drives, in six matches.
 
@@ -34,6 +34,9 @@ The learner beat a Rookie in 47 of 48 runs, and a Regular in 2 of 18. Against a 
 | What does precision placement measure? | The room left to the wall and to the other tree, in millimetres, for every piece | A touch costs 20 points, and a millimetre can be trained |
 | How many trees in precision placement? | One, beside a tree that stands there already | More than three loose pieces on the own side cost points, and one tree is a loop of half a minute |
 | Does the room get tighter from round to round? | No. The same room every time, on changing ends of the container | The number itself gets harder to beat, and results stay comparable |
+| Which camera does Precision start in? | Behind the robot, in every run | From the driver's spot nobody can read a ruler. The camera for the matches stays as chosen |
+| Where does the ramp run turn? | Straight behind the bumper | Along the containers every line is a trap: a beginner stops up to 70 cm behind it, over the border |
+| When is the ramp run over? | At home, with the hand towards the nursery | Only then the next piece can be taken. Otherwise driving home backwards would win every time |
 | Does the ramp run come back empty? | No, with the whole load | Turning and braking with a load is the skill. Placing has its own drill |
 | Where does the ghost come from? | The student's own best run with the same robot, stored in the browser | Racing yourself is fair on any level |
 | Who is the rival in the nursery rush? | The bot of phase 3 with the chosen level | One brain for all modes |
@@ -43,9 +46,9 @@ The learner beat a Rookie in 47 of 48 runs, and a Regular in 2 of 18. Against a 
 | Do the pieces lie the same way every time? | No, randomly as in a match | Choosing the next piece is half of the skill |
 | Why does the nursery rush have no ghost? | The other robot is there already | Three robots in one nursery are too many to look at |
 | Which best runs are compared? | The same drill, robot and robot speed, whatever the level of help or the rival | These three change the time. The rival only decides how long a student has |
-| What happens to best runs of an older version? | They stay visible and say so, until the first run of this version that counts | Another physics is another race |
-| How are stars given? | From fixed targets per drill and robot, set with the autopilot: one star a learner reaches, three only with practice | Targets that nobody measured are guesses |
-| At which speed are the stars measured? | Calm | Easy starts with it, and three stars have to be possible there. Whoever drives at Normal or Full gets the stars of the ramp run sooner |
+| What happens to best runs of an older version? | They stay the ones to beat. Only when the physics or a course has changed, the first new run that counts takes their place | Another physics is another race, a new menu is not |
+| How are stars given? | From fixed targets per drill, robot and robot speed, set with the autopilot: one star a learner reaches, three only with practice | Targets that nobody measured are guesses |
+| At which speed are the stars measured? | At all three, and each has its own targets | With targets for Calm only, changing to Full turned one star into three without driving better |
 | How does a player know that a step is done? | It follows from the saved results and best runs. A block or a tree also counts at the moment it stands, in a match that was started for it: the match says so, and the browser keeps it. The result compares the path before and after | Whoever played before there was a path finds what was already reached. And what the game has called done may not be undone by a block that falls later |
 | Is anything locked? | No. The path recommends the next step, every mode stays open | Students come with different experience |
 
@@ -60,7 +63,7 @@ Twelve steps, four in a row on the map. Each row has its own theme: what every r
 | Place without a touch | Precision | 1 star | Before the first tree, because a touch costs 20 points |
 | Finish a tree | Solo match | The same with 1 tree | The first three steps in one |
 | Play without a penalty | Solo match | A whole match with a tree and no penalty | One of the worst penalties costs more than two trees |
-| Collect before a rival | Nursery rush, against Rookie | 1 star | The first meeting is short |
+| Collect before a rival | Nursery rush, against Rookie | 1 star, that is any win | The first meeting is short |
 | Beat Rookie | Full match | More points in a whole match | The same bot for three minutes |
 | Two stars in every drill | The drill where one is missing | 2 stars | The next bot makes few mistakes |
 | Three trees in one match | Solo match | 3 trees in the time of a match, counted the same way | Now the plan of the trips counts |
@@ -77,7 +80,7 @@ Twelve steps, four in a row on the map. Each row has its own theme: what every r
 
 Fixed before the work is split, in `src/modes/drill.ts`, `src/modes/types.ts`, `src/replay/track.ts` and `src/progress/types.ts`:
 
-- `ModeDefinition.drill?: DrillDefinition` with `measure` (label, unit, which way is better), `targets(robotId)` for the three stars, and `createJudge(options)`.
+- `ModeDefinition.drill?: DrillDefinition` with `measure` (label, unit, which way is better), `targets({ robotId, pace })` for the three stars, and `createJudge(options)`.
 - `DrillJudge`: `update(state, events)` after every step, `status` for the display and the picture, `outcome` as soon as the drill is over, `finish(state)` when the clock or the player ends it.
 - `DrillStatus.marks`: what the picture draws, as data: a goal on the floor, a line, or the room between a piece and the nearest wall in millimetres.
 - `SessionStatus.drill?`, `MatchResult.drill?` with the stars, `SavedResult.drill?: { value; stars }`.
@@ -114,3 +117,4 @@ Fixed before the work is split, in `src/modes/drill.ts`, `src/modes/types.ts`, `
 | Changing the robot | Best value, ghost and targets belong to that robot |
 | Dropping the last piece of a drill | The drill says so and offers a restart instead of waiting forever |
 | A new version changes the physics | Old best runs say which version they come from |
+| A new version changes only the menus | All best runs and ghosts stay |
