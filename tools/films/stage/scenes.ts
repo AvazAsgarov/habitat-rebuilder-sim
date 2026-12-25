@@ -277,15 +277,15 @@ export const SCENES: Readonly<Record<string, Take>> = {
   /** Both robots bring their first tree at nearly the same time. */
   duel: {
     game: DUEL,
-    from: { rule: 'S-TREE', plus: -2.2 },
-    seconds: 5.4,
+    from: { rule: 'S-TREE', plus: -2.5 },
+    seconds: 4.4,
     exposures: 12,
     display: true,
     css: ONLY_NEWS,
     camera: move(
       { eye: [0, 0.44, 0.72], at: [0, 0.27, -1.4], fov: 50 },
       { eye: [0, 0.42, 0.55], at: [0, 0.27, -1.4], fov: 50 },
-      ...([0, 5.4, linear] as const),
+      ...([0, 4.4, linear] as const),
     ),
   },
   /** The cameras of the player, changed with C. */
