@@ -60,18 +60,27 @@ export function createPause(actions: UiActions): PauseScreen {
 
   const resume = mainButton('Continue');
   resume.addEventListener('click', () => actions.resume());
-  const option = (act: () => void, label: string | Node, text?: Node): HTMLButtonElement => {
+  const option = (
+    act: () => void,
+    label: string | Node,
+    ...notes: (string | Node)[]
+  ): HTMLButtonElement => {
     const button = el(
       'button',
       { type: 'button', class: 'button button-row' },
       el('strong', {}, label),
-      text && el('span', {}, text),
+      ...notes.map((note) => el('span', {}, note)),
     );
     button.addEventListener('click', act);
     return button;
   };
   const replay = option(() => actions.openReplay(), 'Replay', keycaps([pageKey('replay')]));
-  const rewind = option(() => actions.rewind(), '5 seconds back', keycaps([pageKey('back')]));
+  const rewind = option(
+    () => actions.rewind(),
+    '5 seconds back',
+    'Practice',
+    keycaps([pageKey('back')]),
+  );
   const starting = document.createTextNode('');
   const finishing = document.createTextNode('');
   const ending = document.createTextNode('');

@@ -1,5 +1,6 @@
 /** The result of a match without an opponent: the total, what to try next, and the bill. */
 import type { MatchResult } from '../../../modes/types';
+import { lostToRewinds } from '../../../progress';
 import { formatCount, formatPoints } from '../../logic/format';
 import { withHelp } from '../../logic/names';
 import { stepsDone } from '../../logic/path-words';
@@ -22,6 +23,11 @@ export function soloResult(
   const isEmpty = [bill.earned, bill.end, bill.play].every((lines) => lines.length === 0);
   const { rewinds } = result;
   const isBest = rewinds === 0 && isNewBest(score.total, best);
+  const lost = lostToRewinds(now).map(({ title }) => title);
+  // A first result has nothing to stand next to, but going back always has its price.
+  const verdict =
+    rewinds > 0 ? practiceNote(best, lost) : best && compareWithBest(score.total, best);
+  const look = rewinds > 0 ? 'compare is-practice' : isBest ? 'compare is-best' : 'compare';
   // Whoever has just done what the path asks for gets no advice, but may wonder about the points.
   const cost = score.total < 0 && stepsDone(before, now) ? bill.costliest : null;
 
@@ -46,20 +52,12 @@ export function soloResult(
       ),
       cost && el('p', { class: 'cost' }, `${cost.rule.title}: ${formatPoints(cost.sum)}`),
       savedNote(saved),
-      // A first result has nothing to stand next to.
-      ...(best
-        ? [
-            el(
-              'p',
-              { class: isBest ? 'compare is-best' : 'compare' },
-              rewinds > 0 ? practiceNote(best) : compareWithBest(score.total, best),
-            ),
-            tapeMeasure(score.total, best.total, isBest ? 'Old best' : 'Best'),
-          ]
-        : []),
+      verdict === null ? null : el('p', { class: look }, verdict),
+      best && tapeMeasure(score.total, best.total, isBest ? 'Old best' : 'Best'),
       hitsNote(result),
     ].filter((item) => item !== null),
-    advice: nextStep(data, result, bill),
+    // The step is what comes next, and the sentence above names it.
+    advice: lost.length > 0 ? null : nextStep(data, result, bill),
     bill: isEmpty ? null : billTable([bill], matchSeconds(data, result)),
   };
 }

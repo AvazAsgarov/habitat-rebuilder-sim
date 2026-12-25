@@ -61,6 +61,8 @@ export interface MatchScreen {
 const WHAT_NOW_SECONDS = 12;
 const WHAT_NOW: GoalLine = { text: 'Play on, or end the match:', keys: [pageKey('pause')] };
 const NOTHING: GoalLine = { text: '', keys: [] };
+/** What going back costs, on the plate that counts it. */
+const PRACTICE = 'Practice: no best score';
 
 export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void): MatchScreen {
   let mode: ModeDefinition | null = null;
@@ -83,10 +85,17 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   const carried = createCounter('Carrying', MAX_CARRIED, carriedLook);
   const loose = createCounter('Loose on your side', MAX_LOOSE, looseLook);
   const counters = el('div', { class: 'plate counters' }, carried.element, loose.element);
-  const rewinds = el('p', { class: 'plate rewinds', hidden: true });
+  const rewindCount = el('strong', {});
+  const rewinds = el(
+    'p',
+    { class: 'plate rewinds', hidden: true },
+    rewindCount,
+    el('span', {}, PRACTICE),
+  );
   const setRewinds = onChange((count: number) => {
     rewinds.hidden = count === 0;
-    rewinds.textContent = formatCount(count, 'rewind');
+    rewindCount.textContent = formatCount(count, 'rewind');
+    if (count > 0) announce(`${rewindCount.textContent}. ${PRACTICE}`);
   });
 
   // Camera and pause

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { BestRun } from './best-runs';
-import { SKILLS, isReached, nextStep, pathOf, type Evidence } from './path';
+import { SKILLS, isReached, lostToRewinds, nextStep, pathOf, type Evidence } from './path';
 import { loadResults, saveResult } from './results';
 import type { SavedResult, Stars } from './types';
 
@@ -162,6 +162,19 @@ describe('a skill is reached', () => {
       ({ skill }) => skill.id === 'three-trees',
     );
     expect(three!.share).toBe(0);
+  });
+
+  test('and a match says which steps it lost by going back', () => {
+    const lost = (change: Partial<SavedResult>, evidence: Partial<Evidence> = {}) =>
+      lostToRewinds({ ...NOTHING, results: [match(change)], ...evidence }).map(({ id }) => id);
+    const three = { trees: 3, earned: 420, total: 420, penalties: -20 };
+    expect(lost({ ...three, rewinds: 2 })).toEqual(['three-trees']);
+    expect(lost({ ...three, penalties: 0, rewinds: 1 })).toEqual(['clean-match', 'three-trees']);
+    // Nothing went back, nothing was good enough, or it had been done before.
+    expect(lost(three)).toEqual([]);
+    expect(lost({ ...three, trees: 2, rewinds: 1 })).toEqual([]);
+    expect(lost({ ...three, rewinds: 1 }, { steps: ['three-trees'] })).toEqual([]);
+    expect(lostToRewinds(NOTHING)).toEqual([]);
   });
 
   test('never by the points of a drill', () => {
