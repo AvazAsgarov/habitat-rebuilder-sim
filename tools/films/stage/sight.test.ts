@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { BUMPER } from '../../../src/spec/field';
+import { BUMPER, FIELD_SIZE } from '../../../src/spec/field';
 import { BLOCK, CONE } from '../../../src/spec/pieces';
 import type { Vec3 } from '../../../src/shared/math';
 import type { Shot } from './camera';
@@ -35,6 +35,12 @@ describe('what hides the hand', () => {
   test('a camera inside the bumper sees nothing', () => {
     const near: Vec3 = [-0.5, 0.05, BUMPER.centerZ + 0.4];
     expect(hidden({ eye: [-0.5, 0.05, BUMPER.centerZ + 0.05], at: near }, [])).toBeGreaterThan(1);
+  });
+
+  test('a camera behind the rail is worse than one behind a cone', () => {
+    const outside: Vec3 = [-FIELD_SIZE / 2 - 0.1, 0.05, hand[2]];
+    const behindCone = hidden(shot(), [cone(-0.5, 1.1)]);
+    expect(hidden({ ...shot(), eye: outside }, [])).toBeGreaterThan(behindCone);
   });
 });
 

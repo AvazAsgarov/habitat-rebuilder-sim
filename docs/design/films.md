@@ -12,11 +12,13 @@ When something stops it, give the same command again: it goes on where it was. `
 
 Films are large, so they go into the repository only once for each version, after the last change to robots, light and screens:
 
-1. Run `npm run films`. Use the computer for nothing else meanwhile. Two browsers film side by side. `LANES=3` in front of the command makes it three, but on a notebook with 16 GB a third one filled the memory and made the work only an eighth faster.
-2. Watch every film from beginning to end. A robot that drives differently can leave the picture.
+1. Run `npm run films`. Use the computer for nothing else meanwhile. Two browsers film side by side. `LANES=3` in front of the command makes it three, but on a notebook with 16 GB a third one filled the memory and made the work only an eighth faster. For version 0.3 it took an hour and a quarter, although other programs used the computer too: 39 minutes for the 22 takes, the rest for the cuts and loops.
+2. Watch every film from beginning to end, not only a few pictures. A robot that drives differently can leave the picture.
 3. Do what the tutorial says, in the simulator, at the same time. Is every line there when you need it?
 4. Commit `docs/media`. Together these files stay under 30 MB.
 5. Publish the release with the whole films from `dist-films/site`. [The command](../../.github/CONTRIBUTING.md#from-an-issue-to-a-release) is in the list for a release.
+
+The films of version 0.3 were made from commit 37472a3. The physics changed a little after that, so today the same matches can end differently: other points, another second for the last tree. The films are not wrong because of it: they show the game, not a promise how a match ends. The next `npm run films` looks for matches that tell the same story by itself.
 
 ## How a film gets onto the site
 
@@ -31,7 +33,7 @@ The whole films are too large for the repository, so they hang on a release. Whe
 Every film shows real matches: the same physics, the same referee and the same drawings as in the simulator. The robots are driven by the automatic driver, by bots, or by keys that somebody wrote down. Only the camera belongs to the film. Slow motion and time lapse are used, and the clock on the scoreboard always tells the true time of the match.
 
 - **The trailer** shows one match, from the countdown to the result. A bot sits in the seat of the player too, and takes a rest after each tree, as people do. Only the collision comes from another match, because no bot drives like that: somebody wrote down its keys.
-- **The tutorial** first shows the finished tree, because nobody can build what they do not know. Then it shows the whole way there, from the menu to the 140 points, without a cut and without slow motion, at the calm speed that a beginner gets. The automatic driver waits a moment before each key, so that people can follow. The words on the keys and the yellow circle belong to the film: the circle goes around the aim ring while a line talks about it.
+- **The tutorial** first shows the finished tree, because nobody can build what they do not know. Then it shows the whole way there, from the menu to the 140 points, without a cut and without slow motion, at the calm speed that a beginner gets. The automatic driver waits a moment before each key, so that people can follow. The words on the keys and the yellow circle belong to the film: the circle goes around the aim ring while a line talks about it. In the README the film is half as large, so everything has to be readable at 960x540 too.
 
 ## How a picture is made
 
@@ -48,7 +50,9 @@ Each picture is the sum of 6 to 32 exposures at slightly different moments and p
 | `node tools/films/cut.mjs` | Cuts takes together and lays titles on them. Each film is a list of shots or a page in [edit](../../tools/films/edit) | `dist-films` |
 | `node tools/films/share.mjs` | Makes small loops for the README, and whole films for the site | `docs/media`, `dist-films/site` |
 
-`npm run films` does them in this order. The last three also take names, for example `node tools/films/shoot.mjs bumper`. For a quick look, `SIZE=960x540 EVERY=12 EXPOSURES=4` films only every twelfth picture, small and rough. The keys and the menu need the full 1920 pixels, so below that they are cut off at the sides. `LOOK=1.5,8,20 node tools/films/cut.mjs trailer` then shows the words at these seconds, without cutting the whole film. Every cut checks its page first, because a mistake in a script would leave a film without words.
+`npm run films` does them in this order. The last three also take names, for example `node tools/films/shoot.mjs bumper`. For a quick look, `SIZE=960x540 EVERY=12 EXPOSURES=4` films only every twelfth picture, small and rough. Every size shows the same page, laid out for 1920x1080, so what you see small is what the film becomes. `LOOK=1.5,8,20 node tools/films/cut.mjs trailer` then shows the words at these seconds, without cutting the whole film. Every cut checks its page first, because a mistake in a script would leave a film without words.
+
+No word and no key may lie outside the picture. [A check](../../tools/films/inside.ts) looks ten times a second, in every take that shows the display or the keys, and in every cut before it is made. When something is cut off for a third of a second, the whole command stops and says where: `first-tree at 0.3 s, "W" on the left`. The keys, the trailer and the tutorial also keep 4% of the width free on both sides.
 
 ## A new take
 
@@ -71,4 +75,4 @@ The words of the tutorial need no times. The stage writes down when each key is 
 
 ## Why loops in the README
 
-GitHub removes `autoplay` from a video, so a film there waits as a gray box for a click. An animated WebP starts by itself, with all 60 pictures a second. It gets large, so a loop is short: under 8 MB, or people with a slow line wait too long. A film as a file of a release does not help either: the browser saves it instead of playing it. So the README shows loops, and the trailer and the tutorial lead to the whole film on our site. People who asked their computer for less motion see a still picture.
+GitHub removes `autoplay` from a video, so a film there waits as a gray box for a click. An animated WebP starts by itself, with all 60 pictures a second. It gets large, so a loop is short: under 8 MB, or people with a slow line wait too long. A camera that moves costs the most, because every picture is then new: the 360 pictures of the gears took 5.8 MB, the 432 pictures of the three robots with a still camera only 2.7 MB. When a loop does not fit into its limit in [films.ts](../../tools/films/films.ts), the work stops and says so. Make it shorter then, or give it room that another loop does not need. A film as a file of a release does not help either: the browser saves it instead of playing it. So the README shows loops, and the trailer and the tutorial lead to the whole film on our site. People who asked their computer for less motion see a still picture.

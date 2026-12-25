@@ -1,4 +1,4 @@
-import { readdirSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { CUTS, LOOPS, secondsOf, takesOf } from './films';
 import { SCENES } from './stage/scenes';
@@ -14,7 +14,10 @@ describe('the films', () => {
 
   test('stay under 30 MB together with the other pictures of the README', () => {
     const media = 'docs/media';
-    const others = readdirSync(media).filter((file) => !(file.replace(/\.\w+$/, '') in LOOPS));
+    const readme = readFileSync('README.md', 'utf8');
+    const others = readdirSync(media).filter(
+      (file) => readme.includes(`${media}/${file}`) && !(file.replace(/\.\w+$/, '') in LOOPS),
+    );
     const pictures = others.reduce((all, file) => all + statSync(`${media}/${file}`).size, 0);
     const loops = Object.values(LOOPS).map(({ most }) => most);
     expect(Math.max(...loops)).toBeLessThanOrEqual(8);

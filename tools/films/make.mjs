@@ -12,6 +12,7 @@ import { sourceOf } from './source.ts';
 const options = { configFile: false, logLevel: 'error' };
 const { module } = await runnerImport('./tools/films/films.ts', options);
 const { LOOPS, CUTS, takesOf } = module;
+const { CUT_OFF } = (await runnerImport('./tools/films/inside.ts', options)).module;
 
 const OUT = resolve(process.env.FILMS ?? 'dist-films');
 const TAKES = join(OUT, 'takes');
@@ -37,20 +38,36 @@ function run(...args) {
   if (status !== 0) throw new Error(`Stopped at: ${args.join(' ')}`);
 }
 
+const running = new Set();
+/** Nobody waits an hour for a film with words that the picture cuts off: everything stops at once. */
+function halt(fault) {
+  for (const child of running) child.kill();
+  console.error(fault);
+  process.exit(1);
+}
+
 /** A step beside others. What it says goes into a file of its own, and only what matters is shown. */
 function aside(name, [script, ...args], env = {}) {
   const log = createWriteStream(join(OUT, `${name}.log`), { flags: 'a' });
   const child = spawn(process.execPath, [`tools/films/${script}.mjs`, ...args], {
     env: { ...process.env, ...env },
   });
+  running.add(child);
   for (const stream of [child.stdout, child.stderr]) {
     stream.on('data', (text) => {
       log.write(text);
-      for (const line of String(text).split('\n'))
+      for (const line of String(text).split('\n')) {
         if (/ pictures in | MB|PAGE|Error/.test(line)) say(`${name}: ${line.trim()}`);
+        if (line.includes(`Error: ${CUT_OFF}`)) halt(line.slice(line.indexOf(CUT_OFF)));
+      }
     });
   }
-  return new Promise((done) => child.on('close', done));
+  return new Promise((done) =>
+    child.on('close', (status) => {
+      running.delete(child);
+      done(status);
+    }),
+  );
 }
 const shoot = (takes, lane) =>
   aside(`lane-${lane}`, ['shoot', ...takes], {
