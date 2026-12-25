@@ -9,6 +9,7 @@ import { SpeedKeeper, type Push } from './speed-keeper';
 import { squareUp, Squaring, type SquareUp } from './square-up';
 import { steeringHelp } from './steering-help';
 import { Swing } from './swing';
+import { ThrownBack } from './thrown-back';
 import type { Action, AssistLevel, Driver, Pace, PlayerInput } from './types';
 
 /** About 0.3 m/s: a short tap then moves the claw by about a centimetre. */
@@ -61,6 +62,7 @@ export class ArmDriver implements Driver {
   private readonly swing = new Swing();
   private readonly squaring = new Squaring();
   private readonly antiTip = new AntiTip();
+  private readonly thrownBack = new ThrownBack();
   private forward!: Ramp;
   private turn!: Ramp;
   private readonly armSpeed = new Ramp();
@@ -111,7 +113,10 @@ export class ArmDriver implements Driver {
     if (pressed.has('grip')) this.grip = !this.grip;
     // In the hands of the team the wheels turn in the air. Afterwards the robot starts from nothing.
     const isLifted = robot.rescueIn !== null;
-    if (isLifted) this.antiTip.forget();
+    if (isLifted) {
+      this.antiTip.forget();
+      this.thrownBack.forget();
+    }
     // Safety comes before the keys.
     const order = isLifted ? 0 : this.antiTip.power(robot);
     if (order !== null) this.stop();
@@ -119,7 +124,7 @@ export class ArmDriver implements Driver {
     const drives = way !== 0;
     if (!drives) this.squaring.forget();
     const square = drives && this.pacing.squaresUp ? this.squaring.update(robot, dt) : null;
-    const most = this.antiTip.most(way, robot);
+    const most = Math.min(this.antiTip.most(way, robot), this.thrownBack.most(way, robot));
     const forward = order ?? this.drive(held, robot, square, most, dt);
     return {
       forward,
