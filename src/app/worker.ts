@@ -79,8 +79,9 @@ function rewind(): void {
 
 function review(): void {
   if (!session) return send({ type: 'idle' });
+  const { moments } = session;
   const { start, end } = session.recording;
-  send({ type: 'review', clips: clipsOf(session.moments, { start, end }), start, end });
+  send({ type: 'review', clips: clipsOf(moments, { start, end }), moments, start, end });
 }
 
 function look(time: number): void {

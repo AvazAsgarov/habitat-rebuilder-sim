@@ -62,7 +62,7 @@ test('every scene stops with the things touching', async () => {
       expect(touches[0]!.at[0], label).toBeGreaterThan(0);
       expect(touches[0]!.at[0], label).toBeLessThan(0.02);
     } else {
-      // Several of them in one scene stop at the first, and the others may still be on their way.
+      // Several of them in one scene stop at the last one, so that nothing is still on its way.
       expect(touches.length, label).toBeGreaterThan(0);
       for (const { gap } of touches) expect(gap, label).toBeLessThan(TOUCH);
     }

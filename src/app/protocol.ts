@@ -1,7 +1,7 @@
 /** Messages between the page and the physics worker. */
 import type { Action, Pace } from '../control/types';
 import type { Clip } from '../modes/clips';
-import type { SessionOptions, SessionStatus, SessionUpdate } from '../modes/types';
+import type { Moment, SessionOptions, SessionStatus, SessionUpdate } from '../modes/types';
 import type { SceneFrame, WorldSetup } from '../sim/types';
 
 export type ToWorker =
@@ -48,6 +48,8 @@ export type FromWorker =
   | {
       readonly type: 'review';
       readonly clips: readonly Clip[];
+      /** Everything that changed the scores, so that the page knows them at any time. */
+      readonly moments: readonly Moment[];
       /**
        * First and last moment of the recording, in seconds since the start of play. It ends later
        * than the match clock, because the pieces come to rest after the end.

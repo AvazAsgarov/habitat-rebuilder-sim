@@ -274,7 +274,7 @@ describe('the view', () => {
   describe('in a replay', () => {
     const decision: Clip = {
       ...{ kind: 'penalty', team: 'blue', rule: 'P-LOOSE', points: -50, count: 1, pieces: [0] },
-      ...{ time: 10, told: 10, from: 7, to: 12, at: [0, 0, 0.8] },
+      ...{ time: 10, first: 10, from: 7, to: 12, at: [0, 0, 0.8] },
     };
     const live = { elapsed: 0 } as SessionStatus;
     const poseOf = (): number[] => [
