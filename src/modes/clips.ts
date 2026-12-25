@@ -22,10 +22,14 @@ export interface Clip {
   readonly points: number;
   /** How many penalties of this rule came together, such as two pieces that fell off a tree. */
   readonly count: number;
-  /** The step in which it was decided, in seconds on the clock of the recording. */
+  /**
+   * Where the scene stops, in seconds on the clock of the recording: the step in which it was
+   * decided. Of several that came together it is the last one, and a loose piece has to land first:
+   * only then the picture shows all that the scene speaks about.
+   */
   readonly time: number;
-  /** When the display counted it. It waits until a change lasts, so that a trembling tree is no news. */
-  readonly told: number;
+  /** The step in which the first of them was decided. */
+  readonly first: number;
   /** The scene around it. It never leaves the recording. */
   readonly from: number;
   readonly to: number;
@@ -42,6 +46,12 @@ export interface Span {
   readonly end: number;
 }
 
+/** What can be watched again: the scenes, and everything that changed the scores. */
+export interface Review extends Span {
+  readonly clips: readonly Clip[];
+  readonly moments: readonly Moment[];
+}
+
 /** Enough to see it coming, and to see what became of it. */
 const BEFORE_SECONDS = 3;
 const AFTER_SECONDS = 2;
@@ -51,13 +61,19 @@ const MOST_IMPORTANT = 3;
 const TOGETHER_SECONDS = 1;
 /** Not every step of the physics is recorded. */
 const SMALL = 0.02;
+/** Forgives rounding when times are compared. */
+const ROUNDING = 1e-6;
 
 /**
  * Every penalty, every finished tree, every tree that fell and every new leader is in exactly one
  * clip. Of more than three, those three that moved the score most come first. The others follow in
- * the order of the match.
+ * the order of the match. `landed` says when the pieces of a scene have fallen.
  */
-export function clipsOf(moments: readonly Moment[], span: Span): Clip[] {
+export function clipsOf(
+  moments: readonly Moment[],
+  span: Span,
+  landed: (pieces: readonly number[], time: number) => number = (_, time) => time,
+): Clip[] {
   const news = withoutPutRight(moments);
   const leaders = new Map(
     news
@@ -74,8 +90,24 @@ export function clipsOf(moments: readonly Moment[], span: Span): Clip[] {
     if (known < 0) clips.push(clip);
     else clips[known] = join(clips[known]!, clip);
   }
-  return ranked(clips.flatMap((clip) => cutTo(span, clip)));
+  const stopped = clips
+    .flatMap((clip) => cutTo(span, clip))
+    .map((clip) => {
+      if (clip.kind !== 'penalty' || clip.rule !== 'P-LOOSE') return clip;
+      const time = landed(clip.pieces, clip.time);
+      return { ...clip, time, to: Math.min(time + AFTER_SECONDS, span.end) };
+    });
+  return ranked(stopped);
 }
+
+/**
+ * The points of a team at a moment of the recording. The display of a match waits until a change has
+ * lasted, but beside the picture of a decision its points have to be there.
+ */
+export const totalAt = (moments: readonly Moment[], team: Team, time: number): number =>
+  moments
+    .filter((moment) => moment.team === team && moment.since <= time + ROUNDING)
+    .reduce((sum, { points }) => sum + points, 0);
 
 /** What went wrong last: a penalty of this team, or a tree that it lost. */
 export const lastMistake = (clips: readonly Clip[], team: Team): Clip | null =>
@@ -110,7 +142,8 @@ function withoutPutRight(moments: readonly Moment[]): Moment[] {
   return news;
 }
 
-const isSameMistake = (one: Moment, other: Moment): boolean =>
+/** The same thing got better or worse. Another piece, or another two that touch, is another matter. */
+export const isSameMistake = (one: Moment, other: Moment): boolean =>
   one.team === other.team &&
   one.rule === other.rule &&
   one.pieces.length === other.pieces.length &&
@@ -134,7 +167,7 @@ function clipFor(kind: ClipKind, moment: Moment, leader: Team | undefined): Clip
       : { team, rule, points }),
     count: 1,
     time,
-    told: moment.time,
+    first: time,
     from: time - BEFORE_SECONDS,
     to: time + AFTER_SECONDS,
     at,
@@ -150,14 +183,17 @@ const isOneScene = (one: Clip, other: Clip, { kind }: Moment): boolean =>
   other.kind === 'penalty' &&
   one.team === other.team &&
   one.rule === other.rule &&
-  Math.abs(one.time - other.time) < TOGETHER_SECONDS;
+  Math.max(one.time, other.time) - Math.min(one.first, other.first) < TOGETHER_SECONDS;
 
 const join = (one: Clip, other: Clip): Clip => ({
   ...one,
   ...(other.leader && { leader: other.leader }),
   points: one.points + other.points,
   count: one.count + 1,
-  told: Math.max(one.told, other.told),
+  time: Math.max(one.time, other.time),
+  first: Math.min(one.first, other.first),
+  from: Math.min(one.from, other.from),
+  to: Math.max(one.to, other.to),
   pieces: [...one.pieces, ...other.pieces],
 });
 
@@ -165,7 +201,10 @@ const join = (one: Clip, other: Clip): Clip => ({
 function cutTo({ start, end }: Span, clip: Clip): Clip[] {
   if (clip.time < start - SMALL || clip.time > end + SMALL) return [];
   const within = (time: number): number => clamp(time, start, end);
-  return [{ ...clip, time: within(clip.time), from: within(clip.from), to: within(clip.to) }];
+  const { time, first, from, to } = clip;
+  return [
+    { ...clip, time: within(time), first: within(first), from: within(from), to: within(to) },
+  ];
 }
 
 function ranked(clips: readonly Clip[]): Clip[] {

@@ -14,7 +14,7 @@ const clip = (time: number, change: Partial<Clip> = {}): Clip => ({
   points: -50,
   count: 1,
   time,
-  told: time,
+  first: time,
   from: time - 3,
   to: time + 2,
   at: null,
@@ -46,7 +46,12 @@ beforeEach(() => {
 });
 
 const open = (clips: readonly Clip[], modeId = 'solo-match'): void =>
-  room.open({ type: 'review', clips, start: 0, end: 100 }, 'blue', getMode(modeId), 'top');
+  room.open(
+    { type: 'review', clips, moments: [], start: 0, end: 100 },
+    'blue',
+    getMode(modeId),
+    'top',
+  );
 const draw = (seconds = 0): ReplayState => {
   for (let ms = 0; ms <= seconds * 1000; ms += 20) room.draw((nowMs += 20));
   return ui.drawReplay.mock.lastCall![0];

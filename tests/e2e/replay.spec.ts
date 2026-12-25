@@ -40,10 +40,14 @@ test('one key shows the last mistake again and stops where it counted', async ({
   await expect(room.getByRole('status')).toContainText(/50.*Robot rescued/s);
   await expect(room.getByText('Play', { exact: true })).toBeVisible({ timeout: 10_000 });
   const stopped = Number(await time(page).inputValue());
+  // The score on top is the one of the picture.
+  const board = room.locator('.replay-board');
+  await expect(board).toContainText('Score\u221250');
 
   // Single pictures, by key and by button.
   await page.keyboard.press('ArrowLeft');
   await expect.poll(async () => Number(await time(page).inputValue())).toBeLessThan(stopped);
+  await expect(board).toContainText('Score0');
   await room.getByRole('button', { name: 'One picture on' }).click();
   await expect.poll(async () => Number(await time(page).inputValue())).toBeCloseTo(stopped, 2);
 

@@ -2,7 +2,8 @@ import { describe, expect, test } from 'vitest';
 import { createRandom } from '../shared/random';
 import type { Vec3 } from '../shared/math';
 import type { RuleId } from '../spec/rules';
-import { clipsOf, lastMistake, type Clip } from './clips';
+import { TEAMS, type Team } from '../spec/field';
+import { clipsOf, lastMistake, totalAt, type Clip } from './clips';
 import type { Moment } from './types';
 
 const WHOLE = { start: 0, end: 183 };
@@ -91,9 +92,23 @@ describe('what becomes a clip', () => {
       { ...loose(10.3, [0, 0, 1]), pieces: [7] },
     ];
     const [clip, ...more] = clipsOf([one, other], WHOLE);
-    expect(clip).toMatchObject({ rule: 'P-LOOSE', points: -100, count: 2, time: 10 });
+    expect(clip).toMatchObject({ rule: 'P-LOOSE', points: -100, count: 2 });
     expect(clip!.pieces).toEqual([4, 7]);
     expect(more).toEqual([]);
+  });
+
+  test('a scene of several stops at the last one and begins before the first one', () => {
+    // They are told in another order than they were decided.
+    const [clip] = clipsOf([loose(10.3), loose(10), loose(10.9)], WHOLE);
+    expect(clip).toMatchObject({ count: 3, first: 10, time: 10.9, from: 7, to: 12.9 });
+  });
+
+  test('a long row of falling pieces is no endless scene', () => {
+    const row = [10, 10.6, 11.2, 11.8].map((since) => loose(since));
+    expect(clipsOf(row, WHOLE).map(({ first, time }) => [first, time])).toEqual([
+      [10, 10.6],
+      [11.2, 11.8],
+    ]);
   });
 
   test('two hits are two scenes, however fast they follow', () => {
@@ -184,11 +199,6 @@ describe('order and length', () => {
     expect(last).toMatchObject({ time: 182.98, to: 182.98 });
   });
 
-  test('it knows when the display counted it, the last piece of several included', () => {
-    expect(clipsOf([tree(10)], WHOLE)[0]).toMatchObject({ time: 10, told: 10.25 });
-    expect(clipsOf([loose(20), loose(20.6)], WHOLE)[0]).toMatchObject({ time: 20, told: 21.1 });
-  });
-
   test('what the recording has forgotten cannot be watched', () => {
     const recorded = { start: 60, end: 400 };
     expect(clipsOf([moment(59), moment(61)], recorded)).toEqual([
@@ -209,6 +219,48 @@ describe('the last mistake', () => {
   test('there may be none', () => {
     expect(lastMistake(clipsOf([tree(50)], WHOLE), 'blue')).toBeNull();
   });
+});
+
+test('beside every scene stands the sum of all that was decided until then, for both teams', () => {
+  const kinds: readonly (readonly [RuleId, number])[] = [
+    ['S-TREE', 140],
+    ['S-BLOCK1', 10],
+    ['S-BLOCK2', 30],
+    ['P-LOOSE', -50],
+    ['P-TREE', -20],
+    ['P-WALL', -20],
+  ];
+  for (let seed = 1; seed <= 200; seed++) {
+    const random = createRandom(seed);
+    const pick = <T>(list: readonly T[]): T => list[Math.floor(random() * list.length)]!;
+    // The true totals from one change to the next. Many follow each other within a second, and the
+    // last ones come after the clock of the match has stopped.
+    const truth: { since: number; totals: Record<Team, number> }[] = [];
+    const totals = { blue: 0, red: 0 };
+    const all: Moment[] = [];
+    for (let since = 1; since < 183; since += random() < 0.7 ? random() * 0.6 : random() * 20) {
+      const [rule, worth] = pick(kinds);
+      const team = pick(TEAMS);
+      const isPlay = since < 180 && random() < 0.2;
+      const points = isPlay ? -100 : random() < 0.7 ? worth : -worth;
+      const pieces = [Math.floor(random() * 4)];
+      const time = Math.min(180, since + (points > 0 ? 0.25 : 0.5));
+      totals[team] += points;
+      truth.push({ since, totals: { ...totals } });
+      all.push(
+        isPlay
+          ? moment(since, { team })
+          : moment(since, { kind: points > 0 ? 'gain' : 'loss', team, rule, points, pieces, time }),
+      );
+    }
+    all.sort((one, other) => one.time - other.time);
+    const clips = clipsOf(all, WHOLE);
+    expect(clips.length).toBeGreaterThan(0);
+    for (const time of [...clips.map((clip) => clip.time), WHOLE.end]) {
+      const right = truth.filter(({ since }) => since <= time).at(-1)!.totals;
+      for (const team of TEAMS) expect(totalAt(all, team, time)).toBe(right[team]);
+    }
+  }
 });
 
 test('every event of a match is in exactly one clip, and the points stay the same', () => {

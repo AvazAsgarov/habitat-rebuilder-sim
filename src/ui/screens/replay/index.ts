@@ -1,8 +1,6 @@
 /** The replay: the picture of any moment so far, and the rule that counted there. */
-import type { Clip } from '../../../modes/clips';
-import type { SessionStatus } from '../../../modes/types';
-import { otherTeam, type Team } from '../../../spec/field';
-import { totalAt } from '../../logic/clip-words';
+import { totalAt } from '../../../modes/clips';
+import { otherTeam } from '../../../spec/field';
 import { formatPoints } from '../../logic/format';
 import { SPEED_LABELS } from '../../logic/key-names';
 import { clockAt } from '../../logic/time-line';
@@ -59,10 +57,9 @@ export function createReplay(actions: UiActions): ReplayScreen {
     deckPlate,
   );
 
-  /** What the scoreboard showed at that moment. */
-  function showScores(status: SessionStatus, team: Team, clip: Clip | null): void {
-    own.set(formatPoints(totalAt(status, team, clip)));
-    bot.set(formatPoints(totalAt(status, otherTeam(team), clip)));
+  function showScores({ moments, team }: ReplayData, time: number): void {
+    own.set(formatPoints(totalAt(moments, team, time)));
+    bot.set(formatPoints(totalAt(moments, otherTeam(team), time)));
   }
 
   // What happened belongs in the middle of what the plates leave free.
@@ -95,7 +92,7 @@ export function createReplay(actions: UiActions): ReplayScreen {
     },
     draw(state) {
       if (!data) return;
-      const { time, clip, speed, camera, status } = state;
+      const { time, clip, speed, camera } = state;
       timeLine.draw(time, clip);
       scenes.draw(clip);
       ruling.draw(clip);
@@ -103,7 +100,7 @@ export function createReplay(actions: UiActions): ReplayScreen {
       deck.draw(state);
       setSpeedNote(speed === 1 ? '' : SPEED_LABELS[speed]);
       setClock(clockAt(time, data.seconds));
-      if (status) showScores(status, data.team, clip);
+      showScores(data, time);
     },
     focus: deck.focus,
   };
