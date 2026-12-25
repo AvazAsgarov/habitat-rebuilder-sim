@@ -140,3 +140,17 @@ body {
   left: 676px;
   bottom: 178px;
 }
+
+/* Goes around a thing that a line of the tutorial talks about. */
+.circle {
+  position: absolute;
+  left: -74px;
+  top: -74px;
+  z-index: 9;
+  width: 148px;
+  height: 148px;
+  border: 9px solid #ffc400;
+  border-radius: 50%;
+  opacity: 0;
+  filter: drop-shadow(0 3px 8px rgb(10 14 17 / 0.45));
+}

@@ -33,6 +33,8 @@ jobs:
       # The whole films are too large for the repository. Without them the page is published all the same.
       - run: node tools/films/bring.ts "$GITHUB_REPOSITORY" dist/films
         if: github.ref == 'refs/heads/main'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'
         with:
