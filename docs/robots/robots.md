@@ -23,15 +23,15 @@ The kit has 4 motors and 3 servos, and a robot has to start inside a cube of 50.
 
 | Measured | Class Bot Plus | Tree Lifter | Roller Tube |
 | --- | --- | --- | --- |
-| Points, exact driver | **568** (560 to 570) | **1120** (1120 to 1120) | **805** (280 to 980) |
-| Trees, exact driver | 4 | 8 | 5.8 |
-| Points, learner | **420** (420 to 420) | **700** (700 to 700) | **630** (560 to 700) |
-| Trees, learner | 3 | 5 | 4.5 |
-| Seconds for one tree | 41 | 21 | 24 |
+| Points, exact driver | **585** (570 to 600) | **1076** (690 to 1120) | **994** (930 to 1120) |
+| Trees, exact driver | 4 | 7.8 | 7.1 |
+| Points, learner | **421** (420 to 430) | **562** (-180 to 700) | **671** (420 to 700) |
+| Trees, learner | 3 | 4.4 | 4.8 |
+| Seconds for one tree | 39 | 21 | 23 |
 | Trips for one tree | 3 | 1 | 1 |
-| Claw and arm keys for one tree | 19 | 16 | 10 |
-| How far the hand may miss a piece | 18 mm | 18 mm | 15 mm |
-| Matches with each driver | 4 | 4 | 4 |
+| Claw and arm keys for one tree | 18 | 16 | 10 |
+| How far the hand may miss a piece | 18 mm | 18 mm | 17 mm |
+| Matches with each driver | 16 | 16 | 16 |
 
 <!-- measured:end -->
 
@@ -51,12 +51,12 @@ In a match against the bot it builds by the same recipes, with the same keys. He
 
 | Bot | Class Bot Plus | Tree Lifter | Roller Tube |
 | --- | --- | --- | --- |
-| Points, Rookie | **122** (-10 to 150) | **255** (130 to 280) | **282** (280 to 290) |
-| Trees, Rookie | 0.8 | 1.8 | 2 |
-| Points, Regular | **423** (420 to 430) | **710** (700 to 740) | **678** (560 to 710) |
-| Trees, Regular | 3 | 5 | 4.8 |
-| Points, Champion | **570** (570 to 570) | **1120** (1120 to 1120) | **935** (840 to 980) |
-| Trees, Champion | 4 | 8 | 6.7 |
+| Points, Rookie | **125** (0 to 150) | **280** (280 to 280) | **252** (110 to 280) |
+| Trees, Rookie | 0.8 | 2 | 1.8 |
+| Points, Regular | **410** (320 to 430) | **693** (600 to 740) | **695** (650 to 710) |
+| Trees, Regular | 2.8 | 4.8 | 5 |
+| Points, Champion | **583** (560 to 600) | **1055** (880 to 1120) | **908** (740 to 990) |
+| Trees, Champion | 4 | 7.5 | 6.3 |
 
 <!-- measured-bot:end -->
 
@@ -78,11 +78,11 @@ A prediction is worth more when it is written down before the test. These are ou
 
 ### What came out
 
-- **Class Bot Plus: as expected.** It needs the most trips and the most time for a tree, and it gets the fewest points. But it is steady: the learner got the same points in every match.
+- **Class Bot Plus: as expected.** It needs the most trips and the most time for a tree, and it gets the fewest points. But it is steady: with both drivers its matches differ the least.
 - **Tree Lifter: as expected.** It needs a single trip for a tree, and the exact driver gets the most points with it. Exact driving matters: no other robot loses so many points in the hands of the learner. Still, its hand may miss a piece by no less than the hand of Class Bot Plus.
 - **Roller Tube: half right.** We expected the fastest tree, but Tree Lifter is faster. Roller Tube needs the fewest keys. Its weak side is the aim: of the three hands, the loaded tube forgives the smallest miss.
 
-A few matches are not many. Trust the order of the robots more than the exact points. A test compares these sentences with the table, so they stay true after the next measurement.
+One lost tree changes a match a lot. Trust the order of the robots more than the exact points. A test compares these sentences with the table, so they stay true after the next measurement.
 
 The prediction for Roller Tube was made for another design. It collected from the floor, with a roller ahead of the tube and a gate under it. While building it we saw that such a roller does not fit into a container next to a tree, so now the tube comes down over a piece from above. In a simulator that costs a few lines. In the workshop it costs new metal.
 
@@ -97,12 +97,14 @@ The prediction for Roller Tube was made for another design. It collected from th
 | Underside | 53.5 mm above the floor |
 | Drive | One HD Hex motor for each side, 18.93:1 |
 | Top speed | 1.43 m/s in the simulator. [A real robot will be a little slower](rev-kit.md#what-a-robot-from-this-kit-can-do) |
-| Turning with the key held | About 73 degrees per second at calm pace, 124 at normal, 195 at full. [Why these numbers](../design/physics-notes.md#how-the-robot-follows-the-keys) |
-| A tap of 0.1 s | Turns the robot by 3 to 4 degrees, or moves it by 2 cm. In slow mode 1 to 2 degrees or 7 mm |
+| Turning with the key held | About 73 degrees per second at calm pace, 123 at normal, 191 at full. [Why these numbers](../design/physics-notes.md#how-the-robot-follows-the-keys) |
+| A tap of 0.1 s | Turns the robot by about 3 degrees, or moves it by 2 cm. In slow mode 1 to 2 degrees or 7 mm |
 
 **Why is the frame so high?** The bumper decides it. With the frame above the axles the robot keeps about 1 cm of air over the bumper. REV's Channel Drivetrain sits 3 cm lower, and built as REV shows it, it hits the bumper. [The kit page](rev-kit.md#the-bumper-decides-the-chassis) has the numbers.
 
 **Watch the chains.** Chains and bearings hang lower than the frame, 3 cm above the mat, and the bumper is 5 cm high. Straight over the bumper they pass. Along the bumper they can catch: in a test with solid chains Class Bot Plus got stuck in 10 of 24 tries at half speed or slower. In all of them it drove along the bumper, or at 20 degrees or less to it. The simulator lets the chains pass. A real robot needs a guard below them.
+
+**Why is one chain for two wheels good and bad?** A chain links the two wheels of a side. When one of them stands on foam or in the air, the other one gets the whole motor. That helps over the bumper and off a cone. At a wall it also lifts the front, and a robot with its hand high up can fall on its back. [What our program does about it](../design/physics-notes.md#how-the-robot-follows-the-keys).
 
 **Why omni wheels behind?** Four grip wheels drag each other sideways when the robot turns. In the simulator a short tap on the turn key then did nothing, and a slightly longer one turned the robot 15 degrees at once. With two omni wheels behind, the robot turns around its front axle, close to the hand, and small taps give small turns. Both kinds of wheel are in the kit, so a real team can try the same comparison.
 
@@ -192,6 +194,7 @@ The lift carries a tall claw. It does not carry pieces one by one: it stacks the
 - **It stacks in the nursery, and nobody has said yet that this is allowed.** The official text allows any order, but does not mention stacking there. The simulator allows it, see [reading 9](../competition/rule-interpretations.md). If the answer is no, this robot has to bring one piece at a time, and its whole advantage is gone. **Ask the organisers before you build it.** Roller Tube stacks in the nursery too, but inside its tube, and never sets the stack down there. That is closer to plain collecting. Still, ask about both.
 - **Two exact stops in the nursery.** The base of a cone is 7 mm smaller than a block all around. Come down further beside the middle than that, and the cone hangs over the edge.
 - **A tall load.** A whole tree is 20 cm tall and weighs 8 grams. Drive it like a tray full of glasses, above all in turns.
+- **Slow down at the bumper with a whole tree.** The robot tips there, and nothing but its own weight holds the cone down. In the simulator the cone fell off in about 1 of 12 crossings at full pace (8 of 96, slanted by up to 25 degrees), and in none of 72 at calm pace.
 - **Only one placement.** Every placement in a container can cost 20 points for each touch. This robot does one for a whole tree instead of three.
 
 ## Roller Tube
@@ -238,6 +241,7 @@ The lift carries an upright tube that is open at the bottom. Two soft rollers at
   | Cone | 5.4 cm | even when it touches the wall | 5.2 cm |
 
 - Two trees fit into one container, 5.5 cm left and right of its middle. All three robots build the second one in our tests without knocking over the first. So do not put the first tree in the middle.
+- A fallen cone is 62 mm high, and the frame is 53.5 mm above the mat. So fallen cones are in the way of every robot: they brake it, and three of them under the frame can lift all wheels off the mat. Then only a rescue helps. Drive round fallen cones. [What happens](../design/physics-notes.md#what-a-fallen-cone-does-to-a-robot).
 - Servos run at 5 V from the Control Hub: about 1.1 N.m, and 0.165 s for 60 degrees (estimate).
 - The battery's fuse allows 20 A for long, and two stalled drive motors already take 17 A. The simulator computes the current, but its fuse never blows. A real one does.
 - Friction, foam and masses are estimates until someone measures the real parts. [The physics notes](../design/physics-notes.md) list every known difference.

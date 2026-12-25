@@ -23,7 +23,7 @@ Both are white polystyrene foam with a visible bead texture. The official pictur
 
 A finished tree is 7.86 in (200 mm) tall and stands 3.1 in (79 mm) above the container rim. The cone's base is smaller than the block: it can sit 7.1 mm off centre before it hangs over the edge.
 
-**These pieces weigh almost nothing.** A light touch moves them, and a gripper needs very little force: foam of this density starts to dent at about 35 kPa, roughly 3.5 N on a 1 cm2 pad.
+**These pieces weigh almost nothing.** A light touch moves them, and a gripper needs very little force: foam of this density starts to dent at about 35 kPa, roughly 3.5 N on a 1 cm2 pad. To press a block by a tenth of its height takes about 90 kPa, a cone 150 kPa. [How the simulator uses this](../design/physics-notes.md#foam-gives-way).
 
 ## Containers
 
@@ -81,7 +81,7 @@ Friction is written as static / sliding.
 | Foam on the yellow PVC lid | 0.65 / 0.40 | [published properties](https://michiganfoam.com/wp-content/uploads/2019/03/eps_geofoam_selected_engineering_properties.pdf) |
 | Foam on floor tile | 0.70 / 0.55 | estimate |
 | Foam on rubber | 0.90 / 0.70 | estimate |
-| Foam on aluminium | 0.35-0.50 | estimate |
+| Foam on aluminium | 0.42 / 0.35 | estimate. Tests on two plastics and on steel gave 0.29-0.70 / 0.23-0.40. [Sources](../design/physics-notes.md#foam-gives-way) |
 | Foam on a chain or axle | 0.05 / 0.05 | our choice: they run along with the wheel and carry the foam on, which a fixed shape cannot do |
 | Rubber wheel on floor tile | 0.90 / 0.75 | [informal tilt tests](https://www.vexforum.com/t/anyone-have-friction-coefficient-of-vex-wheels/19261), 0.67-0.93 |
 | Rubber wheel on rubber ramp | 1.00 / 0.80 | estimate from a rubber-on-rubber table value |
