@@ -224,7 +224,10 @@ function footOf(piece: Solid): Touch {
   return { at: foot, across: [0, 1, 0], gap: lowest };
 }
 
-/** The part of a drivetrain that is farthest inside the side of this team, straight down on the floor. */
+/** Points of a straight edge that are over the border as far as this are equally far, in metres. */
+const EVEN = 1e-3;
+
+/** The part of a drivetrain that is farthest inside the side of this team. */
 function deepestIn(side: Team, { drivetrain }: RobotSolids): Touch {
   const depth = ([x, , z]: Vec3): number =>
     Math.max(
@@ -233,11 +236,18 @@ function deepestIn(side: Team, { drivetrain }: RobotSolids): Touch {
       ),
     );
   const points = drivetrain.flatMap(pointsOn);
-  const [x, , z] = points.reduce((best, point) => (depth(point) > depth(best) ? point : best));
+  const depths = points.map(depth);
+  const most = Math.max(...depths);
+  // A whole bar can be over it alike. Then its middle shows that better than one of its ends.
+  const deepest = points.filter((_, i) => depths[i]! > most - EVEN);
+  const middle = betweenAll(deepest);
+  const far = (point: Vec3): number => length(sub(point, middle));
+  const at = deepest.reduce((best, point) => (far(point) < far(best) ? point : best));
+  const [x, , z] = at;
   const line = borderOf(side);
   const isAhead =
     Math.abs(z - line[1]![1]) < Math.min(Math.abs(x - line[0]![0]), Math.abs(x - line[2]![0]));
-  return { at: [x, 0, z], across: isAhead ? [0, 0, 1] : [1, 0, 0], gap: 0 };
+  return { at, across: isAhead ? [0, 0, 1] : [1, 0, 0], gap: 0 };
 }
 
 /** The line round the side of a team that the other robot must not cross, from the wall to the wall. */

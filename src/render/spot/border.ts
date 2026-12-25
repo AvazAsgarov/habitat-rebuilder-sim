@@ -1,4 +1,7 @@
-/** The border that a robot crossed: a bright line on the floor and a clear sheet that stands on it. */
+/**
+ * The border that a robot crossed: a bright line on the floor and a clear sheet that stands on it. A
+ * thin line goes from the part that is over it down to the floor, because the frame hangs above it.
+ */
 import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, ShaderMaterial, Vector3 } from 'three';
 import type { Vec2, Vec3 } from '../../shared/math';
 
@@ -9,8 +12,10 @@ const LINE = 0.011;
 const FLOOR = 0.004;
 /** The sheet is there round the spot and gone this far away from it. */
 const REACH = 0.85;
-/** Three parts of the border, each with a sheet and a line. */
-const CORNERS = 3 * 2 * 4;
+/** Half the width of the line that goes down, in metres. */
+const THIN = 0.0016;
+/** Three parts of the border, each with a sheet and a line. The line down is a cross, seen from above. */
+const CORNERS = (3 * 2 + 2) * 4;
 
 export class Border {
   readonly mesh: Mesh<BufferGeometry, ShaderMaterial>;
@@ -62,6 +67,16 @@ export class Border {
       for (const [x, z] of [line[part]!, line[part + 1]!]) {
         put(x - sx, FLOOR, z - sz, -1);
         put(x + sx, FLOOR, z + sz, -1);
+      }
+    }
+    const [x, y, z] = spot;
+    for (const [wide, deep] of [
+      [THIN, 0],
+      [0, THIN],
+    ] as const) {
+      for (const side of [-1, 1]) {
+        put(x + side * wide, 0, z + side * deep, -1);
+        put(x + side * wide, y, z + side * deep, -1);
       }
     }
     position.needsUpdate = up.needsUpdate = true;

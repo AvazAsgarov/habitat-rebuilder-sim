@@ -3,6 +3,7 @@ import type { Vec3 } from '../../shared/math';
 import { CONTAINER, CONTAINER_SPOTS, insideHalf } from '../../spec/field';
 import { BLOCK, CONE } from '../../spec/pieces';
 import { borderOf, evidenceOf } from './evidence';
+import { distanceTo, pointsOn } from './solids';
 import { clip, LYING, piece, sceneOf } from './testing';
 
 const [first, , third] = CONTAINER_SPOTS.map(({ position }) => position) as [Vec3, Vec3, Vec3];
@@ -102,9 +103,19 @@ test('P-CROSS: the border of the other side, and the part that is farthest beyon
   const { robots, border, touches } = evidenceOf(clip({ rule: 'P-CROSS' }), setup, solids);
   expect(robots).toEqual([0]);
   expect(border).toEqual(borderOf('red'));
-  const [x, y] = touches[0]!.at;
-  expect(x).toBeGreaterThan(0.05);
-  expect(y).toBe(0);
+  expect(touches[0]!.at[0]).toBeGreaterThan(0.05);
+});
+
+test('P-CROSS: the ring lies on the robot, however it stands, and never on the floor beside it', () => {
+  for (let heading = -3; heading <= 3; heading += 0.5) {
+    const { setup, solids } = sceneOf([], [{ x: -0.1, z: -0.9, heading }, FAR]);
+    const { at } = evidenceOf(clip({ rule: 'P-CROSS' }), setup, solids).touches[0]!;
+    const { drivetrain } = solids.robots[0]!;
+    const label = `heading ${heading}`;
+    expect(Math.min(...drivetrain.map((solid) => distanceTo(solid, at))), label).toBeLessThan(0.01);
+    const farthest = Math.max(...drivetrain.flatMap(pointsOn).map(([x]) => x));
+    expect(at[0], label).toBeCloseTo(farthest, 2);
+  }
 });
 
 test('P-HIT: the robot that pays comes first', () => {
