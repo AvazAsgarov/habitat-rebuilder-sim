@@ -25,16 +25,20 @@ let folder = '';
 /** What the server answers, by address. An answer that is missing is an error 404. */
 let answers: Record<string, string>;
 let asked: string[];
+/** Who asked, by address. */
+let names: Record<string, string | undefined>;
 const say = (releases: readonly unknown[]): void => {
   answers['/repos/we/game/releases?per_page=100'] = JSON.stringify(releases);
 };
-const run = (): Promise<string[]> => bring('we/game', join(folder, 'films'), { api, pause: 1 });
+const run = (token?: string): Promise<string[]> =>
+  bring('we/game', join(folder, 'films'), { api, pause: 1, token });
 
 beforeEach(async () => {
-  [answers, asked] = [{}, []];
+  [answers, asked, names] = [{}, [], {}];
   folder = mkdtempSync(join(tmpdir(), 'films-'));
-  server = createServer(({ url = '' }, answer) => {
+  server = createServer(({ url = '', headers }, answer) => {
     asked.push(url);
+    names[url] = headers.authorization;
     const text = answers[url];
     answer.writeHead(text === undefined ? 404 : 200).end(text);
   });
@@ -59,6 +63,16 @@ test('the films of a release lie on the page', async () => {
   expect(await run()).toHaveLength(2);
   expect(readFileSync(join(folder, 'films/trailer.mp4'), 'utf8')).toBe('moving');
   expect(readFileSync(join(folder, 'films/first-tree.mp4'), 'utf8')).toBe('a tree');
+});
+
+test('the list is asked for with a name, and the films without it', async () => {
+  say([release('v0.3.0', 5, { 'trailer.mp4': 'moving' })]);
+  answers['/files/v0.3.0/trailer.mp4'] = 'moving';
+  await run('a pass');
+  expect(names).toEqual({
+    '/repos/we/game/releases?per_page=100': 'Bearer a pass',
+    '/files/v0.3.0/trailer.mp4': undefined,
+  });
 });
 
 test('each film comes from the newest release that has it', () => {
