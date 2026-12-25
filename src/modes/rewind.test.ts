@@ -40,6 +40,7 @@ const LEFT_OUT = {
   'ContactWatcher.byPointer': 'has other addresses in every world',
   'Ring.next': 'says which of eight equal helpers is taken next',
   'Ring.items': 'are written again before each use',
+  'ContactWatcher.reader': 'reads the pushes again after each step',
   'ContactWatcher.frictions': 'follow from the materials, and are only worked out once',
   // The memory of the engine itself is saved as a whole. Whatever got lost there shows in the pictures.
   ...Object.fromEntries(

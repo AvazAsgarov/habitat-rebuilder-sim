@@ -10,6 +10,9 @@ const ALONG = degrees(50);
 const STRENGTH = 3;
 const DAMPING = 0.05;
 const MOST = 0.35;
+/** After so many seconds in which the robot turned by less than this, it obeys its driver again. */
+const PATIENCE = 0.5;
+const PROGRESS = degrees(3);
 
 /** The shorter turn to one of the two directions across the bumper. */
 function missing({ rotation }: RobotState): number {
@@ -36,4 +39,48 @@ export function squareUp(robot: RobotState): SquareUp | null {
     turn: clamp(STRENGTH * error - DAMPING * robot.yawRate, -MOST, MOST),
     waits: Math.abs(error) > ALONG,
   };
+}
+
+export interface SquaringMemory {
+  readonly least: number;
+  readonly seconds: number;
+}
+
+/**
+ * Waits with driving until the robot has turned, but only while it does turn. Where the bumper or a
+ * wall is in the way, the key of the driver counts again.
+ */
+export class Squaring {
+  private least = Infinity;
+  private seconds = 0;
+
+  save(): SquaringMemory {
+    const { least, seconds } = this;
+    return { least, seconds };
+  }
+
+  restore({ least, seconds }: SquaringMemory): void {
+    Object.assign(this, { least, seconds });
+  }
+
+  forget(): void {
+    this.least = Infinity;
+    this.seconds = 0;
+  }
+
+  /** Call it in every step in which the driver wants to drive. */
+  update(robot: RobotState, dt: number): SquareUp | null {
+    const square = squareUp(robot);
+    if (!square?.waits) {
+      this.forget();
+      return square;
+    }
+    const error = Math.abs(missing(robot));
+    this.seconds += dt;
+    if (this.seconds < PATIENCE && error < this.least - PROGRESS) {
+      this.least = error;
+      this.seconds = 0;
+    }
+    return { ...square, waits: this.seconds < PATIENCE };
+  }
 }

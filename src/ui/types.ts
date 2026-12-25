@@ -70,6 +70,8 @@ export interface ReplayActions {
 /** What can be watched again. */
 export interface ReplayData extends Span {
   readonly clips: readonly Clip[];
+  /** Everything that changed the scores. */
+  readonly moments: readonly Moment[];
   /** The player's. */
   readonly team: Team;
   /** Length of the match, null without a clock. */
@@ -86,8 +88,6 @@ export interface ReplayState {
   readonly isPlaying: boolean;
   readonly speed: ReplaySpeed;
   readonly camera: ReplayCamera;
-  /** The match at the moment of the picture, null until the first one is there. */
-  readonly status: SessionStatus | null;
 }
 
 /** What the result screen needs besides the match itself. */

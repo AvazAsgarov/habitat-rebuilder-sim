@@ -36,10 +36,10 @@ export class Playback {
     return this.scene;
   }
 
-  /** Plays up to the decision and stops there. */
+  /** Plays up to the decision and stops there. When there are several, none is left out. */
   show(clip: Clip): void {
     this.scene = clip;
-    this.at = Math.max(clip.from, clip.time - LEAD_IN * this.speed);
+    this.at = Math.max(clip.from, clip.first - LEAD_IN * this.speed);
     this.playing = true;
   }
 

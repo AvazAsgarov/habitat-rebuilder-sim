@@ -1,7 +1,7 @@
 /** Shows a match again: it asks the worker for one picture of the past after the other. */
 import { REPLAY_KEYS, SPEED_KEYS, SPOT_KEYS, type ReplaySpeed } from '../control';
 import { lastMistake, type Clip } from '../modes/clips';
-import type { ModeDefinition, SessionStatus } from '../modes/types';
+import type { ModeDefinition } from '../modes/types';
 import { CAMERAS } from '../progress';
 import type { CameraMode } from '../progress/types';
 import type { GameView, ReplayCamera } from '../render/types';
@@ -39,7 +39,6 @@ export class ReplayRoom implements ReplayActions {
   private camera: ReplayCamera = 'spot';
   private matchCamera: CameraMode = 'driver';
   private readonly held = new Set<string>();
-  private status: SessionStatus | null = null;
   private lastMs = NaN;
 
   constructor(
@@ -50,7 +49,7 @@ export class ReplayRoom implements ReplayActions {
 
   /** Begins with the last thing that this team did wrong, else with what counted most. */
   open(
-    { clips, start, end }: Review,
+    { clips, moments, start, end }: Review,
     team: Team,
     { drill, opponent, seconds }: ModeDefinition,
     camera: CameraMode,
@@ -63,11 +62,10 @@ export class ReplayRoom implements ReplayActions {
     this.waiting = null;
     this.opening = null;
     this.matchCamera = camera;
-    this.status = null;
     this.lastMs = NaN;
     const isDrill = drill !== undefined;
     const isDuel = opponent !== undefined && !isDrill;
-    this.ui.openReplay({ clips: this.clips, start, end, team, seconds, isDuel, isDrill });
+    this.ui.openReplay({ clips: this.clips, moments, start, end, team, seconds, isDuel, isDrill });
     const first = lastMistake(this.clips, team) ?? this.clips[0];
     if (first) return this.show(first);
     this.lookFrom(camera);
@@ -153,7 +151,7 @@ export class ReplayRoom implements ReplayActions {
     const { time, isPlaying, speed } = playback;
     if (!this.waiting && opening) this.ask({ time: opening.time, spotOf: opening });
     else if (!this.waiting && time !== this.asked) this.ask({ time, spotOf: null });
-    this.ui.drawReplay({ time, clip: this.clip, isPlaying, speed, camera, status: this.status });
+    this.ui.drawReplay({ time, clip: this.clip, isPlaying, speed, camera });
   }
 
   receive({ scene, status }: Seen): void {
@@ -168,7 +166,6 @@ export class ReplayRoom implements ReplayActions {
       this.view.lookAt(spotOf, scene);
       return;
     }
-    this.status = status;
     this.view.show(scene, status);
     const { clip } = this;
     const isDecision = clip !== null && hasSpot(clip) && Math.abs(time - clip.time) < SAME;

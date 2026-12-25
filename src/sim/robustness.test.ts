@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
 import { getRobot, ROBOTS } from '../robots';
-import { IDENTITY, tiltAngle, type Quat, type Vec2 } from '../shared/math';
+import { IDENTITY, rotate, tiltAngle, type Quat, type Vec2 } from '../shared/math';
 import { BUMPER, FIELD_SIZE } from '../spec/field';
-import { BLOCK } from '../spec/pieces';
+import { BLOCK, CONE } from '../spec/pieces';
 import { lying, Pilot, ROBOT, run, standing, touches } from './testing';
 import { IDLE, type PieceStart } from './types';
 import { PhysicsWorld } from './world';
@@ -54,13 +54,34 @@ test.each(everyStart)('$name starts with a piece $place: no harm', async ({ id, 
   world.dispose();
 });
 
+test.each(ROBOTS)('$name does not push a cone at the wall into the mat', async ({ id }) => {
+  for (const x of [-0.9, -0.89, -0.88]) {
+    const world = await PhysicsWorld.create({
+      pieces: [standing('block', x, 1.16), standing('cone', x - 0.24, 0.9)],
+      robots: [{ team: 'blue', robotId: id, pose: { x, z: 0.9, heading: 0 } }],
+    });
+    run(world, 2, IDLE);
+    let deepest = 0;
+    for (let i = 0; i < world.rate; i++) {
+      world.step({ blue: { ...IDLE, forward: -1 } });
+      const { position, rotation } = world.observe().pieces[1]!;
+      const upright = rotate(rotation, [0, 1, 0])[1];
+      const base = (CONE.height / 2) * upright + CONE.radius * Math.sqrt(1 - upright ** 2);
+      deepest = Math.max(deepest, base - position[1]);
+    }
+    expect(deepest).toBeLessThan(0.004);
+    world.dispose();
+  }
+});
+
 test('standing on blocks lifts the robot by their height', async () => {
   const world = await create(wheels.map(({ at }) => standing('block', X + at[0], Z + at[2])));
   const start = { position: [X, BLOCK.height, Z], rotation: [0, 0, 0, 1] } as const;
   world['robots'][0]!.body.carry(start, []);
   run(world, 5, IDLE);
   const { robots, pieces } = world.observe();
-  expect(Math.abs(robots[0]!.position[1] - BLOCK.height)).toBeLessThan(0.0025);
+  // The foam gives way under its weight, by about half a millimetre under each wheel.
+  expect(Math.abs(robots[0]!.position[1] - BLOCK.height)).toBeLessThan(0.003);
   expect(tiltAngle(robots[0]!.rotation)).toBeLessThan(0.01);
   for (const { position } of pieces) {
     expect(Math.abs(position[1] - BLOCK.height / 2)).toBeLessThan(0.001);

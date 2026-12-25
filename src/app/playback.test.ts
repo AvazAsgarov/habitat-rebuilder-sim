@@ -13,7 +13,7 @@ const clip = (time: number, change: Partial<Clip> = {}): Clip => ({
   points: -100,
   count: 1,
   time,
-  told: time,
+  first: time,
   from: time - 3,
   to: time + 2,
   at: [0, 0, 0],
@@ -38,6 +38,15 @@ describe('a scene', () => {
     playback.show(clip(50));
     expect(watch(playback)).toBeCloseTo(2, 1);
     expect(playback.time).toBe(50);
+  });
+
+  test.each(REPLAY_SPEEDS)('of several decisions shows the first one too, at speed %d', (speed) => {
+    const playback = new Playback(WHOLE);
+    playback.speed = speed;
+    playback.show(clip(50.9, { first: 50, from: 47, count: 3 }));
+    expect(playback.time).toBeLessThan(50);
+    watch(playback);
+    expect(playback.time).toBe(50.9);
   });
 
   test('goes on to its end, and then starts again', () => {

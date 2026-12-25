@@ -31,3 +31,10 @@ export const frictionBetween = (a: Material, b: Material): Friction =>
   FRICTION[`${a}|${b}`] ?? FRICTION[`${b}|${a}`] ?? FALLBACK;
 
 export const FOAM_RESTITUTION = 0.35;
+
+/** How the white foam of the pieces gives way. The heavier foam of a cone is stronger. */
+export const FOAM = {
+  /** `strength`: pressure that crushes it, Pa. `keeps`: the share of a dent that stays. */
+  block: { strength: 90_000, keeps: 0.3 },
+  cone: { strength: 150_000, keeps: 0.4 },
+} as const;

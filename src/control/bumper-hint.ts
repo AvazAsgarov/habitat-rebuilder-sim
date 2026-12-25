@@ -37,8 +37,8 @@ export class BumperWatch {
     Object.assign(this, { from, seconds, needsHelp });
   }
 
-  /** Returns `needsHelp`. */
-  update(robot: RobotState, dt: number): boolean {
+  /** Returns `needsHelp`. The key counts, not the power: the program may hold the robot back. */
+  update(robot: RobotState, wantsToDrive: boolean, dt: number): boolean {
     if (!isOnBumper(robot)) {
       this.from = null;
       return (this.needsHelp = false);
@@ -48,7 +48,7 @@ export class BumperWatch {
       this.from = across;
       this.seconds = 0;
     }
-    if (robot.drive.forward !== 0) this.seconds += dt;
+    if (wantsToDrive) this.seconds += dt;
     if (this.seconds >= PATIENCE) this.needsHelp = true;
     return this.needsHelp;
   }

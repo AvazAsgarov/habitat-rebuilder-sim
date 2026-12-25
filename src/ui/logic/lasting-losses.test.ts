@@ -30,6 +30,18 @@ test('another gain does not hide the loss, and a gain alone does nothing', () =>
   expect(watch.take(61, false)).toHaveLength(1);
 });
 
+test('a piece that was put right does not hide another one', () => {
+  const touching = (kind: Moment['kind'], pieces: number[], time: number): Moment => ({
+    ...moment(kind, kind === 'loss' ? -20 : 20, time),
+    ...{ rule: 'P-WALL', pieces },
+  });
+  const watch = createLossWatch();
+  const loss = touching('loss', [4], 60);
+  watch.add(loss);
+  watch.add(touching('gain', [7], 60.3));
+  expect(watch.take(61, false)).toEqual([loss]);
+});
+
 test('after the end nothing waits any longer, and a new match starts empty', () => {
   const watch = createLossWatch();
   watch.add(moment('loss', -140, 180));

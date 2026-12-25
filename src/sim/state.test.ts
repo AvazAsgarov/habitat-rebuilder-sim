@@ -60,6 +60,27 @@ test('a saved moment has the same future every time, also in the middle of a res
   world.dispose();
 });
 
+test('a saved moment has the same future while a robot presses a cone on the wall', async () => {
+  const world = await PhysicsWorld.create({
+    pieces: [standing('cone', -1.24, 0.92), standing('block', -1.4, 0.8)],
+    robots: [{ team: 'blue', robotId: ROBOT, pose: { x: -1, z: 0.9, heading: 0 } }],
+  });
+  const back = (steps: number): string => {
+    for (let i = 0; i < steps; i++) world.step({ blue: { ...IDLE, forward: -1, turn: 0.1 } });
+    return JSON.stringify(world.observe());
+  };
+  for (let moment = 0; moment < 12; moment++) {
+    back(9);
+    const saved = world.save();
+    const future = back(40);
+    world.restore(saved);
+    expect(back(40)).toBe(future);
+    world.restore(saved);
+    saved.release();
+  }
+  world.dispose();
+});
+
 test('several saved moments live side by side; a released one is refused', async () => {
   const world = await PhysicsWorld.create(SETUP);
   const first = world.save();

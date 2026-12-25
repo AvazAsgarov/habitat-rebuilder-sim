@@ -7,7 +7,7 @@ import { BumperWatch } from './bumper-hint';
 const DT = 1 / 120;
 
 /** A robot whose footprint reaches 20 cm to both sides of its middle. */
-const robotAt = (across: number, forward: number): RobotState => {
+const robotAt = (across: number): RobotState => {
   const z = BUMPER.centerZ + across;
   return {
     ...scene().robot('blue', 60, 100).state().robots[0]!,
@@ -18,17 +18,18 @@ const robotAt = (across: number, forward: number): RobotState => {
       [-0.8, z + 0.2],
       [-1.2, z + 0.2],
     ],
-    drive: { forward, turn: 0 },
+    // The program may hold the robot back, so its order does not count.
+    drive: { forward: 0, turn: 0 },
   };
 };
 
 /** Seconds at which the hint appears while the robot is at `place(second)`. */
-function hints(watch: BumperWatch, seconds: number, place: (time: number) => number, forward = 1) {
+function hints(watch: BumperWatch, seconds: number, place: (time: number) => number, wants = true) {
   const times: number[] = [];
   let isShown = false;
   for (let i = 0; i < seconds / DT; i++) {
     const wasShown = isShown;
-    isShown = watch.update(robotAt(place(i * DT), forward), DT);
+    isShown = watch.update(robotAt(place(i * DT)), wants, DT);
     if (isShown && !wasShown) times.push(i * DT);
   }
   return times;
@@ -43,9 +44,9 @@ test('a robot that drives on the bumper for two seconds without getting on gets 
 test('the hint stays until the robot is off the bumper', () => {
   const watch = new BumperWatch();
   hints(watch, 3, () => 0.1);
-  expect(watch.update(robotAt(0, 1), DT)).toBe(true);
-  expect(watch.update(robotAt(-0.3, 0), DT)).toBe(true);
-  expect(watch.update(robotAt(-0.4, 0), DT)).toBe(false);
+  expect(watch.update(robotAt(0), true, DT)).toBe(true);
+  expect(watch.update(robotAt(-0.3), false, DT)).toBe(true);
+  expect(watch.update(robotAt(-0.4), false, DT)).toBe(false);
 });
 
 test('the next crossing can bring the hint again', () => {
@@ -58,7 +59,7 @@ test('the next crossing can bring the hint again', () => {
 test('no hint for a slow crossing, a stop without a key, or driving beside the bumper', () => {
   const slowly = (time: number): number => 0.5 - 0.1 * time;
   expect(hints(new BumperWatch(), 10, slowly)).toEqual([]);
-  expect(hints(new BumperWatch(), 10, () => 0.1, 0)).toEqual([]);
+  expect(hints(new BumperWatch(), 10, () => 0.1, false)).toEqual([]);
   expect(hints(new BumperWatch(), 10, () => 0.4)).toEqual([]);
 });
 

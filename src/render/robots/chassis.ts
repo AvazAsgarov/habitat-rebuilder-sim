@@ -6,7 +6,7 @@ import { chainOf } from '../../sim/robot/chains';
 import type { Team } from '../../spec/field';
 import { ALUMINIUM, BLACK_PART, CABLE, CABLE_RED, STEEL, TEAM_COLOR } from '../shade/palette';
 import { roundedRect, Sculpt } from '../shade/sculpt';
-import { boxOf, type Box } from './colliders';
+import { boxesOf, type Box } from './colliders';
 import {
   battery,
   bearing,
@@ -43,9 +43,11 @@ const BACK_TO_FRONT = fromAxisAngle([0, 1, 0], Math.PI);
 
 /** Heights and places that mechanisms and their cables need. */
 export interface Chassis {
+  /** What fills the room between the rails and the electronics. */
   readonly deck: Box;
   readonly electronics: Box;
   readonly tower: Box;
+  readonly rails: readonly Box[];
   /** Underside of the rails and top of the deck. */
   readonly under: number;
   readonly top: number;
@@ -54,16 +56,13 @@ export interface Chassis {
 }
 
 export function chassisOf(robot: RobotDefinition): Chassis {
-  const [deck, electronics, tower] = [0, 1, 2].map((i) => boxOf(robot, 'frame', i)) as [
-    Box,
-    Box,
-    Box,
-  ];
+  const [deck, electronics, tower, ...rails] = boxesOf(robot, 'frame') as [Box, Box, Box, ...Box[]];
   return {
     deck,
     electronics,
     tower,
-    under: deck.at[1] - deck.size[1] / 2,
+    rails,
+    under: rails[0]!.at[1] - rails[0]!.size[1] / 2,
     top: deck.at[1] + deck.size[1] / 2,
     shelf: electronics.at[1] - electronics.size[1] / 2,
   };
@@ -78,16 +77,16 @@ export function drawChassis(s: Sculpt, robot: RobotDefinition, team: Team): void
   teamPlates(s, chassis, team);
 }
 
-function rails(s: Sculpt, { deck, tower, under }: Chassis): void {
+function rails(s: Sculpt, { deck, rails, under }: Chassis): void {
   const [length, , width] = deck.size;
   const rail = under + HALF;
   const side = width / 2 - HALF;
   const end = length / 2 - HALF;
-  // Two long rails, five cross rails, corner brackets on top.
-  for (const z of [-side, side]) extrusion(s, length, [0, rail, z], 'x', [-1, 1]);
-  for (const x of [-end, -0.095, tower.at[0] - POST_BEHIND, 0.1, end]) {
-    extrusion(s, width - 2 * EXTRUSION, [x, rail, 0], 'z');
+  for (const { size, at } of rails) {
+    if (size[0] > size[2]) extrusion(s, size[0], at, 'x', [-1, 1]);
+    else extrusion(s, size[2], at, 'z');
   }
+  // Corner brackets on top.
   for (const [x, sx] of [
     [-end, 1],
     [end, -1],
@@ -188,7 +187,7 @@ const LYING = 0.0031;
 
 function drivetrain(s: Sculpt, robot: RobotDefinition, chassis: Chassis): void {
   const { wheels } = robot;
-  const { deck, electronics, under, top, shelf } = chassis;
+  const { electronics, under, top, shelf } = chassis;
   // Axles in bearing blocks, one motor per side.
   const { side, axleX, axleY, motor, chainFront, chainRear } = chainPlan(robot, chassis);
   for (const wheel of wheels) {
@@ -226,7 +225,7 @@ function drivetrain(s: Sculpt, robot: RobotDefinition, chassis: Chassis): void {
     // Its end turns, so it belongs to the outer chain.
     shaft(s, 0.024, [motor[0], motor[1], out * (side + 0.007)]);
     // Plate that holds the motor on the rail.
-    s.within([motor[0], deck.at[1] + 0.003, out * (side + HALF - 0.001)], null, () => {
+    s.within([motor[0], motor[1] + 0.002, out * (side + HALF - 0.001)], null, () => {
       s.finish(ALUMINIUM).prism(roundedRect(0.05, 0.039, 0.005, 3), 0.002);
       for (const x of [-0.019, 0.019]) {
         for (const y of [-0.014, 0.014]) bolt(s, [x, y, out * 0.001], 'z', out);

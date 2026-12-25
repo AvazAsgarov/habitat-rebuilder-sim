@@ -5,7 +5,6 @@
  */
 import wasmUrl from 'jolt-physics/jolt-physics.wasm.wasm?url';
 import { Session } from '../modes';
-import { clipsOf } from '../modes/clips';
 import type { SessionOptions } from '../modes/types';
 import { createWorld } from '../sim';
 import type { WorldSetup } from '../sim/types';
@@ -79,8 +78,7 @@ function rewind(): void {
 
 function review(): void {
   if (!session) return send({ type: 'idle' });
-  const { start, end } = session.recording;
-  send({ type: 'review', clips: clipsOf(session.moments, { start, end }), start, end });
+  send({ type: 'review', ...session.review() });
 }
 
 function look(time: number): void {

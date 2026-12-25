@@ -13,7 +13,9 @@ import type {
 import type { Team } from '../spec/field';
 import { Player, takeSeats, type BotFactory, type PlayerMemory } from './drivers';
 import type { Bot } from '../control/bot/types';
+import { clipsOf, type Review } from './clips';
 import { starsFor, type DrillJudge, type DrillOutcome } from './drill';
+import { landedBy } from './landing';
 import { getMode } from './list';
 import { RestWatcher } from './rest';
 import { makeResult } from './result';
@@ -168,6 +170,18 @@ export class Session {
   /** Everything worth showing so far. */
   get moments(): readonly Moment[] {
     return this.shown(this.board.history);
+  }
+
+  /** What can be watched again. */
+  review(): Review {
+    const { moments, recording, world } = this;
+    const { start, end } = recording;
+    const kinds = world.setup.pieces.map(({ kind }) => kind);
+    const recorded = { kinds, end, sceneAt: (time: number) => recording.lookAt(time)!.scene };
+    const clips = clipsOf(moments, { start, end }, (pieces, time) =>
+      landedBy(pieces, time, recorded),
+    );
+    return { clips, moments, start, end };
   }
 
   /** The picture and the display at a time on the clock of the recording, or at its nearest end. */

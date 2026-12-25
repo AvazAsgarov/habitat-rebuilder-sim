@@ -16,14 +16,23 @@ const rpm = (value: number): number => (value * 2 * Math.PI) / 60;
 const HD_HEX: MotorSpec = { freeSpeed: rpm(6000), stallTorque: 0.105, stallCurrent: 8.5 };
 const CORE_HEX: MotorSpec = { freeSpeed: rpm(125), stallTorque: 3.2, stallCurrent: 4.4 };
 
+/** Turning mass of the rotor inside an HD Hex motor, kg.m2 (estimate). */
+const HD_HEX_ROTOR = 5e-6;
+
 const geared = (motor: MotorSpec, ratio: number, efficiency: number): MotorSpec => ({
   freeSpeed: motor.freeSpeed / ratio,
   stallTorque: motor.stallTorque * ratio * efficiency,
   stallCurrent: motor.stallCurrent,
 });
 
+const DRIVE_RATIO = 18.93;
 /** One HD Hex motor behind the 4:1 and 5:1 cartridges; it drives both wheels of one side. */
-export const DRIVE_MOTOR = geared(HD_HEX, 18.93, 0.86);
+export const DRIVE_MOTOR = geared(HD_HEX, DRIVE_RATIO, 0.86);
+/**
+ * What this rotor adds to the turning mass of the wheels of a side, kg.m2. Behind the gears it counts
+ * with the square of the ratio, and that makes it heavier to turn than the wheels themselves.
+ */
+export const DRIVE_ROTOR = HD_HEX_ROTOR * DRIVE_RATIO ** 2;
 /** Core Hex motor with 45T to 125T gears. */
 export const ARM_MOTOR = geared(CORE_HEX, 125 / 45, 0.9);
 /** HD Hex motor behind 3:1, 4:1 and 5:1 cartridges (54.83) and 45T to 125T gears. */
@@ -42,6 +51,9 @@ export const ROLLER_MOTOR: MotorSpec = {
 export const ROLLER_RADIUS = 0.0127;
 /** Smart Robot Servo on the Control Hub's 5 V. */
 export const SERVO = { speed: degrees(60) / 0.165, stallTorque: 1.1, range: degrees(270) } as const;
+
+/** Width and height of the aluminium bars of a frame. */
+export const EXTRUSION = 0.015;
 
 /** Both wheels are 90 mm; the omni wheel's rollers let it slide sideways. */
 export const WHEEL = {
