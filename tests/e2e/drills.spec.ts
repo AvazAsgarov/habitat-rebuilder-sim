@@ -177,6 +177,12 @@ test('the next move of a drill comes with its key, to read and to hear', async (
   await expect(line).toHaveText('Let go:Space');
   await expect(line.locator('kbd')).toHaveText('Space');
   await expect(display(page).locator('.only-spoken')).toHaveText('Let go: Space');
+  // A hard hit without harm has time until the result.
+  const damage = { blue: { hardHits: 1, broken: [], worn: [], hitAgo: 0.1 } };
+  await say({
+    status: { damage, drill: { ...running, task: 'Go down:', keys: ['pose:place-1'] } },
+  });
+  await expect(line).toHaveText('Go down:4');
   await say({ status: { drill: running } });
   await expect(line).toHaveText(running.task);
 });

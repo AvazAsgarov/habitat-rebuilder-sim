@@ -305,7 +305,9 @@ function messageOf(status: SessionStatus, driving: Driving): string {
     const help = damage?.broken.length ? 'Repair' : 'Rescue';
     return `${help}: your robot drives again in ${Math.ceil(robot.rescueIn)}`;
   }
-  const hits = damageNow(damage, driving);
+  // A drill is short, and its next move matters more than a hit without harm. The result counts those.
+  const isHarmless = !damage || damage.broken.length === 0;
+  const hits = drill && isHarmless ? '' : damageNow(damage, driving);
   // Hints for getting free come first, as long as the robot can still build.
   if (damage && needsRepair(damage.broken)) return hits;
   if (robot.isStuckOnBumper) return BUMPER_HINT;
