@@ -35,6 +35,8 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - Standing cones brake a robot too much when many of them stand close together ([#20](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/20)). Twelve cones in one block stop every robot at a fifth of the motor power, and two of the three at half power. Real ones would brake with about 0.35 N, here the robot feels about 20 N. One to three cones take 2 to 12 % of the speed.
 - With breakdowns on, the limits for a warning and for harm are estimates. Nobody has crashed a real robot from this kit to measure them ([why these numbers](design/physics-notes.md#what-a-hard-hit-breaks)).
 - The recording of a match does not say yet what was broken. A later replay would show a whole robot.
+- The bars of a lift give back more energy than a wall puts into them ([#113](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/113)). Tree Lifter and Roller Tube bounced at a wall because of it. Now the driver program stops that, but the bars are still wrong.
+- Very rarely a wall or a container throws a robot away that presses its full hand against it and moves its arm. We tried it on purpose: Roller Tube 2 of 1,212 times, Tree Lifter 4 of 1,708 times, Class Bot Plus 1 of 868 times. One of them left the field. The bars of the lift probably have a part in it ([#113](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/113)).
 - A robot that comes very slanted can still get stuck between the bumper and the side wall. With modelled players who steer late and sometimes the wrong way, that was 0 of 288 tries at calm and normal pace, 6 of 144 at full pace and 19 of 432 in slow mode. A player at full pace who holds `W` and never steers got stuck in 6 of 24 tries with Class Bot Plus.
 
 **In the rules**
@@ -53,17 +55,17 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 - It cannot pick up a piece that has fallen over. On its own side such a piece costs points until the end.
 - It does not see that a wall can keep its hand from a piece, and it may try the same piece again and again. The automatic driver of `npm run measure` had the same fault and does better now ([#67](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/67)).
-- A robot that only pushes it all the time spoils its match ([#65](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/65)). It loses points itself, too: it ended lower than the bot in 28 of 36 matches. This is what the Champion bot gets, as an average of 6 matches with the lowest and the highest, measured on commit b843cd2:
+- A robot that only pushes it all the time spoils its match ([#65](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/65)). It loses points itself, too: it ended lower than the bot in 29 of 36 matches. This is what the Champion bot gets, as an average of 6 matches with the lowest and the highest, measured on commit f2d6d99:
 
   | Champion bot | Class Bot Plus | Tree Lifter | Roller Tube |
   |---|---|---|---|
   | Alone on the field | 583 (560 to 600) | 1055 (880 to 1120) | 908 (740 to 990) |
   | A robot pushes it all the time | -230 (-1240 to 360) | -115 (-750 to 550) | -93 (-180 to 80) |
-  | A robot rams it again and again | -703 (-1270 to -200) | -348 (-820 to 100) | -525 (-1510 to 190) |
+  | A robot rams it again and again | -653 (-1270 to -200) | -273 (-810 to 100) | -207 (-820 to 190) |
 
-  Six matches are few, and they differ a lot. But since foam gives way, the same bot does worse in 22 of these 36 matches and better in 13. Two tests in `src/control/bot/foes.test.ts` ask for more and are marked as expected to fail: they turn red as soon as the bot can do it.
+  Six matches are few, and they differ a lot. But since foam gives way, the same bot does worse in 21 of these 36 matches and better in 14. Two tests in `src/control/bot/foes.test.ts` ask for more and are marked as expected to fail: they turn red as soon as the bot can do it.
 - It pushes back only when the other robot started it. Even so it got 16 penalties for hits in these 36 matches. In 54 matches against a bot that plays its own match it got one.
-- The robots that push and ram in these matches drive without our help programs, and they never let go. In 12 of the 36 matches such a robot fell over. In those that we replayed it had climbed up on the bot. The bot itself did not fall.
+- The robots that push and ram in these matches drive without our help programs, and they never let go. In 11 of the 36 matches such a robot fell over. In those that we replayed it had climbed up on the bot. The bot itself did not fall.
 - Between a wall and another robot it turns round with short moves. In about half of the tight places there is no way out without a touch. Then it waits, at worst for two minutes, or asks for a rescue, at most once a minute.
 - A robot that rams it at the start can shove four pieces onto its side before it has moved. That costs it 300 points. It could avoid this: we replayed the first 8 seconds of 90 matches with 60 different drives, and in every match at least three quarters of them avoided the 300. The surest is to drive straight on to its own containers. Then the Champion bot played on up to 60 seconds. In every match at least one of the 60 drives ended above 0, but against a robot that pushes only about every fourth one did. The bot cannot tell the good drives from the bad ones yet.
 

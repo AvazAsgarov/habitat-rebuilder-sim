@@ -108,7 +108,10 @@ test.each(ROBOTS)('$name does not strain against a wall in slow mode', async (ro
   }
   world.dispose();
   expect(Math.max(...orders)).toBeLessThanOrEqual(0.55);
-  expect(orders.at(-1)).toBeCloseTo(0.2, 5);
+  // In the end it gives what the key asks for. The bars of a lift throw the robot back again and
+  // again, and then it gives nothing.
+  const hasLift = robot.joints.some(({ drive }) => drive.type === 'link');
+  expect(orders.at(-1)).toBeCloseTo(hasLift ? 0 : 0.2, 5);
   // It leans on the wall for a moment, and stands again once the program has given up.
   expect(Math.min(...uprights)).toBeGreaterThan(Math.cos(degrees(5)));
   expect(Math.min(...uprights.slice(-world.rate))).toBeGreaterThan(Math.cos(degrees(1)));
