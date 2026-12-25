@@ -23,11 +23,12 @@ export interface Clip {
   /** How many penalties of this rule came together, such as two pieces that fell off a tree. */
   readonly count: number;
   /**
-   * The step in which it was decided, in seconds on the clock of the recording. Of several that came
-   * together it is the last one: only then the picture shows all that the scene speaks about.
+   * Where the scene stops, in seconds on the clock of the recording: the step in which it was
+   * decided. Of several that came together it is the last one, and a loose piece has to land first:
+   * only then the picture shows all that the scene speaks about.
    */
   readonly time: number;
-  /** The same of the first one. */
+  /** The step in which the first of them was decided. */
   readonly first: number;
   /** The scene around it. It never leaves the recording. */
   readonly from: number;
@@ -45,6 +46,12 @@ export interface Span {
   readonly end: number;
 }
 
+/** What can be watched again: the scenes, and everything that changed the scores. */
+export interface Review extends Span {
+  readonly clips: readonly Clip[];
+  readonly moments: readonly Moment[];
+}
+
 /** Enough to see it coming, and to see what became of it. */
 const BEFORE_SECONDS = 3;
 const AFTER_SECONDS = 2;
@@ -60,9 +67,13 @@ const ROUNDING = 1e-6;
 /**
  * Every penalty, every finished tree, every tree that fell and every new leader is in exactly one
  * clip. Of more than three, those three that moved the score most come first. The others follow in
- * the order of the match.
+ * the order of the match. `landed` says when the pieces of a scene have fallen.
  */
-export function clipsOf(moments: readonly Moment[], span: Span): Clip[] {
+export function clipsOf(
+  moments: readonly Moment[],
+  span: Span,
+  landed: (pieces: readonly number[], time: number) => number = (_, time) => time,
+): Clip[] {
   const news = withoutPutRight(moments);
   const leaders = new Map(
     news
@@ -79,7 +90,14 @@ export function clipsOf(moments: readonly Moment[], span: Span): Clip[] {
     if (known < 0) clips.push(clip);
     else clips[known] = join(clips[known]!, clip);
   }
-  return ranked(clips.flatMap((clip) => cutTo(span, clip)));
+  const stopped = clips
+    .flatMap((clip) => cutTo(span, clip))
+    .map((clip) => {
+      if (clip.kind !== 'penalty' || clip.rule !== 'P-LOOSE') return clip;
+      const time = landed(clip.pieces, clip.time);
+      return { ...clip, time, to: Math.min(time + AFTER_SECONDS, span.end) };
+    });
+  return ranked(stopped);
 }
 
 /**

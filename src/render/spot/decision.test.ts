@@ -1,7 +1,6 @@
 /** The picture at the end of a scene must show what the referee saw, not a moment before or after. */
 import { expect, test } from 'vitest';
 import { Session } from '../../modes';
-import { clipsOf } from '../../modes/clips';
 import { ROBOTS } from '../../robots';
 import { createRandom } from '../../shared/random';
 import { createWorld } from '../../sim';
@@ -50,10 +49,9 @@ test('every scene stops with the things touching', async () => {
   for (let i = 0; i < SECONDS * 120; i++) session.step();
   session.update();
 
-  const { start, end } = session.recording;
   const seen = new Set<string>();
-  for (const clip of clipsOf(session.moments, { start, end })) {
-    if (!['P-WALL', 'P-TREE', 'P-CROSS'].includes(clip.rule ?? '')) continue;
+  for (const clip of session.review().clips) {
+    if (!['P-WALL', 'P-TREE', 'P-LOOSE', 'P-CROSS'].includes(clip.rule ?? '')) continue;
     const { scene } = session.lookAt(clip.time)!;
     const { touches } = evidenceOf(clip, setup, solidsOf(setup, scene));
     const label = `${clip.rule} at ${clip.time.toFixed(3)}`;
@@ -61,6 +59,9 @@ test('every scene stops with the things touching', async () => {
       // Its first step over the line, not the long way that follows.
       expect(touches[0]!.at[0], label).toBeGreaterThan(0);
       expect(touches[0]!.at[0], label).toBeLessThan(0.02);
+    } else if (clip.rule === 'P-LOOSE') {
+      // It counts from the moment at which it is out of the container, and then it still falls.
+      expect(touches.length, label).toBe(clip.pieces.length);
     } else {
       // Several of them in one scene stop at the last one, so that nothing is still on its way.
       expect(touches.length, label).toBeGreaterThan(0);
@@ -69,5 +70,5 @@ test('every scene stops with the things touching', async () => {
     seen.add(clip.rule!);
   }
   session.dispose();
-  expect([...seen].sort()).toEqual(['P-CROSS', 'P-TREE', 'P-WALL']);
+  expect([...seen].sort()).toEqual(['P-CROSS', 'P-LOOSE', 'P-TREE', 'P-WALL']);
 });
