@@ -211,8 +211,8 @@ describe('a match for a step of the path', () => {
   const steps = (): unknown => (ui.showHome!.mock.lastCall![1] as { steps: unknown }).steps;
   const askedFor = (): unknown => (ui.showMatch!.mock.lastCall![2] as { id: string } | null)?.id;
   /** The referee counts this much right now. */
-  const score = (earned: number, trees = 0): void => {
-    const status = { robot: { team: 'blue' }, scores: { blue: { earned, trees } } };
+  const score = (earned: number, trees = 0, rewinds = 0): void => {
+    const status = { robot: { team: 'blue' }, scores: { blue: { earned, trees } }, rewinds };
     const update = { status, scene: {}, events: [], moments: [], result: null };
     worker.onmessage({ data: { type: 'update', update } });
   };
@@ -257,6 +257,25 @@ describe('a match for a step of the path', () => {
     actions.restart();
     answerReady();
     expect(askedFor()).toBeUndefined();
+  });
+
+  test('going back takes a step for three trees out of reach, until the next match', () => {
+    actions.start('solo-match', 'three-trees');
+    answerReady();
+    score(420, 3, 1);
+    expect(ui.showStepReached).not.toHaveBeenCalled();
+    actions.restart();
+    answerReady();
+    expect(askedFor()).toBe('three-trees');
+    score(420, 3);
+    expect(ui.showStepReached).toHaveBeenCalledTimes(1);
+  });
+
+  test('going back takes nothing from a first tree', () => {
+    actions.start('solo-match', 'first-tree');
+    answerReady();
+    score(140, 1, 2);
+    expect(ui.showStepReached).toHaveBeenCalledTimes(1);
   });
 
   test('asks for it again until it is done, and not in a match that nobody played for it', () => {
