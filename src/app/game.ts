@@ -25,6 +25,7 @@ import {
   loadSettings,
   loadSteps,
   paceOf,
+  pathOf,
   proves,
   saveResult,
   saveSettings,
@@ -467,11 +468,13 @@ export class Game implements UiActions {
       this.screen = 'result';
       this.shownTree = this.lastTree.in(result);
       const saved = isSaved(this.results[0]!);
+      const step = pathOf(this.known).find(({ skill }) => skill === this.step);
       this.ui.showResult(result, {
         best,
         bestRun: bestBefore,
         before,
         now: this.known,
+        step: step && !step.isDone ? step : null,
         saved,
         settings: this.settings,
       });

@@ -45,7 +45,8 @@ Updated: 2026-12-24. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 **In the drills**
 
-- Tree Lifter and Roller Tube set down a whole tree at once, so a lucky try can come close to three stars in Precision. The learner got them in 5 of 96 runs with these two, and never in 48 with Class Bot Plus.
+- Tree Lifter and Roller Tube set down a whole tree at once, so a lucky try can earn three stars in Precision. The learner got them in 2 of 96 runs with these two, and never in 48 with Class Bot Plus.
+- A driver who aims exactly and lets go at the moment the display says it earned two or three stars in Precision in 17 of 18 tries, over all robots, speeds and both sides. Once, with Roller Tube at Full, it missed the second star by a tenth of a millimetre. The tests check this at Calm only.
 - The stars come from automatic drivers, and no real beginner has tried them yet. A modelled beginner earns the first star of the ramp run at Calm and Normal, whichever way it turns. At Full it turns too far with every tap and can need 20 seconds, so there it gets the star only when it comes home backwards.
 - Behind the bumper of the ramp run there is room for a turn on the spot, not for a curve. A modelled driver in a curve never came home at Normal or Full, and at Normal it could cross the border. The display asks for a turn on the spot, but only once the robot is behind the line.
 

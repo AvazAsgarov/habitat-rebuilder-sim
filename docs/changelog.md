@@ -15,7 +15,7 @@ See what went wrong, go back and do it better.
 - Chains and gears run with the wheels and the rollers, in a match and in slow motion.
 - A tape measure for the time, with a flag for every scene in the colour of its team. Normal, half, a quarter and one eighth speed, and single pictures.
 - `Backspace` goes back five seconds in free practice and in the solo match, and again five more, down to the start. Everything waits for a second until your fingers are on the keys. From there on it is the same match, as if the lost seconds had never been.
-- A match in which you went back is practice. It is never your best score, and on the learning path it proves only your first block and your first tree. The key says so before you press it. After the press a plate says it, and so does the goal of a step that needs a new match. The result names the step that you lost.
+- A match in which you went back is practice. It is never your best score, and on the learning path it proves only your first block and your first tree. The key says so before you press it. After the press a plate says it, and so does the goal of a step that needs a new match. The result says that such a step counts only without going back.
 
 **For contributors**
 
@@ -32,19 +32,19 @@ Short drills that train one skill and show it as one number.
 - Ramp run: take the full load straight over the bumper to the line behind it, turn round and come home, as fast as you can. A lost piece, a penalty or a short cut does not count.
 - Nursery rush: bring two blocks and a cone home before the bot does. It plays on the level that you choose.
 - Your best run of every drill is kept for each robot and each robot speed, also after an update. Only when an update changes how the robots drive, you start afresh: the old run then says its version, until you drive a new one.
-- One to three stars for every drill, robot and robot speed. They come from runs of the automatic driver: a learner reaches one, and three need practice. In the nursery rush every win earns the first one.
-- The display of a drill shows what to do now, your steps, the one number, the stars you can still get, and how far you are ahead of or behind your best run. Points and trees stay away. A penalty still shows.
+- One to three stars for every drill, robot and robot speed. They come from runs of the automatic driver: a learner is sure of the first, two need practice, and three are as good as our exact driver. In the nursery rush every win earns the first one.
+- The display of a drill shows what to do now, with the key where one is needed, your steps, the one number, the stars you can still get, and how far you are ahead of or behind your best run. Points and trees stay away. A penalty still shows.
 - `Backspace` starts a drill again, during the run and on its result. The key stays in view when the other keys are hidden.
 - A drill ends with its number, its stars, your best run, what to do better and the next target.
 - The field shows what a drill needs: white tape for the start, the turn and the goal, a checkered line for the finish. The words on the mat turn so that you can read them from every camera.
-- In Precision a small rule stands between your pieces and every wall, with a line for each millimetre. Green has room enough, red is close. The smallest room always has its number. The drill starts in the camera behind the robot, where you can see them.
+- In Precision a small rule stands between your pieces and every wall, with a line for each millimetre. Green has room enough, red is close. The smallest room always has its number. The drill starts in the camera behind the robot, where you can see them. When you let go from too high up, the result says so.
 - In the ramp run your own best run drives along as a robot of glass. It never covers your robot or its hand, and it has no shadow.
 - A learning path of twelve steps, from the first block to a win against Champion. The home screen says what comes next, and `Enter` starts it. The page Path shows every step as a tree that grows. What you reached before counts, and nothing is locked.
 - A match that you start for a step says what to do, one move at a time and with its keys. It tells you at once when the step is done. A step that is done stays done, even if the block falls or you leave.
-- When a match or a drill finishes a step, the result shows its tree and says which step it was. The first button leads to the next one.
+- When a match or a drill finishes a step, the result shows its tree and says which step it was. The first button leads to the next one. When the step is still open, the result says what was missing.
 - The page Results shows the best run of every drill with its number and its stars.
 - The home screen shows matches on the left and drills on the right. Compare is on the page of the robot, and the robot of the bot is in the settings.
-- Breakdowns, a setting that is off at first: a hard crash makes the nearest chain jump off or strips the servo of the hand. Without a chain the robot pulls to one side, without its servo the hand holds nothing. You see it on the robot, and `T` repairs it. The result counts the hard hits. The bot's robot breaks too, and a drill in which something breaks does not count. [What breaks, and when](design/physics-notes.md#what-a-hard-hit-breaks).
+- Breakdowns, a setting that is off at first: a hard crash makes the nearest chain jump off or strips the servo of the hand. With one chain off the robot drives on, and only at full speed it pulls to one side. Without both chains of a side it only turns, and without its servo the hand builds nothing. You see it on the robot. The display says what you can still do, and what a repair with `T` costs. The result counts the hard hits and says what to do before the next match. The bot's robot breaks too, and it decides by the same rule. A drill in which something breaks does not count. [What breaks, and when](design/physics-notes.md#what-a-hard-hit-breaks).
 
 **For contributors**
 

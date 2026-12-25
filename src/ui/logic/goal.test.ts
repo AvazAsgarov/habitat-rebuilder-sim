@@ -1,14 +1,15 @@
 import { describe, expect, test } from 'vitest';
 import { allowsRewind, getMode } from '../../modes';
 import type { SessionStatus } from '../../modes/types';
-import { isReached, proves, SKILLS } from '../../progress';
+import { isReached, lacks, proves, SKILLS } from '../../progress';
 import type { SavedResult } from '../../progress/types';
 import { ROBOTS } from '../../robots';
 import { Referee } from '../../rules';
 import { Pilot, standing } from '../../sim/testing';
 import { PhysicsWorld } from '../../sim/world';
 import { BUMPER, CONTAINER_SPOTS } from '../../spec/field';
-import { goalLine, SET_BLOCK, TAKE_BLOCK } from './goal';
+import { pieceHeight } from '../../spec/pieces';
+import { DROP_CONE, goalLine, SET_BLOCK, TAKE_BLOCK } from './goal';
 import { side, trees } from './testing';
 
 const NURSERY = BUMPER.centerZ + 0.8;
@@ -18,7 +19,7 @@ type Robot = SessionStatus['robot'];
 const during = (robot: Partial<Robot>, own = side('blue', {})) =>
   ({
     phase: 'running',
-    robot: { team: 'blue', carrying: 0, toolPoint: [0, 0.2, NURSERY], ...robot } as Robot,
+    robot: { team: 'blue', carrying: 0, cones: 0, toolPoint: [0, 0.2, NURSERY], ...robot } as Robot,
     scores: { blue: own.score },
     rewinds: 0,
   }) as const;
@@ -63,6 +64,26 @@ describe('the first block', () => {
     expect(line({ toolPoint: [0, 0.2, HOME] }).text).toMatch(/^Drive to a flat block/);
   });
 
+  test('never praises a cone: a block comes first', () => {
+    const cone = { carrying: 1, cones: 1 };
+    expect(line(cone)).toEqual({
+      text: 'A block comes first. Put the cone back:',
+      keys: ['2', 'Space'],
+    });
+    expect(line({ carrying: 2, cones: 2 })).toEqual(line(cone));
+    expect(line(cone, 'hard')).toEqual({
+      text: 'A block comes first. Put the cone back.',
+      keys: [],
+    });
+    // Dropped on the own side it would lie loose there.
+    expect(line({ ...cone, toolPoint: [0, 0.2, HOME] })).toEqual({
+      text: 'A block comes first. Take the cone back.',
+      keys: [],
+    });
+    // With a block below it, it is on its way to a tree.
+    expect(line({ carrying: 2, cones: 1 }).text).toBe('Drive straight over the yellow bumper.');
+  });
+
   test('has no keys for ready positions where there are none', () => {
     expect(line({}, 'hard')).toEqual({ text: 'Drive to a flat block and take it.', keys: [] });
   });
@@ -78,14 +99,40 @@ test('every other step has its goal in one short line, and a drill says it itsel
   expect(goalLine(skill('three-trees'), three, 'easy').text).toBe('Build 3 trees. You have 2.');
 });
 
-test('after a penalty nobody goes on for a match without one', () => {
-  const clean = (own = side('blue', {})) => goalLine(skill('clean-match'), during({}, own), 'easy');
-  expect(clean().text).toBe('Build a tree and get no penalty.');
-  // A loose piece can still be put away.
-  expect(clean(side('blue', { 'P-LOOSE': 1 })).text).toBe('Build a tree and get no penalty.');
-  expect(clean(side('blue', { 'P-HIT': 1 }))).toEqual({
-    text: 'A penalty. This step needs a new match:',
-    keys: ['Esc'],
+describe('a match without a penalty', () => {
+  const clean = (counts = {}) =>
+    goalLine(skill('clean-match'), during({}, side('blue', counts)), 'easy');
+
+  test('is a tree, and then the rest of the three minutes', () => {
+    expect(clean().text).toBe('Build a tree. Get no penalty until 0:00.');
+    expect(clean(trees(1)).text).toBe('Now no penalty and nothing loose until 0:00.');
+    expect(clean(trees(3)).text).toBe(clean(trees(1)).text);
+  });
+
+  test('says what still costs points at the end, once the tree stands', () => {
+    // Before that, a piece may lie there for a moment.
+    expect(clean({ 'P-LOOSE': 1 })).toEqual(clean());
+    expect(clean(trees(1, { 'P-LOOSE': 1 })).text).toBe(
+      'A piece lies loose on your side. Put it away.',
+    );
+    expect(clean(trees(1, { 'P-WALL': 2 })).text).toBe('A piece touches the wall. Move it away.');
+    expect(clean(trees(2, { 'P-TREE': 1 })).text).toBe('Two trees touch. Move one away.');
+  });
+
+  test('is over after a penalty during play', () => {
+    for (const counts of [{ 'P-HIT': 1 }, trees(1, { 'P-CROSS': 1, 'P-LOOSE': 1 })]) {
+      expect(clean(counts)).toEqual({
+        text: 'A penalty. This step needs a new match:',
+        keys: ['Esc'],
+      });
+    }
+  });
+
+  test('every line of it can be read at a glance', () => {
+    for (const rule of ['P-WALL', 'P-TREE', 'P-LOOSE']) {
+      expect(clean(trees(1, { [rule]: 1 })).text.length).toBeLessThan(50);
+    }
+    expect(clean(trees(1)).text.length).toBeLessThan(50);
   });
 });
 
@@ -115,7 +162,7 @@ describe('after going back', () => {
     opponent: { robotId: 'tree-lifter', skill: 'champion', total: 0 },
   });
 
-  test.each(SKILLS)('the display and the path agree about "$title"', (one) => {
+  test.each(SKILLS)('the display, the path and the result agree about "$title"', (one) => {
     // A drill says its goal itself, and nobody can go back there.
     const isInDrills = one.modeIds.every((id) => getMode(id).drill);
     expect(line(one.id, 0).text === '').toBe(isInDrills);
@@ -131,8 +178,10 @@ describe('after going back', () => {
         };
       });
       const canBeDone = now.some(({ isDone }) => isDone) || proves(best(rewinds), one);
+      const isLost = lacks(best(rewinds), one).includes('rewind');
       for (const { count, isDone, text } of now) {
         const name = `${rewinds} rewinds, ${count} trees: ${text}`;
+        expect(/^You went back/.test(text), name).toBe(isLost);
         // Told to begin again exactly when nothing in this match can do it any more.
         expect(/needs a new match/.test(text), name).toBe(!canBeDone);
         // And it never counts up to the goal while nothing happens.
@@ -160,5 +209,34 @@ test.each(ROBOTS)('the keys for one block work with $name', async (robot) => {
   pilot.wait(1);
   const referee = new Referee({ treeValue: 140 });
   expect(referee.score(world.observe(), 'blue')).toMatchObject({ earned: 10, total: 10 });
+  world.dispose();
+});
+
+test.each(ROBOTS)('the keys that put a cone back work with $name', async (robot) => {
+  const at = { x: -0.9, z: BUMPER.centerZ + 0.75 };
+  const world = await PhysicsWorld.create({
+    pieces: [standing('cone', at.x, at.z)],
+    robots: [
+      {
+        team: 'blue',
+        robotId: robot.id,
+        pose: { x: at.x, z: at.z + 0.6, heading: Math.PI / 2 },
+      },
+    ],
+  });
+  const pilot = new Pilot(world);
+  pilot.goTo('carry');
+  pilot.pick(0);
+  const height = () => world.observe().pieces[0]!.position[1];
+  expect(height()).toBeGreaterThan(pieceHeight('cone') / 2 + 0.05);
+  for (const key of DROP_CONE) {
+    if (key === 'grip') pilot.setGrip(false);
+    else pilot.goTo(key);
+  }
+  pilot.wait(1);
+  // It stands on the mat again, and the hand is empty.
+  expect(height()).toBeCloseTo(pieceHeight('cone') / 2, 3);
+  const referee = new Referee({ treeValue: 140 });
+  expect(referee.heldPieces(world.observe(), 'blue').size).toBe(0);
   world.dispose();
 });

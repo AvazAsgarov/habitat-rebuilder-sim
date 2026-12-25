@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { BestRun } from './best-runs';
-import { SKILLS, isReached, lostToRewinds, nextStep, pathOf, type Evidence } from './path';
+import { SKILLS, isReached, lacks, lostToRewinds, nextStep, pathOf, type Evidence } from './path';
 import { loadResults, saveResult } from './results';
 import type { SavedResult, Stars } from './types';
 
@@ -175,6 +175,25 @@ describe('a skill is reached', () => {
     expect(lost({ ...three, trees: 2, rewinds: 1 })).toEqual([]);
     expect(lost({ ...three, rewinds: 1 }, { steps: ['three-trees'] })).toEqual([]);
     expect(lostToRewinds(NOTHING)).toEqual([]);
+  });
+
+  test('and whatever is missing for one has a name', () => {
+    const missing = (id: string, change: Partial<SavedResult>) =>
+      lacks(
+        match(change),
+        SKILLS.find((skill) => skill.id === id)!,
+      );
+    expect(missing('clean-match', { trees: 1, penalties: -50, seconds: 39 })).toEqual([
+      ...['time', 'clean'],
+    ]);
+    expect(missing('clean-match', { trees: 1, seconds: 600 })).toEqual(['match']);
+    expect(missing('first-block', { seconds: 600 })).toEqual(['block']);
+    expect(missing('three-trees', { trees: 2, seconds: 39 })).toEqual(['trees']);
+    expect(missing('beat-rookie', { total: 500 })).toEqual(['points']);
+    expect(missing('clean-match', { trees: 1 })).toEqual([]);
+    expect(missing('clean-match', { trees: 1, rewinds: 1 })).toEqual(['rewind']);
+    expect(missing('three-trees', { trees: 2, rewinds: 1 })).toEqual(['rewind', 'trees']);
+    expect(missing('first-tree', { trees: 1, rewinds: 9 })).toEqual([]);
   });
 
   test('never by the points of a drill', () => {

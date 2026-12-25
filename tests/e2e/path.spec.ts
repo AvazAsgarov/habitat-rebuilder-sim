@@ -91,7 +91,14 @@ test('the first match leads to a block in a container, and says so at once', asy
   const robot: SessionStatus['robot'] = {
     team: 'blue',
     ...{ speed: 0, current: 0, toolPoint: [-1, 0.2, 0.9], gripClosed: false },
-    ...{ carrying: 0, rescueIn: null, isStuckOnBumper: false, wayOffCone: null, loose: 0 },
+    ...{
+      carrying: 0,
+      cones: 0,
+      rescueIn: null,
+      isStuckOnBumper: false,
+      wayOffCone: null,
+      loose: 0,
+    },
   };
   const block = side('blue', { 'S-BLOCK1': 1, 'P-LOOSE': 1 });
   const nothing = side('blue', { 'P-LOOSE': 1 });

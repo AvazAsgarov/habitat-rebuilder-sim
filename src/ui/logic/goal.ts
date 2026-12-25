@@ -6,8 +6,10 @@ import type { AssistLevel } from '../../control/types';
 import type { SessionStatus } from '../../modes/types';
 import { isOpenAfter, type Skill } from '../../progress';
 import type { TreeStep } from '../../robots/types';
+import type { TeamScore } from '../../rules/types';
 import type { Vec3 } from '../../shared/math';
 import { BUMPER, CONTAINER, CONTAINER_SPOTS, type Team } from '../../spec/field';
+import type { EndPenaltyId } from '../../spec/rules';
 import { keyFor, pageKey } from './key-names';
 import { SKILL_NAMES } from './names';
 
@@ -20,6 +22,15 @@ export interface GoalLine {
 /** One block alone, with every robot. Whoever builds whole trees follows the recipe of the robot. */
 export const TAKE_BLOCK: TreeStep['press'] = ['pickup-block', 'grip', 'carry'];
 export const SET_BLOCK: TreeStep['press'] = ['place-1', 'grip', 'carry'];
+
+export const DROP_CONE: TreeStep['press'] = ['pickup-cone', 'grip'];
+
+/** The board counts only what cannot be put right. These cost points at the end, if they stay. */
+const PUT_RIGHT: Record<EndPenaltyId, string> = {
+  'P-WALL': 'A piece touches the wall. Move it away.',
+  'P-TREE': 'Two trees touch. Move one away.',
+  'P-LOOSE': 'A piece lies loose on your side. Put it away.',
+};
 
 const say = (text: string, keys: readonly string[] = []): GoalLine => ({ text, keys });
 
@@ -34,7 +45,8 @@ export function goalLine(
 ): GoalLine {
   const { target } = skill;
   if (!isOpenAfter(skill, status.rewinds)) return newMatch('You went back.');
-  const { trees = 0, playPenalties = 0 } = status.scores[status.robot.team] ?? {};
+  const score = status.scores[status.robot.team];
+  const trees = score?.trees ?? 0;
   switch (target.kind) {
     case 'block':
       return blockLine(status, level);
@@ -45,12 +57,22 @@ export function goalLine(
           : `Build ${target.trees} trees. You have ${trees}.`,
       );
     case 'clean':
-      return playPenalties < 0 ? newMatch('A penalty.') : say('Build a tree and get no penalty.');
+      return cleanLine(score);
     case 'win':
       return say(`Get more points than ${SKILL_NAMES[target.bot]}.`);
     case 'stars':
       return say('');
   }
+}
+
+/** The tree is only half of it: the match has to go on to its end without a penalty. */
+function cleanLine(score: TeamScore | undefined): GoalLine {
+  if (score && score.playPenalties < 0) return newMatch('A penalty.');
+  if (!score || score.trees === 0) return say('Build a tree. Get no penalty until 0:00.');
+  const { rule } = score.items.find(({ points }) => points < 0) ?? {};
+  return say(
+    rule ? PUT_RIGHT[rule as EndPenaltyId] : 'Now no penalty and nothing loose until 0:00.',
+  );
 }
 
 /** The first thing that a new player ever does, one move after the other. */
@@ -80,6 +102,11 @@ function blockLine(
   }
   // The hand is in front. Once it is well past the bumper, the robot is on its way down.
   const isAcross = robot.toolPoint[2] < BUMPER.centerZ - BUMPER.width;
+  if (robot.cones === robot.carrying) {
+    return isAcross
+      ? say('A block comes first. Take the cone back.')
+      : by('A block comes first. Put the cone back', DROP_CONE);
+  }
   return isAcross
     ? by(`Drive to ${container} and set it in`, SET_BLOCK)
     : say('Drive straight over the yellow bumper.');

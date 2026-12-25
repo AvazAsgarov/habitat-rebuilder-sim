@@ -8,6 +8,7 @@ import { containerAt } from '../../rules/zones';
 import { createWorld } from '../../sim';
 import type { WorldState } from '../../sim/types';
 import { MAX_LOOSE } from '../../spec/rules';
+import { Obedient } from '../testing/obedient';
 import { drillOptions, playDrill } from '../testing/play-drill';
 import { layoutOf, precisionSetup } from './layout';
 import { precisionPilot } from './pilot';
@@ -23,6 +24,15 @@ describe.each(ROBOTS.map(({ id }) => id))('%s', (robotId) => {
     expect(drill!.stars).toBeGreaterThanOrEqual(1);
     expect(score.trees).toBe(2);
     expect(score.total).toBe(280);
+  });
+
+  test('whoever does what the display says, in the moment it says it, gets two stars', async () => {
+    const options = optionsFor(robotId);
+    const pilot = new Obedient(options, layoutOf(options).best);
+    const { drill } = await playDrill(options, pilot, ({ status }) => {
+      pilot.said = status.drill!;
+    });
+    expect(drill!.stars, drill!.because).toBeGreaterThanOrEqual(2);
   });
 
   // Roller Tube comes off better than it aims: its tube meets the wall first and pushes the tree back.

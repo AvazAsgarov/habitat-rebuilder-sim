@@ -3,10 +3,15 @@ import { add, IDENTITY, type Vec2, type Vec3 } from '../../shared/math';
 import type { PieceStart, WorldSetup } from '../../sim/types';
 import { CONTAINER, CONTAINER_SPOTS, insideHalf, type Team } from '../../spec/field';
 import { BLOCK, pieceHeight, type PieceKind } from '../../spec/pieces';
+import { degrees } from '../../spec/units';
 import type { SetupOptions } from '../types';
 
-/** The robot starts this far before the middle of the container. */
+/**
+ * The robot starts this far before the middle of the container and looks aside, at the blocks. If it
+ * looked straight ahead, its arm would hide the container and the tree from the camera behind it.
+ */
 const ROBOT_BEFORE = 0.94;
+const LOOKS_ASIDE = degrees(40);
 
 /**
  * The loose pieces, seen from the container: `aside` counts towards the free end, `before` towards
@@ -16,7 +21,7 @@ const ROBOT_BEFORE = 0.94;
 const LOOSE: readonly { kind: PieceKind; aside: number; before: number }[] = [
   { kind: 'block', aside: -0.4, before: 0.66 },
   { kind: 'block', aside: -0.46, before: 0.98 },
-  { kind: 'cone', aside: 0.46, before: 0.86 },
+  { kind: 'cone', aside: 0.46, before: 0.68 },
 ];
 
 /** The first three pieces are the tree that stands there from the start. */
@@ -60,7 +65,8 @@ export function precisionSetup(options: SetupOptions): WorldSetup {
   const loose = LOOSE.map(({ kind, aside, before }) =>
     standing(kind, add(middle, [freeEnd * aside, 0, before])),
   );
-  const pose = { x: middle[0], z: middle[2] + ROBOT_BEFORE, heading: Math.PI / 2 };
+  const heading = Math.PI / 2 + freeEnd * LOOKS_ASIDE;
+  const pose = { x: middle[0], z: middle[2] + ROBOT_BEFORE, heading };
   return {
     pieces: [...treeAt([tree[0], CONTAINER.floor, tree[1]]), ...loose],
     robots: [{ team: options.team, robotId: options.robotId, pose }],

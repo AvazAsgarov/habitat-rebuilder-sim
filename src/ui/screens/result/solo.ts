@@ -16,20 +16,24 @@ import { billOf, hitsNote, matchSeconds, modeTitle, nextStep, robotName, savedNo
 export function soloResult(
   data: UiData,
   result: MatchResult,
-  { best, saved, before, now }: AboutResult,
+  { best, saved, before, now, step }: AboutResult,
 ): ResultPage {
   const { score } = result;
   const bill = billOf(score, result.log);
   const isEmpty = [bill.earned, bill.end, bill.play].every((lines) => lines.length === 0);
   const { rewinds } = result;
   const isBest = rewinds === 0 && isNewBest(score.total, best);
-  const lost = lostToRewinds(now).map(({ title }) => title);
+  const lost = lostToRewinds(now);
+  // The step of this match is told below, see missing.ts.
+  const others = lost.filter((skill) => skill !== step?.skill).map(({ title }) => title);
   // A first result has nothing to stand next to, but going back always has its price.
   const verdict =
-    rewinds > 0 ? practiceNote(best, lost) : best && compareWithBest(score.total, best);
+    rewinds > 0 ? practiceNote(best, others) : best && compareWithBest(score.total, best);
   const look = rewinds > 0 ? 'compare is-practice' : isBest ? 'compare is-best' : 'compare';
-  // Whoever has just done what the path asks for gets no advice, but may wonder about the points.
-  const cost = score.total < 0 && stepsDone(before, now) ? bill.costliest : null;
+  // Whoever plays for a step gets no advice about the points, but may wonder about them. A match
+  // without a penalty names them anyway.
+  const isForStep = step ? step.skill.target.kind !== 'clean' : stepsDone(before, now) !== null;
+  const cost = score.total < 0 && isForStep ? bill.costliest : null;
 
   return {
     title: [

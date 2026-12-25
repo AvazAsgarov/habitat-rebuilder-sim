@@ -106,11 +106,11 @@ const result = (total: number): MatchResult => ({
   score: { total, earned: total, endPenalties: 0, playPenalties: 0, trees: 0, items: [] } as never,
   log: [],
 });
-function finishMatch(total: number, change: Partial<MatchResult> = {}): void {
-  actions.start(change.modeId ?? 'solo-match');
+function finishMatch(total: number, change: Partial<MatchResult> = {}, stepId?: string): void {
+  actions.start(change.modeId ?? 'solo-match', stepId);
   answerReady();
   const update = {
-    status: {},
+    status: { robot: { team: 'blue' }, scores: {} },
     scene: {},
     events: [],
     moments: [],
@@ -246,6 +246,20 @@ describe('a match for a step of the path', () => {
     worker.onmessage({ data: { type: 'update', update } });
     const [, about] = ui.showResult!.mock.lastCall as [0, About];
     expect([about.before.steps, about.now.steps]).toEqual([[], ['first-block']]);
+  });
+
+  test('is told to the result as long as it is open', () => {
+    const openStep = (): unknown => (ui.showResult!.mock.lastCall as [0, About])[1].step?.skill.id;
+    finishMatch(140, { seconds: 39 }, 'clean-match');
+    expect(openStep()).toBe('clean-match');
+    finishMatch(140, { seconds: 39 });
+    expect(openStep()).toBeUndefined();
+    // The stars of a drill are kept with its runs.
+    const drill = (stars: 0 | 1): DrillResult => ({ value: 10, because: '', stars });
+    finishMatch(0, { modeId: 'ramp-run', drill: drill(0) }, 'bumper');
+    expect(openStep()).toBe('bumper');
+    finishMatch(0, { modeId: 'ramp-run', drill: drill(1) }, 'bumper');
+    expect(openStep()).toBeUndefined();
   });
 
   test('is no longer for that step when the player takes another bot', () => {

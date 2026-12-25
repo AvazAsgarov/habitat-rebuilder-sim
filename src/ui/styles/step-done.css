@@ -88,15 +88,42 @@
 
 /* A low window: score, step and buttons are in view. What explains the score is one scroll away. */
 @media (max-height: 560px) {
-  .column-main:has(> .step-done)
-    > :is(.compare:not(.is-practice), .measure, .hits, .decided, .drill-tip, .next-step) {
+  .column-main:has(> :is(.step-done, .not-yet))
+    > :is(
+      .compare:not(.is-practice),
+      .measure,
+      .hits,
+      .decided,
+      .drill-tip,
+      .next-step:not(.not-yet)
+    ) {
     order: 1;
   }
 
-  .step-done ~ .menu {
+  :is(.step-done, .not-yet) ~ .menu {
     order: 2;
+  }
+
+  .step-done ~ .menu {
     grid-template-columns: 1fr;
     gap: 0.3rem;
+  }
+
+  .not-yet {
+    margin: 0.4rem 0 0;
+  }
+
+  .not-yet h2 {
+    font-size: 1.375rem;
+  }
+
+  .not-yet p {
+    margin-top: 0.1rem;
+    line-height: 1.3;
+  }
+
+  .total:has(~ .not-yet) strong {
+    font-size: 5rem;
   }
 
   .step-done {
@@ -121,11 +148,11 @@
     font-size: 6rem;
   }
 
-  .step-done ~ .total:has(~ .is-practice) strong {
+  :is(.step-done ~ .total, .total:has(~ .not-yet)):has(~ .is-practice) strong {
     font-size: 3.5rem;
   }
 
-  .finals:has(~ .step-done) {
+  .finals:has(~ :is(.step-done, .not-yet)) {
     margin-top: 0.7rem;
 
     .final {
@@ -136,6 +163,19 @@
     .final > strong {
       font-size: 3.5rem;
     }
+  }
+
+  /* Room for the flag of the winner above the name, and for two lines about the step below. */
+  .finals:has(~ .not-yet) .final {
+    padding-top: 0.7rem;
+  }
+
+  .finals:has(~ .not-yet) .final > strong {
+    font-size: 2.5rem;
+  }
+
+  .played-with:has(~ .finals ~ .not-yet) {
+    order: 1;
   }
 
   .result .offer {

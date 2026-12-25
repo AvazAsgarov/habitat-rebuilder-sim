@@ -122,9 +122,24 @@ describe('a good run', () => {
     ]);
   });
 
+  test('whoever comes home backwards is not told to turn round before it is there', () => {
+    const run = new Run(START).drive(1, TURNED);
+    const task = (at: Spot, heading: number, speed: number) =>
+      run.show(robotAt(at, { heading, velocity: [0, 0, speed] })).judge.status.task;
+    const [AWAY, ROUND, BACK] = [90, 'Turn round on the spot!', 'Home over the bumper!'];
+    expect(task(TURNED, AWAY, -0.2)).toBe(ROUND);
+    expect(task(TURNED, AWAY, 0.05)).toBe(ROUND);
+    expect(task(TURNED, AWAY, 0.15)).toBe(BACK);
+    expect(task(FAR, AWAY, 0)).toBe(BACK);
+    // Halfway round nobody drives home, however the robot slides.
+    expect(task(FAR, 0, 0.5)).toBe(ROUND);
+    expect(task(START, AWAY, 1)).toBe(ROUND);
+    expect(run.judge.outcome).toBeNull();
+  });
+
   test('ends only when the hand points home, so backwards is no short cut', () => {
     const run = new Run(START).drive(1, TURNED);
-    run.show(robotAt(FAR, { velocity: [1, 0, 0] })).show(robotAt(START, { velocity: [1, 0, 0] }));
+    run.show(robotAt(FAR, { velocity: [0, 0, 1] })).show(robotAt(START, { velocity: [0, 0, 1] }));
     expect(run.judge.status).toMatchObject({ done: 3, task: 'Turn round on the spot!' });
     run.show(robotAt(START, { heading: HOME - 60, yawRate: 3 }), 0.5);
     expect(run.judge.outcome).toBeNull();

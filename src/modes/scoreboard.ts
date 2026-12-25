@@ -1,7 +1,7 @@
 /** Everything the referee says during one match: the scores, the penalties and what is worth showing. */
 import { Referee, type RefereeMemory } from '../rules';
 import type { RuleEvent } from '../rules/types';
-import type { WorldState } from '../sim/types';
+import type { PieceState, WorldState } from '../sim/types';
 import type { Team } from '../spec/field';
 import type { TreeValue } from '../spec/rules';
 import { MomentWatcher, type WatcherMemory } from './moments';
@@ -94,8 +94,9 @@ export class Scoreboard {
     return { events, moments };
   }
 
-  held(state: WorldState, team: Team): number {
-    return this.referee.heldPieces(state, team).size;
+  held(state: WorldState, team: Team): readonly PieceState[] {
+    const held = this.referee.heldPieces(state, team);
+    return state.pieces.filter(({ id }) => held.has(id));
   }
 
   loose(state: WorldState, team: Team): number {

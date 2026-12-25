@@ -1,7 +1,8 @@
 /** Measures every piece that comes to rest in the container, and ends the drill when it cannot go on. */
 import { TREE } from '../../control/bot/stacks';
+import type { Action } from '../../control/types';
 import { getRobot } from '../../robots';
-import type { RobotDefinition } from '../../robots/types';
+import type { ReadyPose } from '../../robots/types';
 import { graspedBy } from '../../rules/hands';
 import { LASTS_SECONDS } from '../../rules/limits';
 import { findStacks } from '../../rules/stacks';
@@ -9,30 +10,39 @@ import { StateView } from '../../rules/state-view';
 import { isUpright } from '../../rules/support';
 import { containerAt } from '../../rules/zones';
 import type { Vec2 } from '../../shared/math';
-import type { PieceState, WorldState } from '../../sim/types';
-import type { FloorRect } from '../../spec/field';
+import type { PieceState, RobotState, WorldState } from '../../sim/types';
+import { CONTAINER, type FloorRect } from '../../spec/field';
 import { BLOCK } from '../../spec/pieces';
-import type { DrillJudge, DrillOutcome, DrillStatus, Mark } from '../drill';
+import type { DrillJudge, DrillOutcome, DrillStatus, Instruction, Mark } from '../drill';
 import { breakOf } from '../foul';
 import { outOfPlay } from '../out-of-play';
 import { RestingPieces } from '../resting-pieces';
 import type { SessionOptions } from '../types';
-import { whereItLands } from './hover';
+import { Hover, type Landing } from './hover';
 import { layoutOf, LOOSE_PIECES, STANDING, type Layout } from './layout';
 import { roomToPiece, roomToWalls, tightest, type Room } from './room';
 import * as words from './words';
 
+/** The hand is down when it is no farther than this from the place where it lets go, in metres. */
+const IS_DOWN = 0.01;
+/** Whoever lets go from higher up than this should hear about it. */
+const TOO_HIGH = 0.03;
+
 export class PrecisionJudge implements DrillJudge {
   outcome: DrillOutcome | null = null;
-  private readonly robot: RobotDefinition;
+  private readonly hover: Hover;
   private readonly layout: Layout;
   private readonly resting = new RestingPieces();
   private view: StateView | null = null;
   private grasped: ReadonlySet<number> = new Set();
+  /** The load over the container, as long as the hand is closed. */
+  private load: Landing | null = null;
+  /** How far the hand still had to go down when each piece was last in it, over the container. */
+  private readonly letGoFrom = new Map<number, number>();
   /** The room of each piece where it came to rest. */
   private readonly rooms = new Map<number, Room>();
-  /** The smallest room so far. */
-  private least: Room | null = null;
+  /** The smallest room so far, and the piece that has it. */
+  private least: (Room & { readonly id: number }) | null = null;
   /** When every resting piece was last in a good place. A single step can miss a contact. */
   private fineAt = 0;
 
@@ -41,7 +51,7 @@ export class PrecisionJudge implements DrillJudge {
     /** Closer than this, in millimetres, is closer than a student should risk. */
     private readonly risky: number,
   ) {
-    this.robot = getRobot(options.robotId);
+    this.hover = new Hover(getRobot(options.robotId));
     this.layout = layoutOf(options);
   }
 
@@ -74,7 +84,7 @@ export class PrecisionJudge implements DrillJudge {
     const { view, least, outcome } = this;
     const placed = view ? this.placed(view) : [];
     return {
-      task: outcome?.because ?? this.task(placed),
+      ...(outcome ? { task: outcome.because } : this.instruction(placed)),
       done: placed.filter(({ id }) => this.resting.has(id)).length,
       of: LOOSE_PIECES.length,
       value: outcome ? outcome.value : least && least.mm,
@@ -85,7 +95,21 @@ export class PrecisionJudge implements DrillJudge {
   private look(state: WorldState): StateView {
     this.view = new StateView(state);
     this.grasped = graspedBy(this.view, this.options.team);
+    this.load = this.hovering(this.view);
+    const height = this.load?.way;
+    for (const id of this.grasped) {
+      if (height !== undefined) this.letGoFrom.set(id, height);
+      else if (this.isClosed(this.view)) this.letGoFrom.delete(id);
+    }
     return this.view;
+  }
+
+  private robotIn({ state }: StateView): RobotState {
+    return state.robots.find(({ team }) => team === this.options.team)!;
+  }
+
+  private isClosed(view: StateView): boolean {
+    return this.robotIn(view).gripClosed;
   }
 
   private breakdown({ robots }: WorldState): DrillOutcome | null {
@@ -102,8 +126,21 @@ export class PrecisionJudge implements DrillJudge {
   }
 
   private result(): DrillOutcome {
-    const { mm, to } = this.least!;
-    return { value: mm, because: words.LEAST_ROOM[to] };
+    const { id, mm, to } = this.least!;
+    const height = this.tooHigh(id);
+    return { value: mm, because: height ? words.goDownFirst(height) : words.LEAST_ROOM[to] };
+  }
+
+  /** From how far up a piece was let go, in metres, if that was too high. */
+  private tooHigh(id: number): number | null {
+    const height = this.letGoFrom.get(id) ?? 0;
+    return height > TOO_HIGH ? height : null;
+  }
+
+  /** What went wrong with a piece. When it fell a long way, that is where it began. */
+  private explain(id: number, what: string): string {
+    const height = this.tooHigh(id);
+    return height ? words.letGo(height, what) : what;
   }
 
   /** The student's pieces that stand in their tree. */
@@ -143,8 +180,12 @@ export class PrecisionJudge implements DrillJudge {
   private complaint(piece: PieceState, inTrees: readonly number[]): string | null {
     if (inTrees.includes(piece.id)) return null;
     if (STANDING.includes(piece.id)) return words.TREE_FELL;
-    if (!this.isInside(piece)) return outOfPlay(piece, this.options.team);
-    return isUpright(piece) ? words.misplaced(piece) : words.fell(piece);
+    const what = this.isInside(piece)
+      ? isUpright(piece)
+        ? words.misplaced(piece)
+        : words.fell(piece)
+      : outOfPlay(piece, this.options.team);
+    return what && this.explain(piece.id, what);
   }
 
   /** Notes the room of pieces that have come to rest. A touch ends the drill: 0 cannot get better. */
@@ -158,8 +199,10 @@ export class PrecisionJudge implements DrillJudge {
         this.others(view, id).some((other) => view.neighbours(id).includes(other.id));
       const measured = isTouching ? { ...room, mm: 0 } : room;
       this.rooms.set(id, measured);
-      if (!this.least || measured.mm < this.least.mm) this.least = measured;
-      if (measured.mm === 0) return { value: 0, because: words.touches(piece, room.to) };
+      if (!this.least || measured.mm < this.least.mm) this.least = { ...measured, id };
+      if (measured.mm === 0) {
+        return { value: 0, because: this.explain(id, words.touches(piece, room.to)) };
+      }
     }
     return null;
   }
@@ -177,31 +220,47 @@ export class PrecisionJudge implements DrillJudge {
     ];
   }
 
-  private task(placed: readonly PieceState[]): string {
-    const { view } = this;
-    const load = view ? this.hovering(view, placed) : [];
-    if (load.length > 0) {
-      return fitsOn(placed, load) ? words.TASK.aim : words.tooEarly(missingUnder(placed, load));
+  private instruction(placed: readonly PieceState[]): Instruction {
+    const { view, load } = this;
+    if (load) {
+      if (!fitsOn(placed, load.pieces)) {
+        return { task: words.tooEarly(missingUnder(placed, load.pieces)) };
+      }
+      if (load.way <= IS_DOWN) return { task: words.TASK.open, keys: ['grip'] };
+      return { task: words.TASK.down, keys: [this.key(this.hover.poseAfter(placed.length))] };
     }
-    const isLetGo = (id: number): boolean =>
-      !this.grasped.has(id) && !this.resting.has(id) && this.isInside(view!.piece(id));
-    if (view && LOOSE_PIECES.some(isLetGo)) return words.TASK.leave;
-    return placed.length > 0 ? words.TASK.next : words.TASK.begin;
+    if (view && this.isHandInTheWay(view)) {
+      return { task: words.TASK.leave, keys: [this.key('carry')] };
+    }
+    return { task: placed.length > 0 ? words.TASK.next : words.TASK.begin };
   }
 
-  /** The load over the container, moved to where it will stand. */
-  private hovering(view: StateView, placed: readonly PieceState[]): PieceState[] {
+  /** On the hard level the arm moves by hand and there are no ready positions. */
+  private key(pose: ReadyPose): Action {
+    if (this.options.level !== 'hard') return `pose:${pose}`;
+    return pose === 'carry' ? 'arm-up' : 'arm-down';
+  }
+
+  /** A piece has been let go, and the open hand is still around it. */
+  private isHandInTheWay(view: StateView): boolean {
+    if (this.isClosed(view)) return false;
+    const inside = LOOSE_PIECES.filter((id) => this.isInside(view.piece(id)));
+    const [x, y, z] = this.robotIn(view).toolPoint;
+    const isIn = y < CONTAINER.height && containerAt(x, z) === this.layout.container;
+    return inside.some((id) => isIn || !this.resting.has(id));
+  }
+
+  private hovering(view: StateView): Landing | null {
+    if (this.grasped.size === 0 || !this.isClosed(view)) return null;
     const load = [...this.grasped].map((id) => view.piece(id));
-    if (load.length === 0) return [];
-    const state = view.state.robots.find(({ team }) => team === this.options.team)!;
-    const landed = whereItLands(this.robot, state, load, placed);
-    return landed.some((piece) => this.isInside(piece)) ? landed : [];
+    const landing = this.hover.landing(this.robotIn(view), load, this.placed(view));
+    return landing.pieces.some((piece) => this.isInside(piece)) ? landing : null;
   }
 
   private marks(view: StateView, placed: readonly PieceState[]): Mark[] {
-    const load = this.hovering(view, placed);
+    const load = this.load?.pieces;
     // Rulers would say that this load belongs here.
-    if (load.length > 0 && fitsOn(placed, load)) {
+    if (load && fitsOn(placed, load)) {
       const standing = this.others(view, LOOSE_PIECES[0]!);
       const rooms = load.flatMap((piece) => this.roomsOf(piece, standing));
       return this.onEachSide(rooms).map((room) => this.ruler(room));

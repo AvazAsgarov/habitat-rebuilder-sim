@@ -2,7 +2,7 @@ import type { ReplaySpeed } from '../control';
 import type { Clip, Span } from '../modes/clips';
 import type { MatchResult, ModeDefinition, Moment, SessionStatus } from '../modes/types';
 import type { BestRun } from '../progress/best-runs';
-import type { Evidence, Skill } from '../progress/path';
+import type { Evidence, Skill, Step } from '../progress/path';
 import type { CameraMode, SavedResult, Settings } from '../progress/types';
 import type { Covered, Edges, ReplayCamera } from '../render/types';
 import type { RobotMeasurement } from '../robots/measured';
@@ -99,6 +99,8 @@ export interface AboutResult {
   /** What was known about the player before this result, and with it. The path follows from it. */
   readonly before: Evidence;
   readonly now: Evidence;
+  /** The step of the path that this match was played for, if it is still open now. */
+  readonly step: Step | null;
   /** False when the browser did not keep the result. */
   readonly saved: boolean;
   readonly settings: Settings;

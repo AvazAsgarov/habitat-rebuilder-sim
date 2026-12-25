@@ -73,11 +73,14 @@ for (const [width, height] of [
     await expect(display(page).locator('.banner')).toBeHidden();
 
     await say({ result: finished(3, 1) });
-    const verdict = end(page).getByText(
-      'With rewinds it is practice, and "Three trees in one match" is not done.',
-    );
-    await expect(verdict).toBeInViewport({ ratio: 1 });
-    await expect(end(page).locator('.step-done, .next-step')).toHaveCount(0);
+    // One place says what the step was missing, and the note on practice does not say it again.
+    const missing = end(page).locator('.not-yet');
+    await expect(missing.getByRole('heading')).toHaveText('Not yet: Three trees in one match');
+    await expect(missing.locator('p')).toHaveText('It counts only without going back.');
+    const verdict = end(page).getByText('With rewinds it is practice, not a best score.');
+    await expect(end(page).locator('.step-done')).toHaveCount(0);
+    await expect(end(page).locator('.next-step')).toHaveCount(1);
+    await expectAboveButtons(page, missing);
     await expectAboveButtons(page, verdict);
 
     // The next match is for the same step, and it is open again.
@@ -126,6 +129,33 @@ for (const [width, height] of [
       await expect.poll(() => overlaps(page), camera).toEqual([]);
       await page.keyboard.press('KeyC');
     }
+  });
+}
+
+for (const [width, height] of [
+  [1366, 768],
+  [640, 360],
+] as const) {
+  test(`at ${width} x ${height} the note on practice names the other step that was lost`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const say = await playFor(page, 'clean-match');
+    const loose = side('blue', trees(3, { 'P-LOOSE': 1, 'P-WALL': 1 }));
+    await say({ status: { rewinds: 1, scores: { blue: loose.score } } });
+    // Going back wins over everything else that is wrong for the step.
+    await expect(line(page)).toHaveText('You went back. This step needs a new match:Esc');
+    await say({ result: finished(3, 1, { seconds: 180, ...loose }) });
+    const missing = end(page).locator('.not-yet');
+    await expect(missing.getByRole('heading')).toHaveText('Not yet: Play without a penalty');
+    await expect(missing.locator('p')).toHaveText(
+      'It counts only without going back. Penalties: Loose piece, Touching the wall.',
+    );
+    const verdict = end(page).getByText(
+      'With rewinds it is practice, and "Three trees in one match" is not done.',
+    );
+    await expectAboveButtons(page, missing);
+    await expectAboveButtons(page, verdict);
   });
 }
 

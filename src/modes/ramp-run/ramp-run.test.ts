@@ -5,6 +5,7 @@ import { unpackTrack } from '../../replay';
 import { ROBOTS } from '../../robots';
 import { PACES } from '../../progress';
 import { Beginner } from '../testing/beginner';
+import { Led } from '../testing/obedient';
 import { drillOptions, playDrill, type DrillPilot } from '../testing/play-drill';
 import type { SessionOptions } from '../types';
 import { courseOf } from './course';
@@ -45,6 +46,15 @@ describe.each(ROBOTS.map(({ id }) => id))('%s', (robotId) => {
       expect(x).toBeGreaterThan(start.from[0]);
       expect(x).toBeLessThan(start.to[0]);
     }
+  });
+
+  test('whoever only does what the display says earns a star', async () => {
+    const options = optionsFor(robotId);
+    const pilot = new Led(options);
+    const { drill } = await playDrill(options, pilot, ({ status }) => {
+      pilot.said = status.drill!.task;
+    });
+    expect(drill!.stars, drill!.because).toBeGreaterThanOrEqual(1);
   });
 
   test('without the turn it does not count', async () => {

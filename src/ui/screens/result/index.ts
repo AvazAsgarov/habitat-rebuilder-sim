@@ -4,6 +4,7 @@ import type { MatchResult } from '../../../modes/types';
 import { pathOf } from '../../../progress';
 import type { Settings } from '../../../progress/types';
 import { pageKey } from '../../logic/key-names';
+import { whatIsMissing } from '../../logic/missing';
 import { offerOf } from '../../logic/path-words';
 import { COUNT_MS } from '../../parts/count-up';
 import { el, ignoreHeldKeys, walkWithArrows } from '../../parts/dom';
@@ -14,6 +15,7 @@ import type { AboutResult, UiActions, UiData } from '../../types';
 import { drillResult } from './drill';
 import { duelResult } from './duel';
 import { SCORE_ID, TITLE_ID } from './page';
+import { adviceSection } from './parts';
 import { soloResult } from './solo';
 import { STEP_ID, stepDone } from './step-done';
 
@@ -106,7 +108,7 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
         actions.changeSettings({ ...about.settings, ...part });
       const isFirst = page.isStepFirst === true;
       const done = stepDone(about, isFirst ? 0 : takesMs);
-      const { now } = about;
+      const { now, step } = about;
       const robot = data.robots.find(({ id }) => id === result.robotId)!;
       const offer = done && offerOf(pathOf(now), data.modes, now.runs, robot);
       firstWords.replaceChildren(offer ? offerLabel(offer) : again);
@@ -123,9 +125,16 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
             change(other.change);
             playAgain();
           });
+      const missing =
+        step &&
+        whatIsMissing(step, { result, saved: now.results[0]!, advice: page.advice }, data.modes);
+      const advice = done ? null : page.advice;
+      const last = missing
+        ? adviceSection(missing, 'next-step not-yet')
+        : advice && adviceSection(advice);
       main.replaceChildren(
         ...page.title,
-        ...(done && isFirst ? [done, ...page.story] : [...page.story, done ?? page.advice]).filter(
+        ...(done && isFirst ? [done, ...page.story, last] : [...page.story, done, last]).filter(
           (item) => item !== null,
         ),
         el(

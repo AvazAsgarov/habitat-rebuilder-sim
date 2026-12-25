@@ -83,6 +83,8 @@ export interface SessionStatus {
     readonly toolPoint: Vec3;
     readonly gripClosed: boolean;
     readonly carrying: number;
+    /** How many of the carried pieces are cones. */
+    readonly cones: number;
     readonly rescueIn: number | null;
     /** It has driven on the bumper for two seconds without getting on. True until it is off. */
     readonly isStuckOnBumper: boolean;
