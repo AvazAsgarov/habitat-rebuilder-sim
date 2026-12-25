@@ -60,7 +60,8 @@ jobs:
   browser:
     name: Browser group ${{ matrix.part }} of 6
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Usually 6 to 10 minutes. Some machines need twice as long for the same tests.
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
