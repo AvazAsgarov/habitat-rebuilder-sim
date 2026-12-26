@@ -199,7 +199,7 @@ test('a button of the check that somebody reached with Tab answers the keyboard'
   await tabTo(page, 'Skip');
   // The button takes only the keys that press it. The check still hears all others.
   await page.keyboard.down('KeyW');
-  await expect(page.locator('.keyboard [data-code="KeyW"]')).toHaveClass(/is-down/);
+  await expect(page.locator('.is-asked[data-code="KeyW"]')).toHaveClass(/is-down/);
   await page.keyboard.up('KeyW');
   await page.keyboard.press('Space');
   await expect(half(page, 'Blue')).toBeVisible({ timeout: 30_000 });
