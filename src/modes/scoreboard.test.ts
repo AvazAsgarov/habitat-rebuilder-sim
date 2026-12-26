@@ -57,8 +57,13 @@ class Watcher {
     const { events, moments } = this.board.takeNews();
     this.moments.push(...moments);
     for (const { team, points } of events) this.penalties[team] += points;
+    // Only the end counts what lies there for less than a second and was not charged yet.
+    const isOver = this.endedAt !== null;
+    if (!isOver) this.referee.update(state);
     for (const team of TEAMS) {
-      const { earned, endPenalties } = this.referee.score(state, team);
+      const { earned, endPenalties } = isOver
+        ? this.referee.score(state, team)
+        : this.referee.scoreSoFar(state, team);
       const past = this.totals[team];
       past.unshift(earned + endPenalties + this.penalties[team]);
       past.length = Math.min(past.length, RATE);
@@ -142,7 +147,9 @@ describe('what only the end can say', () => {
     for (let tick = RATE + 1; tick <= 1.6 * RATE; tick++) {
       board.settle({ ...after.state(tick / RATE), tick }, 1, false);
     }
-    const news = board.history.map(({ rule, points }) => `${rule} ${points}`);
+    const news = board.history
+      .filter(({ kind }) => kind !== 'lead')
+      .map(({ rule, points }) => `${rule} ${points}`);
     return { before, total: board.scores.blue!.total, news };
   };
   const loaded = () => robots().block(1).inClaw('blue', 12, 117);
