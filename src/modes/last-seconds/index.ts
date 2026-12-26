@@ -2,11 +2,9 @@ import type { ModeDefinition } from '../types';
 import { LastSecondsJudge } from './judge';
 import { setUp } from './scene';
 import { newSituation } from './seeded';
-import type { Situation } from './situation';
+import { SECONDS, type Situation } from './situation';
 import { SITUATIONS } from './situations';
 import { explain, targetsOf } from './worth';
-
-const SECONDS = 30;
 
 /** The first seeds are the prepared situations. */
 export const situationOf = (seed: number): Situation => SITUATIONS[seed - 1] ?? newSituation(seed);
@@ -26,8 +24,8 @@ export const lastSeconds: ModeDefinition = {
       of: situationOf,
       explain: (driven) => explain(situationOf(driven.seed ?? 1), driven),
     },
-    createJudge: (options, start) =>
-      new LastSecondsJudge(situationOf(options.seed), options, start),
+    createJudge: (options, start, scores) =>
+      new LastSecondsJudge(situationOf(options.seed), options, start, scores),
   },
   createSetup: (options) => setUp(situationOf(options.seed).scene, options),
 };

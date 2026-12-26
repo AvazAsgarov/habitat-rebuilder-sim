@@ -1,39 +1,49 @@
-/** Counts what the last 30 seconds have changed, and shows what is at stake. */
+/**
+ * Counts what the last 30 seconds have changed, as if the match ended now, and shows what is at stake.
+ * A piece in the hand costs its points from the first moment: there is no later trip on which it
+ * could still pay.
+ */
+import type { WorldState } from '../../sim/types';
 import type { Team } from '../../spec/field';
-import type { TreeValue } from '../../spec/rules';
+import { RULES, type TreeValue } from '../../spec/rules';
 import type { DrillJudge, DrillOutcome, DrillStatus, Mark } from '../drill';
 import type { Scores } from '../types';
+import { InHand } from './in-hand';
 import type { Situation } from './situation';
-import { stakesOf } from './stakes';
+import { stakeOfHeld, stakesOf } from './stakes';
 
 export class LastSecondsJudge implements DrillJudge {
   /** The clock ends this drill, and nothing else. */
   readonly outcome = null;
+  private readonly inHand: InHand;
   private readonly before: number;
-  private scores: Scores;
   private marks: readonly Mark[];
   private isOver = false;
+  /** After the end the referee has counted what was in the hand. */
+  private isSettled = false;
 
   constructor(
     private readonly situation: Situation,
     private readonly options: { readonly team: Team; readonly treeValue: TreeValue },
-    start: Scores,
+    start: WorldState,
+    private scores: Scores,
   ) {
-    this.before = start[options.team]!.total;
-    this.scores = start;
+    this.inHand = new InHand(options.team, start);
+    this.before = this.total;
     this.marks = this.look();
   }
 
-  update(_state: unknown, _events: unknown, scores: Scores): void {
+  update(state: WorldState, _events: unknown, scores: Scores): void {
+    this.inHand.look(state);
     if (scores === this.scores) return;
     this.scores = scores;
     this.marks = this.look();
   }
 
   get status(): DrillStatus {
-    const { gained, marks, isOver } = this;
-    const { title } = this.situation;
-    return { task: isOver ? '' : title, done: 0, of: 0, value: gained, marks: isOver ? [] : marks };
+    const { gained, isOver } = this;
+    const marks = isOver ? [] : [...this.marks, ...this.inHand.pieces.map(stakeOfHeld)];
+    return { task: isOver ? '' : this.situation.title, done: 0, of: 0, value: gained, marks };
   }
 
   finish(): DrillOutcome {
@@ -43,11 +53,17 @@ export class LastSecondsJudge implements DrillJudge {
 
   settle(scores: Scores): DrillOutcome {
     this.scores = scores;
+    this.isSettled = true;
     return this.finish();
   }
 
   private get gained(): number {
-    return this.scores[this.options.team]!.total - this.before;
+    return this.total - this.before;
+  }
+
+  private get total(): number {
+    const held = this.isSettled ? 0 : this.inHand.pieces.length;
+    return this.scores[this.options.team]!.total + held * RULES['P-HELD'].points;
   }
 
   private look(): readonly Mark[] {

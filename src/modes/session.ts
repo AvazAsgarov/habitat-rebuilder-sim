@@ -121,9 +121,10 @@ export class Session {
     this.phase = mode.seconds === null ? 'running' : 'countdown';
     this.state = world.observe();
     const goesOn = world.setup.robots.some(({ before }) => before !== undefined);
-    this.board = new Scoreboard(this.state, options.treeValue, !mode.drill, goesOn);
+    const pointsDecide = !mode.drill || mode.drill.measure.unit === 'points';
+    this.board = new Scoreboard(this.state, options.treeValue, pointsDecide, goesOn);
     this.rest = new RestWatcher(this.state, world.rate);
-    this.judge = mode.drill?.createJudge(options, this.board.scores) ?? null;
+    this.judge = mode.drill?.createJudge(options, this.state, this.board.scores) ?? null;
     this.truth = mode.isJudged ? new Truth() : null;
     const isCompared = !this.judge && !mode.isJudged && options.opponent && isBot(options.opponent);
     this.work = new Map(isCompared ? TEAMS.map((team) => [team, new WorkWatch(WORK_SECONDS)]) : []);
@@ -268,7 +269,9 @@ export class Session {
     this.advance({});
     const over = this.rest.isReached || this.steps >= this.stepsIn(SETTLE_SECONDS);
     const { seconds } = this.mode;
-    const isTimeUp = seconds !== null && this.played >= this.stepsIn(seconds);
+    // Whoever stops a drill leaves everything as it is, also what is in the hand.
+    const isTimeUp =
+      this.judge !== null || (seconds !== null && this.played >= this.stepsIn(seconds));
     this.board.settle(this.state, this.elapsed, over, isTimeUp);
     if (over && this.judge?.settle) this.outcome = this.judge.settle(this.board.scores);
     this.record(over);

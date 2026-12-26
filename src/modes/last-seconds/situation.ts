@@ -1,7 +1,10 @@
 /** A moment 30 seconds before the end in which one decision is the best. */
 import type { PieceKind } from '../../spec/pieces';
-import type { Spot } from './field';
+import type { Place, Spot } from './field';
 import type { Scene } from './scene';
+
+/** How much of the match is left. */
+export const SECONDS = 30;
 
 /** What an automatic driver does, one after the other, to follow a decision. */
 export type Job =
@@ -11,6 +14,8 @@ export type Job =
   | { readonly put: PieceKind; readonly at: Spot; readonly on: number }
   /** Sets it down on the mat, right here. */
   | { readonly drop: true }
+  /** Drives backwards until the robot stands here. */
+  | { readonly backTo: Place }
   /** Builds a whole tree here, by the recipe of the robot. */
   | { readonly tree: Spot };
 

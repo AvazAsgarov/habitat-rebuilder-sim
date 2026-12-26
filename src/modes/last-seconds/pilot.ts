@@ -2,7 +2,7 @@
 import { Autopilot, type AutopilotOptions, type Skill } from '../../control/autopilot';
 import { aimAt, pickUp } from '../../control/autopilot/carrying';
 import { bringHand, follow } from '../../control/autopilot/driving';
-import { pressAll, setGrip } from '../../control/autopilot/hand';
+import { pressAll, putDown, setGrip } from '../../control/autopilot/hand';
 import { KeyDriver } from '../../control/autopilot/key-driver';
 import { DEFAULTS } from '../../control/autopilot/options';
 import type { Keys } from '../../control/autopilot/player';
@@ -15,20 +15,22 @@ import type { ReadyPose, RobotDefinition } from '../../robots/types';
 import type { Vec2 } from '../../shared/math';
 import type { PieceState } from '../../sim/types';
 import { CONTAINER, type Team } from '../../spec/field';
-import { BLOCK, type PieceKind } from '../../spec/pieces';
+import { BLOCK, pieceHeight, type PieceKind } from '../../spec/pieces';
 import type { DrillPilot } from '../testing/play-drill';
 import type { SessionOptions } from '../types';
-import { containerOf, inContainer } from './field';
-import type { Job } from './situation';
+import { containerOf, inContainer, onFloor, type Place } from './field';
+import { SECONDS, type Job } from './situation';
 
 type Put = Extract<Job, { readonly put: PieceKind }>;
 
 /** What is on top of a stack lies less than this beside its place, in metres. */
 const ON_STACK = 0.035;
-/** A ready position that is this close to the right height will do. The rest is done by hand. */
-const HIGH_ENOUGH = 0.006;
+/** This close to the right height will do, in metres. The rest is done by hand. */
+const CLOSE = 0.006;
 /** The hand stops this much above the right height, because the arm goes on a little. */
 const ARM_RUNS_ON = 0.004;
+/** Seconds after which going down does not help any more. */
+const PATIENCE = 1;
 /** After so many misses a person gives up on a piece. */
 const TRIES = 3;
 /**
@@ -46,7 +48,7 @@ export function followPlan(
   seed: number,
 ): DrillPilot {
   const robot = getRobot(robotId);
-  const options = { ...skill, seed, pace, care: CARE };
+  const options = { ...skill, seed, pace, care: CARE, seconds: SECONDS };
   const [first] = plan;
   if (!first || !('tree' in first)) return new Follower(robot, team, plan, options);
   const [x, z] = inContainer(team, first.tree);
@@ -65,11 +67,26 @@ class Follower extends KeyDriver {
   }
 
   protected override *play(): Keys {
+    const { player } = this;
+    let [start, took] = [0, 0];
     for (const job of this.plan) {
-      if ('take' in job) yield* this.take(job.take);
-      else if ('put' in job) yield* this.put(job);
-      else yield* pressAll(this.player, ['pickup-block', 'grip', 'carry']);
+      if ('take' in job) {
+        // What it still holds at the end costs points, so it starts no trip that is longer than that.
+        if (player.options.seconds - player.time < took) return;
+        start = player.time;
+        yield* this.take(job.take);
+      } else if ('put' in job) {
+        yield* this.put(job);
+        took = player.time - start;
+      } else if ('backTo' in job) yield* this.backTo(job.backTo);
+      else yield* putDown(player);
     }
+  }
+
+  private *backTo(place: Place): Keys {
+    const { player } = this;
+    const to = aimAt(player, onFloor(this.side, place));
+    yield* follow(player, [{ to, backwards: true }]);
   }
 
   private *take(id: number): Keys {
@@ -103,14 +120,32 @@ class Follower extends KeyDriver {
     const { player } = this;
     const pose = this.poseFor(kind, on);
     yield* this.reachOver(this.topOf(inContainer(this.side, at)), pose);
+    const held = player.state.pieces.find((one) => one.kind === kind && inHand(player).has(one.id));
     const height = this.heightFor(kind, on);
-    if (Math.abs(this.heightIn(pose) - height) < HIGH_ENOUGH) {
-      return yield* pressAll(player, [pose, 'grip', 'carry']);
+    if (Math.abs(this.heightIn(pose) - height) < CLOSE) {
+      yield* pressAll(player, [pose]);
+    } else {
+      yield* player.think();
+      while (player.own.toolPoint[1] > height + ARM_RUNS_ON) yield* player.hold('arm-down');
+      yield* player.wait(0.2);
     }
+    yield* pressAll(player, ['grip']);
+    if (held) yield* this.letStand(held, CONTAINER.floor + on * BLOCK.height);
+    yield* pressAll(player, ['carry']);
+  }
+
+  /**
+   * The closed tube of Roller Tube cannot go around a stack, so a cone falls 2 cm out of it and may
+   * lean on a roller. When the open tube goes down a little more, the cone stands up.
+   */
+  private *letStand({ id, kind }: PieceState, ground: number): Keys {
+    const { player } = this;
+    const gap = (): number => player.state.pieces[id]!.position[1] - pieceHeight(kind) / 2 - ground;
+    if (gap() < CLOSE) return;
     yield* player.think();
-    while (player.own.toolPoint[1] > height + ARM_RUNS_ON) yield* player.hold('arm-down');
+    const end = player.time + PATIENCE;
+    while (gap() > CLOSE / 2 && player.time < end) yield* player.hold('arm-down');
     yield* player.wait(0.2);
-    yield* pressAll(player, ['grip', 'carry']);
   }
 
   /** Drives until the hand is over a spot in a container. */

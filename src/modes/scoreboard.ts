@@ -45,8 +45,8 @@ export class Scoreboard {
   constructor(
     state: WorldState,
     treeValue: TreeValue,
-    /** In most drills points decide nothing, and many of them end with a piece in the hand. */
-    private readonly isMatch = true,
+    /** In most drills they decide nothing, and many of those end with a piece in the hand. */
+    private readonly pointsDecide = true,
     /** The match has begun long before this state. */
     goesOn = false,
   ) {
@@ -76,7 +76,7 @@ export class Scoreboard {
     const due = state.time - this.countedAt >= COUNT_SECONDS - SMALL;
     if (!due && !final) return;
     const scores = this.judge(state, (team) =>
-      this.isMatch
+      this.pointsDecide
         ? this.referee.score(state, team, isTimeUp)
         : this.referee.scoreSoFar(state, team),
     );

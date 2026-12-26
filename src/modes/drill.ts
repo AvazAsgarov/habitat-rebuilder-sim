@@ -80,8 +80,8 @@ export interface DrillDefinition {
    */
   readonly ghost?: Ghost;
   readonly situations?: Situations;
-  /** `start`: the scores before the first step. */
-  createJudge(options: SessionOptions, start: Scores): DrillJudge;
+  /** `start` and `scores`: the world before the first step, and what it is worth. */
+  createJudge(options: SessionOptions, start: WorldState, scores: Scores): DrillJudge;
 }
 
 /** Watches the same world as the referee and decides about the drill. */
