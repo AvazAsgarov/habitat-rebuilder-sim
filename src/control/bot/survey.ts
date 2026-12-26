@@ -250,8 +250,8 @@ export class Survey {
     const air = gapBetween(boxAt(swept, from), occupied);
     if (air >= this.room) return 0;
     if (air >= NARROW) return NERVES;
-    if (gap >= NARROW || !isSame(from, this.here)) return IMPOSSIBLE;
-    // Two robots that are already closer than that have to be allowed to drive apart.
+    if (gap >= this.room || !isSame(from, this.here)) return IMPOSSIBLE;
+    // Two robots that are already too close have to be allowed to drive apart.
     const goal = boxAt({ ...this.box, front: front - HAND }, end);
     const middle = pointAhead(from, -this.axle);
     const isBad =
