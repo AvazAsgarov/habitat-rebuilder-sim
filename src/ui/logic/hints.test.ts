@@ -19,7 +19,7 @@ const status = (robot: object, more: object = {}) =>
     },
     ...more,
   }) as unknown as SessionStatus;
-const DRIVING = { level: 'easy', pace: 'calm', remaining: 100 } as const;
+const DRIVING = { level: 'easy', pace: 'calm', remaining: 100, isRescueFree: false } as const;
 
 test('what only the wheels can do is said to the driver, the rest to both', () => {
   for (const robot of [{ isStuckOnBumper: true }, { wayFree: 'back' }, { wayOffCone: 'back' }]) {
@@ -43,6 +43,11 @@ test('a warning names the keys of whoever reads it', () => {
 test('a key for a rescue that is not held for long enough says so at once, with the price', () => {
   const asked = status({ isRescueAsked: true, isStuckOnBumper: true });
   expect(warningNow(asked, DRIVING, ALONE).text).toBe('Hold for a rescue, \u221250');
+  const free = { ...DRIVING, isRescueFree: true };
+  expect(warningNow(asked, free, ALONE).text).toBe('Hold for a rescue, free here');
+  const onCone = status({ wayOffCone: 'back' });
+  expect(warningNow(onCone, DRIVING, ALONE).text).toContain('Press T (\u221250).');
+  expect(warningNow(onCone, free, ALONE).text).toContain('Press T (free here).');
 });
 
 /** Every sentence during a match, or about it, that names a key. */
