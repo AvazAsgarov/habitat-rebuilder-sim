@@ -66,6 +66,9 @@ test('Last 30 seconds shows what is at stake, and afterwards what each choice br
   await end();
   const title = result.getByRole('heading', { name: 'Everything is full' });
   await expect(title).toBeInViewport({ ratio: 1 });
+  // The reason stays in view, although this run finished a step of the path.
+  await expect(result.getByText(/^Step \d+ of \d+ done$/)).toBeAttached();
+  await expect(result.getByText(/^A piece in the claw costs nothing/)).toBeInViewport({ ratio: 1 });
 });
 
 const robotId = ROBOTS[0]!.id;

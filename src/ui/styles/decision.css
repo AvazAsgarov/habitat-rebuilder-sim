@@ -30,8 +30,10 @@
   text-wrap: balance;
 }
 
-.decision-head + .drill-tip {
+/* The reason stays with the points in every window. It is what this drill teaches. */
+.decision-why {
   margin-top: 0.3rem;
+  font-size: 1.125rem;
   text-wrap: pretty;
 }
 
@@ -146,6 +148,10 @@
   .decision-head {
     margin-top: 0;
     font-size: 1.375rem;
+  }
+
+  .decision-why {
+    font-size: 1rem;
   }
 
   .choices-made {

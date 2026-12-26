@@ -51,7 +51,7 @@ export function decisionResult(
         starRow(stars, `${stars} of 3 stars`),
       ),
       el('p', { class: 'decision-head' }, headlineOf(stars, own)),
-      el('p', { class: 'drill-tip' }, because),
+      el('p', { class: 'decision-why' }, because),
       el(
         'ol',
         { class: 'choices-made', 'aria-label': 'What each choice brings with this robot' },
