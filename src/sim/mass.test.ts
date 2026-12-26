@@ -2,6 +2,7 @@
 import { expect, test } from 'vitest';
 import { getRobot, ROBOTS } from '../robots';
 import { tiltAngle } from '../shared/math';
+import { FIELD_SIZE } from '../spec/field';
 import { BLOCK } from '../spec/pieces';
 import { ROBOT, run, standing } from './testing';
 import { IDLE, type PieceStart, type WorldSetup } from './types';
@@ -60,18 +61,110 @@ test.each(ROBOTS)(
   },
 );
 
-test('a slow robot hardly feels the cones that it pushes', async () => {
+/** Rows of standing cones, 8 cm apart. */
+const heap = (rows: number, columns: readonly number[], x = -0.95): PieceStart[] =>
+  Array.from({ length: rows }, (_, row) =>
+    columns.map((side) => standing('cone', x + row * 0.08, Z + side)),
+  ).flat();
+
+test.each(ROBOTS)('$name hardly feels the cones that it pushes', async ({ id }) => {
+  const three = [-0.08, 0, 0.08];
   const speeds: number[] = [];
-  for (const sides of [[], [0], [-0.08, 0, 0.08]]) {
-    const cones = sides.map((side) => standing('cone', -0.95, Z + side));
-    const world = await start(cones, [blueAt(-1.35)]);
-    run(world, 2.5, { ...IDLE, forward: 0.2 });
+  for (const cones of [[], heap(1, [0]), heap(1, three), heap(4, three)]) {
+    const world = await start(cones, [blueAt(-1.55, id)]);
+    // A fifth of the power pushes with about 20 N.
+    run(world, 4, { ...IDLE, forward: 0.2 });
     speeds.push(world.observe().robots[0]!.velocity[0]);
     world.dispose();
   }
-  const [alone, one, three] = speeds as [number, number, number];
-  expect(one).toBeGreaterThan(alone * 0.94);
-  expect(three).toBeGreaterThan(alone * 0.85);
+  const [alone, one, row, block] = speeds as [number, number, number, number];
+  expect(one).toBeGreaterThan(alone * 0.98);
+  expect(row).toBeGreaterThan(alone * 0.97);
+  // Twelve cones weigh 50 g. On the mat they brake with 0.35 N, and before with 20 N.
+  expect(block).toBeGreaterThan(alone * 0.9);
+});
+
+test('a robot at full power drives through a block of cones', async () => {
+  const world = await start(heap(4, [-0.08, 0, 0.08], -0.35), [blueAt(-1.35)]);
+  run(world, 1.6, { ...IDLE, forward: 1 });
+  const { position, velocity } = world.observe().robots[0]!;
+  expect(position[0]).toBeGreaterThan(0.4);
+  expect(velocity[0]).toBeGreaterThan(1);
+  world.dispose();
+});
+
+test('a cone that comes free gets light again in small steps', async () => {
+  const wall = FIELD_SIZE / 2;
+  const world = await start([standing('cone', wall - 0.05, Z)], [blueAt(wall - 0.6)]);
+  const [cone] = world['pieces'];
+  const mass = (): number => 1 / cone!.native.GetMotionProperties().GetInverseMass();
+  const own = mass();
+  const masses: number[] = [];
+  const drive = (seconds: number, forward: number): void => {
+    for (let i = 0; i < seconds * world.rate; i++) {
+      world.step({ blue: { ...IDLE, forward } });
+      masses.push(mass());
+    }
+  };
+  drive(1.5, 0.5);
+  // Between the robot and the wall it counts as much more than its 4 g.
+  expect(Math.max(...masses)).toBeGreaterThan(100 * own);
+  // Going back in time from here must not keep that.
+  const saved = world.save();
+  drive(1, -0.5);
+  expect(mass()).toBeCloseTo(own, 6);
+  // At once it would keep the pushes of the heavy cone and fly off.
+  masses.slice(1).forEach((now, i) => expect(now).toBeGreaterThan(masses[i]! * 0.499));
+  const free = world.save();
+  world.restore(saved);
+  world.restore(free);
+  world.step({});
+  expect(mass()).toBeCloseTo(own, 6);
+  world.dispose();
+});
+
+/** Four pieces in a row at the outer wall: how far from it, and how far beside the way of the robot. */
+const ROWS = {
+  'blocks and cones': [
+    ['block', 0.045, -0.012],
+    ['block', 0.121, 0.006],
+    ['cone', 0.199, 0.007],
+    ['cone', 0.277, 0.021],
+  ],
+  cones: [
+    ['cone', 0.045, 0.01],
+    ['cone', 0.123, -0.011],
+    ['cone', 0.2, 0.019],
+    ['cone', 0.275, 0.018],
+  ],
+} as const;
+
+test.each(
+  ROBOTS.flatMap(({ name, id }) =>
+    (['blocks and cones', 'cones'] as const).map((row) => ({ name, id, row })),
+  ),
+)('$name does not push a row of $row through the wall', async ({ id, row }) => {
+  const wall = FIELD_SIZE / 2;
+  const pieces = ROWS[row].map(([kind, away, aside]) => standing(kind, wall - away, Z + aside));
+  // Backwards, with the wide frame ahead.
+  const pose = { x: wall - 0.81, z: Z, heading: Math.PI };
+  const world = await start(pieces, [{ team: 'blue', robotId: id, pose }]);
+  let [inWall, longest] = [0, 0];
+  for (let i = 0; i < 3 * world.rate; i++) {
+    world.step({ blue: { ...IDLE, forward: -0.4 } });
+    const depth =
+      Math.max(
+        ...world['pieceOutlines'](() => true)
+          .flat()
+          .map(([x]) => x),
+      ) - wall;
+    // A fast piece gets into the wall for a few steps. It must not stay there or get out behind it.
+    inWall = depth > 0.004 ? inWall + 1 : 0;
+    longest = Math.max(longest, inWall);
+  }
+  expect(longest).toBeLessThan(10);
+  expect(world.returned).toBe(0);
+  world.dispose();
 });
 
 test('a wheel that pushes hard against a block climbs it', async () => {

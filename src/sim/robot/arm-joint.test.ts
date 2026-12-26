@@ -1,22 +1,23 @@
 import { expect, test } from 'vitest';
 import { getRobot } from '../../robots';
-import type { Joint, RobotDefinition } from '../../robots/types';
+import { isPowered, type PoweredJoint, type RobotDefinition } from '../../robots/types';
 import { ArmJoint, type Reading } from './arm-joint';
 
 const DT = 1 / 120;
 const STILL: Reading = { position: 0, speed: 0 };
 const robot = getRobot('tree-lifter');
 const lift = robot.joints.find(({ id }) => id === 'lift')!;
-const { drive } = lift;
-if (drive.type !== 'motor' || !drive.push) throw new Error('The lift needs a push limit.');
-const { motor, push } = drive;
+if (!isPowered(lift) || lift.drive.type !== 'motor' || !lift.drive.push) {
+  throw new Error('The lift needs a push limit.');
+}
+const { motor, push } = lift.drive;
 
 /** The torque a motor gives with an order at a standstill, with its direction. */
 const torque = (arm: ArmJoint, now: Reading): number => {
   const { order } = arm.control(now, STILL, DT);
   return Math.sign(order.speed - now.speed) * order.limit;
 };
-const create = (joint: Joint = lift, of: RobotDefinition = robot): ArmJoint =>
+const create = (joint: PoweredJoint = lift, of: RobotDefinition = robot): ArmJoint =>
   new ArmJoint(of, joint, 0, { lift: 0 });
 
 test('a lift that is held up presses down with no more than its push limit', () => {
@@ -58,10 +59,11 @@ test('upwards the lift keeps its full strength, also right after pressing', () =
 });
 
 test('a joint that follows another one moves its target along, within its own limits', () => {
-  const level = robot.joints.find(({ id }) => id === 'level')!;
-  const arm = create(level);
+  const plus = getRobot('class-bot-plus');
+  const wrist = plus.joints.filter(isPowered).find(({ follows }) => follows)!;
+  const arm = create(wrist, plus);
   expect(arm.target(-0.4)).toBeCloseTo(-0.4, 9);
-  expect(arm.target(-9)).toBe(level.min);
+  expect(arm.target(-9)).toBe(wrist.min);
   // The other joint went ahead: this one is pulled after it.
   const { order } = arm.control(STILL, { position: -0.1, speed: 0 }, DT);
   expect(order.speed).toBeLessThan(0);

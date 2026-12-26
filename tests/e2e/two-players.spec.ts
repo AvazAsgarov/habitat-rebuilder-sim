@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type { MatchResult, SessionStatus } from '../../src/modes/types';
 import type { Settings } from '../../src/progress/types';
 import { ROBOTS } from '../../src/robots';
@@ -18,8 +18,8 @@ const half = (page: Page, name: 'Blue' | 'Red') =>
   page.getByLabel('Match display').getByRole('region', { name, exact: true });
 const robotStatus = (team: 'blue' | 'red', more: object = {}): SessionStatus['robot'] => ({
   ...{ team, speed: 0, current: 0, toolPoint: [0, 0.4, 1.5], gripClosed: false },
-  ...{ carrying: 0, cones: 0, rescueIn: null, isStuckOnBumper: false, wayOffCone: null },
-  ...{ wayFree: null, loose: 0, ...more },
+  ...{ carrying: 0, cones: 0, rescueIn: null, isStuckOnBumper: false, isHandAtBumper: false },
+  ...{ wayOffCone: null, wayFree: null, loose: 0, ...more },
 });
 
 /** A match of two friends at 2:00. */
@@ -222,6 +222,19 @@ test('the results name both teams of a match of two friends', async ({ page }) =
   await page.getByRole('button', { name: 'Results' }).click();
   const rows = page.getByRole('table').last().locator('tbody tr');
   await expect(rows.nth(0)).toContainText('Red beat Blue');
+  // Both scores stand below "Score", or one of them reads like the penalties.
+  const right = async (part: Locator) => {
+    const { x, width } = (await part.boundingBox())!;
+    return Math.round(x + width);
+  };
+  const heading = await right(page.getByRole('columnheader', { name: 'Score' }));
+  const penalties = await right(page.getByRole('columnheader', { name: 'Penalties' }));
+  for (const points of ['300', '480']) {
+    const score = rows.nth(0).getByText(points, { exact: true });
+    expect(await right(score)).toBeLessThanOrEqual(heading);
+    expect((await score.boundingBox())!.x).toBeGreaterThanOrEqual(penalties);
+  }
+  await expect(page.getByText('Only matches that you play alone count here.')).toBeVisible();
   await expect(rows.nth(1)).toContainText('Two players, Solo match');
 });
 
