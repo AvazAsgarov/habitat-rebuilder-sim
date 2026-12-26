@@ -96,7 +96,9 @@ test.each(matches)('$robotId as $team against $other', async ({ robotId, other, 
         for (const { team: payer, points } of referee.update(state)) charged[payer] += points;
       }
       for (const side of TEAMS) {
-        const { earned, endPenalties } = referee.score(state, side);
+        // What only the end can say counts from 0:00 on, on the screen as well.
+        const { earned, endPenalties } =
+          phase === 'running' ? referee.scoreSoFar(state, side) : referee.score(state, side);
         totals[side] = [earned + endPenalties + charged[side], ...totals[side]].slice(
           0,
           world.rate,
