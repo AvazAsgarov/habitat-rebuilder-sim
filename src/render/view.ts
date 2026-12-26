@@ -234,10 +234,10 @@ export class View implements GameView {
     canvas.addEventListener('webglcontextrestored', this.restore);
   }
 
-  load(setup: WorldSetup, player: Team): void {
+  load(setup: WorldSetup, players: readonly Team[]): void {
     this.idle = null;
     this.hand.meet(null);
-    this.build(setup, player);
+    this.build(setup, players[0]!);
     for (const { robotId, team } of setup.robots) this.shelf.finish(robotId, team);
   }
 

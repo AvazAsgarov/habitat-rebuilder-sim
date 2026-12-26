@@ -17,13 +17,19 @@
 | Who drives and who operates? | Chosen before the match, with a button to swap after it | Both jobs should be learned |
 | May the two help different robots? | Versus: each team chooses its robot and its level of help | A beginner can play against an older student |
 | Results | Versus shows both teams side by side and saves the result as a match between friends, without names | No personal data |
+| Who may go back in time? | A crew, as one player can. Two friends against each other cannot | Going back would take points from the other one |
+| Whose mistakes does the replay show? | Both teams', and either player can choose their own | Both want to know why they lost points |
 
 ## Contracts
 
-- `Seat = { team: Team; part: 'all' | 'drive' | 'arm'; robotId; level }`, `SessionOptions.seats: readonly Seat[]`; `ModeDefinition.players: 1 | 2`.
-- `ToWorker` input carries one `{ held, pressed }` for each seat. `KEYS` becomes a key map for each seat.
-- `SessionStatus.robots`: what is now `robot`, for each team.
-- `GameView.load(setup, players: readonly Team[])`: two teams make two halves.
+The types are in the code already, in `src/modes/types.ts`, `src/progress/types.ts`, `src/app/protocol.ts` and `src/render/types.ts`.
+
+- **Two robots:** the mode `friend-match` has `opponent: 'friend'`. The friend's robot, help and speed are a `FriendOpponent` in the options. A bot is a `BotOpponent`, and `isBot` tells them apart.
+- **One robot:** `SessionOptions.crew` says that two people share it. It is a choice in every mode without a friend and without a judge, so a crew can practise, play alone or play against a bot.
+- **Hands:** the page sends one `Hands` for each robot that a person drives. A crew is one pair of hands: the page joins the wheels of the left person with the arm of the right one. So a crew can do exactly what one player can, and the physics does not know the difference.
+- **Status:** `SessionStatus.robot` is the robot on the left, `friend` the one on the right. `seenBy(status, team)` tells the same moment to the other one, so a display or a camera needs to know only `robot`.
+- **Picture:** `GameView.load(setup, players)`. Two teams make two halves, the first one on the left.
+- **Results:** a match with a friend or a crew is kept in the list. It is never a best result and proves no step of the learning path, because those are about one person.
 
 ## First the open ends
 
@@ -32,7 +38,7 @@ Versions 0.3 to 0.5 left some work for this phase. It comes before the first tas
 1. **The bars of the lifts** give back more energy than they take ([#113](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/113)). The driver program hides it at a wall, but it is still wrong.
 2. **Loose foam brakes a robot too hard** ([#20](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/20)). The branch `v0.3-lighter-foam` has a first try. It brakes less, but two tests fail with it.
 3. **The bot loses its head** when a robot pushes or rams it all the time ([#65](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/65)). Two people will do that to each other as well, and then the penalties have to be fair.
-4. **Going back and the replay for two seats** ([#109](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/109)). This belongs to task 1.
+4. **Going back and the replay for two seats** ([#109](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/109)). This belongs to task 1. A crew goes back like one player, friends do not, and the replay knows both.
 5. **Smaller things:** a hint to lift the hand at the bumper ([#117](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/117)), and the dent in the foam ([#100](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/100)).
 
 ## Tasks

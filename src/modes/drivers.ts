@@ -18,7 +18,7 @@ import type { Action, Pace, PlayerInput } from '../control/types';
 import { getRobot } from '../robots';
 import type { WorldState } from '../sim/types';
 import { otherTeam, type Team } from '../spec/field';
-import type { SessionOptions } from './types';
+import { isBot, type SessionOptions } from './types';
 
 export type BotFactory = (options: BotOptions) => Bot;
 
@@ -130,7 +130,7 @@ export function takeSeats(
   makeBot: BotFactory = createBot,
 ): ReadonlyMap<Team, Bot> {
   const seats = new Map<Team, Bot>([[options.team, player]]);
-  if (options.opponent) {
+  if (options.opponent && isBot(options.opponent)) {
     const team = otherTeam(options.team);
     const { robotId, skill } = options.opponent;
     getRobot(robotId);

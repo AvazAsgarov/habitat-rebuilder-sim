@@ -2,10 +2,9 @@
 import type { SavedResult } from '../../../progress/types';
 import type { TreeValue } from '../../../spec/rules';
 import { formatDate, formatMeasure, formatPoints } from '../../logic/format';
-import { conditionsOf } from '../../logic/names';
+import { conditionsOf, opponentName } from '../../logic/names';
 import { duelLine } from '../../logic/record';
 import { el } from '../../parts/dom';
-import { SKILL_NAMES } from '../../parts/opponent-choice';
 import { starRow } from '../../parts/stars';
 import type { UiData } from '../../types';
 import { createBests, headRow } from './bests';
@@ -55,7 +54,7 @@ export function createResultList(data: UiData, clear: () => void) {
   function duel({ opponent, drill, ...own }: SavedResult): HTMLElement | null {
     if (!opponent || drill) return null;
     const other = opponent.robotId === own.robotId ? '' : ` (${robotName(opponent.robotId)})`;
-    const name = `${SKILL_NAMES[opponent.skill]}${other}`;
+    const name = `${opponentName(opponent)}${other}`;
     return el('span', {}, duelLine({ ...own, opponent }, name));
   }
 

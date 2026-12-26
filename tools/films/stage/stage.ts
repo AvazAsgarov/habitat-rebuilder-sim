@@ -9,6 +9,7 @@ import type { Mark } from '../../../src/modes/drill';
 import type { MatchResult, SessionUpdate } from '../../../src/modes/types';
 import type { BestRun } from '../../../src/progress/best-runs';
 import type { Settings } from '../../../src/progress/types';
+import { DEFAULT_SETTINGS } from '../../../src/progress';
 import type { CameraPose } from '../../../src/render/cameras';
 import type { Ghost } from '../../../src/render/ghost';
 import type { Covered, Edges, ViewOptions } from '../../../src/render/types';
@@ -101,19 +102,19 @@ const root = document.querySelector<HTMLElement>('#ui')!;
 const lens = new Lens(screen);
 
 const settings: Settings = {
+  ...DEFAULT_SETTINGS,
   ...{
-    level: 'easy',
     pace: 'full',
-    treeValue: 140,
-    breakdowns: false,
     quality: 'high',
-    pieceLook: 'colour',
-    camera: 'driver',
     keyBar: 'hidden',
+    botSkill: 'champion',
+    modeId: 'solo-match',
   },
-  ...{ robotId: ROBOTS[0]!.id, botSkill: 'champion', botRobot: 'same', modeId: 'solo-match' },
 };
-const options = (aimGuide: boolean): ViewOptions => ({ ...settings, aimGuide });
+const options = (aimGuide: boolean): ViewOptions => {
+  const { quality, pieceLook, camera } = settings;
+  return { quality, pieceLook, camera, aimGuide };
+};
 /** What the screens hide of the picture. The simulator then moves its own camera aside. */
 const actions = {
   coverReplay: (edges: Edges) => room && view.coverMatch(edges),
@@ -352,7 +353,7 @@ const film = {
     const botSkill = game.foe?.skill ?? 'champion';
     Object.assign(settings, { robotId: game.robot, botSkill, camera: 'driver' });
     view.setOptions(options(ring));
-    view.load(play.setup, 'blue');
+    view.load(play.setup, ['blue']);
     view.resize(width, height);
     if (display) ui.showMatch(play.mode, settings);
     this.beginRace();
