@@ -109,6 +109,8 @@ export interface RobotState {
   readonly gripClosed: boolean;
   /** Corners of the drivetrain, wheels included, seen from above. */
   readonly footprint: readonly Vec2[];
+  /** The middle of each wheel, seen from above: there it stands on the ground. */
+  readonly wheels: readonly Vec2[];
   /** Point between the pads. */
   readonly toolPoint: Vec3;
   /** Where the claw will come down, at the height of the robot's wheels. */

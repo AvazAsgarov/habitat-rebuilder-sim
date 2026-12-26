@@ -1,6 +1,6 @@
 # Rule interpretations
 
-Places where the official sources disagree or leave a gap, and what the simulator does about each. Last checked on 2026-12-24. If the organisers publish a clarification, change the setting and the row here.
+Places where the official sources disagree or leave a gap, and what the simulator does about each. Last checked on 2026-12-26. If the organisers publish a clarification, change the setting and the row here.
 
 | # | Question | What the sources say | What the simulator uses |
 |---|---|---|---|
@@ -15,7 +15,7 @@ Places where the official sources disagree or leave a gap, and what the simulato
 | 9 | May a robot stack pieces inside the nursery and carry the stack? | "Any order or sequence" is allowed, stacking in the nursery is not mentioned | allowed, up to 3 pieces |
 | 10 | When two pieces of different trees touch, is that one contact or two? | "For each tree component that touches" and "-20 per contact" | one per touching pair, and only when one of the two belongs to a tree that earns points. A fallen piece that leans on the only tree in its container is free if that tree still lacks such a piece: it may have come from there, and there is no other tree |
 | 11 | Is a piece lying inside a container, but not part of a tree, "loose"? | Not said | no: it earns nothing, and wall contact still costs 20 |
-| 12 | Which part of the robot may not cross the border, and when does the next crossing count? | "Robot crossing into opponent's field"; touching the tape is allowed | the drivetrain; an arm reaching over is not counted. The next crossing counts once the whole drivetrain has left and the robot is 10 cm back from its deepest point |
+| 12 | Which part of the robot may not cross the border, and when does the next crossing count? | "Robot crossing into opponent's field"; touching the tape is allowed | the drivetrain; an arm reaching over is not counted. At the bumper only a wheel counts, see row 40. The next crossing counts once the robot has left and is 10 cm back from its deepest point |
 | 13 | Does a piece still held by the robot at the end count as loose? | Not said for 2027 | no: it earns nothing and costs nothing. "Held" is explained in row 20. A piece that already stands, but is still in the closed hand of its own robot, earns nothing either |
 | 14 | How are a team's 4 or 5 game scores combined? | Not published | tournament mode shows sum, average and best, and calls none of them official |
 | 15 | Whose side are the bumper, the side lanes and the Starting Plots? | Tape only divides the planting area | the bumper is split at the middle line; lanes and plots belong to the nearer team |
@@ -43,3 +43,4 @@ Places where the official sources disagree or leave a gap, and what the simulato
 | 37 | Does a team pay for loose pieces that the other robot shoves onto its side? | The team with more than 3 loose pieces on its field pays 300. No exception is named | yes, if its own robot was moving. If it stood still, they are free, see row 8. A good driver does not wait for the fourth piece: from the second one on, tidy up first, best by using the pieces for your own trees |
 | 38 | Who started it when two robots meet? | Not said | the one that brought more speed into the first touch, or whose claw closed on the other; both if about equal. A meeting is over when the two were apart for 1 second. A piece between the two counts as a touch when one pushes the other through it, but not when it is only thrown or pushed against a robot |
 | 39 | May a robot go on when a part of it breaks? | Not said for 2027. Touching the robot costs 50 | yes, with what still works. Only the setting "Breakdowns" lets parts break. It changes no points: a repair is a rescue, see row 32 |
+| 40 | When does a robot cross at the bumper, where no tape shows the border? | Tape only divides the planting area. Both robots may drive anywhere in the nursery, and the bumper begins right behind it | when one of its wheels stands on the opponent's half of the bumper. The middle of the wheel decides, seen from above. To touch the edge or to lean over it is free: robots do that all the time while they pick up pieces. Who drives slantwise from the own half onto the other one has crossed, too. The card has words of its own, "Wrong half of the bumper", and the replay draws the border over the bumper |
