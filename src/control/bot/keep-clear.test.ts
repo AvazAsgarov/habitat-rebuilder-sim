@@ -10,6 +10,7 @@ import type { Action } from '../types';
 import { Caution } from './caution';
 import { Contact } from './contact';
 import { openJobs } from './jobs';
+import { gapToRival } from './rival';
 import { wayToGoal, type Way } from './ways';
 
 const ROBOT = getRobot('class-bot-plus');
@@ -93,6 +94,15 @@ test('passes a robot that is parked on the bumper where there is just room besid
   const { way } = think(await driverAt(lane, { x: 1.1, z: 0.2, heading: TO_CONTAINERS }));
   expect(way!.trouble).toBeLessThan(10);
   expect(way!.legs.some(({ to: [x] }) => x > 1.5)).toBe(true);
+});
+
+test.each([1, 3, 5, 7])('gets away from a parked robot %i cm in front of it', async (cm) => {
+  const inFront = { x: 1.45, z: 0.2, heading: TO_CONTAINERS };
+  const meets = { x: 1.45, z: 0.8, heading: TO_CONTAINERS };
+  const gap = gapToRival(await driverAt(meets, inFront));
+  const player = await driverAt({ ...meets, z: meets.z - gap + cm / 100 }, inFront);
+  expect(gapToRival(player)).toBeCloseTo(cm / 100, 3);
+  expect(think(player).way!.trouble).toBeLessThan(10);
 });
 
 test('plans no first move that it would not dare to make', async () => {

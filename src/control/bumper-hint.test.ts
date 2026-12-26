@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { scene, type Scene } from '../rules/testing/scene';
 import type { RobotState } from '../sim/types';
 import { BUMPER } from '../spec/field';
-import { BumperWatch, HoldWatch } from './bumper-hint';
+import { BumperWatch, HandWatch, HoldWatch } from './bumper-hint';
 import type { WayOff } from './cone-hint';
 
 const DT = 1 / 120;
@@ -67,6 +67,68 @@ test('no hint for a slow crossing, a stop without a key, or driving beside the b
 test('just under two seconds is not enough', () => {
   const freed = (time: number): number => (time < 1.8 ? 0.1 : 0.1 - (time - 1.8) * 0.5);
   expect(hints(new BumperWatch(), 4, freed)).toEqual([]);
+});
+
+describe('a robot whose hand meets the bumper first', () => {
+  /** South of the bumper and looking at it, with the hand on its foot or free. */
+  const atFoot = (touches = true, back = 0): Scene => {
+    const look = scene().robot('blue', 40, 72 - back, { heading: 90 });
+    return touches ? look.touch('robot:blue:mechanism', 'bumper') : look;
+  };
+
+  function after(watch: HandWatch, seconds: number, look = atFoot(), drives = true): boolean {
+    const state = look.state();
+    for (let i = 0; i < Math.round(seconds / DT); i++) {
+      watch.update(state, state.robots[0]!, drives, DT);
+    }
+    return watch.needsHelp;
+  }
+
+  test('gets the hint after two seconds with the key down', () => {
+    const watch = new HandWatch();
+    expect(after(watch, 1.9)).toBe(false);
+    expect(after(watch, 0.2)).toBe(true);
+    expect(after(new HandWatch(), 4, atFoot(), false)).toBe(false);
+  });
+
+  test('gets it too when the hand bounces', () => {
+    const watch = new HandWatch();
+    for (let i = 0; i < 5; i++) {
+      after(watch, 0.1);
+      after(watch, 0.4, atFoot(false, 2));
+    }
+    expect(watch.needsHelp).toBe(true);
+  });
+
+  test('hears nothing with the hand up, or while it gets on', () => {
+    expect(after(new HandWatch(), 5, atFoot(false))).toBe(false);
+    const watch = new HandWatch();
+    // Two inches in each half second: slower than any crossing.
+    for (let i = 0; i < 12; i++) expect(after(watch, 0.5, atFoot(true, -2 * i))).toBe(false);
+  });
+
+  test('loses the hint once the hand is up, the robot has gone, or the team lifts it', () => {
+    const lifted = () => atFoot().robot('blue', 40, 72, { heading: 90, rescueIn: 4 });
+    for (const [look, seconds] of [
+      [atFoot(false), 1.1],
+      [atFoot(true, 7), DT],
+      [lifted(), 1.1],
+    ] as const) {
+      const watch = new HandWatch();
+      expect(after(watch, 2.1)).toBe(true);
+      expect(after(watch, seconds, look)).toBe(false);
+    }
+  });
+
+  test('goes on from a saved moment as if nothing had happened', () => {
+    const watch = new HandWatch();
+    after(watch, 1.5);
+    const saved = watch.save();
+    after(watch, 1);
+    watch.restore(saved);
+    expect(after(watch, 0.4)).toBe(false);
+    expect(after(watch, 0.2)).toBe(true);
+  });
 });
 
 describe('a robot that pieces hold', () => {

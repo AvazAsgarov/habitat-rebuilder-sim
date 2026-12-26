@@ -54,6 +54,22 @@ test('wants another piece when it has missed one twice', async () => {
   expect(wanted()).toEqual([1]);
 });
 
+test('thinks about each piece once, however many trees need it', async () => {
+  const player = await seeing('tree-lifter', [
+    [0.4, 0.6],
+    [0.4, 1.2],
+  ]);
+  const later: Option = { ...TAKE, seconds: 20 };
+  const errands = errandsFor(player, {
+    options: [later, TAKE, later, TAKE],
+    load: [],
+    misses: new Misses(),
+    nextComes: 0,
+  });
+  expect(errands.map(({ pick }) => pick!.piece.id).sort()).toEqual([0, 1]);
+  expect(errands.map(({ option }) => option)).toEqual([TAKE, TAKE]);
+});
+
 test.each(ROBOTS)(
   '$name comes to a piece at the wall so that its hand has room',
   async ({ id }) => {
