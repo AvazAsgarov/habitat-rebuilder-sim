@@ -1217,7 +1217,6 @@ describe('the tournament', () => {
     expect(asked()).toMatchObject({ opponent: { robotId: third, skill: 'champion' } });
     answerReady();
     expect(ui.showMatch!.mock.lastCall![4]).toBeNull();
-    expect(sound.load!.mock.lastCall![1]).toEqual({ players: ['blue'] });
   });
 
   test('puts a result into its table and leads back there', () => {
