@@ -86,6 +86,13 @@ test('brings a load to another container when a robot is parked at the first one
   expect(Math.abs(parked.way!.goal.spot[0] - x)).toBeGreaterThan(0.35);
 });
 
+test('passes a robot that is parked on the bumper where there is just room beside it', async () => {
+  const lane = { x: 1.43, z: 1.37, heading: TO_CONTAINERS };
+  const { way } = think(await driverAt(lane, { x: 1.1, z: 0.2, heading: TO_CONTAINERS }));
+  expect(way!.trouble).toBeLessThan(10);
+  expect(way!.legs.some(({ to: [x] }) => x > 1.5)).toBe(true);
+});
+
 test('finds no way when the other robot fills the lane, and does not think for ever', async () => {
   const own = { x: 1.55, z: 1.55, heading: TO_CONTAINERS };
   const { way, steps } = think(await driverAt(own, { x: 1.5, z: 1.05, heading: 0 }));

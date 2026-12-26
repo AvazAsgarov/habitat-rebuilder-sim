@@ -47,8 +47,9 @@ const MOVES = 0.08;
 /** Seconds that it tries a key before it judges it, and the longest time for one. */
 const TRIES_KEY = 0.35;
 const LONGEST = 1.6;
-/** It stops so many metres before the line to the other side. */
+/** It stops so many metres before the line to the other side, and rolls on for a part of a second. */
 const BEFORE_LINE = 0.12;
+const ROLLS_ON = 0.22;
 /** Up to this angle to the line, in radians, it turns while it drives home. */
 const ALONG_LINE = 1;
 /** Seconds until the next one. A robot that is caught again and again saves its points. */
@@ -141,14 +142,24 @@ export class Escape {
       const since = player.time;
       while (player.time - since < LONGEST) {
         yield* player.hold(...keys);
-        const [x, , z] = player.own.velocity;
-        if (player.time - since > TRIES_KEY && Math.hypot(x, z) < MOVES) break;
-        if (isAcross(player, keys[0] === 'forward' ? BEFORE_LINE : -BEFORE_LINE)) break;
+        if (player.time - since > TRIES_KEY && this.speed < MOVES) break;
+        if (this.isAtLine(keys[0]!)) break;
         if (player.state.tick % 12 === 0 && new Survey(player).hasRoomToTurn(player.stand)) break;
       }
       if (!this.outlook().mayPush || new Survey(player).hasRoomToTurn(player.stand)) break;
     }
     this.guard.reset();
+  }
+
+  private get speed(): number {
+    const [x, , z] = this.player.own.velocity;
+    return Math.hypot(x, z);
+  }
+
+  /** With this key it would get over the line before it can stop. */
+  private isAtLine(drive: Action): boolean {
+    const way = BEFORE_LINE + ROLLS_ON * this.speed;
+    return isAcross(this.player, drive === 'forward' ? way : -way);
   }
 
   /** First to where there is more room, then with a turn. */
@@ -185,7 +196,7 @@ export class Escape {
     const { player, guard } = this;
     const start = player.stand;
     for (const keys of WRIGGLE) {
-      if (isAcross(player, keys[0] === 'forward' ? BEFORE_LINE : -BEFORE_LINE)) continue;
+      if (this.isAtLine(keys[0])) continue;
       yield* this.hold(keys, ATTEMPT);
       if (distance(player.stand, start) > FREE) {
         yield* player.wait(LOOK_AROUND);
