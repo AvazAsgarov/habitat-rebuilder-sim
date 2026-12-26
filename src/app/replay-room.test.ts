@@ -64,6 +64,17 @@ test('begins with the last mistake and stops at the step in which it counted', (
   expect(draw(3)).toMatchObject({ clip: late, isPlaying: false, time: 60 });
 });
 
+test('a match of bots begins at the second that was asked for, and nobody in it is "you"', () => {
+  room.open(
+    { type: 'review', clips: CLIPS, moments: [], start: 0, end: 100 },
+    { mode: getMode('solo-match'), team: 'blue', mistakeOf: null, camera: 'top', watchFrom: 30 },
+  );
+  expect(ui.openReplay.mock.lastCall![0]).toMatchObject({ isDuel: false, isFriends: true });
+  const { time, clip: shown, isPlaying } = draw();
+  expect(time).toBeCloseTo(30, 1);
+  expect({ shown, isPlaying }).toEqual({ shown: null, isPlaying: true });
+});
+
 test('without a mistake it begins with what counted most, without anything with the last seconds', () => {
   open([tree, clip(50, { team: 'red' })]);
   expect(draw().clip).toBe(tree);

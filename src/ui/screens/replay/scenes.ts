@@ -90,7 +90,7 @@ export function createScenes(replay: () => ReplayActions) {
       rows = new Map(clips.map((clip) => [clip, rowFor(clip)]));
       list.replaceChildren(...[...rows.values()].map((row) => el('li', {}, row)));
       showEmpty();
-      filter.hidden = !isFriends;
+      filter.hidden = !isFriends || !isDuel;
       setClip(null);
       setOnly(null);
     },
