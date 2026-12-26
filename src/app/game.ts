@@ -130,9 +130,10 @@ export class Game implements UiActions {
     document.addEventListener('fullscreenchange', () => document.fullscreenElement ?? this.pause());
 
     this.dropPicture = followPointer(canvas, {
-      turn: (right, down) => this.canLookAround() && this.view.turn(right, down),
+      turn: (right, down, from) =>
+        this.canLookAround() && this.view.turn(right, down, this.view.playerAt(from)),
       zoom: (factor, x, y) => this.canLookAround() && this.view.zoom(factor, x, y),
-      letGo: () => this.view.letGo(),
+      letGo: (at) => this.view.letGo(this.view.playerAt(at)),
     });
 
     this.goHome();
@@ -189,7 +190,7 @@ export class Game implements UiActions {
     this.people.clear();
     if (this.screen !== 'match') return;
     this.stop();
-    this.ui.showPause(this.settingsHere, this.view.isFree);
+    this.ui.showPause(this.settingsHere, this.view.isFree());
   }
 
   private stop(): void {
@@ -249,7 +250,7 @@ export class Game implements UiActions {
     this.dropPicture();
     for (const [team, edges] of this.matchEdges) this.view.coverMatch(edges, team);
     if (this.live) this.view.push(this.live.scene, this.live.status, performance.now());
-    if (this.screen === 'paused') this.ui.showPause(this.settingsHere, this.view.isFree);
+    if (this.screen === 'paused') this.ui.showPause(this.settingsHere, this.view.isFree());
     else this.ui.returnToResult();
   }
 
@@ -467,7 +468,7 @@ export class Game implements UiActions {
       this.mode.drill ? moments.filter(({ kind }) => kind === 'penalty') : moments,
     );
     this.lastTree.watch(moments);
-    this.ui.updateMatch(status, this.view.isFree);
+    this.ui.updateMatch(status, this.view.isFree());
     this.checkStep(status);
     this.showGap(status, scene);
     this.ui.showSpeedHelp(this.speedHelp(status, message.isSlow));
