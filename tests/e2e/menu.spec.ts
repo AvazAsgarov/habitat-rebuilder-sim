@@ -325,21 +325,15 @@ test('the arrows go through all entries, also those that open a page', async ({ 
   await page.goto('/');
   const robot = page.locator('.picker input:checked');
   const before = await robot.inputValue();
-  // A page beside the modes, as a tournament will be.
-  await page.evaluate(() => {
-    const entry = document.querySelector('.mode-page')!.cloneNode(true) as HTMLElement;
-    entry.firstChild!.textContent = 'Made up';
-    document.querySelector('.modes')!.append(entry);
-  });
-  const madeUp = page.getByRole('button', { name: 'Made up' });
+  const tournament = page.getByRole('button', { name: 'Tournament' });
   await page.getByRole('radio', { name: 'Full match' }).check({ force: true });
   await page.keyboard.press('ArrowRight');
-  await expect(madeUp).toBeFocused();
+  await expect(tournament).toBeFocused();
   await expect(page.getByRole('radio', { name: 'Full match' })).toBeChecked();
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('radio', { name: 'Free practice' })).toBeChecked();
   await page.keyboard.press('ArrowLeft');
-  await expect(madeUp).toBeFocused();
+  await expect(tournament).toBeFocused();
   await expect(robot).toHaveValue(before);
 });
 
