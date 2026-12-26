@@ -3,12 +3,13 @@
  * it the one on the left and the one on the right. Each chooses with the keys of the own robot, and
  * whoever is ready presses the key that grips.
  */
-import { keySet, SIDES, TEAM_AT, type Side } from '../../../control';
+import { keySet, SIDES, TEAM_AT, type KeySet, type Side } from '../../../control';
 import type { Action, AssistLevel, Pace } from '../../../control/types';
 import { allowsCrew } from '../../../modes';
 import type { ModeDefinition } from '../../../modes/types';
 import type { Settings } from '../../../progress/types';
 import { fitsTwo, TOO_NARROW } from '../../logic/halves';
+import { nameOf } from '../../logic/key-names';
 import { keyZones, type Owner } from '../../logic/key-zones';
 import { LEVEL_NAMES, PACE_NAMES, SKILL_NAMES } from '../../logic/names';
 import { choiceOf, choose, OWNER_NAMES, peopleOf, swapJobs, swapSides } from '../../logic/people';
@@ -16,6 +17,7 @@ import { callList } from '../../parts/calls';
 import { choice } from '../../parts/choice';
 import { el, onChange } from '../../parts/dom';
 import { icon } from '../../parts/icons';
+import { keycaps } from '../../parts/keycaps';
 import { createKeyboard } from '../../parts/keyboard';
 import { createReady } from '../../parts/ready';
 import { robotDrawings } from '../../parts/robot-drawing';
@@ -111,6 +113,9 @@ export function createTwoPlayersPage(
   const bot = choiceRow('two-bot', 'Bot', SKILLS, (botSkill) => change({ botSkill }));
   const sharedRows = createRows([...shared.rows, mode, bot]);
 
+  const ownKeys = { left: createRowKeys(), right: createRowKeys() };
+  const sharedKeys = createRowKeys();
+
   const heads = { left: createHead(), right: createHead() };
   const swap = el(
     'button',
@@ -131,14 +136,19 @@ export function createTwoPlayersPage(
         'section',
         { class: 'two-person', 'data-owner': TEAM_AT[side] },
         own[side].drawing,
-        ownRows[side].element,
+        el('div', {}, ownRows[side].element, ownKeys[side].element),
       ),
     ),
   );
   const together = el(
     'div',
     { class: 'two-together' },
-    el('section', { class: 'two-person' }, shared.drawing, sharedRows.element),
+    el(
+      'section',
+      { class: 'two-person' },
+      shared.drawing,
+      el('div', {}, sharedRows.element, sharedKeys.element),
+    ),
     el('section', { class: 'two-calls' }, el('h2', {}, 'Say it out loud'), callList()),
   );
 
@@ -199,7 +209,10 @@ export function createTwoPlayersPage(
   window.addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return;
     if (!isOpen()) return;
-    const isOnButton = event.target instanceof HTMLButtonElement;
+    const { target } = event;
+    const isOnButton = target instanceof HTMLButtonElement;
+    // Between radio buttons the arrows choose, as on every page. No robot has them then.
+    if (target instanceof HTMLInputElement && event.code.startsWith('Arrow')) return;
     const { keys } = keySet(settings.keySet);
     for (const side of SIDES) {
       const action = keys[side][event.code];
@@ -210,9 +223,10 @@ export function createTwoPlayersPage(
       if (action !== 'grip' || !event.repeat) press(side, action);
     }
   });
-  // A click leaves the focus on a button, and then the key that grips would press it again.
+  // A click leaves the focus where it was, and then the keys of the robots would work there.
   element.addEventListener('click', ({ detail, target }) => {
-    if (detail > 0 && target instanceof Element) target.closest('button')?.blur();
+    if (detail > 0 && target instanceof Element)
+      target.closest<HTMLElement>('button, input')?.blur();
   });
 
   const checkWidth = onChange((isWide: boolean) => {
@@ -241,11 +255,30 @@ export function createTwoPlayersPage(
       for (const side of SIDES) {
         const { owner } = people[side];
         heads[side].show(owner);
-        const [grip] = Object.entries(set.keys[side]).find(([, action]) => action === 'grip')!;
-        ready[side].show(owner, grip);
+        ready[side].show(owner, codeOf(set, side, 'grip'));
+        ownKeys[side].show(set, [side]);
       }
+      sharedKeys.show(set, SIDES);
       swap.setAttribute('aria-label', crew ? 'Swap jobs' : 'Swap sides');
       checkWidth(fits());
+    },
+  };
+}
+
+const codeOf = ({ keys }: KeySet, side: Side, wanted: Action): string =>
+  Object.entries(keys[side]).find(([, action]) => action === wanted)![0];
+
+/** Which keys work in the rows. The Tab key does not come there. */
+function createRowKeys() {
+  const element = el('p', { class: 'row-keys' });
+  return {
+    element,
+    show(set: KeySet, sides: readonly Side[]): void {
+      const part = (words: string, ...actions: readonly Action[]): HTMLElement => {
+        const codes = sides.flatMap((side) => actions.map((action) => codeOf(set, side, action)));
+        return el('span', {}, keycaps(codes.map(nameOf)), words);
+      };
+      element.replaceChildren(part('choose', 'forward', 'back'), part('change', 'left', 'right'));
     },
   };
 }

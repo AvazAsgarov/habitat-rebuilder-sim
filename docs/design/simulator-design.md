@@ -119,6 +119,8 @@ The reasons:
 - With the letters the arrows drive nothing, but everybody knows them as driving keys. So only the camera, which costs nothing, is on one of them.
 - `Backspace` lies beside `=`, which places the cone. So a crew goes back in time only from the pause: `Esc` first, then `Backspace`.
 - `Ctrl` or `Alt`, held by mistake, takes no key from the other one: driving, camera, rescue and the keys of the page go on. Three keys are beyond any page: with `Ctrl` the browser keeps `W`, `T` and `N` for itself. `Ctrl` and `W` close the page, so the browser asks first while the clock runs. `Ctrl` and `T` open another tab, and there the match stops by itself. `N` has no job for two.
+- `Tab` lies beside `Q`. In a match it does nothing, and in the replay it goes round the buttons. Otherwise it would lead out of the page, the window would lose its focus, and one slip would stop both.
+- On the page for two, W A S D and the arrows choose the robots. Only when somebody has come to a radio button with `Tab`, the arrows belong to that button, as on every page.
 - When one of them stops the match or the window loses its focus, both robots stop, and nobody holds a key any more.
 
 **Keys that get lost.** Many keyboards report only some keys when several are down. It depends on how the keys are wired, and no page can find out without trying. So before their first match both hold the keys of a slow curve and of the claw at the same time. The page shows what arrives, names what got lost and offers the other set. Arrows and letters are wired in different ways. `src/control/key-check.test.ts` tries both sets on the wiring of a real laptop, as the Linux kernel lists it: the arrows lose a key there, the letters do not.
