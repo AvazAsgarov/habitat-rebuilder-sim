@@ -2,8 +2,10 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import {
   DEFAULT_SETTINGS,
   bestResult,
+  chooseFor,
   clearResults,
   clearSteps,
+  friendOn,
   isKnown,
   isSaved,
   keepStep,
@@ -360,29 +362,64 @@ describe('two people', () => {
 
   test('choose their keys, who drives and what the friend plays with', () => {
     const friend = { robotId: 'tree-lifter', level: 'hard', pace: 'full', camera: 'top' } as const;
-    const chosen = { crew: true, driver: 'right', keySet: 'letters', keysChecked: true } as const;
-    saveSettings({ ...DEFAULT_SETTINGS, ...chosen, friend });
-    expect(loadSettings()).toEqual({ ...DEFAULT_SETTINGS, ...chosen, friend });
+    const first = { ...friend, robotId: 'roller-tube', level: 'medium' } as const;
+    const chosen = {
+      crew: true,
+      driver: 'right',
+      keySet: 'letters',
+      keysChecked: ['friends-arrows', 'crew-letters'],
+      first,
+      friend,
+    } as const;
+    saveSettings({ ...DEFAULT_SETTINGS, ...chosen });
+    const loaded = loadSettings();
+    expect(loaded).toEqual({
+      ...DEFAULT_SETTINGS,
+      ...chosen,
+      keysChecked: expect.arrayContaining([...chosen.keysChecked]),
+    });
+    expect(loaded.keysChecked).toHaveLength(2);
   });
 
   test('settings of older versions know nothing of them, and bad ones cost nothing else', () => {
     const editData = (edit: (data: Record<string, unknown>) => void): void =>
       editStored(({ data }) => edit(data as Record<string, unknown>));
     const mine = { ...DEFAULT_SETTINGS, level: 'hard' } as const;
-    saveSettings({ ...mine, crew: true, driver: 'right', keySet: 'letters', keysChecked: true });
+    const chosen = { crew: true, driver: 'right', keySet: 'letters' } as const;
+    saveSettings({ ...mine, ...chosen, first: mine, keysChecked: ['crew-letters'] });
     editData((data) => {
-      for (const name of ['crew', 'driver', 'friend', 'keySet', 'keysChecked']) delete data[name];
+      for (const name of [...Object.keys(chosen), 'first', 'friend', 'keysChecked']) {
+        delete data[name];
+      }
     });
     expect(loadSettings()).toEqual(mine);
     editData((data) => {
       data.driver = 'middle';
       data.keySet = 7;
+      data.first = [];
+      data.keysChecked = ['crew-feet', 3];
       data.friend = { robotId: 'gone', level: 'hard', pace: 'warp', camera: null };
     });
     const friend = { ...DEFAULT_SETTINGS.friend, level: 'hard' };
     expect(loadSettings()).toEqual({ ...mine, friend });
-    editData((data) => void (data.friend = 'nobody'));
+    editData((data) => {
+      data.friend = 'nobody';
+      // Nobody knows any more what was checked.
+      data.keysChecked = true;
+    });
     expect(loadSettings()).toEqual(mine);
+  });
+
+  test('choose for a match against each other, and nobody plays with it alone', () => {
+    const alone = { ...DEFAULT_SETTINGS, robotId: 'tree-lifter', level: 'hard' } as const;
+    // Until the left one has chosen, it is what they know from playing alone.
+    expect(friendOn(alone, 'left')).toMatchObject({ robotId: 'tree-lifter', level: 'hard' });
+    const left = { ...alone, ...chooseFor(alone, 'left', { robotId: 'roller-tube' }) };
+    expect(left).toMatchObject({ robotId: 'tree-lifter', friend: alone.friend });
+    expect(friendOn(left, 'left')).toMatchObject({ robotId: 'roller-tube', level: 'hard' });
+    const both = { ...left, ...chooseFor(left, 'right', { camera: 'top' }) };
+    expect(both).toMatchObject({ camera: 'driver', first: left.first });
+    expect(friendOn(both, 'right')).toEqual({ ...alone.friend, camera: 'top' });
   });
 
   test('find their matches again', () => {

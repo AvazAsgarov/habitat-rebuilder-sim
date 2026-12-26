@@ -19,7 +19,8 @@ export type ToWorker =
   | { readonly type: 'pause'; readonly paused: boolean }
   /** Without a team it is for the first player. */
   | { readonly type: 'pace'; readonly pace: Pace; readonly team?: Team }
-  | { readonly type: 'rescue'; readonly team?: Team }
+  /** For one player alone. Two people hold a key for it, among their hands. */
+  | { readonly type: 'rescue' }
   /** Ends the match early and counts the score. */
   | { readonly type: 'finish' }
   /**
@@ -35,12 +36,18 @@ export type ToWorker =
 
 /**
  * Every input and every rewind is answered by exactly one update, a review by one review and a look
- * by one scene. A match that nobody drives needs no input: it runs ahead by itself, and says a few
- * times in a second how far it is. Without a match the answer to all of them is one idle. After the result and during a
- * pause an input is answered by idle as well, and everything else as always.
+ * by one scene. Without a match the answer to all of them is one idle. After the result and during a
+ * pause an input is answered by idle as well, and everything else as always. A match that nobody
+ * drives needs no input: it runs ahead by itself, and says a few times in a second how far it is.
  */
 export type FromWorker =
-  | { readonly type: 'ready'; readonly setup: WorldSetup; readonly options: SessionOptions }
+  | {
+      readonly type: 'ready';
+      readonly setup: WorldSetup;
+      readonly options: SessionOptions;
+      /** How it stands before the first step. The clock starts with the first input. */
+      readonly first: SessionUpdate;
+    }
   | {
       readonly type: 'update';
       readonly update: SessionUpdate;

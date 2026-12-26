@@ -50,6 +50,10 @@ Each layer only knows the ones above it in this list.
 
 Because the physical world never touches graphics, the same match can run without a screen. That is how rules are tested, bots are tuned and strategies are compared.
 
+**What loads first.** The menu. It is there and answers before the field is, because the 3D view is two thirds of the code and has to be built on the graphics card. The page loads it right after the menu, builds it in portions with short breaks, so that a click is answered in between, and shows it when its first picture is done. Whoever presses Start earlier sees "Setting up the field". So nothing that the menu needs may import from `src/render`, only its types. `tests/first-load.test.ts` builds the page and adds up what comes first.
+
+**How a match begins.** The display, the clock and the keys come together with the first picture of the match, however long a slow computer needs for it. The physics waits too: its clock starts with the first input. A key that is held at that moment drives from the first step, and one that was only tapped before does nothing. When the same robots start again there is nothing to wait for: the graphics card has drawn them already, and the new match begins at once.
+
 **Tools:** TypeScript, Vite, three.js for drawing, Jolt for physics in a separate worker, Vitest and Playwright for tests. Jolt was chosen by measurement against MuJoCo and Rapier; the results, the settings and the places where we differ from reality on purpose are in [the physics notes](physics-notes.md).
 
 ## The robots
@@ -79,7 +83,7 @@ Comparing prediction and result is a lesson in itself, and comparing the robots 
 - With two players the window has two halves, and each player has a camera, a landing ring and flying points of their own. The mouse moves the camera of the half in which it is. A half is nearly square, so there the cameras stand a little farther away and look at the robot first and then at the container.
 - From above, the whole field fits into the part of the picture that the display leaves free. Messages stand beside the field there. In a narrow window they stand above and below it.
 - In the menu a drag turns the robot, and the wheel comes as near as a single screw. The camera never goes into the robot.
-- A robot that is stuck can be rescued with one key. That costs the real P-TOUCH penalty; the referee table below says where the robot continues.
+- A robot that is stuck can be rescued with one key. That costs the real P-TOUCH penalty; the referee table below says where the robot continues. A robot that is completely inside its own Starting Plot may be touched for nothing, and the hints say "free here" there.
 - With the setting "Breakdowns" a hard crash breaks a chain or the servo of the hand. A softer one is a warning. The robot can still be driven with what works, and the rescue key repairs it for the usual price. The display says what is lost, what that means at the chosen speed and help, and what a repair costs: one missing chain is not worth 50 points, a broken hand is. Both robots break in the same way, and the bot decides by the same rule. The setting is off at first, so no beginner meets it by surprise. The result says how many hard hits there were and what a team does before the next match: a team plays up to five matches in one day with the same robot. [Limits and reasons](physics-notes.md#what-a-hard-hit-breaks).
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="../media/cameras.jpg"><img src="../media/cameras.webp" alt="The same moment from the place of the driver, from behind the robot, from above and from the claw" width="100%"></picture>
@@ -88,7 +92,7 @@ Comparing prediction and result is a lesson in itself, and comparing the robots 
 
 Two students can play on one laptop, in two ways:
 
-- **Against each other.** Each has a robot, a level of help, a speed and a camera of their own. The first player sits on the left and is blue. The other one is red.
+- **Against each other.** Each has a robot, a level of help, a speed and a camera of their own. The first player sits on the left and is blue. The other one is red. These choices are kept apart from those of a player alone, so swapping sides changes nothing for the next match alone.
 - **As a crew.** One drives, the other one has the arm and the claw. [The rules allow two controllers](../competition/rules.md). It is a choice in free practice, in the solo match and in the match against a bot. The two can swap their jobs.
 
 There are two sets of keys:
@@ -101,8 +105,8 @@ There are two sets of keys:
 | Ready positions | `1` to `6` | `7` `8` `9` `0` `-` `=` | the same |
 | Arm down and up by hand | `Q` `E` | `[` `]` | the same |
 | Hand down and up by hand | `F` `R` | `;` `'` | `.` `/` |
-| Camera | `C` | `O` | the same |
-| Rescue | `T` | `N` | the same |
+| Camera | `C` | `O` | left arrow |
+| Rescue, held for half a second | `T` | `M` | `B` |
 
 `H` shows the keys, `V` opens the replay and `Esc` stops the match, for both. The list of penalties is on `L`, and with the letters on `G`. In a crew the operator's drive keys move the arm and the hand, because the fingers lie there anyway.
 
@@ -112,14 +116,22 @@ The reasons:
 - The keys are places on the keyboard and not letters. They stay where they are on an Azerbaijani, Turkish or Russian layout. No key belongs to the block of numbers, which small laptops do not have.
 - Only one of the two `Shift` keys is used. When both are down and the first one goes up, Windows does not say so. One robot would then stay slow because of the other player. The right `Shift` also turns on the filter keys of Windows when it is held for eight seconds.
 - `Shift` pressed five times turns on the sticky keys of Windows. Whoever taps it often takes `Z`.
-- `Ctrl` or `Alt`, held by mistake, stops nobody. `Ctrl` and `W` close the page, and no page can forbid that. So the browser asks first while the clock runs.
+- A rescue costs points, and with two people there are many keys to hit by mistake. So each of them holds the key for half a second. The display says "Hold for a rescue, −50" at once, and whoever lets go earlier pays nothing. The match counts the time in its own steps, so a recording stays exact. Only a key that goes down while the robot can drive counts: not one that was down before the start, during a rescue, or before the crew went back in time. One player alone presses the key once, as before.
+- A finger that holds a key could stay on a neighbour for half a second. So on the right no key that anybody holds touches the rescue, also not the arm and the hand on Hard. Only the long space key does. On the left the rescue stays on `T`, as for one player. On Hard `R` and `F` turn the hand there, and they touch it. Keys of the page may lie beside a rescue, as `G` does with the letters, because they are only tapped. A test measures all of this on the drawn keyboard.
+- With the letters the arrows drive nothing, but everybody knows them as driving keys. So only the camera, which costs nothing, is on one of them.
+- `Backspace` lies beside `=`, which places the cone. So a crew goes back in time only from the pause: `Esc` first, then `Backspace`.
+- `Ctrl` or `Alt`, held by mistake, takes no key from the other one: driving, camera, rescue and the keys of the page go on. Three keys are beyond any page: with `Ctrl` the browser keeps `W`, `T` and `N` for itself. `Ctrl` and `W` close the page, so the browser asks first while the clock runs. `Ctrl` and `T` open another tab, and there the match stops by itself. `N` has no job for two.
 - When one of them stops the match or the window loses its focus, both robots stop, and nobody holds a key any more.
 
 **Keys that get lost.** Many keyboards report only some keys when several are down. It depends on how the keys are wired, and no page can find out without trying. So before their first match both hold the keys of a slow curve and of the claw at the same time. The page shows what arrives, names what got lost and offers the other set. Arrows and letters are wired in different ways. `src/control/key-check.test.ts` tries both sets on the wiring of a real laptop, as the Linux kernel lists it: the arrows lose a key there, the letters do not.
 
-**What counts.** A match of two people is in the list of results, but it is never a best score and proves no step of the learning path: those are about one person. A crew can go back five seconds, as one player can. Two friends cannot, because it would take points from the other one. The replay knows the mistakes of both, and each can look at their own.
+Other keyboards report six keys at once and `Shift`, whichever keys these are. Two friends hold seven and `Shift` there, so both sets lose one. A crew holds at most five, so it loses none. The page says so when both sets have failed: a second keyboard on USB helps, or one robot together. Friends and crews hold different keys, so each has a check of its own, for each set of keys. The page remembers which ones were done. Whoever plays on Hard has no ready positions, and holds the key that lifts the arm instead.
 
-A crew is one pair of hands: the page joins the keys of both. So two people can do exactly what one can, and the physics does not know the difference. Two friends play the match that each would have alone, as long as their robots do not meet. `src/modes/two-people.test.ts` checks both.
+The check asks for `Space`, `Enter` and the arrows, and on a page these press a button. So there is one rule for the whole check: a button answers a key only if somebody has come to it with `Tab`. As soon as two keys are down at once, the two are trying them, and the buttons are quiet until the next `Tab`. The mouse always works.
+
+**What counts.** A match of two people is in the list of results, but it is never a best score and proves no step of the learning path: those are about one person. A crew can go back five seconds, as one player can. Two friends cannot, because it would take points from the other one. The replay knows the mistakes of both, and each can look at their own. Away from the close-up a scene is seen through the camera that its own player has chosen. Between two scenes it is the camera of the one whose mistakes are shown.
+
+A crew is one pair of hands: the page joins the keys of both. So two people can do exactly what one can, and the physics does not know the difference. Two friends play the match that each would have alone, as long as their robots do not meet. `src/app/crew.test.ts` plays one match twice, by one player and through the keys of two. `src/modes/two-people.test.ts` compares two friends with two single players.
 
 **Choosing.** Both sit in front of the same page, so nobody has to wait for the mouse: the left one chooses with the driving keys, the right one with theirs, and each says "ready" with the key for the claw. The page shows the keys as a drawn keyboard in the colours of the two, because a list of keys says nothing about where the hands lie.
 
@@ -139,7 +151,7 @@ With the help on Easy the display shows the call that comes next. Every other hi
 
 **The result for two** names the winner, what decided the match and what each team lost points for.
 
-**The last keys of a match.** `Space` and `Enter` move a claw, and on a page they press a button. Whoever still plays when the clock ends would start the next match before anybody has seen the result. So the buttons listen only when the page has been on the screen for a second and all keys have been quiet for a second. After three seconds nobody has to wait any more. What counts is the moment at which a key went down, because a busy computer hears of it later. A key that is held never presses a button. The same is true for a break that comes by itself, and it starts anew when somebody comes back to a window in which nobody has used the page yet. In a match of two it is true for every break, because only one of them has asked for it. A page that you ask for yourself waits only for a quarter of a second, and not for its picture: the home screen, or a break when you play alone. On the home screen the arrow keys work at once, because they only choose a robot.
+**The last keys of a match.** `Space` and `Enter` move a claw, and on a page they press a button. Whoever still plays when the clock ends would start the next match before anybody has seen the result. So the buttons listen only when the page has been on the screen for a second and all keys have been quiet for a second. A new page is on the screen only some pictures after it was drawn first, and without a graphics card that took more than a second. So the time begins with the fourth picture. After three seconds nobody has to wait any more. What counts is the moment at which a key went down, because a busy computer hears of it later. A key that is held never presses a button. The same is true for a break that comes by itself, and it starts anew when somebody comes back to a window in which nobody has used the page yet. In a match of two it is true for every break, because only one of them has asked for it. A page that you ask for yourself waits only for a quarter of a second, and not for its picture: the home screen, or a break when you play alone. On the home screen the arrow keys work at once, because they only choose a robot.
 
 ## The referee
 
@@ -367,7 +379,7 @@ After 1.0, in any order: tablets and phones, gamepad, code mode with FTC-style c
 ## Quality bar
 
 - 60 frames per second at 1080p on an Intel Core Ultra laptop with integrated graphics; quality steps down by itself when a computer is slower.
-- First load under 10 MB.
+- At most 300 kB before the menu can be used, and 3 MB for the whole game without its films, zipped as they are sent.
 - Every rule in the referee table has at least one automated test that triggers it, one that comes close and does not, and, where it can repeat, one for counting again.
 - Physical checks run automatically: a finished tree stands for 10 seconds, the claw holds each piece, each robot crosses the bumper.
 - Any place where the simulation differs from reality on purpose is written down in [the physics notes](physics-notes.md).

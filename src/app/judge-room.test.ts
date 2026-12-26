@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { JUDGE_KEYS, RULE_KEYS } from '../control';
 import type { Clip } from '../modes/clips';
 import { judgedOptions, PLAY_RULES, type Violation } from '../modes/judging';
+import type { SessionUpdate } from '../modes/types';
 import type { Mark } from '../progress';
 import type { GameView } from '../render/types';
 import type { WorldSetup } from '../sim/types';
@@ -18,7 +19,12 @@ const wall: Violation = { rule: 'P-WALL', team: 'blue', time: END, until: END };
 const LOG = [hit, cross, wall];
 const FIELD: WorldSetup = { pieces: [], robots: [] };
 const fieldOf = (number: number) =>
-  ({ type: 'ready', setup: FIELD, options: structuredClone(judgedOptions(number)) }) as const;
+  ({
+    type: 'ready',
+    setup: FIELD,
+    options: structuredClone(judgedOptions(number)),
+    first: {} as SessionUpdate,
+  }) as const;
 
 const clipOf = ({ rule, team, time }: Violation): Clip => ({
   ...{ kind: 'penalty', team, rule, points: -50, count: 1 },
@@ -55,7 +61,7 @@ beforeEach(() => {
   marks = {};
   room = new JudgeRoom(
     ui as unknown as GameUi,
-    view as unknown as GameView,
+    () => view as unknown as GameView,
     send,
     logbook as unknown as Logbook,
   );
@@ -122,7 +128,7 @@ describe('a match that was played ahead', () => {
   test('makes room for another one, and stops when nobody wants it', () => {
     room.prepare(4);
     expect(send.mock.lastCall![0]).toEqual({ type: 'start', options: judgedOptions(4) });
-    expect(room.setup).toBeNull();
+    expect(room.field).toBeNull();
     room.prepare(null);
     expect(send.mock.lastCall![0]).toEqual({ type: 'stop' });
     send.mockClear();
@@ -253,7 +259,7 @@ test('a new match knows nothing of the last one', () => {
   // This was still on its way.
   play();
   room.meet(fieldOf(3));
-  expect(room.setup).toBeNull();
+  expect(room.field).toBeNull();
   room.meet(fieldOf(4));
   room.open();
   expect(draw()).toMatchObject({

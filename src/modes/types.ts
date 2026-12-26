@@ -102,6 +102,10 @@ export interface RobotStatus {
   readonly wayOffCone: WayOff | null;
   /** Set while anything else holds it, after three seconds with a drive key: the way it came. */
   readonly wayFree: WayOff | null;
+  /** One of two people has pressed the key for a rescue, but not long enough to get it. */
+  readonly isRescueAsked: boolean;
+  /** A rescue costs nothing here: the robot is completely inside its own Starting Plot. */
+  readonly isRescueFree: boolean;
   /** Loose pieces on this team's side: the fourth one costs 300. */
   readonly loose: number;
 }

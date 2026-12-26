@@ -26,7 +26,8 @@ export interface Audience {
   readonly team: Team;
   /** Whose last mistake it begins with. Null between two friends if neither of them asked for it. */
   readonly mistakeOf: Team | null;
-  readonly camera: CameraMode;
+  /** From where the scenes of each team are seen when the camera is not at their spot. */
+  readonly cameraOf: (team: Team) => CameraMode;
 }
 
 export class ReplayRoom implements ReplayActions {
@@ -37,20 +38,25 @@ export class ReplayRoom implements ReplayActions {
   private speed: ReplaySpeed = 1;
   private readonly projector: Projector;
   private camera: ReplayCamera = 'spot';
-  private matchCamera: CameraMode = 'driver';
-  private readonly walker = new SpotWalker((walk) => this.view.walk(walk));
+  private cameraOf: Audience['cameraOf'] = () => 'driver';
+  /** The first player's. */
+  private player: Team = 'blue';
+  private readonly walker = new SpotWalker((walk) => this.view().walk(walk));
   private lastMs = NaN;
 
   constructor(
     private readonly ui: GameUi,
-    private readonly view: GameView,
+    private readonly view: () => GameView,
     send: (message: ToWorker) => void,
   ) {
     this.projector = new Projector(view, send, () => (this.camera = 'spot'));
   }
 
   /** Begins with the last thing that somebody did wrong, else with what counted most. */
-  open({ clips, moments, start, end }: Review, { mode, team, mistakeOf, camera }: Audience): void {
+  open(
+    { clips, moments, start, end }: Review,
+    { mode, team, mistakeOf, cameraOf }: Audience,
+  ): void {
     const { drill, opponent, seconds } = mode;
     // Points decide nothing in a drill. A penalty still matters.
     this.clips = drill ? clips.filter(({ kind }) => kind === 'penalty') : clips;
@@ -58,7 +64,8 @@ export class ReplayRoom implements ReplayActions {
     this.playback = new Playback({ start, end });
     this.playback.speed = this.speed;
     this.projector.reset();
-    this.matchCamera = camera;
+    this.cameraOf = cameraOf;
+    this.player = team;
     this.lastMs = NaN;
     const isDrill = drill !== undefined;
     const isDuel = opponent !== undefined && !isDrill;
@@ -68,7 +75,7 @@ export class ReplayRoom implements ReplayActions {
     });
     const first = lastMistake(this.clips, mistakeOf) ?? biggest(this.clips);
     if (first) return this.show(first);
-    this.lookFrom(camera);
+    this.lookFrom(this.matchCamera);
     this.playback.seek(end - LAST_SECONDS);
     this.playback.toggle();
   }
@@ -90,12 +97,14 @@ export class ReplayRoom implements ReplayActions {
     this.team = team;
     const { clip, list } = this;
     const next = lastMistake(list, team) ?? biggest(list);
-    if (next && !(clip && list.includes(clip))) this.show(next);
+    if (clip && list.includes(clip)) return;
+    if (next) this.show(next);
+    else if (!clip) this.lookFrom(this.matchCamera);
   }
 
   /** The spot first, then the cameras of the match, round and round. */
   nextCamera(): void {
-    if (this.view.letGo()) return;
+    if (this.view().letGo()) return;
     const { camera, spot } = this;
     const cameras: readonly ReplayCamera[] = spot ? ['spot', ...CAMERAS] : CAMERAS;
     this.lookFrom(cameras[(cameras.indexOf(camera) + 1) % cameras.length]!);
@@ -166,10 +175,19 @@ export class ReplayRoom implements ReplayActions {
     if (this.playback) this.projector.receive(seen, () => this.clip);
   }
 
+  /** Whose scene it is. Without one it is whoever was chosen, or else the first player. */
+  private get watched(): Team {
+    return this.clip?.team ?? this.team ?? this.player;
+  }
+
+  private get matchCamera(): CameraMode {
+    return this.cameraOf(this.watched);
+  }
+
   private lookFrom(camera: ReplayCamera): void {
     this.letGo();
     this.camera = camera;
-    this.view.lookFrom(camera, this.clip?.team);
+    this.view().lookFrom(camera, this.watched);
   }
 
   /** The camera has a spot to go to as long as a chosen scene is on. */
