@@ -62,6 +62,15 @@ export class People {
     for (const { keys } of this.persons) keys.release(code);
   }
 
+  /**
+   * Shift is up. Windows says nothing when one of two Shift keys goes up, and the robot would stay
+   * slow.
+   */
+  releaseShift(): void {
+    this.release('ShiftLeft');
+    this.release('ShiftRight');
+  }
+
   /** Nobody holds anything any more. */
   clear(): void {
     for (const { keys } of this.persons) keys.clear();
