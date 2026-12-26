@@ -155,6 +155,8 @@ export class Game implements UiActions {
     const { createGameView } = await import('../render');
     const view = await createGameView(canvas, this.viewOptions());
     this.loaded = view;
+    // Meanwhile the player may have changed the settings, or started a match for two.
+    view.setOptions(this.viewOptions());
     this.withoutCard = drawsWithoutCard(canvas);
     this.resize();
     if (this.screen === 'home') this.goHome();

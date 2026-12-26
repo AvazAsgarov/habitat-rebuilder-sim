@@ -115,6 +115,13 @@ describe('the menu does not wait for the picture', () => {
     expect(ui.showMatch).toHaveBeenCalledOnce();
   });
 
+  test('it knows both players of a match that began while it was being built', async () => {
+    actions.start('friend-match');
+    arrive(view);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(view.setOptions!.mock.lastCall![0]).toHaveProperty('friend');
+  });
+
   test('without it the page says so', async () => {
     const said = vi.spyOn(console, 'error').mockImplementation(() => {});
     fail(new Error('no WebGL'));
