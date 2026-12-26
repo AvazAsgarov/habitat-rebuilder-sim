@@ -1,24 +1,9 @@
-/** Whole matches of a bot against opponents that do what a driver likes least. */
-import { Referee } from '../../rules';
-import type { RuleEvent, TeamScore } from '../../rules/types';
+/** Opponents that do what a driver likes least. */
 import { clamp, headingOf, wrapAngle } from '../../shared/math';
-import { createRandom } from '../../shared/random';
-import { fillNursery } from '../../sim';
-import {
-  IDLE,
-  type PieceStart,
-  type RobotCommand,
-  type RobotStart,
-  type RobotState,
-  type WorldState,
-} from '../../sim/types';
-import { PhysicsWorld } from '../../sim/world';
-import { START_POSES, type StartPose } from '../../spec/field';
-import type { PieceKind } from '../../spec/pieces';
-import { createBot } from './index';
-import type { BotOptions, BotOrder, BotSkill } from './types';
+import { IDLE, type RobotCommand, type RobotState, type WorldState } from '../../sim/types';
+import type { StartPose } from '../../spec/field';
 
-interface Foe {
+export interface Foe {
   /** Where it starts, if not in its Starting Plot. */
   readonly pose?: StartPose;
   readonly liesOnItsBack?: true;
@@ -75,89 +60,3 @@ export const FOES = {
   },
 } as const satisfies Record<string, Foe>;
 export type FoeName = keyof typeof FOES;
-
-export interface MatchOptions extends Omit<BotOptions, 'team'> {
-  /** Another bot, one of the opponents above, or nobody. */
-  readonly foe?: FoeName | { readonly robotId: string; readonly skill: BotSkill };
-  readonly seconds?: number;
-  /** How many blocks and cones are there at the start; without it all of them. */
-  readonly pieces?: Readonly<Record<PieceKind, number>>;
-  /** Called after every step. */
-  readonly watch?: (state: WorldState, order: BotOrder, seconds: number) => void;
-  /** Tells the time in milliseconds, to measure what the bot costs. */
-  readonly clock?: () => number;
-}
-
-export interface MatchReport {
-  readonly bot: TeamScore;
-  readonly foe: TeamScore;
-  /** Penalties of both teams during play. */
-  readonly log: readonly RuleEvent[];
-  /** The longest time in which the bot hardly moved, in seconds, and when it began. */
-  readonly stood: { readonly seconds: number; readonly since: number };
-  readonly rescues: number;
-}
-
-/** Plays a match in which the bot is red. */
-export async function playAgainst(options: MatchOptions): Promise<MatchReport> {
-  const { robotId, skill, seed, foe, seconds = 180, pieces, watch } = options;
-  const name = typeof foe === 'string' ? foe : null;
-  const rival = typeof foe === 'object' ? foe : null;
-  const enemy: Foe | null = name && FOES[name];
-  const robots: RobotStart[] = [{ team: 'red', robotId, pose: START_POSES.red }];
-  if (foe) {
-    const pose = enemy?.pose ?? START_POSES.blue;
-    robots.push({ team: 'blue', robotId: rival?.robotId ?? robotId, pose });
-  }
-  const world = await PhysicsWorld.create({
-    pieces: some(fillNursery(createRandom(seed)), pieces),
-    robots,
-  });
-  if (enemy?.pose && enemy.liesOnItsBack) {
-    const { x, z } = enemy.pose;
-    world['robots'][1]!.body.carry({ position: [x, 0.4, z], rotation: [1, 0, 0, 0] }, []);
-  }
-  const referee = new Referee({ treeValue: 140 });
-  const bot = createBot({ team: 'red', robotId, skill, seed });
-  const other = rival && createBot({ ...rival, team: 'blue', seed: seed + 1000 });
-  const log: RuleEvent[] = [];
-  let rescues = 0;
-  let stood = { seconds: 0, since: 0 };
-  let state = world.observe();
-  let from = state;
-  for (let i = 0; i < seconds * world.rate; i++) {
-    const [red, blue] = state.robots;
-    const start = options.clock?.() ?? 0;
-    const order = bot.update(state, 1 / world.rate);
-    const cost = (options.clock?.() ?? 0) - start;
-    if (order.rescue) {
-      world.rescue('red');
-      rescues += 1;
-    }
-    const answer = other?.update(state, 1 / world.rate);
-    if (answer?.rescue) world.rescue('blue');
-    const command = answer?.command ?? (enemy && enemy.next(state, blue!, red!));
-    world.step({ red: order.command, ...(command && { blue: command }) });
-    state = world.observe();
-    log.push(...referee.update(state));
-    if (hasMoved(from.robots[0]!, state.robots[0]!)) from = state;
-    const seconds = state.time - from.time;
-    if (seconds > stood.seconds) stood = { seconds, since: from.time };
-    watch?.(state, order, cost);
-  }
-  world.switchOff();
-  for (let i = 0; i < 2 * world.rate; i++) world.step({});
-  state = world.observe();
-  const [score, theirs] = [referee.score(state, 'red'), referee.score(state, 'blue')];
-  world.dispose();
-  return { bot: score, foe: theirs, log, stood, rescues };
-}
-
-const some = (all: readonly PieceStart[], counts: MatchOptions['pieces']): PieceStart[] => {
-  const blocks = all.filter(({ kind }) => kind === 'block').slice(0, counts?.block);
-  return [...blocks, ...all.filter(({ kind }) => kind === 'cone').slice(0, counts?.cone)];
-};
-
-const hasMoved = (before: RobotState, now: RobotState): boolean =>
-  Math.hypot(now.position[0] - before.position[0], now.position[2] - before.position[2]) > 0.03 ||
-  Math.abs(wrapAngle(headingOf(now.rotation) - headingOf(before.rotation))) > 0.1;

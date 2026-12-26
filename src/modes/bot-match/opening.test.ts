@@ -1,14 +1,13 @@
 /** The first seconds: nobody knows yet what the other robot is up to. */
 import { expect, test } from 'vitest';
+import { BOT_SKILLS } from '../../control/bot';
 import { BUMPER } from '../../spec/field';
-import type { BotSkill } from './types';
-import { SKILLS } from './skills';
-import { playAgainst } from './testing';
+import { playAgainst } from '../testing/play-bot';
 
 /** Slower than this it does not drive anywhere. On the slope of the bumper it may roll back a little. */
 const LOOKS = 0.3;
 
-test.each(Object.keys(SKILLS) as BotSkill[])(
+test.each(BOT_SKILLS)(
   'a %s stops at the bumper and looks at the other robot before it goes on',
   { timeout: 60_000 },
   async (skill) => {

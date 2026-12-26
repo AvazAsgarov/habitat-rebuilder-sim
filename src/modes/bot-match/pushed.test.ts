@@ -3,7 +3,7 @@
  * docs/status.md says how much. But these promises hold in every match.
  */
 import { expect, test } from 'vitest';
-import { playAgainst } from './testing';
+import { playAgainst } from '../testing/play-bot';
 
 const SEEDS = [1, 2, 3];
 
