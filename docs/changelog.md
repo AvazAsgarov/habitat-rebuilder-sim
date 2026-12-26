@@ -40,6 +40,10 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - At the bumper a crossing counts only when a wheel stands on the opponent's half. To touch its edge while you pick up pieces costs nothing. The card says "Wrong half of the bumper", and the replay draws the border over it.
 - The tips for the first tree and for the wall now give the same distance.
 - The rules reference says what the competition asks for before and at the finals.
+- The speed of the bot fits its level: Rookie drives at Calm, Regular at Normal and Champion at Full.
+- The bot keeps its head when you push or ram it. It looks at your robot before it drives off, goes round it and carries on somewhere else. Shoved over the line, it drives straight back. Only when it is stuck for good does it ask for a rescue.
+- The bot carries blocks and cones that fell over off its side. A piece that it missed twice it leaves alone.
+- A rescued robot stands where it can drive off: 30 cm away from the robot that was in its way, if there is room.
 - A robot no longer stays slow when both `Shift` keys were down.
 - Whoever still presses `Space` or `Enter` when the clock ends starts no new match any more. The result stays until you have seen it. A break that comes by itself waits for you in the same way.
 

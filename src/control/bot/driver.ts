@@ -51,6 +51,7 @@ export class BotDriver implements Bot {
     const outlook = (): Outlook => ({
       chase: this.hunter.chase(),
       mayPush: this.contact.mayPush,
+      nextComes: this.hunter.nextComes,
       pace,
     });
     const escape = new Escape(this.player, guard, outlook);
