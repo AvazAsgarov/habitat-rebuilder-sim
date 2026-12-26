@@ -2,6 +2,7 @@
 import type { ReadyPose } from '../../robots/types';
 import type { Vec2 } from '../../shared/math';
 import type { PieceState } from '../../sim/types';
+import { MAX_LOOSE, RULES } from '../../spec/rules';
 import { degrees } from '../../spec/units';
 import type { Player } from '../autopilot/player';
 import { firstPose, takeOne } from '../autopilot/trips';
@@ -58,6 +59,9 @@ export function errandsFor(
   const loose = looseOnes(player);
   const stack = load.map(({ kind }) => kind);
   const saved = savedBy(loose.length, nextComes) / price;
+  // To take one more, the hand lets go of its load for a moment. On the own side that counts, too.
+  const isTooMany = loose.length <= MAX_LOOSE && loose.length + load.length > MAX_LOOSE;
+  const lost = isTooMany ? -RULES['P-FIELD'].points / price : 0;
 
   const errand = (
     option: Option,
@@ -89,7 +93,7 @@ export function errandsFor(
         const { press } = takeWith(robot, stack, option.kind);
         return piecesFor(player, option.kind)
           .filter(canTry)
-          .map((piece) => taking(option, press, piece, isLoose(player, piece) ? -saved : 0));
+          .map((piece) => taking(option, press, piece, isLoose(player, piece) ? lost - saved : 0));
       }
       case 'tidy':
         return loose
