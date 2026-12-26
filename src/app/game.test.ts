@@ -25,10 +25,15 @@ vi.mock('../ui', () => ({
   },
 }));
 
-let worker: { onmessage: (event: unknown) => void; sent: { type: string }[] };
+let worker: {
+  onmessage: (event: unknown) => void;
+  sent: { type: string }[];
+  terminate: () => void;
+};
 class FakeWorker {
   onmessage = (): void => {};
   sent: { type: string }[] = [];
+  terminate = vi.fn();
   constructor() {
     worker = this;
   }
@@ -643,6 +648,17 @@ describe('the strategy lab', () => {
     expect(view.showIdle).toHaveBeenCalledOnce();
     // The worker of the match had nothing to do with it.
     expect(physics.sent).toEqual([]);
+  });
+
+  test('stops at once when a match starts: the two never share the computer', () => {
+    actions.lab.choose(CHOICE);
+    actions.lab.compare();
+    const lab = worker;
+    expect(ui.showLab!.mock.lastCall![0]).toMatchObject({ isRunning: true });
+    expect(lab.terminate).not.toHaveBeenCalled();
+    actions.start('solo-match');
+    expect(lab.terminate).toHaveBeenCalledOnce();
+    expect(ui.showLab!.mock.lastCall![0]).toMatchObject({ isRunning: false });
   });
 
   test('a match that is asked for while another one starts does not open', () => {

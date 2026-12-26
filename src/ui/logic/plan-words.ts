@@ -36,8 +36,6 @@ const SMALL_GAP = 50;
 const SMALL_REASON = 10;
 const MOST_REASONS = 2;
 
-const EARLY = 'So few matches can still be luck. Play more of them.';
-
 export function verdictWords({ best, others, matches, isEnough }: Verdict): Words {
   const name = PLAN_NAMES[best.plan];
   const next = others[0]!;
@@ -46,12 +44,13 @@ export function verdictWords({ best, others, matches, isEnough }: Verdict): Word
   const areLevel = others.every(({ middle }) => middle === best.middle);
   if (!isEnough) {
     const won = matches === 1 ? 'the only match' : `${next.beaten} of ${matches} matches`;
+    const doubt = matches === 1 ? 'One match proves little.' : 'So few matches can still be luck.';
     return {
       title: areLevel ? 'All three plans are level so far' : `${name} is ahead so far`,
       detail:
         next.beaten === matches
-          ? `It won ${won}: ${lead(best, next).toLowerCase()} more than ${said(next.plan)}. ${EARLY}`
-          : EARLY,
+          ? `It won ${won}: ${lead(best, next).toLowerCase()} more than ${said(next.plan)}. ${doubt}`
+          : doubt,
     };
   }
   if (open.length === 0) {

@@ -161,6 +161,8 @@ export class Game implements UiActions {
     this.team = this.isAgainstFriend ? TEAM_AT.left : side;
     this.ownCamera = this.mode.camera;
     this.screen = 'loading';
+    // A match needs the whole computer.
+    this.lab.stop();
     this.view.setOptions(this.viewOptions());
     // Against another bot than the one of the step, it is a match like any other.
     this.step =

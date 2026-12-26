@@ -36,6 +36,10 @@ const BEFORE: Words = {
     'A bot plays whole matches with each of these plans. That takes a minute or two, and longer on ' +
     'a slow computer.',
 };
+const PLAYING: Words = {
+  title: 'The bot is playing',
+  detail: 'The first answer comes after one match with each plan.',
+};
 const STOPPED: Words = {
   title: 'Stopped before the end',
   detail:
@@ -181,22 +185,23 @@ export function createLabPage(
     const verdict = verdictOn(runs, BUILDING_PLANS);
     const seeds = sharedSeeds(runs, BUILDING_PLANS);
     const each = `${formatCount(seeds.length, 'match', 'matches')} for each plan`;
-    const soFar = seeds.length > 0 ? `${each} so far.` : 'These are the first matches.';
-    const words = isRunning
-      ? { title: 'The bot is playing', detail: soFar }
-      : hasFailed
-        ? FAILED
-        : verdict
-          ? verdictWords(verdict)
+    const words = hasFailed
+      ? FAILED
+      : verdict
+        ? // Who is ahead can still change while the bot plays on.
+          verdictWords({ ...verdict, isEnough: verdict.isEnough && !isRunning })
+        : isRunning
+          ? PLAYING
           : matches.length > 0
             ? STOPPED
             : BEFORE;
     setGo(isRunning ? 'Stop' : verdict ? 'More matches' : 'Compare');
     setTitle(words.title);
     setDetail(words.detail);
-    setCount(isRunning ? HONEST : verdict ? `${each}. ${HONEST}` : '');
+    const played = verdict ? `${each}${isRunning ? ' so far' : ''}. ` : '';
+    setCount(isRunning || verdict ? played + HONEST : '');
     const why = (): string[] => {
-      if (isRunning || !verdict) return [];
+      if (!verdict) return [];
       const summary = (plan: BuildingPlan) => {
         const own = runs.filter((run) => run.plan === plan && seeds.includes(run.seed));
         return { plan, summary: summaryOf(own) };
@@ -205,7 +210,8 @@ export function createLabPage(
       const loser = verdict.others.find(
         ({ beaten, isClearlyBeaten }) => isClearlyBeaten || beaten === verdict.matches,
       );
-      const early = earlyWords(curvesOf(now));
+      // The curves still move while the bot plays.
+      const early = isRunning ? null : earlyWords(curvesOf(now));
       return [
         ...(loser
           ? whyWords(summary(verdict.best.plan), summary(loser.plan), choice.treeValue)

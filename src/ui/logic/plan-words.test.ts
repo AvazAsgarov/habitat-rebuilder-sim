@@ -58,13 +58,13 @@ test('a few matches prove nothing, but they say who is ahead', () => {
   expect(early(3, standing('blocks-first', 855, 3, false), third)).toEqual([
     'Tree by tree is ahead so far',
     'It won 3 of 3 matches: about 130 points more than blocks first. ' +
-      'So few matches can still be luck. Play more of them.',
+      'So few matches can still be luck.',
   ]);
   expect(early(3, standing('blocks-first', 855, 2, false), third)[1]).toBe(
-    'So few matches can still be luck. Play more of them.',
+    'So few matches can still be luck.',
   );
-  expect(early(1, standing('blocks-first', 855, 1, false), third)[1]).toMatch(
-    /^It won the only match: about 130 points more/,
+  expect(early(1, standing('blocks-first', 855, 1, false), third)[1]).toBe(
+    'It won the only match: about 130 points more than blocks first. One match proves little.',
   );
   const level = [standing('blocks-first', 985, 1, false), standing('nearest-first', 985, 0, false)];
   expect(early(3, ...level)[0]).toBe('All three plans are level so far');
