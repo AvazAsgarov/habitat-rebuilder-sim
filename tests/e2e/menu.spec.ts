@@ -60,6 +60,7 @@ for (const [width, height] of [
       /^Path/,
       'Start',
       /^Two players/,
+      'Next robot of the bot',
       'Settings',
       'Full screen',
     ]) {
