@@ -14,6 +14,9 @@ const open = (page: Page, name: string) => page.getByRole('button', { name, exac
 const back = (page: Page) => page.getByRole('button', { name: 'Back' }).click();
 const chosen = (page: Page, name: string) =>
   page.getByRole('group', { name: 'Robot' }).getByRole('radio', { name, exact: true });
+/** Clicks on the words, as people do, and only when the menu has slid in. */
+const chooseMode = (page: Page, title: string) =>
+  page.getByRole('group', { name: 'Mode' }).getByText(title, { exact: true }).click();
 /** The list or table right under a heading. */
 const under = (page: Page, heading: string): Locator =>
   page
@@ -282,7 +285,7 @@ test('breakdowns are off until the player wants them, and stay on after a reload
 test('the mode is remembered after leaving a match and after a reload', async ({ page }) => {
   await page.goto('/');
   const solo = page.getByRole('radio', { name: 'Solo match' });
-  await solo.check({ force: true });
+  await chooseMode(page, 'Solo match');
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
   await page.keyboard.press('Escape');
@@ -343,7 +346,7 @@ test('the arrows go through all entries, also those that open a page', async ({ 
   const robot = page.locator('.picker input:checked');
   const before = await robot.inputValue();
   const tournament = page.getByRole('button', { name: 'Tournament' });
-  await page.getByRole('radio', { name: 'Full match' }).check({ force: true });
+  await chooseMode(page, 'Full match');
   await page.keyboard.press('ArrowRight');
   await expect(tournament).toBeFocused();
   await expect(page.getByRole('radio', { name: 'Full match' })).toBeChecked();

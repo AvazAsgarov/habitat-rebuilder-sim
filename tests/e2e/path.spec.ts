@@ -39,7 +39,7 @@ test('a new player starts the first skill with one key', async ({ page }) => {
   await page.goto('/');
   await expect(offer(page)).toHaveText(`Next step ${FIRST}`);
   await expect(link(page)).toHaveAccessibleName(`Path, 0 of ${ALL} skills`);
-  await mode(page, 'Solo match').check({ force: true });
+  await page.getByRole('group', { name: 'Mode' }).getByText('Solo match', { exact: true }).click();
   await offer(page).focus();
   await page.keyboard.press('Enter');
   await leave(page);
