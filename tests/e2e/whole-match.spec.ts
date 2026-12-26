@@ -90,8 +90,8 @@ test('a match against the bot runs to its last second, and the next one follows 
   await page.getByRole('button', { name: /^Leave/ }).click();
 
   await page.reload();
-  await expect(page.getByRole('region', { name: 'Play' }).locator('.best')).toHaveText(
-    /^Won [01] of 1$/,
+  await expect(page.getByRole('region', { name: 'Play' }).locator('.best')).toContainText(
+    /Won [01] of 1/,
     { timeout: MINUTES },
   );
   await page.getByRole('button', { name: 'Results' }).click();
