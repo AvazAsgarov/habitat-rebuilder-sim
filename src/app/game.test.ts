@@ -11,12 +11,15 @@ import { Game } from './game';
 /** The picture and the menus only write down what they are asked for. */
 const recorder = () =>
   new Proxy({} as Record<string, ReturnType<typeof vi.fn>>, {
-    get: (calls, name: string) => (calls[name] ??= vi.fn()),
+    // With a `then` it would look like something to wait for.
+    get: (calls, name: string) => (name === 'then' ? undefined : (calls[name] ??= vi.fn())),
   });
 let view = recorder();
 let ui = recorder();
 let actions: UiActions;
-vi.mock('../render', () => ({ createGameView: () => view }));
+/** Hands out the picture. A test can let it take longer, or fail. */
+let bringView: () => Promise<typeof view>;
+vi.mock('../render', () => ({ createGameView: () => bringView() }));
 vi.mock('../ui', () => ({
   createGameUi: (_root: unknown, _data: unknown, given: UiActions) => {
     actions = given;
@@ -40,9 +43,10 @@ let stored: Map<string, string>;
 let canvas: EventTarget;
 const [first, second, third] = ROBOTS.map((robot) => robot.id) as [string, string, string];
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.useFakeTimers();
   [view, ui, stored] = [recorder(), recorder(), new Map()];
+  bringView = async () => view;
   const page = Object.assign(new EventTarget(), {
     innerWidth: 1280,
     innerHeight: 720,
@@ -68,11 +72,56 @@ beforeEach(() => {
   view.stats!.mockReturnValue({ fps: 60, quality: 'balanced' });
   vi.stubGlobal('WheelEvent', { DOM_DELTA_PIXEL: 0 });
   vi.stubGlobal('HTMLButtonElement', class {});
-  new Game(canvas as unknown as HTMLCanvasElement, {} as HTMLElement, 'test');
+  await openPage();
 });
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+/** Opens the page, up to where it waits for the picture. */
+const openPage = async (): Promise<void> => {
+  new Game(canvas as unknown as HTMLCanvasElement, {} as HTMLElement, 'test');
+  await vi.dynamicImportSettled();
+};
+
+describe('the menu does not wait for the picture', () => {
+  let arrive: (picture: typeof view) => void;
+  let fail: (error: Error) => void;
+  beforeEach(async () => {
+    [view, ui] = [recorder(), recorder()];
+    bringView = () => new Promise((good, bad) => ([arrive, fail] = [good, bad]));
+    await openPage();
+  });
+
+  test('it is there and takes what is chosen, and the picture shows that', async () => {
+    expect(ui.showHome).toHaveBeenCalled();
+    choose({ robotId: second });
+    vi.advanceTimersByTime(1000);
+    expect(view.showIdle).not.toHaveBeenCalled();
+    arrive(view);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(shownRobots()).toEqual([second]);
+    expect(view.render).toHaveBeenCalled();
+  });
+
+  test('a match that is ready first waits for it', async () => {
+    startMatch();
+    expect(ui.showLoading).toHaveBeenCalled();
+    expect(ui.showMatch).not.toHaveBeenCalled();
+    arrive(view);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(view.load).toHaveBeenCalledOnce();
+    expect(ui.showMatch).toHaveBeenCalledOnce();
+  });
+
+  test('without it the page says so', async () => {
+    const said = vi.spyOn(console, 'error').mockImplementation(() => {});
+    fail(new Error('no WebGL'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ui.showError).toHaveBeenCalledWith('view');
+    said.mockRestore();
+  });
 });
 
 const choose = (change: Partial<typeof DEFAULT_SETTINGS>): void =>

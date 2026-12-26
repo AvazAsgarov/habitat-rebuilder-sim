@@ -24,7 +24,6 @@ import {
   type Settings,
   type Skill,
 } from '../progress';
-import { createGameView } from '../render';
 import type { Covered, Edges, GameView, ViewOptions } from '../render/types';
 import { ROBOTS } from '../robots';
 import { MEASURED } from '../robots/measured';
@@ -42,6 +41,7 @@ import { ReplayRoom } from './replay-room';
 import { RunToBeat } from './run-to-beat';
 import { SpeedWatch } from './speed-watch';
 
+type Ready = Extract<FromWorker, { type: 'ready' }>;
 type Screen = 'home' | 'loading' | 'match' | 'paused' | 'replay' | 'result' | 'error';
 
 /** Long enough for the menu to draw what was chosen. */
@@ -67,7 +67,10 @@ export class Game implements UiActions {
   private team: Team = 'blue';
   private people = People.alone(this.team);
   private readonly worker: Worker;
-  private readonly view: GameView;
+  /** The 3D view. The menu does not wait for it, so at first there is none. */
+  private loaded: GameView | null = null;
+  /** It is ready, and its first picture is on the screen. */
+  private isDrawn = false;
   private readonly ui: GameUi;
   private settings: Settings = loadSettings();
   /** Only while a mode is played that starts in a camera of its own. The saved one stays as it is. */
@@ -90,6 +93,8 @@ export class Game implements UiActions {
   private replayFrom: 'paused' | 'result' = 'paused';
   /** Whose mistake the replay begins with. */
   private mistakeOf: Team | null = null;
+  /** A match that is ready before the 3D view is. It waits for it. */
+  private early: Ready | null = null;
   /** The worker still works on the last input. */
   private waiting = false;
   private robotTimer = 0;
@@ -103,22 +108,22 @@ export class Game implements UiActions {
   private readonly lastTree = new LastTree();
   /** Whose tree or robot is beside the result. */
   private shown: Pick<MatchResult, 'team' | 'score'> | null = null;
-  private readonly withoutCard: boolean;
+  private withoutCard = false;
 
   constructor(canvas: HTMLCanvasElement, root: HTMLElement, version: string) {
     const data = { modes: MODES, robots: ROBOTS, measured: MEASURED, version };
     this.ui = createGameUi(root, data, this);
-    this.view = createGameView(canvas, this.viewOptions());
-    this.runToBeat = new RunToBeat(this.ui, this.view, this.logbook);
-    this.replay = new ReplayRoom(this.ui, this.view, (message) => this.send(message));
-    this.withoutCard = drawsWithoutCard(canvas);
+    this.runToBeat = new RunToBeat(this.ui, () => this.view, this.logbook);
+    this.replay = new ReplayRoom(
+      this.ui,
+      () => this.view,
+      (message) => this.send(message),
+    );
     this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
     this.worker.onmessage = (event: MessageEvent<FromWorker>) => this.receive(event.data);
     this.worker.onerror = (event) => this.fail(event.message);
 
-    const resize = (): void => this.view.resize(window.innerWidth, window.innerHeight);
-    window.addEventListener('resize', resize);
-    resize();
+    window.addEventListener('resize', () => this.resize());
     window.addEventListener('keydown', (event) => this.keyDown(event));
     window.addEventListener('keyup', (event) => this.keyUp(event));
     window.addEventListener('blur', () => {
@@ -137,11 +142,38 @@ export class Game implements UiActions {
       turn: (right, down, from) =>
         this.canLookAround() && this.view.turn(right, down, this.view.playerAt(from)),
       zoom: (factor, x, y) => this.canLookAround() && this.view.zoom(factor, x, y),
-      letGo: (at) => this.view.letGo(this.view.playerAt(at)),
+      letGo: (at) => this.loaded?.letGo(this.view.playerAt(at)),
     });
 
     this.goHome();
     requestAnimationFrame(this.draw);
+    this.loadView(canvas).catch((error: unknown) => this.fail(String(error), 'view'));
+  }
+
+  /** Two thirds of the code are the 3D view, and it takes a moment to build. The menu comes first. */
+  private async loadView(canvas: HTMLCanvasElement): Promise<void> {
+    const { createGameView } = await import('../render');
+    const view = await createGameView(canvas, this.viewOptions());
+    this.loaded = view;
+    this.withoutCard = drawsWithoutCard(canvas);
+    this.resize();
+    if (this.screen === 'home') this.goHome();
+    // Also behind a match that somebody has started already, as behind every other.
+    else this.showIdle();
+    await view.ready();
+    view.render(performance.now());
+    this.isDrawn = true;
+    canvas.classList.add('is-drawn');
+    if (this.early) this.receive(this.early);
+  }
+
+  /** For all that happens in a match: none begins before the view is there. */
+  private get view(): GameView {
+    return this.loaded!;
+  }
+
+  private resize(): void {
+    this.loaded?.resize(window.innerWidth, window.innerHeight);
   }
 
   start(modeId: string, stepId?: string, crew = false): void {
@@ -150,7 +182,7 @@ export class Game implements UiActions {
     this.team = this.isAgainstFriend ? TEAM_AT.left : side;
     this.ownCamera = this.mode.camera;
     this.screen = 'loading';
-    this.view.setOptions(this.viewOptions());
+    this.loaded?.setOptions(this.viewOptions());
     // Against another bot than the one of the step, it is a match like any other.
     this.step =
       SKILLS.find(({ id, bot }) => id === stepId && (bot ?? botSkill) === botSkill) ?? null;
@@ -277,7 +309,7 @@ export class Game implements UiActions {
     const settings = this.ownCamera ? { ...changed, camera: before.camera } : changed;
     this.settings = settings;
     saveSettings(settings, before);
-    this.view.setOptions(this.viewOptions());
+    this.loaded?.setOptions(this.viewOptions());
     if (settings.robotId !== before.robotId || settings.side !== before.side) this.showRobot();
     if (settings.driver !== before.driver || settings.keySet !== before.keySet) {
       this.people = this.peopleHere();
@@ -352,7 +384,7 @@ export class Game implements UiActions {
   private goHome(): void {
     this.screen = 'home';
     this.ownCamera = undefined;
-    this.view.setOptions(this.viewOptions());
+    this.loaded?.setOptions(this.viewOptions());
     this.refreshHome();
     this.ui.showSpeedHelp(this.withoutCard ? 'no-card' : null);
     clearTimeout(this.robotTimer);
@@ -369,7 +401,7 @@ export class Game implements UiActions {
 
   private showIdle(): void {
     const { robotId, side } = this.settings;
-    this.view.showIdle(robotId, { covered: this.covered, team: side });
+    this.loaded?.showIdle(robotId, { covered: this.covered, team: side });
   }
 
   private viewOptions(): ViewOptions {
@@ -471,7 +503,7 @@ export class Game implements UiActions {
   }
 
   private canLookAround(): boolean {
-    return ['home', 'match', 'paused', 'replay'].includes(this.screen);
+    return this.loaded !== null && ['home', 'match', 'paused', 'replay'].includes(this.screen);
   }
 
   private receive(message: FromWorker): void {
@@ -479,6 +511,8 @@ export class Game implements UiActions {
     if (message.type === 'error') return this.fail(message.message);
     if (message.type === 'ready') {
       if (this.screen !== 'loading') return;
+      this.early = this.isDrawn ? null : message;
+      if (this.early) return;
       this.view.load(message.setup, this.teams);
       this.live = null;
       this.screen = 'match';
@@ -559,11 +593,11 @@ export class Game implements UiActions {
   }
 
   /** The engine's own words help a developer, not a student. */
-  private fail(details: string): void {
-    console.error('The physics stopped:', details);
+  private fail(details: string, what: 'physics' | 'view' = 'physics'): void {
+    console.error(`The ${what} stopped:`, details);
     this.screen = 'error';
     this.send({ type: 'stop' });
-    this.ui.showError();
+    this.ui.showError(what);
   }
 
   private send(message: ToWorker): void {
@@ -581,6 +615,6 @@ export class Game implements UiActions {
     requestAnimationFrame(this.draw);
     this.ask();
     this.replay.draw(nowMs);
-    this.view.render(nowMs);
+    if (this.isDrawn) this.view.render(nowMs);
   };
 }

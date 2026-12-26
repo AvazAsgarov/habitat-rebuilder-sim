@@ -81,6 +81,11 @@ export interface SpotWalk {
  */
 export interface GameView {
   /**
+   * Settles when the graphics card can draw what was built last. Drawing it earlier works, but it
+   * holds up the page for as long as the card still has to get ready.
+   */
+  ready(): Promise<void>;
+  /**
    * Builds the pieces and robots of a match; replaces the previous ones. One player has the whole
    * picture. Two have a half each, the first one on the left.
    */

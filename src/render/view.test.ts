@@ -39,6 +39,7 @@ vi.mock('three', async (original) => ({
     setPixelRatio(): void {}
     setSize(): void {}
     compile(): void {}
+    compileAsync = async (): Promise<void> => {};
     clear(): void {
       if (!asked.isPart) asked.halves = [];
     }

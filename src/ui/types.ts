@@ -157,7 +157,8 @@ export interface GameUi {
   showResult(result: MatchResult, about: AboutResult): void;
   /** The same result again, after its replay. */
   returnToResult(): void;
-  showError(): void;
+  /** What has failed: the physics in the middle of a match, or the 3D view at the start. */
+  showError(what: 'physics' | 'view'): void;
   /** One line on the home screen and during a match, or none. Nothing else speaks of slowness. */
   showSpeedHelp(help: SpeedHelp | null): void;
 }

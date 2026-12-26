@@ -114,16 +114,18 @@ export class Baker {
   }
 
   /** Draws every texture; again after the graphics card was lost, because they live only there. */
-  draw(): void {
+  async draw(): Promise<void> {
     const { renderer, scene, camera, quad } = this;
     const slope = pass(SLOPE_SHADER);
     slope.uniforms = { source: { value: null }, size: { value: new Vector2() } };
     const materials = this.made.map(({ recipe }) => pass(recipeShader(recipe)));
-    // Hand all programs over at once, so that the driver can translate them side by side.
-    for (const material of [...materials, slope]) {
+    // Hand all programs over at once, so that the driver can translate them side by side. Until it
+    // has done so, the page is free for other things.
+    const translated = [...materials, slope].map((material) => {
       quad.material = material;
-      renderer.compile(scene, camera);
-    }
+      return renderer.compileAsync(scene, camera);
+    });
+    await Promise.all(translated);
     this.made.forEach(({ target, recipe }, i) => {
       const heights = new WebGLRenderTarget(target.width, target.height, {
         depthBuffer: false,

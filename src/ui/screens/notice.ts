@@ -22,23 +22,28 @@ const WAYS_OUT = [
 
 export interface ErrorScreen {
   readonly element: HTMLElement;
-  focus(): void;
+  show(what: 'physics' | 'view'): void;
 }
 
 export function createError(): ErrorScreen {
   const reload = mainButton('Load again');
   reload.addEventListener('click', () => location.reload());
+  const title = el('h1');
   return {
     element: el(
       'section',
       { class: 'screen error', role: 'alert' },
       sheet(
         'home',
-        el('h1', {}, 'The simulator has stopped'),
+        title,
         el('ol', { class: 'ways-out' }, ...WAYS_OUT.map((text) => el('li', {}, text))),
         reload,
       ),
     ),
-    focus: () => reload.focus({ preventScroll: true }),
+    show(what) {
+      title.textContent =
+        what === 'view' ? 'The 3D view could not start' : 'The simulator has stopped';
+      reload.focus({ preventScroll: true });
+    },
   };
 }
