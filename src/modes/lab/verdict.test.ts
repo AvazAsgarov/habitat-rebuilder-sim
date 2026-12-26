@@ -1,0 +1,81 @@
+import { expect, test } from 'vitest';
+import { BUILDING_PLANS, type BuildingPlan } from '../../control/bot';
+import { curveOf, middleOf } from './curves';
+import type { PlanRun, Second } from './run-plan';
+import { chanceOf, verdictOn } from './verdict';
+
+const second = (total: number): Second => ({ total, trees: 0, unfinished: 0, penalties: 0 });
+const run = (plan: BuildingPlan, seed: number, total: number): PlanRun =>
+  ({ plan, seed, seconds: [], result: { score: { total } } }) as unknown as PlanRun;
+/** One match on each field with these results. */
+const runs = (plan: BuildingPlan, ...totals: number[]): PlanRun[] =>
+  totals.map((total, seed) => run(plan, seed, total));
+
+test('the middle of several numbers', () => {
+  expect(middleOf([5])).toBe(5);
+  expect(middleOf([9, 1, 2])).toBe(2);
+  expect(middleOf([-3, 10, 20, 100])).toBe(15);
+});
+
+test('a curve goes as far as the longest match, and each second counts who is there', () => {
+  const long = [0, 10, 40].map(second);
+  const short = [0, 30].map(second);
+  expect(curveOf([long, short])).toEqual([
+    { low: 0, middle: 0, high: 0 },
+    { low: 10, middle: 20, high: 30 },
+    { low: 40, middle: 40, high: 40 },
+  ]);
+  expect(curveOf([])).toEqual([]);
+});
+
+test('a coin wins five of five in one of 32 times', () => {
+  expect(chanceOf(5, 5)).toBe(1 / 32);
+  expect(chanceOf(7, 8)).toBe(9 / 256);
+  expect(chanceOf(0, 8)).toBe(1);
+});
+
+test('a plan that wins on every field is clearly better, however far apart the fields are', () => {
+  const verdict = verdictOn(
+    [
+      ...runs('tree-by-tree', 700, 100, 500, 300, 900),
+      ...runs('blocks-first', 690, 90, 490, 290, 890),
+      ...runs('nearest-first', 0, 0, 0, 0, 0),
+    ],
+    BUILDING_PLANS,
+  )!;
+  expect(verdict.matches).toBe(5);
+  expect(verdict.best).toMatchObject({ plan: 'tree-by-tree', middle: 500 });
+  expect(verdict.others.map(({ plan }) => plan)).toEqual(['blocks-first', 'nearest-first']);
+  expect(verdict.others.every((other) => other.beaten === 5 && other.isClearlyBeaten)).toBe(true);
+});
+
+test('when the plans win in turns, nobody can tell', () => {
+  const { others } = verdictOn(
+    [
+      ...runs('tree-by-tree', 500, 100, 500, 100, 500, 510, 90, 500),
+      ...runs('blocks-first', 400, 400, 400, 400, 400, 400, 400, 400),
+      ...runs('nearest-first', 0, 0, 0, 0, 0, 0, 0, 0),
+    ],
+    BUILDING_PLANS,
+  )!;
+  expect(others[0]).toMatchObject({ plan: 'blocks-first', beaten: 5, isClearlyBeaten: false });
+  expect(others[1]).toMatchObject({ plan: 'nearest-first', beaten: 8, isClearlyBeaten: true });
+});
+
+test('a few matches never prove anything', () => {
+  const few = BUILDING_PLANS.flatMap((plan, i) => runs(plan, 900 - i, 800 - i, 700 - i, 600 - i));
+  expect(verdictOn(few, BUILDING_PLANS)!.others.some((other) => other.isClearlyBeaten)).toBe(false);
+});
+
+test('only fields on which every plan has played count', () => {
+  const uneven = [
+    ...runs('tree-by-tree', 500, 0, 0),
+    ...runs('blocks-first', 400),
+    ...runs('nearest-first', 300, 900),
+  ];
+  expect(verdictOn(uneven, BUILDING_PLANS)).toMatchObject({
+    matches: 1,
+    best: { plan: 'tree-by-tree', middle: 500 },
+  });
+  expect(verdictOn(runs('tree-by-tree', 500), BUILDING_PLANS)).toBeNull();
+});
