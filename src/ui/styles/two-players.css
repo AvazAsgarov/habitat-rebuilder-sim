@@ -247,7 +247,14 @@
   margin: 0 auto 0 0;
 }
 
-@media (max-width: 860px) {
+/* Little height: the rows come first, and whoever looks for a key scrolls down to the keyboard. */
+@container page (height <= 40rem) {
+  .two-keyboard {
+    order: 1;
+  }
+}
+
+@container page (width <= 61.4rem) {
   .two-kind {
     flex-wrap: wrap;
     gap: 0.5rem;
