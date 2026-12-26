@@ -452,6 +452,25 @@ describe('the view', () => {
       next.dispose();
     });
 
+    it('stays as it is when the same robots start again', async () => {
+      const venue = view['venue'];
+      const before = [...venue.group.children];
+      const work = vi.spyOn(venue, 'work');
+      asked.isFinished = false;
+      let isDone = false;
+      view.load(setup, ['blue']);
+      const first = view.firstPicture().then(() => (isDone = true));
+      await new Promise((go) => setTimeout(go));
+      expect(isDone, 'nobody waits').toBe(true);
+      asked.isFinished = true;
+      await first;
+      view.push(scene, statusAt(0, 180), now);
+      view.render((now += 16));
+      expect(work).not.toHaveBeenCalled();
+      expect(venue.group.children).toEqual(before);
+      expect(before.every((mesh) => mesh.visible)).toBe(true);
+    });
+
     it('fills up in the middle of a match when the player wants a better picture', async () => {
       const next = openView('fast');
       const venue = next['venue'];
