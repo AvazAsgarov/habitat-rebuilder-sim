@@ -30,11 +30,10 @@ import {
 } from 'three';
 import { clamp, type Vec3 } from '../../shared/math';
 import { Screen } from '../effects/screen';
+import { LAYERS } from '../layers';
 
 /** Drawn after every solid thing, and what is lit after that. */
 export const ORDER = { veil: 90, lit: 91, solid: 0 } as const;
-/** Layer of the camera for the outlines. Everything is in layer 0 as well. */
-const LIT_LAYER = 1;
 /** The channel of the mask: red for the first things, green for the second ones. */
 const CHANNEL = { first: new Vector2(1, 0), second: new Vector2(0, 1) } as const;
 export type Role = keyof typeof CHANNEL;
@@ -53,7 +52,7 @@ export function setLit(mesh: Mesh, role: Role | null): void {
   mesh.renderOrder = role ? ORDER.lit : ORDER.solid;
   mesh.layers.set(0);
   mesh.userData.role = role;
-  if (role) mesh.layers.enable(LIT_LAYER);
+  if (role) mesh.layers.enable(LAYERS.lit);
 }
 
 export class SpotLight {
@@ -226,7 +225,7 @@ export class SpotLight {
     const clearAlpha = renderer.getClearAlpha();
     renderer.setClearColor(0x000000, 0);
     renderer.setRenderTarget(this.mask);
-    camera.layers.set(LIT_LAYER);
+    camera.layers.set(LAYERS.lit);
     scene.overrideMaterial = this.flatPaint;
     renderer.render(scene, camera);
     scene.overrideMaterial = null;
