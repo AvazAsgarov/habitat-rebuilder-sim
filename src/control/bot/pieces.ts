@@ -7,12 +7,8 @@ import type { Vec2 } from '../../shared/math';
 import type { Player } from '../autopilot/player';
 import { beside, canBeTaken, lyingAround } from '../autopilot/sight';
 import { isFallen } from './fallen';
-import { rivalNear } from './rival';
 import { towards } from './steps';
 
-/** The other robot is about to take a piece this close to its hand, in metres. */
-const THEIRS = 0.3;
-const TAKEN = 6;
 /** Seconds for each metre deeper in the nursery: from there the next ways are longer, too. */
 const DEEP = 0.7;
 const LANE = 1;
@@ -30,10 +26,8 @@ export const looseOnes = (player: Player): PieceState[] =>
 
 /** Seconds of detour that it would rather drive than take this piece and not another one. */
 export function lossWith(player: Player, piece: PieceState): number {
-  const [x, , z] = piece.position;
-  const [handX, , handZ] = rivalNear(player, Infinity)?.robot.toolPoint ?? [Infinity, 0, 0];
-  const deep = isLoose(player, piece) ? 0 : Math.max(0, LANE - towards(player.team) * x);
-  return DEEP * deep + (Math.hypot(x - handX, z - handZ) < THEIRS ? TAKEN : 0);
+  if (isLoose(player, piece)) return 0;
+  return DEEP * Math.max(0, LANE - towards(player.team) * piece.position[0]);
 }
 
 /** Pieces of one kind that fit into a stack, the nearest ones. */
