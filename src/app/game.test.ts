@@ -982,6 +982,18 @@ test('the key for five seconds back never leads to the page before', () => {
   expect(stays()).toBe(true);
 });
 
+test('Tab stays in a running match, and leads through the pages as always', () => {
+  const stays = (): boolean =>
+    !window.dispatchEvent(
+      Object.assign(new Event('keydown', { cancelable: true }), { code: 'Tab' }),
+    );
+  expect(stays()).toBe(false);
+  startMatch();
+  expect(stays()).toBe(true);
+  press(PAGE_KEYS.pause);
+  expect(stays()).toBe(false);
+});
+
 test('the keys of the page do what the key help says', () => {
   startMatch();
   press(PAGE_KEYS.camera);

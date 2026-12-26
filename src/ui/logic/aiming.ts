@@ -32,7 +32,7 @@ export function aiming(
 ): Aiming {
   if (level !== 'hard') {
     return {
-      intro: 'Put the ring over the piece. Then press the keys, and let each move finish.',
+      intro: 'Put the ring over the piece. Let each move finish.',
       steps: [],
     };
   }

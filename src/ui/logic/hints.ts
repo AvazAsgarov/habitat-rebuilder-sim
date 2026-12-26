@@ -1,11 +1,14 @@
 /** The one line below the scoreboard: a warning first, then what to do now. */
 import { BUMPER_HINT } from '../../control/bumper-hint';
 import { needsRepair } from '../../control/repair';
+import { needsSlowKey } from '../../control/slow-bumper';
 import type { SessionStatus } from '../../modes/types';
+import type { RobotDefinition } from '../../robots/types';
+import { BUMPER } from '../../spec/field';
 import type { Call, Job } from './calls';
 import { damageNow, type Driving } from './damage';
 import type { GoalLine } from './goal';
-import type { KeySigns } from './key-names';
+import { inWords, type KeySigns } from './key-names';
 import { isOver } from './phase';
 import { coneHint, handHint, holdHint, rescueHint } from './warnings';
 
@@ -46,4 +49,20 @@ export function warningNow(status: SessionStatus, driving: Driving, keys: KeySig
   return robot.wayOffCone
     ? drive(coneHint(robot.wayOffCone, drill !== undefined, keys, driving.isRescueFree))
     : line(hits);
+}
+
+/** With the hand so far behind the bumper, in metres, the back wheels have left it, too. */
+const IS_OVER = 0.6;
+
+/** Holds a whole tree that can tip out on the bumper. Not a warning: it comes on every such trip. */
+export function treeHint(
+  { robot: { carrying, toolPoint } }: Pick<SessionStatus, 'robot'>,
+  robot: RobotDefinition,
+  { pace }: Pick<Driving, 'pace'>,
+  keys: KeySigns,
+): Hint {
+  const isBefore = toolPoint[2] > BUMPER.centerZ - IS_OVER;
+  return isBefore && needsSlowKey(robot, carrying, pace)
+    ? drive(`Hold ${inWords(keys.of('slow'))} over the bumper, or the tree falls out.`)
+    : NO_HINT;
 }

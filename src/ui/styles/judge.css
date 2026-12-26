@@ -459,18 +459,21 @@ button.judged-row:hover {
   background: var(--tile);
 }
 
-/* A small window: the desk takes the whole height, and the rules do without their pictures. */
-@media (max-width: 1000px), (max-height: 560px) {
-  .judge {
-    grid-template-columns: minmax(0, 1fr) 16.5rem;
-  }
-
+/* On a small notebook the desk takes the whole height: an answer has to fit under the rules. */
+@media (max-width: 1000px), (max-height: 720px) {
   .judge-desk {
     grid-row: 1 / 4;
   }
 
   .judge .deck {
     grid-column: 1;
+  }
+}
+
+/* In a small window the rules do without their pictures as well. */
+@media (max-width: 1000px), (max-height: 560px) {
+  .judge {
+    grid-template-columns: minmax(0, 1fr) 16.5rem;
   }
 
   .judge .replay-top h1 {

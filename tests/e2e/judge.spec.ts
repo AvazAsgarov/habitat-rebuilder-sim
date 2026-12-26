@@ -22,6 +22,11 @@ async function passed(page: Page): Promise<number> {
   return MATCH_SECONDS - minutes! * 60 - seconds!;
 }
 
+const bottomOf = async (element: Locator): Promise<number> => {
+  const { y, height } = (await element.boundingBox())!;
+  return y + height;
+};
+
 /** Holds the key for faster until the mistake can be seen. */
 async function watchUntil(page: Page, { time }: Violation): Promise<void> {
   await page.keyboard.down('ArrowRight');
@@ -40,7 +45,8 @@ async function open(page: Page): Promise<void> {
     window.Worker = class extends Real {
       constructor(url: string | URL, options?: WorkerOptions) {
         super(url, options);
-        window.physics = this;
+        // Another one makes the sounds.
+        if (/\/worker[^/]*$/.test(`${url}`)) window.physics = this;
       }
     };
   });
@@ -58,6 +64,12 @@ test('a match is judged from the first call to the mark', async ({ page }) => {
   await call(page, first.team === 'blue' ? 'red' : 'blue', first);
   // It does not say what it was, and the match stays for another try.
   await expect(desk(page).getByRole('status')).toContainText('Look at the other robot');
+  // On a small notebook, too, the way on is in view below that answer.
+  await page.setViewportSize({ width: 1366, height: 641 });
+  const goOn = desk(page).getByRole('button', { name: /^Go on/ });
+  await expect
+    .poll(async () => (await bottomOf(desk(page))) - (await bottomOf(goOn)))
+    .toBeGreaterThan(0);
   await call(page, first.team, first);
   await expect(desk(page).getByRole('heading', { name: 'Right!' })).toBeVisible();
   await page.keyboard.press('Space');
