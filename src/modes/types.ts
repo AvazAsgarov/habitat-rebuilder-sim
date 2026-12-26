@@ -88,6 +88,8 @@ export interface SessionStatus {
     readonly rescueIn: number | null;
     /** It has driven on the bumper for two seconds without getting on. True until it is off. */
     readonly isStuckOnBumper: boolean;
+    /** Its low hand has met the bumper, and for two seconds it has not got on. True until it is off. */
+    readonly isHandAtBumper: boolean;
     /** Set while the robot hangs on a fallen cone: the way it has to drive to get off. */
     readonly wayOffCone: WayOff | null;
     /** Set while anything else holds it, after three seconds with a drive key: the way it came. */

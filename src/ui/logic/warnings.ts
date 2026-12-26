@@ -1,5 +1,6 @@
 /** When the match display changes its look. */
 import type { WayOff } from '../../control';
+import type { AssistLevel } from '../../control/types';
 import { MAX_CARRIED, MAX_LOOSE, RULES } from '../../spec/rules';
 import { formatPoints } from './format';
 import { keyFor, pageKey } from './key-names';
@@ -47,6 +48,10 @@ export const coneHint = (way: WayOff, isDrill: boolean): string => {
     : `Press ${pageKey('rescue')} (${formatPoints(RULES['P-TOUCH'].points)}).`;
   return `On a cone? Drive ${way}. Still stuck? ${lastWay}`;
 };
+
+/** What gets a robot over the bumper whose hand is in the way. On Hard there are no ready positions. */
+export const handHint = (level: AssistLevel): string =>
+  `The hand is too low for the bumper. Lift it with ${keyFor(level === 'hard' ? 'arm-up' : 'pose:carry')}.`;
 
 /** What frees a robot that pieces hold. The other hints know their reason, this one does not. */
 export const holdHint = (way: WayOff): string =>

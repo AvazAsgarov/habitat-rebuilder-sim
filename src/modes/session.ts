@@ -373,6 +373,7 @@ export class Session {
         cones: held.filter(({ kind }) => kind === 'cone').length,
         rescueIn,
         isStuckOnBumper: this.player.isStuckOnBumper,
+        isHandAtBumper: this.player.isHandAtBumper,
         wayOffCone: this.player.wayOffCone,
         wayFree: this.player.wayFree,
         loose: board.loose(state, team),

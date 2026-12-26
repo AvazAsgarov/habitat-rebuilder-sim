@@ -96,6 +96,7 @@ test('the first match leads to a block in a container, and says so at once', asy
       cones: 0,
       rescueIn: null,
       isStuckOnBumper: false,
+      isHandAtBumper: false,
       wayOffCone: null,
       wayFree: null,
       loose: 0,
