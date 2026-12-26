@@ -141,6 +141,16 @@ describe('a match begins together with its first picture', () => {
     expect(inputs()).toHaveLength(1);
   });
 
+  test('the countdown is there with the display, and not one picture later', async () => {
+    expect(ui.updateMatch).not.toHaveBeenCalled();
+    finish();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ui.updateMatch).toHaveBeenCalledExactlyOnceWith(FIRST.status, undefined, false);
+    const [shown] = ui.showMatch!.mock.invocationCallOrder;
+    expect(ui.updateMatch!.mock.invocationCallOrder[0]).toBeGreaterThan(shown!);
+    expect(view.render).not.toHaveBeenCalled();
+  });
+
   test('a key that is held then drives from the first step, and a tap before is over', async () => {
     for (const code of ['KeyW', 'Digit1', 'KeyD']) press(code);
     for (const code of ['Digit1', 'KeyD']) up(code);
