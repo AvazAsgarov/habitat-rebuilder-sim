@@ -3,6 +3,7 @@ import { PLAN } from '../../spec/field';
 import { MAX_CARRIED, type PenaltyId } from '../../spec/rules';
 import { svg } from './dom';
 import {
+  area,
   ARM,
   at,
   AXLE,
@@ -67,22 +68,27 @@ export const heldPiece = (): string =>
 
 /** This close to the end of a container a piece touches the wall. */
 const TOUCHING = FLOOR / 2 - BLOCK_R;
-/** Both tapes are free. Only behind the second one begins the other side. */
-const BORDER = PLAN.redTape.x1;
-/** The middle of a robot whose front wheels are on the wrong side. */
-const CROSSED = BORDER - FRONT + 5;
 
-const DRAWINGS: Record<PenaltyId, () => string> = {
-  'P-CROSS': () =>
-    picture(
-      ...([52, 21, 42] as const),
-      tapes,
-      at('robot-blue', CROSSED, 35, drivetrain()),
-      rightOf(BORDER, at('robot-blue too-far', CROSSED, 35, drivetrain())),
-      at('robot-blue', CROSSED, 35, ARM),
-      ring(CROSSED + AXLE, 35 - TRACK, 3.6) + ring(CROSSED + AXLE, 35 + TRACK, 3.6),
-      way('M52 35h10'),
-    ),
+/** The front wheels of a blue robot are behind this line, and on the wrong side. */
+function crossing(border: number, y: number, field: string): string {
+  const x = border - FRONT + 5;
+  const left = border - 21.5;
+  return picture(
+    ...([left, y - 14, 42] as const),
+    field,
+    at('robot-blue', x, y, drivetrain()),
+    rightOf(border, at('robot-blue too-far', x, y, drivetrain())),
+    at('robot-blue', x, y, ARM),
+    ring(x + AXLE, y - TRACK, 3.6) + ring(x + AXLE, y + TRACK, 3.6),
+    way(`M${left} ${y}h10`),
+  );
+}
+
+const DRAWINGS: Record<PenaltyId | 'lane', () => string> = {
+  // Both tapes are free. Only behind the second one begins the other side.
+  'P-CROSS': () => crossing(PLAN.redTape.x1, 35, tapes),
+  lane: () =>
+    crossing(PLAN.nursery.x1, 110, area('nursery', PLAN.nursery) + area('red-plot', PLAN.redPlot)),
   'P-TOUCH': () => picture(-21, -14, 42, robot('blue', -1, 0), hand(7.5, 0, 1), hand(-9.5, 0, -1)),
   'P-CARRY': () => picture(-172, -218, 344, carried(), ground(-172, 344)),
   'P-FIELD': () =>
@@ -135,4 +141,4 @@ const DRAWINGS: Record<PenaltyId, () => string> = {
     ),
 };
 
-export const rulePicture = (id: PenaltyId): SVGSVGElement => svg(DRAWINGS[id]());
+export const rulePicture = (place: PenaltyId | 'lane'): SVGSVGElement => svg(DRAWINGS[place]());

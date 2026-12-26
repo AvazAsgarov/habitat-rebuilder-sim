@@ -8,6 +8,7 @@ test('a penalty rests on our reading only where the official text leaves it open
   expect(idOf({ rule: 'P-HELD' })).toBe('held');
   expect(idOf({ rule: 'P-HIT', byPush: true })).toBe('push');
   expect(idOf({ rule: 'P-CROSS', onBumper: true })).toBe('bumper');
+  expect(idOf({ rule: 'P-CROSS', inLane: true })).toBeUndefined();
   const clear = (Object.keys(RULES) as RuleId[]).filter((rule) => !readingOf({ rule }));
   const penalties = clear.filter((rule): rule is PenaltyId => rule.startsWith('P-'));
   expect(penalties.sort()).toEqual(

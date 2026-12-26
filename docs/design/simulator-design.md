@@ -418,7 +418,7 @@ One page, for one minute. It opens from Think on the home screen, from the pause
 - **Points.** The finished tree with its numbers, and every penalty with one drawing of the mistake and one sentence. Names and numbers come from `src/spec`, and the drawings are true to scale. What costs the points is red and has a ring round it, so nobody needs the colours. On a notebook of 1366 x 641 everything is in view at once.
 - **Not clear yet.** Eight questions that the official rules leave open, each with "We count:" and a few words. We chose those that change how somebody plays, or which robot a team builds. [All our readings](../competition/rule-interpretations.md) are one click away, and so is the official page. The page says that this simulator is unofficial.
 
-A penalty that rests on such a decision of ours says so on its card, in the match and in the replay: "Rule not clear". The link leads to the question. Every other card says "The rule". Whoever comes from a card also reads what to do instead. `src/spec/readings.ts` holds the questions, and a test compares each one with its row in the document.
+A penalty that rests on such a decision of ours says so on its card, in the match and in the replay: "Rule not clear". The link leads to the question. Every other card says "The rule". Whoever comes from a card also reads what to do instead. A crossing beside the nursery has words and a drawing of its own there, because no border tapes lie at that place. `src/spec/readings.ts` holds the questions, and a test compares each one with its row in the document.
 
 ## Phases
 
