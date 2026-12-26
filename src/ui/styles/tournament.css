@@ -541,6 +541,10 @@
     grid-column: 1 / -1;
   }
 
+  .day[data-state='over'] .day-plate .main-button {
+    font-size: 1.25rem;
+  }
+
   .day[data-state='over'] .day-plate > .button {
     padding-inline: 0.4rem;
     line-height: 1.15;
