@@ -183,7 +183,7 @@ test('a finished step leads on to the next one, once', async ({ page }) => {
 
   await begin();
   // After a whole match the keys hide by themselves. The one that starts a drill again stays.
-  const keys = page.getByLabel('Match display').locator('.match-bottom .key-hint');
+  const keys = page.getByLabel('Match display').locator('.match-keys .plate');
   await expect(keys.filter({ visible: true })).toHaveText('AgainBackspaceKeysH');
   const drill = { value: 9, stars: 1, because: 'The second tree stood too close.' } as const;
   const run = played({ modeId: 'precision', seconds: 30, ...side('blue', {}), drill });

@@ -184,7 +184,7 @@
     max-width: 15rem;
   }
 
-  .is-drill .cards {
+  .is-drill .card-column {
     margin-top: 2.25rem;
   }
 }
@@ -237,7 +237,7 @@
     max-width: 8.5rem;
   }
 
-  .is-drill .cards {
+  .is-drill .card-column {
     margin-top: 3rem;
   }
 

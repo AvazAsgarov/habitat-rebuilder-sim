@@ -56,18 +56,18 @@ const SEVERAL: Partial<Record<RuleId, (side: Side) => string>> = {
   'P-TREE': () => 'Pieces touch the other tree in the same container.',
 };
 
-/** Of a crossing at the bumper. */
-const onBumperReason = (side: Side): string =>
-  side === 'you'
-    ? wordsFor({ rule: 'P-CROSS', onBumper: true }).reason
-    : `${BEGINS[side]} drove onto ${OWN[RIVAL[side]]} half of the bumper.`;
+const onOtherHalf = (side: Side): string =>
+  `${BEGINS[side]} drove onto ${OWN[RIVAL[side]]} half of the bumper.`;
 
 /** Why a rule counted, in one sentence, also when it counted more than once. */
-export const reasonFor = (rule: RuleId, side: Side, count = 1, onBumper?: true): string =>
-  (onBumper && onBumperReason(side)) ||
-  (count > 1 && SEVERAL[rule]?.(side)) ||
-  (side !== 'you' && REASONS[rule]?.(side)) ||
-  RULES[rule].reason;
+export const reasonFor = (rule: RuleId, side: Side, count = 1, onBumper?: true): string => {
+  if (onBumper && side !== 'you') return onOtherHalf(side);
+  return (
+    (count > 1 && SEVERAL[rule]?.(side)) ||
+    (side !== 'you' && REASONS[rule]?.(side)) ||
+    wordsFor({ rule, onBumper }).reason
+  );
+};
 
 /** Why points came back: a mistake that was put right in time. */
 const MENDED: Partial<Record<RuleId, string>> = {

@@ -198,7 +198,13 @@
 }
 
 .hint-place {
+  display: grid;
+  justify-items: center;
   max-width: 100%;
+}
+
+.hint-place > * {
+  grid-area: 1 / 1;
 }
 
 .key-help dl {
@@ -230,9 +236,7 @@
 }
 
 /* Penalty cards and list */
-.cards {
-  display: grid;
-  gap: 0.5rem;
+.card-column {
   width: 19rem;
   /* The scoreboard is taller than the plate above the card. */
   margin-top: 0.75rem;
@@ -337,14 +341,40 @@
     transform 200ms ease-in;
 }
 
+/* Where the field needs the whole width, a card is one line in the place of the hint. */
+.hint-place:has(.card) .message {
+  visibility: hidden;
+}
+
+.hint-place .cards {
+  width: max-content;
+  max-width: 100%;
+}
+
+.hint-place .card-words {
+  padding-block: 0.3rem 0.4rem;
+}
+
+.hint-place .card {
+  grid-template-columns: auto auto;
+}
+
+/* The team stands beside the points and not below them. */
+.hint-place .card-points {
+  grid-auto-flow: column;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.2rem 0.7rem 0.3rem;
+}
+
+.hint-place .card p {
+  display: none;
+}
+
 @keyframes card-in {
   from {
     transform: translateX(calc(100% + 1rem));
   }
-}
-
-.log {
-  width: 19rem;
 }
 
 .log header {
@@ -481,6 +511,10 @@
     grid-template-columns: 5.5rem auto 5.5rem;
   }
 
+  .scoreboard.no-clock {
+    grid-template-columns: 5.5rem 5.5rem;
+  }
+
   .scoreboard .clock {
     min-width: 6rem;
     padding-inline: 0.4rem;
@@ -537,8 +571,7 @@
     min-width: 0;
   }
 
-  .cards,
-  .log {
+  .card-column {
     width: 15rem;
     font-size: 0.875rem;
   }

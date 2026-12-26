@@ -3,14 +3,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Clip } from '../modes/clips';
 import type { DrillStatus, Mark } from '../modes/drill';
 import type { Moment, SessionStatus } from '../modes/types';
+import type { CameraMode } from '../progress/types';
 import { packTrack } from '../replay/track';
 import { getRobot, ROBOTS } from '../robots/index';
 import { posePositions } from '../robots/placing';
 import { createRandom } from '../shared/random';
 import type { Breakable, SceneFrame, WorldSetup } from '../sim/types';
-import { START_POSES } from '../spec/field';
+import { CONTAINER_SPOTS, START_POSES } from '../spec/field';
 import { moment, type Recorder } from './effects/testing';
 import type { Eye } from './eye';
+import { standAt } from './hiding';
 import { piecesFrame, placeRobot } from './stage';
 import { View } from './view';
 
@@ -20,6 +22,8 @@ const asked = vi.hoisted(() => ({
   /** Left edge and width of the last pictures, and which camera took them. */
   halves: [] as { readonly at: readonly number[]; readonly camera: unknown }[],
   at: [] as readonly number[],
+  /** Only a part of the picture is drawn on. */
+  isPart: false,
 }));
 
 // Everything but the graphics card is real.
@@ -36,14 +40,16 @@ vi.mock('three', async (original) => ({
     setSize(): void {}
     compile(): void {}
     clear(): void {
-      asked.halves = [];
+      if (!asked.isPart) asked.halves = [];
     }
     clearColor(): void {}
     setViewport(left: number, _bottom: number, width: number): void {
       asked.at = [left, width];
     }
     setScissor(): void {}
-    setScissorTest(): void {}
+    setScissorTest(isPart: boolean): void {
+      asked.isPart = isPart;
+    }
     render(_scene: unknown, camera: unknown): void {
       asked.pictures++;
       asked.halves = [...asked.halves.slice(-3), { at: asked.at, camera }];
@@ -538,6 +544,43 @@ describe('the view', () => {
       expect(asked.halves).toHaveLength(2);
       [at(left), at(right)].flat().forEach((x, i) => expect(x).toBeCloseTo(before[i]!, 1));
       expect(view.isFree('red')).toBe(true);
+    });
+
+    it('opens the small picture of the hand only for the one who sets something down', () => {
+      const seat = eye(right);
+      const spot = CONTAINER_SPOTS.find(({ team }) => team === 'red')!;
+      const robot = getRobot(robots[right]!);
+      const { subject } = standAt(robot, 'place-1', spot);
+      const [x, , z] = subject.robot;
+      const pose = { x, z, heading: subject.heading };
+      const atContainer: SceneFrame = {
+        ...scene,
+        robots: [scene.robots[left]!, placeRobot(robot, pose, posePositions(robot, 'place-1'))],
+      };
+      const look = (camera: CameraMode): void => {
+        const both = { quality: 'fast', pieceLook: 'colour', camera, aimGuide: true } as const;
+        view.setOptions({ ...both, friend: { camera, aimGuide: true } });
+        run(0.5);
+      };
+      const pictures = (): unknown[] => asked.halves.map(({ camera }) => camera);
+      const halves = [eye(left).camera, seat.camera];
+
+      look('driver');
+      expect(pictures()).toEqual(halves);
+      view.push(atContainer, { elapsed: 0 } as SessionStatus, now);
+      run(0.5);
+      expect(pictures()).toEqual([...halves, seat.inset.camera]);
+      const [from, width] = asked.halves[2]!.at;
+      expect(from).toBeGreaterThan(642);
+      expect(from! + width!).toBeLessThan(1280);
+
+      look('chase');
+      expect(pictures(), 'the other cameras see the container themselves').toEqual(halves);
+      look('driver');
+      expect(pictures()).toHaveLength(3);
+      view.goRound(null, { left: 0.4, bottom: 0 }, 'red');
+      run(2);
+      expect(pictures(), 'nobody drives on the result').toEqual([seat.camera]);
     });
 
     it('ends in one picture of the winner', () => {

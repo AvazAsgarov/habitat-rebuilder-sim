@@ -9,10 +9,11 @@ import { nameOf } from '../logic/key-names';
 import { keyZones } from '../logic/key-zones';
 import { peopleOf } from '../logic/people';
 import { choice } from './choice';
-import { el, ignoreHeldKeys } from './dom';
+import { el } from './dom';
 import { icon } from './icons';
 import { createKeyboard } from './keyboard';
 import { keycaps } from './keycaps';
+import { quietButtons } from './quiet-buttons';
 import { mainButton } from './sheet';
 
 /** The last keys of the check are still down when its button appears. */
@@ -71,7 +72,7 @@ export function createKeyCheck(
       ),
     ),
   );
-  const guard = ignoreHeldKeys(element);
+  const guard = quietButtons(element);
 
   /** With these keys from now on. */
   function take(set: KeySet): void {

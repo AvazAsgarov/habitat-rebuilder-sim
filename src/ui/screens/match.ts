@@ -187,17 +187,17 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
     countdown.element,
   );
   const line = el('div', { class: 'hint-place' }, hint.element);
+  const cardColumn = el('div', { class: 'card-column' }, news.cards, penalties.element);
   const keys = el('div', { class: 'match-keys' }, keyHelp, keyHint);
   const element = el(
     'section',
     { class: 'screen match', 'aria-label': 'Match display' },
     left,
     board,
-    el('div', { class: 'match-right' }, tools, news.cards, penalties.element),
+    el('div', { class: 'match-right' }, tools, cardColumn),
     el('div', { class: 'match-bottom' }, line, keys),
     spoken,
   );
-  const cards = (): HTMLElement => (news.cards.hidden ? penalties.element : news.cards);
   const seeFromAbove = placeNews(
     {
       display: element,
@@ -206,7 +206,8 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       board,
       banner: news.banner,
       hint: hint.element,
-      cards,
+      cards: news.cards,
+      column: cardColumn,
       keys,
     },
     onEdges,

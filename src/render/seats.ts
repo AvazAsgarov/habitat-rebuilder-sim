@@ -6,7 +6,7 @@ import { boxOf, FRAME } from './inset';
 import { Split, type Part } from './split';
 import type { PlayerView, ViewOptions } from './types';
 
-/** The room behind everything, and the line between two halves. */
+/** The room behind everything, and the line between two halves or round the small picture. */
 export const HAZE = 0xdfe3e6;
 const INK = 0x15191c;
 

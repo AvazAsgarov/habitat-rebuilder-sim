@@ -72,6 +72,10 @@ Comparing prediction and result is a lesson in itself, and comparing the robots 
 - One key moves the arm to a ready position: pick up a block, pick up a cone, carry, first block, second block, cone. One key grips and releases.
 - On the hardest level the presets are off and every joint is driven by hand.
 - Cameras: driver's spot outside the field (as in the real match), behind the robot, from above, and at the claw. A drag or the wheel takes the camera into the hand, from exactly where it is: any side, any height, any distance. `C` gives it back. The way from one camera to the next is a walk round the robot, so the eye never loses it.
+- From the driver's place the robot stands before its container exactly while it sets something down, as in the real match. So a small picture opens in the lower corner as soon as the hand comes to a container of the own team, and shows hand and container from the side. The large picture stays still: a camera that moves by itself takes away the feeling for where things are. A test checks for every robot and both teams that at least half of the piece and of the container is to be seen there.
+- The camera behind the robot goes to the side at a container and comes nearer. For blue it stands on the right of the robot and for red on the left, towards the middle of the field, where no wall is in its way.
+- The robot always stands in the part of the picture that score and keys leave free. The line above the keys always keeps its room, so nothing moves when it comes or goes.
+- With two players the window has two halves, and each player has a camera, a landing ring and flying points of their own. The mouse moves the camera of the half in which it is. A half is nearly square, so there the cameras stand a little farther away and look at the robot first and then at the container.
 - From above, the whole field fits into the part of the picture that the display leaves free. Messages stand beside the field there. In a narrow window they stand above and below it.
 - In the menu a drag turns the robot, and the wheel comes as near as a single screw. The camera never goes into the robot.
 - A robot that is stuck can be rescued with one key. That costs the real P-TOUCH penalty; the referee table below says where the robot continues.
@@ -132,7 +136,9 @@ A crew is one pair of hands: the page joins the keys of both. So two people can 
 
 With the help on Easy the display shows the call that comes next. Every other hint names the person who has to do it. The calls are our own idea, not a part of the rules.
 
-**The result for two** names the winner, what decided the match and what each team lost points for. The keys of the two are still down when the clock ends. So its buttons start to listen when both have let go of the keys for a second.
+**The result for two** names the winner, what decided the match and what each team lost points for.
+
+**The last keys of a match.** `Space` and `Enter` move a claw, and on a page they press a button. Whoever still plays when the clock ends would start the next match before anybody has seen the result. So the buttons listen only when the page has been on the screen for a second and all keys have been quiet for a second. After three seconds nobody has to wait any more. What counts is the moment at which a key went down, because a busy computer hears of it later. A key that is held never presses a button. The same is true for a break that comes by itself, and it starts anew when somebody comes back to a window in which nobody has used the page yet. In a match of two it is true for every break, because only one of them has asked for it. Alone, a break that you ask for yourself waits only for a quarter of a second.
 
 ## The referee
 
@@ -193,7 +199,7 @@ The simulator cannot judge intent, so it never disqualifies. From a robot's seco
 
 **What to try next.** The result gives one order, never a list. A mistake that cost at least as much as a finished tree comes first. Otherwise it is one more tree, up to what our automatic drivers reach with the same robot. Advice fits the place: only who was rescued on the bumper reads how to cross it.
 
-**The end of a match.** The page of the result stays narrow. Beside it, the camera goes slowly round the last tree of the player, or round the robot. The total counts up, and then the winner is stamped on. Whoever asked the system for less motion sees a still picture and the total at once. The bill with every point opens with a button.
+**The end of a match.** The page of the result stays narrow. Beside it, the camera goes slowly round the last tree of the player, or round the robot. After a match of two people, the half of the winner grows over the whole window, and the camera goes round the winner's last tree. The total counts up, and then the winner is stamped on. Whoever asked the system for less motion sees a still picture and the total at once. The bill with every point opens with a button.
 
 **What the display says during a match.** One thing at a time. Points that the player lost come at once, the costliest first, in red. The bot's penalties are one quiet line. A tree that fell is announced after a second, because a tree may only tremble. A slow computer brings one line of help, never two.
 

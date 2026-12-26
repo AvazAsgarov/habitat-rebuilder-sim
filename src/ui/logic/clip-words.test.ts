@@ -122,7 +122,6 @@ test('a crossing at the bumper speaks of the bumper, for you and for the bot', (
     reason: "Your robot drove onto the opponent's half of the bumper.",
   });
   expect(clipWords(crossing, RED).reason).toBe('The bot drove onto your half of the bumper.');
-  expect(clipWords(crossing, FRIENDS).reason).toBe(
-    'Blue drove onto Red\u2019s half of the bumper.',
-  );
+  const between = 'Blue drove onto Red\u2019s half of the bumper.';
+  expect(clipWords(crossing, FRIENDS).reason).toBe(between);
 });

@@ -2,10 +2,11 @@
 import type { ModeDefinition } from '../../../modes/types';
 import { paceOf, pathOf, type Evidence } from '../../../progress';
 import type { Settings } from '../../../progress/types';
-import { el, ignoreHeldKeys } from '../../parts/dom';
+import { el } from '../../parts/dom';
 import { createKeyCheck } from '../../parts/key-check';
 import { keyOverview } from '../../parts/keycaps';
 import { icon } from '../../parts/icons';
+import { quietButtons } from '../../parts/quiet-buttons';
 import {
   breakdownsChoice,
   cameraChoice,
@@ -29,7 +30,8 @@ export interface HomeScreen {
   readonly element: HTMLElement;
   /** The newest result comes first. */
   show(settings: Settings, known: Evidence): void;
-  focus(): void;
+  /** `wasPlaying`: a last press of the match may still arrive, and must not press a button. */
+  focus(wasPlaying: boolean): void;
 }
 
 /** Pages on which the arrows change no robot. */
@@ -152,7 +154,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
   element.append(front.element, drawer.element, stage.element, stage.spoken);
   element.dataset.page = 'front';
   drawer.element.hidden = true;
-  const guard = ignoreHeldKeys(element);
+  const guard = quietButtons(element);
 
   /** The robot has the room beside the menu and above its plate. */
   const measure = (): void => {
@@ -225,11 +227,11 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
       known = nextKnown;
       refresh();
     },
-    focus() {
+    focus(wasPlaying) {
       drawer.closeAll();
       // The picture is drawn right after this, so it has to know its room already.
       measure();
-      guard.arm(250);
+      if (wasPlaying) guard.arm(250);
       front.focus();
     },
   };

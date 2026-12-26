@@ -82,7 +82,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.code === penaltyKey && current === 'match') match.toggleLog();
     if (event.code !== PAGE_KEYS.back || !mode?.drill) return;
-    if (current === 'result') result.restartByKey();
+    if (current === 'result') result.restartByKey(event.timeStamp);
     // Not in the pause menu: there the key looks like the way back, and would throw a run away.
     else if (current === 'match' && canLeaveRun()) actions.restart();
   });
@@ -99,8 +99,10 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     showHome(settings, known) {
       home.show(settings, known);
       if (current === 'home') return;
+      // Whoever has just opened the page was not driving, so their first press counts at once.
+      const wasPlaying = current !== null;
       show('home');
-      home.focus();
+      home.focus(wasPlaying);
     },
     showLoading() {
       show('loading');
