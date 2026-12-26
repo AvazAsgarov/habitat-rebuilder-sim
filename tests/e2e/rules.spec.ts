@@ -4,6 +4,7 @@ import { playFor } from './play-for';
 
 test('the page with the rules opens from home and says what is ours', async ({ page }) => {
   await page.goto('/');
+  await page.locator('.group', { hasText: 'Think' }).click();
   await page.getByRole('button', { name: 'Rules', exact: true }).click();
   const rules = page.getByRole('dialog', { name: 'Rules' });
   await expect(rules.getByRole('img', { name: /finished tree.*140 points/ })).toBeVisible();

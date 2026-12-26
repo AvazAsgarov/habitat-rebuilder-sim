@@ -4,6 +4,8 @@ export const MATCH_SECONDS = 180;
 export const MAX_CARRIED = 3;
 export const MAX_LOOSE = 3;
 export const TREES_PER_CONTAINER = 2;
+/** Two blocks and a cone. */
+export const PIECES_PER_TREE = 3;
 
 export type ScoreRuleId = 'S-BLOCK1' | 'S-BLOCK2' | 'S-CONE' | 'S-TREE';
 export type EndPenaltyId = 'P-WALL' | 'P-TREE' | 'P-LOOSE';

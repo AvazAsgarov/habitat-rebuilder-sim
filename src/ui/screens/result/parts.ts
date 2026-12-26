@@ -1,13 +1,15 @@
 /** What both kinds of result share. */
 import type { MatchResult } from '../../../modes/types';
+import { pathOf } from '../../../progress';
 import type { RobotMeasurement } from '../../../robots/measured';
 import type { RuleEvent, TeamScore } from '../../../rules/types';
-import { adviceFor, type Advice } from '../../logic/advice';
+import { adviceFor, type Advice, type OwnMatch } from '../../logic/advice';
 import { makeBill, type Bill } from '../../logic/bill';
 import { hitsLine } from '../../logic/damage';
 import { el } from '../../parts/dom';
 import { icon } from '../../parts/icons';
-import type { UiData } from '../../types';
+import type { AboutResult, UiData } from '../../types';
+import type { ResultPage } from './page';
 
 /** The bill of one team. It has to add up to what the referee says. */
 export function billOf(score: TeamScore, log: readonly RuleEvent[]): Bill {
@@ -48,13 +50,39 @@ function measuredFor(data: UiData, result: MatchResult): RobotMeasurement | null
   return data.measured.find(({ robotId }) => robotId === result.robotId) ?? null;
 }
 
-export const nextStep = (data: UiData, result: MatchResult, bill: Bill): Advice =>
-  adviceFor({
+export function nextStep(
+  data: UiData,
+  result: MatchResult,
+  bill: Bill,
+  { now }: Pick<AboutResult, 'now'>,
+  defeat?: OwnMatch['defeat'],
+): Advice {
+  const { score, treeValue, team, pace, level, robotId } = result;
+  const path = pathOf(now);
+  const isDone = (id: string): boolean => path.some((step) => step.skill.id === id && step.isDone);
+  return adviceFor({
     bill,
-    trees: result.score.trees,
-    treeValue: result.treeValue,
+    ...{ trees: score.trees, treeValue, team, pace, level },
+    ...{ hasPlaced: isDone('first-block'), hasBuilt: isDone('first-tree') },
+    capacity: data.robots.find(({ id }) => id === robotId)?.capacity ?? 1,
     measured: measuredFor(data, result),
+    ...(defeat && { defeat }),
   });
+}
+
+/** The button for an advice that is only another setting. */
+export const buttonFor = ({ change }: Advice): ResultPage['other'] =>
+  change && { label: change.label, change: change.settings };
 
 export const adviceSection = ({ title, text }: Advice, look = 'next-step'): HTMLElement =>
   el('section', { class: look }, el('h2', {}, title), el('p', {}, text));
+
+/** Beside a finished step, which is the news and needs the room. In a drill the goal is a number. */
+export function shortAdvice({ title, text }: Advice, isDrill: boolean): HTMLElement {
+  const [when, what] = isDrill ? [title, text] : ['Next time', title];
+  return el(
+    'section',
+    { class: 'next-step is-short' },
+    el('p', {}, `${when}: `, el('strong', {}, what)),
+  );
+}

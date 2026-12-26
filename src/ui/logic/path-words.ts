@@ -28,6 +28,8 @@ export function goalOf(
       const text = starGoal(drill!, driven, target.stars);
       return text === drill!.firstStar ? text : `${drill!.measure.label} ${text}`;
     }
+    case 'cross':
+      return '1 piece carried across';
     case 'block':
       return '1 block in a container';
     case 'trees':

@@ -2,6 +2,7 @@
 import { keySet, PAGE_KEYS } from '../control';
 import type { ModeDefinition, SessionStatus } from '../modes/types';
 import type { RobotDefinition } from '../robots/types';
+import type { PenaltyId } from '../spec/rules';
 import { fitsTwo } from './logic/halves';
 import { isOver } from './logic/phase';
 import { listenToRuleLinks } from './parts/rule-link';
@@ -22,7 +23,7 @@ type ScreenName =
   'home' | 'loading' | 'match' | 'pause' | 'replay' | 'result' | 'judging' | 'error';
 
 export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions): GameUi {
-  const home = createHome(data, actions);
+  const home = createHome(data, actions, () => openRules());
   const matchForOne = createMatch(
     () => actions.pause(),
     (edges) => actions.coverMatch(edges),
@@ -94,10 +95,11 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     else if (current === 'match' && canLeaveRun()) actions.restart();
   });
 
-  listenToRuleLinks(root, (rule) => {
+  const openRules = (rule?: PenaltyId): void => {
     if (current === 'match' || current === 'judging') actions.pause();
     rules.open(home.treeValue(), rule);
-  });
+  };
+  listenToRuleLinks(root, openRules);
 
   /** Two halves that are too narrow wait in the pause menu, which asks for a wider window. */
   const pauseIfNarrow = (): void => {

@@ -2,7 +2,7 @@
 import { clamp, type Vec3 } from '../../../src/shared/math';
 import { linear, move, smooth, track, type Shot } from './camera';
 import { LIFT } from '../../../src/robots/lift';
-import { IDLE_SPOT } from '../../../src/render/idle';
+import { IDLE_SPOTS } from '../../../src/render/idle';
 import { beside, type Seen } from './cues';
 import {
   CLASS_BOT,
@@ -63,8 +63,12 @@ const clear = ({ tool, things = [] }: Seen, from: Shot, to: Shot): readonly [Sho
 
 /** From the frame of the robot in the hall (ahead, up, to its right) to the field. */
 function inShow([ahead, up, right]: Vec3): Vec3 {
-  const [cos, sin] = [Math.cos(IDLE_SPOT.heading), Math.sin(IDLE_SPOT.heading)];
-  return [IDLE_SPOT.x + cos * ahead + sin * right, up, IDLE_SPOT.z - sin * ahead + cos * right];
+  const [cos, sin] = [Math.cos(IDLE_SPOTS.blue.heading), Math.sin(IDLE_SPOTS.blue.heading)];
+  return [
+    IDLE_SPOTS.blue.x + cos * ahead + sin * right,
+    up,
+    IDLE_SPOTS.blue.z - sin * ahead + cos * right,
+  ];
 }
 
 /** A camera that follows the robot softly and always looks the same way, so that nobody gets lost. */
@@ -213,6 +217,14 @@ export const SCENES: Readonly<Record<string, Take>> = {
       const to = at(mark, [-0.17, 0.33, 0.33], [0.01, 0.12, 0.02], { fov: 38, ...lens });
       return move(from, to, 0, 2.4)(t);
     },
+  },
+  /** Its last picture is what a chat shows for a link: one tree, and what it is worth. */
+  share: {
+    game: MATCH,
+    from: { rule: 'S-TREE', plus: -0.2 },
+    seconds: 0.7,
+    exposures: 24,
+    camera: (_t, _seen, mark) => by(mark, [0.86, 0.48, 0.71], [-0.05, 0.165, 0.14], { fov: 38 }),
   },
   /** A whole match in fast motion. Both robots stay in the picture, from the pieces to the containers. */
   match: {
