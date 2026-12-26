@@ -1022,13 +1022,24 @@ describe('the sound', () => {
 
   test('is silent in a pause, in the menu, and after a replay', () => {
     startMatch();
-    expect(sound.load!.mock.lastCall![1]).toEqual({ players: ['blue'] });
     actions.pause();
     expect(sound.pause).toHaveBeenLastCalledWith(true);
     actions.resume();
     expect(sound.pause).toHaveBeenLastCalledWith(false);
     actions.quit();
     expect(sound.pause).toHaveBeenLastCalledWith(true);
+  });
+
+  test('knows who listens: both of two friends, and spectators where two robots play', () => {
+    const listeners = (modeId: string, crew = false): unknown => {
+      actions.start(modeId, undefined, crew);
+      answerReady();
+      return sound.load!.mock.lastCall![1];
+    };
+    expect(listeners('free-practice')).toEqual({ players: ['blue'], crowd: false });
+    expect(listeners('nursery-rush')).toEqual({ players: ['blue'], crowd: false });
+    expect(listeners('bot-match', true)).toEqual({ players: ['blue'], crowd: true });
+    expect(listeners('friend-match')).toEqual({ players: ['blue', 'red'], crowd: true });
   });
 
   test('tells the points of a match, and in a drill only penalties', () => {

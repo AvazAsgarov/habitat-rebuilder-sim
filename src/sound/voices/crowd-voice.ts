@@ -1,4 +1,4 @@
-/** The spectators of a tournament: they talk all the time, and louder when something happens. */
+/** The spectators: they talk all the time, and louder when something happens. */
 import { CHEER_DB, CROWD_DB } from '../levels';
 import { KIT_DB } from '../make';
 import { fromDb } from '../make/dsp';

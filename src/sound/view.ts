@@ -6,7 +6,7 @@ import { getRobot } from '../robots';
 import type { RobotDefinition } from '../robots/types';
 import { clamp, type Vec3 } from '../shared/math';
 import type { SceneFrame, WorldSetup } from '../sim/types';
-import { FIELD_SIZE, START_POSES, type Team } from '../spec/field';
+import type { Team } from '../spec/field';
 import { Announcer, Queue, type Call } from './ears/announcer';
 import { LoadEar } from './ears/load';
 import { PieceEars } from './ears/piece-ears';
@@ -17,6 +17,7 @@ import { blowDb, FAR_DB, KNOCK_FORCE, SIGNAL_DB, TAPE_DB } from './levels';
 import { KIT_DB, type Made } from './make';
 import { fromDb } from './make/dsp';
 import type { Signal } from './make/signals';
+import { Seats } from './seats';
 import { Speaker } from './speaker';
 import type { Listeners, SoundView } from './types';
 import { CrowdVoice } from './voices/crowd-voice';
@@ -33,12 +34,6 @@ const SOONEST = 0.011;
 const BREAK = 0.25;
 /** Milliseconds without a picture after which the loudspeaker rests. Until then the hall rings on. */
 const RESTS = 2500;
-/** How far to the side the robot of each of two players is, from 0 to 1. */
-const SEATS = 0.34;
-/** How far to the side something at the wall of the field is, for one player. */
-const WIDE = 0.55;
-/** The own robot stays near the middle: the camera is always with it. */
-const OWN = 0.2;
 /**
  * A robot in slow motion sounds lower, like a tape. At an eighth of the speed that would be three
  * octaves, and small loudspeakers could not play it. So the pitch goes down only this much of the way.
@@ -50,7 +45,9 @@ const EXAMPLE: Signal = 'block-2';
 const TRIES = 1200;
 
 interface Match {
-  readonly listeners: Listeners;
+  readonly seats: Seats;
+  /** Spectators sit in the hall. */
+  readonly crowd: boolean;
   readonly robots: readonly {
     readonly team: Team;
     readonly definition: RobotDefinition;
@@ -106,7 +103,7 @@ export class Sound implements SoundView {
     this.speaker.allow(volume > 0);
   }
 
-  load(setup: WorldSetup, listeners: Listeners): void {
+  load(setup: WorldSetup, { players, crowd = false }: Listeners): void {
     this.silence();
     this.queue.clear();
     this.paused = false;
@@ -117,10 +114,11 @@ export class Sound implements SoundView {
       return { team, definition, ears, load: new LoadEar(), hand };
     });
     this.match = {
-      listeners,
+      seats: new Seats(players),
+      crowd,
       robots,
       pieces: new PieceEars(setup.pieces.map(({ kind }) => kind)),
-      announcer: new Announcer(listeners.players),
+      announcer: new Announcer(players),
       broken: {},
     };
     for (const voice of this.voices) voice.stop();
@@ -207,13 +205,14 @@ export class Sound implements SoundView {
   private seat(): void {
     const { desk, kit, match } = this;
     if (!desk || !match) return;
-    const { players, crowd } = match.listeners;
+    const { seats, crowd } = match;
     if (this.voices.length === 0 && kit.hiss && kit.wander && kit.bodies) {
       this.voices = match.robots.map(
         ({ team, definition }, seat) =>
           new RobotVoice(desk, definition, kit as VoiceKit, {
             seat,
-            isFar: !players.includes(team),
+            isFar: seats.isFar(team),
+            db: seats.robotDb(team),
           }),
       );
     }
@@ -269,7 +268,7 @@ export class Sound implements SoundView {
   private hear(scene: SceneFrame, status: SessionStatus, passed: number, speed: number): void {
     const { match, desk } = this;
     if (!match || !desk) return;
-    const { robots, pieces } = match;
+    const { robots, pieces, seats } = match;
     const isNew = !(passed > 0 && passed < BREAK);
     const dt = isNew ? 0 : passed;
     if (isNew) {
@@ -290,7 +289,7 @@ export class Sound implements SoundView {
       const noise = ears.hear(values, dt, others);
       const told = [status.robot, status.friend].find((one) => one?.team === team);
       const effort = load.hear(noise, dt, told?.current);
-      this.voices[i]?.set(noise, effort, this.panOf(team, noise.x, OWN), pitch, now);
+      this.voices[i]?.set(noise, effort, seats.robotAt(team, noise.x), pitch, now);
       blows.push(...noise.blows);
       const reach = directionOf(values, hand, definition.gripper.toolPoint);
       const at = hand * STRIDE;
@@ -307,16 +306,16 @@ export class Sound implements SoundView {
   }
 
   private strike({ name, speed, x }: Blow, pitch: number): void {
-    const { desk, knocks, kit } = this;
+    const { desk, knocks, kit, match } = this;
     const db = blowDb(name, speed);
     const takes = kit.knocks[name];
-    if (!desk || !knocks || !takes || db === null) return;
+    if (!match || !desk || !knocks || !takes || db === null) return;
     this.takes += 1;
     knocks.play({
       buffer: takes[this.takes % takes.length]!,
       at: desk.ctx.currentTime,
       gain: fromDb(db - KIT_DB + TAPE_DB * Math.log2(pitch)),
-      pan: this.panOf(null, x, WIDE),
+      pan: match.seats.blowAt(x),
       // Never twice the same.
       rate: pitch * (0.95 + 0.1 * ((this.takes * 0.618) % 1)),
       bright: 1200 + 12000 * clamp(speed / KNOCK_FORCE[name].at, 0, 1) ** 1.5,
@@ -331,23 +330,12 @@ export class Sound implements SoundView {
       const db = SIGNAL_DB[signal] + (isFar ? FAR_DB : 0);
       if (signal === 'tree' || signal === 'end') this.crowd?.cheer();
       if (!buffer) continue;
-      signals.play({ buffer, at, gain: fromDb(db - KIT_DB), pan: this.sideOf(whose) });
+      signals.play({
+        buffer,
+        at,
+        gain: fromDb(db - KIT_DB),
+        pan: this.match?.seats.sideOf(whose) ?? 0,
+      });
     }
-  }
-
-  /** A signal sits at the side of the one whom it is for. */
-  private sideOf(whose: Team | null): number {
-    const { players } = this.match?.listeners ?? { players: [] };
-    const at = whose ? players.indexOf(whose) : -1;
-    if (players.length > 1) return at < 0 ? 0 : at === 0 ? -SEATS : SEATS;
-    return whose && at < 0 ? SEATS * Math.sign(START_POSES[whose].x) : 0;
-  }
-
-  /** Where something at this place of the field is heard. */
-  private panOf(team: Team | null, x: number, own: number): number {
-    const across = x / (FIELD_SIZE / 2);
-    const { players } = this.match!.listeners;
-    if (team && players.length > 1) return this.sideOf(team) + 0.12 * across;
-    return across * (team && players.includes(team) ? own : WIDE);
   }
 }

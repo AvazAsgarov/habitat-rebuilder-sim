@@ -90,6 +90,8 @@ export const slipDb = (speed: number): number =>
 
 /** The robot of the opponent is on the other side of the field. */
 export const OTHER_ROBOT_DB = -8;
+/** Two players hear both of their robots. Together they are as loud as the one of a player alone. */
+export const SHARED_DB = -3;
 export const CROWD_DB = -39;
 /** After a finished tree and at the end the spectators get louder for a moment. */
 export const CHEER_DB = 7;

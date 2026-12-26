@@ -9,7 +9,7 @@ export {
 } from './drill';
 export { MODES, getMode } from './list';
 export { outcomeOf, type Cause, type Decision, type Outcome, type Reason } from './outcome';
-export { allowsCrew, allowsRewind } from './people';
+export { allowsCrew, allowsRewind, hasSpectators } from './people';
 export { Session, type WorldFactory } from './session';
 export { isBot, seenBy } from './types';
 export type * from './types';

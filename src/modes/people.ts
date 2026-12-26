@@ -14,6 +14,10 @@ export const allowsRewind = ({
 export const allowsCrew = ({ opponent, drill }: Pick<ModeDefinition, 'opponent' | 'drill'>) =>
   opponent !== 'friend' && !drill;
 
+/** People come to watch when two robots play against each other. */
+export const hasSpectators = ({ opponent, drill }: Pick<ModeDefinition, 'opponent' | 'drill'>) =>
+  opponent !== undefined && !drill;
+
 /** The options without what this mode does not know. Fails when the opponent is of the wrong kind. */
 export function optionsFor(mode: ModeDefinition, options: SessionOptions): SessionOptions {
   const { opponent, crew, ...others } = options;
