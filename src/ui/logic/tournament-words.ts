@@ -20,19 +20,34 @@ export type RoundEnding = 'Won' | 'Lost' | 'Draw';
 export const endingOf = ({ points, rivalPoints }: NonNullable<Round['result']>): RoundEnding =>
   points > rivalPoints ? 'Won' : points < rivalPoints ? 'Lost' : 'Draw';
 
+const ownRow = (table: readonly TableRow[]): TableRow => table.find(({ rival }) => !rival)!;
+const placeOf = (table: readonly TableRow[]): string =>
+  `${placeName(ownRow(table).place)} of ${table.length}`;
+
 /** Several teams can share a place, also with the player. */
 export function placeLine(table: readonly TableRow[]): string {
-  const own = table.find(({ rival }) => rival === null)!;
+  const own = ownRow(table);
   const isShared = table.some((row) => row !== own && row.place === own.place);
-  return `${isShared ? 'Shared ' : ''}${placeName(own.place)} of ${table.length}`;
+  return `${isShared ? 'Shared ' : ''}${placeOf(table)}`;
 }
 
-/** What the home screen says about it. */
-export function dayLine(day: Tournament): string {
+/** A few small words on the home screen: how far it is, and the place in the end. */
+export function dayNote(day: Tournament): string {
   const next = nextMatch(day);
-  if (!next) return placeLine(tableOf(day));
-  const { length } = day.rounds;
-  return isBegun(day) ? `match ${next.index + 1} of ${length}` : `${length} matches, one table`;
+  if (!next) return placeOf(tableOf(day));
+  return isBegun(day) ? `${next.index + 1} of ${day.rounds.length}` : '';
+}
+
+/** Whoever wins most matches and still stands low wants to know why. */
+export function winsLine(
+  { rounds }: Pick<Tournament, 'rounds'>,
+  table: readonly TableRow[],
+): string {
+  const wins = rounds.filter(({ result }) => result && endingOf(result) === 'Won').length;
+  const isLow = ownRow(table).place > table.length / 2;
+  return isLow && wins > rounds.length / 2
+    ? `You won ${wins} of ${rounds.length}, but points decide, not wins.`
+    : '';
 }
 
 /** Nobody can look at the pieces and try again in secret: the page says how often a match was left. */

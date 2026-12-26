@@ -18,8 +18,6 @@ const OVER = [260, 330, 140].reduce((day, points) => playNext(day, { points }), 
 
 const settings: Partial<Settings> = { quality: 'fast', robotId: OWN.robotId };
 const door = (page: Page) => page.getByRole('button', { name: /^Tournament/ });
-const tapes = (page: Page) =>
-  page.locator(':is(.two-link, .day-link) > *').filter({ visible: true });
 const isWhole = (box: Element) =>
   box.scrollWidth <= box.clientWidth && box.scrollHeight <= box.clientHeight;
 const heading = (page: Page) => page.getByRole('heading', { name: 'Tournament', exact: true });
@@ -47,7 +45,7 @@ test('from the first match to the table with the keyboard alone, and it is there
 }) => {
   const say = await makeUp(page);
   await visitWith(page, { settings, tournament: NEW });
-  await expect(door(page)).toContainText('5 matches, one table');
+  await expect(door(page)).toHaveText('Tournament');
   await door(page).focus();
   await page.keyboard.press('Enter');
   const { rival } = nextMatch(NEW)!;
@@ -76,7 +74,7 @@ test('from the first match to the table with the keyboard alone, and it is there
   await expect(row(page, rival.name)).toContainText('140');
   await expect(button(page, 'Start match 2')).toBeFocused();
   await page.reload();
-  await expect(door(page)).toContainText('match 2 of 5');
+  await expect(door(page)).toContainText('2 of 5');
 });
 
 test('a match that is left does not count, and the table says so', async ({ page }) => {
@@ -125,6 +123,7 @@ test('a new tournament in the middle of one asks before it deletes the table', a
 test('in the end it says the place, how steady it was, and what to practise', async ({ page }) => {
   await open(page, OVER);
   await expect(page.getByRole('heading', { name: /^(Shared )?\d.. of 6$/ })).toBeVisible();
+  await expect(page.getByText('You won 4 of 5, but points decide, not wins.')).toBeVisible();
   await expect(page.getByText('Your matches brought \u221290 to 330.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Leave no loose piece behind' })).toBeVisible();
   await button(page, /^Practise/).click();
@@ -164,10 +163,8 @@ for (const [width, height] of [
         // The door itself has its place on the title screen.
         await expect(door(page)).toBeInViewport({ ratio: 1 });
         await expect(button(page, /^Start/)).toBeInViewport({ ratio: 1 });
-        // Its words need more room once a tournament has begun. Nothing on the tapes is cut off.
-        for (const words of await tapes(page).all()) {
-          expect(await words.evaluate(isWhole), (await words.textContent())!).toBe(true);
-        }
+        // Its words need more room once a tournament has begun.
+        expect(await door(page).evaluate(isWhole)).toBe(true);
         await door(page).click();
         const own =
           name === 'before' ? page.locator('.day-before').getByText('Just me') : row(page, 'You');

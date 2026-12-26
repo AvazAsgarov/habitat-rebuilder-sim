@@ -373,12 +373,18 @@
   font-size: 1.25rem;
 }
 
+.day-standing {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 1rem;
+}
+
 .day-words .day-place {
   font-size: 2.75rem;
 }
 
 .day-place.is-first {
-  justify-self: start;
   padding: 0.1rem 1.1rem 0.3rem 0.8rem;
   background: var(--lid);
   clip-path: var(--torn);

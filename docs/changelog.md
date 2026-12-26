@@ -24,6 +24,16 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - `src/modes/tournament` holds the teams and the table as pure functions. `npm run measure:tournament` plays the matches of the other teams. [How it works](design/simulator-design.md#tournament).
 - `src/sound` is a new layer beside `src/render`. The page makes all sounds itself with the Web Audio API, without sound files and without packages. [How and why](design/simulator-design.md#sound).
 
+## 0.7.0 Think like a team, not released yet
+
+**Better**
+
+- The home screen has three parts: Play, Train and Think. Each remembers what you chose there last. The comparison of the robots has its place under Think.
+
+**For contributors**
+
+- A mode says in `group` where the home screen shows it. A page is one line in `src/ui/screens/home/index.ts`.
+
 ## 0.6.0 Two players, not released yet
 
 Two people, one keyboard: against each other, or one robot with a driver and an operator.
@@ -37,6 +47,7 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - Two halves of the picture with one clock between them. Each half shows only what is about its own robot, and the mouse turns the camera of the half in which it is. After the match the half of the winner grows over the whole window. When the window is too narrow, the match waits and says so.
 - The crew learns five short calls, such as "Bumper!" for "arm up". On Easy the display shows the next one, and every hint names the driver or the operator.
 - A result for two: who won, what decided it and what each team lost points for. Then play again, or swap sides or jobs.
+- The list of your results keeps matches of two as well, with both scores. Only matches that you play alone count for your best.
 - The replay shows the mistakes of both of you, or only yours.
 - While the clock runs, the browser asks before it closes the page. `Ctrl` is beside the keys for driving, and `Ctrl` and `W` close it at once.
 - In the camera "Driver" a small picture opens when your hand comes to your container. It shows from the side what the robot hides, so you see where the piece goes.
@@ -54,10 +65,12 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - The home screen and the results name both robot speeds, yours and that of the bot.
 - The scenes of a replay stand in the order of the match.
 - The keys below the field fit in one row at the notebook size of 1366 x 768.
+- On a phone the page says that you need a laptop with a keyboard, shows the film and copies the link for you. A link that you send in a chat has a picture, a title and a sentence.
 - You choose the robot of the bot on the home screen, right below the bot. It was at the end of the settings.
 - "Behind" goes to the side at a container, so the arm no longer lies over it. "Behind" and "Claw" keep the robot clear of the score and the keys, also in a small window.
 - The small orange gears of the servos turn with the racks that they push.
 - At the bumper a crossing counts only when a wheel stands on the opponent's half. To touch its edge while you pick up pieces costs nothing. The card says "Wrong half of the bumper", and the replay draws the border over it.
+- Too many loose pieces cost points once they lie there for a whole second. Before, a cone that was a finger's width over the line for a moment could cost 300, and no referee would have seen it.
 - The tips for the first tree and for the wall now give the same distance.
 - The rules reference says what the competition asks for before and at the finals.
 - A robot no longer stays slow when both `Shift` keys were down.

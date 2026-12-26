@@ -7,13 +7,14 @@ import { RULES, type PenaltyId } from '../../spec/rules';
 import { EMBLEMS } from './emblems';
 import {
   dayAdvice,
-  dayLine,
+  dayNote,
   endingOf,
   leftLine,
   placeLine,
   placeName,
   steadyLines,
   trainingFor,
+  winsLine,
 } from './tournament-words';
 
 const day = begin(2027, OWN, BOOK);
@@ -37,10 +38,23 @@ test('a match is won, lost or a draw, also below zero', () => {
 });
 
 test('the home screen says where it stands', () => {
-  expect(dayLine(day)).toBe('5 matches, one table');
-  expect(dayLine(start(day))).toBe('match 1 of 5');
-  expect(dayLine(playAll(day, [1, 2]))).toBe('match 3 of 5');
-  expect(dayLine(playAll(day, [9999, 9999, 9999, 9999, 9999]))).toBe('1st of 6');
+  expect(dayNote(day)).toBe('');
+  expect(dayNote(start(day))).toBe('1 of 5');
+  expect(dayNote(playAll(day, [1, 2]))).toBe('3 of 5');
+  expect(dayNote(playAll(day, [9999, 9999, 9999, 9999, 9999]))).toBe('1st of 6');
+});
+
+test('says why most matches won can still mean a low place, and only then', () => {
+  const after = (place: number, ...points: number[]): string => {
+    const played = playAll(day, points);
+    const table = tableOf(played).map((row) => (row.rival ? row : { ...row, place }));
+    return winsLine(played, table);
+  };
+  // The others get no point against the player here, so every match above zero is won.
+  expect(after(5, 10, 10, 10, 10, -10)).toBe('You won 4 of 5, but points decide, not wins.');
+  expect(after(4, 10, 10, 10, 0, -10)).toContain('You won 3 of 5');
+  expect(after(3, 10, 10, 10, 10, 10)).toBe('');
+  expect(after(6, 10, 10, 0, -10, -10)).toBe('');
 });
 
 test('says how often a match was left', () => {

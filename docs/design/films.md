@@ -28,6 +28,15 @@ The whole films are too large for the repository, so they hang on a release. Whe
 - When a film does not arrive whole, the page is published without it and the run shows a warning.
 - The package for classrooms without internet is built from the code alone, so it has no films and does not grow.
 
+## The picture of a shared link
+
+When somebody sends the address of the simulator in a chat, the chat shows [share.jpg](../../public/share.jpg). The page for phones shows the same picture before the film starts. It is the last picture of the take `share`, cut to 1200x630. The head of [index.html](../../index.html) says its size, and a test checks that. Take a new one when the robots or the light change much:
+
+```bash
+SIZE=1280x720 EVERY=2 node tools/films/shoot.mjs share
+ffmpeg -sseof -0.1 -i dist-films/takes/share.mp4 -vf crop=1280:672,scale=1200:630 -update 1 -q:v 4 public/share.jpg
+```
+
 ## What is real
 
 Every film is played and not drawn: the same physics, the same referee and the same pictures as in the simulator. The robots are driven by the automatic driver, by bots, or by keys that somebody wrote down. Only the camera belongs to the film. Slow motion and time lapse are used, and the clock on the scoreboard always tells the true time of the match.

@@ -99,7 +99,7 @@ Updated: 2026-12-26. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 - Tried in Chrome only. Firefox, Safari and slower laptops are untested.
 - Without a graphics card the picture is slow, and the match then runs in slow motion. The keys still react at once.
-- Phones and tablets cannot play yet: there are no touch controls.
+- Phones and tablets cannot play yet: there are no touch controls. They get a page that says so, with the film and a button that copies the link. When you press a key on a tablet with a keyboard, the game starts.
 
 ## Now: phase 6, two players
 

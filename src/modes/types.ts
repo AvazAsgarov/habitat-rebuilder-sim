@@ -11,12 +11,17 @@ import type { DrillDefinition, DrillOutcome, DrillStatus, Stars } from './drill'
 import type { Track } from '../replay/track';
 import type { Work } from './work';
 
+/** Where the home screen shows a mode: under Play, Train or Think. */
+export type ModeGroup = 'play' | 'train' | 'think';
+
 /** A way to play. A new mode is one folder in src/modes plus one line in src/modes/list.ts. */
 export interface ModeDefinition {
   readonly id: string;
   readonly title: string;
   /** A few words for the home screen: what makes it different. */
   readonly summary: string;
+  /** Without one the mode starts from a page of its own, like a match against a friend. */
+  readonly group?: ModeGroup;
   readonly teaches: string;
   /** Null plays without a clock. */
   readonly seconds: number | null;

@@ -166,7 +166,7 @@ The match display shows two numbers: penalties so far, and the score if the matc
 | P-LOOSE | At the end, a piece lies on the team's side, outside a container and not held by the robot. Pieces that came while its robot stood still are free | |
 | P-CROSS | Any part of the drivetrain is over the opponent's tape or lane, or a wheel stands on the opponent's half of the bumper, and its own wheels brought it there. A robot that was moved there has 2 seconds to drive back | after it has left and is 10 cm back from its deepest point |
 | P-CARRY | More than 3 pieces are held for a quarter of a second. Held means: carried by any part of the robot, or resting on a piece that is, and by nothing else. A piece that scrapes over the ground is not held, the pieces above it are | after the robot has let go of enough pieces |
-| P-FIELD | More than 3 loose pieces lie on the team's side for a quarter of a second. Pieces that came while its robot stood still are free | after the number has dropped to 3 |
+| P-FIELD | More than 3 loose pieces lie on the team's side for a whole second. Pieces that came while its robot stood still are free | after the number has been 3 or less for a whole second |
 | P-HIT | The robots touch, and in the last 0.1 seconds before that the parts that meet were closing faster than 0.15 m/s. The robot that brings more of that speed is charged; if both bring about the same, both are. A robot is charged too when it moves the other one 5 cm, unless the other one started it | after 1 second without contact |
 | P-TOUCH | The player asks for a rescue. After 5 seconds the robot stands upright at the nearest free spot on its own side, before the obstacle. It keeps what it holds. It is not a ride home | each rescue |
 
@@ -177,7 +177,8 @@ The official text gives no numbers for most of this. These are ours, from `src/r
 | A piece is upright | within 10 degrees | our estimate of what a referee calls upright |
 | A piece stands on a block | gap of at most 3 mm at the lowest point of its base | the physics lets resting pieces sink into each other by about 0.5 mm; the rest is reserve |
 | A piece is between the fingers | at most 20 mm from the middle of the closed hand, seen from above | the pads reach 21 mm to each side, so a piece they touch from outside is farther away |
-| Too many pieces | for 0.25 s | a piece that bounces past does not count |
+| Too many pieces carried | for 0.25 s | a piece that bounces past does not count |
+| Too many pieces loose | for 1 s | a referee has to look over a whole side and count |
 | Border | more than 1 mm over the line, at the bumper the middle of a wheel; the next crossing counts once the robot is 10 cm back from its deepest point | hides rounding, and a robot that trembles on the line pays once. 10 cm are a hand's width |
 | Hit | closing at more than 0.15 m/s, the highest value in the last 0.1 s before the touch | a tenth of full speed. The physics brakes two robots a few steps before their contact shows |
 | About the same speed | the slower robot brings at least 80 % of the speed of the faster one | our estimate: nobody can see a smaller difference |
@@ -246,6 +247,8 @@ The list holds every penalty, every finished tree, every tree that fell and ever
 | Be the referee | Watches a match and calls the violations | Knowing the rules by sight |
 | Strategy lab | Runs the three building orders and compares points over time | Which plan suits which robot |
 | Tournament day | Plays 5 matches in a row, as at the finals | Steady results |
+
+**Where the home screen shows them.** Under three words: Play, Train and Think. Each has at most four entries in two rows, so the menu never gets higher, however many ways to play there are, and everything stays in view on a small notebook. Most entries are chosen, and Start begins them. An entry with a yellow arrow opens a page of its own. The arrow keys go through all of them. Each word remembers what was chosen there last, so Start always begins what you see. The yellow button and the way to two players stay outside: nobody should have to look for them.
 
 A learning path ties them together: thirteen skills, from the way over the bumper to a win against Champion and a whole tournament. Each has a target in one mode. The large button on the home screen starts the next one, and the page Path shows them all as trees that grow piece by piece. A match that is started for a step shows one line under the clock: what to do now, and with which keys. A warning goes before it. When a block or a tree is what the step asks for, a banner says at that moment that it is done, and it stays done. The result of a solo match then shows the step above the points, because a beginner's first block often ends below zero, and that is no failure. A result that finishes a step leads to the next one. A result that leaves it open says what was missing. `lacks` in `src/progress/path.ts` is the one list of that: a step is done when nothing is on it, and the page puts it into words. Going back is on it for every step that needs a match without that. What is done follows from the results in the browser and from the steps that were reached in the middle of a match, also in one that was started for something else. So nobody who has carried a piece over the bumper is asked to do it. A match of two people proves nothing, because the path is about one person. Nothing is locked. [The plan of phase 4](../plans/2026-12-24-phase-4-training-ground.md#the-learning-path) has the order and the reasons.
 
@@ -323,7 +326,7 @@ Five matches against five other teams, as on the day of the finals. A tournament
 
 **The last step of the learning path** is a tournament that one person has played to its end, whatever the place. Its five matches also count for the other steps, as every match does.
 
-**Between two matches** there is no clock. The page shows what happened, the table, the robot of the next opponent, and one piece of advice: the rule that has cost most points so far. After the last match it shows how far the five results lie apart, what the average would be without the worst one, and a button to the mode that trains what cost most.
+**Between two matches** there is no clock. The page shows what happened, the table, the robot of the next opponent, and one piece of advice: the rule that has cost most points so far. After the last match it shows how far the five results lie apart, what the average would be without the worst one, and a button to the mode that trains what cost most. Whoever won most matches and still stands in the lower half reads why: points decide here, not wins.
 
 ## Sound
 

@@ -100,23 +100,103 @@
   height: 2.1rem;
 }
 
-/* Matches on the left, drills on the right. Start keeps its place when a bot takes part. */
+/* Start keeps its place, whatever is chosen: a bot or no bot, a full group or one entry. */
 .choices {
   flex: none;
-  min-height: 17.6rem;
+  min-height: 17.3rem;
   margin: 0 -0.3rem 0 -0.7rem;
 }
 
-.modes {
-  display: grid;
-  grid-template-rows: repeat(3, auto);
-  grid-auto-columns: 1fr;
-  grid-auto-flow: column;
+.groups {
+  display: flex;
+  gap: 1.6rem;
+  margin: 0 0.3rem 0.5rem 0.7rem;
+  border-bottom: 1.5px solid rgb(255 255 255 / 0.3);
 }
 
-.mode > span {
+.group {
+  position: relative;
+  cursor: pointer;
+}
+
+.group input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.group > span {
+  position: relative;
+  display: block;
+  padding-bottom: 0.4rem;
+  color: #c3ccd1;
+  font: 700 1.875rem/1.1 var(--display);
+  transition: color var(--quick);
+}
+
+.group:hover > span,
+.group input:checked + span {
+  color: #fff;
+}
+
+.group input:checked + span::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -0.2rem;
+  height: 0.35rem;
+  background: var(--blue);
+  clip-path: var(--torn);
+}
+
+.group input:focus-visible + span {
+  outline: 0.15rem solid #fff;
+  outline-offset: 0.15rem;
+}
+
+/* Two rows of two. */
+.modes {
+  display: grid;
+  grid-template: repeat(2, auto) / repeat(2, 1fr);
+}
+
+.modes[hidden] {
+  display: none;
+}
+
+.mode > span,
+.mode-page {
   padding: 0.25rem 0.7rem 0.4rem;
   font: 600 1.625rem/1.15 var(--display);
+}
+
+/* It opens a page, so it has the arrow of all other pages and is never the chosen one. */
+.mode-page {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 0;
+  background: none;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.mode-page:hover {
+  color: var(--lid-bright);
+}
+
+.mode-page small {
+  color: #c3ccd1;
+  font: 600 1rem/1 var(--text);
+}
+
+.mode-page small:empty {
+  display: none;
+}
+
+.mode-page .icon {
+  color: var(--lid);
+  font-size: 1rem;
 }
 
 .front .taped:hover > span::before {
@@ -144,6 +224,11 @@
   grid-template-columns: 1fr auto;
   align-items: center;
   gap: 0.9rem 1rem;
+}
+
+/* A group with nothing but pages has nothing to start. */
+.go.is-idle > :not(.two-link) {
+  visibility: hidden;
 }
 
 .best :is(strong, span) {
@@ -185,12 +270,8 @@
   line-height: 1.2;
 }
 
-/*
- * Two teams side by side, as their tapes lie on the field: nobody has to look for this twice. Below
- * it the way to the tournament, on the tape of the nursery that all teams share.
- */
-.two-link,
-.day-link {
+/* Two teams side by side, as their tapes lie on the field: nobody has to look for this twice. */
+.two-link {
   display: flex;
   grid-column: 1 / -1;
   margin-left: -0.7rem;
@@ -202,8 +283,7 @@
   transition: filter var(--quick);
 }
 
-.two-link > *,
-.day-link > * {
+.two-link > * {
   display: flex;
   align-items: center;
   height: 2.75rem;
@@ -211,32 +291,21 @@
   clip-path: var(--torn);
 }
 
-.two-link:hover,
-.day-link:hover {
+.two-link:hover {
   filter: brightness(1.12);
 }
 
-.two-link strong,
-.day-link strong {
+.two-link strong {
   background: var(--blue);
   font: 700 1.75rem/1 var(--display);
 }
 
-.two-link small,
-.day-link small {
+.two-link small {
   flex: 1;
   justify-content: space-between;
   background: var(--red);
   font-size: 1rem;
   font-weight: 600;
-}
-
-.day-link {
-  margin-top: -0.4rem;
-}
-
-.day-link :is(strong, small) {
-  background: var(--green);
 }
 
 .pages-nav {
@@ -314,50 +383,6 @@
     display: inline;
     font-size: inherit;
   }
-
-  /* And both tapes lie side by side: the names say enough, and how far the tournament is. */
-  .go {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .start {
-    min-width: 0;
-  }
-
-  .two-link,
-  .day-link {
-    grid-column: auto;
-    margin: 0;
-  }
-
-  .two-link {
-    margin-left: -0.7rem;
-  }
-
-  .two-link strong,
-  .day-link strong {
-    flex: 1;
-    font-size: 1.5rem;
-    white-space: nowrap;
-  }
-
-  .two-link strong {
-    background: linear-gradient(90deg, var(--blue) 50%, var(--red) 50%);
-  }
-
-  .two-link small,
-  .day-link:not(.is-begun) small {
-    display: none;
-  }
-
-  .day-link small {
-    min-width: 4.4rem;
-    text-wrap: balance;
-  }
-
-  .day-link .icon {
-    display: none;
-  }
 }
 
 @media (max-height: 700px) {
@@ -378,18 +403,15 @@
     font-size: 1.75rem;
   }
 
-  .two-link > *,
-  .day-link > * {
+  .two-link > * {
     height: 1.9rem;
   }
 
-  .two-link strong,
-  .day-link strong {
+  .two-link strong {
     font-size: 1.25rem;
   }
 
-  .two-link small,
-  .day-link small {
+  .two-link small {
     font-size: 0.875rem;
   }
 
@@ -422,14 +444,19 @@
     min-height: 0;
   }
 
-  .modes {
-    grid-template: none / repeat(3, auto);
-    grid-auto-flow: row;
-    justify-content: space-between;
+  .groups {
+    gap: 1.3rem;
+    margin-bottom: 0.3rem;
   }
 
-  .mode > span {
-    padding: 0.15rem 0.5rem 0.25rem;
+  .group > span {
+    padding-bottom: 0.25rem;
+    font-size: 1.375rem;
+  }
+
+  .mode > span,
+  .mode-page {
+    padding: 0.15rem 0.7rem 0.25rem;
     font-size: 1.25rem;
   }
 
@@ -458,8 +485,41 @@
   }
 }
 
-/* Hardly any window: all ways to play share a line. */
+/* Hardly any window: the path stands beside its next step, and both ways to play share a line. */
 @media (max-height: 420px) {
+  .next {
+    display: flex;
+    gap: 0.8rem;
+  }
+
+  .next .main-button {
+    flex: 1;
+  }
+
+  /* The title has the whole width: the longest one still takes one line. */
+  .next .offer small {
+    grid-column: 1;
+  }
+
+  .next .offer .icon {
+    grid-area: 1 / 2;
+    font-size: 1.125rem;
+  }
+
+  .next .offer strong {
+    grid-column: 1 / -1;
+    font-size: 1.5rem;
+  }
+
+  .path-link {
+    width: auto;
+    margin: 0;
+  }
+
+  .forest {
+    display: none;
+  }
+
   .conditions {
     gap: 0.15rem;
   }
@@ -477,34 +537,24 @@
   }
 
   .go {
-    grid-template-columns: auto auto 1fr;
-    column-gap: 0.4rem;
+    grid-template-columns: auto 1fr auto;
+    column-gap: 0.6rem;
   }
 
-  /* The best score and the speed of the bot share a line above them, the words of Start another. */
   .go > div {
-    display: flex;
-    grid-column: 1 / -1;
-    justify-content: flex-end;
-    align-items: baseline;
-    gap: 0.9rem;
-    margin-bottom: -0.35rem;
+    grid-column: 2;
+    text-align: right;
   }
 
   .go > div > [aria-hidden],
   .best span,
-  .bot-speed span + span {
+  .bot-speed span + span,
+  .two-link small {
     display: none;
   }
 
   .best strong {
     font-size: 1rem;
-  }
-
-  .two-link,
-  .day-link,
-  .start {
-    grid-row: 2;
     white-space: nowrap;
   }
 
@@ -515,44 +565,11 @@
 
   .two-link {
     grid-column: 1;
+    grid-row: 1;
   }
 
-  .day-link {
-    grid-column: 2;
-  }
-
-  .start {
-    grid-column: 3;
-  }
-
-  .two-link strong,
-  .day-link strong {
-    padding-inline: 0.55rem;
-    font-size: 1.1875rem;
-  }
-
-  .start small {
-    font-size: 0.875rem;
-  }
-
-  .next .offer {
-    grid-template-columns: auto 1fr auto;
-    column-gap: 0.5rem;
-  }
-
-  .next .offer small {
-    grid-column: auto;
-  }
-
-  .next .offer strong {
-    font-size: 1.5rem;
-  }
-
-  .start {
-    padding-inline: 0.5rem;
-  }
-
-  .day-link.is-begun small {
-    display: none;
+  .two-link strong {
+    padding-inline: 0.9rem;
+    background: linear-gradient(90deg, var(--blue) 50%, var(--red) 50%);
   }
 }
