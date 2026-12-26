@@ -926,6 +926,19 @@ describe('two people', () => {
     expect(isCrew()).toBe(false);
   });
 
+  test('a crew can swap its jobs and take other keys in the middle of a match', () => {
+    startTwo('solo-match', true);
+    key('keydown', 'KeyW');
+    choose({ driver: 'right' });
+    expect(held()).toEqual([[]]);
+    key('keydown', 'KeyW');
+    key('keydown', 'ArrowUp');
+    expect(held()).toEqual([['arm-up', 'forward']]);
+    choose({ keySet: 'letters' });
+    key('keydown', 'KeyI');
+    expect(held()).toEqual([['forward']]);
+  });
+
   test('the keys for two are shown until two have played a whole match', () => {
     finishMatch(100, { seconds: 180 });
     startTwo('solo-match', true);

@@ -269,6 +269,9 @@ export class Game implements UiActions {
     saveSettings(settings, before);
     this.view.setOptions(this.viewOptions());
     if (settings.robotId !== before.robotId) this.showRobot();
+    if (settings.driver !== before.driver || settings.keySet !== before.keySet) {
+      this.people = this.peopleHere();
+    }
     const pace = paceOf(settings);
     if (pace !== paceOf(before)) this.changePace(pace);
     const friendPace = paceOf(settings.friend);

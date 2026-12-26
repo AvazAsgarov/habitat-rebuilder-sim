@@ -84,7 +84,7 @@ Comparing prediction and result is a lesson in itself, and comparing the robots 
 Two students can play on one laptop, in two ways:
 
 - **Against each other.** Each has a robot, a level of help, a speed and a camera of their own. The first player sits on the left and is blue. The other one is red.
-- **As a crew.** One drives, the other one has the arm and the claw. [The rules allow two controllers](../competition/rules.md). It is a choice in free practice, in the solo match and in the match against a bot. Before a match the two can swap.
+- **As a crew.** One drives, the other one has the arm and the claw. [The rules allow two controllers](../competition/rules.md). It is a choice in free practice, in the solo match and in the match against a bot. The two can swap their jobs.
 
 There are two sets of keys:
 
