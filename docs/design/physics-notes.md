@@ -63,13 +63,15 @@ Now both hang on springs. A spring gives back what somebody put in, and part of 
 
 A 6 kg robot with 6.8 J is as fast as 1.5 m/s. [A test](../../src/sim/energy.test.ts) keeps the book for every robot, at a wall, at the bumper and at a container.
 
+**A hand that bends also swings.** The hand of Roller Tube is still within 1 mm after 0.89 s on its way down, before it was 0.69 s. Tree Lifter needs as long as before.
+
 **How far does a lift bend?** We use 200 N.m for a whole radian, so 100 N at the lowest point of the hand turn it by 6 degrees. That is an estimate for thin aluminium and plastic brackets. Nobody has measured it.
 
 ## Differences from reality, on purpose
 
 | What | Why | Effect |
 |---|---|---|
-| A foam piece at a robot counts as heavier than it is: 0.25 kg where the robot stands on it, 0.013 kg where the robot pushes it sideways, and 2 kg where it pushes the piece against a wall or the side of the bumper. [How we count](#how-heavy-is-a-piece-at-a-robot) | A robot thousands of times heavier would otherwise push it through the mat or the wall. Nothing sinks into the mat from a push sideways, so a smaller number is enough there | Driving over a block lifts the robot, as it should. A piece in the claw keeps its real mass, and so does everything between two robots. On the floor a piece presses with its own weight only |
+| A foam piece at a robot counts as heavier than it is: 0.25 kg where the robot stands on it, 0.013 kg where the robot pushes it sideways, and 2 kg where it pushes the piece against a wall, the side of the bumper or another robot. [How we count](#how-heavy-is-a-piece-at-a-robot) | A robot thousands of times heavier would otherwise push it through the mat or the wall. Nothing sinks into the mat from a push sideways, so a smaller number is enough there | Driving over a block lifts the robot, as it should. A piece in the claw keeps its real mass. On the floor a piece presses with its own weight only |
 | When several parts of one robot touch a piece, it counts alike for all of them | With two numbers for one piece the forces no longer fit together, and the robot pushes itself. A cone stuck between two bars of the frame drove robots off at up to 5 m/s, and the claw of Tree Lifter once jumped up at 4 m/s | None that a player can see. We put 720 robots down in the middle of standing pieces, and none got faster than 1 m/s |
 | Standing cones brake a robot too much, because of the row above | With their real mass, pieces sank into the mat or shot away | At a fifth of full power one cone in front of the frame takes 2 to 3 % of the speed, three cones take 7 to 8 %. At half power three cones take 9 to 12 %. Blocks take nothing. Twelve cones in one block stop every robot at a fifth of the power, and two of the three at half power. At full power all three push them away. Real cones would hardly be felt |
 | The frame is open between its bars, as on the real robot. Above the bars everything is one box | The parts up there have many small gaps, and a shape for each would cost too much computing time | A cone can stand between two bars, but only as deep as the bars are thick |
@@ -95,14 +97,15 @@ A 6 kg robot with 6.8 J is as fast as 1.5 m/s. [A test](../../src/sim/energy.tes
 
 ## How heavy is a piece at a robot?
 
-The engine solves all pushes of a step in rounds. It gets lost when a robot of 6 kg stands on a cone of 4 g: the cone sinks into the mat. So a piece at a robot counts as heavier. Four rules keep that honest:
+The engine solves all pushes of a step in rounds. It gets lost when a robot of 6 kg stands on a cone of 4 g: the cone sinks into the mat. So a piece at a robot counts as heavier. Five rules keep that honest:
 
 1. **One mass for everything.** The piece counts the same against the robot, the floor and other pieces. Until version 0.5 only the push of the robot counted that way. Then the robot felt the friction of the foam many times too strong, and twelve standing cones stopped it.
 2. **On the floor only its own weight.** The heavy piece is pulled down with its real 2 to 4 g, so its friction stays as small as it is.
-3. **A row counts as one.** When a piece leans on another one and that one on a wall, each of them has to carry the whole push. The same goes for a stack under a robot. There all pieces count the same. Other pieces that only touch it count a tenth.
-4. **Light again in small steps.** A piece gets lighter by half at most in one step. The engine starts each step from the pushes of the last one. A cone that went from 2 kg back to 4 g at once kept the big pushes and threw a robot away at 48 m/s.
+3. **Heavy only with something behind it.** A piece counts 2 kg when it cannot give way: between the robot and a wall, or between two robots. When it only slides along the wall, it counts as anywhere else. In between, the share of the push that the wall takes decides. Without this rule, one cone at the wall took half the speed of a robot at full power.
+4. **A row counts as one.** When a piece leans on another one and that one on a wall, each of them has to carry the whole push. The same goes for a stack under a robot and for a row between two robots. There all pieces count the same. Other pieces that only touch it count a tenth.
+5. **Light again in small steps.** A piece gets lighter by half at most in one step. The engine starts each step from the pushes of the last one. A cone that went from 2 kg back to 4 g at once kept the big pushes and threw a robot away at 48 m/s.
 
-[Tests](../../src/sim/mass.test.ts) check all four with every robot.
+[Tests](../../src/sim/mass.test.ts) check all of them.
 
 ## Foam gives way
 
@@ -210,9 +213,7 @@ This is the one help that also works at full pace. It is for safety and does not
 | Tree Lifter | 15 | 1 |
 | Roller Tube | 3 | 1 |
 
-**It stops pushing when something throws it back.** The two robots with a lift can bounce at a wall while the key is down. The wheels push the hand against the wall, the bars of the lift bend like a spring, and the spring throws the robot back. So the program counts: thrown back twice in the same place, the motors get 25 % of their power. After the third time they get none. Letting go of the key gives all of it back, and so does another place. It never acts on the bumper or right in front of it, because there a robot needs all its power. A real drive hub does something like it: it turns down the current of a motor that cannot turn.
-
-Part of the bouncing is a fault of the simulator. Its bars give back more energy than the wall puts into them ([#113](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/113)). At a wall the program hides that, but the bars still have to be repaired.
+**It stops pushing when something throws it back.** The two robots with a lift can bounce at a wall while the key is down. The wheels push the hand against the wall, the bars of the lift bend like a spring, and the spring pushes the robot back. That is real: [the bars](#the-bars-of-a-lift) give back no more than they took. But a real team would not let its robot hammer at a wall. So the program counts: thrown back twice in the same place, the motors get 25 % of their power. After the third time they get none. Letting go of the key gives all of it back, and so does another place. It never acts on the bumper or right in front of it, because there a robot needs all its power. A real drive hub does something like it: it turns down the current of a motor that cannot turn.
 
 | Robots that still swing 4 seconds after `W` goes down | Before | Now |
 |---|---|---|
@@ -290,7 +291,7 @@ Real robots from this kit break: a servo strips its gears, a chain jumps off. Wi
 | Where the hit lands | "That was hard." | Something breaks | What breaks |
 |---|---|---|---|
 | Drive base | 0.75 m/s | 1.0 m/s | the chain nearest to the blow. Its wheel no longer pulls |
-| Hand, arm or lift | 0.5 m/s | 0.8 m/s | the servo of the hand. The hand no longer holds |
+| Hand, arm or lift | 0.5 m/s | 1.2 m/s | the servo of the hand. The hand no longer holds |
 
 **Which chain?** Every wheel has a chain of its own to the motor of its side. A push points away from the place where it landed. When it does not go through the middle of the robot, it also turns the robot. From the direction and the turn we know the corner that was hit, and the chain of the wheel there jumps off.
 
@@ -314,18 +315,19 @@ The help of Easy steers against the pull, but only near the lines of the field: 
 |---|---|---|
 | Whole matches of the automatic drivers, alone on the field | up to 0.44 | up to 0.28 |
 | Over the bumper with a full load, straight or slanted, calm or full, both directions | up to 0.53 | 0 |
-| Backwards into the wall at calm speed | 0.86 to 0.90 | 0 |
-| Backwards into the wall at full speed | 1.36 to 1.42 | 0 |
-| Into the wall with the hand down, calm | up to 0.31 | 0.62 to 0.77 |
-| Into the wall with the hand down, full speed | up to 0.51 | 0.85 to 1.19 |
-| Into the wall with the hand up, full speed | Class Bot Plus 1.19, the others up to 0.44 | Class Bot Plus 0.13, the others 0.51 to 0.62 |
-| Back to back into another robot, both at full speed | 1.30 to 1.46 | 0 |
+| The same, but so slanted that the robot hits the side wall | up to 0.89 | up to 0.52 |
+| Backwards into the wall at calm speed | 0.85 to 0.90 | 0 |
+| Backwards into the wall at full speed | 1.35 to 1.42 | 0 |
+| Into the wall with the hand down, calm | up to 0.29 | 0.66 to 1.09 |
+| Into the wall with the hand down, full speed | up to 0.49 | 1.29 to 1.68 |
+| Into the wall with the hand up, full speed | Class Bot Plus 1.22, the others up to 0.80 | Class Bot Plus 0.13, the others 0.45 to 0.74 |
+| Back to back into another robot, both at full speed | 1.28 to 1.50 | 0 |
 
-So the hardest crossing of the bumper stays more than a quarter below the first warning. Tree Lifter and Roller Tube carry their hand in front of the wheels, and the lift gives way like a spring.
+So the hardest crossing of the bumper stays more than a quarter below the first warning, as long as the robot does not hit the wall beside it. Tree Lifter and Roller Tube carry their hand in front of the wheels, and the bars of the lift bend a little.
 
 **Where the limits come from.** They are estimates. Nobody has published at which blow these parts fail.
 
-- **The servo.** It holds 1.1 N.m, about 120 N at the edge of its small gear. During 0.025 s that stops a robot of 6 kg by 0.5 m/s. Below this the motor can hold on, above it the teeth take the blow. REV says that a shock load can damage the gears of [this servo](https://docs.revrobotics.com/rev-crossover-products/servo/srs), and sells [new ones](https://docs.revrobotics.com/rev-crossover-products/servo/srs/srs-v1-gear-replacement).
+- **The servo.** It holds 1.1 N.m, about 120 N at the edge of its small gear. During 0.025 s that stops a robot of 6 kg by 0.5 m/s. Below this the motor can hold on, above it the teeth take the blow. They break only in a crash at full speed, not in a calm one. In version 0.5 that limit was 0.8 m/s. Then we took the motors out of [the bars of the lift](#the-bars-of-a-lift). The bars alone are stiffer, and the hand feels the same crash up to 40 % harder. REV says that a shock load can damage the gears of [this servo](https://docs.revrobotics.com/rev-crossover-products/servo/srs), and sells [new ones](https://docs.revrobotics.com/rev-crossover-products/servo/srs/srs-v1-gear-replacement).
 - **The chain.** It does not tear. A chain of this size holds [about 3500 N](https://catalog.tsubaki.ca/viewitems/rs25-through-rs240-chains/rs25-roller-chains), and the wheels slide long before, at about 95 N. But a hard stop can move a motor or an axle in its slot. Then the chain is loose, and [a loose chain jumps over the teeth or falls off](https://game-manual-0.readthedocs.io/en/stable/docs/power-transmission/chain.html). The limit lies between a calm hit at a wall, which a robot should survive, and one at full speed.
 
 **What is simpler than in reality**
