@@ -3,12 +3,18 @@ import { containerAt } from '../../rules/zones';
 import type { PieceState, WorldState } from '../../sim/types';
 import { CONTAINER_SPOTS, insideHalf, type Team } from '../../spec/field';
 import { pieceHeight, pieceRadius } from '../../spec/pieces';
+import { readingOf } from '../../spec/readings';
 import type { EndPenaltyId } from '../../spec/rules';
 import { isUpright } from '../../rules/support';
 import type { Scores } from '../types';
 import type { Violation } from './calls';
 
-export const END_RULES = ['P-LOOSE', 'P-WALL', 'P-TREE'] as const satisfies EndPenaltyId[];
+export const END_RULES = [
+  'P-LOOSE',
+  'P-HELD',
+  'P-WALL',
+  'P-TREE',
+] as const satisfies readonly EndPenaltyId[];
 /** With less air than this, in metres, nobody can say whether two things touch. */
 const HAIR = 0.004;
 
@@ -17,9 +23,10 @@ export function finalViolations(state: WorldState, scores: Scores): Violation[] 
   return robots.flatMap(({ team }) =>
     END_RULES.flatMap((rule): Violation[] => {
       const isBroken = scores[team]?.items.some((item) => item.rule === rule);
-      if (isBroken) return [{ rule, team, time, until: time }];
-      const isClose = rule !== 'P-LOOSE' && gaps(state, team, rule).some((gap) => gap < HAIR);
-      return isClose ? [{ rule, team, time, until: time, isOpen: true }] : [];
+      const open: Violation = { rule, team, time, until: time, isOpen: true };
+      if (isBroken) return readingOf({ rule }) ? [open] : [{ rule, team, time, until: time }];
+      const isAboutAir = rule === 'P-WALL' || rule === 'P-TREE';
+      return isAboutAir && gaps(state, team, rule).some((gap) => gap < HAIR) ? [open] : [];
     }),
   );
 }
