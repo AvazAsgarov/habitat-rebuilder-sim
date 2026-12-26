@@ -4,6 +4,10 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 
 ## 0.7.0 Think like a team, not released yet
 
+**New**
+
+- Start direction: before a match you choose whether your robot looks at the containers or at the nursery. The official rules allow both, and toward the nursery you save the first turn. You find it in the settings. When you play against a friend, each of you chooses on the page for two. The bot and the drills start as always.
+
 **Better**
 
 - The home screen has three parts: Play, Train and Think. Each remembers what you chose there last. The comparison of the robots has its place under Think.

@@ -295,6 +295,17 @@ test('the player starts on the chosen side, alone and with a friend at the same 
   expect(view.load!.mock.lastCall![1]).toEqual(['blue', 'red']);
 });
 
+test('the robot starts as the player has chosen, and the next match as well', () => {
+  const startedWith = (): unknown => {
+    actions.start('solo-match');
+    return worker.sent.at(-1);
+  };
+  expect(startedWith()).toMatchObject({ options: { facing: 'containers' } });
+  choose({ facing: 'nursery' });
+  expect(startedWith()).toMatchObject({ options: { facing: 'nursery' } });
+  expect(loadSettings().facing).toBe('nursery');
+});
+
 test('a match starts at the speed of its level, or at the one that the player chose', () => {
   const startedWith = (): unknown => {
     actions.start('free-practice');
@@ -1027,13 +1038,24 @@ describe('two people', () => {
     const { hands } = lastOf('input') as { hands: { held: string[] }[] };
     return hands.map((hand) => hand.held);
   };
-  const friend = { robotId: second, level: 'hard', pace: null, camera: 'chase' } as const;
+  const friend = {
+    robotId: second,
+    level: 'hard',
+    pace: null,
+    camera: 'chase',
+    facing: 'nursery',
+  } as const;
 
-  test('a friend brings a robot, a level, a speed and a camera of their own', () => {
+  test('a friend brings a robot, a level, a speed, a camera and a start of their own', () => {
     choose({ friend, level: 'easy', camera: 'top' });
     startTwo();
     expect(lastOf('start')).toMatchObject({
-      options: { robotId: first, level: 'easy', opponent: { robotId: second, level: 'hard' } },
+      options: {
+        robotId: first,
+        level: 'easy',
+        facing: 'containers',
+        opponent: { robotId: second, level: 'hard', facing: 'nursery' },
+      },
     });
     expect(view.load!.mock.lastCall![1]).toEqual(['blue', 'red']);
     expect(view.setOptions!.mock.lastCall![0]).toMatchObject({

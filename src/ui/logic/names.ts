@@ -1,6 +1,7 @@
 import type { BotSkill } from '../../control/bot/types';
 import type { AssistLevel, Pace } from '../../control/types';
 import type { SavedResult } from '../../progress/types';
+import type { Facing } from '../../spec/field';
 import { formatCount } from './format';
 
 export const LEVEL_NAMES: Record<AssistLevel, string> = {
@@ -20,6 +21,11 @@ export const opponentName = ({ skill }: { readonly skill?: BotSkill }): string =
   skill ? SKILL_NAMES[skill] : 'Friend';
 
 export const PACE_NAMES: Record<Pace, string> = { calm: 'Calm', normal: 'Normal', full: 'Full' };
+
+export const FACING_NAMES: Record<Facing, string> = {
+  containers: 'Containers',
+  nursery: 'Nursery',
+};
 
 /** Compare scores only with this beside them: a fast robot has time for more trees. */
 export const speedName = (pace: Pace): string => `${PACE_NAMES[pace].toLowerCase()} speed`;
