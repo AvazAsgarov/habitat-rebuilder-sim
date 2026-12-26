@@ -8,13 +8,22 @@ const damage = (change: Partial<Damage>): Damage => ({
 });
 
 const driving = (change: Partial<Driving> = {}): Driving => ({
-  ...{ level: 'medium', pace: 'normal', remaining: 90 },
+  ...{ level: 'medium', pace: 'normal', remaining: 90, isRescueFree: false },
   ...change,
 });
 const broke = (broken: readonly Breakable[], hitAgo = 0): Damage =>
   damage({ hardHits: 1, hitAgo, broken, worn: broken });
 
 describe('during the match', () => {
+  test('the price of a repair is the one of the referee, also in the Starting Plot', () => {
+    const say = (isRescueFree: boolean): string[] => [
+      damageNow(broke(['hand']), driving({ isRescueFree })),
+      damageNow(broke(['left-front-chain']), driving({ isRescueFree })),
+    ];
+    for (const text of say(false)) expect(text).toMatch(/, 50 points\.$/);
+    for (const text of say(true)) expect(text).toMatch(/, free here\.$/);
+  });
+
   test('nothing is said about a robot that is well, or in a match without breakdowns', () => {
     expect(damageNow(damage({}), driving())).toBe('');
     expect(damageNow(undefined, driving())).toBe('');

@@ -1,87 +1,11 @@
 /** Two people in one match with real physics: each of them gets the match that they would have alone. */
-import { afterEach, describe, expect, test } from 'vitest';
-import { Autopilot } from '../control/autopilot';
-import { getRobot } from '../robots';
+import { afterEach, expect, test } from 'vitest';
+import type { Action } from '../control/types';
 import { createWorld } from '../sim';
-import type { World, WorldSetup, WorldState } from '../sim/types';
-import type { Team } from '../spec/field';
-import { Session, type FriendOpponent, type SessionOptions, type SessionUpdate } from './index';
-import type { Step } from './testing/taped-match';
+import { Session, type FriendOpponent } from './index';
+import { again, closeAll, play, record, ROBOTS, start } from './testing/side-by-side';
 
-const RATE = 120;
-/** The first block stands in its container. */
-const BUILDS = 12 * RATE;
-const STEPS = BUILDS + 5 * RATE;
-const ROBOTS: Record<Team, string> = { blue: 'class-bot-plus', red: 'roller-tube' };
-
-const open: Session[] = [];
-afterEach(() => open.splice(0).forEach((session) => session.dispose()));
-
-async function start(change: Partial<SessionOptions>) {
-  let seen!: WorldState;
-  const makeWorld = async (setup: WorldSetup): Promise<World> => {
-    const world = await createWorld(setup);
-    const observe = world.observe.bind(world);
-    world.observe = () => (seen = observe());
-    return world;
-  };
-  const session = await Session.create(
-    {
-      ...{ modeId: 'solo-match', robotId: ROBOTS.blue, team: 'blue', seed: 5 },
-      ...{ level: 'easy', treeValue: 140 },
-      ...change,
-    },
-    makeWorld,
-  );
-  open.push(session);
-  while (session.update().status.phase === 'countdown') session.step();
-  return { session, look: () => seen };
-}
-
-type Keys = Partial<Record<Team, (state: WorldState) => Step>>;
-
-/** Everything that the referee said and showed about each team, and where everybody ended. */
-async function play(change: Partial<SessionOptions>, keys: Keys) {
-  const { session, look } = await start(change);
-  const said: Record<Team, string[]> = { blue: [], red: [] };
-  let update!: SessionUpdate;
-  for (let i = 0; i < STEPS; i++) {
-    for (const [team, press] of Object.entries(keys) as [Team, (state: WorldState) => Step][]) {
-      const { held, pressed, rescue } = press(look());
-      session.setInput({ held: new Set(held), pressed: new Set(pressed) }, team);
-      if (rescue) session.rescue(team);
-    }
-    session.step();
-    if (i % 12 < 11) continue;
-    update = session.update();
-    const word = (rule: string | null, time: number) => `${rule} at ${time.toFixed(1)}`;
-    for (const { team, rule, time } of update.events) said[team].push(word(rule, time));
-    for (const { team, kind, rule, time } of update.moments) {
-      if (kind !== 'lead') said[team].push(`${kind} ${word(rule, time)}`);
-    }
-  }
-  return { said, status: update.status, state: look() };
-}
-
-/** Places a block, then the team lifts the robot out, and it drives back to where it came from. */
-function record(team: Team) {
-  const autopilot = new Autopilot(getRobot(ROBOTS[team]), team, { seed: 5 });
-  const tape: Step[] = [];
-  const press = (state: WorldState): Step => {
-    const { length } = tape;
-    if (length < BUILDS) {
-      const { held, pressed } = autopilot.next(state);
-      tape.push({ held: [...held], pressed: [...pressed] });
-    } else tape.push({ held: ['back'], pressed: [], rescue: length === BUILDS });
-    return tape[length]!;
-  };
-  return { press, tape };
-}
-/** The same keys once more, whatever happens. */
-const again = (tape: readonly Step[]) => {
-  let next = 0;
-  return (): Step => tape[next++]!;
-};
+afterEach(closeAll);
 
 const FRIEND: FriendOpponent = { robotId: ROBOTS.red, level: 'easy' };
 
@@ -110,12 +34,98 @@ test('the same keys give each of two friends the same as in a match alone', asyn
   expect(current).toBeCloseTo(alone.red.status.robot.current, 1);
 }, 60_000);
 
-describe('two people who share a robot', () => {
-  test('play the same match as one person with the same keys', async () => {
-    const { press, tape } = record('blue');
-    const one = await play({}, { blue: press });
-    const two = await play({ crew: true }, { blue: again(tape) });
-    expect(two.said.blue).not.toEqual([]);
-    expect(two).toEqual(one);
-  }, 60_000);
-});
+test('two people hold the key for a rescue: a tap, or a slip while driving, costs nothing', async () => {
+  const { session } = await start({ modeId: 'friend-match', opponent: FRIEND });
+  /** Red holds these for so many steps. */
+  const red = (steps: number, ...held: Action[]) => {
+    for (let i = 0; i < steps; i++) {
+      session.setInput({ held: new Set(held), pressed: new Set() }, 'red');
+      session.step();
+    }
+    const { robot, friend, scores } = session.update().status;
+    return { own: friend!, other: robot, lost: scores.red!.playPenalties };
+  };
+  // Out of the Starting Plot: inside it the team may touch the robot for nothing.
+  red(150, 'forward');
+  const tapped = red(12, 'rescue');
+  expect(tapped).toMatchObject({ own: { rescueIn: null, isRescueAsked: true }, lost: 0 });
+  expect(tapped.other.isRescueAsked).toBe(false);
+  // The finger lies on both keys for nearly half a second.
+  red(12, 'back');
+  const slipped = red(59, 'back', 'rescue');
+  expect(slipped).toMatchObject({ own: { rescueIn: null }, lost: 0 });
+  expect(slipped.own.speed, 'it drives on').toBeGreaterThan(0.1);
+  // Forward again, for longer than it went back.
+  expect(red(120, 'forward')).toMatchObject({ own: { rescueIn: null }, lost: 0 });
+  const held = red(60, 'rescue');
+  expect(held.own).toMatchObject({ rescueIn: expect.any(Number), isRescueAsked: false });
+  expect(held.other.rescueIn).toBeNull();
+  // It stays down until the robot stands again, and that is still one rescue.
+  expect(red(7 * 120, 'rescue')).toMatchObject({ own: { rescueIn: null }, lost: -50 });
+}, 60_000);
+
+test('only a key that goes down while the robot can drive counts for a rescue', async () => {
+  const { session } = await start({ modeId: 'friend-match', opponent: FRIEND });
+  const { session: later } = await start({ modeId: 'friend-match', opponent: FRIEND });
+  const red = (match: Session, steps: number, ...held: Action[]) => {
+    for (let i = 0; i < steps; i++) {
+      match.setInput({ held: new Set(held), pressed: new Set() }, 'red');
+      match.step();
+    }
+    const { friend, scores, phase } = match.update().status;
+    return { phase, own: friend!, lost: scores.red!.playPenalties };
+  };
+  // Somebody rests on the key since before the start.
+  const early = await Session.create(
+    {
+      ...{ modeId: 'friend-match', robotId: ROBOTS.blue, team: 'blue', opponent: FRIEND },
+      ...{ level: 'easy', treeValue: 140, seed: 5 },
+    },
+    (setup) => createWorld(setup),
+  );
+  while (early.update().status.phase === 'countdown') red(early, 1, 'rescue');
+  expect(red(early, 120, 'rescue').own).toMatchObject({ rescueIn: null, isRescueAsked: false });
+  early.dispose();
+
+  // Somebody cannot wait and presses it again just before the robot stands.
+  red(session, 150, 'forward');
+  expect(red(session, 60, 'rescue').own.rescueIn).toEqual(expect.any(Number));
+  while (red(session, 1).own.rescueIn! > 0.05);
+  expect(red(session, 240, 'rescue')).toMatchObject({ own: { rescueIn: null }, lost: -50 });
+  red(session, 1);
+  expect(red(session, 60, 'rescue').lost, 'a new press costs again').toBe(-100);
+
+  // Inside the Starting Plot the team may touch the robot, and the display knows it.
+  expect(red(later, 1).own.isRescueFree).toBe(true);
+  expect(red(later, 60, 'rescue')).toMatchObject({ own: { isRescueFree: true }, lost: 0 });
+  expect(red(later, 7 * 120)).toMatchObject({ own: { rescueIn: null }, lost: 0 });
+  expect(red(later, 150, 'forward').own.isRescueFree).toBe(false);
+}, 60_000);
+
+test('a crew that goes back takes neither the words nor the held key along', async () => {
+  const { session } = await start({ modeId: 'solo-match', crew: true });
+  const hold = (steps: number, ...held: Action[]) => {
+    for (let i = 0; i < steps; i++) {
+      session.setInput({ held: new Set(held), pressed: new Set() });
+      session.step();
+    }
+    return session.update().status;
+  };
+  hold(150, 'forward');
+  // In every kept moment the key is down, but never for long enough.
+  for (let i = 0; i < 40; i++) {
+    hold(50, 'rescue');
+    hold(1);
+  }
+  expect(session.rewind()).toBe(true);
+  let status = session.update().status;
+  expect(status.robot.isRescueAsked).toBe(false);
+  while (status.phase === 'countdown') status = hold(1, 'rescue');
+  status = hold(120, 'rescue');
+  expect(status).toMatchObject({
+    robot: { rescueIn: null },
+    scores: { blue: { playPenalties: 0 } },
+  });
+  hold(1);
+  expect(hold(60, 'rescue').robot.rescueIn).toEqual(expect.any(Number));
+}, 60_000);

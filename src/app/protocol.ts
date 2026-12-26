@@ -18,7 +18,8 @@ export type ToWorker =
   | { readonly type: 'pause'; readonly paused: boolean }
   /** Without a team it is for the first player. */
   | { readonly type: 'pace'; readonly pace: Pace; readonly team?: Team }
-  | { readonly type: 'rescue'; readonly team?: Team }
+  /** For one player alone. Two people hold a key for it, among their hands. */
+  | { readonly type: 'rescue' }
   /** Ends the match early and counts the score. */
   | { readonly type: 'finish' }
   /**

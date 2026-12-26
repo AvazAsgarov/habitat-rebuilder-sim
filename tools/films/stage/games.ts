@@ -9,8 +9,16 @@ export const CLASS_BOT: Game = { robot: 'class-bot-plus', seed: 1, seek: { trees
 export const DUEL: Game = {
   robot: 'tree-lifter',
   seed: 2,
-  seek: 'first trees together',
+  seek: { together: 1 },
   foe: { robot: 'roller-tube', skill: 'champion' },
+};
+
+/** Two friends at one keyboard. Each of them has a tree already and brings the second one. */
+export const FRIENDS: Game = {
+  robot: 'roller-tube',
+  seed: 5,
+  seek: { together: 2 },
+  foe: { robot: 'tree-lifter', skill: 'champion', isFriend: true },
 };
 
 /**

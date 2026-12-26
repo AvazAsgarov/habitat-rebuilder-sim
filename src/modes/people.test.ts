@@ -27,7 +27,7 @@ test('two people can share a robot in every match and in practice, but not in a 
   ]);
 });
 
-test('a crew can go back in time wherever one person can', () => {
+test('going back in time is for matches without an opponent, and not for drills', () => {
   expect(MODES.filter(allowsRewind).map(({ id }) => id)).toEqual(['free-practice', 'solo-match']);
 });
 

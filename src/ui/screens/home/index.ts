@@ -1,8 +1,9 @@
 /** The home screen: the chosen robot fills the picture, one panel starts the game, the rest opens over it. */
 import type { Tournament } from '../../../modes/tournament';
 import type { ModeDefinition } from '../../../modes/types';
-import { paceOf, pathOf, type Evidence } from '../../../progress';
+import { checkFor, paceOf, pathOf, type Evidence } from '../../../progress';
 import type { Settings } from '../../../progress/types';
+import { dayNote } from '../../logic/tournament-words';
 import { el } from '../../parts/dom';
 import { createKeyCheck } from '../../parts/key-check';
 import { keyOverview } from '../../parts/keycaps';
@@ -19,6 +20,7 @@ import {
   treeChoice,
 } from '../../parts/settings';
 import type { UiActions, UiData } from '../../types';
+import type { PageEntry } from './chooser';
 import { createCompare } from './compare';
 import { createDrawer } from './drawer';
 import { createFront } from './front';
@@ -57,7 +59,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
   const chooseRobot = (robotId: string): void => change({ robotId });
   /** A mode stored by another version of the page may be unknown here. */
   const modeOf = ({ modeId }: Settings): ModeDefinition =>
-    front.modes.find(({ id }) => id === modeId) ?? front.modes[0]!;
+    data.modes.find(({ id, group }) => id === modeId && group) ?? data.modes[0]!;
 
   const start = (part?: Partial<Settings>, stepId?: string): void => {
     if (data.modes.some(({ id, isTournament }) => isTournament && id === part?.modeId)) {
@@ -72,23 +74,26 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     if (afterCheck) afterCheck();
     else drawer.close();
   });
-  const openCheck = (then: (() => void) | null): void => {
+  const openCheck = (then: (() => void) | null, crew = settings.crew): void => {
     afterCheck = then;
     drawer.open('check');
-    keyCheck.start(settings, then ? 'Start' : 'Done');
+    keyCheck.start({ ...settings, crew }, then ? 'Start' : 'Done');
   };
-  /** Two people play only when their keyboard can do it. */
-  const playForTwo = (play: () => void): void => (settings.keysChecked ? play() : openCheck(play));
+  /** Two people play only when their keyboard can do it. A crew holds other keys than two friends. */
+  const playForTwo = (crew: boolean, play: () => void): void => {
+    if (settings.keysChecked.includes(checkFor(crew, settings.keySet))) play();
+    else openCheck(play, crew);
+  };
   const twoPlayers = createTwoPlayersPage(data, {
     change,
-    start: (modeId, crew) => playForTwo(() => actions.start(modeId, undefined, crew)),
+    start: (modeId, crew) => playForTwo(crew, () => actions.start(modeId, undefined, crew)),
     checkKeys: () => openCheck(null),
   });
   const tournament = createTournamentPage(data, {
     change,
     play(isCrew) {
       const play = (): void => actions.playTournament(isCrew);
-      if (isCrew) playForTwo(play);
+      if (isCrew) playForTwo(true, play);
       else play();
     },
     renew: actions.renewTournament.bind(actions),
@@ -172,7 +177,23 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     measure();
     tournament.open();
   };
-  const front = createFront(data, { change, start, openPath, openTwo, openTournament }, [
+  /** What stands beside the modes and has a page of its own. */
+  const pages: readonly PageEntry[] = [
+    {
+      group: 'play',
+      title: 'Tournament',
+      summary: 'Five matches, one table',
+      note: ({ day }) => dayNote(day),
+      open: openTournament,
+    },
+    {
+      group: 'think',
+      title: 'Compare robots',
+      summary: 'Points, trees and what each costs',
+      open: () => drawer.open('compare'),
+    },
+  ];
+  const front = createFront(data, { change, start, openPath, openTwo }, pages, [
     link('robot', 'Robot'),
     link('keys', 'Keys'),
     link('results', 'Results'),
@@ -223,7 +244,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     )
       front.goOn();
     const by = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-    if (by === 0 || WITHOUT_STAGE.includes(element.dataset.page!)) return;
+    if (by === 0 || event.defaultPrevented || WITHOUT_STAGE.includes(element.dataset.page!)) return;
     const { target } = event;
     // These have their own use for the arrows. Other buttons do not, whichever has the focus.
     const taken =

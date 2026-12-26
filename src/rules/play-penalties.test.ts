@@ -319,33 +319,38 @@ describe('P-FIELD', () => {
     return built;
   };
 
-  test('the fourth loose piece costs 300 after a quarter of a second', () => {
-    const events = play(referee(), [1, strewn(3)], [1, strewn(4)]);
+  test('the fourth loose piece costs 300 after a whole second', () => {
+    const events = play(referee(), [1, strewn(3)], [1.5, strewn(4)]);
     expect(events).toMatchObject([{ rule: 'P-FIELD', points: -300, pieces: [0, 1, 2, 3] }]);
-    expect(events[0]!.time).toBeCloseTo(1.25, 1);
+    expect(events[0]!.time).toBeCloseTo(2, 1);
   });
 
   test('it points at the piece that was one too many', () => {
     const three = scene().robot('blue', 70, 100, DRIVES);
     for (const id of [0, 1, 3]) three.block(id).onMat(10 + 6 * id, 50);
-    const [event] = play(referee(), [1, three], [1, strewn(4)]);
+    const [event] = play(referee(), [1, three], [1.5, strewn(4)]);
     expect(event!.at).toEqual(strewn(4).piece(2).position);
     expect(event!.pieces).toEqual([0, 1, 3, 2]);
   });
 
   test('three loose pieces, or a fourth for a moment, cost nothing', () => {
     expect(play(referee(), [3, strewn(3)])).toEqual([]);
-    expect(play(referee(), [1, strewn(3)], [0.2, strewn(4)], [1, strewn(3)])).toEqual([]);
+    expect(play(referee(), [1, strewn(3)], [0.9, strewn(4)], [1, strewn(3)])).toEqual([]);
+    // A cone at the edge of the nursery, pushed over the line and back again and again.
+    const nudge = [[0.9, strewn(4)] as const, [0.1, strewn(3)] as const];
+    expect(play(referee(), [1, strewn(3)], ...nudge, ...nudge, ...nudge)).toEqual([]);
   });
 
   test('it counts again after the number has dropped to three', () => {
-    expect(play(referee(), [1, strewn(4)], [1, strewn(6)])).toHaveLength(1);
-    expect(play(referee(), [1, strewn(4)], [0.5, strewn(3)], [1, strewn(4)])).toHaveLength(2);
+    const many = [1.5, strewn(4)] as const;
+    expect(play(referee(), many, [1.5, strewn(6)])).toHaveLength(1);
+    expect(play(referee(), many, [1.5, strewn(3)], many)).toHaveLength(2);
+    expect(play(referee(), many, [0.9, strewn(3)], many)).toHaveLength(1);
   });
 
   test('pieces in the nursery and on the other side do not count', () => {
     const elsewhere = strewn(3).block(8).onMat(60, 100).block(9).onMat(90, 50);
-    expect(play(referee(), [1, elsewhere])).toEqual([]);
+    expect(play(referee(), [1.5, elsewhere])).toEqual([]);
     expect(referee().loosePieces(elsewhere.state(), 'blue')).toEqual([0, 1, 2]);
     expect(referee().loosePieces(elsewhere.state(), 'red')).toEqual([9]);
   });
@@ -366,18 +371,18 @@ describe('P-FIELD', () => {
     };
 
     test('cost nothing while its wheels stand still, neither now nor at the end', () => {
-      const swept = [0, 2, 4, 6].map((count) => [0.5, standing(count)] as const);
+      const swept = [0, 2, 4, 6].map((count) => [1.5, standing(count)] as const);
       expect(judge(...swept)).toEqual({ events: [], end: 0 });
       // Driving off later does not make them its own.
-      expect(judge(...swept, [1, standing(6, DRIVES)])).toEqual({ events: [], end: 0 });
+      expect(judge(...swept, [1.5, standing(6, DRIVES)])).toEqual({ events: [], end: 0 });
     });
 
     test('that lie there from the start are its own', () => {
-      expect(judge([1, standing(5)])).toEqual({ events: ['P-FIELD'], end: -250 });
+      expect(judge([1.5, standing(5)])).toEqual({ events: ['P-FIELD'], end: -250 });
     });
 
     test('count like all others when it drives', () => {
-      const swept = [0, 2, 4, 6].map((count) => [0.5, standing(count, DRIVES)] as const);
+      const swept = [0, 2, 4, 6].map((count) => [1, standing(count, DRIVES)] as const);
       expect(judge(...swept)).toEqual({ events: ['P-FIELD'], end: -300 });
     });
 
@@ -395,7 +400,7 @@ describe('P-FIELD', () => {
   test('a team without a robot is not charged', () => {
     const pushed = scene().robot('blue', 60, 100);
     for (let id = 0; id < 5; id++) pushed.block(id).onMat(90 + 6 * id, 50);
-    expect(play(referee(), [1, pushed])).toEqual([]);
+    expect(play(referee(), [1.5, pushed])).toEqual([]);
   });
 });
 

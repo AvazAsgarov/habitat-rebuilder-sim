@@ -29,6 +29,23 @@ test.each(ROBOTS)('$name stands still and makes no sound', async ({ id }) => {
   hall.leave();
 });
 
+test.each(ROBOTS)(
+  'the hand of $name pushes against its rubber band, or not at all',
+  async ({ id, gripper }) => {
+    const hall = await Hall.open({ blue: FREE }, { robotId: id });
+    const hasBand = gripper.closedByBand === true;
+    hall.play(2, { pose: 'pickup-block' });
+    expect(hall.heard.at(-1)!.holds).toBe(hasBand);
+    // On its way it sings, and it does not hum.
+    hall.hush().play(0.1, { grip: true });
+    expect(hall.heard.at(-1)!.holds).toBe(false);
+    // Closed around nothing it has arrived.
+    hall.play(1, { grip: true });
+    expect(hall.heard.at(-1)!.holds).toBe(false);
+    hall.leave();
+  },
+);
+
 test.each(ROBOTS)('$name drives: its wheels turn as fast as it goes', async (robot) => {
   const hall = await Hall.open({ blue: { x: -1, z: 1, heading: 0 } }, { robotId: robot.id });
   hall.play(1.2, { forward: 1 });
@@ -115,9 +132,12 @@ test('a claw closes: around nothing it clacks once, around a block it is the foa
   );
   full.play(1.5, { pose: 'pickup-block' }).hush().play(1, { grip: true });
   expect(full.blows.map(({ name }) => name)).toEqual(['grab']);
-  // What lies in the hand is not heard by itself.
+  // What lies in the hand is not heard by itself. The servos that hold it are.
   full.hush().play(1.5, { grip: true, pose: 'carry' });
   expect(full.fromPieces).toEqual([]);
+  expect(full.heard.at(-1)!.holds).toBe(true);
+  full.play(0.6);
+  expect(full.heard.at(-1)!.holds).toBe(false);
   full.leave();
 });
 

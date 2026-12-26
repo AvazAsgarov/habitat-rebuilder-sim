@@ -103,8 +103,9 @@
 
 /* The results page */
 .team-score {
-  display: inline-block;
-  min-width: 3.4rem;
+  display: block;
+  width: 3.4rem;
+  margin-left: auto;
   padding: 0.2rem 0.5rem 0.25rem;
   background: var(--owner);
   color: var(--on-owner);

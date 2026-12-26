@@ -99,7 +99,7 @@ async function handle(message: ToWorker): Promise<void> {
     case 'pace':
       return session?.setPace(message.pace, message.team);
     case 'rescue':
-      return session?.rescue(message.team);
+      return session?.rescue();
     case 'finish':
       return session?.finish();
     case 'rewind':

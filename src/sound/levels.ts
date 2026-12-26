@@ -76,6 +76,9 @@ export const motorBrightness = (train: GearTrain, turns: number, load: number): 
   train.bright *
   (0.2 + 0.46 * clamp(Math.abs(turns) / train.full, 0, 1) + 0.34 * clamp(load, 0, 1));
 
+/** A servo that only holds. It is heard when everything else is silent, and otherwise it is not. */
+export const HUM_DB = -43;
+
 /** The wheels: on foam a soft rush, on the rubber of the bumper more of it, and louder when they slip. */
 export const FLOOR = { roll: -26, slip: -23, bumper: -25 } as const;
 const FULL_SPEED = 1.4;

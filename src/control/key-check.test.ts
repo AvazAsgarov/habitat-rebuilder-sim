@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'vitest';
-import { KEY_SETS, KeyCheck, keySet, SIDES } from './index';
+import { KEY_SETS, KeyCheck, keySet, SIDES, type KeySet, type Side } from './index';
 
 const [arrows, letters] = [keySet('arrows'), keySet('letters')];
 
@@ -120,6 +120,45 @@ test.each(SIDES)('asks a crew with the driver on the %s only for their own keys'
   expect(driver === 'left' ? right : left).toEqual(
     driver === 'left' ? ['ArrowDown', 'Enter'] : ['KeyS', 'Space'],
   );
+});
+
+test('on Hard, where no ready position works, the arm goes up by hand', () => {
+  for (const set of KEY_SETS) {
+    check = new KeyCheck(set, undefined, ['right']);
+    holdAll();
+    holdAll();
+    const { left, right } = check.state.hold;
+    expect(left.map((code) => set.keys.left[code])).toEqual(['back', 'pose:carry']);
+    expect(right.map((code) => set.keys.right[code])).toEqual(['back', 'arm-up']);
+  }
+});
+
+/** The usual keyboard on USB reports six keys at once, and Shift besides. */
+describe('on a keyboard that reports six keys at once', () => {
+  const works = (set: KeySet, crewDriver?: Side): boolean => {
+    check = new KeyCheck(set, crewDriver);
+    for (let step = 0; step < check.state.steps; step++) {
+      let reported = 0;
+      const codes = wanted();
+      const isLost = (code: string) => !code.startsWith('Shift') && ++reported > 6;
+      holdAll(isLost);
+      if (codes.length > 0 && check.state.step === step) return false;
+    }
+    return check.state.isDone;
+  };
+
+  test('two friends lose a key with both sets, and then no other set is worth a try', () => {
+    expect(works(arrows)).toBe(false);
+    expect(check.giveUp()).toBe(letters);
+    check.take(letters);
+    holdAll((code) => code === 'KeyP');
+    expect(check.giveUp()).toBeNull();
+    expect(works(letters)).toBe(false);
+  });
+
+  test.each(SIDES)('a crew with the driver on the %s loses none, as the page then says', (side) => {
+    for (const set of KEY_SETS) expect(works(set, side)).toBe(true);
+  });
 });
 
 describe('on the wiring of a real laptop', () => {

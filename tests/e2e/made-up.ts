@@ -14,6 +14,7 @@ export interface MadeUp {
   /** These come once. */
   events?: readonly RuleEvent[];
   moments?: readonly Moment[];
+  /** Reaches the page at once, without a new picture. */
   result?: MatchResult;
 }
 
@@ -22,12 +23,14 @@ const REFEREE = '/made-up-referee.js';
 
 /** Runs in the worker before the real code and changes what that code sends to the page. */
 const referee = `
-  let status = {}, isSlow = false, once = {};
+  let status = {}, isSlow = false, once = {}, last = null;
   new BroadcastChannel('${CHANNEL}').onmessage = ({ data }) => {
     const { status: nextStatus, isSlow: nextSlow, ...others } = data;
     status = { ...status, ...nextStatus };
     isSlow = nextSlow ?? isSlow;
     Object.assign(once, others);
+    // Not with the answer to the next picture: a test with a still clock says when that is drawn.
+    if (others.result && last) self.postMessage(last);
   };
   const send = self.postMessage.bind(self);
   self.postMessage = (message) => {
@@ -37,13 +40,20 @@ const referee = `
       Object.assign(update.status, status);
       message.isSlow = isSlow;
       once = {};
+      last = message;
     }
     send(message);
   };
 `;
 
+/**
+ * With `when` the page waits by itself until this is there. On a slow machine a test sees something
+ * only seconds later, and then it may have gone again.
+ */
+export type Say = (next: MadeUp, when?: string) => Promise<void>;
+
 /** Call it before the page opens. */
-export async function makeUp(page: Page): Promise<(next: MadeUp) => Promise<void>> {
+export async function makeUp(page: Page): Promise<Say> {
   const contentType = 'text/javascript';
   await page.route(`**${REFEREE}`, (route) => route.fulfill({ contentType, body: referee }));
   // The browser loads the real worker itself: it is too big to pass through the test every time.
@@ -51,13 +61,19 @@ export async function makeUp(page: Page): Promise<(next: MadeUp) => Promise<void
     const real = `${new URL(route.request().url()).pathname}?real`;
     return route.fulfill({ contentType, body: `import '${REFEREE}'; import '${real}';` });
   });
-  return (next) =>
+  return (next, when = 'body') =>
     page.evaluate(
-      ([channel, data]) => {
-        const sender = new BroadcastChannel(channel);
-        sender.postMessage(data);
-        sender.close();
-      },
-      [CHANNEL, next] as const,
+      ([channel, data, wanted]) =>
+        new Promise<void>((resolve) => {
+          const look = (): void => {
+            if (!document.querySelector(wanted)) return void requestAnimationFrame(look);
+            const sender = new BroadcastChannel(channel);
+            sender.postMessage(data);
+            sender.close();
+            resolve();
+          };
+          look();
+        }),
+      [CHANNEL, next, when] as const,
     );
 }

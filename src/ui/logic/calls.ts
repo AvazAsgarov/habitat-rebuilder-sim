@@ -37,13 +37,17 @@ const AT_CONTAINER = 0.45;
 
 /** Tells which call comes next, from where the hand is and what is in it. One for each match. */
 export class CallWatch {
-  private carrying = 0;
+  /** What was in the hand when it was asked last. Null at the first time: nobody saw it come. */
+  private carrying: number | null = null;
+  private asked = 0;
   private since = -Infinity;
 
   now({ phase, robot, elapsed }: Pick<SessionStatus, 'phase' | 'robot' | 'elapsed'>): Call | null {
     const { carrying, toolPoint, rescueIn, team } = robot;
-    if (carrying > this.carrying) this.since = elapsed;
+    if (elapsed < this.asked) this.forget();
+    if (this.carrying !== null && carrying > this.carrying) this.since = elapsed;
     this.carrying = carrying;
+    this.asked = elapsed;
     if (phase !== 'running' || rescueIn !== null) return null;
     const [x, , z] = toolPoint;
     const isAtContainer = CONTAINER_SPOTS.some(
@@ -60,5 +64,11 @@ export class CallWatch {
     if (elapsed - this.since < NEWS_SECONDS) return CALLS['got-it'];
     if (toBumper < BEFORE_BUMPER) return CALLS.bumper;
     return carrying < MAX_CARRIED ? CALLS.stop : null;
+  }
+
+  /** The two went back in time. What came into the hand since then never did. */
+  private forget(): void {
+    this.carrying = null;
+    this.since = -Infinity;
   }
 }

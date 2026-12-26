@@ -6,7 +6,7 @@
 import { crewKeys, KEY_SETS, SIDES, type KeySet, type KeySetId, type Side } from './key-sets';
 import type { Action } from './types';
 
-/** What everybody holds in one step. */
+/** What everybody holds in one step. `pose:carry` is a key only for those who have such keys. */
 interface Task {
   readonly wheels: readonly Action[];
   readonly hand: readonly Action[];
@@ -60,10 +60,14 @@ export class KeyCheck {
   /** Every step worked with these. */
   private readonly passed = new Set<KeySetId>();
 
-  /** `crewDriver`: the two share a robot, and this one has the wheels. */
+  /**
+   * `crewDriver`: the two share a robot, and this one has the wheels. `byHand`: those who play on
+   * Hard, where no key for a ready position works.
+   */
   constructor(
     private set: KeySet,
     private readonly crewDriver?: Side,
+    private readonly byHand: readonly Side[] = [],
   ) {}
 
   /** Tries another set, or the same one again. What the others lost is not forgotten. */
@@ -121,7 +125,7 @@ export class KeyCheck {
   }
 
   private get tasks(): readonly Hold[] {
-    return tasksOf(this.set, this.crewDriver);
+    return this.tasksOf(this.set);
   }
 
   private look(): void {
@@ -141,25 +145,27 @@ export class KeyCheck {
   /** Not tried yet, and it asks nowhere for keys that did not arrive together. */
   private isWorthATry(set: KeySet): boolean {
     if (set === this.set || this.losses.has(set.id)) return false;
-    const wanted = tasksOf(set, this.crewDriver).map(({ left, right }) => [...left, ...right]);
+    const wanted = this.tasksOf(set).map(({ left, right }) => [...left, ...right]);
     return [...this.losses.values()].every(
       ({ together }) => !wanted.some((codes) => together.every((code) => codes.includes(code))),
     );
   }
-}
 
-function tasksOf(set: KeySet, crewDriver?: Side): Hold[] {
-  if (!crewDriver) {
-    return FRIENDS.map(({ wheels, hand }) => {
-      const codes = (side: Side) => codesFor(set.keys[side], [...wheels, ...hand]);
-      return { left: codes('left'), right: codes('right') };
-    });
+  private tasksOf(set: KeySet): Hold[] {
+    const { crewDriver, byHand } = this;
+    const keys = crewDriver ? crewKeys(set, crewDriver) : set.keys;
+    const codes = (side: Side, { wheels, hand }: Task): string[] => {
+      const drives = !crewDriver || side === crewDriver ? wheels : [];
+      const grips = !crewDriver || side !== crewDriver ? hand : [];
+      const onLevel = (action: Action): Action =>
+        action === 'pose:carry' && byHand.includes(side) ? 'arm-up' : action;
+      return codesFor(keys[side], [...drives, ...grips].map(onLevel));
+    };
+    return (crewDriver ? CREW : FRIENDS).map((task) => ({
+      left: codes('left', task),
+      right: codes('right', task),
+    }));
   }
-  const keys = crewKeys(set, crewDriver);
-  return CREW.map(({ wheels, hand }) => {
-    const codes = (side: Side) => codesFor(keys[side], side === crewDriver ? wheels : hand);
-    return { left: codes('left'), right: codes('right') };
-  });
 }
 
 /** The first key for each of these actions: that is the usual one. */
