@@ -14,7 +14,6 @@ import {
   CAMERAS,
   SKILLS,
   isForTwo,
-  isReached,
   loadSettings,
   paceOf,
   pathOf,
@@ -35,6 +34,7 @@ import type { GameUi, SpeedHelp, UiActions } from '../ui/types';
 import { drawsWithoutCard } from './graphics-card';
 import { LastTree } from './last-tree';
 import { Logbook } from './logbook';
+import { PathWatch } from './path-watch';
 import { People, TEAM_AT } from './people';
 import { followPointer } from './pointer';
 import type { FromWorker, ToWorker } from './protocol';
@@ -80,6 +80,7 @@ export class Game implements UiActions {
   private isCrew = false;
   /** The step of the path that the match is played for, until it is done. */
   private step: Skill | null = null;
+  private readonly pathWatch = new PathWatch();
   /** The steps that were done before this match. */
   private stepsBefore: readonly string[] = [];
   /** The match as it stands. A replay shows its past, and then it has to come back. */
@@ -155,6 +156,7 @@ export class Game implements UiActions {
     // The path is about one person.
     this.isCrew = crew && !this.step && allowsCrew(this.mode);
     this.people = this.peopleHere();
+    this.pathWatch.start(this.mode, this.logbook.known, this.step);
     this.ui.showLoading();
     const options: SessionOptions = {
       modeId,
@@ -505,7 +507,7 @@ export class Game implements UiActions {
     this.lastTree.watch(moments);
     const isFriendFree = this.isAgainstFriend && this.view.isFree(TEAM_AT.right);
     this.ui.updateMatch(status, this.view.isFree(), isFriendFree);
-    this.checkStep(status);
+    this.checkPath(status);
     this.runToBeat.watch(status, scene);
     this.ui.showSpeedHelp(this.speedHelp(status, message.isSlow));
     if (events.length > 0) this.ui.addEvents(events);
@@ -542,12 +544,14 @@ export class Game implements UiActions {
   }
 
   /** Kept at this moment: a step that is done stays done, whatever happens in the rest of the match. */
-  private checkStep({ scores, robot, rewinds }: SessionStatus): void {
-    const score = this.step && scores[robot.team];
-    if (!score || !isReached(this.step!, score, rewinds)) return;
-    this.logbook.reach(this.step!.id);
-    this.step = null;
-    this.ui.showStepReached();
+  private checkPath(status: SessionStatus): void {
+    if (this.people.areTwo) return;
+    const reached = this.pathWatch.see(status);
+    for (const { id } of reached) this.logbook.reach(id);
+    if (!this.step || !reached.includes(this.step)) return;
+    // The match goes on, and so does the path, as far as this match can take it.
+    this.step = this.pathWatch.next(this.logbook.known);
+    this.ui.showStepReached(this.step);
   }
 
   /** The engine's own words help a developer, not a student. */

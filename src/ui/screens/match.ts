@@ -49,7 +49,8 @@ export interface StartedMatch {
 export interface MatchScreen {
   readonly element: HTMLElement;
   start(match: StartedMatch): void;
-  reachStep(): void;
+  /** `next`: the display goes on with this step. */
+  reachStep(next: Skill | null): void;
   /** `isFree`: the player holds the camera instead of using the chosen one, or the friend does. */
   update(status: SessionStatus, isFree: boolean, isFriendFree: boolean): void;
   /** The best run of a drill so far. */
@@ -70,7 +71,7 @@ export interface MatchScreen {
   toggleLog(): void;
 }
 
-/** After a step is done, for this many seconds of play: what now? */
+/** After a step with none to follow it in this match, for this many seconds of play: what now? */
 const WHAT_NOW_SECONDS = 12;
 const WHAT_NOW: Hint = { text: 'Play on, or end the match:', keys: [pageKey('pause')] };
 /** What going back costs, on the plate that counts it. */
@@ -280,12 +281,14 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       else hint.set({ ...NO_HINT, text: pull });
       if (!warning.text && !drill && reachedAt === null) say(spokenHint(move));
     },
-    reachStep() {
+    reachStep(next) {
       if (!step || !last) return;
-      reachedAt = last.elapsed;
       const text = `Step ${SKILLS.indexOf(step) + 1} done`;
       news.addStep(text);
-      say(`${text}. ${spokenHint(WHAT_NOW)}`);
+      steady = createSteadyLine();
+      if (next) step = next;
+      else reachedAt = last.elapsed;
+      say(`${text}. ${spokenHint(moveOf(last))}`);
     },
     setBest: drillBoard.setBest,
     setGap: drillBoard.setGap,
