@@ -67,7 +67,7 @@ export class Lit {
   }
 }
 
-/** The camera looks past everything that is nearer than the field and within this way of its view. */
+/** What stands between the camera and the field goes away softly while the camera comes near. */
 export const YIELD = /* glsl */ `
   /** 1 where something may stand, 0 where it would be in the way of this camera. */
   float freeAt( vec2 place ) {
@@ -77,13 +77,17 @@ export const YIELD = /* glsl */ `
     float along = dot( seen, back );
     float aside = abs( seen.x * back.y - seen.y * back.x );
     float wide = 0.55 + ${(FIELD_SIZE * 0.62).toFixed(3)} * clamp( along / far, 0.0, 1.0 );
-    float before = smoothstep( -0.75, -0.45, along ) * step( along, far - 1.0 );
-    return 1.0 - before * ( 1.0 - smoothstep( wide - 0.15, wide + 0.15, aside ) );
+    float before = smoothstep( -0.8, -0.4, along ) * ( 1.0 - smoothstep( far - 1.4, far - 1.0, along ) );
+    return 1.0 - before * ( 1.0 - smoothstep( wide - 0.2, wide + 0.3, aside ) );
   }`;
 
+/** Something that goes away loses one fine grain after the other, so nothing has to be sorted. */
 const FRAGMENT = /* glsl */ `
   varying vec3 vShade;
+  varying float vFree;
   void main() {
+    float grain = fract( 52.98 * fract( dot( gl_FragCoord.xy, vec2( 0.0671, 0.00584 ) ) ) );
+    if ( grain > vFree ) discard;
     gl_FragColor = vec4( vShade, 1.0 );
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -96,12 +100,13 @@ export const furnitureMaterial = (): ShaderMaterial =>
       attribute vec3 shade;
       attribute vec2 place;
       varying vec3 vShade;
+      varying float vFree;
       ${YIELD}
       void main() {
         vShade = shade * ${BRIGHTEST.toFixed(1)};
-        float free = freeAt( place );
-        gl_Position = projectionMatrix * viewMatrix * vec4( position.x, position.y, position.z, 1.0 );
-        if ( free < 0.5 ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );
+        vFree = freeAt( place );
+        gl_Position = projectionMatrix * viewMatrix * vec4( position, 1.0 );
+        if ( vFree <= 0.0 ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );
       }`,
     fragmentShader: FRAGMENT,
   });
@@ -128,6 +133,7 @@ export const crowdMaterial = (people: number, uniforms: CrowdUniforms): ShaderMa
       uniform vec4 frames[ PEOPLE ];
       uniform vec4 moves[ PEOPLE ];
       varying vec3 vShade;
+      varying float vFree;
       ${YIELD}
       vec2 turned( vec2 p, float angle ) {
         float s = sin( angle );
@@ -147,7 +153,8 @@ export const crowdMaterial = (people: number, uniforms: CrowdUniforms): ShaderMa
         p.y += move.w;
         p.xz = turned( p.xz, stand.w );
         gl_Position = projectionMatrix * viewMatrix * vec4( p + stand.xyz, 1.0 );
-        if ( freeAt( stand.xz ) < 0.5 ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );
+        vFree = freeAt( stand.xz );
+        if ( vFree <= 0.0 ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );
       }`,
     fragmentShader: FRAGMENT,
   });

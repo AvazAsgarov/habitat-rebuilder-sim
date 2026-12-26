@@ -280,7 +280,7 @@ A match should feel like the day of the match. So the hall is full: barriers, a 
 
 **The pieces come first.** The field has the strongest colours in every picture. Clothes, banners and tables have calm colours, and a little air lies over them, as over everything that is far away. Behind the containers the floor stays free. From the places of the drivers you see legs and barriers there, never a face or a banner.
 
-**Nobody is in the way.** Whoever stands between your camera and the field is not drawn. So the free camera can go round the field, and your own driver never blocks your view.
+**Nobody is in the way.** Whoever comes between your camera and the field fades away. So the free camera can go round the field, and your own driver never blocks your view.
 
 **People are models.** They look like the small figures in a model of a house: true sizes, simple shapes, no faces. They stand, look round every few seconds and shift their weight. For a finished tree some of them lift their arms, at the end of a match most of them do. In a pause and in a replay that stands still they stand still, too. They never move when the computer is set to less motion.
 

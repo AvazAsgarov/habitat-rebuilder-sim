@@ -79,7 +79,7 @@ Updated: 2026-12-25. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - In the "behind" camera the arm hides part of a container when the robot stands close to it.
 - In the view from above, in a window that is higher than wide, a penalty card lies over one or two containers of the opponent while it shows.
 - The small orange gears of the servos stand still while the racks move, on all three robots. The gears of the arm and the lift turn ([#26](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/26)).
-- The people in the hall have no faces, and they do not walk. In the free camera somebody can disappear from one picture to the next, because nobody may stand between the camera and the field.
+- The people in the hall have no faces, and they do not walk.
 - Holding the right Shift key for 8 seconds can open a Windows question about Filter Keys. The left one does not.
 
 **In the sound**
