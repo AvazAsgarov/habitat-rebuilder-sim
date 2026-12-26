@@ -225,7 +225,7 @@ export const treeLifter: RobotDefinition = {
     {
       over: 'container',
       press: ['place-1', 'grip', 'carry'],
-      text: 'Set the tree into a container',
+      text: 'Set the tree in a container',
       slowOverBumper: true,
     },
   ],

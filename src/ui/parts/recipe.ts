@@ -3,6 +3,7 @@ import type { AssistLevel } from '../../control/types';
 import type { RobotDefinition } from '../../robots/types';
 import { aiming } from '../logic/aiming';
 import { ALONE, inWords, type KeySigns } from '../logic/key-names';
+import { PACE_NAMES } from '../logic/names';
 import { recipeKeys } from '../logic/recipe-keys';
 import { el } from './dom';
 import { icon } from './icons';
@@ -15,7 +16,7 @@ export function treeRecipe(
 ): HTMLElement {
   const keys = recipeKeys(robot, level, signs);
   const { intro, steps } = aiming(robot, level, signs);
-  const slowly = `On the way hold ${inWords(signs.of('slow'))} over the bumper, or the tree falls out. At robot speed Calm you do not need it.`;
+  const slowly = `On the way hold ${inWords(signs.of('slow'))} over the bumper, or the tree falls out. At ${PACE_NAMES.calm} speed you do not need it.`;
   return el(
     'div',
     { class: 'recipe' },
@@ -32,8 +33,8 @@ export function treeRecipe(
             'div',
             {},
             el('strong', {}, icon(over), text),
-            slowOverBumper ? el('span', { class: 'recipe-aim' }, slowly) : null,
             keysInOrder(keys[index]!),
+            slowOverBumper ? el('span', { class: 'recipe-aim' }, slowly) : null,
             aim ? el('span', { class: 'recipe-aim' }, `${aim.place}. ${aim.height}.`) : null,
           ),
         );

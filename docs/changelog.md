@@ -19,7 +19,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 
 **Better**
 
-- The page of each robot says at the top that a real robot is a little slower and that much of it is program. One click shows what your team has to write, and how to drive without that help.
+- The page of each robot says in one line that a real robot is slower and that much of it is program. One click shows what your team has to write, and how to drive without that help.
 - The home screen has three parts: Play, Train and Think. Each remembers what you chose there last. The comparison of the robots has its place under Think.
 - The menu is there much sooner, and you can use it while the field is still being built behind it. If you press Start before that, the match begins as soon as the field is ready.
 - On a slow computer the clock and the keys now wait for the first picture of a match. Before, the display was there while the keys did nothing yet.
