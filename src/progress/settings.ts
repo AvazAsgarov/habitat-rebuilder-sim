@@ -1,7 +1,7 @@
 import { KEY_SETS, SIDES } from '../control';
 import { BOT_SKILLS } from '../control/bot';
 import { ROBOTS } from '../robots';
-import { TEAMS } from '../spec/field';
+import { FACINGS, TEAMS } from '../spec/field';
 import {
   CAMERAS,
   KEY_BARS,
@@ -29,12 +29,19 @@ export const DEFAULT_SETTINGS: Settings = {
   keyBar: 'auto',
   robotId: ROBOTS[0]!.id,
   side: 'blue',
+  facing: 'containers',
   botSkill: 'rookie',
   botRobot: 'same',
   crew: false,
   driver: 'left',
   first: null,
-  friend: { robotId: ROBOTS[0]!.id, level: 'easy', pace: null, camera: 'driver' },
+  friend: {
+    robotId: ROBOTS[0]!.id,
+    level: 'easy',
+    pace: null,
+    camera: 'driver',
+    facing: 'containers',
+  },
   keySet: KEY_SETS[0].id,
   keysChecked: [],
   modeId: 'free-practice',
@@ -59,6 +66,7 @@ export function loadSettings(): Settings {
     keyBar: pick('keyBar', KEY_BARS),
     robotId: pick('robotId', ids),
     side: pick('side', TEAMS),
+    facing: pick('facing', FACINGS),
     botSkill: pick('botSkill', BOT_SKILLS),
     botRobot: pick('botRobot', ['same', ...ids]),
     crew: pick('crew', [true, false]),
@@ -84,12 +92,13 @@ function checkedOf(stored: unknown): readonly KeysChecked[] {
 function friendOf(stored: unknown, ids: readonly string[]): FriendSettings {
   const usual = DEFAULT_SETTINGS.friend;
   if (!isRecord(stored)) return usual;
-  const { robotId, level, pace, camera } = stored;
+  const { robotId, level, pace, camera, facing } = stored;
   return {
     robotId: isOneOf(ids, robotId) ? robotId : usual.robotId,
     level: isOneOf(LEVELS, level) ? level : usual.level,
     pace: isOneOf(PACES, pace) ? pace : usual.pace,
     camera: isOneOf(CAMERAS, camera) ? camera : usual.camera,
+    facing: isOneOf(FACINGS, facing) ? facing : usual.facing,
   };
 }
 

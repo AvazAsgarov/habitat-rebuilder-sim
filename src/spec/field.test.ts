@@ -2,9 +2,11 @@ import { expect, test } from 'vitest';
 import {
   CONTAINER,
   CONTAINER_SPOTS,
+  FACINGS,
   FIELD_SIZE,
   PLAN,
   START_POSES,
+  startPose,
   ownerOf,
   toWorld,
 } from './field';
@@ -35,6 +37,11 @@ test('the two halves mirror each other', () => {
   const x = CONTAINER_SPOTS.map((spot) => spot.position[0]);
   for (let i = 0; i < 4; i++) expect(x[i]!).toBeCloseTo(-x[7 - i]!, 6);
   expect(START_POSES.blue.x).toBeCloseTo(-START_POSES.red.x, 6);
+  for (const facing of FACINGS) {
+    const [blue, red] = [startPose('blue', facing).heading, startPose('red', facing).heading];
+    expect(Math.cos(blue)).toBeCloseTo(-Math.cos(red), 6);
+    expect(Math.sin(blue)).toBeCloseTo(Math.sin(red), 6);
+  }
 });
 
 test('the nursery belongs to nobody, everything else to the nearer team', () => {
