@@ -22,7 +22,7 @@ import { TEAM_COLOR } from '../shade/palette';
 import { PLATE as COUNT } from './counting';
 import { CELL, Glyphs, TICK, type Alphabet } from './glyphs';
 import type { Size } from './layout';
-import type { EffectKind } from './plan';
+import { signed, type EffectKind } from './plan';
 
 export interface Sign {
   readonly kind: EffectKind;
@@ -59,6 +59,9 @@ export interface SignPainter {
   /** The number of a rule: white on red with too little room, and green on white with enough. */
   number(mm: string, stand: Stand, isTight: boolean, target?: Target): void;
   numberExtent(mm: string, height: number): Size;
+  /** What a place costs now, or what one more piece would earn there. */
+  stake(points: number, stand: Stand): void;
+  stakeExtent(points: number, height: number): Size;
   /** One of several things that are counted. The last one is what is too much. */
   count(text: string, stand: Stand, isLast: boolean, target?: Target): void;
   end(): void;
@@ -87,6 +90,8 @@ const MARK = 3;
 const SQUARES = 11;
 /** Six rules with a line, a plate, three digits and the unit. */
 const NUMBERS = 6 * 7;
+/** Ten places with a plate and up to four signs each. */
+const STAKES = 10 * 5;
 const LETTER_SPACING = 0.03;
 /** A tilted card looks as if somebody held it up. */
 const CARD_TURN = 0.09;
@@ -115,12 +120,12 @@ export class Labels implements SignPainter {
   private readonly capacity: number;
   private used = 0;
 
-  /** Room for this many signs, one mark, and the numbers of the rules of a drill. */
+  /** Room for this many signs, one mark, the numbers of the rules of a drill, and what is at stake. */
   constructor(
     signs: number,
     private readonly glyphs: Alphabet = new Glyphs(),
   ) {
-    this.capacity = signs * SQUARES + 1 + NUMBERS;
+    this.capacity = signs * SQUARES + 1 + NUMBERS + STAKES;
     const { capacity } = this;
     const square = new PlaneGeometry(2, 2);
     this.geometry.index = square.index;
@@ -282,6 +287,20 @@ export class Labels implements SignPainter {
     const small = { ...stand, y: y + UNIT.down * height, height: UNIT.size * height };
     const along = (this.width(mm, height) + UNIT.gap * height) / 2;
     this.letters('mm', small, ink, { along });
+  }
+
+  stakeExtent(points: number, height: number): Size {
+    return {
+      halfWidth: this.width(signed(points), height) / 2 + AIR * height,
+      halfHeight: PLATE_HALF * height,
+    };
+  }
+
+  /** A loss looks as when it happens. A gain is not won yet, so it stands on paper. */
+  stake(points: number, stand: Stand): void {
+    const [paper, ink] = points < 0 ? [RED, WHITE] : [PAPER, GREEN];
+    this.plate(this.stakeExtent(points, stand.height), stand, paper, ink);
+    this.letters(signed(points), stand, ink);
   }
 
   count(text: string, stand: Stand, isLast: boolean, target?: Target): void {

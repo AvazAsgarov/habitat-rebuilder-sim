@@ -627,17 +627,17 @@ export class View implements GameView {
   /** The rules on the field, and what their numbers must not cover: pieces close by and the hand. */
   private measured(): Measured {
     const { match, blender } = this;
-    const { rooms } = this.marks;
+    const { rooms, stakes } = this.marks;
     const own = match?.robots[match.player];
     const place = rooms[0]?.to;
-    if (!match || !own || !place) return { rooms: [], keepClear: [] };
+    if (!match || !own || !place) return { rooms: [], stakes, keepClear: [] };
     const { pieces: poses } = blender;
     const near = match.pieces.kinds.flatMap((kind, i) => {
       const at: Vec3 = [poses[i * 7]!, poses[i * 7 + 1]!, poses[i * 7 + 2]!];
       if (Math.hypot(at[0] - place[0], at[2] - place[2]) > NEAR) return [];
       return [cornersAround(at, pieceRadius(kind), pieceHeight(kind) / 2)];
     });
-    return { rooms, keepClear: [...near, cornersAround(this.toolPoint(own), HAND, HAND)] };
+    return { rooms, stakes, keepClear: [...near, cornersAround(this.toolPoint(own), HAND, HAND)] };
   }
 
   private toolPoint({ robot }: RobotModel): Vec3 {

@@ -40,7 +40,9 @@ export function effectOf({ kind, team, points, rule, at }: Moment, player: Team)
 
 /** An undone loss shows the points of the loss, struck through. Never a plus: nothing was earned. */
 export const textOf = ({ kind, points }: Pick<Effect, 'kind' | 'points'>): string =>
-  (points > 0 && kind !== 'undone' ? '+' : '\u2212') + Math.abs(points);
+  signed(kind === 'undone' ? -Math.abs(points) : points);
+
+export const signed = (points: number): string => (points > 0 ? '+' : '\u2212') + Math.abs(points);
 
 /** What comes first when there is no room for all. */
 export function weightOf({ kind, own, points }: Effect): number {

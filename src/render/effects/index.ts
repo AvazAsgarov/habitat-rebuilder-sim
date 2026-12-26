@@ -9,6 +9,7 @@ import { Labels, type Sign, type SignPainter } from './labels';
 import { chooseSide, inside, placeSign, type Box, type Side, type Size, type Wish } from './layout';
 import { boxAround, placeNumbers, type NumberPlate } from '../marks/numbers';
 import type { RoomMark } from '../marks/rulers';
+import type { StakeMark } from '../marks';
 import { Leaves } from './leaves';
 import { stanceAt } from './motion';
 import { effectOf, sizeOf, textOf } from './plan';
@@ -19,6 +20,8 @@ import { MOST_SHOWN, Stories, type Story } from './stories';
 const TEXT = { share: 0.044, least: 19, most: 46 } as const;
 /** Height of the number of a rule, in the same way. */
 const NUMBER = { share: 0.032, least: 14, most: 32 } as const;
+/** What is at stake at a place, and the metres that it stands over it. */
+const STAKE = { share: 0.034, least: 14, most: 34, over: 0.03 } as const;
 /** Height of the numbers that count pieces in a replay. */
 const COUNT = { share: 0.036, least: 15, most: 36 } as const;
 /** The opponent's effects are smaller and paler. */
@@ -50,11 +53,12 @@ export interface Standing {
 /** The rules of a drill, and what their numbers must not cover. */
 export interface Measured {
   readonly rooms: readonly RoomMark[];
+  readonly stakes: readonly StakeMark[];
   /** The corners of each such thing. */
   readonly keepClear: readonly (readonly Vec3[])[];
 }
 
-const NOTHING: Measured = { rooms: [], keepClear: [] };
+const NOTHING: Measured = { rooms: [], stakes: [], keepClear: [] };
 
 /** A piece that gets a number. */
 export interface Counted {
@@ -143,6 +147,7 @@ export class Effects {
     for (const story of this.stories.running) {
       taken.push(...this.draw(story, screen, robots, taken, calm));
     }
+    this.drawStakes(measured.stakes, screen, taken);
     this.drawNumbers(measured, screen, taken);
     painter.end();
   }
@@ -227,6 +232,22 @@ export class Effects {
     const stand = { x: box.x, y: box.y, height: full * scale };
     this.painter.sign(sign, { ...stand, strength: strength * (own ? 1 : OTHER.strength) }, place);
     return [box];
+  }
+
+  /** Each stands over its place, and higher when another one is there. */
+  private drawStakes(stakes: readonly StakeMark[], screen: Screen, taken: Box[]): void {
+    const height = clamp(screen.height * STAKE.share, STAKE.least, STAKE.most);
+    const near = [...stakes].sort((a, b) => screen.distanceTo(a.at) - screen.distanceTo(b.at));
+    for (const { at, points } of near) {
+      const place = screen.find(at);
+      if (!place.isSeen) continue;
+      const size = this.painter.stakeExtent(points, height);
+      const y = place.y - size.halfHeight - screen.pixels(STAKE.over, at);
+      const wish = { ...size, x: place.x, y, gap: -size.halfWidth };
+      const box = placeSign(wish, 1, taken, screen.room);
+      this.painter.stake(points, { x: box.x, y: box.y, height, strength: 1 });
+      taken.push(box);
+    }
   }
 
   private drawNumbers({ rooms, keepClear }: Measured, screen: Screen, taken: Box[]): void {
