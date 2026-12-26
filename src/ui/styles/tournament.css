@@ -541,7 +541,7 @@
     grid-column: 1 / -1;
   }
 
-  .day[data-state='over'] .day-plate .main-button {
+  .day[data-state='over'] .day-plate .lid {
     font-size: 1.25rem;
   }
 
