@@ -74,7 +74,8 @@ export class Glyphs implements Alphabet {
       context.fillText(character, (i + 0.5) * CELL_WIDTH, (CELL_HEIGHT + ascent) / 2);
     });
     const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
-    const cover = Float64Array.from({ length: data.length / 4 }, (_, i) => data[i * 4 + 3]! / 255);
+    const cover = new Float64Array(data.length / 4);
+    for (let i = 0; i < cover.length; i++) cover[i] = data[i * 4 + 3]! / 255;
     const outside = distances(cover, canvas.width);
     const inside = distances(
       cover.map((value) => 1 - value),
@@ -107,20 +108,34 @@ function distances(cover: Float64Array, width: number): Float64Array {
   const height = cover.length / width;
   // A half covered texel on the edge lies half a texel closer.
   const grid = cover.map((value) => (value <= 0 ? FAR : Math.max(0, 0.5 - value) ** 2));
-  for (let x = 0; x < width; x++) sweep(grid, x, width, height);
-  for (let y = 0; y < height; y++) sweep(grid, y * width, 1, width);
+  const desk = new Desk(Math.max(width, height));
+  for (let x = 0; x < width; x++) sweep(grid, x, width, height, desk);
+  for (let y = 0; y < height; y++) sweep(grid, y * width, 1, width, desk);
   return grid;
 }
 
 const FAR = 1e9;
 
-function sweep(grid: Float64Array, start: number, step: number, count: number): void {
-  const line = Float64Array.from({ length: count }, (_, i) => grid[start + i * step]!);
-  const lowest = new Int32Array(count);
-  const border = new Float64Array(count + 1);
+/** What one sweep writes down. All of them share it: new memory for each takes most of the time. */
+class Desk {
+  readonly line: Float64Array;
+  readonly lowest: Int32Array;
+  readonly border: Float64Array;
+
+  constructor(longest: number) {
+    this.line = new Float64Array(longest);
+    this.lowest = new Int32Array(longest);
+    this.border = new Float64Array(longest + 1);
+  }
+}
+
+function sweep(grid: Float64Array, start: number, step: number, count: number, desk: Desk): void {
+  const { line, lowest, border } = desk;
+  for (let i = 0; i < count; i++) line[i] = grid[start + i * step]!;
   const meet = (a: number, b: number): number =>
     (line[b]! + b * b - line[a]! - a * a) / (2 * (b - a));
   let last = 0;
+  lowest[0] = 0;
   border[0] = -Infinity;
   border[1] = Infinity;
   for (let i = 1; i < count; i++) {
