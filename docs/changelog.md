@@ -2,6 +2,21 @@
 
 All notable changes, newest first. Versions follow [the phases](design/simulator-design.md#phases).
 
+## 0.6.0 Two players, not released yet
+
+Two people, one keyboard: against each other, or one robot with a driver and an operator.
+
+**New**
+
+- Each of two players has a half of the picture with a camera of their own. The mouse turns the camera of the half in which it is. After the match the half of the winner grows over the whole window.
+- In the camera "Driver" a small picture opens when your hand comes to your container. It shows from the side what the robot hides, so you see where the piece goes.
+- Foam that was pressed shows its dent, in a match and in a replay.
+
+**Better**
+
+- "Behind" goes to the side at a container, so the arm no longer lies over it. "Behind" and "Claw" keep the robot clear of the score and the keys, also in a small window.
+- The small orange gears of the servos turn with the racks that they push.
+
 ## 0.5.0 VAR, 2026-12-25
 
 See what went wrong, go back and do it better.
