@@ -1,6 +1,7 @@
 import { KEY_SETS, SIDES } from '../control';
 import { BOT_SKILLS } from '../control/bot';
 import { ROBOTS } from '../robots';
+import { TEAMS } from '../spec/field';
 import {
   CAMERAS,
   KEY_BARS,
@@ -26,6 +27,7 @@ export const DEFAULT_SETTINGS: Settings = {
   camera: 'driver',
   keyBar: 'auto',
   robotId: ROBOTS[0]!.id,
+  side: 'blue',
   botSkill: 'rookie',
   botRobot: 'same',
   crew: false,
@@ -54,6 +56,7 @@ export function loadSettings(): Settings {
     camera: pick('camera', CAMERAS),
     keyBar: pick('keyBar', KEY_BARS),
     robotId: pick('robotId', ids),
+    side: pick('side', TEAMS),
     botSkill: pick('botSkill', BOT_SKILLS),
     botRobot: pick('botRobot', ['same', ...ids]),
     crew: pick('crew', [true, false]),

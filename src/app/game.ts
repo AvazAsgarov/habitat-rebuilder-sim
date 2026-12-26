@@ -63,7 +63,9 @@ function sideToShow(result: MatchResult): Pick<MatchResult, 'team' | 'score'> {
 
 export class Game implements UiActions {
   readonly replay: ReplayRoom;
-  private people = People.alone();
+  /** The first player's. */
+  private team: Team = 'blue';
+  private people = People.alone(this.team);
   private readonly worker: Worker;
   private readonly view: GameView;
   private readonly ui: GameUi;
@@ -84,7 +86,7 @@ export class Game implements UiActions {
   private live: Pick<SessionUpdate, 'scene' | 'status'> | null = null;
   private replayFrom: 'paused' | 'result' = 'paused';
   /** Whose mistake the replay begins with. */
-  private mistakeOf: Team | null = TEAM_AT.left;
+  private mistakeOf: Team | null = null;
   /** The worker still works on the last input. */
   private waiting = false;
   private robotTimer = 0;
@@ -140,8 +142,9 @@ export class Game implements UiActions {
   }
 
   start(modeId: string, stepId?: string, crew = false): void {
-    const { robotId, level, treeValue, breakdowns, botSkill } = this.settings;
+    const { robotId, level, treeValue, breakdowns, botSkill, side } = this.settings;
     this.mode = getMode(modeId);
+    this.team = this.isAgainstFriend ? TEAM_AT.left : side;
     this.ownCamera = this.mode.camera;
     this.screen = 'loading';
     this.view.setOptions(this.viewOptions());
@@ -160,7 +163,7 @@ export class Game implements UiActions {
       pace: paceOf(this.settings),
       treeValue,
       breakdowns,
-      team: TEAM_AT.left,
+      team: this.team,
       seed: crypto.getRandomValues(new Uint32Array(1))[0]!,
       opponent: this.opponent(),
       crew: this.isCrew,
@@ -181,13 +184,15 @@ export class Game implements UiActions {
 
   /** Of the people in this match. */
   private get teams(): readonly Team[] {
-    return this.isAgainstFriend ? [TEAM_AT.left, TEAM_AT.right] : [TEAM_AT.left];
+    return this.isAgainstFriend ? [TEAM_AT.left, TEAM_AT.right] : [this.team];
   }
 
   private peopleHere(): People {
     const set = keySet(this.settings.keySet);
     if (this.isAgainstFriend) return People.friends(set);
-    return this.isCrew ? People.crew(set, this.settings.driver) : People.alone();
+    return this.isCrew
+      ? People.crew(set, this.settings.driver, this.team)
+      : People.alone(this.team);
   }
 
   pause(): void {
@@ -243,7 +248,7 @@ export class Game implements UiActions {
     if (!this.live?.status.elapsed) return;
     this.people.clear();
     if (this.screen === 'match') this.stop();
-    this.mistakeOf = team ?? (this.isAgainstFriend ? null : TEAM_AT.left);
+    this.mistakeOf = team ?? (this.isAgainstFriend ? null : this.team);
     this.send({ type: 'review' });
   }
 
@@ -321,7 +326,7 @@ export class Game implements UiActions {
     this.showRobot();
   }
 
-  coverMatch(edges: Edges, team = TEAM_AT.left): void {
+  coverMatch(edges: Edges, team = this.team): void {
     this.matchEdges.set(team, edges);
     this.view.coverMatch(edges, team);
   }
@@ -529,7 +534,7 @@ export class Game implements UiActions {
     this.screen = 'replay';
     const { mode, mistakeOf } = this;
     const { camera } = this.settingsHere;
-    this.replay.open(review, { mode, team: TEAM_AT.left, mistakeOf, camera });
+    this.replay.open(review, { mode, team: this.team, mistakeOf, camera });
   }
 
   /** Kept at this moment: a step that is done stays done, whatever happens in the rest of the match. */
