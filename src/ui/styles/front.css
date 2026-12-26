@@ -350,6 +350,11 @@
     display: none;
   }
 
+  .day-link small {
+    min-width: 4.4rem;
+    text-wrap: balance;
+  }
+
   .day-link .icon {
     display: none;
   }
