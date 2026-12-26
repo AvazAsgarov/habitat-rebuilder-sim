@@ -158,7 +158,8 @@ export class Game implements UiActions {
   /** Two thirds of the code are the 3D view, and it takes a moment to build. The menu comes first. */
   private async loadView(canvas: HTMLCanvasElement): Promise<void> {
     const { createGameView } = await import('../render');
-    const view = await createGameView(canvas, this.viewOptions());
+    const { robotId, side } = this.settings;
+    const view = await createGameView(canvas, this.viewOptions(), robotId, side);
     this.loaded = view;
     // Meanwhile the player may have changed the settings, or started a match for two.
     view.setOptions(this.viewOptions());

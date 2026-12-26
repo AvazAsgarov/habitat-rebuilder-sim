@@ -14,7 +14,7 @@ import type { Cameraman } from './cameraman';
 import { castContacts } from './contacts';
 import { ContactShadows } from './decals';
 import { DrillField } from './drill-field';
-import { breathe } from './breathe';
+import { breathe, portions } from './breathe';
 import { FrameBlender } from './frames';
 import { Match } from './match';
 import { MenuShow } from './menu-show';
@@ -109,7 +109,14 @@ export class View implements GameView {
   /** Settles when the graphics card has translated the programs for what was built last. */
   async ready(): Promise<void> {
     await this.painted;
-    await this.renderer.compileAsync(this.arena.scene, this.seats.of().camera);
+    const { renderer } = this;
+    await renderer.compileAsync(this.arena.scene, this.seats.of().camera);
+    // three.js asks each program for its inputs when it is used first: all at once in one picture.
+    const rest = portions();
+    for (const program of renderer.info.programs ?? []) {
+      program.getUniforms();
+      await rest();
+    }
   }
 
   async firstPicture(): Promise<void> {
@@ -130,6 +137,10 @@ export class View implements GameView {
     // A card that was lost answers null, and the page has to go on.
     while (mark && gl.getSyncParameter(mark, gl.SYNC_STATUS) === gl.UNSIGNALED) await breathe();
     gl.deleteSync(mark);
+  }
+
+  drawRobot(robotId: string, team: Team): Promise<void> {
+    return this.shelf.draw(robotId, team);
   }
 
   load(setup: WorldSetup, players: readonly Team[]): void {

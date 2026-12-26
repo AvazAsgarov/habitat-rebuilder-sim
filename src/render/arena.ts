@@ -59,7 +59,7 @@ export class Arena {
   async paint(): Promise<void> {
     await this.baker.draw();
     await breathe();
-    this.environment = this.capture();
+    this.environment = await this.capture();
     this.moveShadows();
   }
 
@@ -91,8 +91,8 @@ export class Arena {
   }
 
   /** What shiny things reflect: the hall itself. */
-  private capture(): WebGLRenderTarget {
-    const environment = this.hall.capture(this.renderer);
+  private async capture(): Promise<WebGLRenderTarget> {
+    const environment = await this.hall.capture(this.renderer);
     this.scene.environment = environment.texture;
     this.scene.environmentIntensity = 1;
     this.perimeter.setEnvironment(environment.texture);
