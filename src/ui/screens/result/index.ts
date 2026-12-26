@@ -151,8 +151,8 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
       billButton.textContent = page.billTitle ?? 'All points';
       bill.replaceChildren(...(page.bill ? [page.bill] : []));
       showBill();
-      bill.scrollTop = 0;
-      main.scrollTop = 0;
+      // Which of them scrolls depends on the window.
+      for (const part of [paper, main, bill]) part.scrollTop = 0;
     },
     focusReplay: () => replay.focus({ preventScroll: true }),
     restartByKey() {

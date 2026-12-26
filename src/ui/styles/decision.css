@@ -113,7 +113,36 @@
   fill: var(--ink);
 }
 
+/* The path, five choices and all buttons fit on a notebook. */
+@media (max-height: 800px) {
+  .choices-made {
+    margin-top: 0.5rem;
+  }
+
+  .choices-made li {
+    padding-block: 0.2rem 0.26rem;
+  }
+}
+
+/* A low window: the points of the choices matter more than the size of the own number. */
 @media (max-height: 560px) {
+  .column-main:has(> .is-decision) > .played-with {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+
+  .is-decision {
+    margin: 0;
+  }
+
+  .is-decision .total strong {
+    font-size: 3.25rem;
+  }
+
+  .is-decision .stars {
+    font-size: 2rem;
+  }
+
   .decision-head {
     margin-top: 0;
     font-size: 1.375rem;

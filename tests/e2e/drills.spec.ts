@@ -56,11 +56,14 @@ test('Last 30 seconds shows what is at stake, and afterwards what each choice br
   await end();
   await expect(result.getByRole('heading', { name: 'One cone is missing' })).toBeVisible();
 
+  // In a small window the list is far below, and the next result begins at its top again.
+  await page.setViewportSize({ width: 640, height: 360 });
   await result.getByRole('button', { name: 'All situations' }).click();
   await page.getByRole('button', { name: 'Everything is full' }).click();
   await expect(clock).not.toHaveText('0:30', { timeout: 30_000 });
   await end();
-  await expect(result.getByRole('heading', { name: 'Everything is full' })).toBeVisible();
+  const title = result.getByRole('heading', { name: 'Everything is full' });
+  await expect(title).toBeInViewport({ ratio: 1 });
 });
 
 const robotId = ROBOTS[0]!.id;
