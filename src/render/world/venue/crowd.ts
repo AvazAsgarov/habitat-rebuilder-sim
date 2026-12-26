@@ -17,7 +17,7 @@ import { OcclusionBake, type Solid } from '../../shade/occlusion';
 import { buildFigure, PAINT, type Figure, type Rod } from './figure';
 import { Mind } from './mind';
 import { CHEER, POSES, type PoseId } from './poses';
-import { crowdMaterial, Lit, litColor, type CrowdUniforms } from './scenery';
+import { crowdMaterial, Lit, litColor, MOST, type CrowdUniforms } from './scenery';
 import { POINTS, type Steps } from './steps';
 import { BOTTOMS, GADGETS, HAIRS, MODELS, SHOES, SKINS, STAFF, TOPS } from './wardrobe';
 
@@ -103,8 +103,8 @@ function* shapeOf(model: number): Steps<Shaped> {
   return shaped;
 }
 
-const roomFor = (people: readonly Person[], numbers = 4): { value: Float32Array } => ({
-  value: new Float32Array(people.length * numbers),
+const room = (numbers = 4): { value: Float32Array } => ({
+  value: new Float32Array(MOST * numbers),
 });
 
 export class Crowd {
@@ -125,14 +125,14 @@ export class Crowd {
     const geometry = lit.build({ name: 'member', isPlace: false });
     // The points say how somebody is built, and only the numbers beside them where they stand.
     geometry.boundingSphere = sphereOf(people);
-    this.mesh = new Mesh(geometry, crowdMaterial(people.length, uniforms));
+    this.mesh = new Mesh(geometry, crowdMaterial(uniforms));
   }
 
   /** Brings these people into the hall, one after the other. */
   static *gather(people: readonly Person[], seed: number): Steps<Crowd> {
     const uniforms = {
-      ...{ places: roomFor(people), homes: roomFor(people, 2) },
-      ...{ frames: roomFor(people), moves: roomFor(people) },
+      ...{ places: room(), homes: room(2) },
+      ...{ frames: room(), moves: room() },
     };
     const random = createRandom(seed);
     const lit = new Lit();

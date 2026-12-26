@@ -129,6 +129,9 @@ export const furnitureMaterial = (): ShaderMaterial =>
   });
 
 /** What moves a crowd, four numbers for each person. */
+/** Most people in one part. With the same number for all parts they share one shader program. */
+export const MOST = 24;
+
 export interface CrowdUniforms {
   readonly [name: string]: IUniform<Float32Array>;
   /** x, y, z on the floor and the way they look, 0 towards the drivers. */
@@ -141,18 +144,17 @@ export interface CrowdUniforms {
   readonly moves: IUniform<Float32Array>;
 }
 
-export const crowdMaterial = (people: number, uniforms: CrowdUniforms): ShaderMaterial =>
+export const crowdMaterial = (uniforms: CrowdUniforms): ShaderMaterial =>
   new ShaderMaterial({
     ...FADING,
     uniforms: uniforms as unknown as Record<string, IUniform>,
-    defines: { PEOPLE: people },
     vertexShader: /* glsl */ `
       attribute vec3 shade;
       attribute vec2 member;
-      uniform vec4 places[ PEOPLE ];
-      uniform vec2 homes[ PEOPLE ];
-      uniform vec4 frames[ PEOPLE ];
-      uniform vec4 moves[ PEOPLE ];
+      uniform vec4 places[ ${MOST} ];
+      uniform vec2 homes[ ${MOST} ];
+      uniform vec4 frames[ ${MOST} ];
+      uniform vec4 moves[ ${MOST} ];
       varying vec3 vShade;
       varying float vFree;
       ${YIELD}

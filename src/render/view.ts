@@ -415,7 +415,10 @@ export class View implements GameView {
     if (isRehearsal) this.spot.end();
     // The menu gets everything ready. In a match only the hall can be missing: after another quality.
     const isBusy = idle && match && !this.shelf.work(SPARE, match.team);
-    if (idle ? !isBusy : !this.venue.isReady) this.venue.work(SPARE);
+    const hasTime = idle ? !isBusy : !this.venue.isReady;
+    if (!hasTime || !this.venue.work(SPARE)) return;
+    // The driver translates the programs of the new part while the menu is open.
+    this.renderer.compile(this.venue.group, this.camera, this.scene);
   }
 
   stats(): ViewStats {

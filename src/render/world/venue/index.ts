@@ -94,19 +94,23 @@ export class Venue {
     for (const built of this.built.values()) this.meet(built);
   }
 
-  /** Builds for about this many milliseconds, first what is wanted now. */
-  work(ms: number): void {
+  /**
+   * Builds for about this many milliseconds, first what is wanted now. Returns true when a part has
+   * been finished.
+   */
+  work(ms: number): boolean {
     const next = [...this.wanted, ...this.expected].find(({ id }) => !this.built.has(id));
-    if (!next) return;
+    if (!next) return false;
     this.task ??= { id: next.id, steps: build(next.id) };
     const { id, steps } = this.task;
     const built = goOn(steps, ms);
-    if (!built) return;
+    if (!built) return false;
     this.task = null;
     this.built.set(id, built);
     this.group.add(...built.meshes);
     this.meet(built);
     this.showWanted();
+    return true;
   }
 
   /** The time and the score of the moment in the picture. Without a match the board is dark. */

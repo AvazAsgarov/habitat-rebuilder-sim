@@ -8,6 +8,7 @@ import { Venue } from './index';
 import { PARTS } from './parts';
 import { crewsOf, pitsOf, ringOf, sittersOf, stepsOf, watchersOf } from './plan';
 import { POSES } from './poses';
+import { MOST } from './scenery';
 import { MODELS } from './wardrobe';
 
 const LIMIT = 1.5;
@@ -48,6 +49,10 @@ describe('the plan of the hall', () => {
       const isBehind = Math.abs(at[0]) < edge && at[2] < 0;
       if (isBehind) expect(at[2], String(at)).toBeLessThan(-edge - 1.3);
     }
+  });
+
+  it('has no more people in one part than the shader has places for', () => {
+    for (const scene of scenes) expect(scene.people.length).toBeLessThanOrEqual(MOST);
   });
 
   it('gives everybody room, inside the hall', () => {
