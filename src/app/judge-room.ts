@@ -1,0 +1,335 @@
+/** A match to judge: two bots play it, and the student stops it and says who broke which rule. */
+import { JUDGE_KEYS, PAGE_KEYS, RULE_KEYS } from '../control';
+import type { Clip, Span } from '../modes/clips';
+import {
+  CallBook,
+  END_RULES,
+  isWrong,
+  markOf,
+  MATCHES,
+  PLAY_RULES,
+  sceneOf,
+  type Violation,
+} from '../modes/judging';
+import { nextToJudge } from '../progress';
+import type { GameView, Overview } from '../render/types';
+import { TEAMS, type Team } from '../spec/field';
+import { MATCH_SECONDS, type EndPenaltyId, type PlayPenaltyId } from '../spec/rules';
+import type { EndPicture, GameUi, JudgeActions, JudgeStage, Ruling } from '../ui/types';
+import type { Logbook } from './logbook';
+import { Playback } from './playback';
+import { hasSpot, Projector, type Seen } from './projector';
+import type { FromWorker, ToWorker } from './protocol';
+import { SpotWalker } from './spot-walk';
+
+type Review = Extract<FromWorker, { type: 'review' }>;
+type Truth = Extract<FromWorker, { type: 'truth' }>;
+
+/** How much faster a quiet part goes by. */
+const FASTER = 4;
+/** Milliseconds. After a longer break the match does not try to catch up. */
+const BREAK = 100;
+/** Seconds: the picture stays so far behind the computer that every call can be judged at once. */
+const BEHIND = 1;
+/** The picture that has caught up with the computer waits until it is so far behind again. */
+const HEAD_START = 6;
+const SIDES = TEAMS.map((team) => ({ team, part: 'side' }) as const);
+const LOOKS: readonly Overview[] = ['field', ...SIDES];
+
+export class JudgeRoom implements JudgeActions {
+  private stage: JudgeStage | null = null;
+  private number = 1;
+  private book = new CallBook();
+  private time = 0;
+  /** Up to this time the answers are known. */
+  private known = 0;
+  private end: number | null = null;
+  private isFaster = false;
+  private isPaused = false;
+  /** The picture has caught up with the computer. */
+  private isWaiting = true;
+  private team: Team | null = null;
+  private rule: PlayPenaltyId | null = null;
+  private ruling: Ruling | null = null;
+  /** Where it goes on after a scene. */
+  private back: JudgeStage = 'watch';
+  /** Runs the scene of a ruling. */
+  private playback: Playback | null = null;
+  private look: Overview = 'field';
+  private picture: EndPicture | null = null;
+  private readonly projector: Projector;
+  private readonly walker = new SpotWalker((walk) => this.view.walk(walk));
+  private lastMs = NaN;
+
+  constructor(
+    private readonly ui: GameUi,
+    private readonly view: GameView,
+    private readonly send: (message: ToWorker) => void,
+    private readonly logbook: Logbook,
+  ) {
+    this.projector = new Projector(view, send, () => undefined);
+  }
+
+  /** `number`: which one of the matches it is, from 1. */
+  open(number: number): void {
+    this.number = number;
+    this.book = new CallBook();
+    this.time = this.known = 0;
+    this.end = this.team = this.rule = this.ruling = this.playback = this.picture = null;
+    this.isFaster = this.isPaused = false;
+    this.isWaiting = true;
+    this.lastMs = NaN;
+    this.projector.reset();
+    this.stage = 'watch';
+    this.lookOver('field');
+    this.ui.openJudge({ number, of: MATCHES.length, seconds: MATCH_SECONDS });
+  }
+
+  close(): void {
+    this.stage = null;
+    this.walker.letGo();
+  }
+
+  /** The computer has played on. */
+  learn({ log, known, end }: Truth): void {
+    this.book.learn(log);
+    this.known = known;
+    this.end = end;
+  }
+
+  whistle(): void {
+    if (this.stage !== 'watch' || this.isPaused) return;
+    this.stage = 'call';
+    this.isFaster = false;
+    this.team = this.rule = this.ruling = null;
+  }
+
+  chooseTeam(team: Team): void {
+    if (this.stage !== 'call') return;
+    this.team = team;
+    this.callWhenReady();
+  }
+
+  chooseRule(rule: PlayPenaltyId): void {
+    if (this.stage !== 'call') return;
+    this.rule = rule;
+    this.callWhenReady();
+  }
+
+  goOn(): void {
+    const { stage } = this;
+    if (stage === 'end-picture') return this.picture!.answers ? this.nextSide() : this.check();
+    if (stage === 'call') this.stage = 'watch';
+    else if (stage === 'ruled') this.stage = this.back;
+    else return;
+    this.closeScene();
+  }
+
+  again(): void {
+    if (this.playback) return this.playback.again();
+    const last = this.book.judgement.missed.at(-1);
+    if (this.stage === 'watch' && last) this.watch(last);
+  }
+
+  watch(violation: Violation): void {
+    if (this.stage !== 'watch' && this.stage !== 'over') return;
+    this.back = this.stage;
+    this.stage = 'ruled';
+    this.show({ kind: 'missed', call: null, violation });
+  }
+
+  /** Marks what is wrong in the picture of the end, or shows it once it was judged. */
+  mark(rule: EndPenaltyId): void {
+    const { picture } = this;
+    if (this.stage !== 'end-picture' || !picture) return;
+    const broken = picture.answers?.find((one) => one.rule === rule)?.violation;
+    if (broken) return this.show({ kind: 'missed', call: null, violation: broken });
+    if (picture.answers) return;
+    const marked = new Set(picture.marked);
+    if (!marked.delete(rule)) marked.add(rule);
+    this.picture = { ...picture, marked };
+  }
+
+  setFaster(isFaster: boolean): void {
+    this.isFaster = isFaster && this.stage === 'watch';
+  }
+
+  setPaused(isPaused: boolean): void {
+    if (!this.stage || this.stage === 'over') return;
+    this.isPaused = isPaused;
+    this.letGo();
+  }
+
+  togglePause(): void {
+    this.setPaused(!this.isPaused);
+  }
+
+  nextCamera(): void {
+    if (this.view.letGo()) return;
+    const { stage, look } = this;
+    if (stage === 'end-picture' && look !== 'field') {
+      this.closeScene();
+      return this.lookOver({ ...look, part: look.part === 'side' ? 'containers' : 'side' });
+    }
+    if (stage === 'watch' || stage === 'call') {
+      this.lookOver(LOOKS[(LOOKS.indexOf(look) + 1) % LOOKS.length]!);
+    }
+  }
+
+  /** True when the key belongs to this screen. */
+  press(code: string, isRepeat: boolean): boolean {
+    const { stage } = this;
+    if (!stage || this.isPaused || stage === 'over') return false;
+    // It is the same key as the one for Red, and only a match that runs can run faster.
+    if (code === JUDGE_KEYS.faster && stage === 'watch') this.setFaster(true);
+    else if (isRepeat) return Object.values<string>(JUDGE_KEYS).includes(code);
+    else if (code === JUDGE_KEYS.whistle && stage === 'watch') this.whistle();
+    else if (code === JUDGE_KEYS.whistle || code === JUDGE_KEYS.done) this.goOn();
+    else if (code === JUDGE_KEYS.blue) this.chooseTeam('blue');
+    else if (code === JUDGE_KEYS.red) this.chooseTeam('red');
+    else if (code === JUDGE_KEYS.again) this.again();
+    else if (code === PAGE_KEYS.camera) this.nextCamera();
+    else return this.pressRule(code) || this.walker.press(code);
+    return true;
+  }
+
+  release(code: string): void {
+    if (code === JUDGE_KEYS.faster) this.isFaster = false;
+    this.walker.release(code);
+  }
+
+  /** Nobody can hold a key while the page has no focus. */
+  letGo(): void {
+    this.isFaster = false;
+    this.walker.letGo();
+  }
+
+  /** Call it before every picture. */
+  draw(nowMs: number): void {
+    if (!this.stage) return;
+    const passed = Number.isNaN(this.lastMs) ? 0 : Math.min(nowMs - this.lastMs, BREAK) / 1000;
+    this.lastMs = nowMs;
+    if (!this.isPaused) this.advance(passed);
+    const { stage, playback, time, isWaiting, isFaster, isPaused, look } = this;
+    const { team, rule, ruling, picture, book } = this;
+    this.projector.ask(playback?.time ?? time);
+    this.ui.drawJudge({
+      ...{ stage, time, isWaiting, isFaster, isPaused, look, team, rule, ruling, picture },
+      ...{ judgement: book.judgement, calls: book.all },
+    });
+  }
+
+  receive(seen: Seen): void {
+    if (this.stage) this.projector.receive(seen, () => this.playback?.clip ?? null);
+  }
+
+  /** The scenes have come, and the one of the ruling can be shown. */
+  review({ clips, start, end }: Review): void {
+    const violation = this.ruling?.violation;
+    const clip = violation && sceneOf(violation, clips);
+    if (clip && hasSpot(clip)) this.play(clip, { start, end });
+  }
+
+  private play(clip: Clip, recorded: Span): void {
+    this.playback = new Playback(recorded);
+    this.playback.show(clip);
+    this.projector.open(clip);
+  }
+
+  private show(ruling: Ruling): void {
+    this.ruling = ruling;
+    // Nobody has decided anything about something doubtful, so there is no scene of it.
+    if (ruling.violation && !ruling.violation.isOpen) this.send({ type: 'review' });
+  }
+
+  private closeScene(): void {
+    const wasOpen = this.playback !== null;
+    this.playback = this.ruling = null;
+    if (wasOpen) this.lookOver(this.look);
+  }
+
+  private pressRule(code: string): boolean {
+    const at = (RULE_KEYS as readonly string[]).indexOf(code);
+    if (at < 0) return false;
+    if (this.stage === 'end-picture') {
+      if (END_RULES[at]) this.mark(END_RULES[at]);
+    } else this.chooseRule(PLAY_RULES[at]!);
+    return true;
+  }
+
+  private advance(seconds: number): void {
+    if (this.playback) {
+      if (!this.projector.isOpening) this.playback.advance(seconds);
+      return;
+    }
+    if (this.stage !== 'watch') return;
+    const { end, known } = this;
+    if (this.isWaiting) this.isWaiting = end === null && known < this.time + HEAD_START;
+    if (this.isWaiting) return;
+    const last = end ?? Math.max(this.time, known - BEHIND);
+    this.time = Math.min(last, this.time + seconds * (this.isFaster ? FASTER : 1));
+    this.book.watchTo(this.time);
+    if (this.time < last) return;
+    if (end === null) this.isWaiting = true;
+    else this.openPicture('blue');
+  }
+
+  private callWhenReady(): void {
+    const { team, rule, time } = this;
+    if (!team || !rule) return;
+    const call = { rule, team, time };
+    const verdict = this.book.call(call);
+    this.team = this.rule = null;
+    // It is still there to be found. So the answer does not give it away, and the match stays.
+    if (isWrong(verdict)) this.ruling = { kind: verdict.kind, call, violation: null };
+    else if (verdict.kind !== 'nothing') {
+      this.back = 'watch';
+      this.stage = 'ruled';
+      this.show({ kind: verdict.kind, call, violation: verdict.violation });
+    }
+  }
+
+  /** The match is over. One side after the other is judged from a still picture. */
+  private openPicture(team: Team): void {
+    this.closeScene();
+    this.stage = 'end-picture';
+    this.isFaster = false;
+    this.picture = { team, marked: new Set(), answers: null };
+    this.lookOver({ team, part: 'side' });
+  }
+
+  private check(): void {
+    const { team, marked } = this.picture!;
+    const answers = this.book.judgeSide(team, marked, this.time);
+    this.picture = { team, marked, answers };
+    // First what the student has not seen, then what was right.
+    const broken = ['missed', 'right'].flatMap((kind) =>
+      answers.filter((one) => one.kind === kind),
+    );
+    if (broken[0]) this.mark(broken[0].rule);
+  }
+
+  private nextSide(): void {
+    const next = TEAMS[TEAMS.indexOf(this.picture!.team) + 1];
+    if (next) return this.openPicture(next);
+    this.closeScene();
+    this.picture = null;
+    this.stage = 'over';
+    this.lookOver('field');
+    this.finish();
+  }
+
+  private finish(): void {
+    const { book, number, logbook } = this;
+    const best = logbook.judged[number] ?? null;
+    const saved = logbook.judge(number, markOf(book.judgement));
+    const next = nextToJudge(logbook.judged, MATCHES.length);
+    const { violations, judgement } = book;
+    this.ui.showJudged({ violations, judgement, best, next, saved });
+  }
+
+  private lookOver(look: Overview): void {
+    this.look = look;
+    this.view.lookOver(look);
+  }
+}

@@ -14,6 +14,10 @@ import type { FromWorker, Hands, ToWorker } from './protocol';
 declare const self: DedicatedWorkerGlobalScope;
 
 const RATE = 120;
+/** Milliseconds of a match that runs ahead, until the page may ask for a picture again. */
+const PORTION = 6;
+/** Milliseconds between two messages of how far it is. */
+const NEWS = 100;
 const pacer = new Pacer(RATE);
 /** The match in play, or the last one until the next start: it can still be watched again. */
 let session: Session | null = null;
@@ -48,6 +52,26 @@ async function start(options: SessionOptions): Promise<void> {
   }
   pacer.reset();
   send({ type: 'ready', setup: setup!, options });
+  if (session.truth) runAhead(session);
+}
+
+/** A match without a driver: as fast as it can, so that every scene is there when it is asked for. */
+function runAhead(match: Session): void {
+  let told = -Infinity;
+  const { port1: here, port2: there } = new MessageChannel();
+  here.onmessage = () => {
+    if (match !== session) return here.close();
+    const start = performance.now();
+    while (!match.isOver && performance.now() - start < PORTION) match.step();
+    if (match.isOver || start - told > NEWS) {
+      told = start;
+      const { log, known } = match.truth!;
+      send({ type: 'truth', log, known, end: match.isOver ? match.recording.end : null });
+    }
+    if (match.isOver) here.close();
+    else there.postMessage(null);
+  };
+  there.postMessage(null);
 }
 
 function advance(hands: readonly Hands[]): void {

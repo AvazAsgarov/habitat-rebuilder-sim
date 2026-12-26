@@ -1,6 +1,6 @@
 /** The home screen: the chosen robot fills the picture, one panel starts the game, the rest opens over it. */
 import type { ModeDefinition } from '../../../modes/types';
-import { paceOf, pathOf, type Evidence } from '../../../progress';
+import { paceOf, pathOf, type Evidence, type Marks } from '../../../progress';
 import type { Settings } from '../../../progress/types';
 import { el, ignoreHeldKeys } from '../../parts/dom';
 import { createKeyCheck } from '../../parts/key-check';
@@ -30,7 +30,7 @@ import { createTwoPlayersPage } from './two-players';
 export interface HomeScreen {
   readonly element: HTMLElement;
   /** The newest result comes first. */
-  show(settings: Settings, known: Evidence): void;
+  show(settings: Settings, known: Evidence, marks: Marks): void;
   focus(): void;
   /** As it was chosen here. */
   treeValue(): TreeValue;
@@ -44,6 +44,7 @@ const NOTHING: Evidence = { results: [], runs: [], steps: [] };
 export function createHome(data: UiData, actions: UiActions): HomeScreen {
   let settings: Settings;
   let known: Evidence = NOTHING;
+  let marks: Marks = {};
 
   const change = (part: Partial<Settings>): void => {
     settings = { ...settings, ...part };
@@ -86,6 +87,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
   const resultList = createResultList(data, () => {
     actions.clearResults();
     known = NOTHING;
+    marks = {};
     refresh();
   });
   const botRobot = botRobotChoice(data.robots, change);
@@ -200,7 +202,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     const robot = data.robots.find(({ id }) => id === settings.robotId) ?? data.robots[0]!;
     const { results, runs } = known;
     const path = pathOf(known);
-    const state = { settings, robot, mode: modeOf(settings), results, runs, path };
+    const state = { settings, robot, mode: modeOf(settings), results, runs, path, marks };
     front.show(state);
     pathPage.show(state);
     robotPage.show(state);
@@ -221,9 +223,10 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
 
   return {
     element,
-    show(nextSettings, nextKnown) {
+    show(nextSettings, nextKnown, nextMarks) {
       settings = nextSettings;
       known = nextKnown;
+      marks = nextMarks;
       refresh();
     },
     focus() {

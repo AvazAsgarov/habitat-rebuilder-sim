@@ -7,6 +7,7 @@ import { isOver } from './logic/phase';
 import { listenToRuleLinks } from './parts/rule-link';
 import { createSpeedLine } from './parts/speed-line';
 import { createHome } from './screens/home';
+import { createJudge } from './screens/judge';
 import { createMatch } from './screens/match';
 import { createMatchForTwo } from './screens/match-for-two';
 import { createError, createLoading } from './screens/notice';
@@ -17,7 +18,8 @@ import { createRulesPage } from './screens/rules';
 import './styles/index.css';
 import type { GameUi, UiActions, UiData } from './types';
 
-type ScreenName = 'home' | 'loading' | 'match' | 'pause' | 'replay' | 'result' | 'error';
+type ScreenName =
+  'home' | 'loading' | 'match' | 'pause' | 'replay' | 'result' | 'judging' | 'error';
 
 export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions): GameUi {
   const home = createHome(data, actions);
@@ -34,6 +36,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
   const pause = createPause(data, actions);
   const replay = createReplay(actions);
   const result = createResult(data, actions);
+  const judge = createJudge(actions);
   const error = createError();
   const screens: Record<ScreenName, HTMLElement> = {
     home: home.element,
@@ -42,6 +45,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     pause: pause.element,
     replay: replay.element,
     result: result.element,
+    judging: judge.element,
     error: error.element,
   };
   for (const screen of Object.values(screens)) screen.hidden = true;
@@ -86,7 +90,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
   });
 
   listenToRuleLinks(root, (rule) => {
-    if (current === 'match') actions.pause();
+    if (current === 'match' || current === 'judging') actions.pause();
     rules.open(home.treeValue(), rule);
   });
 
@@ -100,8 +104,8 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
 
   return {
     showSpeedHelp: speedLine.show,
-    showHome(settings, known) {
-      home.show(settings, known);
+    showHome(settings, known, marks) {
+      home.show(settings, known, marks);
       if (current === 'home') return;
       show('home');
       home.focus();
@@ -162,6 +166,12 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       replay.focus();
     },
     drawReplay: replay.draw,
+    openJudge(about) {
+      judge.open(about);
+      show('judging');
+    },
+    drawJudge: judge.draw,
+    showJudged: judge.showResult,
     forgetAfter: matchForOne.forgetAfter,
     returnToResult() {
       show('result');

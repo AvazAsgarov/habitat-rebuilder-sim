@@ -2,6 +2,7 @@
 import { keySet, PAGE_KEYS, REPLAY_KEYS } from '../control';
 import type { Pace } from '../control/types';
 import { allowsCrew, isBot, MODES, getMode } from '../modes';
+import { judgedOptions, MATCHES } from '../modes/judging';
 import type {
   MatchResult,
   ModeDefinition,
@@ -16,6 +17,7 @@ import {
   isForTwo,
   isReached,
   loadSettings,
+  nextToJudge,
   paceOf,
   pathOf,
   proves,
@@ -33,6 +35,7 @@ import type { Team } from '../spec/field';
 import { createGameUi } from '../ui';
 import type { GameUi, SpeedHelp, UiActions } from '../ui/types';
 import { drawsWithoutCard } from './graphics-card';
+import { JudgeRoom } from './judge-room';
 import { LastTree } from './last-tree';
 import { Logbook } from './logbook';
 import { People, TEAM_AT } from './people';
@@ -42,7 +45,7 @@ import { ReplayRoom } from './replay-room';
 import { RunToBeat } from './run-to-beat';
 import { SpeedWatch } from './speed-watch';
 
-type Screen = 'home' | 'loading' | 'match' | 'paused' | 'replay' | 'result' | 'error';
+type Screen = 'home' | 'loading' | 'match' | 'paused' | 'replay' | 'result' | 'judging' | 'error';
 
 /** Long enough for the menu to draw what was chosen. */
 const ANSWER_MS = 60;
@@ -63,6 +66,7 @@ function sideToShow(result: MatchResult): Pick<MatchResult, 'team' | 'score'> {
 
 export class Game implements UiActions {
   readonly replay: ReplayRoom;
+  readonly judge: JudgeRoom;
   private people = People.alone();
   private readonly worker: Worker;
   private readonly view: GameView;
@@ -74,6 +78,8 @@ export class Game implements UiActions {
   private readonly runToBeat: RunToBeat;
   private screen: Screen = 'home';
   private mode: ModeDefinition = MODES[0]!;
+  /** The number of the last match to judge. */
+  private judged = 1;
   /** Two people share the robot in this match. */
   private isCrew = false;
   /** The step of the path that the match is played for, until it is done. */
@@ -106,6 +112,7 @@ export class Game implements UiActions {
     this.view = createGameView(canvas, this.viewOptions());
     this.runToBeat = new RunToBeat(this.ui, this.view, this.logbook);
     this.replay = new ReplayRoom(this.ui, this.view, (message) => this.send(message));
+    this.judge = new JudgeRoom(this.ui, this.view, (message) => this.send(message), this.logbook);
     this.withoutCard = drawsWithoutCard(canvas);
     this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
     this.worker.onmessage = (event: MessageEvent<FromWorker>) => this.receive(event.data);
@@ -142,6 +149,9 @@ export class Game implements UiActions {
   start(modeId: string, stepId?: string, crew = false): void {
     const { robotId, level, treeValue, breakdowns, botSkill } = this.settings;
     this.mode = getMode(modeId);
+    if (this.mode.isJudged) {
+      return this.startJudged(nextToJudge(this.logbook.judged, MATCHES.length));
+    }
     this.ownCamera = this.mode.camera;
     this.screen = 'loading';
     this.view.setOptions(this.viewOptions());
@@ -168,6 +178,17 @@ export class Game implements UiActions {
     this.send({ type: 'start', options });
   }
 
+  /** Bots drive both robots, so there is nothing to choose but the number of the match. */
+  private startJudged(number: number): void {
+    this.judged = number;
+    this.screen = 'loading';
+    this.step = null;
+    this.isCrew = false;
+    this.people = People.alone();
+    this.ui.showLoading();
+    this.send({ type: 'start', options: judgedOptions(number) });
+  }
+
   private opponent(): OpponentOptions {
     const { robotId, botRobot, botSkill, friend } = this.settings;
     return this.isAgainstFriend
@@ -192,6 +213,7 @@ export class Game implements UiActions {
 
   pause(): void {
     this.people.clear();
+    if (this.screen === 'judging') this.judge.setPaused(true);
     if (this.screen !== 'match') return;
     this.stop();
     this.ui.showPause(this.settingsHere, this.view.isFree());
@@ -214,6 +236,7 @@ export class Game implements UiActions {
   }
 
   restart(): void {
+    if (this.mode.isJudged) return this.startJudged(this.judged);
     this.start(this.mode.id, this.step?.id, this.isCrew);
   }
 
@@ -223,6 +246,7 @@ export class Game implements UiActions {
   }
 
   quit(): void {
+    this.judge.close();
     this.send({ type: 'stop' });
     this.goHome();
   }
@@ -327,7 +351,7 @@ export class Game implements UiActions {
   }
 
   coverReplay(edges: Edges): void {
-    if (this.screen === 'replay') this.view.coverMatch(edges);
+    if (this.screen === 'replay' || this.screen === 'judging') this.view.coverMatch(edges);
   }
 
   coverResult(covered: Covered): void {
@@ -336,7 +360,8 @@ export class Game implements UiActions {
   }
 
   private refreshHome(): void {
-    if (this.screen === 'home') this.ui.showHome(this.settings, this.logbook.known);
+    if (this.screen !== 'home') return;
+    this.ui.showHome(this.settings, this.logbook.known, this.logbook.judged);
   }
 
   private goHome(): void {
@@ -373,6 +398,7 @@ export class Game implements UiActions {
     this.hear(event);
     this.people.release(event.code);
     this.replay.release(event.code);
+    this.judge.release(event.code);
   }
 
   private hear(event: KeyboardEvent): void {
@@ -394,9 +420,11 @@ export class Game implements UiActions {
       if (this.screen === 'match') this.pause();
       else if (this.screen === 'paused') this.resume();
       else if (this.screen === 'replay') this.closeReplay();
+      else if (this.screen === 'judging') this.judge.togglePause();
       return;
     }
     if (this.screen === 'replay') return this.keyInReplay(event);
+    if (this.screen === 'judging') return this.keyInJudging(event);
     if (!event.repeat && event.code === PAGE_KEYS.replay) return this.openReplay();
     if (!event.repeat && event.code === PAGE_KEYS.back) return this.rewind();
     if (this.screen !== 'match' || event.repeat) return;
@@ -406,15 +434,23 @@ export class Game implements UiActions {
     else if (wish) this.rescue(wish.team);
   }
 
-  private keyInReplay(event: KeyboardEvent): void {
-    // A button that was reached with Tab answers to these keys itself.
-    const isOnButton = event.target instanceof HTMLButtonElement;
+  /** A button that was reached with Tab answers to these keys itself. */
+  private isForButton(event: KeyboardEvent): boolean {
     const { play, playRight } = REPLAY_KEYS;
-    if (isOnButton && (event.code === play || event.code === playRight)) {
-      // It is still down from the match, in which it gripped.
-      if (event.repeat) event.preventDefault();
-      return;
-    }
+    const isOnButton = event.target instanceof HTMLButtonElement;
+    if (!isOnButton || (event.code !== play && event.code !== playRight)) return false;
+    // It is still down from the match, in which it gripped.
+    if (event.repeat) event.preventDefault();
+    return true;
+  }
+
+  private keyInJudging(event: KeyboardEvent): void {
+    if (!this.isForButton(event) && this.judge.press(event.code, event.repeat))
+      event.preventDefault();
+  }
+
+  private keyInReplay(event: KeyboardEvent): void {
+    if (this.isForButton(event)) return;
     if (this.replay.press(event.code, event.repeat)) event.preventDefault();
     else if (event.code === PAGE_KEYS.camera && !event.repeat) this.nextCamera();
   }
@@ -457,7 +493,7 @@ export class Game implements UiActions {
   }
 
   private canLookAround(): boolean {
-    return ['home', 'match', 'paused', 'replay'].includes(this.screen);
+    return ['home', 'match', 'paused', 'replay', 'judging'].includes(this.screen);
   }
 
   private receive(message: FromWorker): void {
@@ -467,6 +503,7 @@ export class Game implements UiActions {
       if (this.screen !== 'loading') return;
       this.view.load(message.setup, this.teams);
       this.live = null;
+      if (this.mode.isJudged) return this.showJudging();
       this.screen = 'match';
       this.ui.showMatch(this.mode, this.settingsHere, this.step, this.isCrew);
       this.runToBeat.start(this.mode, message.options, message.setup);
@@ -478,6 +515,7 @@ export class Game implements UiActions {
       if (!document.hasFocus()) this.pause();
       return;
     }
+    if (this.screen === 'judging') return this.hearJudged(message);
     if (message.type === 'review') return this.showReplay(message);
     if (message.type === 'scene') return this.replay.receive(message);
     if (message.type !== 'update') return;
@@ -523,6 +561,18 @@ export class Game implements UiActions {
     if (message.isBehind && !result) this.ask();
   }
 
+  private showJudging(): void {
+    this.screen = 'judging';
+    this.judge.open(this.judged);
+    if (!document.hasFocus()) this.pause();
+  }
+
+  private hearJudged(message: FromWorker): void {
+    if (message.type === 'truth') this.judge.learn(message);
+    else if (message.type === 'scene') this.judge.receive(message);
+    else if (message.type === 'review') this.judge.review(message);
+  }
+
   private showReplay(review: Extract<FromWorker, { type: 'review' }>): void {
     if (this.screen !== 'paused' && this.screen !== 'result') return;
     this.replayFrom = this.screen;
@@ -564,6 +614,7 @@ export class Game implements UiActions {
     requestAnimationFrame(this.draw);
     this.ask();
     this.replay.draw(nowMs);
+    this.judge.draw(nowMs);
     this.view.render(nowMs);
   };
 }

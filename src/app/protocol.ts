@@ -1,6 +1,7 @@
 /** Messages between the page and the physics worker. */
 import type { Action, Pace } from '../control/types';
 import type { Review } from '../modes/clips';
+import type { Violation } from '../modes/judging';
 import type { SessionOptions, SessionStatus, SessionUpdate } from '../modes/types';
 import type { SceneFrame, WorldSetup } from '../sim/types';
 import type { Team } from '../spec/field';
@@ -34,7 +35,8 @@ export type ToWorker =
 
 /**
  * Every input and every rewind is answered by exactly one update, a review by one review and a look
- * by one scene. Without a match the answer to all of them is one idle. After the result and during a
+ * by one scene. A match that nobody drives needs no input: it runs ahead by itself, and says a few
+ * times in a second how far it is. Without a match the answer to all of them is one idle. After the result and during a
  * pause an input is answered by idle as well, and everything else as always.
  */
 export type FromWorker =
@@ -54,6 +56,15 @@ export type FromWorker =
    * The recording ends later than the match clock, because the pieces come to rest after the end.
    */
   | ({ readonly type: 'review' } & Review)
+  | {
+      readonly type: 'truth';
+      /** What there is to call so far. */
+      readonly log: readonly Violation[];
+      /** Up to this time nothing in the log changes any more. Infinite after the end. */
+      readonly known: number;
+      /** The last moment of the recording, once the match is over. */
+      readonly end: number | null;
+    }
   | {
       readonly type: 'scene';
       /** The time that was asked for, or the nearest end of the recording. */

@@ -2,7 +2,8 @@
 import type { AssistLevel } from '../../../control/types';
 import { paceOf } from '../../../progress';
 import type { Settings } from '../../../progress/types';
-import { bestLine } from '../../logic/best-line';
+import { MATCHES } from '../../../modes/judging';
+import { bestLine, judgedLine } from '../../logic/best-line';
 import { LEVEL_NAMES, speedName } from '../../logic/names';
 import { offerOf } from '../../logic/path-words';
 import { choice } from '../../parts/choice';
@@ -104,15 +105,20 @@ export function createFront(
       el('footer', {}, 'Unofficial. Not affiliated with GENIUS Olympiad.'),
       fieldEdge(),
     ),
-    show({ settings, robot, mode, results, runs, path }: HomeState) {
+    show({ settings, robot, mode, results, runs, path, marks }: HomeState) {
       next.show(offerOf(path, modes, runs, robot), path);
       for (const entry of modeInputs) entry.input.checked = entry.mode === mode;
-      bot.element.hidden = !mode.opponent;
+      // Bots drive both robots there, always the same ones.
+      const isJudged = mode.isJudged === true;
+      bot.element.hidden = !mode.opponent || isJudged;
+      level.element.hidden = isJudged;
       bot.set(settings.botSkill);
       level.set(settings.level);
-      speed.textContent = speedName(paceOf(settings));
+      speed.textContent = isJudged ? '' : speedName(paceOf(settings));
       start.setAttribute('aria-description', `${mode.title}, ${speed.textContent}`);
-      const line = bestLine(mode, { ...settings, robotId: robot.id }, results, runs);
+      const line = isJudged
+        ? judgedLine(marks, MATCHES.length)
+        : bestLine(mode, { ...settings, robotId: robot.id }, results, runs);
       about.textContent = line ? '' : mode.summary;
       best.replaceChildren(
         ...(line ? [el('strong', {}, line.title), ' ', el('span', {}, line.detail)] : []),
