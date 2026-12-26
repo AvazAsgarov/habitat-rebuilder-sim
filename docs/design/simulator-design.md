@@ -132,7 +132,9 @@ A crew is one pair of hands: the page joins the keys of both. So two people can 
 
 With the help on Easy the display shows the call that comes next. Every other hint names the person who has to do it. The calls are our own idea, not a part of the rules.
 
-**The result for two** names the winner, what decided the match and what each team lost points for. The keys of the two are still down when the clock ends. So its buttons start to listen when both have let go of the keys for a second.
+**The result for two** names the winner, what decided the match and what each team lost points for.
+
+**The last keys of a match.** `Space` and `Enter` move a claw, and on a page they press a button. Whoever still plays when the clock ends would start the next match before anybody has seen the result. So the buttons listen only when the page has been on the screen for a second and all keys have been quiet for a second. After three seconds nobody has to wait any more. What counts is the moment at which a key went down, because a busy computer hears of it later. A key that is held never presses a button. The same is true for a break that comes by itself, and it starts anew when somebody comes back to the window. In a match of two it is true for every break, because only one of them has asked for it. Alone, a break that you ask for yourself waits only for a quarter of a second.
 
 ## The referee
 

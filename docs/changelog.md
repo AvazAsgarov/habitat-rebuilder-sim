@@ -27,7 +27,7 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - The tips for the first tree and for the wall now give the same distance.
 - The rules reference says what the competition asks for before and at the finals.
 - A robot no longer stays slow when both `Shift` keys were down.
-- Hands that are still driving when the clock ends press no button on the result any more.
+- Whoever still presses `Space` or `Enter` when the clock ends starts no new match any more. The result stays until you have seen it. A break that comes by itself waits for you in the same way.
 
 **For contributors**
 
