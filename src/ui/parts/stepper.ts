@@ -1,5 +1,6 @@
 /** One of a few names that are too long to stand side by side, with an arrow to each side. */
 import { walk } from '../logic/walk';
+import { button } from './button';
 import { el, liveText } from './dom';
 import { icon } from './icons';
 
@@ -21,13 +22,12 @@ export function createStepper(options: {
   const { title, thing, names, onChoose, inTabOrder } = options;
   let at = 0;
   const step = (by: 1 | -1): void => onChoose(names[walk(at, by, names.length)]!.id);
-  const arrow = (side: 'left' | 'right', which: string, by: 1 | -1): HTMLElement => {
-    const label = `${which} ${thing}`;
-    const button = el('button', { type: 'button', 'aria-label': label }, icon(side));
-    if (!inTabOrder) button.tabIndex = -1;
-    button.addEventListener('click', () => step(by));
-    return button;
-  };
+  const arrow = (side: 'left' | 'right', which: string, by: 1 | -1): HTMLElement =>
+    button(
+      { 'aria-label': `${which} ${thing}`, tabindex: inTabOrder ? undefined : -1 },
+      () => step(by),
+      icon(side),
+    );
   const name = el('strong', { role: 'status' });
   const setName = liveText(name);
   return {

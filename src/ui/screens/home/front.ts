@@ -7,6 +7,7 @@ import { MATCHES } from '../../../modes/judging';
 import { bestLine, judgedLine } from '../../logic/best-line';
 import { LEVEL_NAMES, PACE_NAMES, speedName } from '../../logic/names';
 import { offerOf } from '../../logic/path-words';
+import { button } from '../../parts/button';
 import { choice } from '../../parts/choice';
 import { el } from '../../parts/dom';
 import { createFullScreenButton } from '../../parts/full-screen';
@@ -64,20 +65,18 @@ export function createFront(
     }
   });
   const speed = el('small', { class: 'speed' });
-  const start = el(
-    'button',
-    { type: 'button', class: 'start', 'aria-label': 'Start' },
+  const start = button(
+    { class: 'start', 'aria-label': 'Start' },
+    () => actions.start(),
     el('strong', {}, 'Start '),
     speed,
   );
-  start.addEventListener('click', () => actions.start());
-  const two = el(
-    'button',
-    { type: 'button', class: 'two-link' },
+  const two = button(
+    'two-link',
+    () => actions.openTwo(),
     el('strong', {}, 'Two players'),
     el('small', {}, 'on one keyboard', icon('right')),
   );
-  two.addEventListener('click', actions.openTwo);
   const best = el('p', { class: 'best' });
   // Until there is something to beat, its place says what the mode is.
   const about = el('p', { 'aria-hidden': 'true' });

@@ -5,10 +5,10 @@ import type { ModeDefinition } from '../../../modes/types';
 import { checkFor, paceOf, pathOf, type Evidence, type Marks } from '../../../progress';
 import type { Settings } from '../../../progress/types';
 import { dayNote } from '../../logic/tournament-words';
+import { pageLink } from '../../parts/button';
 import { el } from '../../parts/dom';
 import { createKeyCheck } from '../../parts/key-check';
 import { keyOverview } from '../../parts/keycaps';
-import { icon } from '../../parts/icons';
 import { quietButtons } from '../../parts/quiet-buttons';
 import {
   breakdownsChoice,
@@ -134,9 +134,6 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
   const pieces = pieceChoice('home', change);
   const tree = treeChoice('home', change);
   const keys = el('div', { class: 'scroll' });
-  const checkKeys = el('button', { type: 'button', class: 'page-link' });
-  checkKeys.append('Check the keyboard for two players', icon('right'));
-  checkKeys.addEventListener('click', () => openCheck(null));
 
   const element = el('main', { class: 'screen home' });
   const drawer = createDrawer(
@@ -164,7 +161,7 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
           camera.element,
           pieces.element,
           tree.element,
-          checkKeys,
+          pageLink('Check the keyboard for two players', () => openCheck(null)),
           el('p', { class: 'version' }, `Version ${data.version}`),
         ),
       },
@@ -179,11 +176,8 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
       labPage.setOpen(page === 'lab');
     },
   );
-  const link = (page: string, label: string): HTMLElement => {
-    const button = el('button', { type: 'button', class: 'page-link' }, label, icon('right'));
-    button.addEventListener('click', () => drawer.open(page));
-    return button;
-  };
+  const link = (page: string, label: string): HTMLElement =>
+    pageLink(label, () => drawer.open(page));
   const openPath = (): void => {
     drawer.open('path');
     pathPage.open();

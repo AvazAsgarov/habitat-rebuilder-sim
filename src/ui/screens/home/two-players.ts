@@ -14,6 +14,7 @@ import { nameOf } from '../../logic/key-names';
 import { keyZones, type Owner } from '../../logic/key-zones';
 import { FACING_NAMES, LEVEL_NAMES, PACE_NAMES, SKILL_NAMES } from '../../logic/names';
 import { choiceOf, choose, OWNER_NAMES, peopleOf, swapJobs, swapSides } from '../../logic/people';
+import { button, pageLink } from '../../parts/button';
 import { callList } from '../../parts/calls';
 import { choice } from '../../parts/choice';
 import { el, onChange } from '../../parts/dom';
@@ -127,16 +128,11 @@ export function createTwoPlayersPage(
   const sharedKeys = createRowKeys();
 
   const heads = { left: createHead(), right: createHead() };
-  const swap = el(
-    'button',
-    { type: 'button', class: 'button two-swap' },
-    icon('swap'),
-    el('span', {}, 'Swap'),
-  );
-  swap.addEventListener('click', () => {
+  const swapPeople = (): void => {
     calm();
     change(settings.crew ? swapJobs(settings) : swapSides(settings));
-  });
+  };
+  const swap = button('button two-swap', swapPeople, icon('swap'), el('span', {}, 'Swap'));
 
   const apart = el(
     'div',
@@ -165,9 +161,6 @@ export function createTwoPlayersPage(
   const ready = { left: createReady(), right: createReady() };
   const go = mainButton('Start');
   const tooNarrow = el('p', { class: 'too-narrow', role: 'status' }, TOO_NARROW);
-  const check = el('button', { type: 'button', class: 'page-link' }, 'Check the keyboard');
-  check.append(icon('right'));
-  check.addEventListener('click', checkKeys);
   const fits = (): boolean => settings.crew || fitsTwo(window.innerWidth);
   const startNow = (): void => {
     calm();
@@ -181,7 +174,7 @@ export function createTwoPlayersPage(
     el(
       'div',
       { class: 'scroll two-table' },
-      el('div', { class: 'two-kind' }, kind.element, check),
+      el('div', { class: 'two-kind' }, kind.element, pageLink('Check the keyboard', checkKeys)),
       el('div', { class: 'two-keyboard' }, keyboard.element),
       el('div', { class: 'two-heads' }, heads.left.element, swap, heads.right.element),
       apart,

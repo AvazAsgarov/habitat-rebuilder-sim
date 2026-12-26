@@ -6,6 +6,7 @@ import { formatDate, formatMeasure, formatPoints } from '../../logic/format';
 import { conditionsOf, opponentName } from '../../logic/names';
 import { duelLine, friendsLine } from '../../logic/record';
 import { askOnce } from '../../parts/ask-once';
+import { button } from '../../parts/button';
 import { el } from '../../parts/dom';
 import { starRow } from '../../parts/stars';
 import type { UiData } from '../../types';
@@ -22,8 +23,7 @@ export function createResultList(data: UiData, clear: () => void) {
   let all = false;
   let last: readonly SavedResult[] = [];
   let countsFor: TreeValue = 140;
-  const more = el('button', { type: 'button', class: 'link-button' });
-  more.addEventListener('click', () => {
+  const more = button('link-button', () => {
     all = !all;
     listMatches();
   });

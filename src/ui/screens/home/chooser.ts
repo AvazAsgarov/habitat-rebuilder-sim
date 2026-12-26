@@ -1,5 +1,6 @@
 /** What to do: play, train or think. Each has a few entries: modes to choose, and pages to open. */
 import type { ModeDefinition, ModeGroup } from '../../../modes/types';
+import { button } from '../../parts/button';
 import { el } from '../../parts/dom';
 import { icon } from '../../parts/icons';
 import type { HomeState } from './state';
@@ -80,15 +81,14 @@ export function createChooser(
     });
     const links = ownPages.map((page) => {
       const note = el('small');
-      const button = el(
-        'button',
-        { type: 'button', class: 'mode mode-page', title: page.summary },
+      const door = button(
+        { class: 'mode mode-page', title: page.summary },
+        () => page.open(),
         page.title,
         note,
         icon('right'),
       );
-      button.addEventListener('click', page.open);
-      return { page, note, button };
+      return { page, note, door };
     });
     const entries = el(
       'fieldset',
@@ -102,7 +102,7 @@ export function createChooser(
           el('span', {}, mode.title),
         ),
       ),
-      ...links.map(({ button }) => button),
+      ...links.map(({ door }) => door),
     );
     entries.addEventListener('keydown', (event) => walk(event, entries));
     const label = el('label', { class: 'group' }, tab, el('span', {}, title));

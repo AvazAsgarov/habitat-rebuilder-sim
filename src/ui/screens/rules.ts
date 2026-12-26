@@ -11,6 +11,7 @@ import {
 } from '../../spec/rules';
 import { CONTAINERS_PER_TEAM } from '../../spec/field';
 import { formatClock, formatPoints } from '../logic/format';
+import { button } from '../parts/button';
 import { el } from '../parts/dom';
 import { icon } from '../parts/icons';
 import { fieldMap } from '../parts/field-map';
@@ -98,9 +99,9 @@ const outside = (label: string, href: string): HTMLElement =>
   el('a', { class: 'page-link', href, target: '_blank', rel: 'noreferrer' }, label, icon('away'));
 
 export function createRulesPage(): RulesPage {
-  const back = el(
-    'button',
-    { type: 'button', class: 'back', 'aria-label': 'Back' },
+  const back = button(
+    { class: 'back', 'aria-label': 'Back' },
+    () => element.close(),
     icon('arrowLeft'),
   );
   const plan = el('div', {});
@@ -187,7 +188,6 @@ export function createRulesPage(): RulesPage {
       fieldEdge(),
     ),
   );
-  back.addEventListener('click', () => element.close());
 
   /** From there the arrow keys scroll at once. */
   const turnTo = (index: number): void => {

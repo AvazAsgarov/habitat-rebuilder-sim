@@ -30,6 +30,7 @@ import {
   winsLine,
 } from '../../logic/tournament-words';
 import { askOnce } from '../../parts/ask-once';
+import { button } from '../../parts/button';
 import { choice } from '../../parts/choice';
 import { el, reducedMotion } from '../../parts/dom';
 import { emblem } from '../../parts/emblem';
@@ -115,21 +116,18 @@ export function createTournamentPage({ modes, robots }: UiData, actions: Tournam
     el('p', { class: 'day-note' }, UNPUBLISHED),
   );
 
+  const beginAnew = (): void => {
+    actions.renew();
+    focus();
+  };
   const renew = askOnce(
     {
       ...{ button: 'New tournament', question: 'This table ends here.' },
       ...{ yes: 'Yes, new teams', no: 'No, go on' },
     },
-    () => {
-      actions.renew();
-      focus();
-    },
+    beginAnew,
   );
-  const again = el('button', { type: 'button', class: 'button' });
-  again.addEventListener('click', () => {
-    actions.renew();
-    focus();
-  });
+  const again = button('button', beginAnew);
 
   // What comes next, below the robot
   const words = el('div', { class: 'day-words', role: 'status' });
