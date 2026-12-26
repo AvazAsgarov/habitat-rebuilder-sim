@@ -13,7 +13,7 @@ import type { RobotDefinition } from '../../robots/types';
 import type { Team } from '../../spec/field';
 import { pullNow } from '../logic/damage';
 import { edgesBehind } from '../logic/display-edges';
-import { NO_HINT, warningNow } from '../logic/hints';
+import { NO_HINT, treeHint, warningNow } from '../logic/hints';
 import { friendSigns, nameOf, type KeySigns } from '../logic/key-names';
 import { spokenWords } from '../logic/spoken';
 import { SIDE_NAMES } from '../logic/team-words';
@@ -233,7 +233,8 @@ function createHalf(side: Side) {
       const driving = { level, pace, remaining: status.remaining, isRescueFree };
       const warning = warningNow(status, driving, signs);
       const pull = pullNow(status.damage?.[team], driving, signs);
-      hint.set(warning.text ? warning : { ...NO_HINT, text: pull });
+      const tree = treeHint(status, robot, driving, signs);
+      hint.set(warning.text ? warning : tree.text ? tree : { ...NO_HINT, text: pull });
       return hasMoved;
     },
     setSettings: take,

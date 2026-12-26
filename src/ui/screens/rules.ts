@@ -5,6 +5,7 @@ import {
   MAX_CARRIED,
   RULES,
   TREES_PER_CONTAINER,
+  wordsFor,
   type PenaltyId,
   type TreeValue,
 } from '../../spec/rules';
@@ -48,13 +49,16 @@ const entry = (place: RulePlace, picture: SVGSVGElement, ...words: (Node | null)
   ),
 });
 
-function penalty(id: PenaltyId): Entry {
-  const { title, points, reason, tip } = RULES[id];
+function penalty(id: PenaltyId, isInLane = false): Entry {
+  const { title, points, reason, tip } = isInLane
+    ? wordsFor({ rule: id, inLane: true })
+    : RULES[id];
   // On the bumper the crossing has words of its own, and this line is about the tapes.
   const reading = READINGS.find(({ offence }) => offence?.rule === id && !offence.onBumper);
+  const place = isInLane ? 'lane' : id;
   return entry(
-    id,
-    rulePicture(id),
+    place,
+    rulePicture(place),
     el('h3', {}, title, el('strong', {}, formatPoints(points))),
     el('p', {}, reason),
     reading ? ruleLink(OPEN, reading.id) : null,
@@ -101,8 +105,11 @@ export function createRulesPage(): RulesPage {
   );
   const plan = el('div', {});
   const total = el('strong', {});
-  const during = DURING.map(penalty);
-  const atTheEnd = AT_THE_END.map(penalty);
+  /** Whoever crossed beside the nursery reads this instead of the words about the two tapes. */
+  const lane = penalty('P-CROSS', true);
+  const [crossing, ...others] = DURING.map((id) => penalty(id));
+  const during = [crossing!, lane, ...others];
+  const atTheEnd = AT_THE_END.map((id) => penalty(id));
   const questions = READINGS.map(question);
   const fact = (number: string, words: string): HTMLElement =>
     el('div', {}, el('dt', {}, words), el('dd', {}, number));
@@ -205,6 +212,8 @@ export function createRulesPage(): RulesPage {
       questions.forEach(
         ({ answer }, i) => (answer.textContent = answerOf(READINGS[i]!, treeValue)),
       );
+      crossing!.element.hidden = place === 'lane';
+      lane.element.hidden = place !== 'lane';
       const all = places.flat();
       const asked = all.find((entry) => entry.place === place);
       for (const entry of all) entry.element.classList.toggle('is-asked', entry === asked);

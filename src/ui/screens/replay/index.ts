@@ -5,7 +5,7 @@ import { formatPoints } from '../../logic/format';
 import { SPEED_LABELS } from '../../logic/key-names';
 import { SIDE_NAMES, withName } from '../../logic/team-words';
 import { clockAt } from '../../logic/time-line';
-import { el, liveText } from '../../parts/dom';
+import { el, keepTabIn, liveText } from '../../parts/dom';
 import { wipe } from '../../parts/wipe';
 import type { ReplayData, ReplayState, UiActions } from '../../types';
 import { createDeck } from './deck';
@@ -86,6 +86,8 @@ export function createReplay(actions: UiActions): ReplayScreen {
     });
   });
   for (const plate of [element, heading, ruling.element, spotKeys.element]) plates.observe(plate);
+
+  keepTabIn(element);
 
   return {
     element,
