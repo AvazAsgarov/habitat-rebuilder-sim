@@ -44,6 +44,7 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 **For contributors**
 
 - A match has one or two players and each has their own commands, speed and rescue. `src/app/people.ts` says which key belongs to whom.
+- A robot says in `catch` what speaks against it. A result against a bot says in `work` how both robots worked.
 
 ## 0.5.0 VAR, 2026-12-25
 
