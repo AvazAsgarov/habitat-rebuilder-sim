@@ -59,14 +59,14 @@ jobs:
       - run: npm test -- --shard=${{ matrix.part }}/4
 
   browser:
-    name: Browser group ${{ matrix.part }} of 6
+    name: Browser group ${{ matrix.part }} of 8
     runs-on: ubuntu-latest
     # Usually 6 to 10 minutes. Some machines need twice as long for the same tests.
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -76,7 +76,7 @@ jobs:
       - run: npm ci
       # GitHub's machines already have the system libraries that a browser needs.
       - run: npx playwright install --only-shell chromium
-      - run: npm run test:e2e -- --shard=${{ matrix.part }}/6
+      - run: npm run test:e2e -- --shard=${{ matrix.part }}/8
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

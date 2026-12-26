@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { MODES } from '../../src/modes';
 import { ROBOTS } from '../../src/robots';
+import { drawRarely } from './draw-rarely';
 import { expect, test } from './problems';
 import { result, visitWith } from './visit';
 
@@ -30,6 +31,7 @@ test('the first press counts, however late the first picture comes', async ({ pa
 });
 
 test('plate, robot page and recipe speak of the robot that was chosen', async ({ page }) => {
+  await drawRarely(page);
   await page.goto('/');
   for (const robot of ROBOTS) {
     await chosen(page, robot.name).check({ force: true });
@@ -71,9 +73,15 @@ for (const [width, height] of [
   [1920, 1080],
   [640, 360],
 ] as const) {
-  test(`at ${width} x ${height} all that starts a match is in view`, async ({ page }) => {
+  test(`at ${width} x ${height} all that starts a match is in view @everywhere`, async ({
+    page,
+  }) => {
+    await drawRarely(page);
     await page.setViewportSize({ width, height });
-    await visitWith(page, { settings: { modeId: 'bot-match', botSkill: 'champion' } });
+    // Without a graphics card a fine picture of this size takes longer than the test has.
+    await visitWith(page, {
+      settings: { modeId: 'bot-match', botSkill: 'champion', quality: 'fast' },
+    });
     await fillGroups(page);
     for (const name of ['Think', 'Train', 'Play']) {
       await page.locator('.group', { hasText: name }).click();
@@ -135,6 +143,7 @@ for (const [width, height] of [
 }
 
 test('on a small notebook every step of a tree is in view', async ({ page }) => {
+  await drawRarely(page);
   await page.setViewportSize({ width: 1366, height: 641 });
   await page.goto('/');
   await open(page, 'Robot');
@@ -157,6 +166,7 @@ test('the pause menu shows the steps of the robot in the match', async ({ page }
 test('every best score stands under its own robot, with its help and its speed', async ({
   page,
 }) => {
+  await drawRarely(page);
   await visitWith(page, {
     settings: { modeId: 'solo-match' },
     results: [
@@ -189,6 +199,7 @@ test('every best score stands under its own robot, with its help and its speed',
 });
 
 test('all stored matches can be seen, and deleting them asks first', async ({ page, context }) => {
+  await drawRarely(page);
   await visitWith(page, { results: Array.from({ length: 30 }, (_, i) => result(i * 10)) });
   await open(page, 'Results');
   const matches = page.getByRole('table').last().locator('tbody tr');
@@ -220,6 +231,7 @@ test('all stored matches can be seen, and deleting them asks first', async ({ pa
 });
 
 test('the help level sets the robot speed until the player chooses one', async ({ page }) => {
+  await drawRarely(page);
   const speed = (name: string): Locator =>
     page.getByRole('group', { name: 'Robot speed' }).getByRole('radio', { name });
   await page.goto('/');
@@ -242,6 +254,7 @@ test('the help level sets the robot speed until the player chooses one', async (
 });
 
 test('a click on the speed that is already on is a choice, too', async ({ page }) => {
+  await drawRarely(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('group', { name: 'Robot speed' }).getByText('Calm', { exact: true }).click();
@@ -253,6 +266,7 @@ test('a click on the speed that is already on is a choice, too', async ({ page }
 test('breakdowns are off until the player wants them, and stay on after a reload', async ({
   page,
 }) => {
+  await drawRarely(page);
   const breakdowns = (name: string): Locator =>
     page.getByRole('group', { name: 'Breakdowns' }).getByRole('radio', { name });
   await page.goto('/');
@@ -279,6 +293,7 @@ test('the mode is remembered after leaving a match and after a reload', async ({
 });
 
 test('every mode is under its group, and each group remembers its last one', async ({ page }) => {
+  await drawRarely(page);
   await page.goto('/');
   const front = page.getByRole('region', { name: 'Play' });
   const mode = (name: string) => front.getByRole('radio', { name, exact: true });
@@ -309,6 +324,7 @@ test('every mode is under its group, and each group remembers its last one', asy
 });
 
 test('what opens a page is there, and nothing starts that nobody sees', async ({ page }) => {
+  await drawRarely(page);
   await page.goto('/');
   await page.locator('.group', { hasText: 'Think' }).click();
   await expect(page.getByRole('button', { name: 'Start' })).toBeHidden();
@@ -321,6 +337,7 @@ test('what opens a page is there, and nothing starts that nobody sees', async ({
 });
 
 test('the arrows go through all entries, also those that open a page', async ({ page }) => {
+  await drawRarely(page);
   await page.goto('/');
   const robot = page.locator('.picker input:checked');
   const before = await robot.inputValue();
@@ -357,6 +374,7 @@ test('the next step starts from every group and leaves its own one open', async 
 test('in a small window the plate shows one name, and the change is still spoken', async ({
   page,
 }) => {
+  await drawRarely(page);
   await page.setViewportSize({ width: 640, height: 360 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Next robot' }).click();

@@ -14,7 +14,9 @@ const ROBOTS = [
 const chosen = (page: Page, name: string) =>
   page.getByRole('group', { name: 'Robot' }).getByRole('radio', { name, exact: true });
 
-test('with the keyboard alone: choose each robot, play it, and find its keys', async ({ page }) => {
+test('with the keyboard alone: choose each robot, play it, and find its keys @everywhere', async ({
+  page,
+}) => {
   await page.goto('/');
   for (const [index, { name, key }] of ROBOTS.entries()) {
     // The next step has the focus on arrival, and the arrows choose the robot.
@@ -38,7 +40,7 @@ test('with the keyboard alone: choose each robot, play it, and find its keys', a
   await expect(chosen(page, 'Roller Tube')).toBeChecked();
 });
 
-test('a drag turns the picture and keeps the robot; plate and arrow keys change it', async ({
+test('a drag turns the picture and keeps the robot; plate and arrow keys change it @everywhere', async ({
   page,
 }) => {
   await page.goto('/');

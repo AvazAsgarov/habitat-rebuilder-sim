@@ -4,6 +4,7 @@ import type { SavedResult } from '../../src/progress/types';
 import { EDITION } from '../../src/replay/edition';
 import { ROBOTS } from '../../src/robots';
 import { side, trees } from '../../src/ui/logic/testing';
+import { drawRarely } from './draw-rarely';
 import { tabTo } from './keyboard';
 import { makeUp } from './made-up';
 import { expect, test } from './problems';
@@ -45,6 +46,7 @@ test('a new player starts the first skill with one key', async ({ page }) => {
 });
 
 test('a player from before there was a path finds what is already done', async ({ page }) => {
+  await drawRarely(page);
   // Saved by the first versions: no speed, no drill, no opponent.
   const { pace: _, ...old } = result(330, { trees: 2 });
   await visitWith(page, {
@@ -253,6 +255,7 @@ for (const [width, height] of [
   [1920, 1080],
 ] as const) {
   test(`at ${width} x ${height} the whole path is in view`, async ({ page }) => {
+    await drawRarely(page);
     await page.setViewportSize({ width, height });
     // The step with the widest title.
     await visitWith(page, {
@@ -285,6 +288,7 @@ for (const [width, height] of [
 }
 
 test('a drill shows its number and its stars, and never points', async ({ page }) => {
+  await drawRarely(page);
   await visitWith(page, {
     settings: { modeId: 'ramp-run' },
     results: [
@@ -313,6 +317,7 @@ test('a drill shows its number and its stars, and never points', async ({ page }
 });
 
 test('deleting all results takes the stars and the path along', async ({ page }) => {
+  await drawRarely(page);
   await visitWith(page, { 'best-runs': [bestRun('ramp-run', 9.7)] });
   await expect(link(page)).not.toHaveAccessibleName(/0 of/);
   await page.getByRole('button', { name: 'Results' }).click();

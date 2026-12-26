@@ -50,6 +50,12 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
   for (const screen of Object.values(screens)) screen.hidden = true;
   const speedLine = createSpeedLine();
   root.replaceChildren(...Object.values(screens), speedLine.element);
+  // In Safari on a Mac a click gives nothing the focus, and then Enter would start something else
+  // than what was chosen last. In the match and the replay the keys belong to the robot.
+  const focusClicked = ({ target }: Event): void =>
+    (target as Element).closest<HTMLElement>('button, input')?.focus({ preventScroll: true });
+  for (const page of [home, pause, result])
+    page.element.addEventListener('click', focusClicked, { capture: true });
 
   let current: ScreenName | null = null;
   let mode: ModeDefinition | null = null;
