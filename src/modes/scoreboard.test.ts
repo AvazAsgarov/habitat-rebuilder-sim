@@ -164,6 +164,15 @@ describe('what only the end can say', () => {
     expect(end(loaded(), loaded(), false)).toEqual({ before: 0, total: 0, news: [] });
   });
 
+  test('a piece that the other robot set rolling before 0:00 is free after it, too', () => {
+    const parked = () => scene().robot('blue', 12, 129).robot('red', 60, 116, DRIVES);
+    const pushed = parked().block(1).onMat(60, 100).touch('robot:red:drivetrain', 'piece:1');
+    const alone = parked().block(1).onMat(60, 100);
+    const over = parked().block(1).onMat(30, 100);
+    expect(end(pushed, over)).toEqual({ before: 0, total: 0, news: [] });
+    expect(end(alone, over)).toEqual({ before: 0, total: -50, news: ['P-LOOSE -50'] });
+  });
+
   test('a fourth loose piece that lands after 0:00 costs the 300 once', () => {
     const strewn = (count: number) => {
       const made = robots();

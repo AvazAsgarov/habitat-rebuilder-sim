@@ -54,9 +54,21 @@ export class Referee {
     });
   }
 
-  /** The score if the match ended in this state, with all penalties of play so far. */
-  score(state: WorldState, team: Team): TeamScore {
-    return this.sum(team, [...this.judge(state, team), ...this.judgeEnd(state, team)]);
+  /**
+   * Shows the referee what still rolls after the end. Nobody is charged for play any more, but it has
+   * to know who brought a piece.
+   */
+  watchEnd(state: WorldState): void {
+    follow(this.memory.encounter, this.view(state));
+  }
+
+  /**
+   * The score if the match ended in this state, with all penalties of play so far. Whoever stopped it
+   * by hand had no last second in which to put a piece down.
+   */
+  score(state: WorldState, team: Team, isTimeUp = true): TeamScore {
+    const items = [...this.judge(state, team), ...this.judgeEnd(state, team, isTimeUp)];
+    return this.sum(team, items);
   }
 
   /**
@@ -71,12 +83,13 @@ export class Referee {
     return judgeState(this.view(state), team, this.options.treeValue, this.given(team));
   }
 
-  private judgeEnd(state: WorldState, team: Team): RuleEvent[] {
+  private judgeEnd(state: WorldState, team: Team, isTimeUp: boolean): RuleEvent[] {
     const view = this.view(state);
     const robot = state.robots.find((one) => one.team === team);
     if (!robot) return [];
+    const kept = isTimeUp ? keptBy(view, robot) : [];
     return [
-      ...keptBy(view, robot).map((id) => ruleEvent(view, 'P-HELD', team, [id])),
+      ...kept.map((id) => ruleEvent(view, 'P-HELD', team, [id])),
       ...looseAtTheEnd(view, team, this.memory.rules[team].loose, this.loosePieces(state, team)),
     ];
   }
