@@ -207,9 +207,9 @@ export const SITUATIONS: readonly Situation[] = [
     title: 'Everything is full',
     scene: {
       loose: [
-        { kind: 'cone', at: [1.45, -0.9], fallen: true },
-        { kind: 'cone', at: [1.5, -0.6], fallen: true },
-        { kind: 'cone', at: [1.4, -0.3], fallen: true },
+        { kind: 'cone', at: [1.45, -0.9], fallen: 1.2 },
+        { kind: 'cone', at: [1.5, -0.6], fallen: -1.4 },
+        { kind: 'cone', at: [1.4, -0.3], fallen: 1.9 },
       ],
       stacks: [...pair(0), ...pair(1), ...pair(2), ...pair(3)],
       robot: { at: [0.75, -0.7], turned: 0, holds: 'block' },
