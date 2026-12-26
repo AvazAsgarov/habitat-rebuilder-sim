@@ -99,6 +99,7 @@ function crossLine(
   return say(isAcross(robot) ? 'Take a piece from the other side of the bumper.' : CROSS_LINE);
 }
 
+const OPENING = 'Wait. The hand opens.';
 const TAKE_LINE = 'Drive to a flat block and take it';
 const CROSS_LINE = 'Drive straight over the yellow bumper.';
 
@@ -115,9 +116,8 @@ function blockLine(
     }
     // Nobody carries a block that stands on the floor, but the hand can still be round it. And it can
     // still lean on an open hand: then it counts as soon as the hand is gone.
-    return robot.gripClosed
-      ? by('Let go and lift the hand', ['grip', 'carry'], level)
-      : by('Lift the hand', ['carry'], level);
+    if (robot.gripClosed) return by('Let go', ['grip'], level);
+    return robot.isHandOpening ? say(OPENING) : by('Lift the hand', ['carry'], level);
   }
   if (robot.cones === robot.carrying) {
     return isAcross(robot)

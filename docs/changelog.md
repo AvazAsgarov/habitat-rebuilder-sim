@@ -18,6 +18,7 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - The list of your results keeps matches of two as well, with both scores. Only matches that you play alone count for your best.
 - The replay shows the mistakes of both of you, or only yours.
 - Two players hold the key for a rescue for half a second. The display says so at once, and a slip onto the key costs nothing.
+- The hints say when a rescue or a repair is free: while your robot is completely inside its own Starting Plot.
 - What you choose against a friend changes nothing for your matches alone.
 - While the clock runs, the browser asks before it closes the page. `Ctrl` is beside the keys for driving, and `Ctrl` and `W` close it at once.
 - In the camera "Driver" a small picture opens when your hand comes to your container. It shows from the side what the robot hides, so you see where the piece goes.
@@ -31,6 +32,9 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 
 - Loose cones hardly slow your robot down any more, as real foam would. Before, twelve cones in one block stopped every robot at low power, and so did a single cone between a robot and the wall beside it.
 - The lifts of Tree Lifter and Roller Tube bend a little when they hit something, as thin metal does. Before, a wall could give them more energy than they brought, and some landed on their backs.
+- A crash into a wall stops your robot instead of throwing it back. At full speed it now goes back 1 to 6 cm; before, it was up to 27 cm.
+- With breakdowns on, a calm hit at a wall never costs you the servo of the hand. At full speed with the hand out, the two lifts always lose it.
+- The display waits until the hand has let go before it says "Take the hand away". Whoever left too soon pulled the tree over.
 - Foam drives differently now, so nobody has to beat a best run of an older version. The list still shows those runs, with their version.
 - A hand that is too low for the bumper stops the robot there. Now the display says so and names the key that lifts it.
 - The countdown stands in the clock instead of the middle of the field, so you see the pieces and can plan. What to do now stands above the keys instead of over the containers.

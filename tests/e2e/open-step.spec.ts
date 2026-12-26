@@ -114,7 +114,7 @@ test('a cone in the hand is not a first block', async ({ page }) => {
   const say = await playFor(page, 'first-block');
   const robot: SessionStatus['robot'] = {
     team: 'blue',
-    ...{ speed: 0, current: 0, toolPoint: [-1, 0.2, 0.9], gripClosed: true },
+    ...{ speed: 0, current: 0, toolPoint: [-1, 0.2, 0.9], gripClosed: true, isHandOpening: false },
     ...{
       carrying: 1,
       cones: 1,
@@ -124,6 +124,7 @@ test('a cone in the hand is not a first block', async ({ page }) => {
       wayOffCone: null,
       wayFree: null,
       isRescueAsked: false,
+      isRescueFree: false,
     },
     loose: 0,
   };

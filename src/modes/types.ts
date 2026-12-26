@@ -83,6 +83,8 @@ export interface RobotStatus {
   readonly current: number;
   readonly toolPoint: Vec3;
   readonly gripClosed: boolean;
+  /** It has let go, but the fingers or the pieces still move. To leave now would take them along. */
+  readonly isHandOpening: boolean;
   readonly carrying: number;
   /** How many of the carried pieces are cones. */
   readonly cones: number;
@@ -97,6 +99,8 @@ export interface RobotStatus {
   readonly wayFree: WayOff | null;
   /** One of two people has pressed the key for a rescue, but not long enough to get it. */
   readonly isRescueAsked: boolean;
+  /** A rescue costs nothing here: the robot is completely inside its own Starting Plot. */
+  readonly isRescueFree: boolean;
   /** Loose pieces on this team's side: the fourth one costs 300. */
   readonly loose: number;
 }

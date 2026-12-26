@@ -26,13 +26,31 @@ describe.each(ROBOTS.map(({ id }) => id))('%s', (robotId) => {
     expect(score.total).toBe(280);
   });
 
-  test('whoever does what the display says, in the moment it says it, gets two stars', async () => {
-    const options = optionsFor(robotId);
-    const pilot = new Obedient(options, layoutOf(options).best);
+  /** `reaction`: seconds until it presses what the display says. */
+  const obey = async (reaction: number, seed: number) => {
+    const options = optionsFor(robotId, seed);
+    const pilot = new Obedient(options, layoutOf(options).best, reaction);
     const { drill } = await playDrill(options, pilot, ({ status }) => {
       pilot.said = status.drill!;
     });
-    expect(drill!.stars, drill!.because).toBeGreaterThanOrEqual(2);
+    return drill!;
+  };
+
+  test('whoever does what the display says, in the moment it says it, gets two stars', async () => {
+    const { stars, because } = await obey(0, 1);
+    expect(stars, because).toBeGreaterThanOrEqual(2);
+  });
+
+  // The room differs by 1 to 3 mm from try to try, because foam falls a little to one side.
+  test.each([
+    [0, 2],
+    [0.1, 1],
+    [0.2, 2],
+    [0.3, 1],
+    [0.5, 2],
+  ])('whoever needs %f s to read it never spoils the tree, on side %i', async (reaction, seed) => {
+    const { stars, because } = await obey(reaction, seed);
+    expect(stars, because).toBeGreaterThanOrEqual(1);
   });
 
   // Roller Tube comes off better than it aims: its tube meets the wall first and pushes the tree back.
