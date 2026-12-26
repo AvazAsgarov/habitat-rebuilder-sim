@@ -206,6 +206,17 @@ describe('the menu does not wait for the picture', () => {
     expect(ui.showMatch).not.toHaveBeenCalled();
   });
 
+  test('so does one that the computer has already played ahead behind the menu', async () => {
+    choose({ modeId: 'judging' });
+    answerReady();
+    actions.start('judging');
+    expect(ui.openJudge).not.toHaveBeenCalled();
+    arrive(view);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(view.load).toHaveBeenCalledOnce();
+    expect(ui.openJudge).toHaveBeenCalledOnce();
+  });
+
   test('the strategy lab compares without it, and only a match to watch waits', async () => {
     compare();
     expect(ui.showLab!.mock.lastCall![0]).toMatchObject({ watchable: BUILDING_PLANS });
