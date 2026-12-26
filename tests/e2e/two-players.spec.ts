@@ -188,7 +188,7 @@ test('when both sets lose a key the page says what helps, and a crew has a check
   await holdLit(page, 1);
   await page.getByRole('button', { name: 'Some stay dark' }).click();
   await expect(page.getByText('What helps: a second keyboard on USB. Or share one')).toBeVisible();
-  await page.getByRole('button', { name: 'Play with arrows' }).click();
+  await page.getByRole('button', { name: 'Play with letters' }).click();
   await expect(half(page, 'Blue')).toBeVisible({ timeout: 30_000 });
   await page.reload();
   await openTwo(page);
