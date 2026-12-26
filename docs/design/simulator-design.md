@@ -380,7 +380,12 @@ Our referee counts too many loose pieces only after a whole second. The student 
 
 ### The rules
 
-One page shows how points are won and lost. Every number comes from `src/spec`, and every penalty has a small drawing of the mistake. A penalty card leads to its rule, and the match waits. Where the official text is not clear, the rule names its row in [our interpretations](../competition/rule-interpretations.md), and the page and the card say "Our reading".
+One page, for one minute. It opens from Think on the home screen, from the pause and from every penalty card, and the match waits. It has two views, and `←` and `→` change between them.
+
+- **Points.** The finished tree with its numbers, and every penalty with one drawing of the mistake and one sentence. Names and numbers come from `src/spec`, and the drawings are true to scale. What costs the points is red and has a ring round it, so nobody needs the colours. On a notebook of 1366 x 641 everything is in view at once.
+- **Not clear yet.** Eight questions that the official rules leave open, each with "We count:" and a few words. We chose those that change how somebody plays, or which robot a team builds. [All our readings](../competition/rule-interpretations.md) are one click away, and so is the official page. The page says that this simulator is unofficial.
+
+A penalty that rests on such a decision of ours says so on its card, in the match and in the replay: "Rule not clear". The link leads to the question. Every other card says "The rule". Whoever comes from a card also reads what to do instead. `src/spec/readings.ts` holds the questions, and a test compares each one with its row in the document.
 
 ## Phases
 

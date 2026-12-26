@@ -14,10 +14,11 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - When time is up, you judge the last picture: loose pieces, trees at the wall, trees that touch.
 - Ten matches, from a quiet one to one with every kind of mistake. The result says which rules you saw and which you missed, and every scene can be watched again. The best mark of each match is kept.
 - A page with all rules: the finished tree with its numbers, and every penalty with a small picture. It opens from Think on the home screen, from the pause and from every penalty card.
-- Some rules are not clear in the official text, and there we had to decide. The page and the cards say so now: "Our reading".
+- "Not clear yet" is the second half of that page. The official rules leave eight questions open that change how you play, and there you see what we count. Is a tree worth 140 or 90? May a robot stack in the nursery? A penalty that rests on such a decision says "Rule not clear" on its card, also in the replay.
 
 **Better**
 
+- The page of each robot says at the top that a real robot is a little slower and that much of it is program. One click shows what your team has to write, and how to drive without that help.
 - The home screen has three parts: Play, Train and Think. Each remembers what you chose there last. The comparison of the robots has its place under Think.
 - The menu is there much sooner, and you can use it while the field is still being built behind it. If you press Start before that, the match begins as soon as the field is ready.
 - On a slow computer the clock and the keys now wait for the first picture of a match. Before, the display was there while the keys did nothing yet.
