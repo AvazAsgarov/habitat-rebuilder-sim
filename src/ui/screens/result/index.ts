@@ -135,7 +135,10 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
       // Also after a step is done: the next one may be a drill, and this match has its own lesson.
       const last = missing
         ? adviceSection(missing, 'next-step not-yet')
-        : page.advice && (done ? shortAdvice : adviceSection)(page.advice);
+        : page.advice &&
+          (done
+            ? shortAdvice(page.advice, result.drill !== undefined)
+            : adviceSection(page.advice));
       main.replaceChildren(
         ...page.title,
         ...(done && isFirst ? [done, ...page.story, last] : [...page.story, done, last]).filter(

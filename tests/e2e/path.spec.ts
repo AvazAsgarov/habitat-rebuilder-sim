@@ -189,6 +189,7 @@ test('a finished step leads on to the next one, once', async ({ page }) => {
   const run = played({ modeId: 'precision', seconds: 30, ...side('blue', {}), drill });
   await say({ result: run });
   await expect(step).toHaveText(`Step 4 of 12 done${DRILL}`);
+  await expect(end.locator('.next-step')).toHaveText(/^Next star: \d+ mm or more$/);
   await expect(main).toHaveText('Next step Play without a penalty');
   await expect(step).toBeInViewport({ ratio: 1 });
   for (const button of await end.getByRole('button').all()) {

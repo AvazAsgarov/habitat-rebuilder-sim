@@ -68,6 +68,7 @@
     align-self: center;
     font-size: 0.875rem;
     line-height: 1.25;
+    text-wrap: balance;
   }
 
   .drill-score ~ .compare {

@@ -25,11 +25,7 @@ import {
   savedNote,
 } from './parts';
 
-export function soloResult(
-  data: UiData,
-  result: MatchResult,
-  about: AboutResult,
-): ResultPage {
+export function soloResult(data: UiData, result: MatchResult, about: AboutResult): ResultPage {
   const { best, saved, before, now, step, settings } = about;
   const { score } = result;
   const bill = billOf(score, result.log);

@@ -77,10 +77,12 @@ export const buttonFor = ({ change }: Advice): ResultPage['other'] =>
 export const adviceSection = ({ title, text }: Advice, look = 'next-step'): HTMLElement =>
   el('section', { class: look }, el('h2', {}, title), el('p', {}, text));
 
-/** Beside a finished step, which is the news and needs the room. */
-export const shortAdvice = ({ title }: Advice): HTMLElement =>
-  el(
+/** Beside a finished step, which is the news and needs the room. In a drill the goal is a number. */
+export function shortAdvice({ title, text }: Advice, isDrill: boolean): HTMLElement {
+  const [when, what] = isDrill ? [title, text] : ['Next time', title];
+  return el(
     'section',
     { class: 'next-step is-short' },
-    el('p', {}, 'Next time: ', el('strong', {}, title)),
+    el('p', {}, `${when}: `, el('strong', {}, what)),
   );
+}
