@@ -36,7 +36,7 @@ const next = (evidence: Partial<Evidence>) => nextStep(pathOf({ ...NOTHING, ...e
 
 const EVERYTHING: Evidence = {
   results: [match({ trees: 3, earned: 420 }), against('champion', 900, 500)],
-  runs: [run('ramp-run', 3), run('precision', 3), run('nursery-rush', 3)],
+  runs: ['ramp-run', 'precision', 'nursery-rush', 'last-seconds'].map((id) => run(id, 3)),
   steps: [],
 };
 
@@ -71,7 +71,9 @@ describe('the next step', () => {
         // Whoever has won has collected beside a rival. The clean match is still open.
         expect(next({ results: [won], runs: [run('precision', 1)] })?.skill.id).toBe('clean-match');
         const clean = { ...won, penalties: 0 };
-        expect(next({ results: [clean], runs: [run('precision', 1)] })?.skill.id).toBe('two-stars');
+        expect(next({ results: [clean], runs: [run('precision', 1)] })?.skill.id).toBe(
+          'last-seconds',
+        );
       }
     });
 
@@ -85,6 +87,8 @@ describe('the next step', () => {
       expect(done({ results: [drill('ramp-run')] })).toEqual(['bumper']);
       expect(done({ results: [drill('nursery-rush')] })).toEqual(['bumper']);
       expect(done({ results: [drill('precision')] })).toEqual(['first-block', 'first-tree']);
+      // There somebody else has built most of it.
+      expect(done({ results: [drill('last-seconds', 1)] })).toEqual([]);
       // The pieces of that drill lie on the side of the containers.
       expect(next({ results: [drill('precision', 1)] })?.skill.id).toBe('bumper');
     });
@@ -108,7 +112,7 @@ describe('the next step', () => {
     expect(done(EVERYTHING)).toHaveLength(SKILLS.length);
   });
 
-  test('of three stars in every drill is the drill where some are missing', () => {
+  test('of three stars in every driving drill is the drill where some are missing', () => {
     const all = (runs: BestRun[]) =>
       pathOf({ ...NOTHING, runs }).find(({ skill }) => skill.id === 'all-stars')!;
     expect(all([]).modeId).toBe('ramp-run');

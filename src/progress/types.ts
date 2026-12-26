@@ -86,6 +86,8 @@ export interface SavedDrill {
   /** Null for a run that did not count. */
   readonly value: number | null;
   readonly stars: Stars;
+  /** Only in drills with situations. */
+  readonly situation?: string;
 }
 
 export interface SavedOpponent {

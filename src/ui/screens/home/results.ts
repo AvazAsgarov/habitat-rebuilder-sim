@@ -79,10 +79,13 @@ export function createResultList(data: UiData, clear: () => void) {
 
   /** Says when a tree gave other points than now: such a score is missing in the table above. */
   function conditions(result: SavedResult): string {
-    const mode = modeOf(result.modeId)?.title ?? result.modeId;
+    const { title, drill } = modeOf(result.modeId) ?? { title: result.modeId };
+    const { situation } = result.drill ?? {};
+    // One of today's situations, or a new one.
+    const name = situation && drill?.situations?.prepared.find(({ id }) => id === situation)?.title;
     const words = [
       ...(result.crew ? ['Two players'] : []),
-      mode,
+      name ? `${title}: ${name}` : title,
       conditionsOf(result),
       ...(result.breakdowns ? ['breakdowns'] : []),
     ].join(', ');

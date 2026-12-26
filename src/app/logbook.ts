@@ -63,8 +63,13 @@ export class Logbook {
 
   add(match: MatchResult, { drill }: ModeDefinition): Entry {
     const best = bestResult(this.results, match);
-    const run = this.runToBeat(match);
-    if (drill) this.runs = keepBestRun(match, drill.measure.better, new Date(), this.runs);
+    const situation = match.drill?.situation;
+    const run = this.runToBeat({ ...match, situation });
+    // Two new situations have nothing in common that could be compared.
+    const isKept = !situation || drill?.situations?.prepared.some(({ id }) => id === situation);
+    if (drill && isKept) {
+      this.runs = keepBestRun(match, drill.measure.better, new Date(), this.runs);
+    }
     this.results = saveResult(match, new Date(), this.results);
     const result = this.results[0]!;
     return { result, best, bestRun: run, saved: isSaved(result) };

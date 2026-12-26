@@ -48,7 +48,9 @@ export class RunToBeat {
   /** The ghost drives along, unless the robots of its version drove differently. */
   private show(): void {
     const { drill } = this;
-    const best = drill ? this.logbook.runToBeat(this.played!) : null;
+    const played = this.played!;
+    const situation = drill?.situations?.of(played.seed).id;
+    const best = drill ? this.logbook.runToBeat({ ...played, situation }) : null;
     const rival = best && !isOutdated(best) ? best : null;
     this.view.setGhost((drill?.ghost && rival?.track) || null);
     this.race = rival?.steps ? new Race({ ...rival, steps: rival.steps }, drill?.ghost) : null;

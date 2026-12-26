@@ -113,9 +113,10 @@ export class Session {
     // Without a clock there is nothing to count down to.
     this.phase = mode.seconds === null ? 'running' : 'countdown';
     this.state = world.observe();
-    this.board = new Scoreboard(this.state, options.treeValue);
+    const goesOn = world.setup.robots.some(({ before }) => before !== undefined);
+    this.board = new Scoreboard(this.state, options.treeValue, goesOn);
     this.rest = new RestWatcher(this.state, world.rate);
-    this.judge = mode.drill?.createJudge(options) ?? null;
+    this.judge = mode.drill?.createJudge(options, this.board.scores) ?? null;
     const isCompared = !this.judge && options.opponent && isBot(options.opponent);
     this.work = new Map(isCompared ? TEAMS.map((team) => [team, new WorkWatch(WORK_SECONDS)]) : []);
     this.record();
@@ -234,7 +235,7 @@ export class Session {
     this.played += 1;
     const events = this.board.watch(this.state);
     if (this.played % this.stepsIn(WORK_SECONDS) === 0) this.watchWork();
-    this.judge?.update(this.state, events);
+    this.judge?.update(this.state, events, this.board.scores);
     const seconds = this.mode.seconds ?? Infinity;
     if (this.played === this.stepsIn(seconds - LAST_SECONDS)) this.announceLastSeconds();
     // Last, because it keeps this moment with all that belongs to it.
@@ -257,6 +258,7 @@ export class Session {
     this.advance({});
     const over = this.rest.isReached || this.steps >= this.stepsIn(SETTLE_SECONDS);
     this.board.settle(this.state, this.elapsed, over);
+    if (over && this.judge?.settle) this.outcome = this.judge.settle(this.board.scores);
     this.record(over);
     if (!over) return;
     this.enter('finished');
@@ -312,11 +314,8 @@ export class Session {
     const { value } = outcome;
     return {
       ...outcome,
-      stars: starsFor(
-        drill,
-        { robotId: this.options.robotId, pace: this.playerOf().fastest },
-        value,
-      ),
+      stars: starsFor(drill, { ...this.options, pace: this.playerOf().fastest }, value),
+      ...(drill.situations && { situation: drill.situations.of(this.options.seed).id }),
       ...(drill.ghost && value !== null && { track: this.trackOf(value) }),
     };
   }

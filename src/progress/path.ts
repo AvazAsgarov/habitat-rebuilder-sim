@@ -43,6 +43,9 @@ export interface Skill {
   readonly bot?: BotSkill;
 }
 
+/** The drills against the clock and the wall. A test compares them with the list of modes. */
+const DRIVING_DRILLS = ['ramp-run', 'precision', 'nursery-rush'] as const;
+
 /**
  * What every robot has to do, then matches, then the best that is possible. A new player begins
  * without a clock. Whatever a match cannot do without comes before that match: nobody who has built
@@ -103,10 +106,17 @@ export const SKILLS: readonly Skill[] = [
     bot: 'rookie',
   },
   {
+    id: 'last-seconds',
+    title: 'Decide in 30 seconds',
+    why: 'At the end there is time for one thing only.',
+    modeIds: ['last-seconds'],
+    target: { kind: 'stars', stars: 3 },
+  },
+  {
     id: 'two-stars',
-    title: 'Two stars in every drill',
+    title: 'Drive for two stars',
     why: 'A drill trains what costs you time in a match.',
-    modeIds: ['ramp-run', 'precision', 'nursery-rush'],
+    modeIds: DRIVING_DRILLS,
     target: { kind: 'stars', stars: 2 },
     bot: 'rookie',
   },
@@ -127,9 +137,9 @@ export const SKILLS: readonly Skill[] = [
   },
   {
     id: 'all-stars',
-    title: 'Three stars in every drill',
+    title: 'Drive for three stars',
     why: 'Champion is fast and exact. Be both.',
-    modeIds: ['ramp-run', 'precision', 'nursery-rush'],
+    modeIds: DRIVING_DRILLS,
     target: { kind: 'stars', stars: 3 },
     bot: 'rookie',
   },

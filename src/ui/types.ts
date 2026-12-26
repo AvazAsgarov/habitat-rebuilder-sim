@@ -25,6 +25,8 @@ export interface UiActions {
    * `crew`: two people share the robot, where `allowsCrew`.
    */
   start(modeId: string, stepId?: string, crew?: boolean): void;
+  /** In a drill that has several: this one, or without a seed one with few stars, or else a new one. */
+  playSituation(seed?: number): void;
   pause(): void;
   resume(): void;
   restart(): void;

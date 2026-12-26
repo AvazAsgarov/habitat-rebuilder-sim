@@ -64,7 +64,7 @@ const [OUT, HOME] = [Math.PI / 2, -Math.PI / 2];
 
 /**
  * In the ramp run it never looks at the lines. It holds the key for what the display said a quarter of
- * a second ago, and steers straight. A learner brings it to the start line.
+ * a second ago, and steers straight. A learner drives it to the start line.
  */
 export class Led implements DrillPilot {
   /** What the display says now. */

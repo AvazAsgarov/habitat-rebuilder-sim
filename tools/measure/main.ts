@@ -6,7 +6,8 @@
  *   --drill-seeds 16     drills per robot and speed for the learner (default 48)
  *   --robots tree-lifter only these robots, separated by commas; the others keep their numbers
  *   --paces calm,full    drills only at these robot speeds; the others keep their numbers
- *   --only drills        only the drills, only the matches, or one drill such as ramp-run
+ *   --only drills        only the drills, only the matches, or one drill such as ramp-run. Also one
+ *                        situation: last-seconds/missing-cone
  *   --processes 3        matches at the same time (default 4)
  *   --dry                only show the numbers
  */
@@ -15,9 +16,9 @@ import { parseArgs } from 'node:util';
 import { format, resolveConfig } from 'prettier';
 import { EXPERT, LEARNER } from '../../src/control/autopilot';
 import type { Pace } from '../../src/control/types';
-import { MODES } from '../../src/modes';
 import drillData from '../../src/modes/measured-drills.json';
 import type { Measured } from '../../src/modes/star-targets';
+import { COURSES, type MeasuredCourse } from '../../src/modes/testing/courses';
 import { PACES } from '../../src/progress';
 import { getRobot, ROBOTS } from '../../src/robots';
 import { MEASURED } from '../../src/robots/measured';
@@ -32,7 +33,6 @@ const MATCHES_FILE = 'src/robots/measured.json';
 const DRILLS_FILE = 'src/modes/measured-drills.json';
 const DOCUMENTS = ['README.md', 'docs/robots/robots.md'];
 const PLAYERS = { expert: EXPERT, learner: LEARNER } as const;
-const DRILLS = MODES.filter(({ drill }) => drill).map(({ id }) => id);
 
 const runs = (robotIds: readonly string[], seeds: number) =>
   Array.from({ length: seeds }, (_, i) => i + 1).flatMap((seed) =>
@@ -55,15 +55,15 @@ const matchJobs = (robotIds: readonly string[], seeds: number): Job[] => [
 ];
 
 const drillJobs = (
-  drills: readonly string[],
+  drills: readonly MeasuredCourse[],
   robotIds: readonly string[],
   paces: readonly Pace[],
   seeds: number,
 ): Job[] =>
-  drills.flatMap((drill) =>
+  drills.flatMap(({ id: drill, runs: most = seeds }) =>
     paces.flatMap((pace) =>
       withoutRepeats(
-        runs(robotIds, seeds).map((run) => ({
+        runs(robotIds, Math.min(seeds, most)).map((run) => ({
           type: 'drill',
           drill,
           pace,
@@ -91,7 +91,10 @@ export async function main(args: string[]): Promise<void> {
   const paces = PACES.filter((pace) => values.paces.split(',').includes(pace));
   const { only } = values;
   const matches = only === undefined || only === 'matches';
-  const drills = DRILLS.filter((id) => only === undefined || only === 'drills' || only === id);
+  const drills = COURSES.filter(
+    ({ id, modeId }) =>
+      only === undefined || only === 'drills' || only === modeId || id.startsWith(`${only}/`),
+  );
   if (!matches && drills.length === 0) throw new Error(`There is no drill "${only}"`);
   if (paces.length === 0) throw new Error(`There is no robot speed "${values.paces}"`);
   const jobs = [
@@ -142,31 +145,33 @@ async function reportDrills(
     drills,
     robotIds,
     paces,
-  }: Readonly<Record<'drills' | 'robotIds', readonly string[]>> & {
+  }: {
+    readonly drills: readonly MeasuredCourse[];
+    readonly robotIds: readonly string[];
     readonly paces: readonly Pace[];
   },
   dry: boolean,
 ): Promise<void> {
   const known: Readonly<Record<string, Measured>> = drillData;
   const measured = Object.fromEntries(
-    DRILLS.map((drill) => [
-      drill,
+    COURSES.map((course) => [
+      course.id,
       Object.fromEntries(
         ROBOTS.map(({ id }) => [
           id,
           Object.fromEntries(
             PACES.map((pace) => [
               pace,
-              drills.includes(drill) && robotIds.includes(id) && paces.includes(pace)
-                ? runsOf(answers, drill, id, pace)
-                : known[drill]![id]![pace],
+              drills.includes(course) && robotIds.includes(id) && paces.includes(pace)
+                ? runsOf(answers, course.id, id, pace)
+                : known[course.id]?.[id]?.[pace],
             ]),
           ),
         ]),
       ),
     ]),
   );
-  for (const drill of drills) {
+  for (const { id: drill } of drills) {
     for (const robotId of robotIds) {
       for (const pace of paces) {
         for (const [player, values] of Object.entries(measured[drill]![robotId]![pace]!)) {

@@ -214,6 +214,8 @@ export interface MatchResult {
 
 export interface DrillResult extends DrillOutcome {
   readonly stars: Stars;
+  /** Only in drills with situations: the id of this one. */
+  readonly situation?: string;
   /** Only in drills with a ghost, and only for a run that counts. */
   readonly track?: Track;
 }

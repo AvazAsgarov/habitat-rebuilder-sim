@@ -27,7 +27,7 @@ export function warningNow(status: SessionStatus, driving: Driving, keys: KeySig
   const { robot, drill } = status;
   const damage = status.damage?.[robot.team];
   // The task of a drill that is over says why.
-  if (isOver(status)) return line(drill?.task ?? 'Robots off. The pieces come to rest.');
+  if (isOver(status)) return line(drill?.task || 'Robots off. The pieces come to rest.');
   if (robot.rescueIn !== null) {
     const help = damage?.broken.length ? 'Repair' : 'Rescue';
     return line(`${help}: your robot drives again in ${Math.ceil(robot.rescueIn)}`);

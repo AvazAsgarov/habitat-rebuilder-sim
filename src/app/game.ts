@@ -1,7 +1,7 @@
 /** Connects the picture, the menus, the keyboard and the physics worker. */
 import { keySet, PAGE_KEYS, REPLAY_KEYS } from '../control';
 import type { Pace } from '../control/types';
-import { allowsCrew, isBot, MODES, getMode } from '../modes';
+import { allowsCrew, isBot, MODES, getMode, nextSituation } from '../modes';
 import type {
   MatchResult,
   ModeDefinition,
@@ -76,6 +76,8 @@ export class Game implements UiActions {
   private readonly runToBeat: RunToBeat;
   private screen: Screen = 'home';
   private mode: ModeDefinition = MODES[0]!;
+  /** Of the match that was started last. */
+  private seed = 0;
   /** Two people share the robot in this match. */
   private isCrew = false;
   /** The step of the path that the match leads to now: when one is done, the next one follows. */
@@ -144,7 +146,7 @@ export class Game implements UiActions {
     requestAnimationFrame(this.draw);
   }
 
-  start(modeId: string, stepId?: string, crew = false): void {
+  start(modeId: string, stepId?: string, crew = false, seed?: number): void {
     const { robotId, level, treeValue, breakdowns, botSkill, side } = this.settings;
     this.mode = getMode(modeId);
     this.team = this.isAgainstFriend ? TEAM_AT.left : side;
@@ -169,11 +171,24 @@ export class Game implements UiActions {
       treeValue,
       breakdowns,
       team: this.team,
-      seed: crypto.getRandomValues(new Uint32Array(1))[0]!,
+      seed: (this.seed = seed ?? this.nextSeed()),
       opponent: this.opponent(),
       crew: this.isCrew,
     };
     this.send({ type: 'start', options });
+  }
+
+  playSituation(seed = this.nextSeed(this.seed)): void {
+    this.start(this.mode.id, this.step?.id, false, seed);
+  }
+
+  /** In a drill with situations the seed decides which one it is. `after` was played just now. */
+  private nextSeed(after?: number): number {
+    const { id: modeId, drill } = this.mode;
+    const played = { modeId, robotId: this.settings.robotId, pace: paceOf(this.settings) };
+    const known =
+      drill?.situations && nextSituation(drill.situations, this.logbook.known.runs, played, after);
+    return known ?? crypto.getRandomValues(new Uint32Array(1))[0]!;
   }
 
   private opponent(): OpponentOptions {
@@ -224,7 +239,9 @@ export class Game implements UiActions {
   }
 
   restart(): void {
-    this.start(this.mode.id, this.step?.id, this.isCrew);
+    // The same situation again. Everywhere else the pieces lie in new places.
+    const seed = this.mode.drill?.situations && this.seed;
+    this.start(this.mode.id, this.step?.id, this.isCrew, seed);
   }
 
   finish(): void {
@@ -503,10 +520,10 @@ export class Game implements UiActions {
     }
     this.live = { scene, status };
     this.view.push(scene, status, performance.now());
-    // In a drill nobody counts points. A penalty still matters.
-    this.view.celebrate(
-      this.mode.drill ? moments.filter(({ kind }) => kind === 'penalty') : moments,
-    );
+    const { drill } = this.mode;
+    // In most drills nobody counts points. A penalty still matters.
+    const isAboutPoints = !drill || drill.situations;
+    this.view.celebrate(isAboutPoints ? moments : moments.filter(({ kind }) => kind === 'penalty'));
     this.lastTree.watch(moments);
     const isFriendFree = this.isAgainstFriend && this.view.isFree(TEAM_AT.right);
     this.ui.updateMatch(status, this.view.isFree(), isFriendFree);

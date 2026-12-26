@@ -23,6 +23,7 @@ import { createSteadyLine } from '../logic/steady';
 import { SIDE_NAMES, sideOf } from '../logic/team-words';
 import { createCountdown } from '../parts/countdown';
 import { createCounters } from '../parts/counters';
+import { createDecisionBoard } from '../parts/decision-board';
 import { el, liveText, onChange } from '../parts/dom';
 import { createDrillBoard } from '../parts/drill-board';
 import { createDuelBoard } from '../parts/duel-board';
@@ -94,7 +95,10 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
 
   const soloBoard = createSoloBoard();
   const duelBoard = createDuelBoard();
-  const drillBoard = createDrillBoard();
+  const courseBoard = createDrillBoard();
+  const decisionBoard = createDecisionBoard();
+  /** The one for this drill. */
+  let drillBoard = courseBoard;
   const isDrill = (): boolean => mode?.drill !== undefined;
   /** Two scores count. In a drill against the bot they do not. */
   const isDuel = (): boolean => mode?.opponent !== undefined && !isDrill();
@@ -182,7 +186,8 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
     { class: 'board' },
     soloBoard.element,
     duelBoard.element,
-    drillBoard.element,
+    courseBoard.element,
+    decisionBoard.element,
     news.banner,
     countdown.element,
   );
@@ -237,6 +242,8 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       element.classList.toggle('is-drill', isDrill());
       soloBoard.element.hidden = isDuel() || isDrill();
       duelBoard.element.hidden = !isDuel();
+      drillBoard.element.hidden = true;
+      drillBoard = mode.drill?.situations ? decisionBoard : courseBoard;
       drillBoard.element.hidden = !isDrill();
       soloBoard.start(mode);
       duelBoard.start(mode);
@@ -291,8 +298,8 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       else reachedAt = last.elapsed;
       say(`${text}. ${spokenHint(moveOf(last))}`);
     },
-    setBest: drillBoard.setBest,
-    setGap: drillBoard.setGap,
+    setBest: (best) => drillBoard.setBest(best),
+    setGap: (gap) => drillBoard.setGap(gap),
     forgetAfter(time) {
       // What going back has changed shows at once.
       steady = createSteadyLine();

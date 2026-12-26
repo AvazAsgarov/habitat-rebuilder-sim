@@ -335,7 +335,7 @@ export const SCENES: Readonly<Record<string, Take>> = {
   /** The whole run against the clock, with the own best run beside it as a robot of glass. */
   'ramp-run': {
     game: DRILL,
-    from: { moment: 'step', nth: 2, plus: -0.4 },
+    from: { moment: 'step', plus: -0.4 },
     seconds: 4.4,
     exposures: 12,
     display: true,

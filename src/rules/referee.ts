@@ -23,6 +23,9 @@ export type RefereeMemory = {
   readonly rules: Record<Team, PlayMemory>;
 };
 
+/** Seconds. Everything that has to last for a rule has lasted by then. */
+const BEFORE = 10;
+
 /** Watches the world and counts. It sees positions and contacts, never the physics engine. */
 export class Referee {
   private memory: RefereeMemory = {
@@ -34,6 +37,15 @@ export class Referee {
   private latest: StateView | null = null;
 
   constructor(private readonly options: RefereeOptions) {}
+
+  /**
+   * The match has gone on for a while before this first state. What lasts already has been charged
+   * then, and it is charged again only when it ends and comes back.
+   */
+  joinAt(state: WorldState): void {
+    this.update({ ...state, time: state.time - BEFORE, tick: state.tick - 2 });
+    this.update({ ...state, tick: state.tick - 1 });
+  }
 
   /** Shows the referee the next state during play. Returns the penalties that count now. */
   update(state: WorldState): RuleEvent[] {

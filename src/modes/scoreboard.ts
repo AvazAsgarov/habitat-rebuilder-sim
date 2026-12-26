@@ -42,8 +42,10 @@ export class Scoreboard {
   private events: RuleEvent[] = [];
   private moments: Moment[] = [];
 
-  constructor(state: WorldState, treeValue: TreeValue) {
+  /** `goesOn`: the match has begun long before this state. */
+  constructor(state: WorldState, treeValue: TreeValue, goesOn = false) {
     this.referee = new Referee({ treeValue });
+    if (goesOn) this.referee.joinAt(state);
     this.teams = state.robots.map(({ team }) => team);
     this.scores = this.judge(state);
     this.countedAt = state.time;

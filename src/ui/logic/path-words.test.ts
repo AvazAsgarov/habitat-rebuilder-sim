@@ -48,7 +48,9 @@ describe('what to do next', () => {
       change: { modeId: SKILLS[0]!.modeIds[0] },
     });
     const beaten = { ...won, trees: 3, opponent: { ...won.opponent!, skill: 'rookie' as const } };
-    const runs = drills.map(({ id }) => run(id, { stars: 2, mostStars: 2 }));
+    const runs = drills.map(({ id, drill }) =>
+      run(id, drill!.situations ? {} : { stars: 2, mostStars: 2 }),
+    );
     expect(offer([beaten, { ...won, opponent: undefined }], runs).change).toEqual({
       modeId: 'bot-match',
       botSkill: 'regular',
@@ -61,6 +63,15 @@ describe('what to do next', () => {
       about: drills[1]!.title,
       title: `Try it with ${robot.name}`,
       change: { modeId: drills[1]!.id },
+    });
+  });
+
+  test('or another situation, where a drill has several', () => {
+    const [old, late] = ['2027-01-02', '2027-01-09'].map((day) => `${day}T10:00:00.000Z`);
+    const runs = drills.map(({ id, drill }) => run(id, { date: drill!.situations ? old : late }));
+    expect(offer([won], runs)).toMatchObject({
+      title: 'Try another situation',
+      change: { modeId: 'last-seconds' },
     });
   });
 

@@ -60,7 +60,7 @@ export interface DriverMemory {
   readonly turn: number;
   readonly armSpeed: number;
   readonly toolSpeed: number;
-  readonly grip: boolean;
+  readonly grip: boolean | null;
   readonly endsTurn: boolean;
   readonly driveKeeper: KeeperMemory;
   readonly turnKeeper: KeeperMemory;
@@ -83,7 +83,8 @@ export class ArmDriver implements Driver {
   private turn!: Ramp;
   private readonly armSpeed = new Ramp();
   private readonly toolSpeed = new Ramp();
-  private grip = false;
+  /** As the robot has it, until the key is pressed: it may start with a piece in its hand. */
+  private grip: boolean | null = null;
   /** The turn key was let go, and the robot still turns. */
   private endsTurn = false;
 
@@ -158,6 +159,7 @@ export class ArmDriver implements Driver {
   }
 
   update({ held, pressed }: PlayerInput, robot: RobotState, dt: number): RobotCommand {
+    this.grip ??= robot.gripClosed;
     if (pressed.has('grip')) this.grip = !this.grip;
     // In the hands of the team the wheels turn in the air. Afterwards the robot starts from nothing.
     const isLifted = robot.rescueIn !== null;

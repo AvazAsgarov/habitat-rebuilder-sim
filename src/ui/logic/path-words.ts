@@ -13,7 +13,7 @@ import type { Settings } from '../../progress/types';
 import type { RobotDefinition } from '../../robots/types';
 import { MATCH_SECONDS } from '../../spec/rules';
 import { starGoal } from './drill';
-import { drillRecord } from './drill-record';
+import { drillRecord, starSum } from './drill-record';
 import { formatMeasure } from './format';
 import { SKILL_NAMES } from './names';
 
@@ -26,7 +26,8 @@ export function goalOf(
   switch (target.kind) {
     case 'stars': {
       const text = starGoal(drill!, driven, target.stars);
-      return text === drill!.firstStar ? text : `${drill!.measure.label} ${text}`;
+      const isWhole = text === drill!.firstStar || drill!.situations !== undefined;
+      return isWhole ? text : `${drill!.measure.label} ${text}`;
     }
     case 'cross':
       return '1 piece carried across';
@@ -49,6 +50,7 @@ export function bestOf(
 ): string {
   const best = drill && drillRecord(runs, id, robotId);
   if (!best) return '';
+  if (drill.situations) return starSum(drill.situations, runs, { modeId: id, robotId });
   const { unit } = drill.measure;
   return `Your best: ${formatMeasure(best.value, unit)} ${unit}`;
 }
@@ -89,12 +91,13 @@ export function offerOf(
     .map((mode) => ({ mode, record: drillRecord(runs, mode.id, robot.id) }))
     .sort((a, b) => ageOf(a.record) - ageOf(b.record));
   const { mode, record } = records[0]!;
-  const unit = mode.drill!.measure.unit;
+  const { measure, situations } = mode.drill!;
+  const again = situations
+    ? 'Try another situation'
+    : record && `Beat your ${formatMeasure(record.value, measure.unit)} ${measure.unit}`;
   return {
     about: mode.title,
-    title: record
-      ? `Beat your ${formatMeasure(record.value, unit)} ${unit}`
-      : `Try it with ${robot.name}`,
+    title: (record && again) || `Try it with ${robot.name}`,
     change: { modeId: mode.id },
   };
 }

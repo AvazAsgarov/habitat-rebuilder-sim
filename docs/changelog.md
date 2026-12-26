@@ -4,13 +4,28 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 
 ## 0.7.0 Think like a team, not released yet
 
+**New**
+
+- Last 30 seconds: a new drill about deciding. Half a minute is left, and one thing is worth the most. A loose piece, a missing cone, a claw that holds the wrong piece: signs over the field show what costs points now and what one more piece would earn. You decide, and you do it.
+- The result shows every choice with its points for your robot, where you stand among them, and one sentence that says why the best one is the best. Sometimes that is to keep your hands off.
+- Eight situations with up to three stars each. The next one is always the one where you have the fewest stars. After three stars in all of them you get new ones, as many as you like. "All situations" lets you choose.
+- The learning path has a new step for it, after the first win against Rookie. What you have done stays done.
+
 **Better**
 
 - The home screen has three parts: Play, Train and Think. Each remembers what you chose there last. The comparison of the robots has its place under Think.
 
+**Changed**
+
+- The ramp run begins with the full load in the claw, right behind the start line. Before, you fetched it anew for every run, and that took three times as long as the run itself. A piece that you let go ends the run, also before the line.
+- The ramp run has new stars, because its course begins somewhere else. Your best runs from before stay visible, and your next one takes their place. The most stars that you ever earned stay.
+
 **For contributors**
 
 - A mode says in `group` where the home screen shows it. A page is one line in `src/ui/screens/home/index.ts`.
+- A match can begin in the middle: with pieces in the containers, one to three pieces in the claw, and what was charged before. The claw takes them before the clock starts, so the physics holds them.
+- A test finds a drill that has no step in the learning path.
+- A drill can have several situations, each with its own stars and its own best run. `npm run measure -- --only last-seconds` plays every choice in every one of them.
 
 ## 0.6.0 Two players, not released yet
 

@@ -20,6 +20,9 @@ test.each([
   ['ramp-run', 2],
   ['precision', 4],
   ['nursery-rush', 16],
+  // A prepared situation is always the same, but for the two sides. A new one never is.
+  ['last-seconds/missing-cone/cone', 2],
+  ['last-seconds/new/best', 16],
 ])('the exact driver plays every start of %s once', (drill, starts) => {
   expect(withoutRepeats(jobs(drill, 'expert'))).toHaveLength(starts);
   expect(withoutRepeats(jobs(drill, 'learner'))).toHaveLength(16);

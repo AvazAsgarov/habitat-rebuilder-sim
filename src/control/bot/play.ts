@@ -83,8 +83,6 @@ export class Play {
 
   *match(): Keys {
     const { player, guard } = this;
-    // A bot that takes over in the middle of a match may already have something in its hand.
-    if (player.own.gripClosed) yield* player.press('grip');
     yield* pressAll(player, ['carry']);
     for (;;) {
       const { tick } = player.state;

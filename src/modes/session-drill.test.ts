@@ -12,6 +12,8 @@ import type { ModeDefinition, SessionUpdate } from './types';
 let doneAt: number | null = null;
 let seen: number[] = [];
 let finishedAt: number | null = null;
+/** What a drill in points would say when everything has come to rest, or no such drill. */
+let settled: DrillOutcome | null = null;
 
 const drill: DrillDefinition = {
   measure: { label: 'Time', unit: 's', better: 'lower' },
@@ -35,6 +37,7 @@ const drill: DrillDefinition = {
         finishedAt = state.time;
         return { value: null, because: 'Too slow.' };
       },
+      ...(settled && { settle: () => settled! }),
     };
   },
 };
@@ -76,6 +79,7 @@ beforeEach(() => {
   doneAt = null;
   seen = [];
   finishedAt = null;
+  settled = null;
 });
 
 test('the judge sees every step of play once and nothing of the countdown', async () => {
@@ -117,4 +121,12 @@ test('a drill that the player stops is decided at that moment', async () => {
   session.finish();
   expect(run(4).result?.drill).toMatchObject({ value: null, stars: 0 });
   expect(finishedAt).toBeCloseTo(2, 6);
+});
+
+test('where points decide, they count when everything has come to rest', async () => {
+  settled = { value: 2, because: 'At rest.' };
+  const { run } = await start();
+  run(3);
+  expect(run(9).result?.drill).toMatchObject({ value: 2, because: 'At rest.', stars: 3 });
+  expect(finishedAt).toBeCloseTo(8, 6);
 });

@@ -348,6 +348,21 @@ describe('P-FIELD', () => {
     expect(play(referee(), many, [0.9, strewn(3)], many)).toHaveLength(1);
   });
 
+  test('what lay there before the referee came has been paid for, until it happens again', () => {
+    const judge = referee();
+    judge.joinAt(strewn(4).state());
+    expect(judge.score(strewn(4).state(), 'blue').playPenalties).toBe(-300);
+    expect(play(judge, [1.5, strewn(4)], [1.5, strewn(3)])).toEqual([]);
+    expect(rulesOf(play(judge, [1.5, strewn(4)]))).toEqual(['P-FIELD']);
+  });
+
+  test('three loose pieces from before have cost nothing', () => {
+    const judge = referee();
+    judge.joinAt(strewn(3).state());
+    expect(judge.score(strewn(3).state(), 'blue').playPenalties).toBe(0);
+    expect(play(judge, [1.5, strewn(3)])).toEqual([]);
+  });
+
   test('pieces in the nursery and on the other side do not count', () => {
     const elsewhere = strewn(3).block(8).onMat(60, 100).block(9).onMat(90, 50);
     expect(play(referee(), [1.5, elsewhere])).toEqual([]);

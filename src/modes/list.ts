@@ -2,6 +2,7 @@
 import { botMatch } from './bot-match';
 import { freePractice } from './free-practice';
 import { friendMatch } from './friend-match';
+import { lastSeconds } from './last-seconds';
 import { nurseryRush } from './nursery-rush';
 import { precision } from './precision';
 import { rampRun } from './ramp-run';
@@ -16,6 +17,7 @@ export const MODES: readonly ModeDefinition[] = [
   precision,
   rampRun,
   nurseryRush,
+  lastSeconds,
 ];
 
 export function getMode(id: string): ModeDefinition {

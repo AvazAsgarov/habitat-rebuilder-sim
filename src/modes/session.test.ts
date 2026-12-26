@@ -874,6 +874,7 @@ describe('modes', () => {
       ['precision', 120, undefined],
       ['ramp-run', 90, undefined],
       ['nursery-rush', 180, 'bot'],
+      ['last-seconds', 30, undefined],
     ]);
     expect(() => getMode('nothing')).toThrow('nothing');
   });

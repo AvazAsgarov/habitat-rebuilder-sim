@@ -1,7 +1,7 @@
 /** The program on the robot: turns commands into motor orders. Knows nothing about the engine. */
 import { clamp } from '../../shared/math';
 import { posePositions, type JointValues } from '../../robots/placing';
-import type { Joint, Pose, RobotDefinition } from '../../robots/types';
+import type { Joint, Pose, PoseName, RobotDefinition } from '../../robots/types';
 import type { Breakable, DriveOrder, JointState, RobotCommand } from '../types';
 import { ArmJoint, type ArmJointState, type Reading } from './arm-joint';
 import { chainOf } from './chains';
@@ -50,7 +50,7 @@ const STILL: Reading = { position: 0, speed: 0 };
 const LIMP = 0.15;
 
 export class RobotController {
-  /** Joint positions in the start pose. */
+  /** Joint positions in the pose in which it starts. */
   readonly startJoints: JointValues;
   private readonly fingers: readonly Joint[];
   private readonly fingerReach: number;
@@ -61,12 +61,13 @@ export class RobotController {
   constructor(
     private readonly robot: RobotDefinition,
     private readonly hardware: RobotHardware,
+    from: PoseName = 'start',
   ) {
-    const { start } = robot.poses;
+    const start = robot.poses[from];
     const { gripper, joints } = robot;
     this.fingers = joints.filter(({ id }) => gripper.joints.includes(id));
     this.widest = Math.min(...this.fingers.map(({ max }) => max));
-    this.startJoints = posePositions(robot, 'start');
+    this.startJoints = posePositions(robot, from);
     this.arms = new Map(
       joints
         .filter((joint) => !this.fingers.includes(joint))
@@ -89,7 +90,7 @@ export class RobotController {
       off: false,
       grip: false,
       open: start.open,
-      rolls: {},
+      rolls: start.rolls ?? {},
       claw: { position: start.open },
       current: 0,
     };

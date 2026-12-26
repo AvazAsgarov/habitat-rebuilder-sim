@@ -53,7 +53,8 @@ test('every drill has an automatic driver', () => {
 
 const driven = ROBOTS.flatMap(({ id }) => PACES.map((pace) => ({ robotId: id, pace })));
 
-describe.each(drills)('$id', ({ id, drill }) => {
+// A drill with situations has stars for every one of them, and tests of its own.
+describe.each(drills.filter(({ drill }) => !drill.situations))('$id', ({ id, drill }) => {
   test.each(driven)('each star of $robotId at $pace speed is harder than the last', (how) => {
     const sign = drill.measure.better === 'higher' ? 1 : -1;
     const [one, two, three] = drill.targets(how).map((target) => sign * target) as [
