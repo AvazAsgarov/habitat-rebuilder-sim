@@ -32,8 +32,8 @@ const half = (page: Page, name: 'Blue' | 'Red') =>
 const robotStatus = (team: 'blue' | 'red', more: object = {}): SessionStatus['robot'] => ({
   isRescueFree: false,
   ...{ team, speed: 0, current: 0, toolPoint: [0, 0.4, 1.5], gripClosed: false },
-  ...{ carrying: 0, cones: 0, rescueIn: null, isStuckOnBumper: false, wayOffCone: null },
-  ...{ wayFree: null, isRescueAsked: false, loose: 0, ...more },
+  ...{ carrying: 0, cones: 0, rescueIn: null, isStuckOnBumper: false, isHandAtBumper: false },
+  ...{ wayOffCone: null, wayFree: null, isRescueAsked: false, loose: 0, ...more },
 });
 
 /** Both hold the keys that light up, all but the first few. */

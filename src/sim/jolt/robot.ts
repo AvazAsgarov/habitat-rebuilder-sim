@@ -19,7 +19,7 @@ import type { MotorOrder } from '../robot/motor';
 import { apply, compose, inverse } from '../../shared/transform';
 import { readVector, type SimBody } from './body';
 import { GRAVITY, LAYER, type Engine } from './engine';
-import { chain, hingeJoint, sliderJoint, wheelJoint, type EngineJoint } from './joints';
+import { chain, hingeJoint, link, sliderJoint, wheelJoint, type EngineJoint } from './joints';
 import { partPasses, partShape, partSurface, wheelShape, type Guard } from './shapes';
 
 /**
@@ -57,6 +57,8 @@ export class RobotBodies {
   private readonly treadJoints: ReadonlyMap<number, EngineJoint>;
   /** What makes the wheels of a side turn alike. */
   private readonly links: Readonly<Record<Side, readonly Jolt.Constraint[]>>;
+  /** What makes the bars of a lift turn alike and keeps its hand level. */
+  private readonly bars: readonly Jolt.Constraint[];
   /** Where the arm hangs on the drive base. */
   private readonly shoulders: readonly EngineJoint[];
   private readonly mass: number;
@@ -135,6 +137,7 @@ export class RobotBodies {
     };
     this.links = { left: linksOf('left'), right: linksOf('right') };
     for (const joint of definition.joints) this.joints.set(joint.id, this.addJoint(joint));
+    this.bars = definition.joints.flatMap((joint) => this.addLink(joint));
     const roles = new Map(definition.parts.map(({ id, role }) => [id, role]));
     this.shoulders = definition.joints
       .filter(({ parent, child }) => roles.get(parent) !== roles.get(child))
@@ -272,7 +275,7 @@ export class RobotBodies {
 
   /** Force each finger pressed with in the last step, in N. */
   fingerForces(dt: number): number[] {
-    return this.definition.gripper.joints.map((id) => this.joints.get(id)!.effort() / dt);
+    return this.definition.gripper.joints.map((id) => Math.abs(this.joints.get(id)!.effort()) / dt);
   }
 
   private addJoint(joint: Joint): EngineJoint {
@@ -290,6 +293,14 @@ export class RobotBodies {
     return sliderJoint(this.engine, parent, child, joint, spring);
   }
 
+  private addLink({ child, axis, drive, follows }: Joint): Jolt.Constraint[] {
+    if (drive.type !== 'link' || !follows) return [];
+    const lead = this.definition.joints.find((joint) => joint.id === follows.joint)!;
+    // What undoes the turn of the other joint keeps still against what that one hangs on.
+    const along = this.part(follows.ratio === 1 ? lead.child : lead.parent);
+    return [link(this.engine, along, this.part(child), axis, drive)];
+  }
+
   private get everything(): SimBody[] {
     return [...this.bodies, ...this.treads.values()];
   }
@@ -298,7 +309,7 @@ export class RobotBodies {
     const joints = [this.wheelJoints, this.treadJoints.values(), this.joints.values()];
     const natives = joints.flatMap((some) => Array.from(some, ({ native }) => native));
     const { left, right } = this.links;
-    for (const native of [...natives, ...left, ...right]) native.ResetWarmStart();
+    for (const native of [...natives, ...left, ...right, ...this.bars]) native.ResetWarmStart();
   }
 }
 

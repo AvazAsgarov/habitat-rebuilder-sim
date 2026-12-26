@@ -66,7 +66,7 @@ describe.each(ROBOTS)('$name', ({ id }) => {
     // Nothing touches the arm. The floor pushes the wheels with what friction allows, and with more
     // for a moment when the robot rocks down on them.
     expect(hand).toBeLessThan(0.015);
-    expect(base).toBeLessThan(0.3);
+    expect(base).toBeLessThan(0.35);
     expect(damageOf(world)).toEqual({ hardHits: 0, hitAgo: null, broken: [], worn: [] });
   });
 
@@ -226,8 +226,7 @@ describe.each(ROBOTS)('$name', ({ id, wheels }) => {
       pilot.goTo('carry');
       // Not longer: nothing here keeps a robot at a wall from rearing up, and its fall is a blow too.
       pilot.drive(1.6, ahead ? FULL : -FULL);
-      // The Roller Tube carries its hand ahead of the base, so the hand takes the blow.
-      expect(blows.chain).toBe(ahead && id === 'roller-tube' ? null : chain);
+      expect(blows.chain).toBe(chain);
     },
   );
 

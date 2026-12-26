@@ -2,6 +2,7 @@
 import { botMatch } from './bot-match';
 import { freePractice } from './free-practice';
 import { friendMatch } from './friend-match';
+import { judging } from './judging';
 import { nurseryRush } from './nursery-rush';
 import { precision } from './precision';
 import { rampRun } from './ramp-run';
@@ -12,6 +13,7 @@ export const MODES: readonly ModeDefinition[] = [
   freePractice,
   soloMatch,
   botMatch,
+  judging,
   friendMatch,
   precision,
   rampRun,

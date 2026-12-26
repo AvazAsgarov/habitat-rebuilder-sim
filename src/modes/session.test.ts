@@ -132,6 +132,15 @@ test('the player hears about the bumper, but only while a drive key is down on i
   expect(await stuck(['forward', 'back'], 2.1)).toMatchObject({ isStuckOnBumper: false });
 });
 
+test('the player hears that the hand is too low for the bumper, and nothing else then', async () => {
+  const atFoot = () =>
+    scene().robot('blue', 40, 72, { heading: 90 }).touch('robot:blue:mechanism', 'bumper');
+  const { keys, run } = await start({ modeId: 'free-practice' }, atFoot);
+  keys(['forward']);
+  expect(run(1.9).status.robot.isHandAtBumper).toBe(false);
+  expect(run(3).status.robot).toMatchObject({ isHandAtBumper: true, wayFree: null });
+});
+
 test('the player hears how to get off a cone', async () => {
   const onCone = () =>
     scene()
@@ -870,6 +879,7 @@ describe('modes', () => {
       ['free-practice', null, undefined],
       ['solo-match', 180, undefined],
       ['bot-match', 180, 'bot'],
+      ['judging', 180, 'bot'],
       ['friend-match', 180, 'friend'],
       ['precision', 120, undefined],
       ['ramp-run', 90, undefined],

@@ -1,0 +1,148 @@
+/** "Be the referee": the match in the middle, the desk of the referee beside it, the tape below. */
+import { judgeKey, pageKey } from '../../logic/key-names';
+import { SIDE_NAMES } from '../../logic/team-words';
+import { clockAt } from '../../logic/time-line';
+import { el, liveText, onChange } from '../../parts/dom';
+import type { Overview } from '../../../render/types';
+import type { JudgedMatchInfo, JudgedResult, JudgeState, UiActions } from '../../types';
+import { createCalling } from './calling';
+import { createEndPicture } from './end-picture';
+import { createJudgePause } from './pause';
+import { createJudgedResult } from './result';
+import { createJudgeRuling } from './ruling';
+import { createJudgeTape } from './tape';
+import { createWatching } from './watching';
+import { keyButton } from './key-button';
+
+export interface JudgeScreen {
+  readonly element: HTMLElement;
+  open(about: JudgedMatchInfo): void;
+  draw(state: JudgeState): void;
+  showResult(result: JudgedResult): void;
+}
+
+const nameOfLook = (look: Overview): string => {
+  if (look === 'field') return 'Whole field';
+  const side = SIDE_NAMES[look.team];
+  return look.part === 'side' ? `${side}\u2019s side` : `${side}\u2019s containers`;
+};
+
+export function createJudge(actions: UiActions): JudgeScreen {
+  const judge = () => actions.judge;
+  let seconds = 0;
+  const number = el('span', {});
+  const clock = el('strong', {});
+  const setClock = liveText(clock);
+  const heading = el(
+    'header',
+    { class: 'replay-top' },
+    el('h1', {}, 'Be the referee', number),
+    el('div', { class: 'replay-board', role: 'timer' }, el('p', {}, clock)),
+  );
+  const pages = {
+    watch: createWatching(judge),
+    call: createCalling(judge),
+    ruled: createJudgeRuling(judge),
+    'end-picture': createEndPicture(judge),
+  };
+  const desk = el(
+    'section',
+    { class: 'judge-desk', 'aria-label': 'Your calls' },
+    ...Object.values(pages).map(({ element }) => element),
+  );
+  const tape = createJudgeTape();
+  const look = el('strong', {});
+  const setLook = onChange((name: string) => (look.textContent = name));
+  const faster = keyButton('Faster', judgeKey('faster'));
+  // It is for holding, as its key is.
+  faster.addEventListener('pointerdown', () => judge().setFaster(true));
+  for (const end of ['pointerup', 'pointerleave', 'pointercancel']) {
+    faster.addEventListener(end, () => judge().setFaster(false));
+  }
+  const setFaster = onChange((isFaster: boolean) =>
+    faster.setAttribute('aria-pressed', String(isFaster)),
+  );
+  const deck = el(
+    'footer',
+    { class: 'deck' },
+    tape.element,
+    el(
+      'div',
+      { class: 'deck-row' },
+      faster,
+      keyButton(el('span', {}, 'Camera: ', look), pageKey('camera'), () => judge().nextCamera()),
+      el(
+        'div',
+        { class: 'deck-end' },
+        keyButton('Pause', pageKey('pause'), () => judge().setPaused(true)),
+      ),
+    ),
+  );
+  const pause = createJudgePause(actions);
+  const result = createJudgedResult(actions);
+  const element = el(
+    'section',
+    { class: 'screen replay judge', 'aria-label': 'Be the referee' },
+    heading,
+    desk,
+    deck,
+    pause.element,
+    result.element,
+  );
+
+  const setStage = onChange((stage: JudgeState['stage']) => {
+    const isOver = stage === 'over';
+    element.dataset.stage = stage;
+    for (const [name, page] of Object.entries(pages)) page.element.hidden = name !== stage;
+    for (const part of [heading, desk, deck]) part.hidden = isOver;
+    result.element.hidden = !isOver;
+    if (isOver) result.focus();
+    else if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  });
+
+  // The field belongs in the middle of what the plates leave free.
+  const plates = new ResizeObserver(() => {
+    const { width, height } = element.getBoundingClientRect();
+    if (width === 0) return;
+    if (!result.element.hidden) {
+      const left = result.element.getBoundingClientRect().right / width;
+      return actions.coverReplay({ top: 0, bottom: 0, left, right: 0 });
+    }
+    const [free, low] = [desk.getBoundingClientRect(), deck.getBoundingClientRect()];
+    actions.coverReplay({
+      ...{ top: 0, bottom: 1 - low.top / height, left: 0, right: 1 - free.left / width },
+      corners: {
+        topLeft: {
+          width: heading.getBoundingClientRect().right / width,
+          height: heading.getBoundingClientRect().bottom / height,
+        },
+      },
+    });
+  });
+  for (const plate of [element, heading, desk, deck, result.element]) plates.observe(plate);
+
+  return {
+    element,
+    open(about) {
+      seconds = about.seconds;
+      number.textContent = `Match ${about.number} of ${about.of}`;
+      tape.open(seconds);
+      pages.watch.open(seconds);
+    },
+    draw(state) {
+      const { stage, time, isFaster, isPaused, picture, ruling } = state;
+      setClock(clockAt(time, seconds));
+      setLook(nameOfLook(state.look));
+      setFaster(isFaster);
+      faster.disabled = stage !== 'watch';
+      tape.draw(state);
+      pages.watch.draw(state);
+      if (stage === 'call') pages.call.draw(state);
+      if (stage === 'ruled') pages.ruled.draw(ruling!);
+      if (stage === 'end-picture') pages['end-picture'].draw(picture!, ruling);
+      setStage(stage);
+      pause.show(isPaused);
+    },
+    showResult: result.show,
+  };
+}

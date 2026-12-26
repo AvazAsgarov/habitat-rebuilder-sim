@@ -19,6 +19,9 @@ const PATHS = {
   enter: 'M13 3.5V9H4m3.5-3.5L4 9l3.5 3.5',
   ring: 'M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z',
   tick: 'M3 8.5 6.5 12 13 4.5',
+  cross: 'm4 4 8 8M12 4l-8 8',
+  eye: 'M1.5 8 5 4.5h6L14.5 8 11 11.5H5zM8 7v2',
+  open: 'M5.5 6a2.5 2.5 0 1 1 3.4 2.3L8 9v1M8 12.6v.4',
   swap: 'M3 5.5h10M10 2.5l3 3-3 3M13 10.5H3m3-3-3 3 3 3',
 } as const;
 export type IconName = keyof typeof PATHS;

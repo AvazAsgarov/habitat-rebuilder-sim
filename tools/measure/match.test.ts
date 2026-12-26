@@ -5,8 +5,11 @@ import { ROBOTS } from '../../src/robots';
 import { MEASURED } from '../../src/robots/measured';
 import { playMatch } from './match';
 
-/** Long enough for the first tree of every robot, and for the first of the quickest one. */
-const FIRST_TREE = 45;
+/**
+ * Long enough for the first tree of every robot, and too short for a second one. The builder writes a
+ * tree down half a second after the referee counts it, so a cut between the two would miss one.
+ */
+const FIRST_TREE = 39;
 const QUICK = { robotId: 'tree-lifter', seed: 1, skill: EXPERT, seconds: 26 };
 
 test.each(ROBOTS)('$name builds a tree without a penalty', async ({ id }) => {

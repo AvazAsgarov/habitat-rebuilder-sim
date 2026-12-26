@@ -29,6 +29,8 @@ const BUMPER_MAX_Z = BUMPER.centerZ + BUMPER.width / 2;
 const CONTAINERS_MAX_Z = CONTAINER_SPOTS[0]!.position[2] + CONTAINER.topWidth / 2;
 /** Air between the robot and everything around it. */
 const GAP = 0.02;
+/** A team does not put its robot back next to the one that it was stuck on, if it can help it. */
+const ROOM = 0.3;
 /** The robot is put down from this height. */
 const DROP = 0.001;
 
@@ -68,7 +70,11 @@ export function findRescuePlace(request: {
   ];
   const height = DROP - Math.min(0, ...points.map((point) => point[1]));
   // When there is no room, a robot can be put down on pieces, but never on another robot.
-  for (const avoid of [[...pieces, ...robots], robots]) {
+  for (const { avoid, room } of [
+    { avoid: pieces, room: ROOM },
+    { avoid: pieces, room: GAP },
+    { avoid: [], room: GAP },
+  ]) {
     for (const turn of TURNS) {
       const rotation = fromHeading(headingOf(now.rotation) + turn);
       const outline = convexHull(
@@ -79,7 +85,11 @@ export function findRescuePlace(request: {
       );
       const spot = nearestSpot(from, ([x, z]) => {
         const placed = shifted(outline, x, z);
-        return inside(area, placed) && avoid.every((other) => apart(placed, other, GAP));
+        return (
+          inside(area, placed) &&
+          avoid.every((other) => apart(placed, other, GAP)) &&
+          robots.every((other) => apart(placed, other, room))
+        );
       });
       if (spot) return { position: [spot[0], height, spot[1]], rotation };
     }

@@ -3,7 +3,7 @@
  * reasons: docs/design/physics-notes.md.
  */
 import Jolt from 'jolt-physics/wasm';
-import type { Quat, Transform, Vec3 } from '../../shared/math';
+import { scale, type Quat, type Transform, type Vec3 } from '../../shared/math';
 import { SimBody, type BodySpec } from './body';
 
 export type JoltModule = Awaited<ReturnType<typeof Jolt>>;
@@ -13,8 +13,12 @@ const VELOCITY_ITERATIONS = 20;
 /**
  * For foam between parts of a robot, which weigh twenty times as much. With fewer rounds the solver
  * stops a little early in every step, and a load creeps through the claw by a millimetre per second.
+ *
+ * Also for a hand at something hard. There a light hand has to stop the whole robot behind it. With
+ * fewer rounds the push was still there when the robot already went back, and it flew off as fast as
+ * it had come.
  */
-const VELOCITY_ITERATIONS_IN_CLAW = 80;
+const VELOCITY_ITERATIONS_EXACT = 80;
 const POSITION_ITERATIONS = 4;
 /** Jolt's defaults are made for metre-sized objects; these fit a 25 mm block. */
 const PENETRATION_SLOP = 0.0005;
@@ -221,12 +225,20 @@ export class Engine {
   solveExactly(body: SimBody, exactly: boolean): void {
     body.native
       .GetMotionProperties()
-      .SetNumVelocityStepsOverride(exactly ? VELOCITY_ITERATIONS_IN_CLAW : 0);
+      .SetNumVelocityStepsOverride(exactly ? VELOCITY_ITERATIONS_EXACT : 0);
   }
 
-  /** A share of 1 lets gravity pull at the body as usual. */
-  pullDown(body: SimBody, share: number): void {
-    body.native.GetMotionProperties().SetGravityFactor(share);
+  /** Lets a body count as heavier than it is, in everything it touches. Gravity may pull less. */
+  countAs(body: SimBody, mass: number, gravity: number): void {
+    const motion = body.native.GetMotionProperties();
+    // Always from the engine's first numbers, so that its own mass comes back to the last digit.
+    const share = body.mass / mass;
+    motion.SetInverseMass(body.inverseMass * share);
+    motion.SetInverseInertia(
+      this.vector(scale(body.inverseInertia, share)),
+      motion.GetInertiaRotation(),
+    );
+    motion.SetGravityFactor(gravity);
   }
 
   step(dt: number): void {

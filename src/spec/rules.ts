@@ -21,21 +21,41 @@ export interface RuleInfo {
   readonly reason: string;
   /** What to do differently next time. Empty for points earned. */
   readonly tip: string;
+  /** Set when the official text leaves it open whether this counts, and we had to decide. */
+  readonly reading?: Reading;
 }
 
-const rule = (id: RuleId, title: string, points: number, reason: string, tip = ''): RuleInfo => ({
+/** A decision of ours. A real referee may see it another way. */
+export interface Reading {
+  /** The row in docs/competition/rule-interpretations.md. */
+  readonly row: number;
+  readonly note: string;
+}
+
+const rule = (
+  id: RuleId,
+  title: string,
+  points: number,
+  reason: string,
+  tip = '',
+  reading?: Reading,
+): RuleInfo => ({
   id,
   title,
   points,
   reason,
   tip,
+  ...(reading && { reading }),
 });
 
 export const RULES: Record<RuleId, RuleInfo> = {
   'S-BLOCK1': rule('S-BLOCK1', 'First block', 10, 'A block stands on the container floor.'),
   'S-BLOCK2': rule('S-BLOCK2', 'Second block', 30, 'A block stands on the first block.'),
   'S-CONE': rule('S-CONE', 'Cone', 50, 'A cone stands on two stacked blocks.'),
-  'S-TREE': rule('S-TREE', 'Finished tree', 50, 'A whole tree is still standing.'),
+  'S-TREE': rule('S-TREE', 'Finished tree', 50, 'A whole tree is still standing.', '', {
+    row: 1,
+    note: 'The official text gives 140 points for a whole tree, the poster 90. Settings has both.',
+  }),
   'P-WALL': rule(
     'P-WALL',
     'Touching the wall',
@@ -63,6 +83,7 @@ export const RULES: Record<RuleId, RuleInfo> = {
     -50,
     "Your robot drove over the tape, onto the opponent's side.",
     'You may touch your own tape. Turn before the border, not on it.',
+    { row: 24, note: 'We are strict: perhaps you may touch the second tape.' },
   ),
   'P-TOUCH': rule(
     'P-TOUCH',
@@ -84,6 +105,7 @@ export const RULES: Record<RuleId, RuleInfo> = {
     -300,
     'More than 3 loose pieces lie on your side.',
     'Do not push pieces out of the nursery. Pick up strays before the fourth one.',
+    { row: 18, note: 'The rules give no time. We count it once they lie there for a second.' },
   ),
   'P-HIT': rule(
     'P-HIT',
@@ -91,6 +113,7 @@ export const RULES: Record<RuleId, RuleInfo> = {
     -100,
     'Your robot ran into the other robot or pushed it away.',
     'Slow down in the nursery and leave the other robot a way out.',
+    { row: 25, note: 'The rules only speak of lost control. We also count a push.' },
   ),
 };
 
@@ -101,6 +124,7 @@ const CROSSED_ON_BUMPER = rule(
   RULES['P-CROSS'].points,
   "Your robot drove onto the opponent's half of the bumper.",
   'Each team has one half of it. Drive to your own half before you go over.',
+  { row: 40, note: 'The bumper has no tape: we split it in the middle.' },
 );
 /** The words for one penalty. */
 export const wordsFor = ({ rule, onBumper }: { rule: RuleId; onBumper?: true }): RuleInfo =>

@@ -23,13 +23,13 @@ Jolt was the only one that passed every test after tuning, and the only one that
 | Setting | Value |
 |---|---|
 | Step | 120 per second; 240 as a quality option. Never tied to the frame rate |
-| Solver iterations | 20 velocity, 4 position; 80 velocity for everything connected with a piece in a claw |
+| Solver iterations | 20 velocity, 4 position; 80 velocity for everything connected with a piece in a claw, or with a hand or an arm at something hard. A light hand has to stop the whole robot there. With 20 rounds the push was still there when the robot already went back, and it flew off as fast as it had come |
 | Penetration slop, convex radius | 0.5 mm, 1 mm (the defaults, 20 mm and 50 mm, are for metre-sized objects) |
 | Motor | straight torque curve: torque limit = stall / free speed x speed error, capped at stall |
 | Wheels | one motor for each side, with a chain to each of its two wheels. So they always turn alike, and the wheel with the better grip gets what the other one cannot use. [A hard hit](#what-a-hard-hit-breaks) can take a chain off |
 | Rotor of a drive motor | 0.000005 kg.m2 in the motor. Behind the gears it counts 358 times as much, so the robot starts and stops as if it was 1.8 kg heavier. The maker does not publish it: this is an estimate from the size and weight of the motor, and 0.000003 to 0.000007 are possible. Without it a wheel is so light that it jumps between standing and spinning 60 times a second when it slips. That shook pieces out of the claw |
 | Claw | position motors. All fingers are steered to their shared middle like a geared pair, and each one presses with its own limited force |
-| Lift | the two bars and the hand are three joints. The second bar and the hand follow the first one with a stiff motor each, which stands in for the closed frame of a real four-bar |
+| Lift | the two bars and the hand are three joints. Only the lower bar has a motor. A spring without a motor keeps the upper bar beside it, and another one keeps the hand level. They stand in for the closed frame of a real four-bar. [Why no motor](#the-bars-of-a-lift) |
 | Lift going down | the program presses with 0.3 N.m at most, plus the weight of the lift. Upwards it has its full strength |
 | Rollers | motors without an end position. The program limits each one to 0.1 N.m, which is 8 N at its edge |
 
@@ -45,16 +45,36 @@ A foam block weighs 2 g, the parts that hold it 40 g and more. Three things made
 
 A fourth cause was real and not the engine's: one stiff finger cannot hold two blocks that stand 3 mm out of line. Tree Lifter now has a finger of its own for each block. Its full load survived 20 of 20 trips with fast turns, before that 12 of 20.
 
+### The bars of a lift
+
+A robot at a wall must not get back more energy than it brought. We keep a book: what the robot has in speed and height, less the work of its motors. The motors of the wheels and of the lift may add something. Everything else can only take.
+
+Until version 0.5 the book did not add up for the two robots with a lift. The upper bar and the hand had a motor each that made them follow. At a wall these motors worked: they lifted the robot, turned it on its back or made it swing without end. A real bar has no motor.
+
+Now both hang on springs. A spring gives back what somebody put in, and part of it is lost. This is what a robot gets back that holds `W` for 4.5 seconds after the crash, in J, on average and at most of 10 tries:
+
+| | Before | Now |
+|---|---|---|
+| Tree Lifter at a wall | 0.71, 6.82 | 0.004, 0.021 |
+| Tree Lifter at a container | 0.09, 0.77 | 0.001, 0.004 |
+| Roller Tube at a wall | 0.54, 4.66 | 0.012, 0.088 |
+| Roller Tube at a container | 0.22, 1.57 | 0.000, 0.001 |
+| Class Bot Plus, which has no bars, at a wall | 0.004, 0.026 | 0.000, 0.002 |
+
+A 6 kg robot with 6.8 J is as fast as 1.5 m/s. [A test](../../src/sim/energy.test.ts) keeps the book for every robot, at a wall, at the bumper and at a container.
+
+**How far does a lift bend?** We use 200 N.m for a whole radian, so 100 N at the lowest point of the hand turn it by 6 degrees. That is an estimate for thin aluminium and plastic brackets. Nobody has measured it.
+
 ## Differences from reality, on purpose
 
 | What | Why | Effect |
 |---|---|---|
-| A foam piece counts as 0.25 kg where a robot stands on it or presses it against the floor, as 0.013 kg where a robot pushes it sideways, and as 2 kg where a robot pushes a loose piece against a wall or the side of the bumper | A robot thousands of times heavier would otherwise push it through the mat or the wall. Nothing sinks into the mat from a push sideways, so a smaller number is enough there | Driving over a block lifts the robot, as it should. A piece at the claw keeps its real mass, and so does everything between two robots. A piece under a robot still presses on the floor with its own weight only |
+| A foam piece at a robot counts as heavier than it is: 0.25 kg where the robot stands on it, 0.013 kg where the robot pushes it sideways, and 2 kg where it pushes the piece against a wall or the side of the bumper. [How we count](#how-heavy-is-a-piece-at-a-robot) | A robot thousands of times heavier would otherwise push it through the mat or the wall. Nothing sinks into the mat from a push sideways, so a smaller number is enough there | Driving over a block lifts the robot, as it should. A piece in the claw keeps its real mass, and so does everything between two robots. On the floor a piece presses with its own weight only |
 | When several parts of one robot touch a piece, it counts alike for all of them | With two numbers for one piece the forces no longer fit together, and the robot pushes itself. A cone stuck between two bars of the frame drove robots off at up to 5 m/s, and the claw of Tree Lifter once jumped up at 4 m/s | None that a player can see. We put 720 robots down in the middle of standing pieces, and none got faster than 1 m/s |
 | Standing cones brake a robot too much, because of the row above | With their real mass, pieces sank into the mat or shot away | At a fifth of full power one cone in front of the frame takes 2 to 3 % of the speed, three cones take 7 to 8 %. At half power three cones take 9 to 12 %. Blocks take nothing. Twelve cones in one block stop every robot at a fifth of the power, and two of the three at half power. At full power all three push them away. Real cones would hardly be felt |
 | The frame is open between its bars, as on the real robot. Above the bars everything is one box | The parts up there have many small gaps, and a shape for each would cost too much computing time | A cone can stand between two bars, but only as deep as the bars are thick |
 | Only the frame and the wheels dent foam | A claw presses with little force and would leave a mark of a few tenths of a millimetre | See [Foam gives way](#foam-gives-way) |
-| An omni wheel is two bodies: a tread that only meets the floor and slides along its axle, and a hub that meets pieces and walls | The engine knows friction in all directions only | The tread is put back on its axle after every step. Its rollers drag with 4 % of the weight (estimate) |
+| An omni wheel is two bodies: a tread that only meets the floor and slides along its axle, and a hub that meets pieces and walls | The engine knows friction in all directions only | The tread is put back on its axle after every step. Its rollers drag with 4 % of the weight (estimate). The hub has a second motor that makes it follow the tread. It is always one step late and brakes a little: robots reach 1.43 m/s instead of the 1.49 m/s of the free motor. Without it they cross the bumper as often, but Roller Tube needs 3.7 s instead of less than 3.5 s to turn off it, and a low hand that rocks on the bumper gets 0.46 J back instead of 0.2 J at most. So we kept it |
 | Each wheel has a guard of almost the same size that belongs to the frame. Only walls, containers and other robots touch it | Wheels weigh a fiftieth of the robot. A wall that stops only the wheel cannot stop the robot within one step | Before, a tail that swung against a wall went up to 25 mm into it, and a wheel could hook onto the wall of a container. Now it is 3 mm at most |
 | A turning robot and what it holds are shifted along their curved path | The engine moves everything straight ahead for one step | Without it a held cone creeps out of the claw after a few turns |
 | Lying pieces roll with a resistance of 20 rad/s2 | The engine has no rolling resistance | A fallen cone stops instead of rolling around for the whole match |
@@ -72,6 +92,17 @@ A fourth cause was real and not the engine's: one stiff finger cannot hold two b
 | The mat can only push up | The same fault once pushed the claw of a fallen robot 16 cm down into the mat, and the robot flew up at 128 m/s | None that a player can see |
 | A piece that gets out of the field is put back at the nearest free place. A fallen cone stays fallen | Nobody can fetch it during a match | Rare. The simulator counts how often it happens |
 | No fuse, no weak battery, no drag in chain and axles | Their values are not known for this kit | A real robot is a little slower, and long pushing can blow its fuse |
+
+## How heavy is a piece at a robot?
+
+The engine solves all pushes of a step in rounds. It gets lost when a robot of 6 kg stands on a cone of 4 g: the cone sinks into the mat. So a piece at a robot counts as heavier. Four rules keep that honest:
+
+1. **One mass for everything.** The piece counts the same against the robot, the floor and other pieces. Until version 0.5 only the push of the robot counted that way. Then the robot felt the friction of the foam many times too strong, and twelve standing cones stopped it.
+2. **On the floor only its own weight.** The heavy piece is pulled down with its real 2 to 4 g, so its friction stays as small as it is.
+3. **A row counts as one.** When a piece leans on another one and that one on a wall, each of them has to carry the whole push. The same goes for a stack under a robot. There all pieces count the same. Other pieces that only touch it count a tenth.
+4. **Light again in small steps.** A piece gets lighter by half at most in one step. The engine starts each step from the pushes of the last one. A cone that went from 2 kg back to 4 g at once kept the big pushes and threw a robot away at 48 m/s.
+
+[Tests](../../src/sim/mass.test.ts) check all four with every robot.
 
 ## Foam gives way
 

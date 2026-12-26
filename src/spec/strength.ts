@@ -10,5 +10,5 @@ export const HIT = {
   rest: 1,
   /** From `hard` on it is a warning, from `harm` on something breaks. */
   drivetrain: { hard: 0.75, harm: 1 },
-  mechanism: { hard: 0.5, harm: 0.8 },
+  mechanism: { hard: 0.5, harm: 1.2 },
 } as const;

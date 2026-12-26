@@ -82,7 +82,21 @@ export function shapeOf(robot: RobotDefinition): Shape {
       ),
     };
   };
-  return { axle, body, hand, reach: (pose) => toolPointIn(robot, pose)[0] - axle };
+  // A bot asks for them before every move, and every match of the strategy lab waits for its bot.
+  return {
+    ...{ axle, body },
+    hand: remembered(hand),
+    reach: remembered((pose) => toolPointIn(robot, pose)[0] - axle),
+  };
+}
+
+/** The robot does not change, so every pose has to be worked out only once. */
+function remembered<T>(find: (pose: PoseName) => T): (pose: PoseName) => T {
+  const known = new Map<PoseName, T>();
+  return (pose) => {
+    if (!known.has(pose)) known.set(pose, find(pose));
+    return known.get(pose)!;
+  };
 }
 
 function boxAround(points: readonly Vec3[], axle: number): Box {

@@ -14,7 +14,10 @@ type Place = 'floor' | 'bumper';
  * bumper begins right behind the nursery, where robots touch its edge all the time, and no tape
  * divides it: there a wheel has to stand on it.
  */
-function placeAcross({ team, footprint, wheels }: RobotState): Place | null {
+export function placeAcross(
+  robot: Pick<RobotState, 'team' | 'footprint' | 'wheels'>,
+): Place | null {
+  const { team, footprint, wheels } = robot;
   const { planting, lane, bumper } = sideOf(otherTeam(team));
   const isOver = [planting, lane].some((zone) => overlaps(footprint, grow(zone, -CROSS_TOLERANCE)));
   if (isOver) return 'floor';
