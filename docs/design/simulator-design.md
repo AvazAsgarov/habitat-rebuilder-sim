@@ -399,17 +399,22 @@ Two bots play a match and break rules on purpose. The student stops the match, n
 | The wrong team, the wrong rule, or something that did not happen | wrong |
 | The right one, but later | missed, not wrong as well |
 | The same one twice | once |
-| Something that one real referee would call and another would not | nothing, and the desk says that it is hard to say |
+| Something that the official rules leave open | nothing, and the desk says "Rule not clear" |
+| Something that another referee could see differently | nothing, and the desk says "Hard to say" |
 
-"Hard to say" is everything that the official rules leave open (`src/spec/readings.ts`): a piece in the hand at the end, a push without a crash, and a wheel on the other half of the bumper. So is what can hardly be seen: a robot on the second tape of the border, a touch in which both robots are slow, a fourth loose piece that is gone within a second or comes in the last one, and a gap of less than 4 mm between two trees. A student who sees more than our referee does is not punished for it.
+**"Rule not clear"** is for the questions in `src/spec/readings.ts`: a piece in the hand at the end, a push without a crash, and a wheel on the other half of the bumper. Our referee has to decide them, and another one may decide differently. So the desk says what we count, shows the scene, and links to the question. For the mark it does not matter.
+
+**"Hard to say"** is for what another referee could see differently, whether ours counted it or not: a robot on the second tape of the border, a robot with less than 2 cm behind it, a touch in which both robots are slow, a fourth loose piece that is gone within a second or comes in the last one, a piece that a robot holds inside the nursery at the end, and a gap of less than 4 mm between two trees. A student who sees more than our referee does is not punished for it.
+
+A robot may stand on both tapes. Whoever calls it there gets no point for it, also when the robot drives on and crosses the border a second later. A crossing beside the nursery has its own words, as in a match. Every new ram is one to call.
 
 Our referee counts too many loose pieces only after a whole second. The student may call them as soon as the fourth one lies there.
 
 **The mark** is the share of right calls in all that were right, wrong or missed. The page keeps the best one of each match. The next match is always the first without a mark, and later the one that went worst.
 
-**Where the mistakes come from.** `BotOptions.careless` names the rules that a bot breaks. Each mistake is a short job for the same hands that build the trees: a short cut over the border, a run into the other robot, a fourth piece below a full load, pieces left on the own side, and giving up so that somebody has to lift the robot. Some trees stand too close to the wall or to each other. A bot without `careless` plays as before. Both bots drive with the same orders as a player, so the referee of the simulator knows every answer.
+**Where the mistakes come from.** `BotOptions.careless` names the rules that a bot breaks. Each mistake is a short job for the same hands that build the trees: a short cut over the border, a run into the other robot, a fourth piece below a full load, pieces left on the own side, a piece held until time is up, and giving up so that somebody has to lift the robot. Some trees stand too close to the wall or to each other. A bot without `careless` plays as before. Both bots drive with the same orders as a player, so the referee of the simulator knows every answer.
 
-**Ten matches** stand in `src/modes/judging/matches.ts`. `npm run measure:judged -- --seeds 1-8` tries eight seeds for each of them. It takes the one with much to call by both robots, short breaks and few things that are hard to say, and writes down what there is to call. When the bots or the physics have changed, the same command chooses again. A test plays the beginning of two matches and turns red when somebody forgot it.
+**Ten matches** stand in `src/modes/judging/matches.ts`. `npm run measure:judged -- --seeds 1-8` tries eight seeds for each of them. It takes the one with much to call by both robots, short breaks and few things that are hard to say, and writes down what there is to call. In exactly one of the ten a robot still holds a piece at the end. When the bots or the physics have changed, the same command chooses again. A test plays the beginning of two matches and turns red when somebody forgot it.
 
 **On a slow computer** the match is computed ahead. It starts while the student still reads the menu. The dark part of the tape is not there yet, and the picture never runs into it. If it catches up, it waits until there is enough for a longer piece.
 
