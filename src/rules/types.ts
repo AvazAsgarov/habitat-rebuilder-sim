@@ -15,6 +15,8 @@ export interface RuleEvent {
   readonly at: Vec3;
   /** Only for penalties during play: 2 when this is the team's second one by this rule. */
   readonly count?: number;
+  /** A crossing with a wheel on the other half of the bumper. It has words of its own. */
+  readonly onBumper?: true;
 }
 
 export interface TeamScore {
