@@ -34,7 +34,7 @@
 ## Tests
 
 - [ ] All earlier tests, unchanged where the behaviour is unchanged.
-- [ ] A match in each browser engine, on GitHub.
+- [x] A match in each browser engine, on GitHub.
 - [ ] A test that fails when the first load gets larger than its limit.
 - [ ] Twenty matches in a row: memory and pictures a second at the end are those of the beginning.
 - [ ] Somebody follows README and AGENTS.md on an empty computer and changes something.

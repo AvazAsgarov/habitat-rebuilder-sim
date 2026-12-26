@@ -18,9 +18,9 @@
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-2ea043"></a>
 </p>
 
-Foam blocks and cones lie in a shared area. Your robot takes at most three at a time over a bumper to your containers and builds trees there: block, block, cone. You have three minutes, and so does the other team.
+Foam blocks and cones lie in a shared area. Your robot takes at most three at a time over a bumper to your containers and builds trees there: block, block, cone. You have three minutes, and so does the other team: a bot, or a friend beside you.
 
-You need a laptop with a keyboard. There is nothing to install, no account, and your results stay in your browser.
+You need a laptop with a keyboard. Tried in Chrome, Edge, Firefox and Safari's engine on GitHub's machines; on a real laptop so far only in Chrome on Windows. There is nothing to install, no account, and your results stay in your browser.
 
 > Unofficial. GENIUS Olympiad did not make, check or endorse this project. The [official rules](https://geniusolympiad.org) always win.
 
@@ -32,6 +32,12 @@ You need a laptop with a keyboard. There is nothing to install, no account, and 
 
 The bot has the same robots, keys and rules as you. It comes in three levels: Rookie drives calmly and stops to think, Champion drives at full speed and does not. After the match you read why one of you had more, and the one thing to try next. Start on the blue side or on the red one. You can also play alone against your best score, or practise without a clock.
 
+### Play with a friend
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/friends.jpg"><img src="docs/media/friends.webp" alt="A picture in two halves with one clock. Left the blue robot, right the red one. Both bring their second tree over the bumper. Red sets it down first and leads with 280 to 140, then blue draws level" width="100%"></picture>
+
+Two people, one keyboard: drive against each other, or share a robot. Then one of you drives, and the other one has the arm and the claw. Some keyboards lose a key when many are down, so a check before your first match finds out what yours can do.
+
 ### Learn the penalties before they cost you a match
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/penalty.jpg"><img src="docs/media/penalty.webp" alt="The blue robot runs into the red one. A red card says: minus 100, hitting the opponent, your robot ran into the other robot or pushed it away" width="100%"></picture>
@@ -42,7 +48,7 @@ The referee says at once what you lost and why. Here the blue robot hurries thro
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/replay.jpg"><img src="docs/media/replay.webp" alt="A replay: three blocks lie loose on the mat, and the robot sets down a fourth. The picture stops and gets dark, the blocks get the numbers 1 to 4, and a card says: minus 300, too many loose pieces" width="100%"></picture>
 
-`V` shows your last mistake again and stops at the moment when the referee decided. Everything goes dark except what the rule is about. In free practice and in the solo match, `Backspace` goes back five seconds, and you can do it better.
+`V` shows your last mistake again and stops at the moment when the referee decided. Everything goes dark except what the rule is about. In free practice and in the solo match, `Backspace` goes back five seconds, and you can do it better. Two people with one robot press `Esc` first.
 
 ### Train one skill at a time
 
@@ -116,7 +122,7 @@ Click the picture and watch it once. Then do the same with Class Bot Plus on Eas
 | Bumper | Measured on a photo. A robot with a low frame gets stuck on it |
 | Grip of wheels, foam and fingers | Estimated. Nothing is glued to the claw, friction holds a piece |
 
-A battery that gets weak is still missing, and foam gives way without showing the dent. [The physics notes](docs/design/physics-notes.md) list every difference that we know.
+A battery that gets weak is still missing. [The physics notes](docs/design/physics-notes.md) list every difference that we know.
 
 ## How it works
 
@@ -159,7 +165,7 @@ Then open `http://localhost:8080`, or the address of that computer from any othe
 
 ## Join in
 
-You do not have to write code. If you find a wrong size or a missing rule, [tell us](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/new/choose) and add a link to the official source. If you want to build a robot or a drill, [CONTRIBUTING.md](.github/CONTRIBUTING.md) shows the way. [The status page](docs/status.md) says what works. Next come two players on one keyboard.
+You do not have to write code. If you find a wrong size or a missing rule, [tell us](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/new/choose) and add a link to the official source. If you want to build a robot or a drill, [CONTRIBUTING.md](.github/CONTRIBUTING.md) shows the way. [The status page](docs/status.md) says what works. Next you plan a match, train the last 30 seconds, and judge as the referee yourself.
 
 Did it help your team? A star helps the next team find it.
 

@@ -10,7 +10,7 @@ import { expect, test } from './problems';
 import { visitWith } from './visit';
 
 for (const title of ['Precision', 'Ramp run', 'Nursery rush']) {
-  test(`${title} starts, runs, and ends with a result`, async ({ page }) => {
+  test(`${title} starts, runs, and ends with a result @everywhere`, async ({ page }) => {
     await page.goto('/');
     await page.getByRole('group', { name: 'What to do' }).getByText('Train').click();
     await page.getByRole('group', { name: 'Mode' }).getByText(title).click();
@@ -214,6 +214,8 @@ test('a robot on a cone reads that a drill can start again, and no price', async
       isStuckOnBumper: false,
       wayOffCone: 'back',
       wayFree: null,
+      isRescueAsked: false,
+      isRescueFree: false,
     },
   };
   const line = display(page).locator('.message');

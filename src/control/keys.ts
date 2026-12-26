@@ -38,8 +38,9 @@ export const PAGE_KEYS = {
   /** Stops the match and shows the last mistake again. */
   replay: 'KeyV',
   /**
-   * Five seconds back, or in a drill to its start. Far from all other keys, because it throws
-   * something away.
+   * Five seconds back, or in a drill to its start. Far from the other keys of one player, because it
+   * throws something away. For two it lies right beside a key that places the cone. So there it
+   * works only in the pause.
    */
   back: 'Backspace',
 } as const;

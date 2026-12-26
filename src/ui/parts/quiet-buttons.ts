@@ -1,6 +1,13 @@
 /** Keeps the last presses of a match away from the buttons of the page that follows it. */
 import { Quiet } from '../logic/quiet';
 
+/**
+ * A browser gives the graphics card its pictures in a queue, so a new page is on the screen only
+ * some pictures after it was drawn for the first time. Measured without a graphics card: the third
+ * or the fourth, more than a second later.
+ */
+const ON_THE_SCREEN = 4;
+
 export interface QuietButtons {
   /** The page comes by surprise. Its buttons listen when all keys were quiet for so long. */
   arm(milliseconds: number): void;
@@ -49,11 +56,17 @@ export function quietButtons(page: HTMLElement, holdsArrows = true): QuietButton
     arm(milliseconds) {
       quiet.wait(milliseconds);
       cancelAnimationFrame(picture);
-      // The task after the next picture is the first moment at which somebody can see the page.
-      picture = requestAnimationFrame(() => {
+      let drawn = 0;
+      const draw = (): void => {
+        if (++drawn < ON_THE_SCREEN) {
+          picture = requestAnimationFrame(draw);
+          return;
+        }
+        // The picture itself is ready only in the task after this one.
         const here = picture;
         setTimeout(() => here === picture && quiet.begin(performance.now()));
-      });
+      };
+      picture = requestAnimationFrame(draw);
     },
   };
 }
