@@ -97,7 +97,8 @@ test('the last step opens the page of the tournament', async ({ page }) => {
   });
   await expect(offer(page)).toHaveText('Next step Play a tournament');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', { name: 'Start match 1' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Start match 1' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tournament', exact: true })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(mode(page, 'Solo match')).toBeChecked();
 });
