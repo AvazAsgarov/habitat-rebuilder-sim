@@ -102,6 +102,25 @@ test('the result opens the replay as well, also with the keyboard alone', async 
   await expect(button).toBeFocused();
 });
 
+test('Tab goes round in the replay, in both directions', async ({ page }) => {
+  await playWithMistake(page);
+  await page.keyboard.press('KeyV');
+  const room = replay(page);
+  await expect(room).toBeVisible();
+  for (const key of ['Tab', 'Shift+Tab']) {
+    const names: string[] = [];
+    for (let step = 0; step < 40; step++) {
+      await page.keyboard.press(key);
+      const name = await room.evaluate((element) =>
+        element.contains(document.activeElement) ? document.activeElement!.ariaLabel : null,
+      );
+      names.push(name ?? 'outside');
+    }
+    expect(names, key).not.toContain('outside');
+    expect(new Set(names).size, key).toBeGreaterThan(5);
+  }
+});
+
 test('five seconds back undoes a mistake, and the result says so', async ({ page }) => {
   await playWithMistake(page);
   await page.keyboard.press('Backspace');
