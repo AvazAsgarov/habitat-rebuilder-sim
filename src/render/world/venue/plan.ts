@@ -3,10 +3,11 @@
  * The drivers are at +z. Behind the containers the floor stays free, so that a piece never has
  * anything but plain wood behind it from the places of the drivers.
  */
-import { fromAxisAngle, rotate, type Vec3 } from '../../../shared/math';
+import type { Vec3 } from '../../../shared/math';
 import { TEAMS } from '../../../spec/field';
 import { driverEye } from '../../cameras';
-import { Casting, type Person } from './crowd';
+import { Corner, type Scene } from './corner';
+import { Casting } from './crowd';
 import {
   bag,
   banner,
@@ -23,102 +24,11 @@ import {
   tools,
   tribune,
 } from './furniture';
-import { SEAT, TABLE, type PoseId } from './poses';
-import type { Sculpt } from '../../shade/sculpt';
-import type { Spot } from './ground-shade';
-
-/** A thing with a place in the hall. `facing` is 0 towards the drivers. */
-export interface Thing {
-  readonly draw: (sculpt: Sculpt) => void;
-  /** Things that look the same are drawn once. */
-  readonly name: string;
-  readonly at: Vec3;
-  readonly facing: number;
-  /** The place on the floor of the group that it belongs to: a laptop leaves with its table. */
-  readonly home: readonly [x: number, z: number];
-}
-
-export interface Scene {
-  readonly things: readonly Thing[];
-  readonly people: readonly Person[];
-  readonly spots: readonly Spot[];
-}
+import { SEAT, TABLE } from './poses';
 
 const RIGHT = Math.PI / 2;
 const LEFT = -Math.PI / 2;
 const BACK = Math.PI;
-
-/** Collects one part of the hall. */
-class Corner implements Scene {
-  readonly things: Thing[] = [];
-  readonly people: Person[] = [];
-  readonly spots: Spot[] = [];
-  private frame = { at: [0, 0, 0] as Vec3, facing: 0 };
-
-  constructor(readonly cast: Casting) {}
-
-  /** Puts a group round this place: what `fill` says is seen from there. */
-  group(at: Vec3, facing: number, fill: () => void): this {
-    const before = this.frame;
-    this.frame = { at, facing };
-    fill();
-    this.frame = before;
-    return this;
-  }
-
-  thing(name: string, draw: Thing['draw'], at: Vec3 = [0, 0, 0], turn = 0): this {
-    const { at: home, facing } = this.frame;
-    this.things.push({
-      ...{ name, draw, at: this.place(at), facing: facing + turn },
-      home: [home[0], home[2]],
-    });
-    return this;
-  }
-
-  shade(
-    at: readonly [number, number],
-    size: readonly [number, number],
-    blur: number,
-    strength: number,
-    turn = 0,
-  ): this {
-    const [x, , z] = this.place([at[0], 0, at[1]]);
-    const [width, depth] = size;
-    const { at: home, facing } = this.frame;
-    this.spots.push({
-      ...{ x, z, width, depth, turn: facing + turn, blur, strength },
-      home: [home[0], home[2]],
-    });
-    return this;
-  }
-
-  /** Somebody in one of these poses who looks this way, seen from the place of the group. */
-  person(
-    at: Vec3,
-    turn: number,
-    poses: readonly PoseId[],
-    more: Pick<Person, 'isStaff' | 'team'> = {},
-  ): this {
-    const { cast } = this;
-    const [place, facing] = [this.place(at), this.frame.facing + turn];
-    const [model, height] = [cast.find(poses), cast.between(1.52, 1.84)];
-    this.people.push({ at: place, facing, model, height, ...more });
-    if (at[1] > 0) return this;
-    const [x, , z] = place;
-    this.spots.push({
-      ...{ x, z, width: 0.16, depth: 0.1, turn: facing, blur: 0.3, strength: 0.5 },
-      home: [x, z],
-      ...(more.team ? { team: more.team } : {}),
-    });
-    return this;
-  }
-
-  private place(at: Vec3): Vec3 {
-    const { at: home, facing } = this.frame;
-    const [x, y, z] = rotate(fromAxisAngle([0, 1, 0], facing), at);
-    return [home[0] + x, home[1] + y, home[2] + z];
-  }
-}
 
 /** The table of the referee. */
 const JUDGES = { at: [3.05, 0, -0.9] as Vec3, facing: LEFT };
@@ -135,17 +45,17 @@ export const BOARD_PLACE: Vec3 = [0.2, 0, -5.7];
 export function ringOf(): Scene {
   const { back, left, right, front } = RING;
   const corner = new Corner(new Casting(1));
-  const line = (at: Vec3, facing: number, width: number, spans: number): void => {
+  const line = (at: Vec3, facing: number, width: number, spans: number, posts: number): void => {
     corner.group(at, facing, () => {
-      corner.thing(`barrier ${width}`, (s) => barrier(width, spans, s));
-      for (let i = 0; i <= spans; i++) {
+      corner.thing(`barrier ${width}`, (s) => barrier(width, spans, posts, s));
+      for (let i = 0; i < posts; i++) {
         corner.shade([(i / spans - 0.5) * width, 0], [0.24, 0.24], 0.12, 0.45);
       }
     });
   };
-  line([(right - left) / 2, 0, -back], 0, left + right, 5);
-  line([-left, 0, (front - back) / 2 + 0.05], RIGHT, front + back - 0.1, 3);
-  line([right, 0, (front - back) / 2 + 0.05], RIGHT, front + back - 0.1, 3);
+  // The belts at the sides end at the corner posts of the back.
+  line([(right - left) / 2, 0, -back], 0, left + right, 5, 6);
+  for (const x of [-left, right]) line([x, 0, (front - back) / 2], RIGHT, front + back, 3, 3);
   corner.group(JUDGES.at, JUDGES.facing, () => {
     corner.thing('judges', judgesTable).thing('chair', chair, [-0.3, 0, -0.62]);
     corner.shade([0, 0], [1.4, 0.5], 0.22, 0.62).shade([-0.3, -0.62], [0.36, 0.36], 0.18, 0.4);

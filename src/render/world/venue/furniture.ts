@@ -166,12 +166,11 @@ export const banner =
     s.solid([width, height, 0.03], [0, height / 2, 0]);
   };
 
-/** A line of posts with a belt between them, along x. */
-export function barrier(width: number, spans: number, s: Sculpt): void {
+/** Belts along x, and this many posts from the left. A last belt can end at somebody else's post. */
+export function barrier(width: number, spans: number, posts: number, s: Sculpt): void {
   const step = width / spans;
-  for (let i = 0; i <= spans; i++) {
-    const x = -width / 2 + i * step;
-    s.within([x, 0, 0], null, () => {
+  for (let i = 0; i < posts; i++) {
+    s.within([i * step - width / 2, 0, 0], null, () => {
       s.finish(DARK).lathe(
         [
           [0.165, 0],
@@ -188,7 +187,9 @@ export function barrier(width: number, spans: number, s: Sculpt): void {
       );
       s.solid([0.05, 0.98, 0.05], [0, 0.49, 0]);
     });
-    if (i === spans) break;
+  }
+  for (let i = 0; i < spans; i++) {
+    const x = i * step - width / 2;
     // The belt hangs through by a hand's breadth.
     const steps = 6;
     s.finish(STRAP);

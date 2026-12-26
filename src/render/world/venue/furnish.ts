@@ -4,7 +4,7 @@ import { add, fromAxisAngle, rotate, type Vec3 } from '../../../shared/math';
 import { MAT_THICKNESS } from '../../../spec/field';
 import { shadeMore } from '../../shade/later';
 import { Sculpt } from '../../shade/sculpt';
-import type { Thing } from './plan';
+import type { Thing } from './corner';
 import { furnitureMaterial, Lit, litColor } from './scenery';
 import { POINTS, type Steps } from './steps';
 
