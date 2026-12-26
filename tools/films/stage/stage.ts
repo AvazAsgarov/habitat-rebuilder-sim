@@ -321,8 +321,6 @@ const film = {
     filmKeys.element.hidden = !take.keys;
     letGo();
     room = null;
-    await view.ready();
-    screen.classList.add('is-drawn');
     if ('show' in take.game) await this.beginShow();
     else await this.beginMatch(known ?? planned(await rehearse(take.game), take.game, take));
     notes = [];
@@ -509,4 +507,6 @@ const film = {
 };
 export type Film = typeof film;
 Object.assign(window, { film });
+await clock.load(view.ready());
+screen.classList.add('is-drawn');
 document.title = 'ready';
