@@ -48,9 +48,7 @@ beforeEach(() => {
 const open = (clips: readonly Clip[], modeId = 'solo-match'): void =>
   room.open(
     { type: 'review', clips, moments: [], start: 0, end: 100 },
-    'blue',
-    getMode(modeId),
-    'top',
+    { mode: getMode(modeId), team: 'blue', mistakeOf: 'blue', camera: 'top' },
   );
 const draw = (seconds = 0): ReplayState => {
   for (let ms = 0; ms <= seconds * 1000; ms += 20) room.draw((nowMs += 20));
@@ -135,6 +133,36 @@ test('a held key steps on, but does not choose or stop again and again', () => {
   expect(press(REPLAY_KEYS.play, true)).toBe(true);
   expect(draw()).toMatchObject({ clip: late, isPlaying: false });
   expect(press('KeyW', false)).toBe(false);
+});
+
+test('of two friends each can walk through their own scenes', () => {
+  const theirs = clip(80, { team: 'red' });
+  room.open(
+    { type: 'review', clips: [...CLIPS, theirs], moments: [], start: 0, end: 100 },
+    { mode: getMode('friend-match'), team: 'blue', mistakeOf: null, camera: 'top' },
+  );
+  expect(ui.openReplay.mock.lastCall![0]).toMatchObject({ isDuel: true, isFriends: true });
+  // Of all mistakes the last one, whoever made it.
+  expect(draw()).toMatchObject({ clip: theirs, only: null });
+  room.only('blue');
+  expect(draw()).toMatchObject({ clip: late, only: 'blue' });
+  press(REPLAY_KEYS.next);
+  expect(draw().clip).toBe(tree);
+  press(REPLAY_KEYS.previous);
+  expect(draw().clip).toBe(late);
+  // It shows one of these already, so it goes on.
+  room.only(null);
+  expect(draw()).toMatchObject({ clip: late, only: null });
+  room.only('red');
+  press(REPLAY_KEYS.next);
+  expect(draw().clip).toBe(theirs);
+});
+
+test('Enter plays and stops as well, for whoever sits on the right', () => {
+  open(CLIPS);
+  draw();
+  expect(press(REPLAY_KEYS.playRight)).toBe(true);
+  expect(draw().isPlaying).toBe(false);
 });
 
 test('the speed stays for the next replay', () => {

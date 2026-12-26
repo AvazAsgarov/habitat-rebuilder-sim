@@ -196,6 +196,22 @@ describe('a skill is reached', () => {
     expect(missing('first-tree', { trees: 1, rewinds: 9 })).toEqual([]);
   });
 
+  test('never by two people, who share a robot or play against each other', () => {
+    const great = { trees: 3, earned: 420, total: 900 };
+    const friend = { robotId: 'x', total: 0 };
+    const results = [
+      match({ ...great, crew: true }),
+      { ...against('champion', 900, 0), crew: true } as const,
+      match({ ...great, modeId: 'friend-match', opponent: friend }),
+    ];
+    expect(done({ results })).toEqual([]);
+    for (const result of results) {
+      expect(SKILLS.map((skill) => lacks(result, skill))).toEqual(SKILLS.map(() => ['alone']));
+    }
+    // And going back is not what it lacked.
+    expect(lostToRewinds({ ...NOTHING, results: [{ ...results[0]!, rewinds: 1 }] })).toEqual([]);
+  });
+
   test('never by the points of a drill', () => {
     const drill = match({ modeId: 'precision', trees: 3, drill: { value: null, stars: 0 } });
     expect(done({ results: [drill] })).toEqual([]);

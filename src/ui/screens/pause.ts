@@ -9,23 +9,38 @@ import { penaltiesOf } from '../logic/bill';
 import { runFacts } from '../logic/drill';
 import { formatClock, formatPoints } from '../logic/format';
 import { pageKey } from '../logic/key-names';
+import { fitsTwo, TOO_NARROW } from '../logic/halves';
 import { LEVEL_NAMES } from '../logic/names';
+import { SIDE_NAMES } from '../logic/team-words';
 import { el, ignoreHeldKeys, walkWithArrows } from '../parts/dom';
 import { duelRules } from '../parts/duel-rules';
 import { createFullScreenButton } from '../parts/full-screen';
+import { createKeyCheck } from '../parts/key-check';
 import { keycaps, keyOverview } from '../parts/keycaps';
 import { SKILL_NAMES } from '../parts/opponent-choice';
 import { treeRecipe } from '../parts/recipe';
 import { cameraChoice, paceChoice, qualityChoice } from '../parts/settings';
 import { mainButton, sheet } from '../parts/sheet';
 import { tabs } from '../parts/tabs';
-import type { UiActions } from '../types';
+import { twoKeys, twoRecipes } from '../parts/two-help';
+import type { UiActions, UiData } from '../types';
 
 /** A key held at the moment of the pause must not press "Continue". */
 const GUARD_MS = 250;
 
-/** The page that does not fit every mode: only a match against a bot has two scores. */
+/** The pages that do not fit every match: two robots, and two people at the keyboard. */
 const DUEL_PAGE = 2;
+const CHECK_PAGE = 3;
+
+export interface Paused {
+  readonly settings: Settings;
+  readonly mode: ModeDefinition | null;
+  readonly status: SessionStatus | null;
+  /** The camera was turned by hand. */
+  readonly isFree: boolean;
+  /** Two people share the robot. */
+  readonly isCrew: boolean;
+}
 
 const fact = (name: string, value: string): HTMLElement =>
   el('span', {}, `${name} `, el('strong', {}, value));
@@ -34,24 +49,28 @@ export interface PauseScreen {
   readonly element: HTMLElement;
   /** The match changed behind the menu: the player went back. */
   update(status: SessionStatus): void;
-  show(
-    settings: Settings,
-    robot: RobotDefinition,
-    mode: ModeDefinition | null,
-    status: SessionStatus | null,
-    isFree: boolean,
-  ): void;
+  show(paused: Paused): void;
+  /** With everything that the player has changed here. */
+  settings(): Settings;
   focus(): void;
 }
 
-export function createPause(actions: UiActions): PauseScreen {
+export function createPause({ robots }: UiData, actions: UiActions): PauseScreen {
   let settings: Settings;
+  let isCrew = false;
   let shownMode: ModeDefinition | null = null;
   const change = (part: Partial<Settings>): void => {
     settings = { ...settings, ...part };
     actions.changeSettings(settings);
   };
   const pace = paceChoice('pause', change);
+  const ownPace = paceChoice('pause-blue', change, 'Blue speed');
+  const friendPace = paceChoice(
+    'pause-red',
+    (part) => change({ friend: { ...settings.friend, ...part } }),
+    'Red speed',
+  );
+  friendPace.element.dataset.owner = 'red';
   const quality = qualityChoice('pause', change);
   const camera = cameraChoice('pause', ({ camera }) => {
     settings = { ...settings, camera: camera! };
@@ -60,6 +79,7 @@ export function createPause(actions: UiActions): PauseScreen {
 
   const resume = mainButton('Continue');
   resume.addEventListener('click', () => actions.resume());
+  const tooNarrow = el('p', { class: 'too-narrow', role: 'status' }, TOO_NARROW);
   const option = (
     act: () => void,
     label: string | Node,
@@ -104,11 +124,21 @@ export function createPause(actions: UiActions): PauseScreen {
   const facts = el('p', { class: 'facts' });
   const keys = el('div', { class: 'scroll' });
   const recipe = el('div', { class: 'scroll' });
-  const pages = tabs('pause', [
-    { title: 'Keys', content: keys },
-    { title: 'How to build a tree', content: recipe },
-    { title: 'Two robots', content: el('div', { class: 'scroll' }, duelRules()) },
-  ]);
+  const keyCheck = createKeyCheck('pause', robots, change, () => {
+    showHelp();
+    pages.open(0);
+    resume.focus({ preventScroll: true });
+  });
+  const pages = tabs(
+    'pause',
+    [
+      { title: 'Keys', content: keys },
+      { title: 'How to build a tree', content: recipe },
+      { title: 'Two robots', content: el('div', { class: 'scroll' }, duelRules()) },
+      { title: 'Keyboard check', content: el('div', { class: 'scroll' }, keyCheck.element) },
+    ],
+    (index) => index === CHECK_PAGE && keyCheck.start(shared(), 'Done'),
+  );
   const element = el(
     'section',
     { class: 'screen pause', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Paused' },
@@ -120,13 +150,39 @@ export function createPause(actions: UiActions): PauseScreen {
         el('header', {}, el('h1', {}, 'Paused'), createFullScreenButton()),
         playing,
         facts,
+        tooNarrow,
         menu,
-        el('div', { class: 'settings in-rows' }, pace.element, camera.element, quality.element),
+        el(
+          'div',
+          { class: 'settings in-rows' },
+          ...[pace, ownPace, friendPace, camera, quality].map(({ element }) => element),
+        ),
       ),
       el('div', { class: 'column-side' }, pages.element),
     ),
   );
   const guard = ignoreHeldKeys(element);
+
+  const isFriends = (): boolean => shownMode?.opponent === 'friend';
+  /** `crew` in the settings is only what the two chose last, and here counts who plays. */
+  const shared = (): Settings => ({ ...settings, crew: isCrew });
+  const robotOf = (robotId: string): RobotDefinition =>
+    robots.find(({ id }) => id === robotId) ?? robots[0]!;
+
+  function showHelp(): void {
+    const { robotId, level } = settings;
+    const robot = robotOf(robotId);
+    const areTwo = isFriends() || isCrew;
+    keys.replaceChildren(areTwo ? twoKeys(shared(), robots) : keyOverview(robot, level, shownMode));
+    recipe.replaceChildren(areTwo ? twoRecipes(shared(), robots) : treeRecipe(robot, level));
+  }
+
+  const checkWidth = (): void => {
+    const isNarrow = isFriends() && !fitsTwo(window.innerWidth);
+    tooNarrow.hidden = !isNarrow;
+    resume.disabled = isNarrow;
+  };
+  window.addEventListener('resize', checkWidth);
 
   /** Where the match stands. */
   function update(status: SessionStatus | null): void {
@@ -141,11 +197,13 @@ export function createPause(actions: UiActions): PauseScreen {
         ...(drill
           ? runFacts(status?.drill, drill.measure).map((args) => fact(...args))
           : [
-              points(bot ? 'You' : 'Score', own?.total),
-              bot ? points('Bot', bot.total) : null,
-              bot && own
-                ? points('Your penalties', penaltiesOf(own))
-                : points('Penalties', own?.playPenalties),
+              points(isFriends() ? SIDE_NAMES.blue : bot ? 'You' : 'Score', own?.total),
+              bot ? points(isFriends() ? SIDE_NAMES.red : 'Bot', bot.total) : null,
+              isFriends()
+                ? null
+                : bot && own
+                  ? points('Your penalties', penaltiesOf(own))
+                  : points('Penalties', own?.playPenalties),
             ]),
       ].filter((fact) => fact !== null),
     );
@@ -159,34 +217,57 @@ export function createPause(actions: UiActions): PauseScreen {
   return {
     element,
     update,
-    show(next, robot, mode, status, isFree) {
-      settings = next;
+    show(paused) {
+      const { mode, status } = paused;
+      ({ settings, isCrew } = paused);
       shownMode = mode;
-      pace.set(paceOf(settings));
-      quality.set(settings.quality);
-      camera.set(isFree ? null : settings.camera);
-      const left = status?.remaining ?? null;
-      const against = mode?.opponent ? ` against the ${SKILL_NAMES[settings.botSkill]} bot` : '';
-      playing.replaceChildren(
-        el('strong', {}, robot.name),
-        `, ${LEVEL_NAMES[settings.level]}. ${mode?.title ?? ''}${against}.`,
-      );
+      const { friend, level } = settings;
       const drill = mode?.drill;
-      pages.offer(DUEL_PAGE, against !== '' && !drill);
+      const areFriends = isFriends();
+      pace.set(paceOf(settings));
+      ownPace.set(paceOf(settings));
+      friendPace.set(paceOf(friend));
+      pace.element.hidden = areFriends;
+      ownPace.element.hidden = friendPace.element.hidden = !areFriends;
+      // Each of two friends has a key for it, and the row would not say whose camera it is.
+      camera.element.hidden = areFriends;
+      quality.set(settings.quality);
+      camera.set(paused.isFree ? null : settings.camera);
+      const left = status?.remaining ?? null;
+      const isBotThere = mode?.opponent !== undefined && !areFriends;
+      const against = isBotThere ? ` against the ${SKILL_NAMES[settings.botSkill]} bot` : '';
+      const together = isCrew ? ', one robot together' : '';
+      const robot = (robotId: string): HTMLElement => el('strong', {}, robotOf(robotId).name);
+      playing.replaceChildren(
+        ...(areFriends
+          ? [
+              ...[`${SIDE_NAMES.blue}: `, robot(settings.robotId), `, ${LEVEL_NAMES[level]}. `],
+              ...[`${SIDE_NAMES.red}: `, robot(friend.robotId), `, ${LEVEL_NAMES[friend.level]}.`],
+            ]
+          : [
+              robot(settings.robotId),
+              `, ${LEVEL_NAMES[level]}. ${mode?.title ?? ''}${against}${together}.`,
+            ]),
+      );
+      pages.offer(DUEL_PAGE, (isBotThere || areFriends) && !drill);
+      pages.offer(CHECK_PAGE, areFriends || isCrew);
       finishing.data = drill ? 'End the run' : 'End and count the score';
       ending.data = drill
         ? 'Unfinished, it earns no star'
-        : against && left
+        : (isBotThere || areFriends) && left
           ? 'Then nobody wins'
           : 'Saved in your results';
       starting.data = drill ? 'Again' : 'Start again';
       rewind.hidden = mode === null || !allowsRewind(mode);
       update(status);
-      keys.replaceChildren(keyOverview(robot, settings.level, mode));
-      recipe.replaceChildren(treeRecipe(robot, settings.level));
+      showHelp();
+      checkWidth();
     },
+    settings: () => settings,
     focus() {
       guard.arm(GUARD_MS);
+      // A check that nobody finished must not listen to the keys behind the next pause.
+      if (keyCheck.element.offsetParent !== null) pages.open(0);
       resume.focus({ preventScroll: true });
     },
   };

@@ -6,6 +6,8 @@
 @import './base.css';
 @import './parts.css';
 @import './menus.css';
+@import './keyboard.css';
+@import './calls.css';
 @import './home.css';
 @import './front.css';
 @import './path.css';
@@ -13,10 +15,14 @@
 @import './stage.css';
 @import './compare.css';
 @import './results.css';
+@import './two-players.css';
+@import './key-check.css';
 @import './match.css';
 @import './duel.css';
+@import './match-for-two.css';
 @import './result.css';
 @import './duel-result.css';
+@import './two-result.css';
 @import './drill.css';
 @import './drill-result.css';
 @import './replay.css';

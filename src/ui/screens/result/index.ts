@@ -1,5 +1,5 @@
 /** The result: who won or how many points, why, and the bill it came from. */
-import { outcomeOf } from '../../../modes';
+import { isBot, outcomeOf } from '../../../modes';
 import type { MatchResult } from '../../../modes/types';
 import { pathOf } from '../../../progress';
 import type { Settings } from '../../../progress/types';
@@ -7,13 +7,14 @@ import { pageKey } from '../../logic/key-names';
 import { whatIsMissing } from '../../logic/missing';
 import { offerOf } from '../../logic/path-words';
 import { COUNT_MS } from '../../parts/count-up';
-import { el, ignoreHeldKeys, walkWithArrows } from '../../parts/dom';
+import { el, ignoreHeldKeys, WALKING, walkWithArrows } from '../../parts/dom';
 import { keycaps } from '../../parts/keycaps';
 import { offerLabel } from '../../parts/offer';
 import { mainButton, sheet } from '../../parts/sheet';
 import type { AboutResult, UiActions, UiData } from '../../types';
 import { drillResult } from './drill';
 import { duelResult } from './duel';
+import { friendsResult } from './friends';
 import { SCORE_ID, TITLE_ID } from './page';
 import { adviceSection } from './parts';
 import { soloResult } from './solo';
@@ -87,15 +88,16 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
     if (width > 0) actions.coverResult({ left: right / window.innerWidth, bottom: 0 });
   }).observe(paper);
   walkWithArrows(main);
-  const guard = ignoreHeldKeys(element);
+  const guard = ignoreHeldKeys(element, WALKING);
 
   return {
     element,
     show(result, about) {
       const outcome = outcomeOf(result);
       const mode = data.modes.find(({ id }) => id === result.modeId);
+      const isFriends = result.opponent !== undefined && !isBot(result.opponent);
       const page = outcome
-        ? duelResult(data, result, outcome, about)
+        ? (isFriends ? friendsResult : duelResult)(data, result, outcome, about)
         : mode?.drill && result.drill
           ? drillResult(data, result, result.drill, mode, about)
           : soloResult(data, result, about);
