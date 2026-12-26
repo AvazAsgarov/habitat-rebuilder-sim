@@ -3,7 +3,7 @@ import type { Clip } from '../../../modes/clips';
 import { TEAMS, type Team } from '../../../spec/field';
 import { clipPoints, clipWords } from '../../logic/clip-words';
 import { replayKey } from '../../logic/key-names';
-import { SIDE_NAMES } from '../../logic/team-words';
+import { SIDE_NAMES, withName } from '../../logic/team-words';
 import { clockAt } from '../../logic/time-line';
 import { el, onChange } from '../../parts/dom';
 import { keycaps } from '../../parts/keycaps';
@@ -65,13 +65,15 @@ export function createScenes(replay: () => ReplayActions) {
 
   return {
     element,
-    open(data: ReplayData) {
+    open(data: ReplayData, rival: string | null) {
       const { clips, seconds, isDuel, isFriends } = data;
       const rowFor = (clip: Clip): HTMLElement => {
-        const { side, title } = clipWords(clip, data);
+        const { side, title: words } = clipWords(clip, data);
+        const title = withName(words, rival);
         const points = clipPoints(clip);
         const clock = clockAt(clip.time, seconds);
-        const all = `${isDuel ? `${SIDE_NAMES[side]}: ` : ''}${title}, ${points}, ${clock}`;
+        const who = isDuel ? withName(SIDE_NAMES[side], rival) : null;
+        const all = `${who ? `${who}: ` : ''}${title}, ${points}, ${clock}`;
         const row = el(
           'button',
           { type: 'button', class: `scene scene-${clip.team}`, 'aria-label': all, title: all },
@@ -80,7 +82,7 @@ export function createScenes(replay: () => ReplayActions) {
           el(
             'span',
             {},
-            isDuel ? el('b', { class: 'scene-side' }, SIDE_NAMES[side]) : null,
+            who ? el('b', { class: 'scene-side' }, who) : null,
             el('span', { class: 'scene-title' }, title),
           ),
           el('time', {}, clock),

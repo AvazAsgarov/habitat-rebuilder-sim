@@ -5,7 +5,7 @@
 import { keySet } from '../../control';
 import type { Pace } from '../../control/types';
 import type { Instruction } from '../../modes/drill';
-import type { Rival } from '../../modes/tournament';
+import type { NextMatch } from '../../modes/tournament';
 import type { ModeDefinition, Moment, SessionStatus } from '../../modes/types';
 import { paceOf, SKILLS, type BestRun, type Skill } from '../../progress';
 import type { CameraMode, Settings } from '../../progress/types';
@@ -21,7 +21,8 @@ import { NO_HINT, warningNow, type Hint } from '../logic/hints';
 import { ALONE, crewSigns, keyFor, nameOf as nameOfKey, pageKey } from '../logic/key-names';
 import { spokenWords } from '../logic/spoken';
 import { createSteadyLine } from '../logic/steady';
-import { SIDE_NAMES, sideOf } from '../logic/team-words';
+import { SIDE_NAMES, sideOf, withName } from '../logic/team-words';
+import { matchName } from '../logic/tournament-words';
 import { createCountdown } from '../parts/countdown';
 import { createCounters } from '../parts/counters';
 import { el, liveText, onChange } from '../parts/dom';
@@ -45,8 +46,8 @@ export interface StartedMatch {
   readonly step: Skill | null;
   /** Two people share the robot. */
   readonly isCrew: boolean;
-  /** In a tournament: the team of the other robot. */
-  readonly rival: Rival | null;
+  /** In a tournament: which match it is, and against whom. */
+  readonly round: NextMatch | null;
 }
 
 export interface MatchScreen {
@@ -83,7 +84,10 @@ const PRACTICE = 'Practice: no best score';
 export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void): MatchScreen {
   let mode: ModeDefinition | null = null;
   let team: Team = 'blue';
+  /** On the scoreboard. */
   let botName = '';
+  /** The team of the other robot, in a tournament. */
+  let rival: string | null = null;
   let last: SessionStatus | null = null;
   let step: Skill | null = null;
   let level: Settings['level'] = 'easy';
@@ -159,7 +163,8 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
     keyHint.hidden = shown;
   };
 
-  const nameOf = (one: Team): string => SIDE_NAMES[sideOf(one, { team, isFriends: false })];
+  const nameOf = (one: Team): string =>
+    withName(SIDE_NAMES[sideOf(one, { team, isFriends: false })], rival);
   const news = createMatchNews();
   const penalties = createPenaltyList();
 
@@ -223,7 +228,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
 
   return {
     element,
-    start({ mode: nextMode, robotOf, settings, step: nextStep, isCrew, rival }) {
+    start({ mode: nextMode, robotOf, settings, step: nextStep, isCrew, round }) {
       mode = nextMode;
       last = null;
       step = nextStep;
@@ -234,7 +239,8 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       reachedAt = null;
       steady = createSteadyLine();
       team = settings.side;
-      botName = rival?.name ?? `${SKILL_NAMES[settings.botSkill]} bot`;
+      rival = round?.rival.name ?? null;
+      botName = rival ?? `${SKILL_NAMES[settings.botSkill]} bot`;
       setNames();
       element.classList.toggle('is-duel', isDuel());
       element.classList.toggle('is-drill', isDrill());
@@ -246,13 +252,13 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       if (isDrill()) drillBoard.start(mode, { robotId: ownRobot.id, pace: paceOf(settings) });
       // The steps of a drill already say what is in the hand and what lies where.
       counters.element.hidden = isDrill();
-      news.start({ team, isFriends: false, isDuel: isDuel() });
+      news.start({ team, isFriends: false, isDuel: isDuel(), rival });
       penalties.start(mode.seconds, isDuel() ? nameOf : null);
       announce('');
       say('');
       counters.reset();
       hint.set(NO_HINT);
-      countdown.start();
+      countdown.start(round ? matchName(round) : undefined);
       chosenCamera = settings.camera;
       setCamera(CAMERA_NAMES[chosenCamera]);
       drawKeys(settings);
@@ -317,7 +323,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       if (!last) return;
       for (const moment of moments) {
         const words = spokenWords(moment, last.scores, { team, isFriends: false });
-        if (words) announce(words);
+        if (words) announce(withName(words, rival));
       }
     },
     setSettings(settings) {

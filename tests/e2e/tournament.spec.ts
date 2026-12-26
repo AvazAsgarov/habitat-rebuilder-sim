@@ -1,10 +1,19 @@
 /** The day of a tournament: its page before, between and after the matches, and the way back to it. */
 import type { Page } from '@playwright/test';
-import { begin, nextMatch, start, type Tournament } from '../../src/modes/tournament';
+import {
+  begin,
+  nextMatch,
+  rivalOf,
+  start,
+  tableOf,
+  type OtherMatch,
+  type Tournament,
+} from '../../src/modes/tournament';
 import { endingOf, OWN, playNext } from '../../src/modes/tournament/testing';
 import type { MatchResult } from '../../src/modes/types';
 import type { Settings } from '../../src/progress/types';
 import { side, trees, type Counts } from '../../src/ui/logic/testing';
+import { stakes } from '../../src/ui/logic/tournament-words';
 import { tabTo } from './keyboard';
 import { makeUp } from './made-up';
 import { expect, test } from './problems';
@@ -55,11 +64,15 @@ test('from the first match to the table with the keyboard alone, and it is there
 
   const display = page.getByLabel('Match display');
   await expect(display.getByRole('group', { name: rival.name })).toBeVisible({ timeout: 30_000 });
+  await say({ status: { phase: 'countdown', countdown: 3 } });
+  await expect(display.getByText('Match 1 of 5')).toBeVisible();
   await say({
     status: { phase: 'finished', countdown: 0, elapsed: 180, remaining: 0 },
     result: ended(NEW, trees(2), trees(1)),
   });
-  await expect(result(page)).toContainText(`of ${rival.name}`);
+  // Here nobody is "the bot".
+  await expect(result(page)).toContainText(`Finished trees: you 2, ${rival.name} 1.`);
+  await expect(result(page)).not.toContainText(/\bbot\b/i);
   await expect(button(page, 'Play again')).toBeHidden();
   await expect(button(page, 'Home')).toBeHidden();
   // The page takes no key for a moment after a match.
@@ -73,6 +86,9 @@ test('from the first match to the table with the keyboard alone, and it is there
   await expect(row(page, 'You')).toContainText('280');
   await expect(row(page, rival.name)).toContainText('140');
   await expect(heading(page)).toBeFocused();
+  const [[one, other]] = NEW.rounds[0]!.others as [OtherMatch, OtherMatch];
+  const line = `${rivalOf(one.team)!.name} ${one.points} to ${other.points}`;
+  await expect(page.locator('.day-others')).toContainText(line);
   await expect(button(page, 'Start match 2')).toBeVisible();
   await page.reload();
   await expect(door(page)).toContainText('2 of 5');
@@ -150,6 +166,25 @@ test('in the end it says the place, how steady it was, and what to practise', as
   await button(page, /^Practise/).click();
   await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('.duel')).toBeHidden();
+});
+
+test('before the last match it says who is within reach', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const last = [280, 280].reduce((day, points) => playNext(day, { points }), MID);
+  await open(page, last);
+  await expect(page.getByText('Last match')).toBeVisible();
+  const { title, text } = stakes(tableOf(last));
+  await expect(page.getByRole('heading', { name: title })).toBeVisible();
+  await expect(page.getByText(text)).toBeVisible();
+});
+
+test('the average can be read, also when it lies near the top', async ({ page }) => {
+  const steady = [280, 270, 280, 270, 280].reduce((day, points) => playNext(day, { points }), NEW);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await open(page, steady);
+  const label = (await page.getByText('Average 276').boundingBox())!;
+  // Whatever is higher than this box is cut off.
+  expect(label.y).toBeGreaterThanOrEqual((await page.locator('.day-main').boundingBox())!.y);
 });
 
 test('a match that another tab has played appears in the table', async ({ page, context }) => {
