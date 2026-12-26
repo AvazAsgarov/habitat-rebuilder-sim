@@ -36,7 +36,7 @@ The bot has the same robots, keys and rules as you. It comes in three levels: Ro
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/friends.jpg"><img src="docs/media/friends.webp" alt="A picture in two halves with one clock. Left the blue robot, right the red one. Both bring their second tree over the bumper. Red sets it down first and leads with 280 to 140, then blue draws level" width="100%"></picture>
 
-Two people, one keyboard. Drive against each other, each with a half of the picture. Or share one robot: one drives, the other one has the arm and the claw. Some keyboards lose a key when many are down, so a check before your first match finds out what yours can do.
+Two people, one keyboard: drive against each other, or share a robot. Then one of you drives, and the other one has the arm and the claw. Some keyboards lose a key when many are down, so a check before your first match finds out what yours can do.
 
 ### Learn the penalties before they cost you a match
 
