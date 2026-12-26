@@ -24,7 +24,7 @@ function moved(pose: Float32Array, by: number): Float32Array {
 }
 function trackOf(robot: RobotDefinition): Track {
   const start = startOf(robot);
-  return packTrack(robot.id, { seconds: SECONDS, poseAt: (t) => moved(start, t * SPEED) });
+  return packTrack(robot.id, 'blue', { seconds: SECONDS, poseAt: (t) => moved(start, t * SPEED) });
 }
 
 const CHAIN = new BufferGeometry();

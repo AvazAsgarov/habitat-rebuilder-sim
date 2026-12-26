@@ -306,9 +306,10 @@ export class Session {
   /** The way of the player's robot in the last seconds of play: a run ends the drill. */
   private trackOf(seconds: number): Track {
     const start = this.elapsed - seconds;
-    const robot = this.world.setup.robots.findIndex(({ team }) => team === this.options.team);
+    const { robotId, team } = this.options;
+    const robot = this.world.setup.robots.findIndex((one) => one.team === team);
     const poseAt = (time: number) => this.recording.lookAt(start + time)!.scene.robots[robot]!;
-    return packTrack(this.options.robotId, { seconds, poseAt });
+    return packTrack(robotId, team, { seconds, poseAt });
   }
 
   private askDrivers(): Partial<Record<Team, RobotCommand>> {
