@@ -34,6 +34,8 @@ export class Quiet {
   /** From this moment on a press counts. */
   private opens = 0;
   private latest = 0;
+  /** Somebody walks through the page or has pressed one of its buttons, so nobody is playing. */
+  private isInUse = false;
   /** Keys that went down on this page, when it was listening. */
   private readonly begun = new Set<string>();
 
@@ -41,19 +43,28 @@ export class Quiet {
   wait(needed: number): void {
     this.needed = needed;
     this.opens = Infinity;
+    this.isInUse = false;
     this.begun.clear();
   }
 
-  /** The page can be seen, or somebody has come back to its window. */
+  /** The page can be seen. */
   begin(at: number): void {
     this.opens = at + this.needed;
     this.latest = at + Math.max(this.needed, LONGEST_MS);
     this.begun.clear();
   }
 
-  /** The page is not drawn yet. */
-  isWaiting(): boolean {
-    return this.opens === Infinity;
+  /**
+   * Somebody has come back to the window and has to find the keys first. The Tab key leaves the
+   * page behind its last button and comes in again at the first one, and that is no break.
+   */
+  comeBack(at: number): void {
+    if (this.opens !== Infinity && !this.isInUse) this.begin(at);
+  }
+
+  /** Somebody uses the page itself. */
+  use(): void {
+    this.isInUse = true;
   }
 
   /** Whether a press at this moment counts. */
@@ -65,10 +76,12 @@ export class Quiet {
   press(key: Key): boolean {
     const presses = PRESSING.includes(key.key);
     const matters = presses || WALKING.includes(key.key);
+    if (key.code === 'Tab') this.use();
     // A key that is held may walk on through the buttons, but it presses only once.
     if (key.repeat) return !matters || (!presses && this.begun.has(key.code));
     if (this.isOpen(key.at)) {
       this.begun.add(key.code);
+      if (matters) this.use();
       return true;
     }
     this.hear(key);
@@ -84,7 +97,7 @@ export class Quiet {
 
   /** Somebody is still playing, so the page waits a little longer. */
   private hear({ code, at }: Key): void {
-    if (this.isWaiting() || OF_THE_PAGE.includes(code)) return;
+    if (this.opens === Infinity || OF_THE_PAGE.includes(code)) return;
     const again = at + Math.min(this.needed, QUIET_MS);
     this.opens = Math.min(this.latest, Math.max(this.opens, again));
   }

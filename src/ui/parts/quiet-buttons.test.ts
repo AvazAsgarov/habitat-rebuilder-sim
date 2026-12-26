@@ -81,6 +81,15 @@ test('the second starts anew when somebody comes back to the window', () => {
   expect(reaches(' ', 21_500)).toBe(true);
 });
 
+test('whoever has clicked on the page does not have to wait again', () => {
+  buttons.arm(1000);
+  draw(0);
+  page.dispatchEvent(new Event('pointerdown'));
+  now = 20_000;
+  window.dispatchEvent(new Event('focus'));
+  expect(reaches('Enter', 20_100)).toBe(true);
+});
+
 test('a page that is not shown does not care about the window', () => {
   isVisible = false;
   now = 20_000;

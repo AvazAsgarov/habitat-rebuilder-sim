@@ -14,6 +14,7 @@
 | Why is slow on the right not the right Shift? | Windows does not say when the first of two Shift keys goes up, and holding the right one turns on its filter keys | One robot would stay slow because of the other player |
 | Many laptop keyboards miss a key when several are down. What then? | A keyboard check before the first match for two: both press what they need, the page shows what arrives and names other keys when some are lost | Losing a match to the keyboard is unfair and hard to understand |
 | One picture or two? | Versus: two halves, each with its own camera and display. Driver and operator: one picture | Nobody can place a cone seen from the other side of the field |
+| The robot hides its container from the driver's place. Move the camera? | No: a small picture of the hand opens in the corner | A camera that moves by itself feels random, and a real driver stands still, too |
 | What does the second half cost? | Quality steps down by itself as now. Shadows are drawn once for both | The target stays 60 pictures a second on the notebook we measure on |
 | Who drives and who operates? | Chosen before the match, with a button to swap after it | Both jobs should be learned |
 | May the two help different robots? | Versus: each team chooses its robot and its level of help | A beginner can play against an older student |
@@ -46,7 +47,7 @@ Versions 0.3 to 0.5 left some work for this phase. It comes before the first tas
 
 1. **Seats:** contracts, session, a driver whose wheels and arm come from two people.
 2. **Keys and keyboard check.**
-3. **Two halves:** cameras, display and effects for each half, speed measured on every quality level.
+3. **Two halves:** cameras, display and effects for each half, speed measured on every quality level. How it works: [cameras](../design/simulator-design.md#driving), [drawing](../design/physics-notes.md#drawing).
 4. **Choosing a match for two,** its display and its result.
 5. **Driver and operator:** a mode with its own help text: what to tell each other, and when.
 6. **Documents, site, release v0.6.0.**

@@ -117,9 +117,34 @@ test('an arrow key that is held from the match does not walk to another button',
 
 test('whoever comes back to the window gets the second again', () => {
   const quiet = page();
-  quiet.begin(20_000);
+  quiet.comeBack(20_000);
   expect(presses(quiet, SPACE, 20_400)).toBe(false);
   expect(presses(quiet, SPACE, 21_500)).toBe(true);
+});
+
+test('coming back to the window does not make a page listen that nobody has seen', () => {
+  const quiet = page(QUIET_MS, Infinity);
+  quiet.comeBack(20_000);
+  expect(presses(quiet, SPACE, 30_000)).toBe(false);
+});
+
+test('whoever walks round the page with the Tab key leaves it and is back, without a new wait', () => {
+  const quiet = page();
+  const tab = { key: 'Tab', code: 'Tab' };
+  expect(quiet.press(down(tab, 5000))).toBe(true);
+  quiet.comeBack(5200);
+  expect(presses(quiet, ENTER, 5300)).toBe(true);
+});
+
+test('a page that was used does not wait again, but the next one does', () => {
+  const quiet = page();
+  expect(presses(quiet, SPACE, 5000)).toBe(true);
+  quiet.comeBack(5200);
+  expect(quiet.isOpen(5200)).toBe(true);
+  quiet.wait(QUIET_MS);
+  quiet.begin(6000);
+  quiet.comeBack(8000);
+  expect(quiet.isOpen(8500)).toBe(false);
 });
 
 test('a page that nobody has guarded listens at once', () => {
