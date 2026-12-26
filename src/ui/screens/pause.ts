@@ -1,5 +1,6 @@
 /** The pause menu: what to do next on the left, the keys and the way to a tree on the right. */
 import { allowsRewind } from '../../modes';
+import type { Rival } from '../../modes/tournament';
 import type { ModeDefinition, SessionStatus } from '../../modes/types';
 import { paceOf } from '../../progress';
 import type { Settings, Volume } from '../../progress/types';
@@ -39,6 +40,8 @@ export interface Paused {
   readonly isFree: boolean;
   /** Two people share the robot. */
   readonly isCrew: boolean;
+  /** In a tournament: the team of the other robot. */
+  readonly rival: Rival | null;
 }
 
 const fact = (name: string, value: string): HTMLElement =>
@@ -64,6 +67,8 @@ export function createPause(
   let settings: Settings;
   let isCrew = false;
   let shownMode: ModeDefinition | null = null;
+  /** The name on the scoreboard. */
+  let botName = 'Bot';
   const change = (part: Partial<Settings>): void => {
     settings = { ...settings, ...part };
     actions.changeSettings(settings);
@@ -110,17 +115,20 @@ export function createPause(
   const starting = document.createTextNode('');
   const finishing = document.createTextNode('');
   const ending = document.createTextNode('');
+  const end = option(finish, finishing, ending);
+  const restart = option(() => actions.restart(), starting);
+  const leaving = el('span', { id: 'unsaved' });
   const menu = el(
     'div',
     { class: 'menu' },
     resume,
     el('div', { class: 'menu-row' }, replay, rewind),
-    option(finish, finishing, ending),
+    end,
     el(
       'div',
       { class: 'unsaved', role: 'group', 'aria-labelledby': 'unsaved' },
-      el('span', { id: 'unsaved' }, 'Without saving'),
-      option(() => actions.restart(), starting),
+      leaving,
+      restart,
       option(() => actions.quit(), 'Leave'),
     ),
   );
@@ -204,7 +212,7 @@ export function createPause(
           ? runFacts(status?.drill, drill.measure).map((args) => fact(...args))
           : [
               points(isFriends() ? SIDE_NAMES.blue : bot ? 'You' : 'Score', own?.total),
-              bot ? points(isFriends() ? SIDE_NAMES.red : 'Bot', bot.total) : null,
+              bot ? points(isFriends() ? SIDE_NAMES.red : botName, bot.total) : null,
               isFriends()
                 ? null
                 : bot && own
@@ -246,7 +254,9 @@ export function createPause(
       camera.set(paused.isFree ? null : settings.camera);
       const left = status?.remaining ?? null;
       const isBotThere = mode?.opponent !== undefined && !areFriends;
-      const against = isBotThere ? ` against the ${SKILL_NAMES[settings.botSkill]} bot` : '';
+      botName = paused.rival?.name ?? 'Bot';
+      const bot = paused.rival?.name ?? `the ${SKILL_NAMES[settings.botSkill]} bot`;
+      const against = isBotThere ? ` against ${bot}` : '';
       const together = isCrew ? ', one robot together' : '';
       const robot = (robotId: string): HTMLElement => el('strong', {}, robotOf(robotId).name);
       playing.replaceChildren(
@@ -269,6 +279,11 @@ export function createPause(
           ? 'Then nobody wins'
           : 'Saved in your results';
       starting.data = drill ? 'Again' : 'Start again';
+      // A match of a tournament is played to its end, or it does not count.
+      end.hidden = restart.hidden = paused.rival !== null;
+      leaving.textContent = paused.rival
+        ? 'This match begins again, with other pieces'
+        : 'Without saving';
       rewind.hidden = mode === null || !allowsRewind(mode);
       update(status);
       showHelp();

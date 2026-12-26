@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test';
 import manifest from '../../package.json' with { type: 'json' };
 import type { BestRun } from '../../src/progress/best-runs';
-import type { SavedResult, Settings } from '../../src/progress/types';
+import type { SavedResult, Settings, Tournament } from '../../src/progress/types';
 import { EDITION } from '../../src/replay/edition';
 import { ROBOTS } from '../../src/robots';
 
@@ -15,6 +15,7 @@ export async function visitWith(
     'best-runs'?: readonly BestRun[];
     /** Ids of the steps of the path that are done. */
     steps?: readonly string[];
+    tournament?: Tournament;
   },
 ): Promise<void> {
   await page.addInitScript((data) => {

@@ -1,0 +1,97 @@
+/** What the page of a tournament says. All numbers come from its table. */
+import {
+  nextMatch,
+  tableOf,
+  type Lesson,
+  type Round,
+  type TableRow,
+  type Tournament,
+} from '../../modes/tournament';
+import { RULES, type PenaltyId } from '../../spec/rules';
+import { ORDERS, type Advice } from './advice';
+import { formatPoints } from './format';
+
+/** "1st", "2nd", "3rd", "4th". There are never more than six teams. */
+export const placeName = (place: number): string =>
+  `${place}${['th', 'st', 'nd', 'rd'][place] ?? 'th'}`;
+
+export type RoundEnding = 'Won' | 'Lost' | 'Draw';
+
+export const endingOf = ({ points, rivalPoints }: NonNullable<Round['result']>): RoundEnding =>
+  points > rivalPoints ? 'Won' : points < rivalPoints ? 'Lost' : 'Draw';
+
+/** Several teams can share a place, also with the player. */
+export function placeLine(table: readonly TableRow[]): string {
+  const own = table.find(({ rival }) => rival === null)!;
+  const isShared = table.some((row) => row !== own && row.place === own.place);
+  return `${isShared ? 'Shared ' : ''}${placeName(own.place)} of ${table.length}`;
+}
+
+/** What the home screen says about it. */
+export function dayLine(day: Tournament): string {
+  const next = nextMatch(day);
+  if (!next) return placeLine(tableOf(day));
+  const { length } = day.rounds;
+  return isBegun(day) ? `match ${next.index + 1} of ${length}` : `${length} matches, one table`;
+}
+
+/** Nobody can look at the pieces and try again in secret: the page says how often a match was left. */
+export function leftLine({ rounds }: Pick<Tournament, 'rounds'>): string {
+  const left = rounds.reduce((sum, { starts, result }) => sum + starts - (result ? 1 : 0), 0);
+  if (left === 0) return '';
+  const times = left === 1 ? 'once' : left === 2 ? 'twice' : `${left} times`;
+  return `You left a match ${times}. Every new start has other pieces.`;
+}
+
+/** From the first start on nobody changes the robot or the number of players. */
+export const isBegun = ({ rounds }: Pick<Tournament, 'rounds'>): boolean =>
+  rounds.some(({ starts }) => starts > 0);
+
+/** One thing to do better in the next match: whatever cost most in all of them so far. */
+export function dayAdvice({ costliest, highest }: Lesson): Advice {
+  if (costliest) {
+    const { rule, points, matches } = costliest;
+    const times = matches === 1 ? 'in one match' : `in ${matches} matches`;
+    return {
+      title: ORDERS[rule],
+      text: `It cost you ${-points} points ${times}. ${RULES[rule].tip}`,
+    };
+  }
+  return highest > 0
+    ? { title: 'No penalty so far', text: 'Now try for one more tree in every match.' }
+    : {
+        title: 'Place one block first',
+        text: `Flat in a container it counts ${RULES['S-BLOCK1'].points} points.`,
+      };
+}
+
+/** How steady a player was. One bad match costs more than one good match brings. */
+export function steadyLines({ lowest, highest, average, withoutWorst }: Lesson): string[] {
+  if (lowest === highest) return [`Every match brought ${formatPoints(lowest)}.`];
+  const range = `Your matches brought ${formatPoints(lowest)} to ${formatPoints(highest)}.`;
+  const [all, without] = [average, withoutWorst].map(Math.round) as [number, number];
+  return all === without
+    ? [range]
+    : [
+        range,
+        `Without the worst one your average would be ${formatPoints(without)}, not ${formatPoints(all)}.`,
+      ];
+}
+
+/** Where to train against a penalty. A drill where there is one for it, else a match. */
+const TRAINS: Readonly<Record<PenaltyId, string>> = {
+  'P-WALL': 'precision',
+  'P-TREE': 'precision',
+  'P-LOOSE': 'solo-match',
+  'P-FIELD': 'solo-match',
+  'P-CROSS': 'ramp-run',
+  'P-TOUCH': 'ramp-run',
+  'P-CARRY': 'nursery-rush',
+  'P-HIT': 'nursery-rush',
+};
+
+/** The mode that helps most now. Drills are for one person, so two people practise together. */
+export function trainingFor({ costliest }: Lesson, isCrew: boolean): string {
+  if (isCrew) return 'free-practice';
+  return costliest ? TRAINS[costliest.rule] : 'nursery-rush';
+}

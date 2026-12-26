@@ -8,7 +8,7 @@ import { isOpenAfter, type Skill } from '../../progress';
 import type { TreeStep } from '../../robots/types';
 import type { TeamScore } from '../../rules/types';
 import type { Vec3 } from '../../shared/math';
-import { BUMPER, CONTAINER, CONTAINER_SPOTS, type Team } from '../../spec/field';
+import { CONTAINER, CONTAINER_SPOTS, isBeyondBumper, type Team } from '../../spec/field';
 import type { EndPenaltyId } from '../../spec/rules';
 import { keyFor, pageKey } from './key-names';
 import { SKILL_NAMES } from './names';
@@ -48,6 +48,8 @@ export function goalLine(
   const score = status.scores[status.robot.team];
   const trees = score?.trees ?? 0;
   switch (target.kind) {
+    case 'cross':
+      return crossLine(status, level);
     case 'block':
       return blockLine(status, level);
     case 'trees':
@@ -61,6 +63,7 @@ export function goalLine(
     case 'win':
       return say(`Get more points than ${SKILL_NAMES[target.bot]}.`);
     case 'stars':
+    case 'tournament':
       return say('');
   }
 }
@@ -75,41 +78,56 @@ function cleanLine(score: TeamScore | undefined): GoalLine {
   );
 }
 
-/** The first thing that a new player ever does, one move after the other. */
+/** On the hard level the arm moves by hand and there are no ready positions. */
+const by = (text: string, press: TreeStep['press'], level: AssistLevel): GoalLine =>
+  level === 'hard'
+    ? say(`${text}.`)
+    : say(
+        `${text}:`,
+        press.map((key) => keyFor(key === 'grip' ? key : `pose:${key}`)),
+      );
+
+/** The hand is in front. Once it is well past the bumper, the robot is on its way down. */
+const isAcross = ({ toolPoint }: SessionStatus['robot']): boolean => isBeyondBumper(toolPoint[2]);
+
+/** The first thing that a new player ever does: any piece will do. */
+function crossLine(
+  { phase, robot }: Pick<SessionStatus, 'phase' | 'robot'>,
+  level: AssistLevel,
+): GoalLine {
+  if (phase === 'countdown') return say('Carry one piece over the yellow bumper.');
+  if (robot.carrying === 0) return by(TAKE_LINE, TAKE_BLOCK, level);
+  return say(isAcross(robot) ? 'Take a piece from the other side of the bumper.' : CROSS_LINE);
+}
+
+const TAKE_LINE = 'Drive to a flat block and take it';
+const CROSS_LINE = 'Drive straight over the yellow bumper.';
+
+/** What comes next, one move after the other. */
 function blockLine(
   { phase, robot }: Pick<SessionStatus, 'phase' | 'robot'>,
   level: AssistLevel,
 ): GoalLine {
   const container = `a ${robot.team} container`;
   if (phase === 'countdown') return say(`Bring one block into ${container}.`);
-  // On the hard level the arm moves by hand and there are no ready positions.
-  const by = (text: string, press: TreeStep['press']): GoalLine =>
-    level === 'hard'
-      ? say(`${text}.`)
-      : say(
-          `${text}:`,
-          press.map((key) => keyFor(key === 'grip' ? key : `pose:${key}`)),
-        );
   if (robot.carrying === 0) {
     if (!isInContainer(robot.toolPoint, robot.team)) {
-      return by('Drive to a flat block and take it', TAKE_BLOCK);
+      return by(TAKE_LINE, TAKE_BLOCK, level);
     }
     // Nobody carries a block that stands on the floor, but the hand can still be round it. And it can
     // still lean on an open hand: then it counts as soon as the hand is gone.
     return robot.gripClosed
-      ? by('Let go and lift the hand', ['grip', 'carry'])
-      : by('Lift the hand', ['carry']);
+      ? by('Let go and lift the hand', ['grip', 'carry'], level)
+      : by('Lift the hand', ['carry'], level);
   }
-  // The hand is in front. Once it is well past the bumper, the robot is on its way down.
-  const isAcross = robot.toolPoint[2] < BUMPER.centerZ - BUMPER.width;
   if (robot.cones === robot.carrying) {
-    return isAcross
+    return isAcross(robot)
       ? say('A block comes first. Take the cone back.')
-      : by('A block comes first. Put the cone back', DROP_CONE);
+      : by('A block comes first. Put the cone back', DROP_CONE, level);
   }
-  return isAcross
-    ? by(`Drive to ${container} and set it in`, SET_BLOCK)
-    : say('Drive straight over the yellow bumper.');
+  return isAcross(robot)
+    ? by(`Drive to ${container} and set it in`, SET_BLOCK, level)
+    : say(CROSS_LINE);
 }
 
 const isInContainer = ([x, y, z]: Vec3, team: Team): boolean =>

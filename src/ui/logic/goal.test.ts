@@ -25,6 +25,22 @@ const during = (robot: Partial<Robot>, own = side('blue', {})) =>
   }) as const;
 const skill = (id: string) => SKILLS.find((one) => one.id === id)!;
 
+describe('the first piece over the bumper', () => {
+  const line = (robot: Partial<Robot>) => goalLine(skill('bumper'), during(robot), 'easy');
+
+  test('is taken in the nursery and carried straight across, and a cone is as good as a block', () => {
+    expect(line({})).toEqual({
+      text: 'Drive to a flat block and take it:',
+      keys: ['1', 'Space', '3'],
+    });
+    for (const cones of [0, 1]) {
+      expect(line({ carrying: 1, cones }).text).toBe('Drive straight over the yellow bumper.');
+    }
+    const across = { carrying: 1, toolPoint: [0, 0.2, HOME] } as const;
+    expect(line(across).text).toBe('Take a piece from the other side of the bumper.');
+  });
+});
+
 describe('the first block', () => {
   const line = (robot: Partial<Robot>, level: 'easy' | 'hard' = 'easy') =>
     goalLine(skill('first-block'), during(robot), level);
@@ -89,10 +105,11 @@ describe('the first block', () => {
   });
 });
 
-test('every other step has its goal in one short line, and a drill says it itself', () => {
+test('every other step has its goal in one short line, unless its own page says it', () => {
   for (const { target, id } of SKILLS) {
     const { text } = goalLine(skill(id), during({}), 'easy');
-    expect(text === '', id).toBe(target.kind === 'stars');
+    // Drills have a goal of their own, and no match is started for a whole tournament.
+    expect(text === '', id).toBe(['stars', 'tournament'].includes(target.kind));
     expect(text.length, id).toBeLessThan(50);
   }
   const three = during({}, side('blue', { 'S-TREE': 2 }));
@@ -163,17 +180,18 @@ describe('after going back', () => {
   });
 
   test.each(SKILLS)('the display, the path and the result agree about "$title"', (one) => {
-    // A drill says its goal itself, and nobody can go back there.
-    const isInDrills = one.modeIds.every((id) => getMode(id).drill);
-    expect(line(one.id, 0).text === '').toBe(isInDrills);
-    if (isInDrills) return expect(one.modeIds.some((id) => allowsRewind(getMode(id)))).toBe(false);
+    // A drill and a tournament say their goal themselves, and nobody can go back there.
+    const modes = one.modeIds.map(getMode);
+    const isSaidThere = modes.every(({ drill, isTournament }) => drill || isTournament);
+    expect(line(one.id, 0).text === '').toBe(isSaidThere);
+    if (isSaidThere) return expect(modes.some(allowsRewind)).toBe(false);
 
     for (const rewinds of [0, 1, 5]) {
       const now = Array.from({ length: 9 }, (_, count) => {
         const { score } = side('blue', trees(count));
         return {
           count,
-          isDone: isReached(one, score, rewinds),
+          isDone: isReached(one, { ...score, hasCrossed: count > 0 }, rewinds),
           text: line(one.id, rewinds, count).text,
         };
       });

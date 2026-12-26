@@ -23,6 +23,7 @@ test('two people can share a robot in every match and in practice, but not in a 
     'free-practice',
     'solo-match',
     'bot-match',
+    'tournament',
   ]);
 });
 
@@ -31,7 +32,8 @@ test('a crew can go back in time wherever one person can', () => {
 });
 
 test('spectators come to a match of two robots, not to practice and not to a drill', () => {
-  expect(MODES.filter(hasSpectators).map(({ id }) => id)).toEqual(['bot-match', 'friend-match']);
+  const visited = MODES.filter(hasSpectators).map(({ id }) => id);
+  expect(visited).toEqual(['bot-match', 'friend-match', 'tournament']);
 });
 
 test.each(MODES)('$id knows only the people that belong to it', (mode) => {

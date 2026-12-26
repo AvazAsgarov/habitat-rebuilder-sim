@@ -24,11 +24,13 @@ export {
   SKILLS,
   isOpenAfter,
   isReached,
+  isSeenIn,
   lacks,
   lostToRewinds,
   nextStep,
   pathOf,
   proves,
+  type Deeds,
   type Evidence,
   type Lack,
   type Skill,
@@ -36,6 +38,7 @@ export {
   type Target,
 } from './path';
 export { clearSteps, followSteps, keepStep, loadSteps } from './steps';
+export { clearTournament, followTournament, loadTournament, saveTournament } from './tournament';
 export { CAMERAS, PACES, paceOf } from './choices';
 export { isKnown, markKnown, type Hint } from './hints';
 export { DEFAULT_SETTINGS, loadSettings, saveSettings } from './settings';
