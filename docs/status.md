@@ -72,6 +72,12 @@ Updated: 2026-12-25. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - Between a wall and another robot it turns round with short moves. In about half of the tight places there is no way out without a touch. Then it waits, at worst for two minutes, or asks for a rescue, at most once a minute.
 - A robot that rams it at the start can shove four pieces onto its side before it has moved. That costs it 300 points. It could avoid this: we replayed the first 8 seconds of 90 matches with 60 different drives, and in every match at least three quarters of them avoided the 300. The surest is to drive straight on to its own containers. Then the Champion bot played on up to 60 seconds. In every match at least one of the 60 drives ended above 0, but against a robot that pushes only about every fourth one did. The bot cannot tell the good drives from the bad ones yet.
 
+**In the strategy lab**
+
+- It knows three plans, and a bot drives them. Nobody can try a plan of their own there, and nobody has checked yet whether the best plan of the bot is also the best plan of a student.
+- A match with the real physics takes time. Our notebook plays about three matches with each plan at a time, and the page is sure only after six. So most students have to press "More matches" once.
+- Only one match with each plan can be watched, and only until the next comparison begins.
+
 **In the measurements**
 
 - The automatic driver still spoils a match now and then. It crosses the bumper at full pace, also with a whole tree in the claw. In 3 of 16 matches of the learner with Tree Lifter the cone fell off there. A careful student slows down.
