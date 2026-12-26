@@ -3,7 +3,7 @@ import type { Clip } from '../../../modes/clips';
 import { TEAMS, type Team } from '../../../spec/field';
 import { clipPoints, clipWords } from '../../logic/clip-words';
 import { replayKey } from '../../logic/key-names';
-import { SIDE_NAMES } from '../../logic/team-words';
+import { SIDE_NAMES, withName } from '../../logic/team-words';
 import { clockAt } from '../../logic/time-line';
 import { el, onChange } from '../../parts/dom';
 import { keycaps } from '../../parts/keycaps';
@@ -65,13 +65,14 @@ export function createScenes(replay: () => ReplayActions) {
 
   return {
     element,
-    open(data: ReplayData) {
+    open(data: ReplayData, rival: string | null) {
       const { clips, seconds, isDuel, isFriends } = data;
       const rowFor = (clip: Clip): HTMLElement => {
-        const { side, title } = clipWords(clip, data);
+        const { side, title: words } = clipWords(clip, data);
+        const title = withName(words, rival);
         const points = clipPoints(clip);
         const clock = clockAt(clip.time, seconds);
-        const who = isDuel ? `${SIDE_NAMES[side]}: ` : '';
+        const who = isDuel ? `${withName(SIDE_NAMES[side], rival)}: ` : '';
         // A small window shows no titles, and the edge of a row says whose it is by colour only.
         const all = `${who}${title}, ${points}, ${clock}`;
         const row = el(

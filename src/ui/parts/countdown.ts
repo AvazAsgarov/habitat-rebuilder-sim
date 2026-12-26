@@ -8,13 +8,9 @@ import { el, onChange, reducedMotion } from './dom';
 const GO_MS = 700;
 
 export function createCountdown() {
+  const title = el('span', {});
   const count = el('strong', {});
-  const element = el(
-    'div',
-    { class: 'countdown', hidden: true },
-    el('span', {}, 'Get ready'),
-    count,
-  );
+  const element = el('div', { class: 'countdown', hidden: true }, title, count);
   let timer = 0;
   const show = onChange((text: string) => {
     clearTimeout(timer);
@@ -33,7 +29,8 @@ export function createCountdown() {
   });
   return {
     element,
-    start() {
+    start(text = 'Get ready') {
+      title.textContent = text;
       show('');
       element.hidden = true;
     },

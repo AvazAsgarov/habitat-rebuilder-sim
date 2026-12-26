@@ -1,6 +1,14 @@
 import { expect, test } from 'vitest';
 import { getMode } from '../../modes';
-import { begin, lessonOf, start, tableOf, type Lesson } from '../../modes/tournament';
+import {
+  begin,
+  lessonOf,
+  start,
+  tableOf,
+  type Lesson,
+  type TableRow,
+} from '../../modes/tournament';
+import type { Advice } from './advice';
 import { RIVALS } from '../../modes/tournament/rivals';
 import { BOOK, OWN, playAll, playNext } from '../../modes/tournament/testing';
 import { RULES, type PenaltyId } from '../../spec/rules';
@@ -10,8 +18,10 @@ import {
   dayNote,
   endingOf,
   leftLine,
+  matchName,
   placeLine,
   placeName,
+  stakes,
   steadyLines,
   trainingFor,
   winsLine,
@@ -37,6 +47,12 @@ test('a match is won, lost or a draw, also below zero', () => {
   expect([ending(10, -50), ending(-60, -50), ending(-50, -50)]).toEqual(['Won', 'Lost', 'Draw']);
 });
 
+test('every match has its number, and the last one is called so', () => {
+  expect(matchName({ index: 0, of: 5 })).toBe('Match 1 of 5');
+  expect(matchName({ index: 3, of: 5 })).toBe('Match 4 of 5');
+  expect(matchName({ index: 4, of: 5 })).toBe('Last match');
+});
+
 test('the home screen says where it stands', () => {
   expect(dayNote(day)).toBe('');
   expect(dayNote(start(day))).toBe('1 of 5');
@@ -57,6 +73,28 @@ test('says why most matches won can still mean a low place, and only then', () =
   expect(after(6, 10, 10, 0, -10, -10)).toBe('');
 });
 
+test('before the last match it says who is within reach', () => {
+  const after = (...points: number[]): Advice => stakes(tableOf(playAll(day, points)));
+  // The teams of this book stay the same, whatever the player has.
+  const teams = tableOf(playAll(day, [0, 0, 0, 0])).filter(({ rival }) => rival);
+  const [first, next] = teams as [TableRow, TableRow];
+  const worst = teams.at(-1)!;
+  expect(after(worst.sum - 30, 0, 0, 0)).toEqual({
+    title: 'You are 6th now',
+    text: `${worst.rival!.name} is 30 points ahead.`,
+  });
+  expect(after(9999, 9999, 9999, 9999)).toEqual({
+    title: 'You are 1st now',
+    text: `${first.rival!.name} is ${4 * 9999 - first.sum} points behind.`,
+  });
+  const between = after(first.sum - 10, 0, 0, 0);
+  expect(between).toEqual({
+    title: 'You are 2nd now',
+    text: `${first.rival!.name} is 10 points ahead. ${next.rival!.name} is ${first.sum - 10 - next.sum} points behind.`,
+  });
+  expect(after(first.sum, 0, 0, 0).title).toBe('You share the 1st place');
+});
+
 test('says how often a match was left', () => {
   expect(leftLine(playNext(day, { points: 0 }))).toBe('');
   expect(leftLine(start(day))).toContain('left a match once');
@@ -73,6 +111,7 @@ test('the advice is about the rule that cost most', () => {
     text: `It cost you 150 points in 2 matches. ${RULES['P-LOOSE'].tip}`,
   });
   expect(dayAdvice(lesson(140)).title).toBe('No penalty so far');
+  expect(dayAdvice(lesson(140), true).title).toBe('No penalty all day');
   expect(dayAdvice(lesson(0)).title).toBe('Place one block first');
 });
 

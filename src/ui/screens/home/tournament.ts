@@ -6,8 +6,10 @@
 import {
   lessonOf,
   nextMatch,
+  rivalOf,
   tableOf,
   type NextMatch,
+  type OtherMatch,
   type TableRow,
   type Tournament,
 } from '../../../modes/tournament';
@@ -18,8 +20,11 @@ import { LEVEL_NAMES, SKILL_NAMES, speedName } from '../../logic/names';
 import {
   dayAdvice,
   isBegun,
+  isLast,
   leftLine,
+  matchName,
   placeLine,
+  stakes,
   steadyLines,
   trainingFor,
   winsLine,
@@ -81,6 +86,7 @@ export function createTournamentPage({ modes, robots }: UiData, actions: Tournam
 
   // After it: the table
   const rows = el('tbody', {});
+  const others = el('p', { class: 'day-others' });
   const left = el('p', { class: 'day-note' });
   const worth = el('p', { class: 'day-note' });
   const table = el(
@@ -103,6 +109,7 @@ export function createTournamentPage({ modes, robots }: UiData, actions: Tournam
       ),
       rows,
     ),
+    others,
     left,
     worth,
     el('p', { class: 'day-note' }, UNPUBLISHED),
@@ -143,10 +150,12 @@ export function createTournamentPage({ modes, robots }: UiData, actions: Tournam
   const line = (title: string, text: string): HTMLElement =>
     el('div', {}, el('h3', {}, title), el('p', {}, text));
 
-  function showNext(day: Tournament, { index, rival }: NextMatch, settings: Settings): void {
+  function showNext(day: Tournament, next: NextMatch, settings: Settings): void {
+    const { index, rival } = next;
     const lesson = lessonOf(day);
     const isOther = isBegun(day) && settings.robotId !== day.robotId;
-    const advice = lesson && !isOther ? dayAdvice(lesson) : null;
+    const advice =
+      lesson && !isOther ? (isLast(next) ? stakes(tableOf(day)) : dayAdvice(lesson)) : null;
     const [own, other] = [day.robotId, settings.robotId].map(robotName) as [string, string];
     words.replaceChildren(
       ...[
@@ -180,7 +189,7 @@ export function createTournamentPage({ modes, robots }: UiData, actions: Tournam
     const lesson = lessonOf(day)!;
     const modeId = trainingFor(lesson, day.crew);
     const mode = modes.find(({ id }) => id === modeId)!;
-    const { title, text } = dayAdvice(lesson);
+    const { title, text } = dayAdvice(lesson, true);
     const isFirst = table.some(({ rival, place }) => !rival && place === 1);
     const [range, ...others] = steadyLines(lesson) as [string, ...string[]];
     words.replaceChildren(
@@ -212,6 +221,21 @@ export function createTournamentPage({ modes, robots }: UiData, actions: Tournam
       ),
     );
 
+  /** The table moves for all teams, so it says where their points came from. */
+  function showOthers({ rounds }: Tournament): void {
+    const last = rounds.filter(({ result }) => result !== null).at(-1);
+    const teams = ([one, other]: OtherMatch): HTMLElement =>
+      el(
+        'span',
+        {},
+        emblem(one.team),
+        `${rivalOf(one.team)!.name} `,
+        el('b', {}, formatPoints(one.points)),
+        ` to ${formatPoints(other.points)} ${rivalOf(other.team)!.name}`,
+      );
+    others.replaceChildren(...(last ? ['Also played: ', ...last.others.map(teams)] : []));
+  }
+
   function show(next: HomeState): void {
     state = next;
     const { day, settings } = next;
@@ -220,13 +244,14 @@ export function createTournamentPage({ modes, robots }: UiData, actions: Tournam
     const all = tableOf(day);
     element.dataset.side = settings.side;
     element.dataset.state = coming ? (begun ? 'between' : 'before') : 'over';
-    count.textContent = coming ? `Match ${coming.index + 1} of ${day.rounds.length}` : 'All played';
+    count.textContent = coming ? matchName(coming) : 'All played';
     rounds.replaceChildren(roundList(day, coming?.index ?? null, robotName));
     before.hidden = begun;
     robot.set(settings.robotId);
     players.set(isCrew ? 'two' : 'one');
     table.hidden = !begun;
     rows.replaceChildren(...all.map(row));
+    showOthers(day);
     left.textContent = leftLine(day);
     worth.textContent =
       day.treeValue === settings.treeValue ? '' : `A finished tree counts ${day.treeValue} here.`;
