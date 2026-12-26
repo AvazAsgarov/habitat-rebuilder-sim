@@ -7,7 +7,6 @@ const ALL: Choice = {
   skills: ['rookie', 'champion'],
   foe: 'nobody',
   pairs: false,
-  part: '1/1',
 };
 const keys = (choice: Choice): string[] => jobsFor(choice).map((job) => JSON.stringify(job));
 
@@ -26,17 +25,11 @@ test('pairs are all robots against all robots, both ways', () => {
   ]);
 });
 
-test('the parts together are everything, and no match is played twice', () => {
-  const parts = ['1/3', '2/3', '3/3'].flatMap((part) => keys({ ...ALL, part }));
-  expect(parts.sort()).toEqual(keys(ALL).sort());
-});
-
 test.each([
   [{ skills: ['champoin'] }, 'Levels are'],
   [{ foe: 'pushs' }, 'Opponents are'],
   [{ robotIds: ['tree-lfter'] }, 'tree-lfter'],
   [{ seeds: '6-1' }, 'no seeds'],
-  [{ part: '4/3' }, 'no part'],
   [{ foe: 'rams', pairs: true }, '--pairs needs a bot'],
 ])('a typing mistake stops it at once: %o', (mistake, message) => {
   expect(() => jobsFor({ ...ALL, ...mistake })).toThrow(message);
