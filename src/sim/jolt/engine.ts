@@ -3,7 +3,7 @@
  * reasons: docs/design/physics-notes.md.
  */
 import Jolt from 'jolt-physics/wasm';
-import type { Quat, Transform, Vec3 } from '../../shared/math';
+import { scale, type Quat, type Transform, type Vec3 } from '../../shared/math';
 import { SimBody, type BodySpec } from './body';
 
 export type JoltModule = Awaited<ReturnType<typeof Jolt>>;
@@ -14,7 +14,13 @@ const VELOCITY_ITERATIONS = 20;
  * For foam between parts of a robot, which weigh twenty times as much. With fewer rounds the solver
  * stops a little early in every step, and a load creeps through the claw by a millimetre per second.
  */
-const VELOCITY_ITERATIONS_IN_CLAW = 80;
+export const EXACT = 80;
+/**
+ * For a hand at something hard, where light parts have to stop the whole robot behind them. With 80
+ * rounds the push came some steps late: it was still there when the robot already went back, and Tree
+ * Lifter left the bumper faster than it had come. The engine allows no more than 255.
+ */
+export const VERY_EXACT = 255;
 const POSITION_ITERATIONS = 4;
 /** Jolt's defaults are made for metre-sized objects; these fit a 25 mm block. */
 const PENETRATION_SLOP = 0.0005;
@@ -84,7 +90,6 @@ export class Engine {
   private readonly vectors: Ring<Jolt.Vec3>;
   private readonly points: Ring<Jolt.RVec3>;
   private readonly rotations: Ring<Jolt.Quat>;
-  private remembers = true;
 
   constructor(readonly jolt: JoltModule) {
     this.vectors = ring(() => new jolt.Vec3(0, 0, 0));
@@ -125,18 +130,6 @@ export class Engine {
     return rotation;
   }
 
-  /**
-   * Whether steps start from the pushes of the step before. That is normally right: the engine gets
-   * further with the same work.
-   */
-  rememberPushes(isWanted: boolean): void {
-    if (this.remembers === isWanted) return;
-    this.remembers = isWanted;
-    const settings = this.system.GetPhysicsSettings();
-    settings.mConstraintWarmStart = isWanted;
-    this.system.SetPhysicsSettings(settings);
-  }
-
   /** Builds a body and frees the shape settings it was given. */
   add(spec: BodySpec): SimBody {
     const { jolt } = this;
@@ -175,7 +168,7 @@ export class Engine {
     return body;
   }
 
-  /** Only turning about the axle gets heavier. In the other directions it would shake the robot. */
+  /** Only turning about the z axis gets heavier. In the other directions it would shake the robot. */
   private addRotor(settings: Jolt.BodyCreationSettings, rotor: number): void {
     const whole = settings.GetMassProperties();
     const axle = whole.mInertia.GetColumn3(2);
@@ -217,16 +210,22 @@ export class Engine {
     this.bodyInterface.InvalidateContactCache(body.native.GetID());
   }
 
-  /** Solves everything connected with this body more exactly, or as usual again. */
-  solveExactly(body: SimBody, exactly: boolean): void {
-    body.native
-      .GetMotionProperties()
-      .SetNumVelocityStepsOverride(exactly ? VELOCITY_ITERATIONS_IN_CLAW : 0);
+  /** Solves everything connected with this body in at least so many rounds. 0 is as usual again. */
+  solveIn(body: SimBody, rounds: number): void {
+    body.native.GetMotionProperties().SetNumVelocityStepsOverride(rounds);
   }
 
-  /** A share of 1 lets gravity pull at the body as usual. */
-  pullDown(body: SimBody, share: number): void {
-    body.native.GetMotionProperties().SetGravityFactor(share);
+  /** Lets a body count as heavier than it is, in everything it touches. Gravity may pull less. */
+  countAs(body: SimBody, mass: number, gravity: number): void {
+    const motion = body.native.GetMotionProperties();
+    // Always from the engine's first numbers, so that its own mass comes back to the last digit.
+    const share = body.mass / mass;
+    motion.SetInverseMass(body.inverseMass * share);
+    motion.SetInverseInertia(
+      this.vector(scale(body.inverseInertia, share)),
+      motion.GetInertiaRotation(),
+    );
+    motion.SetGravityFactor(gravity);
   }
 
   step(dt: number): void {

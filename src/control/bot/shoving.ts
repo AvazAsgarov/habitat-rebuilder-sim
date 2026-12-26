@@ -24,7 +24,10 @@ export class Shoving {
   private readonly loose: number;
   private readonly inNursery: readonly PieceState[];
 
-  constructor(player: Player) {
+  constructor(
+    player: Player,
+    private readonly nextComes: number,
+  ) {
     this.team = player.team;
     this.body = player.shape.body;
     this.loose = looseOnes(player).length;
@@ -42,7 +45,7 @@ export class Shoving {
       const isNew =
         sideAt(position[0], position[2]) !== this.team && this.landsLoose(piece, from, end);
       if (isNew) more += 1;
-      cost += isNew ? costOfLoose(this.loose + more) / PRICE : PUSHED[kind];
+      cost += isNew ? this.costOfLoose(more) : PUSHED[kind];
     }
     return cost;
   }
@@ -63,9 +66,14 @@ export class Shoving {
       const along = px * dx + pz * dz;
       if (along < 0 || along > way + front || Math.abs(pz * dx - px * dz) > side) continue;
       more += 1;
-      cost += costOfLoose(this.loose + more) / PRICE;
+      cost += this.costOfLoose(more);
     }
     return cost;
+  }
+
+  /** Seconds that it costs when so many more get loose, for the last one of them. */
+  private costOfLoose(more: number): number {
+    return costOfLoose(this.loose + more, this.nextComes) / PRICE;
   }
 
   /** The front of the robot takes a piece along to the end; the sides push it out of the way. */

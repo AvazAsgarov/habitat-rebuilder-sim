@@ -1,25 +1,19 @@
-import type { Survey } from './survey';
+/** Divides the thinking into small portions, so that no physics step takes long. */
+import type { Keys, Player } from '../autopilot/player';
 
-const ROUNDS_PER_STEP = 60;
-const LOOKS_PER_STEP = 30;
+/** So much work fits into one step. To look at one leg closely counts as one. */
+const MOST = 40;
 
-/** Divides the thinking into small portions, one for each physics step. */
 export class Portions {
-  private rounds = 0;
-  private looked = 0;
+  private done = 0;
 
-  constructor(
-    private readonly survey: Survey,
-    private readonly looksPerStep = LOOKS_PER_STEP,
-  ) {}
+  constructor(private readonly player: Player) {}
 
-  /** Call once in every round. True when the rest has to wait for the next step. */
-  isEnough(): boolean {
-    this.rounds += 1;
-    const looks = this.survey.looked - this.looked;
-    if (this.rounds < ROUNDS_PER_STEP && looks < this.looksPerStep) return false;
-    this.rounds = 0;
-    this.looked = this.survey.looked;
-    return true;
+  /** Notes some work. When it was enough for one step, the rest has to wait for the next. */
+  *add(work: number): Keys {
+    this.done += work;
+    if (this.done < MOST) return;
+    this.done = 0;
+    yield* this.player.hold();
   }
 }

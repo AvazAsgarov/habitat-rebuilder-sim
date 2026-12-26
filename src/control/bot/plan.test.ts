@@ -18,6 +18,7 @@ const ALONE: Situation = {
   load: [],
   supply: ['block', 'block', 'block', 'cone', 'cone'],
   loose: 0,
+  nextComes: 0.4,
   capacity: 1,
   canTopOut: true,
   timeLeft: 120,
@@ -71,16 +72,25 @@ test('it tries what needs some luck rather than stand still, and then stops', ()
 });
 
 test('the more pieces lie loose, the more it is worth to take one away', () => {
-  expect(savedBy(1)).toBe(50);
-  expect(savedBy(2)).toBeGreaterThan(savedBy(1));
-  expect(savedBy(3)).toBeGreaterThan(savedBy(2));
-  // The fourth one costs 300 points at once. Once that has happened, one less saves only its own.
-  expect(costOfLoose(4)).toBe(350);
-  expect(costOfLoose(5)).toBe(50);
-  expect(savedBy(4)).toBe(50);
+  const saved = [1, 2, 3].map((loose) => savedBy(loose, 0.4));
+  expect(saved[0]).toBeGreaterThan(50);
+  expect(saved[1]).toBeGreaterThan(saved[0]!);
+  expect(saved[2]).toBeGreaterThan(saved[1]!);
   expect(show({ ...ALONE, loose: 1 })).toBe('tidy');
   expect(show({ ...ALONE, jobs: [job(2, 3)], loose: 1 })).toBe('cone');
   expect(show({ ...ALONE, jobs: [job(2, 3)], loose: 3 })).toBe('tidy');
+});
+
+test('the fourth loose piece is by far the worst, and it can come a second time', () => {
+  const [third, fourth, fifth] = [3, 4, 5].map((loose) => costOfLoose(loose, 0.4));
+  expect(fourth).toBeGreaterThan(third!);
+  expect(fourth).toBeGreaterThan(200);
+  expect(fifth).toBe(50);
+  // With four of them, going back to three only brings the next 300 points closer.
+  expect(savedBy(4, 0.4)).toBeLessThan(50);
+  expect(savedBy(4, 0.7)).toBeLessThan(savedBy(4, 0.4));
+  // A robot that charges again and again makes it more urgent to have few of them.
+  expect(savedBy(1, 0.7)).toBeGreaterThan(savedBy(1, 0.4));
 });
 
 test('a load that fits nowhere goes back into the nursery', () => {

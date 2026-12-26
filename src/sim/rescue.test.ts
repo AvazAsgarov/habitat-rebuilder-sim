@@ -146,6 +146,48 @@ test('puts the robot down clear of loose pieces and of the other robot', async (
   world.dispose();
 });
 
+test('puts the robot down with room to drive off from the robot that blocked it', async () => {
+  const world = await PhysicsWorld.create({
+    pieces: [],
+    robots: [
+      { team: 'blue', robotId: ROBOT, pose: { x: -1, z: -1.3, heading: -NORTH } },
+      { team: 'red', robotId: ROBOT, pose: { x: -1.1, z: -0.8, heading: NORTH } },
+    ],
+  });
+  world.rescue('blue');
+  for (let i = 0; i < 6 * 120; i++) world.step({});
+  const [blue, red] = world['robots'];
+  expectStanding(world, 'blue', 'containers');
+  expect(apart(blue!.outline(), red!.outline(), 0.28)).toBe(true);
+  world.dispose();
+});
+
+test('never puts the robot into a hollow that it cannot drive out of', async () => {
+  const world = await PhysicsWorld.create({
+    pieces: [],
+    robots: [
+      { team: 'blue', robotId: ROBOT, pose: { x: -1.55, z: 1.6, heading: NORTH } },
+      { team: 'red', robotId: ROBOT, pose: { x: -1.38, z: 1.17, heading: 0.42 * Math.PI } },
+    ],
+  });
+  world.rescue('blue');
+  for (let i = 0; i < 6 * 120; i++) world.step({});
+  expectStanding(world, 'blue', 'drivers');
+  const start = robotOf(world).position;
+  const others = world.observe().robots[1]!.position;
+  let farthest = 0;
+  for (const forward of [0.4, -0.4])
+    for (let i = 0; i < 1.5 * 120; i++) {
+      world.step({ blue: { ...IDLE, forward } });
+      const { position } = robotOf(world);
+      farthest = Math.max(farthest, Math.hypot(position[0] - start[0], position[2] - start[2]));
+    }
+  expect(farthest).toBeGreaterThan(0.25);
+  const { position } = world.observe().robots[1]!;
+  expect(Math.hypot(position[0] - others[0], position[2] - others[2])).toBeLessThan(0.05);
+  world.dispose();
+});
+
 test('in a lane full of pieces it stands on them, but not on the other robot', async () => {
   const pieces = [];
   for (let x = -1.7; x < -0.8; x += 0.11) {

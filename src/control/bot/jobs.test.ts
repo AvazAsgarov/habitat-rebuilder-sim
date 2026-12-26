@@ -9,14 +9,22 @@ import { DEFAULTS } from '../autopilot/options';
 import { treePlaces } from '../autopilot/places';
 import { Player } from '../autopilot/player';
 import { openJobs, stackOf } from './jobs';
+import { SKILLS } from './skills';
 import type { Stack } from './stacks';
 
 const PLACES = treePlaces('red');
 
-async function jobsWith(robotId: string, pieces: readonly PieceStart[], load: Stack = []) {
+async function jobsWith(
+  robotId: string,
+  pieces: readonly PieceStart[],
+  load: Stack = [],
+  aim = DEFAULTS.aim,
+  seconds = 0,
+) {
   const pose = START_POSES.red;
   const world = await PhysicsWorld.create({ pieces, robots: [{ team: 'red', robotId, pose }] });
-  const player = new Player(getRobot(robotId), 'red', DEFAULTS);
+  const player = new Player(getRobot(robotId), 'red', { ...DEFAULTS, aim });
+  for (let i = 0; i < seconds * world.rate; i++) world.step({});
   player.see(world.observe());
   world.dispose();
   return openJobs(player, load).map((job) => ({ ...job, stack: stackOf(job).join(' ') }));
@@ -52,6 +60,23 @@ test('nothing is built where a piece has fallen over', async () => {
   const { x, z } = PLACES[0]!;
   const jobs = await jobsWith('class-bot-plus', [lying('cone', x, z, 0.06)]);
   expect(new Set(jobs.map(({ place }) => place))).toEqual(new Set([2, 3, 4, 5, 6, 7]));
+});
+
+test('who aims badly does not build beside a tree, where the hand would knock it over', async () => {
+  const built = [...tree(PLACES[0]!, 3), ...tree(PLACES[2]!, 1)];
+  const places = async (skill: keyof typeof SKILLS) =>
+    (await jobsWith('class-bot-plus', built, [], SKILLS[skill].aim)).map(({ place }) => place);
+  expect(await places('rookie')).toEqual([2, 4, 5, 6, 7]);
+  expect(await places('regular')).toEqual([1, 2, 3, 4, 5, 6, 7]);
+});
+
+test('a piece that lies on the frame counts as carried', async () => {
+  const { x, z } = START_POSES.red;
+  const onFrame = standing('block', x, z + 0.1, 0.16);
+  const most = async (pieces: readonly PieceStart[]) =>
+    Math.max(...(await jobsWith('tree-lifter', pieces, [], 0, 1)).map(({ to }) => to));
+  expect(await most([])).toBe(3);
+  expect(await most([onFrame])).toBe(2);
 });
 
 test('a load only fits where its lowest piece is the next one', async () => {

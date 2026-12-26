@@ -29,6 +29,10 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 
 **Better**
 
+- Loose cones hardly slow your robot down any more, as real foam would. Before, twelve cones in one block stopped every robot at low power, and so did a single cone between a robot and the wall beside it.
+- The lifts of Tree Lifter and Roller Tube bend a little when they hit something, as thin metal does. Before, a wall could give them more energy than they brought, and some landed on their backs.
+- Foam drives differently now, so nobody has to beat a best run of an older version. The list still shows those runs, with their version.
+- A hand that is too low for the bumper stops the robot there. Now the display says so and names the key that lifts it.
 - The countdown stands in the clock instead of the middle of the field, so you see the pieces and can plan. What to do now stands above the keys instead of over the containers.
 - The learning path never asks for what you have shown already. A piece carried over the bumper counts in every mode, and so do a block and a tree in a drill. The first two steps have no clock.
 - Every result says what to try next, also when it has finished a step. If that is only another setting, such as Normal speed or the red side, a button plays again with it.
@@ -43,6 +47,10 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - Too many loose pieces cost points once they lie there for a whole second. Before, a cone that was a finger's width over the line for a moment could cost 300, and no referee would have seen it.
 - The tips for the first tree and for the wall now give the same distance.
 - The rules reference says what the competition asks for before and at the finals.
+- The speed of the bot fits its level: Rookie drives at Calm, Regular at Normal and Champion at Full.
+- The bot keeps its head when you push or ram it. It looks at your robot before it drives off, goes round it and carries on somewhere else. Shoved over the line, it drives straight back. Only when it is stuck for good does it ask for a rescue.
+- The bot carries blocks and cones that fell over off its side. A piece that it missed twice it leaves alone.
+- A rescued robot stands where it can drive off: 30 cm away from the robot that was in its way, if there is room.
 - A robot no longer stays slow when both `Shift` keys were down.
 - Whoever still presses `Space` or `Enter` when the clock ends starts no new match any more. The result stays until you have seen it. A break that comes by itself waits for you in the same way.
 

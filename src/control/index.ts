@@ -2,8 +2,10 @@ export { ArmDriver, type DriverMemory } from './arm-driver';
 export {
   BUMPER_HINT,
   BumperWatch,
+  HandWatch,
   HoldWatch,
   type BumperMemory,
+  type HandMemory,
   type HoldMemory,
 } from './bumper-hint';
 export { ConeWatch, type ConeMemory, type WayOff } from './cone-hint';

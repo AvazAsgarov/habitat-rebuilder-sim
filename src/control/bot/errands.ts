@@ -2,6 +2,7 @@
 import type { ReadyPose } from '../../robots/types';
 import type { Vec2 } from '../../shared/math';
 import type { PieceState } from '../../sim/types';
+import { MAX_LOOSE, RULES } from '../../spec/rules';
 import { degrees } from '../../spec/units';
 import type { Player } from '../autopilot/player';
 import { firstPose, takeOne } from '../autopilot/trips';
@@ -22,8 +23,11 @@ export class Misses {
   readonly pieces = new Map<number, number>();
   readonly places = new Map<number, number>();
 
-  note(what: 'pieces' | 'places', id: number): void {
-    this[what].set(id, (this[what].get(id) ?? 0) + 1);
+  note({ option, pick }: Errand): void {
+    if (option.do === 'put back') return;
+    const [known, id] =
+      option.do === 'set down' ? [this.places, option.job.place] : [this.pieces, pick!.piece.id];
+    known.set(id, (known.get(id) ?? 0) + 1);
   }
 }
 
@@ -40,17 +44,27 @@ const FOR_EACH_KEY = 0.7;
 /** A robot that sets something down looks at the containers, almost straight. */
 const TO_CONTAINERS = { looks: { at: [Math.PI / 2], play: degrees(4) } };
 
+export interface Occasion {
+  readonly options: readonly Option[];
+  /** What hangs in the hand, from the bottom up. */
+  readonly load: readonly PieceState[];
+  readonly misses: Misses;
+  /** Chance that one more piece gets loose soon. */
+  readonly nextComes: number;
+}
+
 export function errandsFor(
   player: Player,
-  options: readonly Option[],
-  load: readonly PieceState[],
-  misses: Misses,
+  { options, load, misses, nextComes }: Occasion,
 ): Errand[] {
   const { robot, shape } = player;
   const price = priceOf(options);
   const loose = looseOnes(player);
   const stack = load.map(({ kind }) => kind);
-  const saved = savedBy(loose.length) / price;
+  const saved = savedBy(loose.length, nextComes) / price;
+  // To take one more, the hand lets go of its load for a moment. On the own side that counts, too.
+  const isTooMany = loose.length <= MAX_LOOSE && loose.length + load.length > MAX_LOOSE;
+  const lost = isTooMany ? -RULES['P-FIELD'].points / price : 0;
 
   const errand = (
     option: Option,
@@ -76,13 +90,13 @@ export function errandsFor(
   const canTry = ({ id, speed }: PieceState): boolean =>
     speed < ROLLS && (misses.pieces.get(id) ?? 0) < GIVE_UP;
 
-  return options.flatMap((option): Errand[] => {
+  return withoutTwins(options, price).flatMap((option): Errand[] => {
     switch (option.do) {
       case 'take': {
         const { press } = takeWith(robot, stack, option.kind);
         return piecesFor(player, option.kind)
           .filter(canTry)
-          .map((piece) => taking(option, press, piece, isLoose(player, piece) ? -saved : 0));
+          .map((piece) => taking(option, press, piece, isLoose(player, piece) ? lost - saved : 0));
       }
       case 'tidy':
         return loose
@@ -105,6 +119,19 @@ export function errandsFor(
       }
     }
   });
+}
+
+/** Any tree that needs such a piece will do, so only the best reason to take it stays. */
+function withoutTwins(options: readonly Option[], price: number): Option[] {
+  const kept: Option[] = [];
+  for (const option of options) {
+    const twin = kept.findIndex(
+      (other) => option.do === 'take' && other.do === 'take' && other.kind === option.kind,
+    );
+    if (twin < 0) kept.push(option);
+    else if (lossBy(option, price) < lossBy(kept[twin]!, price)) kept[twin] = option;
+  }
+  return kept;
 }
 
 const standing = ({ position: [x, , z] }: PieceState): Grab => ({ spot: [x, z] });

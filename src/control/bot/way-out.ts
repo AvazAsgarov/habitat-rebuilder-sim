@@ -19,7 +19,6 @@ const PLENTY = 0.9;
 /** Seconds that each missing metre to that takes about. */
 const SECONDS_PER_METRE = 1.5;
 const MOST_LOOKS = 4000;
-const LOOKS_PER_STEP = 50;
 
 interface Candidate {
   readonly step: Step;
@@ -35,16 +34,16 @@ export function* wayOut(player: Player): Keys<readonly Leg[] | null> {
   const missing = (at: Stand): number => Math.max(0, PLENTY - Math.hypot(at.x - x, at.z - z));
   const candidates = new Queue<Candidate>();
   const seen = new Set<string>();
-  const work = new Portions(survey, LOOKS_PER_STEP);
+  const work = new Portions(player);
   candidates.push({ step: startAt(player.stand), least: 0 });
   while (survey.looked < MOST_LOOKS) {
-    if (work.isEnough()) yield* player.hold();
     const next = candidates.pop();
     if (!next) return null;
     const { step } = next;
     const place = nameOf(step.end);
     if (seen.has(place)) continue;
     seen.add(place);
+    yield* work.add(TURNS.length * DRIVES.length);
     if (step.leg && survey.hasRoomToTurn(step.end)) return legsOf(step);
     for (const turn of TURNS) {
       const from = { ...step.end, heading: step.end.heading + turn };
