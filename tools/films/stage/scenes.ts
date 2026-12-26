@@ -440,7 +440,7 @@ export const SCENES: Readonly<Record<string, Take>> = {
     seconds: 3,
     exposures: 6,
     display: true,
-    css: ':root { font-size: 25px }',
+    css: ':root { font-size: 22px }',
     camera: [],
   },
   /** The whole way to a first tree in real time, with the keys. The camera walks along. */
