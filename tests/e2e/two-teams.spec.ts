@@ -29,7 +29,7 @@ async function play(
   const say = await makeUp(page);
   await visitWith(page, { settings: { modeId: 'bot-match', botSkill: 'regular' }, results });
   await page.getByRole('button', { name: 'Start' }).click();
-  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+  await expect(display(page)).toBeVisible({ timeout: 30_000 });
   await say({
     status: { phase: 'running', elapsed: 60, remaining: 120, scores: scores({}, {}) },
   });
@@ -54,14 +54,39 @@ const picturesUntil = (page: Page, selector: string): Promise<number> =>
   );
 
 const news = (page: Page) => page.getByRole('log', { name: 'Lost points' });
+const display = (page: Page) => page.getByLabel('Match display');
 const banner = (page: Page) => page.locator('.banner');
-const team = (page: Page, name: string) =>
-  page.getByLabel('Match display').getByRole('group', { name, exact: true });
+const team = (page: Page, name: string) => display(page).getByRole('group', { name, exact: true });
 /** The yellow bar below a score, as it is painted. */
 const hasYellowBar = (side: Locator) =>
   side
     .locator('.score')
     .evaluate((score) => getComputedStyle(score, '::after').transform === 'none');
+
+for (const [width, height] of [
+  [1366, 768],
+  [640, 360],
+] as const) {
+  test(`at ${width} x ${height} the countdown hides the clock, and neither the names nor the field`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const say = await play(page);
+    await say({ status: { phase: 'countdown', countdown: 2.5 } });
+    const countdown = page.locator('.countdown');
+    await expect(countdown).toHaveText('Get ready3');
+    const [over, clock, you, bot] = [
+      (await countdown.boundingBox())!,
+      (await page.getByRole('timer').boundingBox())!,
+      (await team(page, 'You').locator('.score').boundingBox())!,
+      (await team(page, 'Regular bot').locator('.score').boundingBox())!,
+    ];
+    expect(over.y + over.height).toBeGreaterThan(clock.y + clock.height);
+    expect(over.y + over.height).toBeLessThan(height / 4);
+    expect(over.x).toBeGreaterThanOrEqual(you.x + you.width - 1);
+    expect(over.x + over.width).toBeLessThanOrEqual(bot.x + 1);
+  });
+}
 
 test('the board and the banner say who leads, only while it is true', async ({ page }) => {
   const say = await play(page);
@@ -113,6 +138,25 @@ test('the second hit of the same robot brings the warning about disqualification
   await expect(news(page)).not.toContainText('disqualify');
   await say({ events: [event('P-HIT', { count: 2 })] });
   await expect(news(page)).toContainText('might disqualify your team', { timeout: 4000 });
+});
+
+test('from above in a high window, a card is one line below the field', async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  const say = await play(page);
+  const cards = display(page).getByRole('log', { name: 'Lost points' });
+  const keysAt = async () => (await display(page).locator('.match-keys').boundingBox())!.y;
+  await say({ events: [event('P-CROSS')] });
+  await expect(cards).toContainText('Crossing the border');
+  expect((await cards.boundingBox())!.y, 'beside the board').toBeLessThan(300);
+
+  for (const name of ['Behind', 'Above']) {
+    await page.keyboard.press('KeyC');
+    await expect(display(page).getByText(/^Camera:/)).toHaveText(`Camera: ${name}`);
+  }
+  await expect.poll(async () => (await cards.boundingBox())!.y).toBeGreaterThan(800);
+  const { y, height } = (await cards.boundingBox())!;
+  expect(height).toBeLessThan(45);
+  expect(y + height).toBeLessThan(await keysAt());
 });
 
 test('a card can still be read after a pause', async ({ page }) => {
@@ -176,14 +220,14 @@ test('who does not get over the bumper or hangs on pieces reads what helps', asy
   const card = news(page).getByRole('article');
   await expect(card).toBeVisible();
   // Both in one go: on a slow computer the card can be gone before a second question arrives.
-  const [message, below] = await card.evaluate(
+  const [message, plate] = await card.evaluate(
     async (element, sentence) => {
       await Promise.all(element.getAnimations().map((a) => a.finished));
       return [sentence.getBoundingClientRect(), element.getBoundingClientRect()] as const;
     },
     (await line.elementHandle())!,
   );
-  expect(below.y).toBeGreaterThan(message.y + message.height);
+  expect(plate.y + plate.height).toBeLessThan(message.y);
 
   await say({ status: { robot: { ...stuck, isStuckOnBumper: false, wayOffCone: 'back' } } });
   await expect(line).toBeHidden();

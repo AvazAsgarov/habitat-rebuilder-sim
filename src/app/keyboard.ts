@@ -1,7 +1,6 @@
+import type { KeyMap } from '../control';
 import type { Action } from '../control/types';
 import type { Hands } from './protocol';
-
-type KeyMap = Readonly<Record<string, Action>>;
 
 /**
  * Remembers which actions are held. Two keys can stand for the same action (W and the up arrow), so

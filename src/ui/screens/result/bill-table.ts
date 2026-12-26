@@ -1,15 +1,19 @@
 /** How the scores came together: a column for each team, a row for each rule. */
 import { rowsOf, sumOf, whenOf, type Bill, type BillLine } from '../../logic/bill';
 import { formatPoints } from '../../logic/format';
-import { hitWarning } from '../../logic/team-words';
+import { hitWarning, SIDE_NAMES, type Side } from '../../logic/team-words';
 import { el } from '../../parts/dom';
 
 /** True for an empty container as well as for a lonely cone or a tree still in the claw. */
 const NOTHING =
   'Nothing counted. A tree starts with a block on the container floor, let go by the robot.';
 
-/** The player's bill comes first, then the bot's if there is one. */
-export function billTable(bills: readonly Bill[], matchSeconds: number | null): HTMLElement {
+/** The player's bill comes first, then the other one if there is one. `sides` says whose they are. */
+export function billTable(
+  bills: readonly Bill[],
+  matchSeconds: number | null,
+  sides: readonly Side[] = ['you'],
+): HTMLElement {
   const isDuel = bills.length > 1;
   const note = (text: string): HTMLElement =>
     el('tr', { class: 'bill-note' }, el('td', { colspan: 1 + bills.length }, text));
@@ -27,12 +31,21 @@ export function billTable(bills: readonly Bill[], matchSeconds: number | null): 
       {},
       sumRow(title, parts.map(sumOf)),
       ...rows.flatMap(({ rule, lines }) => {
-        const [own, bot] = lines;
-        const warning = bot ? hitWarning(rule.id, bot.count, 'bot') : null;
+        // The bot needs no advice. Two friends read the same line, so it says whose time it is.
+        const told = lines.flatMap((line, at) =>
+          line?.tip && sides[at] !== 'bot' ? [{ line, side: sides[at]! }] : [],
+        );
+        const times = told.map(({ line, side }) => {
+          const time = when(line);
+          return time && side !== 'you' ? `${SIDE_NAMES[side]}: ${time}` : time;
+        });
+        const warnings = lines.map((line, at) =>
+          line && sides[at] !== 'you' ? hitWarning(rule.id, line.count, sides[at]!) : null,
+        );
         return [
           el('tr', {}, el('th', { scope: 'row' }, rule.title), ...lines.map(lineCell)),
-          own?.tip ? note(when(own) + own.tip) : null,
-          warning ? note(warning) : null,
+          told[0] ? note(times.join('') + told[0].line.tip) : null,
+          ...warnings.map((warning) => warning && note(warning)),
         ];
       }),
     );
@@ -41,7 +54,7 @@ export function billTable(bills: readonly Bill[], matchSeconds: number | null): 
   return el(
     'table',
     { class: isDuel ? 'bill is-duel' : 'bill' },
-    isDuel ? teamNames() : null,
+    isDuel ? teamNames(sides) : null,
     part('Points', ({ earned }) => earned) ??
       el(
         'tbody',
@@ -69,7 +82,7 @@ export function billTable(bills: readonly Bill[], matchSeconds: number | null): 
   );
 }
 
-const teamNames = (): HTMLElement =>
+const teamNames = (sides: readonly Side[]): HTMLElement =>
   el(
     'thead',
     {},
@@ -77,7 +90,7 @@ const teamNames = (): HTMLElement =>
       'tr',
       {},
       el('td', {}),
-      ...['You', 'Bot'].map((name) => el('th', { scope: 'col' }, el('span', {}, name))),
+      ...sides.map((side) => el('th', { scope: 'col' }, el('span', {}, SIDE_NAMES[side]))),
     ),
   );
 

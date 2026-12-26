@@ -3,7 +3,7 @@ import type { WayOff } from '../../control';
 import type { AssistLevel } from '../../control/types';
 import { MAX_CARRIED, MAX_LOOSE, RULES } from '../../spec/rules';
 import { formatPoints } from './format';
-import { keyFor, pageKey } from './key-names';
+import { ALONE, inWords, pageKey, type KeySigns } from './key-names';
 
 /** The clock stands out for this many seconds before the end. */
 export const FINAL_SECONDS = 30;
@@ -42,17 +42,19 @@ export function looseLook(count: number, final: boolean): CounterLook {
  * What frees a robot that hangs on a fallen cone. The rescue comes last, because it costs points. In
  * a drill nobody counts points, and a rescue can only spoil the run: a new one is the better way out.
  */
-export const coneHint = (way: WayOff, isDrill: boolean): string => {
+export const coneHint = (way: WayOff, isDrill: boolean, keys: KeySigns = ALONE): string => {
   const lastWay = isDrill
     ? `Start again with ${pageKey('back')}.`
-    : `Press ${pageKey('rescue')} (${formatPoints(RULES['P-TOUCH'].points)}).`;
+    : `Press ${keys.page('rescue')} (${formatPoints(RULES['P-TOUCH'].points)}).`;
   return `On a cone? Drive ${way}. Still stuck? ${lastWay}`;
 };
 
 /** What gets a robot over the bumper whose hand is in the way. On Hard there are no ready positions. */
-export const handHint = (level: AssistLevel): string =>
-  `The hand is too low for the bumper. Lift it with ${keyFor(level === 'hard' ? 'arm-up' : 'pose:carry')}.`;
+export const handHint = (level: AssistLevel, keys: KeySigns = ALONE): string => {
+  const up = keys.of(level === 'hard' ? 'arm-up' : 'pose:carry');
+  return `The hand is too low for the bumper. Lift it with ${inWords(up)}.`;
+};
 
 /** What frees a robot that pieces hold. The other hints know their reason, this one does not. */
-export const holdHint = (way: WayOff): string =>
-  `Something holds the robot. Drive ${way} with ${keyFor(way)}.`;
+export const holdHint = (way: WayOff, keys: KeySigns = ALONE): string =>
+  `Something holds the robot. Drive ${way} with ${inWords(keys.of(way))}.`;

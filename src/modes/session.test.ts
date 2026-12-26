@@ -10,6 +10,7 @@ import {
   MODES,
   Session,
   getMode,
+  seenBy,
   type BotFactory,
   type SessionOptions,
   type SessionUpdate,
@@ -24,6 +25,7 @@ const OPTIONS: SessionOptions = {
   seed: 7,
 };
 const RIVAL = { robotId: 'tree-lifter', skill: 'regular' } as const;
+const FRIEND = { robotId: 'tree-lifter', level: 'easy', pace: 'calm' } as const;
 const COUNTDOWN = 3 * 120;
 
 const atHome = () => scene().robot('blue', 12, 129, DRIVES);
@@ -486,6 +488,108 @@ describe('a match against a bot', () => {
   });
 });
 
+describe('a match against a friend', () => {
+  const AGAINST: Partial<SessionOptions> = {
+    ...{ modeId: 'friend-match', pace: 'normal', opponent: FRIEND },
+  };
+  const bothHome = () => atHome().robot('red', 129, 129, DRIVES);
+  const press = (session: Session, team: 'blue' | 'red', held: Action[], pressed: Action[] = []) =>
+    session.setInput({ held: new Set(held), pressed: new Set(pressed) }, team);
+
+  test('each drives their own robot with their own keys', async () => {
+    const { session, run, world } = await start(AGAINST, bothHome);
+    expect(session.teams).toEqual(['blue', 'red']);
+    expect(world.setup.robots).toMatchObject([
+      { team: 'blue', robotId: 'class-bot-plus' },
+      { team: 'red', robotId: 'tree-lifter' },
+    ]);
+    run(3);
+    press(session, 'blue', ['forward']);
+    press(session, 'red', ['back'], ['grip']);
+    session.step();
+    session.step();
+    const [first, second] = world.steps.slice(-2);
+    expect(first!.blue!.forward).toBeGreaterThan(0);
+    expect(first!.red!.forward).toBeLessThan(0);
+    expect(first).toMatchObject({ blue: { grip: false }, red: { grip: true } });
+    // One press closes the claw, and it stays closed.
+    expect(second).toMatchObject({ blue: { grip: false }, red: { grip: true } });
+    const { status } = run(1);
+    expect(status.robot).toMatchObject({ team: 'blue' });
+    expect(status.friend).toMatchObject({ team: 'red' });
+    expect(seenBy(status, 'red')).toMatchObject({
+      robot: { team: 'red' },
+      friend: { team: 'blue' },
+    });
+    expect(seenBy(status, 'blue')).toBe(status);
+  });
+
+  test('a rescue costs only the team that asked for it', async () => {
+    const { session, run } = await start(AGAINST, () => bothHome().robot('red', 110, 76, DRIVES));
+    run(3);
+    session.rescue('red');
+    const { events, status } = run(1);
+    expect(events).toMatchObject([{ rule: 'P-TOUCH', team: 'red', points: -50 }]);
+    expect(status.scores).toMatchObject({ blue: { total: 0 }, red: { total: -50 } });
+  });
+
+  test('each has a speed of their own, and the result knows the fastest of both', async () => {
+    const { session, run } = await start(AGAINST, bothHome);
+    run(3.1);
+    session.setPace('full', 'red');
+    run(0.1);
+    session.setPace('calm', 'red');
+    session.finish();
+    const result = run(4).result!;
+    expect(result.pace).toBe('normal');
+    expect(result.opponent).toMatchObject({ ...FRIEND, team: 'red', pace: 'full' });
+    expect(result.opponent).not.toHaveProperty('skill');
+  });
+
+  test('the result has the points, the penalties and the damage of both', async () => {
+    const damage = { hardHits: 1, hitAgo: 1, broken: [], worn: ['hand'] } as const;
+    const show = () =>
+      scene()
+        .robot('blue', 12, 129, DRIVES)
+        .robot('red', 129, 129, { ...DRIVES, damage })
+        .tree([1, 2, 3], 'red', 2)
+        .block(4)
+        .inContainer('blue', 0);
+    const { session, run } = await start({ ...AGAINST, breakdowns: true }, show);
+    run(4);
+    session.finish();
+    expect(run(4).result).toMatchObject({
+      score: { total: 10 },
+      opponent: { score: { total: 140 }, log: [], damage: { hardHits: 1, worn: ['hand'] } },
+    });
+  });
+
+  test('nobody can take the last seconds away from the other', async () => {
+    const { session, run } = await start(AGAINST, bothHome);
+    expect(run(12).status.canRewind).toBe(false);
+    expect(session.rewind()).toBe(false);
+  });
+
+  test('a bot cannot take the seat of a friend, nor a friend the one of a bot', async () => {
+    await expect(start({ ...AGAINST, opponent: RIVAL })).rejects.toThrow('friend');
+    await expect(start({ ...AGAINST, modeId: 'bot-match' })).rejects.toThrow('bot');
+  });
+
+  test('alone, nobody drives for the other team', async () => {
+    const { session } = await start();
+    expect(session.teams).toEqual(['blue']);
+    expect(() => press(session, 'red', [])).toThrow('red');
+  });
+});
+
+test('a crew is in the result, and can go back in time together', async () => {
+  const { session, run } = await start({ crew: true });
+  run(3 + 8);
+  expect(session.rewind()).toBe(true);
+  session.finish();
+  expect(run(4).result).toMatchObject({ crew: true, rewinds: 1 });
+});
+
 describe('a race against a bot', () => {
   const RUSH: Partial<SessionOptions> = { modeId: 'nursery-rush', opponent: RIVAL };
   const idle: BotFactory = () => ({ update: () => ({ command: IDLE, rescue: false }) });
@@ -724,11 +828,12 @@ describe('going back', () => {
 
   test.each(MODES.filter(({ opponent, drill }) => opponent || drill))(
     'is not possible in $title, and costs nothing there',
-    async ({ id }) => {
+    async ({ id, opponent: kind }) => {
+      const opponent = kind === 'friend' ? FRIEND : RIVAL;
       // Precision looks at the pieces 3 to 5.
       const show = () => atHome().robot('red', 129, 129, DRIVES).tree([3, 4, 5], 'blue', 0);
       const makeBot: BotFactory = () => ({ update: () => ({ command: IDLE, rescue: false }) });
-      const { session, world, run } = await start({ modeId: id, opponent: RIVAL }, show, makeBot);
+      const { session, world, run } = await start({ modeId: id, opponent }, show, makeBot);
       expect(run(3 + 8).status).toMatchObject({ canRewind: false, rewinds: 0 });
       expect(session.rewind()).toBe(false);
       expect(world.saved).toEqual([]);
@@ -746,11 +851,12 @@ test('an unknown mode or robot fails before the physics starts', async () => {
 });
 
 describe('modes', () => {
-  test('free practice, both matches and the drills exist', () => {
+  test('free practice, the three matches and the drills exist', () => {
     expect(MODES.map(({ id, seconds, opponent }) => [id, seconds, opponent])).toEqual([
       ['free-practice', null, undefined],
       ['solo-match', 180, undefined],
       ['bot-match', 180, 'bot'],
+      ['friend-match', 180, 'friend'],
       ['precision', 120, undefined],
       ['ramp-run', 90, undefined],
       ['nursery-rush', 180, 'bot'],

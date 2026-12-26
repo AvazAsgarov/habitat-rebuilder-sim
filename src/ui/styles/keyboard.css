@@ -1,0 +1,140 @@
+/* The keyboard that two people share, as a drawing */
+.keyboard {
+  display: block;
+  width: 100%;
+  font-family: var(--display);
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+[data-owner='blue'] {
+  --owner: var(--blue);
+  --owner-dark: var(--blue-dark);
+  --on-owner: #fff;
+}
+
+[data-owner='red'] {
+  --owner: var(--red);
+  --owner-dark: #9c271d;
+  --on-owner: #fff;
+}
+
+/* In a crew both are of the same team. The one at the wheels has the tape, the other one the lid. */
+[data-owner='driver'] {
+  --owner: var(--blue);
+  --owner-dark: var(--blue-dark);
+  --on-owner: #fff;
+}
+
+[data-owner='operator'] {
+  --owner: var(--lid);
+  --owner-dark: #b98c00;
+  --on-owner: var(--ink);
+}
+
+.keyboard .key-side {
+  fill: #c6cfd4;
+}
+
+.keyboard .key-top {
+  fill: #e8edef;
+  transition: fill 90ms;
+}
+
+.keyboard [data-owner]:not([data-owner='']) .key-side {
+  fill: var(--owner-dark);
+}
+
+.keyboard [data-owner]:not([data-owner='']) .key-top {
+  fill: var(--owner);
+}
+
+.keyboard .key-face {
+  fill: var(--on-owner);
+}
+
+.keyboard .key-sign {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.keyboard .key-sign.is-large {
+  font-size: 20px;
+}
+
+.keyboard .key-word {
+  font-size: 12px;
+}
+
+.keyboard .key-word.is-large {
+  font-size: 17px;
+}
+
+.keyboard .key-arrow {
+  fill: none;
+  stroke: var(--on-owner);
+  stroke-width: 2;
+  stroke-linecap: square;
+}
+
+.keyboard-labels path {
+  fill: none;
+  stroke: var(--owner);
+  stroke-width: 2;
+}
+
+.keyboard-labels text {
+  fill: var(--ink);
+  font-size: 14px;
+}
+
+/* Two people try their keys: only what they should hold has a colour, and it lights up. */
+.keyboard.is-asking [data-owner]:not([data-owner='']):not(.is-asked) {
+  opacity: 0.22;
+}
+
+.keyboard.is-asking .is-asked .key-top {
+  fill: #fff;
+  stroke: var(--owner);
+  stroke-width: 3;
+}
+
+.keyboard.is-asking .is-asked .key-face {
+  fill: var(--ink);
+}
+
+.keyboard.is-asking .is-asked .key-arrow {
+  stroke: var(--ink);
+}
+
+.keyboard.is-asking .is-asked.is-down .key-top {
+  fill: var(--owner);
+}
+
+.keyboard.is-asking .is-asked.is-down .key-face {
+  fill: var(--on-owner);
+}
+
+.keyboard.is-asking .is-asked.is-down .key-arrow {
+  stroke: var(--on-owner);
+}
+
+/* A lost key: only its outline is left. */
+.keyboard .is-lost[data-owner]:not([data-owner='']) .key-top {
+  fill: var(--sheet);
+  stroke: var(--owner);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 4;
+}
+
+.keyboard .is-lost[data-owner]:not([data-owner='']) .key-side {
+  fill: none;
+}
+
+.keyboard .is-lost .key-face {
+  fill: var(--ink);
+}
+
+.keyboard .is-lost .key-arrow {
+  stroke: var(--ink);
+}

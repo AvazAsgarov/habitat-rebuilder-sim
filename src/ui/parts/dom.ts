@@ -59,29 +59,3 @@ export function walkWithArrows(column: HTMLElement): void {
     buttons[(at + step + buttons.length) % buttons.length]?.focus();
   });
 }
-
-/**
- * Space grips and Enter is close by: a key that is still going down when the match stops must not
- * press the button that has just received the focus.
- */
-export function ignoreHeldKeys(screen: HTMLElement): {
-  arm(milliseconds: number): void;
-  isArmed(): boolean;
-} {
-  let until = 0;
-  const isArmed = (): boolean => performance.now() < until;
-  screen.addEventListener(
-    'keydown',
-    (event) => {
-      if (event.key !== ' ' && event.key !== 'Enter') return;
-      if (event.repeat || isArmed()) event.preventDefault();
-    },
-    { capture: true },
-  );
-  return {
-    isArmed,
-    arm(milliseconds) {
-      until = performance.now() + milliseconds;
-    },
-  };
-}

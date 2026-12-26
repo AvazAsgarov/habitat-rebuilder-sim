@@ -2,8 +2,7 @@
  * The match display. It keeps to the top and bottom edges, because the student drives in the
  * middle. Nothing here can take the keyboard: Space and the arrow keys belong to the robot.
  */
-import { BUMPER_HINT } from '../../control/bumper-hint';
-import { needsRepair } from '../../control/repair';
+import { keySet } from '../../control';
 import type { Pace } from '../../control/types';
 import type { Instruction } from '../../modes/drill';
 import type { ModeDefinition, Moment, SessionStatus } from '../../modes/types';
@@ -13,43 +12,46 @@ import type { Edges } from '../../render/types';
 import type { RobotDefinition } from '../../robots/types';
 import type { RuleEvent } from '../../rules/types';
 import { otherTeam, type Team } from '../../spec/field';
-import { MAX_CARRIED, MAX_LOOSE } from '../../spec/rules';
-import { damageNow, pullNow, type Driving } from '../logic/damage';
+import { CallWatch } from '../logic/calls';
+import { pullNow } from '../logic/damage';
 import { formatCount } from '../logic/format';
-import { goalLine, type GoalLine } from '../logic/goal';
-import { keyFor, pageKey } from '../logic/key-names';
-import { isOver } from '../logic/phase';
+import { goalLine } from '../logic/goal';
+import { NO_HINT, warningNow, type Hint } from '../logic/hints';
+import { ALONE, crewSigns, keyFor, nameOf as nameOfKey, pageKey } from '../logic/key-names';
 import { spokenWords } from '../logic/spoken';
 import { createSteadyLine } from '../logic/steady';
-import {
-  carriedLook,
-  coneHint,
-  handHint,
-  holdHint,
-  isFinalStretch,
-  looseLook,
-} from '../logic/warnings';
+import { SIDE_NAMES, sideOf } from '../logic/team-words';
 import { createCountdown } from '../parts/countdown';
+import { createCounters } from '../parts/counters';
 import { el, liveText, onChange } from '../parts/dom';
 import { createDrillBoard } from '../parts/drill-board';
 import { createDuelBoard } from '../parts/duel-board';
-import { keycaps, keysInOrder, matchKeys } from '../parts/keycaps';
+import { createHintLine, spokenHint } from '../parts/hint-line';
+import { crewKeyList, keycaps, matchKeys } from '../parts/keycaps';
 import { createMatchNews } from '../parts/match-news';
 import { placeNews } from '../parts/news-place';
-import { createCounter } from '../parts/numbers';
 import { SKILL_NAMES } from '../parts/opponent-choice';
 import { createPenaltyList } from '../parts/penalty-list';
 import { CAMERA_NAMES } from '../parts/settings';
 import { createSoloBoard } from '../parts/solo-board';
 import { wipe } from '../parts/wipe';
 
+export interface StartedMatch {
+  readonly mode: ModeDefinition;
+  readonly robotOf: (robotId: string) => RobotDefinition;
+  readonly settings: Settings;
+  /** The step of the learning path that the match is played for. */
+  readonly step: Skill | null;
+  /** Two people share the robot. */
+  readonly isCrew: boolean;
+}
+
 export interface MatchScreen {
   readonly element: HTMLElement;
-  /** `step`: the step of the learning path that the match is played for. */
-  start(mode: ModeDefinition, robot: RobotDefinition, settings: Settings, step: Skill | null): void;
+  start(match: StartedMatch): void;
   reachStep(): void;
-  /** `isFree`: the player holds the camera instead of using the chosen one. */
-  update(status: SessionStatus, isFree: boolean): void;
+  /** `isFree`: the player holds the camera instead of using the chosen one, or the friend does. */
+  update(status: SessionStatus, isFree: boolean, isFriendFree: boolean): void;
   /** The best run of a drill so far. */
   setBest(best: BestRun | null): void;
   /** Seconds behind it, negative for ahead. */
@@ -70,8 +72,7 @@ export interface MatchScreen {
 
 /** After a step is done, for this many seconds of play: what now? */
 const WHAT_NOW_SECONDS = 12;
-const WHAT_NOW: GoalLine = { text: 'Play on, or end the match:', keys: [pageKey('pause')] };
-const NOTHING: GoalLine = { text: '', keys: [] };
+const WHAT_NOW: Hint = { text: 'Play on, or end the match:', keys: [pageKey('pause')] };
 /** What going back costs, on the plate that counts it. */
 const PRACTICE = 'Practice: no best score';
 
@@ -85,6 +86,10 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   let pace: Pace = 'calm';
   /** Match time when the step was reached. */
   let reachedAt: number | null = null;
+  /** Only for two people who share the robot. */
+  let calls: CallWatch | null = null;
+  let signs = ALONE;
+  let ownRobot: RobotDefinition;
 
   const soloBoard = createSoloBoard();
   const duelBoard = createDuelBoard();
@@ -94,9 +99,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   const isDuel = (): boolean => mode?.opponent !== undefined && !isDrill();
 
   // Counters
-  const carried = createCounter('Carrying', MAX_CARRIED, carriedLook);
-  const loose = createCounter('Loose on your side', MAX_LOOSE, looseLook);
-  const counters = el('div', { class: 'plate counters' }, carried.element, loose.element);
+  const counters = createCounters();
   const rewindCount = el('strong', {});
   const rewinds = el(
     'p',
@@ -138,43 +141,41 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   const keyHint = el('p', { class: 'plate key-hint' });
   const hintFor = (text: string, key: string): HTMLElement =>
     el('span', {}, el('span', {}, text), keycaps([key]));
+  /** A crew may have found out in the pause that other keys work better. */
+  function drawKeys({ keySet: id, driver }: Settings): void {
+    const set = keySet(id);
+    signs = calls ? crewSigns(set, driver) : ALONE;
+    penalties.setKey(calls ? nameOfKey(set.both.penalties) : pageKey('penalties'));
+    keyList.replaceChildren(
+      ...(calls ? crewKeyList(ownRobot, level, set, driver) : matchKeys(ownRobot, level, mode!)),
+    );
+  }
   const showKeys = (shown: boolean): void => {
     keyHelp.hidden = !shown;
     keyHint.hidden = shown;
   };
 
-  const nameOf = (one: Team): string => (one === team ? 'You' : 'Bot');
+  const nameOf = (one: Team): string => SIDE_NAMES[sideOf(one, { team, isFriends: false })];
   const news = createMatchNews();
   const penalties = createPenaltyList();
 
   const spoken = el('p', { class: 'only-spoken', role: 'status' });
   const announce = liveText(spoken);
-  const message = el('p', { class: 'plate message', hidden: true });
-  let shownText = '';
-  const setMessage = ({ text, keys }: GoalLine): void => {
-    if (text === shownText) return;
-    shownText = text;
-    message.replaceChildren(
-      text,
-      ...(keys.length > 0 ? [keysInOrder(keys.map((key) => [key]))] : []),
-    );
-    message.hidden = text === '';
-  };
+  const hint = createHintLine(() => calls !== null);
   /** Said once for each move, with its keys. */
   const say = onChange((line: string) => line && announce(line));
-  const spokenLine = ({ text, keys }: GoalLine): string => [text, keys.join(', ')].join(' ').trim();
 
   let steady = createSteadyLine();
   /** What to do now, in a drill or for a step of the path. */
-  function moveOf(status: SessionStatus): GoalLine {
+  function moveOf(status: SessionStatus): Hint {
     if (status.drill) return drillLine(status.drill);
-    if (!step) return NOTHING;
+    if (!step) return NO_HINT;
     if (reachedAt === null) return steady(goalLine(step, status, level), performance.now());
-    return status.elapsed - reachedAt < WHAT_NOW_SECONDS ? WHAT_NOW : NOTHING;
+    return status.elapsed - reachedAt < WHAT_NOW_SECONDS ? WHAT_NOW : NO_HINT;
   }
   const countdown = createCountdown();
 
-  const left = el('div', { class: 'match-left' }, counters, rewinds);
+  const left = el('div', { class: 'match-left' }, counters.element, rewinds);
   const board = el(
     'div',
     { class: 'board' },
@@ -182,29 +183,30 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
     duelBoard.element,
     drillBoard.element,
     news.banner,
+    countdown.element,
   );
-  const line = el('div', { class: 'message-line' }, message);
-  const keys = el('div', { class: 'match-bottom' }, keyHelp, keyHint);
+  const line = el('div', { class: 'hint-place' }, hint.element);
+  const cardColumn = el('div', { class: 'card-column' }, news.cards, penalties.element);
+  const keys = el('div', { class: 'match-keys' }, keyHelp, keyHint);
   const element = el(
     'section',
     { class: 'screen match', 'aria-label': 'Match display' },
     left,
-    el('div', { class: 'match-middle' }, board, line),
-    el('div', { class: 'match-right' }, tools, news.cards, penalties.element),
-    keys,
-    countdown.element,
+    board,
+    el('div', { class: 'match-right' }, tools, cardColumn),
+    el('div', { class: 'match-bottom' }, line, keys),
     spoken,
   );
-  const cards = (): HTMLElement => (news.cards.hidden ? penalties.element : news.cards);
   const seeFromAbove = placeNews(
     {
       display: element,
       left,
-      counters,
+      counters: counters.element,
       board,
       banner: news.banner,
-      hint: message,
-      cards,
+      hint: hint.element,
+      cards: news.cards,
+      column: cardColumn,
       keys,
     },
     onEdges,
@@ -217,10 +219,12 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
 
   return {
     element,
-    start(nextMode, robot, settings, nextStep) {
+    start({ mode: nextMode, robotOf, settings, step: nextStep, isCrew }) {
       mode = nextMode;
       last = null;
       step = nextStep;
+      ownRobot = robotOf(settings.robotId);
+      calls = isCrew ? new CallWatch() : null;
       level = settings.level;
       pace = paceOf(settings);
       reachedAt = null;
@@ -235,20 +239,19 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       drillBoard.element.hidden = !isDrill();
       soloBoard.start(mode);
       duelBoard.start(mode);
-      if (isDrill()) drillBoard.start(mode, { robotId: robot.id, pace: paceOf(settings) });
+      if (isDrill()) drillBoard.start(mode, { robotId: ownRobot.id, pace: paceOf(settings) });
       // The steps of a drill already say what is in the hand and what lies where.
-      counters.hidden = isDrill();
-      news.start(isDuel());
+      counters.element.hidden = isDrill();
+      news.start({ team, isFriends: false, isDuel: isDuel() });
       penalties.start(mode.seconds, isDuel() ? nameOf : null);
       announce('');
       say('');
-      carried.set(0);
-      loose.set(0);
-      setMessage(NOTHING);
-      countdown.start(isDuel() ? 'You are blue' : null);
+      counters.reset();
+      hint.set(NO_HINT);
+      countdown.start();
       chosenCamera = settings.camera;
       setCamera(CAMERA_NAMES[chosenCamera]);
-      keyList.replaceChildren(...matchKeys(robot, settings.level, mode));
+      drawKeys(settings);
       // The keys hide by themselves after the first match, and most drills come later.
       keyHint.replaceChildren(
         ...(isDrill() ? [hintFor('Again', pageKey('back'))] : []),
@@ -256,7 +259,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       );
     },
     update(status, isFree) {
-      const { phase, remaining, robot, drill } = status;
+      const { remaining, robot, drill } = status;
       last = status;
       setCamera(isFree ? 'Free' : CAMERA_NAMES[chosenCamera]);
       seeFromAbove(!isFree && chosenCamera === 'top');
@@ -266,26 +269,28 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       }
       (drill ? drillBoard : isDuel() ? duelBoard : soloBoard).update(status);
       news.update(status);
-      carried.set(robot.carrying);
-      loose.set(robot.loose, phase === 'running' && isFinalStretch(remaining));
+      counters.update(status);
       setRewinds(status.rewinds);
       countdown.update(status);
-      if (drill) announce(spokenLine(drillLine(drill)));
+      if (drill) announce(spokenHint(drillLine(drill)));
       const driving = { level, pace, remaining };
-      const text = messageOf(status, driving);
+      const warning = warningNow(status, driving, signs);
       // Also behind a warning, so that no old line comes back after it.
       const goal = moveOf(status);
-      const move = text ? { text, keys: [] } : goal;
-      const pull = pullNow(status.damage?.[robot.team], driving);
-      setMessage(move.text ? move : { text: pull, keys: [] });
-      if (!text && !drill && reachedAt === null) say(spokenLine(move));
+      const call = calls?.now(status);
+      const move = warning.text ? warning : goal;
+      const pull = pullNow(status.damage?.[robot.team], driving, signs);
+      if (move.text) hint.set(move);
+      else if (call && level === 'easy') hint.set({ ...NO_HINT, call });
+      else hint.set({ ...NO_HINT, text: pull });
+      if (!warning.text && !drill && reachedAt === null) say(spokenHint(move));
     },
     reachStep() {
       if (!step || !last) return;
       reachedAt = last.elapsed;
       const text = `Step ${SKILLS.indexOf(step) + 1} done`;
       news.addStep(text);
-      say(`${text}. ${spokenLine(WHAT_NOW)}`);
+      say(`${text}. ${spokenHint(WHAT_NOW)}`);
     },
     setBest: drillBoard.setBest,
     setGap: drillBoard.setGap,
@@ -306,13 +311,14 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       news.addMoments(moments);
       if (!isDuel() || !last) return;
       for (const moment of moments) {
-        const words = spokenWords(moment, last.scores, team);
+        const words = spokenWords(moment, last.scores, { team, isFriends: false });
         if (words) announce(words);
       }
     },
     setSettings(settings) {
       chosenCamera = settings.camera;
       pace = paceOf(settings);
+      drawKeys(settings);
     },
     pause: news.pause,
     resume: news.resume,
@@ -328,28 +334,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   };
 }
 
-const drillLine = ({ task, keys = [] }: Instruction): GoalLine => ({
+const drillLine = ({ task, keys = [] }: Instruction): Hint => ({
   text: task,
   keys: keys.map(keyFor),
 });
-
-/** One line below the board, if there is something else to say than what to do now. */
-function messageOf(status: SessionStatus, driving: Driving): string {
-  const { robot, drill } = status;
-  const damage = status.damage?.[robot.team];
-  // The task of a drill that is over says why.
-  if (isOver(status)) return drill?.task ?? 'Robots off. The pieces come to rest.';
-  if (robot.rescueIn !== null) {
-    const help = damage?.broken.length ? 'Repair' : 'Rescue';
-    return `${help}: your robot drives again in ${Math.ceil(robot.rescueIn)}`;
-  }
-  // A drill is short, and its next move matters more than a hit without harm. The result counts those.
-  const isHarmless = !damage || damage.broken.length === 0;
-  const hits = drill && isHarmless ? '' : damageNow(damage, driving);
-  // Hints for getting free come first, as long as the robot can still build.
-  if (damage && needsRepair(damage.broken)) return hits;
-  if (robot.isHandAtBumper) return handHint(driving.level);
-  if (robot.isStuckOnBumper) return BUMPER_HINT;
-  if (robot.wayFree) return holdHint(robot.wayFree);
-  return robot.wayOffCone ? coneHint(robot.wayOffCone, drill !== undefined) : hits;
-}

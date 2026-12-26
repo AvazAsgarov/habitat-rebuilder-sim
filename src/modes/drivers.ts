@@ -15,6 +15,7 @@ import {
 import { createBot } from '../control/bot';
 import type { Bot, BotOptions, BotOrder } from '../control/bot/types';
 import type { Action, Pace, PlayerInput } from '../control/types';
+import { PACES } from '../progress';
 import { getRobot } from '../robots';
 import type { WorldState } from '../sim/types';
 import { otherTeam, type Team } from '../spec/field';
@@ -28,9 +29,10 @@ export interface PlayerMemory {
   readonly hand: HandMemory;
   readonly cone: ConeMemory;
   readonly hold: HoldMemory;
+  readonly fastest: Pace;
 }
 
-/** The student at the keyboard. */
+/** Who sits in front of the keyboard and drives a robot. A crew is one player with four hands. */
 export class Player implements Bot {
   private readonly driver: ArmDriver;
   private readonly bumperWatch = new BumperWatch();
@@ -40,12 +42,16 @@ export class Player implements Bot {
   private held: ReadonlySet<Action> = new Set();
   private pressed = new Set<Action>();
   private wantsRescue = false;
+  private pace: Pace;
+  private fastestPace: Pace;
 
   constructor(
     private readonly team: Team,
-    { robotId, level, pace }: Pick<SessionOptions, 'robotId' | 'level' | 'pace'>,
+    { robotId, level, pace = 'full' }: Pick<SessionOptions, 'robotId' | 'level' | 'pace'>,
   ) {
     this.driver = new ArmDriver(getRobot(robotId), level, pace);
+    this.pace = pace;
+    this.fastestPace = pace;
   }
 
   save(): PlayerMemory {
@@ -55,16 +61,21 @@ export class Player implements Bot {
       hand: this.handWatch.save(),
       cone: this.coneWatch.save(),
       hold: this.holdWatch.save(),
+      fastest: this.fastestPace,
     };
   }
 
-  /** The keys that are down now stay down: they belong to the present and not to the past. */
-  restore({ driver, bumper, hand, cone, hold }: PlayerMemory): void {
+  /**
+   * The keys that are down now stay down: they belong to the present and not to the past. The speed
+   * is a setting: it stays as the player has chosen it since.
+   */
+  restore({ driver, bumper, hand, cone, hold, fastest }: PlayerMemory): void {
     this.driver.restore(driver);
     this.bumperWatch.restore(bumper);
     this.handWatch.restore(hand);
     this.coneWatch.restore(cone);
     this.holdWatch.restore(hold);
+    this.fastestPace = faster(this.pace, fastest);
     this.forgetPresses();
   }
 
@@ -88,8 +99,15 @@ export class Player implements Bot {
     return this.holdWatch.way;
   }
 
+  /** The fastest speed so far. */
+  get fastest(): Pace {
+    return this.fastestPace;
+  }
+
   setPace(pace: Pace): void {
     this.driver.setPace(pace);
+    this.pace = pace;
+    this.fastestPace = faster(pace, this.fastestPace);
   }
 
   setInput({ held, pressed }: PlayerInput): void {
@@ -123,18 +141,28 @@ export class Player implements Bot {
   }
 }
 
-/** Everyone who drives in this match. Fails when a robot does not exist. */
-export function takeSeats(
-  options: SessionOptions,
-  player: Player,
-  makeBot: BotFactory = createBot,
-): ReadonlyMap<Team, Bot> {
-  const seats = new Map<Team, Bot>([[options.team, player]]);
-  if (options.opponent && isBot(options.opponent)) {
-    const team = otherTeam(options.team);
-    const { robotId, skill } = options.opponent;
+const faster = (one: Pace, other: Pace): Pace =>
+  PACES.indexOf(one) > PACES.indexOf(other) ? one : other;
+
+/** Everyone who drives in this match. */
+export interface Seats {
+  /** One for each robot. */
+  readonly all: ReadonlyMap<Team, Bot>;
+  /** Those of them who are people. */
+  readonly players: ReadonlyMap<Team, Player>;
+}
+
+/** Fails when a robot does not exist. */
+export function takeSeats(options: SessionOptions, makeBot: BotFactory = createBot): Seats {
+  const { team, opponent } = options;
+  const other = otherTeam(team);
+  const players = new Map([[team, new Player(team, options)]]);
+  if (opponent && !isBot(opponent)) players.set(other, new Player(other, opponent));
+  const all = new Map<Team, Bot>(players);
+  if (opponent && isBot(opponent)) {
+    const { robotId, skill } = opponent;
     getRobot(robotId);
-    seats.set(team, makeBot({ team, robotId, skill, seed: options.seed }));
+    all.set(other, makeBot({ team: other, robotId, skill, seed: options.seed }));
   }
-  return seats;
+  return { all, players };
 }

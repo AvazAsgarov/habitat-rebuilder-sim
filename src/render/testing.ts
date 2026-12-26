@@ -1,7 +1,15 @@
 /** Helpers for the tests of this folder. */
 import { Matrix4, PerspectiveCamera, Vector3 } from 'three';
-import type { RobotDefinition } from '../robots/types';
-import { IDENTITY, type Quat, type Vec3 } from '../shared/math';
+import type { Collider, RobotDefinition } from '../robots/types';
+import {
+  conjugate,
+  IDENTITY,
+  rotate,
+  sub,
+  type Quat,
+  type Transform,
+  type Vec3,
+} from '../shared/math';
 import { apply, compose } from '../shared/transform';
 import { FIELD_SIZE, WALL_HEIGHT, WALL_THICKNESS } from '../spec/field';
 import type { CameraPose } from './cameras';
@@ -47,4 +55,28 @@ export function robotCorners(robot: RobotDefinition, values: Float32Array): Vec3
       );
     });
   });
+}
+
+/** True when this shape at this place lies between two points. A cylinder counts as its box. */
+export function isBetween(
+  { shape, at, rotation = IDENTITY }: Collider,
+  place: Transform,
+  from: Vec3,
+  to: Vec3,
+): boolean {
+  const size =
+    shape.type === 'box' ? shape.size : [2 * shape.radius, shape.length, 2 * shape.radius];
+  const { position, rotation: turn } = compose(place, { position: at, rotation });
+  const [a, b] = [from, to].map((point) => rotate(conjugate(turn), sub(point, position))) as [
+    Vec3,
+    Vec3,
+  ];
+  let [enters, leaves] = [0, 1];
+  for (const i of [0, 1, 2] as const) {
+    const way = b[i] - a[i] || 1e-9;
+    const [one, other] = [(-size[i]! / 2 - a[i]) / way, (size[i]! / 2 - a[i]) / way];
+    enters = Math.max(enters, Math.min(one, other));
+    leaves = Math.min(leaves, Math.max(one, other));
+  }
+  return enters < leaves;
 }

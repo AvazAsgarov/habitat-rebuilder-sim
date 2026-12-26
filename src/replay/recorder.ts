@@ -1,5 +1,5 @@
 import type { SceneFrame, World } from '../sim/types';
-import { blend } from './blend';
+import { blend, blendDents } from './blend';
 
 const SAMPLES_PER_SECOND = 60;
 const SEGMENT_SECONDS = 5;
@@ -12,6 +12,8 @@ interface Segment<Note> {
   readonly ticks: Uint32Array;
   /** The numbers of all its pictures, one after the other. */
   readonly numbers: Float32Array;
+  /** The dents of each picture. They change seldom, so pictures share what is the same. */
+  readonly dents: (Float32Array | undefined)[];
   readonly notes: Note[];
 }
 
@@ -58,6 +60,9 @@ export class Recorder<Note> {
       segment.numbers.set(array, at);
       at += array.length;
     }
+    const before = segment.dents.at(-1);
+    const { dents } = this.scratch;
+    segment.dents.push(isSame(before, dents) ? before : dents?.slice());
     segment.ticks[sample] = tick;
     segment.notes.push(note());
   }
@@ -89,7 +94,10 @@ export class Recorder<Note> {
     const numbers = isExact
       ? this.numbersOf(segment, sample).slice()
       : blend(this.numbersOf(segment, sample), this.numbersOf(next, nextSample), share);
-    return { time: shown, scene: this.sceneOf(numbers), note: segment.notes[sample]! };
+    const pressed = segment.dents[sample];
+    const dents = isExact ? pressed?.slice() : blendDents(pressed, next.dents[nextSample], share);
+    const scene = { ...this.sceneOf(numbers), ...(dents && { dents }) };
+    return { time: shown, scene, note: segment.notes[sample]! };
   }
 
   /** Forgets everything after a time. */
@@ -97,7 +105,7 @@ export class Recorder<Note> {
     const tick = time * this.world.rate + SMALL;
     while (this.segments.length > 0 && this.segments.at(-1)!.ticks[0]! > tick) this.segments.pop();
     const last = this.segments.at(-1);
-    if (last) last.notes.length = lastUpTo(last, tick) + 1;
+    if (last) last.notes.length = last.dents.length = lastUpTo(last, tick) + 1;
   }
 
   private numbersOf({ numbers }: Segment<Note>, sample: number): Float32Array {
@@ -114,6 +122,7 @@ export class Recorder<Note> {
     const segment: Segment<Note> = {
       ticks: new Uint32Array(SAMPLES_PER_SEGMENT),
       numbers: new Float32Array(SAMPLES_PER_SEGMENT * this.frameSize),
+      dents: [],
       notes: [],
     };
     this.segments.push(segment);
@@ -133,5 +142,8 @@ function lastUpTo<Note>({ ticks, notes }: Segment<Note>, tick: number): number {
   }
   return low;
 }
+
+const isSame = (a: Float32Array | undefined, b: Float32Array | undefined): boolean =>
+  a && b ? a.every((value, i) => value === b[i]) : a === b;
 
 const arraysOf = (frame: SceneFrame): Float32Array[] => [frame.pieces, ...frame.robots];

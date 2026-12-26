@@ -41,15 +41,15 @@ test('with the keyboard alone: choose an opponent, play, pay, and stop', async (
   await page.keyboard.press('ArrowRight');
   await expectPainted(choices(page, 'Bot'), 'Regular');
   await expect(record(page)).toHaveText('');
-  await tabTo(page, 'Settings');
+  const robotOfBot = page.getByRole('group', { name: 'Robot of the bot' });
+  await expect(robotOfBot).toContainText('Same as mine');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await expect(robotOfBot.getByRole('button', { name: 'Next robot of the bot' })).toBeFocused();
   await page.keyboard.press('Enter');
-  const robotOfBot = page.getByLabel('Robot of the bot');
-  await robotOfBot.focus();
-  await page.keyboard.press('T');
-  await expect(robotOfBot).toHaveValue(treeLifter!.id);
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Settings' })).toBeFocused();
-  await page.getByRole('button', { name: 'Start' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(robotOfBot).toContainText(treeLifter!.name);
+  await tabTo(page, 'Start');
   await page.keyboard.press('Enter');
 
   const own = board(page, 'You').locator('.score-number');
@@ -94,7 +94,7 @@ test('with the keyboard alone: choose an opponent, play, pay, and stop', async (
   await page.reload();
   // Without a graphics card the first picture of a page takes many seconds.
   await expectPainted(choices(page, 'Bot'), 'Regular', { timeout: 30_000 });
-  await expect(robotOfBot).toHaveValue(treeLifter!.id);
+  await expect(robotOfBot).toContainText(treeLifter!.name);
   // Only a whole match counts.
   await expect(record(page)).toHaveText('');
 });
