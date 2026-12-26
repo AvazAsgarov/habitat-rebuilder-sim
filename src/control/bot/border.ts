@@ -8,5 +8,5 @@ import { moved } from './outline';
 export function isAcross({ own, team, stand }: Player, ahead = 0): boolean {
   const way = [ahead * Math.cos(stand.heading), -ahead * Math.sin(stand.heading)] as const;
   const outline = moved(own.footprint, way);
-  return sideOf(otherTeam(team)).some((zone) => overlaps(outline, zone));
+  return Object.values(sideOf(otherTeam(team))).some((zone) => overlaps(outline, zone));
 }
