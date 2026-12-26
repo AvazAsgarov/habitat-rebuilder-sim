@@ -166,6 +166,10 @@ export function wheelJoint(
   system.AddConstraint(native);
   native.SetMotorState(axle, jolt.EMotorState_Velocity);
   const motor = native.GetMotorSettings(axle);
+  // The engine starts with a motor of endless torque that holds the wheel. Until it is driven, a wheel
+  // turns freely, and the hub of an omni wheel always does.
+  motor.mMinTorqueLimit = 0;
+  motor.mMaxTorqueLimit = 0;
   return {
     native,
     position: () => 0,
