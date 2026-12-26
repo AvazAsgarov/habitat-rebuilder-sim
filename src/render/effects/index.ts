@@ -21,7 +21,7 @@ const TEXT = { share: 0.044, least: 19, most: 46 } as const;
 /** Height of the number of a rule, in the same way. */
 const NUMBER = { share: 0.032, least: 14, most: 32 } as const;
 /** What is at stake at a place, and the metres that it stands over it. */
-const STAKE = { share: 0.034, least: 14, most: 34, over: 0.03 } as const;
+const STAKE = { share: 0.034, least: 19, most: 34, over: 0.03 } as const;
 /** Height of the numbers that count pieces in a replay. */
 const COUNT = { share: 0.036, least: 15, most: 36 } as const;
 /** The opponent's effects are smaller and paler. */
