@@ -133,6 +133,43 @@ test('after 0:00 a change waits no longer than before, and carries the time of t
   expect(watcher.moments).toMatchObject([{ kind: 'loss', points: -140, time: 1 }]);
 });
 
+describe('what only the end can say', () => {
+  /** Plays a second with these scenes and lets half a second pass after it. */
+  const end = (during: Scene, after: Scene, isMatch = true) => {
+    const board = new Scoreboard(during.state(0), 140, isMatch);
+    for (let tick = 1; tick <= RATE; tick++) board.watch({ ...during.state(tick / RATE), tick });
+    const before = board.scores.blue!.total;
+    for (let tick = RATE + 1; tick <= 1.6 * RATE; tick++) {
+      board.settle({ ...after.state(tick / RATE), tick }, 1, false);
+    }
+    const news = board.history.map(({ rule, points }) => `${rule} ${points}`);
+    return { before, total: board.scores.blue!.total, news };
+  };
+  const loaded = () => robots().block(1).inClaw('blue', 12, 117);
+
+  test('a piece in the hand costs nothing before 0:00, and 50 after it', () => {
+    const news = ['P-HELD -50'];
+    expect(end(loaded(), loaded())).toEqual({ before: 0, total: -50, news });
+    const down = robots().block(1).inContainer('blue', 0);
+    expect(end(loaded(), down)).toEqual({ before: 0, total: 10, news: ['S-BLOCK1 10'] });
+  });
+
+  test('in a drill it costs nothing at all', () => {
+    expect(end(loaded(), loaded(), false)).toEqual({ before: 0, total: 0, news: [] });
+  });
+
+  test('a fourth loose piece that lands after 0:00 costs the 300 once', () => {
+    const strewn = (count: number) => {
+      const made = robots();
+      for (let id = 1; id <= count; id++) made.block(id).onMat(8, 10 + id * 8);
+      return made;
+    };
+    const { before, total, news } = end(strewn(3), strewn(4));
+    expect([before, total]).toEqual([-150, -500]);
+    expect(news.sort()).toEqual(['P-FIELD -300', 'P-LOOSE -50']);
+  });
+});
+
 /** Stacks of any height, some against a wall, and loose pieces on both sides. */
 function randomScene(random: Random): Scene {
   const made = robots();

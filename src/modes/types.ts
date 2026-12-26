@@ -97,6 +97,8 @@ export interface RobotStatus {
   readonly isRescueAsked: boolean;
   /** A rescue costs nothing here: the robot is completely inside its own Starting Plot. */
   readonly isRescueFree: boolean;
+  /** What it holds at 0:00 costs nothing: it is completely inside the nursery, or this is a drill. */
+  readonly isKeepingFree: boolean;
   /** Loose pieces on this team's side: the fourth one costs 300. */
   readonly loose: number;
 }
@@ -115,7 +117,8 @@ export interface SessionStatus {
   readonly elapsed: number;
   readonly remaining: number | null;
   /**
-   * The score if the match ended now. A change shows once it has lasted (a quarter of a second for
+   * The score if the match ended now. What a robot holds is on its way and costs nothing before the
+   * match is over. A change shows once it has lasted (a quarter of a second for
    * a gain, half a second for a loss), together with its moment, so the numbers never flicker.
    * Each total is one that the referee gave within the last second. A change that began together
    * with it, such as a block that lands against the wall, is always part of it.

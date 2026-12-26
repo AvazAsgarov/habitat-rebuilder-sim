@@ -47,11 +47,13 @@ const REASONS: Partial<Record<RuleId, (side: Side) => string>> = {
   'P-CARRY': (side) => `${BEGINS[side]} carried more than 3 pieces.`,
   'P-FIELD': (side) => `More than 3 loose pieces lie on ${OWN[side]} side.`,
   'P-HIT': (side) => `${BEGINS[side]} ran into ${OWN[RIVAL[side]]} robot or pushed it away.`,
+  'P-HELD': (side) => `${BEGINS[side]} still held a piece at the end, outside the nursery.`,
 };
 
 /** Penalties of the final state come together at times, such as three pieces of one tree. */
 const SEVERAL: Partial<Record<RuleId, (side: Side) => string>> = {
   'P-LOOSE': (side) => `Pieces were left loose on ${OWN[side]} side.`,
+  'P-HELD': (side) => `${BEGINS[side]} still held pieces at the end, outside the nursery.`,
   'P-WALL': () => 'Pieces touch the wall of their container.',
   'P-TREE': () => 'Pieces touch the other tree in the same container.',
 };
@@ -72,6 +74,7 @@ export const reasonFor = (rule: RuleId, side: Side, count = 1, onBumper?: true):
 /** Why points came back: a mistake that was put right in time. */
 const MENDED: Partial<Record<RuleId, string>> = {
   'P-LOOSE': 'A loose piece was cleared away.',
+  'P-HELD': 'A piece slipped out of the hand.',
   'P-WALL': 'A piece no longer touches the wall of its container.',
   'P-TREE': 'Two trees no longer touch.',
 };
@@ -81,13 +84,15 @@ export const gainReason = (rule: RuleId): string => MENDED[rule] ?? RULES[rule].
 export const gift = (side: Side): string => `${BEGINS[RIVAL[side]]} lost points.`;
 
 /**
- * What a card says when points are gone that were counted already. Nothing for a loose piece, which
- * has its own counter on the display, and for a single first block.
+ * What a card says when points are gone that were counted already, or at the end. Nothing for a loose
+ * piece, which has its own counter on the display, and for a single first block.
  */
 const LOSSES: Partial<Record<RuleId, string>> = {
   'S-BLOCK2': 'Second block lost',
   'P-WALL': 'A piece touches the wall',
   'P-TREE': 'Two trees touch',
+  'P-HELD': RULES['P-HELD'].title,
+  'P-FIELD': RULES['P-FIELD'].title,
 };
 export function lossTitle(rule: RuleId, side: Side = 'you'): string | null {
   if (rule !== 'S-TREE') return LOSSES[rule] ?? null;

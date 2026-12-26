@@ -132,6 +132,8 @@ function find(clip: Clip, setup: WorldSetup, solids: Solids): Found {
         .filter(({ gap }) => gap < TOUCHING);
       return { pieces, touches, points: pieces.map(placeOf), around: AROUND.piece };
     }
+    case 'P-HELD':
+      return { pieces, points: pieces.map(placeOf), around: AROUND.load };
     case 'P-FIELD':
       return { pieces, isCounted: true, points: pieces.map(placeOf), around: AROUND.piece };
     case 'P-CARRY':
