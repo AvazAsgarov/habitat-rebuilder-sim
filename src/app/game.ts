@@ -2,6 +2,8 @@
 import { keySet, PAGE_KEYS, REPLAY_KEYS } from '../control';
 import type { Pace } from '../control/types';
 import { allowsCrew, isBot, MODES, getMode } from '../modes';
+import type { OwnTeam, Rival } from '../modes/tournament';
+import { tournamentMatch } from '../modes/tournament/match';
 import type {
   MatchResult,
   ModeDefinition,
@@ -34,7 +36,7 @@ import { MEASURED } from '../robots/measured';
 import { createSoundView, type SoundView } from '../sound';
 import type { Team } from '../spec/field';
 import { createGameUi } from '../ui';
-import type { GameUi, SpeedHelp, UiActions } from '../ui/types';
+import type { GameUi, ShownRobot, SpeedHelp, UiActions } from '../ui/types';
 import { drawsWithoutCard } from './graphics-card';
 import { LastTree } from './last-tree';
 import { Logbook } from './logbook';
@@ -44,6 +46,7 @@ import type { FromWorker, ToWorker } from './protocol';
 import { ReplayRoom } from './replay-room';
 import { RunToBeat } from './run-to-beat';
 import { SpeedWatch } from './speed-watch';
+import { TournamentDesk } from './tournament-desk';
 
 type Screen = 'home' | 'loading' | 'match' | 'paused' | 'replay' | 'result' | 'error';
 
@@ -77,11 +80,14 @@ export class Game implements UiActions {
   /** Only while a mode is played that starts in a camera of its own. The saved one stays as it is. */
   private ownCamera: CameraMode | undefined;
   private readonly logbook = new Logbook(() => this.refreshHome());
+  private readonly desk = new TournamentDesk(() => this.refreshHome());
   private readonly runToBeat: RunToBeat;
   private screen: Screen = 'home';
   private mode: ModeDefinition = MODES[0]!;
   /** Two people share the robot in this match. */
   private isCrew = false;
+  /** The team on the other side, in a match of the tournament. */
+  private rival: Rival | null = null;
   /** The step of the path that the match is played for, until it is done. */
   private step: Skill | null = null;
   /** The steps that were done before this match. */
@@ -96,8 +102,9 @@ export class Game implements UiActions {
   private robotTimer = 0;
   /** Ends a drag of the picture. */
   private readonly dropPicture: () => void;
-  /** What the menu hides of the picture. */
+  /** What the menu hides of the picture, and the robot that it shows instead of the chosen one. */
   private covered: Covered | undefined;
+  private guest: ShownRobot | null = null;
   /** What the match display hides of it. */
   private readonly matchEdges = new Map<Team, Edges>();
   private readonly speed = new SpeedWatch();
@@ -147,21 +154,52 @@ export class Game implements UiActions {
   }
 
   start(modeId: string, stepId?: string, crew = false): void {
-    const { robotId, level, treeValue, breakdowns, botSkill } = this.settings;
-    this.mode = getMode(modeId);
-    this.ownCamera = this.mode.camera;
-    this.screen = 'loading';
-    this.view.setOptions(this.viewOptions());
+    const mode = getMode(modeId);
+    if (mode.isTournament) return this.goHome(true);
+    const { botSkill } = this.settings;
     // Against another bot than the one of the step, it is a match like any other.
     this.step =
       SKILLS.find(({ id, bot }) => id === stepId && (bot ?? botSkill) === botSkill) ?? null;
-    this.stepsBefore = this.logbook.known.steps;
+    this.rival = null;
     // The path is about one person.
-    this.isCrew = crew && !this.step && allowsCrew(this.mode);
+    this.load(mode, crew && !this.step);
+  }
+
+  playTournament(crew = false): void {
+    const own = this.ownTeam(crew);
+    const { robotId, treeValue, crew: isCrew } = this.desk.today(own);
+    const next = this.desk.start(own);
+    // Another tab may have played the last match meanwhile.
+    if (!next) return this.goHome(true);
+    if (robotId !== this.settings.robotId) this.changeSettings({ ...this.settings, robotId });
+    this.step = null;
+    this.rival = next.rival;
+    this.load(tournamentMatch, isCrew, { treeValue, seed: next.seed });
+  }
+
+  renewTournament(): void {
+    this.desk.renew();
+    this.refreshHome();
+  }
+
+  /** Whoever would begin a tournament now. */
+  private ownTeam(crew: boolean): OwnTeam {
+    const { robotId, treeValue } = this.settings;
+    return { robotId, treeValue, crew };
+  }
+
+  private load(mode: ModeDefinition, crew: boolean, fixed: Partial<SessionOptions> = {}): void {
+    const { robotId, level, treeValue, breakdowns } = this.settings;
+    this.mode = mode;
+    this.ownCamera = mode.camera;
+    this.screen = 'loading';
+    this.view.setOptions(this.viewOptions());
+    this.stepsBefore = this.logbook.known.steps;
+    this.isCrew = crew && allowsCrew(mode);
     this.people = this.peopleHere();
     this.ui.showLoading();
     const options: SessionOptions = {
-      modeId,
+      modeId: mode.id,
       robotId,
       level,
       pace: paceOf(this.settings),
@@ -171,12 +209,14 @@ export class Game implements UiActions {
       seed: crypto.getRandomValues(new Uint32Array(1))[0]!,
       opponent: this.opponent(),
       crew: this.isCrew,
+      ...fixed,
     };
     this.send({ type: 'start', options });
   }
 
   private opponent(): OpponentOptions {
     const { robotId, botRobot, botSkill, friend } = this.settings;
+    if (this.rival) return { robotId: this.rival.robotId, skill: this.rival.skill };
     return this.isAgainstFriend
       ? { robotId: friend.robotId, level: friend.level, pace: paceOf(friend) }
       : { robotId: botRobot === 'same' ? robotId : botRobot, skill: botSkill };
@@ -223,6 +263,7 @@ export class Game implements UiActions {
   }
 
   restart(): void {
+    if (this.rival) return this.playTournament(this.isCrew);
     this.start(this.mode.id, this.step?.id, this.isCrew);
   }
 
@@ -233,7 +274,7 @@ export class Game implements UiActions {
 
   quit(): void {
     this.send({ type: 'stop' });
-    this.goHome();
+    this.goHome(this.rival !== null);
   }
 
   rescue(team?: Team): void {
@@ -331,12 +372,15 @@ export class Game implements UiActions {
 
   clearResults(): void {
     this.logbook.clear();
+    this.desk.renew();
   }
 
-  cover(covered: Covered): void {
+  cover(covered: Covered, guest: ShownRobot | null = null): void {
     const { covered: before } = this;
-    if (before?.left === covered.left && before.bottom === covered.bottom) return;
+    const isSameRobot = guest?.robotId === this.guest?.robotId;
+    if (before?.left === covered.left && before.bottom === covered.bottom && isSameRobot) return;
     this.covered = covered;
+    this.guest = guest;
     this.showRobot();
   }
 
@@ -355,26 +399,32 @@ export class Game implements UiActions {
   }
 
   private refreshHome(): void {
-    if (this.screen === 'home') this.ui.showHome(this.settings, this.logbook.known);
+    if (this.screen !== 'home') return;
+    this.ui.showHome(this.settings, this.logbook.known, this.desk.today(this.ownTeam(false)));
   }
 
-  private goHome(): void {
+  private goHome(isTournament = false): void {
     this.screen = 'home';
     this.sound.pause(true);
     this.ownCamera = undefined;
     this.view.setOptions(this.viewOptions());
     this.refreshHome();
+    if (isTournament) this.ui.openTournament();
     this.ui.showSpeedHelp(this.withoutCard ? 'no-card' : null);
     clearTimeout(this.robotTimer);
-    this.view.showIdle(this.settings.robotId, { covered: this.covered });
+    this.showIdle();
+  }
+
+  private showIdle(): void {
+    const robotId = this.guest?.robotId ?? this.settings.robotId;
+    this.view.showIdle(robotId, { covered: this.covered });
   }
 
   /** Building a robot takes a moment: the menu answers first, and of many quick changes only the last one is built. */
   private showRobot(): void {
     clearTimeout(this.robotTimer);
     this.robotTimer = window.setTimeout(() => {
-      if (this.screen !== 'home') return;
-      this.view.showIdle(this.settings.robotId, { covered: this.covered });
+      if (this.screen === 'home') this.showIdle();
     }, ANSWER_MS);
   }
 
@@ -487,10 +537,10 @@ export class Game implements UiActions {
     if (message.type === 'ready') {
       if (this.screen !== 'loading') return;
       this.view.load(message.setup, this.teams);
-      this.sound.load(message.setup, { players: this.teams });
+      this.sound.load(message.setup, { players: this.teams, ...(this.rival && { crowd: true }) });
       this.live = null;
       this.screen = 'match';
-      this.ui.showMatch(this.mode, this.settingsHere, this.step, this.isCrew);
+      this.ui.showMatch(this.mode, this.settingsHere, this.step, this.isCrew, this.rival);
       this.runToBeat.start(this.mode, message.options, message.setup);
       this.ui.showKeys(this.showsKeys);
       this.speed.start();
@@ -540,6 +590,7 @@ export class Game implements UiActions {
         before,
         now,
         step: step && !step.isDone ? step : null,
+        tournament: this.rival && { rival: this.rival, counts: this.desk.add(result) },
         settings: this.settings,
       });
     }

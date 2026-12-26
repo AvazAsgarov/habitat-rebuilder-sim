@@ -112,7 +112,7 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
         actions.changeSettings({ ...about.settings, ...part });
       const isFirst = page.isStepFirst === true;
       const done = stepDone(about, isFirst ? 0 : takesMs);
-      const { now, step } = about;
+      const { now, step, tournament } = about;
       const robot = data.robots.find(({ id }) => id === result.robotId)!;
       const offer = done && offerOf(pathOf(now), data.modes, now.runs, robot);
       firstWords.replaceChildren(offer ? offerLabel(offer) : again);
@@ -122,13 +122,20 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
             actions.start(offer.change.modeId, offer.stepId);
           }
         : playAgain;
-      const second = offer
+      let second = offer
         ? button(again, playAgain)
         : other &&
           button(other.label, () => {
             change(other.change);
             playAgain();
           });
+      // A match of a tournament is played once, and the way home leads past the table.
+      if (tournament) {
+        firstWords.replaceChildren('To the table');
+        goOn = () => actions.quit();
+        second = undefined;
+      }
+      home.hidden = tournament !== null;
       const missing =
         step &&
         whatIsMissing(step, { result, saved: now.results[0]!, advice: page.advice }, data.modes);

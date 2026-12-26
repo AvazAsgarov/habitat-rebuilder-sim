@@ -18,6 +18,7 @@ import { blend } from '../../../src/replay/blend';
 import { ROBOTS } from '../../../src/robots';
 import { MEASURED } from '../../../src/robots/measured';
 import { MODES } from '../../../src/modes';
+import { begin } from '../../../src/modes/tournament';
 import { EDITION } from '../../../src/replay';
 import { add, dot, length, scale, sub, type Vec3 } from '../../../src/shared/math';
 import type { SceneFrame } from '../../../src/sim/types';
@@ -249,6 +250,7 @@ function step(isSeen = true): void {
     best: null,
     bestRun: null,
     step: null,
+    tournament: null,
     before: path,
     now: path,
     saved: true,
@@ -347,7 +349,9 @@ const film = {
     menu.run = () => showTime;
     if (!take.display) return;
     Object.assign(settings, { robotId: robotNow(), camera: 'driver', level: 'easy', pace: null });
-    ui.showHome({ ...settings, modeId: 'free-practice' }, { results: [], runs: [], steps: [] });
+    const day = begin(1, { robotId: settings.robotId, crew: false, treeValue: 140 });
+    const nothing = { results: [], runs: [], steps: [] };
+    ui.showHome({ ...settings, modeId: 'free-practice' }, nothing, day);
     await layout();
   },
 

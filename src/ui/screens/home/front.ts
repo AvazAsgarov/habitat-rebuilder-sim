@@ -5,6 +5,7 @@ import type { Settings } from '../../../progress/types';
 import { bestLine } from '../../logic/best-line';
 import { LEVEL_NAMES, speedName } from '../../logic/names';
 import { offerOf } from '../../logic/path-words';
+import { dayLine, isBegun } from '../../logic/tournament-words';
 import { choice } from '../../parts/choice';
 import { el } from '../../parts/dom';
 import { createFullScreenButton } from '../../parts/full-screen';
@@ -21,6 +22,7 @@ export interface FrontActions {
   start(part?: Partial<Settings>, stepId?: string): void;
   openPath(): void;
   openTwo(): void;
+  openTournament(): void;
 }
 
 /** `pages` are the buttons that lead to everything else. */
@@ -33,8 +35,10 @@ export function createFront(
     ({ change, stepId }) => actions.start(change, stepId),
     actions.openPath,
   );
-  // A match against a friend has a page of its own.
-  const alone = modes.filter(({ opponent }) => opponent !== 'friend');
+  // A match against a friend has a page of its own, and so has a tournament.
+  const alone = modes.filter(
+    ({ opponent, isTournament }) => opponent !== 'friend' && !isTournament,
+  );
   const modeInputs = alone.map((mode) => {
     const input = el('input', {
       type: 'radio',
@@ -92,23 +96,33 @@ export function createFront(
     el('small', {}, 'on one keyboard', icon('right')),
   );
   two.addEventListener('click', actions.openTwo);
+  const dayWords = document.createTextNode('');
+  const tournament = el(
+    'button',
+    { type: 'button', class: 'day-link' },
+    el('strong', {}, 'Tournament'),
+    el('small', {}, dayWords, icon('right')),
+  );
+  tournament.addEventListener('click', actions.openTournament);
   const best = el('p', { class: 'best' });
   // Until there is something to beat, its place says what the mode is.
   const about = el('p', { 'aria-hidden': 'true' });
 
   return {
+    /** The ones that can be chosen here. */
+    modes: alone,
     element: el(
       'section',
       { class: 'front', 'aria-label': 'Play' },
       el('h1', {}, 'Habitat Rebuilder ', el('span', {}, 'Simulator')),
       next.element,
       choices,
-      el('div', { class: 'go' }, el('div', {}, best, about), start, two),
+      el('div', { class: 'go' }, el('div', {}, best, about), start, two, tournament),
       el('nav', { class: 'pages-nav', 'aria-label': 'More' }, ...pages, createFullScreenButton()),
       el('footer', {}, 'Unofficial. Not affiliated with GENIUS Olympiad.'),
       fieldEdge(),
     ),
-    show({ settings, robot, mode, results, runs, path }: HomeState) {
+    show({ settings, robot, mode, results, runs, path, day }: HomeState) {
       next.show(offerOf(path, modes, runs, robot), path);
       for (const entry of modeInputs) entry.input.checked = entry.mode === mode;
       bot.element.hidden = !mode.opponent;
@@ -116,6 +130,8 @@ export function createFront(
       botRobot.element.hidden = !mode.opponent;
       botRobot.set(settings.botRobot);
       level.set(settings.level);
+      dayWords.data = dayLine(day);
+      tournament.classList.toggle('is-begun', isBegun(day));
       speed.textContent = speedName(paceOf(settings));
       start.setAttribute('aria-description', `${mode.title}, ${speed.textContent}`);
       const line = bestLine(mode, { ...settings, robotId: robot.id }, results, runs);

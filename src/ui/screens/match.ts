@@ -5,6 +5,7 @@
 import { keySet } from '../../control';
 import type { Pace } from '../../control/types';
 import type { Instruction } from '../../modes/drill';
+import type { Rival } from '../../modes/tournament';
 import type { ModeDefinition, Moment, SessionStatus } from '../../modes/types';
 import { paceOf, SKILLS, type BestRun, type Skill } from '../../progress';
 import type { CameraMode, Settings } from '../../progress/types';
@@ -44,6 +45,8 @@ export interface StartedMatch {
   readonly step: Skill | null;
   /** Two people share the robot. */
   readonly isCrew: boolean;
+  /** In a tournament: the team of the other robot. */
+  readonly rival: Rival | null;
 }
 
 export interface MatchScreen {
@@ -219,7 +222,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
 
   return {
     element,
-    start({ mode: nextMode, robotOf, settings, step: nextStep, isCrew }) {
+    start({ mode: nextMode, robotOf, settings, step: nextStep, isCrew, rival }) {
       mode = nextMode;
       last = null;
       step = nextStep;
@@ -230,7 +233,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       reachedAt = null;
       steady = createSteadyLine();
       team = 'blue';
-      botName = `${SKILL_NAMES[settings.botSkill]} bot`;
+      botName = rival?.name ?? `${SKILL_NAMES[settings.botSkill]} bot`;
       setNames();
       element.classList.toggle('is-duel', isDuel());
       element.classList.toggle('is-drill', isDrill());

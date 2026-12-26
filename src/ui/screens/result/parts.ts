@@ -25,8 +25,10 @@ export const NO_WINNER: Advice = {
 
 const NOT_SAVED = 'Not saved: your browser does not let this page keep results.';
 
-export const savedNote = (saved: boolean): HTMLElement | null =>
-  saved ? null : el('p', { class: 'not-saved' }, icon('minus'), NOT_SAVED);
+export const note = (text: string): HTMLElement =>
+  el('p', { class: 'not-saved' }, icon('minus'), text);
+
+export const savedNote = (saved: boolean): HTMLElement | null => (saved ? null : note(NOT_SAVED));
 
 /** Only in a match with breakdowns: how the robot was treated. */
 export const hitsNote = ({ damage }: MatchResult): HTMLElement | null =>

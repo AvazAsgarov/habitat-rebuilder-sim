@@ -1,5 +1,6 @@
 import type { ReplaySpeed } from '../control';
 import type { Clip, Span } from '../modes/clips';
+import type { Rival, Tournament } from '../modes/tournament';
 import type { MatchResult, ModeDefinition, Moment, SessionStatus } from '../modes/types';
 import type { BestRun } from '../progress/best-runs';
 import type { Evidence, Skill, Step } from '../progress/path';
@@ -22,15 +23,19 @@ export interface UiData {
 export interface UiActions {
   /**
    * `stepId`: the step of the learning path that this match is for. It is always for one person.
-   * `crew`: two people share the robot, where `allowsCrew`.
+   * `crew`: two people share the robot, where `allowsCrew`. A tournament has a page before its matches.
    */
   start(modeId: string, stepId?: string, crew?: boolean): void;
+  /** The next match of the tournament. `crew` counts for the first one, and for the others with it. */
+  playTournament(crew?: boolean): void;
+  /** Ends it. Another one waits, with other teams. */
+  renewTournament(): void;
   pause(): void;
   resume(): void;
   restart(): void;
   /** End now and count the score. */
   finish(): void;
-  /** Leave to the home screen without a result. */
+  /** Leave to the home screen without a result, or to the page of the tournament. */
   quit(): void;
   /** Without a team it is for the first player, here and below. */
   rescue(team?: Team): void;
@@ -47,14 +52,19 @@ export interface UiActions {
   nextCamera(team?: Team): void;
   /** Everything that is known about the player. */
   clearResults(): void;
-  /** The home screen hides another part of the picture than before. */
-  cover(covered: Covered): void;
+  /** The home screen hides another part of the picture than before, or shows a guest there. */
+  cover(covered: Covered, guest?: ShownRobot | null): void;
   /** The match display hides this much at each edge of the picture, or of the half of this team. */
   coverMatch(edges: Edges, team?: Team): void;
   /** The same for the replay, as long as it is open. */
   coverReplay(edges: Edges): void;
   /** The result hides this part of the picture. The camera shows the last tree beside it. */
   coverResult(covered: Covered): void;
+}
+
+/** A robot in the picture of the home screen that is not the chosen one. */
+export interface ShownRobot {
+  readonly robotId: string;
 }
 
 /** What the player asks for while a replay is open. */
@@ -111,6 +121,11 @@ export interface AboutResult {
   readonly now: Evidence;
   /** The step of the path that this match was played for, if it is still open now. */
   readonly step: Step | null;
+  /**
+   * Only for a match of the tournament. It does not count when the same match was played in another
+   * tab, or the tournament was deleted there.
+   */
+  readonly tournament: { readonly rival: Rival; readonly counts: boolean } | null;
   /** False when the browser did not keep the result. */
   readonly saved: boolean;
   readonly settings: Settings;
@@ -121,13 +136,21 @@ export type SpeedHelp = 'no-card' | 'slow' | 'slow-at-lowest';
 
 /** Menus and match display as plain HTML over the canvas. */
 export interface GameUi {
-  showHome(settings: Settings, known: Evidence): void;
+  showHome(settings: Settings, known: Evidence, day: Tournament): void;
+  /** Its page, over the home screen. */
+  openTournament(): void;
   showLoading(): void;
   /**
    * `step`: what the player has set out to do. The display says how, until it is reached. `isCrew`:
-   * two people share the robot.
+   * two people share the robot. `rival`: whose robot the other one is, in a tournament.
    */
-  showMatch(mode: ModeDefinition, settings: Settings, step?: Skill | null, isCrew?: boolean): void;
+  showMatch(
+    mode: ModeDefinition,
+    settings: Settings,
+    step?: Skill | null,
+    isCrew?: boolean,
+    rival?: Rival | null,
+  ): void;
   /** The step is reached, and it stays done whatever happens now. */
   showStepReached(): void;
   /** In a drill: the best run so far with this robot at this speed. */

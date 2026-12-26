@@ -185,8 +185,12 @@
   line-height: 1.2;
 }
 
-/* Two teams side by side, as their tapes lie on the field: nobody has to look for this twice. */
-.two-link {
+/*
+ * Two teams side by side, as their tapes lie on the field: nobody has to look for this twice. Below
+ * it the way to the tournament, on the tape of the nursery that all teams share.
+ */
+.two-link,
+.day-link {
   display: flex;
   grid-column: 1 / -1;
   margin-left: -0.7rem;
@@ -198,7 +202,8 @@
   transition: filter var(--quick);
 }
 
-.two-link > * {
+.two-link > *,
+.day-link > * {
   display: flex;
   align-items: center;
   height: 2.75rem;
@@ -206,21 +211,32 @@
   clip-path: var(--torn);
 }
 
-.two-link:hover {
+.two-link:hover,
+.day-link:hover {
   filter: brightness(1.12);
 }
 
-.two-link strong {
+.two-link strong,
+.day-link strong {
   background: var(--blue);
   font: 700 1.75rem/1 var(--display);
 }
 
-.two-link small {
+.two-link small,
+.day-link small {
   flex: 1;
   justify-content: space-between;
   background: var(--red);
   font-size: 1rem;
   font-weight: 600;
+}
+
+.day-link {
+  margin-top: -0.4rem;
+}
+
+.day-link :is(strong, small) {
+  background: var(--green);
 }
 
 .pages-nav {
@@ -298,6 +314,43 @@
     display: inline;
     font-size: inherit;
   }
+
+  /* And both tapes lie side by side: the names say enough, and how far the tournament is. */
+  .go {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .start {
+    min-width: 0;
+  }
+
+  .two-link,
+  .day-link {
+    grid-column: auto;
+    margin: 0;
+  }
+
+  .two-link {
+    margin-left: -0.7rem;
+  }
+
+  .two-link strong {
+    flex: 1;
+    background: linear-gradient(90deg, var(--blue) 50%, var(--red) 50%);
+  }
+
+  .day-link strong {
+    flex: 1;
+  }
+
+  .two-link small,
+  .day-link:not(.is-begun) small {
+    display: none;
+  }
+
+  .day-link .icon {
+    display: none;
+  }
 }
 
 @media (max-height: 700px) {
@@ -318,15 +371,18 @@
     font-size: 1.75rem;
   }
 
-  .two-link > * {
+  .two-link > *,
+  .day-link > * {
     height: 1.9rem;
   }
 
-  .two-link strong {
+  .two-link strong,
+  .day-link strong {
     font-size: 1.25rem;
   }
 
-  .two-link small {
+  .two-link small,
+  .day-link small {
     font-size: 0.875rem;
   }
 
@@ -395,7 +451,7 @@
   }
 }
 
-/* Hardly any window: both ways to play and the best score share a line. */
+/* Hardly any window: all ways to play share a line. */
 @media (max-height: 420px) {
   .conditions {
     gap: 0.15rem;
@@ -414,33 +470,25 @@
   }
 
   .go {
-    grid-template-columns: auto 1fr auto;
-    column-gap: 0.6rem;
+    grid-template-columns: auto auto 1fr;
+    column-gap: 0.4rem;
   }
 
+  /* The page with the results has it, too. */
   .go > div {
-    grid-column: 2;
-    text-align: right;
-  }
-
-  .go > div > [aria-hidden],
-  .best span,
-  .two-link small {
     display: none;
   }
 
-  .best strong {
-    font-size: 1rem;
-    white-space: nowrap;
-  }
-
-  .two-link {
-    grid-column: 1;
+  .two-link,
+  .day-link {
     grid-row: 1;
   }
 
-  .two-link strong {
-    padding-inline: 0.9rem;
-    background: linear-gradient(90deg, var(--blue) 50%, var(--red) 50%);
+  .start {
+    padding-inline: 0.5rem;
+  }
+
+  .day-link.is-begun small {
+    display: none;
   }
 }

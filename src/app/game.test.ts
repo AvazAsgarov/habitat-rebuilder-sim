@@ -1,8 +1,17 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { PAGE_KEYS } from '../control';
 import { version } from '../../package.json';
-import type { DrillResult, MatchResult } from '../modes/types';
-import { DEFAULT_SETTINGS, loadResults, loadSettings, saveResult } from '../progress';
+import { nextMatch, type Tournament } from '../modes/tournament';
+import { endingOf, playNext } from '../modes/tournament/testing';
+import type { DrillResult, MatchResult, SessionOptions } from '../modes/types';
+import {
+  DEFAULT_SETTINGS,
+  loadResults,
+  loadSettings,
+  loadTournament,
+  saveResult,
+  saveTournament,
+} from '../progress';
 import { EDITION } from '../replay';
 import { ROBOTS } from '../robots';
 import type { AboutResult as About, UiActions } from '../ui/types';
@@ -1042,5 +1051,131 @@ describe('the sound', () => {
     };
     expect(told('solo-match')).toEqual(moments);
     expect(told('precision')).toEqual([{ kind: 'penalty' }]);
+  });
+});
+
+describe('the tournament', () => {
+  const shownDay = (): Tournament => ui.showHome!.mock.lastCall![2] as Tournament;
+  const asked = (): SessionOptions => {
+    const starts = worker.sent.filter(({ type }) => type === 'start');
+    return (starts.at(-1) as { options?: SessionOptions }).options!;
+  };
+  const update = (change: object): void =>
+    worker.onmessage({
+      data: {
+        type: 'update',
+        update: {
+          ...{
+            status: { robot: { team: 'blue' }, scores: {} },
+            scene: {},
+            events: [],
+            moments: [],
+          },
+          ...{ result: null, ...change },
+        },
+      },
+    });
+  /** The match that has begun, played to its end. */
+  const end = (points: number): void => {
+    const day = shownDay();
+    const seed = asked().seed;
+    update({ result: { ...endingOf(day, { points }), seed } });
+  };
+
+  test('is no mode that simply starts: its page opens first', () => {
+    actions.start('tournament');
+    expect(worker.sent).toEqual([]);
+    expect(ui.openTournament).toHaveBeenCalledTimes(1);
+  });
+
+  test('gives the match its rival, its pieces and a hall full of people', () => {
+    choose({ level: 'medium', botSkill: 'champion', botRobot: third, treeValue: 90 });
+    actions.changeSettings(loadSettings());
+    const { rival, seed } = nextMatch(shownDay())!;
+    actions.playTournament();
+    expect(asked()).toMatchObject({
+      ...{ modeId: 'tournament', robotId: first, level: 'medium', treeValue: 90, seed },
+      ...{ opponent: { robotId: rival.robotId, skill: rival.skill }, crew: false },
+    });
+    answerReady();
+    expect(ui.showMatch!.mock.lastCall!.slice(2)).toEqual([null, false, rival]);
+    expect(sound.load!.mock.lastCall![1]).toMatchObject({ crowd: true });
+    actions.quit();
+    actions.start('bot-match');
+    expect(asked()).toMatchObject({ opponent: { robotId: third, skill: 'champion' } });
+    answerReady();
+    expect(ui.showMatch!.mock.lastCall![4]).toBeNull();
+    expect(sound.load!.mock.lastCall![1]).toEqual({ players: ['blue'] });
+  });
+
+  test('puts a result into its table and leads back there', () => {
+    actions.playTournament();
+    answerReady();
+    end(260);
+    expect(ui.showResult!.mock.lastCall![1]).toMatchObject({ tournament: { counts: true } });
+    actions.quit();
+    expect(ui.openTournament).toHaveBeenCalledTimes(1);
+    expect(shownDay().rounds[0]).toMatchObject({ starts: 1, result: { points: 260 } });
+    expect(nextMatch(shownDay())!.index).toBe(1);
+    expect(loadResults()).toMatchObject([{ modeId: 'tournament', total: 260 }]);
+  });
+
+  test('a match that was left waits with other pieces', () => {
+    actions.playTournament();
+    const { seed } = asked();
+    answerReady();
+    actions.pause();
+    actions.quit();
+    expect(ui.openTournament).toHaveBeenCalledTimes(1);
+    expect(shownDay().rounds[0]).toMatchObject({ starts: 1, result: null });
+    actions.playTournament();
+    expect(asked().seed).not.toBe(seed);
+  });
+
+  test('keeps the robot and the crew of the first match', () => {
+    actions.playTournament(true);
+    expect(asked().crew).toBe(true);
+    answerReady();
+    end(100);
+    actions.quit();
+    choose({ robotId: second });
+    expect(shownDay().robotId).toBe(first);
+    actions.playTournament(false);
+    expect(asked()).toMatchObject({ robotId: first, crew: true });
+    expect(loadSettings().robotId).toBe(first);
+    actions.quit();
+    choose({ robotId: second });
+    actions.renewTournament();
+    expect(shownDay()).toMatchObject({ robotId: second, crew: false });
+    expect(shownDay().rounds.every(({ starts }) => starts === 0)).toBe(true);
+  });
+
+  test('says so when another tab was faster', () => {
+    actions.playTournament();
+    answerReady();
+    const mine = shownDay();
+    const { seed } = asked();
+    saveTournament(playNext(loadTournament()!, { points: 500 }));
+    update({ result: { ...endingOf(mine, { points: 20 }), seed } });
+    expect(ui.showResult!.mock.lastCall![1]).toMatchObject({ tournament: { counts: false } });
+    actions.quit();
+    expect(shownDay().rounds[0]).toMatchObject({ result: { points: 500 } });
+  });
+
+  test('goes with everything else that is known about the player', () => {
+    actions.playTournament();
+    actions.quit();
+    actions.clearResults();
+    expect(loadTournament()).toBeNull();
+  });
+
+  test('the robot of the next rival stands behind its page', () => {
+    const covered = { left: 0.6, bottom: 0.3 };
+    actions.cover(covered, { robotId: second });
+    vi.runAllTimers();
+    expect(shownRobots()).toEqual([first, second]);
+    actions.cover(covered, null);
+    vi.runAllTimers();
+    expect(shownRobots()).toEqual([first, second, first]);
   });
 });

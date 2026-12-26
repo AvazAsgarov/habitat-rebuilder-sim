@@ -21,6 +21,7 @@ import {
   hitsNote,
   matchSeconds,
   nextStep,
+  note,
   NO_WINNER,
   robotName,
   savedNote,
@@ -34,6 +35,7 @@ export function duelResult(
 ): ResultPage {
   const opponent = result.opponent!;
   const { team, treeValue } = result;
+  const { tournament } = about;
   const own = billOf(result.score, result.log);
   const bot = billOf(opponent.score, opponent.log);
   const stopped = wasStopped(result);
@@ -42,7 +44,7 @@ export function duelResult(
     : headline(outcome, { team, isFriends: false });
   const ending = endingOf(outcome, team);
   const skill =
-    stopped || !isBot(opponent)
+    stopped || tournament || !isBot(opponent)
       ? null
       : otherLevel(opponent.skill, ending, outcome.margin, treeValue);
 
@@ -56,13 +58,14 @@ export function duelResult(
         el('strong', {}, robotName(data, result.robotId)),
         ` ${withHelp(result.level)} against `,
         el('strong', {}, robotName(data, opponent.robotId)),
+        tournament ? ` of ${tournament.rival.name}` : '',
         '.',
       ),
     ].filter((item) => item !== null),
     story: [
       finalScores(
         [result.score, opponent.score],
-        (one) => (one === team ? 'You' : opponentTitle(opponent)),
+        (one) => (one === team ? 'You' : (tournament?.rival.name ?? opponentTitle(opponent))),
         stopped ? null : outcome.winner,
       ),
       hitsNote(result),
@@ -70,15 +73,19 @@ export function duelResult(
       ...(stopped ? [about.step ? null : adviceSection(NO_WINNER)] : why(result, outcome, about)),
       result.crew ? crewSection(own) : null,
       savedNote(about.saved),
+      tournament && !tournament.counts ? note(NOT_COUNTED) : null,
     ].filter((item) => item !== null),
-    advice: stopped || result.crew ? null : nextStep(data, result, own),
+    // In a tournament the page with the table gives it.
+    advice: stopped || result.crew || tournament ? null : nextStep(data, result, own),
     bill: billTable([own, bot], matchSeconds(data, result), ['you', 'bot']),
     ...(skill && {
       other: { label: `Play ${SKILL_NAMES[skill]}`, change: { botSkill: skill } },
     }),
-    ...(result.crew && { other: swapOffer(about.settings) }),
+    ...(result.crew && !tournament && { other: swapOffer(about.settings) }),
   };
 }
+
+const NOT_COUNTED = 'Not in the table: another tab went on with this tournament.';
 
 /** "Rookie bot", or "Friend" */
 const opponentTitle = (opponent: OpponentResult): string =>
