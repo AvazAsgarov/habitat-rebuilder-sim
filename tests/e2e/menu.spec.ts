@@ -75,7 +75,10 @@ for (const [width, height] of [
     page,
   }) => {
     await page.setViewportSize({ width, height });
-    await visitWith(page, { settings: { modeId: 'bot-match', botSkill: 'champion' } });
+    // Without a graphics card a fine picture of this size takes longer than the test has.
+    await visitWith(page, {
+      settings: { modeId: 'bot-match', botSkill: 'champion', quality: 'fast' },
+    });
     await fillGroups(page);
     for (const name of ['Think', 'Train', 'Play']) {
       await page.locator('.group', { hasText: name }).click();
