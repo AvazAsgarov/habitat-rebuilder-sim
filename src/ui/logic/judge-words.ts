@@ -12,10 +12,13 @@ export interface RulingWords {
 }
 
 const DOUBT = 'One referee might call this and another might not. It does not count.';
+/** Where the official rules leave a question open, the simulator still has to count something. */
+export const NOT_CLEAR = 'Rule not clear';
+const OURS = 'We count it, but the official rules leave it open. So it does not count here.';
 
 export function rulingWords({ kind, call, violation }: Ruling): RulingWords {
   const who = call ? SIDE_NAMES[call.team] : '';
-  const reason = violation ? reasonFor(violation.rule, violation.team) : '';
+  const reason = violation ? reasonFor(violation.rule, violation.team, 1, violation) : '';
   switch (kind) {
     case 'right':
       return { title: 'Right!', text: reason };
@@ -24,7 +27,9 @@ export function rulingWords({ kind, call, violation }: Ruling): RulingWords {
     case 'late':
       return { title: 'Too late', text: `${reason} But that was over.` };
     case 'open':
-      return { title: 'Hard to say', text: DOUBT };
+      return violation?.isOurs
+        ? { title: NOT_CLEAR, text: `${reason} ${OURS}` }
+        : { title: 'Hard to say', text: DOUBT };
     case 'twice':
       return { title: 'You had that one', text: 'Every mistake is called once.' };
     case 'wrong-team':

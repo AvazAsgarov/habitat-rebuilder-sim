@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { JUDGE_KEYS, RULE_KEYS } from '../control';
 import type { Clip } from '../modes/clips';
-import { judgedOptions, PLAY_RULES, type Violation } from '../modes/judging';
+import { END_RULES, judgedOptions, PLAY_RULES, type Violation } from '../modes/judging';
 import type { Mark } from '../progress';
 import type { GameView } from '../render/types';
 import type { WorldSetup } from '../sim/types';
@@ -69,8 +69,8 @@ beforeEach(() => {
 });
 
 /** The worker has played the match up to here. */
-const play = (known = Infinity, end: number | null = END): void =>
-  room.learn({ type: 'truth', log: LOG, known, end });
+const play = (known = Infinity, end: number | null = END, log = LOG): void =>
+  room.learn({ type: 'truth', log, known, end });
 /** It answers whatever was asked for last. */
 function answer(): void {
   const asked = send.mock.lastCall?.[0];
@@ -194,18 +194,19 @@ test('what was missed can be watched while the match waits', () => {
 });
 
 describe('when time is up', () => {
-  const finish = (): JudgeState => {
-    play();
+  const finish = (log = LOG): JudgeState => {
+    play(Infinity, END, log);
     press(JUDGE_KEYS.faster);
     return draw(END / 4 + 1);
   };
 
   test('one side after the other is judged from the still picture', () => {
     expect(finish()).toMatchObject({ stage: 'end-picture', time: END, picture: { team: 'blue' } });
-    press('Digit2');
+    press(RULE_KEYS[END_RULES.indexOf('P-WALL')]!);
     expect([...draw().picture!.marked]).toEqual(['P-WALL']);
     press(JUDGE_KEYS.whistle);
     expect(draw().picture!.answers).toMatchObject([
+      { kind: 'fine' },
       { kind: 'fine' },
       { kind: 'right', violation: wall },
       { kind: 'fine' },
@@ -215,6 +216,30 @@ describe('when time is up', () => {
     press(JUDGE_KEYS.done);
     press(JUDGE_KEYS.done);
     expect(draw().stage).toBe('over');
+  });
+
+  test('what only we count costs nobody anything, and its scene is shown', () => {
+    const held: Violation = {
+      ...{ rule: 'P-HELD', team: 'blue', time: END, until: END },
+      ...{ isOpen: true, isOurs: true },
+    };
+    finish([held]);
+    send.mockClear();
+    press(JUDGE_KEYS.done);
+    expect(send).toHaveBeenCalledWith({ type: 'review' });
+    expect(draw()).toMatchObject({ ruling: { violation: held } });
+    for (let i = 0; i < 3; i++) press(JUDGE_KEYS.done);
+    expect(marks).toEqual({ 3: { right: 0, wrong: 0, missed: 0 } });
+  });
+
+  test('of what nobody has decided there is no scene', () => {
+    const { rule, team, time, until } = wall;
+    finish([{ rule, team, time, until, isOpen: true }]);
+    send.mockClear();
+    press(JUDGE_KEYS.done);
+    press(RULE_KEYS[END_RULES.indexOf('P-WALL')]!);
+    expect(send).not.toHaveBeenCalledWith({ type: 'review' });
+    expect(draw().ruling).toBeNull();
   });
 
   test('the mark is kept under the number of the match, and the next one is offered', () => {

@@ -38,6 +38,7 @@ test('judges the picture of the end one side after the other', () => {
   book.watchTo(END);
   expect(book.judgeSide('blue', new Set(['P-LOOSE', 'P-WALL']), END)).toMatchObject([
     { rule: 'P-LOOSE', isMarked: true, kind: 'right', violation: loose },
+    { rule: 'P-HELD', isMarked: false, kind: 'fine', violation: null },
     { rule: 'P-WALL', isMarked: true, kind: 'wrong', violation: null },
     { rule: 'P-TREE', isMarked: false, kind: 'fine', violation: null },
   ]);
@@ -45,6 +46,7 @@ test('judges the picture of the end one side after the other', () => {
   expect(markOf(book.judgement)).toEqual({ right: 1, wrong: 1, missed: 0 });
   expect(book.judgeSide('red', new Set(), END)).toMatchObject([
     { rule: 'P-LOOSE', kind: 'fine' },
+    { rule: 'P-HELD', kind: 'fine' },
     { rule: 'P-WALL', kind: 'missed', violation: wall },
     { rule: 'P-TREE', kind: 'open' },
   ]);

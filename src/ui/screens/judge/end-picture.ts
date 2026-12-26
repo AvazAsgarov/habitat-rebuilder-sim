@@ -1,6 +1,7 @@
 /** Time is up: what is wrong in the picture of one side? */
 import { END_RULES, type EndAnswer } from '../../../modes/judging';
 import { RULES, type EndPenaltyId } from '../../../spec/rules';
+import { NOT_CLEAR } from '../../logic/judge-words';
 import { judgeKey, pageKey, ruleKey } from '../../logic/key-names';
 import { SIDE_NAMES } from '../../logic/team-words';
 import { el, liveText, onChange } from '../../parts/dom';
@@ -18,6 +19,8 @@ const WORDS: Record<EndAnswer['kind'], string> = {
   open: 'Hard to say',
   fine: 'Right, that is fine',
 };
+const wordsOf = ({ kind, violation }: EndAnswer): string =>
+  violation?.isOurs ? NOT_CLEAR : WORDS[kind];
 
 export function createEndPicture(judge: () => JudgeActions) {
   const title = el('h2', {});
@@ -40,7 +43,7 @@ export function createEndPicture(judge: () => JudgeActions) {
     goOn.data = answers ? 'Go on' : 'Done';
     rows.forEach(({ words, sign }, i) => {
       const answer = answers?.[i];
-      words.textContent = answer ? WORDS[answer.kind] : '';
+      words.textContent = answer ? wordsOf(answer) : '';
       sign.replaceChildren(
         ...(answer ? [signOf(answer.kind === 'fine' ? 'right' : answer.kind)] : []),
       );
