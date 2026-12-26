@@ -4,11 +4,9 @@ import { convexHull } from '../../sim/geometry';
 import type { Player } from '../autopilot/player';
 import type { Action, PlayerInput } from '../types';
 import type { Contact } from './contact';
-import { gapBetween, leadsInto, moved, outlineOf, turned, type Outline } from './outline';
+import { CLOSEST, gapBetween, leadsInto, moved, outlineOf, turned, type Outline } from './outline';
 import { rivalNear, type Rival } from './rival';
 
-/** Air that always stays between both robots, in metres. */
-const ROOM = 0.04;
 /** One more step in this direction, to see whether the gap grows. */
 const STEP = 0.02;
 const STEP_TURN = 0.05;
@@ -62,7 +60,7 @@ function drivesInto(player: Player, own: Outline, rival: Rival, sign: 1 | -1): b
   const speed = robot.velocity[0] * cos - robot.velocity[2] * sin;
   const stop = wayToStop(Math.max(0, speed * sign)) + STEP;
   const swept = convexHull([...own, ...moved(own, ahead(stop))]);
-  if (gapBetween(swept, rival.soon) >= ROOM) return false;
+  if (gapBetween(swept, rival.soon) >= CLOSEST) return false;
   // It is already close. Then it may still drive along the other robot or away from it.
   const next = gapBetween(moved(own, ahead(STEP)), rival.outline);
   if (next > 0) return next < gapBetween(own, rival.outline) - SMALL;
@@ -75,7 +73,7 @@ function turnsInto(player: Player, own: Outline, rival: Rival, sign: 1 | -1): bo
   const swing = swingToStop(Math.max(0, robot.yawRate * sign)) + STEP_TURN;
   const at = (angle: number) => turned(own, [stand.x, stand.z], sign * angle);
   const swept = convexHull([...own, ...at(swing / 2), ...at(swing)]);
-  if (gapBetween(swept, rival.soon) >= ROOM) return false;
+  if (gapBetween(swept, rival.soon) >= CLOSEST) return false;
   // A robot that touches the other one would shove it with a corner.
   const next = gapBetween(at(STEP_TURN), rival.outline);
   return next === 0 || next < gapBetween(own, rival.outline) - SMALL;
