@@ -20,7 +20,7 @@ const LINES: readonly {
   {
     rule: 'P-CROSS',
     title: 'Stay on your side',
-    text: 'Your own tape is free. The tape next to it is not.',
+    text: 'You may touch both tapes. The mat behind them is not yours.',
   },
   {
     rule: 'P-LOOSE',

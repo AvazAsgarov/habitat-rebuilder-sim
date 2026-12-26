@@ -43,7 +43,7 @@ export const leadTitle = (side: Side): string => `${does(side, 'take')} the lead
 /** The reasons in the rules speak to the player. These say the same about somebody else. */
 const REASONS: Partial<Record<RuleId, (side: Side) => string>> = {
   'P-LOOSE': (side) => `A piece was left loose on ${OWN[side]} side.`,
-  'P-CROSS': (side) => `${BEGINS[side]} drove over the tape, onto ${OWN[RIVAL[side]]} side.`,
+  'P-CROSS': (side) => `${BEGINS[side]} drove over both tapes, onto ${OWN[RIVAL[side]]} side.`,
   'P-CARRY': (side) => `${BEGINS[side]} carried more than 3 pieces.`,
   'P-FIELD': (side) => `More than 3 loose pieces lie on ${OWN[side]} side.`,
   'P-HIT': (side) => `${BEGINS[side]} ran into ${OWN[RIVAL[side]]} robot or pushed it away.`,

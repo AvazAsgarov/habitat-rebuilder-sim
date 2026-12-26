@@ -1,6 +1,7 @@
 /** Penalties during play: P-CROSS, P-TOUCH, P-CARRY, P-FIELD, P-HIT. */
 import { describe, expect, test } from 'vitest';
 import type { Vec3 } from '../shared/math';
+import { PLAN } from '../spec/field';
 import { inches } from '../spec/units';
 import { Referee } from './index';
 import { play, rulesOf } from './testing/play';
@@ -10,18 +11,21 @@ const referee = () => new Referee({ treeValue: 140 });
 const HALF_IN = ROBOT_HALF[0] / inches(1);
 
 describe('P-CROSS', () => {
-  /** The right edge of the robot, in inches past the line between the two tapes. */
-  const past = (gap: number) => scene().robot('blue', 70.5 - HALF_IN + gap, 50, DRIVES);
+  /** Where red's side begins for blue: behind red's tape. */
+  const BORDER = PLAN.redTape.x1;
+  /** The right edge of the robot, in inches past that border. */
+  const past = (gap: number) => scene().robot('blue', BORDER - HALF_IN + gap, 50, DRIVES);
 
-  test('any part of the drivetrain past the middle line costs 50', () => {
+  test('any part of the drivetrain on the mat behind both tapes costs 50', () => {
     const events = play(referee(), [0.1, past(-5)], [0.5, past(0.1)]);
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({ rule: 'P-CROSS', team: 'blue', points: -50 });
     expect(events[0]!.time).toBeCloseTo(13 / 120, 6);
   });
 
-  test('covering the own tape up to the middle line is allowed', () => {
-    expect(play(referee(), [1, past(-0.1)], [1, past(0.03)])).toEqual([]);
+  test('covering both tapes is allowed, up to the far edge of the second one', () => {
+    const onRed = PLAN.redTape.x0 - BORDER;
+    expect(play(referee(), [1, past(onRed + 0.1)], [1, past(-0.1)], [1, past(0.03)])).toEqual([]);
   });
 
   test('it counts again only after the whole drivetrain has left', () => {
@@ -50,14 +54,15 @@ describe('P-CROSS', () => {
 
   test('a turned robot is judged by its real outline', () => {
     // At this distance it crosses only with a corner, not when it looks straight at the containers.
-    const at = (heading: number) => scene().robot('blue', 60, 50, { heading, ...DRIVES });
+    const at = (heading: number) => scene().robot('blue', 63, 50, { heading, ...DRIVES });
     expect(play(referee(), [0.1, at(90)])).toEqual([]);
     expect(rulesOf(play(referee(), [0.1, at(45)]))).toEqual(['P-CROSS']);
   });
 
-  test('red is charged for entering the blue side', () => {
-    const red = scene().robot('red', 60, 50, DRIVES);
-    expect(play(referee(), [0.1, red])).toMatchObject([{ team: 'red', rule: 'P-CROSS' }]);
+  test('red is charged for entering the blue side, but not for touching the blue tape', () => {
+    const red = (gap: number) => scene().robot('red', PLAN.blueTape.x0 + HALF_IN - gap, 50, DRIVES);
+    expect(play(referee(), [1, red(-0.1)])).toEqual([]);
+    expect(play(referee(), [0.1, red(0.1)])).toMatchObject([{ team: 'red', rule: 'P-CROSS' }]);
   });
 
   describe('a robot that the other one moves across', () => {
@@ -66,7 +71,7 @@ describe('P-CROSS', () => {
       gap: number,
       { touching = true, speed = 0.3, forward = 0, lane = false, red = 1 } = {},
     ) => {
-      const x = (lane ? 100.5 : 70.5) - HALF_IN + gap;
+      const x = (lane ? PLAN.nursery.x1 : BORDER) - HALF_IN + gap;
       const y = lane ? 110 : 50;
       const built = scene()
         .robot('blue', x, y, { heading: 0, velocity: [speed, 0, 0], drive: { forward } })
@@ -127,7 +132,7 @@ describe('P-CROSS', () => {
     });
 
     test('is not charged while it waits for a rescue, however long that takes', () => {
-      const x = 70.5 - HALF_IN + 3;
+      const x = BORDER - HALF_IN + 3;
       const waiting = scene().robot('blue', x, 50, { heading: 0, rescueIn: 4 });
       const events = crossings([0.1, blueAt(3)], [5, waiting]);
       expect(rulesOf(events)).toEqual(['P-TOUCH']);
@@ -155,11 +160,11 @@ describe('P-CROSS', () => {
       // The front axle stays where it is; the middle of the robot goes round it, 14 cm away.
       const turning = (heading: number, driveOn = 0) => {
         const angle = (heading * Math.PI) / 180;
-        const x = 70.5 - 5 - (Math.cos(angle) * 0.1365 - driveOn) / inches(1);
+        const x = BORDER - 5 - (Math.cos(angle) * 0.1365 - driveOn) / inches(1);
         return scene().robot('blue', x, 50, { heading, drive: { turn: 1 } });
       };
       const shoved = turning(80)
-        .robot('blue', 70.5 - 5 - (Math.cos(1.4) * 0.1365) / inches(1), 50, {
+        .robot('blue', BORDER - 5 - (Math.cos(1.4) * 0.1365) / inches(1), 50, {
           heading: 80,
           velocity: [0.3, 0, 0],
         })
@@ -175,7 +180,7 @@ describe('P-CROSS', () => {
 
     test('the same holds for red, whose way across goes to the left', () => {
       const redAt = (gap: number, touching: boolean, forward: number) => {
-        const x = 70.5 + HALF_IN - gap;
+        const x = PLAN.blueTape.x0 + HALF_IN - gap;
         const built = scene()
           .robot('red', x, 50, { heading: 180, velocity: [-0.3, 0, 0], drive: { forward } })
           .robot('blue', x + 2 * HALF_IN, 50, { heading: 180, drive: { forward: 1 } });
@@ -214,7 +219,7 @@ describe('P-CROSS', () => {
   });
 
   test('being carried by hand is not driving across', () => {
-    const lifted = scene().robot('blue', 71, 50, { rescueIn: 4 });
+    const lifted = scene().robot('blue', BORDER, 50, { rescueIn: 4 });
     expect(rulesOf(play(referee(), [1, lifted]))).toEqual(['P-TOUCH']);
   });
 });

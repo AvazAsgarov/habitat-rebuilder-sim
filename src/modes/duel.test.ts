@@ -181,7 +181,7 @@ describe('robots that meet in the nursery', () => {
   });
 });
 
-test('each team pays for its own way over the middle line', async () => {
+test('each team pays for its own way over the border', async () => {
   const { run, charged } = await duel(at(56, 55, EAST), at(85, 25, WEST));
   run(1, { blue: ['forward'] });
   expect(charged()).toEqual(['blue P-CROSS']);

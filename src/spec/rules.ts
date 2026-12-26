@@ -61,8 +61,8 @@ export const RULES: Record<RuleId, RuleInfo> = {
     'P-CROSS',
     'Crossing the border',
     -50,
-    "Your robot drove over the tape, onto the opponent's side.",
-    'You may touch your own tape. Turn before the border, not on it.',
+    "Your robot drove over both tapes, onto the opponent's side.",
+    'You may touch both tapes, but not the mat behind them. Turn before the tapes.',
   ),
   'P-TOUCH': rule(
     'P-TOUCH',
