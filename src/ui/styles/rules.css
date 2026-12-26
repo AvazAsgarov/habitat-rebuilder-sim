@@ -238,8 +238,8 @@
 }
 
 .rule.is-asked {
-  margin-inline: -0.6rem;
-  padding-inline: 0.6rem;
+  margin: 0.25rem -0.6rem 0;
+  padding: 0.35rem 0.6rem 0.7rem;
   border-color: transparent;
   background: var(--lid);
 }
@@ -368,10 +368,14 @@
   fill: var(--lid);
 }
 
-.rule-picture .nursery {
+.rule-picture :is(.nursery, .red-plot) {
   fill: none;
   stroke: var(--green);
   stroke-width: 3px;
+}
+
+.rule-picture .red-plot {
+  stroke: var(--red);
 }
 
 .rule-picture .nursery-tape {

@@ -1,11 +1,13 @@
 import { expect, test } from 'vitest';
 import { KEY_SETS, keySet, SIDES, type KeySet } from '../../control';
+import type { Pace } from '../../control/types';
 import type { SessionStatus } from '../../modes/types';
-import { ROBOTS } from '../../robots';
+import { getRobot, ROBOTS } from '../../robots';
 import type { Damage } from '../../sim/types';
+import { BUMPER } from '../../spec/field';
 import { aiming } from './aiming';
 import { damageNow, pullNow } from './damage';
-import { warningNow } from './hints';
+import { treeHint, warningNow } from './hints';
 import { ALONE, crewSigns, friendSigns, inWords, type KeySigns } from './key-names';
 import { coneHint, handHint, holdHint } from './warnings';
 
@@ -59,6 +61,26 @@ test('a key for a rescue that is not held for long enough says so at once, with 
   expect(warningNow(onCone, free, ALONE).text).toContain('Press T (free here).');
 });
 
+/** `ahead`: metres from the hand to the middle of the bumper. */
+const withTree = (ahead: number, carrying = 3) =>
+  status({ carrying, toolPoint: [-1, 0.2, BUMPER.centerZ + ahead] });
+const tree = (robotId: string, now: SessionStatus, pace: Pace = 'full', signs = ALONE) =>
+  treeHint(now, getRobot(robotId), { pace }, signs);
+
+test('whoever carries a whole tree with Tree Lifter hears of the slow key until it is over', () => {
+  expect(tree('tree-lifter', withTree(1))).toEqual({
+    text: 'Hold Shift over the bumper, or the tree falls out.',
+    keys: [],
+    to: 'driver',
+  });
+  // The hand is over, but the back wheels still climb.
+  expect(tree('tree-lifter', withTree(-0.4)).text).not.toBe('');
+  expect(tree('tree-lifter', withTree(-0.7)).text).toBe('');
+  expect(tree('tree-lifter', withTree(1, 2)).text).toBe('');
+  expect(tree('tree-lifter', withTree(1), 'calm').text).toBe('');
+  expect(tree('roller-tube', withTree(1)).text).toBe('');
+});
+
 /** Every sentence during a match, or about it, that names a key. */
 function sentences(signs: KeySigns): string[] {
   const damage = (...broken: Damage['broken']): Damage =>
@@ -71,6 +93,7 @@ function sentences(signs: KeySigns): string[] {
     ...ways.flatMap((way) => [coneHint(way, false, signs), holdHint(way, signs)]),
     handHint('hard', signs),
     handHint('easy', signs),
+    tree('tree-lifter', withTree(1), 'full', signs).text,
     ...ROBOTS.map((robot) => aiming(robot, 'hard', signs).intro),
   ];
 }

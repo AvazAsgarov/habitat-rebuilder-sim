@@ -64,6 +64,15 @@ test('a card leads to its rule, or says that it is not clear, and the match wait
   await expect(pauseMenu(page)).toBeVisible();
   await page.getByRole('button', { name: 'Continue' }).click();
 
+  await say({ events: [event('P-CROSS', { inLane: true })] });
+  const card = cards.locator('.card', { hasText: 'Wrong side of the nursery' });
+  await card.getByRole('button', { name: 'The rule' }).click();
+  await expect(asked).toContainText('Wrong side of the nursery');
+  await expect(asked).toContainText('Leave on your own side');
+  await expect(rules.getByText('Crossing the border')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Continue' }).click();
+
   await say({ events: [event('P-CROSS', { onBumper: true })] });
   await cards.getByRole('button', { name: 'Rule not clear' }).click();
   await expect(asked).toHaveCount(1);

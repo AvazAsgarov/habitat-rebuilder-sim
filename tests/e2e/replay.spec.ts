@@ -100,6 +100,26 @@ test('the result opens the replay as well, also with the keyboard alone', async 
   await expect(button).toBeFocused();
 });
 
+test('Tab goes round in the replay, in both directions', async ({ page }) => {
+  await playWithMistake(page);
+  await page.keyboard.press('KeyV');
+  const room = replayPage(page);
+  await expect(room).toBeVisible();
+  // Every press waits for a picture, and a slow machine draws few of them. So only the two ends.
+  const ends = await room.evaluateHandle((element) => {
+    const stops = [
+      ...element.querySelectorAll<HTMLElement>('a, button, input, select, [tabindex]'),
+    ].filter((stop) => stop.tabIndex >= 0 && !stop.matches(':disabled') && stop.checkVisibility());
+    return { first: stops[0]!, last: stops.at(-1)!, count: stops.length };
+  });
+  expect(await ends.evaluate(({ count }) => count)).toBeGreaterThan(5);
+  await ends.evaluate(({ last }) => last.focus());
+  await page.keyboard.press('Tab');
+  expect(await ends.evaluate(({ first }) => first === document.activeElement)).toBe(true);
+  await page.keyboard.press('Shift+Tab');
+  expect(await ends.evaluate(({ last }) => last === document.activeElement)).toBe(true);
+});
+
 test('five seconds back undoes a mistake, and the result says so @everywhere', async ({ page }) => {
   await playWithMistake(page);
   await page.keyboard.press('Backspace');

@@ -47,6 +47,20 @@ export const liveText = (node: Node): ((text: string) => void) =>
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 export const reducedMotion = (): boolean => calm.matches;
 
+/** While this page is shown, Tab goes round in it, and never out of it to the browser. */
+export function keepTabIn(page: HTMLElement): void {
+  window.addEventListener('keydown', (event) => {
+    if (event.key !== 'Tab' || !page.checkVisibility()) return;
+    const stops = [...page.querySelectorAll('button')].filter(
+      (button) => button.tabIndex >= 0 && !button.disabled && button.checkVisibility(),
+    );
+    const at = stops.indexOf(document.activeElement as HTMLButtonElement);
+    if (event.shiftKey ? at > 0 : at < stops.length - 1) return;
+    event.preventDefault();
+    stops.at(event.shiftKey ? -1 : 0)?.focus();
+  });
+}
+
 /** The up and down arrows walk through a column of buttons, as in a game menu. */
 export function walkWithArrows(column: HTMLElement): void {
   column.addEventListener('keydown', (event) => {
