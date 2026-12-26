@@ -43,7 +43,8 @@ export interface TournamentPageActions {
   train(modeId: string, isCrew: boolean): void;
 }
 
-const UNPUBLISHED = 'The sum decides here. How GENIUS adds up the games is not published.';
+const UNPUBLISHED =
+  'Here the sum of all matches decides. We do not know yet how GENIUS will count.';
 const MOVE_MS = 700;
 
 export function createTournamentPage({ modes, robots }: UiData, actions: TournamentPageActions) {
