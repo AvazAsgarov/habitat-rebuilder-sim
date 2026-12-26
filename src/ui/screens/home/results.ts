@@ -5,11 +5,11 @@ import type { TreeValue } from '../../../spec/rules';
 import { formatDate, formatMeasure, formatPoints } from '../../logic/format';
 import { conditionsOf, opponentName } from '../../logic/names';
 import { duelLine, friendsLine } from '../../logic/record';
+import { askOnce } from '../../parts/ask-once';
 import { el } from '../../parts/dom';
 import { starRow } from '../../parts/stars';
 import type { UiData } from '../../types';
 import { createBests, headRow } from './bests';
-import { createRemove } from './remove';
 import type { HomeState } from './state';
 
 /** What fits next to the best scores without scrolling. */
@@ -41,11 +41,17 @@ export function createResultList(data: UiData, clear: () => void) {
     { class: 'empty', tabindex: -1 },
     'No results yet. Finish a match or a drill to see it here.',
   );
-  const remove = createRemove(() => {
-    clear();
-    // The button that had the focus is gone; what is there instead gets it.
-    empty.focus();
-  });
+  const remove = askOnce(
+    {
+      ...{ button: 'Delete all results', question: 'Delete every result and every star?' },
+      ...{ yes: 'Yes, delete', no: 'No, keep them' },
+    },
+    () => {
+      clear();
+      // The button that had the focus is gone; what is there instead gets it.
+      empty.focus();
+    },
+  );
 
   const modeOf = (id: string) => modes.find((mode) => mode.id === id);
   const robotName = (id: string): string =>

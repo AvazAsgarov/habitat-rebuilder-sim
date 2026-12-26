@@ -13,9 +13,9 @@ export interface Place {
   readonly isBack: boolean;
 }
 
-export const COLUMNS = 4;
+export const COLUMNS = 5;
 const NEAREST_ROW = 87;
-const NEAREST_GAP = 25;
+const NEAREST_GAP = 19;
 /** All lines away from the player meet here, far above the picture. */
 const VANISHING = -143;
 /** One row farther away, as a part of the distance to the nearest row. */

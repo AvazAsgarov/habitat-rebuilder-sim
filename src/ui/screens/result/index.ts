@@ -18,7 +18,7 @@ import { drillResult } from './drill';
 import { duelResult } from './duel';
 import { friendsResult } from './friends';
 import { SCORE_ID, TITLE_ID } from './page';
-import { adviceSection } from './parts';
+import { adviceSection, shortAdvice } from './parts';
 import { soloResult } from './solo';
 import { STEP_ID, stepDone } from './step-done';
 
@@ -112,30 +112,42 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
         actions.changeSettings({ ...about.settings, ...part });
       const isFirst = page.isStepFirst === true;
       const done = stepDone(about, isFirst ? 0 : takesMs);
-      const { now, step } = about;
+      const { now, step, tournament } = about;
       const robot = data.robots.find(({ id }) => id === result.robotId)!;
       const offer = done && offerOf(pathOf(now), data.modes, now.runs, robot);
       firstWords.replaceChildren(offer ? offerLabel(offer) : again);
       goOn = offer
         ? () => {
-            change(offer.change);
-            actions.start(offer.change.modeId, offer.stepId);
+            const { modeId } = offer.change;
+            // The tournament has a page of its own and is no choice on the title screen.
+            if (!data.modes.find(({ id }) => id === modeId)?.isTournament) change(offer.change);
+            actions.start(modeId, offer.stepId);
           }
         : playAgain;
-      const second = offer
+      let second = offer
         ? button(again, playAgain)
         : other &&
           button(other.label, () => {
             change(other.change);
             playAgain();
           });
+      // A match of a tournament is played once, and the way home leads past the table.
+      if (tournament) {
+        firstWords.replaceChildren('To the table');
+        goOn = () => actions.quit();
+        second = undefined;
+      }
+      home.hidden = tournament !== null;
       const missing =
         step &&
         whatIsMissing(step, { result, saved: now.results[0]!, advice: page.advice }, data.modes);
-      const advice = done ? null : page.advice;
+      // Also after a step is done: the next one may be a drill, and this match has its own lesson.
       const last = missing
         ? adviceSection(missing, 'next-step not-yet')
-        : advice && adviceSection(advice);
+        : page.advice &&
+          (done
+            ? shortAdvice(page.advice, result.drill !== undefined)
+            : adviceSection(page.advice));
       main.replaceChildren(
         ...page.title,
         ...(done && isFirst ? [done, ...page.story, last] : [...page.story, done, last]).filter(

@@ -61,6 +61,8 @@ export interface Size {
 export interface IdleOptions {
   /** The robot stands in the middle of what is left free. Without it: the usual size of the menu. */
   readonly covered?: Covered;
+  /** The robot wears the colour of the side that the player has chosen. Without it: blue. */
+  readonly team?: Team;
   /** One still picture. Without it: what the system says about reduced motion. */
   readonly calm?: boolean;
 }

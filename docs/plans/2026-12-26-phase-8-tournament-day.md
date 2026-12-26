@@ -27,7 +27,11 @@
 
 ## Contracts
 
-- `src/modes/tournament`: `Tournament = { seed, robotId, crew, rounds }`, pure functions `begin`, `nextMatch`, `add(result)`, `tableOf`. `src/progress` keeps it.
+- `src/modes/tournament`: `Tournament = { seed, robotId, crew, treeValue, rounds }`, pure functions `begin`, `start`, `nextMatch`, `add(result)`, `tableOf`, `lessonOf`. `src/progress` keeps it.
+  - `treeValue` belongs to it, because results with different points for a tree cannot stand in one table.
+  - Each round keeps the results of the others, too. So a new measurement never changes a tournament that has begun.
+  - `start` counts how often a match has begun. That number is part of the seed, so a match that was left gets other pieces.
+- `src/modes/tournament/match-book.json`: the matches of the other teams. `npm run measure:tournament` writes it, on GitHub from a branch `measure-tournament/<anything>`.
 - `src/sound`: a layer beside `src/render`, with `SoundView`: `push(scene, status)`, `celebrate(moments)`, `pause`, `setVolume`. It knows nothing about pages.
 - `Settings.volume: 0 | 1 | 2 | 3`.
 - `src/render/world`: every part of the hall says what it costs, and the quality level chooses the parts.
@@ -42,11 +46,11 @@
 
 ## Tests
 
-- [ ] The same seed gives the same teams, the same nurseries and the same table.
-- [ ] Every number of another team comes from a match in the file.
-- [ ] Closing the page after match three and opening it again goes on with match four.
-- [ ] Leaving a match, going back to the menu, another tab with the same tournament: nothing is counted twice or lost.
-- [ ] A draw in the table, a tournament with only negative points, and a robot that no longer exists.
+- [x] The same seed gives the same teams, the same nurseries and the same table.
+- [x] Every number of another team comes from a match in the file.
+- [x] Closing the page after match three and opening it again goes on with match four.
+- [x] Leaving a match, going back to the menu, another tab with the same tournament: nothing is counted twice or lost.
+- [x] A draw in the table, a tournament with only negative points, and a robot that no longer exists.
 - [ ] Without sound output, with the page muted, and after an hour of play: no error, no growing number of sounds.
 - [x] The match runs at 60 pictures a second with everybody in the hall.
 

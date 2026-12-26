@@ -52,7 +52,7 @@ export function createTwoPlayersPage(
   let settings: Settings;
   let starting = 0;
   const friendMode = modes.find(({ opponent }) => opponent === 'friend');
-  const crewModes = modes.filter(allowsCrew);
+  const crewModes = modes.filter((mode) => allowsCrew(mode) && !mode.isTournament);
   const crewMode = (): ModeDefinition =>
     crewModes.find(({ id }) => id === settings.modeId) ?? crewModes[0]!;
 

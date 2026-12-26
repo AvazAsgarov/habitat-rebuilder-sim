@@ -5,6 +5,7 @@
 import { keySet } from '../../control';
 import type { Pace } from '../../control/types';
 import type { Instruction } from '../../modes/drill';
+import type { Rival } from '../../modes/tournament';
 import type { ModeDefinition, Moment, SessionStatus } from '../../modes/types';
 import { paceOf, SKILLS, type BestRun, type Skill } from '../../progress';
 import type { CameraMode, Settings } from '../../progress/types';
@@ -44,12 +45,15 @@ export interface StartedMatch {
   readonly step: Skill | null;
   /** Two people share the robot. */
   readonly isCrew: boolean;
+  /** In a tournament: the team of the other robot. */
+  readonly rival: Rival | null;
 }
 
 export interface MatchScreen {
   readonly element: HTMLElement;
   start(match: StartedMatch): void;
-  reachStep(): void;
+  /** `next`: the display goes on with this step. */
+  reachStep(next: Skill | null): void;
   /** `isFree`: the player holds the camera instead of using the chosen one, or the friend does. */
   update(status: SessionStatus, isFree: boolean, isFriendFree: boolean): void;
   /** The best run of a drill so far. */
@@ -70,7 +74,7 @@ export interface MatchScreen {
   toggleLog(): void;
 }
 
-/** After a step is done, for this many seconds of play: what now? */
+/** After a step with none to follow it in this match, for this many seconds of play: what now? */
 const WHAT_NOW_SECONDS = 12;
 const WHAT_NOW: Hint = { text: 'Play on, or end the match:', keys: [pageKey('pause')] };
 /** What going back costs, on the plate that counts it. */
@@ -219,7 +223,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
 
   return {
     element,
-    start({ mode: nextMode, robotOf, settings, step: nextStep, isCrew }) {
+    start({ mode: nextMode, robotOf, settings, step: nextStep, isCrew, rival }) {
       mode = nextMode;
       last = null;
       step = nextStep;
@@ -229,8 +233,8 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       pace = paceOf(settings);
       reachedAt = null;
       steady = createSteadyLine();
-      team = 'blue';
-      botName = `${SKILL_NAMES[settings.botSkill]} bot`;
+      team = settings.side;
+      botName = rival?.name ?? `${SKILL_NAMES[settings.botSkill]} bot`;
       setNames();
       element.classList.toggle('is-duel', isDuel());
       element.classList.toggle('is-drill', isDrill());
@@ -259,14 +263,10 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       );
     },
     update(status, isFree) {
-      const { remaining, robot, drill } = status;
+      const { remaining, drill } = status;
       last = status;
       setCamera(isFree ? 'Free' : CAMERA_NAMES[chosenCamera]);
       seeFromAbove(!isFree && chosenCamera === 'top');
-      if (robot.team !== team) {
-        team = robot.team;
-        setNames();
-      }
       (drill ? drillBoard : isDuel() ? duelBoard : soloBoard).update(status);
       news.update(status);
       counters.update(status);
@@ -279,18 +279,20 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       const goal = moveOf(status);
       const call = calls?.now(status);
       const move = warning.text ? warning : goal;
-      const pull = pullNow(status.damage?.[robot.team], driving, signs);
+      const pull = pullNow(status.damage?.[team], driving, signs);
       if (move.text) hint.set(move);
       else if (call && level === 'easy') hint.set({ ...NO_HINT, call });
       else hint.set({ ...NO_HINT, text: pull });
       if (!warning.text && !drill && reachedAt === null) say(spokenHint(move));
     },
-    reachStep() {
+    reachStep(next) {
       if (!step || !last) return;
-      reachedAt = last.elapsed;
       const text = `Step ${SKILLS.indexOf(step) + 1} done`;
       news.addStep(text);
-      say(`${text}. ${spokenHint(WHAT_NOW)}`);
+      steady = createSteadyLine();
+      if (next) step = next;
+      else reachedAt = last.elapsed;
+      say(`${text}. ${spokenHint(moveOf(last))}`);
     },
     setBest: drillBoard.setBest,
     setGap: drillBoard.setGap,

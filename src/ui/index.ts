@@ -1,5 +1,6 @@
 /** Menus and match display: shows one screen at a time over the canvas. */
 import { keySet, PAGE_KEYS } from '../control';
+import type { Rival } from '../modes/tournament';
 import type { ModeDefinition, SessionStatus } from '../modes/types';
 import type { RobotDefinition } from '../robots/types';
 import { fitsTwo } from './logic/halves';
@@ -55,6 +56,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
   let mode: ModeDefinition | null = null;
   let status: SessionStatus | null = null;
   let isCrew = false;
+  let rival: Rival | null = null;
   /** Two people have other keys than one. */
   let penaltyKey: string = PAGE_KEYS.penalties;
   const setKeys = (id: string): void => {
@@ -96,26 +98,28 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
 
   return {
     showSpeedHelp: speedLine.show,
-    showHome(settings, known) {
-      home.show(settings, known);
+    showHome(settings, known, day) {
+      home.show(settings, known, day);
       if (current === 'home') return;
       // Whoever has just opened the page was not driving, so their first press counts at once.
       const wasPlaying = current !== null;
       show('home');
       home.focus(wasPlaying);
     },
+    openTournament: home.openTournament,
     showLoading() {
       show('loading');
     },
-    showMatch(nextMode, settings, step = null, crew = false) {
+    showMatch(nextMode, settings, step = null, crew = false, against = null) {
       mode = nextMode;
       status = null;
       isEnding = false;
       isCrew = crew;
+      rival = against;
       match = mode.opponent === 'friend' ? matchForTwo : matchForOne;
       screens.match.replaceWith(match.element);
       screens.match = match.element;
-      match.start({ mode, robotOf, settings, step, isCrew });
+      match.start({ mode, robotOf, settings, step, isCrew, rival });
       setKeys(settings.keySet);
       show('match');
       // The game has to finish its own part of the change first.
@@ -144,7 +148,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     showPause(settings, isFree) {
       if (current === 'pause') return;
       match.pause();
-      pause.show({ settings, mode, status, isFree, isCrew });
+      pause.show({ settings, mode, status, isFree, isCrew, rival });
       show('pause');
       pause.focus();
     },

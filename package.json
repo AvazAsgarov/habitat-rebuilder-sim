@@ -18,6 +18,7 @@
     "test:e2e": "playwright test -c tests/e2e",
     "measure": "node tools/measure/run.mjs",
     "measure:bot": "node tools/measure-bot/run.mjs",
+    "measure:tournament": "node tools/measure-tournament/run.mjs",
     "films": "node tools/films/make.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

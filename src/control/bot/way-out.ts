@@ -2,7 +2,7 @@
 import { degrees } from '../../spec/units';
 import type { Leg } from '../autopilot/driving';
 import type { Keys, Player, Stand } from '../autopilot/player';
-import { legsOf, longer, pointAhead, standing, type Idea } from './ideas';
+import { legsOf, longer, pointAhead, startAt, type Step } from './steps';
 import { Portions } from './portions';
 import { Queue } from './queue';
 import { rivalNear } from './rival';
@@ -22,7 +22,7 @@ const MOST_LOOKS = 4000;
 const LOOKS_PER_STEP = 50;
 
 interface Candidate {
-  readonly idea: Idea;
+  readonly step: Step;
   readonly least: number;
 }
 
@@ -30,29 +30,29 @@ interface Candidate {
 export function* wayOut(player: Player): Keys<readonly Leg[] | null> {
   const rival = rivalNear(player);
   if (!rival) return null;
-  const survey = new Survey(player, true);
+  const survey = new Survey(player, { isNarrow: true });
   const [x, , z] = rival.robot.position;
   const missing = (at: Stand): number => Math.max(0, PLENTY - Math.hypot(at.x - x, at.z - z));
   const candidates = new Queue<Candidate>();
   const seen = new Set<string>();
   const work = new Portions(survey, LOOKS_PER_STEP);
-  candidates.push({ idea: standing(player), least: 0 });
+  candidates.push({ step: startAt(player.stand), least: 0 });
   while (survey.looked < MOST_LOOKS) {
     if (work.isEnough()) yield* player.hold();
     const next = candidates.pop();
     if (!next) return null;
-    const { idea } = next;
-    const place = nameOf(idea.end);
+    const { step } = next;
+    const place = nameOf(step.end);
     if (seen.has(place)) continue;
     seen.add(place);
-    if (idea.leg && survey.hasRoomToTurn(idea.end)) return legsOf(idea);
+    if (step.leg && survey.hasRoomToTurn(step.end)) return legsOf(step);
     for (const turn of TURNS) {
-      const from = { ...idea.end, heading: idea.end.heading + turn };
+      const from = { ...step.end, heading: step.end.heading + turn };
       for (const way of DRIVES) {
-        const move = longer(idea, { to: pointAhead(from, way), backwards: way < 0 });
+        const move = longer(step, { to: pointAhead(from, way), backwards: way < 0 });
         if (seen.has(nameOf(move.end)) || !survey.isPossible(move)) continue;
         candidates.push({
-          idea: move,
+          step: move,
           least: survey.look(move) + missing(move.end) * SECONDS_PER_METRE,
         });
       }

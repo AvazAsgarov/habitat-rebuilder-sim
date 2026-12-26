@@ -60,7 +60,7 @@ In a match against the bot it builds by the same recipes, with the same keys. He
 
 <!-- measured-bot:end -->
 
-`npm run measure:bot` writes this table. The levels differ only in what you can see. The robot, the physics and the points are the same for all of them, and for you.
+`npm run measure:bot` writes this table. The robot, its keys, the physics and the points are the same for all of them, and for you. The levels differ in the [robot speed](../design/physics-notes.md#how-the-robot-follows-the-keys) that they choose, as you can too, and in how well they aim and how long they think. The result names both speeds.
 
 - **Rookie** drives slowly, thinks before every key and sometimes comes down beside a piece.
 - **Regular** drives fast, thinks for a moment and rarely misses.
@@ -118,6 +118,17 @@ What moves the hand is different, but the program treats it the same on every ro
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="../media/gears.jpg"><img src="../media/gears.webp" alt="Roller Tube turns in the light, then the camera goes near until the teeth of its gears fill the picture" width="100%"></picture>
 
 The motor turns a gear with 45 teeth, and that one turns a gear with 125 teeth. So the arm turns almost three times slower than the motor, and almost three times stronger.
+
+## What a team has to program
+
+The robots here help their driver from the first minute, the same way on all three. A real robot does this only when the team has written it:
+
+- **One key moves the hand to the right height.** Each joint has to know its angle and stop there.
+- **It drives straight and keeps its speed,** also when a chain drags or the load gets heavier.
+- **It turns square to the bumper** before it climbs.
+- **It catches itself before it falls over.**
+
+[How our program does it](../design/physics-notes.md#how-the-robot-follows-the-keys). The page of each robot in the menu has the same list. A real robot is also [a little slower](rev-kit.md#what-a-robot-from-this-kit-can-do).
 
 ## Class Bot Plus
 
