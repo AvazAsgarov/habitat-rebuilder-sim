@@ -18,6 +18,7 @@ const WAYS_OUT = [
   'Load the page again.',
   'Update your browser.',
   'Turn on \u201chardware acceleration\u201d in the browser settings.',
+  'Try another browser. One of them may draw without a graphics card.',
 ];
 
 export interface ErrorScreen {

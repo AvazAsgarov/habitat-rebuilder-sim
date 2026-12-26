@@ -55,7 +55,7 @@ flowchart LR
 
 1. All issues of the milestone are done or moved to a later one.
 2. If a robot or the physics changed, run `npm run measure` and read the new numbers. Do they make sense? If a sentence under [What came out](../docs/robots/robots.md#what-came-out) is no longer true, a test fails. Then change the sentence there and in the test. If a robot, the physics or the course of a drill changed since the last release, also raise `EDITION` in `src/replay/edition.ts` by one, once for the whole release: nobody can beat a best run that was driven with another physics. If nothing of that changed, leave the number alone, or every player loses the best runs and ghosts.
-3. Play a whole match in a browser, with every robot. If the robots, the light or the screens look different now, [make the films again](../docs/design/films.md#before-a-release).
+3. Play a whole match in a browser, with every robot. Start the workflow [Play in all browsers](workflows/browsers.yml) by hand for this branch, and look at the pictures in its reports: no test sees a wrong colour. If the robots, the light or the screens look different now, [make the films again](../docs/design/films.md#before-a-release).
 4. Set the version in `package.json` with `npm version 0.3.0 --no-git-tag-version`. The page Settings shows it.
 5. Bring [the changelog](../docs/changelog.md) with its date, [the status page](../docs/status.md) and [README.md](../README.md) up to date.
 6. Open the pull request from `v0.3` into `main` and merge it when the checks pass.
