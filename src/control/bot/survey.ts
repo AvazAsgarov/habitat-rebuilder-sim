@@ -26,12 +26,13 @@ import { rivalNear } from './rival';
 import { Shoving } from './shoving';
 import { pointAhead, timingOf, towards, type Step, type Timing } from './steps';
 
-/** Air that a planned way leaves between both robots, in metres. */
-const ROOM = 0.07;
-/** With less than that it passes only when every other way costs so many seconds more. */
-const NERVES = 4;
-/** It never drives exactly where it wants. With less air than this, its own caution would stop it. */
-const NARROW = CLOSEST + 0.005;
+/**
+ * Air that a planned way leaves between both robots, in metres. No robot drives exactly where it
+ * should, so with less air than this its own caution would stop it.
+ */
+const ROOM = CLOSEST + 0.025;
+/** A turn on the spot and a short, slow move are easier to judge. */
+const ROOM_TO_TURN = CLOSEST + 0.005;
 /** So much more air makes it worth to drive off a robot that is closer than that. */
 const LEAVES = 0.03;
 /** Closer than this a turn would shove the other robot with a corner. */
@@ -102,7 +103,7 @@ export class Survey {
     player: Player,
     private readonly outlook: Outlook = {},
   ) {
-    this.room = outlook.isNarrow ? NARROW : ROOM;
+    this.room = outlook.isNarrow ? ROOM_TO_TURN : ROOM;
     const [full, own] = [PACINGS.full, PACINGS[outlook.pace ?? 'full']];
     this.slower = { driving: full.drive / own.drive, turning: full.turn / own.turn };
     const { shape, stand } = player;
@@ -253,7 +254,7 @@ export class Survey {
     if (!this.occupied) return false;
     const isHere = isSame(from, this.here);
     if (isHere && this.outlook.mayPush) return false;
-    const room = clamp(isHere ? this.gap : NARROW, TOUCHES, NARROW);
+    const room = clamp(isHere ? this.gap : ROOM_TO_TURN, TOUCHES, ROOM_TO_TURN);
     const samples = Math.ceil(Math.abs(angle) / degrees(20));
     for (let i = 1; i < samples; i++) {
       const stand = { ...from, heading: from.heading + (i / samples) * angle };
@@ -270,7 +271,6 @@ export class Survey {
     const way = Math.hypot(end.x - from.x, end.z - from.z) * (leg.backwards ? -1 : 1);
     const air = gapBetween(placed(swept(this.corners, way), from), occupied);
     if (air >= this.room) return 0;
-    if (air >= NARROW) return NERVES;
     if (gap >= this.room || !isSame(from, this.here)) return IMPOSSIBLE;
     // Two robots that are already too close have to be allowed to drive apart.
     const goal = placed(this.corners, end);
@@ -278,7 +278,7 @@ export class Survey {
     const isBad =
       gapBetween(goal, occupied) < Math.min(this.room, gap + LEAVES) ||
       leadsInto(middle, from.heading, way, occupied);
-    return isBad ? IMPOSSIBLE : NERVES;
+    return isBad ? IMPOSSIBLE : 0;
   }
 }
 
