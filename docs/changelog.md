@@ -20,10 +20,18 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - Each of two players has a half of the picture with a camera of their own. The mouse turns the camera of the half in which it is. After the match the half of the winner grows over the whole window.
 - In the camera "Driver" a small picture opens when your hand comes to your container. It shows from the side what the robot hides, so you see where the piece goes.
 - Foam that was pressed shows its dent, in a match and in a replay.
+- Play on the red side: in the settings, for every mode with one player. Everything is the other way round there, and in a real match you may have to start there.
+- After a defeat one sentence says why the bot had more trees: it was faster on every trip, it carried more, or you stood still for a long time.
+- The page of each robot begins with its catch, and so does the comparison. Tree Lifter and Roller Tube stack in the nursery, and nobody has said yet that this is allowed. So the comparison calls them "Best if allowed".
+- The page of each robot says what your team has to program itself. Our robots do it from the start.
 
 **Better**
 
 - The countdown stands in the clock instead of the middle of the field, so you see the pieces and can plan. What to do now stands above the keys instead of over the containers.
+- The learning path never asks for what you have shown already. A piece carried over the bumper counts in every mode, and so do a block and a tree in a drill. The first two steps have no clock.
+- Every result says what to try next, also when it has finished a step. If that is only another setting, such as Normal speed or the red side, a button plays again with it.
+- Results name the robot speed, yours and that of the bot.
+- The scenes of a replay stand in the order of the match.
 - The keys below the field fit in one row at the notebook size of 1366 x 768.
 - You choose the robot of the bot on the home screen, right below the bot. It was at the end of the settings.
 - "Behind" goes to the side at a container, so the arm no longer lies over it. "Behind" and "Claw" keep the robot clear of the score and the keys, also in a small window.
