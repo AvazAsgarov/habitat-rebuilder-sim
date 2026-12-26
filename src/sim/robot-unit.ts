@@ -51,7 +51,7 @@ export class RobotUnit {
     this.definition = getRobot(start.robotId);
     const { parts, wheels, joints, gripper } = this.definition;
     this.body = new RobotBodies(engine, this.definition, start.team);
-    this.controller = new RobotController(this.definition, this.body);
+    this.controller = new RobotController(this.definition, this.body, start.arm);
     this.landing = landingPoint(this.definition);
     this.hits = breakdowns ? new HitCounter(rate) : null;
     const { x, z, heading } = start.pose;

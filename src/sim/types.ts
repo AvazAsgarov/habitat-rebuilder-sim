@@ -30,6 +30,8 @@ export interface RobotStart {
   readonly team: Team;
   readonly robotId: string;
   readonly pose: StartPose;
+  /** The ready position of its arm, folded when missing. The hand is open. */
+  readonly arm?: PoseName;
   /** What it does before the clock starts, so that a match can begin in the middle. */
   readonly before?: readonly Preparation[];
 }
