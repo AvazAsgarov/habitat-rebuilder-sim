@@ -106,8 +106,6 @@ export const BUMPER = {
   toeHeight: 0.013,
   /** Length of one rubber segment; the seams are visible. */
   segment: 1.01,
-  /** Width of the yellow lid on top. */
-  lidWidth: 0.114,
   centerZ: toWorld(0, 76)[1],
 } as const;
 

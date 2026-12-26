@@ -16,7 +16,7 @@ import type { Skins } from './skins';
 import { solidsOf } from './solids';
 
 /** What is on the field in this match. */
-export interface Stage {
+interface Stage {
   readonly setup: WorldSetup;
   readonly pieces: Pieces;
   /** Everything that is drawn of each robot. */

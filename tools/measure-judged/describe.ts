@@ -8,7 +8,7 @@ const short = ({ rule, team, time, until, isOpen }: Violation): string =>
   `${time.toFixed(0)}${until - time > 1 ? `-${until.toFixed(0)}` : ''}${team[0]!}${rule.slice(2)}${isOpen ? '?' : ''}`;
 
 /** The longest time in which there is nothing to call. */
-export function longestGap(log: readonly Violation[]): number {
+function longestGap(log: readonly Violation[]): number {
   const times = log.filter((one) => !one.isOpen && isDuring(one)).map(({ time }) => time);
   const all = [0, ...times, MATCH_SECONDS].sort((a, b) => a - b);
   return Math.max(...all.slice(1).map((time, i) => time - all[i]!));

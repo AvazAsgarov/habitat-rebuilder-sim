@@ -43,7 +43,7 @@ function blockGeometry(): BufferGeometry {
 }
 
 /** Radius and half angle of a cone whose rounded tip ends exactly at its height. */
-export function coneProfile(): { profile: Outline; apex: number; halfAngle: number } {
+function coneProfile(): { profile: Outline; apex: number; halfAngle: number } {
   const { radius, height, tipRadius } = CONE;
   const bottom = -height / 2 + EDGE;
   const centre = height / 2 - tipRadius;

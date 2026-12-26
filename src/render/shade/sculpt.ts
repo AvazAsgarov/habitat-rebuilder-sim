@@ -30,7 +30,7 @@ export interface Finish {
 export type Axis = 'x' | 'y' | 'z';
 export type Outline = readonly (readonly [number, number])[];
 
-export interface PrismOptions {
+interface PrismOptions {
   readonly holes?: readonly Outline[];
   /** Rounds the shading of the sides. */
   readonly smooth?: boolean;
