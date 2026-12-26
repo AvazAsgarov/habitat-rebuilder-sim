@@ -70,6 +70,11 @@ export class Escape {
     return new Survey(this.player).mayTrespass || gapToRival(this.player) < IN_THE_WAY;
   }
 
+  /** It cannot turn where it is, so it does not get away by itself. */
+  get isHeld(): boolean {
+    return !new Survey(this.player).hasRoomToTurn(this.player.stand);
+  }
+
   /** Makes room for the other robot and lets it pass. */
   *stepAside(): Keys {
     const { player } = this;

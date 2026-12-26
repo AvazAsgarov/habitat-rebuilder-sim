@@ -62,15 +62,15 @@ const LONGEST_WAIT = 1.2;
 const DAMAGE = 12;
 /** With a robot after it, there is no time to wait. */
 const HUNTED = 30;
-/** Next to a wreck, worse than this is no way at all: to be lifted free costs less. */
-const WORST = 40;
-/** Of the time that is left it gives up so much, rather than all of it. */
-const STAKES = 0.7;
+/** After so many times without a way it tries short moves, and again after as many more. */
+const SHORT_MOVES = 3;
+/** Then a piece that it had given up is better than none. */
+const TRY_AGAIN = 3;
 /**
- * After so many times without a way it tries short moves, and then it asks for help. Next to a wreck
- * that comes sooner, because there waiting is of no use.
+ * After so many times it asks for help: soon when it cannot turn and nobody moves, later when the
+ * other robot may still make room. A robot that can turn is not held, so help is the last resort.
  */
-const PATIENCE = { normal: { tries: 2, help: 7 }, wreck: { tries: 1, help: 2 } } as const;
+const PATIENCE = { held: 4, waiting: 7, free: 14 } as const;
 
 /** What moves took the last times, in seconds. */
 class Pace {
@@ -148,10 +148,20 @@ export class Play {
     const { chase, mayPush } = this.outlook();
     if (chase || mayPush) return yield* escape.stepAside();
     this.noWay += 1;
-    const { tries, help } = this.hunter.isWreck ? PATIENCE.wreck : PATIENCE.normal;
-    if (this.noWay >= help) return yield* escape.callForHelp();
-    const isOut = this.noWay === tries && (yield* escape.manoeuvre());
+    if (this.noWay >= TRY_AGAIN) this.misses.pieces.clear();
+    if (this.noWay >= this.patience && escape.mayCall()) {
+      yield* escape.callForHelp();
+      // It stands somewhere else now, so it starts anew.
+      this.noWay = 0;
+      return;
+    }
+    const isOut = this.noWay % SHORT_MOVES === 0 && (yield* escape.manoeuvre());
     if (!isOut) yield* this.wait();
+  }
+
+  private get patience(): number {
+    if (!this.escape.isHeld) return PATIENCE.free;
+    return this.hunter.isStill ? PATIENCE.held : PATIENCE.waiting;
   }
 
   /** Does the next thing that is worth the time. */
@@ -180,13 +190,10 @@ export class Play {
 
   /** Seconds that everything may cost that goes wrong on a way. */
   private get mostTrouble(): number {
-    const { isHunting, isWreck, isStill } = this.hunter;
+    const { isHunting, isStill } = this.hunter;
     if (isHunting) return HUNTED;
-    // Next to a wreck it can only get better with help. Without that it goes, or it stays for ever.
-    if (isWreck && this.escape.mayCall()) return Math.min(WORST, this.timeLeft / 2);
-    if (isWreck) return STAKES * this.timeLeft;
-    // It may get better when it waits, unless nobody moves.
-    return isStill ? this.timeLeft / 2 : DAMAGE * (1 + this.noWay);
+    // It may get better when it waits, unless nobody moves. But nobody waits for ever.
+    return (isStill ? this.timeLeft / 2 : DAMAGE) * (1 + this.noWay);
   }
 
   private options(load: readonly PieceState[]): Option[] {
