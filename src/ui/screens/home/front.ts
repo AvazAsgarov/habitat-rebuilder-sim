@@ -3,7 +3,7 @@ import type { AssistLevel } from '../../../control/types';
 import { paceOf } from '../../../progress';
 import type { Settings } from '../../../progress/types';
 import { bestLine } from '../../logic/best-line';
-import { LEVEL_NAMES, speedName } from '../../logic/names';
+import { botSpeedNote, LEVEL_NAMES, speedName } from '../../logic/names';
 import { offerOf } from '../../logic/path-words';
 import { choice } from '../../parts/choice';
 import { el } from '../../parts/dom';
@@ -95,6 +95,7 @@ export function createFront(
   const best = el('p', { class: 'best' });
   // Until there is something to beat, its place says what the mode is.
   const about = el('p', { 'aria-hidden': 'true' });
+  const botSpeed = el('p', { class: 'bot-speed' });
 
   return {
     element: el(
@@ -103,7 +104,7 @@ export function createFront(
       el('h1', {}, 'Habitat Rebuilder ', el('span', {}, 'Simulator')),
       next.element,
       choices,
-      el('div', { class: 'go' }, el('div', {}, best, about), start, two),
+      el('div', { class: 'go' }, el('div', {}, best, about, botSpeed), start, two),
       el('nav', { class: 'pages-nav', 'aria-label': 'More' }, ...pages, createFullScreenButton()),
       el('footer', {}, 'Unofficial. Not affiliated with GENIUS Olympiad.'),
       fieldEdge(),
@@ -119,7 +120,9 @@ export function createFront(
       speed.textContent = speedName(paceOf(settings));
       start.setAttribute('aria-description', `${mode.title}, ${speed.textContent}`);
       const line = bestLine(mode, { ...settings, robotId: robot.id }, results, runs);
-      about.textContent = line ? '' : mode.summary;
+      botSpeed.textContent = mode.opponent ? botSpeedNote(settings.botSkill) : '';
+      // In a match against a bot that says it all.
+      about.textContent = line || (mode.opponent && !mode.drill) ? '' : mode.summary;
       best.replaceChildren(
         ...(line ? [el('strong', {}, line.title), ' ', el('span', {}, line.detail)] : []),
       );

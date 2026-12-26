@@ -154,7 +154,7 @@
   font: 600 1.375rem/1.2 var(--display);
 }
 
-.best span {
+:is(.best span, .bot-speed) {
   color: #c3ccd1;
 }
 
@@ -431,6 +431,11 @@
 
   .best strong {
     font-size: 1rem;
+    white-space: nowrap;
+  }
+
+  .go .bot-speed {
+    font-size: 0.8125rem;
     white-space: nowrap;
   }
 

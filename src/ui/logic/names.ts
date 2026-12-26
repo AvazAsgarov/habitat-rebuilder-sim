@@ -35,9 +35,8 @@ export const conditionsOf = ({
     .filter(Boolean)
     .join(', ');
 
-/** Beside the choice of a bot: a beginner drives at Calm and has to know how fast the other one is. */
-export const botSpeedNote = (skill: BotSkill): string =>
-  `Drives at ${PACE_NAMES[BOT_PACES[skill]]} speed`;
+/** Beside Start: a beginner drives at Calm and has to know how fast the other one is. */
+export const botSpeedNote = (skill: BotSkill): string => `Bot at ${speedName(BOT_PACES[skill])}`;
 
 /** Less help makes the same score worth more, so a score is never shown without it. */
 export const withHelp = (level: AssistLevel): string => `with ${LEVEL_NAMES[level]} help`;

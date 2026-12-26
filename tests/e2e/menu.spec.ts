@@ -56,7 +56,7 @@ for (const [width, height] of [
 ] as const) {
   test(`at ${width} x ${height} all that starts a match is in view`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await visitWith(page, { settings: { modeId: 'bot-match' } });
+    await visitWith(page, { settings: { modeId: 'bot-match', botSkill: 'champion' } });
     const alone = MODES.filter(({ opponent }) => opponent !== 'friend');
     for (const name of [...alone.map(({ title }) => title), 'Champion', 'Hard']) {
       await expect(page.locator('.front label', { hasText: name })).toBeInViewport({ ratio: 1 });
@@ -64,7 +64,10 @@ for (const [width, height] of [
     await expect(page.locator('.picker label', { hasText: classBot!.name })).toBeInViewport({
       ratio: 1,
     });
-    await expect(page.getByText('calm speed')).toBeInViewport({ ratio: 1 });
+    // Both speeds stand side by side.
+    for (const text of ['calm speed', 'Bot at full speed']) {
+      await expect(page.getByText(text, { exact: true })).toBeInViewport({ ratio: 1 });
+    }
     for (const name of [
       /^Next step/,
       /^Path/,
