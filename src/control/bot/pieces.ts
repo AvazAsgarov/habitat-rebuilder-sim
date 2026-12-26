@@ -61,6 +61,6 @@ export function freeSpots({ state, team }: Player): Vec2[] {
   ).filter(([x, z]) => around.every((piece) => beside(piece, x, z) > 2 * BLOCK.radius + AIR));
 }
 
-/** What the hand lets go now falls into the nursery. */
-export const isAboveNursery = ({ own: { toolPoint } }: Player): boolean =>
+/** What falls out of the hand now stays in the nursery, also from up where the robot carries it. */
+export const isDeepInNursery = ({ own: { toolPoint } }: Player): boolean =>
   insideRect(NURSERY, toolPoint[0], toolPoint[2]);
