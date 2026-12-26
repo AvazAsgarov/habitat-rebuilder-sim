@@ -353,6 +353,10 @@ In the real page at 1920 x 1080 and automatic quality, with a full hall and with
 
 The first picture of the page comes as early as before, because the hall is built after it, while the menu is open.
 
+**One late picture** remains at the start of a match. In the first three seconds against the bot the slowest picture took 50 and 50 ms with a full hall, and 33 and 100 ms with an empty one. So it does not come from the hall. Before the menu drew each new part once, unseen, it was 83 and 67 ms with a full hall.
+
+**Memory.** A full hall needs about 6 MB more: 37 MB instead of 31 MB, counted after the browser had cleaned up. The hall is built once and stays the same through all matches.
+
 **Two halves.** Both pictures are drawn into the same window, one after the other. The shadows are drawn only once for both. The small picture of the hand is a third one, and it is drawn only while a hand is at its container.
 
 Measured on 26 December 2026 in a visible Chrome window on the same laptop, plugged in and without the battery saver. In the real page, with physics and display, two robots drove for 6.5 seconds in each run:

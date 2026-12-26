@@ -256,22 +256,16 @@ export function tribune(width: number, s: Sculpt): void {
 }
 
 /** Where the scoreboard shows its light: a sheet of this size, with its middle at this height. */
-export const BOARD = { width: 2.2, height: 1.2, middle: 2.75, depth: 0.12 } as const;
+export const BOARD = { width: 1.65, height: 0.9, middle: 1.15, depth: 0.09 } as const;
 export function boardStand(s: Sculpt): void {
   const { width, height, middle, depth } = BOARD;
-  s.finish(DARK).box([width + 0.1, height + 0.1, depth], [0, middle, -depth / 2 - 0.004], 0.012);
+  s.finish(DARK).box([width + 0.08, height + 0.08, depth], [0, middle, -depth / 2 - 0.004], 0.012);
   s.finish(TUBE);
-  for (const x of [-1, 1]) {
-    const at = x * (width / 2 - 0.25);
-    for (const z of [-0.14, 0.02]) {
-      s.box([0.04, middle, 0.04], [at, middle / 2, z - 0.12], 0.005);
-    }
-    for (let y = 0.35; y < middle - height / 2; y += 0.42) {
-      s.box([0.022, 0.022, 0.14], [at, y, -0.18], 0.003);
-    }
-    s.box([0.08, 0.05, 1.1], [at, 0.025, -0.1], 0.008);
-    tube(s, [at, 0.05, 0.4], [at, 0.75, -0.08], 0.014);
-    tube(s, [at, 0.05, -0.6], [at, 0.75, -0.26], 0.014);
+  for (const side of [-1, 1]) {
+    const at = side * (width / 2 - 0.225);
+    s.box([0.05, middle, 0.04], [at, middle / 2, -depth - 0.024], 0.005);
+    s.box([0.07, 0.04, 0.62], [at, 0.02, -0.04], 0.008);
+    tube(s, [at, 0.04, -0.3], [at, 0.6, -depth - 0.04], 0.012);
   }
-  s.box([width - 0.5, 0.03, 0.03], [0, 0.9, -0.18], 0.004);
+  s.box([width - 0.45, 0.03, 0.03], [0, 0.32, -depth - 0.024], 0.004);
 }

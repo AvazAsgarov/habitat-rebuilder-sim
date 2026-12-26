@@ -15,6 +15,8 @@ const DARK = 0;
 /** Places for the digits of a score, with its sign, and of the clock. */
 const PLACES = 5;
 const CLOCK = 3;
+/** The numbers in the shader are for a sheet of this height. It is drawn as large as the board is. */
+const SHEET = 1.2;
 /** Below this height are the scores, above it is the clock. */
 const LINE = 0.02;
 
@@ -52,6 +54,7 @@ export class Scoreboard {
 
   constructor() {
     const { width, height } = BOARD;
+    const scale = SHEET / height;
     const paint = (hex: number): { value: Color } => ({ value: new Color(hex) });
     const material = new ShaderMaterial({
       uniforms: {
@@ -65,7 +68,7 @@ export class Scoreboard {
       vertexShader: /* glsl */ `
         varying vec2 vAt;
         void main() {
-          vAt = position.xy;
+          vAt = position.xy * ${scale.toFixed(4)};
           gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
         }`,
       fragmentShader: /* glsl */ `
@@ -111,7 +114,7 @@ export class Scoreboard {
           return digit( q, size, strokes[ first + k ], blur );
         }
         void main() {
-          vec2 half_ = vec2( ${(width / 2).toFixed(3)}, ${(height / 2).toFixed(3)} );
+          vec2 half_ = vec2( ${((width / 2) * scale).toFixed(3)}, ${(SHEET / 2).toFixed(3)} );
           float blur = max( 0.7 * fwidth( vAt.y ), 0.001 );
           float middle = ${LINE.toFixed(3)};
           vec3 color = ground;

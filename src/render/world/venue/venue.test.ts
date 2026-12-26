@@ -1,17 +1,23 @@
-import { Mesh, type BufferGeometry, type Material, type ShaderMaterial } from 'three';
+import { Mesh, type BufferGeometry, type Material, type ShaderMaterial, type Vector3 } from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Moment } from '../../../modes/types';
-import { FIELD_SIZE, WALL_THICKNESS } from '../../../spec/field';
+import { add, type Vec3 } from '../../../shared/math';
+import { FIELD_SIZE, START_POSES, TEAMS, WALL_THICKNESS } from '../../../spec/field';
+import { createRig, USUAL_EDGES, type CameraPose, type Subject } from '../../cameras';
+import { FreeRig } from '../../free-camera';
+import { project } from '../../testing';
 import { HALL } from '../windows';
 import type { Person } from './crowd';
+import { BOARD } from './furniture';
 import { Venue } from './index';
 import { PARTS } from './parts';
-import { crewsOf, pitsOf, ringOf, sittersOf, stepsOf, watchersOf } from './plan';
+import { BOARD_PLACE, crewsOf, pitsOf, ringOf, sittersOf, stepsOf, watchersOf } from './plan';
 import { POSES } from './poses';
 import { MOST } from './scenery';
 import { MODELS } from './wardrobe';
 
 const LIMIT = 1.5;
+const DT = 1 / 60;
 const TREE = [{ kind: 'gain', rule: 'S-TREE' }] as unknown as readonly Moment[];
 const meshesOf = (venue: Venue): Mesh<BufferGeometry, Material>[] =>
   venue.group.children.filter((child) => child instanceof Mesh) as Mesh<BufferGeometry, Material>[];
@@ -49,6 +55,41 @@ describe('the plan of the hall', () => {
       const isBehind = Math.abs(at[0]) < edge && at[2] < 0;
       if (isBehind) expect(at[2], String(at)).toBeLessThan(-edge - 1.3);
     }
+  });
+
+  describe.each(TEAMS)('the scoreboard and the driver of %s', (team) => {
+    const { x, heading } = START_POSES[team];
+    // From the Starting Plot to the containers.
+    const places = Array.from({ length: 16 }, (_, i) => START_POSES[team].z - 0.2 * i);
+    const subjects = places.map((z): Subject => {
+      const robot: Vec3 = [x, 0, z];
+      return { team, robot, heading, tool: robot, aspect: 16 / 9, covered: USUAL_EDGES };
+    });
+    const look = (pose: CameraPose, right: number, up: number): Vector3 =>
+      project(pose, 16 / 9, add(BOARD_PLACE, [right, BOARD.middle + up, 0]));
+
+    it('is in the picture when the camera is held low', () => {
+      for (const subject of subjects) {
+        const hand = new FreeRig(createRig('driver').update(subject, DT), 'driver', true);
+        hand.turn(0, -1);
+        hand.zoom(10);
+        let pose = hand.update(subject, DT);
+        for (let i = 0; i < 90; i++) pose = hand.update(subject, DT);
+        const { x: right, y: up } = look(pose, 0, 0);
+        expect(Math.abs(right), `robot at ${subject.robot[2]}`).toBeLessThan(0.9);
+        expect(up, `robot at ${subject.robot[2]}`).toBeLessThan(0.9);
+      }
+    });
+
+    it('never comes out from behind the match display in the usual picture', () => {
+      for (const subject of subjects) {
+        const pose = createRig('driver').update(subject, DT);
+        for (const side of [-0.5, 0.5]) {
+          const { y } = look(pose, side * BOARD.width, -BOARD.height / 2);
+          expect(y, `robot at ${subject.robot[2]}`).toBeGreaterThan(1 - 2 * USUAL_EDGES.top);
+        }
+      }
+    });
   });
 
   it('has no more people in one part than the shader has places for', () => {

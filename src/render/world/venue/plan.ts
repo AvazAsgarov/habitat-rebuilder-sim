@@ -39,8 +39,12 @@ const STANDING = ['waits', 'folds', 'rests', 'films'] as const;
 /** Metres from the middle of the field to the barriers at the back and at the sides. */
 export const RING = { back: 3.5, left: 4.1, right: 4.5, front: 2.1 } as const;
 
-/** The scoreboard stands behind those who watch, and shows its light above their heads. */
-export const BOARD_PLACE: Vec3 = [0.2, 0, -5.7];
+/**
+ * The scoreboard stands before the middle belt at the back, at the height of the eyes. Higher up, a
+ * camera that follows the robot hardly ever sees it. Lower down, it would hang into the usual
+ * picture of the drivers.
+ */
+export const BOARD_PLACE: Vec3 = [0.2, 0, -3.38];
 
 /** The barriers, the table of the referee and the scoreboard: they stand there in every match. */
 export function ringOf(): Scene {
@@ -71,7 +75,7 @@ export function ringOf(): Scene {
   });
   corner.group(BOARD_PLACE, 0, () => {
     corner.thing('board', boardStand);
-    for (const x of [-0.85, 0.85]) corner.shade([x, -0.1], [0.05, 1], 0.14, 0.45);
+    for (const x of [-0.6, 0.6]) corner.shade([x, -0.04], [0.05, 0.56], 0.14, 0.45);
   });
   return corner;
 }
@@ -80,16 +84,16 @@ export function ringOf(): Scene {
 export function watchersOf(): Scene {
   const corner = new Corner(new Casting(7));
   const { left, right } = RING;
-  // Groups with air between them, never an even row.
+  // Groups with air between them, never an even row, and nobody behind the scoreboard.
   const behind: readonly (readonly [x: number, z: number, turn: number])[] = [
     [-3.55, -4.15, 0.35],
     [-3.0, -4.05, 0.1],
     [-2.62, -4.55, 0.25],
-    [-1.35, -4.0, 0.12],
-    [-0.8, -4.2, -0.2],
-    [0.62, -4.1, 0.1],
-    [1.12, -3.98, -0.1],
-    [1.42, -4.6, -0.05],
+    [-1.72, -4.0, 0.12],
+    [-1.18, -4.2, 0.2],
+    [1.42, -4.12, -0.2],
+    [1.94, -3.98, -0.1],
+    [1.8, -4.62, -0.05],
     [2.75, -4.02, -0.3],
     [3.28, -4.22, -0.1],
     [3.95, -4.1, -0.55],
