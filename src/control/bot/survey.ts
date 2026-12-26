@@ -78,8 +78,6 @@ export interface Outlook {
   readonly pace?: Pace;
   /** The other robot was in the way a moment ago. */
   readonly wasBlocked?: boolean;
-  /** Short and slow moves in a narrow place may come closer to the other robot. */
-  readonly isNarrow?: boolean;
 }
 
 export class Survey {
@@ -91,7 +89,6 @@ export class Survey {
   private readonly corners: Corners;
   private readonly axle: number;
   private readonly occupied: Outline | null;
-  private readonly room: number;
   /** Air between both robots now, in metres. */
   private readonly gap: number;
   /** A robot that was pushed into a forbidden place has to be allowed to get out. */
@@ -107,7 +104,6 @@ export class Survey {
     player: Player,
     private readonly outlook: Outlook = {},
   ) {
-    this.room = outlook.isNarrow ? NARROW : ROOM;
     const [full, own] = [PACINGS.full, PACINGS[outlook.pace ?? 'full']];
     this.slower = { driving: full.drive / own.drive, turning: full.turn / own.turn };
     const { shape, stand } = player;
@@ -151,11 +147,6 @@ export class Survey {
     const cost = this.look(before);
     const more = cost === IMPOSSIBLE ? 0 : this.costOf(step, before, leg);
     return (step.cost = Math.min(IMPOSSIBLE, cost + more));
-  }
-
-  /** The last leg leads through no forbidden place and not into the other robot. */
-  isPossible(step: Step): boolean {
-    return this.look(step) - (step.before?.cost ?? 0) < FORBIDDEN;
   }
 
   /** Seconds that it costs to stay here for a while with a robot around that comes after this one. */
@@ -274,15 +265,15 @@ export class Survey {
     const from = { ...start, heading: end.heading };
     const way = Math.hypot(end.x - from.x, end.z - from.z) * (leg.backwards ? -1 : 1);
     const air = gapBetween(placed(swept(this.corners, way), from), occupied);
-    if (air >= this.room) return 0;
+    if (air >= ROOM) return 0;
     const nerves = this.outlook.wasBlocked ? NERVES.blocked : NERVES.calm;
     if (air >= NARROW) return nerves;
-    if (gap >= this.room || !isSame(from, this.here)) return IMPOSSIBLE;
+    if (gap >= ROOM || !isSame(from, this.here)) return IMPOSSIBLE;
     // Two robots that are already too close have to be allowed to drive apart.
     const goal = placed(this.corners, end);
     const middle = pointAhead(from, -this.axle);
     const isBad =
-      gapBetween(goal, occupied) < Math.min(this.room, gap + LEAVES) ||
+      gapBetween(goal, occupied) < Math.min(ROOM, gap + LEAVES) ||
       leadsInto(middle, from.heading, way, occupied);
     return isBad ? IMPOSSIBLE : nerves;
   }

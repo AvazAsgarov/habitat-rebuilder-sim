@@ -12,7 +12,6 @@ import { gapToRival } from './rival';
 import { towards } from './steps';
 import { Survey, type Outlook } from './survey';
 import type { Trouble } from './trouble';
-import { wayOut } from './way-out';
 import { wayAside, wayHome } from './ways';
 
 /** Seconds that it waits aside to let the other robot pass. */
@@ -196,17 +195,6 @@ export class Escape {
         [drive, 'right'] as const,
       ]),
     ];
-  }
-
-  /** Leaves a narrow place with short moves. False when that is not possible either. */
-  *manoeuvre(): Keys<boolean> {
-    const { player, guard } = this;
-    const way = yield* wayOut(player);
-    guard.reset();
-    if (!way) return false;
-    yield* guard.unless(follow(player, way), () => null);
-    guard.reset();
-    return true;
   }
 
   /**

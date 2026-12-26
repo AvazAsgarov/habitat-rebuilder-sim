@@ -142,8 +142,7 @@ export class Play {
     if (chase || mayPush) return yield* escape.stepAside();
     if (escape.failingFor > TRIES_AGAIN) this.misses.pieces.clear();
     if (yield* escape.askForHelp(!this.hunter.isStill)) return;
-    const isOut = escape.failingFor > 0 && escape.isHeld && (yield* escape.manoeuvre());
-    if (!isOut) yield* this.wait();
+    yield* this.wait();
   }
 
   /** Does the next thing that is worth the time. */
