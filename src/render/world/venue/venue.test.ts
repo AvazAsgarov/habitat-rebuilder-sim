@@ -175,13 +175,15 @@ describe('the hall', () => {
     let steps = 0;
     let longest = 0;
     while (meshesOf(next).length < meshesOf(venue).length && steps < 1e5) {
-      const start = performance.now();
+      // Time of the processor, because a busy machine makes every step wait.
+      const before = process.cpuUsage();
       next.work(0);
-      longest = Math.max(longest, performance.now() - start);
+      const { user, system } = process.cpuUsage(before);
+      longest = Math.max(longest, (user + system) / 1000);
       steps++;
     }
     expect(steps).toBeGreaterThan(100);
-    // Room for a busy machine: on a quiet one no step takes more than a few milliseconds.
+    // Room for a slow machine: on ours no step takes more than a few milliseconds.
     expect(longest).toBeLessThan(150);
 
     const meshes = meshesOf(next);
