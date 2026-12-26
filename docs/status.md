@@ -86,7 +86,8 @@ Updated: 2026-12-26. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 **On other computers**
 
-- Tried in Chrome only. Firefox, Safari and slower laptops are untested.
+- People have played it in Chrome only. GitHub's machines also play it in Firefox, in Edge and in WebKit, the engine of Safari: matches, a penalty, the replay, the drills and two players, with real keys. Nobody has tried it in Safari itself, or on a slower laptop.
+- Safari deletes what a page has stored when you do not touch that page for seven days of browsing. Then your results are gone.
 - Without a graphics card the picture is slow, and the match then runs in slow motion. The keys still react at once.
 - Phones and tablets cannot play yet: there are no touch controls. They get a page that says so, with the film and a button that copies the link. When you press a key on a tablet with a keyboard, the game starts.
 
