@@ -40,7 +40,8 @@ async function open(page: Page): Promise<void> {
     window.Worker = class extends Real {
       constructor(url: string | URL, options?: WorkerOptions) {
         super(url, options);
-        window.physics = this;
+        // Another one makes the sounds.
+        if (/\/worker[^/]*$/.test(`${url}`)) window.physics = this;
       }
     };
   });

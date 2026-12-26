@@ -34,17 +34,19 @@ const makeUpMatches = (page: Page) =>
   );
 
 test('leaving the page ends the matches at once', async ({ page }) => {
+  /** The match and the sounds have workers of their own, and those stay. */
+  const players = (): number =>
+    page.workers().filter((worker) => worker.url().includes('/lab-worker')).length;
   await page.goto('/');
-  await expect.poll(() => page.workers().length).toBe(1);
   await open(page);
   await expect(slider(page)).toBeHidden();
   await compare(page).click();
   // Real matches: the curves have begun to grow.
   await expect(slider(page)).toBeEnabled({ timeout: 60_000 });
   await expect(page.getByRole('heading', { name: 'The bot is playing' })).toBeVisible();
-  expect(page.workers().length).toBeGreaterThan(1);
+  expect(players()).toBeGreaterThan(0);
   await page.keyboard.press('Escape');
-  await expect.poll(() => page.workers().length).toBe(1);
+  await expect.poll(players).toBe(0);
 });
 
 test('the keyboard alone starts a comparison and asks for any moment of it', async ({ page }) => {
