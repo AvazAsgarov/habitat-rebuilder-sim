@@ -16,6 +16,7 @@ test('every decision of ours has its row, and the row is about the same thing', 
     'S-TREE': /140/,
     'P-CROSS': /tape/,
     'P-HIT': /pushing/i,
+    'P-FIELD': /whole second/,
   };
   const all = [...Object.values(RULES), wordsFor({ rule: 'P-CROSS', onBumper: true })];
   const ours = all.filter(({ reading }) => reading);

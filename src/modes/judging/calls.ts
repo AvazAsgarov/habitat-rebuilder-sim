@@ -17,6 +17,8 @@ export interface Violation {
   readonly team: Team;
   /** Match time in seconds. */
   readonly time: number;
+  /** It could be seen from then on, and the referee counted it only later. */
+  readonly since?: number;
   /** Until then it can still be seen, such as a fourth piece in the hand. */
   readonly until: number;
   /** Nobody can be sure: the rules leave it open, or it can hardly be seen. It never counts. */
@@ -46,9 +48,10 @@ export const EARLY = 0.5;
 /** A late call belongs to something that is not longer ago than this. */
 const REMEMBERS = 15;
 
-const isAbout = (call: Call, { time }: Violation): boolean => call.time >= time - EARLY;
-export const isInTime = (call: Pick<Call, 'time'>, { time, until }: Violation): boolean =>
-  call.time >= time - EARLY && call.time <= until + REACTION;
+const isAbout = (call: Pick<Call, 'time'>, { time, since = time }: Violation): boolean =>
+  call.time >= since - EARLY;
+const isInTime = (call: Pick<Call, 'time'>, one: Violation): boolean =>
+  isAbout(call, one) && call.time <= one.until + REACTION;
 
 const newestFirst = (one: Violation, other: Violation): number => other.time - one.time;
 

@@ -3,7 +3,7 @@ import { DRIVES, ROBOT_HALF, scene, type Scene } from '../../rules/testing/scene
 import { BLOCK } from '../../spec/pieces';
 import { inches } from '../../spec/units';
 import { Scoreboard } from '../scoreboard';
-import type { Violation } from './calls';
+import { judgeCalls, type Violation } from './calls';
 import { Truth } from './truth';
 
 const RATE = 120;
@@ -65,6 +65,34 @@ describe('robots that meet', () => {
   test('a slow touch could be a hit of either', () => {
     const { log } = watch([0.5, meet(0.1)], [1, touch(0.1)]);
     expect(what(log)).toEqual(['blue P-HIT?', 'red P-HIT?']);
+  });
+});
+
+describe('a fourth loose piece', () => {
+  const strewn = (count: number): Scene => {
+    const built = field().robot('blue', 30, 76, DRIVES);
+    for (let id = 0; id < count; id++) built.block(id).onMat(10 + 6 * id, 60);
+    return built;
+  };
+
+  test('counts after a second, and can be called as soon as it lies there', () => {
+    const { log } = watch([1, strewn(3)], [3, strewn(4)], [2, strewn(3)]);
+    expect(what(log)).toEqual(['blue P-FIELD']);
+    expect(log[0]!.time).toBeCloseTo(2, 1);
+    const { verdicts } = judgeCalls([{ rule: 'P-FIELD', team: 'blue', time: 1.1 }], log);
+    expect(verdicts[0]!.kind).toBe('right');
+  });
+
+  test('is something to argue about when it is gone before that', () => {
+    expect(what(watch([1, strewn(3)], [0.8, strewn(4)], [2, strewn(3)]).log)).toEqual([
+      'blue P-FIELD?',
+    ]);
+  });
+
+  test('that is gone for a moment is no second mistake', () => {
+    const { log } = watch([1, strewn(3)], [2, strewn(4)], [0.8, strewn(3)], [2, strewn(4)]);
+    expect(what(log)).toEqual(['blue P-FIELD']);
+    expect(log[0]!.until).toBeCloseTo(5.8, 1);
   });
 });
 

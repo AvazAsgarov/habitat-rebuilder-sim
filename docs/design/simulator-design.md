@@ -328,7 +328,9 @@ Two bots play a match and break rules on purpose. The student stops the match, n
 | The same one twice | once |
 | Something that one real referee would call and another would not | nothing, and the desk says that it is hard to say |
 
-"Hard to say" is a robot on the second tape of the border, a touch in which both robots are slow, or a gap of less than 4 mm between two trees. A student who sees more than our referee does is not punished for it.
+"Hard to say" is a robot on the second tape of the border, a touch in which both robots are slow, a fourth loose piece that is gone within a second, or a gap of less than 4 mm between two trees. A student who sees more than our referee does is not punished for it.
+
+Our referee counts too many loose pieces only after a whole second. The student may call them as soon as the fourth one lies there.
 
 **The mark** is the share of right calls in all that were right, wrong or missed. The page keeps the best one of each match. The next match is always the first without a mark, and later the one that went worst.
 

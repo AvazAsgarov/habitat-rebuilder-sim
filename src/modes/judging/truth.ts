@@ -2,19 +2,22 @@
  * What a perfect referee would call in a match, and for how long it can be seen. The penalties come
  * from the referee of the simulator. What a real one could see in another way is marked as open.
  */
+import { LOOSE_LASTS_SECONDS } from '../../rules/limits';
 import type { RuleEvent } from '../../rules/types';
 import { containerAt, grow, overlaps, sideAt } from '../../rules/zones';
 import type { PieceState, RobotState, WorldState } from '../../sim/types';
 import { otherTeam, sideOf, TAPE_WIDTH, TEAMS, type Team } from '../../spec/field';
 import { MAX_CARRIED, MAX_LOOSE, type PlayPenaltyId } from '../../spec/rules';
 import type { Scoreboard } from '../scoreboard';
-import type { Violation } from './calls';
+import { EARLY, type Violation } from './calls';
 import { finalViolations } from './final';
 
 /** Whoever has not seen it after so many seconds does not see it any more. */
 const LONGEST = 7;
 /** It is over when it has not been seen for so long: a piece may rattle in a hand. */
 const GONE = 0.25;
+const goneAfter = (rule: PlayPenaltyId): number =>
+  rule === 'P-FIELD' ? LOOSE_LASTS_SECONDS : GONE;
 /** When both robots are slower than this, in m/s, nobody can be sure that it was a hit. */
 const SLOW = 0.35;
 /** The speed of a hit is the highest one in so many seconds before it. */
@@ -26,6 +29,8 @@ interface Watched {
   readonly rule: PlayPenaltyId;
   readonly team: Team;
   readonly time: number;
+  /** It looked like one from then on. */
+  readonly since: number;
   lastSeen: number;
   /** The referee has not counted it. */
   readonly isDoubt: boolean;
@@ -61,7 +66,7 @@ export class Truth {
       const crossing = this.present('P-CROSS', team);
       if (crossing && !crossing.isDoubt && isSurelyAcross(robot)) crossing.isOpen = false;
     }
-    for (const one of this.watched) one.isOver ||= time - one.lastSeen > GONE;
+    for (const one of this.watched) one.isOver ||= time - one.lastSeen > goneAfter(one.rule);
   }
 
   /** Adds what is wrong with the picture of the end. */
@@ -73,9 +78,11 @@ export class Truth {
 
   /** Everything so far, in the order in which it happened. */
   get log(): readonly Violation[] {
-    const during = this.watched.map(({ rule, team, time, lastSeen, isOpen }): Violation => {
+    const during = this.watched.map(({ rule, team, time, since, lastSeen, isOpen }): Violation => {
       const until = Math.min(lastSeen, time + LONGEST);
-      return { rule, team, time, until, ...(isOpen && { isOpen }) };
+      // Whoever saw it as soon as it was there was right.
+      const wasLater = time - since > EARLY;
+      return { rule, team, time, ...(wasLater && { since }), until, ...(isOpen && { isOpen }) };
     });
     return [...during, ...this.final];
   }
@@ -93,15 +100,16 @@ export class Truth {
   private count(rule: PlayPenaltyId, team: Team): void {
     const seen = this.present(rule, team);
     if (seen?.isDoubt) this.watched.splice(this.watched.indexOf(seen), 1);
-    this.begin(rule, team, false);
+    this.begin(rule, team, false, seen?.isDoubt ? seen.time : this.time);
   }
 
-  private begin(rule: PlayPenaltyId, team: Team, isDoubt: boolean): void {
+  private begin(rule: PlayPenaltyId, team: Team, isDoubt: boolean, since = this.time): void {
     const { time } = this;
     const isSlow = rule === 'P-HIT' && Math.max(...this.speeds.map(({ speed }) => speed)) < SLOW;
     // A crossing is open until the robot is far enough across.
     const isOpen = isDoubt || rule === 'P-CROSS' || isSlow;
-    this.watched.push({ rule, team, time, lastSeen: time, isDoubt, isOpen, isOver: false });
+    const seen = { rule, team, time, since, lastSeen: time };
+    this.watched.push({ ...seen, isDoubt, isOpen, isOver: false });
   }
 
   /** `isDoubt`: when it looks like one and the referee has not counted it, it is an open one. */
