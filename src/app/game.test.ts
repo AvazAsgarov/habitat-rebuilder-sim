@@ -479,7 +479,7 @@ test('beside the result the camera goes round, but not beside another page', () 
 test('tells the camera what the match display hides', () => {
   const edges = { top: 0.1, bottom: 0.1, left: 0, right: 0.2 };
   actions.coverMatch(edges);
-  expect(view.coverMatch!.mock.lastCall).toEqual([edges]);
+  expect(view.coverMatch!.mock.lastCall).toEqual([edges, 'blue']);
 });
 
 test('leaving the full screen pauses the match, entering it does not', () => {
@@ -596,7 +596,7 @@ test('the keys of the page do what the key help says', () => {
   press(PAGE_KEYS.camera);
   expect(loadSettings().camera).not.toBe(DEFAULT_SETTINGS.camera);
   press(PAGE_KEYS.rescue);
-  expect(worker.sent.at(-1)).toEqual({ type: 'rescue' });
+  expect(worker.sent.at(-1)).toEqual({ type: 'rescue', team: 'blue' });
   press(PAGE_KEYS.pause);
   expect(ui.showPause).toHaveBeenCalledOnce();
 });

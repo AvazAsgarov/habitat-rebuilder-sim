@@ -48,9 +48,7 @@ beforeEach(() => {
 const open = (clips: readonly Clip[], modeId = 'solo-match'): void =>
   room.open(
     { type: 'review', clips, moments: [], start: 0, end: 100 },
-    'blue',
-    getMode(modeId),
-    'top',
+    { mode: getMode(modeId), team: 'blue', mistakeOf: 'blue', camera: 'top' },
   );
 const draw = (seconds = 0): ReplayState => {
   for (let ms = 0; ms <= seconds * 1000; ms += 20) room.draw((nowMs += 20));

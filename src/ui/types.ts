@@ -20,8 +20,11 @@ export interface UiData {
 
 /** What the player asks for by clicking. */
 export interface UiActions {
-  /** `stepId`: the step of the learning path that this match is for. */
-  start(modeId: string, stepId?: string): void;
+  /**
+   * `stepId`: the step of the learning path that this match is for. It is always for one person.
+   * `crew`: two people share the robot, where `allowsCrew`.
+   */
+  start(modeId: string, stepId?: string, crew?: boolean): void;
   pause(): void;
   resume(): void;
   restart(): void;
@@ -29,24 +32,25 @@ export interface UiActions {
   finish(): void;
   /** Leave to the home screen without a result. */
   quit(): void;
-  rescue(): void;
+  /** Without a team it is for the first player, here and below. */
+  rescue(team?: Team): void;
   /** Five seconds back, where the mode allows it: `SessionStatus.canRewind`. */
   rewind(): void;
-  /** The last mistake again: from the match, its pause or its result. */
-  openReplay(): void;
+  /** The last mistake again: from the match, its pause or its result. With a team: a mistake of theirs. */
+  openReplay(team?: Team): void;
   /** Back to the pause of the match, or to the result. */
   closeReplay(): void;
   readonly replay: ReplayActions;
   changeSettings(settings: Settings): void;
   /** Also the camera that was chosen before, for a player who looks around by hand. */
-  chooseCamera(camera: CameraMode): void;
-  nextCamera(): void;
+  chooseCamera(camera: CameraMode, team?: Team): void;
+  nextCamera(team?: Team): void;
   /** Everything that is known about the player. */
   clearResults(): void;
   /** The home screen hides another part of the picture than before. */
   cover(covered: Covered): void;
-  /** The match display hides this much at each edge of the picture. */
-  coverMatch(edges: Edges): void;
+  /** The match display hides this much at each edge of the picture, or of the half of this team. */
+  coverMatch(edges: Edges, team?: Team): void;
   /** The same for the replay, as long as it is open. */
   coverReplay(edges: Edges): void;
   /** The result hides this part of the picture. The camera shows the last tree beside it. */
@@ -65,6 +69,8 @@ export interface ReplayActions {
   step(direction: 1 | -1): void;
   seek(time: number): void;
   setSpeed(speed: ReplaySpeed): void;
+  /** Only the scenes of this team, or null for those of both. */
+  only(team: Team | null): void;
 }
 
 /** What can be watched again. */
@@ -72,11 +78,13 @@ export interface ReplayData extends Span {
   readonly clips: readonly Clip[];
   /** Everything that changed the scores. */
   readonly moments: readonly Moment[];
-  /** The player's. */
+  /** The player's. Between two friends the first one's. */
   readonly team: Team;
   /** Length of the match, null without a clock. */
   readonly seconds: number | null;
   readonly isDuel: boolean;
+  /** The other team is a friend and no bot. */
+  readonly isFriends: boolean;
   readonly isDrill: boolean;
 }
 
@@ -88,6 +96,8 @@ export interface ReplayState {
   readonly isPlaying: boolean;
   readonly speed: ReplaySpeed;
   readonly camera: ReplayCamera;
+  /** The list holds only the scenes of this team, or all of them. */
+  readonly only: Team | null;
 }
 
 /** What the result screen needs besides the match itself. */
@@ -121,8 +131,11 @@ export interface GameUi {
   showBestRun(best: BestRun | null): void;
   /** In a drill: seconds behind the best run, negative for ahead, null while that is not known. */
   showGap(gap: number | null): void;
-  /** `isFree`: the player looks around by hand instead of through the chosen camera. */
-  updateMatch(status: SessionStatus, isFree: boolean): void;
+  /**
+   * `isFree`: the player looks around by hand instead of through the chosen camera. `isFriendFree`:
+   * the same for the friend on the right.
+   */
+  updateMatch(status: SessionStatus, isFree: boolean, isFriendFree?: boolean): void;
   /** During a match: all keys in one line, or only the one that shows them. */
   showKeys(shown: boolean): void;
   /** Settings changed by a key during a match, such as the camera with C. */

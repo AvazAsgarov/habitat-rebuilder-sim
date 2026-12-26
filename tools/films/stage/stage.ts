@@ -381,7 +381,13 @@ const film = {
     room = new ReplayRoom(ui, view, (message) => {
       if (message.type === 'look') room!.receive({ type: 'scene', ...play.lookAt(message.time) });
     });
-    room.open({ type: 'review', clips, ...rest }, 'blue', play.mode, 'driver');
+    const audience = {
+      mode: play.mode,
+      team: 'blue',
+      mistakeOf: 'blue',
+      camera: 'driver',
+    } as const;
+    room.open({ type: 'review', clips, ...rest }, audience);
     // The camera has to know what the plates hide before it chooses its place.
     await layout();
     room.show(clip);
