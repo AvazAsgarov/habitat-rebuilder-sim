@@ -341,6 +341,7 @@ The page makes every sound itself, with numbers. There are no sound files, so th
 | Drive motors | Two gear stages and the chain, louder with the current | How fast you are, and when a wheel spins without grip |
 | Arm or lift | Its own gears. The Core Hex motor of the arm is rougher than the HD Hex motor of the lifts | It moves, and it has arrived when it stops |
 | Servo | A short high "zip" | The claw or the wrist moves |
+| Servo that holds | A quiet low hum, 50 small pushes a second | The claw still presses on a piece. At Roller Tube it is the other way round: a rubber band closes its arms, so its servos work while they are open |
 | Grip | A soft rub of foam, or a dry clack | A piece is in the claw, or nothing |
 | Wheels | A soft rush on the mat, a rougher one on the bumper, a scrape when they slip | Where your wheels are |
 | Knocks | Wheels on the bumper, foam on the mat, on foam or in a container, the wall, another robot. The faster, the louder and brighter | How hard it was |
@@ -349,17 +350,17 @@ The page makes every sound itself, with numbers. There are no sound files, so th
 
 **How loud.** Off, low, medium and high, in the settings and in the pause menu. `M` switches the sound off and on again on every page. Nothing is louder than the start signal, and a limiter holds back whatever adds up. What comes often is quiet: a tick has 12 dB less than the start.
 
-**When it is silent.** Before the first click or key, because browsers want it so and schools too. In a pause, when the window is not in front, and when the robots stand still. If the computer cannot play sounds, the game goes on without them.
+**When it is silent.** Before the first click or key, because browsers want it so and schools too. In a pause and when the window is not in front. A robot that stands is silent, too, unless a servo of its hand holds something. If the computer cannot play sounds, the game goes on without them.
 
-**Two players.** The robot of the left player sits a little to the left, the other one to the right. With one player the robot of the opponent is quieter and duller, because it is farther away.
+**Two players.** The robot of the left player sits a little to the left, the other one a little to the right, as in the picture. Each has 3 dB less, so two robots together are as loud as the one of a player alone. A signal comes from the side of the one whom it is for. With one player the robot of the opponent is quieter and duller, because it is farther away.
 
 **Slow motion** sounds lower, like a tape that runs slowly, but not as low as a real tape: small loudspeakers could not play that. Signals stay away in a replay.
 
-**The hall** answers softly. In a tournament spectators murmur, and they get louder after a finished tree.
+**The hall** answers softly. When two robots play against each other, people come to watch: against a bot, against a friend and in the tournament. They murmur, and they get louder after a finished tree and at the end. In practice, in a drill and in the solo match nobody talks, so that you hear your own robot. `hasSpectators` in `src/modes` decides it.
 
-**What it costs.** All sounds are made once, beside the page, after the first click. Then the page needs about a tenth of a millisecond for each picture of a full match, measured on the notebook that all our speed numbers come from. The number of sounds at the same time has a limit, and a test watches that nothing piles up from match to match.
+**What it costs.** All sounds are made once, beside the page, after the first click. Then the page needs about a tenth of a millisecond for each picture of a full match, measured on the notebook that all our speed numbers come from. Beside the page, the browser needs 9 % of one processor core to mix the sound of two robots. A full match runs at 60 pictures a second with the sound and without it. The number of sounds at the same time has a limit. We sent 20 matches of three minutes through it, faster than in real life: after the first one the browser kept 283 parts of sounds, after the last one 283. Robots get their voices only while the loudspeaker runs, because a browser throws nothing away while it rests. A test plays match after match, with the sound on and off, and no part may stay.
 
-**What is known and what is guessed.** The gear ratios are [from REV](../robots/rev-kit.md). That the planetary gears run in a ring with 55 teeth follows from these ratios, but REV does not say it. The teeth inside the Core Hex motor and inside the servo are guesses. How loud the parts are against each other is a guess, too. Nobody has compared the sounds with a real robot from this kit yet.
+**What is known and what is guessed.** The gear ratios are [from REV](../robots/rev-kit.md). That the planetary gears run in a ring with 55 teeth follows from these ratios, but REV does not say it. The teeth inside the Core Hex motor and inside the servo are guesses, and so is the hum: a control hub tells a servo 50 times a second where to stand, and we took that as its tone. How loud the parts are against each other is a guess, too. Nobody has compared the sounds with a real robot from this kit yet.
 
 ## Phases
 
