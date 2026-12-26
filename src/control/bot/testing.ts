@@ -21,6 +21,7 @@ import type { BotOptions, BotOrder, BotSkill } from './types';
 interface Foe {
   /** Where it starts, if not in its Starting Plot. */
   readonly pose?: StartPose;
+  readonly liesOnItsBack?: true;
   next(state: WorldState, own: RobotState, bot: RobotState): RobotCommand;
 }
 
@@ -47,6 +48,12 @@ export const FOES = {
   /** Parks at the bot's containers. */
   'at the containers': {
     pose: { x: 1.15, z: -1.2, heading: LOOKS_AT_CONTAINERS },
+    next: () => IDLE,
+  },
+  /** Has fallen over in the bot's lane, and nobody lifts it. */
+  'on its back': {
+    pose: { x: 1.3, z: 0.6, heading: LOOKS_AT_CONTAINERS },
+    liesOnItsBack: true,
     next: () => IDLE,
   },
   /** Drives into the nursery and then in circles. */
@@ -106,6 +113,10 @@ export async function playAgainst(options: MatchOptions): Promise<MatchReport> {
     pieces: some(fillNursery(createRandom(seed)), pieces),
     robots,
   });
+  if (enemy?.pose && enemy.liesOnItsBack) {
+    const { x, z } = enemy.pose;
+    world['robots'][1]!.body.carry({ position: [x, 0.4, z], rotation: [1, 0, 0, 0] }, []);
+  }
   const referee = new Referee({ treeValue: 140 });
   const bot = createBot({ team: 'red', robotId, skill, seed });
   const other = rival && createBot({ ...rival, team: 'blue', seed: seed + 1000 });

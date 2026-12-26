@@ -48,9 +48,15 @@ jobs:
       matrix:
         foe: [champion, pushes, rams]
         part: [1, 2, 3]
+        # Nobody has tuned the bot on these seeds. Take new ones as soon as somebody has looked at
+        # single matches of them, or the numbers will be too good.
         include:
           - foe: champion
-            pairs: --pairs --seeds 1-2
+            matches: --pairs --seeds 1-2
+          - foe: pushes
+            matches: --seeds 401-424
+          - foe: rams
+            matches: --seeds 401-424
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -60,7 +66,7 @@ jobs:
       - run: npm ci
       - run: >
           npm run measure:bot -- --processes 3 --save part.json --skills champion
-          --foe ${{ matrix.foe }} --part ${{ matrix.part }}/3 ${{ matrix.pairs }}
+          --foe ${{ matrix.foe }} --part ${{ matrix.part }}/3 ${{ matrix.matches }}
       - uses: actions/upload-artifact@v7
         with:
           name: part-${{ matrix.foe }}-${{ matrix.part }}

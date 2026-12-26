@@ -23,14 +23,14 @@ The kit has 4 motors and 3 servos, and a robot has to start inside a cube of 50.
 
 | Measured | Class Bot Plus | Tree Lifter | Roller Tube |
 | --- | --- | --- | --- |
-| Points, exact driver | **585** (570 to 600) | **1076** (690 to 1120) | **994** (930 to 1120) |
-| Trees, exact driver | 4 | 7.8 | 7.1 |
-| Points, learner | **421** (420 to 430) | **562** (-180 to 700) | **671** (420 to 700) |
-| Trees, learner | 3 | 4.4 | 4.8 |
-| Seconds for one tree | 39 | 21 | 23 |
+| Points, exact driver | **585** (570 to 600) | **1093** (690 to 1120) | **971** (840 to 980) |
+| Trees, exact driver | 4 | 7.9 | 6.9 |
+| Points, learner | **422** (420 to 430) | **534** (270 to 700) | **668** (510 to 700) |
+| Trees, learner | 3 | 4.3 | 4.8 |
+| Seconds for one tree | 39 | 21 | 24 |
 | Trips for one tree | 3 | 1 | 1 |
 | Claw and arm keys for one tree | 18 | 16 | 10 |
-| How far the hand may miss a piece | 18 mm | 18 mm | 17 mm |
+| How far the hand may miss a piece | 24 mm | 19 mm | 16 mm |
 | Matches with each driver | 16 | 16 | 16 |
 
 <!-- measured:end -->
@@ -62,9 +62,13 @@ In a match against the bot it builds by the same recipes, with the same keys. He
 
 `npm run measure:bot` writes this table. The robot, its keys, the physics and the points are the same for all of them, and for you. The levels differ in the [robot speed](../design/physics-notes.md#how-the-robot-follows-the-keys) that they choose, as you can too, and in how well they aim and how long they think. The result names both speeds.
 
-- **Rookie** drives at Calm, thinks before every key and sometimes comes down beside a piece.
+- **Rookie** drives at Calm, thinks before every key and sometimes comes down beside a piece. Its hand is not exact enough for two trees side by side, so every tree gets a container of its own.
 - **Regular** drives at Normal, thinks for a moment and rarely misses.
 - **Champion** drives at Full, aims exactly and never waits.
+
+**How it decides.** Again and again it lists what it could do next: take a piece, set down what it holds, or carry a loose piece off its side. For each of these it reckons the points, the seconds, and what could go wrong on the way: pieces in the way, a wall beside the hand, another robot. Then it does the best one. It knows only what you can see too. It never hits on purpose, and it pushes back only when the other robot started it.
+
+When another robot was in its way at one place, it tries another place first. When it finds no way at all, it asks for a rescue after some seconds, but not near the end, when a rescue costs more than it brings. With nothing left to do it drives back to its start. [How the bot is made](../design/simulator-design.md#the-bot) has the details, and what we measured about its rules.
 
 ### What we expected before measuring
 
@@ -255,13 +259,14 @@ Only with the setting "Breakdowns". It is the same for all three: a hit on the d
 | At full speed | Class Bot Plus | Tree Lifter | Roller Tube |
 |---|---|---|---|
 | Backwards into a wall | a chain | a chain | a chain |
-| Ahead into a wall, hand up | a chain | a warning | a warning |
-| Ahead into a wall, hand down | the servo | the servo | the servo |
+| Ahead into a wall, hand pulled in (`carry`) | a chain | a warning | a warning |
+| Ahead into a wall, hand low | the servo in half of the tries, else a warning | the servo | the servo |
+| Ahead into a wall, hand high | a warning | the servo | the servo |
 | Without one chain | it drives on and pulls to that side: ahead when a rear chain is off, backwards when a front chain is off | the same | the same |
 | Without both chains of a side | it only turns to that side | the same | the same |
 | With a broken hand | the piece falls out | the pieces fall out | the load stays inside, and nothing gets out or in |
 
-At calm speed all of these hits are a warning at most, and one missing chain is not felt at all. So raise the hand before you drive fast, and slow down before a wall.
+At calm speed these hits are a warning at most. Tree Lifter with a high hand comes close to more. One missing chain is not felt at all at calm speed. So pull the hand in before you drive fast, and slow down before a wall.
 
 ## Shared limits
 
