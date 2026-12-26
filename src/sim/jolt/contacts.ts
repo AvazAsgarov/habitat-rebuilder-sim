@@ -22,9 +22,12 @@ const HARDLY_TURNS = 0.05;
 const PRESSING_DOWN = 0.7;
 /** The part of its pressed mass with which a loose piece counts where it is pushed level. */
 const SIDEWAYS = 0.05;
-/** What a piece between a robot and a wall counts as, kg. */
+/** What a piece between a robot and a wall or another robot counts as, kg. */
 const PINNED_MASS = 2;
-/** A piece is held from behind where it is pushed at least this much that way: 1 is straight at it. */
+/**
+ * A piece is held from behind where it is pushed at least this much that way: 1 is straight at it.
+ * Pushed less that way, it is held in part.
+ */
 const FROM_BEHIND = 0.3;
 /** The part of its mass that a piece passes on to its neighbours. The solver copes with ten to one. */
 const PASSED_ON = 0.1;
@@ -47,10 +50,10 @@ const ROBOTS = [LAYER.blue, LAYER.red] as const;
 /** Room for this many bodies in the number that stands for a pair. */
 const PAIR_BASE = 1024;
 
-/** A piece touches another piece, the floor or something else that is fixed. `way` points there. */
+/** A piece touches another piece, a robot, the floor or something else that is fixed. `way` points there. */
 interface Lean {
   readonly piece: number;
-  readonly on: 'fixed' | 'floor' | number;
+  readonly on: 'fixed' | 'floor' | 'blue' | 'red' | number;
   readonly way: Vec3;
 }
 
@@ -77,13 +80,16 @@ export class ContactWatcher {
   /** What they count as in this step. */
   private massesNow: ReadonlyMap<number, number> = new Map();
   /**
-   * Pieces that something fixed holds from the side in this step, such as a wall. The engine looks at
-   * fixed things first, so this is complete when it comes to the robots.
+   * Pieces that touch something fixed with their side in this step, such as a wall, and the ways to
+   * it. The engine looks at fixed things first, so this is complete when it comes to the robots.
    */
-  private readonly pinned = new Set<number>();
+  private readonly besideFixed = new Map<number, Vec3[]>();
   private leans: Lean[] = [];
-  /** Which ways a piece cannot give way, because a wall is there or pieces in a row up to a wall. */
-  private atWall: Held = heldFromBehind([]);
+  /**
+   * Which ways a piece cannot give way when this robot pushes it, because a wall or the other robot is
+   * there, or pieces in a row up to it.
+   */
+  private held: ReadonlyMap<Layer, Held> = new Map();
   /**
    * Pieces that lay on something fixed in the last step, and those at the arm or claw of each robot.
    * A clamped piece trembles and lets go for single steps, so for those being near is enough.
@@ -149,13 +155,18 @@ export class ContactWatcher {
       const piece = loadedPiece(a, b);
       if (piece && this.dents.has(piece)) this.engine.refreshContacts(piece);
     }
-    this.atWall = heldFromBehind(this.leans.filter(({ on }) => on !== 'floor'));
+    this.held = new Map(
+      (['blue', 'red'] as const).map((team) => [
+        LAYER[team],
+        heldFromBehind(this.leans.filter(({ on }) => on !== 'floor' && on !== team)),
+      ]),
+    );
     this.weighPieces();
     this.hasLoad = false;
     this.hasStop = false;
     this.engine.rememberPushes(!this.hasFalsePush);
     this.pressedBefore = this.pressed;
-    this.pinned.clear();
+    this.besideFixed.clear();
     this.load({
       touching: new Set(),
       near: new Set(),
@@ -198,7 +209,9 @@ export class ContactWatcher {
     const ways: (readonly [from: number, to: number, share: number])[] = [
       ...pairs.map(([a, b]) => [a.index, b.index, PASSED_ON] as const),
       ...pairs.map(([a, b]) => [b.index, a.index, PASSED_ON] as const),
-      ...heldFromBehind(this.leans).rows.map(([piece, holder]) => [piece, holder, 1] as const),
+      ...[heldFromBehind(this.leans.filter(({ on }) => !isRobot(on))), ...this.held.values()]
+        .flatMap(({ rows }) => rows)
+        .map(([piece, holder]) => [piece, holder, 1] as const),
     ];
     let isDone = false;
     while (!isDone) {
@@ -346,9 +359,11 @@ export class ContactWatcher {
     if (!isPiece(body)) return;
     const { index: piece } = body;
     if (isPiece(other)) this.leans.push({ piece, on: other.index, way });
+    if (other.pressedMass !== undefined && !isMechanism(other))
+      this.leans.push({ piece, on: other.layer === LAYER.blue ? 'blue' : 'red', way });
     if (other.moves) return;
     const isFromSide = holdsFromSide(other, way[1]);
-    if (isFromSide) this.pinned.add(piece);
+    if (isFromSide) this.besideFixed.set(piece, [...(this.besideFixed.get(piece) ?? []), way]);
     this.leans.push({ piece, on: isFromSide ? 'fixed' : 'floor', way });
   }
 
@@ -423,13 +438,15 @@ export class ContactWatcher {
    * neighbours, or the robot would feel their friction many times too strong. When only the push of
    * the robot counted that way, twelve cones in a block stopped a robot.
    *
-   * A piece between two parts of a robot, or between two robots, keeps its own mass.
-   * If a claw presses a piece down and also closes around it, the piece counts the same for the whole
-   * claw. Rollers have to pull the piece up, and so heavy a piece would not move.
+   * A piece in a claw keeps its own mass. If the claw presses it down and also closes around it, it
+   * counts the same for the whole claw. Rollers have to pull a piece up, and so heavy a piece would not
+   * move.
    *
    * Nothing sinks into the floor from a level push, so there a piece counts less. A wall behind it has
    * to stop the whole robot, within a step. With less mass the robot would push the tip of a cone
-   * through the wall, or its base down into the mat. The same goes for pieces in a row up to a wall.
+   * through the wall, or its base down into the mat. The same goes for pieces in a row up to a wall, and
+   * for another robot behind the piece. A cone that only slides along the wall is not held: when it
+   * counted as much, it took half the speed of a robot.
    */
   private massAt(body: SimBody, other: SimBody, pressedMass: number, push: Vec3): number {
     // 1 when the robot is on top of it, -1 when it is under it.
@@ -441,12 +458,21 @@ export class ContactWatcher {
     const isPressed = (isUnder || isHeldDown) && this.onFloor.has(body);
     const isLoose = !isMechanism(other) && !this.inClaw.get(other.layer)?.has(body);
     if (!isPressed && !isLoose) return body.mass;
-    const isHeld =
-      this.pinned.has(body.index) ||
-      (this.atWall.ways.get(body.index)?.some((way) => dot(way, push) > FROM_BEHIND) ?? false);
-    if (isLoose && isHeld) return PINNED_MASS;
-    if (isPressed) return pressedMass;
-    return pressedMass * (SIDEWAYS + (1 - SIDEWAYS) * Math.max(0, above));
+    const share = isPressed ? 1 : SIDEWAYS + (1 - SIDEWAYS) * Math.max(0, above);
+    const held = isLoose ? this.heldShare(body.index, other.layer, push) : 0;
+    return Math.max(pressedMass * share, PINNED_MASS * held);
+  }
+
+  /**
+   * How much of a push something takes that holds the piece, now or in the step before: 1 when it is
+   * behind the piece, 0 when the piece only slides along it.
+   */
+  private heldShare(piece: number, robot: Layer, push: Vec3): number {
+    const ways = [
+      ...(this.held.get(robot)?.ways.get(piece) ?? []),
+      ...(this.besideFixed.get(piece) ?? []),
+    ];
+    return Math.min(1, Math.max(0, ...ways.map((way) => dot(way, push))) / FROM_BEHIND);
   }
 
   private friction(a: Material, b: Material): Friction {
@@ -526,6 +552,7 @@ function isInsideOut(a: SimBody, b: SimBody, manifold: Jolt.ContactManifold): bo
   );
 }
 
+const isRobot = (on: Lean['on']): boolean => on === 'blue' || on === 'red';
 const isPiece = ({ layer }: SimBody): boolean => layer === LAYER.piece;
 const isMat = ({ ref }: SimBody): boolean => ref === 'mat';
 /** The tip of a cone is so thin that the engine may take the side of a wall for its top. */
