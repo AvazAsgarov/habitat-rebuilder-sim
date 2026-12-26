@@ -213,7 +213,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     )
       front.goOn();
     const by = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-    if (by === 0 || WITHOUT_STAGE.includes(element.dataset.page!)) return;
+    if (by === 0 || event.defaultPrevented || WITHOUT_STAGE.includes(element.dataset.page!)) return;
     const { target } = event;
     // These have their own use for the arrows. Other buttons do not, whichever has the focus.
     const taken =
