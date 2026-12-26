@@ -6,6 +6,8 @@ export type Quality = 'auto' | 'high' | 'balanced' | 'fast';
 export type PieceLook = 'white' | 'colour';
 /** The keys below the field: `auto` shows them until the first match is finished. */
 export type KeyBar = 'auto' | 'shown' | 'hidden';
+/** 0 is off, 3 is the loudest. */
+export type Volume = 0 | 1 | 2 | 3;
 export type CameraMode = 'driver' | 'chase' | 'top' | 'claw';
 
 export interface Settings {
@@ -19,6 +21,7 @@ export interface Settings {
   readonly pieceLook: PieceLook;
   readonly camera: CameraMode;
   readonly keyBar: KeyBar;
+  readonly volume: Volume;
   readonly robotId: string;
   readonly botSkill: BotSkill;
   /** The bot drives the same robot as the player, or this one. */

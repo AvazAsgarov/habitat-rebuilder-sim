@@ -63,6 +63,7 @@ describe('settings', () => {
     breakdowns: true,
     camera: 'claw',
     quality: 'fast',
+    volume: 0,
     modeId: 'solo-match',
   } as const;
 
@@ -121,10 +122,12 @@ describe('settings', () => {
       data.robotId = 'a robot that was removed';
       data.treeValue = '90';
       data.breakdowns = 'on';
+      data.volume = 11;
       data.modeId = 7;
     });
-    const { camera, robotId, treeValue, breakdowns, modeId } = DEFAULT_SETTINGS;
-    expect(loadSettings()).toEqual({ ...mine, camera, robotId, treeValue, breakdowns, modeId });
+    const { camera, robotId, treeValue, breakdowns, volume, modeId } = DEFAULT_SETTINGS;
+    const usual = { camera, robotId, treeValue, breakdowns, volume, modeId };
+    expect(loadSettings()).toEqual({ ...mine, ...usual });
   });
 });
 
