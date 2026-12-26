@@ -1,0 +1,110 @@
+import { describe, expect, test } from 'vitest';
+import { DRIVES, ROBOT_HALF, scene, type Scene } from '../../rules/testing/scene';
+import { BLOCK } from '../../spec/pieces';
+import { inches } from '../../spec/units';
+import { Scoreboard } from '../scoreboard';
+import type { Violation } from './calls';
+import { Truth } from './truth';
+
+const RATE = 120;
+const HALF_IN = ROBOT_HALF[0] / inches(1);
+/** Both robots parked at home, unless a test puts them somewhere else. */
+const field = (): Scene => scene().robot('blue', 30, 76).robot('red', 111, 76);
+
+/** Shows it one scene after the other, each for so many seconds. */
+function watch(...parts: readonly (readonly [seconds: number, scene: Scene])[]): Truth {
+  const truth = new Truth();
+  const board = new Scoreboard(parts[0]![1].state(), 140);
+  let step = 0;
+  for (const [seconds, part] of parts) {
+    for (let i = 0; i < seconds * RATE; i++) {
+      const state = part.state(++step / RATE);
+      truth.watch(state, board.watch(state), board);
+    }
+  }
+  return truth;
+}
+const what = (log: readonly Violation[]) =>
+  log.map(({ rule, team, isOpen }) => `${team} ${rule}${isOpen ? '?' : ''}`);
+
+describe('a robot at the line in the middle', () => {
+  /** Its edge, in inches past the line between the two tapes. */
+  const past = (gap: number) => field().robot('blue', 70.5 - HALF_IN + gap, 50, DRIVES);
+
+  test('is one crossing, from the first tape to the way back', () => {
+    const { log } = watch([1, field()], [0.5, past(0.5)], [2, past(8)], [0.5, past(0.5)]);
+    expect(what(log)).toEqual(['blue P-CROSS']);
+    expect(log[0]!.time).toBeCloseTo(1, 1);
+    expect(log[0]!.until).toBeCloseTo(4, 1);
+  });
+
+  test('on the second tape is something to argue about', () => {
+    expect(what(watch([1, field()], [1, past(0.5)]).log)).toEqual(['blue P-CROSS?']);
+  });
+
+  test('before the line has done nothing', () => {
+    expect(watch([1, field()], [1, past(-0.1)]).log).toEqual([]);
+  });
+});
+
+describe('robots that meet', () => {
+  /** Red stands, and Blue drives towards it in the nursery. Metres per second. */
+  const meet = (speed: number) =>
+    scene()
+      .robot('blue', 62, 110, { heading: 0, velocity: [speed, 0, 0], ...DRIVES })
+      .robot('red', 78, 110);
+  const touch = (speed: number) =>
+    meet(speed).touch('robot:blue:drivetrain', 'robot:red:drivetrain');
+
+  test('a fast one has hit the other', () => {
+    expect(what(watch([0.5, meet(0.8)], [0.1, touch(0.8)], [1, touch(0)]).log)).toEqual([
+      'blue P-HIT',
+    ]);
+  });
+
+  test('a slow touch could be a hit of either', () => {
+    const { log } = watch([0.5, meet(0.1)], [1, touch(0.1)]);
+    expect(what(log)).toEqual(['blue P-HIT?', 'red P-HIT?']);
+  });
+});
+
+test('a robot that is lifted is seen for as long as that takes, but not for ever', () => {
+  const lifted = field().robot('red', 90, 50, { rescueIn: 4 });
+  const { log } = watch([1, field()], [3, lifted], [1, field()]);
+  expect(what(log)).toEqual(['red P-TOUCH']);
+  expect(log[0]!.until).toBeCloseTo(4, 1);
+  expect(watch([1, field()], [20, lifted]).log[0]!.until).toBeCloseTo(8, 1);
+});
+
+test('what is still going on is known only when it is over', () => {
+  const lifted = field().robot('red', 90, 50, { rescueIn: 4 });
+  expect(watch([2, field()]).known).toBeCloseTo(2, 6);
+  expect(watch([2, field()], [3, lifted]).known).toBeCloseTo(2, 1);
+  expect(watch([2, field()], [3, lifted], [1, field()]).known).toBeCloseTo(6, 6);
+});
+
+describe('the picture of the end', () => {
+  const finish = (last: Scene): string[] => {
+    const state = last.state(180);
+    const board = new Scoreboard(state, 140);
+    board.settle(state, 180, true);
+    const truth = new Truth();
+    truth.finish(state, board);
+    expect(truth.known).toBe(Infinity);
+    return what(truth.log);
+  };
+
+  test('a piece on the mat is loose', () => {
+    expect(finish(field().block(1).onMat(20, 100))).toEqual(['blue P-LOOSE']);
+  });
+
+  test('two trees that touch are wrong, and with a hair between them nobody can say', () => {
+    const trees = (air: number) =>
+      field()
+        .tree([1, 2, 3], 'red', 0, -BLOCK.radius)
+        .tree([4, 5, 6], 'red', 0, BLOCK.radius + air);
+    expect(finish(trees(0.02))).toEqual([]);
+    expect(finish(trees(0.001).touch('piece:1', 'piece:4'))).toContain('red P-TREE');
+    expect(finish(trees(0.001))).toEqual(['red P-TREE?']);
+  });
+});
