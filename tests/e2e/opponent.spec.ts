@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { ROBOTS } from '../../src/robots';
-import { tabTo } from './keyboard';
+import { pressTab, tabTo } from './keyboard';
 import { expect, test } from './problems';
 import { result, visitWith } from './visit';
 
@@ -33,21 +33,21 @@ test('with the keyboard alone: choose an opponent, play, pay, and stop @everywhe
   await page.goto('/');
   await expect(choices(page, 'Bot')).toBeHidden();
   // On from the next step: the path, the group, then the mode.
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
+  await pressTab(page);
+  await pressTab(page);
+  await pressTab(page);
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   await expectPainted(choices(page, 'Mode'), 'Full match');
   await expectPainted(choices(page, 'Bot'), 'Rookie');
-  await page.keyboard.press('Tab');
+  await pressTab(page);
   await page.keyboard.press('ArrowRight');
   await expectPainted(choices(page, 'Bot'), 'Regular');
   await expect(record(page)).toHaveText('');
   const robotOfBot = page.getByRole('group', { name: 'Robot of the bot' });
   await expect(robotOfBot).toContainText('Same as mine');
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
+  await pressTab(page);
+  await pressTab(page);
   await expect(robotOfBot.getByRole('button', { name: 'Next robot of the bot' })).toBeFocused();
   await page.keyboard.press('Enter');
   await page.keyboard.press('Enter');

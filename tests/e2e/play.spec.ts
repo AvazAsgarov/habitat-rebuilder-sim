@@ -153,7 +153,6 @@ test('when the physics cannot start, the page says what to do @everywhere', asyn
     route.fulfill({ contentType: 'text/javascript', body: 'a word of tomorrow' }),
   );
   await page.goto('/');
-  await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.getByRole('alert')).toContainText('Update your browser');
   problems.length = 0;
 });
