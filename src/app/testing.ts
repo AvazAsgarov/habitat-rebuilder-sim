@@ -143,12 +143,39 @@ export const pointer = (
   canvas.dispatchEvent(Object.assign(new Event(type), { pointerId: 1, clientX, clientY, ...more }));
 export const press = (code: string): boolean =>
   window.dispatchEvent(Object.assign(new Event('keydown'), { code }));
+/** False when the page takes the key, so that the browser does nothing of its own. */
+export const key = (type: 'keydown' | 'keyup', code: string, more: object = {}): boolean =>
+  window.dispatchEvent(
+    Object.assign(new Event(type, { cancelable: true }), { code, key: code, ...more }),
+  );
+export const startTwo = (modeId = 'friend-match', crew = false): void => {
+  actions.start(modeId, undefined, crew);
+  answerReady();
+};
+/** The last message of this kind to the worker. */
+export const lastOf = (type: string): object | undefined =>
+  worker.sent.filter((message) => message.type === type).at(-1);
+/** What everybody holds, as the worker hears it with the next picture. */
+export const held = (): unknown => {
+  update();
+  picture();
+  const { hands } = lastOf('input') as { hands: { held: string[] }[] };
+  return hands.map((hand) => hand.held);
+};
 
 /** The robot stands at the start with an empty hand, and nothing has counted yet. */
 export const STATUS = {
   robot: { team: 'blue', carrying: 0, toolPoint: [0, 0.2, 1] },
   scores: {},
+  elapsed: 9,
+  remaining: null,
   rewinds: 0,
+  canRewind: false,
+};
+/** One moment of a running match, as the worker tells it. */
+export const update = (change: object = {}, more: object = {}): void => {
+  const nothing = { status: STATUS, scene: {}, events: [], moments: [], result: null };
+  worker.onmessage({ data: { type: 'update', update: { ...nothing, ...change }, ...more } });
 };
 
 export function result(total: number): MatchResult {
@@ -162,24 +189,5 @@ export function finishMatch(
 ): void {
   actions.start(change.modeId ?? 'solo-match', stepId);
   answerReady();
-  const update = {
-    status: STATUS,
-    scene: {},
-    events: [],
-    moments: [],
-    result: { ...result(total), ...change },
-  };
-  worker.onmessage({ data: { type: 'update', update } });
+  update({ result: { ...result(total), ...change } });
 }
-
-/** One picture of a running match. */
-export const play = (remaining: number | null = null): void => {
-  const update = {
-    status: { ...STATUS, remaining },
-    scene: {},
-    events: [],
-    moments: [],
-    result: null,
-  };
-  worker.onmessage({ data: { type: 'update', update } });
-};

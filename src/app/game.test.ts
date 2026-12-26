@@ -29,10 +29,12 @@ import {
   finishMatch,
   first,
   FIRST,
+  held,
+  key,
   LAB_REVIEW,
+  lastOf,
   openPage,
   picture,
-  play,
   pointer,
   press,
   result,
@@ -41,10 +43,12 @@ import {
   shownRobots,
   sound,
   startMatch,
+  startTwo,
   STATUS,
   stored,
   third,
   ui,
+  update,
   view,
   worker,
 } from './testing';
@@ -305,11 +309,7 @@ test('the result knows what was there before it, so it can tell what is new', ()
 describe('a match for a step of the path', () => {
   const steps = (): unknown => (ui.showHome!.mock.lastCall![1] as { steps: unknown }).steps;
   const askedFor = (): unknown => (ui.showMatch!.mock.lastCall![2] as { id: string } | null)?.id;
-  const say = (change: object): void => {
-    const status = { ...STATUS, ...change };
-    const update = { status, scene: {}, events: [], moments: [], result: null };
-    worker.onmessage({ data: { type: 'update', update } });
-  };
+  const say = (change: object): void => update({ status: { ...STATUS, ...change } });
   /** The referee counts this much right now. */
   const score = (earned: number, trees = 0, rewinds = 0): void =>
     say({ scores: { blue: { earned, trees } }, rewinds });
@@ -347,8 +347,7 @@ describe('a match for a step of the path', () => {
     answerReady();
     score(0);
     score(10);
-    const update = { status: STATUS, scene: {}, events: [], moments: [], result: result(0) };
-    worker.onmessage({ data: { type: 'update', update } });
+    update({ result: result(0) });
     const [, about] = ui.showResult!.mock.lastCall as [0, About];
     expect([about.before.steps, about.now.steps]).toEqual([[], ['first-block']]);
     // The display went on to another step. That is no failure, because nobody set out to do it.
@@ -504,8 +503,7 @@ describe('the best run of a drill', () => {
   const drive = (value: number | null, done: number): void => {
     const status = { ...STATUS, remaining: 60, drill: { value, done } };
     const scene = { robots: [new Float32Array(7).fill(9), new Float32Array(7)] };
-    const update = { status, scene, events: [], moments: [], result: null };
-    worker.onmessage({ data: { type: 'update', update } });
+    update({ status, scene });
   };
 
   test('is on the board, with the seconds that this run is behind it', () => {
@@ -555,8 +553,7 @@ test('only a penalty shows points on the field of a drill', () => {
   const shownIn = (modeId: string): unknown => {
     actions.start(modeId);
     answerReady();
-    const update = { status: STATUS, scene: {}, events: [], moments, result: null };
-    worker.onmessage({ data: { type: 'update', update } });
+    update({ moments });
     return view.celebrate!.mock.lastCall![0];
   };
   expect(shownIn('precision')).toEqual([{ kind: 'penalty' }]);
@@ -567,27 +564,20 @@ test('a slow picture brings one line of help, and none in the pause menu', () =>
   startMatch();
   view.stats!.mockReturnValue({ fps: 20, quality: 'fast' });
   for (let second = 0; second < 9; second++) {
-    play();
+    update();
     vi.advanceTimersByTime(1000);
   }
   expect(ui.showSpeedHelp!.mock.lastCall).toEqual(['slow-at-lowest']);
   actions.pause();
-  play();
+  update();
   expect(ui.showSpeedHelp!.mock.lastCall).toEqual([null]);
 });
 
 test('a match that runs late brings the same one line as a slow picture', () => {
   startMatch();
-  const update = {
-    status: { ...STATUS, remaining: null },
-    scene: {},
-    events: [],
-    moments: [],
-    result: null,
-  };
   for (let second = 0; second < 9; second++) {
     expect(ui.showSpeedHelp!.mock.lastCall).toEqual([null]);
-    worker.onmessage({ data: { type: 'update', update, isSlow: true } });
+    update({}, { isSlow: true });
     vi.advanceTimersByTime(1000);
   }
   expect(ui.showSpeedHelp!.mock.lastCall).toEqual(['slow']);
@@ -717,16 +707,14 @@ describe('the strategy lab', () => {
 
 describe('the replay', () => {
   const REVIEW = { data: { type: 'review', clips: [], start: 0, end: 9 } };
-  const status = { ...STATUS, elapsed: 9, canRewind: true };
-  const update = (change: object = {}, scene: object = {}): void => {
-    const news = { status: { ...status, ...change }, scene, events: [], moments: [], result: null };
-    worker.onmessage({ data: { type: 'update', update: news } });
-  };
+  const status = { ...STATUS, canRewind: true };
+  const say = (change: object = {}, scene: object = {}): void =>
+    update({ status: { ...status, ...change }, scene });
   const sent = (): string[] => worker.sent.map(({ type }) => type);
 
   test('opens with one key during play, without the pause menu in between', () => {
     startMatch();
-    update();
+    say();
     press(PAGE_KEYS.replay);
     expect(worker.sent.slice(-2)).toEqual([{ type: 'pause', paused: true }, { type: 'review' }]);
     worker.onmessage(REVIEW);
@@ -737,7 +725,7 @@ describe('the replay', () => {
   test('gives back the picture and the menu that were there before', () => {
     startMatch();
     const scene = { robots: [], pieces: [] };
-    update({}, scene);
+    say({}, scene);
     press(PAGE_KEYS.pause);
     press(PAGE_KEYS.replay);
     worker.onmessage(REVIEW);
@@ -752,7 +740,7 @@ describe('the replay', () => {
 
   test('opens from the result and goes back there', () => {
     startMatch();
-    update();
+    say();
     finishMatch(50);
     actions.openReplay();
     worker.onmessage(REVIEW);
@@ -767,7 +755,7 @@ describe('the replay', () => {
   test('has nothing to show before the match has begun', () => {
     startMatch();
     press(PAGE_KEYS.replay);
-    update({ elapsed: 0 });
+    say({ elapsed: 0 });
     press(PAGE_KEYS.replay);
     expect(sent()).not.toContain('review');
     expect(ui.showPause).not.toHaveBeenCalled();
@@ -775,7 +763,7 @@ describe('the replay', () => {
 
   test('does not open any more when the player goes on before it is there', () => {
     startMatch();
-    update();
+    say();
     press(PAGE_KEYS.replay);
     press(PAGE_KEYS.pause);
     worker.onmessage(REVIEW);
@@ -784,7 +772,7 @@ describe('the replay', () => {
 
   test('keeps the keys of the robot away from the match', () => {
     startMatch();
-    update();
+    say();
     press(PAGE_KEYS.replay);
     worker.onmessage(REVIEW);
     worker.sent.length = 0;
@@ -794,14 +782,14 @@ describe('the replay', () => {
 
   test('five seconds back is asked for where it is allowed, and the display forgets them', () => {
     startMatch();
-    update({ canRewind: false });
+    say({ canRewind: false });
     press(PAGE_KEYS.back);
     expect(sent()).not.toContain('rewind');
-    update();
+    say();
     press(PAGE_KEYS.back);
     expect(worker.sent.at(-1)).toEqual({ type: 'rewind' });
     for (const forget of [ui.forgetAfter, view.forget]) expect(forget).not.toHaveBeenCalled();
-    update({ elapsed: 4, rewinds: 1 });
+    say({ elapsed: 4, rewinds: 1 });
     expect(ui.forgetAfter).toHaveBeenCalledWith(4);
     expect(view.forget).toHaveBeenCalledOnce();
     // In the pause as well, and the pause stays.
@@ -810,38 +798,6 @@ describe('the replay', () => {
     expect(sent().at(-1)).toBe('rewind');
     expect(ui.resumeMatch).not.toHaveBeenCalled();
   });
-});
-
-test('the key for five seconds back never leads to the page before', () => {
-  const stays = (): boolean =>
-    !window.dispatchEvent(
-      Object.assign(new Event('keydown', { cancelable: true }), { code: PAGE_KEYS.back }),
-    );
-  expect(stays()).toBe(true);
-  startMatch();
-  expect(stays()).toBe(true);
-});
-
-test('Tab stays in a running match, and leads through the pages as always', () => {
-  const stays = (): boolean =>
-    !window.dispatchEvent(
-      Object.assign(new Event('keydown', { cancelable: true }), { code: 'Tab' }),
-    );
-  expect(stays()).toBe(false);
-  startMatch();
-  expect(stays()).toBe(true);
-  press(PAGE_KEYS.pause);
-  expect(stays()).toBe(false);
-});
-
-test('the keys of the page do what the key help says', () => {
-  startMatch();
-  press(PAGE_KEYS.camera);
-  expect(loadSettings().camera).not.toBe(DEFAULT_SETTINGS.camera);
-  press(PAGE_KEYS.rescue);
-  expect(worker.sent.at(-1)).toEqual({ type: 'rescue' });
-  press(PAGE_KEYS.pause);
-  expect(ui.showPause).toHaveBeenCalledOnce();
 });
 
 test('a drag turns the robot in the menu and leaves the camera of the match alone', () => {
@@ -991,34 +947,6 @@ test('a pause holds the effects on the field, and going on releases them', () =>
 });
 
 describe('two people', () => {
-  const key = (type: 'keydown' | 'keyup', code: string, more: object = {}): boolean =>
-    window.dispatchEvent(
-      Object.assign(new Event(type, { cancelable: true }), { code, key: code, ...more }),
-    );
-  const startTwo = (modeId = 'friend-match', crew = false): void => {
-    actions.start(modeId, undefined, crew);
-    answerReady();
-  };
-  const update = (change: object = {}): void => {
-    const status = {
-      elapsed: 9,
-      rewinds: 0,
-      canRewind: false,
-      robot: { team: 'blue' },
-      scores: {},
-    };
-    const news = { status, scene: {}, events: [], moments: [], result: null, ...change };
-    worker.onmessage({ data: { type: 'update', update: news } });
-  };
-  const lastOf = (type: string): object | undefined =>
-    worker.sent.filter((message) => message.type === type).at(-1);
-  /** What both hold, as the worker hears it with the next picture. */
-  const held = (): unknown => {
-    update();
-    vi.mocked(requestAnimationFrame).mock.lastCall![0](0);
-    const { hands } = lastOf('input') as { hands: { held: string[] }[] };
-    return hands.map((hand) => hand.held);
-  };
   const friend = {
     robotId: second,
     level: 'hard',
@@ -1063,20 +991,6 @@ describe('two people', () => {
     expect(held()).toEqual([['forward'], ['left', 'grip']]);
   });
 
-  test('a key like Ctrl or Alt that one holds by mistake stops nobody', () => {
-    startTwo();
-    expect(key('keydown', 'AltRight', { key: 'Alt', altKey: true, ctrlKey: true })).toBe(false);
-    expect(key('keydown', 'KeyQ', { altKey: true, ctrlKey: true })).toBe(false);
-    expect(key('keydown', 'ArrowUp', { altKey: true, ctrlKey: true })).toBe(false);
-    expect(held()).toEqual([['arm-down'], ['forward']]);
-    expect(key('keyup', 'AltRight', { key: 'Alt' })).toBe(false);
-    actions.quit();
-    // Alone, a shortcut of the browser stays one.
-    startMatch();
-    expect(key('keydown', 'KeyD', { ctrlKey: true })).toBe(true);
-    expect(key('keydown', 'AltLeft', { key: 'Alt', altKey: true })).toBe(true);
-  });
-
   test('camera and rescue are for the robot of whoever pressed the key', () => {
     choose({ friend, camera: 'top' });
     startTwo();
@@ -1100,82 +1014,6 @@ describe('two people', () => {
     });
   });
 
-  test('Ctrl or Alt that one of them holds takes no key of the page from the other one', () => {
-    startTwo();
-    update();
-    const { left, right } = keySet('arrows').page;
-    const withCtrl = (code: string): boolean => key('keydown', code, { ctrlKey: true });
-    // Nor does the browser do anything of its own.
-    expect(withCtrl(right.rescue)).toBe(false);
-    expect(key('keydown', left.rescue, { altKey: true })).toBe(false);
-    expect(held()).toEqual([['rescue'], ['rescue']]);
-    expect(withCtrl(keySet('arrows').both.penalties)).toBe(false);
-    expect(ui.toggleLog).toHaveBeenCalledTimes(1);
-    expect(withCtrl(right.camera)).toBe(false);
-    expect(view.letGo).toHaveBeenLastCalledWith('red');
-    expect(withCtrl(PAGE_KEYS.help)).toBe(false);
-    expect(key('keydown', PAGE_KEYS.help, { ctrlKey: true, repeat: true })).toBe(false);
-    expect(ui.showKeys).toHaveBeenCalledTimes(2);
-    expect(withCtrl(PAGE_KEYS.pause)).toBe(false);
-    expect(worker.sent.at(-1)).toEqual({ type: 'pause', paused: true });
-    // In the pause nobody drives, and these are shortcuts again.
-    expect(withCtrl(PAGE_KEYS.pause)).toBe(true);
-    expect(withCtrl('KeyR')).toBe(true);
-    expect(ui.hidePause).not.toHaveBeenCalled();
-    actions.resume();
-    expect(withCtrl('F5'), 'a key that nobody uses').toBe(true);
-    expect(withCtrl(PAGE_KEYS.replay)).toBe(false);
-    expect(lastOf('review')).toBeDefined();
-  });
-
-  test('the list of penalties has the key of the chosen set, and alone the usual one', () => {
-    choose({ keySet: 'letters' });
-    startTwo();
-    key('keydown', PAGE_KEYS.penalties);
-    expect(ui.toggleLog).not.toHaveBeenCalled();
-    expect(held()).toEqual([[], ['right']]);
-    key('keydown', keySet('letters').both.penalties);
-    key('keydown', keySet('letters').both.penalties, { repeat: true });
-    expect(ui.toggleLog).toHaveBeenCalledTimes(1);
-    actions.quit();
-    startMatch();
-    key('keydown', PAGE_KEYS.penalties);
-    expect(ui.toggleLog).toHaveBeenCalledTimes(2);
-    expect(key('keydown', PAGE_KEYS.penalties, { ctrlKey: true })).toBe(true);
-    expect(ui.toggleLog).toHaveBeenCalledTimes(2);
-  });
-
-  test('the sound has a key of its own, because one of them holds the usual one', () => {
-    const { sound: forTwo } = keySet('arrows').both;
-    const { volume } = DEFAULT_SETTINGS;
-    startTwo();
-    key('keydown', PAGE_KEYS.sound);
-    expect(held()).toEqual([[], ['rescue']]);
-    expect(loadSettings().volume).toBe(volume);
-    key('keyup', PAGE_KEYS.sound);
-    key('keydown', forTwo, { ctrlKey: true });
-    expect(loadSettings().volume).toBe(0);
-    // Nobody drives in the pause and on the home screen, so there the usual one works again.
-    actions.pause();
-    key('keydown', forTwo);
-    key('keydown', PAGE_KEYS.sound);
-    expect(loadSettings().volume).toBe(0);
-    actions.quit();
-    key('keydown', forTwo);
-    expect(loadSettings().volume).toBe(0);
-    key('keydown', PAGE_KEYS.sound);
-    expect(loadSettings().volume).toBe(volume);
-  });
-
-  test('with the letters nobody holds the usual key of the sound, but a finger lies beside it', () => {
-    choose({ keySet: 'letters' });
-    startTwo();
-    key('keydown', PAGE_KEYS.sound);
-    expect(loadSettings().volume).toBe(DEFAULT_SETTINGS.volume);
-    key('keydown', keySet('letters').both.sound);
-    expect(loadSettings().volume).toBe(0);
-  });
-
   test('what the two choose for each other changes nothing for a player alone', () => {
     choose({ robotId: third, level: 'medium', pace: 'full', camera: 'chase' });
     const mine = { robotId: third, level: 'medium', pace: 'full' };
@@ -1190,17 +1028,6 @@ describe('two people', () => {
     actions.start('solo-match');
     expect(lastOf('start')).toMatchObject({ options: mine });
     expect(loadSettings().camera).toBe('chase');
-  });
-
-  test('a crew goes back in time from the pause, and not by a slip beside the cone', () => {
-    startTwo('solo-match', true);
-    const status = { elapsed: 9, rewinds: 0, canRewind: true, robot: { team: 'blue' }, scores: {} };
-    update({ status });
-    key('keydown', PAGE_KEYS.back);
-    expect(lastOf('rewind')).toBeUndefined();
-    key('keydown', PAGE_KEYS.pause);
-    key('keydown', PAGE_KEYS.back);
-    expect(lastOf('rewind')).toBeDefined();
   });
 
   test('a new speed of one friend is for the robot of that friend', () => {
@@ -1261,7 +1088,7 @@ describe('two people', () => {
     const mistakesOf = (open: () => void): unknown => {
       open();
       worker.onmessage({ data: { type: 'review', clips, moments: [], start: 0, end: 9 } });
-      vi.mocked(requestAnimationFrame).mock.lastCall![0](0);
+      picture();
       const state = ui.drawReplay!.mock.lastCall![0] as { clip: { team: string } | null };
       actions.closeReplay();
       return state.clip?.team;
@@ -1354,18 +1181,14 @@ test('a field that comes too late belongs to nobody', () => {
 
 test('the next input goes out with the picture, or at once while the physics is behind', () => {
   const inputs = () => worker.sent.filter(({ type }) => type === 'input').length;
-  const draw = () => vi.mocked(requestAnimationFrame).mock.lastCall![0](0);
-  const answer = (isBehind: boolean) => {
-    const update = { status: STATUS, scene: {}, events: [], moments: [], result: null };
-    worker.onmessage({ data: { type: 'update', update, isBehind, isSlow: false } });
-  };
+  const answer = (isBehind: boolean) => update({}, { isBehind, isSlow: false });
   startMatch();
-  draw();
-  draw();
+  picture();
+  picture();
   expect(inputs()).toBe(1);
   answer(false);
   expect(inputs()).toBe(1);
-  draw();
+  picture();
   expect(inputs()).toBe(2);
   answer(true);
   expect(inputs()).toBe(3);
@@ -1446,8 +1269,7 @@ describe('the sound', () => {
     const told = (modeId: string): unknown => {
       actions.start(modeId);
       answerReady();
-      const update = { status: { robot: {}, scores: {} }, scene: {}, events: [], moments };
-      worker.onmessage({ data: { type: 'update', update: { ...update, result: null } } });
+      update({ moments });
       return sound.celebrate!.mock.lastCall![0];
     };
     expect(told('solo-match')).toEqual(moments);
@@ -1461,21 +1283,6 @@ describe('the tournament', () => {
     const starts = worker.sent.filter(({ type }) => type === 'start');
     return (starts.at(-1) as { options?: SessionOptions }).options!;
   };
-  const update = (change: object): void =>
-    worker.onmessage({
-      data: {
-        type: 'update',
-        update: {
-          ...{
-            status: { robot: { team: 'blue' }, scores: {} },
-            scene: {},
-            events: [],
-            moments: [],
-          },
-          ...{ result: null, ...change },
-        },
-      },
-    });
   /** The match that has begun, played to its end. */
   const end = (points: number): void => {
     const day = shownDay();

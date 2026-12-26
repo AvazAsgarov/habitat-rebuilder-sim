@@ -1,5 +1,5 @@
 /** Connects the picture, the menus, the keyboard and the physics worker. */
-import { keySet, PAGE_KEYS, REPLAY_KEYS, TEAM_AT, type Side } from '../control';
+import { keySet, TEAM_AT, type Side } from '../control';
 import type { Pace } from '../control/types';
 import { allowsCrew, hasSpectators, isBot, MODES, getMode } from '../modes';
 import { judging, MATCHES } from '../modes/judging';
@@ -48,6 +48,7 @@ import { JudgeRoom } from './judge-room';
 import { Laboratory, type LabReview } from './laboratory';
 import { LastTree } from './last-tree';
 import { Logbook } from './logbook';
+import { PageKeys, type KeyActions, type Screen } from './page-keys';
 import { PathWatch } from './path-watch';
 import { People } from './people';
 import { followPointer } from './pointer';
@@ -66,7 +67,6 @@ interface Coming {
   readonly begin: () => void;
 }
 type Ready = Extract<FromWorker, { type: 'ready' }>;
-type Screen = 'home' | 'loading' | 'match' | 'paused' | 'replay' | 'result' | 'judging' | 'error';
 
 /** Played until the clock said 0:00. Free practice has no clock, and a drill is no match. */
 const wasWhole = ({ modeId, seconds }: SavedResult): boolean =>
@@ -89,7 +89,7 @@ const onlyWatching = ({ robots }: WorldSetup): Listeners => ({
   players: [TEAM_AT.left, TEAM_AT.right].filter((team) => robots.some((one) => one.team === team)),
 });
 
-export class Game implements UiActions {
+export class Game implements UiActions, KeyActions {
   readonly replay: ReplayRoom;
   readonly lab: Laboratory;
   readonly judge: JudgeRoom;
@@ -172,8 +172,12 @@ export class Game implements UiActions {
     this.worker.onerror = (event) => this.fail(event.message);
 
     window.addEventListener('resize', () => this.resize());
-    window.addEventListener('keydown', (event) => this.keyDown(event));
-    window.addEventListener('keyup', (event) => this.keyUp(event));
+    const keys = new PageKeys(this, () => {
+      const { screen, people, settings } = this;
+      return { screen, people, keys: keySet(settings.keySet) };
+    });
+    window.addEventListener('keydown', (event) => keys.down(event));
+    window.addEventListener('keyup', (event) => keys.up(event));
     window.addEventListener('blur', () => {
       this.pause();
       this.replay.letGo();
@@ -460,7 +464,7 @@ export class Game implements UiActions {
     }
   }
 
-  private toggleSound(): void {
+  toggleSound(): void {
     const volume = this.settings.volume ? 0 : this.lastVolume;
     this.changeSettings({ ...this.settings, volume });
     this.refreshHome();
@@ -555,102 +559,6 @@ export class Game implements UiActions {
     return { quality, pieceLook, ...picture(this.choiceOf()), friend };
   }
 
-  private keyUp(event: KeyboardEvent): void {
-    this.hear(event);
-    this.people.release(event.code);
-    this.replay.release(event.code);
-    this.judge.release(event.code);
-  }
-
-  private hear(event: KeyboardEvent): void {
-    if (!event.shiftKey) this.people.releaseShift();
-    // Alt alone takes the keys to the menu of the browser. It is close to the keys of both.
-    if (event.key === 'Alt' && this.screen === 'match' && this.people.areTwo)
-      event.preventDefault();
-  }
-
-  private keyDown(event: KeyboardEvent): void {
-    this.hear(event);
-    const isMatch = this.screen === 'match';
-    const areTwo = isMatch && this.people.areTwo;
-    const isShortcut = event.ctrlKey || event.altKey || event.metaKey;
-    // One of two people may hold such a key by mistake, and that takes no key from the other one.
-    if (isShortcut && !areTwo) return;
-    // Some browsers go to the page before with this key, and the match would be gone.
-    if (event.code === PAGE_KEYS.back) event.preventDefault();
-    // Tab lies beside Q. It would take the keys out of the page, and that stops the match for both.
-    if (event.code === 'Tab' && (isMatch || this.screen === 'loading')) event.preventDefault();
-    if (isMatch && this.people.press(event.code, event.repeat)) return event.preventDefault();
-    // Whoever holds a key when the match opens drives from the first step. A tap before is over.
-    if (this.screen === 'loading' && this.people.press(event.code, true))
-      return event.preventDefault();
-    if (event.code !== PAGE_KEYS.pause && !this.isSoundKey(event.code)) {
-      if (this.screen === 'replay') return this.keyInReplay(event);
-      if (this.screen === 'judging') return this.keyInJudging(event);
-    }
-    const act = this.pageKey(event.code);
-    // For Ctrl and H the browser would open its history, in the middle of the match.
-    if (act && isShortcut) event.preventDefault();
-    if (!event.repeat) act?.();
-  }
-
-  /** What a key of the page does now, or null when it is none. */
-  private pageKey(code: string): (() => void) | null {
-    if (code === PAGE_KEYS.pause) return () => this.stopOrGoOn();
-    if (this.isSoundKey(code)) return () => this.toggleSound();
-    if (code === PAGE_KEYS.replay) return () => this.openReplay();
-    if (code === PAGE_KEYS.back) return () => this.rewindByKey();
-    if (this.screen !== 'match') return null;
-    if (code === PAGE_KEYS.help) return () => this.toggleKeys();
-    // With the letters the usual key of the list drives a robot.
-    const { penalties } = this.people.areTwo ? keySet(this.settings.keySet).both : PAGE_KEYS;
-    if (code === penalties) return () => this.ui.toggleLog();
-    const wish = this.people.wish(code);
-    if (!wish) return null;
-    if (wish.for === 'camera') return () => this.nextCamera(wish.team);
-    return () => this.send({ type: 'rescue' });
-  }
-
-  /** While two drive, one of them holds the usual key for a rescue, or a key beside it. */
-  private isSoundKey(code: string): boolean {
-    const areTwo = this.screen !== 'home' && this.people.areTwo;
-    if (areTwo && code === keySet(this.settings.keySet).both.sound) return true;
-    return code === PAGE_KEYS.sound && !(areTwo && this.screen === 'match');
-  }
-
-  /** For two the key lies beside one that places the cone, so they have to stop the match first. */
-  private rewindByKey(): void {
-    if (this.screen === 'paused' || !this.people.areTwo) this.rewind();
-  }
-
-  private stopOrGoOn(): void {
-    if (this.screen === 'match') this.pause();
-    else if (this.screen === 'paused') this.resume();
-    else if (this.screen === 'replay') this.closeReplay();
-    else if (this.screen === 'judging') this.judge.togglePause();
-  }
-
-  /** A button that was reached with Tab answers to these keys itself. */
-  private isForButton(event: KeyboardEvent): boolean {
-    const { play, playRight } = REPLAY_KEYS;
-    const isOnButton = event.target instanceof HTMLButtonElement;
-    if (!isOnButton || (event.code !== play && event.code !== playRight)) return false;
-    // It is still down from the match, in which it gripped.
-    if (event.repeat) event.preventDefault();
-    return true;
-  }
-
-  private keyInJudging(event: KeyboardEvent): void {
-    if (!this.isForButton(event) && this.judge.press(event.code, event.repeat))
-      event.preventDefault();
-  }
-
-  private keyInReplay(event: KeyboardEvent): void {
-    if (this.isForButton(event)) return;
-    if (this.replay.press(event.code, event.repeat)) event.preventDefault();
-    else if (event.code === PAGE_KEYS.camera && !event.repeat) this.nextCamera();
-  }
-
   /**
    * Until the player chooses, the keys are shown up to the end of the first whole match. Two people
    * have other keys than one, so for them it is the first one that two have played.
@@ -663,7 +571,15 @@ export class Game implements UiActions {
     return !this.logbook.known.results.some(isLikeThis);
   }
 
-  private toggleKeys(): void {
+  toggleLog(): void {
+    this.ui.toggleLog();
+  }
+
+  askRescue(): void {
+    this.send({ type: 'rescue' });
+  }
+
+  toggleKeys(): void {
     this.changeSettings({ ...this.settings, keyBar: this.showsKeys ? 'hidden' : 'shown' });
     this.ui.showKeys(this.showsKeys);
   }
