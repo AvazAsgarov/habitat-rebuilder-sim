@@ -123,6 +123,11 @@ export class Effects {
     this.stories.add(moments.flatMap((moment) => effectOf(moment, this.player) ?? []));
   }
 
+  /** Until the next `update`: signs have their place in one picture only. */
+  hideSigns(): void {
+    this.painter.mesh.visible = false;
+  }
+
   /** `seconds` since the last picture. Sizes are in CSS pixels. */
   update(
     seconds: number,
