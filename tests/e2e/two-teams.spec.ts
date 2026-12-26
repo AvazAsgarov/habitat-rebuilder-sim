@@ -7,7 +7,7 @@ import { ROBOTS } from '../../src/robots';
 import measured from '../../src/robots/measured.json' with { type: 'json' };
 import type { Team } from '../../src/spec/field';
 import { event, side, trees, type Counts } from '../../src/ui/logic/testing';
-import { makeUp, type MadeUp } from './made-up';
+import { makeUp, type Say } from './made-up';
 import { expect, test } from './problems';
 import { result as saved, visitWith } from './visit';
 
@@ -24,11 +24,7 @@ const scores = (blue: Counts, red: Counts) => ({
 });
 
 /** The match display at 2:00, with nothing on it. */
-async function play(
-  page: Page,
-  results: SavedResult[] = [],
-  player: Team = 'blue',
-): Promise<(next: MadeUp) => Promise<void>> {
+async function play(page: Page, results: SavedResult[] = [], player: Team = 'blue'): Promise<Say> {
   const say = await makeUp(page);
   const settings = { modeId: 'bot-match', botSkill: 'regular', side: player } as const;
   await visitWith(page, { settings, results });
@@ -41,20 +37,25 @@ async function play(
   return say;
 }
 
-/** How many pictures the page draws until something appears. A slow machine needs no more than a fast one. */
-const picturesUntil = (page: Page, selector: string): Promise<number> =>
+/**
+ * How many pictures the page draws until something appears: from now on, or from the moment when
+ * `from` is there. A slow machine needs no more than a fast one.
+ */
+const picturesUntil = (page: Page, selector: string, from = 'body'): Promise<number> =>
   page.evaluate(
-    (wanted) =>
+    ([wanted, first]) =>
       new Promise<number>((resolve) => {
         let pictures = 0;
+        let hasBegun = false;
         const look = (): void => {
-          if (document.querySelector(wanted)) return resolve(pictures);
-          pictures += 1;
+          hasBegun ||= document.querySelector(first) !== null;
+          if (hasBegun && document.querySelector(wanted)) return resolve(pictures);
+          if (hasBegun) pictures += 1;
           requestAnimationFrame(look);
         };
         look();
       }),
-    selector,
+    [selector, from] as const,
   );
 
 const news = (page: Page) => page.getByRole('log', { name: 'Lost points' });
@@ -106,11 +107,17 @@ test('the board and the banner say who leads, only while it is true', async ({ p
   await expect.poll(() => hasYellowBar(bot)).toBe(true);
   await expect.poll(() => hasYellowBar(you)).toBe(false);
 
-  await say({ status: { scores: scores(trees(1), trees(1)) } });
-  // The wrong words go at once. How soon they have gone depends on the pictures per second.
-  const isGoing = () =>
-    banner(page).evaluate((it: HTMLElement) => it.hidden || it.classList.contains('is-leaving'));
-  await expect.poll(isGoing, { timeout: 1000 }).toBe(true);
+  const level = { status: { scores: scores(trees(1), trees(1)) } };
+  await say(level);
+  await expect(banner(page)).toBeHidden();
+  // The wrong words go at once. By themselves they would stay for three seconds.
+  const stands = '.banner[data-place="red"]:not([hidden], .is-leaving)';
+  const pictures = picturesUntil(page, '.banner:is([hidden], .is-leaving)', stands);
+  const levelAgain = say(level, stands);
+  await say({ status: { scores: scores(trees(1), trees(2)) }, moments: [moment('lead', 'red')] });
+  await levelAgain;
+  // At 60 pictures per second this is a third of a second.
+  expect(await pictures).toBeLessThanOrEqual(20);
   await expect(banner(page)).toBeHidden();
   // Somebody took the lead and lost it again in the same moment.
   await say({ status: { scores: scores({ 'P-HIT': 1 }, {}) }, moments: [moment('lead', 'blue')] });

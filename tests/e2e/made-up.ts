@@ -42,8 +42,14 @@ const referee = `
   };
 `;
 
+/**
+ * With `when` the page waits by itself until this is there. On a slow machine a test sees something
+ * only seconds later, and then it may have gone again.
+ */
+export type Say = (next: MadeUp, when?: string) => Promise<void>;
+
 /** Call it before the page opens. */
-export async function makeUp(page: Page): Promise<(next: MadeUp) => Promise<void>> {
+export async function makeUp(page: Page): Promise<Say> {
   const contentType = 'text/javascript';
   await page.route(`**${REFEREE}`, (route) => route.fulfill({ contentType, body: referee }));
   // The browser loads the real worker itself: it is too big to pass through the test every time.
@@ -51,13 +57,19 @@ export async function makeUp(page: Page): Promise<(next: MadeUp) => Promise<void
     const real = `${new URL(route.request().url()).pathname}?real`;
     return route.fulfill({ contentType, body: `import '${REFEREE}'; import '${real}';` });
   });
-  return (next) =>
+  return (next, when = 'body') =>
     page.evaluate(
-      ([channel, data]) => {
-        const sender = new BroadcastChannel(channel);
-        sender.postMessage(data);
-        sender.close();
-      },
-      [CHANNEL, next] as const,
+      ([channel, data, wanted]) =>
+        new Promise<void>((resolve) => {
+          const look = (): void => {
+            if (!document.querySelector(wanted)) return void requestAnimationFrame(look);
+            const sender = new BroadcastChannel(channel);
+            sender.postMessage(data);
+            sender.close();
+            resolve();
+          };
+          look();
+        }),
+      [CHANNEL, next, when] as const,
     );
 }
