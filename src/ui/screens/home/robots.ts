@@ -11,15 +11,15 @@ import type { HomeState } from './state';
 
 /** What our program does from the first minute, the same for every robot. See src/control. */
 const TO_PROGRAM = [
-  'One key moves the hand to the right height and holds it there.',
-  'The robot drives straight and keeps its speed.',
-  'It turns square to the bumper before it crosses.',
-  'It catches itself when it tips at a wall.',
+  'One key moves the hand to the right height.',
+  'It drives straight and keeps its speed.',
+  'It turns square to the bumper.',
+  'It catches itself before it falls over.',
 ];
 
 export function createRobotPage({ measured }: UiData, compare: () => void) {
-  const summary = el('p', { class: 'robot-summary' });
-  const flaw = el('p', {});
+  const summary = el('p', {});
+  const flaw = el('span', {});
   const facts = el('dl', { class: 'robot-facts' });
   const recipe = el('div', {});
   const others = el(
@@ -32,8 +32,12 @@ export function createRobotPage({ measured }: UiData, compare: () => void) {
   const element = el(
     'div',
     { class: 'scroll robot-page' },
-    summary,
-    el('section', { class: 'robot-catch' }, el('h2', {}, 'The catch'), flaw),
+    el(
+      'div',
+      { class: 'robot-words' },
+      summary,
+      el('p', {}, el('strong', {}, 'The catch: '), flaw),
+    ),
     facts,
     others,
     el('section', {}, el('h2', {}, 'How to build a tree'), recipe),
@@ -41,9 +45,13 @@ export function createRobotPage({ measured }: UiData, compare: () => void) {
       'section',
       { class: 'to-program' },
       el('h2', {}, 'What your team has to program'),
-      el('p', {}, 'Here it works from the start. On your robot it is code that you write:'),
+      el(
+        'p',
+        {},
+        'The robots here do this from the start. Yours does it when you have written the code.',
+      ),
       el('ul', {}, ...TO_PROGRAM.map((text) => el('li', {}, text))),
-      el('p', {}, 'And a real robot is a little slower.'),
+      el('p', {}, 'A real robot is also a little slower.'),
     ),
   );
 

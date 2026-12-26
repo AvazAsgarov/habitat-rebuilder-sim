@@ -71,3 +71,11 @@ export const buttonFor = ({ change }: Advice): ResultPage['other'] =>
 
 export const adviceSection = ({ title, text }: Advice, look = 'next-step'): HTMLElement =>
   el('section', { class: look }, el('h2', {}, title), el('p', {}, text));
+
+/** Beside a finished step, which is the news and needs the room. */
+export const shortAdvice = ({ title }: Advice): HTMLElement =>
+  el(
+    'section',
+    { class: 'next-step is-short' },
+    el('p', {}, 'Next time: ', el('strong', {}, title)),
+  );

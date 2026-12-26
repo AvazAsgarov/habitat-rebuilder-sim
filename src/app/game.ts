@@ -78,8 +78,10 @@ export class Game implements UiActions {
   private mode: ModeDefinition = MODES[0]!;
   /** Two people share the robot in this match. */
   private isCrew = false;
-  /** The step of the path that the match is played for, until it is done. */
+  /** The step of the path that the match leads to now: when one is done, the next one follows. */
   private step: Skill | null = null;
+  /** The one that the player set out to do. */
+  private asked: Skill | null = null;
   private readonly pathWatch = new PathWatch();
   /** The steps that were done before this match. */
   private stepsBefore: readonly string[] = [];
@@ -152,6 +154,7 @@ export class Game implements UiActions {
     // Against another bot than the one of the step, it is a match like any other.
     this.step =
       SKILLS.find(({ id, bot }) => id === stepId && (bot ?? botSkill) === botSkill) ?? null;
+    this.asked = this.step;
     this.stepsBefore = this.logbook.known.steps;
     // The path is about one person.
     this.isCrew = crew && !this.step && allowsCrew(this.mode);
@@ -522,7 +525,8 @@ export class Game implements UiActions {
       this.screen = 'result';
       this.shown = sideToShow(result);
       const now = this.logbook.known;
-      const step = pathOf(now).find(({ skill }) => skill === this.step);
+      // Nobody has failed a step that came along on the way.
+      const step = pathOf(now).find(({ skill }) => skill === this.asked);
       this.ui.showResult(result, {
         ...entry,
         before,

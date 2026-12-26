@@ -85,8 +85,8 @@ function fasterWork({ kind }: Reason, { pace, level, capacity }: OwnMatch): Advi
         title: 'Keep the robot moving',
         text:
           level === 'hard'
-            ? 'Move the arm while you still drive.'
-            : 'Press the next ready position while you still drive.',
+            ? 'Move the arm before you arrive.'
+            : 'Press the next position before you arrive.',
       };
     case 'lost':
       return {
@@ -105,8 +105,8 @@ function fasterWork({ kind }: Reason, { pace, level, capacity }: OwnMatch): Advi
 }
 
 const FASTER = {
-  normal: 'Your robot drives faster, and its turns stay gentle.',
-  full: 'Your robot drives as fast as it can. It also turns fast, so aim with care.',
+  normal: 'Faster, and the turns stay gentle.',
+  full: 'As fast as the robot can. It turns fast too, so aim with care.',
 } as const;
 
 /** The next points to earn. Null for somebody who already drives as well as our automatic driver. */

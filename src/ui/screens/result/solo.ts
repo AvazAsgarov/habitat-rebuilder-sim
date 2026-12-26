@@ -3,8 +3,8 @@ import type { MatchResult } from '../../../modes/types';
 import { lostToRewinds } from '../../../progress';
 import type { PenaltyId } from '../../../spec/rules';
 import { ORDERS } from '../../logic/advice';
-import { formatCount, formatPoints } from '../../logic/format';
-import { withHelp } from '../../logic/names';
+import { formatPoints } from '../../logic/format';
+import { conditionsOf } from '../../logic/names';
 import { stepsDone } from '../../logic/path-words';
 import { compareWithBest, isNewBest, practiceNote } from '../../logic/verdict';
 import { countUp } from '../../parts/count-up';
@@ -60,7 +60,7 @@ export function soloResult(
         'p',
         { class: 'played-with' },
         el('strong', {}, robotName(data, result.robotId)),
-        ` ${withHelp(result.level)}${rewinds > 0 ? ` and ${formatCount(rewinds, 'rewind')}` : ''}`,
+        `, ${conditionsOf(result)}`,
       ),
     ],
     isStepFirst: true,

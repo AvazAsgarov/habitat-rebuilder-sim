@@ -286,6 +286,9 @@ describe('a match for a step of the path', () => {
     worker.onmessage({ data: { type: 'update', update } });
     const [, about] = ui.showResult!.mock.lastCall as [0, About];
     expect([about.before.steps, about.now.steps]).toEqual([[], ['first-block']]);
+    // The display went on to another step. That is no failure, because nobody set out to do it.
+    expect(nextShown()).toBe('bumper');
+    expect(about.step).toBeNull();
   });
 
   test('is told to the result as long as it is open', () => {

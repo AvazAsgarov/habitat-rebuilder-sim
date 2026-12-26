@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import type { MatchResult, Moment, SessionStatus } from '../../src/modes/types';
+import type { Work } from '../../src/modes/work';
 import type { SavedResult } from '../../src/progress/types';
 import { ROBOTS } from '../../src/robots';
 import measured from '../../src/robots/measured.json' with { type: 'json' };
@@ -25,9 +26,11 @@ const scores = (blue: Counts, red: Counts) => ({
 async function play(
   page: Page,
   results: SavedResult[] = [],
+  player: Team = 'blue',
 ): Promise<(next: MadeUp) => Promise<void>> {
   const say = await makeUp(page);
-  await visitWith(page, { settings: { modeId: 'bot-match', botSkill: 'regular' }, results });
+  const settings = { modeId: 'bot-match', botSkill: 'regular', side: player } as const;
+  await visitWith(page, { settings, results });
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
   await say({
@@ -269,13 +272,27 @@ async function finish(
     seconds = 180,
     before = [treesBefore, winBefore],
     damage,
-  }: { seconds?: number; before?: SavedResult[]; damage?: MatchResult['damage'] } = {},
+    player = 'blue',
+    work,
+  }: {
+    seconds?: number;
+    before?: SavedResult[];
+    damage?: MatchResult['damage'];
+    player?: Team;
+    /** How both robots worked, the player's first. */
+    work?: readonly [Work, Work];
+  } = {},
 ): Promise<Locator> {
-  const say = await play(page, before);
+  const say = await play(page, before, player);
+  const other = player === 'blue' ? 'red' : 'blue';
   const result: MatchResult = {
-    ...{ modeId: 'bot-match', robotId, level: 'easy', pace: 'calm', team: 'blue' },
-    ...{ seed: 1, treeValue: 140, seconds, rewinds: 0, ...side('blue', own) },
-    opponent: { robotId, skill: 'regular', team: 'red', ...side('red', bot) },
+    ...{ modeId: 'bot-match', robotId, level: 'easy', pace: 'calm', team: player },
+    ...{ seed: 1, treeValue: 140, seconds, rewinds: 0, ...side(player, own) },
+    ...(work && { work: work[0] }),
+    opponent: {
+      ...{ robotId, skill: 'regular', team: other, ...side(other, bot) },
+      ...(work && { work: work[1] }),
+    },
     ...(damage && { damage }),
   };
   await say({ result });
@@ -322,11 +339,11 @@ test('a first win finishes steps of the path and leads to the next one', async (
   const end = await finish(page, trees(4), trees(1), { before: [treesBefore] });
   await expect(title(end)).toHaveText('You win by 420');
   await expect(end.locator('.step-done')).toHaveText(
-    'Steps 7 and 10 of 12 doneBeat Rookie, Beat Regular',
+    'Steps 6, 7 and 10 of 12 doneCollect before a rival, Beat Rookie, Beat Regular',
   );
-  const next = end.getByRole('button', { name: 'Next step Get over the bumper' });
+  const next = end.getByRole('button', { name: 'Next step Two trees in one container' });
   await expect(next).toBeFocused();
-  await expect(next).toHaveAccessibleDescription(/^You win by 420 .*Steps 7 and 10 of 12 done/);
+  await expect(next).toHaveAccessibleDescription(/^You win by 420 .*Steps 6, 7 and 10 of 12 done/);
   await expect(end.getByRole('button')).toHaveText([
     /^Next step/,
     'Play again',
@@ -369,6 +386,44 @@ test('in a small window hard hits do not push a finished step below the buttons'
       return words!.y + words!.height - first!.y;
     })
     .toBeLessThanOrEqual(0);
+});
+
+test('after a defeat by a faster robot one button plays at the next speed', async ({ page }) => {
+  const own = { trips: 6, pieces: 6, lastTripAt: 168, stood: 30 };
+  const work = [own, { trips: 12, pieces: 12, lastTripAt: 168, stood: 20 }] as const;
+  const end = await finish(page, trees(2), trees(4), { work });
+  await expect(decided(end)).toHaveText([
+    'One trip took you 28 seconds, the bot only 14: it drove at Normal speed, you at Calm.',
+  ]);
+  await expect(end.locator('.next-step h2')).toHaveText('Try Normal speed');
+  await end.getByRole('button', { name: 'Normal speed' }).click();
+  await expect(team(page, 'Regular bot')).toBeVisible({ timeout: 30_000 });
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /^Leave/ }).click();
+  await expect(page.getByRole('button', { name: 'Start' })).toContainText('normal speed');
+});
+
+test('whoever plays red finds every number on the right, where the red containers stand', async ({
+  page,
+}) => {
+  const end = await finish(page, trees(3), trees(1), { player: 'red' });
+  await expect(title(end)).toHaveText('You win by 280');
+  await expect(end.locator('.final-red')).toContainText(/Winner.*You.*420/s);
+  await expect(end.locator('.final-blue')).toContainText(/Regular bot.*140/s);
+  await end.getByRole('button', { name: 'All points' }).click();
+  await expect(end.getByRole('columnheader')).toHaveText(['Bot', 'You']);
+  const row = end.getByRole('row', { name: /^Finished tree/ });
+  await expect(row.getByRole('cell')).toHaveText([/^1 /, /^3 /]);
+
+  await end.getByRole('button', { name: 'Play again' }).click();
+  const [bot, own] = [team(page, 'Regular bot'), team(page, 'You')];
+  await expect(own).toBeVisible({ timeout: 30_000 });
+  expect((await bot.boundingBox())!.x).toBeLessThan((await own.boundingBox())!.x);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /^Leave/ }).click();
+  // The side stays until somebody changes it.
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByRole('radio', { name: /^Red/ })).toBeChecked();
 });
 
 test('a win with many hits is no clean win', async ({ page }) => {

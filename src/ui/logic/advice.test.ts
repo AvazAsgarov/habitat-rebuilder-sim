@@ -111,8 +111,8 @@ describe('after a defeat', () => {
   });
 
   test('whoever stood still moves the arm on the way, with the keys of the own level', () => {
-    expect(lost('stood').text).toBe('Press the next ready position while you still drive.');
-    expect(lost('stood', { level: 'hard' }).text).toBe('Move the arm while you still drive.');
+    expect(lost('stood').text).toBe('Press the next position before you arrive.');
+    expect(lost('stood', { level: 'hard' }).text).toBe('Move the arm before you arrive.');
   });
 
   test('a load that is too small helps only a robot that can carry more', () => {
