@@ -62,6 +62,7 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - Two players hold the key for a rescue for half a second. The display says so at once, and a slip onto the key costs nothing.
 - The hints say when a rescue or a repair is free: while your robot is completely inside its own Starting Plot.
 - What you choose against a friend changes nothing for your matches alone.
+- `Tab` lies beside `Q`. In a match it does nothing, so a slip onto it does not stop the match.
 - While the clock runs, the browser asks before it closes the page. `Ctrl` is beside the keys for driving, and `Ctrl` and `W` close it at once.
 - In the camera "Driver" a small picture opens when your hand comes to your container. It shows from the side what the robot hides, so you see where the piece goes.
 - Foam that was pressed shows its dent, in a match and in a replay.
@@ -101,9 +102,9 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - The tips for the first tree and for the wall now give the same distance.
 - The rules reference says what the competition asks for before and at the finals, with the age of the students and the Finalist Guide.
 - The speed of the bot fits its level: Rookie drives at Calm, Regular at Normal and Champion at Full.
-- The bot does better when you push or ram it, but it still loses points then, and often more than it earns. It looks at your robot before it drives off, goes round it and carries on somewhere else. Shoved over the line, it drives straight back. When it finds no way, it asks for a rescue instead of standing still for up to two minutes.
+- The bot does better when you push or ram it, but it still loses points then, and often more than it earns. It looks at your robot before it drives off, goes round it and carries on somewhere else. Shoved over the line, it drives straight back. When it works itself free at a container, it stays on its side. When it finds no way, it asks for a rescue instead of standing still for up to two minutes.
 - The bot no longer drives into a robot that lies on its back.
-- With nothing left to do, the bot drives back to its start. Near the end it takes no piece that it cannot finish with.
+- With nothing left to do, the bot drives back to its start. Near the end it takes no piece that it cannot bring away in time, and above the nursery it lets go of what it holds.
 - After a repair the bot lifts its hand first. Before, it could push away every piece that it wanted to take.
 - The bot carries blocks and cones that fell over off its side. A piece that it missed twice it leaves alone.
 - A rescued robot stands where it can drive off: 30 cm away from the robot that was in its way, if there is room.

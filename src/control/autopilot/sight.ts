@@ -44,6 +44,10 @@ export function inHand({ state, own }: Player): Set<number> {
   );
 }
 
+/** What the hand lets go now falls into the nursery, where it costs nothing. */
+export const isAboveNursery = ({ own: { toolPoint } }: Player): boolean =>
+  sideAt(toolPoint[0], toolPoint[2]) === null;
+
 /** These pieces stand on each other at a spot, whichever is the lowest. */
 export function isStack(
   { pieces }: WorldState,

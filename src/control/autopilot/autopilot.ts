@@ -3,20 +3,31 @@ import type { RobotDefinition } from '../../robots/types';
 import type { Vec2 } from '../../shared/math';
 import { CONTAINER, type Team } from '../../spec/field';
 import { collect, deliver, keepLoad, pickUp, type Delivery } from './carrying';
-import { pressAll } from './hand';
+import { pressAll, putDown } from './hand';
 import { Journal } from './journal';
 import { KeyDriver } from './key-driver';
 import type { AutopilotOptions } from './options';
 import { treePlaces, type TreePlace } from './places';
 import type { Keys } from './player';
 import { wayToPiece } from './route';
-import { inHand, isStack, looseOnOwnSide } from './sight';
+import { beside, inHand, isAboveNursery, isStack, looseOnOwnSide } from './sight';
 import { firstPose, takeOne, tripsOf, type Trip } from './trips';
 
 /** A trip only starts when as much time is left as the last trips took on average. */
 const LAST_TRIPS = 3;
-/** Seconds to fetch one loose piece from the own side at the end. */
-const TIDY_SECONDS = 6;
+/** Seconds to set one loose block from the own side into a container at the end. */
+const TIDY_SECONDS = 10;
+const TIDY_BLOCK: Trip = {
+  takes: [takeOne('block')],
+  place: {
+    over: 'container',
+    press: ['place-1', 'grip', 'carry'],
+    text: 'Set a loose block into a container',
+  },
+  closed: [false, true],
+};
+/** Nothing stands at a place when no piece is this close to it, in metres. */
+const FREE = 0.09;
 
 export class Autopilot extends KeyDriver {
   readonly journal = new Journal();
@@ -25,8 +36,9 @@ export class Autopilot extends KeyDriver {
   private load: readonly number[] = [];
   /** How often it has missed each piece. */
   private readonly missed = new Map<number, number>();
-  /** Seconds that each finished trip took. */
+  /** Seconds that each finished trip took, and the last part of it: from the full hand on. */
   private readonly took: number[] = [];
+  private readonly delivered: number[] = [];
 
   constructor(robot: RobotDefinition, team: Team, options: Partial<AutopilotOptions> = {}) {
     super(robot, team, options);
@@ -59,13 +71,20 @@ export class Autopilot extends KeyDriver {
         // With something in the way, a whole load goes to another container.
         if (result === 'blocked' && tree.length === 0) return 'blocked';
         if (this.load.length === 0 && !this.hasTime()) return 'no time';
-        this.load = yield* collect(player, journal, trip, this.load, this.missed);
+        const isTooLate = () => this.isTooLate;
+        this.load = yield* collect(player, journal, trip, this.load, this.missed, isTooLate);
+        if (this.load.length > 0 && this.isTooLate && isAboveNursery(player)) {
+          yield* putDown(player);
+          this.load = [];
+        }
         if (this.load.length < trip.takes.length) continue;
         ways += 1;
         const taken = this.load;
+        const hasTaken = player.time;
         result = yield* deliver(player, journal, trip, taken, this.spotFor(place, tree));
         if (result === 'lost') this.load = yield* keepLoad(player, taken);
         if (result === 'done') {
+          this.delivered.push(player.time - hasTaken);
           tree.push(...taken);
           this.load = [];
         }
@@ -93,21 +112,35 @@ export class Autopilot extends KeyDriver {
     return [position[0], position[2]];
   }
 
-  private hasTime(): boolean {
-    const { time, options } = this.player;
-    const last = this.took.slice(-LAST_TRIPS);
-    return options.seconds - time > last.reduce((sum, took) => sum + took, 0) / LAST_TRIPS;
+  private get secondsLeft(): number {
+    return this.player.options.seconds - this.player.time;
   }
 
-  /** A loose piece on the own side costs points at the end, one in the hand does not. */
+  private hasTime(): boolean {
+    const last = this.took.slice(-LAST_TRIPS);
+    const average = last.reduce((sum, took) => sum + took, 0) / LAST_TRIPS;
+    return this.secondsLeft > average && !this.isTooLate;
+  }
+
+  /** No load gets into a container any more. What is still in the hand at the end costs points. */
+  private get isTooLate(): boolean {
+    return this.secondsLeft < Math.max(...this.delivered.slice(-LAST_TRIPS));
+  }
+
+  /** A loose piece on the own side costs points at the end. In a container a block earns some. */
   private *tidyUp(): Keys {
-    const { player } = this;
-    if (inHand(player).size > 0 || player.options.seconds - player.time < TIDY_SECONDS) return;
-    const [piece] = looseOnOwnSide(player);
-    if (!piece) return;
-    const take = takeOne(piece.kind);
-    const wish = { kind: piece.kind, pose: firstPose(take.press), holding: 0, missed: new Map() };
-    const choice = wayToPiece(player, wish);
-    if (choice && choice.cost < 0) yield* pickUp(player, take, choice);
+    const { player, journal } = this;
+    if (inHand(player).size > 0 || this.secondsLeft < TIDY_SECONDS) return;
+    if (!looseOnOwnSide(player).some(({ kind }) => kind === 'block')) return;
+    const place = (player.options.places ?? treePlaces(player.team)).find(({ x, z }) =>
+      player.state.pieces.every((piece) => beside(piece, x, z) > FREE),
+    );
+    const [take] = TIDY_BLOCK.takes;
+    const wish = { kind: take!.kind, pose: firstPose(take!.press), holding: 0, missed: new Map() };
+    const choice = place && wayToPiece(player, wish);
+    if (!choice || choice.cost >= 0) return;
+    yield* pickUp(player, take!, choice);
+    if (!inHand(player).has(choice.piece.id)) return;
+    yield* deliver(player, journal, TIDY_BLOCK, [choice.piece.id], [place.x, place.z]);
   }
 }

@@ -12,11 +12,11 @@ import type { Edges } from '../../render/types';
 import type { RobotDefinition } from '../../robots/types';
 import type { RuleEvent } from '../../rules/types';
 import { otherTeam, type Team } from '../../spec/field';
-import { CallWatch } from '../logic/calls';
+import { CALLS, CallWatch } from '../logic/calls';
 import { pullNow } from '../logic/damage';
 import { formatCount } from '../logic/format';
 import { goalLine } from '../logic/goal';
-import { NO_HINT, warningNow, type Hint } from '../logic/hints';
+import { NO_HINT, treeHint, warningNow, type Hint } from '../logic/hints';
 import { ALONE, crewSigns, keyFor, nameOf as nameOfKey, pageKey } from '../logic/key-names';
 import { spokenWords } from '../logic/spoken';
 import { createSteadyLine } from '../logic/steady';
@@ -284,7 +284,9 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       // Also behind a warning, so that no old line comes back after it.
       const goal = moveOf(status);
       const call = calls?.now(status);
-      const move = warning.text ? warning : goal;
+      // The driver may leave when the operator has it. Then comes how to drive.
+      const tree = call === CALLS['got-it'] ? NO_HINT : treeHint(status, ownRobot, driving, signs);
+      const move = warning.text ? warning : tree.text ? tree : goal;
       const pull = pullNow(status.damage?.[team], driving, signs);
       if (move.text) hint.set(move);
       else if (call && level === 'easy') hint.set({ ...NO_HINT, call });

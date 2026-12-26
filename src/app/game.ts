@@ -528,6 +528,8 @@ export class Game implements UiActions {
     if (isShortcut && !areTwo) return;
     // Some browsers go to the page before with this key, and the match would be gone.
     if (event.code === PAGE_KEYS.back) event.preventDefault();
+    // Tab lies beside Q. It would take the keys out of the page, and that stops the match for both.
+    if (event.code === 'Tab' && (isMatch || this.screen === 'loading')) event.preventDefault();
     if (isMatch && this.people.press(event.code, event.repeat)) return event.preventDefault();
     // Whoever holds a key when the match opens drives from the first step. A tap before is over.
     if (this.screen === 'loading' && this.people.press(event.code, true))
