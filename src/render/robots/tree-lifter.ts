@@ -22,23 +22,25 @@ import {
   bolt,
   EXTRUSION,
   extrusion,
-  gearRadius,
+  drawServoGear,
   grid,
   holes,
   inSeat,
+  pushing,
   rack,
+  rackTooth,
   servo,
-  servoGear,
+  SERVO_GEAR_RADIUS,
+  servoGearShade,
   slider,
 } from './kit';
 import { drawHinge, drawLift, HINGE_FRONT, liftGears } from './lift';
-import { allFittings, breakable, type RobotBuilder } from './types';
+import { allFittings, breakable, type Gearing, type RobotBuilder } from './types';
 
 const HALF = EXTRUSION / 2;
 const FLAT = fromAxisAngle([1, 0, 0], -Math.PI / 2);
 const FACING_FRONT = fromAxisAngle([0, 1, 0], Math.PI / 2);
 
-const SERVO_GEAR = 24;
 /** Middle of each servo's gear to the side, clear of the bars. */
 const SERVO_Z = 0.0487;
 /** Places in the frame of the claw. */
@@ -48,7 +50,11 @@ const SLIDER_TOP = HALF + 0.0037;
 const PITCH_LINE = SLIDER_TOP + 0.0046;
 const GEAR_X = RAIL_X + 0.009;
 /** Height of the servos and their gears. */
-const GEAR_Y = PITCH_LINE + gearRadius(SERVO_GEAR);
+const GEAR_Y = PITCH_LINE + SERVO_GEAR_RADIUS;
+
+const [RACK_FROM, RACK_TO] = [-0.0115, SERVO_Z - 0.0085];
+/** The rack on each upper finger, outwards from the place of the finger. */
+const RACK = { middle: (RACK_FROM + RACK_TO) / 2, length: RACK_TO - RACK_FROM } as const;
 
 /** Places on a finger, outwards from its pads. */
 const PAD_BACK = 0.0052;
@@ -74,8 +80,7 @@ function claw(robot: RobotDefinition): BufferGeometry {
   });
   for (const side of [-1, 1] as const) {
     if (side !== WEAK) fingerServo(s, side, false);
-    s.within([GEAR_X, GEAR_Y, side * SERVO_Z], FACING_FRONT, () => servoGear(s, SERVO_GEAR, 0.004));
-    bolt(s, [GEAR_X + 0.004, GEAR_Y, side * SERVO_Z], 'x');
+    servoGearShade(s, [GEAR_X, GEAR_Y, side * SERVO_Z], 'x');
     for (const y of [-0.006, 0.006]) {
       bolt(s, [plate[0] + 0.001, GEAR_Y + y, side * 0.021], 'x');
     }
@@ -136,11 +141,9 @@ function upperFinger(robot: RobotDefinition, id: string, out: 1 | -1): BufferGeo
   // The slider sits on the inner side of the finger, so that it stays on the rail when it opens.
   const block = 0.0115;
   slider(s, block, SLIDER_FRONT - RAIL_X, [rail.x, rail.y, out * (PAD_BACK - block / 2 - 0.0002)]);
-  const rackFrom = -0.0115;
-  const rackTo = SERVO_Z - 0.0085;
   const rackX = rail.x + GEAR_X - RAIL_X;
-  s.within([rackX, rail.y + PITCH_LINE, (out * (rackFrom + rackTo)) / 2], null, () =>
-    rack(s, rackTo - rackFrom, 0.0046, PITCH_LINE - SLIDER_TOP + 0.0004),
+  s.within([rackX, rail.y + PITCH_LINE, out * RACK.middle], null, () =>
+    rack(s, RACK.length, 0.0046, PITCH_LINE - SLIDER_TOP + 0.0004),
   );
 
   const [back, front] = [strip.at[0] - strip.size[0] / 2, strip.at[0] + strip.size[0] / 2];
@@ -313,6 +316,18 @@ function ribbedPad(s: Sculpt, { at, size, rotation }: Box, out: 1 | -1): void {
   });
 }
 
+/** The servo of each side pushes the upper finger. A strip of plastic takes the lower one along. */
+const servoGearing = (robot: RobotDefinition, out: 1 | -1): Gearing =>
+  pushing(robot, {
+    on: 'claw',
+    at: [GEAR_X, GEAR_Y, out * SERVO_Z],
+    seat: FACING_FRONT,
+    by: out > 0 ? 'jaw-right' : 'jaw-left',
+    towards: [0, -1, 0],
+    slide: [0, 0, 1],
+    tooth: rackTooth(RACK.length) + out * (RACK.middle - SERVO_Z),
+  });
+
 export const buildTreeLifter: RobotBuilder = (robot, team) => ({
   parts: {
     ...drawLift(robot, team),
@@ -323,7 +338,12 @@ export const buildTreeLifter: RobotBuilder = (robot, team) => ({
     'jaw-low-right': () => lowerFinger(robot, 'jaw-low-right', 1),
   },
   wheels: drawWheels(robot, team),
-  ...liftGears(robot),
+  gears: { ...liftGears(robot).gears, 'servo-left': drawServoGear, 'servo-right': drawServoGear },
+  gearing: {
+    ...liftGears(robot).gearing,
+    'servo-left': servoGearing(robot, -1),
+    'servo-right': servoGearing(robot, 1),
+  },
   ...allFittings([
     ...drawChains(robot),
     breakable('hand', 'claw', (isBroken) => () => weakServo(isBroken)),

@@ -1,7 +1,7 @@
 /** Which keys build a tree, step by step. */
 import type { AssistLevel } from '../../control/types';
 import type { PoseName, RobotDefinition } from '../../robots/types';
-import { keyFor } from './key-names';
+import { ALONE, type KeySigns } from './key-names';
 
 /** Keys that go down together; nearly always it is just one. */
 export type Press = readonly string[];
@@ -10,7 +10,11 @@ export type Press = readonly string[];
  * With ready positions these are the keys of the recipe. On the hard level the driver moves the arm
  * by hand: up or down to where the ready position would have been, and turns the rollers himself.
  */
-export function recipeKeys(robot: RobotDefinition, level: AssistLevel): Press[][] {
+export function recipeKeys(
+  robot: RobotDefinition,
+  level: AssistLevel,
+  { of: keyFor }: KeySigns = ALONE,
+): Press[][] {
   if (level !== 'hard') {
     return robot.recipe.map((step) =>
       step.press.map((press) => [keyFor(press === 'grip' ? 'grip' : `pose:${press}`)]),

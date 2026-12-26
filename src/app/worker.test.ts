@@ -177,6 +177,34 @@ test('the time that going back takes is not caught up', async () => {
   expect(status).toMatchObject({ phase: 'countdown', countdown: 1, elapsed: 3 });
 });
 
+test('two people drive two robots, and a rescue is only for one', async () => {
+  await start({
+    modeId: 'friend-match',
+    opponent: { robotId: 'tree-lifter', level: 'easy', pace: 'calm' },
+  });
+  const drive = (seconds: number) => {
+    let last!: FromWorker;
+    for (let picture = 0; picture <= seconds * 60; picture++) {
+      clock += 1000 / 60;
+      last = answer({
+        type: 'input',
+        hands: [
+          { held: ['forward'], pressed: [] },
+          { held: [], pressed: [] },
+        ],
+      });
+    }
+    if (last.type !== 'update') throw new Error(`The answer was ${last.type}`);
+    return last.update.status;
+  };
+  const { robot, friend } = drive(4);
+  expect(robot.speed).toBeGreaterThan(0.1);
+  expect(friend!.speed).toBeLessThan(0.01);
+  send({ type: 'rescue', team: 'red' });
+  const later = drive(0.5);
+  expect([later.robot.rescueIn, later.friend!.rescueIn]).toEqual([null, expect.any(Number)]);
+});
+
 /** What the worker shows of a moment that is over. */
 function shownAt(time: number) {
   const seen = answer({ type: 'look', time });

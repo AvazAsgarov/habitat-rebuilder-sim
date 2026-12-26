@@ -104,6 +104,9 @@ const POINTER = 0.26;
 /** The coloured rim of a card. */
 const RIM = 0.09;
 
+/** All labels share one texture. */
+let usual: Glyphs | null = null;
+
 export class Labels implements SignPainter {
   readonly mesh: Mesh;
   private readonly size = { value: new Vector2(1, 1) };
@@ -118,7 +121,7 @@ export class Labels implements SignPainter {
   /** Room for this many signs, one mark, and the numbers of the rules of a drill. */
   constructor(
     signs: number,
-    private readonly glyphs: Alphabet = new Glyphs(),
+    private readonly glyphs: Alphabet = (usual ??= new Glyphs()),
   ) {
     this.capacity = signs * SQUARES + 1 + NUMBERS;
     const { capacity } = this;
