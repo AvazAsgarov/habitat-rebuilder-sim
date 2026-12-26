@@ -107,9 +107,10 @@ export class Rehearsal {
       const first = this.entries.find(({ what }) => what.startsWith('P-'));
       return first?.what === 'P-HIT' && first.team === 'blue';
     }
-    if (wish === 'first trees together') {
-      this.playTo(40);
-      const [blue, red] = (['blue', 'red'] as const).map((team) => this.trees(team)[0]);
+    if ('together' in wish) {
+      const { together } = wish;
+      this.playTo(40 * together);
+      const [blue, red] = (['blue', 'red'] as const).map((team) => this.trees(team)[together - 1]);
       return Boolean(blue && red && Math.abs(blue - red) < 2);
     }
     this.playTo(wish.within);

@@ -9,6 +9,7 @@ import {
   CRASH,
   DRILL,
   DUEL,
+  FRIENDS,
   LESSON,
   LIFTER,
   MATCH,
@@ -370,6 +371,23 @@ export const SCENES: Readonly<Record<string, Take>> = {
       { eye: [0, 0.42, 0.55], at: [0, 0.27, -1.4], fov: 50 },
       ...([0, 4.4, linear] as const),
     ),
+  },
+  /**
+   * Two friends, a half for each. Both bring their second tree over the bumper: red gets ahead with it
+   * and drives back, and blue draws level. From behind the containers both robots are in the picture
+   * the whole time.
+   */
+  friends: {
+    game: FRIENDS,
+    from: { rule: 'S-TREE', team: 'red', nth: 2, plus: -2.5 },
+    seconds: 5.6,
+    exposures: 12,
+    display: true,
+    css: `${ONLY_NEWS} .two-page-keys { visibility: hidden }`,
+    camera: (_t, _seen, _mark, team) => {
+      const side = team === 'red' ? 1 : -1;
+      return { eye: [side * 1.5, 0.96, -2.34], at: [side * 0.97, 0.24, -1.1], fov: 54 };
+    },
   },
   /** The cameras of the player, changed with C. */
   cameras: {
