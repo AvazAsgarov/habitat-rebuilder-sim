@@ -2,6 +2,8 @@
 
 /** Numbers per body, as in a SceneFrame: x y z and the quaternion x y z w. */
 export const STRIDE = 7;
+/** Numbers per dent, as in a SceneFrame: the place, and the way that the foam gives. */
+const DENT_STRIDE = 6;
 /** Farther than this from one picture to the next is no movement: a rescue, or a piece that was put back. */
 const JUMP = 0.2;
 
@@ -30,6 +32,37 @@ export function blend(
   }
   return mixed;
 }
+
+/**
+ * The same for the dents in the foam. They come and go, so a missing list means none. The place is the
+ * one of the deeper dent, or the ways would cross the piece while a dent begins.
+ */
+export function blendDents(
+  from: Float32Array | undefined,
+  to: Float32Array | undefined,
+  share: number,
+): Float32Array | undefined {
+  if (from === to || share <= 0) return from?.slice();
+  if (share >= 1) return to?.slice();
+  const some = (from ?? to)!;
+  const none = new Float32Array(some.length);
+  const [a, b] = [from ?? none, to ?? none];
+  const mixed = none.slice();
+  for (let at = 0; at < mixed.length; at += DENT_STRIDE) {
+    const before = (1 - share) * depthOf(a, at);
+    const after = share * depthOf(b, at);
+    if (before + after === 0) continue;
+    const place = after / (before + after);
+    for (let i = at; i < at + 3; i++) {
+      mixed[i] = a[i]! + place * (b[i]! - a[i]!);
+      mixed[i + 3] = a[i + 3]! + share * (b[i + 3]! - a[i + 3]!);
+    }
+  }
+  return mixed;
+}
+
+const depthOf = (dents: Float32Array, at: number): number =>
+  Math.hypot(dents[at + 3]!, dents[at + 4]!, dents[at + 5]!);
 
 /** Between two pictures nothing turns far, so a straight way between the quaternions is enough. */
 function turn(

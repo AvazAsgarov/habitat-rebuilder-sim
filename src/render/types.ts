@@ -95,8 +95,11 @@ export interface GameView {
    * `decision` is the picture of that moment. Call it before the first picture of a scene.
    */
   lookAt(clip: Clip, decision: SceneFrame): void;
-  /** Another camera for the replay. The one that was chosen for the match stays as it is. */
-  lookFrom(camera: ReplayCamera): void;
+  /**
+   * Another camera for the replay. The one that was chosen for the match stays as it is. It follows
+   * this player: whoever the scene is about, if that is a player.
+   */
+  lookFrom(camera: ReplayCamera, player?: Team): void;
   /** Goes on until the next call. It moves only the camera at the spot. */
   walk(walk: SpotWalk): void;
   /**
@@ -124,7 +127,10 @@ export interface GameView {
    * it goes on. After `load` nothing is paused.
    */
   pause(paused: boolean): void;
-  /** The match display hides another part of the picture, or of the half of this player. */
+  /**
+   * The match display hides another part of the half of this player. Without a player: of a picture
+   * that nobody shares, in a match for one and in every replay.
+   */
   coverMatch(edges: Edges, player?: Team): void;
   /**
    * After a match: the camera goes slowly round this tree, or round this player's robot, beside

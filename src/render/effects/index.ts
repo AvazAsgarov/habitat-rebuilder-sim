@@ -38,6 +38,9 @@ const MARK_CLEAR = 1.5;
 const TOUCHING = 0.8;
 /** After so many seconds without a picture, as in a hidden tab, everything on screen is old. */
 const LONG = 1;
+/** Another person has a colour. A robot without a person is a bot. */
+const PERSON = { blue: 'BLUE', red: 'RED' } as const;
+const BOT = { blue: 'BOT', red: 'BOT' } as const;
 /** More trees than this are never finished in the same second. */
 const TREES = 2;
 
@@ -76,6 +79,8 @@ export class Effects {
   private readonly leaves = Array.from({ length: TREES }, () => new Leaves());
   private numbers: readonly NumberPlate[] = [];
   private player: Team = 'blue';
+  /** What the cards call the other robot. */
+  private others: Readonly<Record<Team, string>> = BOT;
   private paused = false;
   /** Seconds for which a banner still hangs under the boards. */
   private banner = 0;
@@ -89,9 +94,10 @@ export class Effects {
     this.group.add(painter.mesh, ...this.leaves.map(({ mesh }) => mesh));
   }
 
-  /** Call with a new match. */
-  reset(player: Team): void {
+  /** Call with a new match. `isDuel`: another person drives the other robot. */
+  reset(player: Team, isDuel = false): void {
     this.player = player;
+    this.others = isDuel ? PERSON : BOT;
     this.paused = false;
     this.forget();
     this.numbers = [];
@@ -205,7 +211,7 @@ export class Effects {
 
     const line = clamp(screen.height * TEXT.share, TEXT.least, TEXT.most);
     const full = line * sizeOf(points) * (own ? 1 : OTHER.size);
-    const sign: Sign = { kind, team, text: textOf(story), word: own ? 'YOU' : 'BOT' };
+    const sign: Sign = { kind, team, text: textOf(story), word: own ? 'YOU' : this.others[team] };
     const size = this.painter.extent(sign, full);
     const spot = this.spots.get(story);
     // The edge of the picture is no push: a text that waited there must find its place again.
