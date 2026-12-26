@@ -14,8 +14,8 @@ declare global {
 }
 
 /** Notes down everything that the page makes on the graphics card and gives back. */
-const watchCard = (page: Page): Promise<void> =>
-  page.addInitScript(() => {
+async function watchCard(page: Page): Promise<void> {
+  await page.addInitScript(() => {
     window.onCard = {};
     const card = WebGL2RenderingContext.prototype as unknown as Record<
       string,
@@ -34,6 +34,7 @@ const watchCard = (page: Page): Promise<void> =>
       };
     }
   });
+}
 
 /** What the page holds after the browser has cleaned up. */
 async function count(page: Page) {
