@@ -40,7 +40,7 @@ test.each<[string, boolean]>([
     lifter.tripsPerTree === 1 && hasMost(lifter, (n) => n.expert.points),
   ],
   [
-    'no other robot loses so many points in the hands of the learner.',
+    'no other robot loses so many points in the hands of the learner',
     hasMost(lifter, lostByLearner),
   ],
   [
