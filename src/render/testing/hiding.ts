@@ -1,12 +1,12 @@
 /** For tests: what a drawn robot hides from somebody who looks at it. */
 import type { BufferGeometry } from 'three';
-import type { PoseName, RobotDefinition } from '../robots/index';
-import { partTransforms, posePositions } from '../robots/placing';
-import { dot, fromHeading, normalize, rotate, sub, type Vec3 } from '../shared/math';
-import { apply, compose } from '../shared/transform';
-import type { ContainerSpot } from '../spec/field';
-import type { Subject } from './cameras';
-import { robotBuilder } from './robots/index';
+import type { PoseName, RobotDefinition } from '../../robots/index';
+import { partTransforms, posePositions } from '../../robots/placing';
+import { dot, fromHeading, normalize, rotate, sub, type Vec3 } from '../../shared/math';
+import { apply, compose } from '../../shared/transform';
+import type { ContainerSpot } from '../../spec/field';
+import type { Subject } from '../cameras';
+import { robotBuilder } from '../robots/index';
 
 /** Corners of triangles, three after another. */
 type Triangles = readonly Vec3[];
