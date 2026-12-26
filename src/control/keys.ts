@@ -39,6 +39,8 @@ export const PAGE_KEYS = {
    * something away.
    */
   back: 'Backspace',
+  /** Sound off, and on again. It works on every page. */
+  sound: 'KeyM',
 } as const;
 
 /** Keys of the replay screen, where nobody drives. The keys for camera and pause stay the same. */

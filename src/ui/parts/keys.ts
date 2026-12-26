@@ -128,6 +128,7 @@ export function keyHelp(
         ...(mode?.drill
           ? []
           : [{ keys: [pageKey('penalties')], text: 'Penalty list', brief: 'Penalties' }]),
+        { keys: [pageKey('sound')], text: 'Sound on or off' },
         { keys: [pageKey('help')], text: 'Keys on or off', brief: 'Hide' },
         { keys: [pageKey('pause')], text: 'Pause' },
       ],

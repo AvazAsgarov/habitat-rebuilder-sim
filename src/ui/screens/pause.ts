@@ -2,7 +2,7 @@
 import { allowsRewind } from '../../modes';
 import type { ModeDefinition, SessionStatus } from '../../modes/types';
 import { paceOf } from '../../progress';
-import type { Settings } from '../../progress/types';
+import type { Settings, Volume } from '../../progress/types';
 import type { RobotDefinition } from '../../robots/types';
 import { otherTeam } from '../../spec/field';
 import { penaltiesOf } from '../logic/bill';
@@ -16,7 +16,7 @@ import { createFullScreenButton } from '../parts/full-screen';
 import { keycaps, keyOverview } from '../parts/keycaps';
 import { SKILL_NAMES } from '../parts/opponent-choice';
 import { treeRecipe } from '../parts/recipe';
-import { cameraChoice, paceChoice, qualityChoice } from '../parts/settings';
+import { cameraChoice, paceChoice, qualityChoice, volumeChoice } from '../parts/settings';
 import { mainButton, sheet } from '../parts/sheet';
 import { tabs } from '../parts/tabs';
 import type { UiActions } from '../types';
@@ -34,6 +34,8 @@ export interface PauseScreen {
   readonly element: HTMLElement;
   /** The match changed behind the menu: the player went back. */
   update(status: SessionStatus): void;
+  /** A key changed the sound. */
+  setVolume(volume: Volume): void;
   show(
     settings: Settings,
     robot: RobotDefinition,
@@ -53,6 +55,7 @@ export function createPause(actions: UiActions): PauseScreen {
   };
   const pace = paceChoice('pause', change);
   const quality = qualityChoice('pause', change);
+  const volume = volumeChoice('pause', change);
   const camera = cameraChoice('pause', ({ camera }) => {
     settings = { ...settings, camera: camera! };
     actions.chooseCamera(camera!);
@@ -121,7 +124,14 @@ export function createPause(actions: UiActions): PauseScreen {
         playing,
         facts,
         menu,
-        el('div', { class: 'settings in-rows' }, pace.element, camera.element, quality.element),
+        el(
+          'div',
+          { class: 'settings in-rows' },
+          pace.element,
+          camera.element,
+          quality.element,
+          volume.element,
+        ),
       ),
       el('div', { class: 'column-side' }, pages.element),
     ),
@@ -159,11 +169,16 @@ export function createPause(actions: UiActions): PauseScreen {
   return {
     element,
     update,
+    setVolume(value) {
+      settings = { ...settings, volume: value };
+      volume.set(value);
+    },
     show(next, robot, mode, status, isFree) {
       settings = next;
       shownMode = mode;
       pace.set(paceOf(settings));
       quality.set(settings.quality);
+      volume.set(settings.volume);
       camera.set(isFree ? null : settings.camera);
       const left = status?.remaining ?? null;
       const against = mode?.opponent ? ` against the ${SKILL_NAMES[settings.botSkill]} bot` : '';
