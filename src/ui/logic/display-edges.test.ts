@@ -18,14 +18,17 @@ type Rect = readonly [left: number, top: number, right: number, bottom: number];
 const measured = (
   [width, height, rem]: readonly [number, number, number],
   [board, keys, counters, cards]: readonly [number, number, number, number],
-): DisplaySize => ({ width, height, board, keys, counters, cards, news: 3.2 * rem });
+): DisplaySize => ({
+  ...{ width, height, board, keys, counters, cards },
+  ...{ banner: 2.6 * rem, hint: 2.9 * rem },
+});
 const WINDOWS: readonly (readonly [name: string, isBeside: boolean, size: DisplaySize])[] = [
   ['640 x 360', true, measured([640, 360, 14], [65, 301, 180, 423])],
   ['1280 x 720', true, measured([1280, 720, 16.1], [91, 666, 241, 958])],
   ['1366 x 641', true, measured([1366, 641, 15], [85, 591, 225, 1067])],
   ['1920 x 1080', true, measured([1920, 1080, 21.1], [119, 1009, 317, 1498])],
-  ['1024 x 768', false, measured([1024, 768, 14.2], [77, 696, 213, 740])],
-  ['800 x 900', false, measured([800, 900, 14], [65, 841, 180, 583])],
+  ['1024 x 768', false, measured([1024, 768, 14.2], [77, 720, 213, 740])],
+  ['800 x 900', false, measured([800, 900, 14], [65, 861, 180, 583])],
 ];
 
 const RIM = CONTAINER.height;
@@ -47,7 +50,7 @@ const OUT = FIELD_SIZE / 2 + WALL_THICKNESS;
 const rail = [-OUT, OUT].flatMap((x) => [-OUT, OUT].map((z): Point => [x, WALL_HEIGHT, z]));
 
 describe.each(WINDOWS)('from above, in a window of %s', (_, isBeside, size) => {
-  const { width, height, board, keys, counters, cards, news } = size;
+  const { width, height, board, keys, counters, cards, banner, hint } = size;
   const seen = edgesFromAbove(size);
   const aspect = width / height;
   const place = { team: 'blue', robot: [0, 0, 0], heading: 0, tool: [0, 0, 0] } as const;
@@ -68,9 +71,14 @@ describe.each(WINDOWS)('from above, in a window of %s', (_, isBeside, size) => {
     const display: Record<string, Rect> = {
       board: [0, 0, width, board],
       keys: [0, keys, width, height],
-      // A long hint takes a second line there.
-      news: isBeside ? [0, board, counters, board + 2.5 * news] : [0, board, width, board + news],
     };
+    if (isBeside) {
+      // A long hint takes a second line there.
+      display.news = [0, board, counters, board + banner + 2 * hint];
+    } else {
+      display.banner = [0, board, width, board + banner];
+      display.hint = [0, keys - hint, width, keys];
+    }
     // In a window that is higher than wide, a card may lie over the opponent's containers for a while.
     if (width > height) display.card = [cards, board, width, board + 0.2 * height];
     for (const part of [...containers, ...plots]) {
@@ -89,7 +97,7 @@ describe.each(WINDOWS)('from above, in a window of %s', (_, isBeside, size) => {
     expect(bottom).toBeLessThan(keys);
     const free = isBeside
       ? Math.min(keys - board, cards - counters)
-      : Math.min(keys - board - news, width);
+      : Math.min(keys - hint - board - banner, width);
     expect(bottom - top).toBeGreaterThan(0.93 * free);
   });
 });
