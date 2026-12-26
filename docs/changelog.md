@@ -25,10 +25,12 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - On a slow computer the clock and the keys now wait for the first picture of a match. Before, the display was there while the keys did nothing yet.
 - Safari: the choices on the home screen and in the pause menu stand in line again, `Backspace` can no longer leave the page, and `Enter` starts what you clicked last.
 - A browser that is too old for the simulator says so. The page stayed empty before.
+- The ring under the hand changes its size as calmly on a fast screen as on a slow one.
 
 **For contributors**
 
 - `npm run measure:lab` plays the matches of the strategy lab without a page.
+- When GitHub measures drills or judged matches and a command fails, it stops. A test compares the robots, drills and matches in these workflows with the code, so a new robot is not forgotten.
 - A mode says in `group` where the home screen shows it. A page is one line in `src/ui/screens/home/index.ts`.
 - The 3D view loads after the menu. A test fails when the page loads more than 300 kB before the menu, or more than 3 MB in all.
 
