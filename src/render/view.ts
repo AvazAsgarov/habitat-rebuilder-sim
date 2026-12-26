@@ -244,8 +244,9 @@ export class View implements GameView {
       this.drawSigns(match, passed / 1000);
     }
     // Not with the first picture of the menu: somebody waits for that one.
-    const mayRehearse = blender.ready && !replay.isOn && (!menu.isOn || this.isStocked);
-    this.draw(mayRehearse && replay.rehearse());
+    const mayRehearse = !replay.isOn && (!menu.isOn || this.isStocked);
+    // A new match has no positions yet. Until they come, the last picture stays.
+    if (blender.ready) this.draw(mayRehearse && replay.rehearse());
     if (menu.isOn && match) this.isStocked = this.shelf.work(SPARE, this.seats.of().team);
   }
 

@@ -167,6 +167,16 @@ describe('the view', () => {
     expect(run(0.05)).toEqual([]);
   });
 
+  it('keeps the last picture until a new match has its first positions', () => {
+    view.load(setup, ['blue']);
+    const before = asked.pictures;
+    run(0.1);
+    expect(asked.pictures).toBe(before);
+    view.push(scene, { elapsed: 0 } as SessionStatus, now);
+    run(0.1);
+    expect(asked.pictures).toBeGreaterThan(before);
+  });
+
   it('holds the moments during a pause, but goes on drawing', () => {
     view.celebrate(news);
     run(0.2);
