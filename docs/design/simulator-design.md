@@ -274,6 +274,24 @@ The page makes every sound itself, with numbers. There are no sound files, so th
 
 **What is known and what is guessed.** The gear ratios are [from REV](../robots/rev-kit.md). That the planetary gears run in a ring with 55 teeth follows from these ratios, but REV does not say it. The teeth inside the Core Hex motor and inside the servo are guesses. How loud the parts are against each other is a guess, too. Nobody has compared the sounds with a real robot from this kit yet.
 
+## The hall
+
+A match should feel like the day of the match. So the hall is full: barriers, a referee at a table and one at the corner, a scoreboard, tables where other teams work on their robots, and people who watch. A practice has the same room, but empty and quiet. A learner needs nobody who looks on.
+
+**The pieces come first.** Foam is the brightest thing in every picture. Clothes, banners and tables have calm colours, and a little air lies over them, as over everything that is far away. Behind the containers the floor stays free. From the places of the drivers you see legs and barriers there, never a face or a banner.
+
+**Nobody is in the way.** Whoever stands between your camera and the field is not drawn. So the free camera can go round the field, and your own driver never blocks your view.
+
+**People are models.** They look like the small figures in a model of a house: true sizes, simple shapes, no faces. They stand, look round every few seconds and shift their weight. For a finished tree some of them lift their arms, at the end of a match most of them do. In a pause and in a replay that stands still they stand still, too. They never move when the computer is set to less motion.
+
+**The scoreboard** shows the time and both scores from the same message as the display. In a replay it shows those of the moment that is replayed.
+
+**No names.** The banners have a small plant and nothing else. There is no school, no company and no logo in the hall, and no real person.
+
+**How it is made.** Everything comes from code. Nothing is downloaded. The light is worked out once, when the hall is built: daylight, the sun through the windows and the soft shade in every corner. It is then part of the colours, so a picture needs no extra lamp and no extra shadow. The people of one part of the hall are a single mesh, and the graphics chip moves their heads and arms. The menu builds the hall in small steps after each picture, so the match does not have to wait for it.
+
+**What it may cost.** At most 1.5 ms for each picture, on the notebook that all our speed numbers come from. The hall has six parts, from the most important to the least: barriers with the referee's table and the scoreboard, people at the barriers, tables, the teams at them, the steps at the back wall, the people on them. Each part [says what it costs](physics-notes.md#drawing), and the quality of the picture decides which ones there is time for. A window in two halves draws all of it twice and has half the parts. On the lowest quality the hall is empty. The automatic quality empties it first when pictures come a little late, and only then makes them coarser.
+
 ## Phases
 
 Every phase ends in something complete: tests pass, documents match the code, the site is updated, and a release is published. Work can stop after any phase and continue later.
