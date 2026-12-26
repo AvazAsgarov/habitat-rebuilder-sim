@@ -350,6 +350,62 @@ describe('results', () => {
   });
 });
 
+describe('two people', () => {
+  const crew = (total: number) => match(total, { crew: true });
+  const againstFriend = (mine: number, theirs: number) =>
+    match(mine, {
+      modeId: 'friend-match',
+      opponent: { robotId: 'tree-lifter', score: { total: theirs } },
+    });
+
+  test('choose their keys, who drives and what the friend plays with', () => {
+    const friend = { robotId: 'tree-lifter', level: 'hard', pace: 'full', camera: 'top' } as const;
+    const chosen = { crew: true, driver: 'right', keySet: 'letters', keysChecked: true } as const;
+    saveSettings({ ...DEFAULT_SETTINGS, ...chosen, friend });
+    expect(loadSettings()).toEqual({ ...DEFAULT_SETTINGS, ...chosen, friend });
+  });
+
+  test('settings of older versions know nothing of them, and bad ones cost nothing else', () => {
+    const editData = (edit: (data: Record<string, unknown>) => void): void =>
+      editStored(({ data }) => edit(data as Record<string, unknown>));
+    const mine = { ...DEFAULT_SETTINGS, level: 'hard' } as const;
+    saveSettings({ ...mine, crew: true, driver: 'right', keySet: 'letters', keysChecked: true });
+    editData((data) => {
+      for (const name of ['crew', 'driver', 'friend', 'keySet', 'keysChecked']) delete data[name];
+    });
+    expect(loadSettings()).toEqual(mine);
+    editData((data) => {
+      data.driver = 'middle';
+      data.keySet = 7;
+      data.friend = { robotId: 'gone', level: 'hard', pace: 'warp', camera: null };
+    });
+    const friend = { ...DEFAULT_SETTINGS.friend, level: 'hard' };
+    expect(loadSettings()).toEqual({ ...mine, friend });
+    editData((data) => void (data.friend = 'nobody'));
+    expect(loadSettings()).toEqual(mine);
+  });
+
+  test('find their matches again', () => {
+    saveResult(crew(300));
+    saveResult(againstFriend(90, 140));
+    const [duel, shared] = loadResults();
+    expect(shared).toMatchObject({ total: 300, crew: true });
+    expect(shared).not.toHaveProperty('opponent');
+    expect(duel).toMatchObject({ total: 90, opponent: { robotId: 'tree-lifter', total: 140 } });
+    expect(duel!.opponent).not.toHaveProperty('skill');
+    expect(duel).not.toHaveProperty('crew');
+  });
+
+  test('have no best result, and never beat the one of a player alone', () => {
+    saveResult(match(100));
+    saveResult(crew(900));
+    const results = saveResult(againstFriend(800, 0));
+    expect(bestResult(results, match(0))?.total).toBe(100);
+    expect(bestResult(results, crew(0))).toBeNull();
+    expect(bestResult(results, againstFriend(0, 0))).toBeNull();
+  });
+});
+
 describe('steps that were reached in the middle of a match', () => {
   test('are kept once each, and can be deleted', () => {
     expect(loadSteps()).toEqual([]);
