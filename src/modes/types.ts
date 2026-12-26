@@ -10,9 +10,6 @@ import type { Vec3 } from '../shared/math';
 import type { DrillDefinition, DrillOutcome, DrillStatus, Stars } from './drill';
 import type { Track } from '../replay/track';
 
-/** Nobody else is in the hall, or it is full: other teams, a referee and people who watch. */
-export type HallKind = 'quiet' | 'event';
-
 /** A way to play. A new mode is one folder in src/modes plus one line in src/modes/list.ts. */
 export interface ModeDefinition {
   readonly id: string;
@@ -28,8 +25,6 @@ export interface ModeDefinition {
   readonly drill?: DrillDefinition;
   /** Every match in this mode starts in this camera. Without one it starts in the chosen camera. */
   readonly camera?: CameraMode;
-  /** What the hall is like. Without it a practice hall: quiet. */
-  readonly hall?: HallKind;
   createSetup(options: SetupOptions): WorldSetup;
 }
 
@@ -67,7 +62,7 @@ export interface SessionOptions extends SetupOptions {
   readonly treeValue: TreeValue;
   /** Hard hits break something on a robot. Off if it is missing. */
   readonly breakdowns?: boolean;
-  /** Two people share the robot: one drives, the other has the arm and the claw. */
+  /** Two people share the robot: one drives, the other has the arm and the claw. See `allowsCrew`. */
   readonly crew?: boolean;
 }
 
@@ -171,12 +166,15 @@ export interface Moment {
    * last, and after the end the recording runs on while the match clock stands. A replay stops here.
    */
   readonly since: number;
+  /** Of a crossing: it was the other half of the bumper. */
+  readonly onBumper?: true;
 }
 
 export type OpponentResult = OpponentOptions & {
   readonly team: Team;
   readonly score: TeamScore;
   readonly log: readonly RuleEvent[];
+  readonly damage?: MatchResult['damage'];
 };
 
 export interface MatchResult {

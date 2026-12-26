@@ -69,16 +69,77 @@ Comparing prediction and result is a lesson in itself, and comparing the robots 
 
 ## Driving
 
-- Player one: W A S D to drive. Player two: arrow keys.
+- W A S D or the arrow keys drive. For two players see [below](#two-people-one-keyboard).
 - One key moves the arm to a ready position: pick up a block, pick up a cone, carry, first block, second block, cone. One key grips and releases.
 - On the hardest level the presets are off and every joint is driven by hand.
 - Cameras: driver's spot outside the field (as in the real match), behind the robot, from above, and at the claw. A drag or the wheel takes the camera into the hand, from exactly where it is: any side, any height, any distance. `C` gives it back. The way from one camera to the next is a walk round the robot, so the eye never loses it.
-- From above, the whole field fits into the part of the picture that the display leaves free. Messages stand beside the field there. In a narrow window they stand above it.
+- From the driver's place the robot stands before its container exactly while it sets something down, as in the real match. So a small picture opens in the lower corner as soon as the hand comes to a container of the own team, and shows hand and container from the side. The large picture stays still: a camera that moves by itself takes away the feeling for where things are. A test checks for every robot and both teams that at least half of the piece and of the container is to be seen there.
+- The camera behind the robot goes to the side at a container and comes nearer. For blue it stands on the right of the robot and for red on the left, towards the middle of the field, where no wall is in its way.
+- The robot always stands in the part of the picture that score and keys leave free. The line above the keys always keeps its room, so nothing moves when it comes or goes.
+- With two players the window has two halves, and each player has a camera, a landing ring and flying points of their own. The mouse moves the camera of the half in which it is. A half is nearly square, so there the cameras stand a little farther away and look at the robot first and then at the container.
+- From above, the whole field fits into the part of the picture that the display leaves free. Messages stand beside the field there. In a narrow window they stand above and below it.
 - In the menu a drag turns the robot, and the wheel comes as near as a single screw. The camera never goes into the robot.
 - A robot that is stuck can be rescued with one key. That costs the real P-TOUCH penalty; the referee table below says where the robot continues.
 - With the setting "Breakdowns" a hard crash breaks a chain or the servo of the hand. A softer one is a warning. The robot can still be driven with what works, and the rescue key repairs it for the usual price. The display says what is lost, what that means at the chosen speed and help, and what a repair costs: one missing chain is not worth 50 points, a broken hand is. Both robots break in the same way, and the bot decides by the same rule. The setting is off at first, so no beginner meets it by surprise. The result says how many hard hits there were and what a team does before the next match: a team plays up to five matches in one day with the same robot. [Limits and reasons](physics-notes.md#what-a-hard-hit-breaks).
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="../media/cameras.jpg"><img src="../media/cameras.webp" alt="The same moment from the place of the driver, from behind the robot, from above and from the claw" width="100%"></picture>
+
+### Two people, one keyboard
+
+Two students can play on one laptop, in two ways:
+
+- **Against each other.** Each has a robot, a level of help, a speed and a camera of their own. The first player sits on the left and is blue. The other one is red.
+- **As a crew.** One drives, the other one has the arm and the claw. [The rules allow two controllers](../competition/rules.md). It is a choice in free practice, in the solo match and in the match against a bot. The two can swap their jobs.
+
+There are two sets of keys:
+
+| | On the left | On the right, Arrows | On the right, Letters |
+|---|---|---|---|
+| Drive | `W` `A` `S` `D` | arrow keys | `I` `J` `K` `L` |
+| Drive slowly | left `Shift` or `Z` | `/` | `'` |
+| Grip and let go | `Space` | `Enter` | `P` |
+| Ready positions | `1` to `6` | `7` `8` `9` `0` `-` `=` | the same |
+| Arm down and up by hand | `Q` `E` | `[` `]` | the same |
+| Hand down and up by hand | `F` `R` | `;` `'` | `.` `/` |
+| Camera | `C` | `O` | the same |
+| Rescue | `T` | `N` | the same |
+
+`H` shows the keys, `V` opens the replay and `Esc` stops the match, for both. The list of penalties is on `L`, and with the letters on `G`. In a crew the operator's drive keys move the arm and the hand, because the fingers lie there anyway.
+
+The reasons:
+
+- The keys of the left player are those of a single player, so nobody has to learn them again.
+- The keys are places on the keyboard and not letters. They stay where they are on an Azerbaijani, Turkish or Russian layout. No key belongs to the block of numbers, which small laptops do not have.
+- Only one of the two `Shift` keys is used. When both are down and the first one goes up, Windows does not say so. One robot would then stay slow because of the other player. The right `Shift` also turns on the filter keys of Windows when it is held for eight seconds.
+- `Shift` pressed five times turns on the sticky keys of Windows. Whoever taps it often takes `Z`.
+- `Ctrl` or `Alt`, held by mistake, stops nobody. `Ctrl` and `W` close the page, and no page can forbid that. So the browser asks first while the clock runs.
+- When one of them stops the match or the window loses its focus, both robots stop, and nobody holds a key any more.
+
+**Keys that get lost.** Many keyboards report only some keys when several are down. It depends on how the keys are wired, and no page can find out without trying. So before their first match both hold the keys of a slow curve and of the claw at the same time. The page shows what arrives, names what got lost and offers the other set. Arrows and letters are wired in different ways. `src/control/key-check.test.ts` tries both sets on the wiring of a real laptop, as the Linux kernel lists it: the arrows lose a key there, the letters do not.
+
+**What counts.** A match of two people is in the list of results, but it is never a best score and proves no step of the learning path: those are about one person. A crew can go back five seconds, as one player can. Two friends cannot, because it would take points from the other one. The replay knows the mistakes of both, and each can look at their own.
+
+A crew is one pair of hands: the page joins the keys of both. So two people can do exactly what one can, and the physics does not know the difference. Two friends play the match that each would have alone, as long as their robots do not meet. `src/modes/two-people.test.ts` checks both.
+
+**Choosing.** Both sit in front of the same page, so nobody has to wait for the mouse: the left one chooses with the driving keys, the right one with theirs, and each says "ready" with the key for the claw. The page shows the keys as a drawn keyboard in the colours of the two, because a list of keys says nothing about where the hands lie.
+
+**Two halves.** The clock stands in the middle, for both. Beside it are the points and the trees of each team, and each half shows only what is about its own robot: pieces, warnings, penalties, keys. Cards stand at the outer edges, because the robots meet in the middle. A window below 900 pixels has no room for that. The match then waits in the pause menu, which asks for a wider window.
+
+**What a crew says out loud.** Five calls are enough, and each one lets the other person do something that would go wrong a moment earlier:
+
+| Who | Call | Then the other one |
+|---|---|---|
+| Operator | Stop! | stands still |
+| Operator | Got it! | drives off |
+| Driver | Bumper! | brings the arm up |
+| Driver | In place! | goes down and lets go |
+| Operator | Free! | backs away |
+
+With the help on Easy the display shows the call that comes next. Every other hint names the person who has to do it. The calls are our own idea, not a part of the rules.
+
+**The result for two** names the winner, what decided the match and what each team lost points for.
+
+**The last keys of a match.** `Space` and `Enter` move a claw, and on a page they press a button. Whoever still plays when the clock ends would start the next match before anybody has seen the result. So the buttons listen only when the page has been on the screen for a second and all keys have been quiet for a second. After three seconds nobody has to wait any more. What counts is the moment at which a key went down, because a busy computer hears of it later. A key that is held never presses a button. The same is true for a break that comes by itself, and it starts anew when somebody comes back to a window in which nobody has used the page yet. In a match of two it is true for every break, because only one of them has asked for it. A page that you ask for yourself waits only for a quarter of a second, and not for its picture: the home screen, or a break when you play alone. On the home screen the arrow keys work at once, because they only choose a robot.
 
 ## The referee
 
@@ -102,7 +163,7 @@ The match display shows two numbers: penalties so far, and the score if the matc
 | P-WALL | At the end, a piece in a container touches its wall. Each piece counts once | |
 | P-TREE | At the end, a piece of a tree that earns points touches a piece that is not part of it. A piece that may have fallen from the only tree in the container is free. Each pair counts once | |
 | P-LOOSE | At the end, a piece lies on the team's side, outside a container and not held by the robot. Pieces that came while its robot stood still are free | |
-| P-CROSS | Any part of the drivetrain is in the opponent's zone, and its own wheels brought it there. A robot that was moved there has 2 seconds to drive back | after the whole drivetrain has left and is 10 cm back from its deepest point |
+| P-CROSS | Any part of the drivetrain is over the opponent's tape or lane, or a wheel stands on the opponent's half of the bumper, and its own wheels brought it there. A robot that was moved there has 2 seconds to drive back | after it has left and is 10 cm back from its deepest point |
 | P-CARRY | More than 3 pieces are held for a quarter of a second. Held means: carried by any part of the robot, or resting on a piece that is, and by nothing else. A piece that scrapes over the ground is not held, the pieces above it are | after the robot has let go of enough pieces |
 | P-FIELD | More than 3 loose pieces lie on the team's side for a quarter of a second. Pieces that came while its robot stood still are free | after the number has dropped to 3 |
 | P-HIT | The robots touch, and in the last 0.1 seconds before that the parts that meet were closing faster than 0.15 m/s. The robot that brings more of that speed is charged; if both bring about the same, both are. A robot is charged too when it moves the other one 5 cm, unless the other one started it | after 1 second without contact |
@@ -116,7 +177,7 @@ The official text gives no numbers for most of this. These are ours, from `src/r
 | A piece stands on a block | gap of at most 3 mm at the lowest point of its base | the physics lets resting pieces sink into each other by about 0.5 mm; the rest is reserve |
 | A piece is between the fingers | at most 20 mm from the middle of the closed hand, seen from above | the pads reach 21 mm to each side, so a piece they touch from outside is farther away |
 | Too many pieces | for 0.25 s | a piece that bounces past does not count |
-| Border | more than 1 mm over the line; the next crossing counts once the robot is 10 cm back from its deepest point | hides rounding, and a robot that trembles on the line pays once. 10 cm are a hand's width |
+| Border | more than 1 mm over the line, at the bumper the middle of a wheel; the next crossing counts once the robot is 10 cm back from its deepest point | hides rounding, and a robot that trembles on the line pays once. 10 cm are a hand's width |
 | Hit | closing at more than 0.15 m/s, the highest value in the last 0.1 s before the touch | a tenth of full speed. The physics brakes two robots a few steps before their contact shows |
 | About the same speed | the slower robot brings at least 80 % of the speed of the faster one | our estimate: nobody can see a smaller difference |
 | Push | 5 cm | more than a robot shifts by accident, less than any real shove |
@@ -139,11 +200,13 @@ The simulator cannot judge intent, so it never disqualifies. From a robot's seco
 
 **What to try next.** The result gives one order, never a list. A mistake that cost at least as much as a finished tree comes first. Otherwise it is one more tree, up to what our automatic drivers reach with the same robot. Advice fits the place: only who was rescued on the bumper reads how to cross it.
 
-**The end of a match.** The page of the result stays narrow. Beside it, the camera goes slowly round the last tree of the player, or round the robot. The total counts up, and then the winner is stamped on. Whoever asked the system for less motion sees a still picture and the total at once. The bill with every point opens with a button.
+**The end of a match.** The page of the result stays narrow. Beside it, the camera goes slowly round the last tree of the player, or round the robot. After a match of two people, the half of the winner grows over the whole window, and the camera goes round the winner's last tree. The total counts up, and then the winner is stamped on. Whoever asked the system for less motion sees a still picture and the total at once. The bill with every point opens with a button.
 
 **What the display says during a match.** One thing at a time. Points that the player lost come at once, the costliest first, in red. The bot's penalties are one quiet line. A tree that fell is announced after a second, because a tree may only tremble. A slow computer brings one line of help, never two.
 
-**The keys below the field.** They stand there until the first match was played to the end, on a notebook screen in one line. A stopped match and free practice do not count. After that only `H` is left, and it brings them back. The browser remembers the choice.
+**The countdown** takes the place of the clock. So the pieces are in view while everybody plans the first way.
+
+**The keys below the field.** What to do now stands right above them, away from the containers. The keys stand there until the first match was played to the end, on a notebook screen in one row. A stopped match and free practice do not count. After that only `H` is left, and it brings them back. The browser remembers the choice.
 
 **Going back in a match.** The referee has to remember things: a crash that has been counted, or since when a robot carries too much. All of that is plain data. `save()` returns a copy of it and `restore()` brings it back, so a match can go on from an earlier moment and is counted in the same way as the first time. Always save the referee together with the world. Its memory contains match times, so with a memory from second 100 it would take a new crash at second 50 for the old one. A rule keeps nothing outside its memory; [the physics notes](physics-notes.md#measured-in-the-finished-simulator) say how large it gets.
 
@@ -157,7 +220,7 @@ The list holds every penalty, every finished tree, every tree that fell and ever
 
 - **Light.** Everything steps back into the dark, except the things that the rule is about. What the rule counts has a yellow line round it, like the card of a referee. What it touches has a white one. A finished tree and a new leader are green. The lines also show through whatever stands in front.
 - **Ring.** It closes round the point where two things touch: piece and wall, piece and floor, robot and robot. This point is worked out from the shapes that the physics uses. The referee gives only a place nearby. Where nothing touches, there is no ring.
-- **Border.** For a robot on the wrong side, a line lies on the border that it crossed, and a clear sheet stands on it. The ring is on the part of the robot that is farthest over.
+- **Border.** For a robot on the wrong side, a line lies on the border that it crossed, and a clear sheet stands on it. The line climbs over the bumper, where no tape shows whose half is whose. The ring is on the part of the robot that is farthest over, at the bumper on the wheel that stands there.
 - **Numbers.** Too many pieces in a hand or on one side are counted: 1, 2, 3, 4. The number stands over its piece. Where pieces are close together, as in a full hand, the numbers stand beside them with a thin line to each piece. No number covers another number, a counted piece or the card of the replay, as long as the picture has room.
 - **Close-up.** The first camera of every scene looks at the spot from nearby. For 144 places round it the picture counts what is hidden from there: the spot, the things that touch, and the air before them. The best place wins. If several are as good, it takes the one where left and right are as the drivers see them. The spot stands in the middle of what the plates of the replay leave free. Pieces that are counted, and all pieces of several penalties in one scene, have to be in the picture, and clear of the scores, the card and the keys. The camera goes back only as far as that needs, and prefers a side from which they fill the width of the picture.
 - **Looking around.** The mouse, or `W` `A` `S` `D` with `Q` and `E`, leads this camera round the spot. It goes past robots, pieces and containers, never through them. `C` changes to the four cameras of the match. If something stands in the way there, the picture cuts instead of flying through it.
@@ -175,7 +238,7 @@ The list holds every penalty, every finished tree, every tree that fell and ever
 | Nursery rush | Collects a full set before the rival does | Picking up fast |
 | VAR and highlights | Watches a penalty or a great moment again from any angle, with the rule and the points | Why it happened |
 | Rewind and fix | Goes back 5 seconds before a mistake and tries again | Correcting at once |
-| Driver and operator | One drives, one runs the arm | Teamwork: the rules allow two controllers |
+| Driver and operator | One drives, one runs the arm. A choice in practice, in the solo match and against a bot | Teamwork: the rules allow two controllers |
 | Last 30 seconds | Starts from a prepared situation and has to finish well | Risk: a loose piece costs 50 |
 | Be the referee | Watches a match and calls the violations | Knowing the rules by sight |
 | Strategy lab | Runs the three building orders and compares points over time | Which plan suits which robot |
@@ -219,7 +282,7 @@ A drill has one number that can get better. It ends as soon as that number is fi
 
 **The best run** of every drill, robot and robot speed stays in the browser, with its stars, the time of each step, the way of the robot and the version of the simulator. A new version keeps them, as long as the robots drive as before. When the physics, a robot or a course changes, `EDITION` in `src/replay/edition.ts` gets a new number. Then the old runs stay visible and say their version, but the first new run that counts takes their place. The most stars ever earned stay. When the browser has little room, the ghosts go before the numbers.
 
-**The display of a drill** is made for one glance. A line below it says what to do now. Every sentence stands for at least 0.3 seconds, because nobody can read one that flickers. In the middle is the number, on the left the steps, on the right the stars that this run can still earn: a star goes out as soon as its target is missed. A running time is rounded up to tenths, so it never looks better than it is. Below the number stands how far the run is ahead of or behind the best one. It compares the way that is done, not only the times: when had the best run done as much of this step as the robot has now? In the ramp run half of the way home is a turn on the spot, so a radian of turning counts as much as 50 cm of driving. That is worked out five times a second (`src/app/race.ts`). A drill without a ghost compares the times of the steps. A best run from before the physics changed is shown but not raced, because the robots drove differently then.
+**The display of a drill** is made for one glance. A line above the keys says what to do now. Every sentence stands for at least 0.3 seconds, because nobody can read one that flickers. In the middle is the number, on the left the steps, on the right the stars that this run can still earn: a star goes out as soon as its target is missed. A running time is rounded up to tenths, so it never looks better than it is. Below the number stands how far the run is ahead of or behind the best one. It compares the way that is done, not only the times: when had the best run done as much of this step as the robot has now? In the ramp run half of the way home is a turn on the spot, so a radian of turning counts as much as 50 cm of driving. That is worked out five times a second (`src/app/race.ts`). A drill without a ghost compares the times of the steps. A best run from before the physics changed is shown but not raced, because the robots drove differently then.
 
 `Backspace` starts a drill again. It lies far from the driving keys. After a run that counts it waits until the pieces rest and the stars are counted, so nobody loses a finished run. A run that does not count can start again at once. In the pause menu and in a match the key does nothing.
 
@@ -276,7 +339,7 @@ The page makes every sound itself, with numbers. There are no sound files, so th
 
 ## The hall
 
-A match should feel like the day of the match. So the hall is full: barriers, a referee at a table and one at the corner, a scoreboard, tables where other teams work on their robots, and people who watch. A practice has the same room, but empty and quiet. A learner needs nobody who looks on.
+A match against another robot should feel like the day of the match. So the hall is full: barriers, a referee at a table and one at the corner, a scoreboard, tables where other teams work on their robots, and people who watch. You see people exactly where you [hear them](#sound). When you are alone on the field, the same room is empty and quiet. A learner needs nobody who looks on.
 
 **The pieces come first.** The field has the strongest colours in every picture. Clothes, banners and tables have calm colours, and a little air lies over them, as over everything that is far away. Behind the containers the floor stays free. From the places of the drivers you see legs and barriers there, never a face or a banner.
 
@@ -330,4 +393,4 @@ After 1.0, in any order: tablets and phones, gamepad, code mode with FTC-style c
 
 ## Left to the builder
 
-Exact key layout for two players, colours and typography, sound, bot tuning, file names inside each layer.
+Colours and typography, sound, bot tuning, file names inside each layer.

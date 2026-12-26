@@ -340,4 +340,29 @@ The marks and the ghost of a drill cost the same GPU 0 to 2 ms per frame, at 192
 
 So the full hall costs 0.1 to 0.6 ms, and the processor needs about 0.2 ms more. Single numbers differ by about 0.1 ms from one try to the next. In `src/render/world/venue/parts.ts` each part has the most that it cost from any camera, rounded up. These sum up to 1.15 ms, which leaves room for a slower moment.
 
+**Two halves.** Both pictures are drawn into the same window, one after the other. The shadows are drawn only once for both. The small picture of the hand is a third one, and it is drawn only while a hand is at its container.
+
+Measured on 26 December 2026 in a visible Chrome window on the same laptop, plugged in and without the battery saver. In the real page, with physics and display, two robots drove for 6.5 seconds in each run:
+
+| Players | Window | Quality | Drawn pixels | Pictures per second | Slowest picture |
+|---|---|---|---|---|---|
+| Two | 1920 x 1080 | automatic | 1920 x 1080 | 60 | 17.1 ms |
+| Two | 1366 x 768 | automatic | 1366 x 768 | 60 | 17.1 ms |
+| Two | 1920 x 1080 | high | 2688 x 1512 | 60 | 17.1 ms |
+| Two | 1920 x 1080 | fast | 1366 x 768 | 60 | 17.0 ms |
+| One | 1920 x 1080 | automatic | 1920 x 1080 | 60 | 17.2 ms |
+
+An earlier run of the first row had one picture of 18.3 ms.
+
+A test scene without physics and display, in the same window, shows what the GPU needs at automatic quality, and that the quality never stepped down. The numbers are the middle of all pictures of a run:
+
+| Picture | GPU |
+|---|---|
+| One player, before there were halves | 6.2 to 6.3 ms |
+| One player, now | 5.6 to 7.0 ms |
+| Two halves, 1920 x 1080 | 5.8 to 8.7 ms |
+| Two halves, 1366 x 768 | 5.4 to 5.5 ms |
+
+A small picture that is open costs about 1.5 ms more, measured without a window.
+
 GitHub Pages cannot send the headers that multi-threaded WebAssembly needs, so nothing here depends on threads.

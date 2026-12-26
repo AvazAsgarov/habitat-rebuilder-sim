@@ -4,7 +4,7 @@ import type { AssistLevel, Pace } from '../../control/types';
 import { isChain, lameSides } from '../../sim/robot/chains';
 import type { Breakable, Chain, Damage } from '../../sim/types';
 import { RULES } from '../../spec/rules';
-import { pageKey } from './key-names';
+import { ALONE, type KeySigns } from './key-names';
 
 /** Seconds for which a hard hit without harm is worth a line. */
 const HARD_HIT_SHOWN = 2;
@@ -22,23 +22,31 @@ export interface Driving {
 }
 
 /** What is broken, what the robot can still do, and what helps. Empty when there is nothing to say. */
-export function damageNow(damage: Damage | undefined, driving: Driving): string {
+export function damageNow(
+  damage: Damage | undefined,
+  driving: Driving,
+  keys: KeySigns = ALONE,
+): string {
   if (!damage) return '';
   const { broken, hitAgo } = damage;
   const isNew = (seconds: number): boolean => hitAgo !== null && hitAgo < seconds;
   if (broken.length === 0) return isNew(HARD_HIT_SHOWN) ? 'That was hard.' : '';
-  if (!needsRepair(broken)) return isNew(DRIVE_ON_SHOWN) ? driveOn(broken, driving) : '';
+  if (!needsRepair(broken)) return isNew(DRIVE_ON_SHOWN) ? driveOn(broken, driving, keys) : '';
   const isLate = driving.remaining !== null && driving.remaining < LAST_RESCUE;
   const help = isLate
     ? 'Too late for a repair.'
-    : `Press ${pageKey('rescue')} to repair it, ${PRICE}.`;
+    : `Press ${keys.page('rescue')} to repair it, ${PRICE}.`;
   return `${trouble(broken)} ${help}`;
 }
 
 /** Stays as long as the robot pulls to a side, for when nothing else has to be said. */
-export const pullNow = (damage: Damage | undefined, driving: Driving): string =>
+export const pullNow = (
+  damage: Damage | undefined,
+  driving: Driving,
+  keys: KeySigns = ALONE,
+): string =>
   damage && driving.pace === 'full' && damage.broken.length > 0 && !needsRepair(damage.broken)
-    ? driveOn(damage.broken, driving)
+    ? driveOn(damage.broken, driving, keys)
     : '';
 
 /** Without the hand, or with a side that no motor turns, nothing more gets built. */
@@ -54,12 +62,12 @@ function trouble(broken: readonly Breakable[]): string {
   return `${count === 2 ? `Both ${side}` : count} chains off: it only turns ${side}.`;
 }
 
-function driveOn(broken: readonly Breakable[], { level, pace }: Driving): string {
+function driveOn(broken: readonly Breakable[], { level, pace }: Driving, keys: KeySigns): string {
   const chains = broken.filter(isChain);
   const off = chains.length === 1 ? capital(named(chains[0]!)) : `${chains.length} chains`;
   const advice =
     pace === 'full' ? `${pullOf(chains, level)}: steer against it` : 'You hardly feel it: drive on';
-  return `${off} off. ${advice}. Repair: ${pageKey('rescue')}, ${PRICE}.`;
+  return `${off} off. ${advice}. Repair: ${keys.page('rescue')}, ${PRICE}.`;
 }
 
 /**

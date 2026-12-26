@@ -1,6 +1,6 @@
 import type { CameraMode, PieceLook, Quality } from '../progress/types';
 import type { Clip } from '../modes/clips';
-import type { HallKind, Moment, SessionStatus } from '../modes/types';
+import type { Moment, SessionStatus } from '../modes/types';
 import type { Track } from '../replay/track';
 import type { Vec3 } from '../shared/math';
 import type { SceneFrame, WorldSetup } from '../sim/types';
@@ -11,13 +11,13 @@ export interface PlayerView {
   readonly camera: CameraMode;
   /** Shows the landing ring under the claw. */
   readonly aimGuide: boolean;
-  /** What the hall is like during a match. Without it: quiet, as behind the menu. */
-  readonly hall?: HallKind;
 }
 
 export interface ViewOptions extends PlayerView {
   readonly quality: Quality;
   readonly pieceLook: PieceLook;
+  /** People have come to watch, and the hall is full. Without it: empty, as behind the menu. */
+  readonly crowd?: boolean;
   /** For the half of the friend. */
   readonly friend?: PlayerView;
 }
@@ -75,7 +75,10 @@ export interface SpotWalk {
   readonly nearer: number;
 }
 
-/** The 3D picture. It knows nothing about physics or rules, it only draws what it is given. */
+/**
+ * The 3D picture. It knows nothing about physics or rules, it only draws what it is given.
+ * Wherever a player may be named, no name means the first one.
+ */
 export interface GameView {
   /**
    * Builds the pieces and robots of a match; replaces the previous ones. One player has the whole
@@ -94,8 +97,11 @@ export interface GameView {
    * `decision` is the picture of that moment. Call it before the first picture of a scene.
    */
   lookAt(clip: Clip, decision: SceneFrame): void;
-  /** Another camera for the replay. The one that was chosen for the match stays as it is. */
-  lookFrom(camera: ReplayCamera): void;
+  /**
+   * Another camera for the replay. The one that was chosen for the match stays as it is. It follows
+   * this player: whoever the scene is about, if that is a player.
+   */
+  lookFrom(camera: ReplayCamera, player?: Team): void;
   /** Goes on until the next call. It moves only the camera at the spot. */
   walk(walk: SpotWalk): void;
   /**
@@ -123,13 +129,17 @@ export interface GameView {
    * it goes on. After `load` nothing is paused.
    */
   pause(paused: boolean): void;
-  /** The match display hides another part of the picture, or of the half of this player. */
+  /**
+   * The match display hides another part of the half of this player. Without a player: of a picture
+   * that nobody shares, in a match for one and in every replay.
+   */
   coverMatch(edges: Edges, player?: Team): void;
   /**
-   * After a match: the camera goes slowly round this tree, or round the player's robot, beside what
-   * the result hides of the picture. Call it again when that changes. The next `load` ends it.
+   * After a match: the camera goes slowly round this tree, or round this player's robot, beside
+   * what the result hides of the picture. Of two halves the one of this player grows to the whole
+   * picture. Call it again when what is hidden changes. The next `load` ends it.
    */
-  goRound(tree: Vec3 | null, covered: Covered): void;
+  goRound(tree: Vec3 | null, covered: Covered, player?: Team): void;
   /**
    * The scene behind the menu. The robot turns slowly and shows what it can do. Call it again for
    * another robot, which takes no time once the menu has been open for a few seconds, or for
@@ -141,13 +151,18 @@ export interface GameView {
    * The player drags the picture by this many pixels. In the menu that turns the robot; in a match
    * it walks round the robot, away from the chosen camera, until `letGo` or another camera.
    */
-  turn(right: number, down: number): void;
-  /** Nearer (a factor below 1) or back: to this point of the picture in the menu, else to the robot. */
+  turn(right: number, down: number, player?: Team): void;
+  /**
+   * Nearer (a factor below 1) or back: to this point of the picture in the menu, else to the robot
+   * of the player whose picture is at this point.
+   */
   zoom(factor: number, x: number, y: number): void;
   /** Back to the usual look in the menu, or to the chosen camera: true if the match had left it. */
-  letGo(): boolean;
+  letGo(player?: Team): boolean;
   /** In a match: the player looks around by hand instead of through the chosen camera. */
-  readonly isFree: boolean;
+  isFree(player?: Team): boolean;
+  /** Whose picture is this many pixels from the left edge. */
+  playerAt(x: number): Team;
   /** Draws one picture; call it from requestAnimationFrame. */
   render(nowMs: number): void;
   resize(width: number, height: number): void;

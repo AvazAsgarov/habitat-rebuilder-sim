@@ -1,3 +1,4 @@
+import { KEY_SETS, SIDES } from '../control';
 import { BOT_SKILLS } from '../control/bot';
 import { ROBOTS } from '../robots';
 import {
@@ -30,7 +31,10 @@ export const DEFAULT_SETTINGS: Settings = {
   botSkill: 'rookie',
   botRobot: 'same',
   crew: false,
+  driver: 'left',
   friend: { robotId: ROBOTS[0]!.id, level: 'easy', pace: null, camera: 'driver' },
+  keySet: KEY_SETS[0].id,
+  keysChecked: false,
   modeId: 'free-practice',
 };
 
@@ -56,7 +60,13 @@ export function loadSettings(): Settings {
     botSkill: pick('botSkill', BOT_SKILLS),
     botRobot: pick('botRobot', ['same', ...ids]),
     crew: pick('crew', [true, false]),
+    driver: pick('driver', SIDES),
     friend: friendOf(stored.friend, ids),
+    keySet: pick(
+      'keySet',
+      KEY_SETS.map(({ id }) => id),
+    ),
+    keysChecked: pick('keysChecked', [true, false]),
     modeId: typeof stored.modeId === 'string' ? stored.modeId : DEFAULT_SETTINGS.modeId,
   };
 }

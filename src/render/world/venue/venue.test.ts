@@ -24,7 +24,7 @@ const movesOf = (venue: Venue): number[] =>
 const armsOf = (venue: Venue): number[] => movesOf(venue).filter((_, i) => i % 4 === 2);
 const open = (isCalm = false): Venue => {
   const venue = new Venue(() => isCalm);
-  venue.choose('event', LIMIT);
+  venue.choose(true, LIMIT);
   venue.begin(['blue', 'red']);
   return venue;
 };
@@ -101,9 +101,9 @@ describe('the hall', () => {
     const before = meshesOf(venue);
     const kept = before.map(({ geometry, material }) => [geometry, material]);
     for (let match = 0; match < 20; match++) {
-      venue.choose('quiet', LIMIT);
+      venue.choose(false, LIMIT);
       expect(meshesOf(venue).some(({ visible }) => visible)).toBe(false);
-      venue.choose('event', LIMIT);
+      venue.choose(true, LIMIT);
       venue.begin(match % 2 === 0 ? ['blue'] : ['blue', 'red']);
       venue.work(Infinity);
     }
@@ -171,7 +171,7 @@ describe('the hall', () => {
 
   it('is built in small steps, and gives everything back', () => {
     const next = new Venue(() => false);
-    next.choose('quiet', LIMIT);
+    next.choose(false, LIMIT);
     let steps = 0;
     let longest = 0;
     while (meshesOf(next).length < meshesOf(venue).length && steps < 1e5) {

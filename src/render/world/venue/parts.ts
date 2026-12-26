@@ -1,6 +1,4 @@
 /** The parts of the hall, what they cost, and which of them a picture has time for. */
-import type { HallKind } from '../../../modes/types';
-
 export interface HallPart {
   readonly id: 'ring' | 'watchers' | 'pits' | 'crews' | 'steps' | 'sitters';
   /**
@@ -24,8 +22,7 @@ export const PARTS: readonly HallPart[] = [
  * Takes the parts in their order for as long as there is time for the next one. A window in two
  * halves draws everything twice, so `eyes` is 2 there.
  */
-export function partsFor(kind: HallKind, budget: number, eyes = 1): readonly HallPart[] {
-  if (kind === 'quiet') return [];
+export function partsFor(budget: number, eyes = 1): readonly HallPart[] {
   let left = budget / eyes;
   const end = PARTS.findIndex(({ ms }) => (left -= ms) < -1e-9);
   return end < 0 ? PARTS : PARTS.slice(0, end);

@@ -4,7 +4,7 @@
  * time. The quality of the picture decides which of them there is time for.
  */
 import { Group, type Material, type Mesh } from 'three';
-import type { HallKind, Moment, SessionStatus } from '../../../modes/types';
+import type { Moment, SessionStatus } from '../../../modes/types';
 import type { Vec3 } from '../../../shared/math';
 import { MAT_THICKNESS, type Team } from '../../../spec/field';
 import { Scoreboard } from './board';
@@ -26,6 +26,9 @@ const SCENES: Record<HallPart['id'], () => Scene> = {
   sitters: sittersOf,
 };
 
+/** Cameras that show the hall draw this layer as well. The small picture of the hand does not. */
+export const SCENERY = 1;
+
 interface Built {
   readonly meshes: readonly Mesh[];
   readonly crowd: Crowd | null;
@@ -41,6 +44,7 @@ function* build(id: HallPart['id']): Steps<Built> {
   if (crowd) meshes.push(crowd.mesh);
   for (const mesh of meshes) {
     mesh.matrixAutoUpdate = false;
+    mesh.layers.set(SCENERY);
     // Before the walls, but after everything on the field: what is hidden costs almost nothing.
     if (mesh !== shade) mesh.renderOrder = 7;
   }
@@ -65,8 +69,9 @@ export class Venue {
     const front = z + BOARD.depth / 2 + 0.002;
     this.board.mesh.position.set(x, y + BOARD.middle - MAT_THICKNESS, front);
     this.board.mesh.renderOrder = 7;
+    this.board.mesh.layers.set(SCENERY);
     this.group.add(this.board.mesh);
-    this.choose('quiet', 0);
+    this.choose(false, 0);
   }
 
   /** Whether there is anything to see but the room. */
@@ -79,10 +84,13 @@ export class Venue {
     return this.wanted.every(({ id }) => this.built.has(id));
   }
 
-  /** What there is time for: `budget` in milliseconds for a picture that is drawn `eyes` times. */
-  choose(kind: HallKind, budget: number, eyes = 1): void {
-    this.wanted = partsFor(kind, budget, eyes);
-    this.expected = partsFor('event', budget, eyes);
+  /**
+   * Whether people have come, and what there is time for: `budget` in milliseconds for a picture
+   * that is drawn for so many `eyes`.
+   */
+  choose(hasCrowd: boolean, budget: number, eyes = 1): void {
+    this.expected = partsFor(budget, eyes);
+    this.wanted = hasCrowd ? this.expected : [];
     this.show(this.status);
     this.showWanted();
   }

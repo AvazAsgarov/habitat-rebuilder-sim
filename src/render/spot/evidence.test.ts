@@ -133,6 +133,17 @@ test('P-CROSS: the ring lies on the robot, however it stands, and never on the f
   }
 });
 
+test('P-CROSS at the bumper: the ring is at the wheel that stands on the wrong half', () => {
+  // The front left wheel is over the middle, the right one is not. The frame reaches farther.
+  const { setup, solids } = sceneOf([], [{ x: -0.1, z: 0, heading: Math.PI / 4 }, FAR]);
+  const { touches } = evidenceOf(clip({ rule: 'P-CROSS', onBumper: true }), setup, solids);
+  const { at } = touches[0]!;
+  const gaps = solids.robots[0]!.wheels.map((wheel) => distanceTo(wheel, at));
+  expect(Math.min(...gaps)).toBeLessThan(0.01);
+  expect(at[0]).toBeGreaterThan(0);
+  expect(at[1]).toBeLessThan(0.02);
+});
+
 test('P-HIT: the robot that pays comes first', () => {
   const places = [
     { x: 0, z: 0, heading: 0 },

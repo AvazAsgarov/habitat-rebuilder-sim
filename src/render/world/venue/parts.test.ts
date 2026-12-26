@@ -14,16 +14,15 @@ describe('the parts of the hall', () => {
     for (const { hall } of Object.values(LEVELS)) expect(hall).toBeLessThanOrEqual(LIMIT);
   });
 
-  it('are all there for a match, and none of them on the lowest quality or in a practice', () => {
-    expect(partsFor('event', LEVELS.high.hall)).toEqual(PARTS);
-    expect(partsFor('event', LEVELS.balanced.hall)).toEqual(PARTS);
-    expect(partsFor('event', LEVELS.fast.hall)).toEqual([]);
-    expect(partsFor('quiet', LEVELS.high.hall)).toEqual([]);
+  it('are all there for a match, and none of them on the lowest quality', () => {
+    expect(partsFor(LEVELS.high.hall)).toEqual(PARTS);
+    expect(partsFor(LEVELS.balanced.hall)).toEqual(PARTS);
+    expect(partsFor(LEVELS.fast.hall)).toEqual([]);
   });
 
   it('go from the last one to the first when there is less time', () => {
     for (let budget = 0; budget <= LIMIT; budget += 0.01) {
-      const parts = partsFor('event', budget);
+      const parts = partsFor(budget);
       expect(parts).toEqual(PARTS.slice(0, parts.length));
       expect(sum(parts)).toBeLessThanOrEqual(budget + 1e-6);
       const next = PARTS[parts.length];
@@ -33,7 +32,7 @@ describe('the parts of the hall', () => {
 
   it('cost twice as much in a window with two halves', () => {
     for (const { hall } of Object.values(LEVELS)) {
-      expect(2 * sum(partsFor('event', hall, 2))).toBeLessThanOrEqual(hall + 1e-6);
+      expect(2 * sum(partsFor(hall, 2))).toBeLessThanOrEqual(hall + 1e-6);
     }
   });
 });

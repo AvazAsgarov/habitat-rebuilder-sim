@@ -128,10 +128,10 @@ export const furnitureMaterial = (): ShaderMaterial =>
     fragmentShader: FRAGMENT,
   });
 
-/** What moves a crowd, four numbers for each person. */
 /** Most people in one part. With the same number for all parts they share one shader program. */
 export const MOST = 24;
 
+/** What moves a crowd: a few numbers for each person. */
 export interface CrowdUniforms {
   readonly [name: string]: IUniform<Float32Array>;
   /** x, y, z on the floor and the way they look, 0 towards the drivers. */

@@ -18,6 +18,11 @@ export function billOf(score: TeamScore, log: readonly RuleEvent[]): Bill {
   return bill;
 }
 
+export const NO_WINNER: Advice = {
+  title: 'No winner',
+  text: 'Only a whole match counts. Play until the clock says 0:00.',
+};
+
 const NOT_SAVED = 'Not saved: your browser does not let this page keep results.';
 
 export const savedNote = (saved: boolean): HTMLElement | null =>

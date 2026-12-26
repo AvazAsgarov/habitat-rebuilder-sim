@@ -1,0 +1,46 @@
+/* What somebody calls out: a bubble in the colour of who says it, and what the other one does. */
+.call {
+  position: relative;
+  display: inline-block;
+  padding: 0.2rem 0.75rem 0.3rem;
+  border-radius: 0.9rem;
+  background: var(--owner);
+  color: var(--on-owner);
+  font: 700 1.25rem/1.15 var(--display);
+  white-space: nowrap;
+}
+
+.call::after {
+  content: '';
+  position: absolute;
+  top: calc(100% - 0.35rem);
+  left: 0.15rem;
+  border: solid transparent;
+  border-width: 0.55rem 0.7rem 0 0;
+  border-top-color: var(--owner);
+}
+
+.calls {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 0.55rem 0.6rem;
+}
+
+.calls li {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: center;
+}
+
+.calls .call {
+  justify-self: start;
+}
+
+.calls .icon {
+  color: var(--ink-soft);
+}
+
+.calls span {
+  font-weight: 600;
+}

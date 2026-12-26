@@ -3,6 +3,7 @@ import { totalAt } from '../../../modes/clips';
 import { otherTeam } from '../../../spec/field';
 import { formatPoints } from '../../logic/format';
 import { SPEED_LABELS } from '../../logic/key-names';
+import { SIDE_NAMES } from '../../logic/team-words';
 import { clockAt } from '../../logic/time-line';
 import { el, liveText } from '../../parts/dom';
 import { wipe } from '../../parts/wipe';
@@ -92,8 +93,9 @@ export function createReplay(actions: UiActions): ReplayScreen {
     element,
     open(next) {
       data = next;
-      const { team, isDuel, isDrill } = next;
-      own.label.data = isDuel ? 'You' : 'Score';
+      const { team, isDuel, isFriends, isDrill } = next;
+      own.label.data = isFriends ? SIDE_NAMES[team] : isDuel ? 'You' : 'Score';
+      bot.label.data = isFriends ? SIDE_NAMES[otherTeam(team)] : 'Bot';
       // In a drill nobody counts points.
       own.element.hidden = isDrill;
       own.element.className = isDuel ? `score-${team}` : '';
@@ -108,7 +110,7 @@ export function createReplay(actions: UiActions): ReplayScreen {
       if (!data) return;
       const { time, clip, speed, camera } = state;
       timeLine.draw(time, clip);
-      scenes.draw(clip);
+      scenes.draw(clip, state.only);
       ruling.draw(clip);
       spotKeys.draw(camera);
       deck.draw(state);

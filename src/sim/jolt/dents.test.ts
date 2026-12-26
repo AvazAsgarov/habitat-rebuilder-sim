@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { add, fromAxisAngle, rotate, scale, type Vec3 } from '../../shared/math';
+import { add, fromAxisAngle, length, rotate, scale, type Vec3 } from '../../shared/math';
+import { apply } from '../../shared/transform';
 import { FOAM } from '../../spec/materials';
 import { BLOCK, CONE } from '../../spec/pieces';
 import type { PieceStart } from '../types';
@@ -149,6 +150,29 @@ describe('foam under a robot', () => {
     }
     close(world);
   });
+
+  test.each([
+    ['cone', fallen],
+    ['block', flat],
+  ] as const)(
+    'the dent of a %s lies where it is pressed, and points into the foam',
+    async (kind, make) => {
+      const world = await press(make, 6);
+      run(world, 120);
+      world.pieces.forEach((piece, i) => {
+        const { at, now } = world.dents.of(piece);
+        const [x, y, z] = apply(piece.transform, at);
+        const [cornerX, cornerZ] = CORNERS[i]!;
+        // The plate covers the whole upper side of a block, but only the edge of a cone.
+        const reach = kind === 'cone' ? 0.005 : BLOCK.radius;
+        expect(Math.hypot(x - cornerX, z - cornerZ)).toBeLessThan(reach);
+        expect(Math.abs(y - topOf(kind))).toBeLessThan(0.001);
+        const [, down] = rotate(piece.rotation, now);
+        expect(down / -length(now)).toBeGreaterThan(0.99);
+      });
+      close(world);
+    },
+  );
 
   test('a moment in the middle of the press has the same future again', async () => {
     const world = await press(fallen, 6);
