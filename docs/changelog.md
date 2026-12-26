@@ -19,14 +19,16 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 **New**
 
 - Two players: three minutes against a friend. Each of you has a robot, a level of help, a speed and a camera of your own.
-- A crew: one drives, the other one has the arm and the claw, as the rules of the competition allow. It works in free practice, in the solo match and against a bot. Together you can do exactly what one player can.
-- Keys for two that work on every layout and without a block of numbers. Some keyboards lose a key when many are down. A check before your first match finds out, and a second set of keys avoids it.
+- A crew: one drives, the other one has the arm and the claw, as the rules of the competition allow. It works in free practice, in the solo match and against a bot. Together you can do exactly what one player can. Only to go back five seconds you stop the match first.
+- Keys for two that work on every layout and without a block of numbers. Some keyboards lose a key when many are down. A check before your first match finds out which ones. Then a second set of keys may help. If it does not, a second keyboard on USB does, or you share one robot and hold fewer keys at once.
 - A page for the two of you. A drawn keyboard shows who has which keys. Each chooses with their own hands, and when both are ready the match starts.
 - Two halves of the picture with one clock between them. Each half shows only what is about its own robot, and the mouse turns the camera of the half in which it is. After the match the half of the winner grows over the whole window. When the window is too narrow, the match waits and says so.
 - The crew learns five short calls, such as "Bumper!" for "arm up". On Easy the display shows the next one, and every hint names the driver or the operator.
 - A result for two: who won, what decided it and what each team lost points for. Then play again, or swap sides or jobs.
 - The list of your results keeps matches of two as well, with both scores. Only matches that you play alone count for your best.
 - The replay shows the mistakes of both of you, or only yours.
+- Two players hold the key for a rescue for half a second. The display says so at once, and a slip onto the key costs nothing.
+- What you choose against a friend changes nothing for your matches alone.
 - While the clock runs, the browser asks before it closes the page. `Ctrl` is beside the keys for driving, and `Ctrl` and `W` close it at once.
 - In the camera "Driver" a small picture opens when your hand comes to your container. It shows from the side what the robot hides, so you see where the piece goes.
 - Foam that was pressed shows its dent, in a match and in a replay.

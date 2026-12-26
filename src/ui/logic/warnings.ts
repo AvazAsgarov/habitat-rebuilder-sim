@@ -37,6 +37,11 @@ export function looseLook(count: number, final: boolean): CounterLook {
   };
 }
 
+const RESCUE_PRICE = formatPoints(RULES['P-TOUCH'].points);
+
+/** For one of two people who has only tapped the key, or not held it for long enough yet. */
+export const RESCUE_HINT = `Hold for a rescue, ${RESCUE_PRICE}`;
+
 /**
  * What frees a robot that hangs on a fallen cone. The rescue comes last, because it costs points. In
  * a drill nobody counts points, and a rescue can only spoil the run: a new one is the better way out.
@@ -44,7 +49,7 @@ export function looseLook(count: number, final: boolean): CounterLook {
 export const coneHint = (way: WayOff, isDrill: boolean, keys: KeySigns = ALONE): string => {
   const lastWay = isDrill
     ? `Start again with ${pageKey('back')}.`
-    : `Press ${keys.page('rescue')} (${formatPoints(RULES['P-TOUCH'].points)}).`;
+    : `${keys.rescue.long} (${RESCUE_PRICE}).`;
   return `On a cone? Drive ${way}. Still stuck? ${lastWay}`;
 };
 
