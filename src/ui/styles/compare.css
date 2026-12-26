@@ -6,7 +6,7 @@
 }
 
 /* The names stay in view where the window has room for them. */
-@media (min-height: 481px) {
+@container page (height > 34.3rem) {
   .compare-page thead {
     position: sticky;
     top: -0.4rem;

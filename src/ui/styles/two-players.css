@@ -156,6 +156,25 @@
   padding: 0.24rem 0.4rem 0.32rem;
 }
 
+.row-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.2rem;
+  margin: 0.55rem 0 0 0.7rem;
+  color: var(--ink-soft);
+}
+
+.row-keys > span {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.row-keys .key {
+  min-width: 1.5rem;
+  height: 1.5rem;
+}
+
 [data-owner='red'] .taped input:checked + span::before {
   background: var(--red);
 }
@@ -228,7 +247,14 @@
   margin: 0 auto 0 0;
 }
 
-@media (max-width: 860px) {
+/* Little height: the rows come first, and whoever looks for a key scrolls down to the keyboard. */
+@container page (height <= 40rem) {
+  .two-keyboard {
+    order: 1;
+  }
+}
+
+@container page (width <= 61.4rem) {
   .two-kind {
     flex-wrap: wrap;
     gap: 0.5rem;

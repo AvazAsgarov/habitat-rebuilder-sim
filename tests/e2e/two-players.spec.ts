@@ -138,6 +138,29 @@ test('each of the two chooses with the own keys, and both ready keys start the m
   await expect(half(page, 'Red')).toBeVisible({ timeout: 30_000 });
 });
 
+test('a radio button that somebody reached with Tab keeps the arrow keys, after a click it does not', async ({
+  page,
+}) => {
+  await visitWith(page, { settings: { quality: 'fast', keysChecked: CHECKED, friend: FRIEND } });
+  await openTwo(page);
+  const apart = page.getByRole('radio', { name: 'Against each other' });
+  const together = page.getByRole('radio', { name: 'One robot together' });
+  const right = page.locator('.two-person .stepper strong').nth(1);
+  await expect(right).toHaveText(treeLifter!.name);
+  await page.keyboard.press('Tab');
+  await expect(apart).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(together).toBeChecked();
+  await page.keyboard.press('ArrowLeft');
+  await expect(apart).toBeChecked();
+  await expect(right).toHaveText(treeLifter!.name);
+
+  await page.getByText('Against each other').click();
+  await page.keyboard.press('ArrowLeft');
+  await expect(apart).toBeChecked();
+  await expect(right).toHaveText(classBot!.name);
+});
+
 test('before the first match the two try their keys, and a lost key leads to other keys @everywhere', async ({
   page,
 }) => {
@@ -405,7 +428,7 @@ test('in the pause both find their keys and their speed, and one window is wide 
   await expect(pause.getByRole('button', { name: /5 seconds back/ })).toBeHidden();
 
   await page.setViewportSize({ width: 800, height: 600 });
-  await expect(pause.getByText('Two halves need a wider window')).toBeVisible();
+  await expect(pause.getByText('Make the window wider, or zoom out')).toBeVisible();
   await expect(pause.getByRole('button', { name: 'Continue' })).toBeDisabled();
   await page.setViewportSize(WIDE);
   await pause.getByRole('button', { name: 'Continue' }).click();

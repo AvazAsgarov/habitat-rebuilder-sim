@@ -73,9 +73,11 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  padding: 0.15rem 0.7rem 0.25rem;
+  border-radius: 0.15rem;
+  background: rgb(13 17 20 / 0.6);
   color: #fff;
   font-weight: 600;
-  text-shadow: 0 0 0.4rem rgb(13 17 20 / 0.8);
 }
 
 /* Before the field is there, nothing can be turned. */
@@ -95,8 +97,14 @@
   display: none;
 }
 
-/* Little room: only the chosen name, and the arrows. */
-@media (max-width: 860px) {
+/* Little room: only the chosen name, and the arrows. Beside a wide page that comes sooner. */
+@container page (width <= 71rem) {
+  .home:is([data-page='results'], [data-page='keys']) .robot-card:not(:has(:checked)) {
+    display: none;
+  }
+}
+
+@container page (width <= 61.4rem) {
   .home:is([data-page='results'], [data-page='keys']) .stage {
     display: none;
   }

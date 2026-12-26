@@ -24,8 +24,8 @@ async function start(page: Page, modeId: string): Promise<void> {
 }
 
 /** Drives a little and calls for a rescue: a mistake that costs 50 points. */
-async function playWithMistake(page: Page): Promise<void> {
-  await start(page, 'solo-match');
+async function playWithMistake(page: Page, modeId = 'solo-match'): Promise<void> {
+  await start(page, modeId);
   await page.keyboard.down('KeyW');
   await someSeconds(page);
   await page.keyboard.up('KeyW');
@@ -66,7 +66,7 @@ test('one key shows the last mistake again and stops where it counted @everywher
   expect(Number(await time(page).inputValue())).toBeCloseTo(stopped, 2);
 
   // It begins close to the spot, with the keys to look around it. The next camera has none.
-  const camera = room.getByRole('button', { name: 'Next camera' });
+  const camera = room.getByRole('button', { name: /^Camera: / });
   await expect(camera).toContainText('Close-up');
   await expect(room.locator('.spot-keys')).toBeVisible();
   await page.keyboard.press('KeyC');
@@ -104,6 +104,26 @@ test('the result opens the replay as well, also with the keyboard alone', async 
   await expect(button).toBeFocused();
 });
 
+test('Tab goes round in the replay, in both directions', async ({ page }) => {
+  await playWithMistake(page);
+  await page.keyboard.press('KeyV');
+  const room = replay(page);
+  await expect(room).toBeVisible();
+  // Every press waits for a picture, and a slow machine draws few of them. So only the two ends.
+  const ends = await room.evaluateHandle((element) => {
+    const stops = [
+      ...element.querySelectorAll<HTMLElement>('a, button, input, select, [tabindex]'),
+    ].filter((stop) => stop.tabIndex >= 0 && !stop.matches(':disabled') && stop.checkVisibility());
+    return { first: stops[0]!, last: stops.at(-1)!, count: stops.length };
+  });
+  expect(await ends.evaluate(({ count }) => count)).toBeGreaterThan(5);
+  await ends.evaluate(({ last }) => last.focus());
+  await page.keyboard.press('Tab');
+  expect(await ends.evaluate(({ first }) => first === document.activeElement)).toBe(true);
+  await page.keyboard.press('Shift+Tab');
+  expect(await ends.evaluate(({ last }) => last === document.activeElement)).toBe(true);
+});
+
 test('five seconds back undoes a mistake, and the result says so @everywhere', async ({ page }) => {
   await playWithMistake(page);
   await page.keyboard.press('Backspace');
@@ -135,8 +155,7 @@ test('five seconds back undoes a mistake, and the result says so @everywhere', a
 });
 
 test('against the bot there is a replay, but no way back', async ({ page }) => {
-  await start(page, 'bot-match');
-  await someSeconds(page);
+  await playWithMistake(page, 'bot-match');
   await page.keyboard.press('Backspace');
   await page.keyboard.press('Escape');
   await expect(pause(page).getByRole('button', { name: /Replay/ })).toBeEnabled();
@@ -145,6 +164,11 @@ test('against the bot there is a replay, but no way back', async ({ page }) => {
     .getByRole('button', { name: /Replay/ })
     .click();
   await expect(replay(page)).toBeVisible();
+  // Without the title a colour would be all that says whose scene it is.
+  await page.setViewportSize({ width: 640, height: 360 });
+  const scene = replay(page).getByRole('region', { name: 'What counted' }).getByRole('listitem');
+  await expect(scene.first().getByText('You', { exact: true })).toBeVisible();
+  await expect(replay(page).getByRole('button', { name: 'Camera: Close-up, next' })).toBeVisible();
 });
 
 test('in a small or narrow window every control of the replay is there', async ({ page }) => {

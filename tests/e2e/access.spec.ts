@@ -1,0 +1,201 @@
+/** For everybody: larger text, no colours, only the keyboard, only the ears. */
+import type { Page } from '@playwright/test';
+import { begin } from '../../src/modes/tournament';
+import { OWN } from '../../src/modes/tournament/testing';
+import type { Moment } from '../../src/modes/types';
+import { ROBOTS } from '../../src/robots';
+import { side, trees } from '../../src/ui/logic/testing';
+import { drawRarely } from './draw-rarely';
+import { makeUp } from './made-up';
+import { expect, test } from './problems';
+import { result, visitWith } from './visit';
+
+const SMALL_NOTEBOOK = { width: 1366, height: 641 };
+
+const textSize = (page: Page): Promise<number> =>
+  page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+
+/** Every text and button that nobody can see: outside of the window, or cut off without a way to scroll. */
+const outOfReach = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const isHidden = (part: Element): boolean =>
+      part instanceof SVGElement ||
+      part.closest('.only-spoken, legend, [aria-hidden="true"]') !== null ||
+      !part.checkVisibility({ visibilityProperty: true });
+    const canReach = (part: Element): boolean => {
+      let { left, right, top, bottom } = part.getBoundingClientRect();
+      const page = document.querySelector('#ui');
+      for (let around = part.parentElement!; around !== page; around = around.parentElement!) {
+        const { overflowX, overflowY } = getComputedStyle(around);
+        const edge = around.getBoundingClientRect();
+        // A pixel more or less is only rounding.
+        if (overflowY !== 'visible' && (top < edge.top - 2 || bottom > edge.bottom + 2)) {
+          if (overflowY !== 'auto') return false;
+          ({ top, bottom } = edge);
+        }
+        if (overflowX !== 'visible' && (left < edge.left - 2 || right > edge.right + 2)) {
+          if (overflowX !== 'auto') return false;
+          ({ left, right } = edge);
+        }
+      }
+      return left > -2 && top > -2 && right < innerWidth + 2 && bottom < innerHeight + 2;
+    };
+    const parts = [...document.querySelectorAll('#ui *')].filter(
+      (part) =>
+        part.tagName === 'BUTTON' ||
+        [...part.childNodes].some((node) => node.nodeType === 3 && node.textContent!.trim()),
+    );
+    return parts
+      .filter((part) => !isHidden(part) && !canReach(part))
+      .map((part) => part.textContent || part.ariaLabel || part.outerHTML);
+  });
+
+/** A page slides in first, and on a slow machine that takes a while. */
+const allInReach = (page: Page, name = 'home'): Promise<void> =>
+  expect.poll(() => outOfReach(page), name).toEqual([]);
+
+test('very large text: chosen in the settings, every page still shows everything @everywhere', async ({
+  page,
+}) => {
+  await drawRarely(page);
+  await page.setViewportSize(SMALL_NOTEBOOK);
+  await visitWith(page, {
+    settings: { quality: 'fast', modeId: 'bot-match', robotId: OWN.robotId },
+    results: [result(230), result(-60)],
+    tournament: begin(2027, OWN),
+  });
+  const normal = await textSize(page);
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('main').getByText('Very large').click();
+  await expect.poll(() => textSize(page)).toBeGreaterThan(1.6 * normal);
+  await expect(page.getByRole('radio', { name: 'Very large' })).toBeInViewport();
+  await allInReach(page, 'Settings');
+
+  await page.reload();
+  await expect.poll(() => textSize(page), 'it stays').toBeGreaterThan(1.6 * normal);
+  await allInReach(page, 'home');
+  const back = page.getByRole('button', { name: 'Back', exact: true });
+  for (const name of [/^Path/, 'Robot', 'Keys', 'Results', /^Two players/, /^Tournament/]) {
+    await page.getByRole('button', { name, exact: true }).first().click();
+    await expect(back).toBeInViewport({ ratio: 1 });
+    await allInReach(page, String(name));
+    await back.click();
+  }
+});
+
+test('very large text: match and pause show everything, and the pause can change it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 960, height: 540 });
+  const say = await makeUp(page);
+  await visitWith(page, {
+    settings: { quality: 'fast', modeId: 'bot-match', textSize: 'largest' },
+  });
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+  await say({ status: { phase: 'running', countdown: 0, elapsed: 60, remaining: 120 } });
+  await expect(page.getByRole('timer')).toHaveText('2:00');
+  await allInReach(page, 'match');
+  await page.keyboard.press('Escape');
+  const pause = page.getByRole('dialog', { name: 'Paused' });
+  await expect(pause).toBeVisible();
+  await allInReach(page, 'pause');
+  const large = await textSize(page);
+  await pause.getByRole('group', { name: 'Text size' }).getByText('Normal').click();
+  await expect.poll(() => textSize(page)).toBeLessThan(large / 1.4);
+});
+
+test('the font size of the browser counts', async ({ page }) => {
+  await drawRarely(page);
+  await page.setViewportSize(SMALL_NOTEBOOK);
+  await visitWith(page, { settings: { quality: 'fast' } });
+  const normal = await textSize(page);
+  const browser = await page.context().newCDPSession(page);
+  // What "Very large" in the settings of Chrome does
+  await browser.send('Page.setFontSizes', { fontSizes: { standard: 24 } });
+  await expect.poll(() => textSize(page)).toBeGreaterThan(1.3 * normal);
+  await allInReach(page);
+});
+
+test('without the colours of the page one sees what is chosen, and how long a bar is', async ({
+  page,
+}) => {
+  await drawRarely(page);
+  await page.emulateMedia({ forcedColors: 'active' });
+  await visitWith(page, { settings: { quality: 'fast', side: 'red' } });
+  const look = (selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((part) => {
+        const { backgroundColor, backgroundImage } = getComputedStyle(part);
+        return { backgroundColor, backgroundImage };
+      });
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const chosen = await look('.settings input:checked + span');
+  const other = await look('.settings input:not(:checked) + span');
+  expect(chosen.backgroundColor).not.toBe(other.backgroundColor);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+
+  await page.getByRole('button', { name: 'Robot', exact: true }).click();
+  await page.getByRole('button', { name: 'Compare the robots' }).click();
+  expect((await look('.compare-bar')).backgroundImage).toContain('gradient');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: /^Two players/ }).click();
+  const [blue, red] = [await look('.two-head'), await look('.two-head:last-child')];
+  expect(blue.backgroundColor).not.toBe(red.backgroundColor);
+});
+
+test('in a low window the row that the keys change is in view', async ({ page }) => {
+  await drawRarely(page);
+  await page.setViewportSize({ width: 640, height: 360 });
+  await visitWith(page, { settings: { quality: 'fast', crew: true, modeId: 'bot-match' } });
+  await page.getByRole('button', { name: /^Two players/ }).click();
+  const here = page.locator('.two-together .is-here');
+  for (const row of ['Robot', 'Help', 'Speed', 'Match', 'Bot']) {
+    await expect(here).toContainText(row);
+    // One part in a thousand is only rounding.
+    await expect(here).toBeInViewport({ ratio: 0.99 });
+    await page.keyboard.press('KeyS');
+  }
+});
+
+test('a solo match speaks its points, its last seconds and what is in the hand', async ({
+  page,
+}) => {
+  const say = await makeUp(page);
+  await visitWith(page, { settings: { quality: 'fast', modeId: 'solo-match' } });
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  const display = page.getByLabel('Match display');
+  await expect(display).toBeVisible({ timeout: 30_000 });
+  const own = side('blue', trees(1)).score;
+  await say({
+    status: { phase: 'running', countdown: 0, elapsed: 60, remaining: 120, scores: { blue: own } },
+  });
+  await expect(page.getByRole('timer')).toHaveText('2:00');
+  const moment = (kind: Moment['kind'], points: number): Moment => ({
+    ...{ kind, points, team: 'blue', rule: null, at: null, pieces: [], time: 60, since: 60 },
+  });
+  const spoken = display.locator('.only-spoken[role="status"]');
+  await say({ moments: [moment('gain', 50)] });
+  await expect(spoken).toHaveText(`+50. You have ${own.total}.`);
+  await say({ moments: [moment('last-seconds', 0)] });
+  await expect(spoken).toHaveText(`30 seconds left. You have ${own.total}.`);
+  await expect(display.locator('.counter').first()).toMatchAriaSnapshot(
+    `- paragraph: Carrying 0 of 3`,
+  );
+});
+
+test('the results name both teams of a match of two', async ({ page }) => {
+  await drawRarely(page);
+  const total = 340;
+  const opponent = { robotId: ROBOTS[1]!.id, total };
+  await visitWith(page, {
+    settings: { quality: 'fast' },
+    results: [result(230, { modeId: 'friend-match', opponent })],
+  });
+  await page.getByRole('button', { name: 'Results' }).click();
+  await expect(page.getByRole('cell', { name: 'Blue 230 Red 340' })).toBeVisible();
+});

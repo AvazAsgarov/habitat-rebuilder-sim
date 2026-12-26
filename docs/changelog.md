@@ -22,10 +22,22 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - People in the hall murmur when two robots play against each other, and they get louder after a finished tree.
 - Replays can be heard, too, and so can the match that you judge. In slow motion everything sounds lower.
 - Off, low, medium and high in the settings and in the pause menu. `M` switches the sound off and on, and in a match of two `Y`. Before your first click everything is silent, and also in a pause and while another window is in front.
+- Text size: normal, large or very large, in the settings and in the pause menu. The font size of your browser counts, too.
+
+**Better**
+
+- A scene in a replay says in a word whose it is, also in a small window. Before, only its colour did.
+- Two players in a small window see the row that their keys change. A window that is too narrow says what helps, and the keyboard check scrolls.
+- With high contrast in Windows you see which answer is chosen, how long a bar is and which team is which.
+- After a match of two friends your results say "Blue 230" and "Red 340".
+- A screen reader hears your points and the last 30 seconds in a solo match, and how many pieces you carry.
+- When a chain is off, the display says which way the robot turns and which way to steer.
+- Simpler sentences in many places, and places for trees that you can see on the scoreboard while they are empty.
 
 **For contributors**
 
 - `src/modes/tournament` holds the teams and the table as pure functions. `npm run measure:tournament` plays the matches of the other teams. [How it works](design/simulator-design.md#tournament).
+- Style sheets ask for room with `@container page (width <= 71rem)` and not with a media query in pixels. [Why](design/simulator-design.md#for-everybody).
 - `src/sound` is a new layer beside `src/render`. The page makes all sounds itself with the Web Audio API, without sound files and without packages. [How and why](design/simulator-design.md#sound).
 
 ## 0.7.0 Think like a team, not released yet
@@ -76,6 +88,7 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - Two players hold the key for a rescue for half a second. The display says so at once, and a slip onto the key costs nothing.
 - The hints say when a rescue or a repair is free: while your robot is completely inside its own Starting Plot.
 - What you choose against a friend changes nothing for your matches alone.
+- `Tab` lies beside `Q`. In a match it does nothing, so a slip onto it does not stop the match.
 - While the clock runs, the browser asks before it closes the page. `Ctrl` is beside the keys for driving, and `Ctrl` and `W` close it at once.
 - In the camera "Driver" a small picture opens when your hand comes to your container. It shows from the side what the robot hides, so you see where the piece goes.
 - Foam that was pressed shows its dent, in a match and in a replay.

@@ -152,6 +152,7 @@ export class Game implements UiActions {
   constructor(canvas: HTMLCanvasElement, root: HTMLElement, version: string) {
     const data = { modes: MODES, robots: ROBOTS, measured: MEASURED, version };
     this.ui = createGameUi(root, data, this);
+    this.ui.setTextSize(this.settings.textSize);
     this.sound = createSoundView(this.settings.volume);
     const { sound } = this;
     const view = (): GameView => this.view;
@@ -447,6 +448,7 @@ export class Game implements UiActions {
     saveSettings(settings, before);
     this.loaded?.setOptions(this.viewOptions());
     this.sound.setVolume(settings.volume);
+    this.ui.setTextSize(settings.textSize);
     this.lastVolume = settings.volume || this.lastVolume;
     if (settings.robotId !== before.robotId || settings.side !== before.side) this.showRobot();
     if (settings.modeId !== before.modeId && this.screen === 'home') this.playAhead();
@@ -599,6 +601,8 @@ export class Game implements UiActions {
     if (isShortcut && !areTwo) return;
     // Some browsers go to the page before with this key, and the match would be gone.
     if (event.code === PAGE_KEYS.back) event.preventDefault();
+    // Tab lies beside Q. It would take the keys out of the page, and that stops the match for both.
+    if (event.code === 'Tab' && (isMatch || this.screen === 'loading')) event.preventDefault();
     if (isMatch && this.people.press(event.code, event.repeat)) return event.preventDefault();
     // Whoever holds a key when the match opens drives from the first step. A tap before is over.
     if (this.screen === 'loading' && this.people.press(event.code, true))
