@@ -42,7 +42,7 @@ let nowMs = 0;
 beforeEach(() => {
   vi.clearAllMocks();
   nowMs = 0;
-  room = new ReplayRoom(ui as unknown as GameUi, view as unknown as GameView, send);
+  room = new ReplayRoom(ui as unknown as GameUi, () => view as unknown as GameView, send);
 });
 
 const open = (clips: readonly Clip[], modeId = 'solo-match'): void =>
