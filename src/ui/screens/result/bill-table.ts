@@ -1,4 +1,5 @@
 /** How the scores came together: a column for each team, a row for each rule. */
+import { TEAMS, type Team } from '../../../spec/field';
 import { rowsOf, sumOf, whenOf, type Bill, type BillLine } from '../../logic/bill';
 import { formatPoints } from '../../logic/format';
 import { hitWarning, SIDE_NAMES, type Side } from '../../logic/team-words';
@@ -8,13 +9,24 @@ import { el } from '../../parts/dom';
 const NOTHING =
   'Nothing counted. A tree starts with a block on the container floor, let go by the robot.';
 
-/** The player's bill comes first, then the other one if there is one. `sides` says whose they are. */
+export interface BillColumn {
+  readonly bill: Bill;
+  readonly team: Team;
+  /** What the column is called. */
+  readonly side: Side;
+}
+
+/** The column of blue is on the left, as on the field and on the scoreboard. */
 export function billTable(
-  bills: readonly Bill[],
+  columns: readonly BillColumn[],
   matchSeconds: number | null,
-  sides: readonly Side[] = ['you'],
 ): HTMLElement {
-  const isDuel = bills.length > 1;
+  const isDuel = columns.length > 1;
+  const inOrder = [...columns].sort(
+    (one, other) => TEAMS.indexOf(one.team) - TEAMS.indexOf(other.team),
+  );
+  const bills = inOrder.map(({ bill }) => bill);
+  const sides = inOrder.map(({ side }) => side);
   const note = (text: string): HTMLElement =>
     el('tr', { class: 'bill-note' }, el('td', { colspan: 1 + bills.length }, text));
 
@@ -54,7 +66,7 @@ export function billTable(
   return el(
     'table',
     { class: isDuel ? 'bill is-duel' : 'bill' },
-    isDuel ? teamNames(sides) : null,
+    isDuel ? teamNames(inOrder) : null,
     part('Points', ({ earned }) => earned) ??
       el(
         'tbody',
@@ -82,7 +94,7 @@ export function billTable(
   );
 }
 
-const teamNames = (sides: readonly Side[]): HTMLElement =>
+const teamNames = (columns: readonly BillColumn[]): HTMLElement =>
   el(
     'thead',
     {},
@@ -90,7 +102,9 @@ const teamNames = (sides: readonly Side[]): HTMLElement =>
       'tr',
       {},
       el('td', {}),
-      ...sides.map((side) => el('th', { scope: 'col' }, el('span', {}, SIDE_NAMES[side]))),
+      ...columns.map(({ side, team }) =>
+        el('th', { scope: 'col' }, el('span', { 'data-team': team }, SIDE_NAMES[side])),
+      ),
     ),
   );
 
