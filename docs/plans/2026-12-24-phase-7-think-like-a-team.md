@@ -13,6 +13,8 @@
 | Which plans does the lab compare? | One tree after the other. All blocks first, then all cones. Nearest piece first | They differ in what is worth something when time runs out |
 | How does the lab show it? | Points over three minutes for each plan: the middle of several matches and the range around it, and what is lost if the match ended now | One match is luck |
 | Who plays the plans? | The champion bot with the student's robot, alone or against a rival | Same hands for every plan, so the plan is the only difference |
+| What if a robot cannot do a plan? | It does what is closest. Tree Lifter cannot set a cone on two blocks, so for it "all blocks first" means one block on every place first | A plan that ends without cones would compare nothing |
+| When is a plan better? | When it was ahead on so many fields that luck would do that in less than 1 of 20 tries. All plans play the same fields | The ranges overlap nearly always, also when one plan wins every time |
 | How long does it take? | Under a minute on the notebook we measure on, with a curve that grows while it runs | Waiting without seeing anything feels broken |
 | Which situations does "Last 30 seconds" have? | Eight prepared ones and one from a seed: a loose piece at the container, one cone missing, four loose pieces, a piece that leans on a wall, and so on. Each has a best decision that can be explained | Risk is a decision, not a reflex |
 | How is it scored? | Points won or lost in 30 seconds, compared with leaving everything as it is | Sometimes doing nothing is right |
@@ -24,7 +26,7 @@
 ## Contracts
 
 - `BotOptions.plan?: 'tree-by-tree' | 'blocks-first' | 'nearest-first'` and `BotOptions.careless?: readonly RuleId[]`.
-- `src/modes/lab`: `runPlan(options, plan, seed)` gives points for every second. It is a pure run of a session without a picture.
+- `src/modes/lab`: `runPlan(choice, plan, seed)` gives points for every second. It is a pure run of a session without a picture. `SessionOptions.pilot` puts a bot on the player's robot for it.
 - `Measure.unit` gets `'points'`. A drill can bring its own first situation with `createSetup`.
 - `Call = { rule, team, time }` and `judgeCalls(calls, log)`: right, wrong, missed. A pure function.
 
@@ -40,8 +42,8 @@
 
 ## Tests
 
-- [ ] The same seed and plan give the same curve, in the page and in Node.
-- [ ] The last point of a curve is the result of that match.
+- [x] The same seed and plan give the same curve, in the page and in Node.
+- [x] The last point of a curve is the result of that match.
 - [ ] Every prepared situation is stable: nothing moves or counts by itself, and doing nothing gives exactly the points it says.
 - [ ] In every situation the explained best decision really gives the most points when the exact driver does it.
 - [ ] Every penalty rule comes up at least once in ten matches to judge.

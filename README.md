@@ -62,6 +62,10 @@ Each drill gives you one number to beat and up to three stars. `Backspace` start
 
 A path of twelve steps leads from the first block to a win against the best bot. The yellow button on the home screen always starts the next step, and nothing is locked.
 
+### Find the plan that fits your robot
+
+One tree after the other, all blocks first, or always the nearest piece? A bot plays whole matches with your robot and each of these plans, and you see the points grow. Move the slider to any second: that is what you would have if the match ended there. When the difference is only luck, the page says so.
+
 ## Which robot would you build?
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/build.jpg"><img src="docs/media/build.webp" alt="Three robots build trees side by side. Class Bot Plus finishes its first tree when the other two finish their second" width="100%"></picture>

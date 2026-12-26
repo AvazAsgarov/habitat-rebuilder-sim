@@ -240,7 +240,7 @@ The list holds every penalty, every finished tree, every tree that fell and ever
 | Driver and operator | One drives, one runs the arm. A choice in practice, in the solo match and against a bot | Teamwork: the rules allow two controllers |
 | Last 30 seconds | Starts from a prepared situation and has to finish well | Risk: a loose piece costs 50 |
 | Be the referee | Watches a match and calls the violations | Knowing the rules by sight |
-| Strategy lab | Runs the three building orders and compares points over time | Which plan suits which robot |
+| [Strategy lab](#the-strategy-lab) | Lets a bot play whole matches with three building orders and compares the points over time | Which plan suits which robot, and what is left when a match ends early |
 | Tournament day | Plays 5 matches in a row, as at the finals | Steady results |
 
 A learning path ties them together: twelve skills, from the first block to a win against Champion. Each has a target in one mode. The large button on the home screen starts the next one, and the page Path shows them all as trees that grow piece by piece. A match that is started for a step shows one line under the clock: what to do now, and with which keys. A warning goes before it. When a block or a tree is what the step asks for, a banner says at that moment that it is done, and it stays done. The result of a solo match then shows the step above the points, because a beginner's first block often ends below zero, and that is no failure. A result that finishes a step leads to the next one, in place of the usual advice. A result that leaves it open says what was missing. `lacks` in `src/progress/path.ts` is the one list of that: a step is done when nothing is on it, and the page puts it into words. Going back is on it for every step that needs a match without that. What is done follows from the results in the browser and from the steps that were announced. Nothing is locked. [The plan of phase 4](../plans/2026-12-24-phase-4-training-ground.md#the-learning-path) has the order and the reasons.
@@ -302,6 +302,27 @@ Everything lies there as a coach would lay it on a real mat: tape, a printed wor
 ![Ramp run: the robot is over the finish line, the best run is still at the bumper as a robot of glass, and the board says 0.7 s ahead](../media/ramp-run.jpg)
 
 Both come from the same moment as the robot in the picture, which is up to 30 ms behind the physics. Otherwise the ghost would seem to win or lose a few centimetres.
+
+### The strategy lab
+
+A bot plays whole matches with the chosen robot and three plans. The page shows how the points grow with each plan, which one earned the most and why.
+
+| Plan | What the bot does |
+|---|---|
+| Tree by tree | It finishes the tree that it has begun. Only then it begins the next one |
+| Blocks first | It stacks all blocks, as long as time is left for all cones. Then come the cones |
+| Nearest piece first | It takes the piece that is closest, and sets it down where it is worth something |
+
+- **Same hands, same fields.** A plan only chooses between the moves that the bot sees anyway (`src/control/bot/building-plan.ts`). How it drives, grips and gives way stays the same. The bot is always the champion at the chosen speed, and every plan plays on the same fields. So the plan is the only difference.
+- **A robot that cannot do a plan does what is closest to it.** Tree Lifter cannot set a cone on two blocks: its cone comes with the second block. So "Blocks first" means for it: first one block on every place.
+- **One match is luck.** The line is the match in the middle, and the shade goes from the worst to the best one. A plan is called better only when it was ahead on so many fields that a coin would do that in less than 1 of 20 tries. That needs at least five matches with each plan. Otherwise the page says that nobody can tell.
+- **What if the match ended now?** A slider goes to any second. Under it stands what each plan would have there: points, trees, stacks without a cone and penalties. The page also names the moment at which two plans were farthest apart.
+- **The reasons come from these matches,** never from a fixed text: how many trees and how fast, how many stacks without a cone, how many points for penalties and for which rule.
+- **Whole matches with the real physics.** They run in workers next to the page, up to nine at once, and two processor cores always stay free. After about a minute no new field is begun, so a slow computer plays fewer matches. The page says how many it was. Leaving the page stops them at once.
+- **One match with each plan can be watched** in the replay, from any second: with its button, or with a click on its curve.
+- **A bot plays, no student.** The page says so. The own best result with the same robot, speed and rival stands in the chart as a line.
+
+`npm run measure:lab` plays the same matches without a page.
 
 ## Phases
 

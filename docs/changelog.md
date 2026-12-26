@@ -2,6 +2,19 @@
 
 All notable changes, newest first. Versions follow [the phases](design/simulator-design.md#phases).
 
+## 0.7.0 Think like a team, not released yet
+
+**New**
+
+- Compare the plans: one tree after the other, all blocks first, or always the nearest piece. A bot plays whole matches with your robot and each plan, alone or against a rival, and you see the points grow.
+- Move the slider to any second and see what each plan would have if the match ended there.
+- The page says which plan earned the most, by how much and why. When it was only luck, it says that nobody can tell.
+- Watch one match with each plan in the replay, from the moment you choose.
+
+**For contributors**
+
+- `npm run measure:lab` plays the matches of the strategy lab without a page.
+
 ## 0.6.0 Two players, not released yet
 
 Two people, one keyboard: against each other, or one robot with a driver and an operator.
