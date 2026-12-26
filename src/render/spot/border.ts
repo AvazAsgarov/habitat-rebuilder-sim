@@ -1,16 +1,30 @@
 /** The border that a robot crossed: a bright line on the floor and a clear sheet that stands on it. */
 import { BufferAttribute, BufferGeometry, DoubleSide, Mesh, ShaderMaterial, Vector3 } from 'three';
 import type { Vec2, Vec3 } from '../../shared/math';
+import { BUMPER, BUMPER_PROFILE } from '../../spec/field';
 
 /** Metres. */
 const HEIGHT = 0.34;
 const LINE = 0.011;
 /** Over the tape and the bumper it still has to be seen. */
-const FLOOR = 0.004;
+const LIFT = 0.004;
 /** The sheet is there round the spot and gone this far away from it. */
 const REACH = 0.85;
-/** Three parts of the border, each with a sheet and a line. */
-const CORNERS = 3 * 2 * 4;
+/** Straight parts of the border, five of them over the bumper, each with a sheet and a line. */
+const MOST_PARTS = 9;
+const CORNERS = MOST_PARTS * 2 * 4;
+
+/** The line on the ground, seen from the containers. It climbs over the bumper where it meets it. */
+export const overGround = (line: readonly Vec2[]): Vec3[] =>
+  line.flatMap(([x, z], i): Vec3[] => {
+    const end = line[i + 1]?.[1] ?? z;
+    const climb = BUMPER_PROFILE.map(([offset, height]): Vec3 => [
+      x,
+      height + LIFT,
+      BUMPER.centerZ + offset,
+    ]);
+    return [[x, LIFT, z], ...climb.filter((point) => point[2] > z && point[2] < end)];
+  });
 
 export class Border {
   readonly mesh: Mesh<BufferGeometry, ShaderMaterial>;
@@ -51,19 +65,24 @@ export class Border {
       position.setXYZ(i, x, y, z);
       up.setX(i++, high);
     };
-    for (let part = 0; part + 1 < line.length; part++) {
-      const [[ax, az], [bx, bz]] = [line[part]!, line[part + 1]!];
-      for (const [x, z] of [line[part]!, line[part + 1]!]) {
-        put(x, FLOOR, z, 0);
+    const ground = overGround(line);
+    for (let part = 0; part + 1 < ground.length; part++) {
+      const ends = [ground[part]!, ground[part + 1]!] as const;
+      const [[ax, , az], [bx, , bz]] = ends;
+      const long = Math.hypot(bx - ax, bz - az);
+      // The foot of the bumper goes straight up. There the parts before and behind it are enough.
+      if (long === 0) continue;
+      for (const [x, y, z] of ends) {
+        put(x, y, z, 0);
         put(x, HEIGHT, z, 1);
       }
-      const long = Math.hypot(bx - ax, bz - az);
       const [sx, sz] = [((az - bz) / long) * LINE, ((bx - ax) / long) * LINE];
-      for (const [x, z] of [line[part]!, line[part + 1]!]) {
-        put(x - sx, FLOOR, z - sz, -1);
-        put(x + sx, FLOOR, z + sz, -1);
+      for (const [x, y, z] of ends) {
+        put(x - sx, y, z - sz, -1);
+        put(x + sx, y, z + sz, -1);
       }
     }
+    this.mesh.geometry.setDrawRange(0, (i / 4) * 6);
     position.needsUpdate = up.needsUpdate = true;
   }
 

@@ -93,7 +93,7 @@ const run = (seconds: number): string[] => {
   return texts();
 };
 const start = (): void => {
-  view.load(setup, 'blue');
+  view.load(setup, ['blue']);
   view.push(scene, { elapsed: 0 } as SessionStatus, now);
 };
 /** Metres from the camera to the box round a drawn part, 0 inside of it. */
@@ -195,7 +195,7 @@ describe('the view', () => {
     /** Drives along x and stops for a moment now and then. */
     const poseAt = (t: number): Float32Array =>
       lane.map((value, i) => (i % 7 === 0 ? value + 0.4 * t + 0.05 * Math.sin(5 * t) : value));
-    view.load({ ...setup, robots: [setup.robots[0]!] }, 'blue');
+    view.load({ ...setup, robots: [setup.robots[0]!] }, ['blue']);
     view.setGhost(packTrack(robot.id, { seconds: 9, poseAt }));
     const { bodies } = view['match']!.robots[0]!;
     const parts = view['ghost']['robot'].children;

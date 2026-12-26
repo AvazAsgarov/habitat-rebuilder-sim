@@ -415,7 +415,7 @@ export class Game implements UiActions {
     if (message.type === 'error') return this.fail(message.message);
     if (message.type === 'ready') {
       if (this.screen !== 'loading') return;
-      this.view.load(message.setup, message.options.team);
+      this.view.load(message.setup, [message.options.team]);
       this.live = null;
       this.played = message.options;
       this.seat = message.setup.robots.findIndex(({ team }) => team === message.options.team);
@@ -530,7 +530,7 @@ export class Game implements UiActions {
   private ask(): void {
     if (this.screen !== 'match' || this.waiting) return;
     this.waiting = true;
-    this.send({ type: 'input', held: this.keys.held(), pressed: this.keys.takePressed() });
+    this.send({ type: 'input', hands: [this.keys.takeHands()] });
   }
 
   private readonly draw = (nowMs: number): void => {

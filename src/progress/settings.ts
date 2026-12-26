@@ -11,7 +11,7 @@ import {
   isOneOf,
 } from './choices';
 import { isRecord, read, write } from './storage';
-import type { Settings } from './types';
+import type { FriendSettings, Settings } from './types';
 
 const NAME = 'settings';
 
@@ -27,6 +27,8 @@ export const DEFAULT_SETTINGS: Settings = {
   robotId: ROBOTS[0]!.id,
   botSkill: 'rookie',
   botRobot: 'same',
+  crew: false,
+  friend: { robotId: ROBOTS[0]!.id, level: 'easy', pace: null, camera: 'driver' },
   modeId: 'free-practice',
 };
 
@@ -50,7 +52,21 @@ export function loadSettings(): Settings {
     robotId: pick('robotId', ids),
     botSkill: pick('botSkill', BOT_SKILLS),
     botRobot: pick('botRobot', ['same', ...ids]),
+    crew: pick('crew', [true, false]),
+    friend: friendOf(stored.friend, ids),
     modeId: typeof stored.modeId === 'string' ? stored.modeId : DEFAULT_SETTINGS.modeId,
+  };
+}
+
+function friendOf(stored: unknown, ids: readonly string[]): FriendSettings {
+  const usual = DEFAULT_SETTINGS.friend;
+  if (!isRecord(stored)) return usual;
+  const { robotId, level, pace, camera } = stored;
+  return {
+    robotId: isOneOf(ids, robotId) ? robotId : usual.robotId,
+    level: isOneOf(LEVELS, level) ? level : usual.level,
+    pace: isOneOf(PACES, pace) ? pace : usual.pace,
+    camera: isOneOf(CAMERAS, camera) ? camera : usual.camera,
   };
 }
 

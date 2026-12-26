@@ -15,6 +15,10 @@ export const SKILL_NAMES: Record<BotSkill, string> = {
   champion: 'Champion',
 };
 
+/** A bot by its level, or the friend on the right of the keyboard. */
+export const opponentName = ({ skill }: { readonly skill?: BotSkill }): string =>
+  skill ? SKILL_NAMES[skill] : 'Friend';
+
 export const PACE_NAMES: Record<Pace, string> = { calm: 'Calm', normal: 'Normal', full: 'Full' };
 
 /** Compare scores only with this beside them: a fast robot has time for more trees. */

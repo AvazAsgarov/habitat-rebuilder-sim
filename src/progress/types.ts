@@ -23,8 +23,20 @@ export interface Settings {
   readonly botSkill: BotSkill;
   /** The bot drives the same robot as the player, or this one. */
   readonly botRobot: 'same' | (string & {});
+  /** Two people share the robot, in the modes that allow it. */
+  readonly crew: boolean;
+  readonly friend: FriendSettings;
   /** The mode chosen last. Which ones exist is known further down, so look it up before use. */
   readonly modeId: string;
+}
+
+/** What the friend on the right of the keyboard has chosen. */
+export interface FriendSettings {
+  readonly robotId: string;
+  readonly level: AssistLevel;
+  /** Null until one was chosen, as in Settings. */
+  readonly pace: Pace | null;
+  readonly camera: CameraMode;
 }
 
 /** One finished match, small enough to keep hundreds. */
@@ -47,6 +59,8 @@ export interface SavedResult {
   readonly rewinds?: number;
   /** Only for matches in which a robot could break. */
   readonly breakdowns?: true;
+  /** Two people shared the robot. */
+  readonly crew?: true;
   /** Only for matches against an opponent. */
   readonly opponent?: SavedOpponent;
   /** Only for drills. The best ones are in best-runs.ts. */
@@ -66,6 +80,7 @@ export interface SavedDrill {
 
 export interface SavedOpponent {
   readonly robotId: string;
-  readonly skill: BotSkill;
+  /** Missing for a friend at the same keyboard. */
+  readonly skill?: BotSkill;
   readonly total: number;
 }

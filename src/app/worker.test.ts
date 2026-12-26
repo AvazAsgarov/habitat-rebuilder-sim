@@ -22,7 +22,7 @@ const types = (): string[] => taken().map(({ type }) => type);
 /** One picture later the page asks again. */
 function ask(ms = 1000 / 60): FromWorker {
   clock += ms;
-  send({ type: 'input', held: [], pressed: [] });
+  send({ type: 'input', hands: [{ held: [], pressed: [] }] });
   const answers = taken();
   expect(answers).toHaveLength(1);
   return answers[0]!;

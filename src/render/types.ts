@@ -6,12 +6,18 @@ import type { Vec3 } from '../shared/math';
 import type { SceneFrame, WorldSetup } from '../sim/types';
 import type { Team } from '../spec/field';
 
-export interface ViewOptions {
-  readonly quality: Quality;
-  readonly pieceLook: PieceLook;
+/** What each player chooses for their own picture. */
+export interface PlayerView {
   readonly camera: CameraMode;
   /** Shows the landing ring under the claw. */
   readonly aimGuide: boolean;
+}
+
+export interface ViewOptions extends PlayerView {
+  readonly quality: Quality;
+  readonly pieceLook: PieceLook;
+  /** For the half of the friend. */
+  readonly friend?: PlayerView;
 }
 
 export interface ViewStats {
@@ -69,8 +75,11 @@ export interface SpotWalk {
 
 /** The 3D picture. It knows nothing about physics or rules, it only draws what it is given. */
 export interface GameView {
-  /** Builds the pieces and robots of a match; replaces the previous ones. */
-  load(setup: WorldSetup, player: Team): void;
+  /**
+   * Builds the pieces and robots of a match; replaces the previous ones. One player has the whole
+   * picture. Two have a half each, the first one on the left.
+   */
+  load(setup: WorldSetup, players: readonly Team[]): void;
   /** Latest positions. Drawing blends between the last two, so call it once per new frame. */
   push(scene: SceneFrame, status: SessionStatus, atMs: number): void;
   /**
@@ -112,8 +121,8 @@ export interface GameView {
    * it goes on. After `load` nothing is paused.
    */
   pause(paused: boolean): void;
-  /** The match display hides another part of the picture than before. */
-  coverMatch(edges: Edges): void;
+  /** The match display hides another part of the picture, or of the half of this player. */
+  coverMatch(edges: Edges, player?: Team): void;
   /**
    * After a match: the camera goes slowly round this tree, or round the player's robot, beside what
    * the result hides of the picture. Call it again when that changes. The next `load` ends it.
