@@ -29,6 +29,10 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 
 **Better**
 
+- Loose cones hardly slow your robot down any more, as real foam would. Before, twelve cones in one block stopped every robot at low power, and so did a single cone between a robot and the wall beside it.
+- The lifts of Tree Lifter and Roller Tube bend a little when they hit something, as thin metal does. Before, a wall could give them more energy than they brought, and some landed on their backs.
+- Foam drives differently now, so nobody has to beat a best run of an older version. The list still shows those runs, with their version.
+- A hand that is too low for the bumper stops the robot there. Now the display says so and names the key that lifts it.
 - The countdown stands in the clock instead of the middle of the field, so you see the pieces and can plan. What to do now stands above the keys instead of over the containers.
 - The learning path never asks for what you have shown already. A piece carried over the bumper counts in every mode, and so do a block and a tree in a drill. The first two steps have no clock.
 - Every result says what to try next, also when it has finished a step. If that is only another setting, such as Normal speed or the red side, a button plays again with it.

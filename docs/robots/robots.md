@@ -253,13 +253,14 @@ Only with the setting "Breakdowns". It is the same for all three: a hit on the d
 | At full speed | Class Bot Plus | Tree Lifter | Roller Tube |
 |---|---|---|---|
 | Backwards into a wall | a chain | a chain | a chain |
-| Ahead into a wall, hand up | a chain | a warning | a warning |
-| Ahead into a wall, hand down | the servo | the servo | the servo |
+| Ahead into a wall, hand pulled in (`carry`) | a chain | a warning | a warning |
+| Ahead into a wall, hand low | the servo | the servo | the servo |
+| Ahead into a wall, hand high | a warning | the servo | the servo |
 | Without one chain | it drives on and pulls to that side: ahead when a rear chain is off, backwards when a front chain is off | the same | the same |
 | Without both chains of a side | it only turns to that side | the same | the same |
 | With a broken hand | the piece falls out | the pieces fall out | the load stays inside, and nothing gets out or in |
 
-At calm speed all of these hits are a warning at most, and one missing chain is not felt at all. So raise the hand before you drive fast, and slow down before a wall.
+At calm speed these hits are a warning at most, with one exception: Roller Tube can also lose its servo then, when it holds its hand high. One missing chain is not felt at all at calm speed. So pull the hand in before you drive fast, and slow down before a wall.
 
 ## Shared limits
 

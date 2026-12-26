@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { POSES, ROBOTS } from '../robots';
 import { solidsOf, toolPointIn } from '../robots/placing';
-import type { PoseName, RobotDefinition } from '../robots/types';
+import { isPowered, type PoseName, type RobotDefinition } from '../robots/types';
 import { START_CUBE } from '../spec/kit';
 import { degrees } from '../spec/units';
 import { add, rotate, tiltAngle, type Quat, type Vec3 } from '../shared/math';
@@ -85,7 +85,7 @@ test.each(ROBOTS)(
     const before = arm().position;
     run(world, 1, { ...IDLE, jog: { [id]: -0.5 } });
     const moved = before - arm().position;
-    const { speed, min } = robot.joints.find((joint) => joint.id === id)!;
+    const { speed, min } = robot.joints.filter(isPowered).find((joint) => joint.id === id)!;
     expect(moved).toBeGreaterThan(speed * 0.5 * 0.8);
     expect(moved).toBeLessThan(speed * 0.5);
     run(world, 0.5, IDLE);

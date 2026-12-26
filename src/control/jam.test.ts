@@ -12,7 +12,7 @@ const robot = getRobot('roller-tube');
 /** The robot's own top speed is 1.4 m/s. */
 const NOT_THROWN = 1.8;
 
-/** Before the engine began afresh after a false push, both of these threw the robot, at 5.2 and 6 m/s. */
+/** With motors in the bars of the lift both of these threw the robot, at 5.2 and 6 m/s. */
 const starts = [
   { x: -0.2818752236655354, heading: degrees(101.4541098175546) },
   { x: -1.1293293360976688, heading: degrees(98.74251704376888) },
@@ -55,20 +55,4 @@ test.each(starts)('two containers do not throw a robot, from $x', (start) => {
   }
   expect(fastest).toBeLessThan(NOT_THROWN);
   expect(state().position[1]).toBeLessThan(0.05);
-});
-
-test('a moment saved right after a false push has the same future', () => {
-  putBeforeContainers(starts[0]!);
-  const hasFalsePush = (): boolean => world['contacts']['hasFalsePush'];
-  for (let i = 0; i < 4 * world.rate && !hasFalsePush(); i++) forward();
-  expect(hasFalsePush()).toBe(true);
-  const saved = world.save();
-  // Without the driver, whose memory is not part of the world.
-  const future = (): string => {
-    for (let i = 0; i < 40; i++) world.step({ blue: { ...IDLE, forward: 1 } });
-    return JSON.stringify(world.observe());
-  };
-  const first = future();
-  world.restore(saved);
-  expect(future()).toBe(first);
 });

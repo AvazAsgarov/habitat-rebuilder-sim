@@ -6,8 +6,8 @@ import type { Damage } from '../../sim/types';
 import { aiming } from './aiming';
 import { damageNow, pullNow } from './damage';
 import { warningNow } from './hints';
-import { ALONE, crewSigns, friendSigns, type KeySigns } from './key-names';
-import { coneHint, holdHint } from './warnings';
+import { ALONE, crewSigns, friendSigns, inWords, type KeySigns } from './key-names';
+import { coneHint, handHint, holdHint } from './warnings';
 
 const status = (robot: object, more: object = {}) =>
   ({
@@ -25,6 +25,8 @@ test('what only the wheels can do is said to the driver, the rest to both', () =
   for (const robot of [{ isStuckOnBumper: true }, { wayFree: 'back' }, { wayOffCone: 'back' }]) {
     expect(warningNow(status(robot), DRIVING, ALONE)).toMatchObject({ to: 'driver' });
   }
+  const lowHand = status({ isHandAtBumper: true, isStuckOnBumper: true });
+  expect(warningNow(lowHand, DRIVING, ALONE)).toMatchObject({ to: 'operator' });
   const rescue = warningNow(status({ rescueIn: 2.2, isStuckOnBumper: true }), DRIVING, ALONE);
   expect(rescue).toEqual({ text: 'Rescue: your robot drives again in 3', keys: [] });
   expect(warningNow(status({}), DRIVING, ALONE).text).toBe('');
@@ -38,6 +40,13 @@ test('a warning names the keys of whoever reads it', () => {
   expect(text(friendSigns(arrows, 'right'))).toContain('with the down arrow.');
   expect(text(friendSigns(keySet('letters'), 'right'))).toContain('with K.');
   expect(text(crewSigns(arrows, 'left'))).toContain('with S.');
+  const lowHand = (signs: typeof ALONE): string =>
+    warningNow(status({ isHandAtBumper: true }), { ...DRIVING, level: 'hard' }, signs).text;
+  expect(lowHand(ALONE)).toContain('with E.');
+  for (const signs of [friendSigns(arrows, 'right'), crewSigns(arrows, 'left')]) {
+    expect(lowHand(signs)).toContain(`with ${inWords(signs.of('arm-up'))}.`);
+    expect(lowHand(signs)).not.toBe(lowHand(ALONE));
+  }
 });
 
 test('a key for a rescue that is not held for long enough says so at once, with the price', () => {
@@ -55,6 +64,8 @@ function sentences(signs: KeySigns): string[] {
     damageNow(damage('left-front-chain'), DRIVING, signs),
     pullNow(damage('left-front-chain'), { ...DRIVING, pace: 'full' }, signs),
     ...ways.flatMap((way) => [coneHint(way, false, signs), holdHint(way, signs)]),
+    handHint('hard', signs),
+    handHint('easy', signs),
     ...ROBOTS.map((robot) => aiming(robot, 'hard', signs).intro),
   ];
 }
