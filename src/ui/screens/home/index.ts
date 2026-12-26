@@ -1,7 +1,7 @@
 /** The home screen: the chosen robot fills the picture, one panel starts the game, the rest opens over it. */
 import type { Tournament } from '../../../modes/tournament';
 import type { ModeDefinition } from '../../../modes/types';
-import { paceOf, pathOf, type Evidence } from '../../../progress';
+import { checkFor, paceOf, pathOf, type Evidence } from '../../../progress';
 import type { Settings } from '../../../progress/types';
 import { dayNote } from '../../logic/tournament-words';
 import { el } from '../../parts/dom';
@@ -74,23 +74,26 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     if (afterCheck) afterCheck();
     else drawer.close();
   });
-  const openCheck = (then: (() => void) | null): void => {
+  const openCheck = (then: (() => void) | null, crew = settings.crew): void => {
     afterCheck = then;
     drawer.open('check');
-    keyCheck.start(settings, then ? 'Start' : 'Done');
+    keyCheck.start({ ...settings, crew }, then ? 'Start' : 'Done');
   };
-  /** Two people play only when their keyboard can do it. */
-  const playForTwo = (play: () => void): void => (settings.keysChecked ? play() : openCheck(play));
+  /** Two people play only when their keyboard can do it. A crew holds other keys than two friends. */
+  const playForTwo = (crew: boolean, play: () => void): void => {
+    if (settings.keysChecked.includes(checkFor(crew, settings.keySet))) play();
+    else openCheck(play, crew);
+  };
   const twoPlayers = createTwoPlayersPage(data, {
     change,
-    start: (modeId, crew) => playForTwo(() => actions.start(modeId, undefined, crew)),
+    start: (modeId, crew) => playForTwo(crew, () => actions.start(modeId, undefined, crew)),
     checkKeys: () => openCheck(null),
   });
   const tournament = createTournamentPage(data, {
     change,
     play(isCrew) {
       const play = (): void => actions.playTournament(isCrew);
-      if (isCrew) playForTwo(play);
+      if (isCrew) playForTwo(true, play);
       else play();
     },
     renew: actions.renewTournament.bind(actions),

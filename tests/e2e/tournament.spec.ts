@@ -107,6 +107,23 @@ test('with another robot it asks: go on with the first one, or begin again', asy
   await expect(page.getByRole('group', { name: 'Your robot' })).toContainText('Roller Tube');
 });
 
+test('two on one robot check the keys of a crew, and only once', async ({ page }) => {
+  // Two friends hold other keys, so their check says nothing about these two.
+  await open(page, NEW, { keysChecked: ['friends-arrows'] });
+  await page.getByText('Two, one robot').click();
+  await button(page, 'Start match 1').click();
+  await expect(page.getByRole('heading', { name: 'Keyboard check' })).toBeVisible();
+  await button(page, 'Skip').click();
+  const display = page.getByLabel('Match display');
+  await expect(display).toBeVisible({ timeout: 30_000 });
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
+  await page.reload();
+  await door(page).click();
+  await button(page, 'Start match 1').click();
+  await expect(display).toBeVisible({ timeout: 30_000 });
+});
+
 test('a new tournament in the middle of one asks before it deletes the table', async ({ page }) => {
   await open(page, MID);
   await button(page, 'New tournament').click();

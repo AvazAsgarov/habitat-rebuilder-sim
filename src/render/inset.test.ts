@@ -4,7 +4,7 @@ import type { Vec3 } from '../shared/math';
 import { CONTAINER, CONTAINER_SPOTS, TEAMS, type ContainerSpot, type Team } from '../spec/field';
 import { BLOCK, CONE, type PieceKind } from '../spec/pieces';
 import { ContainerRig, createRig, USUAL_EDGES, type Subject } from './cameras';
-import { seenPast, standAt } from './hiding';
+import { seenPast, standAt } from './testing/hiding';
 import { boxOf, FRAME, Inset } from './inset';
 import { project } from './testing';
 

@@ -405,7 +405,7 @@ const film = {
       mode: play.mode,
       team: 'blue',
       mistakeOf: 'blue',
-      camera: 'driver',
+      cameraOf: () => 'driver' as const,
     } as const;
     room = new ReplayRoom(ui, view, answer, SILENT);
     room.open({ type: 'review', clips, ...rest }, audience);

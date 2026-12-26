@@ -34,16 +34,28 @@ export interface Settings {
   readonly crew: boolean;
   /** Which of them has the wheels. The other one has the arm and the claw. */
   readonly driver: Side;
+  /**
+   * What the one on the left has chosen for matches against a friend. Null until then: it is the
+   * robot and the help that they play with alone.
+   */
+  readonly first: FriendSettings | null;
+  /** The same for the friend on the right. */
   readonly friend: FriendSettings;
   /** The keys of two people. */
   readonly keySet: KeySetId;
-  /** This keyboard was tried out with two people, or they did not want to. */
-  readonly keysChecked: boolean;
+  /** What was tried out on this keyboard, or what two people did not want to try. */
+  readonly keysChecked: readonly KeysChecked[];
   /** The mode chosen last. Which ones exist is known further down, so look it up before use. */
   readonly modeId: string;
 }
 
-/** What the friend on the right of the keyboard has chosen. */
+/**
+ * Two friends hold more keys at once than a crew, and other ones. So each of them, and each set of
+ * keys, has a check of its own.
+ */
+export type KeysChecked = `${'friends' | 'crew'}-${KeySetId}`;
+
+/** What one of two friends has chosen. */
 export interface FriendSettings {
   readonly robotId: string;
   readonly level: AssistLevel;

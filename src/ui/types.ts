@@ -37,8 +37,6 @@ export interface UiActions {
   finish(): void;
   /** Leave to the home screen without a result, or to the page of the tournament. */
   quit(): void;
-  /** Without a team it is for the first player, here and below. */
-  rescue(team?: Team): void;
   /** Five seconds back, where the mode allows it: `SessionStatus.canRewind`. */
   rewind(): void;
   /** The last mistake again: from the match, its pause or its result. With a team: a mistake of theirs. */
@@ -47,7 +45,10 @@ export interface UiActions {
   closeReplay(): void;
   readonly replay: ReplayActions;
   changeSettings(settings: Settings): void;
-  /** Also the camera that was chosen before, for a player who looks around by hand. */
+  /**
+   * Also the camera that was chosen before, for a player who looks around by hand. Without a team it
+   * is for the first player, here and below.
+   */
   chooseCamera(camera: CameraMode, team?: Team): void;
   nextCamera(team?: Team): void;
   /** Everything that is known about the player. */
@@ -166,6 +167,8 @@ export interface GameUi {
   updateMatch(status: SessionStatus, isFree: boolean, isFriendFree?: boolean): void;
   /** During a match: all keys in one line, or only the one that shows them. */
   showKeys(shown: boolean): void;
+  /** Shows or hides the list of penalties. */
+  toggleLog(): void;
   /** Settings changed by a key during a match or a pause, such as the camera with C. */
   updateSettings(settings: Settings): void;
   /** Penalties of both teams: a card with rule, reason and points, and a line in the list. */
