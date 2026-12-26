@@ -31,7 +31,7 @@ export function pixelRatio(level: Level, width: number, height: number, device: 
 const SLOW = 21;
 /** Up to this mean time a picture is only a little late, and an empty hall may be enough. */
 const A_LITTLE = 28;
-/** A longer gap means a hidden tab or a loading pause, not a slow picture. */
+/** One longer gap means a hidden tab or a loading pause. Several in a row are slow pictures. */
 const PAUSE = 250;
 const WINDOW = 1000;
 /** Loading a match costs a few slow pictures that say nothing about playing. */
@@ -49,6 +49,7 @@ export class QualityGovernor {
   private slow = 0;
   private pictures = 0;
   private grace = GRACE;
+  private wasLong = false;
 
   constructor(private setting: Quality) {
     this.current = setting === 'auto' ? 'balanced' : setting;
@@ -82,7 +83,10 @@ export class QualityGovernor {
    * the level or the hall has changed.
    */
   update(ms: number, hasHall = false): boolean {
-    if (this.setting !== 'auto' || this.current === 'fast' || ms > PAUSE) return false;
+    if (this.setting !== 'auto' || this.current === 'fast') return false;
+    const isPause = ms > PAUSE && !this.wasLong;
+    this.wasLong = ms > PAUSE;
+    if (isPause) return false;
     if (this.grace > 0) {
       this.grace -= ms;
       return false;

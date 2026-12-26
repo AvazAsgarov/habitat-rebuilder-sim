@@ -55,6 +55,18 @@ describe('quality', () => {
     expect(practice.level).toBe('fast');
   });
 
+  it('steps down on a computer that needs very long for every picture', () => {
+    const governor = new QualityGovernor('auto');
+    expect(run(governor, 400, 5000)).toBe(1);
+    expect(governor.level).toBe('fast');
+  });
+
+  it('empties the hall at once with the first step of a computer that needs very long', () => {
+    const governor = new QualityGovernor('auto');
+    while (!governor.update(400, true));
+    expect([governor.level, governor.hall]).toEqual(['fast', 0]);
+  });
+
   it('is not misled by single hiccups, by loading or by a hidden tab', () => {
     const governor = new QualityGovernor('auto');
     expect(run(governor, 60, 1400)).toBe(0);
