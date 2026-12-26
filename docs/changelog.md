@@ -33,6 +33,8 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 
 - Loose cones hardly slow your robot down any more, as real foam would. Before, twelve cones in one block stopped every robot at low power, and so did a single cone between a robot and the wall beside it.
 - The lifts of Tree Lifter and Roller Tube bend a little when they hit something, as thin metal does. Before, a wall could give them more energy than they brought, and some landed on their backs.
+- A cone tips more easily, because its weight now sits where its shape has it, 7 mm higher than before. A whole tree in the claw of Tree Lifter falls apart on the bumper when you cross it fast. So the display says when to hold `Shift`, and the recipe of the robot does, too. At Calm speed nothing falls.
+- Pressed foam no longer shoots a robot across the field. In 200 rough matches that happened twice in version 0.5.0 and not once now.
 - A crash into a wall stops your robot instead of throwing it back. At full speed it now goes back 1 to 6 cm; before, it was up to 27 cm.
 - With breakdowns on, a calm hit at a wall never costs you the servo of the hand. At full speed with the hand out, the two lifts always lose it.
 - The display waits until the hand has let go before it says "Take the hand away". Whoever left too soon pulled the tree over.

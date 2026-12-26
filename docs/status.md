@@ -32,9 +32,9 @@ Updated: 2026-12-26. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - The chains hang lower than the bumper is high, and the simulator lets them pass through it. [A real robot needs a guard there](robots/robots.md#the-shared-chassis).
 - The current of the motors is computed, but the fuse never blows and the battery never gets weak.
 - When Roller Tube comes down on a block that lies 2 cm beside its middle, it can push itself away. Seen in 1 of 110 tries.
-- With three to five loose pieces at the foot of the bumper, a robot sometimes hangs on them for a second or more: Class Bot Plus in 26 of 592 tries, Roller Tube in 40, Tree Lifter in 33. The new bars and the lighter foam hardly changed that: version 0.5 has 36, 40 and 33 in the same tries. We found nothing in the model that is wrong there.
+- With three to five loose pieces at the foot of the bumper, a robot sometimes hangs on them for a second or more: Class Bot Plus in 45 of 592 tries, Roller Tube in 50, Tree Lifter in 34. The new bars and the lighter foam did not help: version 0.5 has 36, 40 and 33 in the same tries. After five seconds 130 of the 1,776 robots were not over yet, and 140 in version 0.5. We found nothing in the model that is wrong there.
 - Three or four fallen cones under the frame can carry the whole robot. Then no wheel has grip, and only a rescue helps. A real team would have to lift it too. [Why](design/physics-notes.md#what-a-fallen-cone-does-to-a-robot).
-- A standing cone can fall under the frame and brake a robot for a moment, more than a real one would ([#20](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/20)). Twelve cones in one block take 9 to 11 % of the speed at full power on average, and 45 % in the worst of 96 tries. In version 0.5 it was half on average.
+- A standing cone can fall under the frame and brake a robot for a moment, more than a real one would ([#20](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/20)). Twelve cones in one block take 4 to 5 % of the speed at full power on average, and 44 % in the worst of 288 tries. In version 0.5.0 it was half on average. Five cones in a row once took 55 %.
 - With breakdowns on, the limits for a warning and for harm are estimates. Nobody has crashed a real robot from this kit to measure them ([why these numbers](design/physics-notes.md#what-a-hard-hit-breaks)).
 - Nobody has measured how far the bars of a real lift bend. [Our number](design/physics-notes.md#the-bars-of-a-lift) is an estimate for thin aluminium. The rotor inside the lift motor is missing in the simulator. On a real robot it makes the hand harder to push up or down.
 - A robot that hits the bumper 15 degrees askew with a low hand can come back with up to 0.7 m/s: Roller Tube at 3 of 61 heights of its hand, Class Bot Plus at one. In version 0.5 Roller Tube came back with up to 0.5 m/s at these heights. [How we tried it](design/physics-notes.md#the-bars-of-a-lift).
@@ -81,7 +81,7 @@ Updated: 2026-12-26. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 **In the measurements**
 
-- The automatic driver still spoils a match now and then. It crosses the bumper at full pace, also with a whole tree in the claw. In 3 of 16 matches of the learner with Tree Lifter the cone fell off there. A careful student slows down.
+- The automatic driver still spoils a match now and then. The learner with Tree Lifter dropped pieces in 3 of 20 matches, although it holds the slow key over the bumper. In the match that we looked at closely it had gripped the lowest block askew, and that block slid out on the bumper.
 
 **On the screen**
 
