@@ -67,7 +67,7 @@ async function play(
 }
 
 /** Lets the page draw itself. From here on its buttons count the time. */
-const draw = (page: Page): Promise<void> => page.clock.runFor(50);
+const draw = (page: Page): Promise<void> => page.clock.runFor(100);
 
 /** Presses every claw key in turn, one each 150 milliseconds, and `there` has to stay. */
 async function hammer(page: Page, times: number, there: Locator): Promise<void> {

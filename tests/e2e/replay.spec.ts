@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { tabTo } from './keyboard';
 import { expect, test } from './problems';
+import { waitForButtons } from './quiet-keys';
 import { visitWith } from './visit';
 
 const display = (page: Page): Locator => page.getByLabel('Match display');
@@ -88,7 +89,7 @@ test('the result opens the replay as well, also with the keyboard alone', async 
   const button = result(page).getByRole('button', { name: /Replay/ });
   await tabTo(page, 'Replay V');
   // Right after the result a held key may still be down, so Enter waits.
-  await page.waitForTimeout(1500);
+  await waitForButtons(page);
   await page.keyboard.press('Enter');
   await expect(replay(page)).toBeVisible();
   await expect(replay(page).getByRole('button', { name: /Robot rescued/ })).toHaveAttribute(
