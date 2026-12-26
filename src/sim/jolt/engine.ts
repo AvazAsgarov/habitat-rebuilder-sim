@@ -146,7 +146,7 @@ export class Engine {
     settings.mRestitution = spec.restitution ?? 0;
     settings.mLinearDamping = 0;
     settings.mAngularDamping = 0;
-    settings.mMaxAngularVelocity = MAX_SPIN;
+    settings.mMaxAngularVelocity = spec.maxSpin ?? MAX_SPIN;
     if (spec.maxSpeed !== undefined) settings.mMaxLinearVelocity = spec.maxSpeed;
     settings.mAllowSleeping = false;
     // Merged contacts would hide which of several materials is touched.

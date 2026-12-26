@@ -49,6 +49,8 @@ export class ContactWatcher {
    */
   private onFloor: ReadonlySet<SimBody> = new Set();
   private inClaw: ReadonlyMap<Layer, ReadonlySet<SimBody>> = new Map();
+  /** Pieces that touched a robot in the last step. */
+  private atRobot: ReadonlySet<SimBody> = new Set();
   /** Hands and arms at something hard, such as a wall or the other robot. */
   private stopped = new Set<SimBody>();
   private dt = 0;
@@ -89,6 +91,9 @@ export class ContactWatcher {
   begin(dt: number): void {
     this.dt = dt;
     this.onFloor = this.piecesOn(({ moves }) => !moves, this.touching);
+    this.atRobot = new Set(
+      this.bodiesOf(this.touching).flatMap(([a, b]) => pieceAtRobot(a, b) ?? []),
+    );
     const before = new Set([...this.clawPieces(), ...this.stopped]);
     this.inClaw = new Map(
       ROBOTS.map((robot) => [
@@ -126,6 +131,7 @@ export class ContactWatcher {
 
   /** Lets the foam give way to what pressed on it; call it after the step. */
   end(): void {
+    this.masses.end();
     const isLoad = (a: SimBody, b: SimBody): boolean => loadedPiece(a, b) !== undefined;
     this.dents.yield(this.hasLoad ? this.reader.read(isLoad, this.dt) : [], this.dt);
   }
@@ -240,7 +246,10 @@ export class ContactWatcher {
     const back = scale(normal, -1);
     this.lean(a, b, normal);
     this.lean(b, a, back);
-    const [one, other] = [this.lightness(a, b, back), this.lightness(b, a, normal)];
+    const [one, other] = [
+      this.lightness(a, b, back, isTouching),
+      this.lightness(b, a, normal, isTouching),
+    ];
     settings.mInvMassScale1 = settings.mInvInertiaScale1 = one;
     settings.mInvMassScale2 = settings.mInvInertiaScale2 = other;
   }
@@ -304,13 +313,19 @@ export class ContactWatcher {
 
   /**
    * Notes what a piece has to count as at this robot, for the next step. Until then its real mass is
-   * too small, so in this one contact it counts more. Returns the factor on its inverse mass there.
-   * `push` points from the robot to the piece.
+   * too small for a part that lands on it, so in this one contact it counts more. Returns the factor
+   * on its inverse mass there. `push` points from the robot to the piece.
+   *
+   * A piece that touched the robot already has to wait for the next step. Its other contacts count it
+   * as before, and with two masses in one step the solver loses its way: a block between claw, frame,
+   * bumper and mat threw a robot away at hundreds of metres per second. In the first step of a touch
+   * that can still happen. Then only the net in robot.ts helps.
    */
-  private lightness(body: SimBody, other: SimBody, push: Vec3): number {
+  private lightness(body: SimBody, other: SimBody, push: Vec3, isTouching: boolean): number {
     if (!isPiece(body) || other.pressedMass === undefined) return 1;
     const mass = this.massAt(body, other, other.pressedMass, push);
     if (mass > body.mass) this.masses.ask(body.index, mass);
+    if (!isTouching || this.atRobot.has(body)) return 1;
     return Math.min(1, this.masses.of(body.index) / mass);
   }
 
@@ -390,11 +405,16 @@ function stoppedPart(a: SimBody, b: SimBody): SimBody | undefined {
   return undefined;
 }
 
-/** The piece, where a robot meets one with its frame or a wheel. Claws press with little force. */
-function loadedPiece(a: SimBody, b: SimBody): SimBody | undefined {
-  if (isPiece(a) && b.pressedMass !== undefined && !isMechanism(b)) return a;
-  if (isPiece(b) && a.pressedMass !== undefined && !isMechanism(a)) return b;
+/** The piece, where a robot meets one with any of its parts. */
+function pieceAtRobot(a: SimBody, b: SimBody): SimBody | undefined {
+  if (isPiece(a) && b.pressedMass !== undefined) return a;
+  if (isPiece(b) && a.pressedMass !== undefined) return b;
   return undefined;
+}
+
+/** The same without the claws, which press with little force. */
+function loadedPiece(a: SimBody, b: SimBody): SimBody | undefined {
+  return isMechanism(a) || isMechanism(b) ? undefined : pieceAtRobot(a, b);
 }
 
 function materialAt(

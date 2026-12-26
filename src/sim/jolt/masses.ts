@@ -107,6 +107,14 @@ export class PieceMasses {
     this.leans.push(lean);
   }
 
+  /**
+   * Ends a step. After going back in time the engine reports the same contacts in another order. The
+   * masses do not depend on it, but whoever compares two moments wants to find the same list.
+   */
+  end(): void {
+    this.leans.sort(inOrder);
+  }
+
   /** What a piece counts as in the next step: the most that anything at it asks for. */
   ask(piece: number, mass: number): void {
     if (mass > (this.asked.get(piece) ?? 0)) this.asked.set(piece, mass);
@@ -199,6 +207,12 @@ export class PieceMasses {
     this.now = now;
     return freed;
   }
+}
+
+function inOrder(a: Lean, b: Lean): number {
+  if (a.piece !== b.piece) return a.piece - b.piece;
+  if (a.on !== b.on) return String(a.on) < String(b.on) ? -1 : 1;
+  return a.way[0] - b.way[0] || a.way[1] - b.way[1] || a.way[2] - b.way[2];
 }
 
 /** Something holds the pieces that lean on it, and these hold the ones that lean on them the same way. */

@@ -105,6 +105,7 @@ What does it cost? We let two robots push a heap of 36 pieces against a wall, 2,
 | A turning robot and what it holds are shifted along their curved path | The engine moves everything straight ahead for one step | Without it a held cone creeps out of the claw after a few turns |
 | Lying pieces roll with a resistance of 20 rad/s2 | The engine has no rolling resistance | A fallen cone stops instead of rolling around for the whole match |
 | Walls, mat and containers are thicker on the side nobody sees | A fast piece could jump through a thin wall within one step | None that a player can see |
+| No part of a robot moves faster than 5 m/s, and only wheels and rollers turn faster than 40 rad/s | A last net, for the moments in which the engine gets a push wrong | None in normal play: robots drive at up to 1.66 m/s. In rough matches some part of a robot goes over 2.6 m/s for a moment in 46 of 200 |
 | Pieces are never faster than 8 m/s | Foam this light cannot fall faster through air | None in normal play |
 | Each wheel has 1 mm of springy travel | Stands in for soft tyres and the foam mat | Without it the robot turns at less than half the right speed |
 | Chains, gears, motors and servos are simple boxes and discs | Their real shapes would cost too much computing time | Nothing passes through them any more. A box can stop a piece up to 1 cm before it reaches the drawn part, and a loose wire can still touch one |
@@ -120,13 +121,14 @@ What does it cost? We let two robots push a heap of 36 pieces against a wall, 2,
 
 ## How heavy is a piece at a robot?
 
-The engine solves all pushes of a step in rounds. It gets lost when a robot of 6 kg stands on a cone of 4 g: the cone sinks into the mat. So a piece at a robot counts as heavier. Five rules keep that honest:
+The engine solves all pushes of a step in rounds. It gets lost when a robot of 6 kg stands on a cone of 4 g: the cone sinks into the mat. So a piece at a robot counts as heavier. Six rules keep that honest:
 
 1. **One mass for everything.** The piece counts the same against the robot, the floor and other pieces. Until version 0.5 only the push of the robot counted that way. Then the robot felt the friction of the foam many times too strong, and twelve standing cones stopped it.
 2. **On the floor only its own weight.** The heavy piece is pulled down with its real 2 to 4 g, so its friction stays as small as it is.
 3. **Heavy only with something behind it.** A piece counts 2 kg when it cannot give way: between the robot and a wall, or between two robots. When it only slides along the wall, it counts as anywhere else. In between, the share of the push that the wall takes decides. Without this rule, one cone at the wall took half the speed of a robot at full power.
 4. **A row counts as one.** When a piece leans on another one and that one on a wall, each of them has to carry the whole push. The same goes for a stack under a robot and for a row between two robots. There all pieces count the same. Other pieces that only touch it count a tenth.
 5. **Light again in small steps.** A piece gets lighter by half at most in one step. The engine starts each step from the pushes of the last one. A cone that went from 2 kg back to 4 g at once kept the big pushes and threw a robot away at 48 m/s.
+6. **Heavier at once only at the first touch.** A claw that lands on a block needs the bigger number in the same step, or it sinks in. So in that one contact the piece counts more. A piece that the robot touches already waits for the next step. Before that, a robot flew off in 2 of 400 matches with rough driving. We looked into one of them: a block between claw, frame, bumper and mat counted 2 g on one side and 0.25 kg on the other. The engine lost its way, and the robot flew off at more than 500 m/s. At a first touch with several parts at once, the fault can still happen.
 
 [Tests](../../src/sim/mass.test.ts) check all of them.
 

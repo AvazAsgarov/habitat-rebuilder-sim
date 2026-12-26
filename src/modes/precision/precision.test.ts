@@ -60,8 +60,9 @@ describe.each(ROBOTS.map(({ id }) => id))('%s', (robotId) => {
     const { drill } = await playDrill(options, pilot);
     expect(drill!.stars).toBe(0);
     expect(drill!.value ?? 0).toBeLessThan(18);
-    // A whole tree set down at once can fall against the wall there. Then nothing is measured.
-    if (drill!.value !== null) expect(drill!.because).toMatch(/right wall/);
+    // A whole tree set down at once can fall there: against the wall behind it, or so that nothing is
+    // measured.
+    if (drill!.value !== null) expect(drill!.because).toMatch(/(right|back) wall/);
   });
 
   test('a tree set down on the wall ends the drill long before the clock does', async () => {
