@@ -7,6 +7,7 @@ import { createKeyCheck } from '../../parts/key-check';
 import { keyOverview } from '../../parts/keycaps';
 import { icon } from '../../parts/icons';
 import { botRobotChoice } from '../../parts/opponent-choice';
+import { ruleLink } from '../../parts/rule-link';
 import {
   breakdownsChoice,
   cameraChoice,
@@ -15,6 +16,7 @@ import {
   qualityChoice,
   treeChoice,
 } from '../../parts/settings';
+import type { TreeValue } from '../../../spec/rules';
 import type { UiActions, UiData } from '../../types';
 import { createCompare } from './compare';
 import { createDrawer } from './drawer';
@@ -30,6 +32,8 @@ export interface HomeScreen {
   /** The newest result comes first. */
   show(settings: Settings, known: Evidence): void;
   focus(): void;
+  /** As it was chosen here. */
+  treeValue(): TreeValue;
 }
 
 /** Pages on which the arrows change no robot. */
@@ -140,6 +144,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
   const openTwo = (): void => drawer.open('two');
   const front = createFront(data, { change, start, openPath, openTwo }, [
     link('robot', 'Robot'),
+    ruleLink('Rules'),
     link('keys', 'Keys'),
     link('results', 'Results'),
     link('settings', 'Settings'),
@@ -228,5 +233,6 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
       guard.arm(250);
       front.focus();
     },
+    treeValue: () => settings.treeValue,
   };
 }

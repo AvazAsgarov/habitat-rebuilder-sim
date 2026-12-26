@@ -4,6 +4,7 @@ import type { ModeDefinition, SessionStatus } from '../modes/types';
 import type { RobotDefinition } from '../robots/types';
 import { fitsTwo } from './logic/halves';
 import { isOver } from './logic/phase';
+import { listenToRuleLinks } from './parts/rule-link';
 import { createSpeedLine } from './parts/speed-line';
 import { createHome } from './screens/home';
 import { createMatch } from './screens/match';
@@ -12,6 +13,7 @@ import { createError, createLoading } from './screens/notice';
 import { createPause } from './screens/pause';
 import { createReplay } from './screens/replay';
 import { createResult } from './screens/result';
+import { createRulesPage } from './screens/rules';
 import './styles/index.css';
 import type { GameUi, UiActions, UiData } from './types';
 
@@ -44,7 +46,8 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
   };
   for (const screen of Object.values(screens)) screen.hidden = true;
   const speedLine = createSpeedLine();
-  root.replaceChildren(...Object.values(screens), speedLine.element);
+  const rules = createRulesPage();
+  root.replaceChildren(...Object.values(screens), speedLine.element, rules.element);
 
   let current: ScreenName | null = null;
   let mode: ModeDefinition | null = null;
@@ -80,6 +83,11 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     if (current === 'result') result.restartByKey();
     // Not in the pause menu: there the key looks like the way back, and would throw a run away.
     else if (current === 'match' && canLeaveRun()) actions.restart();
+  });
+
+  listenToRuleLinks(root, (rule) => {
+    if (current === 'match') actions.pause();
+    rules.open(home.treeValue(), rule);
   });
 
   /** Two halves that are too narrow wait in the pause menu, which asks for a wider window. */
