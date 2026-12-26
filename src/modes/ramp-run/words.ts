@@ -2,8 +2,6 @@
 import type { PieceState } from '../../sim/types';
 
 export const TASK = {
-  takeOne: 'Take the block.',
-  takeAll: 'Take all three pieces.',
   start: 'Drive over the start line.',
   goBack: 'Go back behind the start line.',
   out: 'Over the bumper to the turn line!',

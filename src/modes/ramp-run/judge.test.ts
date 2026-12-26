@@ -48,10 +48,7 @@ class Run {
   time = 0;
   private at: Spot;
 
-  constructor(
-    from: Spot,
-    private readonly isLoaded = true,
-  ) {
+  constructor(from: Spot) {
     this.at = from;
     this.wait(0.1);
   }
@@ -65,7 +62,7 @@ class Run {
   }
 
   wait(seconds: number): this {
-    return this.show(robotAt(this.at, {}, this.isLoaded), seconds);
+    return this.show(robotAt(this.at), seconds);
   }
 
   drive(speed: number, ...way: readonly Spot[]): this {
@@ -77,7 +74,7 @@ class Run {
       for (let i = 1; i <= steps; i++) {
         const share = Math.min((i * speed * STEP) / length, 1);
         this.at = [from[0] + share * (to[0] - from[0]), from[1] + share * (to[1] - from[1])];
-        this.show(robotAt(this.at, { heading, velocity: [speed, 0, 0] }, this.isLoaded));
+        this.show(robotAt(this.at, { heading, velocity: [speed, 0, 0] }));
       }
       this.at = to;
     }
@@ -98,14 +95,12 @@ describe('a good run', () => {
     expect(one.judge.status.value).toBeCloseTo((2 / 3) * STEP, 6);
   });
 
-  test('goes through four steps, each with its own lines and task', () => {
+  test('goes through three steps, each with its own lines and task', () => {
     const seen: unknown[] = [];
     const look = ({ judge }: Run): void => {
       const { task, done, value, marks } = judge.status;
       seen.push([task, done, value !== null, marks.map((mark) => 'label' in mark && mark.label)]);
     };
-    const waiting = new Run(START, false);
-    look(waiting);
     const run = new Run(START);
     look(run);
     look(run.drive(1, FAR));
@@ -113,12 +108,11 @@ describe('a good run', () => {
     look(run.drive(1, FAR));
     look(run.drive(1, START));
     expect(seen).toEqual([
-      ['Take the block.', 0, false, ['start', 'turn']],
-      ['Drive over the start line.', 1, false, ['start', 'turn']],
-      ['Over the bumper to the turn line!', 2, true, ['turn']],
-      ['Turn round on the spot!', 3, true, ['finish']],
-      ['Home over the bumper!', 3, true, ['finish']],
-      [expect.stringMatching(/^\d\.\d s to the turn, \d\.\d s back\.$/), 4, true, ['finish']],
+      ['Drive over the start line.', 0, false, ['start', 'turn']],
+      ['Over the bumper to the turn line!', 1, true, ['turn']],
+      ['Turn round on the spot!', 2, true, ['finish']],
+      ['Home over the bumper!', 2, true, ['finish']],
+      [expect.stringMatching(/^\d\.\d s to the turn, \d\.\d s back\.$/), 3, true, ['finish']],
     ]);
   });
 
@@ -140,7 +134,7 @@ describe('a good run', () => {
   test('ends only when the hand points home, so backwards is no short cut', () => {
     const run = new Run(START).drive(1, TURNED);
     run.show(robotAt(FAR, { velocity: [0, 0, 1] })).show(robotAt(START, { velocity: [0, 0, 1] }));
-    expect(run.judge.status).toMatchObject({ done: 3, task: 'Turn round on the spot!' });
+    expect(run.judge.status).toMatchObject({ done: 2, task: 'Turn round on the spot!' });
     run.show(robotAt(START, { heading: HOME - 60, yawRate: 3 }), 0.5);
     expect(run.judge.outcome).toBeNull();
     const before = run.judge.status.value!;
@@ -151,7 +145,7 @@ describe('a good run', () => {
   test('a robot that passes the turn line beside its end has turned, too', () => {
     const beside = turn.to[0] + 0.05;
     const run = new Run(START).drive(1, AHEAD, [beside, TURN_Z + 0.1], [beside, TURN_Z - 0.05]);
-    expect(run.judge.status.done).toBe(3);
+    expect(run.judge.status.done).toBe(2);
   });
 
   test('a long stop is the hint for next time', () => {
@@ -167,21 +161,7 @@ describe('a good run', () => {
 });
 
 describe('before the start', () => {
-  test.each([
-    ['class-bot-plus', 'Take the block.'],
-    ['tree-lifter', 'Take all three pieces.'],
-    ['roller-tube', 'Take all three pieces.'],
-  ])('the countdown already names the load of the %s', (robotId, task) => {
-    expect(new RampRunJudge({ ...OPTIONS, robotId }).status.task).toBe(task);
-  });
-
-  test('without the whole load the line starts nothing', () => {
-    const { judge } = new Run(START, false).drive(1, FAR, TURNED, FAR, START);
-    expect(judge.outcome).toBeNull();
-    expect(judge.status).toMatchObject({ done: 0, value: null });
-  });
-
-  test('a robot that takes its load beyond the line is sent back', () => {
+  test('a robot beyond the line is sent back', () => {
     const { judge } = new Run(AHEAD);
     expect(judge.status.task).toBe('Go back behind the start line.');
     expect(judge.status.value).toBeNull();
@@ -189,30 +169,20 @@ describe('before the start', () => {
 
   test('coming back over the line does not start the time', () => {
     const run = new Run(AHEAD).drive(1, START);
-    expect(run.judge.status).toMatchObject({ done: 1, value: null });
-    expect(run.drive(1, AHEAD).judge.status).toMatchObject({ done: 2 });
+    expect(run.judge.status).toMatchObject({ done: 0, value: null });
+    expect(run.drive(1, AHEAD).judge.status).toMatchObject({ done: 1 });
   });
 
   test('the way past the end of the line starts nothing', () => {
     const beside = start.to[0] + 0.05;
     const run = new Run([beside, LINE_Z + 0.5]).drive(1, [beside, LINE_Z - 0.2]);
-    expect(run.judge.status).toMatchObject({ done: 1, value: null });
+    expect(run.judge.status).toMatchObject({ done: 0, value: null });
   });
 
-  test('a penalty or a rescue costs nothing yet', () => {
-    const run = new Run(START).show(robotAt(START, { rescueIn: 2 }), 1, [event('blue')]);
-    expect(run.judge.outcome).toBeNull();
-  });
-
-  test('a block that fell over ends the drill, one that stands can be taken again', () => {
-    const upright = robotAt(START, {}, false);
-    const lying = robotAt(START, {}, false).tilt(0, 90);
-    expect(new Run(START).show(upright, 5).judge.outcome).toBeNull();
-    expect(new Run(START).show(lying, 0.2).judge.outcome).toBeNull();
-    expect(new Run(START).show(lying, 1).judge.outcome).toEqual({
-      value: null,
-      because: 'A block fell over. No robot can pick it up.',
-    });
+  test('an open hand ends the run as well, and the next one begins at the line', () => {
+    const run = new Run(START).show(robotAt(START, {}, false), 0.3);
+    expect(run.judge.outcome).toEqual({ value: null, because: 'You lost a block.' });
+    expect(run.judge.status.done).toBe(0);
   });
 });
 

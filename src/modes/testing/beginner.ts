@@ -1,11 +1,11 @@
 /**
  * Somebody who drives the ramp run for the first time. It sees everything a quarter of a second late,
  * lets go of all keys to think, and turns in taps. The automatic driver knows how far a robot rolls
- * on; this one finds out.
+ * on; this one finds out, and backs off when it has run into a wall.
  */
 import { LEARNER } from '../../control/autopilot';
 import type { Action, PlayerInput } from '../../control/types';
-import { headingOf, wrapAngle } from '../../shared/math';
+import { headingOf, length, wrapAngle } from '../../shared/math';
 import type { WorldState } from '../../sim/types';
 import { degrees } from '../../spec/units';
 import { courseOf, type Course } from '../ramp-run/course';
@@ -25,6 +25,11 @@ const STRAIGHT = degrees(5);
 /** From here on it holds the key down instead of tapping. */
 const FAR = degrees(60);
 
+/** Who pushes against a wall for this long backs off for as long, in seconds. */
+const STUCK = 0.5;
+/** Slower than this the robot stands, in m/s. */
+const STANDS = 0.05;
+
 /** Away from the nursery, and back to it. */
 const OUT = Math.PI / 2;
 const HOME = -Math.PI / 2;
@@ -40,12 +45,14 @@ type Keys = Generator<readonly Action[], void, void>;
 export class Beginner implements DrillPilot {
   readonly wantsRescue = false;
   private readonly course: Course;
-  /** Takes the load and brings it to the start line. */
+  /** Drives it to the start line. */
   private readonly loader: DrillPilot;
   private keys: Keys | null = null;
   /** What happened within its reaction time, the oldest moment first. */
   private readonly past: WorldState[] = [];
   private time = 0;
+  /** When it moved last. */
+  private movedAt = 0;
 
   constructor(
     options: SessionOptions,
@@ -58,6 +65,7 @@ export class Beginner implements DrillPilot {
   next(state: WorldState): PlayerInput {
     this.time = state.time;
     this.past.push(state);
+    if (length(state.robots[0]!.velocity) > STANDS) this.movedAt = state.time;
     while (state.time - this.past[0]!.time > REACTION) this.past.shift();
     if (!this.keys && this.seen.z > this.course.start.from[1]) return this.loader.next(state);
     this.keys ??= this.play();
@@ -73,7 +81,11 @@ export class Beginner implements DrillPilot {
       yield* this.wait(THINKS);
     }
     yield* this.turnTo(HOME);
-    while (this.seen.z < start.from[1]) yield ['forward', ...this.steer(HOME)];
+    this.movedAt = this.time;
+    while (this.seen.z < start.from[1]) {
+      yield ['forward', ...this.steer(HOME)];
+      if (this.time - this.movedAt > STUCK) yield* this.backOff();
+    }
   }
 
   /** Holds the key for the long way, and taps for the rest. */
@@ -94,6 +106,14 @@ export class Beginner implements DrillPilot {
       const moved = Math.abs(wrapAngle(error - this.errorTo(heading)));
       tap = moved < STRAIGHT ? tap + TAP : TAP;
     }
+  }
+
+  private *backOff(): Keys {
+    const end = this.time + STUCK;
+    while (this.time < end) yield ['back'];
+    yield* this.wait(THINKS);
+    yield* this.turnTo(HOME);
+    this.movedAt = this.time;
   }
 
   private *wait(seconds: number): Keys {

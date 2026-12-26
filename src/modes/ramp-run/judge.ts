@@ -10,10 +10,8 @@ import { degrees } from '../../spec/units';
 import type { DrillJudge, DrillOutcome, DrillStatus, Mark } from '../drill';
 import { foulOf } from '../foul';
 import { Hand } from '../hand';
-import { outOfPlay } from '../out-of-play';
-import { RestingPieces } from '../resting-pieces';
 import type { SessionOptions } from '../types';
-import { courseOf, crossing, rampRunSetup, type Course } from './course';
+import { courseOf, crossing, type Course } from './course';
 import * as words from './words';
 
 /** Slower than this a robot stands, in m/s and rad/s. */
@@ -26,13 +24,7 @@ const BACKWARDS = 0.1;
 export class RampRunJudge implements DrillJudge {
   outcome: DrillOutcome | null = null;
   private readonly course: Course;
-  /** How many pieces wait for this robot. */
-  private readonly load: number;
-  private readonly resting = new RestingPieces();
-  private pieces: readonly PieceState[] = [];
   private readonly hand: Hand;
-  /** Since when all pieces are in the hand, before the start. */
-  private loadedAt: number | null = null;
   private isBeforeStart = true;
   /** The middle of the robot in the step before. */
   private before: Vec2 | null = null;
@@ -46,7 +38,6 @@ export class RampRunJudge implements DrillJudge {
 
   constructor(private readonly options: SessionOptions) {
     this.course = courseOf(options.team);
-    this.load = rampRunSetup(options).pieces.length;
     this.hand = new Hand(options.team);
   }
 
@@ -57,20 +48,19 @@ export class RampRunJudge implements DrillJudge {
     const before = this.before ?? here;
     this.before = here;
     this.time = state.time;
-    this.pieces = state.pieces;
-    const held = this.look(state);
+    const lost = this.lostPiece(state);
     this.isBeforeStart = here[1] > this.course.start.from[1];
     if (this.outcome) return;
 
+    this.outcome = mistake(robot, events, lost);
+    if (this.outcome) return;
     if (this.startedAt === null) {
-      const isOnTheWay = this.loadedAt !== null && here[1] < before[1];
-      const share = isOnTheWay ? crossing(this.course.start, before, here) : null;
+      const share = here[1] < before[1] ? crossing(this.course.start, before, here) : null;
       if (share !== null) this.startedAt = state.time - (1 - share) * passed;
     } else {
       if (isStanding(robot)) this.stood += passed;
-      this.outcome = this.mistake(robot, events, held) ?? this.drive(robot, before, passed);
+      this.outcome = this.drive(robot, before, passed);
     }
-    this.outcome ??= this.lyingPiece(state, held);
   }
 
   finish(): DrillOutcome {
@@ -78,7 +68,7 @@ export class RampRunJudge implements DrillJudge {
   }
 
   get status(): DrillStatus {
-    const { loadedAt, startedAt, turnedAt, outcome } = this;
+    const { startedAt, turnedAt, outcome } = this;
     const { start, turn } = this.course;
     const marks: Mark[] =
       startedAt === null
@@ -93,9 +83,9 @@ export class RampRunJudge implements DrillJudge {
       task: outcome?.because ?? this.task(),
       done:
         outcome && outcome.value !== null
-          ? 4
-          : [loadedAt, startedAt, turnedAt].filter((at) => at !== null).length,
-      of: 4,
+          ? 3
+          : [startedAt, turnedAt].filter((at) => at !== null).length,
+      of: 3,
       value: outcome ? outcome.value : startedAt === null ? null : this.time - startedAt,
       marks,
     };
@@ -104,29 +94,13 @@ export class RampRunJudge implements DrillJudge {
   private task(): string {
     if (this.turnedAt !== null) return this.isComingHome ? words.TASK.back : words.TASK.turnRound;
     if (this.startedAt !== null) return words.TASK.out;
-    if (this.loadedAt === null) return this.load === 1 ? words.TASK.takeOne : words.TASK.takeAll;
     return this.isBeforeStart ? words.TASK.start : words.TASK.goBack;
   }
 
-  /** The pieces in the hand. */
-  private look(state: WorldState): ReadonlySet<number> {
+  /** The hand was full at the start, so every piece of this drill belongs into it. */
+  private lostPiece(state: WorldState): PieceState | undefined {
     const held = this.hand.look(new StateView(state));
-    if (this.startedAt === null) {
-      this.loadedAt = held.length === state.pieces.length ? (this.loadedAt ?? state.time) : null;
-    }
-    return new Set(held.map(({ id }) => id));
-  }
-
-  /** What makes a run not count. */
-  private mistake(
-    robot: RobotState,
-    events: readonly RuleEvent[],
-    held: ReadonlySet<number>,
-  ): DrillOutcome | null {
-    const foul = foulOf(robot, events);
-    if (foul) return { value: null, because: foul };
-    const lost = this.pieces.find(({ id }) => !held.has(id));
-    return lost ? { value: null, because: words.lost(lost) } : null;
+    return state.pieces.find((piece) => !held.includes(piece));
   }
 
   /** The turn and the finish. The time counts to the exact moment between two steps. */
@@ -155,19 +129,19 @@ export class RampRunJudge implements DrillJudge {
     return {
       value: out + back,
       because: words.finished(out, back, this.stood),
-      steps: [this.loadedAt!, this.startedAt!, this.turnedAt, end],
+      steps: [this.startedAt!, this.turnedAt, end],
     };
   }
+}
 
-  private lyingPiece(state: WorldState, held: ReadonlySet<number>): DrillOutcome | null {
-    this.resting.update(state, (id) => (held.has(id) ? 'held' : 'free'));
-    for (const piece of state.pieces) {
-      if (held.has(piece.id) || !this.resting.has(piece.id)) continue;
-      const because = outOfPlay(piece, this.options.team);
-      if (because) return { value: null, because };
-    }
-    return null;
-  }
+/** What makes a run not count, also before the start line: the next one begins right there again. */
+function mistake(
+  robot: RobotState,
+  events: readonly RuleEvent[],
+  lost: PieceState | undefined,
+): DrillOutcome | null {
+  const because = foulOf(robot, events) ?? (lost && words.lost(lost));
+  return because ? { value: null, because } : null;
 }
 
 const isStanding = ({ velocity, yawRate }: RobotState): boolean =>

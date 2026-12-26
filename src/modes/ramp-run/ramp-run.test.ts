@@ -72,7 +72,7 @@ describe.each(ROBOTS.map(({ id }) => id))('%s', (robotId) => {
     const { drill, seconds } = await playDrill(options, pilot);
     expect(drill).toMatchObject({ value: null, stars: 0 });
     expect(drill!.because).toMatch(/^You lost a (block|cone)\.$/);
-    expect(seconds).toBeLessThan(25);
+    expect(seconds).toBeLessThan(10);
   });
 });
 
