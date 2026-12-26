@@ -3,7 +3,8 @@ import { describe, expect, test } from 'vitest';
 import type { Vec3 } from '../shared/math';
 import { PLAN } from '../spec/field';
 import { inches } from '../spec/units';
-import { Referee } from './index';
+import { mightDisqualify, Referee } from './index';
+import { HIT_ROOM } from './limits';
 import { play, rulesOf } from './testing/play';
 import { DRIVES, ROBOT_HALF, scene } from './testing/scene';
 
@@ -363,7 +364,7 @@ describe('P-FIELD', () => {
   describe('pieces that others bring', () => {
     /** Blue stands still. Pieces come to its side, one after the other, from the nursery. */
     const standing = (count: number, options = {}) => {
-      const built = scene().robot('blue', 70, 100, options);
+      const built = scene().robot('blue', 70, 100, options).robot('red', 60, 116, DRIVES);
       for (let id = 0; id < 6; id++) built.block(id).onMat(id < count ? 10 + 6 * id : 60, 50 + id);
       for (let id = count; id < 6; id++) built.block(id).onMat(60 + 4 * (id - count), 100);
       return built;
@@ -504,8 +505,12 @@ describe('P-HIT', () => {
 
   test('a gentle touch and a near miss cost nothing', () => {
     expect(hit(0.14, 0)).toEqual([]);
-    expect(hit(0.08, 0.08)).toHaveLength(2);
+    expect(hit(0.07, 0.07)).toEqual([]);
     expect(play(referee(), [1, meeting(1, 1)])).toEqual([]);
+  });
+
+  test('two slow robots that meet head-on may be a crash together', () => {
+    expect(hit(0.08, 0.08)).toHaveLength(2);
   });
 
   test('the speed just before the touch counts: the crash brakes both before it shows', () => {
@@ -779,10 +784,63 @@ describe('P-HIT', () => {
     const bumped = meeting(0.5, 0, true);
     const apart = meeting(0.5, 0);
     expect(play(referee(), [0.1, apart], [3, bumped])).toHaveLength(1);
+    // As close as they were when they touched: a contact that was lost for a moment.
     const soon = play(referee(), [0.1, apart], [0.1, bumped], [0.9, apart], [0.1, bumped]);
     expect(soon).toHaveLength(1);
     const later = play(referee(), [0.1, apart], [0.1, bumped], [1.1, apart], [0.1, bumped]);
     expect(later).toHaveLength(2);
+  });
+
+  describe('ramming again and again', () => {
+    /** The two touch, or blue has backed off by `room` metres. Then it comes back at `speed`. */
+    const touching = meeting(0, 0, true, { blue: 0, red: 0 });
+    const away = (room: number, speed: number, red = 0) => {
+      const x = 60 - room / inches(1);
+      return meeting(speed, red).robot('blue', x, 110, {
+        heading: 0,
+        velocity: [speed, 0, 0],
+        drive: { forward: Math.sign(speed) },
+      });
+    };
+    const start = [
+      [0.1, meeting(0.5, 0)],
+      [0.1, touching],
+    ] as const;
+    const teams = (...parts: Parameters<typeof play>[1][]) =>
+      play(referee(), ...start, ...parts).map((event) => event.team);
+    const again = (room: number, speed = 0.5) =>
+      [
+        [0.1, away(room, -0.5)],
+        [0.2, away(room, speed)],
+        [0.1, touching],
+      ] as const;
+
+    test('costs 100 each time when the robots were clearly apart, however soon', () => {
+      expect(teams(...again(HIT_ROOM + 0.001))).toEqual(['blue', 'blue']);
+      const four = Array.from({ length: 4 }, () => again(0.1)).flat();
+      expect(teams(...four)).toEqual(Array(5).fill('blue'));
+    });
+
+    test('closer than that it is still the same crash', () => {
+      expect(teams(...again(HIT_ROOM - 0.001))).toEqual(['blue']);
+      const four = Array.from({ length: 4 }, () => again(HIT_ROOM - 0.001)).flat();
+      expect(teams(...four)).toEqual(['blue']);
+    });
+
+    test('coming back gently costs nothing more', () => {
+      expect(teams(...again(0.1, 0.1))).toEqual(['blue']);
+    });
+
+    test('costs whoever brings the speed now, not whoever began', () => {
+      const back = [[0.2, away(0.1, 0, 0.5)] as const, [0.1, touching] as const];
+      expect(teams([0.1, away(0.1, -0.5)], ...back)).toEqual(['blue', 'red']);
+    });
+
+    test('speaks of a disqualification from the second time on', () => {
+      const count = teams(...again(0.1)).length;
+      expect(mightDisqualify({ rule: 'P-HIT', count })).toBe(true);
+      expect(mightDisqualify({ rule: 'P-HIT', count: teams().length })).toBe(false);
+    });
   });
 
   test('asking for a rescue while still rolling does not help', () => {

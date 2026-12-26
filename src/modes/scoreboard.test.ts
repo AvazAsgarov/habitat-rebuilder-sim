@@ -42,6 +42,8 @@ class Watcher {
 
   end(): this {
     this.endedAt = this.tick / RATE;
+    // The end charges only what play has not charged yet.
+    this.referee.restore(this.board.save().referee);
     return this;
   }
 
@@ -57,13 +59,10 @@ class Watcher {
     const { events, moments } = this.board.takeNews();
     this.moments.push(...moments);
     for (const { team, points } of events) this.penalties[team] += points;
-    // Only the end counts what lies there for less than a second and was not charged yet.
-    const isOver = this.endedAt !== null;
-    if (!isOver) this.referee.update(state);
     for (const team of TEAMS) {
-      const { earned, endPenalties } = isOver
-        ? this.referee.score(state, team)
-        : this.referee.scoreSoFar(state, team);
+      const { referee } = this;
+      const { earned, endPenalties } =
+        this.endedAt === null ? referee.scoreSoFar(state, team) : referee.score(state, team);
       const past = this.totals[team];
       past.unshift(earned + endPenalties + this.penalties[team]);
       past.length = Math.min(past.length, RATE);

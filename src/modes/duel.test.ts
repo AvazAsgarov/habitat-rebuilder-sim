@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import type { Action } from '../control/types';
 import { mightDisqualify } from '../rules';
+import { HIT_PAUSE } from '../rules/limits';
 import type { RuleEvent } from '../rules/types';
 import { createWorld, IDLE } from '../sim';
 import { standing } from '../sim/testing';
@@ -164,6 +165,26 @@ describe('robots that meet in the nursery', () => {
       ['blue', 1],
       ['blue', 2],
     ]);
+    expect(hits.map(mightDisqualify)).toEqual([false, true]);
+  });
+
+  test('ramming again within a second is a second hit, with the same warning', async () => {
+    const { run, until, events, robot, robotsTouch } = await facing();
+    const distance = () => robot('red').position[0] - robot('blue').position[0];
+    let [apart, longest] = [0, 0];
+    const touchesAgain = () => {
+      apart = robotsTouch() ? 0 : apart + 1 / 60;
+      longest = Math.max(longest, apart);
+      return apart === 0;
+    };
+    until(robotsTouch, { blue: ['forward'] });
+    const met = distance();
+    until(() => !touchesAgain() && distance() > met + 0.08, { blue: ['back'] });
+    until(touchesAgain, { blue: ['forward'] });
+    expect(longest).toBeLessThan(HIT_PAUSE);
+    run(0.3);
+    const hits = events.filter(({ rule }) => rule === 'P-HIT');
+    expect(hits.map(({ team }) => team)).toEqual(['blue', 'blue']);
     expect(hits.map(mightDisqualify)).toEqual([false, true]);
   });
 

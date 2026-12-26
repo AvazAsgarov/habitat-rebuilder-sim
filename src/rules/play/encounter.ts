@@ -10,6 +10,7 @@ import {
   HIT_EQUAL_SHARE,
   HIT_LOOK_BACK,
   HIT_PAUSE,
+  HIT_ROOM,
   HIT_SPEED,
   LATELY,
   PUSH_DISTANCE,
@@ -17,6 +18,7 @@ import {
   TURNS_ABOUT,
 } from '../limits';
 import type { StateView } from '../state-view';
+import { gapBetween } from '../zones';
 import { NO_GIFTS, noteGifts, type Gifts } from './gifts';
 import { noteTouches, type Touches } from './touches';
 
@@ -33,16 +35,25 @@ interface Party {
   closedAt: number | null;
   /** How far it has moved the other one in this encounter, along x and z. */
   pushed: Vec2;
-  /** Since when it has run into the other one, or pushed it away. Counts once in an encounter. */
+  /** When it ran into the other one, or had pushed it away. The last time in this encounter. */
   guiltySince: number | null;
   gifts: Gifts;
 }
 
 type Motion = Pick<RobotState, 'position' | 'velocity' | 'yawRate'>;
 
+interface Contact {
+  /** Teams whose arm, claw or roller touched the other robot. */
+  readonly claws: readonly Team[];
+  /** The room between the two at that moment, and the most since then, in metres. */
+  readonly room: number;
+  readonly mostRoom: number;
+}
+
 /**
- * Two robots meet with the first touch, and it is over when they were apart for a second. Whoever
- * started it answers for what follows; the other one may push itself free.
+ * Two robots meet with the first touch, and it is over when they were apart for a second, or when
+ * they were clearly apart and run into each other again. Whoever started it answers for what
+ * follows; the other one may push itself free.
  */
 export interface Encounter {
   /** Match seconds of the last look; before the first one, null. */
@@ -50,6 +61,8 @@ export interface Encounter {
   robotsTouch: boolean;
   /** When the two last touched, directly or through a piece between them. */
   touchedAt: number | null;
+  /** How the two last touched each other directly. Null before that. */
+  lastTouch: Contact | null;
   /** Empty as long as nobody can be named, for example when both were put down side by side. */
   starters: readonly Team[];
   /** The moments just before now, with the part of the movement that each robot made by itself. */
@@ -74,6 +87,7 @@ export const noEncounter = (): Encounter => ({
   time: null,
   robotsTouch: false,
   touchedAt: null,
+  lastTouch: null,
   starters: [],
   before: [],
   parties: { blue: newParty(), red: newParty() },
@@ -138,10 +152,11 @@ export function follow(encounter: Encounter, view: StateView): void {
 
   const apart = since(state.time, encounter.touchedAt);
   if (apart >= FREE_TO_LEAVE) encounter.starters = [];
-  if (apart >= HIT_PAUSE) for (const team of TEAMS) Object.assign(parties[team], OVER);
+  if (apart >= HIT_PAUSE) end(encounter);
   if (areLinked(view)) encounter.touchedAt = state.time;
 
   if (view.robotsTouch && !encounter.robotsTouch) judgeTouch(encounter, view);
+  noteRoom(encounter, view);
   encounter.robotsTouch = view.robotsTouch;
   for (const team of TEAMS) {
     if (view.reaching.has(team) && since(state.time, parties[team].closedAt) < CLAW_CLOSES) {
@@ -160,7 +175,43 @@ export function follow(encounter: Encounter, view: StateView): void {
   ];
 }
 
-const OVER = { pushed: [0, 0], guiltySince: null } as const;
+/** What the two did to each other so far is settled. The next touch begins something new. */
+function end(encounter: Encounter): void {
+  encounter.starters = [];
+  encounter.lastTouch = null;
+  for (const team of TEAMS) {
+    Object.assign(encounter.parties[team], { pushed: [0, 0], guiltySince: null });
+  }
+}
+
+/**
+ * Follows how far the two have got away from each other since their last touch. Where a claw touched,
+ * the claw has to be away: a robot that turns on the spot keeps the distance of the drivetrains.
+ */
+function noteRoom(encounter: Encounter, view: StateView): void {
+  const { lastTouch } = encounter;
+  if (view.robotsTouch) {
+    const claws = [...view.reaching];
+    const room = roomBetween(view, claws);
+    encounter.lastTouch = { claws, room, mostRoom: room };
+  } else if (lastTouch) {
+    const mostRoom = Math.max(lastTouch.mostRoom, roomBetween(view, lastTouch.claws));
+    encounter.lastTouch = { ...lastTouch, mostRoom };
+  }
+}
+
+function roomBetween(view: StateView, claws: readonly Team[]): number {
+  if (claws.length === 0) {
+    return gapBetween(robotOf(view, 'blue').footprint, robotOf(view, 'red').footprint);
+  }
+  const rooms = claws.map((team) =>
+    gapBetween([flat(robotOf(view, team).toolPoint)], robotOf(view, otherTeam(team)).footprint),
+  );
+  return Math.min(...rooms);
+}
+
+const wereClearlyApart = ({ lastTouch }: Encounter): boolean =>
+  lastTouch !== null && lastTouch.mostRoom - lastTouch.room >= HIT_ROOM;
 
 const areLinked = ({ robotsTouch, onRobot }: StateView): boolean =>
   robotsTouch || [...onRobot.blue].some((id) => onRobot.red.has(id));
@@ -240,8 +291,11 @@ function judgeTouch(encounter: Encounter, view: StateView): void {
   const fast = TEAMS.filter(
     (team) => brought[team] > 0 && brought[team] >= HIT_EQUAL_SHARE * brought[otherTeam(team)],
   );
+  const isHit = blue + red > HIT_SPEED;
+  // Backing off and ramming again is no part of the first crash, and nobody pushes itself free so.
+  if (isHit && wereClearlyApart(encounter)) end(encounter);
   if (encounter.starters.length === 0) encounter.starters = fast;
-  if (blue + red <= HIT_SPEED) return;
+  if (!isHit) return;
   for (const team of fast) {
     if (encounter.starters.includes(team)) encounter.parties[team].guiltySince ??= encounter.time;
   }
