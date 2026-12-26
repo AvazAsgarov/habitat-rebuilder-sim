@@ -9,8 +9,9 @@ const standing = (
   middle: number,
   beaten: number,
   clear: boolean,
+  level = 0,
 ): Standing => ({
-  ...{ plan, middle, beaten },
+  ...{ plan, middle, beaten, level },
   isClearlyBeaten: clear,
 });
 const verdict = (others: Standing[], change: Partial<Verdict> = {}): Verdict => ({
@@ -30,14 +31,24 @@ test('when the ranges overlap, nobody can tell', () => {
   const close = standing('blocks-first', 975, 5, false);
   expect(verdictWords(verdict([close, standing('nearest-first', 960, 5, false)]))).toEqual({
     title: 'Nobody can tell which plan is better here',
-    detail: 'Tree by tree was ahead of blocks first in 5 of 8 matches. That can be luck.',
+    detail: 'Tree by tree won 5 of 8 matches against blocks first. That can be luck.',
   });
   expect(verdictWords(verdict([close, standing('nearest-first', 640, 8, true)]))).toEqual({
     title: 'Tree by tree or blocks first: nobody can tell',
     detail:
-      'Tree by tree was ahead of blocks first in 5 of 8 matches. That can be luck. ' +
+      'Tree by tree won 5 of 8 matches against blocks first. That can be luck. ' +
       'Nearest piece first has about 350 points less.',
   });
+});
+
+test('whoever won only 2 of 8 matches hears how many ended level', () => {
+  const others = [
+    standing('blocks-first', 985, 2, false, 5),
+    standing('nearest-first', 960, 5, false, 2),
+  ];
+  expect(verdictWords(verdict(others)).detail).toBe(
+    'Tree by tree won 2 of 8 matches against blocks first, and 5 ended level. That can be luck.',
+  );
 });
 
 test('a tie is a tie', () => {

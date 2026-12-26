@@ -62,6 +62,19 @@ test('when the plans win in turns, nobody can tell', () => {
   expect(others[1]).toMatchObject({ plan: 'nearest-first', beaten: 8, isClearlyBeaten: true });
 });
 
+test('a match that ends level is a win for neither plan', () => {
+  const { others } = verdictOn(
+    [
+      ...runs('tree-by-tree', 600, 600, 600, 570, 600, 600),
+      ...runs('blocks-first', 600, 570, 600, 600, 560, 600),
+      ...runs('nearest-first', 0, 0, 0, 0, 0, 0),
+    ],
+    BUILDING_PLANS,
+  )!;
+  expect(others[0]).toMatchObject({ plan: 'blocks-first', beaten: 2, level: 3 });
+  expect(others[1]).toMatchObject({ plan: 'nearest-first', beaten: 6, level: 0 });
+});
+
 test('a few matches never prove anything', () => {
   const few = BUILDING_PLANS.flatMap((plan, i) =>
     runs(plan, ...[900, 800, 700, 600, 500].map((points) => points - i)),

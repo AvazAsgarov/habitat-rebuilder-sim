@@ -109,7 +109,8 @@ export function verdictWords(
     };
   }
   const [rival] = open as [Standing];
-  const luck = `${name} was ahead of ${said(rival.plan)} in ${rival.beaten} of ${matches} matches. That can be luck.`;
+  const ties = rival.level > 0 ? `, and ${rival.level} ended level` : '';
+  const luck = `${name} won ${rival.beaten} of ${matches} matches against ${said(rival.plan)}${ties}. That can be luck.`;
   if (clear.length === 0) {
     return { title: 'Nobody can tell which plan is better here', detail: luck };
   }

@@ -465,8 +465,16 @@
     margin-top: 0.25rem;
   }
 
+  /* On a small window the names come first: the trees may be below its edge. */
   .plan-intro li {
+    display: flex;
+    flex-direction: column;
     padding-top: 0.6rem;
+  }
+
+  .plan-trees {
+    order: 1;
+    margin: 0.6rem 0 0;
   }
 
   .numbered-tree {

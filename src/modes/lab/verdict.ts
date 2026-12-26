@@ -12,6 +12,8 @@ export interface Standing {
   readonly middle: number;
   /** In so many matches the best plan had more points than this one. */
   readonly beaten: number;
+  /** In so many matches both had the same points. */
+  readonly level: number;
   /** That is so often that luck does not explain it. */
   readonly isClearlyBeaten: boolean;
 }
@@ -66,8 +68,9 @@ export function verdictOn(
   const top = ranked[0]!.totals;
   const standings = ranked.map(({ plan, totals, middle }): Standing => {
     const beaten = totals.filter((points, i) => top[i]! > points).length;
+    const level = totals.filter((points, i) => top[i] === points).length;
     const isClearlyBeaten = chanceOf(beaten, seeds.length) <= LUCK;
-    return { plan, middle, beaten, isClearlyBeaten };
+    return { plan, middle, beaten, level, isClearlyBeaten };
   });
   const [best, ...others] = standings;
   const isEnough = chanceOf(seeds.length, seeds.length) <= LUCK;
