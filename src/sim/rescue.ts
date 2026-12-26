@@ -12,6 +12,8 @@ import {
   BUMPER,
   CONTAINER,
   CONTAINER_SPOTS,
+  FIELD_SIZE,
+  insideRect,
   sideOf,
   START_POSES,
   type FloorRect,
@@ -30,7 +32,16 @@ const CONTAINERS_MAX_Z = CONTAINER_SPOTS[0]!.position[2] + CONTAINER.topWidth / 
 /** Air between the robot and everything around it. */
 const GAP = 0.02;
 /** A team does not put its robot back next to the one that it was stuck on, if it can help it. */
-const ROOM = 0.3;
+const ROOMS = [0.3, 0.1, GAP];
+/** So far it can drive straight from there, forwards or backwards. Else the next rescue would follow. */
+const DRIVES_OFF = 0.3;
+/** Where a robot can be, up to the walls. */
+const FLOOR: FloorRect = {
+  minX: -FIELD_SIZE / 2,
+  maxX: FIELD_SIZE / 2,
+  minZ: CONTAINERS_MAX_Z,
+  maxZ: FIELD_SIZE / 2,
+};
 /** The robot is put down from this height. */
 const DROP = 0.001;
 
@@ -70,25 +81,28 @@ export function findRescuePlace(request: {
   ];
   const height = DROP - Math.min(0, ...points.map((point) => point[1]));
   // When there is no room, a robot can be put down on pieces, but never on another robot.
-  for (const { avoid, room } of [
-    { avoid: pieces, room: ROOM },
-    { avoid: pieces, room: GAP },
-    { avoid: [], room: GAP },
+  for (const { avoid, room, isOpen } of [
+    ...ROOMS.map((room) => ({ avoid: pieces, room, isOpen: true })),
+    { avoid: pieces, room: GAP, isOpen: false },
+    { avoid: [], room: GAP, isOpen: false },
   ]) {
     for (const turn of TURNS) {
-      const rotation = fromHeading(headingOf(now.rotation) + turn);
+      const heading = headingOf(now.rotation) + turn;
+      const rotation = fromHeading(heading);
       const outline = convexHull(
         points.map((point): Vec2 => {
           const [x, , z] = rotate(rotation, point);
           return [x, z];
         }),
       );
+      const middles = middlesIn(area, outline);
       const spot = nearestSpot(from, ([x, z]) => {
+        if (!insideRect(middles, x, z)) return false;
         const placed = shifted(outline, x, z);
         return (
-          inside(area, placed) &&
+          robots.every((other) => apart(placed, other, room)) &&
           avoid.every((other) => apart(placed, other, GAP)) &&
-          robots.every((other) => apart(placed, other, room))
+          (!isOpen || drivesOff(placed, heading, robots))
         );
       });
       if (spot) return { position: [spot[0], height, spot[1]], rotation };
@@ -96,4 +110,27 @@ export function findRescuePlace(request: {
   }
   const start = START_POSES[team];
   return { position: [start.x, height, start.z], rotation: fromHeading(start.heading) };
+}
+
+/** Where the middle of a robot may be, so that all of its outline is in the area. */
+function middlesIn(area: FloorRect, outline: readonly Vec2[]): FloorRect {
+  const [x, z] = [outline.map((point) => point[0]), outline.map((point) => point[1])];
+  return {
+    minX: area.minX - Math.min(...x),
+    maxX: area.maxX - Math.max(...x),
+    minZ: area.minZ - Math.min(...z),
+    maxZ: area.maxZ - Math.max(...z),
+  };
+}
+
+function drivesOff(
+  placed: readonly Vec2[],
+  heading: number,
+  robots: readonly (readonly Vec2[])[],
+): boolean {
+  return [DRIVES_OFF, -DRIVES_OFF].some((way) => {
+    const there = shifted(placed, way * Math.cos(heading), -way * Math.sin(heading));
+    const path = convexHull([...placed, ...there]);
+    return inside(FLOOR, there) && robots.every((other) => apart(path, other));
+  });
 }
