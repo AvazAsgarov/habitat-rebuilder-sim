@@ -30,6 +30,14 @@ export interface RobotStart {
   readonly team: Team;
   readonly robotId: string;
   readonly pose: StartPose;
+  /** What it does before the clock starts, so that a match can begin in the middle. */
+  readonly before?: readonly Preparation[];
+}
+
+/** One order that lasts for some seconds. */
+export interface Preparation {
+  readonly command: RobotCommand;
+  readonly seconds: number;
 }
 
 export interface WorldSetup {
