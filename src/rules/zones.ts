@@ -4,6 +4,7 @@ import {
   CONTAINER_SPOTS,
   FIELD_SIZE,
   insideRect,
+  NURSERY,
   otherTeam,
   ownerOf,
   PLAN,
@@ -39,8 +40,6 @@ export const grow = (rect: FloorRect, by: number): FloorRect => ({
 
 const distanceTo = ({ minX, maxX, minZ, maxZ }: FloorRect, [x, z]: Vec2): number =>
   Math.hypot(Math.max(minX - x, 0, x - maxX), Math.max(minZ - z, 0, z - maxZ));
-
-export const NURSERY = rectToWorld(PLAN.nursery);
 
 const nearestOf = (rects: readonly FloorRect[], point: Vec2): number =>
   Math.min(...rects.map((rect) => distanceTo(rect, point)));
@@ -88,7 +87,14 @@ const cornersOf = ({ minX, maxX, minZ, maxZ }: FloorRect): readonly Vec2[] => [
 
 /** True when a convex outline and a rectangle overlap; touching edges do not count. */
 export const overlaps = (outline: readonly Vec2[], rect: FloorRect): boolean =>
-  gapBetween(outline, cornersOf(rect)) < 0;
+  reaches(outline, rect) && gapBetween(outline, cornersOf(rect)) < 0;
+
+/** Is it far away? That is quickly said, and mostly the answer: all of it lies beyond one side. */
+const reaches = (outline: readonly Vec2[], { minX, maxX, minZ, maxZ }: FloorRect): boolean =>
+  outline.some(([x]) => x > minX) &&
+  outline.some(([x]) => x < maxX) &&
+  outline.some(([, z]) => z > minZ) &&
+  outline.some(([, z]) => z < maxZ);
 
 /**
  * How far two convex outlines are apart, in metres. Negative: they overlap. From corner to corner the
