@@ -138,7 +138,7 @@ TypeScript, [three.js](https://threejs.org) for the picture, [Jolt](https://gith
 
 - **A robot is one data file,** like [tree-lifter.ts](src/robots/tree-lifter.ts). The same tests make every robot cross the bumper and build a tree.
 - **The same keys give the same match,** to the last digit. [A test](src/sim/state.test.ts) saves the state in the middle of a rescue and compares the futures.
-- **A robot is 3,000 times heavier than a foam block** and would press it through the floor. [contacts.ts](src/sim/jolt/contacts.ts) corrects the weight in exactly those contacts, and nowhere else.
+- **A robot is 3,000 times heavier than a foam block** and would press it through the floor. [masses.ts](src/sim/jolt/masses.ts) lets a piece count as heavier while a robot touches it, and only as much as it has to.
 
 ## Run it yourself
 

@@ -38,6 +38,7 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - A crash into a wall stops your robot instead of throwing it back. At full speed it now goes back 1 to 6 cm; before, it was up to 27 cm.
 - With breakdowns on, a calm hit at a wall never costs you the servo of the hand. At full speed with the hand out, the two lifts always lose it.
 - The display waits until the hand has let go before it says "Take the hand away". Whoever left too soon pulled the tree over.
+- Three stars never ask for more than our exact driver reaches. With Roller Tube in Precision they did.
 - Foam drives differently now, so nobody has to beat a best run of an older version. The list still shows those runs, with their version.
 - A hand that is too low for the bumper stops the robot there. Now the display says so and names the key that lifts it. It says the same when your hand is still down in a container and you want to drive off.
 - The countdown stands in the clock instead of the middle of the field, so you see the pieces and can plan. What to do now stands above the keys instead of over the containers.
