@@ -232,7 +232,8 @@ export class Play {
     const arrival = yield* this.guard.unless(job, () => (isGone() ? 'gone' : isNews()));
     if (arrival === 'gone' && way.goal.option.do === 'tidy') this.misses.note('pieces', id);
     if (typeof arrival === 'string') return arrival;
-    if (arrival) yield* pressAll(player, press);
+    const failure = arrival ? yield* this.work(press) : null;
+    if (failure) return failure;
     if (inHand(player).has(id)) return null;
     this.misses.note('pieces', id);
     return 'missed';
@@ -255,9 +256,17 @@ export class Play {
       yield* backOff(player, AWAY);
       return 'missed';
     }
-    yield* pressAll(player, press);
+    const failure = yield* this.work(press);
+    if (failure) return failure;
     this.misses.places.clear();
     return null;
+  }
+
+  /** Works with the hand, unless it breaks. Everything else can wait for so long. */
+  private *work(press: Errand['press']): Keys<Failure | null> {
+    const job = pressAll(this.player, press);
+    const isBroken = (trouble: Trouble) => trouble === 'broken';
+    return (yield* this.guard.unless<void, never>(job, () => null, isBroken)) ?? null;
   }
 
   /** Drives until the hand is above the spot. */
