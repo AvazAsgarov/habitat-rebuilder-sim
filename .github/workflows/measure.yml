@@ -1,29 +1,21 @@
 name: Measure the bot
-
-# Whole matches take long, and they are the same on every computer. So many machines share them.
-# Push a branch named measure/anything, and take the finished numbers from the artifact measured-bot.
 on:
   push:
     branches: ['measure/**']
-  workflow_dispatch:
-
 permissions:
   contents: read
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  alone:
-    name: ${{ matrix.skill }}, ${{ matrix.robot }}
+  play:
+    name: ${{ matrix.variant }} ${{ matrix.skill }} ${{ matrix.foe }} ${{ matrix.robot }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        skill: [rookie, regular, champion]
+        variant: [all, noWayOut]
         robot: [class-bot-plus, tree-lifter, roller-tube]
+        foe: [pushes, rams]
+        skill: [champion]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -31,72 +23,11 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: node variant.mjs ${{ matrix.variant }}
       - run: >
-          npm run measure:bot -- --processes 3 --save part.json
-          --skills ${{ matrix.skill }} --robots ${{ matrix.robot }}
+          npm run measure:bot -- --processes 4 --save part.json --skills ${{ matrix.skill }}
+          --robots ${{ matrix.robot }} --foe ${{ matrix.foe }} --seeds 301-312
       - uses: actions/upload-artifact@v7
         with:
-          name: part-alone-${{ matrix.skill }}-${{ matrix.robot }}
+          name: part-${{ matrix.variant }}-${{ matrix.skill }}-${{ matrix.foe }}-${{ matrix.robot }}
           path: part.json
-
-  duels:
-    name: Champion against ${{ matrix.foe }} (${{ matrix.part }} of 3)
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        foe: [champion, pushes, rams]
-        part: [1, 2, 3]
-        # Nobody tunes the bot on the seeds from 101 on. So these matches show what it is worth.
-        include:
-          - foe: champion
-            matches: --pairs --seeds 1-2
-          - foe: pushes
-            matches: --seeds 101-124
-          - foe: rams
-            matches: --seeds 101-124
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: >
-          npm run measure:bot -- --processes 3 --save part.json --skills champion
-          --foe ${{ matrix.foe }} --part ${{ matrix.part }}/3 ${{ matrix.matches }}
-      - uses: actions/upload-artifact@v7
-        with:
-          name: part-${{ matrix.foe }}-${{ matrix.part }}
-          path: part.json
-
-  join:
-    name: Put the numbers together
-    needs: [alone, duels]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: part-*
-          path: parts
-      - run: |
-          mkdir all
-          for part in parts/*/part.json; do cp "$part" "all/$(basename "$(dirname "$part")").json"; done
-          npm run --silent measure:bot -- --join all | tee report.md
-          cat report.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: measured-bot
-          path: |
-            report.md
-            all
-            src/control/bot/measured.json
-            docs/robots/robots.md
