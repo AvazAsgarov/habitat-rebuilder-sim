@@ -3,6 +3,7 @@ import type { MatchResult, SessionStatus } from '../../src/modes/types';
 import type { Settings } from '../../src/progress/types';
 import { ROBOTS } from '../../src/robots';
 import { event, side, trees, type Counts } from '../../src/ui/logic/testing';
+import { drawRarely } from './draw-rarely';
 import { pressTab } from './keyboard';
 import { makeUp, type MadeUp } from './made-up';
 import { expect, test } from './problems';
@@ -81,6 +82,7 @@ for (const [width, height] of [
   [1920, 1080],
 ] as const) {
   test(`at ${width} x ${height} the page for two needs no scrolling`, async ({ page }) => {
+    await drawRarely(page);
     await page.setViewportSize({ width, height });
     await visitWith(page, { settings: { quality: 'fast' } });
     await openTwo(page);
