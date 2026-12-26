@@ -18,6 +18,7 @@ import {
 } from '../limits';
 import type { StateView } from '../state-view';
 import { NO_GIFTS, noteGifts, type Gifts } from './gifts';
+import { noteTouches, type Touches } from './touches';
 
 /** A way along x and z in metres, and a turn to the left in radians. */
 type Way = Vec3;
@@ -54,6 +55,8 @@ export interface Encounter {
   /** The moments just before now, with the part of the movement that each robot made by itself. */
   before: readonly { readonly time: number; readonly robots: Record<Team, Motion> }[];
   readonly parties: Record<Team, Party>;
+  /** Who touched each piece last. */
+  touches: Touches;
 }
 
 const newParty = (): Party => ({
@@ -74,6 +77,7 @@ export const noEncounter = (): Encounter => ({
   starters: [],
   before: [],
   parties: { blue: newParty(), red: newParty() },
+  touches: [],
 });
 
 const since = (now: number | null, then: number | null): number =>
@@ -121,10 +125,14 @@ export function follow(encounter: Encounter, view: StateView): void {
   // A referee may also come in the middle of a match.
   const step = state.time - (encounter.time ?? state.time);
   encounter.time = state.time;
+  encounter.touches = noteTouches(encounter.touches, view);
   for (const robot of state.robots) {
+    const { team } = robot;
     noteDrive(encounter, robot, step);
-    const party = parties[robot.team];
-    party.gifts = noteGifts(party.gifts, view, robot.team, isIdle(encounter, robot.team));
+    parties[team].gifts = noteGifts(parties[team].gifts, view, team, {
+      isIdle: isIdle(encounter, team),
+      touches: encounter.touches,
+    });
   }
   if (state.robots.length < 2) return;
 

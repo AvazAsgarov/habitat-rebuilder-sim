@@ -361,11 +361,17 @@ describe('P-FIELD', () => {
   });
 
   describe('pieces that others bring', () => {
-    /** Blue stands still. Pieces come to its side, one after the other. */
+    /** Blue stands still. Pieces come to its side, one after the other, from the nursery. */
     const standing = (count: number, options = {}) => {
       const built = scene().robot('blue', 70, 100, options);
       for (let id = 0; id < 6; id++) built.block(id).onMat(id < count ? 10 + 6 * id : 60, 50 + id);
       for (let id = count; id < 6; id++) built.block(id).onMat(60 + 4 * (id - count), 100);
+      return built;
+    };
+    /** A robot has all those pieces before it that still lie in the nursery. */
+    const swept = (count: number, team: 'blue' | 'red' = 'red', options = {}) => {
+      const built = standing(count, options);
+      for (let id = count; id < 6; id++) built.touch(`robot:${team}:drivetrain`, `piece:${id}`);
       return built;
     };
     const judge = (...parts: Parameters<typeof play>[1][]) => {
@@ -376,10 +382,48 @@ describe('P-FIELD', () => {
     };
 
     test('cost nothing while its wheels stand still, neither now nor at the end', () => {
-      const swept = [0, 2, 4, 6].map((count) => [1.5, standing(count)] as const);
-      expect(judge(...swept)).toEqual({ events: [], end: 0 });
+      const brings = [0, 2, 4, 6].map((count) => [1.5, swept(count)] as const);
+      expect(judge(...brings)).toEqual({ events: [], end: 0 });
       // Driving off later does not make them its own.
-      expect(judge(...swept, [1.5, standing(6, DRIVES)])).toEqual({ events: [], end: 0 });
+      expect(judge(...brings, [1.5, standing(6, DRIVES)])).toEqual({ events: [], end: 0 });
+    });
+
+    test('cost like all others when the own arm knocks them over, or when nobody did', () => {
+      for (const sweeps of [(count: number) => swept(count, 'blue'), standing]) {
+        const comes = [0, 2, 4, 6].map((count) => [1.5, sweeps(count)] as const);
+        expect(judge(...comes)).toEqual({ events: ['P-FIELD'], end: -300 });
+      }
+    });
+
+    test('belong to whoever touched them last', () => {
+      const [other, own] = [[0.1, swept(0)] as const, [0.1, swept(0, 'blue')] as const];
+      const there = [1, standing(1)] as const;
+      expect(judge(own, other, there).end).toBe(0);
+      expect(judge(other, own, there).end).toBe(-50);
+      // Both at once: nobody can say who it was, and the piece lies on this team's side.
+      const both = swept(0).touch('robot:blue:mechanism', 'piece:0');
+      expect(judge([0.1, both], there).end).toBe(-50);
+    });
+
+    test('cost nothing either when the other robot shoves them through other pieces', () => {
+      /** Only the last piece of the row crosses the line. The robot touches the first one. */
+      const row = (team: 'blue' | 'red', crossed: boolean) => {
+        const built = standing(crossed ? 1 : 0).touch(`robot:${team}:drivetrain`, 'piece:2');
+        return built.touch('piece:2', 'piece:1').touch('piece:1', 'piece:0');
+      };
+      const brings = (team: 'blue' | 'red') =>
+        judge([0.1, row(team, false)], [1, row(team, true)]).end;
+      expect(brings('red')).toBe(0);
+      expect(brings('blue')).toBe(-50);
+    });
+
+    test('a piece that rolls against another one hands the touch on', () => {
+      const rolls = (team: 'blue' | 'red') => {
+        const alone = standing(0).touch('piece:1', 'piece:0');
+        return judge([0.1, swept(1, team)], [0.1, standing(0)], [0.1, alone], [1, standing(1)]).end;
+      };
+      expect(rolls('red')).toBe(0);
+      expect(rolls('blue')).toBe(-50);
     });
 
     test('that lie there from the start are its own', () => {
@@ -387,12 +431,12 @@ describe('P-FIELD', () => {
     });
 
     test('count like all others when it drives', () => {
-      const swept = [0, 2, 4, 6].map((count) => [1, standing(count, DRIVES)] as const);
-      expect(judge(...swept)).toEqual({ events: ['P-FIELD'], end: -300 });
+      const brings = [0, 2, 4, 6].map((count) => [1, swept(count, 'red', DRIVES)] as const);
+      expect(judge(...brings)).toEqual({ events: ['P-FIELD'], end: -300 });
     });
 
     test('are its own once it has taken them, or when its own arm drops them', () => {
-      const none = [1, standing(0)] as const;
+      const none = [1, swept(0)] as const;
       const gift = [1, standing(1)] as const;
       const taken = [0.1, standing(1).grip('blue', 0).part('mat', 'piece:0')] as const;
       expect(judge(none, gift).end).toBe(0);
