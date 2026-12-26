@@ -40,7 +40,7 @@ test('when the ranges overlap, nobody can tell', () => {
   });
 });
 
-test('a tie is a tie, and a few matches prove nothing', () => {
+test('a tie is a tie', () => {
   const others = [
     standing('blocks-first', 985, 3, false),
     standing('nearest-first', 985, 2, false),
@@ -49,11 +49,25 @@ test('a tie is a tie, and a few matches prove nothing', () => {
     title: 'All three plans earn the same here',
     detail: 'The match in the middle has 985 points with each of them.',
   });
-  const { title, detail } = verdictWords(verdict(others, { matches: 1, isEnough: false }));
-  expect(title).toBe('Too few matches to be sure');
-  expect(detail).toBe(
-    'After one match with each plan, tree by tree is in front. Play more of them.',
+});
+
+test('a few matches prove nothing, but they say who is ahead', () => {
+  const early = (matches: number, ...others: Standing[]): string[] =>
+    Object.values(verdictWords(verdict(others, { matches, isEnough: false })));
+  const third = standing('nearest-first', 640, 3, false);
+  expect(early(3, standing('blocks-first', 855, 3, false), third)).toEqual([
+    'Tree by tree is ahead so far',
+    'It won 3 of 3 matches: about 130 points more than blocks first. ' +
+      'So few matches can still be luck. Play more of them.',
+  ]);
+  expect(early(3, standing('blocks-first', 855, 2, false), third)[1]).toBe(
+    'So few matches can still be luck. Play more of them.',
   );
+  expect(early(1, standing('blocks-first', 855, 1, false), third)[1]).toMatch(
+    /^It won the only match: about 130 points more/,
+  );
+  const level = [standing('blocks-first', 985, 1, false), standing('nearest-first', 985, 0, false)];
+  expect(early(3, ...level)[0]).toBe('All three plans are level so far');
 });
 
 const summary = (change: Partial<Summary>): Summary => ({

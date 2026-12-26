@@ -36,16 +36,22 @@ const SMALL_GAP = 50;
 const SMALL_REASON = 10;
 const MOST_REASONS = 2;
 
+const EARLY = 'So few matches can still be luck. Play more of them.';
+
 export function verdictWords({ best, others, matches, isEnough }: Verdict): Words {
   const name = PLAN_NAMES[best.plan];
   const next = others[0]!;
   const open = others.filter((other) => !other.isClearlyBeaten);
   const clear = others.filter((other) => other.isClearlyBeaten);
+  const areLevel = others.every(({ middle }) => middle === best.middle);
   if (!isEnough) {
-    const played = matches === 1 ? 'one match' : `${matches} matches`;
+    const won = matches === 1 ? 'the only match' : `${next.beaten} of ${matches} matches`;
     return {
-      title: 'Too few matches to be sure',
-      detail: `After ${played} with each plan, ${said(best.plan)} is in front. Play more of them.`,
+      title: areLevel ? 'All three plans are level so far' : `${name} is ahead so far`,
+      detail:
+        next.beaten === matches
+          ? `It won ${won}: ${lead(best, next).toLowerCase()} more than ${said(next.plan)}. ${EARLY}`
+          : EARLY,
     };
   }
   if (open.length === 0) {
@@ -54,7 +60,7 @@ export function verdictWords({ best, others, matches, isEnough }: Verdict): Word
       detail: `${lead(best, next)} more than ${said(next.plan)}, and ahead in ${next.beaten} of ${matches} matches.`,
     };
   }
-  if (others.every(({ middle }) => middle === best.middle)) {
+  if (areLevel) {
     return {
       title: 'All three plans earn the same here',
       detail: `The match in the middle has ${formatPoints(best.middle)} points with each of them.`,

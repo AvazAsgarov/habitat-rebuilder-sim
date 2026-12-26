@@ -191,7 +191,10 @@ export function createLabPage(
         const own = runs.filter((run) => run.plan === plan && seeds.includes(run.seed));
         return { plan, summary: summaryOf(own) };
       };
-      const loser = verdict.others.find(({ isClearlyBeaten }) => isClearlyBeaten);
+      // Reasons for a lead that was only luck would teach something wrong.
+      const loser = verdict.others.find(
+        ({ beaten, isClearlyBeaten }) => isClearlyBeaten || beaten === verdict.matches,
+      );
       const early = earlyWords(curvesOf(now));
       return [
         ...(loser
