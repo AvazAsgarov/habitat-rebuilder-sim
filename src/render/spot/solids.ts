@@ -13,6 +13,7 @@ import {
 } from '../../shared/math';
 import { compose } from '../../shared/transform';
 import type { RobotDefinition, Shape } from '../../robots/types';
+import { transformAt } from '../../sim/frame';
 import type { SceneFrame, WorldSetup } from '../../sim/types';
 import { getRobot } from '../../robots/index';
 import {
@@ -25,7 +26,6 @@ import {
   WALL_THICKNESS,
 } from '../../spec/field';
 import { CONE, pieceHeight, pieceRadius, type PieceKind } from '../../spec/pieces';
-import { transformAt } from '../robots/gearing';
 
 /** Around their own middle, with the axis of round ones along y. */
 type Form =

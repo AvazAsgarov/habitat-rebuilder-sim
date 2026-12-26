@@ -2,8 +2,8 @@
  * When loose pieces have fallen. For the referee a piece is loose as soon as the hand lets go of it.
  * A picture of that moment shows it in the air, and nobody understands what it did wrong there.
  */
-import { STRIDE } from '../replay/blend';
 import { rotate } from '../shared/math';
+import { STRIDE } from '../sim/frame';
 import type { SceneFrame } from '../sim/types';
 import { CONE, pieceHeight, pieceRadius, type PieceKind } from '../spec/pieces';
 

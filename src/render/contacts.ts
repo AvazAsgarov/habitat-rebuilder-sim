@@ -1,9 +1,9 @@
 /** Where the hall's light does not reach: below robots, wheels and pieces that are close to the ground. */
 import { headingOf, rotate, type Quat, type Vec3 } from '../shared/math';
+import { STRIDE, transformAt } from '../sim/frame';
 import type { SceneFrame } from '../sim/types';
 import { pieceHeight, pieceRadius, type PieceKind } from '../spec/pieces';
 import type { ContactShadows } from './decals';
-import { transformAt } from './robots/gearing';
 import type { RobotModel } from './robots/model';
 import { supportHeight } from './support';
 
@@ -43,7 +43,7 @@ function castRobot(contacts: ContactShadows, model: RobotModel, values: Float32A
     round: false,
   });
   robot.wheels.forEach((wheel, w) => {
-    const o = (robot.parts.length + w) * 7;
+    const o = (robot.parts.length + w) * STRIDE;
     const gap = values[o + 1]! - wheel.radius;
     contacts.add({
       x: values[o]!,

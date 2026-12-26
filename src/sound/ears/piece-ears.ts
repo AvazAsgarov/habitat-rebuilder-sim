@@ -1,9 +1,10 @@
 /** Listens to the pieces: a piece that suddenly moves differently has met something. */
 import type { Vec3 } from '../../shared/math';
+import { STRIDE } from '../../sim/frame';
 import { BUMPER, CONTAINER, CONTAINER_SPOTS, FIELD_SIZE } from '../../spec/field';
 import { pieceHeight, pieceRadius, type PieceKind } from '../../spec/pieces';
 import type { Blow } from './robot-ears';
-import { directionOf, STRIDE } from './places';
+import { directionOf } from './places';
 
 /** m/s2. A piece that falls freely gets this much faster, and that is no blow. */
 const GRAVITY = 9.81;

@@ -8,8 +8,9 @@ import { unpackTrack, type Run, type Track } from '../replay';
 import { getRobot } from '../robots';
 import type { RobotDefinition } from '../robots/types';
 import { clamp, type Transform, type Vec3 } from '../shared/math';
+import { transformAt } from '../sim/frame';
 import type { Team } from '../spec/field';
-import { placeGear, transformAt } from './robots/gearing';
+import { placeGear } from './robots/gearing';
 import type { RobotShelf } from './robots/shelf';
 import type { Gearing } from './robots/types';
 

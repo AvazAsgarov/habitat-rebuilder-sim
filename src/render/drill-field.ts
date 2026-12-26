@@ -3,6 +3,7 @@ import type { Group, PerspectiveCamera, Texture } from 'three';
 import type { Mark } from '../modes/drill';
 import type { Track } from '../replay/track';
 import type { Vec3 } from '../shared/math';
+import { transformAt } from '../sim/frame';
 import type { SceneFrame } from '../sim/types';
 import type { Team } from '../spec/field';
 import { pieceHeight, pieceRadius } from '../spec/pieces';
@@ -75,9 +76,9 @@ export class DrillField {
     const place = rooms[0]?.to;
     if (!own || !place) return { rooms: [], keepClear: [] };
     const near = kinds.flatMap((kind, i) => {
-      const [x, y, z] = scene.pieces.subarray(i * 7);
-      if (Math.hypot(x! - place[0], z! - place[2]) > NEAR) return [];
-      return [cornersAround([x!, y!, z!], pieceRadius(kind), pieceHeight(kind) / 2)];
+      const { position } = transformAt(scene.pieces, i);
+      if (Math.hypot(position[0] - place[0], position[2] - place[2]) > NEAR) return [];
+      return [cornersAround(position, pieceRadius(kind), pieceHeight(kind) / 2)];
     });
     return { rooms, keepClear: [...near, cornersAround(own.tool, HAND, HAND)] };
   }

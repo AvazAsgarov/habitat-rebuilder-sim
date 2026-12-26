@@ -1,8 +1,6 @@
 /** Reads turns and distances out of the positions of a picture, without making garbage. */
 import type { Vec3 } from '../../shared/math';
-
-/** Numbers per body, as in a SceneFrame: x y z and the quaternion x y z w. */
-export const STRIDE = 7;
+import { STRIDE } from '../../sim/frame';
 
 /**
  * Angle in radians by which body `b` is turned about `axis` of body `a`, between minus and plus one
