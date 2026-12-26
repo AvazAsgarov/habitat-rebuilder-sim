@@ -18,6 +18,7 @@ const NOTHING: PlayerInput = { held: new Set(), pressed: new Set() };
 
 export interface DriverOptions extends Omit<BotOptions, 'skill'> {
   readonly level: SkillLevel;
+  /** The robot speed, one of those that a player can choose. */
   readonly pace: Pace;
 }
 
@@ -37,13 +38,13 @@ export class BotDriver implements Bot {
     this.player = new Player(robot, team, { seed, aim, pause, care, seconds, pace });
     this.contact = new Contact(this.player);
     this.hunter = new Hunter(this.player, this.contact);
-    this.caution = new Caution(this.player, level.speed, this.contact);
+    this.caution = new Caution(this.player, this.contact);
     this.watch = new TroubleWatch(this.player, this.contact);
     const guard = new Guard(this.player, level, this.caution, this.watch);
     const outlook = (): Outlook => ({
       chase: this.hunter.chase(),
       mayPush: this.contact.mayPush,
-      fastest: level.speed,
+      pace,
     });
     const escape = new Escape(this.player, guard, outlook);
     this.run = new Play(this.player, guard, escape, this.hunter, outlook).match();

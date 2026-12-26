@@ -3,11 +3,13 @@ import { clamp } from '../../shared/math';
 import { BUMPER, PLAN, rectToWorld } from '../../spec/field';
 import { degrees } from '../../spec/units';
 import type { Leg } from '../autopilot/driving';
-import { Ground, SPEED } from '../autopilot/ground';
+import { Ground } from '../autopilot/ground';
 import type { Player, Stand } from '../autopilot/player';
 import type { Box, Hand } from '../autopilot/shape';
 import type { PieceState } from '../../sim/types';
 import type { Chase } from './hunter';
+import { PACINGS } from '../pace';
+import type { Pace } from '../types';
 import { boxAt, gapBetween, HAND, leadsInto, outlineOf, type Outline } from './outline';
 import { rivalNear } from './rival';
 import { Shoving } from './shoving';
@@ -51,8 +53,8 @@ export interface Outlook {
   readonly chase?: Chase | null;
   /** The other robot started a touch, so this one may push itself free. */
   readonly mayPush?: boolean;
-  /** Fastest speed of this driver, in m/s. */
-  readonly fastest?: number;
+  /** The robot speed of this driver. */
+  readonly pace?: Pace;
   /** Short and slow moves in a narrow place may come closer to the other robot. */
   readonly isNarrow?: boolean;
 }
@@ -73,15 +75,16 @@ export class Survey {
   readonly mayTrespass: boolean;
   /** The direction to the own side, along x. */
   private readonly own: 1 | -1;
-  /** This driver takes so many times longer than the robot could. */
-  private readonly slowness: number;
+  /** At its robot speed it takes so many times longer than at full speed. */
+  private readonly slower: { readonly driving: number; readonly turning: number };
 
   constructor(
     player: Player,
     private readonly outlook: Outlook = {},
   ) {
     this.room = outlook.isNarrow ? ROOM_TO_TURN : ROOM;
-    this.slowness = Math.max(1, SPEED / (outlook.fastest ?? SPEED));
+    const [full, own] = [PACINGS.full, PACINGS[outlook.pace ?? 'full']];
+    this.slower = { driving: full.drive / own.drive, turning: full.turn / own.turn };
     const { shape, stand } = player;
     this.here = stand;
     this.own = towards(player.team);
@@ -172,8 +175,8 @@ export class Survey {
     const from = before.end;
     const way = Math.hypot(end.x - from.x, end.z - from.z);
     const sign = step.leg!.backwards ? -1 : 1;
-    const turning = timing.turning * this.slowness;
-    const seconds = turning + timing.driving * this.slowness;
+    const turning = timing.turning * this.slower.turning;
+    const seconds = turning + timing.driving * this.slower.driving;
     const moments = Math.max(1, Math.ceil(seconds / MOMENT));
     let hunter = before.hunter ?? chase.start;
     let [caught, brought] = [0, 0];
@@ -193,7 +196,7 @@ export class Survey {
         return IMPOSSIBLE;
     }
     step.hunter = hunter;
-    return HARM * caught + brought + (this.slowness - 1) * (timing.turning + timing.driving);
+    return HARM * caught + brought + seconds - timing.turning - timing.driving;
   }
 
   /** Seconds for what the other robot pushes out of the nursery when it comes over this way. */

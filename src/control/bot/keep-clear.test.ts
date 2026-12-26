@@ -29,7 +29,7 @@ async function driverAt(own: StartPose, other: StartPose): Promise<Player> {
 }
 
 const allowed = (player: Player, ...actions: Action[]): Action[] => [
-  ...new Caution(player, Infinity, new Contact(player)).check({
+  ...new Caution(player, new Contact(player)).check({
     held: new Set(actions),
     pressed: new Set(),
   }).held,
@@ -58,7 +58,7 @@ test('robots that touch may only drive apart', async () => {
 test('counts since when the other robot has been in the way', async () => {
   const own = { x: 1, z: 1, heading: TO_CONTAINERS };
   const player = await driverAt(own, { x: 1, z: 0.46, heading: TO_CONTAINERS });
-  const caution = new Caution(player, Infinity, new Contact(player));
+  const caution = new Caution(player, new Contact(player));
   const press = (action: Action) => caution.check({ held: new Set([action]), pressed: new Set() });
   press('forward');
   expect(caution.blockedSince).toBe(player.time);
