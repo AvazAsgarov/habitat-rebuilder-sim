@@ -19,7 +19,7 @@ Updated: 2026-12-25. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 | Drills: Precision, Ramp run, Nursery rush | Each shows one number, one to three stars for every robot, and your best run. In the ramp run that run drives along as a robot of glass |
 | Learning path | Twelve steps from the first block to a win against Champion. The home screen starts the next one, and the result says when one is done |
 | Breakdowns | A setting, off at first. A hard crash breaks a chain or the hand of either robot, a rescue repairs it. Whole matches of the automatic drivers and every way over the bumper stay without a warning |
-| Sound | Motors, wheels, foam, hits, claw and signals, made in the page from what the picture shows. A setting with three steps and off, and the key `M`. [How it works](design/simulator-design.md#sound) |
+| Sound | Motors, wheels, foam, hits, claw and signals, made in the page from what the picture shows. Two players hear their robots side by side, and spectators murmur when two robots play. A setting with three steps and off, and the key `M`. [How it works](design/simulator-design.md#sound) |
 | Cameras | Four, with a calm walk from one to the next, and a free one in your hand. Two players have a half each. From the driver's place a small picture shows the hand at the container |
 | Speed | 60 pictures per second for every robot, in a full match and in a replay with the close-up camera. Measured on an Intel Core Ultra 7 laptop with integrated graphics, at 1920 x 1080 and high quality. The graphics chip needs 8 to 9 ms for a picture, and 16.7 ms are allowed. Two halves run at 60 as well, on every quality level ([measured](design/physics-notes.md#drawing)) |
 
@@ -86,7 +86,7 @@ Updated: 2026-12-25. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 **In the sound**
 
 - Nobody has compared it with a real robot from this kit. Which tones the gears make is worked out from their teeth, and some of these are guesses. How loud each part is against the others is a guess.
-- The motors make no sound while they stand and hold something. A real servo hums then.
+- Only the servos of the hand hum while they hold. The motor that holds up the arm or the lift is silent, and nobody has checked whether a real one is.
 
 **On other computers**
 

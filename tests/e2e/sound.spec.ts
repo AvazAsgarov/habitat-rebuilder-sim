@@ -9,6 +9,8 @@ declare global {
     /** Finished sounds that were started, and those of them that are over. */
     started: number;
     ended: number;
+    /** What goes to the left and to the right loudspeaker. */
+    ears: AnalyserNode[];
   }
 }
 
@@ -102,6 +104,52 @@ test('one match after the other: what sounded once is thrown away', async ({ pag
   expect(await play()).toBeLessThan(first + 60);
   const [started, ended] = await page.evaluate(() => [window.started, window.ended]);
   expect(started! - ended!).toBeLessThan(25);
+});
+
+/** Listens on both sides, just before the loudspeakers. */
+const listenOnBothSides = (): void => {
+  const { connect } = AudioNode.prototype as { connect: (...to: unknown[]) => AudioNode };
+  AudioNode.prototype.connect = function (this: AudioNode, ...to: unknown[]) {
+    if (to[0] instanceof AudioDestinationNode) {
+      const sides = new ChannelSplitterNode(this.context, { numberOfOutputs: 2 });
+      window.ears = [0, 1].map((side) => {
+        const ear = new AnalyserNode(this.context, { fftSize: 32768 });
+        connect.call(sides, ear, side);
+        return ear;
+      });
+      connect.call(this, sides);
+    }
+    return connect.apply(this, to);
+  } as typeof connect;
+};
+
+/** Where it is louder, by 2 dB or more. */
+const louderSide = (page: Page): Promise<string> =>
+  page.evaluate(() => {
+    const [left, right] = window.ears.map((ear) => {
+      const wave = new Float32Array(ear.fftSize);
+      ear.getFloatTimeDomainData(wave);
+      return Math.sqrt(wave.reduce((sum, value) => sum + value ** 2, 0) / wave.length);
+    }) as [number, number];
+    if (Math.max(left, right) < 1e-4) return 'silence';
+    return left > 1.26 * right ? 'left' : right > 1.26 * left ? 'right' : 'the middle';
+  });
+
+test('two friends hear their robots side by side, as they sit', async ({ page }) => {
+  await page.addInitScript(listenOnBothSides);
+  await visitWith(page, { settings: { keysChecked: true, volume: 3 } });
+  await page.getByRole('button', { name: /^Two players/ }).click();
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByRole('timer')).toHaveText(/2:5\d/, { timeout: 40_000 });
+  // Whoever turns on the spot hits nothing.
+  for (const [key, side] of [
+    ['KeyA', 'left'],
+    ['ArrowRight', 'right'],
+  ] as const) {
+    await page.keyboard.down(key);
+    await expect.poll(() => louderSide(page), { timeout: 15_000 }).toBe(side);
+    await page.keyboard.up(key);
+  }
 });
 
 test('the volume is asked for, shown, and kept', async ({ page }) => {

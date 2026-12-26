@@ -9,6 +9,9 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - Sound. Motors sing as fast as they turn and get louder when they work hard. Arm, lift, claw and rollers each have a voice of their own.
 - You hear the bumper under your wheels, foam that falls, a grip with and without a piece, a wall and another robot, each as loud as it was hard.
 - Short signals for the countdown, the start, the last ten seconds, the end, every placed piece, a finished tree, lost points, a penalty and a new leader.
+- A servo that holds a piece hums quietly.
+- Two players hear their robots side by side: the left one a little on the left, the right one a little on the right.
+- People in the hall murmur when two robots play against each other, and they get louder after a finished tree.
 - Replays can be heard, too. In slow motion everything sounds lower.
 - Off, low, medium and high in the settings and in the pause menu. `M` switches the sound off and on. Before your first click everything is silent, and also in a pause and while another window is in front.
 
