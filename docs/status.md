@@ -76,6 +76,7 @@ Updated: 2026-12-26. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - It pushes back only when the other robot started it. Even so it got 12 penalties for hits in these 144 matches.
 - A robot that rams it at the start can shove four pieces onto its side. That costs it 300 points. The bot looks at the other robot before it drives over the bumper, but it cannot always avoid this.
 - When three pieces hang in its hand and another robot pushes it, a fourth one can ride along on its frame. That is a penalty for carrying too many.
+- With another robot after it, the bot thinks harder, and that takes time from the physics. We timed 6 matches of 40 seconds on our notebook. In one of them, half a second of play once took 0.6 seconds. When we played this match again three times, the same moment took between 0.3 and 0.8 seconds. The match then runs a little slower for a moment, without a jump.
 - The robots that push and ram in these matches drive without our help programs, and they never let go. Some of them climb up on the bot and fall over.
 
 **In the measurements**
