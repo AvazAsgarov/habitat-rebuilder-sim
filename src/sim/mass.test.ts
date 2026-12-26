@@ -123,6 +123,50 @@ test('a cone that comes free gets light again in small steps', async () => {
   world.dispose();
 });
 
+/** Four pieces in a row at the outer wall: how far from it, and how far beside the way of the robot. */
+const ROWS = {
+  'blocks and cones': [
+    ['block', 0.045, -0.012],
+    ['block', 0.121, 0.006],
+    ['cone', 0.199, 0.007],
+    ['cone', 0.277, 0.021],
+  ],
+  cones: [
+    ['cone', 0.045, 0.01],
+    ['cone', 0.123, -0.011],
+    ['cone', 0.2, 0.019],
+    ['cone', 0.275, 0.018],
+  ],
+} as const;
+
+test.each(
+  ROBOTS.flatMap(({ name, id }) =>
+    (['blocks and cones', 'cones'] as const).map((row) => ({ name, id, row })),
+  ),
+)('$name does not push a row of $row through the wall', async ({ id, row }) => {
+  const wall = FIELD_SIZE / 2;
+  const pieces = ROWS[row].map(([kind, away, aside]) => standing(kind, wall - away, Z + aside));
+  // Backwards, with the wide frame ahead.
+  const pose = { x: wall - 0.81, z: Z, heading: Math.PI };
+  const world = await start(pieces, [{ team: 'blue', robotId: id, pose }]);
+  let [inWall, longest] = [0, 0];
+  for (let i = 0; i < 3 * world.rate; i++) {
+    world.step({ blue: { ...IDLE, forward: -0.4 } });
+    const depth =
+      Math.max(
+        ...world['pieceOutlines'](() => true)
+          .flat()
+          .map(([x]) => x),
+      ) - wall;
+    // A fast piece gets into the wall for a few steps. It must not stay there or get out behind it.
+    inWall = depth > 0.004 ? inWall + 1 : 0;
+    longest = Math.max(longest, inWall);
+  }
+  expect(longest).toBeLessThan(10);
+  expect(world.returned).toBe(0);
+  world.dispose();
+});
+
 test('a wheel that pushes hard against a block climbs it', async () => {
   const ahead = wheels[0]!.at[0] + 0.0795;
   const world = await start([standing('block', -1 + ahead, Z + wheels[0]!.at[2])], [blueAt(-1)]);

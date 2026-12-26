@@ -24,6 +24,8 @@ const PRESSING_DOWN = 0.7;
 const SIDEWAYS = 0.05;
 /** What a piece between a robot and a wall counts as, kg. */
 const PINNED_MASS = 2;
+/** A piece is held from behind where it is pushed at least this much that way: 1 is straight at it. */
+const FROM_BEHIND = 0.3;
 /** The part of its mass that a piece passes on to its neighbours. The solver copes with ten to one. */
 const PASSED_ON = 0.1;
 /**
@@ -45,10 +47,19 @@ const ROBOTS = [LAYER.blue, LAYER.red] as const;
 /** Room for this many bodies in the number that stands for a pair. */
 const PAIR_BASE = 1024;
 
+/** A piece touches something fixed or another piece with its side. `way` points there. */
+interface Lean {
+  readonly piece: number;
+  /** The other piece, or nothing for something fixed. */
+  readonly on?: number;
+  readonly way: Vec3;
+}
+
 export interface SavedContacts {
   readonly touching: ReadonlySet<number>;
   readonly near: ReadonlySet<number>;
   readonly pressed: ReadonlySet<number>;
+  readonly leans: readonly Lean[];
   readonly masses: ReadonlyMap<number, number>;
   readonly massesNow: ReadonlyMap<number, number>;
   readonly hasFalsePush: boolean;
@@ -71,6 +82,9 @@ export class ContactWatcher {
    * fixed things first, so this is complete when it comes to the robots.
    */
   private readonly pinned = new Set<number>();
+  private leans: Lean[] = [];
+  /** Which ways a piece cannot give way, because a wall is there or pieces in a row up to a wall. */
+  private held: Held = heldFromBehind([]);
   /**
    * Pieces that lay on something fixed in the last step, and those at the arm or claw of each robot.
    * A clamped piece trembles and lets go for single steps, so for those being near is enough.
@@ -136,6 +150,7 @@ export class ContactWatcher {
       const piece = loadedPiece(a, b);
       if (piece && this.dents.has(piece)) this.engine.refreshContacts(piece);
     }
+    this.held = heldFromBehind(this.leans);
     this.weighPieces();
     this.hasLoad = false;
     this.hasStop = false;
@@ -146,6 +161,7 @@ export class ContactWatcher {
       touching: new Set(),
       near: new Set(),
       pressed: new Set(),
+      leans: [],
       masses: new Map(),
       massesNow: this.massesNow,
       hasFalsePush: false,
@@ -172,24 +188,26 @@ export class ContactWatcher {
 
   /**
    * A robot also presses on what lies under its piece or behind it. So a piece counts at least a
-   * tenth of what a touching one counts, from piece to piece through a whole heap.
+   * tenth of what a touching one counts, from piece to piece through a whole heap. In a row up to a
+   * wall each piece carries the whole push, and there all count the same.
    */
   private passedOn(masses: ReadonlyMap<number, number>): ReadonlyMap<number, number> {
+    const { bodies } = this.engine;
     const all = new Map(masses);
     const pairs = this.bodiesOf(this.touching).filter(([a, b]) => isPiece(a) && isPiece(b));
+    const ways: (readonly [from: number, to: number, share: number])[] = [
+      ...pairs.map(([a, b]) => [a.index, b.index, PASSED_ON] as const),
+      ...pairs.map(([a, b]) => [b.index, a.index, PASSED_ON] as const),
+      ...this.held.rows.map(([piece, holder]) => [piece, holder, 1] as const),
+    ];
     let isDone = masses.size === 0;
     while (!isDone) {
       isDone = true;
-      for (const [a, b] of pairs) {
-        for (const [from, to] of [
-          [a, b],
-          [b, a],
-        ] as const) {
-          const mass = PASSED_ON * (all.get(from.index) ?? 0);
-          if (mass <= (all.get(to.index) ?? to.mass)) continue;
-          all.set(to.index, mass);
-          isDone = false;
-        }
+      for (const [from, to, share] of ways) {
+        const mass = share * (all.get(from) ?? 0);
+        if (mass <= (all.get(to) ?? bodies[to]!.mass)) continue;
+        all.set(to, mass);
+        isDone = false;
       }
     }
     return all;
@@ -213,13 +231,14 @@ export class ContactWatcher {
       touching: new Set(this.touching),
       near: new Set(this.near),
       pressed: new Set(this.pressed),
+      leans: [...this.leans],
       masses: new Map(this.masses),
       massesNow: this.massesNow,
       hasFalsePush: this.hasFalsePush,
     };
   }
 
-  load({ touching, near, pressed, masses, massesNow, hasFalsePush }: SavedContacts): void {
+  load({ touching, near, pressed, leans, masses, massesNow, hasFalsePush }: SavedContacts): void {
     // The engine does not save the mass of a body.
     for (const i of this.massesNow.keys()) {
       const body = this.engine.bodies[i]!;
@@ -228,6 +247,7 @@ export class ContactWatcher {
     this.touching = new Set(touching);
     this.near = new Set(near);
     this.pressed = new Set(pressed);
+    this.leans = [...leans];
     this.masses = new Map(masses);
     this.massesNow = massesNow;
     this.hasFalsePush = hasFalsePush;
@@ -311,13 +331,26 @@ export class ContactWatcher {
     );
     settings.mCombinedFriction = slides(a, b, manifold) ? friction.sliding : friction.static;
     if (isPiece(a) || isPiece(b)) this.turnTogether(a, b, manifold, settings);
-    // The normal points from a to b.
-    const upwards = manifold.mWorldSpaceNormal.GetY();
-    if (isPiece(a) && holdsFromSide(b, upwards)) this.pinned.add(a.index);
-    if (isPiece(b) && holdsFromSide(a, upwards)) this.pinned.add(b.index);
-    const [one, other] = [this.lightness(a, b, upwards), this.lightness(b, a, -upwards)];
+    // From a to b.
+    const normal = readVector(manifold.mWorldSpaceNormal);
+    const back = scale(normal, -1);
+    this.lean(a, b, normal);
+    this.lean(b, a, back);
+    const [one, other] = [this.lightness(a, b, back), this.lightness(b, a, normal)];
     settings.mInvMassScale1 = settings.mInvInertiaScale1 = one;
     settings.mInvMassScale2 = settings.mInvInertiaScale2 = other;
+  }
+
+  /** Notes what holds a piece from the side. `way` points from the piece to the other body. */
+  private lean(body: SimBody, other: SimBody, way: Vec3): void {
+    if (!isPiece(body)) return;
+    const { index: piece } = body;
+    if (holdsFromSide(other, way[1])) {
+      this.pinned.add(piece);
+      this.leans.push({ piece, way });
+    } else if (isPiece(other) && Math.abs(way[1]) < PRESSING_DOWN) {
+      this.leans.push({ piece, on: other.index, way });
+    }
   }
 
   /** Moves the surface of a dented piece back to the bottom of its dent. */
@@ -369,10 +402,11 @@ export class ContactWatcher {
   /**
    * Notes what a piece has to count as at this robot, for the next step. Until then its real mass is
    * too small, so in this one contact it counts more. Returns the factor on its inverse mass there.
+   * `push` points from the robot to the piece.
    */
-  private lightness(body: SimBody, other: SimBody, above: number): number {
+  private lightness(body: SimBody, other: SimBody, push: Vec3): number {
     if (!isPiece(body) || other.pressedMass === undefined) return 1;
-    const mass = this.massAt(body, other, other.pressedMass, above);
+    const mass = this.massAt(body, other, other.pressedMass, push);
     if (mass > body.mass) this.weigh(body.index, mass);
     return Math.min(1, (this.massesNow.get(body.index) ?? body.mass) / mass);
   }
@@ -384,7 +418,7 @@ export class ContactWatcher {
 
   /**
    * The mass that keeps a piece from being pushed into the floor or a wall by a robot that weighs
-   * thousands of times as much. `above` is 1 when the robot is on top of it, -1 when it is under it.
+   * thousands of times as much. `push` points from the robot to the piece.
    *
    * The piece counts as that heavy in everything it touches, also against the floor and its
    * neighbours, or the robot would feel their friction many times too strong. When only the push of
@@ -396,9 +430,11 @@ export class ContactWatcher {
    *
    * Nothing sinks into the floor from a level push, so there a piece counts less. A wall behind it has
    * to stop the whole robot, within a step. With less mass the robot would push the tip of a cone
-   * through the wall, or its base down into the mat.
+   * through the wall, or its base down into the mat. The same goes for pieces in a row up to a wall.
    */
-  private massAt(body: SimBody, other: SimBody, pressedMass: number, above: number): number {
+  private massAt(body: SimBody, other: SimBody, pressedMass: number, push: Vec3): number {
+    // 1 when the robot is on top of it, -1 when it is under it.
+    const above = -push[1];
     const isUnder = above > PRESSING_DOWN;
     const holds = isMechanism(other) && !other.rolls;
     if (isUnder && holds) this.pressed.add(body.index);
@@ -406,7 +442,10 @@ export class ContactWatcher {
     const isPressed = (isUnder || isHeldDown) && this.onFloor.has(body);
     const isLoose = !isMechanism(other) && !this.inClaw.get(other.layer)?.has(body);
     if (!isPressed && !isLoose) return body.mass;
-    if (isLoose && this.pinned.has(body.index)) return PINNED_MASS;
+    const isHeld =
+      this.pinned.has(body.index) ||
+      (this.held.ways.get(body.index)?.some((way) => dot(way, push) > FROM_BEHIND) ?? false);
+    if (isLoose && isHeld) return PINNED_MASS;
     if (isPressed) return pressedMass;
     return pressedMass * (SIDEWAYS + (1 - SIDEWAYS) * Math.max(0, above));
   }
@@ -417,6 +456,32 @@ export class ContactWatcher {
     if (!friction) this.frictions.set(key, (friction = frictionBetween(a, b)));
     return friction;
   }
+}
+
+/** A wall holds the pieces that lean on it, and these hold the ones that lean on them the same way. */
+interface Held {
+  /** For each piece that something holds, the ways to what holds it. */
+  readonly ways: ReadonlyMap<number, readonly Vec3[]>;
+  /** Pieces in a row: which one, and the one that holds it. */
+  readonly rows: readonly (readonly [number, number])[];
+}
+
+function heldFromBehind(leans: readonly Lean[]): Held {
+  const ways = new Map<number, Vec3[]>();
+  const rows: [number, number][] = [];
+  let open = leans;
+  let left = Infinity;
+  while (open.length < left) {
+    left = open.length;
+    open = open.filter(({ piece, on, way }) => {
+      const isHeld = on === undefined || ways.get(on)?.some((next) => dot(way, next) > FROM_BEHIND);
+      if (!isHeld) return true;
+      ways.set(piece, [...(ways.get(piece) ?? []), way]);
+      if (on !== undefined) rows.push([piece, on]);
+      return false;
+    });
+  }
+  return { ways, rows };
 }
 
 /**
