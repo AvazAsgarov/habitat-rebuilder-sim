@@ -21,6 +21,7 @@ import { createRandom } from '../../shared/random';
 import { FLOOR_SHADE_SIZE, PARQUET_SIZE } from '../shade/recipes';
 import { Sculpt, type Finish } from '../shade/sculpt';
 import { surfaceMaterial } from '../shade/surface';
+import { daylight } from './daylight';
 import { BARS, HALL, WINDOWS, type Pane } from './windows';
 
 const FLOOR = -MAT_THICKNESS;
@@ -37,28 +38,12 @@ const CEILING = plain(0xeef0f2);
 const BEAM = plain(0xc79b68);
 const BENCH = plain(0xbf9c6e);
 const DARK = plain(0x7d8288);
-const GYM_MAT = plain(0x3f6fa8);
+const GYM_MAT = plain(0x6b8297);
 
 const SKY = new Color(5.4, 6, 6.6);
 /** Middle of a basketball hoop: metres in front of the side wall, and its place along the wall. */
 const HOOP = { reach: 1.16, z: 1 } as const;
 const LAMPS = Array.from({ length: 4 }, (_, i) => -7 + i * 4.8);
-
-/** Daylight that reaches a point: a base level plus each window as a small bright area. */
-function daylight(x: number, y: number, z: number, nx: number, ny: number, nz: number): number {
-  let sum = 0.52 + 0.1 * ny;
-  for (const { corner, along, width, height, normal } of WINDOWS) {
-    const dx = corner[0] + along[0] * width * 0.5 - x;
-    const dy = corner[1] + height * 0.5 - y;
-    const dz = corner[2] + along[2] * width * 0.5 - z;
-    const r2 = dx * dx + dy * dy + dz * dz + 1.5;
-    const r = Math.sqrt(r2);
-    const here = (dx * nx + dy * ny + dz * nz) / r;
-    const there = -(dx * normal[0] + dy * normal[1] + dz * normal[2]) / r;
-    if (here > 0 && there > 0) sum += (2.6 * width * height * here * there) / (Math.PI * r2);
-  }
-  return sum;
-}
 
 function buildRoom(): BufferGeometry {
   const { minX, maxX, minZ, maxZ, top } = HALL;
