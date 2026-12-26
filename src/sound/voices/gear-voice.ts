@@ -4,7 +4,7 @@ import type { GearTrain, Mesh } from '../gears';
 import type { Kit } from '../kit';
 import { motorBrightness, motorDb } from '../levels';
 import { fromDb } from '../make/dsp';
-import { gainNode, Knob } from './param';
+import { gainNode, Knob, Plug } from './param';
 
 /** How strong the tone of a pair of gears is, and the tones at 2, 3, 4 ... times its pitch. */
 const HARMONICS = [1, 0.52, 0.34, 0.2, 0.12, 0.07] as const;
@@ -20,8 +20,6 @@ const PAIR = 2;
 const WANDER_CENTS = 11;
 /** Its loudness wanders, too. */
 const WANDER_GAIN = 0.14;
-/** Seconds after which a motor that stands is taken off the desk. */
-const DIES_AWAY = 0.4;
 /** Hz. Above this lies the rushing of the brushes and the grease. */
 const BRUSHES = { pitch: 2400, q: 0.45 } as const;
 
@@ -31,15 +29,13 @@ export class GearVoice {
   private readonly level: Knob;
   private readonly tone: Knob;
   private readonly sources: AudioScheduledSourceNode[] = [];
-  private readonly end: GainNode;
-  /** When it was heard last. NaN as long as nobody listens to it. */
-  private heardAt = NaN;
+  private readonly plug: Plug;
 
   constructor(
     ctx: BaseAudioContext,
     private readonly train: GearTrain,
     kit: Required<Pick<Kit, 'hiss' | 'wander'>>,
-    private readonly out: AudioNode,
+    out: AudioNode,
     seed: number,
   ) {
     const random = createRandom(seed);
@@ -57,7 +53,7 @@ export class GearVoice {
     const tone = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 800, Q: 0.6 });
     often(tone.frequency);
     tone.connect(alive).connect(level);
-    this.end = level;
+    this.plug = new Plug(level, out);
 
     // The rushing comes in the beat of the teeth, not evenly: that is what makes it grind.
     const brushes = new BiquadFilterNode(ctx, {
@@ -102,18 +98,10 @@ export class GearVoice {
     const db = motorDb(this.train, turns, load);
     this.level.turn(db === null ? 0 : fromDb(db), now);
     // It dies away at the pitch that it had.
-    if (db === null) return this.restSince(now);
-    if (Number.isNaN(this.heardAt)) this.end.connect(this.out);
-    this.heardAt = now;
+    if (db === null) return this.plug.restSince(now);
+    this.plug.keep(now);
     this.turns.turn(Math.abs(turns) * pitch, now);
     this.tone.turn(motorBrightness(this.train, turns, load) * Math.sqrt(pitch), now);
-  }
-
-  /** Most motors stand most of the time. The browser works nothing out that goes nowhere. */
-  private restSince(now: number): void {
-    if (Number.isNaN(this.heardAt) || now - this.heardAt < DIES_AWAY) return;
-    this.end.disconnect();
-    this.heardAt = NaN;
   }
 
   stop(): void {

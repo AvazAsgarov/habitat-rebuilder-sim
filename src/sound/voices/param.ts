@@ -22,6 +22,34 @@ export class Knob {
   }
 }
 
+/** Seconds after which something silent is taken off the desk. */
+const DIES_AWAY = 0.4;
+
+/**
+ * Connects a voice to the desk only while it is heard. Most motors stand most of the time, and the
+ * browser works nothing out that goes nowhere.
+ */
+export class Plug {
+  /** When it was heard last. NaN as long as nobody listens to it. */
+  private heardAt = NaN;
+
+  constructor(
+    private readonly end: AudioNode,
+    private readonly out: AudioNode,
+  ) {}
+
+  keep(now: number): void {
+    if (Number.isNaN(this.heardAt)) this.end.connect(this.out);
+    this.heardAt = now;
+  }
+
+  restSince(now: number): void {
+    if (Number.isNaN(this.heardAt) || now - this.heardAt < DIES_AWAY) return;
+    this.end.disconnect();
+    this.heardAt = NaN;
+  }
+}
+
 /** A knob that starts at a value, for a node that is just being made. */
 export function gainNode(ctx: BaseAudioContext, value: number): GainNode {
   return new GainNode(ctx, { gain: value });

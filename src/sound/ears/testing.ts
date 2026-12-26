@@ -70,7 +70,7 @@ export class Hall {
     return this;
   }
 
-  most(what: Exclude<keyof RobotNoise, 'blows'>): number {
+  most(what: Exclude<keyof RobotNoise, 'blows' | 'holds'>): number {
     return Math.max(...this.heard.map((noise) => Math.abs(noise[what])));
   }
 

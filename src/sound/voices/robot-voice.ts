@@ -8,6 +8,7 @@ import { bumperDb, rollDb, slipDb } from '../levels';
 import { fromDb } from '../make/dsp';
 import type { Desk } from './desk';
 import { GearVoice } from './gear-voice';
+import { HumVoice } from './hum-voice';
 import { gainNode, Knob } from './param';
 
 export type VoiceKit = Required<Pick<Kit, 'hiss' | 'wander' | 'bodies'>>;
@@ -39,6 +40,7 @@ export class RobotVoice {
   private readonly lever: GearVoice | null;
   private readonly rollers: GearVoice | null;
   private readonly servo: GearVoice;
+  private readonly hum: HumVoice;
   private readonly left: GearVoice;
   private readonly right: GearVoice;
   private readonly roll: Knob;
@@ -84,6 +86,7 @@ export class RobotVoice {
     this.servo = motor(SERVO_TRAIN);
     this.lever = lever ? motor(leverTrain(lever)) : null;
     this.rollers = hasRollers ? motor(ROLLER_TRAIN) : null;
+    this.hum = new HumVoice(ctx, frame);
     this.motors = [this.left, this.right, this.servo, this.lever, this.rollers].filter(
       (voice) => voice !== null,
     );
@@ -113,6 +116,7 @@ export class RobotVoice {
     this.lever?.set(lever, lever > 0 ? UP : DOWN, pitch, now);
     this.rollers?.set(rollers, 0.6, pitch, now);
     this.servo.set(servo, 0.6, pitch, now);
+    this.hum.set(noise.holds, pitch, now);
     this.roll.turn(heard(rollDb(rolls)), now);
     this.bumper.turn(heard(bumperDb(rolls, onBumper)), now);
     this.slip.turn(heard(slipDb(slips)), now);
@@ -120,6 +124,7 @@ export class RobotVoice {
 
   stop(): void {
     for (const motor of this.motors) motor.stop();
+    this.hum.stop();
     this.hiss.stop();
     this.out.disconnect();
   }
