@@ -12,19 +12,27 @@ const PLAY_IN = process.env.PLAY_IN ?? 'chrome';
 
 type Use = PlaywrightTestConfig['use'];
 
-/** Chrome and Edge refuse to draw without a graphics card unless they are asked to. */
-const chromium: Use = {
-  browserName: 'chromium',
-  launchOptions: { args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] },
-};
+/** GitHub's machines have no graphics card, and browsers draw without one only when asked to. */
+const DRAW_WITHOUT_CARD = ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 
 const BROWSERS: Record<string, Use> = {
   // Locally the installed Chrome; on GitHub the Chromium that Playwright downloads.
-  chrome: { ...chromium, channel: process.env.CI ? undefined : 'chrome' },
-  edge: { ...chromium, channel: 'msedge' },
-  firefox: { browserName: 'firefox' },
+  chrome: {
+    channel: process.env.CI ? undefined : 'chrome',
+    launchOptions: { args: DRAW_WITHOUT_CARD },
+  },
+  edge: {
+    channel: 'msedge',
+    // With the stand-in of Windows the first picture of a match takes longer than a test waits.
+    launchOptions: { args: [...DRAW_WITHOUT_CARD, '--use-angle=swiftshader'] },
+  },
+  firefox: {
+    browserName: 'firefox',
+    launchOptions: { firefoxUserPrefs: { 'webgl.force-enabled': true } },
+  },
   webkit: { browserName: 'webkit' },
 };
+if (!BROWSERS[PLAY_IN]) throw new Error(`Nobody knows how to play in "${PLAY_IN}"`);
 
 export default defineConfig({
   timeout: process.env.CI ? 180_000 : 60_000,
@@ -39,7 +47,7 @@ export default defineConfig({
     actionTimeout: process.env.CI ? 60_000 : 10_000,
     // GitHub's machines have no graphics card: every pixel is drawn by the processor.
     viewport: process.env.CI ? { width: 640, height: 360 } : { width: 1280, height: 720 },
-    // Nobody has seen these browsers play yet, so the report brings a picture of every test.
+    // No test sees a wrong colour, so the report on another browser has a picture of every test.
     screenshot: PLAY_IN === 'chrome' ? 'off' : 'on',
   },
   projects: [
