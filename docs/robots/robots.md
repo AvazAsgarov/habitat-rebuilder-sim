@@ -45,7 +45,7 @@ Nobody types these numbers in. `npm run measure` lets an automatic driver play w
 
 ### The bot
 
-In a match against the bot it builds by the same recipes, with the same keys. Here every level played alone on the field.
+In a match against the bot it builds by the same recipes, with the same keys. Here every level played alone on the field, 6 matches with each robot.
 
 <!-- measured-bot:start -->
 
