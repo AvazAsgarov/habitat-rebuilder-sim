@@ -3,9 +3,9 @@ import type { Group, InstancedMesh, PerspectiveCamera, Scene, WebGLRenderer } fr
 import type { Clip } from '../modes/clips';
 import type { Vec3 } from '../shared/math';
 import type { SceneFrame } from '../sim/types';
-import type { Cameraman } from './cameraman';
+import type { Team } from '../spec/field';
 import type { Counted } from './effects/index';
-import type { Eye } from './eye';
+import { Eye } from './eye';
 import type { Match } from './match';
 
 import { transformAt } from './robots/gearing';
@@ -13,11 +13,15 @@ import { Spot } from './spot';
 import type { LookRig } from './spot/look-rig';
 import { Skins, skinsOf } from './spot/skins';
 import { rimsOf } from './spot/solids';
-import type { Edges, ReplayCamera } from './types';
+import type { PlayerView, ReplayCamera } from './types';
 
 export class ReplayPicture {
-  /** The pictures come from the recording. */
+  /** Somebody asked for the recording. */
+  isOpen = false;
+  /** Its first picture has come. Until then the match stays on the screen as it is. */
   isOn = false;
+  /** Its own eye: the cameras of the match wait where they are until the match goes on. */
+  readonly eye: Eye;
   readonly group: Group;
   private readonly spot: Spot;
   /** The camera at the spot of the scene that was opened last, and what it must not go into. */
@@ -26,13 +30,16 @@ export class ReplayPicture {
   /** The camera goes there together with the first picture of the scene, not before. */
   private isCut = false;
 
-  constructor(isCalm: () => boolean, containers: InstancedMesh) {
+  constructor(view: PlayerView, isCalm: () => boolean, containers: InstancedMesh) {
+    this.eye = new Eye(view, isCalm);
     this.spot = new Spot(isCalm, containers);
     this.group = this.spot.group;
   }
 
-  begin({ setup, pieces, robots }: Match): void {
+  /** A new match, seen by this player. */
+  begin({ setup, pieces, robots }: Match, player: Team): void {
     this.forget();
+    this.eye.begin(player, false);
     this.spot.begin({ setup, pieces, robots: robots.map(({ meshes }) => meshes) });
   }
 
@@ -40,31 +47,32 @@ export class ReplayPicture {
   end(): void {
     this.forget();
     this.spot.end();
+    this.eye.cameraman.begin();
   }
 
   /** Another picture has come. */
-  show(cameraman: Cameraman): void {
-    this.isOn = true;
+  show(): void {
+    this.isOpen = this.isOn = true;
     if (!this.isCut || !this.closeUp) return;
     this.isCut = false;
     this.spot.end();
-    cameraman.lookAt(this.closeUp, true);
+    this.eye.cameraman.lookAt(this.closeUp, true);
   }
 
-  lookAt(
-    clip: Clip,
-    decision: SceneFrame,
-    { pieces, robots }: Match,
-    picture: { readonly aspect: number; readonly covered: Edges },
-  ): void {
-    this.isOn = this.isCut = true;
+  /** Both follow this player when the camera is not at the spot. */
+  lookAt(clip: Clip, decision: SceneFrame, { pieces, robots }: Match, player: Team): void {
+    this.isOpen = this.isCut = true;
+    this.eye.team = player;
+    const picture = { aspect: this.eye.aspect, covered: this.eye.edges };
     const then = skinsOf(decision, pieces.kinds, robots);
     this.closeUp = this.spot.look(clip, decision, then, () => this.skins, picture);
   }
 
-  lookFrom(camera: ReplayCamera, cameraman: Cameraman): void {
-    this.isOn = true;
+  lookFrom(camera: ReplayCamera, player: Team): void {
+    this.isOpen = true;
     this.isCut = false;
+    this.eye.team = player;
+    const { cameraman } = this.eye;
     const isFree = (point: Vec3): boolean => this.skins.isFree(point);
     if (camera !== 'spot') cameraman.choose(camera, isFree);
     else if (this.closeUp) cameraman.lookAt(this.closeUp, false, isFree);
@@ -81,7 +89,8 @@ export class ReplayPicture {
   }
 
   /** The numbers of the pieces that are too many, or none. */
-  count({ effects, edges, camera, width, height }: Eye, { scene, pieces: { kinds } }: Match): void {
+  count({ scene, pieces: { kinds } }: Match): void {
+    const { effects, edges, camera, width, height } = this.eye;
     const { counted, holder, power } = this.spot;
     const pieces = counted.map((i): Counted => {
       const place = transformAt(scene.pieces, i);
@@ -97,6 +106,7 @@ export class ReplayPicture {
   }
 
   resize(width: number, height: number, ratio: number): void {
+    this.eye.resize(width, height, ratio);
     this.spot.resize(width, height, ratio);
   }
 
@@ -107,11 +117,12 @@ export class ReplayPicture {
   }
 
   dispose(): void {
+    this.eye.dispose();
     this.spot.dispose();
   }
 
   private forget(): void {
-    this.isOn = this.isCut = false;
+    this.isOpen = this.isOn = this.isCut = false;
     this.closeUp = null;
   }
 }

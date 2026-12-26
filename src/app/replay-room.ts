@@ -181,7 +181,7 @@ export class ReplayRoom implements ReplayActions {
   private lookFrom(camera: ReplayCamera): void {
     this.letGo();
     this.camera = camera;
-    this.view.lookFrom(camera);
+    this.view.lookFrom(camera, this.clip?.team);
   }
 
   private hold(code: string, isDown: boolean): void {

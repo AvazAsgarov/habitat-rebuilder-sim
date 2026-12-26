@@ -1,7 +1,7 @@
 /** What one player sees: a camera with its cameraman, the line that helps to aim, and the news. */
 import { Group, Matrix4, PerspectiveCamera, Vector3 } from 'three';
-import type { CameraMode } from '../progress/types';
 import { headingOf } from '../shared/math';
+import type { Team } from '../spec/field';
 import type { PieceKind } from '../spec/pieces';
 import { AimGuide } from './aim';
 import { Cameraman } from './cameraman';
@@ -9,24 +9,42 @@ import { USUAL_EDGES, type CameraPose } from './cameras';
 import { Effects } from './effects/index';
 import type { Own } from './match';
 import { aimOf } from './reach';
+import type { PlayerView } from './types';
 
 export class Eye {
   readonly camera = new PerspectiveCamera(45, 1, 0.05, 45);
   readonly cameraman: Cameraman;
   readonly effects: Effects;
   readonly aim = new AimGuide();
-  /** What only this player sees. */
+  /** What nobody else sees. */
   readonly group = new Group();
+  team: Team = 'blue';
   /** What the match display hides. */
   edges = USUAL_EDGES;
   /** Size of the picture in CSS pixels. */
   width = 1;
   height = 1;
 
-  constructor(camera: CameraMode, isCalm: () => boolean) {
-    this.cameraman = new Cameraman(camera, isCalm);
+  constructor(
+    private view: PlayerView,
+    isCalm: () => boolean,
+  ) {
+    this.cameraman = new Cameraman(view.camera, isCalm);
     this.effects = new Effects(isCalm);
     this.group.add(this.aim.group, this.effects.group);
+    this.showAim(false);
+  }
+
+  /** A new match for the player of this team. `isDuel`: the others are people as well. */
+  begin(team: Team, isDuel: boolean): void {
+    this.team = team;
+    this.effects.reset(team, isDuel);
+    this.cameraman.begin();
+  }
+
+  setView(view: PlayerView): void {
+    if (view.camera !== this.view.camera) this.cameraman.choose(view.camera);
+    this.view = view;
   }
 
   get aspect(): number {
@@ -43,20 +61,21 @@ export class Eye {
     this.aim.place(aimOf(model.reach, base, tool, kinds, poses));
   }
 
+  /** The ring is there only for somebody who drives. */
+  showAim(isDriving: boolean): void {
+    this.aim.group.visible = isDriving && this.view.aimGuide;
+  }
+
   follow({ model, base, tool }: Own, dt: number): void {
-    this.look(
-      this.cameraman.update(
-        {
-          team: model.team,
-          robot: base.position,
-          heading: headingOf(base.rotation),
-          tool,
-          aspect: this.aspect,
-          covered: this.edges,
-        },
-        dt,
-      ),
-    );
+    const subject = {
+      team: model.team,
+      robot: base.position,
+      heading: headingOf(base.rotation),
+      tool,
+      aspect: this.aspect,
+      covered: this.edges,
+    };
+    this.look(this.cameraman.update(subject, dt));
   }
 
   look(pose: CameraPose): void {
