@@ -228,7 +228,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       pace = paceOf(settings);
       reachedAt = null;
       steady = createSteadyLine();
-      team = 'blue';
+      team = settings.side;
       botName = `${SKILL_NAMES[settings.botSkill]} bot`;
       setNames();
       element.classList.toggle('is-duel', isDuel());
@@ -247,7 +247,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       say('');
       counters.reset();
       hint.set(NO_HINT);
-      countdown.start(isDuel() ? 'You are blue' : null);
+      countdown.start(isDuel() ? `You are ${team}` : null, team);
       chosenCamera = settings.camera;
       setCamera(CAMERA_NAMES[chosenCamera]);
       drawKeys(settings);
@@ -258,14 +258,10 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       );
     },
     update(status, isFree) {
-      const { remaining, robot, drill } = status;
+      const { remaining, drill } = status;
       last = status;
       setCamera(isFree ? 'Free' : CAMERA_NAMES[chosenCamera]);
       seeFromAbove(!isFree && chosenCamera === 'top');
-      if (robot.team !== team) {
-        team = robot.team;
-        setNames();
-      }
       (drill ? drillBoard : isDuel() ? duelBoard : soloBoard).update(status);
       news.update(status);
       counters.update(status);
@@ -278,7 +274,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       const goal = moveOf(status);
       const call = calls?.now(status);
       const move = warning.text ? warning : goal;
-      const pull = pullNow(status.damage?.[robot.team], driving, signs);
+      const pull = pullNow(status.damage?.[team], driving, signs);
       if (move.text) hint.set(move);
       else if (call && level === 'easy') hint.set({ ...NO_HINT, call });
       else hint.set({ ...NO_HINT, text: pull });

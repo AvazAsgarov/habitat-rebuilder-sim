@@ -34,7 +34,7 @@ export function createCountdown() {
   return {
     element,
     /** `sideText` tells the player which team is theirs. */
-    start(sideText: string | null, team: Team = 'blue') {
+    start(sideText: string | null, team: Team) {
       side.hidden = sideText === null;
       side.textContent = sideText;
       side.dataset.owner = team;

@@ -42,12 +42,9 @@ export function createReplay(actions: UiActions): ReplayScreen {
   const own = score('You');
   const bot = score('Bot');
 
-  const heading = el(
-    'header',
-    { class: 'replay-top' },
-    el('h1', {}, 'Replay', speedNote),
-    el('div', { class: 'replay-board' }, own.element, el('p', {}, clock), bot.element),
-  );
+  const board = el('div', { class: 'replay-board' });
+  const clockPlate = el('p', {}, clock);
+  const heading = el('header', { class: 'replay-top' }, el('h1', {}, 'Replay', speedNote), board);
   const deckPlate = el('footer', { class: 'deck' }, timeLine.element, deck.element);
   const element = el(
     'section',
@@ -101,6 +98,10 @@ export function createReplay(actions: UiActions): ReplayScreen {
       own.element.className = isDuel ? `score-${team}` : '';
       bot.element.hidden = !isDuel;
       bot.element.className = `score-${otherTeam(team)}`;
+      // As on the scoreboard of the match: blue on the left.
+      const isRed = isDuel && team === 'red';
+      const [left, right] = isRed ? [bot, own] : [own, bot];
+      board.replaceChildren(left.element, clockPlate, right.element);
       timeLine.open(next);
       scenes.open(next);
       ruling.open(next);

@@ -64,7 +64,9 @@ export function soloResult(
     ].filter((item) => item !== null),
     // The step is what comes next, and the sentence above names it.
     advice: lost.length > 0 || result.crew ? null : nextStep(data, result, bill),
-    bill: isEmpty ? null : billTable([bill], matchSeconds(data, result)),
+    bill: isEmpty
+      ? null
+      : billTable([{ bill, side: 'you', team: result.team }], matchSeconds(data, result)),
     ...(result.crew && { other: swapOffer(settings) }),
   };
 }

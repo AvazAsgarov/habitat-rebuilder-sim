@@ -273,7 +273,7 @@ export class Game implements UiActions {
     this.settings = settings;
     saveSettings(settings, before);
     this.view.setOptions(this.viewOptions());
-    if (settings.robotId !== before.robotId) this.showRobot();
+    if (settings.robotId !== before.robotId || settings.side !== before.side) this.showRobot();
     if (settings.driver !== before.driver || settings.keySet !== before.keySet) {
       this.people = this.peopleHere();
     }
@@ -351,16 +351,20 @@ export class Game implements UiActions {
     this.refreshHome();
     this.ui.showSpeedHelp(this.withoutCard ? 'no-card' : null);
     clearTimeout(this.robotTimer);
-    this.view.showIdle(this.settings.robotId, { covered: this.covered });
+    this.showIdle();
   }
 
   /** Building a robot takes a moment: the menu answers first, and of many quick changes only the last one is built. */
   private showRobot(): void {
     clearTimeout(this.robotTimer);
     this.robotTimer = window.setTimeout(() => {
-      if (this.screen !== 'home') return;
-      this.view.showIdle(this.settings.robotId, { covered: this.covered });
+      if (this.screen === 'home') this.showIdle();
     }, ANSWER_MS);
+  }
+
+  private showIdle(): void {
+    const { robotId, side } = this.settings;
+    this.view.showIdle(robotId, { covered: this.covered, team: side });
   }
 
   private viewOptions(): ViewOptions {

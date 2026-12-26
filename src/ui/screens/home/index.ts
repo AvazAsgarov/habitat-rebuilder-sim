@@ -13,6 +13,7 @@ import {
   paceChoice,
   pieceChoice,
   qualityChoice,
+  sideChoice,
   treeChoice,
 } from '../../parts/settings';
 import type { UiActions, UiData } from '../../types';
@@ -85,6 +86,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     refresh();
   });
   const botRobot = botRobotChoice(data.robots, change);
+  const side = sideChoice('home', change);
   const pace = paceChoice('home', change);
   const breakdowns = breakdownsChoice('home', change);
   const quality = qualityChoice('home', change);
@@ -111,6 +113,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
         content: el(
           'div',
           { class: 'scroll settings' },
+          side.element,
           pace.element,
           breakdowns.element,
           quality.element,
@@ -206,6 +209,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     drawer.rename('robot', robot.name);
     compare.show(state);
     stage.show(robot);
+    side.set(settings.side);
     pace.set(paceOf(settings));
     breakdowns.set(settings.breakdowns ? 'on' : 'off');
     quality.set(settings.quality);

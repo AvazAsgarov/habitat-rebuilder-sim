@@ -72,7 +72,13 @@ export function duelResult(
       savedNote(about.saved),
     ].filter((item) => item !== null),
     advice: stopped || result.crew ? null : nextStep(data, result, own),
-    bill: billTable([own, bot], matchSeconds(data, result), ['you', 'bot']),
+    bill: billTable(
+      [
+        { bill: own, side: 'you', team },
+        { bill: bot, side: 'bot', team: opponent.team },
+      ],
+      matchSeconds(data, result),
+    ),
     ...(skill && {
       other: { label: `Play ${SKILL_NAMES[skill]}`, change: { botSkill: skill } },
     }),

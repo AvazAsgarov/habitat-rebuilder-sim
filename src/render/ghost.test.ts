@@ -73,6 +73,13 @@ describe.each(ROBOTS)('the ghost of $name', (robot) => {
     close(ghost.poseAt(SECONDS + 5)!, SECONDS * SPEED);
   });
 
+  it('drives on the red side for a red player, and is the robot of blue seen in a mirror', () => {
+    ghost.begin(trackOf(robot), 'red', shelf);
+    const [red] = ghost.poseAt(null)!;
+    expect(red).toBeCloseTo(START_POSES.red.x, 3);
+    expect(ghost.poseAt(2)![0]).toBeCloseTo(red! - 2 * SPEED, 3);
+  });
+
   it('has every part and every wheel in its place, twice: for the depth and for the glass', () => {
     const pose = show(2);
     const bodies = pose.length / 7;

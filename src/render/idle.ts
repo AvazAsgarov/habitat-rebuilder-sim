@@ -3,7 +3,7 @@ import { getRobot, type RobotDefinition } from '../robots/index';
 import { IDENTITY, type Transform } from '../shared/math';
 import { createRandom } from '../shared/random';
 import type { PieceStart, SceneFrame, WorldSetup } from '../sim/types';
-import { PLAN, rectToWorld, TAPE_WIDTH, type StartPose } from '../spec/field';
+import { PLAN, rectToWorld, TAPE_WIDTH, type StartPose, type Team } from '../spec/field';
 import {
   BLOCK_COUNT,
   CONE_COUNT,
@@ -65,7 +65,7 @@ export class IdleScene {
   /** Index of each piece that the robot carries. The others stay where they are. */
   readonly carried: readonly number[];
 
-  constructor(robotId: string) {
+  constructor(robotId: string, team: Team = 'blue') {
     this.robot = getRobot(robotId);
     const taken = { block: 0, cone: 0 };
     this.carried = loadOf(this.robot).map((kind) => {
@@ -75,7 +75,7 @@ export class IdleScene {
     // The order never changes, so a change of the robot leaves the pieces alone.
     this.setup = {
       pieces: [...LYING, ...TREES],
-      robots: [{ team: 'blue', robotId, pose: IDLE_SPOT }],
+      robots: [{ team, robotId, pose: IDLE_SPOT }],
     };
   }
 

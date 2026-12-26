@@ -33,7 +33,7 @@ export class MenuShow {
 
   begin(robotId: string, options: IdleOptions): WorldSetup {
     this.hand.meet(robotId);
-    this.scene = new IdleScene(robotId);
+    this.scene = new IdleScene(robotId, options.team);
     this.options = options;
     return this.scene.setup;
   }
