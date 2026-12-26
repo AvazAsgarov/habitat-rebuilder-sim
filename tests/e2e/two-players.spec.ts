@@ -206,6 +206,62 @@ test('a button of the check that somebody reached with Tab answers the keyboard'
   await expect(half(page, 'Blue')).toBeVisible({ timeout: 30_000 });
 });
 
+test('whoever has walked with Tab and then tries the keys presses no button with them', async ({
+  page,
+}) => {
+  await visitWith(page, { settings: { quality: 'fast' } });
+  await openTwo(page);
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  const task = page.getByRole('heading', { name: 'Hold all lit keys' });
+  await expect(task).toBeVisible();
+  const done = page.locator('.key-check:visible .is-done');
+  const lit = page.locator('.keyboard .is-asked:visible');
+  const codes = (): Promise<string[]> =>
+    lit.evaluateAll((keys) => keys.map((key) => (key as SVGElement).dataset.code!));
+  // `Space` comes first: at that moment it could still mean the button.
+  const holdAll = async (): Promise<void> => {
+    const all = (await codes()).sort((one, other) => +(other === 'Space') - +(one === 'Space'));
+    for (const code of all) await page.keyboard.down(code);
+    for (const code of all.reverse()) await page.keyboard.up(code);
+  };
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Some stay dark' })).toBeFocused();
+  await holdAll();
+  await expect(done).toHaveCount(1);
+  await tabTo(page, 'Skip');
+  await holdAll();
+  await expect(done).toHaveCount(2);
+  await expect(task).toBeVisible();
+
+  // Chosen with an arrow key: after that `Space` belongs to the check again.
+  for (let step = 0; step < 6; step++) {
+    await page.keyboard.press('Tab');
+    if (await page.evaluate(() => document.activeElement?.matches('.key-check input'))) break;
+  }
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.is-asked[data-code="KeyI"]:visible')).toHaveCount(1);
+  await page.keyboard.down('Space');
+  await expect(page.locator('.is-asked[data-code="Space"]:visible')).toHaveClass(/is-down/);
+  await page.keyboard.up('Space');
+});
+
+test('a key that somebody lets go while the page speaks of lost keys is up in the next try', async ({
+  page,
+}) => {
+  await visitWith(page, { settings: { quality: 'fast' } });
+  await openTwo(page);
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.keyboard.down('KeyW');
+  await page.keyboard.down('KeyA');
+  await page.getByRole('button', { name: 'Some stay dark' }).click();
+  await expect(page.getByRole('heading', { name: 'This keyboard loses' })).toBeVisible();
+  await page.keyboard.up('KeyW');
+  await page.keyboard.up('KeyA');
+  await page.getByRole('button', { name: 'Once more' }).click();
+  await expect(page.locator('.is-asked[data-code="KeyW"]:visible')).toHaveCount(1);
+  await expect(page.locator('.keyboard .is-down:visible')).toHaveCount(0);
+});
+
 test('when both sets lose a key the page says what helps, and a crew has a check of its own', async ({
   page,
 }) => {

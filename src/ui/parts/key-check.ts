@@ -48,6 +48,8 @@ export function createKeyCheck(
    * `Space`, `Enter` and the arrows all the time, and after a click its button keeps the focus.
    */
   let isByTab = false;
+  /** All keys that are down on this page. */
+  const held = new Set<string>();
 
   const task = el('h2', {});
   const places = el('span', { class: 'check-steps', 'aria-hidden': 'true' });
@@ -93,6 +95,7 @@ export function createKeyCheck(
 
   function begin(): void {
     step = 'hold';
+    isByTab = false;
     sets.set(settings!.keySet);
     const people = peopleOf(settings!, robots);
     drawing.show(keyZones(keySet(settings!.keySet), people, { withPage: false }));
@@ -178,7 +181,14 @@ export function createKeyCheck(
       return;
     }
     if (!isShown() || code === 'Escape') return;
+    if (type === 'keydown') held.add(code);
+    else held.delete(code);
     const isTrying = step === 'hold';
+    if (isByTab && held.size > 1) {
+      // Two keys at once: they try them, and the first one did not mean the button either.
+      isByTab = false;
+      if (isTrying) for (const one of held) check.press(one);
+    }
     const isPress =
       PRESSES.test(code) && target instanceof Element && target.matches('button, input');
     const isAnswered = isPress && isByTab;
@@ -187,9 +197,10 @@ export function createKeyCheck(
       event.stopPropagation();
       if (isPress || isTaken(event)) event.preventDefault();
     }
-    if (!isTrying) return;
+    // Also between two tries, or the key would count as held in the next one.
     if (type === 'keyup') check.release(code);
-    else if (!isAnswered) check.press(code);
+    if (!isTrying) return;
+    if (type === 'keydown' && !isAnswered) check.press(code);
     if (check.state.isDone) {
       step = 'done';
       finish(keySet(settings!.keySet));
@@ -200,7 +211,8 @@ export function createKeyCheck(
   window.addEventListener('keyup', listen, { capture: true });
   window.addEventListener('pointerdown', () => (isByTab = false), { capture: true });
   window.addEventListener('blur', () => {
-    if (!isShown() || step !== 'hold') return;
+    held.clear();
+    if (!isShown()) return;
     check.letGo();
     draw();
   });
@@ -209,6 +221,7 @@ export function createKeyCheck(
     element,
     start(now, word) {
       settings = now;
+      held.clear();
       last = word;
       next = null;
       const people = peopleOf(now, robots);
