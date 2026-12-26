@@ -94,6 +94,8 @@ export interface RobotStatus {
   readonly current: number;
   readonly toolPoint: Vec3;
   readonly gripClosed: boolean;
+  /** It has let go, but the fingers or the pieces still move. To leave now would take them along. */
+  readonly isHandOpening: boolean;
   readonly carrying: number;
   /** How many of the carried pieces are cones. */
   readonly cones: number;

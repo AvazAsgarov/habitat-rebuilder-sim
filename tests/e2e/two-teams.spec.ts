@@ -199,7 +199,14 @@ test('a slow computer brings one line, and never two', async ({ page }) => {
 });
 
 const stuck: SessionStatus['robot'] = {
-  ...{ team: 'blue', speed: 0, current: 0, toolPoint: [-1, 0.2, 0.1], gripClosed: false },
+  ...{
+    team: 'blue',
+    speed: 0,
+    current: 0,
+    toolPoint: [-1, 0.2, 0.1],
+    gripClosed: false,
+    isHandOpening: false,
+  },
   ...{
     carrying: 0,
     cones: 0,

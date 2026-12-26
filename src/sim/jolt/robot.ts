@@ -31,6 +31,20 @@ const PIECE_MASS_UNDER_ROBOT = 0.25;
 const HUB_INSET = 0.002;
 /** The guard of a wheel is this much smaller, so that the wheel itself still climbs what it meets. */
 const GUARD_INSET = 0.003;
+/**
+ * kg.m2 that the hand of a lift gets on top of its own about the axis of its hinge. The spring of the
+ * bars holds the whole robot by this one light part, and the easier that turns, the more rounds the
+ * solver needs. Nobody can see it: the hand tips only together with the frame, which has sixty times
+ * as much.
+ */
+const HAND_ROTOR = 0.001;
+/**
+ * A last net: m/s, and rad/s for all but the wheels and rollers. If the engine gets a push wrong, the
+ * robot jumps a little and the match goes on. A robot drives at 1.7 m/s at most, but a single part of
+ * it can come close to the limit for a step.
+ */
+const MAX_SPEED = 5;
+const MAX_SPIN = 40;
 
 type Side = Wheel['side'];
 
@@ -75,6 +89,9 @@ export class RobotBodies {
     const layer = LAYER[team];
     const addPart = (part: Part, index: number): SimBody => {
       const guards = index === 0 ? definition.wheels.map(guardOf) : [];
+      const rolls = definition.joints.some(
+        ({ child, max }) => child === part.id && max === Infinity,
+      );
       return engine.add({
         ref: `robot:${team}:${part.role}`,
         shape: partShape(engine, part, guards),
@@ -82,9 +99,12 @@ export class RobotBodies {
         surface: partSurface(part, guards),
         position: part.at,
         mass: part.mass,
+        rotor: definition.joints.some(isLevel(part.id)) ? HAND_ROTOR : 0,
         pressedMass: PIECE_MASS_UNDER_ROBOT,
-        rolls: definition.joints.some(({ child, max }) => child === part.id && max === Infinity),
+        rolls,
         passes: partPasses(part, guards),
+        maxSpeed: MAX_SPEED,
+        ...(!rolls && { maxSpin: MAX_SPIN }),
       });
     };
     /** All wheels of a side together turn the rotor in their motor along. */
@@ -100,6 +120,7 @@ export class RobotBodies {
         mass: isOmni(wheel) ? wheel.mass / 2 : wheel.mass,
         rotor: isOmni(wheel) ? 0 : rotorOf(wheel),
         pressedMass: PIECE_MASS_UNDER_ROBOT,
+        maxSpeed: MAX_SPEED,
       });
     const addTread = (wheel: Wheel): SimBody =>
       engine.add({
@@ -110,6 +131,7 @@ export class RobotBodies {
         position: wheel.at,
         mass: wheel.mass / 2,
         rotor: rotorOf(wheel),
+        maxSpeed: MAX_SPEED,
       });
     definition.parts.forEach((part, i) => this.parts.set(part.id, addPart(part, i)));
     this.wheels = definition.wheels.map(addWheel);
@@ -312,6 +334,12 @@ export class RobotBodies {
     for (const native of [...natives, ...left, ...right, ...this.bars]) native.ResetWarmStart();
   }
 }
+
+/** Is this part kept level by the bars of a lift? */
+const isLevel =
+  (part: string) =>
+  ({ child, drive, follows }: Joint): boolean =>
+    child === part && drive.type === 'link' && follows?.ratio === -1;
 
 const isOmni = (wheel: Wheel): boolean => wheel.type === 'omni';
 

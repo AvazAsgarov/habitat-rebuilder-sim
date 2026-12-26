@@ -69,7 +69,7 @@ export interface LinkDrive {
   readonly stiffness: number;
 }
 
-export interface Joint {
+interface AnyJoint {
   readonly id: string;
   readonly type: 'hinge' | 'slider';
   readonly parent: string;
@@ -79,15 +79,20 @@ export interface Joint {
   readonly axis: Vec3;
   readonly min: number;
   readonly max: number;
-  readonly drive: MotorDrive | ServoDrive | LinkDrive;
-  /** Fastest commanded speed, rad/s or m/s. */
-  readonly speed: number;
   /** Moves with another joint: target = ratio x that joint's angle + own target. */
   readonly follows?: Following;
 }
 
 /** A joint with a motor or a servo of its own. */
-export type PoweredJoint = Joint & { readonly drive: MotorDrive | ServoDrive };
+export interface PoweredJoint extends AnyJoint {
+  readonly drive: MotorDrive | ServoDrive;
+  /** Fastest commanded speed, rad/s or m/s. */
+  readonly speed: number;
+}
+export interface LinkJoint extends AnyJoint {
+  readonly drive: LinkDrive;
+}
+export type Joint = PoweredJoint | LinkJoint;
 export const isPowered = (joint: Joint): joint is PoweredJoint => joint.drive.type !== 'link';
 
 export interface Following {
