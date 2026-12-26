@@ -1,4 +1,4 @@
-import { Matrix4, Texture, Vector3, WebGLRenderTarget, Mesh } from 'three';
+import { Matrix4, Mesh, Texture, Vector3, WebGLRenderTarget, type Camera, type Scene } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Clip } from '../modes/clips';
 import type { DrillStatus, Mark } from '../modes/drill';
@@ -25,6 +25,8 @@ const asked = vi.hoisted(() => ({
   at: [] as readonly number[],
   /** Only a part of the picture is drawn on. */
   isPart: false,
+  /** What was in the last picture of the outlines. */
+  outlined: [] as Mesh[],
 }));
 
 // Everything but the graphics card is real.
@@ -51,8 +53,15 @@ vi.mock('three', async (original) => ({
     setScissorTest(isPart: boolean): void {
       asked.isPart = isPart;
     }
-    render(_scene: unknown, camera: unknown): void {
+    render(scene: Scene, camera: Camera): void {
       asked.pictures++;
+      if (scene.overrideMaterial) {
+        asked.outlined = [];
+        scene.traverseVisible((thing) => {
+          const isDrawn = thing instanceof Mesh && thing.layers.test(camera.layers);
+          if (isDrawn) asked.outlined.push(thing);
+        });
+      }
       asked.halves = [...asked.halves.slice(-3), { at: asked.at, camera }];
     }
     dispose(): void {}
@@ -459,6 +468,24 @@ describe('the view', () => {
       view.push(scene, live, now);
       run(0.02);
       expect(robots()).toBe(0);
+    });
+
+    it('draws no outline round people and things in the hall', () => {
+      view.setOptions({
+        quality: 'balanced',
+        pieceLook: 'colour',
+        camera: 'driver',
+        aimGuide: true,
+        crowd: true,
+      });
+      view.load(setup, ['blue']);
+      const status = { elapsed: 0, remaining: 180, scores: {} } as SessionStatus;
+      view.push(scene, status, now);
+      view.show(scene, status);
+      view.mark(decision);
+      run(0.5);
+      expect(asked.outlined.length).toBeGreaterThan(0);
+      expect(asked.outlined.filter(({ userData }) => !userData.role)).toHaveLength(0);
     });
 
     it('leaves nothing dark or lit behind when it is closed at the decision', () => {

@@ -8,11 +8,11 @@ import { Cameraman } from './cameraman';
 import { USUAL_EDGES, type CameraPose } from './cameras';
 import { Effects } from './effects/index';
 import { Inset, type Box } from './inset';
+import { LAYERS } from './layers';
 import { aimAt } from './lens';
 import type { Own } from './match';
 import { aimOf } from './reach';
 import type { PlayerView } from './types';
-import { SCENERY } from './world/venue';
 
 export class Eye {
   readonly camera = new PerspectiveCamera(45, 1, 0.05, 45);
@@ -37,7 +37,7 @@ export class Eye {
     private view: PlayerView,
     isCalm: () => boolean,
   ) {
-    this.camera.layers.enable(SCENERY);
+    this.camera.layers.enable(LAYERS.scenery);
     this.cameraman = new Cameraman(view.camera, isCalm);
     this.effects = new Effects(isCalm);
     this.inset = new Inset(isCalm);

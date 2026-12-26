@@ -7,6 +7,7 @@ import { Group, type Material, type Mesh } from 'three';
 import type { Moment, SessionStatus } from '../../../modes/types';
 import type { Vec3 } from '../../../shared/math';
 import { MAT_THICKNESS, type Team } from '../../../spec/field';
+import { LAYERS } from '../../layers';
 import { Scoreboard } from './board';
 import type { Scene } from './corner';
 import { Crowd } from './crowd';
@@ -26,9 +27,6 @@ const SCENES: Record<HallPart['id'], () => Scene> = {
   sitters: sittersOf,
 };
 
-/** Cameras that show the hall draw this layer as well. The small picture of the hand does not. */
-export const SCENERY = 1;
-
 interface Built {
   readonly meshes: readonly Mesh[];
   readonly crowd: Crowd | null;
@@ -44,7 +42,7 @@ function* build(id: HallPart['id']): Steps<Built> {
   if (crowd) meshes.push(crowd.mesh);
   for (const mesh of meshes) {
     mesh.matrixAutoUpdate = false;
-    mesh.layers.set(SCENERY);
+    mesh.layers.set(LAYERS.scenery);
     // Before the walls, but after everything on the field: what is hidden costs almost nothing.
     if (mesh !== shade) mesh.renderOrder = 7;
   }
@@ -69,7 +67,7 @@ export class Venue {
     const front = z + BOARD.depth / 2 + 0.002;
     this.board.mesh.position.set(x, y + BOARD.middle - MAT_THICKNESS, front);
     this.board.mesh.renderOrder = 7;
-    this.board.mesh.layers.set(SCENERY);
+    this.board.mesh.layers.set(LAYERS.scenery);
     this.group.add(this.board.mesh);
     this.choose(false, 0);
   }
