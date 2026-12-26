@@ -1,0 +1,222 @@
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { JUDGE_KEYS, RULE_KEYS } from '../control';
+import type { Clip } from '../modes/clips';
+import { PLAY_RULES, type Violation } from '../modes/judging';
+import type { Mark } from '../progress';
+import type { GameView } from '../render/types';
+import type { PlayPenaltyId } from '../spec/rules';
+import type { GameUi, JudgedResult, JudgeState } from '../ui/types';
+import { JudgeRoom } from './judge-room';
+import type { Logbook } from './logbook';
+import type { ToWorker } from './protocol';
+
+const END = 182;
+const hit: Violation = { rule: 'P-HIT', team: 'red', time: 20, until: 20 };
+const cross: Violation = { rule: 'P-CROSS', team: 'blue', time: 40, until: 42 };
+const wall: Violation = { rule: 'P-WALL', team: 'blue', time: END, until: END };
+const LOG = [hit, cross, wall];
+
+const clipOf = ({ rule, team, time }: Violation): Clip => ({
+  ...{ kind: 'penalty', team, rule, points: -50, count: 1 },
+  ...{ time, first: time, from: time - 3, to: time + 2, at: [0, 0, 0], pieces: [] },
+});
+
+const ui = {
+  openJudge: vi.fn(),
+  drawJudge: vi.fn<(state: JudgeState) => void>(),
+  showJudged: vi.fn<(result: JudgedResult) => void>(),
+};
+const view = {
+  show: vi.fn(),
+  lookAt: vi.fn(),
+  lookOver: vi.fn(),
+  walk: vi.fn(),
+  mark: vi.fn(),
+  letGo: vi.fn(() => false),
+};
+const send = vi.fn<(message: ToWorker) => void>();
+let marks: Record<number, Mark>;
+const logbook = {
+  get judged() {
+    return marks;
+  },
+  judge: (number: number, mark: Mark) => ((marks[number] = mark), true),
+};
+let room: JudgeRoom;
+let nowMs = 0;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  nowMs = 0;
+  marks = {};
+  room = new JudgeRoom(
+    ui as unknown as GameUi,
+    view as unknown as GameView,
+    send,
+    logbook as unknown as Logbook,
+  );
+  room.open(3);
+});
+
+/** The worker has played the match up to here. */
+const play = (known = Infinity, end: number | null = END): void =>
+  room.learn({ type: 'truth', log: LOG, known, end });
+/** It answers whatever was asked for last. */
+function answer(): void {
+  const asked = send.mock.lastCall?.[0];
+  send.mockClear();
+  if (asked?.type === 'review') {
+    room.review({ type: 'review', clips: LOG.map(clipOf), moments: [], start: 0, end: END });
+  }
+  if (asked?.type === 'look') {
+    room.receive({ type: 'scene', time: asked.time, scene: {} as never, status: {} as never });
+  }
+}
+/** Lets time pass, with an answer from the worker for every picture. */
+function draw(seconds = 0.02): JudgeState {
+  for (let ms = 0; ms < seconds * 1000; ms += 20) {
+    room.draw((nowMs += 20));
+    answer();
+  }
+  return ui.drawJudge.mock.lastCall![0];
+}
+const press = (code: string, isRepeat = false): boolean => room.press(code, isRepeat);
+const call = (team: 'blue' | 'red', rule: PlayPenaltyId): JudgeState => {
+  press(JUDGE_KEYS[team]);
+  press(RULE_KEYS[PLAY_RULES.indexOf(rule)]!);
+  return draw();
+};
+
+test('the match waits until the computer is far enough ahead', () => {
+  expect(draw(1)).toMatchObject({ stage: 'watch', time: 0, isWaiting: true });
+  play(4, null);
+  expect(draw(1)).toMatchObject({ time: 0, isWaiting: true });
+  play(10, null);
+  expect(draw(2).time).toBeCloseTo(2, 1);
+  // It never runs past what is known, and then it waits again.
+  expect(draw(20)).toMatchObject({ time: 9, isWaiting: true });
+});
+
+test('the key for faster is for holding', () => {
+  play();
+  press(JUDGE_KEYS.faster);
+  expect(draw(1).time).toBeCloseTo(4, 0);
+  room.release(JUDGE_KEYS.faster);
+  expect(draw(1).time).toBeCloseTo(5, 0);
+});
+
+test('a right call shows the scene, and then the match goes on where it was', () => {
+  play();
+  draw(21);
+  press(JUDGE_KEYS.whistle);
+  const { time } = draw(1);
+  expect(call('red', 'P-HIT')).toMatchObject({
+    stage: 'ruled',
+    ruling: { kind: 'right', violation: hit },
+  });
+  draw(0.1);
+  expect(view.lookAt).toHaveBeenCalledOnce();
+  draw(3);
+  expect(view.mark.mock.lastCall![0]).toMatchObject({ rule: 'P-HIT', team: 'red' });
+  press(JUDGE_KEYS.whistle);
+  expect(draw()).toMatchObject({ stage: 'watch', ruling: null });
+  expect(draw().time).toBeCloseTo(time, 1);
+  expect(view.lookOver.mock.lastCall).toEqual(['field']);
+});
+
+test('after a wrong call the match stays, says no more than that, and takes another one', () => {
+  play();
+  draw(21);
+  press(JUDGE_KEYS.whistle);
+  expect(call('blue', 'P-HIT')).toMatchObject({
+    stage: 'call',
+    ruling: { kind: 'wrong-team', violation: null },
+    ...{ team: null, rule: null },
+  });
+  expect(call('red', 'P-HIT')).toMatchObject({ stage: 'ruled', ruling: { kind: 'right' } });
+});
+
+test('rule and team can come in any order', () => {
+  play();
+  draw(21);
+  press(JUDGE_KEYS.whistle);
+  press(RULE_KEYS[PLAY_RULES.indexOf('P-HIT')]!);
+  expect(draw()).toMatchObject({ stage: 'call', rule: 'P-HIT' });
+  press(JUDGE_KEYS.red);
+  expect(draw().ruling?.kind).toBe('right');
+});
+
+test('what was missed can be watched while the match waits', () => {
+  play();
+  draw(24);
+  press(JUDGE_KEYS.again);
+  expect(draw()).toMatchObject({ stage: 'ruled', ruling: { kind: 'missed', violation: hit } });
+  press(JUDGE_KEYS.whistle);
+  expect(draw().time).toBeCloseTo(24, 0);
+});
+
+describe('when time is up', () => {
+  const finish = (): JudgeState => {
+    play();
+    press(JUDGE_KEYS.faster);
+    return draw(END / 4 + 1);
+  };
+
+  test('one side after the other is judged from the still picture', () => {
+    expect(finish()).toMatchObject({ stage: 'end-picture', time: END, picture: { team: 'blue' } });
+    press('Digit2');
+    expect([...draw().picture!.marked]).toEqual(['P-WALL']);
+    press(JUDGE_KEYS.whistle);
+    expect(draw().picture!.answers).toMatchObject([
+      { kind: 'fine' },
+      { kind: 'right', violation: wall },
+      { kind: 'fine' },
+    ]);
+    press(JUDGE_KEYS.done);
+    expect(draw().picture).toMatchObject({ team: 'red', answers: null });
+    press(JUDGE_KEYS.done);
+    press(JUDGE_KEYS.done);
+    expect(draw().stage).toBe('over');
+  });
+
+  test('the mark is kept under the number of the match, and the next one is offered', () => {
+    finish();
+    for (let i = 0; i < 4; i++) press(JUDGE_KEYS.done);
+    expect(marks).toEqual({ 3: { right: 0, wrong: 0, missed: 3 } });
+    expect(ui.showJudged.mock.lastCall![0]).toMatchObject({
+      ...{ best: null, next: 1, saved: true },
+      violations: LOG,
+    });
+  });
+
+  test('every scene can be watched from the result, and it leads back there', () => {
+    finish();
+    for (let i = 0; i < 4; i++) press(JUDGE_KEYS.done);
+    room.watch(cross);
+    expect(draw()).toMatchObject({ stage: 'ruled', ruling: { violation: cross } });
+    press(JUDGE_KEYS.whistle);
+    expect(draw().stage).toBe('over');
+  });
+});
+
+test('in a pause time stands still and no key does anything', () => {
+  play();
+  draw(5);
+  room.setPaused(true);
+  const { time } = draw(2);
+  expect(press(JUDGE_KEYS.whistle)).toBe(false);
+  expect(draw()).toMatchObject({ stage: 'watch', time, isPaused: true });
+  room.togglePause();
+  expect(draw(1).time).toBeGreaterThan(time);
+});
+
+test('a new match knows nothing of the last one', () => {
+  play();
+  draw(21);
+  press(JUDGE_KEYS.whistle);
+  call('red', 'P-HIT');
+  room.open(4);
+  expect(draw()).toMatchObject({
+    ...{ stage: 'watch', time: 0, isWaiting: true, ruling: null, calls: [] },
+  });
+});
