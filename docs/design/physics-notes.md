@@ -326,19 +326,32 @@ Plain [three.js](https://threejs.org) with its WebGL renderer. At 1920 x 1080 on
 
 The marks and the ghost of a drill cost the same GPU 0 to 2 ms per frame, at 1920 x 1080 and balanced quality: 6.4 to 9.7 ms with them. The claw camera of the ramp run pays most. The processor needs less than 1 ms more. In the real app, a whole race against the ghost at automatic quality ran at 60 pictures per second, and the slowest single picture took 33 ms.
 
-**The full hall** may take 1.5 ms at most. We measured the parts in turn, from picture to picture, on the same GPU at 1920 x 1080 and balanced quality. The numbers are medians in milliseconds. Each row adds one part to the ones above it.
+**The full hall** may take 1.5 ms at most. We measured its parts on 26 December 2026, in turn from picture to picture, on the same GPU with a 1920 x 1080 window at high quality, which draws 2688 x 1512 pixels. The numbers are medians in milliseconds. Each row adds one part to the ones above it.
 
-| In the picture | Driver | Behind | Above | Claw | From the side, all in view | From high up, all in view |
-|---|---|---|---|---|---|---|
-| Empty hall | 4.62 | 4.69 | 4.19 | 4.37 | 4.49 | 4.38 |
-| Barriers, referee's table, scoreboard | 4.79 | 4.68 | 4.18 | 4.40 | 4.53 | 4.34 |
-| People at the barriers | 4.89 | 4.80 | 4.31 | 4.39 | 4.86 | 4.47 |
-| Tables of the teams | 4.90 | 4.88 | 4.35 | 4.41 | 4.84 | 4.66 |
-| The teams | 4.94 | 5.08 | 4.42 | 4.44 | 5.03 | 4.74 |
-| Steps at the wall | 4.96 | 4.93 | 4.47 | 4.43 | 5.05 | 4.82 |
-| People on the steps | 4.99 | 4.98 | 4.39 | 4.43 | 5.09 | 4.86 |
+| In the picture | Driver | Behind | Above | Claw | From the side, all in view | From high up, all in view | Low at the field, all in view |
+|---|---|---|---|---|---|---|---|
+| Empty hall | 6.44 | 6.46 | 5.46 | 5.77 | 6.94 | 5.85 | 7.08 |
+| Barriers, referee's table, scoreboard | 6.50 | 6.43 | 5.68 | 5.75 | 7.10 | 5.93 | 7.16 |
+| People at the barriers | 6.70 | 6.50 | 5.80 | 5.76 | 7.37 | 6.21 | 7.66 |
+| Tables of the teams | 6.73 | 6.57 | 5.88 | 5.80 | 7.41 | 6.45 | 7.76 |
+| The teams | 6.78 | 6.62 | 5.86 | 5.77 | 7.62 | 6.64 | 7.84 |
+| Steps at the wall | 6.80 | 6.70 | 5.93 | 5.80 | 7.83 | 6.78 | 8.07 |
+| People on the steps | 6.79 | 6.73 | 5.89 | 5.78 | 7.91 | 6.88 | 8.14 |
 
-So the full hall costs 0.1 to 0.6 ms, and the processor needs about 0.2 ms more. Single numbers differ by about 0.1 ms from one try to the next. In `src/render/world/venue/parts.ts` each part has the most that it cost from any camera, rounded up. These sum up to 1.15 ms, which leaves room for a slower moment.
+So the full hall costs up to 0.4 ms from the cameras of a match and up to 1.1 ms when all of it is in view. At balanced quality it is 0.3 and 0.7 ms. The processor needed 0.1 to 0.2 ms more. Single numbers differ by up to 0.1 ms from one try to the next. In `src/render/world/venue/parts.ts` each part has the most that it cost from any camera. Together these are 1.5 ms, more than any camera pays at once.
+
+Two halves pay no more than one picture, because each of them shows only half as much. At high quality the hall cost both together 0.3 ms from the cameras of a match and 1.1 ms with all of it in view twice.
+
+In the real page at 1920 x 1080 and automatic quality, with a full hall and with an empty one in turn, two runs each:
+
+| Match | Hall | Pictures per second | Slowest picture | GPU | Start of the match |
+|---|---|---|---|---|---|
+| Against the bot | full | 60 and 60 | 16.8 and 16.9 ms | 7.6 and 8.3 ms | 433 and 318 ms |
+| Against the bot | empty | 60 and 60 | 18.1 and 16.9 ms | 7.4 and 7.7 ms | 303 and 315 ms |
+| Two players | full | 60 and 60 | 16.9 and 16.9 ms | 7.2 and 7.8 ms | 306 and 192 ms |
+| Two players | empty | 60 and 60 | 16.9 and 17.0 ms | 7.0 and 6.8 ms | 273 and 180 ms |
+
+The first picture of the page comes as early as before, because the hall is built after it, while the menu is open.
 
 **Two halves.** Both pictures are drawn into the same window, one after the other. The shadows are drawn only once for both. The small picture of the hand is a third one, and it is drawn only while a hand is at its container.
 

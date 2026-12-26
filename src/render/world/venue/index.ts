@@ -82,12 +82,9 @@ export class Venue {
     return this.wanted.every(({ id }) => this.built.has(id));
   }
 
-  /**
-   * Whether people have come, and what there is time for: `budget` in milliseconds for a picture
-   * that is drawn for so many `eyes`.
-   */
-  choose(hasCrowd: boolean, budget: number, eyes = 1): void {
-    this.expected = partsFor(budget, eyes);
+  /** Whether people have come, and how many milliseconds of a picture there are for the hall. */
+  choose(hasCrowd: boolean, budget: number): void {
+    this.expected = partsFor(budget);
     this.wanted = hasCrowd ? this.expected : [];
     this.show(this.status);
     this.showWanted();

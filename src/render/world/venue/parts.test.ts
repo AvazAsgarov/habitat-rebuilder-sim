@@ -29,10 +29,4 @@ describe('the parts of the hall', () => {
       if (next) expect(sum(parts) + next.ms).toBeGreaterThan(budget - 1e-6);
     }
   });
-
-  it('cost twice as much in a window with two halves', () => {
-    for (const { hall } of Object.values(LEVELS)) {
-      expect(2 * sum(partsFor(hall, 2))).toBeLessThanOrEqual(hall + 1e-6);
-    }
-  });
 });

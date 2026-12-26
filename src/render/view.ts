@@ -387,10 +387,10 @@ export class View implements GameView {
     this.applySize();
   }
 
-  /** People come to a match, not to a practice. Two halves have to share the time for them. */
+  /** People come to a match, not to a practice. */
   private furnish(): void {
     const hasCrowd = this.options.crowd === true && !this.menu.isOn;
-    this.venue.choose(hasCrowd, this.governor.hall, this.seats.all.length);
+    this.venue.choose(hasCrowd, this.governor.hall);
   }
 
   private applySize(): void {
