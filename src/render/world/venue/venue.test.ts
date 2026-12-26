@@ -77,8 +77,8 @@ describe('whoever sits', () => {
         const reach = seat.name === 'steps' ? 5 : 0.2;
         return (
           Math.hypot(seat.at[0] - at[0], seat.at[2] - at[2]) < reach &&
-          seat.home[0] === home[0] &&
-          seat.home[1] === home[1]
+          seat.home?.[0] === home[0] &&
+          seat.home?.[1] === home[1]
         );
       });
       expect(isOnIt, String(at)).toBe(true);

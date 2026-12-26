@@ -40,7 +40,7 @@ export function* furnish(things: readonly Thing[]): Steps<Mesh> {
       const at: Vec3 = [x, y - MAT_THICKNESS, z];
       const facing = rotate(turn, [normal.getX(i), normal.getY(i), normal.getZ(i)]);
       paint.setRGB(color.getX(i), color.getY(i), color.getZ(i));
-      lit.point(at, litColor(paint, at, facing, surface.getZ(i)), thing.home);
+      lit.point(at, litColor(paint, at, facing, surface.getZ(i)), thing.home ?? [x, z]);
     }
     lit.faces(Array.from(shape.getIndex()!.array), first);
     yield;

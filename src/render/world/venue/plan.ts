@@ -46,7 +46,6 @@ export const BOARD_PLACE: Vec3 = [0.2, 0, -5.7];
 export function ringOf(): Scene {
   const { back, left, right, front } = RING;
   const corner = new Corner(new Casting(1));
-  // Every post and every belt has a place of its own: only those in front of the camera go away.
   const line = (from: Vec3, step: Vec3, facing: number, belts: number, posts: number): void => {
     const length = Math.hypot(step[0], step[2]);
     for (let i = 0; i < Math.max(belts, posts); i++) {
@@ -57,7 +56,7 @@ export function ringOf(): Scene {
       }
       if (i >= belts) continue;
       corner.group(add(from, scale(step, i + 0.5)), facing, () => {
-        corner.thing(`belt ${length}`, belt(length));
+        corner.line(`belt ${length}`, belt(length));
       });
     }
   };

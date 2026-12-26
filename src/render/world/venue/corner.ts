@@ -12,8 +12,11 @@ export interface Thing {
   readonly name: string;
   readonly at: Vec3;
   readonly facing: number;
-  /** The place on the floor of the group that it belongs to: a laptop leaves with its table. */
-  readonly home: readonly [x: number, z: number];
+  /**
+   * The place on the floor of the group that it belongs to: a laptop leaves with its table. Without
+   * one every point goes on its own.
+   */
+  readonly home: readonly [x: number, z: number] | null;
 }
 
 export interface Scene {
@@ -45,6 +48,13 @@ export class Corner implements Scene {
       ...{ name, draw, at: this.place(at), facing: facing + turn },
       home: [home[0], home[2]],
     });
+    return this;
+  }
+
+  /** Something long. Of this only the part in front of the camera goes away. */
+  line(name: string, draw: Thing['draw']): this {
+    const { at, facing } = this.frame;
+    this.things.push({ name, draw, at, facing, home: null });
     return this;
   }
 

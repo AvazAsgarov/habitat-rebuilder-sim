@@ -3,7 +3,16 @@
  * its colour, so a picture needs no lamp and no shadow for it. Whatever stands between the camera
  * and the field steps aside: nobody may block the view of a match.
  */
-import { BufferAttribute, BufferGeometry, Color, ShaderMaterial, type IUniform } from 'three';
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  CustomBlending,
+  OneFactor,
+  ShaderMaterial,
+  ZeroFactor,
+  type IUniform,
+} from 'three';
 import type { Vec3 } from '../../../shared/math';
 import { FIELD_SIZE } from '../../../spec/field';
 import { daylight, sunlight } from '../daylight';
@@ -81,21 +90,30 @@ export const YIELD = /* glsl */ `
     return 1.0 - before * ( 1.0 - smoothstep( wide - 0.05, wide + 0.15, aside ) );
   }`;
 
-/** Something that goes away loses one fine grain after the other, so nothing has to be sorted. */
+/**
+ * How much of something is left decides how many samples of each pixel it covers. So it can be half
+ * there without being sorted, and without a grain. The picture itself stays opaque.
+ */
+const FADING = {
+  alphaToCoverage: true,
+  blending: CustomBlending,
+  ...{ blendSrc: OneFactor, blendDst: ZeroFactor },
+  ...{ blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor },
+} as const;
 const FRAGMENT = /* glsl */ `
   varying vec3 vShade;
   varying float vFree;
   void main() {
-    float grain = fract( 52.98 * fract( dot( gl_FragCoord.xy, vec2( 0.0671, 0.00584 ) ) ) );
-    if ( grain > vFree ) discard;
-    gl_FragColor = vec4( vShade, 1.0 );
+    if ( vFree < 0.02 ) discard;
+    gl_FragColor = vec4( vShade, vFree );
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
 
-/** Furniture: every point knows the place on the floor of the thing that it belongs to. */
+/** Furniture: every point knows the place on the floor that decides whether it is in the way. */
 export const furnitureMaterial = (): ShaderMaterial =>
   new ShaderMaterial({
+    ...FADING,
     vertexShader: /* glsl */ `
       attribute vec3 shade;
       attribute vec2 place;
@@ -106,7 +124,6 @@ export const furnitureMaterial = (): ShaderMaterial =>
         vShade = shade * ${BRIGHTEST.toFixed(1)};
         vFree = freeAt( place );
         gl_Position = projectionMatrix * viewMatrix * vec4( position, 1.0 );
-        if ( vFree <= 0.0 ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );
       }`,
     fragmentShader: FRAGMENT,
   });
@@ -126,6 +143,7 @@ export interface CrowdUniforms {
 
 export const crowdMaterial = (people: number, uniforms: CrowdUniforms): ShaderMaterial =>
   new ShaderMaterial({
+    ...FADING,
     uniforms: uniforms as unknown as Record<string, IUniform>,
     defines: { PEOPLE: people },
     vertexShader: /* glsl */ `
