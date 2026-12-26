@@ -411,7 +411,7 @@ const film = {
       mode: play.mode,
       team: 'blue',
       mistakeOf: 'blue',
-      camera: 'driver',
+      cameraOf: () => 'driver' as const,
     } as const;
     room.open({ type: 'review', clips, ...rest }, audience);
     // The camera has to know what the plates hide before it chooses its place.

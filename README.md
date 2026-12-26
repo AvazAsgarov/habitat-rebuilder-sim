@@ -48,7 +48,7 @@ The referee says at once what you lost and why. Here the blue robot hurries thro
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/replay.jpg"><img src="docs/media/replay.webp" alt="A replay: three blocks lie loose on the mat, and the robot sets down a fourth. The picture stops and gets dark, the blocks get the numbers 1 to 4, and a card says: minus 300, too many loose pieces" width="100%"></picture>
 
-`V` shows your last mistake again and stops at the moment when the referee decided. Everything goes dark except what the rule is about. In free practice and in the solo match, `Backspace` goes back five seconds, and you can do it better.
+`V` shows your last mistake again and stops at the moment when the referee decided. Everything goes dark except what the rule is about. In free practice and in the solo match, `Backspace` goes back five seconds, and you can do it better. Two people with one robot press `Esc` first.
 
 ### Train one skill at a time
 

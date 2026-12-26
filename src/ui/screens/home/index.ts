@@ -1,6 +1,6 @@
 /** The home screen: the chosen robot fills the picture, one panel starts the game, the rest opens over it. */
 import type { ModeDefinition } from '../../../modes/types';
-import { paceOf, pathOf, type Evidence } from '../../../progress';
+import { checkFor, paceOf, pathOf, type Evidence } from '../../../progress';
 import type { Settings } from '../../../progress/types';
 import { el } from '../../parts/dom';
 import { createKeyCheck } from '../../parts/key-check';
@@ -72,7 +72,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     change,
     start(modeId, crew) {
       const play = (): void => actions.start(modeId, undefined, crew);
-      if (settings.keysChecked) play();
+      if (settings.keysChecked.includes(checkFor(crew, settings.keySet))) play();
       else openCheck(play);
     },
     checkKeys: () => openCheck(null),

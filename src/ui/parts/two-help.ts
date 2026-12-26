@@ -11,17 +11,23 @@ import { createKeyboard } from './keyboard';
 import { keycaps } from './keycaps';
 import { treeRecipe } from './recipe';
 
-export function twoKeys(settings: Settings, robots: readonly RobotDefinition[]): HTMLElement {
+/** `canRewind`: a crew in a mode in which the players may go back in time. */
+export function twoKeys(
+  settings: Settings,
+  robots: readonly RobotDefinition[],
+  canRewind: boolean,
+): HTMLElement {
   const set = keySet(settings.keySet);
   const people = peopleOf(settings, robots);
   const keyboard = createKeyboard('Whose keys lie where on the keyboard');
   keyboard.show(keyZones(set, people));
-  const { help, replay, penalties, pause } = set.both;
+  const { help, replay, penalties, pause, back } = set.both;
   const forBoth = [
     [help, 'Keys on, off'],
     [replay, 'Replay'],
     [penalties, 'Penalties'],
     [pause, 'Pause'],
+    ...(canRewind ? [[back, 'Only in the pause: 5 seconds back']] : []),
   ] as const;
   return el(
     'div',
