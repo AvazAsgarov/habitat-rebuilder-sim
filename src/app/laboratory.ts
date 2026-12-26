@@ -5,7 +5,8 @@ import type { FromLabWorker, ToLabWorker } from './lab-worker';
 
 /**
  * One comparison should be over after this time, in milliseconds. The first answer is there long
- * before. On a quiet notebook it is enough for the six fields without which the page is never sure.
+ * before. The page is never sure with fewer than six fields. A quiet notebook played three of them
+ * in 44 seconds, so six should fit.
  */
 const BUDGET_MS = 100_000;
 /** Fields that one comparison plays at most, with every plan. */
