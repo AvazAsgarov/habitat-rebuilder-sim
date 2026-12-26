@@ -343,11 +343,7 @@ const film = {
     menu.run = () => showTime;
     if (!take.display) return;
     Object.assign(settings, { robotId: robotNow(), camera: 'driver', level: 'easy', pace: null });
-    ui.showHome(
-      { ...settings, modeId: 'free-practice' },
-      { results: [], runs: [], steps: [] },
-      {},
-    );
+    ui.showHome({ ...settings, modeId: 'free-practice' }, { results: [], runs: [], steps: [] }, {});
     await layout();
   },
 

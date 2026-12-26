@@ -1,6 +1,8 @@
 /** What the referee says to a student who judges a match. */
+import type { Judgement } from '../../modes/judging';
 import type { Mark } from '../../progress/marks';
 import { shareOf } from '../../progress/marks';
+import type { PenaltyId } from '../../spec/rules';
 import type { Ruling } from '../types';
 import { reasonFor, SIDE_NAMES } from './team-words';
 
@@ -40,6 +42,16 @@ export const seenLine = ({ right, missed }: Mark): string => `${right} of ${righ
 const count = (many: number, one: string, more: string): string =>
   many === 0 ? `no ${more}` : `${many} ${many === 1 ? one : more}`;
 export const wrongLine = ({ wrong }: Mark): string => count(wrong, 'wrong call', 'wrong calls');
+
+/** The rule to look out for in the next match. Null when nothing was missed. */
+export function missedMost({ missed }: Pick<Judgement, 'missed'>): PenaltyId | null {
+  const count = (rule: PenaltyId): number => missed.filter((one) => one.rule === rule).length;
+  const rules = missed.map(({ rule }) => rule);
+  return rules.reduce<PenaltyId | null>(
+    (most, rule) => (most && count(most) >= count(rule) ? most : rule),
+    null,
+  );
+}
 
 /** Rounded down, so that 100 always means that nothing was wrong. */
 export const percentOf = (mark: Mark): number => Math.floor(100 * (shareOf(mark) ?? 1));

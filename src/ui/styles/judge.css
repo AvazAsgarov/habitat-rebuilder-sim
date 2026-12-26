@@ -406,6 +406,14 @@ button.judged-row:hover {
   font-weight: 600;
 }
 
+.judge-worst {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.8rem;
+  margin-top: 0.5rem;
+}
+
 .judge-story .compare {
   width: max-content;
 }

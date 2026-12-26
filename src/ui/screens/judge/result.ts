@@ -2,9 +2,10 @@
 import { END_RULES, markOf, PLAY_RULES } from '../../../modes/judging';
 import type { Judgement, Violation } from '../../../modes/judging';
 import { MATCH_SECONDS, RULES, type PenaltyId } from '../../../spec/rules';
-import { percentOf, seenLine, wrongLine } from '../../logic/judge-words';
+import { missedMost, percentOf, seenLine, wrongLine } from '../../logic/judge-words';
 import { clockAt } from '../../logic/time-line';
 import { el, ignoreHeldKeys, walkWithArrows } from '../../parts/dom';
+import { linkFor } from '../../parts/penalty-card';
 import { rulePicture } from '../../parts/rule-pictures';
 import { mainButton, sheet } from '../../parts/sheet';
 import type { JudgedResult, UiActions } from '../../types';
@@ -81,6 +82,7 @@ export function createJudgedResult(actions: UiActions) {
       const percent = percentOf(mark);
       const before = best && percentOf(best);
       const isBest = before !== null && percent > before;
+      const worst = missedMost(judgement);
       main.replaceChildren(
         el('h1', {}, 'Be the referee'),
         el('p', { class: 'total' }, el('strong', {}, String(percent)), el('span', {}, '%')),
@@ -94,6 +96,16 @@ export function createJudgedResult(actions: UiActions) {
                 isBest ? `New best! It was ${before}%.` : `Your best here is ${before}%.`,
               ),
             ]),
+        ...(worst
+          ? [
+              el(
+                'p',
+                { class: 'judge-worst' },
+                `Missed most: ${RULES[worst].title}`,
+                linkFor({ rule: worst }),
+              ),
+            ]
+          : []),
         ...[savedNote(saved)].filter((note) => note !== null),
       );
       next.querySelector('.lid')!.textContent = `Match ${number}`;
