@@ -7,7 +7,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 **New**
 
 - Last 30 seconds: a new drill about deciding. Half a minute is left, and one thing is worth the most. A loose piece, a missing cone, a claw that holds the wrong piece: signs over the field show what costs points now and what one more piece would earn. You decide, and you do it.
-- The result shows every choice with its points for your robot, where you stand among them, and one sentence that says why the best one is the best. Sometimes that is to keep your hands off.
+- The result shows every choice with its points for your robot, where you stand among them, and one sentence that says why the best one is the best. Sometimes that is to bring a piece back.
 - Eight situations with up to three stars each. The next one is always the one where you have the fewest stars. After three stars in all of them you get new ones, as many as you like. "All situations" lets you choose.
 - The learning path has a new step for it, after the first win against Rookie. What you have done stays done.
 - Strategy lab: compare three plans. One tree after the other, all blocks first, or always the nearest piece? A bot plays whole matches with your robot and each plan, alone or against a rival, and you see the points grow.

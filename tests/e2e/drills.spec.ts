@@ -29,6 +29,8 @@ for (const title of ['Precision', 'Ramp run', 'Nursery rush']) {
   });
 }
 
+const REASON = /^In the claw it costs 50, in the nursery nothing/;
+
 test('Last 30 seconds shows what is at stake, and afterwards what each choice brings', async ({
   page,
 }) => {
@@ -66,9 +68,9 @@ test('Last 30 seconds shows what is at stake, and afterwards what each choice br
   await end();
   const title = result.getByRole('heading', { name: 'Everything is full' });
   await expect(title).toBeInViewport({ ratio: 1 });
-  // The reason stays in view, although this run finished a step of the path.
-  await expect(result.getByText(/^Step \d+ of \d+ done$/)).toBeAttached();
-  await expect(result.getByText(/^A piece in the claw costs nothing/)).toBeInViewport({ ratio: 1 });
+  // The robot began with a block in the claw, and keeping it brings nothing.
+  await expect(result.getByRole('img', { name: '0 of 3 stars' }).first()).toBeVisible();
+  await expect(result.getByText(REASON)).toBeInViewport({ ratio: 1 });
 });
 
 const robotId = ROBOTS[0]!.id;
@@ -152,6 +154,19 @@ test('a drill shows its number, the stars in reach and the own best run', async 
   }
   await say({ events: [event('P-CARRY')] });
   await expect(page.getByRole('log', { name: 'Lost points' })).toContainText('300');
+});
+
+test('in a small window the reason stays in view, also when the run finished a step', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  const say = await play(page, 'last-seconds', { task: 'Everything is full', of: 0, done: 0 });
+  const decided = { value: 50, stars: 3, situation: 'all-full', because: '' } as const;
+  await say({ result: { ...finished(decided), modeId: 'last-seconds', seed: 8 } });
+  const result = resultPage(page);
+  await expect(result.getByText(/^Step \d+ of \d+ done$/)).toBeAttached();
+  await expect(result.getByRole('img', { name: '3 of 3 stars' }).first()).toBeVisible();
+  await expect(result.getByText(REASON)).toBeInViewport({ ratio: 1 });
 });
 
 test('in a drill against the bot both show their steps', async ({ page }) => {

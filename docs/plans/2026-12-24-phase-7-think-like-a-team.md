@@ -17,7 +17,7 @@
 | When is a plan better? | When it was ahead on so many fields that luck would do that in less than 1 of 20 tries. All plans play the same fields | The ranges overlap nearly always, also when one plan wins every time |
 | How long does it take? | The first answer in under a minute on the notebook we measure on, with a curve that grows while it runs. Then the bot plays on, so that the answer gets sure | Waiting without seeing anything feels broken |
 | Which situations does "Last 30 seconds" have? | Eight prepared ones and one from a seed: a loose piece at the container, one cone missing, four loose pieces, a piece that leans on a wall, and so on. Each has a best decision that can be explained | Risk is a decision, not a reflex |
-| How is it scored? | Points won or lost in 30 seconds, compared with leaving everything as it is | Sometimes doing nothing is right |
+| How is it scored? | Points won or lost in 30 seconds, compared with leaving everything as it is | What is lost if you do nothing is part of the decision |
 | What earns the stars there? | One for any points won, two for the second best choice, three for the best. What a choice brings is measured for every robot and speed | A guess would be wrong for one of the robots |
 | What does the start show? | Signs over the field with what a place costs now and what one more piece would earn | It has to be clear in two seconds, and it must not give the answer |
 | Which situation comes next? | The one with the fewest stars, then new ones from a seed. The student can also choose | Practice where it is missing |
