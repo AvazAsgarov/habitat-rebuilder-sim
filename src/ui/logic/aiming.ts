@@ -21,7 +21,7 @@ export interface Aiming {
 const PLACES: Record<TreeStep['over'], string> = {
   block: 'a block',
   cone: 'a cone',
-  container: 'the middle of a container',
+  container: 'the middle of one half of a container',
 };
 
 export function aiming(robot: RobotDefinition, level: AssistLevel): Aiming {

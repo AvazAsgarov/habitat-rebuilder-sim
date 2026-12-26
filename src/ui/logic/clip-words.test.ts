@@ -90,3 +90,12 @@ test('a tree that fell says whose it was', () => {
   expect(clipPoints(fall)).toBe('\u2212140');
   expect(clipPoints(clip({ points: 140 }))).toBe('+140');
 });
+
+test('a crossing at the bumper speaks of the bumper, for you and for the bot', () => {
+  const crossing = clip({ rule: 'P-CROSS', onBumper: true });
+  expect(clipWords(crossing, 'blue')).toMatchObject({
+    title: 'Wrong half of the bumper',
+    reason: "Your robot drove onto the opponent's half of the bumper.",
+  });
+  expect(clipWords(crossing, 'red').reason).toBe('The bot drove onto your half of the bumper.');
+});

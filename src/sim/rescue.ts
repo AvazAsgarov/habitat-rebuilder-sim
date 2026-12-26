@@ -43,8 +43,8 @@ export const nearerBank = (z: number): Bank => (z < BUMPER.centerZ ? 'containers
 
 /** The part of a team's own side where a rescued robot may stand. */
 export function rescueArea(team: Team, bank: Bank): FloorRect {
-  const [planting, lane] = sideOf(team);
-  return bank === 'drivers' ? lane! : { ...planting!, minZ: CONTAINERS_MAX_Z, maxZ: BUMPER_MIN_Z };
+  const { planting, lane } = sideOf(team);
+  return bank === 'drivers' ? lane : { ...planting, minZ: CONTAINERS_MAX_Z, maxZ: BUMPER_MIN_Z };
 }
 
 const TURNS = [0, 1, -1, 2, -2, 3, -3, 4].map((eighths) => (eighths * Math.PI) / 4);

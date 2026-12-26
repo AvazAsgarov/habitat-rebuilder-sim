@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest';
-import { BUMPER } from '../../spec/field';
-import { RULES } from '../../spec/rules';
+import { treePlaces } from '../../control/autopilot/places';
+import { BUMPER, CONTAINER, CONTAINER_SPOTS } from '../../spec/field';
+import { BLOCK } from '../../spec/pieces';
+import { RULES, wordsFor } from '../../spec/rules';
 import { event } from './testing';
 import { tipFor } from './tips';
 
@@ -20,4 +22,24 @@ test('only who was rescued on the bumper reads how to cross it', () => {
 test('the bumper changes nothing about other penalties', () => {
   const hit = event('P-HIT', { at: onBumper.at });
   expect(tipFor('P-HIT', [hit])).toBe(RULES['P-HIT'].tip);
+});
+
+test('who crossed at the bumper reads about the bumper, not about tape', () => {
+  const crossing = (onBumper?: true) => event('P-CROSS', { onBumper });
+  const { tip } = wordsFor(crossing(true));
+  expect(tip).not.toMatch(/tape/);
+  expect(tipFor('P-CROSS', [crossing(true)])).toBe(tip);
+  expect(tipFor('P-CROSS', [crossing(true), crossing()])).toBe(RULES['P-CROSS'].tip);
+});
+
+test('the tips for two trees in a container give the room that is really there', () => {
+  const [first, second] = treePlaces('blue');
+  const middle = CONTAINER_SPOTS[first!.container]!.position[0];
+  const toWall = CONTAINER.bottomLength / 2 - Math.abs(first!.x - middle) - BLOCK.radius;
+  const between = Math.abs(first!.x - second!.x) - 2 * BLOCK.radius;
+  for (const rule of ['P-WALL', 'P-TREE'] as const) {
+    const told = Number(/(\d) cm/.exec(RULES[rule].tip)![1]) / 100;
+    expect(Math.abs(toWall - told), rule).toBeLessThan(0.005);
+    expect(Math.abs(between - told), rule).toBeLessThan(0.005);
+  }
 });
