@@ -3,6 +3,7 @@ import {
   nextMatch,
   tableOf,
   type Lesson,
+  type NextMatch,
   type Round,
   type TableRow,
   type Tournament,
@@ -28,6 +29,14 @@ export function placeLine(table: readonly TableRow[]): string {
   const isShared = table.some((row) => row !== own && row.place === own.place);
   return `${isShared ? 'Shared ' : ''}${placeName(own.place)} of ${table.length}`;
 }
+
+type Place = Pick<NextMatch, 'index' | 'of'>;
+
+export const isLast = ({ index, of }: Place): boolean => index + 1 === of;
+
+/** Above the numbers that count down to the start, and above the table. */
+export const matchName = (match: Place): string =>
+  isLast(match) ? 'Last match' : `Match ${match.index + 1} of ${match.of}`;
 
 /** On the home screen there is room for one small word: how far it is, and in the end the place. */
 export function dayNote(day: Tournament): string {
@@ -61,8 +70,8 @@ export function leftLine({ rounds }: Pick<Tournament, 'rounds'>): string {
 export const isBegun = ({ rounds }: Pick<Tournament, 'rounds'>): boolean =>
   rounds.some(({ starts }) => starts > 0);
 
-/** One thing to do better in the next match: whatever cost most in all of them so far. */
-export function dayAdvice({ costliest, highest }: Lesson): Advice {
+/** One thing to do better next time: whatever cost most in all matches so far. */
+export function dayAdvice({ costliest, highest }: Lesson, isOver = false): Advice {
   if (costliest) {
     const { rule, points, matches } = costliest;
     const times = matches === 1 ? 'in one match' : `in ${matches} matches`;
@@ -72,11 +81,31 @@ export function dayAdvice({ costliest, highest }: Lesson): Advice {
     };
   }
   return highest > 0
-    ? { title: 'No penalty so far', text: 'Now try for one more tree in every match.' }
+    ? {
+        title: isOver ? 'No penalty all day' : 'No penalty so far',
+        text: `${isOver ? 'Next time' : 'Now'} try for one more tree in every match.`,
+      }
     : {
         title: 'Place one block first',
         text: `Flat in a container it counts ${RULES['S-BLOCK1'].points} points.`,
       };
+}
+
+/** Before the last match: the place so far, and how far away the teams next to it are. */
+export function stakes(table: readonly TableRow[]): Advice {
+  const own = ownRow(table);
+  const isShared = table.some((row) => row !== own && row.place === own.place);
+  const above = table.filter(({ sum }) => sum > own.sum).at(-1);
+  const below = table.find(({ sum }) => sum < own.sum);
+  const gap = (row: TableRow): string =>
+    `${row.rival!.name} is ${formatPoints(Math.abs(row.sum - own.sum))} points`;
+  const place = placeName(own.place);
+  return {
+    title: isShared ? `You share the ${place} place` : `You are ${place} now`,
+    text: [above && `${gap(above)} ahead.`, below && `${gap(below)} behind.`]
+      .filter(Boolean)
+      .join(' '),
+  };
 }
 
 /** How steady a player was. One bad match costs more than one good match brings. */

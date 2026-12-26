@@ -323,9 +323,9 @@ Both come from the same moment as the robot in the picture, which is up to 30 ms
 
 Five matches against five other teams, as on the day of the finals. A tournament never changes a match: the session, the referee and the bot are the same as in a full match. It only decides who comes next, which pieces lie in the nurseries, and what is written in the table.
 
-**The other teams** are named after trees. Each has a robot, a level and a way to play that fits both. Two are Rookies, two are Regulars, one is a Champion. They get stronger from match to match, by the points that each was measured to reach with its robot. So a Champion with a slow robot can come before a Regular with a fast one: the robot counts as much as the driver. The seed of the tournament decides who comes and what lies in each nursery.
+**The other teams** are named after trees. Each has a robot, a level and a way to play that fits both. Two are Rookies, two are Regulars, one is a Champion. They get stronger from match to match, by the points that each was measured to reach with its robot. So a Champion with a slow robot can come before a Regular with a fast one: the robot counts as much as the driver. The seed of the tournament decides who comes and what lies in each nursery. Wherever a match, its result or its replay would say "the bot", it says the name of the team.
 
-**Their results are real.** While you play, the other four teams play each other, two against two. They are not on your screen, so their points come from [a file with matches that our bots really played](../../src/modes/tournament/match-book.json). Every line has the two teams, the seed and the points, so anybody can play the same match again. `npm run measure:tournament` writes the file. The points of the team that you meet come from your own match.
+**Their results are real.** While you play, the other four teams play each other, two against two. They are not on your screen, so their points come from [a file with matches that our bots really played](../../src/modes/tournament/match-book.json). Every line has the two teams, the seed and the points, so anybody can play the same match again. The first team is red, and two teams change sides from match to match. `npm run measure:tournament` writes the file. The points of the team that you meet come from your own match.
 
 **The table** shows the sum, the average and the best match of each team. The sum gives the place. Teams with the same sum share a place. The page says that nobody has published how the real competition adds up its games ([reading 14](../competition/rule-interpretations.md)).
 
@@ -335,7 +335,7 @@ Five matches against five other teams, as on the day of the finals. A tournament
 
 **The last step of the learning path** is a tournament that one person has played to its end, whatever the place. Its five matches also count for the other steps, as every match does.
 
-**Between two matches** there is no clock. The page shows what happened, the table, the robot of the next opponent, and one piece of advice: the rule that has cost most points so far. After the last match it shows how far the five results lie apart, what the average would be without the worst one, and a button to the mode that trains what cost most. Whoever won most matches and still stands in the lower half reads why: points decide here, not wins.
+**Between two matches** there is no clock. The page shows what happened, the table, the two other matches of this round, the robot of the next opponent, and one piece of advice: the rule that has cost most points so far. Before the last match it says instead how many points are missing to the team above, and how far the team below is. After the last match it shows how far the five results lie apart, what the average would be without the worst one, and a button to the mode that trains what cost most. Whoever won most matches and still stands in the lower half reads why: points decide here, not wins.
 
 ## Sound
 

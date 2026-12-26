@@ -3,7 +3,7 @@ import { totalAt } from '../../../modes/clips';
 import { otherTeam } from '../../../spec/field';
 import { formatPoints } from '../../logic/format';
 import { SPEED_LABELS } from '../../logic/key-names';
-import { SIDE_NAMES } from '../../logic/team-words';
+import { SIDE_NAMES, withName } from '../../logic/team-words';
 import { clockAt } from '../../logic/time-line';
 import { el, liveText } from '../../parts/dom';
 import { wipe } from '../../parts/wipe';
@@ -16,7 +16,8 @@ import { createTimeLine } from './time-line';
 
 export interface ReplayScreen {
   readonly element: HTMLElement;
-  open(data: ReplayData): void;
+  /** `rival`: the name of the other team, in a tournament. */
+  open(data: ReplayData, rival: string | null): void;
   draw(state: ReplayState): void;
   focus(): void;
 }
@@ -88,11 +89,11 @@ export function createReplay(actions: UiActions): ReplayScreen {
 
   return {
     element,
-    open(next) {
+    open(next, rival) {
       data = next;
       const { team, isDuel, isFriends, isDrill } = next;
       own.label.data = isFriends ? SIDE_NAMES[team] : isDuel ? 'You' : 'Score';
-      bot.label.data = isFriends ? SIDE_NAMES[otherTeam(team)] : 'Bot';
+      bot.label.data = isFriends ? SIDE_NAMES[otherTeam(team)] : withName(SIDE_NAMES.bot, rival);
       // In a drill nobody counts points.
       own.element.hidden = isDrill;
       own.element.className = isDuel ? `score-${team}` : '';
@@ -103,8 +104,8 @@ export function createReplay(actions: UiActions): ReplayScreen {
       const [left, right] = isRed ? [bot, own] : [own, bot];
       board.replaceChildren(left.element, clockPlate, right.element);
       timeLine.open(next);
-      scenes.open(next);
-      ruling.open(next);
+      scenes.open(next, rival);
+      ruling.open(next, rival);
       wipe(element);
     },
     draw(state) {

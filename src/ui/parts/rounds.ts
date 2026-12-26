@@ -55,6 +55,8 @@ function chart(results: readonly { readonly points: number }[]): HTMLElement {
   const share = (value: number): number => (100 * value) / (high - low || 1);
   const place = (value: number): string => `${share(value - low).toFixed(1)}%`;
   const average = points.reduce((sum, one) => sum + one, 0) / points.length;
+  // Above a line near the top there is no room for its words.
+  const isHigh = share(average - low) > 70;
   return el(
     'li',
     { class: 'round-chart', 'aria-hidden': 'true' },
@@ -66,7 +68,7 @@ function chart(results: readonly { readonly points: number }[]): HTMLElement {
     ),
     el(
       'b',
-      { style: `bottom: ${place(average)}` },
+      { class: isHigh && 'is-high', style: `bottom: ${place(average)}` },
       el('span', {}, `Average ${formatPoints(Math.round(average))}`),
     ),
   );
