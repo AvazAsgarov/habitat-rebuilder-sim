@@ -60,7 +60,7 @@ Updated: 2026-12-26. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 **In the tournament**
 
-- The matches of the other teams are a trial: two for each pair of teams, played by a bot that still changes. They have to be measured again with the finished bot, with six for each pair.
+- The matches of the other teams are a trial: two for each pair of teams, played by a bot that still changes and before a fourth loose piece had a second to be picked up. They have to be measured again with the finished bot, with six for each pair.
 
 **In the bot**
 
