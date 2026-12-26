@@ -226,8 +226,8 @@ export const SITUATIONS: readonly Situation[] = [
       },
       {
         id: 'squeeze',
-        title: 'Squeeze it in front of a tree',
-        plan: [{ put: 'block', at: { ...outer(2), back: -0.04 }, on: 0 }],
+        title: 'Squeeze it between two trees',
+        plan: [{ put: 'block', at: middle(2), on: 2 }],
       },
       { id: 'mat', title: 'Set it down on the mat', plan: [{ drop: true }] },
     ],
