@@ -63,6 +63,31 @@ const hasYellowBar = (side: Locator) =>
     .locator('.score')
     .evaluate((score) => getComputedStyle(score, '::after').transform === 'none');
 
+for (const [width, height] of [
+  [1366, 768],
+  [640, 360],
+] as const) {
+  test(`at ${width} x ${height} the countdown hides the clock, and neither the names nor the field`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const say = await play(page);
+    await say({ status: { phase: 'countdown', countdown: 2.5 } });
+    const countdown = page.locator('.countdown');
+    await expect(countdown).toHaveText('Get ready3');
+    const [over, clock, you, bot] = [
+      (await countdown.boundingBox())!,
+      (await page.getByRole('timer').boundingBox())!,
+      (await team(page, 'You').locator('.score').boundingBox())!,
+      (await team(page, 'Regular bot').locator('.score').boundingBox())!,
+    ];
+    expect(over.y + over.height).toBeGreaterThan(clock.y + clock.height);
+    expect(over.y + over.height).toBeLessThan(height / 4);
+    expect(over.x).toBeGreaterThanOrEqual(you.x + you.width - 1);
+    expect(over.x + over.width).toBeLessThanOrEqual(bot.x + 1);
+  });
+}
+
 test('the board and the banner say who leads, only while it is true', async ({ page }) => {
   const say = await play(page);
   const [you, bot] = [team(page, 'You'), team(page, 'Regular bot')];

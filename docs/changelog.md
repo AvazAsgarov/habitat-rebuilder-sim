@@ -20,6 +20,9 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 
 **Better**
 
+- The countdown stands in the clock instead of the middle of the field, so you see the pieces and can plan. What to do now stands above the keys instead of over the containers.
+- The keys below the field fit in one row at the notebook size of 1366 x 768.
+- You choose the robot of the bot on the home screen, right below the bot. It was at the end of the settings.
 - A robot no longer stays slow when both `Shift` keys were down.
 - Whoever still presses `Space` or `Enter` when the clock ends starts no new match any more. The result stays until you have seen it. A break that comes by itself waits for you in the same way.
 

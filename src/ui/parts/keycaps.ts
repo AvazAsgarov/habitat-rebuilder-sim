@@ -70,11 +70,23 @@ export function keyOverview(
     el('span', {}, 'or'),
     cluster(ARROWS),
   );
+  const ring = el(
+    'p',
+    { class: 'ring-note' },
+    icon('ring'),
+    'The ring shows where the hand comes down',
+  );
   return el(
     'div',
     { class: 'key-overview' },
     el('div', {}, section(drive, clusters), section(match)),
-    el('div', {}, section(grip), ...arm.map((group) => section(group))),
+    el(
+      'div',
+      {},
+      section(grip),
+      ...arm.map((group) => section(group)),
+      level === 'hard' ? null : ring,
+    ),
   );
 }
 
@@ -82,9 +94,6 @@ const entry = (sign: SVGSVGElement | HTMLElement, text: string): HTMLElement =>
   el('div', {}, el('dt', {}, sign), el('dd', {}, text));
 const entries = (...groups: readonly KeyGroup[]): HTMLElement[] =>
   briefLines(groups).map(({ keys, brief }) => entry(keycaps(keys), brief!));
-/** Whoever sees the ring for the first time finds here what it means. */
-const ringEntry = (level: AssistLevel): HTMLElement[] =>
-  level === 'hard' ? [] : [entry(icon('ring'), 'Hand comes down')];
 const driveKeys = ({ of }: KeySigns): string[] => [
   of('forward'),
   of('left'),
@@ -99,19 +108,15 @@ export function matchKeys(
   mode: ModeDefinition,
 ): HTMLElement[] {
   const { drive, grip, arm, match } = keyHelp(robot, level, mode);
-  return [
-    ...ringEntry(level),
-    entry(keycaps(LETTERS), 'Drive'),
-    ...entries(drive, grip, ...arm, match),
-  ];
+  return [entry(keycaps(LETTERS), 'Drive'), ...entries(drive, grip, ...arm, match)];
 }
 
 /** What one of two people has on their side of the keyboard, in the order of a trip. */
 function sideKeys(robot: RobotDefinition, level: AssistLevel, signs: KeySigns) {
-  const { drive, arm } = keyHelp(robot, level, null, signs);
+  const { drive, grip, arm } = keyHelp(robot, level, null, signs);
   return {
     wheels: [entry(keycaps(driveKeys(signs)), 'Drive'), ...entries(drive)],
-    grip: entry(keycaps([signs.of('grip')]), 'Grip'),
+    grip: entries(grip),
     arm: entries(...arm),
     rescue: entry(keycaps([signs.page('rescue')]), 'Rescue'),
   };
@@ -131,7 +136,7 @@ export function friendKeyList(
     el('dt', {}, keycaps([signs.page('camera')])),
     el('dd', {}, 'Camera: ', camera),
   );
-  return [...wheels, grip, view, ...arm, rescue];
+  return [...wheels, ...grip, view, ...arm, rescue];
 }
 
 /** For two people with one robot: what the one at the wheels has, then what the other one has. */
@@ -144,19 +149,15 @@ export function crewKeyList(
   const { wheels, grip, arm, rescue } = sideKeys(robot, level, crewSigns(set, driver));
   const of = (job: Job): HTMLElement =>
     el('div', {}, el('dt', { class: 'job', 'data-owner': job }, JOB_NAMES[job]));
-  const { help, replay, penalties } = set.both;
+  const { help, penalties } = set.both;
   return [
     of('driver'),
     ...wheels,
     rescue,
     of('operator'),
-    grip,
+    ...grip,
     ...arm,
-    ...ringEntry(level),
-    ...[
-      [replay, 'Replay'] as const,
-      [penalties, 'Penalties'] as const,
-      [help, 'Hide'] as const,
-    ].map(([code, text]) => entry(keycaps([nameOf(code)]), text)),
+    entry(keycaps([nameOf(penalties)]), 'Penalties'),
+    entry(keycaps([nameOf(help)]), 'Hide'),
   ];
 }

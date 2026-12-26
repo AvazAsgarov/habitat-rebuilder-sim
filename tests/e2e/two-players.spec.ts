@@ -83,7 +83,7 @@ test('each of the two chooses with the own keys, and both ready keys start the m
   await page.setViewportSize(WIDE);
   await visitWith(page, { settings: { quality: 'fast', keysChecked: true, friend: FRIEND } });
   await openTwo(page);
-  const robots = page.locator('.two-person .robot-row strong');
+  const robots = page.locator('.two-person .stepper strong');
   await expect(robots.nth(0)).toHaveText(classBot!.name);
   await page.keyboard.press('KeyD');
   await expect(robots.nth(0)).toHaveText(treeLifter!.name);

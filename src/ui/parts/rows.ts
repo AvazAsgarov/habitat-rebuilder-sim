@@ -5,8 +5,8 @@
 import type { RobotDefinition } from '../../robots/types';
 import { walk } from '../logic/walk';
 import { choice } from './choice';
-import { el, liveText } from './dom';
-import { icon } from './icons';
+import { el } from './dom';
+import { createStepper } from './stepper';
 
 export interface Row {
   readonly element: HTMLElement;
@@ -43,43 +43,15 @@ export function choiceRow<T extends string>(
   };
 }
 
-/** The names are too long to stand side by side. */
-export function robotRow(
+export const robotRow = (
   robots: readonly RobotDefinition[],
   onChoose: (robotId: string) => void,
-): AnswerRow<string> {
-  let at = 0;
-  const step = (by: 1 | -1): void => onChoose(robots[walk(at, by, robots.length)]!.id);
-  const arrow = (side: 'left' | 'right', label: string, by: 1 | -1): HTMLElement => {
-    const button = el('button', { type: 'button', tabindex: -1, 'aria-label': label }, icon(side));
-    button.addEventListener('click', () => step(by));
-    return button;
-  };
-  const name = el('strong', { role: 'status' });
-  const setName = liveText(name);
-  return {
-    element: el(
-      'div',
-      { class: 'choice robot-row', role: 'group', 'aria-label': 'Robot' },
-      el('span', { class: 'row-title' }, 'Robot'),
-      el(
-        'div',
-        { class: 'choice-row' },
-        arrow('left', 'Previous robot', -1),
-        name,
-        arrow('right', 'Next robot', 1),
-      ),
-    ),
-    step,
-    set(robotId) {
-      at = Math.max(
-        0,
-        robots.findIndex(({ id }) => id === robotId),
-      );
-      setName(robots[at]!.name);
-    },
-  };
-}
+): AnswerRow<string> =>
+  createStepper({
+    ...{ title: 'Robot', thing: 'robot', names: robots, onChoose },
+    // The keys of a person change it, as in the other rows.
+    inTabOrder: false,
+  });
 
 export interface Rows {
   readonly element: HTMLElement;

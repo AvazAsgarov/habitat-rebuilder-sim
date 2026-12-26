@@ -31,8 +31,8 @@ import type { MatchScreen, StartedMatch } from './match';
 const TEAM_AT: Readonly<Record<Side, Team>> = { left: 'blue', right: 'red' };
 const FRIENDS = { team: 'blue', isFriends: true } as const;
 
-/** In the size of the text: room below the scoreboard for a hint or a card in the view from above. */
-const NEWS_HEIGHT = 3.4;
+/** In the size of the text: room above the keys for a hint, and from above also for a card. */
+const ROOM = { hint: 2.9, card: 3.4 } as const;
 
 export function createMatchForTwo(
   onPause: () => void,
@@ -42,7 +42,8 @@ export function createMatchForTwo(
   board.setNames({ blue: SIDE_NAMES.blue, red: SIDE_NAMES.red });
   /** Only what is about both. The cards lie in the halves. */
   const news = createMatchNews();
-  const boardPlace = el('div', { class: 'board' }, board.element, news.banner);
+  const countdown = createCountdown();
+  const boardPlace = el('div', { class: 'board' }, board.element, news.banner, countdown.element);
   const spoken = el('p', { class: 'only-spoken', role: 'status' });
   const announce = liveText(spoken);
 
@@ -68,11 +69,11 @@ export function createMatchForTwo(
     const { width, height } = element.getBoundingClientRect();
     if (width === 0) return;
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    const boardEnd = boardPlace.getBoundingClientRect().bottom;
+    const board = boardPlace.getBoundingClientRect().bottom;
     for (const half of both) {
       const keys = half.keysTop();
-      const size = { height, keys, board: boardEnd + (half.isAbove() ? NEWS_HEIGHT * rem : 0) };
-      onEdges(edgesBehind(size), half.team);
+      const hint = (half.isAbove() ? ROOM.card : ROOM.hint) * rem;
+      onEdges(edgesBehind({ height, keys, board, hint }), half.team);
     }
   };
   const watch = new ResizeObserver(measure);
@@ -105,6 +106,7 @@ export function createMatchForTwo(
       board.start(mode);
       news.start({ ...FRIENDS, isDuel: true });
       announce('');
+      countdown.start();
       for (const half of both) half.start(match);
       drawPageKeys(settings);
     },
@@ -112,6 +114,7 @@ export function createMatchForTwo(
       scores = status.scores;
       board.update(status);
       news.update(status);
+      countdown.update(status);
       halves.left.update(seenBy(status, halves.left.team), isFree);
       halves.right.update(seenBy(status, halves.right.team), isFriendFree);
       if (both.some((half) => half.hasMovedCamera())) measure();
@@ -151,6 +154,7 @@ export function createMatchForTwo(
     },
     stop() {
       news.stop();
+      countdown.stop();
       for (const half of both) half.stop();
     },
     // Two friends play for no step, in no drill, and nobody can go back.
@@ -172,22 +176,15 @@ function createHalf(side: Side) {
   const hint = createHintLine();
   const news = createMatchNews();
   const penalties = createPenaltyList();
-  const countdown = createCountdown();
   const keyList = el('dl', {});
   const keys = el('div', { class: 'plate key-help' }, keyList);
+  const hintPlace = el('div', { class: 'hint-place' }, hint.element);
   const element = el(
     'section',
     { class: `half half-${side}`, 'data-owner': team, 'aria-label': SIDE_NAMES[team] },
     counters.element,
-    el(
-      'div',
-      { class: 'half-news' },
-      el('div', { class: 'half-hint' }, hint.element),
-      news.cards,
-      penalties.element,
-    ),
-    el('div', { class: 'half-keys' }, keys),
-    countdown.element,
+    el('div', { class: 'half-news' }, news.cards, penalties.element),
+    el('div', { class: 'half-keys' }, hintPlace, keys),
   );
   let signs: KeySigns;
   let own: Pick<Settings, 'level' | 'camera'> & { pace: ReturnType<typeof paceOf> };
@@ -210,11 +207,8 @@ function createHalf(side: Side) {
     element,
     team,
     keys,
-    /** Where the keys begin, or the lower edge while they are hidden. */
-    keysTop(): number {
-      const { top } = keys.getBoundingClientRect();
-      return top || element.getBoundingClientRect().bottom;
-    },
+    /** Where the keys begin, or those of the page while these are hidden. */
+    keysTop: (): number => hintPlace.getBoundingClientRect().bottom,
     isAbove: () => above,
     /** True once after the view from above has begun or ended. */
     hasMovedCamera: () => hasMoved && !(hasMoved = false),
@@ -225,7 +219,6 @@ function createHalf(side: Side) {
       hint.set(NO_HINT);
       news.start({ team, isFriends: true, isDuel: false });
       penalties.start(mode.seconds, null);
-      countdown.start(SIDE_NAMES[team], team);
     },
     update(status: Parameters<typeof counters.update>[0], isFree: boolean) {
       setCamera(isFree ? 'Free' : CAMERA_NAMES[own.camera]);
@@ -237,7 +230,6 @@ function createHalf(side: Side) {
       }
       counters.update(status);
       news.update(status);
-      countdown.update(status);
       const { level, pace } = own;
       const driving = { level, pace, remaining: status.remaining };
       const warning = warningNow(status, driving, signs);
@@ -255,9 +247,6 @@ function createHalf(side: Side) {
     },
     pause: news.pause,
     resume: news.resume,
-    stop() {
-      news.stop();
-      countdown.stop();
-    },
+    stop: news.stop,
   };
 }

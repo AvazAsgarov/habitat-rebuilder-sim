@@ -6,7 +6,6 @@ import { el } from '../../parts/dom';
 import { createKeyCheck } from '../../parts/key-check';
 import { keyOverview } from '../../parts/keycaps';
 import { icon } from '../../parts/icons';
-import { botRobotChoice } from '../../parts/opponent-choice';
 import { quietButtons } from '../../parts/quiet-buttons';
 import {
   breakdownsChoice,
@@ -85,7 +84,6 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     known = NOTHING;
     refresh();
   });
-  const botRobot = botRobotChoice(data.robots, change);
   const pace = paceChoice('home', change);
   const breakdowns = breakdownsChoice('home', change);
   const quality = qualityChoice('home', change);
@@ -118,7 +116,6 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
           camera.element,
           pieces.element,
           tree.element,
-          botRobot.element,
           checkKeys,
           el('p', { class: 'version' }, `Version ${data.version}`),
         ),
@@ -213,7 +210,6 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     camera.set(settings.camera);
     pieces.set(settings.pieceLook);
     tree.set(settings.treeValue);
-    botRobot.set(settings.botRobot);
     resultList.show(state);
     twoPlayers.show(settings);
     keys.replaceChildren(keyOverview(robot, settings.level));
