@@ -3,10 +3,10 @@
  * outer edge, away from the robot in the middle and from the other half. Only the clock, both scores
  * and the keys of the page belong to both, and they lie over the line between the halves.
  */
-import { keySet, SIDES, type Side } from '../../control';
+import { keySet, SIDES, TEAM_AT, type Side } from '../../control';
 import { seenBy } from '../../modes';
 import type { Moment, Scores } from '../../modes/types';
-import { paceOf } from '../../progress';
+import { friendOn, paceOf } from '../../progress';
 import type { Settings } from '../../progress/types';
 import type { Edges } from '../../render/types';
 import type { RobotDefinition } from '../../robots/types';
@@ -28,7 +28,6 @@ import { createPenaltyList } from '../parts/penalty-list';
 import { CAMERA_NAMES } from '../parts/settings';
 import type { MatchScreen, StartedMatch } from './match';
 
-const TEAM_AT: Readonly<Record<Side, Team>> = { left: 'blue', right: 'red' };
 const FRIENDS = { team: 'blue', isFriends: true } as const;
 
 /** In the size of the text: room above the keys for a hint, or for the line of a card. */
@@ -114,9 +113,10 @@ export function createMatchForTwo(
       board.update(status);
       news.update(status);
       countdown.update(status);
-      halves.left.update(seenBy(status, halves.left.team), isFree);
-      halves.right.update(seenBy(status, halves.right.team), isFriendFree);
-      if (both.some((half) => half.hasMovedCamera())) measure();
+      const { left, right } = halves;
+      const leftMoved = left.update(seenBy(status, left.team), isFree);
+      const rightMoved = right.update(seenBy(status, right.team), isFriendFree);
+      if (leftMoved || rightMoved) measure();
     },
     addEvents(events) {
       for (const half of both) half.addEvents(events.filter(({ team }) => team === half.team));
@@ -190,12 +190,10 @@ function createHalf(side: Side) {
   let own: Pick<Settings, 'level' | 'camera'> & { pace: ReturnType<typeof paceOf> };
   let robot: RobotDefinition;
   let above = false;
-  let hasMoved = false;
 
   const take = (settings: Settings): void => {
-    const chosen = side === 'left' ? settings : settings.friend;
-    const { level } = chosen;
-    own = { level, camera: chosen.camera, pace: paceOf(chosen) };
+    const { level, pace, camera: chosen } = friendOn(settings, side);
+    own = { level, camera: chosen, pace: paceOf({ level, pace }) };
     // The two may have found out in the pause that other keys work better.
     const set = keySet(settings.keySet);
     signs = friendSigns(set, side);
@@ -209,23 +207,21 @@ function createHalf(side: Side) {
     keys,
     /** Where the keys begin, or those of the page while these are hidden. */
     keysTop: (): number => hintPlace.getBoundingClientRect().bottom,
-    isAbove: () => above,
-    /** True once after the view from above has begun or ended. */
-    hasMovedCamera: () => hasMoved && !(hasMoved = false),
     start({ mode, robotOf, settings }: StartedMatch) {
-      robot = robotOf((side === 'left' ? settings : settings.friend).robotId);
+      robot = robotOf(friendOn(settings, side).robotId);
       take(settings);
       counters.reset();
       hint.set(NO_HINT);
       news.start({ team, isFriends: true, isDuel: false });
       penalties.start(mode.seconds, null);
     },
-    update(status: Parameters<typeof counters.update>[0], isFree: boolean) {
+    /** True when the view from above has begun or ended: the display then hides other parts. */
+    update(status: Parameters<typeof counters.update>[0], isFree: boolean): boolean {
       setCamera(isFree ? 'Free' : CAMERA_NAMES[own.camera]);
       const isAbove = !isFree && own.camera === 'top';
-      if (isAbove !== above) {
+      const hasMoved = isAbove !== above;
+      if (hasMoved) {
         above = isAbove;
-        hasMoved = true;
         // The field fills the half then, and a card is only a line above the keys.
         if (above) hintPlace.append(news.cards);
         else newsPlace.prepend(news.cards);
@@ -237,6 +233,7 @@ function createHalf(side: Side) {
       const warning = warningNow(status, driving, signs);
       const pull = pullNow(status.damage?.[team], driving, signs);
       hint.set(warning.text ? warning : { ...NO_HINT, text: pull });
+      return hasMoved;
     },
     setSettings: take,
     addEvents(events: Parameters<typeof news.addEvents>[0]) {

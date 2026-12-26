@@ -33,9 +33,7 @@ export function damageNow(
   if (broken.length === 0) return isNew(HARD_HIT_SHOWN) ? 'That was hard.' : '';
   if (!needsRepair(broken)) return isNew(DRIVE_ON_SHOWN) ? driveOn(broken, driving, keys) : '';
   const isLate = driving.remaining !== null && driving.remaining < LAST_RESCUE;
-  const help = isLate
-    ? 'Too late for a repair.'
-    : `Press ${keys.page('rescue')} to repair it, ${PRICE}.`;
+  const help = isLate ? 'Too late for a repair.' : `${keys.rescue.long} to repair it, ${PRICE}.`;
   return `${trouble(broken)} ${help}`;
 }
 
@@ -67,7 +65,7 @@ function driveOn(broken: readonly Breakable[], { level, pace }: Driving, keys: K
   const off = chains.length === 1 ? capital(named(chains[0]!)) : `${chains.length} chains`;
   const advice =
     pace === 'full' ? `${pullOf(chains, level)}: steer against it` : 'You hardly feel it: drive on';
-  return `${off} off. ${advice}. Repair: ${keys.page('rescue')}, ${PRICE}.`;
+  return `${off} off. ${advice}. Repair: ${keys.rescue.short}, ${PRICE}.`;
 }
 
 /**

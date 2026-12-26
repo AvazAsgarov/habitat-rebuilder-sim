@@ -1,6 +1,6 @@
 /** Helpers for the tests of this folder. */
 import { Matrix4, PerspectiveCamera, Vector3 } from 'three';
-import type { Collider, RobotDefinition } from '../robots/types';
+import type { Collider, RobotDefinition } from '../../robots/types';
 import {
   conjugate,
   IDENTITY,
@@ -9,10 +9,10 @@ import {
   type Quat,
   type Transform,
   type Vec3,
-} from '../shared/math';
-import { apply, compose } from '../shared/transform';
-import { FIELD_SIZE, WALL_HEIGHT, WALL_THICKNESS } from '../spec/field';
-import type { CameraPose } from './cameras';
+} from '../../shared/math';
+import { apply, compose } from '../../shared/transform';
+import { FIELD_SIZE, WALL_HEIGHT, WALL_THICKNESS } from '../../spec/field';
+import type { CameraPose } from '../cameras';
 
 /** Where a point appears in the picture: -1 to 1 in both directions. */
 export function project(pose: CameraPose, aspect: number, point: Vec3): Vector3 {
