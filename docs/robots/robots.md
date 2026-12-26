@@ -62,9 +62,9 @@ In a match against the bot it builds by the same recipes, with the same keys. He
 
 `npm run measure:bot` writes this table. The levels differ only in what you can see. The robot, the physics and the points are the same for all of them, and for you.
 
-- **Rookie** drives slowly, thinks before every key and sometimes comes down beside a piece.
-- **Regular** drives fast, thinks for a moment and rarely misses.
-- **Champion** drives as fast as the robot can, aims exactly and never waits.
+- **Rookie** drives at Calm, thinks before every key and sometimes comes down beside a piece.
+- **Regular** drives at Normal, thinks for a moment and rarely misses.
+- **Champion** drives at Full, aims exactly and never waits.
 
 ### What we expected before measuring
 
