@@ -2,7 +2,7 @@
 import type { ModeDefinition } from '../../modes/types';
 import { bestResult, type BestRun } from '../../progress';
 import type { SavedResult, Settings } from '../../progress/types';
-import { drillRecord } from './drill-record';
+import { drillRecord, starSum } from './drill-record';
 import { formatMeasure, formatPoints } from './format';
 import { conditionsOf } from './names';
 import { recordAgainst } from './record';
@@ -23,6 +23,10 @@ export function bestLine(
   if (drill) {
     const run = drillRecord(runs, modeId, settings.robotId);
     const { unit } = drill.measure;
+    if (run && drill.situations) {
+      const { robotId } = settings;
+      return { title: starSum(drill.situations, runs, { modeId, robotId }), detail: '' };
+    }
     return (
       run && { title: `Best ${formatMeasure(run.value, unit)} ${unit}`, detail: conditionsOf(run) }
     );

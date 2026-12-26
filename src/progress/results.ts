@@ -60,7 +60,7 @@ export function saveResult(
     ...(rewinds > 0 && { rewinds }),
     ...(damage && { breakdowns: true }),
     ...(opponent && { opponent: summaryOf(opponent) }),
-    ...(drill && { drill: { value: drill.value, stars: drill.stars } }),
+    ...(drill && { drill: summaryOfDrill(drill) }),
   };
   const stored = loadResults();
   const dates = new Set(stored.map(({ date }) => date));
@@ -70,6 +70,12 @@ export function saveResult(
   write(NAME, results);
   return results;
 }
+
+const summaryOfDrill = ({ value, stars, situation }: SavedDrill): SavedDrill => ({
+  value,
+  stars,
+  ...(situation && { situation }),
+});
 
 const NO_POINTS = { total: 0, earned: 0, penalties: 0, trees: 0 } as const;
 
@@ -178,6 +184,7 @@ function isResult(value: unknown): value is SavedResult {
 const isDrill = (value: unknown): value is SavedDrill =>
   isRecord(value) &&
   (value.value === null || Number.isFinite(value.value)) &&
+  (value.situation === undefined || typeof value.situation === 'string') &&
   isOneOf<Stars>(STARS, value.stars);
 
 const isOpponent = (value: unknown): value is SavedOpponent =>

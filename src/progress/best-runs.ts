@@ -28,6 +28,8 @@ export interface Course {
   readonly robotId: string;
   /** The fastest one that the player used. */
   readonly pace: Pace;
+  /** Only in drills with situations: each one has its own best run. */
+  readonly situation?: string;
 }
 
 export interface BestRun extends Course, Pick<SavedResult, 'date' | 'level'> {
@@ -60,11 +62,11 @@ export function loadBestRuns(): BestRun[] {
 }
 
 /** The run to beat, or null. */
-export const bestRun = (
-  runs: readonly BestRun[],
-  { modeId, robotId, pace }: Course,
-): BestRun | null =>
-  runs.find((run) => run.modeId === modeId && run.robotId === robotId && run.pace === pace) ?? null;
+export const bestRun = (runs: readonly BestRun[], course: Course): BestRun | null =>
+  runs.find((run) => nameOf(run) === nameOf(course)) ?? null;
+
+const nameOf = ({ modeId, robotId, pace, situation }: Course): string =>
+  JSON.stringify([modeId, robotId, pace, situation]);
 
 export const isOutdated = (run: Pick<BestRun, 'edition'>): boolean => run.edition !== EDITION;
 
@@ -85,9 +87,11 @@ export function keepBestRun(
   known: readonly BestRun[] = [],
 ): BestRun[] {
   const runs = [...known, ...loadBestRuns()];
-  // Nothing at all, such as no room to the wall, is no record.
-  if (drill && drill.value !== null && (better === 'lower' || drill.value > 0)) {
-    const { value, stars, steps, track } = drill;
+  // Nothing at all, such as no room to the wall, is no record, unless it was the best decision.
+  const isDecision = drill?.situation !== undefined && drill.stars > 0;
+  const counts = drill && (better === 'lower' || drill.value! > 0 || isDecision);
+  if (counts && drill.value !== null) {
+    const { value, stars, steps, track, situation } = drill;
     runs.push({
       modeId,
       robotId,
@@ -100,6 +104,7 @@ export function keepBestRun(
       date: now.toISOString(),
       version,
       edition: EDITION,
+      ...(situation && { situation }),
       ...(steps && { steps }),
       ...(track && { track }),
     });
@@ -127,7 +132,7 @@ const withoutTrack = ({ track: _, ...run }: BestRun): BestRun => run;
 function onePerCourse(runs: readonly BestRun[]): BestRun[] {
   const best = new Map<string, BestRun>();
   for (const run of runs) {
-    const course = JSON.stringify([run.modeId, run.robotId, run.pace]);
+    const course = nameOf(run);
     const other = best.get(course);
     const winner = other && !beats(run, other) ? other : run;
     const stars = Math.max(run.mostStars, other?.mostStars ?? 0) as Stars;
@@ -175,6 +180,7 @@ const isBestRun = (value: unknown): value is BestRun =>
   !Number.isNaN(Date.parse(value.date as string)) &&
   Number.isInteger(value.edition) &&
   isOneOf(PACES, value.pace) &&
+  (value.situation === undefined || typeof value.situation === 'string') &&
   isOneOf(LEVELS, value.level) &&
   isOneOf<Better>(['higher', 'lower'], value.better) &&
   Number.isFinite(value.value) &&

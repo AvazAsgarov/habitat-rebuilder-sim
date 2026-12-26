@@ -1,8 +1,9 @@
 /** The best of every robot in every mode: points in a match, the number and the stars in a drill. */
+import type { Measure } from '../../../modes';
 import type { ModeDefinition } from '../../../modes/types';
 import { bestResult, isOutdated, type BestRun } from '../../../progress';
 import type { SavedResult } from '../../../progress/types';
-import { drillRecord } from '../../logic/drill-record';
+import { drillRecord, starSum } from '../../logic/drill-record';
 import { formatMeasure, formatPoints } from '../../logic/format';
 import { conditionsOf } from '../../logic/names';
 import { el } from '../../parts/dom';
@@ -26,6 +27,9 @@ export function createBests({ modes, robots }: UiData) {
     return robots.map(({ id: robotId }) => {
       if (drill) {
         const run = drillRecord(runs, modeId, robotId);
+        if (run && drill.situations) {
+          return starsCell(starSum(drill.situations, runs, { modeId, robotId }));
+        }
         return run && runCell(run, drill.measure.unit);
       }
       const best = bestResult(results, { modeId, robotId, treeValue: settings.treeValue });
@@ -66,8 +70,11 @@ const scoreCell = (best: SavedResult): HTMLElement =>
     el('small', {}, conditionsOf(best)),
   );
 
+const starsCell = (stars: string): HTMLElement =>
+  el('td', {}, el('strong', { class: 'total-cell' }, stars));
+
 /** Numbers of an older version cannot be compared with those of today, so its name is there. */
-const runCell = (run: BestRun, unit: 'mm' | 's'): HTMLElement =>
+const runCell = (run: BestRun, unit: Measure['unit']): HTMLElement =>
   el(
     'td',
     {},
