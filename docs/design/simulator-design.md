@@ -73,6 +73,7 @@ Comparing prediction and result is a lesson in itself, and comparing the robots 
 ## Driving
 
 - One player can start on either side, blue at first. The choice is in the settings. The cameras, the hints, the bill and the replay follow it, and blue always stands on the left of the screen, as on the field. Results count the same on both sides, and the best run of a drill drives along as its mirror image.
+- The official rules let a robot look in any direction at the start. So the player chooses in the settings, for a crew as well. Two players against each other choose on their page, each for the own robot. There are two answers: toward the containers, as at first, or toward the nursery. The other two directions look at a wall, so we leave them out. The bot always looks at its containers. A drill keeps the start that it has, because its stars and best runs are about that one start.
 - W A S D or the arrow keys drive. For two players see [below](#two-people-one-keyboard).
 - One key moves the arm to a ready position: pick up a block, pick up a cone, carry, first block, second block, cone. One key grips and releases.
 - On the hardest level the presets are off and every joint is driven by hand.

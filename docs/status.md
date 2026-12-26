@@ -44,6 +44,7 @@ Updated: 2026-12-26. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 - A push through one piece between two robots is seen. A push through two pieces in a row is not, so the pusher pays nothing. The pushed robot pays nothing either.
 - The robot that did not start a meeting may push itself free. The referee cannot see when it is free, so it may push too far until the two were apart for half a second.
+- Inside its own Starting Plot a team may turn its robot by hand at any time. Our free rescue there puts it upright and keeps its direction if there is room for that. You choose the direction only before a match.
 
 **In the drills**
 
