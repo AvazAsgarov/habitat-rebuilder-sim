@@ -37,6 +37,7 @@ const advise = (
     treeValue: 140,
     measured: known,
     ...{ team: 'red', pace: 'calm', level: 'easy', capacity: 1 },
+    ...{ hasPlaced: false, hasBuilt: false },
     ...more,
   });
 
@@ -64,6 +65,15 @@ test('a first block and a first tree come before small mistakes', () => {
   const blocks = [line('S-BLOCK1', 2)];
   expect(advise(0, blocks, line('P-WALL')).title).toBe('Now finish a tree');
   expect(advise(0, blocks, line('P-WALL')).text).toContain('140 points');
+});
+
+test('nobody is told to do for the first time what they have done before', () => {
+  const placed = { hasPlaced: true };
+  // The block fell out again, so nothing counts.
+  expect(advise(0, [], null, measured, placed).title).toBe('Now finish a tree');
+  const built = { hasPlaced: true, hasBuilt: true };
+  expect(advise(0, [], null, measured, built).title).toBe('Finish a tree again');
+  expect(advise(1, [line('S-TREE')], null, measured, built).title).toBe('Try for 2 trees');
 });
 
 test('a mistake comes first when it cost as much as a tree', () => {

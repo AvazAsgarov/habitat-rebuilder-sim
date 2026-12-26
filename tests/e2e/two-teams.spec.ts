@@ -427,7 +427,7 @@ test('whoever plays red finds every number on the right, where the red container
 }) => {
   const end = await finish(page, trees(3), trees(1), { player: 'red' });
   await expect(title(end)).toHaveText('You win by 280');
-  await expect(end.locator('.final-red')).toContainText(/Winner.*You.*420/s);
+  await expect(end.locator('.final-red')).toContainText(/You.*420.*Winner/s);
   await expect(end.locator('.final-blue')).toContainText(/Regular bot.*140/s);
   await end.getByRole('button', { name: 'All points' }).click();
   await expect(end.getByRole('columnheader')).toHaveText(['Bot', 'You']);

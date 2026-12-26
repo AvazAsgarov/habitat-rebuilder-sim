@@ -49,7 +49,7 @@ export function duelResult(
     stopped || !rival ? null : otherLevel(rival.skill, ending, outcome.margin, treeValue);
   const reason = !stopped && ending === 'lost' && rival ? reasonFor(result, rival) : null;
   const defeat = ending === 'lost' ? { margin: outcome.margin, reason } : undefined;
-  const advice = stopped || result.crew ? null : nextStep(data, result, own, defeat);
+  const advice = stopped || result.crew ? null : nextStep(data, result, own, about, defeat);
   const advised = advice ? buttonFor(advice) : undefined;
   const level = skill
     ? { label: `Play ${SKILL_NAMES[skill]}`, change: { botSkill: skill } }

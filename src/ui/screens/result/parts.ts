@@ -1,5 +1,6 @@
 /** What both kinds of result share. */
 import type { MatchResult } from '../../../modes/types';
+import { pathOf } from '../../../progress';
 import type { RobotMeasurement } from '../../../robots/measured';
 import type { RuleEvent, TeamScore } from '../../../rules/types';
 import { adviceFor, type Advice, type OwnMatch } from '../../logic/advice';
@@ -7,7 +8,7 @@ import { makeBill, type Bill } from '../../logic/bill';
 import { hitsLine } from '../../logic/damage';
 import { el } from '../../parts/dom';
 import { icon } from '../../parts/icons';
-import type { UiData } from '../../types';
+import type { AboutResult, UiData } from '../../types';
 import type { ResultPage } from './page';
 
 /** The bill of one team. It has to add up to what the referee says. */
@@ -53,12 +54,16 @@ export function nextStep(
   data: UiData,
   result: MatchResult,
   bill: Bill,
+  { now }: Pick<AboutResult, 'now'>,
   defeat?: OwnMatch['defeat'],
 ): Advice {
   const { score, treeValue, team, pace, level, robotId } = result;
+  const path = pathOf(now);
+  const isDone = (id: string): boolean => path.some((step) => step.skill.id === id && step.isDone);
   return adviceFor({
     bill,
     ...{ trees: score.trees, treeValue, team, pace, level },
+    ...{ hasPlaced: isDone('first-block'), hasBuilt: isDone('first-tree') },
     capacity: data.robots.find(({ id }) => id === robotId)?.capacity ?? 1,
     measured: measuredFor(data, result),
     ...(defeat && { defeat }),

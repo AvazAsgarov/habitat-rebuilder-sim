@@ -20,6 +20,9 @@ export interface OwnMatch {
   readonly bill: Bill;
   readonly trees: number;
   readonly treeValue: number;
+  /** In any match so far, this one included. A piece that fell out again was placed all the same. */
+  readonly hasPlaced: boolean;
+  readonly hasBuilt: boolean;
   /** What this robot can do in a whole match. Null when it is unknown, or the match was shorter. */
   readonly measured: Pick<RobotMeasurement, 'expert' | 'learner'> | null;
   readonly team: Team;
@@ -110,14 +113,15 @@ const FASTER = {
 } as const;
 
 /** The next points to earn. Null for somebody who already drives as well as our automatic driver. */
-function morePoints({ bill, trees, treeValue, measured }: OwnMatch): Advice | null {
-  if (bill.earned.length === 0) {
+function morePoints(match: OwnMatch): Advice | null {
+  const { bill, trees, treeValue, measured, hasPlaced, hasBuilt } = match;
+  if (bill.earned.length === 0 && !hasPlaced) {
     const text = `Flat in a container it counts ${RULES['S-BLOCK1'].points} points.`;
     return { title: 'Place one block first', text };
   }
   if (trees === 0) {
     const text = `Two blocks and a cone on top: ${treeValue} points.`;
-    return { title: 'Now finish a tree', text };
+    return { title: hasBuilt ? 'Finish a tree again' : 'Now finish a tree', text };
   }
   const title = `Try for ${trees + 1} trees`;
   const done = `You finished ${formatCount(trees, 'tree')}.`;

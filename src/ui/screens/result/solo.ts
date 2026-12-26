@@ -28,8 +28,9 @@ import {
 export function soloResult(
   data: UiData,
   result: MatchResult,
-  { best, saved, before, now, step, settings }: AboutResult,
+  about: AboutResult,
 ): ResultPage {
+  const { best, saved, before, now, step, settings } = about;
   const { score } = result;
   const bill = billOf(score, result.log);
   const isEmpty = [bill.earned, bill.end, bill.play].every((lines) => lines.length === 0);
@@ -43,7 +44,7 @@ export function soloResult(
     rewinds > 0 ? practiceNote(best, others) : best && compareWithBest(score.total, best);
   const look = rewinds > 0 ? 'compare is-practice' : isBest ? 'compare is-best' : 'compare';
   // The step is what comes next, and the sentence above names it.
-  const advice = lost.length > 0 || result.crew ? null : nextStep(data, result, bill);
+  const advice = lost.length > 0 || result.crew ? null : nextStep(data, result, bill, about);
   const { costliest } = bill;
   const isTold =
     step !== null
