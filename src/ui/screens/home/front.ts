@@ -4,8 +4,9 @@ import type { AssistLevel } from '../../../control/types';
 import { paceOf } from '../../../progress';
 import type { Settings } from '../../../progress/types';
 import { MATCHES } from '../../../modes/judging';
+import { HELP_ANSWERS } from '../../logic/answers';
 import { bestLine, judgedLine } from '../../logic/best-line';
-import { LEVEL_NAMES, PACE_NAMES, speedName } from '../../logic/names';
+import { PACE_NAMES, speedName } from '../../logic/names';
 import { offerOf } from '../../logic/path-words';
 import { button } from '../../parts/button';
 import { choice } from '../../parts/choice';
@@ -44,10 +45,7 @@ export function createFront(
   const level = choice<AssistLevel>({
     name: 'home-level',
     title: 'Help',
-    options: (['easy', 'medium', 'hard'] as const).map((value) => ({
-      value,
-      label: LEVEL_NAMES[value],
-    })),
+    options: HELP_ANSWERS,
     onChoose: (chosen) => actions.change({ level: chosen }),
   });
   const conditions = el(
