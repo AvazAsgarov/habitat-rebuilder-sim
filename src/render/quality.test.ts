@@ -30,6 +30,31 @@ describe('quality', () => {
     expect(governor.level).toBe('fast');
   });
 
+  it('empties the hall before it makes the picture coarser', () => {
+    const governor = new QualityGovernor('auto');
+    expect(governor.hall).toBe(LEVELS.balanced.hall);
+    const untilChange = (ms: number): number => {
+      let time = 0;
+      while (!governor.update(ms, governor.hall > 0)) time += ms;
+      return time;
+    };
+    // Every second picture comes too late.
+    expect(untilChange(25)).toBeLessThan(3000);
+    expect([governor.level, governor.hall]).toEqual(['balanced', 0]);
+    expect(run(governor, 1000 / 60, 60_000)).toBe(0);
+    expect(untilChange(25)).toBeLessThan(3000);
+    expect([governor.level, governor.hall]).toEqual(['fast', 0]);
+  });
+
+  it('does not wait for the hall when that cannot help', () => {
+    const slow = new QualityGovernor('auto');
+    while (!slow.update(40, true));
+    expect(slow.level).toBe('fast');
+    const practice = new QualityGovernor('auto');
+    while (!practice.update(25, false));
+    expect(practice.level).toBe('fast');
+  });
+
   it('is not misled by single hiccups, by loading or by a hidden tab', () => {
     const governor = new QualityGovernor('auto');
     expect(run(governor, 60, 1400)).toBe(0);
