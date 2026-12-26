@@ -32,6 +32,8 @@ const open = (isCalm = false): Venue => {
   const venue = new Venue(() => isCalm);
   venue.choose(true, LIMIT);
   venue.begin(['blue', 'red']);
+  while (!venue.isReady) venue.work(Infinity);
+  venue.rehearse(() => {});
   return venue;
 };
 const run = (venue: Venue, seconds: number): void => {
@@ -212,21 +214,22 @@ describe('the hall', () => {
 
   it('is drawn once before anybody sees it, every part of it', () => {
     const next = new Venue(() => false);
-    next.choose(false, LIMIT);
+    next.choose(true, LIMIT);
+    const seen = (): Mesh[] => meshesOf(next).filter(({ visible }) => visible);
     const drawn: Mesh[] = [];
-    const draw = (): void => {
-      const shown = meshesOf(next).filter(({ visible }) => visible);
-      expect(shown.some(({ frustumCulled }) => frustumCulled)).toBe(false);
-      drawn.push(...shown);
-    };
-    next.rehearse(draw);
-    for (let i = 0; i < PARTS.length; i++) {
+    for (const { id } of PARTS) {
+      const before = seen();
       while (!next.work(Infinity));
-      next.rehearse(draw);
-      expect(meshesOf(next).some(({ visible }) => visible)).toBe(false);
+      expect(seen(), id).toEqual(before);
+      next.rehearse(() => {
+        const fresh = seen().filter((mesh) => !before.includes(mesh));
+        expect(fresh.some(({ frustumCulled }) => frustumCulled)).toBe(false);
+        drawn.push(...fresh);
+      });
     }
-    expect(drawn).toHaveLength(meshesOf(next).length);
-    expect(new Set(drawn).size).toBe(drawn.length);
+    expect(new Set(drawn)).toEqual(new Set(meshesOf(next)));
+    expect(seen()).toHaveLength(drawn.length);
+    next.rehearse(() => expect.fail('there is nothing new'));
     next.dispose();
   });
 

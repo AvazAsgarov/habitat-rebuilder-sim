@@ -53,8 +53,8 @@ export class Venue {
   readonly group = new Group();
   private readonly built = new Map<HallPart['id'], Built>();
   private readonly board = new Scoreboard();
-  /** What has never been drawn, one list for each part, in the order in which they were built. */
-  private unseen: (readonly Mesh[])[] = [];
+  /** Built, but never drawn. Nobody gets to see these. */
+  private readonly unseen = new Set<HallPart['id']>();
   /** The part that is being built. */
   private task: { readonly id: HallPart['id']; readonly steps: Steps<Built> } | null = null;
   private wanted: readonly HallPart[] = [];
@@ -70,6 +70,7 @@ export class Venue {
     this.board.mesh.position.set(x, y + BOARD.middle - MAT_THICKNESS, front);
     this.board.mesh.renderOrder = 7;
     this.board.mesh.layers.set(LAYERS.scenery);
+    this.board.mesh.visible = false;
     this.group.add(this.board.mesh);
     this.choose(false, 0);
   }
@@ -92,10 +93,9 @@ export class Venue {
     this.showWanted();
   }
 
-  /** A match begins: what is missing is built now, and the teams that play send their drivers. */
+  /** A match begins: the teams that play send their drivers. */
   begin(teams: readonly Team[]): void {
     this.teams = teams;
-    while (!this.isReady) this.work(Infinity);
     for (const built of this.built.values()) this.meet(built);
   }
 
@@ -112,7 +112,7 @@ export class Venue {
     if (!built) return false;
     this.task = null;
     this.built.set(id, built);
-    this.unseen.push(id === 'ring' ? [...built.meshes, this.board.mesh] : built.meshes);
+    this.unseen.add(id);
     this.group.add(...built.meshes);
     this.meet(built);
     this.showWanted();
@@ -120,19 +120,18 @@ export class Venue {
   }
 
   /**
-   * The first drawing of something takes many times as long as every later one. So this shows new
-   * parts while `draw` makes a picture that nobody gets to see.
+   * The first drawing of something takes many times as long as every later one. So `draw` makes a
+   * picture of the new parts that nobody gets to see. From then on they can be shown.
    */
   rehearse(draw: () => void): void {
-    const isComplete = this.expected.every(({ id }) => this.built.has(id));
-    // The programs of the newest part may still be in translation. The last part has no new ones.
-    const meshes = this.unseen.splice(0, isComplete ? Infinity : this.unseen.length - 1).flat();
-    if (meshes.length === 0) return;
+    if (this.unseen.size === 0) return;
+    const meshes = [...this.unseen].flatMap((id) => this.meshesOf(id));
     const culled = meshes.filter(({ frustumCulled }) => frustumCulled);
     for (const mesh of meshes) mesh.visible = true;
     for (const mesh of culled) mesh.frustumCulled = false;
     draw();
     for (const mesh of culled) mesh.frustumCulled = true;
+    this.unseen.clear();
     this.showWanted();
   }
 
@@ -171,7 +170,7 @@ export class Venue {
       }
     }
     this.built.clear();
-    this.unseen = [];
+    this.unseen.clear();
     this.task = null;
     this.board.dispose();
     this.group.clear();
@@ -187,11 +186,17 @@ export class Venue {
     meetTeams(shade, this.teams);
   }
 
+  /** The scoreboard stands on the furniture of the ring. */
+  private meshesOf(id: HallPart['id']): readonly Mesh[] {
+    const { meshes } = this.built.get(id)!;
+    return id === 'ring' ? [...meshes, this.board.mesh] : meshes;
+  }
+
   private showWanted(): void {
     const ids = new Set(this.wanted.map(({ id }) => id));
-    for (const [id, { meshes }] of this.built) {
-      for (const mesh of meshes) mesh.visible = ids.has(id);
+    for (const id of this.built.keys()) {
+      const isShown = ids.has(id) && !this.unseen.has(id);
+      for (const mesh of this.meshesOf(id)) mesh.visible = isShown;
     }
-    this.board.mesh.visible = ids.has('ring') && this.built.has('ring');
   }
 }

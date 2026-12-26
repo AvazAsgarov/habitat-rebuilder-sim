@@ -1,5 +1,11 @@
 /** Puts the picture together: one lasting place, a match or the menu, and an eye for each player. */
-import { NeutralToneMapping, PCFShadowMap, WebGLRenderer, type MeshStandardMaterial } from 'three';
+import {
+  NeutralToneMapping,
+  PCFShadowMap,
+  WebGLRenderer,
+  type MeshStandardMaterial,
+  type Object3D,
+} from 'three';
 import type { Clip } from '../modes/clips';
 import type { Mark } from '../modes/drill';
 import type { Moment, SessionStatus } from '../modes/types';
@@ -64,6 +70,8 @@ export function openCard(canvas: HTMLCanvasElement): WebGLRenderer {
 export class View implements GameView {
   /** The other people and things in the hall. */
   private readonly venue = new Venue(isCalm);
+  /** Settles when the graphics card is ready for the part of the hall that was built last. */
+  private fitting: Promise<void> | null = null;
   private readonly contacts = new ContactShadows(56);
   private readonly drill: DrillField;
   private readonly replay: ReplayPicture;
@@ -110,10 +118,10 @@ export class View implements GameView {
   }
 
   /** Settles when the graphics card has translated the programs for what was built last. */
-  async ready(): Promise<void> {
+  async ready(part: Object3D = this.arena.scene): Promise<void> {
     await this.painted;
     const { renderer } = this;
-    await renderer.compileAsync(this.arena.scene, this.seats.of().camera);
+    await renderer.compileAsync(part, this.seats.of().camera, this.arena.scene);
     // three.js asks each program for its inputs when it is used first: all at once in one picture.
     const rest = portions();
     for (const program of renderer.info.programs ?? []) {
@@ -123,7 +131,11 @@ export class View implements GameView {
   }
 
   async firstPicture(): Promise<void> {
-    if (this.isAgain) return;
+    const { venue } = this;
+    if (this.isAgain && venue.isReady) return;
+    await this.fitting;
+    // Whoever starts at once waits for the hall as well. In the match there is no time for it.
+    for (const rest = portions(); !venue.isReady; await rest()) venue.work(SPARE);
     await this.ready();
     // The wait before it and behind it says nothing about how fast this computer draws.
     this.lastMs = NaN;
@@ -303,11 +315,9 @@ export class View implements GameView {
     // A new match has no positions yet. Until they come, the last picture stays.
     if (blender.ready) this.draw(mayRehearse && replay.rehearse());
     if (menu.isOn && match) this.isStocked = this.shelf.work(SPARE, this.seats.of().team);
-    // The menu gets everything ready. In a match only the hall can be missing: after another quality.
-    const hasTime = menu.isOn ? this.isStocked : !this.venue.isReady;
-    if (!hasTime || !this.venue.work(SPARE)) return;
-    // The driver translates the programs of the new part while the menu is open.
-    this.renderer.compile(this.venue.group, this.seats.of().camera, this.arena.scene);
+    // The menu gets the hall ready after the robots. In a match it only goes on with it after a
+    // change of the quality.
+    if (menu.isOn ? this.isStocked : !this.venue.isReady) this.buildHall();
   }
 
   stats(): ViewStats {
@@ -402,7 +412,13 @@ export class View implements GameView {
     if (watched) replay.eye.follow(watched, dt);
   }
 
-  /** Under the picture of the menu, which covers it at once. One pixel of it is enough. */
+  /** Builds a little of the hall. A part that is done waits until its programs are translated. */
+  private buildHall(): void {
+    if (this.fitting || !this.venue.work(SPARE)) return;
+    this.fitting = this.ready(this.venue.group).then(() => void (this.fitting = null));
+  }
+
+  /** Under the next picture, which covers it at once. One pixel of it is enough. */
   private rehearseHall(): void {
     const { renderer, seats, venue } = this;
     venue.rehearse(() => {
@@ -427,7 +443,7 @@ export class View implements GameView {
   /** `isRehearsal`: also what only a replay needs, so that its first picture takes no longer. */
   private draw(isRehearsal: boolean): void {
     const { renderer, replay, seats } = this;
-    if (this.menu.isOn) this.rehearseHall();
+    if (!this.fitting) this.rehearseHall();
     renderer.info.reset();
     if (replay.isOn) seats.drawEye(renderer, replay.eye);
     else seats.draw(renderer);

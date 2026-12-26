@@ -367,9 +367,25 @@ describe('the view', () => {
       ({ elapsed: 0, remaining, scores: { blue: { total } } }) as unknown as SessionStatus;
     const boardOf = (): unknown => view['venue']['board'].mesh.material.uniforms['strokes']!.value;
     const options = { pieceLook: 'colour', camera: 'driver', aimGuide: true } as const;
-    beforeEach(() => {
+    /** A view of its own, as the page has it at the beginning. */
+    const openView = (quality: 'fast' | 'balanced'): View =>
+      new View(
+        { addEventListener() {}, removeEventListener() {} } as unknown as HTMLCanvasElement,
+        { ...options, quality, crowd: true },
+      );
+    /** Draws until this is true. The graphics card answers between two pictures. */
+    const drawUntil = (one: View, isDone: () => boolean): Promise<void> =>
+      vi.waitFor(
+        () => {
+          one.render((now += 1000 / 60));
+          expect(isDone()).toBe(true);
+        },
+        { timeout: 20_000, interval: 1 },
+      );
+    beforeEach(async () => {
       view.setOptions({ ...options, quality: 'balanced', crowd: true });
       start();
+      await view.firstPicture();
     });
 
     it('shows the time and the score of the match, and in a replay those of its moment', () => {
@@ -411,36 +427,40 @@ describe('the view', () => {
       }
     });
 
-    it('gets ready in the menu: built, and drawn once where nobody sees it', () => {
-      const next = new View(
-        { addEventListener() {}, removeEventListener() {} } as unknown as HTMLCanvasElement,
-        { ...options, quality: 'balanced', crowd: true },
-      );
+    it('gets ready in the menu: built, and drawn once where nobody sees it', async () => {
+      const next = openView('balanced');
       const venue = next['venue'];
       next.showIdle(robots[0]);
       // The robots come first. That takes long, and here they are done.
       vi.spyOn(next['shelf'], 'work').mockReturnValue(true);
-      const isReady = (): boolean => venue['built'].size === PARTS.length;
-      for (let i = 0; i < 2000 && !isReady(); i++) next.render((now += 1000 / 60));
-      next.render((now += 1000 / 60));
-      expect(isReady()).toBe(true);
-      expect(venue['unseen']).toHaveLength(0);
+      const isDrawn = (): boolean => venue['built'].size === PARTS.length && !venue['unseen'].size;
+      await drawUntil(next, isDrawn);
       expect(venue.group.children.some((mesh) => mesh.visible)).toBe(false);
       next.dispose();
     });
 
-    it('fills up in the middle of a match when the player wants a better picture', () => {
-      const next = new View(
-        { addEventListener() {}, removeEventListener() {} } as unknown as HTMLCanvasElement,
-        { ...options, quality: 'fast', crowd: true },
-      );
+    it('is complete in the first picture of a match that starts at once', async () => {
+      const next = openView('balanced');
       next.load(setup, ['blue']);
       next.push(scene, statusAt(0, 180), now);
-      expect(next['venue'].isReady).toBe(true);
+      let answers = 0;
+      const page = setInterval(() => answers++);
+      await next.firstPicture();
+      clearInterval(page);
+      expect(answers, 'the page can answer in the meantime').toBeGreaterThan(3);
+      expect(next['venue'].group.children.every((mesh) => mesh.visible)).toBe(true);
+      next.dispose();
+    });
+
+    it('fills up in the middle of a match when the player wants a better picture', async () => {
+      const next = openView('fast');
+      const venue = next['venue'];
+      next.load(setup, ['blue']);
+      next.push(scene, statusAt(0, 180), now);
+      expect(venue.isReady).toBe(true);
       next.setOptions({ ...options, quality: 'balanced', crowd: true });
-      expect(next['venue'].isReady).toBe(false);
-      for (let i = 0; i < 2000 && !next['venue'].isReady; i++) next.render((now += 1000 / 60));
-      expect(next['venue'].isReady).toBe(true);
+      expect(venue.isReady).toBe(false);
+      await drawUntil(next, () => venue.isReady && venue.group.children.every((m) => m.visible));
       next.dispose();
     });
   });
@@ -542,7 +562,7 @@ describe('the view', () => {
       expect(robots()).toBe(0);
     });
 
-    it('draws no outline round people and things in the hall', () => {
+    it('draws no outline round people and things in the hall', async () => {
       view.setOptions({
         quality: 'balanced',
         pieceLook: 'colour',
@@ -553,6 +573,7 @@ describe('the view', () => {
       view.load(setup, ['blue']);
       const status = { elapsed: 0, remaining: 180, scores: {} } as SessionStatus;
       view.push(scene, status, now);
+      await view.firstPicture();
       view.show(scene, status);
       view.mark(decision);
       run(0.5);
