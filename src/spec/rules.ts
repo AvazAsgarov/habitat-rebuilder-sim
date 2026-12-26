@@ -109,9 +109,28 @@ const CROSSED_ON_BUMPER = rule(
   "Your robot drove onto the opponent's half of the bumper.",
   'Each team has one half of it. Drive to your own half before you go over.',
 );
+/** Beside the nursery there are no border tapes either, only the green one round the nursery. */
+const CROSSED_IN_LANE = rule(
+  'P-CROSS',
+  'Wrong side of the nursery',
+  RULES['P-CROSS'].points,
+  "Your robot drove out of the nursery onto the opponent's side.",
+  'You may touch the green tape there, but not the mat behind it. Leave on your own side.',
+);
+
+/** Where a crossing happened, if no border tapes lie there. */
+export interface CrossedAt {
+  readonly onBumper?: true;
+  readonly inLane?: true;
+}
+
 /** The words for one penalty. */
-export const wordsFor = ({ rule, onBumper }: { rule: RuleId; onBumper?: true }): RuleInfo =>
-  onBumper ? CROSSED_ON_BUMPER : RULES[rule];
+export const wordsFor = ({
+  rule,
+  onBumper,
+  inLane,
+}: { readonly rule: RuleId } & CrossedAt): RuleInfo =>
+  onBumper ? CROSSED_ON_BUMPER : inLane ? CROSSED_IN_LANE : RULES[rule];
 
 /** The poster values a finished tree at 90, the rule text at 140 (reading 1). */
 export type TreeValue = 140 | 90;

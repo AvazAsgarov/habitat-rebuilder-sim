@@ -66,6 +66,16 @@ describe('P-CROSS', () => {
     expect(play(referee(), [0.1, red(0.1)])).toMatchObject([{ team: 'red', rule: 'P-CROSS' }]);
   });
 
+  test('beside the nursery the green tape is the border, and the crossing says so', () => {
+    const at = (gap: number, y: number) =>
+      scene().robot('blue', (y > 81 ? PLAN.nursery.x1 : BORDER) - HALF_IN + gap, y, DRIVES);
+    expect(play(referee(), [1, at(-0.1, 110)])).toEqual([]);
+    expect(play(referee(), [1, at(0.1, 110)])).toMatchObject([{ rule: 'P-CROSS', inLane: true }]);
+    expect(play(referee(), [1, at(0.1, 50)])[0]).not.toHaveProperty('inLane');
+    const red = scene().robot('red', PLAN.nursery.x0 + HALF_IN - 0.1, 110, DRIVES);
+    expect(play(referee(), [1, red])).toMatchObject([{ team: 'red', inLane: true }]);
+  });
+
   describe('a robot that the other one moves across', () => {
     /** Red stands left of blue and drives right. Blue is `gap` inches past the line. */
     const blueAt = (

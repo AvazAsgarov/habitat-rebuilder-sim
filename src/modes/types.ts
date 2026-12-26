@@ -174,8 +174,9 @@ export interface Moment {
    * last, and after the end the recording runs on while the match clock stands. A replay stops here.
    */
   readonly since: number;
-  /** Of a crossing: it was the other half of the bumper. */
+  /** Of a crossing: it was the other half of the bumper, or the lane beside the nursery. */
   readonly onBumper?: true;
+  readonly inLane?: true;
 }
 
 export type OpponentResult = OpponentOptions & {
