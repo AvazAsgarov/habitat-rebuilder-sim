@@ -57,6 +57,9 @@ export class SimBody {
   /** No point of the body moves faster than this. */
   fastest = 0;
   private readonly reach: number;
+  /** What the engine itself worked out from the mass: how easily the body moves, and turns. */
+  readonly inverseMass: number;
+  readonly inverseInertia: Vec3;
 
   constructor(
     /** Place in Engine.bodies. */
@@ -74,6 +77,9 @@ export class SimBody {
     this.passes = spec.passes ?? (() => NONE);
     const bounds = native.GetShape().GetLocalBounds();
     this.reach = Math.max(bounds.mMin.Length(), bounds.mMax.Length());
+    const motion = this.moves ? native.GetMotionProperties() : undefined;
+    this.inverseMass = motion?.GetInverseMass() ?? 0;
+    this.inverseInertia = motion ? readVector(motion.GetInverseInertiaDiagonal()) : [0, 0, 0];
   }
 
   readSpeeds(): void {

@@ -62,11 +62,11 @@ export interface ServoDrive {
   /** N.m for a hinge, N for a slider. */
   readonly strength: number;
 }
-/** A bar or a gear that moves a part along with another joint. It needs no motor of its own. */
+/** A bar that moves a part along with another joint. It has no motor, but it bends a little. */
 export interface LinkDrive {
   readonly type: 'link';
-  /** What it can carry, N.m. */
-  readonly strength: number;
+  /** Torque that bends it by a radian, N.m. */
+  readonly stiffness: number;
 }
 
 export interface Joint {
@@ -85,6 +85,10 @@ export interface Joint {
   /** Moves with another joint: target = ratio x that joint's angle + own target. */
   readonly follows?: Following;
 }
+
+/** A joint with a motor or a servo of its own. */
+export type PoweredJoint = Joint & { readonly drive: MotorDrive | ServoDrive };
+export const isPowered = (joint: Joint): joint is PoweredJoint => joint.drive.type !== 'link';
 
 export interface Following {
   readonly joint: string;

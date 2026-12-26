@@ -9,10 +9,14 @@ export const allowsRewind = ({
 
 /**
  * Two people can share the robot. Not against a friend, for whom no keys would be left, and not in a
- * drill: its stars are about one person.
+ * drill: its stars are about one person. In a match to judge nobody drives.
  */
-export const allowsCrew = ({ opponent, drill }: Pick<ModeDefinition, 'opponent' | 'drill'>) =>
-  opponent !== 'friend' && !drill;
+export const allowsCrew = ({
+  opponent,
+  drill,
+  isJudged,
+}: Pick<ModeDefinition, 'opponent' | 'drill' | 'isJudged'>): boolean =>
+  opponent !== 'friend' && !drill && !isJudged;
 
 /** The options without what this mode does not know. Fails when the opponent is of the wrong kind. */
 export function optionsFor(mode: ModeDefinition, options: SessionOptions): SessionOptions {

@@ -19,6 +19,8 @@ Updated: 2026-12-26. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 | Replay, and five seconds back | Every penalty, finished tree, fallen tree and new leader of a match so far, with the rule, four speeds and single pictures. A close-up camera shows the spot where things touched. Going back works in free practice and in the solo match. Reviewed by someone who did not build it |
 | How the robot drives | Three speeds. The robot keeps its speed on the bumper, turns square to it by itself at calm and normal speed, and a hint helps when it does not get across. Two more help a robot that hangs on a fallen cone or that other pieces hold. [Reasons and numbers](design/physics-notes.md#how-the-robot-follows-the-keys) |
 | Drills: Precision, Ramp run, Nursery rush | Each shows one number, one to three stars for every robot, and your best run. In the ramp run that run drives along as a robot of glass |
+| Be the referee | Ten matches between two bots that break rules on purpose. The student calls them, the scene of the replay answers, and the result says which rules were seen. The laptop of the row "Speed" shows it with 60 pictures per second at 1366 x 768, and computes a match about three times as fast as it is played. Not yet reviewed by someone who did not build it |
+| The rules | One page with the tree and every penalty, drawn from the numbers that the referee uses. What rests on our own reading says so |
 | Learning path | Twelve steps from the way over the bumper to a win against Champion. Whatever a match shows counts, whichever mode it was. The home screen starts the next step, and the result says when one is done |
 | Breakdowns | A setting, off at first. A hard crash breaks a chain or the hand of either robot, a rescue repairs it. Whole matches of the automatic drivers and every way over the bumper stay without a warning |
 | Cameras | Four, with a calm walk from one to the next, and a free one in your hand. Two players have a half each. From the driver's place a small picture shows the hand at the container |
@@ -52,6 +54,12 @@ Updated: 2026-12-26. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - The stars come from automatic drivers, and no real beginner has tried them yet. A modelled beginner earns the first star of the ramp run at Calm and Normal, whichever way it turns. At Full it turns too far with every tap and can need 20 seconds, so there it gets the star only when it comes home backwards.
 - Behind the bumper of the ramp run there is room for a turn on the spot, not for a curve. A modelled driver in a curve never came home at Normal or Full, and at Normal it could cross the border. The display asks for a turn on the spot, but only once the robot is behind the line.
 
+**In "Be the referee"**
+
+- The mistakes of the bots are clear ones. A real match has more that is hard to see, and a real referee sees it from one side only.
+- A careless bot finds the time for a mistake between two jobs. So there are breaks without anything to call, the longest one of 35 seconds. The key for faster makes them shorter.
+- On a computer that needs longer than three minutes to compute a match, the picture has to wait in between.
+
 **With two players**
 
 - We checked the keys for two on the wiring of one laptop, worked out on paper. Nobody has tried them yet with four hands on a real keyboard. When both hold a curve and one of them also presses a key for a ready position, such a keyboard can lose it with either set of keys ([why keys get lost](design/simulator-design.md#two-people-one-keyboard)).
@@ -73,6 +81,13 @@ Updated: 2026-12-26. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - The robots that push and ram in these matches drive without our help programs, and they never let go. In 11 of the 36 matches such a robot fell over. In those that we replayed it had climbed up on the bot. The bot itself did not fall.
 - Between a wall and another robot it turns round with short moves. In about half of the tight places there is no way out without a touch. Then it waits, at worst for two minutes, or asks for a rescue, at most once a minute.
 - A robot that rams it at the start can shove four pieces onto its side before it has moved. That costs it 300 points. It could avoid this: we replayed the first 8 seconds of 90 matches with 60 different drives, and in every match at least three quarters of them avoided the 300. The surest is to drive straight on to its own containers. Then the Champion bot played on up to 60 seconds. In every match at least one of the 60 drives ended above 0, but against a robot that pushes only about every fourth one did. The bot cannot tell the good drives from the bad ones yet.
+
+**In the strategy lab**
+
+- It knows three plans, and a bot drives them. Nobody can try a plan of their own there, and nobody has checked yet whether the best plan of the bot is also the best plan of a student.
+- The page is sure only after six matches with each plan. Our quiet notebook had one after 42 seconds and three after 44. When other programs kept it busy, three took about two minutes. Whoever has a slow computer has to press "More matches", perhaps several times. We have not tried one.
+- On a notebook that other programs keep busy, the page stuttered for the first ten seconds of a comparison, while nine matches began at once. After that, and on a quiet notebook all the time, it kept about 60 pictures a second.
+- Only one match with each plan can be watched, and only until the next comparison begins.
 
 **In the measurements**
 

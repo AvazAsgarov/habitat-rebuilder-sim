@@ -38,6 +38,8 @@ The bot has the same robots, keys and rules as you. It comes in three levels: Ro
 
 The referee says at once what you lost and why. Here the blue robot hurries through the shared area and runs into the bot: 100 points gone.
 
+Or be the referee yourself. Two bots break the rules on purpose. You stop the match, say who did what, and see at once whether you were right.
+
 ### See your mistake again
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/replay.jpg"><img src="docs/media/replay.webp" alt="A replay: three blocks lie loose on the mat, and the robot sets down a fourth. The picture stops and gets dark, the blocks get the numbers 1 to 4, and a card says: minus 300, too many loose pieces" width="100%"></picture>
@@ -61,6 +63,10 @@ Each drill gives you one number to beat and up to three stars. `Backspace` start
 ![The page Path: twelve trees along a strip of blue tape. Five are finished, and the robot stands at the sixth](docs/media/path.jpg)
 
 A path of twelve steps leads from your first way over the bumper to a win against the best bot. The yellow button on the home screen always starts the next step, and nothing is locked.
+
+### Find the plan that fits your robot
+
+One tree after the other, all blocks first, or always the nearest piece? A bot plays whole matches with your robot and each of these plans, and you see the points grow. Move the slider to any second: that is what you would have if the match ended there. When the difference is only luck, the page says so.
 
 ## Which robot would you build?
 

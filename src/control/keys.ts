@@ -56,6 +56,21 @@ export const REPLAY_KEYS = {
   next: 'ArrowDown',
 } as const;
 
+/** Keys for whoever judges a match. Camera, pause and the spot keys stay the same. */
+export const JUDGE_KEYS = {
+  /** Stops the match, and lets it go on. */
+  whistle: 'Space',
+  /** Held down: through a quiet part of the match. */
+  faster: 'ArrowRight',
+  blue: 'ArrowLeft',
+  red: 'ArrowRight',
+  again: 'KeyR',
+  done: 'Enter',
+} as const;
+
+/** The rules to call, in the order in which they stand on the screen. */
+export const RULE_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'] as const;
+
 /** Held down in a replay, they walk round the spot of a scene, as long as the camera is there. */
 export const SPOT_KEYS = {
   left: 'KeyA',

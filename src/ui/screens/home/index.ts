@@ -1,7 +1,8 @@
 /** The home screen: the chosen robot fills the picture, one panel starts the game, the rest opens over it. */
 import type { ModeDefinition } from '../../../modes/types';
-import { paceOf, pathOf, type Evidence } from '../../../progress';
+import { paceOf, pathOf, type Evidence, type Marks } from '../../../progress';
 import type { Settings } from '../../../progress/types';
+import type { LabView } from '../../../modes/lab';
 import { el } from '../../parts/dom';
 import { createKeyCheck } from '../../parts/key-check';
 import { keyOverview } from '../../parts/keycaps';
@@ -16,11 +17,13 @@ import {
   sideChoice,
   treeChoice,
 } from '../../parts/settings';
+import type { TreeValue } from '../../../spec/rules';
 import type { UiActions, UiData } from '../../types';
 import type { PageEntry } from './chooser';
 import { createCompare } from './compare';
 import { createDrawer } from './drawer';
 import { createFront } from './front';
+import { createLabPage } from './lab';
 import { createPathPage } from './path';
 import { createResultList } from './results';
 import { createRobotPage } from './robots';
@@ -30,19 +33,26 @@ import { createTwoPlayersPage } from './two-players';
 export interface HomeScreen {
   readonly element: HTMLElement;
   /** The newest result comes first. */
-  show(settings: Settings, known: Evidence): void;
+  show(settings: Settings, known: Evidence, marks: Marks): void;
   /** `wasPlaying`: the key that led here must not press a button of this page as well. */
   focus(wasPlaying: boolean): void;
+  /** News from the matches of the strategy lab. */
+  showLab(view: LabView): void;
+  /** Its page is open again, after one of its matches. */
+  focusLab(): void;
+  /** As it was chosen here. */
+  treeValue(): TreeValue;
 }
 
 /** Pages on which the arrows change no robot. */
-const WITHOUT_STAGE = ['path', 'two', 'check'];
+const WITHOUT_STAGE = ['path', 'two', 'check', 'lab'];
 
 const NOTHING: Evidence = { results: [], runs: [], steps: [] };
 
-export function createHome(data: UiData, actions: UiActions): HomeScreen {
+export function createHome(data: UiData, actions: UiActions, openRules: () => void): HomeScreen {
   let settings: Settings;
   let known: Evidence = NOTHING;
+  let marks: Marks = {};
 
   const change = (part: Partial<Settings>): void => {
     settings = { ...settings, ...part };
@@ -81,10 +91,12 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
 
   const pathPage = createPathPage(data, start);
   const robotPage = createRobotPage(data, () => drawer.open('compare'));
+  const labPage = createLabPage(data, actions, change);
   const compare = createCompare(data, chooseRobot);
   const resultList = createResultList(data, () => {
     actions.clearResults();
     known = NOTHING;
+    marks = {};
     refresh();
   });
   const side = sideChoice('home', change);
@@ -107,6 +119,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
       { name: 'check', title: 'Keyboard check', content: keyCheck.element },
       { name: 'robot', title: 'Robot', content: robotPage.element },
       { name: 'compare', title: 'Compare the robots', content: compare.element },
+      { name: 'lab', title: 'Strategy lab', content: labPage.element },
       { name: 'results', title: 'My results', content: resultList.element },
       {
         name: 'settings',
@@ -133,6 +146,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
       drawer.element.hidden = page === null;
       resultList.stopAsking();
       twoPlayers.calm();
+      labPage.setOpen(page === 'lab');
     },
   );
   const link = (page: string, label: string): HTMLElement => {
@@ -152,6 +166,18 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
       title: 'Compare robots',
       summary: 'Points, trees and what each costs',
       open: () => drawer.open('compare'),
+    },
+    {
+      group: 'think',
+      title: 'Strategy lab',
+      summary: 'Which plan earns the most with your robot',
+      open: () => drawer.open('lab'),
+    },
+    {
+      group: 'think',
+      title: 'Rules',
+      summary: 'What brings points and what costs them',
+      open: openRules,
     },
   ];
   const front = createFront(data, { change, start, openPath, openTwo }, pages, [
@@ -212,12 +238,13 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     const robot = data.robots.find(({ id }) => id === settings.robotId) ?? data.robots[0]!;
     const { results, runs } = known;
     const path = pathOf(known);
-    const state = { settings, robot, mode: modeOf(settings), results, runs, path };
+    const state = { settings, robot, mode: modeOf(settings), results, runs, path, marks };
     front.show(state);
     pathPage.show(state);
     robotPage.show(state);
     drawer.rename('robot', robot.name);
     compare.show(state);
+    labPage.show(state);
     stage.show(robot);
     side.set(settings.side);
     pace.set(paceOf(settings));
@@ -233,9 +260,10 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
 
   return {
     element,
-    show(nextSettings, nextKnown) {
+    show(nextSettings, nextKnown, nextMarks) {
       settings = nextSettings;
       known = nextKnown;
+      marks = nextMarks;
       refresh();
     },
     focus(wasPlaying) {
@@ -245,5 +273,8 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
       if (wasPlaying) guard.ask();
       front.focus();
     },
+    showLab: labPage.showLab,
+    focusLab: labPage.focus,
+    treeValue: () => settings.treeValue,
   };
 }

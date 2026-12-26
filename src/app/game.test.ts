@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { PAGE_KEYS } from '../control';
+import { BUILDING_PLANS } from '../control/bot';
 import { version } from '../../package.json';
 import type { DrillResult, MatchResult } from '../modes/types';
 import { DEFAULT_SETTINGS, loadResults, loadSettings, saveResult } from '../progress';
@@ -24,10 +25,15 @@ vi.mock('../ui', () => ({
   },
 }));
 
-let worker: { onmessage: (event: unknown) => void; sent: { type: string }[] };
+let worker: {
+  onmessage: (event: unknown) => void;
+  sent: { type: string }[];
+  terminate: () => void;
+};
 class FakeWorker {
   onmessage = (): void => {};
   sent: { type: string }[] = [];
+  terminate = vi.fn();
   constructor() {
     worker = this;
   }
@@ -55,6 +61,8 @@ beforeEach(() => {
   );
   vi.stubGlobal('requestAnimationFrame', vi.fn());
   vi.stubGlobal('Worker', FakeWorker);
+  // The strategy lab takes one worker then.
+  vi.stubGlobal('navigator', { hardwareConcurrency: 1 });
   vi.stubGlobal('localStorage', {
     getItem: (key: string) => stored.get(key) ?? null,
     setItem: (key: string, value: string) => void stored.set(key, value),
@@ -605,6 +613,72 @@ test('leaving the full screen pauses the match, entering it does not', () => {
   expect(ui.showPause).toHaveBeenCalledOnce();
 });
 
+describe('the strategy lab', () => {
+  const CHOICE = { robotId: 'tree-lifter', pace: 'full', treeValue: 140 } as const;
+  const REVIEW = { type: 'review', clips: [], moments: [], start: 0, end: 181, setup: SETUP };
+
+  /** Three matches, one with each plan. The last worker that was made has played them. */
+  function compare(): void {
+    actions.lab.choose(CHOICE);
+    actions.lab.compare();
+    vi.advanceTimersByTime(100_000);
+    for (const plan of BUILDING_PLANS) {
+      worker.onmessage({ data: { type: 'done', run: { plan, seed: 1, seconds: [], result: {} } } });
+    }
+  }
+  const picture = (): void => vi.mocked(requestAnimationFrame).mock.lastCall![0](0);
+
+  test('shows one of its matches from the chosen second, and is open again afterwards', () => {
+    const physics = worker;
+    compare();
+    expect(ui.showLab!.mock.lastCall![0]).toMatchObject({ watchable: BUILDING_PLANS });
+    actions.lab.watch('blocks-first', 90);
+    expect(worker.sent.at(-1)).toEqual({ type: 'review', plan: 'blocks-first' });
+    worker.onmessage({ data: REVIEW });
+    expect(view.load!.mock.lastCall![0]).toBe(SETUP);
+    expect(ui.openReplay).toHaveBeenCalledOnce();
+    picture();
+    expect(worker.sent.at(-1)).toEqual({ type: 'look', time: 90 });
+    worker.onmessage({ data: { type: 'scene', time: 90, scene: {}, status: {} } });
+    expect(view.show).toHaveBeenCalledOnce();
+
+    view.showIdle!.mockClear();
+    press(PAGE_KEYS.pause);
+    expect(ui.returnToLab).toHaveBeenCalledOnce();
+    expect(view.showIdle).toHaveBeenCalledOnce();
+    // The worker of the match had nothing to do with it.
+    expect(physics.sent).toEqual([]);
+  });
+
+  test('stops at once when a match starts: the two never share the computer', () => {
+    actions.lab.choose(CHOICE);
+    actions.lab.compare();
+    const lab = worker;
+    expect(ui.showLab!.mock.lastCall![0]).toMatchObject({ isRunning: true });
+    expect(lab.terminate).not.toHaveBeenCalled();
+    actions.start('solo-match');
+    expect(lab.terminate).toHaveBeenCalledOnce();
+    expect(ui.showLab!.mock.lastCall![0]).toMatchObject({ isRunning: false });
+  });
+
+  test('stops for a match to judge as well: bots play that one, but it needs the computer', () => {
+    actions.lab.choose(CHOICE);
+    actions.lab.compare();
+    const lab = worker;
+    actions.start('judging');
+    expect(lab.terminate).toHaveBeenCalledOnce();
+  });
+
+  test('a match that is asked for while another one starts does not open', () => {
+    compare();
+    actions.lab.watch('blocks-first', 90);
+    const lab = worker;
+    actions.start('solo-match');
+    lab.onmessage({ data: REVIEW });
+    expect(ui.openReplay).not.toHaveBeenCalled();
+  });
+});
+
 describe('the replay', () => {
   const REVIEW = { data: { type: 'review', clips: [], start: 0, end: 9 } };
   const status = { ...STATUS, elapsed: 9, canRewind: true };
@@ -851,8 +925,7 @@ test('two fingers zoom towards the point between them', () => {
 });
 
 test('a pause holds the effects on the field, and going on releases them', () => {
-  actions.start('free-practice');
-  worker.onmessage({ data: { type: 'ready', setup: SETUP, options: { team: 'blue' } } });
+  startMatch();
   actions.pause();
   expect(view.pause).toHaveBeenLastCalledWith(true);
   actions.resume();
@@ -1067,6 +1140,27 @@ describe('two people', () => {
   });
 });
 
+test('a field that comes too late belongs to nobody', () => {
+  const field = (modeId: string) => {
+    const asked = worker.sent.filter(({ type }) => type === 'start').at(-1) as { options?: object };
+    worker.onmessage({
+      data: { type: 'ready', setup: SETUP, options: { ...asked.options, modeId } },
+    });
+  };
+  actions.start('solo-match');
+  field('free-practice');
+  field('judging');
+  expect(ui.showMatch).not.toHaveBeenCalled();
+  field('solo-match');
+  expect(ui.showMatch).toHaveBeenCalledOnce();
+  actions.quit();
+  actions.start('judging');
+  field('solo-match');
+  expect(ui.openJudge).not.toHaveBeenCalled();
+  field('judging');
+  expect(ui.openJudge).toHaveBeenCalledOnce();
+});
+
 test('the next input goes out with the picture, or at once while the physics is behind', () => {
   const inputs = () => worker.sent.filter(({ type }) => type === 'input').length;
   const draw = () => vi.mocked(requestAnimationFrame).mock.lastCall![0](0);
@@ -1074,8 +1168,7 @@ test('the next input goes out with the picture, or at once while the physics is 
     const update = { status: STATUS, scene: {}, events: [], moments: [], result: null };
     worker.onmessage({ data: { type: 'update', update, isBehind, isSlow: false } });
   };
-  actions.start('free-practice');
-  worker.onmessage({ data: { type: 'ready', setup: SETUP, options: { team: 'blue' } } });
+  startMatch();
   draw();
   draw();
   expect(inputs()).toBe(1);

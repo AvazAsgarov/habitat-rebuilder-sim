@@ -2,8 +2,10 @@ export { ArmDriver, type DriverMemory } from './arm-driver';
 export {
   BUMPER_HINT,
   BumperWatch,
+  HandWatch,
   HoldWatch,
   type BumperMemory,
+  type HandMemory,
   type HoldMemory,
 } from './bumper-hint';
 export { ConeWatch, type ConeMemory, type WayOff } from './cone-hint';
@@ -18,10 +20,12 @@ export {
   type Side,
 } from './key-sets';
 export {
+  JUDGE_KEYS,
   KEYS,
   PAGE_KEYS,
   REPLAY_KEYS,
   REPLAY_SPEEDS,
+  RULE_KEYS,
   SPEED_KEYS,
   SPOT_KEYS,
   type KeyMap,
