@@ -58,10 +58,13 @@ const LONGEST_WAIT = 1.2;
 const DAMAGE = 12;
 /** With a robot after it, there is no time to wait. */
 const HUNTED = 30;
-/** After this many times without a way it tries short moves. */
-const PATIENCE = 2;
-/** After so many times it asks for help. */
-const HOPELESS = 7;
+/** Worse than this is no way at all: to be lifted free costs less. */
+const WORST = 40;
+/**
+ * After so many times without a way it tries short moves, and then it asks for help. Waiting is of
+ * use only while the other robot moves.
+ */
+const PATIENCE = { moving: { tries: 2, help: 7 }, still: { tries: 1, help: 2 } } as const;
 
 /** What moves took the last times, in seconds. */
 class Pace {
@@ -126,8 +129,9 @@ export class Play {
     const { chase, mayPush } = this.outlook();
     if (chase || mayPush) return yield* escape.stepAside();
     this.noWay += 1;
-    if (this.noWay % HOPELESS === 0) return yield* escape.callForHelp();
-    const isOut = this.noWay === PATIENCE && (yield* escape.manoeuvre());
+    const { tries, help } = this.hunter.isStill ? PATIENCE.still : PATIENCE.moving;
+    if (this.noWay >= help) return yield* escape.callForHelp();
+    const isOut = this.noWay === tries && (yield* escape.manoeuvre());
     if (!isOut) yield* this.wait();
   }
 
@@ -159,7 +163,8 @@ export class Play {
   private get mostTrouble(): number {
     if (this.hunter.isHunting) return HUNTED;
     // It may get better when it waits, unless nobody moves.
-    return this.hunter.isStill ? this.timeLeft / 2 : DAMAGE * (1 + this.noWay);
+    const now = this.hunter.isStill ? this.timeLeft / 2 : DAMAGE * (1 + this.noWay);
+    return Math.min(WORST, now);
   }
 
   private options(load: readonly PieceState[]): Option[] {
