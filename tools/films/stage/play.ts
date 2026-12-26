@@ -7,7 +7,12 @@ import { getMode, Session } from '../../../src/modes';
 import { PILOTS } from '../../../src/modes/testing/pilots';
 import type { DrillPilot } from '../../../src/modes/testing/play-drill';
 import type { Review } from '../../../src/modes/clips';
-import type { DrillResult, SessionOptions, SessionUpdate } from '../../../src/modes/types';
+import type {
+  DrillResult,
+  OpponentOptions,
+  SessionOptions,
+  SessionUpdate,
+} from '../../../src/modes/types';
 import { getRobot } from '../../../src/robots';
 import { createWorld } from '../../../src/sim';
 import { IDLE, type World, type WorldSetup, type WorldState } from '../../../src/sim/types';
@@ -20,7 +25,7 @@ export interface Game {
   readonly robot: string;
   readonly seed: number;
   /** The other robot in a full match. Without it the film shows a solo match. */
-  readonly foe?: { readonly robot: string; readonly skill: BotSkill };
+  readonly foe?: Foe;
   /** Keys that a person would hold, from second to second. Without it a driver plays by itself. */
   readonly keys?: readonly (readonly [from: number, to: number, held: Action])[];
   /** Who drives the blue robot in a full match, and how the driver of a solo match does it. */
@@ -42,11 +47,18 @@ export interface Game {
   readonly seek?: Wish;
 }
 
+interface Foe {
+  readonly robot: string;
+  readonly skill: BotSkill;
+  /** The match takes it for a friend at the same keyboard, so the picture has two halves. */
+  readonly isFriend?: true;
+}
+
 export type Wish =
   /** The last tree of the blue robot wins the match in the last seconds. */
   | 'late win'
-  /** Both robots finish their first tree within two seconds of each other. */
-  | 'first trees together'
+  /** Both robots finish their tree with this number within two seconds of each other. */
+  | { readonly together: number }
   /** The blue robot runs into the other one, and nothing else happens before. */
   | 'a hit'
   /** This rule costs the blue robot points within so many seconds. */
@@ -106,7 +118,14 @@ class Seat implements Bot {
   }
 }
 
-const modeOf = ({ foe, mode }: Game): string => mode ?? (foe ? 'bot-match' : 'solo-match');
+function modeOf({ foe, mode }: Game): string {
+  if (mode) return mode;
+  if (!foe) return 'solo-match';
+  return foe.isFriend ? 'friend-match' : 'bot-match';
+}
+
+const opponentOf = ({ robot: robotId, skill, isFriend }: Foe): OpponentOptions =>
+  isFriend ? { robotId, level: 'easy' } : { robotId, skill };
 
 export const RATE = 120;
 
@@ -132,7 +151,7 @@ export class Play {
     const options: SessionOptions = {
       ...({ modeId: modeOf(game), team: 'blue', robotId, seed } as const),
       ...({ level: 'easy', treeValue: 140, pace: game.pace ?? 'full' } as const),
-      ...(foe && { opponent: { robotId: foe.robot, skill: foe.skill } }),
+      ...(foe && { opponent: opponentOf(foe) }),
     };
     const session = await Session.create(options, async (wanted) => {
       setup = wanted;
@@ -152,6 +171,10 @@ export class Play {
       const driver = createBot({ team: 'blue', robotId, skill: level, seed: seed + 1000 });
       player = new Seat(driver, game.trees ?? Infinity);
       seats.all.set('blue', player);
+      if (foe.isFriend) {
+        const friend = { team: 'red', robotId: foe.robot, skill: foe.skill, seed } as const;
+        seats.all.set('red', createBot(friend));
+      }
     } else {
       const aim = DRIVERS[skill as keyof typeof DRIVERS] ?? EXPERT;
       const robot = getRobot(robotId);
