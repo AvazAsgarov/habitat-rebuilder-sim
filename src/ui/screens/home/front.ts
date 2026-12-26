@@ -51,12 +51,7 @@ export function createFront(
     { class: 'modes' },
     el('legend', { class: 'only-spoken' }, 'Mode'),
     ...modeInputs.map(({ mode, input }) =>
-      el(
-        'label',
-        { class: mode.drill ? 'taped mode is-drill' : 'taped mode', title: mode.summary },
-        input,
-        el('span', {}, mode.title),
-      ),
+      el('label', { class: 'taped mode', title: mode.summary }, input, el('span', {}, mode.title)),
     ),
   );
   const bot = skillChoice('home', actions.change);

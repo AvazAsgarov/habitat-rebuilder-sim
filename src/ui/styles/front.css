@@ -109,17 +109,9 @@
 
 .modes {
   display: grid;
-  grid-template: repeat(4, auto) / repeat(2, 1fr);
+  grid-template-rows: repeat(3, auto);
+  grid-auto-columns: 1fr;
   grid-auto-flow: column;
-}
-
-/* The matches stand on the left, the drills on the right. */
-.mode:not(.is-drill) {
-  grid-column: 1;
-}
-
-.mode.is-drill {
-  grid-column: 2;
 }
 
 .mode > span {
@@ -372,10 +364,6 @@
     grid-template: none / repeat(3, auto);
     grid-auto-flow: row;
     justify-content: space-between;
-  }
-
-  .modes .mode {
-    grid-column: auto;
   }
 
   .mode > span {
