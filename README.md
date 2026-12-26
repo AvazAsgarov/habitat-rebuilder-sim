@@ -30,7 +30,7 @@ You need a laptop with a keyboard. There is nothing to install, no account, and 
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/duel.jpg"><img src="docs/media/duel.webp" alt="Two robots set their first trees into the blue and the red containers. The score above counts 140 points for each" width="100%"></picture>
 
-The bot has the same robots, keys and rules as you. It comes in three levels: Rookie stops to think, Champion does not. After the match you read what decided it and the one thing to try next. You can also play alone against your best score, or practise without a clock.
+The bot has the same robots, keys and rules as you. It comes in three levels: Rookie drives calmly and stops to think, Champion drives at full speed and does not. After the match you read why one of you had more, and the one thing to try next. Start on the blue side or on the red one. You can also play alone against your best score, or practise without a clock.
 
 ### Learn the penalties before they cost you a match
 
@@ -60,7 +60,7 @@ Each drill gives you one number to beat and up to three stars. `Backspace` start
 
 ![The page Path: twelve trees along a strip of blue tape. Five are finished, and the robot stands at the sixth](docs/media/path.jpg)
 
-A path of twelve steps leads from the first block to a win against the best bot. The yellow button on the home screen always starts the next step, and nothing is locked.
+A path of twelve steps leads from your first way over the bumper to a win against the best bot. The yellow button on the home screen always starts the next step, and nothing is locked.
 
 ### Find the plan that fits your robot
 
@@ -74,7 +74,7 @@ One tree after the other, all blocks first, or always the nearest piece? A bot p
 |---|---|---|
 | **Class Bot Plus** | An arm with a claw. Brings one piece at a time | Three trips for one tree |
 | **Tree Lifter** | A lift with a tall claw. Stacks the whole tree first, then brings it in one trip | Stacking needs exact driving, and [nobody has said yet that it is allowed in the shared area](docs/robots/robots.md#tree-lifter) |
-| **Roller Tube** | A lift with a tube. Rollers pull in a cone and two blocks and set them down as a tree | The cone has to go in first |
+| **Roller Tube** | A lift with a tube. Rollers pull in a cone and two blocks and set them down as a tree | The cone has to go in first. It stacks in the shared area too, inside its tube, so ask about it as well |
 
 All three have the same wheels and motors and only parts from a real kit. In the menu you turn them with the mouse and zoom in to the screws. An automatic driver played whole matches with each of them:
 

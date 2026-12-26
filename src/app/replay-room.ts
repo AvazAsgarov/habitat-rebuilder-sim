@@ -1,6 +1,6 @@
 /** Shows a match again: it asks the worker for one picture of the past after the other. */
 import { REPLAY_KEYS, SPEED_KEYS, SPOT_KEYS, type ReplaySpeed } from '../control';
-import { lastMistake, type Clip } from '../modes/clips';
+import { biggest, lastMistake, type Clip } from '../modes/clips';
 import type { ModeDefinition } from '../modes/types';
 import { CAMERAS } from '../progress';
 import type { CameraMode } from '../progress/types';
@@ -82,7 +82,7 @@ export class ReplayRoom implements ReplayActions {
       ...{ isDuel, isDrill },
       isFriends: watchFrom !== undefined || (isDuel && opponent === 'friend'),
     });
-    const first = lastMistake(this.clips, mistakeOf) ?? this.clips[0];
+    const first = lastMistake(this.clips, mistakeOf) ?? biggest(this.clips);
     if (first && watchFrom === undefined) return this.show(first);
     this.lookFrom(camera);
     this.playback.seek(watchFrom ?? end - LAST_SECONDS);
@@ -105,7 +105,7 @@ export class ReplayRoom implements ReplayActions {
   only(team: Team | null): void {
     this.team = team;
     const { clip, list } = this;
-    const next = lastMistake(list, team) ?? list[0];
+    const next = lastMistake(list, team) ?? biggest(list);
     if (next && !(clip && list.includes(clip))) this.show(next);
   }
 

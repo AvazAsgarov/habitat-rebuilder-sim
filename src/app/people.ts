@@ -4,7 +4,7 @@ import type { Team } from '../spec/field';
 import { HeldKeys } from './keyboard';
 import type { Hands } from './protocol';
 
-/** The first player sits on the left and drives blue. */
+/** Of two friends the left one drives blue, as on the field. */
 export const TEAM_AT: Readonly<Record<Side, Team>> = { left: 'blue', right: 'red' };
 
 type PageKeys = KeySet['page'][Side];
@@ -24,8 +24,8 @@ export interface Wish {
 export class People {
   private constructor(private readonly persons: readonly Person[]) {}
 
-  static readonly alone = (): People =>
-    new People([{ keys: new HeldKeys(KEYS), page: PAGE_KEYS, team: TEAM_AT.left }]);
+  static readonly alone = (team: Team): People =>
+    new People([{ keys: new HeldKeys(KEYS), page: PAGE_KEYS, team }]);
 
   /** Each of them drives a robot. */
   static readonly friends = ({ keys, page }: KeySet): People =>
@@ -37,14 +37,14 @@ export class People {
       })),
     );
 
-  /** They share the robot of the first player. */
-  static crew(set: KeySet, driver: Side): People {
+  /** They share one robot. */
+  static crew(set: KeySet, driver: Side, team: Team): People {
     const keys = crewKeys(set, driver);
     return new People(
       SIDES.map((side) => ({
         keys: new HeldKeys(keys[side]),
         page: set.page[side],
-        team: TEAM_AT.left,
+        team,
       })),
     );
   }

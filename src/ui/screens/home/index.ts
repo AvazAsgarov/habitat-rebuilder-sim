@@ -14,9 +14,11 @@ import {
   paceChoice,
   pieceChoice,
   qualityChoice,
+  sideChoice,
   treeChoice,
 } from '../../parts/settings';
 import type { UiActions, UiData } from '../../types';
+import type { PageEntry } from './chooser';
 import { createCompare } from './compare';
 import { createDrawer } from './drawer';
 import { createFront } from './front';
@@ -56,7 +58,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
   const chooseRobot = (robotId: string): void => change({ robotId });
   /** A mode stored by another version of the page may be unknown here. */
   const modeOf = ({ modeId }: Settings): ModeDefinition =>
-    data.modes.find(({ id, opponent }) => id === modeId && opponent !== 'friend') ?? data.modes[0]!;
+    data.modes.find(({ id, group }) => id === modeId && group) ?? data.modes[0]!;
 
   const start = (part?: Partial<Settings>, stepId?: string): void => {
     if (part) change(part);
@@ -92,6 +94,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     known = NOTHING;
     refresh();
   });
+  const side = sideChoice('home', change);
   const pace = paceChoice('home', change);
   const breakdowns = breakdownsChoice('home', change);
   const quality = qualityChoice('home', change);
@@ -111,7 +114,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
       { name: 'check', title: 'Keyboard check', content: keyCheck.element },
       { name: 'robot', title: 'Robot', content: robotPage.element },
       { name: 'compare', title: 'Compare the robots', content: compare.element },
-      { name: 'lab', title: 'Compare the plans', content: labPage.element },
+      { name: 'lab', title: 'Strategy lab', content: labPage.element },
       { name: 'results', title: 'My results', content: resultList.element },
       {
         name: 'settings',
@@ -119,6 +122,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
         content: el(
           'div',
           { class: 'scroll settings' },
+          side.element,
           pace.element,
           breakdowns.element,
           quality.element,
@@ -150,9 +154,23 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     pathPage.open();
   };
   const openTwo = (): void => drawer.open('two');
-  const front = createFront(data, { change, start, openPath, openTwo }, [
+  /** What stands beside the modes and has a page of its own. */
+  const pages: readonly PageEntry[] = [
+    {
+      group: 'think',
+      title: 'Compare robots',
+      summary: 'Points, trees and what each costs',
+      open: () => drawer.open('compare'),
+    },
+    {
+      group: 'think',
+      title: 'Strategy lab',
+      summary: 'Which plan earns the most with your robot',
+      open: () => drawer.open('lab'),
+    },
+  ];
+  const front = createFront(data, { change, start, openPath, openTwo }, pages, [
     link('robot', 'Robot'),
-    link('lab', 'Plans'),
     link('keys', 'Keys'),
     link('results', 'Results'),
     link('settings', 'Settings'),
@@ -217,6 +235,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     compare.show(state);
     labPage.show(state);
     stage.show(robot);
+    side.set(settings.side);
     pace.set(paceOf(settings));
     breakdowns.set(settings.breakdowns ? 'on' : 'off');
     quality.set(settings.quality);

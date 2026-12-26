@@ -70,7 +70,10 @@ export function friendsResult(
       savedNote(about.saved),
     ].filter((item) => item !== null),
     advice: null,
-    bill: billTable(bills, matchSeconds(data, result), [team, opponent.team]),
+    bill: billTable(
+      bills.map((bill, at) => ({ bill, side: scores[at]!.team, team: scores[at]!.team })),
+      matchSeconds(data, result),
+    ),
     other: { label: 'Swap sides', change: swapSides(about.settings) },
   };
 }

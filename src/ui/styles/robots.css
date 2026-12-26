@@ -52,10 +52,20 @@
   gap: 1.35rem;
 }
 
-.robot-summary {
+.robot-words {
+  display: grid;
+  gap: 0.45rem;
   font-size: 1.125rem;
   line-height: 1.35;
   text-wrap: pretty;
+}
+
+.robot-words p + p {
+  font-size: 1rem;
+}
+
+.robot-words strong {
+  font-weight: 700;
 }
 
 .robot-facts {
@@ -80,6 +90,24 @@
 .robot-facts dd {
   font: 700 2.25rem/1.1 var(--display);
   font-feature-settings: 'tnum';
+}
+
+/* What a team writes itself */
+.to-program p {
+  margin-top: 0.25rem;
+  color: var(--ink-soft);
+}
+
+.to-program ul {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.5rem 0 0.6rem;
+  padding-left: 1.1rem;
+  list-style: square;
+}
+
+.to-program li::marker {
+  color: var(--blue);
 }
 
 /* A tree, step by step */

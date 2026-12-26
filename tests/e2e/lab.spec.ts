@@ -3,7 +3,11 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './problems';
 import { result, visitWith } from './visit';
 
-const open = (page: Page) => page.getByRole('button', { name: 'Plans', exact: true }).click();
+const entry = (page: Page) => page.getByRole('button', { name: /^Strategy lab/ });
+const open = async (page: Page): Promise<void> => {
+  await page.locator('.group', { hasText: 'Think' }).click();
+  await entry(page).click();
+};
 const compare = (page: Page) => page.getByRole('button', { name: 'Compare', exact: true });
 const slider = (page: Page) => page.getByRole('slider', { name: 'When the match ends' });
 const row = (page: Page, plan: string) => page.getByRole('row', { name: new RegExp(`^${plan}`) });
@@ -46,7 +50,12 @@ test('leaving the page ends the matches at once', async ({ page }) => {
 test('the keyboard alone starts a comparison and asks for any moment of it', async ({ page }) => {
   await makeUpMatches(page);
   await visitWith(page, { settings: { quality: 'fast' }, results: [result(320)] });
-  await page.getByRole('button', { name: 'Plans', exact: true }).focus();
+  const groups = page.getByRole('group', { name: 'What to do' });
+  await groups.getByRole('radio', { name: 'Play' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(groups.getByRole('radio', { name: 'Think' })).toBeChecked();
+  await entry(page).focus();
   await page.keyboard.press('Enter');
   await compare(page).focus();
   await page.keyboard.press('Enter');

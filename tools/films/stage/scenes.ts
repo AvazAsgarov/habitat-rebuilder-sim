@@ -2,7 +2,7 @@
 import { clamp, type Vec3 } from '../../../src/shared/math';
 import { linear, move, smooth, track, type Shot } from './camera';
 import { LIFT } from '../../../src/robots/lift';
-import { IDLE_SPOT } from '../../../src/render/idle';
+import { IDLE_SPOTS } from '../../../src/render/idle';
 import { beside, type Seen } from './cues';
 import {
   CLASS_BOT,
@@ -63,8 +63,12 @@ const clear = ({ tool, things = [] }: Seen, from: Shot, to: Shot): readonly [Sho
 
 /** From the frame of the robot in the hall (ahead, up, to its right) to the field. */
 function inShow([ahead, up, right]: Vec3): Vec3 {
-  const [cos, sin] = [Math.cos(IDLE_SPOT.heading), Math.sin(IDLE_SPOT.heading)];
-  return [IDLE_SPOT.x + cos * ahead + sin * right, up, IDLE_SPOT.z - sin * ahead + cos * right];
+  const [cos, sin] = [Math.cos(IDLE_SPOTS.blue.heading), Math.sin(IDLE_SPOTS.blue.heading)];
+  return [
+    IDLE_SPOTS.blue.x + cos * ahead + sin * right,
+    up,
+    IDLE_SPOTS.blue.z - sin * ahead + cos * right,
+  ];
 }
 
 /** A camera that follows the robot softly and always looks the same way, so that nobody gets lost. */
