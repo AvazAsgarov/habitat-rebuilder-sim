@@ -201,23 +201,6 @@ test('a new player starts on blue', () => {
   expect(worker.sent.at(-1)).toMatchObject({ options: { team: 'blue' } });
 });
 
-test('the picture shows the robot that was chosen, and of quick changes only the last one', () => {
-  expect(shownRobots()).toEqual([first]);
-  choose({ robotId: second });
-  choose({ robotId: third });
-  vi.runAllTimers();
-  expect(shownRobots()).toEqual([first, third]);
-  actions.start('free-practice');
-  actions.quit();
-  expect(shownRobots()).toEqual([first, third, third]);
-});
-
-test('a change of something else does not build the robot again', () => {
-  choose({ pieceLook: 'white', modeId: 'solo-match' });
-  vi.runAllTimers();
-  expect(shownRobots()).toEqual([first]);
-});
-
 test('the player starts on the chosen side, alone and with a friend at the same robot', () => {
   const team = (...how: Parameters<UiActions['start']>): unknown => {
     actions.start(...how);
@@ -269,17 +252,6 @@ test('in the menu a new speed goes to nobody: a match to judge may be there, wit
   worker.sent.length = 0;
   choose({ pace: 'full' });
   expect(worker.sent).toEqual([]);
-});
-
-test('the picture hears what the menu hides, once per change', () => {
-  const covered = { left: 0.4, bottom: 0.1 };
-  actions.cover(covered);
-  actions.cover({ ...covered });
-  vi.runAllTimers();
-  expect(view.showIdle!.mock.calls.slice(1)).toEqual([[first, { covered, team: 'blue' }]]);
-  actions.start('free-practice');
-  actions.quit();
-  expect(view.showIdle!.mock.lastCall).toEqual([first, { covered, team: 'blue' }]);
 });
 
 test('a change here does not turn back what another tab has chosen', () => {
@@ -1638,15 +1610,5 @@ describe('the tournament', () => {
     actions.quit();
     actions.clearResults();
     expect(loadTournament()).toBeNull();
-  });
-
-  test('the robot of the next rival stands behind its page', () => {
-    const covered = { left: 0.6, bottom: 0.3 };
-    actions.cover(covered, { robotId: second, isRival: true });
-    vi.runAllTimers();
-    expect(shownRobots()).toEqual([first, second]);
-    actions.cover(covered, null);
-    vi.runAllTimers();
-    expect(shownRobots()).toEqual([first, second, first]);
   });
 });

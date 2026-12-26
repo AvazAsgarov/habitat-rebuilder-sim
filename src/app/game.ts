@@ -39,9 +39,10 @@ import { ROBOTS } from '../robots';
 import { MEASURED } from '../robots/measured';
 import type { WorldSetup } from '../sim/types';
 import { createSoundView, type Listeners, type SoundView } from '../sound';
-import { otherTeam, type Team } from '../spec/field';
+import type { Team } from '../spec/field';
 import { createGameUi } from '../ui';
 import type { GameUi, ShownRobot, SpeedHelp, UiActions } from '../ui/types';
+import { Backdrop } from './backdrop';
 import { drawsWithoutCard } from './graphics-card';
 import { JudgeRoom } from './judge-room';
 import { Laboratory, type LabReview } from './laboratory';
@@ -66,9 +67,6 @@ interface Coming {
 }
 type Ready = Extract<FromWorker, { type: 'ready' }>;
 type Screen = 'home' | 'loading' | 'match' | 'paused' | 'replay' | 'result' | 'judging' | 'error';
-
-/** Long enough for the menu to draw what was chosen. */
-const ANSWER_MS = 60;
 
 /** Played until the clock said 0:00. Free practice has no clock, and a drill is no match. */
 const wasWhole = ({ modeId, seconds }: SavedResult): boolean =>
@@ -135,13 +133,14 @@ export class Game implements UiActions {
   private next: Coming | null = null;
   /** The worker still works on the last input. */
   private waiting = false;
-  private robotTimer = 0;
   /** Ends a drag of the picture. */
   private readonly dropPicture: () => void;
-  /** What the menu hides of the picture, and the robot that it shows instead of the chosen one. */
-  private covered: Covered | undefined;
-  private guest: ShownRobot | null = null;
-  /** What the match display hides of it. */
+  private readonly backdrop = new Backdrop(
+    () => this.loaded,
+    () => this.settings,
+    () => this.screen === 'home',
+  );
+  /** What the match display hides of the picture. */
   private readonly matchEdges = new Map<Team, Edges>();
   private readonly speed = new SpeedWatch();
   private readonly lastTree = new LastTree();
@@ -448,7 +447,9 @@ export class Game implements UiActions {
     this.loaded?.setOptions(this.viewOptions());
     this.sound.setVolume(settings.volume);
     this.lastVolume = settings.volume || this.lastVolume;
-    if (settings.robotId !== before.robotId || settings.side !== before.side) this.showRobot();
+    if (settings.robotId !== before.robotId || settings.side !== before.side) {
+      this.backdrop.showSoon();
+    }
     if (settings.modeId !== before.modeId && this.screen === 'home') this.playAhead();
     if (settings.driver !== before.driver || settings.keySet !== before.keySet) {
       this.people = this.peopleHere();
@@ -503,14 +504,8 @@ export class Game implements UiActions {
     this.desk.renew();
   }
 
-  cover(covered: Covered, guest: ShownRobot | null = null): void {
-    const { covered: before } = this;
-    const isSameRobot =
-      guest?.robotId === this.guest?.robotId && guest?.isRival === this.guest?.isRival;
-    if (before?.left === covered.left && before.bottom === covered.bottom && isSameRobot) return;
-    this.covered = covered;
-    this.guest = guest;
-    this.showRobot();
+  cover(covered: Covered, guest?: ShownRobot | null): void {
+    this.backdrop.cover(covered, guest);
   }
 
   coverMatch(edges: Edges, team = this.team): void {
@@ -547,24 +542,7 @@ export class Game implements UiActions {
   /** What stands behind the menu. */
   private showField(): void {
     this.ui.showSpeedHelp(this.withoutCard ? 'no-card' : null);
-    clearTimeout(this.robotTimer);
-    this.showIdle();
-  }
-
-  /** Building a robot takes a moment: the menu answers first, and of many quick changes only the last one is built. */
-  private showRobot(): void {
-    clearTimeout(this.robotTimer);
-    this.robotTimer = window.setTimeout(() => {
-      if (this.screen === 'home') this.showIdle();
-    }, ANSWER_MS);
-  }
-
-  private showIdle(): void {
-    const { robotId, side } = this.settings;
-    const { covered, guest } = this;
-    // The next opponent stands on the other half, as in the match.
-    const team = guest?.isRival ? otherTeam(side) : side;
-    this.loaded?.showIdle(guest?.robotId ?? robotId, { covered, team });
+    this.backdrop.show();
   }
 
   private viewOptions(): ViewOptions {
