@@ -27,7 +27,7 @@ export function pixelRatio(level: Level, width: number, height: number, device: 
 
 /** 60 pictures a second leave 16.7 ms; above this the eye sees it. */
 const SLOW = 21;
-/** A longer gap means a hidden tab or a loading pause, not a slow picture. */
+/** One longer gap means a hidden tab or a loading pause. Several in a row are slow pictures. */
 const PAUSE = 250;
 const WINDOW = 1000;
 /** Loading a match costs a few slow pictures that say nothing about playing. */
@@ -42,6 +42,7 @@ export class QualityGovernor {
   private spent = 0;
   private slow = 0;
   private grace = GRACE;
+  private wasLong = false;
 
   constructor(private setting: Quality) {
     this.current = setting === 'auto' ? 'balanced' : setting;
@@ -67,7 +68,10 @@ export class QualityGovernor {
 
   /** Takes the time since the last picture. Returns true when the level has changed. */
   update(ms: number): boolean {
-    if (this.setting !== 'auto' || this.current === 'fast' || ms > PAUSE) return false;
+    if (this.setting !== 'auto' || this.current === 'fast') return false;
+    const isPause = ms > PAUSE && !this.wasLong;
+    this.wasLong = ms > PAUSE;
+    if (isPause) return false;
     if (this.grace > 0) {
       this.grace -= ms;
       return false;

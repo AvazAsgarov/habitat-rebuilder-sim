@@ -75,8 +75,13 @@ export class Eye {
     aim.resize(this.width * ratio, this.height * ratio);
   }
 
-  placeAim({ model, base, tool }: Own, kinds: readonly PieceKind[], poses: Float32Array): void {
-    this.aim.place(aimOf(model.reach, base, tool, kinds, poses));
+  placeAim(
+    { model, base, tool }: Own,
+    kinds: readonly PieceKind[],
+    poses: Float32Array,
+    dt: number,
+  ): void {
+    this.aim.place(aimOf(model.reach, base, tool, kinds, poses), dt);
   }
 
   /** The ring is there only for somebody who drives. */

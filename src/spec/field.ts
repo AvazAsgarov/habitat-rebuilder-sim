@@ -90,10 +90,11 @@ const SIDES: Record<Team, Side> = {
 };
 export const sideOf = (team: Team): Side => SIDES[team];
 
+export const NURSERY = rectToWorld(PLAN.nursery);
+
 /** The team whose side a point on the floor belongs to, or null inside the Shared Nursery. */
 export function ownerOf(x: number, z: number): Team | null {
-  const nursery = rectToWorld(PLAN.nursery);
-  if (z > nursery.minZ && x > nursery.minX && x < nursery.maxX) return null;
+  if (z > NURSERY.minZ && x > NURSERY.minX && x < NURSERY.maxX) return null;
   return x < 0 ? 'blue' : 'red';
 }
 
