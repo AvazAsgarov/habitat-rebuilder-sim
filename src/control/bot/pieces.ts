@@ -6,13 +6,10 @@ import { BLOCK, type PieceKind } from '../../spec/pieces';
 import type { Vec2 } from '../../shared/math';
 import type { Player } from '../autopilot/player';
 import { beside, canBeTaken, lyingAround } from '../autopilot/sight';
-import { towards } from './ideas';
+import { isFallen } from './fallen';
 import { rivalNear } from './rival';
+import { towards } from './steps';
 
-/** A loose piece on the own side costs 50 points at the end: taking it is worth a detour. */
-const CLEANING = 8;
-/** Seconds that it would rather drive than try again what has just not worked. */
-export const MISSED = 10;
 /** The other robot is about to take a piece this close to its hand, in metres. */
 const THEIRS = 0.3;
 const TAKEN = 6;
@@ -22,33 +19,32 @@ const LANE = 1;
 /** Pieces that it thinks about, the nearest ones. */
 const CHOICE = 9;
 
-export interface Wanted {
-  readonly piece: PieceState;
-  /** Seconds that make it worse than others, negative for a better one. */
-  readonly extra: number;
+export const isLoose = ({ team }: Player, { position: [x, , z] }: PieceState): boolean =>
+  sideAt(x, z) === team;
+
+/** Pieces on the own side that a hand can take, standing or fallen. */
+export const looseOnes = (player: Player): PieceState[] =>
+  lyingAround(player.state).filter(
+    (piece) => isLoose(player, piece) && (canBeTaken(piece) || isFallen(piece)),
+  );
+
+/** Seconds of detour that it would rather drive than take this piece and not another one. */
+export function lossWith(player: Player, piece: PieceState): number {
+  const [x, , z] = piece.position;
+  const [handX, , handZ] = rivalNear(player, Infinity)?.robot.toolPoint ?? [Infinity, 0, 0];
+  const deep = isLoose(player, piece) ? 0 : Math.max(0, LANE - towards(player.team) * x);
+  return DEEP * deep + (Math.hypot(x - handX, z - handZ) < THEIRS ? TAKEN : 0);
 }
 
-/** Pieces of one kind, the most promising first. */
-export function piecesWorthTaking(
-  player: Player,
-  kind: PieceKind,
-  /** Pieces that it has just tried to take. */
-  missed: ReadonlySet<number>,
-): Wanted[] {
-  const { state, team, stand } = player;
-  const [handX, , handZ] = rivalNear(player, Infinity)?.robot.toolPoint ?? [Infinity, 0, 0];
-  return lyingAround(state)
-    .filter((piece) => piece.kind === kind && canBeTaken(piece))
-    .map((piece) => {
-      const [x, , z] = piece.position;
-      const isLoose = sideAt(x, z) === team;
-      let extra = isLoose ? -CLEANING : DEEP * Math.max(0, LANE - towards(team) * x);
-      if (missed.has(piece.id)) extra += MISSED;
-      if (Math.hypot(x - handX, z - handZ) < THEIRS) extra += TAKEN;
-      return { piece, extra, far: extra + beside(piece, stand.x, stand.z) };
-    })
-    .sort((a, b) => a.far - b.far)
-    .slice(0, CHOICE);
+/** Pieces of one kind that fit into a stack, the nearest ones. */
+export function piecesFor(player: Player, kind: PieceKind): PieceState[] {
+  const { state, stand } = player;
+  const far = new Map(
+    lyingAround(state)
+      .filter((piece) => piece.kind === kind && canBeTaken(piece))
+      .map((piece) => [piece, beside(piece, stand.x, stand.z) + lossWith(player, piece)]),
+  );
+  return [...far.keys()].sort((a, b) => far.get(a)! - far.get(b)!).slice(0, CHOICE);
 }
 
 const NURSERY = rectToWorld(PLAN.nursery);

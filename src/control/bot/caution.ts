@@ -1,4 +1,4 @@
-/** The last word on the driving keys: not too fast, and into the other robot only to get free. */
+/** The last word on the driving keys: into the other robot only to get free. */
 import type { Vec2 } from '../../shared/math';
 import { convexHull } from '../../sim/geometry';
 import type { Player } from '../autopilot/player';
@@ -28,8 +28,6 @@ export class Caution {
 
   constructor(
     private readonly player: Player,
-    /** Fastest speed, in m/s. */
-    private readonly fastest: number,
     private readonly contact: Contact,
   ) {}
 
@@ -48,7 +46,6 @@ export class Caution {
     }
     if (bad.length === 0) this.blockedSince = null;
     else this.blockedSince ??= this.player.time;
-    if (drive && this.speed * DRIVE[drive] > this.fastest) bad.push(drive);
     return bad.length === 0 ? keys : { ...keys, held: without(held, bad) };
   }
 

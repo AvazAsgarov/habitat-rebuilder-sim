@@ -1,4 +1,4 @@
-/** The list of all scenes: the three that moved the score most, then the others in their order. */
+/** The list of all scenes, in the order of the match. */
 import type { Clip } from '../../../modes/clips';
 import { TEAMS, type Team } from '../../../spec/field';
 import { clipPoints, clipWords } from '../../logic/clip-words';
@@ -49,8 +49,6 @@ export function createScenes(replay: () => ReplayActions) {
     }
     for (const [clip, row] of rows) row.parentElement!.hidden = only !== null && clip.team !== only;
     showEmpty();
-    // The three that counted most stand apart only in the whole list.
-    list.classList.toggle('is-whole', only === null);
   });
   const showEmpty = (): void => {
     const isEmpty = [...list.children].every((item) => (item as HTMLElement).hidden);

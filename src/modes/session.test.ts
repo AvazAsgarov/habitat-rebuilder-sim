@@ -477,6 +477,29 @@ describe('a match against a bot', () => {
     expect(result.opponent!.score.items.every(({ time }) => time === 1)).toBe(true);
   });
 
+  test('the result knows how both robots worked, for the advice after a defeat', async () => {
+    // Red brings a block over the bumper after a second, blue stands in its nursery.
+    const show = (time: number) =>
+      atHome()
+        .block(1)
+        .inClaw('red', 129, time < 1 ? 110 : 60);
+    const { run, session } = await start(AGAINST, show, scripted().makeBot);
+    run(3 + 2);
+    session.finish();
+    const result = run(4).result!;
+    expect(result.work).toMatchObject({ trips: 0, pieces: 0 });
+    expect(result.work!.stood).toBeCloseTo(2, 5);
+    expect(result.opponent!.work).toMatchObject({ trips: 1, pieces: 1 });
+    expect(result.opponent!.work!.lastTripAt).toBeCloseTo(1, 1);
+  });
+
+  test('without a bot nobody is compared', async () => {
+    const { run, session } = await start();
+    run(4);
+    session.finish();
+    expect(run(4).result).not.toHaveProperty('work');
+  });
+
   test('a mode without an opponent ignores one, a mode with one needs it', async () => {
     const { makeBot, made } = scripted();
     const { run, session } = await start({ opponent: RIVAL }, atHome, makeBot);

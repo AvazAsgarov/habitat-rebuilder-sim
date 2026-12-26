@@ -9,7 +9,7 @@ import type {
   WorldSetup,
   WorldState,
 } from '../sim/types';
-import { otherTeam, type Team } from '../spec/field';
+import { otherTeam, TEAMS, type Team } from '../spec/field';
 import { takeSeats, type BotFactory, type Player, type PlayerMemory, type Seats } from './drivers';
 import { clipsOf, type Review } from './clips';
 import { starsFor, type DrillJudge, type DrillOutcome } from './drill';
@@ -32,6 +32,7 @@ import {
   type SessionStatus,
   type SessionUpdate,
 } from './types';
+import { WorkWatch } from './work';
 
 export type WorldFactory = (setup: WorldSetup) => Promise<World>;
 
@@ -46,6 +47,8 @@ const REWIND_SECONDS = 5;
 const RESUME_SECONDS = 1;
 /** A moment to go back to is kept this often. */
 const CHECKPOINT_SECONDS = 1;
+/** The work of the robots is looked at this often. */
+const WORK_SECONDS = 0.1;
 /** Longer than any match. Practice without a clock forgets what is older. */
 const KEEP_SECONDS = 300;
 
@@ -82,6 +85,8 @@ export class Session {
   private readonly instruction = new SteadyInstruction();
   private outcome: DrillOutcome | null = null;
   private rewinds = 0;
+  /** Only against a bot. Nobody goes back there, so nothing has to be forgotten. */
+  private readonly work: ReadonlyMap<Team, WorkWatch>;
 
   /** Fails when the mode or a robot does not exist or the physics cannot start. */
   static async create(
@@ -111,6 +116,8 @@ export class Session {
     this.board = new Scoreboard(this.state, options.treeValue);
     this.rest = new RestWatcher(this.state, world.rate);
     this.judge = mode.drill?.createJudge(options) ?? null;
+    const isCompared = !this.judge && options.opponent && isBot(options.opponent);
+    this.work = new Map(isCompared ? TEAMS.map((team) => [team, new WorkWatch(WORK_SECONDS)]) : []);
     this.record();
   }
 
@@ -226,12 +233,19 @@ export class Session {
     this.advance(this.askDrivers());
     this.played += 1;
     const events = this.board.watch(this.state);
+    if (this.played % this.stepsIn(WORK_SECONDS) === 0) this.watchWork();
     this.judge?.update(this.state, events);
     const seconds = this.mode.seconds ?? Infinity;
     if (this.played === this.stepsIn(seconds - LAST_SECONDS)) this.announceLastSeconds();
     // Last, because it keeps this moment with all that belongs to it.
     this.record(events.length > 0);
     if (this.judge?.outcome || this.played >= this.stepsIn(seconds)) this.enter('settling');
+  }
+
+  private watchWork(): void {
+    for (const [team, watch] of this.work) {
+      watch.see(this.robotOf(team), this.board.held(this.state, team).length, this.elapsed);
+    }
   }
 
   /**
@@ -250,7 +264,11 @@ export class Session {
       this.optionsPlayed(),
       { seconds: this.elapsed, rewinds: this.rewinds },
       this.board,
-      { damage: this.damage, drill: this.drillResult() },
+      {
+        damage: this.damage,
+        drill: this.drillResult(),
+        work: new Map([...this.work].map(([team, { work }]) => [team, work])),
+      },
     );
   }
 
@@ -306,9 +324,10 @@ export class Session {
   /** The way of the player's robot in the last seconds of play: a run ends the drill. */
   private trackOf(seconds: number): Track {
     const start = this.elapsed - seconds;
-    const robot = this.world.setup.robots.findIndex(({ team }) => team === this.options.team);
+    const { robotId, team } = this.options;
+    const robot = this.world.setup.robots.findIndex((one) => one.team === team);
     const poseAt = (time: number) => this.recording.lookAt(start + time)!.scene.robots[robot]!;
-    return packTrack(this.options.robotId, { seconds, poseAt });
+    return packTrack(robotId, team, { seconds, poseAt });
   }
 
   private askDrivers(): Partial<Record<Team, RobotCommand>> {

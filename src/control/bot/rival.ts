@@ -17,7 +17,7 @@ export interface Rival {
   readonly soon: Outline;
 }
 
-const rivalOf = ({ state, team }: Player): RobotState | undefined =>
+export const rivalOf = ({ state, team }: Player): RobotState | undefined =>
   state.robots.find((robot) => robot.team !== team);
 
 /** The other robot, or null when there is none or when it is far away. */
