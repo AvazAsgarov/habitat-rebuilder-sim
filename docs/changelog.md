@@ -2,6 +2,26 @@
 
 All notable changes, newest first. Versions follow [the phases](design/simulator-design.md#phases).
 
+## 0.6.0 Two players, not released yet
+
+Two people, one keyboard: against each other, or one robot with a driver and an operator.
+
+**New**
+
+- Two players: three minutes against a friend. Each of you has a robot, a level of help, a speed and a camera of your own.
+- A crew: one drives, the other one has the arm and the claw, as the rules of the competition allow. It works in free practice, in the solo match and against a bot. Together you can do exactly what one player can.
+- Keys for two that work on every layout and without a block of numbers. Some keyboards lose a key when many are down. A check before your first match finds out, and a second set of keys avoids it.
+- The replay shows the mistakes of both of you, or only yours.
+- While the clock runs, the browser asks before it closes the page. `Ctrl` is beside the keys for driving, and `Ctrl` and `W` close it at once.
+
+**Better**
+
+- A robot no longer stays slow when both `Shift` keys were down.
+
+**For contributors**
+
+- A match has one or two players and each has their own commands, speed and rescue. `src/app/people.ts` says which key belongs to whom.
+
 ## 0.5.0 VAR, 2026-12-25
 
 See what went wrong, go back and do it better.

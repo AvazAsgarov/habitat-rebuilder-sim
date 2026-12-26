@@ -482,6 +482,20 @@ test('tells the camera what the match display hides', () => {
   expect(view.coverMatch!.mock.lastCall).toEqual([edges, 'blue']);
 });
 
+test('the browser asks before it closes the page in the middle of a match', () => {
+  const closes = (): boolean =>
+    window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+  expect(closes()).toBe(true);
+  startMatch();
+  expect(closes()).toBe(true);
+  actions.start('solo-match');
+  answerReady();
+  expect(closes()).toBe(false);
+  // Whoever has stopped it means to leave.
+  press(PAGE_KEYS.pause);
+  expect(closes()).toBe(true);
+});
+
 test('leaving the full screen pauses the match, entering it does not', () => {
   startMatch();
   const change = (element: object | null): void => {
@@ -919,6 +933,19 @@ describe('two people', () => {
     expect(isCrew()).toBe(false);
     actions.start('precision', undefined, true);
     expect(isCrew()).toBe(false);
+  });
+
+  test('a crew can swap its jobs and take other keys in the middle of a match', () => {
+    startTwo('solo-match', true);
+    key('keydown', 'KeyW');
+    choose({ driver: 'right' });
+    expect(held()).toEqual([[]]);
+    key('keydown', 'KeyW');
+    key('keydown', 'ArrowUp');
+    expect(held()).toEqual([['arm-up', 'forward']]);
+    choose({ keySet: 'letters' });
+    key('keydown', 'KeyI');
+    expect(held()).toEqual([['forward']]);
   });
 
   test('the keys for two are shown until two have played a whole match', () => {

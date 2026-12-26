@@ -10,7 +10,8 @@
 
 | Question | Decision | Why |
 |---|---|---|
-| Who has which keys? | Left hand side: W A S D, left Shift, Space, 1 to 6. Right hand side: arrows, right Shift, Enter, 7 to 0 and the two keys beside them | Two people fit next to each other, and the digits lie in the same order |
+| Who has which keys? | Left hand side: W A S D, left Shift, Space, 1 to 6. Right hand side: arrows, `/` for slow, Enter, 7 to 0 and the two keys beside them. [All keys and the reasons](../design/simulator-design.md#two-people-one-keyboard) | Two people fit next to each other, and the digits lie in the same order |
+| Why is slow on the right not the right Shift? | Windows does not say when the first of two Shift keys goes up, and holding the right one turns on its filter keys | One robot would stay slow because of the other player |
 | Many laptop keyboards miss a key when several are down. What then? | A keyboard check before the first match for two: both press what they need, the page shows what arrives and names other keys when some are lost | Losing a match to the keyboard is unfair and hard to understand |
 | One picture or two? | Versus: two halves, each with its own camera and display. Driver and operator: one picture | Nobody can place a cone seen from the other side of the field |
 | What does the second half cost? | Quality steps down by itself as now. Shadows are drawn once for both | The target stays 60 pictures a second on the notebook we measure on |
