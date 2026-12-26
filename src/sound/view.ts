@@ -22,7 +22,7 @@ import { Speaker } from './speaker';
 import type { Listeners, SoundView } from './types';
 import { CrowdVoice } from './voices/crowd-voice';
 import { Desk } from './voices/desk';
-import { RobotVoice, type VoiceKit } from './voices/robot-voice';
+import { prepareVoice, RobotVoice, type VoiceKit } from './voices/robot-voice';
 import { Shots } from './voices/shots';
 
 /** Sounds at the same time. More than this nobody can tell apart. */
@@ -125,6 +125,7 @@ export class Sound implements SoundView {
     this.voices = [];
     this.crowd?.stop();
     this.crowd = null;
+    this.prepare();
   }
 
   push(scene: SceneFrame, status: SessionStatus, atMs: number): void {
@@ -182,6 +183,7 @@ export class Sound implements SoundView {
     this.knocks = new Shots(context, this.desk.knocks, KNOCKS_AT_ONCE);
     this.signals = new Shots(context, this.desk.signals, SIGNALS_AT_ONCE);
     this.source.sounds(context.sampleRate, (made) => this.take(made));
+    this.prepare();
   }
 
   private take(made: Made): void {
@@ -196,6 +198,12 @@ export class Sound implements SoundView {
     this.knocks?.stop();
     this.signals?.stop();
     this.desk?.open(true);
+  }
+
+  private prepare(): void {
+    const { desk, match } = this;
+    if (!desk) return;
+    match?.robots.forEach(({ definition }, seat) => prepareVoice(desk.ctx, definition, seat));
   }
 
   /**

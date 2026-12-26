@@ -72,7 +72,7 @@ export class GearVoice {
     this.sources = meshes.map((mesh, i) => {
       const gears = new OscillatorNode(ctx, {
         frequency: 0,
-        periodicWave: waveOf(ctx, mesh, seed % PAIR),
+        periodicWave: waveOf(ctx, mesh, seed),
       });
       often(gears.frequency);
       often(gears.detune);
@@ -120,7 +120,12 @@ const often = (param: AudioParam): void => {
 /** The browser needs a while for each wave, so every match after the first one takes the same again. */
 const waves = new WeakMap<BaseAudioContext, Map<Mesh, PeriodicWave[]>>();
 
-function waveOf(ctx: BaseAudioContext, mesh: Mesh, twin: number): PeriodicWave {
+export function prepareWaves(ctx: BaseAudioContext, { meshes }: GearTrain, seed: number): void {
+  for (const mesh of meshes) waveOf(ctx, mesh, seed);
+}
+
+function waveOf(ctx: BaseAudioContext, mesh: Mesh, seed: number): PeriodicWave {
+  const twin = seed % PAIR;
   const made = waves.get(ctx) ?? new Map<Mesh, PeriodicWave[]>();
   waves.set(ctx, made);
   const twins = made.get(mesh) ?? [];
