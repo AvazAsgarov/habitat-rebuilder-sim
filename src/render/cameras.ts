@@ -270,15 +270,18 @@ export const nearestOwn = (team: Team, [x, , z]: Vec3): number =>
 export class ContainerRig implements Rig {
   private readonly heading = new Follow(0.32);
   private readonly target = [new Follow(0.16), new Follow(0.16)] as const;
+  private readonly above = new Follow(0.4);
 
   update({ team, heading, tool }: Subject, dt: number): CameraPose {
+    // While the hand is still high above the container, a little of both.
+    const above = this.above.update(Math.max(0, tool[1] - CONTAINER.height), dt);
     const target: Point = [
       this.target[0].update(tool[0], dt),
-      CONTAINER.height,
+      CONTAINER.height + 0.4 * above,
       this.target[1].update(tool[2], dt),
     ];
     // From here the fingers, the cage and the rim of the container hide least of all.
-    const [distance, pitch, side] = [0.85, degrees(38), degrees(60)];
+    const [distance, pitch, side] = [0.85 + 0.6 * above, degrees(38), degrees(60)];
     const from = this.heading.turn(heading, dt) + Math.PI + side * inwardsOf(team);
     const flat = distance * Math.cos(pitch);
     return {
