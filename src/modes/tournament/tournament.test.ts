@@ -84,10 +84,12 @@ describe('the other teams', () => {
 
   test('the seed picks from all matches of two teams', () => {
     const picked = new Set(
-      SEEDS.flatMap((seed) => others(begin(seed, OWN, BOOK)).map(([{ points }]) => points)),
+      SEEDS.flatMap((seed) =>
+        others(begin(seed, OWN, BOOK)).map(([{ points }]) => Math.abs(points)),
+      ),
     );
-    // A champion never meets another one: only one of them comes.
-    expect(picked.size).toBeGreaterThanOrEqual(2 * (BOOK.matches.length - 6) * 0.95);
+    // Only one champion comes, so the three of them never meet each other.
+    expect(picked.size).toBe(BOOK.matches.length - 6);
   });
 
   test('a tree of 90 points is worth 90 for them, too', () => {
