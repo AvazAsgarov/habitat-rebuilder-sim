@@ -41,6 +41,30 @@ test.each(ROBOTS)(
   60_000,
 );
 
+test.each(ROBOTS)('$name does not cross the line while it rocks itself free', async ({ id }) => {
+  const player = new Player(getRobot(id), 'red', DEFAULTS);
+  const guard = { reset: () => {} } as Guard;
+  const escape = new Escape(player, guard, () => ({}));
+  // The line is behind it, a little farther away than it looks before it presses a key.
+  for (const x of [0.3, 0.35, 0.4, 0.45]) {
+    const world = await PhysicsWorld.create({
+      pieces: [],
+      robots: [{ team: 'red', robotId: id, pose: { x, z: -0.8, heading: 0 } }],
+    });
+    const keys = escape.getFree();
+    for (;;) {
+      player.see(world.observe());
+      expect(isAcross(player), `from ${x} m`).toBe(false);
+      const step = keys.next();
+      if (step.done) break;
+      player.send(step.value);
+      world.step({ red: player.command });
+    }
+    expect(Math.hypot(player.own.velocity[0], player.own.velocity[2])).toBeLessThan(0.05);
+    world.dispose();
+  }
+});
+
 test('asks for help when a parked robot keeps it over the line', async () => {
   const id = 'class-bot-plus';
   const world = await PhysicsWorld.create({

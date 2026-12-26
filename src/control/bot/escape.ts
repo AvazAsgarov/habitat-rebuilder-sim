@@ -207,8 +207,8 @@ export class Escape {
     const { player, guard } = this;
     const start = player.stand;
     for (const keys of WRIGGLE) {
-      if (this.isAtLine(keys[0])) continue;
-      yield* this.hold(keys, ATTEMPT);
+      const end = player.time + ATTEMPT;
+      while (player.time < end && !this.isAtLine(keys[0])) yield* player.hold(...keys);
       if (distance(player.stand, start) > FREE) {
         yield* player.wait(LOOK_AROUND);
         return guard.reset();
