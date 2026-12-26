@@ -17,11 +17,11 @@ export const tooEarly = (blocks: number): string =>
 
 /** What to change next time, by the side with the least room. */
 export const LEAST_ROOM: Readonly<Record<Room['to'], string>> = {
-  tree: 'Least room: to the other tree. Aim a little away from it.',
-  left: 'Least room: to the left wall. Aim a little closer to the tree.',
-  right: 'Least room: to the right wall. Aim a little closer to the tree.',
-  front: 'Least room: to the front wall. Drive a little farther in.',
-  back: 'Least room: to the back wall. Stop a little earlier.',
+  tree: 'The other tree was closest. Move a little away from it.',
+  left: 'The left wall was closest. Move a little closer to the tree.',
+  right: 'The right wall was closest. Move a little closer to the tree.',
+  front: 'The front wall was closest. Drive a little farther in.',
+  back: 'The back wall was closest. Stop a little earlier.',
 };
 
 const high = (height: number): string => `You let go ${Math.round(100 * height)} cm up.`;
