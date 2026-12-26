@@ -64,7 +64,7 @@ Each drill gives you one number to beat and up to three stars. `Backspace` start
 
 **Nursery rush.** Bring two blocks and a cone home before the bot does. That is the first star. The other two are for your time.
 
-![The page Path: twelve trees along a strip of blue tape. Five are finished, and the robot stands at the sixth](docs/media/path.jpg)
+![The page Path: thirteen trees along a strip of blue tape. Five are finished, and the robot stands at the sixth](docs/media/path.jpg)
 
 A path of thirteen steps leads from your first way over the bumper to a win against the best bot and a tournament of five matches. The yellow button on the home screen always starts the next step, and nothing is locked.
 

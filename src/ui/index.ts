@@ -1,6 +1,6 @@
 /** Menus and match display: shows one screen at a time over the canvas. */
 import { PAGE_KEYS } from '../control';
-import type { Rival } from '../modes/tournament';
+import type { NextMatch } from '../modes/tournament';
 import type { ModeDefinition, SessionStatus } from '../modes/types';
 import type { RobotDefinition } from '../robots/types';
 import { fitsTwo } from './logic/halves';
@@ -62,7 +62,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
   let mode: ModeDefinition | null = null;
   let status: SessionStatus | null = null;
   let isCrew = false;
-  let rival: Rival | null = null;
+  let round: NextMatch | null = null;
 
   const robotOf = (robotId: string): RobotDefinition =>
     data.robots.find(({ id }) => id === robotId) ?? data.robots[0]!;
@@ -109,16 +109,16 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     showLoading() {
       show('loading');
     },
-    showMatch(nextMode, settings, step = null, crew = false, against = null) {
+    showMatch(nextMode, settings, step = null, crew = false, nextRound = null) {
       mode = nextMode;
       status = null;
       isEnding = false;
       isCrew = crew;
-      rival = against;
+      round = nextRound;
       match = mode.opponent === 'friend' ? matchForTwo : matchForOne;
       screens.match.replaceWith(match.element);
       screens.match = match.element;
-      match.start({ mode, robotOf, settings, step, isCrew, rival });
+      match.start({ mode, robotOf, settings, step, isCrew, round });
       show('match');
       // The game has to finish its own part of the change first.
       queueMicrotask(pauseIfNarrow);
@@ -147,7 +147,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     showPause(settings, isFree) {
       if (current === 'pause') return;
       match.pause();
-      pause.show({ settings, mode, status, isFree, isCrew, rival });
+      pause.show({ settings, mode, status, isFree, isCrew, rival: round?.rival ?? null });
       show('pause');
       pause.focus();
     },
@@ -160,7 +160,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     },
     openReplay(replayData) {
       match.pause();
-      replay.open(replayData);
+      replay.open(replayData, round?.rival.name ?? null);
       show('replay');
       replay.focus();
     },

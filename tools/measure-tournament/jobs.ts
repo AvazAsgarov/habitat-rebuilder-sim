@@ -6,11 +6,17 @@ import type { TournamentJob } from './match';
 /** Fewer matches between two teams, and every tournament would tell the same story. */
 export const ENOUGH = 6;
 
-/** Every two teams of the list, `matches` times. */
+/**
+ * Every two teams of the list, `matches` times. The first of the two is red, so they change sides
+ * from match to match: neither colour can help a team.
+ */
 export const jobsFor = (matches: number): TournamentJob[] =>
   Array.from({ length: matches }, (_, i) => i + 1).flatMap((seed) =>
     RIVALS.flatMap(({ id }, i) =>
-      RIVALS.slice(i + 1).map((other): TournamentJob => ({ teams: [id, other.id], seed })),
+      RIVALS.slice(i + 1).map((other): TournamentJob => ({
+        teams: seed % 2 ? [id, other.id] : [other.id, id],
+        seed,
+      })),
     ),
   );
 
