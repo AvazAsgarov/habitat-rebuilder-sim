@@ -62,8 +62,8 @@ const WRONG_SIDE = 40;
 /** For so many seconds nobody should catch it there. */
 const LEFT_ALONE = 4;
 
-/** It thinks longer when nobody comes after it. */
-const MOST_LOOKS = { calm: 5000, hunted: 1200 } as const;
+/** Thinking takes time too. After so many looks it takes the best way that it has found. */
+const MOST_LOOKS = 1200;
 /** How much it thinks in one physics step. A look at a leg counts as one. */
 const MOST_EFFORT = 40;
 /** All ways to go on from a place count as so many looks. */
@@ -126,8 +126,7 @@ function* search<Found extends End>(quest: Search<Found>): Keys<Found | null> {
     const step = straight(here, way);
     add(step, null, rest(step.end));
   }
-  const most = outlook.chase ? MOST_LOOKS.hunted : MOST_LOOKS.calm;
-  while (survey.looked < most) {
+  while (survey.looked < MOST_LOOKS) {
     if (effort > MOST_EFFORT) {
       effort = 0;
       yield* player.hold();
@@ -148,7 +147,6 @@ function* search<Found extends End>(quest: Search<Found>): Keys<Found | null> {
     effort += GOING_ON;
     goOn(step, depthOf(step));
   }
-  // There may be a better one, but nobody thinks about it for ever.
   return (best as Candidate<Found> | null)?.end ?? null;
 }
 
@@ -229,6 +227,21 @@ export function* wayAside(player: Player, outlook: Outlook = {}): Keys<readonly 
         least + survey.stay(step, LEFT_ALONE) + (survey.isForbidden(step.end) ? WRONG_SIDE : 0);
       return [{ step, least, cost }];
     },
+    rest: () => 0,
+  });
+  return found && legsOf(found.step);
+}
+
+/** The quickest way back to where it is allowed to be. */
+export function* wayHome(player: Player, outlook: Outlook = {}): Keys<readonly Leg[] | null> {
+  const survey = new Survey(player, outlook);
+  const found = yield* search<End>({
+    player,
+    survey,
+    outlook,
+    places: placesFor(player),
+    endsFrom: (step) =>
+      step.leg && !survey.isForbidden(step.end) ? [{ step, least: 0, cost: () => 0 }] : [],
     rest: () => 0,
   });
   return found && legsOf(found.step);

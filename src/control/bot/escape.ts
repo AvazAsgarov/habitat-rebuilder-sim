@@ -1,16 +1,19 @@
 /** What a bot does when it cannot go on: it makes room, works itself free or asks for help. */
+import { wrapAngle } from '../../shared/math';
 import { CONTAINER_SPOTS, FIELD_SIZE } from '../../spec/field';
 import { MATCH_SECONDS } from '../../spec/rules';
 import { follow } from '../autopilot/driving';
 import type { Keys, Player, Stand } from '../autopilot/player';
 import { LAST_RESCUE } from '../repair';
 import type { Action } from '../types';
+import { isAcross } from './border';
 import type { Guard } from './guard';
 import { gapToRival } from './rival';
+import { towards } from './steps';
 import { Survey, type Outlook } from './survey';
 import type { Trouble } from './trouble';
 import { wayOut } from './way-out';
-import { wayAside } from './ways';
+import { wayAside, wayHome } from './ways';
 
 /** Seconds that it waits aside to let the other robot pass. */
 const LET_PASS = 0.6;
@@ -18,10 +21,14 @@ const LET_PASS = 0.6;
 const IN_THE_WAY = 0.15;
 /** It is free when it has got this far, in metres. */
 const FREE = 0.08;
-/** After this many tries in a row it cannot help itself. */
-const HOPELESS = 6;
+/** After so many seconds in the same place it cannot help itself. */
+const HOPELESS = 8;
 /** With the right to push, it knows that sooner. */
-const GIVES_UP = 3;
+const GIVES_UP = 5;
+/** A try that is longer ago than this, in seconds, was another time that it was held. */
+const FORGETS = 2;
+/** Seconds until it looks again when it sees no way at all. */
+const LOOK_AGAIN = 0.1;
 const HALF = FIELD_SIZE / 2;
 /** Seconds for a look around once it is free. */
 const LOOK_AROUND = 0.4;
@@ -40,12 +47,16 @@ const MOVES = 0.08;
 /** Seconds that it tries a key before it judges it, and the longest time for one. */
 const TRIES_KEY = 0.35;
 const LONGEST = 1.6;
+/** It stops so many metres before the line to the other side. */
+const BEFORE_LINE = 0.12;
+/** Up to this angle to the line, in radians, it turns while it drives home. */
+const ALONG_LINE = 1;
 /** Seconds until the next one. A robot that is caught again and again saves its points. */
 const NEXT_RESCUE = 60;
 
 export class Escape {
-  /** How often in a row it could not get off the other robot. */
-  private pinned = 0;
+  /** Where and since when it has been trying to get off the other robot. */
+  private held = { from: { x: 0, z: 0 }, since: 0, until: -Infinity };
   private rescuedAt = -Infinity;
 
   constructor(
@@ -61,14 +72,52 @@ export class Escape {
   /** Makes room for the other robot and lets it pass. */
   *stepAside(): Keys {
     const { player, guard } = this;
-    const start = player.stand;
-    if (this.pinned > 0 && this.outlook().mayPush) return yield* this.pushFree();
-    const way = yield* wayAside(player, this.outlook());
+    const outlook = this.outlook();
+    const seconds = this.heldFor();
+    if (seconds > (outlook.mayPush ? GIVES_UP : HOPELESS)) return yield* this.callForHelp();
+    if (seconds > 0 && outlook.mayPush) return yield* this.pushFree();
+    const way = yield* wayAside(player, outlook);
     guard.reset();
     if (way) yield* guard.unless(follow(player, way), () => null, isInTheWay);
-    this.pinned = distance(player.stand, start) > FREE ? 0 : this.pinned + 1;
-    if (this.pinned > HOPELESS) yield* this.callForHelp();
-    else if (!this.outlook().chase) yield* player.wait(LET_PASS);
+    else yield* player.wait(LOOK_AGAIN);
+    if (!this.outlook().chase) yield* player.wait(LET_PASS);
+  }
+
+  /** Drives back over the line, on the shortest way. The other robot may have to give way. */
+  *goHome(): Keys {
+    const { player, guard } = this;
+    const outlook = this.outlook();
+    const way = yield* wayHome(player, outlook);
+    guard.reset();
+    if (way) yield* guard.unless(follow(player, way), () => null, isInTheWay);
+    else if (outlook.mayPush) yield* this.hold(this.keysHome(), TRIES_KEY);
+    else yield* player.wait(LOOK_AGAIN);
+    guard.reset();
+  }
+
+  private keysHome(): Action[] {
+    const { stand, team } = this.player;
+    const home = towards(team) > 0 ? 0 : Math.PI;
+    const ahead = wrapAngle(home - stand.heading);
+    const drive = Math.abs(ahead) < Math.PI / 2 ? 'forward' : 'back';
+    const turn = drive === 'forward' ? ahead : wrapAngle(ahead - Math.PI);
+    if (Math.abs(turn) < ALONG_LINE) return [drive];
+    return [drive, turn > 0 ? 'left' : 'right'];
+  }
+
+  private *hold(keys: readonly Action[], seconds: number): Keys {
+    const { player } = this;
+    const end = player.time + seconds;
+    while (player.time < end) yield* player.hold(...keys);
+  }
+
+  /** Seconds that it has been trying to get away from this place. */
+  private heldFor(): number {
+    const { stand, time } = this.player;
+    const { from, since, until } = this.held;
+    const isSame = time - until < FORGETS && Math.hypot(stand.x - from.x, stand.z - from.z) < FREE;
+    this.held = isSame ? { from, since, until: time } : { from: stand, since: time, until: time };
+    return time - this.held.since;
   }
 
   /**
@@ -76,21 +125,19 @@ export class Escape {
    * keys and goes on with those that move it, until it has room to turn.
    */
   private *pushFree(): Keys {
-    const { player, guard } = this;
-    const start = player.stand;
+    const { player } = this;
     for (const keys of this.keysToPush()) {
       const since = player.time;
       while (player.time - since < LONGEST) {
         yield* player.hold(...keys);
         const [x, , z] = player.own.velocity;
         if (player.time - since > TRIES_KEY && Math.hypot(x, z) < MOVES) break;
+        if (isAcross(player, keys[0] === 'forward' ? BEFORE_LINE : -BEFORE_LINE)) break;
         if (player.state.tick % 12 === 0 && new Survey(player).hasRoomToTurn(player.stand)) break;
       }
       if (!this.outlook().mayPush || new Survey(player).hasRoomToTurn(player.stand)) break;
     }
-    guard.reset();
-    this.pinned = distance(player.stand, start) > FREE ? 0 : this.pinned + 1;
-    if (this.pinned > GIVES_UP) yield* this.callForHelp();
+    this.guard.reset();
   }
 
   /** First to where there is more room, then with a turn. */
@@ -127,8 +174,7 @@ export class Escape {
     const { player, guard } = this;
     const start = player.stand;
     for (const keys of WRIGGLE) {
-      const end = player.time + ATTEMPT;
-      while (player.time < end) yield* player.hold(...keys);
+      yield* this.hold(keys, ATTEMPT);
       if (distance(player.stand, start) > FREE) {
         yield* player.wait(LOOK_AROUND);
         return guard.reset();
@@ -147,7 +193,6 @@ export class Escape {
   /** The team lifts the robot free, for the price of a rescue. */
   private *callForHelp(pause = NEXT_RESCUE): Keys {
     const { player } = this;
-    this.pinned = 0;
     const isTooSoon = player.time - this.rescuedAt < pause;
     const isTooLate = MATCH_SECONDS - player.time < LAST_RESCUE;
     if (isTooSoon || isTooLate) return yield* player.wait(LET_PASS);
@@ -169,4 +214,4 @@ function roomFrom({ x, z, heading }: Stand, sign: number): number {
 const distance = (a: Stand, b: Stand): number => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** A robot that drives away from another one may still touch it for a while. */
-const isInTheWay = (trouble: Trouble): boolean => trouble !== 'pushed';
+const isInTheWay = (trouble: Trouble): boolean => trouble !== 'pushed' && trouble !== 'across';

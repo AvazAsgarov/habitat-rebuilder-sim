@@ -11,6 +11,7 @@ import { backOff, bringHand, follow } from '../autopilot/driving';
 import { pressAll, setGrip } from '../autopilot/hand';
 import type { Keys, Player } from '../autopilot/player';
 import { beside, canBeTaken, inHand } from '../autopilot/sight';
+import { isAcross } from './border';
 import { errandsFor, Misses, type Errand } from './errands';
 import type { Escape } from './escape';
 import { isFallen, isSkewed } from './fallen';
@@ -88,7 +89,7 @@ export class Play {
     yield* pressAll(player, ['carry']);
     for (;;) {
       const { tick } = player.state;
-      const failure = yield* this.move();
+      const failure = isAcross(player) ? 'across' : yield* this.move();
       guard.next();
       if (failure === null) this.noWay = 0;
       else yield* this.recover(failure);
@@ -101,6 +102,7 @@ export class Play {
     const { escape } = this;
     if (failure === 'no way') this.noWay += 1;
     if (failure === 'broken') return yield* escape.getRepaired();
+    if (failure === 'across') return yield* escape.goHome();
     if (failure === 'pushed') return yield* escape.stepAside();
     if (failure === 'stuck') return yield* escape.getFree();
     if (failure !== 'no way' && failure !== 'late') return;
