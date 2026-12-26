@@ -23,14 +23,14 @@ The kit has 4 motors and 3 servos, and a robot has to start inside a cube of 50.
 
 | Measured | Class Bot Plus | Tree Lifter | Roller Tube |
 | --- | --- | --- | --- |
-| Points, exact driver | **585** (570 to 600) | **1076** (690 to 1120) | **994** (930 to 1120) |
-| Trees, exact driver | 4 | 7.8 | 7.1 |
-| Points, learner | **421** (420 to 430) | **562** (-180 to 700) | **671** (420 to 700) |
-| Trees, learner | 3 | 4.4 | 4.8 |
-| Seconds for one tree | 39 | 21 | 23 |
+| Points, exact driver | **585** (570 to 600) | **1093** (690 to 1120) | **971** (840 to 980) |
+| Trees, exact driver | 4 | 7.9 | 6.9 |
+| Points, learner | **422** (420 to 430) | **534** (270 to 700) | **668** (510 to 700) |
+| Trees, learner | 3 | 4.3 | 4.8 |
+| Seconds for one tree | 39 | 21 | 24 |
 | Trips for one tree | 3 | 1 | 1 |
 | Claw and arm keys for one tree | 18 | 16 | 10 |
-| How far the hand may miss a piece | 18 mm | 18 mm | 17 mm |
+| How far the hand may miss a piece | 24 mm | 19 mm | 16 mm |
 | Matches with each driver | 16 | 16 | 16 |
 
 <!-- measured:end -->
@@ -254,13 +254,13 @@ Only with the setting "Breakdowns". It is the same for all three: a hit on the d
 |---|---|---|---|
 | Backwards into a wall | a chain | a chain | a chain |
 | Ahead into a wall, hand pulled in (`carry`) | a chain | a warning | a warning |
-| Ahead into a wall, hand low | the servo | the servo | the servo |
+| Ahead into a wall, hand low | the servo in half of the tries, else a warning | the servo | the servo |
 | Ahead into a wall, hand high | a warning | the servo | the servo |
 | Without one chain | it drives on and pulls to that side: ahead when a rear chain is off, backwards when a front chain is off | the same | the same |
 | Without both chains of a side | it only turns to that side | the same | the same |
 | With a broken hand | the piece falls out | the pieces fall out | the load stays inside, and nothing gets out or in |
 
-At calm speed these hits are a warning at most, with one exception: Roller Tube can also lose its servo then, when it holds its hand high. One missing chain is not felt at all at calm speed. So pull the hand in before you drive fast, and slow down before a wall.
+At calm speed these hits are a warning at most. Tree Lifter with a high hand comes close to more. One missing chain is not felt at all at calm speed. So pull the hand in before you drive fast, and slow down before a wall.
 
 ## Shared limits
 
