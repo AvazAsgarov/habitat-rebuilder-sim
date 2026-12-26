@@ -1,6 +1,8 @@
 /** What the strategy lab says: which plan earned the most, why, and how sure that is. */
 import type { BuildingPlan } from '../../control/bot';
+import { canTopOut } from '../../control/bot/stacks';
 import type { CurvePoint, Standing, Summary, Verdict } from '../../modes/lab';
+import type { RobotDefinition } from '../../robots/types';
 import { MATCH_SECONDS, RULES, type TreeValue } from '../../spec/rules';
 import { formatCount, formatPlayed, formatPoints } from './format';
 
@@ -10,11 +12,15 @@ export const PLAN_NAMES: Record<BuildingPlan, string> = {
   'nearest-first': 'Nearest piece first',
 };
 
-export const PLAN_NOTES: Record<BuildingPlan, string> = {
+const NOTES: Record<BuildingPlan, string> = {
   'tree-by-tree': 'One tree after the other.',
   'blocks-first': 'All blocks, then the cones.',
   'nearest-first': 'The closest piece every time.',
 };
+
+/** What the plan means for this robot. */
+export const planNote = (plan: BuildingPlan, robot: RobotDefinition): string =>
+  plan === 'blocks-first' && !canTopOut(robot) ? 'A block in every place first.' : NOTES[plan];
 
 /** In the middle of a sentence. */
 const said = (plan: BuildingPlan): string => PLAN_NAMES[plan].toLowerCase();

@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 import type { BuildingPlan } from '../../control/bot';
 import type { CurvePoint, Standing, Summary, Verdict } from '../../modes/lab';
-import { earlyWords, verdictWords, whyWords } from './plan-words';
+import { getRobot } from '../../robots';
+import { earlyWords, planNote, verdictWords, whyWords } from './plan-words';
 
 const standing = (
   plan: BuildingPlan,
@@ -92,4 +93,9 @@ test('says what is lost when a match ends early', () => {
   );
   // As far apart at the end as ever: the verdict has said it already.
   expect(earlyWords(curves([0, 60, 100, 240]))).toBeNull();
+});
+
+test('a robot that cannot set a cone on two blocks does something else with "Blocks first"', () => {
+  expect(planNote('blocks-first', getRobot('class-bot-plus'))).toBe('All blocks, then the cones.');
+  expect(planNote('blocks-first', getRobot('tree-lifter'))).toBe('A block in every place first.');
 });

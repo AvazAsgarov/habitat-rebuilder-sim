@@ -164,7 +164,7 @@ export function createLabPage(
     const last = lastSecond(curves);
     const at = last === null ? MATCH_SECONDS : Math.min(chosen ?? last, last);
     chart.show({ curves, at, showsEnds: !isRunning && last !== null, own: ownBest(view) });
-    table.show({ curves, at, watchable });
+    table.show({ curves, at, watchable, robot: state.robot });
   }
 
   function drawWords(now: LabView): void {

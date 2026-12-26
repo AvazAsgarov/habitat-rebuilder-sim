@@ -1,15 +1,17 @@
 /** The three plans, and what each would have if the match ended at the chosen second. */
 import { BUILDING_PLANS, type BuildingPlan } from '../../../../control/bot';
 import type { CurvePoint } from '../../../../modes/lab';
+import type { RobotDefinition } from '../../../../robots/types';
 import { MATCH_SECONDS } from '../../../../spec/rules';
 import { formatPlayed, formatPoints } from '../../../logic/format';
-import { PLAN_NAMES, PLAN_NOTES } from '../../../logic/plan-words';
+import { PLAN_NAMES, planNote } from '../../../logic/plan-words';
 import { el, liveText } from '../../../parts/dom';
 import { planMark } from '../../../parts/plan-mark';
 
 export interface TableData {
   readonly curves: ReadonlyMap<BuildingPlan, readonly CurvePoint[]>;
   readonly at: number;
+  readonly robot: RobotDefinition;
   readonly watchable: readonly BuildingPlan[];
 }
 
@@ -33,6 +35,8 @@ export function createPlanTable(actions: TableActions) {
   const rows = BUILDING_PLANS.map((plan) => {
     const cells = COLUMNS.map(() => el('td', {}));
     const texts = cells.map(liveText);
+    const note = el('p', {});
+    const setNote = liveText(note);
     const from = el('span', {});
     const setFrom = liveText(from);
     const watch = el('button', { type: 'button', class: 'button' }, 'Watch', from);
@@ -44,7 +48,7 @@ export function createPlanTable(actions: TableActions) {
         'th',
         { scope: 'row' },
         planMark(plan),
-        el('div', {}, el('strong', {}, PLAN_NAMES[plan]), el('p', {}, PLAN_NOTES[plan])),
+        el('div', {}, el('strong', {}, PLAN_NAMES[plan]), note),
       ),
       ...cells,
       el('td', { class: 'plan-watch' }, watch),
@@ -53,7 +57,7 @@ export function createPlanTable(actions: TableActions) {
     element.addEventListener('pointerleave', () => actions.point(null));
     element.addEventListener('focusin', () => actions.point(plan));
     element.addEventListener('focusout', () => actions.point(null));
-    return { plan, element, texts, watch, setFrom };
+    return { plan, element, texts, setNote, watch, setFrom };
   });
 
   return {
@@ -78,7 +82,8 @@ export function createPlanTable(actions: TableActions) {
       ({ at } = data);
       const isEnd = at === MATCH_SECONDS;
       setTitle(isEnd ? 'At the end of the match' : `If the match ended after ${formatPlayed(at)}`);
-      for (const { plan, texts, watch, setFrom } of rows) {
+      for (const { plan, texts, setNote, watch, setFrom } of rows) {
+        setNote(planNote(plan, data.robot));
         const point = data.curves.get(plan)?.[at];
         COLUMNS.forEach(([, value], i) => texts[i]!(point ? value(point) : '\u2013'));
         // The place stays free, so that nothing moves when the matches are over.
