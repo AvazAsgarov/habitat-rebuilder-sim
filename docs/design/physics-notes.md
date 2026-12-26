@@ -353,6 +353,8 @@ In the real page at 1920 x 1080 and automatic quality, with a full hall and with
 | Two players | full | 60 and 60 | 16.9 and 16.9 ms | 7.2 and 7.8 ms | 306 and 192 ms |
 | Two players | empty | 60 and 60 | 16.9 and 17.0 ms | 7.0 and 6.8 ms | 273 and 180 ms |
 
+At high quality two players had 60 pictures per second in all four runs, too. The slowest picture took 17.0 ms, and the GPU needed 10.8 and 10.3 ms with a full hall and 9.9 and 8.5 ms with an empty one.
+
 The first picture of the page comes as early as before, because the hall is built after it, while the menu is open.
 
 **One late picture** remains at the start of a match. In the first three seconds against the bot the slowest picture took 50 and 50 ms with a full hall, and 33 and 100 ms with an empty one. So it does not come from the hall. Before the menu drew each new part once, unseen, it was 83 and 67 ms with a full hall.
