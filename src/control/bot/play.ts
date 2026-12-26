@@ -9,7 +9,7 @@ import { MATCH_SECONDS } from '../../spec/rules';
 import { aimAt } from '../autopilot/carrying';
 import { backOff, bringHand, follow } from '../autopilot/driving';
 import { pressAll, setGrip } from '../autopilot/hand';
-import type { Keys, Player } from '../autopilot/player';
+import type { Keys, Player, Stand } from '../autopilot/player';
 import { beside, canBeTaken, inHand } from '../autopilot/sight';
 import { isAcross } from './border';
 import { errandsFor, Misses, type Errand } from './errands';
@@ -40,6 +40,8 @@ const DRAWS_TO = 2.1;
 /** Up to this second of the match it looks. A bot that takes over later has nothing to open. */
 const LOOKS_UNTIL = 2.1;
 const OPENING = 1;
+/** Closer than this it is still in the same place, in metres. */
+const SAME_PLACE = 0.05;
 /** Metres that it backs off from something that keeps its hand from a container. */
 const AWAY = 0.2;
 /** With its hand this close to the containers, along z, it could still knock over a tree. */
@@ -62,6 +64,8 @@ const DAMAGE = 12;
 const HUNTED = 30;
 /** Next to a wreck, worse than this is no way at all: to be lifted free costs less. */
 const WORST = 40;
+/** Of the time that is left it gives up so much, rather than all of it. */
+const STAKES = 0.7;
 /**
  * After so many times without a way it tries short moves, and then it asks for help. Next to a wreck
  * that comes sooner, because there waiting is of no use.
@@ -104,14 +108,21 @@ export class Play {
     yield* pressAll(player, ['carry']);
     if (rivalOf(player) && player.time < OPENING) yield* this.open();
     for (;;) {
-      const { tick } = player.state;
-      const failure = isAcross(player) ? 'across' : yield* this.move();
+      const { stand, state } = player;
+      const outcome = isAcross(player) ? 'across' : yield* this.move();
       guard.next();
+      // To try the same again from the same place leads nowhere.
+      const failure = outcome === 'blocked' && !this.hasLeft(stand) ? 'no way' : outcome;
       if (failure === null) this.noWay = 0;
       else yield* this.recover(failure);
       // Whatever goes wrong, every round of this loop has to take time.
-      if (player.state.tick === tick) yield* player.hold();
+      if (player.state.tick === state.tick) yield* player.hold();
     }
+  }
+
+  private hasLeft({ x, z }: Stand): boolean {
+    const { stand } = this.player;
+    return Math.hypot(stand.x - x, stand.z - z) > SAME_PLACE;
   }
 
   private *open(): Keys {
@@ -171,7 +182,9 @@ export class Play {
   private get mostTrouble(): number {
     const { isHunting, isWreck, isStill } = this.hunter;
     if (isHunting) return HUNTED;
-    if (isWreck) return Math.min(WORST, this.timeLeft / 2);
+    // Next to a wreck it can only get better with help. Without that it goes, or it stays for ever.
+    if (isWreck && this.escape.mayCall()) return Math.min(WORST, this.timeLeft / 2);
+    if (isWreck) return STAKES * this.timeLeft;
     // It may get better when it waits, unless nobody moves.
     return isStill ? this.timeLeft / 2 : DAMAGE * (1 + this.noWay);
   }

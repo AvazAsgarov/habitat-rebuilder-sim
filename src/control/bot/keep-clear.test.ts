@@ -2,6 +2,8 @@ import { expect, test } from 'vitest';
 import { getRobot } from '../../robots';
 import { PhysicsWorld } from '../../sim/world';
 import type { StartPose } from '../../spec/field';
+import { wrapAngle } from '../../shared/math';
+import { headingOn } from '../autopilot/driving';
 import { DEFAULTS } from '../autopilot/options';
 import { Player } from '../autopilot/player';
 import type { Action } from '../types';
@@ -91,6 +93,15 @@ test('passes a robot that is parked on the bumper where there is just room besid
   const { way } = think(await driverAt(lane, { x: 1.1, z: 0.2, heading: TO_CONTAINERS }));
   expect(way!.trouble).toBeLessThan(10);
   expect(way!.legs.some(({ to: [x] }) => x > 1.5)).toBe(true);
+});
+
+test('plans no first move that it would not dare to make', async () => {
+  const own = { x: 0.9, z: -0.7, heading: -Math.PI / 2 };
+  const player = await driverAt(own, { x: 1.2, z: -1.1, heading: TO_CONTAINERS });
+  expect(allowed(player, 'left')).toEqual([]);
+  const [first] = think(player).way!.legs;
+  const angle = wrapAngle(headingOn(player.stand, first!) - player.stand.heading);
+  expect(angle).toBeLessThan(0.02);
 });
 
 test('finds no way when the other robot fills the lane, and does not think for ever', async () => {

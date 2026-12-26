@@ -214,7 +214,7 @@ export class Escape {
   }
 
   /** So soon after the last rescue, or so late in the match, the next one is not worth its points. */
-  private mayCall(pause = NEXT_RESCUE): boolean {
+  mayCall(pause = NEXT_RESCUE): boolean {
     const { time } = this.player;
     return time - this.rescuedAt >= pause && MATCH_SECONDS - time >= LAST_RESCUE;
   }
