@@ -395,7 +395,7 @@
   }
 }
 
-/* Hardly any window: both ways to play share a line, and the best score waits on the results page. */
+/* Hardly any window: both ways to play and the best score share a line. */
 @media (max-height: 420px) {
   .conditions {
     gap: 0.15rem;
@@ -413,9 +413,25 @@
     height: 1.7rem;
   }
 
-  .go > div,
+  .go {
+    grid-template-columns: auto 1fr auto;
+    column-gap: 0.6rem;
+  }
+
+  .go > div {
+    grid-column: 2;
+    text-align: right;
+  }
+
+  .go > div > [aria-hidden],
+  .best span,
   .two-link small {
     display: none;
+  }
+
+  .best strong {
+    font-size: 1rem;
+    white-space: nowrap;
   }
 
   .two-link {
