@@ -53,10 +53,11 @@ async function count(page: Page) {
 }
 
 const press = (page: Page, name: string | RegExp): Promise<void> =>
-  page.getByRole('button', { name }).click();
+  page.getByRole('button', { name, exact: true }).click();
 const paused = (page: Page) => page.getByRole('dialog', { name: 'Paused' });
 
-async function start(page: Page, mode: string): Promise<void> {
+async function start(page: Page, what: 'Play' | 'Train', mode: string): Promise<void> {
+  await page.getByRole('group', { name: 'What to do' }).getByText(what).click();
   await page.getByRole('group', { name: 'Mode' }).getByText(mode).click();
   await press(page, 'Start');
   await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
@@ -69,7 +70,7 @@ async function pause(page: Page): Promise<void> {
 
 /** A match, its replay and its result, a drill twice and another robot: an evening, only shorter. */
 async function round(page: Page): Promise<void> {
-  await start(page, 'Full match');
+  await start(page, 'Play', 'Full match');
   // Before the clock runs there is nothing to see again.
   await expect(page.getByRole('timer')).toHaveText(/^2:/, { timeout: 30_000 });
   await pause(page);
@@ -80,7 +81,7 @@ async function round(page: Page): Promise<void> {
   await expect(page.getByLabel('Result', { exact: true })).toBeVisible({ timeout: 30_000 });
   await press(page, 'Home');
 
-  await start(page, 'Precision');
+  await start(page, 'Train', 'Precision');
   await pause(page);
   await press(page, /^Start again/);
   await expect(paused(page)).toBeHidden();
