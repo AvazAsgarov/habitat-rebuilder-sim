@@ -20,7 +20,7 @@ import { MATCH_BOOK, matchesOf, type MatchBook } from './match-book';
 import { RIVALS, rivalOf, strengthOf, type Rival } from './rivals';
 
 export type { Rival } from './rivals';
-export type { Round, RoundResult, Tournament } from '../../progress/types';
+export type { OtherMatch, Round, RoundResult, Tournament } from '../../progress/types';
 export { rivalOf } from './rivals';
 export { tableOf, type TableRow } from './table';
 export { lessonOf, type Lesson } from './lesson';
@@ -52,6 +52,8 @@ export function begin(seed: number, own: OwnTeam, book: MatchBook = MATCH_BOOK):
 export interface NextMatch {
   /** 0 for the first one. */
   readonly index: number;
+  /** How many matches the tournament has. */
+  readonly of: number;
   readonly rival: Rival;
   /** Of the nursery and of the bot. */
   readonly seed: number;
@@ -64,6 +66,7 @@ export function nextMatch(tournament: Tournament): NextMatch | null {
   if (!round) return null;
   return {
     index,
+    of: tournament.rounds.length,
     rival: rivalOf(round.rival)!,
     seed: nurserySeed(tournament.seed, index, round.starts),
   };
