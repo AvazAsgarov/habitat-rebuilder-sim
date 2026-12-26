@@ -1,10 +1,13 @@
 /** Reads from the field what is already built, and what can be added to it. */
+import { heldBy } from '../../rules/hands';
+import { StateView } from '../../rules/state-view';
 import { containerAt } from '../../rules/zones';
 import { isUpright } from '../../rules/support';
 import type { Vec2 } from '../../shared/math';
 import type { PieceState } from '../../sim/types';
 import { CONTAINER } from '../../spec/field';
 import { pieceHeight } from '../../spec/pieces';
+import { MAX_CARRIED } from '../../spec/rules';
 import { treePlaces, type TreePlace } from '../autopilot/places';
 import type { Player } from '../autopilot/player';
 import { beside, inHand } from '../autopilot/sight';
@@ -56,7 +59,10 @@ function builtAt(content: readonly PieceState[], place: TreePlace): PieceState[]
 
 /** Everything that can be added with this load in the hand, the easiest place first. */
 export function openJobs(player: Player, load: Stack): Job[] {
-  const { robot, options } = player;
+  const { robot, options, state, team } = player;
+  // A piece that lies on the frame counts as carried, too.
+  const carried = heldBy(new StateView(state), team).size - load.length;
+  const capacity = Math.min(robot.capacity, MAX_CARRIED - Math.max(0, carried));
   const held = inHand(player);
   const highest = canTopOut(robot) ? TREE.length : TREE.length - 1;
   return treePlaces(player.team).flatMap((place, i) => {
@@ -68,7 +74,7 @@ export function openJobs(player: Player, load: Stack): Job[] {
     // What stands there already shows the spot better than any plan.
     const { position } = here.at(-1) ?? { position: [place.x, 0, place.z] };
     const spot: Vec2 = [position[0]!, position[2]!];
-    return TREE.slice(from, from + robot.capacity)
+    return TREE.slice(from, from + Math.max(capacity, load.length))
       .map((_, k): Job => ({ place: i, spot, from, to: from + k + 1 }))
       .filter((job) => endsWith(stackOf(job), load));
   });

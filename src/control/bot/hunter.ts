@@ -7,13 +7,9 @@ import type { Contact } from './contact';
 import { moved, outlineOf, turned, type Outline } from './outline';
 import { rivalOf } from './rival';
 
-/** It comes when it drives towards this robot for so many seconds, up to this angle. */
-const TOWARDS = { angle: 0.45, seconds: 0.6 } as const;
-/** When it drives straight at this robot, that is clear much sooner. */
-const STRAIGHT = { angle: 0.12, seconds: 0.15 } as const;
-/** At the start of a match the first sign counts. Speed in m/s. */
+/** At the start of a match it may come when it drives like this towards the bot. Speed in m/s. */
 const FIRST_SIGN = { angle: 0.7, seconds: 0.05, speed: 0.3 } as const;
-/** Slower than this, in m/s, it does not come. After so many seconds it has stopped. */
+/** Slower than this, in m/s, it hardly moves. After so many seconds it has stopped. */
 const SLOW = 0.15;
 const RESTS = 0.8;
 /** Whoever has pushed this robot is up to it again, for so many seconds, unless it drives away. */
@@ -33,9 +29,6 @@ const EDGE = FIELD_SIZE / 2 - 0.19;
 
 export class Hunter {
   private top = 0;
-  /** Since when it has been coming, roughly and straight. */
-  private comes: number | null = null;
-  private comesStraight: number | null = null;
   private mayCome: number | null = null;
   private leaves: number | null = null;
   private movedAt = -Infinity;
@@ -64,8 +57,6 @@ export class Hunter {
       (dx * robot.velocity[0] + dz * robot.velocity[2]) / (speed * Math.hypot(dx, dz) || 1);
     const since = (isSo: boolean, before: number | null): number | null =>
       speed > SLOW && isSo ? (before ?? time) : null;
-    this.comes = since(share > Math.cos(TOWARDS.angle), this.comes);
-    this.comesStraight = since(share > Math.cos(STRAIGHT.angle), this.comesStraight);
     this.mayCome = since(
       speed > FIRST_SIGN.speed && share > Math.cos(FIRST_SIGN.angle),
       this.mayCome,
@@ -75,12 +66,9 @@ export class Hunter {
     if (this.isHunting) this.huntedAt = time;
   }
 
-  /** The other robot is after this one now. */
+  /** The other robot is after this one now. Whoever only drives this way may want something else. */
   get isHunting(): boolean {
-    if (this.isStill) return false;
-    const comes =
-      this.lasted(this.comes, TOWARDS.seconds) || this.lasted(this.comesStraight, STRAIGHT.seconds);
-    return comes || this.player.time - this.pushedAt < REMEMBERS;
+    return !this.isStill && this.player.time - this.pushedAt < REMEMBERS;
   }
 
   /** It may be on its way to this one. Whoever waits until that is clear is too late. */

@@ -45,12 +45,13 @@ test('wants another piece when it has missed one twice', async () => {
       .map(({ pick }) => pick!.piece.id)
       .sort();
   expect(wanted()).toEqual([0, 1]);
-  misses.note('pieces', 0);
+  const first = toTake(player, misses).find(({ pick }) => pick!.piece.id === 0)!;
+  misses.note(first);
   expect(wanted()).toEqual([0, 1]);
   const extra = (id: number) =>
     toTake(player, misses).find(({ pick }) => pick!.piece.id === id)!.extra;
   expect(extra(0)).toBeGreaterThan(extra(1));
-  misses.note('pieces', 0);
+  misses.note(first);
   expect(wanted()).toEqual([1]);
 });
 

@@ -23,8 +23,11 @@ export class Misses {
   readonly pieces = new Map<number, number>();
   readonly places = new Map<number, number>();
 
-  note(what: 'pieces' | 'places', id: number): void {
-    this[what].set(id, (this[what].get(id) ?? 0) + 1);
+  note({ option, pick }: Errand): void {
+    if (option.do === 'put back') return;
+    const [known, id] =
+      option.do === 'set down' ? [this.places, option.job.place] : [this.pieces, pick!.piece.id];
+    known.set(id, (known.get(id) ?? 0) + 1);
   }
 }
 

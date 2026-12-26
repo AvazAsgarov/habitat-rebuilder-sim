@@ -21,12 +21,12 @@ const LET_PASS = 0.6;
 const IN_THE_WAY = 0.15;
 /** It is free when it has got this far, in metres. */
 const FREE = 0.08;
-/** After so many seconds in the same place it cannot help itself. */
+/** After so many seconds without room to turn it cannot help itself. */
 const HOPELESS = 8;
-/** With the right to push, it knows that sooner. */
+/** It knows that sooner with the right to push, or when nobody will make room. */
 const GIVES_UP = 5;
-/** When the last try is longer ago than this, in seconds, it was free in between. */
-const FORGETS = 2;
+/** Nobody should think that the program has stopped. So after so many seconds it always calls. */
+const LONGEST_STAND = 15;
 /** Seconds until it looks again when it sees no way at all. */
 const LOOK_AGAIN = 0.1;
 const HALF = FIELD_SIZE / 2;
@@ -56,8 +56,8 @@ const ALONG_LINE = 1;
 const NEXT_RESCUE = 30;
 
 export class Escape {
-  /** Where and since when it has been trying to get off the other robot. */
-  private held = { from: { x: 0, z: 0 }, since: 0, until: -Infinity };
+  /** Where and since when nothing has worked, or null. */
+  private trouble: { readonly at: Stand; readonly since: number } | null = null;
   private rescuedAt = -Infinity;
 
   constructor(
@@ -75,15 +75,39 @@ export class Escape {
     return !new Survey(this.player).hasRoomToTurn(this.player.stand);
   }
 
+  /** Call after every move, whether it worked or not. */
+  note(hasWorked: boolean): void {
+    const { stand, time } = this.player;
+    if (hasWorked) this.trouble = null;
+    else if (!this.trouble || distance(stand, this.trouble.at) > FREE)
+      this.trouble = { at: stand, since: time };
+  }
+
+  /** Seconds in which nothing has worked, one try after the other in the same place. */
+  get failingFor(): number {
+    return this.trouble ? this.player.time - this.trouble.since : 0;
+  }
+
+  /** No way leads on. It asks for help, but only when it is held or when it has stood for long. */
+  *askForHelp(isAnybodyMoving: boolean): Keys<boolean> {
+    const seconds = this.failingFor;
+    if (seconds > LONGEST_STAND && this.mayCall(0)) {
+      yield* this.callForHelp(0);
+      return true;
+    }
+    if (seconds <= (isAnybodyMoving ? HOPELESS : GIVES_UP) || !this.isHeld || !this.mayCall())
+      return false;
+    yield* this.callForHelp();
+    return true;
+  }
+
   /** Makes room for the other robot and lets it pass. */
   *stepAside(): Keys {
-    const { player } = this;
     const { mayPush } = this.outlook();
-    const seconds = this.heldFor();
+    const seconds = this.failingFor;
     if (seconds > (mayPush ? GIVES_UP : HOPELESS) && this.mayCall()) yield* this.callForHelp();
     else if (seconds > 0 && mayPush) yield* this.pushFree();
     else yield* this.makeRoom();
-    this.held.until = player.time;
   }
 
   private *makeRoom(): Keys {
@@ -101,7 +125,7 @@ export class Escape {
   /** Drives back over the line, on the shortest way. When the other robot blocks it, the team helps. */
   *goHome(): Keys {
     const { player, guard } = this;
-    if (this.heldFor() > GIVES_UP && this.mayCall()) return yield* this.callForHelp();
+    if (this.failingFor > GIVES_UP && this.mayCall()) return yield* this.callForHelp();
     const outlook = this.outlook();
     const way = yield* wayHome(player, outlook);
     guard.reset();
@@ -109,7 +133,6 @@ export class Escape {
     else if (outlook.mayPush) yield* this.hold(this.keysHome(), TRIES_KEY);
     else yield* player.wait(LOOK_AGAIN);
     guard.reset();
-    this.held.until = player.time;
   }
 
   private keysHome(): Action[] {
@@ -126,15 +149,6 @@ export class Escape {
     const { player } = this;
     const end = player.time + seconds;
     while (player.time < end) yield* player.hold(...keys);
-  }
-
-  /** Seconds that it has been trying to get away from this place, one try after the other. */
-  private heldFor(): number {
-    const { stand, time } = this.player;
-    const { from, until } = this.held;
-    const isSame = time - until < FORGETS && Math.hypot(stand.x - from.x, stand.z - from.z) < FREE;
-    if (!isSame) this.held = { from: stand, since: time, until: time };
-    return time - this.held.since;
   }
 
   /**
@@ -230,6 +244,7 @@ export class Escape {
     if (!this.mayCall(pause)) return yield* player.wait(LET_PASS);
     this.rescuedAt = player.time;
     yield* player.rescue();
+    this.trouble = null;
   }
 }
 
