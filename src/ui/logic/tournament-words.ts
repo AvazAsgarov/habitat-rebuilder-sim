@@ -21,20 +21,18 @@ export const endingOf = ({ points, rivalPoints }: NonNullable<Round['result']>):
   points > rivalPoints ? 'Won' : points < rivalPoints ? 'Lost' : 'Draw';
 
 const ownRow = (table: readonly TableRow[]): TableRow => table.find(({ rival }) => !rival)!;
-const placeOf = (table: readonly TableRow[]): string =>
-  `${placeName(ownRow(table).place)} of ${table.length}`;
 
 /** Several teams can share a place, also with the player. */
 export function placeLine(table: readonly TableRow[]): string {
   const own = ownRow(table);
   const isShared = table.some((row) => row !== own && row.place === own.place);
-  return `${isShared ? 'Shared ' : ''}${placeOf(table)}`;
+  return `${isShared ? 'Shared ' : ''}${placeName(own.place)} of ${table.length}`;
 }
 
-/** A few small words on the home screen: how far it is, and the place in the end. */
+/** On the home screen there is room for one small word: how far it is, and in the end the place. */
 export function dayNote(day: Tournament): string {
   const next = nextMatch(day);
-  if (!next) return placeOf(tableOf(day));
+  if (!next) return placeName(ownRow(tableOf(day)).place);
   return isBegun(day) ? `${next.index + 1} of ${day.rounds.length}` : '';
 }
 

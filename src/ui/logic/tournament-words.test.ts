@@ -41,7 +41,7 @@ test('the home screen says where it stands', () => {
   expect(dayNote(day)).toBe('');
   expect(dayNote(start(day))).toBe('1 of 5');
   expect(dayNote(playAll(day, [1, 2]))).toBe('3 of 5');
-  expect(dayNote(playAll(day, [9999, 9999, 9999, 9999, 9999]))).toBe('1st of 6');
+  expect(dayNote(playAll(day, [9999, 9999, 9999, 9999, 9999]))).toBe('1st');
 });
 
 test('says why most matches won can still mean a low place, and only then', () => {

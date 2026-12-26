@@ -18,8 +18,6 @@ const OVER = [260, 330, 140].reduce((day, points) => playNext(day, { points }), 
 
 const settings: Partial<Settings> = { quality: 'fast', robotId: OWN.robotId };
 const door = (page: Page) => page.getByRole('button', { name: /^Tournament/ });
-const isWhole = (box: Element) =>
-  box.scrollWidth <= box.clientWidth && box.scrollHeight <= box.clientHeight;
 const heading = (page: Page) => page.getByRole('heading', { name: 'Tournament', exact: true });
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
 const matches = (page: Page) => page.getByRole('list', { name: 'Matches' }).locator('.round');
@@ -159,12 +157,12 @@ for (const [width, height] of [
       ['after', OVER],
     ] as const) {
       test(`${name} the matches everything fits on the page`, async ({ page }) => {
-        await visitWith(page, { settings, tournament: day });
-        // The door itself has its place on the title screen.
+        // The home screen is fullest before a match against a bot.
+        await visitWith(page, { settings: { ...settings, modeId: 'bot-match' }, tournament: day });
         await expect(door(page)).toBeInViewport({ ratio: 1 });
         await expect(button(page, /^Start/)).toBeInViewport({ ratio: 1 });
-        // Its words need more room once a tournament has begun.
-        expect(await door(page).evaluate(isWhole)).toBe(true);
+        // Its small word takes room from its neighbours. When one of them breaks, this line slips out.
+        await expect(page.getByText('Not affiliated')).toBeInViewport({ ratio: 1 });
         await door(page).click();
         const own =
           name === 'before' ? page.locator('.day-before').getByText('Just me') : row(page, 'You');
