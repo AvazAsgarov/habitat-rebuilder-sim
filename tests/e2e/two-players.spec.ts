@@ -33,6 +33,16 @@ async function holdLit(page: Page, lost = 0): Promise<void> {
   for (const code of codes.slice(lost)) await page.keyboard.up(code);
 }
 
+/** Walks to a button as somebody without a mouse does. */
+async function tabTo(page: Page, name: string): Promise<void> {
+  const button = page.getByRole('button', { name, exact: true });
+  for (let step = 0; step < 12; step++) {
+    await page.keyboard.press('Tab');
+    if (await button.evaluate((one) => one === document.activeElement)) return;
+  }
+  throw new Error(`Nobody comes to "${name}" with the Tab key`);
+}
+
 /** A match of two friends at 2:00. */
 async function playTwo(
   page: Page,
@@ -129,9 +139,12 @@ test('before the first match the two try their keys, and a lost key leads to oth
   // With the other keys all of them arrive.
   for (let step = 0; step < 3; step++) await holdLit(page);
   await expect(page.getByRole('heading', { name: 'Every key arrives' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeFocused();
-  // The keys have to be quiet first: somebody may still hold one.
+  // Their claws are still on these keys, so nothing starts before somebody chooses the button.
+  for (const code of ['Enter', 'Space', 'KeyP']) await page.keyboard.press(code);
   await page.waitForTimeout(1100);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Every key arrives' })).toBeVisible();
+  await tabTo(page, 'Start');
   await page.keyboard.press('Enter');
   await expect(half(page, 'Red')).toContainText('I', { timeout: 30_000 });
   await page.reload();
@@ -145,12 +158,19 @@ test('after a click with the mouse no key of the check presses that button', asy
   await visitWith(page, { settings: { quality: 'fast' } });
   await openTwo(page);
   await page.getByRole('button', { name: 'Start', exact: true }).click();
-  const task = page.getByRole('heading', { name: 'Hold all lit keys' });
-  await expect(task).toBeFocused();
+  const grips = async (): Promise<void> => {
+    for (const code of ['Enter', 'Space', 'ArrowRight']) await page.keyboard.press(code);
+  };
   await holdLit(page, 1);
   await page.getByRole('button', { name: 'Some stay dark' }).click();
+  // The other one of the two is still pressing keys.
+  const lost = page.getByRole('heading', { name: 'This keyboard loses' });
+  await grips();
+  await page.waitForTimeout(1100);
+  await grips();
+  await expect(lost).toBeVisible();
   await page.getByRole('button', { name: 'Once more' }).click();
-  await expect(task).toBeFocused();
+  await expect(lost).toBeHidden();
   for (let step = 0; step < 3; step++) {
     await expect(page.locator('.check-steps .is-done')).toHaveCount(step);
     await holdLit(page);
@@ -165,11 +185,22 @@ test('a button of the check that somebody reached with Tab answers the keyboard'
   await visitWith(page, { settings: { quality: 'fast' } });
   await openTwo(page);
   await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Hold all lit keys' })).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Some stay dark' })).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Skip' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Hold all lit keys' })).toBeVisible();
+  await holdLit(page, 1);
+  await tabTo(page, 'Some stay dark');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'This keyboard loses' })).toBeVisible();
+  // These are other buttons, and nobody has come to one of them yet.
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('heading', { name: 'This keyboard loses' })).toBeVisible();
+  await tabTo(page, 'Once more');
+  await page.keyboard.press('Space');
+  await tabTo(page, 'Skip');
+  // The button takes only the keys that press it. The check still hears all others.
+  await page.keyboard.down('KeyW');
+  await expect(page.locator('.keyboard [data-code="KeyW"]')).toHaveClass(/is-down/);
+  await page.keyboard.up('KeyW');
   await page.keyboard.press('Space');
   await expect(half(page, 'Blue')).toBeVisible({ timeout: 30_000 });
 });
@@ -188,6 +219,10 @@ test('when both sets lose a key the page says what helps, and a crew has a check
   await holdLit(page, 1);
   await page.getByRole('button', { name: 'Some stay dark' }).click();
   await expect(page.getByText('What helps: a second keyboard on USB. Or share one')).toBeVisible();
+  // The match must not start under the hands of somebody who still grips.
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Space');
+  await expect(page.getByText('What helps:')).toBeVisible();
   await page.getByRole('button', { name: 'Play with letters' }).click();
   await expect(half(page, 'Blue')).toBeVisible({ timeout: 30_000 });
   await page.reload();
@@ -205,7 +240,7 @@ test('the check in the pause ends, and leaves the other keys to the browser', as
   await page.waitForTimeout(1100);
   const tab = pause.getByRole('tab', { name: 'Keyboard check' });
   await tab.click();
-  await expect(pause.getByRole('heading', { name: 'Hold all lit keys' })).toBeFocused();
+  await expect(pause.getByRole('heading', { name: 'Hold all lit keys' })).toBeVisible();
   // Of the page and of the browser: only keys of the two are taken away from them.
   const taken = await page.evaluate(() => {
     const isTaken = (code: string, more: object = {}): boolean =>
@@ -219,9 +254,38 @@ test('the check in the pause ends, and leaves the other keys to the browser', as
   await tab.click();
   for (let step = 0; step < 3; step++) await holdLit(page);
   await expect(pause.getByRole('heading', { name: 'Every key arrives' })).toBeVisible();
+  await page.keyboard.press('Enter');
+  await pause.getByRole('button', { name: 'Done' }).click();
+  // Now this button answers the keys, but only when those of the check are quiet.
+  await expect(pause.getByRole('button', { name: 'Continue' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(pause).toBeVisible();
   await page.waitForTimeout(1100);
   await page.keyboard.press('Enter');
-  await expect(pause.getByRole('button', { name: 'Continue' })).toBeFocused();
+  await expect(pause).toBeHidden();
+});
+
+test('in a low window the check of a crew in the pause begins with all its keys in view', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 360 });
+  await visitWith(page, {
+    settings: { quality: 'fast', keysChecked: ['crew-arrows'], crew: true, driver: 'right' },
+  });
+  await openTwo(page);
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+  await page.keyboard.press('Escape');
+  const pause = page.getByRole('dialog', { name: 'Paused' });
+  await expect(pause.getByText('Only in the pause: 5 seconds back')).toBeVisible();
+  await pause.getByRole('tab', { name: 'Keyboard check' }).click();
+  await expect(pause.getByRole('heading', { name: 'Hold all lit keys' })).toBeInViewport({
+    ratio: 1,
+  });
+  for (const key of await pause.locator('.keyboard .is-asked').all()) {
+    await expect(key).toBeInViewport({ ratio: 1 });
+  }
+  await expect(pause.getByRole('button', { name: 'Some stay dark' })).toBeInViewport();
 });
 
 test('each half shows only what is about its own robot', async ({ page }) => {

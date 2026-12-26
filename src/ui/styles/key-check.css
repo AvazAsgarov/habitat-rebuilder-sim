@@ -25,11 +25,6 @@
   font-size: 1.875rem;
 }
 
-/* The focus waits here while the two hold their keys. There is nothing to press. */
-.check-task h2:focus-visible {
-  outline: none;
-}
-
 .check-task .key {
   min-width: 2rem;
   height: 2rem;

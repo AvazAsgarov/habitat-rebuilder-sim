@@ -14,11 +14,10 @@ import { el } from './dom';
 import { icon } from './icons';
 import { createKeyboard } from './keyboard';
 import { keycaps } from './keycaps';
-import { quietButtons } from './quiet-buttons';
 import { mainButton } from './sheet';
 
-/** The last keys of the check are still down when its button appears. */
-const GUARD_MS = 700;
+/** What a button or a choice hears. */
+const PRESSES = /^(Space|Enter|NumpadEnter|Arrow.*)$/;
 
 /** When both sets of keys lose one. */
 const WITH_CREW = 'What helps: a second keyboard on USB.';
@@ -44,10 +43,13 @@ export function createKeyCheck(
   let step: 'hold' | 'lost' | 'done' = 'hold';
   /** Worth a try after this one, once the two have given up. */
   let next: KeySet | null = null;
-  /** Somebody walks through the buttons with the Tab key. */
-  let isWalking = false;
+  /**
+   * Somebody came to this button with the Tab key. Otherwise no button answers a key: the two press
+   * `Space`, `Enter` and the arrows all the time, and after a click its button keeps the focus.
+   */
+  let isByTab = false;
 
-  const task = el('h2', { tabindex: -1 });
+  const task = el('h2', {});
   const places = el('span', { class: 'check-steps', 'aria-hidden': 'true' });
   const drawing = createKeyboard('The keys that arrive');
   const sets = choice<KeySetId>({
@@ -80,7 +82,6 @@ export function createKeyCheck(
       ),
     ),
   );
-  const guard = quietButtons(element);
 
   /** With these keys from now on. */
   function take(set: KeySet): void {
@@ -96,9 +97,8 @@ export function createKeyCheck(
     const people = peopleOf(settings!, robots);
     drawing.show(keyZones(keySet(settings!.keySet), people, { withPage: false }));
     draw();
-    // A click leaves the focus on its button, and the check asks for the keys that press a button.
-    isWalking = false;
-    task.focus({ preventScroll: true });
+    // In a low window the pause has other things above it.
+    task.scrollIntoView();
   }
 
   function draw(): void {
@@ -113,6 +113,8 @@ export function createKeyCheck(
     places.hidden = step === 'lost';
     if (element.dataset.step === step) return;
     element.dataset.step = step;
+    // Other buttons, and nobody has come to one of them.
+    isByTab = false;
     go.hidden = isHolding;
     other.hidden = step === 'done';
     skip.hidden = !isHolding;
@@ -147,7 +149,6 @@ export function createKeyCheck(
     if (check.state.lost.length === asked) return take(keySet(settings!.keySet));
     step = 'lost';
     draw();
-    go.focus({ preventScroll: true });
   });
   go.addEventListener('click', () => {
     if (step === 'lost' && next) return take(next);
@@ -159,8 +160,7 @@ export function createKeyCheck(
     onEnd();
   });
 
-  const isTrying = (): boolean =>
-    settings !== null && step === 'hold' && element.offsetParent !== null;
+  const isShown = (): boolean => settings !== null && element.offsetParent !== null;
   /** Keys that the browser would use as well. A shortcut such as Ctrl and R stays one. */
   const isTaken = ({ code, key, ctrlKey, altKey, metaKey }: KeyboardEvent): boolean => {
     const { left, right } = check.state.hold;
@@ -170,36 +170,37 @@ export function createKeyCheck(
     const { keys } = keySet(settings!.keySet);
     return code in keys.left || code in keys.right || code === 'Space' || code === 'Enter';
   };
-  /** While the two try them, the keys mean nothing else on this page. */
   const listen = (event: KeyboardEvent): void => {
-    if (!isTrying() || event.code === 'Escape') return;
-    if (event.code === 'Tab') {
-      isWalking = true;
+    const { type, code, target } = event;
+    if (code === 'Tab') {
+      // Only on the way down: its way up also arrives after a change of the window.
+      if (type === 'keydown') isByTab = true;
       return;
     }
-    const { target } = event;
-    // A button that was reached with the Tab key answers itself. One that was clicked does not.
-    if (!(isWalking && target instanceof Element && target.matches('button, input'))) {
+    if (!isShown() || code === 'Escape') return;
+    const isTrying = step === 'hold';
+    const isPress =
+      PRESSES.test(code) && target instanceof Element && target.matches('button, input');
+    const isAnswered = isPress && isByTab;
+    // While the two try them, the keys mean nothing else on this page.
+    if (!isAnswered && (isTrying || isPress)) {
       event.stopPropagation();
-      if (isTaken(event)) event.preventDefault();
+      if (isPress || isTaken(event)) event.preventDefault();
     }
-    if (event.type === 'keydown') check.press(event.code);
-    else check.release(event.code);
+    if (!isTrying) return;
+    if (type === 'keyup') check.release(code);
+    else if (!isAnswered) check.press(code);
     if (check.state.isDone) {
       step = 'done';
       finish(keySet(settings!.keySet));
-      guard.arm(GUARD_MS);
-      draw();
-      go.focus({ preventScroll: true });
-      return;
     }
     draw();
   };
   window.addEventListener('keydown', listen, { capture: true });
   window.addEventListener('keyup', listen, { capture: true });
-  window.addEventListener('pointerdown', () => (isWalking = false), { capture: true });
+  window.addEventListener('pointerdown', () => (isByTab = false), { capture: true });
   window.addEventListener('blur', () => {
-    if (!isTrying()) return;
+    if (!isShown() || step !== 'hold') return;
     check.letGo();
     draw();
   });
