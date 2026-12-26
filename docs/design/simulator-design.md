@@ -304,6 +304,22 @@ Everything lies there as a coach would lay it on a real mat: tape, a printed wor
 
 Both come from the same moment as the robot in the picture, which is up to 30 ms behind the physics. Otherwise the ghost would seem to win or lose a few centimetres.
 
+## Tournament
+
+Five matches against five other teams, as on the day of the finals. A tournament never changes a match: the session, the referee and the bot are the same as in a full match. It only decides who comes next, which pieces lie in the nurseries, and what is written in the table.
+
+**The other teams** are named after trees. Each has a robot, a level and a way to play that fits both. They get stronger: two Rookies, two Regulars, one Champion. The seed of the tournament decides who comes and what lies in each nursery.
+
+**Their results are real.** While you play, the other four teams play each other, two against two. They are not on your screen, so their points come from [a file with matches that our bots really played](../../src/modes/tournament/match-book.json). Every line has the two teams, the seed and the points, so anybody can play the same match again. `npm run measure:tournament` writes the file. The points of the team that you meet come from your own match.
+
+**The table** shows the sum, the average and the best match of each team. The sum gives the place. Teams with the same sum share a place. The page says that nobody has published how the real competition adds up its games ([reading 14](../competition/rule-interpretations.md)).
+
+**One robot.** A real team brings one robot, so the robot and the crew of the first match stay to the end. Whoever chooses another robot later is asked: go on with the first one, or begin a new tournament.
+
+**Stopping is allowed.** The browser keeps the tournament after every match. A match that was left does not count. It begins again with other pieces, so nobody can try the same nursery twice, and the page says how often that happened. When two tabs play the same match, the first result counts, and the other tab says that its result does not.
+
+**Between two matches** there is no clock. The page shows what happened, the table, the robot of the next opponent, and one piece of advice: the rule that has cost most points so far. After the last match it shows how far the five results lie apart, what the average would be without the worst one, and a button to the mode that trains what cost most.
+
 ## Sound
 
 The page makes every sound itself, with numbers. There are no sound files, so there is nothing to download and no licence to ask for. And a motor can do what no recording can: follow its real speed.

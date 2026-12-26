@@ -6,6 +6,12 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 
 **New**
 
+- Tournament: five matches against five other teams, and one table. The teams get stronger, and each has a robot and a way to play of its own.
+- What the other teams score against each other comes from matches that our bots really played.
+- Between two matches you see the table, the robot of the next opponent and what cost you most points so far. No clock runs there.
+- You can stop after any match and go on another day. A match that you leave begins again with other pieces, and the table says so.
+- In the end you see how steady your five matches were, and a button leads to the mode that trains your most expensive mistake.
+- A crew of two on one robot can play a tournament, too.
 - Sound. Motors sing as fast as they turn and get louder when they work hard. Arm, lift, claw and rollers each have a voice of their own.
 - You hear the bumper under your wheels, foam that falls, a grip with and without a piece, a wall and another robot, each as loud as it was hard.
 - Short signals for the countdown, the start, the last ten seconds, the end, every placed piece, a finished tree, lost points, a penalty and a new leader.
@@ -14,6 +20,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 
 **For contributors**
 
+- `src/modes/tournament` holds the teams and the table as pure functions. `npm run measure:tournament` plays the matches of the other teams. [How it works](design/simulator-design.md#tournament).
 - `src/sound` is a new layer beside `src/render`. The page makes all sounds itself with the Web Audio API, without sound files and without packages. [How and why](design/simulator-design.md#sound).
 
 ## 0.6.0 Two players, not released yet
