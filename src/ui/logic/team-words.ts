@@ -1,7 +1,7 @@
 /** What the screens say about points of either team. */
 import { mightDisqualify } from '../../rules';
 import type { Team } from '../../spec/field';
-import { RULES, type RuleId } from '../../spec/rules';
+import { RULES, wordsFor, type RuleId } from '../../spec/rules';
 
 /** Whose robot it was. A single player reads "you", two friends share a screen and have colours. */
 export type Side = 'you' | 'bot' | Team;
@@ -43,7 +43,7 @@ export const leadTitle = (side: Side): string => `${does(side, 'take')} the lead
 /** The reasons in the rules speak to the player. These say the same about somebody else. */
 const REASONS: Partial<Record<RuleId, (side: Side) => string>> = {
   'P-LOOSE': (side) => `A piece was left loose on ${OWN[side]} side.`,
-  'P-CROSS': (side) => `${BEGINS[side]} drove past its own tape, onto ${OWN[RIVAL[side]]} side.`,
+  'P-CROSS': (side) => `${BEGINS[side]} drove over the tape, onto ${OWN[RIVAL[side]]} side.`,
   'P-CARRY': (side) => `${BEGINS[side]} carried more than 3 pieces.`,
   'P-FIELD': (side) => `More than 3 loose pieces lie on ${OWN[side]} side.`,
   'P-HIT': (side) => `${BEGINS[side]} ran into ${OWN[RIVAL[side]]} robot or pushed it away.`,
@@ -56,11 +56,18 @@ const SEVERAL: Partial<Record<RuleId, (side: Side) => string>> = {
   'P-TREE': () => 'Pieces touch the other tree in the same container.',
 };
 
+const onOtherHalf = (side: Side): string =>
+  `${BEGINS[side]} drove onto ${OWN[RIVAL[side]]} half of the bumper.`;
+
 /** Why a rule counted, in one sentence, also when it counted more than once. */
-export const reasonFor = (rule: RuleId, side: Side, count = 1): string =>
-  (count > 1 && SEVERAL[rule]?.(side)) ||
-  (side !== 'you' && REASONS[rule]?.(side)) ||
-  RULES[rule].reason;
+export const reasonFor = (rule: RuleId, side: Side, count = 1, onBumper?: true): string => {
+  if (onBumper && side !== 'you') return onOtherHalf(side);
+  return (
+    (count > 1 && SEVERAL[rule]?.(side)) ||
+    (side !== 'you' && REASONS[rule]?.(side)) ||
+    wordsFor({ rule, onBumper }).reason
+  );
+};
 
 /** Why points came back: a mistake that was put right in time. */
 const MENDED: Partial<Record<RuleId, string>> = {

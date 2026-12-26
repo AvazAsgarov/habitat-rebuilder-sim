@@ -47,6 +47,8 @@ export const DRIVES: RobotOptions = { drive: { forward: 1 } };
 
 /** Half the length and half the width of the test robot's drivetrain. */
 export const ROBOT_HALF: Vec2 = [0.2, 0.2];
+/** Where its wheels stand, counted from its middle: a little inside its outline. */
+export const WHEEL_HALF: Vec2 = [0.14, 0.18];
 
 type PieceChange = Partial<Pick<PieceState, 'position' | 'rotation' | 'speed'>>;
 
@@ -78,10 +80,16 @@ export class Scene {
     const { rescueIn = null, gripClosed = false, damage = null, drive } = options;
     const [x, z] = toWorld(xIn, yIn);
     const rotation = fromHeading(degrees(heading));
-    const corner = (a: number, b: number): Vec2 => {
-      const offset = rotate(rotation, [a * ROBOT_HALF[0], 0, b * ROBOT_HALF[1]]);
-      return [x + offset[0], z + offset[2]];
-    };
+    const corners = ([half, side]: Vec2): Vec2[] =>
+      [
+        [half, side],
+        [half, -side],
+        [-half, -side],
+        [-half, side],
+      ].map(([a, b]): Vec2 => {
+        const offset = rotate(rotation, [a!, 0, b!]);
+        return [x + offset[0], z + offset[2]];
+      });
     this.robots.set(team, {
       team,
       robotId: 'class-bot-plus',
@@ -92,7 +100,8 @@ export class Scene {
       drive: { forward: 0, turn: 0, ...drive },
       joints: {},
       gripClosed,
-      footprint: [corner(1, 1), corner(1, -1), corner(-1, -1), corner(-1, 1)],
+      footprint: corners(ROBOT_HALF),
+      wheels: corners(WHEEL_HALF),
       toolPoint: options.toolPoint ?? add([x, 0.2, z], rotate(rotation, [0.32, 0, 0])),
       landing: add([x, 0, z], rotate(rotation, [0.32, 0, 0])),
       current: 0,

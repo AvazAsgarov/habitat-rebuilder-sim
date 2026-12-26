@@ -23,6 +23,9 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - The countdown stands in the clock instead of the middle of the field, so you see the pieces and can plan. What to do now stands above the keys instead of over the containers.
 - The keys below the field fit in one row at the notebook size of 1366 x 768.
 - You choose the robot of the bot on the home screen, right below the bot. It was at the end of the settings.
+- At the bumper a crossing counts only when a wheel stands on the opponent's half. To touch its edge while you pick up pieces costs nothing. The card says "Wrong half of the bumper", and the replay draws the border over it.
+- The tips for the first tree and for the wall now give the same distance.
+- The rules reference says what the competition asks for before and at the finals.
 - A robot no longer stays slow when both `Shift` keys were down.
 - Hands that are still driving when the clock ends press no button on the result any more.
 
