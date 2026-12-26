@@ -57,7 +57,7 @@ export const READINGS: readonly Reading[] = [
   {
     id: 'held',
     row: 13,
-    question: 'Does a piece in the hand cost points at the end?',
+    question: 'Does a piece in the hand cost points at 0:00?',
     answer: `yes, ${cost('P-HELD')} for each.`,
     more: 'Only inside the nursery it is free.',
     offence: { rule: 'P-HELD' },

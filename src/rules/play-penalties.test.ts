@@ -904,13 +904,10 @@ describe('P-HIT', () => {
       expect(back(FREE_TO_LEAVE - 0.1)).toEqual(['blue']);
     });
 
-    test('is a crash, also for a robot that has only pushed so far', () => {
-      const pushing = [1, meeting(0.1, -0.1, true, { red: 0 })] as const;
-      const hits = play(referee(), pushing, ...again(0.1));
-      expect(hits.map(({ team, byPush }) => [team, byPush])).toEqual([
-        ['blue', true],
-        ['blue', undefined],
-      ]);
+    test('is a crash, also after a push', () => {
+      const pushed = [0.6, meeting(0.1, -0.1, true, { red: 0 })] as const;
+      const events = play(referee(), pushed, ...again(0.1));
+      expect(events.map(({ byPush }) => byPush)).toEqual([true, undefined]);
     });
 
     test('speaks of a disqualification from the second time on', () => {

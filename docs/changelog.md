@@ -7,7 +7,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 **New**
 
 - Strategy lab: compare three plans. One tree after the other, all blocks first, or always the nearest piece? A bot plays whole matches with your robot and each plan, alone or against a rival, and you see the points grow.
-- Move the slider to any second and see what each plan would have if the match ended there.
+- Move the slider to any second and see how many points each plan has there.
 - The page says which plan earned the most, by how much and why. When it was only luck, it says that nobody can tell.
 - Watch one match with each plan in the replay, from the moment you choose.
 - Be the referee: two bots play and break the rules on purpose. `Space` stops the match, then you say who it was and which rule. You see at once whether you were right, with the scene from the replay. `→` makes the quiet parts faster.
