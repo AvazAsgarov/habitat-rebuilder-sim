@@ -334,13 +334,15 @@
     margin-left: -0.7rem;
   }
 
-  .two-link strong {
-    flex: 1;
-    background: linear-gradient(90deg, var(--blue) 50%, var(--red) 50%);
-  }
-
+  .two-link strong,
   .day-link strong {
     flex: 1;
+    font-size: 1.5rem;
+    white-space: nowrap;
+  }
+
+  .two-link strong {
+    background: linear-gradient(90deg, var(--blue) 50%, var(--red) 50%);
   }
 
   .two-link small,

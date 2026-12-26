@@ -18,6 +18,10 @@ const OVER = [260, 330, 140].reduce((day, points) => playNext(day, { points }), 
 
 const settings: Partial<Settings> = { quality: 'fast', robotId: OWN.robotId };
 const door = (page: Page) => page.getByRole('button', { name: /^Tournament/ });
+const tapes = (page: Page) =>
+  page.locator(':is(.two-link, .day-link) > *').filter({ visible: true });
+const isWhole = (box: Element) =>
+  box.scrollWidth <= box.clientWidth && box.scrollHeight <= box.clientHeight;
 const heading = (page: Page) => page.getByRole('heading', { name: 'Tournament', exact: true });
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
 const matches = (page: Page) => page.getByRole('list', { name: 'Matches' }).locator('.round');
@@ -160,6 +164,10 @@ for (const [width, height] of [
         // The door itself has its place on the title screen.
         await expect(door(page)).toBeInViewport({ ratio: 1 });
         await expect(button(page, /^Start/)).toBeInViewport({ ratio: 1 });
+        // Its words need more room once a tournament has begun. Nothing on the tapes is cut off.
+        for (const words of await tapes(page).all()) {
+          expect(await words.evaluate(isWhole), (await words.textContent())!).toBe(true);
+        }
         await door(page).click();
         const own =
           name === 'before' ? page.locator('.day-before').getByText('Just me') : row(page, 'You');
