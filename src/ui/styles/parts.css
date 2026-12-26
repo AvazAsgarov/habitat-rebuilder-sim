@@ -296,18 +296,25 @@
 
 /* Questions with the answers beside them, one below the other */
 .in-rows .choice {
+  position: relative;
   display: grid;
   grid-template-columns: var(--question, 4.75rem) 1fr;
   align-items: center;
 }
 
-/* Only a floating legend can stand in line with the answers. */
+/* Beside the answers it has to leave the flow. For Safari, a legend that floats has not left it. */
 .in-rows legend {
-  float: left;
+  position: absolute;
+  inset-block: 0;
+  width: var(--question, 4.75rem);
+  height: fit-content;
+  margin-block: auto;
   font: 600 1.25rem/1.1 var(--display);
 }
 
 .in-rows .choice-row {
+  /* The last one: a small window has no room for the questions. */
+  grid-column: -2;
   margin: 0;
 }
 
