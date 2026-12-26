@@ -30,7 +30,8 @@ const expectPainted = (group: Locator, name: string, options?: { timeout: number
 test('with the keyboard alone: choose an opponent, play, pay, and stop', async ({ page }) => {
   await page.goto('/');
   await expect(choices(page, 'Bot')).toBeHidden();
-  // On from the next step: the path, then the mode.
+  // On from the next step: the path, the group, then the mode.
+  await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.keyboard.press('ArrowRight');
@@ -80,7 +81,9 @@ test('with the keyboard alone: choose an opponent, play, pay, and stop', async (
   await expect(title).toBeVisible({ timeout: 20_000 });
   await expect(title).toHaveText(/^Stopped after 0:\d\d$/);
   await expect(end.locator('.final-blue strong')).toHaveText('\u221250');
-  await expect(end).toContainText('Class Bot Plus with Easy help against Tree Lifter.');
+  await expect(end).toContainText(
+    'Class Bot Plus, Easy, calm speed, against Tree Lifter, normal speed',
+  );
   await expect(end).toContainText('Only a whole match counts.');
 
   // The first second after the match belongs to keys that are still held.

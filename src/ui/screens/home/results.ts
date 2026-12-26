@@ -90,7 +90,7 @@ export function createResultList(data: UiData, clear: () => void) {
     return `${words}, ${result.treeValue}\u00a0per\u00a0tree`;
   }
 
-  /** Two friends, each in their colour. */
+  /** Two friends, each in their colour. Of the other one only the score is saved. */
   function friendsRow(result: SavedResult, opponent: SavedOpponent): HTMLElement {
     const score = (team: Team, points: number): HTMLElement =>
       el('b', { class: 'team-score', 'data-owner': team }, formatPoints(points));
@@ -105,7 +105,8 @@ export function createResultList(data: UiData, clear: () => void) {
         el('strong', {}, friendsLine({ ...result, opponent })),
         el('span', {}, `Two players, ${blue} against ${red}`),
       ),
-      el('td', { colspan: 3 }, score('blue', result.total), ' ', score('red', opponent.total)),
+      el('td', { colspan: 2 }),
+      el('td', {}, score('blue', result.total), score('red', opponent.total)),
     );
   }
 

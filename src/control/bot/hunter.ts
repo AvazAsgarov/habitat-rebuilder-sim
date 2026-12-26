@@ -1,0 +1,114 @@
+/** Notices when the other robot comes after this one, and guesses where it will be in a moment. */
+import { clamp, headingOf, wrapAngle, type Vec2 } from '../../shared/math';
+import type { RobotState } from '../../sim/types';
+import { FIELD_SIZE } from '../../spec/field';
+import type { Player, Stand } from '../autopilot/player';
+import type { Contact } from './contact';
+import { moved, outlineOf, turned, type Outline } from './outline';
+import { rivalOf } from './rival';
+
+/** It comes when it drives towards this robot for so many seconds, up to this angle. */
+const TOWARDS = { angle: 0.45, seconds: 0.6 } as const;
+/** When it drives straight at this robot, that is clear much sooner. */
+const STRAIGHT = { angle: 0.12, seconds: 0.15 } as const;
+/** Slower than this, in m/s, it does not come. After so many seconds it has stopped. */
+const SLOW = 0.15;
+const RESTS = 0.8;
+/** Whoever has pushed this robot is up to it again, for so many seconds. */
+const REMEMBERS = 15;
+/** A driver expects the top speed that it has shown lately. In m/s, and m/s lost in each second. */
+const EXPECTED = { least: 0.6, forgets: 0.03 } as const;
+/** Radians per second, and how far from its aim it still drives. */
+const TURNS = 2.6;
+const AIMS = 0.5;
+/** Its middle never gets closer to a wall than this, in metres. */
+const EDGE = FIELD_SIZE / 2 - 0.19;
+
+export class Hunter {
+  private top = 0;
+  /** Since when it has been coming, roughly and straight. */
+  private comes: number | null = null;
+  private comesStraight: number | null = null;
+  private movedAt = -Infinity;
+  private pushedAt = -Infinity;
+  private seenAt = 0;
+
+  constructor(
+    private readonly player: Player,
+    private readonly contact: Contact,
+  ) {}
+
+  /** Call once in every step, after the contact. */
+  see(): void {
+    const { player, contact } = this;
+    const { time, own } = player;
+    const robot = rivalOf(player);
+    if (!robot) return;
+    const speed = Math.hypot(robot.velocity[0], robot.velocity[2]);
+    this.top = Math.max(speed, this.top - EXPECTED.forgets * (time - this.seenAt));
+    this.seenAt = time;
+    if (speed > SLOW || contact.isTouched) this.movedAt = time;
+    if (contact.mayPush) this.pushedAt = time;
+    const [dx, dz] = [own.position[0] - robot.position[0], own.position[2] - robot.position[2]];
+    const share =
+      (dx * robot.velocity[0] + dz * robot.velocity[2]) / (speed * Math.hypot(dx, dz) || 1);
+    const since = (angle: number, before: number | null): number | null =>
+      speed > SLOW && share > Math.cos(angle) ? (before ?? time) : null;
+    this.comes = since(TOWARDS.angle, this.comes);
+    this.comesStraight = since(STRAIGHT.angle, this.comesStraight);
+  }
+
+  /** The other robot is after this one now. */
+  get isHunting(): boolean {
+    const { time } = this.player;
+    if (this.isStill) return false;
+    const lasted = (since: number | null, seconds: number): boolean =>
+      since !== null && time - since > seconds;
+    const comes =
+      lasted(this.comes, TOWARDS.seconds) || lasted(this.comesStraight, STRAIGHT.seconds);
+    return comes || time - this.pushedAt < REMEMBERS;
+  }
+
+  /** It has not moved for a while, so waiting for it to leave is no use. */
+  get isStill(): boolean {
+    return this.player.time - this.movedAt > RESTS;
+  }
+
+  /** The way it would come: always straight at this robot. */
+  chase(): Chase | null {
+    const robot = this.isHunting ? rivalOf(this.player) : undefined;
+    return robot ? new Chase(robot, Math.max(EXPECTED.least, this.top)) : null;
+  }
+}
+
+export class Chase {
+  readonly start: Stand;
+  /** What it looks like from above, with its middle at zero and its front along x. */
+  private readonly shape: Outline;
+
+  constructor(
+    robot: RobotState,
+    private readonly speed: number,
+  ) {
+    const [x, , z] = robot.position;
+    this.start = { x, z, heading: headingOf(robot.rotation) };
+    this.shape = turned(moved(outlineOf(robot), [-x, -z]), [0, 0], -this.start.heading);
+  }
+
+  outlineAt({ x, z, heading }: Stand): Outline {
+    return moved(turned(this.shape, [0, 0], heading), [x, z]);
+  }
+
+  /** Where it is after a short time, when this robot is there. */
+  next({ x, z, heading }: Stand, [toX, toZ]: Vec2, seconds: number): Stand {
+    const error = wrapAngle(Math.atan2(z - toZ, toX - x) - heading);
+    const most = TURNS * seconds;
+    const now = heading + clamp(error, -most, most);
+    const way = Math.abs(error) < AIMS ? this.speed * seconds : 0;
+    return {
+      x: clamp(x + way * Math.cos(now), -EDGE, EDGE),
+      z: clamp(z - way * Math.sin(now), -EDGE, EDGE),
+      heading: now,
+    };
+  }
+}

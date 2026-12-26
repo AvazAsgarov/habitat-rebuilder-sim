@@ -65,7 +65,7 @@ export class Ghost {
     this.seconds = 0;
     this.isDriving = this.isLeaving = false;
     this.uniforms.strength.value = 0;
-    this.run = unpackTrack(track);
+    this.run = unpackTrack(track, team);
     if (!this.run) return;
     this.bodies = this.build(getRobot(track!.robotId), team, shelf);
     this.robot.add(...this.bodies.flatMap(({ meshes }) => meshes));

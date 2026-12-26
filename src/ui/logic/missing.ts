@@ -49,6 +49,8 @@ function sentence(
       return 'It needs a match against the clock.';
     case 'time':
       return `It ended ${formatClock(MATCH_SECONDS - saved.seconds)} too early.`;
+    case 'cross':
+      return 'No piece came over the bumper.';
     case 'block':
       return 'No block stands flat in a container.';
     case 'trees':

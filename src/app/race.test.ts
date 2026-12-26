@@ -28,7 +28,7 @@ const START = 5;
 const best = {
   value: SECONDS,
   steps: [2, START, START + TURNED, START + SECONDS],
-  track: packTrack(robot.id, { seconds: SECONDS, poseAt }),
+  track: packTrack(robot.id, 'blue', { seconds: SECONDS, poseAt }),
 };
 const again = (): Race => new Race(best, ghost);
 
