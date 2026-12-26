@@ -46,7 +46,7 @@ vi.mock('three', async (original) => ({
     setScissorTest(): void {}
     render(_scene: unknown, camera: unknown): void {
       asked.pictures++;
-      asked.halves.push({ at: asked.at, camera });
+      asked.halves = [...asked.halves.slice(-3), { at: asked.at, camera }];
     }
     dispose(): void {}
   },
@@ -96,8 +96,13 @@ const matrix = new Matrix4();
 let view: View;
 let now = 0;
 /** The one eye that saw the last picture, of a match for one, of the menu or of a replay. */
-const eyeOnScreen = (): Eye =>
-  [...view['eyes'], view['replay'].eye].find(({ group }) => group.visible)!;
+const eyeOnScreen = (): Eye => {
+  const eyes = [view['replay'].eye, ...view['seats'].all];
+  const last = [...asked.halves]
+    .reverse()
+    .find(({ camera }) => eyes.some((eye) => eye.camera === camera));
+  return eyes.find(({ camera }) => camera === last!.camera)!;
+};
 /** What writes the signs on that picture. */
 const painter = (): Recorder => eyeOnScreen().effects['painter'] as Recorder;
 const isAiming = (): boolean => eyeOnScreen().aim.group.visible;
@@ -441,7 +446,7 @@ describe('the view', () => {
 
   describe('with two players', () => {
     const [left, right] = [0, 1];
-    const eye = (seat: number): Eye => view['eyes'][seat]!;
+    const eye = (seat: number): Eye => view['seats'].all[seat]!;
     const texts = (seat: number): string[] =>
       (eye(seat).effects['painter'] as Recorder).drawn.map(({ text }) => text);
     const words = (seat: number): string[] =>
@@ -468,11 +473,11 @@ describe('the view', () => {
 
     it('shows nobody the ring and the news of the other one', () => {
       const seen: boolean[][] = [];
-      const { renderer } = view as unknown as { renderer: { render(): void } };
-      renderer.render = () => {
+      const draw = vi.spyOn(view['renderer'], 'render').mockImplementation(() => {
         seen.push([eye(left), eye(right)].map(({ group }) => group.visible));
-      };
-      run(0.001);
+      });
+      view.render((now += 1000 / 60));
+      draw.mockRestore();
       expect(seen).toEqual([
         [true, false],
         [false, true],

@@ -76,16 +76,19 @@ class Moments {
   }
 }
 
+interface Eye {
+  cameraman: { update(): CameraPose; readonly isFree: boolean };
+  readonly camera: PerspectiveCamera;
+  readonly aim: { readonly group: Group; readonly ring: Mesh };
+}
+
 /** The parts of the view that a film takes into its own hands. */
 interface Inside {
   blender: Moments;
   readonly drill: { readonly ghost: Ghost };
   readonly menu: { hand: { update(): CameraPose; readonly isNear: boolean }; run(): number };
-  readonly eye: {
-    cameraman: { update(): CameraPose; readonly isFree: boolean };
-    readonly camera: PerspectiveCamera;
-    readonly aim: { readonly group: Group; readonly ring: Mesh };
-  };
+  readonly seats: { of(): Eye };
+  readonly replay: { readonly eye: Eye };
   renderer: {
     setPixelRatio(ratio: number): void;
     setSize(w: number, h: number, css: boolean): void;
@@ -135,13 +138,15 @@ const ui = createGameUi(
 );
 const view = new View(picture, options(false));
 const inside = view as unknown as Inside;
-const { menu, eye } = inside;
+const { menu } = inside;
+const eye = inside.seats.of();
+/** The eye of the match and the one of a replay, each with its own cameraman. */
+const eyes = [eye, inside.replay.eye].map((one) => ({ one, cameraman: one.cameraman }));
 const { hand } = menu;
-const { cameraman } = eye;
 /** Gives the picture back its own camera. */
 const letGo = (): void => {
   menu.hand = hand;
-  eye.cameraman = cameraman;
+  for (const { one, cameraman } of eyes) one.cameraman = cameraman;
 };
 const filmKeys = new FilmKeys();
 document.body.append(filmKeys.element);
@@ -462,11 +467,12 @@ const film = {
 
   expose(t: number, i: number, n: number, now = clock.now): void {
     const { camera, near = 0.05 } = take;
-    eye.camera.near = near;
+    for (const { one } of eyes) one.camera.near = near;
     if (typeof camera === 'function') {
       const pose = poseOf(camera(t, seen(), mark), i, n);
       const own = { update: () => pose, isNear: false, isFree: false };
-      menu.hand = eye.cameraman = own;
+      menu.hand = own;
+      for (const { one } of eyes) one.cameraman = own;
     } else {
       letGo();
       const mode = camera.filter(([from]) => from <= t).at(-1)?.[1] ?? 'driver';

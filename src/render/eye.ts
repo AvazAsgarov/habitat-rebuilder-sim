@@ -16,7 +16,7 @@ export class Eye {
   readonly cameraman: Cameraman;
   readonly effects: Effects;
   readonly aim = new AimGuide();
-  /** What nobody else sees. */
+  /** What nobody else sees: it shows only while the picture of this eye is drawn. */
   readonly group = new Group();
   team: Team = 'blue';
   /** What the match display hides. */
@@ -32,6 +32,7 @@ export class Eye {
     this.cameraman = new Cameraman(view.camera, isCalm);
     this.effects = new Effects(isCalm);
     this.group.add(this.aim.group, this.effects.group);
+    this.group.visible = false;
     this.showAim(false);
   }
 
