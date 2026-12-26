@@ -69,7 +69,10 @@ export function createTwoPlayersPage(
   });
   const keyboard = createKeyboard('Whose keys lie where on the keyboard');
 
-  /** The robot, the help, the speed and the start of one person, or of a crew. */
+  /**
+   * The robot, the help and the speed of one person, or of a crew. The start direction is a row of its
+   * own: a crew has it in the settings, as one player does, and its page is full.
+   */
   function robotPart(name: string, side: Side) {
     const drawings = robotDrawings(robots);
     const drawing = el('div', { class: 'two-drawing', 'aria-hidden': 'true' });
@@ -84,7 +87,8 @@ export function createTwoPlayersPage(
     );
     return {
       drawing,
-      rows: [robot, level, pace, facing],
+      rows: [robot, level, pace],
+      facing,
       show(): void {
         const own = choiceOf(settings, side);
         robot.set(own.robotId);
@@ -102,8 +106,8 @@ export function createTwoPlayersPage(
     right: robotPart('two-right', 'right'),
   };
   const ownRows: Record<Side, Rows> = {
-    left: createRows(own.left.rows),
-    right: createRows(own.right.rows),
+    left: createRows([...own.left.rows, own.left.facing]),
+    right: createRows([...own.right.rows, own.right.facing]),
   };
 
   // Together: one robot, and what to do with it
