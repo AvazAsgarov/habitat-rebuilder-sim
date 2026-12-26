@@ -78,31 +78,50 @@ test('nothing before the first click, sound in a match, silence in a pause', asy
   await expect.poll(() => states(page)).toEqual(['suspended']);
 });
 
-test('one match after the other: what sounded once is thrown away', async ({ page }) => {
+/** The same between two knocks, when only what always sounds is there. */
+async function quietest(page: Page): Promise<number> {
+  const counts: number[] = [];
+  for (let i = 0; i < 6; i++) {
+    counts.push(await countNodes(page));
+    await page.waitForTimeout(400);
+  }
+  return Math.min(...counts);
+}
+
+const restart = async (page: Page): Promise<void> => {
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /^Start again/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Paused' })).toBeHidden({ timeout: 30_000 });
+  await page.waitForTimeout(700);
+};
+
+test('match after match, with sound and without: what sounded once is thrown away', async ({
+  page,
+}) => {
   await listen(page);
   await visitWith(page, { settings: { pace: 'full' } });
   await startMatch(page, 'Full match');
-  const play = async (): Promise<number> => {
-    await expect.poll(() => states(page), { timeout: 10_000 }).toEqual(['running']);
-    for (const key of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyW'] as const) {
-      await page.keyboard.down(key);
-      await page.keyboard.press('Space');
-      await page.waitForTimeout(1200);
-      await page.keyboard.up(key);
-    }
-    return countNodes(page);
-  };
+  await expect.poll(() => states(page), { timeout: 10_000 }).toEqual(['running']);
   await page.waitForTimeout(3000);
-  const first = await play();
-  expect(first).toBeGreaterThan(50);
-  for (let i = 0; i < 3; i++) {
-    await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: /^Start again/ }).click();
-    await expect(page.getByRole('dialog', { name: 'Paused' })).toBeHidden({ timeout: 30_000 });
-    await page.waitForTimeout(1000);
+  for (const key of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyW'] as const) {
+    await page.keyboard.down(key);
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(1200);
+    await page.keyboard.up(key);
   }
-  // A few sounds of this very moment are always on the way.
-  expect(await play()).toBeLessThan(first + 60);
+  const first = await quietest(page);
+  expect(first).toBeGreaterThan(50);
+  // Not one part more than after the first match. A slow browser may need a while to clean up.
+  const nothingStays = () =>
+    expect.poll(() => countNodes(page), { timeout: 40_000 }).toBeLessThanOrEqual(first);
+  for (let i = 0; i < 4; i++) await restart(page);
+  await nothingStays();
+  await page.keyboard.press('KeyM');
+  for (let i = 0; i < 3; i++) await restart(page);
+  expect(await states(page)).toEqual(['suspended']);
+  await page.keyboard.press('KeyM');
+  await expect.poll(() => states(page)).toEqual(['running']);
+  await nothingStays();
   const [started, ended] = await page.evaluate(() => [window.started, window.ended]);
   expect(started! - ended!).toBeLessThan(25);
 });
@@ -139,7 +158,9 @@ const louderSide = (page: Page): Promise<string> =>
 test('two friends hear their robots side by side, as they sit', async ({ page }) => {
   await listen(page);
   await page.addInitScript(listenOnBothSides);
-  await visitWith(page, { settings: { keysChecked: true, volume: 3 } });
+  // Two halves need this much. The machines of GitHub begin with a smaller window.
+  await page.setViewportSize({ width: 960, height: 400 });
+  await visitWith(page, { settings: { quality: 'fast', keysChecked: true, volume: 3 } });
   await page.getByRole('button', { name: /^Two players/ }).click();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByRole('timer')).toHaveText(/2:5\d/, { timeout: 40_000 });

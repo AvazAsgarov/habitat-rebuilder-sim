@@ -125,7 +125,6 @@ export class Sound implements SoundView {
     this.voices = [];
     this.crowd?.stop();
     this.crowd = null;
-    this.seat();
   }
 
   push(scene: SceneFrame, status: SessionStatus, atMs: number): void {
@@ -183,13 +182,11 @@ export class Sound implements SoundView {
     this.knocks = new Shots(context, this.desk.knocks, KNOCKS_AT_ONCE);
     this.signals = new Shots(context, this.desk.signals, SIGNALS_AT_ONCE);
     this.source.sounds(context.sampleRate, (made) => this.take(made));
-    this.seat();
   }
 
   private take(made: Made): void {
     fill(this.kit, made);
     if (made.kind === 'hall') this.desk?.setHall(this.kit.hall!);
-    if (made.kind === 'body' || made.kind === 'crowd') this.seat();
     // The first click of all may have been the one that chose the volume.
     if (made.kind === 'signal' && made.name === EXAMPLE && this.trying) this.sayExample();
   }
@@ -201,13 +198,14 @@ export class Sound implements SoundView {
     this.desk?.open(true);
   }
 
-  /** Gives every robot its voice, as soon as there are robots and sounds. */
-  private seat(): void {
-    const { desk, kit, match } = this;
-    if (!desk || !match) return;
-    const { seats, crowd } = match;
+  /**
+   * Gives every robot its voice, as soon as the sounds are made. Not before the loudspeaker runs: a
+   * browser throws nothing away while it rests, so match after match without sound would pile up.
+   */
+  private seat({ seats, crowd, robots }: Match, desk: Desk): void {
+    const { kit } = this;
     if (this.voices.length === 0 && kit.hiss && kit.wander && kit.bodies) {
-      this.voices = match.robots.map(
+      this.voices = robots.map(
         ({ team, definition }, seat) =>
           new RobotVoice(desk, definition, kit as VoiceKit, {
             seat,
@@ -268,6 +266,7 @@ export class Sound implements SoundView {
   private hear(scene: SceneFrame, status: SessionStatus, passed: number, speed: number): void {
     const { match, desk } = this;
     if (!match || !desk) return;
+    this.seat(match, desk);
     const { robots, pieces, seats } = match;
     const isNew = !(passed > 0 && passed < BREAK);
     const dt = isNew ? 0 : passed;

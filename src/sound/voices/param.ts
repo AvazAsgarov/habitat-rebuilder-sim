@@ -27,16 +27,20 @@ const DIES_AWAY = 0.4;
 
 /**
  * Connects a voice to the desk only while it is heard. Most motors stand most of the time, and the
- * browser works nothing out that goes nowhere.
+ * browser works nothing out that goes nowhere. But it never throws away a filter that has always gone
+ * nowhere, so every voice begins connected.
  */
 export class Plug {
-  /** When it was heard last. NaN as long as nobody listens to it. */
-  private heardAt = NaN;
+  /** When it was heard last. NaN as long as it is off the desk. */
+  private heardAt: number;
 
   constructor(
     private readonly end: AudioNode,
     private readonly out: AudioNode,
-  ) {}
+  ) {
+    end.connect(out);
+    this.heardAt = end.context.currentTime;
+  }
 
   keep(now: number): void {
     if (Number.isNaN(this.heardAt)) this.end.connect(this.out);
