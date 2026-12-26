@@ -60,7 +60,8 @@ export class MenuShow {
 
   camera(match: Match, seconds: number, width: number, height: number, dt: number): CameraPose {
     const usual = width > NARROW_MENU.width ? MENU : NARROW_MENU;
-    const menu = idlePose(seconds, width / height, this.options.covered ?? usual);
+    const { covered = usual, team } = this.options;
+    const menu = idlePose(seconds, width / height, covered, team);
     this.wrap(match);
     return this.hand.update(menu, dt, this.outline);
   }

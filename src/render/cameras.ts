@@ -13,7 +13,7 @@ import {
 } from '../spec/field';
 import { degrees } from '../spec/units';
 import { Follow, mix, smoothstep } from './follow';
-import { IDLE_SPOT } from './idle';
+import { IDLE_SPOTS } from './idle';
 import type { Covered, Edges } from './types';
 
 export type Point = [x: number, y: number, z: number];
@@ -412,13 +412,19 @@ export function distanceTo(
 }
 
 /** Puts the robot behind the menu into the middle of what the menu leaves free, and sways a little. */
-export function idlePose(seconds: number, aspect: number, { left, bottom }: Covered): CameraPose {
+export function idlePose(
+  seconds: number,
+  aspect: number,
+  { left, bottom }: Covered,
+  team: Team = 'blue',
+): CameraPose {
   const phase = (seconds / IDLE_PERIOD) * 2 * Math.PI;
   const angle = degrees(-4) + degrees(6) * Math.sin(phase);
   const view = { fov: IDLE_FOV, pitch: IDLE_PITCH, aspect };
   const distance = distanceTo(DRUM, view, { left, bottom });
   const [cos, sin] = [Math.cos(IDLE_PITCH), Math.sin(IDLE_PITCH)];
-  const target: Point = [IDLE_SPOT.x, DRUM.height / 2, IDLE_SPOT.z];
+  const { x, z } = IDLE_SPOTS[team];
+  const target: Point = [x, DRUM.height / 2, z];
   return {
     position: [
       target[0] + Math.sin(angle) * cos * distance,

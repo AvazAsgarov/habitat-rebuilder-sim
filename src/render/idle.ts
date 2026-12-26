@@ -15,8 +15,11 @@ import {
 import { loadOf, momentAt, showcase } from './showcase';
 import { piecesFrame, treeAt, TREE_OFFSET } from './stage';
 
-/** In front of the containers, so that the finished trees are close behind the robot. */
-export const IDLE_SPOT: StartPose = { x: -0.42, z: -0.72, heading: -0.75 };
+/** In front of its own containers, so that the finished trees are close behind the robot. */
+export const IDLE_SPOTS: Readonly<Record<Team, StartPose>> = {
+  blue: { x: -0.42, z: -0.72, heading: -0.75 },
+  red: { x: 0.42, z: -0.72, heading: -0.75 },
+};
 /** The floor stays empty this far around the robot, so that it can turn and reach down. */
 export const IDLE_ROOM = 0.42;
 
@@ -32,6 +35,7 @@ const TREES: readonly PieceStart[] = [
 function scatter(kinds: readonly PieceKind[]): PieceStart[] {
   const random = createRandom(2027);
   const area = rectToWorld(PLAN.nursery);
+  const spots = Object.values(IDLE_SPOTS);
   const pieces: PieceStart[] = [];
   for (const kind of kinds) {
     const r = pieceRadius(kind);
@@ -40,7 +44,7 @@ function scatter(kinds: readonly PieceKind[]): PieceStart[] {
       const x = area.minX + edge + random() * (area.maxX - area.minX - 2 * edge);
       const z = area.minZ + edge + random() * (area.maxZ - area.minZ - edge - r - 0.04);
       const isFree =
-        Math.hypot(IDLE_SPOT.x - x, IDLE_SPOT.z - z) > IDLE_ROOM + r &&
+        spots.every((spot) => Math.hypot(spot.x - x, spot.z - z) > IDLE_ROOM + r) &&
         pieces.every(
           ({ kind: other, position }) =>
             Math.hypot(position[0] - x, position[2] - z) > pieceRadius(other) + r + PIECE_START_GAP,
@@ -61,12 +65,14 @@ const LYING = scatter([
 
 export class IdleScene {
   readonly setup: WorldSetup;
+  private readonly pose: StartPose;
   private readonly robot: RobotDefinition;
   /** Index of each piece that the robot carries. The others stay where they are. */
   readonly carried: readonly number[];
 
   constructor(robotId: string, team: Team = 'blue') {
     this.robot = getRobot(robotId);
+    this.pose = IDLE_SPOTS[team];
     const taken = { block: 0, cone: 0 };
     this.carried = loadOf(this.robot).map((kind) => {
       const ofKind = LYING.flatMap((piece, i) => (piece.kind === kind ? [i] : []));
@@ -75,12 +81,12 @@ export class IdleScene {
     // The order never changes, so a change of the robot leaves the pieces alone.
     this.setup = {
       pieces: [...LYING, ...TREES],
-      robots: [{ team, robotId, pose: IDLE_SPOT }],
+      robots: [{ team, robotId, pose: this.pose }],
     };
   }
 
   frame(seconds: number): SceneFrame {
-    const { robot, load } = showcase(this.robot, IDLE_SPOT, momentAt(seconds));
+    const { robot, load } = showcase(this.robot, this.pose, momentAt(seconds));
     const pieces = this.setup.pieces.map((piece, i) => {
       const place: Transform | undefined = load[this.carried.indexOf(i)];
       return place ? { ...piece, ...place } : piece;
