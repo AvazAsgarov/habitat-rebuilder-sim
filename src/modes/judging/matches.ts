@@ -2,7 +2,7 @@
 import type { BotSkill } from '../../control/bot/types';
 import type { Team } from '../../spec/field';
 import type { RuleId } from '../../spec/rules';
-import seeds from './seeds.json';
+import seeds from './seeds.json' with { type: 'json' };
 
 /** One bot, and what it does wrong on purpose. */
 export interface CarelessTeam {
