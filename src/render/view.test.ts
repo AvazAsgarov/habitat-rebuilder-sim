@@ -24,12 +24,18 @@ const asked = vi.hoisted(() => ({
   at: [] as readonly number[],
   /** Only a part of the picture is drawn on. */
   isPart: false,
+  /** The card has done all that it was asked for. */
+  isFinished: true,
 }));
 
 // Everything but the graphics card is real.
 vi.mock('three', async (original) => ({
   ...(await original<typeof import('three')>()),
   WebGLRenderer: class {
+    getContext = (): object => ({
+      ...{ UNSIGNALED: 0, SIGNALED: 1, flush() {}, deleteSync() {}, fenceSync: () => ({}) },
+      getSyncParameter: () => Number(asked.isFinished),
+    });
     shadowMap = {};
     info = { render: { calls: 0, triangles: 0 }, reset(): void {} };
     getClearColor(): void {}
@@ -165,6 +171,19 @@ describe('the view', () => {
     run(0.2);
     start();
     expect(run(0.05)).toEqual([]);
+  });
+
+  it('gives the first picture out when the graphics card has finished it', async () => {
+    const before = asked.pictures;
+    let isThere = false;
+    asked.isFinished = false;
+    const wait = (): Promise<void> => new Promise((go) => setTimeout(go, 60));
+    const first = view.firstPicture().then(() => (isThere = true));
+    await wait();
+    expect(asked.pictures).toBeGreaterThan(before);
+    expect(isThere).toBe(false);
+    asked.isFinished = true;
+    await first;
   });
 
   it('keeps the last picture until a new match has its first positions', () => {

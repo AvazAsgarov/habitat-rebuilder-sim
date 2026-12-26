@@ -14,6 +14,7 @@ import type { Cameraman } from './cameraman';
 import { castContacts } from './contacts';
 import { ContactShadows } from './decals';
 import { DrillField } from './drill-field';
+import { breathe } from './breathe';
 import { FrameBlender } from './frames';
 import { Match } from './match';
 import { MenuShow } from './menu-show';
@@ -103,9 +104,29 @@ export class View implements GameView {
     canvas.addEventListener('webglcontextrestored', this.restore);
   }
 
+  /** Settles when the graphics card has translated the programs for what was built last. */
   async ready(): Promise<void> {
     await this.painted;
     await this.renderer.compileAsync(this.arena.scene, this.seats.of().camera);
+  }
+
+  async firstPicture(): Promise<void> {
+    await this.ready();
+    // The wait before it and behind it says nothing about how fast this computer draws.
+    this.lastMs = NaN;
+    this.render(performance.now());
+    await this.finish();
+    this.lastMs = NaN;
+  }
+
+  /** A picture is only ordered when `render` returns. The graphics card tells when it is done. */
+  private async finish(): Promise<void> {
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    const mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    // A card that was lost answers null, and the page has to go on.
+    while (mark && gl.getSyncParameter(mark, gl.SYNC_STATUS) === gl.UNSIGNALED) await breathe();
+    gl.deleteSync(mark);
   }
 
   load(setup: WorldSetup, players: readonly Team[]): void {

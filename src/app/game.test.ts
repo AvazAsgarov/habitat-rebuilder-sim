@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { keySet, PAGE_KEYS } from '../control';
+import { KEYS, keySet, PAGE_KEYS } from '../control';
 import { version } from '../../package.json';
 import type { DrillResult, MatchResult } from '../modes/types';
 import { DEFAULT_SETTINGS, loadResults, loadSettings, saveResult } from '../progress';
@@ -14,6 +14,8 @@ const recorder = () =>
     // With a `then` it would look like something to wait for.
     get: (calls, name: string) => (name === 'then' ? undefined : (calls[name] ??= vi.fn())),
   });
+/** Something to wait for that is there already. So most tests do not have to wait for a picture. */
+const AT_ONCE = { then: (go: () => void): void => go() };
 let view = recorder();
 let ui = recorder();
 let actions: UiActions;
@@ -47,6 +49,7 @@ beforeEach(async () => {
   vi.useFakeTimers();
   [view, ui, stored] = [recorder(), recorder(), new Map()];
   bringView = async () => view;
+  view.firstPicture!.mockReturnValue(AT_ONCE);
   const page = Object.assign(new EventTarget(), {
     innerWidth: 1280,
     innerHeight: 720,
@@ -85,11 +88,73 @@ const openPage = async (): Promise<void> => {
   await vi.dynamicImportSettled();
 };
 
+describe('a match begins together with its first picture', () => {
+  let finish: () => void;
+  let fail: (error: Error) => void;
+  const drawPage = (): void =>
+    void (vi.mocked(requestAnimationFrame).mock.lastCall![0] as (at: number) => void)(0);
+  const inputs = (): object[] => worker.sent.filter(({ type }) => type === 'input');
+  const up = (code: string): boolean =>
+    window.dispatchEvent(Object.assign(new Event('keyup'), { code }));
+  beforeEach(() => {
+    view.firstPicture!.mockImplementation(
+      () => new Promise<void>((good, bad) => ([finish, fail] = [good, bad])),
+    );
+    view.render!.mockClear();
+    startMatch();
+  });
+
+  test('until then neither the display is there nor does the clock run', async () => {
+    expect(view.push).toHaveBeenCalledWith(FIRST.scene, FIRST.status, expect.anything());
+    drawPage();
+    expect(ui.showMatch).not.toHaveBeenCalled();
+    expect(view.render).not.toHaveBeenCalled();
+    expect(inputs()).toEqual([]);
+    finish();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ui.showMatch).toHaveBeenCalledOnce();
+    drawPage();
+    expect(view.render).toHaveBeenCalledOnce();
+    expect(inputs()).toHaveLength(1);
+  });
+
+  test('a key that is held then drives from the first step, and a tap before is over', async () => {
+    for (const code of ['KeyW', 'Digit1', 'KeyD']) press(code);
+    for (const code of ['Digit1', 'KeyD']) up(code);
+    finish();
+    await vi.advanceTimersByTimeAsync(0);
+    drawPage();
+    expect(inputs()).toEqual([{ type: 'input', hands: [{ held: [KEYS['KeyW']], pressed: [] }] }]);
+  });
+
+  test('of two starts only the last one begins', async () => {
+    const endFirst = finish;
+    actions.quit();
+    startMatch();
+    endFirst();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ui.showMatch).not.toHaveBeenCalled();
+    finish();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ui.showMatch).toHaveBeenCalledOnce();
+  });
+
+  test('when the picture fails the page says so', async () => {
+    const said = vi.spyOn(console, 'error').mockImplementation(() => {});
+    fail(new Error('the card is gone'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ui.showError).toHaveBeenCalledWith('view');
+    expect(ui.showMatch).not.toHaveBeenCalled();
+    said.mockRestore();
+  });
+});
+
 describe('the menu does not wait for the picture', () => {
   let arrive: (picture: typeof view) => void;
   let fail: (error: Error) => void;
   beforeEach(async () => {
     [view, ui] = [recorder(), recorder()];
+    view.firstPicture!.mockReturnValue(AT_ONCE);
     bringView = () => new Promise((good, bad) => ([arrive, fail] = [good, bad]));
     await openPage();
   });
@@ -105,7 +170,7 @@ describe('the menu does not wait for the picture', () => {
     expect(shownRobots()).toEqual([second]);
     // Somebody may be reading a list of it.
     expect(ui.showHome).not.toHaveBeenCalled();
-    expect(view.render).toHaveBeenCalled();
+    expect(view.firstPicture).toHaveBeenCalledOnce();
   });
 
   test('a match that is ready first waits for it', async () => {
@@ -139,10 +204,13 @@ describe('the menu does not wait for the picture', () => {
 const choose = (change: Partial<typeof DEFAULT_SETTINGS>): void =>
   actions.changeSettings({ ...loadSettings(), ...change });
 const SETUP = { robots: [{ team: 'red' }, { team: 'blue' }] };
+const FIRST = { scene: { is: 'the first' }, status: { elapsed: 0 } };
+const answerWith = (options?: object): void =>
+  worker.onmessage({ data: { type: 'ready', setup: SETUP, options, first: FIRST } });
 /** Answers with what the game had asked for. */
 const answerReady = (): void => {
   const asked = worker.sent.filter(({ type }) => type === 'start').at(-1) as { options?: object };
-  worker.onmessage({ data: { type: 'ready', setup: SETUP, options: asked.options } });
+  answerWith(asked.options);
 };
 const startMatch = (): void => {
   actions.start('free-practice');
@@ -913,7 +981,7 @@ test('two fingers zoom towards the point between them', () => {
 
 test('a pause holds the effects on the field, and going on releases them', () => {
   actions.start('free-practice');
-  worker.onmessage({ data: { type: 'ready', setup: SETUP, options: { team: 'blue' } } });
+  answerWith({ team: 'blue' });
   actions.pause();
   expect(view.pause).toHaveBeenLastCalledWith(true);
   actions.resume();
@@ -1221,7 +1289,7 @@ test('the next input goes out with the picture, or at once while the physics is 
     worker.onmessage({ data: { type: 'update', update, isBehind, isSlow: false } });
   };
   actions.start('free-practice');
-  worker.onmessage({ data: { type: 'ready', setup: SETUP, options: { team: 'blue' } } });
+  answerWith({ team: 'blue' });
   draw();
   draw();
   expect(inputs()).toBe(1);

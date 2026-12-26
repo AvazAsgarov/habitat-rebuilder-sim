@@ -72,6 +72,16 @@ test('without a match every input is answered with idle', async () => {
   expect(ask().type).toBe('idle');
 });
 
+test('a match shows how it stands, and its clock waits for the first input', async () => {
+  send({ type: 'start', options: options({ modeId: 'solo-match' }) });
+  await loaded();
+  const [ready] = taken();
+  if (ready?.type !== 'ready') throw new Error('The match is not ready');
+  expect(ready.first.scene.robots).toHaveLength(ready.setup.robots.length);
+  const { status } = update(5000).update;
+  expect(status).toEqual(ready.first.status);
+});
+
 test('the match runs as fast as the clock, and a pause does not count', async () => {
   await start();
   for (let picture = 0; picture <= 60; picture++) update();
