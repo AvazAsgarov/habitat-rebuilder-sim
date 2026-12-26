@@ -48,14 +48,15 @@ jobs:
       matrix:
         foe: [champion, pushes, rams]
         part: [1, 2, 3]
-        # Nobody tunes the bot on the seeds from 101 on. So these matches show what it is worth.
+        # Nobody has tuned the bot on these seeds. Take new ones as soon as somebody has looked at
+        # single matches of them, or the numbers will be too good.
         include:
           - foe: champion
             matches: --pairs --seeds 1-2
           - foe: pushes
-            matches: --seeds 101-124
+            matches: --seeds 401-424
           - foe: rams
-            matches: --seeds 101-124
+            matches: --seeds 401-424
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

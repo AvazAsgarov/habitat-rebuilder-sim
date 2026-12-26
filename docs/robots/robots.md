@@ -68,6 +68,8 @@ In a match against the bot it builds by the same recipes, with the same keys. He
 
 **How it decides.** Again and again it lists what it could do next: take a piece, set down what it holds, or carry a loose piece off its side. For each of these it reckons the points, the seconds, and what could go wrong on the way: pieces in the way, a wall beside the hand, another robot. Then it does the best one. It knows only what you can see too. It never hits on purpose, and it pushes back only when the other robot started it.
 
+When another robot was in its way at one place, it tries another place first. When it finds no way at all, it asks for a rescue after some seconds, but not near the end, when a rescue costs more than it brings. With nothing left to do it drives back to its start. [How the bot is made](../design/simulator-design.md#the-bot) has the details, and what we measured about its rules.
+
 ### What we expected before measuring
 
 A prediction is worth more when it is written down before the test. These are ours, from the day the robots were designed, before any of them had driven.

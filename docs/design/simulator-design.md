@@ -238,6 +238,35 @@ The list holds every penalty, every finished tree, every tree that fell and ever
 - **Slow motion.** Everything is drawn between two saved pictures, chains and gears included, so also one eighth of the speed is smooth. A chain runs exactly as far as its wheel turns.
 - **What belongs to live play stays away:** points that fly up, and the line that helps to aim.
 
+## The bot
+
+The bot is a driver like you. It presses the same keys, and it knows only what a player can see. [The robots](../robots/robots.md#the-bot) tells what the three levels reach.
+
+**What it does next.** `plan.ts` lists what it could do: take a piece, set down what it holds, or carry a loose piece away. Each of these has points and seconds. `errands.ts` finds the places on the field for it, and `ways.ts` searches the way. One number compares them all, in seconds: the drive, what may go wrong on the way, and how much less a thing brings than the best one.
+
+**What a level is.** The three levels choose in the same way. They differ in the speed of the robot, in how well they aim and in how long they think.
+
+**When nothing works.** It counts the seconds without success. The longer they last, the more trouble it accepts: a way through loose pieces is better than no way. When another robot was in its way at a narrow place, it looks for a wider one for 20 seconds. When it cannot turn any more, or when it has stood for 15 seconds, it asks for a rescue. In the last 25 seconds a rescue is not worth its points, so a robot that is held there stays held.
+
+**The end of the match.** A piece in the hand can cost points when the time is over. So when there is no time left for a second try, a load that it cannot set down goes back into the nursery. With nothing left to do it drives back to its start.
+
+**Which rules earn their place.** A rule that nobody can notice makes the bot harder to read. So we took the doubtful rules out, one at a time, and let the Champion bot play against robots that push and ram it: 72 matches each, with the same pieces and the same three robots. With all rules it got -165 points on average.
+
+| Rule | Points without it | What we did |
+|---|---|---|
+| It sees beforehand where the other robot could shove pieces onto its side | -111 ± 60 | It stays. It probably helps |
+| It looks for a moment at the start before it drives across the field | -103 ± 83 | It stays. It probably helps |
+| With a robot after it, it expects more loose pieces | -87 ± 48 | It stays. It probably helps |
+| It pushes back when the other robot holds it | -21 ± 60 | It stays: without it there were 108 rescues instead of 57 |
+| It leaves pieces alone that the other robot is about to take | -10 ± 50 | It is gone |
+| It searches a way out of a tight place with many short moves | -20 ± 25 | It is gone. No test and no scene shows a fault without it |
+
+The number behind ± is the standard error. No difference here is twice as large as that, so none of them is proven. That is why the table says "probably".
+
+We tried one more rule, an old one: a robot that drives straight at the bot counts as a hunter before it has pushed. With it the bot got 71 ± 72 points more. In the half with pushing robots it was 250 ± 114 more, in the half with ramming robots 108 ± 79 less. We looked at 14 such halves, so one that stands out is no surprise. The rule stays out, also because it took ordinary players for hunters.
+
+These matches ran on commit 04faa3f with the seeds 301 to 312. After that the bot got more air on its planned ways, and the numbers do not contain that.
+
 ## Modes
 
 | Mode | What the student does | What it teaches |
