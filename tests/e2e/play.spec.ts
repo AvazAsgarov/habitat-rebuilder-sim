@@ -121,6 +121,58 @@ test('in a small window every button of pause and result can be reached', async 
   await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
 });
 
+/** The file with the 3D view. Its name comes from the folder. */
+const VIEW = '**/assets/render-*.js';
+
+test('the menu works before the field is there, and an early start waits for it', async ({
+  page,
+}) => {
+  let bring = (): void => {};
+  const wanted = new Promise<void>((go) => (bring = go));
+  await page.route(VIEW, async (route) => {
+    await wanted;
+    await route.continue();
+  });
+  await page.goto('/');
+  await page.getByRole('radio', { name: 'Solo match' }).check({ force: true });
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('status')).toContainText('Setting up the field');
+  await page.waitForTimeout(500);
+  await expect(page.getByLabel('Match display')).toBeHidden();
+  bring();
+  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#view')).toHaveCSS('opacity', '1');
+});
+
+test('what somebody chose before the field was there stays', async ({ page }) => {
+  let bring = (): void => {};
+  const wanted = new Promise<void>((go) => (bring = go));
+  await page.route(VIEW, async (route) => {
+    await wanted;
+    await route.continue();
+  });
+  await page.goto('/');
+  const mode = page.getByRole('radio', { name: 'Full match' });
+  const robot = page.locator('.picker input:checked');
+  const before = await robot.inputValue();
+  await mode.check({ force: true });
+  await page.getByRole('button', { name: 'Next robot', exact: true }).click();
+  const chosen = await robot.inputValue();
+  expect(chosen).not.toBe(before);
+  bring();
+  await expect(page.locator('#view')).toHaveCSS('opacity', '1', { timeout: 30_000 });
+  await expect(mode).toBeChecked();
+  await expect(robot).toHaveValue(chosen);
+});
+
+test('when the field cannot be loaded the page says what to do', async ({ page, problems }) => {
+  await page.route(VIEW, (route) => route.abort());
+  await page.goto('/');
+  await expect(page.getByRole('alert')).toContainText('The 3D view could not start');
+  await expect(page.getByRole('button', { name: 'Load again' })).toBeFocused();
+  problems.length = 0;
+});
+
 test('without WebGL the page says what to do', async ({ page, problems }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;

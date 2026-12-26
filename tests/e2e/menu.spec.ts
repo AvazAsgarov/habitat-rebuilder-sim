@@ -320,6 +320,31 @@ test('what opens a page is there, and nothing starts that nobody sees', async ({
   await expect(page.getByRole('button', { name: 'Compare robots' })).toBeFocused();
 });
 
+test('the menu does not move away from under the pointer when it appears', async ({ page }) => {
+  await page.goto('/');
+  // It appears once more, and this time its movement stops at the first moment and at the last.
+  const [first, last] = await page.locator('.front').evaluate((front: HTMLElement) => {
+    front.hidden = true;
+    front.getBoundingClientRect();
+    front.hidden = false;
+    const at = (): number[][] =>
+      [...front.querySelectorAll('label, button')].map((one) => {
+        const { x, y } = one.getBoundingClientRect();
+        return [x, y];
+      });
+    const moving = front.getAnimations({ subtree: true });
+    for (const one of moving) {
+      one.pause();
+      one.currentTime = 0;
+    }
+    const before = at();
+    for (const one of moving) one.finish();
+    return [before, at()];
+  });
+  expect(first!.length).toBeGreaterThan(5);
+  expect(first).toEqual(last);
+});
+
 test('the arrows go through all entries, also those that open a page', async ({ page }) => {
   await page.goto('/');
   const robot = page.locator('.picker input:checked');

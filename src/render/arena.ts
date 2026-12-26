@@ -7,6 +7,7 @@ import {
   type WebGLRenderer,
   type WebGLRenderTarget,
 } from 'three';
+import { breathe } from './breathe';
 import type { LevelSettings } from './quality';
 import { Baker } from './shade/baker';
 import { BEADS, CLOTH, FLOOR_SHADE, GRAIN, MAT, PARQUET, TREAD } from './shade/recipes';
@@ -29,7 +30,7 @@ export class Arena {
   private readonly perimeter: Perimeter;
   private readonly sun = buildSun();
   private readonly still: readonly Mesh[];
-  private environment: WebGLRenderTarget;
+  private environment: WebGLRenderTarget | null = null;
 
   constructor(private readonly renderer: WebGLRenderer) {
     const baker = (this.baker = new Baker(renderer));
@@ -52,8 +53,14 @@ export class Arena {
       mesh.updateMatrixWorld();
       mesh.matrixAutoUpdate = false;
     }
-    baker.draw();
+  }
+
+  /** Draws what lives only on the graphics card, in portions; again when the card has lost it. */
+  async paint(): Promise<void> {
+    await this.baker.draw();
+    await breathe();
     this.environment = this.capture();
+    this.moveShadows();
   }
 
   /** Something has moved: the next picture draws the shadows anew. All others share them. */
@@ -72,13 +79,6 @@ export class Arena {
     this.baker.setAnisotropy(anisotropy);
   }
 
-  /** The graphics card forgot everything that was drawn on it, not what was sent to it. */
-  restore(): void {
-    this.baker.draw();
-    this.environment = this.capture();
-    this.moveShadows();
-  }
-
   dispose(): void {
     for (const mesh of this.still) {
       mesh.geometry.dispose();
@@ -86,7 +86,7 @@ export class Arena {
       if ('isInstancedMesh' in mesh) (mesh as unknown as { dispose(): void }).dispose();
     }
     this.baker.dispose();
-    this.environment.dispose();
+    this.environment?.dispose();
     this.sun.light.dispose();
   }
 

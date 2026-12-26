@@ -14,6 +14,7 @@ import type { Cameraman } from './cameraman';
 import { castContacts } from './contacts';
 import { ContactShadows } from './decals';
 import { DrillField } from './drill-field';
+import { breathe } from './breathe';
 import { FrameBlender } from './frames';
 import { Match } from './match';
 import { MenuShow } from './menu-show';
@@ -41,8 +42,25 @@ const SPARE = 5;
 const CALM = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 const isCalm = (): boolean => CALM?.matches ?? false;
 
+/** Opening the graphics card takes the driver a moment, so it can be done on its own. */
+export function openCard(canvas: HTMLCanvasElement): WebGLRenderer {
+  const renderer = new WebGLRenderer({
+    canvas,
+    antialias: true,
+    powerPreference: 'high-performance',
+    stencil: false,
+  });
+  renderer.toneMapping = NeutralToneMapping;
+  renderer.toneMappingExposure = 1.02;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  renderer.setClearColor(HAZE);
+  // Two halves count as one picture.
+  renderer.info.autoReset = false;
+  return renderer;
+}
+
 export class View implements GameView {
-  private readonly renderer: WebGLRenderer;
   private readonly arena: Arena;
   private readonly contacts = new ContactShadows(56);
   private readonly drill: DrillField;
@@ -53,6 +71,10 @@ export class View implements GameView {
   private readonly governor: QualityGovernor;
   private readonly blender = new FrameBlender<readonly Mark[]>();
   private readonly shelf = new RobotShelf();
+  /** All robots are drawn. */
+  private isStocked = false;
+  /** Floor, walls and reflections are drawn once, on the graphics card. */
+  private readonly painted: Promise<void>;
   private match: Match | null = null;
   /** The result is on the screen: nobody aims any more, and nobody looks for a robot. */
   private isOver = false;
@@ -64,23 +86,11 @@ export class View implements GameView {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private options: ViewOptions,
+    private readonly renderer = openCard(canvas),
   ) {
-    const renderer = (this.renderer = new WebGLRenderer({
-      canvas,
-      antialias: true,
-      powerPreference: 'high-performance',
-      stencil: false,
-    }));
-    renderer.toneMapping = NeutralToneMapping;
-    renderer.toneMappingExposure = 1.02;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = PCFShadowMap;
-    renderer.setClearColor(HAZE);
-    // Two halves count as one picture.
-    renderer.info.autoReset = false;
-
     this.governor = new QualityGovernor(options.quality);
     this.arena = new Arena(renderer);
+    this.painted = this.arena.paint();
     this.robotMaterial = surfaceMaterial(
       { vertexColors: true, roughness: 1, metalness: 1 },
       { perVertex: true },
@@ -91,9 +101,32 @@ export class View implements GameView {
     scene.add(this.contacts.mesh, ...this.drill.groups, this.replay.group, this.replay.eye.group);
     this.seats = new Seats(options, isCalm, scene);
     this.applyLevel();
-    // The driver translates the programs in the background while the match is being built.
-    renderer.compile(scene, this.seats.of().camera);
     canvas.addEventListener('webglcontextrestored', this.restore);
+  }
+
+  /** Settles when the graphics card has translated the programs for what was built last. */
+  async ready(): Promise<void> {
+    await this.painted;
+    await this.renderer.compileAsync(this.arena.scene, this.seats.of().camera);
+  }
+
+  async firstPicture(): Promise<void> {
+    await this.ready();
+    // The wait before it and behind it says nothing about how fast this computer draws.
+    this.lastMs = NaN;
+    this.render(performance.now());
+    await this.finish();
+    this.lastMs = NaN;
+  }
+
+  /** A picture is only ordered when `render` returns. The graphics card tells when it is done. */
+  private async finish(): Promise<void> {
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    const mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    // A card that was lost answers null, and the page has to go on.
+    while (mark && gl.getSyncParameter(mark, gl.SYNC_STATUS) === gl.UNSIGNALED) await breathe();
+    gl.deleteSync(mark);
   }
 
   load(setup: WorldSetup, players: readonly Team[]): void {
@@ -231,8 +264,11 @@ export class View implements GameView {
       // Not cut short: after a hidden tab the news have to know how long nobody was looking.
       this.drawSigns(match, passed / 1000);
     }
-    this.draw(blender.ready && !replay.isOn && replay.rehearse());
-    if (menu.isOn && match) this.shelf.work(SPARE, this.seats.of().team);
+    // Not with the first picture of the menu: somebody waits for that one.
+    const mayRehearse = !replay.isOn && (!menu.isOn || this.isStocked);
+    // A new match has no positions yet. Until they come, the last picture stays.
+    if (blender.ready) this.draw(mayRehearse && replay.rehearse());
+    if (menu.isOn && match) this.isStocked = this.shelf.work(SPARE, this.seats.of().team);
   }
 
   stats(): ViewStats {
@@ -374,5 +410,5 @@ export class View implements GameView {
     this.replay.resize(width, height, ratio);
   }
 
-  private readonly restore = (): void => this.arena.restore();
+  private readonly restore = (): void => void this.arena.paint();
 }

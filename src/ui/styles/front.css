@@ -345,21 +345,9 @@
   font-size: 0.875rem;
 }
 
-/* On arrival the menu slides in from the edge, line by line. */
+/* On arrival the menu fades in. It stands still, because somebody may click on it already. */
 .front > :not(.edge) {
-  animation: arrive 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
-}
-
-.front > .choices {
-  animation-delay: 50ms;
-}
-
-.front > .go {
-  animation-delay: 100ms;
-}
-
-.front > :is(.pages-nav, footer) {
-  animation-delay: 150ms;
+  animation: tell 200ms ease-out;
 }
 
 .sheet-drawer {

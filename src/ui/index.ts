@@ -163,9 +163,9 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       show('result');
       result.focus();
     },
-    showError() {
+    showError(what) {
       show('error');
-      error.focus();
+      error.show(what);
     },
   };
 }

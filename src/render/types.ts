@@ -81,6 +81,11 @@ export interface SpotWalk {
  */
 export interface GameView {
   /**
+   * Draws what was built last for the first time, and settles when the graphics card has finished
+   * that picture. A slow card needs seconds for it. Until then `render` would hold up the page.
+   */
+  firstPicture(): Promise<void>;
+  /**
    * Builds the pieces and robots of a match; replaces the previous ones. One player has the whole
    * picture. Two have a half each, the first one on the left.
    */

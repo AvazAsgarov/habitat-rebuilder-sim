@@ -21,7 +21,7 @@ export class RunToBeat {
 
   constructor(
     private readonly ui: GameUi,
-    private readonly view: GameView,
+    private readonly view: () => GameView,
     private readonly logbook: Logbook,
   ) {}
 
@@ -50,7 +50,7 @@ export class RunToBeat {
     const { drill } = this;
     const best = drill ? this.logbook.runToBeat(this.played!) : null;
     const rival = best && !isOutdated(best) ? best : null;
-    this.view.setGhost((drill?.ghost && rival?.track) || null);
+    this.view().setGhost((drill?.ghost && rival?.track) || null);
     this.race = rival?.steps ? new Race({ ...rival, steps: rival.steps }, drill?.ghost) : null;
     this.ui.showBestRun(best);
   }

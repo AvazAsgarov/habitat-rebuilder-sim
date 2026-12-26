@@ -390,9 +390,13 @@ const film = {
     const { clips, ...rest } = play.review();
     const clip = clips.find((one) => one.rule === rule && one.team === 'blue');
     if (!clip) throw new Error(`Nothing to watch again: ${rule}`);
-    room = new ReplayRoom(ui, view, (message) => {
-      if (message.type === 'look') room!.receive({ type: 'scene', ...play.lookAt(message.time) });
-    });
+    room = new ReplayRoom(
+      ui,
+      () => view,
+      (message) => {
+        if (message.type === 'look') room!.receive({ type: 'scene', ...play.lookAt(message.time) });
+      },
+    );
     const audience = {
       mode: play.mode,
       team: 'blue',
@@ -503,4 +507,6 @@ const film = {
 };
 export type Film = typeof film;
 Object.assign(window, { film });
+await clock.load(view.ready());
+screen.classList.add('is-drawn');
 document.title = 'ready';

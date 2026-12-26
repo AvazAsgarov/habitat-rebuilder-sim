@@ -7,10 +7,13 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 **Better**
 
 - The home screen has three parts: Play, Train and Think. Each remembers what you chose there last. The comparison of the robots has its place under Think.
+- The menu is there much sooner, and you can use it while the field is still being built behind it. If you press Start before that, the match begins as soon as the field is ready.
+- On a slow computer the clock and the keys now wait for the first picture of a match. Before, the display was there while the keys did nothing yet.
 
 **For contributors**
 
 - A mode says in `group` where the home screen shows it. A page is one line in `src/ui/screens/home/index.ts`.
+- The 3D view loads after the menu. A test fails when the page loads more than 300 kB before the menu, or more than 3 MB in all.
 
 ## 0.6.0 Two players, not released yet
 
