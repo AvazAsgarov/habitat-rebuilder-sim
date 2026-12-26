@@ -37,8 +37,8 @@ export type Option = Deed & { readonly points: number; readonly seconds: number 
 
 /** With an empty hand it may also start something that needs a little luck. */
 const LUCK = 0.5;
-/** Outside the nursery a piece in the hand costs as much at the end as one on the floor. */
-const HELD = -RULES['P-LOOSE'].points;
+/** What it saves to have a piece out of the hand at the end. */
+const HELD = -RULES['P-HELD'].points;
 
 /** Points that so many loose pieces will cost: each one at the end, and a fourth one at once. */
 function costOf(loose: number, nextComes: number): number {

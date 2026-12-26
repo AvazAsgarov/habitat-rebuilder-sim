@@ -252,7 +252,7 @@ The bot is a driver like you. It presses the same keys, and it knows only what a
 
 **When nothing works.** It counts the seconds without success. The longer they last, the more trouble it accepts: a way through loose pieces is better than no way. When another robot was in its way at a narrow place, it looks for a wider one for 20 seconds. After some seconds it also thinks of pieces that are far away. When it cannot turn any more, or when it has stood for 15 seconds, it asks for a rescue. If no robot has moved since the last rescue, it does not ask again: the next one would change nothing. In the last 25 seconds a rescue is not worth its points, so a robot that is held there stays held.
 
-**The end of the match.** A piece in the hand can cost points when the time is over. So when there is no time left for a second try, a load that it cannot set down goes back into the nursery. With nothing left to do it drives back to its start.
+**The end of the match.** A piece in the hand costs 50 points when the time is over. So when there is no time left for a second try, a load that it cannot set down goes back into the nursery. With nothing left to do it drives back to its start.
 
 **Which rules earn their place.** A rule that nobody can notice makes the bot harder to read. So we took the doubtful rules out, one at a time, and let the Champion bot play against robots that push and ram it: 72 matches each, with the same pieces and the same three robots. With all rules it got -165 points on average.
 
