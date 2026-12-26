@@ -47,15 +47,10 @@ export function worthOf(
   return forTreeValue(choice.points ?? surely(runs), choice, treeValue);
 }
 
-/**
- * Three stars for as much as the best choice brings, two for the second best, one for anything won.
- * Where nothing can be won, one star is for everybody who has not done the worst.
- */
+/** Three stars for as much as the best choice brings, two for the second best, one for anything won. */
 export function targetsOf(situation: Situation, driven: Driven): StarTargets {
-  const worths = situation.choices.map((choice) => worthOf(situation, choice, driven));
-  const [best, second] = worths as [number, number];
-  const least = best > 0 ? 0 : Math.min(...worths);
-  return [least + 1, Math.max(second, least + 1), best];
+  const [best, second] = situation.choices;
+  return [1, Math.max(worthOf(situation, second, driven), 1), worthOf(situation, best, driven)];
 }
 
 export function explain(situation: Situation, driven: Driven): Explanation {
@@ -63,8 +58,6 @@ export function explain(situation: Situation, driven: Driven): Explanation {
     title: choice.title,
     points: worthOf(situation, choice, driven),
   }));
-  const nothing = { title: 'Leave everything as it is', points: 0 };
-  // Where that is the best choice, it has a name already.
-  const all = choices[0]!.points > 0 ? [...choices, nothing] : choices;
+  const all = [...choices, { title: 'Leave everything as it is', points: 0 }];
   return { why: situation.why, choices: all.sort((a, b) => b.points - a.points) };
 }

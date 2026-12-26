@@ -127,13 +127,6 @@ describe('the best run', () => {
     ]);
   });
 
-  test('can be zero where doing nothing was the best decision', () => {
-    keepBestRun(run(0, { situation: 'full', stars: 0 }), 'higher');
-    expect(loadBestRuns()).toEqual([]);
-    keepBestRun(run(0, { situation: 'full', stars: 3 }), 'higher');
-    expect(loadBestRuns()).toMatchObject([{ value: 0, stars: 3 }]);
-  });
-
   test('a run that does not count, no room at all and a match change nothing', () => {
     keepBestRun(run(null), 'lower');
     keepBestRun(run(0), 'higher');

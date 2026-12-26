@@ -28,15 +28,10 @@ describe('the stars', () => {
     expect(targetsOf(situation(choice('a', 30), choice('b', 0)), HOW)).toEqual([1, 1, 30]);
   });
 
-  test('where nothing is to be won, are for not making it worse', () => {
-    const quiet = situation(choice('a', 0), choice('b', -20), choice('c', -300));
-    expect(targetsOf(quiet, HOW)).toEqual([-299, -20, 0]);
-  });
-
-  test('doing nothing earns three only where it is right', () => {
+  test('are never for doing nothing', () => {
     const { drill } = getMode('last-seconds');
     const stars = SITUATIONS.map((_, i) => starsFor(drill!, { ...HOW, seed: i + 1 }, 0));
-    expect(stars).toEqual(SITUATIONS.map(({ id }) => (id === 'hands-off' ? 3 : 0)));
+    expect(stars).toEqual(SITUATIONS.map(() => 0));
   });
 });
 
@@ -63,9 +58,5 @@ describe('the explanation', () => {
       'Leave everything as it is',
       'b',
     ]);
-  });
-
-  test('says doing nothing only once when it is the best', () => {
-    expect(titles(situation(choice('hold', 0), choice('b', -20)))).toEqual(['hold', 'b']);
   });
 });

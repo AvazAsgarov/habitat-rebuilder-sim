@@ -45,7 +45,7 @@ export const SITUATIONS: readonly Situation[] = [
       },
       { id: 'hold', title: 'Hold it', plan: [{ take: 0 }] },
     ],
-    why: 'A loose block costs 50, and as a second block it earns 30 on top.',
+    why: 'On the mat or in the claw it costs 50, and as a second block it earns 30.',
   },
   {
     id: 'missing-cone',
@@ -110,7 +110,11 @@ export const SITUATIONS: readonly Situation[] = [
       robot: { at: [0.93, -0.6], turned: 0 },
     },
     choices: [
-      { id: 'loose', title: 'Pick up the loose cone', plan: [{ take: 0 }] },
+      {
+        id: 'loose',
+        title: 'Cone into an empty container',
+        plan: [{ take: 0 }, { put: 'cone', at: outer(2), on: 0 }],
+      },
       {
         id: 'wall',
         title: 'Take the block off the wall',
@@ -200,10 +204,10 @@ export const SITUATIONS: readonly Situation[] = [
       },
       { id: 'tree', title: 'A new tree', plan: [{ tree: outer(1) }] },
     ],
-    why: 'A cone finishes a tree in one trip. A new tree takes far longer, and half of one earns little.',
+    why: 'A cone finishes a tree in one trip. A new tree takes longer, and a piece still held costs 50.',
   },
   {
-    id: 'hands-off',
+    id: 'all-full',
     title: 'Everything is full',
     scene: {
       loose: [
@@ -212,10 +216,14 @@ export const SITUATIONS: readonly Situation[] = [
         { kind: 'cone', at: [1.4, -0.3], fallen: 1.9 },
       ],
       stacks: [...pair(0), ...pair(1), ...pair(2), ...pair(3)],
-      robot: { at: [0.75, -0.7], turned: 0, holds: 'block' },
+      robot: { at: [0.5, -0.7], turned: 0, holds: 'block' },
     },
     choices: [
-      { id: 'hold', title: 'Keep the block in the claw', plan: [] },
+      {
+        id: 'home',
+        title: 'Back into the nursery with it',
+        plan: [{ backTo: [0.5, 0.95] }, { drop: true }],
+      },
       {
         id: 'squeeze',
         title: 'Squeeze it in front of a tree',
@@ -223,6 +231,6 @@ export const SITUATIONS: readonly Situation[] = [
       },
       { id: 'mat', title: 'Set it down on the mat', plan: [{ drop: true }] },
     ],
-    why: 'A piece in the claw costs nothing, and on the mat it would be the fourth loose one.',
+    why: 'In the claw it costs 50, in the nursery nothing. On the mat it is the fourth loose piece.',
   },
 ];

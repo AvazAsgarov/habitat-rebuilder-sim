@@ -88,10 +88,8 @@ export function keepBestRun(
   known: readonly BestRun[] = [],
 ): BestRun[] {
   const runs = [...known, ...loadBestRuns()];
-  // Nothing at all, such as no room to the wall, is no record, unless it was the best decision.
-  const isDecision = drill?.situation !== undefined && drill.stars > 0;
-  const counts = drill && (better === 'lower' || drill.value! > 0 || isDecision);
-  if (counts && drill.value !== null) {
+  // Nothing at all, such as no room to the wall, is no record.
+  if (drill && drill.value !== null && (better === 'lower' || drill.value > 0)) {
     const { value, stars, steps, track, situation } = drill;
     runs.push({
       modeId,
