@@ -50,9 +50,12 @@ async function start(options: SessionOptions): Promise<void> {
   send({ type: 'ready', setup: setup!, options });
 }
 
-function advance([hands]: readonly Hands[]): void {
+function advance(hands: readonly Hands[]): void {
   if (!session || session.isOver || paused) return send({ type: 'idle' });
-  session.setInput({ held: new Set(hands!.held), pressed: new Set(hands!.pressed) });
+  for (const [i, team] of session.teams.entries()) {
+    const { held, pressed } = hands[i]!;
+    session.setInput({ held: new Set(held), pressed: new Set(pressed) }, team);
+  }
   const steps = pacer.due(performance.now());
   if (steps > 0) {
     const before = performance.now();
@@ -94,9 +97,9 @@ async function handle(message: ToWorker): Promise<void> {
       paused = message.paused;
       return pacer.reset();
     case 'pace':
-      return session?.setPace(message.pace);
+      return session?.setPace(message.pace, message.team);
     case 'rescue':
-      return session?.rescue();
+      return session?.rescue(message.team);
     case 'finish':
       return session?.finish();
     case 'rewind':

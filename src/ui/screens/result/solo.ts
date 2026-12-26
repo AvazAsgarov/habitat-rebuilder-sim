@@ -10,13 +10,14 @@ import { el } from '../../parts/dom';
 import { tapeMeasure } from '../../parts/tape-measure';
 import type { AboutResult, UiData } from '../../types';
 import { billTable } from './bill-table';
+import { crewSection, swapOffer } from './crew';
 import { SCORE_ID, TITLE_ID, type ResultPage } from './page';
 import { billOf, hitsNote, matchSeconds, modeTitle, nextStep, robotName, savedNote } from './parts';
 
 export function soloResult(
   data: UiData,
   result: MatchResult,
-  { best, saved, before, now, step }: AboutResult,
+  { best, saved, before, now, step, settings }: AboutResult,
 ): ResultPage {
   const { score } = result;
   const bill = billOf(score, result.log);
@@ -58,10 +59,12 @@ export function soloResult(
       savedNote(saved),
       verdict === null ? null : el('p', { class: look }, verdict),
       best && tapeMeasure(score.total, best.total, isBest ? 'Old best' : 'Best'),
+      result.crew ? crewSection(bill) : null,
       hitsNote(result),
     ].filter((item) => item !== null),
     // The step is what comes next, and the sentence above names it.
-    advice: lost.length > 0 ? null : nextStep(data, result, bill),
+    advice: lost.length > 0 || result.crew ? null : nextStep(data, result, bill),
     bill: isEmpty ? null : billTable([bill], matchSeconds(data, result)),
+    ...(result.crew && { other: swapOffer(settings) }),
   };
 }

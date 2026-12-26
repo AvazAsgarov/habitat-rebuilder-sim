@@ -4,7 +4,11 @@ import {
   CONTAINER_SPOTS,
   FIELD_SIZE,
   insideRect,
+  otherTeam,
   ownerOf,
+  PLAN,
+  rectToWorld,
+  sideOf,
   type FloorRect,
   type Team,
 } from '../spec/field';
@@ -32,6 +36,25 @@ export const grow = (rect: FloorRect, by: number): FloorRect => ({
   minZ: rect.minZ - by,
   maxZ: rect.maxZ + by,
 });
+
+const distanceTo = ({ minX, maxX, minZ, maxZ }: FloorRect, [x, z]: Vec2): number =>
+  Math.hypot(Math.max(minX - x, 0, x - maxX), Math.max(minZ - z, 0, z - maxZ));
+
+const nearestOf = (rects: readonly FloorRect[], point: Vec2): number =>
+  Math.min(...rects.map((rect) => distanceTo(rect, point)));
+
+const zonesOf = (team: Team) => ({
+  own: Object.values(sideOf(team)),
+  free: [...Object.values(sideOf(otherTeam(team))), rectToWorld(PLAN.nursery)],
+});
+const ZONES = { blue: zonesOf('blue'), red: zonesOf('red') };
+
+/**
+ * How far a point is inside a team's side: the shortest way out of it to a place where the other
+ * robot may be. Before it gets there the depth is negative.
+ */
+export const depthIn = (team: Team, point: Vec2): number =>
+  nearestOf(ZONES[team].free, point) - nearestOf(ZONES[team].own, point);
 
 /** A robot pressed against the perimeter may stick into it by a hair; it is still on the field. */
 const ontoField = (value: number): number => clamp(value, -HALF, HALF);

@@ -475,13 +475,27 @@ test('beside the result the camera goes round, but not beside another page', () 
   expect(view.goRound).not.toHaveBeenCalled();
   finishMatch(120);
   actions.coverResult(covered);
-  expect(view.goRound!.mock.lastCall).toEqual([null, covered]);
+  expect(view.goRound!.mock.lastCall).toEqual([null, covered, 'blue']);
 });
 
 test('tells the camera what the match display hides', () => {
   const edges = { top: 0.1, bottom: 0.1, left: 0, right: 0.2 };
   actions.coverMatch(edges);
-  expect(view.coverMatch!.mock.lastCall).toEqual([edges]);
+  expect(view.coverMatch!.mock.lastCall).toEqual([edges, 'blue']);
+});
+
+test('the browser asks before it closes the page in the middle of a match', () => {
+  const closes = (): boolean =>
+    window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+  expect(closes()).toBe(true);
+  startMatch();
+  expect(closes()).toBe(true);
+  actions.start('solo-match');
+  answerReady();
+  expect(closes()).toBe(false);
+  // Whoever has stopped it means to leave.
+  press(PAGE_KEYS.pause);
+  expect(closes()).toBe(true);
 });
 
 test('leaving the full screen pauses the match, entering it does not', () => {
@@ -598,7 +612,7 @@ test('the keys of the page do what the key help says', () => {
   press(PAGE_KEYS.camera);
   expect(loadSettings().camera).not.toBe(DEFAULT_SETTINGS.camera);
   press(PAGE_KEYS.rescue);
-  expect(worker.sent.at(-1)).toEqual({ type: 'rescue' });
+  expect(worker.sent.at(-1)).toEqual({ type: 'rescue', team: 'blue' });
   press(PAGE_KEYS.pause);
   expect(ui.showPause).toHaveBeenCalledOnce();
 });
@@ -608,7 +622,7 @@ test('a drag turns the robot in the menu and leaves the camera of the match alon
   expect(view.turn).not.toHaveBeenCalled();
   pointer('pointerdown', 300, 300);
   pointer('pointermove', 340, 290);
-  expect(view.turn).toHaveBeenCalledExactlyOnceWith(40, -10);
+  expect(view.turn).toHaveBeenCalledExactlyOnceWith(40, -10, undefined);
   pointer('pointerup', 340, 290);
   pointer('pointermove', 400, 290);
   expect(view.turn).toHaveBeenCalledOnce();
@@ -622,9 +636,17 @@ test('a drag during a match looks around, and the camera key brings the chosen c
   pointer('wheel', 200, 100, { deltaY: 100, deltaMode: 0 });
   expect(view.zoom).not.toHaveBeenCalled();
   answerReady();
+  // The half where the drag began stays in the hand, also when the pointer leaves it.
+  view.playerAt!.mockImplementation((x) => ((x as number) < 320 ? 'blue' : 'red'));
   pointer('pointerdown', 300, 300);
   pointer('pointermove', 340, 290);
-  expect(view.turn).toHaveBeenCalledExactlyOnceWith(40, -10);
+  pointer('pointermove', 350, 290);
+  expect(view.turn!.mock.calls).toEqual([
+    [40, -10, 'blue'],
+    [10, 0, 'blue'],
+  ]);
+  pointer('dblclick', 350, 290);
+  expect(view.letGo).toHaveBeenLastCalledWith('red');
   // Nobody asked for another camera in the settings.
   expect(loadSettings().camera).toBe(DEFAULT_SETTINGS.camera);
   view.letGo!.mockReturnValueOnce(true);
@@ -658,7 +680,7 @@ test('the camera key wins against a hand that still moves and a wheel that still
 });
 
 test('the pause menu knows a camera in the hand, and any choice there gives it back', () => {
-  view.isFree = true as never;
+  view.isFree!.mockReturnValue(true);
   startMatch();
   actions.pause();
   expect(ui.showPause!.mock.lastCall![1]).toBe(true);
@@ -742,6 +764,214 @@ test('a pause holds the effects on the field, and going on releases them', () =>
   expect(view.pause).toHaveBeenLastCalledWith(false);
 });
 
+describe('two people', () => {
+  const key = (type: 'keydown' | 'keyup', code: string, more: object = {}): boolean =>
+    window.dispatchEvent(
+      Object.assign(new Event(type, { cancelable: true }), { code, key: code, ...more }),
+    );
+  const startTwo = (modeId = 'friend-match', crew = false): void => {
+    actions.start(modeId, undefined, crew);
+    answerReady();
+  };
+  const update = (change: object = {}): void => {
+    const status = {
+      elapsed: 9,
+      rewinds: 0,
+      canRewind: false,
+      robot: { team: 'blue' },
+      scores: {},
+    };
+    const news = { status, scene: {}, events: [], moments: [], result: null, ...change };
+    worker.onmessage({ data: { type: 'update', update: news } });
+  };
+  const lastOf = (type: string): object | undefined =>
+    worker.sent.filter((message) => message.type === type).at(-1);
+  /** What both hold, as the worker hears it with the next picture. */
+  const held = (): unknown => {
+    update();
+    vi.mocked(requestAnimationFrame).mock.lastCall![0](0);
+    const { hands } = lastOf('input') as { hands: { held: string[] }[] };
+    return hands.map((hand) => hand.held);
+  };
+  const friend = { robotId: second, level: 'hard', pace: null, camera: 'chase' } as const;
+
+  test('a friend brings a robot, a level, a speed and a camera of their own', () => {
+    choose({ friend, level: 'easy', camera: 'top' });
+    startTwo();
+    expect(lastOf('start')).toMatchObject({
+      options: { robotId: first, level: 'easy', opponent: { robotId: second, level: 'hard' } },
+    });
+    expect(view.load!.mock.lastCall![1]).toEqual(['blue', 'red']);
+    expect(view.setOptions!.mock.lastCall![0]).toMatchObject({
+      camera: 'top',
+      aimGuide: true,
+      friend: { camera: 'chase', aimGuide: false },
+    });
+    actions.quit();
+    expect(view.setOptions!.mock.lastCall![0]).not.toHaveProperty('friend');
+  });
+
+  test('both drive at the same time, each a robot', () => {
+    startTwo();
+    for (const code of ['KeyW', 'ShiftLeft', 'ArrowUp', 'ArrowLeft']) {
+      key('keydown', code, { shiftKey: true });
+    }
+    expect(held()).toEqual([
+      ['forward', 'slow'],
+      ['forward', 'left'],
+    ]);
+    key('keyup', 'ArrowUp', { shiftKey: true });
+    // Shift went up without a word: Windows does that when the other Shift is down.
+    key('keydown', 'Enter');
+    expect(held()).toEqual([['forward'], ['left', 'grip']]);
+  });
+
+  test('a key like Ctrl or Alt that one holds by mistake stops nobody', () => {
+    startTwo();
+    expect(key('keydown', 'AltRight', { key: 'Alt', altKey: true, ctrlKey: true })).toBe(false);
+    expect(key('keydown', 'KeyQ', { altKey: true, ctrlKey: true })).toBe(false);
+    expect(key('keydown', 'ArrowUp', { altKey: true, ctrlKey: true })).toBe(false);
+    expect(held()).toEqual([['arm-down'], ['forward']]);
+    expect(key('keyup', 'AltRight', { key: 'Alt' })).toBe(false);
+    actions.quit();
+    // Alone, a shortcut of the browser stays one.
+    startMatch();
+    expect(key('keydown', 'KeyD', { ctrlKey: true })).toBe(true);
+    expect(key('keydown', 'AltLeft', { key: 'Alt', altKey: true })).toBe(true);
+  });
+
+  test('camera and rescue are for the robot of whoever pressed the key', () => {
+    choose({ friend, camera: 'driver' });
+    startTwo();
+    key('keydown', 'KeyN');
+    expect(worker.sent.at(-1)).toEqual({ type: 'rescue', team: 'red' });
+    key('keydown', 'KeyT');
+    expect(worker.sent.at(-1)).toEqual({ type: 'rescue', team: 'blue' });
+    key('keydown', 'KeyO');
+    expect(view.letGo).toHaveBeenLastCalledWith('red');
+    expect(loadSettings()).toMatchObject({ camera: 'driver', friend: { camera: 'top' } });
+    key('keydown', 'KeyC');
+    expect(loadSettings()).toMatchObject({ camera: 'chase', friend: { camera: 'top' } });
+  });
+
+  test('a new speed of the friend is for the robot of the friend', () => {
+    choose({ friend });
+    startTwo();
+    worker.sent.length = 0;
+    choose({ friend: { ...friend, pace: 'calm' } });
+    expect(worker.sent).toEqual([{ type: 'pace', pace: 'calm', team: 'red' }]);
+  });
+
+  test('a pause and a lost window stop both', () => {
+    startTwo();
+    for (const stop of [
+      () => key('keydown', 'Escape'),
+      () => window.dispatchEvent(new Event('blur')),
+    ]) {
+      key('keydown', 'KeyW');
+      key('keydown', 'ArrowUp');
+      stop();
+      expect(worker.sent.at(-1)).toEqual({ type: 'pause', paused: true });
+      actions.resume();
+      expect(held()).toEqual([[], []]);
+    }
+  });
+
+  test('other keys that the two choose in the pause work at once', () => {
+    startTwo();
+    actions.pause();
+    choose({ keySet: 'letters' });
+    actions.resume();
+    key('keydown', 'KeyI');
+    expect(held()).toEqual([[], ['forward']]);
+  });
+
+  test('the mistakes of both can be seen again, or only those of one', () => {
+    startTwo();
+    update();
+    const clip = (team: string, time: number) => ({
+      ...{ kind: 'penalty', team, rule: 'P-LOOSE', points: -50, count: 1 },
+      ...{ time, first: time, from: time - 3, to: time + 1, at: null, pieces: [] },
+    });
+    const clips = [clip('blue', 4), clip('red', 7)];
+    const mistakesOf = (open: () => void): unknown => {
+      open();
+      worker.onmessage({ data: { type: 'review', clips, moments: [], start: 0, end: 9 } });
+      vi.mocked(requestAnimationFrame).mock.lastCall![0](0);
+      const state = ui.drawReplay!.mock.lastCall![0] as { clip: { team: string } | null };
+      actions.closeReplay();
+      return state.clip?.team;
+    };
+    expect(mistakesOf(() => key('keydown', PAGE_KEYS.replay))).toBe('red');
+    expect(mistakesOf(() => actions.openReplay('blue'))).toBe('blue');
+  });
+
+  test('beside the result is the side of the winner', () => {
+    const covered = { left: 0.4, bottom: 0 };
+    const seenAfter = (blue: number, red: number): unknown => {
+      startTwo();
+      const opponent = { team: 'red', robotId: second, score: result(red).score, log: [] };
+      update({ result: { ...result(blue), modeId: 'friend-match', opponent } });
+      actions.coverResult(covered);
+      return view.goRound!.mock.lastCall![2];
+    };
+    expect(seenAfter(20, 90)).toBe('red');
+    expect(seenAfter(90, 20)).toBe('blue');
+    expect(seenAfter(50, 50)).toBe('blue');
+  });
+
+  test('a crew is one pair of hands, also after a restart, and never for a step of the path', () => {
+    choose({ driver: 'right' });
+    startTwo('solo-match', true);
+    const isCrew = (): unknown => (lastOf('start') as { options: { crew: boolean } }).options.crew;
+    expect(isCrew()).toBe(true);
+    expect(view.load!.mock.lastCall![1]).toEqual(['blue']);
+    key('keydown', 'ArrowUp');
+    key('keydown', 'Space');
+    expect(held()).toEqual([['grip', 'forward']]);
+    actions.restart();
+    expect(isCrew()).toBe(true);
+    actions.start('solo-match', 'first-tree', true);
+    expect(isCrew()).toBe(false);
+    actions.start('precision', undefined, true);
+    expect(isCrew()).toBe(false);
+  });
+
+  test('a crew can swap its jobs and take other keys in the middle of a match', () => {
+    startTwo('solo-match', true);
+    key('keydown', 'KeyW');
+    choose({ driver: 'right' });
+    expect(held()).toEqual([[]]);
+    key('keydown', 'KeyW');
+    key('keydown', 'ArrowUp');
+    expect(held()).toEqual([['arm-up', 'forward']]);
+    choose({ keySet: 'letters' });
+    key('keydown', 'KeyI');
+    expect(held()).toEqual([['forward']]);
+  });
+
+  test('the keys for two are shown until two have played a whole match', () => {
+    finishMatch(100, { seconds: 180 });
+    startTwo('solo-match', true);
+    expect(ui.showKeys).toHaveBeenLastCalledWith(true);
+    update({ result: { ...result(50), crew: true } });
+    startTwo();
+    expect(ui.showKeys).toHaveBeenLastCalledWith(false);
+  });
+
+  test('what two people did is kept, but it is neither a best result nor a step', () => {
+    startTwo('solo-match', true);
+    update({ result: { ...result(900), crew: true } });
+    finishMatch(100);
+    const about = ui.showResult!.mock.lastCall![1] as About;
+    expect(about.best).toBeNull();
+    expect(loadResults().map(({ crew, total }) => [crew ?? false, total])).toEqual([
+      [false, 100],
+      [true, 900],
+    ]);
+  });
+});
+
 test('the next input goes out with the picture, or at once while the physics is behind', () => {
   const inputs = () => worker.sent.filter(({ type }) => type === 'input').length;
   const draw = () => vi.mocked(requestAnimationFrame).mock.lastCall![0](0);
@@ -792,13 +1022,24 @@ describe('the sound', () => {
 
   test('is silent in a pause, in the menu, and after a replay', () => {
     startMatch();
-    expect(sound.load!.mock.lastCall![1]).toEqual({ players: ['blue'] });
     actions.pause();
     expect(sound.pause).toHaveBeenLastCalledWith(true);
     actions.resume();
     expect(sound.pause).toHaveBeenLastCalledWith(false);
     actions.quit();
     expect(sound.pause).toHaveBeenLastCalledWith(true);
+  });
+
+  test('knows who listens: both of two friends, and spectators where two robots play', () => {
+    const listeners = (modeId: string, crew = false): unknown => {
+      actions.start(modeId, undefined, crew);
+      answerReady();
+      return sound.load!.mock.lastCall![1];
+    };
+    expect(listeners('free-practice')).toEqual({ players: ['blue'], crowd: false });
+    expect(listeners('nursery-rush')).toEqual({ players: ['blue'], crowd: false });
+    expect(listeners('bot-match', true)).toEqual({ players: ['blue'], crowd: true });
+    expect(listeners('friend-match')).toEqual({ players: ['blue', 'red'], crowd: true });
   });
 
   test('tells the points of a match, and in a drill only penalties', () => {

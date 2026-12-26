@@ -37,6 +37,7 @@ export interface WorldOptions {
 /** Farther from the bumper than this, no part of a robot's drivetrain can be on it. */
 const BUMPER_NEAR = 0.6;
 const NUMBERS_PER_BODY = 7;
+const NUMBERS_PER_DENT = 6;
 
 export class PhysicsWorld implements World {
   /** How often a piece had to be put back into the field. */
@@ -121,6 +122,7 @@ export class PhysicsWorld implements World {
     };
     writePlaces(this.pieces, frame.pieces);
     this.robots.forEach(({ body }, i) => writePlaces(body.bodies, frame.robots[i]!));
+    this.writeDents(frame);
     return frame;
   }
 
@@ -164,6 +166,18 @@ export class PhysicsWorld implements World {
     for (const snapshot of [...this.snapshots]) snapshot.release();
     this.engine.dispose();
     this.contacts.dispose();
+  }
+
+  private writeDents(frame: SceneFrame): void {
+    if (!this.pieces.some((piece) => this.dents.has(piece))) {
+      delete frame.dents;
+      return;
+    }
+    frame.dents ??= new Float32Array(this.pieces.length * NUMBERS_PER_DENT);
+    this.pieces.forEach((piece, i) => {
+      const { at, now } = this.dents.of(piece);
+      frame.dents!.set([...at, ...now], i * NUMBERS_PER_DENT);
+    });
   }
 
   private advanceRescue(robot: RobotUnit): void {

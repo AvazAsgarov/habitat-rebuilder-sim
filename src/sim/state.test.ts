@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest';
+import { getRobot } from '../robots';
 import { createRandom } from '../shared/random';
+import { BLOCK, CONE } from '../spec/pieces';
 import { fillNursery } from './nursery';
 import { ROBOT, standing } from './testing';
 import { IDLE, type RobotCommand, type WorldSetup } from './types';
@@ -125,6 +127,37 @@ test('frame writes the same places into the arrays it gets', async () => {
   expect(frame).toEqual(world.frame());
   const { position, rotation } = world.observe().pieces[3]!;
   expect([...frame.pieces.slice(21, 28)]).toEqual([...position, ...rotation]);
+  world.dispose();
+});
+
+test('a frame shows the dents of the foam under a robot, also after a restore', async () => {
+  const { wheels } = getRobot('class-bot-plus');
+  const start = { x: -1.3, z: 0.9 };
+  const wheelPath = start.z + wheels[0]!.at[2];
+  const world = await PhysicsWorld.create({
+    pieces: [
+      {
+        kind: 'block',
+        position: [start.x + 0.4, BLOCK.height / 2, wheelPath],
+        rotation: [0, 0, 0, 1],
+      },
+      { kind: 'cone', position: [1, CONE.height / 2, 0.6], rotation: [0, 0, 0, 1] },
+    ],
+    robots: [{ team: 'blue', robotId: 'class-bot-plus', pose: { ...start, heading: 0 } }],
+  });
+  const before = world.save();
+  expect(world.frame().dents).toBeUndefined();
+  const frame = world.frame();
+  for (let i = 0; i < 2 * world.rate; i++) {
+    world.step({ blue: { ...IDLE, forward: 0.4, pose: i === 0 ? 'carry' : null } });
+  }
+  expect(world.frame(frame).dents).toHaveLength(2 * 6);
+  const [block, cone] = [frame.dents!.slice(0, 6), frame.dents!.slice(6)];
+  expect(Math.hypot(...block.slice(3))).toBeGreaterThan(0.0001);
+  expect(Math.hypot(...block.slice(0, 3))).toBeGreaterThan(BLOCK.height / 4);
+  expect([...cone]).toEqual([0, 0, 0, 0, 0, 0]);
+  world.restore(before);
+  expect(world.frame(frame).dents).toBeUndefined();
   world.dispose();
 });
 

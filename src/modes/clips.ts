@@ -36,6 +36,8 @@ export interface Clip {
   readonly at: Vec3 | null;
   /** What it is about, as indexes in WorldSetup.pieces. Several penalties follow each other. */
   readonly pieces: readonly number[];
+  /** Of a crossing: it was the other half of the bumper. */
+  readonly onBumper?: true;
   /** The team that went ahead by it. */
   readonly leader?: Team;
 }
@@ -109,10 +111,11 @@ export const totalAt = (moments: readonly Moment[], team: Team, time: number): n
     .filter((moment) => moment.team === team && moment.since <= time + ROUNDING)
     .reduce((sum, { points }) => sum + points, 0);
 
-/** What went wrong last: a penalty of this team, or a tree that it lost. */
-export const lastMistake = (clips: readonly Clip[], team: Team): Clip | null =>
+/** What went wrong last: a penalty of this team, or a tree that it lost. Null asks for either team. */
+export const lastMistake = (clips: readonly Clip[], team: Team | null): Clip | null =>
   clips
-    .filter((clip) => clip.team === team && (clip.kind === 'penalty' || clip.kind === 'fall'))
+    .filter((clip) => clip.kind === 'penalty' || clip.kind === 'fall')
+    .filter((clip) => team === null || clip.team === team)
     .reduce<Clip | null>((last, clip) => (last && last.time >= clip.time ? last : clip), null);
 
 const isPenalty = ({ rule }: Moment): boolean => rule?.startsWith('P-') ?? false;
@@ -158,7 +161,7 @@ function reasonFor(lead: Moment, news: readonly Moment[]): Moment {
 }
 
 function clipFor(kind: ClipKind, moment: Moment, leader: Team | undefined): Clip {
-  const { team, rule, points, since: time, at, pieces } = moment;
+  const { team, rule, points, since: time, at, pieces, onBumper } = moment;
   const own = team === leader;
   return {
     kind,
@@ -172,6 +175,7 @@ function clipFor(kind: ClipKind, moment: Moment, leader: Team | undefined): Clip
     to: time + AFTER_SECONDS,
     at,
     pieces,
+    ...(onBumper && { onBumper }),
     ...(leader && { leader }),
   };
 }

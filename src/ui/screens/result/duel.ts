@@ -3,35 +3,28 @@ import { isBot, type Outcome } from '../../../modes';
 import type { MatchResult, OpponentResult } from '../../../modes/types';
 import { wasStopped } from '../../../progress';
 import { mightDisqualify } from '../../../rules';
-import type { TeamScore } from '../../../rules/types';
-import { TEAMS, type Team } from '../../../spec/field';
 import type { Bill } from '../../logic/bill';
 import { endingOf, headline, otherLevel, whatDecided } from '../../logic/duel';
 import { formatMoment, formatPoints } from '../../logic/format';
 import { opponentName, withHelp } from '../../logic/names';
-import { treesOf } from '../../logic/trees';
 import { isNewBest } from '../../logic/verdict';
-import { countUp } from '../../parts/count-up';
 import { el } from '../../parts/dom';
 import { SKILL_NAMES } from '../../parts/opponent-choice';
-import { createTreeRow } from '../../parts/tree-row';
 import type { AboutResult, UiData } from '../../types';
 import { billTable } from './bill-table';
-import { SCORE_ID, TITLE_ID, type ResultPage } from './page';
+import { crewSection, swapOffer } from './crew';
+import { decidedBy, finalScores } from './final-scores';
+import { TITLE_ID, type ResultPage } from './page';
 import {
   adviceSection,
   billOf,
   hitsNote,
   matchSeconds,
   nextStep,
+  NO_WINNER,
   robotName,
   savedNote,
 } from './parts';
-
-const NO_WINNER = {
-  title: 'No winner',
-  text: 'Only a whole match counts. Play until the clock says 0:00.',
-};
 
 export function duelResult(
   data: UiData,
@@ -44,7 +37,9 @@ export function duelResult(
   const own = billOf(result.score, result.log);
   const bot = billOf(opponent.score, opponent.log);
   const stopped = wasStopped(result);
-  const title = stopped ? `Stopped ${formatMoment(result.seconds, null)}` : headline(outcome, team);
+  const title = stopped
+    ? `Stopped ${formatMoment(result.seconds, null)}`
+    : headline(outcome, { team, isFriends: false });
   const ending = endingOf(outcome, team);
   const skill =
     stopped || !isBot(opponent)
@@ -65,17 +60,23 @@ export function duelResult(
       ),
     ].filter((item) => item !== null),
     story: [
-      finalScores(result, opponent, stopped ? null : outcome.winner),
+      finalScores(
+        [result.score, opponent.score],
+        (one) => (one === team ? 'You' : opponentTitle(opponent)),
+        stopped ? null : outcome.winner,
+      ),
       hitsNote(result),
       // Whoever played for a step reads there that the match was too short.
       ...(stopped ? [about.step ? null : adviceSection(NO_WINNER)] : why(result, outcome, about)),
+      result.crew ? crewSection(own) : null,
       savedNote(about.saved),
     ].filter((item) => item !== null),
-    advice: stopped ? null : nextStep(data, result, own),
-    bill: billTable([own, bot], matchSeconds(data, result)),
+    advice: stopped || result.crew ? null : nextStep(data, result, own),
+    bill: billTable([own, bot], matchSeconds(data, result), ['you', 'bot']),
     ...(skill && {
       other: { label: `Play ${SKILL_NAMES[skill]}`, change: { botSkill: skill } },
     }),
+    ...(result.crew && { other: swapOffer(about.settings) }),
   };
 }
 
@@ -94,7 +95,8 @@ function ownWarning({ play }: Bill): HTMLElement | null {
 /** What a whole match teaches: whether it was a record, and what decided it. */
 function why(result: MatchResult, outcome: Outcome, { best }: AboutResult): (HTMLElement | null)[] {
   const { total } = result.score;
-  const lines = whatDecided(outcome, result, result.opponent!);
+  const scores = [result.score, result.opponent!.score] as const;
+  const lines = whatDecided(outcome, scores, result.treeValue, false);
   return [
     best && isNewBest(total, best)
       ? el(
@@ -103,40 +105,6 @@ function why(result: MatchResult, outcome: Outcome, { best }: AboutResult): (HTM
           `New best! The old one was ${formatPoints(best.total)}.`,
         )
       : null,
-    lines.length === 0
-      ? null
-      : el(
-          'section',
-          { class: 'decided' },
-          el('h2', {}, outcome.winner ? 'What decided it' : 'What was missing'),
-          ...lines.map((line) => el('p', {}, line)),
-        ),
+    decidedBy(outcome, lines),
   ];
-}
-
-/** Both scores where they hung during the match: blue on the left, red on the right. */
-function finalScores(
-  result: MatchResult,
-  opponent: OpponentResult,
-  winner: Team | null,
-): HTMLElement {
-  const plate = (score: TeamScore): HTMLElement => {
-    const trees = createTreeRow();
-    trees.show(treesOf(score));
-    const name = score.team === result.team ? 'You' : opponentTitle(opponent);
-    return el(
-      'div',
-      { class: `final final-${score.team}` },
-      el('span', {}, name),
-      countUp(score.total),
-      trees.element,
-      winner === score.team ? el('b', { class: 'winner' }, 'Winner') : null,
-    );
-  };
-  const scores = [result.score, opponent.score];
-  return el(
-    'div',
-    { id: SCORE_ID, class: 'finals' },
-    ...TEAMS.map((team) => plate(scores.find((score) => score.team === team)!)),
-  );
 }

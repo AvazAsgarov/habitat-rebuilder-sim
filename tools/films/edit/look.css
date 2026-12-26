@@ -119,7 +119,7 @@ body {
   rotate: -0.4deg;
 }
 
-/* Below the countdown, which says who is blue. */
+/* The countdown hangs from the upper edge, so this goes to the lower one. */
 .title-low {
   bottom: 22px;
 }

@@ -6,7 +6,7 @@ import { DataTexture, LinearFilter, RedFormat, type Texture } from 'three';
 
 /** The digits, the letters of the words on the cards and of the unit of the rules, and a tick. */
 export const TICK = '\u2713';
-const CHARACTERS = `0123456789+\u2212YOUBTm${TICK}`;
+const CHARACTERS = `0123456789+\u2212YOUBTLREDm${TICK}`;
 /** The display face of the menus. Until it has arrived, a similar one stands in. */
 const FACE = '"Barlow Condensed", "Arial Narrow", sans-serif';
 /** Texels per em, and the size of one cell. */
