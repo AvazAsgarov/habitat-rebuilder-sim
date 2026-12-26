@@ -153,7 +153,8 @@ export class Escape {
 
   /**
    * The other robot holds this one, so it may push. Nobody can tell which way works, so it tries the
-   * keys and goes on with those that move it, until it has room to turn.
+   * keys and goes on with those that move it, until it has room to turn. Once the two are apart, it
+   * stops at once: whoever touches the other robot again has started a hit of its own.
    */
   private *pushFree(): Keys {
     const { player } = this;
@@ -161,11 +162,12 @@ export class Escape {
       const since = player.time;
       while (player.time - since < LONGEST) {
         yield* player.hold(...keys);
+        if (!this.outlook().mayPush) return this.guard.reset();
         if (player.time - since > TRIES_KEY && this.speed < MOVES) break;
         if (this.isAtLine(keys[0]!)) break;
         if (player.state.tick % 12 === 0 && new Survey(player).hasRoomToTurn(player.stand)) break;
       }
-      if (!this.outlook().mayPush || new Survey(player).hasRoomToTurn(player.stand)) break;
+      if (new Survey(player).hasRoomToTurn(player.stand)) break;
     }
     this.guard.reset();
   }
