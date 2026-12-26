@@ -18,6 +18,7 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - The list of your results keeps matches of two as well, with both scores. Only matches that you play alone count for your best.
 - The replay shows the mistakes of both of you, or only yours.
 - Two players hold the key for a rescue for half a second. The display says so at once, and a slip onto the key costs nothing.
+- The hints say when a rescue or a repair is free: while your robot is completely inside its own Starting Plot.
 - What you choose against a friend changes nothing for your matches alone.
 - While the clock runs, the browser asks before it closes the page. `Ctrl` is beside the keys for driving, and `Ctrl` and `W` close it at once.
 - In the camera "Driver" a small picture opens when your hand comes to your container. It shows from the side what the robot hides, so you see where the piece goes.
