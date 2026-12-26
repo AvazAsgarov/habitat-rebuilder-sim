@@ -1,4 +1,3 @@
-import { BOT_PACES } from '../../control/bot';
 import type { BotSkill } from '../../control/bot/types';
 import type { AssistLevel, Pace } from '../../control/types';
 import type { SavedResult } from '../../progress/types';
@@ -34,9 +33,6 @@ export const conditionsOf = ({
   [LEVEL_NAMES[level], speedName(pace), rewinds ? `with ${formatCount(rewinds, 'rewind')}` : '']
     .filter(Boolean)
     .join(', ');
-
-/** Beside Start: a beginner drives at Calm and has to know how fast the other one is. */
-export const botSpeedNote = (skill: BotSkill): string => `Bot at ${speedName(BOT_PACES[skill])}`;
 
 /** Less help makes the same score worth more, so a score is never shown without it. */
 export const withHelp = (level: AssistLevel): string => `with ${LEVEL_NAMES[level]} help`;

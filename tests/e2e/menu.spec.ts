@@ -65,7 +65,7 @@ for (const [width, height] of [
       ratio: 1,
     });
     // Both speeds stand side by side.
-    for (const text of ['calm speed', 'Bot at full speed']) {
+    for (const text of ['calm speed', 'Bot: full speed']) {
       await expect(page.getByText(text, { exact: true })).toBeInViewport({ ratio: 1 });
     }
     for (const name of [

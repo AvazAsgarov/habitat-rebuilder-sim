@@ -425,6 +425,7 @@
 
   .go > div > [aria-hidden],
   .best span,
+  .bot-speed span + span,
   .two-link small {
     display: none;
   }
