@@ -1,6 +1,8 @@
 /** Whether the page sounds as it should, nobody can hear here. But it must not cost or break anything. */
 import type { Page } from '@playwright/test';
+import type { ToWorker } from '../../src/app/protocol';
 import { PAGE_KEYS } from '../../src/control';
+import type { ToMaker } from '../../src/sound/maker';
 import { expect, test } from './problems';
 import { visitWith } from './visit';
 
@@ -143,6 +145,18 @@ const listenOnBothSides = (): void => {
   } as typeof connect;
 };
 
+/**
+ * The spectators talk on both sides, as loud as a robot that turns slowly, and now more on one side
+ * and now more on the other. Whoever listens for robots sends them home.
+ */
+const sendSpectatorsHome = (): void => {
+  const { postMessage } = Worker.prototype as { postMessage: (...what: unknown[]) => void };
+  Worker.prototype.postMessage = function (this: Worker, ...what: unknown[]) {
+    const [message] = what as [ToWorker | ToMaker];
+    if (message.type !== 'crowd') postMessage.apply(this, what);
+  };
+};
+
 /** Where it is louder, by 2 dB or more. */
 const louderSide = (page: Page): Promise<string> =>
   page.evaluate(() => {
@@ -158,6 +172,7 @@ const louderSide = (page: Page): Promise<string> =>
 test('two friends hear their robots side by side, as they sit', async ({ page }) => {
   await listen(page);
   await page.addInitScript(listenOnBothSides);
+  await page.addInitScript(sendSpectatorsHome);
   // Two halves need this much. The machines of GitHub begin with a smaller window.
   await page.setViewportSize({ width: 960, height: 400 });
   await visitWith(page, {
@@ -174,6 +189,7 @@ test('two friends hear their robots side by side, as they sit', async ({ page })
     await page.keyboard.down(key);
     await expect.poll(() => louderSide(page), { timeout: 15_000 }).toBe(side);
     await page.keyboard.up(key);
+    await expect.poll(() => louderSide(page), { timeout: 15_000 }).toBe('silence');
   }
   await page.keyboard.press('Escape');
   await expect.poll(() => states(page)).toEqual(['suspended']);
