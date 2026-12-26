@@ -28,6 +28,8 @@ export interface RobotNoise {
   rollers: number;
   /** The faster one of the servos, as turns a second of its shaft. */
   servo: number;
+  /** The servos of the hand stand and push: against a piece, or against the band that closes them. */
+  holds: boolean;
   /** m/s over the ground. */
   rolls: number;
   /** m/s between the wheels and the ground. */
@@ -65,6 +67,8 @@ const HOLDS = 0.015;
 const CLOSING = 0.006;
 /** Metres. Closer than this to its closed place, a finger holds nothing. */
 const EMPTY = 0.004;
+/** Metres. So much less open than the narrowest open hand, a finger was stopped by a piece. */
+const STOPPED = 0.004;
 
 const Z: Vec3 = [0, 0, 1];
 const X: Vec3 = [1, 0, 0];
@@ -99,6 +103,7 @@ export class RobotEars {
     lever: 0,
     rollers: 0,
     servo: 0,
+    holds: false,
     rolls: 0,
     slips: 0,
     onBumper: 0,
@@ -110,6 +115,9 @@ export class RobotEars {
   /** One finger speaks for the whole hand. */
   private readonly finger: Probe | undefined;
   private readonly closed: number;
+  /** The narrowest open hand. */
+  private readonly open: number;
+  private readonly closedByBand: boolean;
   private closing = false;
   /** Where the finger is on its way, in metres. */
   private opening = 0;
@@ -132,9 +140,11 @@ export class RobotEars {
       const [parent, child] = [partAt.get(joint.parent)!, partAt.get(joint.child)!];
       return [{ parent, child, joint, voice, zero: zeroOf(robot, joint), before: 0 }];
     });
-    const { joints, closed } = robot.gripper;
+    const { joints, closed, closedByBand = false } = robot.gripper;
     this.finger = this.probes.find(({ joint }) => joint.id === joints[0]);
     this.closed = closed;
+    this.open = Math.min(...Object.values(robot.poses).map(({ open }) => open));
+    this.closedByBand = closedByBand;
     this.wheels = robot.wheels.map(({ side, radius }, i) => ({
       ...{ at: robot.parts.length + i, side, radius },
       ...{ turned: 0, x: 0, y: 0, z: 0, rises: 0, rest: 0 },
@@ -171,6 +181,7 @@ export class RobotEars {
     const { noise } = this;
     noise.left = noise.right = noise.lever = noise.rollers = noise.servo = 0;
     noise.rolls = noise.slips = 0;
+    noise.holds = false;
     noise.x = values[0]!;
     for (const probe of this.probes) probe.before = placeOf(values, probe);
     if (this.finger) this.opening = this.widest = this.finger.before - this.finger.zero;
@@ -194,6 +205,7 @@ export class RobotEars {
     const speed = (this.opening - now) / dt;
     this.opening = now;
     this.widest = Math.max(this.widest, now);
+    this.noise.holds = Math.abs(speed) < HOLDS && this.isUnderLoad(now);
     if (speed > CLOSES) this.closing = true;
     if (!this.closing || speed > HOLDS) return;
     this.closing = false;
@@ -203,6 +215,12 @@ export class RobotEars {
     if (way < CLOSING) return;
     const isEmpty = now < this.closed + EMPTY;
     this.noise.blows.push({ name: isEmpty ? 'clack' : 'grab', speed: 1, x });
+  }
+
+  /** A hand that a band closes works to stay open. Every other hand works to hold a piece. */
+  private isUnderLoad(opening: number): boolean {
+    if (opening < this.closed + EMPTY) return false;
+    return this.closedByBand || opening < this.open - STOPPED;
   }
 
   private hearJoints(values: Float32Array, dt: number): void {

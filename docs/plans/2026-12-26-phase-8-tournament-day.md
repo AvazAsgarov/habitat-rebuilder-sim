@@ -51,7 +51,7 @@
 - [x] Closing the page after match three and opening it again goes on with match four.
 - [x] Leaving a match, going back to the menu, another tab with the same tournament: nothing is counted twice or lost.
 - [x] A draw in the table, a tournament with only negative points, and a robot that no longer exists.
-- [ ] Without sound output, with the page muted, and after an hour of play: no error, no growing number of sounds.
+- [x] Without sound output, with the page muted, and after an hour of play: no error, no growing number of sounds.
 - [ ] The match runs at 60 pictures a second with everybody in the hall.
 
 ## What could bite a player
