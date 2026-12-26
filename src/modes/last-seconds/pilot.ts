@@ -1,0 +1,142 @@
+/** Follows one decision with the keys of a student, to measure what it is worth. */
+import { Autopilot, type AutopilotOptions, type Skill } from '../../control/autopilot';
+import { aimAt, pickUp } from '../../control/autopilot/carrying';
+import { bringHand, follow } from '../../control/autopilot/driving';
+import { pressAll, setGrip } from '../../control/autopilot/hand';
+import { KeyDriver } from '../../control/autopilot/key-driver';
+import type { Keys } from '../../control/autopilot/player';
+import { wayToPiece, wayToSpot } from '../../control/autopilot/route';
+import { beside, canBeTaken, inHand } from '../../control/autopilot/sight';
+import { firstPose, takeOne } from '../../control/autopilot/trips';
+import { getRobot } from '../../robots';
+import { toolPointIn } from '../../robots/placing';
+import type { ReadyPose, RobotDefinition } from '../../robots/types';
+import type { Vec2 } from '../../shared/math';
+import type { PieceState } from '../../sim/types';
+import { CONTAINER, type Team } from '../../spec/field';
+import { BLOCK, type PieceKind } from '../../spec/pieces';
+import type { DrillPilot } from '../testing/play-drill';
+import type { SessionOptions } from '../types';
+import { containerOf, inContainer } from './field';
+import type { Job } from './situation';
+
+type Put = Extract<Job, { readonly put: PieceKind }>;
+
+/** What is on top of a stack lies less than this beside its place, in metres. */
+const ON_STACK = 0.035;
+/** A ready position that is this close to the right height will do. The rest is done by hand. */
+const HIGH_ENOUGH = 0.006;
+/** The hand stops this much above the right height, because the arm goes on a little. */
+const ARM_RUNS_ON = 0.004;
+/** After so many misses a person gives up on a piece. */
+const TRIES = 3;
+/** More misses than any driver accepts: such a piece is out of the question. */
+const NEVER = 99;
+
+export function followPlan(
+  plan: readonly Job[],
+  { robotId, team, pace = 'full' }: SessionOptions,
+  skill: Skill,
+  seed: number,
+): DrillPilot {
+  const robot = getRobot(robotId);
+  const options = { ...skill, seed, pace };
+  const [first] = plan;
+  if (!first || !('tree' in first)) return new Follower(robot, team, plan, options);
+  const [x, z] = inContainer(team, first.tree);
+  const places = [{ container: containerOf(team, first.tree), x, z }];
+  return new Autopilot(robot, team, { ...options, places });
+}
+
+class Follower extends KeyDriver {
+  constructor(
+    private readonly robot: RobotDefinition,
+    private readonly side: Team,
+    private readonly plan: readonly Job[],
+    options: Partial<AutopilotOptions>,
+  ) {
+    super(robot, side, options);
+  }
+
+  protected override *play(): Keys {
+    for (const job of this.plan) {
+      if ('take' in job) yield* this.take(job.take);
+      else if ('put' in job) yield* this.put(job);
+      else yield* pressAll(this.player, ['pickup-block', 'grip', 'carry']);
+    }
+  }
+
+  private *take(id: number): Keys {
+    const { player } = this;
+    yield* setGrip(player, false);
+    for (let tries = 0; tries < TRIES && !inHand(player).has(id); tries++) {
+      const piece = player.state.pieces[id]!;
+      if (canBeTaken(piece)) yield* this.fetch(piece);
+      else yield* this.liftOut(piece);
+    }
+  }
+
+  /** From the mat. */
+  private *fetch({ id, kind }: PieceState): Keys {
+    const { player } = this;
+    const take = takeOne(kind);
+    const others = player.state.pieces.filter((piece) => piece.id !== id);
+    const missed = new Map(others.map((piece) => [piece.id, NEVER]));
+    const choice = wayToPiece(player, { kind, pose: firstPose(take.press), holding: 0, missed });
+    if (choice) yield* pickUp(player, take, choice);
+  }
+
+  /** From a container. */
+  private *liftOut({ kind, position: [x, , z] }: PieceState): Keys {
+    yield* this.reachOver([x, z], this.poseFor(kind, 0));
+    yield* pressAll(this.player, [this.poseFor(kind, 0), 'grip', 'carry']);
+  }
+
+  private *put({ put: kind, at, on }: Put): Keys {
+    const { player } = this;
+    const pose = this.poseFor(kind, on);
+    yield* this.reachOver(this.topOf(inContainer(this.side, at)), pose);
+    const height = this.heightFor(kind, on);
+    if (Math.abs(this.heightIn(pose) - height) < HIGH_ENOUGH) {
+      return yield* pressAll(player, [pose, 'grip', 'carry']);
+    }
+    yield* player.think();
+    while (player.own.toolPoint[1] > height + ARM_RUNS_ON) yield* player.hold('arm-down');
+    yield* player.wait(0.2);
+    yield* pressAll(player, ['grip', 'carry']);
+  }
+
+  /** Drives until the hand is over a spot in a container. */
+  private *reachOver(spot: Vec2, pose: ReadyPose): Keys {
+    const { player } = this;
+    const route = wayToSpot(player, spot, pose);
+    if (route) yield* follow(player, route.legs);
+    yield* bringHand(player, aimAt(player, spot), player.shape.reach(pose));
+  }
+
+  /** What stands there already shows the place better than any plan. */
+  private topOf([x, z]: Vec2): Vec2 {
+    const [top] = this.player.state.pieces
+      .filter((piece) => beside(piece, x, z) < ON_STACK)
+      .sort((a, b) => b.position[1] - a.position[1]);
+    return top ? [top.position[0], top.position[2]] : [x, z];
+  }
+
+  /** Height of the hand when it lets go of a piece on this many blocks. */
+  private heightFor(kind: PieceKind, on: number): number {
+    return this.heightIn(firstPose(takeOne(kind).press)) + CONTAINER.floor + on * BLOCK.height;
+  }
+
+  private heightIn(pose: ReadyPose): number {
+    return toolPointIn(this.robot, pose)[1];
+  }
+
+  /** The ready position that comes closest to it. */
+  private poseFor(kind: PieceKind, on: number): ReadyPose {
+    const off = (pose: ReadyPose): number =>
+      Math.abs(this.heightIn(pose) - this.heightFor(kind, on));
+    return (['place-1', 'place-2', 'place-cone'] as const).reduce((best, pose) =>
+      off(pose) < off(best) ? pose : best,
+    );
+  }
+}

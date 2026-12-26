@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        drill: [precision, ramp-run, nursery-rush]
+        drill: [precision, ramp-run, nursery-rush, last-seconds]
         robot: [class-bot-plus, tree-lifter, roller-tube]
         pace: [calm, normal, full]
     steps:
@@ -35,9 +35,11 @@ jobs:
       - run: >
           npm run measure -- --only ${{ matrix.drill }} --robots ${{ matrix.robot }}
           --paces ${{ matrix.pace }}
+      # Every decision in a situation has numbers of its own: last-seconds/missing-cone/cone.
       - run: >
-          jq '{ "${{ matrix.drill }}": { "${{ matrix.robot }}": { "${{ matrix.pace }}":
-          .["${{ matrix.drill }}"]["${{ matrix.robot }}"]["${{ matrix.pace }}"] } } }'
+          jq 'with_entries(select(.key | split("/")[0] == "${{ matrix.drill }}"))
+          | map_values({ "${{ matrix.robot }}": { "${{ matrix.pace }}":
+          .["${{ matrix.robot }}"]["${{ matrix.pace }}"] } })'
           src/modes/measured-drills.json > part.json
       - uses: actions/upload-artifact@v7
         with:
