@@ -18,6 +18,8 @@ test('only whole matches against this level count, and a draw is not a win', () 
     // Ended after 13 seconds, 10 points ahead.
     played(110, {}, 13),
     played(110, { skill: 'regular' }, 13),
+    // Won, but by two people together.
+    { ...played(900, {}), crew: true } as const,
   ];
   expect(recordAgainst(results, 'rookie')).toEqual({ played: 3, won: 1 });
   expect(recordAgainst(results, 'champion')).toEqual({ played: 1, won: 1 });
