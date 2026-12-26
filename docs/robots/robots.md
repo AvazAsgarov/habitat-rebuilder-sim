@@ -248,6 +248,7 @@ The lift carries an upright tube that is open at the bottom. Two soft rollers at
 - **The cone goes in first.** Pieces come in from below, so what goes in first ends up on top.
 - **It needs room at the wall.** The chains above the tube reach 9 cm ahead of its middle. Closer to the wall they lean on it, and the tube hangs above the piece. [How near is near enough](#shared-limits).
 - **A block can turn on its edge.** It comes in slanted when the tube goes down beside its middle. Then there is no room for the next block. Open the rollers and begin again.
+- **A single cone can lean in the tube.** The closed tube cannot go around a stack, so a cone that you set on two blocks falls 2.6 cm. When it leans on a roller, going up takes it along. Hold `Q` for a moment while the tube is open: the cone stands up, and then you can lift the tube.
 - **It cannot count.** Nothing stops a fourth piece, and the referee takes 300 points for it.
 - **Everything comes out at once.** When the rollers open, the whole load goes.
 - **All four motors are in use.** There is no motor port left for another idea.
