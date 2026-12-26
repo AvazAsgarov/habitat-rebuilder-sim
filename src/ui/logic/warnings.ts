@@ -1,5 +1,6 @@
 /** When the match display changes its look. */
 import type { WayOff } from '../../control';
+import type { AssistLevel } from '../../control/types';
 import { MAX_CARRIED, MAX_LOOSE, RULES, type EndPenaltyId } from '../../spec/rules';
 import { formatPoints } from './format';
 import { ALONE, inWords, pageKey, type KeySigns } from './key-names';
@@ -64,6 +65,18 @@ export const coneHint = (
     : `${keys.rescue.long} (${rescuePrice(isFree)}).`;
   return `On a cone? Drive ${way}. Still stuck? ${lastWay}`;
 };
+
+/** The key that lifts the hand. On Hard there are no ready positions. */
+const lift = (level: AssistLevel, keys: KeySigns): string =>
+  `Lift it with ${inWords(keys.of(level === 'hard' ? 'arm-up' : 'pose:carry'))}.`;
+
+/** What gets a robot over the bumper whose hand is in the way. */
+export const handHint = (level: AssistLevel, keys: KeySigns = ALONE): string =>
+  `The hand is too low for the bumper. ${lift(level, keys)}`;
+
+/** What gets a robot away from a container that holds its hand. */
+export const containerHint = (level: AssistLevel, keys: KeySigns = ALONE): string =>
+  `The hand is still in the container. ${lift(level, keys)}`;
 
 /** What frees a robot that pieces hold. The other hints know their reason, this one does not. */
 export const holdHint = (way: WayOff, keys: KeySigns = ALONE): string =>

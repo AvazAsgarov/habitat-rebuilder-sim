@@ -3,7 +3,7 @@ import { TREE } from '../../control/bot/stacks';
 import type { Action } from '../../control/types';
 import { getRobot } from '../../robots';
 import type { ReadyPose } from '../../robots/types';
-import { graspedBy } from '../../rules/hands';
+import { graspedBy, isLifting, isOpening } from '../../rules/hands';
 import { LASTS_SECONDS } from '../../rules/limits';
 import { findStacks } from '../../rules/stacks';
 import { StateView } from '../../rules/state-view';
@@ -226,10 +226,12 @@ export class PrecisionJudge implements DrillJudge {
       if (!fitsOn(placed, load.pieces)) {
         return { task: words.tooEarly(missingUnder(placed, load.pieces)) };
       }
-      if (load.way <= IS_DOWN) return { task: words.TASK.open, keys: ['grip'] };
+      const isDown = load.way <= IS_DOWN && !isLifting(this.robotIn(view!));
+      if (isDown) return { task: words.TASK.open, keys: ['grip'] };
       return { task: words.TASK.down, keys: [this.key(this.hover.poseAfter(placed.length))] };
     }
     if (view && this.isHandInTheWay(view)) {
+      if (isOpening(view.state, this.options.team)) return { task: words.TASK.opening, keys: [] };
       return { task: words.TASK.leave, keys: [this.key('carry')] };
     }
     return { task: placed.length > 0 ? words.TASK.next : words.TASK.begin };

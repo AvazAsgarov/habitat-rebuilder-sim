@@ -3,11 +3,15 @@ import {
   ArmDriver,
   BumperWatch,
   ConeWatch,
+  ContainerWatch,
+  HandWatch,
   HoldWatch,
   RescueKey,
   type BumperMemory,
   type ConeMemory,
+  type ContainerMemory,
   type DriverMemory,
+  type HandMemory,
   type HoldMemory,
   type WayOff,
 } from '../control';
@@ -25,6 +29,8 @@ export type BotFactory = (options: BotOptions) => Bot;
 export interface PlayerMemory {
   readonly driver: DriverMemory;
   readonly bumper: BumperMemory;
+  readonly hand: HandMemory;
+  readonly container: ContainerMemory;
   readonly cone: ConeMemory;
   readonly hold: HoldMemory;
   readonly fastest: Pace;
@@ -34,6 +40,8 @@ export interface PlayerMemory {
 export class Player implements Bot {
   private readonly driver: ArmDriver;
   private readonly bumperWatch = new BumperWatch();
+  private readonly handWatch = new HandWatch();
+  private readonly containerWatch = new ContainerWatch();
   private readonly coneWatch = new ConeWatch();
   private readonly holdWatch = new HoldWatch();
   private readonly rescueKey = new RescueKey();
@@ -56,6 +64,8 @@ export class Player implements Bot {
     return {
       driver: this.driver.save(),
       bumper: this.bumperWatch.save(),
+      hand: this.handWatch.save(),
+      container: this.containerWatch.save(),
       cone: this.coneWatch.save(),
       hold: this.holdWatch.save(),
       fastest: this.fastestPace,
@@ -66,9 +76,11 @@ export class Player implements Bot {
    * The keys that are down now stay down: they belong to the present and not to the past. The speed
    * is a setting: it stays as the player has chosen it since.
    */
-  restore({ driver, bumper, cone, hold, fastest }: PlayerMemory): void {
+  restore({ driver, bumper, hand, container, cone, hold, fastest }: PlayerMemory): void {
     this.driver.restore(driver);
     this.bumperWatch.restore(bumper);
+    this.handWatch.restore(hand);
+    this.containerWatch.restore(container);
     this.coneWatch.restore(cone);
     this.holdWatch.restore(hold);
     this.rescueKey.forget();
@@ -79,6 +91,16 @@ export class Player implements Bot {
   /** The robot drives on the bumper and does not get across. */
   get isStuckOnBumper(): boolean {
     return this.bumperWatch.needsHelp;
+  }
+
+  /** Its hand is too low for the bumper, so the wheels do not get there. */
+  get isHandAtBumper(): boolean {
+    return this.handWatch.needsHelp;
+  }
+
+  /** It wants to drive off, and its hand is still down in a container. */
+  get isHandInContainer(): boolean {
+    return this.containerWatch.needsHelp;
   }
 
   /** The robot hangs on a fallen cone, and this is the way off. */
@@ -126,9 +148,12 @@ export class Player implements Bot {
     const key = held.has('forward') ? 'forward' : 'back';
     const driven = held.has('forward') === held.has('back') ? null : key;
     this.bumperWatch.update(robot, driven !== null, dt);
+    this.handWatch.update(state, robot, driven !== null, dt);
+    this.containerWatch.update(state, robot, driven === 'back', dt);
     this.coneWatch.update(state, robot, dt);
-    // The other two know the reason, so they say it better.
-    if (this.isStuckOnBumper || this.wayOffCone) this.holdWatch.forget();
+    // The others know the reason, so they say it better.
+    const isKnown = this.isStuckOnBumper || this.isHandAtBumper || this.wayOffCone !== null;
+    if (isKnown) this.holdWatch.forget();
     else this.holdWatch.update(state, robot, driven, dt);
     return {
       command: this.driver.update({ held, pressed }, robot, dt),

@@ -4,4 +4,4 @@
  * before stay visible, but nobody has to beat them. A release without such a change keeps the number,
  * and every player keeps the best runs.
  */
-export const EDITION = 1;
+export const EDITION = 2;

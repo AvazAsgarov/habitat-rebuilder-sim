@@ -199,13 +199,22 @@ test('a slow computer brings one line, and never two', async ({ page }) => {
 });
 
 const stuck: SessionStatus['robot'] = {
-  ...{ team: 'blue', speed: 0, current: 0, toolPoint: [-1, 0.2, 0.1], gripClosed: false },
+  ...{
+    team: 'blue',
+    speed: 0,
+    current: 0,
+    toolPoint: [-1, 0.2, 0.1],
+    gripClosed: false,
+    isHandOpening: false,
+  },
   ...{
     carrying: 0,
     cones: 0,
     loose: 0,
     rescueIn: null,
     isStuckOnBumper: true,
+    isHandAtBumper: false,
+    isHandInContainer: false,
     wayOffCone: null,
     wayFree: null,
     isRescueAsked: false,
@@ -242,8 +251,13 @@ test('who does not get over the bumper or hangs on pieces reads what helps', asy
   await expect(cone).toBeHidden();
   const held = page.getByText('Something holds the robot. Drive back with S.');
   await expect(held).toBeInViewport({ ratio: 1 });
-  await say({ status: { robot: { ...stuck, isStuckOnBumper: false } } });
+  // The hand is the reason why it is stuck, so that comes first.
+  await say({ status: { robot: { ...stuck, isHandAtBumper: true } } });
   await expect(held).toBeHidden();
+  const hand = page.getByText('The hand is too low for the bumper. Lift it with 3.');
+  await expect(hand).toBeInViewport({ ratio: 1 });
+  await say({ status: { robot: { ...stuck, isStuckOnBumper: false } } });
+  await expect(hand).toBeHidden();
 });
 
 test('from above, the hint stands beside the field, and goes back with the next camera', async ({

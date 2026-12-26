@@ -31,6 +31,16 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 
 **Better**
 
+- Loose cones hardly slow your robot down any more, as real foam would. Before, twelve cones in one block stopped every robot at low power, and so did a single cone between a robot and the wall beside it.
+- The lifts of Tree Lifter and Roller Tube bend a little when they hit something, as thin metal does. Before, a wall could give them more energy than they brought, and some landed on their backs.
+- A cone tips more easily, because its weight now sits where its shape has it, 7 mm higher than before. A whole tree in the claw of Tree Lifter falls apart on the bumper when you cross it fast. So the display says when to hold `Shift`, and the recipe of the robot does, too. At Calm speed nothing falls.
+- Pressed foam no longer shoots a robot across the field. In 200 rough matches that happened twice in version 0.5.0 and not once now.
+- A crash into a wall stops your robot instead of throwing it back. At full speed it now goes back 1 to 6 cm; before, it was up to 27 cm.
+- With breakdowns on, a calm hit at a wall never costs you the servo of the hand. At full speed with the hand out, the two lifts always lose it.
+- The display waits until the hand has let go before it says "Take the hand away". Whoever left too soon pulled the tree over.
+- Three stars never ask for more than our exact driver reaches. With Roller Tube in Precision they did.
+- Foam drives differently now, so nobody has to beat a best run of an older version. The list still shows those runs, with their version.
+- A hand that is too low for the bumper stops the robot there. Now the display says so and names the key that lifts it. It says the same when your hand is still down in a container and you want to drive off.
 - The countdown stands in the clock instead of the middle of the field, so you see the pieces and can plan. What to do now stands above the keys instead of over the containers.
 - The learning path never asks for what you have shown already. A piece carried over the bumper counts in every mode, and so do a block and a tree in a drill. The first two steps have no clock.
 - Every result says what to try next, also when it has finished a step. If that is only another setting, such as Normal speed or the red side, a button plays again with it.
@@ -52,6 +62,14 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - Too many loose pieces cost points once they lie there for a whole second. Before, a cone that was a finger's width over the line for a moment could cost 300, and no referee would have seen it.
 - The tips for the first tree and for the wall now give the same distance.
 - The rules reference says what the competition asks for before and at the finals, with the age of the students and the Finalist Guide.
+- The speed of the bot fits its level: Rookie drives at Calm, Regular at Normal and Champion at Full.
+- The bot does better when you push or ram it, but it still loses points then, and often more than it earns. It looks at your robot before it drives off, goes round it and carries on somewhere else. Shoved over the line, it drives straight back. When it works itself free at a container, it stays on its side. When it finds no way, it asks for a rescue instead of standing still for up to two minutes.
+- The bot no longer drives into a robot that lies on its back.
+- With a whole tree in the claw, Tree Lifter's bot slows down at the bumper, as the app tells you to. Left alone, the Champion now mostly builds seven trees, not eight.
+- With nothing left to do, the bot drives back to its start. Near the end it takes no piece that it cannot bring away in time, and above the nursery it lets go of what it holds.
+- After a repair the bot lifts its hand first. Before, it could push away every piece that it wanted to take.
+- The bot carries blocks and cones that fell over off its side. A piece that it missed twice it leaves alone.
+- A rescued robot stands where it can drive off: 30 cm away from the robot that was in its way, if there is room.
 - A robot no longer stays slow when both `Shift` keys were down.
 - Whoever still presses `Space` or `Enter` when the clock ends starts no new match any more. The result stays until you have seen it. A break that comes by itself waits for you in the same way.
 

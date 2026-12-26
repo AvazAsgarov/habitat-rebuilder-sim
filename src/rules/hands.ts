@@ -1,10 +1,46 @@
 /** Which pieces a robot has: in its closed hand, on its deck, and stacked on those. */
-import type { RobotState } from '../sim/types';
+import { getRobot } from '../robots';
+import type { RobotState, WorldState } from '../sim/types';
 import type { Team } from '../spec/field';
 import { pieceHeight } from '../spec/pieces';
 import { BETWEEN_FINGERS } from './limits';
 import type { StateView } from './state-view';
 import { isAbove } from './support';
+
+/** A finger that moves slower than this stands still, m/s. An opening one has 0.1 and more. */
+const STILL = 0.02;
+
+/** An arm or a lift that turns slower than this stands still, rad/s. That is 2 cm/s at the hand. */
+const CALM = 0.05;
+
+/** The hand is still on its way up or down. A piece that it lets go now falls and lands beside. */
+export const isLifting = ({ robotId, joints }: RobotState): boolean =>
+  Object.keys(getRobot(robotId).poses.carry.joints).some(
+    (id) => Math.abs(joints[id]?.speed ?? 0) > CALM,
+  );
+
+/** A piece that moves slower than this lies still, m/s. */
+const AT_REST = 0.01;
+/** Pieces so close to the middle of the hand, seen from above and in metres, lean on its fingers. */
+const AT_HAND = 0.06;
+
+/**
+ * The hand has let go, but its fingers or the pieces between them still move. A robot that leaves now
+ * takes them along and knocks the tree over. Whatever tells a player to take the hand away waits for
+ * this.
+ */
+export function isOpening({ robots, pieces }: WorldState, team: Team): boolean {
+  const robot = robots.find((candidate) => candidate.team === team);
+  if (!robot || robot.gripClosed) return false;
+  const { robotId, joints, toolPoint } = robot;
+  return (
+    getRobot(robotId).gripper.joints.some((id) => Math.abs(joints[id]?.speed ?? 0) > STILL) ||
+    pieces.some(
+      ({ speed, position: [x, , z] }) =>
+        speed > AT_REST && Math.hypot(x - toolPoint[0], z - toolPoint[2]) < AT_HAND,
+    )
+  );
+}
 
 /**
  * The hand is closed around this piece. Without the look at its place, a closed hand that nudges a

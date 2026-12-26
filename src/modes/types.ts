@@ -83,12 +83,18 @@ export interface RobotStatus {
   readonly current: number;
   readonly toolPoint: Vec3;
   readonly gripClosed: boolean;
+  /** It has let go, but the fingers or the pieces still move. To leave now would take them along. */
+  readonly isHandOpening: boolean;
   readonly carrying: number;
   /** How many of the carried pieces are cones. */
   readonly cones: number;
   readonly rescueIn: number | null;
   /** It has driven on the bumper for two seconds without getting on. True until it is off. */
   readonly isStuckOnBumper: boolean;
+  /** Its low hand has met the bumper, and for two seconds it has not got on. True until it is off. */
+  readonly isHandAtBumper: boolean;
+  /** It has driven back for two seconds, and a container holds its low hand. True until it is out. */
+  readonly isHandInContainer: boolean;
   /** Set while the robot hangs on a fallen cone: the way it has to drive to get off. */
   readonly wayOffCone: WayOff | null;
   /** Set while anything else holds it, after three seconds with a drive key: the way it came. */

@@ -84,14 +84,14 @@ All three have the same wheels and motors and only parts from a real kit. In the
 
 | Measured | Class Bot Plus | Tree Lifter | Roller Tube |
 | --- | --- | --- | --- |
-| Points, exact driver | **585** (570 to 600) | **1076** (690 to 1120) | **994** (930 to 1120) |
-| Trees, exact driver | 4 | 7.8 | 7.1 |
-| Points, learner | **421** (420 to 430) | **562** (-180 to 700) | **671** (420 to 700) |
-| Trees, learner | 3 | 4.4 | 4.8 |
-| Seconds for one tree | 39 | 21 | 23 |
+| Points, exact driver | **587** (570 to 600) | **1035** (740 to 1120) | **963** (840 to 980) |
+| Trees, exact driver | 4 | 7.4 | 6.9 |
+| Points, learner | **423** (420 to 430) | **633** (320 to 700) | **672** (530 to 700) |
+| Trees, learner | 3 | 4.6 | 4.8 |
+| Seconds for one tree | 39 | 23 | 24 |
 | Trips for one tree | 3 | 1 | 1 |
 | Claw and arm keys for one tree | 18 | 16 | 10 |
-| How far the hand may miss a piece | 18 mm | 18 mm | 17 mm |
+| How far the hand may miss a piece | 24 mm | 19 mm | 16 mm |
 | Matches with each driver | 16 | 16 | 16 |
 
 <!-- measured:end -->
@@ -138,7 +138,7 @@ TypeScript, [three.js](https://threejs.org) for the picture, [Jolt](https://gith
 
 - **A robot is one data file,** like [tree-lifter.ts](src/robots/tree-lifter.ts). The same tests make every robot cross the bumper and build a tree.
 - **The same keys give the same match,** to the last digit. [A test](src/sim/state.test.ts) saves the state in the middle of a rescue and compares the futures.
-- **A robot is 3,000 times heavier than a foam block** and would press it through the floor. [contacts.ts](src/sim/jolt/contacts.ts) corrects the weight in exactly those contacts, and nowhere else.
+- **A robot is 3,000 times heavier than a foam block** and would press it through the floor. [masses.ts](src/sim/jolt/masses.ts) lets a piece count as heavier while a robot touches it, and only as much as it has to.
 
 ## Run it yourself
 
