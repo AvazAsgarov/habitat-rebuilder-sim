@@ -69,12 +69,12 @@ A 6 kg robot with 6.8 J is as fast as 1.5 m/s. [A test](../../src/sim/energy.tes
 
 | What | Why | Effect |
 |---|---|---|
-| A foam piece counts as 0.25 kg where a robot stands on it or presses it against the floor, as 0.013 kg where a robot pushes it sideways, and as 2 kg where a robot pushes a loose piece against a wall or the side of the bumper | A robot thousands of times heavier would otherwise push it through the mat or the wall. Nothing sinks into the mat from a push sideways, so a smaller number is enough there | Driving over a block lifts the robot, as it should. A piece at the claw keeps its real mass, and so does everything between two robots. A piece under a robot still presses on the floor with its own weight only |
+| A foam piece at a robot counts as heavier than it is: 0.25 kg where the robot stands on it, 0.013 kg where the robot pushes it sideways, and 2 kg where it pushes the piece against a wall or the side of the bumper. [How we count](#how-heavy-is-a-piece-at-a-robot) | A robot thousands of times heavier would otherwise push it through the mat or the wall. Nothing sinks into the mat from a push sideways, so a smaller number is enough there | Driving over a block lifts the robot, as it should. A piece in the claw keeps its real mass, and so does everything between two robots. On the floor a piece presses with its own weight only |
 | When several parts of one robot touch a piece, it counts alike for all of them | With two numbers for one piece the forces no longer fit together, and the robot pushes itself. A cone stuck between two bars of the frame drove robots off at up to 5 m/s, and the claw of Tree Lifter once jumped up at 4 m/s | None that a player can see. We put 720 robots down in the middle of standing pieces, and none got faster than 1 m/s |
 | Standing cones brake a robot too much, because of the row above | With their real mass, pieces sank into the mat or shot away | At a fifth of full power one cone in front of the frame takes 2 to 3 % of the speed, three cones take 7 to 8 %. At half power three cones take 9 to 12 %. Blocks take nothing. Twelve cones in one block stop every robot at a fifth of the power, and two of the three at half power. At full power all three push them away. Real cones would hardly be felt |
 | The frame is open between its bars, as on the real robot. Above the bars everything is one box | The parts up there have many small gaps, and a shape for each would cost too much computing time | A cone can stand between two bars, but only as deep as the bars are thick |
 | Only the frame and the wheels dent foam | A claw presses with little force and would leave a mark of a few tenths of a millimetre | See [Foam gives way](#foam-gives-way) |
-| An omni wheel is two bodies: a tread that only meets the floor and slides along its axle, and a hub that meets pieces and walls | The engine knows friction in all directions only | The tread is put back on its axle after every step. Its rollers drag with 4 % of the weight (estimate) |
+| An omni wheel is two bodies: a tread that only meets the floor and slides along its axle, and a hub that meets pieces and walls | The engine knows friction in all directions only | The tread is put back on its axle after every step. Its rollers drag with 4 % of the weight (estimate). The motor turns only the tread, and the hub turns freely. Until version 0.5 the hub had a second motor, always one step late, and it braked: robots reached 1.43 m/s after 1.3 s, now it is 1.49 m/s. They get over the bumper as before |
 | Each wheel has a guard of almost the same size that belongs to the frame. Only walls, containers and other robots touch it | Wheels weigh a fiftieth of the robot. A wall that stops only the wheel cannot stop the robot within one step | Before, a tail that swung against a wall went up to 25 mm into it, and a wheel could hook onto the wall of a container. Now it is 3 mm at most |
 | A turning robot and what it holds are shifted along their curved path | The engine moves everything straight ahead for one step | Without it a held cone creeps out of the claw after a few turns |
 | Lying pieces roll with a resistance of 20 rad/s2 | The engine has no rolling resistance | A fallen cone stops instead of rolling around for the whole match |
@@ -92,6 +92,17 @@ A 6 kg robot with 6.8 J is as fast as 1.5 m/s. [A test](../../src/sim/energy.tes
 | The mat can only push up | The same fault once pushed the claw of a fallen robot 16 cm down into the mat, and the robot flew up at 128 m/s | None that a player can see |
 | A piece that gets out of the field is put back at the nearest free place. A fallen cone stays fallen | Nobody can fetch it during a match | Rare. The simulator counts how often it happens |
 | No fuse, no weak battery, no drag in chain and axles | Their values are not known for this kit | A real robot is a little slower, and long pushing can blow its fuse |
+
+## How heavy is a piece at a robot?
+
+The engine solves all pushes of a step in rounds. It gets lost when a robot of 6 kg stands on a cone of 4 g: the cone sinks into the mat. So a piece at a robot counts as heavier. Four rules keep that honest:
+
+1. **One mass for everything.** The piece counts the same against the robot, the floor and other pieces. Until version 0.5 only the push of the robot counted that way. Then the robot felt the friction of the foam many times too strong, and twelve standing cones stopped it.
+2. **On the floor only its own weight.** The heavy piece is pulled down with its real 2 to 4 g, so its friction stays as small as it is.
+3. **A row counts as one.** When a piece leans on another one and that one on a wall, each of them has to carry the whole push. The same goes for a stack under a robot. There all pieces count the same. Other pieces that only touch it count a tenth.
+4. **Light again in small steps.** A piece gets lighter by half at most in one step. The engine starts each step from the pushes of the last one. A cone that went from 2 kg back to 4 g at once kept the big pushes and threw a robot away at 48 m/s.
+
+[Tests](../../src/sim/mass.test.ts) check all four with every robot.
 
 ## Foam gives way
 
