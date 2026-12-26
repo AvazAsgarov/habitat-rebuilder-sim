@@ -18,7 +18,7 @@ import { isFallen, isSkewed } from './fallen';
 import type { Guard } from './guard';
 import type { Hunter } from './hunter';
 import { openJobs } from './jobs';
-import { looseOnes } from './pieces';
+import { isAboveNursery, looseOnes } from './pieces';
 import { optionsIn, type Option } from './plan';
 import { rivalOf } from './rival';
 import { canTopOut } from './stacks';
@@ -50,6 +50,10 @@ const AT_TREES = CONTAINER_SPOTS[0]!.position[2] + 0.2;
 const MOVED = 0.02;
 /** Seconds that it needs to set a load down once the hand is above the spot. */
 const SETTING_DOWN = 2;
+/** With fewer seconds than this left, no load gets from the nursery into a container. */
+const TOO_FAR = 6;
+/** From a robot that is slower than this, in m/s, a piece falls straight down. */
+const ROLLS = 0.2;
 /** How long a move will take, it knows from the average of its last ones. */
 const LAST_MOVES = 3;
 /** Seconds that it expects before the first one. */
@@ -150,6 +154,7 @@ export class Play {
     const { player } = this;
     const start = player.time;
     const load = this.load();
+    if (load.length > 0 && this.mustLetGo) return yield* this.letGo();
     const options = this.options(load);
     if (options.length === 0) return 'nothing left';
     const { nextComes } = this.hunter;
@@ -216,6 +221,18 @@ export class Play {
     return MATCH_SECONDS - this.player.time;
   }
 
+  /** The load gets nowhere any more. But in the nursery it may lie anywhere, so the hand opens. */
+  private get mustLetGo(): boolean {
+    return this.timeLeft < TOO_FAR && isAboveNursery(this.player);
+  }
+
+  private *letGo(): Keys<Failure | null> {
+    const { player } = this;
+    while (Math.hypot(player.own.velocity[0], player.own.velocity[2]) > ROLLS) yield* player.hold();
+    if (isAboveNursery(player)) yield* setGrip(player, false);
+    return null;
+  }
+
   private *take(way: Way<Errand>, isNews: () => 'hunted' | null): Keys<Failure | null> {
     const { player } = this;
     const { press, spot, pick } = way.goal;
@@ -240,7 +257,9 @@ export class Play {
     isNews: () => 'hunted' | null,
   ): Keys<Failure | null> {
     const { player } = this;
-    const isLate = () => (this.timeLeft < SETTING_DOWN ? 'late' : isNews());
+    const isPutBack = way.goal.option.do === 'put back';
+    const isTooLate = () => (isPutBack ? this.mustLetGo : this.timeLeft < SETTING_DOWN);
+    const isLate = () => (isTooLate() ? 'late' : isNews());
     const job = this.bring(way, () => way.goal.spot);
     const arrival = yield* this.guard.unless(job, isLate);
     if (typeof arrival === 'string') return arrival;

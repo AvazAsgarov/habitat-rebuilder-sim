@@ -1,7 +1,7 @@
 /** Which pieces on the floor are worth the way. */
-import { sideAt } from '../../rules/zones';
+import { grow, sideAt } from '../../rules/zones';
 import type { PieceState } from '../../sim/types';
-import { PLAN, rectToWorld } from '../../spec/field';
+import { insideRect, PLAN, rectToWorld } from '../../spec/field';
 import { BLOCK, type PieceKind } from '../../spec/pieces';
 import type { Vec2 } from '../../shared/math';
 import type { Player } from '../autopilot/player';
@@ -42,21 +42,25 @@ export function piecesFor(player: Player, kind: PieceKind, isLost = false): Piec
   return isLost ? sorted : sorted.slice(0, CHOICE);
 }
 
-const NURSERY = rectToWorld(PLAN.nursery);
-/** Air around a piece that it puts back into the nursery, and to the edge, in metres. */
+/** The nursery without its edge: from here a piece hardly rolls out. In metres. */
+const NURSERY = grow(rectToWorld(PLAN.nursery), -0.12);
+/** Air around a piece that it puts back, in metres. */
 const AIR = 0.05;
-const FROM_EDGE = 0.12;
 const DEPTHS = [0, 0.12, 0.24];
 const ROWS = 9;
 
 /** Free spots in the nursery close to the own side. */
 export function freeSpots({ state, team }: Player): Vec2[] {
   const around = lyingAround(state);
-  const [top, bottom] = [NURSERY.minZ + FROM_EDGE, NURSERY.maxZ - FROM_EDGE];
+  const { minZ, maxZ, maxX } = NURSERY;
   return DEPTHS.flatMap((depth) =>
     Array.from({ length: ROWS }, (_, i): Vec2 => [
-      towards(team) * (NURSERY.maxX - FROM_EDGE - depth),
-      top + (i / (ROWS - 1)) * (bottom - top),
+      towards(team) * (maxX - depth),
+      minZ + (i / (ROWS - 1)) * (maxZ - minZ),
     ]),
   ).filter(([x, z]) => around.every((piece) => beside(piece, x, z) > 2 * BLOCK.radius + AIR));
 }
+
+/** What the hand lets go now falls into the nursery. */
+export const isAboveNursery = ({ own: { toolPoint } }: Player): boolean =>
+  insideRect(NURSERY, toolPoint[0], toolPoint[2]);
