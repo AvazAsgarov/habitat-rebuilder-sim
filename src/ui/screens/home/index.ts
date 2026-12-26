@@ -29,7 +29,8 @@ export interface HomeScreen {
   readonly element: HTMLElement;
   /** The newest result comes first. */
   show(settings: Settings, known: Evidence): void;
-  focus(): void;
+  /** `wasPlaying`: a last press of the match may still arrive, and must not press a button. */
+  focus(wasPlaying: boolean): void;
 }
 
 /** Pages on which the arrows change no robot. */
@@ -222,11 +223,11 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
       known = nextKnown;
       refresh();
     },
-    focus() {
+    focus(wasPlaying) {
       drawer.closeAll();
       // The picture is drawn right after this, so it has to know its room already.
       measure();
-      guard.arm(250);
+      if (wasPlaying) guard.arm(250);
       front.focus();
     },
   };

@@ -31,9 +31,9 @@ export function quietButtons(page: HTMLElement): QuietButtons {
     },
     { capture: true },
   );
-  // Who comes back to the window has to find the keys first, or may still press them.
+  page.addEventListener('pointerdown', () => quiet.use(), { capture: true });
   window.addEventListener('focus', () => {
-    if (!quiet.isWaiting() && page.checkVisibility()) quiet.begin(performance.now());
+    if (page.checkVisibility()) quiet.comeBack(performance.now());
   });
 
   return {
