@@ -48,7 +48,10 @@ beforeEach(() => {
 const open = (clips: readonly Clip[], modeId = 'solo-match'): void =>
   room.open(
     { type: 'review', clips, moments: [], start: 0, end: 100 },
-    { mode: getMode(modeId), team: 'blue', mistakeOf: 'blue', camera: 'top' },
+    {
+      ...{ mode: getMode(modeId), team: 'blue', mistakeOf: 'blue' },
+      cameraOf: () => 'top',
+    },
   );
 const draw = (seconds = 0): ReplayState => {
   for (let ms = 0; ms <= seconds * 1000; ms += 20) room.draw((nowMs += 20));
@@ -139,13 +142,19 @@ test('of two friends each can walk through their own scenes', () => {
   const theirs = clip(80, { team: 'red' });
   room.open(
     { type: 'review', clips: [...CLIPS, theirs], moments: [], start: 0, end: 100 },
-    { mode: getMode('friend-match'), team: 'blue', mistakeOf: null, camera: 'top' },
+    {
+      ...{ mode: getMode('friend-match'), team: 'blue', mistakeOf: null },
+      cameraOf: (team) => (team === 'red' ? 'chase' : 'top'),
+    },
   );
   expect(ui.openReplay.mock.lastCall![0]).toMatchObject({ isDuel: true, isFriends: true });
   // Of all mistakes the last one, whoever made it.
   expect(draw()).toMatchObject({ clip: theirs, only: null });
+  // Nothing of it can be seen from close up, so each scene is seen as its own player saw it.
+  expect(view.lookFrom.mock.lastCall).toEqual(['chase', 'red']);
   room.only('blue');
   expect(draw()).toMatchObject({ clip: late, only: 'blue' });
+  expect(view.lookFrom.mock.lastCall).toEqual(['top', 'blue']);
   press(REPLAY_KEYS.next);
   expect(draw().clip).toBe(tree);
   press(REPLAY_KEYS.previous);

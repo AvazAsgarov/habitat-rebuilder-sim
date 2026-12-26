@@ -65,7 +65,7 @@ describe('a crew', () => {
     expect(people.takeHands()).toEqual([
       { held: ['forward', 'arm-up', 'grip'], pressed: ['forward', 'arm-up', 'grip'] },
     ]);
-    expect(people.wish('KeyN')).toEqual({ for: 'rescue', team: 'blue' });
+    expect(people.wish(set.page.right.rescue)).toEqual({ for: 'rescue', team: 'blue' });
   });
 
   test.each(SIDES)(

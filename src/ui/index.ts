@@ -57,9 +57,9 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
   let isCrew = false;
   /** Two people have other keys than one. */
   let penaltyKey: string = PAGE_KEYS.penalties;
+  const areTwo = (): boolean => isCrew || match === matchForTwo;
   const setKeys = (id: string): void => {
-    const areTwo = isCrew || match === matchForTwo;
-    penaltyKey = areTwo ? keySet(id).both.penalties : PAGE_KEYS.penalties;
+    penaltyKey = areTwo() ? keySet(id).both.penalties : PAGE_KEYS.penalties;
   };
 
   const robotOf = (robotId: string): RobotDefinition =>
@@ -79,8 +79,12 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
 
   // Keys of the display itself: the penalty list, and in a drill the way back to its start.
   window.addEventListener('keydown', (event) => {
-    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.code === penaltyKey && current === 'match') match.toggleLog();
+    const isShortcut = event.ctrlKey || event.metaKey || event.altKey;
+    // One of two people may hold such a key by mistake, and the other one still wants the list.
+    const isList = event.code === penaltyKey && current === 'match' && (!isShortcut || areTwo());
+    if (isList && isShortcut) event.preventDefault();
+    if (isList && !event.repeat) match.toggleLog();
+    if (event.repeat || isShortcut) return;
     if (event.code !== PAGE_KEYS.back || !mode?.drill) return;
     if (current === 'result') result.restartByKey(event.timeStamp);
     // Not in the pause menu: there the key looks like the way back, and would throw a run away.

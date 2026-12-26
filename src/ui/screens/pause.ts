@@ -1,4 +1,5 @@
 /** The pause menu: what to do next on the left, the keys and the way to a tree on the right. */
+import { SIDES, TEAM_AT, type Side } from '../../control';
 import { allowsRewind } from '../../modes';
 import type { ModeDefinition, SessionStatus } from '../../modes/types';
 import { paceOf } from '../../progress';
@@ -11,6 +12,7 @@ import { formatClock, formatPoints } from '../logic/format';
 import { pageKey } from '../logic/key-names';
 import { fitsTwo, TOO_NARROW } from '../logic/halves';
 import { LEVEL_NAMES } from '../logic/names';
+import { choiceOf, choose } from '../logic/people';
 import { QUIET_MS } from '../logic/quiet';
 import { SIDE_NAMES } from '../logic/team-words';
 import { el, walkWithArrows } from '../parts/dom';
@@ -67,12 +69,14 @@ export function createPause(
     actions.changeSettings(settings);
   };
   const pace = paceChoice('pause', change);
-  const ownPace = paceChoice('pause-blue', change, 'Blue speed');
-  const friendPace = paceChoice(
-    'pause-red',
-    (part) => change({ friend: { ...settings.friend, ...part } }),
-    'Red speed',
-  );
+  const friendPaceOf = (side: Side, name: string) =>
+    paceChoice(
+      name,
+      (part) => change(choose(shared(), side, part)),
+      `${SIDE_NAMES[TEAM_AT[side]]} speed`,
+    );
+  const ownPace = friendPaceOf('left', 'pause-blue');
+  const friendPace = friendPaceOf('right', 'pause-red');
   friendPace.element.dataset.owner = 'red';
   const quality = qualityChoice('pause', change);
   const camera = cameraChoice('pause', ({ camera }) => {
@@ -224,12 +228,12 @@ export function createPause(
       const { mode, status } = paused;
       ({ settings, isCrew } = paused);
       shownMode = mode;
-      const { friend, level } = settings;
+      const { level } = settings;
       const drill = mode?.drill;
       const areFriends = isFriends();
       pace.set(paceOf(settings));
-      ownPace.set(paceOf(settings));
-      friendPace.set(paceOf(friend));
+      ownPace.set(choiceOf(shared(), 'left').pace);
+      friendPace.set(choiceOf(shared(), 'right').pace);
       pace.element.hidden = areFriends;
       ownPace.element.hidden = friendPace.element.hidden = !areFriends;
       // Each of two friends has a key for it, and the row would not say whose camera it is.
@@ -243,10 +247,11 @@ export function createPause(
       const robot = (robotId: string): HTMLElement => el('strong', {}, robotOf(robotId).name);
       playing.replaceChildren(
         ...(areFriends
-          ? [
-              ...[`${SIDE_NAMES.blue}: `, robot(settings.robotId), `, ${LEVEL_NAMES[level]}. `],
-              ...[`${SIDE_NAMES.red}: `, robot(friend.robotId), `, ${LEVEL_NAMES[friend.level]}.`],
-            ]
+          ? SIDES.flatMap((side) => {
+              const chosen = choiceOf(shared(), side);
+              const who = `${SIDE_NAMES[TEAM_AT[side]]}: `;
+              return [who, robot(chosen.robotId), `, ${LEVEL_NAMES[chosen.level]}. `];
+            })
           : [
               robot(settings.robotId),
               `, ${LEVEL_NAMES[level]}. ${mode?.title ?? ''}${against}${together}.`,

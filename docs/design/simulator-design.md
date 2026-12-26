@@ -87,7 +87,7 @@ Comparing prediction and result is a lesson in itself, and comparing the robots 
 
 Two students can play on one laptop, in two ways:
 
-- **Against each other.** Each has a robot, a level of help, a speed and a camera of their own. The first player sits on the left and is blue. The other one is red.
+- **Against each other.** Each has a robot, a level of help, a speed and a camera of their own. The first player sits on the left and is blue. The other one is red. These choices are kept apart from those of a player alone, so swapping sides changes nothing for the next match alone.
 - **As a crew.** One drives, the other one has the arm and the claw. [The rules allow two controllers](../competition/rules.md). It is a choice in free practice, in the solo match and in the match against a bot. The two can swap their jobs.
 
 There are two sets of keys:
@@ -100,8 +100,8 @@ There are two sets of keys:
 | Ready positions | `1` to `6` | `7` `8` `9` `0` `-` `=` | the same |
 | Arm down and up by hand | `Q` `E` | `[` `]` | the same |
 | Hand down and up by hand | `F` `R` | `;` `'` | `.` `/` |
-| Camera | `C` | `O` | the same |
-| Rescue | `T` | `N` | the same |
+| Camera | `C` | `O` | left arrow |
+| Rescue | `T` | `M` | right arrow |
 
 `H` shows the keys, `V` opens the replay and `Esc` stops the match, for both. The list of penalties is on `L`, and with the letters on `G`. In a crew the operator's drive keys move the arm and the hand, because the fingers lie there anyway.
 
@@ -111,14 +111,18 @@ The reasons:
 - The keys are places on the keyboard and not letters. They stay where they are on an Azerbaijani, Turkish or Russian layout. No key belongs to the block of numbers, which small laptops do not have.
 - Only one of the two `Shift` keys is used. When both are down and the first one goes up, Windows does not say so. One robot would then stay slow because of the other player. The right `Shift` also turns on the filter keys of Windows when it is held for eight seconds.
 - `Shift` pressed five times turns on the sticky keys of Windows. Whoever taps it often takes `Z`.
-- `Ctrl` or `Alt`, held by mistake, stops nobody. `Ctrl` and `W` close the page, and no page can forbid that. So the browser asks first while the clock runs.
+- A rescue costs points. So its key never lies beside one that the same hand holds, nor beside a key of the other team. With the letters only the arrows are far enough away for that. A test measures it on the drawn keyboard.
+- `Backspace` lies beside `=`, which places the cone. So a crew goes back in time only from the pause: `Esc` first, then `Backspace`.
+- `Ctrl` or `Alt`, held by mistake, takes no key from the other one: driving, camera, rescue and the keys of the page go on. Three keys are beyond any page: with `Ctrl` the browser keeps `W`, `T` and `N` for itself. `Ctrl` and `W` close the page, so the browser asks first while the clock runs. `Ctrl` and `T` open another tab, and there the match stops by itself. `N` has no job for two.
 - When one of them stops the match or the window loses its focus, both robots stop, and nobody holds a key any more.
 
 **Keys that get lost.** Many keyboards report only some keys when several are down. It depends on how the keys are wired, and no page can find out without trying. So before their first match both hold the keys of a slow curve and of the claw at the same time. The page shows what arrives, names what got lost and offers the other set. Arrows and letters are wired in different ways. `src/control/key-check.test.ts` tries both sets on the wiring of a real laptop, as the Linux kernel lists it: the arrows lose a key there, the letters do not.
 
-**What counts.** A match of two people is in the list of results, but it is never a best score and proves no step of the learning path: those are about one person. A crew can go back five seconds, as one player can. Two friends cannot, because it would take points from the other one. The replay knows the mistakes of both, and each can look at their own.
+Other keyboards report six keys at once and `Shift`, whichever keys these are. Two friends hold seven and `Shift` there, so both sets lose one. A crew holds at most five, so it loses none. The page says so when both sets have failed: a second keyboard on USB helps, or one robot together. Friends and crews hold different keys, so each has a check of its own, for each set of keys. The page remembers which ones were done. Whoever plays on Hard has no ready positions, and holds the key that lifts the arm instead.
 
-A crew is one pair of hands: the page joins the keys of both. So two people can do exactly what one can, and the physics does not know the difference. Two friends play the match that each would have alone, as long as their robots do not meet. `src/modes/two-people.test.ts` checks both.
+**What counts.** A match of two people is in the list of results, but it is never a best score and proves no step of the learning path: those are about one person. A crew can go back five seconds, as one player can. Two friends cannot, because it would take points from the other one. The replay knows the mistakes of both, and each can look at their own. Away from the close-up a scene is seen through the camera that its own player has chosen.
+
+A crew is one pair of hands: the page joins the keys of both. So two people can do exactly what one can, and the physics does not know the difference. Two friends play the match that each would have alone, as long as their robots do not meet. `src/app/crew.test.ts` plays one match twice, by one player and through the keys of two. `src/modes/two-people.test.ts` compares two friends with two single players.
 
 **Choosing.** Both sit in front of the same page, so nobody has to wait for the mouse: the left one chooses with the driving keys, the right one with theirs, and each says "ready" with the key for the claw. The page shows the keys as a drawn keyboard in the colours of the two, because a list of keys says nothing about where the hands lie.
 

@@ -13,6 +13,7 @@ export {
   KEY_SETS,
   keySet,
   SIDES,
+  TEAM_AT,
   type KeySet,
   type KeySetId,
   type Side,

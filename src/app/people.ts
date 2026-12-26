@@ -1,11 +1,8 @@
 /** The people in front of the keyboard during a match, and which key belongs to whom. */
-import { crewKeys, KEYS, PAGE_KEYS, SIDES, type KeySet, type Side } from '../control';
+import { crewKeys, KEYS, PAGE_KEYS, SIDES, TEAM_AT, type KeySet, type Side } from '../control';
 import type { Team } from '../spec/field';
 import { HeldKeys } from './keyboard';
 import type { Hands } from './protocol';
-
-/** The first player sits on the left and drives blue. */
-export const TEAM_AT: Readonly<Record<Side, Team>> = { left: 'blue', right: 'red' };
 
 type PageKeys = KeySet['page'][Side];
 

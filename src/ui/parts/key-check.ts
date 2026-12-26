@@ -2,7 +2,8 @@
  * Two people try their keyboard. Many keyboards lose a key when several are down: both hold the keys
  * that light up, and what stays dark is lost. Then other keys may work.
  */
-import { KEY_SETS, KeyCheck, keySet, type KeySet, type KeySetId } from '../../control';
+import { KEY_SETS, KeyCheck, keySet, SIDES, type KeySet, type KeySetId } from '../../control';
+import { checkFor } from '../../progress';
 import type { Settings } from '../../progress/types';
 import type { RobotDefinition } from '../../robots/types';
 import { nameOf } from '../logic/key-names';
@@ -18,6 +19,11 @@ import { mainButton } from './sheet';
 
 /** The last keys of the check are still down when its button appears. */
 const GUARD_MS = 700;
+
+/** When both sets of keys lose one. */
+const WITH_CREW = 'What helps: a second keyboard on USB.';
+const WITH_FRIENDS =
+  'What helps: a second keyboard on USB. Or share one robot, then you hold fewer keys at once.';
 
 export interface KeyCheckPage {
   readonly element: HTMLElement;
@@ -38,8 +44,10 @@ export function createKeyCheck(
   let step: 'hold' | 'lost' | 'done' = 'hold';
   /** Worth a try after this one, once the two have given up. */
   let next: KeySet | null = null;
+  /** Somebody walks through the buttons with the Tab key. */
+  let isWalking = false;
 
-  const task = el('h2', {});
+  const task = el('h2', { tabindex: -1 });
   const places = el('span', { class: 'check-steps', 'aria-hidden': 'true' });
   const drawing = createKeyboard('The keys that arrive');
   const sets = choice<KeySetId>({
@@ -52,7 +60,7 @@ export function createKeyCheck(
   const goLabel = go.querySelector('.lid')!;
   const other = el('button', { type: 'button', class: 'button' });
   const skip = el('button', { type: 'button', class: 'button' }, 'Skip');
-  const second = el('p', {}, 'A second keyboard on USB solves it.');
+  const second = el('p', {});
   const element = el(
     'div',
     { class: 'key-check' },
@@ -88,6 +96,9 @@ export function createKeyCheck(
     const people = peopleOf(settings!, robots);
     drawing.show(keyZones(keySet(settings!.keySet), people, { withPage: false }));
     draw();
+    // A click leaves the focus on its button, and the check asks for the keys that press a button.
+    isWalking = false;
+    task.focus({ preventScroll: true });
   }
 
   function draw(): void {
@@ -106,6 +117,7 @@ export function createKeyCheck(
     other.hidden = step === 'done';
     skip.hidden = !isHolding;
     second.hidden = step !== 'lost' || next !== null;
+    second.textContent = settings!.crew ? WITH_CREW : WITH_FRIENDS;
     if (isHolding) {
       task.replaceChildren('Hold all lit keys, both together');
       other.textContent = 'Some stay dark';
@@ -120,9 +132,11 @@ export function createKeyCheck(
     }
   }
 
-  const finish = (set: KeySet): void => {
-    settings = { ...settings!, keySet: set.id, keysChecked: true };
-    change({ keySet: set.id, keysChecked: true });
+  const finish = ({ id }: KeySet): void => {
+    const { crew, keysChecked: before } = settings!;
+    const keysChecked = [...new Set([...before, checkFor(crew, id)])];
+    settings = { ...settings!, keySet: id, keysChecked };
+    change({ keySet: id, keysChecked });
   };
   other.addEventListener('click', () => {
     if (step === 'lost') return take(keySet(settings!.keySet));
@@ -147,12 +161,28 @@ export function createKeyCheck(
 
   const isTrying = (): boolean =>
     settings !== null && step === 'hold' && element.offsetParent !== null;
+  /** Keys that the browser would use as well. A shortcut such as Ctrl and R stays one. */
+  const isTaken = ({ code, key, ctrlKey, altKey, metaKey }: KeyboardEvent): boolean => {
+    const { left, right } = check.state.hold;
+    // Alt alone takes the keys to the menu of the browser, and it is close to the keys of both.
+    if (left.includes(code) || right.includes(code) || key === 'Alt') return true;
+    if (ctrlKey || altKey || metaKey) return false;
+    const { keys } = keySet(settings!.keySet);
+    return code in keys.left || code in keys.right || code === 'Space' || code === 'Enter';
+  };
   /** While the two try them, the keys mean nothing else on this page. */
   const listen = (event: KeyboardEvent): void => {
-    if (!isTrying() || event.code === 'Escape' || event.code === 'Tab') return;
-    event.stopPropagation();
-    // A button that was reached with the Tab key still answers.
-    if (!(event.target instanceof HTMLButtonElement)) event.preventDefault();
+    if (!isTrying() || event.code === 'Escape') return;
+    if (event.code === 'Tab') {
+      isWalking = true;
+      return;
+    }
+    const { target } = event;
+    // A button that was reached with the Tab key answers itself. One that was clicked does not.
+    if (!(isWalking && target instanceof Element && target.matches('button, input'))) {
+      event.stopPropagation();
+      if (isTaken(event)) event.preventDefault();
+    }
     if (event.type === 'keydown') check.press(event.code);
     else check.release(event.code);
     if (check.state.isDone) {
@@ -167,6 +197,7 @@ export function createKeyCheck(
   };
   window.addEventListener('keydown', listen, { capture: true });
   window.addEventListener('keyup', listen, { capture: true });
+  window.addEventListener('pointerdown', () => (isWalking = false), { capture: true });
   window.addEventListener('blur', () => {
     if (!isTrying()) return;
     check.letGo();
@@ -179,7 +210,9 @@ export function createKeyCheck(
       settings = now;
       last = word;
       next = null;
-      check = new KeyCheck(keySet(now.keySet), now.crew ? now.driver : undefined);
+      const people = peopleOf(now, robots);
+      const byHand = SIDES.filter((side) => people[side].level === 'hard');
+      check = new KeyCheck(keySet(now.keySet), now.crew ? now.driver : undefined, byHand);
       delete element.dataset.step;
       begin();
     },

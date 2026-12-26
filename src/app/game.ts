@@ -1,5 +1,5 @@
 /** Connects the picture, the menus, the keyboard and the physics worker. */
-import { keySet, PAGE_KEYS, REPLAY_KEYS } from '../control';
+import { keySet, PAGE_KEYS, REPLAY_KEYS, TEAM_AT, type Side } from '../control';
 import type { Pace } from '../control/types';
 import { allowsCrew, isBot, MODES, getMode } from '../modes';
 import type {
@@ -13,6 +13,8 @@ import type {
 import {
   CAMERAS,
   SKILLS,
+  chooseFor,
+  friendOn,
   isForTwo,
   isReached,
   loadSettings,
@@ -21,6 +23,7 @@ import {
   proves,
   saveSettings,
   type CameraMode,
+  type FriendSettings,
   type SavedResult,
   type Settings,
   type Skill,
@@ -35,7 +38,7 @@ import type { GameUi, SpeedHelp, UiActions } from '../ui/types';
 import { drawsWithoutCard } from './graphics-card';
 import { LastTree } from './last-tree';
 import { Logbook } from './logbook';
-import { People, TEAM_AT } from './people';
+import { People } from './people';
 import { followPointer } from './pointer';
 import type { FromWorker, ToWorker } from './protocol';
 import { ReplayRoom } from './replay-room';
@@ -53,6 +56,8 @@ const wasWhole = ({ modeId, seconds }: SavedResult): boolean =>
     ({ id, drill, seconds: whole }) =>
       id === modeId && !drill && whole !== null && seconds >= whole,
   );
+
+const sideOf = (team?: Team): Side => (team === TEAM_AT.right ? 'right' : 'left');
 
 /** Between friends it is the winner's side, else always the player's own. */
 function sideToShow(result: MatchResult): Pick<MatchResult, 'team' | 'score'> {
@@ -140,8 +145,9 @@ export class Game implements UiActions {
   }
 
   start(modeId: string, stepId?: string, crew = false): void {
-    const { robotId, level, treeValue, breakdowns, botSkill } = this.settings;
+    const { treeValue, breakdowns, botSkill } = this.settings;
     this.mode = getMode(modeId);
+    const { robotId, level, pace } = this.choiceOf();
     this.ownCamera = this.mode.camera;
     this.screen = 'loading';
     this.view.setOptions(this.viewOptions());
@@ -157,7 +163,7 @@ export class Game implements UiActions {
       modeId,
       robotId,
       level,
-      pace: paceOf(this.settings),
+      pace: paceOf({ level, pace }),
       treeValue,
       breakdowns,
       team: TEAM_AT.left,
@@ -272,16 +278,14 @@ export class Game implements UiActions {
     if (settings.driver !== before.driver || settings.keySet !== before.keySet) {
       this.people = this.peopleHere();
     }
-    const pace = paceOf(settings);
-    if (pace !== paceOf(before)) this.changePace(pace);
-    const friendPace = paceOf(settings.friend);
-    if (this.isAgainstFriend && friendPace !== paceOf(before.friend)) {
-      this.send({ type: 'pace', pace: friendPace, team: TEAM_AT.right });
+    for (const team of this.teams) {
+      const pace = paceOf(this.choiceOf(team, settings));
+      if (pace !== paceOf(this.choiceOf(team, before))) this.changePace(pace, team);
     }
   }
 
-  private changePace(pace: Pace): void {
-    this.send({ type: 'pace', pace });
+  private changePace(pace: Pace, team: Team): void {
+    this.send({ type: 'pace', pace, team });
     const isPlaying = this.screen === 'match' || this.screen === 'paused';
     if (isPlaying) this.runToBeat.changePace(pace);
   }
@@ -292,9 +296,9 @@ export class Game implements UiActions {
   }
 
   private setCamera(camera: CameraMode, team?: Team): void {
-    if (this.isFriend(team)) {
-      const { friend } = this.settings;
-      return this.changeSettings({ ...this.settings, friend: { ...friend, camera } });
+    if (this.isAgainstFriend) {
+      const chosen = chooseFor(this.settings, sideOf(team), { camera });
+      return this.changeSettings({ ...this.settings, ...chosen });
     }
     if (!this.ownCamera) return this.changeSettings({ ...this.settings, camera });
     this.ownCamera = camera;
@@ -306,8 +310,9 @@ export class Game implements UiActions {
     return this.ownCamera ? { ...this.settings, camera: this.ownCamera } : this.settings;
   }
 
-  private isFriend(team?: Team): boolean {
-    return this.isAgainstFriend && team === TEAM_AT.right;
+  /** What this player has chosen for the match. Two friends have other choices than one alone. */
+  private choiceOf(team?: Team, settings = this.settingsHere): FriendSettings {
+    return this.isAgainstFriend ? friendOn(settings, sideOf(team)) : settings;
   }
 
   clearResults(): void {
@@ -359,14 +364,13 @@ export class Game implements UiActions {
   }
 
   private viewOptions(): ViewOptions {
-    const { quality, pieceLook, friend, ...player } = this.settingsHere;
-    const picture = ({ camera, level }: typeof friend) => ({ camera, aimGuide: level !== 'hard' });
-    return {
-      quality,
-      pieceLook,
-      ...picture(player),
-      ...(this.isAgainstFriend && this.screen !== 'home' && { friend: picture(friend) }),
-    };
+    const { quality, pieceLook } = this.settingsHere;
+    const picture = ({ camera, level }: FriendSettings) => ({ camera, aimGuide: level !== 'hard' });
+    if (!this.isAgainstFriend || this.screen === 'home') {
+      return { quality, pieceLook, ...picture(this.settingsHere) };
+    }
+    const friend = picture(this.choiceOf(TEAM_AT.right));
+    return { quality, pieceLook, ...picture(this.choiceOf()), friend };
   }
 
   private keyUp(event: KeyboardEvent): void {
@@ -384,26 +388,40 @@ export class Game implements UiActions {
 
   private keyDown(event: KeyboardEvent): void {
     this.hear(event);
+    const isMatch = this.screen === 'match';
+    const areTwo = isMatch && this.people.areTwo;
     const isShortcut = event.ctrlKey || event.altKey || event.metaKey;
     // One of two people may hold such a key by mistake, and that takes no key from the other one.
-    if (this.screen === 'match' && (!isShortcut || this.people.areTwo)) {
-      if (this.people.press(event.code, event.repeat)) return event.preventDefault();
-    }
-    if (isShortcut) return;
-    if (event.code === PAGE_KEYS.pause && !event.repeat) {
-      if (this.screen === 'match') this.pause();
-      else if (this.screen === 'paused') this.resume();
-      else if (this.screen === 'replay') this.closeReplay();
-      return;
-    }
-    if (this.screen === 'replay') return this.keyInReplay(event);
-    if (!event.repeat && event.code === PAGE_KEYS.replay) return this.openReplay();
-    if (!event.repeat && event.code === PAGE_KEYS.back) return this.rewind();
-    if (this.screen !== 'match' || event.repeat) return;
-    if (event.code === PAGE_KEYS.help) return this.toggleKeys();
-    const wish = this.people.wish(event.code);
-    if (wish?.for === 'camera') this.nextCamera(wish.team);
-    else if (wish) this.rescue(wish.team);
+    if (isShortcut && !areTwo) return;
+    if (isMatch && this.people.press(event.code, event.repeat)) return event.preventDefault();
+    if (this.screen === 'replay' && event.code !== PAGE_KEYS.pause) return this.keyInReplay(event);
+    const act = this.pageKey(event.code);
+    // For Ctrl and H the browser would open its history, in the middle of the match.
+    if (act && isShortcut) event.preventDefault();
+    if (!event.repeat) act?.();
+  }
+
+  /** What a key of the page does now, or null when it is none. */
+  private pageKey(code: string): (() => void) | null {
+    if (code === PAGE_KEYS.pause) return () => this.stopOrGoOn();
+    if (code === PAGE_KEYS.replay) return () => this.openReplay();
+    if (code === PAGE_KEYS.back) return () => this.rewindByKey();
+    if (this.screen !== 'match') return null;
+    if (code === PAGE_KEYS.help) return () => this.toggleKeys();
+    const wish = this.people.wish(code);
+    if (!wish) return null;
+    return () => (wish.for === 'camera' ? this.nextCamera(wish.team) : this.rescue(wish.team));
+  }
+
+  /** For two the key lies beside one that places the cone, so they have to stop the match first. */
+  private rewindByKey(): void {
+    if (this.screen === 'paused' || !this.people.areTwo) this.rewind();
+  }
+
+  private stopOrGoOn(): void {
+    if (this.screen === 'match') this.pause();
+    else if (this.screen === 'paused') this.resume();
+    else if (this.screen === 'replay') this.closeReplay();
   }
 
   private keyInReplay(event: KeyboardEvent): void {
@@ -451,7 +469,7 @@ export class Game implements UiActions {
     this.dropPicture();
     if (this.screen === 'replay') return this.replay.nextCamera();
     if (this.view.letGo(team)) return;
-    const { camera } = this.isFriend(team) ? this.settings.friend : this.settingsHere;
+    const { camera } = this.choiceOf(team);
     this.setCamera(CAMERAS[(CAMERAS.indexOf(camera) + 1) % CAMERAS.length]!, team);
     this.ui.updateSettings(this.settingsHere);
   }
@@ -486,6 +504,7 @@ export class Game implements UiActions {
     if (this.live && status.rewinds > this.live.status.rewinds) {
       this.ui.forgetAfter(status.elapsed);
       this.view.forget();
+      this.lastTree.forgetAfter(status.elapsed);
     }
     this.live = { scene, status };
     this.view.push(scene, status, performance.now());
@@ -528,8 +547,9 @@ export class Game implements UiActions {
     this.replayFrom = this.screen;
     this.screen = 'replay';
     const { mode, mistakeOf } = this;
-    const { camera } = this.settingsHere;
-    this.replay.open(review, { mode, team: TEAM_AT.left, mistakeOf, camera });
+    // A bot has chosen none: its scenes are seen from where the player looks.
+    const cameraOf = (team: Team): CameraMode => this.choiceOf(team).camera;
+    this.replay.open(review, { mode, team: TEAM_AT.left, mistakeOf, cameraOf });
   }
 
   /** Kept at this moment: a step that is done stays done, whatever happens in the rest of the match. */
