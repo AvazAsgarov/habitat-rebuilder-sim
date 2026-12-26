@@ -12,10 +12,8 @@ import type {
 } from '../modes/types';
 import {
   CAMERAS,
-  PACES,
   SKILLS,
   isForTwo,
-  isOutdated,
   isReached,
   loadSettings,
   paceOf,
@@ -31,7 +29,6 @@ import { createGameView } from '../render';
 import type { Covered, Edges, GameView, ViewOptions } from '../render/types';
 import { ROBOTS } from '../robots';
 import { MEASURED } from '../robots/measured';
-import type { SceneFrame } from '../sim/types';
 import type { Team } from '../spec/field';
 import { createGameUi } from '../ui';
 import type { GameUi, SpeedHelp, UiActions } from '../ui/types';
@@ -41,8 +38,8 @@ import { Logbook } from './logbook';
 import { People, TEAM_AT } from './people';
 import { followPointer } from './pointer';
 import type { FromWorker, ToWorker } from './protocol';
-import { Race } from './race';
 import { ReplayRoom } from './replay-room';
+import { RunToBeat } from './run-to-beat';
 import { SpeedWatch } from './speed-watch';
 
 type Screen = 'home' | 'loading' | 'match' | 'paused' | 'replay' | 'result' | 'error';
@@ -56,9 +53,6 @@ const wasWhole = ({ modeId, seconds }: SavedResult): boolean =>
     ({ id, drill, seconds: whole }) =>
       id === modeId && !drill && whole !== null && seconds >= whole,
   );
-
-const isFaster = (pace: Pace, than: Pace = 'full'): boolean =>
-  PACES.indexOf(pace) > PACES.indexOf(than);
 
 /** Between friends it is the winner's side, else always the player's own. */
 function sideToShow(result: MatchResult): Pick<MatchResult, 'team' | 'score'> {
@@ -77,6 +71,7 @@ export class Game implements UiActions {
   /** Only while a mode is played that starts in a camera of its own. The saved one stays as it is. */
   private ownCamera: CameraMode | undefined;
   private readonly logbook = new Logbook(() => this.refreshHome());
+  private readonly runToBeat: RunToBeat;
   private screen: Screen = 'home';
   private mode: ModeDefinition = MODES[0]!;
   /** Two people share the robot in this match. */
@@ -85,12 +80,6 @@ export class Game implements UiActions {
   private step: Skill | null = null;
   /** The steps that were done before this match. */
   private stepsBefore: readonly string[] = [];
-  /** The options of this match, with the fastest speed so far: that is the one its result counts for. */
-  private played: SessionOptions | null = null;
-  /** The place of the player's robot in every frame. */
-  private seat = 0;
-  /** Only in a drill that takes the time, and with a best run to compare with. */
-  private race: Race | null = null;
   /** The match as it stands. A replay shows its past, and then it has to come back. */
   private live: Pick<SessionUpdate, 'scene' | 'status'> | null = null;
   private replayFrom: 'paused' | 'result' = 'paused';
@@ -115,6 +104,7 @@ export class Game implements UiActions {
     const data = { modes: MODES, robots: ROBOTS, measured: MEASURED, version };
     this.ui = createGameUi(root, data, this);
     this.view = createGameView(canvas, this.viewOptions());
+    this.runToBeat = new RunToBeat(this.ui, this.view, this.logbook);
     this.replay = new ReplayRoom(this.ui, this.view, (message) => this.send(message));
     this.withoutCard = drawsWithoutCard(canvas);
     this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
@@ -290,9 +280,7 @@ export class Game implements UiActions {
   private changePace(pace: Pace): void {
     this.send({ type: 'pace', pace });
     const isPlaying = this.screen === 'match' || this.screen === 'paused';
-    if (!isPlaying || !this.played || !isFaster(pace, this.played.pace)) return;
-    this.played = { ...this.played, pace };
-    this.showRunToBeat();
+    if (isPlaying) this.runToBeat.changePace(pace);
   }
 
   chooseCamera(camera: CameraMode, team?: Team): void {
@@ -476,11 +464,9 @@ export class Game implements UiActions {
       if (this.screen !== 'loading') return;
       this.view.load(message.setup, this.teams);
       this.live = null;
-      this.played = message.options;
-      this.seat = message.setup.robots.findIndex(({ team }) => team === message.options.team);
       this.screen = 'match';
       this.ui.showMatch(this.mode, this.settingsHere, this.step);
-      this.showRunToBeat();
+      this.runToBeat.start(this.mode, message.options, message.setup);
       this.ui.showKeys(this.showsKeys);
       this.speed.start();
       this.lastTree.start();
@@ -508,7 +494,7 @@ export class Game implements UiActions {
     const isFriendFree = this.isAgainstFriend && this.view.isFree(TEAM_AT.right);
     this.ui.updateMatch(status, this.view.isFree(), isFriendFree);
     this.checkStep(status);
-    this.showGap(status, scene);
+    this.runToBeat.watch(status, scene);
     this.ui.showSpeedHelp(this.speedHelp(status, message.isSlow));
     if (events.length > 0) this.ui.addEvents(events);
     if (moments.length > 0) this.ui.addMoments(moments);
@@ -543,17 +529,6 @@ export class Game implements UiActions {
     this.replay.open(review, { mode, team: TEAM_AT.left, mistakeOf, camera });
   }
 
-  /** The best run on this course drives along, unless the robots of its version drove differently. */
-  private showRunToBeat(): void {
-    const { drill } = this.mode;
-    const { pace = 'full', ...options } = this.played!;
-    const best = drill ? this.logbook.runToBeat({ ...options, pace }) : null;
-    const rival = best && !isOutdated(best) ? best : null;
-    this.view.setGhost((drill?.ghost && rival?.track) || null);
-    this.race = rival?.steps ? new Race({ ...rival, steps: rival.steps }, drill?.ghost) : null;
-    this.ui.showBestRun(best);
-  }
-
   /** Kept at this moment: a step that is done stays done, whatever happens in the rest of the match. */
   private checkStep({ scores, robot, rewinds }: SessionStatus): void {
     const score = this.step && scores[robot.team];
@@ -561,11 +536,6 @@ export class Game implements UiActions {
     this.logbook.reach(this.step!.id);
     this.step = null;
     this.ui.showStepReached();
-  }
-
-  private showGap({ drill }: SessionStatus, { robots }: SceneFrame): void {
-    if (!drill || !this.race) return;
-    this.ui.showGap(this.race.update(drill, robots[this.seat]!));
   }
 
   /** The engine's own words help a developer, not a student. */
