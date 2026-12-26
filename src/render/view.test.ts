@@ -186,6 +186,28 @@ describe('the view', () => {
     await first;
   });
 
+  it('waits for nothing when the same robots start again', async () => {
+    asked.isFinished = false;
+    const isThere = async (): Promise<boolean> => {
+      let isDone = false;
+      const first = view.firstPicture().then(() => (isDone = true));
+      await new Promise((go) => setTimeout(go));
+      const answer = isDone;
+      asked.isFinished = true;
+      await first;
+      asked.isFinished = false;
+      return answer;
+    };
+    start();
+    expect(await isThere()).toBe(true);
+    const alone: WorldSetup = { ...setup, robots: [setup.robots[0]!] };
+    view.load(alone, ['blue']);
+    expect(await isThere(), 'another line-up').toBe(false);
+    view.showIdle(robots[0]);
+    view.load(alone, ['blue']);
+    expect(await isThere(), 'from the menu').toBe(false);
+  });
+
   it('keeps the last picture until a new match has its first positions', () => {
     view.load(setup, ['blue']);
     const before = asked.pictures;

@@ -76,6 +76,8 @@ export class View implements GameView {
   /** Floor, walls and reflections are drawn once, on the graphics card. */
   private readonly painted: Promise<void>;
   private match: Match | null = null;
+  /** The match has the robots of the one before it: the graphics card has drawn them already. */
+  private isAgain = false;
   /** The result is on the screen: nobody aims any more, and nobody looks for a robot. */
   private isOver = false;
   private lastMs = NaN;
@@ -111,6 +113,7 @@ export class View implements GameView {
   }
 
   async firstPicture(): Promise<void> {
+    if (this.isAgain) return;
     await this.ready();
     // The wait before it and behind it says nothing about how fast this computer draws.
     this.lastMs = NaN;
@@ -130,7 +133,14 @@ export class View implements GameView {
   }
 
   load(setup: WorldSetup, players: readonly Team[]): void {
+    const before = this.menu.isOn ? [] : (this.match?.robots ?? []);
     this.menu.end();
+    this.isAgain =
+      setup.robots.length === before.length &&
+      setup.robots.every(({ robotId, team }, i) => {
+        const { robot, team: side } = before[i]!;
+        return robot.id === robotId && side === team;
+      });
     this.build(setup, players);
     for (const { robotId, team } of setup.robots) this.shelf.finish(robotId, team);
   }
