@@ -4,7 +4,7 @@ import { curveOf, middleOf } from './curves';
 import type { PlanRun, Second } from './run-plan';
 import { chanceOf, verdictOn } from './verdict';
 
-const second = (total: number): Second => ({ total, trees: 0, unfinished: 0, penalties: 0 });
+const second = (total: number): Second => ({ total, trees: 1, unfinished: 0, penalties: 0 });
 const run = (plan: BuildingPlan, seed: number, total: number): PlanRun =>
   ({ plan, seed, seconds: [], result: { score: { total } } }) as unknown as PlanRun;
 /** One match on each field with these results. */
@@ -20,7 +20,7 @@ test('the middle of several numbers', () => {
 test('a curve goes as far as the longest match, and each second counts who is there', () => {
   const long = [0, 10, 40].map(second);
   const short = [0, 30].map(second);
-  expect(curveOf([long, short])).toEqual([
+  expect(curveOf([long, short])).toMatchObject([
     { low: 0, middle: 0, high: 0 },
     { low: 10, middle: 20, high: 30 },
     { low: 40, middle: 40, high: 40 },
@@ -64,7 +64,9 @@ test('when the plans win in turns, nobody can tell', () => {
 
 test('a few matches never prove anything', () => {
   const few = BUILDING_PLANS.flatMap((plan, i) => runs(plan, 900 - i, 800 - i, 700 - i, 600 - i));
-  expect(verdictOn(few, BUILDING_PLANS)!.others.some((other) => other.isClearlyBeaten)).toBe(false);
+  const verdict = verdictOn(few, BUILDING_PLANS)!;
+  expect(verdict.isEnough).toBe(false);
+  expect(verdict.others.some(({ isClearlyBeaten }) => isClearlyBeaten)).toBe(false);
 });
 
 test('only fields on which every plan has played count', () => {

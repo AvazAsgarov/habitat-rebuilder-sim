@@ -2,6 +2,7 @@
 import { keySet, PAGE_KEYS, REPLAY_KEYS } from '../control';
 import type { Pace } from '../control/types';
 import { allowsCrew, isBot, MODES, getMode } from '../modes';
+import { modeOf } from '../modes/lab';
 import type {
   MatchResult,
   ModeDefinition,
@@ -33,6 +34,7 @@ import type { Team } from '../spec/field';
 import { createGameUi } from '../ui';
 import type { GameUi, SpeedHelp, UiActions } from '../ui/types';
 import { drawsWithoutCard } from './graphics-card';
+import { Laboratory, type LabReview } from './laboratory';
 import { LastTree } from './last-tree';
 import { Logbook } from './logbook';
 import { People, TEAM_AT } from './people';
@@ -63,6 +65,7 @@ function sideToShow(result: MatchResult): Pick<MatchResult, 'team' | 'score'> {
 
 export class Game implements UiActions {
   readonly replay: ReplayRoom;
+  readonly lab: Laboratory;
   private people = People.alone();
   private readonly worker: Worker;
   private readonly view: GameView;
@@ -82,7 +85,7 @@ export class Game implements UiActions {
   private stepsBefore: readonly string[] = [];
   /** The match as it stands. A replay shows its past, and then it has to come back. */
   private live: Pick<SessionUpdate, 'scene' | 'status'> | null = null;
-  private replayFrom: 'paused' | 'result' = 'paused';
+  private replayFrom: 'paused' | 'result' | 'lab' = 'paused';
   /** Whose mistake the replay begins with. */
   private mistakeOf: Team | null = TEAM_AT.left;
   /** The worker still works on the last input. */
@@ -105,7 +108,15 @@ export class Game implements UiActions {
     this.ui = createGameUi(root, data, this);
     this.view = createGameView(canvas, this.viewOptions());
     this.runToBeat = new RunToBeat(this.ui, this.view, this.logbook);
-    this.replay = new ReplayRoom(this.ui, this.view, (message) => this.send(message));
+    this.replay = new ReplayRoom(this.ui, this.view, (message) => {
+      if (this.replayFrom === 'lab' && message.type === 'look') this.lab.look(message.time);
+      else this.send(message);
+    });
+    this.lab = new Laboratory({
+      show: (view) => this.ui.showLab(view),
+      open: (review) => this.showLabMatch(review),
+      see: (scene) => this.replay.receive(scene),
+    });
     this.withoutCard = drawsWithoutCard(canvas);
     this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
     this.worker.onmessage = (event: MessageEvent<FromWorker>) => this.receive(event.data);
@@ -250,6 +261,10 @@ export class Game implements UiActions {
   closeReplay(): void {
     if (this.screen !== 'replay') return;
     this.replay.close();
+    if (this.replayFrom === 'lab') {
+      this.ui.returnToLab();
+      return this.goHome();
+    }
     this.screen = this.replayFrom;
     this.dropPicture();
     for (const team of this.teams) {
@@ -530,6 +545,21 @@ export class Game implements UiActions {
     const { mode, mistakeOf } = this;
     const { camera } = this.settingsHere;
     this.replay.open(review, { mode, team: TEAM_AT.left, mistakeOf, camera });
+  }
+
+  /** Bots drive in it. Whoever opened it wants to see the plan, so the camera shows the whole side. */
+  private showLabMatch({ choice, setup, from, ...review }: LabReview): void {
+    if (this.screen !== 'home') return;
+    this.mode = getMode(modeOf(choice));
+    this.replayFrom = 'lab';
+    this.screen = 'replay';
+    clearTimeout(this.robotTimer);
+    this.view.setOptions(this.viewOptions());
+    this.view.load(setup, [TEAM_AT.left]);
+    this.replay.open(review, {
+      ...{ mode: this.mode, team: TEAM_AT.left, mistakeOf: null },
+      ...{ camera: 'top', watchFrom: from },
+    });
   }
 
   /** Kept at this moment: a step that is done stays done, whatever happens in the rest of the match. */

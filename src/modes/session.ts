@@ -104,7 +104,9 @@ export class Session {
     private readonly world: World,
   ) {
     this.recording = new Recorder(world, KEEP_SECONDS);
-    this.checkpoints = allowsRewind(mode) ? new Checkpoints(world, KEEP_SECONDS) : null;
+    // A bot on the player's robot never asks to go back.
+    const canGoBack = allowsRewind(mode) && !options.pilot;
+    this.checkpoints = canGoBack ? new Checkpoints(world, KEEP_SECONDS) : null;
     // Without a clock there is nothing to count down to.
     this.phase = mode.seconds === null ? 'running' : 'countdown';
     this.state = world.observe();
@@ -212,6 +214,7 @@ export class Session {
     };
   }
 
+  /** Frees the physics. The recording needs none of it, so `review` and `lookAt` still answer. */
   dispose(): void {
     this.checkpoints?.dispose();
     this.world.dispose();

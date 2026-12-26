@@ -1,5 +1,7 @@
 import type { ReplaySpeed } from '../control';
+import type { BuildingPlan } from '../control/bot';
 import type { Clip, Span } from '../modes/clips';
+import type { LabChoice, LabView } from '../modes/lab';
 import type { MatchResult, ModeDefinition, Moment, SessionStatus } from '../modes/types';
 import type { BestRun } from '../progress/best-runs';
 import type { Evidence, Skill, Step } from '../progress/path';
@@ -38,9 +40,10 @@ export interface UiActions {
   rewind(): void;
   /** The last mistake again: from the match, its pause or its result. With a team: a mistake of theirs. */
   openReplay(team?: Team): void;
-  /** Back to the pause of the match, or to the result. */
+  /** Back to the pause of the match, to the result or to the strategy lab. */
   closeReplay(): void;
   readonly replay: ReplayActions;
+  readonly lab: LabActions;
   changeSettings(settings: Settings): void;
   /** Also the camera that was chosen before, for a player who looks around by hand. */
   chooseCamera(camera: CameraMode, team?: Team): void;
@@ -73,6 +76,18 @@ export interface ReplayActions {
   only(team: Team | null): void;
 }
 
+/** What the player asks for in the strategy lab. */
+export interface LabActions {
+  /** Shows what is known about this choice. */
+  choose(choice: LabChoice): void;
+  /** Plays more matches with every plan. */
+  compare(): void;
+  /** Nobody looks any more, or wants to wait. */
+  stop(): void;
+  /** One of the matches with this plan, from this second on. */
+  watch(plan: BuildingPlan, from: number): void;
+}
+
 /** What can be watched again. */
 export interface ReplayData extends Span {
   readonly clips: readonly Clip[];
@@ -83,7 +98,7 @@ export interface ReplayData extends Span {
   /** Length of the match, null without a clock. */
   readonly seconds: number | null;
   readonly isDuel: boolean;
-  /** The other team is a friend and no bot. */
+  /** Nobody is "you": the other team is a friend, or bots drive and the player only watches. */
   readonly isFriends: boolean;
   readonly isDrill: boolean;
 }
@@ -154,6 +169,10 @@ export interface GameUi {
   drawReplay(state: ReplayState): void;
   /** The player went back: what the display says about the lost seconds goes away. */
   forgetAfter(time: number): void;
+  /** What the matches of the strategy lab say so far. */
+  showLab(view: LabView): void;
+  /** The page of the lab again, after one of its matches. */
+  returnToLab(): void;
   showResult(result: MatchResult, about: AboutResult): void;
   /** The same result again, after its replay. */
   returnToResult(): void;

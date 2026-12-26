@@ -6,6 +6,10 @@ export interface CurvePoint {
   readonly low: number;
   readonly middle: number;
   readonly high: number;
+  /** In the middle of these matches, too. */
+  readonly trees: number;
+  readonly unfinished: number;
+  readonly penalties: number;
 }
 
 /** The middle one of some numbers, or halfway between the two in the middle. */
@@ -19,7 +23,15 @@ export function middleOf(numbers: readonly number[]): number {
 export function curveOf(matches: readonly (readonly Second[])[]): CurvePoint[] {
   const length = Math.max(0, ...matches.map(({ length }) => length));
   return Array.from({ length }, (_, at) => {
-    const totals = matches.flatMap((seconds) => seconds[at]?.total ?? []);
-    return { low: Math.min(...totals), middle: middleOf(totals), high: Math.max(...totals) };
+    const here = matches.flatMap((seconds) => seconds[at] ?? []);
+    const totals = here.map(({ total }) => total);
+    return {
+      low: Math.min(...totals),
+      middle: middleOf(totals),
+      high: Math.max(...totals),
+      trees: middleOf(here.map(({ trees }) => trees)),
+      unfinished: middleOf(here.map(({ unfinished }) => unfinished)),
+      penalties: middleOf(here.map(({ penalties }) => penalties)),
+    };
   });
 }

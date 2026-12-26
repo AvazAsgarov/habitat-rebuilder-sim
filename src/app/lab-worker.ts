@@ -1,0 +1,79 @@
+/** Plays matches of the strategy lab next to the page, one after the other and as fast as it can. */
+import wasmUrl from 'jolt-physics/jolt-physics.wasm.wasm?url';
+import type { BuildingPlan } from '../control/bot';
+import type { Session } from '../modes';
+import type { Review } from '../modes/clips';
+import { runPlan, type LabChoice, type PlanRun, type Second } from '../modes/lab';
+import { createWorld } from '../sim';
+import type { WorldSetup } from '../sim/types';
+import type { FromWorker } from './protocol';
+
+declare const self: DedicatedWorkerGlobalScope;
+
+export type ToLabWorker =
+  | {
+      readonly type: 'play';
+      readonly choice: LabChoice;
+      readonly plan: BuildingPlan;
+      readonly seed: number;
+      /** This match should be there to be watched when it is over. */
+      readonly keep: boolean;
+    }
+  | { readonly type: 'review'; readonly plan: BuildingPlan }
+  /** One picture of the match that was asked for last. */
+  | { readonly type: 'look'; readonly time: number };
+
+export type FromLabWorker =
+  /** The next second has been played. */
+  | { readonly type: 'second'; readonly second: Second }
+  | { readonly type: 'done'; readonly run: PlanRun }
+  | ({ readonly type: 'review'; readonly setup: WorldSetup } & Review)
+  | Extract<FromWorker, { type: 'scene' }>
+  | { readonly type: 'error'; readonly message: string };
+
+interface Kept {
+  readonly setup: WorldSetup;
+  readonly session: Session;
+}
+
+const kept = new Map<BuildingPlan, Kept>();
+let watched: Kept | undefined;
+
+const send = (news: FromLabWorker): void => self.postMessage(news);
+
+async function play({
+  choice,
+  plan,
+  seed,
+  keep,
+}: Extract<ToLabWorker, { type: 'play' }>): Promise<void> {
+  let setup: WorldSetup;
+  const run = await runPlan(choice, plan, seed, {
+    makeWorld(wanted) {
+      setup = wanted;
+      return createWorld(wanted, { wasmUrl });
+    },
+    onSession(session) {
+      if (keep) kept.set(plan, { setup, session });
+    },
+    onSecond: (second) => send({ type: 'second', second }),
+  });
+  send({ type: 'done', run });
+}
+
+function handle(message: ToLabWorker): void | Promise<void> {
+  if (message.type === 'play') return play(message);
+  if (message.type === 'review') watched = kept.get(message.plan);
+  if (!watched) return;
+  const { session, setup } = watched;
+  if (message.type === 'review') return send({ type: 'review', setup, ...session.review() });
+  send({ type: 'scene', ...session.lookAt(message.time)! });
+}
+
+self.onmessage = async ({ data }: MessageEvent<ToLabWorker>) => {
+  try {
+    await handle(data);
+  } catch (error) {
+    send({ type: 'error', message: error instanceof Error ? error.message : String(error) });
+  }
+};

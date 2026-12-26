@@ -1,0 +1,360 @@
+/*
+ * The strategy lab: what to compare, the curves of the three plans, and below them what they have at
+ * one moment and what that means. The colours of the plans are no colours of a team, and also people
+ * who see fewer colours can tell them apart.
+ */
+.home[data-page='lab'] {
+  --panel: min(72rem, 100vw);
+}
+
+.home[data-page='lab'] .stage {
+  display: none;
+}
+
+[data-plan='tree-by-tree'] {
+  --plan: #6a4ce2;
+}
+
+[data-plan='blocks-first'] {
+  --plan: #d4600c;
+}
+
+[data-plan='nearest-first'] {
+  --plan: #009484;
+}
+
+.plan-mark {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  fill: var(--plan);
+}
+
+.lab {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.lab-choices {
+  display: grid;
+  grid-template-columns: 5fr 3.4fr 5fr 11rem;
+  align-items: end;
+  gap: 0.6rem 1.2rem;
+}
+
+.lab-choices legend {
+  font: 600 1.25rem/1.1 var(--display);
+}
+
+.lab-choices .taped > span {
+  padding-inline: 0.3rem;
+  white-space: nowrap;
+}
+
+.lab-choices .main-button .lid {
+  padding: 0.25rem 0.75rem 0.35rem;
+  font-size: 1.5rem;
+}
+
+/* The curves */
+.plan-chart {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 15rem;
+  padding-top: 0.2rem;
+  background: var(--plate);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding: 0.3rem 0.8rem 0;
+}
+
+.chart-legend span {
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.chart-paper {
+  flex: 1;
+  min-height: 0;
+}
+
+.chart-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.chart-grid path {
+  stroke: var(--tile);
+  stroke-width: 1;
+}
+
+.chart-grid .zero {
+  stroke: #75818a;
+}
+
+.chart-grid text {
+  fill: var(--ink-soft);
+  font: 500 0.875rem var(--text);
+  font-feature-settings: 'tnum';
+  text-anchor: end;
+}
+
+.chart-area {
+  fill: var(--plan);
+  opacity: 0.1;
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--plan);
+  stroke-width: 0.15rem;
+  stroke-linejoin: round;
+}
+
+.chart-marks,
+.chart-point,
+.chart-ends path {
+  fill: var(--plan);
+  stroke: var(--plate);
+  stroke-width: 0.12rem;
+  paint-order: stroke;
+}
+
+.chart-ends .reach {
+  fill: none;
+  stroke: var(--plan);
+}
+
+.chart-moment {
+  stroke: var(--ink);
+  stroke-width: 0.1rem;
+}
+
+.chart-own path {
+  stroke: var(--ink);
+  stroke-dasharray: 0.4rem 0.3rem;
+  stroke-width: 0.1rem;
+}
+
+.chart-own text {
+  fill: var(--ink);
+  stroke: var(--plate);
+  stroke-width: 0.3rem;
+  font: 600 0.9375rem var(--text);
+  paint-order: stroke;
+}
+
+/* Wide enough for a hand that is not steady. */
+.chart-target {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 1rem;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+/* One plan is pointed at: the others step back. */
+.plan-chart .is-back {
+  opacity: 0.2;
+}
+
+.plan-chart .chart-area.is-back {
+  opacity: 0.04;
+}
+
+/* The time line below the curves is the slider. */
+.chart-axis {
+  padding-bottom: 0.4rem;
+}
+
+.chart-axis input {
+  display: block;
+  width: 100%;
+  height: 1.3rem;
+  margin: 0;
+  background: linear-gradient(#75818a 0 0) center / calc(100% - 1.25rem) 0.15rem no-repeat;
+  appearance: none;
+  cursor: ew-resize;
+}
+
+.chart-axis input::-webkit-slider-thumb {
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 0.2rem solid var(--ink);
+  border-radius: 50%;
+  background: var(--lid);
+  appearance: none;
+}
+
+.chart-axis input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 0.2rem solid var(--ink);
+  border-radius: 50%;
+  background: var(--lid);
+}
+
+/* The ring belongs around the thumb: the line is as wide as the chart. */
+.chart-axis input:focus-visible {
+  outline: none;
+}
+
+.chart-axis input:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 0.16rem var(--plate),
+    0 0 0 0.35rem var(--ink);
+}
+
+.chart-axis input:focus-visible::-moz-range-thumb {
+  box-shadow:
+    0 0 0 0.16rem var(--plate),
+    0 0 0 0.35rem var(--ink);
+}
+
+.chart-axis input:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.chart-times {
+  position: relative;
+  height: 1.2rem;
+  margin-inline: 0.625rem;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  font-feature-settings: 'tnum';
+}
+
+.chart-times span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+/* What the plans have at one moment, and what that means */
+.lab-below {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 1rem 2rem;
+}
+
+.plan-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.plan-table caption {
+  padding-bottom: 0.3rem;
+  font: 600 1.375rem/1.1 var(--display);
+  text-align: left;
+}
+
+.plan-table thead th {
+  padding: 0 0.5rem 0.2rem;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-align: right;
+}
+
+.plan-table tbody :is(th, td) {
+  padding: 0.35rem 0.5rem;
+  border-top: 1px solid var(--line);
+  text-align: right;
+}
+
+.plan-table tbody th {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding-left: 0;
+  font-weight: 500;
+  text-align: left;
+}
+
+.plan-table tbody th strong {
+  font: 600 1.25rem/1.15 var(--display);
+}
+
+.plan-table thead th {
+  white-space: nowrap;
+}
+
+.plan-table tbody th p {
+  white-space: nowrap;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+
+.plan-table td {
+  font: 600 1.25rem/1.1 var(--display);
+  font-feature-settings: 'tnum';
+}
+
+.plan-table td:nth-child(2) {
+  font-size: 1.625rem;
+  font-weight: 700;
+}
+
+.plan-table .plan-watch {
+  width: 8.6rem;
+  padding-right: 0;
+}
+
+.plan-watch .button {
+  width: 100%;
+  padding: 0.25rem 0.5rem 0.3rem;
+  font: 600 1rem/1.3 var(--text);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.plan-watch .is-away {
+  visibility: hidden;
+}
+
+.lab-words {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.lab-words h2 {
+  margin-bottom: 0.2rem;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.lab-words :is(p, li) {
+  text-wrap: pretty;
+}
+
+.lab-count {
+  color: var(--ink-soft);
+}
+
+@media (max-width: 860px) {
+  .lab-choices {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .lab-below {
+    grid-template-columns: 1fr;
+  }
+
+  .lab-words {
+    order: -1;
+  }
+}

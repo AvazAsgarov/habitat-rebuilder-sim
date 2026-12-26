@@ -19,6 +19,8 @@ export interface Standing {
 export interface Verdict {
   /** For each plan. Every one of them played on the same fields. */
   readonly matches: number;
+  /** With fewer matches luck explains even a plan that always wins. */
+  readonly isEnough: boolean;
   readonly best: Standing;
   /** The others, the better one in front. */
   readonly others: readonly Standing[];
@@ -65,5 +67,6 @@ export function verdictOn(
     return { plan, middle, beaten, isClearlyBeaten };
   });
   const [best, ...others] = standings;
-  return { matches: seeds.length, best: best!, others };
+  const isEnough = chanceOf(seeds.length, seeds.length) <= LUCK;
+  return { matches: seeds.length, isEnough, best: best!, others };
 }

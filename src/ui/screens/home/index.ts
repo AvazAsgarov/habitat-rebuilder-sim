@@ -2,6 +2,7 @@
 import type { ModeDefinition } from '../../../modes/types';
 import { paceOf, pathOf, type Evidence } from '../../../progress';
 import type { Settings } from '../../../progress/types';
+import type { LabView } from '../../../modes/lab';
 import { el } from '../../parts/dom';
 import { createKeyCheck } from '../../parts/key-check';
 import { keyOverview } from '../../parts/keycaps';
@@ -19,6 +20,7 @@ import type { UiActions, UiData } from '../../types';
 import { createCompare } from './compare';
 import { createDrawer } from './drawer';
 import { createFront } from './front';
+import { createLabPage } from './lab';
 import { createPathPage } from './path';
 import { createResultList } from './results';
 import { createRobotPage } from './robots';
@@ -31,10 +33,14 @@ export interface HomeScreen {
   show(settings: Settings, known: Evidence): void;
   /** `wasPlaying`: a last press of the match may still arrive, and must not press a button. */
   focus(wasPlaying: boolean): void;
+  /** News from the matches of the strategy lab. */
+  showLab(view: LabView): void;
+  /** Its page is open again, after one of its matches. */
+  focusLab(): void;
 }
 
 /** Pages on which the arrows change no robot. */
-const WITHOUT_STAGE = ['path', 'two', 'check'];
+const WITHOUT_STAGE = ['path', 'two', 'check', 'lab'];
 
 const NOTHING: Evidence = { results: [], runs: [], steps: [] };
 
@@ -79,6 +85,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
 
   const pathPage = createPathPage(data, start);
   const robotPage = createRobotPage(data, () => drawer.open('compare'));
+  const labPage = createLabPage(data, actions, change);
   const compare = createCompare(data, chooseRobot);
   const resultList = createResultList(data, () => {
     actions.clearResults();
@@ -104,6 +111,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
       { name: 'check', title: 'Keyboard check', content: keyCheck.element },
       { name: 'robot', title: 'Robot', content: robotPage.element },
       { name: 'compare', title: 'Compare the robots', content: compare.element },
+      { name: 'lab', title: 'Compare the plans', content: labPage.element },
       { name: 'results', title: 'My results', content: resultList.element },
       {
         name: 'settings',
@@ -129,6 +137,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
       drawer.element.hidden = page === null;
       resultList.stopAsking();
       twoPlayers.calm();
+      labPage.setOpen(page === 'lab');
     },
   );
   const link = (page: string, label: string): HTMLElement => {
@@ -143,6 +152,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
   const openTwo = (): void => drawer.open('two');
   const front = createFront(data, { change, start, openPath, openTwo }, [
     link('robot', 'Robot'),
+    link('lab', 'Plans'),
     link('keys', 'Keys'),
     link('results', 'Results'),
     link('settings', 'Settings'),
@@ -204,6 +214,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     robotPage.show(state);
     drawer.rename('robot', robot.name);
     compare.show(state);
+    labPage.show(state);
     stage.show(robot);
     pace.set(paceOf(settings));
     breakdowns.set(settings.breakdowns ? 'on' : 'off');
@@ -230,5 +241,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
       if (wasPlaying) guard.arm(250);
       front.focus();
     },
+    showLab: labPage.showLab,
+    focusLab: labPage.focus,
   };
 }

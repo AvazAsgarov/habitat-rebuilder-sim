@@ -162,6 +162,11 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     },
     drawReplay: replay.draw,
     forgetAfter: matchForOne.forgetAfter,
+    showLab: home.showLab,
+    returnToLab() {
+      show('home');
+      home.focusLab();
+    },
     returnToResult() {
       show('result');
       result.focusReplay();

@@ -9,10 +9,7 @@ import type { BotOpponent, MatchResult, SessionOptions } from '../types';
 export const LAB_SKILL: BotSkill = 'champion';
 
 /** What a student chooses. Everything else is the same for all plans. */
-export interface LabChoice extends Pick<
-  SessionOptions,
-  'robotId' | 'pace' | 'treeValue' | 'breakdowns'
-> {
+export interface LabChoice extends Pick<SessionOptions, 'robotId' | 'pace' | 'treeValue'> {
   /** Missing: the robot is alone on the field. */
   readonly opponent?: BotOpponent;
 }
@@ -40,9 +37,12 @@ const secondOf = ({ total, trees, items, endPenalties, playPenalties }: TeamScor
   return { total, trees, unfinished: stacks - trees, penalties: endPenalties + playPenalties };
 };
 
+/** The mode in which the matches of this choice are played. */
+export const modeOf = ({ opponent }: LabChoice): string => (opponent ? 'bot-match' : 'solo-match');
+
 export const matchOf = (choice: LabChoice, plan: BuildingPlan, seed: number): SessionOptions => ({
   ...choice,
-  modeId: choice.opponent ? 'bot-match' : 'solo-match',
+  modeId: modeOf(choice),
   team: 'blue',
   level: 'easy',
   seed,
@@ -56,14 +56,18 @@ export async function runPlan(
   seed: number,
   {
     makeWorld = createWorld,
+    onSession,
     onSecond,
   }: {
     readonly makeWorld?: WorldFactory;
+    /** Gets the match itself. When it is over, its recording can still be watched. */
+    readonly onSession?: (session: Session) => void;
     /** Called for every second as soon as it has been played. */
     readonly onSecond?: (second: Second, at: number) => void;
   } = {},
 ): Promise<PlanRun> {
   const session = await Session.create(matchOf(choice, plan, seed), makeWorld);
+  onSession?.(session);
   const seconds: Second[] = [];
   const note = (score: TeamScore): void => {
     seconds.push(secondOf(score));

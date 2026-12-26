@@ -34,6 +34,8 @@ export interface Audience {
   /** Whose last mistake it begins with. Null between two friends if neither of them asked for it. */
   readonly mistakeOf: Team | null;
   readonly camera: CameraMode;
+  /** For a match in which only bots drive: it begins at this second and not with a scene. */
+  readonly watchFrom?: number;
 }
 
 export class ReplayRoom implements ReplayActions {
@@ -60,7 +62,8 @@ export class ReplayRoom implements ReplayActions {
   ) {}
 
   /** Begins with the last thing that somebody did wrong, else with what counted most. */
-  open({ clips, moments, start, end }: Review, { mode, team, mistakeOf, camera }: Audience): void {
+  open({ clips, moments, start, end }: Review, audience: Audience): void {
+    const { mode, team, mistakeOf, camera, watchFrom } = audience;
     const { drill, opponent, seconds } = mode;
     // Points decide nothing in a drill. A penalty still matters.
     this.clips = drill ? clips.filter(({ kind }) => kind === 'penalty') : clips;
@@ -76,12 +79,13 @@ export class ReplayRoom implements ReplayActions {
     const isDuel = opponent !== undefined && !isDrill;
     this.ui.openReplay({
       ...{ clips: this.clips, moments, start, end, team, seconds },
-      ...{ isDuel, isFriends: isDuel && opponent === 'friend', isDrill },
+      ...{ isDuel, isDrill },
+      isFriends: watchFrom !== undefined || (isDuel && opponent === 'friend'),
     });
     const first = lastMistake(this.clips, mistakeOf) ?? this.clips[0];
-    if (first) return this.show(first);
+    if (first && watchFrom === undefined) return this.show(first);
     this.lookFrom(camera);
-    this.playback.seek(end - LAST_SECONDS);
+    this.playback.seek(watchFrom ?? end - LAST_SECONDS);
     this.playback.toggle();
   }
 
