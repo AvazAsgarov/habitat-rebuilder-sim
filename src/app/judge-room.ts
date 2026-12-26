@@ -14,7 +14,6 @@ import {
 } from '../modes/judging';
 import { nextToJudge } from '../progress';
 import type { GameView, Overview } from '../render/types';
-import type { WorldSetup } from '../sim/types';
 import { TEAMS, type Team } from '../spec/field';
 import { MATCH_SECONDS, type EndPenaltyId, type PlayPenaltyId } from '../spec/rules';
 import type { EndPicture, GameUi, JudgeActions, JudgeStage, Ruling } from '../ui/types';
@@ -48,7 +47,7 @@ export class JudgeRoom implements JudgeActions {
   private stage: JudgeStage | null = null;
   /** The match that the computer plays or has played, and its field as soon as it is there. */
   private number: number | null = null;
-  private field: WorldSetup | null = null;
+  private ready: Ready | null = null;
   private book = new CallBook();
   private time = 0;
   private truth = NOTHING;
@@ -67,12 +66,12 @@ export class JudgeRoom implements JudgeActions {
   private look: Overview = 'field';
   private picture: EndPicture | null = null;
   private readonly projector: Projector;
-  private readonly walker = new SpotWalker((walk) => this.view.walk(walk));
+  private readonly walker = new SpotWalker((walk) => this.view().walk(walk));
   private lastMs = NaN;
 
   constructor(
     private readonly ui: GameUi,
-    private readonly view: GameView,
+    private readonly view: () => GameView,
     private readonly send: (message: ToWorker) => void,
     private readonly logbook: Logbook,
   ) {
@@ -94,7 +93,7 @@ export class JudgeRoom implements JudgeActions {
   /** The worker has something else to do now. */
   forget(): void {
     this.close();
-    this.number = this.field = null;
+    this.number = this.ready = null;
     this.truth = NOTHING;
   }
 
@@ -102,10 +101,10 @@ export class JudgeRoom implements JudgeActions {
    * The field is there, and the robots start. An answer can still be on its way when the student has
    * already chosen another match, so only the field that was asked for counts.
    */
-  meet({ setup, options }: Ready): void {
+  meet(ready: Ready): void {
     if (this.number === null) return;
     const wanted = JSON.stringify(judgedOptions(this.number));
-    if (JSON.stringify(options) === wanted) this.field = setup;
+    if (JSON.stringify(ready.options) === wanted) this.ready = ready;
   }
 
   /** The number of the match, from 1. */
@@ -114,8 +113,8 @@ export class JudgeRoom implements JudgeActions {
   }
 
   /** Null as long as there is nothing to see. */
-  get setup(): WorldSetup | null {
-    return this.field;
+  get field(): Ready | null {
+    return this.ready;
   }
 
   /** The prepared match begins. */
@@ -142,7 +141,7 @@ export class JudgeRoom implements JudgeActions {
   /** The computer has played on. */
   learn(truth: Truth): void {
     // What comes before the field still belongs to the match before.
-    if (!this.field) return;
+    if (!this.ready) return;
     this.truth = truth;
     this.book.learn(truth.log);
   }
@@ -215,7 +214,7 @@ export class JudgeRoom implements JudgeActions {
   }
 
   nextCamera(): void {
-    if (this.view.letGo()) return;
+    if (this.view().letGo()) return;
     const { stage, look } = this;
     if (stage === 'end-picture' && look !== 'field') {
       this.closeScene();
@@ -382,6 +381,6 @@ export class JudgeRoom implements JudgeActions {
 
   private lookOver(look: Overview): void {
     this.look = look;
-    this.view.lookOver(look);
+    this.view().lookOver(look);
   }
 }

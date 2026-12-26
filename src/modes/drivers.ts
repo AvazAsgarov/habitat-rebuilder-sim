@@ -5,6 +5,7 @@ import {
   ConeWatch,
   HandWatch,
   HoldWatch,
+  RescueKey,
   type BumperMemory,
   type ConeMemory,
   type DriverMemory,
@@ -39,6 +40,7 @@ export class Player implements Bot {
   private readonly handWatch = new HandWatch();
   private readonly coneWatch = new ConeWatch();
   private readonly holdWatch = new HoldWatch();
+  private readonly rescueKey = new RescueKey();
   private held: ReadonlySet<Action> = new Set();
   private pressed = new Set<Action>();
   private wantsRescue = false;
@@ -75,6 +77,7 @@ export class Player implements Bot {
     this.handWatch.restore(hand);
     this.coneWatch.restore(cone);
     this.holdWatch.restore(hold);
+    this.rescueKey.forget();
     this.fastestPace = faster(this.pace, fastest);
     this.forgetPresses();
   }
@@ -99,6 +102,11 @@ export class Player implements Bot {
     return this.holdWatch.way;
   }
 
+  /** One of two people holds the key for a rescue, or has tapped it. So far that costs nothing. */
+  get isRescueAsked(): boolean {
+    return this.rescueKey.isTooShort;
+  }
+
   /** The fastest speed so far. */
   get fastest(): Pace {
     return this.fastestPace;
@@ -115,13 +123,17 @@ export class Player implements Bot {
     for (const action of pressed) this.pressed.add(action);
   }
 
+  /** At once. Two people hold a key for it instead, see `RescueKey`. */
   rescue(): void {
     this.wantsRescue = true;
   }
 
   update(state: WorldState, dt: number): BotOrder {
     const robot = state.robots.find(({ team }) => team === this.team)!;
-    const { held, pressed, wantsRescue } = this;
+    const { held, pressed } = this;
+    // Also a press that was over before the next picture.
+    const isDown = held.has('rescue') || pressed.has('rescue');
+    const isHeld = this.rescueKey.update(isDown, robot.rescueIn === null, dt);
     const key = held.has('forward') ? 'forward' : 'back';
     const driven = held.has('forward') === held.has('back') ? null : key;
     this.bumperWatch.update(robot, driven !== null, dt);
@@ -131,7 +143,10 @@ export class Player implements Bot {
     const isKnown = this.isStuckOnBumper || this.isHandAtBumper || this.wayOffCone !== null;
     if (isKnown) this.holdWatch.forget();
     else this.holdWatch.update(state, robot, driven, dt);
-    return { command: this.driver.update({ held, pressed }, robot, dt), rescue: wantsRescue };
+    return {
+      command: this.driver.update({ held, pressed }, robot, dt),
+      rescue: this.wantsRescue || isHeld,
+    };
   }
 
   /** A key counts for one step. Keys that are still down stay down. */

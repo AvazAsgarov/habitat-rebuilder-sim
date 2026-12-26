@@ -3,6 +3,7 @@ import wasmUrl from 'jolt-physics/jolt-physics.wasm.wasm?url';
 import type { BuildingPlan } from '../control/bot';
 import type { Session } from '../modes';
 import type { Review } from '../modes/clips';
+import type { SessionUpdate } from '../modes/types';
 import { runPlan, type LabChoice, type PlanRun, type Second } from '../modes/lab';
 import { createWorld } from '../sim';
 import type { WorldSetup } from '../sim/types';
@@ -19,7 +20,8 @@ export type ToLabWorker =
       /** This match should be there to be watched when it is over. */
       readonly keep: boolean;
     }
-  | { readonly type: 'review'; readonly plan: BuildingPlan }
+  /** To be watched from this second on. */
+  | { readonly type: 'review'; readonly plan: BuildingPlan; readonly from: number }
   /** One picture of the match that was asked for last. */
   | { readonly type: 'look'; readonly time: number };
 
@@ -32,7 +34,13 @@ export type FromLabWorker =
       readonly second: Second;
     }
   | { readonly type: 'done'; readonly run: PlanRun }
-  | ({ readonly type: 'review'; readonly setup: WorldSetup } & Review)
+  | ({
+      readonly type: 'review';
+      readonly setup: WorldSetup;
+      readonly from: number;
+      /** The picture of that second. */
+      readonly first: Pick<SessionUpdate, 'scene' | 'status'>;
+    } & Review)
   | Extract<FromWorker, { type: 'scene' }>
   | { readonly type: 'error'; readonly message: string };
 
@@ -76,8 +84,9 @@ function handle(message: ToLabWorker): void | Promise<void> {
   if (message.type === 'review') watched = kept.get(message.plan);
   if (!watched) return;
   const { session, setup } = watched;
-  if (message.type === 'review') return send({ type: 'review', setup, ...session.review() });
-  send({ type: 'scene', ...session.lookAt(message.time)! });
+  if (message.type === 'look') return send({ type: 'scene', ...session.lookAt(message.time)! });
+  const { from } = message;
+  send({ type: 'review', setup, from, first: session.lookAt(from)!, ...session.review() });
 }
 
 self.onmessage = async ({ data }: MessageEvent<ToLabWorker>) => {

@@ -270,7 +270,9 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       setRewinds(status.rewinds);
       countdown.update(status);
       if (drill) announce(spokenHint(drillLine(drill)));
-      const driving = { level, pace, remaining };
+      // In a drill a rescue ends the run, wherever it is.
+      const isRescueFree = !drill && status.robot.isRescueFree;
+      const driving = { level, pace, remaining, isRescueFree };
       const warning = warningNow(status, driving, signs);
       // Also behind a warning, so that no old line comes back after it.
       const goal = moveOf(status);
@@ -296,6 +298,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
     forgetAfter(time) {
       // What going back has changed shows at once.
       steady = createSteadyLine();
+      if (reachedAt !== null) reachedAt = Math.min(reachedAt, time);
       news.forget();
       penalties.forgetAfter(time);
       wipe(element);

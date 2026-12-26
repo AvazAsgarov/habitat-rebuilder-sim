@@ -23,6 +23,13 @@ test('it is the tree that this team finished last', () => {
   expect(last.of({ team: 'red', score })).toEqual(cones[0]);
 });
 
+test('a tree of the seconds that the player took back was never there', () => {
+  last.watch([gain({ at: cones[1]!, time: 60 })]);
+  last.watch([gain({ at: cones[2]!, time: 80 })]);
+  last.forgetAfter(75);
+  expect(last.of({ team: 'blue', score })).toEqual(cones[1]);
+});
+
 test('a tree that fell gives way to one that stands, and without a tree there is none', () => {
   last.watch([gain({ at: cones[2]! })]);
   const now = (counts: Counts) => ({ team: 'blue', ...side('blue', counts) }) as const;

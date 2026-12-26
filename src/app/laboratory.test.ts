@@ -203,8 +203,11 @@ test('one match with each plan stays to be watched', () => {
   expect(busy()).toHaveLength(3);
 
   lab.watch(BUILDING_PLANS[2], 90);
-  expect(last.asked.at(-1)).toEqual({ type: 'review', plan: BUILDING_PLANS[2] });
-  last.say({ type: 'review', clips: [], moments: [], start: 0, end: 181, setup: {} as never });
+  expect(last.asked.at(-1)).toEqual({ type: 'review', plan: BUILDING_PLANS[2], from: 90 });
+  last.say({
+    ...{ type: 'review', clips: [], moments: [], start: 0, end: 181, from: 90 },
+    ...{ setup: {} as never, first: {} as never },
+  });
   expect(audience.open.mock.lastCall![0]).toMatchObject({ choice: CHOICE, from: 90, end: 181 });
   lab.look(91);
   expect(last.asked.at(-1)).toEqual({ type: 'look', time: 91 });

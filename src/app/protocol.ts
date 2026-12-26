@@ -19,7 +19,8 @@ export type ToWorker =
   | { readonly type: 'pause'; readonly paused: boolean }
   /** Without a team it is for the first player. */
   | { readonly type: 'pace'; readonly pace: Pace; readonly team?: Team }
-  | { readonly type: 'rescue'; readonly team?: Team }
+  /** For one player alone. Two people hold a key for it, among their hands. */
+  | { readonly type: 'rescue' }
   /** Ends the match early and counts the score. */
   | { readonly type: 'finish' }
   /**
@@ -40,7 +41,13 @@ export type ToWorker =
  * pause an input is answered by idle as well, and everything else as always.
  */
 export type FromWorker =
-  | { readonly type: 'ready'; readonly setup: WorldSetup; readonly options: SessionOptions }
+  | {
+      readonly type: 'ready';
+      readonly setup: WorldSetup;
+      readonly options: SessionOptions;
+      /** How it stands before the first step. The clock starts with the first input. */
+      readonly first: SessionUpdate;
+    }
   | {
       readonly type: 'update';
       readonly update: SessionUpdate;

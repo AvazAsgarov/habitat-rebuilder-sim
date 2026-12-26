@@ -8,7 +8,7 @@ export {
   wasStopped,
   type FinishedMatch,
 } from './results';
-export { isForTwo } from './company';
+export { checkFor, chooseFor, friendOn, isForTwo } from './company';
 export {
   bestRun,
   clearBestRuns,

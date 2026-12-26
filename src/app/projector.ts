@@ -23,7 +23,7 @@ export class Projector {
   private opening: Clip | null = null;
 
   constructor(
-    private readonly view: GameView,
+    private readonly view: () => GameView,
     private readonly send: (message: ToWorker) => void,
     /** The camera is at the spot of a scene now. */
     private readonly opened: () => void,
@@ -64,13 +64,13 @@ export class Projector {
       // Somebody who walks through the scenes fast has left this one already.
       if (spotOf !== this.opening) return;
       this.opening = null;
-      this.view.lookAt(spotOf, scene);
+      this.view().lookAt(spotOf, scene);
       return this.opened();
     }
-    this.view.show(scene, status);
+    this.view().show(scene, status);
     const clip = shown();
     const isDecision = clip !== null && hasSpot(clip) && Math.abs(time - clip.time) < SAME;
-    this.view.mark(isDecision ? clip : null);
+    this.view().mark(isDecision ? clip : null);
   }
 }
 

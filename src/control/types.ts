@@ -23,7 +23,9 @@ export type Action =
   | 'arm-up'
   | 'arm-down'
   | 'tool-up'
-  | 'tool-down';
+  | 'tool-down'
+  /** Only of two people, who have to hold it. One player asks the page for it, with one press. */
+  | 'rescue';
 
 export interface PlayerInput {
   /** Actions whose key is down now. */

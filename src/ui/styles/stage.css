@@ -78,6 +78,11 @@
   text-shadow: 0 0 0.4rem rgb(13 17 20 / 0.8);
 }
 
+/* Before the field is there, nothing can be turned. */
+#view:not(.is-drawn) ~ #ui .turn-hint {
+  visibility: hidden;
+}
+
 .only-spoken {
   position: absolute;
   width: 1px;

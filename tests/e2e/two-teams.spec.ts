@@ -209,6 +209,8 @@ const stuck: SessionStatus['robot'] = {
     isHandAtBumper: false,
     wayOffCone: null,
     wayFree: null,
+    isRescueAsked: false,
+    isRescueFree: false,
   },
 };
 

@@ -1,5 +1,6 @@
 import type { Pace, PlayerInput } from '../control/types';
 import { Checkpoints, packTrack, Recorder, type Track } from '../replay';
+import { isTouchFree } from '../rules';
 import { length } from '../shared/math';
 import type {
   RobotCommand,
@@ -423,7 +424,8 @@ export class Session {
   private robotStatus(team: Team): RobotStatus {
     const { board, state } = this;
     const { velocity, current, toolPoint, gripClosed, rescueIn } = this.robotOf(team);
-    const { isStuckOnBumper, isHandAtBumper, wayOffCone, wayFree } = this.playerOf(team);
+    const { isStuckOnBumper, isHandAtBumper, wayOffCone, wayFree, isRescueAsked } =
+      this.playerOf(team);
     const held = board.held(state, team);
     return {
       team,
@@ -438,6 +440,8 @@ export class Session {
       isHandAtBumper,
       wayOffCone,
       wayFree,
+      isRescueAsked,
+      isRescueFree: isTouchFree(this.robotOf(team)),
       loose: board.loose(state, team),
     };
   }

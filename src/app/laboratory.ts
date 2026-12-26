@@ -16,10 +16,9 @@ const MOST_WORKERS = 9;
 /** Processor cores that stay free for the page, its picture and everything else. */
 const FREE_CORES = 2;
 
-/** A match that somebody wants to watch, from this second on. */
+/** A match that somebody wants to watch. */
 export type LabReview = Extract<FromLabWorker, { type: 'review' }> & {
   readonly choice: LabChoice;
-  readonly from: number;
 };
 
 /** Who hears from the laboratory. */
@@ -68,8 +67,6 @@ export class Laboratory {
   private begun = 0;
   /** Milliseconds that a match has taken lately. */
   private matchMs = 0;
-  /** From which second on somebody wants to watch the match that was asked for. */
-  private from = 0;
   private watched: Worker | null = null;
 
   constructor(
@@ -119,8 +116,7 @@ export class Laboratory {
     const keeper = this.keepers.get(plan);
     if (!keeper || this.isRunning) return;
     this.watched = keeper;
-    this.from = from;
-    keeper.postMessage({ type: 'review', plan } satisfies ToLabWorker);
+    keeper.postMessage({ type: 'review', plan, from } satisfies ToLabWorker);
   }
 
   /** One picture of the match that is watched. */
@@ -153,9 +149,7 @@ export class Laboratory {
   private hear(worker: Worker, news: FromLabWorker): void {
     if (news.type === 'error') return this.fail(news.message);
     if (news.type === 'scene') return this.audience.see(news);
-    if (news.type === 'review') {
-      return this.audience.open({ ...news, choice: this.choice!, from: this.from });
-    }
+    if (news.type === 'review') return this.audience.open({ ...news, choice: this.choice! });
     const name = nameOf(news.type === 'done' ? news.run : news);
     const match = this.running.get(name)!;
     if (news.type === 'second') {
