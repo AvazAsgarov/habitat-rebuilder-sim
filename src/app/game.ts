@@ -404,6 +404,8 @@ export class Game implements UiActions {
       if (this.people.press(event.code, event.repeat)) return event.preventDefault();
     }
     if (isShortcut) return;
+    // Some browsers go to the page before with this key, and the match would be gone.
+    if (event.code === PAGE_KEYS.back) event.preventDefault();
     if (event.code === PAGE_KEYS.pause && !event.repeat) {
       if (this.screen === 'match') this.pause();
       else if (this.screen === 'paused') this.resume();

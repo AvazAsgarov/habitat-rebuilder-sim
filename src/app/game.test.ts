@@ -702,6 +702,16 @@ describe('the replay', () => {
   });
 });
 
+test('the key for five seconds back never leads to the page before', () => {
+  const stays = (): boolean =>
+    !window.dispatchEvent(
+      Object.assign(new Event('keydown', { cancelable: true }), { code: PAGE_KEYS.back }),
+    );
+  expect(stays()).toBe(true);
+  startMatch();
+  expect(stays()).toBe(true);
+});
+
 test('the keys of the page do what the key help says', () => {
   startMatch();
   press(PAGE_KEYS.camera);
