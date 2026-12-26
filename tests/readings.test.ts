@@ -1,25 +1,34 @@
-/** A rule that rests on a decision of ours names the row that explains it. */
-import { readFileSync } from 'node:fs';
+/** What the page of the rules calls a reading of ours has a row in the documents that explains it. */
+import { existsSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { RULES, wordsFor, type RuleInfo } from '../src/spec/rules';
+import { ALL_READINGS, OFFICIAL_PAGE, READINGS, type ReadingId } from '../src/spec/readings';
 
+const FILE = 'docs/competition/rule-interpretations.md';
 const rows = new Map(
-  [
-    ...readFileSync('docs/competition/rule-interpretations.md', 'utf8').matchAll(
-      /^\| (\d+) \|(.*)/gm,
-    ),
-  ].map(([, number, text]) => [Number(number), text!]),
+  [...readFileSync(FILE, 'utf8').matchAll(/^\| (\d+) \|(.*)/gm)].map(([, number, text]) => [
+    Number(number),
+    text!,
+  ]),
 );
 
-test('every decision of ours has its row, and the row is about the same thing', () => {
-  const about: Partial<Record<RuleInfo['id'], RegExp>> = {
-    'S-TREE': /140/,
-    'P-CROSS': /tape/,
-    'P-HIT': /pushing/i,
-    'P-FIELD': /whole second/,
-  };
-  const all = [...Object.values(RULES), wordsFor({ rule: 'P-CROSS', onBumper: true })];
-  const ours = all.filter(({ reading }) => reading);
-  expect(new Set(ours.map(({ id }) => id))).toEqual(new Set(Object.keys(about)));
-  for (const { id, reading } of ours) expect(rows.get(reading!.row), id).toMatch(about[id]!);
+/** The question, and what we count. */
+const ABOUT: Record<ReadingId, RegExp> = {
+  tree: /90 or 140 points.*140, with a 90-point setting/,
+  stacking: /stack pieces inside the nursery.*allowed, up to 3 pieces/,
+  held: /still held by the robot at the end.*yes: 50 for each.*inside the Shared Nursery/,
+  shoved: /onto a team's side.*yes, whoever pushed them.*stands still/,
+  nursery: /left in the Shared Nursery.*only the team's own side counts/,
+  push: /pushing the other robot a "hit".*yes.*may push itself free/,
+  bumper: /cross at the bumper.*line of the tapes goes straight on/,
+  total: /4 or 5 game scores combined/,
+};
+
+test.each(READINGS)('the question "$id" has its row, and we count what the row says', (reading) => {
+  expect(rows.get(reading.row)).toMatch(ABOUT[reading.id]);
+});
+
+test('the links lead to the official page and to our list', () => {
+  expect(readFileSync('docs/competition/rules.md', 'utf8')).toContain(`<${OFFICIAL_PAGE}>`);
+  expect(ALL_READINGS.endsWith(`/blob/main/${FILE}`)).toBe(true);
+  expect(existsSync(FILE)).toBe(true);
 });
