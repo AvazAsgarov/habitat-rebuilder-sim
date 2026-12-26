@@ -66,9 +66,12 @@ test('a load that is not complete can be set down as it is', () => {
   expect(options.map(nameOf)).toEqual(['0 to 1', 'block']);
 });
 
-test('it tries what needs some luck rather than stand still, and then stops', () => {
-  expect(show({ ...ALONE, timeLeft: 12 })).toBe('block');
-  expect(show({ ...ALONE, timeLeft: 8 })).toBe('rest');
+test('it picks up nothing any more that would still be in its hand at the end', () => {
+  const { fetching, delivering } = ALONE;
+  const needed = fetching + delivering;
+  expect(show({ ...ALONE, timeLeft: needed })).toBe('block');
+  expect(show({ ...ALONE, timeLeft: needed - 0.1 })).toBe('rest');
+  expect(show({ ...ALONE, loose: 1, timeLeft: needed - 0.1 })).toBe('rest');
 });
 
 test('the more pieces lie loose, the more it is worth to take one away', () => {

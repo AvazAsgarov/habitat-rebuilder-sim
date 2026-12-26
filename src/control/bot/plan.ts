@@ -35,8 +35,6 @@ export type Deed =
 /** Something to do next. It is part of a longer job: these are the points and seconds of all of it. */
 export type Option = Deed & { readonly points: number; readonly seconds: number };
 
-/** With an empty hand it may also start something that needs a little luck. */
-const LUCK = 0.5;
 /** What it saves to have a piece out of the hand at the end. */
 const HELD = -RULES['P-HELD'].points;
 
@@ -95,9 +93,7 @@ export function optionsIn(situation: Situation): Option[] {
   if (load.length === 0) {
     const seconds = fetching + delivering;
     if (loose > 0) steps.push({ do: 'tidy', points: savedBy(loose, nextComes), seconds });
-    const inTime = steps.filter(isInTime);
-    if (inTime.length > 0) return inTime;
-    return steps.filter((step) => step.do !== 'tidy' && step.seconds * LUCK < timeLeft);
+    return steps.filter(isInTime);
   }
   // When the next move fails, there is no time for another one. So the load has to go now.
   if (timeLeft < 2 * delivering + fetching) {
