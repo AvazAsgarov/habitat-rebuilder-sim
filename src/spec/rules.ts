@@ -8,7 +8,7 @@ export const TREES_PER_CONTAINER = 2;
 export const PIECES_PER_TREE = 3;
 
 export type ScoreRuleId = 'S-BLOCK1' | 'S-BLOCK2' | 'S-CONE' | 'S-TREE';
-export type EndPenaltyId = 'P-WALL' | 'P-TREE' | 'P-LOOSE';
+export type EndPenaltyId = 'P-WALL' | 'P-TREE' | 'P-LOOSE' | 'P-HELD';
 export type PlayPenaltyId = 'P-CROSS' | 'P-TOUCH' | 'P-CARRY' | 'P-FIELD' | 'P-HIT';
 export type PenaltyId = EndPenaltyId | PlayPenaltyId;
 export type RuleId = ScoreRuleId | PenaltyId;
@@ -57,12 +57,19 @@ export const RULES: Record<RuleId, RuleInfo> = {
     'A piece was left loose on your side.',
     'Stop collecting early enough to clean up your side before the end.',
   ),
+  'P-HELD': rule(
+    'P-HELD',
+    'Still held at the end',
+    -50,
+    'Your robot still held a piece at the end, outside the nursery.',
+    'Set it down in a container in time, or drive all the way back into the nursery.',
+  ),
   'P-CROSS': rule(
     'P-CROSS',
     'Crossing the border',
     -50,
-    "Your robot drove over the tape, onto the opponent's side.",
-    'You may touch your own tape. Turn before the border, not on it.',
+    "Your robot drove over both tapes, onto the opponent's side.",
+    'You may touch both tapes, but not the mat behind them. Turn before the tapes.',
   ),
   'P-TOUCH': rule(
     'P-TOUCH',

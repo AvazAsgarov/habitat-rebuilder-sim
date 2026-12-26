@@ -48,9 +48,15 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - "Behind" goes to the side at a container, so the arm no longer lies over it. "Behind" and "Claw" keep the robot clear of the score and the keys, also in a small window.
 - The small orange gears of the servos turn with the racks that they push.
 - At the bumper a crossing counts only when a wheel stands on the opponent's half. To touch its edge while you pick up pieces costs nothing. The card says "Wrong half of the bumper", and the replay draws the border over it.
+- Every ram costs 100 points, however soon it follows the last one. Before, 20 rams half a second apart cost 100 together. A rebound still counts once.
+- What the robot still holds at 0:00 costs 50 points for each piece, like a loose one, unless the robot is back in the nursery. The rules of 2027 do not say it, but those of 2026 and 2023 did. In the last 30 seconds the counter "Carrying" shows the price.
+- You may touch both tapes. The border is the far edge of the second one, 3 inches farther than before, as the field plan says.
+- A piece on your side is free only when the other robot brought it while yours stood still. What your own arm knocks over the line counts now.
+- A fourth loose piece in the last second costs the 300 points too.
+- The key help says that a rescue is free in your own Starting Plot.
 - Too many loose pieces cost points once they lie there for a whole second. Before, a cone that was a finger's width over the line for a moment could cost 300, and no referee would have seen it.
 - The tips for the first tree and for the wall now give the same distance.
-- The rules reference says what the competition asks for before and at the finals.
+- The rules reference says what the competition asks for before and at the finals, with the age of the students and the Finalist Guide.
 - The speed of the bot fits its level: Rookie drives at Calm, Regular at Normal and Champion at Full.
 - The bot does better when you push or ram it, but it still loses points then, and often more than it earns. It looks at your robot before it drives off, goes round it and carries on somewhere else. Shoved over the line, it drives straight back. When it finds no way, it asks for a rescue instead of standing still for up to two minutes.
 - The bot no longer drives into a robot that lies on its back.
@@ -64,6 +70,7 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 **For contributors**
 
 - A match has one or two players and each has their own commands, speed and rescue. `src/app/people.ts` says which key belongs to whom.
+- `Referee.score` is the count of a match that is over. `Referee.scoreSoFar` leaves out what only the end can say: pieces in the hand, and a fourth loose piece of the last second.
 - A robot says in `catch` what speaks against it. A result against a bot says in `work` how both robots worked.
 
 ## 0.5.0 VAR, 2026-12-25

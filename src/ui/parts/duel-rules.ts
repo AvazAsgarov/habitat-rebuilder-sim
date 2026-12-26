@@ -20,12 +20,12 @@ const LINES: readonly {
   {
     rule: 'P-CROSS',
     title: 'Stay on your side',
-    text: 'Your own tape is free. The tape next to it is not.',
+    text: 'You may touch both tapes. The mat behind them is not yours.',
   },
   {
     rule: 'P-LOOSE',
     title: 'Clean up your side',
-    text: 'Every loose piece costs points, whoever pushed it there. Only what comes while your robot stands still is free.',
+    text: 'Every loose piece costs points, whoever pushed it there. As we read the rules, one is free: what the other robot brings while yours stands still.',
   },
   {
     title: 'Never block or ram on purpose',

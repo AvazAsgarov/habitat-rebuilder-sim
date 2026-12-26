@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Vec2 } from '../../shared/math';
-import { BUMPER } from '../../spec/field';
+import { BUMPER, PLAN, rectToWorld } from '../../spec/field';
 import { overGround } from './border';
 import { borderOf } from './evidence';
 
@@ -12,7 +12,8 @@ test('the border climbs over the bumper and comes down behind it', () => {
   const tops = line.filter(([, y]) => y > BUMPER.height);
   expect(tops).toHaveLength(2);
   for (const [x, , z] of tops) {
-    expect(x).toBe(0);
+    // Behind the tape of the team, which the other robot may touch.
+    expect(x).toBe(rectToWorld(PLAN.redTape).maxX);
     expect(Math.abs(z - BUMPER.centerZ)).toBeLessThan(BUMPER.width / 2);
   }
   for (const [x, z] of borderOf('red')) expect(heightAt(line, x, z)).toBeLessThan(0.01);

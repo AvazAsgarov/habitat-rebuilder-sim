@@ -3,7 +3,7 @@
  * exact spots where they touch. It works them out from the picture alone, like a person would.
  */
 import type { Clip } from '../../modes/clips';
-import { depthIn } from '../../rules/zones';
+import { CLOSED, depthIn } from '../../rules/zones';
 import { add, length, scale, sub, type Vec2, type Vec3 } from '../../shared/math';
 import type { WorldSetup } from '../../sim/types';
 import {
@@ -132,6 +132,8 @@ function find(clip: Clip, setup: WorldSetup, solids: Solids): Found {
         .filter(({ gap }) => gap < TOUCHING);
       return { pieces, touches, points: pieces.map(placeOf), around: AROUND.piece };
     }
+    case 'P-HELD':
+      return { pieces, points: pieces.map(placeOf), around: AROUND.load };
     case 'P-FIELD':
       return { pieces, isCounted: true, points: pieces.map(placeOf), around: AROUND.piece };
     case 'P-CARRY':
@@ -260,9 +262,11 @@ export function borderOf(side: Team): readonly Vec2[] {
   const out = side === 'blue' ? -1 : 1;
   const { minZ, maxX } = rectToWorld(PLAN.nursery);
   const wall = FIELD_SIZE / 2;
+  const { planting } = CLOSED[side];
+  const behindTape = side === 'blue' ? planting.maxX : planting.minX;
   return [
-    [0, -wall],
-    [0, minZ],
+    [behindTape, -wall],
+    [behindTape, minZ],
     [out * maxX, minZ],
     [out * maxX, wall],
   ];

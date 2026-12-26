@@ -1,4 +1,4 @@
-/** P-CROSS where no tape shows the border: at the bumper, half of which belongs to each team. */
+/** P-CROSS where no tape shows the border: on the bumper, where the line of the tapes goes on. */
 import { describe, expect, test } from 'vitest';
 import { ROBOTS } from '../robots';
 import { IDLE } from '../sim';
@@ -13,7 +13,8 @@ const referee = () => new Referee({ treeValue: 140 });
 const crossings = (...parts: Parameters<typeof play>[1][]) =>
   play(referee(), ...parts).filter(({ rule }) => rule === 'P-CROSS');
 
-const MIDDLE = 70.5;
+/** Behind red's tape, straight on over the bumper. */
+const BORDER = PLAN.redTape.x1;
 const EDGE = PLAN.bumper.y1;
 const inch = (metres: number): number => metres / inches(1);
 const [FRONT, SIDE] = [inch(ROBOT_HALF[0]), inch(ROBOT_HALF[1])];
@@ -47,7 +48,7 @@ describe('from the nursery', () => {
 
   test('the own half is free', () => {
     const own = (on: number) =>
-      scene().robot('blue', MIDDLE - SIDE - 0.05, EDGE + AXLE - on, DRIVES);
+      scene().robot('blue', BORDER - SIDE - 0.05, EDGE + AXLE - on, DRIVES);
     expect(crossings([1, own(0.1)], [1, own(5)], [1, own(12)])).toEqual([]);
   });
 
@@ -60,14 +61,22 @@ describe('from the nursery', () => {
 
 describe('on the bumper', () => {
   const MIDDLE_OF_BUMPER = (PLAN.bumper.y0 + PLAN.bumper.y1) / 2;
-  /** Along the bumper, two wheels in front and two behind it. `over`: how far a wheel is past the middle. */
+  /** Along the bumper, two wheels in front and two behind it. `over`: how far a wheel is past the line. */
   const across = (over: number) =>
-    scene().robot('blue', MIDDLE - TREAD + over, MIDDLE_OF_BUMPER + AXLE, DRIVES);
+    scene().robot('blue', BORDER - TREAD + over, MIDDLE_OF_BUMPER + AXLE, DRIVES);
 
-  test('the frame may hang over the middle as long as the wheels do not', () => {
+  test('the frame may hang over the line as long as the wheels do not', () => {
     expect(SIDE).toBeGreaterThan(TREAD);
     expect(crossings([1, across(-0.05)])).toEqual([]);
     expect(crossings([1, across(0.05)])).toMatchObject([{ onBumper: true }]);
+  });
+
+  test('a robot that touches both tapes may drive straight back over the bumper', () => {
+    const back = (y: number) =>
+      scene().robot('blue', BORDER - SIDE - 0.1, y, { heading: -90, ...DRIVES });
+    expect(crossings([0.5, back(60)], [0.5, back(70)], [0.5, back(76)], [0.5, back(90)])).toEqual(
+      [],
+    );
   });
 
   test('a slanted way from the own half to the other one counts once, also behind the bumper', () => {

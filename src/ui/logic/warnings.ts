@@ -1,7 +1,7 @@
 /** When the match display changes its look. */
 import type { WayOff } from '../../control';
 import type { AssistLevel } from '../../control/types';
-import { MAX_CARRIED, MAX_LOOSE, RULES } from '../../spec/rules';
+import { MAX_CARRIED, MAX_LOOSE, RULES, type EndPenaltyId } from '../../spec/rules';
 import { formatPoints } from './format';
 import { ALONE, inWords, pageKey, type KeySigns } from './key-names';
 
@@ -26,16 +26,22 @@ function look(count: number, limit: number, full: string): CounterLook {
     : { state: 'calm', text: `${count} of ${limit}` };
 }
 
-export const carriedLook = (count: number): CounterLook => look(count, MAX_CARRIED, 'Full');
-
 /** Near the end every loose piece is about to cost points, so the counter says how many. */
+function lookAtEnd(now: CounterLook, count: number, rule: EndPenaltyId): CounterLook {
+  if (count === 0) return now;
+  const text = formatPoints(count * RULES[rule].points);
+  return { state: now.state === 'over' ? 'over' : 'full', text };
+}
+
 export function looseLook(count: number, final: boolean): CounterLook {
   const now = look(count, MAX_LOOSE, 'Limit');
-  if (!final || count === 0) return now;
-  return {
-    state: now.state === 'over' ? 'over' : 'full',
-    text: formatPoints(count * RULES['P-LOOSE'].points),
-  };
+  return final ? lookAtEnd(now, count, 'P-LOOSE') : now;
+}
+
+/** What the robot still holds at 0:00 costs as much. `final` is false where it costs nothing. */
+export function carriedLook(count: number, final: boolean): CounterLook {
+  const now = look(count, MAX_CARRIED, 'Full');
+  return final ? lookAtEnd(now, count, 'P-HELD') : now;
 }
 
 const rescuePrice = (isFree: boolean): string =>

@@ -296,7 +296,7 @@ describe('the match clock', () => {
 });
 
 describe('penalties', () => {
-  /** Drives over the middle line one second into the match and stays there. */
+  /** Drives over the border one second into the match and stays there. */
   const crossing = (time: number) => (time < 1 ? atHome() : scene().robot('blue', 72, 50, DRIVES));
 
   test('are handed over once and stay in the score and the log', async () => {
