@@ -5,6 +5,7 @@
 import type { BufferGeometry } from 'three';
 import { getRobot, ROBOTS } from '../../robots/index';
 import { otherTeam, type Team } from '../../spec/field';
+import { portions } from '../breathe';
 import { shadeAlike, shadeMore } from '../shade/later';
 import { robotBuilder } from './index';
 import type { Draw, RobotLook } from './types';
@@ -38,6 +39,16 @@ export class RobotShelf {
   private readonly shapes = new Map<string, BufferGeometry>();
   /** Shapes that still need their soft shade, the most urgent first. */
   private unshaded: BufferGeometry[] = [];
+
+  /** Draws a robot that will be shown soon, in portions. */
+  async draw(robotId: string, team: Team): Promise<void> {
+    const place = this.place(robotId, team);
+    const rest = portions();
+    while (place.missing.length > 0) {
+      this.drawOne(place);
+      await rest();
+    }
+  }
 
   /** A robot to show now. Its soft shade follows with `work`. */
   get(robotId: string, team: Team): DrawnRobot {

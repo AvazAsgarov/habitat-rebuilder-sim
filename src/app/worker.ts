@@ -47,7 +47,7 @@ async function start(options: SessionOptions): Promise<void> {
     throw error;
   }
   pacer.reset();
-  send({ type: 'ready', setup: setup!, options });
+  send({ type: 'ready', setup: setup!, options, first: session.update() });
 }
 
 function advance(hands: readonly Hands[]): void {

@@ -60,7 +60,7 @@ export class ReplayRoom implements ReplayActions {
 
   constructor(
     private readonly ui: GameUi,
-    private readonly view: GameView,
+    private readonly view: () => GameView,
     private readonly send: (message: ToWorker) => void,
     private readonly sound: Pick<SoundView, 'show' | 'pause'>,
   ) {}
@@ -120,7 +120,7 @@ export class ReplayRoom implements ReplayActions {
 
   /** The spot first, then the cameras of the match, round and round. */
   nextCamera(): void {
-    if (this.view.letGo()) return;
+    if (this.view().letGo()) return;
     const { camera, spot } = this;
     const cameras: readonly ReplayCamera[] = spot ? ['spot', ...CAMERAS] : CAMERAS;
     this.lookFrom(cameras[(cameras.indexOf(camera) + 1) % cameras.length]!);
@@ -197,15 +197,15 @@ export class ReplayRoom implements ReplayActions {
       if (spotOf !== this.opening) return;
       this.opening = null;
       this.camera = 'spot';
-      this.view.lookAt(spotOf, scene);
+      this.view().lookAt(spotOf, scene);
       return;
     }
     // The scoreboard in the hall changes together with the score of the replay.
-    this.view.show(scene, { ...status, scores: scoresAt(status.scores, this.moments, time) });
+    this.view().show(scene, { ...status, scores: scoresAt(status.scores, this.moments, time) });
     this.sound.show(scene, status, time, this.playback.speed);
     const { clip } = this;
     const isDecision = clip !== null && hasSpot(clip) && Math.abs(time - clip.time) < SAME;
-    this.view.mark(isDecision ? clip : null);
+    this.view().mark(isDecision ? clip : null);
   }
 
   private ask(question: Question): void {
@@ -226,7 +226,7 @@ export class ReplayRoom implements ReplayActions {
   private lookFrom(camera: ReplayCamera): void {
     this.letGo();
     this.camera = camera;
-    this.view.lookFrom(camera, this.watched);
+    this.view().lookFrom(camera, this.watched);
   }
 
   private hold(code: string, isDown: boolean): void {
@@ -234,7 +234,7 @@ export class ReplayRoom implements ReplayActions {
     else this.held.delete(code);
     const way = (more: string, less: string): number =>
       Number(this.held.has(more)) - Number(this.held.has(less));
-    this.view.walk({
+    this.view().walk({
       right: way(SPOT_KEYS.right, SPOT_KEYS.left),
       up: way(SPOT_KEYS.higher, SPOT_KEYS.lower),
       nearer: way(SPOT_KEYS.nearer, SPOT_KEYS.back),

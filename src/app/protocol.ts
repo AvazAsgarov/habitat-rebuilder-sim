@@ -39,7 +39,13 @@ export type ToWorker =
  * pause an input is answered by idle as well, and everything else as always.
  */
 export type FromWorker =
-  | { readonly type: 'ready'; readonly setup: WorldSetup; readonly options: SessionOptions }
+  | {
+      readonly type: 'ready';
+      readonly setup: WorldSetup;
+      readonly options: SessionOptions;
+      /** How it stands before the first step. The clock starts with the first input. */
+      readonly first: SessionUpdate;
+    }
   | {
       readonly type: 'update';
       readonly update: SessionUpdate;

@@ -18,6 +18,7 @@ import {
 import { FIELD_SIZE, MAT_THICKNESS } from '../../spec/field';
 import { clamp, type Vec3 } from '../../shared/math';
 import { createRandom } from '../../shared/random';
+import { rehearse } from '../rehearsal';
 import { FLOOR_SHADE_SIZE, PARQUET_SIZE } from '../shade/recipes';
 import { Sculpt, type Finish } from '../shade/sculpt';
 import { surfaceMaterial } from '../shade/surface';
@@ -246,7 +247,7 @@ function threePointLine(
 export interface Hall {
   readonly meshes: readonly Mesh[];
   /** Renders the light of the hall as seen from the field; again after a lost graphics card. */
-  capture(renderer: WebGLRenderer): WebGLRenderTarget;
+  capture(renderer: WebGLRenderer): Promise<WebGLRenderTarget>;
 }
 
 export function buildHall(textures: {
@@ -317,7 +318,7 @@ export function buildHall(textures: {
 
   return {
     meshes: [room, lights, floor],
-    capture(renderer) {
+    async capture(renderer) {
       const scene = new Scene();
       const shell = [room, lights].map((mesh) => new Mesh(mesh.geometry, unlit));
       // What the floor and the mat send back up.
@@ -330,9 +331,17 @@ export function buildHall(textures: {
       const groundMesh = new Mesh(ground.build(), unlit);
       scene.add(...shell, groundMesh);
       scene.background = new Color(0);
+      const blend = (generator: PMREMGenerator): WebGLRenderTarget =>
+        generator.fromScene(scene, 0, 0.05, 40, { position: new Vector3(0, 0.7, 0) });
+      const { stand, ready } = rehearse(renderer);
+      const rehearsal = new PMREMGenerator(stand);
+      blend(rehearsal).dispose();
+      await ready();
       const generator = new PMREMGenerator(renderer);
-      const target = generator.fromScene(scene, 0, 0.05, 40, { position: new Vector3(0, 0.7, 0) });
+      const target = blend(generator);
       generator.dispose();
+      // Not earlier: its programs live as long as it does.
+      rehearsal.dispose();
       groundMesh.geometry.dispose();
       return target;
     },
