@@ -2,6 +2,20 @@
 
 All notable changes, newest first. Versions follow [the phases](design/simulator-design.md#phases).
 
+## 0.8.0 Tournament day, not released yet
+
+**New**
+
+- Sound. Motors sing as fast as they turn and get louder when they work hard. Arm, lift, claw and rollers each have a voice of their own.
+- You hear the bumper under your wheels, foam that falls, a grip with and without a piece, a wall and another robot, each as loud as it was hard.
+- Short signals for the countdown, the start, the last ten seconds, the end, every placed piece, a finished tree, lost points, a penalty and a new leader.
+- Replays can be heard, too. In slow motion everything sounds lower.
+- Off, low, medium and high in the settings and in the pause menu. `M` switches the sound off and on. Before your first click everything is silent, and also in a pause and while another window is in front.
+
+**For contributors**
+
+- `src/sound` is a new layer beside `src/render`. The page makes all sounds itself with the Web Audio API, without sound files and without packages. [How and why](design/simulator-design.md#sound).
+
 ## 0.5.0 VAR, 2026-12-25
 
 See what went wrong, go back and do it better.

@@ -46,6 +46,7 @@ Each layer only knows the ones above it in this list.
 | `progress` | Results and learning path in the browser's local storage |
 | `modes` | One folder per mode: how it starts, what counts as success, what it teaches |
 | `render` | The 3D scene, how each robot looks, cameras, effects |
+| `sound` | Everything that can be heard: motors, wheels, foam, hits, signals, the hall |
 | `ui` | Menus, match display, penalty cards, results |
 
 Because the physical world never touches graphics, the same match can run without a screen. That is how rules are tested, bots are tuned and strategies are compared.
@@ -239,6 +240,39 @@ Everything lies there as a coach would lay it on a real mat: tape, a printed wor
 ![Ramp run: the robot is over the finish line, the best run is still at the bumper as a robot of glass, and the board says 0.7 s ahead](../media/ramp-run.jpg)
 
 Both come from the same moment as the robot in the picture, which is up to 30 ms behind the physics. Otherwise the ghost would seem to win or lose a few centimetres.
+
+## Sound
+
+The page makes every sound itself, with numbers. There are no sound files, so there is nothing to download and no licence to ask for. And a motor can do what no recording can: follow its real speed.
+
+**It hears what you see.** The sound is worked out from the same positions as the picture: how fast a wheel turns, how fast a claw closes, how suddenly a block stops. So your robot, the bot, a friend and a replay all sound by the same rules, and nothing can be heard that did not happen.
+
+**Why a motor sings.** In every gearbox teeth meet teeth, and each meeting is a small knock. A wheel at full speed turns about 5.3 times a second. The stage of gears before it turns 3.6 times as fast, and 55 teeth meet in each turn. That makes 1,050 knocks a second, and the ear hears a tone. A second stage gives a tone of 290 Hz. Drive slowly and both go down. No gear runs quite round, so every tone has weaker ones beside it. A motor that works hard is louder and brighter. The left and the right motor differ by half a percent, and that is why two of them make a rough sound together.
+
+| You hear | How it is made | What it tells you |
+|---|---|---|
+| Drive motors | Two gear stages and the chain, louder with the current | How fast you are, and when a wheel spins without grip |
+| Arm or lift | Its own gears. The Core Hex motor of the arm is rougher than the HD Hex motor of the lifts | It moves, and it has arrived when it stops |
+| Servo | A short high "zip" | The claw or the wrist moves |
+| Grip | A soft rub of foam, or a dry clack | A piece is in the claw, or nothing |
+| Wheels | A soft rush on the mat, a rougher one on the bumper, a scrape when they slip | Where your wheels are |
+| Knocks | Wheels on the bumper, foam on the mat, on foam or in a container, the wall, another robot. The faster, the louder and brighter | How hard it was |
+
+**Signals** are short notes of wooden bars, from one scale, so that they fit together. One tone counts down and a chord starts the match. The higher a block or cone stands, the higher its note, and a finished tree plays all of them. Lost points go down, and out of the scale. A penalty is no bar but a whistle, and one is enough for everything that went wrong in the same moment. In the last ten seconds every second ticks. Of the opponent you hear only penalties, finished trees and a new leader, and all but the last one are quieter.
+
+**How loud.** Off, low, medium and high, in the settings and in the pause menu. `M` switches the sound off and on again on every page. Nothing is louder than the start signal, and a limiter holds back whatever adds up. What comes often is quiet: a tick has 12 dB less than the start.
+
+**When it is silent.** Before the first click or key, because browsers want it so and schools too. In a pause, when the window is not in front, and when the robots stand still. If the computer cannot play sounds, the game goes on without them.
+
+**Two players.** The robot of the left player sits a little to the left, the other one to the right. With one player the robot of the opponent is quieter and duller, because it is farther away.
+
+**Slow motion** sounds lower, like a tape that runs slowly, but not as low as a real tape: small loudspeakers could not play that. Signals stay away in a replay.
+
+**The hall** answers softly. In a tournament spectators murmur, and they get louder after a finished tree.
+
+**What it costs.** All sounds are made once, beside the page, after the first click. Then the page needs about a tenth of a millisecond for each picture of a full match, measured on the notebook that all our speed numbers come from. The number of sounds at the same time has a limit, and a test watches that nothing piles up from match to match.
+
+**What is known and what is guessed.** The gear ratios are [from REV](../robots/rev-kit.md). That the planetary gears run in a ring with 55 teeth follows from these ratios, but REV does not say it. The teeth inside the Core Hex motor and inside the servo are guesses. How loud the parts are against each other is a guess, too. Nobody has compared the sounds with a real robot from this kit yet.
 
 ## Phases
 

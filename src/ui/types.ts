@@ -125,7 +125,7 @@ export interface GameUi {
   updateMatch(status: SessionStatus, isFree: boolean): void;
   /** During a match: all keys in one line, or only the one that shows them. */
   showKeys(shown: boolean): void;
-  /** Settings changed by a key during a match, such as the camera with C. */
+  /** Settings changed by a key during a match or a pause, such as the camera with C. */
   updateSettings(settings: Settings): void;
   /** Penalties of both teams: a card with rule, reason and points, and a line in the list. */
   addEvents(events: readonly RuleEvent[]): void;

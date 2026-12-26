@@ -8,6 +8,7 @@ import {
   PIECE_LOOKS,
   QUALITIES,
   TREE_VALUES,
+  VOLUMES,
   isOneOf,
 } from './choices';
 import { isRecord, read, write } from './storage';
@@ -24,6 +25,7 @@ export const DEFAULT_SETTINGS: Settings = {
   pieceLook: 'colour',
   camera: 'driver',
   keyBar: 'auto',
+  volume: 2,
   robotId: ROBOTS[0]!.id,
   botSkill: 'rookie',
   botRobot: 'same',
@@ -49,6 +51,7 @@ export function loadSettings(): Settings {
     pieceLook: pick('pieceLook', PIECE_LOOKS),
     camera: pick('camera', CAMERAS),
     keyBar: pick('keyBar', KEY_BARS),
+    volume: pick('volume', VOLUMES),
     robotId: pick('robotId', ids),
     botSkill: pick('botSkill', BOT_SKILLS),
     botRobot: pick('botRobot', ['same', ...ids]),

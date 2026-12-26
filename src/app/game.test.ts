@@ -15,8 +15,10 @@ const recorder = () =>
   });
 let view = recorder();
 let ui = recorder();
+let sound = recorder();
 let actions: UiActions;
 vi.mock('../render', () => ({ createGameView: () => view }));
+vi.mock('../sound', () => ({ createSoundView: () => sound }));
 vi.mock('../ui', () => ({
   createGameUi: (_root: unknown, _data: unknown, given: UiActions) => {
     actions = given;
@@ -42,7 +44,7 @@ const [first, second, third] = ROBOTS.map((robot) => robot.id) as [string, strin
 
 beforeEach(() => {
   vi.useFakeTimers();
-  [view, ui, stored] = [recorder(), recorder(), new Map()];
+  [view, ui, sound, stored] = [recorder(), recorder(), recorder(), new Map()];
   const page = Object.assign(new EventTarget(), {
     innerWidth: 1280,
     innerHeight: 720,
@@ -761,4 +763,54 @@ test('the next input goes out with the picture, or at once while the physics is 
   actions.pause();
   answer(true);
   expect(inputs()).toBe(3);
+});
+
+describe('the sound', () => {
+  const volumes = (): unknown[] => sound.setVolume!.mock.calls.map(([volume]) => volume);
+
+  test('goes off and on again with one key, on every page', () => {
+    press(PAGE_KEYS.sound);
+    expect(loadSettings().volume).toBe(0);
+    startMatch();
+    press(PAGE_KEYS.sound);
+    actions.pause();
+    press(PAGE_KEYS.sound);
+    // The menu of the pause shows it, and its next choice does not turn it back.
+    expect(ui.updateSettings!.mock.lastCall![0]).toMatchObject({ volume: 0 });
+    press(PAGE_KEYS.sound);
+    const { volume } = DEFAULT_SETTINGS;
+    expect(volumes()).toEqual([0, volume, 0, volume]);
+  });
+
+  test('comes back as loud as it was', () => {
+    choose({ volume: 3 });
+    press(PAGE_KEYS.sound);
+    press(PAGE_KEYS.sound);
+    expect(volumes()).toEqual([3, 0, 3]);
+    expect(loadSettings().volume).toBe(3);
+  });
+
+  test('is silent in a pause, in the menu, and after a replay', () => {
+    startMatch();
+    expect(sound.load!.mock.lastCall![1]).toEqual({ players: ['blue'] });
+    actions.pause();
+    expect(sound.pause).toHaveBeenLastCalledWith(true);
+    actions.resume();
+    expect(sound.pause).toHaveBeenLastCalledWith(false);
+    actions.quit();
+    expect(sound.pause).toHaveBeenLastCalledWith(true);
+  });
+
+  test('tells the points of a match, and in a drill only penalties', () => {
+    const moments = [{ kind: 'gain' }, { kind: 'penalty' }];
+    const told = (modeId: string): unknown => {
+      actions.start(modeId);
+      answerReady();
+      const update = { status: { robot: {}, scores: {} }, scene: {}, events: [], moments };
+      worker.onmessage({ data: { type: 'update', update: { ...update, result: null } } });
+      return sound.celebrate!.mock.lastCall![0];
+    };
+    expect(told('solo-match')).toEqual(moments);
+    expect(told('precision')).toEqual([{ kind: 'penalty' }]);
+  });
 });

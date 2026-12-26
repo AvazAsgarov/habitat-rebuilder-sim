@@ -27,6 +27,7 @@ import { wipe } from '../../../src/ui/parts/wipe';
 import type { UiActions } from '../../../src/ui/types';
 import { LastTree } from '../../../src/app/last-tree';
 import { Race } from '../../../src/app/race';
+import type { ToWorker } from '../../../src/app/protocol';
 import { ReplayRoom } from '../../../src/app/replay-room';
 import { version } from '../../../package.json';
 import { CUT_OFF, watcher } from '../inside';
@@ -93,6 +94,9 @@ interface Inside {
 
 /** Pictures until the strip that opens a replay covers the most: nine tenths. */
 const COVERED = 13;
+
+/** The films have no sound. */
+const SILENT = { show: (): void => {}, pause: (): void => {} };
 
 const [width, height] = [window.innerWidth, window.innerHeight];
 const picture = document.createElement('canvas');
@@ -378,9 +382,10 @@ const film = {
     const { clips, ...rest } = play.review();
     const clip = clips.find((one) => one.rule === rule && one.team === 'blue');
     if (!clip) throw new Error(`Nothing to watch again: ${rule}`);
-    room = new ReplayRoom(ui, view, (message) => {
+    const answer = (message: ToWorker): void => {
       if (message.type === 'look') room!.receive({ type: 'scene', ...play.lookAt(message.time) });
-    });
+    };
+    room = new ReplayRoom(ui, view, answer, SILENT);
     room.open({ type: 'review', clips, ...rest }, 'blue', play.mode, 'driver');
     // The camera has to know what the plates hide before it chooses its place.
     await layout();

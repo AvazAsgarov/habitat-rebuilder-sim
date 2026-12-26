@@ -96,6 +96,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     showKeys: match.showKeys,
     updateSettings(settings) {
       match.setSettings(settings);
+      if (current === 'pause') pause.setVolume(settings.volume);
     },
     addEvents(events) {
       match.addEvents(events);

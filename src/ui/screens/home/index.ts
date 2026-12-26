@@ -12,6 +12,7 @@ import {
   paceChoice,
   pieceChoice,
   qualityChoice,
+  volumeChoice,
   treeChoice,
 } from '../../parts/settings';
 import type { UiActions, UiData } from '../../types';
@@ -63,6 +64,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
   const pace = paceChoice('home', change);
   const breakdowns = breakdownsChoice('home', change);
   const quality = qualityChoice('home', change);
+  const volume = volumeChoice('home', change);
   const camera = cameraChoice('home', change);
   const pieces = pieceChoice('home', change);
   const tree = treeChoice('home', change);
@@ -83,6 +85,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
           { class: 'scroll settings' },
           pace.element,
           breakdowns.element,
+          volume.element,
           quality.element,
           camera.element,
           pieces.element,
@@ -176,6 +179,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     stage.show(robot);
     pace.set(paceOf(settings));
     breakdowns.set(settings.breakdowns ? 'on' : 'off');
+    volume.set(settings.volume);
     quality.set(settings.quality);
     camera.set(settings.camera);
     pieces.set(settings.pieceLook);

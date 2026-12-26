@@ -1,5 +1,5 @@
 /** The questions behind `Settings`, shared by the home screen and the pause menu. */
-import type { CameraMode, PieceLook, Quality, Settings } from '../../progress/types';
+import type { CameraMode, PieceLook, Quality, Settings, Volume } from '../../progress/types';
 import type { Pace } from '../../control/types';
 import type { TreeValue } from '../../spec/rules';
 import { PACE_NAMES } from '../logic/names';
@@ -65,6 +65,19 @@ export const cameraChoice = (screen: string, change: Change): Choice<CameraMode>
       { value: 'claw', label: CAMERA_NAMES.claw, note: 'Close to the claw.' },
     ],
     onChoose: (camera) => change({ camera }),
+  });
+
+export const volumeChoice = (screen: string, change: Change): Choice<Volume> =>
+  choice({
+    name: `${screen}-volume`,
+    title: 'Sound',
+    options: [
+      { value: 0, label: 'Off' },
+      { value: 1, label: 'Low' },
+      { value: 2, label: 'Medium' },
+      { value: 3, label: 'High' },
+    ],
+    onChoose: (volume) => change({ volume }),
   });
 
 export const pieceChoice = (screen: string, change: Change): Choice<PieceLook> =>

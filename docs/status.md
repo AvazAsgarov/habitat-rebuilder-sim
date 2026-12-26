@@ -19,6 +19,7 @@ Updated: 2026-12-25. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 | Drills: Precision, Ramp run, Nursery rush | Each shows one number, one to three stars for every robot, and your best run. In the ramp run that run drives along as a robot of glass |
 | Learning path | Twelve steps from the first block to a win against Champion. The home screen starts the next one, and the result says when one is done |
 | Breakdowns | A setting, off at first. A hard crash breaks a chain or the hand of either robot, a rescue repairs it. Whole matches of the automatic drivers and every way over the bumper stay without a warning |
+| Sound | Motors, wheels, foam, hits, claw and signals, made in the page from what the picture shows. A setting with three steps and off, and the key `M`. [How it works](design/simulator-design.md#sound) |
 | Cameras | Four, with a calm walk from one to the next, and a free one in your hand |
 | Speed | 60 pictures per second for every robot, in a full match and in a replay with the close-up camera. Measured on an Intel Core Ultra 7 laptop with integrated graphics, at 1920 x 1080 and high quality. The graphics chip needs 8 to 9 ms for a picture, and 16.7 ms are allowed |
 
@@ -80,6 +81,11 @@ Updated: 2026-12-25. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - The small orange gears of the servos stand still while the racks move, on all three robots. The gears of the arm and the lift turn ([#26](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/26)).
 - The hall around the field is empty: no people, no tables, no other teams. Its final look belongs to phase 8.
 - Holding the right Shift key for 8 seconds can open a Windows question about Filter Keys. The left one does not.
+
+**In the sound**
+
+- Nobody has compared it with a real robot from this kit. Which tones the gears make is worked out from their teeth, and some of these are guesses. How loud each part is against the others is a guess.
+- The motors make no sound while they stand and hold something. A real servo hums then.
 
 **On other computers**
 

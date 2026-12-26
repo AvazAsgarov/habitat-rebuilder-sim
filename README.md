@@ -103,7 +103,7 @@ Click the picture and watch it once. Then do the same with Class Bot Plus on Eas
 3. Bring a second block, but set it down with `5`.
 4. Bring a cone: take it with `2`, set it down with `6`.
 
-`Shift` drives slowly, `C` [changes the camera](docs/design/simulator-design.md#driving), `T` rescues a stuck or broken robot for 50 points, and `H` shows all keys of your robot. Too slow for you? Calm, normal and full speed are in the settings.
+`Shift` drives slowly, `C` [changes the camera](docs/design/simulator-design.md#driving), `T` rescues a stuck or broken robot for 50 points, `M` switches the sound off and on, and `H` shows all keys of your robot. Too slow for you? Calm, normal and full speed are in the settings.
 
 ## How true is it?
 

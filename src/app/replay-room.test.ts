@@ -36,13 +36,14 @@ const view = {
   letGo: vi.fn(() => false),
 };
 const send = vi.fn<(message: ToWorker) => void>();
+const sound = { show: vi.fn(), pause: vi.fn() };
 let room: ReplayRoom;
 let nowMs = 0;
 
 beforeEach(() => {
   vi.clearAllMocks();
   nowMs = 0;
-  room = new ReplayRoom(ui as unknown as GameUi, view as unknown as GameView, send);
+  room = new ReplayRoom(ui as unknown as GameUi, view as unknown as GameView, send, sound);
 });
 
 const open = (clips: readonly Clip[], modeId = 'solo-match'): void =>
@@ -95,6 +96,19 @@ test('asks for one picture at a time, and for none twice', () => {
   send.mockClear();
   draw(1);
   expect(send).not.toHaveBeenCalled();
+});
+
+test('can be heard at the speed that is seen, and only while the picture moves', () => {
+  open(CLIPS);
+  room.setSpeed(0.25);
+  draw(0.1);
+  expect(sound.pause).toHaveBeenLastCalledWith(false);
+  answer();
+  const [asked] = send.mock.lastCall! as [{ time: number }];
+  expect(sound.show.mock.lastCall!.slice(2)).toEqual([asked.time, 0.25]);
+  press(REPLAY_KEYS.play);
+  draw();
+  expect(sound.pause).toHaveBeenLastCalledWith(true);
 });
 
 test('a picture that arrives after closing does not cover the match', () => {

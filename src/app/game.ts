@@ -5,6 +5,7 @@ import { MODES, getMode } from '../modes';
 import type { ModeDefinition, SessionOptions, SessionStatus, SessionUpdate } from '../modes/types';
 import {
   CAMERAS,
+  DEFAULT_SETTINGS,
   PACES,
   SKILLS,
   bestResult,
@@ -35,6 +36,7 @@ import {
   type SavedResult,
   type Settings,
   type Skill,
+  type Volume,
 } from '../progress';
 import { createGameView } from '../render';
 import type { Covered, Edges, GameView, ViewOptions } from '../render/types';
@@ -42,6 +44,7 @@ import { ROBOTS } from '../robots';
 import { MEASURED } from '../robots/measured';
 import type { Vec3 } from '../shared/math';
 import type { SceneFrame } from '../sim/types';
+import { createSoundView, type SoundView } from '../sound';
 import { createGameUi } from '../ui';
 import type { GameUi, SpeedHelp, UiActions } from '../ui/types';
 import { drawsWithoutCard } from './graphics-card';
@@ -73,8 +76,11 @@ export class Game implements UiActions {
   private readonly keys = new HeldKeys(KEYS);
   private readonly worker: Worker;
   private readonly view: GameView;
+  private readonly sound: SoundView;
   private readonly ui: GameUi;
   private settings: Settings = loadSettings();
+  /** What the key for the sound goes back to. */
+  private lastVolume: Volume = this.settings.volume || DEFAULT_SETTINGS.volume;
   /** Only while a mode is played that starts in a camera of its own. The saved one stays as it is. */
   private ownCamera: CameraMode | undefined;
   private results: readonly SavedResult[] = loadResults();
@@ -114,7 +120,8 @@ export class Game implements UiActions {
     const data = { modes: MODES, robots: ROBOTS, measured: MEASURED, version };
     this.ui = createGameUi(root, data, this);
     this.view = createGameView(canvas, this.viewOptions());
-    this.replay = new ReplayRoom(this.ui, this.view, (message) => this.send(message));
+    this.sound = createSoundView(this.settings.volume);
+    this.replay = new ReplayRoom(this.ui, this.view, (message) => this.send(message), this.sound);
     this.withoutCard = drawsWithoutCard(canvas);
     this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
     this.worker.onmessage = (event: MessageEvent<FromWorker>) => this.receive(event.data);
@@ -197,6 +204,7 @@ export class Game implements UiActions {
     this.dropPicture();
     this.send({ type: 'pause', paused: true });
     this.view.pause(true);
+    this.sound.pause(true);
   }
 
   resume(): void {
@@ -206,6 +214,7 @@ export class Game implements UiActions {
     this.ui.hidePause();
     this.send({ type: 'pause', paused: false });
     this.view.pause(false);
+    this.sound.pause(false);
   }
 
   restart(): void {
@@ -244,6 +253,7 @@ export class Game implements UiActions {
   closeReplay(): void {
     if (this.screen !== 'replay') return;
     this.replay.close();
+    this.sound.pause(true);
     this.screen = this.replayFrom;
     this.dropPicture();
     if (this.matchEdges) this.view.coverMatch(this.matchEdges);
@@ -259,9 +269,18 @@ export class Game implements UiActions {
     this.settings = settings;
     saveSettings(settings, before);
     this.view.setOptions(this.viewOptions());
+    this.sound.setVolume(settings.volume);
+    this.lastVolume = settings.volume || this.lastVolume;
     if (settings.robotId !== before.robotId) this.showRobot();
     const pace = paceOf(settings);
     if (pace !== paceOf(before)) this.changePace(pace);
+  }
+
+  private toggleSound(): void {
+    const volume = this.settings.volume ? 0 : this.lastVolume;
+    this.changeSettings({ ...this.settings, volume });
+    this.refreshHome();
+    this.ui.updateSettings(this.settingsHere);
   }
 
   private changePace(pace: Pace): void {
@@ -327,6 +346,7 @@ export class Game implements UiActions {
 
   private goHome(): void {
     this.screen = 'home';
+    this.sound.pause(true);
     this.ownCamera = undefined;
     this.view.setOptions(this.viewOptions());
     this.refreshHome();
@@ -357,6 +377,7 @@ export class Game implements UiActions {
       else if (this.screen === 'replay') this.closeReplay();
       return;
     }
+    if (!event.repeat && event.code === PAGE_KEYS.sound) return this.toggleSound();
     if (this.screen === 'replay') return this.keyInReplay(event);
     if (!event.repeat && event.code === PAGE_KEYS.replay) return this.openReplay();
     if (!event.repeat && event.code === PAGE_KEYS.back) return this.rewind();
@@ -416,6 +437,7 @@ export class Game implements UiActions {
     if (message.type === 'ready') {
       if (this.screen !== 'loading') return;
       this.view.load(message.setup, [message.options.team]);
+      this.sound.load(message.setup, { players: [message.options.team] });
       this.live = null;
       this.played = message.options;
       this.seat = message.setup.robots.findIndex(({ team }) => team === message.options.team);
@@ -442,9 +464,10 @@ export class Game implements UiActions {
     this.live = { scene, status };
     this.view.push(scene, status, performance.now());
     // In a drill nobody counts points. A penalty still matters.
-    this.view.celebrate(
-      this.mode.drill ? moments.filter(({ kind }) => kind === 'penalty') : moments,
-    );
+    const worthy = this.mode.drill ? moments.filter(({ kind }) => kind === 'penalty') : moments;
+    this.view.celebrate(worthy);
+    this.sound.push(scene, status, performance.now());
+    this.sound.celebrate(worthy);
     this.lastTree.watch(moments);
     this.ui.updateMatch(status, this.view.isFree);
     this.checkStep(status);

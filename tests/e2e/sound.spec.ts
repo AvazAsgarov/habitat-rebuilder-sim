@@ -1,0 +1,156 @@
+/** Whether the page sounds as it should, nobody can hear here. But it must not cost or break anything. */
+import type { Page } from '@playwright/test';
+import { expect, test } from './problems';
+import { visitWith } from './visit';
+
+declare global {
+  interface Window {
+    contexts: AudioContext[];
+    /** Finished sounds that were started, and those of them that are over. */
+    started: number;
+    ended: number;
+  }
+}
+
+/** Notes down every loudspeaker that the page opens and every sound that it starts. */
+const listen = async (page: Page): Promise<void> => {
+  await page.addInitScript(() => {
+    Object.assign(window, { contexts: [], started: 0, ended: 0 });
+    window.AudioContext = class extends AudioContext {
+      constructor(options?: AudioContextOptions) {
+        super(options);
+        window.contexts.push(this);
+      }
+    };
+    const { start } = AudioBufferSourceNode.prototype;
+    AudioBufferSourceNode.prototype.start = function (...when) {
+      start.apply(this, when);
+      if (this.loop) return;
+      window.started += 1;
+      this.addEventListener('ended', () => (window.ended += 1));
+    };
+  });
+};
+
+const states = (page: Page): Promise<string[]> =>
+  page.evaluate(() => window.contexts.map(({ state }) => state));
+
+const startMatch = async (page: Page, mode: string): Promise<void> => {
+  await page.getByRole('group', { name: 'Mode' }).getByText(mode).click();
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+};
+
+/** All parts of the sound that the browser still keeps, after it has cleaned up. */
+async function countNodes(page: Page): Promise<number> {
+  const browser = await page.context().newCDPSession(page);
+  await browser.send('Performance.enable');
+  await browser.send('HeapProfiler.collectGarbage');
+  const { metrics } = await browser.send('Performance.getMetrics');
+  await browser.detach();
+  return metrics.find(({ name }) => name === 'AudioHandlers')!.value;
+}
+
+test('nothing before the first click, sound in a match, silence in a pause', async ({ page }) => {
+  await listen(page);
+  await visitWith(page, { settings: { modeId: 'solo-match' } });
+  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+  expect(await states(page)).toEqual([]);
+
+  await startMatch(page, 'Solo match');
+  await expect.poll(() => states(page), { timeout: 10_000 }).toEqual(['running']);
+  await expect
+    .poll(() => page.evaluate(() => window.started), { timeout: 15_000 })
+    .toBeGreaterThan(2);
+  await page.keyboard.press('Escape');
+  await expect.poll(() => states(page)).toEqual(['suspended']);
+  await page.keyboard.press('Escape');
+  await expect.poll(() => states(page)).toEqual(['running']);
+
+  await page.keyboard.press('KeyM');
+  await expect.poll(() => states(page)).toEqual(['suspended']);
+  await page.keyboard.press('KeyM');
+  await expect.poll(() => states(page)).toEqual(['running']);
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await expect.poll(() => states(page)).toEqual(['suspended']);
+});
+
+test('one match after the other: what sounded once is thrown away', async ({ page }) => {
+  await listen(page);
+  await visitWith(page, { settings: { pace: 'full' } });
+  await startMatch(page, 'Full match');
+  const play = async (): Promise<number> => {
+    await expect.poll(() => states(page), { timeout: 10_000 }).toEqual(['running']);
+    for (const key of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyW'] as const) {
+      await page.keyboard.down(key);
+      await page.keyboard.press('Space');
+      await page.waitForTimeout(1200);
+      await page.keyboard.up(key);
+    }
+    return countNodes(page);
+  };
+  await page.waitForTimeout(3000);
+  const first = await play();
+  expect(first).toBeGreaterThan(50);
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: /^Start again/ }).click();
+    await expect(page.getByRole('dialog', { name: 'Paused' })).toBeHidden({ timeout: 30_000 });
+    await page.waitForTimeout(1000);
+  }
+  // A few sounds of this very moment are always on the way.
+  expect(await play()).toBeLessThan(first + 60);
+  const [started, ended] = await page.evaluate(() => [window.started, window.ended]);
+  expect(started! - ended!).toBeLessThan(25);
+});
+
+test('the volume is asked for, shown, and kept', async ({ page }) => {
+  await visitWith(page, {});
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const sound = page.getByRole('group', { name: 'Sound' });
+  await expect(sound.getByLabel('Medium')).toBeChecked();
+  await sound.getByText('High').click();
+  await page.keyboard.press('KeyM');
+  await expect(sound.getByLabel('Off')).toBeChecked();
+  await page.keyboard.press('KeyM');
+  await expect(sound.getByLabel('High')).toBeChecked();
+  await sound.getByText('Low').click();
+  await page.reload();
+  await startMatch(page, 'Free practice');
+  await page.keyboard.press('Escape');
+  const paused = page.getByRole('dialog', { name: 'Paused' }).getByRole('group', { name: 'Sound' });
+  await expect(paused.getByLabel('Low')).toBeChecked();
+  await page.keyboard.press('KeyM');
+  await expect(paused.getByLabel('Off')).toBeChecked();
+});
+
+const SILENT = {
+  'without a loudspeaker': () => {
+    window.AudioContext = class {
+      constructor() {
+        throw new DOMException('No output device', 'NotSupportedError');
+      }
+    } as never;
+  },
+  'without the interface for sound': () => {
+    Reflect.deleteProperty(window, 'AudioContext');
+  },
+  'with a loudspeaker that never answers': () => {
+    AudioContext.prototype.resume = () => Promise.reject(new DOMException('No', 'NotAllowedError'));
+    Object.defineProperty(AudioContext.prototype, 'state', { get: () => 'suspended' });
+  },
+} as const;
+
+for (const [how, prepare] of Object.entries(SILENT)) {
+  test(`${how} the game goes on in silence`, async ({ page }) => {
+    await page.addInitScript(prepare);
+    await visitWith(page, {});
+    await startMatch(page, 'Solo match');
+    await page.keyboard.press('KeyM');
+    await page.keyboard.press('KeyM');
+    await expect(page.getByRole('timer')).toHaveText(/2:5\d/, { timeout: 30_000 });
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: /^End and count/ }).click();
+    await expect(page.getByLabel('Result', { exact: true })).toBeVisible({ timeout: 20_000 });
+  });
+}
