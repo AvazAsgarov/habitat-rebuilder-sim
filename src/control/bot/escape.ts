@@ -74,7 +74,7 @@ export class Escape {
     const { player } = this;
     const { mayPush } = this.outlook();
     const seconds = this.heldFor();
-    if (seconds > (mayPush ? GIVES_UP : HOPELESS)) yield* this.callForHelp();
+    if (seconds > (mayPush ? GIVES_UP : HOPELESS) && this.mayCall()) yield* this.callForHelp();
     else if (seconds > 0 && mayPush) yield* this.pushFree();
     else yield* this.makeRoom();
     this.held.until = player.time;
@@ -92,9 +92,10 @@ export class Escape {
     if (!outlook.chase) yield* player.wait(LET_PASS);
   }
 
-  /** Drives back over the line, on the shortest way. The other robot may have to give way. */
+  /** Drives back over the line, on the shortest way. When the other robot blocks it, the team helps. */
   *goHome(): Keys {
     const { player, guard } = this;
+    if (this.heldFor() > GIVES_UP && this.mayCall()) return yield* this.callForHelp();
     const outlook = this.outlook();
     const way = yield* wayHome(player, outlook);
     guard.reset();
@@ -102,6 +103,7 @@ export class Escape {
     else if (outlook.mayPush) yield* this.hold(this.keysHome(), TRIES_KEY);
     else yield* player.wait(LOOK_AGAIN);
     guard.reset();
+    this.held.until = player.time;
   }
 
   private keysHome(): Action[] {
@@ -200,12 +202,16 @@ export class Escape {
     this.guard.reset();
   }
 
+  /** So soon after the last rescue, or so late in the match, the next one is not worth its points. */
+  private mayCall(pause = NEXT_RESCUE): boolean {
+    const { time } = this.player;
+    return time - this.rescuedAt >= pause && MATCH_SECONDS - time >= LAST_RESCUE;
+  }
+
   /** The team lifts the robot free, for the price of a rescue. */
   *callForHelp(pause = NEXT_RESCUE): Keys {
     const { player } = this;
-    const isTooSoon = player.time - this.rescuedAt < pause;
-    const isTooLate = MATCH_SECONDS - player.time < LAST_RESCUE;
-    if (isTooSoon || isTooLate) return yield* player.wait(LET_PASS);
+    if (!this.mayCall(pause)) return yield* player.wait(LET_PASS);
     this.rescuedAt = player.time;
     yield* player.rescue();
   }
