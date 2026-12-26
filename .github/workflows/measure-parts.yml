@@ -1,0 +1,80 @@
+name: Measure in parts
+
+# Whole matches take long, and they are the same on every computer. So many machines share them. The
+# workflows measure-robots, measure-drills, measure-judged and measure-tournament call this one.
+on:
+  workflow_call:
+    inputs:
+      command:
+        description: The script of package.json that measures
+        type: string
+        required: true
+      options:
+        description: Its options, the same for playing and for putting the parts together
+        type: string
+        required: true
+      parts:
+        description: The numbers of the machines, such as [1, 2, 3]
+        type: string
+        required: true
+      artifact:
+        description: Under this name the finished files can be downloaded
+        type: string
+        required: true
+      files:
+        description: The files that the measurement writes
+        type: string
+        required: true
+
+# Named like this, bash also stops when a command before a pipe fails.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  play:
+    name: Part ${{ matrix.part }} of ${{ strategy.job-total }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.parts) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: >
+          npm run --silent ${{ inputs.command }} -- ${{ inputs.options }} --processes 4
+          --part ${{ matrix.part }}/${{ strategy.job-total }} --save part.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: part-${{ matrix.part }}
+          path: part.json
+
+  join:
+    name: Put the parts together
+    needs: play
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: part-*
+          path: parts
+      - run: >
+          npm run --silent ${{ inputs.command }} -- ${{ inputs.options }} --join parts
+          | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.artifact }}
+          path: ${{ inputs.files }}
