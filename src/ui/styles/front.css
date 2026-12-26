@@ -154,7 +154,7 @@
   font: 600 1.375rem/1.2 var(--display);
 }
 
-.best span {
+:is(.best span, .bot-speed) {
   color: #c3ccd1;
 }
 
@@ -474,15 +474,19 @@
     column-gap: 0.4rem;
   }
 
-  /* The best score has a line of its own above them. The words of the yellow button share one. */
+  /* The best score and the speed of the bot share a line above them, the words of Start another. */
   .go > div {
+    display: flex;
     grid-column: 1 / -1;
+    justify-content: flex-end;
+    align-items: baseline;
+    gap: 0.9rem;
     margin-bottom: -0.35rem;
-    text-align: right;
   }
 
   .go > div > [aria-hidden],
-  .best span {
+  .best span,
+  .bot-speed span + span {
     display: none;
   }
 
@@ -494,6 +498,11 @@
   .day-link,
   .start {
     grid-row: 2;
+    white-space: nowrap;
+  }
+
+  .go .bot-speed {
+    font-size: 0.8125rem;
     white-space: nowrap;
   }
 

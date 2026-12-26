@@ -51,7 +51,7 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - The countdown stands in the clock instead of the middle of the field, so you see the pieces and can plan. What to do now stands above the keys instead of over the containers.
 - The learning path never asks for what you have shown already. A piece carried over the bumper counts in every mode, and so do a block and a tree in a drill. The first two steps have no clock.
 - Every result says what to try next, also when it has finished a step. If that is only another setting, such as Normal speed or the red side, a button plays again with it.
-- Results name the robot speed, yours and that of the bot.
+- The home screen and the results name both robot speeds, yours and that of the bot.
 - The scenes of a replay stand in the order of the match.
 - The keys below the field fit in one row at the notebook size of 1366 x 768.
 - You choose the robot of the bot on the home screen, right below the bot. It was at the end of the settings.
