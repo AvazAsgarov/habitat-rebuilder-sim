@@ -9,6 +9,7 @@ import {
   type Evidence,
   type SavedResult,
 } from '../../progress';
+import { EDITION } from '../../replay';
 import { ROBOTS } from '../../robots';
 import { MATCH_SECONDS } from '../../spec/rules';
 import { whatIsMissing } from './missing';
@@ -112,7 +113,7 @@ test('stars: the ones of this drill first, then the drills that are left', () =>
   expect(play('rival').text).toBe('1 star: Beat the rival.');
   const best = (modeId: string) => ({
     ...{ modeId, robotId: ROBOTS[0]!.id, pace: 'full', level: 'easy', value: 11, better: 'lower' },
-    ...{ stars: 2, mostStars: 2, date: '2027-01-02T10:00:00.000Z', version: '0.4.0', edition: 1 },
+    ...{ stars: 2, mostStars: 2, date: '2027-01-02T10:00:00.000Z', version: '0.4.0', edition: EDITION },
   });
   const runs = [best('ramp-run')] as Evidence['runs'];
   expect(play('two-stars').text).toMatch(/^2 stars: \d+\.\d s or less\.$/);
