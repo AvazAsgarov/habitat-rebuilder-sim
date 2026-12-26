@@ -183,8 +183,8 @@ function clipFor(kind: ClipKind, moment: Moment, leader: Team | undefined): Clip
     at,
     pieces,
     ...(onBumper && { onBumper }),
-    ...(byPush && { byPush }),
     ...(inLane && { inLane }),
+    ...(byPush && { byPush }),
     ...(leader && { leader }),
   };
 }
