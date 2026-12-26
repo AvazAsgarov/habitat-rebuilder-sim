@@ -13,7 +13,7 @@ An unofficial 3D practice simulator for the GENIUS Olympiad 2027 robotics game, 
 | `npm install` | Installs the tools. Needs Node 24, 22.12 or newer 22, or 26 and newer: that is what Vitest supports |
 | `npm run dev` | Starts the simulator at a local address |
 | `npm test` | Rules and physics tests, without a browser. Also checks every link between our documents |
-| `npm run test:e2e` | Plays a match in a real browser. Needs Google Chrome installed. For Firefox, WebKit and Edge push a branch `browsers/<anything>`: [GitHub plays the tests](.github/workflows/browsers.yml) with `@everywhere` in the title there |
+| `npm run test:e2e` | Plays a match in a real browser. Needs Google Chrome installed. For the other browsers and one whole match push a branch `browsers/<anything>`: [GitHub plays the tests](.github/workflows/browsers.yml) with `@everywhere` in the title in each of them |
 | `npm run measure` | Lets an automatic driver play matches and drills with every robot and writes the results into `src/robots/measured.json`, `src/modes/measured-drills.json` and the documents. `npm run measure -- --only drills` plays only the drills |
 | `npm run measure:bot` | Lets the bot play on every level with every robot and writes the results into `src/control/bot/measured.json` and the documents. Many matches: push a branch `measure/<anything>` and [GitHub plays them](.github/workflows/measure.yml) in about 5 minutes |
 | `npm run films` | Films the trailer, the tutorial and the loops of the README anew. See [films](docs/design/films.md) |

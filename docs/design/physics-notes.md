@@ -318,7 +318,7 @@ So the hardest crossing of the bumper stays more than a quarter below the first 
 ## Not checked yet
 
 - Friction and foam values against the real pieces and the real mat.
-- A weaker laptop, and Safari itself.
+- A weaker laptop, and other browsers on a real one.
 
 ## Drawing
 

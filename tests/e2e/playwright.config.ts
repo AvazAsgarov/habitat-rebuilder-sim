@@ -4,11 +4,13 @@ import { defineConfig, type PlaywrightTestConfig } from '@playwright/test';
 const PORT = Number(process.env.PORT ?? 4173);
 
 /**
- * Chrome plays every test. `PLAY_IN=firefox`, `webkit` or `edge` plays those with `@everywhere` in
- * the title in another browser: the way of a player through the game, with real keys. The others
- * check words and rules, and those come from the same code everywhere.
+ * Chrome plays every test but one. `PLAY_IN=firefox`, `webkit`, `edge` or `chrome` plays those with
+ * `@everywhere` in the title in that browser: the way of a player through the game, with real keys,
+ * and one whole match. The others check words and rules, and those come from the same code
+ * everywhere.
  */
-const PLAY_IN = process.env.PLAY_IN ?? 'chrome';
+const { PLAY_IN } = process.env;
+const browser = PLAY_IN ?? 'chrome';
 
 type Use = PlaywrightTestConfig['use'];
 
@@ -32,7 +34,7 @@ const BROWSERS: Record<string, Use> = {
   },
   webkit: { browserName: 'webkit' },
 };
-if (!BROWSERS[PLAY_IN]) throw new Error(`Nobody knows how to play in "${PLAY_IN}"`);
+if (!BROWSERS[browser]) throw new Error(`Nobody knows how to play in "${browser}"`);
 
 export default defineConfig({
   timeout: process.env.CI ? 180_000 : 60_000,
@@ -47,14 +49,14 @@ export default defineConfig({
     actionTimeout: process.env.CI ? 60_000 : 10_000,
     // GitHub's machines have no graphics card: every pixel is drawn by the processor.
     viewport: process.env.CI ? { width: 640, height: 360 } : { width: 1280, height: 720 },
-    // No test sees a wrong colour, so the report on another browser has a picture of every test.
-    screenshot: PLAY_IN === 'chrome' ? 'off' : 'on',
+    // No test sees a wrong colour, so the report on the browsers has a picture of every test.
+    screenshot: PLAY_IN ? 'on' : 'off',
   },
   projects: [
     {
-      name: PLAY_IN,
-      use: BROWSERS[PLAY_IN],
-      grep: PLAY_IN === 'chrome' ? undefined : /@everywhere/,
+      name: browser,
+      use: BROWSERS[browser],
+      ...(PLAY_IN ? { grep: /@everywhere/ } : { testIgnore: '**/whole-match.spec.ts' }),
     },
   ],
   webServer: {

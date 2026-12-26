@@ -20,7 +20,7 @@
 
 Foam blocks and cones lie in a shared area. Your robot takes at most three at a time over a bumper to your containers and builds trees there: block, block, cone. You have three minutes, and so does the other team.
 
-You need a laptop with a keyboard. Tried in Chrome, Edge, Firefox and the engine of Safari. There is nothing to install, no account, and your results stay in your browser.
+You need a laptop with a keyboard. Tried in Chrome, Edge, Firefox and Safari's engine on GitHub's machines; on a real laptop so far only in Chrome on Windows. There is nothing to install, no account, and your results stay in your browser.
 
 > Unofficial. GENIUS Olympiad did not make, check or endorse this project. The [official rules](https://geniusolympiad.org) always win.
 
