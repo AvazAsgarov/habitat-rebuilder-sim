@@ -847,6 +847,7 @@ describe('modes', () => {
       ['free-practice', null, undefined],
       ['solo-match', 180, undefined],
       ['bot-match', 180, 'bot'],
+      ['judging', 180, 'bot'],
       ['friend-match', 180, 'friend'],
       ['precision', 120, undefined],
       ['ramp-run', 90, undefined],
