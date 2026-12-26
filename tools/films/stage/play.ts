@@ -4,7 +4,6 @@ import { createBot } from '../../../src/control/bot';
 import type { Bot, BotOrder, BotSkill } from '../../../src/control/bot/types';
 import type { Action, Pace, PlayerInput } from '../../../src/control/types';
 import { getMode, Session } from '../../../src/modes';
-import type { Seats } from '../../../src/modes/drivers';
 import { PILOTS } from '../../../src/modes/testing/pilots';
 import type { DrillPilot } from '../../../src/modes/testing/play-drill';
 import type { Review } from '../../../src/modes/clips';
@@ -149,10 +148,10 @@ export class Play {
     } else if (foe) {
       // Films have no hands on the keys, so a bot sits in the player's seat as well.
       const level = !skill || skill in DRIVERS ? 'champion' : (skill as BotSkill);
-      const { all } = (session as unknown as { seats: Seats }).seats;
+      const { seats } = session as unknown as { seats: { all: Map<Team, Bot> } };
       const driver = createBot({ team: 'blue', robotId, skill: level, seed: seed + 1000 });
       player = new Seat(driver, game.trees ?? Infinity);
-      (all as Map<Team, Bot>).set('blue', player);
+      seats.all.set('blue', player);
     } else {
       const aim = DRIVERS[skill as keyof typeof DRIVERS] ?? EXPERT;
       const robot = getRobot(robotId);

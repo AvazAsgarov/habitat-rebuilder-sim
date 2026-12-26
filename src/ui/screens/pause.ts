@@ -27,9 +27,6 @@ import { tabs } from '../parts/tabs';
 import { twoKeys, twoRecipes } from '../parts/two-help';
 import type { UiActions, UiData } from '../types';
 
-/** Whoever asks for the pause has stopped playing, but a finger may still be on its way. */
-const GUARD_MS = 250;
-
 /** The pages that do not fit every match: two robots, and two people at the keyboard. */
 const DUEL_PAGE = 2;
 const CHECK_PAGE = 3;
@@ -273,7 +270,8 @@ export function createPause(
     focus() {
       // One of two people asks for it, or it comes by itself when another window is in front.
       const isSurprise = isCrew || isFriends() || !document.hasFocus();
-      guard.arm(isSurprise ? QUIET_MS : GUARD_MS);
+      if (isSurprise) guard.arm(QUIET_MS);
+      else guard.ask();
       // A check that nobody finished must not listen to the keys behind the next pause.
       if (keyCheck.element.offsetParent !== null) pages.open(0);
       resume.focus({ preventScroll: true });

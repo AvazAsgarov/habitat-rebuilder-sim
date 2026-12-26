@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { LONGEST_MS, Quiet, QUIET_MS, type Key } from './quiet';
+import { ASKED_MS, LONGEST_MS, Quiet, QUIET_MS, type Key } from './quiet';
 
 const SPACE = { key: ' ', code: 'Space' };
 const ENTER = { key: 'Enter', code: 'Enter' };
@@ -145,6 +145,47 @@ test('a page that was used does not wait again, but the next one does', () => {
   quiet.begin(6000);
   quiet.comeBack(8000);
   expect(quiet.isOpen(8500)).toBe(false);
+});
+
+/** Somebody left the match with Enter at 0, and that key goes up a moment later. */
+function asked(holdsArrows: boolean): Quiet {
+  const quiet = new Quiet(holdsArrows);
+  quiet.ask(0);
+  quiet.release(up(ENTER, 80));
+  return quiet;
+}
+
+test('a page that somebody asked for ignores only a second press by mistake', () => {
+  for (const name of CLAWS) {
+    expect(presses(asked(true), name, ASKED_MS - 10)).toBe(false);
+    expect(presses(asked(true), name, ASKED_MS)).toBe(true);
+    expect(asked(true).press(down(name, 5000, true))).toBe(false);
+  }
+});
+
+test('on the home screen an arrow key works at once, and so does Enter after it', () => {
+  const home = asked(false);
+  expect(home.press(down(ARROW, 90))).toBe(true);
+  home.release(up(ARROW, 120));
+  expect(presses(home, ENTER, 130)).toBe(true);
+});
+
+test('in a break that one player asked for, an arrow key may still belong to the robot', () => {
+  const quiet = asked(true);
+  expect(quiet.press(down(ARROW, 90))).toBe(false);
+  expect(quiet.press(down(ARROW, ASKED_MS))).toBe(true);
+});
+
+test('whoever walks on with the Tab key in a break of their own is heard at once', () => {
+  const quiet = asked(true);
+  quiet.press(down({ key: 'Tab', code: 'Tab' }, 100));
+  expect(presses(quiet, ENTER, 150)).toBe(true);
+});
+
+test('the Tab key of one does not let the claw of the other one through', () => {
+  const quiet = page();
+  quiet.press(down({ key: 'Tab', code: 'Tab' }, 100));
+  expect(presses(quiet, ENTER, 150)).toBe(false);
 });
 
 test('a page that nobody has guarded listens at once', () => {
