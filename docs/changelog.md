@@ -45,6 +45,7 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - What the robot still holds at 0:00 costs 50 points for each piece, like a loose one, unless the robot is back in the nursery. The rules of 2027 do not say it, but those of 2026 and 2023 did. In the last 30 seconds the counter "Carrying" shows the price.
 - You may touch both tapes. The border is the far edge of the second one, 3 inches farther than before, as the field plan says.
 - A piece on your side is free only when the other robot brought it while yours stood still. What your own arm knocks over the line counts now.
+- Who leaves the nursery on the wrong side reads about the nursery and its green tape, not about two tapes that are not there.
 - A fourth loose piece in the last second costs the 300 points too.
 - The key help says that a rescue is free in your own Starting Plot.
 - Too many loose pieces cost points once they lie there for a whole second. Before, a cone that was a finger's width over the line for a moment could cost 300, and no referee would have seen it.
