@@ -19,8 +19,8 @@ export interface ModeDefinition {
   readonly teaches: string;
   /** Null plays without a clock. */
   readonly seconds: number | null;
-  /** A second robot is on the field, driven by a bot. */
-  readonly opponent?: 'bot';
+  /** A second robot is on the field, driven by a bot or by a friend at the same keyboard. */
+  readonly opponent?: 'bot' | 'friend';
   /** The mode is a drill: a judge measures one skill and ends it. */
   readonly drill?: DrillDefinition;
   /** Every match in this mode starts in this camera. Without one it starts in the chosen camera. */
@@ -36,10 +36,23 @@ export interface SetupOptions {
   readonly opponent?: OpponentOptions;
 }
 
-export interface OpponentOptions {
+export interface BotOpponent {
   readonly robotId: string;
   readonly skill: BotSkill;
 }
+
+/** A friend has a robot, a level of help and a speed of their own. */
+export interface FriendOpponent {
+  readonly robotId: string;
+  readonly level: AssistLevel;
+  /** Full pace if it is missing. In a result: the fastest one that the friend used. */
+  readonly pace?: Pace;
+}
+
+export type OpponentOptions = BotOpponent | FriendOpponent;
+
+export const isBot = <T extends OpponentOptions>(opponent: T): opponent is T & BotOpponent =>
+  'skill' in opponent;
 
 export interface SessionOptions extends SetupOptions {
   readonly modeId: string;
@@ -49,6 +62,8 @@ export interface SessionOptions extends SetupOptions {
   readonly treeValue: TreeValue;
   /** Hard hits break something on a robot. Off if it is missing. */
   readonly breakdowns?: boolean;
+  /** Two people share the robot: one drives, the other has the arm and the claw. */
+  readonly crew?: boolean;
 }
 
 /** One score for each team with a robot on the field. */
@@ -59,6 +74,31 @@ export type Scores = Readonly<Partial<Record<Team, TeamScore>>>;
  * to a countdown of 1 s, in which the match clock and the world stand still.
  */
 export type SessionPhase = 'countdown' | 'running' | 'settling' | 'finished';
+
+/** What the display and the camera say about a robot that a person drives. */
+export interface RobotStatus {
+  readonly team: Team;
+  readonly speed: number;
+  readonly current: number;
+  readonly toolPoint: Vec3;
+  readonly gripClosed: boolean;
+  readonly carrying: number;
+  /** How many of the carried pieces are cones. */
+  readonly cones: number;
+  readonly rescueIn: number | null;
+  /** It has driven on the bumper for two seconds without getting on. True until it is off. */
+  readonly isStuckOnBumper: boolean;
+  /** Set while the robot hangs on a fallen cone: the way it has to drive to get off. */
+  readonly wayOffCone: WayOff | null;
+  /** Set while anything else holds it, after three seconds with a drive key: the way it came. */
+  readonly wayFree: WayOff | null;
+  /** Loose pieces on this team's side: the fourth one costs 300. */
+  readonly loose: number;
+}
+
+/** The same moment, told to the one whose robot this is: `robot` is their own. */
+export const seenBy = (status: SessionStatus, team: Team): SessionStatus =>
+  status.friend?.team === team ? { ...status, robot: status.friend, friend: status.robot } : status;
 
 /** Everything the match display and the camera need, about 60 times a second. */
 export interface SessionStatus {
@@ -76,25 +116,9 @@ export interface SessionStatus {
    * with it, such as a block that lands against the wall, is always part of it.
    */
   readonly scores: Scores;
-  readonly robot: {
-    readonly team: Team;
-    readonly speed: number;
-    readonly current: number;
-    readonly toolPoint: Vec3;
-    readonly gripClosed: boolean;
-    readonly carrying: number;
-    /** How many of the carried pieces are cones. */
-    readonly cones: number;
-    readonly rescueIn: number | null;
-    /** It has driven on the bumper for two seconds without getting on. True until it is off. */
-    readonly isStuckOnBumper: boolean;
-    /** Set while the robot hangs on a fallen cone: the way it has to drive to get off. */
-    readonly wayOffCone: WayOff | null;
-    /** Set while anything else holds it, after three seconds with a drive key: the way it came. */
-    readonly wayFree: WayOff | null;
-    /** Loose pieces on the player's side: the fourth one costs 300. */
-    readonly loose: number;
-  };
+  readonly robot: RobotStatus;
+  /** Only in a match between two friends: the robot of the one on the right. */
+  readonly friend?: RobotStatus;
   /** What hard hits did to each robot. Only in a match with breakdowns. */
   readonly damage?: Readonly<Partial<Record<Team, Damage>>>;
   /** Only in drills. */
@@ -144,11 +168,11 @@ export interface Moment {
   readonly since: number;
 }
 
-export interface OpponentResult extends OpponentOptions {
+export type OpponentResult = OpponentOptions & {
   readonly team: Team;
   readonly score: TeamScore;
   readonly log: readonly RuleEvent[];
-}
+};
 
 export interface MatchResult {
   readonly modeId: string;
@@ -170,6 +194,8 @@ export interface MatchResult {
   readonly damage?: Pick<Damage, 'hardHits' | 'worn'>;
   /** Set in modes with an opponent. Who won and why: `outcomeOf`. */
   readonly opponent?: OpponentResult;
+  /** Two people shared the robot. */
+  readonly crew?: true;
   /** Only in drills. */
   readonly drill?: DrillResult;
 }

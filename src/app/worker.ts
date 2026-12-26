@@ -9,7 +9,7 @@ import type { SessionOptions } from '../modes/types';
 import { createWorld } from '../sim';
 import type { WorldSetup } from '../sim/types';
 import { Pacer } from './pacer';
-import type { FromWorker, ToWorker } from './protocol';
+import type { FromWorker, Hands, ToWorker } from './protocol';
 
 declare const self: DedicatedWorkerGlobalScope;
 
@@ -50,11 +50,9 @@ async function start(options: SessionOptions): Promise<void> {
   send({ type: 'ready', setup: setup!, options });
 }
 
-function advance(held: readonly string[], pressed: readonly string[]): void {
+function advance([hands]: readonly Hands[]): void {
   if (!session || session.isOver || paused) return send({ type: 'idle' });
-  session.setInput({ held: new Set(held), pressed: new Set(pressed) } as Parameters<
-    Session['setInput']
-  >[0]);
+  session.setInput({ held: new Set(hands!.held), pressed: new Set(hands!.pressed) });
   const steps = pacer.due(performance.now());
   if (steps > 0) {
     const before = performance.now();
@@ -91,7 +89,7 @@ async function handle(message: ToWorker): Promise<void> {
     case 'start':
       return start(message.options);
     case 'input':
-      return advance(message.held, message.pressed);
+      return advance(message.hands);
     case 'pause':
       paused = message.paused;
       return pacer.reset();

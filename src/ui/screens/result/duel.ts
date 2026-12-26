@@ -1,5 +1,5 @@
 /** The result of a match against a bot: who won, what decided it, and both bills side by side. */
-import type { Outcome } from '../../../modes';
+import { isBot, type Outcome } from '../../../modes';
 import type { MatchResult, OpponentResult } from '../../../modes/types';
 import { wasStopped } from '../../../progress';
 import { mightDisqualify } from '../../../rules';
@@ -8,7 +8,7 @@ import { TEAMS, type Team } from '../../../spec/field';
 import type { Bill } from '../../logic/bill';
 import { endingOf, headline, otherLevel, whatDecided } from '../../logic/duel';
 import { formatMoment, formatPoints } from '../../logic/format';
-import { withHelp } from '../../logic/names';
+import { opponentName, withHelp } from '../../logic/names';
 import { treesOf } from '../../logic/trees';
 import { isNewBest } from '../../logic/verdict';
 import { countUp } from '../../parts/count-up';
@@ -46,7 +46,10 @@ export function duelResult(
   const stopped = wasStopped(result);
   const title = stopped ? `Stopped ${formatMoment(result.seconds, null)}` : headline(outcome, team);
   const ending = endingOf(outcome, team);
-  const skill = stopped ? null : otherLevel(opponent.skill, ending, outcome.margin, treeValue);
+  const skill =
+    stopped || !isBot(opponent)
+      ? null
+      : otherLevel(opponent.skill, ending, outcome.margin, treeValue);
 
   return {
     title: [
@@ -75,6 +78,10 @@ export function duelResult(
     }),
   };
 }
+
+/** "Rookie bot", or "Friend" */
+const opponentTitle = (opponent: OpponentResult): string =>
+  isBot(opponent) ? `${opponentName(opponent)} bot` : opponentName({});
 
 /** Said right below the headline: it may matter more than the points. */
 function ownWarning({ play }: Bill): HTMLElement | null {
@@ -116,7 +123,7 @@ function finalScores(
   const plate = (score: TeamScore): HTMLElement => {
     const trees = createTreeRow();
     trees.show(treesOf(score));
-    const name = score.team === result.team ? 'You' : `${SKILL_NAMES[opponent.skill]} bot`;
+    const name = score.team === result.team ? 'You' : opponentTitle(opponent);
     return el(
       'div',
       { class: `final final-${score.team}` },

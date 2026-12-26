@@ -279,7 +279,7 @@ export function lacks(result: SavedResult, skill: Skill): readonly Lack[] {
       ];
     case 'win': {
       const isBeaten =
-        opponent !== undefined &&
+        opponent?.skill !== undefined &&
         total > opponent.total &&
         BOT_SKILLS.indexOf(opponent.skill) >= BOT_SKILLS.indexOf(target.bot);
       return [...rewind, ...whole, ...lack('points', !isBeaten)];
