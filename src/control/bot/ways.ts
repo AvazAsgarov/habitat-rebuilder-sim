@@ -45,7 +45,7 @@ const FIRST = [-0.12, -0.25, -0.42, -0.6, -0.9, -1.2, 0.09, 0.15, 0.35, 0.6, 0.9
 /** Places to turn on the way; x counts from the middle to the own side. */
 const PLACES = [
   { x: [-0.3, 0, 0.32, 0.56, 0.8, 0.98, 1.12, 1.28, 1.42], z: [0.7, 0.9, 1.1, 1.35] },
-  { x: [0.46, 0.7, 0.95, 1.2, 1.4], z: [-0.45, -0.8, -1.1] },
+  { x: [0.52, 0.7, 0.95, 1.2, 1.4], z: [-0.45, -0.8, -1.1] },
 ];
 /** In front of a container the robot can turn here, away from the bumper and from the plastic. */
 const BEFORE_CONTAINER = [0.32, 0.55];

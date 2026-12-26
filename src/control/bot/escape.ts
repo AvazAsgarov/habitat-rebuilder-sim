@@ -53,7 +53,7 @@ const ROLLS_ON = 0.22;
 /** Up to this angle to the line, in radians, it turns while it drives home. */
 const ALONG_LINE = 1;
 /** Seconds until the next one. A robot that is caught again and again saves its points. */
-const NEXT_RESCUE = 60;
+const NEXT_RESCUE = 30;
 
 export class Escape {
   /** Where and since when it has been trying to get off the other robot. */
