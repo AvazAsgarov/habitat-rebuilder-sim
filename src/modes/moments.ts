@@ -77,6 +77,7 @@ const penaltyMoment = (event: RuleEvent): Moment => ({
   // The clock of the match and that of the recording are the same during play.
   since: event.time,
   ...(event.onBumper && { onBumper: true }),
+  ...(event.inLane && { inLane: true }),
   ...(event.byPush && { byPush: true }),
 });
 

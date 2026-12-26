@@ -14,6 +14,7 @@ import {
   HIT_SPEED,
   LATELY,
   PUSH_DISTANCE,
+  PUSHED_SPEED,
   ROLLS_ON,
   TURNS_ABOUT,
 } from '../limits';
@@ -37,6 +38,8 @@ interface Party {
   pushed: Vec2;
   /** When it ran into the other one, or had pushed it away. The last time in this encounter. */
   guiltySince: number | null;
+  /** It was a push that made it guilty, and no crash. */
+  byPush: boolean;
   gifts: Gifts;
 }
 
@@ -51,9 +54,9 @@ interface Contact {
 }
 
 /**
- * Two robots meet with the first touch, and it is over when they were apart for a second, or when
- * they were clearly apart and run into each other again. Whoever started it answers for what
- * follows; the other one may push itself free.
+ * Two robots meet with the first touch, and it is over when they were apart for a second. Whoever
+ * started it answers for what follows; the other one may push itself free. Every new ram in between
+ * is a hit of its own, but it does not clear whoever was guilty before.
  */
 export interface Encounter {
   /** Match seconds of the last look; before the first one, null. */
@@ -80,6 +83,7 @@ const newParty = (): Party => ({
   closedAt: null,
   pushed: [0, 0],
   guiltySince: null,
+  byPush: false,
   gifts: NO_GIFTS,
 });
 
@@ -139,10 +143,9 @@ export function follow(encounter: Encounter, view: StateView): void {
   // A referee may also come in the middle of a match.
   const step = state.time - (encounter.time ?? state.time);
   encounter.time = state.time;
-  encounter.touches = noteTouches(encounter.touches, view);
-  for (const robot of state.robots) {
-    const { team } = robot;
-    noteDrive(encounter, robot, step);
+  for (const robot of state.robots) noteDrive(encounter, robot, step);
+  encounter.touches = noteTouches(encounter.touches, view, (robot) => answersFor(encounter, robot));
+  for (const { team } of state.robots) {
     parties[team].gifts = noteGifts(parties[team].gifts, view, team, {
       isIdle: isIdle(encounter, team),
       touches: encounter.touches,
@@ -152,7 +155,9 @@ export function follow(encounter: Encounter, view: StateView): void {
 
   const apart = since(state.time, encounter.touchedAt);
   if (apart >= FREE_TO_LEAVE) encounter.starters = [];
-  if (apart >= HIT_PAUSE) end(encounter);
+  if (apart >= HIT_PAUSE) {
+    for (const team of TEAMS) Object.assign(parties[team], { pushed: [0, 0], guiltySince: null });
+  }
   if (areLinked(view)) encounter.touchedAt = state.time;
 
   if (view.robotsTouch && !encounter.robotsTouch) judgeTouch(encounter, view);
@@ -175,13 +180,15 @@ export function follow(encounter: Encounter, view: StateView): void {
   ];
 }
 
-/** What the two did to each other so far is settled. The next touch begins something new. */
-function end(encounter: Encounter): void {
-  encounter.starters = [];
-  encounter.lastTouch = null;
-  for (const team of TEAMS) {
-    Object.assign(encounter.parties[team], { pushed: [0, 0], guiltySince: null });
-  }
+/**
+ * Who answers for what a robot touches: itself, or the other one that shoves it along while its own
+ * wheels do nothing. A robot that only stands there answers for its own arm.
+ */
+function answersFor(encounter: Encounter, { team, velocity, yawRate }: RobotState): Team {
+  const other = otherTeam(team);
+  const speed = Math.hypot(velocity[0], velocity[2]) + Math.abs(yawRate) * TURNS_ABOUT;
+  const isPushed = speed > PUSHED_SPEED && isTouched(encounter) && !isIdle(encounter, other);
+  return isPushed && isIdle(encounter, team) ? other : team;
 }
 
 /**
@@ -262,14 +269,12 @@ function notePush(encounter: Encounter, robot: RobotState, step: number): void {
   const { pushed } = parties[pusher];
   const [x, z] = travel(encounter, robot);
   parties[pusher].pushed = [pushed[0] + x * step, pushed[1] + z * step];
-  if (!hasPushed(encounter, pusher)) return;
-  parties[pusher].guiltySince ??= encounter.time;
+  if (Math.hypot(...parties[pusher].pushed) <= PUSH_DISTANCE) return;
+  if (parties[pusher].guiltySince === null) {
+    Object.assign(parties[pusher], { guiltySince: encounter.time, byPush: true });
+  }
   if (starters.length === 0) encounter.starters = [pusher];
 }
-
-/** Moving the other robot away is what made this team guilty, and not the speed of a crash. */
-export const hasPushed = ({ parties }: Encounter, team: Team): boolean =>
-  Math.hypot(...parties[team].pushed) > PUSH_DISTANCE;
 
 const robotOf = ({ state }: StateView, team: Team): RobotState =>
   state.robots.find((robot) => robot.team === team)!;
@@ -295,13 +300,16 @@ function judgeTouch(encounter: Encounter, view: StateView): void {
   const fast = TEAMS.filter(
     (team) => brought[team] > 0 && brought[team] >= HIT_EQUAL_SHARE * brought[otherTeam(team)],
   );
-  const isHit = blue + red > HIT_SPEED;
-  // Backing off and ramming again is no part of the first crash, and nobody pushes itself free so.
-  if (isHit && wereClearlyApart(encounter)) end(encounter);
   if (encounter.starters.length === 0) encounter.starters = fast;
-  if (!isHit) return;
+  if (blue + red <= HIT_SPEED) return;
+  // Backing off and ramming again is no part of the first crash.
+  const isNew = wereClearlyApart(encounter);
   for (const team of fast) {
-    if (encounter.starters.includes(team)) encounter.parties[team].guiltySince ??= encounter.time;
+    if (!encounter.starters.includes(team)) continue;
+    const party = encounter.parties[team];
+    if (isNew || party.guiltySince === null) {
+      Object.assign(party, { guiltySince: encounter.time, byPush: false });
+    }
   }
 }
 

@@ -265,7 +265,9 @@ export class Session {
   private settle(): void {
     this.advance({});
     const over = this.rest.isReached || this.steps >= this.stepsIn(SETTLE_SECONDS);
-    this.board.settle(this.state, this.elapsed, over);
+    const { seconds } = this.mode;
+    const isTimeUp = seconds !== null && this.played >= this.stepsIn(seconds);
+    this.board.settle(this.state, this.elapsed, over, isTimeUp);
     this.record(over);
     if (!over) return;
     this.truth?.finish(this.state, this.board);

@@ -1,7 +1,7 @@
 /** What the screens say about points of either team. */
 import { mightDisqualify } from '../../rules';
 import type { Team } from '../../spec/field';
-import { RULES, wordsFor, type RuleId } from '../../spec/rules';
+import { RULES, wordsFor, type CrossedAt, type RuleId } from '../../spec/rules';
 
 /** Whose robot it was. A single player reads "you", two friends share a screen and have colours. */
 export type Side = 'you' | 'bot' | Team;
@@ -61,13 +61,17 @@ const SEVERAL: Partial<Record<RuleId, (side: Side) => string>> = {
 const onOtherHalf = (side: Side): string =>
   `${BEGINS[side]} drove onto ${OWN[RIVAL[side]]} half of the bumper.`;
 
+const outOfNursery = (side: Side): string =>
+  `${BEGINS[side]} drove out of the nursery onto ${OWN[RIVAL[side]]} side.`;
+
 /** Why a rule counted, in one sentence, also when it counted more than once. */
-export const reasonFor = (rule: RuleId, side: Side, count = 1, onBumper?: true): string => {
-  if (onBumper && side !== 'you') return onOtherHalf(side);
+export const reasonFor = (rule: RuleId, side: Side, count = 1, at: CrossedAt = {}): string => {
+  if (at.onBumper && side !== 'you') return onOtherHalf(side);
+  if (at.inLane && side !== 'you') return outOfNursery(side);
   return (
     (count > 1 && SEVERAL[rule]?.(side)) ||
     (side !== 'you' && REASONS[rule]?.(side)) ||
-    wordsFor({ rule, onBumper }).reason
+    wordsFor({ rule, ...at }).reason
   );
 };
 

@@ -15,7 +15,7 @@ const rows = new Map(
 const ABOUT: Record<ReadingId, RegExp> = {
   tree: /90 or 140 points.*140, with a 90-point setting/,
   stacking: /stack pieces inside the nursery.*allowed, up to 3 pieces/,
-  held: /still held by the robot at the end.*yes: 50 for each.*inside the Shared Nursery/,
+  held: /still held by the robot at the end.*yes, when the clock runs out: 50 for each.*inside the Shared Nursery/,
   shoved: /onto a team's side.*yes, whoever pushed them.*stands still/,
   nursery: /left in the Shared Nursery.*only the team's own side counts/,
   push: /pushing the other robot a "hit".*yes.*may push itself free/,

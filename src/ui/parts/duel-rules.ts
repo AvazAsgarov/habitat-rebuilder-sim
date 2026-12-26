@@ -25,7 +25,7 @@ const LINES: readonly {
   {
     rule: 'P-LOOSE',
     title: 'Clean up your side',
-    text: 'A loose piece on your side costs you points, even if the other robot pushed it there. We read the rules like this: it is free only if the other robot brought it while yours stood still.',
+    text: 'A loose piece on your side costs you points, even if the other robot pushed it there. Pieces that the other robot brings while yours stands still are free. That is how we read the rules.',
   },
   {
     title: 'Never block or ram on purpose',

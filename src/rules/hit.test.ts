@@ -9,7 +9,7 @@ import type { StartPose } from '../spec/field';
 import { standing } from '../sim/testing';
 import { PhysicsWorld } from '../sim/world';
 import { Referee } from './index';
-import { gapBetween } from './zones';
+import { gapBetween, sideAt } from './zones';
 
 const SECOND = 120;
 
@@ -106,6 +106,48 @@ test('a robot that backs off by 10 cm and rams again pays each time', async () =
   expect(rams).toBeGreaterThan(2);
   const hits = charged.filter((charge) => charge.endsWith('P-HIT'));
   expect(hits).toEqual(Array(rams).fill('blue P-HIT'));
+});
+
+test('a victim that drives off and comes back does not pay for the shove that follows', async () => {
+  for (const heading of [0, Math.PI]) {
+    const ahead = heading === 0 ? 1 : -1;
+    const charged = await meet({
+      blue: { x: 0.12, z: 0.8, heading },
+      red: { x: -0.45, z: 0.8, heading: Math.PI },
+      // Red rams it, waits, and shoves it into its own lane. Blue goes away and back in between.
+      drive: (time) => ({
+        red: { ...IDLE, forward: time < 0.7 ? -0.6 : time < 1.9 ? 0 : -0.8 },
+        blue: {
+          ...IDLE,
+          forward:
+            ahead * (time < 0.9 ? 0 : time < 1.15 ? 1 : time < 1.65 ? -1 : time < 1.9 ? 0 : 0.6),
+        },
+      }),
+      seconds: 4,
+    });
+    expect(charged.slice(0, 1), `heading ${heading}`).toEqual(['red P-HIT']);
+    expect(charged.slice(1), `heading ${heading}`).not.toContain('blue P-CROSS');
+  }
+});
+
+test('a parked robot that is shoved through a row of blocks does not pay for them', async () => {
+  const world = await PhysicsWorld.create({
+    pieces: [0.62, 0.74, 0.86, 0.98].map((z) => standing('block', 0.735, z)),
+    robots: [
+      { team: 'blue', robotId: 'class-bot-plus', pose: { x: -0.15, z: 0.8, heading: 0 } },
+      { team: 'red', robotId: 'class-bot-plus', pose: { x: 0.45, z: 0.8, heading: Math.PI } },
+    ],
+  });
+  const referee = new Referee({ treeValue: 140 });
+  for (let i = 0; i < 3 * SECOND; i++) {
+    world.step({ blue: { ...IDLE, forward: i < 1.2 * SECOND ? 0.7 : 0 }, red: IDLE });
+    referee.update(world.observe());
+  }
+  const state = world.observe();
+  const brought = state.pieces.filter(({ position: [x, , z] }) => sideAt(x, z) === 'red');
+  expect(brought.length).toBeGreaterThan(0);
+  expect(referee.score(state, 'red').total).toBe(0);
+  world.dispose();
 });
 
 test('a crash slower than the limit is a gentle touch', async () => {
