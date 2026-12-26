@@ -230,8 +230,7 @@
   margin-top: auto;
 }
 
-.pages-nav .full-screen span,
-.pages-nav .page-link .icon {
+.pages-nav .full-screen span {
   display: none;
 }
 
