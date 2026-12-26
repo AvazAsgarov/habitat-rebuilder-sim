@@ -32,7 +32,9 @@ type Rival = BotSkill | 'nobody';
 
 const BEFORE: Words = {
   title: 'Which plan earns more?',
-  detail: 'A bot plays whole matches with each of these plans. That takes a minute or two.',
+  detail:
+    'A bot plays whole matches with each of these plans. That takes a minute or two, and longer on ' +
+    'a slow computer.',
 };
 const STOPPED: Words = {
   title: 'Stopped before the end',
