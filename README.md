@@ -72,7 +72,7 @@ A path of twelve steps leads from your first way over the bumper to a win agains
 
 ### Find the plan that fits your robot
 
-One tree after the other, all blocks first, or always the nearest piece? A bot plays whole matches with your robot and each of these plans, and you see the points grow. Move the slider to any second: that is what you would have if the match ended there. When the difference is only luck, the page says so.
+One tree after the other, all blocks first, or always the nearest piece? A bot plays whole matches with your robot and each of these plans, and you see the points grow. Move the slider to any second and see how many points each plan has there. When the difference is only luck, the page says so.
 
 ## Which robot would you build?
 

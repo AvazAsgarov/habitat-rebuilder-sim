@@ -15,7 +15,10 @@ export interface LabChoice extends Pick<SessionOptions, 'robotId' | 'pace' | 'tr
   readonly opponent?: BotOpponent;
 }
 
-/** What the match would be worth if it ended at this second. */
+/**
+ * What the display of the match shows at this second. A piece in the hand is on its way and costs nothing.
+ * Only the last one is the final count: there it does.
+ */
 export interface Second {
   readonly total: number;
   readonly trees: number;

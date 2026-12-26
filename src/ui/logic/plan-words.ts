@@ -186,7 +186,7 @@ export function earlyWords(curves: Curves): string | null {
   if (gap - gapAtEnd < SMALL_GAP) return null;
   const [low, high] = [points(behind, at), points(ahead, at)].map(Math.round) as [number, number];
   return (
-    `If the match ended after ${formatPlayed(at)}: ${said(ahead)} ${formatPoints(high)} points, ` +
+    `After ${formatPlayed(at)} ${said(ahead)} had ${formatPoints(high)} points, ` +
     `${said(behind)} ${formatPoints(low)}.`
   );
 }

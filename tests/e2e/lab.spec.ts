@@ -9,7 +9,7 @@ const open = async (page: Page): Promise<void> => {
   await entry(page).click();
 };
 const compare = (page: Page) => page.getByRole('button', { name: 'Compare', exact: true });
-const slider = (page: Page) => page.getByRole('slider', { name: 'When the match ends' });
+const slider = (page: Page) => page.getByRole('slider', { name: 'Time in the match' });
 const row = (page: Page, plan: string) => page.getByRole('row', { name: new RegExp(`^${plan}`) });
 
 /** Every match at once: the plans are 100 points apart, and blocks first has nothing for 2 minutes. */
@@ -72,7 +72,7 @@ test('the keyboard alone starts a comparison and asks for any moment of it', asy
   await page.keyboard.press('Home');
   for (let i = 0; i < 90; i++) await page.keyboard.press('ArrowRight');
   await expect(slider(page)).toHaveAttribute('aria-valuetext', 'after 1:30');
-  await expect(page.getByRole('table', { name: 'If the match ended after 1:30' })).toBeVisible();
+  await expect(page.getByRole('table', { name: 'After 1:30' })).toBeVisible();
   await expect(row(page, 'Blocks first').getByRole('cell').first()).toHaveText('0');
   await expect(row(page, 'Tree by tree').getByRole('cell').first()).toHaveText('453');
   await expect(page.getByRole('button', { name: 'Watch tree by tree from here' })).toBeVisible();
