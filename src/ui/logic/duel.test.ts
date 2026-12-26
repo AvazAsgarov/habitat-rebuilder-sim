@@ -19,11 +19,11 @@ function match(own: Counts, bot: Counts, player: Team = 'blue') {
     opponent,
   };
   const outcome = outcomeOf(result)!;
-  return {
-    title: headline(outcome, player),
-    ending: endingOf(outcome, player),
-    why: whatDecided(outcome, result, opponent),
-  };
+  const words = (isFriends: boolean) => ({
+    title: headline(outcome, { team: player, isFriends }),
+    why: whatDecided(outcome, [result.score, opponent.score], 140, isFriends),
+  });
+  return { ...words(false), ending: endingOf(outcome, player), friends: words(true) };
 }
 
 test('the headline says who won and by how much, and a draw is a draw', () => {
@@ -33,7 +33,22 @@ test('the headline says who won and by how much, and a draw is a draw', () => {
 });
 
 test('the words do not depend on the colour of the player', () => {
-  expect(match(trees(1), trees(3), 'red')).toEqual(match(trees(1), trees(3)));
+  const [red, blue] = [match(trees(1), trees(3), 'red'), match(trees(1), trees(3))];
+  expect({ ...red, friends: null }).toEqual({ ...blue, friends: null });
+});
+
+test('between two friends the same words name the colours', () => {
+  expect(match(trees(1), trees(3)).friends).toEqual({
+    title: 'Red wins by 280',
+    why: ['Finished trees: Blue 1, Red 3.'],
+  });
+  // The page has both bills, so nobody is told about penalties that decided nothing.
+  expect(match(trees(1, { 'P-HIT': 1 }), trees(5)).friends.why).toHaveLength(1);
+  expect(match({ 'S-BLOCK1': 5, 'P-LOOSE': 1 }, {}).friends).toEqual({
+    title: 'A draw',
+    why: ['Penalties: Blue \u221250, Red 0.'],
+  });
+  expect(match(trees(1), trees(1)).friends.why).toEqual([]);
 });
 
 describe('what decided it', () => {

@@ -4,7 +4,7 @@ import { landingPoint, toolPointIn } from '../../robots/placing';
 import type { PoseName, RobotDefinition, TreeStep } from '../../robots/types';
 import type { Vec3 } from '../../shared/math';
 import { CONE } from '../../spec/pieces';
-import { keyFor } from './key-names';
+import { ALONE, type KeySigns } from './key-names';
 
 export interface Aiming {
   /** Holds for every step. */
@@ -24,7 +24,11 @@ const PLACES: Record<TreeStep['over'], string> = {
   container: 'the middle of one half of a container',
 };
 
-export function aiming(robot: RobotDefinition, level: AssistLevel): Aiming {
+export function aiming(
+  robot: RobotDefinition,
+  level: AssistLevel,
+  { of: keyFor }: KeySigns = ALONE,
+): Aiming {
   if (level !== 'hard') {
     return {
       intro: 'Put the ring over the piece. Then press the keys, and let each move finish.',

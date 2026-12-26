@@ -125,7 +125,7 @@ const actions = {
   cover: (covered: Covered) => inShow() && take.display && view.showIdle(robotNow(), { covered }),
   coverResult: (covered: Covered) => {
     letGo();
-    view.goRound(lastTree.in(result!), covered);
+    view.goRound(lastTree.of(result!), covered);
   },
 };
 const ui = createGameUi(
@@ -359,7 +359,7 @@ const film = {
       play?.stop();
       play = await Play.start(game);
       [wanted, done, result] = [0, 0, null];
-      lastTree.start('blue');
+      lastTree.start();
     }
     const botSkill = game.foe?.skill ?? 'champion';
     Object.assign(settings, { robotId: game.robot, botSkill, camera: 'driver' });
@@ -392,7 +392,13 @@ const film = {
     room = new ReplayRoom(ui, view, (message) => {
       if (message.type === 'look') room!.receive({ type: 'scene', ...play.lookAt(message.time) });
     });
-    room.open({ type: 'review', clips, ...rest }, 'blue', play.mode, 'driver');
+    const audience = {
+      mode: play.mode,
+      team: 'blue',
+      mistakeOf: 'blue',
+      camera: 'driver',
+    } as const;
+    room.open({ type: 'review', clips, ...rest }, audience);
     // The camera has to know what the plates hide before it chooses its place.
     await layout();
     room.show(clip);

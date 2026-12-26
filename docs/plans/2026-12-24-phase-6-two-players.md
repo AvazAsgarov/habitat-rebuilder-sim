@@ -10,7 +10,8 @@
 
 | Question | Decision | Why |
 |---|---|---|
-| Who has which keys? | Left hand side: W A S D, left Shift, Space, 1 to 6. Right hand side: arrows, right Shift, Enter, 7 to 0 and the two keys beside them | Two people fit next to each other, and the digits lie in the same order |
+| Who has which keys? | Left hand side: W A S D, left Shift, Space, 1 to 6. Right hand side: arrows, `/` for slow, Enter, 7 to 0 and the two keys beside them. [All keys and the reasons](../design/simulator-design.md#two-people-one-keyboard) | Two people fit next to each other, and the digits lie in the same order |
+| Why is slow on the right not the right Shift? | Windows does not say when the first of two Shift keys goes up, and holding the right one turns on its filter keys | One robot would stay slow because of the other player |
 | Many laptop keyboards miss a key when several are down. What then? | A keyboard check before the first match for two: both press what they need, the page shows what arrives and names other keys when some are lost | Losing a match to the keyboard is unfair and hard to understand |
 | One picture or two? | Versus: two halves, each with its own camera and display. Driver and operator: one picture | Nobody can place a cone seen from the other side of the field |
 | The robot hides its container from the driver's place. Move the camera? | No: a small picture of the hand opens in the corner | A camera that moves by itself feels random, and a real driver stands still, too |
@@ -53,11 +54,11 @@ Versions 0.3 to 0.5 left some work for this phase. It comes before the first tas
 
 ## Tests
 
-- [ ] The driver cannot move the arm, the operator cannot move the wheels, and together they can do exactly what one player can.
-- [ ] All keys of both seats at the same time reach the right robot. No key belongs to both.
-- [ ] A match for two gives the same events as two matches with the same commands, as long as the robots do not meet.
-- [ ] Pausing, losing the window's focus and going back stop both players.
-- [ ] Both halves show their own robot, penalties and pieces, at 1366 x 768 too.
+- [x] The driver cannot move the arm, the operator cannot move the wheels, and together they can do exactly what one player can.
+- [x] All keys of both seats at the same time reach the right robot. No key belongs to both.
+- [x] A match for two gives the same events as two matches with the same commands, as long as the robots do not meet.
+- [x] Pausing, losing the window's focus and going back stop both players.
+- [x] Both halves show their own robot, penalties and pieces, at 1366 x 768 too.
 
 ## What could bite a player
 

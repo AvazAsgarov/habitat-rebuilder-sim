@@ -14,10 +14,14 @@ export const CAMERA_NAMES: Record<CameraMode, string> = {
 
 type Change = (change: Partial<Settings>) => void;
 
-export const paceChoice = (screen: string, change: Change): Choice<Pace> =>
+export const paceChoice = (
+  screen: string,
+  change: (part: { readonly pace: Pace }) => void,
+  title = 'Robot speed',
+): Choice<Pace> =>
   choice({
     name: `${screen}-pace`,
-    title: 'Robot speed',
+    title,
     options: [
       { value: 'calm', label: PACE_NAMES.calm, note: 'Slow and easy to aim.' },
       { value: 'normal', label: PACE_NAMES.normal, note: 'Fast, with gentle turns.' },

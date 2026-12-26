@@ -111,10 +111,11 @@ export const totalAt = (moments: readonly Moment[], team: Team, time: number): n
     .filter((moment) => moment.team === team && moment.since <= time + ROUNDING)
     .reduce((sum, { points }) => sum + points, 0);
 
-/** What went wrong last: a penalty of this team, or a tree that it lost. */
-export const lastMistake = (clips: readonly Clip[], team: Team): Clip | null =>
+/** What went wrong last: a penalty of this team, or a tree that it lost. Null asks for either team. */
+export const lastMistake = (clips: readonly Clip[], team: Team | null): Clip | null =>
   clips
-    .filter((clip) => clip.team === team && (clip.kind === 'penalty' || clip.kind === 'fall'))
+    .filter((clip) => clip.kind === 'penalty' || clip.kind === 'fall')
+    .filter((clip) => team === null || clip.team === team)
     .reduce<Clip | null>((last, clip) => (last && last.time >= clip.time ? last : clip), null);
 
 const isPenalty = ({ rule }: Moment): boolean => rule?.startsWith('P-') ?? false;
