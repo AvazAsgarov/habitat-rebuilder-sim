@@ -71,6 +71,17 @@ test('thinks about each piece once, however many trees need it', async () => {
   expect(errands.map(({ option }) => option)).toEqual([TAKE, TAKE]);
 });
 
+test('thinks about far pieces only when no way leads to a near one', async () => {
+  const rows = [0.4, 0.7, 1, 1.3];
+  const blocks = [0.5, 0.2, -0.1].flatMap((x) => rows.map((z): Vec2 => [x, z]));
+  const player = await seeing('class-bot-plus', blocks);
+  const count = (isLost: boolean): number =>
+    errandsFor(player, { options: [TAKE], load: [], misses: new Misses(), nextComes: 0, isLost })
+      .length;
+  expect(count(false)).toBeLessThan(blocks.length);
+  expect(count(true)).toBe(blocks.length);
+});
+
 test('never opens a full hand over its own side when that makes one loose piece too many', async () => {
   const inNursery: Vec2 = [0.4, 1.2];
   const loose: Vec2[] = [0.5, 0.9, 1.3].map((z) => [1.1, z]);

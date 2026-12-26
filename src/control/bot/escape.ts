@@ -1,5 +1,5 @@
 /** What a bot does when it cannot go on: it makes room, works itself free or asks for help. */
-import { wrapAngle } from '../../shared/math';
+import { wrapAngle, type Vec3 } from '../../shared/math';
 import { CONTAINER_SPOTS, FIELD_SIZE } from '../../spec/field';
 import { MATCH_SECONDS } from '../../spec/rules';
 import { follow } from '../autopilot/driving';
@@ -58,6 +58,8 @@ export class Escape {
   /** Where and since when nothing has worked, or null. */
   private trouble: { readonly at: Stand; readonly since: number } | null = null;
   private rescuedAt = -Infinity;
+  /** Where the robots were after the last rescue, until something works again. */
+  private rescued: readonly Vec3[] | null = null;
 
   constructor(
     private readonly player: Player,
@@ -77,7 +79,7 @@ export class Escape {
   /** Call after every move, whether it worked or not. */
   note(hasWorked: boolean): void {
     const { stand, time } = this.player;
-    if (hasWorked) this.trouble = null;
+    if (hasWorked) this.trouble = this.rescued = null;
     else if (!this.trouble || distance(stand, this.trouble.at) > FREE)
       this.trouble = { at: stand, since: time };
   }
@@ -218,14 +220,25 @@ export class Escape {
 
   /** A broken robot builds nothing, so it does not wait for help, however soon that comes again. */
   *getRepaired(): Keys {
+    this.rescued = null;
     yield* this.callForHelp(0);
     this.guard.reset();
   }
 
-  /** So soon after the last rescue, or so late in the match, the next one is not worth its points. */
-  mayCall(pause = NEXT_RESCUE): boolean {
+  /**
+   * So soon after the last rescue, or so late in the match, the next one is not worth its points. And
+   * when nobody has moved since the last one, the next one would change nothing.
+   */
+  private mayCall(pause = NEXT_RESCUE): boolean {
     const { time } = this.player;
+    if (this.rescued && !this.hasMovedSince(this.rescued)) return false;
     return time - this.rescuedAt >= pause && MATCH_SECONDS - time >= LAST_RESCUE;
+  }
+
+  private hasMovedSince(places: readonly Vec3[]): boolean {
+    return this.player.state.robots.some(
+      ({ position: [x, , z] }, i) => Math.hypot(x - places[i]![0], z - places[i]![2]) > FREE,
+    );
   }
 
   /** The team lifts the robot free, for the price of a rescue. */
@@ -235,6 +248,7 @@ export class Escape {
     this.rescuedAt = player.time;
     yield* player.rescue();
     this.trouble = null;
+    this.rescued = player.state.robots.map(({ position }) => position);
   }
 }
 

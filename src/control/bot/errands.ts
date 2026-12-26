@@ -51,11 +51,13 @@ export interface Occasion {
   readonly misses: Misses;
   /** Chance that one more piece gets loose soon. */
   readonly nextComes: number;
+  /** It has found no way for a while, so it thinks about pieces that are far away, too. */
+  readonly isLost?: boolean;
 }
 
 export function errandsFor(
   player: Player,
-  { options, load, misses, nextComes }: Occasion,
+  { options, load, misses, nextComes, isLost }: Occasion,
 ): Errand[] {
   const { robot, shape } = player;
   const price = priceOf(options);
@@ -94,7 +96,7 @@ export function errandsFor(
     switch (option.do) {
       case 'take': {
         const { press } = takeWith(robot, stack, option.kind);
-        return piecesFor(player, option.kind)
+        return piecesFor(player, option.kind, isLost)
           .filter(canTry)
           .map((piece) => taking(option, press, piece, isLoose(player, piece) ? lost - saved : 0));
       }

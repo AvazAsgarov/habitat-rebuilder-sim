@@ -12,7 +12,7 @@ import { towards } from './steps';
 /** Seconds for each metre deeper in the nursery: from there the next ways are longer, too. */
 const DEEP = 0.7;
 const LANE = 1;
-/** Pieces that it thinks about, the nearest ones. */
+/** Pieces that it thinks about, the nearest ones, as long as there is a way to one of them. */
 const CHOICE = 9;
 
 export const isLoose = ({ team }: Player, { position: [x, , z] }: PieceState): boolean =>
@@ -30,15 +30,16 @@ export function lossWith(player: Player, piece: PieceState): number {
   return DEEP * Math.max(0, LANE - towards(player.team) * piece.position[0]);
 }
 
-/** Pieces of one kind that fit into a stack, the nearest ones. */
-export function piecesFor(player: Player, kind: PieceKind): PieceState[] {
+/** Pieces of one kind that fit into a stack, the nearest ones first. */
+export function piecesFor(player: Player, kind: PieceKind, isLost = false): PieceState[] {
   const { state, stand } = player;
   const far = new Map(
     lyingAround(state)
       .filter((piece) => piece.kind === kind && canBeTaken(piece))
       .map((piece) => [piece, beside(piece, stand.x, stand.z) + lossWith(player, piece)]),
   );
-  return [...far.keys()].sort((a, b) => far.get(a)! - far.get(b)!).slice(0, CHOICE);
+  const sorted = [...far.keys()].sort((a, b) => far.get(a)! - far.get(b)!);
+  return isLost ? sorted : sorted.slice(0, CHOICE);
 }
 
 const NURSERY = rectToWorld(PLAN.nursery);

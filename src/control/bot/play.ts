@@ -61,7 +61,7 @@ const LONGEST_WAIT = 1.2;
 const DAMAGE = 12;
 /** With a robot after it, there is no time to wait. */
 const HUNTED = 30;
-/** After so many seconds without a way, a piece that it had given up is better than none. */
+/** After so many seconds without a way, a piece far off or one that it had given up will do, too. */
 const TRIES_AGAIN = 3;
 /** For so many seconds after it was blocked it looks for a wide way. */
 const BLOCKED = 20;
@@ -153,7 +153,8 @@ export class Play {
     const options = this.options(load);
     if (options.length === 0) return 'nothing left';
     const { nextComes } = this.hunter;
-    const errands = errandsFor(player, { options, load, misses: this.misses, nextComes });
+    const isLost = this.escape.failingFor > TRIES_AGAIN;
+    const errands = errandsFor(player, { options, load, misses: this.misses, nextComes, isLost });
     if (errands.length === 0) {
       // It comes back to the pieces that it had given up.
       const { size } = this.misses.pieces;

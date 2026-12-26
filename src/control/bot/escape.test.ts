@@ -6,10 +6,14 @@ import { CROSS_WAY_BACK } from '../../rules/limits';
 import { createRandom } from '../../shared/random';
 import { fillNursery } from '../../sim';
 import { RESCUE_SECONDS } from '../../sim/rescue';
+import type { WorldState } from '../../sim/types';
 import { PhysicsWorld } from '../../sim/world';
+import { START_POSES } from '../../spec/field';
 import { DEFAULTS } from '../autopilot/options';
 import { Player } from '../autopilot/player';
 import { isAcross } from './border';
+import { Escape } from './escape';
+import type { Guard } from './guard';
 import { createBot } from './index';
 
 const headings = [0, Math.PI / 2, Math.PI];
@@ -87,3 +91,42 @@ test('plays on after one call for help when a robot that never moves again shuts
   expect(referee.score(world.observe(), 'red').trees).toBeGreaterThan(0);
   world.dispose();
 }, 60_000);
+
+test('pays for a second rescue only when somebody has moved since the first', async () => {
+  const world = await PhysicsWorld.create({
+    pieces: [],
+    robots: (['red', 'blue'] as const).map((team) => ({
+      team,
+      robotId: 'class-bot-plus',
+      pose: START_POSES[team],
+    })),
+  });
+  const before = world.observe();
+  world.dispose();
+  const [own, other] = before.robots;
+  const [x, y, z] = other!.position;
+  const after = { ...before, robots: [own!, { ...other!, position: [x + 0.3, y, z] as const }] };
+  const player = new Player(getRobot('class-bot-plus'), 'red', DEFAULTS);
+  // It never drives here, so nobody has to guard the way.
+  const escape = new Escape(player, null as unknown as Guard, () => ({}));
+  /** Nothing works from one second to the other. Does it ask for help then? */
+  const asks = (state: WorldState, from: number, to: number): boolean => {
+    for (const time of [from, to]) {
+      player.see({ ...state, time });
+      escape.note(false);
+    }
+    const keys = escape.askForHelp(true);
+    let step = keys.next();
+    for (let time = to; !step.done; time += 0.1) {
+      player.see({ ...state, time });
+      step = keys.next();
+    }
+    return step.value;
+  };
+  expect(asks(before, 0, 7)).toBe(false);
+  expect(asks(before, 0, 16)).toBe(true);
+  expect(asks(before, 30, 60)).toBe(false);
+  expect(asks(after, 60, 80)).toBe(true);
+  escape.note(true);
+  expect(asks(after, 90, 106)).toBe(true);
+});
