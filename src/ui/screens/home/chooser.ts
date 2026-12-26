@@ -21,6 +21,25 @@ export interface PageEntry {
   open(): void;
 }
 
+const STEPS: Readonly<Record<string, number>> = {
+  ArrowRight: 1,
+  ArrowDown: 1,
+  ArrowLeft: -1,
+  ArrowUp: -1,
+};
+
+/** The arrows go through all entries in turn. By itself a browser would leave out the pages. */
+function walk(event: KeyboardEvent, list: HTMLElement): void {
+  const step = STEPS[event.key];
+  if (!step || event.ctrlKey || event.metaKey || event.altKey) return;
+  event.preventDefault();
+  const entries = [...list.querySelectorAll<HTMLElement>('input, button')];
+  const at = entries.indexOf(event.target as HTMLElement);
+  const next = entries[(at + step + entries.length) % entries.length]!;
+  next.focus();
+  if (next instanceof HTMLInputElement) next.click();
+}
+
 /** `onTurn` hears of every other group, also of one in which nothing can be chosen. */
 export function createChooser(
   modes: readonly ModeDefinition[],
@@ -88,6 +107,12 @@ export function createChooser(
       ),
       ...links.map(({ button }) => button),
     );
+    entries.addEventListener('keydown', (event) => walk(event, entries));
+    tab.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' || own.length > 0) return;
+      event.preventDefault();
+      links[0]!.button.focus();
+    });
     const label = el('label', { class: 'group' }, tab, el('span', {}, title));
     return { id, tab, label, inputs, links, entries };
   });
