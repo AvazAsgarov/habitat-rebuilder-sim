@@ -3,6 +3,7 @@
  * a team has to program itself. Compare has all numbers.
  */
 import type { RobotDefinition } from '../../../robots/types';
+import { LEVEL_NAMES, PACE_NAMES } from '../../logic/names';
 import { el } from '../../parts/dom';
 import { icon } from '../../parts/icons';
 import { treeRecipe } from '../../parts/recipe';
@@ -16,19 +17,20 @@ const TO_PROGRAM = [
   'It turns square to the bumper.',
   'It catches itself before it falls over.',
 ];
+/** Hard has no ready positions, and at Full speed the robot does not turn by itself. */
+const WITHOUT_PROGRAM = `Try it without: with ${LEVEL_NAMES.hard} help you find every height yourself, and at ${PACE_NAMES.full} speed nothing turns you square.`;
 
 export function createRobotPage({ measured }: UiData, compare: () => void) {
   const summary = el('p', {});
   const flaw = el('span', {});
   const facts = el('dl', { class: 'robot-facts' });
   const recipe = el('div', {});
-  const others = el(
-    'button',
-    { type: 'button', class: 'page-link' },
-    'Compare the robots',
-    icon('right'),
-  );
-  others.addEventListener('click', compare);
+  const link = (label: string, act: () => void): HTMLElement => {
+    const button = el('button', { type: 'button', class: 'page-link' }, label, icon('right'));
+    button.addEventListener('click', act);
+    return button;
+  };
+  const program = el('h2', { tabindex: -1 }, 'What your team has to program');
   const element = el(
     'div',
     { class: 'scroll robot-page' },
@@ -39,20 +41,25 @@ export function createRobotPage({ measured }: UiData, compare: () => void) {
       el('p', {}, el('strong', {}, 'The catch: '), flaw),
     ),
     facts,
-    others,
+    // One line only: on a small notebook every step of a tree has to be in view below it.
+    link('A real robot is slower, and much of it is program', () => {
+      program.scrollIntoView({ block: 'start' });
+      program.focus({ preventScroll: true });
+    }),
     el('section', {}, el('h2', {}, 'How to build a tree'), recipe),
     el(
       'section',
       { class: 'to-program' },
-      el('h2', {}, 'What your team has to program'),
+      program,
       el(
         'p',
         {},
         'The robots here do this from the start. Yours does it when you have written the code.',
       ),
       el('ul', {}, ...TO_PROGRAM.map((text) => el('li', {}, text))),
-      el('p', {}, 'A real robot is also a little slower.'),
+      el('p', {}, WITHOUT_PROGRAM),
     ),
+    link('Compare the robots', compare),
   );
 
   function factsOf({ id, capacity, motors, servos }: RobotDefinition): [string, string][] {

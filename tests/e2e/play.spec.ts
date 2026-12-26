@@ -125,16 +125,21 @@ test('in a small window every button of pause and result can be reached', async 
 
 /** The file with the 3D view. Its name comes from the folder. */
 const VIEW = '**/assets/render-*.js';
-
-test('the menu works before the field is there, and an early start waits for it', async ({
-  page,
-}) => {
+/** Keeps it away from the page until the answer is called. */
+async function holdView(page: Page): Promise<() => void> {
   let bring = (): void => {};
   const wanted = new Promise<void>((go) => (bring = go));
   await page.route(VIEW, async (route) => {
     await wanted;
     await route.continue();
   });
+  return bring;
+}
+
+test('the menu works before the field is there, and an early start waits for it', async ({
+  page,
+}) => {
+  const bring = await holdView(page);
   await page.goto('/');
   await page.getByRole('radio', { name: 'Solo match' }).check({ force: true });
   await page.getByRole('button', { name: 'Start' }).click();
@@ -147,12 +152,7 @@ test('the menu works before the field is there, and an early start waits for it'
 });
 
 test('what somebody chose before the field was there stays', async ({ page }) => {
-  let bring = (): void => {};
-  const wanted = new Promise<void>((go) => (bring = go));
-  await page.route(VIEW, async (route) => {
-    await wanted;
-    await route.continue();
-  });
+  const bring = await holdView(page);
   await page.goto('/');
   const mode = page.getByRole('radio', { name: 'Full match' });
   const robot = page.locator('.picker input:checked');
@@ -165,6 +165,33 @@ test('what somebody chose before the field was there stays', async ({ page }) =>
   await expect(page.locator('#view')).toHaveCSS('opacity', '1', { timeout: 30_000 });
   await expect(mode).toBeChecked();
   await expect(robot).toHaveValue(chosen);
+});
+
+test('all of "Think" works before the field is there, and a match to judge waits for it', async ({
+  page,
+}) => {
+  const bring = await holdView(page);
+  await page.goto('/');
+  await page.locator('.group', { hasText: 'Think' }).click();
+  await page.getByRole('button', { name: 'Rules', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Rules' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Compare robots' }).click();
+  await expect(page.getByRole('heading', { name: 'Compare the robots' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /^Strategy lab/ }).click();
+  await page.getByRole('button', { name: 'Compare', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'The bot is playing' })).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('radio', { name: 'Be the referee' }).check({ force: true });
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('status')).toContainText('Setting up the field');
+  const judge = page.getByRole('region', { name: 'Be the referee' });
+  await page.waitForTimeout(500);
+  await expect(judge).toBeHidden();
+  bring();
+  await expect(judge).toBeVisible({ timeout: 30_000 });
 });
 
 test('when the field cannot be loaded the page says what to do', async ({ page, problems }) => {

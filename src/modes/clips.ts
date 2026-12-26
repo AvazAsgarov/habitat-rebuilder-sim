@@ -36,8 +36,11 @@ export interface Clip {
   readonly at: Vec3 | null;
   /** What it is about, as indexes in WorldSetup.pieces. Several penalties follow each other. */
   readonly pieces: readonly number[];
-  /** Of a crossing: it was the other half of the bumper. */
+  /** Of a crossing: it was the other half of the bumper, or the lane beside the nursery. */
   readonly onBumper?: true;
+  readonly inLane?: true;
+  /** Of a hit: it was a push without a crash. */
+  readonly byPush?: true;
   /** The team that went ahead by it. */
   readonly leader?: Team;
 }
@@ -174,7 +177,7 @@ function reasonFor(lead: Moment, news: readonly Moment[]): Moment {
 }
 
 function clipFor(kind: ClipKind, moment: Moment, leader: Team | undefined): Clip {
-  const { team, rule, points, since: time, at, pieces, onBumper } = moment;
+  const { team, rule, points, since: time, at, pieces, onBumper, inLane, byPush } = moment;
   const own = team === leader;
   return {
     kind,
@@ -189,6 +192,8 @@ function clipFor(kind: ClipKind, moment: Moment, leader: Team | undefined): Clip
     at,
     pieces,
     ...(onBumper && { onBumper }),
+    ...(inLane && { inLane }),
+    ...(byPush && { byPush }),
     ...(leader && { leader }),
   };
 }

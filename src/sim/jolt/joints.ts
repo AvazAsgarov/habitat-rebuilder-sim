@@ -1,7 +1,8 @@
 /** Hinges, sliders and wheel mounts with their motors. */
 import type Jolt from 'jolt-physics/wasm';
 import type { Vec3 } from '../../shared/math';
-import type { Joint } from '../../robots/types';
+import { cross } from '../../shared/transform';
+import type { Joint, LinkDrive } from '../../robots/types';
 import { FINGER_DAMPING, fingerStiffness } from '../robot/gripper';
 import type { MotorOrder } from '../robot/motor';
 import { readVector, type SimBody } from './body';
@@ -15,14 +16,17 @@ export interface EngineJoint {
   drive(order: MotorOrder): void;
   /** Spring motor of a finger. */
   pull(position: number): void;
-  /** What the motor did in the last step: torque or force times the length of the step. */
+  /**
+   * What the motor did in the last step: torque or force times the length of the step. Positive in
+   * the direction of the axis; a wheel turns about z.
+   */
   effort(): number;
   /** Push that the parent gave its child in the last step, N.s, without the motor's turning. */
   carried(): Vec3;
 }
 
 /** A wheel sinks in this far under its share of the robot: soft tyre on a foam mat. */
-const WHEEL_SAG = 0.001;
+export const WHEEL_SAG = 0.001;
 const WHEEL_DAMPING = 0.7;
 const GRAVITY = 9.81;
 /** Room for quick sideways loads on a finger, on top of its squeeze. */
@@ -55,7 +59,7 @@ export function hingeJoint(engine: Engine, a: SimBody, b: SimBody, joint: Joint)
   const native = jolt.castObject(settings.Create(a.native, b.native), jolt.HingeConstraint);
   jolt.destroy(settings);
   system.AddConstraint(native);
-  native.SetMotorState(jolt.EMotorState_Velocity);
+  if (joint.drive.type !== 'link') native.SetMotorState(jolt.EMotorState_Velocity);
   const motor = native.GetMotorSettings();
   return {
     native,
@@ -66,7 +70,7 @@ export function hingeJoint(engine: Engine, a: SimBody, b: SimBody, joint: Joint)
       native.SetTargetAngularVelocity(speed);
     },
     pull: noSpring,
-    effort: () => Math.abs(native.GetTotalLambdaMotor()),
+    effort: () => native.GetTotalLambdaMotor(),
     carried: () => readVector(native.GetTotalLambdaPosition()),
   };
 }
@@ -109,7 +113,7 @@ export function sliderJoint(
       native.SetTargetVelocity(speed);
     },
     pull: finger ? (position) => native.SetTargetPosition(position) : noSpring,
-    effort: () => Math.abs(native.GetTotalLambdaMotor()),
+    effort: () => native.GetTotalLambdaMotor(),
     carried: notMeasured,
   };
 }
@@ -172,7 +176,7 @@ export function wheelJoint(
       native.SetTargetAngularVelocityCS(engine.vector([0, 0, -speed]));
     },
     pull: noSpring,
-    effort: () => Math.abs(native.GetTotalLambdaMotorRotation().GetZ()),
+    effort: () => native.GetTotalLambdaMotorRotation().GetZ(),
     carried: notMeasured,
   };
 }
@@ -187,5 +191,46 @@ export function chain(engine: Engine, one: SimBody, other: SimBody): Jolt.Constr
   const native = settings.Create(one.native, other.native);
   jolt.destroy(settings);
   system.AddConstraint(native);
+  return native;
+}
+
+/** A bar that bends at 1 rad/s is held back as much as one that is bent by this many radians. */
+const LINK_DAMPING = 0.05;
+
+/**
+ * Keeps two bodies from turning against each other about an axis, as the bars of a four-bar lift do.
+ * It has no motor. It bends a little like a spring, and its rest never moves: so it can give back only
+ * what somebody put in.
+ */
+export function link(
+  engine: Engine,
+  one: SimBody,
+  other: SimBody,
+  axis: Vec3,
+  { stiffness }: LinkDrive,
+): Jolt.Constraint {
+  const { jolt, system } = engine;
+  const settings = new jolt.SixDOFConstraintSettings();
+  const across = perpendicular(axis);
+  settings.mAxisX1 = settings.mAxisX2 = engine.vector(across);
+  settings.mAxisY1 = settings.mAxisY2 = engine.vector(cross(axis, across));
+  const {
+    SixDOFConstraintSettings_EAxis_TranslationX: x,
+    SixDOFConstraintSettings_EAxis_TranslationY: y,
+    SixDOFConstraintSettings_EAxis_TranslationZ: z,
+    SixDOFConstraintSettings_EAxis_RotationX: aboutX,
+    SixDOFConstraintSettings_EAxis_RotationY: aboutY,
+    SixDOFConstraintSettings_EAxis_RotationZ: aboutAxis,
+  } = jolt;
+  for (const free of [x, y, z, aboutX, aboutY, aboutAxis]) settings.MakeFreeAxis(free);
+  const native = jolt.castObject(settings.Create(one.native, other.native), jolt.SixDOFConstraint);
+  jolt.destroy(settings);
+  system.AddConstraint(native);
+  const motor = native.GetMotorSettings(aboutAxis);
+  const spring = motor.mSpringSettings;
+  spring.mMode = jolt.ESpringMode_StiffnessAndDamping;
+  spring.mStiffness = stiffness;
+  spring.mDamping = LINK_DAMPING * stiffness;
+  native.SetMotorState(aboutAxis, jolt.EMotorState_Position);
   return native;
 }

@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { ROBOTS } from '../robots';
+import { getRobot, ROBOTS } from '../robots';
+import type { RobotDefinition } from '../robots/types';
 import {
   conjugate,
   headingOf,
@@ -55,11 +56,16 @@ function clearance(world: PhysicsWorld): number {
   return Math.min(...corners, ...edges);
 }
 
-const cases = ROBOTS.flatMap((robot) =>
-  (['empty', 'loaded'] as const).flatMap((load) =>
-    ([1, 0.5] as const).map((speed) => ({ name: robot.name, robot, load, speed })),
-  ),
-);
+/** The power of the calm pace. */
+const CALM = 0.6;
+/** The cone stands free on the blocks in this claw, and at full speed the bumper can throw it out. */
+const mayLose = ({ id }: RobotDefinition, speed: number): boolean =>
+  id === 'tree-lifter' && speed > CALM;
+
+const cases = ROBOTS.flatMap((robot) => [
+  ...([1, 0.5] as const).map((speed) => ({ name: robot.name, robot, load: 'empty', speed })),
+  ...([1, CALM, 0.5] as const).map((speed) => ({ name: robot.name, robot, load: 'loaded', speed })),
+]);
 
 test.each(cases)('$name crosses there and back $load at speed $speed', async (options) => {
   const { robot, load, speed } = options;
@@ -92,6 +98,7 @@ test.each(cases)('$name crosses there and back $load at speed $speed', async (op
     expect(tiltAngle(pilot.robot.rotation)).toBeLessThan(0.02);
     expect(Math.abs(wrapAngle(headingOf(pilot.robot.rotation) - heading))).toBeLessThan(0.06);
 
+    if (mayLose(robot, speed)) continue;
     const { pieces, contacts } = world.observe();
     const { toolPoint } = pilot.robot;
     for (const { id, position, rotation } of pieces) {
@@ -105,3 +112,38 @@ test.each(cases)('$name crosses there and back $load at speed $speed', async (op
   }
   world.dispose();
 });
+
+/** In how many of ten crossings a whole tree does not stay in the claw of Tree Lifter. */
+async function treesLost(speed: number): Promise<number> {
+  const robot = getRobot('tree-lifter');
+  let lost = 0;
+  for (let i = 0; i < 10; i++) {
+    const start = { x: X, z: BUMPER.centerZ + 1 + 0.03 * i, heading: Math.PI / 2 };
+    const world = await PhysicsWorld.create({
+      pieces: loadAhead(robot, start),
+      robots: [{ team: 'blue', robotId: robot.id, pose: start }],
+    });
+    const pilot = new Pilot(world);
+    collect(pilot, robot);
+    pilot.turnTo(Math.PI / 2 + 0.05 * (i - 4.5));
+    while (pilot.robot.position[2] > BUMPER.centerZ - 0.4) pilot.step(speed);
+    pilot.wait(0.5);
+    const { toolPoint } = pilot.robot;
+    const isLost = world.observe().pieces.some(({ position, rotation }) => {
+      const aside = Math.hypot(position[0] - toolPoint[0], position[2] - toolPoint[2]);
+      return aside > 0.05 || position[1] < toolPoint[1] - 0.05 || tiltAngle(rotation) > 0.5;
+    });
+    if (isLost) lost += 1;
+    world.dispose();
+  }
+  return lost;
+}
+
+test(
+  'Tree Lifter keeps a tree at the calm speed, but not always at full speed',
+  { timeout: 60_000 },
+  async () => {
+    expect(await treesLost(CALM)).toBe(0);
+    expect(await treesLost(1)).toBeGreaterThan(0);
+  },
+);

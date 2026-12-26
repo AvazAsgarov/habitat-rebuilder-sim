@@ -3,7 +3,7 @@
  * rolls and is stopped by something. So a bot, a friend and a replay sound without anybody telling
  * how, and nothing can be heard that cannot be seen.
  */
-import type { Joint, RobotDefinition } from '../../robots/types';
+import { isPowered, type Joint, type PoweredJoint, type RobotDefinition } from '../../robots/types';
 import { BUMPER, CONTAINER_SPOTS, FIELD_SIZE } from '../../spec/field';
 import { SERVO } from '../../spec/kit';
 import { dot, sub, type Vec3 } from '../../shared/math';
@@ -76,7 +76,7 @@ const X: Vec3 = [1, 0, 0];
 interface Probe {
   readonly parent: number;
   readonly child: number;
-  readonly joint: Joint;
+  readonly joint: PoweredJoint;
   readonly voice: 'lever' | 'rollers' | 'servo';
   /** Distance of the two parts while the joint is at zero. */
   readonly zero: number;
@@ -135,8 +135,9 @@ export class RobotEars {
   constructor(robot: RobotDefinition) {
     const partAt = new Map(robot.parts.map(({ id }, i) => [id, i]));
     this.probes = robot.joints.flatMap((joint): Probe[] => {
+      // A bar that only moves along with another part makes no sound.
+      if (!isPowered(joint)) return [];
       const voice = voiceOf(joint);
-      if (!voice) return [];
       const [parent, child] = [partAt.get(joint.parent)!, partAt.get(joint.child)!];
       return [{ parent, child, joint, voice, zero: zeroOf(robot, joint), before: 0 }];
     });
@@ -309,8 +310,7 @@ function whatStands(x: number, z: number, others: readonly Float32Array[]): Knoc
   return 'bump';
 }
 
-function voiceOf({ drive, min, max }: Joint): Probe['voice'] | null {
-  if (drive.type === 'link') return null;
+function voiceOf({ drive, min, max }: PoweredJoint): Probe['voice'] {
   if (drive.type === 'servo') return 'servo';
   return Number.isFinite(max - min) ? 'lever' : 'rollers';
 }

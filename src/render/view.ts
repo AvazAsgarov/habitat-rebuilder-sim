@@ -36,6 +36,7 @@ import type {
   Edges,
   GameView,
   IdleOptions,
+  Overview,
   ReplayCamera,
   SpotWalk,
   ViewOptions,
@@ -198,6 +199,10 @@ export class View implements GameView {
 
   lookFrom(camera: ReplayCamera, player?: Team): void {
     if (this.played) this.replay.lookFrom(camera, this.seats.of(player).team);
+  }
+
+  lookOver(place: Overview): void {
+    if (this.played) this.replay.lookOver(place);
   }
 
   walk(walk: SpotWalk): void {

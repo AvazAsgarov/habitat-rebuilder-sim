@@ -166,6 +166,15 @@ test('at the end nothing waits any longer, and all points add up to the score', 
   expect(sum).toBe(50);
 });
 
+test('a push is still a push when it is news', () => {
+  const velocity = [0.1, 0, 0] as const;
+  const pushed = scene()
+    .robot('blue', 60, 110, { heading: 0, velocity, drive: { forward: 1 } })
+    .robot('red', 80, 110, { heading: 180, velocity })
+    .touch('robot:blue:drivetrain', 'robot:red:mechanism');
+  expect(moments([1, pushed])).toMatchObject([{ rule: 'P-HIT', byPush: true }]);
+});
+
 describe('the lead', () => {
   /** Red and blue with this many blocks in containers of their own. */
   const blocks = (blue: number, red: number): Scene => {

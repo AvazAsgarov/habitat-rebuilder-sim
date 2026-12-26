@@ -12,7 +12,8 @@ export function tipFor(id: RuleId, events: readonly RuleEvent[]): string {
     events.filter(is).length * 2 > events.length;
   const isStuck = ({ at }: RuleEvent): boolean => Math.abs(at[2] - BUMPER.centerZ) < NEAR_BUMPER;
   if (id === 'P-TOUCH' && mostly(isStuck)) return CROSS_IT;
-  return mostly(({ onBumper }) => onBumper === true)
-    ? wordsFor({ rule: id, onBumper: true }).tip
-    : RULES[id].tip;
+  if (mostly(({ onBumper }) => onBumper === true))
+    return wordsFor({ rule: id, onBumper: true }).tip;
+  if (mostly(({ inLane }) => inLane === true)) return wordsFor({ rule: id, inLane: true }).tip;
+  return RULES[id].tip;
 }

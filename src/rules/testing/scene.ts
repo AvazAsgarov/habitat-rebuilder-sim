@@ -37,6 +37,8 @@ export interface RobotOptions {
   readonly drive?: Partial<DriveOrder>;
   readonly rescueIn?: number | null;
   readonly gripClosed?: boolean;
+  /** Joints of its arm and its hand that move, with their speed, m/s or rad/s. */
+  readonly moving?: Readonly<Record<string, number>>;
   /** The middle of the hand, in world metres. Missing: before the robot. */
   readonly toolPoint?: Vec3;
   readonly damage?: Damage;
@@ -98,7 +100,12 @@ export class Scene {
       velocity,
       yawRate,
       drive: { forward: 0, turn: 0, ...drive },
-      joints: {},
+      joints: Object.fromEntries(
+        Object.entries(options.moving ?? {}).map(([id, speed]) => [
+          id,
+          { position: 0, target: 0, speed },
+        ]),
+      ),
       gripClosed,
       footprint: corners(ROBOT_HALF),
       wheels: corners(WHEEL_HALF),

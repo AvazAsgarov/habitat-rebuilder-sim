@@ -365,7 +365,7 @@ const film = {
     Object.assign(settings, { robotId: robotNow(), camera: 'driver', level: 'easy', pace: null });
     const day = begin(1, { robotId: settings.robotId, crew: false, treeValue: 140 });
     const nothing = { results: [], runs: [], steps: [] };
-    ui.showHome({ ...settings, modeId: 'free-practice' }, nothing, day);
+    ui.showHome({ ...settings, modeId: 'free-practice' }, nothing, {}, day);
     await layout();
   },
 

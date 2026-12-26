@@ -123,7 +123,7 @@
 
 /* Questions with the answers beside them. The keys of a person work in the marked one. */
 .rows {
-  --question: 3.6rem;
+  --question: 4.2rem;
 
   display: grid;
   gap: 0.35rem;
@@ -154,6 +154,25 @@
 
 .rows .choice-row .taped > span {
   padding: 0.24rem 0.4rem 0.32rem;
+}
+
+.row-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.2rem;
+  margin: 0.55rem 0 0 0.7rem;
+  color: var(--ink-soft);
+}
+
+.row-keys > span {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.row-keys .key {
+  min-width: 1.5rem;
+  height: 1.5rem;
 }
 
 [data-owner='red'] .taped input:checked + span::before {
