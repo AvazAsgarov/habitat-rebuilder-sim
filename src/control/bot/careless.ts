@@ -25,6 +25,8 @@ const FIRST = 8;
 const PAUSE = 15;
 /** It waits so many seconds for the next mistake of its list before it makes another one. */
 const PATIENCE = 6;
+/** Giving up is possible at any time, so without a rest it would come too often. */
+const REST = 45;
 /** The last mistakes are for the picture of the end. */
 const AT_THE_END = MATCH_SECONDS - 14;
 
@@ -217,6 +219,7 @@ export class Mistakes {
   private due = FIRST;
   private next = 0;
   private last: RuleId | null = null;
+  private gaveUpAt = -Infinity;
   private readonly rules: readonly RuleId[];
   private isLastDone = false;
 
@@ -254,6 +257,7 @@ export class Mistakes {
     this.next = index + 1;
     this.last = rule;
     this.isRamming = rule === 'P-HIT';
+    if (rule === 'P-TOUCH') this.gaveUpAt = player.time;
     yield* DURING[rule]!.make(player);
     this.isRamming = false;
     this.due = Math.max(this.due + PAUSE, player.time + PAUSE / 2);
@@ -264,7 +268,10 @@ export class Mistakes {
   private choose(): number | null {
     const { player, rules, due } = this;
     if (this.isTempted) return rules.indexOf('P-HIT');
-    const order = rules.map((_, i) => (this.next + i) % rules.length);
+    const isRested = player.time > this.gaveUpAt + REST;
+    const order = rules
+      .map((_, i) => (this.next + i) % rules.length)
+      .filter((i) => rules[i] !== 'P-TOUCH' || isRested);
     const isLate = player.time > due + PATIENCE;
     const choice = isLate ? order : order.slice(0, 1);
     return choice.find((i) => DURING[rules[i]!]!.isPossible(player)) ?? null;

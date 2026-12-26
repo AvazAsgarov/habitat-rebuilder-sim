@@ -29,9 +29,9 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 0.8rem;
   min-height: 0;
-  padding: 1rem 1.1rem;
+  padding: 0.9rem 1.1rem;
 }
 
 .judge-page h2 {
@@ -202,7 +202,7 @@ button.judged-row:hover {
 
 .call-rule {
   display: grid;
-  grid-template-columns: 5.2rem 1fr auto auto;
+  grid-template-columns: 4.5rem 1fr auto auto;
   align-items: center;
   gap: 0.8rem;
   padding: 0.3rem 0.6rem 0.3rem 0.3rem;
@@ -327,6 +327,12 @@ button.judged-row:hover {
 
 .judge-reel .reel-head {
   inset: 1.45rem auto -0.3rem;
+}
+
+.judge-ahead {
+  position: absolute;
+  inset: 1.75rem 0 0;
+  background: rgb(13 17 20 / 0.6);
 }
 
 .judge-flags .sign {
