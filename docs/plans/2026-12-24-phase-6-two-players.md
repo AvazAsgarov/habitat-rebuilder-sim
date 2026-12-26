@@ -53,10 +53,10 @@ Versions 0.3 to 0.5 left some work for this phase. It comes before the first tas
 
 ## Tests
 
-- [ ] The driver cannot move the arm, the operator cannot move the wheels, and together they can do exactly what one player can.
-- [ ] All keys of both seats at the same time reach the right robot. No key belongs to both.
-- [ ] A match for two gives the same events as two matches with the same commands, as long as the robots do not meet.
-- [ ] Pausing, losing the window's focus and going back stop both players.
+- [x] The driver cannot move the arm, the operator cannot move the wheels, and together they can do exactly what one player can.
+- [x] All keys of both seats at the same time reach the right robot. No key belongs to both.
+- [x] A match for two gives the same events as two matches with the same commands, as long as the robots do not meet.
+- [x] Pausing, losing the window's focus and going back stop both players.
 - [x] Both halves show their own robot, penalties and pieces, at 1366 x 768 too.
 
 ## What could bite a player
