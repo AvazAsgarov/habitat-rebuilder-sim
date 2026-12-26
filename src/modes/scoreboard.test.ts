@@ -42,6 +42,8 @@ class Watcher {
 
   end(): this {
     this.endedAt = this.tick / RATE;
+    // The end charges only what play has not charged yet.
+    this.referee.restore(this.board.save().referee);
     return this;
   }
 
@@ -58,7 +60,9 @@ class Watcher {
     this.moments.push(...moments);
     for (const { team, points } of events) this.penalties[team] += points;
     for (const team of TEAMS) {
-      const { earned, endPenalties } = this.referee.score(state, team);
+      const { referee } = this;
+      const { earned, endPenalties } =
+        this.endedAt === null ? referee.scoreSoFar(state, team) : referee.score(state, team);
       const past = this.totals[team];
       past.unshift(earned + endPenalties + this.penalties[team]);
       past.length = Math.min(past.length, RATE);
@@ -131,6 +135,54 @@ test('after 0:00 a change waits no longer than before, and carries the time of t
   const watcher = new Watcher(tree).show(tree, 1).end().show(robots(), 0.6);
   expect(watcher.total('blue')).toBe(0);
   expect(watcher.moments).toMatchObject([{ kind: 'loss', points: -140, time: 1 }]);
+});
+
+describe('what only the end can say', () => {
+  /** Plays a second with these scenes and lets half a second pass after it. */
+  const end = (during: Scene, after: Scene, isMatch = true) => {
+    const board = new Scoreboard(during.state(0), 140, isMatch);
+    for (let tick = 1; tick <= RATE; tick++) board.watch({ ...during.state(tick / RATE), tick });
+    const before = board.scores.blue!.total;
+    for (let tick = RATE + 1; tick <= 1.6 * RATE; tick++) {
+      board.settle({ ...after.state(tick / RATE), tick }, 1, false);
+    }
+    const news = board.history
+      .filter(({ kind }) => kind !== 'lead')
+      .map(({ rule, points }) => `${rule} ${points}`);
+    return { before, total: board.scores.blue!.total, news };
+  };
+  const loaded = () => robots().block(1).inClaw('blue', 12, 117);
+
+  test('a piece in the hand costs nothing before 0:00, and 50 after it', () => {
+    const news = ['P-HELD -50'];
+    expect(end(loaded(), loaded())).toEqual({ before: 0, total: -50, news });
+    const down = robots().block(1).inContainer('blue', 0);
+    expect(end(loaded(), down)).toEqual({ before: 0, total: 10, news: ['S-BLOCK1 10'] });
+  });
+
+  test('in a drill it costs nothing at all', () => {
+    expect(end(loaded(), loaded(), false)).toEqual({ before: 0, total: 0, news: [] });
+  });
+
+  test('a piece that the other robot set rolling before 0:00 is free after it, too', () => {
+    const parked = () => scene().robot('blue', 12, 129).robot('red', 60, 116, DRIVES);
+    const pushed = parked().block(1).onMat(60, 100).touch('robot:red:drivetrain', 'piece:1');
+    const alone = parked().block(1).onMat(60, 100);
+    const over = parked().block(1).onMat(30, 100);
+    expect(end(pushed, over)).toEqual({ before: 0, total: 0, news: [] });
+    expect(end(alone, over)).toEqual({ before: 0, total: -50, news: ['P-LOOSE -50'] });
+  });
+
+  test('a fourth loose piece that lands after 0:00 costs the 300 once', () => {
+    const strewn = (count: number) => {
+      const made = robots();
+      for (let id = 1; id <= count; id++) made.block(id).onMat(8, 10 + id * 8);
+      return made;
+    };
+    const { before, total, news } = end(strewn(3), strewn(4));
+    expect([before, total]).toEqual([-150, -500]);
+    expect(news.sort()).toEqual(['P-FIELD -300', 'P-LOOSE -50']);
+  });
 });
 
 /** Stacks of any height, some against a wall, and loose pieces on both sides. */

@@ -105,6 +105,7 @@ test('the second step leads to a block in a container, and says so at once', asy
       wayFree: null,
       isRescueAsked: false,
       isRescueFree: false,
+      isKeepingFree: false,
       loose: 0,
     },
   };

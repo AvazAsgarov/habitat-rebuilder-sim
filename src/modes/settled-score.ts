@@ -169,7 +169,9 @@ function containerOf([first]: Items): number {
   return distances.indexOf(Math.min(...distances));
 }
 
-const nameOf = ({ rule, pieces }: RuleEvent): string => `${rule} ${pieces.join()}`;
+/** Too many loose pieces are one matter, whichever pieces they are at the moment. */
+const nameOf = ({ rule, pieces }: RuleEvent): string =>
+  rule === 'P-FIELD' ? rule : `${rule} ${pieces.join()}`;
 
 const isSame = (one: Items, other: Items): boolean =>
   one.length === other.length && one.every((item, i) => nameOf(item) === nameOf(other[i]!));

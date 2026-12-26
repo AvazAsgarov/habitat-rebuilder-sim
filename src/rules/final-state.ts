@@ -8,7 +8,8 @@ import { countedStacks, findStacks, touchTrees } from './stacks';
 import type { StateView } from './state-view';
 import type { RuleEvent } from './types';
 
-export function judgeFinalState(
+/** All that a state is worth. During play it can still get better. */
+export function judgeState(
   view: StateView,
   team: Team,
   treeValue: TreeValue,

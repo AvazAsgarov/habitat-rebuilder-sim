@@ -97,6 +97,20 @@ test('the result keeps the fastest pace, so going slower at the end hides nothin
   expect(run(4).result!.pace).toBe('normal');
 });
 
+test('a piece in the hand costs 50 when the clock runs out, and nothing when somebody stops', async () => {
+  const loaded = () => atHome().block(1).inClaw('blue', 12, 117);
+  const held = ({ result }: SessionUpdate) => rulesOf(result!.score.items);
+  const played = await start({}, loaded);
+  played.run(3 + 180);
+  expect(held(played.run(4))).toEqual(['P-HELD']);
+  for (const modeId of ['solo-match', 'free-practice']) {
+    const stopped = await start({ modeId }, loaded);
+    stopped.run(3 + 60);
+    stopped.session.finish();
+    expect(held(stopped.run(4)), modeId).toEqual([]);
+  }
+});
+
 test('the stars of a drill count for the fastest pace, so a change on the way earns nothing', async () => {
   /** A ramp run at one speed: out over both lines, and home with the hand first. */
   const drive = (time: number): Scene => {
@@ -287,7 +301,7 @@ describe('the match clock', () => {
 });
 
 describe('penalties', () => {
-  /** Drives over the middle line one second into the match and stays there. */
+  /** Drives over the border one second into the match and stays there. */
   const crossing = (time: number) => (time < 1 ? atHome() : scene().robot('blue', 72, 50, DRIVES));
 
   test('are handed over once and stay in the score and the log', async () => {
