@@ -3,6 +3,7 @@
  * has to go with it. This test counts things and measures no time, so a slow machine counts the same.
  */
 import type { Page } from '@playwright/test';
+import { makeUpMatches, openLab } from './made-up-lab';
 import { expect, test } from './problems';
 import { visitWith } from './visit';
 
@@ -56,11 +57,12 @@ const press = (page: Page, name: string | RegExp): Promise<void> =>
   page.getByRole('button', { name, exact: true }).click();
 const paused = (page: Page) => page.getByRole('dialog', { name: 'Paused' });
 
-async function start(page: Page, what: 'Play' | 'Train', mode: string): Promise<void> {
+async function start(page: Page, what: 'Play' | 'Train' | 'Think', mode: string): Promise<void> {
   await page.getByRole('group', { name: 'What to do' }).getByText(what).click();
   await page.getByRole('group', { name: 'Mode' }).getByText(mode).click();
   await press(page, 'Start');
-  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+  const place = mode === 'Be the referee' ? mode : 'Match display';
+  await expect(page.getByLabel(place, { exact: true })).toBeVisible({ timeout: 30_000 });
 }
 
 async function pause(page: Page): Promise<void> {
@@ -68,7 +70,19 @@ async function pause(page: Page): Promise<void> {
   await expect(paused(page)).toBeVisible();
 }
 
-/** A match, its replay and its result, a drill twice and another robot: an evening, only shorter. */
+/** Every worker of the lab has a physics engine of its own, and three of them stay for watching. */
+async function visitLab(page: Page): Promise<void> {
+  const workers = (): number =>
+    page.workers().filter((worker) => worker.url().includes('/lab-worker')).length;
+  await openLab(page);
+  await press(page, /^(Compare|More matches)$/);
+  await expect(page.getByRole('button', { name: /^Watch tree by tree/ })).toBeVisible();
+  expect(workers()).toBeGreaterThan(0);
+  await page.keyboard.press('Escape');
+  await expect.poll(workers).toBe(0);
+}
+
+/** All that there is, one after the other: an evening, only shorter. */
 async function round(page: Page): Promise<void> {
   await start(page, 'Play', 'Full match');
   // Before the clock runs there is nothing to see again.
@@ -87,12 +101,18 @@ async function round(page: Page): Promise<void> {
   await expect(paused(page)).toBeHidden();
   await pause(page);
   await press(page, /^Leave/);
+
+  await visitLab(page);
+  await start(page, 'Think', 'Be the referee');
+  await pause(page);
+  await press(page, /^Leave/);
   await press(page, 'Next robot');
   await press(page, 'Previous robot');
 }
 
 test('round after round the page holds no more than before', async ({ page }) => {
   await watchCard(page);
+  await makeUpMatches(page);
   await visitWith(page, { settings: { quality: 'fast', volume: 0 } });
   // Much is made once and kept: robots that were drawn, programs, words of the menus.
   await round(page);
