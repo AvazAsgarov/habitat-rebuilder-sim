@@ -25,6 +25,7 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 
 - The countdown stands in the clock instead of the middle of the field, so you see the pieces and can plan. What to do now stands above the keys instead of over the containers.
 - The keys below the field fit in one row at the notebook size of 1366 x 768.
+- On a phone the page says that you need a laptop with a keyboard, shows the film and copies the link for you. A link that you send in a chat has a picture, a title and a sentence.
 - You choose the robot of the bot on the home screen, right below the bot. It was at the end of the settings.
 - "Behind" goes to the side at a container, so the arm no longer lies over it. "Behind" and "Claw" keep the robot clear of the score and the keys, also in a small window.
 - The small orange gears of the servos turn with the racks that they push.
