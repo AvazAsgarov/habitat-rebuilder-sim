@@ -3,7 +3,7 @@
  * reasons: docs/design/physics-notes.md.
  */
 import Jolt from 'jolt-physics/wasm';
-import type { Quat, Transform, Vec3 } from '../../shared/math';
+import { scale, type Quat, type Transform, type Vec3 } from '../../shared/math';
 import { SimBody, type BodySpec } from './body';
 
 export type JoltModule = Awaited<ReturnType<typeof Jolt>>;
@@ -228,9 +228,17 @@ export class Engine {
       .SetNumVelocityStepsOverride(exactly ? VELOCITY_ITERATIONS_EXACT : 0);
   }
 
-  /** A share of 1 lets gravity pull at the body as usual. */
-  pullDown(body: SimBody, share: number): void {
-    body.native.GetMotionProperties().SetGravityFactor(share);
+  /** Lets a body count as heavier than it is, in everything it touches. Gravity may pull less. */
+  countAs(body: SimBody, mass: number, gravity: number): void {
+    const motion = body.native.GetMotionProperties();
+    // Always from the engine's first numbers, so that its own mass comes back to the last digit.
+    const share = body.mass / mass;
+    motion.SetInverseMass(body.inverseMass * share);
+    motion.SetInverseInertia(
+      this.vector(scale(body.inverseInertia, share)),
+      motion.GetInertiaRotation(),
+    );
+    motion.SetGravityFactor(gravity);
   }
 
   step(dt: number): void {
