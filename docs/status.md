@@ -77,7 +77,7 @@ Updated: 2026-12-26. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 **In the strategy lab**
 
 - It knows three plans, and a bot drives them. Nobody can try a plan of their own there, and nobody has checked yet whether the best plan of the bot is also the best plan of a student.
-- A match with the real physics takes time. While other programs kept our notebook busy, it played three matches with each plan in a minute and a half, and the page is sure only after six. So many students have to press "More matches" once.
+- A match with the real physics takes time. While other programs kept our notebook busy, one match took it about two minutes with nine of them side by side. That makes three with each plan, and the page is sure only after six. Nobody has measured it on a quiet notebook yet. So many students have to press "More matches" once.
 - Only one match with each plan can be watched, and only until the next comparison begins.
 
 **In the measurements**
