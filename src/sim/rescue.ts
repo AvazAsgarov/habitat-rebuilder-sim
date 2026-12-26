@@ -19,7 +19,7 @@ import {
   type FloorRect,
   type Team,
 } from '../spec/field';
-import { apart, convexHull, inside, nearestSpot, shifted, shrink } from './geometry';
+import { apart, convexHull, inside, nearestSpot, outlineOf, shifted, shrink } from './geometry';
 
 export const RESCUE_SECONDS = 5;
 
@@ -32,9 +32,13 @@ const CONTAINERS_MAX_Z = CONTAINER_SPOTS[0]!.position[2] + CONTAINER.topWidth / 
 /** Air between the robot and everything around it. */
 const GAP = 0.02;
 /** A team does not put its robot back next to the one that it was stuck on, if it can help it. */
-const ROOMS = [0.3, 0.1, GAP];
+const ROOM = 0.3;
 /** So far it can drive straight from there, forwards or backwards. Else the next rescue would follow. */
 const DRIVES_OFF = 0.3;
+const CIRCLE = Array.from({ length: 12 }, (_, i): Vec2 => [
+  Math.cos((i * Math.PI) / 6),
+  Math.sin((i * Math.PI) / 6),
+]);
 /** Where a robot can be, up to the walls. */
 const FLOOR: FloorRect = {
   minX: -FIELD_SIZE / 2,
@@ -73,18 +77,33 @@ export function findRescuePlace(request: {
   readonly pieces: readonly (readonly Vec2[])[];
   readonly robots: readonly (readonly Vec2[])[];
 }): Transform {
-  const { team, bank, now, points, pieces, robots } = request;
+  const { team, bank, now, points, robots } = request;
   const area = shrink(rescueArea(team, bank), GAP);
+  const pieces = request.pieces.filter((piece) => !apart(piece, outlineOf(area), GAP));
   const from: Vec2 = [
     clamp(now.position[0], area.minX, area.maxX),
     clamp(now.position[2], area.minZ, area.maxZ),
   ];
+  const farthest = Math.hypot(area.maxX - area.minX, area.maxZ - area.minZ);
   const height = DROP - Math.min(0, ...points.map((point) => point[1]));
+  const radius = GAP + Math.max(...points.map(([x, , z]) => Math.hypot(x, z)));
+  const canTurn = ({ x, z }: Placed): boolean => {
+    const circle = CIRCLE.map(([dx, dz]): Vec2 => [x + radius * dx, z + radius * dz]);
+    return inside(FLOOR, circle) && robots.every((other) => apart(circle, other));
+  };
+  const canDrive = ({ outline, heading }: Placed): boolean =>
+    [DRIVES_OFF, -DRIVES_OFF].some((way) => {
+      const there = shifted(outline, way * Math.cos(heading), -way * Math.sin(heading));
+      const path = convexHull([...outline, ...there]);
+      return inside(FLOOR, there) && robots.every((other) => apart(path, other));
+    });
   // When there is no room, a robot can be put down on pieces, but never on another robot.
-  for (const { avoid, room, isOpen } of [
-    ...ROOMS.map((room) => ({ avoid: pieces, room, isOpen: true })),
-    { avoid: pieces, room: GAP, isOpen: false },
-    { avoid: [], room: GAP, isOpen: false },
+  for (const { avoid, room, isGood } of [
+    { avoid: pieces, room: ROOM, isGood: canDrive },
+    { avoid: pieces, room: GAP, isGood: canTurn },
+    { avoid: pieces, room: GAP, isGood: canDrive },
+    { avoid: pieces, room: GAP, isGood: () => true },
+    { avoid: [], room: GAP, isGood: () => true },
   ]) {
     for (const turn of TURNS) {
       const heading = headingOf(now.rotation) + turn;
@@ -96,20 +115,28 @@ export function findRescuePlace(request: {
         }),
       );
       const middles = middlesIn(area, outline);
-      const spot = nearestSpot(from, ([x, z]) => {
+      const isFree = ([x, z]: Vec2): boolean => {
         if (!insideRect(middles, x, z)) return false;
         const placed = shifted(outline, x, z);
         return (
           robots.every((other) => apart(placed, other, room)) &&
           avoid.every((other) => apart(placed, other, GAP)) &&
-          (!isOpen || drivesOff(placed, heading, robots))
+          isGood({ x, z, heading, outline: placed })
         );
-      });
+      };
+      const spot = nearestSpot(from, isFree, farthest);
       if (spot) return { position: [spot[0], height, spot[1]], rotation };
     }
   }
   const start = START_POSES[team];
   return { position: [start.x, height, start.z], rotation: fromHeading(start.heading) };
+}
+
+interface Placed {
+  readonly x: number;
+  readonly z: number;
+  readonly heading: number;
+  readonly outline: readonly Vec2[];
 }
 
 /** Where the middle of a robot may be, so that all of its outline is in the area. */
@@ -121,16 +148,4 @@ function middlesIn(area: FloorRect, outline: readonly Vec2[]): FloorRect {
     minZ: area.minZ - Math.min(...z),
     maxZ: area.maxZ - Math.max(...z),
   };
-}
-
-function drivesOff(
-  placed: readonly Vec2[],
-  heading: number,
-  robots: readonly (readonly Vec2[])[],
-): boolean {
-  return [DRIVES_OFF, -DRIVES_OFF].some((way) => {
-    const there = shifted(placed, way * Math.cos(heading), -way * Math.sin(heading));
-    const path = convexHull([...placed, ...there]);
-    return inside(FLOOR, there) && robots.every((other) => apart(path, other));
-  });
 }

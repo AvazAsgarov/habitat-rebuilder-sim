@@ -162,7 +162,7 @@ test('puts the robot down with room to drive off from the robot that blocked it'
   world.dispose();
 });
 
-test('takes the most room that there is when the other robot fills the lane', async () => {
+test('never puts the robot into a hollow that it cannot drive out of', async () => {
   const world = await PhysicsWorld.create({
     pieces: [],
     robots: [
@@ -172,10 +172,19 @@ test('takes the most room that there is when the other robot fills the lane', as
   });
   world.rescue('blue');
   for (let i = 0; i < 6 * 120; i++) world.step({});
-  const [blue, red] = world['robots'];
   expectStanding(world, 'blue', 'drivers');
-  // With less it would stand in a hollow between the robot and the wall, and could not get out.
-  expect(apart(blue!.outline(), red!.outline(), 0.1)).toBe(true);
+  const start = robotOf(world).position;
+  const others = world.observe().robots[1]!.position;
+  let farthest = 0;
+  for (const forward of [0.4, -0.4])
+    for (let i = 0; i < 1.5 * 120; i++) {
+      world.step({ blue: { ...IDLE, forward } });
+      const { position } = robotOf(world);
+      farthest = Math.max(farthest, Math.hypot(position[0] - start[0], position[2] - start[2]));
+    }
+  expect(farthest).toBeGreaterThan(0.25);
+  const { position } = world.observe().robots[1]!;
+  expect(Math.hypot(position[0] - others[0], position[2] - others[2])).toBeLessThan(0.05);
   world.dispose();
 });
 
