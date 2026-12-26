@@ -23,11 +23,11 @@ The kit has 4 motors and 3 servos, and a robot has to start inside a cube of 50.
 
 | Measured | Class Bot Plus | Tree Lifter | Roller Tube |
 | --- | --- | --- | --- |
-| Points, exact driver | **585** (570 to 600) | **1093** (690 to 1120) | **971** (840 to 980) |
-| Trees, exact driver | 4 | 7.9 | 6.9 |
-| Points, learner | **422** (420 to 430) | **534** (270 to 700) | **668** (510 to 700) |
-| Trees, learner | 3 | 4.3 | 4.8 |
-| Seconds for one tree | 39 | 21 | 24 |
+| Points, exact driver | **587** (570 to 600) | **1035** (740 to 1120) | **963** (840 to 980) |
+| Trees, exact driver | 4 | 7.4 | 6.9 |
+| Points, learner | **423** (420 to 430) | **633** (320 to 700) | **672** (530 to 700) |
+| Trees, learner | 3 | 4.6 | 4.8 |
+| Seconds for one tree | 39 | 23 | 24 |
 | Trips for one tree | 3 | 1 | 1 |
 | Claw and arm keys for one tree | 18 | 16 | 10 |
 | How far the hand may miss a piece | 24 mm | 19 mm | 16 mm |
@@ -83,7 +83,7 @@ A prediction is worth more when it is written down before the test. These are ou
 ### What came out
 
 - **Class Bot Plus: as expected.** It needs the most trips and the most time for a tree, and it gets the fewest points. But it is steady: with both drivers its matches differ the least.
-- **Tree Lifter: as expected.** It needs a single trip for a tree, and the exact driver gets the most points with it. Exact driving matters: no other robot loses so many points in the hands of the learner. Still, its hand may miss a piece by no less than the hand of Class Bot Plus.
+- **Tree Lifter: as expected.** It needs a single trip for a tree, and the exact driver gets the most points with it. Exact driving matters: no other robot loses so many points in the hands of the learner, and its hand forgives a smaller miss than the hand of Class Bot Plus.
 - **Roller Tube: half right.** We expected the fastest tree, but Tree Lifter is faster. Roller Tube needs the fewest keys. Its weak side is the aim: of the three hands, the loaded tube forgives the smallest miss.
 
 One lost tree changes a match a lot. Trust the order of the robots more than the exact points. A test compares these sentences with the table, so they stay true after the next measurement.
@@ -206,14 +206,14 @@ The lift carries a tall claw. It does not carry pieces one by one: it stacks the
 | Cone | `2` `Space` `3` | Down, grip, up |
 | Block | `6` `Space` `1` `Space` `3` | Sets the cone on the block, slides down, takes both |
 | Second block | `5` `Space` `1` `Space` `3` | Sets both on the second block, slides down, takes the whole tree |
-| Container | `4` `Space` `3` | Sets the tree down |
+| Container | `Shift` over the bumper, then `4` `Space` `3` | Sets the tree down |
 
 **Natural limits**
 
 - **It stacks in the nursery, and nobody has said yet that this is allowed.** The official text allows any order, but does not mention stacking there. The simulator allows it, see [reading 9](../competition/rule-interpretations.md). If the answer is no, this robot has to bring one piece at a time, and its whole advantage is gone. **Ask the organisers before you build it.** Roller Tube stacks in the nursery too, but inside its tube, and never sets the stack down there. That is closer to plain collecting. Still, ask about both.
 - **Two exact stops in the nursery.** The base of a cone is 7 mm smaller than a block all around. Come down further beside the middle than that, and the cone hangs over the edge.
 - **A tall load.** A whole tree is 20 cm tall and weighs 8 grams. Drive it like a tray full of glasses, above all in turns.
-- **Slow down at the bumper with a whole tree.** The robot tips there, and nothing but its own weight holds the cone down. In the simulator the cone fell off in about 1 of 12 crossings at full pace (8 of 96, slanted by up to 25 degrees), and in none of 72 at calm pace.
+- **Slow down at the bumper with a whole tree.** The robot tips there, and nothing but its own weight holds the cone down. At Normal and Full it falls out often: hold `Shift` until the back wheels are over. That takes a good second longer each time. [How often](#over-the-bumper-with-a-load).
 - **Only one placement.** Every placement in a container can cost 20 points for each touch. This robot does one for a whole tree instead of three.
 
 ## Roller Tube
@@ -265,6 +265,19 @@ Only with the setting "Breakdowns". It is the same for all three: a hit on the d
 | With a broken hand | the piece falls out | the pieces fall out | the load stays inside, and nothing gets out or in |
 
 At calm speed these hits are a warning at most. Tree Lifter with a high hand comes close to more. One missing chain is not felt at all at calm speed. So pull the hand in before you drive fast, and slow down before a wall.
+
+## Over the bumper with a load
+
+Every robot took the load of one trip over the bumper 24 times, straight or slanted by up to 14 degrees. So many times it lost a piece:
+
+| Robot speed | Class Bot Plus | Tree Lifter | Roller Tube |
+|---|---|---|---|
+| Normal | 0 | 16 | 0 |
+| Full | 0 | 9 | 0 |
+| Calm | 0 | 0 | 0 |
+| Any, with `Shift` held | 0 | 0 | 0 |
+
+Only Tree Lifter carries a cone that nothing holds from above. An idea for its builders: a guide around the cone, so that it cannot tip. Then this robot, too, might cross at full speed. We have not built or tried it.
 
 ## Shared limits
 

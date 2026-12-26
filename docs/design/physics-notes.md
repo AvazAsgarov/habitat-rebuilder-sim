@@ -97,7 +97,7 @@ What does it cost? We let two robots push a heap of 36 pieces against a wall, 2,
 |---|---|---|
 | A foam piece at a robot counts as heavier than it is: 0.25 kg where the robot stands on it, 0.013 kg where the robot pushes it sideways, and 2 kg where it pushes the piece against a wall, the side of the bumper or another robot. [How we count](#how-heavy-is-a-piece-at-a-robot) | A robot thousands of times heavier would otherwise push it through the mat or the wall. Nothing sinks into the mat from a push sideways, so a smaller number is enough there | Driving over a block lifts the robot, as it should. A piece in the claw keeps its real mass. On the floor a piece presses with its own weight only |
 | When several parts of one robot touch a piece, it counts alike for all of them | With two numbers for one piece the forces no longer fit together, and the robot pushes itself. A cone stuck between two bars of the frame drove robots off at up to 5 m/s, and the claw of Tree Lifter once jumped up at 4 m/s | None that a player can see. We put 720 robots down in the middle of standing pieces, and none got faster than 1 m/s |
-| Standing cones sometimes brake a robot too much, because of the row above | With their real mass, pieces sank into the mat or shot away | In the middle of 12 tries one cone takes 0.2 % of the speed and five cones take 1 to 2 %. Twelve cones in one block take 3 to 5 % at full power, in the middle of 96 tries, and 9 to 11 % on average. Real ones would take about 1 %. When a cone falls under the frame it can carry a part of the robot, and the wheels lose grip. In the worst try five cones took 48 % at half power, and twelve took 45 % at full power. Before, twelve cones stopped every robot at a fifth of the power and took half of its speed at full power |
+| Standing cones sometimes brake a robot too much, because of the row above | With their real mass, pieces sank into the mat or shot away | In the middle of 12 tries one cone takes 0.1 to 0.2 % of the speed and five cones take 0.5 to 2.7 %. Twelve cones in one block take 2 % at full power, in the middle of 96 tries, and 4 to 5 % on average. Real ones would take about 1 %. When a cone falls under the frame it can carry a part of the robot, and the wheels lose grip. In the worst try five cones took 55 % at full power, and twelve took 44 %. Before, twelve cones stopped every robot at a fifth of the power and took half of its speed at full power |
 | The frame is open between its bars, as on the real robot. Above the bars everything is one box | The parts up there have many small gaps, and a shape for each would cost too much computing time | A cone can stand between two bars, but only as deep as the bars are thick |
 | Only the frame and the wheels dent foam | A claw presses with little force and would leave a mark of a few tenths of a millimetre | See [Foam gives way](#foam-gives-way) |
 | An omni wheel is two bodies: a tread that only meets the floor and slides along its axle, and a hub that meets pieces and walls | The engine knows friction in all directions only | The tread is put back on its axle after every step. Its rollers drag with 4 % of the weight (estimate). The hub has a second motor that makes it follow the tread. It is always one step late and brakes a little: robots reach 1.43 m/s instead of the 1.49 m/s of the free motor. Without it they cross the bumper as often, but Roller Tube needs 3.7 s instead of less than 3.5 s to turn off it, and a low hand that rocks on the bumper gets 0.46 J back instead of 0.2 J at most. So we kept it |
@@ -110,7 +110,7 @@ What does it cost? We let two robots push a heap of 36 pieces against a wall, 2,
 | Each wheel has 1 mm of springy travel | Stands in for soft tyres and the foam mat | Without it the robot turns at less than half the right speed |
 | Chains, gears, motors and servos are simple boxes and discs | Their real shapes would cost too much computing time | Nothing passes through them any more. A box can stop a piece up to 1 cm before it reaches the drawn part, and a loose wire can still touch one |
 | Chains and bearings below the frame pass through the bumper | They hang 3 cm above the mat, and the bumper is 5 cm high. When they could touch it, Class Bot Plus got stuck in 10 of 24 tries at half speed or slower, always when it drove along the bumper or nearly so | On a slanted way over the bumper the picture shows a chain up to 15 mm inside it. **A real robot like this needs a guard for its chains, or it can hang on the bumper** |
-| Chains and axles are nearly smooth for foam | They run along with the wheels and carry a piece on. Our shapes for them stand still and would brake on it | With three to five loose pieces at the foot of the bumper, robots stopped for a second or more in 28 of 288 tries. Now it is 99 of 1,776 |
+| Chains and axles are nearly smooth for foam | They run along with the wheels and carry a piece on. Our shapes for them stand still and would brake on it | With three to five loose pieces at the foot of the bumper, robots stopped for a second or more in 28 of 288 tries. Now it is 129 of 1,776, and 109 in version 0.5.0 |
 | Containers are 4.9 in deep and the bumper is 245 x 50 mm; the official text says 4.75 in and 10 x 2 in | These are the sizes of the products that the official page links to | The container rim is 4 mm higher, the bumper 9 mm narrower and 1 mm lower than in the text |
 | The mat gives way by 1 mm under a wheel, and not at all under a piece | Too costly to simulate | A cone under a robot stands a little too high, by less than a millimetre |
 | No other air drag | Small at these speeds | Falling and thrown pieces behave slightly too lively |
@@ -134,22 +134,22 @@ The engine solves all pushes of a step in rounds. It gets lost when a robot of 6
 
 ### When the engine goes wrong
 
-The engine sometimes gets a push wrong. We count that in clumsy matches: two robots drive for 90 seconds without care, press on pieces, and drive into each other. These are the same 200 matches for both versions:
+The engine sometimes gets a push wrong. We count that in clumsy matches: two robots drive for 90 seconds without care, press on pieces, and drive into each other. The first two columns are the same 200 matches:
 
-| In 200 matches | Now | Version 0.5.0 |
-|---|---|---|
-| A robot gets faster than 3 m/s and flies off | in none | in 2, once at 520 m/s |
-| A robot jumps more than 5 cm, or tips by more than 17 degrees, within one step | in 1 | in 2, the same two |
-| A robot stands more than 10 cm above the mat for a while. We have not looked into why | in 3 | in 4 |
-| A robot lies upside down | in none | in 1 |
-| A part of a robot reaches 5 m/s, or 40 rad/s if it is no wheel | in 2, for one step each | in 20, for 1,021 steps together |
-| A part of a robot gets faster than 2.6 m/s | in 46 | in 110 |
+| | Version 0.5.0, 200 matches | Now, the same 200 | Now, 400 others |
+|---|---|---|---|
+| A robot gets faster than 3 m/s and flies off | in 2, once at 520 m/s | in none | in none |
+| A robot jumps more than 5 cm, or tips by more than 17 degrees, within one step | in 2, the same two | in 1 | in 3 |
+| A robot stands more than 10 cm above the mat for a while. We have not looked into why | in 4 | in 3 | in 6 |
+| A robot lies upside down | in 1 | in none | in none |
+| A part of a robot reaches 5 m/s, or 40 rad/s if it is no wheel | in 20, for 1,021 steps together | in 2, for one step each | in 3, for one step each |
+| A part of a robot gets faster than 2.6 m/s | in 110 | in 46 | in 94 |
 
 5 m/s and 40 rad/s are the net. Version 0.5.0 had none.
 
 The net and the other changes do most of the work here. Without rule 6, but with the net, the same matches have one jump too, and no part of a robot reaches the net. So these matches do not show that rule 6 helps. One moment does: in the match in which a robot flew off, we went on from one step before with rule 6 and without it. Without it the robot is gone, with it nothing happens.
 
-The robot that jumped had no foam near it. It stood at a container with its tube down, and the other robot drove into it. The step can be repeated: without the engine's correction of positions the robot moves 1 mm instead of 126 mm. Without the net it moves just as far.
+All four jumps came with a Roller Tube on the field, when two robots touched. Within one step a robot moved by 4 to 13 cm and leaned by 19 to 49 degrees, and then it fell back on its wheels. We looked closely at one of them. The robot had no foam near it. It stood at a container with its tube down, and the other robot drove into it. The step can be repeated: without the engine's correction of positions the robot moves 1 mm instead of 126 mm. Without the net it moves just as far.
 
 ## Foam gives way
 
@@ -197,6 +197,8 @@ How often does that happen? A modelled player drove without care through a full 
 In brackets is the range in which the true number lies with 95 % certainty. So a robot stops about as often as in version 0.2, but it loses less time and almost never hangs for good.
 
 The display says how to get free. It knows two reasons: the bumper, and a fallen cone under the frame. When neither fits, but `W` or `S` is down for three seconds and pieces stop the robot, it says "Something holds the robot" and names the key for the other way. It stays silent while the robot leans on a container, a wall or the other robot, because there a driver may hold the key on purpose.
+
+One more reason has a sentence of its own: the hand is still down in a container. Its wall then holds Tree Lifter and Roller Tube, as a real one would. After two seconds with `S` down the display says "The hand is still in the container" and names the key that lifts it. The slanted wall pushes the light arm of Class Bot Plus up, so that robot gets out by itself.
 
 We counted this with a careless modelled player, one minute in each of 12 nurseries: Class Bot Plus at normal pace, Roller Tube at calm pace, Tree Lifter at both. In 107 stops of three seconds, 89 already had one of the two older hints. The new one came in 14 more, and following it freed the robot in 12. The last 4 stay without a hint: in 3 of them a corner of the robot touched the outer wall, and in 1 the player only held a turn key.
 
