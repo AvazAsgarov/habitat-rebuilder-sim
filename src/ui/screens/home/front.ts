@@ -33,20 +33,11 @@ export function createFront(
   pages: readonly PageEntry[],
   links: readonly HTMLElement[],
 ) {
-  const next = createNextStep(({ change, stepId }) => {
-    actions.start(change, stepId);
-    chooser.turnToChosen();
-  }, actions.openPath);
-  const chooser = createChooser(
-    modes,
-    pages,
-    (modeId) => actions.change({ modeId }),
-    () => {
-      const isReady = chooser.isReady();
-      conditions.hidden = !isReady;
-      go.classList.toggle('is-idle', !isReady);
-    },
+  const next = createNextStep(
+    ({ change, stepId }) => actions.start(change, stepId),
+    actions.openPath,
   );
+  const chooser = createChooser(modes, pages, (modeId) => actions.change({ modeId }));
   const bot = skillChoice('home', actions.change);
   const botRobot = botRobotChoice(robots, actions.change);
   const level = choice<AssistLevel>({
@@ -68,7 +59,7 @@ export function createFront(
   choices.addEventListener('keydown', (event) => {
     const isAnswer = event.target instanceof HTMLInputElement;
     const isEnter = event.key === 'Enter' && !event.repeat && !event.defaultPrevented;
-    if (isEnter && isAnswer && chooser.isReady()) {
+    if (isEnter && isAnswer) {
       actions.start();
     }
   });
