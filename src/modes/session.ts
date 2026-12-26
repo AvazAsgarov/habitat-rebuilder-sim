@@ -413,7 +413,7 @@ export class Session {
   private robotStatus(team: Team): RobotStatus {
     const { board, state } = this;
     const { velocity, current, toolPoint, gripClosed, rescueIn } = this.robotOf(team);
-    const { isStuckOnBumper, wayOffCone, wayFree } = this.playerOf(team);
+    const { isStuckOnBumper, wayOffCone, wayFree, isRescueAsked } = this.playerOf(team);
     const held = board.held(state, team);
     return {
       team,
@@ -427,6 +427,7 @@ export class Session {
       isStuckOnBumper,
       wayOffCone,
       wayFree,
+      isRescueAsked,
       loose: board.loose(state, team),
     };
   }

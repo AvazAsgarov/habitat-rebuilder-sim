@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { PAGE_KEYS } from '../control';
+import { keySet, PAGE_KEYS } from '../control';
 import { version } from '../../package.json';
 import type { DrillResult, MatchResult } from '../modes/types';
 import { DEFAULT_SETTINGS, loadResults, loadSettings, saveResult } from '../progress';
@@ -717,7 +717,7 @@ test('the keys of the page do what the key help says', () => {
   press(PAGE_KEYS.camera);
   expect(loadSettings().camera).not.toBe(DEFAULT_SETTINGS.camera);
   press(PAGE_KEYS.rescue);
-  expect(worker.sent.at(-1)).toEqual({ type: 'rescue', team: 'blue' });
+  expect(worker.sent.at(-1)).toEqual({ type: 'rescue' });
   press(PAGE_KEYS.pause);
   expect(ui.showPause).toHaveBeenCalledOnce();
 });
@@ -946,25 +946,110 @@ describe('two people', () => {
   });
 
   test('camera and rescue are for the robot of whoever pressed the key', () => {
-    choose({ friend, camera: 'driver' });
+    choose({ friend, camera: 'top' });
     startTwo();
-    key('keydown', 'KeyN');
-    expect(worker.sent.at(-1)).toEqual({ type: 'rescue', team: 'red' });
-    key('keydown', 'KeyT');
-    expect(worker.sent.at(-1)).toEqual({ type: 'rescue', team: 'blue' });
-    key('keydown', 'KeyO');
+    const { left, right } = keySet('arrows').page;
+    // Not by the press alone: it is a key that they hold, and the match counts for how long.
+    key('keydown', right.rescue);
+    expect(held()).toEqual([[], ['rescue']]);
+    key('keyup', right.rescue);
+    key('keydown', left.rescue);
+    expect(held()).toEqual([['rescue'], []]);
+    key('keyup', left.rescue);
+    expect(lastOf('rescue')).toBeUndefined();
+    key('keydown', right.camera);
     expect(view.letGo).toHaveBeenLastCalledWith('red');
-    expect(loadSettings()).toMatchObject({ camera: 'driver', friend: { camera: 'top' } });
-    key('keydown', 'KeyC');
-    expect(loadSettings()).toMatchObject({ camera: 'chase', friend: { camera: 'top' } });
+    expect(loadSettings()).toMatchObject({ first: null, friend: { camera: 'top' } });
+    key('keydown', left.camera);
+    expect(loadSettings()).toMatchObject({ first: { camera: 'claw' }, friend: { camera: 'top' } });
+    expect(view.setOptions!.mock.lastCall![0]).toMatchObject({
+      camera: 'claw',
+      friend: { camera: 'top' },
+    });
   });
 
-  test('a new speed of the friend is for the robot of the friend', () => {
+  test('Ctrl or Alt that one of them holds takes no key of the page from the other one', () => {
+    startTwo();
+    update();
+    const { left, right } = keySet('arrows').page;
+    const withCtrl = (code: string): boolean => key('keydown', code, { ctrlKey: true });
+    // Nor does the browser do anything of its own.
+    expect(withCtrl(right.rescue)).toBe(false);
+    expect(key('keydown', left.rescue, { altKey: true })).toBe(false);
+    expect(held()).toEqual([['rescue'], ['rescue']]);
+    expect(withCtrl(keySet('arrows').both.penalties)).toBe(false);
+    expect(ui.toggleLog).toHaveBeenCalledTimes(1);
+    expect(withCtrl(right.camera)).toBe(false);
+    expect(view.letGo).toHaveBeenLastCalledWith('red');
+    expect(withCtrl(PAGE_KEYS.help)).toBe(false);
+    expect(key('keydown', PAGE_KEYS.help, { ctrlKey: true, repeat: true })).toBe(false);
+    expect(ui.showKeys).toHaveBeenCalledTimes(2);
+    expect(withCtrl(PAGE_KEYS.pause)).toBe(false);
+    expect(worker.sent.at(-1)).toEqual({ type: 'pause', paused: true });
+    // In the pause nobody drives, and these are shortcuts again.
+    expect(withCtrl(PAGE_KEYS.pause)).toBe(true);
+    expect(withCtrl('KeyR')).toBe(true);
+    expect(ui.hidePause).not.toHaveBeenCalled();
+    actions.resume();
+    expect(withCtrl('F5'), 'a key that nobody uses').toBe(true);
+    expect(withCtrl(PAGE_KEYS.replay)).toBe(false);
+    expect(lastOf('review')).toBeDefined();
+  });
+
+  test('the list of penalties has the key of the chosen set, and alone the usual one', () => {
+    choose({ keySet: 'letters' });
+    startTwo();
+    key('keydown', PAGE_KEYS.penalties);
+    expect(ui.toggleLog).not.toHaveBeenCalled();
+    expect(held()).toEqual([[], ['right']]);
+    key('keydown', keySet('letters').both.penalties);
+    key('keydown', keySet('letters').both.penalties, { repeat: true });
+    expect(ui.toggleLog).toHaveBeenCalledTimes(1);
+    actions.quit();
+    startMatch();
+    key('keydown', PAGE_KEYS.penalties);
+    expect(ui.toggleLog).toHaveBeenCalledTimes(2);
+    expect(key('keydown', PAGE_KEYS.penalties, { ctrlKey: true })).toBe(true);
+    expect(ui.toggleLog).toHaveBeenCalledTimes(2);
+  });
+
+  test('what the two choose for each other changes nothing for a player alone', () => {
+    choose({ robotId: third, level: 'medium', pace: 'full', camera: 'chase' });
+    const mine = { robotId: third, level: 'medium', pace: 'full' };
+    startTwo();
+    expect(lastOf('start')).toMatchObject({ options: mine });
+    actions.quit();
+    choose({ first: { ...friend, robotId: first }, friend });
+    startTwo();
+    expect(lastOf('start')).toMatchObject({ options: { robotId: first, level: 'hard' } });
+    key('keydown', 'KeyC');
+    actions.quit();
+    actions.start('solo-match');
+    expect(lastOf('start')).toMatchObject({ options: mine });
+    expect(loadSettings().camera).toBe('chase');
+  });
+
+  test('a crew goes back in time from the pause, and not by a slip beside the cone', () => {
+    startTwo('solo-match', true);
+    const status = { elapsed: 9, rewinds: 0, canRewind: true, robot: { team: 'blue' }, scores: {} };
+    update({ status });
+    key('keydown', PAGE_KEYS.back);
+    expect(lastOf('rewind')).toBeUndefined();
+    key('keydown', PAGE_KEYS.pause);
+    key('keydown', PAGE_KEYS.back);
+    expect(lastOf('rewind')).toBeDefined();
+  });
+
+  test('a new speed of one friend is for the robot of that friend', () => {
     choose({ friend });
     startTwo();
     worker.sent.length = 0;
     choose({ friend: { ...friend, pace: 'calm' } });
-    expect(worker.sent).toEqual([{ type: 'pace', pace: 'calm', team: 'red' }]);
+    choose({ first: { ...friend, pace: 'normal' } });
+    expect(worker.sent).toEqual([
+      { type: 'pace', pace: 'calm', team: 'red' },
+      { type: 'pace', pace: 'normal', team: 'blue' },
+    ]);
   });
 
   test('a pause and a lost window stop both', () => {

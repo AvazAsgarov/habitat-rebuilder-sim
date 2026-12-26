@@ -39,7 +39,7 @@ const WAYS: Way[] = [
   },
   {
     name: 'two friends',
-    settings: { friend: FRIEND, keysChecked: true },
+    settings: { friend: FRIEND, keysChecked: ['friends-arrows'] },
     isForTwo: true,
     result: { ...run, modeId: 'friend-match', opponent: friend },
   },

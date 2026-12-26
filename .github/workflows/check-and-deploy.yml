@@ -41,13 +41,14 @@ jobs:
           path: dist
 
   tests:
-    name: Rules and physics tests (${{ matrix.part }} of 2)
+    name: Test group ${{ matrix.part }} of 4
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Usually 3 to 5 minutes. Many of these tests play whole matches.
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2]
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -55,7 +56,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm test -- --shard=${{ matrix.part }}/2
+      - run: npm test -- --shard=${{ matrix.part }}/4
 
   browser:
     name: Browser group ${{ matrix.part }} of 6
@@ -82,8 +83,22 @@ jobs:
           name: playwright-report-${{ matrix.part }}
           path: playwright-report
 
-  # The protection of main asks for these two names. Each is green only when every group above is, so
-  # the number of groups can change. It has to run always: a skipped job would count as passed.
+  # The protection of main asks for the names of the next two jobs. Each is green only when every group
+  # is, so the number of groups can change. They have to run always: a skipped job would count as passed.
+  tested:
+    name: Rules and physics tests (${{ matrix.part }} of 2)
+    if: always()
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        part: [1, 2]
+    steps:
+      - run: test "$GROUPS_ARE" = success
+        env:
+          GROUPS_ARE: ${{ needs.tests.result }}
+
   played:
     name: Play in a browser (${{ matrix.part }} of 2)
     if: always()

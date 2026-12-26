@@ -1,5 +1,5 @@
 /** Menus and match display: shows one screen at a time over the canvas. */
-import { keySet, PAGE_KEYS } from '../control';
+import { PAGE_KEYS } from '../control';
 import type { ModeDefinition, SessionStatus } from '../modes/types';
 import type { RobotDefinition } from '../robots/types';
 import { fitsTwo } from './logic/halves';
@@ -61,12 +61,6 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
   let mode: ModeDefinition | null = null;
   let status: SessionStatus | null = null;
   let isCrew = false;
-  /** Two people have other keys than one. */
-  let penaltyKey: string = PAGE_KEYS.penalties;
-  const setKeys = (id: string): void => {
-    const areTwo = isCrew || match === matchForTwo;
-    penaltyKey = areTwo ? keySet(id).both.penalties : PAGE_KEYS.penalties;
-  };
 
   const robotOf = (robotId: string): RobotDefinition =>
     data.robots.find(({ id }) => id === robotId) ?? data.robots[0]!;
@@ -83,10 +77,9 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
   /** A run that counts has to reach its result. One that does not has nothing to lose. */
   const canLeaveRun = (): boolean => !isOver(status) || status?.drill?.value === null;
 
-  // Keys of the display itself: the penalty list, and in a drill the way back to its start.
+  // A key of the display itself: in a drill the way back to its start.
   window.addEventListener('keydown', (event) => {
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.code === penaltyKey && current === 'match') match.toggleLog();
     if (event.code !== PAGE_KEYS.back || !mode?.drill) return;
     if (current === 'result') result.restartByKey(event.timeStamp);
     // Not in the pause menu: there the key looks like the way back, and would throw a run away.
@@ -122,7 +115,6 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       screens.match.replaceWith(match.element);
       screens.match = match.element;
       match.start({ mode, robotOf, settings, step, isCrew });
-      setKeys(settings.keySet);
       show('match');
       // The game has to finish its own part of the change first.
       queueMicrotask(pauseIfNarrow);
@@ -136,6 +128,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     showBestRun: matchForOne.setBest,
     showGap: matchForOne.setGap,
     showKeys: (shown) => match.showKeys(shown),
+    toggleLog: () => match.toggleLog(),
     updateSettings(settings) {
       match.setSettings(settings);
     },
@@ -156,7 +149,6 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       if (current !== 'pause') return;
       show('match');
       match.setSettings(pause.settings());
-      setKeys(pause.settings().keySet);
       match.resume();
       queueMicrotask(pauseIfNarrow);
     },

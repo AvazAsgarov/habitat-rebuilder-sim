@@ -172,6 +172,7 @@ test('a robot on a cone reads that a drill can start again, and no price', async
       isStuckOnBumper: false,
       wayOffCone: 'back',
       wayFree: null,
+      isRescueAsked: false,
     },
   };
   const line = display(page).locator('.message');
