@@ -83,7 +83,7 @@ export function errandsFor(
   const canTry = ({ id, speed }: PieceState): boolean =>
     speed < ROLLS && (misses.pieces.get(id) ?? 0) < GIVE_UP;
 
-  return options.flatMap((option): Errand[] => {
+  return withoutTwins(options, price).flatMap((option): Errand[] => {
     switch (option.do) {
       case 'take': {
         const { press } = takeWith(robot, stack, option.kind);
@@ -112,6 +112,19 @@ export function errandsFor(
       }
     }
   });
+}
+
+/** Any tree that needs such a piece will do, so only the best reason to take it stays. */
+function withoutTwins(options: readonly Option[], price: number): Option[] {
+  const kept: Option[] = [];
+  for (const option of options) {
+    const twin = kept.findIndex(
+      (other) => option.do === 'take' && other.do === 'take' && other.kind === option.kind,
+    );
+    if (twin < 0) kept.push(option);
+    else if (lossBy(option, price) < lossBy(kept[twin]!, price)) kept[twin] = option;
+  }
+  return kept;
 }
 
 const standing = ({ position: [x, , z] }: PieceState): Grab => ({ spot: [x, z] });
