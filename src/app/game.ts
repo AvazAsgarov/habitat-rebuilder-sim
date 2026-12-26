@@ -130,6 +130,10 @@ export class Game implements UiActions {
       this.pause();
       this.replay.letGo();
     });
+    // Ctrl is beside the keys for driving, and Ctrl and W close the page at once.
+    window.addEventListener('beforeunload', (event) => {
+      if (this.screen === 'match' && this.mode.seconds !== null) event.preventDefault();
+    });
     document.addEventListener('visibilitychange', () => document.hidden && this.pause());
     // Escape may only give the screen back, without telling the page. The player meant a break.
     document.addEventListener('fullscreenchange', () => document.fullscreenElement ?? this.pause());

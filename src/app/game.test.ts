@@ -482,6 +482,20 @@ test('tells the camera what the match display hides', () => {
   expect(view.coverMatch!.mock.lastCall).toEqual([edges, 'blue']);
 });
 
+test('the browser asks before it closes the page in the middle of a match', () => {
+  const closes = (): boolean =>
+    window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+  expect(closes()).toBe(true);
+  startMatch();
+  expect(closes()).toBe(true);
+  actions.start('solo-match');
+  answerReady();
+  expect(closes()).toBe(false);
+  // Whoever has stopped it means to leave.
+  press(PAGE_KEYS.pause);
+  expect(closes()).toBe(true);
+});
+
 test('leaving the full screen pauses the match, entering it does not', () => {
   startMatch();
   const change = (element: object | null): void => {

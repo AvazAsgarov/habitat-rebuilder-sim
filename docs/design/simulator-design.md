@@ -68,7 +68,7 @@ Comparing prediction and result is a lesson in itself, and comparing the robots 
 
 ## Driving
 
-- Player one: W A S D to drive. Player two: arrow keys.
+- W A S D or the arrow keys drive. For two players see [below](#two-people-one-keyboard).
 - One key moves the arm to a ready position: pick up a block, pick up a cone, carry, first block, second block, cone. One key grips and releases.
 - On the hardest level the presets are off and every joint is driven by hand.
 - Cameras: driver's spot outside the field (as in the real match), behind the robot, from above, and at the claw. A drag or the wheel takes the camera into the hand, from exactly where it is: any side, any height, any distance. `C` gives it back. The way from one camera to the next is a walk round the robot, so the eye never loses it.
@@ -78,6 +78,43 @@ Comparing prediction and result is a lesson in itself, and comparing the robots 
 - With the setting "Breakdowns" a hard crash breaks a chain or the servo of the hand. A softer one is a warning. The robot can still be driven with what works, and the rescue key repairs it for the usual price. The display says what is lost, what that means at the chosen speed and help, and what a repair costs: one missing chain is not worth 50 points, a broken hand is. Both robots break in the same way, and the bot decides by the same rule. The setting is off at first, so no beginner meets it by surprise. The result says how many hard hits there were and what a team does before the next match: a team plays up to five matches in one day with the same robot. [Limits and reasons](physics-notes.md#what-a-hard-hit-breaks).
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="../media/cameras.jpg"><img src="../media/cameras.webp" alt="The same moment from the place of the driver, from behind the robot, from above and from the claw" width="100%"></picture>
+
+### Two people, one keyboard
+
+Two students can play on one laptop, in two ways:
+
+- **Against each other.** Each has a robot, a level of help, a speed and a camera of their own. The first player sits on the left and is blue. The other one is red.
+- **As a crew.** One drives, the other one has the arm and the claw. [The rules allow two controllers](../competition/rules.md). It is a choice in free practice, in the solo match and in the match against a bot. Before a match the two can swap.
+
+There are two sets of keys:
+
+| | On the left | On the right, Arrows | On the right, Letters |
+|---|---|---|---|
+| Drive | `W` `A` `S` `D` | arrow keys | `I` `J` `K` `L` |
+| Drive slowly | left `Shift` or `Z` | `/` | `'` |
+| Grip and let go | `Space` | `Enter` | `P` |
+| Ready positions | `1` to `6` | `7` `8` `9` `0` `-` `=` | the same |
+| Arm down and up by hand | `Q` `E` | `[` `]` | the same |
+| Hand down and up by hand | `F` `R` | `;` `'` | `.` `/` |
+| Camera | `C` | `O` | the same |
+| Rescue | `T` | `N` | the same |
+
+`H` shows the keys, `V` opens the replay and `Esc` stops the match, for both. The list of penalties is on `L`, and with the letters on `G`. In a crew the operator's drive keys move the arm and the hand, because the fingers lie there anyway.
+
+The reasons:
+
+- The keys of the left player are those of a single player, so nobody has to learn them again.
+- The keys are places on the keyboard and not letters. They stay where they are on an Azerbaijani, Turkish or Russian layout. No key belongs to the block of numbers, which small laptops do not have.
+- Only one of the two `Shift` keys is used. When both are down and the first one goes up, Windows does not say so. One robot would then stay slow because of the other player. The right `Shift` also turns on the filter keys of Windows when it is held for eight seconds.
+- `Shift` pressed five times turns on the sticky keys of Windows. Whoever taps it often takes `Z`.
+- `Ctrl` or `Alt`, held by mistake, stops nobody. `Ctrl` and `W` close the page, and no page can forbid that. So the browser asks first while the clock runs.
+- When one of them stops the match or the window loses its focus, both robots stop, and nobody holds a key any more.
+
+**Keys that get lost.** Many keyboards report only some keys when several are down. It depends on how the keys are wired, and no page can find out without trying. So before their first match both hold the keys of a slow curve and of the claw at the same time. The page shows what arrives, names what got lost and offers the other set. Arrows and letters are wired in different ways. `src/control/key-check.test.ts` tries both sets on the wiring of a real laptop, as the Linux kernel lists it: the arrows lose a key there, the letters do not.
+
+**What counts.** A match of two people is in the list of results, but it is never a best score and proves no step of the learning path: those are about one person. A crew can go back five seconds, as one player can. Two friends cannot, because it would take points from the other one. The replay knows the mistakes of both, and each can look at their own.
+
+A crew is one pair of hands: the page joins the keys of both. So two people can do exactly what one can, and the physics does not know the difference. Two friends play the match that each would have alone, as long as their robots do not meet. `src/modes/two-people.test.ts` checks both.
 
 ## The referee
 
@@ -174,7 +211,7 @@ The list holds every penalty, every finished tree, every tree that fell and ever
 | Nursery rush | Collects a full set before the rival does | Picking up fast |
 | VAR and highlights | Watches a penalty or a great moment again from any angle, with the rule and the points | Why it happened |
 | Rewind and fix | Goes back 5 seconds before a mistake and tries again | Correcting at once |
-| Driver and operator | One drives, one runs the arm | Teamwork: the rules allow two controllers |
+| Driver and operator | One drives, one runs the arm. A choice in practice, in the solo match and against a bot | Teamwork: the rules allow two controllers |
 | Last 30 seconds | Starts from a prepared situation and has to finish well | Risk: a loose piece costs 50 |
 | Be the referee | Watches a match and calls the violations | Knowing the rules by sight |
 | Strategy lab | Runs the three building orders and compares points over time | Which plan suits which robot |
@@ -278,4 +315,4 @@ After 1.0, in any order: tablets and phones, gamepad, code mode with FTC-style c
 
 ## Left to the builder
 
-Exact key layout for two players, colours and typography, sound, bot tuning, file names inside each layer.
+Colours and typography, sound, bot tuning, file names inside each layer.
