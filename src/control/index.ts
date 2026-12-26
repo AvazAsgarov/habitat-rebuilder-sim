@@ -8,12 +8,22 @@ export {
 } from './bumper-hint';
 export { ConeWatch, type ConeMemory, type WayOff } from './cone-hint';
 export {
+  crewKeys,
+  KEY_SETS,
+  keySet,
+  SIDES,
+  type KeySet,
+  type KeySetId,
+  type Side,
+} from './key-sets';
+export {
   KEYS,
   PAGE_KEYS,
   REPLAY_KEYS,
   REPLAY_SPEEDS,
   SPEED_KEYS,
   SPOT_KEYS,
+  type KeyMap,
   type ReplaySpeed,
 } from './keys';
 export type * from './types';
