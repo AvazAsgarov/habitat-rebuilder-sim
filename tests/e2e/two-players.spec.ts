@@ -3,7 +3,7 @@ import type { MatchResult, SessionStatus } from '../../src/modes/types';
 import type { Settings } from '../../src/progress/types';
 import { ROBOTS } from '../../src/robots';
 import { event, side, trees, type Counts } from '../../src/ui/logic/testing';
-import { tabTo } from './keyboard';
+import { pressTab } from './keyboard';
 import { makeUp, type MadeUp } from './made-up';
 import { expect, test } from './problems';
 import { holdClock, moveUntil } from './still-clock';
@@ -32,6 +32,16 @@ async function holdLit(page: Page, lost = 0): Promise<void> {
   );
   for (const code of codes.slice(lost)) await page.keyboard.down(code);
   for (const code of codes.slice(lost)) await page.keyboard.up(code);
+}
+
+/** Walks to a button as somebody without a mouse does. One press at least: the check asks for it. */
+async function tabTo(page: Page, name: string): Promise<void> {
+  const button = page.getByRole('button', { name, exact: true });
+  for (let step = 0; step < 12; step++) {
+    await pressTab(page);
+    if (await button.evaluate((one) => one === document.activeElement)) return;
+  }
+  throw new Error(`Nobody comes to "${name}" with the Tab key`);
 }
 
 /** A match of two friends at 2:00. */
