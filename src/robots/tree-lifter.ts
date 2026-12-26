@@ -109,6 +109,9 @@ export const treeLifter: RobotDefinition = {
   id: 'tree-lifter',
   name: 'Tree Lifter',
   summary: 'A lift with a tall claw that grips a whole tree.',
+  catch:
+    'It stacks the tree in the nursery. Nobody has said yet that this is allowed: ask before you build it.',
+  stacksInNursery: true,
   motors: 3,
   servos: 2,
   capacity: 3,
@@ -204,7 +207,7 @@ export const treeLifter: RobotDefinition = {
       'place-2': 'Set what you hold on one block',
       'place-cone': 'Set a cone on one block',
     },
-    grip: { text: 'Grip or let go', brief: 'Grip / let go' },
+    grip: { text: 'Grip or let go', brief: 'Grip' },
     hand: [{ joints: ['lift'], text: 'Lift up, lift down', brief: 'Lift up / down' }],
   },
   recipe: [

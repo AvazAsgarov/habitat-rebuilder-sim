@@ -3,6 +3,7 @@ import { totalAt } from '../../../modes/clips';
 import { otherTeam } from '../../../spec/field';
 import { formatPoints } from '../../logic/format';
 import { SPEED_LABELS } from '../../logic/key-names';
+import { SIDE_NAMES } from '../../logic/team-words';
 import { clockAt } from '../../logic/time-line';
 import { el, liveText } from '../../parts/dom';
 import { wipe } from '../../parts/wipe';
@@ -41,12 +42,9 @@ export function createReplay(actions: UiActions): ReplayScreen {
   const own = score('You');
   const bot = score('Bot');
 
-  const heading = el(
-    'header',
-    { class: 'replay-top' },
-    el('h1', {}, 'Replay', speedNote),
-    el('div', { class: 'replay-board' }, own.element, el('p', {}, clock), bot.element),
-  );
+  const board = el('div', { class: 'replay-board' });
+  const clockPlate = el('p', {}, clock);
+  const heading = el('header', { class: 'replay-top' }, el('h1', {}, 'Replay', speedNote), board);
   const deckPlate = el('footer', { class: 'deck' }, timeLine.element, deck.element);
   const element = el(
     'section',
@@ -92,13 +90,18 @@ export function createReplay(actions: UiActions): ReplayScreen {
     element,
     open(next) {
       data = next;
-      const { team, isDuel, isDrill } = next;
-      own.label.data = isDuel ? 'You' : 'Score';
+      const { team, isDuel, isFriends, isDrill } = next;
+      own.label.data = isFriends ? SIDE_NAMES[team] : isDuel ? 'You' : 'Score';
+      bot.label.data = isFriends ? SIDE_NAMES[otherTeam(team)] : 'Bot';
       // In a drill nobody counts points.
       own.element.hidden = isDrill;
       own.element.className = isDuel ? `score-${team}` : '';
       bot.element.hidden = !isDuel;
       bot.element.className = `score-${otherTeam(team)}`;
+      // As on the scoreboard of the match: blue on the left.
+      const isRed = isDuel && team === 'red';
+      const [left, right] = isRed ? [bot, own] : [own, bot];
+      board.replaceChildren(left.element, clockPlate, right.element);
       timeLine.open(next);
       scenes.open(next);
       ruling.open(next);
@@ -108,7 +111,7 @@ export function createReplay(actions: UiActions): ReplayScreen {
       if (!data) return;
       const { time, clip, speed, camera } = state;
       timeLine.draw(time, clip);
-      scenes.draw(clip);
+      scenes.draw(clip, state.only);
       ruling.draw(clip);
       spotKeys.draw(camera);
       deck.draw(state);

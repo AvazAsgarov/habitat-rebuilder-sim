@@ -1,5 +1,7 @@
+import { KEY_SETS, SIDES } from '../control';
 import { BOT_SKILLS } from '../control/bot';
 import { ROBOTS } from '../robots';
+import { TEAMS } from '../spec/field';
 import {
   CAMERAS,
   KEY_BARS,
@@ -10,8 +12,9 @@ import {
   TREE_VALUES,
   isOneOf,
 } from './choices';
+import { checkFor } from './company';
 import { isRecord, read, write } from './storage';
-import type { Settings } from './types';
+import type { FriendSettings, KeysChecked, Settings } from './types';
 
 const NAME = 'settings';
 
@@ -25,8 +28,15 @@ export const DEFAULT_SETTINGS: Settings = {
   camera: 'driver',
   keyBar: 'auto',
   robotId: ROBOTS[0]!.id,
+  side: 'blue',
   botSkill: 'rookie',
   botRobot: 'same',
+  crew: false,
+  driver: 'left',
+  first: null,
+  friend: { robotId: ROBOTS[0]!.id, level: 'easy', pace: null, camera: 'driver' },
+  keySet: KEY_SETS[0].id,
+  keysChecked: [],
   modeId: 'free-practice',
 };
 
@@ -48,9 +58,38 @@ export function loadSettings(): Settings {
     camera: pick('camera', CAMERAS),
     keyBar: pick('keyBar', KEY_BARS),
     robotId: pick('robotId', ids),
+    side: pick('side', TEAMS),
     botSkill: pick('botSkill', BOT_SKILLS),
     botRobot: pick('botRobot', ['same', ...ids]),
+    crew: pick('crew', [true, false]),
+    driver: pick('driver', SIDES),
+    first: isRecord(stored.first) ? friendOf(stored.first, ids) : DEFAULT_SETTINGS.first,
+    friend: friendOf(stored.friend, ids),
+    keySet: pick(
+      'keySet',
+      KEY_SETS.map(({ id }) => id),
+    ),
+    keysChecked: checkedOf(stored.keysChecked),
     modeId: typeof stored.modeId === 'string' ? stored.modeId : DEFAULT_SETTINGS.modeId,
+  };
+}
+
+/** Of a check without a word about what was checked nothing is known. */
+function checkedOf(stored: unknown): readonly KeysChecked[] {
+  const all = [true, false].flatMap((crew) => KEY_SETS.map(({ id }) => checkFor(crew, id)));
+  const checked = Array.isArray(stored) ? all.filter((one) => stored.includes(one)) : [];
+  return checked.length > 0 ? checked : DEFAULT_SETTINGS.keysChecked;
+}
+
+function friendOf(stored: unknown, ids: readonly string[]): FriendSettings {
+  const usual = DEFAULT_SETTINGS.friend;
+  if (!isRecord(stored)) return usual;
+  const { robotId, level, pace, camera } = stored;
+  return {
+    robotId: isOneOf(ids, robotId) ? robotId : usual.robotId,
+    level: isOneOf(LEVELS, level) ? level : usual.level,
+    pace: isOneOf(PACES, pace) ? pace : usual.pace,
+    camera: isOneOf(CAMERAS, camera) ? camera : usual.camera,
   };
 }
 

@@ -1,9 +1,8 @@
 /** The penalties of the match so far, newest first. L opens and closes it. */
 import type { RuleEvent } from '../../rules/types';
 import type { Team } from '../../spec/field';
-import { RULES } from '../../spec/rules';
+import { wordsFor } from '../../spec/rules';
 import { formatMoment, formatPoints } from '../logic/format';
-import { pageKey } from '../logic/key-names';
 import { el } from './dom';
 import { keycaps } from './keycaps';
 
@@ -15,21 +14,22 @@ export function createPenaltyList() {
   let nameOf: ((team: Team) => string) | null = null;
   const lines = el('ol', {});
   const more = el('p', { class: 'log-more' });
+  const key = el('span', {});
   const element = el(
     'section',
     { class: 'plate log', hidden: true },
-    el('header', {}, el('h2', {}, 'Penalty list'), keycaps([pageKey('penalties')])),
+    el('header', {}, el('h2', {}, 'Penalty list'), key),
     lines,
     more,
   );
 
-  const lineOf = ({ team, rule, points, time }: RuleEvent): HTMLElement =>
+  const lineOf = (event: RuleEvent): HTMLElement =>
     el(
       'li',
       {},
-      el('span', { class: 'log-time' }, formatMoment(time, seconds)),
-      el('span', {}, nameOf ? el('b', {}, `${nameOf(team)}: `) : null, RULES[rule].title),
-      el('strong', {}, formatPoints(points)),
+      el('span', { class: 'log-time' }, formatMoment(event.time, seconds)),
+      el('span', {}, nameOf ? el('b', {}, `${nameOf(event.team)}: `) : null, wordsFor(event).title),
+      el('strong', {}, formatPoints(event.points)),
     );
 
   function draw(): void {
@@ -50,6 +50,8 @@ export function createPenaltyList() {
       element.hidden = true;
       draw();
     },
+    /** Two people have other keys than one. */
+    setKey: (name: string) => key.replaceChildren(keycaps([name])),
     add(events: readonly RuleEvent[]) {
       penalties.push(...events);
       draw();

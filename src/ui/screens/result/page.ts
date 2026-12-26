@@ -10,8 +10,8 @@ export interface ResultPage {
   /** A finished step of the path is the news here, and stands above the score. */
   readonly isStepFirst?: true;
   /**
-   * What to try next. A finished step of the path takes its place, because that has a next one. If
-   * the match was for a step that is still open, what was missing takes it.
+   * What to try next. If the match was for a step of the path that is still open, what was missing
+   * takes its place.
    */
   readonly advice: Advice | null;
   /** Null when there is nothing to list. */
@@ -21,7 +21,7 @@ export interface ResultPage {
   /** The words on the first button, when they are not "Play again". */
   readonly again?: HTMLElement;
   /** Another match worth playing, next to "Play again". */
-  readonly other?: { readonly label: string; readonly change: Partial<Settings> };
+  readonly other?: { readonly label: string; readonly change: Partial<Settings> } | undefined;
 }
 
 /** The headline and the score. A screen reader says them together with the first button. */

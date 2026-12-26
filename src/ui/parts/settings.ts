@@ -1,6 +1,7 @@
 /** The questions behind `Settings`, shared by the home screen and the pause menu. */
 import type { CameraMode, PieceLook, Quality, Settings } from '../../progress/types';
 import type { Pace } from '../../control/types';
+import type { Team } from '../../spec/field';
 import type { TreeValue } from '../../spec/rules';
 import { PACE_NAMES } from '../logic/names';
 import { choice, type Choice } from './choice';
@@ -14,10 +15,26 @@ export const CAMERA_NAMES: Record<CameraMode, string> = {
 
 type Change = (change: Partial<Settings>) => void;
 
-export const paceChoice = (screen: string, change: Change): Choice<Pace> =>
+/** Not for two friends: there the left one is always blue. */
+export const sideChoice = (screen: string, change: Change): Choice<Team> =>
+  choice({
+    name: `${screen}-side`,
+    title: 'Your side',
+    options: [
+      { value: 'blue', label: 'Blue', note: 'You start on the left.' },
+      { value: 'red', label: 'Red', note: 'You start on the right.' },
+    ],
+    onChoose: (side) => change({ side }),
+  });
+
+export const paceChoice = (
+  screen: string,
+  change: (part: { readonly pace: Pace }) => void,
+  title = 'Robot speed',
+): Choice<Pace> =>
   choice({
     name: `${screen}-pace`,
-    title: 'Robot speed',
+    title,
     options: [
       { value: 'calm', label: PACE_NAMES.calm, note: 'Slow and easy to aim.' },
       { value: 'normal', label: PACE_NAMES.normal, note: 'Fast, with gentle turns.' },

@@ -30,7 +30,10 @@ import {
   EXTRUSION,
   extrusion,
   gear,
+  drawServoGear,
   gearRadius,
+  pushing,
+  rackTooth,
   GEAR_WIDTH,
   holes,
   inSeat,
@@ -38,14 +41,16 @@ import {
   meshing,
   rack,
   servo,
-  servoGear,
+  SERVO_GEAR_RADIUS,
+  servoGearShade,
   shaft,
   slider,
 } from './kit';
-import { allFittings, breakable, draws, type RobotBuilder } from './types';
+import { allFittings, breakable, draws, type Gearing, type RobotBuilder } from './types';
 
 const HALF = EXTRUSION / 2;
 const FLAT = fromAxisAngle([1, 0, 0], -Math.PI / 2);
+const FACING_DOWN = fromAxisAngle([1, 0, 0], Math.PI / 2);
 const DOWN = fromAxisAngle([1, 0, 0], Math.PI);
 const FACING_RIGHT = fromAxisAngle([1, 0, 0], Math.PI / 2);
 
@@ -203,9 +208,9 @@ const CLAW = {
   /** The plate on the rail that carries both servos. */
   deck: { y: -0.011, thickness: 0.002 },
   /** The small gear that pushes both fingers, between two racks. */
-  pinion: { teeth: 24, y: -0.0145, thickness: 0.004 },
+  pinion: { y: -0.0145, thickness: 0.004 },
 } as const;
-const PINION_X = CLAW.rail.x + HALF + 0.0098 + gearRadius(CLAW.pinion.teeth);
+const PINION_X = CLAW.rail.x + HALF + 0.0098 + SERVO_GEAR_RADIUS;
 const DECK_TOP = CLAW.deck.y + CLAW.deck.thickness / 2;
 
 function claw(robot: RobotDefinition): BufferGeometry {
@@ -282,7 +287,7 @@ function claw(robot: RobotDefinition): BufferGeometry {
     s.finish(CHARCOAL).cylinder(0.0032, height, [PINION_X, DECK_TOP + height / 2, z], 'y', 8);
     bolt(s, [PINION_X, DECK_TOP + height + 0.0025, z], 'y');
   }
-  s.within([PINION_X, pinion.y, 0], FLAT, () => servoGear(s, pinion.teeth, pinion.thickness));
+  servoGearShade(s, [PINION_X, pinion.y, 0], 'y');
 
   // Wires of both servos to the loop at the wrist.
   s.finish(CABLE);
@@ -327,6 +332,13 @@ function clawServo(isBroken: boolean): BufferGeometry {
   return s.build({ occlusion: true });
 }
 
+/** The rack of a finger reaches from one end of its way to the other. */
+function rackOf(robot: RobotDefinition, id: string): { middle: number; length: number } {
+  const joint = robot.joints.find(({ child }) => child === id)!;
+  const [from, to] = [-0.0035, joint.max + 0.005];
+  return { middle: (from + to) / 2, length: to - from };
+}
+
 function jaw(robot: RobotDefinition, id: string): BufferGeometry {
   const s = new Sculpt();
   const part = partOf(robot, id);
@@ -344,8 +356,8 @@ function jaw(robot: RobotDefinition, id: string): BufferGeometry {
   });
   s.finish(ORANGE).box([0.034, 0.012, 0.0065], [0.0075, block - 0.0055, out * -0.0025], 0.0012);
   // Its arm carries the rack that the small gear pushes.
-  const { teeth, y: pinionY, thickness: rackHeight } = CLAW.pinion;
-  const rackX = PINION_X + out * gearRadius(teeth);
+  const { y: pinionY, thickness: rackHeight } = CLAW.pinion;
+  const rackX = PINION_X + out * SERVO_GEAR_RADIUS;
   const rackY = rail[1] + pinionY - CLAW.rail.y;
   const edge = rail[0] + HALF + 0.0035;
   const under = rackY - rackHeight / 2;
@@ -355,13 +367,9 @@ function jaw(robot: RobotDefinition, id: string): BufferGeometry {
     [(edge + reachTo) / 2, under - 0.0018, out * -0.0035],
     0.0008,
   );
-  // From one end of the way of this finger to the other.
-  const joint = robot.joints.find(({ child }) => child === id)!;
-  const [rackFrom, rackTo] = [-0.0035, joint.max + 0.005];
-  s.within(
-    [rackX, rackY, (-out * (rackFrom + rackTo)) / 2],
-    fromAxisAngle([0, 0, 1], (out * Math.PI) / 2),
-    () => rack(s, rackTo - rackFrom, rackHeight, 0.0042),
+  const { middle, length: long } = rackOf(robot, id);
+  s.within([rackX, rackY, -out * middle], fromAxisAngle([0, 0, 1], (out * Math.PI) / 2), () =>
+    rack(s, long, rackHeight, 0.0042),
   );
 
   // Finger plate with a wider shoulder at the slider.
@@ -416,6 +424,20 @@ function jaw(robot: RobotDefinition, id: string): BufferGeometry {
   return s.build({ occlusion: true });
 }
 
+/** One small gear moves both fingers. It meets the rack of the right one at its front. */
+function servoGearing(robot: RobotDefinition): Gearing {
+  const { middle, length } = rackOf(robot, 'jaw-right');
+  return pushing(robot, {
+    on: 'claw',
+    at: [PINION_X, CLAW.pinion.y, 0],
+    seat: FACING_DOWN,
+    by: 'jaw-right',
+    towards: [1, 0, 0],
+    slide: [0, 0, 1],
+    tooth: rackTooth(length) - middle,
+  });
+}
+
 export const buildClassBotPlus: RobotBuilder = (robot, team) => ({
   parts: {
     frame: draws(() => frame(robot, team), { painted: true }),
@@ -425,7 +447,7 @@ export const buildClassBotPlus: RobotBuilder = (robot, team) => ({
     'jaw-right': () => jaw(robot, 'jaw-right'),
   },
   wheels: drawWheels(robot, team),
-  gears: { motor: drawGear(SMALL_GEAR) },
+  gears: { motor: drawGear(SMALL_GEAR), servo: drawServoGear },
   gearing: {
     motor: {
       on: 'frame',
@@ -433,6 +455,7 @@ export const buildClassBotPlus: RobotBuilder = (robot, team) => ({
       by: 'arm',
       ...meshing(LARGE_GEAR, SMALL_GEAR, -Math.PI / 2),
     },
+    servo: servoGearing(robot),
   },
   ...allFittings([
     ...drawChains(robot),

@@ -1,7 +1,10 @@
 import type { Action } from './types';
 
 /** Which key asks for what, by KeyboardEvent.code, so that it works on every keyboard layout. */
-export const KEYS: Readonly<Record<string, Action>> = {
+export type KeyMap = Readonly<Record<string, Action>>;
+
+/** For one player, who may drive with either hand. */
+export const KEYS: KeyMap = {
   KeyW: 'forward',
   ArrowUp: 'forward',
   KeyS: 'back',
@@ -35,8 +38,9 @@ export const PAGE_KEYS = {
   /** Stops the match and shows the last mistake again. */
   replay: 'KeyV',
   /**
-   * Five seconds back, or in a drill to its start. Far from all other keys, because it throws
-   * something away.
+   * Five seconds back, or in a drill to its start. Far from the other keys of one player, because it
+   * throws something away. For two it lies right beside a key that places the cone. So there it
+   * works only in the pause.
    */
   back: 'Backspace',
 } as const;
@@ -44,6 +48,8 @@ export const PAGE_KEYS = {
 /** Keys of the replay screen, where nobody drives. The keys for camera and pause stay the same. */
 export const REPLAY_KEYS = {
   play: 'Space',
+  /** The same for whoever sits on the right. */
+  playRight: 'Enter',
   again: 'KeyR',
   earlier: 'ArrowLeft',
   later: 'ArrowRight',

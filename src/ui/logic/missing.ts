@@ -6,7 +6,7 @@ import type { Advice } from './advice';
 import { makeBill } from './bill';
 import { starGoal } from './drill';
 import { formatClock } from './format';
-import { SKILL_NAMES } from './names';
+import { opponentName } from './names';
 
 export interface EndedMatch {
   readonly result: MatchResult;
@@ -41,12 +41,16 @@ function sentence(
   modes: readonly ModeDefinition[],
 ): string {
   switch (lack) {
+    case 'alone':
+      return 'It counts only when you play alone.';
     case 'rewind':
       return 'It counts only without going back.';
     case 'match':
       return 'It needs a match against the clock.';
     case 'time':
       return `It ended ${formatClock(MATCH_SECONDS - saved.seconds)} too early.`;
+    case 'cross':
+      return 'No piece came over the bumper.';
     case 'block':
       return 'No block stands flat in a container.';
     case 'trees':
@@ -59,9 +63,10 @@ function sentence(
       return `${titles.length === 1 ? 'Penalty' : 'Penalties'}: ${titles.join(', ')}.`;
     }
     case 'points': {
-      const { skill, total } = saved.opponent!;
+      const { total } = saved.opponent!;
       const gap = total - saved.total;
-      const why = gap === 0 ? 'A draw is not enough.' : `${SKILL_NAMES[skill]} had ${gap} more.`;
+      const why =
+        gap === 0 ? 'A draw is not enough.' : `${opponentName(saved.opponent!)} had ${gap} more.`;
       return advice ? `${why} ${advice.title}.` : why;
     }
     case 'stars': {

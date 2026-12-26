@@ -18,7 +18,7 @@
   <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-2ea043"></a>
 </p>
 
-Foam blocks and cones lie in a shared area. Your robot takes at most three at a time over a bumper to your containers and builds trees there: block, block, cone. You have three minutes, and so does the other team.
+Foam blocks and cones lie in a shared area. Your robot takes at most three at a time over a bumper to your containers and builds trees there: block, block, cone. You have three minutes, and so does the other team: a bot, or a friend beside you.
 
 You need a laptop with a keyboard. There is nothing to install, no account, and your results stay in your browser.
 
@@ -30,7 +30,13 @@ You need a laptop with a keyboard. There is nothing to install, no account, and 
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/duel.jpg"><img src="docs/media/duel.webp" alt="Two robots set their first trees into the blue and the red containers. The score above counts 140 points for each" width="100%"></picture>
 
-The bot has the same robots, keys and rules as you. It comes in three levels: Rookie stops to think, Champion does not. After the match you read what decided it and the one thing to try next. You can also play alone against your best score, or practise without a clock.
+The bot has the same robots, keys and rules as you. It comes in three levels: Rookie drives calmly and stops to think, Champion drives at full speed and does not. After the match you read why one of you had more, and the one thing to try next. Start on the blue side or on the red one. You can also play alone against your best score, or practise without a clock.
+
+### Play with a friend
+
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/friends.jpg"><img src="docs/media/friends.webp" alt="A picture in two halves with one clock. Left the blue robot, right the red one. Both bring their second tree over the bumper. Red sets it down first and leads with 280 to 140, then blue draws level" width="100%"></picture>
+
+Two people, one keyboard: drive against each other, or share a robot. Then one of you drives, and the other one has the arm and the claw. Some keyboards lose a key when many are down, so a check before your first match finds out what yours can do.
 
 ### Learn the penalties before they cost you a match
 
@@ -42,7 +48,7 @@ The referee says at once what you lost and why. Here the blue robot hurries thro
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/replay.jpg"><img src="docs/media/replay.webp" alt="A replay: three blocks lie loose on the mat, and the robot sets down a fourth. The picture stops and gets dark, the blocks get the numbers 1 to 4, and a card says: minus 300, too many loose pieces" width="100%"></picture>
 
-`V` shows your last mistake again and stops at the moment when the referee decided. Everything goes dark except what the rule is about. In free practice and in the solo match, `Backspace` goes back five seconds, and you can do it better.
+`V` shows your last mistake again and stops at the moment when the referee decided. Everything goes dark except what the rule is about. In free practice and in the solo match, `Backspace` goes back five seconds, and you can do it better. Two people with one robot press `Esc` first.
 
 ### Train one skill at a time
 
@@ -60,7 +66,7 @@ Each drill gives you one number to beat and up to three stars. `Backspace` start
 
 ![The page Path: twelve trees along a strip of blue tape. Five are finished, and the robot stands at the sixth](docs/media/path.jpg)
 
-A path of twelve steps leads from the first block to a win against the best bot. The yellow button on the home screen always starts the next step, and nothing is locked.
+A path of twelve steps leads from your first way over the bumper to a win against the best bot. The yellow button on the home screen always starts the next step, and nothing is locked.
 
 ## Which robot would you build?
 
@@ -70,7 +76,7 @@ A path of twelve steps leads from the first block to a win against the best bot.
 |---|---|---|
 | **Class Bot Plus** | An arm with a claw. Brings one piece at a time | Three trips for one tree |
 | **Tree Lifter** | A lift with a tall claw. Stacks the whole tree first, then brings it in one trip | Stacking needs exact driving, and [nobody has said yet that it is allowed in the shared area](docs/robots/robots.md#tree-lifter) |
-| **Roller Tube** | A lift with a tube. Rollers pull in a cone and two blocks and set them down as a tree | The cone has to go in first |
+| **Roller Tube** | A lift with a tube. Rollers pull in a cone and two blocks and set them down as a tree | The cone has to go in first. It stacks in the shared area too, inside its tube, so ask about it as well |
 
 All three have the same wheels and motors and only parts from a real kit. In the menu you turn them with the mouse and zoom in to the screws. An automatic driver played whole matches with each of them:
 
@@ -114,7 +120,7 @@ Click the picture and watch it once. Then do the same with Class Bot Plus on Eas
 | Bumper | Measured on a photo. A robot with a low frame gets stuck on it |
 | Grip of wheels, foam and fingers | Estimated. Nothing is glued to the claw, friction holds a piece |
 
-A battery that gets weak is still missing, and foam gives way without showing the dent. [The physics notes](docs/design/physics-notes.md) list every difference that we know.
+A battery that gets weak is still missing. [The physics notes](docs/design/physics-notes.md) list every difference that we know.
 
 ## How it works
 
@@ -157,7 +163,7 @@ Then open `http://localhost:8080`, or the address of that computer from any othe
 
 ## Join in
 
-You do not have to write code. If you find a wrong size or a missing rule, [tell us](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/new/choose) and add a link to the official source. If you want to build a robot or a drill, [CONTRIBUTING.md](.github/CONTRIBUTING.md) shows the way. [The status page](docs/status.md) says what works. Next come two players on one keyboard.
+You do not have to write code. If you find a wrong size or a missing rule, [tell us](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/new/choose) and add a link to the official source. If you want to build a robot or a drill, [CONTRIBUTING.md](.github/CONTRIBUTING.md) shows the way. [The status page](docs/status.md) says what works. Next you plan a match, train the last 30 seconds, and judge as the referee yourself.
 
 Did it help your team? A star helps the next team find it.
 

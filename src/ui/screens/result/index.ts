@@ -1,26 +1,26 @@
 /** The result: who won or how many points, why, and the bill it came from. */
-import { outcomeOf } from '../../../modes';
+import { isBot, outcomeOf } from '../../../modes';
 import type { MatchResult } from '../../../modes/types';
 import { pathOf } from '../../../progress';
 import type { Settings } from '../../../progress/types';
 import { pageKey } from '../../logic/key-names';
 import { whatIsMissing } from '../../logic/missing';
 import { offerOf } from '../../logic/path-words';
+import { QUIET_MS } from '../../logic/quiet';
 import { COUNT_MS } from '../../parts/count-up';
-import { el, ignoreHeldKeys, walkWithArrows } from '../../parts/dom';
+import { el, walkWithArrows } from '../../parts/dom';
 import { keycaps } from '../../parts/keycaps';
 import { offerLabel } from '../../parts/offer';
+import { quietButtons } from '../../parts/quiet-buttons';
 import { mainButton, sheet } from '../../parts/sheet';
 import type { AboutResult, UiActions, UiData } from '../../types';
 import { drillResult } from './drill';
 import { duelResult } from './duel';
+import { friendsResult } from './friends';
 import { SCORE_ID, TITLE_ID } from './page';
-import { adviceSection } from './parts';
+import { adviceSection, shortAdvice } from './parts';
 import { soloResult } from './solo';
 import { STEP_ID, stepDone } from './step-done';
-
-/** The match can end while the player still presses a key. */
-const GUARD_MS = 1000;
 
 const BILL_ID = 'result-bill';
 
@@ -29,8 +29,11 @@ export interface ResultScreen {
   show(result: MatchResult, about: AboutResult): void;
   /** After a replay, which was opened with this button or its key. */
   focusReplay(): void;
-  /** The key that starts a drill again. After a run that counts it waits for the number and its stars. */
-  restartByKey(): void;
+  /**
+   * The key that starts a drill again, and when it was pressed. After a run that counts it waits
+   * for the number and its stars.
+   */
+  restartByKey(at: number): void;
   focus(): void;
 }
 
@@ -63,7 +66,7 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
 
   // Whoever has opened the bill once wants to see it after the next match as well.
   let wantsBill = false;
-  let guardMs = GUARD_MS;
+  let guardMs = QUIET_MS;
   let hasNumber = false;
   const billButton = button('All points', () => {
     wantsBill = !wantsBill;
@@ -87,20 +90,21 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
     if (width > 0) actions.coverResult({ left: right / window.innerWidth, bottom: 0 });
   }).observe(paper);
   walkWithArrows(main);
-  const guard = ignoreHeldKeys(element);
+  const guard = quietButtons(element);
 
   return {
     element,
     show(result, about) {
       const outcome = outcomeOf(result);
       const mode = data.modes.find(({ id }) => id === result.modeId);
+      const isFriends = result.opponent !== undefined && !isBot(result.opponent);
       const page = outcome
-        ? duelResult(data, result, outcome, about)
+        ? (isFriends ? friendsResult : duelResult)(data, result, outcome, about)
         : mode?.drill && result.drill
           ? drillResult(data, result, result.drill, mode, about)
           : soloResult(data, result, about);
       const { other, takesMs = COUNT_MS } = page;
-      guardMs = Math.max(GUARD_MS, takesMs);
+      guardMs = Math.max(QUIET_MS, takesMs);
       hasNumber = result.drill?.value !== null;
       const again = page.again ?? 'Play again';
       const playAgain = (): void => actions.restart();
@@ -128,10 +132,13 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
       const missing =
         step &&
         whatIsMissing(step, { result, saved: now.results[0]!, advice: page.advice }, data.modes);
-      const advice = done ? null : page.advice;
+      // Also after a step is done: the next one may be a drill, and this match has its own lesson.
       const last = missing
         ? adviceSection(missing, 'next-step not-yet')
-        : advice && adviceSection(advice);
+        : page.advice &&
+          (done
+            ? shortAdvice(page.advice, result.drill !== undefined)
+            : adviceSection(page.advice));
       main.replaceChildren(
         ...page.title,
         ...(done && isFirst ? [done, ...page.story, last] : [...page.story, done, last]).filter(
@@ -150,8 +157,8 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
       main.scrollTop = 0;
     },
     focusReplay: () => replay.focus({ preventScroll: true }),
-    restartByKey() {
-      if (!hasNumber || !guard.isArmed()) actions.restart();
+    restartByKey(at) {
+      if (!hasNumber || guard.isOpen(at)) actions.restart();
     },
     focus() {
       guard.arm(guardMs);

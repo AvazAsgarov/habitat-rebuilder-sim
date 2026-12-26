@@ -42,14 +42,65 @@ const EVERYTHING: Evidence = {
 
 describe('the next step', () => {
   test('of a new player is the first skill', () => {
-    expect(next({})).toMatchObject({ skill: { id: 'first-block' }, modeId: 'solo-match' });
+    expect(next({})).toMatchObject({ skill: { id: 'bumper' }, modeId: 'free-practice' });
+  });
+
+  test('of a new player has no clock until the first tree', () => {
+    const modes = SKILLS.map(({ modeIds }) => modeIds[0]);
+    expect(modes.slice(0, 3)).toEqual(['free-practice', 'free-practice', 'solo-match']);
+    expect(modes.slice(3)).not.toContain('free-practice');
   });
 
   test('is the first one that is missing, whatever was reached after it', () => {
     const results = [match({ trees: 4, earned: 560 })];
-    expect(next({ results })?.skill.id).toBe('bumper');
-    expect(next({ results, runs: [run('ramp-run', 1)] })?.skill.id).toBe('no-touch');
+    expect(next({ results })?.skill.id).toBe('no-touch');
+    expect(next({ results, runs: [run('precision', 1)] })?.skill.id).toBe('rival');
     expect(next({ runs: [run('ramp-run', 1)] })?.skill.id).toBe('first-block');
+  });
+
+  describe('is never what the player has just done', () => {
+    const four = { trees: 4, earned: 560, penalties: -20, total: 540 };
+    const drill = (modeId: string, stars: Stars = 0) =>
+      match({ modeId, seconds: 40, drill: { value: 9, stars } });
+
+    test('after a match, whether it was won or lost', () => {
+      for (const skill of ['rookie', 'regular', 'champion'] as const) {
+        const lost = { ...against(skill, 540, 980), ...four };
+        expect(next({ results: [lost] })?.skill.id).toBe('no-touch');
+        const won = { ...against(skill, 540, 280), ...four };
+        // Whoever has won has collected beside a rival. The clean match is still open.
+        expect(next({ results: [won], runs: [run('precision', 1)] })?.skill.id).toBe('clean-match');
+        const clean = { ...won, penalties: 0 };
+        expect(next({ results: [clean], runs: [run('precision', 1)] })?.skill.id).toBe('two-stars');
+      }
+    });
+
+    test('after more trees than containers without a penalty: some stand side by side', () => {
+      const trees = (count: number) => match({ trees: count, earned: 140 * count });
+      expect(next({ results: [trees(4)] })?.skill.id).toBe('no-touch');
+      expect(next({ results: [trees(5)] })?.skill.id).toBe('rival');
+    });
+
+    test('after a drill, also without a star', () => {
+      expect(done({ results: [drill('ramp-run')] })).toEqual(['bumper']);
+      expect(done({ results: [drill('nursery-rush')] })).toEqual(['bumper']);
+      expect(done({ results: [drill('precision')] })).toEqual(['first-block', 'first-tree']);
+      // The pieces of that drill lie on the side of the containers.
+      expect(next({ results: [drill('precision', 1)] })?.skill.id).toBe('bumper');
+    });
+
+    test('nor after a drill whose result is long gone, as its best run is kept', () => {
+      expect(done({ runs: [run('ramp-run', 0)] })).toEqual(['bumper']);
+      expect(done({ runs: [run('precision', 0)] })).toEqual(['first-block', 'first-tree']);
+    });
+  });
+
+  test('is what the steps before did not show: trees count for everything below them', () => {
+    // Before 0.6 a match kept only the step that it was played for.
+    expect(done({ steps: ['three-trees'] })).toEqual([
+      ...['bumper', 'first-block', 'first-tree', 'three-trees'],
+    ]);
+    expect(done({ steps: ['first-tree'] })).toEqual(['first-block', 'first-tree']);
   });
 
   test('is none when everything is done', () => {
@@ -72,15 +123,17 @@ describe('the next step', () => {
 test('what was reached in the middle of a match is done, whatever the match ended with', () => {
   const results = [match({ total: -50 })];
   expect(done({ results, steps: ['first-block'] })).toEqual(['first-block']);
-  expect(done({ steps: ['three-trees'] })).toEqual(['three-trees']);
   // A step of another version.
   expect(done({ steps: ['juggling'] })).toEqual([]);
 });
 
-test('during a match only what a driver builds can be reached', () => {
-  const at = (earned: number, trees: number, rewinds = 0) =>
-    SKILLS.filter((skill) => isReached(skill, { earned, trees }, rewinds)).map(({ id }) => id);
+test('during a match only what a driver carries and builds can be reached', () => {
+  const at = (earned: number, trees: number, rewinds = 0, hasCrossed = false) =>
+    SKILLS.filter((skill) => isReached(skill, { hasCrossed, earned, trees }, rewinds)).map(
+      ({ id }) => id,
+    );
   expect(at(0, 0)).toEqual([]);
+  expect(at(0, 0, 3, true)).toEqual(['bumper']);
   expect(at(10, 0)).toEqual(['first-block']);
   expect(at(140, 1)).toEqual(['first-block', 'first-tree']);
   expect(at(420, 3)).toEqual(['first-block', 'first-tree', 'three-trees']);
@@ -100,29 +153,26 @@ test('a skill grows on the way to its target', () => {
 
 describe('a skill is reached', () => {
   test('by the stars of a drill, and two stars reach what needs one', () => {
-    expect(done({ runs: [run('ramp-run', 1)] })).toEqual(['bumper']);
+    expect(done({ runs: [run('precision', 1)] })).toContain('no-touch');
     const drills = SKILLS.find(({ id }) => id === 'all-stars')!.modeIds;
     expect(done({ runs: drills.map((id) => run(id, 2)) })).toEqual([
-      'bumper',
-      'no-touch',
-      'rival',
-      'two-stars',
+      ...['bumper', 'first-block', 'first-tree', 'no-touch', 'rival', 'two-stars'],
     ]);
-    expect(done({ runs: [run('ramp-run', 0)] })).toEqual([]);
+    expect(done({ runs: [run('precision', 0)] })).not.toContain('no-touch');
   });
 
   test('for good, also when a new version measured the best run again', () => {
-    expect(done({ runs: [run('precision', 0, 2)] })).toEqual(['no-touch']);
+    expect(done({ runs: [run('precision', 0, 2)] })).toContain('no-touch');
   });
 
   test('by a drill in the list of results, when its best run is not there', () => {
     const drill = match({ modeId: 'precision', drill: { value: 25, stars: 1 } });
-    expect(done({ results: [drill] })).toEqual(['no-touch']);
+    expect(done({ results: [drill] })).toContain('no-touch');
   });
 
   test('by a block that stands, whatever the penalties cost', () => {
     const poor = { modeId: 'free-practice', earned: 10, penalties: -300, total: -290 };
-    expect(done({ results: [match(poor)] })).toEqual(['first-block']);
+    expect(done({ results: [match(poor)] })).toEqual(['bumper', 'first-block']);
     expect(done({ results: [match({ penalties: -50, total: -50 })] })).toEqual([]);
   });
 
@@ -131,8 +181,7 @@ describe('a skill is reached', () => {
     expect(done({ results: [match({ ...free, trees: 5, seconds: 900 })] })).toEqual(['first-tree']);
     expect(done({ results: [match({ penalties: -20, trees: 2 })] })).toEqual(['first-tree']);
     expect(done({ results: [match({ penalties: -20, trees: 3 })] })).toEqual([
-      'first-tree',
-      'three-trees',
+      ...['first-tree', 'three-trees'],
     ]);
   });
 
@@ -145,8 +194,9 @@ describe('a skill is reached', () => {
   });
 
   test('by beating a bot or a better one, but not by a draw or a match that was stopped', () => {
-    expect(done({ results: [against('rookie', 150, 140)] })).toEqual(['beat-rookie']);
+    expect(done({ results: [against('rookie', 150, 140)] })).toEqual(['rival', 'beat-rookie']);
     expect(done({ results: [against('champion', 150, 140)] })).toEqual([
+      'rival',
       'beat-rookie',
       'beat-regular',
       'beat-champion',
@@ -155,9 +205,9 @@ describe('a skill is reached', () => {
     expect(done({ results: [{ ...against('rookie', 150, 0), seconds: 40 }] })).toEqual([]);
   });
 
-  test('after going back in a match only by the first block and the first tree', () => {
+  test('after going back in a match only by what a new player does first', () => {
     const results = [match({ trees: 3, earned: 420, total: 420, rewinds: 1 })];
-    expect(done({ results })).toEqual(['first-block', 'first-tree']);
+    expect(done({ results })).toEqual(['bumper', 'first-block', 'first-tree']);
     const three = pathOf({ results, runs: [], steps: [] }).find(
       ({ skill }) => skill.id === 'three-trees',
     );
@@ -196,7 +246,23 @@ describe('a skill is reached', () => {
     expect(missing('first-tree', { trees: 1, rewinds: 9 })).toEqual([]);
   });
 
-  test('never by the points of a drill', () => {
+  test('never by two people, who share a robot or play against each other', () => {
+    const great = { trees: 3, earned: 420, total: 900 };
+    const friend = { robotId: 'x', total: 0 };
+    const results = [
+      match({ ...great, crew: true }),
+      { ...against('champion', 900, 0), crew: true } as const,
+      match({ ...great, modeId: 'friend-match', opponent: friend }),
+    ];
+    expect(done({ results })).toEqual([]);
+    for (const result of results) {
+      expect(SKILLS.map((skill) => lacks(result, skill))).toEqual(SKILLS.map(() => ['alone']));
+    }
+    // And going back is not what it lacked.
+    expect(lostToRewinds({ ...NOTHING, results: [{ ...results[0]!, rewinds: 1 }] })).toEqual([]);
+  });
+
+  test('never by a drill that did not count', () => {
     const drill = match({ modeId: 'precision', trees: 3, drill: { value: null, stars: 0 } });
     expect(done({ results: [drill] })).toEqual([]);
   });
@@ -222,7 +288,9 @@ describe('what was reached', () => {
     play(140, 1, 0);
     for (let total = 200; total < 450; total++) play(total, 0, -20);
     expect(loadResults()).toHaveLength(200);
-    expect(done({ results: loadResults() })).toEqual(['first-block', 'first-tree', 'clean-match']);
+    expect(done({ results: loadResults() })).toEqual([
+      ...['bumper', 'first-block', 'first-tree', 'clean-match'],
+    ]);
   });
 });
 

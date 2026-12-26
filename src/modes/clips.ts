@@ -36,6 +36,8 @@ export interface Clip {
   readonly at: Vec3 | null;
   /** What it is about, as indexes in WorldSetup.pieces. Several penalties follow each other. */
   readonly pieces: readonly number[];
+  /** Of a crossing: it was the other half of the bumper. */
+  readonly onBumper?: true;
   /** The team that went ahead by it. */
   readonly leader?: Team;
 }
@@ -55,8 +57,6 @@ export interface Review extends Span {
 /** Enough to see it coming, and to see what became of it. */
 const BEFORE_SECONDS = 3;
 const AFTER_SECONDS = 2;
-/** So many come first in the list, whenever they happened. */
-const MOST_IMPORTANT = 3;
 /** Penalties of the final state within this time are one scene. */
 const TOGETHER_SECONDS = 1;
 /** Not every step of the physics is recorded. */
@@ -66,8 +66,7 @@ const ROUNDING = 1e-6;
 
 /**
  * Every penalty, every finished tree, every tree that fell and every new leader is in exactly one
- * clip. Of more than three, those three that moved the score most come first. The others follow in
- * the order of the match. `landed` says when the pieces of a scene have fallen.
+ * clip, in the order of the match. `landed` says when the pieces of a scene have fallen.
  */
 export function clipsOf(
   moments: readonly Moment[],
@@ -97,7 +96,7 @@ export function clipsOf(
       const time = landed(clip.pieces, clip.time);
       return { ...clip, time, to: Math.min(time + AFTER_SECONDS, span.end) };
     });
-  return ranked(stopped);
+  return stopped.sort((one, other) => one.time - other.time);
 }
 
 /**
@@ -109,11 +108,19 @@ export const totalAt = (moments: readonly Moment[], team: Team, time: number): n
     .filter((moment) => moment.team === team && moment.since <= time + ROUNDING)
     .reduce((sum, { points }) => sum + points, 0);
 
-/** What went wrong last: a penalty of this team, or a tree that it lost. */
-export const lastMistake = (clips: readonly Clip[], team: Team): Clip | null =>
+/** What went wrong last: a penalty of this team, or a tree that it lost. Null asks for either team. */
+export const lastMistake = (clips: readonly Clip[], team: Team | null): Clip | null =>
   clips
-    .filter((clip) => clip.team === team && (clip.kind === 'penalty' || clip.kind === 'fall'))
+    .filter((clip) => clip.kind === 'penalty' || clip.kind === 'fall')
+    .filter((clip) => team === null || clip.team === team)
     .reduce<Clip | null>((last, clip) => (last && last.time >= clip.time ? last : clip), null);
+
+/** What moved the score most, the first of several. */
+export const biggest = (clips: readonly Clip[]): Clip | null =>
+  clips.reduce<Clip | null>(
+    (best, clip) => (best && Math.abs(best.points) >= Math.abs(clip.points) ? best : clip),
+    null,
+  );
 
 const isPenalty = ({ rule }: Moment): boolean => rule?.startsWith('P-') ?? false;
 
@@ -158,7 +165,7 @@ function reasonFor(lead: Moment, news: readonly Moment[]): Moment {
 }
 
 function clipFor(kind: ClipKind, moment: Moment, leader: Team | undefined): Clip {
-  const { team, rule, points, since: time, at, pieces } = moment;
+  const { team, rule, points, since: time, at, pieces, onBumper } = moment;
   const own = team === leader;
   return {
     kind,
@@ -172,6 +179,7 @@ function clipFor(kind: ClipKind, moment: Moment, leader: Team | undefined): Clip
     to: time + AFTER_SECONDS,
     at,
     pieces,
+    ...(onBumper && { onBumper }),
     ...(leader && { leader }),
   };
 }
@@ -205,14 +213,4 @@ function cutTo({ start, end }: Span, clip: Clip): Clip[] {
   return [
     { ...clip, time: within(time), first: within(first), from: within(from), to: within(to) },
   ];
-}
-
-function ranked(clips: readonly Clip[]): Clip[] {
-  const inOrder = [...clips].sort((one, other) => one.time - other.time);
-  // A list this short is read at one look, so it follows the clock.
-  if (inOrder.length <= MOST_IMPORTANT) return inOrder;
-  const first = [...inOrder]
-    .sort((one, other) => Math.abs(other.points) - Math.abs(one.points))
-    .slice(0, MOST_IMPORTANT);
-  return [...first, ...inOrder.filter((clip) => !first.includes(clip))];
 }

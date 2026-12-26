@@ -9,7 +9,9 @@ import type { Mark } from '../../../src/modes/drill';
 import type { MatchResult, SessionUpdate } from '../../../src/modes/types';
 import type { BestRun } from '../../../src/progress/best-runs';
 import type { Settings } from '../../../src/progress/types';
+import { DEFAULT_SETTINGS } from '../../../src/progress';
 import type { CameraPose } from '../../../src/render/cameras';
+import type { Cameraman } from '../../../src/render/cameraman';
 import type { Ghost } from '../../../src/render/ghost';
 import type { Covered, Edges, ViewOptions } from '../../../src/render/types';
 import { View } from '../../../src/render/view';
@@ -20,6 +22,7 @@ import { MODES } from '../../../src/modes';
 import { EDITION } from '../../../src/replay';
 import { add, dot, length, scale, sub, type Vec3 } from '../../../src/shared/math';
 import type { SceneFrame } from '../../../src/sim/types';
+import type { Team } from '../../../src/spec/field';
 import type { RuleId } from '../../../src/spec/rules';
 import { createGameUi } from '../../../src/ui';
 import { wipe } from '../../../src/ui/parts/wipe';
@@ -75,15 +78,23 @@ class Moments {
   }
 }
 
+interface Eye {
+  cameraman: Pick<Cameraman, 'isAt' | 'isFree'> & { update(): CameraPose };
+  readonly camera: PerspectiveCamera;
+  readonly team: Team;
+  /** Of its share of the picture, in CSS pixels. */
+  readonly width: number;
+  readonly height: number;
+  readonly aim: { readonly group: Group; readonly ring: Mesh };
+}
+
 /** The parts of the view that a film takes into its own hands. */
 interface Inside {
   blender: Moments;
-  readonly ghost: Ghost;
-  cameraman: { update(): CameraPose; readonly isFree: boolean };
-  hand: { update(): CameraPose; readonly isNear: boolean };
-  runShow: () => number;
-  camera: PerspectiveCamera;
-  aim: { readonly group: Group; readonly ring: Mesh };
+  readonly drill: { readonly ghost: Ghost };
+  readonly menu: { hand: { update(): CameraPose; readonly isNear: boolean }; run(): number };
+  readonly seats: { readonly all: readonly Eye[]; of(): Eye };
+  readonly replay: { readonly eye: Eye };
   renderer: {
     setPixelRatio(ratio: number): void;
     setSize(w: number, h: number, css: boolean): void;
@@ -101,26 +112,26 @@ const root = document.querySelector<HTMLElement>('#ui')!;
 const lens = new Lens(screen);
 
 const settings: Settings = {
+  ...DEFAULT_SETTINGS,
   ...{
-    level: 'easy',
     pace: 'full',
-    treeValue: 140,
-    breakdowns: false,
     quality: 'high',
-    pieceLook: 'colour',
-    camera: 'driver',
     keyBar: 'hidden',
+    botSkill: 'champion',
+    modeId: 'solo-match',
   },
-  ...{ robotId: ROBOTS[0]!.id, botSkill: 'champion', botRobot: 'same', modeId: 'solo-match' },
 };
-const options = (aimGuide: boolean): ViewOptions => ({ ...settings, aimGuide });
+const options = (aimGuide: boolean): ViewOptions => {
+  const { quality, pieceLook, camera } = settings;
+  return { quality, pieceLook, camera, aimGuide };
+};
 /** What the screens hide of the picture. The simulator then moves its own camera aside. */
 const actions = {
   coverReplay: (edges: Edges) => room && view.coverMatch(edges),
   cover: (covered: Covered) => inShow() && take.display && view.showIdle(robotNow(), { covered }),
   coverResult: (covered: Covered) => {
     letGo();
-    view.goRound(lastTree.in(result!), covered);
+    view.goRound(lastTree.of(result!), covered);
   },
 };
 const ui = createGameUi(
@@ -133,9 +144,22 @@ const ui = createGameUi(
 );
 const view = new View(picture, options(false));
 const inside = view as unknown as Inside;
-const { hand, cameraman } = inside;
+const { menu } = inside;
+const eye = inside.seats.of();
+/** The cameraman that each eye had before a film brought its own. */
+const cameramen = new Map<Eye, Eye['cameraman']>();
+/** The eyes of those who play, and the one of a replay. */
+function eyes(): readonly Eye[] {
+  const all = [...inside.seats.all, inside.replay.eye];
+  for (const one of all) if (!cameramen.has(one)) cameramen.set(one, one.cameraman);
+  return all;
+}
+const { hand } = menu;
 /** Gives the picture back its own camera. */
-const letGo = (): unknown => Object.assign(inside, { cameraman, hand });
+const letGo = (): void => {
+  menu.hand = hand;
+  for (const [one, cameraman] of cameramen) one.cameraman = cameraman;
+};
 const filmKeys = new FilmKeys();
 document.body.append(filmKeys.element);
 const moments = new Moments();
@@ -172,7 +196,8 @@ async function rehearse(game: Game): Promise<Rehearsal> {
 }
 
 let mark = NOWHERE;
-const seen = (): Seen => (inShow() ? { ...NOWHERE, time: showTime } : seenIn(play));
+const seen = (team: Team = 'blue'): Seen =>
+  inShow() ? { ...NOWHERE, time: showTime } : seenIn(play, team);
 
 /** Seconds in the show of the robot behind the menu, and which one it is. */
 let showTime = 0;
@@ -197,8 +222,8 @@ interface Note {
 }
 let notes: Note[] = [];
 function noteRing(): void {
-  if (!inside.aim.group.visible) return;
-  const { x, y } = inside.aim.ring.position.clone().project(inside.camera);
+  if (!eye.aim.group.visible) return;
+  const { x, y } = eye.aim.ring.position.clone().project(eye.camera);
   const place = [(1 + x) / 2, (1 - y) / 2].map((v) => Number(v.toFixed(4))) as [number, number];
   notes.push({ at: shot / FPS, what: 'ring', place });
 }
@@ -217,7 +242,7 @@ function step(isSeen = true): void {
   if (!isSeen) return;
   if (take.keys) filmKeys.press(play.keys, clock.now);
   const { drill } = last.status;
-  const ghost = inside.ghost.poseAt(drill?.value ?? null);
+  const ghost = inside.drill.ghost.poseAt(drill?.value ?? null);
   const { pieces, robots } = last.scene;
   moments.next({ pieces, robots: ghost ? [...robots, ghost] : robots });
   moments.note = drill?.marks ?? [];
@@ -263,6 +288,7 @@ const inPixel = (i: number): readonly [number, number] => [
 /** The camera of the simulator for one exposure through one place on the lens. */
 function poseOf(
   { eye, at, fov, focus = at, lens: radius = 0, lean = 0 }: Shot,
+  { width, height }: Pick<Eye, 'width' | 'height'>,
   i: number,
   n: number,
 ) {
@@ -284,8 +310,8 @@ function poseOf(
   const [px, py] = inPixel(i);
   // Moves the picture back, so that everything at the sharp distance stays where it is.
   const shift = [
-    a / (half * (width / height)) + (2 * px) / screen.width,
-    b / half + (2 * py) / screen.height,
+    a / (half * (width / height)) + (2 * px) / (width * devicePixelRatio),
+    b / half + (2 * py) / (height * devicePixelRatio),
   ] as const;
   return { position: moved(eye), target: moved(at), fov: angle, up, shift } satisfies CameraPose;
 }
@@ -328,7 +354,7 @@ const film = {
     showTime = typeof take.from === 'number' ? take.from : 0;
     view.showIdle((shown = robotNow()));
     view.resize(width, height);
-    inside.runShow = () => showTime;
+    menu.run = () => showTime;
     if (!take.display) return;
     Object.assign(settings, { robotId: robotNow(), camera: 'driver', level: 'easy', pace: null });
     ui.showHome({ ...settings, modeId: 'free-practice' }, { results: [], runs: [], steps: [] });
@@ -347,12 +373,13 @@ const film = {
       play?.stop();
       play = await Play.start(game);
       [wanted, done, result] = [0, 0, null];
-      lastTree.start('blue');
+      lastTree.start();
     }
     const botSkill = game.foe?.skill ?? 'champion';
-    Object.assign(settings, { robotId: game.robot, botSkill, camera: 'driver' });
+    const friend = { ...settings.friend, robotId: game.foe?.robot ?? game.robot };
+    Object.assign(settings, { robotId: game.robot, botSkill, friend, camera: 'driver' });
     view.setOptions(options(ring));
-    view.load(play.setup, 'blue');
+    view.load(play.setup, game.foe?.isFriend ? ['blue', 'red'] : ['blue']);
     view.resize(width, height);
     if (display) ui.showMatch(play.mode, settings);
     this.beginRace();
@@ -380,7 +407,13 @@ const film = {
     room = new ReplayRoom(ui, view, (message) => {
       if (message.type === 'look') room!.receive({ type: 'scene', ...play.lookAt(message.time) });
     });
-    room.open({ type: 'review', clips, ...rest }, 'blue', play.mode, 'driver');
+    const audience = {
+      mode: play.mode,
+      team: 'blue',
+      mistakeOf: 'blue',
+      cameraOf: () => 'driver' as const,
+    } as const;
+    room.open({ type: 'review', clips, ...rest }, audience);
     // The camera has to know what the plates hide before it chooses its place.
     await layout();
     room.show(clip);
@@ -426,7 +459,8 @@ const film = {
       else if (room) room.draw(start + (share * 1000) / FPS);
       else this.playTo(wanted + share * pace * RATE);
       if (!isDrawn) {
-        if (typeof camera === 'function') camera(t + share / FPS, seen(), mark);
+        if (typeof camera === 'function')
+          for (const { team } of inside.seats.all) camera(t + share / FPS, seen(team), mark, team);
         continue;
       }
       this.expose(t + share / FPS, i, exposures, start + (share * 1000) / FPS);
@@ -455,11 +489,14 @@ const film = {
 
   expose(t: number, i: number, n: number, now = clock.now): void {
     const { camera, near = 0.05 } = take;
-    inside.camera.near = near;
+    for (const one of eyes()) one.camera.near = near;
     if (typeof camera === 'function') {
-      const pose = poseOf(camera(t, seen(), mark), i, n);
-      const own = { update: () => pose, isNear: false, isFree: false };
-      Object.assign(inside, { cameraman: own, hand: own });
+      for (const one of eyes()) {
+        const pose = poseOf(camera(t, seen(one.team), mark, one.team), one, i, n);
+        const own = { update: () => pose, isAt: () => false, isNear: false, isFree: false };
+        one.cameraman = own;
+        if (one === eye) menu.hand = own;
+      }
     } else {
       letGo();
       const mode = camera.filter(([from]) => from <= t).at(-1)?.[1] ?? 'driver';

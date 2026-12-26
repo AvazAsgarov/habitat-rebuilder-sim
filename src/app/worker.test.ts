@@ -1,7 +1,7 @@
 /** The worker with real matches, but without a page: every message goes in and out by hand. */
 import { beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import type { SessionOptions } from '../modes/types';
-import type { FromWorker, ToWorker } from './protocol';
+import type { FromWorker, Hands, ToWorker } from './protocol';
 
 // In Node the physics finds its own file.
 vi.mock('jolt-physics/jolt-physics.wasm.wasm?url', () => ({ default: undefined }));
@@ -22,7 +22,7 @@ const types = (): string[] => taken().map(({ type }) => type);
 /** One picture later the page asks again. */
 function ask(ms = 1000 / 60): FromWorker {
   clock += ms;
-  send({ type: 'input', held: [], pressed: [] });
+  send({ type: 'input', hands: [{ held: [], pressed: [] }] });
   const answers = taken();
   expect(answers).toHaveLength(1);
   return answers[0]!;
@@ -175,6 +175,33 @@ test('the time that going back takes is not caught up', async () => {
   answer({ type: 'rewind' });
   const { status } = update(90).update;
   expect(status).toMatchObject({ phase: 'countdown', countdown: 1, elapsed: 3 });
+});
+
+test('two people drive two robots, and whoever holds the key gets a rescue', async () => {
+  await start({
+    modeId: 'friend-match',
+    opponent: { robotId: 'tree-lifter', level: 'easy', pace: 'calm' },
+  });
+  const drive = (seconds: number, right: Hands = { held: [], pressed: [] }) => {
+    let last!: FromWorker;
+    for (let picture = 0; picture <= seconds * 60; picture++) {
+      clock += 1000 / 60;
+      last = answer({
+        type: 'input',
+        hands: [{ held: ['forward'], pressed: [] }, right],
+      });
+    }
+    if (last.type !== 'update') throw new Error(`The answer was ${last.type}`);
+    return last.update.status;
+  };
+  const { robot, friend } = drive(4);
+  expect(robot.speed).toBeGreaterThan(0.1);
+  expect(friend!.speed).toBeLessThan(0.01);
+  const hold: Hands = { held: ['rescue'], pressed: [] };
+  const early = drive(0.3, hold);
+  expect(early.friend).toMatchObject({ rescueIn: null, isRescueAsked: true });
+  const later = drive(0.3, hold);
+  expect([later.robot.rescueIn, later.friend!.rescueIn]).toEqual([null, expect.any(Number)]);
 });
 
 /** What the worker shows of a moment that is over. */

@@ -70,7 +70,7 @@ const boxOf = (kind: PieceKind): Box3 => {
   const [r, h] = [pieceRadius(kind), pieceHeight(kind) / 2];
   return new Box3(new Vector3(-r, -h, -r), new Vector3(r, h, r));
 };
-const PIECE_BOXES = { block: boxOf('block'), cone: boxOf('cone') } as const;
+export const PIECE_BOXES = { block: boxOf('block'), cone: boxOf('cone') } as const;
 
 const place = new Vector3();
 const turn = new Quaternion();

@@ -1,11 +1,11 @@
 /** The results page: the best of every robot in every mode, and everything that was played last. */
-import type { SavedResult } from '../../../progress/types';
+import type { SavedOpponent, SavedResult } from '../../../progress/types';
+import type { Team } from '../../../spec/field';
 import type { TreeValue } from '../../../spec/rules';
 import { formatDate, formatMeasure, formatPoints } from '../../logic/format';
-import { conditionsOf } from '../../logic/names';
-import { duelLine } from '../../logic/record';
+import { conditionsOf, opponentName } from '../../logic/names';
+import { duelLine, friendsLine } from '../../logic/record';
 import { el } from '../../parts/dom';
-import { SKILL_NAMES } from '../../parts/opponent-choice';
 import { starRow } from '../../parts/stars';
 import type { UiData } from '../../types';
 import { createBests, headRow } from './bests';
@@ -53,9 +53,9 @@ export function createResultList(data: UiData, clear: () => void) {
 
   /** How a match against a bot ended, with the bot's robot when it was another one. */
   function duel({ opponent, drill, ...own }: SavedResult): HTMLElement | null {
-    if (!opponent || drill) return null;
+    if (!opponent?.skill || drill) return null;
     const other = opponent.robotId === own.robotId ? '' : ` (${robotName(opponent.robotId)})`;
-    const name = `${SKILL_NAMES[opponent.skill]}${other}`;
+    const name = `${opponentName(opponent)}${other}`;
     return el('span', {}, duelLine({ ...own, opponent }, name));
   }
 
@@ -80,12 +80,41 @@ export function createResultList(data: UiData, clear: () => void) {
   /** Says when a tree gave other points than now: such a score is missing in the table above. */
   function conditions(result: SavedResult): string {
     const mode = modeOf(result.modeId)?.title ?? result.modeId;
-    const words = `${mode}, ${conditionsOf(result)}${result.breakdowns ? ', breakdowns' : ''}`;
+    const words = [
+      ...(result.crew ? ['Two players'] : []),
+      mode,
+      conditionsOf(result),
+      ...(result.breakdowns ? ['breakdowns'] : []),
+    ].join(', ');
     if (result.drill || result.treeValue === countsFor) return words;
     return `${words}, ${result.treeValue}\u00a0per\u00a0tree`;
   }
 
+  /** Two friends, each in their colour. Of the other one only the score is saved. */
+  function friendsRow(result: SavedResult, opponent: SavedOpponent): HTMLElement {
+    const score = (team: Team, points: number): HTMLElement =>
+      el('b', { class: 'team-score', 'data-owner': team }, formatPoints(points));
+    const [blue, red] = [result, opponent].map(({ robotId }) => robotName(robotId));
+    return el(
+      'tr',
+      {},
+      el('td', {}, formatDate(result.date)),
+      el(
+        'td',
+        {},
+        el('strong', {}, friendsLine({ ...result, opponent })),
+        el('span', {}, `Two players, ${blue} against ${red}`),
+      ),
+      el('td', { colspan: 2 }),
+      el('td', {}, score('blue', result.total), score('red', opponent.total)),
+    );
+  }
+
   const row = (result: SavedResult): HTMLElement =>
+    result.opponent && !result.opponent.skill
+      ? friendsRow(result, result.opponent)
+      : ownRow(result);
+  const ownRow = (result: SavedResult): HTMLElement =>
     el(
       'tr',
       {},

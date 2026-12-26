@@ -68,6 +68,14 @@ function cornersOf({ front, back, side }: Box, { x, z, heading }: Stand): Vec2[]
   return [corner(front, side), corner(front, -side), corner(back, -side), corner(back, side)];
 }
 
+export interface LegCost {
+  readonly cost: number;
+  /** The part of it for pushed pieces. */
+  readonly damage: number;
+  readonly pushed: ReadonlySet<PieceState>;
+  readonly end: Stand;
+}
+
 export class Ground {
   private readonly shape: Shape;
   private readonly care: Care;
@@ -86,13 +94,13 @@ export class Ground {
     this.wall = Math.max(WALL, ...now.map(([x]) => Math.abs(x) + SLIDES));
     this.containers = Math.min(CONTAINERS_Z, ...now.map(([, z]) => z - SLIDES));
     this.pieces = lyingAround(state);
-    this.forbidden = sideOf(otherTeam(team)).map((zone) => grow(zone, FROM_BORDER));
+    this.forbidden = Object.values(sideOf(otherTeam(team))).map((zone) => grow(zone, FROM_BORDER));
     const { front, back, side } = shape.body;
     this.radius = Math.hypot(Math.max(front, -back), side);
   }
 
   /** Seconds for one leg after another one, turning included, with a surcharge for all damage. */
-  costOf(from: Stand, leg: Leg, before?: Leg): { cost: number; damage: number; end: Stand } {
+  costOf(from: Stand, leg: Leg, before?: Leg): LegCost {
     const heading = headingOn(from, leg);
     const end = { x: leg.to[0], z: leg.to[1], heading };
     const angle = wrapAngle(heading - from.heading);
@@ -104,7 +112,7 @@ export class Ground {
     if (!this.drives({ ...from, heading }, leg.backwards ? -way : way, pushed)) cost += FORBIDDEN;
     let damage = 0;
     for (const { kind } of pushed) damage += PUSHED[kind];
-    return { cost: cost + damage, damage, end };
+    return { cost: cost + damage, damage, pushed, end };
   }
 
   /** Seconds for the pieces that a lowered hand would hit next to the one it wants. */

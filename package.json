@@ -31,12 +31,12 @@
     "@fontsource/barlow": "5.3.1",
     "@fontsource/barlow-condensed": "5.3.1",
     "jolt-physics": "1.1.2",
-    "three": "0.187.0"
+    "three": "0.188.0"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
-    "@types/three": "0.187.0",
+    "@types/three": "^0.188.0",
     "prettier": "3.10.3",
     "typescript": "7.1.2",
     "vite": "8.4.5",

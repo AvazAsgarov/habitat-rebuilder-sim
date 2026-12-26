@@ -2,13 +2,14 @@
 import { clamp, type Vec3 } from '../../../src/shared/math';
 import { linear, move, smooth, track, type Shot } from './camera';
 import { LIFT } from '../../../src/robots/lift';
-import { IDLE_SPOT } from '../../../src/render/idle';
+import { IDLE_SPOTS } from '../../../src/render/idle';
 import { beside, type Seen } from './cues';
 import {
   CLASS_BOT,
   CRASH,
   DRILL,
   DUEL,
+  FRIENDS,
   LESSON,
   LIFTER,
   MATCH,
@@ -63,8 +64,12 @@ const clear = ({ tool, things = [] }: Seen, from: Shot, to: Shot): readonly [Sho
 
 /** From the frame of the robot in the hall (ahead, up, to its right) to the field. */
 function inShow([ahead, up, right]: Vec3): Vec3 {
-  const [cos, sin] = [Math.cos(IDLE_SPOT.heading), Math.sin(IDLE_SPOT.heading)];
-  return [IDLE_SPOT.x + cos * ahead + sin * right, up, IDLE_SPOT.z - sin * ahead + cos * right];
+  const [cos, sin] = [Math.cos(IDLE_SPOTS.blue.heading), Math.sin(IDLE_SPOTS.blue.heading)];
+  return [
+    IDLE_SPOTS.blue.x + cos * ahead + sin * right,
+    up,
+    IDLE_SPOTS.blue.z - sin * ahead + cos * right,
+  ];
 }
 
 /** A camera that follows the robot softly and always looks the same way, so that nobody gets lost. */
@@ -214,6 +219,14 @@ export const SCENES: Readonly<Record<string, Take>> = {
       return move(from, to, 0, 2.4)(t);
     },
   },
+  /** Its last picture is what a chat shows for a link: one tree, and what it is worth. */
+  share: {
+    game: MATCH,
+    from: { rule: 'S-TREE', plus: -0.2 },
+    seconds: 0.7,
+    exposures: 24,
+    camera: (_t, _seen, mark) => by(mark, [0.86, 0.48, 0.71], [-0.05, 0.165, 0.14], { fov: 38 }),
+  },
   /** A whole match in fast motion. Both robots stay in the picture, from the pieces to the containers. */
   match: {
     game: MATCH,
@@ -359,6 +372,23 @@ export const SCENES: Readonly<Record<string, Take>> = {
       ...([0, 4.4, linear] as const),
     ),
   },
+  /**
+   * Two friends, a half for each. Both bring their second tree over the bumper: red gets ahead with it
+   * and drives back, and blue draws level. From behind the containers both robots are in the picture
+   * the whole time.
+   */
+  friends: {
+    game: FRIENDS,
+    from: { rule: 'S-TREE', team: 'red', nth: 2, plus: -2.5 },
+    seconds: 5.6,
+    exposures: 12,
+    display: true,
+    css: `${ONLY_NEWS} .two-page-keys { visibility: hidden }`,
+    camera: (_t, _seen, _mark, team) => {
+      const side = team === 'red' ? 1 : -1;
+      return { eye: [side * 1.5, 0.96, -2.34], at: [side * 0.97, 0.24, -1.1], fov: 54 };
+    },
+  },
   /** The cameras of the player, changed with C. */
   cameras: {
     game: LIFTER,
@@ -410,7 +440,7 @@ export const SCENES: Readonly<Record<string, Take>> = {
     seconds: 3,
     exposures: 6,
     display: true,
-    css: ':root { font-size: 25px }',
+    css: ':root { font-size: 22px }',
     camera: [],
   },
   /** The whole way to a first tree in real time, with the keys. The camera walks along. */

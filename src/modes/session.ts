@@ -1,5 +1,4 @@
 import type { Pace, PlayerInput } from '../control/types';
-import { PACES } from '../progress';
 import { Checkpoints, packTrack, Recorder, type Track } from '../replay';
 import { length } from '../shared/math';
 import type {
@@ -10,27 +9,30 @@ import type {
   WorldSetup,
   WorldState,
 } from '../sim/types';
-import type { Team } from '../spec/field';
-import { Player, takeSeats, type BotFactory, type PlayerMemory } from './drivers';
-import type { Bot } from '../control/bot/types';
+import { otherTeam, TEAMS, type Team } from '../spec/field';
+import { takeSeats, type BotFactory, type Player, type PlayerMemory, type Seats } from './drivers';
 import { clipsOf, type Review } from './clips';
 import { starsFor, type DrillJudge, type DrillOutcome } from './drill';
 import { landedBy } from './landing';
 import { getMode } from './list';
+import { allowsRewind, optionsFor } from './people';
 import { RestWatcher } from './rest';
 import { makeResult } from './result';
 import { Scoreboard, type ScoreboardMemory } from './scoreboard';
 import { SteadyInstruction } from './steady';
-import type {
-  DrillResult,
-  MatchResult,
-  ModeDefinition,
-  Moment,
-  SessionOptions,
-  SessionPhase,
-  SessionStatus,
-  SessionUpdate,
+import {
+  isBot,
+  type DrillResult,
+  type MatchResult,
+  type ModeDefinition,
+  type Moment,
+  type RobotStatus,
+  type SessionOptions,
+  type SessionPhase,
+  type SessionStatus,
+  type SessionUpdate,
 } from './types';
+import { WorkWatch } from './work';
 
 export type WorldFactory = (setup: WorldSetup) => Promise<World>;
 
@@ -45,6 +47,8 @@ const REWIND_SECONDS = 5;
 const RESUME_SECONDS = 1;
 /** A moment to go back to is kept this often. */
 const CHECKPOINT_SECONDS = 1;
+/** The work of the robots is looked at this often. */
+const WORK_SECONDS = 0.1;
 /** Longer than any match. Practice without a clock forgets what is older. */
 const KEEP_SECONDS = 300;
 
@@ -55,16 +59,10 @@ const KEEP_SECONDS = 300;
  */
 interface SessionMemory {
   readonly played: number;
-  readonly fastest: Pace;
   readonly player: PlayerMemory;
   readonly board: ScoreboardMemory;
   readonly rest: number;
 }
-
-export const allowsRewind = ({
-  opponent,
-  drill,
-}: Pick<ModeDefinition, 'opponent' | 'drill'>): boolean => !opponent && !drill;
 
 /** One match from the countdown to the result. It counts time in physics steps, never in clock time. */
 export class Session {
@@ -86,10 +84,9 @@ export class Session {
   private readonly judge: DrillJudge | null;
   private readonly instruction = new SteadyInstruction();
   private outcome: DrillOutcome | null = null;
-  private pace: Pace;
-  /** The fastest one so far. */
-  private fastest: Pace;
   private rewinds = 0;
+  /** Only against a bot. Nobody goes back there, so nothing has to be forgotten. */
+  private readonly work: ReadonlyMap<Team, WorkWatch>;
 
   /** Fails when the mode or a robot does not exist or the physics cannot start. */
   static async create(
@@ -98,49 +95,53 @@ export class Session {
     makeBot?: BotFactory,
   ): Promise<Session> {
     const mode = getMode(options.modeId);
-    const chosen = mode.opponent ? options : { ...options, opponent: undefined };
-    const player = new Player(chosen.team, chosen);
-    const seats = takeSeats(chosen, player, makeBot);
+    const chosen = optionsFor(mode, options);
+    const seats = takeSeats(chosen, makeBot);
     const setup = mode.createSetup(chosen);
     const world = await makeWorld(chosen.breakdowns ? { ...setup, breakdowns: true } : setup);
-    return new Session(chosen, mode, player, seats, world);
+    return new Session(chosen, mode, seats, world);
   }
 
   private constructor(
     private readonly options: SessionOptions,
     private readonly mode: ModeDefinition,
-    private readonly player: Player,
-    private readonly seats: ReadonlyMap<Team, Bot>,
+    private readonly seats: Seats,
     private readonly world: World,
   ) {
     this.recording = new Recorder(world, KEEP_SECONDS);
     this.checkpoints = allowsRewind(mode) ? new Checkpoints(world, KEEP_SECONDS) : null;
-    this.pace = options.pace ?? 'full';
-    this.fastest = this.pace;
     // Without a clock there is nothing to count down to.
     this.phase = mode.seconds === null ? 'running' : 'countdown';
     this.state = world.observe();
     this.board = new Scoreboard(this.state, options.treeValue);
     this.rest = new RestWatcher(this.state, world.rate);
     this.judge = mode.drill?.createJudge(options) ?? null;
+    const isCompared = !this.judge && options.opponent && isBot(options.opponent);
+    this.work = new Map(isCompared ? TEAMS.map((team) => [team, new WorkWatch(WORK_SECONDS)]) : []);
     this.record();
   }
 
-  /** Can be called more often than `step`: no key press gets lost. */
-  setInput(input: PlayerInput): void {
-    this.player.setInput(input);
+  /** The teams that people drive for, the first player's in front. */
+  get teams(): readonly Team[] {
+    return [...this.seats.players.keys()];
   }
 
-  /** The player may change the speed of the robot in the middle of a match. */
-  setPace(pace: Pace): void {
-    this.player.setPace(pace);
-    this.pace = pace;
-    this.fastest = faster(pace, this.fastest);
+  /**
+   * Can be called more often than `step`: no key press gets lost. Without a team it is for the first
+   * player, here and below.
+   */
+  setInput(input: PlayerInput, team?: Team): void {
+    this.playerOf(team).setInput(input);
   }
 
-  /** The player asks the team to lift the robot free. */
-  rescue(): void {
-    this.player.rescue();
+  /** A player may change the speed of the robot in the middle of a match. */
+  setPace(pace: Pace, team?: Team): void {
+    this.playerOf(team).setPace(pace);
+  }
+
+  /** A player asks the team to lift the robot free. */
+  rescue(team?: Team): void {
+    this.playerOf(team).rescue();
   }
 
   /**
@@ -153,9 +154,7 @@ export class Session {
     this.state = this.world.observe();
     this.recording.cut(this.state.time);
     this.played = memory.played;
-    // The speed is a setting: it stays as the player has chosen it since.
-    this.fastest = faster(this.pace, memory.fastest);
-    this.player.restore(memory.player);
+    this.playerOf().restore(memory.player);
     this.board.restore(memory.board);
     this.rest.restore(memory.rest, this.state);
     this.rewinds += 1;
@@ -204,7 +203,7 @@ export class Session {
     else if (this.phase === 'running') this.play();
     else if (this.phase === 'settling') this.settle();
     // A key pressed before the start or after the end does nothing later.
-    this.player.forgetPresses();
+    for (const player of this.seats.players.values()) player.forgetPresses();
   }
 
   update(): SessionUpdate {
@@ -234,12 +233,19 @@ export class Session {
     this.advance(this.askDrivers());
     this.played += 1;
     const events = this.board.watch(this.state);
+    if (this.played % this.stepsIn(WORK_SECONDS) === 0) this.watchWork();
     this.judge?.update(this.state, events);
     const seconds = this.mode.seconds ?? Infinity;
     if (this.played === this.stepsIn(seconds - LAST_SECONDS)) this.announceLastSeconds();
     // Last, because it keeps this moment with all that belongs to it.
     this.record(events.length > 0);
     if (this.judge?.outcome || this.played >= this.stepsIn(seconds)) this.enter('settling');
+  }
+
+  private watchWork(): void {
+    for (const [team, watch] of this.work) {
+      watch.see(this.robotOf(team), this.board.held(this.state, team).length, this.elapsed);
+    }
   }
 
   /**
@@ -254,13 +260,26 @@ export class Session {
     this.record(over);
     if (!over) return;
     this.enter('finished');
-    const options = { ...this.options, pace: this.fastest };
-    const played = { seconds: this.elapsed, rewinds: this.rewinds };
-    const { damage } = this.own;
-    this.result = makeResult(options, played, this.board, {
-      damage: damage && { hardHits: damage.hardHits, worn: damage.worn },
-      drill: this.drillResult(),
-    });
+    this.result = makeResult(
+      this.optionsPlayed(),
+      { seconds: this.elapsed, rewinds: this.rewinds },
+      this.board,
+      {
+        damage: this.damage,
+        drill: this.drillResult(),
+        work: new Map([...this.work].map(([team, { work }]) => [team, work])),
+      },
+    );
+  }
+
+  /** With the fastest speed of each player: that is the one the result counts for. */
+  private optionsPlayed(): SessionOptions & { readonly pace: Pace } {
+    const { options } = this;
+    const { opponent } = options;
+    const pace = this.playerOf().fastest;
+    if (!opponent || isBot(opponent)) return { ...options, pace };
+    const friend = this.playerOf(otherTeam(options.team));
+    return { ...options, pace, opponent: { ...opponent, pace: friend.fastest } };
   }
 
   private get canRewind(): boolean {
@@ -277,8 +296,8 @@ export class Session {
   }
 
   private remember(): SessionMemory {
-    const { played, fastest, player, board, rest } = this;
-    return { played, fastest, player: player.save(), board: board.save(), rest: rest.save() };
+    const { played, board, rest } = this;
+    return { played, player: this.playerOf().save(), board: board.save(), rest: rest.save() };
   }
 
   /** Points decide nothing in a drill, so nobody leads by them. */
@@ -293,7 +312,11 @@ export class Session {
     const { value } = outcome;
     return {
       ...outcome,
-      stars: starsFor(drill, { robotId: this.options.robotId, pace: this.fastest }, value),
+      stars: starsFor(
+        drill,
+        { robotId: this.options.robotId, pace: this.playerOf().fastest },
+        value,
+      ),
       ...(drill.ghost && value !== null && { track: this.trackOf(value) }),
     };
   }
@@ -301,14 +324,15 @@ export class Session {
   /** The way of the player's robot in the last seconds of play: a run ends the drill. */
   private trackOf(seconds: number): Track {
     const start = this.elapsed - seconds;
-    const robot = this.world.setup.robots.findIndex(({ team }) => team === this.options.team);
+    const { robotId, team } = this.options;
+    const robot = this.world.setup.robots.findIndex((one) => one.team === team);
     const poseAt = (time: number) => this.recording.lookAt(start + time)!.scene.robots[robot]!;
-    return packTrack(this.options.robotId, { seconds, poseAt });
+    return packTrack(robotId, team, { seconds, poseAt });
   }
 
   private askDrivers(): Partial<Record<Team, RobotCommand>> {
     const commands: Partial<Record<Team, RobotCommand>> = {};
-    for (const [team, driver] of this.seats) {
+    for (const [team, driver] of this.seats.all) {
       const { command, rescue } = driver.update(this.state, 1 / this.world.rate);
       commands[team] = command;
       if (rescue) this.world.rescue(team);
@@ -342,9 +366,14 @@ export class Session {
     return Math.round(seconds * this.world.rate);
   }
 
-  /** The player's robot. */
-  private get own(): RobotState {
-    return this.state.robots.find(({ team }) => team === this.options.team)!;
+  private playerOf(team = this.options.team): Player {
+    const player = this.seats.players.get(team);
+    if (!player) throw new Error(`Nobody at the keyboard drives for ${team}`);
+    return player;
+  }
+
+  private robotOf(team: Team): RobotState {
+    return this.state.robots.find((robot) => robot.team === team)!;
   }
 
   private get elapsed(): number {
@@ -353,33 +382,19 @@ export class Session {
 
   private status(): SessionStatus {
     const { seconds } = this.mode;
-    const { phase, board, state } = this;
-    const { team, velocity, current, toolPoint, gripClosed, rescueIn } = this.own;
-    const held = board.held(state, team);
+    const { phase, board, damage } = this;
+    const { team } = this.options;
+    const friend = otherTeam(team);
     return {
       phase,
-      pace: this.fastest,
+      pace: this.playerOf().fastest,
       countdown: phase === 'countdown' ? this.waits - this.steps / this.world.rate : 0,
       elapsed: this.elapsed,
       remaining: seconds === null ? null : seconds - this.elapsed,
       scores: board.scores,
-      robot: {
-        team,
-        speed: length(velocity),
-        current,
-        toolPoint,
-        gripClosed,
-        carrying: held.length,
-        cones: held.filter(({ kind }) => kind === 'cone').length,
-        rescueIn,
-        isStuckOnBumper: this.player.isStuckOnBumper,
-        wayOffCone: this.player.wayOffCone,
-        wayFree: this.player.wayFree,
-        loose: board.loose(state, team),
-      },
-      ...(this.own.damage && {
-        damage: Object.fromEntries(state.robots.map(({ team, damage }) => [team, damage])),
-      }),
+      robot: this.robotStatus(team),
+      ...(this.seats.players.has(friend) && { friend: this.robotStatus(friend) }),
+      ...(damage && { damage }),
       ...(this.judge && {
         drill: this.instruction.hold(this.judge.status, this.elapsed, this.outcome !== null),
       }),
@@ -387,7 +402,33 @@ export class Session {
       canRewind: this.canRewind,
     };
   }
-}
 
-const faster = (one: Pace, other: Pace): Pace =>
-  PACES.indexOf(one) > PACES.indexOf(other) ? one : other;
+  /** Of every robot, in a match in which they can break. */
+  private get damage(): SessionStatus['damage'] {
+    const { robots } = this.state;
+    if (!robots.some(({ damage }) => damage)) return undefined;
+    return Object.fromEntries(robots.map(({ team, damage }) => [team, damage]));
+  }
+
+  private robotStatus(team: Team): RobotStatus {
+    const { board, state } = this;
+    const { velocity, current, toolPoint, gripClosed, rescueIn } = this.robotOf(team);
+    const { isStuckOnBumper, wayOffCone, wayFree, isRescueAsked } = this.playerOf(team);
+    const held = board.held(state, team);
+    return {
+      team,
+      speed: length(velocity),
+      current,
+      toolPoint,
+      gripClosed,
+      carrying: held.length,
+      cones: held.filter(({ kind }) => kind === 'cone').length,
+      rescueIn,
+      isStuckOnBumper,
+      wayOffCone,
+      wayFree,
+      isRescueAsked,
+      loose: board.loose(state, team),
+    };
+  }
+}

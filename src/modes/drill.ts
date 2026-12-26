@@ -31,7 +31,8 @@ export interface Driven {
 export interface Ghost {
   /**
    * How much of the present step a robot in this place has behind it, in metres. `done` counts the
-   * finished steps. Two runs that show the same number are equally far.
+   * finished steps. Two runs that show the same number are equally far, whichever side they were
+   * driven on.
    */
   wayDone(done: number, pose: StartPose): number;
 }

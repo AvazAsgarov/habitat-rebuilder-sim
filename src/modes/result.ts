@@ -1,24 +1,37 @@
-import type { RuleEvent, TeamScore } from '../rules/types';
-import { otherTeam, type Team } from '../spec/field';
 import type { Pace } from '../control/types';
-import type { MatchResult, Scores, SessionOptions } from './types';
+import type { RuleEvent } from '../rules/types';
+import type { Damage } from '../sim/types';
+import { otherTeam, type Team } from '../spec/field';
+import type { DrillResult, MatchResult, Scores, SessionOptions } from './types';
+import type { Work } from './work';
 
-type Extras = { readonly [Key in 'damage' | 'drill']?: MatchResult[Key] | null };
+/** What only some matches have. */
+interface Extras {
+  readonly damage?: Readonly<Partial<Record<Team, Damage>>>;
+  readonly drill?: DrillResult;
+  readonly work?: ReadonlyMap<Team, Work>;
+}
 
 /** What is left of a match when it is over. */
 export function makeResult(
   options: SessionOptions & { readonly pace: Pace },
   { seconds, rewinds }: Pick<MatchResult, 'seconds' | 'rewinds'>,
   { scores, log }: { readonly scores: Scores; readonly log: readonly RuleEvent[] },
-  /** What only some matches have. */
-  { damage, drill }: Extras = {},
+  { damage = {}, drill, work }: Extras = {},
 ): MatchResult {
-  const { modeId, robotId, level, pace, team, seed, treeValue, opponent } = options;
-  const of = (side: Team): { readonly score: TeamScore; readonly log: readonly RuleEvent[] } => {
+  const { modeId, robotId, level, pace, team, seed, treeValue, opponent, crew } = options;
+  const of = (side: Team): Pick<MatchResult, 'score' | 'log' | 'damage' | 'work'> => {
     const score = scores[side]!;
     // The pieces were judged a moment after the end, but they count for the end.
     const items = score.items.map((item) => ({ ...item, time: seconds }));
-    return { score: { ...score, items }, log: log.filter((event) => event.team === side) };
+    const harm = damage[side];
+    const done = work?.get(side);
+    return {
+      score: { ...score, items },
+      log: log.filter((event) => event.team === side),
+      ...(harm && { damage: { hardHits: harm.hardHits, worn: harm.worn } }),
+      ...(done && { work: done }),
+    };
   };
   const other = otherTeam(team);
   return {
@@ -33,7 +46,7 @@ export function makeResult(
     rewinds,
     ...of(team),
     ...(opponent && { opponent: { ...opponent, team: other, ...of(other) } }),
-    ...(damage && { damage }),
+    ...(crew && { crew }),
     ...(drill && { drill }),
   };
 }

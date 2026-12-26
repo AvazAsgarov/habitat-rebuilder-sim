@@ -1,8 +1,8 @@
 # Status
 
-Updated: 2026-12-25. Read this first; [AGENTS.md](../AGENTS.md) says how to work here.
+Updated: 2026-12-26. Read this first; [AGENTS.md](../AGENTS.md) says how to work here.
 
-**Phase 5 (v0.5, VAR) is released** and on [the public page](https://avazasgarov.github.io/habitat-rebuilder-sim/). Phase 6, two players, is next. [The milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show the open issues of every phase.
+**Phase 5 (v0.5, VAR) is released** and on [the public page](https://avazasgarov.github.io/habitat-rebuilder-sim/). Phase 6, two players, is being built on the branch `v0.6`. [The milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show the open issues of every phase.
 
 ## What works
 
@@ -10,17 +10,19 @@ Updated: 2026-12-25. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 |---|---|
 | Field, pieces, bumper, containers | Official sizes, checked by tests |
 | Three robots: Class Bot Plus, Tree Lifter, Roller Tube | The same tests run for all of them: cross the bumper with a full load, turn fast with it, build a whole tree in a container and a second one beside it |
-| Choosing a robot | A page for each robot, and one that compares them with numbers an automatic driver measured |
+| Choosing a robot | A page for each robot with its catch, its keys and what a team has to program. Another one compares them with numbers an automatic driver measured |
 | Referee | Every rule has a test that triggers it and one that comes close. It judges two robots and who started a meeting. Reviewed four times by someone who did not write it |
 | Solo match, free practice | Complete, with countdown, pause, result and your best score for each robot |
-| Full match against a bot | Three levels, any of the three robots, a result for both teams and your record against each level |
+| Full match against a bot | Three levels, any of the three robots, a result for both teams and your record against each level. After a defeat it says why the bot had more trees |
+| Blue or red | One player can take either side in every mode |
+| Two players on one keyboard | Against each other, with half of the picture each, or one robot together: one drives, the other one has the arm and the claw. A keyboard check before the first match. Played to the end by a script, not yet by two people |
 | Replay, and five seconds back | Every penalty, finished tree, fallen tree and new leader of a match so far, with the rule, four speeds and single pictures. A close-up camera shows the spot where things touched. Going back works in free practice and in the solo match. Reviewed by someone who did not build it |
 | How the robot drives | Three speeds. The robot keeps its speed on the bumper, turns square to it by itself at calm and normal speed, and a hint helps when it does not get across. Two more help a robot that hangs on a fallen cone or that other pieces hold. [Reasons and numbers](design/physics-notes.md#how-the-robot-follows-the-keys) |
 | Drills: Precision, Ramp run, Nursery rush | Each shows one number, one to three stars for every robot, and your best run. In the ramp run that run drives along as a robot of glass |
-| Learning path | Twelve steps from the first block to a win against Champion. The home screen starts the next one, and the result says when one is done |
+| Learning path | Twelve steps from the way over the bumper to a win against Champion. Whatever a match shows counts, whichever mode it was. The home screen starts the next step, and the result says when one is done |
 | Breakdowns | A setting, off at first. A hard crash breaks a chain or the hand of either robot, a rescue repairs it. Whole matches of the automatic drivers and every way over the bumper stay without a warning |
-| Cameras | Four, with a calm walk from one to the next, and a free one in your hand |
-| Speed | 60 pictures per second for every robot, in a full match and in a replay with the close-up camera. Measured on an Intel Core Ultra 7 laptop with integrated graphics, at 1920 x 1080 and high quality. The graphics chip needs 8 to 9 ms for a picture, and 16.7 ms are allowed |
+| Cameras | Four, with a calm walk from one to the next, and a free one in your hand. Two players have a half each. From the driver's place a small picture shows the hand at the container |
+| Speed | 60 pictures per second for every robot, in a full match and in a replay with the close-up camera. Measured on an Intel Core Ultra 7 laptop with integrated graphics, at 1920 x 1080 and high quality. The graphics chip needs 8 to 9 ms for a picture, and 16.7 ms are allowed. Two halves run at 60 as well, on every quality level ([measured](design/physics-notes.md#drawing)) |
 
 ## Known gaps
 
@@ -32,7 +34,6 @@ Updated: 2026-12-25. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - When Roller Tube comes down on a block that lies 2 cm beside its middle, it can push itself away. Seen in 1 of 110 tries.
 - With three to five loose pieces at the foot of the bumper, a robot sometimes hangs on them for a second or more: Tree Lifter in 11 of 208 tries, Class Bot Plus in 13, Roller Tube in 16.
 - Three or four fallen cones under the frame can carry the whole robot. Then no wheel has grip, and only a rescue helps. A real team would have to lift it too. [Why](design/physics-notes.md#what-a-fallen-cone-does-to-a-robot).
-- Foam gives way, but the picture does not show the dent yet ([#100](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/100)).
 - Standing cones brake a robot too much when many of them stand close together ([#20](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/20)). Twelve cones in one block stop every robot at a fifth of the motor power, and two of the three at half power. Real ones would brake with about 0.35 N, here the robot feels about 20 N. One to three cones take 2 to 12 % of the speed.
 - With breakdowns on, the limits for a warning and for harm are estimates. Nobody has crashed a real robot from this kit to measure them ([why these numbers](design/physics-notes.md#what-a-hard-hit-breaks)).
 - The bars of a lift give back more energy than a wall puts into them ([#113](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/113)). Tree Lifter and Roller Tube bounced at a wall because of it. Now the driver program stops that, but the bars are still wrong.
@@ -50,6 +51,10 @@ Updated: 2026-12-25. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - A driver who aims exactly and lets go at the moment the display says it earned two or three stars in Precision in 17 of 18 tries, over all robots, speeds and both sides. Once, with Roller Tube at Full, it missed the second star by a tenth of a millimetre. The tests check this at Calm only.
 - The stars come from automatic drivers, and no real beginner has tried them yet. A modelled beginner earns the first star of the ramp run at Calm and Normal, whichever way it turns. At Full it turns too far with every tap and can need 20 seconds, so there it gets the star only when it comes home backwards.
 - Behind the bumper of the ramp run there is room for a turn on the spot, not for a curve. A modelled driver in a curve never came home at Normal or Full, and at Normal it could cross the border. The display asks for a turn on the spot, but only once the robot is behind the line.
+
+**With two players**
+
+- We checked the keys for two on the wiring of one laptop, worked out on paper. Nobody has tried them yet with four hands on a real keyboard. When both hold a curve and one of them also presses a key for a ready position, such a keyboard can lose it with either set of keys ([why keys get lost](design/simulator-design.md#two-people-one-keyboard)).
 
 **In the bot**
 
@@ -75,9 +80,7 @@ Updated: 2026-12-25. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 **On the screen**
 
-- In the "behind" camera the arm hides part of a container when the robot stands close to it.
-- In the view from above, in a window that is higher than wide, a penalty card lies over one or two containers of the opponent while it shows.
-- The small orange gears of the servos stand still while the racks move, on all three robots. The gears of the arm and the lift turn ([#26](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/26)).
+- From the driver's place the robot hides the container in the large picture. The small picture beside it shows it, but it is a camera that no team has in a real match.
 - The hall around the field is empty: no people, no tables, no other teams. Its final look belongs to phase 8.
 - Holding the right Shift key for 8 seconds can open a Windows question about Filter Keys. The left one does not.
 
@@ -85,8 +88,10 @@ Updated: 2026-12-25. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 - Tried in Chrome only. Firefox, Safari and slower laptops are untested.
 - Without a graphics card the picture is slow, and the match then runs in slow motion. The keys still react at once.
-- Phones and tablets cannot play yet: there are no touch controls.
+- Phones and tablets cannot play yet: there are no touch controls. They get a page that says so, with the film and a button that copies the link. When you press a key on a tablet with a keyboard, the game starts.
 
-## Next: phase 6, two players
+## Now: phase 6, two players
 
-Two people play against each other on one keyboard. Before that the simulator gets better where it is still wrong: [the bars of the lifts](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/113), [the dent in the foam](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/100) and [a bot that keeps its head when it is pushed](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/65). Nobody has started yet. [The plans](plans) say what is decided for every phase and how it is tested.
+Two people play at one keyboard. That part is on the branch `v0.6` ([pull request 122](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/122)), and a first review of it is being worked in. Still on branches of their own: [the bars of the lifts and the foam](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/141), [a bot that keeps its head when it is pushed](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/144), [the learning path and its advice](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/143) and [a page for phones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/125). After them the robots, the drills and the bot are measured anew.
+
+Phase 7 (think like a team) and phase 8 (tournament day) have begun on the branches `v0.7` and `v0.8`. [The plans](plans) say what is decided for every phase and how it is tested.

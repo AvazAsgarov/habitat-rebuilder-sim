@@ -248,6 +248,9 @@ export const rollerTube: RobotDefinition = {
   id: 'roller-tube',
   name: 'Roller Tube',
   summary: 'A lift with a tube. Rollers at its mouth pull pieces in.',
+  catch:
+    'It stacks the tree in its tube, still in the nursery: ask before you build it. No motor is left for another idea.',
+  stacksInNursery: true,
   motors: 4,
   servos: 2,
   capacity: 3,
@@ -315,7 +318,7 @@ export const rollerTube: RobotDefinition = {
       'place-2': 'Down on top of one block',
       'place-cone': 'Down on top of two blocks',
     },
-    grip: { text: 'Close or open the rollers', brief: 'Close / open' },
+    grip: { text: 'Close or open the rollers', brief: 'Grip' },
     hand: [
       { joints: ['lift'], text: 'Lift up, lift down', brief: 'Lift up / down' },
       {

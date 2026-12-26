@@ -1,12 +1,13 @@
 /** Menus and match display: shows one screen at a time over the canvas. */
 import { PAGE_KEYS } from '../control';
 import type { ModeDefinition, SessionStatus } from '../modes/types';
-import type { Settings } from '../progress/types';
 import type { RobotDefinition } from '../robots/types';
+import { fitsTwo } from './logic/halves';
 import { isOver } from './logic/phase';
 import { createSpeedLine } from './parts/speed-line';
 import { createHome } from './screens/home';
 import { createMatch } from './screens/match';
+import { createMatchForTwo } from './screens/match-for-two';
 import { createError, createLoading } from './screens/notice';
 import { createPause } from './screens/pause';
 import { createReplay } from './screens/replay';
@@ -18,11 +19,22 @@ type ScreenName = 'home' | 'loading' | 'match' | 'pause' | 'replay' | 'result' |
 
 export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions): GameUi {
   const home = createHome(data, actions);
-  const match = createMatch(
+  const matchForOne = createMatch(
     () => actions.pause(),
     (edges) => actions.coverMatch(edges),
   );
-  const pause = createPause(actions);
+  const matchForTwo = createMatchForTwo(
+    () => actions.pause(),
+    (edges, team) => actions.coverMatch(edges, team),
+  );
+  /** One robot has the whole picture, two friends have half of it each. Only one is in the page. */
+  let match = matchForOne;
+  /** Somebody ended the match in the pause menu. It runs on for a moment, and nobody drives. */
+  let isEnding = false;
+  const pause = createPause(data, actions, () => {
+    isEnding = true;
+    actions.finish();
+  });
   const replay = createReplay(actions);
   const result = createResult(data, actions);
   const error = createError();
@@ -42,9 +54,10 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
   let current: ScreenName | null = null;
   let mode: ModeDefinition | null = null;
   let status: SessionStatus | null = null;
+  let isCrew = false;
 
-  const robotOf = ({ robotId }: Settings): RobotDefinition =>
-    data.robots.find((robot) => robot.id === robotId) ?? data.robots[0]!;
+  const robotOf = (robotId: string): RobotDefinition =>
+    data.robots.find(({ id }) => id === robotId) ?? data.robots[0]!;
 
   /** Hidden screens are not displayed at all, so nothing in them can keep or take the focus. */
   const show = (name: ScreenName): void => {
@@ -58,42 +71,58 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
   /** A run that counts has to reach its result. One that does not has nothing to lose. */
   const canLeaveRun = (): boolean => !isOver(status) || status?.drill?.value === null;
 
-  // Keys of the display itself: the penalty list, and in a drill the way back to its start.
+  // A key of the display itself: in a drill the way back to its start.
   window.addEventListener('keydown', (event) => {
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.code === PAGE_KEYS.penalties && current === 'match') match.toggleLog();
     if (event.code !== PAGE_KEYS.back || !mode?.drill) return;
-    if (current === 'result') result.restartByKey();
+    if (current === 'result') result.restartByKey(event.timeStamp);
     // Not in the pause menu: there the key looks like the way back, and would throw a run away.
     else if (current === 'match' && canLeaveRun()) actions.restart();
   });
+
+  /** Two halves that are too narrow wait in the pause menu, which asks for a wider window. */
+  const pauseIfNarrow = (): void => {
+    if (current !== 'match' || match !== matchForTwo || isEnding) return;
+    if (!fitsTwo(window.innerWidth)) actions.pause();
+  };
+  window.addEventListener('resize', pauseIfNarrow);
 
   return {
     showSpeedHelp: speedLine.show,
     showHome(settings, known) {
       home.show(settings, known);
       if (current === 'home') return;
+      // Whoever has just opened the page was not driving, so their first press counts at once.
+      const wasPlaying = current !== null;
       show('home');
-      home.focus();
+      home.focus(wasPlaying);
     },
     showLoading() {
       show('loading');
     },
-    showMatch(nextMode, settings, step = null) {
+    showMatch(nextMode, settings, step = null, crew = false) {
       mode = nextMode;
       status = null;
-      match.start(mode, robotOf(settings), settings, step);
+      isEnding = false;
+      isCrew = crew;
+      match = mode.opponent === 'friend' ? matchForTwo : matchForOne;
+      screens.match.replaceWith(match.element);
+      screens.match = match.element;
+      match.start({ mode, robotOf, settings, step, isCrew });
       show('match');
+      // The game has to finish its own part of the change first.
+      queueMicrotask(pauseIfNarrow);
     },
-    updateMatch(nextStatus, isFree) {
+    updateMatch(nextStatus, isFree, isFriendFree = false) {
       status = nextStatus;
-      match.update(nextStatus, isFree);
+      match.update(nextStatus, isFree, isFriendFree);
       if (current === 'pause') pause.update(nextStatus);
     },
-    showStepReached: match.reachStep,
-    showBestRun: match.setBest,
-    showGap: match.setGap,
-    showKeys: match.showKeys,
+    showStepReached: matchForOne.reachStep,
+    showBestRun: matchForOne.setBest,
+    showGap: matchForOne.setGap,
+    showKeys: (shown) => match.showKeys(shown),
+    toggleLog: () => match.toggleLog(),
     updateSettings(settings) {
       match.setSettings(settings);
     },
@@ -106,14 +135,16 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     showPause(settings, isFree) {
       if (current === 'pause') return;
       match.pause();
-      pause.show(settings, robotOf(settings), mode, status, isFree);
+      pause.show({ settings, mode, status, isFree, isCrew });
       show('pause');
       pause.focus();
     },
     hidePause() {
       if (current !== 'pause') return;
       show('match');
+      match.setSettings(pause.settings());
       match.resume();
+      queueMicrotask(pauseIfNarrow);
     },
     openReplay(replayData) {
       match.pause();
@@ -122,7 +153,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       replay.focus();
     },
     drawReplay: replay.draw,
-    forgetAfter: match.forgetAfter,
+    forgetAfter: matchForOne.forgetAfter,
     returnToResult() {
       show('result');
       result.focusReplay();

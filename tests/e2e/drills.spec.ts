@@ -131,9 +131,7 @@ test('a long sentence leaves everything in a small window', async ({ page }) => 
   }
 });
 
-test('from above, the longest task stands beside the field and clear of everything', async ({
-  page,
-}) => {
+test('the task stands right above the keys, and from above beside the field', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   const say = await play(page, 'nursery-rush', { rival: { done: 3, of: 4 }, value: 107.3 });
   const task =
@@ -141,6 +139,9 @@ test('from above, the longest task stands beside the field and clear of everythi
   await say({ status: { drill: { ...running, task }, phase: 'settling' }, isSlow: true });
   const boxOf = async (part: string) => (await page.locator(part).boundingBox())!;
   const below = await boxOf('.message');
+  const gap = (await boxOf('.match-keys')).y - (below.y + below.height);
+  expect(gap).toBeGreaterThan(0);
+  expect(gap).toBeLessThan(15);
   for (const name of ['Behind', 'Above']) {
     await page.keyboard.press('KeyC');
     await expect(display(page).getByText(/^Camera:/)).toHaveText(`Camera: ${name}`);
@@ -149,7 +150,7 @@ test('from above, the longest task stands beside the field and clear of everythi
   const [hint, board, keys] = [
     await boxOf('.message'),
     await boxOf('.drill-board'),
-    await boxOf('.match-bottom'),
+    await boxOf('.match-keys'),
   ];
   // Wide enough for a few words in a line, and beside the field in the middle.
   expect(hint.width).toBeGreaterThan(150);
@@ -170,6 +171,7 @@ test('a robot on a cone reads that a drill can start again, and no price', async
       isStuckOnBumper: false,
       wayOffCone: 'back',
       wayFree: null,
+      isRescueAsked: false,
     },
   };
   const line = display(page).locator('.message');
@@ -306,7 +308,7 @@ test('the result says what to try next, with every button in view', async ({ pag
   await expect(result.getByText('Keep rolling.')).toBeVisible();
   await expect(result.getByText('2 hard hits.')).toBeVisible();
   await expect(result.getByText(/^[\d.]+ s or less$/)).toBeVisible();
-  // The robot stands beside the title, in one line.
+  // The robot stands beside the title, and takes no line of its own.
   const title = await result.getByRole('heading', { level: 1 }).boundingBox();
   const robot = await result.locator('.played-with').boundingBox();
   expect(robot!.height).toBeLessThan(title!.height);

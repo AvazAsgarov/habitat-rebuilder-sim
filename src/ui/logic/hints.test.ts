@@ -1,0 +1,83 @@
+import { expect, test } from 'vitest';
+import { KEY_SETS, keySet, SIDES, type KeySet } from '../../control';
+import type { SessionStatus } from '../../modes/types';
+import { ROBOTS } from '../../robots';
+import type { Damage } from '../../sim/types';
+import { aiming } from './aiming';
+import { damageNow, pullNow } from './damage';
+import { warningNow } from './hints';
+import { ALONE, crewSigns, friendSigns, type KeySigns } from './key-names';
+import { coneHint, holdHint } from './warnings';
+
+const status = (robot: object, more: object = {}) =>
+  ({
+    phase: 'running',
+    robot: {
+      ...{ team: 'blue', rescueIn: null, isStuckOnBumper: false, wayFree: null, wayOffCone: null },
+      ...{ isRescueAsked: false },
+      ...robot,
+    },
+    ...more,
+  }) as unknown as SessionStatus;
+const DRIVING = { level: 'easy', pace: 'calm', remaining: 100 } as const;
+
+test('what only the wheels can do is said to the driver, the rest to both', () => {
+  for (const robot of [{ isStuckOnBumper: true }, { wayFree: 'back' }, { wayOffCone: 'back' }]) {
+    expect(warningNow(status(robot), DRIVING, ALONE)).toMatchObject({ to: 'driver' });
+  }
+  const rescue = warningNow(status({ rescueIn: 2.2, isStuckOnBumper: true }), DRIVING, ALONE);
+  expect(rescue).toEqual({ text: 'Rescue: your robot drives again in 3', keys: [] });
+  expect(warningNow(status({}), DRIVING, ALONE).text).toBe('');
+});
+
+test('a warning names the keys of whoever reads it', () => {
+  const stuck = status({ wayFree: 'back' });
+  const text = (signs: typeof ALONE): string => warningNow(stuck, DRIVING, signs).text;
+  const arrows = keySet('arrows');
+  expect(text(friendSigns(arrows, 'left'))).toContain('with S.');
+  expect(text(friendSigns(arrows, 'right'))).toContain('with the down arrow.');
+  expect(text(friendSigns(keySet('letters'), 'right'))).toContain('with K.');
+  expect(text(crewSigns(arrows, 'left'))).toContain('with S.');
+});
+
+test('a key for a rescue that is not held for long enough says so at once, with the price', () => {
+  const asked = status({ isRescueAsked: true, isStuckOnBumper: true });
+  expect(warningNow(asked, DRIVING, ALONE).text).toBe('Hold for a rescue, \u221250');
+});
+
+/** Every sentence during a match, or about it, that names a key. */
+function sentences(signs: KeySigns): string[] {
+  const damage = (...broken: Damage['broken']): Damage =>
+    ({ broken, hitAgo: 1, hardHits: 1, worn: [] }) as unknown as Damage;
+  const ways = ['forward', 'back'] as const;
+  return [
+    damageNow(damage('hand'), DRIVING, signs),
+    damageNow(damage('left-front-chain'), DRIVING, signs),
+    pullNow(damage('left-front-chain'), { ...DRIVING, pace: 'full' }, signs),
+    ...ways.flatMap((way) => [coneHint(way, false, signs), holdHint(way, signs)]),
+    ...ROBOTS.map((robot) => aiming(robot, 'hard', signs).intro),
+  ];
+}
+/** Nothing but arrows for the page: whichever key is chosen one day, the sentences stay right. */
+const [arrows, letters] = KEY_SETS as readonly KeySet[] as [KeySet, KeySet];
+const onArrows: KeySet = {
+  ...letters,
+  page: { ...letters.page, right: { camera: 'ArrowLeft', rescue: 'ArrowRight' } },
+};
+
+test('a sentence calls an arrow key an arrow: "right" alone is a direction', () => {
+  const bare = /\b(press|hold|with|repair:) (up|down|left|right)\b/i;
+  expect('Press right to repair it').toMatch(bare);
+  for (const set of [arrows, letters, onArrows]) {
+    for (const side of SIDES) {
+      for (const signs of [friendSigns(set, side), crewSigns(set, side)]) {
+        for (const text of sentences(signs)) {
+          expect(text).toMatch(/\b(hold|with) /i);
+          expect(text).not.toMatch(bare);
+        }
+      }
+    }
+  }
+  expect(sentences(friendSigns(onArrows, 'right'))[0]).toContain('Hold the right arrow to repair');
+  expect(sentences(crewSigns(arrows, 'left')).at(-1)).toContain('Hold the down arrow first');
+});

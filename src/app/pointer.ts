@@ -1,12 +1,12 @@
 /** Mouse, touch pad and fingers on the picture: a drag turns it, the wheel or two fingers zoom. */
 
 export interface PointerActions {
-  /** Pixels to the right and down. */
-  turn(right: number, down: number): void;
+  /** Pixels to the right and down. The drag began this far from the left edge. */
+  turn(right: number, down: number, from: number): void;
   /** Below 1 comes nearer, towards this point of the picture. */
   zoom(factor: number, x: number, y: number): void;
-  /** Two quick clicks. */
-  letGo(): void;
+  /** Two quick clicks, this far from the left edge. */
+  letGo(at: number): void;
 }
 
 /** One click of a mouse wheel changes the distance by this factor. */
@@ -28,6 +28,7 @@ const ROLL = 150;
 const SLIP = 5;
 
 interface Finger {
+  readonly from: number;
   x: number;
   y: number;
   isDragging: boolean;
@@ -45,7 +46,7 @@ export function followPointer(canvas: HTMLElement, actions: PointerActions): () 
       canvas.classList.remove('is-held');
   };
   canvas.addEventListener('pointerdown', ({ pointerId, clientX: x, clientY: y }) => {
-    down.set(pointerId, { x, y, isDragging: false });
+    down.set(pointerId, { from: x, x, y, isDragging: false });
     canvas.setPointerCapture(pointerId);
   });
   canvas.addEventListener('pointermove', (event) => {
@@ -59,7 +60,7 @@ export function followPointer(canvas: HTMLElement, actions: PointerActions): () 
     if (!finger.isDragging && !other && Math.hypot(right, below) < SLIP) return;
     Object.assign(finger, { x: event.clientX, y: event.clientY, isDragging: true });
     canvas.classList.add('is-held');
-    if (!other) return actions.turn(right, below);
+    if (!other) return actions.turn(right, below, finger.from);
     const before = Math.hypot(x - other.x, y - other.y);
     const after = Math.hypot(finger.x - other.x, finger.y - other.y);
     if (before > 0 && after > 0) {
@@ -69,7 +70,7 @@ export function followPointer(canvas: HTMLElement, actions: PointerActions): () 
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
     canvas.addEventListener(type, ({ pointerId }) => release(pointerId));
   }
-  canvas.addEventListener('dblclick', () => actions.letGo());
+  canvas.addEventListener('dblclick', ({ clientX }) => actions.letGo(clientX));
   // Any mouse button may drag, so the right one must not open a menu.
   canvas.addEventListener('contextmenu', (event) => event.preventDefault());
   canvas.addEventListener(

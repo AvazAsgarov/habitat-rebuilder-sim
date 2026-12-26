@@ -2,21 +2,23 @@
 import type { AssistLevel } from '../../control/types';
 import type { RobotDefinition } from '../../robots/types';
 import { aiming } from '../logic/aiming';
-import { keyFor } from '../logic/key-names';
+import { ALONE, type KeySigns } from '../logic/key-names';
 import { recipeKeys } from '../logic/recipe-keys';
 import { el } from './dom';
 import { icon } from './icons';
 import { keysInOrder } from './keycaps';
 
-export function treeRecipe(robot: RobotDefinition, level: AssistLevel): HTMLElement {
-  const keys = recipeKeys(robot, level);
-  const { intro, steps } = aiming(robot, level);
-  const rolls = keyFor('tool-up');
-  const rolling = level === 'hard' && keys.flat().some((press) => press.includes(rolls));
+export function treeRecipe(
+  robot: RobotDefinition,
+  level: AssistLevel,
+  signs: KeySigns = ALONE,
+): HTMLElement {
+  const keys = recipeKeys(robot, level, signs);
+  const { intro, steps } = aiming(robot, level, signs);
   return el(
     'div',
     { class: 'recipe' },
-    el('p', {}, intro, rolling ? ` Hold ${rolls} until the piece is inside.` : null),
+    el('p', {}, intro),
     el(
       'ol',
       {},

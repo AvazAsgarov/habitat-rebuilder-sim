@@ -3,16 +3,22 @@ import type { Action, Pace } from '../control/types';
 import type { Review } from '../modes/clips';
 import type { SessionOptions, SessionStatus, SessionUpdate } from '../modes/types';
 import type { SceneFrame, WorldSetup } from '../sim/types';
+import type { Team } from '../spec/field';
+
+/** What the keys of one person ask for, or of two who share a robot. */
+export interface Hands {
+  readonly held: readonly Action[];
+  readonly pressed: readonly Action[];
+}
 
 export type ToWorker =
   | { readonly type: 'start'; readonly options: SessionOptions }
-  | {
-      readonly type: 'input';
-      readonly held: readonly Action[];
-      readonly pressed: readonly Action[];
-    }
+  /** One for each robot that people drive, the first player's in front. */
+  | { readonly type: 'input'; readonly hands: readonly Hands[] }
   | { readonly type: 'pause'; readonly paused: boolean }
-  | { readonly type: 'pace'; readonly pace: Pace }
+  /** Without a team it is for the first player. */
+  | { readonly type: 'pace'; readonly pace: Pace; readonly team?: Team }
+  /** For one player alone. Two people hold a key for it, among their hands. */
   | { readonly type: 'rescue' }
   /** Ends the match early and counts the score. */
   | { readonly type: 'finish' }
