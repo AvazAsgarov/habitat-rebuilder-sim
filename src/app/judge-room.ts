@@ -4,6 +4,7 @@ import type { Clip, Span } from '../modes/clips';
 import {
   CallBook,
   END_RULES,
+  isDecided,
   isWrong,
   judgedOptions,
   markOf,
@@ -192,7 +193,8 @@ export class JudgeRoom implements JudgeActions {
     const { picture } = this;
     if (this.stage !== 'end-picture' || !picture) return;
     const broken = picture.answers?.find((one) => one.rule === rule)?.violation;
-    if (broken) return this.show({ kind: 'missed', call: null, violation: broken });
+    if (broken && isDecided(broken))
+      return this.show({ kind: 'missed', call: null, violation: broken });
     if (picture.answers) return;
     const marked = new Set(picture.marked);
     if (!marked.delete(rule)) marked.add(rule);
@@ -287,8 +289,7 @@ export class JudgeRoom implements JudgeActions {
 
   private show(ruling: Ruling): void {
     this.ruling = ruling;
-    // Nobody has decided anything about something doubtful, so there is no scene of it.
-    if (ruling.violation && !ruling.violation.isOpen) this.send({ type: 'review' });
+    if (ruling.violation && isDecided(ruling.violation)) this.send({ type: 'review' });
   }
 
   private closeScene(): void {
@@ -352,9 +353,9 @@ export class JudgeRoom implements JudgeActions {
     const { team, marked } = this.picture!;
     const answers = this.book.judgeSide(team, marked, this.time);
     this.picture = { team, marked, answers };
-    // First what the student has not seen, then what was right.
-    const broken = ['missed', 'right'].flatMap((kind) =>
-      answers.filter((one) => one.kind === kind),
+    // First what the student has not seen, then what was right, then what only we count.
+    const broken = ['missed', 'right', 'open'].flatMap((kind) =>
+      answers.filter((one) => one.kind === kind && one.violation && isDecided(one.violation)),
     );
     if (broken[0]) this.mark(broken[0].rule);
   }
