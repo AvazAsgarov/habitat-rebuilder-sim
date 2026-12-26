@@ -83,7 +83,7 @@ async function round(page: Page): Promise<void> {
 
   await start(page, 'Train', 'Precision');
   await pause(page);
-  await press(page, /^Start again/);
+  await press(page, /^Again/);
   await expect(paused(page)).toBeHidden();
   await pause(page);
   await press(page, /^Leave/);
