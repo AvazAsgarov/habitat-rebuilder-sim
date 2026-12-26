@@ -106,6 +106,10 @@
   background: var(--blue);
 }
 
+.taped input[value='red']:checked + span::before {
+  background: var(--red);
+}
+
 /* Main action: a piece of the bumper seen from above. */
 .main-button {
   display: block;

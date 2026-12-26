@@ -1,11 +1,13 @@
 /** What a bot does when it cannot go on: it makes room, works itself free or asks for help. */
+import { CONTAINER_SPOTS, FIELD_SIZE } from '../../spec/field';
 import { MATCH_SECONDS } from '../../spec/rules';
 import { follow } from '../autopilot/driving';
 import type { Keys, Player, Stand } from '../autopilot/player';
 import { LAST_RESCUE } from '../repair';
+import type { Action } from '../types';
 import type { Guard } from './guard';
 import { gapToRival } from './rival';
-import { Survey } from './survey';
+import { Survey, type Outlook } from './survey';
 import type { Trouble } from './trouble';
 import { wayOut } from './way-out';
 import { wayAside } from './ways';
@@ -18,6 +20,9 @@ const IN_THE_WAY = 0.15;
 const FREE = 0.08;
 /** After this many tries in a row it cannot help itself. */
 const HOPELESS = 6;
+/** With the right to push, it knows that sooner. */
+const GIVES_UP = 3;
+const HALF = FIELD_SIZE / 2;
 /** Seconds for a look around once it is free. */
 const LOOK_AROUND = 0.4;
 /** Seconds of trying to get free, one movement after the other. */
@@ -30,6 +35,11 @@ const WRIGGLE = [
   ['back', 'right'],
   ['forward', 'left'],
 ] as const;
+/** It goes on with a key as long as the robot moves faster than this, in m/s. */
+const MOVES = 0.08;
+/** Seconds that it tries a key before it judges it, and the longest time for one. */
+const TRIES_KEY = 0.35;
+const LONGEST = 1.6;
 /** Seconds until the next one. A robot that is caught again and again saves its points. */
 const NEXT_RESCUE = 60;
 
@@ -41,6 +51,7 @@ export class Escape {
   constructor(
     private readonly player: Player,
     private readonly guard: Guard,
+    private readonly outlook: () => Outlook,
   ) {}
 
   get isInTheWay(): boolean {
@@ -51,12 +62,50 @@ export class Escape {
   *stepAside(): Keys {
     const { player, guard } = this;
     const start = player.stand;
-    const way = yield* wayAside(player);
+    if (this.pinned > 0 && this.outlook().mayPush) return yield* this.pushFree();
+    const way = yield* wayAside(player, this.outlook());
     guard.reset();
     if (way) yield* guard.unless(follow(player, way), () => null, isInTheWay);
     this.pinned = distance(player.stand, start) > FREE ? 0 : this.pinned + 1;
     if (this.pinned > HOPELESS) yield* this.callForHelp();
-    else yield* player.wait(LET_PASS);
+    else if (!this.outlook().chase) yield* player.wait(LET_PASS);
+  }
+
+  /**
+   * The other robot holds this one, so it may push. Nobody can tell which way works, so it tries the
+   * keys and goes on with those that move it, until it has room to turn.
+   */
+  private *pushFree(): Keys {
+    const { player, guard } = this;
+    const start = player.stand;
+    for (const keys of this.keysToPush()) {
+      const since = player.time;
+      while (player.time - since < LONGEST) {
+        yield* player.hold(...keys);
+        const [x, , z] = player.own.velocity;
+        if (player.time - since > TRIES_KEY && Math.hypot(x, z) < MOVES) break;
+        if (player.state.tick % 12 === 0 && new Survey(player).hasRoomToTurn(player.stand)) break;
+      }
+      if (!this.outlook().mayPush || new Survey(player).hasRoomToTurn(player.stand)) break;
+    }
+    guard.reset();
+    this.pinned = distance(player.stand, start) > FREE ? 0 : this.pinned + 1;
+    if (this.pinned > GIVES_UP) yield* this.callForHelp();
+  }
+
+  /** First to where there is more room, then with a turn. */
+  private keysToPush(): (readonly Action[])[] {
+    const { stand } = this.player;
+    const [ahead, behind] = [1, -1].map((sign) => roomFrom(stand, sign));
+    const [first, second] = ahead! > behind! ? FORTH_AND_BACK : [...FORTH_AND_BACK].reverse();
+    return [
+      [first!],
+      [second!],
+      ...[first!, second!].flatMap((drive) => [
+        [drive, 'left'] as const,
+        [drive, 'right'] as const,
+      ]),
+    ];
   }
 
   /** Leaves a narrow place with short moves. False when that is not possible either. */
@@ -105,6 +154,16 @@ export class Escape {
     this.rescuedAt = player.time;
     yield* player.rescue();
   }
+}
+
+const FORTH_AND_BACK = ['forward', 'back'] as const;
+
+/** Metres that a robot could drive straight before it comes to a wall or to the containers. */
+function roomFrom({ x, z, heading }: Stand, sign: number): number {
+  const [dx, dz] = [sign * Math.cos(heading), -sign * Math.sin(heading)];
+  const along = (at: number, way: number, low: number, high: number): number =>
+    Math.abs(way) < 0.01 ? Infinity : ((way > 0 ? high : low) - at) / way;
+  return Math.min(along(x, dx, -HALF, HALF), along(z, dz, CONTAINER_SPOTS[0]!.position[2], HALF));
 }
 
 const distance = (a: Stand, b: Stand): number => Math.hypot(a.x - b.x, a.z - b.z);

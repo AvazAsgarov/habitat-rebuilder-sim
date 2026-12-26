@@ -1,5 +1,10 @@
 import { expect, test } from 'vitest';
+import { BOT_PACES, BOT_SKILLS } from './index';
 import { playAgainst } from './testing';
+
+test('a better level drives at a faster robot speed, so a beginner meets a calm bot first', () => {
+  expect(BOT_SKILLS.map((skill) => BOT_PACES[skill])).toEqual(['calm', 'normal', 'full']);
+});
 
 /** Whole matches with real physics take long, so each one checks a level, a robot and the rules. */
 test.each([
