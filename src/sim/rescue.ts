@@ -35,6 +35,8 @@ const GAP = 0.02;
 const ROOM = 0.3;
 /** So far it can drive straight from there, forwards or backwards. Else the next rescue would follow. */
 const DRIVES_OFF = 0.3;
+/** Nobody drives exactly straight, so a path needs this much air on both sides. */
+const BESIDE = 0.05;
 const CIRCLE = Array.from({ length: 12 }, (_, i): Vec2 => [
   Math.cos((i * Math.PI) / 6),
   Math.sin((i * Math.PI) / 6),
@@ -95,7 +97,7 @@ export function findRescuePlace(request: {
     [DRIVES_OFF, -DRIVES_OFF].some((way) => {
       const there = shifted(outline, way * Math.cos(heading), -way * Math.sin(heading));
       const path = convexHull([...outline, ...there]);
-      return inside(FLOOR, there) && robots.every((other) => apart(path, other));
+      return inside(FLOOR, there) && robots.every((other) => apart(path, other, BESIDE));
     });
   // When there is no room, a robot can be put down on pieces, but never on another robot.
   for (const { avoid, room, isGood } of [
