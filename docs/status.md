@@ -86,7 +86,7 @@ Updated: 2026-12-26. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 **On other computers**
 
-- On a slow computer the field still takes its time to appear behind the menu: 3.7 seconds in Chrome with the processor slowed down four times and a network of 10 Mbit/s. Meanwhile the menu can take up to 0.7 seconds to answer a key.
+- On a slow computer the field still takes its time to appear behind the menu: about 5 seconds in Chrome with the processor slowed down six times. Meanwhile the menu can take up to half a second to answer a click. On every computer the first 3D page after the browser was started holds the menu up once, for about a quarter of a second.
 - Tried in Chrome, Edge, Firefox and Safari's engine on GitHub's machines; on a real laptop so far only in Chrome on Windows. Nobody has tried a slower laptop yet.
 - Safari deletes what a page has stored when you do not touch that page for seven days of browsing. Then your results are gone.
 - Without a graphics card the picture is slow, and the match then runs in slow motion. The keys still react at once.
