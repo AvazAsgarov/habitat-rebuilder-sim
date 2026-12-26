@@ -403,6 +403,8 @@ export class Game implements UiActions {
     const isShortcut = event.ctrlKey || event.altKey || event.metaKey;
     // One of two people may hold such a key by mistake, and that takes no key from the other one.
     if (isShortcut && !areTwo) return;
+    // Tab lies beside Q. It would take the keys out of the page, and that stops the match for both.
+    if (event.code === 'Tab' && (isMatch || this.screen === 'loading')) event.preventDefault();
     if (isMatch && this.people.press(event.code, event.repeat)) return event.preventDefault();
     if (this.screen === 'replay' && event.code !== PAGE_KEYS.pause) return this.keyInReplay(event);
     const act = this.pageKey(event.code);
