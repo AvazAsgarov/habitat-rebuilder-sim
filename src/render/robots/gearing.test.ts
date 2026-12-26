@@ -122,13 +122,7 @@ describe('gears', () => {
       const steps = 24;
       for (let i = 0; i <= steps; i++) {
         const open = joint.min + ((joint.max - joint.min) * i) / steps;
-        const pose = Object.fromEntries(
-          robot.joints.filter(({ type }) => type === 'slider').map((other) => [other.id, open]),
-        );
-        const places = partTransforms(
-          robot,
-          jointPositions(robot, { ...posePositions(robot, 'carry'), ...pose }),
-        );
+        const places = partTransforms(robot, posePositions(robot, 'carry', open));
         const [on, moved] = [places.get(gear.on)!, places.get(gear.by)!];
         const gearAt = placeGear(gear, on, moved);
         // Everything as seen from the gear: along the rack, across it, and along the axle.
