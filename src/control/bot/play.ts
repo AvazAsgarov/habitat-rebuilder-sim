@@ -58,13 +58,13 @@ const LONGEST_WAIT = 1.2;
 const DAMAGE = 12;
 /** With a robot after it, there is no time to wait. */
 const HUNTED = 30;
-/** Worse than this is no way at all: to be lifted free costs less. */
+/** Next to a wreck, worse than this is no way at all: to be lifted free costs less. */
 const WORST = 40;
 /**
- * After so many times without a way it tries short moves, and then it asks for help. Waiting is of
- * use only while the other robot moves.
+ * After so many times without a way it tries short moves, and then it asks for help. Next to a wreck
+ * that comes sooner, because there waiting is of no use.
  */
-const PATIENCE = { moving: { tries: 2, help: 7 }, still: { tries: 1, help: 2 } } as const;
+const PATIENCE = { normal: { tries: 2, help: 7 }, wreck: { tries: 1, help: 2 } } as const;
 
 /** What moves took the last times, in seconds. */
 class Pace {
@@ -129,7 +129,7 @@ export class Play {
     const { chase, mayPush } = this.outlook();
     if (chase || mayPush) return yield* escape.stepAside();
     this.noWay += 1;
-    const { tries, help } = this.hunter.isStill ? PATIENCE.still : PATIENCE.moving;
+    const { tries, help } = this.hunter.isWreck ? PATIENCE.wreck : PATIENCE.normal;
     if (this.noWay >= help) return yield* escape.callForHelp();
     const isOut = this.noWay === tries && (yield* escape.manoeuvre());
     if (!isOut) yield* this.wait();
@@ -161,10 +161,11 @@ export class Play {
 
   /** Seconds that everything may cost that goes wrong on a way. */
   private get mostTrouble(): number {
-    if (this.hunter.isHunting) return HUNTED;
+    const { isHunting, isWreck, isStill } = this.hunter;
+    if (isHunting) return HUNTED;
+    if (isWreck) return Math.min(WORST, this.timeLeft / 2);
     // It may get better when it waits, unless nobody moves.
-    const now = this.hunter.isStill ? this.timeLeft / 2 : DAMAGE * (1 + this.noWay);
-    return Math.min(WORST, now);
+    return isStill ? this.timeLeft / 2 : DAMAGE * (1 + this.noWay);
   }
 
   private options(load: readonly PieceState[]): Option[] {
