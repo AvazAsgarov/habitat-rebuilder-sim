@@ -13,12 +13,14 @@ const VELOCITY_ITERATIONS = 20;
 /**
  * For foam between parts of a robot, which weigh twenty times as much. With fewer rounds the solver
  * stops a little early in every step, and a load creeps through the claw by a millimetre per second.
- *
- * Also for a hand at something hard. There a light hand has to stop the whole robot behind it. With
- * fewer rounds the push was still there when the robot already went back, and it flew off as fast as
- * it had come.
  */
-const VELOCITY_ITERATIONS_EXACT = 80;
+export const EXACT = 80;
+/**
+ * For a hand at something hard, where light parts have to stop the whole robot behind them. With 80
+ * rounds the push came some steps late: it was still there when the robot already went back, and Tree
+ * Lifter left the bumper faster than it had come. The engine allows no more than 255.
+ */
+export const VERY_EXACT = 255;
 const POSITION_ITERATIONS = 4;
 /** Jolt's defaults are made for metre-sized objects; these fit a 25 mm block. */
 const PENETRATION_SLOP = 0.0005;
@@ -166,7 +168,7 @@ export class Engine {
     return body;
   }
 
-  /** Only turning about the axle gets heavier. In the other directions it would shake the robot. */
+  /** Only turning about the z axis gets heavier. In the other directions it would shake the robot. */
   private addRotor(settings: Jolt.BodyCreationSettings, rotor: number): void {
     const whole = settings.GetMassProperties();
     const axle = whole.mInertia.GetColumn3(2);
@@ -208,11 +210,9 @@ export class Engine {
     this.bodyInterface.InvalidateContactCache(body.native.GetID());
   }
 
-  /** Solves everything connected with this body more exactly, or as usual again. */
-  solveExactly(body: SimBody, exactly: boolean): void {
-    body.native
-      .GetMotionProperties()
-      .SetNumVelocityStepsOverride(exactly ? VELOCITY_ITERATIONS_EXACT : 0);
+  /** Solves everything connected with this body in at least so many rounds. 0 is as usual again. */
+  solveIn(body: SimBody, rounds: number): void {
+    body.native.GetMotionProperties().SetNumVelocityStepsOverride(rounds);
   }
 
   /** Lets a body count as heavier than it is, in everything it touches. Gravity may pull less. */

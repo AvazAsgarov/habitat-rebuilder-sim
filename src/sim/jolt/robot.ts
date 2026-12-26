@@ -31,6 +31,13 @@ const PIECE_MASS_UNDER_ROBOT = 0.25;
 const HUB_INSET = 0.002;
 /** The guard of a wheel is this much smaller, so that the wheel itself still climbs what it meets. */
 const GUARD_INSET = 0.003;
+/**
+ * kg.m2 that the hand of a lift gets on top of its own about the axis of its hinge. The spring of the
+ * bars holds the whole robot by this one light part, and the easier that turns, the more rounds the
+ * solver needs. Nobody can see it: the hand tips only together with the frame, which has sixty times
+ * as much.
+ */
+const HAND_ROTOR = 0.001;
 
 type Side = Wheel['side'];
 
@@ -82,6 +89,7 @@ export class RobotBodies {
         surface: partSurface(part, guards),
         position: part.at,
         mass: part.mass,
+        rotor: definition.joints.some(isLevel(part.id)) ? HAND_ROTOR : 0,
         pressedMass: PIECE_MASS_UNDER_ROBOT,
         rolls: definition.joints.some(({ child, max }) => child === part.id && max === Infinity),
         passes: partPasses(part, guards),
@@ -312,6 +320,12 @@ export class RobotBodies {
     for (const native of [...natives, ...left, ...right, ...this.bars]) native.ResetWarmStart();
   }
 }
+
+/** Is this part kept level by the bars of a lift? */
+const isLevel =
+  (part: string) =>
+  ({ child, drive, follows }: Joint): boolean =>
+    child === part && drive.type === 'link' && follows?.ratio === -1;
 
 const isOmni = (wheel: Wheel): boolean => wheel.type === 'omni';
 

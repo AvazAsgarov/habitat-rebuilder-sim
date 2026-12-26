@@ -10,7 +10,7 @@ import type { Team } from '../../spec/field';
 import { frictionBetween, type Friction, type Material } from '../../spec/materials';
 import { readVector, type SimBody } from './body';
 import type { Dents } from './dents';
-import { LAYER, type Engine, type Layer } from './engine';
+import { EXACT, LAYER, VERY_EXACT, type Engine, type Layer } from './engine';
 import { PieceMasses, type SavedMasses } from './masses';
 import { PushReader } from './pushes';
 
@@ -100,8 +100,8 @@ export class ContactWatcher {
     const atSolid = this.bodiesOf(this.near).flatMap(([a, b]) => stoppedPart(a, b) ?? []);
     this.stopped = new Set(atSolid);
     const now = new Set([...inClaw, ...this.stopped]);
-    for (const body of before) if (!now.has(body)) this.engine.solveExactly(body, false);
-    for (const body of now) this.engine.solveExactly(body, true);
+    for (const body of before) if (!now.has(body)) this.engine.solveIn(body, 0);
+    for (const body of now) this.engine.solveIn(body, this.stopped.has(body) ? VERY_EXACT : EXACT);
     for (const piece of inClaw) this.engine.refreshContacts(piece);
     for (const [a, b] of this.bodiesOf(this.near)) {
       const piece = loadedPiece(a, b);
@@ -219,7 +219,7 @@ export class ContactWatcher {
     // The first step of a crash is the hardest one, so do not wait for the next.
     const stopped = stoppedPart(a, b);
     if (stopped && !this.stopped.has(stopped)) {
-      this.engine.solveExactly(stopped, true);
+      this.engine.solveIn(stopped, VERY_EXACT);
       this.stopped.add(stopped);
     }
     const isTouching = touches(a, b, manifold, this.dt);

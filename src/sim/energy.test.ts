@@ -3,11 +3,14 @@ import { expect, test } from 'vitest';
 import { ROBOTS } from '../robots';
 import { isPowered, type PoseName } from '../robots/types';
 import { conjugate, dot, rotate, sub } from '../shared/math';
+import { apply } from '../shared/transform';
 import { BUMPER, CONTAINER, CONTAINER_SPOTS, FIELD_SIZE, type StartPose } from '../spec/field';
 import { degrees } from '../spec/units';
 import { readQuat, readVector, type SimBody } from './jolt/body';
 import { GRAVITY } from './jolt/engine';
-import { run } from './testing';
+import { WHEEL_SAG } from './jolt/joints';
+import { totalMass } from './jolt/robot';
+import { run, touches } from './testing';
 import { IDLE } from './types';
 import { PhysicsWorld } from './world';
 
@@ -38,7 +41,36 @@ class EnergyBook {
   get balance(): number {
     const { bodies, treads } = this.robot;
     const all = [...bodies, ...treads.values()];
-    return all.reduce((sum, body) => sum + energyOf(body), 0) - this.work;
+    return all.reduce((sum, body) => sum + energyOf(body), this.bars + this.tyres) - this.work;
+  }
+
+  /** What the bent bars of a lift hold, in J. */
+  private get bars(): number {
+    const { joints } = this.robot.definition;
+    const angle = (id: string): number =>
+      this.robot.joint(joints.find((joint) => joint.id === id)!).position;
+    return joints.reduce((sum, { id, drive, follows }) => {
+      if (drive.type !== 'link' || !follows) return sum;
+      const bent = angle(id) - follows.ratio * angle(follows.joint);
+      return sum + (drive.stiffness * bent * bent) / 2;
+    }, 0);
+  }
+
+  /** What the pressed tyres hold, in J. */
+  private get tyres(): number {
+    const { definition, treads, wheels } = this.robot;
+    const { transform } = this.robot;
+    const up = rotate(transform.rotation, [0, 1, 0]);
+    const share = totalMass(definition) / wheels.length;
+    const stiffness = (share * GRAVITY) / WHEEL_SAG;
+    return definition.wheels.reduce((sum, { at }, i) => {
+      const mount = apply(transform, at);
+      const both = [wheels[i]!, ...[treads.get(i)].filter((tread) => tread !== undefined)];
+      return both.reduce((all, { position }) => {
+        const pressed = dot(sub(position, mount), up);
+        return all + (stiffness * pressed * pressed) / 2;
+      }, sum);
+    }, 0);
   }
 
   /** One step with the drive motors at this power. */
@@ -74,9 +106,17 @@ class EnergyBook {
   }
 }
 
+/**
+ * J that a push may give back. On the bumper the tyres of Class Bot Plus roll a little on its edge.
+ * With motors in the bars of a lift it was up to 6.8 J.
+ */
+const LITTLE = { wall: 0.03, bumper: 0.15, container: 0.002 } as const;
+/** J that a crash may give a robot. */
+const NOTHING = 0.003;
+
 /** Metres from the middle of the robot to what it drives at. */
 const AHEAD = 0.5;
-const PLACES: Readonly<Record<string, StartPose>> = {
+const PLACES: Readonly<Record<keyof typeof LITTLE, StartPose>> = {
   wall: { x: FIELD_SIZE / 2 - AHEAD, z: 1, heading: 0 },
   bumper: { x: 0, z: BUMPER.centerZ + BUMPER.width / 2 + AHEAD, heading: degrees(90) },
   container: {
@@ -93,14 +133,9 @@ const POWERS = [0.3, 1];
 /** Seconds until a robot has arrived and its crash is over, and how long it pushes on. */
 const ARRIVES = 2;
 const HOLDS = 3;
-/**
- * J. The springs of the wheels are not in the book, so a robot that rocks on the bumper gives back what
- * they took, up to 0.2 J. With motors in the bars of a lift it was up to 6.8 J.
- */
-const LITTLE = 0.25;
 
 const cases = ROBOTS.flatMap((robot) =>
-  Object.keys(PLACES).flatMap((place) =>
+  (Object.keys(PLACES) as (keyof typeof PLACES)[]).flatMap((place) =>
     HANDS.filter((hand) => place !== 'bumper' || hand === 'pickup-block').map((hand) => ({
       name: robot.name,
       robot,
@@ -137,10 +172,61 @@ test.each(cases)(
           least = Math.min(least, book.balance);
           back = Math.max(back, book.balance - least);
         });
-        expect(most - begin, 'the crash gives nothing').toBeLessThan(0.05);
-        expect(back, 'the push gives nothing').toBeLessThan(LITTLE);
+        expect(most - begin, 'the crash gives nothing').toBeLessThan(NOTHING);
+        expect(back, 'the push gives nothing').toBeLessThan(LITTLE[place]);
         world.dispose();
       }
+    }
+  },
+);
+
+/** The lowest point of what a robot holds out, in metres above the mat. */
+const lowestOf = (world: PhysicsWorld): number => {
+  const { bodies } = world['robots'][0]!.body;
+  const hand = bodies.filter(({ ref }) => ref.endsWith('mechanism'));
+  return Math.min(...hand.map(({ native }) => native.GetWorldSpaceBounds().mMin.GetY()));
+};
+
+/** m/s. In version 0.5 it was up to 0.5, and at full power a robot arrives with 1.1 to 1.5. */
+const SLOWLY = 0.4;
+
+/**
+ * Tree Lifter once came back faster than it had come, but only where its claw caught the upper edge
+ * of the bumper. So try every height, half a degree at a time, in turns straight and slanted.
+ */
+test.each(ROBOTS)(
+  '$name comes back slowly from the bumper at every height of its hand',
+  async (robot) => {
+    const id = robot.keys.hand[0].joints[0]!;
+    const lowest = robot.poses['pickup-block'].joints[id]!;
+    for (let i = 0; ; i++) {
+      const { x, z, heading } = PLACES.bumper;
+      const pose = { x, z, heading: heading + degrees(i % 2 ? 7 : 0) };
+      const world = await PhysicsWorld.create({
+        pieces: [],
+        robots: [{ team: 'blue', robotId: robot.id, pose }],
+      });
+      world['robots'][0]!['controller']['arms'].get(id)!.goTo(lowest + degrees(i / 2));
+      run(world, 1.2, IDLE);
+      if (lowestOf(world) > BUMPER.height) {
+        world.dispose();
+        expect(i, 'heights').toBeGreaterThan(10);
+        return;
+      }
+      const book = new EnergyBook(world);
+      let [least, gain, back, isOnWheels] = [book.balance, 0, 0, false];
+      for (let step = 0; step < ARRIVES * world.rate; step++) {
+        book.step(1);
+        back = Math.max(back, world['robots'][0]!.body.frame.velocity[2]);
+        // The edge of the bumper lifts a wheel at once, and that presses its tyre: another story.
+        isOnWheels ||= touches(world, 'robot:blue:drivetrain', 'bumper');
+        if (isOnWheels) continue;
+        least = Math.min(least, book.balance);
+        gain = Math.max(gain, book.balance - least);
+      }
+      expect(back, `m/s back at height ${i}`).toBeLessThan(SLOWLY);
+      expect(gain, `J out of nothing at height ${i}`).toBeLessThan(0.1);
+      world.dispose();
     }
   },
 );
