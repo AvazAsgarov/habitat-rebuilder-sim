@@ -642,7 +642,7 @@ export class Game implements UiActions {
   }
 
   /** The display, the clock and the keys come with the picture, so that nobody drives blind. */
-  private begin({ setup, options }: Ready): void {
+  private begin({ setup, options, first }: Ready): void {
     this.live = null;
     this.screen = 'match';
     this.ui.showMatch(this.mode, this.settingsHere, this.step, this.isCrew);
@@ -651,8 +651,15 @@ export class Game implements UiActions {
     this.speed.start();
     this.lastTree.start();
     this.ui.showSpeedHelp(null);
+    // The next status comes only after one more picture, and a slow computer needs long for that.
+    this.showStatus(first.status);
     // The window may have lost its focus while the match was loading.
     if (!document.hasFocus()) this.pause();
+  }
+
+  private showStatus(status: SessionStatus): void {
+    const isFriendFree = this.isAgainstFriend && this.view.isFree(TEAM_AT.right);
+    this.ui.updateMatch(status, this.view.isFree(), isFriendFree);
   }
 
   private receive(message: FromWorker): void {
@@ -686,8 +693,7 @@ export class Game implements UiActions {
       this.mode.drill ? moments.filter(({ kind }) => kind === 'penalty') : moments,
     );
     this.lastTree.watch(moments);
-    const isFriendFree = this.isAgainstFriend && this.view.isFree(TEAM_AT.right);
-    this.ui.updateMatch(status, this.view.isFree(), isFriendFree);
+    this.showStatus(status);
     this.checkPath(status);
     this.runToBeat.watch(status, scene);
     this.ui.showSpeedHelp(this.speedHelp(status, message.isSlow));
