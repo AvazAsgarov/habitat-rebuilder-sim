@@ -10,10 +10,11 @@ import type { Match } from './match';
 
 import { transformAt } from './robots/gearing';
 import { Spot } from './spot';
-import type { LookRig } from './spot/look-rig';
+import { LookRig } from './spot/look-rig';
+import { overviewOf } from './spot/overview';
 import { Skins, skinsOf } from './spot/skins';
 import { rimsOf } from './spot/solids';
-import type { PlayerView, ReplayCamera } from './types';
+import type { Overview, PlayerView, ReplayCamera } from './types';
 
 export class ReplayPicture {
   /** Somebody asked for the recording. */
@@ -76,6 +77,14 @@ export class ReplayPicture {
     const isFree = (point: Vec3): boolean => this.skins.isFree(point);
     if (camera !== 'spot') cameraman.choose(camera, isFree);
     else if (this.closeUp) cameraman.lookAt(this.closeUp, false, isFree);
+  }
+
+  lookOver(place: Overview): void {
+    this.isOpen = true;
+    this.isCut = false;
+    const { extent, angle } = overviewOf(place);
+    const rig = new LookRig(extent, angle, () => this.skins);
+    this.eye.cameraman.lookAt(rig, !this.isOn, (point) => this.skins.isFree(point));
   }
 
   mark(clip: Clip | null, { scene }: Match): void {

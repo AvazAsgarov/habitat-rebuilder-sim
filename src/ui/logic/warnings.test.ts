@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { carriedLook, coneHint, holdHint, isFinalStretch, looseLook } from './warnings';
+import { carriedLook, coneHint, handHint, holdHint, isFinalStretch, looseLook } from './warnings';
 
 test('a counter warns at the limit, before the rule is broken', () => {
   const states = (counts: number[], lookOf: typeof carriedLook) =>
@@ -29,6 +29,12 @@ test('the hint for a robot on a cone says the way off first, then the rescue and
   expect(coneHint('back', true)).toBe(
     'On a cone? Drive back. Still stuck? Start again with Backspace.',
   );
+});
+
+test('the hint for a low hand at the bumper names the key that lifts it on this level', () => {
+  expect(handHint('easy')).toBe('The hand is too low for the bumper. Lift it with 3.');
+  expect(handHint('medium')).toBe(handHint('easy'));
+  expect(handHint('hard')).toBe('The hand is too low for the bumper. Lift it with E.');
 });
 
 test('the hint for a robot that something holds names the key', () => {

@@ -111,10 +111,15 @@ test.each(cases)('$name $mistake', async ({ robot, setup }) => {
     robots: [{ team: 'blue', robotId: robot.id, pose }],
   });
   let [fastest, lowest, tilt] = [0, Infinity, 0];
+  /** Pieces behind the wall, and how high they were when they got there. */
+  const behindWall = new Map<number, number>();
   const pilot = new Pilot(world, 'blue', () => {
-    for (const { speed, position } of world.observe().pieces) {
+    for (const { id, speed, position } of world.observe().pieces) {
+      const [x, y, z] = position;
       fastest = Math.max(fastest, speed);
-      lowest = Math.min(lowest, position[1]);
+      lowest = Math.min(lowest, y);
+      const isBehindWall = Math.max(Math.abs(x), Math.abs(z)) > FIELD_SIZE / 2;
+      if (isBehindWall && !behindWall.has(id)) behindWall.set(id, y);
     }
     tilt = Math.max(tilt, tiltAngle(pilot.robot.rotation));
   });
@@ -122,7 +127,9 @@ test.each(cases)('$name $mistake', async ({ robot, setup }) => {
   pilot.wait(1);
   expect(fastest, 'no piece is shot away').toBeLessThan(3);
   expect(lowest, 'no piece goes through the mat').toBeGreaterThan(0);
-  expect(world.returned).toBe(0);
+  // The top of a stack in the hand is higher than the wall. In a crash it can tip over the wall.
+  for (const height of behindWall.values()) expect(height).toBeGreaterThan(WALL_HEIGHT);
+  expect(world.returned, 'no piece gets out in another way').toBeLessThanOrEqual(behindWall.size);
   expect(tilt, 'the robot stays on its wheels').toBeLessThan(0.5);
   pilot.goTo('carry');
   expect(getAway(pilot)).toBeGreaterThan(0.3);

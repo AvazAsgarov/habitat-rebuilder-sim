@@ -1,7 +1,14 @@
 /** The program on the robot: turns commands into motor orders. Knows nothing about the engine. */
 import { clamp } from '../../shared/math';
 import { posePositions, type JointValues } from '../../robots/placing';
-import type { Joint, Pose, PoseName, RobotDefinition } from '../../robots/types';
+import {
+  isPowered,
+  type Joint,
+  type Pose,
+  type PoseName,
+  type PoweredJoint,
+  type RobotDefinition,
+} from '../../robots/types';
 import type { Breakable, DriveOrder, JointState, RobotCommand } from '../types';
 import { ArmJoint, type ArmJointState, type Reading } from './arm-joint';
 import { chainOf } from './chains';
@@ -52,7 +59,7 @@ const LIMP = 0.15;
 export class RobotController {
   /** Joint positions in the pose in which it starts. */
   readonly startJoints: JointValues;
-  private readonly fingers: readonly Joint[];
+  private readonly fingers: readonly PoweredJoint[];
   private readonly fingerReach: number;
   private readonly widest: number;
   private readonly arms: ReadonlyMap<string, ArmJoint>;
@@ -65,11 +72,12 @@ export class RobotController {
   ) {
     const start = robot.poses[from];
     const { gripper, joints } = robot;
-    this.fingers = joints.filter(({ id }) => gripper.joints.includes(id));
+    const powered = joints.filter(isPowered);
+    this.fingers = powered.filter(({ id }) => gripper.joints.includes(id));
     this.widest = Math.min(...this.fingers.map(({ max }) => max));
     this.startJoints = posePositions(robot, from);
     this.arms = new Map(
-      joints
+      powered
         .filter((joint) => !this.fingers.includes(joint))
         .map((joint) => [
           joint.id,
@@ -146,8 +154,11 @@ export class RobotController {
       this.robot.joints.map((joint) => {
         const now = this.hardware.joint(joint);
         const arm = this.arms.get(joint.id);
+        const lead = this.leadOf(joint).position;
+        // A bar has no goal of its own. It goes where the other joint takes it.
+        if (!isPowered(joint)) return [joint.id, { position: now.position, target: lead }];
         if (!arm) return [joint.id, { position: now.position, target: this.clawGoal }];
-        const target = arm.target(this.leadOf(joint).position);
+        const target = arm.target(lead);
         return [joint.id, { position: arm.unwrap(now, target).position, target }];
       }),
     );

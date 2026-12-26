@@ -54,7 +54,7 @@ export function openJobs(player: Player, load: Stack): Job[] {
   const { robot } = player;
   const held = inHand(player);
   const highest = canTopOut(robot) ? TREE.length : TREE.length - 1;
-  return treePlaces(player.team).flatMap((place, i) => {
+  return (player.options.places ?? treePlaces(player.team)).flatMap((place, i) => {
     const content = contentOf(player, held, place.container);
     const here = content.every(isUpright) && builtAt(content, place);
     if (!here || here.length >= highest) return [];

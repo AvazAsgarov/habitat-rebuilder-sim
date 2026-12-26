@@ -199,8 +199,8 @@ test('pieces that blue pushes out of the nursery count for the side they end up 
   const [line] = toWorld(100.5, 0);
   // Red has to be on the move: what comes to a robot that stands still costs its team nothing.
   const red = { turn: 0.3 };
-  // Blue brakes 1 cm early: robot and cones still slide 2 cm, so only the cones get over the line.
-  const isOver = () => positions().every(([ahead]) => ahead > line - 0.01);
+  // Blue brakes 2 cm early: robot and cones still slide 3 cm, so only the cones get over the line.
+  const isOver = () => positions().every(([ahead]) => ahead > line - 0.02);
   until(isOver, { blue: ['forward', 'slow'], red });
   run(0.25, { blue: ['back', 'slow'], red });
   const { status } = run(1, { red });

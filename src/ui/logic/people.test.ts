@@ -5,14 +5,21 @@ import { ROBOTS } from '../../robots';
 import { choiceOf, choose, peopleOf, swapJobs, swapSides } from './people';
 
 const [first, second] = ROBOTS;
+const FRIEND = DEFAULT_SETTINGS.friend;
 const settings: Settings = {
   ...DEFAULT_SETTINGS,
   robotId: first!.id,
   level: 'easy',
   pace: 'full',
   camera: 'driver',
-  first: { robotId: first!.id, level: 'easy', pace: 'full', camera: 'driver' },
-  friend: { robotId: second!.id, level: 'hard', pace: null, camera: 'top' },
+  first: { ...FRIEND, robotId: first!.id, pace: 'full' },
+  friend: {
+    ...FRIEND,
+    robotId: second!.id,
+    level: 'hard',
+    camera: 'top',
+    facing: 'nursery',
+  },
 };
 
 test('each of two friends chooses for the own robot only', () => {
@@ -29,12 +36,21 @@ test('friends who swap sides take all their choices along, and swapping twice ch
   const swapped = { ...settings, ...swapSides(settings) };
   expect(choiceOf(swapped, 'left')).toEqual(choiceOf(settings, 'right'));
   expect(choiceOf(swapped, 'right')).toEqual(choiceOf(settings, 'left'));
-  expect(swapped).toMatchObject({ first: { camera: 'top' }, friend: { camera: 'driver' } });
+  expect(swapped).toMatchObject({
+    first: { camera: 'top', facing: 'nursery' },
+    friend: { camera: 'driver', facing: 'containers' },
+  });
   expect({ ...swapped, ...swapSides(swapped) }).toEqual(settings);
 });
 
-test('whoever plays alone afterwards finds the own robot, help, speed and camera', () => {
-  const alone = ({ robotId, level, pace, camera }: Settings) => ({ robotId, level, pace, camera });
+test('whoever plays alone afterwards finds the own robot, help, speed, camera and start', () => {
+  const alone = ({ robotId, level, pace, camera, facing }: Settings) => ({
+    robotId,
+    level,
+    pace,
+    camera,
+    facing,
+  });
   for (const start of [settings, { ...settings, first: null }]) {
     const swapped = { ...start, ...swapSides(start) };
     const changed = { ...swapped, ...choose(swapped, 'left', { level: 'hard' }) };

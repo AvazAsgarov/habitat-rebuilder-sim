@@ -1,6 +1,6 @@
 # Rule interpretations
 
-Places where the official sources disagree or leave a gap, and what the simulator does about each. Last checked on 2026-12-26. If the organisers publish a clarification, change the setting and the row here.
+Places where the official sources disagree or leave a gap, and what the simulator does about each. Last checked on 2026-12-26. If the organisers publish a clarification, change the setting and the row here. Where a row decides about a penalty, `reading` in `src/spec/rules.ts` names it, and the simulator says "Our reading" on the card and on its page with the rules.
 
 | # | Question | What the sources say | What the simulator uses |
 |---|---|---|---|
@@ -35,7 +35,7 @@ Places where the official sources disagree or leave a gap, and what the simulato
 | 29 | What do a third tree, a third block or a cone on three blocks earn? | Two trees per container; a tree is two blocks and a cone | nothing. The two highest stacks in a container count, and in each stack the first two blocks and the cone on the second |
 | 30 | Does a piece that touches the wall in two places pay twice? | "-20 per contact" | no: once for each piece |
 | 31 | Who gets the points or pays for a piece that the opponent puts into a container? | Not said | the team that owns the container |
-| 32 | What happens when a robot has to be lifted? | Touching it costs 50, no word about where it goes on | after 5 seconds it stands at the nearest free spot on its own side, on the bank it came from, with the pieces it held. If something on it was broken, it is repaired in these 5 seconds, for the same price. Asking for help while still rolling cancels nothing: the robot rolls out first, and a hit or a crossing on the way still counts |
+| 32 | What happens when a robot has to be lifted? | Touching it costs 50, no word about where it goes on | after 5 seconds it stands at the nearest free spot on its own side, on the bank it came from, with the pieces it held. Where there is room, that spot is 30 cm away from the other robot, so that it can drive off. If something on it was broken, it is repaired in these 5 seconds, for the same price. Asking for help while still rolling cancels nothing: the robot rolls out first, and a hit or a crossing on the way still counts |
 | 33 | What happens to a piece that leaves the field? | Not said | it is put back on the floor at the nearest wall. There it can be loose and cost points like any other piece |
 | 34 | How deep is a container, and how wide is the bumper? | Page: containers 4.75 in deep, bumper 10 in wide and 2 in high. The products the page links to: 4.9 in deep, 245 mm wide and 50 mm high | the products, because they will stand on the field. The differences are 4 mm, 9 mm and 1 mm |
 | 35 | How long is one side of the field? | Plan: 141 inch and 352.5 cm, but 141 in are 358.1 cm | 141 in, because all other lengths of the plan add up to it |

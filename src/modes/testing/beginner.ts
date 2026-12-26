@@ -1,7 +1,7 @@
 /**
  * Somebody who drives the ramp run for the first time. It sees everything a quarter of a second late,
- * lets go of all keys to think, and turns in taps. The automatic driver knows how far a robot rolls
- * on; this one finds out, and backs off when it has run into a wall.
+ * lets go of all keys to think, turns in taps, and backs off when a wall stops it. The automatic
+ * driver knows how far a robot rolls on; this one finds out.
  */
 import { LEARNER } from '../../control/autopilot';
 import type { Action, PlayerInput } from '../../control/types';
@@ -24,10 +24,9 @@ const TAP = 0.08;
 const STRAIGHT = degrees(5);
 /** From here on it holds the key down instead of tapping. */
 const FAR = degrees(60);
-
-/** Who pushes against a wall for this long backs off for as long, in seconds. */
-const STUCK = 0.5;
-/** Slower than this the robot stands, in m/s. */
+/** When it has stood still for this many seconds, a wall is in the way. Then it backs off for a moment. */
+const PATIENCE = 1;
+const BACKS_OFF = 0.5;
 const STANDS = 0.05;
 
 /** Away from the nursery, and back to it. */
@@ -38,6 +37,7 @@ interface Seen {
   readonly z: number;
   readonly heading: number;
   readonly yawRate: number;
+  readonly speed: number;
 }
 
 type Keys = Generator<readonly Action[], void, void>;
@@ -51,8 +51,6 @@ export class Beginner implements DrillPilot {
   /** What happened within its reaction time, the oldest moment first. */
   private readonly past: WorldState[] = [];
   private time = 0;
-  /** When it moved last. */
-  private movedAt = 0;
 
   constructor(
     options: SessionOptions,
@@ -65,7 +63,6 @@ export class Beginner implements DrillPilot {
   next(state: WorldState): PlayerInput {
     this.time = state.time;
     this.past.push(state);
-    if (length(state.robots[0]!.velocity) > STANDS) this.movedAt = state.time;
     while (state.time - this.past[0]!.time > REACTION) this.past.shift();
     if (!this.keys && this.seen.z > this.course.start.from[1]) return this.loader.next(state);
     this.keys ??= this.play();
@@ -74,17 +71,28 @@ export class Beginner implements DrillPilot {
 
   private *play(): Keys {
     const { start, turn } = this.course;
-    while (this.seen.z > turn.from[1]) yield ['forward', ...this.steer(OUT)];
+    yield* this.drive('forward', OUT, () => this.seen.z <= turn.from[1]);
     yield* this.wait(THINKS);
     if (this.wayHome === 'backwards') {
-      while (this.seen.z < start.from[1]) yield ['back', ...this.steer(OUT)];
+      yield* this.drive('back', OUT, () => this.seen.z >= start.from[1]);
       yield* this.wait(THINKS);
     }
     yield* this.turnTo(HOME);
-    this.movedAt = this.time;
-    while (this.seen.z < start.from[1]) {
-      yield ['forward', ...this.steer(HOME)];
-      if (this.time - this.movedAt > STUCK) yield* this.backOff();
+    yield* this.drive('forward', HOME, () => this.seen.z >= start.from[1]);
+  }
+
+  private *drive(key: 'forward' | 'back', heading: number, isThere: () => boolean): Keys {
+    let moved = this.time;
+    while (!isThere()) {
+      if (this.seen.speed > STANDS) moved = this.time;
+      if (this.time - moved < PATIENCE) {
+        yield [key, ...this.steer(heading)];
+        continue;
+      }
+      const end = this.time + BACKS_OFF;
+      while (this.time < end) yield [key === 'forward' ? 'back' : 'forward'];
+      yield* this.wait(THINKS);
+      moved = this.time;
     }
   }
 
@@ -108,14 +116,6 @@ export class Beginner implements DrillPilot {
     }
   }
 
-  private *backOff(): Keys {
-    const end = this.time + STUCK;
-    while (this.time < end) yield ['back'];
-    yield* this.wait(THINKS);
-    yield* this.turnTo(HOME);
-    this.movedAt = this.time;
-  }
-
   private *wait(seconds: number): Keys {
     const end = this.time + seconds;
     while (this.time < end) yield [];
@@ -123,8 +123,9 @@ export class Beginner implements DrillPilot {
 
   /** The robot as it was a moment ago. */
   private get seen(): Seen {
-    const { position, rotation, yawRate } = this.past[0]!.robots[0]!;
-    return { z: position[2], heading: headingOf(rotation), yawRate };
+    const { position, rotation, yawRate, velocity } = this.past[0]!.robots[0]!;
+    const speed = length(velocity);
+    return { z: position[2], heading: headingOf(rotation), yawRate, speed };
   }
 
   /** How far the robot has to turn, to the left when positive. It feels that a turn goes on. */
