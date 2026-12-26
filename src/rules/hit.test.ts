@@ -9,6 +9,7 @@ import type { StartPose } from '../spec/field';
 import { standing } from '../sim/testing';
 import { PhysicsWorld } from '../sim/world';
 import { Referee } from './index';
+import { gapBetween } from './zones';
 
 const SECOND = 120;
 
@@ -62,6 +63,49 @@ test('the same crash counts from every distance', async () => {
       expect(await meet({ blue: start, red, drive })).toContain('blue P-HIT');
     }
   }
+});
+
+test(
+  'one ram counts once, however the robots jump apart after it',
+  { timeout: 60_000 },
+  async () => {
+    for (const robotId of ['class-bot-plus', 'tree-lifter', 'roller-tube']) {
+      for (const heading of [0, Math.PI / 2, Math.PI]) {
+        for (const forward of [0.3, 1]) {
+          const charged = await meet({
+            robotId,
+            blue: { x: -0.95, z: 0.9, heading: 0 },
+            red: { x: 0.05, z: 0.95, heading },
+            // The key stays down, so blue catches up with whatever it has pushed away.
+            drive: () => ({ blue: { ...IDLE, forward } }),
+            seconds: 1.6,
+          });
+          const hits = charged.filter((charge) => charge.endsWith('P-HIT'));
+          expect(hits, `${robotId} at ${forward}, red turned ${heading}`).toEqual(['blue P-HIT']);
+        }
+      }
+    }
+  },
+);
+
+test('a robot that backs off by 10 cm and rams again pays each time', async () => {
+  let rams = 0;
+  let isBack = true;
+  const charged = await meet({
+    // Both show their backs, so that the two drivetrains meet.
+    blue: { x: -0.95, z: 0.9, heading: Math.PI },
+    red: { x: -0.25, z: 0.9, heading: 0 },
+    drive: (_, [blue, red]) => {
+      const room = gapBetween(blue!.footprint, red!.footprint);
+      if (isBack && room < 0.005) rams += 1;
+      isBack = isBack ? room >= 0.005 : room > 0.1;
+      return { blue: { ...IDLE, forward: isBack ? -1 : 1 } };
+    },
+    seconds: 3,
+  });
+  expect(rams).toBeGreaterThan(2);
+  const hits = charged.filter((charge) => charge.endsWith('P-HIT'));
+  expect(hits).toEqual(Array(rams).fill('blue P-HIT'));
 });
 
 test('a crash slower than the limit is a gentle touch', async () => {

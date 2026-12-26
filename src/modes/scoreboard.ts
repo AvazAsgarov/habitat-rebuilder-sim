@@ -42,7 +42,12 @@ export class Scoreboard {
   private events: RuleEvent[] = [];
   private moments: Moment[] = [];
 
-  constructor(state: WorldState, treeValue: TreeValue) {
+  constructor(
+    state: WorldState,
+    treeValue: TreeValue,
+    /** In a drill points decide nothing, and most of them end with a piece in the hand. */
+    private readonly isMatch = true,
+  ) {
     this.referee = new Referee({ treeValue });
     this.teams = state.robots.map(({ team }) => team);
     this.scores = this.judge(state);
@@ -55,14 +60,14 @@ export class Scoreboard {
     if (events.length > 0) this.log = [...this.log, ...events];
     this.events.push(...events);
     const due = state.time - this.countedAt >= COUNT_SECONDS - SMALL;
-    if (due || events.length > 0) this.count(state, state.time, events);
+    if (due || events.length > 0) this.show(this.judge(state), state, state.time, events);
     return events;
   }
 
   /** After the end: no more penalties, but falling pieces still change the score of that `time`. */
   settle(state: WorldState, time: number, final: boolean): void {
     const due = state.time - this.countedAt >= COUNT_SECONDS - SMALL;
-    if (due || final) this.count(state, time, [], final);
+    if (due || final) this.show(this.judge(state, this.isMatch), state, time, [], final);
   }
 
   announce(...moments: Moment[]): void {
@@ -103,19 +108,26 @@ export class Scoreboard {
     return this.referee.loosePieces(state, team).length;
   }
 
-  private count(
+  private show(
+    scores: Scores,
     state: WorldState,
     time: number,
     penalties: readonly RuleEvent[],
     final = false,
   ): void {
     const clock = { now: state.time, time };
-    this.announce(...this.watcher.update(this.judge(state), penalties, clock, final));
+    this.announce(...this.watcher.update(scores, penalties, clock, final));
     this.scores = this.watcher.scores;
     this.countedAt = state.time;
   }
 
-  private judge(state: WorldState): Scores {
-    return Object.fromEntries(this.teams.map((team) => [team, this.referee.score(state, team)]));
+  private judge(state: WorldState, isOver = false): Scores {
+    const { referee, teams } = this;
+    return Object.fromEntries(
+      teams.map((team) => [
+        team,
+        isOver ? referee.score(state, team) : referee.scoreSoFar(state, team),
+      ]),
+    );
   }
 }

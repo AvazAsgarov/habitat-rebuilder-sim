@@ -30,6 +30,7 @@ const PUT_RIGHT: Record<EndPenaltyId, string> = {
   'P-WALL': 'A piece touches the wall. Move it away.',
   'P-TREE': 'Two trees touch. Move one away.',
   'P-LOOSE': 'A piece lies loose on your side. Put it away.',
+  'P-HELD': 'A piece was still in the hand at 0:00.',
 };
 
 const say = (text: string, keys: readonly string[] = []): GoalLine => ({ text, keys });
@@ -73,7 +74,7 @@ function cleanLine(score: TeamScore | undefined): GoalLine {
   if (!score || score.trees === 0) return say('Build a tree. Get no penalty until 0:00.');
   const { rule } = score.items.find(({ points }) => points < 0) ?? {};
   return say(
-    rule ? PUT_RIGHT[rule as EndPenaltyId] : 'Now no penalty and nothing loose until 0:00.',
+    rule ? PUT_RIGHT[rule as EndPenaltyId] : 'Now no penalty, nothing loose or held at 0:00.',
   );
 }
 

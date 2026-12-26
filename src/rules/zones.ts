@@ -40,21 +40,38 @@ export const grow = (rect: FloorRect, by: number): FloorRect => ({
 const distanceTo = ({ minX, maxX, minZ, maxZ }: FloorRect, [x, z]: Vec2): number =>
   Math.hypot(Math.max(minX - x, 0, x - maxX), Math.max(minZ - z, 0, z - maxZ));
 
+export const NURSERY = rectToWorld(PLAN.nursery);
+
 const nearestOf = (rects: readonly FloorRect[], point: Vec2): number =>
   Math.min(...rects.map((rect) => distanceTo(rect, point)));
 
-const zonesOf = (team: Team) => ({
-  own: Object.values(sideOf(team)),
-  free: [...Object.values(sideOf(otherTeam(team))), rectToWorld(PLAN.nursery)],
-});
+/**
+ * What is closed to the robot of the other team. It may touch both border tapes, so this begins behind
+ * the tape of the team. The same line goes straight on over the bumper, where no tape lies.
+ */
+function closedOf(team: Team) {
+  const planting = rectToWorld(team === 'blue' ? PLAN.bluePlanting : PLAN.redPlanting);
+  const { bumper, lane } = sideOf(team);
+  return { planting, bumper: { ...bumper, minX: planting.minX, maxX: planting.maxX }, lane };
+}
+export const CLOSED = { blue: closedOf('blue'), red: closedOf('red') } as const;
+
+function zonesOf(team: Team) {
+  const tape = rectToWorld(team === 'blue' ? PLAN.blueTape : PLAN.redTape);
+  const border = { ...tape, maxZ: CLOSED[team].bumper.maxZ };
+  return {
+    closed: Object.values(CLOSED[team]),
+    free: [...Object.values(sideOf(otherTeam(team))), NURSERY, border],
+  };
+}
 const ZONES = { blue: zonesOf('blue'), red: zonesOf('red') };
 
 /**
- * How far a point is inside a team's side: the shortest way out of it to a place where the other
- * robot may be. Before it gets there the depth is negative.
+ * How far a point is inside the part of a team's side that is closed to the other robot: the shortest
+ * way out of it. Before it gets there the depth is negative.
  */
 export const depthIn = (team: Team, point: Vec2): number =>
-  nearestOf(ZONES[team].free, point) - nearestOf(ZONES[team].own, point);
+  nearestOf(ZONES[team].free, point) - nearestOf(ZONES[team].closed, point);
 
 /** A robot pressed against the perimeter may stick into it by a hair; it is still on the field. */
 const ontoField = (value: number): number => clamp(value, -HALF, HALF);
@@ -62,31 +79,40 @@ const ontoField = (value: number): number => clamp(value, -HALF, HALF);
 export const holds = (rect: FloorRect, outline: readonly Vec2[]): boolean =>
   outline.every(([x, z]) => insideRect(rect, ontoField(x), ontoField(z)));
 
+const cornersOf = ({ minX, maxX, minZ, maxZ }: FloorRect): readonly Vec2[] => [
+  [minX, minZ],
+  [minX, maxZ],
+  [maxX, maxZ],
+  [maxX, minZ],
+];
+
+/** True when a convex outline and a rectangle overlap; touching edges do not count. */
+export const overlaps = (outline: readonly Vec2[], rect: FloorRect): boolean =>
+  gapBetween(outline, cornersOf(rect)) < 0;
+
 /**
- * True when a convex outline and a rectangle overlap; touching edges do not count. Two convex
- * shapes are apart exactly when one of their sides has all of the other shape on its far side.
+ * How far two convex outlines are apart, in metres. Negative: they overlap. From corner to corner the
+ * real way is a little longer, because this looks along the sides. One of them may be a single point.
  */
-export function overlaps(outline: readonly Vec2[], rect: FloorRect): boolean {
-  if (
-    outline.every(([x]) => x <= rect.minX) ||
-    outline.every(([x]) => x >= rect.maxX) ||
-    outline.every(([, z]) => z <= rect.minZ) ||
-    outline.every(([, z]) => z >= rect.maxZ)
-  ) {
-    return false;
+export const gapBetween = (one: readonly Vec2[], other: readonly Vec2[]): number =>
+  Math.max(gapBeyond(one, other), gapBeyond(other, one));
+
+/** The most that one side of the outline has between itself and everything of the other one. */
+function gapBeyond(outline: readonly Vec2[], other: readonly Vec2[]): number {
+  let most = -Infinity;
+  for (const [i, [x, z]] of outline.entries()) {
+    const [nextX, nextZ] = outline[(i + 1) % outline.length]!;
+    const long = Math.hypot(nextX - x, nextZ - z);
+    if (long === 0) continue;
+    const beyond = ([px, pz]: Vec2): number =>
+      ((nextZ - z) * (px - x) - (nextX - x) * (pz - z)) / long;
+    const own = outline.map(beyond);
+    const others = other.map(beyond);
+    most = Math.max(
+      most,
+      Math.min(...others) - Math.max(...own),
+      Math.min(...own) - Math.max(...others),
+    );
   }
-  const corners: readonly Vec2[] = [
-    [rect.minX, rect.minZ],
-    [rect.minX, rect.maxZ],
-    [rect.maxX, rect.minZ],
-    [rect.maxX, rect.maxZ],
-  ];
-  return !outline.some((from, i) => {
-    const to = outline[(i + 1) % outline.length]!;
-    const along = (point: Vec2): number =>
-      (to[1] - from[1]) * (point[0] - from[0]) - (to[0] - from[0]) * (point[1] - from[1]);
-    const own = outline.map(along);
-    const others = corners.map(along);
-    return Math.max(...own) <= Math.min(...others) || Math.min(...own) >= Math.max(...others);
-  });
+  return most;
 }

@@ -1,6 +1,6 @@
 import type { Pace, PlayerInput } from '../control/types';
 import { Checkpoints, packTrack, Recorder, type Track } from '../replay';
-import { isTouchFree } from '../rules';
+import { isKeepingFree, isTouchFree } from '../rules';
 import { length } from '../shared/math';
 import type {
   RobotCommand,
@@ -119,7 +119,7 @@ export class Session {
     // Without a clock there is nothing to count down to.
     this.phase = mode.seconds === null ? 'running' : 'countdown';
     this.state = world.observe();
-    this.board = new Scoreboard(this.state, options.treeValue);
+    this.board = new Scoreboard(this.state, options.treeValue, !mode.drill);
     this.rest = new RestWatcher(this.state, world.rate);
     this.judge = mode.drill?.createJudge(options) ?? null;
     this.truth = mode.isJudged ? new Truth() : null;
@@ -442,6 +442,7 @@ export class Session {
       wayFree,
       isRescueAsked,
       isRescueFree: isTouchFree(this.robotOf(team)),
+      isKeepingFree: this.judge !== null || isKeepingFree(this.robotOf(team)),
       loose: board.loose(state, team),
     };
   }

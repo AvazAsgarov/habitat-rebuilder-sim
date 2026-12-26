@@ -15,17 +15,17 @@ const LINES: readonly {
   {
     rule: 'P-HIT',
     title: 'Do not run into the other robot',
-    text: 'Who drives into the other pays. If both are about equally fast, both pay.',
+    text: 'Every time you drive into the other robot, you lose points. If both are about equally fast, both lose points.',
   },
   {
     rule: 'P-CROSS',
     title: 'Stay on your side',
-    text: 'Your own tape is free. The tape next to it is not.',
+    text: 'You may touch both tapes. Behind them the side of the other team begins.',
   },
   {
     rule: 'P-LOOSE',
     title: 'Clean up your side',
-    text: 'Every loose piece costs points, whoever pushed it there. Only what comes while your robot stands still is free.',
+    text: 'A loose piece on your side costs you points, even if the other robot pushed it there. We read the rules like this: it is free only if the other robot brought it while yours stood still.',
   },
   {
     title: 'Never block or ram on purpose',

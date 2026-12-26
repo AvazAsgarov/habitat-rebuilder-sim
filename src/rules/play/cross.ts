@@ -1,16 +1,16 @@
 import { rotate } from '../../shared/math';
 import type { RobotState } from '../../sim/types';
-import { insideRect, otherTeam, sideOf } from '../../spec/field';
+import { insideRect, otherTeam } from '../../spec/field';
 import { ruleEvent } from '../event';
 import { CROSS_BACK, CROSS_DEEPER, CROSS_TOLERANCE, CROSS_WAY_BACK, TURNS_ABOUT } from '../limits';
-import { depthIn, grow, overlaps } from '../zones';
+import { CLOSED, depthIn, grow, overlaps } from '../zones';
 import { drives, isIdle, isShoved, isTouched } from './encounter';
 import type { PlayRule } from './types';
 
 type Place = 'floor' | 'bumper';
 
 /**
- * Where a robot is on the opponent's side. Over the tape any part of the drivetrain counts. The
+ * Where a robot is on the opponent's side. Behind that tape any part of the drivetrain counts. The
  * bumper begins right behind the nursery, where robots touch its edge all the time, and no tape
  * divides it: there a wheel has to stand on it.
  */
@@ -18,7 +18,7 @@ export function placeAcross(
   robot: Pick<RobotState, 'team' | 'footprint' | 'wheels'>,
 ): Place | null {
   const { team, footprint, wheels } = robot;
-  const { planting, lane, bumper } = sideOf(otherTeam(team));
+  const { planting, lane, bumper } = CLOSED[otherTeam(team)];
   const isOver = [planting, lane].some((zone) => overlaps(footprint, grow(zone, -CROSS_TOLERANCE)));
   if (isOver) return 'floor';
   return wheels.some(([x, z]) => insideRect(bumper, x, z)) ? 'bumper' : null;

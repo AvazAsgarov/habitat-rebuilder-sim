@@ -129,6 +129,7 @@ const DRAWINGS: Record<PenaltyId, () => string> = {
     ),
   'P-TOUCH': () => picture(-21, -14, 42, robot('blue', -1, 0), hand(7.5, 0, 1), hand(-9.5, 0, -1)),
   'P-CARRY': () => picture(-172, -218, 344, carried(), ground(-172, 344)),
+  'P-HELD': () => picture(-172, -218, 344, carried(), ground(-172, 344)),
   'P-FIELD': () =>
     picture(
       ...([45, 14, 30] as const),

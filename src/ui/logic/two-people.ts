@@ -16,6 +16,7 @@ const JOB_OF: Readonly<Record<PenaltyId, Job>> = {
   'P-WALL': 'operator',
   'P-TREE': 'operator',
   'P-LOOSE': 'operator',
+  'P-HELD': 'operator',
   'P-CARRY': 'operator',
   'P-FIELD': 'operator',
 };
