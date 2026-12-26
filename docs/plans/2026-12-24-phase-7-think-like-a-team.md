@@ -13,20 +13,26 @@
 | Which plans does the lab compare? | One tree after the other. All blocks first, then all cones. Nearest piece first | They differ in what is worth something when time runs out |
 | How does the lab show it? | Points over three minutes for each plan: the middle of several matches and the range around it, and what is lost if the match ended now | One match is luck |
 | Who plays the plans? | The champion bot with the student's robot, alone or against a rival | Same hands for every plan, so the plan is the only difference |
-| How long does it take? | Under a minute on the notebook we measure on, with a curve that grows while it runs | Waiting without seeing anything feels broken |
+| What if a robot cannot do a plan? | It does what is closest. Tree Lifter cannot set a cone on two blocks, so for it "all blocks first" means one block on every place first | A plan that ends without cones would compare nothing |
+| When is a plan better? | When it was ahead on so many fields that luck would do that in less than 1 of 20 tries. All plans play the same fields | The ranges overlap nearly always, also when one plan wins every time |
+| How long does it take? | The first answer in under a minute on the notebook we measure on, with a curve that grows while it runs. Then the bot plays on, so that the answer gets sure | Waiting without seeing anything feels broken |
 | Which situations does "Last 30 seconds" have? | Eight prepared ones and one from a seed: a loose piece at the container, one cone missing, four loose pieces, a piece that leans on a wall, and so on. Each has a best decision that can be explained | Risk is a decision, not a reflex |
 | How is it scored? | Points won or lost in 30 seconds, compared with leaving everything as it is | Sometimes doing nothing is right |
 | Where do the mistakes to judge come from? | Two bots that are made careless on purpose. The real referee's log is the answer | Endless matches, and the answer is always right |
 | How does the student call? | One key stops the match, then the team and the rule are chosen from the list, with the clock stopped | Knowing the rule matters, not typing fast |
-| When is a call right? | Same rule and team, up to three seconds after it happened | A real referee needs a moment too |
+| When is a call right? | Same rule and team, from half a second before it counted until three seconds after it could last be seen | A real referee needs a moment too. A robot on the wrong side can still be called while it is there |
+| What if a real referee could see it in another way? | The call counts for nothing, and the desk says so | Nobody should learn a border that we have only guessed |
+| Does a match to judge run in real time? | No. It is computed ahead, and the page plays it like a replay behind that | The answer has to be known when the call comes, and quiet parts can go by faster |
 | What happens after each call? | The clip with the reason, from phase 5 | A wrong call is the best moment to learn |
 
 ## Contracts
 
 - `BotOptions.plan?: 'tree-by-tree' | 'blocks-first' | 'nearest-first'` and `BotOptions.careless?: readonly RuleId[]`.
-- `src/modes/lab`: `runPlan(options, plan, seed)` gives points for every second. It is a pure run of a session without a picture.
+- `src/modes/lab`: `runPlan(choice, plan, seed)` gives points for every second. It is a pure run of a session without a picture. `SessionOptions.pilot` puts a bot on the player's robot for it.
 - `Measure.unit` gets `'points'`. A drill can bring its own first situation with `createSetup`.
-- `Call = { rule, team, time }` and `judgeCalls(calls, log)`: right, wrong, missed. A pure function.
+- `Violation = { rule, team, time, since?, until, isOpen? }`: something to call, and until when it can be seen. `since`: it could be seen from then on, long before the referee counted it. `isOpen`: hard to say, so it never counts.
+- `Call = { rule, team, time }` and `judgeCalls(calls, log, time)`: a verdict for each call, and what was missed. A pure function.
+- `ModeDefinition.isJudged`: two bots play, nobody drives, and the worker runs ahead of the page.
 
 ## Tasks
 
@@ -40,12 +46,12 @@
 
 ## Tests
 
-- [ ] The same seed and plan give the same curve, in the page and in Node.
-- [ ] The last point of a curve is the result of that match.
+- [x] The same seed and plan give the same curve, in the page and in Node.
+- [x] The last point of a curve is the result of that match.
 - [ ] Every prepared situation is stable: nothing moves or counts by itself, and doing nothing gives exactly the points it says.
 - [ ] In every situation the explained best decision really gives the most points when the exact driver does it.
-- [ ] Every penalty rule comes up at least once in ten matches to judge.
-- [ ] A call for the wrong team, too late, twice, or for nothing is counted as what it is.
+- [x] Every penalty rule comes up at least once in ten matches to judge.
+- [x] A call for the wrong team, too late, twice, or for nothing is counted as what it is.
 
 ## What could bite a player
 

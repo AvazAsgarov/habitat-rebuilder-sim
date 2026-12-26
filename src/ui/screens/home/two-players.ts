@@ -8,10 +8,11 @@ import type { Action, AssistLevel, Pace } from '../../../control/types';
 import { allowsCrew } from '../../../modes';
 import type { ModeDefinition } from '../../../modes/types';
 import type { Settings } from '../../../progress/types';
+import { FACINGS, type Facing } from '../../../spec/field';
 import { fitsTwo, TOO_NARROW } from '../../logic/halves';
 import { nameOf } from '../../logic/key-names';
 import { keyZones, type Owner } from '../../logic/key-zones';
-import { LEVEL_NAMES, PACE_NAMES, SKILL_NAMES } from '../../logic/names';
+import { FACING_NAMES, LEVEL_NAMES, PACE_NAMES, SKILL_NAMES } from '../../logic/names';
 import { choiceOf, choose, OWNER_NAMES, peopleOf, swapJobs, swapSides } from '../../logic/people';
 import { callList } from '../../parts/calls';
 import { choice } from '../../parts/choice';
@@ -43,6 +44,7 @@ const JOBS: Record<Owner, string> = {
 
 const LEVELS = (['easy', 'medium', 'hard'] as const).map((one) => [one, LEVEL_NAMES[one]] as const);
 const PACES = (['calm', 'normal', 'full'] as const).map((one) => [one, PACE_NAMES[one]] as const);
+const STARTS = FACINGS.map((one) => [one, FACING_NAMES[one]] as const);
 const SKILLS = (['rookie', 'regular', 'champion'] as const).map(
   (one) => [one, SKILL_NAMES[one]] as const,
 );
@@ -69,7 +71,10 @@ export function createTwoPlayersPage(
   });
   const keyboard = createKeyboard('Whose keys lie where on the keyboard');
 
-  /** The robot, the help and the speed of one person, or of a crew. */
+  /**
+   * The robot, the help and the speed of one person, or of a crew. The start direction is a row of its
+   * own: a crew has it in the settings, as one player does, and its page is full.
+   */
   function robotPart(name: string, side: Side) {
     const drawings = robotDrawings(robots);
     const drawing = el('div', { class: 'two-drawing', 'aria-hidden': 'true' });
@@ -79,14 +84,19 @@ export function createTwoPlayersPage(
       set({ level: one }),
     );
     const pace = choiceRow<Pace>(`${name}-pace`, 'Speed', PACES, (one) => set({ pace: one }));
+    const facing = choiceRow<Facing>(`${name}-facing`, 'Looks at', STARTS, (one) =>
+      set({ facing: one }),
+    );
     return {
       drawing,
       rows: [robot, level, pace],
+      facing,
       show(): void {
         const own = choiceOf(settings, side);
         robot.set(own.robotId);
         level.set(own.level);
         pace.set(own.pace);
+        facing.set(own.facing);
         drawing.replaceChildren(drawings[robots.findIndex(({ id }) => id === own.robotId)] ?? '');
       },
     };
@@ -98,8 +108,8 @@ export function createTwoPlayersPage(
     right: robotPart('two-right', 'right'),
   };
   const ownRows: Record<Side, Rows> = {
-    left: createRows(own.left.rows),
-    right: createRows(own.right.rows),
+    left: createRows([...own.left.rows, own.left.facing]),
+    right: createRows([...own.right.rows, own.right.facing]),
   };
 
   // Together: one robot, and what to do with it

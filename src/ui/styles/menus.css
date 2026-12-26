@@ -190,15 +190,3 @@
   list-style: decimal;
   font-size: 1.125rem;
 }
-
-/* Written by src/main.ts when the page cannot start at all. */
-.start-failed {
-  max-width: 36rem;
-  padding: 2rem;
-  background: var(--sheet);
-}
-
-.start-failed h1 {
-  margin-bottom: 0.75rem;
-  font-size: 2.5rem;
-}

@@ -5,21 +5,25 @@ import type { ModeDefinition, SessionStatus } from '../modes/types';
 import type { RobotDefinition } from '../robots/types';
 import { fitsTwo } from './logic/halves';
 import { isOver } from './logic/phase';
+import { listenToRuleLinks, type RulePlace } from './parts/rule-link';
 import { createSpeedLine } from './parts/speed-line';
 import { createHome } from './screens/home';
+import { createJudge } from './screens/judge';
 import { createMatch } from './screens/match';
 import { createMatchForTwo } from './screens/match-for-two';
 import { createError, createLoading } from './screens/notice';
 import { createPause } from './screens/pause';
 import { createReplay } from './screens/replay';
 import { createResult } from './screens/result';
+import { createRulesPage } from './screens/rules';
 import './styles/index.css';
 import type { GameUi, UiActions, UiData } from './types';
 
-type ScreenName = 'home' | 'loading' | 'match' | 'pause' | 'replay' | 'result' | 'error';
+type ScreenName =
+  'home' | 'loading' | 'match' | 'pause' | 'replay' | 'result' | 'judging' | 'error';
 
 export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions): GameUi {
-  const home = createHome(data, actions);
+  const home = createHome(data, actions, () => openRules());
   const matchForOne = createMatch(
     () => actions.pause(),
     (edges) => actions.coverMatch(edges),
@@ -38,6 +42,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
   });
   const replay = createReplay(actions);
   const result = createResult(data, actions);
+  const judge = createJudge(actions);
   const error = createError();
   const screens: Record<ScreenName, HTMLElement> = {
     home: home.element,
@@ -46,16 +51,18 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     pause: pause.element,
     replay: replay.element,
     result: result.element,
+    judging: judge.element,
     error: error.element,
   };
   for (const screen of Object.values(screens)) screen.hidden = true;
   const speedLine = createSpeedLine();
-  root.replaceChildren(...Object.values(screens), speedLine.element);
+  const rules = createRulesPage();
+  root.replaceChildren(...Object.values(screens), speedLine.element, rules.element);
   // In Safari on a Mac a click gives nothing the focus, and then Enter would start something else
   // than what was chosen last. In the match and the replay the keys belong to the robot.
   const focusClicked = ({ target }: Event): void =>
     (target as Element).closest<HTMLElement>('button, input')?.focus({ preventScroll: true });
-  for (const page of [home, pause, result])
+  for (const page of [home, pause, result, rules])
     page.element.addEventListener('click', focusClicked, { capture: true });
 
   let current: ScreenName | null = null;
@@ -92,6 +99,12 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     else if (current === 'match' && canLeaveRun()) actions.restart();
   });
 
+  const openRules = (place?: RulePlace): void => {
+    if (current === 'match' || current === 'judging') actions.pause();
+    rules.open(home.treeValue(), place);
+  };
+  listenToRuleLinks(root, openRules);
+
   /** Two halves that are too narrow wait in the pause menu, which asks for a wider window. */
   const pauseIfNarrow = (): void => {
     if (current !== 'match' || match !== matchForTwo || isEnding) return;
@@ -101,8 +114,8 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
 
   return {
     showSpeedHelp: speedLine.show,
-    showHome(settings, known, day) {
-      home.show(settings, known, day);
+    showHome(settings, known, marks, day) {
+      home.show(settings, known, marks, day);
       if (current === 'home') return;
       // Whoever has just opened the page was not driving, so their first press counts at once.
       const wasPlaying = current !== null;
@@ -176,7 +189,18 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       replay.focus();
     },
     drawReplay: replay.draw,
+    openJudge(about) {
+      judge.open(about);
+      show('judging');
+    },
+    drawJudge: judge.draw,
+    showJudged: judge.showResult,
     forgetAfter: matchForOne.forgetAfter,
+    showLab: home.showLab,
+    returnToLab() {
+      show('home');
+      home.focusLab();
+    },
     returnToResult() {
       show('result');
       result.focusReplay();
@@ -186,9 +210,9 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       show('result');
       result.focus();
     },
-    showError() {
+    showError(what) {
       show('error');
-      error.focus();
+      error.show(what);
     },
   };
 }

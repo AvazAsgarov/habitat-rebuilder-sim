@@ -80,6 +80,11 @@
   font-weight: 600;
 }
 
+/* Before the field is there, nothing can be turned. */
+#view:not(.is-drawn) ~ #ui .turn-hint {
+  visibility: hidden;
+}
+
 .only-spoken {
   position: absolute;
   width: 1px;

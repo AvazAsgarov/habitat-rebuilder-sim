@@ -22,6 +22,7 @@ import { createFullScreenButton } from '../parts/full-screen';
 import { createKeyCheck } from '../parts/key-check';
 import { keycaps, keyOverview } from '../parts/keycaps';
 import { SKILL_NAMES } from '../parts/opponent-choice';
+import { ruleLink } from '../parts/rule-link';
 import { quietButtons } from '../parts/quiet-buttons';
 import { treeRecipe } from '../parts/recipe';
 import {
@@ -174,7 +175,7 @@ export function createPause(
       el(
         'div',
         { class: 'column-main' },
-        el('header', {}, el('h1', {}, 'Paused'), createFullScreenButton()),
+        el('header', {}, el('h1', {}, 'Paused'), ruleLink('Rules'), createFullScreenButton()),
         playing,
         facts,
         tooNarrow,

@@ -80,6 +80,20 @@ test('nothing before the first click, sound in a match, silence in a pause', asy
   await expect.poll(() => states(page)).toEqual(['suspended']);
 });
 
+test('a match to judge can be heard while it runs, and not while somebody judges it', async ({
+  page,
+}) => {
+  await listen(page);
+  await visitWith(page, { settings: { modeId: 'judging', quality: 'fast' } });
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('button', { name: /^Stop/ })).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => states(page), { timeout: 15_000 }).toEqual(['running']);
+  await page.keyboard.press('Space');
+  await expect.poll(() => states(page)).toEqual(['suspended']);
+  await page.keyboard.press('Space');
+  await expect.poll(() => states(page)).toEqual(['running']);
+});
+
 /** The same between two knocks, when only what always sounds is there. */
 async function quietest(page: Page): Promise<number> {
   const counts: number[] = [];

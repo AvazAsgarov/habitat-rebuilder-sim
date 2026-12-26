@@ -3,6 +3,7 @@ import type { Clip } from '../../../modes/clips';
 import { clipPoints, clipWords } from '../../logic/clip-words';
 import { SIDE_NAMES, withName } from '../../logic/team-words';
 import { el, onChange, reducedMotion } from '../../parts/dom';
+import { linkFor } from '../../parts/penalty-card';
 import type { ReplayData } from '../../types';
 
 export function createRuling() {
@@ -29,6 +30,7 @@ export function createRuling() {
         el('h3', {}, line(title)),
         el('p', {}, line(reason)),
         lead ? el('p', { class: 'card-lead' }, line(`${lead}.`)) : null,
+        clip.kind === 'penalty' ? linkFor({ ...clip, rule: clip.rule! }) : null,
       ),
     );
   }

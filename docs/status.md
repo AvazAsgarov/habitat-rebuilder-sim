@@ -20,6 +20,8 @@ Updated: 2026-12-26. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 | How the robot drives | Three speeds. The robot keeps its speed on the bumper, turns square to it by itself at calm and normal speed, and a hint helps when it does not get across. Two more help a robot that hangs on a fallen cone or that other pieces hold. [Reasons and numbers](design/physics-notes.md#how-the-robot-follows-the-keys) |
 | Drills: Precision, Ramp run, Nursery rush | Each shows one number, one to three stars for every robot, and your best run. In the ramp run that run drives along as a robot of glass |
 | Tournament | Five matches against five teams that get stronger, and one table. The browser keeps it after every match, and two tabs count nothing twice. The results of the other teams come from [matches that our bots really played](design/simulator-design.md#tournament) |
+| Be the referee | Ten matches between two bots that break rules on purpose. The student calls them, the scene of the replay answers, and the result says which rules were seen. The laptop of the row "Speed" shows it with 60 pictures per second at 1366 x 768, and computes a match about three times as fast as it is played. Not yet reviewed by someone who did not build it |
+| The rules | One page with the tree and every penalty, drawn from the numbers that the referee uses, and eight questions that the official rules leave open. A penalty that rests on a decision of ours says so on its card. No beginner has read it yet |
 | Learning path | Thirteen steps from the way over the bumper to a win against Champion and a whole tournament. Whatever a match shows counts, whichever mode it was. The home screen starts the next step, and the result says when one is done |
 | Breakdowns | A setting, off at first. A hard crash breaks a chain or the hand of either robot, a rescue repairs it. Whole matches of the automatic drivers and every way over the bumper stay without a warning |
 | Sound | Motors, wheels, foam, hits, claw and signals, made in the page from what the picture shows. Two players hear their robots side by side, and spectators murmur when two robots play. A setting with three steps and off, and the key `M`. [How it works](design/simulator-design.md#sound) |
@@ -35,25 +37,36 @@ Updated: 2026-12-26. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - The chains hang lower than the bumper is high, and the simulator lets them pass through it. [A real robot needs a guard there](robots/robots.md#the-shared-chassis).
 - The current of the motors is computed, but the fuse never blows and the battery never gets weak.
 - When Roller Tube comes down on a block that lies 2 cm beside its middle, it can push itself away. Seen in 1 of 110 tries.
-- With three to five loose pieces at the foot of the bumper, a robot sometimes hangs on them for a second or more: Tree Lifter in 11 of 208 tries, Class Bot Plus in 13, Roller Tube in 16.
+- With three to five loose pieces at the foot of the bumper, a robot sometimes hangs on them for a second or more: Class Bot Plus in 26 of 592 tries, Roller Tube in 40, Tree Lifter in 33. The new bars and the lighter foam hardly changed that: version 0.5 has 36, 40 and 33 in the same tries. We found nothing in the model that is wrong there.
 - Three or four fallen cones under the frame can carry the whole robot. Then no wheel has grip, and only a rescue helps. A real team would have to lift it too. [Why](design/physics-notes.md#what-a-fallen-cone-does-to-a-robot).
-- Standing cones brake a robot too much when many of them stand close together ([#20](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/20)). Twelve cones in one block stop every robot at a fifth of the motor power, and two of the three at half power. Real ones would brake with about 0.35 N, here the robot feels about 20 N. One to three cones take 2 to 12 % of the speed.
+- A standing cone can fall under the frame and brake a robot for a moment, more than a real one would ([#20](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/20)). Twelve cones in one block take 9 to 11 % of the speed at full power on average, and 45 % in the worst of 96 tries. In version 0.5 it was half on average.
 - With breakdowns on, the limits for a warning and for harm are estimates. Nobody has crashed a real robot from this kit to measure them ([why these numbers](design/physics-notes.md#what-a-hard-hit-breaks)).
-- The bars of a lift give back more energy than a wall puts into them ([#113](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/113)). Tree Lifter and Roller Tube bounced at a wall because of it. Now the driver program stops that, but the bars are still wrong.
-- Very rarely a wall or a container throws a robot away that presses its full hand against it and moves its arm. We tried it on purpose: Roller Tube 2 of 1,212 times, Tree Lifter 4 of 1,708 times, Class Bot Plus 1 of 868 times. One of them left the field. The bars of the lift probably have a part in it ([#113](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/113)).
+- Nobody has measured how far the bars of a real lift bend. [Our number](design/physics-notes.md#the-bars-of-a-lift) is an estimate for thin aluminium. The rotor inside the lift motor is missing in the simulator. On a real robot it makes the hand harder to push up or down.
+- A robot that hits the bumper 15 degrees askew with a low hand can come back with up to 0.7 m/s: Roller Tube at 3 of 61 heights of its hand, Class Bot Plus at one. In version 0.5 Roller Tube came back with up to 0.5 m/s at these heights. [How we tried it](design/physics-notes.md#the-bars-of-a-lift).
+- Very rarely a robot still jumps. In 200 clumsy matches of 90 seconds one of 396 robots got faster than its motors can drive it: a Roller Tube with its tube pressed into the mat went to 2.0 m/s and nearly fell over. In version 0.5 there were two, with up to 3.6 m/s. We do not know the whole reason.
+- When a robot is set down on stacks of three blocks, the blocks can sink into the mat for a moment, up to 1 cm. That happens about twice as often as in version 0.5.
 - A robot that comes very slanted can still get stuck between the bumper and the side wall. With modelled players who steer late and sometimes the wrong way, that was 0 of 288 tries at calm and normal pace, 6 of 144 at full pace and 19 of 432 in slow mode. A player at full pace who holds `W` and never steers got stuck in 6 of 24 tries with Class Bot Plus.
 
 **In the rules**
 
-- A push through one piece between two robots is seen. A push through two pieces in a row is not, so the pusher pays nothing. The pushed robot pays nothing either.
+- A push through one piece between two robots is seen. A push through two pieces in a row is not, so the pusher pays nothing. The pushed robot pays nothing either. And when a robot shoves the other one through a piece, backs off and does it again within a second, that counts once.
+- The simulator never disqualifies anybody, because it cannot see what somebody wants. From the second hit on it warns that a real referee might.
+- What a robot still holds at 0:00 costs 50 points for each piece, unless it stands in the nursery. The rules of 2027 do not say it. We took it from the rules of 2026 and 2023 ([reading 13](competition/rule-interpretations.md)). Ask the organisers before you plan your last trip.
 - The robot that did not start a meeting may push itself free. The referee cannot see when it is free, so it may push too far until the two were apart for half a second.
+- Inside its own Starting Plot a team may turn its robot by hand at any time. Our free rescue there puts it upright and keeps its direction if there is room for that. You choose the direction only before a match.
 
 **In the drills**
 
-- A lucky try can earn three stars in Precision. The learner got them in 20 of 288 runs with Tree Lifter and Roller Tube, and in 9 of 144 with Class Bot Plus. In the other two drills it never did.
-- A driver who aims exactly and lets go at the moment the display says it earned two or three stars in Precision in 17 of 18 tries, over all robots, speeds and both sides. Once, with Roller Tube at Full, it missed the second star by a tenth of a millimetre. The tests check this at Calm only.
+- A lucky try can earn three stars in Precision. The learner got them in 13 of 288 runs with Tree Lifter and Roller Tube, and in 4 of 144 with Class Bot Plus. In the other two drills it did so once in 864 runs.
+- A driver who aims exactly and does what the display says never knocked a tree over in Precision. That was in 36 tries, over all robots, speeds and both sides. With Class Bot Plus and Tree Lifter it always earned two or three stars. With Roller Tube it got the second star in 5 of 12 tries only. When its tube opens, the foam falls 1 to 3 mm to one side, and that star asks for 31 mm of room. The exact driver that the stars are measured with misses it as well, in 5 of 12 runs. The tests check this at Calm only.
 - The stars come from automatic drivers, and no real beginner has tried them yet. A modelled beginner earns the first star of the ramp run at Calm and Normal, whichever way it turns. At Full it turns too far with every tap and can need 20 seconds, so there it gets the star only when it comes home backwards.
 - Behind the bumper of the ramp run there is room for a turn on the spot, not for a curve. A modelled driver in a curve never came home at Normal or Full, and at Normal it could cross the border. The display asks for a turn on the spot, but only once the robot is behind the line.
+
+**In "Be the referee"**
+
+- The mistakes of the bots are clear ones. A real match has more that is hard to see, and a real referee sees it from one side only.
+- A careless bot finds the time for a mistake between two jobs. So there are breaks without anything to call, the longest one of 35 seconds. The key for faster makes them shorter.
+- On a computer that needs longer than three minutes to compute a match, the picture has to wait in between.
 
 **With two players**
 
@@ -81,6 +94,13 @@ Updated: 2026-12-26. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - Between a wall and another robot it turns round with short moves. In about half of the tight places there is no way out without a touch. Then it waits, at worst for two minutes, or asks for a rescue, at most once a minute.
 - A robot that rams it at the start can shove four pieces onto its side before it has moved. That costs it 300 points. It could avoid this: we replayed the first 8 seconds of 90 matches with 60 different drives, and in every match at least three quarters of them avoided the 300. The surest is to drive straight on to its own containers. Then the Champion bot played on up to 60 seconds. In every match at least one of the 60 drives ended above 0, but against a robot that pushes only about every fourth one did. The bot cannot tell the good drives from the bad ones yet.
 
+**In the strategy lab**
+
+- It knows three plans, and a bot drives them. Nobody can try a plan of their own there, and nobody has checked yet whether the best plan of the bot is also the best plan of a student.
+- The page is sure only after six matches with each plan. Our quiet notebook had one after 42 seconds and three after 44. When other programs kept it busy, three took about two minutes. Whoever has a slow computer has to press "More matches", perhaps several times. We have not tried one.
+- On a notebook that other programs keep busy, the page stuttered for the first ten seconds of a comparison, while nine matches began at once. After that, and on a quiet notebook all the time, it kept about 60 pictures a second.
+- Only one match with each plan can be watched, and only until the next comparison begins.
+
 **In the measurements**
 
 - The automatic driver still spoils a match now and then. It crosses the bumper at full pace, also with a whole tree in the claw. In 3 of 16 matches of the learner with Tree Lifter the cone fell off there. A careful student slows down.
@@ -100,6 +120,7 @@ Updated: 2026-12-26. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 **On other computers**
 
+- On a slow computer the field still takes its time to appear behind the menu: about 5 seconds in Chrome with the processor slowed down six times. Meanwhile the menu can take up to half a second to answer a click. On every computer the first 3D page after the browser was started holds the menu up once, for about a quarter of a second.
 - Tried in Chrome, Edge, Firefox and Safari's engine on GitHub's machines; on a real laptop so far only in Chrome on Windows. Nobody has tried a slower laptop yet.
 - Safari deletes what a page has stored when you do not touch that page for seven days of browsing. Then your results are gone.
 - Without a graphics card the picture is slow, and the match then runs in slow motion. The keys still react at once.

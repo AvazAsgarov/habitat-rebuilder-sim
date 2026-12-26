@@ -1,8 +1,10 @@
 /** Penalties during play: P-CROSS, P-TOUCH, P-CARRY, P-FIELD, P-HIT. */
 import { describe, expect, test } from 'vitest';
 import type { Vec3 } from '../shared/math';
+import { PLAN } from '../spec/field';
 import { inches } from '../spec/units';
-import { Referee } from './index';
+import { mightDisqualify, Referee } from './index';
+import { FREE_TO_LEAVE, HIT_PAUSE, HIT_ROOM } from './limits';
 import { play, rulesOf } from './testing/play';
 import { DRIVES, ROBOT_HALF, scene } from './testing/scene';
 
@@ -10,18 +12,21 @@ const referee = () => new Referee({ treeValue: 140 });
 const HALF_IN = ROBOT_HALF[0] / inches(1);
 
 describe('P-CROSS', () => {
-  /** The right edge of the robot, in inches past the line between the two tapes. */
-  const past = (gap: number) => scene().robot('blue', 70.5 - HALF_IN + gap, 50, DRIVES);
+  /** Where red's side begins for blue: behind red's tape. */
+  const BORDER = PLAN.redTape.x1;
+  /** The right edge of the robot, in inches past that border. */
+  const past = (gap: number) => scene().robot('blue', BORDER - HALF_IN + gap, 50, DRIVES);
 
-  test('any part of the drivetrain past the middle line costs 50', () => {
+  test('any part of the drivetrain on the mat behind both tapes costs 50', () => {
     const events = play(referee(), [0.1, past(-5)], [0.5, past(0.1)]);
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({ rule: 'P-CROSS', team: 'blue', points: -50 });
     expect(events[0]!.time).toBeCloseTo(13 / 120, 6);
   });
 
-  test('covering the own tape up to the middle line is allowed', () => {
-    expect(play(referee(), [1, past(-0.1)], [1, past(0.03)])).toEqual([]);
+  test('covering both tapes is allowed, up to the far edge of the second one', () => {
+    const onRed = PLAN.redTape.x0 - BORDER;
+    expect(play(referee(), [1, past(onRed + 0.1)], [1, past(-0.1)], [1, past(0.03)])).toEqual([]);
   });
 
   test('it counts again only after the whole drivetrain has left', () => {
@@ -50,14 +55,25 @@ describe('P-CROSS', () => {
 
   test('a turned robot is judged by its real outline', () => {
     // At this distance it crosses only with a corner, not when it looks straight at the containers.
-    const at = (heading: number) => scene().robot('blue', 60, 50, { heading, ...DRIVES });
+    const at = (heading: number) => scene().robot('blue', 63, 50, { heading, ...DRIVES });
     expect(play(referee(), [0.1, at(90)])).toEqual([]);
     expect(rulesOf(play(referee(), [0.1, at(45)]))).toEqual(['P-CROSS']);
   });
 
-  test('red is charged for entering the blue side', () => {
-    const red = scene().robot('red', 60, 50, DRIVES);
-    expect(play(referee(), [0.1, red])).toMatchObject([{ team: 'red', rule: 'P-CROSS' }]);
+  test('red is charged for entering the blue side, but not for touching the blue tape', () => {
+    const red = (gap: number) => scene().robot('red', PLAN.blueTape.x0 + HALF_IN - gap, 50, DRIVES);
+    expect(play(referee(), [1, red(-0.1)])).toEqual([]);
+    expect(play(referee(), [0.1, red(0.1)])).toMatchObject([{ team: 'red', rule: 'P-CROSS' }]);
+  });
+
+  test('beside the nursery the green tape is the border, and the crossing says so', () => {
+    const at = (gap: number, y: number) =>
+      scene().robot('blue', (y > 81 ? PLAN.nursery.x1 : BORDER) - HALF_IN + gap, y, DRIVES);
+    expect(play(referee(), [1, at(-0.1, 110)])).toEqual([]);
+    expect(play(referee(), [1, at(0.1, 110)])).toMatchObject([{ rule: 'P-CROSS', inLane: true }]);
+    expect(play(referee(), [1, at(0.1, 50)])[0]).not.toHaveProperty('inLane');
+    const red = scene().robot('red', PLAN.nursery.x0 + HALF_IN - 0.1, 110, DRIVES);
+    expect(play(referee(), [1, red])).toMatchObject([{ team: 'red', inLane: true }]);
   });
 
   describe('a robot that the other one moves across', () => {
@@ -66,7 +82,7 @@ describe('P-CROSS', () => {
       gap: number,
       { touching = true, speed = 0.3, forward = 0, lane = false, red = 1 } = {},
     ) => {
-      const x = (lane ? 100.5 : 70.5) - HALF_IN + gap;
+      const x = (lane ? PLAN.nursery.x1 : BORDER) - HALF_IN + gap;
       const y = lane ? 110 : 50;
       const built = scene()
         .robot('blue', x, y, { heading: 0, velocity: [speed, 0, 0], drive: { forward } })
@@ -105,6 +121,39 @@ describe('P-CROSS', () => {
       expect(crossings([0.1, blueAt(-1)], [9, hooked])).toEqual([]);
     });
 
+    test('is not charged for a shove by whoever began, though it came back and rammed too', () => {
+      /** Blue is `gap` past the line and red `room` inches behind it, both with a speed. */
+      const pair = (gap: number, room: number, blue: number, red: number) => {
+        const x = BORDER - HALF_IN + gap;
+        const built = scene()
+          .robot('blue', x, 50, {
+            heading: 0,
+            velocity: [blue, 0, 0],
+            drive: { forward: Math.sign(blue) },
+          })
+          .robot('red', x - 2 * HALF_IN - room, 50, {
+            heading: 0,
+            velocity: [red, 0, 0],
+            drive: { forward: Math.sign(red) },
+          });
+        return room ? built : built.touch('robot:red:drivetrain', 'robot:blue:drivetrain');
+      };
+      const meets = (away: number) =>
+        crossings(
+          [0.1, pair(-12, 2, 0, 0.5)],
+          [0.1, pair(-12, 0, 0, 0)],
+          [away, pair(-8, 4, -0.5, 0)],
+          [0.1, pair(-12, 0, 0, 0)],
+          [0.3, pair(-6, 0, 0.3, 0.3)],
+          [0.3, pair(1, 0, 0.3, 0.3)],
+          [0.3, pair(6, 0, 0.3, 0.3)],
+        );
+      expect(rulesOf(meets(FREE_TO_LEAVE - 0.1))).toEqual([]);
+      expect(rulesOf(meets(FREE_TO_LEAVE + 0.1))).toEqual(['P-HIT']);
+      // After the whole pause the first ram is over, and blue has begun this meeting itself.
+      expect(rulesOf(meets(HIT_PAUSE + 0.1))).toEqual(['P-HIT', 'P-CROSS']);
+    });
+
     test('may roll over the line a moment later, but not drive over it', () => {
       const push = [0.1, blueAt(-1)] as const;
       const on = { touching: false, forward: 1 };
@@ -127,7 +176,7 @@ describe('P-CROSS', () => {
     });
 
     test('is not charged while it waits for a rescue, however long that takes', () => {
-      const x = 70.5 - HALF_IN + 3;
+      const x = BORDER - HALF_IN + 3;
       const waiting = scene().robot('blue', x, 50, { heading: 0, rescueIn: 4 });
       const events = crossings([0.1, blueAt(3)], [5, waiting]);
       expect(rulesOf(events)).toEqual(['P-TOUCH']);
@@ -155,11 +204,11 @@ describe('P-CROSS', () => {
       // The front axle stays where it is; the middle of the robot goes round it, 14 cm away.
       const turning = (heading: number, driveOn = 0) => {
         const angle = (heading * Math.PI) / 180;
-        const x = 70.5 - 5 - (Math.cos(angle) * 0.1365 - driveOn) / inches(1);
+        const x = BORDER - 5 - (Math.cos(angle) * 0.1365 - driveOn) / inches(1);
         return scene().robot('blue', x, 50, { heading, drive: { turn: 1 } });
       };
       const shoved = turning(80)
-        .robot('blue', 70.5 - 5 - (Math.cos(1.4) * 0.1365) / inches(1), 50, {
+        .robot('blue', BORDER - 5 - (Math.cos(1.4) * 0.1365) / inches(1), 50, {
           heading: 80,
           velocity: [0.3, 0, 0],
         })
@@ -175,7 +224,7 @@ describe('P-CROSS', () => {
 
     test('the same holds for red, whose way across goes to the left', () => {
       const redAt = (gap: number, touching: boolean, forward: number) => {
-        const x = 70.5 + HALF_IN - gap;
+        const x = PLAN.blueTape.x0 + HALF_IN - gap;
         const built = scene()
           .robot('red', x, 50, { heading: 180, velocity: [-0.3, 0, 0], drive: { forward } })
           .robot('blue', x + 2 * HALF_IN, 50, { heading: 180, drive: { forward: 1 } });
@@ -214,7 +263,7 @@ describe('P-CROSS', () => {
   });
 
   test('being carried by hand is not driving across', () => {
-    const lifted = scene().robot('blue', 71, 50, { rescueIn: 4 });
+    const lifted = scene().robot('blue', BORDER, 50, { rescueIn: 4 });
     expect(rulesOf(play(referee(), [1, lifted]))).toEqual(['P-TOUCH']);
   });
 });
@@ -356,11 +405,17 @@ describe('P-FIELD', () => {
   });
 
   describe('pieces that others bring', () => {
-    /** Blue stands still. Pieces come to its side, one after the other. */
+    /** Blue stands still. Pieces come to its side, one after the other, from the nursery. */
     const standing = (count: number, options = {}) => {
-      const built = scene().robot('blue', 70, 100, options);
+      const built = scene().robot('blue', 70, 100, options).robot('red', 60, 116, DRIVES);
       for (let id = 0; id < 6; id++) built.block(id).onMat(id < count ? 10 + 6 * id : 60, 50 + id);
       for (let id = count; id < 6; id++) built.block(id).onMat(60 + 4 * (id - count), 100);
+      return built;
+    };
+    /** A robot has all those pieces before it that still lie in the nursery. */
+    const swept = (count: number, team: 'blue' | 'red' = 'red', options = {}) => {
+      const built = standing(count, options);
+      for (let id = count; id < 6; id++) built.touch(`robot:${team}:drivetrain`, `piece:${id}`);
       return built;
     };
     const judge = (...parts: Parameters<typeof play>[1][]) => {
@@ -371,10 +426,63 @@ describe('P-FIELD', () => {
     };
 
     test('cost nothing while its wheels stand still, neither now nor at the end', () => {
-      const swept = [0, 2, 4, 6].map((count) => [1.5, standing(count)] as const);
-      expect(judge(...swept)).toEqual({ events: [], end: 0 });
+      const brings = [0, 2, 4, 6].map((count) => [1.5, swept(count)] as const);
+      expect(judge(...brings)).toEqual({ events: [], end: 0 });
       // Driving off later does not make them its own.
-      expect(judge(...swept, [1.5, standing(6, DRIVES)])).toEqual({ events: [], end: 0 });
+      expect(judge(...brings, [1.5, standing(6, DRIVES)])).toEqual({ events: [], end: 0 });
+    });
+
+    test('cost like all others when the own arm knocks them over, or when nobody did', () => {
+      for (const sweeps of [(count: number) => swept(count, 'blue'), standing]) {
+        const comes = [0, 2, 4, 6].map((count) => [1.5, sweeps(count)] as const);
+        expect(judge(...comes)).toEqual({ events: ['P-FIELD'], end: -300 });
+      }
+    });
+
+    test('belong to whoever touched them last', () => {
+      const [other, own] = [[0.1, swept(0)] as const, [0.1, swept(0, 'blue')] as const];
+      const there = [1, standing(1)] as const;
+      expect(judge(own, other, there).end).toBe(0);
+      expect(judge(other, own, there).end).toBe(-50);
+      // Both at once: nobody can say who it was, and the piece lies on this team's side.
+      const both = swept(0).touch('robot:blue:mechanism', 'piece:0');
+      expect(judge([0.1, both], there).end).toBe(-50);
+    });
+
+    test('cost nothing either when the other robot shoves them through other pieces', () => {
+      /** Only the last piece of the row crosses the line. The robot touches the first one. */
+      const row = (team: 'blue' | 'red', crossed: boolean) => {
+        const built = standing(crossed ? 1 : 0).touch(`robot:${team}:drivetrain`, 'piece:2');
+        return built.touch('piece:2', 'piece:1').touch('piece:1', 'piece:0');
+      };
+      const brings = (team: 'blue' | 'red') =>
+        judge([0.1, row(team, false)], [1, row(team, true)]).end;
+      expect(brings('red')).toBe(0);
+      expect(brings('blue')).toBe(-50);
+    });
+
+    test('a piece that rolls against another one hands the touch on', () => {
+      const rolls = (team: 'blue' | 'red') => {
+        const alone = standing(0).touch('piece:1', 'piece:0');
+        return judge([0.1, swept(1, team)], [0.1, standing(0)], [0.1, alone], [1, standing(1)]).end;
+      };
+      expect(rolls('red')).toBe(0);
+      expect(rolls('blue')).toBe(-50);
+    });
+
+    test('cost nothing when the other robot shoves the parked one through them', () => {
+      const shoved = (speed: number, count: number, touching = true) => {
+        const built = swept(count, 'blue', { velocity: [speed, 0, 0] });
+        return touching ? built.touch('robot:red:drivetrain', 'robot:blue:drivetrain') : built;
+      };
+      const all = (speed: number, touching?: boolean) =>
+        judge(...[0, 2, 4, 6].map((count) => [1.5, shoved(speed, count, touching)] as const));
+      // Red pays for the shove itself, and blue pays nothing.
+      expect(all(0.3)).toEqual({ events: ['P-HIT'], end: 0 });
+      // The other one only leans on it: then it was its own arm.
+      expect(all(0)).toEqual({ events: ['P-FIELD'], end: -300 });
+      // Nobody is near.
+      expect(all(0.3, false)).toEqual({ events: ['P-FIELD'], end: -300 });
     });
 
     test('that lie there from the start are its own', () => {
@@ -382,12 +490,12 @@ describe('P-FIELD', () => {
     });
 
     test('count like all others when it drives', () => {
-      const swept = [0, 2, 4, 6].map((count) => [1, standing(count, DRIVES)] as const);
-      expect(judge(...swept)).toEqual({ events: ['P-FIELD'], end: -300 });
+      const brings = [0, 2, 4, 6].map((count) => [1, swept(count, 'red', DRIVES)] as const);
+      expect(judge(...brings)).toEqual({ events: ['P-FIELD'], end: -300 });
     });
 
     test('are its own once it has taken them, or when its own arm drops them', () => {
-      const none = [1, standing(0)] as const;
+      const none = [1, swept(0)] as const;
       const gift = [1, standing(1)] as const;
       const taken = [0.1, standing(1).grip('blue', 0).part('mat', 'piece:0')] as const;
       expect(judge(none, gift).end).toBe(0);
@@ -455,8 +563,12 @@ describe('P-HIT', () => {
 
   test('a gentle touch and a near miss cost nothing', () => {
     expect(hit(0.14, 0)).toEqual([]);
-    expect(hit(0.08, 0.08)).toHaveLength(2);
+    expect(hit(0.07, 0.07)).toEqual([]);
     expect(play(referee(), [1, meeting(1, 1)])).toEqual([]);
+  });
+
+  test('two slow robots that meet head-on may be a crash together', () => {
+    expect(hit(0.08, 0.08)).toHaveLength(2);
   });
 
   test('the speed just before the touch counts: the crash brakes both before it shows', () => {
@@ -489,6 +601,14 @@ describe('P-HIT', () => {
         expect(teams(push(0.4, red))).toEqual([]);
         expect(teams(push(0.6, red))).toEqual(['blue']);
       }
+    });
+
+    test('says that it was no crash, because the official text does not name it', () => {
+      expect(play(referee(), push(0.6))).toMatchObject([{ rule: 'P-HIT', byPush: true }]);
+      const crash = [meeting(0.5, 0), meeting(0, 0, true)].map((part) => [0.1, part] as const);
+      expect(play(referee(), ...crash)[0]).not.toHaveProperty('byPush');
+      // Whoever shoves on after a crash has paid for the crash.
+      expect(play(referee(), ...crash, push(2)).map(({ byPush }) => byPush)).toEqual([undefined]);
     });
 
     test('a referee who comes in the middle of a match sees the same push', () => {
@@ -730,10 +850,71 @@ describe('P-HIT', () => {
     const bumped = meeting(0.5, 0, true);
     const apart = meeting(0.5, 0);
     expect(play(referee(), [0.1, apart], [3, bumped])).toHaveLength(1);
+    // As close as they were when they touched: a contact that was lost for a moment.
     const soon = play(referee(), [0.1, apart], [0.1, bumped], [0.9, apart], [0.1, bumped]);
     expect(soon).toHaveLength(1);
     const later = play(referee(), [0.1, apart], [0.1, bumped], [1.1, apart], [0.1, bumped]);
     expect(later).toHaveLength(2);
+  });
+
+  describe('ramming again and again', () => {
+    /** The two touch, or blue has backed off by `room` metres. Then it comes back at `speed`. */
+    const touching = meeting(0, 0, true, { blue: 0, red: 0 });
+    const away = (room: number, speed: number, red = 0) => {
+      const x = 60 - room / inches(1);
+      return meeting(speed, red).robot('blue', x, 110, {
+        heading: 0,
+        velocity: [speed, 0, 0],
+        drive: { forward: Math.sign(speed) },
+      });
+    };
+    const start = [
+      [0.1, meeting(0.5, 0)],
+      [0.1, touching],
+    ] as const;
+    const teams = (...parts: Parameters<typeof play>[1][]) =>
+      play(referee(), ...start, ...parts).map((event) => event.team);
+    const again = (room: number, speed = 0.5) =>
+      [
+        [0.1, away(room, -0.5)],
+        [0.2, away(room, speed)],
+        [0.1, touching],
+      ] as const;
+
+    test('costs 100 each time when the robots were clearly apart, however soon', () => {
+      expect(teams(...again(HIT_ROOM + 0.001))).toEqual(['blue', 'blue']);
+      const four = Array.from({ length: 4 }, () => again(0.1)).flat();
+      expect(teams(...four)).toEqual(Array(5).fill('blue'));
+    });
+
+    test('closer than that it is still the same crash', () => {
+      expect(teams(...again(HIT_ROOM - 0.001))).toEqual(['blue']);
+      const four = Array.from({ length: 4 }, () => again(HIT_ROOM - 0.001)).flat();
+      expect(teams(...four)).toEqual(['blue']);
+    });
+
+    test('coming back gently costs nothing more', () => {
+      expect(teams(...again(0.1, 0.1))).toEqual(['blue']);
+    });
+
+    test('costs whoever brings the speed now, but not the victim within half a second', () => {
+      const back = (seconds: number) =>
+        teams([seconds, away(0.1, 0, 0.5)], [0.1, touching], [0.1, away(0.1, 0)]);
+      expect(back(FREE_TO_LEAVE + 0.1)).toEqual(['blue', 'red']);
+      expect(back(FREE_TO_LEAVE - 0.1)).toEqual(['blue']);
+    });
+
+    test('is a crash, also after a push', () => {
+      const pushed = [0.6, meeting(0.1, -0.1, true, { red: 0 })] as const;
+      const events = play(referee(), pushed, ...again(0.1));
+      expect(events.map(({ byPush }) => byPush)).toEqual([true, undefined]);
+    });
+
+    test('speaks of a disqualification from the second time on', () => {
+      const count = teams(...again(0.1)).length;
+      expect(mightDisqualify({ rule: 'P-HIT', count })).toBe(true);
+      expect(mightDisqualify({ rule: 'P-HIT', count: teams().length })).toBe(false);
+    });
   });
 
   test('asking for a rescue while still rolling does not help', () => {

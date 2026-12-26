@@ -4,6 +4,7 @@ import type { AssistLevel, Pace } from '../../control/types';
 import { chooseFor, friendOn, paceOf } from '../../progress';
 import type { Settings } from '../../progress/types';
 import type { RobotDefinition } from '../../robots/types';
+import type { Facing } from '../../spec/field';
 import { JOB_NAMES } from './calls';
 import type { Owner, Person } from './key-zones';
 
@@ -11,12 +12,13 @@ export interface OwnChoice {
   readonly robotId: string;
   readonly level: AssistLevel;
   readonly pace: Pace;
+  readonly facing: Facing;
 }
 
 /** A crew plays what one player plays, so it shares their robot and their help. */
 export const choiceOf = (settings: Settings, side: Side): OwnChoice => {
-  const { robotId, level, pace } = settings.crew ? settings : friendOn(settings, side);
-  return { robotId, level, pace: paceOf({ level, pace }) };
+  const { robotId, level, pace, facing } = settings.crew ? settings : friendOn(settings, side);
+  return { robotId, level, pace: paceOf({ level, pace }), facing };
 };
 
 export const choose = (

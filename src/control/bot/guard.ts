@@ -1,12 +1,14 @@
 /** Watches over a movement, and ends it when something makes it pointless. */
 import { needsRepair } from '../repair';
 import type { Keys, Player } from '../autopilot/player';
+import { isAcross } from './border';
 import type { Caution } from './caution';
 import type { SkillLevel } from './skills';
 import type { Trouble, TroubleWatch } from './trouble';
 
 export class Guard {
   private readonly isBroken = this.later(() => needsRepair(this.player.own.damage?.broken ?? []));
+  private readonly isOver = this.later(() => isAcross(this.player));
 
   constructor(
     private readonly player: Player,
@@ -57,6 +59,7 @@ export class Guard {
     const { caution, watch, player, skill } = this;
     const { blockedSince } = caution;
     if (this.isBroken()) return 'broken';
+    if (this.isOver()) return 'across';
     if (blockedSince !== null && player.time - blockedSince > skill.notices) return 'blocked';
     if (watch.isStuck) return 'stuck';
     return watch.isPushed ? 'pushed' : null;

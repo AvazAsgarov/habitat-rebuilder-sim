@@ -56,7 +56,7 @@ export function createMatchNews() {
   const showLoss = ({ rule, points }: Moment): void => {
     const title = rule && lossTitle(rule);
     if (!title) return;
-    const card = lossCard(points, title, isDuel ? player : null);
+    const card = lossCard({ rule, points }, title, isDuel ? player : null);
     desk.add({ kind: 'own-loss', points, content: { type: 'card', card } });
   };
 

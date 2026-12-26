@@ -1,8 +1,17 @@
 import { expect, test } from 'vitest';
-import { fromHeading, multiply, tiltAngle, type Transform, type Vec2 } from '../shared/math';
+import {
+  fromHeading,
+  multiply,
+  rotate,
+  tiltAngle,
+  type Transform,
+  type Vec2,
+  type Vec3,
+} from '../shared/math';
+import { degrees } from '../spec/units';
 import { BUMPER, insideRect, type Team } from '../spec/field';
-import { apart } from './geometry';
-import { bankOf, RESCUE_SECONDS, rescueArea, type Bank } from './rescue';
+import { apart, convexHull } from './geometry';
+import { bankOf, findRescuePlace, RESCUE_SECONDS, rescueArea, type Bank } from './rescue';
 import { Pilot, ROBOT, run, standing, touches } from './testing';
 import { IDLE } from './types';
 import { PhysicsWorld } from './world';
@@ -144,6 +153,81 @@ test('puts the robot down clear of loose pieces and of the other robot', async (
     expect(Math.hypot(position[0] - spots[id]![0], position[2] - spots[id]![1])).toBeLessThan(0.01);
   });
   world.dispose();
+});
+
+test('puts the robot down with room to drive off from the robot that blocked it', async () => {
+  const world = await PhysicsWorld.create({
+    pieces: [],
+    robots: [
+      { team: 'blue', robotId: ROBOT, pose: { x: -1, z: -1.3, heading: -NORTH } },
+      { team: 'red', robotId: ROBOT, pose: { x: -1.1, z: -0.8, heading: NORTH } },
+    ],
+  });
+  world.rescue('blue');
+  for (let i = 0; i < 6 * 120; i++) world.step({});
+  const [blue, red] = world['robots'];
+  expectStanding(world, 'blue', 'containers');
+  expect(apart(blue!.outline(), red!.outline(), 0.28)).toBe(true);
+  world.dispose();
+});
+
+test('never puts the robot into a hollow that it cannot drive out of', async () => {
+  const world = await PhysicsWorld.create({
+    pieces: [],
+    robots: [
+      { team: 'blue', robotId: ROBOT, pose: { x: -1.55, z: 1.6, heading: NORTH } },
+      { team: 'red', robotId: ROBOT, pose: { x: -1.38, z: 1.17, heading: 0.42 * Math.PI } },
+    ],
+  });
+  world.rescue('blue');
+  for (let i = 0; i < 6 * 120; i++) world.step({});
+  expectStanding(world, 'blue', 'drivers');
+  const start = robotOf(world).position;
+  const others = world.observe().robots[1]!.position;
+  let farthest = 0;
+  for (const forward of [0.4, -0.4])
+    for (let i = 0; i < 1.5 * 120; i++) {
+      world.step({ blue: { ...IDLE, forward } });
+      const { position } = robotOf(world);
+      farthest = Math.max(farthest, Math.hypot(position[0] - start[0], position[2] - start[2]));
+    }
+  expect(farthest).toBeGreaterThan(0.25);
+  const { position } = world.observe().robots[1]!;
+  expect(Math.hypot(position[0] - others[0], position[2] - others[2])).toBeLessThan(0.05);
+  world.dispose();
+});
+
+test('leaves air beside the path on which the robot drives off', () => {
+  // From a match: the other robot reaches into the lane with its hand. In the corner behind it, a
+  // path with hardly any air was good enough, and nobody could get out of there.
+  const other: Vec2[] = [
+    [0.967, 1.272],
+    [0.989, 0.984],
+    [1.125, 0.68],
+    [1.209, 0.671],
+    [1.303, 0.704],
+    [1.382, 1.02],
+    [1.351, 1.308],
+  ];
+  const points = [-0.19, 0.331].flatMap((x) => [-0.198, 0.198].map((z): Vec3 => [x, 0, z]));
+  const { position, rotation } = findRescuePlace({
+    team: 'red',
+    bank: 'drivers',
+    now: { position: [1.486, 0, 0.591], rotation: fromHeading(degrees(131)) },
+    points,
+    pieces: [],
+    robots: [other],
+  });
+  const pathOf = (way: number): Vec2[] =>
+    convexHull(
+      [0, way].flatMap((ahead) =>
+        points.map((point): Vec2 => {
+          const [x, , z] = rotate(rotation, [point[0] + ahead, 0, point[2]]);
+          return [position[0] + x, position[2] + z];
+        }),
+      ),
+    );
+  expect([0.3, -0.3].some((way) => apart(pathOf(way), other, 0.04))).toBe(true);
 });
 
 test('in a lane full of pieces it stands on them, but not on the other robot', async () => {

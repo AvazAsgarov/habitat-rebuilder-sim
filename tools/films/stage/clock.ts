@@ -44,6 +44,22 @@ export const clock = {
   get now(): number {
     return now;
   },
+  /**
+   * Lets something load before the film begins. The graphics card takes real time, so whoever asks
+   * for it again after a moment may do so, and for the film no time passes.
+   */
+  async load(ready: Promise<void>): Promise<void> {
+    let isOver = false;
+    const over = ready.finally(() => (isOver = true));
+    while (!isOver) {
+      await layout();
+      for (const timer of timers.filter(({ every }) => every === null)) {
+        forget(timer.id);
+        timer.run();
+      }
+    }
+    await over;
+  },
   /** Lets this many milliseconds pass for the whole page. */
   pass(ms: number): void {
     now += ms;

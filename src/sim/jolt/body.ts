@@ -23,10 +23,12 @@ export interface BodySpec {
   readonly rotation?: Quat;
   /** Fixed in place when missing. */
   readonly mass?: number;
-  /** Turning mass of a motor that turns along with this wheel, kg.m2. The axle is the z axis. */
+  /** Turning mass about the z axis on top of its own, kg.m2: a motor turns along with a wheel. */
   readonly rotor?: number;
   readonly restitution?: number;
+  /** It never moves or turns faster than this, in m/s and rad/s, whatever pushes it. */
   readonly maxSpeed?: number;
+  readonly maxSpin?: number;
   /** A foam piece that this body presses against the floor counts as if it weighed this much, kg. */
   readonly pressedMass?: number;
   /** A roller that pulls pieces in: it turns on and on. */
@@ -57,6 +59,9 @@ export class SimBody {
   /** No point of the body moves faster than this. */
   fastest = 0;
   private readonly reach: number;
+  /** What the engine itself worked out from the mass: how easily the body moves, and turns. */
+  readonly inverseMass: number;
+  readonly inverseInertia: Vec3;
 
   constructor(
     /** Place in Engine.bodies. */
@@ -74,6 +79,9 @@ export class SimBody {
     this.passes = spec.passes ?? (() => NONE);
     const bounds = native.GetShape().GetLocalBounds();
     this.reach = Math.max(bounds.mMin.Length(), bounds.mMax.Length());
+    const motion = this.moves ? native.GetMotionProperties() : undefined;
+    this.inverseMass = motion?.GetInverseMass() ?? 0;
+    this.inverseInertia = motion ? readVector(motion.GetInverseInertiaDiagonal()) : [0, 0, 0];
   }
 
   readSpeeds(): void {

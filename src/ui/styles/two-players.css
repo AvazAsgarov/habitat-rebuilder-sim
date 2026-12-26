@@ -123,7 +123,7 @@
 
 /* Questions with the answers beside them. The keys of a person work in the marked one. */
 .rows {
-  --question: 3.6rem;
+  --question: 4.2rem;
 
   display: grid;
   gap: 0.35rem;

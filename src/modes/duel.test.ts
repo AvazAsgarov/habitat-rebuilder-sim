@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import type { Action } from '../control/types';
 import { mightDisqualify } from '../rules';
+import { HIT_PAUSE } from '../rules/limits';
 import type { RuleEvent } from '../rules/types';
 import { createWorld, IDLE } from '../sim';
 import { standing } from '../sim/testing';
@@ -167,6 +168,26 @@ describe('robots that meet in the nursery', () => {
     expect(hits.map(mightDisqualify)).toEqual([false, true]);
   });
 
+  test('ramming again within a second is a second hit, with the same warning', async () => {
+    const { run, until, events, robot, robotsTouch } = await facing();
+    const distance = () => robot('red').position[0] - robot('blue').position[0];
+    let [apart, longest] = [0, 0];
+    const touchesAgain = () => {
+      apart = robotsTouch() ? 0 : apart + 1 / 60;
+      longest = Math.max(longest, apart);
+      return apart === 0;
+    };
+    until(robotsTouch, { blue: ['forward'] });
+    const met = distance();
+    until(() => !touchesAgain() && distance() > met + 0.08, { blue: ['back'] });
+    until(touchesAgain, { blue: ['forward'] });
+    expect(longest).toBeLessThan(HIT_PAUSE);
+    run(0.3);
+    const hits = events.filter(({ rule }) => rule === 'P-HIT');
+    expect(hits.map(({ team }) => team)).toEqual(['blue', 'blue']);
+    expect(hits.map(mightDisqualify)).toEqual([false, true]);
+  });
+
   test('a robot that still rolls into the other one after 0:00 is not charged', async () => {
     const { run, until, session: playing, charged, robot, robotsTouch } = await facing();
     const red = robot('red').position[0];
@@ -181,7 +202,7 @@ describe('robots that meet in the nursery', () => {
   });
 });
 
-test('each team pays for its own way over the middle line', async () => {
+test('each team pays for its own way over the border', async () => {
   const { run, charged } = await duel(at(56, 55, EAST), at(85, 25, WEST));
   run(1, { blue: ['forward'] });
   expect(charged()).toEqual(['blue P-CROSS']);
@@ -199,8 +220,8 @@ test('pieces that blue pushes out of the nursery count for the side they end up 
   const [line] = toWorld(100.5, 0);
   // Red has to be on the move: what comes to a robot that stands still costs its team nothing.
   const red = { turn: 0.3 };
-  // Blue brakes 1 cm early: robot and cones still slide 2 cm, so only the cones get over the line.
-  const isOver = () => positions().every(([ahead]) => ahead > line - 0.01);
+  // Blue brakes 2 cm early: robot and cones still slide 3 cm, so only the cones get over the line.
+  const isOver = () => positions().every(([ahead]) => ahead > line - 0.02);
   until(isOver, { blue: ['forward', 'slow'], red });
   run(0.25, { blue: ['back', 'slow'], red });
   const { status } = run(1, { red });

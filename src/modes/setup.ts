@@ -1,27 +1,26 @@
 import { createRandom } from '../shared/random';
 import { fillNursery } from '../sim';
 import type { RobotStart, WorldSetup } from '../sim/types';
-import { START_POSES, otherTeam, type Team } from '../spec/field';
-import type { SetupOptions } from './types';
+import { otherTeam, startPose, type Facing, type Team } from '../spec/field';
+import { isBot, type SetupOptions } from './types';
 
-const atHome = (team: Team, robotId: string): RobotStart => ({
+const atHome = (team: Team, robotId: string, facing?: Facing): RobotStart => ({
   team,
   robotId,
-  pose: START_POSES[team],
+  pose: startPose(team, facing),
 });
 
 /** One robot in its Starting Plot and a freshly filled nursery. */
-export const soloSetup = ({ seed, robotId, team }: SetupOptions): WorldSetup => ({
+export const soloSetup = ({ seed, robotId, team, facing }: SetupOptions): WorldSetup => ({
   pieces: fillNursery(createRandom(seed)),
-  robots: [atHome(team, robotId)],
+  robots: [atHome(team, robotId, facing)],
 });
 
 /** The same for two: the player's robot comes first, the opponent's second. */
 export function duelSetup(options: SetupOptions): WorldSetup {
-  if (!options.opponent) throw new Error('This mode needs an opponent');
+  const { opponent } = options;
+  if (!opponent) throw new Error('This mode needs an opponent');
   const { pieces, robots } = soloSetup(options);
-  return {
-    pieces,
-    robots: [...robots, atHome(otherTeam(options.team), options.opponent.robotId)],
-  };
+  const facing = isBot(opponent) ? undefined : opponent.facing;
+  return { pieces, robots: [...robots, atHome(otherTeam(options.team), opponent.robotId, facing)] };
 }
