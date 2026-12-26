@@ -29,7 +29,12 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
   );
   /** One robot has the whole picture, two friends have half of it each. Only one is in the page. */
   let match = matchForOne;
-  const pause = createPause(data, actions);
+  /** Somebody ended the match in the pause menu. It runs on for a moment, and nobody drives. */
+  let isEnding = false;
+  const pause = createPause(data, actions, () => {
+    isEnding = true;
+    actions.finish();
+  });
   const replay = createReplay(actions);
   const result = createResult(data, actions);
   const error = createError();
@@ -84,9 +89,8 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
 
   /** Two halves that are too narrow wait in the pause menu, which asks for a wider window. */
   const pauseIfNarrow = (): void => {
-    if (current === 'match' && match === matchForTwo && !fitsTwo(window.innerWidth)) {
-      actions.pause();
-    }
+    if (current !== 'match' || match !== matchForTwo || isEnding) return;
+    if (!fitsTwo(window.innerWidth)) actions.pause();
   };
   window.addEventListener('resize', pauseIfNarrow);
 
@@ -104,6 +108,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     showMatch(nextMode, settings, step = null, crew = false) {
       mode = nextMode;
       status = null;
+      isEnding = false;
       isCrew = crew;
       match = mode.opponent === 'friend' ? matchForTwo : matchForOne;
       screens.match.replaceWith(match.element);

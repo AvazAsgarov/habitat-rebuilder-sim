@@ -55,7 +55,11 @@ export interface PauseScreen {
   focus(): void;
 }
 
-export function createPause({ robots }: UiData, actions: UiActions): PauseScreen {
+export function createPause(
+  { robots }: UiData,
+  actions: UiActions,
+  finish: () => void,
+): PauseScreen {
   let settings: Settings;
   let isCrew = false;
   let shownMode: ModeDefinition | null = null;
@@ -109,7 +113,7 @@ export function createPause({ robots }: UiData, actions: UiActions): PauseScreen
     { class: 'menu' },
     resume,
     el('div', { class: 'menu-row' }, replay, rewind),
-    option(() => actions.finish(), finishing, ending),
+    option(finish, finishing, ending),
     el(
       'div',
       { class: 'unsaved', role: 'group', 'aria-labelledby': 'unsaved' },
