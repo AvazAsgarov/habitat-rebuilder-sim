@@ -2,6 +2,16 @@
 
 All notable changes, newest first. Versions follow [the phases](design/simulator-design.md#phases).
 
+## 0.7.0 Think like a team, not released yet
+
+**Better**
+
+- The home screen has three parts: Play, Train and Think. Each remembers what you chose there last. The comparison of the robots has its place under Think.
+
+**For contributors**
+
+- A mode says in `group` where the home screen shows it. A page is one line in `src/ui/screens/home/index.ts`.
+
 ## 0.6.0 Two players, not released yet
 
 Two people, one keyboard: against each other, or one robot with a driver and an operator.

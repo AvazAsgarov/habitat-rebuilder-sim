@@ -17,6 +17,7 @@ import {
   treeChoice,
 } from '../../parts/settings';
 import type { UiActions, UiData } from '../../types';
+import type { PageEntry } from './chooser';
 import { createCompare } from './compare';
 import { createDrawer } from './drawer';
 import { createFront } from './front';
@@ -51,7 +52,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
   const chooseRobot = (robotId: string): void => change({ robotId });
   /** A mode stored by another version of the page may be unknown here. */
   const modeOf = ({ modeId }: Settings): ModeDefinition =>
-    data.modes.find(({ id, opponent }) => id === modeId && opponent !== 'friend') ?? data.modes[0]!;
+    data.modes.find(({ id, group }) => id === modeId && group) ?? data.modes[0]!;
 
   const start = (part?: Partial<Settings>, stepId?: string): void => {
     if (part) change(part);
@@ -144,7 +145,16 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     pathPage.open();
   };
   const openTwo = (): void => drawer.open('two');
-  const front = createFront(data, { change, start, openPath, openTwo }, [
+  /** What stands beside the modes and has a page of its own. */
+  const pages: readonly PageEntry[] = [
+    {
+      group: 'think',
+      title: 'Compare robots',
+      summary: 'Points, trees and what each costs',
+      open: () => drawer.open('compare'),
+    },
+  ];
+  const front = createFront(data, { change, start, openPath, openTwo }, pages, [
     link('robot', 'Robot'),
     link('keys', 'Keys'),
     link('results', 'Results'),

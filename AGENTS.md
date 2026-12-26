@@ -45,7 +45,7 @@ Everything up to `src/modes` runs without a browser, so matches can be tested in
 
 ## Adding things
 
-- **A mode:** one folder in `src/modes`, one line in `src/modes/list.ts`.
+- **A mode:** one folder in `src/modes`, one line in `src/modes/list.ts`. Its `group` says where the home screen shows it. What has a page of its own instead gets a line in `pages`, in `src/ui/screens/home/index.ts`.
 - **A drill:** a mode with a judge, see `src/modes/drill.ts`. It also needs an automatic driver in `src/modes/testing/pilots.ts`, and `npm run measure -- --only drills` for its stars. A branch named `measure-drills/anything` lets GitHub measure them.
 - **A step of the learning path:** one entry in `SKILLS`, in `src/progress/path.ts`.
 - **A robot:** see below.
