@@ -210,7 +210,7 @@ export class Game implements UiActions {
     if (this.mode.isJudged) return this.startJudged(this.nextToJudge);
     this.judge.forget();
     this.team = this.isAgainstFriend ? TEAM_AT.left : side;
-    const { robotId, level, pace } = this.choiceOf();
+    const { robotId, level, pace, facing } = this.choiceOf();
     this.ownCamera = this.mode.camera;
     this.screen = 'loading';
     this.next = null;
@@ -233,6 +233,7 @@ export class Game implements UiActions {
       treeValue,
       breakdowns,
       team: this.team,
+      facing,
       seed: crypto.getRandomValues(new Uint32Array(1))[0]!,
       opponent: this.opponent(),
       crew: this.isCrew,
@@ -268,7 +269,12 @@ export class Game implements UiActions {
   private opponent(): OpponentOptions {
     const { robotId, botRobot, botSkill, friend } = this.settings;
     return this.isAgainstFriend
-      ? { robotId: friend.robotId, level: friend.level, pace: paceOf(friend) }
+      ? {
+          robotId: friend.robotId,
+          level: friend.level,
+          pace: paceOf(friend),
+          facing: friend.facing,
+        }
       : { robotId: botRobot === 'same' ? robotId : botRobot, skill: botSkill };
   }
 
