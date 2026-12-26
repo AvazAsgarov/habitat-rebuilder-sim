@@ -77,6 +77,14 @@ test('a drag turns the picture and keeps the robot; plate and arrow keys change 
   await page.keyboard.press('ArrowRight');
   await expect(chosen(page, 'Roller Tube')).toBeChecked();
   await page.getByRole('button', { name: 'Robot', exact: true }).click();
+  await expect(page.getByText('A real robot is a little slower')).toBeInViewport();
+  await page.getByRole('button', { name: 'What your team has to program' }).click();
+  await expect(page.getByText('It turns square to the bumper.')).toBeInViewport();
+  await expect(page.getByText('A real robot is a little slower')).not.toBeInViewport();
+  // Opened again, the page begins at its top.
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Robot', exact: true }).click();
+  await expect(page.getByText('A real robot is a little slower')).toBeInViewport();
   await page.getByRole('button', { name: 'Compare the robots' }).click();
   for (const { name } of ROBOTS) await expect(page.getByRole('radio', { name })).toBeAttached();
   await expect(page.getByRole('row', { name: /Motors and servos/ })).toBeVisible();
