@@ -4,6 +4,7 @@ import type { Judgement, Violation } from '../../../modes/judging';
 import { MATCH_SECONDS, RULES, type PenaltyId } from '../../../spec/rules';
 import { missedMost, percentOf, seenLine, wrongLine } from '../../logic/judge-words';
 import { clockAt } from '../../logic/time-line';
+import { button } from '../../parts/button';
 import { el, walkWithArrows } from '../../parts/dom';
 import { linkFor } from '../../parts/penalty-card';
 import { quietButtons } from '../../parts/quiet-buttons';
@@ -19,11 +20,6 @@ const GUARD_MS = 600;
 export function createJudgedResult(actions: UiActions) {
   const main = el('div', { class: 'judge-story' });
   const rules = el('ul', { class: 'scroll judge-rules' });
-  const button = (label: string, act: () => void): HTMLElement => {
-    const element = el('button', { type: 'button', class: 'button button-large' }, label);
-    element.addEventListener('click', act);
-    return element;
-  };
   const next = mainButton('');
   next.addEventListener('click', () => actions.start('judging'));
   const menu = el(
@@ -33,8 +29,8 @@ export function createJudgedResult(actions: UiActions) {
     el(
       'div',
       { class: 'menu-row' },
-      button('Same match', () => actions.restart()),
-      button('Home', () => actions.quit()),
+      button('button button-large', () => actions.restart(), 'Same match'),
+      button('button button-large', () => actions.quit(), 'Home'),
     ),
   );
   walkWithArrows(menu);
@@ -52,14 +48,12 @@ export function createJudgedResult(actions: UiActions) {
     const seen = mine.filter((one) => !judgement.missed.includes(one));
     const scenes = mine.map((one) => {
       const isMissed = judgement.missed.includes(one);
-      const scene = el(
-        'button',
-        { type: 'button', class: `judge-scene judged-${one.team}`, title: 'Watch it again' },
+      return button(
+        { class: `judge-scene judged-${one.team}`, title: 'Watch it again' },
+        () => actions.judge.watch(one),
         signOf(isMissed ? 'missed' : 'right'),
         clockAt(one.time, MATCH_SECONDS),
       );
-      scene.addEventListener('click', () => actions.judge.watch(one));
-      return scene;
     });
     return [
       el(

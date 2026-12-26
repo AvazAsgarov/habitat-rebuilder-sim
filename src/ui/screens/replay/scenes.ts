@@ -5,6 +5,7 @@ import { clipPoints, clipWords } from '../../logic/clip-words';
 import { replayKey } from '../../logic/key-names';
 import { SIDE_NAMES, withName } from '../../logic/team-words';
 import { clockAt } from '../../logic/time-line';
+import { button, withoutFocus } from '../../parts/button';
 import { el, onChange } from '../../parts/dom';
 import { keycaps } from '../../parts/keycaps';
 import type { ReplayActions, ReplayData } from '../../types';
@@ -15,16 +16,16 @@ export function createScenes(replay: () => ReplayActions) {
   const empty = el('p', { hidden: true }, 'Nothing yet.');
   // Two friends: each can look at their own scenes. The arrow keys stay with the scenes, so these are
   // buttons that take no focus from a click.
-  const filters = [null, ...TEAMS].map((team) => {
-    const button = el(
-      'button',
-      { type: 'button', class: 'filter', 'data-owner': team ?? '' },
-      team ? SIDE_NAMES[team] : 'Both',
-    );
-    button.addEventListener('mousedown', (event) => event.preventDefault());
-    button.addEventListener('click', () => replay().only(team));
-    return { team, button };
-  });
+  const filters = [null, ...TEAMS].map((team) => ({
+    team,
+    button: withoutFocus(
+      button(
+        { class: 'filter', 'data-owner': team ?? '' },
+        () => replay().only(team),
+        team ? SIDE_NAMES[team] : 'Both',
+      ),
+    ),
+  }));
   const filter = el(
     'div',
     { class: 'filters', role: 'group', 'aria-label': 'Whose scenes' },
@@ -75,16 +76,15 @@ export function createScenes(replay: () => ReplayActions) {
         const who = isDuel ? `${withName(SIDE_NAMES[side], rival)}: ` : '';
         // A small window shows no titles, and the edge of a row says whose it is by colour only.
         const all = `${who}${title}, ${points}, ${clock}`;
-        const row = el(
-          'button',
-          { type: 'button', class: `scene scene-${clip.team}`, 'aria-label': all, title: all },
-          el('strong', { class: clip.points < 0 ? false : 'is-gain' }, points),
-          el('span', {}, title),
-          el('time', {}, clock),
+        return withoutFocus(
+          button(
+            { class: `scene scene-${clip.team}`, 'aria-label': all, title: all },
+            () => replay().show(clip),
+            el('strong', { class: clip.points < 0 ? false : 'is-gain' }, points),
+            el('span', {}, title),
+            el('time', {}, clock),
+          ),
         );
-        row.addEventListener('mousedown', (event) => event.preventDefault());
-        row.addEventListener('click', () => replay().show(clip));
-        return row;
       };
       rows = new Map(clips.map((clip) => [clip, rowFor(clip)]));
       list.replaceChildren(...[...rows.values()].map((row) => el('li', {}, row)));

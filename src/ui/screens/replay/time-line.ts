@@ -2,6 +2,7 @@
 import type { Clip } from '../../../modes/clips';
 import { clipWords } from '../../logic/clip-words';
 import { clockAt, flagHeight, marksOf, shareOf } from '../../logic/time-line';
+import { button, withoutFocus } from '../../parts/button';
 import { el, onChange, svg } from '../../parts/dom';
 import type { ReplayActions, ReplayData } from '../../types';
 
@@ -22,16 +23,13 @@ export function createTimeLine(replay: () => ReplayActions) {
 
   /** For the mouse only: with the keyboard the list leads to every scene. */
   function flagFor(clip: Clip, data: ReplayData): HTMLElement {
-    const flag = el('button', {
-      type: 'button',
+    const look = {
       tabindex: -1,
       class: `reel-flag reel-flag-${clip.team}`,
       style: `left: ${percent(shareOf(clip.time, data))}; height: ${flagHeight(clip.points)}rem`,
       title: clipWords(clip, data).title,
-    });
-    flag.addEventListener('mousedown', (event) => event.preventDefault());
-    flag.addEventListener('click', () => replay().show(clip));
-    return flag;
+    };
+    return withoutFocus(button(look, () => replay().show(clip)));
   }
 
   return {
