@@ -213,7 +213,8 @@ export class Game implements UiActions {
   resume(): void {
     if (this.screen !== 'paused') return;
     this.screen = 'match';
-    this.people.clear();
+    // Two people may have found out in the pause menu that other keys work better.
+    this.people = this.peopleHere();
     this.ui.hidePause();
     this.send({ type: 'pause', paused: false });
     this.view.pause(false);
