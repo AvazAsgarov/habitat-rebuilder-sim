@@ -29,6 +29,8 @@ export function goalOf(
       const isWhole = text === drill!.firstStar || drill!.situations !== undefined;
       return isWhole ? text : `${drill!.measure.label} ${text}`;
     }
+    case 'cross':
+      return '1 piece carried across';
     case 'block':
       return '1 block in a container';
     case 'trees':

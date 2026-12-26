@@ -8,6 +8,7 @@ import type { Team } from '../../spec/field';
 import { penaltiesOf } from './bill';
 import { formatPoints } from './format';
 import { does, midSentence, sideOf, type Sides } from './team-words';
+import type { Reason } from './work';
 
 export type Ending = 'won' | 'lost' | 'draw';
 
@@ -25,19 +26,23 @@ const BIG_SHARE = 1 / 4;
 /** Both scores, the player's or the first friend's in front. */
 export type TwoScores = readonly [TeamScore, TeamScore];
 
-/** A few short lines. Every number in them can be found in the bill next to it. */
+/**
+ * A few short lines. Every number in them can be found in the bill next to it, except for those of a
+ * `reason`: the plates show how many trees each has, so it says why.
+ */
 export function whatDecided(
   { winner, margin, decidedBy }: Outcome,
   scores: TwoScores,
   treeValue: MatchResult['treeValue'],
   isFriends: boolean,
+  reason: Reason | null = null,
 ): string[] {
   const { team } = scores[0];
   const compare = (title: string, of: (score: TeamScore) => string): string =>
     `${title}: ${scores.map((score) => `${midSentence(sideOf(score.team, { team, isFriends }))} ${of(score)}`).join(', ')}.`;
   const blocks = ({ earned, trees }: TeamScore): string => formatPoints(earned - trees * treeValue);
   const lines: Record<Decision['cause'], () => string> = {
-    trees: () => compare('Finished trees', ({ trees }) => `${trees}`),
+    trees: () => reason?.text ?? compare('Finished trees', ({ trees }) => `${trees}`),
     blocks: () =>
       compare('Single blocks', (score) => blocks(score) + (score.team === team ? ' points' : '')),
     penalties: () => compare('Penalties', (score) => formatPoints(penaltiesOf(score))),

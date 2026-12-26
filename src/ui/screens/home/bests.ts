@@ -1,7 +1,7 @@
 /** The best of every robot in every mode: points in a match, the number and the stars in a drill. */
 import type { Measure } from '../../../modes';
 import type { ModeDefinition } from '../../../modes/types';
-import { bestResult, isOutdated, type BestRun } from '../../../progress';
+import { bestResult, isForTwo, isOutdated, type BestRun } from '../../../progress';
 import type { SavedResult } from '../../../progress/types';
 import { drillRecord, starSum } from '../../logic/drill-record';
 import { formatMeasure, formatPoints } from '../../logic/format';
@@ -49,12 +49,16 @@ export function createBests({ modes, robots }: UiData) {
       body.replaceChildren(...rows);
       table.hidden = rows.length === 0;
       none.hidden = rows.length > 0;
+      const { results } = state;
       const { treeValue } = state.settings;
-      none.textContent = `No match yet with ${treeValue} points for a finished tree.`;
+      none.textContent =
+        results.length > 0 && results.every(isForTwo)
+          ? 'Only matches that you play alone count here.'
+          : `No match yet with ${treeValue} points for a finished tree.`;
       onlyFor.textContent = `Only matches with ${treeValue} points for a finished tree.`;
       onlyFor.hidden =
         rows.length === 0 ||
-        state.results.every((result) => result.drill || result.treeValue === treeValue);
+        results.every((result) => result.drill || result.treeValue === treeValue);
     },
   };
 }

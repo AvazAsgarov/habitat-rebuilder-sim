@@ -92,20 +92,20 @@ describe('a result that finishes a step', () => {
 
   test('says which one, and what the player can do now', () => {
     expect(stepsDone(nothing, { ...nothing, results: [block] })).toEqual({
-      title: `Step 1 of ${SKILLS.length} done`,
-      skills: ['Place a block'],
+      title: `Steps 1 and 2 of ${SKILLS.length} done`,
+      skills: ['Get over the bumper', 'Place a block'],
     });
     const drill = { ...nothing, runs: [run('ramp-run', { stars: 1, mostStars: 1 })] };
     expect(stepsDone(nothing, drill)).toEqual({
-      title: `Step 2 of ${SKILLS.length} done`,
+      title: `Step 1 of ${SKILLS.length} done`,
       skills: ['Get over the bumper'],
     });
   });
 
   test('names all of them when it finishes several', () => {
     expect(stepsDone(nothing, { ...nothing, results: [tree] })).toEqual({
-      title: `Steps 1, 4 and 5 of ${SKILLS.length} done`,
-      skills: ['Place a block', 'Finish a tree', 'Play without a penalty'],
+      title: `Steps 1, 2, 3 and 5 of ${SKILLS.length} done`,
+      skills: ['Get over the bumper', 'Place a block', 'Finish a tree', 'Play without a penalty'],
     });
   });
 

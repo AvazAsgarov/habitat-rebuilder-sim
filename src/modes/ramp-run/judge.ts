@@ -4,18 +4,17 @@
  */
 import { StateView } from '../../rules/state-view';
 import type { RuleEvent } from '../../rules/types';
-import { headingOf, length, type Vec2 } from '../../shared/math';
+import { headingOf, type Vec2 } from '../../shared/math';
 import type { PieceState, RobotState, WorldState } from '../../sim/types';
 import { degrees } from '../../spec/units';
 import type { DrillJudge, DrillOutcome, DrillStatus, Mark } from '../drill';
 import { foulOf } from '../foul';
 import { Hand } from '../hand';
+import { isStanding } from '../standing';
 import type { SessionOptions } from '../types';
 import { courseOf, crossing, type Course } from './course';
 import * as words from './words';
 
-/** Slower than this a robot stands, in m/s and rad/s. */
-const STANDS = { speed: 0.05, rate: 0.2 } as const;
 /** The hand points home when it is no farther off than this, in radians. */
 const HAND_FIRST = degrees(45);
 /** Whoever backs up faster than this has chosen to come home like that, in m/s. */
@@ -143,9 +142,6 @@ function mistake(
   const because = foulOf(robot, events) ?? (lost && words.lost(lost));
   return because ? { value: null, because } : null;
 }
-
-const isStanding = ({ velocity, yawRate }: RobotState): boolean =>
-  length(velocity) < STANDS.speed && Math.abs(yawRate) < STANDS.rate;
 
 /** 1 when the hand points straight home, -1 straight away from it. Home is where z grows, for both teams. */
 const homeward = ({ rotation }: RobotState): number => -Math.sin(headingOf(rotation));

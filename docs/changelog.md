@@ -2,7 +2,7 @@
 
 All notable changes, newest first. Versions follow [the phases](design/simulator-design.md#phases).
 
-## 0.7
+## 0.7.0 Think like a team, not released yet
 
 **New**
 
@@ -11,6 +11,10 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - Eight situations with up to three stars each. The next one is always the one where you have the fewest stars. After three stars in all of them you get new ones, as many as you like. "All situations" lets you choose.
 - The learning path has a new step for it, after the first win against Rookie. What you have done stays done.
 
+**Better**
+
+- The home screen has three parts: Play, Train and Think. Each remembers what you chose there last. The comparison of the robots has its place under Think.
+
 **Changed**
 
 - The ramp run begins with the full load in the claw, right behind the start line. Before, you fetched it anew for every run, and that took three times as long as the run itself. A piece that you let go ends the run, also before the line.
@@ -18,6 +22,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 
 **For contributors**
 
+- A mode says in `group` where the home screen shows it. A page is one line in `src/ui/screens/home/index.ts`.
 - A match can begin in the middle: with pieces in the containers, one to three pieces in the claw, and what was charged before. The claw takes them before the clock starts, so the physics holds them.
 - A test finds a drill that has no step in the learning path.
 - A drill can have several situations, each with its own stars and its own best run. `npm run measure -- --only last-seconds` plays every choice in every one of them.
@@ -35,19 +40,30 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - Two halves of the picture with one clock between them. Each half shows only what is about its own robot, and the mouse turns the camera of the half in which it is. After the match the half of the winner grows over the whole window. When the window is too narrow, the match waits and says so.
 - The crew learns five short calls, such as "Bumper!" for "arm up". On Easy the display shows the next one, and every hint names the driver or the operator.
 - A result for two: who won, what decided it and what each team lost points for. Then play again, or swap sides or jobs.
+- The list of your results keeps matches of two as well, with both scores. Only matches that you play alone count for your best.
 - The replay shows the mistakes of both of you, or only yours.
 - While the clock runs, the browser asks before it closes the page. `Ctrl` is beside the keys for driving, and `Ctrl` and `W` close it at once.
 - In the camera "Driver" a small picture opens when your hand comes to your container. It shows from the side what the robot hides, so you see where the piece goes.
 - Foam that was pressed shows its dent, in a match and in a replay.
+- Play on the red side: in the settings, for every mode with one player. Everything is the other way round there, and in a real match you may have to start there.
+- After a defeat one sentence says why the bot had more trees: it was faster on every trip, it carried more, or you stood still for a long time.
+- The page of each robot begins with its catch, and so does the comparison. Tree Lifter and Roller Tube stack in the nursery, and nobody has said yet that this is allowed. So the comparison calls them "Best if allowed".
+- The page of each robot says what your team has to program itself. Our robots do it from the start.
 
 **Better**
 
 - The countdown stands in the clock instead of the middle of the field, so you see the pieces and can plan. What to do now stands above the keys instead of over the containers.
+- The learning path never asks for what you have shown already. A piece carried over the bumper counts in every mode, and so do a block and a tree in a drill. The first two steps have no clock.
+- Every result says what to try next, also when it has finished a step. If that is only another setting, such as Normal speed or the red side, a button plays again with it.
+- The home screen and the results name both robot speeds, yours and that of the bot.
+- The scenes of a replay stand in the order of the match.
 - The keys below the field fit in one row at the notebook size of 1366 x 768.
+- On a phone the page says that you need a laptop with a keyboard, shows the film and copies the link for you. A link that you send in a chat has a picture, a title and a sentence.
 - You choose the robot of the bot on the home screen, right below the bot. It was at the end of the settings.
 - "Behind" goes to the side at a container, so the arm no longer lies over it. "Behind" and "Claw" keep the robot clear of the score and the keys, also in a small window.
 - The small orange gears of the servos turn with the racks that they push.
 - At the bumper a crossing counts only when a wheel stands on the opponent's half. To touch its edge while you pick up pieces costs nothing. The card says "Wrong half of the bumper", and the replay draws the border over it.
+- Too many loose pieces cost points once they lie there for a whole second. Before, a cone that was a finger's width over the line for a moment could cost 300, and no referee would have seen it.
 - The tips for the first tree and for the wall now give the same distance.
 - The rules reference says what the competition asks for before and at the finals.
 - A robot no longer stays slow when both `Shift` keys were down.
@@ -56,6 +72,7 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 **For contributors**
 
 - A match has one or two players and each has their own commands, speed and rescue. `src/app/people.ts` says which key belongs to whom.
+- A robot says in `catch` what speaks against it. A result against a bot says in `work` how both robots worked.
 
 ## 0.5.0 VAR, 2026-12-25
 

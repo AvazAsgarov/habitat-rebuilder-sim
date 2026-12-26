@@ -3,7 +3,7 @@ import type { DrillResult, MatchResult, ModeDefinition } from '../../../modes/ty
 import { compareRuns, nextStar } from '../../logic/drill';
 import { formatMeasure } from '../../logic/format';
 import { pageKey } from '../../logic/key-names';
-import { withHelp } from '../../logic/names';
+import { conditionsOf } from '../../logic/names';
 import { COUNT_MS, countUp } from '../../parts/count-up';
 import { el, reducedMotion } from '../../parts/dom';
 import { keycaps } from '../../parts/keycaps';
@@ -19,7 +19,6 @@ export function drillResult(
   { title, drill }: ModeDefinition,
   { saved, bestRun }: AboutResult,
 ): ResultPage {
-  const { robotId, level } = result;
   const { measure } = drill!;
   const { unit } = measure;
   const verdict = bestRun && compareRuns(value, bestRun, measure);
@@ -30,8 +29,8 @@ export function drillResult(
       el(
         'p',
         { class: 'played-with' },
-        el('strong', {}, robotName(data, robotId)),
-        ` ${withHelp(level)}`,
+        el('strong', {}, robotName(data, result.robotId)),
+        `, ${conditionsOf(result)}`,
       ),
     ],
     story: [

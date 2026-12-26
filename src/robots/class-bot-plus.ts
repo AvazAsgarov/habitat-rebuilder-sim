@@ -73,6 +73,8 @@ export const classBotPlus: RobotDefinition = {
   id: 'class-bot-plus',
   name: 'Class Bot Plus',
   summary: 'One arm, and a claw that stays level.',
+  catch: 'It carries one piece at a time, so every tree takes three trips.',
+  stacksInNursery: false,
   motors: 3,
   servos: 2,
   capacity: 1,

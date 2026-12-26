@@ -14,6 +14,7 @@ export const situationOf = (seed: number): Situation => SITUATIONS[seed - 1] ?? 
 export const lastSeconds: ModeDefinition = {
   id: 'last-seconds',
   title: 'Last 30 seconds',
+  group: 'train',
   summary: 'What is worth doing now?',
   teaches: 'Deciding what to do with the last half minute',
   seconds: SECONDS,

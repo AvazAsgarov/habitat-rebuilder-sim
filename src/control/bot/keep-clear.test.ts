@@ -29,7 +29,7 @@ async function driverAt(own: StartPose, other: StartPose): Promise<Player> {
 }
 
 const allowed = (player: Player, ...actions: Action[]): Action[] => [
-  ...new Caution(player, Infinity, new Contact(player)).check({
+  ...new Caution(player, new Contact(player)).check({
     held: new Set(actions),
     pressed: new Set(),
   }).held,
@@ -58,7 +58,7 @@ test('robots that touch may only drive apart', async () => {
 test('counts since when the other robot has been in the way', async () => {
   const own = { x: 1, z: 1, heading: TO_CONTAINERS };
   const player = await driverAt(own, { x: 1, z: 0.46, heading: TO_CONTAINERS });
-  const caution = new Caution(player, Infinity, new Contact(player));
+  const caution = new Caution(player, new Contact(player));
   const press = (action: Action) => caution.check({ held: new Set([action]), pressed: new Set() });
   press('forward');
   expect(caution.blockedSince).toBe(player.time);
@@ -69,8 +69,8 @@ test('counts since when the other robot has been in the way', async () => {
 /** Thinks to the end. The time stands still meanwhile. */
 function think(player: Player): { way: Way | null; steps: number } {
   const reach = player.shape.reach('place-1');
-  const goals = openJobs(player, []).map(({ spot }, i) => ({ spot, reach, extra: i }));
-  const thoughts = wayToGoal(player, goals, 10);
+  const goals = openJobs(player, []).map(({ spot }, i) => ({ spot, reach, extra: i, work: 2 }));
+  const thoughts = wayToGoal(player, goals);
   for (let steps = 0; ; steps++) {
     const { done, value } = thoughts.next();
     if (done) return { way: value, steps };

@@ -1,6 +1,7 @@
 import type { BotSkill } from '../control/bot/types';
 import type { KeySetId, Side } from '../control/key-sets';
 import type { AssistLevel, Pace } from '../control/types';
+import type { Team } from '../spec/field';
 import type { TreeValue } from '../spec/rules';
 
 export type Quality = 'auto' | 'high' | 'balanced' | 'fast';
@@ -21,6 +22,8 @@ export interface Settings {
   readonly camera: CameraMode;
   readonly keyBar: KeyBar;
   readonly robotId: string;
+  /** Where the player starts. Two friends sit as they play: the left one is blue. */
+  readonly side: Team;
   readonly botSkill: BotSkill;
   /** The bot drives the same robot as the player, or this one. */
   readonly botRobot: 'same' | (string & {});

@@ -3,7 +3,7 @@ import { createRandom } from '../shared/random';
 import type { Vec3 } from '../shared/math';
 import type { RuleId } from '../spec/rules';
 import { TEAMS, type Team } from '../spec/field';
-import { clipsOf, lastMistake, totalAt, type Clip } from './clips';
+import { biggest, clipsOf, lastMistake, totalAt, type Clip } from './clips';
 import type { Moment } from './types';
 
 const WHOLE = { start: 0, end: 183 };
@@ -165,27 +165,17 @@ describe('a new leader', () => {
 });
 
 describe('order and length', () => {
-  test('a few clips follow the clock', () => {
-    const clips = clipsOf([loose(10), tree(50), moment(90)], WHOLE);
-    expect(clips.map(({ time }) => time)).toEqual([10, 50, 90]);
-  });
-
-  test('the three that moved the score most come first, then the others in time', () => {
+  test('the clips follow the clock, however much each one counted', () => {
     const wall: Partial<Moment> = { rule: 'P-CROSS', points: -50 };
     const all = [
       moment(5, wall),
       moment(10, { rule: 'P-CARRY', points: -300 }),
-      moment(15, wall),
-      tree(20),
       moment(25, wall),
+      tree(20),
+      moment(15, wall),
       fall(30),
     ];
-    expect(clipsOf(all, WHOLE).map(({ time }) => time)).toEqual([10, 20, 30, 5, 15, 25]);
-  });
-
-  test('of equal ones the earlier comes first', () => {
-    const all = [moment(30), moment(10), moment(20), moment(5)];
-    expect(clipsOf(all, WHOLE).map(({ time }) => time)).toEqual([5, 10, 20, 30]);
+    expect(clipsOf(all, WHOLE).map(({ time }) => time)).toEqual([5, 10, 15, 20, 25, 30]);
   });
 
   test('a clip shows what came before and after', () => {
@@ -219,6 +209,12 @@ describe('the last mistake', () => {
   test('there may be none', () => {
     expect(lastMistake(clipsOf([tree(50)], WHOLE), 'blue')).toBeNull();
   });
+});
+
+test('what counted most is the biggest change of the score, and the first of several', () => {
+  const clips = clipsOf([loose(10), tree(20), fall(30), moment(40)], WHOLE);
+  expect(biggest(clips)).toMatchObject({ kind: 'tree', time: 20 });
+  expect(biggest([])).toBeNull();
 });
 
 test('beside every scene stands the sum of all that was decided until then, for both teams', () => {

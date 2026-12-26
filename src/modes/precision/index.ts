@@ -8,6 +8,7 @@ const targets = starTargets('precision', 'higher', 1);
 export const precision: ModeDefinition = {
   id: 'precision',
   title: 'Precision',
+  group: 'train',
   summary: 'A second tree in one container',
   teaches: 'Placing without touching the wall or the other tree',
   seconds: 120,
