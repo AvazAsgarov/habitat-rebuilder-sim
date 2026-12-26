@@ -132,6 +132,25 @@ The engine solves all pushes of a step in rounds. It gets lost when a robot of 6
 
 [Tests](../../src/sim/mass.test.ts) check all of them.
 
+### When the engine goes wrong
+
+The engine sometimes gets a push wrong. We count that in clumsy matches: two robots drive for 90 seconds without care, press on pieces, and drive into each other. These are the same 200 matches for both versions:
+
+| In 200 matches | Now | Version 0.5.0 |
+|---|---|---|
+| A robot gets faster than 3 m/s and flies off | in none | in 2, once at 520 m/s |
+| A robot jumps more than 5 cm, or tips by more than 17 degrees, within one step | in 1 | in 2, the same two |
+| A robot stands more than 10 cm above the mat for a while. We have not looked into why | in 3 | in 4 |
+| A robot lies upside down | in none | in 1 |
+| A part of a robot reaches 5 m/s, or 40 rad/s if it is no wheel | in 2, for one step each | in 20, for 1,021 steps together |
+| A part of a robot gets faster than 2.6 m/s | in 46 | in 110 |
+
+5 m/s and 40 rad/s are the net. Version 0.5.0 had none.
+
+The net and the other changes do most of the work here. Without rule 6, but with the net, the same matches have one jump too, and no part of a robot reaches the net. So these matches do not show that rule 6 helps. One moment does: in the match in which a robot flew off, we went on from one step before with rule 6 and without it. Without it the robot is gone, with it nothing happens.
+
+The robot that jumped had no foam near it. It stood at a container with its tube down, and the other robot drove into it. The step can be repeated: without the engine's correction of positions the robot moves 1 mm instead of 126 mm. Without the net it moves just as far.
+
 ## Foam gives way
 
 The pieces are expanded polystyrene, the white foam of packaging. Where the frame or a wheel presses on it, it gives way. Then most of the dent comes back.
