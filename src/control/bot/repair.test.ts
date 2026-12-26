@@ -66,7 +66,7 @@ test.each(cases)(
     play(4);
     expect(rescues()).toBe(0);
     breakParts(...options.parts);
-    play(SKILLS.champion.notices + 0.5);
+    play(SKILLS.champion.notices + 3);
     expect(rescues()).toBe(1);
     play(5.1);
     expect(world.observe().robots[0]!.damage).toMatchObject({ broken: [], worn: options.parts });

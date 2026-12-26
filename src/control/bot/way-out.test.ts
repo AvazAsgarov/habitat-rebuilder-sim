@@ -23,7 +23,7 @@ async function wayFrom(own: StartPose, other: StartPose) {
   const thoughts = wayOut(player);
   let step = thoughts.next();
   while (!step.done) step = thoughts.next();
-  return { way: step.value, survey: new Survey(player, { isNarrow: true }), stand: player.stand };
+  return { way: step.value, survey: new Survey(player, true), stand: player.stand };
 }
 
 const LOOKS_AT_CONTAINERS = Math.PI / 2;

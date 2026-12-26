@@ -1,14 +1,12 @@
 /** The other robot on the field: where it is, where it will be in a moment, and how close. */
+import type { Vec2 } from '../../shared/math';
 import type { RobotState } from '../../sim/types';
 import { convexHull } from '../../sim/geometry';
 import type { Player } from '../autopilot/player';
-import { gapBetween, moved, outlineOf, turned, type Outline } from './outline';
+import { gapBetween, moved, outlineOf, type Outline } from './outline';
 
 /** Seconds that a driver looks ahead when another robot moves. */
 const LOOK_AHEAD = 0.35;
-/** With less than this in that time it stands still, in metres and radians. */
-const DRIVES = 0.01;
-const TURNS = 0.1;
 /** With the middles of both robots farther apart than this, in metres, nothing can happen soon. */
 const FAR = 1.7;
 
@@ -19,7 +17,7 @@ export interface Rival {
   readonly soon: Outline;
 }
 
-export const rivalOf = ({ state, team }: Player): RobotState | undefined =>
+const rivalOf = ({ state, team }: Player): RobotState | undefined =>
   state.robots.find((robot) => robot.team !== team);
 
 /** The other robot, or null when there is none or when it is far away. */
@@ -32,16 +30,10 @@ export function rivalNear(player: Player, far = FAR): Rival | null {
   ];
   if (Math.hypot(dx, dz) > far) return null;
   const outline = outlineOf(robot);
-  return { robot, outline, soon: soonOf(robot, outline) };
-}
-
-/** Where it drives, and where its arm swings to when it turns. */
-function soonOf({ position, velocity, yawRate }: RobotState, outline: Outline): Outline {
-  const [dx, dz, angle] = [velocity[0], velocity[2], yawRate].map((rate) => rate * LOOK_AHEAD);
-  if (Math.hypot(dx!, dz!) < DRIVES && Math.abs(angle!) < TURNS) return outline;
-  const after = (share: number): Outline =>
-    moved(turned(outline, [position[0], position[2]], share * angle!), [share * dx!, share * dz!]);
-  return convexHull([...outline, ...after(0.5), ...after(1)]);
+  const way: Vec2 = [robot.velocity[0] * LOOK_AHEAD, robot.velocity[2] * LOOK_AHEAD];
+  const soon =
+    Math.hypot(...way) < 0.01 ? outline : convexHull([...outline, ...moved(outline, way)]);
+  return { robot, outline, soon };
 }
 
 /** Metres of air between both robots, infinite when they are far apart. */

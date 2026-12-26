@@ -1,20 +1,17 @@
-/** Decides what is worth doing in the time that is left: points on one side, seconds on the other. */
-import { MAX_LOOSE, RULES } from '../../spec/rules';
+/** Decides what is worth doing in the time that is left. */
 import type { PieceKind } from '../../spec/pieces';
+import { RULES } from '../../spec/rules';
 import { stackOf, type Job } from './jobs';
-import { TREE, WORTH, type Stack } from './stacks';
+import { canAdd, TREE, WORTH, type Stack } from './stacks';
 
 export interface Situation {
   /** What can be built with what is in the hand. */
   readonly jobs: readonly Job[];
-  /** What is in the hand, from the bottom up. */
   readonly load: Stack;
-  /** All pieces on the floor that can go into a stack. */
+  /** All pieces on the floor that can be taken. */
   readonly supply: readonly PieceKind[];
-  /** Pieces that lie on the own side and cost points, fallen ones as well. */
-  readonly loose: number;
-  /** Chance that one more gets loose before the next one is away. */
-  readonly nextComes: number;
+  /** Those that lie on the own side. */
+  readonly loose: readonly PieceKind[];
   readonly capacity: number;
   readonly canTopOut: boolean;
   readonly timeLeft: number;
@@ -23,54 +20,51 @@ export interface Situation {
   readonly delivering: number;
 }
 
-export type Deed =
-  /** Takes the next piece for a stack. */
-  | { readonly do: 'take'; readonly kind: PieceKind }
-  | { readonly do: 'set down'; readonly job: Job }
-  /** Takes any loose piece, only to get it off the own side. */
-  | { readonly do: 'tidy' }
+export type Plan =
+  | { readonly do: 'build'; readonly job: Job }
+  /** Takes a loose piece away from the own side. */
+  | { readonly do: 'clean'; readonly kind: PieceKind }
   /** Sets the load down in the nursery, because it fits nowhere. */
-  | { readonly do: 'put back' };
+  | { readonly do: 'put back' }
+  | { readonly do: 'rest' };
 
-/** Something to do next. It is part of a longer job: these are the points and seconds of all of it. */
-export type Option = Deed & { readonly points: number; readonly seconds: number };
-
+const LOOSE_COSTS = -RULES['P-LOOSE'].points;
+/** With so many loose pieces a push is enough for the fourth one, which costs 300 points. */
+export const MANY = 2;
 /** It may also start something that needs a little luck: a load that comes too late costs nothing. */
 const LUCK = 0.5;
 
-/** Points that so many loose pieces will cost: each one at the end, and a fourth one at once. */
-function costOf(loose: number, nextComes: number): number {
-  const risk = nextComes ** Math.max(0, MAX_LOOSE + 1 - loose);
-  return -loose * RULES['P-LOOSE'].points - risk * RULES['P-FIELD'].points;
+interface Option {
+  readonly job: Job;
+  readonly seconds: number;
+  /** Points for each second. */
+  readonly worth: number;
+  /** Loose pieces that it uses. */
+  readonly uses: number;
 }
 
-/** Points that it costs when the next piece gets loose, and there are so many then. */
-export const costOfLoose = (loose: number, nextComes: number): number =>
-  costOf(loose, nextComes) - costOf(loose - 1, nextComes);
-
-/**
- * Points that it saves to take one of them away. Once the fourth one is there, its 300 points are
- * gone. But they can be lost again as soon as only three are left, so then it is all or nothing.
- */
-export function savedBy(loose: number, nextComes: number): number {
-  if (loose <= MAX_LOOSE) return costOfLoose(loose, nextComes);
-  const lost = -RULES['P-FIELD'].points;
-  return (costOf(loose, nextComes) - lost - costOf(0, nextComes)) / loose;
-}
+/** The kind that comes into the hand next. */
+export const nextKind = (job: Job, load: Stack): PieceKind => missingFor(job, load).at(-1)!;
 
 const count = (stack: readonly PieceKind[], kind: PieceKind): number =>
   stack.filter((other) => other === kind).length;
 
+/** What still has to be taken for a job, from the bottom up. */
+function missingFor(job: Job, load: Stack): Stack {
+  const stack = stackOf(job);
+  return stack.slice(0, stack.length - load.length);
+}
+
 const isThere = (wanted: Stack, supply: readonly PieceKind[]): boolean =>
   wanted.every((kind) => count(wanted, kind) <= count(supply, kind));
 
-/** The next step of a job, or null when a piece for it is missing. */
-function stepOf(job: Job, situation: Situation): Option | null {
-  const { load, supply, capacity, canTopOut, timeLeft, fetching, delivering } = situation;
-  const stack = stackOf(job);
-  const missing = stack.slice(0, stack.length - load.length);
-  if (!isThere(missing, supply)) return null;
+function optionFor(job: Job, situation: Situation): Option {
+  const { load, supply, loose, capacity, canTopOut, timeLeft, fetching, delivering } = situation;
+  const missing = missingFor(job, load);
   const seconds = missing.length * fetching + delivering;
+  const uses =
+    Math.min(count(missing, 'block'), count(loose, 'block')) +
+    Math.min(count(missing, 'cone'), count(loose, 'cone'));
   const rest = TREE.slice(job.to);
   const finishing = rest.length * fetching + Math.ceil(rest.length / capacity) * delivering;
   const canFinish =
@@ -78,35 +72,44 @@ function stepOf(job: Job, situation: Situation): Option | null {
     isThere([...missing, ...rest], supply) &&
     (canTopOut || rest.join() !== 'cone');
   // The first pieces earn little, but without them there is no tree.
-  const share = canFinish ? (WORTH.at(-1)! * stack.length) / TREE.length : 0;
-  const points = Math.max(WORTH[job.to]! - WORTH[job.from]!, share);
-  // Pieces come into the hand from the top one down.
-  const kind = missing.at(-1);
-  return { ...(kind ? { do: 'take', kind } : { do: 'set down', job }), points, seconds };
+  const share = canFinish ? (WORTH.at(-1)! * (job.to - job.from)) / TREE.length : 0;
+  const points = Math.max(WORTH[job.to]! - WORTH[job.from]!, share) + uses * LOOSE_COSTS;
+  return { job, seconds, uses, worth: points / seconds };
 }
 
-/** Everything that makes sense now. */
-export function optionsIn(situation: Situation): Option[] {
-  const { jobs, load, loose, nextComes, timeLeft, fetching, delivering } = situation;
-  const options = jobs.map((job) => stepOf(job, situation)).filter((step) => step !== null);
-  const isEmpty = load.length === 0;
-  if (isEmpty && loose > 0) {
-    // At the end of the match it just keeps the piece in its hand.
-    const seconds = fetching + Math.min(delivering, Math.max(0, timeLeft - fetching));
-    options.push({ do: 'tidy', points: savedBy(loose, nextComes), seconds });
+const best = (options: readonly Option[]): Option | undefined =>
+  options.reduce<Option | undefined>(
+    (top, option) => (!top || option.worth > top.worth ? option : top),
+    undefined,
+  );
+
+export function decide(situation: Situation): Plan {
+  const { load, loose, capacity, timeLeft, fetching, delivering } = situation;
+  const jobs = situation.jobs.filter((job) => isThere(missingFor(job, load), situation.supply));
+  const options = jobs
+    .map((job) => optionFor(job, situation))
+    // With the same worth, the higher stack is closer to its tree.
+    .sort((a, b) => b.job.from - a.job.from);
+  const possible = options.filter(({ seconds }) => seconds <= timeLeft);
+  const choice = best(possible);
+
+  const kind = loose.includes('cone') && canAdd(load, 'cone', capacity) ? 'cone' : 'block';
+  if (loose.includes(kind) && canAdd(load, kind, capacity)) {
+    const others = loose.length - (choice?.uses ?? 0);
+    const trips = Math.ceil(others / capacity) - 1;
+    const cleaning = others * fetching + trips * delivering;
+    const isTime = others > 0 && timeLeft < cleaning + (choice?.seconds ?? 0);
+    if (isTime && timeLeft > LUCK * fetching) return { do: 'clean', kind };
+    if (load.length === 0 && loose.length >= MANY && !choice?.uses) {
+      const useful = best(possible.filter(({ uses }) => uses > 0));
+      return useful ? { do: 'build', job: useful.job } : { do: 'clean', kind };
+    }
   }
-  if (!isEmpty && jobs.length === 0) {
-    options.push({ do: 'put back', points: 1, seconds: delivering + fetching });
+  if (choice) return { do: 'build', job: choice.job };
+  if (jobs.length === 0 && load.length > 0 && timeLeft > delivering + fetching) {
+    return { do: 'put back' };
   }
-  const inTime = options.filter(({ seconds }) => seconds <= timeLeft);
-  if (inTime.length > 0) return inTime;
-  return options.filter((option) => option.do !== 'put back' && option.seconds * LUCK < timeLeft);
+  const [quickest] = options.sort((a, b) => a.seconds - b.seconds);
+  if (quickest && timeLeft > LUCK * quickest.seconds) return { do: 'build', job: quickest.job };
+  return { do: 'rest' };
 }
-
-/** Points that a second is worth: what the best option brings. */
-export const priceOf = (options: readonly Option[]): number =>
-  Math.max(...options.map(({ points, seconds }) => points / seconds));
-
-/** Seconds of detour that it would rather drive than do this instead of the best option. */
-export const lossBy = ({ points, seconds }: Option, price: number): number =>
-  seconds - points / price;
