@@ -82,19 +82,19 @@ export function shapeOf(robot: RobotDefinition): Shape {
       ),
     };
   };
-  // A bot asks for them before every move, and every match of the strategy lab waits for its bot.
   return {
-    ...{ axle, body },
-    hand: remembered(hand),
-    reach: remembered((pose) => toolPointIn(robot, pose)[0] - axle),
+    axle,
+    body,
+    hand: kept(hand),
+    reach: kept((pose) => toolPointIn(robot, pose)[0] - axle),
   };
 }
 
-/** The robot does not change, so every pose has to be worked out only once. */
-function remembered<T>(find: (pose: PoseName) => T): (pose: PoseName) => T {
-  const known = new Map<PoseName, T>();
+/** A robot does not change, so each ready position has to be worked out only once. */
+function kept<Result>(workOut: (pose: PoseName) => Result): (pose: PoseName) => Result {
+  const known = new Map<PoseName, Result>();
   return (pose) => {
-    if (!known.has(pose)) known.set(pose, find(pose));
+    if (!known.has(pose)) known.set(pose, workOut(pose));
     return known.get(pose)!;
   };
 }

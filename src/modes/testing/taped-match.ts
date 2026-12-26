@@ -42,6 +42,11 @@ export function drive(session: Session, { held, pressed, rescue }: Step): Sessio
   return session.update();
 }
 
+/**
+ * Points are not sure for a quarter of a second after a piece is let go, and a match goes back only to
+ * full seconds. After this wait at the start a full second falls into such a quarter.
+ */
+const WAIT = 0.7;
 /** Seconds of play: it builds trees, is lifted out by its team, and drives where it must not be. */
 const BUILDS = 26;
 const LIFTED = 6;
@@ -59,6 +64,7 @@ export function createRoughDriver(robotId: string): (state: WorldState) => Step 
   const autopilot = new Autopilot(getRobot(robotId), 'blue', { seed: 5 });
   let next = 0;
   return (state) => {
+    if (state.time < WAIT) return { held: [], pressed: [] };
     if (state.time < BUILDS) {
       const { held, pressed } = autopilot.next(state);
       return { held: [...held], pressed: [...pressed] };

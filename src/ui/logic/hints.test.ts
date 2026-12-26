@@ -70,6 +70,7 @@ function sentences(signs: KeySigns): string[] {
     pullNow(damage('left-front-chain'), { ...DRIVING, pace: 'full' }, signs),
     ...ways.flatMap((way) => [coneHint(way, false, signs), holdHint(way, signs)]),
     handHint('hard', signs),
+    handHint('easy', signs),
     ...ROBOTS.map((robot) => aiming(robot, 'hard', signs).intro),
   ];
 }

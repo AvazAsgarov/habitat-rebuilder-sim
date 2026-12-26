@@ -1,4 +1,4 @@
-/** The field from above, as the blue team sees it: whose side is whose. True to scale. */
+/** The field from above, whose side is whose. True to scale. */
 import { CONTAINER, CONTAINER_SPOTS, FIELD_SIZE_IN, PLAN, type PlanRect } from '../../spec/field';
 import { INCH } from '../../spec/units';
 import { svg } from './dom';
@@ -23,7 +23,7 @@ export function fieldMap(): SVGSVGElement {
   const { blueTape, redTape, bumper, nursery, bluePlot, redPlot } = PLAN;
   return svg(`
     <svg class="field-map" viewBox="-1 -1 ${FIELD_SIZE_IN + 2} ${FIELD_SIZE_IN + 2}" role="img"
-      aria-label="The field from above: your side on the left, the opponent on the right, and the nursery for both in front">
+      aria-label="The field from above: the blue side on the left, the red side on the right, and the nursery for both in front">
       ${area('blue side', side(0, half, 0, FIELD_SIZE_IN))}
       ${area('red side', side(half, FIELD_SIZE_IN, 0, FIELD_SIZE_IN))}
       ${CONTAINER_SPOTS.map(container).join('')}
@@ -32,8 +32,8 @@ export function fieldMap(): SVGSVGElement {
       ${area('blue plot', bluePlot)}${area('red plot', redPlot)}
       ${area('bumper', bumper)}
       <rect class="wall" x="0" y="0" width="${FIELD_SIZE_IN}" height="${FIELD_SIZE_IN}"/>
-      ${words(33, 40, 'Your side')}
-      ${words(107, 40, 'Opponent')}
+      ${words(33, 40, 'Blue side')}
+      ${words(108, 40, 'Red side')}
       ${words(half, 78.7, 'Bumper')}
       ${words(half, 108, 'Nursery', 'for both')}
       ${words(12, 131.5, 'Start')}${words(129, 131.5, 'Start')}

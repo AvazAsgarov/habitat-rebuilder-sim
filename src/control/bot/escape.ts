@@ -1,5 +1,5 @@
 /** What a bot does when it cannot go on: it makes room, works itself free or asks for help. */
-import { wrapAngle } from '../../shared/math';
+import { wrapAngle, type Vec3 } from '../../shared/math';
 import { CONTAINER_SPOTS, FIELD_SIZE } from '../../spec/field';
 import { MATCH_SECONDS } from '../../spec/rules';
 import { follow } from '../autopilot/driving';
@@ -12,7 +12,6 @@ import { gapToRival } from './rival';
 import { towards } from './steps';
 import { Survey, type Outlook } from './survey';
 import type { Trouble } from './trouble';
-import { wayOut } from './way-out';
 import { wayAside, wayHome } from './ways';
 
 /** Seconds that it waits aside to let the other robot pass. */
@@ -21,12 +20,12 @@ const LET_PASS = 0.6;
 const IN_THE_WAY = 0.15;
 /** It is free when it has got this far, in metres. */
 const FREE = 0.08;
-/** After so many seconds in the same place it cannot help itself. */
+/** After so many seconds without room to turn it cannot help itself. */
 const HOPELESS = 8;
-/** With the right to push, it knows that sooner. */
+/** It knows that sooner with the right to push, or when nobody will make room. */
 const GIVES_UP = 5;
-/** When the last try is longer ago than this, in seconds, it was free in between. */
-const FORGETS = 2;
+/** Nobody should think that the program has stopped. So after so many seconds it always calls. */
+const LONGEST_STAND = 15;
 /** Seconds until it looks again when it sees no way at all. */
 const LOOK_AGAIN = 0.1;
 const HALF = FIELD_SIZE / 2;
@@ -56,9 +55,11 @@ const ALONG_LINE = 1;
 const NEXT_RESCUE = 30;
 
 export class Escape {
-  /** Where and since when it has been trying to get off the other robot. */
-  private held = { from: { x: 0, z: 0 }, since: 0, until: -Infinity };
+  /** Where and since when nothing has worked, or null. */
+  private trouble: { readonly at: Stand; readonly since: number } | null = null;
   private rescuedAt = -Infinity;
+  /** Where the robots were after the last rescue, until something works again. */
+  private rescued: readonly Vec3[] | null = null;
 
   constructor(
     private readonly player: Player,
@@ -70,15 +71,44 @@ export class Escape {
     return new Survey(this.player).mayTrespass || gapToRival(this.player) < IN_THE_WAY;
   }
 
+  /** It cannot turn where it is, so it does not get away by itself. */
+  get isHeld(): boolean {
+    return !new Survey(this.player).hasRoomToTurn(this.player.stand);
+  }
+
+  /** Call after every move, whether it worked or not. */
+  note(hasWorked: boolean): void {
+    const { stand, time } = this.player;
+    if (hasWorked) this.trouble = this.rescued = null;
+    else if (!this.trouble || distance(stand, this.trouble.at) > FREE)
+      this.trouble = { at: stand, since: time };
+  }
+
+  /** Seconds in which nothing has worked, one try after the other in the same place. */
+  get failingFor(): number {
+    return this.trouble ? this.player.time - this.trouble.since : 0;
+  }
+
+  /** No way leads on. It asks for help, but only when it is held or when it has stood for long. */
+  *askForHelp(isAnybodyMoving: boolean): Keys<boolean> {
+    const seconds = this.failingFor;
+    if (seconds > LONGEST_STAND && this.mayCall(0)) {
+      yield* this.callForHelp(0);
+      return true;
+    }
+    if (seconds <= (isAnybodyMoving ? HOPELESS : GIVES_UP) || !this.isHeld || !this.mayCall())
+      return false;
+    yield* this.callForHelp();
+    return true;
+  }
+
   /** Makes room for the other robot and lets it pass. */
   *stepAside(): Keys {
-    const { player } = this;
     const { mayPush } = this.outlook();
-    const seconds = this.heldFor();
+    const seconds = this.failingFor;
     if (seconds > (mayPush ? GIVES_UP : HOPELESS) && this.mayCall()) yield* this.callForHelp();
     else if (seconds > 0 && mayPush) yield* this.pushFree();
     else yield* this.makeRoom();
-    this.held.until = player.time;
   }
 
   private *makeRoom(): Keys {
@@ -96,7 +126,7 @@ export class Escape {
   /** Drives back over the line, on the shortest way. When the other robot blocks it, the team helps. */
   *goHome(): Keys {
     const { player, guard } = this;
-    if (this.heldFor() > GIVES_UP && this.mayCall()) return yield* this.callForHelp();
+    if (this.failingFor > GIVES_UP && this.mayCall()) return yield* this.callForHelp();
     const outlook = this.outlook();
     const way = yield* wayHome(player, outlook);
     guard.reset();
@@ -104,7 +134,6 @@ export class Escape {
     else if (outlook.mayPush) yield* this.hold(this.keysHome(), TRIES_KEY);
     else yield* player.wait(LOOK_AGAIN);
     guard.reset();
-    this.held.until = player.time;
   }
 
   private keysHome(): Action[] {
@@ -123,18 +152,10 @@ export class Escape {
     while (player.time < end) yield* player.hold(...keys);
   }
 
-  /** Seconds that it has been trying to get away from this place, one try after the other. */
-  private heldFor(): number {
-    const { stand, time } = this.player;
-    const { from, until } = this.held;
-    const isSame = time - until < FORGETS && Math.hypot(stand.x - from.x, stand.z - from.z) < FREE;
-    if (!isSame) this.held = { from: stand, since: time, until: time };
-    return time - this.held.since;
-  }
-
   /**
    * The other robot holds this one, so it may push. Nobody can tell which way works, so it tries the
-   * keys and goes on with those that move it, until it has room to turn.
+   * keys and goes on with those that move it, until it has room to turn. Once the two are apart, it
+   * stops at once: whoever touches the other robot again has started a hit of its own.
    */
   private *pushFree(): Keys {
     const { player } = this;
@@ -142,11 +163,12 @@ export class Escape {
       const since = player.time;
       while (player.time - since < LONGEST) {
         yield* player.hold(...keys);
+        if (!this.outlook().mayPush) return this.guard.reset();
         if (player.time - since > TRIES_KEY && this.speed < MOVES) break;
         if (this.isAtLine(keys[0]!)) break;
         if (player.state.tick % 12 === 0 && new Survey(player).hasRoomToTurn(player.stand)) break;
       }
-      if (!this.outlook().mayPush || new Survey(player).hasRoomToTurn(player.stand)) break;
+      if (new Survey(player).hasRoomToTurn(player.stand)) break;
     }
     this.guard.reset();
   }
@@ -177,17 +199,6 @@ export class Escape {
     ];
   }
 
-  /** Leaves a narrow place with short moves. False when that is not possible either. */
-  *manoeuvre(): Keys<boolean> {
-    const { player, guard } = this;
-    const way = yield* wayOut(player);
-    guard.reset();
-    if (!way) return false;
-    yield* guard.unless(follow(player, way), () => null);
-    guard.reset();
-    return true;
-  }
-
   /**
    * Rocks back and forth, and asks for help when that does not work. It never shoves the other robot:
    * a robot that is held and stands still pays nothing, but pushing back is a hit of its own.
@@ -196,8 +207,8 @@ export class Escape {
     const { player, guard } = this;
     const start = player.stand;
     for (const keys of WRIGGLE) {
-      if (this.isAtLine(keys[0])) continue;
-      yield* this.hold(keys, ATTEMPT);
+      const end = player.time + ATTEMPT;
+      while (player.time < end && !this.isAtLine(keys[0])) yield* player.hold(...keys);
       if (distance(player.stand, start) > FREE) {
         yield* player.wait(LOOK_AROUND);
         return guard.reset();
@@ -209,14 +220,25 @@ export class Escape {
 
   /** A broken robot builds nothing, so it does not wait for help, however soon that comes again. */
   *getRepaired(): Keys {
+    this.rescued = null;
     yield* this.callForHelp(0);
     this.guard.reset();
   }
 
-  /** So soon after the last rescue, or so late in the match, the next one is not worth its points. */
-  mayCall(pause = NEXT_RESCUE): boolean {
+  /**
+   * So soon after the last rescue, or so late in the match, the next one is not worth its points. And
+   * when nobody has moved since the last one, the next one would change nothing.
+   */
+  private mayCall(pause = NEXT_RESCUE): boolean {
     const { time } = this.player;
+    if (this.rescued && !this.hasMovedSince(this.rescued)) return false;
     return time - this.rescuedAt >= pause && MATCH_SECONDS - time >= LAST_RESCUE;
+  }
+
+  private hasMovedSince(places: readonly Vec3[]): boolean {
+    return this.player.state.robots.some(
+      ({ position: [x, , z] }, i) => Math.hypot(x - places[i]![0], z - places[i]![2]) > FREE,
+    );
   }
 
   /** The team lifts the robot free, for the price of a rescue. */
@@ -225,6 +247,8 @@ export class Escape {
     if (!this.mayCall(pause)) return yield* player.wait(LET_PASS);
     this.rescuedAt = player.time;
     yield* player.rescue();
+    this.trouble = null;
+    this.rescued = player.state.robots.map(({ position }) => position);
   }
 }
 

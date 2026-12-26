@@ -1,6 +1,6 @@
 /** Claw fingers that move together like a geared pair and squeeze with a limited force. */
 import { clamp } from '../../shared/math';
-import type { Joint } from '../../robots/types';
+import type { PoweredJoint } from '../../robots/types';
 
 /** Each finger hangs on a spring this stiff (rad/s together with its mass). */
 const STIFFNESS = 120;
@@ -23,7 +23,7 @@ export interface ClawState {
 export function clawTarget(
   state: ClawState,
   goal: number,
-  joint: Joint,
+  joint: PoweredJoint,
   reach: number,
   fingers: readonly number[],
   dt: number,

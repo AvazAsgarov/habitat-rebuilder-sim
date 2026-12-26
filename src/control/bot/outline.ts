@@ -3,15 +3,23 @@ import type { Vec2 } from '../../shared/math';
 import type { RobotState } from '../../sim/types';
 import { convexHull } from '../../sim/geometry';
 import type { Stand } from '../autopilot/player';
-import type { Box } from '../autopilot/shape';
+import type { Shape } from '../autopilot/shape';
+import { liesDown, shadowOf } from './lying';
 
 export type Outline = readonly Vec2[];
 
+/** The keys of a bot never bring it closer to the other robot than this, in metres. */
+export const CLOSEST = 0.04;
 /** The claw with its fingers and its load reaches this far around the point between its pads. */
 export const HAND = 0.075;
 
 /** Everything that another robot could run into. */
-export function outlineOf({ footprint, toolPoint: [x, , z] }: RobotState): Outline {
+export function outlineOf(robot: RobotState): Outline {
+  if (liesDown(robot)) return shadowOf(robot);
+  const {
+    footprint,
+    toolPoint: [x, , z],
+  } = robot;
   return convexHull([
     ...footprint,
     [x - HAND, z - HAND],
@@ -21,14 +29,31 @@ export function outlineOf({ footprint, toolPoint: [x, , z] }: RobotState): Outli
   ]);
 }
 
-/** The corners of a box around a robot that stands here. */
-export function boxAt({ front, back, side }: Box, { x, z, heading }: Stand): Outline {
+/** The corners of a robot with its hand raised: metres ahead of its axle, and to its right. */
+export type Corners = readonly Vec2[];
+
+export function cornersOf({ body: { front, back, side }, reach }: Shape): Corners {
+  const tip = Math.max(front, reach('carry') + HAND);
+  const hand: Vec2[] =
+    tip > front
+      ? [
+          [tip, -HAND],
+          [tip, HAND],
+        ]
+      : [];
+  return [[back, side], [back, -side], [front, -side], ...hand, [front, side]];
+}
+
+/** Everything that it covers on a straight way, negative for backwards. */
+export const swept = (corners: Corners, way: number): Corners =>
+  corners.map(([ahead, right]): Vec2 => [ahead > 0 === way > 0 ? ahead + way : ahead, right]);
+
+export function placed(corners: Corners, { x, z, heading }: Stand): Outline {
   const [fx, fz] = [Math.cos(heading), -Math.sin(heading)];
-  const corner = (ahead: number, right: number): Vec2 => [
+  return corners.map(([ahead, right]) => [
     x + ahead * fx - right * fz,
     z + ahead * fz + right * fx,
-  ];
-  return [corner(back, side), corner(back, -side), corner(front, -side), corner(front, side)];
+  ]);
 }
 
 export const moved = (outline: Outline, [x, z]: Vec2): Outline =>

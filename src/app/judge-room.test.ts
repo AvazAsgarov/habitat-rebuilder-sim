@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { JUDGE_KEYS, RULE_KEYS } from '../control';
 import type { Clip } from '../modes/clips';
-import { judgedOptions, PLAY_RULES, type Violation } from '../modes/judging';
+import { END_RULES, judgedOptions, PLAY_RULES, type Violation } from '../modes/judging';
 import type { Mark } from '../progress';
 import type { GameView } from '../render/types';
 import type { WorldSetup } from '../sim/types';
@@ -202,10 +202,11 @@ describe('when time is up', () => {
 
   test('one side after the other is judged from the still picture', () => {
     expect(finish()).toMatchObject({ stage: 'end-picture', time: END, picture: { team: 'blue' } });
-    press('Digit2');
+    press(RULE_KEYS[END_RULES.indexOf('P-WALL')]!);
     expect([...draw().picture!.marked]).toEqual(['P-WALL']);
     press(JUDGE_KEYS.whistle);
     expect(draw().picture!.answers).toMatchObject([
+      { kind: 'fine' },
       { kind: 'fine' },
       { kind: 'right', violation: wall },
       { kind: 'fine' },

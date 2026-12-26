@@ -166,7 +166,8 @@ describe('the engine and the ruler agree', () => {
   });
 
   test('a leaning cone: the engine and the ruler find the same side', async () => {
-    const leaning = at('cone', 0.05, 0, 0, fromAxisAngle([0, 0, 1], degrees(-65)));
+    // Farther from the wall it slides down and lies flat.
+    const leaning = at('cone', 0.07, 0, 0, fromAxisAngle([0, 0, 1], degrees(-65)));
     world = await PhysicsWorld.create({ pieces: [leaning], robots: [] });
     run(world, 2);
     const { pieces, contacts } = world.observe();

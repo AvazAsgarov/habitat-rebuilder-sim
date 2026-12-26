@@ -53,7 +53,7 @@ export function createPlanChart(actions: ChartActions) {
 
   const slider = el('input', {
     ...{ type: 'range', min: 0, max: MATCH_SECONDS, step: 1 },
-    'aria-label': 'When the match ends',
+    'aria-label': 'Time in the match',
   });
   const times = el('div', { class: 'chart-times', 'aria-hidden': 'true' });
   for (let second = 0; second <= MATCH_SECONDS; second += TICK) {

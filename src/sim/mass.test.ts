@@ -1,9 +1,11 @@
 /** What the changed mass of foam under a robot may do, and what it must not touch. */
 import { expect, test } from 'vitest';
 import { getRobot, ROBOTS } from '../robots';
+import { landingPoint } from '../robots/placing';
 import { tiltAngle } from '../shared/math';
+import { createRandom } from '../shared/random';
 import { FIELD_SIZE } from '../spec/field';
-import { BLOCK } from '../spec/pieces';
+import { BLOCK, CONE, type PieceKind } from '../spec/pieces';
 import { ROBOT, run, standing } from './testing';
 import { IDLE, type PieceStart, type WorldSetup } from './types';
 import { PhysicsWorld } from './world';
@@ -84,13 +86,46 @@ test.each(ROBOTS)('$name hardly feels the cones that it pushes', async ({ id }) 
   expect(block).toBeGreaterThan(alone * 0.9);
 });
 
-test('a robot at full power drives through a block of cones', async () => {
-  const world = await start(heap(4, [-0.08, 0, 0.08], -0.35), [blueAt(-1.35)]);
-  run(world, 1.6, { ...IDLE, forward: 1 });
-  const { position, velocity } = world.observe().robots[0]!;
-  expect(position[0]).toBeGreaterThan(0.4);
-  expect(velocity[0]).toBeGreaterThan(1);
-  world.dispose();
+test.each(ROBOTS)('$name at full power drives through a block of cones', async ({ id }) => {
+  const speed = async (cones: readonly PieceStart[]): Promise<number> => {
+    const world = await start(cones, [blueAt(-1.35, id)]);
+    run(world, 0.9, { ...IDLE, forward: 1 });
+    const from = world.observe().robots[0]!.position[0];
+    run(world, 0.5, { ...IDLE, forward: 1 });
+    const way = world.observe().robots[0]!.position[0] - from;
+    world.dispose();
+    return way / 0.5;
+  };
+  const alone = await speed([]);
+  // Whether cones get stuck under the frame is a matter of a few millimetres. So several places.
+  const lost: number[] = [];
+  for (let i = 0; i < 24; i++) {
+    const aside = ((i % 12) - 5.5) * 0.006;
+    const cones = heap(4, [-0.08 + aside, aside, 0.08 + aside], i < 12 ? -0.75 : -0.74);
+    lost.push(1 - (await speed(cones)) / alone);
+  }
+  // In 96 tries each robot lost 9 to 11 % on average, and up to 45 % once. Before it was half.
+  expect(Math.max(...lost)).toBeLessThan(0.5);
+  expect(lost.reduce((sum, share) => sum + share, 0) / lost.length).toBeLessThan(0.2);
+});
+
+test.each(ROBOTS)('$name hardly feels a cone that slides along the wall', async ({ id }) => {
+  const wall = FIELD_SIZE / 2;
+  const pose = { x: -1.3, z: wall - 0.227, heading: 0 };
+  const ways: number[] = [];
+  for (const cones of [0, 1, 3]) {
+    const atWall = Array.from({ length: cones }, (_, i) =>
+      standing('cone', -0.55 + 0.08 * i, wall - CONE.radius - 0.001),
+    );
+    const world = await start(atWall, [{ team: 'blue', robotId: id, pose }]);
+    run(world, 2, { ...IDLE, forward: 0.5 });
+    ways.push(world.observe().robots[0]!.position[0] - pose.x);
+    world.dispose();
+  }
+  const [alone, one, three] = ways as [number, number, number];
+  // Nothing is behind such a cone. When it counted as jammed, one took more than a third of the way.
+  expect(one).toBeGreaterThan(alone * 0.98);
+  expect(three).toBeGreaterThan(alone * 0.97);
 });
 
 test('a cone that comes free gets light again in small steps', async () => {
@@ -164,6 +199,126 @@ test.each(
   }
   expect(longest).toBeLessThan(10);
   expect(world.returned).toBe(0);
+  world.dispose();
+});
+
+/** Two robots drive at each other, with a row of pieces between them: how far each stands beside the line, mm. */
+const BETWEEN = [
+  {
+    title: 'two robots do not push the pieces between them into each other',
+    row: [
+      ['block', 2],
+      ['cone', -2],
+      ['cone', 1],
+    ],
+    z: Z,
+    blue: { robotId: 'tree-lifter', heading: Math.PI, forward: -0.68 },
+    red: { robotId: 'class-bot-plus', heading: Math.PI, forward: 0.41 },
+  },
+] as const;
+
+interface Squeeze {
+  readonly row: readonly (readonly [kind: PieceKind, side: number])[];
+  readonly z: number;
+  readonly blue: { readonly robotId: string; readonly heading: number; readonly forward: number };
+  readonly red: Squeeze['blue'];
+}
+
+/** The most steps in a row in which a piece is inside another one or the mat. */
+async function longestInside({ row, z, blue, red }: Squeeze): Promise<number> {
+  const pieces = row.map(([kind, side], i) =>
+    standing(kind, (i - (row.length - 1) / 2) * 0.078, z + side / 1000),
+  );
+  const world = await PhysicsWorld.create({
+    pieces,
+    robots: [
+      { team: 'blue', robotId: blue.robotId, pose: { x: -0.95, z, heading: blue.heading } },
+      { team: 'red', robotId: red.robotId, pose: { x: 0.95, z, heading: red.heading } },
+    ],
+  });
+  // Robots press a dent into foam. Pieces never may be inside each other or the mat for long.
+  const contacts = world['contacts'];
+  const handle = contacts['handle'].bind(contacts);
+  let isInside = false;
+  contacts['handle'] = (a, b, manifold, settings) => {
+    handle(a, b, manifold, settings);
+    const isFoam = [a, b].every(({ ref }) => ref === 'mat' || ref.startsWith('piece'));
+    if (isFoam && manifold.mPenetrationDepth > 0.004) isInside = true;
+  };
+  let [inRow, longest] = [0, 0];
+  for (let i = 0; i < 4 * world.rate; i++) {
+    isInside = false;
+    const isDriving = i > world.rate;
+    const order = (forward: number) => ({
+      ...IDLE,
+      pose: i === 0 ? ('carry' as const) : null,
+      forward: isDriving ? forward : 0,
+    });
+    world.step({ blue: order(blue.forward), red: order(red.forward) });
+    inRow = isInside ? inRow + 1 : 0;
+    longest = Math.max(longest, inRow);
+  }
+  world.dispose();
+  return longest;
+}
+
+test.each(BETWEEN)('$title', async (squeeze) => {
+  expect(await longestInside(squeeze)).toBeLessThan(10);
+});
+
+/**
+ * How one row falls is chance: up to 16 steps in 60 rows. So this looks at the average of many.
+ * Without the rule for a piece between two robots the average is 12 steps, and the worst row has 32.
+ */
+test('two robots along a wall do not either', { timeout: 60_000 }, async () => {
+  const random = createRandom(2);
+  const longest: number[] = [];
+  for (let round = 0; round < 12; round++) {
+    const row = [10, 4, 11, -14, 3].map(
+      (side) => [random() < 0.7 ? 'cone' : 'block', side + 8 * (random() - 0.5)] as const,
+    );
+    longest.push(
+      await longestInside({
+        row,
+        z: FIELD_SIZE / 2 - 0.24,
+        blue: { robotId: 'class-bot-plus', heading: Math.PI, forward: -0.78 },
+        red: { robotId: 'class-bot-plus', heading: 0, forward: -0.84 },
+      }),
+    );
+  }
+  expect(longest.reduce((sum, steps) => sum + steps) / longest.length).toBeLessThan(10);
+});
+
+test('a piece that the robot touches already counts the same in all its contacts', async () => {
+  const ahead = landingPoint(getRobot(ROBOT))[0];
+  const row = [-0.07, 0, 0.07].map((side) => standing('block', -0.8 + ahead, Z + side));
+  const world = await start(row, [blueAt(-0.8)]);
+  const contacts = world['contacts'];
+  const handle = contacts['handle'].bind(contacts);
+  const isAtRobot = (piece: string): boolean =>
+    before.some(({ a, b }) => (a === piece && isRobot(b)) || (b === piece && isRobot(a)));
+  const isRobot = (ref: string): boolean => ref.startsWith('robot');
+  let before = world.observe().contacts;
+  const shares = { first: [] as number[], later: [] as number[] };
+  contacts['handle'] = (a, b, manifold, settings) => {
+    handle(a, b, manifold, settings);
+    for (const [{ ref }, other, share] of [
+      [a, b, settings.mInvMassScale1],
+      [b, a, settings.mInvMassScale2],
+    ] as const) {
+      if (!ref.startsWith('piece') || !isRobot(other.ref)) continue;
+      shares[isAtRobot(ref) ? 'later' : 'first'].push(share);
+    }
+  };
+  for (let i = 0; i < 4 * world.rate; i++) {
+    const pose = i === 0 ? 'pickup-block' : null;
+    world.step({ blue: { ...IDLE, pose, forward: i > 2 * world.rate ? 0.6 : 0 } });
+    before = world.observe().contacts;
+  }
+  // Where a part of the robot lands on it, it counts more at once.
+  expect(Math.min(...shares.first)).toBeLessThan(0.5);
+  expect(shares.later.length).toBeGreaterThan(100);
+  expect(Math.min(...shares.later)).toBe(1);
   world.dispose();
 });
 

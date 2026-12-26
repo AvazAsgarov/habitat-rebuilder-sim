@@ -7,6 +7,7 @@ export const TASK = {
   begin: 'Build a tree beside the other one.',
   down: 'The same room on all sides? Go down:',
   open: 'Let go:',
+  opening: 'Wait. The hand opens.',
   leave: 'Take the hand away:',
   next: 'Set the next piece on top.',
 } as const;

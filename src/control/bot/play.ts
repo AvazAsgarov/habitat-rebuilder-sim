@@ -9,7 +9,7 @@ import { MATCH_SECONDS } from '../../spec/rules';
 import { aimAt } from '../autopilot/carrying';
 import { backOff, bringHand, follow } from '../autopilot/driving';
 import { pressAll, setGrip } from '../autopilot/hand';
-import type { Keys, Player, Stand } from '../autopilot/player';
+import type { Keys, Player } from '../autopilot/player';
 import { beside, canBeTaken, inHand } from '../autopilot/sight';
 import { isAcross } from './border';
 import { optionsBy, type BuildingPlan } from './building-plan';
@@ -20,17 +20,17 @@ import { isFallen, isSkewed } from './fallen';
 import type { Guard } from './guard';
 import type { Hunter } from './hunter';
 import { openJobs } from './jobs';
-import { looseOnes } from './pieces';
+import { isAboveNursery, looseOnes } from './pieces';
 import type { Option } from './plan';
 import { rivalOf } from './rival';
 import { canTopOut } from './stacks';
 import { pointAhead } from './steps';
 import type { Outlook } from './survey';
 import type { Trouble } from './trouble';
-import { wayToGoal, type Way } from './ways';
+import { wayBack, wayToGoal, type Way } from './ways';
 
 /** How a move ended when it did not work. */
-type Failure = Trouble | 'gone' | 'late' | 'no way' | 'missed' | News;
+type Failure = Trouble | 'gone' | 'late' | 'nothing left' | 'no way' | 'missed' | News;
 /** A reason to think again in the middle of a move. */
 type News = 'hunted' | 'tempted';
 
@@ -41,11 +41,10 @@ type News = 'hunted' | 'tempted';
  */
 const LOOKS_FROM = 1.2;
 const DRAWS_TO = 2.1;
-/** Up to this second of the match it looks. A bot that takes over later has nothing to open. */
-const LOOKS_UNTIL = 2.1;
+/** For so many seconds after its first key it looks. */
+const LOOKS_FOR = 1.7;
+/** A bot that takes over later than this second has nothing to open. */
 const OPENING = 1;
-/** Closer than this it is still in the same place, in metres. */
-const SAME_PLACE = 0.05;
 /** Metres that it backs off from something that keeps its hand from a container. */
 const AWAY = 0.2;
 /** With its hand this close to the containers, along z, it could still knock over a tree. */
@@ -55,6 +54,8 @@ const AT_TREES = CONTAINER_SPOTS[0]!.position[2] + 0.2;
 const MOVED = 0.02;
 /** Seconds that it needs to set a load down once the hand is above the spot. */
 const SETTING_DOWN = 2;
+/** From a robot that is slower than this, in m/s, a piece falls straight down. */
+const ROLLS = 0.2;
 /** How long a move will take, it knows from the average of its last ones. */
 const LAST_MOVES = 3;
 /** Seconds that it expects before the first one. */
@@ -66,15 +67,12 @@ const LONGEST_WAIT = 1.2;
 const DAMAGE = 12;
 /** With a robot after it, there is no time to wait. */
 const HUNTED = 30;
-/** Next to a wreck, worse than this is no way at all: to be lifted free costs less. */
-const WORST = 40;
-/** Of the time that is left it gives up so much, rather than all of it. */
-const STAKES = 0.7;
-/**
- * After so many times without a way it tries short moves, and then it asks for help. Next to a wreck
- * that comes sooner, because there waiting is of no use.
- */
-const PATIENCE = { normal: { tries: 2, help: 7 }, wreck: { tries: 1, help: 2 } } as const;
+/** After so many seconds without a way, a piece far off or one that it had given up will do, too. */
+const TRIES_AGAIN = 3;
+/** For so many seconds after it was blocked it looks for a wide way. */
+const BLOCKED = 20;
+/** With less time than this it does not drive back any more. */
+const TOO_LATE = 5;
 
 /** What moves took the last times, in seconds. */
 class Pace {
@@ -94,8 +92,7 @@ export class Play {
   private readonly fetching = new Pace();
   private readonly delivering = new Pace();
   private readonly misses = new Misses();
-  /** How often in a row it has not found a way. */
-  private noWay = 0;
+  private blockedAt = -Infinity;
 
   constructor(
     private readonly player: Player,
@@ -108,57 +105,53 @@ export class Play {
   ) {}
 
   *match(): Keys {
-    const { player, guard } = this;
+    const { player, guard, escape } = this;
+    const isOpening = player.time < OPENING && rivalOf(player);
     // A bot that takes over in the middle of a match may already have something in its hand.
     if (player.own.gripClosed) yield* player.press('grip');
     yield* pressAll(player, ['carry']);
-    if (rivalOf(player) && player.time < OPENING) yield* this.open();
+    if (isOpening) yield* this.open();
     for (;;) {
       if (this.mistakes && (yield* this.mistakes.make())) guard.reset();
-      const { stand, state } = player;
-      const outcome = isAcross(player) ? 'across' : yield* this.move();
+      const { tick } = player.state;
+      const failure = isAcross(player) ? 'across' : yield* this.move();
       guard.next();
-      // To try the same again from the same place leads nowhere.
-      const failure = outcome === 'blocked' && !this.hasLeft(stand) ? 'no way' : outcome;
-      if (failure === null) this.noWay = 0;
-      else yield* this.recover(failure);
+      escape.note(failure === null || failure === 'nothing left');
+      if (failure !== null) yield* this.recover(failure);
       // Whatever goes wrong, every round of this loop has to take time.
-      if (player.state.tick === state.tick) yield* player.hold();
+      if (player.state.tick === tick) yield* player.hold();
     }
-  }
-
-  private hasLeft({ x, z }: Stand): boolean {
-    const { stand } = this.player;
-    return Math.hypot(stand.x - x, stand.z - z) > SAME_PLACE;
   }
 
   private *open(): Keys {
     const { player, guard, hunter } = this;
-    const start = player.stand;
+    const [start, until] = [player.stand, player.time + LOOKS_FOR];
     const ahead = (way: number) =>
       follow(player, [{ to: pointAhead(start, way), backwards: false }]);
     const comes = () => (hunter.startsToCome ? 'comes' : null);
     const first = yield* guard.unless(ahead(LOOKS_FROM), comes);
-    const rest = player.wait(Math.max(0, LOOKS_UNTIL - player.time));
+    const rest = player.wait(Math.max(0, until - player.time));
     const then = first === 'comes' ? first : yield* guard.unless(rest, comes);
     if (then === 'comes') yield* guard.unless(ahead(DRAWS_TO), () => null);
   }
 
   private *recover(failure: Failure): Keys {
     const { escape } = this;
-    if (failure === 'broken') return yield* escape.getRepaired();
+    if (failure === 'broken') {
+      yield* escape.getRepaired();
+      // It may have broken while the hand was down. From there it would push every piece away.
+      return yield* pressAll(this.player, ['carry']);
+    }
     if (failure === 'across') return yield* escape.goHome();
     if (failure === 'pushed') return yield* escape.stepAside();
     if (failure === 'stuck') return yield* escape.getFree();
-    if (failure === 'late') return yield* this.wait();
-    if (failure !== 'no way') return;
+    if (failure === 'nothing left') return yield* this.goBack();
+    if (failure !== 'no way' && failure !== 'blocked') return;
     const { chase, mayPush } = this.outlook();
     if (chase || mayPush) return yield* escape.stepAside();
-    this.noWay += 1;
-    const { tries, help } = this.hunter.isWreck ? PATIENCE.wreck : PATIENCE.normal;
-    if (this.noWay >= help) return yield* escape.callForHelp();
-    const isOut = this.noWay === tries && (yield* escape.manoeuvre());
-    if (!isOut) yield* this.wait();
+    if (escape.failingFor > TRIES_AGAIN) this.misses.pieces.clear();
+    if (yield* escape.askForHelp(!this.hunter.isStill)) return;
+    yield* this.wait();
   }
 
   /** Does the next thing that is worth the time. */
@@ -166,13 +159,20 @@ export class Play {
     const { player } = this;
     const start = player.time;
     const load = this.load();
+    if (load.length > 0 && this.mustLetGo) return yield* this.letGo();
     const options = this.options(load);
-    if (options.length === 0) return 'late';
+    if (options.length === 0) return 'nothing left';
     const { nextComes } = this.hunter;
-    const errands = errandsFor(player, { options, load, misses: this.misses, nextComes });
-    // With nothing else left, it comes back to the pieces that it had given up.
-    if (errands.length === 0) this.misses.pieces.clear();
-    const outlook = this.outlook();
+    const isLost = this.escape.failingFor > TRIES_AGAIN;
+    const errands = errandsFor(player, { options, load, misses: this.misses, nextComes, isLost });
+    if (errands.length === 0) {
+      // It comes back to the pieces that it had given up.
+      const { size } = this.misses.pieces;
+      this.misses.pieces.clear();
+      return size > 0 ? 'no way' : 'nothing left';
+    }
+    const wasBlocked = player.time - this.blockedAt < BLOCKED;
+    const outlook = { ...this.outlook(), wasBlocked };
     const way = yield* wayToGoal(player, errands, outlook);
     if (!way || way.trouble > this.mostTrouble) return 'no way';
     const { option } = way.goal;
@@ -183,6 +183,10 @@ export class Play {
       return !outlook.chase && this.hunter.isHunting ? 'hunted' : null;
     };
     const failure = yield* isTaking ? this.take(way, isNews) : this.setDown(way, load, isNews);
+    // Next time something else is worth a try first.
+    const isElusive = failure === 'gone' && option.do === 'tidy';
+    if (failure === 'missed' || failure === 'blocked' || isElusive) this.misses.note(way.goal);
+    if (failure === 'blocked') this.blockedAt = player.time;
     if (failure === null && option.do === 'take') this.fetching.note(player.time - start);
     if (failure === null && option.do === 'set down') this.delivering.note(player.time - start);
     return failure;
@@ -190,13 +194,10 @@ export class Play {
 
   /** Seconds that everything may cost that goes wrong on a way. */
   private get mostTrouble(): number {
-    const { isHunting, isWreck, isStill } = this.hunter;
+    const { isHunting, isStill } = this.hunter;
     if (isHunting) return HUNTED;
-    // Next to a wreck it can only get better with help. Without that it goes, or it stays for ever.
-    if (isWreck && this.escape.mayCall()) return Math.min(WORST, this.timeLeft / 2);
-    if (isWreck) return STAKES * this.timeLeft;
-    // It may get better when it waits, unless nobody moves.
-    return isStill ? this.timeLeft / 2 : DAMAGE * (1 + this.noWay);
+    // It may get better when it waits, unless nobody moves. But nobody waits for ever.
+    return (isStill ? this.timeLeft / 2 : DAMAGE) * (1 + this.escape.failingFor);
   }
 
   private options(load: readonly PieceState[]): Option[] {
@@ -228,6 +229,18 @@ export class Play {
     return MATCH_SECONDS - this.player.time;
   }
 
+  /** No load gets into a container any more. In the nursery it may lie anywhere: the hand opens. */
+  private get mustLetGo(): boolean {
+    return this.timeLeft < this.delivering.average && isAboveNursery(this.player);
+  }
+
+  private *letGo(): Keys<Failure | null> {
+    const { player } = this;
+    while (Math.hypot(player.own.velocity[0], player.own.velocity[2]) > ROLLS) yield* player.hold();
+    if (isAboveNursery(player)) yield* setGrip(player, false);
+    return null;
+  }
+
   private *take(way: Way<Errand>, isNews: () => News | null): Keys<Failure | null> {
     const { player } = this;
     const { press, spot, pick } = way.goal;
@@ -240,12 +253,10 @@ export class Play {
     };
     const job = this.bring(way, target);
     const arrival = yield* this.guard.unless(job, () => (isGone() ? 'gone' : isNews()));
-    if (arrival === 'gone' && way.goal.option.do === 'tidy') this.misses.note('pieces', id);
     if (typeof arrival === 'string') return arrival;
-    if (arrival) yield* pressAll(player, press);
-    if (inHand(player).has(id)) return null;
-    this.misses.note('pieces', id);
-    return 'missed';
+    const failure = arrival ? yield* this.work(press) : null;
+    if (failure) return failure;
+    return inHand(player).has(id) ? null : 'missed';
   }
 
   private *setDown(
@@ -254,20 +265,28 @@ export class Play {
     isNews: () => News | null,
   ): Keys<Failure | null> {
     const { player } = this;
-    const { option, press } = way.goal;
-    const isLate = () => (this.timeLeft < SETTING_DOWN ? 'late' : isNews());
+    const isPutBack = way.goal.option.do === 'put back';
+    const isTooLate = () => (isPutBack ? this.mustLetGo : this.timeLeft < SETTING_DOWN);
+    const isLate = () => (isTooLate() ? 'late' : isNews());
     const job = this.bring(way, () => way.goal.spot);
     const arrival = yield* this.guard.unless(job, isLate);
     if (typeof arrival === 'string') return arrival;
     if (this.load().length < load.length) return 'gone';
     if (!arrival) {
-      if (option.do === 'set down') this.misses.note('places', option.job.place);
       yield* backOff(player, AWAY);
       return 'missed';
     }
-    yield* pressAll(player, press);
+    const failure = yield* this.work(way.goal.press);
+    if (failure) return failure;
     this.misses.places.clear();
     return null;
+  }
+
+  /** Works with the hand, unless it breaks. Everything else can wait for so long. */
+  private *work(press: Errand['press']): Keys<Failure | null> {
+    const job = pressAll(this.player, press);
+    const isBroken = (trouble: Trouble) => trouble === 'broken';
+    return (yield* this.guard.unless<void, never>(job, () => null, isBroken)) ?? null;
   }
 
   /** Drives until the hand is above the spot. */
@@ -278,11 +297,19 @@ export class Play {
     return yield* bringHand(player, aimAt(player, spot()), goal.reach);
   }
 
+  /** Nothing is left that it could do in time. So it drives back to its start and stays there. */
+  private *goBack(): Keys {
+    const { player, guard } = this;
+    const way = this.timeLeft > TOO_LATE ? yield* wayBack(player, this.outlook()) : null;
+    if (way) yield* guard.unless(follow(player, way), () => null);
+    else yield* this.wait();
+  }
+
   /** Nothing can be done now. It waits, but away from its trees and from the other robot. */
   private *wait(): Keys {
     const { player, escape } = this;
     if (player.own.toolPoint[2] < AT_TREES) yield* backOff(player, AWAY);
-    yield* player.wait(Math.min(LONGEST_WAIT, LOOK_AGAIN * (1 + this.noWay)));
+    yield* player.wait(Math.min(LONGEST_WAIT, LOOK_AGAIN + escape.failingFor / 4));
     if (escape.isInTheWay) yield* escape.stepAside();
   }
 

@@ -1,35 +1,51 @@
 /** Looks at a way closely: what it pushes, where it leads, and what the other robot does meanwhile. */
-import { clamp } from '../../shared/math';
+import { clamp, wrapAngle } from '../../shared/math';
 import { BUMPER, PLAN, rectToWorld } from '../../spec/field';
 import { degrees } from '../../spec/units';
 import type { Leg } from '../autopilot/driving';
 import { Ground } from '../autopilot/ground';
 import type { Player, Stand } from '../autopilot/player';
-import type { Box, Hand } from '../autopilot/shape';
+import type { Hand } from '../autopilot/shape';
 import type { PieceState } from '../../sim/types';
 import { NEXT_COMES, type Chase } from './hunter';
 import { PACINGS } from '../pace';
 import type { Action, Pace } from '../types';
 import { keysInto } from './caution';
-import { boxAt, gapBetween, HAND, leadsInto, outlineOf, type Outline } from './outline';
+import {
+  CLOSEST,
+  cornersOf,
+  gapBetween,
+  leadsInto,
+  outlineOf,
+  placed,
+  swept,
+  type Corners,
+  type Outline,
+} from './outline';
 import { rivalNear } from './rival';
 import { Shoving } from './shoving';
 import { pointAhead, timingOf, towards, type Step, type Timing } from './steps';
 
 /** Air that a planned way leaves between both robots, in metres. */
 const ROOM = 0.07;
-/** With less than that it passes only when every other way costs so many seconds more. */
-const NARROW = 0.03;
-const NERVES = 4;
-/** A turn on the spot is easier to judge than a long drive, so it may come closer. */
-const ROOM_TO_TURN = 0.045;
+/**
+ * With less than that it passes only when every other way costs so many seconds more. It never drives
+ * exactly where it wants, so whoever was blocked in a narrow place looks for a wider one.
+ */
+const NERVES = { calm: 4, blocked: 20 } as const;
+/** It never drives exactly where it wants. With less air than this, its own caution would stop it. */
+const NARROW = CLOSEST + 0.005;
 /** So much more air makes it worth to drive off a robot that is closer than that. */
 const LEAVES = 0.03;
 /** Closer than this a turn would shove the other robot with a corner. */
 const TOUCHES = 0.005;
 /** A leg with this much damage crosses the border, hits the plastic or turns on the bumper. */
 const FORBIDDEN = 38;
+/** At full speed it slides so far past a bend, in metres, and may get over a line there. */
+const SLIDES_ON = 0.12;
+const RISK = 8;
 const MOST_OF_A_TURN = degrees(120);
+const BENDS = degrees(5);
 /** Nobody turns for less than this before a drive. */
 const STRAIGHT = degrees(1);
 /** No detour is as long as this, in seconds. */
@@ -60,8 +76,8 @@ export interface Outlook {
   readonly nextComes?: number;
   /** The robot speed of this driver. */
   readonly pace?: Pace;
-  /** Short and slow moves in a narrow place may come closer to the other robot. */
-  readonly isNarrow?: boolean;
+  /** The other robot was in the way a moment ago. */
+  readonly wasBlocked?: boolean;
 }
 
 export class Survey {
@@ -70,10 +86,9 @@ export class Survey {
   readonly here: Stand;
   private readonly ground: Ground;
   private readonly shoving: Shoving;
-  private readonly box: Box;
+  private readonly corners: Corners;
   private readonly axle: number;
   private readonly occupied: Outline | null;
-  private readonly room: number;
   /** Air between both robots now, in metres. */
   private readonly gap: number;
   /** A robot that was pushed into a forbidden place has to be allowed to get out. */
@@ -89,7 +104,6 @@ export class Survey {
     player: Player,
     private readonly outlook: Outlook = {},
   ) {
-    this.room = outlook.isNarrow ? ROOM_TO_TURN : ROOM;
     const [full, own] = [PACINGS.full, PACINGS[outlook.pace ?? 'full']];
     this.slower = { driving: full.drive / own.drive, turning: full.turn / own.turn };
     const { shape, stand } = player;
@@ -98,8 +112,7 @@ export class Survey {
     this.ground = new Ground(player);
     this.shoving = new Shoving(player, outlook.nextComes ?? NEXT_COMES.calm);
     this.axle = shape.axle;
-    const front = Math.max(shape.body.front, shape.reach('carry') + HAND);
-    this.box = { ...shape.body, front };
+    this.corners = cornersOf(shape);
     const rival = rivalNear(player, Infinity);
     this.occupied = rival && rival.soon;
     this.gap = this.occupied ? gapBetween(outlineOf(player.own), this.occupied) : Infinity;
@@ -115,7 +128,7 @@ export class Survey {
 
   /** Metres of air to the other robot where it is now. */
   gapAt(stand: Stand): number {
-    return this.occupied ? gapBetween(boxAt(this.box, stand), this.occupied) : Infinity;
+    return this.occupied ? gapBetween(placed(this.corners, stand), this.occupied) : Infinity;
   }
 
   /** It can turn most of the way round here, to both sides. */
@@ -134,11 +147,6 @@ export class Survey {
     const cost = this.look(before);
     const more = cost === IMPOSSIBLE ? 0 : this.costOf(step, before, leg);
     return (step.cost = Math.min(IMPOSSIBLE, cost + more));
-  }
-
-  /** The last leg leads through no forbidden place and not into the other robot. */
-  isPossible(step: Step): boolean {
-    return this.look(step) - (step.before?.cost ?? 0) < FORBIDDEN;
   }
 
   /** Seconds that it costs to stay here for a while with a robot around that comes after this one. */
@@ -170,12 +178,24 @@ export class Survey {
     } = this.ground.costOf(before.end, leg, before.leg ?? undefined);
     const clean = all - damage;
     if (clean - timing.turning - timing.driving > FORBIDDEN && !this.mayTrespass) return IMPOSSIBLE;
-    const cost = clean + this.shoving.costOf(pushed, before.end, timing.end);
+    const cost =
+      clean +
+      this.shoving.costOf(pushed, before.end, timing.end) +
+      (this.slidesOver(before, timing) ? RISK : 0);
     const { chase } = this.outlook;
     if (chase) return cost + this.isChased(step, before, timing, chase);
     if (isSame(before.end, this.here) && this.blocked.has(firstKey(timing, leg))) return IMPOSSIBLE;
     if (this.swipes(before.end, timing.angle)) return IMPOSSIBLE;
     return cost + this.passing(before.end, leg, timing);
+  }
+
+  /** It steers from one leg into the next one, and just there a line is close. */
+  private slidesOver({ leg, end }: Step, next: Timing): boolean {
+    const isBend =
+      next.turning === 0 && Math.abs(wrapAngle(next.end.heading - end.heading)) > BENDS;
+    if (!leg || !isBend) return false;
+    const [x, z] = pointAhead(end, leg.backwards ? -SLIDES_ON : SLIDES_ON);
+    return this.isForbidden({ x, z, heading: end.heading });
   }
 
   /** Drives a leg in thought, with the other robot after this one. */
@@ -219,8 +239,7 @@ export class Survey {
   /** The other robot comes a little closer, but not into this one. */
   private chaseTo(chase: Chase, from: Stand, own: Stand, seconds: number): Moment {
     const hunter = chase.next(from, pointAhead(own, -this.axle), seconds);
-    const box = boxAt(this.box, own);
-    const gap = gapBetween(box, chase.outlineAt(hunter));
+    const gap = gapBetween(placed(this.corners, own), chase.outlineAt(hunter));
     if (gap > 0) return { hunter, gap };
     return { hunter: { ...from, heading: hunter.heading }, gap };
   }
@@ -230,11 +249,11 @@ export class Survey {
     if (!this.occupied) return false;
     const isHere = isSame(from, this.here);
     if (isHere && this.outlook.mayPush) return false;
-    const room = clamp(isHere ? this.gap : ROOM_TO_TURN, TOUCHES, ROOM_TO_TURN);
+    const room = clamp(isHere ? this.gap : NARROW, TOUCHES, NARROW);
     const samples = Math.ceil(Math.abs(angle) / degrees(20));
     for (let i = 1; i < samples; i++) {
       const stand = { ...from, heading: from.heading + (i / samples) * angle };
-      if (gapBetween(boxAt(this.box, stand), this.occupied) < room) return true;
+      if (gapBetween(placed(this.corners, stand), this.occupied) < room) return true;
     }
     return false;
   }
@@ -245,19 +264,18 @@ export class Survey {
     if (!occupied) return 0;
     const from = { ...start, heading: end.heading };
     const way = Math.hypot(end.x - from.x, end.z - from.z) * (leg.backwards ? -1 : 1);
-    const { front, back, side } = this.box;
-    const swept = { front: front + Math.max(0, way), back: back + Math.min(0, way), side };
-    const air = gapBetween(boxAt(swept, from), occupied);
-    if (air >= this.room) return 0;
-    if (air >= NARROW) return NERVES;
-    if (gap >= this.room || !isSame(from, this.here)) return IMPOSSIBLE;
+    const air = gapBetween(placed(swept(this.corners, way), from), occupied);
+    if (air >= ROOM) return 0;
+    const nerves = this.outlook.wasBlocked ? NERVES.blocked : NERVES.calm;
+    if (air >= NARROW) return nerves;
+    if (gap >= ROOM || !isSame(from, this.here)) return IMPOSSIBLE;
     // Two robots that are already too close have to be allowed to drive apart.
-    const goal = boxAt({ ...this.box, front: front - HAND }, end);
+    const goal = placed(this.corners, end);
     const middle = pointAhead(from, -this.axle);
     const isBad =
-      gapBetween(goal, occupied) < Math.min(this.room, gap + LEAVES) ||
+      gapBetween(goal, occupied) < Math.min(ROOM, gap + LEAVES) ||
       leadsInto(middle, from.heading, way, occupied);
-    return isBad ? IMPOSSIBLE : NERVES;
+    return isBad ? IMPOSSIBLE : nerves;
   }
 }
 

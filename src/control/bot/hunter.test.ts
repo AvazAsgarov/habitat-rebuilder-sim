@@ -37,28 +37,27 @@ async function watch(blue: StartPose, ...orders: [RobotCommand, number][]): Prom
 
 const FACES_BOT = { x: -1, z: 1, heading: 0 };
 
-test('a robot that drives straight at the bot is after it', async () => {
-  expect((await watch(FACES_BOT, [COMES, 0.8])).isHunting).toBe(true);
-  expect((await watch(FACES_BOT, [IDLE, 0.8])).isHunting).toBe(false);
+test('a robot is after the bot once it has pushed it, and not when it only drives this way', async () => {
+  const comes = await watch(FACES_BOT, [COMES, 0.8]);
+  expect(comes.startsToCome).toBe(true);
+  expect(comes.isHunting).toBe(false);
+  expect((await watch(FACES_BOT, [COMES, 3])).isHunting).toBe(true);
 });
 
-test('a robot that drives past is not', async () => {
+test('a robot that drives past does not come', async () => {
   const passes = { x: -0.4, z: 1.4, heading: Math.PI / 2 };
-  expect((await watch(passes, [COMES, 1.2])).isHunting).toBe(false);
+  expect((await watch(passes, [COMES, 1.2])).startsToCome).toBe(false);
 });
 
 test('the chase is over when the other robot has stopped, and when it drives away', async () => {
-  const stopped = await watch(FACES_BOT, [COMES, 0.8], [IDLE, 2]);
+  const stopped = await watch(FACES_BOT, [COMES, 3], [IDLE, 2]);
   expect(stopped.isHunting).toBe(false);
   expect(stopped.isStill).toBe(true);
-  // After a push it is expected to come again, but not while it leaves.
-  const pushed = await watch(FACES_BOT, [COMES, 3]);
-  expect(pushed.isHunting).toBe(true);
   expect((await watch(FACES_BOT, [COMES, 3], [LEAVES, 1])).isHunting).toBe(false);
 });
 
 test('for a while after a chase it expects more loose pieces', async () => {
   const calm = await watch(FACES_BOT, [IDLE, 1]);
-  const hunted = await watch(FACES_BOT, [COMES, 0.8], [IDLE, 3]);
+  const hunted = await watch(FACES_BOT, [COMES, 3], [IDLE, 3]);
   expect(hunted.nextComes).toBeGreaterThan(calm.nextComes);
 });

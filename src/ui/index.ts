@@ -2,10 +2,9 @@
 import { PAGE_KEYS } from '../control';
 import type { ModeDefinition, SessionStatus } from '../modes/types';
 import type { RobotDefinition } from '../robots/types';
-import type { PenaltyId } from '../spec/rules';
 import { fitsTwo } from './logic/halves';
 import { isOver } from './logic/phase';
-import { listenToRuleLinks } from './parts/rule-link';
+import { listenToRuleLinks, type RulePlace } from './parts/rule-link';
 import { createSpeedLine } from './parts/speed-line';
 import { createHome } from './screens/home';
 import { createJudge } from './screens/judge';
@@ -94,9 +93,9 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     else if (current === 'match' && canLeaveRun()) actions.restart();
   });
 
-  const openRules = (rule?: PenaltyId): void => {
+  const openRules = (place?: RulePlace): void => {
     if (current === 'match' || current === 'judging') actions.pause();
-    rules.open(home.treeValue(), rule);
+    rules.open(home.treeValue(), place);
   };
   listenToRuleLinks(root, openRules);
 

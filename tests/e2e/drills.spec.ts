@@ -163,7 +163,14 @@ test('the task stands right above the keys, and from above beside the field', as
 test('a robot on a cone reads that a drill can start again, and no price', async ({ page }) => {
   const say = await play(page);
   const robot: SessionStatus['robot'] = {
-    ...{ team: 'blue', speed: 0, current: 0, toolPoint: [-1, 0.2, 0.1], gripClosed: false },
+    ...{
+      team: 'blue',
+      speed: 0,
+      current: 0,
+      toolPoint: [-1, 0.2, 0.1],
+      gripClosed: false,
+      isHandOpening: false,
+    },
     ...{
       carrying: 0,
       cones: 0,
@@ -175,6 +182,7 @@ test('a robot on a cone reads that a drill can start again, and no price', async
       wayFree: null,
       isRescueAsked: false,
       isRescueFree: false,
+      isKeepingFree: false,
     },
   };
   const line = display(page).locator('.message');

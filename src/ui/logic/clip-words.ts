@@ -28,7 +28,7 @@ const STANDING = 'Only a tree that stands at the end counts.';
 
 export function clipWords(clip: Clip, sides: Sides): ClipWords {
   const side = sideOf(clip.team, sides);
-  const { kind, rule, count, onBumper } = clip;
+  const { kind, rule, count, onBumper, inLane } = clip;
   if (kind === 'lead') {
     const reason = rule ? gainReason(rule) : gift(side);
     return { side, title: leadTitle(side), reason, lead: null };
@@ -41,7 +41,7 @@ export function clipWords(clip: Clip, sides: Sides): ClipWords {
         ? BUILT
         : kind === 'fall'
           ? STANDING
-          : reasonFor(rule!, side, count, onBumper),
+          : reasonFor(rule!, side, count, { onBumper, inLane }),
     lead: clip.leader ? leadTitle(sideOf(clip.leader, sides)) : null,
   };
 }
@@ -50,8 +50,8 @@ export function clipWords(clip: Clip, sides: Sides): ClipWords {
 export const clipPoints = ({ points }: Pick<Clip, 'points'>): string =>
   points === 0 ? '1st' : formatChange(points);
 
-function titleOf({ kind, rule, count, onBumper }: Clip, side: Side): string {
+function titleOf({ kind, rule, count, onBumper, inLane }: Clip, side: Side): string {
   if (kind === 'fall') return lossTitle('S-TREE', side)!;
-  const { title } = wordsFor({ rule: rule!, onBumper });
+  const { title } = wordsFor({ rule: rule!, onBumper, inLane });
   return count > 1 ? `${count} \u00d7 ${title}` : title;
 }
