@@ -842,12 +842,13 @@ test('an unknown mode or robot fails before the physics starts', async () => {
 });
 
 describe('modes', () => {
-  test('free practice, the three matches and the drills exist', () => {
+  test('free practice, the four matches and the drills exist', () => {
     expect(MODES.map(({ id, seconds, opponent }) => [id, seconds, opponent])).toEqual([
       ['free-practice', null, undefined],
       ['solo-match', 180, undefined],
       ['bot-match', 180, 'bot'],
       ['friend-match', 180, 'friend'],
+      ['tournament', 180, 'bot'],
       ['precision', 120, undefined],
       ['ramp-run', 90, undefined],
       ['nursery-rush', 180, 'bot'],

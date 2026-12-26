@@ -28,12 +28,11 @@ export { lessonOf, type Lesson } from './lesson';
 /** How many teams of each level come. Together with the player they are six, so each plays five times. */
 const FIELD: Readonly<Record<BotSkill, number>> = { rookie: 2, regular: 2, champion: 1 };
 
+/** Who the player is in a tournament, from its first match to its last. */
+export type OwnTeam = Pick<Tournament, 'robotId' | 'crew' | 'treeValue'>;
+
 /** The same seed always brings the same teams, nurseries and results of the others. */
-export function begin(
-  seed: number,
-  team: Pick<Tournament, 'robotId' | 'crew' | 'treeValue'>,
-  book: MatchBook = MATCH_BOOK,
-): Tournament {
+export function begin(seed: number, own: OwnTeam, book: MatchBook = MATCH_BOOK): Tournament {
   const random = createRandom(seed);
   const rivals = BOT_SKILLS.flatMap((skill) =>
     shuffled(
@@ -43,11 +42,11 @@ export function begin(
   ).sort((one, other) => strengthOf(one) - strengthOf(other));
   const rounds = rivals.map(({ id }, index): Round => ({
     rival: id,
-    others: pairsBeside(index, rivals).map((pair) => drawFrom(book, pair, team.treeValue, random)),
+    others: pairsBeside(index, rivals).map((pair) => drawFrom(book, pair, own.treeValue, random)),
     starts: 0,
     result: null,
   }));
-  return { seed, ...team, rounds };
+  return { seed, ...own, rounds };
 }
 
 export interface NextMatch {

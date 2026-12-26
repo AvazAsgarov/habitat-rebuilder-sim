@@ -21,6 +21,8 @@ export interface ModeDefinition {
   readonly seconds: number | null;
   /** A second robot is on the field, driven by a bot or by a friend at the same keyboard. */
   readonly opponent?: 'bot' | 'friend';
+  /** One match of a tournament. The tournament says against whom, and nobody starts it alone. */
+  readonly isTournament?: true;
   /** The mode is a drill: a judge measures one skill and ends it. */
   readonly drill?: DrillDefinition;
   /** Every match in this mode starts in this camera. Without one it starts in the chosen camera. */

@@ -23,6 +23,7 @@ test('two people can share a robot in every match and in practice, but not in a 
     'free-practice',
     'solo-match',
     'bot-match',
+    'tournament',
   ]);
 });
 

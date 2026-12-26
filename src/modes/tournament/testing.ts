@@ -1,9 +1,9 @@
 /** Made-up matches for tests of a tournament. Nothing of this reaches a player. */
 import type { RuleEvent, TeamScore } from '../../rules/types';
 import type { Team } from '../../spec/field';
-import { RULES, type PenaltyId, type TreeValue } from '../../spec/rules';
+import { RULES, type PenaltyId } from '../../spec/rules';
 import type { MatchResult } from '../types';
-import { add, nextMatch, start, type Tournament } from './index';
+import { add, nextMatch, start, type OwnTeam, type Tournament } from './index';
 import type { MatchBook } from './match-book';
 import { RIVALS } from './rivals';
 
@@ -22,7 +22,7 @@ export const BOOK: MatchBook = {
   ),
 };
 
-export const OWN = { robotId: 'tree-lifter', crew: false, treeValue: 140 as TreeValue };
+export const OWN: OwnTeam = { robotId: 'tree-lifter', crew: false, treeValue: 140 };
 
 export interface Ending {
   readonly points: number;
