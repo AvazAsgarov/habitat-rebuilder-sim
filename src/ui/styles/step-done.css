@@ -65,6 +65,11 @@
   }
 }
 
+/* The step leads on. What to do better in a match like this one takes a line. */
+.next-step.is-short {
+  margin-top: 0.9rem;
+}
+
 /* The points are not the news here, so a loss does not shout. */
 .step-done ~ .total.is-negative strong {
   color: inherit;
@@ -76,9 +81,24 @@
   font-size: 1.125rem;
 }
 
+/* Room for a step below a defeat with its reason. The words say themselves what they are about. */
+@media (max-height: 800px) and (min-height: 561px) {
+  .decided:has(~ .step-done) {
+    margin-block: 0.7rem 0;
+  }
+
+  .decided:has(~ .step-done) h2 {
+    display: none;
+  }
+}
+
 @media (max-height: 700px) {
   .step-done {
     margin-top: 0.7rem;
+  }
+
+  .step-done ~ .is-short {
+    margin-top: 0.5rem;
   }
 
   .step-done .skill-tree {
@@ -166,7 +186,7 @@
   }
 
   /* Room for the flag of the winner above the name, and for two lines about the step below. */
-  .finals:has(~ .not-yet) .final {
+  .finals:has(~ :is(.step-done, .not-yet)) .final {
     padding-top: 0.7rem;
   }
 
@@ -174,7 +194,7 @@
     font-size: 2.5rem;
   }
 
-  .played-with:has(~ .finals ~ .not-yet) {
+  .played-with:has(~ .finals ~ :is(.step-done, .not-yet)) {
     order: 1;
   }
 

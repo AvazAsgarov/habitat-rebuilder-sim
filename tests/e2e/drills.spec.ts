@@ -307,7 +307,7 @@ test('the result says what to try next, with every button in view', async ({ pag
   await expect(result.getByText('Keep rolling.')).toBeVisible();
   await expect(result.getByText('2 hard hits.')).toBeVisible();
   await expect(result.getByText(/^[\d.]+ s or less$/)).toBeVisible();
-  // The robot stands beside the title, in one line.
+  // The robot stands beside the title, and takes no line of its own.
   const title = await result.getByRole('heading', { level: 1 }).boundingBox();
   const robot = await result.locator('.played-with').boundingBox();
   expect(robot!.height).toBeLessThan(title!.height);
