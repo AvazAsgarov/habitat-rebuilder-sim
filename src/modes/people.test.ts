@@ -1,0 +1,38 @@
+import { expect, test } from 'vitest';
+import { allowsCrew, allowsRewind, MODES, type SessionOptions } from './index';
+import { optionsFor } from './people';
+
+const OPTIONS: SessionOptions = {
+  ...{
+    modeId: '',
+    robotId: 'class-bot-plus',
+    level: 'easy',
+    treeValue: 140,
+    team: 'blue',
+    seed: 1,
+  },
+  crew: true,
+};
+const OPPONENTS = {
+  bot: { robotId: 'tree-lifter', skill: 'rookie' },
+  friend: { robotId: 'tree-lifter', level: 'easy' },
+} as const;
+
+test('two people can share a robot in every match and in practice, but not in a drill', () => {
+  expect(MODES.filter(allowsCrew).map(({ id }) => id)).toEqual([
+    'free-practice',
+    'solo-match',
+    'bot-match',
+  ]);
+});
+
+test('a crew can go back in time wherever one person can', () => {
+  expect(MODES.filter(allowsRewind).map(({ id }) => id)).toEqual(['free-practice', 'solo-match']);
+});
+
+test.each(MODES)('$id knows only the people that belong to it', (mode) => {
+  const opponent = mode.opponent && OPPONENTS[mode.opponent];
+  const chosen = optionsFor(mode, { ...OPTIONS, opponent: opponent ?? OPPONENTS.bot });
+  expect(chosen.crew).toBe(allowsCrew(mode) ? true : undefined);
+  expect(chosen.opponent).toBe(opponent);
+});

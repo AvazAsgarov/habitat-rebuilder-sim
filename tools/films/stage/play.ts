@@ -12,6 +12,7 @@ import { getRobot } from '../../../src/robots';
 import { createWorld } from '../../../src/sim';
 import { IDLE, type World, type WorldSetup, type WorldState } from '../../../src/sim/types';
 import type { Vec2 } from '../../../src/shared/math';
+import type { Team } from '../../../src/spec/field';
 import { MATCH_SECONDS, type RuleId } from '../../../src/spec/rules';
 import { Collector } from './collector';
 
@@ -147,10 +148,10 @@ export class Play {
     } else if (foe) {
       // Films have no hands on the keys, so a bot sits in the player's seat as well.
       const level = !skill || skill in DRIVERS ? 'champion' : (skill as BotSkill);
-      const seats = (session as unknown as { seats: Map<string, Bot> }).seats;
+      const { seats } = session as unknown as { seats: { all: Map<Team, Bot> } };
       const driver = createBot({ team: 'blue', robotId, skill: level, seed: seed + 1000 });
       player = new Seat(driver, game.trees ?? Infinity);
-      seats.set('blue', player);
+      seats.all.set('blue', player);
     } else {
       const aim = DRIVERS[skill as keyof typeof DRIVERS] ?? EXPERT;
       const robot = getRobot(robotId);

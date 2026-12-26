@@ -47,6 +47,27 @@ describe('blending between frames', () => {
     expect(blender.robot(0)[1]).toBe(1);
   });
 
+  it('shows a dent that springs back in a piece that lies still', () => {
+    const blender = new FrameBlender();
+    const pressed = (depth: number): SceneFrame => ({
+      ...at(1),
+      dents: new Float32Array([0.03, 0, 0, -depth, 0, 0]),
+    });
+    blender.push(pressed(0.004), 0);
+    blender.sample(0);
+    blender.push(pressed(0.002), 10);
+    expect(blender.sample(5)).toBe(true);
+    expect(blender.dents![3]).toBeCloseTo(-0.003, 4);
+    expect(blender.dents![0]).toBeCloseTo(0.03, 6);
+    // In a replay the same place may come without the dent.
+    blender.set(at(1));
+    blender.sample(20);
+    expect(blender.dents).toBeUndefined();
+    blender.set(pressed(0.002));
+    expect(blender.sample(30)).toBe(true);
+    expect(blender.dents![3]).toBeCloseTo(-0.002, 6);
+  });
+
   it.each([60, 120, 144])('moves evenly on a screen with %i pictures a second', (hz) => {
     const moves = steps(play(hz, { clock: true })).slice(hz);
     const even = (SPEED * 1000) / hz;

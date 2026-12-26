@@ -4,9 +4,9 @@
   inset: 0 auto 0 0;
   display: flex;
   flex-direction: column;
-  gap: 1.1rem;
+  gap: 0.9rem;
   width: min(var(--panel), 100vw);
-  padding: 1.6rem 1.5rem 0.9rem 4rem;
+  padding: 1.4rem 1.5rem 0.8rem 4rem;
   color: #fff;
   pointer-events: auto;
 }
@@ -81,7 +81,7 @@
 
 .path-link {
   width: 100%;
-  margin-top: 0.6rem;
+  margin-top: 0.45rem;
 }
 
 .path-link.page-link {
@@ -103,7 +103,7 @@
 /* Matches on the left, drills on the right. Start keeps its place when a bot takes part. */
 .choices {
   flex: none;
-  min-height: 15.2rem;
+  min-height: 17.6rem;
   margin: 0 -0.3rem 0 -0.7rem;
 }
 
@@ -143,7 +143,7 @@
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 1rem;
+  gap: 0.9rem 1rem;
 }
 
 .best :is(strong, span) {
@@ -183,6 +183,44 @@
   color: var(--ink-soft);
   font-size: 0.9375rem;
   line-height: 1.2;
+}
+
+/* Two teams side by side, as their tapes lie on the field: nobody has to look for this twice. */
+.two-link {
+  display: flex;
+  grid-column: 1 / -1;
+  margin-left: -0.7rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  transition: filter var(--quick);
+}
+
+.two-link > * {
+  display: flex;
+  align-items: center;
+  height: 2.75rem;
+  padding: 0 0.9rem 0.15rem 0.7rem;
+  clip-path: var(--torn);
+}
+
+.two-link:hover {
+  filter: brightness(1.12);
+}
+
+.two-link strong {
+  background: var(--blue);
+  font: 700 1.75rem/1 var(--display);
+}
+
+.two-link small {
+  flex: 1;
+  justify-content: space-between;
+  background: var(--red);
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 .pages-nav {
@@ -250,6 +288,25 @@
   }
 }
 
+/* A low window: the title stands in one line. */
+@media (max-height: 800px) {
+  .front h1 {
+    font-size: 2.2rem;
+  }
+
+  .front h1 span {
+    display: inline;
+    font-size: inherit;
+  }
+}
+
+@media (max-height: 700px) {
+  .front {
+    gap: 0.65rem;
+    padding-top: 1rem;
+  }
+}
+
 /* A small window: every line counts. */
 @media (max-height: 560px) {
   .front {
@@ -261,9 +318,20 @@
     font-size: 1.75rem;
   }
 
-  .front h1 span {
-    display: inline;
-    font-size: inherit;
+  .two-link > * {
+    height: 1.9rem;
+  }
+
+  .two-link strong {
+    font-size: 1.25rem;
+  }
+
+  .two-link small {
+    font-size: 0.875rem;
+  }
+
+  .go {
+    gap: 0.45rem 1rem;
   }
 
   .front .lid {
@@ -324,5 +392,55 @@
 
   .front footer {
     margin-top: -0.35rem;
+  }
+}
+
+/* Hardly any window: both ways to play and the best score share a line. */
+@media (max-height: 420px) {
+  .conditions {
+    gap: 0.15rem;
+  }
+
+  .conditions .choice-row {
+    padding-block: 0.1rem;
+  }
+
+  .conditions .choice-row .taped > span {
+    padding-block: 0.1rem 0.16rem;
+  }
+
+  .conditions .stepper button {
+    height: 1.7rem;
+  }
+
+  .go {
+    grid-template-columns: auto 1fr auto;
+    column-gap: 0.6rem;
+  }
+
+  .go > div {
+    grid-column: 2;
+    text-align: right;
+  }
+
+  .go > div > [aria-hidden],
+  .best span,
+  .two-link small {
+    display: none;
+  }
+
+  .best strong {
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+
+  .two-link {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .two-link strong {
+    padding-inline: 0.9rem;
+    background: linear-gradient(90deg, var(--blue) 50%, var(--red) 50%);
   }
 }

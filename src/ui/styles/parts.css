@@ -307,6 +307,38 @@
   margin: 0;
 }
 
+/* Names that are too long to stand side by side */
+.row-title {
+  font: 600 1.25rem/1.1 var(--display);
+}
+
+.stepper .choice-row {
+  display: grid;
+  grid-template-columns: 2.4rem 1fr 2.4rem;
+  align-items: center;
+  padding-block: 0;
+}
+
+.stepper strong {
+  font: 600 1.25rem/1.15 var(--display);
+  text-align: center;
+}
+
+.stepper button {
+  display: grid;
+  place-items: center;
+  height: 2.2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 1.125rem;
+  cursor: pointer;
+}
+
+.stepper button:hover {
+  background: var(--tile);
+}
+
 /* Keys */
 .key {
   display: inline-grid;
@@ -357,6 +389,12 @@
   flex: 1 1 13rem;
   align-content: start;
   gap: 1.5rem;
+}
+
+.ring-note {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
 }
 
 .key-group h3 {

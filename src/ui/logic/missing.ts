@@ -41,6 +41,8 @@ function sentence(
   modes: readonly ModeDefinition[],
 ): string {
   switch (lack) {
+    case 'alone':
+      return 'It counts only when you play alone.';
     case 'rewind':
       return 'It counts only without going back.';
     case 'match':
