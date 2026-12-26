@@ -177,6 +177,7 @@ test('a robot on a cone reads that a drill can start again, and no price', async
       rescueIn: null,
       isStuckOnBumper: false,
       isHandAtBumper: false,
+      isHandInContainer: false,
       wayOffCone: 'back',
       wayFree: null,
       isRescueAsked: false,
