@@ -92,6 +92,9 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
   const pieces = pieceChoice('home', change);
   const tree = treeChoice('home', change);
   const keys = el('div', { class: 'scroll' });
+  const checkKeys = el('button', { type: 'button', class: 'page-link' });
+  checkKeys.append('Check the keyboard for two players', icon('right'));
+  checkKeys.addEventListener('click', () => openCheck(null));
 
   const element = el('main', { class: 'screen home' });
   const drawer = createDrawer(
@@ -115,6 +118,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
           pieces.element,
           tree.element,
           botRobot.element,
+          checkKeys,
           el('p', { class: 'version' }, `Version ${data.version}`),
         ),
       },
