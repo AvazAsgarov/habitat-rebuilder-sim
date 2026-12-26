@@ -14,7 +14,11 @@ const CHECKED = ['friends-arrows'] as const;
 /** Two halves need this much. The machines of GitHub draw fewer pixels in a low window. */
 const WIDE = { width: 960, height: 400 };
 
-const openTwo = (page: Page) => page.getByRole('button', { name: /^Two players/ }).click();
+/** Two halves need room, and in a narrower window "Start" waits for it. GitHub's window is narrow. */
+async function openTwo(page: Page): Promise<void> {
+  if (page.viewportSize()!.width < WIDE.width) await page.setViewportSize(WIDE);
+  await page.getByRole('button', { name: /^Two players/ }).click();
+}
 const half = (page: Page, name: 'Blue' | 'Red') =>
   page.getByLabel('Match display').getByRole('region', { name, exact: true });
 const robotStatus = (team: 'blue' | 'red', more: object = {}): SessionStatus['robot'] => ({
@@ -49,7 +53,6 @@ async function playTwo(
   page: Page,
   settings: Partial<Settings> = {},
 ): Promise<(next: MadeUp) => Promise<void>> {
-  await page.setViewportSize(WIDE);
   const say = await makeUp(page);
   await visitWith(page, {
     settings: { quality: 'fast', keysChecked: CHECKED, friend: FRIEND, ...settings },
@@ -102,7 +105,6 @@ for (const [width, height] of [
 test('each of the two chooses with the own keys, and both ready keys start the match', async ({
   page,
 }) => {
-  await page.setViewportSize(WIDE);
   await visitWith(page, { settings: { quality: 'fast', keysChecked: CHECKED, friend: FRIEND } });
   await openTwo(page);
   const robots = page.locator('.two-person .stepper strong');
@@ -125,7 +127,6 @@ test('each of the two chooses with the own keys, and both ready keys start the m
 test('before the first match the two try their keys, and a lost key leads to other keys', async ({
   page,
 }) => {
-  await page.setViewportSize(WIDE);
   await visitWith(page, { settings: { quality: 'fast' } });
   await openTwo(page);
   await page.getByRole('button', { name: 'Start', exact: true }).click();
@@ -155,7 +156,6 @@ test('before the first match the two try their keys, and a lost key leads to oth
 });
 
 test('after a click with the mouse no key of the check presses that button', async ({ page }) => {
-  await page.setViewportSize(WIDE);
   await visitWith(page, { settings: { quality: 'fast' } });
   await openTwo(page);
   await page.getByRole('button', { name: 'Start', exact: true }).click();
@@ -182,7 +182,6 @@ test('after a click with the mouse no key of the check presses that button', asy
 test('a button of the check that somebody reached with Tab answers the keyboard', async ({
   page,
 }) => {
-  await page.setViewportSize(WIDE);
   await visitWith(page, { settings: { quality: 'fast' } });
   await openTwo(page);
   await page.getByRole('button', { name: 'Start', exact: true }).click();
@@ -265,7 +264,6 @@ test('a key that somebody lets go while the page speaks of lost keys is up in th
 test('when both sets lose a key the page says what helps, and a crew has a check of its own', async ({
   page,
 }) => {
-  await page.setViewportSize(WIDE);
   await visitWith(page, { settings: { quality: 'fast' } });
   await openTwo(page);
   await page.getByRole('button', { name: 'Start', exact: true }).click();
@@ -290,11 +288,16 @@ test('when both sets lose a key the page says what helps, and a crew has a check
 });
 
 test('the check in the pause ends, and leaves the other keys to the browser', async ({ page }) => {
+  await page.clock.install();
   await playTwo(page);
+  // A slow machine needs longer from one step to the next than the keys have to be quiet.
+  await holdClock(page);
   await page.keyboard.press('Escape');
   const pause = page.getByRole('dialog', { name: 'Paused' });
+  await expect(pause).toBeVisible();
   // The keys have to be quiet first: the pause may have come by surprise.
-  await page.waitForTimeout(1100);
+  await page.clock.runFor(100);
+  await page.clock.fastForward(1000);
   const tab = pause.getByRole('tab', { name: 'Keyboard check' });
   await tab.click();
   await expect(pause.getByRole('heading', { name: 'Hold all lit keys' })).toBeVisible();
@@ -315,9 +318,15 @@ test('the check in the pause ends, and leaves the other keys to the browser', as
   await pause.getByRole('button', { name: 'Done' }).click();
   // Now this button answers the keys, but only when those of the check are quiet.
   await expect(pause.getByRole('button', { name: 'Continue' })).toBeFocused();
+  // However long a slow computer needs for its next picture: nobody has seen the page before.
+  await page.clock.fastForward(5000);
   await page.keyboard.press('Enter');
   await expect(pause).toBeVisible();
-  await page.waitForTimeout(1100);
+  await page.clock.runFor(100);
+  await page.clock.fastForward(900);
+  await page.keyboard.press('Enter');
+  await expect(pause).toBeVisible();
+  await page.clock.fastForward(1000);
   await page.keyboard.press('Enter');
   await expect(pause).toBeHidden();
 });
@@ -325,11 +334,12 @@ test('the check in the pause ends, and leaves the other keys to the browser', as
 test('in a low window the check of a crew in the pause begins with all its keys in view', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 640, height: 360 });
   await visitWith(page, {
     settings: { quality: 'fast', keysChecked: ['crew-arrows'], crew: true, driver: 'right' },
   });
   await openTwo(page);
+  // One picture for both of them needs less room.
+  await page.setViewportSize({ width: 640, height: 360 });
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
   await page.keyboard.press('Escape');
@@ -404,7 +414,7 @@ test('the result names the winner and waits until both hands are quiet', async (
   const shown = page.getByRole('region', { name: 'Result' });
   await expect(shown).toBeVisible();
   // The first picture of the page: from here on its buttons count the time.
-  await page.clock.runFor(50);
+  await page.clock.runFor(100);
   await expect(shown.getByRole('heading', { level: 1 })).toHaveText(/^Red wins by/);
   await expect(shown.getByRole('region', { name: 'Blue' })).toContainText('No penalty');
   await expect(shown.getByRole('region', { name: 'Red' })).toContainText('Hitting the opponent');
