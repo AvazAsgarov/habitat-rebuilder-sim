@@ -5,6 +5,7 @@ WORKDIR /project
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
 COPY index.html tsconfig.json vite.config.ts ./
+COPY public public
 COPY src src
 RUN npx vite build
 

@@ -2,12 +2,15 @@
  * Keys for two people in front of one keyboard, by KeyboardEvent.code. No key belongs to both. The
  * reasons are in docs/design/simulator-design.md, "Two people, one keyboard".
  */
+import type { Team } from '../spec/field';
 import { KEYS, PAGE_KEYS, type KeyMap } from './keys';
 import type { Action } from './types';
 
 /** Where somebody sits. The left one drives blue, or shares the robot with the right one. */
 export type Side = 'left' | 'right';
 export const SIDES: readonly Side[] = ['left', 'right'];
+/** Between two friends, and as the first player of every match. */
+export const TEAM_AT: Readonly<Record<Side, Team>> = { left: 'blue', right: 'red' };
 
 export type KeySetId = 'arrows' | 'letters';
 
@@ -36,9 +39,17 @@ const LEFT: KeyMap = {
   KeyZ: 'slow',
 };
 const LEFT_PAGE = { camera: PAGE_KEYS.camera, rescue: PAGE_KEYS.rescue };
-/** Neither beside a key that is held down nor beside each other: a rescue costs points. */
-const RIGHT_PAGE = { camera: 'KeyO', rescue: 'KeyN' };
-const { help, replay, penalties, pause, back, sound } = PAGE_KEYS;
+/**
+ * A rescue costs points, so its key is held for a moment, and none lies beside a key that a finger of
+ * the right hand holds. With the letters only `B` is like that, and only an arrow for the camera.
+ */
+const RIGHT_PAGE = {
+  arrows: { camera: 'KeyO', rescue: 'KeyM' },
+  letters: { camera: 'ArrowLeft', rescue: 'KeyB' },
+} as const;
+const { help, replay, penalties, pause, back } = PAGE_KEYS;
+/** The usual one is a rescue with the arrows, and with the letters it lies beside keys that are held. */
+const sound = 'KeyY';
 
 /** In the same order as 1 to 6. */
 const DIGITS: KeyMap = {
@@ -71,7 +82,7 @@ export const KEY_SETS: readonly [KeySet, ...KeySet[]] = [
         Quote: 'tool-up',
       },
     },
-    page: { left: LEFT_PAGE, right: RIGHT_PAGE },
+    page: { left: LEFT_PAGE, right: RIGHT_PAGE.arrows },
     both: { help, replay, penalties, pause, back, sound },
   },
   {
@@ -93,7 +104,7 @@ export const KEY_SETS: readonly [KeySet, ...KeySet[]] = [
         Slash: 'tool-up',
       },
     },
-    page: { left: LEFT_PAGE, right: RIGHT_PAGE },
+    page: { left: LEFT_PAGE, right: RIGHT_PAGE.letters },
     both: { help, replay, penalties: 'KeyG', pause, back, sound },
   },
 ];

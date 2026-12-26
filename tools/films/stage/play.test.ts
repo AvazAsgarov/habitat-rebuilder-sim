@@ -2,10 +2,15 @@ import { expect, test } from 'vitest';
 import { ROBOTS } from '../../../src/robots';
 import { Play, RATE } from './play';
 
-test('a film of a match has a driver in both robots', async () => {
+test.each([
+  { against: 'a bot', mode: 'bot-match' },
+  { against: 'a friend', mode: 'friend-match', isFriend: true as const },
+])('a film of a match against $against has a driver in both robots', async ({ mode, isFriend }) => {
   const robot = ROBOTS[0]!.id;
-  const play = await Play.start({ robot, seed: 1, foe: { robot, skill: 'champion' } });
+  const foe = { robot, skill: 'champion', ...(isFriend && { isFriend }) } as const;
+  const play = await Play.start({ robot, seed: 1, foe });
   try {
+    expect(play.mode.id).toBe(mode);
     const placesNow = () => play.look().robots.map(({ position }) => position);
     const before = placesNow();
     // Three seconds of countdown, and then enough time to think and to leave the Starting Plot.

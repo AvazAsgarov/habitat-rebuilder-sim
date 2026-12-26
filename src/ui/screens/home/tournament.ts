@@ -22,6 +22,7 @@ import {
   placeLine,
   steadyLines,
   trainingFor,
+  winsLine,
 } from '../../logic/tournament-words';
 import { askOnce } from '../../parts/ask-once';
 import { choice } from '../../parts/choice';
@@ -181,9 +182,16 @@ export function createTournamentPage({ modes, robots }: UiData, actions: Tournam
     const mode = modes.find(({ id }) => id === modeId)!;
     const { title, text } = dayAdvice(lesson);
     const isFirst = table.some(({ rival, place }) => !rival && place === 1);
+    const [range, ...others] = steadyLines(lesson) as [string, ...string[]];
     words.replaceChildren(
-      el('h2', { class: isFirst ? 'day-place is-first' : 'day-place' }, placeLine(table)),
-      ...steadyLines(lesson).map((text) => el('p', {}, text)),
+      el(
+        'div',
+        { class: 'day-standing' },
+        el('h2', { class: isFirst ? 'day-place is-first' : 'day-place' }, placeLine(table)),
+        el('p', {}, winsLine(day, table)),
+      ),
+      el('p', { class: 'day-range' }, range),
+      ...others.map((text) => el('p', {}, text)),
       line(title, text),
     );
     mainWords.replaceChildren(el('small', {}, 'Practise'), el('span', {}, mode.title));

@@ -6,7 +6,6 @@ import type { Settings } from '../../../progress/types';
 import { bestLine } from '../../logic/best-line';
 import { LEVEL_NAMES, PACE_NAMES, speedName } from '../../logic/names';
 import { offerOf } from '../../logic/path-words';
-import { dayLine, isBegun } from '../../logic/tournament-words';
 import { choice } from '../../parts/choice';
 import { el } from '../../parts/dom';
 import { createFullScreenButton } from '../../parts/full-screen';
@@ -14,6 +13,7 @@ import { icon } from '../../parts/icons';
 import { botRobotChoice, skillChoice } from '../../parts/opponent-choice';
 import { fieldEdge } from '../../parts/sheet';
 import type { UiData } from '../../types';
+import { createChooser, type PageEntry } from './chooser';
 import { createNextStep } from './next-step';
 import type { HomeState } from './state';
 
@@ -23,40 +23,28 @@ export interface FrontActions {
   start(part?: Partial<Settings>, stepId?: string): void;
   openPath(): void;
   openTwo(): void;
-  openTournament(): void;
 }
 
-/** `pages` are the buttons that lead to everything else. */
+/** `pages` stand beside the modes. `links` are the buttons that lead to everything else. */
 export function createFront(
   { modes, robots }: UiData,
   actions: FrontActions,
-  pages: readonly HTMLElement[],
+  pages: readonly PageEntry[],
+  links: readonly HTMLElement[],
 ) {
-  const next = createNextStep(
-    ({ change, stepId }) => actions.start(change, stepId),
-    actions.openPath,
-  );
-  // A match against a friend has a page of its own, and so has a tournament.
-  const alone = modes.filter(
-    ({ opponent, isTournament }) => opponent !== 'friend' && !isTournament,
-  );
-  const modeInputs = alone.map((mode) => {
-    const input = el('input', {
-      type: 'radio',
-      name: 'home-mode',
-      value: mode.id,
-      'aria-description': mode.summary,
-    });
-    input.addEventListener('change', () => actions.change({ modeId: mode.id }));
-    return { mode, input };
-  });
-  const modeChoice = el(
-    'fieldset',
-    { class: 'modes' },
-    el('legend', { class: 'only-spoken' }, 'Mode'),
-    ...modeInputs.map(({ mode, input }) =>
-      el('label', { class: 'taped mode', title: mode.summary }, input, el('span', {}, mode.title)),
-    ),
+  const next = createNextStep(({ change, stepId }) => {
+    actions.start(change, stepId);
+    chooser.turnToChosen();
+  }, actions.openPath);
+  const chooser = createChooser(
+    modes,
+    pages,
+    (modeId) => actions.change({ modeId }),
+    () => {
+      const isReady = chooser.isReady();
+      conditions.hidden = !isReady;
+      go.classList.toggle('is-idle', !isReady);
+    },
   );
   const bot = skillChoice('home', actions.change);
   const botRobot = botRobotChoice(robots, actions.change);
@@ -69,16 +57,17 @@ export function createFront(
     })),
     onChoose: (chosen) => actions.change({ level: chosen }),
   });
-  const choices = el(
+  const conditions = el(
     'div',
-    { class: 'choices' },
-    modeChoice,
-    el('div', { class: 'conditions in-rows' }, bot.element, botRobot.element, level.element),
+    { class: 'conditions in-rows' },
+    ...[bot.element, botRobot.element, level.element],
   );
+  const choices = el('div', { class: 'choices' }, chooser.element, conditions);
   // The answers are no buttons, so Enter on them would do nothing.
   choices.addEventListener('keydown', (event) => {
     const isAnswer = event.target instanceof HTMLInputElement;
-    if (event.key === 'Enter' && isAnswer && !event.repeat && !event.defaultPrevented) {
+    const isEnter = event.key === 'Enter' && !event.repeat && !event.defaultPrevented;
+    if (isEnter && isAnswer && chooser.isReady()) {
       actions.start();
     }
   });
@@ -97,45 +86,35 @@ export function createFront(
     el('small', {}, 'on one keyboard', icon('right')),
   );
   two.addEventListener('click', actions.openTwo);
-  const dayWords = document.createTextNode('');
-  const tournament = el(
-    'button',
-    { type: 'button', class: 'day-link' },
-    el('strong', {}, 'Tournament'),
-    el('small', {}, dayWords, icon('right')),
-  );
-  tournament.addEventListener('click', actions.openTournament);
   const best = el('p', { class: 'best' });
   // Until there is something to beat, its place says what the mode is.
   const about = el('p', { 'aria-hidden': 'true' });
   // A beginner drives at Calm and has to know how fast the other one is.
   const botPace = el('span', {});
   const botSpeed = el('p', { class: 'bot-speed' }, 'Bot: ', botPace, el('span', {}, ' speed'));
+  const go = el('div', { class: 'go' }, el('div', {}, best, about, botSpeed), start, two);
 
   return {
-    /** The ones that can be chosen here. */
-    modes: alone,
     element: el(
       'section',
       { class: 'front', 'aria-label': 'Play' },
       el('h1', {}, 'Habitat Rebuilder ', el('span', {}, 'Simulator')),
       next.element,
       choices,
-      el('div', { class: 'go' }, el('div', {}, best, about, botSpeed), start, two, tournament),
-      el('nav', { class: 'pages-nav', 'aria-label': 'More' }, ...pages, createFullScreenButton()),
+      go,
+      el('nav', { class: 'pages-nav', 'aria-label': 'More' }, ...links, createFullScreenButton()),
       el('footer', {}, 'Unofficial. Not affiliated with GENIUS Olympiad.'),
       fieldEdge(),
     ),
-    show({ settings, robot, mode, results, runs, path, day }: HomeState) {
+    show(state: HomeState) {
+      const { settings, robot, mode, results, runs, path } = state;
       next.show(offerOf(path, modes, runs, robot), path);
-      for (const entry of modeInputs) entry.input.checked = entry.mode === mode;
+      chooser.show(state);
       bot.element.hidden = !mode.opponent;
       bot.set(settings.botSkill);
       botRobot.element.hidden = !mode.opponent;
       botRobot.set(settings.botRobot);
       level.set(settings.level);
-      dayWords.data = dayLine(day);
-      tournament.classList.toggle('is-begun', isBegun(day));
       speed.textContent = speedName(paceOf(settings));
       start.setAttribute('aria-description', `${mode.title}, ${speed.textContent}`);
       const line = bestLine(mode, { ...settings, robotId: robot.id }, results, runs);

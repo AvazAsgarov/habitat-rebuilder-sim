@@ -12,7 +12,7 @@ import type { Breakable, SceneFrame, WorldSetup } from '../sim/types';
 import { CONTAINER_SPOTS, START_POSES } from '../spec/field';
 import { moment, type Recorder } from './effects/testing';
 import type { Eye } from './eye';
-import { standAt } from './hiding';
+import { standAt } from './testing/hiding';
 import { piecesFrame, placeRobot } from './stage';
 import { View } from './view';
 

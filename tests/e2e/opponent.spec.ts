@@ -1,7 +1,9 @@
 import type { Locator, Page } from '@playwright/test';
 import { ROBOTS } from '../../src/robots';
-import { tabTo } from './keyboard';
+import { drawRarely } from './draw-rarely';
+import { pressTab, tabTo } from './keyboard';
 import { expect, test } from './problems';
+import { waitForButtons } from './quiet-keys';
 import { result, visitWith } from './visit';
 
 const [classBot, treeLifter] = ROBOTS;
@@ -27,24 +29,30 @@ const painted = (group: Locator) =>
 const expectPainted = (group: Locator, name: string, options?: { timeout: number }) =>
   expect.poll(() => painted(group), options).toEqual([name]);
 
-test('with the keyboard alone: choose an opponent, play, pay, and stop', async ({ page }) => {
+test('with the keyboard alone: choose an opponent, play, pay, and stop @everywhere', async ({
+  page,
+}) => {
   await page.goto('/');
   await expect(choices(page, 'Bot')).toBeHidden();
-  // On from the next step: the path, then the mode.
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
+  // On from the next step: the path, the group, then the mode.
+  await pressTab(page);
+  await pressTab(page);
+  await pressTab(page);
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   await expectPainted(choices(page, 'Mode'), 'Full match');
   await expectPainted(choices(page, 'Bot'), 'Rookie');
-  await page.keyboard.press('Tab');
+  // The tournament stands between the modes and the bot.
+  await pressTab(page);
+  await expect(page.getByRole('button', { name: 'Tournament' })).toBeFocused();
+  await pressTab(page);
   await page.keyboard.press('ArrowRight');
   await expectPainted(choices(page, 'Bot'), 'Regular');
   await expect(record(page)).toHaveText('');
   const robotOfBot = page.getByRole('group', { name: 'Robot of the bot' });
   await expect(robotOfBot).toContainText('Same as mine');
-  await page.keyboard.press('Tab');
-  await page.keyboard.press('Tab');
+  await pressTab(page);
+  await pressTab(page);
   await expect(robotOfBot.getByRole('button', { name: 'Next robot of the bot' })).toBeFocused();
   await page.keyboard.press('Enter');
   await page.keyboard.press('Enter');
@@ -86,7 +94,7 @@ test('with the keyboard alone: choose an opponent, play, pay, and stop', async (
   await expect(end).toContainText('Only a whole match counts.');
 
   // The first second after the match belongs to keys that are still held.
-  await page.waitForTimeout(1100);
+  await waitForButtons(page);
   await page.keyboard.press('Enter');
   await expect(board(page, 'Regular bot')).toBeVisible({ timeout: 30_000 });
   await expect(own).toHaveText('0');
@@ -102,6 +110,7 @@ test('with the keyboard alone: choose an opponent, play, pay, and stop', async (
 });
 
 test('earlier matches say who won, against which bot, and how often', async ({ page }) => {
+  await drawRarely(page);
   const against = (total: number, bot: number, robotId = classBot!.id) =>
     result(total, { modeId: 'bot-match', opponent: { robotId, skill: 'rookie', total: bot } });
   await visitWith(page, {

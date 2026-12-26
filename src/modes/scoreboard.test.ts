@@ -112,15 +112,18 @@ describe('one event that moves two places', () => {
   });
 });
 
-test('a penalty shows at once, together with the pieces that caused it', () => {
+test('a penalty shows at once, together with a loss that would still have waited', () => {
   const loose = (many: number): Scene => {
     const made = robots();
     for (let id = 1; id <= many; id++) made.block(id).onMat(8, 10 + id * 8);
     return made;
   };
-  const watcher = new Watcher(loose(3)).show(loose(3), 1).show(loose(4), 0.26);
-  expect(watcher.total('blue')).toBe(4 * -50 - 300);
-  expect(watcher.news()).toEqual(['penalty blue -300', 'loss blue -50']);
+  const watcher = new Watcher(loose(3)).show(loose(3), 1).show(loose(4), 0.8);
+  expect(watcher.news()).toEqual(['loss blue -50']);
+  // The fifth piece has lain there for a quarter of a second when the fourth one becomes too many.
+  watcher.show(loose(5), 0.26);
+  expect(watcher.total('blue')).toBe(5 * -50 - 300);
+  expect(watcher.news()).toEqual(['loss blue -50', 'penalty blue -300', 'loss blue -50']);
 });
 
 test('after 0:00 a change waits no longer than before, and carries the time of the end', () => {

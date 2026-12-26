@@ -1,0 +1,80 @@
+/* The page for phones and tablets. It may scroll, and nothing of the game is behind it. */
+.phone {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 42rem);
+  align-content: center;
+  justify-content: center;
+  gap: 1.1rem;
+  overflow-y: auto;
+  padding: 1.5rem 1.25rem;
+  background: var(--rubber);
+  color: #fff;
+  font-size: 1.125rem;
+  pointer-events: auto;
+}
+
+.phone h1 {
+  font: 700 2.6rem/1 var(--display);
+}
+
+.phone h1 span {
+  color: #aeb9bf;
+}
+
+.phone :is(video, img) {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 0.2rem;
+  background: #000;
+}
+
+.phone-way {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.phone-way > p:first-child {
+  font: 700 1.875rem/1.1 var(--display);
+  text-wrap: balance;
+}
+
+.phone .copied {
+  min-height: 1.4em;
+  color: var(--green-light);
+  text-align: center;
+}
+
+.phone .address {
+  overflow-wrap: anywhere;
+  text-align: center;
+  user-select: all;
+}
+
+.phone footer {
+  color: #aeb9bf;
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+/* Held sideways, film and words stand side by side. */
+@media (orientation: landscape) {
+  .phone {
+    /* As wide as the height allows: title and film fit without scrolling. */
+    grid-template-columns: minmax(0, min(46rem, 115vh)) minmax(0, 22rem);
+    align-items: center;
+    gap: 0.8rem 1.5rem;
+  }
+
+  .phone :is(h1, footer) {
+    grid-column: 1 / -1;
+  }
+
+  .phone footer {
+    text-align: left;
+  }
+}

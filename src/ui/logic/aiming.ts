@@ -1,10 +1,11 @@
 /** How to find the right spot and the right height in every step of a tree. */
-import type { AssistLevel } from '../../control/types';
+import type { Action, AssistLevel } from '../../control/types';
 import { landingPoint, toolPointIn } from '../../robots/placing';
 import type { PoseName, RobotDefinition, TreeStep } from '../../robots/types';
 import type { Vec3 } from '../../shared/math';
 import { CONE } from '../../spec/pieces';
-import { ALONE, type KeySigns } from './key-names';
+import { ALONE, inWords, type KeySigns } from './key-names';
+import { recipeKeys } from './recipe-keys';
 
 export interface Aiming {
   /** Holds for every step. */
@@ -27,7 +28,7 @@ const PLACES: Record<TreeStep['over'], string> = {
 export function aiming(
   robot: RobotDefinition,
   level: AssistLevel,
-  { of: keyFor }: KeySigns = ALONE,
+  signs: KeySigns = ALONE,
 ): Aiming {
   if (level !== 'hard') {
     return {
@@ -36,10 +37,13 @@ export function aiming(
     };
   }
   const short = swing(robot);
+  const key = (action: Action): string => inWords(signs.of(action));
+  const isRolling = recipeKeys(robot, level, signs).flat(2).includes(signs.of('tool-up'));
   return {
     intro: [
-      `No ring on Hard. Hold ${keyFor('arm-down')} first, until the hand is ${ABOVE_CONE} cm higher than a cone. Start every step at this height.`,
-      `Hold ${keyFor('slow')} for the last bit, and do not press on the floor.`,
+      `No ring on Hard. Hold ${key('arm-down')} first, until the hand is ${ABOVE_CONE} cm higher than a cone. Start every step at this height.`,
+      `Hold ${key('slow')} for the last bit, and do not press on the floor.`,
+      ...(isRolling ? [`Hold ${key('tool-up')} until the piece is inside.`] : []),
     ].join(' '),
     steps: robot.recipe.map(({ over, press }) => {
       const spot = short > 0 ? `about ${short} cm short of` : 'right above';
