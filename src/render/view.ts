@@ -61,7 +61,6 @@ export function openCard(canvas: HTMLCanvasElement): WebGLRenderer {
 }
 
 export class View implements GameView {
-  private readonly arena: Arena;
   private readonly contacts = new ContactShadows(56);
   private readonly drill: DrillField;
   private readonly replay: ReplayPicture;
@@ -89,9 +88,9 @@ export class View implements GameView {
     private readonly canvas: HTMLCanvasElement,
     private options: ViewOptions,
     private readonly renderer = openCard(canvas),
+    private readonly arena = new Arena(renderer),
   ) {
     this.governor = new QualityGovernor(options.quality);
-    this.arena = new Arena(renderer);
     this.painted = this.arena.paint();
     this.robotMaterial = surfaceMaterial(
       { vertexColors: true, roughness: 1, metalness: 1 },

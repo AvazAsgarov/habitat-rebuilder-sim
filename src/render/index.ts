@@ -1,5 +1,6 @@
 /** The 3D picture. The page calls createGameView once and feeds it positions. */
 import type { Team } from '../spec/field';
+import { Arena } from './arena';
 import { breathe } from './breathe';
 import type { GameView, ViewOptions } from './types';
 import { openCard, View } from './view';
@@ -17,7 +18,9 @@ export async function createGameView(
   await breathe();
   const renderer = openCard(canvas);
   await breathe();
-  const view = new View(canvas, options, renderer);
+  const arena = new Arena(renderer);
+  await breathe();
+  const view = new View(canvas, options, renderer, arena);
   await breathe();
   await view.drawRobot(robotId, team);
   return view;
