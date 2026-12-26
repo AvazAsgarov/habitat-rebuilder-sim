@@ -156,6 +156,15 @@
   line-height: 1.2;
 }
 
+.scene :is(.scene-side, .scene-title) {
+  display: block;
+}
+
+.scene-side {
+  color: #b9c3c9;
+  font-size: 0.8125rem;
+}
+
 .scene time {
   color: #b9c3c9;
   font-feature-settings: 'tnum';
@@ -166,7 +175,7 @@
   color: var(--ink);
 }
 
-.scene[aria-current] > * {
+.scene[aria-current] :is(strong, b, time) {
   color: inherit;
 }
 
@@ -458,7 +467,7 @@
   }
 
   .scenes h2,
-  .scene span {
+  .scene .scene-title {
     display: none;
   }
 
@@ -467,7 +476,11 @@
   }
 
   .scene {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .scene .scene-side {
+    font-size: inherit;
   }
 
   .ruling {
@@ -520,10 +533,10 @@
   }
 
   .deck-camera {
-    min-width: 0;
+    min-width: 6.6rem;
   }
 
-  .deck-camera .deck-word,
+  .deck-camera .deck-what,
   .spot-keys span:not([class]) {
     display: none;
   }

@@ -71,14 +71,18 @@ export function createScenes(replay: () => ReplayActions) {
         const { side, title } = clipWords(clip, data);
         const points = clipPoints(clip);
         const clock = clockAt(clip.time, seconds);
-        const who = isDuel ? `${SIDE_NAMES[side]}: ` : '';
-        // A small window shows no titles, and the edge of a row says whose it is by colour only.
-        const all = `${who}${title}, ${points}, ${clock}`;
+        const all = `${isDuel ? `${SIDE_NAMES[side]}: ` : ''}${title}, ${points}, ${clock}`;
         const row = el(
           'button',
           { type: 'button', class: `scene scene-${clip.team}`, 'aria-label': all, title: all },
           el('strong', { class: clip.points < 0 ? false : 'is-gain' }, points),
-          el('span', {}, title),
+          // The colour of the edge alone would not say it to everybody.
+          el(
+            'span',
+            {},
+            isDuel ? el('b', { class: 'scene-side' }, SIDE_NAMES[side]) : null,
+            el('span', { class: 'scene-title' }, title),
+          ),
           el('time', {}, clock),
         );
         row.addEventListener('mousedown', (event) => event.preventDefault());
