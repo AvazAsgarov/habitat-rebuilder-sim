@@ -13,32 +13,51 @@ export interface DisplaySize {
   readonly counters: number;
   /** Left edge of the penalty cards. */
   readonly cards: number;
-  /** Height of the banner and the hint below the scoreboard. */
-  readonly news: number;
+  /** Height of the banner below the scoreboard. */
+  readonly banner: number;
+  /** Height of the hint above the keys. */
+  readonly hint: number;
 }
 
-/** News come and go. Over the field they may lie, for the cameras that follow the robot do. */
-export const edgesBehind = ({ height, board, keys }: DisplaySize): Edges => ({
+/** For the cameras that follow the robot. A banner comes and goes, a hint stays for longer. */
+export const edgesBehind = ({
+  height,
+  board,
+  keys,
+  hint,
+}: Pick<DisplaySize, 'height' | 'board' | 'keys' | 'hint'>): Edges => ({
   top: board / height,
-  bottom: 1 - keys / height,
+  bottom: 1 - (keys - hint) / height,
   left: 0,
   right: 0,
 });
 
+/** Where the news stand in the view from above. */
+export interface PlaceFromAbove {
+  /** Banner and hint beside the field, not above and below it. */
+  readonly isBeside: boolean;
+  /** The field needs the column of the cards too: a card is only a line above the keys. */
+  readonly isCardLine: boolean;
+  readonly edges: Edges;
+}
+
 /**
  * From above, the containers and the Starting Plots lie at the edges of the picture. The news stand
- * beside the field, or above it where the window is too narrow, whichever leaves more room.
+ * beside the field, or above and below it where the window is too narrow, whichever leaves more
+ * room.
  */
-export function edgesFromAbove(size: DisplaySize): { isBeside: boolean; edges: Edges } {
-  const { width, height, board, keys, counters, cards, news } = size;
+export function edgesFromAbove(size: DisplaySize): PlaceFromAbove {
+  const { width, board, keys, counters, cards, banner, hint } = size;
   const beside = Math.min(keys - board, cards - counters);
-  const below = Math.min(keys - board - news, width);
-  const isBeside = beside >= below;
-  const { top, bottom } = edgesBehind(size);
+  const between = Math.min(keys - hint - board - banner, width);
+  const isBeside = beside >= between;
   if (isBeside) {
-    return { isBeside, edges: { top, bottom, left: counters / width, right: 1 - cards / width } };
+    const { top, bottom } = edgesBehind({ ...size, hint: 0 });
+    const edges = { top, bottom, left: counters / width, right: 1 - cards / width };
+    return { isBeside, isCardLine: false, edges };
   }
-  // The cards get what the field does not need.
-  const right = Math.min(width - cards, width - below) / width;
-  return { isBeside, edges: { top: (board + news) / height, bottom, left: 0, right } };
+  const isCardLine = between > cards;
+  const { top, bottom } = edgesBehind({ ...size, board: board + banner });
+  const right = isCardLine ? 0 : 1 - cards / width;
+  return { isBeside, isCardLine, edges: { top, bottom, left: 0, right } };
 }

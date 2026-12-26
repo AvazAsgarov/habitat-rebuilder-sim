@@ -5,7 +5,7 @@ import type { SessionOptions, SessionStatus, SessionUpdate } from '../modes/type
 import type { SceneFrame, WorldSetup } from '../sim/types';
 import type { Team } from '../spec/field';
 
-/** The keys of one person. */
+/** What the keys of one person ask for, or of two who share a robot. */
 export interface Hands {
   readonly held: readonly Action[];
   readonly pressed: readonly Action[];
@@ -13,10 +13,10 @@ export interface Hands {
 
 export type ToWorker =
   | { readonly type: 'start'; readonly options: SessionOptions }
-  /** One for each robot that a person drives. Two people who share a robot are one pair of hands. */
+  /** One for each robot that people drive, the first player's in front. */
   | { readonly type: 'input'; readonly hands: readonly Hands[] }
   | { readonly type: 'pause'; readonly paused: boolean }
-  /** Without a team it is for the only player. */
+  /** Without a team it is for the first player. */
   | { readonly type: 'pace'; readonly pace: Pace; readonly team?: Team }
   | { readonly type: 'rescue'; readonly team?: Team }
   /** Ends the match early and counts the score. */

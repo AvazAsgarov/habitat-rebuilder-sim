@@ -3,25 +3,35 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Clip } from '../modes/clips';
 import type { DrillStatus, Mark } from '../modes/drill';
 import type { Moment, SessionStatus } from '../modes/types';
+import type { CameraMode } from '../progress/types';
 import { packTrack } from '../replay/track';
 import { getRobot, ROBOTS } from '../robots/index';
 import { posePositions } from '../robots/placing';
 import { createRandom } from '../shared/random';
 import type { Breakable, SceneFrame, WorldSetup } from '../sim/types';
-import { START_POSES } from '../spec/field';
+import { CONTAINER_SPOTS, START_POSES } from '../spec/field';
 import { moment, type Recorder } from './effects/testing';
+import type { Eye } from './eye';
+import { standAt } from './hiding';
 import { piecesFrame, placeRobot } from './stage';
 import { View } from './view';
 
-/** What the view asks the graphics card and the painter of the signs to do. */
-const asked = vi.hoisted(() => ({ pictures: 0, painter: null as Recorder | null }));
+/** What the view asks the graphics card to do. */
+const asked = vi.hoisted(() => ({
+  pictures: 0,
+  /** Left edge and width of the last pictures, and which camera took them. */
+  halves: [] as { readonly at: readonly number[]; readonly camera: unknown }[],
+  at: [] as readonly number[],
+  /** Only a part of the picture is drawn on. */
+  isPart: false,
+}));
 
 // Everything but the graphics card is real.
 vi.mock('three', async (original) => ({
   ...(await original<typeof import('three')>()),
   WebGLRenderer: class {
     shadowMap = {};
-    info = { render: { calls: 0, triangles: 0 } };
+    info = { render: { calls: 0, triangles: 0 }, reset(): void {} };
     getClearColor(): void {}
     getClearAlpha = (): number => 1;
     setClearColor(): void {}
@@ -29,8 +39,20 @@ vi.mock('three', async (original) => ({
     setPixelRatio(): void {}
     setSize(): void {}
     compile(): void {}
-    render(): void {
+    clear(): void {
+      if (!asked.isPart) asked.halves = [];
+    }
+    clearColor(): void {}
+    setViewport(left: number, _bottom: number, width: number): void {
+      asked.at = [left, width];
+    }
+    setScissor(): void {}
+    setScissorTest(isPart: boolean): void {
+      asked.isPart = isPart;
+    }
+    render(_scene: unknown, camera: unknown): void {
       asked.pictures++;
+      asked.halves = [...asked.halves.slice(-3), { at: asked.at, camera }];
     }
     dispose(): void {}
   },
@@ -49,14 +71,7 @@ vi.mock('./shade/baker', () => ({
 }));
 vi.mock('./effects/labels', async () => {
   const testing = await import('./effects/testing');
-  return {
-    Labels: class extends testing.Recorder {
-      constructor() {
-        super();
-        asked.painter = this;
-      }
-    },
-  };
+  return { Labels: testing.Recorder };
 });
 
 vi.mock('./marks/stencil', () => ({
@@ -86,7 +101,18 @@ const scene: SceneFrame = {
 const matrix = new Matrix4();
 let view: View;
 let now = 0;
-const texts = (): string[] => asked.painter!.drawn.map(({ text }) => text);
+/** The one eye that saw the last picture, of a match for one, of the menu or of a replay. */
+const eyeOnScreen = (): Eye => {
+  const eyes = [view['replay'].eye, ...view['seats'].all];
+  const last = [...asked.halves]
+    .reverse()
+    .find(({ camera }) => eyes.some((eye) => eye.camera === camera));
+  return eyes.find(({ camera }) => camera === last!.camera)!;
+};
+/** What writes the signs on that picture. */
+const painter = (): Recorder => eyeOnScreen().effects['painter'] as Recorder;
+const isAiming = (): boolean => eyeOnScreen().aim.group.visible;
+const texts = (): string[] => painter().drawn.map(({ text }) => text);
 /** Draws pictures for so many seconds. */
 const run = (seconds: number): string[] => {
   for (let t = 0; t < seconds; t += 1 / 60) view.render((now += 1000 / 60));
@@ -99,11 +125,11 @@ const start = (): void => {
 /** Metres from the camera to the box round a drawn part, 0 inside of it. */
 const gapTo = ({ geometry, matrix }: Mesh): number =>
   geometry.boundingBox!.distanceToPoint(
-    view['camera'].position.clone().applyMatrix4(new Matrix4().copy(matrix).invert()),
+    eyeOnScreen().camera.position.clone().applyMatrix4(new Matrix4().copy(matrix).invert()),
   );
 /** Metres to the farthest corner of the plane where the picture begins. What is nearer is cut open. */
 const cutAt = (): number => {
-  const camera = view['camera'];
+  const { camera } = eyeOnScreen();
   camera.updateMatrixWorld();
   const corners = [-1, 1].flatMap((x) => [-1, 1].map((y) => new Vector3(x, y, -1)));
   return Math.max(...corners.map((at) => at.unproject(camera).distanceTo(camera.position)));
@@ -127,7 +153,7 @@ beforeEach(() => {
 describe('the view', () => {
   it('shows the moments of a match and marks the opponent', () => {
     expect(texts()).toEqual([]);
-    expect(asked.painter!.marks).toHaveLength(1);
+    expect(painter().marks).toHaveLength(1);
     view.celebrate(news);
     expect(run(0.2)).toEqual(['+30']);
     expect(run(1)).toEqual([]);
@@ -183,10 +209,10 @@ describe('the view', () => {
   it('marks nobody any more when the match is over, until the next one', () => {
     view.goRound(null, { left: 0.4, bottom: 0 });
     run(0.2);
-    expect(asked.painter!.marks).toHaveLength(0);
+    expect(painter().marks).toHaveLength(0);
     start();
     run(0.2);
-    expect(asked.painter!.marks).toHaveLength(1);
+    expect(painter().marks).toHaveLength(1);
   });
 
   it('shows the ghost at the same moment of the race as the robot', () => {
@@ -198,7 +224,7 @@ describe('the view', () => {
     view.load({ ...setup, robots: [setup.robots[0]!] }, ['blue']);
     view.setGhost(packTrack(robot.id, { seconds: 9, poseAt }));
     const { bodies } = view['match']!.robots[0]!;
-    const parts = view['ghost']['robot'].children;
+    const parts = view['drill']['ghost']['robot'].children;
     const place = new Vector3();
     let apart = 0;
     let pictures = 0;
@@ -209,7 +235,7 @@ describe('the view', () => {
       const status = { elapsed: value, drill: { value, marks: [] as readonly Mark[] } };
       view.push({ pieces: scene.pieces, robots: [poseAt(value)] }, status as SessionStatus, now);
       view.render(now + (i % 5));
-      if (!view['ghost']['robot'].visible) continue;
+      if (!view['drill']['ghost']['robot'].visible) continue;
       pictures++;
       const ways = bodies.map(({ matrix }, k) =>
         place.setFromMatrixPosition(matrix).distanceTo(parts[2 * k]!.position),
@@ -225,14 +251,14 @@ describe('the view', () => {
   it('takes the marks and the ghost of a drill away with the next match', () => {
     const goal: Mark = { kind: 'goal', area: { minX: -1, maxX: -0.9, minZ: -1, maxZ: -0.9 } };
     const drill = { value: 1, marks: [goal] } as unknown as DrillStatus;
-    const shown = (): number => view['marks']['goals'].geometry.drawRange.count;
+    const shown = (): number => view['drill']['marks']['goals'].geometry.drawRange.count;
     view.push(scene, { elapsed: 0.1, drill } as SessionStatus, now);
     run(0.5);
     expect(shown()).toBeGreaterThan(0);
     start();
     run(0.1);
     expect(shown()).toBe(0);
-    expect(view['ghost'].poseAt(1)).toBeNull();
+    expect(view['drill']['ghost'].poseAt(1)).toBeNull();
   });
 
   it.each([
@@ -265,7 +291,7 @@ describe('the view', () => {
       for (let step = 0; step < 25; step++) view.zoom(0.87, 1366 * 0.73, 641 * 0.45);
       run(1);
       const gap = Math.min(...view['match']!.robots[0]!.bodies.map(gapTo));
-      const lines = 641 / (2 * gap * Math.tan((view['camera'].fov * Math.PI) / 360));
+      const lines = 641 / (2 * gap * Math.tan((eyeOnScreen().camera.fov * Math.PI) / 360));
       // The head of an M3 screw is 5.5 mm wide.
       expect(0.0055 * lines, id).toBeGreaterThan(25);
     }
@@ -278,8 +304,8 @@ describe('the view', () => {
     };
     const live = { elapsed: 0 } as SessionStatus;
     const poseOf = (): number[] => [
-      ...view['camera'].position.toArray(),
-      ...view['camera'].quaternion.toArray(),
+      ...eyeOnScreen().camera.position.toArray(),
+      ...eyeOnScreen().camera.quaternion.toArray(),
     ];
     const moved = (x: number): SceneFrame => ({
       ...scene,
@@ -301,14 +327,14 @@ describe('the view', () => {
     it('shows nothing that belongs to live play, and has it back afterwards', () => {
       view.celebrate(news);
       expect(run(0.2)).toEqual(['+30']);
-      expect(view['aim'].group.visible).toBe(true);
+      expect(isAiming()).toBe(true);
       view.show(moved(0.1), live);
       expect(run(3)).toEqual([]);
-      expect(asked.painter!.marks).toHaveLength(0);
-      expect(view['aim'].group.visible).toBe(false);
+      expect(painter().marks).toHaveLength(0);
+      expect(isAiming()).toBe(false);
       view.push(scene, live, now);
       expect(run(0.1)).toEqual(['+30']);
-      expect(view['aim'].group.visible).toBe(true);
+      expect(isAiming()).toBe(true);
     });
 
     it('shows what was broken at that moment, not what is broken now', () => {
@@ -343,7 +369,7 @@ describe('the view', () => {
       view.turn(200, 0);
       run(1);
       expect(poseOf()).not.toEqual(spot);
-      expect(view.isFree).toBe(false);
+      expect(view.isFree()).toBe(false);
       view.push(scene, live, now);
       run(2);
       poseOf().forEach((value, i) => expect(value).toBeCloseTo(match[i]!, 2));
@@ -351,7 +377,7 @@ describe('the view', () => {
 
     it('lights the pieces and robots of the decision, and nothing after it', () => {
       const lit = (): number =>
-        view['spot']['allCopies']().reduce((sum, { mesh }) => sum + mesh.count, 0);
+        view['replay']['spot']['allCopies']().reduce((sum, { mesh }) => sum + mesh.count, 0);
       const robots = (): number => view['match']!.robots[0]!.bodies[0]!.renderOrder;
       view.show(scene, live);
       view.mark(decision);
@@ -371,7 +397,9 @@ describe('the view', () => {
     it('leaves nothing dark or lit behind when it is closed at the decision', () => {
       const traces = (): Mesh[] => {
         const left: Mesh[] = [];
-        view['spot'].group.traverseVisible((thing) => thing instanceof Mesh && left.push(thing));
+        view['replay']['spot'].group.traverseVisible(
+          (thing) => thing instanceof Mesh && left.push(thing),
+        );
         const parts = (view['match']?.robots ?? []).flatMap(({ bodies }) => bodies);
         return [...left, ...parts.filter(({ renderOrder }) => renderOrder > 0)];
       };
@@ -391,7 +419,7 @@ describe('the view', () => {
         goTo();
         run(1 / 60);
         expect(traces(), place).toEqual([]);
-        expect(asked.painter!.counts, place).toEqual([]);
+        expect(painter().counts, place).toEqual([]);
       }
     });
 
@@ -399,7 +427,7 @@ describe('the view', () => {
       view.show(scene, live);
       view.mark({ ...decision, rule: 'P-FIELD' });
       run(0.5);
-      expect(asked.painter!.counts).toMatchObject([{ text: '1', isLast: true, strength: 1 }]);
+      expect(painter().counts).toMatchObject([{ text: '1', isLast: true, strength: 1 }]);
     });
   });
 
@@ -419,6 +447,152 @@ describe('the view', () => {
     view.showIdle(robots[0]);
     view.celebrate(news);
     expect(run(0.2)).toEqual([]);
-    expect(asked.painter!.marks).toHaveLength(0);
+    expect(painter().marks).toHaveLength(0);
+  });
+
+  describe('with two players', () => {
+    const [left, right] = [0, 1];
+    const eye = (seat: number): Eye => view['seats'].all[seat]!;
+    const texts = (seat: number): string[] =>
+      (eye(seat).effects['painter'] as Recorder).drawn.map(({ text }) => text);
+    const words = (seat: number): string[] =>
+      (eye(seat).effects['painter'] as Recorder).drawn.map(({ word }) => word);
+    const at = (seat: number): number[] => eye(seat).camera.position.toArray();
+
+    beforeEach(() => {
+      view.load(setup, ['blue', 'red']);
+      view.push(scene, { elapsed: 0 } as SessionStatus, now);
+      run(0.1);
+    });
+
+    it('draws a half for each of them, the first one on the left', () => {
+      expect(asked.halves).toEqual([
+        { at: [0, 638], camera: eye(left).camera },
+        { at: [642, 638], camera: eye(right).camera },
+      ]);
+      expect([eye(left), eye(right)].map(({ camera }) => camera.aspect)).toEqual([
+        638 / 720,
+        638 / 720,
+      ]);
+      expect([0, 1279].map((x) => view.playerAt(x))).toEqual(['blue', 'red']);
+    });
+
+    it('shows nobody the ring and the news of the other one', () => {
+      const seen: boolean[][] = [];
+      const draw = vi.spyOn(view['renderer'], 'render').mockImplementation(() => {
+        seen.push([eye(left), eye(right)].map(({ group }) => group.visible));
+      });
+      view.render((now += 1000 / 60));
+      draw.mockRestore();
+      expect(seen).toEqual([
+        [true, false],
+        [false, true],
+      ]);
+      expect([eye(left), eye(right)].every(({ aim }) => aim.group.visible)).toBe(true);
+    });
+
+    it('names the other person by colour', () => {
+      view.celebrate([moment({ kind: 'penalty', points: -50, rule: 'P-CROSS', at: [0, 0, 0] })]);
+      run(0.2);
+      expect([texts(left), texts(right)]).toEqual([['\u221250'], ['\u221250']]);
+      expect([words(left), words(right)]).toEqual([['YOU'], ['BLUE']]);
+    });
+
+    it('gives each of them a camera and a ring of their own', () => {
+      const before = at(left);
+      const options = {
+        quality: 'fast',
+        pieceLook: 'colour',
+        camera: 'top',
+        aimGuide: true,
+      } as const;
+      view.setOptions({ ...options, friend: { camera: 'claw', aimGuide: false } });
+      run(2);
+      expect(at(left)).toEqual(before);
+      expect(at(right)[1]).toBeLessThan(1);
+      expect([eye(left), eye(right)].map(({ aim }) => aim.group.visible)).toEqual([true, false]);
+    });
+
+    it('turns and zooms only the half that is in the hand', () => {
+      const before = at(left);
+      view.turn(100, 0, 'red');
+      run(0.5);
+      expect([view.isFree('blue'), view.isFree('red')]).toEqual([false, true]);
+      expect(at(left)).toEqual(before);
+      view.zoom(1.1, 100, 300);
+      expect(view.isFree('blue')).toBe(true);
+      expect([view.letGo('red'), view.letGo('red')]).toEqual([true, false]);
+      expect(view.isFree('blue')).toBe(true);
+    });
+
+    it('replays in one picture, and leaves both cameras as they were', () => {
+      view.turn(100, 0, 'red');
+      run(1);
+      const before = [at(left), at(right)].flat();
+      view.lookFrom('chase', 'red');
+      run(0.05);
+      // The match stays on the screen until the first picture of the replay is there.
+      expect(asked.halves).toHaveLength(2);
+      view.show(scene, { elapsed: 0 } as SessionStatus);
+      asked.halves = [];
+      run(0.001);
+      expect(asked.halves).toMatchObject([{ camera: view['replay'].eye.camera }]);
+      const watched = view['replay'].eye.camera.position;
+      expect(watched.distanceTo(new Vector3(...scene.robots[1]!))).toBeLessThan(2);
+      view.push(scene, { elapsed: 0 } as SessionStatus, now);
+      run(0.05);
+      expect(asked.halves).toHaveLength(2);
+      [at(left), at(right)].flat().forEach((x, i) => expect(x).toBeCloseTo(before[i]!, 1));
+      expect(view.isFree('red')).toBe(true);
+    });
+
+    it('opens the small picture of the hand only for the one who sets something down', () => {
+      const seat = eye(right);
+      const spot = CONTAINER_SPOTS.find(({ team }) => team === 'red')!;
+      const robot = getRobot(robots[right]!);
+      const { subject } = standAt(robot, 'place-1', spot);
+      const [x, , z] = subject.robot;
+      const pose = { x, z, heading: subject.heading };
+      const atContainer: SceneFrame = {
+        ...scene,
+        robots: [scene.robots[left]!, placeRobot(robot, pose, posePositions(robot, 'place-1'))],
+      };
+      const look = (camera: CameraMode): void => {
+        const both = { quality: 'fast', pieceLook: 'colour', camera, aimGuide: true } as const;
+        view.setOptions({ ...both, friend: { camera, aimGuide: true } });
+        run(0.5);
+      };
+      const pictures = (): unknown[] => asked.halves.map(({ camera }) => camera);
+      const halves = [eye(left).camera, seat.camera];
+
+      look('driver');
+      expect(pictures()).toEqual(halves);
+      view.push(atContainer, { elapsed: 0 } as SessionStatus, now);
+      run(0.5);
+      expect(pictures()).toEqual([...halves, seat.inset.camera]);
+      const [from, width] = asked.halves[2]!.at;
+      expect(from).toBeGreaterThan(642);
+      expect(from! + width!).toBeLessThan(1280);
+
+      look('chase');
+      expect(pictures(), 'the other cameras see the container themselves').toEqual(halves);
+      look('driver');
+      expect(pictures()).toHaveLength(3);
+      view.goRound(null, { left: 0.4, bottom: 0 }, 'red');
+      run(2);
+      expect(pictures(), 'nobody drives on the result').toEqual([seat.camera]);
+    });
+
+    it('ends in one picture of the winner', () => {
+      view.goRound(null, { left: 0.4, bottom: 0 }, 'red');
+      run(2);
+      expect(asked.halves).toEqual([{ at: [0, 1280], camera: eye(right).camera }]);
+      expect(eye(right).camera.aspect).toBe(1280 / 720);
+      start();
+      run(0.1);
+      asked.halves = [];
+      run(0.001);
+      expect(asked.halves).toMatchObject([{ camera: eye(left).camera }]);
+    });
   });
 });

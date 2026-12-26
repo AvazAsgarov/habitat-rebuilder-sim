@@ -1,6 +1,16 @@
 /** Building blocks that look like the parts of the REV kit. Sizes: docs/robots/rev-kit.md. */
 import { CatmullRomCurve3, Matrix4, Quaternion, Vector3 } from 'three';
-import { fromAxisAngle, multiply, type Quat, type Vec3 } from '../../shared/math';
+import type { RobotDefinition } from '../../robots/types';
+import {
+  conjugate,
+  dot,
+  fromAxisAngle,
+  multiply,
+  rotate,
+  sub,
+  type Quat,
+  type Vec3,
+} from '../../shared/math';
 import { EXTRUSION } from '../../spec/kit';
 import {
   ALUMINIUM,
@@ -13,7 +23,8 @@ import {
   STEEL,
 } from '../shade/palette';
 import { circle, roundedRect, type Axis, type Finish, Sculpt, type Outline } from '../shade/sculpt';
-import { draws, type Draw } from './types';
+import { partOf } from './colliders';
+import { draws, type Draw, type Gearing } from './types';
 
 export { EXTRUSION };
 const M3 = 0.003;
@@ -287,16 +298,56 @@ function rib(s: Sculpt, from: readonly [number, number], to: readonly [number, n
   );
 }
 
-/** A small printed gear for a servo. */
-export function servoGear(s: Sculpt, teeth: number, thickness: number): void {
-  const radius = gearRadius(teeth);
-  s.finish(ORANGE).prism(toothed(teeth), thickness, { solid: false });
-  s.solid([radius * 1.7, radius * 1.7, thickness]);
-  for (const side of [-1, 1]) {
-    s.within([0, 0, (side * thickness) / 2], null, () => {
-      s.cylinder(radius * 0.62, 0.0016, [0, 0, 0], 'z', 16, 0.0004);
-    });
-  }
+/** The small gear that every servo turns. */
+const SERVO_GEAR = { teeth: 24, thickness: 0.004 } as const;
+export const SERVO_GEAR_RADIUS = gearRadius(SERVO_GEAR.teeth);
+
+/** Its shape. The servo is behind it, and in front one sees the screw and the holes of its horn. */
+export const drawServoGear: Draw = draws(
+  () => {
+    const s = new Sculpt();
+    const { teeth, thickness } = SERVO_GEAR;
+    s.finish(ORANGE).prism(toothed(teeth), thickness, { solid: false });
+    s.solid([SERVO_GEAR_RADIUS * 1.7, SERVO_GEAR_RADIUS * 1.7, thickness]);
+    const hub = 0.0008;
+    for (const side of [-1, 1]) {
+      const at: Vec3 = [0, 0, (side * thickness) / 2];
+      s.cylinder(SERVO_GEAR_RADIUS * 0.62, 2 * hub, at, 'z', 16, hub / 2);
+    }
+    const face = thickness / 2 + hub;
+    holes(s, grid(0.0062, 0.0062), 2 * face, 0.0006);
+    bolt(s, [0, 0, face], 'z');
+    return s.build({ occlusion: true });
+  },
+  { key: 'servo gear' },
+);
+
+/** The shade that it throws on the part where it sits. */
+export const servoGearShade = (s: Sculpt, at: Vec3, axis: Axis): void => {
+  const [wide, flat] = [SERVO_GEAR_RADIUS * 1.7, SERVO_GEAR.thickness];
+  s.solid([axis === 'x' ? flat : wide, axis === 'y' ? flat : wide, axis === 'z' ? flat : wide], at);
+};
+
+/** A small gear that pushes a rack. All ways and places are as seen from the part `on`. */
+interface Pushing extends Pick<Gearing, 'on' | 'at' | 'by'> {
+  readonly seat: Quat;
+  /** From the gear to the teeth of the rack. */
+  readonly towards: Vec3;
+  /** The way along which the rack slides. */
+  readonly slide: Vec3;
+  /** How far along that way one of its teeth is from the gear while all joints are at 0. */
+  readonly tooth: number;
+}
+
+/** Turns the gear so that this tooth of the rack always lies in a gap. */
+export function pushing(robot: RobotDefinition, { towards, tooth, ...gear }: Pushing): Gearing {
+  const [x, y] = rotate(conjugate(gear.seat), towards);
+  const facing = Math.atan2(y, x);
+  // Where the teeth meet, the edge of the gear goes along with the rack or against it.
+  const edge = rotate(gear.seat, [-Math.sin(facing), Math.cos(facing), 0]);
+  const ratio = Math.sign(dot(edge, gear.slide)) / SERVO_GEAR_RADIUS;
+  const home = sub(partOf(robot, gear.by).at, partOf(robot, gear.on).at);
+  return { ...gear, turn: facing + (tooth - dot(home, gear.slide)) * ratio, ratio };
 }
 
 /** Hex shaft, 5 mm across its flats. */
@@ -579,22 +630,27 @@ export function battery(s: Sculpt): void {
   );
 }
 
+/** From one tooth of a rack to the next. */
+const TOOTH_STEP = Math.PI * MODULE;
+const teethOn = (length: number): number => Math.floor(length / TOOTH_STEP);
+/** Distance of one of the teeth from the middle of a rack of this length. */
+export const rackTooth = (length: number): number => ((teethOn(length) % 2) + 1) * (TOOTH_STEP / 2);
+
 /** Toothed bar along z that a small gear pushes. Its teeth look along +y; y = 0 is the pitch line. */
 export function rack(s: Sculpt, length: number, width: number, height: number): void {
-  const pitch = Math.PI * MODULE;
-  const count = Math.floor(length / pitch);
+  const count = teethOn(length);
   const outline: [number, number][] = [
     [length / 2, -height],
     [-length / 2, -height],
   ];
   for (let i = 0; i < count; i++) {
     for (const [share, y] of [
-      [0, -ROOT],
-      [0.24, -ROOT],
-      [0.49, TIP],
-      [0.75, TIP],
+      [0.13, -ROOT],
+      [0.37, TIP],
+      [0.63, TIP],
+      [0.87, -ROOT],
     ] as const) {
-      outline.push([(i + share - count / 2) * pitch, y]);
+      outline.push([(i + share - count / 2) * TOOTH_STEP, y]);
     }
   }
   outline.push([length / 2, -ROOT]);

@@ -1,0 +1,114 @@
+/* The result of two people: a column for each friend, a line for each of a crew */
+.friends {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+
+.friend {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  padding: 0.6rem 0.7rem 0.7rem;
+  border-bottom: 0.3rem solid var(--owner);
+  background: var(--plate);
+}
+
+.friend .played-with {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.25;
+}
+
+.losses {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 0.6rem;
+}
+
+.losses li {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: baseline;
+}
+
+.losses strong,
+.crew-words .loss {
+  color: var(--red-text);
+  font: 700 1.25rem/1.1 var(--display);
+  font-feature-settings: 'tnum';
+  text-align: right;
+}
+
+.losses span {
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.no-loss {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+
+:is(.no-loss, .crew-words) .icon {
+  color: var(--green);
+  font-size: 1.25rem;
+  stroke-width: 3;
+}
+
+/* Driver and operator in the colour of their keys */
+.job {
+  display: inline-block;
+  padding: 0.1rem 0.7rem 0.2rem;
+  background: var(--owner);
+  color: var(--on-owner);
+  font: 700 1.125rem/1.2 var(--display);
+  clip-path: var(--torn);
+}
+
+.crew-words {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem 0.8rem;
+  margin: 1rem 0;
+}
+
+.crew-words > div {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: center;
+}
+
+.crew-words dt .job {
+  display: block;
+  text-align: center;
+}
+
+.crew-words dd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* The results page */
+.team-score {
+  display: inline-block;
+  min-width: 3.4rem;
+  padding: 0.2rem 0.5rem 0.25rem;
+  background: var(--owner);
+  color: var(--on-owner);
+  font: 700 1.25rem/1 var(--display);
+  font-feature-settings: 'tnum';
+  text-align: center;
+}

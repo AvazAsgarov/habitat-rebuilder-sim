@@ -32,6 +32,11 @@ export class Cameraman {
     return this.free !== null;
   }
 
+  /** The chosen camera has the picture: nobody holds it, and nothing else is to be seen. */
+  isAt(mode: CameraMode): boolean {
+    return this.mode === mode && !this.free && !this.lap && !this.spot;
+  }
+
   /** A new match begins with a new picture. */
   begin(): void {
     this.shown = null;

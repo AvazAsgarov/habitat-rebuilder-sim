@@ -8,7 +8,7 @@ import type { ModeDefinition } from '../../modes/types';
 import { POSES } from '../../robots';
 import type { KeyText, ReadyPose, RobotDefinition } from '../../robots/types';
 import { RULES } from '../../spec/rules';
-import { keyFor, keysFor, pageKey } from '../logic/key-names';
+import { ALONE, keysFor, pageKey, type KeySigns } from '../logic/key-names';
 
 export interface KeyLine {
   /** Keys as printed on the keyboard; the arrows are drawn. */
@@ -76,21 +76,22 @@ export function keyHelp(
   { keys }: RobotDefinition,
   level: AssistLevel,
   mode: NextMode = null,
+  signs: KeySigns = ALONE,
 ): KeyHelp {
   const [arm, other] = keys.hand;
-  const upAndDown = [keyFor('arm-up'), keyFor('arm-down')];
+  const upAndDown = [signs.of('arm-up'), signs.of('arm-down')];
   return {
     drive: {
       title: 'Drive',
       lines: [
         {
-          keys: [keyFor('slow')],
+          keys: [signs.of('slow')],
           text: 'Hold the left one to go slowly',
           brief: 'Slow',
         },
       ],
     },
-    grip: { title: 'Grip', lines: [line([keyFor('grip')], keys.grip)] },
+    grip: { title: 'Grip', lines: [line([signs.of('grip')], keys.grip)] },
     arm:
       level === 'hard'
         ? [
@@ -98,7 +99,7 @@ export function keyHelp(
               title: 'Move by hand',
               lines: [
                 line(upAndDown, arm),
-                ...(other ? [line([keyFor('tool-up'), keyFor('tool-down')], other)] : []),
+                ...(other ? [line([signs.of('tool-up'), signs.of('tool-down')], other)] : []),
               ],
             },
           ]
@@ -106,7 +107,7 @@ export function keyHelp(
             {
               title: 'Ready positions',
               lines: READY_POSES.map((pose) => ({
-                keys: [keyFor(`pose:${pose}`)],
+                keys: [signs.of(`pose:${pose}`)],
                 text: keys.ready[pose],
                 brief: READY_BRIEF[pose],
               })),
@@ -116,14 +117,15 @@ export function keyHelp(
     match: {
       title: 'Match',
       lines: [
-        { keys: [pageKey('camera')], text: 'Next camera' },
+        { keys: [signs.page('camera')], text: 'Next camera' },
         { keys: ['Mouse'], text: 'Drag to look around, wheel to zoom' },
         {
-          keys: [pageKey('rescue')],
+          keys: [signs.page('rescue')],
           text: `Rescue a stuck or broken robot (costs ${-RULES['P-TOUCH'].points})`,
           brief: 'Rescue',
         },
-        { keys: [pageKey('replay')], text: 'Replay a mistake', brief: 'Replay' },
+        // The card of a penalty names this key, at the moment when there is something to see.
+        { keys: [pageKey('replay')], text: 'Replay a mistake' },
         ...backLines(mode),
         ...(mode?.drill
           ? []
@@ -137,8 +139,8 @@ export function keyHelp(
 }
 
 /** The help in one line: only what has short words, and neighbours with the same words as one. */
-export function briefLines({ drive, grip, arm, match }: KeyHelp): KeyLine[] {
-  const lines = [drive, grip, ...arm, match].flatMap((group) => group.lines);
+export function briefLines(groups: readonly KeyGroup[]): KeyLine[] {
+  const lines = groups.flatMap((group) => group.lines);
   return lines.reduce<KeyLine[]>((all, line) => {
     const before = all.at(-1);
     if (!line.brief) return all;

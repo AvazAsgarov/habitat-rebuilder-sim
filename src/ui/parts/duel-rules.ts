@@ -10,7 +10,7 @@ const LINES: readonly {
 }[] = [
   {
     title: 'The nursery belongs to both',
-    text: 'Pick another piece when the bot is closer.',
+    text: 'Pick another piece when the other robot is closer.',
   },
   {
     rule: 'P-HIT',
