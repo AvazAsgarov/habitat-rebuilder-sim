@@ -1,0 +1,118 @@
+/*
+ * High contrast in Windows: the browser takes the colours of the page away. Whatever a colour alone
+ * has said gets a colour of the system here, or keeps its own. All rules begin with #ui, so that
+ * they win over the rule of any page.
+ */
+@media (forced-colors: active) {
+  /* What is chosen */
+  #ui
+    :is(
+      .taped input:checked + span,
+      .group input:checked + span,
+      .stop input:checked ~ .stop-name,
+      :is(.filter, .ready, .deck-speed)[aria-pressed='true'],
+      .tab[aria-selected='true'],
+      .scene[aria-current],
+      .round.is-next,
+      .day-table .is-own > *
+    ) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  #ui
+    :is(
+      .taped input:checked + span,
+      .stop input:checked ~ .stop-name,
+      .deck-speed[aria-pressed='true']
+    )::before,
+  #ui :is(.group input:checked + span, .tab[aria-selected='true'])::after {
+    background: none;
+  }
+
+  #ui :is(.taped input:checked + span, .stop-name, .scene, .round, .is-own) * {
+    color: inherit;
+  }
+
+  /* The row in which the keys of a player work */
+  #ui .rows .is-here::before {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  /* Numbers as bars and places */
+  #ui .compare-bar {
+    forced-color-adjust: none;
+    outline: 1px solid CanvasText;
+    background: linear-gradient(CanvasText 0 0) 0 0 / calc(var(--share) * 100%) 100% no-repeat
+      Canvas;
+  }
+
+  #ui .places .is-filled {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    background: CanvasText;
+  }
+
+  #ui .round-chart i {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  /* Both teams keep their colours. Their names stand on them in white. */
+  #ui
+    :is(
+      .team .score,
+      .score-blue,
+      .score-red,
+      .two-head,
+      .two-tape,
+      .final,
+      .reel-flag,
+      .team-score,
+      :is(.card-blue, .card-red) .card-points
+    ) {
+    forced-color-adjust: none;
+  }
+
+  #ui .scene:not([aria-current]) {
+    forced-color-adjust: none;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  /* Not in place of the ring of the focus */
+  #ui :is(.main-button, .start, .two-link):not(:focus-visible) {
+    outline: 1px solid ButtonText;
+  }
+
+  /* Behind every line the browser paints a plate, and here it covered half of the line above. */
+  #ui .lid {
+    forced-color-adjust: none;
+    background: ButtonFace;
+    color: ButtonText;
+  }
+
+  #ui .lid * {
+    color: inherit;
+  }
+
+  #ui .keyboard-labels text {
+    fill: CanvasText;
+  }
+
+  /* Words do not stand on the picture of the hall. */
+  #ui .home::before {
+    forced-color-adjust: none;
+    background: linear-gradient(90deg, Canvas 28rem, transparent 28rem);
+  }
+
+  #ui .home[data-page='tournament']::before {
+    background: linear-gradient(90deg, Canvas 61.5vw, transparent 61.5vw);
+  }
+
+  #ui [data-page='path'] .sheet-drawer {
+    background: Canvas;
+  }
+}
