@@ -46,7 +46,7 @@ export const RULES: Record<RuleId, RuleInfo> = {
     'Trees touching',
     -20,
     'A piece touches the other tree in the same container.',
-    'Put the first tree a third of the way in, so the second one has room.',
+    'Put the first tree near one end, about 3 cm from the wall. Then the second one has room.',
   ),
   'P-LOOSE': rule(
     'P-LOOSE',
@@ -74,7 +74,7 @@ export const RULES: Record<RuleId, RuleInfo> = {
     'Too many pieces',
     -300,
     'Your robot carried more than 3 pieces.',
-    'Three is the limit: count before you leave the nursery.',
+    'Three is the limit: count before you take the next one.',
   ),
   'P-FIELD': rule(
     'P-FIELD',
