@@ -143,7 +143,7 @@
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 1rem;
+  gap: 0.9rem 1rem;
 }
 
 .best :is(strong, span) {
@@ -188,6 +188,7 @@
 /* Two teams side by side, as their tapes lie on the field: nobody has to look for this twice. */
 .two-link {
   display: flex;
+  grid-column: 1 / -1;
   margin-left: -0.7rem;
   padding: 0;
   border: 0;
@@ -322,6 +323,10 @@
     font-size: 0.875rem;
   }
 
+  .go {
+    gap: 0.45rem 1rem;
+  }
+
   .front .lid {
     padding-block: 0.25rem 0.35rem;
   }
@@ -380,5 +385,23 @@
 
   .front footer {
     margin-top: -0.35rem;
+  }
+}
+
+/* Hardly any window: both ways to play share a line, and the best score waits on the results page. */
+@media (max-height: 420px) {
+  .go > div,
+  .two-link small {
+    display: none;
+  }
+
+  .two-link {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .two-link strong {
+    padding-inline: 0.9rem;
+    background: linear-gradient(90deg, var(--blue) 50%, var(--red) 50%);
   }
 }

@@ -2,7 +2,7 @@
 import type { WayOff } from '../../control';
 import { MAX_CARRIED, MAX_LOOSE, RULES } from '../../spec/rules';
 import { formatPoints } from './format';
-import { ALONE, pageKey, type KeySigns } from './key-names';
+import { ALONE, inWords, pageKey, type KeySigns } from './key-names';
 
 /** The clock stands out for this many seconds before the end. */
 export const FINAL_SECONDS = 30;
@@ -50,4 +50,4 @@ export const coneHint = (way: WayOff, isDrill: boolean, keys: KeySigns = ALONE):
 
 /** What frees a robot that pieces hold. The other hints know their reason, this one does not. */
 export const holdHint = (way: WayOff, keys: KeySigns = ALONE): string =>
-  `Something holds the robot. Drive ${way} with ${keys.of(way)}.`;
+  `Something holds the robot. Drive ${way} with ${inWords(keys.of(way))}.`;

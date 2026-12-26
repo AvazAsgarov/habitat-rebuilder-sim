@@ -38,7 +38,7 @@ export function createKeyCheck(
   /** Worth a try after this one, once the two have given up. */
   let next: KeySet | null = null;
 
-  const task = el('h2', { role: 'status' });
+  const task = el('h2', {});
   const places = el('span', { class: 'check-steps', 'aria-hidden': 'true' });
   const drawing = createKeyboard('The keys that arrive');
   const sets = choice<KeySetId>({
@@ -55,7 +55,7 @@ export function createKeyCheck(
   const element = el(
     'div',
     { class: 'key-check' },
-    el('div', { class: 'check-task' }, task, places),
+    el('div', { class: 'check-task' }, el('div', { role: 'status' }, task), places),
     el('div', { class: 'check-keyboard' }, drawing.element),
     second,
     el('div', { class: 'check-buttons' }, go, other, skip),
