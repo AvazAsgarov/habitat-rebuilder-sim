@@ -1,5 +1,6 @@
 /** One match to judge in one line: how much there is to call, how often, and what. */
 import type { Violation } from '../../src/modes/judging';
+import { TEAMS } from '../../src/spec/field';
 import { MATCH_SECONDS } from '../../src/spec/rules';
 
 const isDuring = ({ time }: Violation): boolean => time < MATCH_SECONDS;
@@ -11,6 +12,21 @@ export function longestGap(log: readonly Violation[]): number {
   const times = log.filter((one) => !one.isOpen && isDuring(one)).map(({ time }) => time);
   const all = [0, ...times, MATCH_SECONDS].sort((a, b) => a - b);
   return Math.max(...all.slice(1).map((time, i) => time - all[i]!));
+}
+
+/** Above this, more to call is no longer more fun. */
+const ENOUGH = 18;
+
+/**
+ * How good a match is to judge: much to call, by both robots and of many kinds, with short breaks and
+ * little to argue about. Ten seconds of a break weigh as much as two calls.
+ */
+export function worthOf(log: readonly Violation[]): number {
+  const sure = log.filter(({ isOpen }) => !isOpen);
+  const kinds = new Set(sure.map(({ rule }) => rule)).size;
+  const fewer = Math.min(...TEAMS.map((team) => sure.filter((one) => one.team === team).length));
+  const calls = Math.min(sure.length, ENOUGH) + Math.min(fewer, 5);
+  return calls + kinds - longestGap(log) / 5 - (log.length - sure.length) * 0.7;
 }
 
 export function describe(log: readonly Violation[]): string {

@@ -3,6 +3,7 @@ import { RULES, type PenaltyId } from '../../spec/rules';
 import { playJudged } from '../testing/play-judged';
 import type { Violation } from './calls';
 import { MATCHES, sceneOf } from './index';
+import { SEEDS } from './matches';
 import { MEASURED_LOGS } from './measured';
 
 const REMINDER = 'Run `npm run measure:judged`';
@@ -10,6 +11,7 @@ const sure = MEASURED_LOGS.map((log) => log.filter(({ isOpen }) => !isOpen));
 
 test('every penalty comes up in the matches', () => {
   expect(MEASURED_LOGS, REMINDER).toHaveLength(MATCHES.length);
+  expect(SEEDS, REMINDER).toHaveLength(MATCHES.length);
   const seen = new Set(sure.flat().map(({ rule }) => rule));
   const all = Object.keys(RULES).filter((rule) => RULES[rule as PenaltyId].points < 0);
   expect([...seen].sort()).toEqual(all.sort());

@@ -2,7 +2,7 @@ import type { AssistLevel } from '../../control/types';
 import { MATCH_SECONDS, type PlayPenaltyId } from '../../spec/rules';
 import { duelSetup } from '../setup';
 import type { ModeDefinition, SessionOptions } from '../types';
-import { MATCHES } from './matches';
+import { MATCHES, SEEDS } from './matches';
 
 export { MATCHES } from './matches';
 export * from './calls';
@@ -35,14 +35,14 @@ const NO_DRIVER = { level: 'easy' as AssistLevel, treeValue: 140 } as const;
 
 /** Everything about one of the matches, counted from 1. */
 export function judgedOptions(number: number): SessionOptions {
-  const { seed, skill, blue, red } = MATCHES[number - 1]!;
+  const { skill, blue, red } = MATCHES[number - 1]!;
   return {
     ...NO_DRIVER,
     modeId: judging.id,
     team: 'blue',
     robotId: blue.robotId,
     opponent: { robotId: red.robotId, skill },
-    seed,
+    seed: SEEDS[number - 1]!,
     careless: { blue: blue.careless, red: red.careless },
   };
 }

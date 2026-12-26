@@ -4,8 +4,7 @@ import { playJudged } from '../../src/modes/testing/play-judged';
 
 export interface JudgedJob {
   readonly number: number;
-  /** Null for the seed of the list. */
-  readonly seed: number | null;
+  readonly seed: number;
 }
 
 export interface JudgedAnswer {
@@ -14,8 +13,7 @@ export interface JudgedAnswer {
 }
 
 async function answer(job: JudgedJob): Promise<JudgedAnswer> {
-  const options = judgedOptions(job.number);
-  const { log } = await playJudged({ ...options, seed: job.seed ?? options.seed });
+  const { log } = await playJudged({ ...judgedOptions(job.number), seed: job.seed });
   return { job, log };
 }
 

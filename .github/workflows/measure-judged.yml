@@ -1,7 +1,8 @@
 name: Measure the matches to judge
 
-# What there is to call in each match of "Be the referee". Push a branch named
-# measure-judged/anything, and take the finished list from the artifact measured-judged.
+# What there is to call in each match of "Be the referee", with the best of eight seeds. Push a branch
+# named measure-judged/anything, and take seeds.json and measured.json from the artifact
+# measured-judged.
 on:
   push:
     branches: ['measure-judged/**']
@@ -16,9 +17,13 @@ concurrency:
 
 jobs:
   play:
-    name: Play all matches
+    name: Match ${{ matrix.number }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        number: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -26,8 +31,42 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run --silent measure:judged -- --processes 4 | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: >
+          npm run --silent measure:judged -- --only ${{ matrix.number }} --seeds 1-8 --processes 4
+          | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: part-${{ matrix.number }}
+          path: |
+            src/modes/judging/seeds.json
+            src/modes/judging/measured.json
+
+  join:
+    name: Put the matches together
+    needs: play
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: part-*
+          path: parts
+      - run: |
+          for name in seeds measured; do
+            for part in $(seq 1 10); do
+              jq ".[$((part - 1))]" "parts/part-$part/$name.json"
+            done | jq -s . > "src/modes/judging/$name.json"
+          done
+          npx prettier --write src/modes/judging
       - uses: actions/upload-artifact@v7
         with:
           name: measured-judged
-          path: src/modes/judging/measured.json
+          path: |
+            src/modes/judging/seeds.json
+            src/modes/judging/measured.json

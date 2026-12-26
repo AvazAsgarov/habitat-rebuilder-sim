@@ -16,7 +16,7 @@ An unofficial 3D practice simulator for the GENIUS Olympiad 2027 robotics game, 
 | `npm run test:e2e` | Plays a match in a real browser. Needs Google Chrome installed |
 | `npm run measure` | Lets an automatic driver play matches and drills with every robot and writes the results into `src/robots/measured.json`, `src/modes/measured-drills.json` and the documents. `npm run measure -- --only drills` plays only the drills |
 | `npm run measure:bot` | Lets the bot play on every level with every robot and writes the results into `src/control/bot/measured.json` and the documents. Many matches: push a branch `measure/<anything>` and [GitHub plays them](.github/workflows/measure.yml) in about 5 minutes |
-| `npm run measure:judged` | Plays the ten matches of "Be the referee" and writes what there is to call into `src/modes/judging/measured.json`. Run it when bots, physics or that list have changed, or push a branch `measure-judged/<anything>` |
+| `npm run measure:judged` | Plays the ten matches of "Be the referee" and writes what there is to call into `src/modes/judging/measured.json`. When bots, physics or that list have changed, push a branch `measure-judged/<anything>`: [GitHub](.github/workflows/measure-judged.yml) then also takes the best of eight seeds for each match |
 | `npm run films` | Films the trailer, the tutorial and the loops of the README anew. See [films](docs/design/films.md) |
 | `npm run build` | Type check and production build |
 | `npm run format` | Formats the code |
