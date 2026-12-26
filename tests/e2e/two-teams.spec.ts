@@ -107,7 +107,11 @@ test('the board and the banner say who leads, only while it is true', async ({ p
   await expect.poll(() => hasYellowBar(you)).toBe(false);
 
   await say({ status: { scores: scores(trees(1), trees(1)) } });
-  await expect(banner(page)).toBeHidden({ timeout: 1000 });
+  // The wrong words go at once. How soon they have gone depends on the pictures per second.
+  const isGoing = () =>
+    banner(page).evaluate((it: HTMLElement) => it.hidden || it.classList.contains('is-leaving'));
+  await expect.poll(isGoing, { timeout: 1000 }).toBe(true);
+  await expect(banner(page)).toBeHidden();
   // Somebody took the lead and lost it again in the same moment.
   await say({ status: { scores: scores({ 'P-HIT': 1 }, {}) }, moments: [moment('lead', 'blue')] });
   await page.waitForTimeout(500);
