@@ -263,19 +263,23 @@ test('a click on the speed that is already on is a choice, too', async ({ page }
   await expect(page.locator('.go .speed')).toHaveText('calm speed');
 });
 
-test('breakdowns are off until the player wants them, and stay on after a reload', async ({
+test('breakdowns and the start direction are as the player wants, also after a reload', async ({
   page,
 }) => {
   await drawRarely(page);
   const breakdowns = (name: string): Locator =>
     page.getByRole('group', { name: 'Breakdowns' }).getByRole('radio', { name });
+  const direction = page.getByRole('group', { name: 'Start direction' });
   await page.goto('/');
   await page.getByRole('button', { name: 'Settings' }).click();
   await expect(breakdowns('Off')).toBeChecked();
   await page.getByRole('group', { name: 'Breakdowns' }).getByText('On', { exact: true }).click();
+  await expect(direction.getByRole('radio', { name: 'Containers' })).toBeChecked();
+  await direction.getByText('Nursery', { exact: true }).click();
   await page.reload();
   await page.getByRole('button', { name: 'Settings' }).click();
   await expect(breakdowns('On')).toBeChecked();
+  await expect(direction.getByRole('radio', { name: 'Nursery' })).toBeChecked();
 });
 
 test('the mode is remembered after leaving a match and after a reload', async ({ page }) => {

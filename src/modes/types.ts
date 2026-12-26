@@ -4,7 +4,7 @@ import type { AssistLevel, Pace } from '../control/types';
 import type { RuleEvent, TeamScore } from '../rules/types';
 import type { Damage, SceneFrame, WorldSetup } from '../sim/types';
 import type { CameraMode } from '../progress/types';
-import type { Team } from '../spec/field';
+import type { Facing, Team } from '../spec/field';
 import type { RuleId, TreeValue } from '../spec/rules';
 import type { Vec3 } from '../shared/math';
 import type { DrillDefinition, DrillOutcome, DrillStatus, Stars } from './drill';
@@ -38,6 +38,8 @@ export interface SetupOptions {
   readonly seed: number;
   readonly robotId: string;
   readonly team: Team;
+  /** The containers if it is missing. */
+  readonly facing?: Facing;
   /** Needed by modes with an opponent, ignored by all others. */
   readonly opponent?: OpponentOptions;
 }
@@ -47,12 +49,13 @@ export interface BotOpponent {
   readonly skill: BotSkill;
 }
 
-/** A friend has a robot, a level of help and a speed of their own. */
+/** A friend has a robot, a level of help, a speed and a start of their own. */
 export interface FriendOpponent {
   readonly robotId: string;
   readonly level: AssistLevel;
   /** Full pace if it is missing. In a result: the fastest one that the friend used. */
   readonly pace?: Pace;
+  readonly facing?: Facing;
 }
 
 export type OpponentOptions = BotOpponent | FriendOpponent;

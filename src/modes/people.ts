@@ -14,9 +14,12 @@ export const allowsRewind = ({
 export const allowsCrew = ({ opponent, drill }: Pick<ModeDefinition, 'opponent' | 'drill'>) =>
   opponent !== 'friend' && !drill;
 
-/** The options without what this mode does not know. Fails when the opponent is of the wrong kind. */
+/**
+ * The options without what this mode does not know. Fails when the opponent is of the wrong kind.
+ * A drill has a start of its own: its stars and best runs are about one and the same start.
+ */
 export function optionsFor(mode: ModeDefinition, options: SessionOptions): SessionOptions {
-  const { opponent, crew, ...others } = options;
+  const { opponent, crew, facing, ...others } = options;
   if (mode.opponent && !isRival(mode.opponent, opponent)) {
     throw new Error(`${mode.id} needs a ${mode.opponent} as the opponent`);
   }
@@ -24,6 +27,7 @@ export function optionsFor(mode: ModeDefinition, options: SessionOptions): Sessi
     ...others,
     ...(mode.opponent && { opponent }),
     ...(crew && allowsCrew(mode) && { crew }),
+    ...(facing && !mode.drill && { facing }),
   };
 }
 

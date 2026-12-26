@@ -10,6 +10,7 @@ import { quietButtons } from '../../parts/quiet-buttons';
 import {
   breakdownsChoice,
   cameraChoice,
+  facingChoice,
   paceChoice,
   pieceChoice,
   qualityChoice,
@@ -88,6 +89,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     refresh();
   });
   const side = sideChoice('home', change);
+  const facing = facingChoice('home', change);
   const pace = paceChoice('home', change);
   const breakdowns = breakdownsChoice('home', change);
   const quality = qualityChoice('home', change);
@@ -115,6 +117,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
           'div',
           { class: 'scroll settings' },
           side.element,
+          facing.element,
           pace.element,
           breakdowns.element,
           quality.element,
@@ -220,6 +223,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     compare.show(state);
     stage.show(robot);
     side.set(settings.side);
+    facing.set(settings.facing);
     pace.set(paceOf(settings));
     breakdowns.set(settings.breakdowns ? 'on' : 'off');
     quality.set(settings.quality);

@@ -13,7 +13,13 @@ import { holdClock } from './still-clock';
 import { visitWith } from './visit';
 
 const robotId = ROBOTS[0]!.id;
-const FRIEND = { robotId: ROBOTS[1]!.id, level: 'easy', pace: null, camera: 'driver' } as const;
+const FRIEND = {
+  robotId: ROBOTS[1]!.id,
+  level: 'easy',
+  pace: null,
+  camera: 'driver',
+  facing: 'containers',
+} as const;
 const CLAWS = ['Space', 'Enter', 'NumpadEnter'];
 
 const run: MatchResult = {
