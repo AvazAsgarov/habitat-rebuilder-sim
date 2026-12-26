@@ -43,7 +43,7 @@ export const WINDOWS: readonly Pane[] = [
  */
 export const RISE = 0.56;
 /** Metres along the wall for each metre away from it. */
-const TURN = SUN[2] / -SUN[0];
+export const TURN = SUN[2] / -SUN[0];
 
 const f = (value: number): string => value.toFixed(5);
 

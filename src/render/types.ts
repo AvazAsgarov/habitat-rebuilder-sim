@@ -16,6 +16,8 @@ export interface PlayerView {
 export interface ViewOptions extends PlayerView {
   readonly quality: Quality;
   readonly pieceLook: PieceLook;
+  /** People have come to watch, and the hall is full. Without it: empty, as behind the menu. */
+  readonly crowd?: boolean;
   /** For the half of the friend. */
   readonly friend?: PlayerView;
 }

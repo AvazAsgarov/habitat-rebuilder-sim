@@ -1,8 +1,8 @@
 /** The scenes of a match that are worth a second look: the same match always gives the same ones. */
 import { clamp, type Vec3 } from '../shared/math';
-import type { Team } from '../spec/field';
+import { TEAMS, type Team } from '../spec/field';
 import type { RuleId } from '../spec/rules';
-import type { Moment } from './types';
+import type { Moment, Scores } from './types';
 
 export type ClipKind =
   /** During play, or of the final state and never put right. */
@@ -107,6 +107,15 @@ export const totalAt = (moments: readonly Moment[], team: Team, time: number): n
   moments
     .filter((moment) => moment.team === team && moment.since <= time + ROUNDING)
     .reduce((sum, { points }) => sum + points, 0);
+
+/** The scores of a recorded status, with the points of `totalAt`. */
+export function scoresAt(scores: Scores, moments: readonly Moment[], time: number): Scores {
+  const teams = TEAMS.flatMap((team) => {
+    const score = scores[team];
+    return score ? [[team, { ...score, total: totalAt(moments, team, time) }]] : [];
+  });
+  return Object.fromEntries(teams) as Scores;
+}
 
 /** What went wrong last: a penalty of this team, or a tree that it lost. Null asks for either team. */
 export const lastMistake = (clips: readonly Clip[], team: Team | null): Clip | null =>

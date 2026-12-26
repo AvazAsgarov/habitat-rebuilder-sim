@@ -87,7 +87,7 @@ Updated: 2026-12-26. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 **On the screen**
 
 - From the driver's place the robot hides the container in the large picture. The small picture beside it shows it, but it is a camera that no team has in a real match.
-- The hall around the field is empty: no people, no tables, no other teams. Its final look belongs to phase 8.
+- The people in the hall have no faces, and they do not walk.
 - Holding the right Shift key for 8 seconds can open a Windows question about Filter Keys. The left one does not.
 
 **In the sound**

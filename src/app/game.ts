@@ -449,6 +449,7 @@ export class Game implements UiActions {
       quality,
       pieceLook,
       ...picture(player),
+      crowd: hasSpectators(this.mode),
       ...(this.isAgainstFriend && this.screen !== 'home' && { friend: picture(friend) }),
     };
   }

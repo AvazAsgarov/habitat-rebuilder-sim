@@ -56,13 +56,37 @@ const draw = (seconds = 0): ReplayState => {
   return ui.drawReplay.mock.lastCall![0];
 };
 const answer = (): void =>
-  room.receive({ type: 'scene', time: 0, scene: {} as never, status: {} as never });
+  room.receive({ type: 'scene', time: 0, scene: {} as never, status: { scores: {} } as never });
 const press = (code: string, isRepeat = false): boolean => room.press(code, isRepeat);
 
 test('begins with the last mistake and stops at the step in which it counted', () => {
   open(CLIPS);
   expect(draw()).toMatchObject({ clip: late, isPlaying: true });
   expect(draw(3)).toMatchObject({ clip: late, isPlaying: false, time: 60 });
+});
+
+test('the hall shows the points of a decision together with the replay, not a little later', () => {
+  const points = { kind: 'gain', team: 'blue', points: 140, rule: 'S-TREE', at: null } as const;
+  const moments = [{ ...points, pieces: [], since: 40, time: 40.25 }];
+  room.open(
+    { type: 'review', clips: [tree], moments, start: 0, end: 100 },
+    { mode: getMode('bot-match'), team: 'blue', mistakeOf: 'blue', camera: 'top' },
+  );
+  const scoresIn = (seconds: number): unknown => {
+    draw();
+    room.seek(seconds);
+    answer();
+    draw();
+    const scores = { blue: { total: 0, trees: 1 }, red: { total: 0, trees: 0 } };
+    const status = { elapsed: seconds, scores } as never;
+    room.receive({ type: 'scene', time: seconds, scene: {} as never, status });
+    return view.show.mock.lastCall![1];
+  };
+  expect(scoresIn(39.9)).toMatchObject({ scores: { blue: { total: 0 }, red: { total: 0 } } });
+  expect(scoresIn(40)).toEqual({
+    elapsed: 40,
+    scores: { blue: { total: 140, trees: 1 }, red: { total: 0, trees: 0 } },
+  });
 });
 
 test('without a mistake it begins with what counted most, without anything with the last seconds', () => {
