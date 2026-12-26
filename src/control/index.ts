@@ -7,6 +7,7 @@ export {
   type HoldMemory,
 } from './bumper-hint';
 export { ConeWatch, type ConeMemory, type WayOff } from './cone-hint';
+export { KeyCheck, type CheckState } from './key-check';
 export {
   crewKeys,
   KEY_SETS,
