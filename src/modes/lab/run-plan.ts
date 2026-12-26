@@ -2,6 +2,7 @@
 import type { BotSkill, BuildingPlan } from '../../control/bot';
 import { createWorld } from '../../sim';
 import type { TeamScore } from '../../rules/types';
+import { MATCH_SECONDS } from '../../spec/rules';
 import { Session, type WorldFactory } from '../session';
 import type { BotOpponent, MatchResult, SessionOptions } from '../types';
 
@@ -78,12 +79,13 @@ export async function runPlan(
   };
   try {
     while (!session.isOver) {
-      if (session.elapsed >= seconds.length) await note(session.update().status.scores.blue!);
+      if (seconds.length < MATCH_SECONDS && session.elapsed >= seconds.length) {
+        await note(session.update().status.scores.blue!);
+      }
       session.step();
     }
     const { result } = session.update();
-    // The pieces have come to rest now, and only that counts.
-    seconds.pop();
+    // The last second waits until the pieces have come to rest, because only that counts.
     await note(result!.score);
     return { plan, seed, seconds, result: result! };
   } finally {

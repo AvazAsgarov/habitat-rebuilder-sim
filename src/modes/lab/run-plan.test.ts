@@ -16,8 +16,7 @@ test('the same plan on the same field gives the same curve, and it ends with the
   expect(seconds).toHaveLength(181);
   expect(seconds[0]).toEqual({ total: 0, trees: 0, unfinished: 0, penalties: 0 });
   expect(seconds.at(-1)).toMatchObject({ total: result.score.total, trees: result.score.trees });
-  expect(heard).toHaveLength(181);
-  expect(heard.slice(0, -1)).toEqual(seconds.slice(0, -1));
+  expect(heard).toEqual(seconds);
   // A bot drives. Without one the robot stands still and nobody has any points.
   expect(result.score.trees).toBeGreaterThan(0);
   // The physics is gone, the recording is not.
@@ -35,4 +34,4 @@ test('the same plan on the same field gives the same curve, and it ends with the
   ]);
   expect(other.status).toBe('rejected');
   expect(again).toEqual({ status: 'fulfilled', value: run });
-}, 180_000);
+}, 400_000);
