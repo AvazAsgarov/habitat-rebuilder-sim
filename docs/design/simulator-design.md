@@ -50,7 +50,9 @@ Each layer only knows the ones above it in this list.
 
 Because the physical world never touches graphics, the same match can run without a screen. That is how rules are tested, bots are tuned and strategies are compared.
 
-**What loads first.** The menu. It is there and answers before the field is, because the 3D view is two thirds of the code and has to be built on the graphics card. The page loads it right after the menu, builds it in portions with short breaks, and shows it when its first picture is done. Whoever presses Start earlier sees "Setting up the field", and the match begins as soon as there is something to see. So nothing that the menu needs may import from `src/render`, only its types. `tests/first-load.test.ts` builds the page and adds up what comes first.
+**What loads first.** The menu. It is there and answers before the field is, because the 3D view is two thirds of the code and has to be built on the graphics card. The page loads it right after the menu, builds it in portions with short breaks, and shows it when its first picture is done. Whoever presses Start earlier sees "Setting up the field". So nothing that the menu needs may import from `src/render`, only its types. `tests/first-load.test.ts` builds the page and adds up what comes first.
+
+**How a match begins.** The display, the clock and the keys come together with the first picture of the match, however long a slow computer needs for it. The physics waits too: its clock starts with the first input. A key that is held at that moment drives from the first step, and one that was only tapped before does nothing.
 
 **Tools:** TypeScript, Vite, three.js for drawing, Jolt for physics in a separate worker, Vitest and Playwright for tests. Jolt was chosen by measurement against MuJoCo and Rapier; the results, the settings and the places where we differ from reality on purpose are in [the physics notes](physics-notes.md).
 
