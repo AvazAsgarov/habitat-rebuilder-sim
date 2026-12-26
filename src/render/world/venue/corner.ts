@@ -26,14 +26,14 @@ export class Corner implements Scene {
   readonly things: Thing[] = [];
   readonly people: Person[] = [];
   readonly spots: Spot[] = [];
-  private frame = { at: [0, 0, 0] as Vec3, facing: 0 };
+  private frame = { at: [0, 0, 0] as Vec3, facing: 0, isGroup: false };
 
   constructor(readonly cast: Casting) {}
 
   /** Puts a group round this place: what `fill` says is seen from there. */
   group(at: Vec3, facing: number, fill: () => void): this {
     const before = this.frame;
-    this.frame = { at, facing };
+    this.frame = { at, facing, isGroup: true };
     fill();
     this.frame = before;
     return this;
@@ -74,13 +74,15 @@ export class Corner implements Scene {
   ): this {
     const { cast } = this;
     const [place, facing] = [this.place(at), this.frame.facing + turn];
+    // Who belongs to a table goes with it, or somebody would sit there without a chair.
+    const [x, , z] = this.frame.isGroup ? this.frame.at : place;
+    const home = [x, z] as const;
     const [model, height] = [cast.find(poses), cast.between(1.52, 1.84)];
-    this.people.push({ at: place, facing, model, height, ...more });
+    this.people.push({ at: place, facing, model, height, home, ...more });
     if (at[1] > 0) return this;
-    const [x, , z] = place;
     this.spots.push({
-      ...{ x, z, width: 0.16, depth: 0.1, turn: facing, blur: 0.3, strength: 0.5 },
-      home: [x, z],
+      ...{ x: place[0], z: place[2], width: 0.16, depth: 0.1 },
+      ...{ turn: facing, blur: 0.3, strength: 0.5, home },
       ...(more.team ? { team: more.team } : {}),
     });
     return this;

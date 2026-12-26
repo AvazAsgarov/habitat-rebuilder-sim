@@ -36,6 +36,8 @@ export interface Person {
   readonly model: number;
   /** In metres. */
   readonly height: number;
+  /** The place on the floor of the group that they belong to, or their own. */
+  readonly home: readonly [x: number, z: number];
   /** Somebody who works here. */
   readonly isStaff?: true;
   /** Drives for this team, and is only there when the team plays. */
@@ -101,8 +103,8 @@ function* shapeOf(model: number): Steps<Shaped> {
   return shaped;
 }
 
-const fourFor = (people: readonly Person[]): { value: Float32Array } => ({
-  value: new Float32Array(people.length * 4),
+const roomFor = (people: readonly Person[], numbers = 4): { value: Float32Array } => ({
+  value: new Float32Array(people.length * numbers),
 });
 
 export class Crowd {
@@ -128,7 +130,10 @@ export class Crowd {
 
   /** Brings these people into the hall, one after the other. */
   static *gather(people: readonly Person[], seed: number): Steps<Crowd> {
-    const uniforms = { places: fourFor(people), frames: fourFor(people), moves: fourFor(people) };
+    const uniforms = {
+      ...{ places: roomFor(people), homes: roomFor(people, 2) },
+      ...{ frames: roomFor(people), moves: roomFor(people) },
+    };
     const random = createRandom(seed);
     const lit = new Lit();
     for (const [who, person] of people.entries()) {
@@ -198,6 +203,7 @@ function dress(
 
   const { hips, neck, left } = figure.pivots;
   uniforms.places.value.set([at[0], at[1] + FLOOR, at[2], facing], who * 4);
+  uniforms.homes.value.set(person.home, who * 2);
   uniforms.frames.value.set(
     [hips[1], neck[2], left[1], left[2]].map((v) => v * size),
     who * 4,

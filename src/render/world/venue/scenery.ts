@@ -77,8 +77,8 @@ export const YIELD = /* glsl */ `
     float along = dot( seen, back );
     float aside = abs( seen.x * back.y - seen.y * back.x );
     float wide = 0.55 + ${(FIELD_SIZE * 0.62).toFixed(3)} * clamp( along / far, 0.0, 1.0 );
-    float before = smoothstep( -0.8, -0.4, along ) * ( 1.0 - smoothstep( far - 1.4, far - 1.0, along ) );
-    return 1.0 - before * ( 1.0 - smoothstep( wide - 0.2, wide + 0.3, aside ) );
+    float before = smoothstep( -0.7, -0.5, along ) * ( 1.0 - smoothstep( far - 1.2, far - 1.0, along ) );
+    return 1.0 - before * ( 1.0 - smoothstep( wide - 0.05, wide + 0.15, aside ) );
   }`;
 
 /** Something that goes away loses one fine grain after the other, so nothing has to be sorted. */
@@ -116,6 +116,8 @@ export interface CrowdUniforms {
   readonly [name: string]: IUniform<Float32Array>;
   /** x, y, z on the floor and the way they look, 0 towards the drivers. */
   readonly places: IUniform<Float32Array>;
+  /** x and z of the group that somebody belongs to. */
+  readonly homes: IUniform<Float32Array>;
   /** Height of the hips, how far in front the neck is, height and front of the shoulders. */
   readonly frames: IUniform<Float32Array>;
   /** Sway to the side, turn of the head, lift of the arms, and how far off the floor. */
@@ -130,6 +132,7 @@ export const crowdMaterial = (people: number, uniforms: CrowdUniforms): ShaderMa
       attribute vec3 shade;
       attribute vec2 member;
       uniform vec4 places[ PEOPLE ];
+      uniform vec2 homes[ PEOPLE ];
       uniform vec4 frames[ PEOPLE ];
       uniform vec4 moves[ PEOPLE ];
       varying vec3 vShade;
@@ -148,12 +151,16 @@ export const crowdMaterial = (people: number, uniforms: CrowdUniforms): ShaderMa
         vec4 move = moves[ who ];
         vec3 p = position;
         if ( member.y == 2.0 ) p.xz = turned( p.xz - vec2( 0.0, frame.y ), move.y ) + vec2( 0.0, frame.y );
-        if ( member.y > 2.0 ) p.yz = turned( p.yz - frame.zw, move.z ) + frame.zw;
+        if ( member.y > 2.0 ) {
+          p.yz = turned( p.yz - frame.zw, move.z ) + frame.zw;
+          // Hands that are up go apart: the left arm is number 3 and the right one 4.
+          p.x += ( 7.0 - 2.0 * member.y ) * 0.32 * max( 0.0, p.y - frame.z ) * min( move.z, 1.0 );
+        }
         if ( member.y > 0.0 ) p.xy = turned( p.xy - vec2( 0.0, frame.x ), move.x ) + vec2( 0.0, frame.x );
         p.y += move.w;
         p.xz = turned( p.xz, stand.w );
         gl_Position = projectionMatrix * viewMatrix * vec4( p + stand.xyz, 1.0 );
-        vFree = freeAt( stand.xz );
+        vFree = freeAt( homes[ who ] );
         if ( vFree <= 0.0 ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );
       }`,
     fragmentShader: FRAGMENT,

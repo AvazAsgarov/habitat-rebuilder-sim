@@ -116,11 +116,10 @@ export const POSES = {
 
 export type PoseId = keyof typeof POSES;
 
-/** Who has nothing in the hands can lift them for a finished tree: up to this angle. */
+/** Who has free hands can lift them for a finished tree: up to this angle. */
 export const CHEER: Partial<Record<PoseId, number>> = {
   waits: 2.75,
-  rests: 2.3,
-  folds: 1.25,
-  sits: 1.9,
-  sitsForward: 1.2,
+  rests: 2.5,
+  sits: 2.2,
+  sitsForward: 1.9,
 };

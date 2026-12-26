@@ -7,6 +7,8 @@ import type { Person } from './crowd';
 import { Venue } from './index';
 import { PARTS } from './parts';
 import { crewsOf, pitsOf, ringOf, sittersOf, stepsOf, watchersOf } from './plan';
+import { POSES } from './poses';
+import { MODELS } from './wardrobe';
 
 const LIMIT = 1.5;
 const TREE = [{ kind: 'gain', rule: 'S-TREE' }] as unknown as readonly Moment[];
@@ -57,6 +59,30 @@ describe('the plan of the hall', () => {
       expect(z > HALL.minZ + 0.4 && z < HALL.maxZ - 0.4, String(person.at)).toBe(true);
       for (const other of people.slice(i + 1)) expect(near(person, other)).toBeGreaterThan(0.42);
     });
+  });
+});
+
+describe('whoever sits', () => {
+  // What stands in the way of a camera goes away group by group.
+  it.each([
+    ['at the table of the referee', watchersOf(), ringOf()],
+    ['at the tables of the teams', crewsOf(), pitsOf()],
+    ['on the steps', sittersOf(), stepsOf()],
+  ])('leaves the picture together with the seat: %s', (_, { people }, { things }) => {
+    const seated = people.filter(({ model }) => POSES[MODELS[model]!.pose].hips[1] < 0.7);
+    expect(seated.length).toBeGreaterThan(0);
+    const seats = things.filter(({ name }) => name === 'chair' || name === 'steps');
+    for (const { at, home } of seated) {
+      const isOnIt = seats.some((seat) => {
+        const reach = seat.name === 'steps' ? 5 : 0.2;
+        return (
+          Math.hypot(seat.at[0] - at[0], seat.at[2] - at[2]) < reach &&
+          seat.home[0] === home[0] &&
+          seat.home[1] === home[1]
+        );
+      });
+      expect(isOnIt, String(at)).toBe(true);
+    }
   });
 });
 

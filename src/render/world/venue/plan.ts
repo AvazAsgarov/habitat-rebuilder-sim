@@ -3,7 +3,7 @@
  * The drivers are at +z. Behind the containers the floor stays free, so that a piece never has
  * anything but plain wood behind it from the places of the drivers.
  */
-import type { Vec3 } from '../../../shared/math';
+import { add, scale, type Vec3 } from '../../../shared/math';
 import { TEAMS } from '../../../spec/field';
 import { driverEye } from '../../cameras';
 import { Corner, type Scene } from './corner';
@@ -11,12 +11,13 @@ import { Casting } from './crowd';
 import {
   bag,
   banner,
-  barrier,
+  belt,
   boardStand,
   chair,
   judgesTable,
   laptop,
   openRobot,
+  post,
   STEP,
   table,
   TEAM_TINTS,
@@ -45,17 +46,26 @@ export const BOARD_PLACE: Vec3 = [0.2, 0, -5.7];
 export function ringOf(): Scene {
   const { back, left, right, front } = RING;
   const corner = new Corner(new Casting(1));
-  const line = (at: Vec3, facing: number, width: number, spans: number, posts: number): void => {
-    corner.group(at, facing, () => {
-      corner.thing(`barrier ${width}`, (s) => barrier(width, spans, posts, s));
-      for (let i = 0; i < posts; i++) {
-        corner.shade([(i / spans - 0.5) * width, 0], [0.24, 0.24], 0.12, 0.45);
+  // Every post and every belt has a place of its own: only those in front of the camera go away.
+  const line = (from: Vec3, step: Vec3, facing: number, belts: number, posts: number): void => {
+    const length = Math.hypot(step[0], step[2]);
+    for (let i = 0; i < Math.max(belts, posts); i++) {
+      if (i < posts) {
+        corner.group(add(from, scale(step, i)), 0, () => {
+          corner.thing('post', post).shade([0, 0], [0.24, 0.24], 0.12, 0.45);
+        });
       }
-    });
+      if (i >= belts) continue;
+      corner.group(add(from, scale(step, i + 0.5)), facing, () => {
+        corner.thing(`belt ${length}`, belt(length));
+      });
+    }
   };
-  // The belts at the sides end at the corner posts of the back.
-  line([(right - left) / 2, 0, -back], 0, left + right, 5, 6);
-  for (const x of [-left, right]) line([x, 0, (front - back) / 2], RIGHT, front + back, 3, 3);
+  line([-left, 0, -back], [(left + right) / 5, 0, 0], 0, 5, 6);
+  // The belts at the sides begin at the corner posts of the back.
+  for (const x of [-left, right]) {
+    line([x, 0, front], [0, 0, -(front + back) / 3], RIGHT, 3, 3);
+  }
   corner.group(JUDGES.at, JUDGES.facing, () => {
     corner.thing('judges', judgesTable).thing('chair', chair, [-0.3, 0, -0.62]);
     corner.shade([0, 0], [1.4, 0.5], 0.22, 0.62).shade([-0.3, -0.62], [0.36, 0.36], 0.18, 0.4);

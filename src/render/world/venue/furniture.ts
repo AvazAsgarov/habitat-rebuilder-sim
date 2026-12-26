@@ -166,47 +166,45 @@ export const banner =
     s.solid([width, height, 0.03], [0, height / 2, 0]);
   };
 
-/** Belts along x, and this many posts from the left. A last belt can end at somebody else's post. */
-export function barrier(width: number, spans: number, posts: number, s: Sculpt): void {
-  const step = width / spans;
-  for (let i = 0; i < posts; i++) {
-    s.within([i * step - width / 2, 0, 0], null, () => {
-      s.finish(DARK).lathe(
-        [
-          [0.165, 0],
-          [0.165, 0.012],
-          [0.05, 0.034],
-          [0.027, 0.04],
-          [0.027, 0.9],
-          [0.034, 0.905],
-          [0.034, 0.985],
-          [0.024, 0.995],
-          [0.001, 0.996],
-        ],
-        16,
-      );
-      s.solid([0.05, 0.98, 0.05], [0, 0.49, 0]);
-    });
-  }
-  for (let i = 0; i < spans; i++) {
-    const x = i * step - width / 2;
-    // The belt hangs through by a hand's breadth.
+/** A post that carries the end of a belt. */
+export function post(s: Sculpt): void {
+  s.finish(DARK).lathe(
+    [
+      [0.165, 0],
+      [0.165, 0.012],
+      [0.05, 0.034],
+      [0.027, 0.04],
+      [0.027, 0.9],
+      [0.034, 0.905],
+      [0.034, 0.985],
+      [0.024, 0.995],
+      [0.001, 0.996],
+    ],
+    16,
+  );
+  s.solid([0.05, 0.98, 0.05], [0, 0.49, 0]);
+}
+
+/** A belt along x between two posts. It hangs through by a hand's breadth. */
+export const belt =
+  (width: number): Draw =>
+  (s) => {
     const steps = 6;
+    const free = width - 0.06;
+    const drop = (t: number): number => 0.965 - 0.05 * 4 * t * (1 - t);
     s.finish(STRAP);
     for (let k = 0; k < steps; k++) {
-      const drop = (t: number): number => 0.965 - 0.05 * 4 * t * (1 - t);
       const [a, b] = [k / steps, (k + 1) / steps];
       for (const side of [1, -1]) {
         const [t, u] = side > 0 ? [a, b] : [b, a];
         s.sheet(
-          [x + 0.03 + t * (step - 0.06), drop(t) - 0.05, side * 0.001],
-          [(u - t) * (step - 0.06), drop(u) - drop(t), 0],
+          [t * free - free / 2, drop(t) - 0.05, side * 0.001],
+          [(u - t) * free, drop(u) - drop(t), 0],
           [0, 0.05, 0],
         );
       }
     }
-  }
-}
+  };
 
 /** The referee's table, with a cloth down to the floor on the side of the field. */
 export function judgesTable(s: Sculpt): void {
@@ -217,6 +215,12 @@ export function judgesTable(s: Sculpt): void {
   for (const x of [-1, 1]) {
     s.box([0.01, 0.3, depth], [x * (width / 2 + 0.006), TABLE - 0.15, 0], 0.003);
   }
+  // The same sign and stripe as on the banners.
+  s.within([0, 0, depth / 2 + 0.014], null, () => {
+    s.finish(PAPER);
+    sprig(s, 0.2, 0.3, 0.002);
+    s.sheet([-width / 2, 0.12, 0.002], [width, 0, 0], [0, 0.018, 0]);
+  });
   s.within([-0.3, TABLE + 0.008, -0.06], fromAxisAngle([0, 1, 0], Math.PI), () => laptop(s));
   s.within([0.22, TABLE + 0.008, -0.02], fromAxisAngle([0, 1, 0], 2.9), () => clipboard(s));
   s.finish(METAL).cylinder(0.032, 0.2, [0.58, TABLE + 0.108, 0.1], 'y', 12, 0.01);
