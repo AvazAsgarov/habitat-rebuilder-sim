@@ -160,8 +160,6 @@ export class Game implements UiActions {
     this.withoutCard = drawsWithoutCard(canvas);
     this.resize();
     if (this.screen === 'home') this.goHome();
-    // Also behind a match that somebody has started already, as behind every other.
-    else this.showIdle();
     await view.ready();
     view.render(performance.now());
     this.isDrawn = true;

@@ -113,6 +113,8 @@ describe('the menu does not wait for the picture', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(view.load).toHaveBeenCalledOnce();
     expect(ui.showMatch).toHaveBeenCalledOnce();
+    // The robot of the menu would only flash up.
+    expect(view.showIdle).not.toHaveBeenCalled();
   });
 
   test('it knows both players of a match that began while it was being built', async () => {
