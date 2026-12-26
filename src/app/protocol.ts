@@ -36,9 +36,9 @@ export type ToWorker =
 
 /**
  * Every input and every rewind is answered by exactly one update, a review by one review and a look
- * by one scene. A match that nobody drives needs no input: it runs ahead by itself, and says a few
- * times in a second how far it is. Without a match the answer to all of them is one idle. After the result and during a
- * pause an input is answered by idle as well, and everything else as always.
+ * by one scene. Without a match the answer to all of them is one idle. After the result and during a
+ * pause an input is answered by idle as well, and everything else as always. A match that nobody
+ * drives needs no input: it runs ahead by itself, and says a few times in a second how far it is.
  */
 export type FromWorker =
   | {
