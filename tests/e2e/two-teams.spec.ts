@@ -219,14 +219,14 @@ test('who does not get over the bumper or hangs on pieces reads what helps', asy
   const card = news(page).getByRole('article');
   await expect(card).toBeVisible();
   // Both in one go: on a slow computer the card can be gone before a second question arrives.
-  const [message, below] = await card.evaluate(
+  const [message, plate] = await card.evaluate(
     async (element, sentence) => {
       await Promise.all(element.getAnimations().map((a) => a.finished));
       return [sentence.getBoundingClientRect(), element.getBoundingClientRect()] as const;
     },
     (await line.elementHandle())!,
   );
-  expect(below.y).toBeGreaterThan(message.y + message.height);
+  expect(plate.y + plate.height).toBeLessThan(message.y);
 
   await say({ status: { robot: { ...stuck, isStuckOnBumper: false, wayOffCone: 'back' } } });
   await expect(line).toBeHidden();

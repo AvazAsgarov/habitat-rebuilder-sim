@@ -17,12 +17,17 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - A result for two: who won, what decided it and what each team lost points for. Then play again, or swap sides or jobs.
 - The replay shows the mistakes of both of you, or only yours.
 - While the clock runs, the browser asks before it closes the page. `Ctrl` is beside the keys for driving, and `Ctrl` and `W` close it at once.
+- Each of two players has a half of the picture with a camera of their own. The mouse turns the camera of the half in which it is. After the match the half of the winner grows over the whole window.
+- In the camera "Driver" a small picture opens when your hand comes to your container. It shows from the side what the robot hides, so you see where the piece goes.
+- Foam that was pressed shows its dent, in a match and in a replay.
 
 **Better**
 
 - The countdown stands in the clock instead of the middle of the field, so you see the pieces and can plan. What to do now stands above the keys instead of over the containers.
 - The keys below the field fit in one row at the notebook size of 1366 x 768.
 - You choose the robot of the bot on the home screen, right below the bot. It was at the end of the settings.
+- "Behind" goes to the side at a container, so the arm no longer lies over it. "Behind" and "Claw" keep the robot clear of the score and the keys, also in a small window.
+- The small orange gears of the servos turn with the racks that they push.
 - At the bumper a crossing counts only when a wheel stands on the opponent's half. To touch its edge while you pick up pieces costs nothing. The card says "Wrong half of the bumper", and the replay draws the border over it.
 - The tips for the first tree and for the wall now give the same distance.
 - The rules reference says what the competition asks for before and at the finals.

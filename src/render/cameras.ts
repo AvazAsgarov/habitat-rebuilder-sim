@@ -202,6 +202,23 @@ const nearestContainer = (x: number, z: number): number =>
   Math.min(...CONTAINER_SPOTS.map(({ position }) => Math.hypot(position[0] - x, position[2] - z)));
 
 /**
+ * Puts what a camera looks at into the middle of what the match display leaves free. Where that is
+ * less than usual, as in a small window, the camera sees more, so the robot still has room.
+ */
+class FreePart {
+  private readonly edges = [new Follow(0.4), new Follow(0.4)] as const;
+
+  fit(fov: number, covered: Edges, dt: number): Pick<CameraPose, 'fov' | 'shift'> {
+    const top = this.edges[0].update(covered.top, dt);
+    const bottom = this.edges[1].update(covered.bottom, dt);
+    const usual = 1 - USUAL_EDGES.top - USUAL_EDGES.bottom;
+    const wider = Math.max(1, usual / Math.max(0.3, 1 - top - bottom));
+    // Moving the picture, not the camera: it still looks at the same thing from the same side.
+    return { fov: 2 * Math.atan(Math.tan(fov / 2) * wider), shift: [0, bottom - top] };
+  }
+}
+
+/**
  * Behind the robot. Close to a container it goes to the side and comes nearer: from there the arm
  * lies beside the container in the picture and not over it, and the distance between claw and
  * container can be judged.
@@ -216,11 +233,12 @@ const BEHIND = {
 } as const;
 
 class ChaseRig implements Rig {
+  private readonly free = new FreePart();
   private readonly heading = new Follow(0.32);
   private readonly near = new Follow(0.55);
   private readonly target = [new Follow(0.16), new Follow(0.3), new Follow(0.16)] as const;
 
-  update({ team, robot, heading, tool, aspect }: Subject, dt: number): CameraPose {
+  update({ team, robot, heading, tool, aspect, covered }: Subject, dt: number): CameraPose {
     const near = this.near.update(
       1 - smoothstep(0.24, 0.6, nearestContainer(tool[0], tool[2])),
       dt,
@@ -232,7 +250,7 @@ class ChaseRig implements Rig {
     const towards = (BEHIND.towards + more.towards * slim) * near;
     const goal: Vec3 = [
       mix(robot[0] + Math.cos(heading) * ahead, tool[0], towards),
-      mix(robot[1] + 0.12, tool[1] + 0.05, towards),
+      mix(robot[1] + mix(0.07, 0.12, near), tool[1] + 0.05, towards),
       mix(robot[2] - Math.sin(heading) * ahead, tool[2], towards),
     ];
     const target = this.target.map((follow, i) => follow.update(goal[i]!, dt)) as Point;
@@ -248,9 +266,8 @@ class ChaseRig implements Rig {
         target[2] - Math.sin(from) * flat,
       ]),
       target,
-      fov: mix(far.fov, close.fov, near),
+      ...this.free.fit(mix(far.fov, close.fov, near), covered, dt),
       up: UP,
-      shift: CENTRED,
     };
   }
 }
@@ -346,11 +363,12 @@ class TopRig implements Rig {
 
 /** Over the robot's shoulder at the claw, from the side, so that both directions can be judged. */
 class ClawRig implements Rig {
+  private readonly free = new FreePart();
   private readonly heading = new Follow(0.22);
   private readonly near = new Follow(0.5);
   private readonly target = [new Follow(0.1), new Follow(0.18), new Follow(0.1)] as const;
 
-  update({ team, heading, tool }: Subject, dt: number): CameraPose {
+  update({ team, heading, tool, covered }: Subject, dt: number): CameraPose {
     const yaw = this.heading.turn(heading, dt);
     const goal: Vec3 = [tool[0], tool[1] + 0.012, tool[2]];
     const target = this.target.map((follow, i) => follow.update(goal[i]!, dt)) as Point;
@@ -370,9 +388,8 @@ class ClawRig implements Rig {
         target[2] - Math.sin(from) * flat,
       ]),
       target,
-      fov: degrees(36),
+      ...this.free.fit(degrees(36), covered, dt),
       up: UP,
-      shift: CENTRED,
     };
   }
 }
