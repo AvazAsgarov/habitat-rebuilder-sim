@@ -1,8 +1,9 @@
 /** Connects the picture, the menus, the keyboard and the physics worker. */
 import { keySet, PAGE_KEYS, REPLAY_KEYS } from '../control';
 import type { Pace } from '../control/types';
-import { allowsCrew, MODES, getMode } from '../modes';
+import { allowsCrew, isBot, MODES, getMode } from '../modes';
 import type {
+  MatchResult,
   ModeDefinition,
   OpponentOptions,
   SessionOptions,
@@ -29,7 +30,6 @@ import { createGameView } from '../render';
 import type { Covered, Edges, GameView, ViewOptions } from '../render/types';
 import { ROBOTS } from '../robots';
 import { MEASURED } from '../robots/measured';
-import type { Vec3 } from '../shared/math';
 import type { SceneFrame } from '../sim/types';
 import type { Team } from '../spec/field';
 import { createGameUi } from '../ui';
@@ -58,6 +58,13 @@ const wasWhole = ({ modeId, seconds }: SavedResult): boolean =>
 
 const isFaster = (pace: Pace, than: Pace = 'full'): boolean =>
   PACES.indexOf(pace) > PACES.indexOf(than);
+
+/** Between friends it is the winner's side, else always the player's own. */
+function sideToShow(result: MatchResult): Pick<MatchResult, 'team' | 'score'> {
+  const { opponent } = result;
+  const hasLost = opponent && !isBot(opponent) && opponent.score.total > result.score.total;
+  return hasLost ? opponent : result;
+}
 
 export class Game implements UiActions {
   readonly replay: ReplayRoom;
@@ -99,8 +106,8 @@ export class Game implements UiActions {
   private readonly matchEdges = new Map<Team, Edges>();
   private readonly speed = new SpeedWatch();
   private readonly lastTree = new LastTree();
-  /** The tree beside the result; null for the robot. */
-  private shownTree: Vec3 | null = null;
+  /** Whose tree or robot is beside the result. */
+  private shown: Pick<MatchResult, 'team' | 'score'> | null = null;
   private readonly withoutCard: boolean;
 
   constructor(canvas: HTMLCanvasElement, root: HTMLElement, version: string) {
@@ -180,6 +187,11 @@ export class Game implements UiActions {
     return this.mode.opponent === 'friend';
   }
 
+  /** Of the people in this match. */
+  private get teams(): readonly Team[] {
+    return this.isAgainstFriend ? [TEAM_AT.left, TEAM_AT.right] : [TEAM_AT.left];
+  }
+
   private peopleHere(): People {
     const set = keySet(this.settings.keySet);
     if (this.isAgainstFriend) return People.friends(set);
@@ -248,7 +260,10 @@ export class Game implements UiActions {
     this.replay.close();
     this.screen = this.replayFrom;
     this.dropPicture();
-    for (const [team, edges] of this.matchEdges) this.view.coverMatch(edges, team);
+    for (const team of this.teams) {
+      const edges = this.matchEdges.get(team);
+      if (edges) this.view.coverMatch(edges, team);
+    }
     if (this.live) this.view.push(this.live.scene, this.live.status, performance.now());
     if (this.screen === 'paused') this.ui.showPause(this.settingsHere, this.view.isFree());
     else this.ui.returnToResult();
@@ -279,7 +294,7 @@ export class Game implements UiActions {
   }
 
   chooseCamera(camera: CameraMode, team?: Team): void {
-    this.view.letGo();
+    this.view.letGo(team);
     this.setCamera(camera, team);
   }
 
@@ -323,7 +338,8 @@ export class Game implements UiActions {
   }
 
   coverResult(covered: Covered): void {
-    if (this.screen === 'result') this.view.goRound(this.shownTree, covered);
+    if (this.screen !== 'result' || !this.shown) return;
+    this.view.goRound(this.lastTree.of(this.shown), covered, this.shown.team);
   }
 
   private refreshHome(): void {
@@ -421,7 +437,7 @@ export class Game implements UiActions {
   nextCamera(team?: Team): void {
     this.dropPicture();
     if (this.screen === 'replay') return this.replay.nextCamera();
-    if (this.view.letGo()) return;
+    if (this.view.letGo(team)) return;
     const { camera } = this.isFriend(team) ? this.settings.friend : this.settingsHere;
     this.setCamera(CAMERAS[(CAMERAS.indexOf(camera) + 1) % CAMERAS.length]!, team);
     this.ui.updateSettings(this.settingsHere);
@@ -436,8 +452,7 @@ export class Game implements UiActions {
     if (message.type === 'error') return this.fail(message.message);
     if (message.type === 'ready') {
       if (this.screen !== 'loading') return;
-      const teams = this.isAgainstFriend ? [TEAM_AT.left, TEAM_AT.right] : [TEAM_AT.left];
-      this.view.load(message.setup, teams);
+      this.view.load(message.setup, this.teams);
       this.live = null;
       this.played = message.options;
       this.seat = message.setup.robots.findIndex(({ team }) => team === message.options.team);
@@ -446,7 +461,7 @@ export class Game implements UiActions {
       this.showRunToBeat();
       this.ui.showKeys(this.showsKeys);
       this.speed.start();
-      this.lastTree.start(message.options.team);
+      this.lastTree.start();
       this.ui.showSpeedHelp(null);
       // The window may have lost its focus while the match was loading.
       if (!document.hasFocus()) this.pause();
@@ -468,7 +483,8 @@ export class Game implements UiActions {
       this.mode.drill ? moments.filter(({ kind }) => kind === 'penalty') : moments,
     );
     this.lastTree.watch(moments);
-    this.ui.updateMatch(status, this.view.isFree());
+    const isFriendFree = this.isAgainstFriend && this.view.isFree(TEAM_AT.right);
+    this.ui.updateMatch(status, this.view.isFree(), isFriendFree);
     this.checkStep(status);
     this.showGap(status, scene);
     this.ui.showSpeedHelp(this.speedHelp(status, message.isSlow));
@@ -482,7 +498,7 @@ export class Game implements UiActions {
       // Played once more, it is a match like any other.
       if (this.step && proves(kept, this.step)) this.step = null;
       this.screen = 'result';
-      this.shownTree = this.lastTree.in(result);
+      this.shown = sideToShow(result);
       const now = this.logbook.known;
       const step = pathOf(now).find(({ skill }) => skill === this.step);
       this.ui.showResult(result, {

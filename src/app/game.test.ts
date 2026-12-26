@@ -473,7 +473,7 @@ test('beside the result the camera goes round, but not beside another page', () 
   expect(view.goRound).not.toHaveBeenCalled();
   finishMatch(120);
   actions.coverResult(covered);
-  expect(view.goRound!.mock.lastCall).toEqual([null, covered]);
+  expect(view.goRound!.mock.lastCall).toEqual([null, covered, 'blue']);
 });
 
 test('tells the camera what the match display hides', () => {
