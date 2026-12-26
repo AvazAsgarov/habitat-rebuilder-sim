@@ -30,7 +30,7 @@
 - `BotOptions.plan?: 'tree-by-tree' | 'blocks-first' | 'nearest-first'` and `BotOptions.careless?: readonly RuleId[]`.
 - `src/modes/lab`: `runPlan(choice, plan, seed)` gives points for every second. It is a pure run of a session without a picture. `SessionOptions.pilot` puts a bot on the player's robot for it.
 - `Measure.unit` gets `'points'`. A drill can bring its own first situation with `createSetup`.
-- `Violation = { rule, team, time, since?, until, isOpen? }`: something to call, and until when it can be seen. `since`: it could be seen from then on, long before the referee counted it. `isOpen`: hard to say, so it never counts.
+- `Violation = { rule, team, time, since?, until, isOpen?, isOurs? }`: something to call, and until when it can be seen. `since`: it could be seen from then on, long before the referee counted it. `isOpen`: hard to say, so it never counts. `isOurs`: it is open only because the official rules are, and our referee has counted it.
 - `Call = { rule, team, time }` and `judgeCalls(calls, log, time)`: a verdict for each call, and what was missed. A pure function.
 - `ModeDefinition.isJudged`: two bots play, nobody drives, and the worker runs ahead of the page.
 
