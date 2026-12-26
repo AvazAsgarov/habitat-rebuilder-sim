@@ -25,7 +25,7 @@ export class Match {
     readonly pieces: Pieces,
     readonly robots: readonly RobotModel[],
     /** The picture that is shown now. */
-    private readonly shown: Pick<FrameBlender, 'ready' | 'pieces' | 'robot'>,
+    private readonly shown: Pick<FrameBlender, 'ready' | 'pieces' | 'dents' | 'robot'>,
   ) {
     this.meshes = [...pieces.meshes, ...robots.flatMap(({ meshes }) => meshes)];
   }
@@ -33,7 +33,7 @@ export class Match {
   /** Puts everything to its place in the picture. */
   place(): void {
     const { pieces, robots, shown } = this;
-    pieces.place(shown.pieces);
+    pieces.place(shown.pieces, shown.dents);
     robots.forEach((model, i) => model.place(shown.robot(i)));
   }
 
