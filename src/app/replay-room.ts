@@ -5,6 +5,7 @@ import type { ModeDefinition } from '../modes/types';
 import { CAMERAS } from '../progress';
 import type { CameraMode } from '../progress/types';
 import type { GameView, ReplayCamera } from '../render/types';
+import type { SoundView } from '../sound/types';
 import type { Team } from '../spec/field';
 import type { GameUi, ReplayActions } from '../ui/types';
 import { Playback } from './playback';
@@ -45,6 +46,7 @@ export class ReplayRoom implements ReplayActions {
     private readonly ui: GameUi,
     private readonly view: GameView,
     private readonly send: (message: ToWorker) => void,
+    private readonly sound: Pick<SoundView, 'show' | 'pause'>,
   ) {}
 
   /** Begins with the last thing that this team did wrong, else with what counted most. */
@@ -149,6 +151,7 @@ export class ReplayRoom implements ReplayActions {
     const { opening, camera } = this;
     if (!opening) playback.advance(Math.min(passed, BREAK) / 1000);
     const { time, isPlaying, speed } = playback;
+    this.sound.pause(!isPlaying);
     if (!this.waiting && opening) this.ask({ time: opening.time, spotOf: opening });
     else if (!this.waiting && time !== this.asked) this.ask({ time, spotOf: null });
     this.ui.drawReplay({ time, clip: this.clip, isPlaying, speed, camera });
@@ -167,6 +170,7 @@ export class ReplayRoom implements ReplayActions {
       return;
     }
     this.view.show(scene, status);
+    this.sound.show(scene, status, time, this.playback.speed);
     const { clip } = this;
     const isDecision = clip !== null && hasSpot(clip) && Math.abs(time - clip.time) < SAME;
     this.view.mark(isDecision ? clip : null);
