@@ -50,6 +50,10 @@ const outOfReach = (page: Page): Promise<string[]> =>
       .map((part) => part.textContent || part.ariaLabel || part.outerHTML);
   });
 
+/** A page slides in first, and on a slow machine that takes a while. */
+const allInReach = (page: Page, name = 'home'): Promise<void> =>
+  expect.poll(() => outOfReach(page), name).toEqual([]);
+
 test('very large text: chosen in the settings, every page still shows everything @everywhere', async ({
   page,
 }) => {
@@ -65,15 +69,17 @@ test('very large text: chosen in the settings, every page still shows everything
   await page.getByRole('main').getByText('Very large').click();
   await expect.poll(() => textSize(page)).toBeGreaterThan(1.6 * normal);
   await expect(page.getByRole('radio', { name: 'Very large' })).toBeInViewport();
-  expect(await outOfReach(page), 'Settings').toEqual([]);
+  await allInReach(page, 'Settings');
 
   await page.reload();
   await expect.poll(() => textSize(page), 'it stays').toBeGreaterThan(1.6 * normal);
-  expect(await outOfReach(page), 'home').toEqual([]);
+  await allInReach(page, 'home');
+  const back = page.getByRole('button', { name: 'Back', exact: true });
   for (const name of [/^Path/, 'Robot', 'Keys', 'Results', /^Two players/, /^Tournament/]) {
     await page.getByRole('button', { name, exact: true }).first().click();
-    expect(await outOfReach(page), String(name)).toEqual([]);
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(back).toBeInViewport({ ratio: 1 });
+    await allInReach(page, String(name));
+    await back.click();
   }
 });
 
@@ -89,11 +95,11 @@ test('very large text: match and pause show everything, and the pause can change
   await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
   await say({ status: { phase: 'running', countdown: 0, elapsed: 60, remaining: 120 } });
   await expect(page.getByRole('timer')).toHaveText('2:00');
-  expect(await outOfReach(page), 'match').toEqual([]);
+  await allInReach(page, 'match');
   await page.keyboard.press('Escape');
   const pause = page.getByRole('dialog', { name: 'Paused' });
   await expect(pause).toBeVisible();
-  expect(await outOfReach(page), 'pause').toEqual([]);
+  await allInReach(page, 'pause');
   const large = await textSize(page);
   await pause.getByRole('group', { name: 'Text size' }).getByText('Normal').click();
   await expect.poll(() => textSize(page)).toBeLessThan(large / 1.4);
@@ -108,7 +114,7 @@ test('the font size of the browser counts', async ({ page }) => {
   // What "Very large" in the settings of Chrome does
   await browser.send('Page.setFontSizes', { fontSizes: { standard: 24 } });
   await expect.poll(() => textSize(page)).toBeGreaterThan(1.3 * normal);
-  expect(await outOfReach(page)).toEqual([]);
+  await allInReach(page);
 });
 
 test('without the colours of the page one sees what is chosen, and how long a bar is', async ({
