@@ -494,6 +494,29 @@
   .day-link,
   .start {
     grid-row: 2;
+    white-space: nowrap;
+  }
+
+  .two-link {
+    grid-column: 1;
+  }
+
+  .day-link {
+    grid-column: 2;
+  }
+
+  .start {
+    grid-column: 3;
+  }
+
+  .two-link strong,
+  .day-link strong {
+    padding-inline: 0.55rem;
+    font-size: 1.1875rem;
+  }
+
+  .start small {
+    font-size: 0.875rem;
   }
 
   .next .offer {

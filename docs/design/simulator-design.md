@@ -311,7 +311,7 @@ Both come from the same moment as the robot in the picture, which is up to 30 ms
 
 Five matches against five other teams, as on the day of the finals. A tournament never changes a match: the session, the referee and the bot are the same as in a full match. It only decides who comes next, which pieces lie in the nurseries, and what is written in the table.
 
-**The other teams** are named after trees. Each has a robot, a level and a way to play that fits both. They get stronger: two Rookies, two Regulars, one Champion. The seed of the tournament decides who comes and what lies in each nursery.
+**The other teams** are named after trees. Each has a robot, a level and a way to play that fits both. Two are Rookies, two are Regulars, one is a Champion. They get stronger from match to match, by the points that each was measured to reach with its robot. So a Champion with a slow robot can come before a Regular with a fast one: the robot counts as much as the driver. The seed of the tournament decides who comes and what lies in each nursery.
 
 **Their results are real.** While you play, the other four teams play each other, two against two. They are not on your screen, so their points come from [a file with matches that our bots really played](../../src/modes/tournament/match-book.json). Every line has the two teams, the seed and the points, so anybody can play the same match again. `npm run measure:tournament` writes the file. The points of the team that you meet come from your own match.
 
