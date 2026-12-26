@@ -4,6 +4,7 @@ import { aimAt, pickUp } from '../../control/autopilot/carrying';
 import { bringHand, follow } from '../../control/autopilot/driving';
 import { pressAll, setGrip } from '../../control/autopilot/hand';
 import { KeyDriver } from '../../control/autopilot/key-driver';
+import { DEFAULTS } from '../../control/autopilot/options';
 import type { Keys } from '../../control/autopilot/player';
 import { wayToPiece, wayToSpot } from '../../control/autopilot/route';
 import { beside, canBeTaken, inHand } from '../../control/autopilot/sight';
@@ -30,6 +31,11 @@ const HIGH_ENOUGH = 0.006;
 const ARM_RUNS_ON = 0.004;
 /** After so many misses a person gives up on a piece. */
 const TRIES = 3;
+/**
+ * One lost piece decides these 30 seconds, so it looks twice as closely as in a whole match. A block
+ * that touches the side of a tube with rollers can turn on its edge, and then it earns nothing.
+ */
+const CARE = { ...DEFAULTS.care, exact: DEFAULTS.care.exact / 2 };
 /** More misses than any driver accepts: such a piece is out of the question. */
 const NEVER = 99;
 
@@ -40,7 +46,7 @@ export function followPlan(
   seed: number,
 ): DrillPilot {
   const robot = getRobot(robotId);
-  const options = { ...skill, seed, pace };
+  const options = { ...skill, seed, pace, care: CARE };
   const [first] = plan;
   if (!first || !('tree' in first)) return new Follower(robot, team, plan, options);
   const [x, z] = inContainer(team, first.tree);
@@ -68,8 +74,9 @@ class Follower extends KeyDriver {
 
   private *take(id: number): Keys {
     const { player } = this;
-    yield* setGrip(player, false);
     for (let tries = 0; tries < TRIES && !inHand(player).has(id); tries++) {
+      // After a miss it is closed.
+      yield* setGrip(player, false);
       const piece = player.state.pieces[id]!;
       if (canBeTaken(piece)) yield* this.fetch(piece);
       else yield* this.liftOut(piece);
