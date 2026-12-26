@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { allowsCrew, allowsRewind, MODES, type SessionOptions } from './index';
+import { allowsCrew, allowsRewind, hasSpectators, MODES, type SessionOptions } from './index';
 import { optionsFor } from './people';
 
 const OPTIONS: SessionOptions = {
@@ -29,6 +29,11 @@ test('two people can share a robot in every match and in practice, but not in a 
 
 test('a crew can go back in time wherever one person can', () => {
   expect(MODES.filter(allowsRewind).map(({ id }) => id)).toEqual(['free-practice', 'solo-match']);
+});
+
+test('spectators come to a match of two robots, not to practice and not to a drill', () => {
+  const visited = MODES.filter(hasSpectators).map(({ id }) => id);
+  expect(visited).toEqual(['bot-match', 'friend-match', 'tournament']);
 });
 
 test.each(MODES)('$id knows only the people that belong to it', (mode) => {

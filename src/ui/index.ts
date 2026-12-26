@@ -135,7 +135,8 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     showGap: matchForOne.setGap,
     showKeys: (shown) => match.showKeys(shown),
     updateSettings(settings) {
-      match.setSettings(settings);
+      // The key for the sound works before the first match, too.
+      if (mode) match.setSettings(settings);
       if (current === 'pause') pause.setVolume(settings.volume);
     },
     addEvents(events) {

@@ -4,7 +4,7 @@ import { clamp } from '../../shared/math';
 import type { RobotNoise } from '../ears/robot-ears';
 import { DRIVE_TRAIN, leverTrain, ROLLER_TRAIN, SERVO_TRAIN } from '../gears';
 import type { Kit } from '../kit';
-import { bumperDb, OTHER_ROBOT_DB, rollDb, slipDb } from '../levels';
+import { bumperDb, rollDb, slipDb } from '../levels';
 import { fromDb } from '../make/dsp';
 import type { Desk } from './desk';
 import { GearVoice } from './gear-voice';
@@ -27,6 +27,13 @@ const WHEELS = {
   slip: { type: 'bandpass', frequency: 1500, Q: 1.6, whole: 6 },
 } as const;
 
+interface Place {
+  /** Its number. No two robots have quite the same frame. */
+  readonly seat: number;
+  readonly isFar: boolean;
+  readonly db: number;
+}
+
 export class RobotVoice {
   private readonly motors: readonly GearVoice[];
   private readonly lever: GearVoice | null;
@@ -45,10 +52,10 @@ export class RobotVoice {
     { ctx, robots }: Desk,
     robot: RobotDefinition,
     kit: VoiceKit,
-    { seat, isFar }: { readonly seat: number; readonly isFar: boolean },
+    { seat, isFar, db }: Place,
   ) {
     const side = new StereoPannerNode(ctx);
-    this.out = gainNode(ctx, isFar ? fromDb(OTHER_ROBOT_DB) : 1);
+    this.out = gainNode(ctx, fromDb(db));
     const air = new BiquadFilterNode(ctx, {
       type: 'lowpass',
       frequency: isFar ? FAR_PITCH : NEAR_PITCH,

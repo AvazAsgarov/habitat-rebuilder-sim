@@ -1,7 +1,7 @@
 /** Connects the picture, the menus, the keyboard and the physics worker. */
 import { keySet, PAGE_KEYS, REPLAY_KEYS } from '../control';
 import type { Pace } from '../control/types';
-import { allowsCrew, isBot, MODES, getMode } from '../modes';
+import { allowsCrew, hasSpectators, isBot, MODES, getMode } from '../modes';
 import type { OwnTeam, Rival } from '../modes/tournament';
 import { tournamentMatch } from '../modes/tournament/match';
 import type {
@@ -551,7 +551,7 @@ export class Game implements UiActions {
     if (message.type === 'ready') {
       if (this.screen !== 'loading') return;
       this.view.load(message.setup, this.teams);
-      this.sound.load(message.setup, { players: this.teams, ...(this.rival && { crowd: true }) });
+      this.sound.load(message.setup, { players: this.teams, crowd: hasSpectators(this.mode) });
       this.live = null;
       this.screen = 'match';
       this.ui.showMatch(this.mode, this.settingsHere, this.step, this.isCrew, this.rival);

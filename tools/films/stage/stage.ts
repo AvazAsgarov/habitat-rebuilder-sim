@@ -401,13 +401,13 @@ const film = {
     const answer = (message: ToWorker): void => {
       if (message.type === 'look') room!.receive({ type: 'scene', ...play.lookAt(message.time) });
     };
-    room = new ReplayRoom(ui, view, answer, SILENT);
     const audience = {
       mode: play.mode,
       team: 'blue',
       mistakeOf: 'blue',
       camera: 'driver',
     } as const;
+    room = new ReplayRoom(ui, view, answer, SILENT);
     room.open({ type: 'review', clips, ...rest }, audience);
     // The camera has to know what the plates hide before it chooses its place.
     await layout();

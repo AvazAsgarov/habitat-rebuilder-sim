@@ -7,7 +7,7 @@ import type { Team } from '../spec/field';
 export interface Listeners {
   /** Whose robots people drive here. Two of them sit side by side, the first one on the left. */
   readonly players: readonly Team[];
-  /** Spectators sit in the hall. Only in a tournament. */
+  /** Spectators sit in the hall. */
   readonly crowd?: boolean;
 }
 

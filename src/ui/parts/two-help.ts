@@ -16,11 +16,12 @@ export function twoKeys(settings: Settings, robots: readonly RobotDefinition[]):
   const people = peopleOf(settings, robots);
   const keyboard = createKeyboard('Whose keys lie where on the keyboard');
   keyboard.show(keyZones(set, people));
-  const { help, replay, penalties, pause } = set.both;
+  const { help, replay, penalties, sound, pause } = set.both;
   const forBoth = [
     [help, 'Keys on, off'],
     [replay, 'Replay'],
     [penalties, 'Penalties'],
+    [sound, 'Sound on, off'],
     [pause, 'Pause'],
   ] as const;
   return el(
