@@ -155,14 +155,14 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
       billButton.textContent = page.billTitle ?? 'All points';
       bill.replaceChildren(...(page.bill ? [page.bill] : []));
       showBill();
-      // Which of them scrolls depends on the window.
-      for (const part of [paper, main, bill]) part.scrollTop = 0;
     },
     focusReplay: () => replay.focus({ preventScroll: true }),
     restartByKey(at) {
       if (!hasNumber || guard.isOpen(at)) actions.restart();
     },
     focus() {
+      // Only now, because a hidden page does not scroll. Which part does depends on the window.
+      for (const part of [paper, main, bill]) part.scrollTop = 0;
       guard.arm(guardMs);
       first.focus({ preventScroll: true });
     },
