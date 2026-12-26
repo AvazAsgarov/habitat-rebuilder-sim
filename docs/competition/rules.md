@@ -53,7 +53,7 @@ Interfering on purpose means disqualification.
 - Two tapes of 3 inches lie side by side between the teams: yours, then the opponent's. A robot may touch both. It has crossed when it is over the mat behind them ([reading 24](rule-interpretations.md)).
 - Both robots may drive anywhere inside the nursery.
 - Half of the bumper belongs to each team, although no tape shows it. You cross when a wheel stands on the other half ([reading 40](rule-interpretations.md)).
-- Put every piece down before the clock ends, or drive all the way back into the nursery: what your robot still holds may cost as much as a loose piece ([reading 13](rule-interpretations.md)).
+- Put every piece into a container before the clock ends, or drive all the way back into the nursery: what your robot still holds may cost as much as a loose piece ([reading 13](rule-interpretations.md)).
 - Every ram costs 100, also two within one second ([reading 38](rule-interpretations.md)).
 - Pieces may be carried in any mix: 3 blocks, or 2 blocks and a cone, and so on.
 - Building order is free: one tree at a time, all first blocks first, or a mix.

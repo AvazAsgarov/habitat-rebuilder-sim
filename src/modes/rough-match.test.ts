@@ -94,11 +94,11 @@ test.each(matches)('$robotId as $team against $other', async ({ robotId, other, 
       const state = world.observe();
       if (phase === 'running') {
         for (const { team: payer, points } of referee.update(state)) charged[payer] += points;
-      }
+      } else referee.watchEnd(state);
       for (const side of TEAMS) {
-        // What only the end can say counts from 0:00 on, on the screen as well.
+        // What only the end can say counts after it. This match is stopped by hand.
         const { earned, endPenalties } =
-          phase === 'running' ? referee.scoreSoFar(state, side) : referee.score(state, side);
+          phase === 'running' ? referee.scoreSoFar(state, side) : referee.score(state, side, false);
         totals[side] = [earned + endPenalties + charged[side], ...totals[side]].slice(
           0,
           world.rate,

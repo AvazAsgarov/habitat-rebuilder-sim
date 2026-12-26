@@ -1,6 +1,6 @@
 /** Everything the referee says during one match: the scores, the penalties and what is worth showing. */
 import { Referee, type RefereeMemory } from '../rules';
-import type { RuleEvent } from '../rules/types';
+import type { RuleEvent, TeamScore } from '../rules/types';
 import type { PieceState, WorldState } from '../sim/types';
 import type { Team } from '../spec/field';
 import type { TreeValue } from '../spec/rules';
@@ -64,10 +64,20 @@ export class Scoreboard {
     return events;
   }
 
-  /** After the end: no more penalties, but falling pieces still change the score of that `time`. */
-  settle(state: WorldState, time: number, final: boolean): void {
+  /**
+   * After the end: no more penalties, but falling pieces still change the score of that `time`. A
+   * match that somebody stopped before 0:00 forgives what is still in the hand.
+   */
+  settle(state: WorldState, time: number, final: boolean, isTimeUp = true): void {
+    this.referee.watchEnd(state);
     const due = state.time - this.countedAt >= COUNT_SECONDS - SMALL;
-    if (due || final) this.show(this.judge(state, this.isMatch), state, time, [], final);
+    if (!due && !final) return;
+    const scores = this.judge(state, (team) =>
+      this.isMatch
+        ? this.referee.score(state, team, isTimeUp)
+        : this.referee.scoreSoFar(state, team),
+    );
+    this.show(scores, state, time, [], final);
   }
 
   announce(...moments: Moment[]): void {
@@ -121,13 +131,10 @@ export class Scoreboard {
     this.countedAt = state.time;
   }
 
-  private judge(state: WorldState, isOver = false): Scores {
-    const { referee, teams } = this;
-    return Object.fromEntries(
-      teams.map((team) => [
-        team,
-        isOver ? referee.score(state, team) : referee.scoreSoFar(state, team),
-      ]),
-    );
+  private judge(
+    state: WorldState,
+    scoreOf = (team: Team): TeamScore => this.referee.scoreSoFar(state, team),
+  ): Scores {
+    return Object.fromEntries(this.teams.map((team) => [team, scoreOf(team)]));
   }
 }
