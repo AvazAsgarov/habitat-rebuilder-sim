@@ -17,6 +17,8 @@ export interface RuleEvent {
   readonly count?: number;
   /** A crossing with a wheel on the other half of the bumper. It has words of its own. */
   readonly onBumper?: true;
+  /** Of a hit: it was a push without a crash. */
+  readonly byPush?: true;
 }
 
 export interface TeamScore {

@@ -38,6 +38,8 @@ export interface Clip {
   readonly pieces: readonly number[];
   /** Of a crossing: it was the other half of the bumper. */
   readonly onBumper?: true;
+  /** Of a hit: it was a push without a crash. */
+  readonly byPush?: true;
   /** The team that went ahead by it. */
   readonly leader?: Team;
 }
@@ -165,7 +167,7 @@ function reasonFor(lead: Moment, news: readonly Moment[]): Moment {
 }
 
 function clipFor(kind: ClipKind, moment: Moment, leader: Team | undefined): Clip {
-  const { team, rule, points, since: time, at, pieces, onBumper } = moment;
+  const { team, rule, points, since: time, at, pieces, onBumper, byPush } = moment;
   const own = team === leader;
   return {
     kind,
@@ -180,6 +182,7 @@ function clipFor(kind: ClipKind, moment: Moment, leader: Team | undefined): Clip
     at,
     pieces,
     ...(onBumper && { onBumper }),
+    ...(byPush && { byPush }),
     ...(leader && { leader }),
   };
 }

@@ -262,10 +262,14 @@ function notePush(encounter: Encounter, robot: RobotState, step: number): void {
   const { pushed } = parties[pusher];
   const [x, z] = travel(encounter, robot);
   parties[pusher].pushed = [pushed[0] + x * step, pushed[1] + z * step];
-  if (Math.hypot(...parties[pusher].pushed) <= PUSH_DISTANCE) return;
+  if (!hasPushed(encounter, pusher)) return;
   parties[pusher].guiltySince ??= encounter.time;
   if (starters.length === 0) encounter.starters = [pusher];
 }
+
+/** Moving the other robot away is what made this team guilty, and not the speed of a crash. */
+export const hasPushed = ({ parties }: Encounter, team: Team): boolean =>
+  Math.hypot(...parties[team].pushed) > PUSH_DISTANCE;
 
 const robotOf = ({ state }: StateView, team: Team): RobotState =>
   state.robots.find((robot) => robot.team === team)!;

@@ -1,4 +1,5 @@
 import { ruleEvent } from '../event';
+import { hasPushed } from './encounter';
 import type { PlayRule } from './types';
 
 /**
@@ -8,8 +9,9 @@ import type { PlayRule } from './types';
  */
 export const hitRule: PlayRule<null> = {
   start: () => null,
-  watch: (view, robot, _, { parties }) =>
-    parties[robot.team].guiltySince === view.state.time
-      ? ruleEvent(view, 'P-HIT', robot.team, [], robot.position)
-      : null,
+  watch: (view, robot, _, encounter) => {
+    if (encounter.parties[robot.team].guiltySince !== view.state.time) return null;
+    const event = ruleEvent(view, 'P-HIT', robot.team, [], robot.position);
+    return hasPushed(encounter, robot.team) ? { ...event, byPush: true } : event;
+  },
 };

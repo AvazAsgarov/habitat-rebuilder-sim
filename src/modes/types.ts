@@ -189,6 +189,8 @@ export interface Moment {
   readonly since: number;
   /** Of a crossing: it was the other half of the bumper. */
   readonly onBumper?: true;
+  /** Of a hit: it was a push without a crash. */
+  readonly byPush?: true;
 }
 
 export type OpponentResult = OpponentOptions & {

@@ -545,6 +545,14 @@ describe('P-HIT', () => {
       }
     });
 
+    test('says that it was no crash, because the official text does not name it', () => {
+      expect(play(referee(), push(0.6))).toMatchObject([{ rule: 'P-HIT', byPush: true }]);
+      const crash = [meeting(0.5, 0), meeting(0, 0, true)].map((part) => [0.1, part] as const);
+      expect(play(referee(), ...crash)[0]).not.toHaveProperty('byPush');
+      // Whoever shoves on after a crash has paid for the crash.
+      expect(play(referee(), ...crash, push(2)).map(({ byPush }) => byPush)).toEqual([undefined]);
+    });
+
     test('a referee who comes in the middle of a match sees the same push', () => {
       const late = (seconds: number) => {
         const judge = referee();
