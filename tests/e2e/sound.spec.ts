@@ -1,5 +1,6 @@
 /** Whether the page sounds as it should, nobody can hear here. But it must not cost or break anything. */
 import type { Page } from '@playwright/test';
+import { PAGE_KEYS } from '../../src/control';
 import { expect, test } from './problems';
 import { visitWith } from './visit';
 
@@ -136,6 +137,7 @@ const louderSide = (page: Page): Promise<string> =>
   });
 
 test('two friends hear their robots side by side, as they sit', async ({ page }) => {
+  await listen(page);
   await page.addInitScript(listenOnBothSides);
   await visitWith(page, { settings: { keysChecked: true, volume: 3 } });
   await page.getByRole('button', { name: /^Two players/ }).click();
@@ -150,6 +152,14 @@ test('two friends hear their robots side by side, as they sit', async ({ page })
     await expect.poll(() => louderSide(page), { timeout: 15_000 }).toBe(side);
     await page.keyboard.up(key);
   }
+  await page.keyboard.press('Escape');
+  await expect.poll(() => states(page)).toEqual(['suspended']);
+  // The replay of both can be heard, and whoever leaves it is back in the silent pause.
+  await page.keyboard.press(PAGE_KEYS.replay);
+  await expect.poll(() => states(page), { timeout: 15_000 }).toEqual(['running']);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
+  await expect.poll(() => states(page)).toEqual(['suspended']);
 });
 
 test('the volume is asked for, shown, and kept', async ({ page }) => {
