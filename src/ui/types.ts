@@ -4,7 +4,7 @@ import type { Rival, Tournament } from '../modes/tournament';
 import type { MatchResult, ModeDefinition, Moment, SessionStatus } from '../modes/types';
 import type { BestRun } from '../progress/best-runs';
 import type { Evidence, Skill, Step } from '../progress/path';
-import type { CameraMode, SavedResult, Settings } from '../progress/types';
+import type { CameraMode, SavedResult, Settings, TextSize } from '../progress/types';
 import type { Covered, Edges, ReplayCamera } from '../render/types';
 import type { RobotMeasurement } from '../robots/measured';
 import type { RobotDefinition } from '../robots/types';
@@ -169,6 +169,7 @@ export interface GameUi {
   showKeys(shown: boolean): void;
   /** Shows or hides the list of penalties. */
   toggleLog(): void;
+  setTextSize(size: TextSize): void;
   /** Settings changed by a key during a match or a pause, such as the camera with C. */
   updateSettings(settings: Settings): void;
   /** Penalties of both teams: a card with rule, reason and points, and a line in the list. */

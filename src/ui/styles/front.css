@@ -374,7 +374,7 @@
 }
 
 /* A low window: the title stands in one line. */
-@media (max-height: 800px) {
+@container page (height <= 47rem) {
   .front h1 {
     font-size: 2.2rem;
   }
@@ -385,7 +385,7 @@
   }
 }
 
-@media (max-height: 700px) {
+@container page (height <= 44.3rem) {
   .front {
     gap: 0.65rem;
     padding-top: 1rem;
@@ -393,7 +393,7 @@
 }
 
 /* A small window: every line counts. */
-@media (max-height: 560px) {
+@container page (height <= 40rem) {
   .front {
     gap: 0.45rem;
     padding: 0.6rem 1rem 0.4rem 3.5rem;
@@ -486,7 +486,7 @@
 }
 
 /* Hardly any window: the path stands beside its next step, and both ways to play share a line. */
-@media (max-height: 420px) {
+@container page (height <= 32rem) {
   .next {
     display: flex;
     gap: 0.8rem;

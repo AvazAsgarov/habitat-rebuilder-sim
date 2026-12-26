@@ -1,5 +1,12 @@
 /** The questions behind `Settings`, shared by the home screen and the pause menu. */
-import type { CameraMode, PieceLook, Quality, Settings, Volume } from '../../progress/types';
+import type {
+  CameraMode,
+  PieceLook,
+  Quality,
+  Settings,
+  TextSize,
+  Volume,
+} from '../../progress/types';
 import type { Pace } from '../../control/types';
 import type { Team } from '../../spec/field';
 import type { TreeValue } from '../../spec/rules';
@@ -95,6 +102,18 @@ export const volumeChoice = (screen: string, change: Change): Choice<Volume> =>
       { value: 3, label: 'High' },
     ],
     onChoose: (volume) => change({ volume }),
+  });
+
+export const textChoice = (screen: string, change: Change): Choice<TextSize> =>
+  choice({
+    name: `${screen}-text`,
+    title: 'Text size',
+    options: [
+      { value: 'normal', label: 'Normal' },
+      { value: 'large', label: 'Large' },
+      { value: 'largest', label: 'Very large' },
+    ],
+    onChoose: (textSize) => change({ textSize }),
   });
 
 export const pieceChoice = (screen: string, change: Change): Choice<PieceLook> =>

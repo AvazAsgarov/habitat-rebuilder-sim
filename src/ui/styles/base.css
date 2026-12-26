@@ -38,8 +38,34 @@
   --shadow: 0 0.2rem 0.9rem rgb(10 14 17 / 0.32);
   --quick: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
 
-  /* Menus and display grow with the window, a little slower than the picture does. */
-  font-size: clamp(14px, calc(6px + min(0.8vw, 1.4vh)), 30px);
+  /*
+   * Menus and display grow with the window, a little slower than the picture does. In em they also
+   * follow the font size of the browser. Larger text stops where a page would have less room than in
+   * a window of 640 x 360 with normal text: that is the smallest one that every page is tested in.
+   */
+  --text-size: 1;
+  --most-width: 45.72;
+  font-size: max(
+    clamp(14px, 6px + min(0.8vw, 1.4vh), 30px),
+    min(
+      var(--text-size) * clamp(0.875em, 0.375em + min(0.8vw, 1.4vh), 1.875em),
+      100vw / var(--most-width),
+      100vh / 25.72
+    )
+  );
+}
+
+:root[data-text-size='large'] {
+  --text-size: 1.4;
+}
+
+:root[data-text-size='largest'] {
+  --text-size: 2;
+}
+
+/* Each half needs room for a robot between its plates. */
+:root.has-halves {
+  --most-width: 64.3;
 }
 
 *,
@@ -122,9 +148,17 @@ legend {
   height: 100%;
 }
 
+/*
+ * Pages ask for room in rem, not in px: with larger text the same window has less of it. Only a
+ * container query does that, in a media query rem never follows the text of the page.
+ *
+ * Chrome asks again only when this box changes its size, and not always when rem does. A saved text
+ * size then opened a page that was cut off. So a hair of the box depends on rem, too.
+ */
 #ui {
+  container: page / size;
   position: fixed;
-  inset: 0;
+  inset: 0 -0.02rem -0.02rem 0;
   pointer-events: none;
 }
 

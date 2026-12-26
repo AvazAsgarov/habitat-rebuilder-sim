@@ -6,6 +6,7 @@ import type { PenaltyId, TreeValue } from '../spec/rules';
 
 export type Quality = 'auto' | 'high' | 'balanced' | 'fast';
 export type PieceLook = 'white' | 'colour';
+export type TextSize = 'normal' | 'large' | 'largest';
 /** The keys below the field: `auto` shows them until the first match is finished. */
 export type KeyBar = 'auto' | 'shown' | 'hidden';
 /** 0 is off, 3 is the loudest. */
@@ -21,6 +22,7 @@ export interface Settings {
   readonly breakdowns: boolean;
   readonly quality: Quality;
   readonly pieceLook: PieceLook;
+  readonly textSize: TextSize;
   readonly camera: CameraMode;
   readonly keyBar: KeyBar;
   readonly volume: Volume;

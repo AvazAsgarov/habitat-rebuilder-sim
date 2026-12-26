@@ -256,7 +256,7 @@
   font: 600 1.25rem/1.2 var(--display);
 }
 
-@media (max-height: 560px) {
+@container page (height <= 40rem) {
   /* Room for the chosen name between the nearest row and the card. */
   .path-map {
     margin-bottom: 2rem;

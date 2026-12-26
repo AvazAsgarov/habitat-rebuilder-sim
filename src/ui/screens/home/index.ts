@@ -14,6 +14,7 @@ import {
   cameraChoice,
   paceChoice,
   pieceChoice,
+  textChoice,
   qualityChoice,
   volumeChoice,
   sideChoice,
@@ -118,6 +119,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
   const volume = volumeChoice('home', change);
   const camera = cameraChoice('home', change);
   const pieces = pieceChoice('home', change);
+  const text = textChoice('home', change);
   const tree = treeChoice('home', change);
   const keys = el('div', { class: 'scroll' });
   const checkKeys = el('button', { type: 'button', class: 'page-link' });
@@ -129,7 +131,11 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     [
       { name: 'path', title: 'Path', content: pathPage.element },
       { name: 'two', title: 'Two players', content: twoPlayers.element },
-      { name: 'check', title: 'Keyboard check', content: keyCheck.element },
+      {
+        name: 'check',
+        title: 'Keyboard check',
+        content: el('div', { class: 'scroll' }, keyCheck.element),
+      },
       { name: 'tournament', title: 'Tournament', content: tournament.element },
       { name: 'robot', title: 'Robot', content: robotPage.element },
       { name: 'compare', title: 'Compare the robots', content: compare.element },
@@ -144,6 +150,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
           pace.element,
           breakdowns.element,
           volume.element,
+          text.element,
           quality.element,
           camera.element,
           pieces.element,
@@ -273,6 +280,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     quality.set(settings.quality);
     camera.set(settings.camera);
     pieces.set(settings.pieceLook);
+    text.set(settings.textSize);
     tree.set(settings.treeValue);
     resultList.show(state);
     twoPlayers.show(settings);

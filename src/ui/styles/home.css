@@ -110,7 +110,7 @@
 }
 
 /* No room for the robot beside a wide page */
-@media (max-width: 860px) {
+@container page (width <= 61.4rem) {
   .home:is([data-page='results'], [data-page='keys'], [data-page='compare']) {
     --panel: 100vw;
   }

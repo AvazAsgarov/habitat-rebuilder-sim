@@ -433,7 +433,7 @@
 }
 
 /* A small window: the picture needs the room, so the list keeps to points and times. */
-@media (max-width: 1000px) {
+@container page (width <= 71rem) {
   .filters {
     gap: 0.15rem;
     margin-inline: 0;
@@ -509,7 +509,16 @@
   }
 }
 
-@media (max-width: 760px) {
+@container page (width <= 54rem) {
+  .deck-button {
+    gap: 0.25rem;
+    padding: 0 0.25rem;
+  }
+
+  .deck-play {
+    width: 6.7rem;
+  }
+
   .deck-camera {
     min-width: 0;
   }
@@ -529,7 +538,7 @@
 }
 
 /* Narrower than any notebook, such as half a screen: everything gets a row of its own. */
-@media (max-width: 639px) {
+@container page (width <= 45.6rem) {
   .replay {
     grid-template-rows: auto minmax(0, 1fr) auto auto;
   }

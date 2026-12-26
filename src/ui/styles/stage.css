@@ -90,8 +90,14 @@
   display: none;
 }
 
-/* Little room: only the chosen name, and the arrows. */
-@media (max-width: 860px) {
+/* Little room: only the chosen name, and the arrows. Beside a wide page that comes sooner. */
+@container page (width <= 71rem) {
+  .home:is([data-page='results'], [data-page='keys']) .robot-card:not(:has(:checked)) {
+    display: none;
+  }
+}
+
+@container page (width <= 61.4rem) {
   .home:is([data-page='results'], [data-page='keys']) .stage {
     display: none;
   }
