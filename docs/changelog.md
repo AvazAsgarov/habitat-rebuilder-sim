@@ -15,6 +15,7 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - Two halves of the picture with one clock between them. Each half shows only what is about its own robot, and the mouse turns the camera of the half in which it is. After the match the half of the winner grows over the whole window. When the window is too narrow, the match waits and says so.
 - The crew learns five short calls, such as "Bumper!" for "arm up". On Easy the display shows the next one, and every hint names the driver or the operator.
 - A result for two: who won, what decided it and what each team lost points for. Then play again, or swap sides or jobs.
+- The list of your results keeps matches of two as well, with both scores. Only matches that you play alone count for your best.
 - The replay shows the mistakes of both of you, or only yours.
 - While the clock runs, the browser asks before it closes the page. `Ctrl` is beside the keys for driving, and `Ctrl` and `W` close it at once.
 - In the camera "Driver" a small picture opens when your hand comes to your container. It shows from the side what the robot hides, so you see where the piece goes.
