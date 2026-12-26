@@ -474,14 +474,39 @@
     column-gap: 0.4rem;
   }
 
-  /* The page with the results has it, too. */
+  /* The best score has a line of its own above them. The words of the yellow button share one. */
   .go > div {
+    grid-column: 1 / -1;
+    margin-bottom: -0.35rem;
+    text-align: right;
+  }
+
+  .go > div > [aria-hidden],
+  .best span {
     display: none;
   }
 
+  .best strong {
+    font-size: 1rem;
+  }
+
   .two-link,
-  .day-link {
-    grid-row: 1;
+  .day-link,
+  .start {
+    grid-row: 2;
+  }
+
+  .next .offer {
+    grid-template-columns: auto 1fr auto;
+    column-gap: 0.5rem;
+  }
+
+  .next .offer small {
+    grid-column: auto;
+  }
+
+  .next .offer strong {
+    font-size: 1.5rem;
   }
 
   .start {
