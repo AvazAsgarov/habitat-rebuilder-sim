@@ -99,9 +99,12 @@ describe('the menu does not wait for the picture', () => {
     choose({ robotId: second });
     vi.advanceTimersByTime(1000);
     expect(view.showIdle).not.toHaveBeenCalled();
+    ui.showHome!.mockClear();
     arrive(view);
     await vi.advanceTimersByTimeAsync(0);
     expect(shownRobots()).toEqual([second]);
+    // Somebody may be reading a list of it.
+    expect(ui.showHome).not.toHaveBeenCalled();
     expect(view.render).toHaveBeenCalled();
   });
 

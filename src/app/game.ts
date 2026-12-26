@@ -159,7 +159,7 @@ export class Game implements UiActions {
     view.setOptions(this.viewOptions());
     this.withoutCard = drawsWithoutCard(canvas);
     this.resize();
-    if (this.screen === 'home') this.goHome();
+    if (this.screen === 'home') this.showField();
     await view.ready();
     view.render(performance.now());
     this.isDrawn = true;
@@ -386,6 +386,11 @@ export class Game implements UiActions {
     this.ownCamera = undefined;
     this.loaded?.setOptions(this.viewOptions());
     this.refreshHome();
+    this.showField();
+  }
+
+  /** What stands behind the menu. */
+  private showField(): void {
     this.ui.showSpeedHelp(this.withoutCard ? 'no-card' : null);
     clearTimeout(this.robotTimer);
     this.showIdle();
