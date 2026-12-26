@@ -60,27 +60,47 @@ export function walkWithArrows(column: HTMLElement): void {
   });
 }
 
+/** So long the keys have to be quiet before a button that came by surprise listens to them. */
+const QUIET_MS = 1000;
+
+const PRESSING = [' ', 'Enter'];
+/** With them the focus walks from button to button. */
+export const WALKING = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'] as const;
+
 /**
- * Space grips and Enter is close by: a key that is still going down when the match stops must not
- * press the button that has just received the focus.
+ * Whoever plays goes on pressing for a moment when the match stops, and two people for longer than
+ * one. Those presses must not reach the buttons that have just appeared, and each of them makes the
+ * page wait a little more.
  */
-export function ignoreHeldKeys(screen: HTMLElement): {
+export function ignoreHeldKeys(
+  screen: HTMLElement,
+  others: readonly string[] = [],
+): {
   arm(milliseconds: number): void;
   isArmed(): boolean;
 } {
   let until = 0;
+  let quiet = 0;
   const isArmed = (): boolean => performance.now() < until;
   screen.addEventListener(
     'keydown',
     (event) => {
-      if (event.key !== ' ' && event.key !== 'Enter') return;
-      if (event.repeat || isArmed()) event.preventDefault();
+      const presses = PRESSING.includes(event.key);
+      if (!presses && !others.includes(event.key)) return;
+      if (isArmed()) {
+        if (!event.repeat) until = Math.max(until, performance.now() + quiet);
+        event.stopPropagation();
+        event.preventDefault();
+      } else if (event.repeat && presses) {
+        event.preventDefault();
+      }
     },
     { capture: true },
   );
   return {
     isArmed,
     arm(milliseconds) {
+      quiet = Math.min(milliseconds, QUIET_MS);
       until = performance.now() + milliseconds;
     },
   };
