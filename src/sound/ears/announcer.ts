@@ -33,6 +33,11 @@ export class Announcer {
 
   constructor(private readonly players: readonly Team[]) {}
 
+  /** Nobody listened for a while. What the clock did meanwhile is no news any more. */
+  forget(): void {
+    this.before = null;
+  }
+
   /** The clock: what the time since the last picture was worth a signal. */
   follow(status: SessionStatus): Call[] {
     const { before } = this;

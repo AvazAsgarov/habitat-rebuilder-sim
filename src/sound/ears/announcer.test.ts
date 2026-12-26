@@ -60,6 +60,16 @@ test('whoever goes back hears a soft tick and no new start', () => {
   ]);
 });
 
+test('whoever switches the sound on in the middle hears no start that is long over', () => {
+  const announcer = new Announcer(['blue']);
+  announcer.follow(status('countdown', { countdown: 2 }));
+  announcer.forget();
+  expect(announcer.follow(status('running', { remaining: 100 }))).toEqual([]);
+  announcer.forget();
+  expect(announcer.follow(status('running', { remaining: 5.5 }))).toEqual([]);
+  expect(names(announcer.follow(status('running', { remaining: 4.9 })))).toEqual(['tick']);
+});
+
 test('a match that is ended before its start has no end signal', () => {
   const announcer = new Announcer(['blue']);
   announcer.follow(status('countdown', { countdown: 2 }));

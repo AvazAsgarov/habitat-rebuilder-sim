@@ -57,6 +57,14 @@ test('two makings are the same to the last number', () => {
   );
 });
 
+test.each([8000, 44100, 96000])('a loudspeaker with %i numbers a second gets the same', (rate) => {
+  for (const { kind, waves } of makeSounds(rate)) {
+    for (const wave of waves) expect(wave.every(Number.isFinite)).toBe(true);
+    if (kind !== 'signal' && kind !== 'knock') continue;
+    for (const wave of waves) expect(peakOf(wave)).toBeLessThan(1.6);
+  }
+});
+
 test('no two takes of a blow are the same', () => {
   for (const { waves } of knocks) {
     const sums = waves.map((wave) => wave.reduce((sum, value) => sum + Math.abs(value), 0));

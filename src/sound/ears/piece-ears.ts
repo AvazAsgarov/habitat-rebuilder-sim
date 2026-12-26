@@ -36,6 +36,7 @@ export class PieceEars {
 
   forget(): void {
     this.known = false;
+    this.rests.fill(0);
   }
 
   /** `hands`: the point between the pads of every robot. */
