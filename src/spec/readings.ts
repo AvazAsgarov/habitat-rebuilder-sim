@@ -3,7 +3,7 @@
  * ones that change how somebody plays or which robot a team builds. All of them, with the reasons,
  * are in docs/competition/rule-interpretations.md.
  */
-import { MAX_CARRIED, RULES, wordsFor, type RuleId, type TreeValue } from './rules';
+import { MAX_CARRIED, RULES, wordsFor, type CrossedAt, type RuleId, type TreeValue } from './rules';
 
 export const OFFICIAL_PAGE = 'https://geniusolympiad.org/disciplines.html#item-1-6';
 export const ALL_READINGS =
@@ -13,9 +13,8 @@ export type ReadingId =
   'tree' | 'stacking' | 'held' | 'shoved' | 'nursery' | 'push' | 'bumper' | 'total';
 
 /** What a penalty is about. The same rule can be clear in one place and open in another. */
-export interface Offence {
+export interface Offence extends CrossedAt {
   readonly rule: RuleId;
-  readonly onBumper?: true;
   readonly byPush?: true;
 }
 

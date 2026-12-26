@@ -57,16 +57,18 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 
 **Better**
 
-- The page of each robot says at the top that a real robot is a little slower and that much of it is program. One click shows what your team has to write, and how to drive without that help.
+- The page of each robot says in one line that a real robot is slower and that much of it is program. One click shows what your team has to write, and how to drive without that help.
 - The home screen has three parts: Play, Train and Think. Each remembers what you chose there last. The comparison of the robots has its place under Think.
 - The menu is there much sooner, and you can use it while the field is still being built behind it. If you press Start before that, the match begins as soon as the field is ready.
 - On a slow computer the clock and the keys now wait for the first picture of a match. Before, the display was there while the keys did nothing yet.
 - Safari: the choices on the home screen and in the pause menu stand in line again, `Backspace` can no longer leave the page, and `Enter` starts what you clicked last.
 - A browser that is too old for the simulator says so. The page stayed empty before.
+- The ring under the hand changes its size as calmly on a fast screen as on a slow one.
 
 **For contributors**
 
 - `npm run measure:lab` plays the matches of the strategy lab without a page.
+- When GitHub measures drills or judged matches and a command fails, it stops. A test compares the robots, drills and matches in these workflows with the code, so a new robot is not forgotten.
 - A mode says in `group` where the home screen shows it. A page is one line in `src/ui/screens/home/index.ts`.
 - The 3D view loads after the menu. A test fails when the page loads more than 300 kB before the menu, or more than 3 MB in all.
 
@@ -128,9 +130,9 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - The tips for the first tree and for the wall now give the same distance.
 - The rules reference says what the competition asks for before and at the finals, with the age of the students and the Finalist Guide.
 - The speed of the bot fits its level: Rookie drives at Calm, Regular at Normal and Champion at Full.
-- The bot does better when you push or ram it, but it still loses points then, and often more than it earns. It looks at your robot before it drives off, goes round it and carries on somewhere else. Shoved over the line, it drives straight back. When it finds no way, it asks for a rescue instead of standing still for up to two minutes.
+- The bot does better when you push or ram it, but it still loses points then, and often more than it earns. It looks at your robot before it drives off, goes round it and carries on somewhere else. Shoved over the line, it drives straight back. When it works itself free at a container, it stays on its side. When it finds no way, it asks for a rescue instead of standing still for up to two minutes.
 - The bot no longer drives into a robot that lies on its back.
-- With nothing left to do, the bot drives back to its start. Near the end it takes no piece that it cannot finish with.
+- With nothing left to do, the bot drives back to its start. Near the end it takes no piece that it cannot bring away in time, and above the nursery it lets go of what it holds.
 - After a repair the bot lifts its hand first. Before, it could push away every piece that it wanted to take.
 - The bot carries blocks and cones that fell over off its side. A piece that it missed twice it leaves alone.
 - A rescued robot stands where it can drive off: 30 cm away from the robot that was in its way, if there is room.
