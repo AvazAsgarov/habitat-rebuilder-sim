@@ -83,12 +83,17 @@ export function verdictWords(
       : matches === 1
         ? 'One match proves little.'
         : 'So few matches can still be luck.';
+    // With plans that win in turns, another one would be called ahead after every match.
+    const isAhead = others.every(
+      ({ beaten, isClearlyBeaten }) => isClearlyBeaten || beaten === matches,
+    );
+    if (!isAhead) {
+      const title = areLevel ? 'All three plans are level so far' : 'Nobody can tell so far';
+      return { title, detail: doubt };
+    }
     return {
-      title: areLevel ? 'All three plans are level so far' : `${name} is ahead so far`,
-      detail:
-        next.beaten === matches
-          ? `It won ${won}: ${lead(best, next).toLowerCase()} more than ${said(next.plan)}. ${doubt}`
-          : doubt,
+      title: `${name} is ahead so far`,
+      detail: `It won ${won}: ${lead(best, next).toLowerCase()} more than ${said(next.plan)}. ${doubt}`,
     };
   }
   if (open.length === 0) {

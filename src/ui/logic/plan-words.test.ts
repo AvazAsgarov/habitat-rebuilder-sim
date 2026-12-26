@@ -60,10 +60,13 @@ test('a few matches prove nothing, but they say who is ahead', () => {
     'It won 3 of 3 matches: about 130 points more than blocks first. ' +
       'So few matches can still be luck.',
   ]);
-  expect(early(3, standing('blocks-first', 855, 2, false), third)[1]).toBe(
+  // Two plans that win in turns: neither is ahead.
+  expect(early(3, standing('blocks-first', 855, 2, false), third)).toEqual([
+    'Nobody can tell so far',
     'So few matches can still be luck.',
-  );
-  expect(early(1, standing('blocks-first', 855, 1, false), third)[1]).toBe(
+  ]);
+  const only = standing('nearest-first', 640, 1, false);
+  expect(early(1, standing('blocks-first', 855, 1, false), only)[1]).toBe(
     'It won the only match: about 130 points more than blocks first. One match proves little.',
   );
   // Enough matches, but more of them are on their way.
