@@ -109,6 +109,9 @@ export const treeLifter: RobotDefinition = {
   id: 'tree-lifter',
   name: 'Tree Lifter',
   summary: 'A lift with a tall claw that grips a whole tree.',
+  catch:
+    'It stacks the tree in the nursery. Nobody has said yet that this is allowed: ask before you build it.',
+  stacksInNursery: true,
   motors: 3,
   servos: 2,
   capacity: 3,

@@ -1,4 +1,7 @@
-/** The page about the chosen robot: three facts and the keys for a tree. Compare has all numbers. */
+/**
+ * The page about the chosen robot: what speaks against it, three facts, the keys for a tree, and what
+ * a team has to program itself. Compare has all numbers.
+ */
 import type { RobotDefinition } from '../../../robots/types';
 import { el } from '../../parts/dom';
 import { icon } from '../../parts/icons';
@@ -6,8 +9,17 @@ import { treeRecipe } from '../../parts/recipe';
 import type { UiData } from '../../types';
 import type { HomeState } from './state';
 
+/** What our program does from the first minute, the same for every robot. See src/control. */
+const TO_PROGRAM = [
+  'One key moves the hand to the right height and holds it there.',
+  'The robot drives straight and keeps its speed.',
+  'It turns square to the bumper before it crosses.',
+  'It catches itself when it tips at a wall.',
+];
+
 export function createRobotPage({ measured }: UiData, compare: () => void) {
   const summary = el('p', { class: 'robot-summary' });
+  const flaw = el('p', {});
   const facts = el('dl', { class: 'robot-facts' });
   const recipe = el('div', {});
   const others = el(
@@ -21,9 +33,18 @@ export function createRobotPage({ measured }: UiData, compare: () => void) {
     'div',
     { class: 'scroll robot-page' },
     summary,
+    el('section', { class: 'robot-catch' }, el('h2', {}, 'The catch'), flaw),
     facts,
     others,
     el('section', {}, el('h2', {}, 'How to build a tree'), recipe),
+    el(
+      'section',
+      { class: 'to-program' },
+      el('h2', {}, 'What your team has to program'),
+      el('p', {}, 'Here it works from the start. On your robot it is code that you write:'),
+      el('ul', {}, ...TO_PROGRAM.map((text) => el('li', {}, text))),
+      el('p', {}, 'And a real robot is a little slower.'),
+    ),
   );
 
   function factsOf({ id, capacity, motors, servos }: RobotDefinition): [string, string][] {
@@ -40,6 +61,7 @@ export function createRobotPage({ measured }: UiData, compare: () => void) {
     show({ settings, robot }: HomeState) {
       if (summary.textContent !== robot.summary) element.scrollTop = 0;
       summary.textContent = robot.summary;
+      flaw.textContent = robot.catch;
       facts.replaceChildren(
         ...factsOf(robot).map(([number, name]) =>
           el('div', {}, el('dt', {}, name), el('dd', {}, number)),
