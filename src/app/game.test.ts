@@ -875,6 +875,15 @@ describe('two people', () => {
     }
   });
 
+  test('other keys that the two choose in the pause work at once', () => {
+    startTwo();
+    actions.pause();
+    choose({ keySet: 'letters' });
+    actions.resume();
+    key('keydown', 'KeyI');
+    expect(held()).toEqual([[], ['forward']]);
+  });
+
   test('the mistakes of both can be seen again, or only those of one', () => {
     startTwo();
     update();

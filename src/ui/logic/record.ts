@@ -1,4 +1,4 @@
-/** What the saved matches against bots add up to. */
+/** What the saved matches with two robots add up to. */
 import type { BotSkill } from '../../control/bot/types';
 import { isForTwo, wasStopped } from '../../progress';
 import type { SavedOpponent, SavedResult } from '../../progress/types';
@@ -33,4 +33,12 @@ export function duelLine(duel: SavedDuel, name: string): string {
   if (total === opponent.total) return `Draw with ${name}`;
   const ending = total > opponent.total ? 'Beat' : 'Lost to';
   return `${ending} ${name}, ${formatPoints(total)} to ${formatPoints(opponent.total)}`;
+}
+
+/** Between two friends. The first one of them is blue. */
+export function friendsLine(duel: SavedDuel): string {
+  if (wasStopped(duel)) return 'Stopped early';
+  const { total, opponent } = duel;
+  if (total === opponent.total) return 'A draw';
+  return total > opponent.total ? 'Blue beat Red' : 'Red beat Blue';
 }

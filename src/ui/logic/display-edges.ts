@@ -18,7 +18,11 @@ export interface DisplaySize {
 }
 
 /** News come and go. Over the field they may lie, for the cameras that follow the robot do. */
-export const edgesBehind = ({ height, board, keys }: DisplaySize): Edges => ({
+export const edgesBehind = ({
+  height,
+  board,
+  keys,
+}: Pick<DisplaySize, 'height' | 'board' | 'keys'>): Edges => ({
   top: board / height,
   bottom: 1 - keys / height,
   left: 0,

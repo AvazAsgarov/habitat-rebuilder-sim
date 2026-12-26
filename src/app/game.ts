@@ -468,7 +468,7 @@ export class Game implements UiActions {
       this.view.load(message.setup, this.teams);
       this.live = null;
       this.screen = 'match';
-      this.ui.showMatch(this.mode, this.settingsHere, this.step);
+      this.ui.showMatch(this.mode, this.settingsHere, this.step, this.isCrew);
       this.runToBeat.start(this.mode, message.options, message.setup);
       this.ui.showKeys(this.showsKeys);
       this.speed.start();
