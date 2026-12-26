@@ -1,6 +1,15 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { BestRun } from './best-runs';
-import { SKILLS, isReached, lacks, lostToRewinds, nextStep, pathOf, type Evidence } from './path';
+import {
+  SKILLS,
+  isReached,
+  lacks,
+  lostToRewinds,
+  nextStep,
+  pathOf,
+  proves,
+  type Evidence,
+} from './path';
 import { loadResults, saveResult } from './results';
 import type { SavedResult, Stars } from './types';
 
@@ -37,7 +46,7 @@ const next = (evidence: Partial<Evidence>) => nextStep(pathOf({ ...NOTHING, ...e
 const EVERYTHING: Evidence = {
   results: [match({ trees: 3, earned: 420 }), against('champion', 900, 500)],
   runs: [run('ramp-run', 3), run('precision', 3), run('nursery-rush', 3)],
-  steps: [],
+  steps: ['tournament'],
 };
 
 describe('the next step', () => {
@@ -118,6 +127,15 @@ describe('the next step', () => {
       modeId: 'nursery-rush',
     });
   });
+});
+
+test('a tournament is done when its table says so, and no single match shows it', () => {
+  const skill = SKILLS.at(-1)!;
+  expect(skill.id).toBe('tournament');
+  expect(next({ ...EVERYTHING, steps: [] })).toMatchObject({ skill, modeId: 'tournament' });
+  for (const result of EVERYTHING.results) expect(proves(result, skill)).toBe(false);
+  // Whoever has played one has not beaten everybody.
+  expect(done({ steps: ['tournament'] })).toEqual(['tournament']);
 });
 
 test('what was reached in the middle of a match is done, whatever the match ended with', () => {

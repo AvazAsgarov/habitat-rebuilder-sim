@@ -79,5 +79,7 @@ function sentence(
       const others = missing.map((id) => modes.find((one) => one.id === id)!.title);
       return `Still open: ${others.join(' and ')}.`;
     }
+    case 'tournament':
+      return 'It needs all five matches of one tournament.';
   }
 }

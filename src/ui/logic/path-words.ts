@@ -38,6 +38,8 @@ export function goalOf(
       return `${MATCH_SECONDS / 60} minutes, 1 tree, no penalty`;
     case 'win':
       return `More points than ${SKILL_NAMES[target.bot]}`;
+    case 'tournament':
+      return '5 matches, one table';
   }
 }
 

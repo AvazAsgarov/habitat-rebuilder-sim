@@ -12,6 +12,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - You can stop after any match and go on another day. A match that you leave begins again with other pieces, and the table says so.
 - In the end you see how steady your five matches were, and a button leads to the mode that trains your most expensive mistake.
 - A crew of two on one robot can play a tournament, too.
+- The learning path ends with a tournament, as its thirteenth step.
 - Sound. Motors sing as fast as they turn and get louder when they work hard. Arm, lift, claw and rollers each have a voice of their own.
 - You hear the bumper under your wheels, foam that falls, a grip with and without a piece, a wall and another robot, each as loud as it was hard.
 - Short signals for the countdown, the start, the last ten seconds, the end, every placed piece, a finished tree, lost points, a penalty and a new leader.

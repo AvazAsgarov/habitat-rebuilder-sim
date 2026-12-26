@@ -118,8 +118,10 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
       firstWords.replaceChildren(offer ? offerLabel(offer) : again);
       goOn = offer
         ? () => {
-            change(offer.change);
-            actions.start(offer.change.modeId, offer.stepId);
+            const { modeId } = offer.change;
+            // The tournament has a page of its own and is no choice on the title screen.
+            if (!data.modes.find(({ id }) => id === modeId)?.isTournament) change(offer.change);
+            actions.start(modeId, offer.stepId);
           }
         : playAgain;
       let second = offer

@@ -63,6 +63,7 @@ export function goalLine(
     case 'win':
       return say(`Get more points than ${SKILL_NAMES[target.bot]}.`);
     case 'stars':
+    case 'tournament':
       return say('');
   }
 }

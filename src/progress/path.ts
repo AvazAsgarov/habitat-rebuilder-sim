@@ -24,7 +24,9 @@ export type Target =
   /** A whole match with so many trees and without a penalty. */
   | { readonly kind: 'clean'; readonly trees: number }
   /** More points than this bot, or than a better one. */
-  | { readonly kind: 'win'; readonly bot: BotSkill };
+  | { readonly kind: 'win'; readonly bot: BotSkill }
+  /** All matches of a tournament, whoever won them. */
+  | { readonly kind: 'tournament' };
 
 export interface Skill {
   readonly id: string;
@@ -140,6 +142,13 @@ export const SKILLS: readonly Skill[] = [
     modeIds: ['bot-match'],
     target: { kind: 'win', bot: 'champion' },
     bot: 'champion',
+  },
+  {
+    id: 'tournament',
+    title: 'Play a tournament',
+    why: 'One good match is luck. Five are skill.',
+    modeIds: ['tournament'],
+    target: { kind: 'tournament' },
   },
 ];
 
@@ -307,7 +316,9 @@ export type Lack =
   /** The bot had as many points or more, or it was an easier one. */
   | 'points'
   /** Only drills give them, see `shareOf`. */
-  | 'stars';
+  | 'stars'
+  /** No single match shows it: whoever keeps the table tells when the last one is over. */
+  | 'tournament';
 
 /**
  * Everything that this result lacks for a skill. What a new player does first counts in every mode,
@@ -357,6 +368,8 @@ export function lacks(result: SavedResult, skill: Skill): readonly Lack[] {
         BOT_SKILLS.indexOf(opponent.skill) >= BOT_SKILLS.indexOf(target.bot);
       return [...rewind, ...whole, ...lack('points', !isBeaten)];
     }
+    case 'tournament':
+      return ['tournament'];
   }
 }
 

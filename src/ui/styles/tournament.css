@@ -39,11 +39,19 @@
 }
 
 .day {
+  --own: var(--blue);
+  --rival: var(--red-light);
+
   display: grid;
   flex: 1;
   grid-template-columns: 62fr 38fr;
   gap: 1.75rem;
   min-height: 0;
+}
+
+.day[data-side='red'] {
+  --own: var(--red);
+  --rival: #9fc6ff;
 }
 
 .day :focus-visible,
@@ -298,7 +306,7 @@
 
 .day-table .is-own > * {
   border-color: transparent;
-  background: var(--blue);
+  background: var(--own);
   color: #fff;
 }
 
@@ -349,7 +357,7 @@
   grid-row: span 2;
   width: 3rem;
   height: 3rem;
-  color: var(--red-light);
+  color: var(--rival);
 }
 
 .day-words h2 {

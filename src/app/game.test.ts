@@ -8,6 +8,7 @@ import {
   DEFAULT_SETTINGS,
   loadResults,
   loadSettings,
+  loadSteps,
   loadTournament,
   saveResult,
   saveTournament,
@@ -1245,6 +1246,22 @@ describe('the tournament', () => {
     actions.renewTournament();
     expect(shownDay()).toMatchObject({ robotId: second, crew: false });
     expect(shownDay().rounds.every(({ starts }) => starts === 0)).toBe(true);
+  });
+
+  test('its fifth match finishes the last step of the path, but not for a crew', () => {
+    const play = (crew: boolean): readonly string[] => {
+      actions.renewTournament();
+      for (let match = 0; match < 5; match++) {
+        actions.playTournament(crew);
+        answerReady();
+        end(10);
+        actions.quit();
+      }
+      expect(nextMatch(shownDay())).toBeNull();
+      return loadSteps();
+    };
+    expect(play(true)).toEqual([]);
+    expect(play(false)).toEqual(['tournament']);
   });
 
   test('says so when another tab was faster', () => {

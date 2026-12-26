@@ -210,6 +210,7 @@ export function createTournamentPage({ modes, robots }: UiData, actions: Tournam
     const coming = nextMatch(day);
     const begun = isBegun(day);
     const all = tableOf(day);
+    element.dataset.side = settings.side;
     element.dataset.state = coming ? (begun ? 'between' : 'before') : 'over';
     count.textContent = coming ? `Match ${coming.index + 1} of ${day.rounds.length}` : 'All played';
     rounds.replaceChildren(roundList(day, coming?.index ?? null, robotName));

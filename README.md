@@ -60,7 +60,7 @@ Each drill gives you one number to beat and up to three stars. `Backspace` start
 
 ![The page Path: twelve trees along a strip of blue tape. Five are finished, and the robot stands at the sixth](docs/media/path.jpg)
 
-A path of twelve steps leads from your first way over the bumper to a win against the best bot. The yellow button on the home screen always starts the next step, and nothing is locked.
+A path of thirteen steps leads from your first way over the bumper to a win against the best bot and a tournament of five matches. The yellow button on the home screen always starts the next step, and nothing is locked.
 
 ## Which robot would you build?
 

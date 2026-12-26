@@ -58,6 +58,11 @@ export class TournamentDesk {
     return true;
   }
 
+  /** The last match was played. */
+  get isOver(): boolean {
+    return this.kept !== null && nextMatch(this.kept) === null;
+  }
+
   /** Other teams, and an empty table. */
   renew(): void {
     clearTournament();

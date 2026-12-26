@@ -593,6 +593,9 @@ export class Game implements UiActions {
     if (result) {
       const before = { ...this.logbook.known, steps: this.stepsBefore };
       const { result: kept, ...entry } = this.logbook.add(result, this.mode);
+      const tournament = this.rival && { rival: this.rival, counts: this.desk.add(result) };
+      // Nobody can see that in one match, and the path is about one person.
+      if (tournament?.counts && !this.isCrew && this.desk.isOver) this.logbook.reach('tournament');
       // Played once more, it is a match like any other.
       if (this.step && proves(kept, this.step)) this.step = null;
       this.screen = 'result';
@@ -605,7 +608,7 @@ export class Game implements UiActions {
         before,
         now,
         step: step && !step.isDone ? step : null,
-        tournament: this.rival && { rival: this.rival, counts: this.desk.add(result) },
+        tournament,
         settings: this.settings,
       });
     }
