@@ -71,8 +71,10 @@ export class Laboratory {
 
   /** Shows what is known about a choice. A comparison of another one ends here. */
   choose(choice: LabChoice): void {
-    if (this.choice && keyOf(choice) !== keyOf(this.choice)) this.end();
-    this.choice = choice;
+    if (!this.choice || keyOf(choice) !== keyOf(this.choice)) {
+      this.end();
+      this.choice = choice;
+    }
     this.tell();
   }
 

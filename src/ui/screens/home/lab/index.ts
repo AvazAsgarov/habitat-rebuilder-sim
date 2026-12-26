@@ -53,6 +53,8 @@ export function createLabPage(
   /** The second that somebody chose. Null follows the matches to their end. */
   let chosen: number | null = null;
   let drawing = 0;
+  /** The button of the match that was watched last. */
+  let watchedBy: HTMLElement | null = null;
 
   const robot = choice<string>({
     ...{ name: 'lab-robot', title: 'Robot' },
@@ -91,12 +93,14 @@ export function createLabPage(
 
   const watch = (plan: BuildingPlan, at: number): void => {
     if (!view?.watchable.includes(plan)) return;
+    const { activeElement } = document;
+    watchedBy = activeElement instanceof HTMLButtonElement ? activeElement : null;
     actions.lab.watch(plan, at === MATCH_SECONDS ? 0 : at);
   };
   const chart = createPlanChart({
     choose(at) {
       chosen = at;
-      draw();
+      drawMoment();
     },
     watch,
   });
@@ -152,43 +156,51 @@ export function createLabPage(
     return bestResult(alike, { modeId: modeOf(choice), robotId, treeValue })?.total ?? null;
   }
 
-  function draw(): void {
+  /** The curves, and what the plans have at the second of the slider. */
+  function drawMoment(): void {
     if (!view) return;
-    const { isRunning, hasFailed, matches, choice, watchable } = view;
+    const { isRunning, watchable } = view;
     const curves = curvesOf(view);
     const last = lastSecond(curves);
     const at = last === null ? MATCH_SECONDS : Math.min(chosen ?? last, last);
-    const isOver = !isRunning && last !== null;
-    chart.show({ curves, at, showsEnds: isOver, own: ownBest(view) });
+    chart.show({ curves, at, showsEnds: !isRunning && last !== null, own: ownBest(view) });
     table.show({ curves, at, watchable });
+  }
 
+  function drawWords(now: LabView): void {
+    const { isRunning, hasFailed, matches, choice } = now;
     const runs = finished(matches);
     const verdict = verdictOn(runs, BUILDING_PLANS);
-    const played = sharedSeeds(runs, BUILDING_PLANS).length;
+    const seeds = sharedSeeds(runs, BUILDING_PLANS);
+    const each = `${formatCount(seeds.length, 'match', 'matches')} for each plan`;
+    const soFar = seeds.length > 0 ? `${each} so far.` : 'These are the first matches.';
+    const words = isRunning
+      ? { title: 'The bot is playing', detail: soFar }
+      : hasFailed
+        ? FAILED
+        : verdict
+          ? verdictWords(verdict)
+          : BEFORE;
     setGo(isRunning ? 'Stop' : verdict ? 'More matches' : 'Compare');
-    const each = `${formatCount(played, 'match', 'matches')} for each plan`;
-    if (isRunning || !verdict) {
-      const { title, detail } = hasFailed ? FAILED : BEFORE;
-      setTitle(isRunning ? 'The bot is playing' : title);
-      setDetail(isRunning ? (played ? `${each} so far.` : 'These are the first matches.') : detail);
-      reasons.replaceChildren();
-    } else {
-      const { title, detail } = verdictWords(verdict);
-      setTitle(title);
-      setDetail(detail);
-      const { best, others } = verdict;
-      const summary = (plan: BuildingPlan) => ({
-        plan,
-        summary: summaryOf(runs.filter((run) => run.plan === plan)),
-      });
-      const other = others.find(({ isClearlyBeaten }) => isClearlyBeaten);
-      const why = other ? whyWords(summary(best.plan), summary(other.plan), choice.treeValue) : [];
-      const early = earlyWords(curves);
-      reasons.replaceChildren(
-        ...[...why, ...(early ? [early] : [])].map((text) => el('li', {}, text)),
-      );
-    }
+    setTitle(words.title);
+    setDetail(words.detail);
     setCount(isRunning ? HONEST : verdict ? `${each}. ${HONEST}` : '');
+    const why = (): string[] => {
+      if (isRunning || !verdict) return [];
+      const summary = (plan: BuildingPlan) => {
+        const own = runs.filter((run) => run.plan === plan && seeds.includes(run.seed));
+        return { plan, summary: summaryOf(own) };
+      };
+      const loser = verdict.others.find(({ isClearlyBeaten }) => isClearlyBeaten);
+      const early = earlyWords(curvesOf(now));
+      return [
+        ...(loser
+          ? whyWords(summary(verdict.best.plan), summary(loser.plan), choice.treeValue)
+          : []),
+        ...(early ? [early] : []),
+      ];
+    };
+    reasons.replaceChildren(...why().map((text) => el('li', {}, text)));
   }
 
   return {
@@ -210,9 +222,11 @@ export function createLabPage(
       view = next;
       drawing ||= requestAnimationFrame(() => {
         drawing = 0;
-        draw();
+        drawWords(view!);
+        drawMoment();
       });
     },
-    focus: () => go.focus({ preventScroll: true }),
+    /** After a match: whoever came with the keyboard goes on where they were. */
+    focus: () => (watchedBy ?? go).focus({ preventScroll: true }),
   };
 }
