@@ -3,6 +3,7 @@ import type { WorldState } from '../../sim/types';
 import { MATCH_SECONDS } from '../../spec/rules';
 import { Player, type Keys } from '../autopilot/player';
 import type { Pace, PlayerInput } from '../types';
+import { carelessPlaces, Mistakes } from './careless';
 import { Caution } from './caution';
 import { Contact } from './contact';
 import { Escape } from './escape';
@@ -29,13 +30,19 @@ export class BotDriver implements Bot {
   private readonly hunter: Hunter;
   private readonly caution: Caution;
   private readonly watch: TroubleWatch;
+  private readonly mistakes: Mistakes | null;
   private readonly run: Keys;
 
-  constructor({ team, robotId, level, pace, seed }: DriverOptions) {
+  constructor({ team, robotId, level, pace, seed, careless }: DriverOptions) {
     const robot = getRobot(robotId);
     const { aim, pause, care } = level;
     const seconds = MATCH_SECONDS;
-    this.player = new Player(robot, team, { seed, aim, pause, care, seconds, pace });
+    const places = careless && carelessPlaces(team, careless);
+    this.player = new Player(robot, team, {
+      ...{ seed, aim, pause, care, seconds, pace },
+      ...(places && { places }),
+    });
+    this.mistakes = careless ? new Mistakes(this.player, careless) : null;
     this.contact = new Contact(this.player);
     this.hunter = new Hunter(this.player, this.contact);
     this.caution = new Caution(this.player, this.contact);
@@ -47,7 +54,8 @@ export class BotDriver implements Bot {
       pace,
     });
     const escape = new Escape(this.player, guard, outlook);
-    this.run = new Play(this.player, guard, escape, this.hunter, outlook).match();
+    const { player, hunter, mistakes } = this;
+    this.run = new Play(player, guard, escape, hunter, outlook, mistakes).match();
   }
 
   update(state: WorldState): BotOrder {
@@ -62,7 +70,8 @@ export class BotDriver implements Bot {
     this.contact.see();
     this.hunter.see();
     const step = this.run.next();
-    const keys = step.done ? NOTHING : this.caution.check(step.value);
+    const wanted = step.done ? NOTHING : step.value;
+    const keys = this.mistakes?.isRamming ? wanted : this.caution.check(wanted);
     this.watch.see(keys);
     player.send(keys);
     return keys;

@@ -12,6 +12,7 @@ import { pressAll, setGrip } from '../autopilot/hand';
 import type { Keys, Player } from '../autopilot/player';
 import { beside, canBeTaken, inHand } from '../autopilot/sight';
 import { errandsFor, Misses, type Errand } from './errands';
+import type { Mistakes } from './careless';
 import type { Escape } from './escape';
 import { isFallen, isSkewed } from './fallen';
 import type { Guard } from './guard';
@@ -25,7 +26,9 @@ import type { Trouble } from './trouble';
 import { wayToGoal, type Way } from './ways';
 
 /** How a move ended when it did not work. */
-type Failure = Trouble | 'gone' | 'late' | 'no way' | 'missed' | 'hunted';
+type Failure = Trouble | 'gone' | 'late' | 'no way' | 'missed' | News;
+/** A reason to think again in the middle of a move. */
+type News = 'hunted' | 'tempted';
 
 /** Metres that it backs off from something that keeps its hand from a container. */
 const AWAY = 0.2;
@@ -79,6 +82,7 @@ export class Play {
     private readonly escape: Escape,
     private readonly hunter: Hunter,
     private readonly outlook: () => Outlook,
+    private readonly mistakes: Mistakes | null = null,
   ) {}
 
   *match(): Keys {
@@ -88,6 +92,7 @@ export class Play {
     yield* pressAll(player, ['carry']);
     for (;;) {
       const { tick } = player.state;
+      if (this.mistakes && (yield* this.mistakes.make())) guard.reset();
       const failure = yield* this.move();
       guard.next();
       if (failure === null) this.noWay = 0;
@@ -127,7 +132,10 @@ export class Play {
     const { option } = way.goal;
     const isTaking = option.do === 'take' || option.do === 'tidy';
     // Whoever is chased all of a sudden needs another plan.
-    const isNews = () => (!outlook.chase && this.hunter.isHunting ? 'hunted' : null);
+    const isNews = (): News | null => {
+      if (this.mistakes?.isTempted) return 'tempted';
+      return !outlook.chase && this.hunter.isHunting ? 'hunted' : null;
+    };
     const failure = yield* isTaking ? this.take(way, isNews) : this.setDown(way, load, isNews);
     if (failure === null && option.do === 'take') this.fetching.note(player.time - start);
     if (failure === null && option.do === 'set down') this.delivering.note(player.time - start);
@@ -169,7 +177,7 @@ export class Play {
     return MATCH_SECONDS - this.player.time;
   }
 
-  private *take(way: Way<Errand>, isNews: () => 'hunted' | null): Keys<Failure | null> {
+  private *take(way: Way<Errand>, isNews: () => News | null): Keys<Failure | null> {
     const { player } = this;
     const { press, spot, pick } = way.goal;
     const { id, position } = pick!.piece;
@@ -192,7 +200,7 @@ export class Play {
   private *setDown(
     way: Way<Errand>,
     load: readonly PieceState[],
-    isNews: () => 'hunted' | null,
+    isNews: () => News | null,
   ): Keys<Failure | null> {
     const { player } = this;
     const { option, press } = way.goal;
