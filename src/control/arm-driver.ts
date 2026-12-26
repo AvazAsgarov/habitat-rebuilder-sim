@@ -3,7 +3,7 @@ import { clamp, dot, rotate } from '../shared/math';
 import type { RobotCommand, RobotState } from '../sim/types';
 import { degrees } from '../spec/units';
 import { AntiTip, type AntiTipMemory } from './anti-tip';
-import { isOnBumper } from './bumper-hint';
+import { isOnBumper } from './bumper';
 import { PACINGS, Ramp, RAMP_SECONDS, steady, type Pacing } from './pace';
 import { SpeedKeeper, type KeeperMemory, type Push } from './speed-keeper';
 import { squareUp, Squaring, type SquareUp, type SquaringMemory } from './square-up';

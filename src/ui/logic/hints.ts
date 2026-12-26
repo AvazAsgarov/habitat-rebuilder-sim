@@ -1,5 +1,4 @@
 /** The one line below the scoreboard: a warning first, then what to do now. */
-import { BUMPER_HINT } from '../../control/bumper-hint';
 import { needsRepair } from '../../control/repair';
 import { needsSlowKey } from '../../control/slow-bumper';
 import type { SessionStatus } from '../../modes/types';
@@ -44,7 +43,7 @@ export function warningNow(status: SessionStatus, driving: Driving, keys: KeySig
   // Hints for getting free come first, as long as the robot can still build.
   if (damage && needsRepair(damage.broken)) return line(hits);
   if (robot.isHandAtBumper) return move(handHint(driving.level, keys));
-  if (robot.isStuckOnBumper) return drive(BUMPER_HINT);
+  if (robot.isStuckOnBumper) return drive('Turn to face across the bumper. Then drive.');
   if (robot.wayFree) return drive(holdHint(robot.wayFree, keys));
   return robot.wayOffCone
     ? drive(coneHint(robot.wayOffCone, drill !== undefined, keys, driving.isRescueFree))

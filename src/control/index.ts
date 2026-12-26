@@ -1,14 +1,9 @@
 export { ArmDriver, type DriverMemory } from './arm-driver';
-export {
-  BUMPER_HINT,
-  BumperWatch,
-  HandWatch,
-  HoldWatch,
-  type BumperMemory,
-  type HandMemory,
-  type HoldMemory,
-} from './bumper-hint';
-export { ConeWatch, type ConeMemory, type WayOff } from './cone-hint';
+export { BumperWatch, type BumperMemory } from './hints/bumper';
+export { ConeWatch, type ConeMemory } from './hints/cone';
+export { HandWatch, type HandMemory } from './hints/hand';
+export { HoldWatch, type HoldMemory } from './hints/hold';
+export type { WayOff } from './hints/touching';
 export { KeyCheck, type CheckState } from './key-check';
 export {
   crewKeys,
