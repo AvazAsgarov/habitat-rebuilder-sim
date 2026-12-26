@@ -126,7 +126,7 @@ test('a drill shows its number, the stars in reach and the own best run', async 
   const say = await play(page);
   const board = display(page);
   await expect(board.getByText('Over the bumper to the turn line!').first()).toBeVisible();
-  await expect(board.getByText('1 of 3')).toBeVisible();
+  await expect(board.locator('.drill-board').getByText('1 of 3')).toBeVisible();
   await expect(board.getByText('3.5', { exact: true })).toBeVisible();
   await expect(board.getByRole('img', { name: '3 of 3 stars in reach' })).toBeVisible();
   await expect(board.getByText('Best 12.00 s')).toBeVisible();
