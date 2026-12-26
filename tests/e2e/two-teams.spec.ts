@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { MatchResult, Moment, SessionStatus } from '../../src/modes/types';
 import type { Work } from '../../src/modes/work';
+import { SKILLS } from '../../src/progress/path';
 import type { SavedResult } from '../../src/progress/types';
 import { ROBOTS } from '../../src/robots';
 import measured from '../../src/robots/measured.json' with { type: 'json' };
@@ -358,11 +359,13 @@ test('a first win finishes steps of the path and leads to the next one', async (
   const end = await finish(page, trees(4), trees(1), { before: [treesBefore] });
   await expect(title(end)).toHaveText('You win by 420');
   await expect(end.locator('.step-done')).toHaveText(
-    'Steps 6, 7 and 10 of 12 doneCollect before a rival, Beat Rookie, Beat Regular',
+    `Steps 6, 7 and 10 of ${SKILLS.length} doneCollect before a rival, Beat Rookie, Beat Regular`,
   );
   const next = end.getByRole('button', { name: 'Next step Two trees in one container' });
   await expect(next).toBeFocused();
-  await expect(next).toHaveAccessibleDescription(/^You win by 420 .*Steps 6, 7 and 10 of 12 done/);
+  await expect(next).toHaveAccessibleDescription(
+    new RegExp(`^You win by 420 .*Steps 6, 7 and 10 of ${SKILLS.length} done`),
+  );
   await expect(end.getByRole('button')).toHaveText([
     /^Next step/,
     'Play again',
