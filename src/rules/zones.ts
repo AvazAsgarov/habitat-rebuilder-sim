@@ -4,6 +4,7 @@ import {
   CONTAINER_SPOTS,
   FIELD_SIZE,
   insideRect,
+  NURSERY,
   otherTeam,
   ownerOf,
   PLAN,
@@ -39,8 +40,6 @@ export const grow = (rect: FloorRect, by: number): FloorRect => ({
 
 const distanceTo = ({ minX, maxX, minZ, maxZ }: FloorRect, [x, z]: Vec2): number =>
   Math.hypot(Math.max(minX - x, 0, x - maxX), Math.max(minZ - z, 0, z - maxZ));
-
-export const NURSERY = rectToWorld(PLAN.nursery);
 
 const nearestOf = (rects: readonly FloorRect[], point: Vec2): number =>
   Math.min(...rects.map((rect) => distanceTo(rect, point)));
