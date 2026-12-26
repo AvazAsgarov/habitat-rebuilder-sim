@@ -69,8 +69,8 @@ test('counts since when the other robot has been in the way', async () => {
 /** Thinks to the end. The time stands still meanwhile. */
 function think(player: Player): { way: Way | null; steps: number } {
   const reach = player.shape.reach('place-1');
-  const goals = openJobs(player, []).map(({ spot }, i) => ({ spot, reach, extra: i }));
-  const thoughts = wayToGoal(player, goals, 10);
+  const goals = openJobs(player, []).map(({ spot }, i) => ({ spot, reach, extra: i, work: 2 }));
+  const thoughts = wayToGoal(player, goals);
   for (let steps = 0; ; steps++) {
     const { done, value } = thoughts.next();
     if (done) return { way: value, steps };

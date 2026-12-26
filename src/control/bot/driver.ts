@@ -7,8 +7,10 @@ import { Caution } from './caution';
 import { Contact } from './contact';
 import { Escape } from './escape';
 import { Guard } from './guard';
+import { Hunter } from './hunter';
 import { Play } from './play';
 import type { SkillLevel } from './skills';
+import type { Outlook } from './survey';
 import { TroubleWatch } from './trouble';
 import type { Bot, BotOptions, BotOrder } from './types';
 
@@ -23,6 +25,7 @@ export interface DriverOptions extends Omit<BotOptions, 'skill'> {
 export class BotDriver implements Bot {
   private readonly player: Player;
   private readonly contact: Contact;
+  private readonly hunter: Hunter;
   private readonly caution: Caution;
   private readonly watch: TroubleWatch;
   private readonly run: Keys;
@@ -33,11 +36,17 @@ export class BotDriver implements Bot {
     const seconds = MATCH_SECONDS;
     this.player = new Player(robot, team, { seed, aim, pause, care, seconds, pace });
     this.contact = new Contact(this.player);
+    this.hunter = new Hunter(this.player, this.contact);
     this.caution = new Caution(this.player, level.speed, this.contact);
     this.watch = new TroubleWatch(this.player, this.contact);
     const guard = new Guard(this.player, level, this.caution, this.watch);
-    const escape = new Escape(this.player, guard);
-    this.run = new Play(this.player, guard, escape).match();
+    const outlook = (): Outlook => ({
+      chase: this.hunter.chase(),
+      mayPush: this.contact.mayPush,
+      fastest: level.speed,
+    });
+    const escape = new Escape(this.player, guard, outlook);
+    this.run = new Play(this.player, guard, escape, this.hunter, outlook).match();
   }
 
   update(state: WorldState): BotOrder {
@@ -50,6 +59,7 @@ export class BotDriver implements Bot {
     const { player } = this;
     player.see(state);
     this.contact.see();
+    this.hunter.see();
     const step = this.run.next();
     const keys = step.done ? NOTHING : this.caution.check(step.value);
     this.watch.see(keys);
