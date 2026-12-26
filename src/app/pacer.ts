@@ -51,7 +51,7 @@ export class Pacer {
     this.stepMs = this.stepMs === 0 ? cost : this.stepMs + (cost - this.stepMs) * NEWEST;
   }
 
-  /** More steps are due already, so there is no reason to wait for the next picture. */
+  /** More steps are due already, so there is no reason to wait for the next input. */
   get isBehind(): boolean {
     return this.owedSteps > 0;
   }

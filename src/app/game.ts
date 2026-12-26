@@ -813,7 +813,6 @@ export class Game implements UiActions {
         settings: this.settings,
       });
     }
-    if (message.isBehind && !result) this.ask();
   }
 
   /** Its field is there. */

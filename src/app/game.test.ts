@@ -1489,26 +1489,25 @@ test('a field that comes too late belongs to nobody', () => {
   expect(ui.openJudge).toHaveBeenCalledOnce();
 });
 
-test('the next input goes out with the picture, or at once while the physics is behind', () => {
+test('the next input goes out with the picture, once the last one is answered', () => {
   const inputs = () => worker.sent.filter(({ type }) => type === 'input').length;
   const draw = () => vi.mocked(requestAnimationFrame).mock.lastCall![0](0);
-  const answer = (isBehind: boolean) => {
+  const answer = () => {
     const update = { status: STATUS, scene: {}, events: [], moments: [], result: null };
-    worker.onmessage({ data: { type: 'update', update, isBehind, isSlow: false } });
+    worker.onmessage({ data: { type: 'update', update, isSlow: false } });
   };
   startMatch();
   draw();
   draw();
   expect(inputs()).toBe(1);
-  answer(false);
+  answer();
   expect(inputs()).toBe(1);
   draw();
   expect(inputs()).toBe(2);
-  answer(true);
-  expect(inputs()).toBe(3);
   actions.pause();
-  answer(true);
-  expect(inputs()).toBe(3);
+  answer();
+  draw();
+  expect(inputs()).toBe(2);
 });
 
 describe('the sound', () => {
