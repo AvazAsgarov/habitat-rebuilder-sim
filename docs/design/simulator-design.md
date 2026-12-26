@@ -259,7 +259,7 @@ The bot is a driver like you. It presses the same keys, and it knows only what a
 | With a robot after it, it expects more loose pieces | -87 ± 48 | It stays. It probably helps |
 | It pushes back when the other robot holds it | -21 ± 60 | It stays: without it there were 108 rescues instead of 57 |
 | It leaves pieces alone that the other robot is about to take | -10 ± 50 | It is gone |
-| It searches a way out of a tight place with many short moves | -20 ± 25 | It is gone. No test and no scene shows a fault without it |
+| It searches a way out of a tight place with many short moves | -20 ± 25 | It is gone. In two later trials it was -2 ± 14 and -35 ± 24, and all tests pass without it |
 
 The number behind ± is the standard error. No difference here is twice as large as that, so none of them is proven. That is why the table says "probably".
 
