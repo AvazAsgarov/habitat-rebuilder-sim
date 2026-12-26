@@ -28,25 +28,25 @@ test('a curve goes as far as the longest match, and each second counts who is th
   expect(curveOf([])).toEqual([]);
 });
 
-test('a coin wins five of five in one of 32 times', () => {
-  expect(chanceOf(5, 5)).toBe(1 / 32);
-  expect(chanceOf(7, 8)).toBe(9 / 256);
+test('with a coin, one of two plans wins six of six in one of 32 times', () => {
+  expect(chanceOf(6, 6)).toBe(1 / 32);
+  expect(chanceOf(7, 8)).toBe(9 / 128);
   expect(chanceOf(0, 8)).toBe(1);
 });
 
 test('a plan that wins on every field is clearly better, however far apart the fields are', () => {
   const verdict = verdictOn(
     [
-      ...runs('tree-by-tree', 700, 100, 500, 300, 900),
-      ...runs('blocks-first', 690, 90, 490, 290, 890),
-      ...runs('nearest-first', 0, 0, 0, 0, 0),
+      ...runs('tree-by-tree', 700, 100, 500, 300, 900, 500),
+      ...runs('blocks-first', 690, 90, 490, 290, 890, 490),
+      ...runs('nearest-first', 0, 0, 0, 0, 0, 0),
     ],
     BUILDING_PLANS,
   )!;
-  expect(verdict.matches).toBe(5);
+  expect(verdict).toMatchObject({ matches: 6, isEnough: true });
   expect(verdict.best).toMatchObject({ plan: 'tree-by-tree', middle: 500 });
   expect(verdict.others.map(({ plan }) => plan)).toEqual(['blocks-first', 'nearest-first']);
-  expect(verdict.others.every((other) => other.beaten === 5 && other.isClearlyBeaten)).toBe(true);
+  expect(verdict.others.every((other) => other.beaten === 6 && other.isClearlyBeaten)).toBe(true);
 });
 
 test('when the plans win in turns, nobody can tell', () => {
@@ -63,7 +63,9 @@ test('when the plans win in turns, nobody can tell', () => {
 });
 
 test('a few matches never prove anything', () => {
-  const few = BUILDING_PLANS.flatMap((plan, i) => runs(plan, 900 - i, 800 - i, 700 - i, 600 - i));
+  const few = BUILDING_PLANS.flatMap((plan, i) =>
+    runs(plan, ...[900, 800, 700, 600, 500].map((points) => points - i)),
+  );
   const verdict = verdictOn(few, BUILDING_PLANS)!;
   expect(verdict.isEnough).toBe(false);
   expect(verdict.others.some(({ isClearlyBeaten }) => isClearlyBeaten)).toBe(false);

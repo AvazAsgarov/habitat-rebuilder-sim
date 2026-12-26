@@ -26,7 +26,10 @@ export interface Verdict {
   readonly others: readonly Standing[];
 }
 
-/** How likely somebody wins at least so many of these matches when a coin decides each of them. */
+/**
+ * How likely one of two equal plans wins at least so many matches, when a coin decides each of them.
+ * Nobody has said before which of the two it has to be, so luck has two chances.
+ */
 export function chanceOf(wins: number, matches: number): number {
   let ways = 1;
   let sum = 0;
@@ -34,7 +37,7 @@ export function chanceOf(wins: number, matches: number): number {
     sum += ways;
     ways = (ways * (matches - lost)) / (lost + 1);
   }
-  return sum / 2 ** matches;
+  return Math.min(1, (2 * sum) / 2 ** matches);
 }
 
 /** The fields on which every one of these plans has been played to the end. */
