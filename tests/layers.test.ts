@@ -14,6 +14,7 @@ const LAYERS = [
   'progress',
   'modes',
   'render',
+  'sound',
   'ui',
   'app',
 ];

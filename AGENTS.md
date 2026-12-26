@@ -38,6 +38,7 @@ Each layer may use only itself and the layers above it in this table. `tests/lay
 | `src/progress` | Settings and results in the browser's storage |
 | `src/modes` | Game modes and the match session |
 | `src/render` | The 3D picture (three.js) |
+| `src/sound` | Everything that can be heard, made in the page without sound files |
 | `src/ui` | Menus and match display |
 | `src/app` | Worker, keyboard and page control |
 
