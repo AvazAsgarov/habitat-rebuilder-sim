@@ -50,8 +50,6 @@ const AT_TREES = CONTAINER_SPOTS[0]!.position[2] + 0.2;
 const MOVED = 0.02;
 /** Seconds that it needs to set a load down once the hand is above the spot. */
 const SETTING_DOWN = 2;
-/** With fewer seconds than this left, no load gets from the nursery into a container. */
-const TOO_FAR = 6;
 /** From a robot that is slower than this, in m/s, a piece falls straight down. */
 const ROLLS = 0.2;
 /** How long a move will take, it knows from the average of its last ones. */
@@ -221,9 +219,9 @@ export class Play {
     return MATCH_SECONDS - this.player.time;
   }
 
-  /** The load gets nowhere any more. But in the nursery it may lie anywhere, so the hand opens. */
+  /** No load gets into a container any more. In the nursery it may lie anywhere: the hand opens. */
   private get mustLetGo(): boolean {
-    return this.timeLeft < TOO_FAR && isAboveNursery(this.player);
+    return this.timeLeft < this.delivering.average && isAboveNursery(this.player);
   }
 
   private *letGo(): Keys<Failure | null> {
