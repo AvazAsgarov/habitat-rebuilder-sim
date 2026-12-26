@@ -80,7 +80,9 @@ test('with the keyboard alone: choose an opponent, play, pay, and stop', async (
   await expect(title).toBeVisible({ timeout: 20_000 });
   await expect(title).toHaveText(/^Stopped after 0:\d\d$/);
   await expect(end.locator('.final-blue strong')).toHaveText('\u221250');
-  await expect(end).toContainText('Class Bot Plus with Easy help against Tree Lifter.');
+  await expect(end).toContainText(
+    'Class Bot Plus, Easy, calm speed, against Tree Lifter, normal speed',
+  );
   await expect(end).toContainText('Only a whole match counts.');
 
   // The first second after the match belongs to keys that are still held.

@@ -1,0 +1,553 @@
+/*
+ * The day of the tournament. The matches and the table lie on a shadow at the left, and on the right
+ * the next robot stands in the hall.
+ */
+.home[data-page='tournament'] {
+  --panel: 100vw;
+}
+
+.home[data-page='tournament']::before {
+  background:
+    linear-gradient(90deg, rgb(13 17 20 / 0.94), rgb(13 17 20 / 0.86) 55vw, transparent 78vw),
+    linear-gradient(0deg, rgb(13 17 20 / 0.5), transparent 11rem);
+}
+
+.home[data-page='tournament'] .stage,
+.home[data-page='tournament'] .edge {
+  display: none;
+}
+
+/* The mouse reaches the robot past the page. */
+.home[data-page='tournament'] .sheet-drawer {
+  padding-right: 1.25rem;
+  background: none;
+  box-shadow: none;
+  color: #fff;
+  pointer-events: none;
+}
+
+.home[data-page='tournament'] .sheet-drawer :is(header, .day-main, .day-plate) {
+  pointer-events: auto;
+}
+
+.home[data-page='tournament'] .sheet-drawer header {
+  align-self: start;
+}
+
+.home[data-page='tournament'] .back {
+  color: var(--ink);
+}
+
+.day {
+  --own: var(--blue);
+  --rival: var(--red-light);
+
+  display: grid;
+  flex: 1;
+  grid-template-columns: 62fr 38fr;
+  gap: 1.75rem;
+  min-height: 0;
+}
+
+.day[data-side='red'] {
+  --own: var(--red);
+  --rival: #9fc6ff;
+}
+
+.day :focus-visible,
+.day .taped input:focus-visible + span {
+  outline-color: #fff;
+}
+
+.day-count {
+  position: absolute;
+  top: 1.75rem;
+  right: calc(38% + 1.75rem);
+  color: #c3ccd1;
+  font: 600 1.5rem/1 var(--display);
+}
+
+/* The five matches */
+.rounds {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.5rem;
+}
+
+.round {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  padding: 0.7rem 0.3rem 0.55rem;
+  border-radius: 0.15rem;
+  background: rgb(255 255 255 / 0.1);
+  text-align: center;
+}
+
+.emblem {
+  width: 4.25rem;
+  height: 4.25rem;
+  fill: currentColor;
+  fill-rule: evenodd;
+}
+
+.round .emblem {
+  color: #8d999f;
+}
+
+.round-number {
+  position: absolute;
+  top: 0.4rem;
+  left: 0.55rem;
+  color: #c3ccd1;
+  font: 600 1.25rem/1 var(--display);
+}
+
+.round > strong {
+  margin-top: 0.3rem;
+  font: 700 1.5rem/1.1 var(--display);
+}
+
+.round > small {
+  color: #c3ccd1;
+  font-size: 0.875rem;
+  line-height: 1.2;
+}
+
+.round > p {
+  margin-top: 0.3rem;
+  font: 600 1.125rem/1.2 var(--display);
+}
+
+.round-score b {
+  font-size: 1.5rem;
+}
+
+.round-score em {
+  display: block;
+  font-style: normal;
+}
+
+.round.is-played :is(.emblem, em) {
+  color: #fff;
+}
+
+[data-ending='Won'].round :is(.emblem, em) {
+  color: var(--green-light);
+}
+
+[data-ending='Lost'].round :is(.emblem, em) {
+  color: var(--red-light);
+}
+
+/* The next match lies on the yellow lid of the bumper, as every next thing here. */
+.round.is-next {
+  background: var(--lid);
+  color: var(--ink);
+}
+
+.round.is-next :is(.emblem, .round-number, small) {
+  color: var(--ink);
+}
+
+/* Before the first match there is room to look at all of them. */
+@media (min-height: 701px) {
+  .day[data-state='before'] .round {
+    padding-block: 1.6rem 1.2rem;
+  }
+
+  .day[data-state='before'] .round .emblem {
+    width: 6.5rem;
+    height: 6.5rem;
+  }
+
+  .day[data-state='before'] .round > strong {
+    margin-top: 0.8rem;
+    font-size: 2rem;
+  }
+}
+
+/* In the end the matches carry columns: how steady they were shows before any word is read. */
+.rounds.is-over {
+  padding-top: 8rem;
+}
+
+.round-chart {
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.5rem;
+  height: 7.25rem;
+}
+
+.round-chart i {
+  position: relative;
+  justify-self: center;
+  width: 45%;
+  align-self: end;
+  background: var(--green-light);
+}
+
+.round-chart i.is-loss {
+  background: var(--red-light);
+}
+
+.round-chart b {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 2px dashed #fff;
+}
+
+.round-chart b span {
+  position: absolute;
+  right: 0;
+  bottom: 0.15rem;
+  padding: 0 0.3rem;
+  background: rgb(13 17 20 / 0.8);
+  font: 600 1rem/1.3 var(--display);
+}
+
+/* Below them: who plays, or the table */
+.day-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.day-before {
+  --question: 5.5rem;
+
+  display: grid;
+  gap: 0.8rem;
+  max-width: 34rem;
+  font-size: 1.125rem;
+}
+
+.day .choice-row {
+  background: rgb(255 255 255 / 0.13);
+  box-shadow: none;
+}
+
+.day .taped:hover > span::before,
+.day .stepper button:hover {
+  background: rgb(255 255 255 / 0.14);
+}
+
+.day .taped input:checked + span::before {
+  background: var(--blue);
+}
+
+.day-note {
+  color: #c3ccd1;
+  font-size: 0.9375rem;
+}
+
+.day-note:empty {
+  display: none;
+}
+
+.day-table table {
+  width: 100%;
+  margin-bottom: 0.6rem;
+  border-collapse: collapse;
+  font-feature-settings: 'tnum';
+}
+
+.day-table thead th {
+  padding: 0 0.8rem 0.2rem;
+  color: #c3ccd1;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: right;
+}
+
+.day-table :is(tbody th, td) {
+  padding: 0.28rem 0.8rem;
+  border-top: 1px solid rgb(255 255 255 / 0.18);
+  text-align: right;
+}
+
+.day-table tr > :nth-child(2) {
+  width: 40%;
+  text-align: left;
+}
+
+.day-table tr > :first-child {
+  width: 4rem;
+  text-align: left;
+}
+
+.day-table tbody th {
+  font: 600 1.375rem/1.1 var(--display);
+}
+
+.day-table tbody td {
+  font: 600 1.25rem/1.1 var(--display);
+}
+
+.day-table .emblem {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: -0.3rem 0.5rem -0.25rem 0;
+  color: #8d999f;
+}
+
+.day-table .icon {
+  width: 1.5rem;
+  margin: 0 0.5rem -0.1rem 0;
+}
+
+.day-table .loss {
+  color: var(--red-light);
+}
+
+.day-table .is-own > * {
+  border-color: transparent;
+  background: var(--own);
+  color: #fff;
+}
+
+.day .ask-once {
+  color: #fff;
+}
+
+.day .button {
+  color: var(--ink);
+}
+
+.day .button-danger {
+  color: #fff;
+}
+
+.day-plate > .button {
+  text-align: center;
+}
+
+/* Below the robot */
+.day-room {
+  display: grid;
+  align-content: end;
+  min-width: 0;
+}
+
+.day-plate {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.9rem 1rem 1rem;
+  border-radius: 0.15rem;
+  background: rgb(13 17 20 / 0.82);
+}
+
+.day-words {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.day-rival {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 0.7rem;
+}
+
+.day-rival .emblem {
+  grid-row: span 2;
+  width: 3rem;
+  height: 3rem;
+  color: var(--rival);
+}
+
+.day-words h2 {
+  font-size: 1.875rem;
+  line-height: 1;
+}
+
+.day-rival p {
+  color: #c3ccd1;
+}
+
+.day-words h3 {
+  font-size: 1.25rem;
+}
+
+.day-words .day-place {
+  font-size: 2.75rem;
+}
+
+.day-place.is-first {
+  justify-self: start;
+  padding: 0.1rem 1.1rem 0.3rem 0.8rem;
+  background: var(--lid);
+  clip-path: var(--torn);
+  color: var(--ink);
+}
+
+.day-plate .lid {
+  display: grid;
+  padding-block: 0.35rem 0.45rem;
+  line-height: 1.05;
+}
+
+.day-plate .lid small {
+  font: 600 0.9375rem/1.2 var(--text);
+}
+
+@media (max-height: 700px) {
+  .day-main {
+    gap: 0.8rem;
+  }
+
+  .round .emblem {
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .rounds.is-over {
+    padding-top: 6rem;
+  }
+
+  .round-chart {
+    height: 5.4rem;
+  }
+}
+
+@media (max-height: 560px) {
+  .home[data-page='tournament'] .sheet-drawer {
+    padding: 0.6rem 0.6rem 0.5rem 1rem;
+  }
+
+  .home[data-page='tournament'] .sheet-drawer header {
+    margin-bottom: 0.4rem;
+  }
+
+  .day {
+    gap: 0.8rem;
+  }
+
+  .day-count {
+    top: 1rem;
+    right: calc(38% + 1rem);
+    font-size: 1.125rem;
+  }
+}
+
+@media (max-height: 420px) {
+  .day-main {
+    gap: 0.5rem;
+  }
+
+  .rounds {
+    gap: 0.25rem;
+  }
+
+  .round {
+    padding: 0.25rem 0.1rem 0.2rem;
+  }
+
+  .round .emblem {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .round > strong {
+    margin: 0;
+    font-size: 1.125rem;
+  }
+
+  .round > small {
+    display: none;
+  }
+
+  .round > p {
+    margin: 0;
+    font-size: 0.9375rem;
+  }
+
+  .round-score b {
+    font-size: 1.0625rem;
+  }
+
+  .round-score em {
+    display: none;
+  }
+
+  .rounds.is-over {
+    padding-top: 3.4rem;
+  }
+
+  .round-chart {
+    height: 3rem;
+  }
+
+  /* The table right below has the same number. */
+  .round-chart b span {
+    display: none;
+  }
+
+  .day-table :is(tbody th, td) {
+    padding-block: 0.05rem;
+  }
+
+  .day-table tbody :is(th, td) {
+    font-size: 1rem;
+  }
+
+  .day-table .emblem {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .day-table .icon {
+    width: 1rem;
+  }
+
+  .day-note {
+    font-size: 0.8125rem;
+    line-height: 1.2;
+  }
+
+  .day-plate {
+    gap: 0.35rem;
+    padding: 0.45rem 0.6rem 0.5rem;
+    line-height: 1.2;
+  }
+
+  .day-words {
+    gap: 0.3rem;
+  }
+
+  .day-rival .emblem {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .day-words h2 {
+    font-size: 1.375rem;
+  }
+
+  .day-words .day-place {
+    font-size: 1.75rem;
+  }
+
+  /* Side by side the two buttons leave more of the picture. */
+  .day[data-state='over'] .day-plate {
+    grid-template-columns: 1.35fr 1fr;
+  }
+
+  .day[data-state='over'] .day-words {
+    grid-column: 1 / -1;
+  }
+
+  .day[data-state='over'] .day-plate .lid {
+    font-size: 1.25rem;
+  }
+
+  .day[data-state='over'] .day-plate > .button {
+    padding-inline: 0.4rem;
+    line-height: 1.15;
+    white-space: normal;
+  }
+}

@@ -110,6 +110,9 @@ export const BUMPER = {
   centerZ: toWorld(0, 76)[1],
 } as const;
 
+/** Where a piece is that has come all the way over it: on the side of the containers. */
+export const isBeyondBumper = (z: number): boolean => z < BUMPER.centerZ - BUMPER.width;
+
 /** Cross-section of the bumper as (distance from its centre line, height), going round once. */
 export const BUMPER_PROFILE: readonly (readonly [offset: number, height: number])[] = [
   [-BUMPER.width / 2, 0],

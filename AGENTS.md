@@ -16,6 +16,7 @@ An unofficial 3D practice simulator for the GENIUS Olympiad 2027 robotics game, 
 | `npm run test:e2e` | Plays a match in a real browser. Needs Google Chrome installed |
 | `npm run measure` | Lets an automatic driver play matches and drills with every robot and writes the results into `src/robots/measured.json`, `src/modes/measured-drills.json` and the documents. `npm run measure -- --only drills` plays only the drills |
 | `npm run measure:bot` | Lets the bot play on every level with every robot and writes the results into `src/control/bot/measured.json` and the documents. Many matches: push a branch `measure/<anything>` and [GitHub plays them](.github/workflows/measure.yml) in about 5 minutes |
+| `npm run measure:tournament` | Lets the teams of the tournament play each other and writes the results into `src/modes/tournament/match-book.json`. Many matches: push a branch `measure-tournament/<anything>` and [GitHub plays them](.github/workflows/measure-tournament.yml) |
 | `npm run films` | Films the trailer, the tutorial and the loops of the README anew. See [films](docs/design/films.md) |
 | `npm run build` | Type check and production build |
 | `npm run format` | Formats the code |
@@ -55,9 +56,10 @@ Everything up to `src/modes` runs without a browser, so matches can be tested in
 
 ### A new robot
 
-1. Describe it in `src/robots/<name>.ts` and add one line to `src/robots/index.ts`. `chassis.ts` and `lift.ts` have parts you can use again. Besides parts, joints and ready positions a robot says two things in words:
+1. Describe it in `src/robots/<name>.ts` and add one line to `src/robots/index.ts`. `chassis.ts` and `lift.ts` have parts you can use again. Besides parts, joints and ready positions a robot says three things in words:
    - `keys`: what each key does on this robot. The key help shows it.
    - `recipe`: the stops on the way to a finished tree, and the keys at each stop. The tests and the automatic driver follow it.
+   - `catch`: what speaks against it, in one or two honest sentences. A robot that stacks in the nursery also sets `stacksInNursery`, so that the comparison never calls it the best without a condition.
 2. Run `npx vitest run src/robots src/sim`. The robot tests find it by themselves: kit limits, start size, ready positions, a full load in fast turns, the bumper in both directions, a whole tree by its recipe.
 3. Start the simulator and drive it. Without a look of its own it is drawn as the plain shapes that the physics sees.
 4. Draw it in `src/render/robots/<name>.ts` and add one line to the `index.ts` there. Take the big sizes from the definition.

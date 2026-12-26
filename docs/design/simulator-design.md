@@ -69,6 +69,7 @@ Comparing prediction and result is a lesson in itself, and comparing the robots 
 
 ## Driving
 
+- One player can start on either side, blue at first. The choice is in the settings. The cameras, the hints, the bill and the replay follow it, and blue always stands on the left of the screen, as on the field. Results count the same on both sides, and the best run of a drill drives along as its mirror image.
 - W A S D or the arrow keys drive. For two players see [below](#two-people-one-keyboard).
 - One key moves the arm to a ready position: pick up a block, pick up a cone, carry, first block, second block, cone. One key grips and releases.
 - On the hardest level the presets are off and every joint is driven by hand.
@@ -198,7 +199,9 @@ The simulator cannot judge intent, so it never disqualifies. From a robot's seco
 
 **What decided a match.** The result compares both teams by trees, single blocks and penalties, where all penalties together are one cause. The fewest causes that make up the whole margin decided the match: without them the winner would not have won. Below that, it lists everything that differed, each penalty by itself. The sentence on the screen leaves out a cause below a quarter of the margin, such as 20 points for a wall after a defeat by 580. After a defeat it always names the player's own penalties from 100 points on. After a win they decided nothing, so only the advice speaks of them. A match against the bot that somebody stops early has no winner and does not count.
 
-**What to try next.** The result gives one order, never a list. A mistake that cost at least as much as a finished tree comes first. Otherwise it is one more tree, up to what our automatic drivers reach with the same robot. Advice fits the place: only who was rescued on the bumper reads how to cross it.
+**Why the bot had more trees.** After a defeat by trees, one sentence compares how both robots worked. During a match against a bot the session counts for each of them the trips over the bumper with a load, the pieces that it brought, when the last ones came, and how long it stood still. The sentence names the first of these causes that fits: nothing was brought, pieces did not become trees, less on every trip, a long time of standing, a slower trip, or fewer trips. For a slower trip it names both robot speeds, because that is often the reason. `src/ui/logic/work.ts` has the order and the limits.
+
+**What to try next.** The result gives one order, never a list. A mistake that cost at least as much as a finished tree comes first, and so does one that alone lost the match. After a defeat the next is what makes up for the cause above, such as "Try Normal speed". Otherwise it is one more tree, up to what our automatic drivers reach with the same robot. Nobody is told to place a first block who has placed one before. Whoever can hardly get more is sent to the red side, where everything is the other way round, or to another robot. If the advice is only another setting, a button plays the next match with it. Advice fits the place: only who was rescued on the bumper reads how to cross it. When a match has finished a step of the learning path, the advice is one short line below it.
 
 **The end of a match.** The page of the result stays narrow. Beside it, the camera goes slowly round the last tree of the player, or round the robot. After a match of two people, the half of the winner grows over the whole window, and the camera goes round the winner's last tree. The total counts up, and then the winner is stamped on. Whoever asked the system for less motion sees a still picture and the total at once. The bill with every point opens with a button.
 
@@ -214,7 +217,7 @@ The score, the news that wait until they are sure, the driver and the hints work
 
 **The replay.** It opens on the player's last mistake, because that is the question in the player's head. Two seconds before the decision it starts to play, and at the decision it stops. When several pieces count together it stops at the last one, and a loose piece first falls to the floor. A card names the points, the rule and the reason, in the words of the card during play. Whoever plays on sees what became of it. The clock and the score on top are those of that moment. Closing brings back the pause or the result, and the match stands where it stood.
 
-The list holds every penalty, every finished tree, every tree that fell and every new leader. Each of them is in one scene only: a tree that brings the lead is one scene, and so are two pieces of the same rule within a second. What the referee only counts at the end, such as a piece at a wall, is in the list if nobody put it right. In a drill only penalties are listed, because nobody counts points there. [The plan](../plans/2026-12-24-phase-5-var.md#the-replay-screen) has the keys.
+The list holds every penalty, every finished tree, every tree that fell and every new leader, in the order of the match. Each of them is in one scene only: a tree that brings the lead is one scene, and so are two pieces of the same rule within a second. What the referee only counts at the end, such as a piece at a wall, is in the list if nobody put it right. In a drill only penalties are listed, because nobody counts points there. [The plan](../plans/2026-12-24-phase-5-var.md#the-replay-screen) has the keys.
 
 **The spot in a replay.** At the decision the picture shows where and why, before anybody has read the card.
 
@@ -244,7 +247,7 @@ The list holds every penalty, every finished tree, every tree that fell and ever
 | Strategy lab | Runs the three building orders and compares points over time | Which plan suits which robot |
 | Tournament day | Plays 5 matches in a row, as at the finals | Steady results |
 
-A learning path ties them together: twelve skills, from the first block to a win against Champion. Each has a target in one mode. The large button on the home screen starts the next one, and the page Path shows them all as trees that grow piece by piece. A match that is started for a step shows one line under the clock: what to do now, and with which keys. A warning goes before it. When a block or a tree is what the step asks for, a banner says at that moment that it is done, and it stays done. The result of a solo match then shows the step above the points, because a beginner's first block often ends below zero, and that is no failure. A result that finishes a step leads to the next one, in place of the usual advice. A result that leaves it open says what was missing. `lacks` in `src/progress/path.ts` is the one list of that: a step is done when nothing is on it, and the page puts it into words. Going back is on it for every step that needs a match without that. What is done follows from the results in the browser and from the steps that were announced. Nothing is locked. [The plan of phase 4](../plans/2026-12-24-phase-4-training-ground.md#the-learning-path) has the order and the reasons.
+A learning path ties them together: thirteen skills, from the way over the bumper to a win against Champion and a whole tournament. Each has a target in one mode. The large button on the home screen starts the next one, and the page Path shows them all as trees that grow piece by piece. A match that is started for a step shows one line under the clock: what to do now, and with which keys. A warning goes before it. When a block or a tree is what the step asks for, a banner says at that moment that it is done, and it stays done. The result of a solo match then shows the step above the points, because a beginner's first block often ends below zero, and that is no failure. A result that finishes a step leads to the next one. A result that leaves it open says what was missing. `lacks` in `src/progress/path.ts` is the one list of that: a step is done when nothing is on it, and the page puts it into words. Going back is on it for every step that needs a match without that. What is done follows from the results in the browser and from the steps that were reached in the middle of a match, also in one that was started for something else. So nobody who has carried a piece over the bumper is asked to do it. A match of two people proves nothing, because the path is about one person. Nothing is locked. [The plan of phase 4](../plans/2026-12-24-phase-4-training-ground.md#the-learning-path) has the order and the reasons.
 
 ### Drills
 
@@ -303,6 +306,24 @@ Everything lies there as a coach would lay it on a real mat: tape, a printed wor
 ![Ramp run: the robot is over the finish line, the best run is still at the bumper as a robot of glass, and the board says 0.7 s ahead](../media/ramp-run.jpg)
 
 Both come from the same moment as the robot in the picture, which is up to 30 ms behind the physics. Otherwise the ghost would seem to win or lose a few centimetres.
+
+## Tournament
+
+Five matches against five other teams, as on the day of the finals. A tournament never changes a match: the session, the referee and the bot are the same as in a full match. It only decides who comes next, which pieces lie in the nurseries, and what is written in the table.
+
+**The other teams** are named after trees. Each has a robot, a level and a way to play that fits both. Two are Rookies, two are Regulars, one is a Champion. They get stronger from match to match, by the points that each was measured to reach with its robot. So a Champion with a slow robot can come before a Regular with a fast one: the robot counts as much as the driver. The seed of the tournament decides who comes and what lies in each nursery.
+
+**Their results are real.** While you play, the other four teams play each other, two against two. They are not on your screen, so their points come from [a file with matches that our bots really played](../../src/modes/tournament/match-book.json). Every line has the two teams, the seed and the points, so anybody can play the same match again. `npm run measure:tournament` writes the file. The points of the team that you meet come from your own match.
+
+**The table** shows the sum, the average and the best match of each team. The sum gives the place. Teams with the same sum share a place. The page says that nobody has published how the real competition adds up its games ([reading 14](../competition/rule-interpretations.md)).
+
+**One robot.** A real team brings one robot, so the robot and the crew of the first match stay to the end. Whoever chooses another robot later is asked: go on with the first one, or begin a new tournament.
+
+**Stopping is allowed.** The browser keeps the tournament after every match. A match that was left does not count. It begins again with other pieces, so nobody can try the same nursery twice, and the page says how often that happened. When two tabs play the same match, the first result counts, and the other tab says that its result does not.
+
+**The last step of the learning path** is a tournament that one person has played to its end, whatever the place. Its five matches also count for the other steps, as every match does.
+
+**Between two matches** there is no clock. The page shows what happened, the table, the robot of the next opponent, and one piece of advice: the rule that has cost most points so far. After the last match it shows how far the five results lie apart, what the average would be without the worst one, and a button to the mode that trains what cost most.
 
 ## Sound
 

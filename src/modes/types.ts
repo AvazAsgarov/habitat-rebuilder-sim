@@ -9,6 +9,7 @@ import type { RuleId, TreeValue } from '../spec/rules';
 import type { Vec3 } from '../shared/math';
 import type { DrillDefinition, DrillOutcome, DrillStatus, Stars } from './drill';
 import type { Track } from '../replay/track';
+import type { Work } from './work';
 
 /** A way to play. A new mode is one folder in src/modes plus one line in src/modes/list.ts. */
 export interface ModeDefinition {
@@ -21,6 +22,8 @@ export interface ModeDefinition {
   readonly seconds: number | null;
   /** A second robot is on the field, driven by a bot or by a friend at the same keyboard. */
   readonly opponent?: 'bot' | 'friend';
+  /** One match of a tournament. The tournament says against whom, and nobody starts it alone. */
+  readonly isTournament?: true;
   /** The mode is a drill: a judge measures one skill and ends it. */
   readonly drill?: DrillDefinition;
   /** Every match in this mode starts in this camera. Without one it starts in the chosen camera. */
@@ -175,6 +178,7 @@ export type OpponentResult = OpponentOptions & {
   readonly score: TeamScore;
   readonly log: readonly RuleEvent[];
   readonly damage?: MatchResult['damage'];
+  readonly work?: Work;
 };
 
 export interface MatchResult {
@@ -195,6 +199,8 @@ export interface MatchResult {
   readonly log: readonly RuleEvent[];
   /** What hard hits did to the player's robot. Only in a match with breakdowns. */
   readonly damage?: Pick<Damage, 'hardHits' | 'worn'>;
+  /** How the player's robot worked. Only in a match against a bot, which has it as well. */
+  readonly work?: Work;
   /** Set in modes with an opponent. Who won and why: `outcomeOf`. */
   readonly opponent?: OpponentResult;
   /** Two people shared the robot. */
