@@ -53,6 +53,8 @@ export class Venue {
   readonly group = new Group();
   private readonly built = new Map<HallPart['id'], Built>();
   private readonly board = new Scoreboard();
+  /** What has never been drawn, one list for each part, in the order in which they were built. */
+  private unseen: (readonly Mesh[])[] = [];
   /** The part that is being built. */
   private task: { readonly id: HallPart['id']; readonly steps: Steps<Built> } | null = null;
   private wanted: readonly HallPart[] = [];
@@ -110,10 +112,28 @@ export class Venue {
     if (!built) return false;
     this.task = null;
     this.built.set(id, built);
+    this.unseen.push(id === 'ring' ? [...built.meshes, this.board.mesh] : built.meshes);
     this.group.add(...built.meshes);
     this.meet(built);
     this.showWanted();
     return true;
+  }
+
+  /**
+   * The first drawing of something takes many times as long as every later one. So this shows new
+   * parts while `draw` makes a picture that nobody gets to see.
+   */
+  rehearse(draw: () => void): void {
+    const isComplete = this.expected.every(({ id }) => this.built.has(id));
+    // The programs of the newest part may still be in translation. The last part has no new ones.
+    const meshes = this.unseen.splice(0, isComplete ? Infinity : this.unseen.length - 1).flat();
+    if (meshes.length === 0) return;
+    const culled = meshes.filter(({ frustumCulled }) => frustumCulled);
+    for (const mesh of meshes) mesh.visible = true;
+    for (const mesh of culled) mesh.frustumCulled = false;
+    draw();
+    for (const mesh of culled) mesh.frustumCulled = true;
+    this.showWanted();
   }
 
   /** The time and the score of the moment in the picture. Without a match the board is dark. */
@@ -151,6 +171,7 @@ export class Venue {
       }
     }
     this.built.clear();
+    this.unseen = [];
     this.task = null;
     this.board.dispose();
     this.group.clear();

@@ -169,6 +169,26 @@ describe('the hall', () => {
     still.dispose();
   });
 
+  it('is drawn once before anybody sees it, every part of it', () => {
+    const next = new Venue(() => false);
+    next.choose(false, LIMIT);
+    const drawn: Mesh[] = [];
+    const draw = (): void => {
+      const shown = meshesOf(next).filter(({ visible }) => visible);
+      expect(shown.some(({ frustumCulled }) => frustumCulled)).toBe(false);
+      drawn.push(...shown);
+    };
+    next.rehearse(draw);
+    for (let i = 0; i < PARTS.length; i++) {
+      while (!next.work(Infinity));
+      next.rehearse(draw);
+      expect(meshesOf(next).some(({ visible }) => visible)).toBe(false);
+    }
+    expect(drawn).toHaveLength(meshesOf(next).length);
+    expect(new Set(drawn).size).toBe(drawn.length);
+    next.dispose();
+  });
+
   it('is built in small steps, and gives everything back', () => {
     const next = new Venue(() => false);
     next.choose(false, LIMIT);
@@ -187,6 +207,7 @@ describe('the hall', () => {
     expect(longest).toBeLessThan(150);
 
     const meshes = meshesOf(next);
+    expect(meshes.some(({ visible }) => visible)).toBe(false);
     let released = 0;
     for (const { geometry, material } of meshes) {
       geometry.addEventListener('dispose', () => released++);

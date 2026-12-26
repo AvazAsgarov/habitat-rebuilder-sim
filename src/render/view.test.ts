@@ -16,6 +16,7 @@ import { standAt } from './hiding';
 import { piecesFrame, placeRobot } from './stage';
 import { View } from './view';
 import { strokesFor } from './world/venue/board';
+import { PARTS } from './world/venue/parts';
 
 /** What the view asks the graphics card to do. */
 const asked = vi.hoisted(() => ({
@@ -355,6 +356,24 @@ describe('the view', () => {
           expect(mesh.layers.test(inset.camera.layers)).toBe(false);
         }
       }
+    });
+
+    it('gets ready in the menu: built, and drawn once where nobody sees it', () => {
+      const next = new View(
+        { addEventListener() {}, removeEventListener() {} } as unknown as HTMLCanvasElement,
+        { ...options, quality: 'balanced', crowd: true },
+      );
+      const venue = next['venue'];
+      next.showIdle(robots[0]);
+      // The robots come first. That takes long, and here they are done.
+      vi.spyOn(next['shelf'], 'work').mockReturnValue(true);
+      const isReady = (): boolean => venue['built'].size === PARTS.length;
+      for (let i = 0; i < 2000 && !isReady(); i++) next.render((now += 1000 / 60));
+      next.render((now += 1000 / 60));
+      expect(isReady()).toBe(true);
+      expect(venue['unseen']).toHaveLength(0);
+      expect(venue.group.children.some((mesh) => mesh.visible)).toBe(false);
+      next.dispose();
     });
 
     it('fills up in the middle of a match when the player wants a better picture', () => {

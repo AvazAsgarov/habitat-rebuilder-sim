@@ -347,6 +347,17 @@ export class View implements GameView {
   }
 
   /** What stands on the picture: points in a match, and in a replay the numbers of the pieces. */
+  /** Under the picture of the menu, which covers it at once. One pixel of it is enough. */
+  private rehearseHall(): void {
+    const { renderer, seats, venue } = this;
+    venue.rehearse(() => {
+      renderer.setScissor(0, 0, 1, 1);
+      renderer.setScissorTest(true);
+      seats.drawEye(renderer, seats.of());
+      renderer.setScissorTest(false);
+    });
+  }
+
   private drawSigns(match: Match, seconds: number): void {
     const { replay, menu, isOver, seats } = this;
     if (replay.isOn) return replay.count(match);
@@ -360,6 +371,7 @@ export class View implements GameView {
   /** `isRehearsal`: also what only a replay needs, so that its first picture takes no longer. */
   private draw(isRehearsal: boolean): void {
     const { renderer, replay, seats } = this;
+    if (this.menu.isOn) this.rehearseHall();
     renderer.info.reset();
     if (replay.isOn) seats.drawEye(renderer, replay.eye);
     else seats.draw(renderer);
