@@ -65,7 +65,22 @@ A 6 kg robot with 6.8 J is as fast as 1.5 m/s. [A test](../../src/sim/energy.tes
 
 **A hand that bends also swings.** The hand of Roller Tube is still within 1 mm after 0.89 s on its way down, before it was 0.69 s. Tree Lifter needs as long as before.
 
-**How far does a lift bend?** We use 200 N.m for a whole radian, so 100 N at the lowest point of the hand turn it by 6 degrees. That is an estimate for thin aluminium and plastic brackets. Nobody has measured it.
+**How far does a crash throw a robot back?** All at full speed into a wall, with the key held down. Each number stands for 12 tries, straight and slanted: how fast the robot goes back, how far, and how far it tips.
+
+| | Before | Now |
+|---|---|---|
+| Tree Lifter, hand low | 0.5 to 0.7 m/s, 8 to 12 cm, 16 degrees | 0.6 to 0.7 m/s, 6 to 8 cm, 9 degrees |
+| Tree Lifter, hand high | 0.5 to 0.6 m/s, 9 to 12 cm, 22 degrees | 0.7 to 0.8 m/s, 6 to 8 cm, 9 degrees |
+| Tree Lifter, hand at `carry` | up to 0.7 m/s and 21 cm, some on their backs | less than 0.1 m/s, less than 1 cm, 1 degree |
+| Roller Tube, hand low | 0.5 m/s, 5 to 6 cm, 12 degrees | 0.1 to 0.2 m/s, 2 cm, 5 degrees |
+| Roller Tube, hand high | 0.4 m/s, 5 to 7 cm, 14 degrees | 0.1 to 0.2 m/s, 1 to 2 cm, 4 degrees |
+| Roller Tube, hand at `carry` | 0.6 to 0.7 m/s, 15 to 25 cm, some on their backs | less than 0.1 m/s, less than 1 cm, 6 degrees |
+| Class Bot Plus, hand low | 0.3 to 0.4 m/s, 3 to 5 cm, 8 degrees | 0.2 to 0.3 m/s, 2 to 4 cm, 6 degrees |
+| Class Bot Plus, hand high | up to 0.6 m/s and 27 cm, some on their backs | up to 0.2 m/s and 5 cm, 14 degrees |
+
+Tree Lifter leaves the wall faster than before. Its bars take up the crash like a spring and push it back. But it stays level, so it stops sooner. Every robot comes at 1.4 m/s. So the wall gives back less than a third of the energy.
+
+**How far does a lift bend?** We use 200 N.m for a whole radian, so 100 N at the lowest point of the hand turn it by 6 degrees. That is an estimate for thin aluminium and plastic brackets. How soon the bars stop swinging is an estimate as well: a bar that bends at 1 radian a second is held back as much as one that is bent by 0.05 radians. With twice as much Tree Lifter would leave the wall with 0.63 m/s instead of 0.66 m/s. Nobody has measured either of them.
 
 ## Differences from reality, on purpose
 
@@ -73,7 +88,7 @@ A 6 kg robot with 6.8 J is as fast as 1.5 m/s. [A test](../../src/sim/energy.tes
 |---|---|---|
 | A foam piece at a robot counts as heavier than it is: 0.25 kg where the robot stands on it, 0.013 kg where the robot pushes it sideways, and 2 kg where it pushes the piece against a wall, the side of the bumper or another robot. [How we count](#how-heavy-is-a-piece-at-a-robot) | A robot thousands of times heavier would otherwise push it through the mat or the wall. Nothing sinks into the mat from a push sideways, so a smaller number is enough there | Driving over a block lifts the robot, as it should. A piece in the claw keeps its real mass. On the floor a piece presses with its own weight only |
 | When several parts of one robot touch a piece, it counts alike for all of them | With two numbers for one piece the forces no longer fit together, and the robot pushes itself. A cone stuck between two bars of the frame drove robots off at up to 5 m/s, and the claw of Tree Lifter once jumped up at 4 m/s | None that a player can see. We put 720 robots down in the middle of standing pieces, and none got faster than 1 m/s |
-| Standing cones brake a robot too much, because of the row above | With their real mass, pieces sank into the mat or shot away | At a fifth of full power one cone in front of the frame takes 2 to 3 % of the speed, three cones take 7 to 8 %. At half power three cones take 9 to 12 %. Blocks take nothing. Twelve cones in one block stop every robot at a fifth of the power, and two of the three at half power. At full power all three push them away. Real cones would hardly be felt |
+| Standing cones sometimes brake a robot too much, because of the row above | With their real mass, pieces sank into the mat or shot away | In the middle of 12 tries one cone takes 0.2 % of the speed and five cones take 1 to 2 %. Twelve cones in one block take 3 to 7 % at full power, in the middle of 48 tries, and 8 to 12 % on average. Real ones would take about 1 %. When a cone falls under the frame it can carry a part of the robot, and the wheels lose grip. In the worst try five cones took 48 % at half power, and twelve took 45 % at full power. Before, twelve cones stopped every robot at a fifth of the power and took half of its speed at full power |
 | The frame is open between its bars, as on the real robot. Above the bars everything is one box | The parts up there have many small gaps, and a shape for each would cost too much computing time | A cone can stand between two bars, but only as deep as the bars are thick |
 | Only the frame and the wheels dent foam | A claw presses with little force and would leave a mark of a few tenths of a millimetre | See [Foam gives way](#foam-gives-way) |
 | An omni wheel is two bodies: a tread that only meets the floor and slides along its axle, and a hub that meets pieces and walls | The engine knows friction in all directions only | The tread is put back on its axle after every step. Its rollers drag with 4 % of the weight (estimate). The hub has a second motor that makes it follow the tread. It is always one step late and brakes a little: robots reach 1.43 m/s instead of the 1.49 m/s of the free motor. Without it they cross the bumper as often, but Roller Tube needs 3.7 s instead of less than 3.5 s to turn off it, and a low hand that rocks on the bumper gets 0.46 J back instead of 0.2 J at most. So we kept it |
@@ -90,7 +105,6 @@ A 6 kg robot with 6.8 J is as fast as 1.5 m/s. [A test](../../src/sim/energy.tes
 | The mat gives way by 1 mm under a wheel, and not at all under a piece | Too costly to simulate | A cone under a robot stands a little too high, by less than a millimetre |
 | No other air drag | Small at these speeds | Falling and thrown pieces behave slightly too lively |
 | A contact that would push a piece through the thing it touches is left out for one step | About once in 100,000 contacts the engine takes the opposite direction. Of 2160 cones that fell over, 4 went through the mat | None that a player can see. Now it is 0 of 9360 |
-| After a push of more than 1,500 N between a robot and a wall, a container, a post or the bumper, the next step starts afresh | The engine starts every step from the pushes of the step before. A tube wedged between two containers kept pushes that nothing caused any more. They grew to 18,000 N and threw Roller Tube out of the field. One fresh step deletes them | None in a match: in 240 measured matches it never happened. A crash at full speed gives 1,200 N at most, and another robot that presses for 3 seconds does not give more. In 1,300 tries to jam Roller Tube for 8 seconds, with the hand moving, there were at most 10 fresh steps, and it never got faster than 2.2 m/s |
 | The mat can only push up | The same fault once pushed the claw of a fallen robot 16 cm down into the mat, and the robot flew up at 128 m/s | None that a player can see |
 | A piece that gets out of the field is put back at the nearest free place. A fallen cone stays fallen | Nobody can fetch it during a match | Rare. The simulator counts how often it happens |
 | No fuse, no weak battery, no drag in chain and axles | Their values are not known for this kit | A real robot is a little slower, and long pushing can blow its fuse |
@@ -215,13 +229,15 @@ This is the one help that also works at full pace. It is for safety and does not
 
 **It stops pushing when something throws it back.** The two robots with a lift can bounce at a wall while the key is down. The wheels push the hand against the wall, the bars of the lift bend like a spring, and the spring pushes the robot back. That is real: [the bars](#the-bars-of-a-lift) give back no more than they took. But a real team would not let its robot hammer at a wall. So the program counts: thrown back twice in the same place, the motors get 25 % of their power. After the third time they get none. Letting go of the key gives all of it back, and so does another place. It never acts on the bumper or right in front of it, because there a robot needs all its power. A real drive hub does something like it: it turns down the current of a motor that cannot turn.
 
-| Robots that still swing 4 seconds after `W` goes down | Before | Now |
+| Robots that still swing 4 seconds after `W` goes down | Without the program | With it |
 |---|---|---|
-| Tree Lifter at a wall, in a corner, at a container | 111, 16 and 96 | 0, 3 and 7 |
-| Roller Tube | 19, 8 and 21 | 0, 1 and 1 |
-| Class Bot Plus | 28, 0 and 1 | 21, 0 and 0 |
+| Tree Lifter at a wall, in a corner, at a container | 32, 0 and 11 | 4, 0 and 0 |
+| Roller Tube | 2, 0 and 4 | 2, 0 and 4 |
+| Class Bot Plus | 17, 1 and 6 | 15, 1 and 6 |
 
-Each number counts 168 tries with 168 different starts: all paces and 7 hand positions. A swing counts from 3 mm on. Those of Class Bot Plus are about 1 cm wide, and too slow to count as a throw. After 3 seconds 1,466 of all 1,512 robots stood still, and that includes the way to the wall. Before it were 1,193. All of them drove away when the other key went down.
+So Tree Lifter still needs it. The other two hardly swing any more since the bars of the lift have no motors.
+
+Each number counts 168 tries with 168 different starts: all paces and 7 hand positions. A swing counts from 3 mm on. Those of Class Bot Plus are about 1 cm wide, and too slow to count as a throw. After 3 seconds 1,465 of all 1,512 robots stood still, and that includes the way to the wall. STUCK
 
 The program does not make the bumper harder. With and without it the robots got over the bumper equally often. That is also why Roller Tube can still bounce there with its tube down.
 
@@ -318,16 +334,28 @@ The help of Easy steers against the pull, but only near the lines of the field: 
 | The same, but so slanted that the robot hits the side wall | up to 0.89 | up to 0.52 |
 | Backwards into the wall at calm speed | 0.85 to 0.90 | 0 |
 | Backwards into the wall at full speed | 1.35 to 1.42 | 0 |
-| Into the wall with the hand down, calm | up to 0.29 | 0.66 to 1.09 |
-| Into the wall with the hand down, full speed | up to 0.49 | 1.29 to 1.68 |
-| Into the wall with the hand up, full speed | Class Bot Plus 1.22, the others up to 0.80 | Class Bot Plus 0.13, the others 0.45 to 0.74 |
+| Ahead into the wall, calm | up to 0.90 | the next table |
+| Ahead into the wall, full speed | up to 1.47 for Class Bot Plus, 1.12 for Tree Lifter, 0.53 for Roller Tube | the next table |
 | Back to back into another robot, both at full speed | 1.28 to 1.50 | 0 |
+
+At a wall the position of the hand decides. This is what it feels, in 12 tries for each position:
+
+| Hand | Class Bot Plus | Tree Lifter | Roller Tube |
+|---|---|---|---|
+| Pulled in (`carry`), calm | 0.11 to 0.12 | 0.28 to 0.33 | 0.48 to 0.58 |
+| Low (`pickup-block`), calm | 0.61 to 0.66 | 0.85 to 0.93 | 1.00 to 1.13 |
+| High (`place-2`, `place-cone`), calm | 0.63 to 0.75 | 0.89 to 1.15 | 1.03 to 1.28, **broken in 13 of 24** |
+| Pulled in, full speed | 0.13 to 0.15 | 0.41 to 0.47 | 0.66 to 0.81 |
+| Low, full speed | 1.03 to 1.29, **broken in 10 of 12** | 1.43 to 1.57, **always broken** | 1.61 to 1.68, **always broken** |
+| High, full speed | 0.90 to 1.05, never broken | 1.55 to 1.70, **always broken** | 1.73 to 2.01, **always broken** |
+
+A hand that is held high on a lift hits even harder than a low one. Roller Tube can lose it at calm speed. So pull the hand in with the key for `carry` before you come near a wall.
 
 So the hardest crossing of the bumper stays more than a quarter below the first warning, as long as the robot does not hit the wall beside it. Tree Lifter and Roller Tube carry their hand in front of the wheels, and the bars of the lift bend a little.
 
 **Where the limits come from.** They are estimates. Nobody has published at which blow these parts fail.
 
-- **The servo.** It holds 1.1 N.m, about 120 N at the edge of its small gear. During 0.025 s that stops a robot of 6 kg by 0.5 m/s. Below this the motor can hold on, above it the teeth take the blow. They break only in a crash at full speed, not in a calm one. In version 0.5 that limit was 0.8 m/s. Then we took the motors out of [the bars of the lift](#the-bars-of-a-lift). The bars alone are stiffer, and the hand feels the same crash up to 40 % harder. REV says that a shock load can damage the gears of [this servo](https://docs.revrobotics.com/rev-crossover-products/servo/srs), and sells [new ones](https://docs.revrobotics.com/rev-crossover-products/servo/srs/srs-v1-gear-replacement).
+- **The servo.** It holds 1.1 N.m, about 120 N at the edge of its small gear. During 0.025 s that stops a robot of 6 kg by 0.5 m/s. Below this the motor can hold on, above it the teeth take the blow. So the teeth break in a crash at full speed. In a calm one they hold, except when Roller Tube holds its hand high. In version 0.5 that limit was 0.8 m/s. Then we took the motors out of [the bars of the lift](#the-bars-of-a-lift). The bars alone are stiffer, and the hand feels the same crash up to 40 % harder. REV says that a shock load can damage the gears of [this servo](https://docs.revrobotics.com/rev-crossover-products/servo/srs), and sells [new ones](https://docs.revrobotics.com/rev-crossover-products/servo/srs/srs-v1-gear-replacement).
 - **The chain.** It does not tear. A chain of this size holds [about 3500 N](https://catalog.tsubaki.ca/viewitems/rs25-through-rs240-chains/rs25-roller-chains), and the wheels slide long before, at about 95 N. But a hard stop can move a motor or an axle in its slot. Then the chain is loose, and [a loose chain jumps over the teeth or falls off](https://game-manual-0.readthedocs.io/en/stable/docs/power-transmission/chain.html). The limit lies between a calm hit at a wall, which a robot should survive, and one at full speed.
 
 **What is simpler than in reality**
