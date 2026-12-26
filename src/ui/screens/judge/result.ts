@@ -4,8 +4,9 @@ import type { Judgement, Violation } from '../../../modes/judging';
 import { MATCH_SECONDS, RULES, type PenaltyId } from '../../../spec/rules';
 import { missedMost, percentOf, seenLine, wrongLine } from '../../logic/judge-words';
 import { clockAt } from '../../logic/time-line';
-import { el, ignoreHeldKeys, walkWithArrows } from '../../parts/dom';
+import { el, walkWithArrows } from '../../parts/dom';
 import { linkFor } from '../../parts/penalty-card';
+import { quietButtons } from '../../parts/quiet-buttons';
 import { rulePicture } from '../../parts/rule-pictures';
 import { mainButton, sheet } from '../../parts/sheet';
 import type { JudgedResult, UiActions } from '../../types';
@@ -43,7 +44,7 @@ export function createJudgedResult(actions: UiActions) {
     el('div', { class: 'column-side' }, rules),
   );
   const element = el('div', { class: 'judge-result' }, paper);
-  const guard = ignoreHeldKeys(element);
+  const guard = quietButtons(element);
 
   function ruleRow(rule: PenaltyId, violations: readonly Violation[], judgement: Judgement) {
     const mine = violations.filter((one) => one.rule === rule);

@@ -5,6 +5,7 @@ import { ROBOTS } from '../../src/robots';
 import { event, side, trees, type Counts } from '../../src/ui/logic/testing';
 import { makeUp, type MadeUp } from './made-up';
 import { expect, test } from './problems';
+import { holdClock, moveUntil } from './still-clock';
 import { result as saved, visitWith } from './visit';
 
 const [classBot, treeLifter] = ROBOTS;
@@ -82,7 +83,7 @@ test('each of the two chooses with the own keys, and both ready keys start the m
   await page.setViewportSize(WIDE);
   await visitWith(page, { settings: { quality: 'fast', keysChecked: true, friend: FRIEND } });
   await openTwo(page);
-  const robots = page.locator('.two-person .robot-row strong');
+  const robots = page.locator('.two-person .stepper strong');
   await expect(robots.nth(0)).toHaveText(classBot!.name);
   await page.keyboard.press('KeyD');
   await expect(robots.nth(0)).toHaveText(treeLifter!.name);
@@ -174,26 +175,33 @@ test('in the pause both find their keys and their speed, and one window is wide 
   await expect(half(page, 'Blue')).toBeVisible();
   await page.setViewportSize({ width: 800, height: 600 });
   await expect(pause, 'the match waits for room').toBeVisible();
+  // Nobody has to drive for this, so it needs no room.
+  await pause.getByRole('button', { name: /^End and count/ }).click();
+  await expect(pause).toBeHidden();
 });
 
 test('the result names the winner and waits until both hands are quiet', async ({ page }) => {
+  await page.clock.install();
   const say = await playTwo(page);
+  await holdClock(page);
   await say({
     status: { phase: 'finished' },
     result: resultOf(trees(1), trees(2, { 'P-HIT': 1 })),
   });
   const shown = page.getByRole('region', { name: 'Result' });
+  await moveUntil(page, shown);
   await expect(shown.getByRole('heading', { level: 1 })).toHaveText(/^Red wins by/);
   await expect(shown.getByRole('region', { name: 'Blue' })).toContainText('No penalty');
   await expect(shown.getByRole('region', { name: 'Red' })).toContainText('Hitting the opponent');
   for (let press = 0; press < 12; press++) {
     await page.keyboard.press(press % 2 ? 'Enter' : 'Space');
-    await page.waitForTimeout(150);
+    await page.clock.fastForward(150);
   }
   await expect(shown, 'both went on playing for a moment').toBeVisible();
-  await page.waitForTimeout(1100);
+  await page.clock.fastForward(1100);
   await shown.getByRole('button', { name: 'Swap sides' }).focus();
   await page.keyboard.press('Enter');
+  await page.clock.resume();
   await expect(half(page, 'Blue')).toBeVisible({ timeout: 30_000 });
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Paused' })).toContainText(
@@ -215,4 +223,15 @@ test('the results name both teams of a match of two friends', async ({ page }) =
   const rows = page.getByRole('table').last().locator('tbody tr');
   await expect(rows.nth(0)).toContainText('Red beat Blue');
   await expect(rows.nth(1)).toContainText('Two players, Solo match');
+});
+
+test('the settings lead to the keyboard check and back', async ({ page }) => {
+  await visitWith(page, { settings: { quality: 'fast' } });
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const link = page.getByRole('button', { name: 'Check the keyboard for two players' });
+  await link.click();
+  await expect(page.getByRole('heading', { name: 'Keyboard check' })).toBeVisible();
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+  await expect(link).toBeFocused();
 });

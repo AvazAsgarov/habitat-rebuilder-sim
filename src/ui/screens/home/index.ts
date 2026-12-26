@@ -2,11 +2,11 @@
 import type { ModeDefinition } from '../../../modes/types';
 import { paceOf, pathOf, type Evidence, type Marks } from '../../../progress';
 import type { Settings } from '../../../progress/types';
-import { el, ignoreHeldKeys } from '../../parts/dom';
+import { el } from '../../parts/dom';
 import { createKeyCheck } from '../../parts/key-check';
 import { keyOverview } from '../../parts/keycaps';
 import { icon } from '../../parts/icons';
-import { botRobotChoice } from '../../parts/opponent-choice';
+import { quietButtons } from '../../parts/quiet-buttons';
 import { ruleLink } from '../../parts/rule-link';
 import {
   breakdownsChoice,
@@ -31,7 +31,8 @@ export interface HomeScreen {
   readonly element: HTMLElement;
   /** The newest result comes first. */
   show(settings: Settings, known: Evidence, marks: Marks): void;
-  focus(): void;
+  /** `wasPlaying`: the key that led here must not press a button of this page as well. */
+  focus(wasPlaying: boolean): void;
   /** As it was chosen here. */
   treeValue(): TreeValue;
 }
@@ -90,7 +91,6 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     marks = {};
     refresh();
   });
-  const botRobot = botRobotChoice(data.robots, change);
   const pace = paceChoice('home', change);
   const breakdowns = breakdownsChoice('home', change);
   const quality = qualityChoice('home', change);
@@ -98,6 +98,9 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
   const pieces = pieceChoice('home', change);
   const tree = treeChoice('home', change);
   const keys = el('div', { class: 'scroll' });
+  const checkKeys = el('button', { type: 'button', class: 'page-link' });
+  checkKeys.append('Check the keyboard for two players', icon('right'));
+  checkKeys.addEventListener('click', () => openCheck(null));
 
   const element = el('main', { class: 'screen home' });
   const drawer = createDrawer(
@@ -120,7 +123,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
           camera.element,
           pieces.element,
           tree.element,
-          botRobot.element,
+          checkKeys,
           el('p', { class: 'version' }, `Version ${data.version}`),
         ),
       },
@@ -155,7 +158,8 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
   element.append(front.element, drawer.element, stage.element, stage.spoken);
   element.dataset.page = 'front';
   drawer.element.hidden = true;
-  const guard = ignoreHeldKeys(element);
+  // Here the arrow keys choose the robot, and they press nothing.
+  const guard = quietButtons(element, false);
 
   /** The robot has the room beside the menu and above its plate. */
   const measure = (): void => {
@@ -215,7 +219,6 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     camera.set(settings.camera);
     pieces.set(settings.pieceLook);
     tree.set(settings.treeValue);
-    botRobot.set(settings.botRobot);
     resultList.show(state);
     twoPlayers.show(settings);
     keys.replaceChildren(keyOverview(robot, settings.level));
@@ -229,11 +232,11 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
       marks = nextMarks;
       refresh();
     },
-    focus() {
+    focus(wasPlaying) {
       drawer.closeAll();
       // The picture is drawn right after this, so it has to know its room already.
       measure();
-      guard.arm(250);
+      if (wasPlaying) guard.ask();
       front.focus();
     },
     treeValue: () => settings.treeValue,

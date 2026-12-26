@@ -19,6 +19,16 @@ const under = (page: Page, heading: string): Locator =>
     .locator('section', { has: page.getByRole('heading', { name: heading, exact: true }) })
     .last();
 
+test('the first press counts, however late the first picture comes', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.requestAnimationFrame = () => 0;
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Robot', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(classBot!.name);
+});
+
 test('plate, robot page and recipe speak of the robot that was chosen', async ({ page }) => {
   await page.goto('/');
   for (const robot of ROBOTS) {
@@ -60,6 +70,7 @@ for (const [width, height] of [
       /^Path/,
       'Start',
       /^Two players/,
+      'Next robot of the bot',
       'Settings',
       'Full screen',
     ]) {

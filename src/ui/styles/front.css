@@ -103,7 +103,7 @@
 /* Matches on the left, drills on the right. Start keeps its place when a bot takes part. */
 .choices {
   flex: none;
-  min-height: 15.2rem;
+  min-height: 17.6rem;
   margin: 0 -0.3rem 0 -0.7rem;
 }
 
@@ -290,7 +290,7 @@
 }
 
 /* A low window: the title stands in one line. */
-@media (max-height: 760px) {
+@media (max-height: 800px) {
   .front h1 {
     font-size: 2.2rem;
   }
@@ -298,6 +298,13 @@
   .front h1 span {
     display: inline;
     font-size: inherit;
+  }
+}
+
+@media (max-height: 700px) {
+  .front {
+    gap: 0.65rem;
+    padding-top: 1rem;
   }
 }
 
@@ -389,11 +396,43 @@
   }
 }
 
-/* Hardly any window: both ways to play share a line, and the best score waits on the results page. */
+/* Hardly any window: both ways to play and the best score share a line. */
 @media (max-height: 420px) {
-  .go > div,
+  .conditions {
+    gap: 0.15rem;
+  }
+
+  .conditions .choice-row {
+    padding-block: 0.1rem;
+  }
+
+  .conditions .choice-row .taped > span {
+    padding-block: 0.1rem 0.16rem;
+  }
+
+  .conditions .stepper button {
+    height: 1.7rem;
+  }
+
+  .go {
+    grid-template-columns: auto 1fr auto;
+    column-gap: 0.6rem;
+  }
+
+  .go > div {
+    grid-column: 2;
+    text-align: right;
+  }
+
+  .go > div > [aria-hidden],
+  .best span,
   .two-link small {
     display: none;
+  }
+
+  .best strong {
+    font-size: 1rem;
+    white-space: nowrap;
   }
 
   .two-link {

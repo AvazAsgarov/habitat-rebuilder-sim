@@ -21,8 +21,8 @@ Updated: 2026-12-25. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 | The rules | One page with the tree and every penalty, drawn from the numbers that the referee uses. What rests on our own reading says so |
 | Learning path | Twelve steps from the first block to a win against Champion. The home screen starts the next one, and the result says when one is done |
 | Breakdowns | A setting, off at first. A hard crash breaks a chain or the hand of either robot, a rescue repairs it. Whole matches of the automatic drivers and every way over the bumper stay without a warning |
-| Cameras | Four, with a calm walk from one to the next, and a free one in your hand |
-| Speed | 60 pictures per second for every robot, in a full match and in a replay with the close-up camera. Measured on an Intel Core Ultra 7 laptop with integrated graphics, at 1920 x 1080 and high quality. The graphics chip needs 8 to 9 ms for a picture, and 16.7 ms are allowed |
+| Cameras | Four, with a calm walk from one to the next, and a free one in your hand. Two players have a half each. From the driver's place a small picture shows the hand at the container |
+| Speed | 60 pictures per second for every robot, in a full match and in a replay with the close-up camera. Measured on an Intel Core Ultra 7 laptop with integrated graphics, at 1920 x 1080 and high quality. The graphics chip needs 8 to 9 ms for a picture, and 16.7 ms are allowed. Two halves run at 60 as well, on every quality level ([measured](design/physics-notes.md#drawing)) |
 
 ## Known gaps
 
@@ -34,7 +34,6 @@ Updated: 2026-12-25. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - When Roller Tube comes down on a block that lies 2 cm beside its middle, it can push itself away. Seen in 1 of 110 tries.
 - With three to five loose pieces at the foot of the bumper, a robot sometimes hangs on them for a second or more: Tree Lifter in 11 of 208 tries, Class Bot Plus in 13, Roller Tube in 16.
 - Three or four fallen cones under the frame can carry the whole robot. Then no wheel has grip, and only a rescue helps. A real team would have to lift it too. [Why](design/physics-notes.md#what-a-fallen-cone-does-to-a-robot).
-- Foam gives way, but the picture does not show the dent yet ([#100](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/100)).
 - Standing cones brake a robot too much when many of them stand close together ([#20](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/20)). Twelve cones in one block stop every robot at a fifth of the motor power, and two of the three at half power. Real ones would brake with about 0.35 N, here the robot feels about 20 N. One to three cones take 2 to 12 % of the speed.
 - With breakdowns on, the limits for a warning and for harm are estimates. Nobody has crashed a real robot from this kit to measure them ([why these numbers](design/physics-notes.md#what-a-hard-hit-breaks)).
 - The bars of a lift give back more energy than a wall puts into them ([#113](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/113)). Tree Lifter and Roller Tube bounced at a wall because of it. Now the driver program stops that, but the bars are still wrong.
@@ -87,9 +86,7 @@ Updated: 2026-12-25. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 **On the screen**
 
-- In the "behind" camera the arm hides part of a container when the robot stands close to it.
-- In the view from above, in a window that is higher than wide, a penalty card lies over one or two containers of the opponent while it shows.
-- The small orange gears of the servos stand still while the racks move, on all three robots. The gears of the arm and the lift turn ([#26](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/26)).
+- From the driver's place the robot hides the container in the large picture. The small picture beside it shows it, but it is a camera that no team has in a real match.
 - The hall around the field is empty: no people, no tables, no other teams. Its final look belongs to phase 8.
 - Holding the right Shift key for 8 seconds can open a Windows question about Filter Keys. The left one does not.
 

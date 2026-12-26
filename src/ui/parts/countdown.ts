@@ -1,19 +1,19 @@
-/** The big numbers before the start. "Go" follows them; without a countdown nothing appears. */
+/**
+ * The numbers before the start, in the place of the clock: the field stays free, so that everybody
+ * can plan the first way. "Go" follows them; without a countdown nothing appears.
+ */
 import type { SessionStatus } from '../../modes/types';
-import type { Team } from '../../spec/field';
 import { el, onChange, reducedMotion } from './dom';
 
 const GO_MS = 700;
 
 export function createCountdown() {
   const count = el('strong', {});
-  const side = el('span', { class: 'countdown-side' });
   const element = el(
     'div',
     { class: 'countdown', hidden: true },
     el('span', {}, 'Get ready'),
     count,
-    side,
   );
   let timer = 0;
   const show = onChange((text: string) => {
@@ -33,11 +33,7 @@ export function createCountdown() {
   });
   return {
     element,
-    /** `sideText` tells the player which team is theirs. */
-    start(sideText: string | null, team: Team = 'blue') {
-      side.hidden = sideText === null;
-      side.textContent = sideText;
-      side.dataset.owner = team;
+    start() {
       show('');
       element.hidden = true;
     },

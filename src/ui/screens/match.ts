@@ -183,20 +183,20 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
     duelBoard.element,
     drillBoard.element,
     news.banner,
+    countdown.element,
   );
-  const line = el('div', { class: 'message-line' }, hint.element);
-  const keys = el('div', { class: 'match-bottom' }, keyHelp, keyHint);
+  const line = el('div', { class: 'hint-place' }, hint.element);
+  const cardColumn = el('div', { class: 'card-column' }, news.cards, penalties.element);
+  const keys = el('div', { class: 'match-keys' }, keyHelp, keyHint);
   const element = el(
     'section',
     { class: 'screen match', 'aria-label': 'Match display' },
     left,
-    el('div', { class: 'match-middle' }, board, line),
-    el('div', { class: 'match-right' }, tools, news.cards, penalties.element),
-    keys,
-    countdown.element,
+    board,
+    el('div', { class: 'match-right' }, tools, cardColumn),
+    el('div', { class: 'match-bottom' }, line, keys),
     spoken,
   );
-  const cards = (): HTMLElement => (news.cards.hidden ? penalties.element : news.cards);
   const seeFromAbove = placeNews(
     {
       display: element,
@@ -205,7 +205,8 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       board,
       banner: news.banner,
       hint: hint.element,
-      cards,
+      cards: news.cards,
+      column: cardColumn,
       keys,
     },
     onEdges,
@@ -247,7 +248,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       say('');
       counters.reset();
       hint.set(NO_HINT);
-      countdown.start(isDuel() ? 'You are blue' : null);
+      countdown.start();
       chosenCamera = settings.camera;
       setCamera(CAMERA_NAMES[chosenCamera]);
       drawKeys(settings);

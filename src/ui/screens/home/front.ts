@@ -10,7 +10,7 @@ import { choice } from '../../parts/choice';
 import { el } from '../../parts/dom';
 import { createFullScreenButton } from '../../parts/full-screen';
 import { icon } from '../../parts/icons';
-import { skillChoice } from '../../parts/opponent-choice';
+import { botRobotChoice, skillChoice } from '../../parts/opponent-choice';
 import { fieldEdge } from '../../parts/sheet';
 import type { UiData } from '../../types';
 import { createNextStep } from './next-step';
@@ -26,7 +26,7 @@ export interface FrontActions {
 
 /** `pages` are the buttons that lead to everything else. */
 export function createFront(
-  { modes }: UiData,
+  { modes, robots }: UiData,
   actions: FrontActions,
   pages: readonly HTMLElement[],
 ) {
@@ -55,6 +55,7 @@ export function createFront(
     ),
   );
   const bot = skillChoice('home', actions.change);
+  const botRobot = botRobotChoice(robots, actions.change);
   const level = choice<AssistLevel>({
     name: 'home-level',
     title: 'Help',
@@ -68,11 +69,14 @@ export function createFront(
     'div',
     { class: 'choices' },
     modeChoice,
-    el('div', { class: 'conditions in-rows' }, bot.element, level.element),
+    el('div', { class: 'conditions in-rows' }, bot.element, botRobot.element, level.element),
   );
   // The answers are no buttons, so Enter on them would do nothing.
   choices.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' && !event.repeat && !event.defaultPrevented) actions.start();
+    const isAnswer = event.target instanceof HTMLInputElement;
+    if (event.key === 'Enter' && isAnswer && !event.repeat && !event.defaultPrevented) {
+      actions.start();
+    }
   });
   const speed = el('small', { class: 'speed' });
   const start = el(
@@ -113,6 +117,8 @@ export function createFront(
       bot.element.hidden = !mode.opponent || isJudged;
       level.element.hidden = isJudged;
       bot.set(settings.botSkill);
+      botRobot.element.hidden = !mode.opponent;
+      botRobot.set(settings.botRobot);
       level.set(settings.level);
       speed.textContent = isJudged ? '' : speedName(paceOf(settings));
       const what = isJudged ? mode.title : `${mode.title}, ${speed.textContent}`;

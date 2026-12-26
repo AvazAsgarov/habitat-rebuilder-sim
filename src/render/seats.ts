@@ -2,10 +2,11 @@
 import type { Scene, WebGLRenderer } from 'three';
 import type { Team } from '../spec/field';
 import { Eye } from './eye';
-import { Split } from './split';
+import { boxOf, FRAME } from './inset';
+import { Split, type Part } from './split';
 import type { PlayerView, ViewOptions } from './types';
 
-/** The room behind everything, and the line between two halves. */
+/** The room behind everything, and the line between two halves or round the small picture. */
 export const HAZE = 0xdfe3e6;
 const INK = 0x15191c;
 
@@ -74,12 +75,16 @@ export class Seats {
   draw(renderer: WebGLRenderer): void {
     if (this.players === 1) this.drawEye(renderer, this.all[0]);
     else this.drawHalves(renderer);
+    const parts = this.split.parts(this.width);
+    this.all.forEach((eye, i) => {
+      if (eye.inset.opened > 0) this.drawInset(renderer, eye, parts[i]!);
+    });
   }
 
   /** Nobody sees what belongs to the eye of another one. */
-  drawEye(renderer: WebGLRenderer, eye: Eye): void {
+  drawEye(renderer: WebGLRenderer, eye: Eye, camera = eye.camera): void {
     eye.group.visible = true;
-    renderer.render(this.scene, eye.camera);
+    renderer.render(this.scene, camera);
     eye.group.visible = false;
   }
 
@@ -109,6 +114,30 @@ export class Seats {
     });
     renderer.setScissorTest(false);
     renderer.setViewport(0, 0, width, height);
+    renderer.autoClear = true;
+  }
+
+  /** The small picture of the hand, over the large one of the same eye. */
+  private drawInset(renderer: WebGLRenderer, eye: Eye, part: Part): void {
+    const { left, bottom, width, height } = boxOf(eye.team, eye.width, eye.height, eye.edges);
+    const x = part.left + left;
+    const only = (frame: number): void => {
+      const [from, to] = [Math.max(part.from, x - frame), Math.min(part.to, x + width + frame)];
+      const seen = Math.round((height + 2 * frame) * eye.inset.opened);
+      renderer.setScissor(from, bottom - frame, Math.max(0, to - from), seen);
+    };
+    renderer.autoClear = false;
+    renderer.setScissorTest(true);
+    only(FRAME);
+    renderer.setClearColor(INK);
+    renderer.clearColor();
+    renderer.setClearColor(HAZE);
+    only(0);
+    renderer.clear();
+    renderer.setViewport(x, bottom, width, height);
+    eye.drawInset({ left, bottom, width, height }, (camera) => this.drawEye(renderer, eye, camera));
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, this.width, this.height);
     renderer.autoClear = true;
   }
 
