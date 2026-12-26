@@ -50,6 +50,8 @@ Each layer only knows the ones above it in this list.
 
 Because the physical world never touches graphics, the same match can run without a screen. That is how rules are tested, bots are tuned and strategies are compared.
 
+**What loads first.** The menu. It is there and answers before the field is, because the 3D view is two thirds of the code and has to be built on the graphics card. The page loads it right after the menu, builds it in portions with short breaks, and shows it when its first picture is done. Whoever presses Start earlier sees "Setting up the field", and the match begins as soon as there is something to see. So nothing that the menu needs may import from `src/render`, only its types. `tests/first-load.test.ts` builds the page and adds up what comes first.
+
 **Tools:** TypeScript, Vite, three.js for drawing, Jolt for physics in a separate worker, Vitest and Playwright for tests. Jolt was chosen by measurement against MuJoCo and Rapier; the results, the settings and the places where we differ from reality on purpose are in [the physics notes](physics-notes.md).
 
 ## The robots
@@ -332,7 +334,7 @@ After 1.0, in any order: tablets and phones, gamepad, code mode with FTC-style c
 ## Quality bar
 
 - 60 frames per second at 1080p on an Intel Core Ultra laptop with integrated graphics; quality steps down by itself when a computer is slower.
-- First load under 10 MB.
+- At most 300 kB before the menu can be used, and 3 MB for the whole game without its films, zipped as they are sent.
 - Every rule in the referee table has at least one automated test that triggers it, one that comes close and does not, and, where it can repeat, one for counting again.
 - Physical checks run automatically: a finished tree stands for 10 seconds, the claw holds each piece, each robot crosses the bumper.
 - Any place where the simulation differs from reality on purpose is written down in [the physics notes](physics-notes.md).
