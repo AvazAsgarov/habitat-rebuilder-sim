@@ -231,7 +231,7 @@
 }
 
 .pages-nav .full-screen span,
-.pages-nav .page-link .icon {
+.pages-nav .page-link:not(.full-screen) .icon {
   display: none;
 }
 
