@@ -4,7 +4,7 @@
  */
 import { containerAt } from '../../rules/zones';
 import { wrapAngle, type Vec2 } from '../../shared/math';
-import { CONTAINER, PLAN, rectToWorld, type Team } from '../../spec/field';
+import { CONTAINER, NURSERY, PLAN, rectToWorld, type Team } from '../../spec/field';
 import { BLOCK } from '../../spec/pieces';
 import { MATCH_SECONDS, MAX_CARRIED, MAX_LOOSE, type RuleId } from '../../spec/rules';
 import { degrees } from '../../spec/units';
@@ -30,7 +30,6 @@ const REST = 45;
 /** The last mistakes are for the picture of the end. */
 const AT_THE_END = MATCH_SECONDS - 14;
 
-const NURSERY = rectToWorld(PLAN.nursery);
 const PLANTING = rectToWorld(PLAN.redPlanting);
 
 /** One way to break a rule. It answers whether it can be done from here, and does it. */

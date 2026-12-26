@@ -4,11 +4,11 @@
  */
 import Jolt from 'jolt-physics/wasm';
 import { scale, type Quat, type Transform, type Vec3 } from '../../shared/math';
+import { GRAVITY } from '../../spec/units';
 import { SimBody, type BodySpec } from './body';
 
 export type JoltModule = Awaited<ReturnType<typeof Jolt>>;
 
-export const GRAVITY = 9.81;
 const VELOCITY_ITERATIONS = 20;
 /**
  * For foam between parts of a robot, which weigh twenty times as much. With fewer rounds the solver

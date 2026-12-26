@@ -3,11 +3,10 @@ import type { Vec3 } from '../../shared/math';
 import { STRIDE } from '../../sim/frame';
 import { BUMPER, CONTAINER, CONTAINER_SPOTS, FIELD_SIZE } from '../../spec/field';
 import { pieceHeight, pieceRadius, type PieceKind } from '../../spec/pieces';
+import { GRAVITY } from '../../spec/units';
 import type { Blow } from './robot-ears';
 import { directionOf } from './places';
 
-/** m/s2. A piece that falls freely gets this much faster, and that is no blow. */
-const GRAVITY = 9.81;
 /** Metres in one picture that are no movement: a piece that was put back into the field. */
 const JUMP = 0.2;
 /** m/s that a piece loses or gains at once. A slower touch of foam makes no sound at all. */

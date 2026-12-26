@@ -3,6 +3,7 @@ import type Jolt from 'jolt-physics/wasm';
 import type { Vec3 } from '../../shared/math';
 import { cross } from '../../shared/transform';
 import type { Joint, LinkDrive } from '../../robots/types';
+import { GRAVITY } from '../../spec/units';
 import { FINGER_DAMPING, fingerStiffness } from '../robot/gripper';
 import type { MotorOrder } from '../robot/motor';
 import { readVector, type SimBody } from './body';
@@ -28,7 +29,6 @@ export interface EngineJoint {
 /** A wheel sinks in this far under its share of the robot: soft tyre on a foam mat. */
 export const WHEEL_SAG = 0.001;
 const WHEEL_DAMPING = 0.7;
-const GRAVITY = 9.81;
 /** Room for quick sideways loads on a finger, on top of its squeeze. */
 const FINGER_RESERVE = 5;
 
