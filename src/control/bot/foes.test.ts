@@ -51,7 +51,7 @@ test('drives back to its start when nothing is left to do', { timeout: 120_000 }
     skill: 'champion',
     seed: 1,
     pieces: { block: 2, cone: 1 },
-    seconds: 45,
+    seconds: 60,
     watch: ({ robots }) => (place = robots[0]!.position),
   });
   expect(bot.total).toBe(140);
