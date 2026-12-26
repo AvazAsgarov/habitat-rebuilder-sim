@@ -23,13 +23,13 @@ Jolt was the only one that passed every test after tuning, and the only one that
 | Setting | Value |
 |---|---|
 | Step | 120 per second; 240 as a quality option. Never tied to the frame rate |
-| Solver iterations | 20 velocity, 4 position; 80 velocity for everything connected with a piece in a claw |
+| Solver iterations | 20 velocity, 4 position; 80 velocity for everything connected with a piece in a claw, or with a hand or an arm at something hard. A light hand has to stop the whole robot there. With 20 rounds the push was still there when the robot already went back, and it flew off as fast as it had come |
 | Penetration slop, convex radius | 0.5 mm, 1 mm (the defaults, 20 mm and 50 mm, are for metre-sized objects) |
 | Motor | straight torque curve: torque limit = stall / free speed x speed error, capped at stall |
 | Wheels | one motor for each side, with a chain to each of its two wheels. So they always turn alike, and the wheel with the better grip gets what the other one cannot use. [A hard hit](#what-a-hard-hit-breaks) can take a chain off |
 | Rotor of a drive motor | 0.000005 kg.m2 in the motor. Behind the gears it counts 358 times as much, so the robot starts and stops as if it was 1.8 kg heavier. The maker does not publish it: this is an estimate from the size and weight of the motor, and 0.000003 to 0.000007 are possible. Without it a wheel is so light that it jumps between standing and spinning 60 times a second when it slips. That shook pieces out of the claw |
 | Claw | position motors. All fingers are steered to their shared middle like a geared pair, and each one presses with its own limited force |
-| Lift | the two bars and the hand are three joints. The second bar and the hand follow the first one with a stiff motor each, which stands in for the closed frame of a real four-bar |
+| Lift | the two bars and the hand are three joints. Only the lower bar has a motor. A spring without a motor keeps the upper bar beside it, and another one keeps the hand level. They stand in for the closed frame of a real four-bar. [Why no motor](#the-bars-of-a-lift) |
 | Lift going down | the program presses with 0.3 N.m at most, plus the weight of the lift. Upwards it has its full strength |
 | Rollers | motors without an end position. The program limits each one to 0.1 N.m, which is 8 N at its edge |
 
@@ -44,6 +44,26 @@ A foam block weighs 2 g, the parts that hold it 40 g and more. Three things made
 | For friction the engine compares two points, one on each body, a few millimetres apart. When both bodies turn, their speeds differ although nothing slides | The difference is worked out and handed to the engine |
 
 A fourth cause was real and not the engine's: one stiff finger cannot hold two blocks that stand 3 mm out of line. Tree Lifter now has a finger of its own for each block. Its full load survived 20 of 20 trips with fast turns, before that 12 of 20.
+
+### The bars of a lift
+
+A robot at a wall must not get back more energy than it brought. We keep a book: what the robot has in speed and height, less the work of its motors. The motors of the wheels and of the lift may add something. Everything else can only take.
+
+Until version 0.5 the book did not add up for the two robots with a lift. The upper bar and the hand had a motor each that made them follow. At a wall these motors worked: they lifted the robot, turned it on its back or made it swing without end. A real bar has no motor.
+
+Now both hang on springs. A spring gives back what somebody put in, and part of it is lost. This is what a robot gets back that holds `W` for 4.5 seconds after the crash, in J, on average and at most of 10 tries:
+
+| | Before | Now |
+|---|---|---|
+| Tree Lifter at a wall | 0.71, 6.82 | 0.004, 0.021 |
+| Tree Lifter at a container | 0.09, 0.77 | 0.001, 0.004 |
+| Roller Tube at a wall | 0.54, 4.66 | 0.012, 0.088 |
+| Roller Tube at a container | 0.22, 1.57 | 0.000, 0.001 |
+| Class Bot Plus, which has no bars, at a wall | 0.004, 0.026 | 0.000, 0.002 |
+
+A 6 kg robot with 6.8 J is as fast as 1.5 m/s. [A test](../../src/sim/energy.test.ts) keeps the book for every robot, at a wall, at the bumper and at a container.
+
+**How far does a lift bend?** We use 200 N.m for a whole radian, so 100 N at the lowest point of the hand turn it by 6 degrees. That is an estimate for thin aluminium and plastic brackets. Nobody has measured it.
 
 ## Differences from reality, on purpose
 
