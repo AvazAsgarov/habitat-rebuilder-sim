@@ -49,11 +49,10 @@ describe('P-CROSS', () => {
   });
 
   test('a turned robot is judged by its real outline', () => {
-    // Standing diagonally before the corner of the red side, where a bounding box would cross.
-    const before = (gap: number) =>
-      scene().robot('blue', 70.5 - gap, 81 + gap, { heading: 45, ...DRIVES });
-    expect(play(referee(), [0.1, before(6)])).toEqual([]);
-    expect(rulesOf(play(referee(), [0.1, before(5)]))).toEqual(['P-CROSS']);
+    // At this distance it crosses only with a corner, not when it looks straight at the containers.
+    const at = (heading: number) => scene().robot('blue', 60, 50, { heading, ...DRIVES });
+    expect(play(referee(), [0.1, at(90)])).toEqual([]);
+    expect(rulesOf(play(referee(), [0.1, at(45)]))).toEqual(['P-CROSS']);
   });
 
   test('red is charged for entering the blue side', () => {

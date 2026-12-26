@@ -1,18 +1,25 @@
 import { rotate } from '../../shared/math';
-import { otherTeam, sideOf, type FloorRect, type Team } from '../../spec/field';
+import type { RobotState } from '../../sim/types';
+import { insideRect, otherTeam, sideOf } from '../../spec/field';
 import { ruleEvent } from '../event';
 import { CROSS_BACK, CROSS_DEEPER, CROSS_TOLERANCE, CROSS_WAY_BACK, TURNS_ABOUT } from '../limits';
-import { grow, overlaps } from '../zones';
+import { depthIn, grow, overlaps } from '../zones';
 import { drives, isIdle, isShoved, isTouched } from './encounter';
 import type { PlayRule } from './types';
 
-/** A robot crosses when it is this far in. */
-const sideInside = (team: Team): readonly FloorRect[] =>
-  sideOf(team).map((rect) => grow(rect, -CROSS_TOLERANCE));
-const SIDES: Record<Team, readonly FloorRect[]> = {
-  blue: sideInside('blue'),
-  red: sideInside('red'),
-};
+type Place = 'floor' | 'bumper';
+
+/**
+ * Where a robot is on the opponent's side. Over the tape any part of the drivetrain counts. The
+ * bumper begins right behind the nursery, where robots touch its edge all the time, and no tape
+ * divides it: there a wheel has to stand on it.
+ */
+function placeAcross({ team, footprint, wheels }: RobotState): Place | null {
+  const { planting, lane, bumper } = sideOf(otherTeam(team));
+  const isOver = [planting, lane].some((zone) => overlaps(footprint, grow(zone, -CROSS_TOLERANCE)));
+  if (isOver) return 'floor';
+  return wheels.some(([x, z]) => insideRect(bumper, x, z)) ? 'bumper' : null;
+}
 
 type Memory = {
   /** How deep the present crossing went, or null when the next one counts. */
@@ -22,18 +29,19 @@ type Memory = {
 };
 
 /**
- * P-CROSS: the drivetrain is on the opponent's side. Counts again once it has left and has come back
- * by a hand's width. A robot that did not get there by itself has a short time to drive home.
+ * P-CROSS: the robot is on the opponent's side. Counts again once it has left and has come back by a
+ * hand's width. A robot that did not get there by itself has a short time to drive home.
  */
 export const crossRule: PlayRule<Memory> = {
   start: () => ({ deepest: null, excused: null }),
   watch(view, robot, memory, encounter) {
     const { time } = view.state;
-    const isInside = SIDES[otherTeam(robot.team)].some((zone) => overlaps(robot.footprint, zone));
+    const place = placeAcross(robot);
     // The front axle stays where it is when the robot turns round to drive home.
-    const axle = robot.position[0] + rotate(robot.rotation, [TURNS_ABOUT, 0, 0])[0];
-    const depth = axle * (robot.team === 'blue' ? 1 : -1);
-    if (!isInside) {
+    const [ahead, , aside] = rotate(robot.rotation, [TURNS_ABOUT, 0, 0]);
+    const axle = [robot.position[0] + ahead, robot.position[2] + aside] as const;
+    const depth = depthIn(otherTeam(robot.team), axle);
+    if (!place) {
       memory.excused = null;
       if (memory.deepest !== null && depth <= memory.deepest - CROSS_BACK) memory.deepest = null;
       return null;
@@ -54,6 +62,7 @@ export const crossRule: PlayRule<Memory> = {
       depth <= excused.depth + CROSS_DEEPER;
     if (isOnItsWay) return null;
     memory.deepest = depth;
-    return ruleEvent(view, 'P-CROSS', robot.team, [], robot.position);
+    const event = ruleEvent(view, 'P-CROSS', robot.team, [], robot.position);
+    return place === 'bumper' ? { ...event, onBumper: true } : event;
   },
 };

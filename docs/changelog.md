@@ -2,6 +2,14 @@
 
 All notable changes, newest first. Versions follow [the phases](design/simulator-design.md#phases).
 
+## 0.6.0 Two players, not released yet
+
+**Better**
+
+- At the bumper a crossing counts only when a wheel stands on the opponent's half. To touch its edge while you pick up pieces costs nothing. The card says "Wrong half of the bumper", and the replay draws the border over it.
+- The tips for the first tree and for the wall now give the same distance.
+- The rules reference says what the competition asks for before and at the finals.
+
 ## 0.5.0 VAR, 2026-12-25
 
 See what went wrong, go back and do it better.

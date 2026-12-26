@@ -3,6 +3,7 @@
  * exact spots where they touch. It works them out from the picture alone, like a person would.
  */
 import type { Clip } from '../../modes/clips';
+import { depthIn } from '../../rules/zones';
 import { add, length, scale, sub, type Vec2, type Vec3 } from '../../shared/math';
 import type { WorldSetup } from '../../sim/types';
 import {
@@ -11,7 +12,6 @@ import {
   otherTeam,
   PLAN,
   rectToWorld,
-  sideOf,
   type Team,
 } from '../../spec/field';
 import type { Extent } from './fit';
@@ -140,9 +140,10 @@ function find(clip: Clip, setup: WorldSetup, solids: Solids): Found {
         ...{ points: pieces.map(placeOf), around: AROUND.load },
       };
     case 'P-CROSS': {
-      const touch = deepestIn(otherTeam(team), solids.robots[own]!);
+      const side = otherTeam(team);
+      const touch = (clip.onBumper ? wheelOn : deepestIn)(side, solids.robots[own]!);
       return {
-        ...{ robots: [own], border: borderOf(otherTeam(team)), touches: [touch] },
+        ...{ robots: [own], border: borderOf(side), touches: [touch] },
         ...{ points: [touch.at], around: AROUND.robot },
       };
     }
@@ -232,14 +233,8 @@ const EVEN = 1e-3;
 
 /** The part of a drivetrain that is farthest inside the side of this team. */
 function deepestIn(side: Team, { drivetrain }: RobotSolids): Touch {
-  const depth = ([x, , z]: Vec3): number =>
-    Math.max(
-      ...sideOf(side).map(({ minX, maxX, minZ, maxZ }) =>
-        Math.min(x - minX, maxX - x, z - minZ, maxZ - z),
-      ),
-    );
   const points = drivetrain.flatMap(pointsOn);
-  const depths = points.map(depth);
+  const depths = points.map(([x, , z]) => depthIn(side, [x, z]));
   const most = Math.max(...depths);
   // A whole bar can be over it alike. Then its middle shows that better than one of its ends.
   const deepest = points.filter((_, i) => depths[i]! > most - EVEN);
@@ -251,6 +246,13 @@ function deepestIn(side: Team, { drivetrain }: RobotSolids): Touch {
   const isAhead =
     Math.abs(z - line[1]![1]) < Math.min(Math.abs(x - line[0]![0]), Math.abs(x - line[2]![0]));
   return { at, across: isAhead ? [0, 0, 1] : [1, 0, 0], gap: 0 };
+}
+
+/** The foot of the wheel that stands on the bumper, on the half of this team. */
+function wheelOn(side: Team, { wheels }: RobotSolids): Touch {
+  const depth = ({ place: { position } }: Solid): number =>
+    depthIn(side, [position[0], position[2]]);
+  return footOf(wheels.reduce((best, wheel) => (depth(wheel) > depth(best) ? wheel : best)));
 }
 
 /** The line round the side of a team that the other robot must not cross, from the wall to the wall. */
