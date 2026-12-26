@@ -606,7 +606,7 @@ test('a drag turns the robot in the menu and leaves the camera of the match alon
   expect(view.turn).not.toHaveBeenCalled();
   pointer('pointerdown', 300, 300);
   pointer('pointermove', 340, 290);
-  expect(view.turn).toHaveBeenCalledExactlyOnceWith(40, -10);
+  expect(view.turn).toHaveBeenCalledExactlyOnceWith(40, -10, undefined);
   pointer('pointerup', 340, 290);
   pointer('pointermove', 400, 290);
   expect(view.turn).toHaveBeenCalledOnce();
@@ -620,9 +620,17 @@ test('a drag during a match looks around, and the camera key brings the chosen c
   pointer('wheel', 200, 100, { deltaY: 100, deltaMode: 0 });
   expect(view.zoom).not.toHaveBeenCalled();
   answerReady();
+  // The half where the drag began stays in the hand, also when the pointer leaves it.
+  view.playerAt!.mockImplementation((x) => ((x as number) < 320 ? 'blue' : 'red'));
   pointer('pointerdown', 300, 300);
   pointer('pointermove', 340, 290);
-  expect(view.turn).toHaveBeenCalledExactlyOnceWith(40, -10);
+  pointer('pointermove', 350, 290);
+  expect(view.turn!.mock.calls).toEqual([
+    [40, -10, 'blue'],
+    [10, 0, 'blue'],
+  ]);
+  pointer('dblclick', 350, 290);
+  expect(view.letGo).toHaveBeenLastCalledWith('red');
   // Nobody asked for another camera in the settings.
   expect(loadSettings().camera).toBe(DEFAULT_SETTINGS.camera);
   view.letGo!.mockReturnValueOnce(true);
@@ -656,7 +664,7 @@ test('the camera key wins against a hand that still moves and a wheel that still
 });
 
 test('the pause menu knows a camera in the hand, and any choice there gives it back', () => {
-  view.isFree = true as never;
+  view.isFree!.mockReturnValue(true);
   startMatch();
   actions.pause();
   expect(ui.showPause!.mock.lastCall![1]).toBe(true);

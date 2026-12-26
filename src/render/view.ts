@@ -179,8 +179,12 @@ export class View implements GameView {
     return false;
   }
 
-  get isFree(): boolean {
+  isFree(): boolean {
     return this.eye.cameraman.isFree;
+  }
+
+  playerAt(): Team {
+    return this.player;
   }
 
   setOptions(options: ViewOptions): void {

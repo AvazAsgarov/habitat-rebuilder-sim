@@ -343,7 +343,7 @@ describe('the view', () => {
       view.turn(200, 0);
       run(1);
       expect(poseOf()).not.toEqual(spot);
-      expect(view.isFree).toBe(false);
+      expect(view.isFree()).toBe(false);
       view.push(scene, live, now);
       run(2);
       poseOf().forEach((value, i) => expect(value).toBeCloseTo(match[i]!, 2));
