@@ -11,6 +11,8 @@ import { rivalOf } from './rival';
 const TOWARDS = { angle: 0.45, seconds: 0.6 } as const;
 /** When it drives straight at this robot, that is clear much sooner. */
 const STRAIGHT = { angle: 0.12, seconds: 0.15 } as const;
+/** At the start of a match the first sign counts. Speed in m/s. */
+const FIRST_SIGN = { angle: 0.7, seconds: 0.05, speed: 0.3 } as const;
 /** Slower than this, in m/s, it does not come. After so many seconds it has stopped. */
 const SLOW = 0.15;
 const RESTS = 0.8;
@@ -36,6 +38,7 @@ export class Hunter {
   /** Since when it has been coming, roughly and straight. */
   private comes: number | null = null;
   private comesStraight: number | null = null;
+  private mayCome: number | null = null;
   private leaves: number | null = null;
   private movedAt = -Infinity;
   private pushedAt = -Infinity;
@@ -69,6 +72,10 @@ export class Hunter {
       speed > SLOW && isSo ? (before ?? time) : null;
     this.comes = since(share > Math.cos(TOWARDS.angle), this.comes);
     this.comesStraight = since(share > Math.cos(STRAIGHT.angle), this.comesStraight);
+    this.mayCome = since(
+      speed > FIRST_SIGN.speed && share > Math.cos(FIRST_SIGN.angle),
+      this.mayCome,
+    );
     this.leaves = since(share < -Math.cos(LEAVES.angle), this.leaves);
     if (this.lasted(this.leaves, LEAVES.seconds)) this.pushedAt = -Infinity;
     if (this.isHunting) this.huntedAt = time;
@@ -80,6 +87,11 @@ export class Hunter {
     const comes =
       this.lasted(this.comes, TOWARDS.seconds) || this.lasted(this.comesStraight, STRAIGHT.seconds);
     return comes || this.player.time - this.pushedAt < REMEMBERS;
+  }
+
+  /** It may be on its way to this one. Whoever waits until that is clear is too late. */
+  get startsToCome(): boolean {
+    return this.lasted(this.mayCome, FIRST_SIGN.seconds);
   }
 
   private lasted(since: number | null, seconds: number): boolean {

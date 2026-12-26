@@ -32,11 +32,13 @@ type Failure = Trouble | 'gone' | 'late' | 'no way' | 'missed' | 'hunted';
 
 /**
  * Nobody knows at the start what the other robot is up to. One that comes straight over sweeps the
- * nursery in front of it, unless this robot has drawn it to the containers by then. In metres from
- * its place at the start, straight ahead over the bumper.
+ * nursery in front of it, unless this robot draws it to the containers. So it drives up to the
+ * bumper, looks, and goes on over it when somebody comes. In metres from the start, straight ahead.
  */
-const FIRST_DRIVE = 2.3;
-/** Seconds of a match in which this can still help. */
+const LOOKS_FROM = 1.2;
+const DRAWS_TO = 2.1;
+/** Up to this second of the match it looks. A bot that takes over later has nothing to open. */
+const LOOKS_UNTIL = 2.1;
 const OPENING = 1;
 /** Metres that it backs off from something that keeps its hand from a container. */
 const AWAY = 0.2;
@@ -113,9 +115,15 @@ export class Play {
   }
 
   private *open(): Keys {
-    const { player, guard } = this;
-    const to = pointAhead(player.stand, FIRST_DRIVE);
-    yield* guard.unless(follow(player, [{ to, backwards: false }]), () => null);
+    const { player, guard, hunter } = this;
+    const start = player.stand;
+    const ahead = (way: number) =>
+      follow(player, [{ to: pointAhead(start, way), backwards: false }]);
+    const comes = () => (hunter.startsToCome ? 'comes' : null);
+    const first = yield* guard.unless(ahead(LOOKS_FROM), comes);
+    const rest = player.wait(Math.max(0, LOOKS_UNTIL - player.time));
+    const then = first === 'comes' ? first : yield* guard.unless(rest, comes);
+    if (then === 'comes') yield* guard.unless(ahead(DRAWS_TO), () => null);
   }
 
   private *recover(failure: Failure): Keys {
