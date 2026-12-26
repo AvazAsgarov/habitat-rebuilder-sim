@@ -2,7 +2,7 @@
 import { keySet, PAGE_KEYS, REPLAY_KEYS, TEAM_AT, type Side } from '../control';
 import type { Pace } from '../control/types';
 import { allowsCrew, hasSpectators, isBot, MODES, getMode } from '../modes';
-import type { OwnTeam, Rival } from '../modes/tournament';
+import type { NextMatch, OwnTeam } from '../modes/tournament';
 import { tournamentMatch } from '../modes/tournament/match';
 import type {
   MatchResult,
@@ -93,8 +93,8 @@ export class Game implements UiActions {
   private mode: ModeDefinition = MODES[0]!;
   /** Two people share the robot in this match. */
   private isCrew = false;
-  /** The team on the other side, in a match of the tournament. */
-  private rival: Rival | null = null;
+  /** The match of the tournament that is played now, and who is on the other side. */
+  private round: NextMatch | null = null;
   /** The step of the path that the match leads to now: when one is done, the next one follows. */
   private step: Skill | null = null;
   /** The one that the player set out to do. */
@@ -170,7 +170,7 @@ export class Game implements UiActions {
     // Against another bot than the one of the step, it is a match like any other.
     this.step =
       SKILLS.find(({ id, bot }) => id === stepId && (bot ?? botSkill) === botSkill) ?? null;
-    this.rival = null;
+    this.round = null;
     // The path is about one person.
     this.load(mode, crew && !this.step);
   }
@@ -183,7 +183,7 @@ export class Game implements UiActions {
     if (!next) return this.goHome(true);
     if (robotId !== this.settings.robotId) this.changeSettings({ ...this.settings, robotId });
     this.step = null;
-    this.rival = next.rival;
+    this.round = next;
     this.load(tournamentMatch, isCrew, { treeValue, seed: next.seed });
   }
 
@@ -230,7 +230,10 @@ export class Game implements UiActions {
 
   private opponent(): OpponentOptions {
     const { robotId, botRobot, botSkill, friend } = this.settings;
-    if (this.rival) return { robotId: this.rival.robotId, skill: this.rival.skill };
+    if (this.round) {
+      const { rival } = this.round;
+      return { robotId: rival.robotId, skill: rival.skill };
+    }
     return this.isAgainstFriend
       ? { robotId: friend.robotId, level: friend.level, pace: paceOf(friend) }
       : { robotId: botRobot === 'same' ? robotId : botRobot, skill: botSkill };
@@ -279,7 +282,7 @@ export class Game implements UiActions {
   }
 
   restart(): void {
-    if (this.rival) return this.playTournament(this.isCrew);
+    if (this.round) return this.playTournament(this.isCrew);
     this.start(this.mode.id, this.step?.id, this.isCrew);
   }
 
@@ -290,7 +293,7 @@ export class Game implements UiActions {
 
   quit(): void {
     this.send({ type: 'stop' });
-    this.goHome(this.rival !== null);
+    this.goHome(this.round !== null);
   }
 
   rewind(): void {
@@ -582,7 +585,7 @@ export class Game implements UiActions {
       this.sound.load(message.setup, { players: this.teams, crowd: hasSpectators(this.mode) });
       this.live = null;
       this.screen = 'match';
-      this.ui.showMatch(this.mode, this.settingsHere, this.step, this.isCrew, this.rival);
+      this.ui.showMatch(this.mode, this.settingsHere, this.step, this.isCrew, this.round);
       this.runToBeat.start(this.mode, message.options, message.setup);
       this.ui.showKeys(this.showsKeys);
       this.speed.start();
@@ -622,7 +625,7 @@ export class Game implements UiActions {
     if (result) {
       const before = { ...this.logbook.known, steps: this.stepsBefore };
       const { result: kept, ...entry } = this.logbook.add(result, this.mode);
-      const tournament = this.rival && { rival: this.rival, counts: this.desk.add(result) };
+      const tournament = this.round && { round: this.round, counts: this.desk.add(result) };
       // Nobody can see that in one match, and the path is about one person.
       if (tournament?.counts && !this.isCrew && this.desk.isOver) this.logbook.reach('tournament');
       // Played once more, it is a match like any other.

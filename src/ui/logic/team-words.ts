@@ -40,6 +40,14 @@ export const midSentence = (side: Side): string =>
 
 export const leadTitle = (side: Side): string => `${does(side, 'take')} the lead`;
 
+/**
+ * In a tournament the other robot belongs to a team with a name. All sentences here say "the bot",
+ * and this puts the name in its place. Without a name the text stays as it is, and the robot
+ * "Class Bot Plus" always does.
+ */
+export const withName = (text: string, name: string | null): string =>
+  name ? text.replace(/(?<!Class )\b(the )?bot\b/gi, name) : text;
+
 /** The reasons in the rules speak to the player. These say the same about somebody else. */
 const REASONS: Partial<Record<RuleId, (side: Side) => string>> = {
   'P-LOOSE': (side) => `A piece was left loose on ${OWN[side]} side.`,

@@ -7,6 +7,7 @@ import { pageKey } from '../../logic/key-names';
 import { whatIsMissing } from '../../logic/missing';
 import { offerOf } from '../../logic/path-words';
 import { QUIET_MS } from '../../logic/quiet';
+import { isLast } from '../../logic/tournament-words';
 import { COUNT_MS } from '../../parts/count-up';
 import { el, walkWithArrows } from '../../parts/dom';
 import { keycaps } from '../../parts/keycaps';
@@ -133,7 +134,9 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
           });
       // A match of a tournament is played once, and the way home leads past the table.
       if (tournament) {
-        firstWords.replaceChildren('To the table');
+        firstWords.replaceChildren(
+          isLast(tournament.round) ? 'To the final table' : 'To the table',
+        );
         goOn = () => actions.quit();
         second = undefined;
       }

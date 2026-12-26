@@ -1,6 +1,6 @@
 import type { ReplaySpeed } from '../control';
 import type { Clip, Span } from '../modes/clips';
-import type { Rival, Tournament } from '../modes/tournament';
+import type { NextMatch, Tournament } from '../modes/tournament';
 import type { MatchResult, ModeDefinition, Moment, SessionStatus } from '../modes/types';
 import type { BestRun } from '../progress/best-runs';
 import type { Evidence, Skill, Step } from '../progress/path';
@@ -128,7 +128,7 @@ export interface AboutResult {
    * Only for a match of the tournament. It does not count when the same match was played in another
    * tab, or the tournament was deleted there.
    */
-  readonly tournament: { readonly rival: Rival; readonly counts: boolean } | null;
+  readonly tournament: { readonly round: NextMatch; readonly counts: boolean } | null;
   /** False when the browser did not keep the result. */
   readonly saved: boolean;
   readonly settings: Settings;
@@ -145,14 +145,14 @@ export interface GameUi {
   showLoading(): void;
   /**
    * `step`: what the player has set out to do. The display says how, until it is reached. `isCrew`:
-   * two people share the robot. `rival`: whose robot the other one is, in a tournament.
+   * two people share the robot. `round`: which match of a tournament it is, and against whom.
    */
   showMatch(
     mode: ModeDefinition,
     settings: Settings,
     step?: Skill | null,
     isCrew?: boolean,
-    rival?: Rival | null,
+    round?: NextMatch | null,
   ): void;
   /** The step is reached, and it stays done whatever happens now. `next` can follow in this match. */
   showStepReached(next: Skill | null): void;

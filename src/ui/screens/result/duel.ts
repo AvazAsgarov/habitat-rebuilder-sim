@@ -8,6 +8,7 @@ import type { Bill } from '../../logic/bill';
 import { endingOf, headline, otherLevel, whatDecided } from '../../logic/duel';
 import { formatMoment, formatPoints } from '../../logic/format';
 import { conditionsOf, opponentName, speedName } from '../../logic/names';
+import { withName } from '../../logic/team-words';
 import { isNewBest } from '../../logic/verdict';
 import { whyFewerTrees, type Reason } from '../../logic/work';
 import { el } from '../../parts/dom';
@@ -39,12 +40,13 @@ export function duelResult(
   const opponent = result.opponent!;
   const { team, treeValue } = result;
   const { tournament } = about;
+  const name = tournament?.round.rival.name ?? null;
   const own = billOf(result.score, result.log);
   const bot = billOf(opponent.score, opponent.log);
   const stopped = wasStopped(result);
   const title = stopped
     ? `Stopped ${formatMoment(result.seconds, null)}`
-    : headline(outcome, { team, isFriends: false });
+    : withName(headline(outcome, { team, isFriends: false }), name);
   const ending = endingOf(outcome, team);
   const rival = isBot(opponent) ? opponent : null;
   const skill =
@@ -69,14 +71,14 @@ export function duelResult(
         el('strong', {}, robotName(data, result.robotId)),
         `, ${conditionsOf(result)}, against `,
         el('strong', {}, robotName(data, opponent.robotId)),
-        tournament ? ` of ${tournament.rival.name}` : '',
+        name ? ` of ${name}` : '',
         rival ? `, ${speedName(BOT_PACES[rival.skill])}` : '',
       ),
     ].filter((item) => item !== null),
     story: [
       finalScores(
         [result.score, opponent.score],
-        (one) => (one === team ? 'You' : (tournament?.rival.name ?? opponentTitle(opponent))),
+        (one) => (one === team ? 'You' : (name ?? opponentTitle(opponent))),
         stopped ? null : outcome.winner,
       ),
       hitsNote(result),
@@ -96,6 +98,7 @@ export function duelResult(
         { bill: bot, side: 'bot', team: opponent.team },
       ],
       matchSeconds(data, result),
+      name,
     ),
     other: result.crew ? swapOffer(about.settings) : other,
   };
@@ -131,12 +134,14 @@ function ownWarning({ play }: Bill): HTMLElement | null {
 function why(
   result: MatchResult,
   outcome: Outcome,
-  { best }: AboutResult,
+  { best, tournament }: AboutResult,
   reason: Reason | null,
 ): (HTMLElement | null)[] {
   const { total } = result.score;
   const scores = [result.score, result.opponent!.score] as const;
-  const lines = whatDecided(outcome, scores, result.treeValue, false, reason);
+  const lines = whatDecided(outcome, scores, result.treeValue, false, reason).map((line) =>
+    withName(line, tournament?.round.rival.name ?? null),
+  );
   return [
     best && isNewBest(total, best)
       ? el(

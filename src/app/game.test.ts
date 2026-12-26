@@ -1336,7 +1336,10 @@ describe('the tournament', () => {
       ...{ opponent: { robotId: rival.robotId, skill: rival.skill }, crew: false },
     });
     answerReady();
-    expect(ui.showMatch!.mock.lastCall!.slice(2)).toEqual([null, false, rival]);
+    expect(ui.showMatch!.mock.lastCall!.slice(2)).toEqual([
+      ...[null, false],
+      { index: 0, of: 5, rival, seed },
+    ]);
     expect(sound.load!.mock.lastCall![1]).toMatchObject({ crowd: true });
     actions.quit();
     actions.start('bot-match');
