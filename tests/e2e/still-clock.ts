@@ -7,7 +7,15 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 /** From now on the time of the page stands still. The match in the worker waits for it. */
 export async function holdClock(page: Page): Promise<void> {
-  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+  // The clock can only stop at a moment that is still to come. How far away that has to be depends
+  // on how long the machine needs to ask for it.
+  for (let ahead = 1000; ; ahead *= 4) {
+    try {
+      return await page.clock.pauseAt((await page.evaluate(() => Date.now())) + ahead);
+    } catch (error) {
+      if (!String(error).includes('to the past') || ahead > 60_000) throw error;
+    }
+  }
 }
 
 /** Moves the clock from picture to picture until something is there. */

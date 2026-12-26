@@ -31,7 +31,7 @@ export interface HomeScreen {
   readonly element: HTMLElement;
   /** The newest result comes first. */
   show(settings: Settings, known: Evidence): void;
-  /** `wasPlaying`: a last press of the match may still arrive, and must not press a button. */
+  /** `wasPlaying`: the key that led here must not press a button of this page as well. */
   focus(wasPlaying: boolean): void;
   /** News from the matches of the strategy lab. */
   showLab(view: LabView): void;
@@ -161,7 +161,8 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
   element.append(front.element, drawer.element, stage.element, stage.spoken);
   element.dataset.page = 'front';
   drawer.element.hidden = true;
-  const guard = quietButtons(element);
+  // Here the arrow keys choose the robot, and they press nothing.
+  const guard = quietButtons(element, false);
 
   /** The robot has the room beside the menu and above its plate. */
   const measure = (): void => {
@@ -238,7 +239,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
       drawer.closeAll();
       // The picture is drawn right after this, so it has to know its room already.
       measure();
-      if (wasPlaying) guard.arm(250);
+      if (wasPlaying) guard.ask();
       front.focus();
     },
     showLab: labPage.showLab,
