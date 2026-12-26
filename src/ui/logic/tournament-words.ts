@@ -43,8 +43,9 @@ export function winsLine(
 ): string {
   const wins = rounds.filter(({ result }) => result && endingOf(result) === 'Won').length;
   const isLow = ownRow(table).place > table.length / 2;
+  // Spaces at which no line breaks keep "4 of 5" together in a narrow box.
   return isLow && wins > rounds.length / 2
-    ? `You won ${wins} of ${rounds.length}, but points decide, not wins.`
+    ? `You won ${wins}\u00a0of\u00a0${rounds.length}, but points decide, not wins.`
     : '';
 }
 

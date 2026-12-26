@@ -48,7 +48,7 @@ test('says why most matches won can still mean a low place, and only then', () =
   const after = (place: number, ...points: number[]): string => {
     const played = playAll(day, points);
     const table = tableOf(played).map((row) => (row.rival ? row : { ...row, place }));
-    return winsLine(played, table);
+    return winsLine(played, table).replaceAll('\u00a0', ' ');
   };
   // The others get no point against the player here, so every match above zero is won.
   expect(after(5, 10, 10, 10, 10, -10)).toBe('You won 4 of 5, but points decide, not wins.');
