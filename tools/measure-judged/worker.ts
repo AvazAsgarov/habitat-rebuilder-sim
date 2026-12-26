@@ -15,7 +15,7 @@ export interface JudgedAnswer {
 
 async function answer(job: JudgedJob): Promise<JudgedAnswer> {
   const options = judgedOptions(job.number);
-  const log = await playJudged({ ...options, seed: job.seed ?? options.seed });
+  const { log } = await playJudged({ ...options, seed: job.seed ?? options.seed });
   return { job, log };
 }
 

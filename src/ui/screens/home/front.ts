@@ -114,10 +114,9 @@ export function createFront(
       for (const entry of modeInputs) entry.input.checked = entry.mode === mode;
       // Bots drive both robots there, always the same ones.
       const isJudged = mode.isJudged === true;
-      bot.element.hidden = !mode.opponent || isJudged;
+      bot.element.hidden = botRobot.element.hidden = !mode.opponent || isJudged;
       level.element.hidden = isJudged;
       bot.set(settings.botSkill);
-      botRobot.element.hidden = !mode.opponent;
       botRobot.set(settings.botRobot);
       level.set(settings.level);
       speed.textContent = isJudged ? '' : speedName(paceOf(settings));

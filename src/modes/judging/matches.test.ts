@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { RULES, type PenaltyId } from '../../spec/rules';
 import { playJudged } from '../testing/play-judged';
-import { MATCHES } from './index';
+import type { Violation } from './calls';
+import { MATCHES, sceneOf } from './index';
 import { MEASURED_LOGS } from './measured';
 
 const REMINDER = 'Run `npm run measure:judged`';
@@ -30,10 +31,13 @@ describe('the list was measured with these bots and this physics', () => {
   /** Long enough for the first mistakes of both. */
   const SECONDS = 32;
 
+  const isEarly = ({ time }: Violation): boolean => time < SECONDS;
+
   test.each([1, 6])('match %i', { timeout: 120_000 }, async (number) => {
-    const log = await playJudged(number, SECONDS);
-    const measured = MEASURED_LOGS[number - 1]!.filter(({ time }) => time < SECONDS);
-    expect(log.length).toBeGreaterThan(0);
-    expect(log, REMINDER).toEqual(measured);
+    const { log, clips } = await playJudged(number, SECONDS);
+    expect(log.filter(isEarly).length).toBeGreaterThan(0);
+    expect(log.filter(isEarly), REMINDER).toEqual(MEASURED_LOGS[number - 1]!.filter(isEarly));
+    // Whoever has missed one, or was right, sees how it was.
+    for (const one of log) if (!one.isOpen) expect(sceneOf(one, clips), one.rule).not.toBeNull();
   });
 });
