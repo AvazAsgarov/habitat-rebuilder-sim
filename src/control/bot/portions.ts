@@ -1,7 +1,7 @@
 import type { Survey } from './survey';
 
 const ROUNDS_PER_STEP = 60;
-const LOOKS_PER_STEP = 14;
+const LOOKS_PER_STEP = 30;
 
 /** Divides the thinking into small portions, one for each physics step. */
 export class Portions {

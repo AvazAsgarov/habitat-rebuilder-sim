@@ -8,7 +8,7 @@ const pressAll = (people: People, codes: readonly string[]): void =>
   codes.forEach((code) => people.press(code));
 
 test('alone, a player has both sides of the keyboard for the one robot', () => {
-  const people = People.alone();
+  const people = People.alone('blue');
   expect(people.areTwo).toBe(false);
   pressAll(people, ['KeyW', 'ArrowLeft', 'ShiftRight']);
   expect(people.takeHands()).toEqual([
@@ -60,7 +60,7 @@ describe.each(KEY_SETS)('two friends with the $id', (keys) => {
 
 describe('a crew', () => {
   test('is one pair of hands for the robot of the first player', () => {
-    const people = People.crew(set, 'left');
+    const people = People.crew(set, 'left', 'blue');
     pressAll(people, ['KeyW', 'ArrowUp', 'Enter']);
     expect(people.takeHands()).toEqual([
       { held: ['forward', 'arm-up', 'grip'], pressed: ['forward', 'arm-up', 'grip'] },
@@ -72,7 +72,7 @@ describe('a crew', () => {
     'with the driver on the %s, nobody has a key for the work of the other',
     (driver) => {
       const wheels: readonly Action[] = ['forward', 'back', 'left', 'right', 'slow'];
-      const people = People.crew(set, driver);
+      const people = People.crew(set, driver, 'red');
       for (const side of SIDES) {
         pressAll(people, Object.keys(set.keys[side]));
         const { held } = people.takeHands()[0]!;
@@ -95,7 +95,7 @@ test('nobody holds anything after a pause', () => {
 });
 
 test('Shift goes up without a word, and the robot is not slow for ever', () => {
-  const people = People.alone();
+  const people = People.alone('red');
   pressAll(people, ['ShiftLeft', 'ShiftRight', 'KeyW']);
   people.releaseShift();
   expect(people.takeHands()[0]!.held).toEqual(['forward']);

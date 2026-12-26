@@ -156,6 +156,10 @@ export interface RobotDefinition {
   readonly name: string;
   /** What the driver sees at the front, in one short sentence. */
   readonly summary: string;
+  /** What speaks against it, short and honest. A team reads this before it chooses. */
+  readonly catch: string;
+  /** No official text says that a robot may. See reading 9 in docs/competition. */
+  readonly stacksInNursery: boolean;
   readonly motors: number;
   readonly servos: number;
   /** Pieces it can carry in one trip. */

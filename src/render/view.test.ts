@@ -222,7 +222,7 @@ describe('the view', () => {
     const poseAt = (t: number): Float32Array =>
       lane.map((value, i) => (i % 7 === 0 ? value + 0.4 * t + 0.05 * Math.sin(5 * t) : value));
     view.load({ ...setup, robots: [setup.robots[0]!] }, ['blue']);
-    view.setGhost(packTrack(robot.id, { seconds: 9, poseAt }));
+    view.setGhost(packTrack(robot.id, 'blue', { seconds: 9, poseAt }));
     const { bodies } = view['match']!.robots[0]!;
     const parts = view['drill']['ghost']['robot'].children;
     const place = new Vector3();

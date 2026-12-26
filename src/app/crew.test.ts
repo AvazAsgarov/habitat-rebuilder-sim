@@ -19,7 +19,7 @@ beforeAll(async () => {
 
 /** Both press their own keys for it. Nobody has a key for everything. */
 function byCrew(set: KeySet, driver: Side): () => Step {
-  const people = People.crew(set, driver);
+  const people = People.crew(set, driver, 'blue');
   const { left, right } = crewKeys(set, driver);
   const codeFor = (action: Action): string => {
     const codes = Object.entries({ ...left, ...right }).filter(([, does]) => does === action);

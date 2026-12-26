@@ -24,7 +24,7 @@ const clip = (time: number, change: Partial<Clip> = {}): Clip => ({
 const early = clip(20);
 const late = clip(60);
 const tree = clip(40, { kind: 'tree', rule: 'S-TREE', points: 140 });
-const CLIPS = [tree, early, late];
+const CLIPS = [early, tree, late];
 
 const ui = { openReplay: vi.fn(), drawReplay: vi.fn<(state: ReplayState) => void>() };
 const view = {
@@ -68,7 +68,7 @@ test('begins with the last mistake and stops at the step in which it counted', (
 });
 
 test('without a mistake it begins with what counted most, without anything with the last seconds', () => {
-  open([tree, clip(50, { team: 'red' })]);
+  open([clip(10, { kind: 'lead', rule: 'S-BLOCK2', points: 30 }), tree, clip(50, { team: 'red' })]);
   expect(draw().clip).toBe(tree);
   open([]);
   const { time, clip: shown, isPlaying } = draw();
@@ -109,11 +109,11 @@ test('a picture that arrives after closing does not cover the match', () => {
 test('the arrows walk through the list, round and round', () => {
   open(CLIPS);
   press(REPLAY_KEYS.next);
-  expect(draw().clip).toBe(tree);
+  expect(draw().clip).toBe(early);
   press(REPLAY_KEYS.previous);
   expect(draw().clip).toBe(late);
   press(REPLAY_KEYS.previous);
-  expect(draw().clip).toBe(early);
+  expect(draw().clip).toBe(tree);
 });
 
 test('whoever watches on gets every ruling as it is made', () => {
@@ -156,7 +156,7 @@ test('of two friends each can walk through their own scenes', () => {
   expect(draw()).toMatchObject({ clip: late, only: 'blue' });
   expect(view.lookFrom.mock.lastCall).toEqual(['top', 'blue']);
   press(REPLAY_KEYS.next);
-  expect(draw().clip).toBe(tree);
+  expect(draw().clip).toBe(early);
   press(REPLAY_KEYS.previous);
   expect(draw().clip).toBe(late);
   // It shows one of these already, so it goes on.
