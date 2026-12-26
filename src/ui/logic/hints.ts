@@ -7,7 +7,7 @@ import { damageNow, type Driving } from './damage';
 import type { GoalLine } from './goal';
 import type { KeySigns } from './key-names';
 import { isOver } from './phase';
-import { coneHint, holdHint, RESCUE_HINT } from './warnings';
+import { coneHint, holdHint, rescueHint } from './warnings';
 
 export interface Hint extends GoalLine {
   /** Whose hands can do something about it, when two people share the robot. */
@@ -32,7 +32,7 @@ export function warningNow(status: SessionStatus, driving: Driving, keys: KeySig
     const help = damage?.broken.length ? 'Repair' : 'Rescue';
     return line(`${help}: your robot drives again in ${Math.ceil(robot.rescueIn)}`);
   }
-  if (robot.isRescueAsked) return line(RESCUE_HINT);
+  if (robot.isRescueAsked) return line(rescueHint(driving.isRescueFree));
   // A drill is short, and its next move matters more than a hit without harm. The result counts those.
   const isHarmless = !damage || damage.broken.length === 0;
   const hits = drill && isHarmless ? '' : damageNow(damage, driving, keys);
@@ -41,6 +41,6 @@ export function warningNow(status: SessionStatus, driving: Driving, keys: KeySig
   if (robot.isStuckOnBumper) return drive(BUMPER_HINT);
   if (robot.wayFree) return drive(holdHint(robot.wayFree, keys));
   return robot.wayOffCone
-    ? drive(coneHint(robot.wayOffCone, drill !== undefined, keys))
+    ? drive(coneHint(robot.wayOffCone, drill !== undefined, keys, driving.isRescueFree))
     : line(hits);
 }

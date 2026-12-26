@@ -4,7 +4,8 @@ import { quietButtons, type QuietButtons } from './quiet-buttons';
 /** The clock of the page. */
 let now = 0;
 /** Pictures that the page has asked for. A slow computer draws them late. */
-let pictures: (() => void)[] = [];
+let pictures = new Map<number, () => void>();
+let asked = 0;
 let isVisible = true;
 let window: EventTarget;
 let page: EventTarget;
@@ -12,23 +13,33 @@ let buttons: QuietButtons;
 
 beforeEach(() => {
   now = 0;
-  pictures = [];
+  pictures = new Map();
   isVisible = true;
   window = new EventTarget();
   page = Object.assign(new EventTarget(), { checkVisibility: () => isVisible });
   vi.stubGlobal('window', window);
   vi.stubGlobal('performance', { now: () => now });
-  vi.stubGlobal('requestAnimationFrame', (draw: () => void) => pictures.push(draw));
-  vi.stubGlobal('cancelAnimationFrame', (id: number) => (pictures[id - 1] = () => {}));
+  vi.stubGlobal('requestAnimationFrame', (draw: () => void) => {
+    pictures.set(++asked, draw);
+    return asked;
+  });
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => pictures.delete(id));
   vi.stubGlobal('setTimeout', (run: () => void) => run());
   buttons = quietButtons(page as HTMLElement);
 });
 afterEach(() => vi.unstubAllGlobals());
 
-/** Draws the page at this moment. */
-function draw(at: number): void {
+/** Draws one picture of the page at this moment. */
+function drawOne(at: number): void {
   now = at;
-  for (const picture of pictures) picture();
+  const due = [...pictures.values()];
+  pictures.clear();
+  for (const picture of due) picture();
+}
+
+/** Draws until the page is on the screen at this moment. */
+function draw(at: number): void {
+  while (pictures.size > 0) drawOne(at);
 }
 
 /** Whether a press reaches the buttons. A busy page hears of it only when it has time. */
@@ -55,6 +66,16 @@ test.each([20, 300, 1200, 4000])(
     expect(reaches(' ', drawnAt + 1900)).toBe(true);
   },
 );
+
+test('the second begins when the page is on the screen, and not when it is drawn first', () => {
+  buttons.arm(1000);
+  // Without a graphics card there are three pictures in a second, and the screen is behind them.
+  for (const at of [350, 700, 1050]) drawOne(at);
+  expect(reaches('Enter', 1390)).toBe(false);
+  drawOne(1400);
+  expect(reaches('Enter', 2300)).toBe(false);
+  expect(reaches('Enter', 3300)).toBe(true);
+});
 
 test('a press from before the first picture does not count, however late the page hears of it', () => {
   buttons.arm(1000);
