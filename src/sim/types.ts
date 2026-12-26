@@ -119,6 +119,8 @@ export interface RobotState {
   readonly gripClosed: boolean;
   /** Corners of the drivetrain, wheels included, seen from above. */
   readonly footprint: readonly Vec2[];
+  /** The middle of each wheel, seen from above: there it stands on the ground. */
+  readonly wheels: readonly Vec2[];
   /** Point between the pads. */
   readonly toolPoint: Vec3;
   /** Where the claw will come down, at the height of the robot's wheels. */
@@ -147,6 +149,12 @@ export interface SceneFrame {
   readonly pieces: Float32Array;
   /** In the order of WorldSetup.robots: first the parts, then the wheels, as listed in the definition. */
   readonly robots: readonly Float32Array[];
+  /**
+   * Six numbers for each piece, in metres and as seen from the piece. The first three are the place on
+   * its surface where a robot presses hardest. The others say how the foam gives way there: they point
+   * into the foam, and their length is the depth. Zeros mean no dent. Missing while no piece has one.
+   */
+  dents?: Float32Array;
 }
 
 /** An opaque saved moment. It stays valid only for the world that made it. */

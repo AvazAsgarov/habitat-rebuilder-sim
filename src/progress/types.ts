@@ -1,4 +1,5 @@
 import type { BotSkill } from '../control/bot/types';
+import type { KeySetId, Side } from '../control/key-sets';
 import type { AssistLevel, Pace } from '../control/types';
 import type { TreeValue } from '../spec/rules';
 
@@ -25,7 +26,13 @@ export interface Settings {
   readonly botRobot: 'same' | (string & {});
   /** Two people share the robot, in the modes that allow it. */
   readonly crew: boolean;
+  /** Which of them has the wheels. The other one has the arm and the claw. */
+  readonly driver: Side;
   readonly friend: FriendSettings;
+  /** The keys of two people. */
+  readonly keySet: KeySetId;
+  /** This keyboard was tried out with two people, or they did not want to. */
+  readonly keysChecked: boolean;
   /** The mode chosen last. Which ones exist is known further down, so look it up before use. */
   readonly modeId: string;
 }

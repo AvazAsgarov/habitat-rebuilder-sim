@@ -3,6 +3,7 @@ import type { Pace } from '../control/types';
 import type { TeamScore } from '../rules/types';
 import { MATCH_SECONDS } from '../spec/rules';
 import { LEVELS, PACES, STARS, TREE_VALUES, isOneOf } from './choices';
+import { isForTwo, type Company } from './company';
 import { proofs } from './path';
 import { isRecord, onOtherTab, read, remove, write } from './storage';
 import type { SavedDrill, SavedOpponent, SavedResult, Stars } from './types';
@@ -20,6 +21,7 @@ export interface FinishedMatch extends Pick<
   readonly rewinds?: number;
   /** Set when a robot could break. */
   readonly damage?: object;
+  readonly crew?: true;
   readonly opponent?: Pick<SavedOpponent, 'robotId' | 'skill'> & {
     readonly score: Pick<TeamScore, 'total'>;
   };
@@ -47,7 +49,7 @@ export function saveResult(
   known: readonly SavedResult[] = [],
 ): SavedResult[] {
   const { modeId, robotId, level, pace, treeValue, seconds, score } = match;
-  const { rewinds = 0, damage, opponent, drill } = match;
+  const { rewinds = 0, damage, crew, opponent, drill } = match;
   const result: SavedResult = {
     date: now.toISOString(),
     modeId,
@@ -59,6 +61,7 @@ export function saveResult(
     ...(drill ? NO_POINTS : pointsOf(score)),
     ...(rewinds > 0 && { rewinds }),
     ...(damage && { breakdowns: true }),
+    ...(crew && { crew }),
     ...(opponent && { opponent: summaryOf(opponent) }),
     ...(drill && { drill: summaryOfDrill(drill) }),
   };
@@ -94,7 +97,7 @@ const pointsOf = ({
 
 const summaryOf = ({ robotId, skill, score }: Required<FinishedMatch>['opponent']) => ({
   robotId,
-  skill,
+  ...(skill && { skill }),
   total: score.total,
 });
 
@@ -143,22 +146,21 @@ export const wasStopped = (match: {
 }): boolean => match.opponent !== undefined && !match.drill && match.seconds < MATCH_SECONDS;
 
 /** What two matches must have in common before their scores can be compared. */
-export type Contest = Pick<SavedResult, 'modeId' | 'robotId' | 'treeValue'>;
+export interface Contest extends Pick<SavedResult, 'modeId' | 'robotId' | 'treeValue'>, Company {}
 
 /**
  * The highest score with this robot in this mode, at any speed: the result says at which. A match in
- * which the player went back is practice and never the best. Null for a drill, which has no score. Its
- * best is `bestRun`.
+ * which the player went back is practice and never the best, and one that two people played says nothing
+ * about one of them. Null for a drill, which has no score. Its best is `bestRun`.
  */
-export function bestResult(
-  results: readonly SavedResult[],
-  { modeId, robotId, treeValue }: Contest,
-): SavedResult | null {
+export function bestResult(results: readonly SavedResult[], contest: Contest): SavedResult | null {
+  if (isForTwo(contest)) return null;
+  const { modeId, robotId, treeValue } = contest;
   let best: SavedResult | null = null;
   for (const result of results) {
     const same =
       result.modeId === modeId && result.robotId === robotId && result.treeValue === treeValue;
-    if (!same || result.drill || result.rewinds || wasStopped(result)) continue;
+    if (!same || result.drill || result.rewinds || isForTwo(result) || wasStopped(result)) continue;
     if (!best || result.total > best.total) best = result;
   }
   return best;
@@ -171,6 +173,7 @@ function isResult(value: unknown): value is SavedResult {
   return (
     (value.opponent === undefined || isOpponent(value.opponent)) &&
     (value.breakdowns === undefined || value.breakdowns === true) &&
+    (value.crew === undefined || value.crew === true) &&
     (value.drill === undefined || isDrill(value.drill)) &&
     [date, modeId, robotId].every((text) => typeof text === 'string') &&
     !Number.isNaN(Date.parse(date as string)) &&
@@ -190,5 +193,5 @@ const isDrill = (value: unknown): value is SavedDrill =>
 const isOpponent = (value: unknown): value is SavedOpponent =>
   isRecord(value) &&
   typeof value.robotId === 'string' &&
-  isOneOf(BOT_SKILLS, value.skill) &&
+  (value.skill === undefined || isOneOf(BOT_SKILLS, value.skill)) &&
   Number.isFinite(value.total);

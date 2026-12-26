@@ -11,6 +11,7 @@ import type { BestRun } from '../../../src/progress/best-runs';
 import type { Settings } from '../../../src/progress/types';
 import { DEFAULT_SETTINGS } from '../../../src/progress';
 import type { CameraPose } from '../../../src/render/cameras';
+import type { Cameraman } from '../../../src/render/cameraman';
 import type { Ghost } from '../../../src/render/ghost';
 import type { Covered, Edges, ViewOptions } from '../../../src/render/types';
 import { View } from '../../../src/render/view';
@@ -76,15 +77,19 @@ class Moments {
   }
 }
 
+interface Eye {
+  cameraman: Pick<Cameraman, 'isAt' | 'isFree'> & { update(): CameraPose };
+  readonly camera: PerspectiveCamera;
+  readonly aim: { readonly group: Group; readonly ring: Mesh };
+}
+
 /** The parts of the view that a film takes into its own hands. */
 interface Inside {
   blender: Moments;
-  readonly ghost: Ghost;
-  cameraman: { update(): CameraPose; readonly isFree: boolean };
-  hand: { update(): CameraPose; readonly isNear: boolean };
-  runShow: () => number;
-  camera: PerspectiveCamera;
-  aim: { readonly group: Group; readonly ring: Mesh };
+  readonly drill: { readonly ghost: Ghost };
+  readonly menu: { hand: { update(): CameraPose; readonly isNear: boolean }; run(): number };
+  readonly seats: { of(): Eye };
+  readonly replay: { readonly eye: Eye };
   renderer: {
     setPixelRatio(ratio: number): void;
     setSize(w: number, h: number, css: boolean): void;
@@ -121,7 +126,7 @@ const actions = {
   cover: (covered: Covered) => inShow() && take.display && view.showIdle(robotNow(), { covered }),
   coverResult: (covered: Covered) => {
     letGo();
-    view.goRound(lastTree.in(result!), covered);
+    view.goRound(lastTree.of(result!), covered);
   },
 };
 const ui = createGameUi(
@@ -134,9 +139,16 @@ const ui = createGameUi(
 );
 const view = new View(picture, options(false));
 const inside = view as unknown as Inside;
-const { hand, cameraman } = inside;
+const { menu } = inside;
+const eye = inside.seats.of();
+/** The eye of the match and the one of a replay, each with its own cameraman. */
+const eyes = [eye, inside.replay.eye].map((one) => ({ one, cameraman: one.cameraman }));
+const { hand } = menu;
 /** Gives the picture back its own camera. */
-const letGo = (): unknown => Object.assign(inside, { cameraman, hand });
+const letGo = (): void => {
+  menu.hand = hand;
+  for (const { one, cameraman } of eyes) one.cameraman = cameraman;
+};
 const filmKeys = new FilmKeys();
 document.body.append(filmKeys.element);
 const moments = new Moments();
@@ -198,8 +210,8 @@ interface Note {
 }
 let notes: Note[] = [];
 function noteRing(): void {
-  if (!inside.aim.group.visible) return;
-  const { x, y } = inside.aim.ring.position.clone().project(inside.camera);
+  if (!eye.aim.group.visible) return;
+  const { x, y } = eye.aim.ring.position.clone().project(eye.camera);
   const place = [(1 + x) / 2, (1 - y) / 2].map((v) => Number(v.toFixed(4))) as [number, number];
   notes.push({ at: shot / FPS, what: 'ring', place });
 }
@@ -218,7 +230,7 @@ function step(isSeen = true): void {
   if (!isSeen) return;
   if (take.keys) filmKeys.press(play.keys, clock.now);
   const { drill } = last.status;
-  const ghost = inside.ghost.poseAt(drill?.value ?? null);
+  const ghost = inside.drill.ghost.poseAt(drill?.value ?? null);
   const { pieces, robots } = last.scene;
   moments.next({ pieces, robots: ghost ? [...robots, ghost] : robots });
   moments.note = drill?.marks ?? [];
@@ -329,7 +341,7 @@ const film = {
     showTime = typeof take.from === 'number' ? take.from : 0;
     view.showIdle((shown = robotNow()));
     view.resize(width, height);
-    inside.runShow = () => showTime;
+    menu.run = () => showTime;
     if (!take.display) return;
     Object.assign(settings, { robotId: robotNow(), camera: 'driver', level: 'easy', pace: null });
     ui.showHome({ ...settings, modeId: 'free-practice' }, { results: [], runs: [], steps: [] });
@@ -348,7 +360,7 @@ const film = {
       play?.stop();
       play = await Play.start(game);
       [wanted, done, result] = [0, 0, null];
-      lastTree.start('blue');
+      lastTree.start();
     }
     const botSkill = game.foe?.skill ?? 'champion';
     Object.assign(settings, { robotId: game.robot, botSkill, camera: 'driver' });
@@ -381,7 +393,13 @@ const film = {
     room = new ReplayRoom(ui, view, (message) => {
       if (message.type === 'look') room!.receive({ type: 'scene', ...play.lookAt(message.time) });
     });
-    room.open({ type: 'review', clips, ...rest }, 'blue', play.mode, 'driver');
+    const audience = {
+      mode: play.mode,
+      team: 'blue',
+      mistakeOf: 'blue',
+      camera: 'driver',
+    } as const;
+    room.open({ type: 'review', clips, ...rest }, audience);
     // The camera has to know what the plates hide before it chooses its place.
     await layout();
     room.show(clip);
@@ -456,11 +474,12 @@ const film = {
 
   expose(t: number, i: number, n: number, now = clock.now): void {
     const { camera, near = 0.05 } = take;
-    inside.camera.near = near;
+    for (const { one } of eyes) one.camera.near = near;
     if (typeof camera === 'function') {
       const pose = poseOf(camera(t, seen(), mark), i, n);
-      const own = { update: () => pose, isNear: false, isFree: false };
-      Object.assign(inside, { cameraman: own, hand: own });
+      const own = { update: () => pose, isAt: () => false, isNear: false, isFree: false };
+      menu.hand = own;
+      for (const { one } of eyes) one.cameraman = own;
     } else {
       letGo();
       const mode = camera.filter(([from]) => from <= t).at(-1)?.[1] ?? 'driver';

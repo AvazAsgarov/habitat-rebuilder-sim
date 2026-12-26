@@ -45,6 +45,8 @@ export interface Solid {
 
 export interface RobotSolids {
   readonly drivetrain: readonly Solid[];
+  /** They are part of the drivetrain, too. */
+  readonly wheels: readonly Solid[];
   readonly mechanism: readonly Solid[];
 }
 
@@ -152,7 +154,7 @@ export function robotSolids(robot: RobotDefinition, values: Float32Array): Robot
       }),
     ),
   );
-  return { drivetrain: [...of('drivetrain'), ...wheels], mechanism: of('mechanism') };
+  return { drivetrain: [...of('drivetrain'), ...wheels], wheels, mechanism: of('mechanism') };
 }
 
 /** Metres from a point to the surface, negative inside. */

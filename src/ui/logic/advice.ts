@@ -18,7 +18,7 @@ export interface OwnMatch {
   readonly measured: Pick<RobotMeasurement, 'expert' | 'learner'> | null;
 }
 
-const ORDERS: Record<PenaltyId, string> = {
+export const ORDERS: Readonly<Record<PenaltyId, string>> = {
   'P-WALL': 'Keep the pieces off the wall',
   'P-TREE': 'Keep two trees apart',
   'P-LOOSE': 'Leave no loose piece behind',

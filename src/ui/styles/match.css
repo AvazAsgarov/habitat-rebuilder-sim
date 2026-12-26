@@ -13,7 +13,6 @@
 }
 
 .match-left,
-.match-middle,
 .match-right {
   display: grid;
   gap: 0.75rem;
@@ -21,10 +20,6 @@
 
 .match-left {
   justify-items: start;
-}
-
-.match-middle {
-  justify-items: center;
 }
 
 /* A penalty card is wider than the plate above it and may reach further to the left. */
@@ -193,12 +188,23 @@
   color: var(--lid);
 }
 
-/* Keys */
+/* What to do now stands right above the keys for it. */
 .match-bottom {
   position: absolute;
   inset: auto 1rem 0.9rem;
   display: grid;
+  gap: 0.6rem;
   justify-items: center;
+}
+
+.hint-place {
+  display: grid;
+  justify-items: center;
+  max-width: 100%;
+}
+
+.hint-place > * {
+  grid-area: 1 / 1;
 }
 
 .key-help dl {
@@ -230,9 +236,7 @@
 }
 
 /* Penalty cards and list */
-.cards {
-  display: grid;
-  gap: 0.5rem;
+.card-column {
   width: 19rem;
   /* The scoreboard is taller than the plate above the card. */
   margin-top: 0.75rem;
@@ -337,14 +341,40 @@
     transform 200ms ease-in;
 }
 
+/* Where the field needs the whole width, a card is one line in the place of the hint. */
+.hint-place:has(.card) .message {
+  visibility: hidden;
+}
+
+.hint-place .cards {
+  width: max-content;
+  max-width: 100%;
+}
+
+.hint-place .card-words {
+  padding-block: 0.3rem 0.4rem;
+}
+
+.hint-place .card {
+  grid-template-columns: auto auto;
+}
+
+/* The team stands beside the points and not below them. */
+.hint-place .card-points {
+  grid-auto-flow: column;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.2rem 0.7rem 0.3rem;
+}
+
+.hint-place .card p {
+  display: none;
+}
+
 @keyframes card-in {
   from {
     transform: translateX(calc(100% + 1rem));
   }
-}
-
-.log {
-  width: 19rem;
 }
 
 .log header {
@@ -404,6 +434,10 @@
   top: 14rem;
 }
 
+.has-news-beside .hint-place {
+  display: none;
+}
+
 /* The line for slow computers makes room for the plate that counts the rewinds. */
 .match:not([hidden]):has(.rewinds:not([hidden])) ~ .speed-line {
   margin-top: 4.6rem;
@@ -425,44 +459,45 @@
   color: inherit;
 }
 
+/* It hangs from the upper edge over the clock and is larger, because nobody looks there yet. */
 .countdown {
   position: absolute;
-  top: 50%;
+  top: 0;
   left: 50%;
+  z-index: 2;
   display: grid;
   justify-items: center;
-  width: 13rem;
-  padding: 0.9rem 0 1.2rem;
+  width: 8.5rem;
+  padding: 0.35rem 0 0.6rem;
   border-radius: 0.2rem;
-  background: var(--rubber);
+  background: var(--lid);
   box-shadow: var(--shadow);
-  color: #fff;
-  transform: translate(-50%, -50%);
+  color: var(--ink);
+  transform: translateX(-50%);
 }
 
 .countdown span {
-  font: 600 1.5rem/1.1 var(--display);
+  font: 600 1.25rem/1.1 var(--display);
 }
 
 .countdown strong {
-  font: 700 9rem/0.95 var(--display);
+  font: 700 6rem/0.95 var(--display);
   font-feature-settings: 'tnum';
-}
-
-.countdown.is-go {
-  background: var(--lid);
-  color: var(--ink);
 }
 
 .countdown.is-go span {
   visibility: hidden;
 }
 
-.countdown .countdown-side {
-  margin-top: 0.4rem;
-  padding: 0.15rem 0.9rem 0.25rem;
-  background: var(--blue);
-  clip-path: var(--torn);
+/* As wide as the clock of a match with two teams, whose names stand beside it. */
+@media (max-width: 1200px) {
+  .countdown {
+    width: 7.5rem;
+  }
+
+  .countdown strong {
+    font-size: 5rem;
+  }
 }
 
 /* A small window: everything a size smaller, and the counters show either their places or a word. */
@@ -474,6 +509,10 @@
 
   .scoreboard {
     grid-template-columns: 5.5rem auto 5.5rem;
+  }
+
+  .scoreboard.no-clock {
+    grid-template-columns: 5.5rem 5.5rem;
   }
 
   .scoreboard .clock {
@@ -493,20 +532,24 @@
     text-align: center;
   }
 
+  .countdown {
+    width: 6.25rem;
+    padding: 0.2rem 0 0.3rem;
+  }
+
+  .countdown span {
+    font-size: 1rem;
+  }
+
+  .countdown strong {
+    font-size: 3.75rem;
+  }
+
   .speed-line {
     top: 7.5rem;
     left: 0.5rem;
     max-width: 13rem;
     font-size: 0.8125rem;
-  }
-
-  /* Below the message, which is wider here than the room between the plates. */
-  .match:not(.has-news-beside) .rewinds {
-    margin-top: 2.6rem;
-  }
-
-  .match:not([hidden]):has(.rewinds:not([hidden])) ~ .speed-line {
-    margin-top: 7rem;
   }
 
   .match.has-news-beside:not([hidden]):has(.rewinds:not([hidden])) ~ .speed-line {
@@ -528,11 +571,8 @@
     min-width: 0;
   }
 
-  /* They begin below the message, which is wider here than the room between the plates. */
-  .cards,
-  .log {
+  .card-column {
     width: 15rem;
-    margin-top: 3rem;
     font-size: 0.875rem;
   }
 
@@ -563,20 +603,5 @@
     height: 1.2rem;
     padding-inline: 0.25rem;
     font-size: 0.75rem;
-  }
-}
-
-@media (max-height: 480px) {
-  .countdown {
-    width: 9rem;
-    padding: 0.4rem 0 0.6rem;
-  }
-
-  .countdown span {
-    font-size: 1.125rem;
-  }
-
-  .countdown strong {
-    font-size: 5rem;
   }
 }

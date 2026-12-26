@@ -1,13 +1,13 @@
 /**
- * What the match display tells the player, one thing at a time: a card at the side for points that
- * the player lost, a quiet line for the bot's penalties, a banner below the scoreboard for the rest.
+ * What the match display tells a player, one thing at a time: a card at the side for points that
+ * they lost, a quiet line for the bot's penalties, a banner below the scoreboard for the rest.
  */
 import type { Moment, Scores, SessionStatus } from '../../modes/types';
 import type { RuleEvent } from '../../rules/types';
 import type { Team } from '../../spec/field';
 import { createLossWatch } from '../logic/lasting-losses';
 import { leaderOf } from '../logic/leader';
-import { leadTitle, lossTitle } from '../logic/team-words';
+import { leadTitle, lossTitle, sideOf, type Sides } from '../logic/team-words';
 import { el } from './dom';
 import { createNewsDesk } from './news-desk';
 import { botLine, lossCard, penaltyCard } from './penalty-card';
@@ -20,6 +20,7 @@ export function createMatchNews() {
   const cards = el('div', { class: 'cards', role: 'log', 'aria-label': 'Lost points' });
   const banner = el('p', { class: 'banner', hidden: true });
   let player: Team = 'blue';
+  let isFriends = false;
   let isDuel = false;
   let scores: Scores = {};
   const losses = createLossWatch();
@@ -56,7 +57,7 @@ export function createMatchNews() {
     if (team === player) losses.add(moment);
     if (!isDuel) return;
     if (kind === 'lead') {
-      const text = leadTitle(team === player ? 'you' : 'bot');
+      const text = leadTitle(sideOf(team, { team: player, isFriends }));
       desk.add({ kind, points: 0, content: { type: 'banner', text, place: team } });
     } else if (kind === 'last-seconds') {
       const content = { type: 'banner', text: 'Last 30 seconds', place: 'clock' } as const;
@@ -67,11 +68,13 @@ export function createMatchNews() {
   return {
     cards,
     banner,
-    start(duel: boolean) {
+    /** `isDuel`: also what the two teams do to each other. */
+    start({ team, ...duel }: Sides & { readonly isDuel: boolean }) {
       desk.clear();
       losses.clear();
       cards.hidden = false;
-      isDuel = duel;
+      player = team;
+      ({ isFriends, isDuel } = duel);
       scores = {};
     },
     update(status: SessionStatus) {

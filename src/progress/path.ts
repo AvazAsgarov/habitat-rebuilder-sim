@@ -8,6 +8,7 @@ import { BOT_SKILLS } from '../control/bot';
 import type { TeamScore } from '../rules/types';
 import { MATCH_SECONDS, RULES } from '../spec/rules';
 import { mostStars, type BestRun } from './best-runs';
+import { isForTwo } from './company';
 import type { SavedResult, Stars } from './types';
 
 export type Target =
@@ -241,6 +242,8 @@ const starsOf = ({ drill }: SavedResult): Stars => drill?.stars ?? 0;
 
 /** What a result can lack for a skill. */
 export type Lack =
+  /** Two people played it, and the path is about one. */
+  | 'alone'
   /** Its driver went back, see `isOpenAfter`. */
   | 'rewind'
   /** It was a drill, or free practice, which can take hours. */
@@ -262,6 +265,7 @@ export type Lack =
  * the rest needs a match. The page tells the player from this list what was missing.
  */
 export function lacks(result: SavedResult, skill: Skill): readonly Lack[] {
+  if (isForTwo(result)) return ['alone'];
   const { target } = skill;
   const { trees, earned, penalties, total, seconds, rewinds = 0, opponent, drill } = result;
   const lack = (name: Lack, isMissing: boolean): readonly Lack[] => (isMissing ? [name] : []);

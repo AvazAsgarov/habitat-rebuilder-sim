@@ -19,7 +19,7 @@ export function decisionResult(
   { value, stars, because }: DrillResult,
   { id, title, drill }: ModeDefinition,
   { saved, now }: AboutResult,
-  actions: Pick<UiActions, 'start' | 'nextSituation'>,
+  actions: Pick<UiActions, 'playSituation'>,
 ): ResultPage {
   const situations = drill!.situations!;
   const { robotId, seed, level } = result;
@@ -69,12 +69,12 @@ export function decisionResult(
     ].filter((item) => item !== null),
     advice: null,
     bill: situationList(situations, seed, starsOf(situations, id, robotId, now), (chosen) =>
-      actions.start(id, undefined, chosen),
+      actions.playSituation(chosen),
     ),
     billTitle: 'All situations',
     takesMs: reducedMotion() ? 0 : COUNT_MS + (stars + 1) * STAR_MS,
     again: el('span', { class: 'again' }, 'Again', keycaps([pageKey('back')])),
-    next: { label: 'Next situation', start: () => actions.nextSituation() },
+    next: { label: 'Next situation', start: () => actions.playSituation() },
   };
 }
 

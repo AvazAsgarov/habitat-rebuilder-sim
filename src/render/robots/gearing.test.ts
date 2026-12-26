@@ -3,8 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { ROBOTS } from '../../robots/index';
 import { jointPositions, partTransforms, posePositions } from '../../robots/placing';
 import {
+  conjugate,
   fromAxisAngle,
   length,
+  multiply,
+  rotate,
   sub,
   wrapAngle,
   type Transform,
@@ -33,11 +36,31 @@ describe('gears', () => {
   });
   /** These drive a part that swings. The others stand between a motor and something that spins. */
   const pairs = all.filter(({ robot, gear }) =>
-    robot.joints.some(({ child, max }) => child === gear.by && max < Infinity),
+    robot.joints.some(
+      ({ type, child, max }) => type === 'hinge' && child === gear.by && max < Infinity,
+    ),
   );
+  /** The small ones on the servos, with every finger or arm that one of them moves. */
+  const pushed = all
+    .filter(({ gear }) => gear.slide)
+    .flatMap((one) =>
+      (one.id === 'servo' ? ['jaw-left', 'jaw-right'] : [one.gear.by]).map((by) => ({
+        ...one,
+        by,
+      })),
+    );
   it('of every robot are tested here', () => {
     expect(pairs.map(({ robot }) => robot.id)).toEqual(ROBOTS.map(({ id }) => id));
-    expect(all.length - pairs.length).toBe(2);
+    expect(pushed.map(({ robot, by }) => `${robot.id} ${by}`)).toEqual([
+      'class-bot-plus jaw-left',
+      'class-bot-plus jaw-right',
+      'tree-lifter jaw-left',
+      'tree-lifter jaw-right',
+      'roller-tube arm-front',
+      'roller-tube arm-back',
+    ]);
+    const servos = new Set(pushed.map(({ gear }) => gear));
+    expect(all.length - pairs.length - servos.size).toBe(2);
   });
 
   it.each(pairs.map((pair) => [pair.robot.id, pair.id, pair] as const))(
@@ -86,6 +109,42 @@ describe('gears', () => {
           ),
         );
         expect(gap, `at ${angle.toFixed(2)}`).toBeGreaterThan(0.0004);
+      }
+    },
+  );
+
+  it.each(pushed.map((one) => [one.robot.id, one.by, one] as const))(
+    '%s: the small gear keeps its teeth in the rack of %s on its whole way',
+    (_, by, { robot, id, gear, gears, parts }) => {
+      const joint = robot.joints.find(({ child }) => child === by)!;
+      const [small, rack] = [gears[id]!(), parts[by]!()];
+      const [radius, tip] = [gearRadius(24), 0.00075];
+      const steps = 24;
+      for (let i = 0; i <= steps; i++) {
+        const open = joint.min + ((joint.max - joint.min) * i) / steps;
+        const places = partTransforms(robot, posePositions(robot, 'carry', open));
+        const [on, moved] = [places.get(gear.on)!, places.get(gear.by)!];
+        const gearAt = placeGear(gear, on, moved);
+        // Everything as seen from the gear: along the rack, across it, and along the axle.
+        const seat = conjugate(multiply(on.rotation, gear.seat!));
+        const [wayX, wayY] = rotate(conjugate(gear.seat!), gear.slide!);
+        const seen = (corner: Vec3): Vec3 => {
+          const [x, y, z] = rotate(seat, sub(corner, gearAt.position));
+          return [x * wayX + y * wayY, y * wayX - x * wayY, z];
+        };
+        const teeth = cornersOf(rack, places.get(by)!)
+          .map(seen)
+          .filter(([, y, z]) => Math.abs(Math.abs(y) - radius + tip) < 2e-5 && Math.abs(z) < 0.003);
+        const side = Math.sign(teeth[0]![1]);
+        const near = teeth.filter(([x]) => Math.abs(x) < 0.0012);
+        // Only the tooth that stands straight in the rack. The next ones already leave it.
+        const own = cornersOf(small, gearAt)
+          .map(seen)
+          .filter(([x, y]) => y * side > radius + tip / 2 && Math.abs(x) < 0.0012);
+        expect(near.length, `rack at ${open.toFixed(3)}`).toBeGreaterThan(1);
+        expect(own.length).toBeGreaterThan(1);
+        const gap = Math.min(...own.flatMap(([x]) => teeth.map(([other]) => Math.abs(x - other))));
+        expect(gap, `at ${open.toFixed(3)}`).toBeGreaterThan(0.0004);
       }
     },
   );

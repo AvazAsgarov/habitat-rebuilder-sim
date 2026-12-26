@@ -204,7 +204,7 @@ export const treeLifter: RobotDefinition = {
       'place-2': 'Set what you hold on one block',
       'place-cone': 'Set a cone on one block',
     },
-    grip: { text: 'Grip or let go', brief: 'Grip / let go' },
+    grip: { text: 'Grip or let go', brief: 'Grip' },
     hand: [{ joints: ['lift'], text: 'Lift up, lift down', brief: 'Lift up / down' }],
   },
   recipe: [
