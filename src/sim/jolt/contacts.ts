@@ -24,13 +24,6 @@ const HARDLY_TURNS = 0.05;
 const PRESSING_DOWN = 0.7;
 /** An overlap of less than this never reaches the middle of a piece. A block is 25 mm thick. */
 const REACHES_MIDDLE = 0.01;
-/**
- * Nothing fixed really pushes a robot harder than this, in N; a crash at full speed gives up to 1,200.
- * Every step starts from the pushes of the one before. Two walls that hold a part between them can
- * keep up pushes that nothing causes any more. They grew to 18,000 N on a tube between two
- * containers, and when it turned a little, they threw the robot out of the field.
- */
-const HARDEST_PUSH = 1500;
 const ROBOTS = [LAYER.blue, LAYER.red] as const;
 /** Room for this many bodies in the number that stands for a pair. */
 const PAIR_BASE = 1024;
@@ -40,7 +33,6 @@ export interface SavedContacts {
   readonly near: ReadonlySet<number>;
   readonly pressed: ReadonlySet<number>;
   readonly masses: SavedMasses;
-  readonly hasFalsePush: boolean;
 }
 
 export class ContactWatcher {
@@ -62,10 +54,6 @@ export class ContactWatcher {
   private dt = 0;
   /** Whether a robot touches foam in this step, other than with an arm or a claw. */
   private hasLoad = false;
-  /** Whether a robot touches something fixed in this step, other than the mat. */
-  private hasStop = false;
-  /** Whether the last step ended with a push that cannot be real. */
-  private hasFalsePush = false;
   /** By the index of the piece. */
   private readonly masses: PieceMasses;
   private readonly reader: PushReader;
@@ -121,11 +109,8 @@ export class ContactWatcher {
     }
     this.weighPieces();
     this.hasLoad = false;
-    this.hasStop = false;
-    this.engine.rememberPushes(!this.hasFalsePush);
     this.pressedBefore = this.pressed;
     this.pressed = new Set();
-    this.hasFalsePush = false;
     this.touch(new Set(), new Set());
   }
 
@@ -139,13 +124,10 @@ export class ContactWatcher {
     }
   }
 
-  /** Lets the foam give way to what pressed on it, and looks for false pushes; call it after the step. */
+  /** Lets the foam give way to what pressed on it; call it after the step. */
   end(): void {
     const isLoad = (a: SimBody, b: SimBody): boolean => loadedPiece(a, b) !== undefined;
     this.dents.yield(this.hasLoad ? this.reader.read(isLoad, this.dt) : [], this.dt);
-    this.hasFalsePush =
-      this.hasStop &&
-      this.reader.read(isStop, this.dt).some(({ impulse }) => impulse > HARDEST_PUSH * this.dt);
   }
 
   private clawPieces(): ReadonlySet<SimBody> {
@@ -158,18 +140,16 @@ export class ContactWatcher {
       near: new Set(this.near),
       pressed: new Set(this.pressed),
       masses: this.masses.save(),
-      hasFalsePush: this.hasFalsePush,
     };
   }
 
-  load({ touching, near, pressed, masses, hasFalsePush }: SavedContacts): void {
+  load({ touching, near, pressed, masses }: SavedContacts): void {
     // The engine does not save the mass of a body.
     for (const i of this.masses.load(masses)) {
       const piece = this.engine.bodies[i]!;
       this.engine.countAs(piece, piece.mass, 1);
     }
     this.pressed = new Set(pressed);
-    this.hasFalsePush = hasFalsePush;
     this.touch(touching, near);
   }
 
@@ -236,7 +216,6 @@ export class ContactWatcher {
       return;
     }
     this.near.add(pair);
-    this.hasStop ||= isStop(a, b);
     // The first step of a crash is the hardest one, so do not wait for the next.
     const stopped = stoppedPart(a, b);
     if (stopped && !this.stopped.has(stopped)) {
@@ -403,11 +382,6 @@ const isMat = ({ ref }: SimBody): boolean => ref === 'mat';
 const holdsFromSide = ({ layer }: SimBody, upwards: number): boolean =>
   layer === LAYER.fixed || (layer === LAYER.ground && Math.abs(upwards) < PRESSING_DOWN);
 const isMechanism = ({ ref }: SimBody): boolean => ref.endsWith('mechanism');
-
-/** Whether a robot meets something that cannot move, other than the mat. */
-const isStop = (a: SimBody, b: SimBody): boolean =>
-  (blocks(a) && b.pressedMass !== undefined) || (blocks(b) && a.pressedMass !== undefined);
-const blocks = (body: SimBody): boolean => !body.moves && !isMat(body);
 
 /** The part of a hand or an arm, where one meets anything but foam or the mat. */
 function stoppedPart(a: SimBody, b: SimBody): SimBody | undefined {
