@@ -328,7 +328,7 @@ Two bots play a match and break rules on purpose. The student stops the match, n
 
 **Where the mistakes come from.** `BotOptions.careless` names the rules that a bot breaks. Each mistake is a short job for the same hands that build the trees: a short cut over the border, a run into the other robot, a fourth piece below a full load, pieces left on the own side, and giving up so that somebody has to lift the robot. Some trees stand too close to the wall or to each other. A bot without `careless` plays as before. Both bots drive with the same orders as a player, so the referee of the simulator knows every answer.
 
-**Ten matches** stand in `src/modes/judging/matches.ts`. `npm run measure:judged` plays them and writes down what there is to call. It tries eight seeds for each match and takes the one with much to call by both robots, short breaks and few things that are hard to say.
+**Ten matches** stand in `src/modes/judging/matches.ts`. `npm run measure:judged -- --seeds 1-8` tries eight seeds for each of them. It takes the one with much to call by both robots, short breaks and few things that are hard to say, and writes down what there is to call. When the bots or the physics have changed, the same command chooses again. A test plays the beginning of two matches and turns red when somebody forgot it.
 
 **On a slow computer** the match is computed ahead. It starts while the student still reads the menu. The dark part of the tape is not there yet, and the picture never runs into it. If it catches up, it waits until there is enough for a longer piece.
 

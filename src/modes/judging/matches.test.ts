@@ -6,7 +6,7 @@ import { MATCHES, sceneOf } from './index';
 import { SEEDS } from './matches';
 import { MEASURED_LOGS } from './measured';
 
-const REMINDER = 'Run `npm run measure:judged`';
+const REMINDER = 'Run `npm run measure:judged -- --seeds 1-8`';
 const sure = MEASURED_LOGS.map((log) => log.filter(({ isOpen }) => !isOpen));
 
 test('every penalty comes up in the matches', () => {
