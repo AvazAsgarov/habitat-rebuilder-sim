@@ -24,8 +24,10 @@ export interface ChartActions {
   watch(plan: BuildingPlan, at: number): void;
 }
 
-/** Seconds between two marks on the time line. */
+/** Seconds between two marks on the time line, and between two shapes on a curve. */
 const TICK = 30;
+/** Seconds from the shape of one plan to that of the next. */
+const SHAPE_STEP = 7;
 /** All in rem, because the page grows with the window. */
 const LEFT = 3;
 const TOP = 0.9;
@@ -65,7 +67,7 @@ export function createPlanChart(actions: ChartActions) {
     'p',
     { class: 'chart-legend' },
     el('strong', {}, 'Points'),
-    el('span', {}, 'Line: the match in the middle. Shade: from the worst match to the best.'),
+    el('span', {}, 'Line: the middle match. Shade: from the worst to the best.'),
   );
   const element = el('div', { class: 'plan-chart' }, legend, paper, axis);
 
@@ -131,7 +133,8 @@ export function createPlanChart(actions: ChartActions) {
       areas.get(plan)!.setAttribute('d', area);
       lines.get(plan)!.setAttribute('d', line);
       targets.get(plan)!.setAttribute('d', showsEnds ? line : '');
-      const shapes = seconds.filter((second) => second % TICK === 0 && second % MATCH_SECONDS);
+      // Each plan has its own seconds for them, so that they show even where two curves are one.
+      const shapes = seconds.filter((second) => second % TICK === (lane + 1) * SHAPE_STEP);
       const shapeAt = (second: number, radius: number): string =>
         planShape(plan, xOf(second), yOf(curve[second]!.middle), radius * rem);
       marks.get(plan)!.setAttribute('d', shapes.map((s) => shapeAt(s, 0.25)).join(''));

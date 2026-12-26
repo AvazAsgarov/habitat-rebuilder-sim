@@ -37,7 +37,7 @@ test('leaving the page ends the matches at once', async ({ page }) => {
   await page.goto('/');
   await expect.poll(() => page.workers().length).toBe(1);
   await open(page);
-  await expect(slider(page)).toBeDisabled();
+  await expect(slider(page)).toBeHidden();
   await compare(page).click();
   // Real matches: the curves have begun to grow.
   await expect(slider(page)).toBeEnabled({ timeout: 60_000 });

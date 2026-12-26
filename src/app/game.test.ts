@@ -621,7 +621,7 @@ describe('the strategy lab', () => {
   function compare(): void {
     actions.lab.choose(CHOICE);
     actions.lab.compare();
-    vi.advanceTimersByTime(60_000);
+    vi.advanceTimersByTime(100_000);
     for (const plan of BUILDING_PLANS) {
       worker.onmessage({ data: { type: 'done', run: { plan, seed: 1, seconds: [], result: {} } } });
     }

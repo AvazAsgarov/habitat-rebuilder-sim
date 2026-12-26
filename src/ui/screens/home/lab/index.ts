@@ -26,6 +26,7 @@ import { mainButton } from '../../../parts/sheet';
 import type { UiActions, UiData } from '../../../types';
 import type { HomeState } from '../state';
 import { createPlanChart } from './chart';
+import { createPlanIntro } from './intro';
 import { createPlanTable } from './table';
 
 type Rival = BotSkill | 'nobody';
@@ -49,8 +50,7 @@ const FAILED: Words = {
   title: 'The matches could not be played',
   detail: 'Load the page again.',
 };
-const HONEST =
-  'A bot drives in these matches, not you. With you at the keys it can come out differently.';
+const HONEST = 'A bot drives here, not you. Your own matches can come out differently.';
 
 export function createLabPage(
   { robots }: UiData,
@@ -131,12 +131,14 @@ export function createLabPage(
     reasons,
     count,
   );
+  const intro = createPlanIntro();
   const element = el(
     'div',
     { class: 'scroll lab' },
     el('div', { class: 'lab-choices' }, robot.element, pace.element, rivals.element, go),
     chart.element,
     el('div', { class: 'lab-below' }, table.element, words),
+    intro.element,
   );
 
   const choiceNow = (): LabChoice => {
@@ -170,7 +172,10 @@ export function createLabPage(
   /** The curves, and what the plans have at the second of the slider. */
   function drawMoment(): void {
     if (!view) return;
-    const { isRunning, watchable } = view;
+    const { isRunning, watchable, matches } = view;
+    // An empty chart says nothing. Until there is something to see, the three plans have the page.
+    element.classList.toggle('is-new', matches.length === 0);
+    intro.show(state.robot);
     const curves = curvesOf(view);
     const last = lastSecond(curves);
     const at = last === null ? MATCH_SECONDS : Math.min(chosen ?? last, last);

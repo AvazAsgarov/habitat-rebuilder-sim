@@ -58,6 +58,59 @@
   font-size: 1.5rem;
 }
 
+/* Before the first match: the question and the three plans */
+.plan-intro {
+  display: none;
+}
+
+.lab.is-new :is(.plan-chart, .plan-table) {
+  display: none;
+}
+
+.lab.is-new .lab-below {
+  display: block;
+  margin-top: 2.5rem;
+}
+
+.lab.is-new h2 {
+  font-size: 3.5rem;
+  line-height: 1.05;
+}
+
+.lab.is-new .lab-words p {
+  font-size: 1.25rem;
+}
+
+.lab.is-new .plan-intro {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+
+.plan-intro li {
+  padding-top: 1.25rem;
+  border-top: 0.5rem solid var(--plan);
+}
+
+.plan-intro .plan-mark {
+  display: block;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.plan-intro strong {
+  display: block;
+  font: 700 2rem/1.1 var(--display);
+}
+
+.plan-intro p {
+  margin-top: 0.3rem;
+  color: var(--ink-soft);
+  font-size: 1.125rem;
+}
+
 /* The curves */
 .plan-chart {
   display: flex;
@@ -365,5 +418,38 @@
 
   .lab-words {
     order: -1;
+  }
+
+  .lab.is-new .lab-below {
+    margin-top: 0.5rem;
+  }
+
+  .lab.is-new h2 {
+    font-size: 2.25rem;
+  }
+
+  .lab.is-new .lab-words p {
+    font-size: 1rem;
+  }
+
+  .lab.is-new .plan-intro {
+    gap: 1rem;
+    margin-top: 0.25rem;
+  }
+
+  .plan-intro li {
+    padding-top: 0.6rem;
+  }
+
+  .plan-intro .plan-mark {
+    display: none;
+  }
+
+  .plan-intro strong {
+    font-size: 1.375rem;
+  }
+
+  .plan-intro p {
+    font-size: 1rem;
   }
 }

@@ -105,7 +105,7 @@ test('on a small computer the three plans still grow side by side', () => {
     [second],
   ]);
   // There is no time for a second field, but the worker has to finish the first one.
-  worker.finish(60_000);
+  worker.finish(100_000);
   expect(worker).toMatchObject({ isGone: false });
   expect(worker.jobs).toHaveLength(2);
   worker.finish();
@@ -113,10 +113,10 @@ test('on a small computer the three plans still grow side by side', () => {
   expect(view).toMatchObject({ isRunning: false, watchable: [...BUILDING_PLANS] });
 });
 
-test('a fast computer plays eight fields, a slow one as many as fit into a minute', () => {
+test('a fast computer plays eight fields, a slow one as many as there is time for', () => {
   for (const [ms, fields] of [
     [2_000, 8],
-    [20_000, 2],
+    [20_000, 5],
     [90_000, 1],
   ] as const) {
     workers = [];
@@ -195,7 +195,7 @@ test('one match with each plan stays to be watched', () => {
   const lab = laboratory(5);
   lab.choose(CHOICE);
   lab.compare();
-  clock += 60_000;
+  clock += 100_000;
   const [first, , last] = workers as [FakeWorker, FakeWorker, FakeWorker];
   workers.forEach((worker) => worker.finish());
   expect(view.isRunning).toBe(false);

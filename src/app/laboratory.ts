@@ -3,8 +3,11 @@ import { BUILDING_PLANS, type BuildingPlan } from '../control/bot';
 import type { LabChoice, LabMatch, LabView, PlanRun } from '../modes/lab';
 import type { FromLabWorker, ToLabWorker } from './lab-worker';
 
-/** One comparison should be over after this time, in milliseconds. */
-const BUDGET_MS = 55_000;
+/**
+ * One comparison should be over after this time, in milliseconds. The first answer is there long
+ * before. On a quiet notebook it is enough for the six fields without which the page is never sure.
+ */
+const BUDGET_MS = 100_000;
 /** Fields that one comparison plays at most, with every plan. */
 const MOST_FIELDS = 8;
 /** More workers than this only make each other slow: they share the memory of the computer. */

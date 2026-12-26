@@ -15,7 +15,7 @@
 | Who plays the plans? | The champion bot with the student's robot, alone or against a rival | Same hands for every plan, so the plan is the only difference |
 | What if a robot cannot do a plan? | It does what is closest. Tree Lifter cannot set a cone on two blocks, so for it "all blocks first" means one block on every place first | A plan that ends without cones would compare nothing |
 | When is a plan better? | When it was ahead on so many fields that luck would do that in less than 1 of 20 tries. All plans play the same fields | The ranges overlap nearly always, also when one plan wins every time |
-| How long does it take? | A minute or two for the first matches, with a curve that grows while it runs. "More matches" plays on | Waiting without seeing anything feels broken. A match with the real physics takes the notebook that we measure on more than a minute |
+| How long does it take? | The first answer in under a minute on the notebook we measure on, with a curve that grows while it runs. Then the bot plays on, so that the answer gets sure | Waiting without seeing anything feels broken |
 | Which situations does "Last 30 seconds" have? | Eight prepared ones and one from a seed: a loose piece at the container, one cone missing, four loose pieces, a piece that leans on a wall, and so on. Each has a best decision that can be explained | Risk is a decision, not a reflex |
 | How is it scored? | Points won or lost in 30 seconds, compared with leaving everything as it is | Sometimes doing nothing is right |
 | Where do the mistakes to judge come from? | Two bots that are made careless on purpose. The real referee's log is the answer | Endless matches, and the answer is always right |
