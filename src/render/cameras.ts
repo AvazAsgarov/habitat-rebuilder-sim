@@ -208,7 +208,7 @@ const nearestContainer = (x: number, z: number): number =>
  */
 const BEHIND = {
   far: { distance: 1.25, pitch: degrees(34), side: 0, fov: degrees(48) },
-  near: { distance: 0.95, pitch: degrees(46), side: degrees(68), fov: degrees(42) },
+  near: { distance: 0.95, pitch: degrees(40), side: degrees(60), fov: degrees(42) },
   /** How far the camera then looks away from the robot and towards the claw. */
   towards: 0.55,
   /** In half a window robot and container need more room, and more of the robot's side. */
@@ -249,6 +249,49 @@ class ChaseRig implements Rig {
       ]),
       target,
       fov: mix(far.fov, close.fov, near),
+      up: UP,
+      shift: CENTRED,
+    };
+  }
+}
+
+/** Distance from the hand to the middle of the nearest container of this team, seen from above. */
+export const nearestOwn = (team: Team, [x, , z]: Vec3): number =>
+  Math.min(
+    ...CONTAINER_SPOTS.filter((spot) => spot.team === team).map(({ position }) =>
+      Math.hypot(position[0] - x, position[2] - z),
+    ),
+  );
+
+/**
+ * At a container, for the small picture of the hand: from the same side as the camera behind, but
+ * so near that hand and container fill the picture.
+ */
+export class ContainerRig implements Rig {
+  private readonly heading = new Follow(0.32);
+  private readonly target = [new Follow(0.16), new Follow(0.16)] as const;
+  private readonly above = new Follow(0.4);
+
+  update({ team, heading, tool }: Subject, dt: number): CameraPose {
+    // While the hand is still high above the container, a little of both.
+    const above = this.above.update(Math.max(0, tool[1] - CONTAINER.height), dt);
+    const target: Point = [
+      this.target[0].update(tool[0], dt),
+      CONTAINER.height + 0.4 * above,
+      this.target[1].update(tool[2], dt),
+    ];
+    // From here the fingers, the cage and the rim of the container hide least of all.
+    const [distance, pitch, side] = [0.85 + 0.6 * above, degrees(38), degrees(60)];
+    const from = this.heading.turn(heading, dt) + Math.PI + side * inwardsOf(team);
+    const flat = distance * Math.cos(pitch);
+    return {
+      position: clearWalls([
+        target[0] + Math.cos(from) * flat,
+        target[1] + distance * Math.sin(pitch),
+        target[2] - Math.sin(from) * flat,
+      ]),
+      target,
+      fov: degrees(27),
       up: UP,
       shift: CENTRED,
     };

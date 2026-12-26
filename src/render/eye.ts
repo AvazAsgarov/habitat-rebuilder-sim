@@ -1,5 +1,5 @@
 /** What one player sees: a camera with its cameraman, the line that helps to aim, and the news. */
-import { Group, Matrix4, PerspectiveCamera, Vector3 } from 'three';
+import { Group, PerspectiveCamera } from 'three';
 import { headingOf } from '../shared/math';
 import type { Team } from '../spec/field';
 import type { PieceKind } from '../spec/pieces';
@@ -7,6 +7,8 @@ import { AimGuide } from './aim';
 import { Cameraman } from './cameraman';
 import { USUAL_EDGES, type CameraPose } from './cameras';
 import { Effects } from './effects/index';
+import { Inset, type Box } from './inset';
+import { aimAt } from './lens';
 import type { Own } from './match';
 import { aimOf } from './reach';
 import type { PlayerView } from './types';
@@ -16,14 +18,19 @@ export class Eye {
   readonly cameraman: Cameraman;
   readonly effects: Effects;
   readonly aim = new AimGuide();
+  /** Hand and container from nearby, while the robot stands before them. */
+  readonly inset: Inset;
   /** What nobody else sees: it shows only while the picture of this eye is drawn. */
   readonly group = new Group();
   team: Team = 'blue';
   /** What the match display hides. */
   edges = USUAL_EDGES;
-  /** Size of the picture in CSS pixels. */
+  /** The match runs, and somebody drives. */
+  private isDriving = false;
+  /** Size of the picture in CSS pixels, and how many real ones each of them has. */
   width = 1;
   height = 1;
+  private ratio = 1;
 
   constructor(
     private view: PlayerView,
@@ -31,6 +38,7 @@ export class Eye {
   ) {
     this.cameraman = new Cameraman(view.camera, isCalm);
     this.effects = new Effects(isCalm);
+    this.inset = new Inset(isCalm);
     this.group.add(this.aim.group, this.effects.group);
     this.group.visible = false;
     this.showAim(false);
@@ -41,6 +49,7 @@ export class Eye {
     this.team = team;
     this.effects.reset(team, isDuel);
     this.cameraman.begin();
+    this.inset.close();
   }
 
   setView(view: PlayerView): void {
@@ -52,10 +61,18 @@ export class Eye {
     return this.width / this.height;
   }
 
-  /** In CSS pixels, and how many real ones each of them has. */
   resize(width: number, height: number, ratio: number): void {
-    [this.width, this.height] = [width, height];
+    [this.width, this.height, this.ratio] = [width, height, ratio];
     this.aim.resize(width * ratio, height * ratio);
+  }
+
+  /** For the small picture, after the large one: the line of the hand is as wide in both. */
+  drawInset({ width, height }: Box, draw: (camera: PerspectiveCamera) => void): void {
+    const { aim, ratio } = this;
+    this.effects.hideSigns();
+    aim.resize(width * ratio, height * ratio);
+    draw(this.inset.camera);
+    aim.resize(this.width * ratio, this.height * ratio);
   }
 
   placeAim({ model, base, tool }: Own, kinds: readonly PieceKind[], poses: Float32Array): void {
@@ -64,6 +81,7 @@ export class Eye {
 
   /** The ring is there only for somebody who drives. */
   showAim(isDriving: boolean): void {
+    this.isDriving = isDriving;
     this.aim.group.visible = isDriving && this.view.aimGuide;
   }
 
@@ -77,20 +95,11 @@ export class Eye {
       covered: this.edges,
     };
     this.look(this.cameraman.update(subject, dt));
+    this.inset.update(subject, this.isDriving && this.cameraman.isAt('driver'), dt);
   }
 
   look(pose: CameraPose): void {
-    const { camera } = this;
-    camera.position.set(...pose.position);
-    turn.lookAt(camera.position, front.set(...pose.target), above.set(...pose.up));
-    camera.quaternion.setFromRotationMatrix(turn);
-    camera.fov = (pose.fov * 180) / Math.PI;
-    camera.aspect = this.aspect;
-    camera.updateProjectionMatrix();
-    camera.projectionMatrix.elements[8]! -= pose.shift[0];
-    camera.projectionMatrix.elements[9]! -= pose.shift[1];
-    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-    camera.updateMatrixWorld();
+    aimAt(this.camera, pose, this.aspect);
   }
 
   dispose(): void {
@@ -98,7 +107,3 @@ export class Eye {
     this.effects.dispose();
   }
 }
-
-const front = new Vector3();
-const above = new Vector3();
-const turn = new Matrix4();
