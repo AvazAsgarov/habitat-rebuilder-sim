@@ -109,7 +109,8 @@ test('with another robot it asks: go on with the first one, or begin again', asy
 
 test('two on one robot check the keys of a crew, and only once', async ({ page }) => {
   // Two friends hold other keys, so their check says nothing about these two.
-  await open(page, NEW, { keysChecked: ['friends-arrows'] });
+  await visitWith(page, { settings: { ...settings, keysChecked: ['friends-arrows'] } });
+  await door(page).click();
   await page.getByText('Two, one robot').click();
   await button(page, 'Start match 1').click();
   await expect(page.getByRole('heading', { name: 'Keyboard check' })).toBeVisible();
