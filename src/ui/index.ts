@@ -99,8 +99,10 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     showHome(settings, known) {
       home.show(settings, known);
       if (current === 'home') return;
+      // Whoever has just opened the page was not driving, so their first press counts at once.
+      const wasPlaying = current !== null;
       show('home');
-      home.focus();
+      home.focus(wasPlaying);
     },
     showLoading() {
       show('loading');
