@@ -66,8 +66,10 @@ export const liftJoints = (hand: string): readonly Joint[] => {
     axis: [0, 0, 1],
     min: degrees(-20),
     max: degrees(60),
+    speed: degrees(100),
   } as const;
-  const link = { type: 'link', strength: 20 } as const;
+  // An estimate: 100 N at the lowest point of the hand turn it by 6 degrees.
+  const link = { type: 'link', stiffness: 200 } as const;
   return [
     {
       ...turning,
@@ -78,7 +80,6 @@ export const liftJoints = (hand: string): readonly Joint[] => {
       // The program lets the lift sink by its own weight. With its full strength it would push the
       // robot off its front wheels as soon as the hand comes down on a piece.
       drive: { type: 'motor', motor: LIFT_MOTOR, push: 0.3 },
-      speed: degrees(100),
     },
     {
       ...turning,
@@ -87,7 +88,6 @@ export const liftJoints = (hand: string): readonly Joint[] => {
       child: 'lift-upper',
       anchor: [PIVOT[0], PIVOT[1] + GAP, 0],
       drive: link,
-      speed: degrees(300),
       follows: { joint: 'lift', ratio: 1 },
     },
     {
@@ -99,7 +99,6 @@ export const liftJoints = (hand: string): readonly Joint[] => {
       min: degrees(-62),
       max: degrees(20),
       drive: link,
-      speed: degrees(300),
       follows: { joint: 'lift', ratio: -1 },
     },
   ];

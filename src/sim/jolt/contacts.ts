@@ -74,6 +74,8 @@ export class ContactWatcher {
    */
   private onFloor: ReadonlySet<SimBody> = new Set();
   private inClaw: ReadonlyMap<Layer, ReadonlySet<SimBody>> = new Map();
+  /** Hands and arms at something hard, such as a wall or the other robot. */
+  private stopped = new Set<SimBody>();
   private dt = 0;
   /** Whether a robot touches foam in this step, other than with an arm or a claw. */
   private hasLoad = false;
@@ -113,19 +115,20 @@ export class ContactWatcher {
   begin(dt: number): void {
     this.dt = dt;
     this.onFloor = this.piecesOn(({ moves }) => !moves, this.touching);
-    const before = this.clawPieces();
+    const before = new Set([...this.clawPieces(), ...this.stopped]);
     this.inClaw = new Map(
       ROBOTS.map((robot) => [
         robot,
         this.piecesOn((body) => body.layer === robot && isMechanism(body), this.near),
       ]),
     );
-    const now = this.clawPieces();
-    for (const piece of before) if (!now.has(piece)) this.engine.solveExactly(piece, false);
-    for (const piece of now) {
-      this.engine.solveExactly(piece, true);
-      this.engine.refreshContacts(piece);
-    }
+    const inClaw = this.clawPieces();
+    const atSolid = this.bodiesOf(this.near).flatMap(([a, b]) => stoppedPart(a, b) ?? []);
+    this.stopped = new Set(atSolid);
+    const now = new Set([...inClaw, ...this.stopped]);
+    for (const body of before) if (!now.has(body)) this.engine.solveExactly(body, false);
+    for (const body of now) this.engine.solveExactly(body, true);
+    for (const piece of inClaw) this.engine.refreshContacts(piece);
     for (const [a, b] of this.bodiesOf(this.near)) {
       const piece = loadedPiece(a, b);
       if (piece && this.dents.has(piece)) this.engine.refreshContacts(piece);
@@ -258,6 +261,12 @@ export class ContactWatcher {
     }
     this.near.add(pair);
     this.hasStop ||= isStop(a, b);
+    // The first step of a crash is the hardest one, so do not wait for the next.
+    const stopped = stoppedPart(a, b);
+    if (stopped && !this.stopped.has(stopped)) {
+      this.engine.solveExactly(stopped, true);
+      this.stopped.add(stopped);
+    }
     const isTouching = touches(a, b, manifold, this.dt);
     if (isTouching) {
       this.touching.add(pair);
@@ -430,6 +439,13 @@ const isMechanism = ({ ref }: SimBody): boolean => ref.endsWith('mechanism');
 const isStop = (a: SimBody, b: SimBody): boolean =>
   (blocks(a) && b.pressedMass !== undefined) || (blocks(b) && a.pressedMass !== undefined);
 const blocks = (body: SimBody): boolean => !body.moves && !isMat(body);
+
+/** The part of a hand or an arm, where one meets anything but foam or the mat. */
+function stoppedPart(a: SimBody, b: SimBody): SimBody | undefined {
+  if (isMechanism(a) && !isPiece(b) && !isMat(b)) return a;
+  if (isMechanism(b) && !isPiece(a) && !isMat(a)) return b;
+  return undefined;
+}
 
 /** The piece, where a robot meets one with its frame or a wheel. Claws press with little force. */
 function loadedPiece(a: SimBody, b: SimBody): SimBody | undefined {
