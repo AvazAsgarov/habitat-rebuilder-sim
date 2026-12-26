@@ -85,7 +85,9 @@ test('a match that is left does not count, and the table says so', async ({ page
     await page.keyboard.press('Escape');
     await expect(pause).toBeVisible({ timeout: 500 });
   }).toPass({ timeout: 30_000 });
-  await expect(pause).toContainText(`against ${nextMatch(MID)!.rival.name}`);
+  const { name } = nextMatch(MID)!.rival;
+  await expect(pause).toContainText(`against ${name}`);
+  await expect(pause).toContainText(new RegExp(`You\\s*0\\s*${name}\\s*0`));
   await expect(button(page, /End and count/)).toBeHidden();
   await expect(button(page, 'Start again')).toBeHidden();
   await expect(pause).toContainText('begins again, with other pieces');

@@ -67,6 +67,8 @@ export function createPause(
   let settings: Settings;
   let isCrew = false;
   let shownMode: ModeDefinition | null = null;
+  /** The name on the scoreboard. */
+  let botName = 'Bot';
   const change = (part: Partial<Settings>): void => {
     settings = { ...settings, ...part };
     actions.changeSettings(settings);
@@ -210,7 +212,7 @@ export function createPause(
           ? runFacts(status?.drill, drill.measure).map((args) => fact(...args))
           : [
               points(isFriends() ? SIDE_NAMES.blue : bot ? 'You' : 'Score', own?.total),
-              bot ? points(isFriends() ? SIDE_NAMES.red : 'Bot', bot.total) : null,
+              bot ? points(isFriends() ? SIDE_NAMES.red : botName, bot.total) : null,
               isFriends()
                 ? null
                 : bot && own
@@ -252,6 +254,7 @@ export function createPause(
       camera.set(paused.isFree ? null : settings.camera);
       const left = status?.remaining ?? null;
       const isBotThere = mode?.opponent !== undefined && !areFriends;
+      botName = paused.rival?.name ?? 'Bot';
       const bot = paused.rival?.name ?? `the ${SKILL_NAMES[settings.botSkill]} bot`;
       const against = isBotThere ? ` against ${bot}` : '';
       const together = isCrew ? ', one robot together' : '';
