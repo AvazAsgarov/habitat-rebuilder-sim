@@ -246,7 +246,7 @@ The bot is a driver like you. It presses the same keys, and it knows only what a
 
 **What a level is.** The three levels choose in the same way. They differ in the speed of the robot, in how well they aim and in how long they think.
 
-**When nothing works.** It counts the seconds without success. The longer they last, the more trouble it accepts: a way through loose pieces is better than no way. When another robot was in its way at a narrow place, it looks for a wider one for 20 seconds. When it cannot turn any more, or when it has stood for 15 seconds, it asks for a rescue. In the last 25 seconds a rescue is not worth its points, so a robot that is held there stays held.
+**When nothing works.** It counts the seconds without success. The longer they last, the more trouble it accepts: a way through loose pieces is better than no way. When another robot was in its way at a narrow place, it looks for a wider one for 20 seconds. After some seconds it also thinks of pieces that are far away. When it cannot turn any more, or when it has stood for 15 seconds, it asks for a rescue. If no robot has moved since the last rescue, it does not ask again: the next one would change nothing. In the last 25 seconds a rescue is not worth its points, so a robot that is held there stays held.
 
 **The end of the match.** A piece in the hand can cost points when the time is over. So when there is no time left for a second try, a load that it cannot set down goes back into the nursery. With nothing left to do it drives back to its start.
 
@@ -265,7 +265,7 @@ The number behind ± is the standard error. No difference here is twice as large
 
 We tried one more rule, an old one: a robot that drives straight at the bot counts as a hunter before it has pushed. With it the bot got 71 ± 72 points more. In the half with pushing robots it was 250 ± 114 more, in the half with ramming robots 108 ± 79 less. We looked at 14 such halves, so one that stands out is no surprise. The rule stays out, also because it took ordinary players for hunters.
 
-These matches ran on commit 04faa3f with the seeds 301 to 312. After that the bot got more air on its planned ways, and the numbers do not contain that.
+These matches ran on commit 04faa3f with the seeds 301 to 312. After that we changed how the bot looks for wide ways and when it asks for a rescue, and the numbers do not contain that.
 
 ## Modes
 

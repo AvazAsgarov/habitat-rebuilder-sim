@@ -54,7 +54,7 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - The speed of the bot fits its level: Rookie drives at Calm, Regular at Normal and Champion at Full.
 - The bot does better when you push or ram it, but it still loses points then, and often more than it earns. It looks at your robot before it drives off, goes round it and carries on somewhere else. Shoved over the line, it drives straight back. When it finds no way, it asks for a rescue instead of standing still for up to two minutes.
 - The bot no longer drives into a robot that lies on its back.
-- With nothing left to do, the bot drives back to its start.
+- With nothing left to do, the bot drives back to its start. Near the end it takes no piece that it cannot finish with.
 - After a repair the bot lifts its hand first. Before, it could push away every piece that it wanted to take.
 - The bot carries blocks and cones that fell over off its side. A piece that it missed twice it leaves alone.
 - A rescued robot stands where it can drive off: 30 cm away from the robot that was in its way, if there is room.
