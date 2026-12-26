@@ -11,6 +11,7 @@ import type { BestRun } from '../../../src/progress/best-runs';
 import type { Settings } from '../../../src/progress/types';
 import { DEFAULT_SETTINGS } from '../../../src/progress';
 import type { CameraPose } from '../../../src/render/cameras';
+import type { Cameraman } from '../../../src/render/cameraman';
 import type { Ghost } from '../../../src/render/ghost';
 import type { Covered, Edges, ViewOptions } from '../../../src/render/types';
 import { View } from '../../../src/render/view';
@@ -77,7 +78,7 @@ class Moments {
 }
 
 interface Eye {
-  cameraman: { update(): CameraPose; readonly isFree: boolean };
+  cameraman: Pick<Cameraman, 'isAt' | 'isFree'> & { update(): CameraPose };
   readonly camera: PerspectiveCamera;
   readonly aim: { readonly group: Group; readonly ring: Mesh };
 }
@@ -476,7 +477,7 @@ const film = {
     for (const { one } of eyes) one.camera.near = near;
     if (typeof camera === 'function') {
       const pose = poseOf(camera(t, seen(), mark), i, n);
-      const own = { update: () => pose, isNear: false, isFree: false };
+      const own = { update: () => pose, isAt: () => false, isNear: false, isFree: false };
       menu.hand = own;
       for (const { one } of eyes) one.cameraman = own;
     } else {
