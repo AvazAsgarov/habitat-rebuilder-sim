@@ -1,0 +1,79 @@
+/** Shows the past of a match: it asks the worker for one picture after the other. */
+import type { Clip } from '../modes/clips';
+import type { GameView } from '../render/types';
+import type { FromWorker, ToWorker } from './protocol';
+
+export type Seen = Extract<FromWorker, { type: 'scene' }>;
+
+/** The picture shows the decision of a scene when it is this close to it, in seconds. */
+const SAME = 1e-3;
+
+/** What the worker looks for: the next picture, or first of all the spot of a scene. */
+interface Question {
+  readonly time: number;
+  readonly spotOf: Clip | null;
+}
+
+export class Projector {
+  /** The time of the picture that was asked for last. */
+  private asked: number | null = null;
+  /** The worker still looks for it. */
+  private waiting: Question | null = null;
+  /** The camera has to know where this scene ends before it can choose its place. */
+  private opening: Clip | null = null;
+
+  constructor(
+    private readonly view: GameView,
+    private readonly send: (message: ToWorker) => void,
+    /** The camera is at the spot of a scene now. */
+    private readonly opened: () => void,
+  ) {}
+
+  /** Another recording, or none. */
+  reset(): void {
+    this.asked = null;
+    this.waiting = null;
+    this.opening = null;
+  }
+
+  /** The next picture belongs to this scene. */
+  open(clip: Clip): void {
+    this.opening = clip;
+  }
+
+  /** The time of a scene waits until its camera has its place. */
+  get isOpening(): boolean {
+    return this.opening !== null;
+  }
+
+  /** Call it before every picture. One question at a time, and none twice. */
+  ask(time: number): void {
+    const { opening } = this;
+    if (this.waiting || (!opening && time === this.asked)) return;
+    this.asked = opening ? null : time;
+    this.waiting = { time: opening?.time ?? time, spotOf: opening };
+    this.send({ type: 'look', time: this.waiting.time });
+  }
+
+  /** `shown`: the scene that the pictures belong to now. In its decision it gets its light. */
+  receive({ scene, status }: Seen, shown: () => Clip | null): void {
+    if (!this.waiting) return;
+    const { spotOf, time } = this.waiting;
+    this.waiting = null;
+    if (spotOf) {
+      // Somebody who walks through the scenes fast has left this one already.
+      if (spotOf !== this.opening) return;
+      this.opening = null;
+      this.view.lookAt(spotOf, scene);
+      return this.opened();
+    }
+    this.view.show(scene, status);
+    const clip = shown();
+    const isDecision = clip !== null && hasSpot(clip) && Math.abs(time - clip.time) < SAME;
+    this.view.mark(isDecision ? clip : null);
+  }
+}
+
+/** Whoever goes ahead because the other team lost points did nothing that could be shown. */
+export const hasSpot = ({ kind, pieces, at }: Clip): boolean =>
+  at !== null && (kind === 'penalty' || pieces.length > 0);
