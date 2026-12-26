@@ -2,14 +2,17 @@
 import { Quiet } from '../logic/quiet';
 
 export interface QuietButtons {
-  /** Call it when the page appears. Its buttons listen when all keys were quiet for so long. */
+  /** The page comes by surprise. Its buttons listen when all keys were quiet for so long. */
   arm(milliseconds: number): void;
+  /** Somebody has asked for the page. Its buttons listen almost at once. */
+  ask(): void;
   /** Whether a press at this moment counts, on the clock of the browser's events. */
   isOpen(at: number): boolean;
 }
 
-export function quietButtons(page: HTMLElement): QuietButtons {
-  const quiet = new Quiet();
+/** `holdsArrows`: an arrow key from the match would walk to another button of this page. */
+export function quietButtons(page: HTMLElement, holdsArrows = true): QuietButtons {
+  const quiet = new Quiet(holdsArrows);
   let picture = 0;
 
   page.addEventListener(
@@ -31,13 +34,18 @@ export function quietButtons(page: HTMLElement): QuietButtons {
     },
     { capture: true },
   );
-  page.addEventListener('pointerdown', () => quiet.use(), { capture: true });
+  page.addEventListener('pointerdown', (event) => quiet.use(event.timeStamp), { capture: true });
   window.addEventListener('focus', () => {
     if (page.checkVisibility()) quiet.comeBack(performance.now());
   });
 
   return {
     isOpen: (at) => quiet.isOpen(at),
+    ask() {
+      cancelAnimationFrame(picture);
+      picture = 0;
+      quiet.ask(performance.now());
+    },
     arm(milliseconds) {
       quiet.wait(milliseconds);
       cancelAnimationFrame(picture);

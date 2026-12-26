@@ -81,6 +81,19 @@ test('the second starts anew when somebody comes back to the window', () => {
   expect(reaches(' ', 21_500)).toBe(true);
 });
 
+test('a page that somebody asked for does not wait for its first picture', () => {
+  buttons.ask();
+  expect(reaches('Enter', 200)).toBe(false);
+  expect(reaches('Enter', 300)).toBe(true);
+});
+
+test('a page that was asked for forgets the picture of the page before', () => {
+  buttons.arm(1000);
+  buttons.ask();
+  draw(4000);
+  expect(reaches('Enter', 4100)).toBe(true);
+});
+
 test('whoever has clicked on the page does not have to wait again', () => {
   buttons.arm(1000);
   draw(0);
