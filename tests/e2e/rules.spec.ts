@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { READINGS } from '../../src/spec/readings';
 import { RULES } from '../../src/spec/rules';
+import { formatPoints } from '../../src/ui/logic/format';
 import { event } from '../../src/ui/logic/testing';
 import { drawRarely } from './draw-rarely';
 import { tabTo } from './keyboard';
@@ -22,9 +23,10 @@ test('with the keyboard alone: what brings points, what costs them and what is o
   await expect(rules.getByRole('img', { name: /finished tree.*140 points/ })).toBeVisible();
   const points = rules.getByRole('tabpanel', { name: 'Points' });
   for (const { title, points: cost } of PENALTIES) {
-    const line = points.locator('.rule').filter({ hasText: title });
-    await expect(line).toHaveCount(1);
-    await expect(line).toContainText(`\u2212${-cost}`);
+    const line = points.getByRole('listitem').filter({
+      has: page.getByRole('heading', { name: `${title} ${formatPoints(cost)}`, exact: true }),
+    });
+    await expect(line).toBeAttached();
   }
   // The keys of the page below do nothing. Here the arrows turn the page.
   await page.keyboard.press('ArrowRight');
