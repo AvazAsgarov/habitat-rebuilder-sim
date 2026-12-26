@@ -3,27 +3,16 @@
  * It thinks a little in every step, so that no step takes long.
  */
 import { wrapAngle, type Vec2 } from '../../shared/math';
-import { BUMPER } from '../../spec/field';
-import { degrees } from '../../spec/units';
-import { headingOn, type Leg } from '../autopilot/driving';
-import type { Keys, Player, Stand } from '../autopilot/player';
 import type { PieceState } from '../../sim/types';
-import type { Box } from '../autopilot/shape';
-import { boxAt, gapBetween } from './outline';
-import {
-  ideasFrom,
-  legsOf,
-  longer,
-  pointAhead,
-  secondsFor,
-  standing,
-  straight,
-  type Idea,
-} from './ideas';
-import { Portions } from './portions';
+import { degrees } from '../../spec/units';
+import { headingOn, headingTo, type Leg } from '../autopilot/driving';
+import { SPEED, turnSeconds } from '../autopilot/ground';
+import type { Keys, Player, Stand } from '../autopilot/player';
+import type { Hand } from '../autopilot/shape';
+import type { Looks } from './fallen';
 import { Queue } from './queue';
-import { rivalNear } from './rival';
-import { IMPOSSIBLE, Survey } from './survey';
+import { legsOf, longer, pointAhead, startAt, straight, towards, type Step } from './steps';
+import { IMPOSSIBLE, Survey, type Outlook } from './survey';
 
 /** Something the hand should come down on. */
 export interface Goal {
@@ -32,18 +21,37 @@ export interface Goal {
   readonly reach: number;
   /** Seconds that make this goal worse than others, negative for a better one. */
   readonly extra: number;
-  /** Set for a piece on the floor: the hand must not hit others. */
-  readonly pick?: { readonly piece: PieceState; readonly hand: Box };
+  /** Seconds that the robot stands there and works. */
+  readonly work: number;
+  /** Set when the robot has to look into certain directions there. */
+  readonly looks?: Looks;
+  /** Set for a spot on the mat: the hand must not hit other pieces, nor the wall. */
+  readonly pick?: { readonly piece: PieceState; readonly hand: Hand };
 }
 
-export interface Way {
-  readonly goal: Goal;
+export interface Way<To extends Goal = Goal> {
+  readonly goal: To;
   /** Up to where only the last straight drive to the goal is left. */
   readonly legs: readonly Leg[];
+  readonly seconds: number;
+  /** Seconds that everything costs that goes wrong on the way or there. */
+  readonly trouble: number;
 }
 
-/** To get away from a robot that leans on this one it may have to drive farther. */
-const ESCAPE = [-1.2, -0.9, -0.18, 0.09, 0.9, 1.2];
+/** Straight ahead or back out of a gap, in metres. */
+const FIRST = [-0.12, -0.25, -0.42, -0.6, -0.9, -1.2, 0.09, 0.15, 0.35, 0.6, 0.9, 1.2];
+/** Places to turn on the way; x counts from the middle to the own side. */
+const PLACES = [
+  { x: [-0.3, 0, 0.32, 0.56, 0.8, 0.98, 1.12, 1.28, 1.42], z: [0.7, 0.9, 1.1, 1.35] },
+  { x: [0.46, 0.7, 0.95, 1.2, 1.4], z: [-0.45, -0.8, -1.1] },
+];
+/** In front of a container the robot can turn here, away from the bumper and from the plastic. */
+const BEFORE_CONTAINER = [0.32, 0.55];
+/** Rather than turn farther than this, the robot drives the other way round. */
+const TURNED = degrees(115);
+/** More places than this in a row are no better way. */
+const MOST_LEGS = 4;
+
 /** Room that it makes for the other robot, in metres, and what counts as better than nothing. */
 const ASIDE = 0.35;
 const BETTER = 0.03;
@@ -51,138 +59,216 @@ const BETTER = 0.03;
 const TOO_CLOSE = 20;
 /** Seconds that it would rather drive than wait on the wrong side of a line. */
 const WRONG_SIDE = 40;
-/** In front of a container the robot can turn here, away from the bumper and from the plastic. */
-const BEFORE_CONTAINER = [0.32, 0.55];
-/** A robot that sets something down looks almost straight at the containers. */
-const STRAIGHT = degrees(4);
-const TO_CONTAINERS = Math.PI / 2;
-/** What it does in each physics step at most, and altogether. */
-const IDEAS_PER_STEP = 250;
-const MOST_LOOKS = 900;
+/** For so many seconds nobody should catch it there. */
+const LEFT_ALONE = 4;
 
-/** A way that is not looked at yet, or only up to its last leg. */
-interface Candidate {
-  readonly idea: Idea;
-  readonly goal: Goal;
-  /** Seconds for its last leg, if nothing is in the way, and what the goal adds. */
-  readonly last: number;
-  /** Seconds that it takes at least. */
+/**
+ * Thinking takes time too. After so many looks it takes the best way that it has found. It goes on
+ * when it has found none, unless somebody comes after it.
+ */
+const ENOUGH_LOOKS = 1200;
+const MOST_LOOKS = 5000;
+/** How much it thinks in one physics step. A look at a leg counts as one. */
+const MOST_EFFORT = 40;
+/** All ways to go on from a place count as so many looks. */
+const GOING_ON = 6;
+
+/** One way to end, with the seconds that it adds to the drive. */
+interface End {
+  readonly step: Step;
+  /** What it costs at least, before somebody has looked, and what it costs then. */
+  readonly least: number;
+  readonly cost: () => number;
+}
+
+interface Search<Found extends End> {
+  readonly player: Player;
+  readonly survey: Survey;
+  readonly outlook: Outlook;
+  readonly places: readonly Vec2[];
+  /** Every way to end from a place. */
+  readonly endsFrom: (step: Step) => readonly Found[];
+  /** Seconds from here to the nearest end, if nothing is in the way. */
+  readonly rest: (from: Stand) => number;
+}
+
+interface Candidate<Found> {
+  readonly step: Step;
+  readonly end: Found | null;
   readonly least: number;
 }
 
-/**
- * The quickest way to one of the goals, or null when each of them does more damage than allowed.
- * It looks at the most promising way first and stops when no other one can be quicker.
- */
-export function* wayToGoal(
-  player: Player,
-  goals: readonly Goal[],
-  /** Seconds that pushed pieces may cost, unless it has to get out of a forbidden place first. */
-  damage: number,
-): Keys<Way | null> {
-  const survey = new Survey(player);
-  const candidates = new Queue<Candidate>();
-  let pause = IDEAS_PER_STEP;
-  const reachable = goals.filter((goal) => isReachable(survey, goal));
-  for (const idea of ideasFrom(player)) {
-    for (const goal of reachable) {
-      if (goal.pick) add(candidates, idea, goal);
-      else for (const way of waysToContainer(idea, goal)) add(candidates, way, goal);
-    }
-    if (candidates.size < pause) continue;
-    pause = candidates.size + IDEAS_PER_STEP;
-    yield* player.hold();
+/** Looks at the most promising way first, and stops when no other one can be better. */
+function* search<Found extends End>(quest: Search<Found>): Keys<Found | null> {
+  const { player, survey, outlook, places, endsFrom, rest } = quest;
+  const candidates = new Queue<Candidate<Found>>();
+  const known = new Set<string>();
+  let effort = 0;
+  let best: Candidate<Found> | null = null;
+  const add = (step: Step, end: Found | null, more: number) => {
+    const least = step.seconds - knownSeconds(step) + knownCost(step) + more;
+    const candidate = { step, end, least };
+    candidates.push(candidate);
+    if (end && step.cost !== null && !(best && best.least <= least)) best = candidate;
+  };
+  const goOn = (step: Step, depth: number) => {
+    for (const end of endsFrom(step))
+      add(end.step, end, end.step.cost === null ? end.least : end.cost());
+    if (depth >= MOST_LEGS) return;
+    for (const to of places)
+      for (const backwards of [false, true]) {
+        const leg = { to, backwards };
+        if (Math.hypot(to[0] - step.end.x, to[1] - step.end.z) < 0.1) continue;
+        if (Math.abs(wrapAngle(headingOn(step.end, leg) - step.end.heading)) > TURNED) continue;
+        const next = longer(step, leg);
+        add(next, null, rest(next.end));
+      }
+  };
+  const here = startAt(player.stand, outlook.chase?.start ?? null);
+  goOn(here, 0);
+  for (const way of FIRST) {
+    const step = straight(here, way);
+    add(step, null, rest(step.end));
   }
-  const allowed = survey.mayTrespass ? IMPOSSIBLE : damage;
-  let best: Way | null = null;
-  let least = Infinity;
-  const work = new Portions(survey);
-  while (survey.looked < MOST_LOOKS) {
-    if (work.isEnough()) yield* player.hold();
+  const isEnough = (): boolean =>
+    survey.looked >= (best || outlook.chase ? ENOUGH_LOOKS : MOST_LOOKS);
+  while (!isEnough()) {
+    if (effort > MOST_EFFORT) {
+      effort = 0;
+      yield* player.hold();
+    }
     const next = candidates.pop();
-    if (!next || next.least >= least) break;
-    const { idea, goal } = next;
-    const { before } = idea;
-    if (before?.cost === IMPOSSIBLE) continue;
-    if (idea.cost === null) {
-      // The time for its last leg stays a guess until its other legs are the best of all.
-      const known = before && before.cost === null ? before : idea;
-      candidates.push({
-        ...next,
-        least: survey.look(known) + idea.seconds - known.seconds + next.last,
-      });
+    if (!next) break;
+    const { step, end } = next;
+    if (step.cost === null) {
+      effort += 1;
+      const cost = survey.look(step);
+      if (cost !== IMPOSSIBLE) add(step, end, end ? end.cost() : rest(step.end));
       continue;
     }
-    if (idea.cost === IMPOSSIBLE) continue;
-    const leg = lastLeg(idea.end, goal);
-    const quickest = idea.seconds + secondsFor(idea.end, leg, idea.leg).time;
-    let cost = idea.cost + survey.costOf(idea.end, leg, idea.leg);
-    if (goal.pick) cost += survey.crowded(endOf(idea.end, leg), goal.pick.hand, goal.pick.piece);
-    if (cost + goal.extra >= least || cost - quickest > allowed) continue;
-    least = cost + goal.extra;
-    best = { goal, legs: legsOf(idea) };
+    if (end) return end;
+    const place = step.leg!.to.join();
+    if (known.has(place)) continue;
+    known.add(place);
+    effort += GOING_ON;
+    goOn(step, depthOf(step));
   }
-  return best;
+  return (best as Candidate<Found> | null)?.end ?? null;
+}
+
+/** The part of a way that somebody has already looked at. */
+const lastKnown = (step: Step): Step => (step.cost === null ? step.before! : step);
+const knownSeconds = (step: Step): number => lastKnown(step).seconds;
+const knownCost = (step: Step): number => lastKnown(step).cost ?? 0;
+
+const depthOf = ({ before }: Step): number => (before ? depthOf(before) + 1 : 0);
+
+const placesFor = ({ team }: Player): Vec2[] =>
+  PLACES.flatMap(({ x, z }) =>
+    x.flatMap((aside) => z.map((deep): Vec2 => [towards(team) * aside, deep])),
+  );
+
+/** The best way to one of the goals, or null when nothing leads there. */
+export function* wayToGoal<To extends Goal>(
+  player: Player,
+  goals: readonly To[],
+  outlook: Outlook = {},
+): Keys<Way<To> | null> {
+  const survey = new Survey(player, outlook);
+  const beforeContainers = goals
+    .filter(({ pick }) => !pick)
+    .flatMap(({ spot: [x, z], reach }) =>
+      BEFORE_CONTAINER.map((before): Vec2 => [x, z + reach + before]),
+    );
+  const found = yield* search<End & { readonly goal: To }>({
+    player,
+    survey,
+    outlook,
+    places: [...placesFor(player), ...beforeContainers],
+    endsFrom: (step) =>
+      goals
+        .filter((goal) => canEnd(step, goal))
+        .map((goal) => {
+          const last = longer(step, lastLeg(step.end, goal));
+          const { pick, extra, work } = goal;
+          return {
+            goal,
+            step: last,
+            least: extra,
+            cost: () =>
+              extra +
+              survey.stay(last, work) +
+              (pick ? survey.reaching(last.end, pick.hand, pick.piece) : 0),
+          };
+        }),
+    rest: (from) => Math.min(...goals.map((goal) => goal.extra + quickest(from, goal))),
+  });
+  if (!found) return null;
+  const { step, goal } = found;
+  const { cost, seconds, before } = step;
+  return {
+    goal,
+    legs: legsOf(before!),
+    seconds,
+    trouble: cost! - seconds + found.cost() - goal.extra,
+  };
 }
 
 /** A way out of reach of the other robot, or at least farther away, to where it is allowed to be. */
-export function* wayAside(player: Player): Keys<readonly Leg[] | null> {
-  const rival = rivalNear(player, Infinity);
-  if (!rival) return null;
-  const survey = new Survey(player);
-  const here = standing(player);
-  const gapAt = (stand: Stand) => gapBetween(boxAt(player.shape.body, stand), rival.soon);
-  const enough = Math.min(ASIDE, gapAt(player.stand) + BETTER);
-  const candidates = [...ideasFrom(player), ...ESCAPE.map((way) => straight(here, way))]
-    .map((idea) => ({ idea, gap: gapAt(idea.end) }))
-    .filter(({ gap }) => gap > enough)
-    .map(({ idea, gap }) => ({ idea, extra: TOO_CLOSE * Math.max(0, ASIDE - gap) }))
-    .sort((a, b) => a.idea.seconds + a.extra - b.idea.seconds - b.extra);
-  yield* player.hold();
-  let best: Idea | null = null;
-  let least = IMPOSSIBLE;
-  const work = new Portions(survey);
-  for (const { idea, extra } of candidates) {
-    if (idea.seconds + extra >= least) break;
-    const place = survey.isForbidden(idea.end) ? WRONG_SIDE : 0;
-    const cost = survey.look(idea) + extra + place;
-    if (cost < least) [best, least] = [idea, cost];
-    if (work.isEnough()) yield* player.hold();
-  }
-  return best && legsOf(best);
-}
-
-/** Pieces can be reached from all sides, a container only from the front. */
-const isReachable = (survey: Survey, { spot: [x, z], reach, pick }: Goal): boolean =>
-  pick !== undefined || survey.hasRoomAt({ x, z: z + reach, heading: TO_CONTAINERS });
-
-/** To a container the robot comes straight, if need be after one more turn in front of it. */
-function waysToContainer(idea: Idea, { spot: [x, z], reach }: Goal): Idea[] {
-  const direct = idea.end.z > BUMPER.centerZ ? [idea] : [];
-  const turnedBefore = BEFORE_CONTAINER.map((before) =>
-    longer(idea, { to: [x, z + reach + before], backwards: false }),
-  );
-  return [...direct, ...turnedBefore].filter(({ end }) => {
-    const heading = headingOn(end, { to: [x, z], backwards: false });
-    return Math.abs(wrapAngle(heading - TO_CONTAINERS)) <= STRAIGHT && end.z - z >= reach;
+export function* wayAside(player: Player, outlook: Outlook = {}): Keys<readonly Leg[] | null> {
+  const survey = new Survey(player, outlook);
+  const gapNow = survey.gapAt(player.stand);
+  if (gapNow === Infinity) return null;
+  const enough = outlook.chase ? 0 : Math.min(ASIDE, gapNow + BETTER);
+  const found = yield* search<End>({
+    player,
+    survey,
+    outlook,
+    places: placesFor(player),
+    endsFrom: (step) => {
+      const gap = survey.gapAt(step.end);
+      if (!step.leg || gap < enough) return [];
+      const least = outlook.chase ? 0 : TOO_CLOSE * Math.max(0, ASIDE - gap);
+      const cost = () =>
+        least + survey.stay(step, LEFT_ALONE) + (survey.isForbidden(step.end) ? WRONG_SIDE : 0);
+      return [{ step, least, cost }];
+    },
+    rest: () => 0,
   });
+  return found && legsOf(found.step);
 }
 
-function add(candidates: Queue<Candidate>, idea: Idea, goal: Goal): void {
-  const { end, leg, seconds } = idea;
-  if (Math.hypot(goal.spot[0] - end.x, goal.spot[1] - end.z) < goal.reach) return;
-  const { time } = secondsFor(end, lastLeg(end, goal), leg);
-  const last = time + goal.extra;
-  candidates.push({ idea, goal, last, least: seconds + last });
+/** The quickest way back to where it is allowed to be. */
+export function* wayHome(player: Player, outlook: Outlook = {}): Keys<readonly Leg[] | null> {
+  const survey = new Survey(player, outlook);
+  const found = yield* search<End>({
+    player,
+    survey,
+    outlook,
+    places: placesFor(player),
+    endsFrom: (step) =>
+      step.leg && !survey.isForbidden(step.end) ? [{ step, least: 0, cost: () => 0 }] : [],
+    rest: () => 0,
+  });
+  return found && legsOf(found.step);
+}
+
+function canEnd({ end }: Step, { spot, reach, looks }: Goal): boolean {
+  if (Math.hypot(spot[0] - end.x, spot[1] - end.z) < reach) return false;
+  if (!looks) return true;
+  const heading = headingOn(end, { to: spot, backwards: false });
+  return looks.at.some((angle) => Math.abs(wrapAngle(heading - angle)) <= looks.play);
+}
+
+/** Seconds from here, with nothing in the way. */
+function quickest(from: Stand, { spot, reach, looks }: Goal): number {
+  const way = Math.hypot(spot[0] - from.x, spot[1] - from.z) - reach;
+  const turnTo = (heading: number): number => Math.abs(wrapAngle(heading - from.heading));
+  const last = looks ? Math.min(...looks.at.map(turnTo)) : 0;
+  return turnSeconds(Math.max(turnTo(headingTo(from, spot)), last)) + Math.max(0, way) / SPEED;
 }
 
 function lastLeg(from: Stand, { spot, reach }: Goal): Leg {
   const heading = headingOn(from, { to: spot, backwards: false });
   return { to: pointAhead({ x: spot[0], z: spot[1], heading }, -reach), backwards: false };
 }
-
-const endOf = (from: Stand, leg: Leg): Stand => ({
-  x: leg.to[0],
-  z: leg.to[1],
-  heading: headingOn(from, leg),
-});
