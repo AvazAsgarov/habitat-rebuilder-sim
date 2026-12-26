@@ -17,7 +17,7 @@ import { LOOP_SECONDS } from './showcase';
 import { isBetween, project, robotCorners, touchesWall } from './testing';
 import { ROBOTS, type PoseName, type RobotDefinition } from '../robots/index';
 import { partTransforms, posePositions, solidsOf } from '../robots/placing';
-import { fromHeading, rotate, sub, type Vec3 } from '../shared/math';
+import { add, fromHeading, rotate, sub, type Vec3 } from '../shared/math';
 import { compose } from '../shared/transform';
 import {
   CONTAINER,
@@ -30,6 +30,7 @@ import {
   WALL_THICKNESS,
 } from '../spec/field';
 
+const DT = 1 / 60;
 const HALF = FIELD_SIZE / 2;
 const RAIL = WALL_HEIGHT;
 
@@ -206,6 +207,49 @@ describe('chase and claw camera', () => {
         expect(middle.y).toBeGreaterThan(-0.8);
       }
     }
+  });
+
+  it.each([
+    ['usually', USUAL_EDGES],
+    ['with a line above the keys', { top: 0.12, bottom: 0.22, left: 0, right: 0 }],
+    ['in a small window with that line', { top: 0.19, bottom: 0.28, left: 0, right: 0 }],
+    ['without keys', { top: 0.12, bottom: 0, left: 0, right: 0 }],
+  ])('behind: the display lies beside the whole robot %s', (_, covered) => {
+    for (const robot of ROBOTS) {
+      const parts = partTransforms(robot, posePositions(robot, 'carry'));
+      const own = robot.parts.map(({ id }) => parts.get(id)!);
+      const hand = parts.get(robot.gripper.part)!;
+      const reach = add(hand.position, rotate(hand.rotation, robot.gripper.toolPoint));
+      for (let turn = 0; turn < 8; turn++) {
+        const heading = (turn * Math.PI) / 4;
+        // Far from the containers. Beside them it looks at the container and not at the robot.
+        const place = { position: [0.9, 0, 0.7] as const, rotation: fromHeading(heading) };
+        const tool = add(place.position, rotate(place.rotation, reach));
+        const subject = { team: 'red', robot: place.position, heading, tool } as const;
+        const pose = createRig('chase').update({ ...subject, aspect: 16 / 9, covered }, 0);
+        const values = own.flatMap((part) => {
+          const { position, rotation } = compose(place, part);
+          return [...position, ...rotation];
+        });
+        const seen = robotCorners(robot, new Float32Array(values)).map(
+          (corner) => project(pose, 16 / 9, corner).y,
+        );
+        expect(Math.min(...seen), robot.id).toBeGreaterThan(2 * covered.bottom - 1);
+        expect(Math.max(...seen), robot.id).toBeLessThan(1 - 2 * covered.top);
+      }
+    }
+  });
+
+  it.each(['chase', 'claw'] as const)('%s: the picture moves softly when a line comes', (mode) => {
+    const rig = createRig(mode);
+    const [subject] = subjects();
+    const before = rig.update(subject!, DT);
+    const covered = { ...USUAL_EDGES, bottom: USUAL_EDGES.bottom + 0.1 };
+    const first = rig.update({ ...subject!, covered }, DT);
+    expect(first.shift[1] - before.shift[1]).toBeLessThan(0.01);
+    let last = first;
+    for (let i = 0; i < 180; i++) last = rig.update({ ...subject!, covered }, DT);
+    expect(last.shift[1]).toBeCloseTo(0.1, 2);
   });
 
   it.each(['chase', 'claw'] as const)('%s: both teams see the same, mirrored', (mode) => {
