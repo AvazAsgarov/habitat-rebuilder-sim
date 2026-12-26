@@ -55,6 +55,8 @@ export async function main(args: string[]): Promise<void> {
   console.log(`\n${reportOn(answers)}`);
   if (values.save) return writeFileSync(values.save, `${JSON.stringify(answers, null, 2)}\n`);
   if (saveNumbers(answers)) console.log('\nThe numbers are in the project now.');
+  // Without an error, whoever joins the parts would take the old numbers for the new ones.
+  else if (values.join) throw new Error('Nothing saved: a level or a robot has too few matches');
 }
 
 const readParts = (folder: string): BotAnswer[] =>
