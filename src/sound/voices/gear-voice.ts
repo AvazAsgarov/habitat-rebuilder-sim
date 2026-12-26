@@ -14,6 +14,8 @@ const BESIDE = [
   [2, 0.12],
   [3, 0.42],
 ] as const;
+/** The left and the right motor of a robot are twins, not the same: that keeps them two for the ear. */
+const PAIR = 2;
 /** Hundredths of a half step that a motor wanders up and down. */
 const WANDER_CENTS = 11;
 /** Its loudness wanders, too. */
@@ -74,7 +76,7 @@ export class GearVoice {
     this.sources = meshes.map((mesh, i) => {
       const gears = new OscillatorNode(ctx, {
         frequency: 0,
-        periodicWave: waveOf(ctx, mesh, random),
+        periodicWave: waveOf(ctx, mesh, seed % PAIR),
       });
       often(gears.frequency);
       often(gears.detune);
@@ -127,8 +129,19 @@ const often = (param: AudioParam): void => {
   param.automationRate = 'k-rate';
 };
 
+/** The browser needs a while for each wave, so every match after the first one takes the same again. */
+const waves = new WeakMap<BaseAudioContext, Map<Mesh, PeriodicWave[]>>();
+
+function waveOf(ctx: BaseAudioContext, mesh: Mesh, twin: number): PeriodicWave {
+  const made = waves.get(ctx) ?? new Map<Mesh, PeriodicWave[]>();
+  waves.set(ctx, made);
+  const twins = made.get(mesh) ?? [];
+  made.set(mesh, twins);
+  return (twins[twin] ??= makeWave(ctx, mesh, createRandom(1 + twin)));
+}
+
 /** One turn of the part with the teeth. Its loudness as a whole is 1. */
-function waveOf(ctx: BaseAudioContext, { teeth, uneven }: Mesh, random: Random): PeriodicWave {
+function makeWave(ctx: BaseAudioContext, { teeth, uneven }: Mesh, random: Random): PeriodicWave {
   const length = teeth * HARMONICS.length + BESIDE.length + 1;
   const [real, imag] = [new Float32Array(length), new Float32Array(length)];
   const add = (partial: number, gain: number): void => {
