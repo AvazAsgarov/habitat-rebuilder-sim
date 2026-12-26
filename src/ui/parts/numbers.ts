@@ -45,13 +45,16 @@ export function createCounter(
   lookOf: (count: number, final: boolean) => CounterLook,
 ) {
   const places = Array.from({ length: limit }, () => el('i', {}));
-  const number = el('strong', {});
+  const word = el('strong', { 'aria-hidden': 'true' });
+  // The display shows either the places or a word. Whoever listens needs both.
+  const spoken = el('span', { class: 'only-spoken' });
   const element = el(
     'p',
     { class: 'counter' },
     el('span', { class: 'counter-name' }, name),
     el('span', { class: 'places', 'aria-hidden': 'true' }, ...places),
-    number,
+    word,
+    spoken,
   );
   let shown: { readonly count: number; readonly final: boolean } | null = null;
   return {
@@ -61,7 +64,9 @@ export function createCounter(
       shown = { count, final };
       const { state, text } = lookOf(count, final);
       element.dataset.state = state;
-      number.textContent = text;
+      word.textContent = text;
+      const amount = `${count} of ${limit}`;
+      spoken.textContent = text === amount ? amount : `${amount}. ${text}`;
       places.forEach((place, index) => place.classList.toggle('is-filled', index < count));
     },
   };
