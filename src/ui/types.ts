@@ -123,8 +123,11 @@ export type SpeedHelp = 'no-card' | 'slow' | 'slow-at-lowest';
 export interface GameUi {
   showHome(settings: Settings, known: Evidence): void;
   showLoading(): void;
-  /** `step`: what the player has set out to do. The display says how, until it is reached. */
-  showMatch(mode: ModeDefinition, settings: Settings, step?: Skill | null): void;
+  /**
+   * `step`: what the player has set out to do. The display says how, until it is reached. `isCrew`:
+   * two people share the robot.
+   */
+  showMatch(mode: ModeDefinition, settings: Settings, step?: Skill | null, isCrew?: boolean): void;
   /** The step is reached, and it stays done whatever happens now. */
   showStepReached(): void;
   /** In a drill: the best run so far with this robot at this speed. */

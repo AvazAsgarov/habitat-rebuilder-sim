@@ -1,12 +1,12 @@
 /** Menus and match display: shows one screen at a time over the canvas. */
 import { PAGE_KEYS } from '../control';
 import type { ModeDefinition, SessionStatus } from '../modes/types';
-import type { Settings } from '../progress/types';
 import type { RobotDefinition } from '../robots/types';
 import { isOver } from './logic/phase';
 import { createSpeedLine } from './parts/speed-line';
 import { createHome } from './screens/home';
 import { createMatch } from './screens/match';
+import { createMatchForTwo } from './screens/match-for-two';
 import { createError, createLoading } from './screens/notice';
 import { createPause } from './screens/pause';
 import { createReplay } from './screens/replay';
@@ -18,10 +18,16 @@ type ScreenName = 'home' | 'loading' | 'match' | 'pause' | 'replay' | 'result' |
 
 export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions): GameUi {
   const home = createHome(data, actions);
-  const match = createMatch(
+  const matchForOne = createMatch(
     () => actions.pause(),
     (edges) => actions.coverMatch(edges),
   );
+  const matchForTwo = createMatchForTwo(
+    () => actions.pause(),
+    (edges, team) => actions.coverMatch(edges, team),
+  );
+  /** One robot has the whole picture, two friends have half of it each. */
+  let match = matchForOne;
   const pause = createPause(actions);
   const replay = createReplay(actions);
   const result = createResult(data, actions);
@@ -37,14 +43,16 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
   };
   for (const screen of Object.values(screens)) screen.hidden = true;
   const speedLine = createSpeedLine();
-  root.replaceChildren(...Object.values(screens), speedLine.element);
+  matchForTwo.element.hidden = true;
+  root.replaceChildren(...Object.values(screens), matchForTwo.element, speedLine.element);
 
   let current: ScreenName | null = null;
   let mode: ModeDefinition | null = null;
   let status: SessionStatus | null = null;
+  let isCrew = false;
 
-  const robotOf = ({ robotId }: Settings): RobotDefinition =>
-    data.robots.find((robot) => robot.id === robotId) ?? data.robots[0]!;
+  const robotOf = (robotId: string): RobotDefinition =>
+    data.robots.find(({ id }) => id === robotId) ?? data.robots[0]!;
 
   /** Hidden screens are not displayed at all, so nothing in them can keep or take the focus. */
   const show = (name: ScreenName): void => {
@@ -79,21 +87,25 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     showLoading() {
       show('loading');
     },
-    showMatch(nextMode, settings, step = null) {
+    showMatch(nextMode, settings, step = null, crew = false) {
       mode = nextMode;
       status = null;
-      match.start(mode, robotOf(settings), settings, step);
+      isCrew = crew;
+      match.element.hidden = true;
+      match = mode.opponent === 'friend' ? matchForTwo : matchForOne;
+      screens.match = match.element;
+      match.start({ mode, robotOf, settings, step, isCrew });
       show('match');
     },
-    updateMatch(nextStatus, isFree) {
+    updateMatch(nextStatus, isFree, isFriendFree = false) {
       status = nextStatus;
-      match.update(nextStatus, isFree);
+      match.update(nextStatus, isFree, isFriendFree);
       if (current === 'pause') pause.update(nextStatus);
     },
-    showStepReached: match.reachStep,
-    showBestRun: match.setBest,
-    showGap: match.setGap,
-    showKeys: match.showKeys,
+    showStepReached: matchForOne.reachStep,
+    showBestRun: matchForOne.setBest,
+    showGap: matchForOne.setGap,
+    showKeys: (shown) => match.showKeys(shown),
     updateSettings(settings) {
       match.setSettings(settings);
     },
@@ -106,7 +118,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     showPause(settings, isFree) {
       if (current === 'pause') return;
       match.pause();
-      pause.show(settings, robotOf(settings), mode, status, isFree);
+      pause.show(settings, robotOf(settings.robotId), mode, status, isFree);
       show('pause');
       pause.focus();
     },
@@ -122,7 +134,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       replay.focus();
     },
     drawReplay: replay.draw,
-    forgetAfter: match.forgetAfter,
+    forgetAfter: matchForOne.forgetAfter,
     returnToResult() {
       show('result');
       result.focusReplay();

@@ -1,33 +1,77 @@
 /** What is printed on the keys, found from what they do. Every text about a key starts here. */
 import {
+  crewKeys,
   KEYS,
   PAGE_KEYS,
   REPLAY_KEYS,
   SPEED_KEYS,
   SPOT_KEYS,
+  type KeyMap,
+  type KeySet,
   type ReplaySpeed,
+  type Side,
 } from '../../control';
 import type { Action } from '../../control/types';
 
+const SIGNS: Readonly<Record<string, string>> = {
+  Minus: '-',
+  Equal: '=',
+  BracketLeft: '[',
+  BracketRight: ']',
+  Semicolon: ';',
+  Quote: "'",
+  Comma: ',',
+  Period: '.',
+  Slash: '/',
+};
+
 /** "KeyW" is W, "ArrowUp" is up. */
-const nameOf = (code: string): string =>
+export const nameOf = (code: string): string =>
+  SIGNS[code] ??
   code
     .replace(/^(Key|Digit)/, '')
     .replace(/^Shift.*/, 'Shift')
     .replace('Escape', 'Esc')
     .replace(/^Arrow(.*)/, (_, name: string) => name.toLowerCase());
 
-/** All keys for an action, the usual one first. */
-export const keysFor = (action: Action): string[] => [
-  ...new Set(
-    Object.keys(KEYS)
-      .filter((code) => KEYS[code] === action)
-      .map(nameOf),
-  ),
-];
+/** Keys that everybody has for themselves, next to those of the robot. */
+export type OwnPageKey = 'camera' | 'rescue';
 
-/** The key for an action; the first one where two do the same. */
-export const keyFor = (action: Action): string => keysFor(action)[0]!;
+/** The keys of one person, by what is printed on them. */
+export interface KeySigns {
+  /** All keys for an action, the usual one first. */
+  all(action: Action): string[];
+  /** The key for an action; the first one where two do the same. */
+  of(action: Action): string;
+  page(name: OwnPageKey): string;
+}
+
+function signsOf(map: KeyMap, page: Readonly<Record<OwnPageKey, string>>): KeySigns {
+  const all = (action: Action): string[] => [
+    ...new Set(
+      Object.keys(map)
+        .filter((code) => map[code] === action)
+        .map(nameOf),
+    ),
+  ];
+  return { all, of: (action) => all(action)[0]!, page: (name) => nameOf(page[name]) };
+}
+
+/** Whoever plays alone has them all. */
+export const ALONE: KeySigns = signsOf(KEYS, PAGE_KEYS);
+
+/** One of two friends. */
+export const friendSigns = ({ keys, page }: KeySet, side: Side): KeySigns =>
+  signsOf(keys[side], page[side]);
+
+/** Two people with one robot: each action has a key on one of the two sides. */
+export function crewSigns(set: KeySet, driver: Side): KeySigns {
+  const keys = crewKeys(set, driver);
+  return signsOf({ ...keys.left, ...keys.right }, set.page[driver]);
+}
+
+export const keysFor = ALONE.all;
+export const keyFor = ALONE.of;
 
 /** The key for something that the page does itself. */
 export const pageKey = (name: keyof typeof PAGE_KEYS): string => nameOf(PAGE_KEYS[name]);

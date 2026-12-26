@@ -1,5 +1,5 @@
 /** The result: who won or how many points, why, and the bill it came from. */
-import { outcomeOf } from '../../../modes';
+import { isBot, outcomeOf } from '../../../modes';
 import type { MatchResult } from '../../../modes/types';
 import { pathOf } from '../../../progress';
 import type { Settings } from '../../../progress/types';
@@ -14,6 +14,7 @@ import { mainButton, sheet } from '../../parts/sheet';
 import type { AboutResult, UiActions, UiData } from '../../types';
 import { drillResult } from './drill';
 import { duelResult } from './duel';
+import { friendsResult } from './friends';
 import { SCORE_ID, TITLE_ID } from './page';
 import { adviceSection } from './parts';
 import { soloResult } from './solo';
@@ -94,8 +95,9 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
     show(result, about) {
       const outcome = outcomeOf(result);
       const mode = data.modes.find(({ id }) => id === result.modeId);
+      const isFriends = result.opponent !== undefined && !isBot(result.opponent);
       const page = outcome
-        ? duelResult(data, result, outcome, about)
+        ? (isFriends ? friendsResult : duelResult)(data, result, outcome, about)
         : mode?.drill && result.drill
           ? drillResult(data, result, result.drill, mode, about)
           : soloResult(data, result, about);

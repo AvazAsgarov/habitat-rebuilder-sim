@@ -457,7 +457,7 @@ export class Game implements UiActions {
       this.played = message.options;
       this.seat = message.setup.robots.findIndex(({ team }) => team === message.options.team);
       this.screen = 'match';
-      this.ui.showMatch(this.mode, this.settingsHere, this.step);
+      this.ui.showMatch(this.mode, this.settingsHere, this.step, this.isCrew);
       this.showRunToBeat();
       this.ui.showKeys(this.showsKeys);
       this.speed.start();

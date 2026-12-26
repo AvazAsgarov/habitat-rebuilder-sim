@@ -1,9 +1,17 @@
 /** What a replay says about a scene: one title, and one short sentence why. */
 import type { Clip } from '../../modes/clips';
-import type { Team } from '../../spec/field';
 import { RULES } from '../../spec/rules';
 import { formatChange } from './format';
-import { gainReason, leadTitle, lossTitle, reasonFor, type Side } from './team-words';
+import {
+  gainReason,
+  gift,
+  leadTitle,
+  lossTitle,
+  reasonFor,
+  sideOf,
+  type Side,
+  type Sides,
+} from './team-words';
 
 export interface ClipWords {
   readonly side: Side;
@@ -18,19 +26,18 @@ export interface ClipWords {
 const BUILT = 'Two blocks and a cone stand in one stack.';
 const STANDING = 'Only a tree that stands at the end counts.';
 
-export function clipWords(clip: Clip, player: Team): ClipWords {
-  const sideOf = (team: Team): Side => (team === player ? 'you' : 'bot');
-  const side = sideOf(clip.team);
+export function clipWords(clip: Clip, sides: Sides): ClipWords {
+  const side = sideOf(clip.team, sides);
   const { kind, rule, count } = clip;
   if (kind === 'lead') {
-    const reason = rule ? gainReason(rule) : `${side === 'you' ? 'The bot' : 'You'} lost points.`;
+    const reason = rule ? gainReason(rule) : gift(side);
     return { side, title: leadTitle(side), reason, lead: null };
   }
   return {
     side,
     title: titleOf(clip, side),
     reason: kind === 'tree' ? BUILT : kind === 'fall' ? STANDING : reasonFor(rule!, side, count),
-    lead: clip.leader ? leadTitle(sideOf(clip.leader)) : null,
+    lead: clip.leader ? leadTitle(sideOf(clip.leader, sides)) : null,
   };
 }
 

@@ -1,5 +1,6 @@
 /** The big numbers before the start. "Go" follows them; without a countdown nothing appears. */
 import type { SessionStatus } from '../../modes/types';
+import type { Team } from '../../spec/field';
 import { el, onChange, reducedMotion } from './dom';
 
 const GO_MS = 700;
@@ -32,10 +33,11 @@ export function createCountdown() {
   });
   return {
     element,
-    /** `sideText` tells the player which team is his. */
-    start(sideText: string | null) {
+    /** `sideText` tells the player which team is theirs. */
+    start(sideText: string | null, team: Team = 'blue') {
       side.hidden = sideText === null;
       side.textContent = sideText;
+      side.dataset.owner = team;
       show('');
       element.hidden = true;
     },

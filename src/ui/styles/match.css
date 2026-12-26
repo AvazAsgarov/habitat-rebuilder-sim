@@ -461,7 +461,7 @@
 .countdown .countdown-side {
   margin-top: 0.4rem;
   padding: 0.15rem 0.9rem 0.25rem;
-  background: var(--blue);
+  background: var(--owner, var(--blue));
   clip-path: var(--torn);
 }
 

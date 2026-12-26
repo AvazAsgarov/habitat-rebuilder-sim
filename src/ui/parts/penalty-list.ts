@@ -15,10 +15,11 @@ export function createPenaltyList() {
   let nameOf: ((team: Team) => string) | null = null;
   const lines = el('ol', {});
   const more = el('p', { class: 'log-more' });
+  const key = el('span', {});
   const element = el(
     'section',
     { class: 'plate log', hidden: true },
-    el('header', {}, el('h2', {}, 'Penalty list'), keycaps([pageKey('penalties')])),
+    el('header', {}, el('h2', {}, 'Penalty list'), key),
     lines,
     more,
   );
@@ -43,8 +44,13 @@ export function createPenaltyList() {
   return {
     element,
     /** With two teams, `names` says whose penalty it was. */
-    start(matchSeconds: number | null, names: ((team: Team) => string) | null) {
+    start(
+      matchSeconds: number | null,
+      names: ((team: Team) => string) | null,
+      keyName = pageKey('penalties'),
+    ) {
       penalties = [];
+      key.replaceChildren(keycaps([keyName]));
       seconds = matchSeconds;
       nameOf = names;
       element.hidden = true;
