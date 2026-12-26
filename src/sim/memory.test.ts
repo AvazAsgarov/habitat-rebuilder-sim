@@ -17,9 +17,16 @@ const MATCHES = 12;
 /** Bytes. The gaps between the blocks differ a little. Ten forgotten things of the smallest kind are more. */
 const GAPS = 60;
 
+/** What the JavaScript side of the engine keeps for the addresses that it knows. */
+function wrappers(jolt: object): number {
+  const { getCache } = jolt as { getCache(of: unknown): object | undefined };
+  const classes = Object.values(jolt).filter((one) => typeof one === 'function');
+  return classes.reduce((sum, one) => sum + Object.keys(getCache(one) ?? {}).length, 0);
+}
+
 test.each(ROBOTS)('match after match with $name leaves nothing behind', async ({ id }) => {
-  const { JoltInterface } = await loadJolt();
-  const { sGetTotalMemory, sGetFreeMemory } = JoltInterface.prototype;
+  const jolt = await loadJolt();
+  const { sGetTotalMemory, sGetFreeMemory } = jolt.JoltInterface.prototype;
   const used = (): number => sGetTotalMemory() - sGetFreeMemory();
   const setup: WorldSetup = {
     pieces: fillNursery(createRandom(3)),
@@ -44,8 +51,10 @@ test.each(ROBOTS)('match after match with $name leaves nothing behind', async ({
     world.rescue('blue');
     for (let step = 0; step < 30; step++) world.step({});
     expect(used()).toBeGreaterThan(5e6);
+    expect(wrappers(jolt)).toBeGreaterThan(100);
     world.dispose();
     left.push(used());
+    expect(wrappers(jolt)).toBe(0);
   }
   expect(left.at(-1)! - left[FIRST]!).toBeLessThan(GAPS);
 });
