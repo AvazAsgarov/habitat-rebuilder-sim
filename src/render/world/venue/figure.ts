@@ -216,9 +216,10 @@ const HEAD: readonly (readonly [number, number, number, number])[] = [
   [0.105, 0.068, 0.088, 0.012],
   [0.145, 0.074, 0.096, 0.008],
   [0.185, 0.073, 0.095, 0.004],
-  [0.222, 0.06, 0.078, 0],
-  [0.246, 0.034, 0.045, -0.002],
-  [0.254, 0.002, 0.002, -0.002],
+  // From here up hair or a cap is over it, and it stays well below that.
+  [0.215, 0.054, 0.07, 0],
+  [0.236, 0.026, 0.034, -0.002],
+  [0.24, 0.002, 0.002, -0.002],
 ];
 /** Where the forehead begins, above the neck. */
 const FOREHEAD = 0.188;
