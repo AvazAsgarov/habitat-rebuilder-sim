@@ -1,10 +1,10 @@
 /** Where the pieces are: in a container, loose on a side, or neither. */
 import type { PieceState, RobotState } from '../sim/types';
-import { TEAMS, type Team } from '../spec/field';
+import { NURSERY, TEAMS, type Team } from '../spec/field';
 import { heldBy } from './hands';
 import type { StateView } from './state-view';
 import { isAbove } from './support';
-import { containerAt, holds, NURSERY, sideAt } from './zones';
+import { containerAt, holds, sideAt } from './zones';
 
 /** The container a piece is in or above, as a position in CONTAINER_SPOTS, or -1. */
 export const containerOf = (view: StateView, piece: PieceState): number =>

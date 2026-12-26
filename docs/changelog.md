@@ -23,12 +23,13 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 
 **Better**
 
-- The page of each robot says at the top that a real robot is a little slower and that much of it is program. One click shows what your team has to write, and how to drive without that help.
+- The page of each robot says in one line that a real robot is slower and that much of it is program. One click shows what your team has to write, and how to drive without that help.
 - The home screen has three parts: Play, Train and Think. Each remembers what you chose there last. The comparison of the robots has its place under Think.
 - The menu is there much sooner, and you can use it while the field is still being built behind it. If you press Start before that, the match begins as soon as the field is ready.
 - On a slow computer the clock and the keys now wait for the first picture of a match. Before, the display was there while the keys did nothing yet.
 - Safari: the choices on the home screen and in the pause menu stand in line again, `Backspace` can no longer leave the page, and `Enter` starts what you clicked last.
 - A browser that is too old for the simulator says so. The page stayed empty before.
+- The ring under the hand changes its size as calmly on a fast screen as on a slow one.
 
 **Changed**
 
@@ -38,6 +39,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 **For contributors**
 
 - `npm run measure:lab` plays the matches of the strategy lab without a page.
+- When GitHub measures drills or judged matches and a command fails, it stops. A test compares the robots, drills and matches in these workflows with the code, so a new robot is not forgotten.
 - A mode says in `group` where the home screen shows it. A page is one line in `src/ui/screens/home/index.ts`.
 - A match can begin in the middle: with pieces in the containers, one to three pieces in the claw, and what was charged before. The claw takes them before the clock starts, so the physics holds them.
 - A test finds a drill that has no step in the learning path.

@@ -39,6 +39,9 @@ const RING_FRAGMENT = /* glsl */ `
     gl_FragColor = vec4( color, alpha * strength );
   }`;
 
+/** Seconds in which the ring has done most of the way to another size. */
+const GROWS_IN = 0.058;
+
 /** Pieces of the line, so that it can follow the bend of the way down. */
 const SEGMENTS = 16;
 
@@ -149,13 +152,14 @@ export class AimGuide {
     this.size.value.set(width, height);
   }
 
-  place({ from, middle, to, ring }: Aim): void {
+  /** `dt`: the seconds since the last picture. */
+  place({ from, middle, to, ring }: Aim, dt: number): void {
     const y = ring.height + 0.0012;
     for (const mesh of [this.ring, this.ghost]) {
       mesh.position.set(to[0], y, to[2]);
       mesh.rotation.x = -Math.atan(ring.slope);
     }
-    this.radius.value += (ring.radius - this.radius.value) * 0.25;
+    this.radius.value += (ring.radius - this.radius.value) * (1 - Math.exp(-dt / GROWS_IN));
     this.from.value.set(...from);
     this.to.value.set(...to);
     // The control point with which the curve runs through the middle.

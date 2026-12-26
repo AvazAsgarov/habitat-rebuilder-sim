@@ -281,7 +281,7 @@ export class View implements GameView {
     this.seats.update(dt);
     if (match) {
       match.show(blender.ready);
-      if (blender.ready && hasMoved) this.place(match);
+      if (blender.ready && hasMoved) this.place(match, dt);
       if (blender.ready && replay.isOn) replay.update(match, hasMoved, dt);
       this.moveCameras(match, showTime, dt);
       const { camera, team } = this.seats.of();
@@ -361,14 +361,14 @@ export class View implements GameView {
     return null;
   }
 
-  private place(match: Match): void {
+  private place(match: Match, dt: number): void {
     match.place();
     this.arena.moveShadows();
     const { robots, scene } = match;
     castContacts(this.contacts, robots, match.pieces.kinds, scene);
     for (const eye of this.seats.all) {
       const own = match.own(eye.team);
-      if (own) eye.placeAim(own, match.pieces.kinds, scene.pieces);
+      if (own) eye.placeAim(own, match.pieces.kinds, scene.pieces, dt);
     }
   }
 
