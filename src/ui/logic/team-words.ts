@@ -1,6 +1,6 @@
 /** What the screens say about lost points of either team. */
 import { mightDisqualify } from '../../rules';
-import { RULES, type RuleId } from '../../spec/rules';
+import { RULES, wordsFor, type RuleId } from '../../spec/rules';
 
 /** Whose robot it was, as the player sees it. */
 export type Side = 'you' | 'bot';
@@ -13,7 +13,7 @@ const both = (words: string): Record<Side, string> => ({ you: words, bot: words 
 /** The reasons in the rules speak to the player. These say the same about the bot. */
 const BOT_REASONS: Partial<Record<RuleId, string>> = {
   'P-LOOSE': 'A piece was left loose on the bot\u2019s side.',
-  'P-CROSS': 'The bot drove past its own tape, onto your side.',
+  'P-CROSS': 'The bot drove over the tape, onto your side.',
   'P-CARRY': 'The bot carried more than 3 pieces.',
   'P-FIELD': 'More than 3 loose pieces lie on the bot\u2019s side.',
   'P-HIT': 'The bot ran into your robot or pushed it away.',
@@ -29,8 +29,15 @@ const SEVERAL: Partial<Record<RuleId, Record<Side, string>>> = {
   'P-TREE': both('Pieces touch the other tree in the same container.'),
 };
 
+/** Of a crossing at the bumper. */
+const ON_BUMPER: Record<Side, string> = {
+  you: wordsFor({ rule: 'P-CROSS', onBumper: true }).reason,
+  bot: 'The bot drove onto your half of the bumper.',
+};
+
 /** Why a rule counted, in one sentence, also when it counted more than once. */
-export const reasonFor = (rule: RuleId, side: Side, count = 1): string =>
+export const reasonFor = (rule: RuleId, side: Side, count = 1, onBumper?: true): string =>
+  (onBumper && ON_BUMPER[side]) ||
   (count > 1 && SEVERAL[rule]?.[side]) ||
   (side === 'bot' && BOT_REASONS[rule]) ||
   RULES[rule].reason;

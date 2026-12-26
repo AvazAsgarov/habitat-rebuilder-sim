@@ -59,7 +59,7 @@ export const RULES: Record<RuleId, RuleInfo> = {
     'P-CROSS',
     'Crossing the border',
     -50,
-    "Your robot drove past your own tape, onto the opponent's side.",
+    "Your robot drove over the tape, onto the opponent's side.",
     'You may touch your own tape. Turn before the border, not on it.',
   ),
   'P-TOUCH': rule(
@@ -91,6 +91,18 @@ export const RULES: Record<RuleId, RuleInfo> = {
     'Slow down in the nursery and leave the other robot a way out.',
   ),
 };
+
+/** The bumper has no tape. A crossing there needs other words. */
+const CROSSED_ON_BUMPER = rule(
+  'P-CROSS',
+  'Wrong half of the bumper',
+  RULES['P-CROSS'].points,
+  "Your robot drove onto the opponent's half of the bumper.",
+  'Each team has one half of it. Drive to your own half before you go over.',
+);
+/** The words for one penalty. */
+export const wordsFor = ({ rule, onBumper }: { rule: RuleId; onBumper?: true }): RuleInfo =>
+  onBumper ? CROSSED_ON_BUMPER : RULES[rule];
 
 /** The poster values a finished tree at 90, the rule text at 140 (reading 1). */
 export type TreeValue = 140 | 90;
