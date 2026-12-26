@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { ROBOTS } from '../robots';
 import { landingPoint } from '../robots/placing';
 import type { RobotDefinition } from '../robots/types';
-import { tiltAngle } from '../shared/math';
+import { sub, tiltAngle } from '../shared/math';
 import {
   BUMPER,
   CONTAINER,
@@ -20,6 +20,8 @@ import { PhysicsWorld } from './world';
 const START: StartPose = { x: -1, z: 1, heading: 0 };
 const TO_CONTAINERS = Math.PI / 2;
 const TO_WALL = Math.PI;
+/** Metres. No piece gets that far in a step by itself, so somebody put it back into the field. */
+const PUT_BACK = 0.1;
 
 interface Mistake {
   readonly pieces?: (robot: RobotDefinition) => PieceStart[];
@@ -110,26 +112,26 @@ test.each(cases)('$name $mistake', async ({ robot, setup }) => {
     pieces: pieces?.(robot) ?? [],
     robots: [{ team: 'blue', robotId: robot.id, pose }],
   });
-  let [fastest, lowest, tilt] = [0, Infinity, 0];
-  /** Pieces behind the wall, and how high they were when they got there. */
-  const behindWall = new Map<number, number>();
+  let [fastest, lowest, tilt, throughWall] = [0, Infinity, 0, 0];
+  let before = world.observe().pieces;
   const pilot = new Pilot(world, 'blue', () => {
-    for (const { id, speed, position } of world.observe().pieces) {
-      const [x, y, z] = position;
+    const { pieces: now } = world.observe();
+    for (const { id, speed, position } of now) {
       fastest = Math.max(fastest, speed);
-      lowest = Math.min(lowest, y);
-      const isBehindWall = Math.max(Math.abs(x), Math.abs(z)) > FIELD_SIZE / 2;
-      if (isBehindWall && !behindWall.has(id)) behindWall.set(id, y);
+      lowest = Math.min(lowest, position[1]);
+      // A raised hand can drop something over the wall. Whatever was lower came through it.
+      const { position: from } = before[id]!;
+      const isPutBack = Math.hypot(...sub(position, from)) > PUT_BACK;
+      if (isPutBack && from[1] < WALL_HEIGHT) throughWall += 1;
     }
+    before = now;
     tilt = Math.max(tilt, tiltAngle(pilot.robot.rotation));
   });
   act(pilot, robot);
   pilot.wait(1);
   expect(fastest, 'no piece is shot away').toBeLessThan(3);
   expect(lowest, 'no piece goes through the mat').toBeGreaterThan(0);
-  // The top of a stack in the hand is higher than the wall. In a crash it can tip over the wall.
-  for (const height of behindWall.values()) expect(height).toBeGreaterThan(WALL_HEIGHT);
-  expect(world.returned, 'no piece gets out in another way').toBeLessThanOrEqual(behindWall.size);
+  expect(throughWall, 'no piece goes through the wall').toBe(0);
   expect(tilt, 'the robot stays on its wheels').toBeLessThan(0.5);
   pilot.goTo('carry');
   expect(getAway(pilot)).toBeGreaterThan(0.3);

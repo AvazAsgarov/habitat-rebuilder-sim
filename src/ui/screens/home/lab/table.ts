@@ -1,4 +1,4 @@
-/** The three plans, and what each would have if the match ended at the chosen second. */
+/** The three plans, and what each has at the chosen second. */
 import { BUILDING_PLANS, type BuildingPlan } from '../../../../control/bot';
 import type { CurvePoint } from '../../../../modes/lab';
 import type { RobotDefinition } from '../../../../robots/types';
@@ -85,7 +85,7 @@ export function createPlanTable(actions: TableActions) {
     show(data: TableData): void {
       ({ at } = data);
       const isEnd = at === MATCH_SECONDS;
-      setTitle(isEnd ? 'At the end of the match' : `If the match ended after ${formatPlayed(at)}`);
+      setTitle(isEnd ? 'At the end of the match' : `After ${formatPlayed(at)}`);
       for (const { plan, texts, setNote, watch, setFrom } of rows) {
         setNote(planNote(plan, data.robot));
         const point = data.curves.get(plan)?.[at];

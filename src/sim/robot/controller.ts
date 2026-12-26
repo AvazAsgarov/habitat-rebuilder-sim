@@ -153,13 +153,14 @@ export class RobotController {
     return Object.fromEntries(
       this.robot.joints.map((joint) => {
         const now = this.hardware.joint(joint);
+        const { position, speed } = now;
         const arm = this.arms.get(joint.id);
         const lead = this.leadOf(joint).position;
         // A bar has no goal of its own. It goes where the other joint takes it.
-        if (!isPowered(joint)) return [joint.id, { position: now.position, target: lead }];
-        if (!arm) return [joint.id, { position: now.position, target: this.clawGoal }];
+        if (!isPowered(joint)) return [joint.id, { position, speed, target: lead }];
+        if (!arm) return [joint.id, { position, speed, target: this.clawGoal }];
         const target = arm.target(lead);
-        return [joint.id, { position: arm.unwrap(now, target).position, target }];
+        return [joint.id, { position: arm.unwrap(now, target).position, speed, target }];
       }),
     );
   }

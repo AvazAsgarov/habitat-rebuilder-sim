@@ -66,9 +66,12 @@ test('a load that is not complete can be set down as it is', () => {
   expect(options.map(nameOf)).toEqual(['0 to 1', 'block']);
 });
 
-test('it tries what needs some luck rather than stand still, and then stops', () => {
-  expect(show({ ...ALONE, timeLeft: 12 })).toBe('block');
-  expect(show({ ...ALONE, timeLeft: 8 })).toBe('rest');
+test('it picks up nothing any more that would still be in its hand at the end', () => {
+  const { fetching, delivering } = ALONE;
+  const needed = fetching + delivering;
+  expect(show({ ...ALONE, timeLeft: needed })).toBe('block');
+  expect(show({ ...ALONE, timeLeft: needed - 0.1 })).toBe('rest');
+  expect(show({ ...ALONE, loose: 1, timeLeft: needed - 0.1 })).toBe('rest');
 });
 
 test('the more pieces lie loose, the more it is worth to take one away', () => {
@@ -95,9 +98,21 @@ test('the fourth loose piece is by far the worst, and it can come a second time'
 
 test('a load that fits nowhere goes back into the nursery', () => {
   expect(show({ ...ALONE, jobs: [], load: ['cone'] })).toBe('put back');
-  expect(show({ ...ALONE, jobs: [], load: ['cone'], timeLeft: 15 })).toBe('rest');
+  expect(show({ ...ALONE, jobs: [], load: ['cone'], timeLeft: 5 })).toBe('put back');
 });
 
-test('at the very end a loose piece just stays in the hand', () => {
-  expect(show({ ...ALONE, loose: 1, timeLeft: 11 })).toBe('tidy');
+test('nobody wants to hold a piece when the match ends', () => {
+  const holding: Situation = { ...ALONE, load: ['block'] };
+  const names = (timeLeft: number) => optionsIn({ ...holding, timeLeft }).map(nameOf);
+  // Enough time for a second try, then for one try only, then not even for that.
+  expect(names(31)).toEqual(['0 to 1']);
+  expect(names(29)).toEqual(['0 to 1', 'put back']);
+  expect(show({ ...holding, timeLeft: 29 })).toBe('0 to 1');
+  expect(names(9)).toEqual(['put back']);
+});
+
+test('a loose piece is only taken when there is time to bring it away', () => {
+  const names = (timeLeft: number) => optionsIn({ ...ALONE, loose: 1, timeLeft }).map(nameOf);
+  expect(names(20)).toContain('tidy');
+  expect(names(19)).not.toContain('tidy');
 });

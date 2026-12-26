@@ -67,14 +67,13 @@ describe('the first block', () => {
     });
     // The block stands on the floor of the container, and the hand is still there.
     const [x, , z] = CONTAINER_SPOTS[1]!.position;
-    expect(line({ toolPoint: [x, 0.01, z], gripClosed: true })).toEqual({
-      text: 'Let go and lift the hand:',
-      keys: ['Space', '3'],
+    const down = { toolPoint: [x, 0.01, z], gripClosed: false } as const;
+    expect(line({ ...down, gripClosed: true })).toEqual({ text: 'Let go:', keys: ['Space'] });
+    expect(line({ ...down, isHandOpening: true })).toEqual({
+      text: 'Wait. The hand opens.',
+      keys: [],
     });
-    expect(line({ toolPoint: [x, 0.01, z], gripClosed: false })).toEqual({
-      text: 'Lift the hand:',
-      keys: ['3'],
-    });
+    expect(line(down)).toEqual({ text: 'Lift the hand:', keys: ['3'] });
     expect(line({ toolPoint: [x, 0.2, z] }).text).toMatch(/^Drive to a flat block/);
     // Lost on the way.
     expect(line({ toolPoint: [0, 0.2, HOME] }).text).toMatch(/^Drive to a flat block/);
@@ -121,7 +120,7 @@ describe('a match without a penalty', () => {
 
   test('is a tree, and then the rest of the three minutes', () => {
     expect(clean().text).toBe('Build a tree. Get no penalty until 0:00.');
-    expect(clean(trees(1)).text).toBe('Now no penalty and nothing loose until 0:00.');
+    expect(clean(trees(1)).text).toBe('Now no penalty, nothing loose or held at 0:00.');
     expect(clean(trees(3)).text).toBe(clean(trees(1)).text);
   });
 
@@ -145,7 +144,7 @@ describe('a match without a penalty', () => {
   });
 
   test('every line of it can be read at a glance', () => {
-    for (const rule of ['P-WALL', 'P-TREE', 'P-LOOSE']) {
+    for (const rule of ['P-WALL', 'P-TREE', 'P-LOOSE', 'P-HELD']) {
       expect(clean(trees(1, { [rule]: 1 })).text.length).toBeLessThan(50);
     }
     expect(clean(trees(1)).text.length).toBeLessThan(50);

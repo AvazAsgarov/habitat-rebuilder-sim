@@ -1,6 +1,7 @@
 import type { Pace, PlayerInput } from '../control/types';
 import { Checkpoints, packTrack, Recorder, type Track } from '../replay';
-import { isTouchFree } from '../rules';
+import { isKeepingFree, isTouchFree } from '../rules';
+import { isOpening } from '../rules/hands';
 import { length } from '../shared/math';
 import type {
   RobotCommand,
@@ -120,7 +121,7 @@ export class Session {
     this.phase = mode.seconds === null ? 'running' : 'countdown';
     this.state = world.observe();
     const goesOn = world.setup.robots.some(({ before }) => before !== undefined);
-    this.board = new Scoreboard(this.state, options.treeValue, goesOn);
+    this.board = new Scoreboard(this.state, options.treeValue, !mode.drill, goesOn);
     this.rest = new RestWatcher(this.state, world.rate);
     this.judge = mode.drill?.createJudge(options, this.board.scores) ?? null;
     this.truth = mode.isJudged ? new Truth() : null;
@@ -266,7 +267,9 @@ export class Session {
   private settle(): void {
     this.advance({});
     const over = this.rest.isReached || this.steps >= this.stepsIn(SETTLE_SECONDS);
-    this.board.settle(this.state, this.elapsed, over);
+    const { seconds } = this.mode;
+    const isTimeUp = seconds !== null && this.played >= this.stepsIn(seconds);
+    this.board.settle(this.state, this.elapsed, over, isTimeUp);
     if (over && this.judge?.settle) this.outcome = this.judge.settle(this.board.scores);
     this.record(over);
     if (!over) return;
@@ -432,6 +435,7 @@ export class Session {
       current,
       toolPoint,
       gripClosed,
+      isHandOpening: isOpening(state, team),
       carrying: held.length,
       cones: held.filter(({ kind }) => kind === 'cone').length,
       rescueIn,
@@ -441,6 +445,7 @@ export class Session {
       wayFree,
       isRescueAsked,
       isRescueFree: isTouchFree(this.robotOf(team)),
+      isKeepingFree: this.judge !== null || isKeepingFree(this.robotOf(team)),
       loose: board.loose(state, team),
     };
   }

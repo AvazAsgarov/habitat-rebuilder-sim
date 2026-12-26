@@ -31,11 +31,13 @@ describe('a robot at the line in the middle', () => {
   /** Its edge, in inches past the line between the two tapes. */
   const past = (gap: number) => field().robot('blue', 70.5 - HALF_IN + gap, 50, DRIVES);
 
-  test('is one crossing, from the first tape to the way back', () => {
-    const { log } = watch([1, field()], [0.5, past(0.5)], [2, past(8)], [0.5, past(0.5)]);
+  test('is one crossing behind both tapes, and can be called as soon as it is on the second', () => {
+    const { log } = watch([1, field()], [1, past(0.5)], [2, past(8)], [0.5, past(0.5)]);
     expect(what(log)).toEqual(['blue P-CROSS']);
-    expect(log[0]!.time).toBeCloseTo(1, 1);
-    expect(log[0]!.until).toBeCloseTo(4, 1);
+    expect(log[0]!.time).toBeCloseTo(2, 1);
+    expect(log[0]!.until).toBeCloseTo(4.5, 1);
+    const { verdicts } = judgeCalls([{ rule: 'P-CROSS', team: 'blue', time: 1.1 }], log);
+    expect(verdicts[0]!.kind).toBe('right');
   });
 
   test('on the second tape is something to argue about', () => {
@@ -60,6 +62,19 @@ describe('robots that meet', () => {
     expect(what(watch([0.5, meet(0.8)], [0.1, touch(0.8)], [1, touch(0)]).log)).toEqual([
       'blue P-HIT',
     ]);
+  });
+
+  test('a push without a crash is something to argue about, however fast it is', () => {
+    /** Side by side they drive on, and only the wheels of Blue do the work. */
+    const pushed = Array.from({ length: 20 }, (_, i) => {
+      const x = 62 + i;
+      const both = scene()
+        .robot('blue', x, 110, { heading: 0, velocity: [0.6, 0, 0], ...DRIVES })
+        .robot('red', x + 16, 110, { velocity: [0.6, 0, 0] })
+        .touch('robot:blue:drivetrain', 'robot:red:drivetrain');
+      return [0.05, both] as const;
+    });
+    expect(what(watch([0.5, meet(0)], ...pushed).log)).toContain('blue P-HIT?');
   });
 
   test('a slow touch could be a hit of either', () => {
@@ -124,6 +139,17 @@ describe('the picture of the end', () => {
 
   test('a piece on the mat is loose', () => {
     expect(finish(field().block(1).onMat(20, 100))).toEqual(['blue P-LOOSE']);
+  });
+
+  test('a piece that is still held is something to argue about, and in the nursery it is free', () => {
+    const holding = (x: number, y: number): Scene =>
+      scene()
+        .robot('red', 111, 76)
+        .robot('blue', x, y)
+        .block(1)
+        .inClaw('blue', x, y - 12);
+    expect(finish(holding(30, 60))).toEqual(['blue P-HELD?']);
+    expect(finish(holding(70, 115))).toEqual([]);
   });
 
   test('two trees that touch are wrong, and with a hair between them nobody can say', () => {

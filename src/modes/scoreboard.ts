@@ -1,6 +1,6 @@
 /** Everything the referee says during one match: the scores, the penalties and what is worth showing. */
 import { Referee, type RefereeMemory } from '../rules';
-import type { RuleEvent } from '../rules/types';
+import type { RuleEvent, TeamScore } from '../rules/types';
 import type { PieceState, WorldState } from '../sim/types';
 import type { Team } from '../spec/field';
 import type { TreeValue } from '../spec/rules';
@@ -42,8 +42,14 @@ export class Scoreboard {
   private events: RuleEvent[] = [];
   private moments: Moment[] = [];
 
-  /** `goesOn`: the match has begun long before this state. */
-  constructor(state: WorldState, treeValue: TreeValue, goesOn = false) {
+  constructor(
+    state: WorldState,
+    treeValue: TreeValue,
+    /** In most drills points decide nothing, and many of them end with a piece in the hand. */
+    private readonly isMatch = true,
+    /** The match has begun long before this state. */
+    goesOn = false,
+  ) {
     this.referee = new Referee({ treeValue });
     if (goesOn) this.referee.joinAt(state);
     this.teams = state.robots.map(({ team }) => team);
@@ -57,14 +63,24 @@ export class Scoreboard {
     if (events.length > 0) this.log = [...this.log, ...events];
     this.events.push(...events);
     const due = state.time - this.countedAt >= COUNT_SECONDS - SMALL;
-    if (due || events.length > 0) this.count(state, state.time, events);
+    if (due || events.length > 0) this.show(this.judge(state), state, state.time, events);
     return events;
   }
 
-  /** After the end: no more penalties, but falling pieces still change the score of that `time`. */
-  settle(state: WorldState, time: number, final: boolean): void {
+  /**
+   * After the end: no more penalties, but falling pieces still change the score of that `time`. A
+   * match that somebody stopped before 0:00 forgives what is still in the hand.
+   */
+  settle(state: WorldState, time: number, final: boolean, isTimeUp = true): void {
+    this.referee.watchEnd(state);
     const due = state.time - this.countedAt >= COUNT_SECONDS - SMALL;
-    if (due || final) this.count(state, time, [], final);
+    if (!due && !final) return;
+    const scores = this.judge(state, (team) =>
+      this.isMatch
+        ? this.referee.score(state, team, isTimeUp)
+        : this.referee.scoreSoFar(state, team),
+    );
+    this.show(scores, state, time, [], final);
   }
 
   announce(...moments: Moment[]): void {
@@ -105,19 +121,23 @@ export class Scoreboard {
     return this.referee.loosePieces(state, team).length;
   }
 
-  private count(
+  private show(
+    scores: Scores,
     state: WorldState,
     time: number,
     penalties: readonly RuleEvent[],
     final = false,
   ): void {
     const clock = { now: state.time, time };
-    this.announce(...this.watcher.update(this.judge(state), penalties, clock, final));
+    this.announce(...this.watcher.update(scores, penalties, clock, final));
     this.scores = this.watcher.scores;
     this.countedAt = state.time;
   }
 
-  private judge(state: WorldState): Scores {
-    return Object.fromEntries(this.teams.map((team) => [team, this.referee.score(state, team)]));
+  private judge(
+    state: WorldState,
+    scoreOf = (team: Team): TeamScore => this.referee.scoreSoFar(state, team),
+  ): Scores {
+    return Object.fromEntries(this.teams.map((team) => [team, scoreOf(team)]));
   }
 }

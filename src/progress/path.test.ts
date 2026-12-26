@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { EDITION } from '../replay/edition';
 import type { BestRun } from './best-runs';
 import { SKILLS, isReached, lacks, lostToRewinds, nextStep, pathOf, type Evidence } from './path';
 import { loadResults, saveResult } from './results';
@@ -23,7 +24,7 @@ const against = (skill: 'rookie' | 'regular' | 'champion', mine: number, its: nu
 const run = (modeId: string, stars: Stars, mostStars = stars): BestRun => ({
   ...{ modeId, robotId: 'tree-lifter', pace: 'calm', level: 'easy', value: 20 },
   ...{ better: 'higher', stars, mostStars, date: '2027-01-02T10:00:00.000Z', version: '0.4.0' },
-  edition: 1,
+  edition: EDITION,
 });
 
 const NOTHING: Evidence = { results: [], runs: [], steps: [] };

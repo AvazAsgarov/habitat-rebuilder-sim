@@ -20,7 +20,7 @@ import type { DrillPilot } from './play-drill';
 
 /**
  * In Precision it drives and aims like the exact driver, but over the container it presses what the
- * display says, in the very moment when it says it, and nothing else.
+ * display says, and nothing else.
  */
 export class Obedient extends KeyDriver {
   /** What the display says now. */
@@ -30,6 +30,8 @@ export class Obedient extends KeyDriver {
     private readonly options: SessionOptions,
     /** Where it lets the hand hang. */
     private readonly spot: Vec2,
+    /** Seconds until it presses what it has read. 0 is the very moment when the display says it. */
+    private readonly reaction = 0,
   ) {
     super(getRobot(options.robotId), options.team, { seed: options.seed, pace: options.pace });
   }
@@ -51,9 +53,13 @@ export class Obedient extends KeyDriver {
     let done = '';
     while (this.said.keys) {
       const { task, keys } = this.said;
-      if (task === done) yield* this.player.hold();
-      else for (const key of keys) yield* this.player.press(key);
+      if (task === done || keys.length === 0) {
+        yield* this.player.hold();
+        continue;
+      }
       done = task;
+      yield* this.player.wait(this.reaction);
+      for (const key of keys) yield* this.player.press(key);
     }
   }
 }

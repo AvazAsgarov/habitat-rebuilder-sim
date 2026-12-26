@@ -97,6 +97,8 @@ export interface RobotStatus {
   readonly current: number;
   readonly toolPoint: Vec3;
   readonly gripClosed: boolean;
+  /** It has let go, but the fingers or the pieces still move. To leave now would take them along. */
+  readonly isHandOpening: boolean;
   readonly carrying: number;
   /** How many of the carried pieces are cones. */
   readonly cones: number;
@@ -113,6 +115,8 @@ export interface RobotStatus {
   readonly isRescueAsked: boolean;
   /** A rescue costs nothing here: the robot is completely inside its own Starting Plot. */
   readonly isRescueFree: boolean;
+  /** What it holds at 0:00 costs nothing: it is completely inside the nursery, or this is a drill. */
+  readonly isKeepingFree: boolean;
   /** Loose pieces on this team's side: the fourth one costs 300. */
   readonly loose: number;
 }
@@ -131,7 +135,8 @@ export interface SessionStatus {
   readonly elapsed: number;
   readonly remaining: number | null;
   /**
-   * The score if the match ended now. A change shows once it has lasted (a quarter of a second for
+   * The score if the match ended now. What a robot holds is on its way and costs nothing before the
+   * match is over. A change shows once it has lasted (a quarter of a second for
    * a gain, half a second for a loss), together with its moment, so the numbers never flicker.
    * Each total is one that the referee gave within the last second. A change that began together
    * with it, such as a block that lands against the wall, is always part of it.
@@ -187,8 +192,11 @@ export interface Moment {
    * last, and after the end the recording runs on while the match clock stands. A replay stops here.
    */
   readonly since: number;
-  /** Of a crossing: it was the other half of the bumper. */
+  /** Of a crossing: it was the other half of the bumper, or the lane beside the nursery. */
   readonly onBumper?: true;
+  readonly inLane?: true;
+  /** Of a hit: it was a push without a crash. */
+  readonly byPush?: true;
 }
 
 export type OpponentResult = OpponentOptions & {

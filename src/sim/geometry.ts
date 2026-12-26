@@ -60,9 +60,13 @@ const GRID = 0.03;
 const FARTHEST = 5;
 
 /** The free spot closest to a point, on a 3 cm grid around it, or null when there is none. */
-export function nearestSpot([x, z]: Vec2, isFree: (spot: Vec2) => boolean): Vec2 | null {
+export function nearestSpot(
+  [x, z]: Vec2,
+  isFree: (spot: Vec2) => boolean,
+  farthest = FARTHEST,
+): Vec2 | null {
   let best: Vec2 | null = null;
-  let bestDistance = FARTHEST;
+  let bestDistance = farthest;
   for (let ring = 0; ring * GRID <= bestDistance; ring++) {
     for (const [i, j] of ringCells(ring)) {
       const distance = Math.hypot(i, j) * GRID;

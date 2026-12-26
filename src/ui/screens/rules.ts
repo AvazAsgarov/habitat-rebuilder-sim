@@ -1,12 +1,11 @@
-/** The rules on one page: what a tree is worth, and what costs points. It lies over any other screen. */
+/** The rules: what a tree is worth, what costs points, and what the official text leaves open. */
+import { adviceOf, ALL_READINGS, OFFICIAL_PAGE, READINGS, type Reading } from '../../spec/readings';
 import {
   MATCH_SECONDS,
   MAX_CARRIED,
   RULES,
   TREES_PER_CONTAINER,
-  wordsFor,
   type PenaltyId,
-  type RuleInfo,
   type TreeValue,
 } from '../../spec/rules';
 import { CONTAINERS_PER_TEAM } from '../../spec/field';
@@ -14,42 +13,85 @@ import { formatClock, formatPoints } from '../logic/format';
 import { el } from '../parts/dom';
 import { icon } from '../parts/icons';
 import { fieldMap } from '../parts/field-map';
+import { readingPicture } from '../parts/reading-pictures';
+import { ruleLink, type RulePlace } from '../parts/rule-link';
 import { rulePicture } from '../parts/rule-pictures';
 import { fieldEdge } from '../parts/sheet';
+import { tabs } from '../parts/tabs';
 import { treePlan } from '../parts/tree-plan';
 
 const DURING: readonly PenaltyId[] = ['P-CROSS', 'P-HIT', 'P-CARRY', 'P-FIELD', 'P-TOUCH'];
-const AT_THE_END: readonly PenaltyId[] = ['P-LOOSE', 'P-WALL', 'P-TREE'];
+const AT_THE_END: readonly PenaltyId[] = ['P-LOOSE', 'P-HELD', 'P-WALL', 'P-TREE'];
+
+/** The questions that the official text does not answer. */
+const OPEN = 'Not clear yet';
 
 export interface RulesPage {
   readonly element: HTMLDialogElement;
-  /** `rule`: the one that the player wants to know about. */
-  open(treeValue: TreeValue, rule?: PenaltyId): void;
+  /** `place`: what the player wants to know about. */
+  open(treeValue: TreeValue, place?: RulePlace): void;
 }
 
-/** What we decided about one rule, or about one rule in two places. */
-function readingNote(...rules: readonly RuleInfo[]): HTMLElement | null {
-  const notes = rules.flatMap(({ reading }) => (reading ? [reading.note] : []));
-  if (notes.length === 0) return null;
-  return el('p', { class: 'our-reading' }, el('b', {}, 'Our reading'), ` ${notes.join(' ')}`);
+/** One line of the page. `isAsked` shows what to do instead. */
+interface Entry {
+  readonly place: RulePlace;
+  readonly element: HTMLElement;
 }
 
-function penalty(id: PenaltyId): HTMLElement {
-  const { title, points, reason, tip } = RULES[id];
-  return el(
+const entry = (place: RulePlace, picture: SVGSVGElement, ...words: (Node | null)[]): Entry => ({
+  place,
+  element: el(
     'li',
-    { class: 'rule', 'data-rule': id, tabindex: -1 },
+    { class: 'rule', 'data-rule': place, tabindex: -1 },
+    picture,
+    el('div', {}, ...words),
+  ),
+});
+
+function penalty(id: PenaltyId): Entry {
+  const { title, points, reason, tip } = RULES[id];
+  // On the bumper the crossing has words of its own, and this line is about the tapes.
+  const reading = READINGS.find(({ offence }) => offence?.rule === id && !offence.onBumper);
+  return entry(
+    id,
     rulePicture(id),
-    el(
-      'div',
-      {},
-      el('h3', {}, title, el('strong', {}, formatPoints(points))),
-      el('p', {}, reason),
-      el('p', { class: 'rule-tip' }, tip),
-      readingNote(RULES[id], ...(id === 'P-CROSS' ? [wordsFor({ rule: id, onBumper: true })] : [])),
-    ),
+    el('h3', {}, title, el('strong', {}, formatPoints(points))),
+    el('p', {}, reason),
+    reading ? ruleLink(OPEN, reading.id) : null,
+    el('p', { class: 'rule-tip' }, tip),
   );
 }
+
+const answerOf = ({ answer }: Reading, treeValue: TreeValue): string =>
+  typeof answer === 'string' ? answer : answer(treeValue);
+
+function question(reading: Reading): Entry & { readonly answer: HTMLElement } {
+  const answer = el('b', {});
+  const advice = adviceOf(reading);
+  return {
+    ...entry(
+      reading.id,
+      readingPicture(reading.id),
+      el('h3', {}, reading.question),
+      el('p', {}, 'We count: ', answer, ` ${reading.more}`),
+      advice ? el('p', { class: 'rule-tip' }, advice) : null,
+    ),
+    answer,
+  };
+}
+
+const listOf = (entries: readonly Entry[]): HTMLElement =>
+  el('ul', {}, ...entries.map(({ element }) => element));
+
+const page = (name: string, label: string, ...content: HTMLElement[]): HTMLElement =>
+  el(
+    'div',
+    { class: `scroll rules-page rules-${name}`, tabindex: 0, role: 'region', 'aria-label': label },
+    el('div', { class: 'rules-body' }, ...content),
+  );
+
+const outside = (label: string, href: string): HTMLElement =>
+  el('a', { class: 'page-link', href, target: '_blank', rel: 'noreferrer' }, label, icon('away'));
 
 export function createRulesPage(): RulesPage {
   const back = el(
@@ -57,29 +99,32 @@ export function createRulesPage(): RulesPage {
     { type: 'button', class: 'back', 'aria-label': 'Back' },
     icon('arrowLeft'),
   );
-  const plan = el('div', { class: 'rules-tree' });
+  const plan = el('div', {});
   const total = el('strong', {});
-  const penalties = [...DURING, ...AT_THE_END].map((id) => ({ id, element: penalty(id) }));
-  const listOf = (ids: readonly PenaltyId[]): HTMLElement =>
-    el('ul', {}, ...penalties.filter(({ id }) => ids.includes(id)).map(({ element }) => element));
+  const during = DURING.map(penalty);
+  const atTheEnd = AT_THE_END.map(penalty);
+  const questions = READINGS.map(question);
   const fact = (number: string, words: string): HTMLElement =>
     el('div', {}, el('dt', {}, words), el('dd', {}, number));
-  const body = el(
-    'div',
-    { class: 'scroll rules-body' },
+  const points = page(
+    'points',
+    'Points',
     el(
       'section',
       { class: 'rules-worth' },
       el('h2', {}, 'A tree is worth ', total),
-      plan,
       el(
-        'dl',
-        { class: 'robot-facts' },
-        fact(`${CONTAINERS_PER_TEAM * TREES_PER_CONTAINER}`, 'trees fit, two in a container'),
-        fact(`${MAX_CARRIED}`, 'pieces at once, no more'),
-        fact(formatClock(MATCH_SECONDS), 'minutes for one match'),
+        'div',
+        {},
+        plan,
+        el(
+          'dl',
+          { class: 'robot-facts' },
+          fact(`${CONTAINERS_PER_TEAM * TREES_PER_CONTAINER}`, 'trees fit, two in a container'),
+          fact(`${MAX_CARRIED}`, 'pieces at once, no more'),
+          fact(formatClock(MATCH_SECONDS), 'minutes for one match'),
+        ),
       ),
-      readingNote(RULES['S-TREE']),
       el(
         'div',
         { class: 'rules-field' },
@@ -92,8 +137,30 @@ export function createRulesPage(): RulesPage {
         ),
       ),
     ),
-    el('section', {}, el('h2', {}, 'Costs points at once'), listOf(DURING)),
-    el('section', {}, el('h2', {}, 'Costs points when time is up'), listOf(AT_THE_END)),
+    el('section', {}, el('h2', {}, 'Costs points at once'), listOf(during)),
+    el('section', {}, el('h2', {}, 'Costs points when time is up'), listOf(atTheEnd)),
+  );
+  const open = page(
+    'questions',
+    OPEN,
+    el(
+      'header',
+      {},
+      el('h2', {}, 'The official rules leave this open'),
+      el('p', {}, 'Here is what we count. A real referee may see it another way.'),
+    ),
+    listOf(questions),
+  );
+  const pages = [points, open];
+  const places: readonly (readonly Entry[])[] = [[...during, ...atTheEnd], questions];
+  let shown = 0;
+  const sheets = tabs(
+    'rules',
+    [
+      { title: 'Points', content: points },
+      { title: OPEN, content: open },
+    ],
+    (index) => (shown = index),
   );
   const element = el(
     'dialog',
@@ -102,27 +169,50 @@ export function createRulesPage(): RulesPage {
       'div',
       { class: 'sheet rules-sheet' },
       el('header', {}, back, el('h1', {}, 'Rules')),
-      body,
+      sheets.element,
+      el(
+        'footer',
+        {},
+        el('p', {}, 'This simulator is unofficial. The official page:'),
+        outside('geniusolympiad.org', OFFICIAL_PAGE),
+        outside('All open questions', ALL_READINGS),
+      ),
       fieldEdge(),
     ),
   );
   back.addEventListener('click', () => element.close());
-  // What lies below has keys of its own. While this page is open, none of them reaches it.
-  for (const type of ['keydown', 'keyup'] as const) {
-    element.addEventListener(type, (event) => event.stopPropagation());
-  }
+
+  /** From there the arrow keys scroll at once. */
+  const turnTo = (index: number): void => {
+    sheets.open(index);
+    pages[index]!.focus({ preventScroll: true });
+  };
+  element.addEventListener('keydown', (event) => {
+    // What lies below has keys of its own. While this page is open, none of them reaches it.
+    event.stopPropagation();
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (step === 0 || event.defaultPrevented) return;
+    event.preventDefault();
+    turnTo((shown + step + pages.length) % pages.length);
+  });
+  element.addEventListener('keyup', (event) => event.stopPropagation());
 
   return {
     element,
-    open(treeValue, rule) {
+    open(treeValue, place) {
       total.textContent = `${treeValue}`;
       plan.replaceChildren(treePlan(treeValue));
-      for (const { id, element } of penalties) element.classList.toggle('is-asked', id === rule);
-      element.showModal();
-      body.scrollTop = 0;
-      const asked = penalties.find(({ id }) => id === rule)?.element;
-      asked?.scrollIntoView({ block: 'nearest' });
-      (asked ?? back).focus({ preventScroll: true });
+      questions.forEach(
+        ({ answer }, i) => (answer.textContent = answerOf(READINGS[i]!, treeValue)),
+      );
+      const all = places.flat();
+      const asked = all.find((entry) => entry.place === place);
+      for (const entry of all) entry.element.classList.toggle('is-asked', entry === asked);
+      if (!element.open) element.showModal();
+      for (const page of pages) page.scrollTop = 0;
+      turnTo(asked ? places.findIndex((entries) => entries.includes(asked)) : 0);
+      asked?.element.scrollIntoView({ block: 'nearest' });
+      asked?.element.focus({ preventScroll: true });
     },
   };
 }

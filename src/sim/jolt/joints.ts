@@ -26,7 +26,7 @@ export interface EngineJoint {
 }
 
 /** A wheel sinks in this far under its share of the robot: soft tyre on a foam mat. */
-const WHEEL_SAG = 0.001;
+export const WHEEL_SAG = 0.001;
 const WHEEL_DAMPING = 0.7;
 const GRAVITY = 9.81;
 /** Room for quick sideways loads on a finger, on top of its squeeze. */

@@ -45,12 +45,13 @@ test('wants another piece when it has missed one twice', async () => {
       .map(({ pick }) => pick!.piece.id)
       .sort();
   expect(wanted()).toEqual([0, 1]);
-  misses.note('pieces', 0);
+  const first = toTake(player, misses).find(({ pick }) => pick!.piece.id === 0)!;
+  misses.note(first);
   expect(wanted()).toEqual([0, 1]);
   const extra = (id: number) =>
     toTake(player, misses).find(({ pick }) => pick!.piece.id === id)!.extra;
   expect(extra(0)).toBeGreaterThan(extra(1));
-  misses.note('pieces', 0);
+  misses.note(first);
   expect(wanted()).toEqual([1]);
 });
 
@@ -68,6 +69,36 @@ test('thinks about each piece once, however many trees need it', async () => {
   });
   expect(errands.map(({ pick }) => pick!.piece.id).sort()).toEqual([0, 1]);
   expect(errands.map(({ option }) => option)).toEqual([TAKE, TAKE]);
+});
+
+test('thinks about far pieces only when no way leads to a near one', async () => {
+  const rows = [0.4, 0.7, 1, 1.3];
+  const blocks = [0.5, 0.2, -0.1].flatMap((x) => rows.map((z): Vec2 => [x, z]));
+  const player = await seeing('class-bot-plus', blocks);
+  const count = (isLost: boolean): number =>
+    errandsFor(player, { options: [TAKE], load: [], misses: new Misses(), nextComes: 0, isLost })
+      .length;
+  expect(count(false)).toBeLessThan(blocks.length);
+  expect(count(true)).toBe(blocks.length);
+});
+
+test('never opens a full hand over its own side when that makes one loose piece too many', async () => {
+  const inNursery: Vec2 = [0.4, 1.2];
+  const loose: Vec2[] = [0.5, 0.9, 1.3].map((z) => [1.1, z]);
+  const wantsLoose = async (count: number, hasLoad: boolean): Promise<boolean> => {
+    const player = await seeing('tree-lifter', [inNursery, ...loose.slice(0, count)]);
+    const errands = errandsFor(player, {
+      options: [TAKE],
+      load: hasLoad ? [{ ...player.state.pieces[0]!, id: 9 }] : [],
+      misses: new Misses(),
+      nextComes: 0,
+    });
+    const best = errands.reduce((a, b) => (b.extra < a.extra ? b : a));
+    return best.pick!.piece.id > 0;
+  };
+  expect(await wantsLoose(3, false)).toBe(true);
+  expect(await wantsLoose(2, true)).toBe(true);
+  expect(await wantsLoose(3, true)).toBe(false);
 });
 
 test.each(ROBOTS)(

@@ -118,14 +118,14 @@ const curve = (...middles: number[]): CurvePoint[] =>
     ...{ trees: 0, unfinished: 0, penalties: 0 },
   }));
 
-test('says what is lost when a match ends early', () => {
+test('names the second in which two plans were farthest apart', () => {
   const curves = (blocks: number[]) =>
     new Map([
       ['tree-by-tree', curve(0, 140, 280, 420)],
       ['blocks-first', curve(...blocks)],
     ] as const);
   expect(earlyWords(curves([0, 60, 100, 420]))).toBe(
-    'If the match ended after 0:02: tree by tree 280 points, blocks first 100.',
+    'After 0:02 tree by tree had 280 points, blocks first 100.',
   );
   // As far apart at the end as ever: the verdict has said it already.
   expect(earlyWords(curves([0, 60, 100, 240]))).toBeNull();

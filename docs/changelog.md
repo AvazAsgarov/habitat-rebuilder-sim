@@ -11,18 +11,19 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - Eight situations with up to three stars each. The next one is always the one where you have the fewest stars. After three stars in all of them you get new ones, as many as you like. "All situations" lets you choose.
 - The learning path has a new step for it, after the first win against Rookie. What you have done stays done.
 - Strategy lab: compare three plans. One tree after the other, all blocks first, or always the nearest piece? A bot plays whole matches with your robot and each plan, alone or against a rival, and you see the points grow.
-- Move the slider to any second and see what each plan would have if the match ended there.
+- Move the slider to any second and see how many points each plan has there.
 - The page says which plan earned the most, by how much and why. When it was only luck, it says that nobody can tell.
 - Watch one match with each plan in the replay, from the moment you choose.
 - Be the referee: two bots play and break the rules on purpose. `Space` stops the match, then you say who it was and which rule. You see at once whether you were right, with the scene from the replay. `→` makes the quiet parts faster.
-- When time is up, you judge the last picture: loose pieces, trees at the wall, trees that touch.
+- When time is up, you judge the last picture: loose pieces, pieces still in a hand, trees at the wall, trees that touch.
 - Ten matches, from a quiet one to one with every kind of mistake. The result says which rules you saw and which you missed, and every scene can be watched again. The best mark of each match is kept.
 - A page with all rules: the finished tree with its numbers, and every penalty with a small picture. It opens from Think on the home screen, from the pause and from every penalty card.
-- Some rules are not clear in the official text, and there we had to decide. The page and the cards say so now: "Our reading".
+- "Not clear yet" is the second half of that page. The official rules leave eight questions open that change how you play, and there you see what we count. Is a tree worth 140 or 90? May a robot stack in the nursery? A penalty that rests on such a decision says "Rule not clear" on its card, also in the replay.
 - Start direction: before a match you choose whether your robot looks at the containers or at the nursery. The official rules allow both, and toward the nursery you save the first turn. You find it in the settings. When you play against a friend, each of you chooses on the page for two. The bot and the drills start as always.
 
 **Better**
 
+- The page of each robot says at the top that a real robot is a little slower and that much of it is program. One click shows what your team has to write, and how to drive without that help.
 - The home screen has three parts: Play, Train and Think. Each remembers what you chose there last. The comparison of the robots has its place under Think.
 - The menu is there much sooner, and you can use it while the field is still being built behind it. If you press Start before that, the match begins as soon as the field is ready.
 - On a slow computer the clock and the keys now wait for the first picture of a match. Before, the display was there while the keys did nothing yet.
@@ -71,6 +72,13 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 
 **Better**
 
+- Loose cones hardly slow your robot down any more, as real foam would. Before, twelve cones in one block stopped every robot at low power, and so did a single cone between a robot and the wall beside it.
+- The lifts of Tree Lifter and Roller Tube bend a little when they hit something, as thin metal does. Before, a wall could give them more energy than they brought, and some landed on their backs.
+- A crash into a wall stops your robot instead of throwing it back. At full speed it now goes back 1 to 6 cm; before, it was up to 27 cm.
+- With breakdowns on, a calm hit at a wall never costs you the servo of the hand. At full speed with the hand out, the two lifts always lose it.
+- The display waits until the hand has let go before it says "Take the hand away". Whoever left too soon pulled the tree over.
+- Foam drives differently now, so nobody has to beat a best run of an older version. The list still shows those runs, with their version.
+- A hand that is too low for the bumper stops the robot there. Now the display says so and names the key that lifts it.
 - The countdown stands in the clock instead of the middle of the field, so you see the pieces and can plan. What to do now stands above the keys instead of over the containers.
 - The learning path never asks for what you have shown already. A piece carried over the bumper counts in every mode, and so do a block and a tree in a drill. The first two steps have no clock.
 - Every result says what to try next, also when it has finished a step. If that is only another setting, such as Normal speed or the red side, a button plays again with it.
@@ -82,11 +90,21 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - "Behind" goes to the side at a container, so the arm no longer lies over it. "Behind" and "Claw" keep the robot clear of the score and the keys, also in a small window.
 - The small orange gears of the servos turn with the racks that they push.
 - At the bumper a crossing counts only when a wheel stands on the opponent's half. To touch its edge while you pick up pieces costs nothing. The card says "Wrong half of the bumper", and the replay draws the border over it.
+- Every ram costs 100 points, however soon it follows the last one. Before, 20 rams half a second apart cost 100 together. A rebound still counts once.
+- What the robot still holds at 0:00 costs 50 points for each piece, like a loose one, unless the robot is back in the nursery. The rules of 2027 do not say it, but those of 2026 and 2023 did. In the last 30 seconds the counter "Carrying" shows the price.
+- You may touch both tapes. The border is the far edge of the second one, 3 inches farther than before, as the field plan says.
+- A piece on your side is free only when the other robot brought it while yours stood still. What your own arm knocks over the line counts now.
+- Who leaves the nursery on the wrong side reads about the nursery and its green tape, not about two tapes that are not there.
+- A fourth loose piece in the last second costs the 300 points too.
+- The key help says that a rescue is free in your own Starting Plot.
 - Too many loose pieces cost points once they lie there for a whole second. Before, a cone that was a finger's width over the line for a moment could cost 300, and no referee would have seen it.
 - The tips for the first tree and for the wall now give the same distance.
-- The rules reference says what the competition asks for before and at the finals.
+- The rules reference says what the competition asks for before and at the finals, with the age of the students and the Finalist Guide.
 - The speed of the bot fits its level: Rookie drives at Calm, Regular at Normal and Champion at Full.
-- The bot keeps its head when you push or ram it. It looks at your robot before it drives off, goes round it and carries on somewhere else. Shoved over the line, it drives straight back. Only when it is stuck for good does it ask for a rescue.
+- The bot does better when you push or ram it, but it still loses points then, and often more than it earns. It looks at your robot before it drives off, goes round it and carries on somewhere else. Shoved over the line, it drives straight back. When it finds no way, it asks for a rescue instead of standing still for up to two minutes.
+- The bot no longer drives into a robot that lies on its back.
+- With nothing left to do, the bot drives back to its start. Near the end it takes no piece that it cannot finish with.
+- After a repair the bot lifts its hand first. Before, it could push away every piece that it wanted to take.
 - The bot carries blocks and cones that fell over off its side. A piece that it missed twice it leaves alone.
 - A rescued robot stands where it can drive off: 30 cm away from the robot that was in its way, if there is room.
 - A robot no longer stays slow when both `Shift` keys were down.
@@ -95,6 +113,7 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 **For contributors**
 
 - A match has one or two players and each has their own commands, speed and rescue. `src/app/people.ts` says which key belongs to whom.
+- `Referee.score` is the count of a match that is over. `Referee.scoreSoFar` leaves out what only the end can say: pieces in the hand, and a fourth loose piece of the last second.
 - A robot says in `catch` what speaks against it. A result against a bot says in `work` how both robots worked.
 
 ## 0.5.0 VAR, 2026-12-25
