@@ -23,6 +23,10 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 
 **Better**
 
+- Loose cones hardly slow your robot down any more, as real foam would. Before, twelve cones in one block stopped every robot at low power, and so did a single cone between a robot and the wall beside it.
+- The lifts of Tree Lifter and Roller Tube bend a little when they hit something, as thin metal does. Before, a wall could give them more energy than they brought, and some landed on their backs.
+- Foam drives differently now, so nobody has to beat a best run of an older version. The list still shows those runs, with their version.
+- A hand that is too low for the bumper stops the robot there. Now the display says so and names the key that lifts it.
 - The countdown stands in the clock instead of the middle of the field, so you see the pieces and can plan. What to do now stands above the keys instead of over the containers.
 - The keys below the field fit in one row at the notebook size of 1366 x 768.
 - On a phone the page says that you need a laptop with a keyboard, shows the film and copies the link for you. A link that you send in a chat has a picture, a title and a sentence.

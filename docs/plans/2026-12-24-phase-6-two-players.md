@@ -37,8 +37,8 @@ The types are in the code already, in `src/modes/types.ts`, `src/progress/types.
 
 Versions 0.3 to 0.5 left some work for this phase. It comes before the first task, in this order. The first two change the physics, so afterwards the robots and the stars have to be measured again. That is why both are done before anything is built on top.
 
-1. **The bars of the lifts** give back more energy than they take ([#113](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/113)). The driver program hides it at a wall, but it is still wrong.
-2. **Loose foam brakes a robot too hard** ([#20](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/20)). The branch `v0.3-lighter-foam` has a first try. It brakes less, but two tests fail with it.
+1. **The bars of the lifts** gave back more energy than they took ([#113](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/113)). Done: they [hang on springs now](../design/physics-notes.md#the-bars-of-a-lift) and have no motor. The driver program still turns the motors down at a wall, because a real lift bounces a little too.
+2. **Loose foam braked a robot too hard** ([#20](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/20)). Done: a piece now [counts the same](../design/physics-notes.md#how-heavy-is-a-piece-at-a-robot) in everything it touches. The first try on the branch `v0.3-lighter-foam` was not used.
 3. **The bot loses its head** when a robot pushes or rams it all the time ([#65](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/65)). Two people will do that to each other as well, and then the penalties have to be fair.
 4. **Going back and the replay for two seats** ([#109](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/109)). This belongs to task 1. A crew goes back like one player, friends do not, and the replay knows both.
 5. **Smaller things:** a hint to lift the hand at the bumper ([#117](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/117)), and the dent in the foam ([#100](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/100)).
