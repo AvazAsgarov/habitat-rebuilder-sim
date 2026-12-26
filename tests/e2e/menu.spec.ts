@@ -317,10 +317,36 @@ test('what opens a page is there, beside the mode that can start', async ({ page
   for (const name of ['Champion', 'Hard']) {
     await expect(page.locator('.front label', { hasText: name })).toBeHidden();
   }
-  await open(page, 'Compare robots');
+  // With the keyboard alone: from the mode on to a page, and Enter opens it.
+  await page.getByRole('radio', { name: 'Be the referee' }).focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('button', { name: 'Compare robots' })).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Compare the robots');
   await back(page);
   await expect(page.getByRole('button', { name: 'Compare robots' })).toBeFocused();
+});
+
+test('the arrows go through all entries, also those that open a page', async ({ page }) => {
+  await page.goto('/');
+  const robot = page.locator('.picker input:checked');
+  const before = await robot.inputValue();
+  // A page beside the modes, as a tournament will be.
+  await page.evaluate(() => {
+    const entry = document.querySelector('.mode-page')!.cloneNode(true) as HTMLElement;
+    entry.firstChild!.textContent = 'Made up';
+    document.querySelector('.modes')!.append(entry);
+  });
+  const madeUp = page.getByRole('button', { name: 'Made up' });
+  await page.getByRole('radio', { name: 'Full match' }).check({ force: true });
+  await page.keyboard.press('ArrowRight');
+  await expect(madeUp).toBeFocused();
+  await expect(page.getByRole('radio', { name: 'Full match' })).toBeChecked();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('radio', { name: 'Free practice' })).toBeChecked();
+  await page.keyboard.press('ArrowLeft');
+  await expect(madeUp).toBeFocused();
+  await expect(robot).toHaveValue(before);
 });
 
 test('the next step starts from every group and leaves its own one open', async ({ page }) => {

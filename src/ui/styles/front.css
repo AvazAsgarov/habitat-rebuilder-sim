@@ -496,6 +496,21 @@
     flex: 1;
   }
 
+  /* The title has the whole width: the longest one still takes one line. */
+  .next .offer small {
+    grid-column: 1;
+  }
+
+  .next .offer .icon {
+    grid-area: 1 / 2;
+    font-size: 1.125rem;
+  }
+
+  .next .offer strong {
+    grid-column: 1 / -1;
+    font-size: 1.5rem;
+  }
+
   .path-link {
     width: auto;
     margin: 0;
