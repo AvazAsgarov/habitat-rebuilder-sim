@@ -271,3 +271,30 @@ describe('at the spot', () => {
     expect(press(SPOT_KEYS.right)).toBe(false);
   });
 });
+
+test('without a scene the picture is seen as the chosen one of two friends has seen it', () => {
+  const at = [0, 0, 0] as const;
+  const theirs = clip(60, { team: 'red', at });
+  const openFor = (clips: readonly Clip[]): void =>
+    room.open(
+      { type: 'review', clips, moments: [], start: 0, end: 100 },
+      {
+        ...{ mode: getMode('friend-match'), team: 'blue', mistakeOf: 'red' },
+        cameraOf: (team) => (team === 'red' ? 'chase' : 'top'),
+      },
+    );
+  openFor([clip(20, { at }), theirs]);
+  room.only('red');
+  draw();
+  answer();
+  expect(draw()).toMatchObject({ clip: theirs, camera: 'spot' });
+  room.seek(90);
+  expect(draw().clip).toBeNull();
+  expect(draw()).toMatchObject({ camera: 'chase', only: 'red' });
+  expect(view.lookFrom.mock.lastCall).toEqual(['chase', 'red']);
+  // Also when there is no scene at all.
+  openFor([]);
+  expect(view.lookFrom.mock.lastCall).toEqual(['top', 'blue']);
+  room.only('red');
+  expect(view.lookFrom.mock.lastCall).toEqual(['chase', 'red']);
+});

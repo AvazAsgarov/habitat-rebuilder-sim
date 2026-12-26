@@ -109,7 +109,9 @@ export class ReplayRoom implements ReplayActions {
     this.team = team;
     const { clip, list } = this;
     const next = lastMistake(list, team) ?? biggest(list);
-    if (next && !(clip && list.includes(clip))) this.show(next);
+    if (clip && list.includes(clip)) return;
+    if (next) this.show(next);
+    else if (!clip) this.lookFrom(this.matchCamera);
   }
 
   /** The spot first, then the cameras of the match, round and round. */
@@ -205,15 +207,19 @@ export class ReplayRoom implements ReplayActions {
     this.send({ type: 'look', time: question.time });
   }
 
-  /** Of the player whose scene it is. */
+  /** Whose scene it is. Without one it is whoever was chosen, or else the first player. */
+  private get watched(): Team {
+    return this.clip?.team ?? this.team ?? this.player;
+  }
+
   private get matchCamera(): CameraMode {
-    return this.cameraOf(this.clip?.team ?? this.player);
+    return this.cameraOf(this.watched);
   }
 
   private lookFrom(camera: ReplayCamera): void {
     this.letGo();
     this.camera = camera;
-    this.view.lookFrom(camera, this.clip?.team);
+    this.view.lookFrom(camera, this.watched);
   }
 
   private hold(code: string, isDown: boolean): void {
