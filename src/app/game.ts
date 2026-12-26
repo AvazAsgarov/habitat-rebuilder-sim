@@ -243,10 +243,6 @@ export class Game implements UiActions {
     this.goHome();
   }
 
-  rescue(team?: Team): void {
-    if (this.screen === 'match') this.send({ type: 'rescue', team });
-  }
-
   rewind(): void {
     const isPlaying = this.screen === 'match' || this.screen === 'paused';
     if (isPlaying && this.live?.status.canRewind) this.send({ type: 'rewind' });
@@ -422,9 +418,13 @@ export class Game implements UiActions {
     if (code === PAGE_KEYS.back) return () => this.rewindByKey();
     if (this.screen !== 'match') return null;
     if (code === PAGE_KEYS.help) return () => this.toggleKeys();
+    // With the letters the usual key of the list drives a robot.
+    const { penalties } = this.people.areTwo ? keySet(this.settings.keySet).both : PAGE_KEYS;
+    if (code === penalties) return () => this.ui.toggleLog();
     const wish = this.people.wish(code);
     if (!wish) return null;
-    return () => (wish.for === 'camera' ? this.nextCamera(wish.team) : this.rescue(wish.team));
+    if (wish.for === 'camera') return () => this.nextCamera(wish.team);
+    return () => this.send({ type: 'rescue' });
   }
 
   /** For two the key lies beside one that places the cone, so they have to stop the match first. */

@@ -707,7 +707,7 @@ test('the keys of the page do what the key help says', () => {
   press(PAGE_KEYS.camera);
   expect(loadSettings().camera).not.toBe(DEFAULT_SETTINGS.camera);
   press(PAGE_KEYS.rescue);
-  expect(worker.sent.at(-1)).toEqual({ type: 'rescue', team: 'blue' });
+  expect(worker.sent.at(-1)).toEqual({ type: 'rescue' });
   press(PAGE_KEYS.pause);
   expect(ui.showPause).toHaveBeenCalledOnce();
 });
@@ -939,10 +939,14 @@ describe('two people', () => {
     choose({ friend, camera: 'top' });
     startTwo();
     const { left, right } = keySet('arrows').page;
+    // Not by the press alone: it is a key that they hold, and the match counts for how long.
     key('keydown', right.rescue);
-    expect(worker.sent.at(-1)).toEqual({ type: 'rescue', team: 'red' });
+    expect(held()).toEqual([[], ['rescue']]);
+    key('keyup', right.rescue);
     key('keydown', left.rescue);
-    expect(worker.sent.at(-1)).toEqual({ type: 'rescue', team: 'blue' });
+    expect(held()).toEqual([['rescue'], []]);
+    key('keyup', left.rescue);
+    expect(lastOf('rescue')).toBeUndefined();
     key('keydown', right.camera);
     expect(view.letGo).toHaveBeenLastCalledWith('red');
     expect(loadSettings()).toMatchObject({ first: null, friend: { camera: 'top' } });
@@ -961,9 +965,10 @@ describe('two people', () => {
     const withCtrl = (code: string): boolean => key('keydown', code, { ctrlKey: true });
     // Nor does the browser do anything of its own.
     expect(withCtrl(right.rescue)).toBe(false);
-    expect(worker.sent.at(-1)).toEqual({ type: 'rescue', team: 'red' });
     expect(key('keydown', left.rescue, { altKey: true })).toBe(false);
-    expect(worker.sent.at(-1)).toEqual({ type: 'rescue', team: 'blue' });
+    expect(held()).toEqual([['rescue'], ['rescue']]);
+    expect(withCtrl(keySet('arrows').both.penalties)).toBe(false);
+    expect(ui.toggleLog).toHaveBeenCalledTimes(1);
     expect(withCtrl(right.camera)).toBe(false);
     expect(view.letGo).toHaveBeenLastCalledWith('red');
     expect(withCtrl(PAGE_KEYS.help)).toBe(false);
@@ -979,6 +984,23 @@ describe('two people', () => {
     expect(withCtrl('F5'), 'a key that nobody uses').toBe(true);
     expect(withCtrl(PAGE_KEYS.replay)).toBe(false);
     expect(lastOf('review')).toBeDefined();
+  });
+
+  test('the list of penalties has the key of the chosen set, and alone the usual one', () => {
+    choose({ keySet: 'letters' });
+    startTwo();
+    key('keydown', PAGE_KEYS.penalties);
+    expect(ui.toggleLog).not.toHaveBeenCalled();
+    expect(held()).toEqual([[], ['right']]);
+    key('keydown', keySet('letters').both.penalties);
+    key('keydown', keySet('letters').both.penalties, { repeat: true });
+    expect(ui.toggleLog).toHaveBeenCalledTimes(1);
+    actions.quit();
+    startMatch();
+    key('keydown', PAGE_KEYS.penalties);
+    expect(ui.toggleLog).toHaveBeenCalledTimes(2);
+    expect(key('keydown', PAGE_KEYS.penalties, { ctrlKey: true })).toBe(true);
+    expect(ui.toggleLog).toHaveBeenCalledTimes(2);
   });
 
   test('what the two choose for each other changes nothing for a player alone', () => {

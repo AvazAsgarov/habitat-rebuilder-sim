@@ -38,12 +38,12 @@ const LEFT: KeyMap = {
 };
 const LEFT_PAGE = { camera: PAGE_KEYS.camera, rescue: PAGE_KEYS.rescue };
 /**
- * A rescue costs points. So neither key lies beside one that the same hand holds, nor do the two lie
- * beside each other. With the letters only the arrows are far enough away.
+ * A rescue costs points, so its key is held for a moment, and none lies beside a key that a finger of
+ * the right hand holds. With the letters only `B` is like that, and only an arrow for the camera.
  */
 const RIGHT_PAGE = {
   arrows: { camera: 'KeyO', rescue: 'KeyM' },
-  letters: { camera: 'ArrowLeft', rescue: 'ArrowRight' },
+  letters: { camera: 'ArrowLeft', rescue: 'KeyB' },
 } as const;
 const { help, replay, penalties, pause, back } = PAGE_KEYS;
 

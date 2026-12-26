@@ -28,4 +28,5 @@ export {
   type KeyMap,
   type ReplaySpeed,
 } from './keys';
+export { RescueKey, type RescueKeyMemory } from './rescue-key';
 export type * from './types';

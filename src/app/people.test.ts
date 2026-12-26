@@ -53,8 +53,12 @@ describe.each(KEY_SETS)('two friends with the $id', (keys) => {
     const { left, right } = keys.page;
     expect(people.wish(left.camera)).toEqual({ for: 'camera', team: 'blue' });
     expect(people.wish(right.camera)).toEqual({ for: 'camera', team: 'red' });
-    expect(people.wish(left.rescue)).toEqual({ for: 'rescue', team: 'blue' });
-    expect(people.wish(right.rescue)).toEqual({ for: 'rescue', team: 'red' });
+    // The page does nothing with it: the match counts for how long it is down.
+    expect(people.wish(left.rescue)).toBeNull();
+    expect(people.press(right.rescue)).toBe(true);
+    expect(people.takeHands().map(({ held }) => held)).toEqual([[], ['rescue']]);
+    people.release(right.rescue);
+    expect(people.takeHands().map(({ held }) => held)).toEqual([[], []]);
   });
 });
 
@@ -65,7 +69,12 @@ describe('a crew', () => {
     expect(people.takeHands()).toEqual([
       { held: ['forward', 'arm-up', 'grip'], pressed: ['forward', 'arm-up', 'grip'] },
     ]);
-    expect(people.wish(set.page.right.rescue)).toEqual({ for: 'rescue', team: 'blue' });
+    // Either of them may ask for a rescue.
+    for (const side of SIDES) {
+      people.clear();
+      people.press(set.page[side].rescue);
+      expect(people.takeHands()).toEqual([{ held: ['rescue'], pressed: ['rescue'] }]);
+    }
   });
 
   test.each(SIDES)(

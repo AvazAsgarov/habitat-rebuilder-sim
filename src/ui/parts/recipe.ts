@@ -15,12 +15,10 @@ export function treeRecipe(
 ): HTMLElement {
   const keys = recipeKeys(robot, level, signs);
   const { intro, steps } = aiming(robot, level, signs);
-  const rolls = signs.of('tool-up');
-  const rolling = level === 'hard' && keys.flat().some((press) => press.includes(rolls));
   return el(
     'div',
     { class: 'recipe' },
-    el('p', {}, intro, rolling ? ` Hold ${rolls} until the piece is inside.` : null),
+    el('p', {}, intro),
     el(
       'ol',
       {},

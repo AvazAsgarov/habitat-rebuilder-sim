@@ -134,6 +134,8 @@ export function createPause(
   const keyCheck = createKeyCheck('pause', robots, change, () => {
     showHelp();
     pages.open(0);
+    // Somebody may still press the keys of the check.
+    guard.arm(QUIET_MS);
     resume.focus({ preventScroll: true });
   });
   const pages = tabs(
@@ -180,7 +182,10 @@ export function createPause(
     const { robotId, level } = settings;
     const robot = robotOf(robotId);
     const areTwo = isFriends() || isCrew;
-    keys.replaceChildren(areTwo ? twoKeys(shared(), robots) : keyOverview(robot, level, shownMode));
+    const canRewind = shownMode !== null && allowsRewind(shownMode);
+    keys.replaceChildren(
+      areTwo ? twoKeys(shared(), robots, canRewind) : keyOverview(robot, level, shownMode),
+    );
     recipe.replaceChildren(areTwo ? twoRecipes(shared(), robots) : treeRecipe(robot, level));
   }
 

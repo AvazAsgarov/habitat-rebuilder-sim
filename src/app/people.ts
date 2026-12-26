@@ -1,5 +1,14 @@
 /** The people in front of the keyboard during a match, and which key belongs to whom. */
-import { crewKeys, KEYS, PAGE_KEYS, SIDES, TEAM_AT, type KeySet, type Side } from '../control';
+import {
+  crewKeys,
+  KEYS,
+  PAGE_KEYS,
+  SIDES,
+  TEAM_AT,
+  type KeyMap,
+  type KeySet,
+  type Side,
+} from '../control';
 import type { Team } from '../spec/field';
 import { HeldKeys } from './keyboard';
 import type { Hands } from './protocol';
@@ -7,8 +16,10 @@ import type { Hands } from './protocol';
 type PageKeys = KeySet['page'][Side];
 
 interface Person {
+  /** For the robot. */
   readonly keys: HeldKeys;
-  readonly page: PageKeys;
+  /** For the page. */
+  readonly page: Partial<PageKeys>;
   /** Whose robot it is. */
   readonly team: Team;
 }
@@ -18,6 +29,13 @@ export interface Wish {
   readonly team: Team;
 }
 
+/** One of two: a rescue costs points, so its key is held like one for the robot. */
+const oneOfTwo = (keys: KeyMap, { camera, rescue }: PageKeys, team: Team): Person => ({
+  keys: new HeldKeys({ ...keys, [rescue]: 'rescue' }),
+  page: { camera },
+  team,
+});
+
 export class People {
   private constructor(private readonly persons: readonly Person[]) {}
 
@@ -26,24 +44,12 @@ export class People {
 
   /** Each of them drives a robot. */
   static readonly friends = ({ keys, page }: KeySet): People =>
-    new People(
-      SIDES.map((side) => ({
-        keys: new HeldKeys(keys[side]),
-        page: page[side],
-        team: TEAM_AT[side],
-      })),
-    );
+    new People(SIDES.map((side) => oneOfTwo(keys[side], page[side], TEAM_AT[side])));
 
   /** They share one robot. */
   static crew(set: KeySet, driver: Side, team: Team): People {
     const keys = crewKeys(set, driver);
-    return new People(
-      SIDES.map((side) => ({
-        keys: new HeldKeys(keys[side]),
-        page: set.page[side],
-        team,
-      })),
-    );
+    return new People(SIDES.map((side) => oneOfTwo(keys[side], set.page[side], team)));
   }
 
   get areTwo(): boolean {
