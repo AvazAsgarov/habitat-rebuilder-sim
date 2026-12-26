@@ -92,6 +92,10 @@
   font-feature-settings: 'tnum';
 }
 
+.robot-real p {
+  margin-bottom: 0.35rem;
+}
+
 /* What a team writes itself */
 .to-program p {
   margin-top: 0.25rem;
