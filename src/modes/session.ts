@@ -18,6 +18,7 @@ import { getMode } from './list';
 import { allowsRewind, optionsFor } from './people';
 import { RestWatcher } from './rest';
 import { makeResult } from './result';
+import { Truth } from './judging/truth';
 import { Scoreboard, type ScoreboardMemory } from './scoreboard';
 import { SteadyInstruction } from './steady';
 import {
@@ -79,6 +80,8 @@ export class Session {
   private state: WorldState;
   private result: MatchResult | null = null;
   private readonly judge: DrillJudge | null;
+  /** What there is to call in a match that the player judges. */
+  readonly truth: Truth | null;
   private readonly instruction = new SteadyInstruction();
   private outcome: DrillOutcome | null = null;
   private rewinds = 0;
@@ -111,6 +114,7 @@ export class Session {
     this.board = new Scoreboard(this.state, options.treeValue);
     this.rest = new RestWatcher(this.state, world.rate);
     this.judge = mode.drill?.createJudge(options) ?? null;
+    this.truth = mode.isJudged ? new Truth() : null;
     this.record();
   }
 
@@ -227,6 +231,7 @@ export class Session {
     this.played += 1;
     const events = this.board.watch(this.state);
     this.judge?.update(this.state, events);
+    this.truth?.watch(this.state, events, this.board);
     const seconds = this.mode.seconds ?? Infinity;
     if (this.played === this.stepsIn(seconds - LAST_SECONDS)) this.announceLastSeconds();
     // Last, because it keeps this moment with all that belongs to it.
@@ -245,6 +250,7 @@ export class Session {
     this.board.settle(this.state, this.elapsed, over);
     this.record(over);
     if (!over) return;
+    this.truth?.finish(this.state, this.board);
     this.enter('finished');
     this.result = makeResult(
       this.optionsPlayed(),

@@ -36,6 +36,16 @@ export {
   type Target,
 } from './path';
 export { clearSteps, followSteps, keepStep, loadSteps } from './steps';
+export {
+  clearMarks,
+  followMarks,
+  keepMark,
+  loadMarks,
+  nextToJudge,
+  shareOf,
+  type Mark,
+  type Marks,
+} from './marks';
 export { CAMERAS, PACES, paceOf } from './choices';
 export { isKnown, markKnown, type Hint } from './hints';
 export { DEFAULT_SETTINGS, loadSettings, saveSettings } from './settings';

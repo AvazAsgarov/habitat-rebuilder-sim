@@ -1,0 +1,48 @@
+import type { AssistLevel } from '../../control/types';
+import { MATCH_SECONDS, type PlayPenaltyId } from '../../spec/rules';
+import { duelSetup } from '../setup';
+import type { ModeDefinition, SessionOptions } from '../types';
+import { MATCHES } from './matches';
+
+export { MATCHES } from './matches';
+export * from './calls';
+export { CallBook, type EndAnswer } from './call-book';
+export { END_RULES } from './final';
+export { sceneOf } from './scene';
+
+/** What can be called during the match, in the order in which it stands on the screen. */
+export const PLAY_RULES = [
+  'P-CROSS',
+  'P-HIT',
+  'P-CARRY',
+  'P-FIELD',
+  'P-TOUCH',
+] as const satisfies readonly PlayPenaltyId[];
+
+export const judging: ModeDefinition = {
+  id: 'judging',
+  title: 'Be the referee',
+  summary: 'Two bots break the rules',
+  teaches: 'Every rule, and to see at once when somebody breaks it',
+  seconds: MATCH_SECONDS,
+  opponent: 'bot',
+  isJudged: true,
+  createSetup: duelSetup,
+};
+
+/** What nobody chooses in a match without a driver. */
+const NO_DRIVER = { level: 'easy' as AssistLevel, treeValue: 140 } as const;
+
+/** Everything about one of the matches, counted from 1. */
+export function judgedOptions(number: number): SessionOptions {
+  const { seed, skill, blue, red } = MATCHES[number - 1]!;
+  return {
+    ...NO_DRIVER,
+    modeId: judging.id,
+    team: 'blue',
+    robotId: blue.robotId,
+    opponent: { robotId: red.robotId, skill },
+    seed,
+    careless: { blue: blue.careless, red: red.careless },
+  };
+}
