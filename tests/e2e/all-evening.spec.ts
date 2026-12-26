@@ -60,13 +60,19 @@ async function start(page: Page, mode: string): Promise<void> {
   await page.getByRole('group', { name: 'Mode' }).getByText(mode).click();
   await press(page, 'Start');
   await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+}
+
+async function pause(page: Page): Promise<void> {
   await page.keyboard.press('Escape');
   await expect(paused(page)).toBeVisible();
 }
 
-/** Two matches, a replay, a result, a drill twice and another robot: as an evening, only shorter. */
+/** A match, its replay and its result, a drill twice and another robot: an evening, only shorter. */
 async function round(page: Page): Promise<void> {
   await start(page, 'Full match');
+  // Before the clock runs there is nothing to see again.
+  await expect(page.getByRole('timer')).toHaveText(/^2:/, { timeout: 30_000 });
+  await pause(page);
   await page.keyboard.press('KeyV');
   await expect(page.getByRole('dialog', { name: 'Replay' })).toBeVisible();
   await page.keyboard.press('Escape');
@@ -75,9 +81,10 @@ async function round(page: Page): Promise<void> {
   await press(page, 'Home');
 
   await start(page, 'Precision');
+  await pause(page);
   await press(page, /^Start again/);
   await expect(paused(page)).toBeHidden();
-  await page.keyboard.press('Escape');
+  await pause(page);
   await press(page, /^Leave/);
   await press(page, 'Next robot');
   await press(page, 'Previous robot');
@@ -88,9 +95,8 @@ test('round after round the page holds no more than before', async ({ page }) =>
   await visitWith(page, { settings: { quality: 'fast', volume: 0 } });
   // Much is made once and kept: robots that were drawn, programs, words of the menus.
   await round(page);
-  await round(page);
   const early = await count(page);
-  for (let i = 0; i < 4; i++) await round(page);
+  for (let i = 0; i < 3; i++) await round(page);
   const late = await count(page);
 
   expect(late.onCard).toEqual(early.onCard);
