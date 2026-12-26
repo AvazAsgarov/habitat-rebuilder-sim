@@ -58,7 +58,7 @@ Everything up to `src/modes` runs without a browser, so matches can be tested in
 
 ### A new robot
 
-1. Describe it in `src/robots/<name>.ts` and add one line to `src/robots/index.ts`. `chassis.ts` and `lift.ts` have parts you can use again. Besides parts, joints and ready positions a robot says three things in words:
+1. Describe it in `src/robots/<name>.ts` and add one line to `src/robots/index.ts`. `chassis.ts`, `lift.ts` and `claw.ts` have parts you can use again. Besides parts, joints and ready positions a robot says three things in words:
    - `keys`: what each key does on this robot. The key help shows it.
    - `recipe`: the stops on the way to a finished tree, and the keys at each stop. The tests and the automatic driver follow it.
    - `catch`: what speaks against it, in one or two honest sentences. A robot that stacks in the nursery also sets `stacksInNursery`, so that the comparison never calls it the best without a condition.
