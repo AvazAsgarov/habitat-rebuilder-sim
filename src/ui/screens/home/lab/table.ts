@@ -47,8 +47,12 @@ export function createPlanTable(actions: TableActions) {
       el(
         'th',
         { scope: 'row' },
-        planMark(plan),
-        el('div', {}, el('strong', {}, PLAN_NAMES[plan]), note),
+        el(
+          'div',
+          { class: 'plan-name' },
+          planMark(plan),
+          el('div', {}, el('strong', {}, PLAN_NAMES[plan]), note),
+        ),
       ),
       ...cells,
       el('td', { class: 'plan-watch' }, watch),

@@ -246,6 +246,7 @@
 .lab-below {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: start;
   gap: 1rem 2rem;
 }
 
@@ -275,12 +276,15 @@
 }
 
 .plan-table tbody th {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
   padding-left: 0;
   font-weight: 500;
   text-align: left;
+}
+
+.plan-name {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
 }
 
 .plan-table tbody th strong {
@@ -309,7 +313,7 @@
 }
 
 .plan-table .plan-watch {
-  width: 8.6rem;
+  width: 9.6rem;
   padding-right: 0;
 }
 
@@ -339,6 +343,11 @@
 
 .lab-words :is(p, li) {
   text-wrap: pretty;
+}
+
+.lab-words ul {
+  display: grid;
+  gap: 0.25rem;
 }
 
 .lab-count {
