@@ -252,8 +252,10 @@ export function createTournamentPage({ modes, robots }: UiData, actions: Tournam
     plate,
     /** The robot that waits there: the next rival, or in the end the own one. */
     guest(): ShownRobot {
-      const next = state && nextMatch(state.day);
-      return { robotId: next ? next.rival.robotId : state!.day.robotId };
+      const next = nextMatch(state!.day);
+      return next
+        ? { robotId: next.rival.robotId, isRival: true }
+        : { robotId: state!.day.robotId, isRival: false };
     },
     show,
     open() {

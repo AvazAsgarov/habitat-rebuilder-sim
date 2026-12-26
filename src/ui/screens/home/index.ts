@@ -15,6 +15,7 @@ import {
   pieceChoice,
   qualityChoice,
   volumeChoice,
+  sideChoice,
   treeChoice,
 } from '../../parts/settings';
 import type { UiActions, UiData } from '../../types';
@@ -34,7 +35,7 @@ export interface HomeScreen {
   /** The newest result comes first. */
   show(settings: Settings, known: Evidence, day: Tournament): void;
   openTournament(): void;
-  /** `wasPlaying`: a last press of the match may still arrive, and must not press a button. */
+  /** `wasPlaying`: the key that led here must not press a button of this page as well. */
   focus(wasPlaying: boolean): void;
 }
 
@@ -105,6 +106,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     known = NOTHING;
     refresh();
   });
+  const side = sideChoice('home', change);
   const pace = paceChoice('home', change);
   const breakdowns = breakdownsChoice('home', change);
   const quality = qualityChoice('home', change);
@@ -133,6 +135,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
         content: el(
           'div',
           { class: 'scroll settings' },
+          side.element,
           pace.element,
           breakdowns.element,
           volume.element,
@@ -179,7 +182,8 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
   element.append(front.element, drawer.element, stage.element, stage.spoken);
   element.dataset.page = 'front';
   drawer.element.hidden = true;
-  const guard = quietButtons(element);
+  // Here the arrow keys choose the robot, and they press nothing.
+  const guard = quietButtons(element, false);
 
   /** The robot has the room beside the menu and above its plate. */
   const measure = (): void => {
@@ -241,6 +245,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     drawer.rename('robot', robot.name);
     compare.show(state);
     stage.show(robot);
+    side.set(settings.side);
     pace.set(paceOf(settings));
     breakdowns.set(settings.breakdowns ? 'on' : 'off');
     volume.set(settings.volume);
@@ -268,7 +273,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
       drawer.closeAll();
       // The picture is drawn right after this, so it has to know its room already.
       measure();
-      if (wasPlaying) guard.arm(250);
+      if (wasPlaying) guard.ask();
       front.focus();
     },
   };

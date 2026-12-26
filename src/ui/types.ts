@@ -65,6 +65,8 @@ export interface UiActions {
 /** A robot in the picture of the home screen that is not the chosen one. */
 export interface ShownRobot {
   readonly robotId: string;
+  /** It is the next opponent and stands on the other half of the field. */
+  readonly isRival: boolean;
 }
 
 /** What the player asks for while a replay is open. */
@@ -151,8 +153,8 @@ export interface GameUi {
     isCrew?: boolean,
     rival?: Rival | null,
   ): void;
-  /** The step is reached, and it stays done whatever happens now. */
-  showStepReached(): void;
+  /** The step is reached, and it stays done whatever happens now. `next` can follow in this match. */
+  showStepReached(next: Skill | null): void;
   /** In a drill: the best run so far with this robot at this speed. */
   showBestRun(best: BestRun | null): void;
   /** In a drill: seconds behind the best run, negative for ahead, null while that is not known. */

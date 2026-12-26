@@ -104,6 +104,13 @@ const pointer = (type: string, clientX: number, clientY: number, more: object = 
 const press = (code: string): boolean =>
   window.dispatchEvent(Object.assign(new Event('keydown'), { code }));
 
+/** The robot stands at the start with an empty hand, and nothing has counted yet. */
+const STATUS = {
+  robot: { team: 'blue', carrying: 0, toolPoint: [0, 0.2, 1] },
+  scores: {},
+  rewinds: 0,
+};
+
 const result = (total: number): MatchResult => ({
   team: 'blue',
   seed: 1,
@@ -121,7 +128,7 @@ function finishMatch(total: number, change: Partial<MatchResult> = {}, stepId?: 
   actions.start(change.modeId ?? 'solo-match', stepId);
   answerReady();
   const update = {
-    status: { robot: { team: 'blue' }, scores: {} },
+    status: STATUS,
     scene: {},
     events: [],
     moments: [],
@@ -129,6 +136,11 @@ function finishMatch(total: number, change: Partial<MatchResult> = {}, stepId?: 
   };
   worker.onmessage({ data: { type: 'update', update } });
 }
+
+test('a new player starts on blue', () => {
+  actions.start('bot-match');
+  expect(worker.sent.at(-1)).toMatchObject({ options: { team: 'blue' } });
+});
 
 test('the picture shows the robot that was chosen, and of quick changes only the last one', () => {
   expect(shownRobots()).toEqual([first]);
@@ -145,6 +157,24 @@ test('a change of something else does not build the robot again', () => {
   choose({ pieceLook: 'white', modeId: 'solo-match' });
   vi.runAllTimers();
   expect(shownRobots()).toEqual([first]);
+});
+
+test('the player starts on the chosen side, alone and with a friend at the same robot', () => {
+  const team = (...how: Parameters<UiActions['start']>): unknown => {
+    actions.start(...how);
+    return (worker.sent.at(-1) as unknown as { options: { team: string } }).options.team;
+  };
+  choose({ side: 'red' });
+  vi.runAllTimers();
+  expect(view.showIdle!.mock.lastCall).toMatchObject([first, { team: 'red' }]);
+  expect(team('bot-match')).toBe('red');
+  expect(team('solo-match', undefined, true)).toBe('red');
+  answerReady();
+  expect(view.load!.mock.lastCall![1]).toEqual(['red']);
+  // Two friends sit as they play: the left one is blue.
+  expect(team('friend-match')).toBe('blue');
+  answerReady();
+  expect(view.load!.mock.lastCall![1]).toEqual(['blue', 'red']);
 });
 
 test('a match starts at the speed of its level, or at the one that the player chose', () => {
@@ -164,10 +194,10 @@ test('the picture hears what the menu hides, once per change', () => {
   actions.cover(covered);
   actions.cover({ ...covered });
   vi.runAllTimers();
-  expect(view.showIdle!.mock.calls.slice(1)).toEqual([[first, { covered }]]);
+  expect(view.showIdle!.mock.calls.slice(1)).toEqual([[first, { covered, team: 'blue' }]]);
   actions.start('free-practice');
   actions.quit();
-  expect(view.showIdle!.mock.lastCall).toEqual([first, { covered }]);
+  expect(view.showIdle!.mock.lastCall).toEqual([first, { covered, team: 'blue' }]);
 });
 
 test('a change here does not turn back what another tab has chosen', () => {
@@ -221,27 +251,36 @@ test('the result knows what was there before it, so it can tell what is new', ()
 describe('a match for a step of the path', () => {
   const steps = (): unknown => (ui.showHome!.mock.lastCall![1] as { steps: unknown }).steps;
   const askedFor = (): unknown => (ui.showMatch!.mock.lastCall![2] as { id: string } | null)?.id;
-  /** The referee counts this much right now. */
-  const score = (earned: number, trees = 0, rewinds = 0): void => {
-    const status = { robot: { team: 'blue' }, scores: { blue: { earned, trees } }, rewinds };
+  const say = (change: object): void => {
+    const status = { ...STATUS, ...change };
     const update = { status, scene: {}, events: [], moments: [], result: null };
     worker.onmessage({ data: { type: 'update', update } });
   };
+  /** The referee counts this much right now. */
+  const score = (earned: number, trees = 0, rewinds = 0): void =>
+    say({ scores: { blue: { earned, trees } }, rewinds });
+  /** The hand holds so many pieces and is on this side of the bumper. */
+  const carry = (carrying: number, z: number): void =>
+    say({
+      robot: { ...STATUS.robot, carrying, toolPoint: [0, 0.2, z] },
+      scores: { blue: { earned: 0, trees: 0 } },
+    });
+  const cross = (): void => [1, -1].forEach((z) => carry(1, z));
+  const nextShown = (): unknown =>
+    (ui.showStepReached!.mock.lastCall![0] as { id: string } | null)?.id;
 
   test('says when it is reached, once, and keeps it although the match is left', () => {
     actions.start('solo-match', 'first-block');
     answerReady();
     expect(askedFor()).toBe('first-block');
     score(0);
+    cross();
     expect(ui.showStepReached).not.toHaveBeenCalled();
     score(10);
     score(10);
     expect(ui.showStepReached).toHaveBeenCalledTimes(1);
-    actions.restart();
-    answerReady();
-    expect(askedFor()).toBeUndefined();
     actions.quit();
-    expect(steps()).toEqual(['first-block']);
+    expect(steps()).toEqual(['bumper', 'first-block']);
     actions.clearResults();
     actions.start('solo-match');
     answerReady();
@@ -252,11 +291,15 @@ describe('a match for a step of the path', () => {
   test('has it in the result, also when the block fell afterwards', () => {
     actions.start('solo-match', 'first-block');
     answerReady();
+    score(0);
     score(10);
-    const update = { status: {}, scene: {}, events: [], moments: [], result: result(0) };
+    const update = { status: STATUS, scene: {}, events: [], moments: [], result: result(0) };
     worker.onmessage({ data: { type: 'update', update } });
     const [, about] = ui.showResult!.mock.lastCall as [0, About];
     expect([about.before.steps, about.now.steps]).toEqual([[], ['first-block']]);
+    // The display went on to another step. That is no failure, because nobody set out to do it.
+    expect(nextShown()).toBe('bumper');
+    expect(about.step).toBeNull();
   });
 
   test('is told to the result as long as it is open', () => {
@@ -267,9 +310,9 @@ describe('a match for a step of the path', () => {
     expect(openStep()).toBeUndefined();
     // The stars of a drill are kept with its runs.
     const drill = (stars: 0 | 1): DrillResult => ({ value: 10, because: '', stars });
-    finishMatch(0, { modeId: 'ramp-run', drill: drill(0) }, 'bumper');
-    expect(openStep()).toBe('bumper');
-    finishMatch(0, { modeId: 'ramp-run', drill: drill(1) }, 'bumper');
+    finishMatch(0, { modeId: 'precision', drill: drill(0) }, 'no-touch');
+    expect(openStep()).toBe('no-touch');
+    finishMatch(0, { modeId: 'precision', drill: drill(1) }, 'no-touch');
     expect(openStep()).toBeUndefined();
   });
 
@@ -287,11 +330,13 @@ describe('a match for a step of the path', () => {
   test('going back takes a step for three trees out of reach, until the next match', () => {
     actions.start('solo-match', 'three-trees');
     answerReady();
+    score(0);
     score(420, 3, 1);
     expect(ui.showStepReached).not.toHaveBeenCalled();
     actions.restart();
     answerReady();
     expect(askedFor()).toBe('three-trees');
+    score(0);
     score(420, 3);
     expect(ui.showStepReached).toHaveBeenCalledTimes(1);
   });
@@ -299,8 +344,47 @@ describe('a match for a step of the path', () => {
   test('going back takes nothing from a first tree', () => {
     actions.start('solo-match', 'first-tree');
     answerReady();
+    score(0);
     score(140, 1, 2);
     expect(ui.showStepReached).toHaveBeenCalledTimes(1);
+  });
+
+  test('goes on with the next step, as long as this match can reach it', () => {
+    actions.start('free-practice', 'bumper');
+    answerReady();
+    score(0);
+    cross();
+    expect(nextShown()).toBe('first-block');
+    score(10);
+    expect(nextShown()).toBe('first-tree');
+    score(140, 1);
+    // The one after that is a drill.
+    expect(nextShown()).toBeUndefined();
+    expect(ui.showStepReached).toHaveBeenCalledTimes(3);
+    actions.restart();
+    answerReady();
+    expect(askedFor()).toBeUndefined();
+  });
+
+  test('is seen in a match that was started for another one, or for none', () => {
+    actions.start('bot-match');
+    answerReady();
+    score(0);
+    cross();
+    score(420, 3);
+    expect(ui.showStepReached).not.toHaveBeenCalled();
+    actions.quit();
+    expect(steps()).toEqual(['bumper', 'first-block', 'first-tree', 'three-trees']);
+  });
+
+  test('is not seen in a match of two people', () => {
+    actions.start('solo-match', undefined, true);
+    answerReady();
+    score(0);
+    cross();
+    score(420, 3);
+    actions.quit();
+    expect(steps()).toEqual([]);
   });
 
   test('asks for it again until it is done, and not in a match that nobody played for it', () => {
@@ -312,6 +396,7 @@ describe('a match for a step of the path', () => {
     expect(askedFor()).toBe('clean-match');
     actions.start('solo-match');
     answerReady();
+    score(0);
     score(140, 1);
     expect(askedFor()).toBeUndefined();
     expect(ui.showStepReached).not.toHaveBeenCalled();
@@ -363,7 +448,7 @@ describe('the best run of a drill', () => {
 
   /** One moment of a running ramp run. The other robot is somewhere else. */
   const drive = (value: number | null, done: number): void => {
-    const status = { remaining: 60, drill: { value, done } };
+    const status = { ...STATUS, remaining: 60, drill: { value, done } };
     const scene = { robots: [new Float32Array(7).fill(9), new Float32Array(7)] };
     const update = { status, scene, events: [], moments: [], result: null };
     worker.onmessage({ data: { type: 'update', update } });
@@ -412,7 +497,13 @@ describe('the best run of a drill', () => {
 
 /** One picture of a match that goes on. */
 const play = (remaining: number | null = null): void => {
-  const update = { status: { remaining }, scene: {}, events: [], moments: [], result: null };
+  const update = {
+    status: { ...STATUS, remaining },
+    scene: {},
+    events: [],
+    moments: [],
+    result: null,
+  };
   worker.onmessage({ data: { type: 'update', update } });
 };
 test('only a penalty shows points on the field of a drill', () => {
@@ -420,7 +511,7 @@ test('only a penalty shows points on the field of a drill', () => {
   const shownIn = (modeId: string): unknown => {
     actions.start(modeId);
     answerReady();
-    const update = { status: {}, scene: {}, events: [], moments, result: null };
+    const update = { status: STATUS, scene: {}, events: [], moments, result: null };
     worker.onmessage({ data: { type: 'update', update } });
     return view.celebrate!.mock.lastCall![0];
   };
@@ -443,7 +534,13 @@ test('a slow picture brings one line of help, and none in the pause menu', () =>
 
 test('a match that runs late brings the same one line as a slow picture', () => {
   startMatch();
-  const update = { status: { remaining: null }, scene: {}, events: [], moments: [], result: null };
+  const update = {
+    status: { ...STATUS, remaining: null },
+    scene: {},
+    events: [],
+    moments: [],
+    result: null,
+  };
   for (let second = 0; second < 9; second++) {
     expect(ui.showSpeedHelp!.mock.lastCall).toEqual([null]);
     worker.onmessage({ data: { type: 'update', update, isSlow: true } });
@@ -521,7 +618,7 @@ test('leaving the full screen pauses the match, entering it does not', () => {
 
 describe('the replay', () => {
   const REVIEW = { data: { type: 'review', clips: [], start: 0, end: 9 } };
-  const status = { elapsed: 9, rewinds: 0, canRewind: true };
+  const status = { ...STATUS, elapsed: 9, canRewind: true };
   const update = (change: object = {}, scene: object = {}): void => {
     const news = { status: { ...status, ...change }, scene, events: [], moments: [], result: null };
     worker.onmessage({ data: { type: 'update', update: news } });
@@ -545,7 +642,7 @@ describe('the replay', () => {
     press(PAGE_KEYS.pause);
     press(PAGE_KEYS.replay);
     worker.onmessage(REVIEW);
-    worker.onmessage({ data: { type: 'scene', time: 4, scene: {}, status: {} } });
+    worker.onmessage({ data: { type: 'scene', time: 4, scene: {}, status: STATUS } });
     press(PAGE_KEYS.pause);
     expect(view.push!.mock.lastCall![0]).toBe(scene);
     expect(ui.showPause).toHaveBeenCalledTimes(2);
@@ -985,7 +1082,7 @@ test('the next input goes out with the picture, or at once while the physics is 
   const inputs = () => worker.sent.filter(({ type }) => type === 'input').length;
   const draw = () => vi.mocked(requestAnimationFrame).mock.lastCall![0](0);
   const answer = (isBehind: boolean) => {
-    const update = { status: {}, scene: {}, events: [], moments: [], result: null };
+    const update = { status: STATUS, scene: {}, events: [], moments: [], result: null };
     worker.onmessage({ data: { type: 'update', update, isBehind, isSlow: false } });
   };
   actions.start('free-practice');
@@ -1171,7 +1268,7 @@ describe('the tournament', () => {
 
   test('the robot of the next rival stands behind its page', () => {
     const covered = { left: 0.6, bottom: 0.3 };
-    actions.cover(covered, { robotId: second });
+    actions.cover(covered, { robotId: second, isRival: true });
     vi.runAllTimers();
     expect(shownRobots()).toEqual([first, second]);
     actions.cover(covered, null);

@@ -18,7 +18,7 @@ import { drillResult } from './drill';
 import { duelResult } from './duel';
 import { friendsResult } from './friends';
 import { SCORE_ID, TITLE_ID } from './page';
-import { adviceSection } from './parts';
+import { adviceSection, shortAdvice } from './parts';
 import { soloResult } from './solo';
 import { STEP_ID, stepDone } from './step-done';
 
@@ -139,10 +139,13 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
       const missing =
         step &&
         whatIsMissing(step, { result, saved: now.results[0]!, advice: page.advice }, data.modes);
-      const advice = done ? null : page.advice;
+      // Also after a step is done: the next one may be a drill, and this match has its own lesson.
       const last = missing
         ? adviceSection(missing, 'next-step not-yet')
-        : advice && adviceSection(advice);
+        : page.advice &&
+          (done
+            ? shortAdvice(page.advice, result.drill !== undefined)
+            : adviceSection(page.advice));
       main.replaceChildren(
         ...page.title,
         ...(done && isFirst ? [done, ...page.story, last] : [...page.story, done, last]).filter(

@@ -33,18 +33,25 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - A crew: one drives, the other one has the arm and the claw, as the rules of the competition allow. It works in free practice, in the solo match and against a bot. Together you can do exactly what one player can.
 - Keys for two that work on every layout and without a block of numbers. Some keyboards lose a key when many are down. A check before your first match finds out, and a second set of keys avoids it.
 - A page for the two of you. A drawn keyboard shows who has which keys. Each chooses with their own hands, and when both are ready the match starts.
-- Two halves of the picture with one clock between them. Each half shows only what is about its own robot. When the window is too narrow, the match waits and says so.
+- Two halves of the picture with one clock between them. Each half shows only what is about its own robot, and the mouse turns the camera of the half in which it is. After the match the half of the winner grows over the whole window. When the window is too narrow, the match waits and says so.
 - The crew learns five short calls, such as "Bumper!" for "arm up". On Easy the display shows the next one, and every hint names the driver or the operator.
 - A result for two: who won, what decided it and what each team lost points for. Then play again, or swap sides or jobs.
 - The replay shows the mistakes of both of you, or only yours.
 - While the clock runs, the browser asks before it closes the page. `Ctrl` is beside the keys for driving, and `Ctrl` and `W` close it at once.
-- Each of two players has a half of the picture with a camera of their own. The mouse turns the camera of the half in which it is. After the match the half of the winner grows over the whole window.
 - In the camera "Driver" a small picture opens when your hand comes to your container. It shows from the side what the robot hides, so you see where the piece goes.
 - Foam that was pressed shows its dent, in a match and in a replay.
+- Play on the red side: in the settings, for every mode with one player. Everything is the other way round there, and in a real match you may have to start there.
+- After a defeat one sentence says why the bot had more trees: it was faster on every trip, it carried more, or you stood still for a long time.
+- The page of each robot begins with its catch, and so does the comparison. Tree Lifter and Roller Tube stack in the nursery, and nobody has said yet that this is allowed. So the comparison calls them "Best if allowed".
+- The page of each robot says what your team has to program itself. Our robots do it from the start.
 
 **Better**
 
 - The countdown stands in the clock instead of the middle of the field, so you see the pieces and can plan. What to do now stands above the keys instead of over the containers.
+- The learning path never asks for what you have shown already. A piece carried over the bumper counts in every mode, and so do a block and a tree in a drill. The first two steps have no clock.
+- Every result says what to try next, also when it has finished a step. If that is only another setting, such as Normal speed or the red side, a button plays again with it.
+- Results name the robot speed, yours and that of the bot.
+- The scenes of a replay stand in the order of the match.
 - The keys below the field fit in one row at the notebook size of 1366 x 768.
 - You choose the robot of the bot on the home screen, right below the bot. It was at the end of the settings.
 - "Behind" goes to the side at a container, so the arm no longer lies over it. "Behind" and "Claw" keep the robot clear of the score and the keys, also in a small window.
@@ -58,6 +65,7 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 **For contributors**
 
 - A match has one or two players and each has their own commands, speed and rescue. `src/app/people.ts` says which key belongs to whom.
+- A robot says in `catch` what speaks against it. A result against a bot says in `work` how both robots worked.
 
 ## 0.5.0 VAR, 2026-12-25
 

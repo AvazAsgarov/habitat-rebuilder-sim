@@ -7,12 +7,13 @@ import { START_POSES } from '../spec/field';
 import { EDITION, packTrack, Recorder, unpackTrack, type Track } from './index';
 
 const SECONDS = 20;
+const team = 'blue';
 
 /** A wild drive: full power in changing directions, over the bumper, with a moving arm. */
 async function drive(robotId: string) {
   const world = await createWorld({
     pieces: [],
-    robots: [{ team: 'blue', robotId, pose: START_POSES.blue }],
+    robots: [{ team, robotId, pose: START_POSES.blue }],
   });
   const recorder = new Recorder(world, SECONDS);
   const random = createRandom(4);
@@ -28,7 +29,7 @@ async function drive(robotId: string) {
   }
   const poseAt = (time: number) => recorder.lookAt(time)!.scene.robots[0]!;
   world.dispose();
-  return { poseAt, track: packTrack(robotId, { seconds: SECONDS, poseAt }) };
+  return { poseAt, track: packTrack(robotId, team, { seconds: SECONDS, poseAt }) };
 }
 
 /** Largest differences between two poses: millimetres and degrees. */
@@ -103,7 +104,7 @@ describe('a text that is not a run', () => {
   let track: Track;
   beforeAll(async () => {
     const { poseAt } = await drive('class-bot-plus');
-    track = packTrack('class-bot-plus', { seconds: 1.234, poseAt });
+    track = packTrack('class-bot-plus', 'blue', { seconds: 1.234, poseAt });
   });
 
   test('a run of any length can be packed', () => {

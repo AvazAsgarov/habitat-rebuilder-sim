@@ -17,7 +17,6 @@ import {
   DEFAULT_SETTINGS,
   SKILLS,
   isForTwo,
-  isReached,
   loadSettings,
   paceOf,
   pathOf,
@@ -34,12 +33,13 @@ import type { Covered, Edges, GameView, ViewOptions } from '../render/types';
 import { ROBOTS } from '../robots';
 import { MEASURED } from '../robots/measured';
 import { createSoundView, type SoundView } from '../sound';
-import type { Team } from '../spec/field';
+import { otherTeam, type Team } from '../spec/field';
 import { createGameUi } from '../ui';
 import type { GameUi, ShownRobot, SpeedHelp, UiActions } from '../ui/types';
 import { drawsWithoutCard } from './graphics-card';
 import { LastTree } from './last-tree';
 import { Logbook } from './logbook';
+import { PathWatch } from './path-watch';
 import { People, TEAM_AT } from './people';
 import { followPointer } from './pointer';
 import type { FromWorker, ToWorker } from './protocol';
@@ -69,7 +69,9 @@ function sideToShow(result: MatchResult): Pick<MatchResult, 'team' | 'score'> {
 
 export class Game implements UiActions {
   readonly replay: ReplayRoom;
-  private people = People.alone();
+  /** The first player's. */
+  private team: Team = 'blue';
+  private people = People.alone(this.team);
   private readonly worker: Worker;
   private readonly view: GameView;
   private readonly sound: SoundView;
@@ -88,15 +90,18 @@ export class Game implements UiActions {
   private isCrew = false;
   /** The team on the other side, in a match of the tournament. */
   private rival: Rival | null = null;
-  /** The step of the path that the match is played for, until it is done. */
+  /** The step of the path that the match leads to now: when one is done, the next one follows. */
   private step: Skill | null = null;
+  /** The one that the player set out to do. */
+  private asked: Skill | null = null;
+  private readonly pathWatch = new PathWatch();
   /** The steps that were done before this match. */
   private stepsBefore: readonly string[] = [];
   /** The match as it stands. A replay shows its past, and then it has to come back. */
   private live: Pick<SessionUpdate, 'scene' | 'status'> | null = null;
   private replayFrom: 'paused' | 'result' = 'paused';
   /** Whose mistake the replay begins with. */
-  private mistakeOf: Team | null = TEAM_AT.left;
+  private mistakeOf: Team | null = null;
   /** The worker still works on the last input. */
   private waiting = false;
   private robotTimer = 0;
@@ -189,14 +194,17 @@ export class Game implements UiActions {
   }
 
   private load(mode: ModeDefinition, crew: boolean, fixed: Partial<SessionOptions> = {}): void {
-    const { robotId, level, treeValue, breakdowns } = this.settings;
+    const { robotId, level, treeValue, breakdowns, side } = this.settings;
     this.mode = mode;
+    this.team = this.isAgainstFriend ? TEAM_AT.left : side;
+    this.asked = this.step;
     this.ownCamera = mode.camera;
     this.screen = 'loading';
     this.view.setOptions(this.viewOptions());
     this.stepsBefore = this.logbook.known.steps;
     this.isCrew = crew && allowsCrew(mode);
     this.people = this.peopleHere();
+    this.pathWatch.start(this.mode, this.logbook.known, this.step);
     this.ui.showLoading();
     const options: SessionOptions = {
       modeId: mode.id,
@@ -205,7 +213,7 @@ export class Game implements UiActions {
       pace: paceOf(this.settings),
       treeValue,
       breakdowns,
-      team: TEAM_AT.left,
+      team: this.team,
       seed: crypto.getRandomValues(new Uint32Array(1))[0]!,
       opponent: this.opponent(),
       crew: this.isCrew,
@@ -228,13 +236,15 @@ export class Game implements UiActions {
 
   /** Of the people in this match. */
   private get teams(): readonly Team[] {
-    return this.isAgainstFriend ? [TEAM_AT.left, TEAM_AT.right] : [TEAM_AT.left];
+    return this.isAgainstFriend ? [TEAM_AT.left, TEAM_AT.right] : [this.team];
   }
 
   private peopleHere(): People {
     const set = keySet(this.settings.keySet);
     if (this.isAgainstFriend) return People.friends(set);
-    return this.isCrew ? People.crew(set, this.settings.driver) : People.alone();
+    return this.isCrew
+      ? People.crew(set, this.settings.driver, this.team)
+      : People.alone(this.team);
   }
 
   pause(): void {
@@ -293,7 +303,7 @@ export class Game implements UiActions {
     if (!this.live?.status.elapsed) return;
     this.people.clear();
     if (this.screen === 'match') this.stop();
-    this.mistakeOf = team ?? (this.isAgainstFriend ? null : TEAM_AT.left);
+    this.mistakeOf = team ?? (this.isAgainstFriend ? null : this.team);
     this.send({ type: 'review' });
   }
 
@@ -321,7 +331,7 @@ export class Game implements UiActions {
     this.view.setOptions(this.viewOptions());
     this.sound.setVolume(settings.volume);
     this.lastVolume = settings.volume || this.lastVolume;
-    if (settings.robotId !== before.robotId) this.showRobot();
+    if (settings.robotId !== before.robotId || settings.side !== before.side) this.showRobot();
     if (settings.driver !== before.driver || settings.keySet !== before.keySet) {
       this.people = this.peopleHere();
     }
@@ -377,14 +387,15 @@ export class Game implements UiActions {
 
   cover(covered: Covered, guest: ShownRobot | null = null): void {
     const { covered: before } = this;
-    const isSameRobot = guest?.robotId === this.guest?.robotId;
+    const isSameRobot =
+      guest?.robotId === this.guest?.robotId && guest?.isRival === this.guest?.isRival;
     if (before?.left === covered.left && before.bottom === covered.bottom && isSameRobot) return;
     this.covered = covered;
     this.guest = guest;
     this.showRobot();
   }
 
-  coverMatch(edges: Edges, team = TEAM_AT.left): void {
+  coverMatch(edges: Edges, team = this.team): void {
     this.matchEdges.set(team, edges);
     this.view.coverMatch(edges, team);
   }
@@ -415,17 +426,20 @@ export class Game implements UiActions {
     this.showIdle();
   }
 
-  private showIdle(): void {
-    const robotId = this.guest?.robotId ?? this.settings.robotId;
-    this.view.showIdle(robotId, { covered: this.covered });
-  }
-
   /** Building a robot takes a moment: the menu answers first, and of many quick changes only the last one is built. */
   private showRobot(): void {
     clearTimeout(this.robotTimer);
     this.robotTimer = window.setTimeout(() => {
       if (this.screen === 'home') this.showIdle();
     }, ANSWER_MS);
+  }
+
+  private showIdle(): void {
+    const { robotId, side } = this.settings;
+    const { covered, guest } = this;
+    // The next opponent stands on the other half, as in the match.
+    const team = guest?.isRival ? otherTeam(side) : side;
+    this.view.showIdle(guest?.robotId ?? robotId, { covered, team });
   }
 
   private viewOptions(): ViewOptions {
@@ -569,7 +583,7 @@ export class Game implements UiActions {
     this.lastTree.watch(moments);
     const isFriendFree = this.isAgainstFriend && this.view.isFree(TEAM_AT.right);
     this.ui.updateMatch(status, this.view.isFree(), isFriendFree);
-    this.checkStep(status);
+    this.checkPath(status);
     this.runToBeat.watch(status, scene);
     this.ui.showSpeedHelp(this.speedHelp(status, message.isSlow));
     if (events.length > 0) this.ui.addEvents(events);
@@ -584,7 +598,8 @@ export class Game implements UiActions {
       this.screen = 'result';
       this.shown = sideToShow(result);
       const now = this.logbook.known;
-      const step = pathOf(now).find(({ skill }) => skill === this.step);
+      // Nobody has failed a step that came along on the way.
+      const step = pathOf(now).find(({ skill }) => skill === this.asked);
       this.ui.showResult(result, {
         ...entry,
         before,
@@ -603,16 +618,18 @@ export class Game implements UiActions {
     this.screen = 'replay';
     const { mode, mistakeOf } = this;
     const { camera } = this.settingsHere;
-    this.replay.open(review, { mode, team: TEAM_AT.left, mistakeOf, camera });
+    this.replay.open(review, { mode, team: this.team, mistakeOf, camera });
   }
 
   /** Kept at this moment: a step that is done stays done, whatever happens in the rest of the match. */
-  private checkStep({ scores, robot, rewinds }: SessionStatus): void {
-    const score = this.step && scores[robot.team];
-    if (!score || !isReached(this.step!, score, rewinds)) return;
-    this.logbook.reach(this.step!.id);
-    this.step = null;
-    this.ui.showStepReached();
+  private checkPath(status: SessionStatus): void {
+    if (this.people.areTwo) return;
+    const reached = this.pathWatch.see(status);
+    for (const { id } of reached) this.logbook.reach(id);
+    if (!this.step || !reached.includes(this.step)) return;
+    // The match goes on, and so does the path, as far as this match can take it.
+    this.step = this.pathWatch.next(this.logbook.known);
+    this.ui.showStepReached(this.step);
   }
 
   /** The engine's own words help a developer, not a student. */

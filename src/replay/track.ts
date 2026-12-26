@@ -3,12 +3,16 @@ import { getRobot, ROBOTS } from '../robots';
 import type { RobotDefinition } from '../robots/types';
 import { clamp, type Quat, type Transform } from '../shared/math';
 import { compose, inverse } from '../shared/transform';
+import type { Team } from '../spec/field';
 import { blend, STRIDE } from './blend';
 import { EDITION } from './edition';
+import { mirrored } from './mirror';
 import { fromText, toText } from './packing';
 
 export interface Track {
   readonly robotId: string;
+  /** The side it was driven on. Missing in runs from before 0.6, when everybody was blue. */
+  readonly team?: Team;
   /** Length of the run. */
   readonly seconds: number;
   /** See EDITION. */
@@ -41,7 +45,7 @@ const TREMBLES = { position: 2, rotation: 1.5 } as const;
 
 const countFor = (seconds: number): number => Math.ceil(seconds * SAMPLES_PER_SECOND) + 1;
 
-export function packTrack(robotId: string, run: Run): Track {
+export function packTrack(robotId: string, team: Team, run: Run): Track {
   const { seconds } = run;
   const parents = parentsOf(getRobot(robotId));
   const samples: number[][] = [];
@@ -49,12 +53,15 @@ export function packTrack(robotId: string, run: Run): Track {
     const pose = run.poseAt(Math.min(i / SAMPLES_PER_SECOND, seconds));
     samples.push(rounded(pose, parents, samples.at(-1)));
   }
-  return { robotId, seconds, edition: EDITION, samples: toText(samples) };
+  return { robotId, team, seconds, edition: EDITION, samples: toText(samples) };
 }
 
-/** The run of a stored track, or null when it is broken, foreign, or of a robot that has changed. */
-export function unpackTrack(track: Partial<Track> | null): Run | null {
-  const { robotId, seconds = 0, samples: text } = track ?? {};
+/**
+ * The run of a stored track, or null when it is broken, foreign, or of a robot that has changed. A run
+ * from the other side of the field comes back as this team would have driven it.
+ */
+export function unpackTrack(track: Partial<Track> | null, side?: Team): Run | null {
+  const { robotId, team = 'blue', seconds = 0, samples: text } = track ?? {};
   if (!(seconds > 0 && seconds <= MOST_SECONDS) || typeof text !== 'string') return null;
   const robot = ROBOTS.find(({ id }) => id === robotId);
   if (!robot) return null;
@@ -62,7 +69,7 @@ export function unpackTrack(track: Partial<Track> | null): Run | null {
   const samples = fromText(text, countFor(seconds), parents.length * STRIDE);
   if (!samples) return null;
   const poses = samples.map((numbers) => restored(numbers, parents));
-  return {
+  const run: Run = {
     seconds,
     poseAt(time) {
       const at = clamp(time, 0, seconds);
@@ -72,6 +79,8 @@ export function unpackTrack(track: Partial<Track> | null): Run | null {
       return blend(poses[before]!, poses[before + 1]!, (at - start) / (end - start));
     },
   };
+  if (!side || side === team) return run;
+  return { seconds, poseAt: (time) => mirrored(run.poseAt(time), robot) };
 }
 
 /**
