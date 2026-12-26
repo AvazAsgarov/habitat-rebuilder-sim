@@ -2,12 +2,13 @@
 import type { MatchResult } from '../../../modes/types';
 import type { RobotMeasurement } from '../../../robots/measured';
 import type { RuleEvent, TeamScore } from '../../../rules/types';
-import { adviceFor, type Advice } from '../../logic/advice';
+import { adviceFor, type Advice, type OwnMatch } from '../../logic/advice';
 import { makeBill, type Bill } from '../../logic/bill';
 import { hitsLine } from '../../logic/damage';
 import { el } from '../../parts/dom';
 import { icon } from '../../parts/icons';
 import type { UiData } from '../../types';
+import type { ResultPage } from './page';
 
 /** The bill of one team. It has to add up to what the referee says. */
 export function billOf(score: TeamScore, log: readonly RuleEvent[]): Bill {
@@ -48,13 +49,25 @@ function measuredFor(data: UiData, result: MatchResult): RobotMeasurement | null
   return data.measured.find(({ robotId }) => robotId === result.robotId) ?? null;
 }
 
-export const nextStep = (data: UiData, result: MatchResult, bill: Bill): Advice =>
-  adviceFor({
+export function nextStep(
+  data: UiData,
+  result: MatchResult,
+  bill: Bill,
+  defeat?: OwnMatch['defeat'],
+): Advice {
+  const { score, treeValue, team, pace, level, robotId } = result;
+  return adviceFor({
     bill,
-    trees: result.score.trees,
-    treeValue: result.treeValue,
+    ...{ trees: score.trees, treeValue, team, pace, level },
+    capacity: data.robots.find(({ id }) => id === robotId)?.capacity ?? 1,
     measured: measuredFor(data, result),
+    ...(defeat && { defeat }),
   });
+}
+
+/** The button for an advice that is only another setting. */
+export const buttonFor = ({ change }: Advice): ResultPage['other'] =>
+  change && { label: change.label, change: change.settings };
 
 export const adviceSection = ({ title, text }: Advice, look = 'next-step'): HTMLElement =>
   el('section', { class: look }, el('h2', {}, title), el('p', {}, text));

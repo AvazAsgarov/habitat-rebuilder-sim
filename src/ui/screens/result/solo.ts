@@ -1,6 +1,8 @@
 /** The result of a match without an opponent: the total, what to try next, and the bill. */
 import type { MatchResult } from '../../../modes/types';
 import { lostToRewinds } from '../../../progress';
+import type { PenaltyId } from '../../../spec/rules';
+import { ORDERS } from '../../logic/advice';
 import { formatCount, formatPoints } from '../../logic/format';
 import { withHelp } from '../../logic/names';
 import { stepsDone } from '../../logic/path-words';
@@ -12,7 +14,16 @@ import type { AboutResult, UiData } from '../../types';
 import { billTable } from './bill-table';
 import { crewSection, swapOffer } from './crew';
 import { SCORE_ID, TITLE_ID, type ResultPage } from './page';
-import { billOf, hitsNote, matchSeconds, modeTitle, nextStep, robotName, savedNote } from './parts';
+import {
+  billOf,
+  buttonFor,
+  hitsNote,
+  matchSeconds,
+  modeTitle,
+  nextStep,
+  robotName,
+  savedNote,
+} from './parts';
 
 export function soloResult(
   data: UiData,
@@ -31,10 +42,16 @@ export function soloResult(
   const verdict =
     rewinds > 0 ? practiceNote(best, others) : best && compareWithBest(score.total, best);
   const look = rewinds > 0 ? 'compare is-practice' : isBest ? 'compare is-best' : 'compare';
-  // Whoever plays for a step gets no advice about the points, but may wonder about them. A match
-  // without a penalty names them anyway.
-  const isForStep = step ? step.skill.target.kind !== 'clean' : stepsDone(before, now) !== null;
-  const cost = score.total < 0 && isForStep ? bill.costliest : null;
+  // The step is what comes next, and the sentence above names it.
+  const advice = lost.length > 0 || result.crew ? null : nextStep(data, result, bill);
+  const { costliest } = bill;
+  const isTold =
+    step !== null
+      ? step.skill.target.kind === 'clean'
+      : advice?.title === (costliest && ORDERS[costliest.rule.id as PenaltyId]);
+  // Whoever plays for a step may wonder about the points. A match without a penalty names them anyway.
+  const isForStep = step !== null || stepsDone(before, now) !== null;
+  const cost = score.total < 0 && isForStep && !isTold ? costliest : null;
 
   return {
     title: [
@@ -62,11 +79,10 @@ export function soloResult(
       result.crew ? crewSection(bill) : null,
       hitsNote(result),
     ].filter((item) => item !== null),
-    // The step is what comes next, and the sentence above names it.
-    advice: lost.length > 0 || result.crew ? null : nextStep(data, result, bill),
+    advice,
     bill: isEmpty
       ? null
       : billTable([{ bill, side: 'you', team: result.team }], matchSeconds(data, result)),
-    ...(result.crew && { other: swapOffer(settings) }),
+    other: result.crew ? swapOffer(settings) : advice ? buttonFor(advice) : undefined,
   };
 }

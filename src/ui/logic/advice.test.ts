@@ -1,7 +1,8 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { RULES, type RuleId } from '../../spec/rules';
-import { adviceFor } from './advice';
+import { adviceFor, type OwnMatch } from './advice';
 import type { Bill, BillLine } from './bill';
+import type { Reason } from './work';
 
 const line = (id: RuleId, count = 1): BillLine => ({
   rule: RULES[id],
@@ -28,12 +29,15 @@ const advise = (
   earned: Bill['earned'],
   costliest: BillLine | null,
   known: typeof measured | null = measured,
+  more: Partial<OwnMatch> = {},
 ) =>
   adviceFor({
     bill: { earned, end: [], play: [], total: 0, costliest },
     trees,
     treeValue: 140,
     measured: known,
+    ...{ team: 'red', pace: 'calm', level: 'easy', capacity: 1 },
+    ...more,
   });
 
 test('the next goal is one more tree, and never more than this robot can do', () => {
@@ -73,6 +77,62 @@ test('a mistake comes first when it cost as much as a tree', () => {
 
 test('a small mistake is the next step when there is no tree left to gain', () => {
   expect(after(4, line('P-WALL')).title).toBe('Keep the pieces off the wall');
+});
+
+test('whoever can hardly do more on blue learns the other side, where everything is mirrored', () => {
+  const done = [line('S-TREE', 8)];
+  expect(advise(8, done, null, measured, { team: 'blue' })).toEqual({
+    title: 'Now try the red side',
+    text: 'You finished 8 trees. In a real match you may have to start there.',
+    change: { label: 'Play red', settings: { side: 'red' } },
+  });
+});
+
+describe('after a defeat', () => {
+  const lost = (
+    kind: Reason['kind'],
+    more: Partial<OwnMatch> = {},
+    penalty: BillLine | null = null,
+    margin = 280,
+  ) =>
+    advise(4, [line('S-TREE', 4)], penalty, null, {
+      ...{ defeat: { margin, reason: { kind, text: '' } }, ...more },
+    });
+
+  test('at a slower speed than the bot the next speed is the advice, and one button away', () => {
+    expect(lost('speed')).toMatchObject({
+      title: 'Try Normal speed',
+      change: { label: 'Normal speed', settings: { pace: 'normal' } },
+    });
+    expect(lost('speed', { pace: 'normal' })).toMatchObject({
+      title: 'Try Full speed',
+      change: { label: 'Full speed', settings: { pace: 'full' } },
+    });
+  });
+
+  test('whoever stood still moves the arm on the way, with the keys of the own level', () => {
+    expect(lost('stood').text).toBe('Press the next ready position while you still drive.');
+    expect(lost('stood', { level: 'hard' }).text).toBe('Move the arm while you still drive.');
+  });
+
+  test('a load that is too small helps only a robot that can carry more', () => {
+    expect(lost('load', { capacity: 3 }).text).toBe('Your robot can carry 3 pieces.');
+    expect(lost('load').title).toBe('Try for 5 trees');
+  });
+
+  test('a penalty comes first when the match would not have been lost without it', () => {
+    const hit = line('P-HIT');
+    expect(lost('speed', {}, hit, 100).title).toBe('Do not hit the other robot');
+    expect(lost('speed', {}, hit, 101).title).toBe('Try Normal speed');
+  });
+
+  test('without a reason it is the next tree, as always', () => {
+    const defeat = { margin: 280, reason: null };
+    expect(advise(4, [line('S-TREE', 4)], null, null, { defeat }).title).toBe('Try for 5 trees');
+    for (const kind of ['trips', 'nothing'] as const) {
+      expect(lost(kind).title).toBe('Try for 5 trees');
+    }
+  });
 });
 
 test('every penalty has an order, not only a name', () => {

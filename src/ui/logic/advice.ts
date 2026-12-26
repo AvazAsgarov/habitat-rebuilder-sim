@@ -1,13 +1,19 @@
 /** One thing to do differently in the next match: the one that brings the most points. */
+import type { AssistLevel, Pace } from '../../control/types';
+import type { Settings } from '../../progress/types';
 import type { RobotMeasurement } from '../../robots/measured';
-import { CONTAINERS_PER_TEAM } from '../../spec/field';
+import { CONTAINERS_PER_TEAM, type Team } from '../../spec/field';
 import { RULES, TREES_PER_CONTAINER, type PenaltyId } from '../../spec/rules';
 import type { Bill } from './bill';
 import { formatCount } from './format';
+import { PACE_NAMES } from './names';
+import type { Reason } from './work';
 
 export interface Advice {
   readonly title: string;
   readonly text: string;
+  /** Other settings that do it, for a button to the next match. */
+  readonly change?: { readonly label: string; readonly settings: Partial<Settings> };
 }
 
 export interface OwnMatch {
@@ -16,6 +22,17 @@ export interface OwnMatch {
   readonly treeValue: number;
   /** What this robot can do in a whole match. Null when it is unknown, or the match was shorter. */
   readonly measured: Pick<RobotMeasurement, 'expert' | 'learner'> | null;
+  readonly team: Team;
+  readonly pace: Pace;
+  readonly level: AssistLevel;
+  /** Pieces that the robot can carry in one trip. */
+  readonly capacity: number;
+  /** Only after a match that a bot has won. */
+  readonly defeat?: {
+    readonly margin: number;
+    /** Why the bot had more trees, if it had more. */
+    readonly reason: Reason | null;
+  };
 }
 
 export const ORDERS: Readonly<Record<PenaltyId, string>> = {
@@ -30,16 +47,67 @@ export const ORDERS: Readonly<Record<PenaltyId, string>> = {
 };
 
 export function adviceFor(match: OwnMatch): Advice {
-  const { costliest } = match.bill;
-  const more = morePoints(match);
-  if (costliest && (!more || -costliest.sum >= match.treeValue)) {
+  const { bill, treeValue, trees, team, defeat } = match;
+  const { costliest } = bill;
+  const more = (defeat?.reason && fasterWork(defeat.reason, match)) ?? morePoints(match);
+  if (costliest) {
     const { rule, sum, tip } = costliest;
-    return { title: ORDERS[rule.id as PenaltyId], text: `This cost you ${-sum}. ${tip}` };
+    // Without this one penalty the match would not have been lost.
+    const hasDecided = defeat !== undefined && -sum >= defeat.margin;
+    if (!more || hasDecided || -sum >= treeValue) {
+      return { title: ORDERS[rule.id as PenaltyId], text: `This cost you ${-sum}. ${tip}` };
+    }
   }
   if (more) return more;
-  const done = `You finished ${formatCount(match.trees, 'tree')}.`;
+  const done = `You finished ${formatCount(trees, 'tree')}.`;
+  // Everything is the other way round there, and nobody knows on which side the next real match is.
+  if (team === 'blue') {
+    return {
+      title: 'Now try the red side',
+      text: `${done} In a real match you may have to start there.`,
+      change: { label: 'Play red', settings: { side: 'red' } },
+    };
+  }
   return { title: 'Try another robot', text: `${done} This robot can hardly do more.` };
 }
+
+/** What makes up for the trees of the bot. Null if only more practice does. */
+function fasterWork({ kind }: Reason, { pace, level, capacity }: OwnMatch): Advice | null {
+  switch (kind) {
+    case 'speed': {
+      const faster = pace === 'calm' ? 'normal' : 'full';
+      const name = `${PACE_NAMES[faster]} speed`;
+      const change = { label: name, settings: { pace: faster } } as const;
+      return { title: `Try ${name}`, text: FASTER[faster], change };
+    }
+    case 'stood':
+      return {
+        title: 'Keep the robot moving',
+        text:
+          level === 'hard'
+            ? 'Move the arm while you still drive.'
+            : 'Press the next ready position while you still drive.',
+      };
+    case 'lost':
+      return {
+        title: 'Turn every piece into a tree',
+        text: 'It takes two blocks and a cone. A piece alone brings little.',
+      };
+    case 'load':
+      // With another robot there is nothing to do about it.
+      return capacity > 1
+        ? { title: 'Take more on every trip', text: `Your robot can carry ${capacity} pieces.` }
+        : null;
+    case 'trips':
+    case 'nothing':
+      return null;
+  }
+}
+
+const FASTER = {
+  normal: 'Your robot drives faster, and its turns stay gentle.',
+  full: 'Your robot drives as fast as it can. It also turns fast, so aim with care.',
+} as const;
 
 /** The next points to earn. Null for somebody who already drives as well as our automatic driver. */
 function morePoints({ bill, trees, treeValue, measured }: OwnMatch): Advice | null {

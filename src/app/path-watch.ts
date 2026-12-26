@@ -3,7 +3,8 @@
  * of one person, whatever it was started for: a new player who begins with a whole match has carried
  * pieces over the bumper, too. Two people prove nothing, because the path is about one of them.
  */
-import type { ModeDefinition, RobotStatus, SessionStatus } from '../modes/types';
+import type { ModeDefinition, SessionStatus } from '../modes/types';
+import { Crossings } from '../modes/work';
 import {
   isReached,
   isSeenIn,
@@ -14,14 +15,12 @@ import {
   type Skill,
 } from '../progress';
 import type { TeamScore } from '../rules/types';
-import { BUMPER, isBeyondBumper } from '../spec/field';
 
 export class PathWatch {
   private open: readonly Skill[] = [];
   /** What stood there from the start is nobody's work, such as the tree of a drill. */
   private before: Pick<TeamScore, 'earned' | 'trees'> | null = null;
-  private isFromNursery = false;
-  private hasCrossed = false;
+  private crossings = new Crossings();
 
   /** `wanted` is the step that the match is played for. It may be done again. */
   start(
@@ -35,7 +34,7 @@ export class PathWatch {
       (skill, i) => isSeenIn(skill, match) && (skill === wanted || !path[i]!.isDone),
     );
     this.before = null;
-    this.isFromNursery = this.hasCrossed = false;
+    this.crossings = new Crossings();
   }
 
   /** The steps that are reached with this moment. Each comes once. */
@@ -43,9 +42,9 @@ export class PathWatch {
     const score = scores[robot.team];
     if (this.open.length === 0 || !score) return [];
     this.before ??= score;
-    this.follow(robot);
+    this.crossings.see(robot.carrying, robot.toolPoint[2]);
     const deeds = {
-      hasCrossed: this.hasCrossed,
+      hasCrossed: this.crossings.trips > 0,
       earned: score.earned - this.before.earned,
       trees: score.trees - this.before.trees,
     };
@@ -58,12 +57,5 @@ export class PathWatch {
   next(known: Evidence): Skill | null {
     const skill = nextStep(pathOf(known))?.skill;
     return this.open.find((one) => one === skill) ?? null;
-  }
-
-  /** Only a load that was in the hand on both sides has been carried across. */
-  private follow({ carrying, toolPoint: [, , z] }: RobotStatus): void {
-    if (carrying === 0) this.isFromNursery = false;
-    else if (z > BUMPER.centerZ) this.isFromNursery = true;
-    else if (this.isFromNursery && isBeyondBumper(z)) this.hasCrossed = true;
   }
 }
