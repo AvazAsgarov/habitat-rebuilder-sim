@@ -12,12 +12,11 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - A crew: one drives, the other one has the arm and the claw, as the rules of the competition allow. It works in free practice, in the solo match and against a bot. Together you can do exactly what one player can.
 - Keys for two that work on every layout and without a block of numbers. Some keyboards lose a key when many are down. A check before your first match finds out, and a second set of keys avoids it.
 - A page for the two of you. A drawn keyboard shows who has which keys. Each chooses with their own hands, and when both are ready the match starts.
-- Two halves of the picture with one clock between them. Each half shows only what is about its own robot. When the window is too narrow, the match waits and says so.
+- Two halves of the picture with one clock between them. Each half shows only what is about its own robot, and the mouse turns the camera of the half in which it is. After the match the half of the winner grows over the whole window. When the window is too narrow, the match waits and says so.
 - The crew learns five short calls, such as "Bumper!" for "arm up". On Easy the display shows the next one, and every hint names the driver or the operator.
 - A result for two: who won, what decided it and what each team lost points for. Then play again, or swap sides or jobs.
 - The replay shows the mistakes of both of you, or only yours.
 - While the clock runs, the browser asks before it closes the page. `Ctrl` is beside the keys for driving, and `Ctrl` and `W` close it at once.
-- Each of two players has a half of the picture with a camera of their own. The mouse turns the camera of the half in which it is. After the match the half of the winner grows over the whole window.
 - In the camera "Driver" a small picture opens when your hand comes to your container. It shows from the side what the robot hides, so you see where the piece goes.
 - Foam that was pressed shows its dent, in a match and in a replay.
 
