@@ -82,7 +82,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.code === penaltyKey && current === 'match') match.toggleLog();
     if (event.code !== PAGE_KEYS.back || !mode?.drill) return;
-    if (current === 'result') result.restartByKey();
+    if (current === 'result') result.restartByKey(event.timeStamp);
     // Not in the pause menu: there the key looks like the way back, and would throw a run away.
     else if (current === 'match' && canLeaveRun()) actions.restart();
   });

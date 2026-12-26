@@ -2,11 +2,12 @@
 import type { ModeDefinition } from '../../../modes/types';
 import { paceOf, pathOf, type Evidence } from '../../../progress';
 import type { Settings } from '../../../progress/types';
-import { el, ignoreHeldKeys } from '../../parts/dom';
+import { el } from '../../parts/dom';
 import { createKeyCheck } from '../../parts/key-check';
 import { keyOverview } from '../../parts/keycaps';
 import { icon } from '../../parts/icons';
 import { botRobotChoice } from '../../parts/opponent-choice';
+import { quietButtons } from '../../parts/quiet-buttons';
 import {
   breakdownsChoice,
   cameraChoice,
@@ -152,7 +153,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
   element.append(front.element, drawer.element, stage.element, stage.spoken);
   element.dataset.page = 'front';
   drawer.element.hidden = true;
-  const guard = ignoreHeldKeys(element);
+  const guard = quietButtons(element);
 
   /** The robot has the room beside the menu and above its plate. */
   const measure = (): void => {

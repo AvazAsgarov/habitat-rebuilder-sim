@@ -1,0 +1,91 @@
+/**
+ * Which keys may reach the buttons of a page that came by surprise. Whoever plays goes on pressing
+ * for a moment, and two people for longer than one. The keys for the claws are the keys that press
+ * a button, so one of those presses could start the next match before anybody saw the result.
+ *
+ * All times are in milliseconds on the clock of the browser's events. A busy page hears of a press
+ * later than it was made, and only the moment of the press counts.
+ */
+import { PAGE_KEYS } from '../../control';
+
+/** So long all keys have to be quiet. */
+export const QUIET_MS = 1000;
+/** Later than this nobody has to wait, even if somebody never stops pressing. */
+export const LONGEST_MS = 3000;
+
+const PRESSING = [' ', 'Enter'];
+/** With them the focus walks from button to button. */
+const WALKING = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+/** These belong to the page and not to a robot, so nobody who uses them is still driving. */
+const OF_THE_PAGE: readonly string[] = ['Tab', PAGE_KEYS.pause, PAGE_KEYS.back];
+
+export interface Key {
+  /** What the key means, such as "Enter". */
+  readonly key: string;
+  /** Which key it is. The two keys with "Enter" differ here. */
+  readonly code: string;
+  readonly repeat: boolean;
+  /** When it went down or up. */
+  readonly at: number;
+}
+
+export class Quiet {
+  private needed = 0;
+  /** From this moment on a press counts. */
+  private opens = 0;
+  private latest = 0;
+  /** Keys that went down on this page, when it was listening. */
+  private readonly begun = new Set<string>();
+
+  /** The page is about to appear. Until it is drawn, nobody can mean one of its buttons. */
+  wait(needed: number): void {
+    this.needed = needed;
+    this.opens = Infinity;
+    this.begun.clear();
+  }
+
+  /** The page can be seen, or somebody has come back to its window. */
+  begin(at: number): void {
+    this.opens = at + this.needed;
+    this.latest = at + Math.max(this.needed, LONGEST_MS);
+    this.begun.clear();
+  }
+
+  /** The page is not drawn yet. */
+  isWaiting(): boolean {
+    return this.opens === Infinity;
+  }
+
+  /** Whether a press at this moment counts. */
+  isOpen(at: number): boolean {
+    return at >= this.opens;
+  }
+
+  /** Whether the page may know that this key went down. */
+  press(key: Key): boolean {
+    const presses = PRESSING.includes(key.key);
+    const matters = presses || WALKING.includes(key.key);
+    // A key that is held may walk on through the buttons, but it presses only once.
+    if (key.repeat) return !matters || (!presses && this.begun.has(key.code));
+    if (this.isOpen(key.at)) {
+      this.begun.add(key.code);
+      return true;
+    }
+    this.hear(key);
+    return !matters;
+  }
+
+  /** Whether the page may know that this key went up. The space key presses a button only then. */
+  release(key: Key): boolean {
+    const isOurs = this.begun.delete(key.code);
+    if (!this.isOpen(key.at)) this.hear(key);
+    return isOurs || !PRESSING.includes(key.key);
+  }
+
+  /** Somebody is still playing, so the page waits a little longer. */
+  private hear({ code, at }: Key): void {
+    if (this.isWaiting() || OF_THE_PAGE.includes(code)) return;
+    const again = at + Math.min(this.needed, QUIET_MS);
+    this.opens = Math.min(this.latest, Math.max(this.opens, again));
+  }
+}

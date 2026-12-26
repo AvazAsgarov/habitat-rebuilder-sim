@@ -11,13 +11,15 @@ import { formatClock, formatPoints } from '../logic/format';
 import { pageKey } from '../logic/key-names';
 import { fitsTwo, TOO_NARROW } from '../logic/halves';
 import { LEVEL_NAMES } from '../logic/names';
+import { QUIET_MS } from '../logic/quiet';
 import { SIDE_NAMES } from '../logic/team-words';
-import { el, ignoreHeldKeys, walkWithArrows } from '../parts/dom';
+import { el, walkWithArrows } from '../parts/dom';
 import { duelRules } from '../parts/duel-rules';
 import { createFullScreenButton } from '../parts/full-screen';
 import { createKeyCheck } from '../parts/key-check';
 import { keycaps, keyOverview } from '../parts/keycaps';
 import { SKILL_NAMES } from '../parts/opponent-choice';
+import { quietButtons } from '../parts/quiet-buttons';
 import { treeRecipe } from '../parts/recipe';
 import { cameraChoice, paceChoice, qualityChoice } from '../parts/settings';
 import { mainButton, sheet } from '../parts/sheet';
@@ -25,7 +27,7 @@ import { tabs } from '../parts/tabs';
 import { twoKeys, twoRecipes } from '../parts/two-help';
 import type { UiActions, UiData } from '../types';
 
-/** A key held at the moment of the pause must not press "Continue". */
+/** Whoever asks for the pause has stopped playing, but a finger may still be on its way. */
 const GUARD_MS = 250;
 
 /** The pages that do not fit every match: two robots, and two people at the keyboard. */
@@ -165,7 +167,7 @@ export function createPause(
       el('div', { class: 'column-side' }, pages.element),
     ),
   );
-  const guard = ignoreHeldKeys(element);
+  const guard = quietButtons(element);
 
   const isFriends = (): boolean => shownMode?.opponent === 'friend';
   /** `crew` in the settings is only what the two chose last, and here counts who plays. */
@@ -269,7 +271,9 @@ export function createPause(
     },
     settings: () => settings,
     focus() {
-      guard.arm(GUARD_MS);
+      // One of two people asks for it, or it comes by itself when another window is in front.
+      const isSurprise = isCrew || isFriends() || !document.hasFocus();
+      guard.arm(isSurprise ? QUIET_MS : GUARD_MS);
       // A check that nobody finished must not listen to the keys behind the next pause.
       if (keyCheck.element.offsetParent !== null) pages.open(0);
       resume.focus({ preventScroll: true });
