@@ -1,5 +1,6 @@
 /** Who touched each piece last: a robot itself, or through other pieces. */
-import { TEAMS, type Team } from '../../spec/field';
+import type { Team } from '../../spec/field';
+import type { RobotState } from '../../sim/types';
 import type { StateView } from '../state-view';
 
 interface Touch {
@@ -16,9 +17,14 @@ export type Touches = readonly Touch[];
 
 /**
  * A robot that touches a piece also touches those that lie against it, and so on. The nearer robot
- * counts. A piece that rolls on later takes its touch along to every piece that it meets.
+ * counts. A piece that rolls on later takes its touch along to every piece that it meets. `answersFor`
+ * names the team that a robot touches for: a parked one may be shoved through the pieces.
  */
-export function noteTouches(last: Touches, view: StateView): Touches {
+export function noteTouches(
+  last: Touches,
+  view: StateView,
+  answersFor: (robot: RobotState) => Team,
+): Touches {
   const touches = new Map(last.map((touch) => [touch.id, touch]));
   const news: Touch[] = [...last];
   const note = (touch: Touch): void => {
@@ -30,7 +36,10 @@ export function noteTouches(last: Touches, view: StateView): Touches {
     news.push(noted);
   };
   const at = view.state.time;
-  for (const by of TEAMS) for (const id of view.onRobot[by]) note({ id, by, at, between: 0 });
+  for (const robot of view.state.robots) {
+    const by = answersFor(robot);
+    for (const id of view.onRobot[robot.team]) note({ id, by, at, between: 0 });
+  }
   // The loop also visits what is noted while it runs.
   for (const touch of news) {
     const between = touch.between + 1;

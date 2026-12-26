@@ -47,6 +47,11 @@ export const FREE_TO_LEAVE = 0.5;
 export const CLAW_CLOSES = 0.5;
 /** One robot has pushed the other once it has moved it this far, in metres, in one encounter. */
 export const PUSH_DISTANCE = 0.05;
+/**
+ * A robot whose wheels do nothing is pushed along when it is faster than this, in m/s. The swing of its
+ * own arm moves it at most half as fast, 0.026 m/s with all robots.
+ */
+export const PUSHED_SPEED = 0.05;
 /** Who moves a robot is judged over about this time, in seconds. */
 export const LATELY = 1;
 /**
