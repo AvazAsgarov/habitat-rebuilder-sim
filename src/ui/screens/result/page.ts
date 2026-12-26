@@ -16,10 +16,14 @@ export interface ResultPage {
   readonly advice: Advice | null;
   /** Null when there is nothing to list. */
   readonly bill: HTMLElement | null;
+  /** The words on the button that opens the list, when they are not "All points". */
+  readonly billTitle?: string;
   /** How long the page counts and stamps, when that takes longer than usual. */
   readonly takesMs?: number;
   /** The words on the first button, when they are not "Play again". */
   readonly again?: HTMLElement;
+  /** What the first button does instead. Then "Play again" is the second one. */
+  readonly next?: { readonly label: string; start(): void };
   /** Another match worth playing, next to "Play again". */
   readonly other?: { readonly label: string; readonly change: Partial<Settings> };
 }
@@ -27,3 +31,5 @@ export interface ResultPage {
 /** The headline and the score. A screen reader says them together with the first button. */
 export const TITLE_ID = 'result-title';
 export const SCORE_ID = 'result-score';
+/** From one star to the next. The animations are in drill-result.css. */
+export const STAR_MS = 250;

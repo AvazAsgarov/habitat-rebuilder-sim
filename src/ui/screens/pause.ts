@@ -175,7 +175,9 @@ export function createPause(actions: UiActions): PauseScreen {
       pages.offer(DUEL_PAGE, against !== '' && !drill);
       finishing.data = drill ? 'End the run' : 'End and count the score';
       ending.data = drill
-        ? 'Unfinished, it earns no star'
+        ? drill.situations
+          ? 'Your points stay as they are'
+          : 'Unfinished, it earns no star'
         : against && left
           ? 'Then nobody wins'
           : 'Saved in your results';

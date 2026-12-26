@@ -23,6 +23,7 @@ import { spokenWords } from '../logic/spoken';
 import { createSteadyLine } from '../logic/steady';
 import { carriedLook, coneHint, holdHint, isFinalStretch, looseLook } from '../logic/warnings';
 import { createCountdown } from '../parts/countdown';
+import { createDecisionBoard } from '../parts/decision-board';
 import { el, liveText, onChange } from '../parts/dom';
 import { createDrillBoard } from '../parts/drill-board';
 import { createDuelBoard } from '../parts/duel-board';
@@ -81,7 +82,10 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
 
   const soloBoard = createSoloBoard();
   const duelBoard = createDuelBoard();
-  const drillBoard = createDrillBoard();
+  const courseBoard = createDrillBoard();
+  const decisionBoard = createDecisionBoard();
+  /** The one for this drill. */
+  let drillBoard = courseBoard;
   const isDrill = (): boolean => mode?.drill !== undefined;
   /** Two scores count. In a drill against the bot they do not. */
   const isDuel = (): boolean => mode?.opponent !== undefined && !isDrill();
@@ -173,7 +177,8 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
     { class: 'board' },
     soloBoard.element,
     duelBoard.element,
-    drillBoard.element,
+    courseBoard.element,
+    decisionBoard.element,
     news.banner,
   );
   const line = el('div', { class: 'message-line' }, message);
@@ -225,6 +230,8 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       element.classList.toggle('is-drill', isDrill());
       soloBoard.element.hidden = isDuel() || isDrill();
       duelBoard.element.hidden = !isDuel();
+      drillBoard.element.hidden = true;
+      drillBoard = mode.drill?.situations ? decisionBoard : courseBoard;
       drillBoard.element.hidden = !isDrill();
       soloBoard.start(mode);
       duelBoard.start(mode);
@@ -280,8 +287,8 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       news.addStep(text);
       say(`${text}. ${spokenLine(WHAT_NOW)}`);
     },
-    setBest: drillBoard.setBest,
-    setGap: drillBoard.setGap,
+    setBest: (best) => drillBoard.setBest(best),
+    setGap: (gap) => drillBoard.setGap(gap),
     forgetAfter(time) {
       // What going back has changed shows at once.
       steady = createSteadyLine();
@@ -331,7 +338,7 @@ function messageOf(status: SessionStatus, driving: Driving): string {
   const { robot, drill } = status;
   const damage = status.damage?.[robot.team];
   // The task of a drill that is over says why.
-  if (isOver(status)) return drill?.task ?? 'Robots off. The pieces come to rest.';
+  if (isOver(status)) return drill?.task || 'Robots off. The pieces come to rest.';
   if (robot.rescueIn !== null) {
     const help = damage?.broken.length ? 'Repair' : 'Rescue';
     return `${help}: your robot drives again in ${Math.ceil(robot.rescueIn)}`;

@@ -78,7 +78,11 @@ export function createResultList(data: UiData, clear: () => void) {
 
   /** Says when a tree gave other points than now: such a score is missing in the table above. */
   function conditions(result: SavedResult): string {
-    const mode = modeOf(result.modeId)?.title ?? result.modeId;
+    const { title, drill } = modeOf(result.modeId) ?? { title: result.modeId };
+    const { situation } = result.drill ?? {};
+    // One of today's situations, or a new one.
+    const name = situation && drill?.situations?.prepared.find(({ id }) => id === situation)?.title;
+    const mode = name ? `${title}: ${name}` : title;
     const words = `${mode}, ${conditionsOf(result)}${result.breakdowns ? ', breakdowns' : ''}`;
     if (result.drill || result.treeValue === countsFor) return words;
     return `${words}, ${result.treeValue}\u00a0per\u00a0tree`;

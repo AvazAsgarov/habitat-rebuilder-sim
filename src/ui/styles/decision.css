@@ -1,0 +1,129 @@
+/* The last 30 seconds: what each choice brings, and all situations to choose from */
+.score-best {
+  border-left: 0;
+}
+
+.is-decision {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.4rem;
+  margin-top: 0.7rem;
+}
+
+.is-decision .total,
+.is-decision .stars {
+  margin-top: 0;
+}
+
+.is-decision .total strong {
+  font-size: 5.5rem;
+}
+
+.is-decision .stars {
+  font-size: 2.75rem;
+}
+
+.decision-head {
+  margin-top: 0.4rem;
+  font: 700 1.75rem/1.1 var(--display);
+  text-wrap: balance;
+}
+
+.decision-head + .drill-tip {
+  margin-top: 0.3rem;
+  text-wrap: pretty;
+}
+
+.choices-made {
+  margin-top: 0.8rem;
+}
+
+.choices-made li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.32rem 0.6rem 0.38rem;
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+
+.choices-made strong {
+  font: 700 1.25rem/1 var(--display);
+  font-feature-settings: 'tnum';
+  white-space: nowrap;
+}
+
+.choices-made .is-best strong {
+  color: var(--green-text);
+}
+
+/* The player stands among the choices, on tape. */
+.choices-made .is-own {
+  border-top-color: transparent;
+  background: var(--lid);
+  clip-path: var(--torn);
+}
+
+.choices-made .is-own + li {
+  border-top-color: transparent;
+}
+
+.situations {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.situations button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.5rem 0.75rem 0.55rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.2rem;
+  background: var(--plate);
+  color: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.situations button:hover {
+  border-color: var(--ink);
+}
+
+.situations [aria-current] {
+  border-color: var(--ink);
+  background: var(--lid);
+}
+
+.situations .stars {
+  font-size: 1.25rem;
+}
+
+/* Only the stars of this run are news. */
+.result .situations .is-earned {
+  animation: none;
+}
+
+.situations [aria-current] .is-earned .icon {
+  fill: var(--ink);
+}
+
+@media (max-height: 560px) {
+  .decision-head {
+    margin-top: 0;
+    font-size: 1.375rem;
+  }
+
+  .choices-made {
+    margin-top: 0.3rem;
+  }
+
+  .choices-made li {
+    padding-block: 0.1rem 0.15rem;
+  }
+}

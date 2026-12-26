@@ -1,7 +1,7 @@
 /** Connects the picture, the menus, the keyboard and the physics worker. */
 import { KEYS, PAGE_KEYS, REPLAY_KEYS } from '../control';
 import type { Pace } from '../control/types';
-import { MODES, getMode } from '../modes';
+import { MODES, getMode, nextSituation } from '../modes';
 import type { ModeDefinition, SessionOptions, SessionStatus, SessionUpdate } from '../modes/types';
 import {
   CAMERAS,
@@ -159,7 +159,7 @@ export class Game implements UiActions {
     requestAnimationFrame(this.draw);
   }
 
-  start(modeId: string, stepId?: string): void {
+  start(modeId: string, stepId?: string, seed?: number): void {
     const { robotId, level, treeValue, breakdowns, botRobot, botSkill } = this.settings;
     this.mode = getMode(modeId);
     this.ownCamera = this.mode.camera;
@@ -179,10 +179,23 @@ export class Game implements UiActions {
       treeValue,
       breakdowns,
       team: 'blue',
-      seed: crypto.getRandomValues(new Uint32Array(1))[0]!,
+      seed: seed ?? this.nextSeed(),
       opponent: { robotId: botRobot === 'same' ? robotId : botRobot, skill: botSkill },
     };
     this.send({ type: 'start', options });
+  }
+
+  nextSituation(): void {
+    this.start(this.mode.id, this.step?.id, this.nextSeed(this.played?.seed));
+  }
+
+  /** In a drill with situations the seed decides which one it is. `after` was played just now. */
+  private nextSeed(after?: number): number {
+    const { id: modeId, drill } = this.mode;
+    const played = { modeId, robotId: this.settings.robotId, pace: paceOf(this.settings) };
+    const known =
+      drill?.situations && nextSituation(drill.situations, this.bestRuns, played, after);
+    return known ?? crypto.getRandomValues(new Uint32Array(1))[0]!;
   }
 
   pause(): void {
@@ -209,7 +222,9 @@ export class Game implements UiActions {
   }
 
   restart(): void {
-    this.start(this.mode.id, this.step?.id);
+    // The same situation again. Everywhere else the pieces lie in new places.
+    const seed = this.mode.drill?.situations && this.played?.seed;
+    this.start(this.mode.id, this.step?.id, seed);
   }
 
   finish(): void {
@@ -441,10 +456,10 @@ export class Game implements UiActions {
     }
     this.live = { scene, status };
     this.view.push(scene, status, performance.now());
-    // In a drill nobody counts points. A penalty still matters.
-    this.view.celebrate(
-      this.mode.drill ? moments.filter(({ kind }) => kind === 'penalty') : moments,
-    );
+    const { drill } = this.mode;
+    // In most drills nobody counts points. A penalty still matters.
+    const isAboutPoints = !drill || drill.situations;
+    this.view.celebrate(isAboutPoints ? moments : moments.filter(({ kind }) => kind === 'penalty'));
     this.lastTree.watch(moments);
     this.ui.updateMatch(status, this.view.isFree);
     this.checkStep(status);
@@ -456,10 +471,12 @@ export class Game implements UiActions {
     if (result?.seconds === 0) return this.goHome();
     if (result) {
       const best = bestResult(this.results, result);
-      const bestBefore = bestRun(this.bestRuns, result);
+      const situation = result.drill?.situation;
+      const bestBefore = bestRun(this.bestRuns, { ...result, situation });
       const before = { ...this.known, steps: this.stepsBefore };
-      const { drill } = this.mode;
-      if (drill) {
+      // Two new situations have nothing in common that could be compared.
+      const isKept = !situation || drill?.situations?.prepared.some(({ id }) => id === situation);
+      if (drill && isKept) {
         this.bestRuns = keepBestRun(result, drill.measure.better, new Date(), this.bestRuns);
       }
       this.results = saveResult(result, new Date(), this.results);
@@ -493,7 +510,8 @@ export class Game implements UiActions {
   private showRunToBeat(): void {
     const { drill } = this.mode;
     const { pace = 'full', ...options } = this.played!;
-    const best = drill ? bestRun(this.bestRuns, { ...options, pace }) : null;
+    const situation = drill?.situations?.of(options.seed).id;
+    const best = drill ? bestRun(this.bestRuns, { ...options, pace, situation }) : null;
     const rival = best && !isOutdated(best) ? best : null;
     this.view.setGhost((drill?.ghost && rival?.track) || null);
     this.race = rival?.steps ? new Race({ ...rival, steps: rival.steps }, drill?.ghost) : null;

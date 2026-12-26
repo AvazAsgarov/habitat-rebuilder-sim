@@ -12,6 +12,7 @@ import { keycaps } from '../../parts/keycaps';
 import { offerLabel } from '../../parts/offer';
 import { mainButton, sheet } from '../../parts/sheet';
 import type { AboutResult, UiActions, UiData } from '../../types';
+import { decisionResult } from './decision';
 import { drillResult } from './drill';
 import { duelResult } from './duel';
 import { SCORE_ID, TITLE_ID } from './page';
@@ -97,7 +98,9 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
       const page = outcome
         ? duelResult(data, result, outcome, about)
         : mode?.drill && result.drill
-          ? drillResult(data, result, result.drill, mode, about)
+          ? mode.drill.situations
+            ? decisionResult(data, result, result.drill, mode, about, actions)
+            : drillResult(data, result, result.drill, mode, about)
           : soloResult(data, result, about);
       const { other, takesMs = COUNT_MS } = page;
       guardMs = Math.max(GUARD_MS, takesMs);
@@ -111,20 +114,21 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
       const { now, step } = about;
       const robot = data.robots.find(({ id }) => id === result.robotId)!;
       const offer = done && offerOf(pathOf(now), data.modes, now.runs, robot);
-      firstWords.replaceChildren(offer ? offerLabel(offer) : again);
+      firstWords.replaceChildren(offer ? offerLabel(offer) : (page.next?.label ?? again));
       goOn = offer
         ? () => {
             change(offer.change);
             actions.start(offer.change.modeId, offer.stepId);
           }
-        : playAgain;
-      const second = offer
-        ? button(again, playAgain)
-        : other &&
-          button(other.label, () => {
-            change(other.change);
-            playAgain();
-          });
+        : (page.next?.start ?? playAgain);
+      const second =
+        offer || page.next
+          ? button(again, playAgain)
+          : other &&
+            button(other.label, () => {
+              change(other.change);
+              playAgain();
+            });
       const missing =
         step &&
         whatIsMissing(step, { result, saved: now.results[0]!, advice: page.advice }, data.modes);
@@ -144,6 +148,7 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
           el('div', { class: 'menu-row' }, second, replay, page.bill && billButton, home),
         ),
       );
+      billButton.textContent = page.billTitle ?? 'All points';
       bill.replaceChildren(...(page.bill ? [page.bill] : []));
       showBill();
       bill.scrollTop = 0;

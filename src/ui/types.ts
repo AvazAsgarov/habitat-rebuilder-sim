@@ -20,8 +20,13 @@ export interface UiData {
 
 /** What the player asks for by clicking. */
 export interface UiActions {
-  /** `stepId`: the step of the learning path that this match is for. */
-  start(modeId: string, stepId?: string): void;
+  /**
+   * `stepId`: the step of the learning path that this match is for. `seed`: the chosen situation of
+   * a drill that has several.
+   */
+  start(modeId: string, stepId?: string, seed?: number): void;
+  /** Another situation of the same drill: one with few stars, or else a new one. */
+  nextSituation(): void;
   pause(): void;
   resume(): void;
   restart(): void;

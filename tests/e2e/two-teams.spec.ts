@@ -297,11 +297,11 @@ test('a first win finishes steps of the path and leads to the next one', async (
   const end = await finish(page, trees(4), trees(1), { before: [treesBefore] });
   await expect(title(end)).toHaveText('You win by 420');
   await expect(end.locator('.step-done')).toHaveText(
-    'Steps 7 and 10 of 12 doneBeat Rookie, Beat Regular',
+    'Steps 7 and 11 of 13 doneBeat Rookie, Beat Regular',
   );
   const next = end.getByRole('button', { name: 'Next step Get over the bumper' });
   await expect(next).toBeFocused();
-  await expect(next).toHaveAccessibleDescription(/^You win by 420 .*Steps 7 and 10 of 12 done/);
+  await expect(next).toHaveAccessibleDescription(/^You win by 420 .*Steps 7 and 11 of 13 done/);
   await expect(end.getByRole('button')).toHaveText([
     /^Next step/,
     'Play again',
