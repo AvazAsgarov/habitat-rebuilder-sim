@@ -14,6 +14,7 @@ import {
   CAMERAS,
   PACES,
   SKILLS,
+  isForTwo,
   isOutdated,
   isReached,
   loadSettings,
@@ -124,10 +125,7 @@ export class Game implements UiActions {
     window.addEventListener('resize', resize);
     resize();
     window.addEventListener('keydown', (event) => this.keyDown(event));
-    window.addEventListener('keyup', (event) => {
-      this.people.release(event.code);
-      this.replay.release(event.code);
-    });
+    window.addEventListener('keyup', (event) => this.keyUp(event));
     window.addEventListener('blur', () => {
       this.pause();
       this.replay.letGo();
@@ -151,6 +149,7 @@ export class Game implements UiActions {
     const { robotId, level, treeValue, breakdowns, botSkill } = this.settings;
     this.mode = getMode(modeId);
     this.ownCamera = this.mode.camera;
+    this.screen = 'loading';
     this.view.setOptions(this.viewOptions());
     // Against another bot than the one of the step, it is a match like any other.
     this.step =
@@ -159,7 +158,6 @@ export class Game implements UiActions {
     // The path is about one person.
     this.isCrew = crew && !this.step && allowsCrew(this.mode);
     this.people = this.peopleHere();
-    this.screen = 'loading';
     this.ui.showLoading();
     const options: SessionOptions = {
       modeId,
@@ -376,7 +374,21 @@ export class Game implements UiActions {
     };
   }
 
+  private keyUp(event: KeyboardEvent): void {
+    this.hear(event);
+    this.people.release(event.code);
+    this.replay.release(event.code);
+  }
+
+  private hear(event: KeyboardEvent): void {
+    if (!event.shiftKey) this.people.releaseShift();
+    // Alt alone takes the keys to the menu of the browser. It is close to the keys of both.
+    if (event.key === 'Alt' && this.screen === 'match' && this.people.areTwo)
+      event.preventDefault();
+  }
+
   private keyDown(event: KeyboardEvent): void {
+    this.hear(event);
     const isShortcut = event.ctrlKey || event.altKey || event.metaKey;
     // One of two people may hold such a key by mistake, and that takes no key from the other one.
     if (this.screen === 'match' && (!isShortcut || this.people.areTwo)) {
@@ -412,10 +424,16 @@ export class Game implements UiActions {
     else if (event.code === PAGE_KEYS.camera && !event.repeat) this.nextCamera();
   }
 
-  /** Until the player chooses, the keys are shown up to the end of the first whole match. */
+  /**
+   * Until the player chooses, the keys are shown up to the end of the first whole match. Two people
+   * have other keys than one, so for them it is the first one that two have played.
+   */
   private get showsKeys(): boolean {
     const { keyBar } = this.settings;
-    return keyBar === 'auto' ? !this.logbook.known.results.some(wasWhole) : keyBar === 'shown';
+    if (keyBar !== 'auto') return keyBar === 'shown';
+    const isLikeThis = (result: SavedResult): boolean =>
+      isForTwo(result) === this.people.areTwo && wasWhole(result);
+    return !this.logbook.known.results.some(isLikeThis);
   }
 
   private toggleKeys(): void {
