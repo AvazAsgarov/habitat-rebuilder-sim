@@ -370,7 +370,7 @@ export function buildFigure(pose: Pose, clothes: Clothes): Figure {
     const shoulder = shoulders[i]!;
     const hand = pose.hands[i]!;
     const elbow = bend(shoulder, hand, UPPER_ARM, LOWER_ARM, pose.elbows[i]!);
-    const radii: (readonly [number, number])[] = [
+    const whole: readonly (readonly [number, number])[] = [
       [-0.075, 0.004],
       [-0.06, 0.028],
       [-0.025, 0.047],
@@ -382,6 +382,18 @@ export function buildFigure(pose: Pose, clothes: Clothes): Figure {
       [0.86, 0.031],
       [0.955, 0.028],
     ];
+    const radii = whole.flatMap(([place, size], k) => {
+      const last = whole[k - 1];
+      if (!last || last[0] > sleeves || place <= sleeves) return [[place, size] as const];
+      // The cloth ends in an edge that stands off the arm a little.
+      const edge = (last[1] + size) / 2;
+      const [cloth, skin] = [edge + 0.005, edge - 0.002];
+      return [
+        [sleeves, cloth],
+        [sleeves + 0.002, skin],
+        [place, size],
+      ] as const;
+    });
     const rings = limb(shoulder, elbow, hand, radii, 0.52);
     const isBare = (ring: number): boolean => radii[ring]![0] > sleeves;
     body.tube(rings, 8, joint, (ring) => (isBare(ring) ? PAINT.skin : PAINT.top));
