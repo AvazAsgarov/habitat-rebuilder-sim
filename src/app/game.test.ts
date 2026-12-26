@@ -1,10 +1,10 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { KEYS, keySet, PAGE_KEYS } from '../control';
 import { BUILDING_PLANS } from '../control/bot';
 import { version } from '../../package.json';
 import { nextMatch, type Tournament } from '../modes/tournament';
 import { endingOf, playNext } from '../modes/tournament/testing';
-import type { DrillResult, MatchResult, SessionOptions } from '../modes/types';
+import type { DrillResult, SessionOptions } from '../modes/types';
 import {
   DEFAULT_SETTINGS,
   loadResults,
@@ -17,99 +17,37 @@ import {
   type Evidence,
 } from '../progress';
 import { EDITION } from '../replay';
-import { ROBOTS } from '../robots';
 import type { AboutResult as About, UiActions } from '../ui/types';
-import { Game } from './game';
 import { Logbook } from './logbook';
-
-/** The picture and the menus only write down what they are asked for. */
-const recorder = () =>
-  new Proxy({} as Record<string, ReturnType<typeof vi.fn>>, {
-    // With a `then` it would look like something to wait for.
-    get: (calls, name: string) => (name === 'then' ? undefined : (calls[name] ??= vi.fn())),
-  });
-/** Something to wait for that is there already. So most tests do not have to wait for a picture. */
-const AT_ONCE = { then: (go: () => void): void => go() };
-let view = recorder();
-let ui = recorder();
-let sound = recorder();
-let actions: UiActions;
-/** Hands out the picture. A test can let it take longer, or fail. */
-let bringView: () => Promise<typeof view>;
-vi.mock('../render', () => ({ createGameView: () => bringView() }));
-vi.mock('../sound', () => ({ createSoundView: () => sound }));
-vi.mock('../ui', () => ({
-  createGameUi: (_root: unknown, _data: unknown, given: UiActions) => {
-    actions = given;
-    return ui;
-  },
-}));
-
-let worker: {
-  onmessage: (event: unknown) => void;
-  sent: { type: string }[];
-  terminate: () => void;
-};
-class FakeWorker {
-  onmessage = (): void => {};
-  sent: { type: string }[] = [];
-  terminate = vi.fn();
-  constructor() {
-    worker = this;
-  }
-  postMessage(message: { type: string }): void {
-    this.sent.push(message);
-  }
-}
-
-let stored: Map<string, string>;
-let canvas: EventTarget;
-const [first, second, third] = ROBOTS.map((robot) => robot.id) as [string, string, string];
-
-beforeEach(async () => {
-  vi.useFakeTimers();
-  [view, ui, sound, stored] = [recorder(), recorder(), recorder(), new Map()];
-  bringView = async () => view;
-  view.firstPicture!.mockReturnValue(AT_ONCE);
-  const page = Object.assign(new EventTarget(), {
-    innerWidth: 1280,
-    innerHeight: 720,
-    setTimeout: (act: () => void, ms: number) => setTimeout(act, ms),
-  });
-  vi.stubGlobal('window', page);
-  vi.stubGlobal(
-    'document',
-    Object.assign(new EventTarget(), { hidden: false, hasFocus: () => true }),
-  );
-  vi.stubGlobal('requestAnimationFrame', vi.fn());
-  vi.stubGlobal('Worker', FakeWorker);
-  // The strategy lab takes one worker then.
-  vi.stubGlobal('navigator', { hardwareConcurrency: 1 });
-  vi.stubGlobal('localStorage', {
-    getItem: (key: string) => stored.get(key) ?? null,
-    setItem: (key: string, value: string) => void stored.set(key, value),
-    removeItem: (key: string) => void stored.delete(key),
-  });
-  canvas = Object.assign(new EventTarget(), {
-    classList: { add: vi.fn(), remove: vi.fn() },
-    setPointerCapture: vi.fn(),
-    getContext: () => null,
-  });
-  view.stats!.mockReturnValue({ fps: 60, quality: 'balanced' });
-  vi.stubGlobal('WheelEvent', { DOM_DELTA_PIXEL: 0 });
-  vi.stubGlobal('HTMLButtonElement', class {});
-  await openPage();
-});
-afterEach(() => {
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-});
-
-/** Opens the page, up to where it waits for the picture. */
-const openPage = async (): Promise<void> => {
-  new Game(canvas as unknown as HTMLCanvasElement, {} as HTMLElement, 'test');
-  await vi.dynamicImportSettled();
-};
+import {
+  actions,
+  answerReady,
+  canvas,
+  CHOICE,
+  choose,
+  compare,
+  finishMatch,
+  first,
+  FIRST,
+  LAB_REVIEW,
+  openPage,
+  picture,
+  play,
+  pointer,
+  press,
+  result,
+  second,
+  SETUP,
+  shownRobots,
+  sound,
+  startMatch,
+  STATUS,
+  stored,
+  third,
+  ui,
+  view,
+  worker,
+} from './testing';
 
 describe('a match begins together with its first picture', () => {
   let finish: () => void;
@@ -176,10 +114,7 @@ describe('the menu does not wait for the picture', () => {
   let arrive: (picture: typeof view) => void;
   let fail: (error: Error) => void;
   beforeEach(async () => {
-    [view, ui] = [recorder(), recorder()];
-    view.firstPicture!.mockReturnValue(AT_ONCE);
-    bringView = () => new Promise((good, bad) => ([arrive, fail] = [good, bad]));
-    await openPage();
+    await openPage(() => new Promise((good, bad) => ([arrive, fail] = [good, bad])));
   });
 
   test('it is there and takes what is chosen, and the picture shows that', async () => {
@@ -260,75 +195,6 @@ describe('the menu does not wait for the picture', () => {
     said.mockRestore();
   });
 });
-
-const choose = (change: Partial<typeof DEFAULT_SETTINGS>): void =>
-  actions.changeSettings({ ...loadSettings(), ...change });
-const SETUP = { robots: [{ team: 'red' }, { team: 'blue' }] };
-const FIRST = { scene: { is: 'the first' }, status: { elapsed: 0 } };
-/** Answers with what the game had asked for, or with something else that was still on its way. */
-const answerReady = (change: object = {}): void => {
-  const asked = worker.sent.filter(({ type }) => type === 'start').at(-1) as { options?: object };
-  const options = { ...asked.options, ...change };
-  worker.onmessage({ data: { type: 'ready', setup: SETUP, options, first: FIRST } });
-};
-const startMatch = (): void => {
-  actions.start('free-practice');
-  answerReady();
-};
-const CHOICE = { robotId: 'tree-lifter', pace: 'full', treeValue: 140 } as const;
-/** The strategy lab plays three matches, one with each plan, in the worker that was made last. */
-const compare = (): void => {
-  actions.lab.choose(CHOICE);
-  actions.lab.compare();
-  vi.advanceTimersByTime(100_000);
-  for (const plan of BUILDING_PLANS) {
-    worker.onmessage({ data: { type: 'done', run: { plan, seed: 1, seconds: [], result: {} } } });
-  }
-};
-const LAB_REVIEW = {
-  ...{ type: 'review', clips: [], moments: [], start: 0, end: 181 },
-  ...{ setup: SETUP, from: 90, first: FIRST },
-};
-/** The page draws once. */
-const picture = (): void => vi.mocked(requestAnimationFrame).mock.lastCall![0](0);
-const shownRobots = (): unknown[] => view.showIdle!.mock.calls.map(([id]) => id);
-const pointer = (type: string, clientX: number, clientY: number, more: object = {}): boolean =>
-  canvas.dispatchEvent(Object.assign(new Event(type), { pointerId: 1, clientX, clientY, ...more }));
-const press = (code: string): boolean =>
-  window.dispatchEvent(Object.assign(new Event('keydown'), { code }));
-
-/** The robot stands at the start with an empty hand, and nothing has counted yet. */
-const STATUS = {
-  robot: { team: 'blue', carrying: 0, toolPoint: [0, 0.2, 1] },
-  scores: {},
-  rewinds: 0,
-};
-
-const result = (total: number): MatchResult => ({
-  team: 'blue',
-  seed: 1,
-  modeId: 'solo-match',
-  robotId: first,
-  level: 'easy',
-  pace: 'calm',
-  treeValue: 140,
-  seconds: 180,
-  rewinds: 0,
-  score: { total, earned: total, endPenalties: 0, playPenalties: 0, trees: 0, items: [] } as never,
-  log: [],
-});
-function finishMatch(total: number, change: Partial<MatchResult> = {}, stepId?: string): void {
-  actions.start(change.modeId ?? 'solo-match', stepId);
-  answerReady();
-  const update = {
-    status: STATUS,
-    scene: {},
-    events: [],
-    moments: [],
-    result: { ...result(total), ...change },
-  };
-  worker.onmessage({ data: { type: 'update', update } });
-}
 
 test('a new player starts on blue', () => {
   actions.start('bot-match');
@@ -712,16 +578,6 @@ describe('the best run of a drill', () => {
 });
 
 /** One picture of a match that goes on. */
-const play = (remaining: number | null = null): void => {
-  const update = {
-    status: { ...STATUS, remaining },
-    scene: {},
-    events: [],
-    moments: [],
-    result: null,
-  };
-  worker.onmessage({ data: { type: 'update', update } });
-};
 test('only a penalty shows points on the field of a drill', () => {
   const moments = [{ kind: 'gain' }, { kind: 'penalty' }];
   const shownIn = (modeId: string): unknown => {
