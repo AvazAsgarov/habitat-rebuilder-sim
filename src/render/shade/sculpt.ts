@@ -396,9 +396,10 @@ export class Sculpt {
 
   /**
    * `occlusion` asks for soft shade in the corners, which `shadeMore` then works out. `floor` is the
-   * height of the ground for parts that stay close to it.
+   * height of the ground for parts that stay close to it. `grain` is 1 for parts of a robot, and more
+   * for larger things: their shade is coarser and reaches farther.
    */
-  build(options: { occlusion?: boolean; floor?: number } = {}): BufferGeometry {
+  build(options: { occlusion?: boolean; floor?: number; grain?: number } = {}): BufferGeometry {
     const count = this.positions.length / 3;
     const geometry = new BufferGeometry();
     const set = (name: string, data: Float32Array, size: number): void => {
@@ -418,7 +419,8 @@ export class Sculpt {
     geometry.computeBoundingSphere();
     if (options.occlusion) {
       const { positions, normals, solids } = this;
-      shadeLater(geometry, new OcclusionBake(positions, normals, solids, options.floor));
+      const { floor, grain } = options;
+      shadeLater(geometry, new OcclusionBake(positions, normals, solids, floor, grain));
     }
     return geometry;
   }
