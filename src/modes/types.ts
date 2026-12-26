@@ -1,10 +1,10 @@
 import type { WayOff } from '../control';
-import type { BotSkill } from '../control/bot/types';
+import type { BotOptions, BotSkill } from '../control/bot/types';
 import type { AssistLevel, Pace } from '../control/types';
 import type { RuleEvent, TeamScore } from '../rules/types';
 import type { Damage, SceneFrame, WorldSetup } from '../sim/types';
 import type { CameraMode } from '../progress/types';
-import type { Team } from '../spec/field';
+import type { Facing, Team } from '../spec/field';
 import type { RuleId, TreeValue } from '../spec/rules';
 import type { Vec3 } from '../shared/math';
 import type { DrillDefinition, DrillOutcome, DrillStatus, Stars } from './drill';
@@ -29,6 +29,8 @@ export interface ModeDefinition {
   readonly opponent?: 'bot' | 'friend';
   /** One match of a tournament. The tournament says against whom, and nobody starts it alone. */
   readonly isTournament?: true;
+  /** Nobody drives. Bots play the match, and the player judges it. */
+  readonly isJudged?: true;
   /** The mode is a drill: a judge measures one skill and ends it. */
   readonly drill?: DrillDefinition;
   /** Every match in this mode starts in this camera. Without one it starts in the chosen camera. */
@@ -40,6 +42,8 @@ export interface SetupOptions {
   readonly seed: number;
   readonly robotId: string;
   readonly team: Team;
+  /** The containers if it is missing. */
+  readonly facing?: Facing;
   /** Needed by modes with an opponent, ignored by all others. */
   readonly opponent?: OpponentOptions;
 }
@@ -49,12 +53,13 @@ export interface BotOpponent {
   readonly skill: BotSkill;
 }
 
-/** A friend has a robot, a level of help and a speed of their own. */
+/** A friend has a robot, a level of help, a speed and a start of their own. */
 export interface FriendOpponent {
   readonly robotId: string;
   readonly level: AssistLevel;
   /** Full pace if it is missing. In a result: the fastest one that the friend used. */
   readonly pace?: Pace;
+  readonly facing?: Facing;
 }
 
 export type OpponentOptions = BotOpponent | FriendOpponent;
@@ -70,6 +75,10 @@ export interface SessionOptions extends SetupOptions {
   readonly treeValue: TreeValue;
   /** Hard hits break something on a robot. Off if it is missing. */
   readonly breakdowns?: boolean;
+  /** A bot drives the player's robot, as in the strategy lab. The player only watches. */
+  readonly pilot?: Pick<BotOptions, 'skill' | 'plan'>;
+  /** In a match to judge bots drive both robots, and each breaks these rules on purpose. */
+  readonly careless?: Readonly<Record<Team, readonly RuleId[]>>;
   /** Two people share the robot: one drives, the other has the arm and the claw. See `allowsCrew`. */
   readonly crew?: boolean;
 }
@@ -90,12 +99,16 @@ export interface RobotStatus {
   readonly current: number;
   readonly toolPoint: Vec3;
   readonly gripClosed: boolean;
+  /** It has let go, but the fingers or the pieces still move. To leave now would take them along. */
+  readonly isHandOpening: boolean;
   readonly carrying: number;
   /** How many of the carried pieces are cones. */
   readonly cones: number;
   readonly rescueIn: number | null;
   /** It has driven on the bumper for two seconds without getting on. True until it is off. */
   readonly isStuckOnBumper: boolean;
+  /** Its low hand has met the bumper, and for two seconds it has not got on. True until it is off. */
+  readonly isHandAtBumper: boolean;
   /** Set while the robot hangs on a fallen cone: the way it has to drive to get off. */
   readonly wayOffCone: WayOff | null;
   /** Set while anything else holds it, after three seconds with a drive key: the way it came. */
@@ -104,6 +117,8 @@ export interface RobotStatus {
   readonly isRescueAsked: boolean;
   /** A rescue costs nothing here: the robot is completely inside its own Starting Plot. */
   readonly isRescueFree: boolean;
+  /** What it holds at 0:00 costs nothing: it is completely inside the nursery, or this is a drill. */
+  readonly isKeepingFree: boolean;
   /** Loose pieces on this team's side: the fourth one costs 300. */
   readonly loose: number;
 }
@@ -122,7 +137,8 @@ export interface SessionStatus {
   readonly elapsed: number;
   readonly remaining: number | null;
   /**
-   * The score if the match ended now. A change shows once it has lasted (a quarter of a second for
+   * The score if the match ended now. What a robot holds is on its way and costs nothing before the
+   * match is over. A change shows once it has lasted (a quarter of a second for
    * a gain, half a second for a loss), together with its moment, so the numbers never flicker.
    * Each total is one that the referee gave within the last second. A change that began together
    * with it, such as a block that lands against the wall, is always part of it.
@@ -178,8 +194,11 @@ export interface Moment {
    * last, and after the end the recording runs on while the match clock stands. A replay stops here.
    */
   readonly since: number;
-  /** Of a crossing: it was the other half of the bumper. */
+  /** Of a crossing: it was the other half of the bumper, or the lane beside the nursery. */
   readonly onBumper?: true;
+  readonly inLane?: true;
+  /** Of a hit: it was a push without a crash. */
+  readonly byPush?: true;
 }
 
 export type OpponentResult = OpponentOptions & {

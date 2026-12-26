@@ -126,6 +126,7 @@ const TRAINS: Readonly<Record<PenaltyId, string>> = {
   'P-WALL': 'precision',
   'P-TREE': 'precision',
   'P-LOOSE': 'solo-match',
+  'P-HELD': 'solo-match',
   'P-FIELD': 'solo-match',
   'P-CROSS': 'ramp-run',
   'P-TOUCH': 'ramp-run',

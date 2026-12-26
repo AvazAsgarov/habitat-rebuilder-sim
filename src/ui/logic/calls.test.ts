@@ -34,6 +34,13 @@ test('one trip brings every call in its order', () => {
   expect(words).toEqual(['Stop!', 'Got it!', 'Bumper!', null, 'In place!', 'Free!', null]);
 });
 
+test('"Free!" waits until the fingers stand still', () => {
+  const watch = new CallWatch();
+  watch.now(at(30, OWN!, 1));
+  expect(watch.now(at(31, OWN!, 0, { isHandOpening: true }))?.word).toBe('In place!');
+  expect(watch.now(at(31.3, OWN!, 0))?.word).toBe('Free!');
+});
+
 test('"Got it" is news only for a moment, and then there may be room for another piece', () => {
   const watch = new CallWatch();
   watch.now(at(10, NURSERY, 0));

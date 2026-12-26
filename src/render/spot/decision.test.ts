@@ -6,7 +6,7 @@ import { createRandom } from '../../shared/random';
 import { createWorld } from '../../sim';
 import { standing } from '../../sim/testing';
 import type { WorldSetup } from '../../sim/types';
-import { CONTAINER, CONTAINER_SPOTS } from '../../spec/field';
+import { CONTAINER, CONTAINER_SPOTS, PLAN, rectToWorld } from '../../spec/field';
 import { BLOCK } from '../../spec/pieces';
 import { evidenceOf } from './evidence';
 import { solidsOf } from './solids';
@@ -57,8 +57,9 @@ test('every scene stops with the things touching', async () => {
     const label = `${clip.rule} at ${clip.time.toFixed(3)}`;
     if (clip.rule === 'P-CROSS') {
       // Its first step over the line, not the long way that follows.
-      expect(touches[0]!.at[0], label).toBeGreaterThan(0);
-      expect(touches[0]!.at[0], label).toBeLessThan(0.02);
+      const border = rectToWorld(PLAN.redTape).maxX;
+      expect(touches[0]!.at[0], label).toBeGreaterThan(border);
+      expect(touches[0]!.at[0], label).toBeLessThan(border + 0.02);
     } else if (clip.rule === 'P-LOOSE') {
       // It counts from the moment at which it is out of the container, and then it still falls.
       expect(touches.length, label).toBe(clip.pieces.length);

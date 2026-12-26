@@ -31,7 +31,7 @@ test('going back in time is for matches without an opponent, and not for drills'
   expect(MODES.filter(allowsRewind).map(({ id }) => id)).toEqual(['free-practice', 'solo-match']);
 });
 
-test('spectators come to a match of two robots, not to practice and not to a drill', () => {
+test('spectators come to a match of two robots, not to practice, a drill or a match to judge', () => {
   const visited = MODES.filter(hasSpectators).map(({ id }) => id);
   expect(visited).toEqual(['bot-match', 'friend-match', 'tournament']);
 });
@@ -41,4 +41,12 @@ test.each(MODES)('$id knows only the people that belong to it', (mode) => {
   const chosen = optionsFor(mode, { ...OPTIONS, opponent: opponent ?? OPPONENTS.bot });
   expect(chosen.crew).toBe(allowsCrew(mode) ? true : undefined);
   expect(chosen.opponent).toBe(opponent);
+});
+
+test('the player chooses what the robot looks at in every match, and in no drill', () => {
+  for (const mode of MODES) {
+    const opponent = mode.opponent && OPPONENTS[mode.opponent];
+    const { facing } = optionsFor(mode, { ...OPTIONS, facing: 'nursery', opponent });
+    expect(facing, mode.id).toBe(mode.drill ? undefined : 'nursery');
+  }
 });

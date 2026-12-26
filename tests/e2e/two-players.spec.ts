@@ -11,7 +11,13 @@ import { holdClock } from './still-clock';
 import { result as saved, visitWith } from './visit';
 
 const [classBot, treeLifter] = ROBOTS;
-const FRIEND = { robotId: treeLifter!.id, level: 'easy', pace: null, camera: 'driver' } as const;
+const FRIEND = {
+  robotId: treeLifter!.id,
+  level: 'easy',
+  pace: null,
+  camera: 'driver',
+  facing: 'containers',
+} as const;
 const CHECKED = ['friends-arrows'] as const;
 /** Two halves need this much. The machines of GitHub draw fewer pixels in a low window. */
 const WIDE = { width: 960, height: 400 };
@@ -25,9 +31,11 @@ const half = (page: Page, name: 'Blue' | 'Red') =>
   page.getByLabel('Match display').getByRole('region', { name, exact: true });
 const robotStatus = (team: 'blue' | 'red', more: object = {}): SessionStatus['robot'] => ({
   isRescueFree: false,
+  isKeepingFree: false,
   ...{ team, speed: 0, current: 0, toolPoint: [0, 0.4, 1.5], gripClosed: false },
-  ...{ carrying: 0, cones: 0, rescueIn: null, isStuckOnBumper: false, wayOffCone: null },
-  ...{ wayFree: null, isRescueAsked: false, loose: 0, ...more },
+  ...{ carrying: 0, cones: 0, rescueIn: null, isStuckOnBumper: false, isHandAtBumper: false },
+  ...{ isHandOpening: false, wayOffCone: null, wayFree: null, isRescueAsked: false, loose: 0 },
+  ...more,
 });
 
 /** Both hold the keys that light up, all but the first few. */
@@ -118,13 +126,39 @@ test('each of the two chooses with the own keys, and both ready keys start the m
   await expect(robots.nth(1)).toHaveText(classBot!.name);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowRight');
-  await expect(
-    page.locator('[data-owner="red"]').getByRole('radio', { name: 'Medium' }),
-  ).toBeChecked();
+  const red = page.locator('[data-owner="red"]');
+  await expect(red.getByRole('radio', { name: 'Medium' })).toBeChecked();
+  for (const key of ['ArrowDown', 'ArrowDown', 'ArrowRight']) await page.keyboard.press(key);
+  await expect(red.getByRole('radio', { name: 'Nursery' })).toBeChecked();
+  const blue = page.locator('[data-owner="blue"]');
+  await expect(blue.getByRole('radio', { name: 'Containers' })).toBeChecked();
   await page.keyboard.press('Space');
   await expect(page.getByLabel('Match display')).toBeHidden();
   await page.keyboard.press('Enter');
   await expect(half(page, 'Red')).toBeVisible({ timeout: 30_000 });
+});
+
+test('a radio button that somebody reached with Tab keeps the arrow keys, after a click it does not', async ({
+  page,
+}) => {
+  await visitWith(page, { settings: { quality: 'fast', keysChecked: CHECKED, friend: FRIEND } });
+  await openTwo(page);
+  const apart = page.getByRole('radio', { name: 'Against each other' });
+  const together = page.getByRole('radio', { name: 'One robot together' });
+  const right = page.locator('.two-person .stepper strong').nth(1);
+  await expect(right).toHaveText(treeLifter!.name);
+  await page.keyboard.press('Tab');
+  await expect(apart).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(together).toBeChecked();
+  await page.keyboard.press('ArrowLeft');
+  await expect(apart).toBeChecked();
+  await expect(right).toHaveText(treeLifter!.name);
+
+  await page.getByText('Against each other').click();
+  await page.keyboard.press('ArrowLeft');
+  await expect(apart).toBeChecked();
+  await expect(right).toHaveText(classBot!.name);
 });
 
 test('before the first match the two try their keys, and a lost key leads to other keys @everywhere', async ({

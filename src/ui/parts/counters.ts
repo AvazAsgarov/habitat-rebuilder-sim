@@ -15,8 +15,9 @@ export function createCounters() {
       loose.set(0);
     },
     update({ robot, phase, remaining }: SessionStatus) {
-      carried.set(robot.carrying);
-      loose.set(robot.loose, phase === 'running' && isFinalStretch(remaining));
+      const isFinal = phase === 'running' && isFinalStretch(remaining);
+      carried.set(robot.carrying, isFinal && !robot.isKeepingFree);
+      loose.set(robot.loose, isFinal);
     },
   };
 }

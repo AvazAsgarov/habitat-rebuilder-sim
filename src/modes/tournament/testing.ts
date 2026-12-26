@@ -48,7 +48,8 @@ export function endingOf(day: Tournament, ending: Ending): MatchResult {
       };
     }),
   );
-  const isAtEnd = ({ rule }: RuleEvent): boolean => ['P-WALL', 'P-TREE', 'P-LOOSE'].includes(rule);
+  const isAtEnd = ({ rule }: RuleEvent): boolean =>
+    ['P-WALL', 'P-TREE', 'P-LOOSE', 'P-HELD'].includes(rule);
   const scoreOf = (team: Team, total: number, items: readonly RuleEvent[]): TeamScore => ({
     ...{ team, total, items, earned: total, endPenalties: 0, playPenalties: 0, trees: 0 },
   });

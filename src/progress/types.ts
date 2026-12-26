@@ -1,7 +1,7 @@
 import type { BotSkill } from '../control/bot/types';
 import type { KeySetId, Side } from '../control/key-sets';
 import type { AssistLevel, Pace } from '../control/types';
-import type { Team } from '../spec/field';
+import type { Facing, Team } from '../spec/field';
 import type { PenaltyId, TreeValue } from '../spec/rules';
 
 export type Quality = 'auto' | 'high' | 'balanced' | 'fast';
@@ -27,6 +27,8 @@ export interface Settings {
   readonly robotId: string;
   /** Where the player starts. Two friends sit as they play: the left one is blue. */
   readonly side: Team;
+  /** What the robot looks at when a match starts. Drills have a start of their own. */
+  readonly facing: Facing;
   readonly botSkill: BotSkill;
   /** The bot drives the same robot as the player, or this one. */
   readonly botRobot: 'same' | (string & {});
@@ -62,6 +64,7 @@ export interface FriendSettings {
   /** Null until one was chosen, as in Settings. */
   readonly pace: Pace | null;
   readonly camera: CameraMode;
+  readonly facing: Facing;
 }
 
 /** One finished match, small enough to keep hundreds. */

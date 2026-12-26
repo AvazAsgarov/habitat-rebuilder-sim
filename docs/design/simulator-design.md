@@ -51,6 +51,10 @@ Each layer only knows the ones above it in this list.
 
 Because the physical world never touches graphics, the same match can run without a screen. That is how rules are tested, bots are tuned and strategies are compared.
 
+**What loads first.** The menu. It is there and answers before the field is, because the 3D view is two thirds of the code and has to be built on the graphics card. The page loads it right after the menu, builds it in portions with short breaks, so that a click is answered in between, and shows it when its first picture is done. Whoever presses Start earlier sees "Setting up the field". So nothing that the menu needs may import from `src/render`, only its types. `tests/first-load.test.ts` builds the page and adds up what comes first.
+
+**How a match begins.** The display, the clock and the keys come together with the first picture of the match, however long a slow computer needs for it. The physics waits too: its clock starts with the first input. A key that is held at that moment drives from the first step, and one that was only tapped before does nothing. When the same robots start again there is nothing to wait for: the graphics card has drawn them already, and the new match begins at once. A match to judge and a match from the strategy lab open in the same way (`Coming` in `src/app/game.ts`). The pages under Think need no field: rules, robots and plans can be compared before it is there.
+
 **Tools:** TypeScript, Vite, three.js for drawing, Jolt for physics in a separate worker, Vitest and Playwright for tests. Jolt was chosen by measurement against MuJoCo and Rapier; the results, the settings and the places where we differ from reality on purpose are in [the physics notes](physics-notes.md).
 
 ## The robots
@@ -70,6 +74,7 @@ Comparing prediction and result is a lesson in itself, and comparing the robots 
 ## Driving
 
 - One player can start on either side, blue at first. The choice is in the settings. The cameras, the hints, the bill and the replay follow it, and blue always stands on the left of the screen, as on the field. Results count the same on both sides, and the best run of a drill drives along as its mirror image.
+- The official rules let a robot look in any direction at the start. So the player chooses in the settings, for a crew as well. Two players against each other choose on their page, each for the own robot. There are two answers: toward the containers, as at first, or toward the nursery. The other two directions look at a wall, so we leave them out. The bot always looks at its containers. A drill keeps the start that it has, because its stars and best runs are about that one start.
 - W A S D or the arrow keys drive. For two players see [below](#two-people-one-keyboard).
 - One key moves the arm to a ready position: pick up a block, pick up a cone, carry, first block, second block, cone. One key grips and releases.
 - On the hardest level the presets are off and every joint is driven by hand.
@@ -81,7 +86,7 @@ Comparing prediction and result is a lesson in itself, and comparing the robots 
 - From above, the whole field fits into the part of the picture that the display leaves free. Messages stand beside the field there. In a narrow window they stand above and below it.
 - In the menu a drag turns the robot, and the wheel comes as near as a single screw. The camera never goes into the robot.
 - A robot that is stuck can be rescued with one key. That costs the real P-TOUCH penalty; the referee table below says where the robot continues. A robot that is completely inside its own Starting Plot may be touched for nothing, and the hints say "free here" there.
-- With the setting "Breakdowns" a hard crash breaks a chain or the servo of the hand. A softer one is a warning. The robot can still be driven with what works, and the rescue key repairs it for the usual price. The display says what is lost, what that means at the chosen speed and help, and what a repair costs: one missing chain is not worth 50 points, a broken hand is. Both robots break in the same way, and the bot decides by the same rule. The setting is off at first, so no beginner meets it by surprise. The result says how many hard hits there were and what a team does before the next match: a team plays up to five matches in one day with the same robot. [Limits and reasons](physics-notes.md#what-a-hard-hit-breaks).
+- With the setting "Breakdowns" a hard crash breaks a chain or the servo of the hand. A softer one is a warning. The robot can still be driven with what works, and the rescue key repairs it for the usual 50 points. In the own Starting Plot that is free. The display says what is lost, what that means at the chosen speed and help, and what a repair costs: one missing chain is not worth 50 points, a broken hand is. Both robots break in the same way, and the bot decides by the same rule. The setting is off at first, so no beginner meets it by surprise. The result says how many hard hits there were and what a team does before the next match: a team plays up to five matches in one day with the same robot. [Limits and reasons](physics-notes.md#what-a-hard-hit-breaks).
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="../media/cameras.jpg"><img src="../media/cameras.webp" alt="The same moment from the place of the driver, from behind the robot, from above and from the claw" width="100%"></picture>
 
@@ -119,6 +124,8 @@ The reasons:
 - With the letters the arrows drive nothing, but everybody knows them as driving keys. So only the camera, which costs nothing, is on one of them.
 - `Backspace` lies beside `=`, which places the cone. So a crew goes back in time only from the pause: `Esc` first, then `Backspace`.
 - `Ctrl` or `Alt`, held by mistake, takes no key from the other one: driving, camera, rescue and the keys of the page go on. Three keys are beyond any page: with `Ctrl` the browser keeps `W`, `T` and `N` for itself. `Ctrl` and `W` close the page, so the browser asks first while the clock runs. `Ctrl` and `T` open another tab, and there the match stops by itself. `N` has no job for two.
+- `Tab` lies beside `Q`. In a match it does nothing, and in the replay it goes round the buttons. Otherwise it would lead out of the page, the window would lose its focus, and one slip would stop both.
+- On the page for two, W A S D and the arrows choose the robots. Only when somebody has come to a radio button with `Tab`, the arrows belong to that button, as on every page.
 - When one of them stops the match or the window loses its focus, both robots stop, and nobody holds a key any more.
 
 **Keys that get lost.** Many keyboards report only some keys when several are down. It depends on how the keys are wired, and no page can find out without trying. So before their first match both hold the keys of a slow curve and of the claw at the same time. The page shows what arrives, names what got lost and offers the other set. Arrows and letters are wired in different ways. `src/control/key-check.test.ts` tries both sets on the wiring of a real laptop, as the Linux kernel lists it: the arrows lose a key there, the letters do not.
@@ -164,6 +171,8 @@ The match display shows two numbers: penalties so far, and the score if the matc
 | Side lane and Starting Plot on the left / right of the nursery | blue / red |
 | Shared Nursery, tape included | nobody |
 
+These zones say who pays for a loose piece. A robot may go 3 in farther than the line: it may touch both tapes, and only the mat behind the opponent's tape is closed to it. On the bumper the same edge goes straight on.
+
 **How the pieces start.** Blocks lie flat and cones stand upright, at random places inside the nursery's tape, at least 2 cm apart. That is how the published 2027 practice videos show them. Drills can also start with fallen cones.
 
 | Rule | How the simulator decides | When it can count again |
@@ -172,12 +181,13 @@ The match display shows two numbers: penalties so far, and the score if the matc
 | S-TREE | Two blocks and a cone, all upright in one stack. At most two stacks per container earn points | |
 | P-WALL | At the end, a piece in a container touches its wall. Each piece counts once | |
 | P-TREE | At the end, a piece of a tree that earns points touches a piece that is not part of it. A piece that may have fallen from the only tree in the container is free. Each pair counts once | |
-| P-LOOSE | At the end, a piece lies on the team's side, outside a container and not held by the robot. Pieces that came while its robot stood still are free | |
-| P-CROSS | Any part of the drivetrain is over the opponent's tape or lane, or a wheel stands on the opponent's half of the bumper, and its own wheels brought it there. A robot that was moved there has 2 seconds to drive back | after it has left and is 10 cm back from its deepest point |
+| P-LOOSE | At the end, a piece lies on the team's side, outside a container and not held by the robot. Pieces that the other robot brought while its own one stood still are free: the other one touched them last, itself, through other pieces, or with the parked robot that it shoved along. Pieces that still roll after 0:00 are judged in the same way | |
+| P-HELD | When the clock has run out, the robot holds a piece, and its drivetrain is not completely inside the nursery. Held means the same as for P-CARRY. A piece that stands on a stack in a container is put down, also in a closed hand. During play the score does not count it, because it is on its way. In the last 30 seconds the counter "Carrying" shows what it would cost | |
+| P-CROSS | Any part of the drivetrain is over the mat behind the opponent's tape or over the opponent's lane, or a wheel stands on the opponent's half of the bumper, and its own wheels brought it there. A robot that was moved there has 2 seconds to drive back | after it has left and is 10 cm back from its deepest point |
 | P-CARRY | More than 3 pieces are held for a quarter of a second. Held means: carried by any part of the robot, or resting on a piece that is, and by nothing else. A piece that scrapes over the ground is not held, the pieces above it are | after the robot has let go of enough pieces |
-| P-FIELD | More than 3 loose pieces lie on the team's side for a whole second. Pieces that came while its robot stood still are free | after the number has been 3 or less for a whole second |
-| P-HIT | The robots touch, and in the last 0.1 seconds before that the parts that meet were closing faster than 0.15 m/s. The robot that brings more of that speed is charged; if both bring about the same, both are. A robot is charged too when it moves the other one 5 cm, unless the other one started it | after 1 second without contact |
-| P-TOUCH | The player asks for a rescue. After 5 seconds the robot stands upright at the nearest free spot on its own side, before the obstacle. It keeps what it holds. It is not a ride home | each rescue |
+| P-FIELD | More than 3 loose pieces lie on the team's side for a whole second. At the end nobody waits for the second: the final count charges it, unless this occurrence was charged already. Pieces that the other robot brought are free as above, and held pieces do not count | after the number has been 3 or less for a whole second |
+| P-HIT | The robots touch, and in the last 0.1 seconds before that the parts that meet were closing faster than 0.15 m/s. The robot that brings more of that speed is charged; if both bring about the same, both are. A robot is charged too when it moves the other one 5 cm, unless the other one started it | after 1 second without contact, or at once when the two were clearly apart and one runs into the other again. That does not clear whoever was guilty before |
+| P-TOUCH | The player asks for a rescue. After 5 seconds the robot stands upright at the nearest free spot on its own side, before the obstacle, 30 cm away from the other robot where there is room, and always where it can drive off, if there is such a place. It keeps what it holds. It is not a ride home | each rescue |
 
 The official text gives no numbers for most of this. These are ours, from `src/rules/limits.ts`:
 
@@ -192,7 +202,9 @@ The official text gives no numbers for most of this. These are ours, from `src/r
 | Hit | closing at more than 0.15 m/s, the highest value in the last 0.1 s before the touch | a tenth of full speed. The physics brakes two robots a few steps before their contact shows |
 | About the same speed | the slower robot brings at least 80 % of the speed of the faster one | our estimate: nobody can see a smaller difference |
 | Push | 5 cm | more than a robot shifts by accident, less than any real shove |
-| Pause between two hits | 1 s without contact | one long shove is one mistake |
+| Pause between two pushes | 1 s without contact | one long shove is one mistake |
+| Clearly apart | 5 cm more room than at the last touch | one crash alone does not get there. We measured 384 with real physics, with all robots and from many sides: the two bounced at most 9 mm before they touched again, and rolled at most 4 cm apart when the driver let go of the keys. Once two robots that both drove on slid past each other |
+| Shoved along | faster than 0.05 m/s while its own wheels do nothing | its own arm moves a parked robot at most half as fast: 0.026 m/s, measured with all robots |
 | Free to leave | 0.5 s without contact | until then, whoever did not start it may push itself free |
 | A claw closes on the other robot | it touches within 0.5 s after the order | then its robot has started it |
 | Who moves a robot | its own keys have to explain half of its way in the last second | over a second, hammering on the keys adds up to nothing. At each single moment it would look like driving |
@@ -240,6 +252,35 @@ The list holds every penalty, every finished tree, every tree that fell and ever
 - **Slow motion.** Everything is drawn between two saved pictures, chains and gears included, so also one eighth of the speed is smooth. A chain runs exactly as far as its wheel turns.
 - **What belongs to live play stays away:** points that fly up, and the line that helps to aim.
 
+## The bot
+
+The bot is a driver like you. It presses the same keys, and it knows only what a player can see. [The robots](../robots/robots.md#the-bot) tells what the three levels reach.
+
+**What it does next.** `plan.ts` lists what it could do: take a piece, set down what it holds, or carry a loose piece away. Each of these has points and seconds. `errands.ts` finds the places on the field for it, and `ways.ts` searches the way. One number compares them all, in seconds: the drive, what may go wrong on the way, and how much less a thing brings than the best one.
+
+**What a level is.** The three levels choose in the same way. They differ in the speed of the robot, in how well they aim and in how long they think.
+
+**When nothing works.** It counts the seconds without success. The longer they last, the more trouble it accepts: a way through loose pieces is better than no way. When another robot was in its way at a narrow place, it looks for a wider one for 20 seconds. After some seconds it also thinks of pieces that are far away. When it cannot turn any more, or when it has stood for 15 seconds, it asks for a rescue. If no robot has moved since the last rescue, it does not ask again: the next one would change nothing. In the last 25 seconds a rescue is not worth its points, so a robot that is held there stays held.
+
+**The end of the match.** A piece in the hand costs 50 points when the time is over. So it takes only what it can also deliver in time. When there is no time left for a second try, a load that it cannot set down goes back into the nursery. If the hand is above the nursery already, it just opens. With nothing left to do the bot drives back to its start.
+
+**Which rules earn their place.** A rule that nobody can notice makes the bot harder to read. So we took the doubtful rules out, one at a time, and let the Champion bot play against robots that push and ram it: 72 matches each, with the same pieces and the same three robots. With all rules it got -165 points on average.
+
+| Rule | Points without it | What we did |
+|---|---|---|
+| It sees beforehand where the other robot could shove pieces onto its side | -111 ± 60 | It stays. It probably helps |
+| It looks for a moment at the start before it drives across the field | -103 ± 83 | It stays. It probably helps |
+| With a robot after it, it expects more loose pieces | -87 ± 48 | It stays. It probably helps |
+| It pushes back when the other robot holds it | -21 ± 60 | It stays: without it there were 108 rescues instead of 57 |
+| It leaves pieces alone that the other robot is about to take | -10 ± 50 | It is gone |
+| It searches a way out of a tight place with many short moves | -20 ± 25 | It is gone. In two later trials it was -2 ± 14 and -35 ± 24, and all tests pass without it |
+
+The number behind ± is the standard error. No difference here is twice as large as that, so none of them is proven. That is why the table says "probably".
+
+We tried one more rule, an old one: a robot that drives straight at the bot counts as a hunter before it has pushed. With it the bot got 71 ± 72 points more. In the half with pushing robots it was 250 ± 114 more, in the half with ramming robots 108 ± 79 less. We looked at 14 such halves, so one that stands out is no surprise. The rule stays out, also because it took ordinary players for hunters.
+
+These matches ran on commit 04faa3f with the seeds 301 to 312. After that we changed how the bot looks for wide ways and when it asks for a rescue. The physics of cones and the price of a piece in the hand changed too. The numbers do not contain that.
+
 ## Modes
 
 | Mode | What the student does | What it teaches |
@@ -254,7 +295,7 @@ The list holds every penalty, every finished tree, every tree that fell and ever
 | Driver and operator | One drives, one runs the arm. A choice in practice, in the solo match and against a bot | Teamwork: the rules allow two controllers |
 | Last 30 seconds | Starts from a prepared situation and has to finish well | Risk: a loose piece costs 50 |
 | Be the referee | Watches a match and calls the violations | Knowing the rules by sight |
-| Strategy lab | Runs the three building orders and compares points over time | Which plan suits which robot |
+| [Strategy lab](#the-strategy-lab) | Lets a bot play whole matches with three building orders and compares the points over time | Which plan suits which robot, and what is left when a match ends early |
 | Tournament day | Plays 5 matches in a row, as at the finals | Steady results |
 
 **Where the home screen shows them.** Under three words: Play, Train and Think. Each has at most four entries in two rows, so the menu never gets higher, however many ways to play there are, and everything stays in view on a small notebook. Most entries are chosen, and Start begins them. An entry with a yellow arrow opens a page of its own. The arrow keys go through all of them. Each word remembers what was chosen there last, so Start always begins what you see. The yellow button and the way to two players stay outside: nobody should have to look for them.
@@ -319,6 +360,68 @@ Everything lies there as a coach would lay it on a real mat: tape, a printed wor
 
 Both come from the same moment as the robot in the picture, which is up to 30 ms behind the physics. Otherwise the ghost would seem to win or lose a few centimetres.
 
+### The strategy lab
+
+A bot plays whole matches with the chosen robot and three plans. The page shows how the points grow with each plan, which one earned the most and why.
+
+| Plan | What the bot does |
+|---|---|
+| Tree by tree | It finishes the tree that it has begun. Only then it begins the next one |
+| Blocks first | It stacks all blocks, as long as time is left for all cones. Then come the cones |
+| Nearest piece first | It takes the piece that is closest, and sets it down where it is worth something |
+
+- **Same hands, same fields.** A plan only chooses between the moves that the bot sees anyway (`src/control/bot/building-plan.ts`). How it drives, grips and gives way stays the same. The bot is always the champion at the chosen speed, and every plan plays on the same fields. So the plan is the only difference.
+- **A robot that cannot do a plan does what is closest to it.** Tree Lifter cannot set a cone on two blocks: its cone comes with the second block. So "Blocks first" means for it: first one block on every place.
+- **One match is luck.** The line is the match in the middle, and the shade goes from the worst to the best one. A plan is called better only when it was ahead on so many fields that a coin would do that in less than 1 of 20 tries, for one plan or for the other. That needs at least six matches with each plan. Before that the page only says who is ahead so far, and that it can still be luck. It says so as soon as each plan has played one match, while the bot plays on. When the plans win in turns, nobody is called ahead. "More matches" plays on where the last ones ended.
+- **Any second.** A slider goes through the match. Under it stands what each plan has there: points, trees, stacks without a cone and penalties. These are the points on the display of the match, so a piece in the hand costs nothing yet. The last point is the final count: there a piece that is still held costs 50. The page also names the moment at which two plans were farthest apart.
+- **The reason comes from these matches,** never from a fixed text. The page names the one thing that made most of the difference: the trees and how fast they were built, the stacks without a cone, or the penalties and their rule. The table shows the rest.
+- **Before the first match** the page shows no empty chart. It draws each plan as three trees, and the numbers on the pieces say in which order they are set.
+- **Whole matches with the real physics.** They run in workers next to the page, up to nine at once, and two processor cores stay free. If "Be the referee" is chosen in the menu, the computer uses one of the two for a while to play that match ahead. A field that would not be over within 100 seconds is not begun, so a slow computer plays fewer matches. The page says how many it was. On our quiet notebook the first answer came after 42 seconds, and the page kept its 60 pictures a second. The three plans always grow side by side: a computer with few cores plays a second of each in turn. Leaving the page stops them at once, and so does the start of a match: the two never share the computer.
+- **One match with each plan can be watched** in the replay, from any second: with its button, or with a click on its curve.
+- **A bot plays, no student.** The page says so. The own best result with the same robot, speed and rival stands in the chart as a line.
+
+`npm run measure:lab` plays the same matches without a page.
+
+### Be the referee
+
+Two bots play a match and break rules on purpose. The student stops the match, names the team and the rule, and sees at once whether that was right.
+
+- **Watching.** The whole field is in the picture, and nothing ever covers it. The desk of the referee lies beside it, so the camera does not move when the match stops. `Space` stops it, `→` held down makes it four times as fast, and `C` looks at one side only.
+- **Calling.** `←` is Blue, `→` is Red, and `1` to `5` are the rules, in any order. Time stands still, because knowing the rule matters, not typing fast.
+- **After a wrong call** the match stays where it is, and the answer gives nothing away: only that it was the other robot, or another rule, or nothing at all. So the student can look again.
+- **After a right call** the scene from the replay shows the moment, with the light and the ring round the spot.
+- **What was missed** goes into the list on the desk three seconds after it was over. A click shows its scene, and so does `R` for the last one. It is not a wrong call, only a missing one.
+- **The end.** Loose pieces, pieces that a robot still holds, walls and trees that touch count only when time is up. So the student judges the last picture, one side after the other, and may look into the containers.
+
+| The student calls | It counts as |
+|---|---|
+| The right rule and team, from half a second before to three seconds after it could be seen | right |
+| The wrong team, the wrong rule, or something that did not happen | wrong |
+| The right one, but later | missed, not wrong as well |
+| The same one twice | once |
+| Something that one real referee would call and another would not | nothing, and the desk says that it is hard to say |
+
+"Hard to say" is everything that the official rules leave open (`src/spec/readings.ts`): a piece in the hand at the end, a push without a crash, and a wheel on the other half of the bumper. So is what can hardly be seen: a robot on the second tape of the border, a touch in which both robots are slow, a fourth loose piece that is gone within a second or comes in the last one, and a gap of less than 4 mm between two trees. A student who sees more than our referee does is not punished for it.
+
+Our referee counts too many loose pieces only after a whole second. The student may call them as soon as the fourth one lies there.
+
+**The mark** is the share of right calls in all that were right, wrong or missed. The page keeps the best one of each match. The next match is always the first without a mark, and later the one that went worst.
+
+**Where the mistakes come from.** `BotOptions.careless` names the rules that a bot breaks. Each mistake is a short job for the same hands that build the trees: a short cut over the border, a run into the other robot, a fourth piece below a full load, pieces left on the own side, and giving up so that somebody has to lift the robot. Some trees stand too close to the wall or to each other. A bot without `careless` plays as before. Both bots drive with the same orders as a player, so the referee of the simulator knows every answer.
+
+**Ten matches** stand in `src/modes/judging/matches.ts`. `npm run measure:judged -- --seeds 1-8` tries eight seeds for each of them. It takes the one with much to call by both robots, short breaks and few things that are hard to say, and writes down what there is to call. When the bots or the physics have changed, the same command chooses again. A test plays the beginning of two matches and turns red when somebody forgot it.
+
+**On a slow computer** the match is computed ahead. It starts while the student still reads the menu. The dark part of the tape is not there yet, and the picture never runs into it. If it catches up, it waits until there is enough for a longer piece.
+
+### The rules
+
+One page, for one minute. It opens from Think on the home screen, from the pause and from every penalty card, and the match waits. It has two views, and `←` and `→` change between them.
+
+- **Points.** The finished tree with its numbers, and every penalty with one drawing of the mistake and one sentence. Names and numbers come from `src/spec`, and the drawings are true to scale. What costs the points is red and has a ring round it, so nobody needs the colours. On a notebook of 1366 x 641 everything is in view at once.
+- **Not clear yet.** Eight questions that the official rules leave open, each with "We count:" and a few words. We chose those that change how somebody plays, or which robot a team builds. [All our readings](../competition/rule-interpretations.md) are one click away, and so is the official page. The page says that this simulator is unofficial.
+
+A penalty that rests on such a decision of ours says so on its card, in the match and in the replay: "Rule not clear". The link leads to the question. Every other card says "The rule". Whoever comes from a card also reads what to do instead. A crossing beside the nursery has words and a drawing of its own there, because no border tapes lie at that place. `src/spec/readings.ts` holds the questions, and a test compares each one with its row in the document.
+
 ## Tournament
 
 Five matches against five other teams, as on the day of the finals. A tournament never changes a match: the session, the referee and the bot are the same as in a full match. It only decides who comes next, which pieces lie in the nurseries, and what is written in the table.
@@ -363,9 +466,9 @@ The page makes every sound itself, with numbers. There are no sound files, so th
 
 **Two players.** The robot of the left player sits a little to the left, the other one a little to the right, as in the picture. Each has 3 dB less, so two robots together are as loud as the one of a player alone. A signal comes from the side of the one whom it is for. With one player the robot of the opponent is quieter and duller, because it is farther away.
 
-**Slow motion** sounds lower, like a tape that runs slowly, but not as low as a real tape: small loudspeakers could not play that. Signals stay away in a replay.
+**Slow motion** sounds lower, like a tape that runs slowly, but not as low as a real tape: small loudspeakers could not play that. Signals stay away in a replay, and in a match that you judge: a sound for a penalty would tell you the answer.
 
-**The hall** answers softly. When two robots play against each other, people come to watch: against a bot, against a friend and in the tournament. They murmur, and they get louder after a finished tree and at the end. In practice, in a drill and in the solo match nobody talks, so that you hear your own robot. `hasSpectators` in `src/modes` decides it.
+**The hall** answers softly. When two robots play against each other, people come to watch: against a bot, against a friend and in the tournament. They murmur, and they get louder after a finished tree and at the end. In practice, in a drill and in the solo match nobody talks, so that you hear your own robot. A match to judge and a match of the strategy lab are for learning, so nobody comes there either. You do not drive then, and both robots are equally loud. `hasSpectators` in `src/modes` decides it.
 
 **What it costs.** All sounds are made once, beside the page, after the first click. Then the page needs about a tenth of a millisecond for each picture of a full match, measured on the notebook that all our speed numbers come from. Beside the page, the browser needs 9 % of one processor core to mix the sound of two robots. A full match runs at 60 pictures a second with the sound and without it. The number of sounds at the same time has a limit. We sent 20 matches of three minutes through it, faster than in real life: after the first one the browser kept 283 parts of sounds, after the last one 283. Robots get their voices only while the loudspeaker runs, because a browser throws nothing away while it rests. A test plays match after match, with the sound on and off, and no part may stay.
 
@@ -394,7 +497,7 @@ After 1.0, in any order: tablets and phones, gamepad, code mode with FTC-style c
 ## Quality bar
 
 - 60 frames per second at 1080p on an Intel Core Ultra laptop with integrated graphics; quality steps down by itself when a computer is slower.
-- First load under 10 MB.
+- At most 300 kB before the menu can be used, and 3 MB for the whole game without its films, zipped as they are sent.
 - Every rule in the referee table has at least one automated test that triggers it, one that comes close and does not, and, where it can repeat, one for counting again.
 - Physical checks run automatically: a finished tree stands for 10 seconds, the claw holds each piece, each robot crosses the bumper.
 - Any place where the simulation differs from reality on purpose is written down in [the physics notes](physics-notes.md).

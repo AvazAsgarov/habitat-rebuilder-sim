@@ -1,9 +1,9 @@
 /** The questions behind `Settings`, shared by the home screen and the pause menu. */
 import type { CameraMode, PieceLook, Quality, Settings, Volume } from '../../progress/types';
 import type { Pace } from '../../control/types';
-import type { Team } from '../../spec/field';
+import type { Facing, Team } from '../../spec/field';
 import type { TreeValue } from '../../spec/rules';
-import { PACE_NAMES } from '../logic/names';
+import { FACING_NAMES, PACE_NAMES } from '../logic/names';
 import { choice, type Choice } from './choice';
 
 export const CAMERA_NAMES: Record<CameraMode, string> = {
@@ -25,6 +25,25 @@ export const sideChoice = (screen: string, change: Change): Choice<Team> =>
       { value: 'red', label: 'Red', note: 'You start on the right.' },
     ],
     onChoose: (side) => change({ side }),
+  });
+
+export const facingChoice = (screen: string, change: Change): Choice<Facing> =>
+  choice({
+    name: `${screen}-facing`,
+    title: 'Start direction',
+    options: [
+      {
+        value: 'containers',
+        label: FACING_NAMES.containers,
+        note: 'Your robot looks at them.',
+      },
+      {
+        value: 'nursery',
+        label: FACING_NAMES.nursery,
+        note: 'Saves the first turn. Drills start as always.',
+      },
+    ],
+    onChoose: (facing) => change({ facing }),
   });
 
 export const paceChoice = (

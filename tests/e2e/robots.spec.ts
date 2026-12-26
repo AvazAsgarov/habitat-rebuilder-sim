@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { drawRarely } from './draw-rarely';
 import { tabTo } from './keyboard';
 import { expect, test } from './problems';
 
@@ -77,6 +78,15 @@ test('a drag turns the picture and keeps the robot; plate and arrow keys change 
   await page.keyboard.press('ArrowRight');
   await expect(chosen(page, 'Roller Tube')).toBeChecked();
   await page.getByRole('button', { name: 'Robot', exact: true }).click();
+  const isSlower = page.getByRole('button', { name: /^A real robot is .*slower/ });
+  await expect(isSlower).toBeInViewport();
+  await isSlower.click();
+  await expect(page.getByText('It turns square to the bumper.')).toBeInViewport();
+  await expect(isSlower).not.toBeInViewport();
+  // Opened again, the page begins at its top.
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Robot', exact: true }).click();
+  await expect(isSlower).toBeInViewport();
   await page.getByRole('button', { name: 'Compare the robots' }).click();
   for (const { name } of ROBOTS) await expect(page.getByRole('radio', { name })).toBeAttached();
   await expect(page.getByRole('row', { name: /Motors and servos/ })).toBeVisible();
@@ -97,4 +107,21 @@ test('Enter starts the next step also after a drag, when no button has the focus
   await expect(page.getByRole('button', { name: /^Next step/ })).not.toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+});
+
+test('on a small notebook the page of every robot shows a whole tree without scrolling', async ({
+  page,
+}) => {
+  await drawRarely(page);
+  await page.setViewportSize({ width: 1366, height: 641 });
+  await page.goto('/');
+  for (const { name } of ROBOTS) {
+    await chosen(page, name).check({ force: true });
+    await page.getByRole('button', { name: 'Robot', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+    const steps = await page.locator('.robot-page .recipe li').all();
+    expect(steps.length).toBeGreaterThan(3);
+    for (const step of steps) await expect(step).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Escape');
+  }
 });
