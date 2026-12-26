@@ -24,6 +24,7 @@ import { hasSpot, Projector, type Seen } from './projector';
 import type { FromWorker, ToWorker } from './protocol';
 import { SpotWalker } from './spot-walk';
 
+type Ready = Extract<FromWorker, { type: 'ready' }>;
 type Review = Extract<FromWorker, { type: 'review' }>;
 type Truth = Extract<FromWorker, { type: 'truth' }>;
 
@@ -97,9 +98,14 @@ export class JudgeRoom implements JudgeActions {
     this.truth = NOTHING;
   }
 
-  /** The field is there, and the robots start. */
-  meet(field: WorldSetup): void {
-    if (this.number !== null) this.field = field;
+  /**
+   * The field is there, and the robots start. An answer can still be on its way when the student has
+   * already chosen another match, so only the field that was asked for counts.
+   */
+  meet({ setup, options }: Ready): void {
+    if (this.number === null) return;
+    const wanted = JSON.stringify(judgedOptions(this.number));
+    if (JSON.stringify(options) === wanted) this.field = setup;
   }
 
   /** The number of the match, from 1. */

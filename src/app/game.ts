@@ -31,7 +31,6 @@ import { createGameView } from '../render';
 import type { Covered, Edges, GameView, ViewOptions } from '../render/types';
 import { ROBOTS } from '../robots';
 import { MEASURED } from '../robots/measured';
-import type { WorldSetup } from '../sim/types';
 import type { Team } from '../spec/field';
 import { createGameUi } from '../ui';
 import type { GameUi, SpeedHelp, UiActions } from '../ui/types';
@@ -184,7 +183,7 @@ export class Game implements UiActions {
     this.people = People.alone();
     this.ui.showLoading();
     this.judge.prepare(number);
-    if (this.judge.setup) this.showJudging(this.judge.setup);
+    this.openJudged();
   }
 
   /** While somebody still reads the menu, the computer can play the match that is chosen there. */
@@ -511,8 +510,11 @@ export class Game implements UiActions {
     this.waiting = false;
     if (message.type === 'error') return this.fail(message.message);
     if (message.type === 'ready') {
-      if (getMode(message.options.modeId).isJudged) return this.meetJudged(message.setup);
-      if (this.screen !== 'loading' || this.mode.isJudged) return;
+      this.judge.meet(message);
+      if (this.screen !== 'loading') return;
+      if (this.mode.isJudged) return this.openJudged();
+      // On a slow computer the field of the match before can still be on its way.
+      if (message.options.modeId !== this.mode.id) return;
       this.view.load(message.setup, this.teams);
       this.live = null;
       this.screen = 'match';
@@ -573,12 +575,10 @@ export class Game implements UiActions {
     if (message.isBehind && !result) this.ask();
   }
 
-  private meetJudged(setup: WorldSetup): void {
-    this.judge.meet(setup);
-    if (this.screen === 'loading' && this.mode.isJudged) this.showJudging(setup);
-  }
-
-  private showJudging(setup: WorldSetup): void {
+  /** As soon as its field is there. */
+  private openJudged(): void {
+    const { setup } = this.judge;
+    if (!setup) return;
     this.view.load(setup, this.teams);
     this.live = null;
     this.screen = 'judging';

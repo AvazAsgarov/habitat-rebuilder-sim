@@ -17,6 +17,8 @@ const cross: Violation = { rule: 'P-CROSS', team: 'blue', time: 40, until: 42 };
 const wall: Violation = { rule: 'P-WALL', team: 'blue', time: END, until: END };
 const LOG = [hit, cross, wall];
 const FIELD: WorldSetup = { pieces: [], robots: [] };
+const fieldOf = (number: number) =>
+  ({ type: 'ready', setup: FIELD, options: structuredClone(judgedOptions(number)) }) as const;
 
 const clipOf = ({ rule, team, time }: Violation): Clip => ({
   ...{ kind: 'penalty', team, rule, points: -50, count: 1 },
@@ -58,7 +60,7 @@ beforeEach(() => {
     logbook as unknown as Logbook,
   );
   room.prepare(3);
-  room.meet(FIELD);
+  room.meet(fieldOf(3));
   room.open();
 });
 
@@ -250,7 +252,9 @@ test('a new match knows nothing of the last one', () => {
   room.prepare(4);
   // This was still on its way.
   play();
-  room.meet(FIELD);
+  room.meet(fieldOf(3));
+  expect(room.setup).toBeNull();
+  room.meet(fieldOf(4));
   room.open();
   expect(draw()).toMatchObject({
     ...{ stage: 'watch', time: 0, isWaiting: true, ruling: null, calls: [] },
