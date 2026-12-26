@@ -206,6 +206,17 @@
   margin-bottom: 0.3rem;
 }
 
+/* A button that asks once */
+.ask-once p {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.ask-once p span {
+  margin-right: auto;
+}
+
 /* Tabs */
 .pages {
   display: flex;
