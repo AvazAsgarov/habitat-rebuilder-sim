@@ -15,6 +15,8 @@ const DOUBT = 'One referee might call this and another might not. It does not co
 /** Where the official rules leave a question open, the simulator still has to count something. */
 export const NOT_CLEAR = 'Rule not clear';
 const OURS = 'We count it, but the official rules leave it open. So it does not count here.';
+/** The same below the last picture, where there is less room. */
+export const OURS_IN_SHORT = `${NOT_CLEAR}: we count it, but the official rules leave it open.`;
 
 export function rulingWords({ kind, call, violation }: Ruling): RulingWords {
   const who = call ? SIDE_NAMES[call.team] : '';
