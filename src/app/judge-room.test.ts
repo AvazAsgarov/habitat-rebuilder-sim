@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { JUDGE_KEYS, RULE_KEYS } from '../control';
 import type { Clip } from '../modes/clips';
-import { PLAY_RULES, type Violation } from '../modes/judging';
+import { judgedOptions, PLAY_RULES, type Violation } from '../modes/judging';
 import type { Mark } from '../progress';
 import type { GameView } from '../render/types';
+import type { WorldSetup } from '../sim/types';
 import type { PlayPenaltyId } from '../spec/rules';
 import type { GameUi, JudgedResult, JudgeState } from '../ui/types';
 import { JudgeRoom } from './judge-room';
@@ -15,6 +16,7 @@ const hit: Violation = { rule: 'P-HIT', team: 'red', time: 20, until: 20 };
 const cross: Violation = { rule: 'P-CROSS', team: 'blue', time: 40, until: 42 };
 const wall: Violation = { rule: 'P-WALL', team: 'blue', time: END, until: END };
 const LOG = [hit, cross, wall];
+const FIELD: WorldSetup = { pieces: [], robots: [] };
 
 const clipOf = ({ rule, team, time }: Violation): Clip => ({
   ...{ kind: 'penalty', team, rule, points: -50, count: 1 },
@@ -55,7 +57,9 @@ beforeEach(() => {
     send,
     logbook as unknown as Logbook,
   );
-  room.open(3);
+  room.prepare(3);
+  room.meet(FIELD);
+  room.open();
 });
 
 /** The worker has played the match up to here. */
@@ -93,8 +97,36 @@ test('the match waits until the computer is far enough ahead', () => {
   expect(draw(1)).toMatchObject({ time: 0, isWaiting: true });
   play(10, null);
   expect(draw(2).time).toBeCloseTo(2, 1);
-  // It never runs past what is known, and then it waits again.
+  // It never runs past what is known, and then it waits again, for longer.
   expect(draw(20)).toMatchObject({ time: 9, isWaiting: true });
+  play(16, null);
+  expect(draw(1)).toMatchObject({ time: 9, isWaiting: true });
+  play(22, null);
+  expect(draw(1).time).toBeCloseTo(10, 1);
+});
+
+describe('a match that was played ahead', () => {
+  beforeEach(() => send.mockClear());
+
+  test('starts at once, and the same one is not played again', () => {
+    play();
+    room.close();
+    room.prepare(3);
+    expect(send).not.toHaveBeenCalled();
+    room.open();
+    expect(draw(1)).toMatchObject({ stage: 'watch', isWaiting: false });
+  });
+
+  test('makes room for another one, and stops when nobody wants it', () => {
+    room.prepare(4);
+    expect(send.mock.lastCall![0]).toEqual({ type: 'start', options: judgedOptions(4) });
+    expect(room.setup).toBeNull();
+    room.prepare(null);
+    expect(send.mock.lastCall![0]).toEqual({ type: 'stop' });
+    send.mockClear();
+    room.prepare(null);
+    expect(send).not.toHaveBeenCalled();
+  });
 });
 
 test('the key for faster is for holding', () => {
@@ -215,7 +247,11 @@ test('a new match knows nothing of the last one', () => {
   draw(21);
   press(JUDGE_KEYS.whistle);
   call('red', 'P-HIT');
-  room.open(4);
+  room.prepare(4);
+  // This was still on its way.
+  play();
+  room.meet(FIELD);
+  room.open();
   expect(draw()).toMatchObject({
     ...{ stage: 'watch', time: 0, isWaiting: true, ruling: null, calls: [] },
   });

@@ -22,9 +22,9 @@ import { wayToGoal } from './ways';
 
 /** Match seconds before the first mistake, and between two of them. */
 const FIRST = 8;
-const PAUSE = 18;
+const PAUSE = 15;
 /** It waits so many seconds for the next mistake of its list before it makes another one. */
-const PATIENCE = 8;
+const PATIENCE = 6;
 /** The last mistakes are for the picture of the end. */
 const AT_THE_END = MATCH_SECONDS - 14;
 

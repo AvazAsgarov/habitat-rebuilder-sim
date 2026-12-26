@@ -27,6 +27,8 @@ interface Watched {
   readonly team: Team;
   readonly time: number;
   lastSeen: number;
+  /** The referee has not counted it. */
+  readonly isDoubt: boolean;
   isOpen: boolean;
   isOver: boolean;
 }
@@ -48,17 +50,16 @@ export class Truth {
       ...this.speeds.filter((one) => time - one.time < LOOK_BACK),
       { time, speed: fastest },
     ];
-    for (const { rule, team } of events) this.begin(rule as PlayPenaltyId, team, false);
+    for (const { rule, team } of events) this.count(rule as PlayPenaltyId, team);
     this.watchTouch(state);
     for (const robot of state.robots) {
       const { team } = robot;
-      this.look('P-CROSS', team, isAcross(robot, 0));
+      this.look('P-CROSS', team, isAcross(robot));
       this.look('P-FIELD', team, countLoose(state, team, board) > MAX_LOOSE);
       this.look('P-CARRY', team, board.held(state, team).length > MAX_CARRIED, false);
       this.look('P-TOUCH', team, robot.rescueIn !== null, false);
-      // Only beyond the second tape nobody can doubt it.
       const crossing = this.present('P-CROSS', team);
-      if (crossing && isAcross(robot, TAPE_WIDTH)) crossing.isOpen = false;
+      if (crossing && !crossing.isDoubt && isSurelyAcross(robot)) crossing.isOpen = false;
     }
     for (const one of this.watched) one.isOver ||= time - one.lastSeen > GONE;
   }
@@ -88,12 +89,19 @@ export class Truth {
     return Math.min(this.time, ...present.map(({ time }) => time));
   }
 
+  /** The referee has counted it. Then it is no other one that only looks like it. */
+  private count(rule: PlayPenaltyId, team: Team): void {
+    const seen = this.present(rule, team);
+    if (seen?.isDoubt) this.watched.splice(this.watched.indexOf(seen), 1);
+    this.begin(rule, team, false);
+  }
+
   private begin(rule: PlayPenaltyId, team: Team, isDoubt: boolean): void {
     const { time } = this;
     const isSlow = rule === 'P-HIT' && Math.max(...this.speeds.map(({ speed }) => speed)) < SLOW;
     // A crossing is open until the robot is far enough across.
     const isOpen = isDoubt || rule === 'P-CROSS' || isSlow;
-    this.watched.push({ rule, team, time, lastSeen: time, isOpen, isOver: false });
+    this.watched.push({ rule, team, time, lastSeen: time, isDoubt, isOpen, isOver: false });
   }
 
   /** `isDoubt`: when it looks like one and the referee has not counted it, it is an open one. */
@@ -119,10 +127,16 @@ export class Truth {
   }
 }
 
-/** The drivetrain is over the floor of the opponent's side, by more than so many metres. */
-function isAcross({ team, footprint }: RobotState, by: number): boolean {
+/** The drivetrain is over the opponent's side. */
+function isAcross({ team, footprint }: RobotState): boolean {
   const { planting, lane, bumper } = sideOf(otherTeam(team));
-  return [planting, lane, bumper].some((zone) => overlaps(footprint, grow(zone, -by)));
+  return [planting, lane, bumper].some((zone) => overlaps(footprint, zone));
+}
+
+/** Beyond the second tape too, and not only on the bumper, which has no tape. Nobody can doubt that. */
+function isSurelyAcross({ team, footprint }: RobotState): boolean {
+  const { planting, lane } = sideOf(otherTeam(team));
+  return [planting, lane].some((zone) => overlaps(footprint, grow(zone, -TAPE_WIDTH)));
 }
 
 function countLoose(state: WorldState, team: Team, board: Scoreboard): number {

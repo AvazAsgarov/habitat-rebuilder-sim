@@ -84,7 +84,7 @@ export function createWatching(judge: () => JudgeActions) {
   const counter = (kind: 'right' | 'wrong' | 'missed'): HTMLElement =>
     el('p', {}, signOf(kind), counts[kind]);
   const stop = mainKeyButton('Stop', judgeKey('whistle'), () => judge().whistle());
-  const waiting = el('p', { class: 'judge-waiting', role: 'status' }, 'The robots play on\u2026');
+  const waiting = el('p', { class: 'judge-waiting', role: 'status' }, 'One moment\u2026');
 
   const row = ({ kind, time, what, violation }: Line): HTMLElement => {
     const { rule, team } = what;

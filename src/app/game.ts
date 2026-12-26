@@ -2,7 +2,7 @@
 import { keySet, PAGE_KEYS, REPLAY_KEYS } from '../control';
 import type { Pace } from '../control/types';
 import { allowsCrew, isBot, MODES, getMode } from '../modes';
-import { judgedOptions, MATCHES } from '../modes/judging';
+import { MATCHES } from '../modes/judging';
 import type {
   MatchResult,
   ModeDefinition,
@@ -31,6 +31,7 @@ import { createGameView } from '../render';
 import type { Covered, Edges, GameView, ViewOptions } from '../render/types';
 import { ROBOTS } from '../robots';
 import { MEASURED } from '../robots/measured';
+import type { WorldSetup } from '../sim/types';
 import type { Team } from '../spec/field';
 import { createGameUi } from '../ui';
 import type { GameUi, SpeedHelp, UiActions } from '../ui/types';
@@ -78,8 +79,6 @@ export class Game implements UiActions {
   private readonly runToBeat: RunToBeat;
   private screen: Screen = 'home';
   private mode: ModeDefinition = MODES[0]!;
-  /** The number of the last match to judge. */
-  private judged = 1;
   /** Two people share the robot in this match. */
   private isCrew = false;
   /** The step of the path that the match is played for, until it is done. */
@@ -149,9 +148,8 @@ export class Game implements UiActions {
   start(modeId: string, stepId?: string, crew = false): void {
     const { robotId, level, treeValue, breakdowns, botSkill } = this.settings;
     this.mode = getMode(modeId);
-    if (this.mode.isJudged) {
-      return this.startJudged(nextToJudge(this.logbook.judged, MATCHES.length));
-    }
+    if (this.mode.isJudged) return this.startJudged(this.nextToJudge);
+    this.judge.forget();
     this.ownCamera = this.mode.camera;
     this.screen = 'loading';
     this.view.setOptions(this.viewOptions());
@@ -180,13 +178,23 @@ export class Game implements UiActions {
 
   /** Bots drive both robots, so there is nothing to choose but the number of the match. */
   private startJudged(number: number): void {
-    this.judged = number;
     this.screen = 'loading';
     this.step = null;
     this.isCrew = false;
     this.people = People.alone();
     this.ui.showLoading();
-    this.send({ type: 'start', options: judgedOptions(number) });
+    this.judge.prepare(number);
+    if (this.judge.setup) this.showJudging(this.judge.setup);
+  }
+
+  /** While somebody still reads the menu, the computer can play the match that is chosen there. */
+  private playAhead(): void {
+    const chosen = MODES.find(({ id }) => id === this.settings.modeId);
+    this.judge.prepare(chosen?.isJudged ? this.nextToJudge : null);
+  }
+
+  private get nextToJudge(): number {
+    return nextToJudge(this.logbook.judged, MATCHES.length);
   }
 
   private opponent(): OpponentOptions {
@@ -236,7 +244,7 @@ export class Game implements UiActions {
   }
 
   restart(): void {
-    if (this.mode.isJudged) return this.startJudged(this.judged);
+    if (this.mode.isJudged) return this.startJudged(this.judge.current);
     this.start(this.mode.id, this.step?.id, this.isCrew);
   }
 
@@ -246,8 +254,9 @@ export class Game implements UiActions {
   }
 
   quit(): void {
-    this.judge.close();
-    this.send({ type: 'stop' });
+    // A match to judge stays there: perhaps somebody comes back to it.
+    if (this.mode.isJudged) this.judge.close();
+    else this.send({ type: 'stop' });
     this.goHome();
   }
 
@@ -293,6 +302,7 @@ export class Game implements UiActions {
     saveSettings(settings, before);
     this.view.setOptions(this.viewOptions());
     if (settings.robotId !== before.robotId) this.showRobot();
+    if (settings.modeId !== before.modeId && this.screen === 'home') this.playAhead();
     if (settings.driver !== before.driver || settings.keySet !== before.keySet) {
       this.people = this.peopleHere();
     }
@@ -362,6 +372,7 @@ export class Game implements UiActions {
   private refreshHome(): void {
     if (this.screen !== 'home') return;
     this.ui.showHome(this.settings, this.logbook.known, this.logbook.judged);
+    this.playAhead();
   }
 
   private goHome(): void {
@@ -500,10 +511,10 @@ export class Game implements UiActions {
     this.waiting = false;
     if (message.type === 'error') return this.fail(message.message);
     if (message.type === 'ready') {
-      if (this.screen !== 'loading') return;
+      if (getMode(message.options.modeId).isJudged) return this.meetJudged(message.setup);
+      if (this.screen !== 'loading' || this.mode.isJudged) return;
       this.view.load(message.setup, this.teams);
       this.live = null;
-      if (this.mode.isJudged) return this.showJudging();
       this.screen = 'match';
       this.ui.showMatch(this.mode, this.settingsHere, this.step, this.isCrew);
       this.runToBeat.start(this.mode, message.options, message.setup);
@@ -515,6 +526,7 @@ export class Game implements UiActions {
       if (!document.hasFocus()) this.pause();
       return;
     }
+    if (message.type === 'truth') return this.judge.learn(message);
     if (this.screen === 'judging') return this.hearJudged(message);
     if (message.type === 'review') return this.showReplay(message);
     if (message.type === 'scene') return this.replay.receive(message);
@@ -561,15 +573,21 @@ export class Game implements UiActions {
     if (message.isBehind && !result) this.ask();
   }
 
-  private showJudging(): void {
+  private meetJudged(setup: WorldSetup): void {
+    this.judge.meet(setup);
+    if (this.screen === 'loading' && this.mode.isJudged) this.showJudging(setup);
+  }
+
+  private showJudging(setup: WorldSetup): void {
+    this.view.load(setup, this.teams);
+    this.live = null;
     this.screen = 'judging';
-    this.judge.open(this.judged);
+    this.judge.open();
     if (!document.hasFocus()) this.pause();
   }
 
   private hearJudged(message: FromWorker): void {
-    if (message.type === 'truth') this.judge.learn(message);
-    else if (message.type === 'scene') this.judge.receive(message);
+    if (message.type === 'scene') this.judge.receive(message);
     else if (message.type === 'review') this.judge.review(message);
   }
 
@@ -595,6 +613,7 @@ export class Game implements UiActions {
   private fail(details: string): void {
     console.error('The physics stopped:', details);
     this.screen = 'error';
+    this.judge.forget();
     this.send({ type: 'stop' });
     this.ui.showError();
   }

@@ -5,6 +5,7 @@ import {
   CallBook,
   END_RULES,
   isWrong,
+  judgedOptions,
   markOf,
   MATCHES,
   PLAY_RULES,
@@ -13,6 +14,7 @@ import {
 } from '../modes/judging';
 import { nextToJudge } from '../progress';
 import type { GameView, Overview } from '../render/types';
+import type { WorldSetup } from '../sim/types';
 import { TEAMS, type Team } from '../spec/field';
 import { MATCH_SECONDS, type EndPenaltyId, type PlayPenaltyId } from '../spec/rules';
 import type { EndPicture, GameUi, JudgeActions, JudgeStage, Ruling } from '../ui/types';
@@ -31,19 +33,25 @@ const FASTER = 4;
 const BREAK = 100;
 /** Seconds: the picture stays so far behind the computer that every call can be judged at once. */
 const BEHIND = 1;
-/** The picture that has caught up with the computer waits until it is so far behind again. */
+/**
+ * The picture that has caught up with the computer waits until it is so far behind again. Each time it
+ * waits for twice as much: one long break is better than many short ones.
+ */
 const HEAD_START = 6;
+const NOTHING: Truth = { type: 'truth', log: [], known: 0, end: null };
+
 const SIDES = TEAMS.map((team) => ({ team, part: 'side' }) as const);
 const LOOKS: readonly Overview[] = ['field', ...SIDES];
 
 export class JudgeRoom implements JudgeActions {
   private stage: JudgeStage | null = null;
-  private number = 1;
+  /** The match that the computer plays or has played, and its field as soon as it is there. */
+  private number: number | null = null;
+  private field: WorldSetup | null = null;
   private book = new CallBook();
   private time = 0;
-  /** Up to this time the answers are known. */
-  private known = 0;
-  private end: number | null = null;
+  private truth = NOTHING;
+  private headStart = HEAD_START;
   private isFaster = false;
   private isPaused = false;
   /** The picture has caught up with the computer. */
@@ -70,19 +78,54 @@ export class JudgeRoom implements JudgeActions {
     this.projector = new Projector(view, send, () => undefined);
   }
 
-  /** `number`: which one of the matches it is, from 1. */
-  open(number: number): void {
+  /**
+   * Lets the computer play this match, counted from 1, so that nobody has to wait for it later. What it
+   * has played already it does not play again. Null: none.
+   */
+  prepare(number: number | null): void {
+    if (number === this.number) return;
+    this.forget();
     this.number = number;
+    if (number === null) this.send({ type: 'stop' });
+    else this.send({ type: 'start', options: judgedOptions(number) });
+  }
+
+  /** The worker has something else to do now. */
+  forget(): void {
+    this.close();
+    this.number = this.field = null;
+    this.truth = NOTHING;
+  }
+
+  /** The field is there, and the robots start. */
+  meet(field: WorldSetup): void {
+    if (this.number !== null) this.field = field;
+  }
+
+  /** The number of the match, from 1. */
+  get current(): number {
+    return this.number ?? 1;
+  }
+
+  /** Null as long as there is nothing to see. */
+  get setup(): WorldSetup | null {
+    return this.field;
+  }
+
+  /** The prepared match begins. */
+  open(): void {
     this.book = new CallBook();
-    this.time = this.known = 0;
-    this.end = this.team = this.rule = this.ruling = this.playback = this.picture = null;
+    this.book.learn(this.truth.log);
+    this.time = 0;
+    this.headStart = HEAD_START;
+    this.team = this.rule = this.ruling = this.playback = this.picture = null;
     this.isFaster = this.isPaused = false;
     this.isWaiting = true;
     this.lastMs = NaN;
     this.projector.reset();
     this.stage = 'watch';
     this.lookOver('field');
-    this.ui.openJudge({ number, of: MATCHES.length, seconds: MATCH_SECONDS });
+    this.ui.openJudge({ number: this.number!, of: MATCHES.length, seconds: MATCH_SECONDS });
   }
 
   close(): void {
@@ -91,10 +134,11 @@ export class JudgeRoom implements JudgeActions {
   }
 
   /** The computer has played on. */
-  learn({ log, known, end }: Truth): void {
-    this.book.learn(log);
-    this.known = known;
-    this.end = end;
+  learn(truth: Truth): void {
+    // What comes before the field still belongs to the match before.
+    if (!this.field) return;
+    this.truth = truth;
+    this.book.learn(truth.log);
   }
 
   whistle(): void {
@@ -211,11 +255,11 @@ export class JudgeRoom implements JudgeActions {
     this.lastMs = nowMs;
     if (!this.isPaused) this.advance(passed);
     const { stage, playback, time, isWaiting, isFaster, isPaused, look } = this;
-    const { team, rule, ruling, picture, book } = this;
+    const { team, rule, ruling, picture, book, truth } = this;
     this.projector.ask(playback?.time ?? time);
     this.ui.drawJudge({
       ...{ stage, time, isWaiting, isFaster, isPaused, look, team, rule, ruling, picture },
-      ...{ judgement: book.judgement, calls: book.all },
+      ...{ judgement: book.judgement, calls: book.all, known: truth.known },
     });
   }
 
@@ -263,15 +307,16 @@ export class JudgeRoom implements JudgeActions {
       return;
     }
     if (this.stage !== 'watch') return;
-    const { end, known } = this;
-    if (this.isWaiting) this.isWaiting = end === null && known < this.time + HEAD_START;
+    const { end, known } = this.truth;
+    if (this.isWaiting) this.isWaiting = end === null && known < this.time + this.headStart;
     if (this.isWaiting) return;
     const last = end ?? Math.max(this.time, known - BEHIND);
     this.time = Math.min(last, this.time + seconds * (this.isFaster ? FASTER : 1));
     this.book.watchTo(this.time);
     if (this.time < last) return;
-    if (end === null) this.isWaiting = true;
-    else this.openPicture('blue');
+    if (end !== null) return this.openPicture('blue');
+    this.isWaiting = true;
+    this.headStart *= 2;
   }
 
   private callWhenReady(): void {
@@ -320,7 +365,8 @@ export class JudgeRoom implements JudgeActions {
   }
 
   private finish(): void {
-    const { book, number, logbook } = this;
+    const { book, logbook } = this;
+    const number = this.number!;
     const best = logbook.judged[number] ?? null;
     const saved = logbook.judge(number, markOf(book.judgement));
     const next = nextToJudge(logbook.judged, MATCHES.length);

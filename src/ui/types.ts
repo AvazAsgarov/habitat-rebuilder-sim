@@ -126,7 +126,9 @@ export interface JudgeState {
   readonly stage: JudgeStage;
   /** Match time in seconds. */
   readonly time: number;
-  /** The computer has to play on first. */
+  /** So far the computer has played the match, in seconds. Infinite after its end. */
+  readonly known: number;
+  /** The picture has caught up with it. */
   readonly isWaiting: boolean;
   readonly isFaster: boolean;
   readonly isPaused: boolean;

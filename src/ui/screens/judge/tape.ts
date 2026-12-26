@@ -12,6 +12,7 @@ export function createJudgeTape() {
   let calls: readonly Call[] = [];
   const scale = el('div', { class: 'reel-scale', 'aria-hidden': 'true' });
   const flags = el('div', { class: 'judge-flags', 'aria-hidden': 'true' });
+  const known = el('i', { class: 'judge-known' });
   const head = el('i', { class: 'reel-head' });
   const setJudgement = onChange((judgement: Judgement) =>
     flags.replaceChildren(
@@ -23,7 +24,7 @@ export function createJudgeTape() {
     ),
   );
   return {
-    element: el('div', { class: 'reel judge-reel' }, scale, flags, head),
+    element: el('div', { class: 'reel judge-reel' }, known, scale, flags, head),
     open(seconds: number) {
       match = { start: 0, end: seconds };
       const marks = marksOf(match, seconds);
@@ -37,10 +38,11 @@ export function createJudgeTape() {
         ),
       );
     },
-    draw({ time, calls: made, judgement }: JudgeState) {
+    draw({ time, calls: made, judgement, known: until }: JudgeState) {
       calls = made;
       setJudgement(judgement);
       head.style.left = percent(shareOf(time, match));
+      known.style.width = percent(shareOf(Math.min(until, match.end), match));
     },
   };
 }
