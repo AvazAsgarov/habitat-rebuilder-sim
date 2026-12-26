@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { startButton } from './pages';
 import { expect, test } from './problems';
 
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
@@ -17,7 +18,7 @@ test('a phone says what the game needs, and gives the link away', async ({ page,
   });
   await page.goto('/?from=a-chat');
   await expect(need(page)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Start' })).toHaveCount(0);
+  await expect(startButton(page)).toHaveCount(0);
   await copy(page).tap();
   await expect(page.getByRole('status')).toHaveText('Copied. Send it to your laptop.');
   await expect(page.locator('html')).toHaveAttribute('data-copied', `${baseURL}/`);
@@ -55,6 +56,6 @@ test('whoever has a keyboard all the same plays', async ({ page }) => {
   await page.goto('/');
   await expect(need(page)).toBeVisible();
   await page.keyboard.press('Space');
-  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+  await expect(startButton(page)).toBeVisible();
   await expect(need(page)).toHaveCount(0);
 });

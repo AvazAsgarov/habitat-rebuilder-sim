@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { tabTo } from './keyboard';
+import { matchBegins, pauseMenu } from './pages';
 import { expect, test } from './problems';
 
 // Wide enough for the names of all robots, small enough for a machine without a graphics card.
@@ -24,9 +25,9 @@ test('with the keyboard alone: choose each robot, play it, and find its keys @ev
     if (index > 0) await page.keyboard.press('ArrowRight');
     await expect(chosen(page, name)).toBeChecked();
     await page.keyboard.press('Enter');
-    await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+    await matchBegins(page);
     await page.keyboard.press('Escape');
-    const pause = page.getByRole('dialog', { name: 'Paused' });
+    const pause = pauseMenu(page);
     await expect(pause).toContainText(name);
     await expect(pause.getByText(key)).toBeVisible();
     // For a quarter of a second the menu ignores Enter: it may still be held from driving.
@@ -105,5 +106,5 @@ test('Enter starts the next step also after a drag, when no button has the focus
   await page.mouse.up();
   await expect(page.getByRole('button', { name: /^Next step/ })).not.toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+  await matchBegins(page);
 });
