@@ -54,8 +54,13 @@
 .two-keyboard {
   align-self: center;
   /* As high as the window allows, and never wider than the page. */
-  width: clamp(26rem, 3.3 * (100vh - 31rem), 48rem);
+  width: clamp(26rem, 3.3 * (100vh - 31rem), 54rem);
   max-width: 100%;
+}
+
+/* What the two say to each other needs a line more. */
+.two[data-kind='together'] .two-keyboard {
+  width: clamp(24rem, 3.3 * (100vh - 35.5rem), 48rem);
 }
 
 /* The names, on tape in front of their half of the keyboard */
@@ -151,7 +156,7 @@
   padding: 0.24rem 0.4rem 0.32rem;
 }
 
-[data-owner='red'] .rows .taped input:checked + span::before {
+[data-owner='red'] .taped input:checked + span::before {
   background: var(--red);
 }
 
@@ -205,11 +210,6 @@
   gap: 0.9rem;
 }
 
-.two-go .main-button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
 .ready {
   display: flex;
   align-items: center;
@@ -259,11 +259,6 @@
   margin: 0 auto 0 0;
 }
 
-.two-narrow {
-  color: var(--red-text);
-  font-weight: 600;
-}
-
 @media (max-width: 860px) {
   .two-kind {
     flex-wrap: wrap;
@@ -299,4 +294,51 @@
   .rows :is(legend, .row-title) {
     display: none;
   }
+}
+
+/* The same drawing in the pause, with the names below it */
+.two-help {
+  display: grid;
+  gap: 0.8rem;
+  align-content: start;
+}
+
+.two-help-names {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.sheet .two-tape {
+  padding: 0.1rem 0.8rem 0.2rem;
+  background: var(--owner);
+  color: var(--on-owner);
+  font-weight: 700;
+  clip-path: var(--torn);
+}
+
+.two-help-names .two-tape:last-child {
+  text-align: right;
+}
+
+.two-help-both {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.4rem;
+}
+
+.two-help-both div {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.two-recipes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1.2rem 1.8rem;
+}
+
+.two-recipes .two-tape {
+  margin-bottom: 0.7rem;
 }

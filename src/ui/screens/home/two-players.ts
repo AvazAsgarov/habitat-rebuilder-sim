@@ -8,11 +8,10 @@ import type { Action, AssistLevel, Pace } from '../../../control/types';
 import { allowsCrew } from '../../../modes';
 import type { ModeDefinition } from '../../../modes/types';
 import type { Settings } from '../../../progress/types';
-import { JOB_NAMES } from '../../logic/calls';
-import { fitsTwo } from '../../logic/halves';
+import { fitsTwo, TOO_NARROW } from '../../logic/halves';
 import { keyZones, type Owner } from '../../logic/key-zones';
 import { LEVEL_NAMES, PACE_NAMES, SKILL_NAMES } from '../../logic/names';
-import { choiceOf, choose, peopleOf, swapJobs, swapSides } from '../../logic/people';
+import { choiceOf, choose, OWNER_NAMES, peopleOf, swapJobs, swapSides } from '../../logic/people';
 import { callList } from '../../parts/calls';
 import { choice } from '../../parts/choice';
 import { el, onChange } from '../../parts/dom';
@@ -33,7 +32,6 @@ export interface TwoPlayersActions {
 /** Long enough to see that both are ready. */
 const START_MS = 450;
 
-const NAMES: Record<Owner, string> = { blue: 'Blue', red: 'Red', ...JOB_NAMES };
 const JOBS: Record<Owner, string> = {
   blue: 'has the left half of the picture',
   red: 'has the right half of the picture',
@@ -146,11 +144,7 @@ export function createTwoPlayersPage(
 
   const ready = { left: createReady(), right: createReady() };
   const go = mainButton('Start');
-  const tooNarrow = el(
-    'p',
-    { class: 'two-narrow', role: 'status' },
-    'Two halves need a wider window.',
-  );
+  const tooNarrow = el('p', { class: 'too-narrow', role: 'status' }, TOO_NARROW);
   const check = el('button', { type: 'button', class: 'page-link' }, 'Check the keyboard');
   check.append(icon('right'));
   check.addEventListener('click', checkKeys);
@@ -265,7 +259,7 @@ function createHead() {
     element,
     show(owner: Owner): void {
       element.dataset.owner = owner;
-      name.textContent = NAMES[owner];
+      name.textContent = OWNER_NAMES[owner];
       job.textContent = JOBS[owner];
     },
   };

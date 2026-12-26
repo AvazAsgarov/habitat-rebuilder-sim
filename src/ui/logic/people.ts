@@ -4,6 +4,7 @@ import type { AssistLevel, Pace } from '../../control/types';
 import { paceOf } from '../../progress';
 import type { Settings } from '../../progress/types';
 import type { RobotDefinition } from '../../robots/types';
+import { JOB_NAMES } from './calls';
 import type { Owner, Person } from './key-zones';
 
 export interface OwnChoice {
@@ -32,6 +33,8 @@ export const swapJobs = ({ driver }: Settings): Partial<Settings> => ({
   driver: driver === 'left' ? 'right' : 'left',
 });
 
+export const OWNER_NAMES: Record<Owner, string> = { blue: 'Blue', red: 'Red', ...JOB_NAMES };
+
 const ownerOf = ({ crew, driver }: Settings, side: Side): Owner =>
   crew ? (driver === side ? 'driver' : 'operator') : side === 'left' ? 'blue' : 'red';
 
@@ -39,8 +42,8 @@ const ownerOf = ({ crew, driver }: Settings, side: Side): Owner =>
 export function peopleOf(
   settings: Settings,
   robots: readonly RobotDefinition[],
-): Record<Side, Person> {
-  const person = (side: Side): Person => {
+): Record<Side, Person & { readonly robot: RobotDefinition }> {
+  const person = (side: Side) => {
     const { robotId, level } = choiceOf(settings, settings.crew ? 'left' : side);
     const robot = robots.find(({ id }) => id === robotId) ?? robots[0]!;
     return { owner: ownerOf(settings, side), robot, level };

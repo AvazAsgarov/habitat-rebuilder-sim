@@ -3,7 +3,6 @@ import type { RuleEvent } from '../../rules/types';
 import type { Team } from '../../spec/field';
 import { RULES } from '../../spec/rules';
 import { formatMoment, formatPoints } from '../logic/format';
-import { pageKey } from '../logic/key-names';
 import { el } from './dom';
 import { keycaps } from './keycaps';
 
@@ -44,18 +43,15 @@ export function createPenaltyList() {
   return {
     element,
     /** With two teams, `names` says whose penalty it was. */
-    start(
-      matchSeconds: number | null,
-      names: ((team: Team) => string) | null,
-      keyName = pageKey('penalties'),
-    ) {
+    start(matchSeconds: number | null, names: ((team: Team) => string) | null) {
       penalties = [];
-      key.replaceChildren(keycaps([keyName]));
       seconds = matchSeconds;
       nameOf = names;
       element.hidden = true;
       draw();
     },
+    /** Two people have other keys than one. */
+    setKey: (name: string) => key.replaceChildren(keycaps([name])),
     add(events: readonly RuleEvent[]) {
       penalties.push(...events);
       draw();

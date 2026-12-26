@@ -9,11 +9,12 @@ import type { Moment, Scores } from '../../modes/types';
 import { paceOf } from '../../progress';
 import type { Settings } from '../../progress/types';
 import type { Edges } from '../../render/types';
+import type { RobotDefinition } from '../../robots/types';
 import type { Team } from '../../spec/field';
 import { pullNow } from '../logic/damage';
 import { edgesBehind } from '../logic/display-edges';
 import { NO_HINT, warningNow } from '../logic/hints';
-import { friendSigns, nameOf } from '../logic/key-names';
+import { friendSigns, nameOf, type KeySigns } from '../logic/key-names';
 import { spokenWords } from '../logic/spoken';
 import { SIDE_NAMES } from '../logic/team-words';
 import { createCountdown } from '../parts/countdown';
@@ -129,6 +130,7 @@ export function createMatchForTwo(
     setSettings(settings) {
       last = settings;
       for (const half of both) half.setSettings(settings);
+      drawPageKeys(settings);
     },
     showKeys(shown) {
       showsKeys = shown;
@@ -187,14 +189,21 @@ function createHalf(side: Side) {
     el('div', { class: 'half-keys' }, keys),
     countdown.element,
   );
-  let signs = friendSigns(keySet('arrows'), side);
+  let signs: KeySigns;
   let own: Pick<Settings, 'level' | 'camera'> & { pace: ReturnType<typeof paceOf> };
+  let robot: RobotDefinition;
   let above = false;
   let hasMoved = false;
 
   const take = (settings: Settings): void => {
-    const { level, pace, camera } = side === 'left' ? settings : settings.friend;
-    own = { level, camera, pace: paceOf({ level, pace }) };
+    const chosen = side === 'left' ? settings : settings.friend;
+    const { level } = chosen;
+    own = { level, camera: chosen.camera, pace: paceOf(chosen) };
+    // The two may have found out in the pause that other keys work better.
+    const set = keySet(settings.keySet);
+    signs = friendSigns(set, side);
+    keyList.replaceChildren(...friendKeyList(robot, level, signs, camera));
+    penalties.setKey(nameOf(set.both.penalties));
   };
 
   return {
@@ -210,14 +219,12 @@ function createHalf(side: Side) {
     /** True once after the view from above has begun or ended. */
     hasMovedCamera: () => hasMoved && !(hasMoved = false),
     start({ mode, robotOf, settings }: StartedMatch) {
+      robot = robotOf((side === 'left' ? settings : settings.friend).robotId);
       take(settings);
-      signs = friendSigns(keySet(settings.keySet), side);
-      const { robotId } = side === 'left' ? settings : settings.friend;
-      keyList.replaceChildren(...friendKeyList(robotOf(robotId), own.level, signs, camera));
       counters.reset();
       hint.set(NO_HINT);
       news.start({ team, isFriends: true, isDuel: false });
-      penalties.start(mode.seconds, null, nameOf(keySet(settings.keySet).both.penalties));
+      penalties.start(mode.seconds, null);
       countdown.start(SIDE_NAMES[team], team);
     },
     update(status: Parameters<typeof counters.update>[0], isFree: boolean) {

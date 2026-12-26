@@ -1,7 +1,8 @@
 /** Menus and match display: shows one screen at a time over the canvas. */
-import { PAGE_KEYS } from '../control';
+import { keySet, PAGE_KEYS } from '../control';
 import type { ModeDefinition, SessionStatus } from '../modes/types';
 import type { RobotDefinition } from '../robots/types';
+import { fitsTwo } from './logic/halves';
 import { isOver } from './logic/phase';
 import { createSpeedLine } from './parts/speed-line';
 import { createHome } from './screens/home';
@@ -26,9 +27,9 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     () => actions.pause(),
     (edges, team) => actions.coverMatch(edges, team),
   );
-  /** One robot has the whole picture, two friends have half of it each. */
+  /** One robot has the whole picture, two friends have half of it each. Only one is in the page. */
   let match = matchForOne;
-  const pause = createPause(actions);
+  const pause = createPause(data, actions);
   const replay = createReplay(actions);
   const result = createResult(data, actions);
   const error = createError();
@@ -43,13 +44,18 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
   };
   for (const screen of Object.values(screens)) screen.hidden = true;
   const speedLine = createSpeedLine();
-  matchForTwo.element.hidden = true;
-  root.replaceChildren(...Object.values(screens), matchForTwo.element, speedLine.element);
+  root.replaceChildren(...Object.values(screens), speedLine.element);
 
   let current: ScreenName | null = null;
   let mode: ModeDefinition | null = null;
   let status: SessionStatus | null = null;
   let isCrew = false;
+  /** Two people have other keys than one. */
+  let penaltyKey: string = PAGE_KEYS.penalties;
+  const setKeys = (id: string): void => {
+    const areTwo = isCrew || match === matchForTwo;
+    penaltyKey = areTwo ? keySet(id).both.penalties : PAGE_KEYS.penalties;
+  };
 
   const robotOf = (robotId: string): RobotDefinition =>
     data.robots.find(({ id }) => id === robotId) ?? data.robots[0]!;
@@ -69,12 +75,20 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
   // Keys of the display itself: the penalty list, and in a drill the way back to its start.
   window.addEventListener('keydown', (event) => {
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.code === PAGE_KEYS.penalties && current === 'match') match.toggleLog();
+    if (event.code === penaltyKey && current === 'match') match.toggleLog();
     if (event.code !== PAGE_KEYS.back || !mode?.drill) return;
     if (current === 'result') result.restartByKey();
     // Not in the pause menu: there the key looks like the way back, and would throw a run away.
     else if (current === 'match' && canLeaveRun()) actions.restart();
   });
+
+  /** Two halves that are too narrow wait in the pause menu, which asks for a wider window. */
+  const pauseIfNarrow = (): void => {
+    if (current === 'match' && match === matchForTwo && !fitsTwo(window.innerWidth)) {
+      actions.pause();
+    }
+  };
+  window.addEventListener('resize', pauseIfNarrow);
 
   return {
     showSpeedHelp: speedLine.show,
@@ -91,11 +105,14 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       mode = nextMode;
       status = null;
       isCrew = crew;
-      match.element.hidden = true;
       match = mode.opponent === 'friend' ? matchForTwo : matchForOne;
+      screens.match.replaceWith(match.element);
       screens.match = match.element;
       match.start({ mode, robotOf, settings, step, isCrew });
+      setKeys(settings.keySet);
       show('match');
+      // The game has to finish its own part of the change first.
+      queueMicrotask(pauseIfNarrow);
     },
     updateMatch(nextStatus, isFree, isFriendFree = false) {
       status = nextStatus;
@@ -118,14 +135,17 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     showPause(settings, isFree) {
       if (current === 'pause') return;
       match.pause();
-      pause.show(settings, robotOf(settings.robotId), mode, status, isFree);
+      pause.show({ settings, mode, status, isFree, isCrew });
       show('pause');
       pause.focus();
     },
     hidePause() {
       if (current !== 'pause') return;
       show('match');
+      match.setSettings(pause.settings());
+      setKeys(pause.settings().keySet);
       match.resume();
+      queueMicrotask(pauseIfNarrow);
     },
     openReplay(replayData) {
       match.pause();

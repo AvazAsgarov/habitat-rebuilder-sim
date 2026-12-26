@@ -17,7 +17,7 @@ import { pullNow } from '../logic/damage';
 import { formatCount } from '../logic/format';
 import { goalLine } from '../logic/goal';
 import { NO_HINT, warningNow, type Hint } from '../logic/hints';
-import { ALONE, crewSigns, keyFor, pageKey } from '../logic/key-names';
+import { ALONE, crewSigns, keyFor, nameOf as nameOfKey, pageKey } from '../logic/key-names';
 import { spokenWords } from '../logic/spoken';
 import { createSteadyLine } from '../logic/steady';
 import { SIDE_NAMES, sideOf } from '../logic/team-words';
@@ -89,6 +89,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   /** Only for two people who share the robot. */
   let calls: CallWatch | null = null;
   let signs = ALONE;
+  let ownRobot: RobotDefinition;
 
   const soloBoard = createSoloBoard();
   const duelBoard = createDuelBoard();
@@ -140,6 +141,15 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   const keyHint = el('p', { class: 'plate key-hint' });
   const hintFor = (text: string, key: string): HTMLElement =>
     el('span', {}, el('span', {}, text), keycaps([key]));
+  /** A crew may have found out in the pause that other keys work better. */
+  function drawKeys({ keySet: id, driver }: Settings): void {
+    const set = keySet(id);
+    signs = calls ? crewSigns(set, driver) : ALONE;
+    penalties.setKey(calls ? nameOfKey(set.both.penalties) : pageKey('penalties'));
+    keyList.replaceChildren(
+      ...(calls ? crewKeyList(ownRobot, level, set, driver) : matchKeys(ownRobot, level, mode!)),
+    );
+  }
   const showKeys = (shown: boolean): void => {
     keyHelp.hidden = !shown;
     keyHint.hidden = shown;
@@ -212,10 +222,8 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       mode = nextMode;
       last = null;
       step = nextStep;
-      const robot = robotOf(settings.robotId);
-      const set = keySet(settings.keySet);
+      ownRobot = robotOf(settings.robotId);
       calls = isCrew ? new CallWatch() : null;
-      signs = isCrew ? crewSigns(set, settings.driver) : ALONE;
       level = settings.level;
       pace = paceOf(settings);
       reachedAt = null;
@@ -230,7 +238,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       drillBoard.element.hidden = !isDrill();
       soloBoard.start(mode);
       duelBoard.start(mode);
-      if (isDrill()) drillBoard.start(mode, { robotId: robot.id, pace: paceOf(settings) });
+      if (isDrill()) drillBoard.start(mode, { robotId: ownRobot.id, pace: paceOf(settings) });
       // The steps of a drill already say what is in the hand and what lies where.
       counters.element.hidden = isDrill();
       news.start({ team, isFriends: false, isDuel: isDuel() });
@@ -242,11 +250,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       countdown.start(isDuel() ? 'You are blue' : null);
       chosenCamera = settings.camera;
       setCamera(CAMERA_NAMES[chosenCamera]);
-      keyList.replaceChildren(
-        ...(isCrew
-          ? crewKeyList(robot, settings.level, set, settings.driver)
-          : matchKeys(robot, settings.level, mode)),
-      );
+      drawKeys(settings);
       // The keys hide by themselves after the first match, and most drills come later.
       keyHint.replaceChildren(
         ...(isDrill() ? [hintFor('Again', pageKey('back'))] : []),
@@ -313,6 +317,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
     setSettings(settings) {
       chosenCamera = settings.camera;
       pace = paceOf(settings);
+      drawKeys(settings);
     },
     pause: news.pause,
     resume: news.resume,
