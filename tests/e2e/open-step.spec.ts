@@ -124,6 +124,7 @@ test('a cone in the hand is not a first block', async ({ page }) => {
       wayOffCone: null,
       wayFree: null,
       isRescueAsked: false,
+      isRescueFree: false,
     },
     loose: 0,
   };

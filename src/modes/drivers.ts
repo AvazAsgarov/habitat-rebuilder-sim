@@ -11,7 +11,6 @@ import {
   type DriverMemory,
   type HandMemory,
   type HoldMemory,
-  type RescueKeyMemory,
   type WayOff,
 } from '../control';
 import { createBot } from '../control/bot';
@@ -31,7 +30,6 @@ export interface PlayerMemory {
   readonly hand: HandMemory;
   readonly cone: ConeMemory;
   readonly hold: HoldMemory;
-  readonly rescueKey: RescueKeyMemory;
   readonly fastest: Pace;
 }
 
@@ -65,7 +63,6 @@ export class Player implements Bot {
       hand: this.handWatch.save(),
       cone: this.coneWatch.save(),
       hold: this.holdWatch.save(),
-      rescueKey: this.rescueKey.save(),
       fastest: this.fastestPace,
     };
   }
@@ -74,13 +71,13 @@ export class Player implements Bot {
    * The keys that are down now stay down: they belong to the present and not to the past. The speed
    * is a setting: it stays as the player has chosen it since.
    */
-  restore({ driver, bumper, hand, cone, hold, rescueKey, fastest }: PlayerMemory): void {
+  restore({ driver, bumper, hand, cone, hold, fastest }: PlayerMemory): void {
     this.driver.restore(driver);
     this.bumperWatch.restore(bumper);
     this.handWatch.restore(hand);
     this.coneWatch.restore(cone);
     this.holdWatch.restore(hold);
-    this.rescueKey.restore(rescueKey);
+    this.rescueKey.forget();
     this.fastestPace = faster(this.pace, fastest);
     this.forgetPresses();
   }
@@ -135,7 +132,8 @@ export class Player implements Bot {
     const robot = state.robots.find(({ team }) => team === this.team)!;
     const { held, pressed } = this;
     // Also a press that was over before the next picture.
-    const isHeld = this.rescueKey.update(held.has('rescue') || pressed.has('rescue'), dt);
+    const isDown = held.has('rescue') || pressed.has('rescue');
+    const isHeld = this.rescueKey.update(isDown, robot.rescueIn === null, dt);
     const key = held.has('forward') ? 'forward' : 'back';
     const driven = held.has('forward') === held.has('back') ? null : key;
     this.bumperWatch.update(robot, driven !== null, dt);

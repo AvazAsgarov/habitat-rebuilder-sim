@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { ROBOTS } from '../../src/robots';
 import { tabTo } from './keyboard';
 import { expect, test } from './problems';
+import { waitForButtons } from './quiet-keys';
 import { result, visitWith } from './visit';
 
 const [classBot, treeLifter] = ROBOTS;
@@ -86,7 +87,7 @@ test('with the keyboard alone: choose an opponent, play, pay, and stop', async (
   await expect(end).toContainText('Only a whole match counts.');
 
   // The first second after the match belongs to keys that are still held.
-  await page.waitForTimeout(1100);
+  await waitForButtons(page);
   await page.keyboard.press('Enter');
   await expect(board(page, 'Regular bot')).toBeVisible({ timeout: 30_000 });
   await expect(own).toHaveText('0');
