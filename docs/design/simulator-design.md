@@ -116,6 +116,24 @@ The reasons:
 
 A crew is one pair of hands: the page joins the keys of both. So two people can do exactly what one can, and the physics does not know the difference. Two friends play the match that each would have alone, as long as their robots do not meet. `src/modes/two-people.test.ts` checks both.
 
+**Choosing.** Both sit in front of the same page, so nobody has to wait for the mouse: the left one chooses with the driving keys, the right one with theirs, and each says "ready" with the key for the claw. The page shows the keys as a drawn keyboard in the colours of the two, because a list of keys says nothing about where the hands lie.
+
+**Two halves.** The clock stands in the middle, for both. Beside it are the points and the trees of each team, and each half shows only what is about its own robot: pieces, warnings, penalties, keys. Cards stand at the outer edges, because the robots meet in the middle. A window below 900 pixels has no room for that. The match then waits in the pause menu, which asks for a wider window.
+
+**What a crew says out loud.** Five calls are enough, and each one lets the other person do something that would go wrong a moment earlier:
+
+| Who | Call | Then the other one |
+|---|---|---|
+| Operator | Stop! | stands still |
+| Operator | Got it! | drives off |
+| Driver | Bumper! | brings the arm up |
+| Driver | In place! | goes down and lets go |
+| Operator | Free! | backs away |
+
+With the help on Easy the display shows the call that comes next. Every other hint names the person who has to do it. The calls are our own idea, not a part of the rules.
+
+**The result for two** names the winner, what decided the match and what each team lost points for. The keys of the two are still down when the clock ends. So its buttons start to listen when both have let go of the keys for a second.
+
 ## The referee
 
 The match display shows two numbers: penalties so far, and the score if the match ended now. Rules that the official text leaves open are listed with our reading in [rule interpretations](../competition/rule-interpretations.md).

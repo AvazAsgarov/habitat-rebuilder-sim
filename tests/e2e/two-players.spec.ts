@@ -174,6 +174,9 @@ test('in the pause both find their keys and their speed, and one window is wide 
   await expect(half(page, 'Blue')).toBeVisible();
   await page.setViewportSize({ width: 800, height: 600 });
   await expect(pause, 'the match waits for room').toBeVisible();
+  // Nobody has to drive for this, so it needs no room.
+  await pause.getByRole('button', { name: /^End and count/ }).click();
+  await expect(pause).toBeHidden();
 });
 
 test('the result names the winner and waits until both hands are quiet', async ({ page }) => {
@@ -215,4 +218,15 @@ test('the results name both teams of a match of two friends', async ({ page }) =
   const rows = page.getByRole('table').last().locator('tbody tr');
   await expect(rows.nth(0)).toContainText('Red beat Blue');
   await expect(rows.nth(1)).toContainText('Two players, Solo match');
+});
+
+test('the settings lead to the keyboard check and back', async ({ page }) => {
+  await visitWith(page, { settings: { quality: 'fast' } });
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const link = page.getByRole('button', { name: 'Check the keyboard for two players' });
+  await link.click();
+  await expect(page.getByRole('heading', { name: 'Keyboard check' })).toBeVisible();
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+  await expect(link).toBeFocused();
 });
