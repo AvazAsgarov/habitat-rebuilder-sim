@@ -24,6 +24,7 @@ const OPTIONS: SessionOptions = {
   seed: 7,
 };
 const RIVAL = { robotId: 'tree-lifter', skill: 'regular' } as const;
+const FRIEND = { robotId: 'tree-lifter', level: 'easy', pace: 'calm' } as const;
 const COUNTDOWN = 3 * 120;
 
 const atHome = () => scene().robot('blue', 12, 129, DRIVES);
@@ -715,11 +716,12 @@ describe('going back', () => {
 
   test.each(MODES.filter(({ opponent, drill }) => opponent || drill))(
     'is not possible in $title, and costs nothing there',
-    async ({ id }) => {
+    async ({ id, opponent: kind }) => {
+      const opponent = kind === 'friend' ? FRIEND : RIVAL;
       // Precision looks at the pieces 3 to 5.
       const show = () => atHome().robot('red', 129, 129, DRIVES).tree([3, 4, 5], 'blue', 0);
       const makeBot: BotFactory = () => ({ update: () => ({ command: IDLE, rescue: false }) });
-      const { session, world, run } = await start({ modeId: id, opponent: RIVAL }, show, makeBot);
+      const { session, world, run } = await start({ modeId: id, opponent }, show, makeBot);
       expect(run(3 + 8).status).toMatchObject({ canRewind: false, rewinds: 0 });
       expect(session.rewind()).toBe(false);
       expect(world.saved).toEqual([]);
@@ -737,11 +739,12 @@ test('an unknown mode or robot fails before the physics starts', async () => {
 });
 
 describe('modes', () => {
-  test('free practice, both matches and the drills exist', () => {
+  test('free practice, the three matches and the drills exist', () => {
     expect(MODES.map(({ id, seconds, opponent }) => [id, seconds, opponent])).toEqual([
       ['free-practice', null, undefined],
       ['solo-match', 180, undefined],
       ['bot-match', 180, 'bot'],
+      ['friend-match', 180, 'friend'],
       ['precision', 120, undefined],
       ['ramp-run', 90, undefined],
       ['nursery-rush', 180, 'bot'],

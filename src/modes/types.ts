@@ -62,7 +62,7 @@ export interface SessionOptions extends SetupOptions {
   readonly treeValue: TreeValue;
   /** Hard hits break something on a robot. Off if it is missing. */
   readonly breakdowns?: boolean;
-  /** Two people share the robot: one drives, the other has the arm and the claw. */
+  /** Two people share the robot: one drives, the other has the arm and the claw. See `allowsCrew`. */
   readonly crew?: boolean;
 }
 
@@ -172,6 +172,7 @@ export type OpponentResult = OpponentOptions & {
   readonly team: Team;
   readonly score: TeamScore;
   readonly log: readonly RuleEvent[];
+  readonly damage?: MatchResult['damage'];
 };
 
 export interface MatchResult {
