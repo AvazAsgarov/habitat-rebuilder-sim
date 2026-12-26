@@ -47,8 +47,9 @@ const MOVES = 0.08;
 /** Seconds that it tries a key before it judges it, and the longest time for one. */
 const TRIES_KEY = 0.35;
 const LONGEST = 1.6;
-/** It stops so many metres before the line to the other side. */
+/** It stops so many metres before the line to the other side, and rolls on for a part of a second. */
 const BEFORE_LINE = 0.12;
+const ROLLS_ON = 0.22;
 /** Up to this angle to the line, in radians, it turns while it drives home. */
 const ALONG_LINE = 1;
 /** Seconds until the next one. A robot that is caught again and again saves its points. */
@@ -74,7 +75,7 @@ export class Escape {
     const { player } = this;
     const { mayPush } = this.outlook();
     const seconds = this.heldFor();
-    if (seconds > (mayPush ? GIVES_UP : HOPELESS)) yield* this.callForHelp();
+    if (seconds > (mayPush ? GIVES_UP : HOPELESS) && this.mayCall()) yield* this.callForHelp();
     else if (seconds > 0 && mayPush) yield* this.pushFree();
     else yield* this.makeRoom();
     this.held.until = player.time;
@@ -92,9 +93,10 @@ export class Escape {
     if (!outlook.chase) yield* player.wait(LET_PASS);
   }
 
-  /** Drives back over the line, on the shortest way. The other robot may have to give way. */
+  /** Drives back over the line, on the shortest way. When the other robot blocks it, the team helps. */
   *goHome(): Keys {
     const { player, guard } = this;
+    if (this.heldFor() > GIVES_UP && this.mayCall()) return yield* this.callForHelp();
     const outlook = this.outlook();
     const way = yield* wayHome(player, outlook);
     guard.reset();
@@ -102,6 +104,7 @@ export class Escape {
     else if (outlook.mayPush) yield* this.hold(this.keysHome(), TRIES_KEY);
     else yield* player.wait(LOOK_AGAIN);
     guard.reset();
+    this.held.until = player.time;
   }
 
   private keysHome(): Action[] {
@@ -139,14 +142,24 @@ export class Escape {
       const since = player.time;
       while (player.time - since < LONGEST) {
         yield* player.hold(...keys);
-        const [x, , z] = player.own.velocity;
-        if (player.time - since > TRIES_KEY && Math.hypot(x, z) < MOVES) break;
-        if (isAcross(player, keys[0] === 'forward' ? BEFORE_LINE : -BEFORE_LINE)) break;
+        if (player.time - since > TRIES_KEY && this.speed < MOVES) break;
+        if (this.isAtLine(keys[0]!)) break;
         if (player.state.tick % 12 === 0 && new Survey(player).hasRoomToTurn(player.stand)) break;
       }
       if (!this.outlook().mayPush || new Survey(player).hasRoomToTurn(player.stand)) break;
     }
     this.guard.reset();
+  }
+
+  private get speed(): number {
+    const [x, , z] = this.player.own.velocity;
+    return Math.hypot(x, z);
+  }
+
+  /** With this key it would get over the line before it can stop. */
+  private isAtLine(drive: Action): boolean {
+    const way = BEFORE_LINE + ROLLS_ON * this.speed;
+    return isAcross(this.player, drive === 'forward' ? way : -way);
   }
 
   /** First to where there is more room, then with a turn. */
@@ -183,7 +196,7 @@ export class Escape {
     const { player, guard } = this;
     const start = player.stand;
     for (const keys of WRIGGLE) {
-      if (isAcross(player, keys[0] === 'forward' ? BEFORE_LINE : -BEFORE_LINE)) continue;
+      if (this.isAtLine(keys[0])) continue;
       yield* this.hold(keys, ATTEMPT);
       if (distance(player.stand, start) > FREE) {
         yield* player.wait(LOOK_AROUND);
@@ -200,12 +213,16 @@ export class Escape {
     this.guard.reset();
   }
 
+  /** So soon after the last rescue, or so late in the match, the next one is not worth its points. */
+  mayCall(pause = NEXT_RESCUE): boolean {
+    const { time } = this.player;
+    return time - this.rescuedAt >= pause && MATCH_SECONDS - time >= LAST_RESCUE;
+  }
+
   /** The team lifts the robot free, for the price of a rescue. */
   *callForHelp(pause = NEXT_RESCUE): Keys {
     const { player } = this;
-    const isTooSoon = player.time - this.rescuedAt < pause;
-    const isTooLate = MATCH_SECONDS - player.time < LAST_RESCUE;
-    if (isTooSoon || isTooLate) return yield* player.wait(LET_PASS);
+    if (!this.mayCall(pause)) return yield* player.wait(LET_PASS);
     this.rescuedAt = player.time;
     yield* player.rescue();
   }

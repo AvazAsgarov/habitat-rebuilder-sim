@@ -4,6 +4,7 @@
  */
 import { wrapAngle, type Vec2 } from '../../shared/math';
 import type { PieceState } from '../../sim/types';
+import { FIELD_SIZE } from '../../spec/field';
 import { degrees } from '../../spec/units';
 import { headingOn, headingTo, type Leg } from '../autopilot/driving';
 import { SPEED, turnSeconds } from '../autopilot/ground';
@@ -11,6 +12,7 @@ import type { Keys, Player, Stand } from '../autopilot/player';
 import type { Hand } from '../autopilot/shape';
 import type { Looks } from './fallen';
 import { Queue } from './queue';
+import { rivalNear } from './rival';
 import { legsOf, longer, pointAhead, startAt, straight, towards, type Step } from './steps';
 import { IMPOSSIBLE, Survey, type Outlook } from './survey';
 
@@ -47,6 +49,8 @@ const PLACES = [
 ];
 /** In front of a container the robot can turn here, away from the bumper and from the plastic. */
 const BEFORE_CONTAINER = [0.32, 0.55];
+/** Air beside the other robot when it drives past, and how far before and behind it steers for that. */
+const PASSES = { air: 0.05, before: 0.3 } as const;
 /** Rather than turn farther than this, the robot drives the other way round. */
 const TURNED = degrees(115);
 /** More places than this in a row are no better way. */
@@ -64,9 +68,10 @@ const LEFT_ALONE = 4;
 
 /**
  * Thinking takes time too. After so many looks it takes the best way that it has found. It goes on
- * when it has found none, unless somebody comes after it.
+ * when so many seconds of trouble are the best that it has found, unless somebody comes after it.
  */
 const ENOUGH_LOOKS = 1200;
+const NOT_GOOD = 15;
 const MOST_LOOKS = 5000;
 /** How much it thinks in one physics step. A look at a leg counts as one. */
 const MOST_EFFORT = 40;
@@ -130,8 +135,9 @@ function* search<Found extends End>(quest: Search<Found>): Keys<Found | null> {
     const step = straight(here, way);
     add(step, null, rest(step.end));
   }
+  const isGood = (): boolean => best !== null && best.step.cost! - best.step.seconds < NOT_GOOD;
   const isEnough = (): boolean =>
-    survey.looked >= (best || outlook.chase ? ENOUGH_LOOKS : MOST_LOOKS);
+    survey.looked >= (outlook.chase || isGood() ? ENOUGH_LOOKS : MOST_LOOKS);
   while (!isEnough()) {
     if (effort > MOST_EFFORT) {
       effort = 0;
@@ -163,10 +169,28 @@ const knownCost = (step: Step): number => lastKnown(step).cost ?? 0;
 
 const depthOf = ({ before }: Step): number => (before ? depthOf(before) + 1 : 0);
 
-const placesFor = ({ team }: Player): Vec2[] =>
-  PLACES.flatMap(({ x, z }) =>
-    x.flatMap((aside) => z.map((deep): Vec2 => [towards(team) * aside, deep])),
-  );
+const placesFor = (player: Player): Vec2[] => [
+  ...PLACES.flatMap(({ x, z }) =>
+    x.flatMap((aside) => z.map((deep): Vec2 => [towards(player.team) * aside, deep])),
+  ),
+  ...placesBeside(player),
+];
+
+/** Where it lines up to pass the other robot, on all four sides. */
+function placesBeside(player: Player): Vec2[] {
+  const outline = rivalNear(player, Infinity)?.outline ?? [];
+  const { side } = player.shape.body;
+  const [x, z] = [0, 1].map((axis) => {
+    const along = outline.map((point) => point[axis]!);
+    const [low, high] = [Math.min(...along), Math.max(...along)];
+    const [beside, before] = [side + PASSES.air, PASSES.before];
+    return { beside: [low - beside, high + beside], before: [low - before, high + before] };
+  });
+  return [
+    ...x!.beside.flatMap((aside) => z!.before.map((deep): Vec2 => [aside, deep])),
+    ...x!.before.flatMap((aside) => z!.beside.map((deep): Vec2 => [aside, deep])),
+  ].filter((place) => place.every((at) => Math.abs(at) < FIELD_SIZE / 2 - side));
+}
 
 /** The best way to one of the goals, or null when nothing leads there. */
 export function* wayToGoal<To extends Goal>(

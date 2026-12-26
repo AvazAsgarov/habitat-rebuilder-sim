@@ -9,7 +9,7 @@ import { MATCH_SECONDS } from '../../spec/rules';
 import { aimAt } from '../autopilot/carrying';
 import { backOff, bringHand, follow } from '../autopilot/driving';
 import { pressAll, setGrip } from '../autopilot/hand';
-import type { Keys, Player } from '../autopilot/player';
+import type { Keys, Player, Stand } from '../autopilot/player';
 import { beside, canBeTaken, inHand } from '../autopilot/sight';
 import { isAcross } from './border';
 import { optionsBy, type BuildingPlan } from './building-plan';
@@ -33,12 +33,16 @@ type Failure = Trouble | 'gone' | 'late' | 'no way' | 'missed' | 'hunted';
 
 /**
  * Nobody knows at the start what the other robot is up to. One that comes straight over sweeps the
- * nursery in front of it, unless this robot has drawn it to the containers by then. In metres from
- * its place at the start, straight ahead over the bumper.
+ * nursery in front of it, unless this robot draws it to the containers. So it drives up to the
+ * bumper, looks, and goes on over it when somebody comes. In metres from the start, straight ahead.
  */
-const FIRST_DRIVE = 2.3;
-/** Seconds of a match in which this can still help. */
+const LOOKS_FROM = 1.2;
+const DRAWS_TO = 2.1;
+/** Up to this second of the match it looks. A bot that takes over later has nothing to open. */
+const LOOKS_UNTIL = 2.1;
 const OPENING = 1;
+/** Closer than this it is still in the same place, in metres. */
+const SAME_PLACE = 0.05;
 /** Metres that it backs off from something that keeps its hand from a container. */
 const AWAY = 0.2;
 /** With its hand this close to the containers, along z, it could still knock over a tree. */
@@ -59,13 +63,15 @@ const LONGEST_WAIT = 1.2;
 const DAMAGE = 12;
 /** With a robot after it, there is no time to wait. */
 const HUNTED = 30;
-/** Worse than this is no way at all: to be lifted free costs less. */
+/** Next to a wreck, worse than this is no way at all: to be lifted free costs less. */
 const WORST = 40;
+/** Of the time that is left it gives up so much, rather than all of it. */
+const STAKES = 0.7;
 /**
- * After so many times without a way it tries short moves, and then it asks for help. Waiting is of
- * use only while the other robot moves.
+ * After so many times without a way it tries short moves, and then it asks for help. Next to a wreck
+ * that comes sooner, because there waiting is of no use.
  */
-const PATIENCE = { moving: { tries: 2, help: 7 }, still: { tries: 1, help: 2 } } as const;
+const PATIENCE = { normal: { tries: 2, help: 7 }, wreck: { tries: 1, help: 2 } } as const;
 
 /** What moves took the last times, in seconds. */
 class Pace {
@@ -104,20 +110,33 @@ export class Play {
     yield* pressAll(player, ['carry']);
     if (rivalOf(player) && player.time < OPENING) yield* this.open();
     for (;;) {
-      const { tick } = player.state;
-      const failure = isAcross(player) ? 'across' : yield* this.move();
+      const { stand, state } = player;
+      const outcome = isAcross(player) ? 'across' : yield* this.move();
       guard.next();
+      // To try the same again from the same place leads nowhere.
+      const failure = outcome === 'blocked' && !this.hasLeft(stand) ? 'no way' : outcome;
       if (failure === null) this.noWay = 0;
       else yield* this.recover(failure);
       // Whatever goes wrong, every round of this loop has to take time.
-      if (player.state.tick === tick) yield* player.hold();
+      if (player.state.tick === state.tick) yield* player.hold();
     }
   }
 
+  private hasLeft({ x, z }: Stand): boolean {
+    const { stand } = this.player;
+    return Math.hypot(stand.x - x, stand.z - z) > SAME_PLACE;
+  }
+
   private *open(): Keys {
-    const { player, guard } = this;
-    const to = pointAhead(player.stand, FIRST_DRIVE);
-    yield* guard.unless(follow(player, [{ to, backwards: false }]), () => null);
+    const { player, guard, hunter } = this;
+    const start = player.stand;
+    const ahead = (way: number) =>
+      follow(player, [{ to: pointAhead(start, way), backwards: false }]);
+    const comes = () => (hunter.startsToCome ? 'comes' : null);
+    const first = yield* guard.unless(ahead(LOOKS_FROM), comes);
+    const rest = player.wait(Math.max(0, LOOKS_UNTIL - player.time));
+    const then = first === 'comes' ? first : yield* guard.unless(rest, comes);
+    if (then === 'comes') yield* guard.unless(ahead(DRAWS_TO), () => null);
   }
 
   private *recover(failure: Failure): Keys {
@@ -131,7 +150,7 @@ export class Play {
     const { chase, mayPush } = this.outlook();
     if (chase || mayPush) return yield* escape.stepAside();
     this.noWay += 1;
-    const { tries, help } = this.hunter.isStill ? PATIENCE.still : PATIENCE.moving;
+    const { tries, help } = this.hunter.isWreck ? PATIENCE.wreck : PATIENCE.normal;
     if (this.noWay >= help) return yield* escape.callForHelp();
     const isOut = this.noWay === tries && (yield* escape.manoeuvre());
     if (!isOut) yield* this.wait();
@@ -163,10 +182,13 @@ export class Play {
 
   /** Seconds that everything may cost that goes wrong on a way. */
   private get mostTrouble(): number {
-    if (this.hunter.isHunting) return HUNTED;
+    const { isHunting, isWreck, isStill } = this.hunter;
+    if (isHunting) return HUNTED;
+    // Next to a wreck it can only get better with help. Without that it goes, or it stays for ever.
+    if (isWreck && this.escape.mayCall()) return Math.min(WORST, this.timeLeft / 2);
+    if (isWreck) return STAKES * this.timeLeft;
     // It may get better when it waits, unless nobody moves.
-    const now = this.hunter.isStill ? this.timeLeft / 2 : DAMAGE * (1 + this.noWay);
-    return Math.min(WORST, now);
+    return isStill ? this.timeLeft / 2 : DAMAGE * (1 + this.noWay);
   }
 
   private options(load: readonly PieceState[]): Option[] {

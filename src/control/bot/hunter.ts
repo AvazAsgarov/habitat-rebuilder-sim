@@ -11,9 +11,13 @@ import { rivalOf } from './rival';
 const TOWARDS = { angle: 0.45, seconds: 0.6 } as const;
 /** When it drives straight at this robot, that is clear much sooner. */
 const STRAIGHT = { angle: 0.12, seconds: 0.15 } as const;
+/** At the start of a match the first sign counts. Speed in m/s. */
+const FIRST_SIGN = { angle: 0.7, seconds: 0.05, speed: 0.3 } as const;
 /** Slower than this, in m/s, it does not come. After so many seconds it has stopped. */
 const SLOW = 0.15;
 const RESTS = 0.8;
+/** A robot that has pushed and then does not move for so many seconds hangs somewhere for good. */
+const WRECKED = 5;
 /** Whoever has pushed this robot is up to it again, for so many seconds, unless it drives away. */
 const REMEMBERS = 15;
 const LEAVES = { angle: 1.2, seconds: 0.25 } as const;
@@ -34,9 +38,11 @@ export class Hunter {
   /** Since when it has been coming, roughly and straight. */
   private comes: number | null = null;
   private comesStraight: number | null = null;
+  private mayCome: number | null = null;
   private leaves: number | null = null;
   private movedAt = -Infinity;
   private pushedAt = -Infinity;
+  private hasPushed = false;
   private huntedAt = -Infinity;
   private seenAt = 0;
 
@@ -55,7 +61,10 @@ export class Hunter {
     this.top = Math.max(speed, this.top - EXPECTED.forgets * (time - this.seenAt));
     this.seenAt = time;
     if (speed > SLOW || contact.isTouched) this.movedAt = time;
-    if (contact.mayPush) this.pushedAt = time;
+    if (contact.mayPush) {
+      this.pushedAt = time;
+      this.hasPushed = true;
+    }
     const [dx, dz] = [own.position[0] - robot.position[0], own.position[2] - robot.position[2]];
     const share =
       (dx * robot.velocity[0] + dz * robot.velocity[2]) / (speed * Math.hypot(dx, dz) || 1);
@@ -63,6 +72,10 @@ export class Hunter {
       speed > SLOW && isSo ? (before ?? time) : null;
     this.comes = since(share > Math.cos(TOWARDS.angle), this.comes);
     this.comesStraight = since(share > Math.cos(STRAIGHT.angle), this.comesStraight);
+    this.mayCome = since(
+      speed > FIRST_SIGN.speed && share > Math.cos(FIRST_SIGN.angle),
+      this.mayCome,
+    );
     this.leaves = since(share < -Math.cos(LEAVES.angle), this.leaves);
     if (this.lasted(this.leaves, LEAVES.seconds)) this.pushedAt = -Infinity;
     if (this.isHunting) this.huntedAt = time;
@@ -74,6 +87,11 @@ export class Hunter {
     const comes =
       this.lasted(this.comes, TOWARDS.seconds) || this.lasted(this.comesStraight, STRAIGHT.seconds);
     return comes || this.player.time - this.pushedAt < REMEMBERS;
+  }
+
+  /** It may be on its way to this one. Whoever waits until that is clear is too late. */
+  get startsToCome(): boolean {
+    return this.lasted(this.mayCome, FIRST_SIGN.seconds);
   }
 
   private lasted(since: number | null, seconds: number): boolean {
@@ -89,6 +107,11 @@ export class Hunter {
   /** It has not moved for a while, so waiting for it to leave is no use. */
   get isStill(): boolean {
     return this.player.time - this.movedAt > RESTS;
+  }
+
+  /** After a chase it got stuck, and it will stay in the way. */
+  get isWreck(): boolean {
+    return this.hasPushed && this.player.time - this.movedAt > WRECKED;
   }
 
   /** The way it would come: always straight at this robot. */

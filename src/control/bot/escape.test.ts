@@ -2,6 +2,7 @@
 import { expect, test } from 'vitest';
 import { getRobot, ROBOTS } from '../../robots';
 import { CROSS_WAY_BACK } from '../../rules/limits';
+import { RESCUE_SECONDS } from '../../sim/rescue';
 import { PhysicsWorld } from '../../sim/world';
 import { DEFAULTS } from '../autopilot/options';
 import { Player } from '../autopilot/player';
@@ -32,3 +33,29 @@ test.each(ROBOTS)(
   },
   60_000,
 );
+
+test('asks for help when a parked robot keeps it over the line', async () => {
+  const id = 'class-bot-plus';
+  const world = await PhysicsWorld.create({
+    pieces: [],
+    robots: [
+      { team: 'red', robotId: id, pose: { x: -0.03, z: -1.36, heading: -Math.PI / 2 } },
+      { team: 'blue', robotId: id, pose: { x: -0.05, z: -0.86, heading: Math.PI / 2 } },
+    ],
+  });
+  const bot = createBot({ team: 'red', robotId: id, skill: 'champion', seed: 1 });
+  const player = new Player(getRobot(id), 'red', DEFAULTS);
+  let rescues = 0;
+  for (let i = 0; i < (RESCUE_SECONDS + 10) * world.rate; i++) {
+    const { command, rescue } = bot.update(world.observe(), 1 / world.rate);
+    if (rescue) {
+      rescues++;
+      world.rescue('red');
+    }
+    world.step({ red: command });
+  }
+  player.see(world.observe());
+  expect(rescues).toBe(1);
+  expect(isAcross(player)).toBe(false);
+  world.dispose();
+}, 60_000);
