@@ -82,7 +82,21 @@ export function shapeOf(robot: RobotDefinition): Shape {
       ),
     };
   };
-  return { axle, body, hand, reach: (pose) => toolPointIn(robot, pose)[0] - axle };
+  return {
+    axle,
+    body,
+    hand: kept(hand),
+    reach: kept((pose) => toolPointIn(robot, pose)[0] - axle),
+  };
+}
+
+/** A robot does not change, so each ready position has to be worked out only once. */
+function kept<Result>(workOut: (pose: PoseName) => Result): (pose: PoseName) => Result {
+  const known = new Map<PoseName, Result>();
+  return (pose) => {
+    if (!known.has(pose)) known.set(pose, workOut(pose));
+    return known.get(pose)!;
+  };
 }
 
 function boxAround(points: readonly Vec3[], axle: number): Box {

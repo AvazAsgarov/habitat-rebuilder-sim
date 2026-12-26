@@ -80,7 +80,7 @@ Comparing prediction and result is a lesson in itself, and comparing the robots 
 - From above, the whole field fits into the part of the picture that the display leaves free. Messages stand beside the field there. In a narrow window they stand above and below it.
 - In the menu a drag turns the robot, and the wheel comes as near as a single screw. The camera never goes into the robot.
 - A robot that is stuck can be rescued with one key. That costs the real P-TOUCH penalty; the referee table below says where the robot continues. A robot that is completely inside its own Starting Plot may be touched for nothing, and the hints say "free here" there.
-- With the setting "Breakdowns" a hard crash breaks a chain or the servo of the hand. A softer one is a warning. The robot can still be driven with what works, and the rescue key repairs it for the usual price. The display says what is lost, what that means at the chosen speed and help, and what a repair costs: one missing chain is not worth 50 points, a broken hand is. Both robots break in the same way, and the bot decides by the same rule. The setting is off at first, so no beginner meets it by surprise. The result says how many hard hits there were and what a team does before the next match: a team plays up to five matches in one day with the same robot. [Limits and reasons](physics-notes.md#what-a-hard-hit-breaks).
+- With the setting "Breakdowns" a hard crash breaks a chain or the servo of the hand. A softer one is a warning. The robot can still be driven with what works, and the rescue key repairs it for the usual 50 points. In the own Starting Plot that is free. The display says what is lost, what that means at the chosen speed and help, and what a repair costs: one missing chain is not worth 50 points, a broken hand is. Both robots break in the same way, and the bot decides by the same rule. The setting is off at first, so no beginner meets it by surprise. The result says how many hard hits there were and what a team does before the next match: a team plays up to five matches in one day with the same robot. [Limits and reasons](physics-notes.md#what-a-hard-hit-breaks).
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="../media/cameras.jpg"><img src="../media/cameras.webp" alt="The same moment from the place of the driver, from behind the robot, from above and from the claw" width="100%"></picture>
 
@@ -162,6 +162,8 @@ The match display shows two numbers: penalties so far, and the score if the matc
 | Side lane and Starting Plot on the left / right of the nursery | blue / red |
 | Shared Nursery, tape included | nobody |
 
+These zones say who pays for a loose piece. A robot may go 3 in farther than the line: it may touch both tapes, and only the mat behind the opponent's tape is closed to it. On the bumper the same edge goes straight on.
+
 **How the pieces start.** Blocks lie flat and cones stand upright, at random places inside the nursery's tape, at least 2 cm apart. That is how the published 2027 practice videos show them. Drills can also start with fallen cones.
 
 | Rule | How the simulator decides | When it can count again |
@@ -170,12 +172,13 @@ The match display shows two numbers: penalties so far, and the score if the matc
 | S-TREE | Two blocks and a cone, all upright in one stack. At most two stacks per container earn points | |
 | P-WALL | At the end, a piece in a container touches its wall. Each piece counts once | |
 | P-TREE | At the end, a piece of a tree that earns points touches a piece that is not part of it. A piece that may have fallen from the only tree in the container is free. Each pair counts once | |
-| P-LOOSE | At the end, a piece lies on the team's side, outside a container and not held by the robot. Pieces that came while its robot stood still are free | |
-| P-CROSS | Any part of the drivetrain is over the opponent's tape or lane, or a wheel stands on the opponent's half of the bumper, and its own wheels brought it there. A robot that was moved there has 2 seconds to drive back | after it has left and is 10 cm back from its deepest point |
+| P-LOOSE | At the end, a piece lies on the team's side, outside a container and not held by the robot. Pieces that the other robot brought while its own one stood still are free: the other one touched them last, itself, through other pieces, or with the parked robot that it shoved along. Pieces that still roll after 0:00 are judged in the same way | |
+| P-HELD | When the clock has run out, the robot holds a piece, and its drivetrain is not completely inside the nursery. Held means the same as for P-CARRY. A piece that stands on a stack in a container is put down, also in a closed hand. During play the score does not count it, because it is on its way. In the last 30 seconds the counter "Carrying" shows what it would cost | |
+| P-CROSS | Any part of the drivetrain is over the mat behind the opponent's tape or over the opponent's lane, or a wheel stands on the opponent's half of the bumper, and its own wheels brought it there. A robot that was moved there has 2 seconds to drive back | after it has left and is 10 cm back from its deepest point |
 | P-CARRY | More than 3 pieces are held for a quarter of a second. Held means: carried by any part of the robot, or resting on a piece that is, and by nothing else. A piece that scrapes over the ground is not held, the pieces above it are | after the robot has let go of enough pieces |
-| P-FIELD | More than 3 loose pieces lie on the team's side for a whole second. Pieces that came while its robot stood still are free | after the number has been 3 or less for a whole second |
-| P-HIT | The robots touch, and in the last 0.1 seconds before that the parts that meet were closing faster than 0.15 m/s. The robot that brings more of that speed is charged; if both bring about the same, both are. A robot is charged too when it moves the other one 5 cm, unless the other one started it | after 1 second without contact |
-| P-TOUCH | The player asks for a rescue. After 5 seconds the robot stands upright at the nearest free spot on its own side, before the obstacle. It keeps what it holds. It is not a ride home | each rescue |
+| P-FIELD | More than 3 loose pieces lie on the team's side for a whole second. At the end nobody waits for the second: the final count charges it, unless this occurrence was charged already. Pieces that the other robot brought are free as above, and held pieces do not count | after the number has been 3 or less for a whole second |
+| P-HIT | The robots touch, and in the last 0.1 seconds before that the parts that meet were closing faster than 0.15 m/s. The robot that brings more of that speed is charged; if both bring about the same, both are. A robot is charged too when it moves the other one 5 cm, unless the other one started it | after 1 second without contact, or at once when the two were clearly apart and one runs into the other again. That does not clear whoever was guilty before |
+| P-TOUCH | The player asks for a rescue. After 5 seconds the robot stands upright at the nearest free spot on its own side, before the obstacle, 30 cm away from the other robot where there is room, and always where it can drive off, if there is such a place. It keeps what it holds. It is not a ride home | each rescue |
 
 The official text gives no numbers for most of this. These are ours, from `src/rules/limits.ts`:
 
@@ -190,7 +193,9 @@ The official text gives no numbers for most of this. These are ours, from `src/r
 | Hit | closing at more than 0.15 m/s, the highest value in the last 0.1 s before the touch | a tenth of full speed. The physics brakes two robots a few steps before their contact shows |
 | About the same speed | the slower robot brings at least 80 % of the speed of the faster one | our estimate: nobody can see a smaller difference |
 | Push | 5 cm | more than a robot shifts by accident, less than any real shove |
-| Pause between two hits | 1 s without contact | one long shove is one mistake |
+| Pause between two pushes | 1 s without contact | one long shove is one mistake |
+| Clearly apart | 5 cm more room than at the last touch | one crash alone does not get there. We measured 384 with real physics, with all robots and from many sides: the two bounced at most 9 mm before they touched again, and rolled at most 4 cm apart when the driver let go of the keys. Once two robots that both drove on slid past each other |
+| Shoved along | faster than 0.05 m/s while its own wheels do nothing | its own arm moves a parked robot at most half as fast: 0.026 m/s, measured with all robots |
 | Free to leave | 0.5 s without contact | until then, whoever did not start it may push itself free |
 | A claw closes on the other robot | it touches within 0.5 s after the order | then its robot has started it |
 | Who moves a robot | its own keys have to explain half of its way in the last second | over a second, hammering on the keys adds up to nothing. At each single moment it would look like driving |
@@ -237,6 +242,35 @@ The list holds every penalty, every finished tree, every tree that fell and ever
 - **Looking around.** The mouse, or `W` `A` `S` `D` with `Q` and `E`, leads this camera round the spot. It goes past robots, pieces and containers, never through them. `C` changes to the four cameras of the match. If something stands in the way there, the picture cuts instead of flying through it.
 - **Slow motion.** Everything is drawn between two saved pictures, chains and gears included, so also one eighth of the speed is smooth. A chain runs exactly as far as its wheel turns.
 - **What belongs to live play stays away:** points that fly up, and the line that helps to aim.
+
+## The bot
+
+The bot is a driver like you. It presses the same keys, and it knows only what a player can see. [The robots](../robots/robots.md#the-bot) tells what the three levels reach.
+
+**What it does next.** `plan.ts` lists what it could do: take a piece, set down what it holds, or carry a loose piece away. Each of these has points and seconds. `errands.ts` finds the places on the field for it, and `ways.ts` searches the way. One number compares them all, in seconds: the drive, what may go wrong on the way, and how much less a thing brings than the best one.
+
+**What a level is.** The three levels choose in the same way. They differ in the speed of the robot, in how well they aim and in how long they think.
+
+**When nothing works.** It counts the seconds without success. The longer they last, the more trouble it accepts: a way through loose pieces is better than no way. When another robot was in its way at a narrow place, it looks for a wider one for 20 seconds. After some seconds it also thinks of pieces that are far away. When it cannot turn any more, or when it has stood for 15 seconds, it asks for a rescue. If no robot has moved since the last rescue, it does not ask again: the next one would change nothing. In the last 25 seconds a rescue is not worth its points, so a robot that is held there stays held.
+
+**The end of the match.** A piece in the hand costs 50 points when the time is over. So it takes only what it can also deliver in time. When there is no time left for a second try, a load that it cannot set down goes back into the nursery. If the hand is above the nursery already, it just opens. With nothing left to do the bot drives back to its start.
+
+**Which rules earn their place.** A rule that nobody can notice makes the bot harder to read. So we took the doubtful rules out, one at a time, and let the Champion bot play against robots that push and ram it: 72 matches each, with the same pieces and the same three robots. With all rules it got -165 points on average.
+
+| Rule | Points without it | What we did |
+|---|---|---|
+| It sees beforehand where the other robot could shove pieces onto its side | -111 ± 60 | It stays. It probably helps |
+| It looks for a moment at the start before it drives across the field | -103 ± 83 | It stays. It probably helps |
+| With a robot after it, it expects more loose pieces | -87 ± 48 | It stays. It probably helps |
+| It pushes back when the other robot holds it | -21 ± 60 | It stays: without it there were 108 rescues instead of 57 |
+| It leaves pieces alone that the other robot is about to take | -10 ± 50 | It is gone |
+| It searches a way out of a tight place with many short moves | -20 ± 25 | It is gone. In two later trials it was -2 ± 14 and -35 ± 24, and all tests pass without it |
+
+The number behind ± is the standard error. No difference here is twice as large as that, so none of them is proven. That is why the table says "probably".
+
+We tried one more rule, an old one: a robot that drives straight at the bot counts as a hunter before it has pushed. With it the bot got 71 ± 72 points more. In the half with pushing robots it was 250 ± 114 more, in the half with ramming robots 108 ± 79 less. We looked at 14 such halves, so one that stands out is no surprise. The rule stays out, also because it took ordinary players for hunters.
+
+These matches ran on commit 04faa3f with the seeds 301 to 312. After that we changed how the bot looks for wide ways and when it asks for a rescue. The physics of cones and the price of a piece in the hand changed too. The numbers do not contain that.
 
 ## Modes
 
