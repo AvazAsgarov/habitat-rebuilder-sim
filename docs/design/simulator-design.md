@@ -258,7 +258,7 @@ The page makes every sound itself, with numbers. There are no sound files, so th
 | Wheels | A soft rush on the mat, a rougher one on the bumper, a scrape when they slip | Where your wheels are |
 | Knocks | Wheels on the bumper, foam on the mat, on foam or in a container, the wall, another robot. The faster, the louder and brighter | How hard it was |
 
-**Signals** are short notes of wooden bars, all from one scale, so any two of them fit together. One tone counts down and a chord starts the match. The higher a block or cone stands, the higher its note, and a finished tree plays all of them. Lost points go down. Only a penalty is no bar but a whistle, and one is enough for everything that went wrong in the same moment. In the last ten seconds every second ticks. Of the opponent you hear only penalties, finished trees and a new leader, and all but the last one are quieter.
+**Signals** are short notes of wooden bars, from one scale, so that they fit together. One tone counts down and a chord starts the match. The higher a block or cone stands, the higher its note, and a finished tree plays all of them. Lost points go down, and out of the scale. A penalty is no bar but a whistle, and one is enough for everything that went wrong in the same moment. In the last ten seconds every second ticks. Of the opponent you hear only penalties, finished trees and a new leader, and all but the last one are quieter.
 
 **How loud.** Off, low, medium and high, in the settings and in the pause menu. `M` switches the sound off and on again on every page. Nothing is louder than the start signal, and a limiter holds back whatever adds up. What comes often is quiet: a tick has 12 dB less than the start.
 
