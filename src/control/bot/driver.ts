@@ -31,7 +31,7 @@ export class BotDriver implements Bot {
   private readonly watch: TroubleWatch;
   private readonly run: Keys;
 
-  constructor({ team, robotId, level, pace, seed }: DriverOptions) {
+  constructor({ team, robotId, level, pace, seed, plan }: DriverOptions) {
     const robot = getRobot(robotId);
     const { aim, pause, care } = level;
     const seconds = MATCH_SECONDS;
@@ -48,7 +48,7 @@ export class BotDriver implements Bot {
       pace,
     });
     const escape = new Escape(this.player, guard, outlook);
-    this.run = new Play(this.player, guard, escape, this.hunter, outlook).match();
+    this.run = new Play(this.player, guard, escape, this.hunter, outlook, plan).match();
   }
 
   update(state: WorldState): BotOrder {

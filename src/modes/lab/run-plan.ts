@@ -1,0 +1,85 @@
+/** One match of the strategy lab: a bot keeps to a plan, and every second is written down. */
+import type { BotSkill, BuildingPlan } from '../../control/bot';
+import { createWorld } from '../../sim';
+import type { TeamScore } from '../../rules/types';
+import { Session, type WorldFactory } from '../session';
+import type { BotOpponent, MatchResult, SessionOptions } from '../types';
+
+/** Every plan gets the same hands, so that only the plan makes a difference. */
+export const LAB_SKILL: BotSkill = 'champion';
+
+/** What a student chooses. Everything else is the same for all plans. */
+export interface LabChoice extends Pick<
+  SessionOptions,
+  'robotId' | 'pace' | 'treeValue' | 'breakdowns'
+> {
+  /** Missing: the robot is alone on the field. */
+  readonly opponent?: BotOpponent;
+}
+
+/** What the match would be worth if it ended at this second. */
+export interface Second {
+  readonly total: number;
+  readonly trees: number;
+  /** Stacks that stand there without a cone. */
+  readonly unfinished: number;
+  /** Zero or negative: loose pieces, touched walls and everything else that costs points. */
+  readonly penalties: number;
+}
+
+export interface PlanRun {
+  readonly plan: BuildingPlan;
+  readonly seed: number;
+  /** One entry for each second, the start included. The last one is the result. */
+  readonly seconds: readonly Second[];
+  readonly result: MatchResult;
+}
+
+const secondOf = ({ total, trees, items, endPenalties, playPenalties }: TeamScore): Second => {
+  const stacks = items.filter(({ rule }) => rule === 'S-BLOCK1').length;
+  return { total, trees, unfinished: stacks - trees, penalties: endPenalties + playPenalties };
+};
+
+export const matchOf = (choice: LabChoice, plan: BuildingPlan, seed: number): SessionOptions => ({
+  ...choice,
+  modeId: choice.opponent ? 'bot-match' : 'solo-match',
+  team: 'blue',
+  level: 'easy',
+  seed,
+  pilot: { skill: LAB_SKILL, plan },
+});
+
+/** The same choice, plan and seed always give the same match. */
+export async function runPlan(
+  choice: LabChoice,
+  plan: BuildingPlan,
+  seed: number,
+  {
+    makeWorld = createWorld,
+    onSecond,
+  }: {
+    readonly makeWorld?: WorldFactory;
+    /** Called for every second as soon as it has been played. */
+    readonly onSecond?: (second: Second, at: number) => void;
+  } = {},
+): Promise<PlanRun> {
+  const session = await Session.create(matchOf(choice, plan, seed), makeWorld);
+  const seconds: Second[] = [];
+  const note = (score: TeamScore): void => {
+    seconds.push(secondOf(score));
+    onSecond?.(seconds.at(-1)!, seconds.length - 1);
+  };
+  try {
+    while (!session.isOver) {
+      if (session.elapsed >= seconds.length) note(session.update().status.scores.blue!);
+      session.step();
+    }
+    const { result } = session.update();
+    // The pieces have come to rest now, and only that counts.
+    seconds.pop();
+    note(result!.score);
+    return { plan, seed, seconds, result: result! };
+  } finally {
+    session.dispose();
+  }
+}

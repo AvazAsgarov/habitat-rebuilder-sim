@@ -357,7 +357,8 @@ export class Session {
     return this.state.robots.find((robot) => robot.team === team)!;
   }
 
-  private get elapsed(): number {
+  /** Match time played, in seconds. */
+  get elapsed(): number {
     return this.played / this.world.rate;
   }
 

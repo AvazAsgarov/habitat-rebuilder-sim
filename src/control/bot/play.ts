@@ -12,6 +12,7 @@ import { pressAll, setGrip } from '../autopilot/hand';
 import type { Keys, Player } from '../autopilot/player';
 import { beside, canBeTaken, inHand } from '../autopilot/sight';
 import { isAcross } from './border';
+import { optionsBy, type BuildingPlan } from './building-plan';
 import { errandsFor, Misses, type Errand } from './errands';
 import type { Escape } from './escape';
 import { isFallen, isSkewed } from './fallen';
@@ -19,7 +20,7 @@ import type { Guard } from './guard';
 import type { Hunter } from './hunter';
 import { openJobs } from './jobs';
 import { looseOnes } from './pieces';
-import { optionsIn, type Option } from './plan';
+import type { Option } from './plan';
 import { rivalOf } from './rival';
 import { canTopOut } from './stacks';
 import { pointAhead } from './steps';
@@ -93,6 +94,7 @@ export class Play {
     private readonly escape: Escape,
     private readonly hunter: Hunter,
     private readonly outlook: () => Outlook,
+    private readonly plan?: BuildingPlan,
   ) {}
 
   *match(): Keys {
@@ -170,7 +172,7 @@ export class Play {
   private options(load: readonly PieceState[]): Option[] {
     const { player } = this;
     const stack = load.map(({ kind }) => kind);
-    return optionsIn({
+    return optionsBy(this.plan, {
       jobs: load.some(isSkewed) ? [] : openJobs(player, stack),
       load: stack,
       supply: player.state.pieces.filter(canBeTaken).map(({ kind }) => kind),

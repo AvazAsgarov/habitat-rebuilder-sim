@@ -1,5 +1,7 @@
 import type { RobotCommand, WorldState } from '../../sim/types';
 import type { Team } from '../../spec/field';
+import type { Pace } from '../types';
+import type { BuildingPlan } from './building-plan';
 
 /** How well a bot plays. It differs in aim, reaction, speed and care, never in physics or points. */
 export type BotSkill = 'rookie' | 'regular' | 'champion';
@@ -9,6 +11,10 @@ export interface BotOptions {
   readonly robotId: string;
   readonly skill: BotSkill;
   readonly seed: number;
+  /** The robot speed. Missing: the one of its level. */
+  readonly pace?: Pace;
+  /** The order in which it builds. Missing: whatever earns the most in its eyes. */
+  readonly plan?: BuildingPlan;
 }
 
 export interface BotOrder {

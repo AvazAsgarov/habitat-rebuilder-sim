@@ -1,5 +1,5 @@
 import type { WayOff } from '../control';
-import type { BotSkill } from '../control/bot/types';
+import type { BotOptions, BotSkill } from '../control/bot/types';
 import type { AssistLevel, Pace } from '../control/types';
 import type { RuleEvent, TeamScore } from '../rules/types';
 import type { Damage, SceneFrame, WorldSetup } from '../sim/types';
@@ -62,6 +62,8 @@ export interface SessionOptions extends SetupOptions {
   readonly treeValue: TreeValue;
   /** Hard hits break something on a robot. Off if it is missing. */
   readonly breakdowns?: boolean;
+  /** A bot drives the player's robot, as in the strategy lab. The player only watches. */
+  readonly pilot?: Pick<BotOptions, 'skill' | 'plan'>;
   /** Two people share the robot: one drives, the other has the arm and the claw. See `allowsCrew`. */
   readonly crew?: boolean;
 }
