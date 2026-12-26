@@ -84,13 +84,27 @@ test.each(ROBOTS)('$name hardly feels the cones that it pushes', async ({ id }) 
   expect(block).toBeGreaterThan(alone * 0.9);
 });
 
-test('a robot at full power drives through a block of cones', async () => {
-  const world = await start(heap(4, [-0.08, 0, 0.08], -0.35), [blueAt(-1.35)]);
-  run(world, 1.6, { ...IDLE, forward: 1 });
-  const { position, velocity } = world.observe().robots[0]!;
-  expect(position[0]).toBeGreaterThan(0.4);
-  expect(velocity[0]).toBeGreaterThan(1);
-  world.dispose();
+test.each(ROBOTS)('$name at full power drives through a block of cones', async ({ id }) => {
+  const speed = async (cones: readonly PieceStart[]): Promise<number> => {
+    const world = await start(cones, [blueAt(-1.35, id)]);
+    run(world, 0.9, { ...IDLE, forward: 1 });
+    const from = world.observe().robots[0]!.position[0];
+    run(world, 0.5, { ...IDLE, forward: 1 });
+    const way = world.observe().robots[0]!.position[0] - from;
+    world.dispose();
+    return way / 0.5;
+  };
+  const alone = await speed([]);
+  // Whether cones get stuck under the frame is a matter of a few millimetres. So several places.
+  const lost: number[] = [];
+  for (let i = 0; i < 24; i++) {
+    const aside = ((i % 12) - 5.5) * 0.006;
+    const cones = heap(4, [-0.08 + aside, aside, 0.08 + aside], i < 12 ? -0.75 : -0.74);
+    lost.push(1 - (await speed(cones)) / alone);
+  }
+  // In 48 tries each robot lost 8 to 12 % on average, and up to 45 % once. Before it was half.
+  expect(Math.max(...lost)).toBeLessThan(0.5);
+  expect(lost.reduce((sum, share) => sum + share, 0) / lost.length).toBeLessThan(0.2);
 });
 
 test.each(ROBOTS)('$name hardly feels a cone that slides along the wall', async ({ id }) => {

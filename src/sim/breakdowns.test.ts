@@ -1,7 +1,7 @@
 /** A hard crash breaks something, and nothing else does. */
 import { afterEach, describe, expect, test } from 'vitest';
 import { getRobot, ROBOTS } from '../robots';
-import type { PoseName } from '../robots/types';
+import { POSES, type PoseName } from '../robots/types';
 import { add, headingOf, scale } from '../shared/math';
 import { BUMPER, FIELD_SIZE, type StartPose } from '../spec/field';
 import { HIT } from '../spec/strength';
@@ -94,6 +94,10 @@ describe.each(ROBOTS)('$name', ({ id }) => {
     expect(damageOf(full).broken).toContain('hand');
   });
 
+  test('pulled in, its hand is safe at full speed', async () => {
+    expect(damageOf(await crash(id, FULL, 'carry')).broken).not.toContain('hand');
+  });
+
   test('a rescue repairs it, and the match goes on with what broke before', async () => {
     const world = await crash(id, -FULL);
     world.rescue('blue');
@@ -134,6 +138,28 @@ describe.each(ROBOTS)('$name', ({ id }) => {
       expect(Math.abs(pilot.robot.joints[joint]!.position - fingers[i]!)).toBeLessThan(0.004);
     });
   });
+});
+
+/** Every place where a robot holds its hand in front of itself, low and high. */
+const HELD_OUT = POSES.filter((pose) => pose !== 'start' && pose !== 'carry');
+
+// How hard each of them hits is in docs/design/physics-notes.md.
+test.each(ROBOTS)('at calm speed $name breaks nothing, wherever its hand is', async ({ id }) => {
+  for (const pose of HELD_OUT) {
+    expect(damageOf(await crash(id, CALM, pose)).broken, pose).toEqual([]);
+  }
+});
+
+test.each([
+  ['Tree Lifter', ['hand']],
+  ['Roller Tube', ['hand']],
+  // With its arm up this robot tips forward, and that takes a part of the blow.
+  ['Class Bot Plus', []],
+] as const)('at full speed with its hand high %s breaks %j', async (name, broken) => {
+  const { id } = ROBOTS.find((robot) => robot.name === name)!;
+  for (const pose of ['place-2', 'place-cone'] as const) {
+    expect(damageOf(await crash(id, FULL, pose)).broken, pose).toEqual(broken);
+  }
 });
 
 const breakParts = (world: PhysicsWorld, broken: Damage['broken']): void => {

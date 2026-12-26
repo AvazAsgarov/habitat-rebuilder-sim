@@ -18,11 +18,17 @@ export async function holdClock(page: Page): Promise<void> {
   }
 }
 
-/** Moves the clock from picture to picture until something is there. */
+/** So long the still clock waits between two pictures. */
+const PICTURE_MS = 16;
+
+/**
+ * Moves the clock from picture to picture until something is there. Never by more than one picture:
+ * the page counts from the first one after its appearance, and that one belongs to the test.
+ */
 export async function moveUntil(page: Page, wanted: Locator): Promise<void> {
   await expect(async () => {
     if (await wanted.isVisible()) return;
-    await page.clock.runFor(20);
+    await page.clock.runFor(PICTURE_MS);
     expect(await wanted.isVisible()).toBe(true);
   }).toPass({ intervals: [20], timeout: 30_000 });
 }

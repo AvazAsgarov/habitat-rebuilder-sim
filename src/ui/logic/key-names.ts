@@ -48,9 +48,15 @@ export interface KeySigns {
   /** The key for an action; the first one where two do the same. */
   of(action: Action): string;
   page(name: OwnPageKey): string;
+  /** What to do for a rescue: "Press T", or for one of two people "Hold T". */
+  readonly rescue: { readonly long: string; readonly short: string };
 }
 
-function signsOf(map: KeyMap, page: Readonly<Record<OwnPageKey, string>>): KeySigns {
+function signsOf(
+  map: KeyMap,
+  page: Readonly<Record<OwnPageKey, string>>,
+  isHeld: boolean,
+): KeySigns {
   const all = (action: Action): string[] => [
     ...new Set(
       Object.keys(map)
@@ -58,20 +64,28 @@ function signsOf(map: KeyMap, page: Readonly<Record<OwnPageKey, string>>): KeySi
         .map(nameOf),
     ),
   ];
-  return { all, of: (action) => all(action)[0]!, page: (name) => nameOf(page[name]) };
+  const key = inWords(nameOf(page.rescue));
+  return {
+    all,
+    of: (action) => all(action)[0]!,
+    page: (name) => nameOf(page[name]),
+    rescue: isHeld
+      ? { long: `Hold ${key}`, short: `hold ${key}` }
+      : { long: `Press ${key}`, short: key },
+  };
 }
 
 /** Whoever plays alone has them all. */
-export const ALONE: KeySigns = signsOf(KEYS, PAGE_KEYS);
+export const ALONE: KeySigns = signsOf(KEYS, PAGE_KEYS, false);
 
 /** One of two friends. */
 export const friendSigns = ({ keys, page }: KeySet, side: Side): KeySigns =>
-  signsOf(keys[side], page[side]);
+  signsOf(keys[side], page[side], true);
 
 /** Two people with one robot: each action has a key on one of the two sides. */
 export function crewSigns(set: KeySet, driver: Side): KeySigns {
   const keys = crewKeys(set, driver);
-  return signsOf({ ...keys.left, ...keys.right }, set.page[driver]);
+  return signsOf({ ...keys.left, ...keys.right }, set.page[driver], true);
 }
 
 export const keysFor = ALONE.all;

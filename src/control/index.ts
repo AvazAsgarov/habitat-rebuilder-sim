@@ -15,6 +15,7 @@ export {
   KEY_SETS,
   keySet,
   SIDES,
+  TEAM_AT,
   type KeySet,
   type KeySetId,
   type Side,
@@ -29,4 +30,5 @@ export {
   type KeyMap,
   type ReplaySpeed,
 } from './keys';
+export { RescueKey, type RescueKeyMemory } from './rescue-key';
 export type * from './types';
