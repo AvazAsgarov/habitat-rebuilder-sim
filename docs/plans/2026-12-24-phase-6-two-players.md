@@ -57,7 +57,7 @@ Versions 0.3 to 0.5 left some work for this phase. It comes before the first tas
 - [ ] All keys of both seats at the same time reach the right robot. No key belongs to both.
 - [ ] A match for two gives the same events as two matches with the same commands, as long as the robots do not meet.
 - [ ] Pausing, losing the window's focus and going back stop both players.
-- [ ] Both halves show their own robot, penalties and pieces, at 1366 x 768 too.
+- [x] Both halves show their own robot, penalties and pieces, at 1366 x 768 too.
 
 ## What could bite a player
 
