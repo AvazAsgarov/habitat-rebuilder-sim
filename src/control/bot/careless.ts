@@ -3,7 +3,9 @@
  * job for the same fingers that also build trees, and it goes far enough that nobody can doubt it.
  */
 import { containerAt } from '../../rules/zones';
+import type { ReadyPose } from '../../robots/types';
 import { wrapAngle, type Vec2 } from '../../shared/math';
+import type { PieceState } from '../../sim/types';
 import { CONTAINER, NURSERY, PLAN, rectToWorld, type Team } from '../../spec/field';
 import { BLOCK } from '../../spec/pieces';
 import { MATCH_SECONDS, MAX_CARRIED, MAX_LOOSE, type RuleId } from '../../spec/rules';
@@ -95,24 +97,36 @@ const ramming: Mistake = {
 
 /** Comes down on the nearest block, whatever is in the hand already. */
 function* takeBlock(player: Player): Keys<boolean> {
-  const { robot, shape, state } = player;
+  const { robot, state } = player;
   const load = state.pieces.filter(({ id }) => inHand(player).has(id)).map(({ kind }) => kind);
   const { press } = load.length > 0 ? takeWith(robot, load.slice(0, 2), 'block') : takeOne('block');
-  const pose = 'pickup-block';
-  const reach = shape.reach(pose);
-  const goals = piecesFor(player, 'block')
+  const places = piecesFor(player, 'block')
     .filter((piece) => !isLoose(player, piece))
-    .map((piece) => ({
-      spot: [piece.position[0], piece.position[2]] as Vec2,
-      ...{ reach, extra: 0, work: 0 },
-      pick: { piece, hand: shape.hand(pose) },
-    }));
+    .map((piece) => ({ piece, spot: [piece.position[0], piece.position[2]] as Vec2 }));
+  return yield* workAt(player, 'pickup-block', places, press, load.length > 0);
+}
+
+/** Drives to the nearest of these places, brings the hand down there and presses these keys. */
+function* workAt(
+  player: Player,
+  pose: ReadyPose,
+  places: readonly { readonly piece: PieceState; readonly spot: Vec2 }[],
+  keys: readonly (ReadyPose | 'grip')[],
+  /** How the claw has to be on the way. Left out, it stays as it is. */
+  isClosed?: boolean,
+): Keys<boolean> {
+  const { shape } = player;
+  const reach = shape.reach(pose);
+  const goals = places.map(({ piece, spot }) => ({
+    ...{ spot, reach, extra: 0, work: 0 },
+    pick: { piece, hand: shape.hand(pose) },
+  }));
   const way = yield* wayToGoal(player, goals);
   if (!way) return false;
-  yield* setGrip(player, load.length > 0);
+  if (isClosed !== undefined) yield* setGrip(player, isClosed);
   if (!(yield* follow(player, way.legs))) return false;
   if (!(yield* bringHand(player, way.goal.spot, reach))) return false;
-  yield* pressAll(player, press);
+  yield* pressAll(player, keys);
   return true;
 }
 
@@ -131,7 +145,7 @@ const AIR = 0.05;
 
 /** Leaves on the mat of its own side what it has in the hand. */
 function* drop(player: Player): Keys<boolean> {
-  const { shape, state } = player;
+  const { state } = player;
   const own = towards(player.team);
   const held = inHand(player);
   const lowest = state.pieces
@@ -139,20 +153,12 @@ function* drop(player: Player): Keys<boolean> {
     .sort((a, b) => a.position[1] - b.position[1])[0];
   if (!lowest) return false;
   const pose = lowest.kind === 'block' ? 'pickup-block' : 'pickup-cone';
-  const reach = shape.reach(pose);
   const around = lyingAround(state);
-  const goals = BESIDE.x
+  const places = BESIDE.x
     .flatMap((x) => BESIDE.z.map((z): Vec2 => [own * x, z]))
     .filter(([x, z]) => around.every((one) => beside(one, x, z) > 2 * BLOCK.radius + AIR))
-    .map((spot) => ({
-      ...{ spot, reach, extra: 0, work: 0 },
-      pick: { piece: lowest, hand: shape.hand(pose) },
-    }));
-  const way = yield* wayToGoal(player, goals);
-  if (!way || !(yield* follow(player, way.legs))) return false;
-  if (!(yield* bringHand(player, way.goal.spot, reach))) return false;
-  yield* pressAll(player, [pose, 'grip', 'carry']);
-  return true;
+    .map((spot) => ({ piece: lowest, spot }));
+  return yield* workAt(player, pose, places, [pose, 'grip', 'carry']);
 }
 
 /** A full load and one more piece, all left on the own side. */

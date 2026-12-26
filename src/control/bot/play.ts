@@ -75,7 +75,7 @@ const BLOCKED = 20;
 const TOO_LATE = 5;
 
 /** What moves took the last times, in seconds. */
-class Pace {
+class MoveTimes {
   private readonly took = Array.from({ length: LAST_MOVES }, () => FIRST_GUESS);
 
   note(seconds: number): void {
@@ -89,8 +89,8 @@ class Pace {
 }
 
 export class Play {
-  private readonly fetching = new Pace();
-  private readonly delivering = new Pace();
+  private readonly fetching = new MoveTimes();
+  private readonly delivering = new MoveTimes();
   private readonly misses = new Misses();
   private blockedAt = -Infinity;
 
