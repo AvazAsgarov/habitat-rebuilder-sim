@@ -16,6 +16,10 @@
 | How long does it take? | Under a minute on the notebook we measure on, with a curve that grows while it runs | Waiting without seeing anything feels broken |
 | Which situations does "Last 30 seconds" have? | Eight prepared ones and one from a seed: a loose piece at the container, one cone missing, four loose pieces, a piece that leans on a wall, and so on. Each has a best decision that can be explained | Risk is a decision, not a reflex |
 | How is it scored? | Points won or lost in 30 seconds, compared with leaving everything as it is | Sometimes doing nothing is right |
+| What earns the stars there? | One for any points won, two for the second best choice, three for the best. What a choice brings is measured for every robot and speed | A guess would be wrong for one of the robots |
+| What does the start show? | Signs over the field with what a place costs now and what one more piece would earn | It has to be clear in two seconds, and it must not give the answer |
+| Which situation comes next? | The one with the fewest stars, then new ones from a seed. The student can also choose | Practice where it is missing |
+| Where does the ramp run begin now? | Behind the start line, with the full load in the hand | Three quarters of the time went into fetching, and the nursery rush trains that |
 | Where do the mistakes to judge come from? | Two bots that are made careless on purpose. The real referee's log is the answer | Endless matches, and the answer is always right |
 | How does the student call? | One key stops the match, then the team and the rule are chosen from the list, with the clock stopped | Knowing the rule matters, not typing fast |
 | When is a call right? | Same rule and team, up to three seconds after it happened | A real referee needs a moment too |
@@ -26,6 +30,8 @@
 - `BotOptions.plan?: 'tree-by-tree' | 'blocks-first' | 'nearest-first'` and `BotOptions.careless?: readonly RuleId[]`.
 - `src/modes/lab`: `runPlan(options, plan, seed)` gives points for every second. It is a pure run of a session without a picture.
 - `Measure.unit` gets `'points'`. A drill can bring its own first situation with `createSetup`.
+- `DrillDefinition.situations`: the prepared ones with their seeds, the situation of any seed, and `explain`: every choice with its points, and why the best one is the best.
+- `RobotStart.arm` and `RobotStart.before`: the ready position in which a robot starts, and what it does before the clock starts. `startHolding(pieces, robot)` uses both: a robot that begins with one to three pieces in its hand.
 - `Call = { rule, team, time }` and `judgeCalls(calls, log)`: right, wrong, missed. A pure function.
 
 ## Tasks
@@ -42,8 +48,9 @@
 
 - [ ] The same seed and plan give the same curve, in the page and in Node.
 - [ ] The last point of a curve is the result of that match.
-- [ ] Every prepared situation is stable: nothing moves or counts by itself, and doing nothing gives exactly the points it says.
-- [ ] In every situation the explained best decision really gives the most points when the exact driver does it.
+- [x] Every prepared situation is stable: nothing moves or counts by itself, and doing nothing gives exactly the points it says.
+- [x] In every situation the explained best decision really gives the most points when the exact driver does it.
+- [x] Every robot of both teams begins the ramp run with its full load in the hand, and the hand still holds it a second later.
 - [ ] Every penalty rule comes up at least once in ten matches to judge.
 - [ ] A call for the wrong team, too late, twice, or for nothing is counted as what it is.
 
