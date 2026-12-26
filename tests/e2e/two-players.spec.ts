@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import type { MatchResult, SessionStatus } from '../../src/modes/types';
 import type { Settings } from '../../src/progress/types';
 import { ROBOTS } from '../../src/robots';
@@ -378,17 +378,29 @@ test('the results name both teams of a match of two friends', async ({ page }) =
   await page.getByRole('button', { name: 'Results' }).click();
   const rows = page.getByRole('table').last().locator('tbody tr');
   await expect(rows.nth(0)).toContainText('Red beat Blue');
-  // Both scores stand below "Score", or one of them reads like the penalties.
-  const right = async (part: Locator) => {
-    const { x, width } = (await part.boundingBox())!;
-    return Math.round(x + width);
-  };
-  const heading = await right(page.getByRole('columnheader', { name: 'Score' }));
-  const penalties = await right(page.getByRole('columnheader', { name: 'Penalties' }));
-  for (const points of ['300', '480']) {
-    const score = rows.nth(0).getByText(points, { exact: true });
-    expect(await right(score)).toBeLessThanOrEqual(heading);
-    expect((await score.boundingBox())!.x).toBeGreaterThanOrEqual(penalties);
+  // Both scores stand below "Score", or one of them reads like the penalties. The page is still
+  // sliding in, so all places have to be of the same moment.
+  const { heading, penalties, scores } = await page
+    .getByRole('table')
+    .last()
+    .evaluate((table) => {
+      const place = (text: string) => {
+        const parts = [...table.querySelectorAll('th, td, td *')];
+        const { left, right } = parts
+          .filter((part) => part.textContent === text)
+          .at(-1)!
+          .getBoundingClientRect();
+        return { left: Math.round(left), right: Math.round(right) };
+      };
+      return {
+        ...{ heading: place('Score'), penalties: place('Penalties') },
+        scores: ['300', '480'].map(place),
+      };
+    });
+  for (const score of scores) {
+    expect(score.right).toBeLessThanOrEqual(heading.right);
+    expect(score.left).toBeGreaterThanOrEqual(penalties.right);
+    expect(score.right).toBeGreaterThan(score.left);
   }
   await expect(page.getByText('Only matches that you play alone count here.')).toBeVisible();
   await expect(rows.nth(1)).toContainText('Two players, Solo match');
