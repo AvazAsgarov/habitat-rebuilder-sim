@@ -59,9 +59,10 @@ export class Scoreboard {
     const material = new ShaderMaterial({
       uniforms: {
         strokes: this.strokes,
-        blue: paint(0x223a66),
-        red: paint(0x6a2226),
-        ground: paint(0x15181c),
+        // Calmer than the pieces and the containers, like everything in the hall.
+        blue: paint(0x34496d),
+        red: paint(0x6e3b40),
+        ground: paint(0x282e36),
         light: paint(0xf3f1e6),
       },
       defines: { SIGNS: OFF.length },

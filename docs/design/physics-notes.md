@@ -340,6 +340,8 @@ The marks and the ghost of a drill cost the same GPU 0 to 2 ms per frame, at 192
 
 So the full hall costs up to 0.4 ms from the cameras of a match and up to 1.1 ms when all of it is in view. At balanced quality it is 0.3 and 0.7 ms. The processor needed 0.1 to 0.2 ms more. Single numbers differ by up to 0.1 ms from one try to the next. In `src/render/world/venue/parts.ts` each part has the most that it cost from any camera. Together these are 1.5 ms, more than any camera pays at once.
 
+After this table the scoreboard moved from the back wall to the barrier, where it fills more of the picture. We measured again on the same day, and the full hall costs the same: up to 0.4 ms from the cameras of a match and up to 1.1 ms with all of it in view. At balanced quality it was 0.3 and 0.8 ms.
+
 Two halves pay no more than one picture, because each of them shows only half as much. At high quality the hall cost both together 0.3 ms from the cameras of a match and 1.1 ms with all of it in view twice.
 
 In the real page at 1920 x 1080 and automatic quality, with a full hall and with an empty one in turn, two runs each:
