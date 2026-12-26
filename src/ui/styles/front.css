@@ -292,7 +292,7 @@
 }
 
 .two-link:hover {
-  filter: brightness(1.12);
+  filter: brightness(0.9);
 }
 
 .two-link strong {
