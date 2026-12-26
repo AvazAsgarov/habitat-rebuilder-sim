@@ -90,6 +90,12 @@
   mask-image: linear-gradient(#000 calc(100% - 1.2rem), transparent);
 }
 
+/* An area that scrolls gets the focus, too. Its ring lies inside, where nothing cuts it off. */
+:is(.home .page, .page-body) .scroll:focus-visible {
+  outline-offset: -0.19rem;
+  mask-image: none;
+}
+
 .page-body,
 .settings {
   display: flex;

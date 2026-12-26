@@ -5,6 +5,7 @@ import { endingOf, OWN, playNext } from '../../src/modes/tournament/testing';
 import type { MatchResult } from '../../src/modes/types';
 import type { Settings } from '../../src/progress/types';
 import { side, trees, type Counts } from '../../src/ui/logic/testing';
+import { tabTo } from './keyboard';
 import { makeUp } from './made-up';
 import { expect, test } from './problems';
 import { visitWith } from './visit';
@@ -47,8 +48,9 @@ test('from the first match to the table with the keyboard alone, and it is there
   await door(page).focus();
   await page.keyboard.press('Enter');
   const { rival } = nextMatch(NEW)!;
-  await expect(button(page, 'Start match 1')).toBeFocused();
+  await expect(heading(page), 'the page is read from its top').toBeFocused();
   await expect(page.getByRole('heading', { name: rival.name })).toBeVisible();
+  await tabTo(page, /^Start match 1/);
   await page.keyboard.press('Enter');
 
   const display = page.getByLabel('Match display');
@@ -70,7 +72,8 @@ test('from the first match to the table with the keyboard alone, and it is there
   await expect(matches(page).first()).toContainText('Won');
   await expect(row(page, 'You')).toContainText('280');
   await expect(row(page, rival.name)).toContainText('140');
-  await expect(button(page, 'Start match 2')).toBeFocused();
+  await expect(heading(page)).toBeFocused();
+  await expect(button(page, 'Start match 2')).toBeVisible();
   await page.reload();
   await expect(door(page)).toContainText('2 of 5');
 });

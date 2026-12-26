@@ -59,7 +59,7 @@ export function createTournamentPage({ modes, robots }: UiData, actions: Tournam
 
   // Before the first match: who plays
   const robot = createStepper({
-    ...{ title: 'Robot', thing: 'your robot', names: robots, inTabOrder: true },
+    ...{ title: 'Robot', thing: 'robot', label: 'Your robot', names: robots, inTabOrder: true },
     onChoose: (robotId) => actions.change({ robotId }),
   });
   const players = choice<'one' | 'two'>({
@@ -271,7 +271,6 @@ export function createTournamentPage({ modes, robots }: UiData, actions: Tournam
     open() {
       renew.stopAsking();
       if (state) moveRows(state.day);
-      focus();
     },
   };
 }
