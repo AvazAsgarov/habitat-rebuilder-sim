@@ -25,7 +25,7 @@ const FREE = 0.08;
 const HOPELESS = 8;
 /** With the right to push, it knows that sooner. */
 const GIVES_UP = 5;
-/** A try that is longer ago than this, in seconds, was another time that it was held. */
+/** When the last try is longer ago than this, in seconds, it was free in between. */
 const FORGETS = 2;
 /** Seconds until it looks again when it sees no way at all. */
 const LOOK_AGAIN = 0.1;
@@ -71,16 +71,25 @@ export class Escape {
 
   /** Makes room for the other robot and lets it pass. */
   *stepAside(): Keys {
+    const { player } = this;
+    const { mayPush } = this.outlook();
+    const seconds = this.heldFor();
+    if (seconds > (mayPush ? GIVES_UP : HOPELESS)) yield* this.callForHelp();
+    else if (seconds > 0 && mayPush) yield* this.pushFree();
+    else yield* this.makeRoom();
+    this.held.until = player.time;
+  }
+
+  private *makeRoom(): Keys {
     const { player, guard } = this;
     const outlook = this.outlook();
-    const seconds = this.heldFor();
-    if (seconds > (outlook.mayPush ? GIVES_UP : HOPELESS)) return yield* this.callForHelp();
-    if (seconds > 0 && outlook.mayPush) return yield* this.pushFree();
     const way = yield* wayAside(player, outlook);
     guard.reset();
-    if (way) yield* guard.unless(follow(player, way), () => null, isInTheWay);
+    // Nobody flees from a robot that has given up.
+    const isOver = () => (outlook.chase && !this.outlook().chase ? 'over' : null);
+    if (way) yield* guard.unless(follow(player, way), isOver, isInTheWay);
     else yield* player.wait(LOOK_AGAIN);
-    if (!this.outlook().chase) yield* player.wait(LET_PASS);
+    if (!outlook.chase) yield* player.wait(LET_PASS);
   }
 
   /** Drives back over the line, on the shortest way. The other robot may have to give way. */
@@ -111,12 +120,12 @@ export class Escape {
     while (player.time < end) yield* player.hold(...keys);
   }
 
-  /** Seconds that it has been trying to get away from this place. */
+  /** Seconds that it has been trying to get away from this place, one try after the other. */
   private heldFor(): number {
     const { stand, time } = this.player;
-    const { from, since, until } = this.held;
+    const { from, until } = this.held;
     const isSame = time - until < FORGETS && Math.hypot(stand.x - from.x, stand.z - from.z) < FREE;
-    this.held = isSame ? { from, since, until: time } : { from: stand, since: time, until: time };
+    if (!isSame) this.held = { from: stand, since: time, until: time };
     return time - this.held.since;
   }
 
@@ -174,6 +183,7 @@ export class Escape {
     const { player, guard } = this;
     const start = player.stand;
     for (const keys of WRIGGLE) {
+      if (isAcross(player, keys[0] === 'forward' ? BEFORE_LINE : -BEFORE_LINE)) continue;
       yield* this.hold(keys, ATTEMPT);
       if (distance(player.stand, start) > FREE) {
         yield* player.wait(LOOK_AROUND);
@@ -191,7 +201,7 @@ export class Escape {
   }
 
   /** The team lifts the robot free, for the price of a rescue. */
-  private *callForHelp(pause = NEXT_RESCUE): Keys {
+  *callForHelp(pause = NEXT_RESCUE): Keys {
     const { player } = this;
     const isTooSoon = player.time - this.rescuedAt < pause;
     const isTooLate = MATCH_SECONDS - player.time < LAST_RESCUE;

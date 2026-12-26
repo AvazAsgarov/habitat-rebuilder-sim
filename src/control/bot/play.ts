@@ -20,7 +20,9 @@ import type { Hunter } from './hunter';
 import { openJobs } from './jobs';
 import { looseOnes } from './pieces';
 import { optionsIn, type Option } from './plan';
+import { rivalOf } from './rival';
 import { canTopOut } from './stacks';
+import { pointAhead } from './steps';
 import type { Outlook } from './survey';
 import type { Trouble } from './trouble';
 import { wayToGoal, type Way } from './ways';
@@ -28,6 +30,14 @@ import { wayToGoal, type Way } from './ways';
 /** How a move ended when it did not work. */
 type Failure = Trouble | 'gone' | 'late' | 'no way' | 'missed' | 'hunted';
 
+/**
+ * Nobody knows at the start what the other robot is up to. One that comes straight over sweeps the
+ * nursery in front of it, unless this robot has drawn it to the containers by then. In metres from
+ * its place at the start, straight ahead over the bumper.
+ */
+const FIRST_DRIVE = 2.3;
+/** Seconds of a match in which this can still help. */
+const OPENING = 1;
 /** Metres that it backs off from something that keeps its hand from a container. */
 const AWAY = 0.2;
 /** With its hand this close to the containers, along z, it could still knock over a tree. */
@@ -50,7 +60,7 @@ const DAMAGE = 12;
 const HUNTED = 30;
 /** After this many times without a way it tries short moves. */
 const PATIENCE = 2;
-/** Each time after so many tries without a way it rocks back and forth. */
+/** After so many times it asks for help. */
 const HOPELESS = 7;
 
 /** What moves took the last times, in seconds. */
@@ -87,6 +97,7 @@ export class Play {
     // A bot that takes over in the middle of a match may already have something in its hand.
     if (player.own.gripClosed) yield* player.press('grip');
     yield* pressAll(player, ['carry']);
+    if (rivalOf(player) && player.time < OPENING) yield* this.open();
     for (;;) {
       const { tick } = player.state;
       const failure = isAcross(player) ? 'across' : yield* this.move();
@@ -98,17 +109,24 @@ export class Play {
     }
   }
 
+  private *open(): Keys {
+    const { player, guard } = this;
+    const to = pointAhead(player.stand, FIRST_DRIVE);
+    yield* guard.unless(follow(player, [{ to, backwards: false }]), () => null);
+  }
+
   private *recover(failure: Failure): Keys {
     const { escape } = this;
-    if (failure === 'no way') this.noWay += 1;
     if (failure === 'broken') return yield* escape.getRepaired();
     if (failure === 'across') return yield* escape.goHome();
     if (failure === 'pushed') return yield* escape.stepAside();
     if (failure === 'stuck') return yield* escape.getFree();
-    if (failure !== 'no way' && failure !== 'late') return;
+    if (failure === 'late') return yield* this.wait();
+    if (failure !== 'no way') return;
     const { chase, mayPush } = this.outlook();
     if (chase || mayPush) return yield* escape.stepAside();
-    if (this.noWay % HOPELESS === 0) return yield* escape.getFree();
+    this.noWay += 1;
+    if (this.noWay % HOPELESS === 0) return yield* escape.callForHelp();
     const isOut = this.noWay === PATIENCE && (yield* escape.manoeuvre());
     if (!isOut) yield* this.wait();
   }
@@ -120,7 +138,8 @@ export class Play {
     const load = this.load();
     const options = this.options(load);
     if (options.length === 0) return 'late';
-    const errands = errandsFor(player, options, load, this.misses);
+    const { nextComes } = this.hunter;
+    const errands = errandsFor(player, { options, load, misses: this.misses, nextComes });
     // With nothing else left, it comes back to the pieces that it had given up.
     if (errands.length === 0) this.misses.pieces.clear();
     const outlook = this.outlook();
@@ -151,6 +170,7 @@ export class Play {
       load: stack,
       supply: player.state.pieces.filter(canBeTaken).map(({ kind }) => kind),
       loose: looseOnes(player).length,
+      nextComes: this.hunter.nextComes,
       capacity: player.robot.capacity,
       canTopOut: canTopOut(player.robot),
       timeLeft: this.timeLeft,

@@ -14,8 +14,13 @@ const STRAIGHT = { angle: 0.12, seconds: 0.15 } as const;
 /** Slower than this, in m/s, it does not come. After so many seconds it has stopped. */
 const SLOW = 0.15;
 const RESTS = 0.8;
-/** Whoever has pushed this robot is up to it again, for so many seconds. */
+/** Whoever has pushed this robot is up to it again, for so many seconds, unless it drives away. */
 const REMEMBERS = 15;
+const LEAVES = { angle: 1.2, seconds: 0.25 } as const;
+/** Chance that one more piece gets loose soon. A robot that charges sweeps the nursery. */
+export const NEXT_COMES = { calm: 0.4, hunted: 0.7 } as const;
+/** So many seconds after a chase it still expects the next one. */
+const EXPECTS_NEXT = 30;
 /** A driver expects the top speed that it has shown lately. In m/s, and m/s lost in each second. */
 const EXPECTED = { least: 0.6, forgets: 0.03 } as const;
 /** Radians per second, and how far from its aim it still drives. */
@@ -29,8 +34,10 @@ export class Hunter {
   /** Since when it has been coming, roughly and straight. */
   private comes: number | null = null;
   private comesStraight: number | null = null;
+  private leaves: number | null = null;
   private movedAt = -Infinity;
   private pushedAt = -Infinity;
+  private huntedAt = -Infinity;
   private seenAt = 0;
 
   constructor(
@@ -52,21 +59,31 @@ export class Hunter {
     const [dx, dz] = [own.position[0] - robot.position[0], own.position[2] - robot.position[2]];
     const share =
       (dx * robot.velocity[0] + dz * robot.velocity[2]) / (speed * Math.hypot(dx, dz) || 1);
-    const since = (angle: number, before: number | null): number | null =>
-      speed > SLOW && share > Math.cos(angle) ? (before ?? time) : null;
-    this.comes = since(TOWARDS.angle, this.comes);
-    this.comesStraight = since(STRAIGHT.angle, this.comesStraight);
+    const since = (isSo: boolean, before: number | null): number | null =>
+      speed > SLOW && isSo ? (before ?? time) : null;
+    this.comes = since(share > Math.cos(TOWARDS.angle), this.comes);
+    this.comesStraight = since(share > Math.cos(STRAIGHT.angle), this.comesStraight);
+    this.leaves = since(share < -Math.cos(LEAVES.angle), this.leaves);
+    if (this.lasted(this.leaves, LEAVES.seconds)) this.pushedAt = -Infinity;
+    if (this.isHunting) this.huntedAt = time;
   }
 
   /** The other robot is after this one now. */
   get isHunting(): boolean {
-    const { time } = this.player;
     if (this.isStill) return false;
-    const lasted = (since: number | null, seconds: number): boolean =>
-      since !== null && time - since > seconds;
     const comes =
-      lasted(this.comes, TOWARDS.seconds) || lasted(this.comesStraight, STRAIGHT.seconds);
-    return comes || time - this.pushedAt < REMEMBERS;
+      this.lasted(this.comes, TOWARDS.seconds) || this.lasted(this.comesStraight, STRAIGHT.seconds);
+    return comes || this.player.time - this.pushedAt < REMEMBERS;
+  }
+
+  private lasted(since: number | null, seconds: number): boolean {
+    return since !== null && this.player.time - since > seconds;
+  }
+
+  /** Chance that one more piece gets loose before this driver has taken one away. */
+  get nextComes(): number {
+    const isQuiet = this.player.time - this.huntedAt > EXPECTS_NEXT;
+    return isQuiet ? NEXT_COMES.calm : NEXT_COMES.hunted;
   }
 
   /** It has not moved for a while, so waiting for it to leave is no use. */

@@ -7,7 +7,7 @@ import { Ground } from '../autopilot/ground';
 import type { Player, Stand } from '../autopilot/player';
 import type { Box, Hand } from '../autopilot/shape';
 import type { PieceState } from '../../sim/types';
-import type { Chase } from './hunter';
+import { NEXT_COMES, type Chase } from './hunter';
 import { PACINGS } from '../pace';
 import type { Pace } from '../types';
 import { boxAt, gapBetween, HAND, leadsInto, outlineOf, type Outline } from './outline';
@@ -53,6 +53,8 @@ export interface Outlook {
   readonly chase?: Chase | null;
   /** The other robot started a touch, so this one may push itself free. */
   readonly mayPush?: boolean;
+  /** Chance that one more piece gets loose soon. */
+  readonly nextComes?: number;
   /** The robot speed of this driver. */
   readonly pace?: Pace;
   /** Short and slow moves in a narrow place may come closer to the other robot. */
@@ -89,7 +91,7 @@ export class Survey {
     this.here = stand;
     this.own = towards(player.team);
     this.ground = new Ground(player);
-    this.shoving = new Shoving(player);
+    this.shoving = new Shoving(player, outlook.nextComes ?? NEXT_COMES.calm);
     this.axle = shape.axle;
     const front = Math.max(shape.body.front, shape.reach('carry') + HAND);
     this.box = { ...shape.body, front };

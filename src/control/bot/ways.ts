@@ -62,8 +62,12 @@ const WRONG_SIDE = 40;
 /** For so many seconds nobody should catch it there. */
 const LEFT_ALONE = 4;
 
-/** Thinking takes time too. After so many looks it takes the best way that it has found. */
-const MOST_LOOKS = 1200;
+/**
+ * Thinking takes time too. After so many looks it takes the best way that it has found. It goes on
+ * when it has found none, unless somebody comes after it.
+ */
+const ENOUGH_LOOKS = 1200;
+const MOST_LOOKS = 5000;
 /** How much it thinks in one physics step. A look at a leg counts as one. */
 const MOST_EFFORT = 40;
 /** All ways to go on from a place count as so many looks. */
@@ -126,7 +130,9 @@ function* search<Found extends End>(quest: Search<Found>): Keys<Found | null> {
     const step = straight(here, way);
     add(step, null, rest(step.end));
   }
-  while (survey.looked < MOST_LOOKS) {
+  const isEnough = (): boolean =>
+    survey.looked >= (best || outlook.chase ? ENOUGH_LOOKS : MOST_LOOKS);
+  while (!isEnough()) {
     if (effort > MOST_EFFORT) {
       effort = 0;
       yield* player.hold();
