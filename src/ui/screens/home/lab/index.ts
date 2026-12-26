@@ -33,9 +33,7 @@ type Rival = BotSkill | 'nobody';
 
 const BEFORE: Words = {
   title: 'Which plan earns more?',
-  detail:
-    'A bot plays whole matches with each of these plans. That takes a minute or two, and longer on ' +
-    'a slow computer.',
+  detail: 'A bot plays whole matches with each plan. That takes a minute or two.',
 };
 const PLAYING: Words = {
   title: 'The bot is playing',
@@ -193,8 +191,7 @@ export function createLabPage(
     const words = hasFailed
       ? FAILED
       : verdict
-        ? // Who is ahead can still change while the bot plays on.
-          verdictWords({ ...verdict, isEnough: verdict.isEnough && !isRunning })
+        ? verdictWords(verdict, isRunning)
         : isRunning
           ? PLAYING
           : matches.length > 0
@@ -217,12 +214,9 @@ export function createLabPage(
       );
       // The curves still move while the bot plays.
       const early = isRunning ? null : earlyWords(curvesOf(now));
-      return [
-        ...(loser
-          ? whyWords(summary(verdict.best.plan), summary(loser.plan), choice.treeValue)
-          : []),
-        ...(early ? [early] : []),
-      ];
+      const most =
+        loser && whyWords(summary(verdict.best.plan), summary(loser.plan), choice.treeValue);
+      return [most, early].filter((text) => text != null);
     };
     reasons.replaceChildren(...why().map((text) => el('li', {}, text)));
   }

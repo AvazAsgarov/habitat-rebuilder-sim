@@ -22,6 +22,37 @@ const NOTES: Record<BuildingPlan, string> = {
 export const planNote = (plan: BuildingPlan, robot: RobotDefinition): string =>
   plan === 'blocks-first' && !canTopOut(robot) ? 'A block in every place first.' : NOTES[plan];
 
+/** The pieces of one tree from the bottom up. The numbers say which piece came when. */
+export type TreeOrder = readonly [number, number, number];
+
+const ORDERS: Record<BuildingPlan, readonly TreeOrder[]> = {
+  'tree-by-tree': [
+    [1, 2, 3],
+    [4, 5, 6],
+    [7, 8, 9],
+  ],
+  'blocks-first': [
+    [1, 2, 7],
+    [3, 4, 8],
+    [5, 6, 9],
+  ],
+  // One of many: where the pieces lie decides.
+  'nearest-first': [
+    [1, 4, 6],
+    [2, 3, 9],
+    [5, 7, 8],
+  ],
+};
+const WITH_LOW_HAND: readonly TreeOrder[] = [
+  [1, 4, 5],
+  [2, 6, 7],
+  [3, 8, 9],
+];
+
+/** Three trees as this robot would build them with the plan. */
+export const planOrder = (plan: BuildingPlan, robot: RobotDefinition): readonly TreeOrder[] =>
+  plan === 'blocks-first' && !canTopOut(robot) ? WITH_LOW_HAND : ORDERS[plan];
+
 /** In the middle of a sentence. */
 const said = (plan: BuildingPlan): string => PLAN_NAMES[plan].toLowerCase();
 
@@ -34,17 +65,24 @@ export interface Words {
 const SMALL_GAP = 50;
 /** A smaller difference in a match explains nothing. */
 const SMALL_REASON = 10;
-const MOST_REASONS = 2;
 
-export function verdictWords({ best, others, matches, isEnough }: Verdict): Words {
+/** While the bot plays on, the plan in front can still change. */
+export function verdictWords(
+  { best, others, matches, isEnough }: Verdict,
+  isRunning = false,
+): Words {
   const name = PLAN_NAMES[best.plan];
   const next = others[0]!;
   const open = others.filter((other) => !other.isClearlyBeaten);
   const clear = others.filter((other) => other.isClearlyBeaten);
   const areLevel = others.every(({ middle }) => middle === best.middle);
-  if (!isEnough) {
+  if (!isEnough || isRunning) {
     const won = matches === 1 ? 'the only match' : `${next.beaten} of ${matches} matches`;
-    const doubt = matches === 1 ? 'One match proves little.' : 'So few matches can still be luck.';
+    const doubt = isEnough
+      ? 'The bot plays on.'
+      : matches === 1
+        ? 'One match proves little.'
+        : 'So few matches can still be luck.';
     return {
       title: areLevel ? 'All three plans are level so far' : `${name} is ahead so far`,
       detail:
@@ -56,7 +94,7 @@ export function verdictWords({ best, others, matches, isEnough }: Verdict): Word
   if (open.length === 0) {
     return {
       title: `${name} earns the most here`,
-      detail: `${lead(best, next)} more than ${said(next.plan)}, and ahead in ${next.beaten} of ${matches} matches.`,
+      detail: `${lead(best, next)} more than ${said(next.plan)}, ahead in ${next.beaten} of ${matches} matches.`,
     };
   }
   if (areLevel) {
@@ -73,7 +111,7 @@ export function verdictWords({ best, others, matches, isEnough }: Verdict): Word
   const [last] = clear as [Standing];
   return {
     title: `${name} or ${said(rival.plan)}: nobody can tell`,
-    detail: `${luck} ${PLAN_NAMES[last.plan]} is behind both: ${lead(best, last).toLowerCase()} less.`,
+    detail: `${luck} ${PLAN_NAMES[last.plan]} has ${lead(best, last).toLowerCase()} less.`,
   };
 }
 
@@ -84,12 +122,15 @@ const lead = (best: Standing, other: Standing): string =>
 /** An average: 7.1 trees. */
 const tenths = (number: number): string => String(Math.round(number * 10) / 10);
 
-/** Why the best plan had more points than another one, from what happened in their matches. */
+/**
+ * What made most of the difference between the best plan and another one, from what happened in their
+ * matches. The table shows the rest.
+ */
 export function whyWords(
   best: { readonly plan: BuildingPlan; readonly summary: Summary },
   other: { readonly plan: BuildingPlan; readonly summary: Summary },
   treeValue: TreeValue,
-): string[] {
+): string | null {
   const [own, theirs] = [best.summary, other.summary];
   const blocks = RULES['S-BLOCK1'].points + RULES['S-BLOCK2'].points;
   const [name, rival] = [PLAN_NAMES[best.plan], PLAN_NAMES[other.plan]];
@@ -99,8 +140,8 @@ export function whyWords(
     {
       points: (own.trees - theirs.trees) * treeValue,
       text:
-        `${name} finished ${tenths(own.trees)} trees in a match, one every ` +
-        `${Math.round(MATCH_SECONDS / own.trees)} seconds. ${rival} finished ${tenths(theirs.trees)}.`,
+        `${name} finished a tree every ${Math.round(MATCH_SECONDS / own.trees)} seconds, ` +
+        `${tenths(own.trees)} in a match. ${rival}: ${tenths(theirs.trees)}.`,
     },
     {
       points: (theirs.unfinished - own.unfinished) * blocks,
@@ -111,11 +152,8 @@ export function whyWords(
       text: `${rival} lost ${formatCount(lost, 'point')} to penalties in a match, most for: ${rule}.`,
     },
   ];
-  return reasons
-    .filter(({ points }) => points >= SMALL_REASON)
-    .sort((a, b) => b.points - a.points)
-    .slice(0, MOST_REASONS)
-    .map(({ text }) => text);
+  const [most] = reasons.sort((a, b) => b.points - a.points);
+  return most!.points >= SMALL_REASON ? most!.text : null;
 }
 
 export type Curves = ReadonlyMap<BuildingPlan, readonly CurvePoint[]>;
@@ -142,7 +180,7 @@ export function earlyWords(curves: Curves): string | null {
   if (gap - gapAtEnd < SMALL_GAP) return null;
   const [low, high] = [points(behind, at), points(ahead, at)].map(Math.round) as [number, number];
   return (
-    `If the match ended after ${formatPlayed(at)}, ${said(behind)} would have ` +
-    `${formatPoints(low)} points and ${said(ahead)} ${formatPoints(high)}.`
+    `If the match ended after ${formatPlayed(at)}: ${said(ahead)} ${formatPoints(high)} points, ` +
+    `${said(behind)} ${formatPoints(low)}.`
   );
 }

@@ -93,16 +93,44 @@
   border-top: 0.5rem solid var(--plan);
 }
 
-.plan-intro .plan-mark {
-  display: block;
-  width: 2.5rem;
-  height: 2.5rem;
-  margin-bottom: 0.75rem;
+.plan-trees {
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.numbered-tree {
+  flex: 0 1 5.5rem;
+  min-width: 0;
+}
+
+.numbered-tree :is(.side, .upper) {
+  fill: var(--plan);
+  stroke: var(--sheet);
+  stroke-width: 3;
+}
+
+.numbered-tree .shade {
+  display: none;
+}
+
+.numbered-tree text {
+  fill: #fff;
+  font: 700 23px/1 var(--display);
+  dominant-baseline: central;
+  text-anchor: middle;
 }
 
 .plan-intro strong {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
   font: 700 2rem/1.1 var(--display);
+}
+
+.plan-intro .plan-mark {
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 .plan-intro p {
@@ -439,6 +467,10 @@
 
   .plan-intro li {
     padding-top: 0.6rem;
+  }
+
+  .numbered-tree {
+    flex-basis: 3rem;
   }
 
   .plan-intro .plan-mark {

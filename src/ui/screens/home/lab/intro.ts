@@ -1,26 +1,28 @@
 /** The three plans in large letters, before the first match has been played. */
-import { BUILDING_PLANS } from '../../../../control/bot';
+import { BUILDING_PLANS, type BuildingPlan } from '../../../../control/bot';
 import type { RobotDefinition } from '../../../../robots/types';
-import { PLAN_NAMES, planNote } from '../../../logic/plan-words';
-import { el, liveText } from '../../../parts/dom';
+import { PLAN_NAMES, planNote, planOrder } from '../../../logic/plan-words';
+import { el } from '../../../parts/dom';
 import { planMark } from '../../../parts/plan-mark';
+import { numberedTree } from '../../../parts/skill-tree';
 
 export function createPlanIntro() {
-  const plans = BUILDING_PLANS.map((plan) => {
-    const note = el('p', {});
-    const element = el(
+  const element = el('ul', { class: 'plan-intro' });
+  const card = (plan: BuildingPlan, robot: RobotDefinition): HTMLElement =>
+    el(
       'li',
       { 'data-plan': plan },
-      planMark(plan),
-      el('strong', {}, PLAN_NAMES[plan]),
-      note,
+      el('div', { class: 'plan-trees' }, ...planOrder(plan, robot).map(numberedTree)),
+      el('strong', {}, planMark(plan), PLAN_NAMES[plan]),
+      el('p', {}, planNote(plan, robot)),
     );
-    return { plan, element, setNote: liveText(note) };
-  });
+  let shown: RobotDefinition | null = null;
   return {
-    element: el('ul', { class: 'plan-intro' }, ...plans.map(({ element }) => element)),
+    element,
     show(robot: RobotDefinition): void {
-      for (const { plan, setNote } of plans) setNote(planNote(plan, robot));
+      if (robot === shown) return;
+      shown = robot;
+      element.replaceChildren(...BUILDING_PLANS.map((plan) => card(plan, robot)));
     },
   };
 }
