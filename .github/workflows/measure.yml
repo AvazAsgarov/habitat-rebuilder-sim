@@ -48,9 +48,14 @@ jobs:
       matrix:
         foe: [champion, pushes, rams]
         part: [1, 2, 3]
+        # Nobody tunes the bot on the seeds from 101 on. So these matches show what it is worth.
         include:
           - foe: champion
-            pairs: --pairs --seeds 1-2
+            matches: --pairs --seeds 1-2
+          - foe: pushes
+            matches: --seeds 101-124
+          - foe: rams
+            matches: --seeds 101-124
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -60,7 +65,7 @@ jobs:
       - run: npm ci
       - run: >
           npm run measure:bot -- --processes 3 --save part.json --skills champion
-          --foe ${{ matrix.foe }} --part ${{ matrix.part }}/3 ${{ matrix.pairs }}
+          --foe ${{ matrix.foe }} --part ${{ matrix.part }}/3 ${{ matrix.matches }}
       - uses: actions/upload-artifact@v7
         with:
           name: part-${{ matrix.foe }}-${{ matrix.part }}
