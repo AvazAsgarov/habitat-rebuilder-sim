@@ -51,8 +51,8 @@ export function showPhonePage(root: HTMLElement, play: () => void): void {
       { class: 'phone-way' },
       el('p', {}, 'You need a laptop with a keyboard.'),
       copy,
-      status,
       address,
+      status,
     ),
     el('footer', {}, 'Unofficial. Not affiliated with GENIUS Olympiad.'),
   );

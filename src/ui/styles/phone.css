@@ -4,7 +4,7 @@
   inset: 0;
   z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 30rem);
+  grid-template-columns: minmax(0, 42rem);
   align-content: center;
   justify-content: center;
   gap: 1.1rem;
@@ -40,6 +40,7 @@
 
 .phone-way > p:first-child {
   font: 700 1.875rem/1.1 var(--display);
+  text-wrap: balance;
 }
 
 .phone .copied {
@@ -63,7 +64,8 @@
 /* Held sideways, film and words stand side by side. */
 @media (orientation: landscape) {
   .phone {
-    grid-template-columns: minmax(0, 32rem) minmax(0, 22rem);
+    /* As wide as the height allows: title and film fit without scrolling. */
+    grid-template-columns: minmax(0, min(46rem, 115vh)) minmax(0, 22rem);
     align-items: center;
     gap: 0.8rem 1.5rem;
   }
