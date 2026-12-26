@@ -200,10 +200,11 @@ export const proofs = (results: readonly SavedResult[]): readonly SavedResult[] 
 /**
  * Whether a match can still do this step after its driver went back so often. Who goes back can try
  * as often as it takes, so from the first time on only the first things that a new player does count.
+ * Nobody can go back in a tournament, so that never closes its step.
  * This is the one place that knows it: the match asks here, and `lacks` does for a match that is over.
  */
 export const isOpenAfter = ({ target }: Skill, rewinds: number): boolean =>
-  rewinds === 0 || isEarly(target);
+  rewinds === 0 || target.kind === 'tournament' || isEarly(target);
 
 /** What a new player does first. It counts wherever it is done: in practice and in a drill, too. */
 const isEarly = (target: Target): boolean =>
@@ -369,7 +370,7 @@ export function lacks(result: SavedResult, skill: Skill): readonly Lack[] {
       return [...rewind, ...whole, ...lack('points', !isBeaten)];
     }
     case 'tournament':
-      return [...rewind, 'tournament'];
+      return ['tournament'];
   }
 }
 

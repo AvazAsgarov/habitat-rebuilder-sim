@@ -64,7 +64,7 @@ for (const [width, height] of [
     await expect(page.locator('.picker label', { hasText: classBot!.name })).toBeInViewport({
       ratio: 1,
     });
-    await expect(page.getByText('calm speed')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.go .speed')).toBeInViewport({ ratio: 1 });
     for (const name of [
       /^Next step/,
       /^Path/,
