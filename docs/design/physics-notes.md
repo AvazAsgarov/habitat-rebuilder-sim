@@ -355,9 +355,20 @@ In the real page at 1920 x 1080 and automatic quality, with a full hall and with
 
 At high quality two players had 60 pictures per second in all four runs, too. The slowest picture took 17.0 ms, and the GPU needed 10.8 and 10.3 ms with a full hall and 9.9 and 8.5 ms with an empty one.
 
-The first picture of the page comes as early as before, because the hall is built after it, while the menu is open.
+**The menu and the start of a match** pay nothing for the hall, because it is built last, while the menu is open. We measured this on 27 December 2026 in the real page at 1920 x 1080. A script clicked on two modes in turn from the first moment of the menu, and pressed Start a few seconds later. The browser had shown the page once before. There were four starts with a full hall and two with each of the others.
 
-**One late picture** remains at the start of a match. In the first three seconds against the bot the slowest picture took 50 and 50 ms with a full hall, and 33 and 100 ms with an empty one. So it does not come from the hall. Before the menu drew each new part once, unseen, it was 83 and 67 ms with a full hall.
+| | Full hall | Empty hall | Version 0.7, which has no hall |
+|---|---|---|---|
+| The menu is there | 0.11 to 0.14 s | 0.14 to 0.15 s | 0.13 to 0.18 s |
+| The first click is answered | 0.13 to 0.18 s | 0.18 s | 0.16 to 0.21 s |
+| Longest wait for the answer to a click | 0.08 to 0.13 s | 0.09 to 0.11 s | 0.09 to 0.15 s |
+| Longest block behind the menu | 0.06 to 0.08 s | 0.07 s | 0.07 to 0.08 s |
+| From Start to the first picture | 0.19 to 0.24 s | 0.23 s | 0.19 to 0.22 s |
+
+- The longest block always came before the field was there. While the hall was being built no block was longer than 0.05 s.
+- No picture in the first 3.5 seconds of these matches took longer than 25 ms.
+- With the processor slowed down six times, the longest wait for the answer to a click was 0.3 s while the hall was being built, and the same with an empty hall.
+- Whoever presses Start in the moment in which the menu appears waits for the hall, too: 1.2 s until the first picture, and 0.7 s with an empty hall. This is one start each.
 
 **Memory.** A full hall needs about 6 MB more: 37 MB instead of 31 MB, counted after the browser had cleaned up. The hall is built once and stays the same through all matches.
 
