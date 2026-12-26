@@ -105,7 +105,7 @@ The match display shows two numbers: penalties so far, and the score if the matc
 | P-CARRY | More than 3 pieces are held for a quarter of a second. Held means: carried by any part of the robot, or resting on a piece that is, and by nothing else. A piece that scrapes over the ground is not held, the pieces above it are | after the robot has let go of enough pieces |
 | P-FIELD | More than 3 loose pieces lie on the team's side for a quarter of a second. Pieces that came while its robot stood still are free | after the number has dropped to 3 |
 | P-HIT | The robots touch, and in the last 0.1 seconds before that the parts that meet were closing faster than 0.15 m/s. The robot that brings more of that speed is charged; if both bring about the same, both are. A robot is charged too when it moves the other one 5 cm, unless the other one started it | after 1 second without contact |
-| P-TOUCH | The player asks for a rescue. After 5 seconds the robot stands upright at the nearest free spot on its own side, before the obstacle. It keeps what it holds. It is not a ride home | each rescue |
+| P-TOUCH | The player asks for a rescue. After 5 seconds the robot stands upright at the nearest free spot on its own side, before the obstacle, and 30 cm away from the other robot where there is room. It keeps what it holds. It is not a ride home | each rescue |
 
 The official text gives no numbers for most of this. These are ours, from `src/rules/limits.ts`:
 
