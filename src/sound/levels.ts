@@ -90,9 +90,12 @@ export const slipDb = (speed: number): number =>
 
 /** The robot of the opponent is on the other side of the field. */
 export const OTHER_ROBOT_DB = -8;
-export const CROWD_DB = -33;
+export const CROWD_DB = -39;
 /** After a finished tree and at the end the spectators get louder for a moment. */
 export const CHEER_DB = 7;
+
+/** dB that a blow is quieter for each octave that slow motion takes it down: it gets longer instead. */
+export const TAPE_DB = 3;
 
 /** What the hall gives back, compared with what goes in. */
 export const HALL_DB = -15;

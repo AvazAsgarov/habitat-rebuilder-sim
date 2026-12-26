@@ -274,6 +274,14 @@ export class RobotEars {
   }
 }
 
+/** Both robots feel a crash, but it is one: the harder of the two. */
+export function onceCrashed(blows: readonly Blow[]): readonly Blow[] {
+  const crashes = blows.filter(({ name }) => name === 'crash');
+  if (crashes.length < 2) return blows;
+  const hardest = crashes.reduce((most, one) => (one.speed > most.speed ? one : most));
+  return blows.filter((blow) => blow.name !== 'crash' || blow === hardest);
+}
+
 /** What a robot at this place has run into. */
 function whatStands(x: number, z: number, others: readonly Float32Array[]): KnockName {
   if (others.some((other) => Math.hypot(other[0]! - x, other[2]! - z) < TOUCH)) return 'crash';

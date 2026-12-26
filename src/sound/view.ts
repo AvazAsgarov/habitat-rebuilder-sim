@@ -11,9 +11,9 @@ import { Announcer, Queue, type Call } from './ears/announcer';
 import { LoadEar } from './ears/load';
 import { PieceEars } from './ears/piece-ears';
 import { directionOf, STRIDE } from './ears/places';
-import { RobotEars, type Blow } from './ears/robot-ears';
+import { onceCrashed, RobotEars, type Blow } from './ears/robot-ears';
 import { emptyKit, fill } from './kit';
-import { blowDb, FAR_DB, KNOCK_FORCE, SIGNAL_DB } from './levels';
+import { blowDb, FAR_DB, KNOCK_FORCE, SIGNAL_DB, TAPE_DB } from './levels';
 import { KIT_DB, type Made } from './make';
 import { fromDb } from './make/dsp';
 import type { Signal } from './make/signals';
@@ -303,7 +303,7 @@ export class Sound implements SoundView {
     });
     blows.push(...pieces.hear(scene.pieces, dt, hands));
     desk.keepRobots();
-    for (const blow of blows) this.strike(blow, pitch);
+    for (const blow of onceCrashed(blows)) this.strike(blow, pitch);
   }
 
   private strike({ name, speed, x }: Blow, pitch: number): void {
@@ -315,7 +315,7 @@ export class Sound implements SoundView {
     knocks.play({
       buffer: takes[this.takes % takes.length]!,
       at: desk.ctx.currentTime,
-      gain: fromDb(db - KIT_DB),
+      gain: fromDb(db - KIT_DB + TAPE_DB * Math.log2(pitch)),
       pan: this.panOf(null, x, WIDE),
       // Never twice the same.
       rate: pitch * (0.95 + 0.1 * ((this.takes * 0.618) % 1)),

@@ -5,6 +5,8 @@ import { BUMPER, CONTAINER_SPOTS, FIELD_SIZE } from '../../spec/field';
 import { standing } from '../../sim/testing';
 import { DRIVE_TRAIN } from '../gears';
 import { blowDb, bumperDb, motorDb, rollDb, slipDb } from '../levels';
+import { LoadEar } from './load';
+import { onceCrashed, type Blow } from './robot-ears';
 import { Hall } from './testing';
 
 const FREE = { x: 0, z: 1, heading: 0 };
@@ -165,5 +167,28 @@ test('after a rescue the robot is set down, and nothing races', async () => {
   expect(hall.most('rolls')).toBeLessThan(0.6);
   expect(hall.most('left')).toBeLessThan(1);
   expect(hall.blows.length).toBeLessThan(4);
+  hall.leave();
+});
+
+test('a crash is one blow, although both robots feel it', () => {
+  const blow = (name: Blow['name'], speed: number): Blow => ({ name, speed, x: 0 });
+  const [soft, hard, bump] = [blow('crash', 0.4), blow('crash', 0.7), blow('bump', 0.3)];
+  expect(onceCrashed([soft, bump, hard])).toEqual([bump, hard]);
+  expect(onceCrashed([soft, bump])).toEqual([soft, bump]);
+});
+
+test('motors work hard at a full start and easily at a steady speed, also those of a bot', async () => {
+  const hall = await Hall.open({ blue: { x: -1.1, z: 1, heading: 0 } });
+  const load = new LoadEar();
+  hall.play(0.25, { forward: 1 });
+  const start = hall.heard.map((noise) => load.hear({ ...noise, blows: [] }, 1 / 60));
+  expect(Math.max(...start)).toBeGreaterThan(0.6);
+  hall.play(0.7, { forward: 1 }).hush().play(0.3, { forward: 1 });
+  const steady = hall.heard.map((noise) => load.hear({ ...noise, blows: [] }, 1 / 60));
+  expect(steady.at(-1)).toBeLessThan(0.35);
+  // With a measured current it says the same.
+  const told = new LoadEar();
+  const strained = hall.heard.map((noise) => told.hear({ ...noise, blows: [] }, 1 / 60, 10));
+  expect(strained.at(-1)).toBeGreaterThan(0.6);
   hall.leave();
 });
