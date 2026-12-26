@@ -243,6 +243,23 @@ export class Engine {
     for (const { all } of [this.vectors, this.points, this.rotations]) {
       for (const item of all) jolt.destroy(item);
     }
+    forgetWrappers(jolt);
+  }
+}
+
+/**
+ * For every address that the engine ever told, its JavaScript side keeps an object, also when nothing
+ * is there any more. That was about 470 for each match. If another world still needs one, it is made
+ * again. Only what is written in JavaScript has to stay: the engine finds it that way.
+ */
+function forgetWrappers(jolt: JoltModule): void {
+  const { getCache } = jolt as unknown as {
+    getCache(of: unknown): Record<string, object> | undefined;
+  };
+  for (const [name, one] of Object.entries(jolt)) {
+    if (typeof one !== 'function' || name.endsWith('JS')) continue;
+    const kept = getCache(one);
+    for (const address in kept) delete kept[address];
   }
 }
 

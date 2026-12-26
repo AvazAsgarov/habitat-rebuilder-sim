@@ -30,6 +30,12 @@ describe('quality', () => {
     expect(governor.level).toBe('fast');
   });
 
+  it('steps down on a computer that needs very long for every picture', () => {
+    const governor = new QualityGovernor('auto');
+    expect(run(governor, 400, 5000)).toBe(1);
+    expect(governor.level).toBe('fast');
+  });
+
   it('is not misled by single hiccups, by loading or by a hidden tab', () => {
     const governor = new QualityGovernor('auto');
     expect(run(governor, 60, 1400)).toBe(0);
