@@ -32,7 +32,9 @@ async function playWithMistake(page: Page): Promise<void> {
   await expect(page.getByRole('log', { name: 'Lost points' })).toContainText('Robot rescued');
 }
 
-test('one key shows the last mistake again and stops where it counted', async ({ page }) => {
+test('one key shows the last mistake again and stops where it counted @everywhere', async ({
+  page,
+}) => {
   await playWithMistake(page);
   await page.keyboard.press('KeyV');
   const room = replay(page);
@@ -101,7 +103,7 @@ test('the result opens the replay as well, also with the keyboard alone', async 
   await expect(button).toBeFocused();
 });
 
-test('five seconds back undoes a mistake, and the result says so', async ({ page }) => {
+test('five seconds back undoes a mistake, and the result says so @everywhere', async ({ page }) => {
   await playWithMistake(page);
   await page.keyboard.press('Backspace');
   await expect(display(page).getByText('1 rewind', { exact: true })).toBeVisible();

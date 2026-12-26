@@ -7,6 +7,8 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 **Better**
 
 - The home screen has three parts: Play, Train and Think. Each remembers what you chose there last. The comparison of the robots has its place under Think.
+- Safari: the choices on the home screen and in the pause menu stand in line again, `Backspace` can no longer leave the page, and `Enter` starts what you clicked last.
+- A browser that is too old for the simulator says so. The page stayed empty before.
 
 **For contributors**
 

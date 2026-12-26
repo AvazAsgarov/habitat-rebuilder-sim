@@ -40,6 +40,21 @@
   <body>
     <canvas id="view" aria-label="The field in 3D"></canvas>
     <div id="ui"></div>
+    <script>
+      // A browser that is too old stops at the first line of the game. Then only this can still
+      // speak, so it uses nothing new.
+      window.addEventListener(
+        'error',
+        function () {
+          var ui = document.getElementById('ui');
+          if (ui.firstChild) return;
+          ui.innerHTML =
+            '<main class="start-failed" role="alert"><h1>The simulator could not start</h1>' +
+            '<p>Load the page again. If that does not help, update your browser or try another one.</p></main>';
+        },
+        true,
+      );
+    </script>
     <noscript>The simulator needs JavaScript. Please turn it on and load the page again.</noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>

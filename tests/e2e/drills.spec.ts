@@ -10,7 +10,7 @@ import { expect, test } from './problems';
 import { visitWith } from './visit';
 
 for (const title of ['Precision', 'Ramp run', 'Nursery rush']) {
-  test(`${title} starts, runs, and ends with a result`, async ({ page }) => {
+  test(`${title} starts, runs, and ends with a result @everywhere`, async ({ page }) => {
     await page.goto('/');
     await page.getByRole('group', { name: 'What to do' }).getByText('Train').click();
     await page.getByRole('group', { name: 'Mode' }).getByText(title).click();

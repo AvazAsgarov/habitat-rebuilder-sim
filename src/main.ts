@@ -13,7 +13,7 @@ function play(): void {
     console.error(error);
     root.innerHTML = `<main class="start-failed" role="alert">
     <h1>The 3D view could not start</h1>
-    <p>This simulator needs WebGL 2. Update your browser, then turn on "hardware acceleration" in its settings and reload this page.</p>
+    <p>This simulator needs WebGL 2. Update your browser, then turn on "hardware acceleration" in its settings and reload this page. If that does not help, try another browser: one of them may draw without a graphics card.</p>
   </main>`;
   }
 }

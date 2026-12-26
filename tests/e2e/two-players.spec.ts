@@ -3,6 +3,8 @@ import type { MatchResult, SessionStatus } from '../../src/modes/types';
 import type { Settings } from '../../src/progress/types';
 import { ROBOTS } from '../../src/robots';
 import { event, side, trees, type Counts } from '../../src/ui/logic/testing';
+import { drawRarely } from './draw-rarely';
+import { pressTab } from './keyboard';
 import { makeUp, type MadeUp } from './made-up';
 import { expect, test } from './problems';
 import { holdClock, moveUntil } from './still-clock';
@@ -33,11 +35,11 @@ async function holdLit(page: Page, lost = 0): Promise<void> {
   for (const code of codes.slice(lost)) await page.keyboard.up(code);
 }
 
-/** Walks to a button as somebody without a mouse does. */
+/** Walks to a button as somebody without a mouse does. One press at least: the check asks for it. */
 async function tabTo(page: Page, name: string): Promise<void> {
   const button = page.getByRole('button', { name, exact: true });
   for (let step = 0; step < 12; step++) {
-    await page.keyboard.press('Tab');
+    await pressTab(page);
     if (await button.evaluate((one) => one === document.activeElement)) return;
   }
   throw new Error(`Nobody comes to "${name}" with the Tab key`);
@@ -80,6 +82,7 @@ for (const [width, height] of [
   [1920, 1080],
 ] as const) {
   test(`at ${width} x ${height} the page for two needs no scrolling`, async ({ page }) => {
+    await drawRarely(page);
     await page.setViewportSize({ width, height });
     await visitWith(page, { settings: { quality: 'fast' } });
     await openTwo(page);
@@ -98,7 +101,7 @@ for (const [width, height] of [
   });
 }
 
-test('each of the two chooses with the own keys, and both ready keys start the match', async ({
+test('each of the two chooses with the own keys, and both ready keys start the match @everywhere', async ({
   page,
 }) => {
   await page.setViewportSize(WIDE);
@@ -121,7 +124,7 @@ test('each of the two chooses with the own keys, and both ready keys start the m
   await expect(half(page, 'Red')).toBeVisible({ timeout: 30_000 });
 });
 
-test('before the first match the two try their keys, and a lost key leads to other keys', async ({
+test('before the first match the two try their keys, and a lost key leads to other keys @everywhere', async ({
   page,
 }) => {
   await page.setViewportSize(WIDE);
