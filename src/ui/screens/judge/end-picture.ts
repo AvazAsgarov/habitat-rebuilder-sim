@@ -1,9 +1,10 @@
 /** Time is up: what is wrong in the picture of one side? */
 import { END_RULES, type EndAnswer } from '../../../modes/judging';
 import { RULES, type EndPenaltyId } from '../../../spec/rules';
-import { judgeKey, ruleKey } from '../../logic/key-names';
+import { judgeKey, pageKey, ruleKey } from '../../logic/key-names';
 import { SIDE_NAMES } from '../../logic/team-words';
 import { el, liveText, onChange } from '../../parts/dom';
+import { keycap } from '../../parts/keycaps';
 import { rulePicture } from '../../parts/rule-pictures';
 import type { EndPicture, JudgeActions, Ruling } from '../../types';
 import { answerButton } from './calling';
@@ -59,6 +60,7 @@ export function createEndPicture(judge: () => JudgeActions) {
       { class: 'judge-page judge-end' },
       title,
       el('p', {}, 'Time is up. What is wrong on this side? Mark it, or nothing.'),
+      el('p', { class: 'judge-look' }, keycap(pageKey('camera')), 'Look into the containers'),
       el(
         'div',
         { class: 'call-rules', role: 'group', 'aria-label': 'What is wrong' },

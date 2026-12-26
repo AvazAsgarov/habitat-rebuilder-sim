@@ -1,0 +1,33 @@
+name: Measure the matches to judge
+
+# What there is to call in each match of "Be the referee". Push a branch named
+# measure-judged/anything, and take the finished list from the artifact measured-judged.
+on:
+  push:
+    branches: ['measure-judged/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  play:
+    name: Play all matches
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run --silent measure:judged -- --processes 4 | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: measured-judged
+          path: src/modes/judging/measured.json

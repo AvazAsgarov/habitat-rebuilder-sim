@@ -300,6 +300,13 @@ button.judged-row:hover {
 }
 
 /* Time is up */
+.judge-look {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
 .end-sign {
   display: grid;
 }
@@ -442,4 +449,153 @@ button.judged-row:hover {
 
 .judge-scene:hover {
   background: var(--tile);
+}
+
+/* A small window: the desk takes the whole height, and the rules do without their pictures. */
+@media (max-width: 1000px), (max-height: 560px) {
+  .judge {
+    grid-template-columns: minmax(0, 1fr) 16.5rem;
+  }
+
+  .judge-desk {
+    grid-row: 1 / 4;
+  }
+
+  .judge .deck {
+    grid-column: 1;
+  }
+
+  .judge .replay-top h1 {
+    padding-right: 1.1rem;
+    font-size: 1.25rem;
+  }
+
+  .judge .replay-top h1 span {
+    font-size: 1rem;
+  }
+
+  .judge-page {
+    gap: 0.5rem;
+    padding: 0.6rem 0.7rem;
+  }
+
+  .judge-page h2 {
+    font-size: 1.125rem;
+  }
+
+  .judge-hint {
+    font-size: 1rem;
+  }
+
+  .judge-counts strong {
+    font-size: 1.5rem;
+  }
+
+  .call-teams,
+  .call-rules {
+    gap: 0.3rem;
+    margin-top: 0.2rem;
+  }
+
+  .call-team {
+    padding: 0.35rem 0.5rem 0.4rem 0.7rem;
+  }
+
+  .call-team strong {
+    font-size: 1.375rem;
+  }
+
+  .call-rule {
+    grid-template-columns: 1fr auto auto;
+    gap: 0.4rem;
+    padding: 0.3rem 0.4rem 0.35rem 0.6rem;
+    font-size: 1.0625rem;
+  }
+
+  .call-rule .rule-picture {
+    display: none;
+  }
+
+  .call-rule small {
+    font-size: 0.875rem;
+  }
+
+  .call-answer {
+    padding: 0.25rem 0.6rem 0.35rem;
+    line-height: 1.25;
+  }
+
+  .call-answer strong {
+    font-size: 1.125rem;
+  }
+
+  .judge-card {
+    gap: 0.5rem;
+    padding-bottom: 0.6rem;
+  }
+
+  .judge-card h2 {
+    padding: 0.3rem 0.7rem 0.4rem;
+    font-size: 1.75rem;
+  }
+
+  .judge-card > p {
+    padding: 0 0.7rem;
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+
+  .judge-case {
+    grid-template-columns: 4.5rem 1fr;
+    gap: 0.6rem;
+    margin: 0 0.7rem;
+  }
+
+  .judge-case h3 {
+    font-size: 1.1875rem;
+  }
+
+  .judge-case strong {
+    font-size: 1.375rem;
+  }
+
+  .judge-result .sheet {
+    flex-direction: row;
+    gap: 1.4rem;
+    width: calc(100vw - 6rem);
+    padding: 1rem 1.2rem;
+  }
+
+  .judge-result .column-main {
+    width: 14.5rem;
+    overflow-y: auto;
+  }
+
+  .judge-result .column-side {
+    flex: 1;
+  }
+
+  .judge-result h1 {
+    font-size: 1.75rem;
+  }
+
+  .judge-result .total {
+    margin-top: 0.3rem;
+  }
+
+  .judge-result .total strong {
+    font-size: 5.5rem;
+  }
+
+  .judge-story {
+    margin-bottom: 0.9rem;
+  }
+
+  .judge-sum {
+    font-size: 1.0625rem;
+  }
+
+  .judge-result .rule {
+    grid-template-columns: 5rem 1fr;
+  }
 }

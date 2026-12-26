@@ -22,37 +22,37 @@ const bot = (robotId: string, ...careless: RuleId[]): CarelessTeam => ({ robotId
  */
 export const MATCHES: readonly JudgedMatch[] = [
   {
-    seed: 1,
+    seed: 3,
     skill: 'regular',
     blue: bot('class-bot-plus', 'P-CROSS', 'P-TOUCH'),
     red: bot('tree-lifter', 'P-TOUCH', 'P-CROSS', 'P-LOOSE'),
   },
   {
-    seed: 1,
+    seed: 6,
     skill: 'champion',
     blue: bot('roller-tube', 'P-CARRY', 'P-CROSS', 'P-TREE'),
     red: bot('class-bot-plus', 'P-CROSS', 'P-TOUCH'),
   },
   {
-    seed: 1,
+    seed: 2,
     skill: 'champion',
     blue: bot('tree-lifter', 'P-HIT', 'P-CROSS', 'P-WALL'),
     red: bot('tree-lifter', 'P-HIT', 'P-TOUCH'),
   },
   {
-    seed: 1,
+    seed: 8,
     skill: 'champion',
     blue: bot('class-bot-plus', 'P-TOUCH', 'P-HIT', 'P-WALL'),
     red: bot('roller-tube', 'P-CARRY', 'P-CROSS', 'P-TREE'),
   },
   {
-    seed: 1,
+    seed: 5,
     skill: 'champion',
     blue: bot('tree-lifter', 'P-FIELD', 'P-CROSS'),
     red: bot('class-bot-plus', 'P-HIT', 'P-TOUCH', 'P-LOOSE'),
   },
   {
-    seed: 1,
+    seed: 8,
     skill: 'regular',
     blue: bot('roller-tube', 'P-FIELD', 'P-HIT', 'P-LOOSE'),
     red: bot('tree-lifter', 'P-CROSS', 'P-HIT', 'P-WALL'),
@@ -70,13 +70,13 @@ export const MATCHES: readonly JudgedMatch[] = [
     red: bot('roller-tube', 'P-CARRY', 'P-HIT', 'P-FIELD'),
   },
   {
-    seed: 1,
+    seed: 3,
     skill: 'champion',
     blue: bot('roller-tube', 'P-CARRY', 'P-HIT', 'P-TOUCH', 'P-TREE'),
     red: bot('roller-tube', 'P-CROSS', 'P-CARRY', 'P-HIT', 'P-LOOSE'),
   },
   {
-    seed: 1,
+    seed: 5,
     skill: 'champion',
     blue: bot('class-bot-plus', 'P-CROSS', 'P-HIT', 'P-TOUCH', 'P-WALL', 'P-LOOSE'),
     red: bot('roller-tube', 'P-FIELD', 'P-CARRY', 'P-HIT', 'P-TREE'),
