@@ -26,6 +26,11 @@ export const stackOf = ({ from, to }: Pick<Job, 'from' | 'to'>): Stack => TREE.s
 /** A piece of the tree stands this close to where it should, in metres. */
 const IN_PLACE = 0.05;
 const LEVEL = 0.008;
+/**
+ * Two trees in one container have 3 cm of air between them, and the fingers need half of it. Whoever
+ * may miss by more than this, in metres, would knock over the first tree.
+ */
+const AIMS_WELL = 0.01;
 
 /** The pieces in a container that nobody holds. */
 function contentOf({ state }: Player, held: ReadonlySet<number>, container: number): PieceState[] {
@@ -51,13 +56,14 @@ function builtAt(content: readonly PieceState[], place: TreePlace): PieceState[]
 
 /** Everything that can be added with this load in the hand, the easiest place first. */
 export function openJobs(player: Player, load: Stack): Job[] {
-  const { robot } = player;
+  const { robot, options } = player;
   const held = inHand(player);
   const highest = canTopOut(robot) ? TREE.length : TREE.length - 1;
   return treePlaces(player.team).flatMap((place, i) => {
     const content = contentOf(player, held, place.container);
     const here = content.every(isUpright) && builtAt(content, place);
     if (!here || here.length >= highest) return [];
+    if (here.length < content.length && options.aim > AIMS_WELL) return [];
     const from = here.length;
     // What stands there already shows the spot better than any plan.
     const { position } = here.at(-1) ?? { position: [place.x, 0, place.z] };
