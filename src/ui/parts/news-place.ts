@@ -6,8 +6,11 @@ import type { Edges } from '../../render/types';
 import { edgesBehind, edgesFromAbove, type DisplaySize } from '../logic/display-edges';
 import { onChange } from './dom';
 
-/** In the size of the text: the banner above the hint, and the narrowest column that both fit in. */
-const NEWS = { height: 3.2, width: 12.3 } as const;
+/**
+ * In the size of the text: the banner below the scoreboard, the hint above the keys, and the
+ * narrowest column that both fit in.
+ */
+const NEWS = { banner: 2.6, hint: 2.9, width: 12.3 } as const;
 
 export interface DisplayParts {
   readonly display: HTMLElement;
@@ -23,14 +26,14 @@ export interface DisplayParts {
 
 export function placeNews(parts: DisplayParts, report: (edges: Edges) => void) {
   const { display, left, counters, board, banner, hint, cards, keys } = parts;
-  const below = hint.parentElement!;
+  const overKeys = hint.parentElement!;
   let isAbove = false;
 
   const putBeside = onChange((isBeside: boolean) => {
     display.classList.toggle('has-news-beside', isBeside);
     if (isBeside) return left.append(banner, hint);
     board.append(banner);
-    below.append(hint);
+    overKeys.append(hint);
   });
 
   const measure = (): void => {
@@ -46,7 +49,8 @@ export function placeNews(parts: DisplayParts, report: (edges: Edges) => void) {
       keys: keys.getBoundingClientRect().top,
       counters: Math.max(column, counters.getBoundingClientRect().right),
       cards: cards().getBoundingClientRect().left,
-      news: NEWS.height * rem,
+      banner: NEWS.banner * rem,
+      hint: NEWS.hint * rem,
     };
     const above = edgesFromAbove(size);
     putBeside(isAbove && above.isBeside);

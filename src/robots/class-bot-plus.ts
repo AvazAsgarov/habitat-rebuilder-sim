@@ -202,7 +202,7 @@ export const classBotPlus: RobotDefinition = {
       'place-2': 'Place the second block',
       'place-cone': 'Place the cone',
     },
-    grip: { text: 'Grip or let go', brief: 'Grip / let go' },
+    grip: { text: 'Grip or let go', brief: 'Grip' },
     hand: [
       { joints: ['arm'], text: 'Arm up, arm down', brief: 'Arm up / down' },
       {

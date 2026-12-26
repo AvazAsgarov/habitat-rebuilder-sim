@@ -184,17 +184,17 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
     duelBoard.element,
     drillBoard.element,
     news.banner,
+    countdown.element,
   );
-  const line = el('div', { class: 'message-line' }, hint.element);
-  const keys = el('div', { class: 'match-bottom' }, keyHelp, keyHint);
+  const line = el('div', { class: 'hint-place' }, hint.element);
+  const keys = el('div', { class: 'match-keys' }, keyHelp, keyHint);
   const element = el(
     'section',
     { class: 'screen match', 'aria-label': 'Match display' },
     left,
-    el('div', { class: 'match-middle' }, board, line),
+    board,
     el('div', { class: 'match-right' }, tools, news.cards, penalties.element),
-    keys,
-    countdown.element,
+    el('div', { class: 'match-bottom' }, line, keys),
     spoken,
   );
   const cards = (): HTMLElement => (news.cards.hidden ? penalties.element : news.cards);
@@ -248,7 +248,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       say('');
       counters.reset();
       hint.set(NO_HINT);
-      countdown.start(isDuel() ? `You are ${team}` : null, team);
+      countdown.start();
       chosenCamera = settings.camera;
       setCamera(CAMERA_NAMES[chosenCamera]);
       drawKeys(settings);

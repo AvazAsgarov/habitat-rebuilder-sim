@@ -318,7 +318,7 @@ export const rollerTube: RobotDefinition = {
       'place-2': 'Down on top of one block',
       'place-cone': 'Down on top of two blocks',
     },
-    grip: { text: 'Close or open the rollers', brief: 'Close / open' },
+    grip: { text: 'Close or open the rollers', brief: 'Grip' },
     hand: [
       { joints: ['lift'], text: 'Lift up, lift down', brief: 'Lift up / down' },
       {

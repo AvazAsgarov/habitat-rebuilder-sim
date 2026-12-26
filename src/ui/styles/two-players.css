@@ -160,37 +160,6 @@
   background: var(--red);
 }
 
-.row-title {
-  font: 600 1.25rem/1.1 var(--display);
-}
-
-.robot-row .choice-row {
-  display: grid;
-  grid-template-columns: 2.4rem 1fr 2.4rem;
-  align-items: center;
-  padding-block: 0;
-}
-
-.robot-row strong {
-  font: 600 1.25rem/1.15 var(--display);
-  text-align: center;
-}
-
-.robot-row button {
-  display: grid;
-  place-items: center;
-  height: 2.2rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-size: 1.125rem;
-  cursor: pointer;
-}
-
-.robot-row button:hover {
-  background: var(--tile);
-}
-
 /* One robot for both */
 .two-together {
   display: grid;

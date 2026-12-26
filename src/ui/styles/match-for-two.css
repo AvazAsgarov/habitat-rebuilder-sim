@@ -66,16 +66,6 @@
   padding-top: 2.4rem;
 }
 
-/* The line keeps its place, so that a card below it does not jump. */
-.half-hint {
-  min-height: 2.3rem;
-  text-align: center;
-}
-
-.half .message {
-  display: inline-block;
-}
-
 .half :is(.cards, .log) {
   justify-self: start;
   width: 14rem;
@@ -113,21 +103,21 @@
   display: none;
 }
 
-/* From above, the field fills the half. One line below the board is all that news may take. */
+/* From above, the field fills the half. One line above the keys is all that news may take. */
 .half.is-above .half-news {
   position: relative;
 }
 
 .half.is-above .cards {
   position: absolute;
-  top: 0.6rem;
+  bottom: -2.3rem;
   justify-self: center;
   width: max-content;
   max-width: calc(100% - 2rem);
 }
 
-.board:has(.banner:not([hidden])) ~ .half.is-above .cards {
-  top: 2.4rem;
+.half.is-above:has(.card) .message {
+  visibility: hidden;
 }
 
 .half.is-above .card-words {
@@ -142,14 +132,11 @@
   padding: 0.2rem 0 0.3rem;
 }
 
-.half.is-above .half-news:has(.card) .half-hint {
-  visibility: hidden;
-}
-
 /* The keys of each player below their half, and those of both in the middle */
 .half-keys {
   display: grid;
   grid-row: 3;
+  gap: 0.6rem;
   align-content: end;
   justify-items: center;
   padding: 0 7rem 0 1rem;
@@ -157,6 +144,11 @@
 
 .half-right .half-keys {
   padding: 0 1rem 0 7rem;
+}
+
+/* The keys of the page are all that is left. The hint stands above them. */
+.match-two:not(.has-keys) .half-keys {
+  padding-bottom: 2.3rem;
 }
 
 .half .key-help {
