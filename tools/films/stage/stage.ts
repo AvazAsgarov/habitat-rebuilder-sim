@@ -79,12 +79,13 @@ class Moments {
 /** The parts of the view that a film takes into its own hands. */
 interface Inside {
   blender: Moments;
-  readonly ghost: Ghost;
-  cameraman: { update(): CameraPose; readonly isFree: boolean };
-  hand: { update(): CameraPose; readonly isNear: boolean };
-  runShow: () => number;
-  camera: PerspectiveCamera;
-  aim: { readonly group: Group; readonly ring: Mesh };
+  readonly drill: { readonly ghost: Ghost };
+  readonly menu: { hand: { update(): CameraPose; readonly isNear: boolean }; run(): number };
+  readonly eye: {
+    cameraman: { update(): CameraPose; readonly isFree: boolean };
+    readonly camera: PerspectiveCamera;
+    readonly aim: { readonly group: Group; readonly ring: Mesh };
+  };
   renderer: {
     setPixelRatio(ratio: number): void;
     setSize(w: number, h: number, css: boolean): void;
@@ -134,9 +135,14 @@ const ui = createGameUi(
 );
 const view = new View(picture, options(false));
 const inside = view as unknown as Inside;
-const { hand, cameraman } = inside;
+const { menu, eye } = inside;
+const { hand } = menu;
+const { cameraman } = eye;
 /** Gives the picture back its own camera. */
-const letGo = (): unknown => Object.assign(inside, { cameraman, hand });
+const letGo = (): void => {
+  menu.hand = hand;
+  eye.cameraman = cameraman;
+};
 const filmKeys = new FilmKeys();
 document.body.append(filmKeys.element);
 const moments = new Moments();
@@ -198,8 +204,8 @@ interface Note {
 }
 let notes: Note[] = [];
 function noteRing(): void {
-  if (!inside.aim.group.visible) return;
-  const { x, y } = inside.aim.ring.position.clone().project(inside.camera);
+  if (!eye.aim.group.visible) return;
+  const { x, y } = eye.aim.ring.position.clone().project(eye.camera);
   const place = [(1 + x) / 2, (1 - y) / 2].map((v) => Number(v.toFixed(4))) as [number, number];
   notes.push({ at: shot / FPS, what: 'ring', place });
 }
@@ -218,7 +224,7 @@ function step(isSeen = true): void {
   if (!isSeen) return;
   if (take.keys) filmKeys.press(play.keys, clock.now);
   const { drill } = last.status;
-  const ghost = inside.ghost.poseAt(drill?.value ?? null);
+  const ghost = inside.drill.ghost.poseAt(drill?.value ?? null);
   const { pieces, robots } = last.scene;
   moments.next({ pieces, robots: ghost ? [...robots, ghost] : robots });
   moments.note = drill?.marks ?? [];
@@ -329,7 +335,7 @@ const film = {
     showTime = typeof take.from === 'number' ? take.from : 0;
     view.showIdle((shown = robotNow()));
     view.resize(width, height);
-    inside.runShow = () => showTime;
+    menu.run = () => showTime;
     if (!take.display) return;
     Object.assign(settings, { robotId: robotNow(), camera: 'driver', level: 'easy', pace: null });
     ui.showHome({ ...settings, modeId: 'free-practice' }, { results: [], runs: [], steps: [] });
@@ -456,11 +462,11 @@ const film = {
 
   expose(t: number, i: number, n: number, now = clock.now): void {
     const { camera, near = 0.05 } = take;
-    inside.camera.near = near;
+    eye.camera.near = near;
     if (typeof camera === 'function') {
       const pose = poseOf(camera(t, seen(), mark), i, n);
       const own = { update: () => pose, isNear: false, isFree: false };
-      Object.assign(inside, { cameraman: own, hand: own });
+      menu.hand = eye.cameraman = own;
     } else {
       letGo();
       const mode = camera.filter(([from]) => from <= t).at(-1)?.[1] ?? 'driver';

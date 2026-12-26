@@ -99,11 +99,11 @@ const start = (): void => {
 /** Metres from the camera to the box round a drawn part, 0 inside of it. */
 const gapTo = ({ geometry, matrix }: Mesh): number =>
   geometry.boundingBox!.distanceToPoint(
-    view['camera'].position.clone().applyMatrix4(new Matrix4().copy(matrix).invert()),
+    view['eye'].camera.position.clone().applyMatrix4(new Matrix4().copy(matrix).invert()),
   );
 /** Metres to the farthest corner of the plane where the picture begins. What is nearer is cut open. */
 const cutAt = (): number => {
-  const camera = view['camera'];
+  const camera = view['eye'].camera;
   camera.updateMatrixWorld();
   const corners = [-1, 1].flatMap((x) => [-1, 1].map((y) => new Vector3(x, y, -1)));
   return Math.max(...corners.map((at) => at.unproject(camera).distanceTo(camera.position)));
@@ -198,7 +198,7 @@ describe('the view', () => {
     view.load({ ...setup, robots: [setup.robots[0]!] }, ['blue']);
     view.setGhost(packTrack(robot.id, { seconds: 9, poseAt }));
     const { bodies } = view['match']!.robots[0]!;
-    const parts = view['ghost']['robot'].children;
+    const parts = view['drill']['ghost']['robot'].children;
     const place = new Vector3();
     let apart = 0;
     let pictures = 0;
@@ -209,7 +209,7 @@ describe('the view', () => {
       const status = { elapsed: value, drill: { value, marks: [] as readonly Mark[] } };
       view.push({ pieces: scene.pieces, robots: [poseAt(value)] }, status as SessionStatus, now);
       view.render(now + (i % 5));
-      if (!view['ghost']['robot'].visible) continue;
+      if (!view['drill']['ghost']['robot'].visible) continue;
       pictures++;
       const ways = bodies.map(({ matrix }, k) =>
         place.setFromMatrixPosition(matrix).distanceTo(parts[2 * k]!.position),
@@ -225,14 +225,14 @@ describe('the view', () => {
   it('takes the marks and the ghost of a drill away with the next match', () => {
     const goal: Mark = { kind: 'goal', area: { minX: -1, maxX: -0.9, minZ: -1, maxZ: -0.9 } };
     const drill = { value: 1, marks: [goal] } as unknown as DrillStatus;
-    const shown = (): number => view['marks']['goals'].geometry.drawRange.count;
+    const shown = (): number => view['drill']['marks']['goals'].geometry.drawRange.count;
     view.push(scene, { elapsed: 0.1, drill } as SessionStatus, now);
     run(0.5);
     expect(shown()).toBeGreaterThan(0);
     start();
     run(0.1);
     expect(shown()).toBe(0);
-    expect(view['ghost'].poseAt(1)).toBeNull();
+    expect(view['drill']['ghost'].poseAt(1)).toBeNull();
   });
 
   it.each([
@@ -265,7 +265,7 @@ describe('the view', () => {
       for (let step = 0; step < 25; step++) view.zoom(0.87, 1366 * 0.73, 641 * 0.45);
       run(1);
       const gap = Math.min(...view['match']!.robots[0]!.bodies.map(gapTo));
-      const lines = 641 / (2 * gap * Math.tan((view['camera'].fov * Math.PI) / 360));
+      const lines = 641 / (2 * gap * Math.tan((view['eye'].camera.fov * Math.PI) / 360));
       // The head of an M3 screw is 5.5 mm wide.
       expect(0.0055 * lines, id).toBeGreaterThan(25);
     }
@@ -278,8 +278,8 @@ describe('the view', () => {
     };
     const live = { elapsed: 0 } as SessionStatus;
     const poseOf = (): number[] => [
-      ...view['camera'].position.toArray(),
-      ...view['camera'].quaternion.toArray(),
+      ...view['eye'].camera.position.toArray(),
+      ...view['eye'].camera.quaternion.toArray(),
     ];
     const moved = (x: number): SceneFrame => ({
       ...scene,
@@ -301,14 +301,14 @@ describe('the view', () => {
     it('shows nothing that belongs to live play, and has it back afterwards', () => {
       view.celebrate(news);
       expect(run(0.2)).toEqual(['+30']);
-      expect(view['aim'].group.visible).toBe(true);
+      expect(view['eye'].aim.group.visible).toBe(true);
       view.show(moved(0.1), live);
       expect(run(3)).toEqual([]);
       expect(asked.painter!.marks).toHaveLength(0);
-      expect(view['aim'].group.visible).toBe(false);
+      expect(view['eye'].aim.group.visible).toBe(false);
       view.push(scene, live, now);
       expect(run(0.1)).toEqual(['+30']);
-      expect(view['aim'].group.visible).toBe(true);
+      expect(view['eye'].aim.group.visible).toBe(true);
     });
 
     it('shows what was broken at that moment, not what is broken now', () => {
@@ -351,7 +351,7 @@ describe('the view', () => {
 
     it('lights the pieces and robots of the decision, and nothing after it', () => {
       const lit = (): number =>
-        view['spot']['allCopies']().reduce((sum, { mesh }) => sum + mesh.count, 0);
+        view['replay']['spot']['allCopies']().reduce((sum, { mesh }) => sum + mesh.count, 0);
       const robots = (): number => view['match']!.robots[0]!.bodies[0]!.renderOrder;
       view.show(scene, live);
       view.mark(decision);
@@ -371,7 +371,9 @@ describe('the view', () => {
     it('leaves nothing dark or lit behind when it is closed at the decision', () => {
       const traces = (): Mesh[] => {
         const left: Mesh[] = [];
-        view['spot'].group.traverseVisible((thing) => thing instanceof Mesh && left.push(thing));
+        view['replay']['spot'].group.traverseVisible(
+          (thing) => thing instanceof Mesh && left.push(thing),
+        );
         const parts = (view['match']?.robots ?? []).flatMap(({ bodies }) => bodies);
         return [...left, ...parts.filter(({ renderOrder }) => renderOrder > 0)];
       };
