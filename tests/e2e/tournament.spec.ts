@@ -119,6 +119,8 @@ test('a new tournament in the middle of one asks before it deletes the table', a
 });
 
 test('in the end it says the place, how steady it was, and what to practise', async ({ page }) => {
+  // A tiny window has no room for every sentence.
+  await page.setViewportSize({ width: 1366, height: 768 });
   await open(page, OVER);
   await expect(page.getByRole('heading', { name: /^(Shared )?\d.. of 6$/ })).toBeVisible();
   await expect(page.getByText('You won 4 of 5, but points decide, not wins.')).toBeVisible();

@@ -548,6 +548,11 @@
     grid-column: 1 / -1;
   }
 
+  /* The bars beside it show the same. */
+  .day-range {
+    display: none;
+  }
+
   .day[data-state='over'] .day-plate .lid {
     font-size: 1.25rem;
   }
