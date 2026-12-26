@@ -19,7 +19,7 @@ const [A, B, C] = [1, 2, 3];
 
 let masses: PieceMasses;
 beforeEach(() => {
-  masses = new PieceMasses(() => OWN);
+  masses = new PieceMasses(Array.from({ length: 16 }, () => OWN));
 });
 
 const pushed = (way: Vec3, change: Partial<RobotPush> = {}): RobotPush => ({

@@ -66,7 +66,7 @@ export interface SavedMasses {
   readonly now: ReadonlyMap<number, number>;
 }
 
-/** Pieces are known by their numbers. `own` gives their real mass, kg. */
+/** Pieces are known by their numbers. `own` has the real mass of each, kg. */
 export class PieceMasses {
   /** What touches what in this step. */
   private leans: Lean[] = [];
@@ -77,7 +77,7 @@ export class PieceMasses {
   /** What they count as in this step. */
   private now: ReadonlyMap<number, number> = new Map();
 
-  constructor(private readonly own: (piece: number) => number) {}
+  constructor(private readonly own: readonly number[]) {}
 
   /**
    * Starts a step. `touching` are the pairs of pieces that touch. Gives the mass of every piece that
@@ -88,7 +88,7 @@ export class PieceMasses {
     const asked = new Map(this.asked);
     for (const [piece, mass] of this.now) {
       const lighter = mass / LIGHTER_AT_MOST;
-      if (lighter > Math.max(this.own(piece), asked.get(piece) ?? 0)) asked.set(piece, lighter);
+      if (lighter > Math.max(this.own[piece]!, asked.get(piece) ?? 0)) asked.set(piece, lighter);
     }
     const before = this.now;
     this.now = this.passedOn(asked, touching);
@@ -100,7 +100,7 @@ export class PieceMasses {
 
   /** What a piece counts as in this step. */
   of(piece: number): number {
-    return this.now.get(piece) ?? this.own(piece);
+    return this.now.get(piece) ?? this.own[piece]!;
   }
 
   lean(lean: Lean): void {
@@ -136,7 +136,7 @@ export class PieceMasses {
    */
   at(piece: number, push: RobotPush): number {
     const { pressedMass, isPressed, isLoose, way } = push;
-    if (!isPressed && !isLoose) return this.own(piece);
+    if (!isPressed && !isLoose) return this.own[piece]!;
     // 1 when the robot is on top of it, -1 when it is under it.
     const above = -way[1];
     const share = isPressed ? 1 : SIDEWAYS + (1 - SIDEWAYS) * Math.max(0, above);
@@ -179,7 +179,7 @@ export class PieceMasses {
       isDone = true;
       for (const [from, to, share] of ways) {
         const mass = share * (all.get(from) ?? 0);
-        if (mass <= (all.get(to) ?? this.own(to))) continue;
+        if (mass <= (all.get(to) ?? this.own[to]!)) continue;
         all.set(to, mass);
         isDone = false;
       }

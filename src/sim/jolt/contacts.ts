@@ -67,7 +67,7 @@ export class ContactWatcher {
   ) {
     const { jolt, system } = engine;
     this.reader = new PushReader(engine);
-    this.masses = new PieceMasses((piece) => engine.bodies[piece]!.mass);
+    this.masses = new PieceMasses(engine.bodies.map(({ mass }) => mass));
     for (const body of engine.bodies) this.byPointer.set(jolt.getPointer(body.native), body);
     const listener = new jolt.ContactListenerJS();
     const handle = (a: number, b: number, manifold: number, settings: number): void =>

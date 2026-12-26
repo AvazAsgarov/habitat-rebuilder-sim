@@ -86,16 +86,18 @@ function faceOf(
   { caption, direction }: { readonly caption: string; readonly direction?: Direction },
 ): string {
   const middle = (width * UNIT) / 2;
-  const arrow = (x: number, y: number, size: number): string =>
-    `<path class="key-arrow" transform="translate(${x} ${y}) scale(${size})" d="${ARROWS[direction!]}"/>`;
+  const arrow = (x: number, y: number, size: number, way = direction!): string =>
+    `<path class="key-arrow" transform="translate(${x} ${y}) scale(${size})" d="${ARROWS[way]}"/>`;
   const word = (text: string, y: number, look = 'key-word'): string =>
     `<text class="${look}" x="${middle}" y="${y}">${escape(text)}</text>`;
   // A wide key has its name on it in real life, so what it does is enough.
   if (width >= WIDE) return word(caption, 23, 'key-word is-large');
-  const isArrowKey = code.startsWith('Arrow');
-  if (isArrowKey)
-    return caption ? arrow(middle, 12, 1) + word(caption, 31) : arrow(middle, 18, 1.4);
   const sign = nameOf(code);
+  if (code.startsWith('Arrow')) {
+    // Without a direction of its own, such as for the camera, the key shows its sign.
+    const way = direction ?? (sign as Direction);
+    return caption ? arrow(middle, 12, 1, way) + word(caption, 31) : arrow(middle, 18, 1.4, way);
+  }
   if (caption) {
     // The direction stands beside the sign.
     const at = direction ? middle - 7 : middle;
