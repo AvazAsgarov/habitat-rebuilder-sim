@@ -473,6 +473,8 @@ export class Game implements UiActions {
     const isShortcut = event.ctrlKey || event.altKey || event.metaKey;
     // One of two people may hold such a key by mistake, and that takes no key from the other one.
     if (isShortcut && !areTwo) return;
+    // Some browsers go to the page before with this key, and the match would be gone.
+    if (event.code === PAGE_KEYS.back) event.preventDefault();
     if (isMatch && this.people.press(event.code, event.repeat)) return event.preventDefault();
     const isForPage = event.code === PAGE_KEYS.pause || this.isSoundKey(event.code);
     if (this.screen === 'replay' && !isForPage) return this.keyInReplay(event);

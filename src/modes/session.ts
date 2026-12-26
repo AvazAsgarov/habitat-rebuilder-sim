@@ -1,5 +1,6 @@
 import type { Pace, PlayerInput } from '../control/types';
 import { Checkpoints, packTrack, Recorder, type Track } from '../replay';
+import { isTouchFree } from '../rules';
 import { length } from '../shared/math';
 import type {
   RobotCommand,
@@ -428,6 +429,7 @@ export class Session {
       wayOffCone,
       wayFree,
       isRescueAsked,
+      isRescueFree: isTouchFree(this.robotOf(team)),
       loose: board.loose(state, team),
     };
   }

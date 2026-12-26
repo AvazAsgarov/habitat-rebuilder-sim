@@ -14,6 +14,7 @@ export interface MadeUp {
   /** These come once. */
   events?: readonly RuleEvent[];
   moments?: readonly Moment[];
+  /** Reaches the page at once, without a new picture. */
   result?: MatchResult;
 }
 
@@ -22,12 +23,14 @@ const REFEREE = '/made-up-referee.js';
 
 /** Runs in the worker before the real code and changes what that code sends to the page. */
 const referee = `
-  let status = {}, isSlow = false, once = {};
+  let status = {}, isSlow = false, once = {}, last = null;
   new BroadcastChannel('${CHANNEL}').onmessage = ({ data }) => {
     const { status: nextStatus, isSlow: nextSlow, ...others } = data;
     status = { ...status, ...nextStatus };
     isSlow = nextSlow ?? isSlow;
     Object.assign(once, others);
+    // Not with the answer to the next picture: a test with a still clock says when that is drawn.
+    if (others.result && last) self.postMessage(last);
   };
   const send = self.postMessage.bind(self);
   self.postMessage = (message) => {
@@ -37,6 +40,7 @@ const referee = `
       Object.assign(update.status, status);
       message.isSlow = isSlow;
       once = {};
+      last = message;
     }
     send(message);
   };

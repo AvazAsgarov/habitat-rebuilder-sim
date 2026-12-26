@@ -229,7 +229,8 @@ function createHalf(side: Side) {
       counters.update(status);
       news.update(status);
       const { level, pace } = own;
-      const driving = { level, pace, remaining: status.remaining };
+      const { isRescueFree } = status.robot;
+      const driving = { level, pace, remaining: status.remaining, isRescueFree };
       const warning = warningNow(status, driving, signs);
       const pull = pullNow(status.damage?.[team], driving, signs);
       hint.set(warning.text ? warning : { ...NO_HINT, text: pull });
