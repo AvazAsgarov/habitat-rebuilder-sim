@@ -128,7 +128,11 @@ export class Play {
 
   private *recover(failure: Failure): Keys {
     const { escape } = this;
-    if (failure === 'broken') return yield* escape.getRepaired();
+    if (failure === 'broken') {
+      yield* escape.getRepaired();
+      // It may have broken while the hand was down. From there it would push every piece away.
+      return yield* pressAll(this.player, ['carry']);
+    }
     if (failure === 'across') return yield* escape.goHome();
     if (failure === 'pushed') return yield* escape.stepAside();
     if (failure === 'stuck') return yield* escape.getFree();
