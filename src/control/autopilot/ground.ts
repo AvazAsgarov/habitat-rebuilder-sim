@@ -94,7 +94,7 @@ export class Ground {
     this.wall = Math.max(WALL, ...now.map(([x]) => Math.abs(x) + SLIDES));
     this.containers = Math.min(CONTAINERS_Z, ...now.map(([, z]) => z - SLIDES));
     this.pieces = lyingAround(state);
-    this.forbidden = sideOf(otherTeam(team)).map((zone) => grow(zone, FROM_BORDER));
+    this.forbidden = Object.values(sideOf(otherTeam(team))).map((zone) => grow(zone, FROM_BORDER));
     const { front, back, side } = shape.body;
     this.radius = Math.hypot(Math.max(front, -back), side);
   }

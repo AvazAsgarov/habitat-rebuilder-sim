@@ -64,21 +64,31 @@ export const PLAN = {
   redPlot: { x0: 117, x1: 141, y0: 117, y1: 141 },
 } as const satisfies Record<string, PlanRect>;
 
+/** What belongs to a team, from the containers to the drivers. */
+interface Side {
+  readonly planting: FloorRect;
+  /** Its half of the Rocky Terrain. */
+  readonly bumper: FloorRect;
+  readonly lane: FloorRect;
+}
+
 /**
  * Whose side is it? Reading 15 in docs/competition/rule-interpretations.md: the field is split at
  * the line between the two border tapes; the Shared Nursery belongs to nobody.
  */
-const SIDES: Record<Team, readonly FloorRect[]> = {
-  blue: [
-    rectToWorld({ x0: 0, x1: 70.5, y0: 0, y1: 81 }),
-    rectToWorld({ x0: 0, x1: 40.5, y0: 81, y1: 141 }),
-  ],
-  red: [
-    rectToWorld({ x0: 70.5, x1: 141, y0: 0, y1: 81 }),
-    rectToWorld({ x0: 100.5, x1: 141, y0: 81, y1: 141 }),
-  ],
+const SIDES: Record<Team, Side> = {
+  blue: {
+    planting: rectToWorld({ x0: 0, x1: 70.5, y0: 0, y1: 71 }),
+    bumper: rectToWorld({ x0: 0, x1: 70.5, y0: 71, y1: 81 }),
+    lane: rectToWorld({ x0: 0, x1: 40.5, y0: 81, y1: 141 }),
+  },
+  red: {
+    planting: rectToWorld({ x0: 70.5, x1: 141, y0: 0, y1: 71 }),
+    bumper: rectToWorld({ x0: 70.5, x1: 141, y0: 71, y1: 81 }),
+    lane: rectToWorld({ x0: 100.5, x1: 141, y0: 81, y1: 141 }),
+  },
 };
-export const sideOf = (team: Team): readonly FloorRect[] => SIDES[team];
+export const sideOf = (team: Team): Side => SIDES[team];
 
 /** The team whose side a point on the floor belongs to, or null inside the Shared Nursery. */
 export function ownerOf(x: number, z: number): Team | null {

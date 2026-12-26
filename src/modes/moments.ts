@@ -66,7 +66,7 @@ export class MomentWatcher {
 
 const scoresOf = (scores: Scores): TeamScore[] => TEAMS.flatMap((team) => scores[team] ?? []);
 
-const penaltyMoment = ({ team, points, rule, at, pieces, time }: RuleEvent): Moment => ({
+const penaltyMoment = ({ team, points, rule, at, pieces, time, onBumper }: RuleEvent): Moment => ({
   kind: 'penalty',
   team,
   points,
@@ -76,6 +76,7 @@ const penaltyMoment = ({ team, points, rule, at, pieces, time }: RuleEvent): Mom
   time,
   // The clock of the match and that of the recording are the same during play.
   since: time,
+  ...(onBumper && { onBumper }),
 });
 
 /**
