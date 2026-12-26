@@ -58,6 +58,11 @@
   font-size: 2.25rem;
 }
 
+/* It takes the focus so that the page is read out. Nobody can press it. */
+.sheet-drawer h1:focus-visible {
+  outline: none;
+}
+
 .back {
   display: grid;
   place-items: center;

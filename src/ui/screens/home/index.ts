@@ -22,6 +22,7 @@ import { createPathPage } from './path';
 import { createResultList } from './results';
 import { createRobotPage } from './robots';
 import { createStage } from './stage';
+import { createTwoPlayersPage } from './two-players';
 
 export interface HomeScreen {
   readonly element: HTMLElement;
@@ -29,6 +30,9 @@ export interface HomeScreen {
   show(settings: Settings, known: Evidence): void;
   focus(): void;
 }
+
+/** Pages on which the arrows change no robot. */
+const WITHOUT_STAGE = ['path', 'two', 'check'];
 
 const NOTHING: Evidence = { results: [], runs: [], steps: [] };
 
@@ -44,12 +48,17 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
   const chooseRobot = (robotId: string): void => change({ robotId });
   /** A mode stored by another version of the page may be unknown here. */
   const modeOf = ({ modeId }: Settings): ModeDefinition =>
-    data.modes.find(({ id }) => id === modeId) ?? data.modes[0]!;
+    data.modes.find(({ id, opponent }) => id === modeId && opponent !== 'friend') ?? data.modes[0]!;
 
   const start = (part?: Partial<Settings>, stepId?: string): void => {
     if (part) change(part);
     actions.start(modeOf(settings).id, stepId);
   };
+  const twoPlayers = createTwoPlayersPage(data, {
+    change,
+    start: (modeId, crew) => actions.start(modeId, undefined, crew),
+    checkKeys: () => drawer.open('check'),
+  });
 
   const pathPage = createPathPage(data, start);
   const robotPage = createRobotPage(data, () => drawer.open('compare'));
@@ -72,6 +81,8 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
   const drawer = createDrawer(
     [
       { name: 'path', title: 'Path', content: pathPage.element },
+      { name: 'two', title: 'Two players', content: twoPlayers.element },
+      { name: 'check', title: 'Keyboard check', content: el('div', {}) },
       { name: 'robot', title: 'Robot', content: robotPage.element },
       { name: 'compare', title: 'Compare the robots', content: compare.element },
       { name: 'results', title: 'My results', content: resultList.element },
@@ -98,6 +109,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
       front.element.hidden = page !== null;
       drawer.element.hidden = page === null;
       resultList.stopAsking();
+      twoPlayers.calm();
     },
   );
   const link = (page: string, label: string): HTMLElement => {
@@ -109,7 +121,8 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     drawer.open('path');
     pathPage.open();
   };
-  const front = createFront(data, { change, start, openPath }, [
+  const openTwo = (): void => drawer.open('two');
+  const front = createFront(data, { change, start, openPath, openTwo }, [
     link('robot', 'Robot'),
     link('keys', 'Keys'),
     link('results', 'Results'),
@@ -152,8 +165,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     )
       front.goOn();
     const by = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-    // The path has no robots to choose from.
-    if (by === 0 || element.dataset.page === 'path') return;
+    if (by === 0 || WITHOUT_STAGE.includes(element.dataset.page!)) return;
     const { target } = event;
     // These have their own use for the arrows. Other buttons do not, whichever has the focus.
     const taken =
@@ -182,6 +194,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     tree.set(settings.treeValue);
     botRobot.set(settings.botRobot);
     resultList.show(state);
+    twoPlayers.show(settings);
     keys.replaceChildren(keyOverview(robot, settings.level));
   }
 

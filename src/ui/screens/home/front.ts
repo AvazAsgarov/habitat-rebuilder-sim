@@ -8,6 +8,7 @@ import { offerOf } from '../../logic/path-words';
 import { choice } from '../../parts/choice';
 import { el } from '../../parts/dom';
 import { createFullScreenButton } from '../../parts/full-screen';
+import { icon } from '../../parts/icons';
 import { skillChoice } from '../../parts/opponent-choice';
 import { fieldEdge } from '../../parts/sheet';
 import type { UiData } from '../../types';
@@ -19,6 +20,7 @@ export interface FrontActions {
   /** Starts the chosen mode, after this change and for this step of the path. */
   start(part?: Partial<Settings>, stepId?: string): void;
   openPath(): void;
+  openTwo(): void;
 }
 
 /** `pages` are the buttons that lead to everything else. */
@@ -31,7 +33,9 @@ export function createFront(
     ({ change, stepId }) => actions.start(change, stepId),
     actions.openPath,
   );
-  const modeInputs = modes.map((mode) => {
+  // A match against a friend has a page of its own.
+  const alone = modes.filter(({ opponent }) => opponent !== 'friend');
+  const modeInputs = alone.map((mode) => {
     const input = el('input', {
       type: 'radio',
       name: 'home-mode',
@@ -77,6 +81,13 @@ export function createFront(
     speed,
   );
   start.addEventListener('click', () => actions.start());
+  const two = el(
+    'button',
+    { type: 'button', class: 'two-link' },
+    el('strong', {}, 'Two players'),
+    el('small', {}, 'on one keyboard', icon('right')),
+  );
+  two.addEventListener('click', actions.openTwo);
   const best = el('p', { class: 'best' });
   // Until there is something to beat, its place says what the mode is.
   const about = el('p', { 'aria-hidden': 'true' });
@@ -89,6 +100,7 @@ export function createFront(
       next.element,
       choices,
       el('div', { class: 'go' }, el('div', {}, best, about), start),
+      two,
       el('nav', { class: 'pages-nav', 'aria-label': 'More' }, ...pages, createFullScreenButton()),
       el('footer', {}, 'Unofficial. Not affiliated with GENIUS Olympiad.'),
       fieldEdge(),
