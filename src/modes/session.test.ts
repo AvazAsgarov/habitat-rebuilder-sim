@@ -155,6 +155,20 @@ test('the player hears that the hand is too low for the bumper, and nothing else
   expect(run(3).status.robot).toMatchObject({ isHandAtBumper: true, wayFree: null });
 });
 
+test('the player hears that the hand is still in the container, but only when backing off', async () => {
+  const atContainer = () =>
+    scene().robot('blue', 12, 20).touch('robot:blue:mechanism', 'container:blue:0:wall');
+  const heard = async (held: Action[], seconds: number) => {
+    const { keys, run } = await start({ modeId: 'free-practice' }, atContainer);
+    keys(held);
+    return run(seconds).status.robot.isHandInContainer;
+  };
+  expect(await heard(['back'], 2.1)).toBe(true);
+  expect(await heard(['back'], 1.9)).toBe(false);
+  expect(await heard(['forward'], 4)).toBe(false);
+  expect(await heard([], 4)).toBe(false);
+});
+
 test('the player hears how to get off a cone', async () => {
   const onCone = () =>
     scene()

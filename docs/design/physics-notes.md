@@ -198,6 +198,8 @@ In brackets is the range in which the true number lies with 95 % certainty. So a
 
 The display says how to get free. It knows two reasons: the bumper, and a fallen cone under the frame. When neither fits, but `W` or `S` is down for three seconds and pieces stop the robot, it says "Something holds the robot" and names the key for the other way. It stays silent while the robot leans on a container, a wall or the other robot, because there a driver may hold the key on purpose.
 
+One more reason has a sentence of its own: the hand is still down in a container. Its wall then holds Tree Lifter and Roller Tube, as a real one would. After two seconds with `S` down the display says "The hand is still in the container" and names the key that lifts it. The slanted wall pushes the light arm of Class Bot Plus up, so that robot gets out by itself.
+
 We counted this with a careless modelled player, one minute in each of 12 nurseries: Class Bot Plus at normal pace, Roller Tube at calm pace, Tree Lifter at both. In 107 stops of three seconds, 89 already had one of the two older hints. The new one came in 14 more, and following it freed the robot in 12. The last 4 stay without a hint: in 3 of them a corner of the robot touched the outer wall, and in 1 the player only held a turn key.
 
 ## Measured in the finished simulator

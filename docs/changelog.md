@@ -39,7 +39,7 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - With breakdowns on, a calm hit at a wall never costs you the servo of the hand. At full speed with the hand out, the two lifts always lose it.
 - The display waits until the hand has let go before it says "Take the hand away". Whoever left too soon pulled the tree over.
 - Foam drives differently now, so nobody has to beat a best run of an older version. The list still shows those runs, with their version.
-- A hand that is too low for the bumper stops the robot there. Now the display says so and names the key that lifts it.
+- A hand that is too low for the bumper stops the robot there. Now the display says so and names the key that lifts it. It says the same when your hand is still down in a container and you want to drive off.
 - The countdown stands in the clock instead of the middle of the field, so you see the pieces and can plan. What to do now stands above the keys instead of over the containers.
 - The learning path never asks for what you have shown already. A piece carried over the bumper counts in every mode, and so do a block and a tree in a drill. The first two steps have no clock.
 - Every result says what to try next, also when it has finished a step. If that is only another setting, such as Normal speed or the red side, a button plays again with it.
