@@ -1,5 +1,6 @@
 import type { RobotCommand, WorldState } from '../../sim/types';
 import type { Team } from '../../spec/field';
+import type { RuleId } from '../../spec/rules';
 
 /** How well a bot plays. It differs in aim, reaction, speed and care, never in physics or points. */
 export type BotSkill = 'rookie' | 'regular' | 'champion';
@@ -9,6 +10,11 @@ export interface BotOptions {
   readonly robotId: string;
   readonly skill: BotSkill;
   readonly seed: number;
+  /**
+   * It breaks these rules on purpose, one after the other, for a match that a student judges.
+   * Missing: it plays as well as it can.
+   */
+  readonly careless?: readonly RuleId[];
 }
 
 export interface BotOrder {

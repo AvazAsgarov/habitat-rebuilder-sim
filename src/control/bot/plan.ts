@@ -13,6 +13,8 @@ export interface Situation {
   readonly supply: readonly PieceKind[];
   /** Pieces that lie on the own side and cost points, fallen ones as well. */
   readonly loose: number;
+  /** Chance that one more gets loose before the next one is away. */
+  readonly nextComes: number;
   readonly capacity: number;
   readonly canTopOut: boolean;
   readonly timeLeft: number;
@@ -35,19 +37,26 @@ export type Option = Deed & { readonly points: number; readonly seconds: number 
 
 /** It may also start something that needs a little luck: a load that comes too late costs nothing. */
 const LUCK = 0.5;
-/** Chance that one more piece gets loose before this one is away. */
-const NEXT_COMES = 0.4;
 
-/** Points that a loose piece costs, with so many of them on the own side. The fourth one costs most. */
-export function costOfLoose(count: number): number {
-  const missing = MAX_LOOSE + 1 - count;
-  const risk = missing === 0 || missing === 1 || missing === 2 ? NEXT_COMES ** missing : 0;
-  return -RULES['P-LOOSE'].points - risk * RULES['P-FIELD'].points;
+/** Points that so many loose pieces will cost: each one at the end, and a fourth one at once. */
+function costOf(loose: number, nextComes: number): number {
+  const risk = nextComes ** Math.max(0, MAX_LOOSE + 1 - loose);
+  return -loose * RULES['P-LOOSE'].points - risk * RULES['P-FIELD'].points;
 }
 
-/** Points that it saves to take one of them away. What the fourth one has cost is gone. */
-export const savedBy = (loose: number): number =>
-  costOfLoose(loose > MAX_LOOSE ? loose + 1 : loose);
+/** Points that it costs when the next piece gets loose, and there are so many then. */
+export const costOfLoose = (loose: number, nextComes: number): number =>
+  costOf(loose, nextComes) - costOf(loose - 1, nextComes);
+
+/**
+ * Points that it saves to take one of them away. Once the fourth one is there, its 300 points are
+ * gone. But they can be lost again as soon as only three are left, so then it is all or nothing.
+ */
+export function savedBy(loose: number, nextComes: number): number {
+  if (loose <= MAX_LOOSE) return costOfLoose(loose, nextComes);
+  const lost = -RULES['P-FIELD'].points;
+  return (costOf(loose, nextComes) - lost - costOf(0, nextComes)) / loose;
+}
 
 const count = (stack: readonly PieceKind[], kind: PieceKind): number =>
   stack.filter((other) => other === kind).length;
@@ -78,13 +87,13 @@ function stepOf(job: Job, situation: Situation): Option | null {
 
 /** Everything that makes sense now. */
 export function optionsIn(situation: Situation): Option[] {
-  const { jobs, load, loose, timeLeft, fetching, delivering } = situation;
+  const { jobs, load, loose, nextComes, timeLeft, fetching, delivering } = situation;
   const options = jobs.map((job) => stepOf(job, situation)).filter((step) => step !== null);
   const isEmpty = load.length === 0;
   if (isEmpty && loose > 0) {
     // At the end of the match it just keeps the piece in its hand.
     const seconds = fetching + Math.min(delivering, Math.max(0, timeLeft - fetching));
-    options.push({ do: 'tidy', points: savedBy(loose), seconds });
+    options.push({ do: 'tidy', points: savedBy(loose, nextComes), seconds });
   }
   if (!isEmpty && jobs.length === 0) {
     options.push({ do: 'put back', points: 1, seconds: delivering + fetching });

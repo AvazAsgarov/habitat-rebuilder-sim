@@ -3,7 +3,8 @@ import { BOT_PACES } from '../../../control/bot';
 import type { AssistLevel } from '../../../control/types';
 import { paceOf } from '../../../progress';
 import type { Settings } from '../../../progress/types';
-import { bestLine } from '../../logic/best-line';
+import { MATCHES } from '../../../modes/judging';
+import { bestLine, judgedLine } from '../../logic/best-line';
 import { LEVEL_NAMES, PACE_NAMES, speedName } from '../../logic/names';
 import { offerOf } from '../../logic/path-words';
 import { choice } from '../../parts/choice';
@@ -32,20 +33,11 @@ export function createFront(
   pages: readonly PageEntry[],
   links: readonly HTMLElement[],
 ) {
-  const next = createNextStep(({ change, stepId }) => {
-    actions.start(change, stepId);
-    chooser.turnToChosen();
-  }, actions.openPath);
-  const chooser = createChooser(
-    modes,
-    pages,
-    (modeId) => actions.change({ modeId }),
-    () => {
-      const isReady = chooser.isReady();
-      conditions.hidden = !isReady;
-      go.classList.toggle('is-idle', !isReady);
-    },
+  const next = createNextStep(
+    ({ change, stepId }) => actions.start(change, stepId),
+    actions.openPath,
   );
+  const chooser = createChooser(modes, pages, (modeId) => actions.change({ modeId }));
   const bot = skillChoice('home', actions.change);
   const botRobot = botRobotChoice(robots, actions.change);
   const level = choice<AssistLevel>({
@@ -67,7 +59,7 @@ export function createFront(
   choices.addEventListener('keydown', (event) => {
     const isAnswer = event.target instanceof HTMLInputElement;
     const isEnter = event.key === 'Enter' && !event.repeat && !event.defaultPrevented;
-    if (isEnter && isAnswer && chooser.isReady()) {
+    if (isEnter && isAnswer) {
       actions.start();
     }
   });
@@ -107,21 +99,27 @@ export function createFront(
       fieldEdge(),
     ),
     show(state: HomeState) {
-      const { settings, robot, mode, results, runs, path } = state;
+      const { settings, robot, mode, results, runs, path, marks } = state;
       next.show(offerOf(path, modes, runs, robot), path);
       chooser.show(state);
-      bot.element.hidden = !mode.opponent;
+      // Bots drive both robots there, always the same ones.
+      const isJudged = mode.isJudged === true;
+      const hasBot = mode.opponent !== undefined && !isJudged;
+      bot.element.hidden = botRobot.element.hidden = !hasBot;
+      level.element.hidden = isJudged;
       bot.set(settings.botSkill);
-      botRobot.element.hidden = !mode.opponent;
       botRobot.set(settings.botRobot);
       level.set(settings.level);
-      speed.textContent = speedName(paceOf(settings));
-      start.setAttribute('aria-description', `${mode.title}, ${speed.textContent}`);
-      const line = bestLine(mode, { ...settings, robotId: robot.id }, results, runs);
-      botSpeed.hidden = !mode.opponent;
+      speed.textContent = isJudged ? '' : speedName(paceOf(settings));
+      const what = isJudged ? mode.title : `${mode.title}, ${speed.textContent}`;
+      start.setAttribute('aria-description', what);
+      const line = isJudged
+        ? judgedLine(marks, MATCHES.length)
+        : bestLine(mode, { ...settings, robotId: robot.id }, results, runs);
+      botSpeed.hidden = !hasBot;
       botPace.textContent = PACE_NAMES[BOT_PACES[settings.botSkill]].toLowerCase();
       // In a match against a bot that says it all.
-      about.textContent = line || (mode.opponent && !mode.drill) ? '' : mode.summary;
+      about.textContent = line || (hasBot && !mode.drill) ? '' : mode.summary;
       best.replaceChildren(
         ...(line ? [el('strong', {}, line.title), ' ', el('span', {}, line.detail)] : []),
       );

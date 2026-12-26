@@ -4,6 +4,14 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 
 ## 0.7.0 Think like a team, not released yet
 
+**New**
+
+- Be the referee: two bots play and break the rules on purpose. `Space` stops the match, then you say who it was and which rule. You see at once whether you were right, with the scene from the replay. `→` makes the quiet parts faster.
+- When time is up, you judge the last picture: loose pieces, trees at the wall, trees that touch.
+- Ten matches, from a quiet one to one with every kind of mistake. The result says which rules you saw and which you missed, and every scene can be watched again. The best mark of each match is kept.
+- A page with all rules: the finished tree with its numbers, and every penalty with a small picture. It opens from Think on the home screen, from the pause and from every penalty card.
+- Some rules are not clear in the official text, and there we had to decide. The page and the cards say so now: "Our reading".
+
 **Better**
 
 - The home screen has three parts: Play, Train and Think. Each remembers what you chose there last. The comparison of the robots has its place under Think.
@@ -51,6 +59,10 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - Too many loose pieces cost points once they lie there for a whole second. Before, a cone that was a finger's width over the line for a moment could cost 300, and no referee would have seen it.
 - The tips for the first tree and for the wall now give the same distance.
 - The rules reference says what the competition asks for before and at the finals.
+- The speed of the bot fits its level: Rookie drives at Calm, Regular at Normal and Champion at Full.
+- The bot keeps its head when you push or ram it. It looks at your robot before it drives off, goes round it and carries on somewhere else. Shoved over the line, it drives straight back. Only when it is stuck for good does it ask for a rescue.
+- The bot carries blocks and cones that fell over off its side. A piece that it missed twice it leaves alone.
+- A rescued robot stands where it can drive off: 30 cm away from the robot that was in its way, if there is room.
 - A robot no longer stays slow when both `Shift` keys were down.
 - Whoever still presses `Space` or `Enter` when the clock ends starts no new match any more. The result stays until you have seen it. A break that comes by itself waits for you in the same way.
 

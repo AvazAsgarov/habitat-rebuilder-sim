@@ -1,21 +1,28 @@
 /** Lost points at the side of the picture: a card for the player's own, one quiet line for the bot's. */
 import type { RuleEvent } from '../../rules/types';
 import type { Team } from '../../spec/field';
-import { wordsFor } from '../../spec/rules';
+import { wordsFor, type PenaltyId, type RuleId } from '../../spec/rules';
 import { formatPoints } from '../logic/format';
 import { hitWarning } from '../logic/team-words';
 import { pageKey } from '../logic/key-names';
 import { el } from './dom';
 import { keycap } from './keycaps';
+import { ruleLink } from './rule-link';
 
 interface CardWords {
   readonly title: string;
   readonly text?: string;
+  /** Opens the page with the rules. */
+  readonly link?: HTMLElement;
   readonly warning?: string | null;
 }
 
 /** Red says "lost". Next to an opponent a name and an edge in the team's colour say whose it was. */
-function card(points: number, team: Team | null, { title, text, warning }: CardWords): HTMLElement {
+function card(
+  points: number,
+  team: Team | null,
+  { title, text, link, warning }: CardWords,
+): HTMLElement {
   return el(
     'article',
     { class: team ? `card card-${team}` : 'card' },
@@ -32,6 +39,7 @@ function card(points: number, team: Team | null, { title, text, warning }: CardW
       text ? el('p', {}, text) : null,
       warning ? el('p', { class: 'card-warning' }, warning) : null,
       el('p', { class: 'card-again' }, 'Press ', keycap(pageKey('replay')), ' to see it again.'),
+      link ?? null,
     ),
   );
 }
@@ -40,10 +48,15 @@ function card(points: number, team: Team | null, { title, text, warning }: CardW
 export const lossCard = (points: number, title: string, team: Team | null): HTMLElement =>
   card(points, team, { title });
 
+/** Where the official text leaves something open, the card says that the decision is ours. */
+export const linkFor = (penalty: { rule: RuleId; onBumper?: true }): HTMLElement =>
+  ruleLink(wordsFor(penalty).reading ? 'Our reading' : 'The rule', penalty.rule as PenaltyId);
+
 export const penaltyCard = (event: RuleEvent, isDuel: boolean): HTMLElement =>
   card(event.points, isDuel ? event.team : null, {
     title: wordsFor(event).title,
     text: wordsFor(event).reason,
+    link: linkFor(event),
     warning: hitWarning(event.rule, event.count ?? 1, 'you'),
   });
 

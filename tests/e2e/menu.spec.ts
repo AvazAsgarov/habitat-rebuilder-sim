@@ -308,11 +308,18 @@ test('every mode is under its group, and each group remembers its last one', asy
   await expect(mode('Ramp run')).toBeChecked();
 });
 
-test('what opens a page is there, and nothing starts that nobody sees', async ({ page }) => {
+test('what opens a page is there, beside the mode that can start', async ({ page }) => {
   await page.goto('/');
   await page.locator('.group', { hasText: 'Think' }).click();
-  await expect(page.getByRole('button', { name: 'Start' })).toBeHidden();
-  await page.keyboard.press('Enter');
+  await expect(page.getByRole('radio', { name: 'Be the referee' })).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+  // Bots drive both robots, so there is nothing to choose about them.
+  for (const name of ['Champion', 'Hard']) {
+    await expect(page.locator('.front label', { hasText: name })).toBeHidden();
+  }
+  // With the keyboard alone: from the mode on to a page, and Enter opens it.
+  await page.getByRole('radio', { name: 'Be the referee' }).focus();
+  await page.keyboard.press('ArrowDown');
   await expect(page.getByRole('button', { name: 'Compare robots' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Compare the robots');

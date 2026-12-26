@@ -1,9 +1,11 @@
 /** What is printed on the keys, found from what they do. Every text about a key starts here. */
 import {
   crewKeys,
+  JUDGE_KEYS,
   KEYS,
   PAGE_KEYS,
   REPLAY_KEYS,
+  RULE_KEYS,
   SPEED_KEYS,
   SPOT_KEYS,
   type KeyMap,
@@ -81,6 +83,11 @@ export const keyFor = ALONE.of;
 export const pageKey = (name: keyof typeof PAGE_KEYS): string => nameOf(PAGE_KEYS[name]);
 
 export const replayKey = (name: keyof typeof REPLAY_KEYS): string => nameOf(REPLAY_KEYS[name]);
+
+export const judgeKey = (name: keyof typeof JUDGE_KEYS): string => nameOf(JUDGE_KEYS[name]);
+
+/** For the first, second and so on of the rules on the screen. */
+export const ruleKey = (index: number): string => nameOf(RULE_KEYS[index]!);
 
 export const spotKey = (name: keyof typeof SPOT_KEYS): string => nameOf(SPOT_KEYS[name]);
 

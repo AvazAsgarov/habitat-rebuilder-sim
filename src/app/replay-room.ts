@@ -1,5 +1,5 @@
 /** Shows a match again: it asks the worker for one picture of the past after the other. */
-import { REPLAY_KEYS, SPEED_KEYS, SPOT_KEYS, type ReplaySpeed } from '../control';
+import { REPLAY_KEYS, SPEED_KEYS, type ReplaySpeed } from '../control';
 import { biggest, lastMistake, type Clip } from '../modes/clips';
 import type { ModeDefinition } from '../modes/types';
 import { CAMERAS } from '../progress';
@@ -8,23 +8,16 @@ import type { GameView, ReplayCamera } from '../render/types';
 import type { Team } from '../spec/field';
 import type { GameUi, ReplayActions } from '../ui/types';
 import { Playback } from './playback';
+import { hasSpot, Projector, type Seen } from './projector';
 import type { FromWorker, ToWorker } from './protocol';
+import { SpotWalker } from './spot-walk';
 
 type Review = Extract<FromWorker, { type: 'review' }>;
-type Seen = Extract<FromWorker, { type: 'scene' }>;
 
 /** Without a scene worth showing, the replay begins this many seconds before the end. */
 const LAST_SECONDS = 5;
 /** Milliseconds. After a longer break the replay does not try to catch up. */
 const BREAK = 100;
-/** The picture shows the decision of a scene when it is this close to it, in seconds. */
-const SAME = 1e-3;
-
-/** What the worker looks for: the next picture, or first of all the spot of a scene. */
-interface Question {
-  readonly time: number;
-  readonly spotOf: Clip | null;
-}
 
 /** Who wants to see the replay, and of which match. */
 export interface Audience {
@@ -42,22 +35,19 @@ export class ReplayRoom implements ReplayActions {
   /** Only the scenes of this team are in the list. */
   private team: Team | null = null;
   private speed: ReplaySpeed = 1;
-  /** The time of the picture that was asked for last. */
-  private asked: number | null = null;
-  /** The worker still looks for it. */
-  private waiting: Question | null = null;
-  /** The camera has to know where this scene ends before it can choose its place. */
-  private opening: Clip | null = null;
+  private readonly projector: Projector;
   private camera: ReplayCamera = 'spot';
   private matchCamera: CameraMode = 'driver';
-  private readonly held = new Set<string>();
+  private readonly walker = new SpotWalker((walk) => this.view.walk(walk));
   private lastMs = NaN;
 
   constructor(
     private readonly ui: GameUi,
     private readonly view: GameView,
-    private readonly send: (message: ToWorker) => void,
-  ) {}
+    send: (message: ToWorker) => void,
+  ) {
+    this.projector = new Projector(view, send, () => (this.camera = 'spot'));
+  }
 
   /** Begins with the last thing that somebody did wrong, else with what counted most. */
   open({ clips, moments, start, end }: Review, { mode, team, mistakeOf, camera }: Audience): void {
@@ -67,9 +57,7 @@ export class ReplayRoom implements ReplayActions {
     this.team = null;
     this.playback = new Playback({ start, end });
     this.playback.speed = this.speed;
-    this.asked = null;
-    this.waiting = null;
-    this.opening = null;
+    this.projector.reset();
     this.matchCamera = camera;
     this.lastMs = NaN;
     const isDrill = drill !== undefined;
@@ -87,13 +75,13 @@ export class ReplayRoom implements ReplayActions {
 
   close(): void {
     this.playback = null;
-    this.held.clear();
+    this.walker.letGo();
   }
 
   /** Every scene begins at its spot, whatever camera was chosen for the one before. */
   show(clip: Clip): void {
     this.playback?.show(clip);
-    if (hasSpot(clip)) this.opening = clip;
+    if (hasSpot(clip)) this.projector.open(clip);
     else this.lookFrom(this.matchCamera);
   }
 
@@ -144,18 +132,17 @@ export class ReplayRoom implements ReplayActions {
     else if (code === REPLAY_KEYS.previous) this.walk(-1);
     else if (code === REPLAY_KEYS.next) this.walk(1);
     else if (code in SPEED_KEYS) this.setSpeed(SPEED_KEYS[code as keyof typeof SPEED_KEYS]);
-    else if (this.camera === 'spot' && isSpotKey(code)) this.hold(code, true);
-    else return false;
+    else return this.camera === 'spot' && this.walker.press(code);
     return true;
   }
 
   release(code: string): void {
-    if (this.held.has(code)) this.hold(code, false);
+    this.walker.release(code);
   }
 
   /** Nobody can hold a key while the page has no focus. */
   letGo(): void {
-    [...this.held].forEach((code) => this.hold(code, false));
+    this.walker.letGo();
   }
 
   /** Call it before every picture. */
@@ -164,56 +151,25 @@ export class ReplayRoom implements ReplayActions {
     if (!playback) return;
     const passed = Number.isNaN(this.lastMs) ? 0 : nowMs - this.lastMs;
     this.lastMs = nowMs;
+    const { projector } = this;
     // Far away from its scene there is nothing to see at the spot.
-    if (this.camera === 'spot' && !this.opening && !this.spot) this.lookFrom(this.matchCamera);
-    const { opening, camera } = this;
-    if (!opening) playback.advance(Math.min(passed, BREAK) / 1000);
+    if (this.camera === 'spot' && !projector.isOpening && !this.spot)
+      this.lookFrom(this.matchCamera);
+    if (!projector.isOpening) playback.advance(Math.min(passed, BREAK) / 1000);
     const { time, isPlaying, speed } = playback;
-    if (!this.waiting && opening) this.ask({ time: opening.time, spotOf: opening });
-    else if (!this.waiting && time !== this.asked) this.ask({ time, spotOf: null });
-    this.ui.drawReplay({ time, clip: this.clip, isPlaying, speed, camera, only: this.team });
+    projector.ask(time);
+    const { camera, clip } = this;
+    this.ui.drawReplay({ time, clip, isPlaying, speed, camera, only: this.team });
   }
 
-  receive({ scene, status }: Seen): void {
-    if (!this.playback || !this.waiting) return;
-    const { spotOf, time } = this.waiting;
-    this.waiting = null;
-    if (spotOf) {
-      // Somebody who walks through the list fast has left this scene already.
-      if (spotOf !== this.opening) return;
-      this.opening = null;
-      this.camera = 'spot';
-      this.view.lookAt(spotOf, scene);
-      return;
-    }
-    this.view.show(scene, status);
-    const { clip } = this;
-    const isDecision = clip !== null && hasSpot(clip) && Math.abs(time - clip.time) < SAME;
-    this.view.mark(isDecision ? clip : null);
-  }
-
-  private ask(question: Question): void {
-    this.asked = question.spotOf ? null : question.time;
-    this.waiting = question;
-    this.send({ type: 'look', time: question.time });
+  receive(seen: Seen): void {
+    if (this.playback) this.projector.receive(seen, () => this.clip);
   }
 
   private lookFrom(camera: ReplayCamera): void {
     this.letGo();
     this.camera = camera;
     this.view.lookFrom(camera, this.clip?.team);
-  }
-
-  private hold(code: string, isDown: boolean): void {
-    if (isDown) this.held.add(code);
-    else this.held.delete(code);
-    const way = (more: string, less: string): number =>
-      Number(this.held.has(more)) - Number(this.held.has(less));
-    this.view.walk({
-      right: way(SPOT_KEYS.right, SPOT_KEYS.left),
-      up: way(SPOT_KEYS.higher, SPOT_KEYS.lower),
-      nearer: way(SPOT_KEYS.nearer, SPOT_KEYS.back),
-    });
   }
 
   /** The camera has a spot to go to as long as a chosen scene is on. */
@@ -243,9 +199,3 @@ export class ReplayRoom implements ReplayActions {
     if (next) this.show(next);
   }
 }
-
-/** Whoever goes ahead because the other team lost points did nothing that could be shown. */
-const hasSpot = ({ kind, pieces, at }: Clip): boolean =>
-  at !== null && (kind === 'penalty' || pieces.length > 0);
-
-const isSpotKey = (code: string): boolean => Object.values<string>(SPOT_KEYS).includes(code);

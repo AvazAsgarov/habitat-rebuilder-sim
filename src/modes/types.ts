@@ -27,6 +27,8 @@ export interface ModeDefinition {
   readonly seconds: number | null;
   /** A second robot is on the field, driven by a bot or by a friend at the same keyboard. */
   readonly opponent?: 'bot' | 'friend';
+  /** Nobody drives. Bots play the match, and the player judges it. */
+  readonly isJudged?: true;
   /** The mode is a drill: a judge measures one skill and ends it. */
   readonly drill?: DrillDefinition;
   /** Every match in this mode starts in this camera. Without one it starts in the chosen camera. */
@@ -68,6 +70,8 @@ export interface SessionOptions extends SetupOptions {
   readonly treeValue: TreeValue;
   /** Hard hits break something on a robot. Off if it is missing. */
   readonly breakdowns?: boolean;
+  /** In a match to judge bots drive both robots, and each breaks these rules on purpose. */
+  readonly careless?: Readonly<Record<Team, readonly RuleId[]>>;
   /** Two people share the robot: one drives, the other has the arm and the claw. See `allowsCrew`. */
   readonly crew?: boolean;
 }

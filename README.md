@@ -38,6 +38,8 @@ The bot has the same robots, keys and rules as you. It comes in three levels: Ro
 
 The referee says at once what you lost and why. Here the blue robot hurries through the shared area and runs into the bot: 100 points gone.
 
+Or be the referee yourself. Two bots break the rules on purpose. You stop the match, say who did what, and see at once whether you were right.
+
 ### See your mistake again
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/replay.jpg"><img src="docs/media/replay.webp" alt="A replay: three blocks lie loose on the mat, and the robot sets down a fourth. The picture stops and gets dark, the blocks get the numbers 1 to 4, and a card says: minus 300, too many loose pieces" width="100%"></picture>

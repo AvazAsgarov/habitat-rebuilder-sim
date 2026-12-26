@@ -7,9 +7,10 @@ import { Ground } from '../autopilot/ground';
 import type { Player, Stand } from '../autopilot/player';
 import type { Box, Hand } from '../autopilot/shape';
 import type { PieceState } from '../../sim/types';
-import type { Chase } from './hunter';
+import { NEXT_COMES, type Chase } from './hunter';
 import { PACINGS } from '../pace';
-import type { Pace } from '../types';
+import type { Action, Pace } from '../types';
+import { keysInto } from './caution';
 import { boxAt, gapBetween, HAND, leadsInto, outlineOf, type Outline } from './outline';
 import { rivalNear } from './rival';
 import { Shoving } from './shoving';
@@ -29,6 +30,8 @@ const TOUCHES = 0.005;
 /** A leg with this much damage crosses the border, hits the plastic or turns on the bumper. */
 const FORBIDDEN = 38;
 const MOST_OF_A_TURN = degrees(120);
+/** Nobody turns for less than this before a drive. */
+const STRAIGHT = degrees(1);
 /** No detour is as long as this, in seconds. */
 export const IMPOSSIBLE = 1000;
 
@@ -53,6 +56,8 @@ export interface Outlook {
   readonly chase?: Chase | null;
   /** The other robot started a touch, so this one may push itself free. */
   readonly mayPush?: boolean;
+  /** Chance that one more piece gets loose soon. */
+  readonly nextComes?: number;
   /** The robot speed of this driver. */
   readonly pace?: Pace;
   /** Short and slow moves in a narrow place may come closer to the other robot. */
@@ -75,6 +80,8 @@ export class Survey {
   readonly mayTrespass: boolean;
   /** The direction to the own side, along x. */
   private readonly own: 1 | -1;
+  /** Keys that the driver would not press from here, because the other robot is in their way. */
+  private readonly blocked: ReadonlySet<Action>;
   /** At its robot speed it takes so many times longer than at full speed. */
   private readonly slower: { readonly driving: number; readonly turning: number };
 
@@ -89,7 +96,7 @@ export class Survey {
     this.here = stand;
     this.own = towards(player.team);
     this.ground = new Ground(player);
-    this.shoving = new Shoving(player);
+    this.shoving = new Shoving(player, outlook.nextComes ?? NEXT_COMES.calm);
     this.axle = shape.axle;
     const front = Math.max(shape.body.front, shape.reach('carry') + HAND);
     this.box = { ...shape.body, front };
@@ -97,6 +104,7 @@ export class Survey {
     this.occupied = rival && rival.soon;
     this.gap = this.occupied ? gapBetween(outlineOf(player.own), this.occupied) : Infinity;
     this.mayTrespass = this.isForbidden(stand);
+    this.blocked = outlook.mayPush || outlook.chase ? new Set() : keysInto(player);
   }
 
   /** A robot that stands here is over a line, on the bumper or against the plastic. */
@@ -165,6 +173,7 @@ export class Survey {
     const cost = clean + this.shoving.costOf(pushed, before.end, timing.end);
     const { chase } = this.outlook;
     if (chase) return cost + this.isChased(step, before, timing, chase);
+    if (isSame(before.end, this.here) && this.blocked.has(firstKey(timing, leg))) return IMPOSSIBLE;
     if (this.swipes(before.end, timing.angle)) return IMPOSSIBLE;
     return cost + this.passing(before.end, leg, timing);
   }
@@ -250,6 +259,11 @@ export class Survey {
       leadsInto(middle, from.heading, way, occupied);
     return isBad ? IMPOSSIBLE : NERVES;
   }
+}
+
+function firstKey({ angle }: Timing, { backwards }: Leg): Action {
+  if (Math.abs(angle) < STRAIGHT) return backwards ? 'back' : 'forward';
+  return angle > 0 ? 'left' : 'right';
 }
 
 const isSame = (a: Stand, b: Stand): boolean => a.x === b.x && a.z === b.z;

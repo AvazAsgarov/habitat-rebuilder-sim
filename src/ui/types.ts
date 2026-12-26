@@ -1,14 +1,17 @@
 import type { ReplaySpeed } from '../control';
 import type { Clip, Span } from '../modes/clips';
+import type { Call, EndAnswer, Judgement, Verdict, Violation } from '../modes/judging';
 import type { MatchResult, ModeDefinition, Moment, SessionStatus } from '../modes/types';
 import type { BestRun } from '../progress/best-runs';
+import type { Mark, Marks } from '../progress/marks';
 import type { Evidence, Skill, Step } from '../progress/path';
 import type { CameraMode, SavedResult, Settings } from '../progress/types';
-import type { Covered, Edges, ReplayCamera } from '../render/types';
+import type { Covered, Edges, Overview, ReplayCamera } from '../render/types';
 import type { RobotMeasurement } from '../robots/measured';
 import type { RobotDefinition } from '../robots/types';
 import type { RuleEvent } from '../rules/types';
 import type { Team } from '../spec/field';
+import type { EndPenaltyId, PlayPenaltyId } from '../spec/rules';
 
 export interface UiData {
   readonly modes: readonly ModeDefinition[];
@@ -41,6 +44,7 @@ export interface UiActions {
   /** Back to the pause of the match, or to the result. */
   closeReplay(): void;
   readonly replay: ReplayActions;
+  readonly judge: JudgeActions;
   changeSettings(settings: Settings): void;
   /** Also the camera that was chosen before, for a player who looks around by hand. */
   chooseCamera(camera: CameraMode, team?: Team): void;
@@ -71,6 +75,72 @@ export interface ReplayActions {
   setSpeed(speed: ReplaySpeed): void;
   /** Only the scenes of this team, or null for those of both. */
   only(team: Team | null): void;
+}
+
+/**
+ * `watch`: the match runs. `call`: it stands still for a call. `ruled`: a scene is shown with what the
+ * referee says. `end-picture`: the match is over, and one side after the other is judged.
+ */
+export type JudgeStage = 'watch' | 'call' | 'ruled' | 'end-picture' | 'over';
+
+/** What the student asks for in a match to judge. */
+export interface JudgeActions {
+  /** Stops the match for a call. */
+  whistle(): void;
+  /** With both chosen it is a call. */
+  chooseTeam(team: Team): void;
+  chooseRule(rule: PlayPenaltyId): void;
+  /** Back to the match or to the result, or on from the picture of the end. */
+  goOn(): void;
+  /** The scene from its beginning. While the match runs, the last thing that was missed. */
+  again(): void;
+  /** The scene of something that happened. */
+  watch(violation: Violation): void;
+  /** In the picture of the end: this is broken, or not after all. Once it is judged, its scene. */
+  mark(rule: EndPenaltyId): void;
+  /** Through a quiet part of the match. */
+  setFaster(isFaster: boolean): void;
+  setPaused(isPaused: boolean): void;
+  nextCamera(): void;
+}
+
+/** What the referee says to a call, or about something that nobody has called. */
+export interface Ruling {
+  readonly kind: Verdict['kind'] | 'missed';
+  readonly call: Call | null;
+  /** Null when nothing is wrong, or when the student may still find it. */
+  readonly violation: Violation | null;
+}
+
+/** One side when the match is over. */
+export interface EndPicture {
+  readonly team: Team;
+  /** What the student says is broken. */
+  readonly marked: ReadonlySet<EndPenaltyId>;
+  /** Null until the student is done. */
+  readonly answers: readonly EndAnswer[] | null;
+}
+
+/** Where a match to judge stands. */
+export interface JudgeState {
+  readonly stage: JudgeStage;
+  /** Match time in seconds. */
+  readonly time: number;
+  /** So far the computer has played the match, in seconds. Infinite after its end. */
+  readonly known: number;
+  /** The picture has caught up with it. */
+  readonly isWaiting: boolean;
+  readonly isFaster: boolean;
+  readonly isPaused: boolean;
+  readonly look: Overview;
+  /** Chosen so far for the next call. */
+  readonly team: Team | null;
+  readonly rule: PlayPenaltyId | null;
+  readonly ruling: Ruling | null;
+  readonly picture: EndPicture | null;
+  readonly calls: readonly Call[];
+  /** The same object as long as nothing new was judged. */
+  readonly judgement: Judgement;
 }
 
 /** What can be watched again. */
@@ -116,12 +186,30 @@ export interface AboutResult {
   readonly settings: Settings;
 }
 
+export interface JudgedMatchInfo {
+  readonly number: number;
+  readonly of: number;
+  readonly seconds: number;
+}
+
+export interface JudgedResult {
+  /** Everything that there was to call. */
+  readonly violations: readonly Violation[];
+  readonly judgement: Judgement;
+  /** The best mark of this match before, or null. */
+  readonly best: Mark | null;
+  /** The number of the next match. */
+  readonly next: number;
+  readonly saved: boolean;
+}
+
 /** Why the picture or the match is slow, as far as the page can tell. */
 export type SpeedHelp = 'no-card' | 'slow' | 'slow-at-lowest';
 
 /** Menus and match display as plain HTML over the canvas. */
 export interface GameUi {
-  showHome(settings: Settings, known: Evidence): void;
+  /** `marks`: of the matches that the player has judged. */
+  showHome(settings: Settings, known: Evidence, marks: Marks): void;
   showLoading(): void;
   /**
    * `step`: what the player has set out to do. The display says how, until it is reached. `isCrew`:
@@ -152,6 +240,12 @@ export interface GameUi {
   openReplay(data: ReplayData): void;
   /** Call it with every picture of a replay. */
   drawReplay(state: ReplayState): void;
+  /** A match to judge begins. `number`: which one of all of them, from 1. */
+  openJudge(about: JudgedMatchInfo): void;
+  /** Call it with every picture of a match to judge. */
+  drawJudge(state: JudgeState): void;
+  /** Everything is judged. */
+  showJudged(result: JudgedResult): void;
   /** The player went back: what the display says about the lost seconds goes away. */
   forgetAfter(time: number): void;
   showResult(result: MatchResult, about: AboutResult): void;
