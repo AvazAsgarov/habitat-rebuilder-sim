@@ -10,6 +10,9 @@ import type { Vec3 } from '../shared/math';
 import type { DrillDefinition, DrillOutcome, DrillStatus, Stars } from './drill';
 import type { Track } from '../replay/track';
 
+/** Nobody else is in the hall, or it is full: other teams, a referee and people who watch. */
+export type HallKind = 'quiet' | 'event';
+
 /** A way to play. A new mode is one folder in src/modes plus one line in src/modes/list.ts. */
 export interface ModeDefinition {
   readonly id: string;
@@ -25,6 +28,8 @@ export interface ModeDefinition {
   readonly drill?: DrillDefinition;
   /** Every match in this mode starts in this camera. Without one it starts in the chosen camera. */
   readonly camera?: CameraMode;
+  /** What the hall is like. Without it a practice hall: quiet. */
+  readonly hall?: HallKind;
   createSetup(options: SetupOptions): WorldSetup;
 }
 

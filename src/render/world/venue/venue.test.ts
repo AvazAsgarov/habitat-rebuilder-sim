@@ -1,0 +1,166 @@
+import { Mesh, type BufferGeometry, type Material, type ShaderMaterial } from 'three';
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { Moment } from '../../../modes/types';
+import { FIELD_SIZE, WALL_THICKNESS } from '../../../spec/field';
+import { HALL } from '../windows';
+import type { Person } from './crowd';
+import { Venue } from './index';
+import { PARTS } from './parts';
+import { crewsOf, pitsOf, ringOf, sittersOf, stepsOf, watchersOf } from './plan';
+
+const LIMIT = 1.5;
+const TREE = [{ kind: 'gain', rule: 'S-TREE' }] as unknown as readonly Moment[];
+const meshesOf = (venue: Venue): Mesh<BufferGeometry, Material>[] =>
+  venue.group.children.filter((child) => child instanceof Mesh) as Mesh<BufferGeometry, Material>[];
+/** Sway, turn, arms and height of everybody, one after the other. */
+const movesOf = (venue: Venue): number[] =>
+  meshesOf(venue).flatMap(({ material }) => {
+    const moves = (material as ShaderMaterial).uniforms?.['moves']?.value as Float32Array;
+    return moves ? Array.from(moves) : [];
+  });
+const armsOf = (venue: Venue): number[] => movesOf(venue).filter((_, i) => i % 4 === 2);
+const open = (isCalm = false): Venue => {
+  const venue = new Venue(() => isCalm);
+  venue.choose('event', LIMIT);
+  venue.begin(['blue', 'red']);
+  return venue;
+};
+const run = (venue: Venue, seconds: number): void => {
+  for (let i = 0; i < seconds * 60; i++) venue.update(1 / 60, [0.5, 0, 0.5]);
+};
+
+describe('the plan of the hall', () => {
+  const scenes = [ringOf(), watchersOf(), pitsOf(), crewsOf(), stepsOf(), sittersOf()];
+  const people = scenes.flatMap((scene) => scene.people);
+  const things = scenes.flatMap((scene) => scene.things);
+  const edge = FIELD_SIZE / 2 + WALL_THICKNESS;
+
+  it('leaves the field and the way round it free', () => {
+    for (const { at } of [...people, ...things]) {
+      expect(Math.max(Math.abs(at[0]), Math.abs(at[2])), String(at)).toBeGreaterThan(edge + 0.6);
+    }
+  });
+
+  it('keeps the floor right behind the containers empty, where the drivers look', () => {
+    for (const { at } of [...people, ...things]) {
+      const isBehind = Math.abs(at[0]) < edge && at[2] < 0;
+      if (isBehind) expect(at[2], String(at)).toBeLessThan(-edge - 1.3);
+    }
+  });
+
+  it('gives everybody room, inside the hall', () => {
+    const near = (a: Person, b: Person): number =>
+      Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1], a.at[2] - b.at[2]);
+    people.forEach((person, i) => {
+      const [x, , z] = person.at;
+      expect(x > HALL.minX + 0.4 && x < HALL.maxX - 0.4, String(person.at)).toBe(true);
+      expect(z > HALL.minZ + 0.4 && z < HALL.maxZ - 0.4, String(person.at)).toBe(true);
+      for (const other of people.slice(i + 1)) expect(near(person, other)).toBeGreaterThan(0.42);
+    });
+  });
+});
+
+describe('the hall', () => {
+  let venue: Venue;
+  beforeAll(() => {
+    venue = open();
+  });
+
+  it('is built once and stays the same through many matches', () => {
+    const before = meshesOf(venue);
+    const kept = before.map(({ geometry, material }) => [geometry, material]);
+    for (let match = 0; match < 20; match++) {
+      venue.choose('quiet', LIMIT);
+      expect(meshesOf(venue).some(({ visible }) => visible)).toBe(false);
+      venue.choose('event', LIMIT);
+      venue.begin(match % 2 === 0 ? ['blue'] : ['blue', 'red']);
+      venue.work(Infinity);
+    }
+    const after = meshesOf(venue);
+    expect(after).toEqual(before);
+    expect(after.map(({ geometry, material }) => [geometry, material])).toEqual(kept);
+    expect(after.every(({ visible }) => visible)).toBe(true);
+  });
+
+  it('needs few draws and moderate shapes', () => {
+    const meshes = meshesOf(venue);
+    expect(meshes.length).toBeLessThanOrEqual(2 * PARTS.length + 1);
+    const triangles = meshes.reduce((sum, { geometry }) => sum + geometry.index!.count / 3, 0);
+    expect(triangles).toBeLessThan(180_000);
+  });
+
+  it('is calm: nobody lifts an arm or leaves the floor for nothing', () => {
+    const calm = open();
+    let last = movesOf(calm);
+    /** Fastest sway and turn in radians for each second, highest arm and highest jump. */
+    const most = [0, 0, 0, 0];
+    for (let i = 0; i < 60 * 60; i++) {
+      calm.update(1 / 60, [Math.sin(i / 50), 0, Math.cos(i / 70)]);
+      const moves = movesOf(calm);
+      moves.forEach((value, k) => {
+        const kind = k % 4;
+        const size = kind < 2 ? Math.abs(value - last[k]!) * 60 : Math.abs(value);
+        most[kind] = Math.max(most[kind]!, size);
+      });
+      last = moves;
+    }
+    expect(most[0]).toBeLessThan(0.1);
+    expect(most[1]).toBeLessThan(3);
+    expect(most.slice(2)).toEqual([0, 0]);
+    calm.dispose();
+  });
+
+  it('is happy about a finished tree, and calm again after a few seconds', () => {
+    run(venue, 1);
+    venue.celebrate([{ kind: 'gain', rule: 'S-BLOCK1' }] as unknown as readonly Moment[]);
+    run(venue, 1);
+    expect(Math.max(...armsOf(venue))).toBeCloseTo(0, 5);
+    venue.celebrate(TREE);
+    run(venue, 1.2);
+    const lifted = armsOf(venue).filter((arm) => arm > 0.5).length;
+    expect(lifted).toBeGreaterThan(5);
+    expect(lifted).toBeLessThan(armsOf(venue).length * 0.6);
+    run(venue, 6);
+    expect(Math.max(...armsOf(venue))).toBeLessThan(0.01);
+  });
+
+  it('stands still in a pause, and for somebody who asked for less movement', () => {
+    const before = movesOf(venue);
+    venue.pause(true);
+    run(venue, 20);
+    expect(movesOf(venue)).toEqual(before);
+    venue.pause(false);
+
+    const still = open(true);
+    still.celebrate(TREE);
+    run(still, 20);
+    expect(movesOf(still).every((value) => value === 0)).toBe(true);
+    still.dispose();
+  });
+
+  it('is built in small steps, and gives everything back', () => {
+    const next = new Venue(() => false);
+    next.choose('quiet', LIMIT);
+    let steps = 0;
+    let longest = 0;
+    while (meshesOf(next).length < meshesOf(venue).length && steps < 1e5) {
+      const start = performance.now();
+      next.work(0);
+      longest = Math.max(longest, performance.now() - start);
+      steps++;
+    }
+    expect(steps).toBeGreaterThan(100);
+    // Room for a busy machine: on a quiet one no step takes more than a few milliseconds.
+    expect(longest).toBeLessThan(150);
+
+    const meshes = meshesOf(next);
+    let released = 0;
+    for (const { geometry, material } of meshes) {
+      geometry.addEventListener('dispose', () => released++);
+      material.addEventListener('dispose', () => released++);
+    }
+    next.dispose();
+    expect(released).toBeGreaterThanOrEqual(2 * meshes.length);
+    expect(next.group.children).toHaveLength(0);
+  });
+});
