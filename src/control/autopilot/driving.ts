@@ -1,9 +1,12 @@
 /** Driving with the same keys as a student: turn, follow a route, and bring the hand over a spot. */
 import { wrapAngle, type Vec2 } from '../../shared/math';
+import { BUMPER } from '../../spec/field';
 import { degrees } from '../../spec/units';
 import { PACINGS } from '../pace';
+import { needsSlowKey } from '../slow-bumper';
 import type { Action } from '../types';
 import type { Keys, Player, Stand } from './player';
+import { inHand } from './sight';
 
 /** A straight way to a point for the axle around which the robot turns. */
 export interface Leg {
@@ -54,9 +57,9 @@ function swingOut(player: Player): number {
 
 /**
  * Something is in the way when a movement takes longer than this: seconds in any case, and for each
- * radian and metre.
+ * radian and metre, and for a bumper that it has to cross slowly.
  */
-const PATIENCE = { least: 1.2, turn: 1, drive: 1.8 } as const;
+const PATIENCE = { least: 1.2, turn: 1, drive: 1.8, bumper: 4 } as const;
 /** The robot has come to rest when it has been in place for this long. */
 const CALM = 0.05;
 /** Slower than this it stands, in m/s and rad/s. */
@@ -126,6 +129,19 @@ export function* backOff(player: Player, way: number): Keys {
   yield* follow(player, [{ to, backwards: true }]);
 }
 
+/** On this way before the bumper, in metres, a robot at full speed gets slow. */
+const SLOWS_DOWN = 0.25;
+
+const isCareful = (player: Player): boolean =>
+  needsSlowKey(player.robot, inHand(player).size, player.options.pace);
+
+/** A part of the robot is on the bumper or will be there soon. `dz`: how the way runs along z. */
+function isAtBumper({ stand, shape: { body } }: Player, dz: number, backwards: boolean): boolean {
+  const left = (BUMPER.centerZ - stand.z) * (dz < 0 ? -1 : 1);
+  const [ahead, behind] = backwards ? [-body.back, body.front] : [body.front, -body.back];
+  return left < BUMPER.width / 2 + ahead + SLOWS_DOWN && left > -BUMPER.width / 2 - behind;
+}
+
 /** How far ahead on the line the driver looks, and how close it has to come to a bend. */
 const LOOK_AHEAD = 0.35;
 const CORNER = 0.12;
@@ -139,7 +155,9 @@ function* along(
   const way = Math.hypot(to[0] - start.x, to[1] - start.z);
   if (way < 0.01) return true;
   const [dx, dz] = [(to[0] - start.x) / way, (to[1] - start.z) / way];
-  const end = player.time + PATIENCE.least + PATIENCE.drive * way;
+  const crosses = (start.z - BUMPER.centerZ) * (to[1] - BUMPER.centerZ) < 0;
+  const patience = PATIENCE.least + (crosses && isCareful(player) ? PATIENCE.bumper : 0);
+  const end = player.time + patience + PATIENCE.drive * way;
   while (player.time < end) {
     const now = player.stand;
     const done = (now.x - start.x) * dx + (now.z - start.z) * dz;
@@ -148,7 +166,8 @@ function* along(
     const ahead = done + LOOK_AHEAD;
     const line: Vec2 = [start.x + ahead * dx, start.z + ahead * dz];
     const heading = headingOn(now, { to: line, backwards });
-    yield* player.hold(backwards ? 'back' : 'forward', ...steer(player, heading));
+    const slow: Action[] = isAtBumper(player, dz, backwards) && isCareful(player) ? ['slow'] : [];
+    yield* player.hold(backwards ? 'back' : 'forward', ...slow, ...steer(player, heading));
   }
   return false;
 }

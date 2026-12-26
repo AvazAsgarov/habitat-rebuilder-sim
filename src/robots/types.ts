@@ -158,6 +158,11 @@ export interface TreeStep {
   readonly over: 'block' | 'cone' | 'container';
   readonly press: readonly (ReadyPose | 'grip')[];
   readonly text: string;
+  /**
+   * With a whole load for this stop the driver holds the slow key over the bumper. Faster than that,
+   * it can tip out of the claw.
+   */
+  readonly slowOverBumper?: true;
 }
 
 export interface RobotDefinition {

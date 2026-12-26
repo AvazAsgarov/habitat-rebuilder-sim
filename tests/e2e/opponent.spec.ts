@@ -60,9 +60,16 @@ test('with the keyboard alone: choose an opponent, play, pay, and stop @everywhe
   const own = board(page, 'You').locator('.score-number');
   await expect(own).toHaveText('0', { timeout: 30_000 });
   await expect(board(page, 'Regular bot')).toBeVisible();
-  await expect(page.getByRole('timer')).toHaveText(/2:5\d/, { timeout: 30_000 });
+  const timer = page.getByRole('timer');
+  await expect(timer).toHaveText(/2:5\d/, { timeout: 30_000 });
+  const secondsLeft = async (): Promise<number> => {
+    const [minutes, seconds] = (await timer.innerText()).split(':').map(Number);
+    return minutes! * 60 + seconds!;
+  };
+  // By the clock of the match: on a slow machine the robot would still stand in its Starting Plot.
+  const until = (await secondsLeft()) - 4;
   await page.keyboard.down('KeyW');
-  await page.waitForTimeout(3000);
+  await expect.poll(secondsLeft, { timeout: 60_000 }).toBeLessThanOrEqual(until);
   await page.keyboard.up('KeyW');
   await page.keyboard.press('KeyT');
   await expect(page.getByRole('log', { name: 'Lost points' })).toHaveText(
