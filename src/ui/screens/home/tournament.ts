@@ -233,6 +233,8 @@ export function createTournamentPage({ modes, robots }: UiData, actions: Tournam
         `${rivalOf(one.team)!.name} `,
         el('b', {}, formatPoints(one.points)),
         ` to ${formatPoints(other.points)} ${rivalOf(other.team)!.name}`,
+        // A pause for the ear, where the eye sees a gap
+        el('span', { class: 'only-spoken' }, '.'),
       );
     others.replaceChildren(...(last ? ['Also played: ', ...last.others.map(teams)] : []));
   }
