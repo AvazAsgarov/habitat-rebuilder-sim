@@ -32,22 +32,32 @@ export const edgesBehind = ({
   right: 0,
 });
 
+/** Where the news stand in the view from above. */
+export interface PlaceFromAbove {
+  /** Banner and hint beside the field, not above and below it. */
+  readonly isBeside: boolean;
+  /** The field needs the column of the cards too: a card is only a line above the keys. */
+  readonly isCardLine: boolean;
+  readonly edges: Edges;
+}
+
 /**
  * From above, the containers and the Starting Plots lie at the edges of the picture. The news stand
  * beside the field, or above and below it where the window is too narrow, whichever leaves more
  * room.
  */
-export function edgesFromAbove(size: DisplaySize): { isBeside: boolean; edges: Edges } {
+export function edgesFromAbove(size: DisplaySize): PlaceFromAbove {
   const { width, board, keys, counters, cards, banner, hint } = size;
   const beside = Math.min(keys - board, cards - counters);
   const between = Math.min(keys - hint - board - banner, width);
   const isBeside = beside >= between;
   if (isBeside) {
     const { top, bottom } = edgesBehind({ ...size, hint: 0 });
-    return { isBeside, edges: { top, bottom, left: counters / width, right: 1 - cards / width } };
+    const edges = { top, bottom, left: counters / width, right: 1 - cards / width };
+    return { isBeside, isCardLine: false, edges };
   }
-  // The cards get what the field does not need.
-  const right = Math.min(width - cards, width - between) / width;
+  const isCardLine = between > cards;
   const { top, bottom } = edgesBehind({ ...size, board: board + banner });
-  return { isBeside, edges: { top, bottom, left: 0, right } };
+  const right = isCardLine ? 0 : 1 - cards / width;
+  return { isBeside, isCardLine, edges: { top, bottom, left: 0, right } };
 }

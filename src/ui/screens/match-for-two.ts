@@ -31,8 +31,8 @@ import type { MatchScreen, StartedMatch } from './match';
 const TEAM_AT: Readonly<Record<Side, Team>> = { left: 'blue', right: 'red' };
 const FRIENDS = { team: 'blue', isFriends: true } as const;
 
-/** In the size of the text: room above the keys for a hint, and from above also for a card. */
-const ROOM = { hint: 2.9, card: 3.4 } as const;
+/** In the size of the text: room above the keys for a hint, or for the line of a card. */
+const HINT_HEIGHT = 2.9;
 
 export function createMatchForTwo(
   onPause: () => void,
@@ -72,8 +72,7 @@ export function createMatchForTwo(
     const board = boardPlace.getBoundingClientRect().bottom;
     for (const half of both) {
       const keys = half.keysTop();
-      const hint = (half.isAbove() ? ROOM.card : ROOM.hint) * rem;
-      onEdges(edgesBehind({ height, keys, board, hint }), half.team);
+      onEdges(edgesBehind({ height, keys, board, hint: HINT_HEIGHT * rem }), half.team);
     }
   };
   const watch = new ResizeObserver(measure);
@@ -179,11 +178,12 @@ function createHalf(side: Side) {
   const keyList = el('dl', {});
   const keys = el('div', { class: 'plate key-help' }, keyList);
   const hintPlace = el('div', { class: 'hint-place' }, hint.element);
+  const newsPlace = el('div', { class: 'half-news' }, news.cards, penalties.element);
   const element = el(
     'section',
     { class: `half half-${side}`, 'data-owner': team, 'aria-label': SIDE_NAMES[team] },
     counters.element,
-    el('div', { class: 'half-news' }, news.cards, penalties.element),
+    newsPlace,
     el('div', { class: 'half-keys' }, hintPlace, keys),
   );
   let signs: KeySigns;
@@ -226,7 +226,9 @@ function createHalf(side: Side) {
       if (isAbove !== above) {
         above = isAbove;
         hasMoved = true;
-        element.classList.toggle('is-above', above);
+        // The field fills the half then, and a card is only a line above the keys.
+        if (above) hintPlace.append(news.cards);
+        else newsPlace.prepend(news.cards);
       }
       counters.update(status);
       news.update(status);

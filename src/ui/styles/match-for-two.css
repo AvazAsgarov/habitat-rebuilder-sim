@@ -66,13 +66,13 @@
   padding-top: 2.4rem;
 }
 
-.half :is(.cards, .log) {
+.half-news > :is(.cards, .log) {
   justify-self: start;
   width: 14rem;
   margin: 0;
 }
 
-.half-right :is(.cards, .log) {
+.half-right .half-news > :is(.cards, .log) {
   justify-self: end;
 }
 
@@ -101,35 +101,6 @@
 /* Two people share the key for the replay, and the plate at the bottom names it. */
 .half .card .card-again {
   display: none;
-}
-
-/* From above, the field fills the half. One line above the keys is all that news may take. */
-.half.is-above .half-news {
-  position: relative;
-}
-
-.half.is-above .cards {
-  position: absolute;
-  bottom: -2.3rem;
-  justify-self: center;
-  width: max-content;
-  max-width: calc(100% - 2rem);
-}
-
-.half.is-above:has(.card) .message {
-  visibility: hidden;
-}
-
-.half.is-above .card-words {
-  padding-block: 0.3rem 0.4rem;
-}
-
-.half.is-above .card p {
-  display: none;
-}
-
-.half.is-above .card-points {
-  padding: 0.2rem 0 0.3rem;
 }
 
 /* The keys of each player below their half, and those of both in the middle */
@@ -211,7 +182,7 @@
     padding-block: 0.6rem;
   }
 
-  .half :is(.cards, .log) {
+  .half-news > :is(.cards, .log) {
     width: 12rem;
     font-size: 0.875rem;
   }

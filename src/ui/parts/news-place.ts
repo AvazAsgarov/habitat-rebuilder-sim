@@ -19,13 +19,14 @@ export interface DisplayParts {
   readonly board: HTMLElement;
   readonly banner: HTMLElement;
   readonly hint: HTMLElement;
-  /** The cards or the penalty list, whichever is there. Both are as wide. */
-  readonly cards: () => HTMLElement;
+  readonly cards: HTMLElement;
+  /** Where the cards and the penalty list stand. */
+  readonly column: HTMLElement;
   readonly keys: HTMLElement;
 }
 
 export function placeNews(parts: DisplayParts, report: (edges: Edges) => void) {
-  const { display, left, counters, board, banner, hint, cards, keys } = parts;
+  const { display, left, counters, board, banner, hint, cards, column, keys } = parts;
   const overKeys = hint.parentElement!;
   let isAbove = false;
 
@@ -36,24 +37,30 @@ export function placeNews(parts: DisplayParts, report: (edges: Edges) => void) {
     overKeys.append(hint);
   });
 
+  const putInLine = onChange((isLine: boolean) => {
+    if (isLine) overKeys.append(cards);
+    else column.prepend(cards);
+  });
+
   const measure = (): void => {
     const { width, height } = display.getBoundingClientRect();
     if (width === 0) return;
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     // Not every mode has counters.
-    const column = left.getBoundingClientRect().left + NEWS.width * rem;
+    const narrowest = left.getBoundingClientRect().left + NEWS.width * rem;
     const size: DisplaySize = {
       width,
       height,
       board: board.getBoundingClientRect().bottom,
       keys: keys.getBoundingClientRect().top,
-      counters: Math.max(column, counters.getBoundingClientRect().right),
-      cards: cards().getBoundingClientRect().left,
+      counters: Math.max(narrowest, counters.getBoundingClientRect().right),
+      cards: column.getBoundingClientRect().left,
       banner: NEWS.banner * rem,
       hint: NEWS.hint * rem,
     };
     const above = edgesFromAbove(size);
     putBeside(isAbove && above.isBeside);
+    putInLine(isAbove && above.isCardLine);
     report(isAbove ? above.edges : edgesBehind(size));
   };
 
