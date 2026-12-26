@@ -306,6 +306,7 @@ function judgeTouch(encounter: Encounter, view: StateView): void {
   for (const team of fast) {
     if (!encounter.starters.includes(team)) continue;
     const party = encounter.parties[team];
+    if (isNew) party.pushed = [0, 0];
     if (isNew || party.guiltySince === null) party.guiltySince = encounter.time;
   }
 }
