@@ -326,4 +326,18 @@ Plain [three.js](https://threejs.org) with its WebGL renderer. At 1920 x 1080 on
 
 The marks and the ghost of a drill cost the same GPU 0 to 2 ms per frame, at 1920 x 1080 and balanced quality: 6.4 to 9.7 ms with them. The claw camera of the ramp run pays most. The processor needs less than 1 ms more. In the real app, a whole race against the ghost at automatic quality ran at 60 pictures per second, and the slowest single picture took 33 ms.
 
+**The full hall** may take 1.5 ms at most. We measured the parts in turn, from picture to picture, on the same GPU at 1920 x 1080 and balanced quality. The numbers are medians in milliseconds. Each row adds one part to the ones above it.
+
+| In the picture | Driver | Behind | Above | Claw | From the side, all in view | From high up, all in view |
+|---|---|---|---|---|---|---|
+| Empty hall | 4.62 | 4.69 | 4.19 | 4.37 | 4.49 | 4.38 |
+| Barriers, referee's table, scoreboard | 4.79 | 4.68 | 4.18 | 4.40 | 4.53 | 4.34 |
+| People at the barriers | 4.89 | 4.80 | 4.31 | 4.39 | 4.86 | 4.47 |
+| Tables of the teams | 4.90 | 4.88 | 4.35 | 4.41 | 4.84 | 4.66 |
+| The teams | 4.94 | 5.08 | 4.42 | 4.44 | 5.03 | 4.74 |
+| Steps at the wall | 4.96 | 4.93 | 4.47 | 4.43 | 5.05 | 4.82 |
+| People on the steps | 4.99 | 4.98 | 4.39 | 4.43 | 5.09 | 4.86 |
+
+So the full hall costs 0.1 to 0.6 ms, and the processor needs about 0.2 ms more. Single numbers differ by about 0.1 ms from one try to the next. In `src/render/world/venue/parts.ts` each part has the most that it cost from any camera, rounded up. These sum up to 1.15 ms, which leaves room for a slower moment.
+
 GitHub Pages cannot send the headers that multi-threaded WebAssembly needs, so nothing here depends on threads.

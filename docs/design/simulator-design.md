@@ -278,7 +278,7 @@ The page makes every sound itself, with numbers. There are no sound files, so th
 
 A match should feel like the day of the match. So the hall is full: barriers, a referee at a table and one at the corner, a scoreboard, tables where other teams work on their robots, and people who watch. A practice has the same room, but empty and quiet. A learner needs nobody who looks on.
 
-**The pieces come first.** Foam is the brightest thing in every picture. Clothes, banners and tables have calm colours, and a little air lies over them, as over everything that is far away. Behind the containers the floor stays free. From the places of the drivers you see legs and barriers there, never a face or a banner.
+**The pieces come first.** The field has the strongest colours in every picture. Clothes, banners and tables have calm colours, and a little air lies over them, as over everything that is far away. Behind the containers the floor stays free. From the places of the drivers you see legs and barriers there, never a face or a banner.
 
 **Nobody is in the way.** Whoever stands between your camera and the field is not drawn. So the free camera can go round the field, and your own driver never blocks your view.
 

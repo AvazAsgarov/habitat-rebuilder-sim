@@ -3,16 +3,19 @@ import type { HallKind } from '../../../modes/types';
 
 export interface HallPart {
   readonly id: 'ring' | 'watchers' | 'pits' | 'crews' | 'steps' | 'sitters';
-  /** Milliseconds of the graphics chip for each picture, see docs/design/physics-notes.md. */
+  /**
+   * Milliseconds of the graphics chip for each picture: the most that was measured from any camera,
+   * see docs/design/physics-notes.md.
+   */
   readonly ms: number;
 }
 
 /** The most important ones first. */
 export const PARTS: readonly HallPart[] = [
-  { id: 'ring', ms: 0.1 },
-  { id: 'watchers', ms: 0.1 },
-  { id: 'pits', ms: 0.1 },
-  { id: 'crews', ms: 0.1 },
+  { id: 'ring', ms: 0.2 },
+  { id: 'watchers', ms: 0.35 },
+  { id: 'pits', ms: 0.2 },
+  { id: 'crews', ms: 0.2 },
   { id: 'steps', ms: 0.1 },
   { id: 'sitters', ms: 0.1 },
 ];
