@@ -19,6 +19,7 @@
     "measure": "node tools/measure/run.mjs",
     "measure:bot": "node tools/measure-bot/run.mjs",
     "measure:lab": "node tools/measure-lab/run.mjs",
+    "measure:judged": "node tools/measure-judged/run.mjs",
     "films": "node tools/films/make.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

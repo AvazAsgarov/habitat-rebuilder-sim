@@ -4,7 +4,10 @@ import { el } from '../../parts/dom';
 import { icon } from '../../parts/icons';
 import type { HomeState } from './state';
 
-/** Four entries fit into a group. With more of them the menu gets too high for a small notebook. */
+/**
+ * Four entries fit into a group. With more of them the menu gets too high for a small notebook. One of
+ * them has to be a mode, because Start is always there.
+ */
 const GROUPS: readonly { readonly id: ModeGroup; readonly title: string }[] = [
   { id: 'play', title: 'Play' },
   { id: 'train', title: 'Train' },
@@ -40,36 +43,30 @@ function walk(event: KeyboardEvent, list: HTMLElement): void {
   if (next instanceof HTMLInputElement) next.click();
 }
 
-/** `onTurn` hears of every other group, also of one in which nothing can be chosen. */
 export function createChooser(
   modes: readonly ModeDefinition[],
   pages: readonly PageEntry[],
   choose: (modeId: string) => void,
-  onTurn: () => void,
 ) {
-  let open: ModeGroup = 'play';
   let chosen: ModeDefinition | null = null;
   /** Whoever comes back to a group finds the mode that was chosen there. */
   const lastIn = new Map<ModeGroup, ModeDefinition>();
   const turnTo = (group: ModeGroup): void => {
-    open = group;
     for (const { id, tab, entries } of groups) {
-      tab.checked = id === open;
-      entries.hidden = id !== open;
+      tab.checked = id === group;
+      entries.hidden = id !== group;
     }
-    onTurn();
   };
 
   const groups = GROUPS.flatMap(({ id, title }) => {
     const own = modes.filter(({ group }) => group === id);
     const ownPages = pages.filter(({ group }) => group === id);
-    if (own.length + ownPages.length === 0) return [];
+    if (own.length === 0) return [];
 
     const tab = el('input', { type: 'radio', name: 'home-group', value: id });
     tab.addEventListener('change', () => {
       turnTo(id);
-      const mode = lastIn.get(id) ?? own[0];
-      if (mode) choose(mode.id);
+      choose((lastIn.get(id) ?? own[0]!).id);
     });
     const inputs = own.map((mode) => {
       const input = el('input', {
@@ -108,11 +105,6 @@ export function createChooser(
       ...links.map(({ button }) => button),
     );
     entries.addEventListener('keydown', (event) => walk(event, entries));
-    tab.addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter' || own.length > 0) return;
-      event.preventDefault();
-      links[0]!.button.focus();
-    });
     const label = el('label', { class: 'group' }, tab, el('span', {}, title));
     return { id, tab, label, inputs, links, entries };
   });
@@ -140,8 +132,5 @@ export function createChooser(
         for (const { page, note } of links) note.textContent = page.note?.(state) ?? '';
       }
     },
-    turnToChosen: (): void => turnTo(chosen!.group!),
-    /** The chosen mode belongs to the open group, so it can start. */
-    isReady: (): boolean => chosen?.group === open,
   };
 }

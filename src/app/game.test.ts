@@ -661,6 +661,14 @@ describe('the strategy lab', () => {
     expect(ui.showLab!.mock.lastCall![0]).toMatchObject({ isRunning: false });
   });
 
+  test('stops for a match to judge as well: bots play that one, but it needs the computer', () => {
+    actions.lab.choose(CHOICE);
+    actions.lab.compare();
+    const lab = worker;
+    actions.start('judging');
+    expect(lab.terminate).toHaveBeenCalledOnce();
+  });
+
   test('a match that is asked for while another one starts does not open', () => {
     compare();
     actions.lab.watch('blocks-first', 90);
@@ -917,8 +925,7 @@ test('two fingers zoom towards the point between them', () => {
 });
 
 test('a pause holds the effects on the field, and going on releases them', () => {
-  actions.start('free-practice');
-  worker.onmessage({ data: { type: 'ready', setup: SETUP, options: { team: 'blue' } } });
+  startMatch();
   actions.pause();
   expect(view.pause).toHaveBeenLastCalledWith(true);
   actions.resume();
@@ -1133,6 +1140,27 @@ describe('two people', () => {
   });
 });
 
+test('a field that comes too late belongs to nobody', () => {
+  const field = (modeId: string) => {
+    const asked = worker.sent.filter(({ type }) => type === 'start').at(-1) as { options?: object };
+    worker.onmessage({
+      data: { type: 'ready', setup: SETUP, options: { ...asked.options, modeId } },
+    });
+  };
+  actions.start('solo-match');
+  field('free-practice');
+  field('judging');
+  expect(ui.showMatch).not.toHaveBeenCalled();
+  field('solo-match');
+  expect(ui.showMatch).toHaveBeenCalledOnce();
+  actions.quit();
+  actions.start('judging');
+  field('solo-match');
+  expect(ui.openJudge).not.toHaveBeenCalled();
+  field('judging');
+  expect(ui.openJudge).toHaveBeenCalledOnce();
+});
+
 test('the next input goes out with the picture, or at once while the physics is behind', () => {
   const inputs = () => worker.sent.filter(({ type }) => type === 'input').length;
   const draw = () => vi.mocked(requestAnimationFrame).mock.lastCall![0](0);
@@ -1140,8 +1168,7 @@ test('the next input goes out with the picture, or at once while the physics is 
     const update = { status: STATUS, scene: {}, events: [], moments: [], result: null };
     worker.onmessage({ data: { type: 'update', update, isBehind, isSlow: false } });
   };
-  actions.start('free-practice');
-  worker.onmessage({ data: { type: 'ready', setup: SETUP, options: { team: 'blue' } } });
+  startMatch();
   draw();
   draw();
   expect(inputs()).toBe(1);

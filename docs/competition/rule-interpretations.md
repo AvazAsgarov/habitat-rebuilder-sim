@@ -1,6 +1,6 @@
 # Rule interpretations
 
-Places where the official sources disagree or leave a gap, and what the simulator does about each. Last checked on 2026-12-26. If the organisers publish a clarification, change the setting and the row here.
+Places where the official sources disagree or leave a gap, and what the simulator does about each. Last checked on 2026-12-26. If the organisers publish a clarification, change the setting and the row here. Where a row decides about a penalty, `reading` in `src/spec/rules.ts` names it, and the simulator says "Our reading" on the card and on its page with the rules.
 
 | # | Question | What the sources say | What the simulator uses |
 |---|---|---|---|

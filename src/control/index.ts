@@ -20,10 +20,12 @@ export {
   type Side,
 } from './key-sets';
 export {
+  JUDGE_KEYS,
   KEYS,
   PAGE_KEYS,
   REPLAY_KEYS,
   REPLAY_SPEEDS,
+  RULE_KEYS,
   SPEED_KEYS,
   SPOT_KEYS,
   type KeyMap,

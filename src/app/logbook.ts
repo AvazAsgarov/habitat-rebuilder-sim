@@ -4,21 +4,27 @@ import {
   bestResult,
   bestRun,
   clearBestRuns,
+  clearMarks,
   clearResults,
   clearSteps,
   followBestRuns,
+  followMarks,
   followResults,
   followSteps,
   isSaved,
   keepBestRun,
+  keepMark,
   keepStep,
   loadBestRuns,
+  loadMarks,
   loadResults,
   loadSteps,
   saveResult,
   type BestRun,
   type Course,
   type Evidence,
+  type Mark,
+  type Marks,
   type SavedResult,
 } from '../progress';
 
@@ -36,6 +42,7 @@ export class Logbook {
   private results: readonly SavedResult[] = loadResults();
   private runs: readonly BestRun[] = loadBestRuns();
   private steps: readonly string[] = loadSteps();
+  private marks: Marks = loadMarks();
 
   /** Calls back when another tab has changed something. */
   constructor(changed: () => void) {
@@ -51,10 +58,25 @@ export class Logbook {
       this.steps = steps;
       changed();
     });
+    followMarks((marks) => {
+      this.marks = marks;
+      changed();
+    });
   }
 
   get known(): Evidence {
     return { results: this.results, runs: this.runs, steps: this.steps };
+  }
+
+  /** Of the matches that the player has judged. */
+  get judged(): Marks {
+    return this.marks;
+  }
+
+  /** False when the browser did not keep it. */
+  judge(number: number, mark: Mark): boolean {
+    this.marks = keepMark(number, mark, this.marks);
+    return loadMarks()[number] !== undefined;
   }
 
   runToBeat(course: Course): BestRun | null {
@@ -78,8 +100,10 @@ export class Logbook {
     clearResults();
     clearBestRuns();
     clearSteps();
+    clearMarks();
     this.results = [];
     this.runs = [];
     this.steps = [];
+    this.marks = {};
   }
 }

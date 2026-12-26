@@ -154,7 +154,7 @@ export interface Seats {
 
 /** Fails when a robot does not exist. */
 export function takeSeats(options: SessionOptions, makeBot: BotFactory = createBot): Seats {
-  const { team, robotId, pace, seed, opponent, pilot } = options;
+  const { team, robotId, pace, seed, opponent, pilot, careless } = options;
   const other = otherTeam(team);
   const players = new Map([[team, new Player(team, options)]]);
   if (opponent && !isBot(opponent)) players.set(other, new Player(other, opponent));
@@ -164,7 +164,13 @@ export function takeSeats(options: SessionOptions, makeBot: BotFactory = createB
   if (opponent && isBot(opponent)) {
     const { robotId: theirs, skill } = opponent;
     getRobot(theirs);
-    all.set(other, makeBot({ team: other, robotId: theirs, skill, seed }));
+    all.set(
+      other,
+      makeBot({ team: other, robotId: theirs, skill, seed, careless: careless?.[other] }),
+    );
+    // The player only watches, and the same kind of bot drives for them.
+    if (careless)
+      all.set(team, makeBot({ team, robotId, skill, seed: seed + 1, careless: careless[team] }));
   }
   return { all, players };
 }

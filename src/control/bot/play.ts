@@ -14,6 +14,7 @@ import { beside, canBeTaken, inHand } from '../autopilot/sight';
 import { isAcross } from './border';
 import { optionsBy, type BuildingPlan } from './building-plan';
 import { errandsFor, Misses, type Errand } from './errands';
+import type { Mistakes } from './careless';
 import type { Escape } from './escape';
 import { isFallen, isSkewed } from './fallen';
 import type { Guard } from './guard';
@@ -29,7 +30,9 @@ import type { Trouble } from './trouble';
 import { wayToGoal, type Way } from './ways';
 
 /** How a move ended when it did not work. */
-type Failure = Trouble | 'gone' | 'late' | 'no way' | 'missed' | 'hunted';
+type Failure = Trouble | 'gone' | 'late' | 'no way' | 'missed' | News;
+/** A reason to think again in the middle of a move. */
+type News = 'hunted' | 'tempted';
 
 /**
  * Nobody knows at the start what the other robot is up to. One that comes straight over sweeps the
@@ -100,6 +103,7 @@ export class Play {
     private readonly escape: Escape,
     private readonly hunter: Hunter,
     private readonly outlook: () => Outlook,
+    private readonly mistakes: Mistakes | null = null,
     private readonly plan?: BuildingPlan,
   ) {}
 
@@ -110,6 +114,7 @@ export class Play {
     yield* pressAll(player, ['carry']);
     if (rivalOf(player) && player.time < OPENING) yield* this.open();
     for (;;) {
+      if (this.mistakes && (yield* this.mistakes.make())) guard.reset();
       const { stand, state } = player;
       const outcome = isAcross(player) ? 'across' : yield* this.move();
       guard.next();
@@ -173,7 +178,10 @@ export class Play {
     const { option } = way.goal;
     const isTaking = option.do === 'take' || option.do === 'tidy';
     // Whoever is chased all of a sudden needs another plan.
-    const isNews = () => (!outlook.chase && this.hunter.isHunting ? 'hunted' : null);
+    const isNews = (): News | null => {
+      if (this.mistakes?.isTempted) return 'tempted';
+      return !outlook.chase && this.hunter.isHunting ? 'hunted' : null;
+    };
     const failure = yield* isTaking ? this.take(way, isNews) : this.setDown(way, load, isNews);
     if (failure === null && option.do === 'take') this.fetching.note(player.time - start);
     if (failure === null && option.do === 'set down') this.delivering.note(player.time - start);
@@ -220,7 +228,7 @@ export class Play {
     return MATCH_SECONDS - this.player.time;
   }
 
-  private *take(way: Way<Errand>, isNews: () => 'hunted' | null): Keys<Failure | null> {
+  private *take(way: Way<Errand>, isNews: () => News | null): Keys<Failure | null> {
     const { player } = this;
     const { press, spot, pick } = way.goal;
     const { id, position } = pick!.piece;
@@ -243,7 +251,7 @@ export class Play {
   private *setDown(
     way: Way<Errand>,
     load: readonly PieceState[],
-    isNews: () => 'hunted' | null,
+    isNews: () => News | null,
   ): Keys<Failure | null> {
     const { player } = this;
     const { option, press } = way.goal;

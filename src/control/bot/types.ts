@@ -1,5 +1,6 @@
 import type { RobotCommand, WorldState } from '../../sim/types';
 import type { Team } from '../../spec/field';
+import type { RuleId } from '../../spec/rules';
 import type { Pace } from '../types';
 import type { BuildingPlan } from './building-plan';
 
@@ -15,6 +16,11 @@ export interface BotOptions {
   readonly pace?: Pace;
   /** The order in which it builds. Missing: whatever earns the most in its eyes. */
   readonly plan?: BuildingPlan;
+  /**
+   * It breaks these rules on purpose, one after the other, for a match that a student judges.
+   * Missing: it plays as well as it can.
+   */
+  readonly careless?: readonly RuleId[];
 }
 
 export interface BotOrder {

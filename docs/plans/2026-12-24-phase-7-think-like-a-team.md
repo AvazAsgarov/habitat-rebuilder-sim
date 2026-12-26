@@ -20,7 +20,9 @@
 | How is it scored? | Points won or lost in 30 seconds, compared with leaving everything as it is | Sometimes doing nothing is right |
 | Where do the mistakes to judge come from? | Two bots that are made careless on purpose. The real referee's log is the answer | Endless matches, and the answer is always right |
 | How does the student call? | One key stops the match, then the team and the rule are chosen from the list, with the clock stopped | Knowing the rule matters, not typing fast |
-| When is a call right? | Same rule and team, up to three seconds after it happened | A real referee needs a moment too |
+| When is a call right? | Same rule and team, from half a second before it counted until three seconds after it could last be seen | A real referee needs a moment too. A robot on the wrong side can still be called while it is there |
+| What if a real referee could see it in another way? | The call counts for nothing, and the desk says so | Nobody should learn a border that we have only guessed |
+| Does a match to judge run in real time? | No. It is computed ahead, and the page plays it like a replay behind that | The answer has to be known when the call comes, and quiet parts can go by faster |
 | What happens after each call? | The clip with the reason, from phase 5 | A wrong call is the best moment to learn |
 
 ## Contracts
@@ -28,7 +30,9 @@
 - `BotOptions.plan?: 'tree-by-tree' | 'blocks-first' | 'nearest-first'` and `BotOptions.careless?: readonly RuleId[]`.
 - `src/modes/lab`: `runPlan(choice, plan, seed)` gives points for every second. It is a pure run of a session without a picture. `SessionOptions.pilot` puts a bot on the player's robot for it.
 - `Measure.unit` gets `'points'`. A drill can bring its own first situation with `createSetup`.
-- `Call = { rule, team, time }` and `judgeCalls(calls, log)`: right, wrong, missed. A pure function.
+- `Violation = { rule, team, time, since?, until, isOpen? }`: something to call, and until when it can be seen. `since`: it could be seen from then on, long before the referee counted it. `isOpen`: hard to say, so it never counts.
+- `Call = { rule, team, time }` and `judgeCalls(calls, log, time)`: a verdict for each call, and what was missed. A pure function.
+- `ModeDefinition.isJudged`: two bots play, nobody drives, and the worker runs ahead of the page.
 
 ## Tasks
 
@@ -46,8 +50,8 @@
 - [x] The last point of a curve is the result of that match.
 - [ ] Every prepared situation is stable: nothing moves or counts by itself, and doing nothing gives exactly the points it says.
 - [ ] In every situation the explained best decision really gives the most points when the exact driver does it.
-- [ ] Every penalty rule comes up at least once in ten matches to judge.
-- [ ] A call for the wrong team, too late, twice, or for nothing is counted as what it is.
+- [x] Every penalty rule comes up at least once in ten matches to judge.
+- [x] A call for the wrong team, too late, twice, or for nothing is counted as what it is.
 
 ## What could bite a player
 

@@ -10,6 +10,11 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - Move the slider to any second and see what each plan would have if the match ended there.
 - The page says which plan earned the most, by how much and why. When it was only luck, it says that nobody can tell.
 - Watch one match with each plan in the replay, from the moment you choose.
+- Be the referee: two bots play and break the rules on purpose. `Space` stops the match, then you say who it was and which rule. You see at once whether you were right, with the scene from the replay. `→` makes the quiet parts faster.
+- When time is up, you judge the last picture: loose pieces, trees at the wall, trees that touch.
+- Ten matches, from a quiet one to one with every kind of mistake. The result says which rules you saw and which you missed, and every scene can be watched again. The best mark of each match is kept.
+- A page with all rules: the finished tree with its numbers, and every penalty with a small picture. It opens from Think on the home screen, from the pause and from every penalty card.
+- Some rules are not clear in the official text, and there we had to decide. The page and the cards say so now: "Our reading".
 
 **Better**
 
