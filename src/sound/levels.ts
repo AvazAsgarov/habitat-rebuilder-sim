@@ -59,16 +59,16 @@ export function blowDb(name: KnockName, speed: number): number | null {
 /** Slower than this share of its full speed, a motor only holds what it holds. */
 const HOLDS = 0.012;
 /** dB that a motor without load is quieter. Its teeth hardly press on each other. */
-const EASY = 7;
+const EASY = 5;
 
 /**
- * Loudness of a motor in dB, or null while it stands. Twice as fast is 7 dB more: that is between
- * what is measured at gearboxes (6 dB) and at the brushes of small motors (9 dB).
+ * Loudness of a motor in dB, or null while it stands. Twice as fast is 6 dB more, as is measured at
+ * gearboxes.
  */
 export function motorDb(train: GearTrain, turns: number, load: number): number | null {
   const share = Math.abs(turns) / train.full;
   if (!(share >= HOLDS)) return null;
-  return train.level + 7 * Math.log2(Math.min(share, 1.3)) - EASY * (1 - clamp(load, 0, 1));
+  return train.level + 6 * Math.log2(Math.min(share, 1.3)) - EASY * (1 - clamp(load, 0, 1));
 }
 
 /** Hz. A motor that turns fast or works hard sounds brighter. */

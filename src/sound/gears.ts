@@ -56,7 +56,7 @@ export const DRIVE_TRAIN: GearTrain = {
     { turns: 1, teeth: CHAIN_LINKS, gain: 0.5, uneven: 0.7 },
   ],
   full: 5.3,
-  level: -31,
+  level: -28,
   rough: 0.45,
   bright: 5200,
 };
@@ -69,7 +69,7 @@ const LIFT_TRAIN: GearTrain = {
     { turns: 1, teeth: LARGE.teeth, gain: 0.45, uneven: 0.3 },
   ],
   full: 0.28,
-  level: -33,
+  level: -30,
   rough: 0.35,
   bright: 3600,
 };
@@ -86,7 +86,7 @@ const ARM_TRAIN: GearTrain = {
     { turns: 1, teeth: LARGE.teeth, gain: 0.5, uneven: 0.3 },
   ],
   full: 0.28,
-  level: -30,
+  level: -27,
   rough: 0.65,
   bright: 3000,
 };
@@ -99,7 +99,7 @@ export const ROLLER_TRAIN: GearTrain = {
     { turns: 1, teeth: 45, gain: 0.6, uneven: 0.4 },
   ],
   full: 1.6,
-  level: -33,
+  level: -30,
   rough: 0.7,
   bright: 3800,
 };
@@ -115,7 +115,7 @@ export const SERVO_TRAIN: GearTrain = {
     { turns: INSIDE / 6, teeth: 11, gain: 0.8, uneven: 0.8 },
   ],
   full: SERVO.speed / (2 * Math.PI),
-  level: -29,
+  level: -26,
   rough: 0.8,
   bright: 7000,
 };
