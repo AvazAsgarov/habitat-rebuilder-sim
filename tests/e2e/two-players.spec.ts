@@ -18,7 +18,14 @@ const openTwo = (page: Page) => page.getByRole('button', { name: /^Two players/ 
 const half = (page: Page, name: 'Blue' | 'Red') =>
   page.getByLabel('Match display').getByRole('region', { name, exact: true });
 const robotStatus = (team: 'blue' | 'red', more: object = {}): SessionStatus['robot'] => ({
-  ...{ team, speed: 0, current: 0, toolPoint: [0, 0.4, 1.5], gripClosed: false },
+  ...{
+    team,
+    speed: 0,
+    current: 0,
+    toolPoint: [0, 0.4, 1.5],
+    gripClosed: false,
+    isHandOpening: false,
+  },
   ...{ carrying: 0, cones: 0, rescueIn: null, isStuckOnBumper: false, isHandAtBumper: false },
   ...{ wayOffCone: null, wayFree: null, isRescueAsked: false, loose: 0, ...more },
 });

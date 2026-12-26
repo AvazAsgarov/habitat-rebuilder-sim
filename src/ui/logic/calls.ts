@@ -43,7 +43,7 @@ export class CallWatch {
   private since = -Infinity;
 
   now({ phase, robot, elapsed }: Pick<SessionStatus, 'phase' | 'robot' | 'elapsed'>): Call | null {
-    const { carrying, toolPoint, rescueIn, team } = robot;
+    const { carrying, isHandOpening, toolPoint, rescueIn, team } = robot;
     if (elapsed < this.asked) this.forget();
     if (this.carrying !== null && carrying > this.carrying) this.since = elapsed;
     this.carrying = carrying;
@@ -56,7 +56,9 @@ export class CallWatch {
         Math.abs(x - position[0]) < CONTAINER.topLength / 2 &&
         Math.abs(z - position[2]) < AT_CONTAINER,
     );
-    if (isAtContainer) return carrying > 0 ? CALLS['in-place'] : CALLS.free;
+    // The driver may leave only when the fingers have let go and stand still.
+    const isFree = carrying === 0 && !isHandOpening;
+    if (isAtContainer) return isFree ? CALLS.free : CALLS['in-place'];
     const toBumper = z - BUMPER.centerZ;
     // On the way to the containers and back nobody has to say anything.
     if (toBumper < 0) return null;

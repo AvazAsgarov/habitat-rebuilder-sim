@@ -1,5 +1,6 @@
 import type { Pace, PlayerInput } from '../control/types';
 import { Checkpoints, packTrack, Recorder, type Track } from '../replay';
+import { isOpening } from '../rules/hands';
 import { length } from '../shared/math';
 import type {
   RobotCommand,
@@ -422,6 +423,7 @@ export class Session {
       current,
       toolPoint,
       gripClosed,
+      isHandOpening: isOpening(state, team),
       carrying: held.length,
       cones: held.filter(({ kind }) => kind === 'cone').length,
       rescueIn,

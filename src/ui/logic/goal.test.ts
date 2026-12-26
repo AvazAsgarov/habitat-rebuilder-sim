@@ -67,14 +67,13 @@ describe('the first block', () => {
     });
     // The block stands on the floor of the container, and the hand is still there.
     const [x, , z] = CONTAINER_SPOTS[1]!.position;
-    expect(line({ toolPoint: [x, 0.01, z], gripClosed: true })).toEqual({
-      text: 'Let go and lift the hand:',
-      keys: ['Space', '3'],
+    const down = { toolPoint: [x, 0.01, z], gripClosed: false } as const;
+    expect(line({ ...down, gripClosed: true })).toEqual({ text: 'Let go:', keys: ['Space'] });
+    expect(line({ ...down, isHandOpening: true })).toEqual({
+      text: 'Wait. The hand opens.',
+      keys: [],
     });
-    expect(line({ toolPoint: [x, 0.01, z], gripClosed: false })).toEqual({
-      text: 'Lift the hand:',
-      keys: ['3'],
-    });
+    expect(line(down)).toEqual({ text: 'Lift the hand:', keys: ['3'] });
     expect(line({ toolPoint: [x, 0.2, z] }).text).toMatch(/^Drive to a flat block/);
     // Lost on the way.
     expect(line({ toolPoint: [0, 0.2, HOME] }).text).toMatch(/^Drive to a flat block/);

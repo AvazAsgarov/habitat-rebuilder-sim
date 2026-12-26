@@ -1,5 +1,9 @@
 /** What a robot holds: the one definition that all rules about carried and loose pieces share. */
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
+import { ROBOTS } from '../robots';
+import { createWorld } from '../sim';
+import { IDLE } from '../sim/types';
+import { isOpening } from './hands';
 import { Referee } from './index';
 import { rulesOf } from './testing/play';
 import { scene, type Scene } from './testing/scene';
@@ -74,4 +78,46 @@ test('a closed claw that nudges a standing piece from outside does not hold it',
   // The fingers have closed over the tree and rest on its tip.
   expect(referee.score(tree().grip('blue', 3, 0.08).state(), 'blue').earned).toBe(140);
   expect(referee.score(tree().grip('blue', 3).state(), 'blue').earned).toBe(40);
+});
+
+test('the hand still opens as long as a piece between its fingers moves', () => {
+  const opened = (id: number, speed: number, gripClosed = false) => {
+    const built = scene().block(0).inContainer('blue', 0).block(1).onMat(100, 40);
+    const [x, , z] = built.piece(0).position;
+    built.robot('blue', 60, 110, { toolPoint: [x, 0.1, z], gripClosed }).speed(id, speed);
+    return isOpening(built.state(), 'blue');
+  };
+  expect(opened(0, 0.02)).toBe(true);
+  expect(opened(0, 0.005)).toBe(false);
+  expect(opened(1, 0.5), 'a piece far from the hand').toBe(false);
+  expect(opened(0, 0.02, true), 'a closed hand').toBe(false);
+});
+
+describe.each(ROBOTS)('$name opens its hand', (robot) => {
+  test('from the first moment until the fingers are out and stand still', async () => {
+    const pose = { x: 0, z: 1, heading: 0 };
+    const world = await createWorld({
+      pieces: [],
+      robots: [{ team: 'blue', robotId: robot.id, pose }],
+    });
+    const after = (seconds: number, grip: boolean) => {
+      for (let i = 0; i < seconds * world.rate; i++) world.step({ blue: { ...IDLE, grip } });
+      return world.observe();
+    };
+    expect(isOpening(after(1, true), 'blue'), 'closed').toBe(false);
+    let state = after(1 / world.rate, false);
+    let seconds = 0;
+    while (isOpening(state, 'blue')) {
+      state = after(1 / world.rate, false);
+      seconds += 1 / world.rate;
+    }
+    for (const id of robot.gripper.joints) {
+      const { position, target } = state.robots[0]!.joints[id]!;
+      expect(Math.abs(position - target)).toBeLessThan(0.001);
+    }
+    expect(seconds).toBeGreaterThan(0.15);
+    expect(seconds).toBeLessThan(0.6);
+    expect(isOpening(after(1, false), 'blue'), 'open').toBe(false);
+    world.dispose();
+  });
 });

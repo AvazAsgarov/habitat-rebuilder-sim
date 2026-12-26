@@ -95,7 +95,7 @@ test('the second step leads to a block in a container, and says so at once', asy
   const line = match.locator('.message');
   const robot: SessionStatus['robot'] = {
     team: 'blue',
-    ...{ speed: 0, current: 0, toolPoint: [-1, 0.2, 0.9], gripClosed: false },
+    ...{ speed: 0, current: 0, toolPoint: [-1, 0.2, 0.9], gripClosed: false, isHandOpening: false },
     ...{
       carrying: 0,
       cones: 0,
