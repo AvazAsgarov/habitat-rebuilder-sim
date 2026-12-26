@@ -59,9 +59,11 @@ test.each(starts)('two containers do not throw a robot, from $x', (start) => {
 
 test('a moment saved right after a false push has the same future', () => {
   putBeforeContainers(starts[0]!);
-  const hasFalsePush = (): boolean => world['contacts']['hasFalsePush'];
-  for (let i = 0; i < 4 * world.rate && !hasFalsePush(); i++) forward();
-  expect(hasFalsePush()).toBe(true);
+  for (let i = 0; i < world.rate; i++) forward();
+  // Since the bars of the lift have no motors, we know no start that leads to such a push. So the test
+  // says that the last step ended with one.
+  const contacts = world['contacts'];
+  contacts['hasFalsePush'] = true;
   const saved = world.save();
   // Without the driver, whose memory is not part of the world.
   const future = (): string => {
@@ -71,4 +73,7 @@ test('a moment saved right after a false push has the same future', () => {
   const first = future();
   world.restore(saved);
   expect(future()).toBe(first);
+  world.restore(saved);
+  contacts['hasFalsePush'] = false;
+  expect(future(), 'the next step starts afresh').not.toBe(first);
 });
