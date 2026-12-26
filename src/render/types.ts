@@ -67,8 +67,7 @@ export interface IdleOptions {
 export type ReplayCamera = 'spot' | CameraMode;
 
 /** What somebody who judges a match looks at: all of it, or what belongs to one team. */
-export type Overview =
-  'field' | { readonly team: Team; readonly part: 'side' | 'containers' };
+export type Overview = 'field' | { readonly team: Team; readonly part: 'side' | 'containers' };
 
 /** How the camera at the spot walks while keys are held down, each from -1 to 1. */
 export interface SpotWalk {
