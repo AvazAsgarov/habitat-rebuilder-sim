@@ -124,7 +124,8 @@ export function keyHelp(
           text: `Rescue a stuck or broken robot (costs ${-RULES['P-TOUCH'].points})`,
           brief: 'Rescue',
         },
-        { keys: [pageKey('replay')], text: 'Replay a mistake', brief: 'Replay' },
+        // The card of a penalty names this key, at the moment when there is something to see.
+        { keys: [pageKey('replay')], text: 'Replay a mistake' },
         ...backLines(mode),
         ...(mode?.drill
           ? []
