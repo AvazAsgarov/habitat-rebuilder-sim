@@ -1266,8 +1266,8 @@ describe('the tournament', () => {
     expect(play(true)).toEqual([]);
     expect(play(false)).toEqual(['tournament']);
     // It stays done: with another robot, in a new tournament, and when the page is opened again.
-    actions.renewTournament();
     choose({ robotId: second });
+    actions.renewTournament();
     expect(shownDay()).toMatchObject({ robotId: second });
     const opened = new Logbook(() => {}).known;
     for (const known of [ui.showHome!.mock.lastCall![1] as Evidence, opened]) {

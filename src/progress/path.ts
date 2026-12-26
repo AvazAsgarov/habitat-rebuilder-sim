@@ -369,7 +369,7 @@ export function lacks(result: SavedResult, skill: Skill): readonly Lack[] {
       return [...rewind, ...whole, ...lack('points', !isBeaten)];
     }
     case 'tournament':
-      return ['tournament'];
+      return [...rewind, 'tournament'];
   }
 }
 
