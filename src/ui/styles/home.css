@@ -100,6 +100,10 @@
 }
 
 /* Settings */
+.settings > .page-link {
+  align-self: start;
+}
+
 .version {
   margin-top: auto;
   color: var(--ink-soft);
