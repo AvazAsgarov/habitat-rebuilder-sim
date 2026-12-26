@@ -48,9 +48,8 @@ function card(
 /** Where the official text leaves it open whether this counts, the card says so. */
 export function linkFor(offence: Offence): HTMLElement {
   const reading = readingOf(offence);
-  return reading
-    ? ruleLink('Rule not clear', reading.id)
-    : ruleLink('The rule', offence.rule as PenaltyId);
+  if (reading) return ruleLink('Rule not clear', reading.id);
+  return ruleLink('The rule', offence.inLane ? 'lane' : (offence.rule as PenaltyId));
 }
 
 /** Points that were counted already, such as those of a tree that falls, or only the end can count. */

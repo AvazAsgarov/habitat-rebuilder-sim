@@ -41,16 +41,11 @@ export function createRobotPage({ measured }: UiData, compare: () => void) {
       el('p', {}, el('strong', {}, 'The catch: '), flaw),
     ),
     facts,
-    el(
-      'div',
-      { class: 'robot-real' },
-      el('p', {}, 'A real robot is a little slower, and much of it is program.'),
-      link('What your team has to program', () => {
-        program.scrollIntoView({ block: 'start' });
-        program.focus({ preventScroll: true });
-      }),
-      link('Compare the robots', compare),
-    ),
+    // One line only: on a small notebook every step of a tree has to be in view below it.
+    link('A real robot is slower, and much of it is program', () => {
+      program.scrollIntoView({ block: 'start' });
+      program.focus({ preventScroll: true });
+    }),
     el('section', {}, el('h2', {}, 'How to build a tree'), recipe),
     el(
       'section',
@@ -64,6 +59,7 @@ export function createRobotPage({ measured }: UiData, compare: () => void) {
       el('ul', {}, ...TO_PROGRAM.map((text) => el('li', {}, text))),
       el('p', {}, WITHOUT_PROGRAM),
     ),
+    link('Compare the robots', compare),
   );
 
   function factsOf({ id, capacity, motors, servos }: RobotDefinition): [string, string][] {

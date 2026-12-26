@@ -6,8 +6,11 @@ import { icon } from './icons';
 
 const ATTRIBUTE = 'data-opens-rule';
 
-/** What the player wants to know about: a penalty, or a question that the official rules leave open. */
-export type RulePlace = PenaltyId | ReadingId;
+/**
+ * What the player wants to know about: a penalty, or a question that the official rules leave open.
+ * `lane` is the crossing beside the nursery, which has words of its own.
+ */
+export type RulePlace = PenaltyId | 'lane' | ReadingId;
 
 /** Without a place the page opens at its beginning. */
 export const ruleLink = (label: string, place?: RulePlace): HTMLButtonElement =>

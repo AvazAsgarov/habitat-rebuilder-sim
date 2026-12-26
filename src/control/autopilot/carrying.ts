@@ -19,7 +19,7 @@ const LOOK_AGAIN = 0.5;
 
 /**
  * Fills the hand. Returns the pieces in the order in which it took them. `missed` counts how often
- * it has missed each piece in this match.
+ * it has missed each piece in this match. With a part of the load it stops as soon as `isTooLate`.
  */
 export function* collect(
   player: Player,
@@ -27,11 +27,13 @@ export function* collect(
   { takes, closed }: Trip,
   load: readonly number[],
   missed: Map<number, number>,
+  isTooLate: () => boolean = () => false,
 ): Keys<readonly number[]> {
   let missesInARow = 0;
   while (load.length < takes.length) {
     // Every round takes at least one step, so that nothing can freeze the match.
     yield* player.hold();
+    if (load.length > 0 && isTooLate()) return load;
     const take = takes[load.length]!;
     yield* setGrip(player, closed[load.length]!);
     const { kind, press } = take;
