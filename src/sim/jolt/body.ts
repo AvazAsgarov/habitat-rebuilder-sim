@@ -26,7 +26,9 @@ export interface BodySpec {
   /** Turning mass about the z axis on top of its own, kg.m2: a motor turns along with a wheel. */
   readonly rotor?: number;
   readonly restitution?: number;
+  /** It never moves or turns faster than this, in m/s and rad/s, whatever pushes it. */
   readonly maxSpeed?: number;
+  readonly maxSpin?: number;
   /** A foam piece that this body presses against the floor counts as if it weighed this much, kg. */
   readonly pressedMass?: number;
   /** A roller that pulls pieces in: it turns on and on. */

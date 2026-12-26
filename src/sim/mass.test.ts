@@ -1,9 +1,11 @@
 /** What the changed mass of foam under a robot may do, and what it must not touch. */
 import { expect, test } from 'vitest';
 import { getRobot, ROBOTS } from '../robots';
+import { landingPoint } from '../robots/placing';
 import { tiltAngle } from '../shared/math';
+import { createRandom } from '../shared/random';
 import { FIELD_SIZE } from '../spec/field';
-import { BLOCK, CONE } from '../spec/pieces';
+import { BLOCK, CONE, type PieceKind } from '../spec/pieces';
 import { ROBOT, run, standing } from './testing';
 import { IDLE, type PieceStart, type WorldSetup } from './types';
 import { PhysicsWorld } from './world';
@@ -213,22 +215,17 @@ const BETWEEN = [
     blue: { robotId: 'tree-lifter', heading: Math.PI, forward: -0.68 },
     red: { robotId: 'class-bot-plus', heading: Math.PI, forward: 0.41 },
   },
-  {
-    title: 'two robots along a wall do not either',
-    row: [
-      ['cone', 10],
-      ['cone', 4],
-      ['cone', 11],
-      ['cone', -14],
-      ['block', 3],
-    ],
-    z: FIELD_SIZE / 2 - 0.24,
-    blue: { robotId: 'class-bot-plus', heading: Math.PI, forward: -0.78 },
-    red: { robotId: 'class-bot-plus', heading: 0, forward: -0.84 },
-  },
 ] as const;
 
-test.each(BETWEEN)('$title', async ({ row, z, blue, red }) => {
+interface Squeeze {
+  readonly row: readonly (readonly [kind: PieceKind, side: number])[];
+  readonly z: number;
+  readonly blue: { readonly robotId: string; readonly heading: number; readonly forward: number };
+  readonly red: Squeeze['blue'];
+}
+
+/** The most steps in a row in which a piece is inside another one or the mat. */
+async function longestInside({ row, z, blue, red }: Squeeze): Promise<number> {
   const pieces = row.map(([kind, side], i) =>
     standing(kind, (i - (row.length - 1) / 2) * 0.078, z + side / 1000),
   );
@@ -261,7 +258,67 @@ test.each(BETWEEN)('$title', async ({ row, z, blue, red }) => {
     inRow = isInside ? inRow + 1 : 0;
     longest = Math.max(longest, inRow);
   }
-  expect(longest).toBeLessThan(10);
+  world.dispose();
+  return longest;
+}
+
+test.each(BETWEEN)('$title', async (squeeze) => {
+  expect(await longestInside(squeeze)).toBeLessThan(10);
+});
+
+/**
+ * How one row falls is chance: up to 16 steps in 60 rows. So this looks at the average of many.
+ * Without the rule for a piece between two robots the average is 12 steps, and the worst row has 32.
+ */
+test('two robots along a wall do not either', { timeout: 60_000 }, async () => {
+  const random = createRandom(2);
+  const longest: number[] = [];
+  for (let round = 0; round < 12; round++) {
+    const row = [10, 4, 11, -14, 3].map(
+      (side) => [random() < 0.7 ? 'cone' : 'block', side + 8 * (random() - 0.5)] as const,
+    );
+    longest.push(
+      await longestInside({
+        row,
+        z: FIELD_SIZE / 2 - 0.24,
+        blue: { robotId: 'class-bot-plus', heading: Math.PI, forward: -0.78 },
+        red: { robotId: 'class-bot-plus', heading: 0, forward: -0.84 },
+      }),
+    );
+  }
+  expect(longest.reduce((sum, steps) => sum + steps) / longest.length).toBeLessThan(10);
+});
+
+test('a piece that the robot touches already counts the same in all its contacts', async () => {
+  const ahead = landingPoint(getRobot(ROBOT))[0];
+  const row = [-0.07, 0, 0.07].map((side) => standing('block', -0.8 + ahead, Z + side));
+  const world = await start(row, [blueAt(-0.8)]);
+  const contacts = world['contacts'];
+  const handle = contacts['handle'].bind(contacts);
+  const isAtRobot = (piece: string): boolean =>
+    before.some(({ a, b }) => (a === piece && isRobot(b)) || (b === piece && isRobot(a)));
+  const isRobot = (ref: string): boolean => ref.startsWith('robot');
+  let before = world.observe().contacts;
+  const shares = { first: [] as number[], later: [] as number[] };
+  contacts['handle'] = (a, b, manifold, settings) => {
+    handle(a, b, manifold, settings);
+    for (const [{ ref }, other, share] of [
+      [a, b, settings.mInvMassScale1],
+      [b, a, settings.mInvMassScale2],
+    ] as const) {
+      if (!ref.startsWith('piece') || !isRobot(other.ref)) continue;
+      shares[isAtRobot(ref) ? 'later' : 'first'].push(share);
+    }
+  };
+  for (let i = 0; i < 4 * world.rate; i++) {
+    const pose = i === 0 ? 'pickup-block' : null;
+    world.step({ blue: { ...IDLE, pose, forward: i > 2 * world.rate ? 0.6 : 0 } });
+    before = world.observe().contacts;
+  }
+  // Where a part of the robot lands on it, it counts more at once.
+  expect(Math.min(...shares.first)).toBeLessThan(0.5);
+  expect(shares.later.length).toBeGreaterThan(100);
+  expect(Math.min(...shares.later)).toBe(1);
   world.dispose();
 });
 

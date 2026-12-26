@@ -38,6 +38,13 @@ const GUARD_INSET = 0.003;
  * as much.
  */
 const HAND_ROTOR = 0.001;
+/**
+ * A last net: m/s, and rad/s for all but the wheels and rollers. If the engine gets a push wrong, the
+ * robot jumps a little and the match goes on. A robot drives at 1.7 m/s at most, but a single part of
+ * it can come close to the limit for a step.
+ */
+const MAX_SPEED = 5;
+const MAX_SPIN = 40;
 
 type Side = Wheel['side'];
 
@@ -82,6 +89,9 @@ export class RobotBodies {
     const layer = LAYER[team];
     const addPart = (part: Part, index: number): SimBody => {
       const guards = index === 0 ? definition.wheels.map(guardOf) : [];
+      const rolls = definition.joints.some(
+        ({ child, max }) => child === part.id && max === Infinity,
+      );
       return engine.add({
         ref: `robot:${team}:${part.role}`,
         shape: partShape(engine, part, guards),
@@ -91,8 +101,10 @@ export class RobotBodies {
         mass: part.mass,
         rotor: definition.joints.some(isLevel(part.id)) ? HAND_ROTOR : 0,
         pressedMass: PIECE_MASS_UNDER_ROBOT,
-        rolls: definition.joints.some(({ child, max }) => child === part.id && max === Infinity),
+        rolls,
         passes: partPasses(part, guards),
+        maxSpeed: MAX_SPEED,
+        ...(!rolls && { maxSpin: MAX_SPIN }),
       });
     };
     /** All wheels of a side together turn the rotor in their motor along. */
@@ -108,6 +120,7 @@ export class RobotBodies {
         mass: isOmni(wheel) ? wheel.mass / 2 : wheel.mass,
         rotor: isOmni(wheel) ? 0 : rotorOf(wheel),
         pressedMass: PIECE_MASS_UNDER_ROBOT,
+        maxSpeed: MAX_SPEED,
       });
     const addTread = (wheel: Wheel): SimBody =>
       engine.add({
@@ -118,6 +131,7 @@ export class RobotBodies {
         position: wheel.at,
         mass: wheel.mass / 2,
         rotor: rotorOf(wheel),
+        maxSpeed: MAX_SPEED,
       });
     definition.parts.forEach((part, i) => this.parts.set(part.id, addPart(part, i)));
     this.wheels = definition.wheels.map(addWheel);
