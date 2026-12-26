@@ -28,6 +28,8 @@ export interface KeyboardDrawing {
   ask(codes: readonly string[]): void;
   /** Keys that arrive now. */
   light(codes: readonly string[]): void;
+  /** Keys that never arrived. */
+  miss(codes: readonly string[]): void;
 }
 
 /** `spoken`: what the drawing shows, for a screen reader. */
@@ -66,6 +68,7 @@ export function createKeyboard(spoken: string): KeyboardDrawing {
       mark('is-asked', codes);
     },
     light: (codes) => mark('is-down', codes),
+    miss: (codes) => mark('is-lost', codes),
   };
 }
 

@@ -87,3 +87,54 @@
   fill: var(--ink);
   font-size: 14px;
 }
+
+/* Two people try their keys: only what they should hold has a colour, and it lights up. */
+.keyboard.is-asking [data-owner]:not([data-owner='']):not(.is-asked) {
+  opacity: 0.22;
+}
+
+.keyboard.is-asking .is-asked .key-top {
+  fill: #fff;
+  stroke: var(--owner);
+  stroke-width: 3;
+}
+
+.keyboard.is-asking .is-asked .key-face {
+  fill: var(--ink);
+}
+
+.keyboard.is-asking .is-asked .key-arrow {
+  stroke: var(--ink);
+}
+
+.keyboard.is-asking .is-asked.is-down .key-top {
+  fill: var(--owner);
+}
+
+.keyboard.is-asking .is-asked.is-down .key-face {
+  fill: var(--on-owner);
+}
+
+.keyboard.is-asking .is-asked.is-down .key-arrow {
+  stroke: var(--on-owner);
+}
+
+/* A lost key: only its outline is left. */
+.keyboard .is-lost[data-owner]:not([data-owner='']) .key-top {
+  fill: var(--sheet);
+  stroke: var(--owner);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 4;
+}
+
+.keyboard .is-lost[data-owner]:not([data-owner='']) .key-side {
+  fill: none;
+}
+
+.keyboard .is-lost .key-face {
+  fill: var(--ink);
+}
+
+.keyboard .is-lost .key-arrow {
+  stroke: var(--ink);
+}

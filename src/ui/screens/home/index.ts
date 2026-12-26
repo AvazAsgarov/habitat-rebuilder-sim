@@ -3,6 +3,7 @@ import type { ModeDefinition } from '../../../modes/types';
 import { paceOf, pathOf, type Evidence } from '../../../progress';
 import type { Settings } from '../../../progress/types';
 import { el, ignoreHeldKeys } from '../../parts/dom';
+import { createKeyCheck } from '../../parts/key-check';
 import { keyOverview } from '../../parts/keycaps';
 import { icon } from '../../parts/icons';
 import { botRobotChoice } from '../../parts/opponent-choice';
@@ -54,10 +55,25 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     if (part) change(part);
     actions.start(modeOf(settings).id, stepId);
   };
+  /** What the two wanted to play when the keyboard was not checked yet. */
+  let afterCheck: (() => void) | null = null;
+  const keyCheck = createKeyCheck('home', data.robots, change, () => {
+    if (afterCheck) afterCheck();
+    else drawer.close();
+  });
+  const openCheck = (then: (() => void) | null): void => {
+    afterCheck = then;
+    drawer.open('check');
+    keyCheck.start(settings, then ? 'Start' : 'Done');
+  };
   const twoPlayers = createTwoPlayersPage(data, {
     change,
-    start: (modeId, crew) => actions.start(modeId, undefined, crew),
-    checkKeys: () => drawer.open('check'),
+    start(modeId, crew) {
+      const play = (): void => actions.start(modeId, undefined, crew);
+      if (settings.keysChecked) play();
+      else openCheck(play);
+    },
+    checkKeys: () => openCheck(null),
   });
 
   const pathPage = createPathPage(data, start);
@@ -82,7 +98,7 @@ export function createHome(data: UiData, actions: UiActions): HomeScreen {
     [
       { name: 'path', title: 'Path', content: pathPage.element },
       { name: 'two', title: 'Two players', content: twoPlayers.element },
-      { name: 'check', title: 'Keyboard check', content: el('div', {}) },
+      { name: 'check', title: 'Keyboard check', content: keyCheck.element },
       { name: 'robot', title: 'Robot', content: robotPage.element },
       { name: 'compare', title: 'Compare the robots', content: compare.element },
       { name: 'results', title: 'My results', content: resultList.element },

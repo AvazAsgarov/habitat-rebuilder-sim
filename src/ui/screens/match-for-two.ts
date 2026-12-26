@@ -21,7 +21,7 @@ import { createCounters } from '../parts/counters';
 import { el, liveText } from '../parts/dom';
 import { createDuelBoard } from '../parts/duel-board';
 import { createHintLine } from '../parts/hint-line';
-import { keycaps, ownKeys } from '../parts/keycaps';
+import { friendKeyList, keycaps } from '../parts/keycaps';
 import { createMatchNews } from '../parts/match-news';
 import { createPenaltyList } from '../parts/penalty-list';
 import { CAMERA_NAMES } from '../parts/settings';
@@ -133,6 +133,7 @@ export function createMatchForTwo(
     showKeys(shown) {
       showsKeys = shown;
       element.classList.toggle('has-keys', shown);
+      for (const half of both) half.keys.hidden = !shown;
       if (last) drawPageKeys(last);
     },
     toggleLog() {
@@ -166,7 +167,6 @@ function createHalf(side: Side) {
   const counters = createCounters();
   const camera = el('strong', {});
   const setCamera = liveText(camera);
-  const cameraKey = el('span', {});
   const hint = createHintLine();
   const news = createMatchNews();
   const penalties = createPenaltyList();
@@ -176,12 +176,7 @@ function createHalf(side: Side) {
   const element = el(
     'section',
     { class: `half half-${side}`, 'data-owner': team, 'aria-label': SIDE_NAMES[team] },
-    el(
-      'div',
-      { class: 'half-corner' },
-      counters.element,
-      el('p', { class: 'plate half-camera' }, el('span', {}, 'Camera: ', camera), cameraKey),
-    ),
+    counters.element,
     el(
       'div',
       { class: 'half-news' },
@@ -218,8 +213,7 @@ function createHalf(side: Side) {
       take(settings);
       signs = friendSigns(keySet(settings.keySet), side);
       const { robotId } = side === 'left' ? settings : settings.friend;
-      keyList.replaceChildren(...ownKeys(robotOf(robotId), own.level, signs));
-      cameraKey.replaceChildren(keycaps([signs.page('camera')]));
+      keyList.replaceChildren(...friendKeyList(robotOf(robotId), own.level, signs, camera));
       counters.reset();
       hint.set(NO_HINT);
       news.start({ team, isFriends: true, isDuel: false });

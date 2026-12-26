@@ -4,7 +4,7 @@ import type { AssistLevel } from '../../control/types';
 import type { ModeDefinition } from '../../modes/types';
 import type { RobotDefinition } from '../../robots/types';
 import { JOB_NAMES, type Job } from '../logic/calls';
-import { crewSigns, type KeySigns } from '../logic/key-names';
+import { crewSigns, nameOf, type KeySigns } from '../logic/key-names';
 import type { Press } from '../logic/recipe-keys';
 import { el } from './dom';
 import { icon, type IconName } from './icons';
@@ -106,23 +106,32 @@ export function matchKeys(
   ];
 }
 
-/**
- * The same for one of two people: what is on their side of the keyboard. In a crew, `job` says which
- * half of the work that is.
- */
-export function ownKeys(
+/** What one of two people has on their side of the keyboard, in the order of a trip. */
+function sideKeys(robot: RobotDefinition, level: AssistLevel, signs: KeySigns) {
+  const { drive, arm } = keyHelp(robot, level, null, signs);
+  return {
+    wheels: [entry(keycaps(driveKeys(signs)), 'Drive'), ...entries(drive)],
+    grip: entry(keycaps([signs.of('grip')]), 'Grip'),
+    arm: entries(...arm),
+    rescue: entry(keycaps([signs.page('rescue')]), 'Rescue'),
+  };
+}
+
+/** For one of two friends. `camera` is the name of the present one, which changes. */
+export function friendKeyList(
   robot: RobotDefinition,
   level: AssistLevel,
   signs: KeySigns,
-  job: Job | null = null,
+  camera: HTMLElement,
 ): HTMLElement[] {
-  const { drive, grip, arm } = keyHelp(robot, level, null, signs);
-  const rescue = entry(keycaps([signs.page('rescue')]), 'Rescue');
-  return [
-    ...(job === 'operator' ? [] : [entry(keycaps(driveKeys(signs)), 'Drive'), ...entries(drive)]),
-    ...(job === 'driver' ? [] : [...entries(grip, ...arm), ...ringEntry(level)]),
-    ...(job === 'operator' ? [] : [rescue]),
-  ];
+  const { wheels, grip, arm, rescue } = sideKeys(robot, level, signs);
+  const view = el(
+    'div',
+    {},
+    el('dt', {}, keycaps([signs.page('camera')])),
+    el('dd', {}, 'Camera: ', camera),
+  );
+  return [...wheels, grip, view, ...arm, rescue];
 }
 
 /** For two people with one robot: what the one at the wheels has, then what the other one has. */
@@ -132,9 +141,22 @@ export function crewKeyList(
   set: KeySet,
   driver: Side,
 ): HTMLElement[] {
-  const signs = crewSigns(set, driver);
-  return (['driver', 'operator'] as const).flatMap((job) => [
-    el('div', {}, el('dt', { class: 'job', 'data-owner': job }, JOB_NAMES[job])),
-    ...ownKeys(robot, level, signs, job),
-  ]);
+  const { wheels, grip, arm, rescue } = sideKeys(robot, level, crewSigns(set, driver));
+  const of = (job: Job): HTMLElement =>
+    el('div', {}, el('dt', { class: 'job', 'data-owner': job }, JOB_NAMES[job]));
+  const { help, replay, penalties } = set.both;
+  return [
+    of('driver'),
+    ...wheels,
+    rescue,
+    of('operator'),
+    grip,
+    ...arm,
+    ...ringEntry(level),
+    ...[
+      [replay, 'Replay'] as const,
+      [penalties, 'Penalties'] as const,
+      [help, 'Hide'] as const,
+    ].map(([code, text]) => entry(keycaps([nameOf(code)]), text)),
+  ];
 }

@@ -29,34 +29,26 @@
   grid-column: 2;
 }
 
-.half-corner {
+.half .counters {
   position: absolute;
   top: 0;
   left: 1rem;
-  display: grid;
-  gap: 0.4rem;
 }
 
-.half-right .half-corner {
+.half-right .counters {
   right: 1rem;
   left: auto;
 }
 
 /* Beside the board the counters show either their places or a word, as against a bot. */
 .half .counter {
-  grid-template-columns: 8.2rem 3.9rem;
+  grid-template-columns: 1fr 3.9rem;
+  white-space: nowrap;
 }
 
 .half .counter[data-state='calm'] strong,
 .half .counter:not([data-state='calm']) .places {
   display: none;
-}
-
-.half-camera {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-block: 0.25rem 0.3rem;
 }
 
 .half-news {
@@ -160,11 +152,11 @@
   grid-row: 3;
   align-content: end;
   justify-items: center;
-  padding: 0 6.6rem 0 1rem;
+  padding: 0 7rem 0 1rem;
 }
 
 .half-right .half-keys {
-  padding: 0 1rem 0 6.6rem;
+  padding: 0 1rem 0 7rem;
 }
 
 .half .key-help {
@@ -245,7 +237,7 @@
   }
 
   .half .counter {
-    grid-template-columns: 7rem 3.6rem;
+    font-size: 0.875rem;
   }
 
   .half .key-help dl {
