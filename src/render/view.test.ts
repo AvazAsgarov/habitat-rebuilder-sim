@@ -12,6 +12,7 @@ import { START_POSES } from '../spec/field';
 import { moment, type Recorder } from './effects/testing';
 import { piecesFrame, placeRobot } from './stage';
 import { View } from './view';
+import { strokesFor } from './world/venue/board';
 
 /** What the view asks the graphics card and the painter of the signs to do. */
 const asked = vi.hoisted(() => ({ pictures: 0, painter: null as Recorder | null }));
@@ -94,7 +95,8 @@ const run = (seconds: number): string[] => {
 };
 const start = (): void => {
   view.load(setup, ['blue']);
-  view.push(scene, { elapsed: 0 } as SessionStatus, now);
+  const status = { elapsed: 0, remaining: null, scores: {} };
+  view.push(scene, status as unknown as SessionStatus, now);
 };
 /** Metres from the camera to the box round a drawn part, 0 inside of it. */
 const gapTo = ({ geometry, matrix }: Mesh): number =>
@@ -269,6 +271,57 @@ describe('the view', () => {
       // The head of an M3 screw is 5.5 mm wide.
       expect(0.0055 * lines, id).toBeGreaterThan(25);
     }
+  });
+
+  describe('in a full hall', () => {
+    const statusAt = (total: number, remaining: number): SessionStatus =>
+      ({ elapsed: 0, remaining, scores: { blue: { total } } }) as unknown as SessionStatus;
+    const boardOf = (): unknown => view['venue']['board'].mesh.material.uniforms['strokes']!.value;
+    const options = { pieceLook: 'colour', camera: 'driver', aimGuide: true } as const;
+    beforeEach(() => {
+      view.setOptions({ ...options, quality: 'balanced', hall: 'event' });
+      start();
+    });
+
+    it('shows the time and the score of the match, and in a replay those of its moment', () => {
+      view.push(scene, statusAt(140, 61), now);
+      expect(boardOf()).toEqual(strokesFor(statusAt(140, 61)));
+      view.show(scene, statusAt(40, 122));
+      run(0.1);
+      expect(boardOf()).toEqual(strokesFor(statusAt(40, 122)));
+      view.push(scene, statusAt(140, 60), now);
+      expect(boardOf()).toEqual(strokesFor(statusAt(140, 60)));
+    });
+
+    it('sends everybody home for the menu, for a practice and for the lowest quality', () => {
+      const seen = (): number => view['venue'].group.children.filter((mesh) => mesh.visible).length;
+      const all = seen();
+      expect(all).toBeGreaterThan(5);
+      view.setOptions({ ...options, quality: 'fast', hall: 'event' });
+      expect(seen()).toBe(0);
+      view.setOptions({ ...options, quality: 'balanced', hall: 'event' });
+      expect(seen()).toBe(all);
+      view.setOptions({ ...options, quality: 'balanced', hall: 'quiet' });
+      expect(seen()).toBe(0);
+      view.setOptions({ ...options, quality: 'balanced', hall: 'event' });
+      view.showIdle(robots[0]);
+      expect(seen()).toBe(0);
+    });
+
+    it('fills up in the middle of a match when the player wants a better picture', () => {
+      const next = new View(
+        { addEventListener() {}, removeEventListener() {} } as unknown as HTMLCanvasElement,
+        { ...options, quality: 'fast', hall: 'event' },
+      );
+      next.load(setup, ['blue']);
+      next.push(scene, statusAt(0, 180), now);
+      expect(next['venue'].isReady).toBe(true);
+      next.setOptions({ ...options, quality: 'balanced', hall: 'event' });
+      expect(next['venue'].isReady).toBe(false);
+      for (let i = 0; i < 2000 && !next['venue'].isReady; i++) next.render((now += 1000 / 60));
+      expect(next['venue'].isReady).toBe(true);
+      next.dispose();
+    });
   });
 
   describe('in a replay', () => {

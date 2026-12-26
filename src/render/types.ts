@@ -1,6 +1,6 @@
 import type { CameraMode, PieceLook, Quality } from '../progress/types';
 import type { Clip } from '../modes/clips';
-import type { Moment, SessionStatus } from '../modes/types';
+import type { HallKind, Moment, SessionStatus } from '../modes/types';
 import type { Track } from '../replay/track';
 import type { Vec3 } from '../shared/math';
 import type { SceneFrame, WorldSetup } from '../sim/types';
@@ -11,6 +11,8 @@ export interface PlayerView {
   readonly camera: CameraMode;
   /** Shows the landing ring under the claw. */
   readonly aimGuide: boolean;
+  /** What the hall is like during a match. Without it: quiet, as behind the menu. */
+  readonly hall?: HallKind;
 }
 
 export interface ViewOptions extends PlayerView {

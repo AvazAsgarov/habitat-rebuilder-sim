@@ -366,7 +366,8 @@ export class Game implements UiActions {
 
   private viewOptions(): ViewOptions {
     const { quality, pieceLook, camera, level } = this.settingsHere;
-    return { quality, pieceLook, camera, aimGuide: level !== 'hard' };
+    const { hall = 'quiet' } = this.mode;
+    return { quality, pieceLook, camera, aimGuide: level !== 'hard', hall };
   }
 
   private keyDown(event: KeyboardEvent): void {

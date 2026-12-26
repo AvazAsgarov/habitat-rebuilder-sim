@@ -66,6 +66,7 @@ import { buildGround } from './world/ground';
 import { buildHall, type Hall } from './world/hall';
 import { buildPerimeter, type Perimeter } from './world/perimeter';
 import { buildSun } from './world/sun';
+import { Venue } from './world/venue';
 import { BEAMS } from './world/windows';
 
 /** The robot in the menu goes on with its show this many seconds after the player let go of it. */
@@ -127,6 +128,8 @@ export class View implements GameView {
   private readonly hall: Hall;
   private readonly perimeter: Perimeter;
   private readonly sun = buildSun();
+  /** The other people and things in the hall. */
+  private readonly venue = new Venue(() => CALM?.matches ?? false);
   private readonly contacts = new ContactShadows(56);
   private readonly aim = new AimGuide();
   private readonly effects = new Effects(() => CALM?.matches ?? false);
@@ -220,7 +223,7 @@ export class View implements GameView {
     this.marks = new Marks(floorShade);
     this.spot = new Spot(() => CALM?.matches ?? false, containers);
     scene.add(this.contacts.mesh, this.aim.group, this.effects.group);
-    scene.add(this.marks.group, this.ghost.group, this.spot.group);
+    scene.add(this.marks.group, this.ghost.group, this.spot.group, this.venue.group);
     for (const mesh of this.still) {
       mesh.updateMatrixWorld();
       mesh.matrixAutoUpdate = false;
@@ -239,12 +242,15 @@ export class View implements GameView {
     this.hand.meet(null);
     this.build(setup, players[0]!);
     for (const { robotId, team } of setup.robots) this.shelf.finish(robotId, team);
+    this.furnish();
+    this.venue.begin(setup.robots.map(({ team }) => team));
   }
 
   showIdle(robotId: string, options: IdleOptions = {}): void {
     this.hand.meet(robotId);
     const scene = new IdleScene(robotId);
     this.idle = { scene, options };
+    this.furnish();
     this.build(scene.setup, scene.setup.robots[0]!.team);
   }
 
@@ -252,12 +258,14 @@ export class View implements GameView {
     if (!this.match || this.idle) return;
     if (this.isReplay) this.endReplay();
     const { elapsed, drill } = status;
+    this.venue.show(status);
     this.blender.push(this.dress(scene, status), atMs, elapsed * 1000, drill?.marks);
   }
 
   show(scene: SceneFrame, status: SessionStatus): void {
     if (!this.match || this.idle) return;
     this.isReplay = true;
+    this.venue.show(status);
     this.blender.set(this.dress(scene, status), status.drill?.marks);
     if (!this.isCut || !this.closeUp) return;
     this.isCut = false;
@@ -304,7 +312,9 @@ export class View implements GameView {
   }
 
   celebrate(moments: readonly Moment[]): void {
-    if (this.match && !this.idle) this.effects.show(moments);
+    if (!this.match || this.idle) return;
+    this.effects.show(moments);
+    this.venue.celebrate(moments);
   }
 
   coverMatch(edges: Edges): void {
@@ -313,6 +323,7 @@ export class View implements GameView {
 
   goRound(tree: Vec3 | null, covered: Covered): void {
     if (!this.match || this.idle) return;
+    if (!this.isOver) this.venue.cheer(0.8);
     this.isOver = true;
     this.aim.group.visible = false;
     this.ghost.leave();
@@ -321,6 +332,7 @@ export class View implements GameView {
 
   pause(paused: boolean): void {
     this.effects.pause(paused);
+    this.venue.pause(paused);
   }
 
   turn(right: number, down: number): void {
@@ -351,6 +363,7 @@ export class View implements GameView {
     this.options = options;
     this.governor.set(options.quality);
     if (this.level !== this.governor.level) this.applyLevel();
+    if (before.hall !== options.hall) this.furnish();
     if (before.camera !== options.camera) this.cameraman.choose(options.camera);
     if (before.pieceLook !== options.pieceLook) this.match?.pieces.setLook(options.pieceLook);
   }
@@ -366,7 +379,7 @@ export class View implements GameView {
     const passed = Number.isNaN(this.lastMs) ? 1000 / 60 : Math.max(0, nowMs - this.lastMs);
     this.lastMs = nowMs;
     if (passed > 0 && passed < 1000) this.frameMs += (passed - this.frameMs) * 0.05;
-    if (this.governor.update(passed)) this.applyLevel();
+    if (this.governor.update(passed, this.venue.isFull)) this.applyLevel();
 
     const { idle } = this;
     const dt = Math.min(passed / 1000, 0.1);
@@ -391,13 +404,18 @@ export class View implements GameView {
       this.spot.update(dt);
     }
     this.moveCamera(idleSeconds, dt);
+    // A replay that stands still is a frozen moment for everybody.
+    if (!this.isReplay) this.venue.update(dt, this.subject()?.robot ?? null);
+    else if (moved) this.venue.update(dt, null);
     this.drawDrill(dt);
     this.drawSigns(passed / 1000);
     const isRehearsal = ready && !this.isReplay && this.spot.rehearse();
     this.renderer.render(this.scene, this.camera);
     if (this.isReplay || isRehearsal) this.spot.draw(this.renderer, this.scene, this.camera);
     if (isRehearsal) this.spot.end();
-    if (idle && match) this.shelf.work(SPARE, match.team);
+    // The menu gets everything ready. In a match only the hall can be missing: after another quality.
+    const isBusy = idle && match && !this.shelf.work(SPARE, match.team);
+    if (idle ? !isBusy : !this.venue.isReady) this.venue.work(SPARE);
   }
 
   stats(): ViewStats {
@@ -426,6 +444,7 @@ export class View implements GameView {
     this.marks.dispose();
     this.ghost.dispose();
     this.spot.dispose();
+    this.venue.dispose();
     this.baker.dispose();
     this.environment.dispose();
     this.sun.light.dispose();
@@ -475,6 +494,7 @@ export class View implements GameView {
     this.match = { setup, pieces, robots, team: player, player: Math.max(0, index) };
     this.isOver = this.isReplay = this.isCut = false;
     this.closeUp = null;
+    this.venue.show(null);
     this.spot.begin({ setup, pieces, robots: robots.map(meshesOf) });
     this.blender.reset();
     this.marks.clear();
@@ -777,7 +797,13 @@ export class View implements GameView {
       shadow.needsUpdate = true;
     }
     this.baker.setAnisotropy(anisotropy);
+    this.furnish();
     this.applySize();
+  }
+
+  private furnish(): void {
+    const { hall = 'quiet' } = this.options;
+    this.venue.choose(this.idle ? 'quiet' : hall, this.governor.hall);
   }
 
   private applySize(): void {
