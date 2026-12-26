@@ -272,7 +272,7 @@ The number behind ± is the standard error. No difference here is twice as large
 
 We tried one more rule, an old one: a robot that drives straight at the bot counts as a hunter before it has pushed. With it the bot got 71 ± 72 points more. In the half with pushing robots it was 250 ± 114 more, in the half with ramming robots 108 ± 79 less. We looked at 14 such halves, so one that stands out is no surprise. The rule stays out, also because it took ordinary players for hunters.
 
-With a whole tree in its claw, Tree Lifter holds the slow key over the bumper, as the app tells you to. We compared 48 matches with it and the same 48 without it: -47 ± 60 points. It loses fewer trees and needs more time, and nobody can say which of the two weighs more. The bot does it because it should show what the app teaches. These matches had the seeds 353 to 364.
+With a whole tree in its claw, Tree Lifter holds the slow key over the bumper, as the app tells you to. It needs more time for that. Alone on the field this costs it 60 ± 17 points (24 matches, seeds 401 to 424): it often lacks the seconds for the eighth tree. In 48 matches alone and against other robots, with the seeds 353 to 364, it was -47 ± 60. The bot does it all the same, because it should show what the app teaches.
 
 These matches ran on commit 04faa3f with the seeds 301 to 312. After that we changed how the bot looks for wide ways and when it asks for a rescue. The physics of cones and the price of a piece in the hand changed too. The numbers do not contain that.
 

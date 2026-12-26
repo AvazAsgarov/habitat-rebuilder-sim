@@ -71,7 +71,8 @@ Updated: 2026-12-26. Read this first; [AGENTS.md](../AGENTS.md) says how to work
   | A robot pushes it all the time | -140 (-1150 to 460) | -400 (-1200 to 600) | -277 (-950 to 510) |
   | A robot rams it again and again | -233 (-900 to 420) | -98 (-1170 to 510) | -269 (-1130 to 370) |
 
-  In 97 of these 144 matches it ended below zero. The goal was to lose nothing on average, and it does not reach that.
+  In 97 of these 144 matches it ended below zero. The goal was to lose nothing on average, and it does not reach that. It is better than before: we let the bot of 0.5 play the same matches with the physics and the rules of 0.6. Pushed it got -441 points on average, the new one gets -272. Rammed it got -490, the new one gets -200.
+- Alone on the field, Tree Lifter's Champion bot is weaker than the one of 0.5: 990 points, not 1093, in the same 24 matches. It mostly builds 7 trees, not 8. 60 of these points are the price of the [slow key at the bumper](design/simulator-design.md#the-bot). With the other two robots the difference is not bigger than chance.
 - When it finds no way, it calls for a rescue after 15 seconds, and the rescue takes 5 more. So it can stand still for about 20 seconds. In the last 25 seconds of a match it does not call, because a rescue would cost more than it brings. A robot that is held there stays held until the end, together with the piece in its hand. In 16 of these 144 matches it stood for more than 20 seconds, at worst for 32 seconds.
 - It pushes back only when the other robot started it. Even so it got 12 penalties for hits in these 144 matches.
 - A robot that rams it at the start can shove four pieces onto its side. That costs it 300 points. The bot looks at the other robot before it drives over the bumper, but it cannot always avoid this.
