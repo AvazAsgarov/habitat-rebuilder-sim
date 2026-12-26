@@ -35,8 +35,10 @@ export type Deed =
 /** Something to do next. It is part of a longer job: these are the points and seconds of all of it. */
 export type Option = Deed & { readonly points: number; readonly seconds: number };
 
-/** It may also start something that needs a little luck: a load that comes too late costs nothing. */
+/** With an empty hand it may also start something that needs a little luck. */
 const LUCK = 0.5;
+/** Outside the nursery a piece in the hand costs as much at the end as one on the floor. */
+const HELD = -RULES['P-LOOSE'].points;
 
 /** Points that so many loose pieces will cost: each one at the end, and a fourth one at once. */
 function costOf(loose: number, nextComes: number): number {
@@ -88,19 +90,23 @@ function stepOf(job: Job, situation: Situation): Option | null {
 /** Everything that makes sense now. */
 export function optionsIn(situation: Situation): Option[] {
   const { jobs, load, loose, nextComes, timeLeft, fetching, delivering } = situation;
-  const options = jobs.map((job) => stepOf(job, situation)).filter((step) => step !== null);
-  const isEmpty = load.length === 0;
-  if (isEmpty && loose > 0) {
-    // At the end of the match it just keeps the piece in its hand.
-    const seconds = fetching + Math.min(delivering, Math.max(0, timeLeft - fetching));
-    options.push({ do: 'tidy', points: savedBy(loose, nextComes), seconds });
+  const steps = jobs.map((job) => stepOf(job, situation)).filter((step) => step !== null);
+  const isInTime = ({ seconds }: Option): boolean => seconds <= timeLeft;
+  if (load.length === 0) {
+    const seconds = fetching + delivering;
+    if (loose > 0) steps.push({ do: 'tidy', points: savedBy(loose, nextComes), seconds });
+    const inTime = steps.filter(isInTime);
+    if (inTime.length > 0) return inTime;
+    return steps.filter((step) => step.do !== 'tidy' && step.seconds * LUCK < timeLeft);
   }
-  if (!isEmpty && jobs.length === 0) {
-    options.push({ do: 'put back', points: 1, seconds: delivering + fetching });
+  // When the next move fails, there is no time for another one. So the load has to go now.
+  if (timeLeft < 2 * delivering + fetching) {
+    const held = load.length * HELD;
+    const inTime = steps.filter(isInTime).map((step) => ({ ...step, points: step.points + held }));
+    return [...inTime, { do: 'put back', points: held, seconds: delivering }];
   }
-  const inTime = options.filter(({ seconds }) => seconds <= timeLeft);
-  if (inTime.length > 0) return inTime;
-  return options.filter((option) => option.do !== 'put back' && option.seconds * LUCK < timeLeft);
+  const putBack: Option = { do: 'put back', points: 1, seconds: delivering + fetching };
+  return jobs.length === 0 ? [putBack] : steps.filter(isInTime);
 }
 
 /** Points that a second is worth: what the best option brings. */
