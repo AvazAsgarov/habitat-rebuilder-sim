@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { ROBOTS } from '../../src/robots';
+import { drawRarely } from './draw-rarely';
 import { pressTab, tabTo } from './keyboard';
 import { expect, test } from './problems';
 import { result, visitWith } from './visit';
@@ -105,6 +106,7 @@ test('with the keyboard alone: choose an opponent, play, pay, and stop @everywhe
 });
 
 test('earlier matches say who won, against which bot, and how often', async ({ page }) => {
+  await drawRarely(page);
   const against = (total: number, bot: number, robotId = classBot!.id) =>
     result(total, { modeId: 'bot-match', opponent: { robotId, skill: 'rookie', total: bot } });
   await visitWith(page, {
