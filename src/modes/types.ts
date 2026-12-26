@@ -11,12 +11,17 @@ import type { DrillDefinition, DrillOutcome, DrillStatus, Stars } from './drill'
 import type { Track } from '../replay/track';
 import type { Work } from './work';
 
+/** Where the home screen shows a mode: under Play, Train or Think. */
+export type ModeGroup = 'play' | 'train' | 'think';
+
 /** A way to play. A new mode is one folder in src/modes plus one line in src/modes/list.ts. */
 export interface ModeDefinition {
   readonly id: string;
   readonly title: string;
   /** A few words for the home screen: what makes it different. */
   readonly summary: string;
+  /** Without one the mode starts from a page of its own, like a match against a friend. */
+  readonly group?: ModeGroup;
   readonly teaches: string;
   /** Null plays without a clock. */
   readonly seconds: number | null;
@@ -95,6 +100,8 @@ export interface RobotStatus {
   readonly wayOffCone: WayOff | null;
   /** Set while anything else holds it, after three seconds with a drive key: the way it came. */
   readonly wayFree: WayOff | null;
+  /** One of two people has pressed the key for a rescue, but not long enough to get it. */
+  readonly isRescueAsked: boolean;
   /** Loose pieces on this team's side: the fourth one costs 300. */
   readonly loose: number;
 }

@@ -18,10 +18,6 @@ const OVER = [260, 330, 140].reduce((day, points) => playNext(day, { points }), 
 
 const settings: Partial<Settings> = { quality: 'fast', robotId: OWN.robotId };
 const door = (page: Page) => page.getByRole('button', { name: /^Tournament/ });
-const tapes = (page: Page) =>
-  page.locator(':is(.two-link, .day-link) > *').filter({ visible: true });
-const isWhole = (box: Element) =>
-  box.scrollWidth <= box.clientWidth && box.scrollHeight <= box.clientHeight;
 const heading = (page: Page) => page.getByRole('heading', { name: 'Tournament', exact: true });
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
 const matches = (page: Page) => page.getByRole('list', { name: 'Matches' }).locator('.round');
@@ -47,7 +43,7 @@ test('from the first match to the table with the keyboard alone, and it is there
 }) => {
   const say = await makeUp(page);
   await visitWith(page, { settings, tournament: NEW });
-  await expect(door(page)).toContainText('5 matches, one table');
+  await expect(door(page)).toHaveText('Tournament');
   await door(page).focus();
   await page.keyboard.press('Enter');
   const { rival } = nextMatch(NEW)!;
@@ -76,7 +72,7 @@ test('from the first match to the table with the keyboard alone, and it is there
   await expect(row(page, rival.name)).toContainText('140');
   await expect(button(page, 'Start match 2')).toBeFocused();
   await page.reload();
-  await expect(door(page)).toContainText('match 2 of 5');
+  await expect(door(page)).toContainText('2 of 5');
 });
 
 test('a match that is left does not count, and the table says so', async ({ page }) => {
@@ -111,6 +107,24 @@ test('with another robot it asks: go on with the first one, or begin again', asy
   await expect(page.getByRole('group', { name: 'Your robot' })).toContainText('Roller Tube');
 });
 
+test('two on one robot check the keys of a crew, and only once', async ({ page }) => {
+  // Two friends hold other keys, so their check says nothing about these two.
+  await visitWith(page, { settings: { ...settings, keysChecked: ['friends-arrows'] } });
+  await door(page).click();
+  await page.getByText('Two, one robot').click();
+  await button(page, 'Start match 1').click();
+  await expect(page.getByRole('heading', { name: 'Keyboard check' })).toBeVisible();
+  await button(page, 'Skip').click();
+  const display = page.getByLabel('Match display');
+  await expect(display).toBeVisible({ timeout: 30_000 });
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
+  await page.reload();
+  await door(page).click();
+  await button(page, 'Start match 1').click();
+  await expect(display).toBeVisible({ timeout: 30_000 });
+});
+
 test('a new tournament in the middle of one asks before it deletes the table', async ({ page }) => {
   await open(page, MID);
   await button(page, 'New tournament').click();
@@ -123,8 +137,11 @@ test('a new tournament in the middle of one asks before it deletes the table', a
 });
 
 test('in the end it says the place, how steady it was, and what to practise', async ({ page }) => {
+  // A tiny window has no room for every sentence.
+  await page.setViewportSize({ width: 1366, height: 768 });
   await open(page, OVER);
   await expect(page.getByRole('heading', { name: /^(Shared )?\d.. of 6$/ })).toBeVisible();
+  await expect(page.getByText('You won 4 of 5, but points decide, not wins.')).toBeVisible();
   await expect(page.getByText('Your matches brought \u221290 to 330.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Leave no loose piece behind' })).toBeVisible();
   await button(page, /^Practise/).click();
@@ -160,14 +177,12 @@ for (const [width, height] of [
       ['after', OVER],
     ] as const) {
       test(`${name} the matches everything fits on the page`, async ({ page }) => {
-        await visitWith(page, { settings, tournament: day });
-        // The door itself has its place on the title screen.
+        // The home screen is fullest before a match against a bot.
+        await visitWith(page, { settings: { ...settings, modeId: 'bot-match' }, tournament: day });
         await expect(door(page)).toBeInViewport({ ratio: 1 });
         await expect(button(page, /^Start/)).toBeInViewport({ ratio: 1 });
-        // Its words need more room once a tournament has begun. Nothing on the tapes is cut off.
-        for (const words of await tapes(page).all()) {
-          expect(await words.evaluate(isWhole), (await words.textContent())!).toBe(true);
-        }
+        // Its small word takes room from its neighbours. When one of them breaks, this line slips out.
+        await expect(page.getByText('Not affiliated')).toBeInViewport({ ratio: 1 });
         await door(page).click();
         const own =
           name === 'before' ? page.locator('.day-before').getByText('Just me') : row(page, 'You');

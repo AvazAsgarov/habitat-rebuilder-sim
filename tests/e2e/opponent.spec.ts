@@ -30,13 +30,17 @@ const expectPainted = (group: Locator, name: string, options?: { timeout: number
 test('with the keyboard alone: choose an opponent, play, pay, and stop', async ({ page }) => {
   await page.goto('/');
   await expect(choices(page, 'Bot')).toBeHidden();
-  // On from the next step: the path, then the mode.
+  // On from the next step: the path, the group, then the mode.
+  await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   await expectPainted(choices(page, 'Mode'), 'Full match');
   await expectPainted(choices(page, 'Bot'), 'Rookie');
+  // The tournament stands between the modes and the bot.
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Tournament' })).toBeFocused();
   await page.keyboard.press('Tab');
   await page.keyboard.press('ArrowRight');
   await expectPainted(choices(page, 'Bot'), 'Regular');

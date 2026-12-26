@@ -299,6 +299,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
     forgetAfter(time) {
       // What going back has changed shows at once.
       steady = createSteadyLine();
+      if (reachedAt !== null) reachedAt = Math.min(reachedAt, time);
       news.forget();
       penalties.forgetAfter(time);
       wipe(element);

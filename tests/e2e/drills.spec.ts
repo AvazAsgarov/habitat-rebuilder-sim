@@ -12,6 +12,7 @@ import { visitWith } from './visit';
 for (const title of ['Precision', 'Ramp run', 'Nursery rush']) {
   test(`${title} starts, runs, and ends with a result`, async ({ page }) => {
     await page.goto('/');
+    await page.getByRole('group', { name: 'What to do' }).getByText('Train').click();
     await page.getByRole('group', { name: 'Mode' }).getByText(title).click();
     await page.getByRole('button', { name: 'Start' }).click();
     const clock = page.getByRole('timer');
@@ -171,6 +172,7 @@ test('a robot on a cone reads that a drill can start again, and no price', async
       isStuckOnBumper: false,
       wayOffCone: 'back',
       wayFree: null,
+      isRescueAsked: false,
     },
   };
   const line = display(page).locator('.message');

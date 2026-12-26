@@ -89,7 +89,7 @@ Comparing prediction and result is a lesson in itself, and comparing the robots 
 
 Two students can play on one laptop, in two ways:
 
-- **Against each other.** Each has a robot, a level of help, a speed and a camera of their own. The first player sits on the left and is blue. The other one is red.
+- **Against each other.** Each has a robot, a level of help, a speed and a camera of their own. The first player sits on the left and is blue. The other one is red. These choices are kept apart from those of a player alone, so swapping sides changes nothing for the next match alone.
 - **As a crew.** One drives, the other one has the arm and the claw. [The rules allow two controllers](../competition/rules.md). It is a choice in free practice, in the solo match and in the match against a bot. The two can swap their jobs.
 
 There are two sets of keys:
@@ -102,10 +102,10 @@ There are two sets of keys:
 | Ready positions | `1` to `6` | `7` `8` `9` `0` `-` `=` | the same |
 | Arm down and up by hand | `Q` `E` | `[` `]` | the same |
 | Hand down and up by hand | `F` `R` | `;` `'` | `.` `/` |
-| Camera | `C` | `O` | the same |
-| Rescue | `T` | `N` | the same |
+| Camera | `C` | `O` | left arrow |
+| Rescue, held for half a second | `T` | `M` | `B` |
 
-`H` shows the keys, `V` opens the replay and `Esc` stops the match, for both. The list of penalties is on `L`, and with the letters on `G`. In a crew the operator's drive keys move the arm and the hand, because the fingers lie there anyway.
+`H` shows the keys, `V` opens the replay and `Esc` stops the match, for both. The list of penalties is on `L`, and with the letters on `G`. `Y` switches the sound. In a crew the operator's drive keys move the arm and the hand, because the fingers lie there anyway.
 
 The reasons:
 
@@ -113,14 +113,23 @@ The reasons:
 - The keys are places on the keyboard and not letters. They stay where they are on an Azerbaijani, Turkish or Russian layout. No key belongs to the block of numbers, which small laptops do not have.
 - Only one of the two `Shift` keys is used. When both are down and the first one goes up, Windows does not say so. One robot would then stay slow because of the other player. The right `Shift` also turns on the filter keys of Windows when it is held for eight seconds.
 - `Shift` pressed five times turns on the sticky keys of Windows. Whoever taps it often takes `Z`.
-- `Ctrl` or `Alt`, held by mistake, stops nobody. `Ctrl` and `W` close the page, and no page can forbid that. So the browser asks first while the clock runs.
+- A rescue costs points, and with two people there are many keys to hit by mistake. So each of them holds the key for half a second. The display says "Hold for a rescue, −50" at once, and whoever lets go earlier pays nothing. The match counts the time in its own steps, so a recording stays exact. One player alone presses the key once, as before.
+- A finger that holds a key could stay on a neighbour for half a second. So on the right no key that anybody holds touches the rescue, also not the arm and the hand on Hard. Only the long space key does. On the left the rescue stays on `T`, as for one player. On Hard `R` and `F` turn the hand there, and they touch it. Keys of the page may lie beside a rescue, as `G` does with the letters, because they are only tapped. A test measures all of this on the drawn keyboard.
+- Alone you switch the sound with `M`. For two that key is the rescue with the arrows, and with the letters it lies beside `J` and `K`. So while two play it is `Y`, which lies beside no key that anybody holds.
+- With the letters the arrows drive nothing, but everybody knows them as driving keys. So only the camera, which costs nothing, is on one of them.
+- `Backspace` lies beside `=`, which places the cone. So a crew goes back in time only from the pause: `Esc` first, then `Backspace`.
+- `Ctrl` or `Alt`, held by mistake, takes no key from the other one: driving, camera, rescue and the keys of the page go on. Three keys are beyond any page: with `Ctrl` the browser keeps `W`, `T` and `N` for itself. `Ctrl` and `W` close the page, so the browser asks first while the clock runs. `Ctrl` and `T` open another tab, and there the match stops by itself. `N` has no job for two.
 - When one of them stops the match or the window loses its focus, both robots stop, and nobody holds a key any more.
 
 **Keys that get lost.** Many keyboards report only some keys when several are down. It depends on how the keys are wired, and no page can find out without trying. So before their first match both hold the keys of a slow curve and of the claw at the same time. The page shows what arrives, names what got lost and offers the other set. Arrows and letters are wired in different ways. `src/control/key-check.test.ts` tries both sets on the wiring of a real laptop, as the Linux kernel lists it: the arrows lose a key there, the letters do not.
 
-**What counts.** A match of two people is in the list of results, but it is never a best score and proves no step of the learning path: those are about one person. A crew can go back five seconds, as one player can. Two friends cannot, because it would take points from the other one. The replay knows the mistakes of both, and each can look at their own.
+Other keyboards report six keys at once and `Shift`, whichever keys these are. Two friends hold seven and `Shift` there, so both sets lose one. A crew holds at most five, so it loses none. The page says so when both sets have failed: a second keyboard on USB helps, or one robot together. Friends and crews hold different keys, so each has a check of its own, for each set of keys. The page remembers which ones were done. Whoever plays on Hard has no ready positions, and holds the key that lifts the arm instead.
 
-A crew is one pair of hands: the page joins the keys of both. So two people can do exactly what one can, and the physics does not know the difference. Two friends play the match that each would have alone, as long as their robots do not meet. `src/modes/two-people.test.ts` checks both.
+The check asks for `Space`, `Enter` and the arrows, and on a page these press a button. So there is one rule for the whole check: a button answers a key only if somebody has come to it with `Tab`. The mouse always works.
+
+**What counts.** A match of two people is in the list of results, but it is never a best score and proves no step of the learning path: those are about one person. A crew can go back five seconds, as one player can. Two friends cannot, because it would take points from the other one. The replay knows the mistakes of both, and each can look at their own. Away from the close-up a scene is seen through the camera that its own player has chosen. Between two scenes it is the camera of the one whose mistakes are shown.
+
+A crew is one pair of hands: the page joins the keys of both. So two people can do exactly what one can, and the physics does not know the difference. Two friends play the match that each would have alone, as long as their robots do not meet. `src/app/crew.test.ts` plays one match twice, by one player and through the keys of two. `src/modes/two-people.test.ts` compares two friends with two single players.
 
 **Choosing.** Both sit in front of the same page, so nobody has to wait for the mouse: the left one chooses with the driving keys, the right one with theirs, and each says "ready" with the key for the claw. The page shows the keys as a drawn keyboard in the colours of the two, because a list of keys says nothing about where the hands lie.
 
@@ -166,7 +175,7 @@ The match display shows two numbers: penalties so far, and the score if the matc
 | P-LOOSE | At the end, a piece lies on the team's side, outside a container and not held by the robot. Pieces that came while its robot stood still are free | |
 | P-CROSS | Any part of the drivetrain is over the opponent's tape or lane, or a wheel stands on the opponent's half of the bumper, and its own wheels brought it there. A robot that was moved there has 2 seconds to drive back | after it has left and is 10 cm back from its deepest point |
 | P-CARRY | More than 3 pieces are held for a quarter of a second. Held means: carried by any part of the robot, or resting on a piece that is, and by nothing else. A piece that scrapes over the ground is not held, the pieces above it are | after the robot has let go of enough pieces |
-| P-FIELD | More than 3 loose pieces lie on the team's side for a quarter of a second. Pieces that came while its robot stood still are free | after the number has dropped to 3 |
+| P-FIELD | More than 3 loose pieces lie on the team's side for a whole second. Pieces that came while its robot stood still are free | after the number has been 3 or less for a whole second |
 | P-HIT | The robots touch, and in the last 0.1 seconds before that the parts that meet were closing faster than 0.15 m/s. The robot that brings more of that speed is charged; if both bring about the same, both are. A robot is charged too when it moves the other one 5 cm, unless the other one started it | after 1 second without contact |
 | P-TOUCH | The player asks for a rescue. After 5 seconds the robot stands upright at the nearest free spot on its own side, before the obstacle. It keeps what it holds. It is not a ride home | each rescue |
 
@@ -177,7 +186,8 @@ The official text gives no numbers for most of this. These are ours, from `src/r
 | A piece is upright | within 10 degrees | our estimate of what a referee calls upright |
 | A piece stands on a block | gap of at most 3 mm at the lowest point of its base | the physics lets resting pieces sink into each other by about 0.5 mm; the rest is reserve |
 | A piece is between the fingers | at most 20 mm from the middle of the closed hand, seen from above | the pads reach 21 mm to each side, so a piece they touch from outside is farther away |
-| Too many pieces | for 0.25 s | a piece that bounces past does not count |
+| Too many pieces carried | for 0.25 s | a piece that bounces past does not count |
+| Too many pieces loose | for 1 s | a referee has to look over a whole side and count |
 | Border | more than 1 mm over the line, at the bumper the middle of a wheel; the next crossing counts once the robot is 10 cm back from its deepest point | hides rounding, and a robot that trembles on the line pays once. 10 cm are a hand's width |
 | Hit | closing at more than 0.15 m/s, the highest value in the last 0.1 s before the touch | a tenth of full speed. The physics brakes two robots a few steps before their contact shows |
 | About the same speed | the slower robot brings at least 80 % of the speed of the faster one | our estimate: nobody can see a smaller difference |
@@ -246,6 +256,8 @@ The list holds every penalty, every finished tree, every tree that fell and ever
 | Be the referee | Watches a match and calls the violations | Knowing the rules by sight |
 | Strategy lab | Runs the three building orders and compares points over time | Which plan suits which robot |
 | Tournament day | Plays 5 matches in a row, as at the finals | Steady results |
+
+**Where the home screen shows them.** Under three words: Play, Train and Think. Each has at most four entries in two rows, so the menu never gets higher, however many ways to play there are, and everything stays in view on a small notebook. Most entries are chosen, and Start begins them. An entry with a yellow arrow opens a page of its own. The arrow keys go through all of them. Each word remembers what was chosen there last, so Start always begins what you see. The yellow button and the way to two players stay outside: nobody should have to look for them.
 
 A learning path ties them together: thirteen skills, from the way over the bumper to a win against Champion and a whole tournament. Each has a target in one mode. The large button on the home screen starts the next one, and the page Path shows them all as trees that grow piece by piece. A match that is started for a step shows one line under the clock: what to do now, and with which keys. A warning goes before it. When a block or a tree is what the step asks for, a banner says at that moment that it is done, and it stays done. The result of a solo match then shows the step above the points, because a beginner's first block often ends below zero, and that is no failure. A result that finishes a step leads to the next one. A result that leaves it open says what was missing. `lacks` in `src/progress/path.ts` is the one list of that: a step is done when nothing is on it, and the page puts it into words. Going back is on it for every step that needs a match without that. What is done follows from the results in the browser and from the steps that were reached in the middle of a match, also in one that was started for something else. So nobody who has carried a piece over the bumper is asked to do it. A match of two people proves nothing, because the path is about one person. Nothing is locked. [The plan of phase 4](../plans/2026-12-24-phase-4-training-ground.md#the-learning-path) has the order and the reasons.
 
@@ -323,7 +335,7 @@ Five matches against five other teams, as on the day of the finals. A tournament
 
 **The last step of the learning path** is a tournament that one person has played to its end, whatever the place. Its five matches also count for the other steps, as every match does.
 
-**Between two matches** there is no clock. The page shows what happened, the table, the robot of the next opponent, and one piece of advice: the rule that has cost most points so far. After the last match it shows how far the five results lie apart, what the average would be without the worst one, and a button to the mode that trains what cost most.
+**Between two matches** there is no clock. The page shows what happened, the table, the robot of the next opponent, and one piece of advice: the rule that has cost most points so far. After the last match it shows how far the five results lie apart, what the average would be without the worst one, and a button to the mode that trains what cost most. Whoever won most matches and still stands in the lower half reads why: points decide here, not wins.
 
 ## Sound
 
@@ -345,7 +357,7 @@ The page makes every sound itself, with numbers. There are no sound files, so th
 
 **Signals** are short notes of wooden bars, from one scale, so that they fit together. One tone counts down and a chord starts the match. The higher a block or cone stands, the higher its note, and a finished tree plays all of them. Lost points go down, and out of the scale. A penalty is no bar but a whistle, and one is enough for everything that went wrong in the same moment. In the last ten seconds every second ticks. Of the opponent you hear only penalties, finished trees and a new leader, and all but the last one are quieter.
 
-**How loud.** Off, low, medium and high, in the settings and in the pause menu. `M` switches the sound off and on again on every page. Nothing is louder than the start signal, and a limiter holds back whatever adds up. What comes often is quiet: a tick has 12 dB less than the start.
+**How loud.** Off, low, medium and high, in the settings and in the pause menu. `M` switches the sound off and on again on every page, and in a match of two `Y` does. Nothing is louder than the start signal, and a limiter holds back whatever adds up. What comes often is quiet: a tick has 12 dB less than the start.
 
 **When it is silent.** Before the first click or key, because browsers want it so and schools too. In a pause and when the window is not in front. A robot that stands is silent, too, unless a servo of its hand holds something. If the computer cannot play sounds, the game goes on without them.
 

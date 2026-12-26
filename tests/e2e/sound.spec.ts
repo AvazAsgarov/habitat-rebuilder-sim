@@ -160,7 +160,9 @@ test('two friends hear their robots side by side, as they sit', async ({ page })
   await page.addInitScript(listenOnBothSides);
   // Two halves need this much. The machines of GitHub begin with a smaller window.
   await page.setViewportSize({ width: 960, height: 400 });
-  await visitWith(page, { settings: { quality: 'fast', keysChecked: true, volume: 3 } });
+  await visitWith(page, {
+    settings: { quality: 'fast', keysChecked: ['friends-arrows'], volume: 3 },
+  });
   await page.getByRole('button', { name: /^Two players/ }).click();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByRole('timer')).toHaveText(/2:5\d/, { timeout: 40_000 });

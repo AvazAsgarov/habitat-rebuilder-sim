@@ -60,7 +60,7 @@ Updated: 2026-12-26. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 **In the tournament**
 
-- The matches of the other teams are a trial: two for each pair of teams, played by a bot that still changes. They have to be measured again with the finished bot, with six for each pair.
+- The matches of the other teams are a trial: two for each pair of teams, played by a bot that still changes and before a fourth loose piece had a second to be picked up. They have to be measured again with the finished bot, with six for each pair.
 
 **In the bot**
 
@@ -99,7 +99,7 @@ Updated: 2026-12-26. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 - Tried in Chrome only. Firefox, Safari and slower laptops are untested.
 - Without a graphics card the picture is slow, and the match then runs in slow motion. The keys still react at once.
-- Phones and tablets cannot play yet: there are no touch controls.
+- Phones and tablets cannot play yet: there are no touch controls. They get a page that says so, with the film and a button that copies the link. When you press a key on a tablet with a keyboard, the game starts.
 
 ## Now: phase 6, two players
 

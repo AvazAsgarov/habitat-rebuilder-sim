@@ -3,7 +3,7 @@
  * it the one on the left and the one on the right. Each chooses with the keys of the own robot, and
  * whoever is ready presses the key that grips.
  */
-import { keySet, SIDES, type Side } from '../../../control';
+import { keySet, SIDES, TEAM_AT, type Side } from '../../../control';
 import type { Action, AssistLevel, Pace } from '../../../control/types';
 import { allowsCrew } from '../../../modes';
 import type { ModeDefinition } from '../../../modes/types';
@@ -129,7 +129,7 @@ export function createTwoPlayersPage(
     ...SIDES.map((side) =>
       el(
         'section',
-        { class: 'two-person', 'data-owner': side === 'left' ? 'blue' : 'red' },
+        { class: 'two-person', 'data-owner': TEAM_AT[side] },
         own[side].drawing,
         ownRows[side].element,
       ),
