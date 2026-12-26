@@ -78,6 +78,7 @@ Updated: 2026-12-26. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 - It knows three plans, and a bot drives them. Nobody can try a plan of their own there, and nobody has checked yet whether the best plan of the bot is also the best plan of a student.
 - The page is sure only after six matches with each plan. Our quiet notebook had one after 42 seconds and three after 44. When other programs kept it busy, three took about two minutes. Whoever has a slow computer has to press "More matches", perhaps several times. We have not tried one.
+- On a notebook that other programs keep busy, the page stuttered for the first ten seconds of a comparison, while nine matches began at once. After that, and on a quiet notebook all the time, it kept about 60 pictures a second.
 - Only one match with each plan can be watched, and only until the next comparison begins.
 
 **In the measurements**
