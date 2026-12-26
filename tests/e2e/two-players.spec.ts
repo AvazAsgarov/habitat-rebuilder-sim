@@ -5,7 +5,7 @@ import { ROBOTS } from '../../src/robots';
 import { event, side, trees, type Counts } from '../../src/ui/logic/testing';
 import { makeUp, type MadeUp } from './made-up';
 import { expect, test } from './problems';
-import { holdClock, moveUntil } from './still-clock';
+import { holdClock } from './still-clock';
 import { result as saved, visitWith } from './visit';
 
 const [classBot, treeLifter] = ROBOTS;
@@ -345,7 +345,9 @@ test('the result names the winner and waits until both hands are quiet', async (
     result: resultOf(trees(1), trees(2, { 'P-HIT': 1 })),
   });
   const shown = page.getByRole('region', { name: 'Result' });
-  await moveUntil(page, shown);
+  await expect(shown).toBeVisible();
+  // The first picture of the page: from here on its buttons count the time.
+  await page.clock.runFor(50);
   await expect(shown.getByRole('heading', { level: 1 })).toHaveText(/^Red wins by/);
   await expect(shown.getByRole('region', { name: 'Blue' })).toContainText('No penalty');
   await expect(shown.getByRole('region', { name: 'Red' })).toContainText('Hitting the opponent');

@@ -9,7 +9,7 @@ import { ROBOTS } from '../../src/robots';
 import { side, trees } from '../../src/ui/logic/testing';
 import { makeUp, type MadeUp } from './made-up';
 import { expect, test } from './problems';
-import { holdClock, moveUntil } from './still-clock';
+import { holdClock } from './still-clock';
 import { visitWith } from './visit';
 
 const robotId = ROBOTS[0]!.id;
@@ -83,7 +83,8 @@ for (const way of WAYS) {
     const say = await play(page, way);
     await page.keyboard.down('Space');
     await say({ status: { phase: 'finished' }, result: way.result });
-    await moveUntil(page, result(page));
+    // The clock stands still, so no picture of this page is drawn yet.
+    await expect(result(page)).toBeVisible();
     await page.keyboard.press('Enter');
     await expect(result(page)).toBeVisible();
     // A slow computer needs two seconds for the first picture of the page.
