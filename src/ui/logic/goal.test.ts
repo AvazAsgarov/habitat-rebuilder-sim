@@ -105,10 +105,11 @@ describe('the first block', () => {
   });
 });
 
-test('every other step has its goal in one short line, and a drill says it itself', () => {
+test('every other step has its goal in one short line, unless its own page says it', () => {
   for (const { target, id } of SKILLS) {
     const { text } = goalLine(skill(id), during({}), 'easy');
-    expect(text === '', id).toBe(target.kind === 'stars');
+    // Drills have a goal of their own, and no match is started for a whole tournament.
+    expect(text === '', id).toBe(['stars', 'tournament'].includes(target.kind));
     expect(text.length, id).toBeLessThan(50);
   }
   const three = during({}, side('blue', { 'S-TREE': 2 }));
@@ -179,10 +180,11 @@ describe('after going back', () => {
   });
 
   test.each(SKILLS)('the display, the path and the result agree about "$title"', (one) => {
-    // A drill says its goal itself, and nobody can go back there.
-    const isInDrills = one.modeIds.every((id) => getMode(id).drill);
-    expect(line(one.id, 0).text === '').toBe(isInDrills);
-    if (isInDrills) return expect(one.modeIds.some((id) => allowsRewind(getMode(id)))).toBe(false);
+    // A drill and a tournament say their goal themselves, and nobody can go back there.
+    const modes = one.modeIds.map(getMode);
+    const isSaidThere = modes.every(({ drill, isTournament }) => drill || isTournament);
+    expect(line(one.id, 0).text === '').toBe(isSaidThere);
+    if (isSaidThere) return expect(modes.some(allowsRewind)).toBe(false);
 
     for (const rewinds of [0, 1, 5]) {
       const now = Array.from({ length: 9 }, (_, count) => {

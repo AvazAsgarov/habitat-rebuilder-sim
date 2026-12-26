@@ -10,13 +10,16 @@ import {
   loadSettings,
   loadSteps,
   loadTournament,
+  pathOf,
   saveResult,
   saveTournament,
+  type Evidence,
 } from '../progress';
 import { EDITION } from '../replay';
 import { ROBOTS } from '../robots';
 import type { AboutResult as About, UiActions } from '../ui/types';
 import { Game } from './game';
+import { Logbook } from './logbook';
 
 /** The picture and the menus only write down what they are asked for. */
 const recorder = () =>
@@ -1262,6 +1265,14 @@ describe('the tournament', () => {
     };
     expect(play(true)).toEqual([]);
     expect(play(false)).toEqual(['tournament']);
+    // It stays done: with another robot, in a new tournament, and when the page is opened again.
+    actions.renewTournament();
+    choose({ robotId: second });
+    expect(shownDay()).toMatchObject({ robotId: second });
+    const opened = new Logbook(() => {}).known;
+    for (const known of [ui.showHome!.mock.lastCall![1] as Evidence, opened]) {
+      expect(pathOf(known).at(-1)).toMatchObject({ skill: { id: 'tournament' }, isDone: true });
+    }
   });
 
   test('says so when another tab was faster', () => {
