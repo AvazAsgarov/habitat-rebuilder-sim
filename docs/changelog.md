@@ -2,7 +2,7 @@
 
 All notable changes, newest first. Versions follow [the phases](design/simulator-design.md#phases).
 
-## 0.6.0 Two players, not released yet
+## 0.6.0 Two players, 2026-12-27
 
 Two people, one keyboard: against each other, or one robot with a driver and an operator.
 

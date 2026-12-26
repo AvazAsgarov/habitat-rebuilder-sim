@@ -1,8 +1,8 @@
 # Status
 
-Updated: 2026-12-26. Read this first; [AGENTS.md](../AGENTS.md) says how to work here.
+Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work here.
 
-**Phase 5 (v0.5, VAR) is released** and on [the public page](https://avazasgarov.github.io/habitat-rebuilder-sim/). Phase 6, two players, is being built on the branch `v0.6`. [The milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show the open issues of every phase.
+**Phase 6 (v0.6, two players) is released** and on [the public page](https://avazasgarov.github.io/habitat-rebuilder-sim/). Phase 7, think like a team, is being built on the branch `v0.7`. [The milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show the open issues of every phase.
 
 ## What works
 
@@ -99,8 +99,8 @@ Updated: 2026-12-26. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - Without a graphics card the picture is slow, and the match then runs in slow motion. The keys still react at once.
 - Phones and tablets cannot play yet: there are no touch controls. They get a page that says so, with the film and a button that copies the link. When you press a key on a tablet with a keyboard, the game starts.
 
-## Now: phase 6, two players
+## Now: phase 7, think like a team
 
-Two people play at one keyboard. That part is on the branch `v0.6` ([pull request 122](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/122)), and a first review of it is being worked in. Still on branches of their own: [the bars of the lifts and the foam](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/141), [a bot that keeps its head when it is pushed](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/144), [the learning path and its advice](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/143) and [a page for phones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/125). After them the robots, the drills and the bot are measured anew.
+A page that compares plans with real matches, a drill for the last 30 seconds, "Be the referee" and the rules as pages with drawings. The parts are built and come together on the branch `v0.7`. What is missing is one last measurement with the physics and the rules of 0.6, and a review of the whole.
 
-Phase 7 (think like a team) and phase 8 (tournament day) have begun on the branches `v0.7` and `v0.8`. [The plans](plans) say what is decided for every phase and how it is tested.
+Phase 8 (tournament day) comes together on the branch `v0.8`: a tournament of ten matches, sound, the hall with its people. [The plans](plans) say what is decided for every phase and how it is tested.
