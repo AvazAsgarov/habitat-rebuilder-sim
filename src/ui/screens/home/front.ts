@@ -115,7 +115,8 @@ export function createFront(
       bot.set(settings.botSkill);
       level.set(settings.level);
       speed.textContent = isJudged ? '' : speedName(paceOf(settings));
-      start.setAttribute('aria-description', `${mode.title}, ${speed.textContent}`);
+      const what = isJudged ? mode.title : `${mode.title}, ${speed.textContent}`;
+      start.setAttribute('aria-description', what);
       const line = isJudged
         ? judgedLine(marks, MATCHES.length)
         : bestLine(mode, { ...settings, robotId: robot.id }, results, runs);

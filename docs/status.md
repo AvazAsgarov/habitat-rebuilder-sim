@@ -17,6 +17,8 @@ Updated: 2026-12-25. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 | Replay, and five seconds back | Every penalty, finished tree, fallen tree and new leader of a match so far, with the rule, four speeds and single pictures. A close-up camera shows the spot where things touched. Going back works in free practice and in the solo match. Reviewed by someone who did not build it |
 | How the robot drives | Three speeds. The robot keeps its speed on the bumper, turns square to it by itself at calm and normal speed, and a hint helps when it does not get across. Two more help a robot that hangs on a fallen cone or that other pieces hold. [Reasons and numbers](design/physics-notes.md#how-the-robot-follows-the-keys) |
 | Drills: Precision, Ramp run, Nursery rush | Each shows one number, one to three stars for every robot, and your best run. In the ramp run that run drives along as a robot of glass |
+| Be the referee | Ten matches between two bots that break rules on purpose. The student calls them, the scene of the replay answers, and the result says which rules were seen. Not yet reviewed by someone who did not build it |
+| The rules | One page with the tree and every penalty, drawn from the numbers that the referee uses. What rests on our own reading says so |
 | Learning path | Twelve steps from the first block to a win against Champion. The home screen starts the next one, and the result says when one is done |
 | Breakdowns | A setting, off at first. A hard crash breaks a chain or the hand of either robot, a rescue repairs it. Whole matches of the automatic drivers and every way over the bumper stay without a warning |
 | Cameras | Four, with a calm walk from one to the next, and a free one in your hand |
@@ -50,6 +52,12 @@ Updated: 2026-12-25. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - A driver who aims exactly and lets go at the moment the display says it earned two or three stars in Precision in 17 of 18 tries, over all robots, speeds and both sides. Once, with Roller Tube at Full, it missed the second star by a tenth of a millimetre. The tests check this at Calm only.
 - The stars come from automatic drivers, and no real beginner has tried them yet. A modelled beginner earns the first star of the ramp run at Calm and Normal, whichever way it turns. At Full it turns too far with every tap and can need 20 seconds, so there it gets the star only when it comes home backwards.
 - Behind the bumper of the ramp run there is room for a turn on the spot, not for a curve. A modelled driver in a curve never came home at Normal or Full, and at Normal it could cross the border. The display asks for a turn on the spot, but only once the robot is behind the line.
+
+**In "Be the referee"**
+
+- The mistakes of the bots are clear ones. A real match has more that is hard to see, and a real referee sees it from one side only.
+- A careless bot finds the time for a mistake between two jobs. So there are breaks of up to half a minute without anything to call. The key for faster makes them shorter.
+- On a computer that needs longer than three minutes to compute a match, the picture has to wait in between.
 
 **With two players**
 

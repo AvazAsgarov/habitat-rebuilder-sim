@@ -277,6 +277,39 @@ Everything lies there as a coach would lay it on a real mat: tape, a printed wor
 
 Both come from the same moment as the robot in the picture, which is up to 30 ms behind the physics. Otherwise the ghost would seem to win or lose a few centimetres.
 
+### Be the referee
+
+Two bots play a match and break rules on purpose. The student stops the match, names the team and the rule, and sees at once whether that was right.
+
+- **Watching.** The whole field is in the picture, and nothing ever covers it. The desk of the referee lies beside it, so the camera does not move when the match stops. `Space` stops it, `→` held down makes it four times as fast, and `C` looks at one side only.
+- **Calling.** `←` is Blue, `→` is Red, and `1` to `5` are the rules, in any order. Time stands still, because knowing the rule matters, not typing fast.
+- **After a wrong call** the match stays where it is, and the answer gives nothing away: only that it was the other robot, or another rule, or nothing at all. So the student can look again.
+- **After a right call** the scene from the replay shows the moment, with the light and the ring round the spot.
+- **What was missed** goes into the list on the desk three seconds after it was over. A click shows its scene, and so does `R` for the last one. It is not a wrong call, only a missing one.
+- **The end.** Loose pieces, walls and trees that touch count only when time is up. So the student judges the last picture, one side after the other, and may look into the containers.
+
+| The student calls | It counts as |
+|---|---|
+| The right rule and team, from half a second before to three seconds after it could be seen | right |
+| The wrong team, the wrong rule, or something that did not happen | wrong |
+| The right one, but later | missed, not wrong as well |
+| The same one twice | once |
+| Something that one real referee would call and another would not | nothing, and the desk says that it is hard to say |
+
+"Hard to say" is a robot on the second tape of the border, a touch in which both robots are slow, or a gap of less than 4 mm between two trees. A student who sees more than our referee does is not punished for it.
+
+**The mark** is the share of right calls in all that were right, wrong or missed. The page keeps the best one of each match. The next match is always the first without a mark, and later the one that went worst.
+
+**Where the mistakes come from.** `BotOptions.careless` names the rules that a bot breaks. Each mistake is a short job for the same hands that build the trees: a short cut over the border, a run into the other robot, a fourth piece below a full load, pieces left on the own side, and giving up so that somebody has to lift the robot. Some trees stand too close to the wall or to each other. A bot without `careless` plays as before. Both bots drive with the same orders as a player, so the referee of the simulator knows every answer.
+
+**Ten matches** stand in `src/modes/judging/matches.ts`. `npm run measure:judged` plays them and writes down what there is to call. From several seeds for each match we took one with much to call, short breaks and few things that are hard to say.
+
+**On a slow computer** the match is computed ahead. It starts while the student still reads the menu. The dark part of the tape is not there yet, and the picture never runs into it. If it catches up, it waits until there is enough for a longer piece.
+
+### The rules
+
+One page shows how points are won and lost. Every number comes from `src/spec`, and every penalty has a small drawing of the mistake. A penalty card leads to its rule, and the match waits. Where the official text is not clear, the rule names its row in [our interpretations](../competition/rule-interpretations.md), and the page and the card say "Our reading".
+
 ## Phases
 
 Every phase ends in something complete: tests pass, documents match the code, the site is updated, and a release is published. Work can stop after any phase and continue later.
