@@ -179,13 +179,13 @@ export const SITUATIONS: readonly Situation[] = [
     title: 'A whole new tree?',
     scene: {
       loose: [
-        { kind: 'cone', at: [0.62, 0.75] },
-        { kind: 'cone', at: [0.45, 1.1] },
+        { kind: 'cone', at: [0.7, 0.48] },
+        { kind: 'cone', at: [0.42, 0.5] },
         { kind: 'block', at: [-0.7, 0.55] },
         { kind: 'block', at: [-0.65, 1.7] },
       ],
-      stacks: [stack(outer(1), TWO), stack(outer(2), TWO)],
-      robot: { at: [0.93, -0.6], turned: 0 },
+      stacks: [stack(outer(2), TWO), stack(outer(3), TWO)],
+      robot: { at: [0.75, -0.6], turned: 0 },
     },
     choices: [
       {
@@ -193,12 +193,12 @@ export const SITUATIONS: readonly Situation[] = [
         title: 'Cones onto the blocks',
         plan: [
           { take: 0 },
-          { put: 'cone', at: outer(1), on: 2 },
-          { take: 1 },
           { put: 'cone', at: outer(2), on: 2 },
+          { take: 1 },
+          { put: 'cone', at: outer(3), on: 2 },
         ],
       },
-      { id: 'tree', title: 'A new tree', plan: [{ tree: outer(3) }] },
+      { id: 'tree', title: 'A new tree', plan: [{ tree: outer(1) }] },
     ],
     why: 'A cone finishes a tree in one trip. A new tree takes far longer, and half of one earns little.',
   },
@@ -218,8 +218,8 @@ export const SITUATIONS: readonly Situation[] = [
       { id: 'hold', title: 'Keep the block in the claw', plan: [] },
       {
         id: 'squeeze',
-        title: 'Squeeze it between two trees',
-        plan: [{ put: 'block', at: { container: 2, outwards: 0.02 }, on: 0 }],
+        title: 'Squeeze it in front of a tree',
+        plan: [{ put: 'block', at: { ...outer(2), back: -0.04 }, on: 0 }],
       },
       { id: 'mat', title: 'Set it down on the mat', plan: [{ drop: true }] },
     ],
