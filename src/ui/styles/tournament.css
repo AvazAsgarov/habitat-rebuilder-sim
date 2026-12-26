@@ -531,4 +531,19 @@
   .day-words .day-place {
     font-size: 1.75rem;
   }
+
+  /* Side by side the two buttons leave more of the picture. */
+  .day[data-state='over'] .day-plate {
+    grid-template-columns: 1.35fr 1fr;
+  }
+
+  .day[data-state='over'] .day-words {
+    grid-column: 1 / -1;
+  }
+
+  .day[data-state='over'] .day-plate > .button {
+    padding-inline: 0.4rem;
+    line-height: 1.15;
+    white-space: normal;
+  }
 }

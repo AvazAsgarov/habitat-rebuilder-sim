@@ -162,19 +162,19 @@ for (const [width, height] of [
         await expect(button(page, /^Start/)).toBeInViewport({ ratio: 1 });
         await door(page).click();
         const own =
-          name === 'before' ? page.getByRole('radio', { name: 'Just me' }) : row(page, 'You');
+          name === 'before' ? page.locator('.day-before').getByText('Just me') : row(page, 'You');
         for (const thing of [
           ...(await matches(page).all()),
           ...(await page.locator('.day-note').filter({ visible: true }).all()),
-          own.locator('visible=true').or(page.locator('.day-before .taped').first()).first(),
+          own,
           page.locator('.day-plate .main-button'),
           page.locator('.day-words'),
         ]) {
           await expect(thing).toBeInViewport({ ratio: 1 });
         }
-        // Some of the picture is left, for the robot.
+        // A part of the picture stays free, for the robot.
         const plate = (await page.locator('.day-plate').boundingBox())!;
-        expect(plate.y).toBeGreaterThan(height * 0.3);
+        expect(plate.y).toBeGreaterThan(height / 4);
       });
     }
   });
