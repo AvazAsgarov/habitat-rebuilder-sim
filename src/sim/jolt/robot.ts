@@ -223,12 +223,15 @@ export class RobotBodies {
     for (const link of this.links[side]) link.SetEnabled(isLinked);
   }
 
-  /** The hub of an omni wheel turns freely. All the torque of the motor is at the tread. */
   driveWheel(index: number, order: MotorOrder): void {
     this.engine.refreshContacts(this.wheels[index]!);
     const tread = this.treads.get(index);
-    if (tread) this.engine.refreshContacts(tread);
-    (this.treadJoints.get(index) ?? this.wheelJoints[index]!).drive(order);
+    if (!tread) return this.wheelJoints[index]!.drive(order);
+    this.engine.refreshContacts(tread);
+    this.treadJoints.get(index)!.drive(order);
+    // The hub turns with its tread, with all the torque the motor could give.
+    const limit = this.definition.driveMotor.stallTorque;
+    this.wheelJoints[index]!.drive({ speed: this.wheelSpeed(index), limit });
   }
 
   /** Call it right before a step, so that `push` can tell afterwards what the step changed. */
