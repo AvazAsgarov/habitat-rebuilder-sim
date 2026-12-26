@@ -1,0 +1,89 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { quietButtons, type QuietButtons } from './quiet-buttons';
+
+/** The clock of the page. */
+let now = 0;
+/** Pictures that the page has asked for. A slow computer draws them late. */
+let pictures: (() => void)[] = [];
+let isVisible = true;
+let window: EventTarget;
+let page: EventTarget;
+let buttons: QuietButtons;
+
+beforeEach(() => {
+  now = 0;
+  pictures = [];
+  isVisible = true;
+  window = new EventTarget();
+  page = Object.assign(new EventTarget(), { checkVisibility: () => isVisible });
+  vi.stubGlobal('window', window);
+  vi.stubGlobal('performance', { now: () => now });
+  vi.stubGlobal('requestAnimationFrame', (draw: () => void) => pictures.push(draw));
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => (pictures[id - 1] = () => {}));
+  vi.stubGlobal('setTimeout', (run: () => void) => run());
+  buttons = quietButtons(page as HTMLElement);
+});
+afterEach(() => vi.unstubAllGlobals());
+
+/** Draws the page at this moment. */
+function draw(at: number): void {
+  now = at;
+  for (const picture of pictures) picture();
+}
+
+/** Whether a press reaches the buttons. A busy page hears of it only when it has time. */
+function reaches(key: ' ' | 'Enter', madeAt: number, heardAt = madeAt): boolean {
+  now = heardAt;
+  const event = Object.assign(new Event('keydown', { cancelable: true }), {
+    key,
+    code: key === ' ' ? 'Space' : key,
+    repeat: false,
+  });
+  Object.defineProperty(event, 'timeStamp', { value: madeAt });
+  page.dispatchEvent(event);
+  return !event.defaultPrevented;
+}
+
+test.each([20, 300, 1200, 4000])(
+  'a page that needs %i ms for its first picture takes no press from the match',
+  (drawnAt) => {
+    buttons.arm(1000);
+    // Made while the old picture was still on the screen.
+    for (let at = 0; at < drawnAt; at += 100) expect(reaches('Enter', at)).toBe(false);
+    draw(drawnAt);
+    expect(reaches(' ', drawnAt + 900)).toBe(false);
+    expect(reaches(' ', drawnAt + 1900)).toBe(true);
+  },
+);
+
+test('a press from before the first picture does not count, however late the page hears of it', () => {
+  buttons.arm(1000);
+  draw(2500);
+  expect(reaches('Enter', 2400, 9000)).toBe(false);
+  expect(reaches('Enter', 2600, 9000)).toBe(false);
+  expect(reaches('Enter', 9000)).toBe(true);
+});
+
+test('a page that appears twice counts from its last picture', () => {
+  buttons.arm(1000);
+  buttons.arm(1000);
+  draw(800);
+  expect(reaches('Enter', 1700)).toBe(false);
+  expect(reaches('Enter', 2700)).toBe(true);
+});
+
+test('the second starts anew when somebody comes back to the window', () => {
+  buttons.arm(1000);
+  draw(0);
+  now = 20_000;
+  window.dispatchEvent(new Event('focus'));
+  expect(reaches(' ', 20_500)).toBe(false);
+  expect(reaches(' ', 21_500)).toBe(true);
+});
+
+test('a page that is not shown does not care about the window', () => {
+  isVisible = false;
+  now = 20_000;
+  window.dispatchEvent(new Event('focus'));
+  expect(buttons.isOpen(20_000)).toBe(true);
+});
