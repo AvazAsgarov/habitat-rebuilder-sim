@@ -63,6 +63,8 @@ const DAMAGE = 12;
 const HUNTED = 30;
 /** After so many seconds without a way, a piece that it had given up is better than none. */
 const TRIES_AGAIN = 3;
+/** For so many seconds after it was blocked it looks for a wide way. */
+const BLOCKED = 20;
 /** With less time than this it does not drive back any more. */
 const TOO_LATE = 5;
 
@@ -84,6 +86,7 @@ export class Play {
   private readonly fetching = new Pace();
   private readonly delivering = new Pace();
   private readonly misses = new Misses();
+  private blockedAt = -Infinity;
 
   constructor(
     private readonly player: Player,
@@ -154,7 +157,8 @@ export class Play {
       this.misses.pieces.clear();
       return size > 0 ? 'no way' : 'nothing left';
     }
-    const outlook = this.outlook();
+    const wasBlocked = player.time - this.blockedAt < BLOCKED;
+    const outlook = { ...this.outlook(), wasBlocked };
     const way = yield* wayToGoal(player, errands, outlook);
     if (!way || way.trouble > this.mostTrouble) return 'no way';
     const { option } = way.goal;
@@ -165,6 +169,7 @@ export class Play {
     // Next time something else is worth a try first.
     const isElusive = failure === 'gone' && option.do === 'tidy';
     if (failure === 'missed' || failure === 'blocked' || isElusive) this.misses.note(way.goal);
+    if (failure === 'blocked') this.blockedAt = player.time;
     if (failure === null && option.do === 'take') this.fetching.note(player.time - start);
     if (failure === null && option.do === 'set down') this.delivering.note(player.time - start);
     return failure;
