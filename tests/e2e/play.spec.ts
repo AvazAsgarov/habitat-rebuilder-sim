@@ -144,6 +144,27 @@ test('the menu works before the field is there, and an early start waits for it'
   await expect(page.locator('#view')).toHaveCSS('opacity', '1');
 });
 
+test('what somebody chose before the field was there stays', async ({ page }) => {
+  let bring = (): void => {};
+  const wanted = new Promise<void>((go) => (bring = go));
+  await page.route(VIEW, async (route) => {
+    await wanted;
+    await route.continue();
+  });
+  await page.goto('/');
+  const mode = page.getByRole('radio', { name: 'Full match' });
+  const robot = page.locator('.picker input:checked');
+  const before = await robot.inputValue();
+  await mode.check({ force: true });
+  await page.getByRole('button', { name: 'Next robot', exact: true }).click();
+  const chosen = await robot.inputValue();
+  expect(chosen).not.toBe(before);
+  bring();
+  await expect(page.locator('#view')).toHaveCSS('opacity', '1', { timeout: 30_000 });
+  await expect(mode).toBeChecked();
+  await expect(robot).toHaveValue(chosen);
+});
+
 test('when the field cannot be loaded the page says what to do', async ({ page, problems }) => {
   await page.route(VIEW, (route) => route.abort());
   await page.goto('/');
