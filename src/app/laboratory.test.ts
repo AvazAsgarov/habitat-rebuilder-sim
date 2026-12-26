@@ -9,6 +9,7 @@ class FakeWorker {
   onmessage: ((event: { data: FromLabWorker }) => void) | null = null;
   onerror: ((event: { message: string }) => void) | null = null;
   readonly asked: ToLabWorker[] = [];
+  private finished = 0;
   isGone = false;
   constructor() {
     workers.push(this);
@@ -22,13 +23,15 @@ class FakeWorker {
   say(data: FromLabWorker): void {
     this.onmessage?.({ data });
   }
-  get job() {
-    return this.asked.filter((message) => message.type === 'play').at(-1)!;
+  /** The matches that it still plays. */
+  get jobs() {
+    return this.asked.filter((message) => message.type === 'play').slice(this.finished);
   }
-  /** The match is over after so many milliseconds. */
+  /** Its oldest match is over after so many milliseconds. */
   finish(ms = 0): void {
     clock += ms;
-    const { plan, seed } = this.job;
+    const { plan, seed } = this.jobs[0]!;
+    this.finished += 1;
     const run = { plan, seed, seconds: [], result: {} } as unknown as PlanRun;
     this.say({ type: 'done', run });
   }
@@ -88,13 +91,26 @@ test('every field is played with all plans before the next one begins', () => {
   expect(view.matches.filter(({ run }) => run)).toHaveLength(1);
 });
 
-test('the page hears of every second', () => {
+test('on a small computer the three plans still grow side by side', () => {
   const lab = laboratory(3);
   lab.choose(CHOICE);
   lab.compare();
-  workers[0]!.say({ type: 'second', second });
-  workers[0]!.say({ type: 'second', second });
-  expect(view.matches).toMatchObject([{ plan: BUILDING_PLANS[0], seconds: [second, second] }]);
+  const [worker] = workers as [FakeWorker];
+  expect(worker.jobs.map(nameOf)).toEqual(BUILDING_PLANS.map((plan) => `${plan} 1`));
+  for (const plan of BUILDING_PLANS) worker.say({ type: 'second', plan, seed: 1, second });
+  worker.say({ type: 'second', plan: BUILDING_PLANS[1], seed: 1, second });
+  expect(view.matches.map(({ seconds }) => seconds)).toEqual([
+    [second],
+    [second, second],
+    [second],
+  ]);
+  // There is no time for a second field, but the worker has to finish the first one.
+  worker.finish(60_000);
+  expect(worker).toMatchObject({ isGone: false });
+  expect(worker.jobs).toHaveLength(2);
+  worker.finish();
+  worker.finish();
+  expect(view).toMatchObject({ isRunning: false, watchable: [...BUILDING_PLANS] });
 });
 
 test('a fast computer plays eight fields, a slow one as many as fit into a minute', () => {
@@ -110,27 +126,33 @@ test('a fast computer plays eight fields, a slow one as many as fit into a minut
     lab.compare();
     while (view.isRunning) {
       clock += ms;
-      for (const worker of busy().filter(({ asked }) => asked.length > 0)) {
-        if (view.isRunning) worker.finish();
-      }
+      for (const worker of busy().filter(({ jobs }) => jobs.length > 0)) worker.finish();
     }
     expect(fieldsOf(view.matches), `${ms} ms`).toHaveLength(fields);
     expect(view.matches).toHaveLength(3 * fields);
   }
 });
 
-test('a stop ends every worker at once, and only whole matches stay', () => {
+test('a stop ends every worker at once, and only whole matches count from then on', () => {
   const lab = laboratory(8);
   lab.choose(CHOICE);
   lab.compare();
   workers[0]!.finish(1000);
+  workers[1]!.say({ type: 'second', plan: BUILDING_PLANS[1], seed: 1, second });
   lab.stop();
   expect(busy()).toEqual([]);
   expect(view).toMatchObject({ isRunning: false, watchable: [] });
-  expect(view.matches).toHaveLength(1);
+  const over = (): number => view.matches.filter(({ run }) => run).length;
+  expect(over()).toBe(1);
+  // The chart keeps what it had, until somebody asks for something new.
+  expect(view.matches).toContainEqual(
+    expect.objectContaining({ plan: BUILDING_PLANS[1], seed: 1, seconds: [second], run: null }),
+  );
   // What was on its way arrives too late.
   workers[1]!.finish();
-  expect(view.matches).toHaveLength(1);
+  expect(over()).toBe(1);
+  lab.compare();
+  expect(view.matches.flatMap(({ seconds }) => seconds)).toEqual([]);
 });
 
 test('more matches go on where the last ones ended', () => {
@@ -140,7 +162,11 @@ test('more matches go on where the last ones ended', () => {
   workers[0]!.finish(1000);
   lab.stop();
   lab.compare();
-  expect(workers[1]!.job).toMatchObject({ plan: BUILDING_PLANS[1], seed: 1 });
+  expect(workers[1]!.jobs.map(nameOf)).toEqual([
+    `${BUILDING_PLANS[1]} 1`,
+    `${BUILDING_PLANS[2]} 1`,
+    `${BUILDING_PLANS[0]} 2`,
+  ]);
 });
 
 test('another robot ends the comparison, and what was played comes back with the first one', () => {

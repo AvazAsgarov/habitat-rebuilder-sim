@@ -32,7 +32,12 @@ type Rival = BotSkill | 'nobody';
 
 const BEFORE: Words = {
   title: 'Which plan earns more?',
-  detail: 'A bot plays whole matches with each of these plans. That takes about a minute.',
+  detail: 'A bot plays whole matches with each of these plans. That takes a minute or two.',
+};
+const STOPPED: Words = {
+  title: 'Stopped before the end',
+  detail:
+    'No field was played to its end with all three plans, so nobody can say which one is best.',
 };
 const FAILED: Words = {
   title: 'The matches could not be played',
@@ -163,7 +168,8 @@ export function createLabPage(
     const curves = curvesOf(view);
     const last = lastSecond(curves);
     const at = last === null ? MATCH_SECONDS : Math.min(chosen ?? last, last);
-    chart.show({ curves, at, showsEnds: !isRunning && last !== null, own: ownBest(view) });
+    const showsEnds = !isRunning && last === MATCH_SECONDS;
+    chart.show({ curves, at, showsEnds, own: ownBest(view) });
     table.show({ curves, at, watchable, robot: state.robot });
   }
 
@@ -180,7 +186,9 @@ export function createLabPage(
         ? FAILED
         : verdict
           ? verdictWords(verdict)
-          : BEFORE;
+          : matches.length > 0
+            ? STOPPED
+            : BEFORE;
     setGo(isRunning ? 'Stop' : verdict ? 'More matches' : 'Compare');
     setTitle(words.title);
     setDetail(words.detail);

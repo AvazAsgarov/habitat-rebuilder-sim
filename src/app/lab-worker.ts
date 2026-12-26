@@ -1,4 +1,4 @@
-/** Plays matches of the strategy lab next to the page, one after the other and as fast as it can. */
+/** Plays matches of the strategy lab next to the page, as fast as it can. */
 import wasmUrl from 'jolt-physics/jolt-physics.wasm.wasm?url';
 import type { BuildingPlan } from '../control/bot';
 import type { Session } from '../modes';
@@ -24,8 +24,13 @@ export type ToLabWorker =
   | { readonly type: 'look'; readonly time: number };
 
 export type FromLabWorker =
-  /** The next second has been played. */
-  | { readonly type: 'second'; readonly second: Second }
+  /** The next second of a match has been played. */
+  | {
+      readonly type: 'second';
+      readonly plan: BuildingPlan;
+      readonly seed: number;
+      readonly second: Second;
+    }
   | { readonly type: 'done'; readonly run: PlanRun }
   | ({ readonly type: 'review'; readonly setup: WorldSetup } & Review)
   | Extract<FromWorker, { type: 'scene' }>
@@ -40,6 +45,8 @@ const kept = new Map<BuildingPlan, Kept>();
 let watched: Kept | undefined;
 
 const send = (news: FromLabWorker): void => self.postMessage(news);
+/** On a small computer one worker plays several matches, a second of each in turn. */
+const othersTurn = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
 
 async function play({
   choice,
@@ -56,7 +63,10 @@ async function play({
     onSession(session) {
       if (keep) kept.set(plan, { setup, session });
     },
-    onSecond: (second) => send({ type: 'second', second }),
+    onSecond(second) {
+      send({ type: 'second', plan, seed, second });
+      return othersTurn();
+    },
   });
   send({ type: 'done', run });
 }

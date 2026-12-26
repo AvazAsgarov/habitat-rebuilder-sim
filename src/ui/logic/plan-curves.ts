@@ -5,13 +5,15 @@ import { curveOf, finished, sharedSeeds, type CurvePoint, type LabView } from '.
 
 /**
  * While the bot plays, every match draws along. Afterwards only the fields count that every plan has
- * played to the end: the chart must not say anything else than the words below it.
+ * played to the end: the chart must not say anything else than the words below it. If it was stopped
+ * before there was such a field, the chart keeps what it had.
  */
 export function curvesOf({ matches, isRunning }: LabView): Map<BuildingPlan, CurvePoint[]> {
   const seeds = sharedSeeds(finished(matches), BUILDING_PLANS);
-  const shown = isRunning
-    ? matches
-    : matches.filter(({ run, seed }) => run && seeds.includes(seed));
+  const shown =
+    isRunning || seeds.length === 0
+      ? matches
+      : matches.filter(({ run, seed }) => run && seeds.includes(seed));
   return new Map(
     BUILDING_PLANS.map((plan) => {
       const own = shown.filter((match) => match.plan === plan);

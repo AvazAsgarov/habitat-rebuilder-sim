@@ -42,6 +42,11 @@ test('afterwards only fields count that every plan has played', () => {
   expect(lastSecond(curvesOf(view(false, match(first, 1, true, 0, 10))))).toBeNull();
 });
 
+test('a stop before the first field is over leaves the chart as it was', () => {
+  const matches = BUILDING_PLANS.map((plan) => match(plan, 1, false, 0, 10, 20));
+  expect(curvesOf(view(false, ...matches))).toEqual(curvesOf(view(true, ...matches)));
+});
+
 test('a few lost points take little room, and the scale does not begin with them', () => {
   expect(chartScale([])).toEqual({ from: 0, to: 600, step: 100 });
   expect(chartScale([-5, 40])).toEqual({ from: -50, to: 600, step: 100 });

@@ -62,26 +62,29 @@ export async function runPlan(
     readonly makeWorld?: WorldFactory;
     /** Gets the match itself. When it is over, its recording can still be watched. */
     readonly onSession?: (session: Session) => void;
-    /** Called for every second as soon as it has been played. */
-    readonly onSecond?: (second: Second, at: number) => void;
+    /**
+     * Called for every second as soon as it has been played. The match goes on when that is done, so
+     * several matches can take turns.
+     */
+    readonly onSecond?: (second: Second, at: number) => unknown;
   } = {},
 ): Promise<PlanRun> {
   const session = await Session.create(matchOf(choice, plan, seed), makeWorld);
   onSession?.(session);
   const seconds: Second[] = [];
-  const note = (score: TeamScore): void => {
+  const note = async (score: TeamScore): Promise<void> => {
     seconds.push(secondOf(score));
-    onSecond?.(seconds.at(-1)!, seconds.length - 1);
+    await onSecond?.(seconds.at(-1)!, seconds.length - 1);
   };
   try {
     while (!session.isOver) {
-      if (session.elapsed >= seconds.length) note(session.update().status.scores.blue!);
+      if (session.elapsed >= seconds.length) await note(session.update().status.scores.blue!);
       session.step();
     }
     const { result } = session.update();
     // The pieces have come to rest now, and only that counts.
     seconds.pop();
-    note(result!.score);
+    await note(result!.score);
     return { plan, seed, seconds, result: result! };
   } finally {
     session.dispose();

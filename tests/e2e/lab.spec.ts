@@ -19,7 +19,7 @@ const MADE_UP = `
       const share = isLate ? Math.max(0, at - 120) / 60 : at / 180;
       return { total: Math.round(most * share), trees: Math.floor(6 * share), unfinished: 1, penalties: 0 };
     });
-    for (const second of seconds) self.postMessage({ type: 'second', second });
+    for (const second of seconds) self.postMessage({ type: 'second', plan, seed, second });
     const result = { score: { total: most, items: [] }, log: [] };
     self.postMessage({ type: 'done', run: { plan, seed, seconds, result } });
   };

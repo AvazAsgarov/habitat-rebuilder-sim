@@ -38,12 +38,14 @@ const real = (): Surroundings => ({
   cores: navigator.hardwareConcurrency || FREE_CORES,
 });
 
-/** A match that a worker plays right now. */
+/** A match that is played right now. */
 interface Running extends LabMatch {
+  readonly worker: Worker;
   readonly keep: boolean;
   readonly begunAt: number;
 }
 
+const nameOf = ({ plan, seed }: Pick<LabMatch, 'plan' | 'seed'>): string => `${plan} ${seed}`;
 const keyOf = ({ robotId, pace, treeValue, opponent }: LabChoice): string =>
   [robotId, pace, treeValue, opponent?.robotId, opponent?.skill].join();
 
@@ -51,7 +53,9 @@ export class Laboratory {
   /** Everything that was played since the page was loaded. A choice that comes back keeps its matches. */
   private readonly played = new Map<string, readonly PlanRun[]>();
   private choice: LabChoice | null = null;
-  private readonly running = new Map<Worker, Running>();
+  private readonly running = new Map<string, Running>();
+  /** Somebody stopped them before their end. */
+  private givenUp: readonly LabMatch[] = [];
   /** After a comparison: the workers that still have a match to watch. */
   private readonly keepers = new Map<BuildingPlan, Worker>();
   private hasFailed = false;
@@ -90,15 +94,19 @@ export class Laboratory {
     for (const worker of workers) {
       worker.onmessage = ({ data }: MessageEvent<FromLabWorker>) => this.hear(worker, data);
       worker.onerror = ({ message }) => this.fail(message);
-      this.employ(worker, workers.length);
     }
+    // The three plans always grow side by side. With one or two workers they share them.
+    const places = Math.max(count, BUILDING_PLANS.length);
+    for (let place = 0; place < places; place++) this.employ(workers[place % count]!, places);
     this.tell();
   }
 
-  /** Every match that is not over is lost, and the computer is quiet at once. */
+  /** The computer is quiet at once. Of the matches that are not over only the picture stays. */
   stop(): void {
     if (!this.isRunning) return;
+    const matches = [...this.running.values()];
     this.end();
+    this.givenUp = matches;
     this.tell();
   }
 
@@ -126,11 +134,13 @@ export class Laboratory {
 
   /** What a worker has sent before can still arrive, so nobody listens to it any more. */
   private end(): void {
-    for (const worker of new Set([...this.running.keys(), ...this.keepers.values()])) {
+    const players = [...this.running.values()].map(({ worker }) => worker);
+    for (const worker of new Set([...players, ...this.keepers.values()])) {
       worker.onmessage = null;
       worker.terminate();
     }
     this.running.clear();
+    this.givenUp = [];
     this.keepers.clear();
     this.watched = null;
     this.hasFailed = false;
@@ -142,31 +152,35 @@ export class Laboratory {
     if (news.type === 'review') {
       return this.audience.open({ ...news, choice: this.choice!, from: this.from });
     }
-    const match = this.running.get(worker)!;
+    const name = nameOf(news.type === 'done' ? news.run : news);
+    const match = this.running.get(name)!;
     if (news.type === 'second') {
-      this.running.set(worker, { ...match, seconds: [...match.seconds, news.second] });
+      this.running.set(name, { ...match, seconds: [...match.seconds, news.second] });
       return this.tell();
     }
-    const count = this.running.size;
-    this.running.delete(worker);
+    const places = this.running.size;
+    this.running.delete(name);
     this.played.set(keyOf(this.choice!), [...this.runs, news.run]);
     if (match.keep) this.keepers.set(match.plan, worker);
     this.matchMs = this.around.now() - match.begunAt;
-    this.employ(worker, count);
+    this.employ(worker, places);
     this.tell();
   }
 
-  /** The next match for one of so many workers, or the evening off. */
-  private employ(worker: Worker, workers: number): void {
-    const next = this.nextMatch(workers);
+  /** The next match for a worker, or the evening off. So many matches are played side by side. */
+  private employ(worker: Worker, places: number): void {
+    const next = this.nextMatch(places);
     if (!next) {
-      if (![...this.keepers.values()].includes(worker)) worker.terminate();
+      const isNeeded =
+        [...this.running.values()].some((match) => match.worker === worker) ||
+        [...this.keepers.values()].includes(worker);
+      if (!isNeeded) worker.terminate();
       return;
     }
     const { plan, seed } = next;
     const keep = this.begun === 1;
-    this.running.set(worker, {
-      ...{ plan, seed, keep, seconds: [], run: null },
+    this.running.set(nameOf(next), {
+      ...{ plan, seed, keep, worker, seconds: [], run: null },
       begunAt: this.around.now(),
     });
     const choice = this.choice!;
@@ -174,14 +188,14 @@ export class Laboratory {
   }
 
   /** Every field is played with all plans before the result says anything, so they come together. */
-  private nextMatch(workers: number): Pick<LabMatch, 'plan' | 'seed'> | null {
+  private nextMatch(places: number): Pick<LabMatch, 'plan' | 'seed'> | null {
     const known = [...this.runs, ...this.running.values()];
     for (let seed = 1; ; seed++) {
       const here = known.filter((match) => match.seed === seed).map(({ plan }) => plan);
       const plan = BUILDING_PLANS.find((one) => !here.includes(one));
       if (!plan) continue;
       if (here.length === 0) {
-        if (!this.isTimeForAField(workers)) return null;
+        if (!this.isTimeForAField(places)) return null;
         this.begun += 1;
       }
       return { plan, seed };
@@ -189,10 +203,10 @@ export class Laboratory {
   }
 
   /** The first field is always played, however slow the computer is. */
-  private isTimeForAField(workers: number): boolean {
+  private isTimeForAField(places: number): boolean {
     if (this.begun === 0) return true;
     const passed = this.around.now() - this.startedAt;
-    const rounds = Math.ceil(BUILDING_PLANS.length / workers);
+    const rounds = Math.ceil(BUILDING_PLANS.length / places);
     return this.begun < MOST_FIELDS && passed + rounds * this.matchMs <= BUDGET_MS;
   }
 
@@ -205,12 +219,12 @@ export class Laboratory {
   }
 
   private tell(): void {
-    const { choice, isRunning, hasFailed, keepers } = this;
+    const { choice, isRunning, hasFailed, keepers, givenUp } = this;
     if (!choice) return;
     const done = this.runs.map((run): LabMatch => ({ ...run, run }));
     this.audience.show({
       choice,
-      matches: [...done, ...this.running.values()],
+      matches: [...done, ...givenUp, ...this.running.values()],
       isRunning,
       hasFailed,
       watchable: isRunning ? [] : [...keepers.keys()],

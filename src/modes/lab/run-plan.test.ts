@@ -25,5 +25,14 @@ test('the same plan on the same field gives the same curve, and it ends with the
   const { status } = session!.lookAt(90)!;
   expect(status.scores.blue!.total).toBe(seconds[90]!.total);
 
-  expect(await runPlan(CHOICE, 'nearest-first', 3)).toEqual(run);
+  // On a small computer another match takes turns with it, and it may not leave a trace.
+  const turn = () => new Promise((resolve) => setTimeout(resolve));
+  const giveUp = (_: Second, at: number) =>
+    at < 60 ? turn() : Promise.reject(new Error('enough'));
+  const [again, other] = await Promise.allSettled([
+    runPlan(CHOICE, 'nearest-first', 3, { onSecond: turn }),
+    runPlan(CHOICE, 'tree-by-tree', 3, { onSecond: giveUp }),
+  ]);
+  expect(other.status).toBe('rejected');
+  expect(again).toEqual({ status: 'fulfilled', value: run });
 }, 180_000);
