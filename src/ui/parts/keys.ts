@@ -121,7 +121,7 @@ export function keyHelp(
         { keys: ['Mouse'], text: 'Drag to look around, wheel to zoom' },
         {
           keys: [signs.page('rescue')],
-          text: `Rescue a stuck or broken robot (costs ${-RULES['P-TOUCH'].points})`,
+          text: `Rescue or repair the robot (${-RULES['P-TOUCH'].points} points, free in your Starting Plot)`,
           brief: 'Rescue',
         },
         // The card of a penalty names this key, at the moment when there is something to see.

@@ -33,9 +33,30 @@ function cone(foot: number): string {
   );
 }
 
+const FEET = [0, -BLOCK_H, -2 * BLOCK_H] as const;
+const SHAPES = [block(FEET[0]), block(FEET[1]), cone(FEET[2])];
+
 /** `share` from 0 to 1. Only a whole skill is a whole tree. */
 export function skillTree(share: number): SVGSVGElement {
   const there = Math.floor(share * PIECES + 1e-9);
+  return drawing(
+    'skill-tree',
+    SHAPES.map((shape, index) => `<g class="${index < there ? 'is-there' : ''}">${shape}</g>`),
+  );
+}
+
+/** A tree whose pieces say as which one of all they were set, from the bottom up. */
+export function numberedTree(order: readonly [number, number, number]): SVGSVGElement {
+  return drawing(
+    'numbered-tree',
+    SHAPES.map((shape, index) => {
+      const middle = FEET[index]! - (index === 2 ? CONE_H * 0.28 : BLOCK_H * 0.2);
+      return `<g>${shape}<text y="${middle}">${order[index]}</text></g>`;
+    }),
+  );
+}
+
+function drawing(name: string, pieces: readonly string[]): SVGSVGElement {
   const height = 2 * BLOCK_H + CONE_H;
   const below = BLOCK_R * FLAT;
   const box = [
@@ -44,10 +65,7 @@ export function skillTree(share: number): SVGSVGElement {
     2 * (BLOCK_R + MARGIN),
     height + below + 2 * MARGIN,
   ];
-  const pieces = [block(0), block(-BLOCK_H), cone(-2 * BLOCK_H)];
   return svg(
-    `<svg class="skill-tree" viewBox="${box.join(' ')}" aria-hidden="true" focusable="false">${pieces
-      .map((shape, index) => `<g class="${index < there ? 'is-there' : ''}">${shape}</g>`)
-      .join('')}</svg>`,
+    `<svg class="${name}" viewBox="${box.join(' ')}" aria-hidden="true" focusable="false">${pieces.join('')}</svg>`,
   );
 }

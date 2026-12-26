@@ -1,20 +1,41 @@
 /** With two robots on the field, nothing is put on top of anything else. */
 import { expect, test } from 'vitest';
 import { ROBOTS } from '../robots';
-import { IDENTITY, type Quat } from '../shared/math';
-import { FIELD_SIZE, PLAN, rectToWorld, START_POSES, TEAMS } from '../spec/field';
+import { IDENTITY, rotate, type Quat } from '../shared/math';
+import {
+  CONTAINER_SPOTS,
+  FACINGS,
+  FIELD_SIZE,
+  PLAN,
+  rectToWorld,
+  START_POSES,
+  startPose,
+  TEAMS,
+} from '../spec/field';
 import { apart, inside } from './geometry';
 import { ROBOT, run, standing } from './testing';
 import { IDLE } from './types';
 import { PhysicsWorld } from './world';
 
-test.each(ROBOTS)('$name starts inside the Starting Plot of either team', async ({ id }) => {
-  const robots = TEAMS.map((team) => ({ team, robotId: id, pose: START_POSES[team] }));
-  const world = await PhysicsWorld.create({ pieces: [], robots });
-  const plots = [rectToWorld(PLAN.bluePlot), rectToWorld(PLAN.redPlot)];
-  world['robots'].forEach((robot, i) => expect(inside(plots[i]!, robot.outline())).toBe(true));
-  world.dispose();
-});
+const starts = ROBOTS.flatMap((robot) => FACINGS.map((facing) => ({ ...robot, facing })));
+
+test.each(starts)(
+  '$name starts inside the Starting Plot of either team and looks at the $facing',
+  async ({ id, facing }) => {
+    const robots = TEAMS.map((team) => ({ team, robotId: id, pose: startPose(team, facing) }));
+    const world = await PhysicsWorld.create({ pieces: [], robots });
+    const plots = [rectToWorld(PLAN.bluePlot), rectToWorld(PLAN.redPlot)];
+    world['robots'].forEach((robot, i) => expect(inside(plots[i]!, robot.outline())).toBe(true));
+    world.observe().robots.forEach(({ position, rotation }) => {
+      const ahead = rotate(rotation, [1, 0, 0]);
+      const target =
+        facing === 'nursery' ? [0, position[2]] : [position[0], CONTAINER_SPOTS[0]!.position[2]];
+      const way = [target[0]! - position[0], target[1]! - position[2]];
+      expect((ahead[0] * way[0]! + ahead[2] * way[1]!) / Math.hypot(...way)).toBeCloseTo(1, 3);
+    });
+    world.dispose();
+  },
+);
 
 const ALONG_WALL: Quat = [Math.SQRT1_2, 0, 0, Math.SQRT1_2];
 const TOWARDS_WALL: Quat = [0, 0, Math.SQRT1_2, Math.SQRT1_2];

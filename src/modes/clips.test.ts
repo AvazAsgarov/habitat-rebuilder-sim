@@ -211,6 +211,14 @@ describe('the last mistake', () => {
   });
 });
 
+test('a scene knows whether the rule is clear there', () => {
+  const [push, crash, bumper] = clipsOf(
+    [moment(10, { byPush: true }), moment(20), moment(30, { rule: 'P-CROSS', onBumper: true })],
+    WHOLE,
+  );
+  expect([push!.byPush, crash!.byPush, bumper!.onBumper]).toEqual([true, undefined, true]);
+});
+
 test('what counted most is the biggest change of the score, and the first of several', () => {
   const clips = clipsOf([loose(10), tree(20), fall(30), moment(40)], WHOLE);
   expect(biggest(clips)).toMatchObject({ kind: 'tree', time: 20 });

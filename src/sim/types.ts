@@ -74,6 +74,8 @@ export interface DriveOrder {
 export interface JointState {
   readonly position: number;
   readonly target: number;
+  /** Metres or radians per second. */
+  readonly speed: number;
 }
 
 /** Each wheel has a chain of its own to the motor of its side. */

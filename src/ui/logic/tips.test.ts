@@ -32,6 +32,14 @@ test('who crossed at the bumper reads about the bumper, not about tape', () => {
   expect(tipFor('P-CROSS', [crossing(true), crossing()])).toBe(RULES['P-CROSS'].tip);
 });
 
+test('who crossed beside the nursery reads about the green tape', () => {
+  const beside = event('P-CROSS', { inLane: true });
+  const { tip } = wordsFor(beside);
+  expect(tip).toMatch(/green tape/);
+  expect(tipFor('P-CROSS', [beside])).toBe(tip);
+  expect(tipFor('P-CROSS', [beside, event('P-CROSS')])).toBe(RULES['P-CROSS'].tip);
+});
+
 test('the tips for two trees in a container give the room that is really there', () => {
   const [first, second] = treePlaces('blue');
   const middle = CONTAINER_SPOTS[first!.container]!.position[0];

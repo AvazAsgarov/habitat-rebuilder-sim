@@ -264,19 +264,23 @@ test('a click on the speed that is already on is a choice, too', async ({ page }
   await expect(page.locator('.go .speed')).toHaveText('calm speed');
 });
 
-test('breakdowns are off until the player wants them, and stay on after a reload', async ({
+test('breakdowns and the start direction are as the player wants, also after a reload', async ({
   page,
 }) => {
   await drawRarely(page);
   const breakdowns = (name: string): Locator =>
     page.getByRole('group', { name: 'Breakdowns' }).getByRole('radio', { name });
+  const direction = page.getByRole('group', { name: 'Start direction' });
   await page.goto('/');
   await page.getByRole('button', { name: 'Settings' }).click();
   await expect(breakdowns('Off')).toBeChecked();
   await page.getByRole('group', { name: 'Breakdowns' }).getByText('On', { exact: true }).click();
+  await expect(direction.getByRole('radio', { name: 'Containers' })).toBeChecked();
+  await direction.getByText('Nursery', { exact: true }).click();
   await page.reload();
   await page.getByRole('button', { name: 'Settings' }).click();
   await expect(breakdowns('On')).toBeChecked();
+  await expect(direction.getByRole('radio', { name: 'Nursery' })).toBeChecked();
 });
 
 test('the mode is remembered after leaving a match and after a reload', async ({ page }) => {
@@ -324,17 +328,49 @@ test('every mode is under its group, and each group remembers its last one', asy
   await expect(mode('Ramp run')).toBeChecked();
 });
 
-test('what opens a page is there, and nothing starts that nobody sees', async ({ page }) => {
+test('what opens a page is there, beside the mode that can start', async ({ page }) => {
   await drawRarely(page);
   await page.goto('/');
   await page.locator('.group', { hasText: 'Think' }).click();
-  await expect(page.getByRole('button', { name: 'Start' })).toBeHidden();
-  await page.keyboard.press('Enter');
+  await expect(page.getByRole('radio', { name: 'Be the referee' })).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+  // Bots drive both robots, so there is nothing to choose about them.
+  for (const name of ['Champion', 'Hard']) {
+    await expect(page.locator('.front label', { hasText: name })).toBeHidden();
+  }
+  // With the keyboard alone: from the mode on to a page, and Enter opens it.
+  await page.getByRole('radio', { name: 'Be the referee' }).focus();
+  await page.keyboard.press('ArrowDown');
   await expect(page.getByRole('button', { name: 'Compare robots' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Compare the robots');
   await back(page);
   await expect(page.getByRole('button', { name: 'Compare robots' })).toBeFocused();
+});
+
+test('the menu does not move away from under the pointer when it appears', async ({ page }) => {
+  await page.goto('/');
+  // It appears once more, and this time its movement stops at the first moment and at the last.
+  const [first, last] = await page.locator('.front').evaluate((front: HTMLElement) => {
+    front.hidden = true;
+    front.getBoundingClientRect();
+    front.hidden = false;
+    const at = (): number[][] =>
+      [...front.querySelectorAll('label, button')].map((one) => {
+        const { x, y } = one.getBoundingClientRect();
+        return [x, y];
+      });
+    const moving = front.getAnimations({ subtree: true });
+    for (const one of moving) {
+      one.pause();
+      one.currentTime = 0;
+    }
+    const before = at();
+    for (const one of moving) one.finish();
+    return [before, at()];
+  });
+  expect(first!.length).toBeGreaterThan(5);
+  expect(first).toEqual(last);
 });
 
 test('the arrows go through all entries, also those that open a page', async ({ page }) => {

@@ -365,7 +365,7 @@ const film = {
     Object.assign(settings, { robotId: robotNow(), camera: 'driver', level: 'easy', pace: null });
     const day = begin(1, { robotId: settings.robotId, crew: false, treeValue: 140 });
     const nothing = { results: [], runs: [], steps: [] };
-    ui.showHome({ ...settings, modeId: 'free-practice' }, nothing, day);
+    ui.showHome({ ...settings, modeId: 'free-practice' }, nothing, {}, day);
     await layout();
   },
 
@@ -421,7 +421,7 @@ const film = {
       mistakeOf: 'blue',
       cameraOf: () => 'driver' as const,
     } as const;
-    room = new ReplayRoom(ui, view, answer, SILENT);
+    room = new ReplayRoom(ui, () => view, answer, SILENT);
     room.open({ type: 'review', clips, ...rest }, audience);
     // The camera has to know what the plates hide before it chooses its place.
     await layout();
@@ -529,4 +529,6 @@ const film = {
 };
 export type Film = typeof film;
 Object.assign(window, { film });
+await clock.load(view.ready());
+screen.classList.add('is-drawn');
 document.title = 'ready';

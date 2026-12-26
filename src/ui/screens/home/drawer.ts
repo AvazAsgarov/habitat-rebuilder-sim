@@ -34,6 +34,7 @@ export function createDrawer(
   const open = (name: string): void => {
     opened.push({ name, openedBy: document.activeElement });
     show();
+    pages.find((page) => page.name === name)!.content.scrollTop = 0;
     title.focus({ preventScroll: true });
   };
   /** One page back, or to the title screen. */

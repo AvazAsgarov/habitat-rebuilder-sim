@@ -68,6 +68,9 @@ export interface IdleOptions {
 /** A replay has one more camera than a match: at the spot where the referee decided. */
 export type ReplayCamera = 'spot' | CameraMode;
 
+/** What somebody who judges a match looks at: all of it, or what belongs to one team. */
+export type Overview = 'field' | { readonly team: Team; readonly part: 'side' | 'containers' };
+
 /** How the camera at the spot walks while keys are held down, each from -1 to 1. */
 export interface SpotWalk {
   readonly right: number;
@@ -80,6 +83,11 @@ export interface SpotWalk {
  * Wherever a player may be named, no name means the first one.
  */
 export interface GameView {
+  /**
+   * Draws what was built last for the first time, and settles when the graphics card has finished
+   * that picture. A slow card needs seconds for it. Until then `render` would hold up the page.
+   */
+  firstPicture(): Promise<void>;
   /**
    * Builds the pieces and robots of a match; replaces the previous ones. One player has the whole
    * picture. Two have a half each, the first one on the left.
@@ -102,6 +110,8 @@ export interface GameView {
    * this player: whoever the scene is about, if that is a player.
    */
   lookFrom(camera: ReplayCamera, player?: Team): void;
+  /** In a replay: from in front at a whole part of the field. It turns like the camera at a spot. */
+  lookOver(place: Overview): void;
   /** Goes on until the next call. It moves only the camera at the spot. */
   walk(walk: SpotWalk): void;
   /**

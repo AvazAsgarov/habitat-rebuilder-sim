@@ -17,6 +17,8 @@ An unofficial 3D practice simulator for the GENIUS Olympiad 2027 robotics game, 
 | `npm run measure` | Lets an automatic driver play matches and drills with every robot and writes the results into `src/robots/measured.json`, `src/modes/measured-drills.json` and the documents. `npm run measure -- --only drills` plays only the drills |
 | `npm run measure:bot` | Lets the bot play on every level with every robot and writes the results into `src/control/bot/measured.json` and the documents. Many matches: push a branch `measure/<anything>` and [GitHub plays them](.github/workflows/measure.yml) in about 5 minutes |
 | `npm run measure:tournament` | Lets the teams of the tournament play each other and writes the results into `src/modes/tournament/match-book.json`. Many matches: push a branch `measure-tournament/<anything>` and [GitHub plays them](.github/workflows/measure-tournament.yml) |
+| `npm run measure:lab` | Plays the matches of the strategy lab without a page and prints the result. `-- --robots tree-lifter --pace calm --rival regular --seeds 8` chooses which |
+| `npm run measure:judged -- --seeds 1-8` | Plays the ten matches of "Be the referee" with eight seeds each, takes the best seed and writes `seeds.json` and `measured.json` in `src/modes/judging`. Run it when bots, physics or that list have changed. Many matches: push a branch `measure-judged/<anything>` and [GitHub plays them](.github/workflows/measure-judged.yml). Without `--seeds` it keeps the seeds |
 | `npm run films` | Films the trailer, the tutorial and the loops of the README anew. See [films](docs/design/films.md) |
 | `npm run build` | Type check and production build |
 | `npm run format` | Formats the code |
@@ -74,6 +76,7 @@ Everything up to `src/modes` runs without a browser, so matches can be tested in
 - Every penalty rule has a test that triggers it and one that comes close and does not.
 - Count time in physics steps. No `Math.random`, no clock time in `src/sim` to `src/modes`.
 - Do not weaken a test to make it pass.
+- Tune the bot on one set of seeds, and judge it on seeds that nobody has used yet. On the seeds of the tuning it always looks better than it is.
 - A change is finished only when the documents that describe it changed in the same pull request. Before an area is merged, somebody who did not build it reviews it and tries to break it. Every finding is fixed or written down as a [known gap](docs/status.md#known-gaps).
 - Public text is in English, in short sentences a 13-year-old can follow.
 - No personal data of any kind, no GENIUS logo or poster art.

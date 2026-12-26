@@ -42,6 +42,7 @@ export const ORDERS: Readonly<Record<PenaltyId, string>> = {
   'P-WALL': 'Keep the pieces off the wall',
   'P-TREE': 'Keep two trees apart',
   'P-LOOSE': 'Leave no loose piece behind',
+  'P-HELD': 'Do not hold a piece at the end',
   'P-CROSS': 'Stay on your side',
   'P-TOUCH': 'Do not get stuck',
   'P-CARRY': 'Never carry a fourth piece',

@@ -14,6 +14,7 @@ export const BOT_PACES: Record<BotSkill, Pace> = {
 
 /** A bot for one match. The same options and the same match give the same moves. */
 export const createBot = ({ skill, ...options }: BotOptions): Bot =>
-  new BotDriver({ ...options, level: SKILLS[skill], pace: BOT_PACES[skill] });
+  new BotDriver({ pace: BOT_PACES[skill], ...options, level: SKILLS[skill] });
 
+export { BUILDING_PLANS, type BuildingPlan } from './building-plan';
 export type * from './types';

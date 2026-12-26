@@ -1,0 +1,78 @@
+/** Time is up: what is wrong in the picture of one side? */
+import { END_RULES, type EndAnswer } from '../../../modes/judging';
+import { RULES, type EndPenaltyId } from '../../../spec/rules';
+import { judgeKey, pageKey, ruleKey } from '../../logic/key-names';
+import { SIDE_NAMES } from '../../logic/team-words';
+import { el, liveText, onChange } from '../../parts/dom';
+import { keycap } from '../../parts/keycaps';
+import { rulePicture } from '../../parts/rule-pictures';
+import type { EndPicture, JudgeActions, Ruling } from '../../types';
+import { answerButton } from './calling';
+import { mainKeyButton } from './key-button';
+import { signOf } from './watching';
+
+const WORDS: Record<EndAnswer['kind'], string> = {
+  right: 'Right!',
+  wrong: 'No, that is fine',
+  missed: 'You missed this',
+  open: 'Hard to say',
+  fine: 'Right, that is fine',
+};
+
+export function createEndPicture(judge: () => JudgeActions) {
+  const title = el('h2', {});
+  const setTitle = liveText(title);
+  const rows = END_RULES.map((rule, i) => {
+    const words = el('small', {});
+    const sign = el('span', { class: 'end-sign' });
+    const button = answerButton(
+      'call-rule',
+      ruleKey(i),
+      () => judge().mark(rule),
+      rulePicture(rule),
+      el('span', {}, RULES[rule].title, words),
+      sign,
+    );
+    return { rule, button, words, sign };
+  });
+  const goOn = document.createTextNode('');
+  const setAnswers = onChange((answers: EndPicture['answers']) => {
+    goOn.data = answers ? 'Go on' : 'Done';
+    rows.forEach(({ words, sign }, i) => {
+      const answer = answers?.[i];
+      words.textContent = answer ? WORDS[answer.kind] : '';
+      sign.replaceChildren(
+        ...(answer ? [signOf(answer.kind === 'fine' ? 'right' : answer.kind)] : []),
+      );
+    });
+  });
+  const setMarked = onChange((marked: ReadonlySet<EndPenaltyId>) => {
+    for (const { rule, button } of rows)
+      button.setAttribute('aria-pressed', String(marked.has(rule)));
+  });
+  const setShown = onChange((shown: string | null) => {
+    for (const { rule, button } of rows) button.classList.toggle('is-shown', rule === shown);
+  });
+
+  return {
+    element: el(
+      'div',
+      { class: 'judge-page judge-end' },
+      title,
+      el('p', {}, 'Time is up. What is wrong on this side? Mark it, or nothing.'),
+      el('p', { class: 'judge-look' }, keycap(pageKey('camera')), 'Look into the containers'),
+      el(
+        'div',
+        { class: 'call-rules', role: 'group', 'aria-label': 'What is wrong' },
+        ...rows.map(({ button }) => button),
+      ),
+      mainKeyButton(goOn, judgeKey('whistle'), () => judge().goOn()),
+    ),
+    draw({ team, marked, answers }: EndPicture, ruling: Ruling | null) {
+      setTitle(`${SIDE_NAMES[team]}\u2019s side`);
+      setAnswers(answers);
+      setMarked(marked);
+      setShown(ruling?.violation?.rule ?? null);
+    },
+  };
+}
