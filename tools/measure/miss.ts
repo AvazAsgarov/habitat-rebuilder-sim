@@ -99,8 +99,6 @@ export async function allowedMiss(
 }
 
 function* trialRun(player: Player, target: Vec2, reach: number, { press }: Take): Keys {
-  // This driver is new to a robot that may hold something: it closes the claw before that opens.
-  if (player.own.gripClosed) yield { held: new Set(), pressed: new Set(['grip']) };
   yield* bringHand(player, target, reach);
   yield* pressAll(player, press);
 }
