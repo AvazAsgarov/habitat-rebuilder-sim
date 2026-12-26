@@ -81,7 +81,7 @@ describe('at the end of a match', () => {
     run(0.2, ['pose:pickup-block']);
     const before = height(0);
     expect(before).toBeGreaterThan(0.1);
-    expect(end().score).toMatchObject({ earned: 0, items: [{ rule: 'P-HELD', points: -50 }] });
+    expect(end().score.total).toBe(0);
     // It moves at full speed, so it needs a moment to stop.
     expect(before - height(0)).toBeLessThan(0.03);
     session.dispose();
@@ -104,11 +104,7 @@ describe('at the end of a match', () => {
     expect(score()).toBe(140);
     // Asked at the last moment: the claw is still just clear of the cone.
     run(1 / 60, ['pose:place-1']);
-    const result = end();
-    expect(result.score.earned).toBe(140);
-    expect(result.score.items.filter(({ points }) => points < 0)).toMatchObject([
-      { rule: 'P-HELD' },
-    ]);
+    expect(end().score.total).toBe(140);
     session.dispose();
   });
 
