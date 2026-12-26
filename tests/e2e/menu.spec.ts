@@ -71,7 +71,9 @@ for (const [width, height] of [
   [1920, 1080],
   [640, 360],
 ] as const) {
-  test(`at ${width} x ${height} all that starts a match is in view`, async ({ page }) => {
+  test(`at ${width} x ${height} all that starts a match is in view @everywhere`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height });
     await visitWith(page, { settings: { modeId: 'bot-match', botSkill: 'champion' } });
     await fillGroups(page);

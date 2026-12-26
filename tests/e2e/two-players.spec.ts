@@ -77,7 +77,7 @@ for (const [width, height] of [
   });
 }
 
-test('each of the two chooses with the own keys, and both ready keys start the match', async ({
+test('each of the two chooses with the own keys, and both ready keys start the match @everywhere', async ({
   page,
 }) => {
   await page.setViewportSize(WIDE);
@@ -100,7 +100,7 @@ test('each of the two chooses with the own keys, and both ready keys start the m
   await expect(half(page, 'Red')).toBeVisible({ timeout: 30_000 });
 });
 
-test('before the first match the two try their keys, and a lost key leads to other keys', async ({
+test('before the first match the two try their keys, and a lost key leads to other keys @everywhere', async ({
   page,
 }) => {
   await page.setViewportSize(WIDE);

@@ -8,7 +8,7 @@ async function start(page: Page, mode: string): Promise<void> {
   await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
 }
 
-test('drive, get stuck, pay for the rescue, end, and find the result after a reload', async ({
+test('drive, get stuck, pay for the rescue, end, and find the result after a reload @everywhere', async ({
   page,
 }) => {
   await start(page, 'Free practice');
@@ -72,7 +72,9 @@ test('leaving the window pauses the match and lets go of the keys', async ({ pag
   await expect(page.getByRole('dialog', { name: 'Paused' })).toBeHidden();
 });
 
-test('a solo match counts down, starts its clock, and starts again cleanly', async ({ page }) => {
+test('a solo match counts down, starts its clock, and starts again cleanly @everywhere', async ({
+  page,
+}) => {
   await start(page, 'Solo match');
   const clock = page.getByRole('timer');
   await expect(clock).toHaveText('3:00');
@@ -121,11 +123,37 @@ test('in a small window every button of pause and result can be reached', async 
   await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
 });
 
-test('without WebGL the page says what to do', async ({ page, problems }) => {
+test('without WebGL the page says what to do @everywhere', async ({ page, problems }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
   await page.goto('/');
   await expect(page.getByRole('alert')).toContainText('hardware acceleration');
+  problems.length = 0;
+});
+
+test('a browser that is too old for the game reads that it is @everywhere', async ({
+  page,
+  problems,
+}) => {
+  // It stops at a word that it does not know, like this one.
+  await page.route(/assets\/index-.*\.js/, (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: 'a word of tomorrow' }),
+  );
+  await page.goto('/');
+  await expect(page.getByRole('alert')).toContainText('update your browser');
+  problems.length = 0;
+});
+
+test('when the physics cannot start, the page says what to do @everywhere', async ({
+  page,
+  problems,
+}) => {
+  await page.route(/worker.*\.js/, (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: 'a word of tomorrow' }),
+  );
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('alert')).toContainText('Update your browser');
   problems.length = 0;
 });

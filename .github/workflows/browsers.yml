@@ -1,0 +1,48 @@
+name: Play in other browsers
+
+# Every other check plays in Chromium. Before a release, and after a change that a browser may take
+# badly, start this one by hand or push a branch named browsers/anything. The report has a picture
+# of every test: look at them, because no test sees that a color is wrong.
+on:
+  push:
+    branches: ['browsers/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  play:
+    name: ${{ matrix.browser }} on ${{ matrix.system }}
+    runs-on: ${{ matrix.system }}-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each browser on the system where most people use it.
+        include:
+          - { browser: firefox, system: windows }
+          - { browser: webkit, system: macos }
+          - { browser: edge, system: windows }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Edge is part of Windows.
+      - run: npx playwright install ${{ matrix.browser }}
+        if: matrix.browser != 'edge'
+      - run: npm run test:e2e
+        env:
+          PLAY_IN: ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: report-${{ matrix.browser }}
+          path: playwright-report
