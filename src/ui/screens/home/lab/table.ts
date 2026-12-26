@@ -92,7 +92,8 @@ export function createPlanTable(actions: TableActions) {
         COLUMNS.forEach(([, value], i) => texts[i]!(point ? value(point) : '\u2013'));
         // The place stays free, so that nothing moves when the matches are over.
         watch.classList.toggle('is-away', !data.watchable.includes(plan));
-        const start = isEnd ? '' : ` from ${formatPlayed(at)}`;
+        // The replay counts the time that is left, so a number here would not be the one there.
+        const start = isEnd ? '' : ' from here';
         setFrom(start);
         watch.setAttribute('aria-label', `Watch ${PLAN_NAMES[plan].toLowerCase()}${start}`);
       }
