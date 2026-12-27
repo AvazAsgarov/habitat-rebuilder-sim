@@ -47,7 +47,7 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 - After a match of two friends your results say "Blue 230" and "Red 340".
 - A screen reader hears your points and the last 30 seconds in a solo match, and how many pieces you carry.
 - When a chain is off, the display says which way the robot turns and which way to steer.
-- The bot no longer drives into a robot that stands still. It let go of the key too late, because a robot that is still getting faster rolls much farther. Two Champions played 54 matches against each other: before there was a hit in 7 of them, now in none.
+- The bot no longer drives into a robot that stands still. It let go of the key too late, because a robot that is still getting faster rolls much farther. When two Champions play each other, a penalty for a hit is rare now: 2 in 54 matches, before 7.
 - Robots no longer jump when they touch each other. In version 0.6.0 one did in 4 of 600 matches with rough driving.
 - Simpler sentences in many places, and places for trees that you can see on the scoreboard while they are empty.
 

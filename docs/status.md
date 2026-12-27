@@ -81,11 +81,10 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 **In the bot**
 
-- A robot that only pushes or rams it all the time spoils its match ([#65](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/65)). It loses points itself, too: it ended lower than the bot in 134 of 144 matches. This is what the Champion bot gets, as an average of 24 matches with the lowest and the highest:
+- A robot that only pushes or rams it all the time spoils its match ([#65](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/65)). It loses points itself, too: it ended lower than the bot in 134 of 144 matches. This is what the Champion bot gets, as an average of 24 matches with the lowest and the highest. The numbers are from version 0.6.0 and will be measured again for 0.8.0. [Alone on the field](robots/robots.md#the-bot) it does well.
 
   | Champion bot | Class Bot Plus | Tree Lifter | Roller Tube |
   |---|---|---|---|
-  | Alone on the field | 559 (420 to 570) | 990 (790 to 1120) | 850 (580 to 980) |
   | A robot pushes it all the time | -140 (-1150 to 460) | -400 (-1200 to 600) | -277 (-950 to 510) |
   | A robot rams it again and again | -233 (-900 to 420) | -98 (-1170 to 510) | -269 (-1130 to 370) |
 
@@ -93,7 +92,8 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - Alone on the field, Tree Lifter's Champion bot is weaker than the one of 0.5: 990 points, not 1093, in the same 24 matches. It mostly builds 7 trees, not 8. About 60 of these 103 points are the price of the [slow key at the bumper](design/simulator-design.md#the-bot). With the other two robots the difference is not bigger than chance.
 - When it finds no way, it calls for a rescue after 15 seconds, and the rescue takes 5 more. So it can stand still for about 20 seconds. In the last 25 seconds of a match it does not call, because a rescue would cost more than it brings. A robot that is held there stays held until the end, together with the piece in its hand. In 16 of these 144 matches it stood for more than 20 seconds, at worst for 32 seconds.
 - It pushes back only when the other robot started it. Even so it got 12 penalties for hits in these 144 matches.
-- When another robot holds it at a wall, it may push itself free, but first it looks for a way out. In the match that we traced it stood still for 6 seconds because of that. We tried a bot that pushes at once. It got fewer points, probably not by chance, so we took that out again. [The numbers](design/simulator-design.md#the-bot)
+- Two Champions can still touch each other while both drive. In 54 matches one of them got a penalty for a hit in 2, before 0.8.0 in 7.
+- When another robot holds it at a wall, it may push itself free, but first it looks for a way out. In the match that we traced it stood still for 6 seconds because of that. We tried a bot that pushes at once. It got 63 ± 43 points less, so we took that out again. [The numbers](design/simulator-design.md#the-bot)
 - A robot that rams it at the start can shove four pieces onto its side. That costs it 300 points. The bot looks at the other robot before it drives over the bumper, but it cannot always avoid this.
 - When three pieces hang in its hand and another robot pushes it, a fourth one can ride along on its frame. That is a penalty for carrying too many.
 - With another robot after it, the bot thinks harder, and that takes time from the physics. We timed 6 matches of 40 seconds on our notebook. In one of them, half a second of play once took 0.6 seconds. When we played this match again three times, the same moment took between 0.3 and 0.8 seconds. The match then runs a little slower for a moment, without a jump.
@@ -108,7 +108,6 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 **In the measurements**
 
-- The measured matches of the bot end two seconds after the clock. The app waits until everything lies still, for three seconds at most. We compared 67 endings: 2 gave other points, 50 each.
 - The automatic driver still spoils a match now and then. The learner with Tree Lifter dropped pieces in 3 of 20 matches, although it holds the slow key over the bumper. In the match that we looked at closely it had gripped the lowest block askew, and that block slid out on the bumper.
 
 **On the screen**
