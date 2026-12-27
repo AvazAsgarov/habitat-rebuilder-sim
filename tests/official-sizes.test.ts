@@ -316,6 +316,12 @@ describe('rev-kit.md', () => {
   test('motors and servos', () => {
     const drive = valuesOf('Motors and servos', 'HD Hex with "20:1"');
     const core = valuesOf('Motors and servos', 'Core Hex motor');
+    const [bare] = numbersIn(valuesOf('Motors and servos', 'HD Hex motor')[2]!);
+    const ratioOf = (name: string): number => numbersIn(name).at(-1)!.value;
+    const lift = valuesOf('Motors and servos', 'HD Hex with "60:1"');
+    const gears = kit.ARM_GEARS.large / kit.ARM_GEARS.small;
+    expect(kit.DRIVE_MOTOR.freeSpeed * ratioOf(drive[0]!)).toBeCloseTo(bare!.value, 6);
+    expect(kit.LIFT_MOTOR.freeSpeed * ratioOf(lift[0]!) * gears).toBeCloseTo(bare!.value, 6);
     expectPrinted([kit.DRIVE_MOTOR.freeSpeed], [drive[2]!], false);
     expectPrinted([kit.DRIVE_MOTOR.stallCurrent], [drive[4]!]);
     expectPrinted([kit.ROLLER_MOTOR.freeSpeed], [core[2]!]);
@@ -342,6 +348,9 @@ describe('rev-kit.md', () => {
       const [, , ...sizes] = valuesOf('Wheels', name);
       expectPrinted([2 * kit.WHEEL.radius, width, mass], [sizes.join(' ')]);
     }
+    expect(read('robots/robots.md')).toContain(
+      `| Rollers | ${inInches(2 * kit.ROLLER_RADIUS)} inch soft grip wheels`,
+    );
     const [, bar] = valuesOf('Shapes of the parts', '[Extrusion]');
     expectPrinted([kit.EXTRUSION, kit.EXTRUSION], [bar!.split(',')[0]!]);
   });
