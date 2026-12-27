@@ -35,6 +35,5 @@ test('a tree that fell gives way to one that stands, and without a tree there is
   const now = (counts: Counts) => ({ team: 'blue', ...side('blue', counts) }) as const;
   expect(last.of(now(trees(2)))).not.toBeNull();
   expect(last.of(now({ 'S-BLOCK1': 2 }))).toBeNull();
-  last.start();
-  expect(last.of({ team: 'blue', score })).toEqual(cones[0]);
+  expect(new LastTree().of({ team: 'blue', score })).toEqual(cones[0]);
 });

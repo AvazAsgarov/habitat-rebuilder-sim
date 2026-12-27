@@ -96,7 +96,7 @@ export class MatchRoom {
   private readonly asked: Skill | null;
   /** The steps that were done before this match. */
   private readonly stepsBefore: readonly string[];
-  private readonly pathWatch = new PathWatch();
+  private readonly pathWatch: PathWatch;
   private readonly runToBeat: RunToBeat;
   private readonly speed = new SpeedWatch();
   private readonly lastTree = new LastTree();
@@ -116,7 +116,7 @@ export class MatchRoom {
     this.ownCamera = mode.camera;
     this.people = this.peopleHere();
     this.stepsBefore = logbook.known.steps;
-    this.pathWatch.start(mode, logbook.known, step);
+    this.pathWatch = new PathWatch(mode, logbook.known, step);
     this.runToBeat = new RunToBeat(ui, () => this.view, logbook);
   }
 
@@ -260,8 +260,6 @@ export class MatchRoom {
     ui.showMatch(this.mode, this.settings, this.step, this.isCrew, this.round);
     this.runToBeat.start(this.mode, options, setup);
     ui.showKeys(this.showsKeys);
-    this.speed.start();
-    this.lastTree.start();
     ui.showSpeedHelp(null);
     // The next status comes only after one more picture, and a slow computer needs long for that.
     this.showStatus(first.status);
