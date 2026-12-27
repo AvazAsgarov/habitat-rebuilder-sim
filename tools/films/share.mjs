@@ -44,7 +44,9 @@ for (const film of names.length ? names : Object.keys(SHOWN)) {
   const at = [still < 0 ? '-sseof' : '-ss', String(still)];
   // A rough draft keeps its hands off the picture that people get.
   const picture = link && !process.env.MEDIA ? resolve(link) : join(DOCS, `${film}.jpg`);
-  const shape = link ? 'crop=iw:iw*630/1200,scale=1200:630:flags=lanczos' : small;
+  // A little less of the windows above, and all of the wheels below.
+  const wide = 'crop=iw:iw*630/1200:0:ih-oh,scale=1200:630:flags=lanczos';
+  const shape = link ? wide : small;
   ffmpeg(
     ...at,
     '-i',
