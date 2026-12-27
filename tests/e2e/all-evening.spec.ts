@@ -4,6 +4,9 @@
  * Nobody looks at the pictures, so nothing is drawn: without a graphics card that took three minutes.
  */
 import type { Page } from '@playwright/test';
+import { robotBuilder } from '../../src/render/robots';
+import { ROBOTS } from '../../src/robots';
+import type { RobotDefinition } from '../../src/robots/types';
 import { makeUpMatches, openLab } from './made-up-lab';
 import { clock, FIRST_PICTURE, pauseMenu, playMode, replayPage, resultPage } from './pages';
 import { expect, test } from './problems';
@@ -13,13 +16,21 @@ declare global {
   interface Window {
     /** What the graphics card holds for the page: one number for each kind of thing. */
     onCard: Record<string, number>;
+    /** The shapes that it was asked to draw, each told by the number of its corners. */
+    drawn: Set<number>;
   }
 }
+
+/** The corners of a robot's frame. No other shape has as many. */
+const frameOf = (robot: RobotDefinition): number =>
+  robotBuilder(robot.id)(robot, 'blue').parts.frame!().getIndex()!.count;
+const [OWN, OTHER] = [frameOf(ROBOTS[0]!), frameOf(ROBOTS[1]!)];
 
 /** Notes down everything that the page makes on the graphics card and gives back, and draws nothing. */
 async function watchCard(page: Page): Promise<void> {
   await page.addInitScript(() => {
     window.onCard = {};
+    window.drawn = new Set();
     const card = WebGL2RenderingContext.prototype as unknown as Record<
       string,
       (this: unknown, thing?: object) => object | undefined
@@ -27,6 +38,7 @@ async function watchCard(page: Page): Promise<void> {
     for (const shape of ['Arrays', 'Elements']) {
       card[`draw${shape}`] = card[`draw${shape}Instanced`] = () => undefined;
     }
+    WebGL2RenderingContext.prototype.drawElements = (_, corners) => void window.drawn.add(corners);
     for (const kind of ['Buffer', 'Texture', 'Framebuffer', 'Program', 'VertexArray']) {
       const [make, remove] = [card[`create${kind}`]!, card[`delete${kind}`]!];
       window.onCard[kind] = 0;
@@ -83,6 +95,17 @@ async function visitLab(page: Page): Promise<void> {
   await expect.poll(workers).toBe(0);
 }
 
+/**
+ * The menu builds a robot only when nobody asks for the next one at once. Whoever is too quick here
+ * sees this robot for the first time in a later round, and the page holds more than before.
+ */
+async function turnTo(page: Page, button: string, frame: number): Promise<void> {
+  await page.evaluate(() => window.drawn.clear());
+  await press(page, button);
+  const isDrawn = () => page.evaluate((corners) => window.drawn.has(corners), frame);
+  await expect.poll(isDrawn, FIRST_PICTURE).toBe(true);
+}
+
 /** A match, its replay and its result, a drill twice, the lab and another robot: an evening, only shorter. */
 async function round(page: Page): Promise<void> {
   await start(page, 'Play', 'Full match');
@@ -103,8 +126,8 @@ async function round(page: Page): Promise<void> {
   await pause(page);
   await press(page, /^Leave/);
   await visitLab(page);
-  await press(page, 'Next robot');
-  await press(page, 'Previous robot');
+  await turnTo(page, 'Next robot', OTHER);
+  await turnTo(page, 'Previous robot', OWN);
 }
 
 test('round after round the page holds no more than before', async ({ page }) => {
