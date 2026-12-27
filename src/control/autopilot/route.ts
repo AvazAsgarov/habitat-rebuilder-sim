@@ -11,7 +11,7 @@ import type { Player, Stand } from './player';
 import { beside, canBeTaken, lyingAround } from './sight';
 import { sideAt } from '../../rules/zones';
 
-export interface Route {
+interface Route {
   readonly legs: readonly Leg[];
   readonly end: Stand;
   /** Seconds, with a surcharge for pieces that get pushed. */

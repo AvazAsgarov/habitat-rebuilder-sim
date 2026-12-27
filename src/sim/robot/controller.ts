@@ -15,7 +15,7 @@ import { clawTarget, reachOf, type ClawState } from './gripper';
 import { batteryCurrent, motorOrder, type MotorOrder } from './motor';
 
 /** What the controller needs from the robot's body. */
-export interface RobotHardware {
+interface RobotHardware {
   joint(joint: Joint): Reading;
   wheelSpeed(index: number): number;
   driveJoint(id: string, order: MotorOrder): void;

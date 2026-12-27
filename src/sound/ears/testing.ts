@@ -2,10 +2,11 @@
 import { getRobot, ROBOTS } from '../../robots';
 import type { Vec3 } from '../../shared/math';
 import type { StartPose, Team } from '../../spec/field';
+import { STRIDE } from '../../sim/frame';
 import { IDLE, type PieceStart, type RobotCommand } from '../../sim/types';
 import { PhysicsWorld } from '../../sim/world';
 import { PieceEars } from './piece-ears';
-import { directionOf, STRIDE } from './places';
+import { directionOf } from './places';
 import { RobotEars, type Blow, type RobotNoise } from './robot-ears';
 
 export const CLASS_BOT = ROBOTS[0]!.id;

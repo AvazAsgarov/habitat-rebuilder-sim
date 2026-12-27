@@ -1,6 +1,7 @@
 /** The physical world: field, pieces and robots, advanced one step at a time. */
 import type { Vec2 } from '../shared/math';
 import { BUMPER, type Team } from '../spec/field';
+import { DENT_STRIDE, STRIDE } from './frame';
 import { convexHull } from './geometry';
 import { heldPieces } from './held';
 import type { SimBody } from './jolt/body';
@@ -36,8 +37,6 @@ export interface WorldOptions {
 
 /** Farther from the bumper than this, no part of a robot's drivetrain can be on it. */
 const BUMPER_NEAR = 0.6;
-const NUMBERS_PER_BODY = 7;
-const NUMBERS_PER_DENT = 6;
 
 export class PhysicsWorld implements World {
   /** How often a piece had to be put back into the field. */
@@ -115,10 +114,8 @@ export class PhysicsWorld implements World {
 
   frame(into?: SceneFrame): SceneFrame {
     const frame = into ?? {
-      pieces: new Float32Array(this.pieces.length * NUMBERS_PER_BODY),
-      robots: this.robots.map(
-        ({ body }) => new Float32Array(body.bodies.length * NUMBERS_PER_BODY),
-      ),
+      pieces: new Float32Array(this.pieces.length * STRIDE),
+      robots: this.robots.map(({ body }) => new Float32Array(body.bodies.length * STRIDE)),
     };
     writePlaces(this.pieces, frame.pieces);
     this.robots.forEach(({ body }, i) => writePlaces(body.bodies, frame.robots[i]!));
@@ -173,10 +170,10 @@ export class PhysicsWorld implements World {
       delete frame.dents;
       return;
     }
-    frame.dents ??= new Float32Array(this.pieces.length * NUMBERS_PER_DENT);
+    frame.dents ??= new Float32Array(this.pieces.length * DENT_STRIDE);
     this.pieces.forEach((piece, i) => {
       const { at, now } = this.dents.of(piece);
-      frame.dents!.set([...at, ...now], i * NUMBERS_PER_DENT);
+      frame.dents!.set([...at, ...now], i * DENT_STRIDE);
     });
   }
 
@@ -274,7 +271,7 @@ const pairName = (a: BodyRef, b: BodyRef): string => (a < b ? `${a} ${b}` : `${b
 
 function writePlaces(bodies: readonly SimBody[], out: Float32Array): void {
   bodies.forEach((body, i) => {
-    out.set(body.position, i * NUMBERS_PER_BODY);
-    out.set(body.rotation, i * NUMBERS_PER_BODY + 3);
+    out.set(body.position, i * STRIDE);
+    out.set(body.rotation, i * STRIDE + 3);
   });
 }

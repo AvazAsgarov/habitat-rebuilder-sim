@@ -3,6 +3,7 @@ import { jointPositions, partTransforms } from '../robots/placing';
 import type { RobotDefinition } from '../robots/types';
 import { clamp, conjugate, rotate, sub, type Transform, type Vec3 } from '../shared/math';
 import { apply } from '../shared/transform';
+import { STRIDE } from '../sim/frame';
 import { pieceHeight, pieceRadius, type PieceKind } from '../spec/pieces';
 import type { Aim } from './aim';
 import { bumperHeight, bumperSlope, fieldHeight, heldPiece, supportHeight } from './support';
@@ -111,13 +112,13 @@ export function aimOf(
   base: Transform,
   tool: Vec3,
   kinds: readonly PieceKind[],
-  /** Seven numbers per piece, see SceneFrame. */
+  /** As in a SceneFrame. */
   poses: Float32Array,
 ): Aim {
   // A tube goes down around a piece, so only the field can stop it, like an empty claw.
   const held = mouth > 0 ? -1 : heldPiece(tool, kinds, poses);
   const kind = held < 0 ? 'block' : kinds[held]!;
-  const hang = held < 0 ? 0 : tool[1] - poses[held * 7 + 1]! + pieceHeight(kind) / 2;
+  const hang = held < 0 ? 0 : tool[1] - poses[held * STRIDE + 1]! + pieceHeight(kind) / 2;
   const { spot, middle } = findLanding(path, base, tool, hang, (x, z, below) =>
     held < 0 ? fieldHeight(x, z) : supportHeight(x, z, below, kinds, poses, held),
   );

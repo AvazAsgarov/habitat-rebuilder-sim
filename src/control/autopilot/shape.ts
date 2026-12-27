@@ -30,7 +30,7 @@ export interface Hand extends Box {
 export interface Shape {
   /**
    * From the middle of the robot forward to the axle with the grip wheels. The robot turns around
-   * its middle, because the omni wheels at the other end slide.
+   * the middle of this axle, because the omni wheels at the other end slide.
    */
   readonly axle: number;
   /** Frame and wheels. */

@@ -45,7 +45,7 @@ const FADE = { on: 0.22, off: 0.3 } as const;
 const CLOSING = 0.4;
 /** Half the size of the ring, as a share of the height of the picture, and its limits in pixels. */
 const RING = { share: 0.032, least: 15, most: 34 } as const;
-export const MOST_SPOTS = 6;
+const MOST_SPOTS = 6;
 const HINT = 1e-6;
 
 /** Marks a mesh as lit, or puts it back among the others. */

@@ -1,7 +1,7 @@
 /** What each quality level costs, and when the automatic setting steps down. */
 import type { Quality } from '../progress/types';
 
-export type Level = Exclude<Quality, 'auto'>;
+type Level = Exclude<Quality, 'auto'>;
 
 export interface LevelSettings {
   /** Most pixels to draw; bigger windows are drawn smaller and stretched. */

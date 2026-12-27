@@ -20,13 +20,6 @@ export const jobsFor = (matches: number): TournamentJob[] =>
     ),
   );
 
-/** Such as 2/3: the second third of them. */
-export function partOf<T>(all: readonly T[], part: string): T[] {
-  const [number = NaN, parts = NaN] = part.split('/').map(Number);
-  if (!(number >= 1 && number <= parts)) throw new Error(`There is no part ${part}. Try 1/3`);
-  return all.filter((_, i) => i % parts === number - 1);
-}
-
 /** In the order in which they were asked for, whichever computer was the first one. */
 export function bookOf(
   played: readonly BookedMatch[],

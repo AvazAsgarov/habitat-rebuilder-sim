@@ -1,11 +1,9 @@
-import { overlaps } from '../rules/zones';
-import { headingOf, tiltAngle, wrapAngle } from '../shared/math';
-import type { BodyRef, PieceState, RobotState, WorldState } from '../sim/types';
-import { CONE } from '../spec/pieces';
-import { degrees } from '../spec/units';
-
-/** The way that a robot has to drive to get off a cone. */
-export type WayOff = 'back' | 'forward';
+import { overlaps } from '../../rules/zones';
+import { headingOf, tiltAngle, wrapAngle } from '../../shared/math';
+import type { PieceState, RobotState, WorldState } from '../../sim/types';
+import { CONE } from '../../spec/pieces';
+import { degrees } from '../../spec/units';
+import { touching, type WayOff } from './touching';
 
 /** Seconds with a key held in which the robot hardly moves. */
 const PATIENCE = 2;
@@ -61,15 +59,6 @@ export class ConeWatch {
     return this.way;
   }
 }
-
-const isPart = (ref: BodyRef, { team }: RobotState): boolean => ref.startsWith(`robot:${team}:`);
-
-/** Everything that touches the robot, except the mat. */
-export const touching = ({ contacts }: WorldState, robot: RobotState): BodyRef[] =>
-  contacts
-    .filter(({ a, b }) => isPart(a, robot) !== isPart(b, robot))
-    .map(({ a, b }) => (isPart(a, robot) ? b : a))
-    .filter((ref) => ref !== 'mat');
 
 const leansOnSomething = (state: WorldState, robot: RobotState): boolean =>
   touching(state, robot).some((ref) => !ref.startsWith('piece:'));

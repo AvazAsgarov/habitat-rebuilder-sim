@@ -23,7 +23,7 @@ export interface Situation {
   readonly delivering: number;
 }
 
-export type Deed =
+type Deed =
   /** Takes the next piece for a stack. */
   | { readonly do: 'take'; readonly kind: PieceKind }
   | { readonly do: 'set down'; readonly job: Job }

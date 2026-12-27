@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { getRobot } from '../../robots';
 import type { Joint } from '../../robots/types';
 import { fromAxisAngle, type Vec3 } from '../../shared/math';
+import { GRAVITY } from '../../spec/units';
 import { ContactWatcher } from './contacts';
 import { Dents } from './dents';
 import { Engine, LAYER, loadJolt } from './engine';
@@ -13,7 +14,6 @@ const SIZE = 0.05;
 const HEIGHT = 5;
 const STEP = 1 / 120;
 const STEPS = 60;
-const GRAVITY = 9.81;
 /** Turned by 45 degrees. */
 const EDGE_ON = fromAxisAngle([0, 0, 1], Math.PI / 4);
 
