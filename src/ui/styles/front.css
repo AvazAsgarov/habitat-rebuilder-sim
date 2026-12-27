@@ -351,8 +351,9 @@
 }
 
 /*
- * Each layout begins where the one above it gets too high for the buttons at the bottom. A test in
- * menu.spec.ts goes through all heights.
+ * Each layout begins where the one above it gets too high for the buttons at the bottom. Where a gap
+ * grows with 100cqh, it does so from the height at which its layout has no room left to give away.
+ * Whoever makes a line higher raises both numbers. A test in menu.spec.ts goes through all heights.
  */
 
 /* A low window: the title stands in one line. */
