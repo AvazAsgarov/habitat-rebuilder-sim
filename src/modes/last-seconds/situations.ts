@@ -195,7 +195,7 @@ export const SITUATIONS: readonly Situation[] = [
         { kind: 'block', at: [-0.3, 1.5] },
       ],
       stacks: [stack(outer(2), TWO), stack(outer(3), TWO)],
-      robot: { at: [1.1, 1.25], turned: -RIGHT },
+      robot: { at: [1, 1], turned: 0 },
     },
     choices: [
       {
