@@ -31,7 +31,7 @@ import { RobotModel } from './robots/model';
 import { RobotShelf } from './robots/shelf';
 import { HAZE, Seats } from './seats';
 import { surfaceMaterial } from './shade/surface';
-import { finish, type Steps } from './steps';
+import { allAtOnce, type Steps } from './steps';
 import type {
   Covered,
   Edges,
@@ -130,7 +130,7 @@ export class View implements GameView {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private options: ViewOptions,
-    parts = finish(buildParts(canvas, options)),
+    parts = allAtOnce(buildParts(canvas, options)),
   ) {
     this.renderer = parts.renderer;
     this.arena = parts.arena;
@@ -180,7 +180,7 @@ export class View implements GameView {
     // The wait before it and behind it says nothing about how fast this computer draws.
     this.lastMs = NaN;
     this.render(performance.now());
-    await this.finish();
+    await this.cardIsDone();
     this.lastMs = NaN;
   }
 
@@ -188,7 +188,8 @@ export class View implements GameView {
    * The first drawing of a thing takes many times as long as every later one: its shape and its
    * textures go to the graphics card. All of them together would hold up the menu, so before its
    * first picture a few at a time are drawn, into one pixel that nobody gets to see. Their shadows
-   * can wait: by then the graphics card has the shapes.
+   * can wait: by then the graphics card has the shapes. Between two of them the page goes on, but no
+   * match can load and be hidden here by mistake: `Stage` lets none begin before the first picture.
    */
   private async unpack(): Promise<void> {
     this.move(performance.now());
@@ -208,7 +209,7 @@ export class View implements GameView {
   }
 
   /** A picture is only ordered when `render` returns. The graphics card tells when it is done. */
-  private async finish(): Promise<void> {
+  private async cardIsDone(): Promise<void> {
     const gl = this.renderer.getContext() as WebGL2RenderingContext;
     const mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.flush();

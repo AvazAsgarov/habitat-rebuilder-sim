@@ -3,7 +3,7 @@ import type { Quat, Vec3 } from '../../shared/math';
 import type { RobotDefinition } from '../../robots/types';
 import type { Breakable } from '../../sim/types';
 import type { Team } from '../../spec/field';
-import { finish, type Steps } from '../steps';
+import { allAtOnce, type Steps } from '../steps';
 
 /** Draws one shape. A whole robot at once would hold up the picture. */
 export interface Draw {
@@ -26,7 +26,7 @@ export const drawsInSteps = (
   options: Parameters<typeof draws>[1] = {},
 ): Draw =>
   Object.assign(
-    draws(() => finish(steps()), options),
+    draws(() => allAtOnce(steps()), options),
     { steps },
   );
 

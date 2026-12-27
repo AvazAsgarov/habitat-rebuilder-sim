@@ -1,13 +1,11 @@
 /**
- * Work that can stop after every small step. The menu does a few steps after each picture, so that
- * a hall full of people never makes a picture late.
+ * Work that can stop after every small step, for everything large that is built while somebody uses
+ * the menu: the field, the robots, the hands and the people in the hall. So no click and no picture
+ * has to wait for it.
  */
 import { portions } from './breathe';
 
 export type Steps<Result> = Generator<undefined, Result, undefined>;
-
-/** Points that get their soft shade in one step. */
-export const POINTS = 250;
 
 /** Goes on for about this many milliseconds. The result, or null when there is more to do. */
 export function goOn<Result>(steps: Steps<Result>, ms: number): Result | null {
@@ -20,7 +18,7 @@ export function goOn<Result>(steps: Steps<Result>, ms: number): Result | null {
 }
 
 /** Does all of it at once, for whoever cannot wait. */
-export function finish<Result>(steps: Steps<Result>): Result {
+export function allAtOnce<Result>(steps: Steps<Result>): Result {
   for (;;) {
     const { done, value } = steps.next();
     if (done) return value;

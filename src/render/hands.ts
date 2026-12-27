@@ -19,7 +19,7 @@ import type { RobotModel } from './robots/model';
 import { TEAM_COLOR } from './shade/palette';
 import { roundedRect, Sculpt, type Finish, type Outline } from './shade/sculpt';
 import { surfaceMaterial } from './shade/surface';
-import { finish, type Steps } from './steps';
+import { allAtOnce, type Steps } from './steps';
 import { SEE_THROUGH, setLit } from './spot/light';
 
 const GLOVE: Finish = { color: 0xdcd8cc, roughness: 0.92 };
@@ -160,7 +160,7 @@ export class Hands {
     red: cloth(),
   };
 
-  constructor(shapes = finish(drawHands())) {
+  constructor(shapes = allAtOnce(drawHands())) {
     const pairOf = (team: Team): Mesh[] =>
       SIDES.map(() => {
         const mesh = new Mesh(shapes[team], this.materials[team]);

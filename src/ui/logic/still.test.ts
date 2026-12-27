@@ -14,15 +14,15 @@ const windows = [
 ] as const;
 
 /** Where a point of the field stands in the window, in pixels. */
-const inField = (at: readonly [number, number, number], [w, h, covered]: Window) => {
+const inField = (at: readonly [number, number, number], [w, h, covered]: Shape) => {
   const { x, y } = project(idlePose(0, w / h, covered), w / h, [...at]);
   return [((1 + x) / 2) * w, ((1 - y) / 2) * h];
 };
 
-type Window = [number, number, { left: number; bottom: number }];
+type Shape = [number, number, { left: number; bottom: number }];
 
 /** The same point, as the still picture shows it. */
-const inStill = (at: readonly [number, number, number], [w, h, covered]: Window) => {
+const inStill = (at: readonly [number, number, number], [w, h, covered]: Shape) => {
   const pose = idlePose(0, STILL.window, STILL.covered);
   const [across, down] = STILL.spot;
   const fov = 2 * Math.atan(STILL.margin * Math.tan(pose.fov / 2));
@@ -34,7 +34,7 @@ const inStill = (at: readonly [number, number, number], [w, h, covered]: Window)
 
 test.each(windows)('the field takes the place of its still picture without a jump %s', (...row) => {
   const [, w, h, covered, jump] = row;
-  const window: Window = [w, h, covered];
+  const shape: Shape = [w, h, covered];
   const [x, , z] = idlePose(0, 1, covered).target;
   // The place where the robot will stand, and the mat around it.
   for (const at of [
@@ -43,7 +43,7 @@ test.each(windows)('the field takes the place of its still picture without a jum
     [x + 0.4, 0, z],
     [x, 0, z - 0.4],
   ] as const) {
-    const [field, still] = [inField(at, window), inStill(at, window)];
+    const [field, still] = [inField(at, shape), inStill(at, shape)];
     expect(Math.hypot(field[0]! - still[0]!, field[1]! - still[1]!)).toBeLessThan(w * jump);
   }
 });

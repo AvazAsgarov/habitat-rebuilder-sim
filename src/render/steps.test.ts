@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { finish, goOn, inPortions, type Steps } from './steps';
+import { allAtOnce, goOn, inPortions, type Steps } from './steps';
 
 function* count(to: number, tick = (): void => {}): Steps<string> {
   for (let i = 0; i < to; i++) {
@@ -20,7 +20,7 @@ it('does a few steps, and goes on later', () => {
 it('does everything at once for whoever cannot wait, also what is begun', () => {
   const steps = count(1000);
   goOn(steps, 0);
-  expect(finish(steps)).toBe('done');
+  expect(allAtOnce(steps)).toBe('done');
 });
 
 it('gives the page its turn after every portion', async () => {

@@ -4,9 +4,9 @@ import { add, fromAxisAngle, rotate, type Vec3 } from '../../../shared/math';
 import { MAT_THICKNESS } from '../../../spec/field';
 import { shadeMore } from '../../shade/later';
 import { Sculpt } from '../../shade/sculpt';
+import type { Steps } from '../../steps';
 import type { Thing } from './corner';
-import { furnitureMaterial, Lit, litColor } from './scenery';
-import { POINTS, type Steps } from '../../steps';
+import { furnitureMaterial, Lit, litColor, POINTS } from './scenery';
 
 /** Furniture is so many times larger than the parts of a robot, which the soft shade is made for. */
 const GRAIN = 5;

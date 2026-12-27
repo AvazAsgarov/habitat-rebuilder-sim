@@ -14,11 +14,11 @@ import { add, fromAxisAngle, rotate, scale, type Vec3 } from '../../../shared/ma
 import { createRandom, type Random } from '../../../shared/random';
 import { MAT_THICKNESS, type Team } from '../../../spec/field';
 import { OcclusionBake, type Solid } from '../../shade/occlusion';
+import type { Steps } from '../../steps';
 import { buildFigure, PAINT, type Figure, type Rod } from './figure';
 import { Mind } from './mind';
 import { CHEER, POSES, type PoseId } from './poses';
-import { crowdMaterial, Lit, litColor, MOST, type CrowdUniforms } from './scenery';
-import { POINTS, type Steps } from '../../steps';
+import { crowdMaterial, Lit, litColor, MOST, POINTS, type CrowdUniforms } from './scenery';
 import { BOTTOMS, GADGETS, HAIRS, MODELS, SHOES, SKINS, STAFF, TOPS } from './wardrobe';
 
 const FLOOR = -MAT_THICKNESS;
