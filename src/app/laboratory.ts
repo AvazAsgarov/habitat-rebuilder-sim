@@ -22,7 +22,7 @@ export type LabReview = Extract<FromLabWorker, { type: 'review' }> & {
 };
 
 /** Who hears from the laboratory. */
-export interface Audience {
+export interface LabAudience {
   show(view: LabView): void;
   open(review: LabReview): void;
   see(scene: Extract<FromLabWorker, { type: 'scene' }>): void;
@@ -70,7 +70,7 @@ export class Laboratory {
   private watched: Worker | null = null;
 
   constructor(
-    private readonly audience: Audience,
+    private readonly audience: LabAudience,
     private readonly around: Surroundings = real(),
   ) {}
 
