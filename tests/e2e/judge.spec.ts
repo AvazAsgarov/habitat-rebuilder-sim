@@ -65,11 +65,14 @@ test('a match is judged from the first call to the mark', async ({ page }) => {
   // It does not say what it was, and the match stays for another try.
   await expect(desk(page).getByRole('status')).toContainText('Look at the other robot');
   // On a small notebook, too, the way on is in view below that answer.
+  const before = page.viewportSize()!;
   await page.setViewportSize({ width: 1366, height: 641 });
   const goOn = desk(page).getByRole('button', { name: /^Go on/ });
   await expect
     .poll(async () => (await bottomOf(desk(page))) - (await bottomOf(goOn)))
     .toBeGreaterThan(0);
+  // The rest is long, and without a graphics card a large picture takes most of a second.
+  await page.setViewportSize(before);
   await call(page, first.team, first);
   await expect(desk(page).getByRole('heading', { name: 'Right!' })).toBeVisible();
   await page.keyboard.press('Space');
