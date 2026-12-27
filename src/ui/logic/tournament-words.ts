@@ -119,7 +119,7 @@ export function steadyLines({ lowest, highest, average, withoutWorst }: Lesson):
     ? [range]
     : [
         range,
-        `Without the worst one your average would be ${formatPoints(without)}, not ${formatPoints(all)}.`,
+        `Without your worst match the average would be ${formatPoints(without)}, not ${formatPoints(all)}.`,
       ];
 }
 
