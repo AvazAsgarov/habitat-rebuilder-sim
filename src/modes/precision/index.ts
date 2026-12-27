@@ -21,7 +21,7 @@ export const precision: ModeDefinition = {
       better: 'higher',
     },
     targets,
-    // Less room than for the first star is closer than a student should risk.
+    // A smaller gap than for the first star is closer than a student should risk.
     createJudge: ({ pace = 'full', ...options }) =>
       new PrecisionJudge(options, targets({ robotId: options.robotId, pace })[0]),
   },

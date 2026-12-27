@@ -24,7 +24,7 @@ export const BOOK: MatchBook = {
 
 export const OWN: OwnTeam = { robotId: 'tree-lifter', crew: false, treeValue: 140 };
 
-export interface Ending {
+interface Ending {
   readonly points: number;
   readonly rivalPoints?: number;
   /** How often each rule cost the player something. */

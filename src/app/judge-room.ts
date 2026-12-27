@@ -11,7 +11,7 @@ import {
   markOf,
   MATCHES,
   PLAY_RULES,
-  sceneOf,
+  clipOf,
   type Violation,
 } from '../modes/judging';
 import { nextToJudge } from '../progress';
@@ -68,9 +68,9 @@ export class JudgeRoom implements JudgeActions {
   private team: Team | null = null;
   private rule: PlayPenaltyId | null = null;
   private ruling: Ruling | null = null;
-  /** Where it goes on after a scene. */
+  /** Where it goes on after a clip. */
   private back: JudgeStage = 'watch';
-  /** Runs the scene of a ruling. */
+  /** Runs the clip of a ruling. */
   private playback: Playback | null = null;
   private look: Overview = 'field';
   private picture: EndPicture | null = null;
@@ -180,7 +180,7 @@ export class JudgeRoom implements JudgeActions {
     if (stage === 'call') this.stage = 'watch';
     else if (stage === 'ruled') this.stage = this.back;
     else return;
-    this.closeScene();
+    this.closeClip();
   }
 
   again(): void {
@@ -228,7 +228,7 @@ export class JudgeRoom implements JudgeActions {
     if (this.view().letGo()) return;
     const { stage, look } = this;
     if (stage === 'end-picture' && look !== 'field') {
-      this.closeScene();
+      this.closeClip();
       return this.lookOver({ ...look, part: look.part === 'side' ? 'containers' : 'side' });
     }
     if (stage === 'watch' || stage === 'call') {
@@ -270,8 +270,20 @@ export class JudgeRoom implements JudgeActions {
     const isRunning = playback ? playback.isPlaying : stage === 'watch' && !isWaiting;
     this.sound.pause(isPaused || !isRunning);
     this.ui.drawJudge({
-      ...{ stage, time, shown, isWaiting, isFaster, isPaused, look, team, rule, ruling, picture },
-      ...{ judgement: book.judgement, calls: book.all, known: truth.known },
+      stage,
+      time,
+      shown,
+      isWaiting,
+      isFaster,
+      isPaused,
+      look,
+      team,
+      rule,
+      ruling,
+      picture,
+      judgement: book.judgement,
+      calls: book.all,
+      known: truth.known,
     });
   }
 
@@ -280,10 +292,10 @@ export class JudgeRoom implements JudgeActions {
     if (this.stage) this.projector.receive(seen, 1, () => this.playback?.clip ?? null);
   }
 
-  /** The scenes have come, and the one of the ruling can be shown. */
+  /** The clips have come, and the one of the ruling can be shown. */
   review({ clips, start, end }: Review): void {
     const violation = this.ruling?.violation;
-    const clip = violation && sceneOf(violation, clips);
+    const clip = violation && clipOf(violation, clips);
     if (clip && hasSpot(clip)) this.play(clip, { start, end });
   }
 
@@ -308,11 +320,11 @@ export class JudgeRoom implements JudgeActions {
     this.show({ kind, call: null, violation });
   }
 
-  private closeScene(): void {
+  private closeClip(): void {
     const wasOpen = this.playback !== null;
     this.playback = this.ruling = null;
     if (!wasOpen) return;
-    // The last picture of the match has the same time as a scene from it, but not its light.
+    // The last picture of the match has the same time as a clip from it, but not its light.
     this.projector.forget();
     this.lookOver(this.look);
   }
@@ -369,7 +381,7 @@ export class JudgeRoom implements JudgeActions {
 
   /** The match is over. One side after the other is judged from a still picture. */
   private openPicture(team: Team): void {
-    this.closeScene();
+    this.closeClip();
     this.stage = 'end-picture';
     this.isFaster = false;
     this.picture = { team, marked: new Set(), answers: null };
@@ -390,7 +402,7 @@ export class JudgeRoom implements JudgeActions {
   private nextSide(): void {
     const next = TEAMS[TEAMS.indexOf(this.picture!.team) + 1];
     if (next) return this.openPicture(next);
-    this.closeScene();
+    this.closeClip();
     this.picture = null;
     this.stage = 'over';
     this.lookOver('field');

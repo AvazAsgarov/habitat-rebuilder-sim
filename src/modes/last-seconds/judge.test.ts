@@ -81,6 +81,17 @@ describe('a piece in the hand', () => {
     expect(points().sort()).toEqual([-50, 30]);
   });
 
+  test('has a sign that says so, and on the mat it has not', () => {
+    const { watched, show } = judge(holding().block(1).onMat(20, 28));
+    const carried = () =>
+      watched.status.marks.flatMap((mark) =>
+        mark.kind === 'stake' && mark.points < 0 ? [mark.inHand] : [],
+      );
+    expect(carried()).toEqual([false]);
+    show(inClaw());
+    expect(carried()).toEqual([true]);
+  });
+
   test('is part of the start when the robot begins with it, and the end counts it only once', () => {
     const { watched, show, points, end } = judge(inClaw());
     expect(points().sort()).toEqual([-50, 30]);

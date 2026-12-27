@@ -10,7 +10,7 @@ import { depthOf } from '../cameras';
 import { Outline } from '../outline';
 
 /** Metres between the camera and a thing: from closer by the picture would cut it open. */
-export const AIR = 0.07;
+const AIR = 0.07;
 
 const boxAround = (from: Vec3, to: Vec3): Outline => {
   const outline = new Outline(AIR);

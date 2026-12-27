@@ -1,3 +1,4 @@
+/** What a bot is told before a match, and what it decides in every step. */
 import type { RobotCommand, WorldState } from '../../sim/types';
 import type { Team } from '../../spec/field';
 import type { RuleId } from '../../spec/rules';

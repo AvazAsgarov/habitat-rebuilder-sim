@@ -9,7 +9,7 @@ import { starGoal } from './drill';
 import { formatClock, formatCount } from './format';
 import { opponentName } from './names';
 
-export interface EndedMatch {
+interface EndedMatch {
   readonly result: MatchResult;
   /** The same match as the path sees it. */
   readonly saved: SavedResult;

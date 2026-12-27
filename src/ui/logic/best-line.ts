@@ -8,7 +8,7 @@ import { percentOf } from './judge-words';
 import { conditionsOf } from './names';
 import { recordAgainst } from './record';
 
-export interface BestLine {
+interface BestLine {
   readonly title: string;
   /** With how much help, and how fast the robot was. */
   readonly detail: string;

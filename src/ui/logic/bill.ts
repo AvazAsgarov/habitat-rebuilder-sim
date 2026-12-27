@@ -56,7 +56,7 @@ export const sumOf = (lines: readonly BillLine[]): number =>
 /** All penalties of a bill together: zero or negative. */
 export const lossOf = ({ end, play }: Bill): number => sumOf([...end, ...play]);
 
-export interface BillRow {
+interface BillRow {
   readonly rule: RuleInfo;
   /** One entry for each bill, null where the rule does not appear. */
   readonly lines: readonly (BillLine | null)[];

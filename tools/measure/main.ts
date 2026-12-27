@@ -27,7 +27,7 @@
  *   npm run measure -- --only last-seconds/missing-cone --join ../parts
  */
 import { parseArgs } from 'node:util';
-import { EXPERT, LEARNER, type Skill } from '../../src/control/autopilot';
+import { EXPERT, LEARNER, type Accuracy } from '../../src/control/autopilot';
 import { needsSlowKey } from '../../src/control/slow-bumper';
 import type { Pace } from '../../src/control/types';
 import drillData from '../../src/modes/measured-drills.json';
@@ -55,7 +55,7 @@ const runs = (robotIds: readonly string[], seeds: number) =>
       (['expert', 'learner'] as const).map((player) => ({
         robotId,
         player,
-        skill: PLAYERS[player],
+        accuracy: PLAYERS[player],
         seed,
       })),
     ),
@@ -70,10 +70,10 @@ const matchJobs = (robotIds: readonly string[], seeds: number): Job[] => [
 ];
 
 /** Where the robot asks for the slow key over the bumper, both drivers try all ways to use it. */
-function waysOf(skill: Skill, robotId: string, pace: Pace): Skill[] {
+function waysOf(accuracy: Accuracy, robotId: string, pace: Pace): Accuracy[] {
   const robot = getRobot(robotId);
-  if (!needsSlowKey(robot, robot.capacity, pace)) return [skill];
-  return WAYS.map((overBumper) => ({ ...skill, overBumper }));
+  if (!needsSlowKey(robot, robot.capacity, pace)) return [accuracy];
+  return WAYS.map((overBumper) => ({ ...accuracy, overBumper }));
 }
 
 const drillJobs = (
@@ -86,13 +86,13 @@ const drillJobs = (
     paces.flatMap((pace) =>
       withoutRepeats(
         runs(robotIds, Math.min(seeds, most)).flatMap((run) =>
-          waysOf(run.skill, run.robotId, pace).map((skill) => ({
+          waysOf(run.accuracy, run.robotId, pace).map((accuracy) => ({
             type: 'drill',
             drill,
             pace,
             team: run.seed % 4 < 2 ? 'blue' : 'red',
             ...run,
-            skill,
+            accuracy,
           })),
         ),
       ),

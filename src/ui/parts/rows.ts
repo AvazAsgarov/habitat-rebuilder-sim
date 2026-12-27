@@ -9,13 +9,13 @@ import { choice } from './choice';
 import { el } from './dom';
 import { createStepper } from './stepper';
 
-export interface Row {
+interface Row {
   readonly element: HTMLElement;
   /** The answer after this one, or before it. */
   step(by: 1 | -1): void;
 }
 
-export interface AnswerRow<T> extends Row {
+interface AnswerRow<T> extends Row {
   set(value: T): void;
 }
 
@@ -44,7 +44,10 @@ export const robotRow = (
   onChoose: (robotId: string) => void,
 ): AnswerRow<string> =>
   createStepper({
-    ...{ title: 'Robot', thing: 'robot', names: robots, onChoose },
+    title: 'Robot',
+    thing: 'robot',
+    names: robots,
+    onChoose,
     // The keys of a person change it, as in the other rows.
     inTabOrder: false,
   });

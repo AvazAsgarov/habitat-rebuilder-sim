@@ -19,7 +19,7 @@ const JOB: DrillJob = {
   team: 'blue',
   robotId: ROBOTS[0]!.id,
   player: 'expert',
-  skill: EXPERT,
+  accuracy: EXPERT,
   seed: 1,
 };
 

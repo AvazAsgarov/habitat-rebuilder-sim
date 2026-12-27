@@ -18,7 +18,7 @@ interface Asset {
   readonly size: number;
   readonly browser_download_url: string;
 }
-export interface Film extends Asset {
+interface Film extends Asset {
   readonly release: string;
 }
 

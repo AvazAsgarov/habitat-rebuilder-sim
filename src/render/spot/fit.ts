@@ -1,4 +1,4 @@
-/** How far away the camera of a replay stands, so that a scene fills what is free of the picture. */
+/** How far away the camera of a replay stands, so that a clip fills what is free of the picture. */
 import { clamp, dot, sub, type Vec3 } from '../../shared/math';
 import { cross } from '../../shared/transform';
 import { degrees } from '../../spec/units';
@@ -20,11 +20,11 @@ const PIECE = 0.06;
 interface Fit {
   readonly distance: number;
   readonly fov: number;
-  /** The scene stands in the middle between them. */
+  /** The clip stands in the middle between them. */
   readonly edges: Edges;
 }
 
-/** What is known about the things of a scene. */
+/** What is known about the things of a clip. */
 export interface Extent {
   readonly middle: Vec3;
   /** A ball round everything. */

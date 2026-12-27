@@ -45,6 +45,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - All measuring tools have one start, `tools/measure/run.mjs`, and one way to share their work: `--part 2/6 --save part.json` plays a sixth, and `--join <folder>` puts all of them together. When a part is missing, that is an error.
 - GitHub measures robots, drills, matches to judge and the tournament with one workflow, `measure-parts.yml`. The matches of the robots are new there: push a branch `measure-robots/<anything>`. No workflow for them names a robot or a drill any more, so none can be forgotten.
 - `src/sim/frame.ts` says how the numbers of a picture lie. `src/robots/claw.ts` holds what two claws have in common. Each hint for a stuck robot has a file in `src/control/hints`.
+- A name is public only when another file needs it. About 160 were public for nobody. A test names every new one.
 - Gravity, the edges of the nursery and the teeth of the gears are written down once, in `src/spec`.
 - `npm run measure` plays a drill with every way over the bumper where a robot asks for the slow key. The stars come from the best way on which no run failed. A test lists the two robots and speeds in Precision where a faster robot has an easier star.
 - The bot takes its patience, its lanes and its distances from the automatic driver, and no longer from copies. The 120 steps of a second and the side of a team have one place each.
@@ -56,6 +57,8 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - [The status page](status.md) has a link to a test, a table or a run for everything that it says works. It also says who has reviewed the project so far, and what they found.
 - [The physics notes](design/physics-notes.md) begin with how the physics works today. How we found it out comes below. Every old plan says on top when it was finished, and what of it was not reached.
 - A test works out whether the colours of the text stand out enough from what is behind them.
+- Every question of the settings stands once, in `src/ui/logic/questions.ts`. The home screen and the pause menu ask it from there, so none of them can show an old answer.
+- One thing has one name now. A `clip` is a piece of the recording and a `scene` what stands where. The levels of the bot are `SKILL_LEVELS`, how exactly the autopilot aims is its `Accuracy`, and the air beside a piece is the `gap`.
 - An AI session that did not know the project followed the README and the notes in a fresh folder. It changed two sentences, added a situation and changed the price of a rule. The notes now have what it missed: [all steps of a rule change](competition/rules.md#when-a-rule-changes), where each kind of sentence stands, and how long a measurement takes.
 - Whoever adds a situation no longer has to change three tests that counted them. Until it is measured, its tests name the command for it. The test of the penalties shows the row of the table that it cannot read.
 - `npm run measure` says how far it is, such as "12 of 468".

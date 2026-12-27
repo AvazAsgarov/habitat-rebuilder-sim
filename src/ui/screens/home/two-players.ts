@@ -37,7 +37,7 @@ import { choiceRow, createRows, robotRow, type Rows } from '../../parts/rows';
 import { mainButton } from '../../parts/sheet';
 import type { UiData } from '../../types';
 
-export interface TwoPlayersActions {
+interface TwoPlayersActions {
   change(part: Partial<Settings>): void;
   start(modeId: string, crew: boolean): void;
   checkKeys(): void;

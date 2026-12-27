@@ -31,7 +31,7 @@ function watch(playback: Playback, limit = 400): number {
   return seconds;
 }
 
-describe('a scene', () => {
+describe('a clip', () => {
   test.each(REPLAY_SPEEDS)('stops at its decision after two seconds, at speed %d', (speed) => {
     const playback = new Playback(WHOLE);
     playback.speed = speed;
@@ -120,7 +120,7 @@ describe('by hand', () => {
     expect(playback.time).toBeCloseTo(21);
   });
 
-  test('without a scene, again means the last two seconds', () => {
+  test('without a clip, again means the last two seconds', () => {
     const playback = new Playback(WHOLE);
     playback.seek(20);
     playback.again();

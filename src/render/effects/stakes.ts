@@ -9,7 +9,7 @@ import { placeSign, type Box, type Size } from './layout';
 import type { Screen } from './screen';
 
 /** One sign for one or several places with the same points. */
-export interface StakePlate extends Box {
+interface StakePlate extends Box {
   readonly points: number;
   readonly count: number;
 }
@@ -98,6 +98,7 @@ function gather(
   for (const one of wished) {
     const { points, inHand } = one.mark;
     const { halfWidth, halfHeight } = sizeOf(points);
+    // Two signs touch when their middles are two half sizes apart.
     const room = 2 * (gathered.has(points) ? PART : 1);
     const isClose = (other: Wished): boolean =>
       other.mark.points === points &&

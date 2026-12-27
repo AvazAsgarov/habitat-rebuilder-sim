@@ -1,5 +1,5 @@
 /** Plays one complete solo match on the easy level, as the app does, but without a picture. */
-import { Autopilot, type Skill } from '../../src/control/autopilot';
+import { Autopilot, type Accuracy } from '../../src/control/autopilot';
 import { Session } from '../../src/modes';
 import { getRobot } from '../../src/robots';
 import { watchedWorld } from '../../src/modes/testing/watched-world';
@@ -8,10 +8,10 @@ import type { Team } from '../../src/spec/field';
 import { MATCH_SECONDS } from '../../src/spec/rules';
 import type { MatchNumbers } from './jobs';
 
-export interface MatchOptions {
+interface MatchOptions {
   readonly robotId: string;
   readonly seed: number;
-  readonly skill: Skill;
+  readonly accuracy: Accuracy;
   readonly team?: Team;
   /** Ends the match early, for a quick test. */
   readonly seconds?: number;
@@ -20,7 +20,7 @@ export interface MatchOptions {
 export async function playMatch({
   robotId,
   seed,
-  skill,
+  accuracy,
   team = 'blue',
   seconds = MATCH_SECONDS,
 }: MatchOptions): Promise<MatchNumbers> {
@@ -29,7 +29,7 @@ export async function playMatch({
     { modeId: 'solo-match', robotId, team, level: 'easy', seed, treeValue: 140 },
     makeWorld,
   );
-  const autopilot = new Autopilot(getRobot(robotId), team, { ...skill, seed, seconds });
+  const autopilot = new Autopilot(getRobot(robotId), team, { ...accuracy, seed, seconds });
   const events: RuleEvent[] = [];
   let update = session.update();
   // A whole match goes on until the last piece has come to rest.

@@ -1,4 +1,4 @@
-/** After the match: how much was seen, which rules, and every scene to watch again. */
+/** After the match: how much was seen, which rules, and every clip to watch again. */
 import { END_RULES, markOf, PLAY_RULES } from '../../../modes/judging';
 import type { Judgement, Violation } from '../../../modes/judging';
 import { MATCH_SECONDS, RULES, type PenaltyId } from '../../../spec/rules';
@@ -42,26 +42,26 @@ export function createJudgedResult(actions: UiActions) {
   );
   const element = el('div', { class: 'judge-result' }, paper);
   const guard = quietButtons(element);
-  /** Whoever has watched this scene goes on from here. */
+  /** Whoever has watched this clip goes on from here. */
   let watched: HTMLElement | null = null;
 
   function ruleRow(rule: PenaltyId, violations: readonly Violation[], judgement: Judgement) {
     const mine = violations.filter((one) => one.rule === rule);
     if (mine.length === 0) return [];
     const seen = mine.filter((one) => !judgement.missed.includes(one));
-    const scenes = mine.map((one) => {
+    const clips = mine.map((one) => {
       const isMissed = judgement.missed.includes(one);
-      const scene: HTMLButtonElement = button(
-        { class: `judge-scene judged-${one.team}`, title: 'Watch it again' },
+      const clip: HTMLButtonElement = button(
+        { class: `judge-clip judged-${one.team}`, title: 'Watch it again' },
         () => {
-          watched = scene;
+          watched = clip;
           actions.judge.watch(one);
         },
         signOf(isMissed ? 'missed' : 'right'),
         el('b', {}, SIDE_NAMES[one.team]),
         clockAt(one.time, MATCH_SECONDS),
       );
-      return scene;
+      return clip;
     });
     return [
       el(
@@ -72,7 +72,7 @@ export function createJudgedResult(actions: UiActions) {
           'div',
           {},
           el('h3', {}, RULES[rule].title, el('strong', {}, `${seen.length} of ${mine.length}`)),
-          el('p', { class: 'judge-scenes' }, ...scenes),
+          el('p', { class: 'judge-clips' }, ...clips),
         ),
       ),
     ];

@@ -9,7 +9,7 @@ import { PhysicsWorld } from '../../sim/world';
 import { START_POSES } from '../../spec/field';
 import { MATCH_SECONDS } from '../../spec/rules';
 import { createBot } from './index';
-import { SKILLS } from './skills';
+import { SKILL_LEVELS } from './skills';
 
 async function start(robotId: string) {
   const world = await PhysicsWorld.create({
@@ -66,7 +66,7 @@ test.each(cases)(
     play(4);
     expect(rescues()).toBe(0);
     breakParts(...options.parts);
-    play(SKILLS.champion.notices + 0.5);
+    play(SKILL_LEVELS.champion.notices + 0.5);
     expect(rescues()).toBe(1);
     play(5.1);
     expect(world.observe().robots[0]!.damage).toMatchObject({ broken: [], worn: options.parts });

@@ -157,14 +157,14 @@ describe('faster', () => {
     expect(speed()).toBeCloseTo(1, 0);
   });
 
-  test('stays on through a stop, a call and its scene, and through a break', () => {
+  test('stays on through a stop, a call and its clip, and through a break', () => {
     play();
     draw(20.5);
     room.toggleFaster();
     press(JUDGE_KEYS.whistle);
     // Here the same key means Red. It is no tap on "Faster".
     expect(call('red', 'P-HIT')).toMatchObject({ stage: 'ruled', isFaster: true });
-    // Neither a scene nor a stop runs faster.
+    // Neither a clip nor a stop runs faster.
     const { time, shown } = draw(0.1);
     expect(draw(0.5)).toMatchObject({ time });
     expect(draw().shown - shown).toBeLessThan(0.7);
@@ -203,7 +203,7 @@ test('faster never stops a match that the computer plays three times as fast as 
   expect(states.at(-1)!.time).toBeGreaterThan(150);
 });
 
-test('a right call shows the scene, and then the match goes on where it was', () => {
+test('a right call shows the clip, and then the match goes on where it was', () => {
   play();
   draw(21);
   press(JUDGE_KEYS.whistle);
@@ -260,7 +260,7 @@ test('what was missed can be watched while the match waits', () => {
   draw(24);
   press(JUDGE_KEYS.again);
   expect(draw()).toMatchObject({ stage: 'ruled', ruling: { kind: 'missed', violation: hit } });
-  // The clock belongs to the picture, and the scene begins before the hit.
+  // The clock belongs to the picture, and the clip begins before the hit.
   expect(draw().shown).toBeLessThan(hit.time);
   press(JUDGE_KEYS.whistle);
   expect(draw().time).toBeCloseTo(24, 0);
@@ -292,7 +292,7 @@ describe('when time is up', () => {
     expect(draw().stage).toBe('over');
   });
 
-  test('the light of a scene does not stay in the picture of the other side', () => {
+  test('the light of a clip does not stay in the picture of the other side', () => {
     finish();
     press(JUDGE_KEYS.done);
     draw(4);
@@ -302,7 +302,7 @@ describe('when time is up', () => {
     expect(view.mark).toHaveBeenLastCalledWith(null);
   });
 
-  test('what only we count costs nobody anything, and its scene is shown', () => {
+  test('what only we count costs nobody anything, and its clip is shown', () => {
     const held: Violation = {
       ...{ rule: 'P-HELD', team: 'blue', time: END, until: END },
       ...{ isOpen: true, isOurs: true },
@@ -316,7 +316,7 @@ describe('when time is up', () => {
     expect(marks).toEqual({ 3: { right: 0, wrong: 0, missed: 0 } });
   });
 
-  test('of what nobody has decided there is no scene', () => {
+  test('of what nobody has decided there is no clip', () => {
     const { rule, team, time, until } = wall;
     finish([{ rule, team, time, until, isOpen: true }]);
     send.mockClear();
@@ -336,7 +336,7 @@ describe('when time is up', () => {
     });
   });
 
-  test('every scene can be watched from the result, and it leads back there', () => {
+  test('every clip can be watched from the result, and it leads back there', () => {
     finish();
     for (let i = 0; i < 4; i++) press(JUDGE_KEYS.done);
     room.watch(cross);
@@ -345,7 +345,7 @@ describe('when time is up', () => {
     expect(draw().stage).toBe('over');
   });
 
-  test('the scene of a right call says so again', () => {
+  test('the clip of a right call says so again', () => {
     play();
     draw(21);
     press(JUDGE_KEYS.whistle);

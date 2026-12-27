@@ -1,6 +1,6 @@
 /** Everything the drill says. */
 import type { PieceState } from '../../sim/types';
-import type { Room } from './room';
+import type { Gap } from './gap';
 
 /** What to do now. The key follows a colon. */
 export const TASK = {
@@ -16,8 +16,8 @@ export const TASK = {
 export const tooEarly = (blocks: number): string =>
   blocks > 1 ? 'Not yet. Two blocks come first.' : 'Not yet. A second block comes first.';
 
-/** What to change next time, by the side with the least room. */
-export const LEAST_ROOM: Readonly<Record<Room['to'], string>> = {
+/** What to change next time, by the side with the smallest gap. */
+export const LEAST_GAP: Readonly<Record<Gap['to'], string>> = {
   tree: 'The other tree was closest. Move a little away from it.',
   left: 'The left wall was closest. Move a little closer to the tree.',
   right: 'The right wall was closest. Move a little closer to the tree.',
@@ -31,7 +31,7 @@ const high = (height: number): string => `You let go ${Math.round(100 * height)}
 export const goDownFirst = (height: number): string => `${high(height)} Go all the way down first.`;
 export const letGo = (height: number, what: string): string => `${high(height)} ${what}`;
 
-export const touches = ({ kind }: PieceState, to: Room['to']): string =>
+export const touches = ({ kind }: PieceState, to: Gap['to']): string =>
   `A ${kind} touches ${to === 'tree' ? 'the other tree' : `the ${to} wall`}: 20 points lost in a match.`;
 
 export const TREE_FELL = 'You knocked over the other tree.';

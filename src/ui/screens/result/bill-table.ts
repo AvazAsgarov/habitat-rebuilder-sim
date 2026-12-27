@@ -8,7 +8,7 @@ import { el } from '../../parts/dom';
 /** True for an empty container as well as for a lonely cone or a tree still in the claw. */
 const NOTHING = 'No points yet. First put a block on the floor of a container and let go.';
 
-export interface BillColumn {
+interface BillColumn {
   readonly bill: Bill;
   readonly team: Team;
   /** What the column is called. */

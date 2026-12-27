@@ -46,7 +46,10 @@ export class Corner implements Scene {
   thing(name: string, draw: Thing['draw'], at: Vec3 = [0, 0, 0], turn = 0): this {
     const { at: home, facing } = this.frame;
     this.things.push({
-      ...{ name, draw, at: this.place(at), facing: facing + turn },
+      name,
+      draw,
+      at: this.place(at),
+      facing: facing + turn,
       home: [home[0], home[2]],
     });
     return this;
@@ -70,7 +73,13 @@ export class Corner implements Scene {
     const [width, depth] = size;
     const { at: home, facing } = this.frame;
     this.spots.push({
-      ...{ x, z, width, depth, turn: facing + turn, blur, strength },
+      x,
+      z,
+      width,
+      depth,
+      turn: facing + turn,
+      blur,
+      strength,
       home: [home[0], home[2]],
     });
     return this;
@@ -94,8 +103,14 @@ export class Corner implements Scene {
     if (at[1] > 0) return this;
     const [width, depth] = isOnFloor(MODELS[model]!.pose) ? [0.26, 0.34] : [0.16, 0.1];
     this.spots.push({
-      ...{ x: place[0], z: place[2], width, depth },
-      ...{ turn: facing, blur: 0.3, strength: 0.5, home },
+      x: place[0],
+      z: place[2],
+      width,
+      depth,
+      turn: facing,
+      blur: 0.3,
+      strength: 0.5,
+      home,
       ...(more.team ? { team: more.team } : {}),
     });
     return this;

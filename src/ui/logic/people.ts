@@ -10,7 +10,7 @@ import { robotOf } from './catalogue';
 import type { Owner, Person } from './key-zones';
 import { LEVEL_NAMES, PACE_NAMES } from './names';
 
-export interface OwnChoice {
+interface OwnChoice {
   readonly robotId: string;
   readonly level: AssistLevel;
   readonly pace: Pace;

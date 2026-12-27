@@ -7,7 +7,7 @@ import { Session, type WorldFactory } from '../session';
 import type { BotOpponent, MatchResult, SessionOptions } from '../types';
 
 /** Every plan gets the same hands, so that only the plan makes a difference. */
-export const LAB_SKILL: BotSkill = 'champion';
+const LAB_SKILL: BotSkill = 'champion';
 
 /** What a student chooses. Everything else is the same for all plans. */
 export interface LabChoice extends Pick<SessionOptions, 'robotId' | 'pace' | 'treeValue'> {
@@ -44,7 +44,7 @@ const secondOf = ({ total, trees, items, endPenalties, playPenalties }: TeamScor
 /** The mode in which the matches of this choice are played. */
 export const modeOf = ({ opponent }: LabChoice): string => (opponent ? 'bot-match' : 'solo-match');
 
-export const matchOf = (choice: LabChoice, plan: BuildingPlan, seed: number): SessionOptions => ({
+const matchOf = (choice: LabChoice, plan: BuildingPlan, seed: number): SessionOptions => ({
   ...choice,
   modeId: modeOf(choice),
   team: 'blue',

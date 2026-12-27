@@ -87,7 +87,7 @@ export function nextStar(
 export const formatRunning = (value: number, unit: Measure['unit']): string =>
   unit === 's' ? (Math.ceil(value * 10 - 1e-6) / 10).toFixed(1) : formatMeasure(value, unit);
 
-export type GapSide = 'ahead' | 'even' | 'behind';
+type GapSide = 'ahead' | 'even' | 'behind';
 
 /** `gap`: seconds behind the best run, negative for ahead. */
 export function describeGap(gap: number): { readonly side: GapSide; readonly text: string } {
@@ -120,7 +120,7 @@ export function bestText(best: Best, { unit }: Measure): string {
   return isOutdated(best) ? `${value} in version ${best.version}` : `Best ${value}`;
 }
 
-export interface RunVerdict {
+interface RunVerdict {
   readonly isBest: boolean;
   readonly text: string;
   /** The best value from now on. */

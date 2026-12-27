@@ -34,8 +34,8 @@ const ONLY_NEWS = `:root { font-size: 36px }
  */
 const ONLY_RULING = `:root { font-size: 34px }
   .replay { grid-template: auto minmax(0, 1fr) 0 / minmax(0, 1fr) 0 }
-  .replay :is(.scenes, .deck) { width: 0; height: 0; margin: 0; padding: 0; overflow: hidden }
-  .replay :is(.scenes, .deck, .spot-keys) { visibility: hidden }`;
+  .replay :is(.clips, .deck) { width: 0; height: 0; margin: 0; padding: 0; overflow: hidden }
+  .replay :is(.clips, .deck, .spot-keys) { visibility: hidden }`;
 
 type Lens = Partial<Shot> & { readonly fov: number };
 /** A camera beside a moment of the match: metres ahead of the hand, above the floor, to the right. */
@@ -324,7 +324,7 @@ export const SCENES: Readonly<Record<string, Take>> = {
   /** The replay stops at the decision, and only what the rule is about stays bright. */
   replay: {
     game: STRAYS,
-    // The scene ends two seconds after the decision, so the match has to be that far.
+    // The clip ends two seconds after the decision, so the match has to be that far.
     from: { rule: 'P-FIELD', plus: 2.5 },
     seconds: 5.8,
     exposures: 12,

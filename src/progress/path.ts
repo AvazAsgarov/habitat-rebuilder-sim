@@ -12,7 +12,7 @@ import { mostStars, type BestRun } from './best-runs';
 import { isForTwo } from './company';
 import type { SavedResult, Stars } from './types';
 
-export type Target =
+type Target =
   /** Stars in a drill, with any robot. */
   | { readonly kind: 'stars'; readonly stars: Exclude<Stars, 0> }
   /** A piece in the hand that has come over the bumper. */
@@ -232,7 +232,7 @@ export const isSeenIn = (
 ): boolean => isEarly(target) || (target.kind === 'trees' && hasClock && !isDrill);
 
 /** What a driver has done in a match so far. */
-export interface Deeds extends Pick<TeamScore, 'earned' | 'trees'> {
+interface Deeds extends Pick<TeamScore, 'earned' | 'trees'> {
   /** A piece in the hand has come over the bumper. */
   readonly hasCrossed: boolean;
 }

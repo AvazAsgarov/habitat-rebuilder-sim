@@ -90,13 +90,13 @@ Whoever follows one key through the code has seen the middle of it. `src/main.ts
 | judge | Measures one drill and ends it: `DrillJudge` |
 | judging | The mode "Be the referee", in which the student makes the calls. `Truth` is what there was to call |
 | moment | Something in a match that is worth showing: points won or lost, a penalty, a new leader |
-| clip | A few seconds of the recording around one or more moments. On the screen and in most comments it is called a scene |
-| `SceneFrame` | Where everything is in one picture. It has nothing to do with a clip |
+| clip | A few seconds of the recording around one or more moments. On the screen it is called a scene |
+| scene | What stands where: in one picture (`SceneFrame`), at the start of a drill, or in a test. It has nothing to do with a clip |
 | situation | One of the starts of a drill about deciding |
 | friend, crew | A friend drives the other robot. A crew is two people who share one robot |
 | bot, pilot, autopilot | A bot plays whole matches. A pilot plays one drill, for measuring and tests. Both steer with the autopilot in `src/control` |
-| skill | Of a bot its level, of the autopilot how exactly it aims. In `src/progress/path.ts` a step of the learning path |
-| room | In `src/app` a part of `Game`, see above. In the Precision drill it is the air around a piece |
+| skill | What a step of the learning path trains: `SKILLS`. A `BotSkill` is the level of a bot: rookie, regular or champion |
+| room, gap | A room is a part of `Game`, see above. A gap is the air beside a piece in the Precision drill. On the screen it is called room |
 
 ## Adding things
 
@@ -106,7 +106,6 @@ Whoever follows one key through the code has seen the middle of it. `src/main.ts
 - **A step of the learning path:** one entry in `SKILLS`, in `src/progress/path.ts`.
 - **A robot:** see below.
 - **A setting:** its type in `src/progress/types.ts`, its answers in `choices.ts` and its first value in `settings.ts` beside it. Its question is one entry in the list of `src/ui/logic/questions.ts`: the settings page asks the whole list. The pause menu asks it too if it can change during a match. What happens when it changes is in `Game.changeSettings`, in `src/app/game.ts`.
-
 - **A driver** (bot, gamepad, code): anything that returns a `RobotCommand`.
 - **A rule change:** the number in `src/spec`, the text in `docs/competition`, the test in `src/rules`, and what was measured with the old rule. [Step by step](docs/competition/rules.md#when-a-rule-changes).
 - **A sentence:** search for its words first, because a test or a document may repeat them. What is said about one thing stands beside it: a penalty in `src/spec/rules.ts`, an open question in `src/spec/readings.ts`, a robot in `src/robots`, a mode in its `index.ts`, a step of the learning path in `src/progress/path.ts`, a rival in `src/modes/tournament/rivals.ts`. What a drill says is beside its judge, mostly in `words.ts`, and in `foul.ts` and `out-of-play.ts` in `src/modes`. Nearly all other words are in `src/ui`: whole sentences mostly in `logic`, titles and buttons in `parts` and `screens`.

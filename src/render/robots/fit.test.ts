@@ -19,8 +19,7 @@ import {
   type Vec3,
 } from '../../shared/math';
 import { apply } from '../../shared/transform';
-import { CONTAINER } from '../../spec/field';
-import { insideHalf } from '../world/containers';
+import { CONTAINER, insideHalf } from '../../spec/field';
 import { robotBuilder } from './index';
 import { DRAWN } from '../testing/drawn';
 

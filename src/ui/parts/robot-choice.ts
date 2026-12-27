@@ -3,7 +3,7 @@ import type { RobotDefinition } from '../../robots/types';
 import { el } from './dom';
 import { robotDrawings } from './robot-drawing';
 
-export interface RobotCards {
+interface RobotCards {
   readonly cards: readonly HTMLElement[];
   /** Shows a robot as chosen without reporting it. */
   set(robotId: string): void;

@@ -5,7 +5,7 @@ import { icon } from '../../parts/icons';
 import { sheet } from '../../parts/sheet';
 import type { HomeState } from './state';
 
-export interface DrawerPage {
+interface DrawerPage {
   readonly name: string;
   readonly title: string;
   readonly content: HTMLElement;

@@ -5,7 +5,7 @@ import { unpackTrack, type Run, type Track } from '../replay/track';
 import { headingOf } from '../shared/math';
 import type { StartPose } from '../spec/field';
 
-export interface BestTime {
+interface BestTime {
   /** Its whole time. */
   readonly value: number;
   /** When it had done each step, in match time. */
@@ -15,7 +15,7 @@ export interface BestTime {
 }
 
 /** Where the robot is, as in a frame or a track: place and rotation of its first part, then the rest. */
-export type Frame = ArrayLike<number>;
+type Frame = ArrayLike<number>;
 
 /** Often enough to follow, and slow enough to read. In seconds. */
 const EVERY = 0.2;

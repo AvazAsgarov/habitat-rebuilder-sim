@@ -10,7 +10,7 @@ import { formatPoints } from './format';
 import { does, midSentence, sideOf, type Sides } from './team-words';
 import type { Reason } from './work';
 
-export type Ending = 'won' | 'lost' | 'draw';
+type Ending = 'won' | 'lost' | 'draw';
 
 export const endingOf = ({ winner }: Outcome, player: Team): Ending =>
   winner === null ? 'draw' : winner === player ? 'won' : 'lost';
@@ -24,7 +24,7 @@ const BIG_PENALTIES = 100;
 const BIG_SHARE = 1 / 4;
 
 /** Both scores, the player's or the first friend's in front. */
-export type TwoScores = readonly [TeamScore, TeamScore];
+type TwoScores = readonly [TeamScore, TeamScore];
 
 /**
  * A few short lines. Every number in them can be found in the bill next to it, except for those of a

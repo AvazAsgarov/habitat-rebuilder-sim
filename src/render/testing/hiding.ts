@@ -11,7 +11,7 @@ import { robotBuilder } from '../robots/index';
 /** Corners of triangles, three after another. */
 type Triangles = readonly Vec3[];
 
-export interface AtContainer {
+interface AtContainer {
   readonly subject: Omit<Subject, 'aspect' | 'covered'>;
   readonly triangles: Triangles;
 }

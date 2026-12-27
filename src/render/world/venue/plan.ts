@@ -37,7 +37,7 @@ const JUDGES = { at: [3.05, 0, -0.9] as Vec3, facing: LEFT };
 const STANDING = ['waits', 'folds', 'rests', 'films'] as const;
 
 /** Metres from the middle of the field to the barriers at the back and at the sides. */
-export const RING = { back: 3.5, left: 4.1, right: 4.5, front: 2.1 } as const;
+const RING = { back: 3.5, left: 4.1, right: 4.5, front: 2.1 } as const;
 
 /**
  * The scoreboard stands before the middle belt at the back, at the height of the eyes. Higher up, a

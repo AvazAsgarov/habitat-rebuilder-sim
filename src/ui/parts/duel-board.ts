@@ -14,7 +14,7 @@ import { createScore } from './numbers';
 import type { Board } from './solo-board';
 import { createTreeRow } from './tree-row';
 
-export interface DuelBoard extends Board {
+interface DuelBoard extends Board {
   /** Who drives for which team; the names stand above the scores. */
   setNames(names: Readonly<Record<Team, string>>): void;
 }

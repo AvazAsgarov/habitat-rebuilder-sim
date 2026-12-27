@@ -34,7 +34,7 @@ test('a penalty has the words of its card', () => {
   expect(clipWords(clip({ count: 2 }), BLUE).title).toBe(`2 \u00d7 ${RULES['P-LOOSE'].title}`);
 });
 
-test('several pieces in one scene are not spoken of as one', () => {
+test('several pieces in one clip are not spoken of as one', () => {
   for (const rule of ['P-LOOSE', 'P-WALL', 'P-TREE'] as const) {
     expect(clipWords(clip({ rule }), BLUE).reason, rule).toMatch(/^A piece /);
     const [own, foreign] = [BLUE, RED].map(
@@ -81,7 +81,7 @@ describe('a new leader', () => {
     expect(clipWords(tree, RED).lead).toBe('The bot takes the lead');
   });
 
-  test('has a scene of its own, with points or without', () => {
+  test('has a clip of its own, with points or without', () => {
     const lead = clip({ kind: 'lead', rule: 'S-BLOCK2', points: 20 });
     expect(clipWords(lead, BLUE)).toMatchObject({ title: 'You take the lead', lead: null });
     const given = clip({ kind: 'lead', rule: null, points: 0 });

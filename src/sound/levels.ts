@@ -80,7 +80,7 @@ export const motorBrightness = (train: GearTrain, turns: number, load: number): 
 export const HUM_DB = -43;
 
 /** The wheels: on foam a soft rush, on the rubber of the bumper more of it, and louder when they slip. */
-export const FLOOR = { roll: -26, slip: -23, bumper: -25 } as const;
+const FLOOR = { roll: -26, slip: -23, bumper: -25 } as const;
 const FULL_SPEED = 1.4;
 export const rollDb = (speed: number): number =>
   FLOOR.roll + 9 * Math.log2(Math.max(speed, 1e-3) / FULL_SPEED);

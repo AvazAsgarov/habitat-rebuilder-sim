@@ -9,7 +9,7 @@ import type { Collider, PoseName, RobotDefinition } from '../../robots/types';
 
 export type Point = readonly [x: number, y: number];
 
-export interface Outline {
+interface Outline {
   readonly role: 'drivetrain' | 'mechanism';
   readonly points: readonly Point[];
 }

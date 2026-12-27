@@ -1,4 +1,4 @@
-import { Courier, type Leg, type Skill } from '../../control/autopilot';
+import { Courier, type Leg, type Accuracy } from '../../control/autopilot';
 import { getRobot } from '../../robots';
 import { degrees } from '../../spec/units';
 import type { SessionOptions } from '../types';
@@ -18,18 +18,18 @@ const ROLLING = degrees(45);
  */
 export function rampRunPilot(
   { robotId, team, seed, pace = 'full' }: SessionOptions,
-  skill: Skill,
+  accuracy: Accuracy,
   { backwards = false, skipTurn = false } = {},
 ): Courier {
   const { start, turn } = courseOf(team);
   const lane = startPoseOf(team).x;
   const farthest = turn.from[1] + (skipTurn ? TOO_SHORT : -(FRONT_AXLE + BEYOND));
   const home = start.from[1] + BEYOND + (backwards ? -FRONT_AXLE : FRONT_AXLE);
-  const isFluent = skill.pause === 0 && !backwards && !skipTurn;
+  const isFluent = accuracy.pause === 0 && !backwards && !skipTurn;
   const way: Leg[] = [
     { to: [lane, farthest], backwards: false },
     { to: [lane, home], backwards: backwards || skipTurn, ...(isFluent && { rolling: ROLLING }) },
     ...(backwards ? [{ to: [lane, home + 1], backwards: false } as const] : []),
   ];
-  return new Courier(getRobot(robotId), team, way, { ...skill, seed, pace });
+  return new Courier(getRobot(robotId), team, way, { ...accuracy, seed, pace });
 }

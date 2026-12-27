@@ -1,7 +1,7 @@
 /** Plays finished sounds. There are only so many places, so an hour of play needs no more than a minute. */
 import { gainNode } from './param';
 
-export interface Shot {
+interface Shot {
   readonly buffer: AudioBuffer;
   /** Seconds on the clock of the loudspeaker. */
   readonly at: number;

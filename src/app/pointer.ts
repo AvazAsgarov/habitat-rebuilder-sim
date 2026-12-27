@@ -1,6 +1,6 @@
 /** Mouse, touch pad and fingers on the picture: a drag turns it, the wheel or two fingers zoom. */
 
-export interface PointerActions {
+interface PointerActions {
   /** Pixels to the right and down. The drag began this far from the left edge. */
   turn(right: number, down: number, from: number): void;
   /** Below 1 comes nearer, towards this point of the picture. */

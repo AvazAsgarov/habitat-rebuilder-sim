@@ -118,13 +118,11 @@ const lens = new Lens(screen);
 
 const settings: Settings = {
   ...DEFAULT_SETTINGS,
-  ...{
-    pace: 'full',
-    quality: 'high',
-    keyBar: 'hidden',
-    botSkill: 'champion',
-    modeId: 'solo-match',
-  },
+  pace: 'full',
+  quality: 'high',
+  keyBar: 'hidden',
+  botSkill: 'champion',
+  modeId: 'solo-match',
 };
 const options = (aimGuide: boolean): ViewOptions => {
   const { quality, pieceLook, camera } = settings;
@@ -433,9 +431,19 @@ const film = {
     if (!mode.drill || !value || !steps || !stars || !track) return;
     race = new Race({ value, steps, track }, mode.drill.ghost);
     const run: BestRun = {
-      ...{ modeId: mode.id, robotId: game.robot, pace: game.pace ?? 'full', level: 'easy' },
-      ...{ value, better: mode.drill.measure.better, stars, mostStars: stars, steps, track },
-      ...{ date: '', version, edition: EDITION },
+      modeId: mode.id,
+      robotId: game.robot,
+      pace: game.pace ?? 'full',
+      level: 'easy',
+      value,
+      better: mode.drill.measure.better,
+      stars,
+      mostStars: stars,
+      steps,
+      track,
+      date: '',
+      version,
+      edition: EDITION,
     };
     if (take.display) ui.showBestRun(run);
   },
@@ -522,7 +530,6 @@ const film = {
   /** For finding moments and places. */
   where: () => (inShow() ? { showTime } : { ...seen(), score: last?.status.scores.blue?.total }),
 };
-export type Film = typeof film;
 Object.assign(window, { film });
 await clock.load(view.ready());
 screen.classList.add('is-drawn');

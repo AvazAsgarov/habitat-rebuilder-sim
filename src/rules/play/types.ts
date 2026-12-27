@@ -5,7 +5,7 @@ import type { RuleEvent } from '../types';
 import type { Encounter } from './encounter';
 
 /** Data that can be copied, sent and written to a file as it is. */
-export type Plain =
+type Plain =
   null | boolean | number | string | readonly Plain[] | { readonly [key: string]: Plain };
 
 /**

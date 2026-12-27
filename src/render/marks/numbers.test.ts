@@ -5,7 +5,7 @@ import { CONTAINER } from '../../spec/field';
 import { overlap, type Box, type Size } from '../effects/layout';
 import { Screen } from '../effects/screen';
 import { boxAround, placeNumbers, type NumberPlate } from './numbers';
-import type { RoomMark } from './rulers';
+import type { GapMark } from './rulers';
 
 const MIDDLE: Vec3 = [-1.2, 0, -1.69];
 const PLATE: Size = { halfWidth: 26, halfHeight: 11 };
@@ -25,11 +25,11 @@ function screenFrom(around: number, up: number, far: number, width = 1280, heigh
 }
 
 /** A rule of so many millimetres that begins 38 mm from the middle of the load. */
-function rule(x: -1 | 0 | 1, z: -1 | 0 | 1, mm: number): RoomMark {
+function rule(x: -1 | 0 | 1, z: -1 | 0 | 1, mm: number): GapMark {
   const at = (metres: number): Vec3 => [MIDDLE[0] + x * metres, 0.003, MIDDLE[2] + z * metres];
-  return { kind: 'room', from: at(0.038), to: at(0.038 + mm / 1000), mm, tight: mm < 20 };
+  return { kind: 'gap', from: at(0.038), to: at(0.038 + mm / 1000), mm, tight: mm < 20 };
 }
-const ROOMS = [rule(1, 0, 34), rule(-1, 0, 31), rule(0, 1, 16), rule(0, -1, 40)];
+const GAPS = [rule(1, 0, 34), rule(-1, 0, 31), rule(0, 1, 16), rule(0, -1, 40)];
 
 /** Corners of the load that hangs over the container. */
 const LOAD = [-0.04, 0.04].flatMap((x) =>
@@ -44,9 +44,9 @@ describe('the numbers of the rules', () => {
   it.each(VIEWS)('cover neither the load nor each other, from %i degrees and %i up', (a, up) => {
     const screen = screenFrom(a, up, 0.7);
     const load = boxAround(LOAD, screen);
-    const plates = placeNumbers(ROOMS, screen, () => PLATE, [load], []);
-    // The smallest room is the news.
-    expect(plates[0]!.room.mm).toBe(16);
+    const plates = placeNumbers(GAPS, screen, () => PLATE, [load], []);
+    // The smallest gap is the news.
+    expect(plates[0]!.gap.mm).toBe(16);
     plates.forEach((plate, i) => {
       for (const other of [load, ...plates.slice(i + 1)]) expect(overlap(plate, other)).toBe(false);
     });
@@ -56,37 +56,37 @@ describe('the numbers of the rules', () => {
     const screen = screenFrom(0, 45, 0.7);
     const load = boxAround(LOAD, screen);
     const everywhere: Box = { x: 640, y: 300, halfWidth: 190, halfHeight: 190 };
-    const [first, ...others] = placeNumbers(ROOMS, screen, () => PLATE, [load], []);
+    const [first, ...others] = placeNumbers(GAPS, screen, () => PLATE, [load], []);
     expect(others.length).toBeGreaterThan(0);
-    for (const { x, y, room, target } of [first!, ...others]) {
-      const end = screen.find(room.to);
+    for (const { x, y, gap, target } of [first!, ...others]) {
+      const end = screen.find(gap.to);
       expect(Math.hypot(x - end.x, y - end.y)).toBeLessThan(45);
       expect(target).toBeUndefined();
     }
-    const alone = placeNumbers(ROOMS, screen, () => PLATE, [everywhere], []);
+    const alone = placeNumbers(GAPS, screen, () => PLATE, [everywhere], []);
     expect(alone).toHaveLength(1);
-    const [a, b] = [screen.find(ROOMS[2]!.from), screen.find(ROOMS[2]!.to)];
+    const [a, b] = [screen.find(GAPS[2]!.from), screen.find(GAPS[2]!.to)];
     expect(alone[0]!.target!.x).toBeCloseTo((a.x + b.x) / 2, 6);
     expect(alone[0]!.target!.y).toBeCloseTo((a.y + b.y) / 2, 6);
   });
 
   it('come down to the smallest one when the container is small on the screen', () => {
     const count = (far: number): number =>
-      placeNumbers(ROOMS, screenFrom(0, 45, far), () => PLATE, [], []).length;
+      placeNumbers(GAPS, screenFrom(0, 45, far), () => PLATE, [], []).length;
     expect(count(0.7)).toBe(4);
     expect(count(6)).toBe(1);
   });
 
   it('are all away when the smallest one has no place', () => {
     const screen = screenFrom(0, 45, 0.7);
-    const outside: RoomMark = { ...rule(0, 1, 5), from: [9, 0, 9], to: [9, 0, 9.005] };
-    expect(placeNumbers([...ROOMS, outside], screen, () => PLATE, [], [])).toEqual([]);
+    const outside: GapMark = { ...rule(0, 1, 5), from: [9, 0, 9], to: [9, 0, 9.005] };
+    expect(placeNumbers([...GAPS, outside], screen, () => PLATE, [], [])).toEqual([]);
   });
 
   it('do not jump while something trembles beside them, and come back when there is air', () => {
     const screen = screenFrom(0, 45, 0.7);
     const place = (taken: readonly Box[], last: readonly NumberPlate[]): NumberPlate =>
-      placeNumbers([ROOMS[0]!], screen, () => PLATE, taken, last)[0]!;
+      placeNumbers([GAPS[0]!], screen, () => PLATE, taken, last)[0]!;
     const free = place([], []);
     /** A thing whose edge lies so many pixels to the right of that of the free place. */
     const beside = (pixels: number): Box => ({ ...free, x: free.x + 2 * PLATE.halfWidth + pixels });

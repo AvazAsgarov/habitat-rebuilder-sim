@@ -57,7 +57,7 @@ export interface SignPainter {
   /** The number of a rule: white on red with too little room, and green on white with enough. */
   number(mm: string, stand: Stand, isTight: boolean, target?: Target): void;
   numberExtent(mm: string, height: number): Size;
-  /** What a place costs now, or what one more piece would earn there. `count`: for so many places. */
+  /** What a place costs now, or what one more piece would earn there. `count` places share it. */
   stake(points: number, count: number, stand: Stand): void;
   stakeExtent(points: number, count: number, height: number): Size;
   /** One of several things that are counted. The last one is what is too much. */
@@ -88,7 +88,7 @@ const MARK = 3;
 const SQUARES = 11;
 /** Six rules with a line, a plate, three digits and the unit. */
 const NUMBERS = 6 * 7;
-/** Ten places with a plate and up to four signs each. One sign for several places takes no more. */
+/** Ten places with a plate and up to four signs each. One sign for several places takes less. */
 const STAKES = 10 * 5;
 const LETTER_SPACING = 0.03;
 /** A tilted card looks as if somebody held it up. */

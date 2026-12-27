@@ -64,7 +64,7 @@ describe('what is at stake', () => {
   const at = (index: number): Vec3 => container(blues[index]!);
   const drawn = (places: { at: Vec3; points: number }[], camera = driver) => {
     const stakes = places.map((place) => ({ kind: 'stake' as const, ...place }));
-    effects.update(STEP, camera, WIDTH, HEIGHT, robots, { rooms: [], keepClear: [], stakes });
+    effects.update(STEP, camera, WIDTH, HEIGHT, robots, { gaps: [], keepClear: [], stakes });
     return painter.stakes.map((stake) => ({
       ...stake,
       ...painter.stakeExtent(stake.points, stake.count, stake.height),

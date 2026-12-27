@@ -17,7 +17,7 @@ const MOST_NUMBERS = 7;
 /** Forgives rounding when times are compared. */
 const SMALL = 1e-6;
 
-export interface TimeMark {
+interface TimeMark {
   /** Share of the line from its start. */
   readonly at: number;
   /** Null for a short line without a number. */

@@ -12,7 +12,7 @@ import { onChange, remInPixels } from './dom';
  */
 const NEWS = { banner: 2.6, hint: 2.9, width: 12.3 } as const;
 
-export interface DisplayParts {
+interface DisplayParts {
   readonly display: HTMLElement;
   readonly left: HTMLElement;
   readonly counters: HTMLElement;
