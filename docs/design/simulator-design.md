@@ -345,13 +345,13 @@ A bot plays whole matches with the chosen robot and three plans. The page shows 
 
 Two bots play a match and break rules on purpose. The student stops the match, names the team and the rule, and sees at once whether that was right.
 
-- **Watching.** The whole field is in the picture, and the desk of the referee lies beside it. `Space` stops the match, `→` held down makes it four times as fast, and `C` looks at one side only.
+- **Watching.** The whole field is in the picture, and the desk of the referee lies beside it. `Space` stops the match, `→` held down makes it four times as fast, and `C` follows one robot from near by, so one can count what it holds.
 - **Calling.** `←` is Blue, `→` is Red, and `1` to `5` are the rules, in any order. Time stands still, because knowing the rule matters, not typing fast. The desk says that the mouse turns and zooms the picture: from the usual place nobody can count the pieces in a hand.
 - **After a wrong call** the answer gives nothing away: only that it was the other robot, or another rule, or nothing at all. So the student can look again.
 - **A rescue in the own Starting Plot** looks like every other one, but it is free. Whoever calls it is wrong and reads why.
 - **After a right call** the scene from the replay shows the moment. A link opens the rule.
 - **What was missed** goes into the list on the desk three seconds after it was over. A click shows its scene, and so does `R` for the last one.
-- **The end.** Loose pieces, pieces that a robot still holds, walls and trees that touch count only when time is up. So the student judges the last picture, one side after the other, and may look into the containers.
+- **The end.** Loose pieces, pieces that a robot still holds, walls and trees that touch count only when time is up. So the student judges the last picture, one side after the other, and may look into the containers. That camera looks down at 83 degrees. The walls lean outwards by 11, so none of them hides a gap.
 
 | The student calls | It counts as |
 |---|---|
@@ -359,10 +359,11 @@ Two bots play a match and break rules on purpose. The student stops the match, n
 | The wrong team, the wrong rule, or something that did not happen | wrong |
 | The right one, but later | missed, not wrong as well |
 | The same one again | wrong, because it was called already |
+| One of two robots that drove into each other | right, and nothing is missed. Whoever calls the other one, too, is right twice |
 | Something that the official rules leave open | nothing, and the desk says "Rule not clear" |
 | Something that another referee could see differently | nothing, and the desk says "Hard to say" |
 
-**"Rule not clear"** is for the questions in `src/spec/readings.ts`: a piece in the hand at the end, a push without a crash, and a wheel on the other half of the bumper. **"Hard to say"** is for what lies close to a limit, whether our referee counted it or not: a robot on the second tape of the border, a touch in which both robots are slow, a fourth loose piece that is gone within a second, a gap of less than 4 mm between two trees. `src/modes/judging/truth.ts` and `final.ts` have the list.
+**"Rule not clear"** is for the questions in `src/spec/readings.ts`: a piece in the hand at the end, a push without a crash, and a wheel on the other half of the bumper. **"Hard to say"** is for what lies close to a limit, whether our referee counted it or not: a robot on the second tape of the border, a touch in which both robots are slow, anything but a hit that can be seen for less than a second, a gap of less than 4 mm between two trees. `src/modes/judging/truth.ts` and `final.ts` have the list.
 
 **The mark** is the share of right calls in all that were right, wrong or missed. The page keeps the best one of each match. The next match is always the first without a mark, and later the one that went worst.
 

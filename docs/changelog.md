@@ -43,6 +43,10 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 - The bot no longer drives into a robot that stands still. It let go of the key too late, because a robot that is still getting faster rolls much farther. When two Champions play each other, a penalty for a hit is rare now: 2 in 54 matches, before 7.
 - When your robot has fallen over, the display says so. It names the key for a rescue and what that costs. Before, it could say that something holds the robot.
 - Robots no longer jump when they touch each other. In version 0.6.0 one did in 4 of 600 matches with rough driving.
+- Be the referee: `C` follows one robot from near by. Before, it only moved the field aside.
+- Be the referee: at the end you look into the containers from far above. So a gap between two trees or beside a wall is one in the picture, too.
+- Be the referee: a mistake that lasted less than a second is "Hard to say". When two robots drive into each other and you call one of them, you have missed nothing.
+- In a replay a piece that lies in the light no longer has dark streaks.
 - The place where a limit matters now says it: what the last 30 seconds expect from you, how a real match is harder to judge, that no team has the small picture of the claw, and in Safari how long your results stay.
 
 **For contributors**
