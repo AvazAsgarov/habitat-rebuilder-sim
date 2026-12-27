@@ -3,9 +3,12 @@ import { ROBOTS } from '../../robots';
 import { MEASURED, type RobotMeasurement } from '../../robots/measured';
 import { compareRobots, type ComparisonRow } from './comparison';
 
+/** The table of three robots, however many there are to choose from. */
+const THREE = ROBOTS.slice(0, 3);
+
 /** Invented numbers: these tests are about the table, not about the robots. */
 const measured = (index: number, change: Partial<RobotMeasurement> = {}): RobotMeasurement => ({
-  robotId: ROBOTS[index]!.id,
+  robotId: THREE[index]!.id,
   matches: 4,
   expert: { points: 400, trees: 3, lowest: 400, highest: 400 },
   learner: { points: 200, trees: 1, lowest: 200, highest: 200 },
@@ -20,7 +23,7 @@ const row = (rows: readonly ComparisonRow[], title: string): ComparisonRow =>
 const best = ({ cells }: ComparisonRow) => cells.map((cell) => cell && cell.mark !== null);
 
 test('marks the highest value where more is better and the lowest where less is', () => {
-  const rows = compareRobots(ROBOTS, [
+  const rows = compareRobots(THREE, [
     measured(0, { secondsPerTree: 60, allowedMissMm: 25 }),
     measured(1, { secondsPerTree: 20, allowedMissMm: 5 }),
     measured(2),
@@ -30,7 +33,7 @@ test('marks the highest value where more is better and the lowest where less is'
 });
 
 test('values that look the same share the mark, and no mark appears where all are the same', () => {
-  const rows = compareRobots(ROBOTS, [
+  const rows = compareRobots(THREE, [
     measured(0, { secondsPerTree: 20.4 }),
     measured(1, { secondsPerTree: 19.8 }),
     measured(2),
@@ -40,7 +43,7 @@ test('values that look the same share the mark, and no mark appears where all ar
 });
 
 test('finds the numbers of a robot in any order and leaves a gap where there are none', () => {
-  const rows = compareRobots(ROBOTS, [
+  const rows = compareRobots(THREE, [
     measured(2, { keysPerTree: 9 }),
     measured(0, { keysPerTree: 18 }),
   ]);
@@ -50,7 +53,7 @@ test('finds the numbers of a robot in any order and leaves a gap where there are
 });
 
 test('expert and learner share one scale, and a score below zero has no bar', () => {
-  const rows = compareRobots(ROBOTS, [
+  const rows = compareRobots(THREE, [
     measured(0, {
       expert: { points: 800, trees: 5.04, lowest: 690, highest: 980 },
       learner: { points: -60, trees: 0, lowest: -300, highest: 90.4 },
@@ -72,7 +75,7 @@ test('expert and learner share one scale, and a score below zero has no bar', ()
 });
 
 test('a longer bar is always better, also where less is better', () => {
-  const rows = compareRobots(ROBOTS, [
+  const rows = compareRobots(THREE, [
     measured(0, { secondsPerTree: 60 }),
     measured(1, { secondsPerTree: 30 }),
     measured(2, { secondsPerTree: 40 }),
@@ -85,7 +88,7 @@ test('a longer bar is always better, also where less is better', () => {
 });
 
 test('matches that all ended the same have no spread to show', () => {
-  const rows = compareRobots(ROBOTS, [measured(0)]);
+  const rows = compareRobots(THREE, [measured(0)]);
   expect(row(rows, 'Points with an expert').cells[0]!.detail).toBe('3 trees');
 });
 
@@ -95,7 +98,7 @@ test('robots whose matches overlap are about as good, so neither is the best', (
   });
   const marks = (...of: [number, number, number][]) => {
     const rows = compareRobots(
-      ROBOTS,
+      THREE,
       of.map((one, index) => measured(index, learner(...one))),
     );
     return best(row(rows, 'Points with a learner'));
@@ -107,13 +110,13 @@ test('robots whose matches overlap are about as good, so neither is the best', (
 test('what only the design says is no contest', () => {
   const table = compareRobots(ROBOTS, MEASURED);
   for (const title of ['Pieces in one trip', 'Motors and servos']) {
-    expect(best(row(table, title))).toEqual([false, false, false]);
+    expect(best(row(table, title))).toEqual(ROBOTS.map(() => false));
   }
 });
 
 test('a robot that may turn out to be forbidden is never simply the best', () => {
   const { cells } = row(
-    compareRobots(ROBOTS, [measured(0), measured(1, { tripsPerTree: 1 }), measured(2)]),
+    compareRobots(THREE, [measured(0), measured(1, { tripsPerTree: 1 }), measured(2)]),
     'Trips for a tree',
   );
   expect(cells.map((cell) => cell!.mark)).toEqual([null, 'Best if allowed', null]);

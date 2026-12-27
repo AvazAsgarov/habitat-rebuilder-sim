@@ -1,9 +1,11 @@
 import { expect, test } from 'vitest';
 import { ROBOTS } from '../robots';
-import type { RobotDefinition } from '../robots/types';
+import { solidsOf, toolPointIn } from '../robots/placing';
+import type { PoseName, RobotDefinition } from '../robots/types';
 import { tiltAngle } from '../shared/math';
 import { CONTAINER, CONTAINER_SPOTS } from '../spec/field';
 import { BLOCK, CONE } from '../spec/pieces';
+import { corners } from './robot/kinematics';
 import { buildTree, Pilot, standing, treeAround } from './testing';
 import type { PieceStart, PieceState } from './types';
 import { PhysicsWorld } from './world';
@@ -50,6 +52,27 @@ function expectOnlyTouching(world: PhysicsWorld, pairs: string[][]): void {
   const touching = world.observe().contacts.map(({ a, b }): string[] => [a, b]);
   expect(sorted(touching.filter((pair) => /piece/.test(`${pair}`)))).toEqual(sorted(pairs));
 }
+
+/**
+ * How far a hand could still go in, when it is over the middle of a container, until the frame meets
+ * the rim. Below zero nobody can drive close enough, and every tree leans on the wall.
+ */
+function roomToRim(robot: RobotDefinition, pose: PoseName): number {
+  const frame = robot.parts[0]!;
+  const front = Math.max(
+    ...solidsOf(frame).flatMap((solid) => corners(solid).map(([x]) => frame.at[0] + x)),
+    ...robot.wheels.map(({ at, radius }) => at[0] + radius),
+  );
+  return toolPointIn(robot, pose)[0] - front - CONTAINER.topWidth / 2;
+}
+
+test.each(ROBOTS)('the hand of $name reaches the middle of a container', (robot) => {
+  const poses = robot.recipe.flatMap(({ press }) => press.filter((key) => key.startsWith('place')));
+  expect(poses.length).toBeGreaterThan(0);
+  for (const pose of poses as PoseName[]) {
+    expect(roomToRim(robot, pose), `${pose}: the arm is too short`).toBeGreaterThan(0);
+  }
+});
 
 test.each(ROBOTS)('$name builds a whole tree in a container by its recipe', async (robot) => {
   const world = await build(robot, X);

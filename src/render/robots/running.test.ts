@@ -1,10 +1,11 @@
 import { Mesh, Vector3, type BufferGeometry } from 'three';
 import { expect, test } from 'vitest';
-import { getRobot, ROBOTS } from '../../robots/index';
+import { getRobot } from '../../robots/index';
 import { chainOf } from '../../sim/robot/chains';
 import { robotBuilder } from './index';
 import { runChain } from './running';
 import type { Run } from './types';
+import { DRAWN } from '../testing/drawn';
 
 /** Radius of the sprockets of the wheels in metres. */
 const SPROCKET = 0.0125;
@@ -42,7 +43,7 @@ function wayOfTop(shape: BufferGeometry, run: Run, isPart = (_x: number) => true
   };
 }
 
-test.each(ROBOTS.map(({ id }) => id))('the chains of %s run with their wheels', (id) => {
+test.each(DRAWN.map(({ id }) => id))('the chains of %s run with their wheels', (id) => {
   const robot = getRobot(id);
   const { fittings, fitting } = robotBuilder(id)(robot, 'blue');
   for (const wheel of robot.wheels) {

@@ -22,6 +22,7 @@ import { apply } from '../../shared/transform';
 import { CONTAINER } from '../../spec/field';
 import { insideHalf } from '../world/containers';
 import { robotBuilder } from './index';
+import { DRAWN } from '../testing/drawn';
 
 /** Wires, bolts and ends of shafts may stick out of the shapes that the physics knows this far. */
 const LOOSE_ENDS = 0.008;
@@ -154,7 +155,7 @@ describe('drawn robots', () => {
     },
   );
 
-  const swinging = ROBOTS.flatMap((robot) => {
+  const swinging = DRAWN.flatMap((robot) => {
     const joint = robot.joints.find(({ id }) => id === 'lift' || id === 'arm')!;
     const ends = [joint.min, joint.max];
     return ends.map(
