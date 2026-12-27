@@ -10,6 +10,7 @@ import type { ModeDefinition } from '../../../modes/types';
 import type { Settings } from '../../../progress/types';
 import { FACINGS, type Facing } from '../../../spec/field';
 import { answersOf, BOT_ANSWERS, HELP_ANSWERS, SPEED_ANSWERS } from '../../logic/answers';
+import { modeOf } from '../../logic/catalogue';
 import { fitsTwo, TOO_NARROW } from '../../logic/halves';
 import { nameOf } from '../../logic/key-names';
 import { keyZones, type Owner } from '../../logic/key-zones';
@@ -54,8 +55,7 @@ export function createTwoPlayersPage(
   let starting = 0;
   const friendMode = modes.find(({ opponent }) => opponent === 'friend');
   const crewModes = modes.filter((mode) => allowsCrew(mode) && !mode.isTournament);
-  const crewMode = (): ModeDefinition =>
-    crewModes.find(({ id }) => id === settings.modeId) ?? crewModes[0]!;
+  const crewMode = (): ModeDefinition => modeOf({ modes: crewModes }, settings.modeId);
 
   const kind = choice<'apart' | 'together'>({
     name: 'two-kind',

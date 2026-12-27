@@ -2,6 +2,7 @@
 import type { SavedOpponent, SavedResult } from '../../../progress/types';
 import type { Team } from '../../../spec/field';
 import type { TreeValue } from '../../../spec/rules';
+import { modeOf, modeTitle, robotName } from '../../logic/catalogue';
 import { formatDate, formatMeasure, formatPoints } from '../../logic/format';
 import { conditionsOf, opponentName } from '../../logic/names';
 import { duelLine, friendsLine } from '../../logic/record';
@@ -17,7 +18,6 @@ import type { HomeState } from './state';
 const SHOWN_AT_FIRST = 7;
 
 export function createResultList(data: UiData, clear: () => void) {
-  const { modes, robots } = data;
   const bests = createBests(data);
   const rows = el('tbody', {});
   let all = false;
@@ -53,14 +53,10 @@ export function createResultList(data: UiData, clear: () => void) {
     },
   );
 
-  const modeOf = (id: string) => modes.find((mode) => mode.id === id);
-  const robotName = (id: string): string =>
-    robots.find((robot) => robot.id === id)?.name ?? 'Retired robot';
-
   /** How a match against a bot ended, with the bot's robot when it was another one. */
   function duel({ opponent, drill, ...own }: SavedResult): HTMLElement | null {
     if (!opponent?.skill || drill) return null;
-    const other = opponent.robotId === own.robotId ? '' : ` (${robotName(opponent.robotId)})`;
+    const other = opponent.robotId === own.robotId ? '' : ` (${robotName(data, opponent.robotId)})`;
     const name = `${opponentName(opponent)}${other}`;
     return el('span', {}, duelLine({ ...own, opponent }, name));
   }
@@ -73,7 +69,7 @@ export function createResultList(data: UiData, clear: () => void) {
 
   function drillCell({ modeId, drill }: SavedResult): HTMLElement {
     const { value, stars } = drill!;
-    const unit = modeOf(modeId)?.drill?.measure.unit;
+    const unit = modeOf(data, modeId).drill?.measure.unit;
     if (value === null || !unit) return el('td', { colspan: 3 }, 'Did not count');
     return el(
       'td',
@@ -85,7 +81,7 @@ export function createResultList(data: UiData, clear: () => void) {
 
   /** Says when a tree gave other points than now: such a score is missing in the table above. */
   function conditions(result: SavedResult): string {
-    const mode = modeOf(result.modeId)?.title ?? result.modeId;
+    const mode = modeTitle(data, result.modeId);
     const words = [
       ...(result.crew ? ['Two players'] : []),
       mode,
@@ -100,7 +96,7 @@ export function createResultList(data: UiData, clear: () => void) {
   function friendsRow(result: SavedResult, opponent: SavedOpponent): HTMLElement {
     const score = (team: Team, points: number): HTMLElement =>
       el('b', { class: 'team-score', 'data-owner': team }, formatPoints(points));
-    const [blue, red] = [result, opponent].map(({ robotId }) => robotName(robotId));
+    const [blue, red] = [result, opponent].map(({ robotId }) => robotName(data, robotId));
     return el(
       'tr',
       {},
@@ -128,7 +124,7 @@ export function createResultList(data: UiData, clear: () => void) {
       el(
         'td',
         {},
-        el('strong', {}, robotName(result.robotId)),
+        el('strong', {}, robotName(data, result.robotId)),
         el('span', {}, conditions(result)),
         duel(result),
       ),
