@@ -118,7 +118,7 @@ All three are built from the parts of one real kit and stand on the same wheels.
 
 <a href="https://avazasgarov.github.io/habitat-rebuilder-sim/films/first-tree.mp4"><img src="docs/media/first-tree.jpg" alt="Tutorial: Class Bot Plus builds a tree, and the pressed keys light up below" width="100%"></a>
 
-Click the picture and watch it once. Then do the same with Class Bot Plus on Easy: the robot drives calmly, keeps you straight and moves the arm to ready positions. `W` `A` `S` `D` drive, `Space` grips and lets go.
+Click the picture and watch it once. Then press the yellow button on the home screen and do the same: the first three steps of the path are your first tree. You drive Class Bot Plus on Easy, so the robot is calm, keeps you straight and moves the arm to ready positions. `W` `A` `S` `D` drive, `Space` grips and lets go.
 
 1. Put the ring under the claw on a block. Press `1`, `Space`, `3`: down, grip, up.
 2. Cross the bumper and stop with the ring in a container. Press `4`, `Space`, `3`.

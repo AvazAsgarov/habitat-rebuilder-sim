@@ -85,7 +85,7 @@ A take says which match, from when, how long, and where the camera is. Write the
 The trailer needs a new shot then, not a new film:
 
 1. Add a take to [the takes of the trailer](../../tools/films/stage/takes/trailer.ts).
-2. Add one entry to [its shots](../../tools/films/edit/trailer/shots.ts): the take, its seconds, and at most one short line. Everything after it moves by itself.
+2. Add one entry to [its shots](../../tools/films/edit/trailer/shots.ts): the take, its seconds, and at most one short line. `place` lays the line where nothing happens. Everything after it moves by itself.
 3. Ask what it does in the story. A shot that only shows one more thing makes the film longer and not better, so take an older one out. A test checks that the film stays about a minute long, and that every line stays long enough to read it.
 4. Run `npm run films -- trailer`.
 
