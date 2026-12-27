@@ -1,3 +1,4 @@
+/** The three speeds of a robot: how much power each allows, and how softly it starts and stops. */
 import { clamp } from '../shared/math';
 import type { Pace } from './types';
 

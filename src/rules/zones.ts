@@ -1,3 +1,4 @@
+/** The floor as the rules see it: whose side a point is on, and what is closed to whom. */
 import { clamp, type Vec2 } from '../shared/math';
 import {
   CONTAINER,

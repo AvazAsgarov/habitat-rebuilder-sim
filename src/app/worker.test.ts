@@ -1,5 +1,6 @@
 /** The worker with real matches, but without a page: every message goes in and out by hand. */
 import { beforeAll, beforeEach, expect, test, vi } from 'vitest';
+import type { Action } from '../control/types';
 import type { SessionOptions } from '../modes/types';
 import type { FromWorker, Hands, ToWorker } from './protocol';
 
@@ -88,9 +89,9 @@ test('the match runs as fast as the clock, and a pause does not count', async ()
   send({ type: 'pause', paused: true });
   expect(ask(5000).type).toBe('idle');
   send({ type: 'pause', paused: false });
-  const { update: after, isBehind, isSlow } = update(5000);
+  const { update: after, isSlow } = update(5000);
   expect(after.status.elapsed).toBeCloseTo(1, 1);
-  expect([isBehind, isSlow]).toEqual([false, false]);
+  expect(isSlow).toBe(false);
 });
 
 test('of two quick starts only the last one is played', async () => {
@@ -242,10 +243,74 @@ test('a match can be watched again, also after its result and until it is left',
   expect(answer({ type: 'look', time: 1 }).type).toBe('idle');
 });
 
-test('a computer that is too slow says so, and asks for the next input at once', async () => {
+/** One look before the steps and one after them: every step costs at least ten milliseconds. */
+const BUSY = 40;
+
+test('a computer that is too slow says so, and does not wait for the page', async () => {
   await start();
-  // One look before the steps and one after them: every step costs at least ten milliseconds.
-  busy = 40;
-  const answers = Array.from({ length: 60 }, () => update());
-  expect(answers.at(-1)).toMatchObject({ isBehind: true, isSlow: true });
+  busy = BUSY;
+  const last = Array.from({ length: 60 }, () => update()).at(-1)!;
+  expect(last.isSlow).toBe(true);
+  await later();
+  expect(update().update.status.elapsed).toBeGreaterThan(last.update.status.elapsed + 0.2);
+  send({ type: 'pause', paused: true });
+  const before = answer({ type: 'review' });
+  await later();
+  expect(answer({ type: 'review' })).toEqual(before);
+});
+
+test('a match that ends while the page is busy gives its result once', async () => {
+  await start({ modeId: 'solo-match' });
+  play(4);
+  busy = BUSY;
+  for (let picture = 0; picture < 30; picture++) {
+    answer({ type: 'input', hands: [{ held: ['forward'], pressed: [] }] });
+  }
+  send({ type: 'finish' });
+  // The robot comes to rest without another word from the page.
+  expect(update().update.result).toBeNull();
+  await later();
+  expect(update().update.result).not.toBeNull();
+  expect(ask().type).toBe('idle');
+});
+
+test('a slow computer plays the same match, only later', async () => {
+  const match = (): Promise<void> =>
+    start({ modeId: 'bot-match', opponent: { robotId: 'class-bot-plus', skill: 'champion' } });
+  await match();
+  play(9);
+  const quick = shownAt(5);
+  await match();
+  busy = BUSY;
+  const later = () => expect(update().update.status.elapsed).toBeGreaterThan(5);
+  await vi.waitFor(later, { timeout: 20_000 });
+  expect(shownAt(5)).toEqual(quick);
+});
+
+test('a tap counts once, however many steps the worker takes by itself', async () => {
+  /** The hand three seconds after these taps. One that counts in every step opens it again. */
+  const handAfter = async (pressed: Action[], cost = 0): Promise<Float32Array> => {
+    busy = 0;
+    await start();
+    play(1);
+    busy = cost;
+    const end = () => (answer({ type: 'review' }) as { end: number }).end;
+    answer({ type: 'input', hands: [{ held: [], pressed }] });
+    const told = end();
+    await later();
+    // The slow one has taken many more steps without another message.
+    expect(end() > told + 0.05).toBe(cost > 0);
+    const elapsed = () => update().update.status.elapsed;
+    await vi.waitFor(() => expect(elapsed()).toBeGreaterThan(4), { timeout: 20_000, interval: 0 });
+    return shownAt(4).scene.robots[0]!;
+  };
+  const [open, quick, slow] = [
+    await handAfter([]),
+    await handAfter(['grip']),
+    await handAfter(['grip'], BUSY),
+  ];
+  const apart = (one: Float32Array): number =>
+    Math.max(...one.map((value, i) => Math.abs(value - quick[i]!)));
+  expect(apart(open)).toBeGreaterThan(0.01);
+  expect(apart(slow)).toBeLessThan(0.001);
 });

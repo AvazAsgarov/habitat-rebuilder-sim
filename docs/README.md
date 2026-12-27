@@ -1,6 +1,6 @@
 # Documents
 
-Everything the simulator is built on, written so that a team can use it without the simulator too.
+Rules, robots and physics are written so that a team can use them without the simulator, too.
 
 ## The game
 
@@ -22,9 +22,9 @@ Everything the simulator is built on, written so that a team can use it without 
 
 | You want to know | Open |
 |---|---|
-| Why it exists, how it is put together, what comes in which release | [Design](design/simulator-design.md) |
+| What each part does, and why it does it this way | [Design](design/simulator-design.md) |
 | How the physics works, and where it differs from reality | [Physics notes](design/physics-notes.md) |
-| What was decided before each phase, and why | [Plans](plans), one for each phase |
+| What was decided before each release, and why. Where the design says something else, the design is right | [Plans](plans), one for each |
 
 ## Working on it
 

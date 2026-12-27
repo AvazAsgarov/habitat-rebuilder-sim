@@ -4,6 +4,8 @@ import type { Vec3 } from '../shared/math';
 import type { RuleId } from '../spec/rules';
 import { TEAMS, type Team } from '../spec/field';
 import { biggest, clipsOf, lastMistake, totalAt, type Clip } from './clips';
+import { sceneOf } from './judging/scene';
+import { REACH_SECONDS } from './rescues';
 import type { Moment } from './types';
 
 const WHOLE = { start: 0, end: 183 };
@@ -33,6 +35,7 @@ const pickedUp = (since: number, at: Vec3 = [0, 0, 0]) => ({
   kind: 'gain' as const,
   points: 50,
 });
+const rescue = (since: number) => moment(since, { rule: 'P-TOUCH', points: -50 });
 const lead = (time: number, team: Moment['team'] = 'blue') =>
   moment(time, { kind: 'lead', team, points: 0, rule: null, at: null });
 
@@ -46,6 +49,16 @@ describe('what becomes a clip', () => {
       ['penalty', 'P-HIT', 30],
       ['fall', 'S-TREE', 40],
     ]);
+  });
+
+  test('a rescue stops when the hands hold the robot, and is still the scene of that mistake', () => {
+    const [clip, ...more] = clipsOf([rescue(30), moment(60)], WHOLE);
+    expect(clip).toMatchObject({ first: 30, time: 30 + REACH_SECONDS, from: 27 });
+    const mistake = { rule: 'P-TOUCH', team: 'blue', time: 30, until: 35 } as const;
+    expect(sceneOf(mistake, [clip!, ...more])).toBe(clip);
+    expect(sceneOf({ ...mistake, time: 40 }, [clip!, ...more])).toBeNull();
+    // Nothing is recorded behind the end.
+    expect(clipsOf([rescue(182.9)], WHOLE)[0]!.time).toBe(183);
   });
 
   test('the last seconds are nothing to look at', () => {

@@ -212,9 +212,32 @@ test('one match with each plan stays to be watched', () => {
   lab.look(91);
   expect(last.asked.at(-1)).toEqual({ type: 'look', time: 91 });
   expect(first.asked).toHaveLength(1);
-  // They need no time any more, so nobody has to stop them.
+
+  // Whoever leaves the page or starts a match of their own needs the memory.
+  const { matches } = view;
   lab.stop();
-  expect(view.watchable).toHaveLength(3);
+  expect(busy()).toEqual([]);
+  expect(view).toEqual({
+    choice: CHOICE,
+    matches,
+    isRunning: false,
+    hasFailed: false,
+    watchable: [],
+  });
+  lab.watch(BUILDING_PLANS[2], 90);
+  lab.look(92);
+  expect(last.asked.at(-1)).toEqual({ type: 'look', time: 91 });
+});
+
+test('what was stopped stays in the picture when the page is left as well', () => {
+  const lab = laboratory(3);
+  lab.choose(CHOICE);
+  lab.compare();
+  lab.stop();
+  const { matches } = view;
+  expect(matches).not.toEqual([]);
+  lab.stop();
+  expect(view.matches).toEqual(matches);
 });
 
 test('when the physics fails, the page says so and can try again', () => {

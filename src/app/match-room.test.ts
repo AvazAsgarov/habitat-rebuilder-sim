@@ -389,14 +389,14 @@ test('a slow picture brings one line of help, and none in the pause menu', () =>
   expect(ui.showSpeedHelp!.mock.lastCall).toEqual([null]);
 });
 
-test('a match that runs late brings the same one line as a slow picture', () => {
+test('a match that runs in slow motion says so, also when the picture is quick', () => {
   startMatch();
   for (let second = 0; second < 9; second++) {
     expect(ui.showSpeedHelp!.mock.lastCall).toEqual([null]);
     update({}, { isSlow: true });
     vi.advanceTimersByTime(1000);
   }
-  expect(ui.showSpeedHelp!.mock.lastCall).toEqual(['slow']);
+  expect(ui.showSpeedHelp!.mock.lastCall).toEqual(['slow-motion']);
 });
 
 test('the keys stand below the field until a match was played to the end', () => {

@@ -50,6 +50,15 @@
   flex: none;
 }
 
+.judge-around {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 1.1rem 0.8rem;
+  color: var(--ink-soft);
+}
+
 /* The match runs */
 .judge-hint {
   font-size: 1.125rem;
@@ -106,7 +115,7 @@
 }
 
 .sign-open {
-  background: #75818a;
+  background: var(--ink-faint);
 }
 
 .sign .icon {
@@ -294,9 +303,9 @@ button.judged-row:hover {
   font-size: 1.5rem;
 }
 
-.judge-case strong {
-  color: var(--red-text);
-  font: 700 1.75rem/1.2 var(--display);
+.judge-case .price {
+  font-size: 1.75rem;
+  line-height: 1.2;
 }
 
 /* Time is up */
@@ -384,6 +393,12 @@ button.judged-row:hover {
   margin-bottom: 0.9rem;
 }
 
+.judge-break small {
+  display: block;
+  color: var(--ink-soft);
+  font: 500 0.9375rem/1.2 var(--text);
+}
+
 /* After the match */
 .judge-result {
   position: absolute;
@@ -461,6 +476,11 @@ button.judged-row:hover {
 
 /* On a small notebook the desk takes the whole height: an answer has to fit under the rules. */
 @container page (width <= 71.4rem) or (height <= 44.8rem) {
+  .judge-page {
+    gap: 0.5rem;
+    padding-block: 0.6rem;
+  }
+
   .judge-desk {
     grid-row: 1 / 4;
   }
@@ -566,7 +586,7 @@ button.judged-row:hover {
     font-size: 1.1875rem;
   }
 
-  .judge-case strong {
+  .judge-case .price {
     font-size: 1.375rem;
   }
 
@@ -604,6 +624,11 @@ button.judged-row:hover {
 
   .judge-sum {
     font-size: 1.0625rem;
+  }
+
+  /* The buttons need its room. */
+  .judge-story .choice-note {
+    display: none;
   }
 
   .judge-result .rule {

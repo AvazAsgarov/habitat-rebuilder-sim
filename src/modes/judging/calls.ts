@@ -39,6 +39,8 @@ export type Verdict =
   | { readonly kind: 'late'; readonly violation: Violation }
   /** Somebody did break a rule just then: the other team, or another rule. */
   | { readonly kind: 'wrong-team' | 'wrong-rule'; readonly violation: Violation }
+  /** That did happen, and the rules allow it there. */
+  | { readonly kind: 'free' }
   | { readonly kind: 'nothing' };
 
 export interface Judgement {
@@ -72,12 +74,13 @@ const newestFirst = (one: Violation, other: Violation): number => other.time - o
 
 /**
  * Judges all calls up to now. `now` is the match time: what can still be called is not missed yet.
- * Without it the match is over.
+ * Without it the match is over. `free`: what looks like a mistake and is none.
  */
 export function judgeCalls(
   calls: readonly Call[],
   log: readonly Violation[],
   now = Infinity,
+  free: readonly Violation[] = [],
 ): Judgement {
   const called = new Set<Violation>();
   const verdicts = calls.map((call): Verdict => {
@@ -94,6 +97,7 @@ export function judgeCalls(
     const open = inTime.find((one) => same(one) && one.isOpen);
     if (open) return { kind: 'open', violation: open };
     if (sure[0]) return { kind: 'twice', violation: sure[0] };
+    if (free.some((one) => same(one) && isInTime(call, one))) return { kind: 'free' };
     const others = inTime.filter((one) => !one.isOpen && !called.has(one));
     const otherTeam = others.find(({ rule }) => rule === call.rule);
     if (otherTeam) return { kind: 'wrong-team', violation: otherTeam };
@@ -114,7 +118,7 @@ export function judgeCalls(
   };
 }
 
-const WRONG: readonly Verdict['kind'][] = ['twice', 'wrong-team', 'wrong-rule', 'nothing'];
+const WRONG: readonly Verdict['kind'][] = ['twice', 'wrong-team', 'wrong-rule', 'free', 'nothing'];
 export const isWrong = ({ kind }: Verdict): boolean => WRONG.includes(kind);
 
 export const markOf = ({ verdicts, missed }: Judgement): Mark => ({

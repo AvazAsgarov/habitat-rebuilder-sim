@@ -1,4 +1,7 @@
-/** Shows the past of a match: it asks the worker for one picture after the other. */
+/**
+ * Fetches pictures of the past from the worker, one question at a time, and puts them on the screen.
+ * The replay and a match to judge both use it.
+ */
 import type { ReplaySpeed } from '../control';
 import type { Clip } from '../modes/clips';
 import type { GameView } from '../render/types';

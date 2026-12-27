@@ -51,6 +51,15 @@ test('still knows what was missed after the log has come once more', () => {
   expect(book.violations).toContain(book.judgement.missed[0]);
 });
 
+test('says that a rescue was free, and counts the call as a wrong one', () => {
+  const book = new CallBook();
+  book.learn([hit], [{ rule: 'P-TOUCH', team: 'red', time: 30, until: 35 }]);
+  book.watchTo(31);
+  expect(book.call({ rule: 'P-TOUCH', team: 'red', time: 31 })).toEqual({ kind: 'free' });
+  expect(markOf(book.judgement)).toMatchObject({ right: 0, wrong: 1 });
+  expect(book.violations).toEqual([hit]);
+});
+
 test('judges the picture of the end one side after the other', () => {
   const book = bookOf(loose, wall, close);
   book.watchTo(END);

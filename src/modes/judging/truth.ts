@@ -50,6 +50,9 @@ interface Watched {
 
 export class Truth {
   private readonly watched: Watched[] = [];
+  /** Rescues inside the own Starting Plot, the only place where the team may touch its robot. */
+  private readonly freeRescues: { readonly team: Team; readonly time: number; until: number }[] =
+    [];
   private final: readonly Violation[] = [];
   private time = 0;
   private isFinished = false;
@@ -76,6 +79,7 @@ export class Truth {
       this.look('P-FIELD', team, countLoose(state, team, board) > MAX_LOOSE);
       this.look('P-CARRY', team, this.loads[team]?.lastSeen === time, false);
       this.look('P-TOUCH', team, robot.rescueIn !== null, false);
+      if (robot.rescueIn !== null && !this.present('P-TOUCH', team)) this.noteFree(team);
       const crossing = this.present('P-CROSS', team);
       if (crossing?.isOpen && !crossing.isDoubt && isClearlyAcross(robot)) {
         crossing.isOpen = false;
@@ -115,6 +119,11 @@ export class Truth {
     return rule !== 'P-HIT' && (isOver || this.isFinished) && lastSeen - shownSince < BRIEF;
   }
 
+  /** What looks like a mistake and is none, however often somebody calls it. */
+  get free(): readonly Violation[] {
+    return this.freeRescues.map((one) => ({ rule: 'P-TOUCH', ...one }));
+  }
+
   /** Up to this moment nothing in the log will change any more. */
   get known(): number {
     if (this.isFinished) return Infinity;
@@ -147,6 +156,13 @@ export class Truth {
       ...{ rule, team, about, time, since, shownSince, lastSeen: time },
       ...{ isDoubt: false, isOpen, isOver: false },
     });
+  }
+
+  private noteFree(team: Team): void {
+    const { time } = this;
+    const last = this.freeRescues.filter((one) => one.team === team).at(-1);
+    if (last && time - last.until < GONE) last.until = time;
+    else this.freeRescues.push({ team, time, until: time });
   }
 
   /** It looks like one, and the referee has not counted it. */
