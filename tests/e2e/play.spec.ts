@@ -132,6 +132,7 @@ test('in a small window every button of pause and result can be reached', async 
 
 /** The file with the 3D view. Its name comes from the folder. */
 const VIEW = '**/assets/render-*.js';
+const PHYSICS = '**/assets/jolt-physics*.wasm';
 /** Keeps it away from the page until the answer is called. */
 async function holdView(page: Page): Promise<() => void> {
   let bring = (): void => {};
@@ -204,10 +205,27 @@ test('all of "Think" works before the field is there, and a match to judge waits
 test('the physics comes while somebody still reads the menu, so no match has to wait for it', async ({
   page,
 }) => {
-  const physics = page.waitForResponse('**/assets/jolt-physics*.wasm');
+  const physics = page.waitForResponse(PHYSICS);
   await page.goto('/');
   expect((await physics).ok()).toBe(true);
   await expect(startButton(page)).toBeVisible();
+});
+
+test('when the physics did not come then, the match asks for it again', async ({
+  page,
+  problems,
+}) => {
+  let isCut = true;
+  await page.route(PHYSICS, (route) => (isCut ? route.abort() : route.continue()));
+  const lost = page.waitForEvent('requestfailed', (request) => request.url().endsWith('.wasm'));
+  await page.goto('/');
+  await lost;
+  await expect(page.locator('#view')).toHaveCSS('opacity', '1', FIRST_PICTURE);
+  isCut = false;
+  await startButton(page).click();
+  await matchBegins(page);
+  // The browser itself writes down that a file did not come.
+  problems.length = 0;
 });
 
 test('when the field cannot be loaded the page says what to do', async ({ page, problems }) => {
