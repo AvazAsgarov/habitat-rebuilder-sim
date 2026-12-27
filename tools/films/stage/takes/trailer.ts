@@ -107,9 +107,9 @@ export const TRAILER_TAKES: Readonly<Record<string, Take>> = {
     from: { rule: 'S-TREE', plus: -0.2 },
     seconds: 0.7,
     exposures: 24,
-    // So low that the people behind the field have heads.
+    // So low and wide that the people behind the field have heads.
     camera: (_t, _seen, mark) =>
-      by(mark, [0.92, 0.42, 0.86], [0, 0.25, 0.06], { fov: 50, focus: mark.tool, lens: 0.003 }),
+      by(mark, [0.84, 0.36, 0.78], [0.02, 0.41, 0.04], { fov: 54, focus: mark.tool, lens: 0.003 }),
   },
   /** In a hurry into the other robot. The film slows down until nearly nothing moves, and the card stays. */
   penalty: {

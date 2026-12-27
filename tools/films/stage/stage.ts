@@ -447,6 +447,8 @@ const film = {
     const first = isLater ? last : play.lookAt(0);
     view.push(first.scene, first.status, clock.now);
     moments.at(1);
+    // Whoever still cheers for the take before calms down: once to the end of the joy, once to rest.
+    for (let i = 0; i < 2; i++) view['venue'].update(5, null);
     // The people take their places while no time passes in the film.
     await clock.load(view.firstPicture());
     if (take.judge) return this.openJudge(take.judge, start);
