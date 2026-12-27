@@ -28,9 +28,11 @@ import type { PageEntry } from './chooser';
 import { createCompare } from './compare';
 import { createDrawer } from './drawer';
 import { createFront } from './front';
+import { listenToKeys } from './keys';
 import { createLabPage } from './lab';
 import { createPathPage } from './path';
 import { createResultList } from './results';
+import { followPlaces } from './robot-place';
 import { createRobotPage } from './robots';
 import { createStage } from './stage';
 import type { HomeState } from './state';
@@ -51,9 +53,6 @@ export interface HomeScreen {
   /** As it was chosen here. */
   treeValue(): TreeValue;
 }
-
-/** Pages on which the arrows change no robot. */
-const WITHOUT_STAGE = ['path', 'two', 'check', 'tournament', 'lab'];
 
 const NOTHING: Evidence = { results: [], runs: [], steps: [] };
 
@@ -236,53 +235,13 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
   // Here the arrow keys choose the robot, and they press nothing.
   const guard = quietButtons(element, false);
 
-  /** The robot has the room beside the menu and above its plate. */
-  const measure = (): void => {
-    const isDay = element.dataset.page === 'tournament';
-    const [room, plate] = isDay
-      ? [tournament.room, tournament.plate]
-      : [stage.element, stage.plate];
-    const free = room.getBoundingClientRect();
-    if (free.width === 0) return;
-    const { innerWidth, innerHeight } = window;
-    const covered = {
-      left: free.left / innerWidth,
-      bottom: 1 - plate.getBoundingClientRect().top / innerHeight,
-    };
-    actions.cover(covered, isDay ? tournament.guest() : null);
-  };
-  const watch = new ResizeObserver(measure);
-  for (const part of [stage.element, stage.plate, tournament.room, tournament.plate]) {
-    watch.observe(part);
-  }
-
-  window.addEventListener('keydown', (event) => {
-    if (element.hidden || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.key === 'Escape') drawer.close();
-    // After a drag on the picture nothing has the focus, after a click on a robot its name has it.
-    // Enter still means the next step.
-    const focused = document.activeElement;
-    const isIdle =
-      focused === document.body ||
-      (focused instanceof HTMLInputElement && stage.element.contains(focused));
-    if (
-      event.key === 'Enter' &&
-      isIdle &&
-      !front.element.hidden &&
-      !event.defaultPrevented &&
-      !event.repeat
-    )
-      front.goOn();
-    const by = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-    if (by === 0 || event.defaultPrevented || WITHOUT_STAGE.includes(element.dataset.page!)) return;
-    const { target } = event;
-    // These have their own use for the arrows. Other buttons do not, whichever has the focus.
-    const taken =
-      target instanceof Element && target.closest('input, select, [tabindex="0"], .ask-once');
-    if (taken && !stage.element.contains(taken)) return;
-    event.preventDefault();
-    stage.step(by);
-  });
+  const chosen = { room: stage.element, plate: stage.plate };
+  const measure = followPlaces(
+    [chosen, tournament],
+    () => (element.dataset.page === 'tournament' ? tournament : chosen),
+    actions,
+  );
+  listenToKeys(element, { front, drawer, stage });
 
   function refresh(): void {
     const robot = robotOf(data, settings.robotId);
