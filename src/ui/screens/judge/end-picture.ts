@@ -1,10 +1,12 @@
 /** Time is up: what is wrong in the picture of one side? */
 import { END_RULES, type EndAnswer } from '../../../modes/judging';
 import { RULES, type EndPenaltyId } from '../../../spec/rules';
+import { NOT_CLEAR, OURS_IN_SHORT } from '../../logic/judge-words';
 import { judgeKey, pageKey, ruleKey } from '../../logic/key-names';
 import { SIDE_NAMES } from '../../logic/team-words';
 import { el, liveText, onChange } from '../../parts/dom';
 import { keycap } from '../../parts/keycaps';
+import { linkFor } from '../../parts/penalty-card';
 import { rulePicture } from '../../parts/rule-pictures';
 import type { EndPicture, JudgeActions, Ruling } from '../../types';
 import { answerButton } from './calling';
@@ -18,6 +20,10 @@ const WORDS: Record<EndAnswer['kind'], string> = {
   open: 'Hard to say',
   fine: 'Right, that is fine',
 };
+const wordsOf = ({ kind, violation }: EndAnswer): string =>
+  violation?.isOurs ? NOT_CLEAR : WORDS[kind];
+
+const TASK = 'Time is up. What is wrong on this side? Mark it, or nothing.';
 
 export function createEndPicture(judge: () => JudgeActions) {
   const title = el('h2', {});
@@ -35,12 +41,18 @@ export function createEndPicture(judge: () => JudgeActions) {
     );
     return { rule, button, words, sign };
   });
+  const text = el('p', {}, TASK);
+  const look = [keycap(pageKey('camera')), 'Look into the containers'];
+  const below = el('p', { class: 'judge-look' }, ...look);
   const goOn = document.createTextNode('');
   const setAnswers = onChange((answers: EndPicture['answers']) => {
     goOn.data = answers ? 'Go on' : 'Done';
+    const ours = answers?.find(({ violation }) => violation?.isOurs)?.violation;
+    text.textContent = ours ? OURS_IN_SHORT : TASK;
+    below.replaceChildren(...(ours ? [linkFor(ours)] : look));
     rows.forEach(({ words, sign }, i) => {
       const answer = answers?.[i];
-      words.textContent = answer ? WORDS[answer.kind] : '';
+      words.textContent = answer ? wordsOf(answer) : '';
       sign.replaceChildren(
         ...(answer ? [signOf(answer.kind === 'fine' ? 'right' : answer.kind)] : []),
       );
@@ -59,8 +71,8 @@ export function createEndPicture(judge: () => JudgeActions) {
       'div',
       { class: 'judge-page judge-end' },
       title,
-      el('p', {}, 'Time is up. What is wrong on this side? Mark it, or nothing.'),
-      el('p', { class: 'judge-look' }, keycap(pageKey('camera')), 'Look into the containers'),
+      text,
+      below,
       el(
         'div',
         { class: 'call-rules', role: 'group', 'aria-label': 'What is wrong' },

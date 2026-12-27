@@ -1,7 +1,8 @@
 /**
  * What earns the stars of a drill. `npm run measure` lets the automatic driver play every drill with
  * every robot at every robot speed, once aiming exactly and once like a learner, and writes down what
- * each run gave. A faster robot has harder targets: whoever only changes the speed earns nothing.
+ * each run gave. A faster robot has harder targets: whoever only changes the speed earns nothing. Only
+ * a robot that has to slow down for a whole tree is no faster over the bumper than at Calm.
  */
 import type { Pace } from '../control/types';
 import type { Better } from '../progress/types';
@@ -29,10 +30,10 @@ const SHARES = {
 
 /**
  * One star is what the learner reaches in seven of eight runs, three stars what the exact driver
- * reaches in three of four. Two stars lie halfway between the good runs of the learner, one in four,
- * and three stars. There is always a step between them, so luck does not earn the second star. All are
- * rounded to the easier side of a step. `ease` makes the first star easier: 1.5 gives half as much time
- * again as the learner needs.
+ * reaches in three of four: nobody is asked for more than that. Two stars lie halfway between the good
+ * runs of the learner, one in four, and three stars, and always a step below three. All are rounded to
+ * the easier side of a step. `ease` makes the first star easier: 1.5 gives half as much time again as
+ * the learner needs.
  */
 export function targetsFrom(
   { expert, learner }: DrillRuns,
@@ -49,10 +50,10 @@ export function targetsFrom(
       .sort((a, b) => b - a);
     return bestFirst[Math.ceil(share * runs.length) - 1]!;
   };
-  const one = reachedIn(SHARES.surely, learner, ease);
+  const three = reachedIn(SHARES.exactly, expert);
   const good = reachedIn(SHARES.seldom, learner);
-  const three = Math.max(reachedIn(SHARES.exactly, expert), good + 2);
-  const two = Math.floor((good + three) / 2);
+  const two = Math.min(Math.floor((good + three) / 2), three - 1);
+  const one = Math.min(reachedIn(SHARES.surely, learner, ease), two - 1);
   const [first, second, third] = [one, two, three].map((steps) =>
     Number((sign * steps * step).toFixed(3)),
   );

@@ -22,7 +22,7 @@ import { parseArgs } from 'node:util';
 import { BOT_SKILLS } from '../../src/control/bot';
 import { ROBOTS } from '../../src/robots';
 import { runAll } from '../measure/pool';
-import { jobsFor } from './jobs';
+import { jobsFor, missingFrom, nameOf } from './jobs';
 import type { BotAnswer, BotJob } from './match';
 import { describe, reportOn, saveNumbers } from './report';
 
@@ -54,7 +54,13 @@ export async function main(args: string[]): Promise<void> {
       );
   console.log(`\n${reportOn(answers)}`);
   if (values.save) return writeFileSync(values.save, `${JSON.stringify(answers, null, 2)}\n`);
+  // Without an error, whoever joins the parts would take the old numbers for the new ones.
+  const missing = values.join ? missingFrom(answers.map(({ job }) => job)) : [];
+  if (missing.length > 0) {
+    throw new Error(`Nothing saved, ${missing.length} missing, such as ${nameOf(missing[0]!)}`);
+  }
   if (saveNumbers(answers)) console.log('\nThe numbers are in the project now.');
+  else if (values.join) throw new Error('Nothing saved: a level or a robot has too few matches');
 }
 
 const readParts = (folder: string): BotAnswer[] =>
