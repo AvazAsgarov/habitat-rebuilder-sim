@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest';
 import { ROBOTS } from '../../robots';
 import { START_POSES } from '../../spec/field';
-import { playAgainst } from './testing';
+import { playAgainst } from '../testing/play-bot';
 
 const mistakesIn = (log: readonly { rule: string; team: string }[]) =>
   log.filter(({ team }) => team === 'red').map(({ rule }) => rule);

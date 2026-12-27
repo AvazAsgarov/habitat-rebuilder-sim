@@ -1,5 +1,5 @@
 /** One match between two teams of a tournament. */
-import { playAgainst } from '../../src/control/bot/testing';
+import { playAgainst } from '../../src/modes/testing/play-bot';
 import { rivalOf } from '../../src/modes/tournament';
 import type { BookedMatch } from '../../src/modes/tournament/match-book';
 
@@ -13,5 +13,5 @@ export async function play({ teams, seed }: TournamentJob): Promise<BookedMatch>
     seed,
     foe: { robotId: blue.robotId, skill: blue.skill },
   });
-  return { teams, seed, points: [bot.total, foe.total], trees: [bot.trees, foe.trees] };
+  return { teams, seed, points: [bot.total, foe!.total], trees: [bot.trees, foe!.trees] };
 }
