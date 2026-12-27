@@ -9,7 +9,7 @@ import { listenToRuleLinks, type RulePlace } from './parts/rule-link';
 import { createSpeedLine } from './parts/speed-line';
 import { createHome } from './screens/home';
 import { createJudge } from './screens/judge';
-import { createMatch } from './screens/match';
+import { createMatch, type MatchScreen } from './screens/match';
 import { createMatchForTwo } from './screens/match-for-two';
 import { createError, createLoading } from './screens/notice';
 import { createPause } from './screens/pause';
@@ -33,7 +33,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     (edges, team) => actions.coverMatch(edges, team),
   );
   /** One robot has the whole picture, two friends have half of it each. Only one is in the page. */
-  let match = matchForOne;
+  let match: MatchScreen = matchForOne;
   /** Somebody ended the match in the pause menu. It runs on for a moment, and nobody drives. */
   let isEnding = false;
   const pause = createPause(data, actions, () => {

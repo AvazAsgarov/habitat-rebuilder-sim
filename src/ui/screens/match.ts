@@ -14,11 +14,11 @@ import type { RobotDefinition } from '../../robots/types';
 import type { RuleEvent } from '../../rules/types';
 import { otherTeam, type Team } from '../../spec/field';
 import { CALLS, CallWatch } from '../logic/calls';
-import { pullNow } from '../logic/damage';
 import { formatCount } from '../logic/format';
 import { goalLine } from '../logic/goal';
-import { NO_HINT, treeHint, warningNow, type Hint } from '../logic/hints';
+import { firstOf, hintsNow, NO_HINT, type Hint } from '../logic/hints';
 import { ALONE, crewSigns, keyFor, nameOf as nameOfKey, pageKey } from '../logic/key-names';
+import { SKILL_NAMES } from '../logic/names';
 import { spokenWords } from '../logic/spoken';
 import { createSteadyLine } from '../logic/steady';
 import { SIDE_NAMES, sideOf, withName } from '../logic/team-words';
@@ -32,7 +32,7 @@ import { createHintLine, spokenHint } from '../parts/hint-line';
 import { crewKeyList, keycaps, matchKeys } from '../parts/keycaps';
 import { createMatchNews } from '../parts/match-news';
 import { placeNews } from '../parts/news-place';
-import { SKILL_NAMES } from '../parts/opponent-choice';
+import { pauseButton } from '../parts/pause-button';
 import { createPenaltyList } from '../parts/penalty-list';
 import { CAMERA_NAMES } from '../parts/settings';
 import { createSoloBoard } from '../parts/solo-board';
@@ -53,16 +53,8 @@ export interface StartedMatch {
 export interface MatchScreen {
   readonly element: HTMLElement;
   start(match: StartedMatch): void;
-  /** `next`: the display goes on with this step. */
-  reachStep(next: Skill | null): void;
   /** `isFree`: the player holds the camera instead of using the chosen one, or the friend does. */
   update(status: SessionStatus, isFree: boolean, isFriendFree: boolean): void;
-  /** The best run of a drill so far. */
-  setBest(best: BestRun | null): void;
-  /** Seconds behind it, negative for ahead. */
-  setGap(gap: number | null): void;
-  /** The player went back: nothing may speak of the lost seconds any more. */
-  forgetAfter(time: number): void;
   addEvents(events: readonly RuleEvent[]): void;
   addMoments(moments: readonly Moment[]): void;
   setSettings(settings: Settings): void;
@@ -75,13 +67,25 @@ export interface MatchScreen {
   toggleLog(): void;
 }
 
+/** Two friends play for no step, in no drill, and cannot go back. */
+export interface SoloMatchScreen extends MatchScreen {
+  /** `next`: the display goes on with this step. */
+  reachStep(next: Skill | null): void;
+  /** The best run of a drill so far. */
+  setBest(best: BestRun | null): void;
+  /** Seconds behind it, negative for ahead. */
+  setGap(gap: number | null): void;
+  /** The player went back: nothing may speak of the lost seconds any more. */
+  forgetAfter(time: number): void;
+}
+
 /** After a step with none to follow it in this match, for this many seconds of play: what now? */
 const WHAT_NOW_SECONDS = 12;
 const WHAT_NOW: Hint = { text: 'Play on, or end the match:', keys: [pageKey('pause')] };
 /** What going back costs, on the plate that counts it. */
 const PRACTICE = 'Practice: no best score';
 
-export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void): MatchScreen {
+export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void): SoloMatchScreen {
   let mode: ModeDefinition | null = null;
   let team: Team = 'blue';
   /** On the scoreboard. */
@@ -125,21 +129,11 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   const camera = el('strong', {});
   const setCamera = liveText(camera);
   let chosenCamera: CameraMode = 'driver';
-  // Reachable with the mouse only: the keyboard has Escape, and focus must stay off the page.
-  const pauseButton = el(
-    'button',
-    { type: 'button', tabindex: -1, class: 'pause-button' },
-    el('span', {}, 'Pause'),
-    keycaps([pageKey('pause')]),
-  );
-  pauseButton.addEventListener('pointerdown', (event) => event.preventDefault());
-  pauseButton.addEventListener('mousedown', (event) => event.preventDefault());
-  pauseButton.addEventListener('click', onPause);
   const tools = el(
     'div',
     { class: 'plate tools' },
     el('p', {}, el('span', {}, 'Camera: ', camera), keycaps([pageKey('camera')])),
-    pauseButton,
+    pauseButton(onPause, el('span', {}, 'Pause'), keycaps([pageKey('pause')])),
   );
 
   // Keys
@@ -269,7 +263,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       );
     },
     update(status, isFree) {
-      const { remaining, drill } = status;
+      const { drill } = status;
       last = status;
       setCamera(isFree ? 'Free' : CAMERA_NAMES[chosenCamera]);
       seeFromAbove(!isFree && chosenCamera === 'top');
@@ -279,20 +273,15 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       setRewinds(status.rewinds);
       countdown.update(status);
       if (drill) announce(spokenHint(drillLine(drill)));
-      // In a drill a rescue ends the run, wherever it is.
-      const isRescueFree = !drill && status.robot.isRescueFree;
-      const driving = { level, pace, remaining, isRescueFree };
-      const warning = warningNow(status, driving, signs);
+      const { warning, tree, pull } = hintsNow(status, ownRobot, { level, pace }, signs);
       // Also behind a warning, so that no old line comes back after it.
       const goal = moveOf(status);
       const call = calls?.now(status);
       // The driver may leave when the operator has it. Then comes how to drive.
-      const tree = call === CALLS['got-it'] ? NO_HINT : treeHint(status, ownRobot, driving, signs);
-      const move = warning.text ? warning : tree.text ? tree : goal;
-      const pull = pullNow(status.damage?.[team], driving, signs);
+      const move = firstOf(warning, call === CALLS['got-it'] ? NO_HINT : tree, goal);
       if (move.text) hint.set(move);
       else if (call && level === 'easy') hint.set({ ...NO_HINT, call });
-      else hint.set({ ...NO_HINT, text: pull });
+      else hint.set(pull);
       if (!warning.text && !drill && reachedAt === null) say(spokenHint(move));
     },
     reachStep(next) {
