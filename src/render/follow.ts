@@ -15,14 +15,19 @@ export class Follow {
   constructor(
     private readonly time: number,
     private value = NaN,
+    /** It never moves faster than this per second. */
+    private readonly fastest = Infinity,
   ) {}
 
-  update(goal: number, dt: number): number {
+  update(wish: number, dt: number): number {
     if (Number.isNaN(this.value)) {
-      this.value = goal;
+      this.value = wish;
       this.speed = 0;
-      return goal;
+      return wish;
     }
+    // The farther the goal, the faster it goes. So a nearer goal is all that it takes to slow it down.
+    const most = this.fastest * this.time;
+    const goal = clamp(wish, this.value - most, this.value + most);
     const omega = 2 / this.time;
     const x = omega * dt;
     const decay = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);

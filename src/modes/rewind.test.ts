@@ -133,7 +133,8 @@ async function playOnce(robotId: string) {
 const missing = new Set(Object.keys(HARD));
 
 describe.each(ROBOTS.map(({ id }) => id))('%s', (robotId) => {
-  test('goes on as if the lost seconds had never been', { timeout: 120_000 }, async () => {
+  // It goes back up to 20 times. GitHub needs 20 seconds for that, a busy notebook once took 170.
+  test('goes on as if the lost seconds had never been', { timeout: 400_000 }, async () => {
     const original = await playOnce(robotId);
     const { steps, digests, memories, hard } = original;
     const random = createRandom(11);
