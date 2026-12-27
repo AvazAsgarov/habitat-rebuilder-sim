@@ -67,7 +67,7 @@ export function createPlanChart(actions: ChartActions) {
     'p',
     { class: 'chart-legend' },
     el('strong', {}, 'Points'),
-    el('span', {}, 'Line: the middle match. Shade: from the worst to the best.'),
+    el('span', {}, 'Line: the match in the middle. Shade: from the worst to the best.'),
   );
   const element = el('div', { class: 'plan-chart' }, legend, paper, axis);
 

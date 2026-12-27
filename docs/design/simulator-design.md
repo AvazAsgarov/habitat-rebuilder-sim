@@ -49,7 +49,7 @@ The physical world knows nothing about the picture, so a match can run without a
 
 ### Two people, one keyboard
 
-- **Against each other.** Each has a robot, a level of help, a speed and a camera of their own, in one half of the picture. The first player sits on the left and is blue.
+- **Against each other.** Each has a robot, a level of help, a speed and a camera of their own, in one half of the picture. The first player sits on the left and is blue. In the first match of two both begin with what this player has when playing alone, so that it is fair. As soon as one of them has more speed or other help, the page says so beside both names, and the result names both speeds.
 - **As a crew.** One drives, the other one has the arm and the claw. [The rules allow two controllers](../competition/rules.md). It is a choice in free practice, in the solo match, in the match against a bot and in the tournament.
 
 | | On the left | On the right, Arrows | On the right, Letters |
@@ -342,10 +342,11 @@ A bot plays whole matches with the chosen robot and three plans. The page shows 
 - **The plan is the only difference.** The bot is always the champion at the chosen speed, and every plan plays on the same fields. A plan only chooses between the moves that the bot sees anyway (`src/control/bot/building-plan.ts`).
 - **A robot that cannot do a plan does what is closest to it.** Tree Lifter cannot set a cone on two blocks: its cone comes with the second block. So "Blocks first" means for it: first one block on every place.
 - **One match is luck.** The line is the match in the middle, and the shade goes from the worst to the best one. A plan is called better only when it was ahead on so many fields that a coin would do that in less than 1 of 20 tries. That needs at least six matches with each plan. Before that the page says that it can still be luck. "More matches" plays on where the last ones ended.
+- **One match in the middle.** Of each plan it is the match in the middle by the final score. With an even number it is the lower one of the two, never something halfway, and at the same score the one on the first field. The line, the row of the table at every second and "Watch" all show this one match. So its numbers add up, and what is different at another second has changed in this match. While the bot plays, another match can take its place, but only when a match is over. Which plan is better is decided by all matches, and so is whether one was ahead earlier in the match.
 - **Any second.** A slider goes through the match, and under it stands what each plan has there. A piece in the hand costs nothing yet; the last point is the final count.
 - **The reason comes from these matches,** never from a fixed text: the trees and how fast they were built, the stacks without a cone, or the penalties and their rule.
 - **Real physics.** The matches run in workers beside the page, up to nine at once, and two processor cores stay free. A field that would not be over within 100 seconds is not begun, so a slow computer plays fewer matches. Leaving the page or starting a match stops them at once.
-- **One match with each plan can be watched** in the replay, from any second. The worker that played it stays for that, with a physics engine of its own. When somebody leaves the page or starts a match, these workers go and give their memory back. The numbers stay.
+- **The match in the middle can be watched** in the replay, from any second. The recordings of all matches would need too much memory, so the workers keep only those on the first field of a comparison. When another one is in the middle, a worker plays that one again: the same plan on the same field always gives the same match. Until it is done the button says "Watch soon". These workers stay, with a physics engine of their own. When somebody leaves the page or starts a match, these workers go and give their memory back. The numbers stay.
 
 `npm run measure:lab` plays the same matches without a page.
 
@@ -353,7 +354,7 @@ A bot plays whole matches with the chosen robot and three plans. The page shows 
 
 Two bots play a match and break rules on purpose. The student stops the match, names the team and the rule, and sees at once whether that was right.
 
-- **Watching.** The whole field is in the picture, and the desk of the referee lies beside it. `Space` stops the match, `→` held down makes it four times as fast, and `C` follows one robot from near by, so one can count what it holds.
+- **Watching.** The whole field is in the picture, and the desk of the referee lies beside it. `Space` stops the match, `→` makes it four times as fast until it is pressed again, also after a call, and `C` follows one robot from near by, so one can count what it holds.
 - **Calling.** `←` is Blue, `→` is Red, and `1` to `5` are the rules, in any order. Time stands still, because knowing the rule matters, not typing fast. The desk says that the mouse turns and zooms the picture: from the usual place nobody can count the pieces in a hand.
 - **After a wrong call** the answer gives nothing away: only that it was the other robot, or another rule, or nothing at all. So the student can look again.
 - **A rescue in the own Starting Plot** looks like every other one, but it is free. Whoever calls it is wrong and reads why.

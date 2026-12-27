@@ -39,12 +39,12 @@ export interface Settings {
   /** Which of them has the wheels. The other one has the arm and the claw. */
   readonly driver: Side;
   /**
-   * What the one on the left has chosen for matches against a friend. Null until then: it is the
-   * robot and the help that they play with alone.
+   * What the one on the left has for matches against a friend. Null until one of the two chooses:
+   * then it is what they play with alone.
    */
   readonly first: FriendSettings | null;
-  /** The same for the friend on the right. */
-  readonly friend: FriendSettings;
+  /** The friend on the right. Null until one of the two chooses: a fair match begins the same for both. */
+  readonly friend: FriendSettings | null;
   /** The keys of two people. */
   readonly keySet: KeySetId;
   /** What was tried out on this keyboard, or what two people did not want to try. */

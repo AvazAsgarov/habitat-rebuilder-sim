@@ -394,6 +394,7 @@ describe('two people', () => {
     const editData = (edit: (data: Record<string, unknown>) => void): void =>
       editStored(({ data }) => edit(data as Record<string, unknown>));
     const mine = { ...DEFAULT_SETTINGS, level: 'hard' } as const;
+    const usual = friendOn(DEFAULT_SETTINGS, 'right');
     const chosen = { crew: true, driver: 'right', keySet: 'letters' } as const;
     const saved = { ...mine, ...chosen, first: mine, facing: 'nursery' } as const;
     saveSettings({ ...saved, keysChecked: ['crew-letters'] });
@@ -411,8 +412,13 @@ describe('two people', () => {
       data.keysChecked = ['crew-feet', 3];
       data.friend = { robotId: 'gone', level: 'hard', pace: 'warp', camera: null };
     });
-    const friend = { ...DEFAULT_SETTINGS.friend, level: 'hard' };
-    expect(loadSettings()).toEqual({ ...mine, friend });
+    expect(loadSettings()).toEqual({ ...mine, friend: { ...usual, level: 'hard' } });
+    // Before version 1.0 a friend who had chosen nothing was kept as well. That was no choice.
+    editData((data) => (data.friend = usual));
+    expect(loadSettings()).toEqual(mine);
+    editData((data) => (data.first = { ...usual, pace: 'full' }));
+    expect(loadSettings()).toMatchObject({ first: { pace: 'full' }, friend: usual });
+    editData((data) => (data.first = null));
     editData((data) => {
       data.friend = 'nobody';
       // Nobody knows any more what was checked.
@@ -423,14 +429,19 @@ describe('two people', () => {
 
   test('choose for a match against each other, and nobody plays with it alone', () => {
     const alone = { ...DEFAULT_SETTINGS, robotId: 'tree-lifter', level: 'hard' } as const;
-    // Until the left one has chosen, it is what they know from playing alone.
+    // Until one of them has chosen, both have what the first one knows from playing alone.
     expect(friendOn(alone, 'left')).toMatchObject({ robotId: 'tree-lifter', level: 'hard' });
+    expect(friendOn(alone, 'right')).toEqual(friendOn(alone, 'left'));
     const left = { ...alone, ...chooseFor(alone, 'left', { robotId: 'roller-tube' }) };
-    expect(left).toMatchObject({ robotId: 'tree-lifter', friend: alone.friend });
+    expect(left.robotId).toBe('tree-lifter');
     expect(friendOn(left, 'left')).toMatchObject({ robotId: 'roller-tube', level: 'hard' });
+    expect(friendOn(left, 'right')).toEqual(friendOn(alone, 'right'));
     const both = { ...left, ...chooseFor(left, 'right', { camera: 'top' }) };
     expect(both).toMatchObject({ camera: 'driver', first: left.first });
-    expect(friendOn(both, 'right')).toEqual({ ...alone.friend, camera: 'top' });
+    expect(friendOn(both, 'right')).toEqual({ ...friendOn(left, 'right'), camera: 'top' });
+    // From then on, what the first one plays with alone changes neither of them.
+    const later = { ...both, pace: 'full' } as const;
+    expect(friendOn(later, 'left')).toEqual(friendOn(both, 'left'));
   });
 
   test('find their matches again', () => {

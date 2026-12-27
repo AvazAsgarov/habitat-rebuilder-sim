@@ -73,6 +73,15 @@ test('one key shows the last mistake again and stops where it counted @everywher
   await page.keyboard.press('KeyC');
   await expect(camera).toContainText('Driver');
   await expect(room.locator('.spot-keys')).toBeHidden();
+  // Round all of them, and it still runs as slowly as it was told to.
+  for (const name of ['Behind', 'Above', 'Claw', 'Close-up']) {
+    await page.keyboard.press('KeyC');
+    await expect(camera).toContainText(name);
+  }
+  await expect(room.getByRole('button', { name: /eighth/i })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 
   // It closes to the pause, and the match goes on where it was.
   await page.keyboard.press('Escape');

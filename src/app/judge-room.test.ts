@@ -137,12 +137,57 @@ describe('a match that was played ahead', () => {
   });
 });
 
-test('the key for faster is for holding', () => {
-  play();
-  press(JUDGE_KEYS.faster);
-  expect(draw(1).time).toBeCloseTo(4, 0);
-  room.release(JUDGE_KEYS.faster);
-  expect(draw(1).time).toBeCloseTo(5, 0);
+describe('faster', () => {
+  const isFaster = (): boolean => draw().isFaster;
+  /** Seconds of the match that go by in one second. */
+  const speed = (): number => {
+    const { time } = draw();
+    return draw(1).time - time;
+  };
+
+  test('goes on with one tap and off with the next, also when the key is held for long', () => {
+    play();
+    press(JUDGE_KEYS.faster);
+    for (let n = 0; n < 5; n++) expect(press(JUDGE_KEYS.faster, true)).toBe(true);
+    room.release(JUDGE_KEYS.faster);
+    expect(isFaster()).toBe(true);
+    expect(speed()).toBeCloseTo(4, 0);
+    press(JUDGE_KEYS.faster);
+    expect(isFaster()).toBe(false);
+    expect(speed()).toBeCloseTo(1, 0);
+  });
+
+  test('stays on through a stop, a call and its scene, and through a break', () => {
+    play();
+    draw(20.5);
+    room.toggleFaster();
+    press(JUDGE_KEYS.whistle);
+    // Here the same key means Red. It is no tap on "Faster".
+    expect(call('red', 'P-HIT')).toMatchObject({ stage: 'ruled', isFaster: true });
+    // Neither a scene nor a stop runs faster.
+    const { time, shown } = draw(0.1);
+    expect(draw(0.5)).toMatchObject({ time });
+    expect(draw().shown - shown).toBeLessThan(0.7);
+    press(JUDGE_KEYS.whistle);
+    expect(speed()).toBeCloseTo(4, 0);
+    room.setPaused(true);
+    press(JUDGE_KEYS.faster);
+    room.toggleFaster();
+    room.setPaused(false);
+    expect(speed()).toBeCloseTo(4, 0);
+  });
+
+  test('is over with the match, and the next one begins as usual', () => {
+    play();
+    press(JUDGE_KEYS.faster);
+    expect(draw(END / 4 + 1)).toMatchObject({ stage: 'end-picture', isFaster: false });
+    room.toggleFaster();
+    expect(isFaster()).toBe(false);
+    room.open();
+    press(JUDGE_KEYS.faster);
+    room.open();
+    expect(isFaster()).toBe(false);
+  });
 });
 
 test('faster never stops a match that the computer plays three times as fast as it is', () => {

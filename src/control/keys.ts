@@ -64,7 +64,7 @@ export const REPLAY_KEYS = {
 export const JUDGE_KEYS = {
   /** Stops the match, and lets it go on. */
   whistle: 'Space',
-  /** Held down: through a quiet part of the match. */
+  /** Through a quiet part of the match: on, and off again. */
   faster: 'ArrowRight',
   blue: 'ArrowLeft',
   red: 'ArrowRight',

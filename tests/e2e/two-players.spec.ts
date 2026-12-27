@@ -433,13 +433,36 @@ test('in the pause both find their keys and their speed, and one window is wide 
   await expect(pause).toBeHidden();
 });
 
+test('both begin with the speed that one of them knows, and a difference is in view', async ({
+  page,
+}) => {
+  await visitWith(page, { settings: { quality: 'fast', keysChecked: CHECKED, pace: 'full' } });
+  await openTwo(page);
+  const speedOf = (owner: 'blue' | 'red', name: string) =>
+    page.locator(`[data-owner="${owner}"]`).getByRole('radio', { name, exact: true });
+  await expect(speedOf('blue', 'Full')).toBeChecked();
+  await expect(speedOf('red', 'Full')).toBeChecked();
+  const heads = page.locator('.two-head');
+  await expect(heads.nth(1)).not.toContainText('speed');
+
+  for (const key of ['ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowLeft']) {
+    await page.keyboard.press(key);
+  }
+  await expect(speedOf('red', 'Calm')).toBeChecked();
+  await expect(speedOf('blue', 'Full')).toBeChecked();
+  await expect(heads.nth(0)).toHaveText('Bluehas Full speed');
+  await expect(heads.nth(1)).toHaveText('Redhas Calm speed');
+  // It is in view also where the page has no room for more than a name.
+  await expect(heads.nth(1).getByText('has Calm speed')).toBeInViewport({ ratio: 1 });
+});
+
 test('the result names the winner and waits until both hands are quiet', async ({ page }) => {
   await page.clock.install();
   const say = await playTwo(page);
   await holdClock(page);
   await say({
     status: { phase: 'finished' },
-    result: resultOf(trees(1), trees(2, { 'P-HIT': 1 })),
+    result: { ...resultOf(trees(1), trees(2, { 'P-HIT': 1 })), pace: 'full' },
   });
   const shown = page.getByRole('region', { name: 'Result' });
   await expect(shown).toBeVisible();
@@ -448,6 +471,9 @@ test('the result names the winner and waits until both hands are quiet', async (
   await expect(shown.getByRole('heading', { level: 1 })).toHaveText(/^Red wins by/);
   await expect(shown.getByRole('region', { name: 'Blue' })).toContainText('No penalty');
   await expect(shown.getByRole('region', { name: 'Red' })).toContainText('Hitting the opponent');
+  // Whoever compares the scores has to know that the two did not drive equally fast.
+  await expect(shown.getByRole('region', { name: 'Blue' })).toContainText('Easy, full speed');
+  await expect(shown.getByRole('region', { name: 'Red' })).toContainText('Easy, calm speed');
   for (let press = 0; press < 12; press++) {
     await page.keyboard.press(press % 2 ? 'Enter' : 'Space');
     await page.clock.fastForward(150);
