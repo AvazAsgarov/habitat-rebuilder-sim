@@ -3,19 +3,9 @@
  * line for every millimetre. It stands upright towards the camera, so that it can be read from low
  * down, too.
  */
-import {
-  AlwaysDepth,
-  CustomBlending,
-  DoubleSide,
-  DynamicDrawUsage,
-  InstancedBufferAttribute,
-  InstancedBufferGeometry,
-  Mesh,
-  PlaneGeometry,
-  ShaderMaterial,
-  Vector2,
-} from 'three';
+import { AlwaysDepth, CustomBlending, DoubleSide, Mesh, ShaderMaterial, Vector2 } from 'three';
 import type { Mark } from '../../modes/drill';
+import { Squares } from '../squares';
 
 export type RoomMark = Extract<Mark, { kind: 'room' }>;
 
@@ -25,27 +15,14 @@ const MOST = 6;
 export class Rulers {
   /** The rules themselves, and a faint copy that shows through the wall of a container. */
   readonly meshes: readonly [clear: Mesh, faint: Mesh];
-  private readonly geometry = new InstancedBufferGeometry();
-  private readonly from: InstancedBufferAttribute;
-  private readonly to: InstancedBufferAttribute;
-  private readonly tight: InstancedBufferAttribute;
+  private readonly geometry = new Squares(MOST);
+  private readonly from = this.geometry.numbers('from', 3);
+  private readonly to = this.geometry.numbers('to', 3);
+  private readonly tight = this.geometry.numbers('tight', 1);
   private readonly size = { value: new Vector2(1, 1) };
   private readonly strength = { value: 0 };
 
   constructor() {
-    const square = new PlaneGeometry(2, 2);
-    this.geometry.index = square.index;
-    this.geometry.setAttribute('position', square.getAttribute('position'));
-    const attribute = (name: string, size: number): InstancedBufferAttribute => {
-      const values = new InstancedBufferAttribute(new Float32Array(MOST * size), size);
-      values.setUsage(DynamicDrawUsage);
-      this.geometry.setAttribute(name, values);
-      return values;
-    };
-    this.from = attribute('from', 3);
-    this.to = attribute('to', 3);
-    this.tight = attribute('tight', 1);
-    this.geometry.instanceCount = 0;
     const make = (share: number, isFaint: boolean): Mesh => {
       const material = new ShaderMaterial({
         uniforms: { size: this.size, strength: this.strength },

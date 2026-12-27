@@ -3,6 +3,7 @@ import { add, fromAxisAngle, length, rotate, scale, type Vec3 } from '../../shar
 import { apply } from '../../shared/transform';
 import { FOAM } from '../../spec/materials';
 import { BLOCK, CONE } from '../../spec/pieces';
+import { GRAVITY } from '../../spec/units';
 import type { PieceStart } from '../types';
 import type { SimBody } from './body';
 import { ContactWatcher } from './contacts';
@@ -13,7 +14,6 @@ import { box } from './shapes';
 import { EngineSnapshot } from './snapshot';
 
 const STEP = 1 / 120;
-const GRAVITY = 9.81;
 /** Half the angle at the tip. */
 const SLOPE = Math.atan((CONE.radius - CONE.tipRadius) / CONE.height);
 const PLATE = 0.02;

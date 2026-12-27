@@ -7,7 +7,7 @@
  * also says what is worked out and what is guessed.
  */
 import type { Joint } from '../robots/types';
-import { ARM_MOTOR, SERVO } from '../spec/kit';
+import { ARM_GEARS, ARM_MOTOR, SERVO } from '../spec/kit';
 
 /** One pair of gears, or one stage of a planetary gearbox. */
 export interface Mesh {
@@ -44,8 +44,8 @@ export interface GearTrain {
  */
 const RING = 55;
 const STAGE = { three: 84 / 29, four: 76 / 21, five: 68 / 13 } as const;
-/** Behind the motors of the arm and the lift: a large gear with 125 teeth on a small one with 45. */
-const LARGE = { teeth: 125, ratio: 125 / 45 } as const;
+/** The large gear of the arm and the lift, on the small one of the motor. */
+const LARGE = { teeth: ARM_GEARS.large, ratio: ARM_GEARS.large / ARM_GEARS.small } as const;
 const CHAIN_LINKS = 12;
 
 /** Motor, 5:1, 4:1, wheel: the order in REV's building guide. */

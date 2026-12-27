@@ -114,7 +114,7 @@ What does it cost? We let two robots push a heap of 36 pieces against a wall, 2,
 | Containers are 4.9 in deep and the bumper is 245 x 50 mm; the official text says 4.75 in and 10 x 2 in | These are the sizes of the products that the official page links to | The container rim is 4 mm higher, the bumper 9 mm narrower and 1 mm lower than in the text |
 | The mat gives way by 1 mm under a wheel, and not at all under a piece | Too costly to simulate | A cone under a robot stands a little too high, by less than a millimetre |
 | No other air drag | Small at these speeds | Falling and thrown pieces behave slightly too lively |
-| A contact that would push a piece through the thing it touches is left out for one step | About once in 100,000 contacts the engine takes the opposite direction. Of 2160 cones that fell over, 4 went through the mat | None that a player can see. Now it is 0 of 9360 |
+| A contact that would push a piece or a robot through the thing it touches is left out for one step | About once in 100,000 contacts the engine takes the opposite direction. Of 2160 cones that fell over, 4 went through the mat | None that a player can see. Now it is 0 of 9360. Between two robots it happens in 70 of 600 rough matches. [More](#when-the-engine-goes-wrong) |
 | The mat can only push up | The same fault once pushed the claw of a fallen robot 16 cm down into the mat, and the robot flew up at 128 m/s | None that a player can see |
 | A piece that gets out of the field is put back at the nearest free place. A fallen cone stays fallen | Nobody can fetch it during a match | Rare. The simulator counts how often it happens |
 | No fuse, no weak battery, no drag in chain and axles | Their values are not known for this kit | A real robot is a little slower, and long pushing can blow its fuse |
@@ -139,17 +139,21 @@ The engine sometimes gets a push wrong. We count that in clumsy matches: two rob
 | | Version 0.5.0, 200 matches | Now, the same 200 | Now, 400 others |
 |---|---|---|---|
 | A robot gets faster than 3 m/s and flies off | in 2, once at 520 m/s | in none | in none |
-| A robot jumps more than 5 cm, or tips by more than 17 degrees, within one step | in 2, the same two | in 1 | in 3 |
-| A robot stands more than 10 cm above the mat for a while. We have not looked into why | in 4 | in 3 | in 6 |
-| A robot lies upside down | in 1 | in none | in none |
-| A part of a robot reaches 5 m/s, or 40 rad/s if it is no wheel | in 20, for 1,021 steps together | in 2, for one step each | in 3, for one step each |
-| A part of a robot gets faster than 2.6 m/s | in 110 | in 46 | in 94 |
+| A robot jumps more than 5 cm, or tips by more than 17 degrees, within one step | in 2, the same two | in none | in none |
+| A robot stands more than 10 cm above the mat for a while | in 4 | in 3 | in 5 |
+| A robot tips over by more than 90 degrees | in 3, two of them flew off | in none | in 1 |
+| A part of a robot reaches 5 m/s, or 40 rad/s if it is no wheel | in 20, for 1,021 steps together | in 1, for one step | in 1, for one step |
+| A part of a robot gets faster than 2.6 m/s | in 110 | in 46 | in 91 |
 
 5 m/s and 40 rad/s are the net. Version 0.5.0 had none.
 
-The net and the other changes do most of the work here. Without rule 6, but with the net, the same matches have one jump too, and no part of a robot reaches the net. So these matches do not show that rule 6 helps. One moment does: in the match in which a robot flew off, we went on from one step before with rule 6 and without it. Without it the robot is gone, with it nothing happens.
+Why does a robot stand so high? We looked at all nine matches of version 0.6.0 in which one did. Each time the hand of the other robot was under it and lifted one side. In two of them the robot then fell over. The notes of version 0.6.0 said that no robot did. That was a mistake in our counting.
 
-All four jumps came with a Roller Tube on the field, when two robots touched. Within one step a robot moved by 4 to 13 cm and leaned by 19 to 49 degrees, and then it fell back on its wheels. We looked closely at one of them. The robot had no foam near it. It stood at a container with its tube down, and the other robot drove into it. The step can be repeated: without the engine's correction of positions the robot moves 1 mm instead of 126 mm. Without the net it moves just as far.
+The net and the other changes of version 0.6.0 do most of the work here. We also played the first 200 matches without rule 6, but with the net. They had one jump, as many as with the rule, and no part of a robot reached the net. So these matches do not show that rule 6 helps. One moment does: in the match in which a robot flew off, we went on from one step before with rule 6 and without it. Without it the robot is gone, with it nothing happens.
+
+**A contact on the wrong side.** In version 0.6.0 a robot still jumped in 4 of these 600 matches. Within one step it moved by 4 to 13 cm and leaned by 19 to 49 degrees, and then it fell back on its wheels. The cause was the same each time. Two robots touched, one of them with the guard of a wheel, and the engine took the wrong direction. It said that the contact was 2 mm deep. But the points of this contact lay on the far sides, about 40 cm deep in the other robot. So the engine pushed the robot out through the far side.
+
+Such a contact contradicts itself, and that gives it away. In a healthy contact between two robots no point lies more than 6 mm deeper than the contact itself. In the wrong ones it is 13 mm or more. So we leave out every contact between two robots with more than 10 mm, for one step. That happened 111 times, in 70 of the 600 matches. No robot jumps in them any more. The other 530 matches went exactly as before.
 
 ## Foam gives way
 

@@ -21,6 +21,7 @@ import { MEASURED } from '../../../src/robots/measured';
 import { hasSpectators, MODES } from '../../../src/modes';
 import { EDITION } from '../../../src/replay';
 import { add, dot, length, scale, sub, type Vec3 } from '../../../src/shared/math';
+import { cross } from '../../../src/shared/transform';
 import type { SceneFrame } from '../../../src/sim/types';
 import type { Team } from '../../../src/spec/field';
 import type { RuleId } from '../../../src/spec/rules';
@@ -306,11 +307,6 @@ function step(isSeen = true): void {
   if (result) ui.showResult(result, about);
 }
 
-const cross = (a: Vec3, b: Vec3): Vec3 => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
-];
 const unit = (v: Vec3): Vec3 => scale(v, 1 / length(v));
 
 /** Even places on a round opening, in an order that has nothing to do with the time. */

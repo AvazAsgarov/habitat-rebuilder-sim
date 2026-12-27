@@ -4,6 +4,7 @@ import { packTrack, type Track } from '../replay/track';
 import { ROBOTS } from '../robots';
 import { posePositions } from '../robots/placing';
 import type { RobotDefinition } from '../robots/types';
+import { STRIDE, transformAt } from '../sim/frame';
 import { START_POSES } from '../spec/field';
 import { Ghost } from './ghost';
 import type { RobotShelf } from './robots/shelf';
@@ -19,7 +20,7 @@ const startOf = (robot: RobotDefinition): Float32Array =>
 /** The whole robot moved along x. */
 function moved(pose: Float32Array, by: number): Float32Array {
   const values = pose.slice();
-  for (let i = 0; i < values.length; i += 7) values[i]! += by;
+  for (let i = 0; i < values.length; i += STRIDE) values[i]! += by;
   return values;
 }
 function trackOf(robot: RobotDefinition): Track {
@@ -82,13 +83,14 @@ describe.each(ROBOTS)('the ghost of $name', (robot) => {
 
   it('has every part and every wheel in its place, twice: for the depth and for the glass', () => {
     const pose = show(2);
-    const bodies = pose.length / 7;
+    const bodies = pose.length / STRIDE;
     // The last one is a chain on the frame. The robot of a best run is whole.
     expect(meshes()).toHaveLength(2 * bodies + 2);
     for (let i = 0; i < bodies; i++) {
       for (const { position, quaternion } of meshes().slice(2 * i, 2 * i + 2)) {
-        expect(position.toArray()).toEqual([...pose.subarray(i * 7, i * 7 + 3)]);
-        expect(quaternion.toArray()).toEqual([...pose.subarray(i * 7 + 3, i * 7 + 7)]);
+        const place = transformAt(pose, i);
+        expect(position.toArray()).toEqual(place.position);
+        expect(quaternion.toArray()).toEqual(place.rotation);
       }
     }
     for (const { geometry, position } of meshes().slice(-2)) {

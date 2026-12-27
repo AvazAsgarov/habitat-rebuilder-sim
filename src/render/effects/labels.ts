@@ -7,18 +7,16 @@
  */
 import {
   Color,
-  DynamicDrawUsage,
-  InstancedBufferAttribute,
-  InstancedBufferGeometry,
   LinearSRGBColorSpace,
   Mesh,
-  PlaneGeometry,
   ShaderMaterial,
   Vector2,
+  type InstancedBufferAttribute,
   type Object3D,
 } from 'three';
 import type { Team } from '../../spec/field';
 import { TEAM_COLOR } from '../shade/palette';
+import { Squares } from '../squares';
 import { PLATE as COUNT } from './counting';
 import { CELL, Glyphs, TICK, type Alphabet } from './glyphs';
 import type { Size } from './layout';
@@ -119,7 +117,7 @@ export class Labels implements SignPainter {
   private readonly look: InstancedBufferAttribute;
   private readonly tint: InstancedBufferAttribute;
   private readonly edge: InstancedBufferAttribute;
-  private readonly geometry = new InstancedBufferGeometry();
+  private readonly geometry: Squares;
   private readonly capacity: number;
   private used = 0;
 
@@ -129,21 +127,11 @@ export class Labels implements SignPainter {
     private readonly glyphs: Alphabet = (usual ??= new Glyphs()),
   ) {
     this.capacity = signs * SQUARES + 1 + NUMBERS + STAKES;
-    const { capacity } = this;
-    const square = new PlaneGeometry(2, 2);
-    this.geometry.index = square.index;
-    this.geometry.setAttribute('position', square.getAttribute('position'));
-    const attribute = (name: string, size: number): InstancedBufferAttribute => {
-      const values = new InstancedBufferAttribute(new Float32Array(capacity * size), size);
-      values.setUsage(DynamicDrawUsage);
-      this.geometry.setAttribute(name, values);
-      return values;
-    };
-    this.spot = attribute('spot', 4);
-    this.look = attribute('look', 4);
-    this.tint = attribute('tint', 3);
-    this.edge = attribute('edge', 3);
-    this.geometry.instanceCount = 0;
+    this.geometry = new Squares(this.capacity);
+    this.spot = this.geometry.numbers('spot', 4);
+    this.look = this.geometry.numbers('look', 4);
+    this.tint = this.geometry.numbers('tint', 3);
+    this.edge = this.geometry.numbers('edge', 3);
     const material = new ShaderMaterial({
       uniforms: { size: this.size, glyphs: { value: this.glyphs.texture } },
       defines: { SHARE: this.glyphs.share.toFixed(8), REACH: CELL.reach.toFixed(8) },

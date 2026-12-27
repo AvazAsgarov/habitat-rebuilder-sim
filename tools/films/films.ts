@@ -11,7 +11,7 @@ const SHOTS: Readonly<Record<string, readonly Shot[]>> = { trailer };
 export const CUTS: readonly string[] = ['trailer', 'first-tree', 'build'];
 
 /** What our pages show of a film, or of a take as it is. */
-export interface Shown {
+interface Shown {
   readonly width: number;
   /**
    * The second of the still picture. A negative one counts from the end, and with a shot it counts

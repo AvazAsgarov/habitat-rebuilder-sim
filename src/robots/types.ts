@@ -51,13 +51,13 @@ export interface Wheel {
   readonly mass: number;
 }
 
-export interface MotorDrive {
+interface MotorDrive {
   readonly type: 'motor';
   readonly motor: MotorSpec;
   /** Largest torque or force in the negative direction, N.m or N. Without it: all it has. */
   readonly push?: number;
 }
-export interface ServoDrive {
+interface ServoDrive {
   readonly type: 'servo';
   /** N.m for a hinge, N for a slider. */
   readonly strength: number;
@@ -89,13 +89,13 @@ export interface PoweredJoint extends AnyJoint {
   /** Fastest commanded speed, rad/s or m/s. */
   readonly speed: number;
 }
-export interface LinkJoint extends AnyJoint {
+interface LinkJoint extends AnyJoint {
   readonly drive: LinkDrive;
 }
 export type Joint = PoweredJoint | LinkJoint;
 export const isPowered = (joint: Joint): joint is PoweredJoint => joint.drive.type !== 'link';
 
-export interface Following {
+interface Following {
   readonly joint: string;
   /** -1 undoes the turn of the other joint and so keeps a claw level; 1 turns along with it. */
   readonly ratio: 1 | -1;
@@ -123,7 +123,7 @@ export interface Pose {
   readonly rolls?: Readonly<Record<string, number>>;
 }
 
-export interface Gripper {
+interface Gripper {
   /** Slider joints that close together. */
   readonly joints: readonly string[];
   readonly closed: number;
@@ -146,7 +146,7 @@ export interface HandControl extends KeyText {
 }
 
 /** The same keys work for every robot; what they are good for differs. */
-export interface RobotKeys {
+interface RobotKeys {
   readonly ready: Readonly<Record<ReadyPose, string>>;
   readonly grip: KeyText;
   /** First the arm (E and Q), then what else the hardest level moves by hand (R and F). */

@@ -17,7 +17,7 @@ const LEAST = 0.08;
 /** Metres round the middle of a piece that a plate in a corner must not hide. */
 const PIECE = 0.06;
 
-export interface Fit {
+interface Fit {
   readonly distance: number;
   readonly fov: number;
   /** The scene stands in the middle between them. */

@@ -145,7 +145,7 @@ export interface WorldState {
   readonly contacts: readonly ContactPair[];
 }
 
-/** Positions for drawing: seven numbers per body, x y z and quaternion x y z w. */
+/** Positions for drawing. How the numbers of a body lie: `frame.ts`. */
 export interface SceneFrame {
   /** In the order of WorldSetup.pieces. Same point as PieceState.position. */
   readonly pieces: Float32Array;

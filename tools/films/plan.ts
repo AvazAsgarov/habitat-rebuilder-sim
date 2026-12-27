@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { BUILDING_PLANS, type BuildingPlan } from '../../src/control/bot';
 import type { PlanRun } from '../../src/modes/lab';
 import { runAll } from '../measure/pool';
+import { serve } from '../measure/serve';
 import { sourceOf } from './source';
 import { planned, Rehearsal, type Planned } from './stage/cues';
 import { playLab } from './stage/lab';
@@ -160,16 +161,4 @@ async function answer(job: Job): Promise<Answer> {
   }
 }
 
-export function work(): void {
-  process.on('message', (job: Job) => {
-    answer(job).then(
-      (result) => process.send!(result),
-      (error) => {
-        console.error(JSON.stringify(job), error);
-        process.exit(1);
-      },
-    );
-  });
-  process.on('disconnect', () => process.exit());
-  process.send!('ready');
-}
+export const work = (): void => serve(answer);

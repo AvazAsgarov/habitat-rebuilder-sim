@@ -1,14 +1,14 @@
 import { afterAll, describe, expect, test } from 'vitest';
-import { ROBOTS } from '../robots';
-import { toolPointIn } from '../robots/placing';
-import { scene, type Scene } from '../rules/testing/scene';
-import { fromHeading } from '../shared/math';
-import { PhysicsWorld } from '../sim/world';
-import { CONTAINER_SPOTS } from '../spec/field';
-import { degrees } from '../spec/units';
-import { ContainerWatch } from './container-hint';
-import { ArmDriver } from './index';
-import type { Action } from './types';
+import { ROBOTS } from '../../robots';
+import { toolPointIn } from '../../robots/placing';
+import { scene, type Scene } from '../../rules/testing/scene';
+import { fromHeading } from '../../shared/math';
+import { PhysicsWorld } from '../../sim/world';
+import { CONTAINER_SPOTS } from '../../spec/field';
+import { degrees } from '../../spec/units';
+import { ArmDriver } from '../index';
+import type { Action } from '../types';
+import { ContainerWatch } from './container';
 
 const DT = 1 / 120;
 
