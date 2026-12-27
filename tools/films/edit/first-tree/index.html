@@ -79,29 +79,17 @@
         now = NOTES.find((note) => note.what === what && note.at > now).at;
         return MATCH + now;
       });
-      const [block, load1, floor, free1, block2, load2, middle, free2, cone, load3, finish, tree] =
-        times;
-      /** When the first two steps of the path are done. The simulator says so, too. */
-      const [step1, step2] = ['step:bumper', 'step:first-block'].map(
-        (what) => MATCH + NOTES.find((note) => note.what === what).at,
-      );
-      // The line of the simulator says what to do. These say how, and only where it does not.
+      const [block, , floor, , , , middle, , , , finish, tree] = times;
+      // The line of the simulator says what to do and with which keys. These say only what it leaves
+      // out: how to drive, and where the ring belongs.
       const LINES = [
         [0.15, MENU, 'A tree: two blocks and a cone'],
         [MENU + 0.15, MATCH, 'Press the yellow button'],
-        [MATCH + 0.2, MATCH + 2.5, 'Step 1: a block over the bumper'],
-        [MATCH + 2.6, block - 2.4, 'W, A, S, D drive, Shift slowly'],
+        [MATCH + 2, block - 2.4, 'W, A, S, D drive, Shift slowly'],
         [block - 2.3, block + 0.4, 'Put the ring on the block', 'ring'],
-        [step1 + 0.3, floor - 2.1, 'Step 2: into a blue container'],
         [floor - 2, floor + 0.9, 'Put the ring in the container', 'ring', 'there'],
-        [step2 + 0.3, block2 - 2.4, 'Step 3: a block and a cone'],
-        [block2 - 2.3, load2 + 0.6, 'Again 1, Space, 3'],
-        [load2 + 0.8, middle - 2, 'To the same container'],
-        [middle - 1.9, free2 + 0.6, 'On the first block: 5, Space, 3'],
-        [free2 + 0.8, cone - 2.4, 'Now a cone'],
-        [cone - 2.3, load3 + 0.6, 'For a cone 2, Space, 3'],
-        [load3 + 0.8, finish - 2.1, 'Over the bumper again'],
-        [finish - 2, tree, 'Cone on top: 6, Space'],
+        [middle - 2, middle + 0.9, 'Now the ring on the first block', 'ring', 'there'],
+        [finish - 2, finish + 0.9, 'Now the ring on both blocks', 'ring', 'there'],
         [tree + 0.2, null, 'Your first tree!'],
       ];
       const tl = gsap.timeline({ paused: true });

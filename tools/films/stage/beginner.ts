@@ -15,14 +15,12 @@ export class Beginner {
     this.watch = new PathWatch(mode, NOBODY, this.step);
   }
 
-  /** A step that is done makes room for the next one. Returns the names of the steps that are done now. */
-  see(status: SessionStatus, ui: GameUi): readonly string[] {
+  /** A step that is done makes room for the next one. */
+  see(status: SessionStatus, ui: GameUi): void {
     const reached = this.watch.see(status);
-    const ids = reached.map(({ id }) => id);
-    this.done.push(...ids);
-    if (!this.step || !reached.includes(this.step)) return ids;
+    this.done.push(...reached.map(({ id }) => id));
+    if (!this.step || !reached.includes(this.step)) return;
     this.step = this.watch.next({ ...NOBODY, steps: this.done });
     ui.showStepReached(this.step);
-    return ids;
   }
 }

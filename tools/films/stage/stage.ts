@@ -320,8 +320,7 @@ function step(isSeen = true): void {
   if (result && !take.display) actions.coverResult({ left: 0, bottom: 0 });
   if (!take.display) return;
   ui.updateMatch(last.status, false);
-  for (const id of beginner?.see(last.status, ui) ?? [])
-    notes.push({ at: shot / FPS, what: `step:${id}` });
+  beginner?.see(last.status, ui);
   if (drill && race) ui.showGap(race.update(drill, last.scene.robots[0]!));
   if (last.events.length > 0) ui.addEvents(last.events);
   if (last.moments.length > 0) ui.addMoments(last.moments);
