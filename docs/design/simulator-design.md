@@ -415,7 +415,7 @@ Two bots play a match and break rules on purpose. The student stops the match, n
 | The right rule and team, from half a second before to three seconds after it could be seen | right |
 | The wrong team, the wrong rule, or something that did not happen | wrong |
 | The right one, but later | missed, not wrong as well |
-| The same one twice | once |
+| The same one again | wrong, because it was called already |
 | Something that the official rules leave open | nothing, and the desk says "Rule not clear" |
 | Something that another referee could see differently | nothing, and the desk says "Hard to say" |
 
