@@ -14,7 +14,7 @@ import { nameOf } from '../../logic/key-names';
 import { keyZones, type Owner } from '../../logic/key-zones';
 import { FACING_NAMES, LEVEL_NAMES, PACE_NAMES, SKILL_NAMES } from '../../logic/names';
 import { choiceOf, choose, OWNER_NAMES, peopleOf, swapJobs, swapSides } from '../../logic/people';
-import { callList } from '../../parts/calls';
+import { callList } from '../../parts/crew-calls';
 import { choice } from '../../parts/choice';
 import { el, onChange } from '../../parts/dom';
 import { icon } from '../../parts/icons';

@@ -4,7 +4,7 @@ import { needsSlowKey } from '../../control/slow-bumper';
 import type { SessionStatus } from '../../modes/types';
 import type { RobotDefinition } from '../../robots/types';
 import { BUMPER } from '../../spec/field';
-import type { Call, Job } from './calls';
+import type { Call, Job } from './crew-calls';
 import { damageNow, pullNow, type Driving } from './damage';
 import type { GoalLine } from './goal';
 import { inWords, type KeySigns } from './key-names';
