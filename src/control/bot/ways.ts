@@ -4,7 +4,7 @@
  */
 import { wrapAngle, type Vec2 } from '../../shared/math';
 import type { PieceState } from '../../sim/types';
-import { FIELD_SIZE, START_POSES } from '../../spec/field';
+import { FIELD_SIZE, outwards, START_POSES } from '../../spec/field';
 import { degrees } from '../../spec/units';
 import { headingOn, type Leg } from '../autopilot/driving';
 import { SPEED, turnSeconds } from '../autopilot/ground';
@@ -14,7 +14,7 @@ import type { Looks } from './fallen';
 import { Portions } from './portions';
 import { Queue } from './queue';
 import { rivalNear } from './rival';
-import { legsOf, longer, pointAhead, startAt, straight, towards, type Step } from './steps';
+import { legsOf, longer, pointAhead, startAt, straight, type Step } from './steps';
 import { IMPOSSIBLE, Survey, type Outlook } from './survey';
 
 /** Something the hand should come down on. */
@@ -174,7 +174,7 @@ const depthOf = ({ before }: Step): number => (before ? depthOf(before) + 1 : 0)
 
 const placesFor = (player: Player): Vec2[] => [
   ...PLACES.flatMap(({ x, z }) =>
-    x.flatMap((aside) => z.map((deep): Vec2 => [towards(player.team) * aside, deep])),
+    x.flatMap((aside) => z.map((deep): Vec2 => [outwards(player.team) * aside, deep])),
   ),
   ...placesBeside(player),
 ];

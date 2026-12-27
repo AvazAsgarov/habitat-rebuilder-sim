@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import type { RuleEvent } from '../../rules/types';
 import { scene, type RobotOptions, type Scene } from '../../rules/testing/scene';
 import type { Breakable } from '../../sim/types';
-import { toWorld, type Team } from '../../spec/field';
+import { BUMPER, toWorld, type Team } from '../../spec/field';
 import type { SessionOptions } from '../types';
 import { courseOf } from './course';
 import { RampRunJudge } from './judge';
@@ -151,6 +151,24 @@ describe('a good run', () => {
   test('a long stop is the hint for next time', () => {
     const { judge } = new Run(START).drive(1, FAR).wait(1.5).drive(1, TURNED, FAR, START);
     expect(judge.outcome!.because).toBe('You stood still for 1.5 s. Keep rolling.');
+  });
+
+  test('so is creeping on when the first wheels are over the bumper, on both ways', () => {
+    const slowly = (from: number, to: number) => {
+      const [out, home] = [-1, 1].map((way): Spot[] =>
+        [from, to].map((behind) => [LANE, BUMPER.centerZ + way * behind]),
+      );
+      const run = new Run(START)
+        .drive(1, out![0]!)
+        .drive(0.5, out![1]!)
+        .drive(1, TURNED, home![0]!);
+      return run.drive(0.5, home![1]!).drive(1, START).judge.outcome!.because;
+    };
+    const TIP = 'Speed up as soon as the first wheels are over the bumper.';
+    expect(slowly(-0.3, 0.2)).toBe(TIP);
+    // Until the first wheels are over there is a reason for it. A tenth of a second is no tip.
+    expect(slowly(-0.3, 0)).toMatch(/to the turn/);
+    expect(slowly(-0.3, 0.05)).toMatch(/to the turn/);
   });
 
   test('a wait before the start costs nothing', () => {

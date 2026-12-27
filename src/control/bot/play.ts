@@ -6,7 +6,7 @@ import type { Vec2 } from '../../shared/math';
 import type { PieceState } from '../../sim/types';
 import { CONTAINER_SPOTS } from '../../spec/field';
 import { MATCH_SECONDS } from '../../spec/rules';
-import { aimAt } from '../autopilot/carrying';
+import { aimAt, AWAY } from '../autopilot/carrying';
 import { backOff, bringHand, follow } from '../autopilot/driving';
 import { pressAll, setGrip } from '../autopilot/hand';
 import type { Keys, Player } from '../autopilot/player';
@@ -45,8 +45,6 @@ const DRAWS_TO = 2.1;
 const LOOKS_FOR = 1.7;
 /** A bot that takes over later than this second has nothing to open. */
 const OPENING = 1;
-/** Metres that it backs off from something that keeps its hand from a container. */
-const AWAY = 0.2;
 /** With its hand this close to the containers, along z, it could still knock over a tree. */
 const AT_TREES = CONTAINER_SPOTS[0]!.position[2] + 0.2;
 

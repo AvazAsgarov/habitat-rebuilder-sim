@@ -91,7 +91,7 @@ const tree = (robotId: string, now: SessionStatus, pace: Pace = 'full', signs = 
 
 test('whoever carries a whole tree with Tree Lifter hears of the slow key until it is over', () => {
   expect(tree('tree-lifter', withTree(1))).toEqual({
-    text: 'Hold Shift over the bumper, or the tree falls out.',
+    text: 'Hold Shift over the bumper, or the tree can fall out.',
     keys: [],
     to: 'driver',
   });

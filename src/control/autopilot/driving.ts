@@ -132,12 +132,26 @@ export function* backOff(player: Player, way: number): Keys {
 /** On this way before the bumper, in metres, a robot at full speed gets slow. */
 const SLOWS_DOWN = 0.25;
 
+/**
+ * While the middle of the first wheels is there, in metres before and behind the middle of the bumper,
+ * a robot has to be slow. The other wheels come before it is fast again.
+ */
+const CLIMBS = { before: 0.2, behind: 0.1 } as const;
+
 const isCareful = (player: Player): boolean =>
+  player.options.overBumper !== 'fast' &&
   needsSlowKey(player.robot, inHand(player).size, player.options.pace);
 
-/** A part of the robot is on the bumper or will be there soon. `dz`: how the way runs along z. */
-function isAtBumper({ stand, shape: { body } }: Player, dz: number, backwards: boolean): boolean {
+/** The place where it holds the slow key. `dz`: how the way runs along z. */
+function isAtBumper(player: Player, dz: number, backwards: boolean): boolean {
+  const { stand, shape, options } = player;
+  const { body, wheels } = shape;
   const left = (BUMPER.centerZ - stand.z) * (dz < 0 ? -1 : 1);
+  if (options.overBumper === 'briefly') {
+    const first = left - (backwards ? -wheels.back : wheels.front);
+    return first < CLIMBS.before && first > -CLIMBS.behind;
+  }
+  // Some part of the robot is on the bumper or will be there soon.
   const [ahead, behind] = backwards ? [-body.back, body.front] : [body.front, -body.back];
   return left < BUMPER.width / 2 + ahead + SLOWS_DOWN && left > -BUMPER.width / 2 - behind;
 }

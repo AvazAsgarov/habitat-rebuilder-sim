@@ -12,7 +12,7 @@ import { firstPose, type Take, type Trip } from './trips';
 const TRIES = 4;
 
 /** Metres that it backs off from something in its way. */
-const AWAY = 0.2;
+export const AWAY = 0.2;
 
 /** Seconds that a robot without a way waits before it looks again. */
 const LOOK_AGAIN = 0.5;

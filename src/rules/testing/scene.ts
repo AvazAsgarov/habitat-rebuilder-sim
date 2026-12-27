@@ -14,14 +14,15 @@ import {
   type Vec2,
   type Vec3,
 } from '../../shared/math';
-import type {
-  BodyRef,
-  ContactPair,
-  Damage,
-  DriveOrder,
-  PieceState,
-  RobotState,
-  WorldState,
+import {
+  RATE,
+  type BodyRef,
+  type ContactPair,
+  type Damage,
+  type DriveOrder,
+  type PieceState,
+  type RobotState,
+  type WorldState,
 } from '../../sim/types';
 import { BUMPER, CONTAINER, CONTAINER_SPOTS, toWorld, type Team } from '../../spec/field';
 import { pieceHeight, type PieceKind } from '../../spec/pieces';
@@ -180,7 +181,7 @@ export class Scene {
 
   state(time = 0): WorldState {
     return {
-      tick: Math.round(time * 120),
+      tick: Math.round(time * RATE),
       time,
       pieces: [...this.pieces.values()],
       robots: [...this.robots.values()],

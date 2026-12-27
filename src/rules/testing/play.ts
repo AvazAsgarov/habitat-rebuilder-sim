@@ -1,10 +1,8 @@
 /** Plays made-up scenes to a referee, for the tests of the rules. */
-import type { WorldState } from '../../sim/types';
+import { RATE, type WorldState } from '../../sim/types';
 import { Referee, type RefereeMemory } from '../referee';
 import type { RuleEvent } from '../types';
 import type { Scene } from './scene';
-
-const RATE = 120;
 
 /** As if the memory had been written to a file and read again. */
 export const written = (memory: RefereeMemory): RefereeMemory => JSON.parse(JSON.stringify(memory));

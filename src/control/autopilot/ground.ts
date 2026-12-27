@@ -20,7 +20,7 @@ import type { Box, Hand, Shape } from './shape';
 import { lyingAround } from './sight';
 
 /** Seconds that a pushed piece costs. A cone falls over, and nobody can pick it up any more. */
-const PUSHED = { block: 5, cone: 9 } as const;
+export const PUSHED = { block: 5, cone: 9 } as const;
 /**
  * Seconds that a way through a forbidden place costs. It is not infinite: a robot that has got into
  * such a place still has to find the best way out.
