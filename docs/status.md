@@ -68,7 +68,7 @@ You can close one of these gaps. Try it, and [tell us](https://github.com/AvazAs
 - **Two people** on one keyboard. We worked out on paper [which keys get lost](design/simulator-design.md#two-people-one-keyboard), for the wiring of one laptop.
 - **A whole tournament** by a person.
 - **Larger text, high contrast or a screen reader,** by somebody who needs them.
-- **A slower laptop,** and any browser but Chrome on Windows on a real one ([#16](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/16)). So far we only [made ours four times as slow](design/physics-notes.md#a-slow-computer).
+- **A slower laptop,** and any browser but Chrome on Windows on a real one ([#16](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/16)). So far we only [made ours slower](design/physics-notes.md#a-slow-computer). A laptop with an Intel N100 should play everything. One with two weak cores, such as a Celeron N4020, should play alone at its real speed, and against Champion in slow motion.
 
 ### In the physics
 

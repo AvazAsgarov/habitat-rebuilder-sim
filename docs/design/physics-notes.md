@@ -484,7 +484,22 @@ One run each with the new way:
 | An eighth | alone | 59 % | 18 | 0.29 s |
 | An eighth | against Champion | 33 % | 12 | 0.39 s |
 
-**Which computers are that?** Our notebook has an Intel Core Ultra 7 255U. In [PassMark's test of a single core](https://www.cpubenchmark.net/compare/3683vs4227vs5157/Intel-Celeron-N4020-vs-Intel-Celeron-N4500-vs-Intel-N100) it has 3634 points, an Intel Celeron N4020 has 1122, a Celeron N4500 1253 and an Intel N100 1879. So a quarter is a little less than the cheapest school laptops of 2020 and 2021, and one with an N100 has about half of our speed. What this does not show: their graphics are much weaker than ours, and an N4020 or N4500 has only two cores for page, match, sound and everything else.
+**Which computers are that?** Our notebook has an Intel Core Ultra 7 255U. In [PassMark's test of a single core](https://www.cpubenchmark.net/compare/3683vs4227vs5157/Intel-Celeron-N4020-vs-Intel-Celeron-N4500-vs-Intel-N100) it has 3634 points, an Intel Celeron N4020 has 1122, a Celeron N4500 1253 and an Intel N100 1879. So a quarter is a little less than the cheapest school laptops of 2020 and 2021, and one with an N100 has about half of our speed.
+
+Such a laptop has fewer cores, too: four with an N100, two with the others. They have to do for page, match, sound and everything else. So we also let Chrome use only some of the small cores of our notebook. One of them alone has 50 to 68 % of the speed of a big one:
+
+| Like a laptop with | What Chrome may use | Match | Speed of the clock |
+|---|---|---|---|
+| Intel N100 | four small cores | alone | 100 % |
+| Intel N100 | four small cores | against Champion | 83 % |
+| Celeron N4020 or N4500 | two small cores, page and match 1.7 times as slow | alone | 98 % |
+| Celeron N4020 or N4500 | the same | against Champion | 71 % and 29 % |
+
+These are single runs, and two in the last row. In the slower one of them other programs used the notebook, too. On the two slowest cores of all, where Windows does its own work, the clock ran at 40 % alone and at 23 % against Champion.
+
+**Fewer pictures for a late match.** When a match has been late for 4 seconds, the page draws only every second picture until it ends. At automatic quality the picture then gets simpler by itself. That leaves more time for the match. Like a Celeron and against Champion the clock then ran at 93 % and 77 %, each a few seconds before or after the run without it in the table.
+
+So a laptop with an N100 should play everything. One with two weak cores should play alone at its real speed, and against Champion in slow motion. What this does not show: the graphics of these laptops are much weaker than ours.
 
 **The memory of the strategy lab.** Every worker there has an engine of its own, and three of them stay so that their matches can be watched. Since they go when you leave the lab or start a match, a match after a comparison needs 421 MB and not 945 MB. That is one run each.
 
