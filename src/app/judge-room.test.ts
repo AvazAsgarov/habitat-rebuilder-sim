@@ -70,7 +70,7 @@ beforeEach(() => {
 
 /** The worker has played the match up to here. */
 const play = (known = Infinity, end: number | null = END, log = LOG): void =>
-  room.learn({ type: 'truth', log, known, end });
+  room.learn({ type: 'truth', log, free: [], known, end });
 /** It answers whatever was asked for last. */
 function answer(): void {
   const asked = send.mock.lastCall?.[0];

@@ -5,8 +5,7 @@
  */
 import { clock, layout } from './clock';
 import type { Group, Mesh, PerspectiveCamera } from 'three';
-import type { Mark } from '../../../src/modes/drill';
-import type { MatchResult, SessionUpdate } from '../../../src/modes/types';
+import type { MatchResult, SessionStatus, SessionUpdate } from '../../../src/modes/types';
 import type { BestRun } from '../../../src/progress/best-runs';
 import type { Settings } from '../../../src/progress/types';
 import { DEFAULT_SETTINGS } from '../../../src/progress';
@@ -45,8 +44,8 @@ class Moments {
   private from: readonly Float32Array[] = [];
   private to: readonly Float32Array[] = [];
   private shown: Float32Array[] = [];
-  /** The marks of a drill on the field. */
-  note: readonly Mark[] = [];
+  /** What the picture shows besides the bodies: the marks of a drill, and hands on a robot. */
+  note: SessionStatus | undefined;
 
   push(): void {}
   reset(): void {}
@@ -245,7 +244,7 @@ function step(isSeen = true): void {
   const ghost = inside.drill.ghost.poseAt(drill?.value ?? null);
   const { pieces, robots } = last.scene;
   moments.next({ pieces, robots: ghost ? [...robots, ghost] : robots });
-  moments.note = drill?.marks ?? [];
+  moments.note = last.status;
   if (take.labels !== false) view.celebrate(last.moments);
   if (!take.display) return;
   ui.updateMatch(last.status, false);

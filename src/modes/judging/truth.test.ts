@@ -3,7 +3,7 @@ import { DRIVES, ROBOT_HALF, scene, type Scene } from '../../rules/testing/scene
 import { BLOCK } from '../../spec/pieces';
 import { inches } from '../../spec/units';
 import { Scoreboard } from '../scoreboard';
-import { judgeCalls, type Violation } from './calls';
+import { isWrong, judgeCalls, type Violation } from './calls';
 import { Truth } from './truth';
 
 const RATE = 120;
@@ -143,6 +143,22 @@ describe('a fourth loose piece', () => {
     expect(what(log)).toEqual(['blue P-FIELD']);
     expect(log[0]!.until).toBeCloseTo(5.8, 1);
   });
+});
+
+test('a rescue inside the own Starting Plot is no mistake, and whoever calls it hears why', () => {
+  const lifted = field().robot('blue', 12, 129, { rescueIn: 4 });
+  const { log, free } = watch([1, field()], [3, lifted], [1, field()], [3, lifted]);
+  expect(log).toEqual([]);
+  expect(free).toMatchObject([
+    { rule: 'P-TOUCH', team: 'blue' },
+    { rule: 'P-TOUCH', team: 'blue' },
+  ]);
+  const verdict = (team: 'blue' | 'red', time: number) =>
+    judgeCalls([{ rule: 'P-TOUCH', team, time }], log, Infinity, free).verdicts[0]!;
+  expect(verdict('blue', 3)).toEqual({ kind: 'free' });
+  expect(isWrong(verdict('blue', 3))).toBe(true);
+  expect(verdict('blue', 0.3)).toEqual({ kind: 'nothing' });
+  expect(verdict('red', 3)).toEqual({ kind: 'nothing' });
 });
 
 test('a robot that is lifted is seen for as long as that takes, but not for ever', () => {

@@ -612,6 +612,20 @@ describe('a match against a friend', () => {
     expect(status.scores).toMatchObject({ blue: { total: 0 }, red: { total: -50 } });
   });
 
+  test('the picture knows whose robot is rescued, also in a replay between two recorded moments', async () => {
+    const { session, run } = await start(AGAINST, () => bothHome().robot('red', 110, 76, DRIVES));
+    expect(run(4).status).not.toHaveProperty('rescues');
+    session.rescue('red');
+    const { elapsed, rescues } = run(1).status;
+    expect(rescues).toEqual({ red: { since: expect.closeTo(1, 1) } });
+    expect(run(6).status).not.toHaveProperty('rescues');
+    const since = (time: number): number => session.lookAt(time)!.status.rescues!.red!.since;
+    // Slow motion asks for more moments than there are.
+    const moments = Array.from({ length: 20 }, (_, i) => since(elapsed + i / 400));
+    moments.forEach((one, i) => expect(one - moments[0]!).toBeCloseTo(i / 400, 5));
+    expect(session.lookAt(elapsed - 1.1)!.status).not.toHaveProperty('rescues');
+  });
+
   test('each has a speed of their own, and the result knows the fastest of both', async () => {
     const { session, run } = await start(AGAINST, bothHome);
     run(3.1);

@@ -38,6 +38,11 @@ export function rulingWords({ kind, call, violation }: Ruling): RulingWords {
       return { title: `Not ${who}`, text: 'Look at the other robot.' };
     case 'wrong-rule':
       return { title: 'Not this rule', text: `${who} did break another one.` };
+    case 'free':
+      return {
+        title: 'No, that was free',
+        text: `${who} may touch its robot inside its own Starting Plot.`,
+      };
     case 'nothing':
       return { title: 'No', text: `${who} did not do that just now.` };
   }
