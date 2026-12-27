@@ -275,16 +275,18 @@ function createRowKeys() {
  */
 function createHead() {
   const name = el('h2', {});
+  const setName = liveText(name);
   const words = el('span', {});
   const setWords = liveText(words);
-  // A screen reader says all of it, or nobody knows whose speed it is.
+  // A screen reader says all of it, or nobody knows whose speed it is. It speaks only when a word
+  // changes, and not after every key.
   const element = el('div', { class: 'two-head', role: 'status' }, name, words);
   return {
     element,
     show(owner: Owner, difference: string | null): void {
       element.dataset.owner = owner;
       element.classList.toggle('is-unlike', difference !== null);
-      name.textContent = OWNER_NAMES[owner];
+      setName(OWNER_NAMES[owner]);
       setWords(difference ?? JOBS[owner]);
     },
   };
