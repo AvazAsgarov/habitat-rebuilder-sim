@@ -1,12 +1,16 @@
 /**
  * Somebody who drives the ramp run for the first time. It sees everything a quarter of a second late,
- * lets go of all keys to think, turns in taps, and backs off when a wall stops it. The automatic
- * driver knows how far a robot rolls on; this one finds out.
+ * lets go of all keys to think, turns in taps, and backs off when a wall stops it. It holds the slow
+ * key over the bumper when the display asks for it. The automatic driver knows how far a robot rolls
+ * on; this one finds out.
  */
 import { LEARNER } from '../../control/autopilot';
+import { needsSlowKey } from '../../control/slow-bumper';
 import type { Action, PlayerInput } from '../../control/types';
+import { getRobot } from '../../robots';
 import { headingOf, length, wrapAngle } from '../../shared/math';
 import type { WorldState } from '../../sim/types';
+import { BUMPER } from '../../spec/field';
 import { degrees } from '../../spec/units';
 import { courseOf, type Course } from '../ramp-run/course';
 import { rampRunPilot } from '../ramp-run/pilot';
@@ -28,6 +32,8 @@ const FAR = degrees(60);
 const PATIENCE = 1;
 const BACKS_OFF = 0.5;
 const STANDS = 0.05;
+/** So near the middle of the bumper, in metres, some part of the robot is over it, or will be soon. */
+const OVER_BUMPER = 0.45;
 
 /** Away from the nursery, and back to it. */
 const OUT = Math.PI / 2;
@@ -47,6 +53,7 @@ export class Beginner implements DrillPilot {
   private readonly course: Course;
   /** Drives it to the start line. */
   private readonly loader: DrillPilot;
+  private readonly isCareful: boolean;
   private keys: Keys | null = null;
   /** What happened within its reaction time, the oldest moment first. */
   private readonly past: WorldState[] = [];
@@ -56,8 +63,11 @@ export class Beginner implements DrillPilot {
     options: SessionOptions,
     private readonly wayHome: WayHome,
   ) {
-    this.course = courseOf(options.team);
+    const { robotId, team, pace = 'full' } = options;
+    this.course = courseOf(team);
     this.loader = rampRunPilot(options, LEARNER);
+    const robot = getRobot(robotId);
+    this.isCareful = needsSlowKey(robot, robot.capacity, pace);
   }
 
   next(state: WorldState): PlayerInput {
@@ -86,7 +96,7 @@ export class Beginner implements DrillPilot {
     while (!isThere()) {
       if (this.seen.speed > STANDS) moved = this.time;
       if (this.time - moved < PATIENCE) {
-        yield [key, ...this.steer(heading)];
+        yield [key, ...this.steer(heading), ...this.slowly()];
         continue;
       }
       const end = this.time + BACKS_OFF;
@@ -94,6 +104,11 @@ export class Beginner implements DrillPilot {
       yield* this.wait(THINKS);
       moved = this.time;
     }
+  }
+
+  private slowly(): Action[] {
+    const isOver = Math.abs(this.seen.z - BUMPER.centerZ) < OVER_BUMPER;
+    return this.isCareful && isOver ? ['slow'] : [];
   }
 
   /** Holds the key for the long way, and taps for the rest. */
