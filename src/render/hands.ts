@@ -19,6 +19,7 @@ import type { RobotModel } from './robots/model';
 import { TEAM_COLOR } from './shade/palette';
 import { roundedRect, Sculpt, type Finish, type Outline } from './shade/sculpt';
 import { surfaceMaterial } from './shade/surface';
+import { finish, type Steps } from './steps';
 import { SEE_THROUGH, setLit } from './spot/light';
 
 const GLOVE: Finish = { color: 0xdcd8cc, roughness: 0.92 };
@@ -140,6 +141,12 @@ const cloth = (): MeshStandardMaterial =>
     { perVertex: true },
   );
 
+export function* drawHands(): Steps<Readonly<Record<Team, BufferGeometry>>> {
+  const blue = fadeOut(drawHand('blue').build());
+  yield;
+  return { blue, red: fadeOut(drawHand('red').build()) };
+}
+
 export class Hands {
   readonly group = new Group();
   private readonly pairs: Readonly<Record<Team, readonly Mesh[]>>;
@@ -149,17 +156,15 @@ export class Hands {
     red: cloth(),
   };
 
-  constructor() {
-    const pairOf = (team: Team): Mesh[] => {
-      const shape = fadeOut(drawHand(team).build());
-      return SIDES.map(() => {
-        const mesh = new Mesh(shape, this.materials[team]);
+  constructor(shapes = finish(drawHands())) {
+    const pairOf = (team: Team): Mesh[] =>
+      SIDES.map(() => {
+        const mesh = new Mesh(shapes[team], this.materials[team]);
         setLit(mesh, null);
         mesh.receiveShadow = true;
         mesh.matrixAutoUpdate = mesh.visible = false;
         return mesh;
       });
-    };
     this.pairs = { blue: pairOf('blue'), red: pairOf('red') };
     this.group.add(...TEAMS.flatMap((team) => this.pairs[team]));
   }

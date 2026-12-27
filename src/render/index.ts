@@ -1,9 +1,9 @@
 /** The 3D picture. The page calls createGameView once and feeds it positions. */
 import type { Team } from '../spec/field';
-import { Arena } from './arena';
 import { breathe } from './breathe';
+import { inPortions } from './steps';
 import type { GameView, ViewOptions } from './types';
-import { openCard, View } from './view';
+import { buildParts, View } from './view';
 
 /**
  * Built in portions, because the menu in front of it has to answer in the meantime. The robot is the
@@ -16,13 +16,12 @@ export async function createGameView(
   team: Team,
 ): Promise<GameView> {
   await breathe();
-  const renderer = openCard(canvas);
+  const parts = await inPortions(buildParts(canvas));
   await breathe();
-  const arena = new Arena(renderer);
-  await breathe();
-  const view = new View(canvas, options, renderer, arena);
+  const view = new View(canvas, options, parts);
   await breathe();
   await view.drawRobot(robotId, team);
+  await view.ready();
   return view;
 }
 

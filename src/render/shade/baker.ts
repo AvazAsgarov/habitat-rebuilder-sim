@@ -21,6 +21,7 @@ import {
   type Texture,
   type WebGLRenderer,
 } from 'three';
+import { portions } from '../breathe';
 import { NOISE } from './noise.glsl';
 
 export interface Recipe {
@@ -113,20 +114,26 @@ export class Baker {
     return target.texture;
   }
 
-  /** Draws every texture; again after the graphics card was lost, because they live only there. */
+  /**
+   * Draws every texture, in portions; again after the graphics card was lost, because they live only
+   * there.
+   */
   async draw(): Promise<void> {
     const { renderer, scene, camera, quad } = this;
     const slope = pass(SLOPE_SHADER);
     slope.uniforms = { source: { value: null }, size: { value: new Vector2() } };
     const materials = this.made.map(({ recipe }) => pass(recipeShader(recipe)));
-    // Hand all programs over at once, so that the driver can translate them side by side. Until it
-    // has done so, the page is free for other things.
-    const translated = [...materials, slope].map((material) => {
+    const rest = portions();
+    // Hand all programs over before the first is needed, so that the driver can translate them side
+    // by side. Until it has done so, the page is free for other things.
+    const translated: Promise<unknown>[] = [];
+    for (const material of [...materials, slope]) {
       quad.material = material;
-      return renderer.compileAsync(scene, camera);
-    });
+      translated.push(renderer.compileAsync(scene, camera));
+      await rest();
+    }
     await Promise.all(translated);
-    this.made.forEach(({ target, recipe }, i) => {
+    for (const [i, { target, recipe }] of this.made.entries()) {
       const heights = new WebGLRenderTarget(target.width, target.height, {
         depthBuffer: false,
         type: FloatType,
@@ -142,8 +149,10 @@ export class Baker {
       renderer.setRenderTarget(target);
       renderer.render(scene, camera);
       heights.dispose();
-    });
-    renderer.setRenderTarget(null);
+      // Somebody else may draw a picture in between.
+      renderer.setRenderTarget(null);
+      await rest();
+    }
     for (const material of [...materials, slope]) material.dispose();
   }
 
