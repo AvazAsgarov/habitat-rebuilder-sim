@@ -322,7 +322,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       // Points come and go in a drill too, but nobody counts them there.
       if (isDrill()) return;
       news.addMoments(moments);
-      if (!isDuel() || !last) return;
+      if (!last) return;
       for (const moment of moments) {
         const words = spokenWords(moment, last.scores, { team, isFriends: false });
         if (words) announce(withName(words, rival));

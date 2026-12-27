@@ -26,8 +26,8 @@ export function createCompare({ robots, measured }: UiData, choose: (robotId: st
   );
   const intro =
     measured.length > 0
-      ? 'An automatic driver played the same matches with every robot, at full speed. A real robot is a little slower. Longer bars are better.'
-      : 'Longer bars are better.';
+      ? 'The computer drove every robot in the same matches, at full speed. Real robots are a little slower. A longer bar is better.'
+      : 'A longer bar is better.';
   const table = el(
     'table',
     {},

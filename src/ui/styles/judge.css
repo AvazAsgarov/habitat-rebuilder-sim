@@ -460,7 +460,7 @@ button.judged-row:hover {
 }
 
 /* On a small notebook the desk takes the whole height: an answer has to fit under the rules. */
-@media (max-width: 1000px), (max-height: 720px) {
+@container page (width <= 71.4rem) or (height <= 44.8rem) {
   .judge-desk {
     grid-row: 1 / 4;
   }
@@ -471,7 +471,7 @@ button.judged-row:hover {
 }
 
 /* In a small window the rules do without their pictures as well. */
-@media (max-width: 1000px), (max-height: 560px) {
+@container page (width <= 71.4rem) or (height <= 40rem) {
   .judge {
     grid-template-columns: minmax(0, 1fr) 16.5rem;
   }

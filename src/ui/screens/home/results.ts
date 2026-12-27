@@ -5,6 +5,7 @@ import type { TreeValue } from '../../../spec/rules';
 import { formatDate, formatMeasure, formatPoints } from '../../logic/format';
 import { conditionsOf, opponentName } from '../../logic/names';
 import { duelLine, friendsLine } from '../../logic/record';
+import { SIDE_NAMES } from '../../logic/team-words';
 import { askOnce } from '../../parts/ask-once';
 import { el } from '../../parts/dom';
 import { starRow } from '../../parts/stars';
@@ -99,7 +100,12 @@ export function createResultList(data: UiData, clear: () => void) {
   /** Two friends, each in their colour. Of the other one only the score is saved. */
   function friendsRow(result: SavedResult, opponent: SavedOpponent): HTMLElement {
     const score = (team: Team, points: number): HTMLElement =>
-      el('b', { class: 'team-score', 'data-owner': team }, formatPoints(points));
+      el(
+        'b',
+        { class: 'team-score', 'data-owner': team },
+        el('small', {}, `${SIDE_NAMES[team]} `),
+        el('span', {}, formatPoints(points)),
+      );
     const [blue, red] = [result, opponent].map(({ robotId }) => robotName(robotId));
     return el(
       'tr',

@@ -102,6 +102,11 @@ test('a break stops the match, and it can start again', async ({ page }) => {
   await page.keyboard.press('Escape');
   const pause = pauseMenu(page);
   await expect(pause.getByRole('button', { name: 'Continue' })).toBeFocused();
+  // Tab goes round in the pause and does not reach the desk below it.
+  for (const name of ['Start again', 'Leave', 'Rules', 'Continue']) {
+    await page.keyboard.press('Tab');
+    await expect(pause.getByRole('button', { name })).toBeFocused();
+  }
   const stopped = await passed(page);
   await page.waitForTimeout(1500);
   expect(await passed(page)).toBe(stopped);

@@ -72,17 +72,30 @@ describe('during the match', () => {
   });
 
   test.each([
-    ['medium', ['left-front-chain'], 'Left front chain off. Backwards it pulls left'],
-    ['hard', ['right-rear-chain'], 'Right rear chain off. Forwards it pulls right'],
-    ['easy', ['left-rear-chain'], 'Left rear chain off. On a slant it pulls left'],
+    ['medium', ['left-front-chain'], 'Left front chain off. Backwards it turns right. Steer left'],
+    ['hard', ['right-rear-chain'], 'Right rear chain off. Forwards it turns right. Steer left'],
+    [
+      'easy',
+      ['left-rear-chain'],
+      'Left rear chain off. When you drive diagonally, it turns left. Steer right',
+    ],
+    [
+      'easy',
+      ['left-front-chain'],
+      'Left front chain off. When you drive backwards diagonally, it turns right. Steer left',
+    ],
     [
       'medium',
       ['left-front-chain', 'right-front-chain'],
-      '2 chains off. Backwards it pulls to one side',
+      '2 chains off. Backwards it turns to one side. Steer the other way',
     ],
-    ['medium', ['left-front-chain', 'right-rear-chain'], '2 chains off. It pulls to one side'],
+    [
+      'medium',
+      ['left-front-chain', 'right-rear-chain'],
+      '2 chains off. It turns to one side. Steer the other way',
+    ],
   ] as const)('at full speed on %s, %s', (level, broken, pull) => {
-    const words = `${pull}: steer against it. Repair: T, 50 points.`;
+    const words = `${pull}. Repair: T, 50 points.`;
     const at = driving({ level, pace: 'full' });
     expect(damageNow(broke(broken), at)).toBe(words);
     expect(damageNow(broke(broken, 11), at)).toBe('');
