@@ -11,6 +11,7 @@ import type { Settings } from '../../progress/types';
 import type { Edges } from '../../render/types';
 import type { RobotDefinition } from '../../robots/types';
 import type { Team } from '../../spec/field';
+import { robotOf } from '../logic/catalogue';
 import { edgesBehind } from '../logic/display-edges';
 import { firstOf, hintsNow, NO_HINT } from '../logic/hints';
 import { friendSigns, nameOf, type KeySigns } from '../logic/key-names';
@@ -194,8 +195,8 @@ function createHalf(side: Side) {
     keys,
     /** Where the keys begin, or those of the page while these are hidden. */
     keysTop: (): number => hintPlace.getBoundingClientRect().bottom,
-    start({ mode, robotOf, settings }: StartedMatch) {
-      robot = robotOf(friendOn(settings, side).robotId);
+    start({ mode, robots, settings }: StartedMatch) {
+      robot = robotOf({ robots }, friendOn(settings, side).robotId);
       take(settings);
       counters.reset();
       hint.set(NO_HINT);

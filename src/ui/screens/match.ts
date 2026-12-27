@@ -14,6 +14,7 @@ import type { RobotDefinition } from '../../robots/types';
 import type { RuleEvent } from '../../rules/types';
 import { otherTeam, type Team } from '../../spec/field';
 import { CALLS, CallWatch } from '../logic/calls';
+import { robotOf } from '../logic/catalogue';
 import { formatCount } from '../logic/format';
 import { goalLine } from '../logic/goal';
 import { firstOf, hintsNow, NO_HINT, type Hint } from '../logic/hints';
@@ -37,10 +38,11 @@ import { createPenaltyList } from '../parts/penalty-list';
 import { CAMERA_NAMES } from '../parts/settings';
 import { createSoloBoard } from '../parts/solo-board';
 import { wipe } from '../parts/wipe';
+import type { UiData } from '../types';
 
 export interface StartedMatch {
   readonly mode: ModeDefinition;
-  readonly robotOf: (robotId: string) => RobotDefinition;
+  readonly robots: UiData['robots'];
   readonly settings: Settings;
   /** The step of the learning path that the match is played for. */
   readonly step: Skill | null;
@@ -222,11 +224,11 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
 
   return {
     element,
-    start({ mode: nextMode, robotOf, settings, step: nextStep, isCrew, round }) {
+    start({ mode: nextMode, robots, settings, step: nextStep, isCrew, round }) {
       mode = nextMode;
       last = null;
       step = nextStep;
-      ownRobot = robotOf(settings.robotId);
+      ownRobot = robotOf({ robots }, settings.robotId);
       calls = isCrew ? new CallWatch() : null;
       level = settings.level;
       pace = paceOf(settings);

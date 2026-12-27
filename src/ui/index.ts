@@ -2,7 +2,6 @@
 import { PAGE_KEYS } from '../control';
 import type { NextMatch } from '../modes/tournament';
 import type { ModeDefinition, SessionStatus } from '../modes/types';
-import type { RobotDefinition } from '../robots/types';
 import { fitsTwo } from './logic/halves';
 import { isOver } from './logic/phase';
 import { listenToRuleLinks, type RulePlace } from './parts/rule-link';
@@ -71,9 +70,6 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
   let isCrew = false;
   let round: NextMatch | null = null;
 
-  const robotOf = (robotId: string): RobotDefinition =>
-    data.robots.find(({ id }) => id === robotId) ?? data.robots[0]!;
-
   /** Hidden screens are not displayed at all, so nothing in them can keep or take the focus. */
   const show = (name: ScreenName): void => {
     if (current === 'match' && name !== 'pause' && name !== 'replay') match.stop();
@@ -131,7 +127,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
       match = mode.opponent === 'friend' ? matchForTwo : matchForOne;
       screens.match.replaceWith(match.element);
       screens.match = match.element;
-      match.start({ mode, robotOf, settings, step, isCrew, round });
+      match.start({ mode, robots: data.robots, settings, step, isCrew, round });
       show('match');
       // The game has to finish its own part of the change first.
       queueMicrotask(pauseIfNarrow);
