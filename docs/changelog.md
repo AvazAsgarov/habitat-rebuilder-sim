@@ -25,6 +25,8 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 
 - The page of each robot says in one line that a real robot is slower and that much of it is program. One click shows what your team has to write, and how to drive without that help.
 - The home screen has three parts: Play, Train and Think. Each remembers what you chose there last. The comparison of the robots has its place under Think.
+- You see it when a team touches its robot. Two hands in gloves come from above, hold it for the five seconds of a rescue and go away again. The sleeves have the colour of the team. They are there in every match, in the replay and in the matches that you judge.
+- Be the referee: a rescue inside the own Starting Plot is no mistake. Whoever calls it now reads why.
 - The menu is there much sooner, and you can use it while the field is still being built behind it. If you press Start before that, the match begins as soon as the field is ready.
 - On a slow computer the clock and the keys now wait for the first picture of a match. Before, the display was there while the keys did nothing yet.
 - Safari: the choices on the home screen and in the pause menu stand in line again, `Backspace` can no longer leave the page, and `Enter` starts what you clicked last.
