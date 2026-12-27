@@ -467,6 +467,7 @@ On 27 December 2026 a machine of GitHub played twenty whole matches against a bo
 - **Nothing of a match stays behind.** We played the same half minute again and again without a page and compared the whole memory after 4 and after 14 matches. Of our own objects there were 2 KB more. The other 0.5 MB belong to the browser's engine, which keeps faster versions of code that runs often.
 - **Each match adds about 260 letters** to the list of results in the browser's storage. The list keeps 200 matches and 100 drills.
 - **Pictures a second:** on the notebook, with nothing else running, 60.0 in match 2 and 60.0 in match 20. The slowest picture took 17.0 and 17.1 milliseconds. The matches between them were only about a second long.
+- **Whole matches on the notebook:** twelve in one page. The memory of the whole page went from 401 to 418 MB and that of the graphics from 487 to 520 MB, up and down. In the thirteenth match somebody closed the browser.
 
 `src/sim/memory.test.ts` and `tests/e2e/all-evening.spec.ts` fail when something of a match stays behind again.
 
@@ -477,19 +478,28 @@ On 27 December 2026 a machine of GitHub played twenty whole matches against a bo
 | Like a laptop with | Alone | Against Champion |
 |---|---|---|
 | Intel N100, about 2023 | at full speed | at 83 % of the speed |
-| Celeron N4020 or N4500, about 2020 | at 98 % | at 70 % and 86 % |
+| Celeron N4020 or N4500, about 2020 | at 98 % | at 60 to 84 % |
 
 So an N100 should play everything. A laptop with two weak cores should play alone, and against Champion in slow motion. Nobody has tried it on a real one, and the graphics of these laptops are much weaker than ours.
 
 **What the page does.** A step of the physics must never get longer, or the pieces would behave differently. So a computer that is too slow plays the same match in slow motion. The clock counts steps, so nobody loses a second, and the display says so. Three things help:
 
 - The match goes on by itself while the page still draws. It takes the keys that are held, and every step and every decision is the same as before. The price is that a key sometimes waits until a few steps are done.
-- When a match has been late for 4 seconds, the page draws only every second picture. The display says that as well. How much that helps is not certain, because our pairs of runs differ a lot. Like a Celeron and against Champion, the clock went from 60 to 70 % and from 84 to 86 %. In an earlier version, which also made the picture simpler, it went from 71 to 93 %, and from 29 to 77 % while other programs used the notebook.
-- After 15 seconds without a delay all pictures come again, because the computer may only have been busy. If the match gets late once more, the next try comes after 30 seconds, then after 60.
+- When other programs work as well, there is less left for the match. In one run the clock then fell to 29 %. So the display asks to close them.
+- Playing alone needs less than playing against a bot, as the table shows.
 
-**How we copied these laptops.** Our notebook has an Intel Core Ultra 7 255U. In [PassMark's test of a single core](https://www.cpubenchmark.net/compare/3683vs4227vs5157/Intel-Celeron-N4020-vs-Intel-Celeron-N4500-vs-Intel-N100) it has 3634 points, an N100 1879, an N4500 1253 and an N4020 1122. An N100 has four cores, the others have two. They have to do for page, match, sound and everything else. One small core of our notebook has 50 to 68 % of the speed of a big one. So for an N100 Chrome could use only four small cores. For the others it could use two, and we made page and match 1.7 times as slow. A player drove for about 20 seconds, with sound, in a window of 1366 x 768 at automatic quality. These are single runs, only the Celeron against Champion has two, both with fewer pictures. On the two slowest cores of all, where Windows does its own work, the clock ran at 40 % alone and at 23 % against Champion.
+**Tried and taken out: every second picture.** The idea was to draw less, so that more is left for the match. We drove against Champion like on a Celeron and changed between all pictures and half of them every 3 seconds, nine times each in a match:
 
-**At a quarter of the speed.** Before that we slowed everything down on all cores: Chrome ran the page at a quarter of its speed, and the worker with the match waited three times as long as it had worked. Five runs each against Champion on 27 December 2026, all with every picture:
+| | All pictures | Every second one | Better with every second one |
+|---|---|---|---|
+| First match | 76 % of the speed | 83 % | 5 of 9 times |
+| Second match | 76 % | 88 % | 5 of 9 times |
+
+So there may be a small gain, but we could not show it: with all pictures alone the speed was between 25 and 102 % from one turn to the next. And 30 pictures a second are less smooth than 60. So the page draws all of them. A simpler picture did not help the clock either, in one match with two turns each: 59 % and 57 %.
+
+**How we copied these laptops.** Our notebook has an Intel Core Ultra 7 255U. In [PassMark's test of a single core](https://www.cpubenchmark.net/compare/3683vs4227vs5157/Intel-Celeron-N4020-vs-Intel-Celeron-N4500-vs-Intel-N100) it has 3634 points, an N100 1879, an N4500 1253 and an N4020 1122. An N100 has four cores, the others have two. They have to do for page, match, sound and everything else. One small core of our notebook has 50 to 68 % of the speed of a big one. So for an N100 Chrome could use only four small cores. For the others it could use two, and we made page and match 1.7 times as slow. A player drove for about 20 seconds, with sound, in a window of 1366 x 768 at automatic quality. These are single runs, only the Celeron against Champion has three. On the two slowest cores of all, where Windows does its own work, the clock ran at 40 % alone and at 23 % against Champion.
+
+**At a quarter of the speed.** Before that we slowed everything down on all cores: Chrome ran the page at a quarter of its speed, and the worker with the match waited three times as long as it had worked. Five runs each against Champion on 27 December 2026:
 
 | | The worker waits for the page | It goes on by itself |
 |---|---|---|
