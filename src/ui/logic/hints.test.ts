@@ -9,7 +9,7 @@ import { aiming } from './aiming';
 import { damageNow, pullNow } from './damage';
 import { treeHint, warningNow } from './hints';
 import { ALONE, crewSigns, friendSigns, inWords, type KeySigns } from './key-names';
-import { coneHint, containerHint, handHint, holdHint } from './warnings';
+import { coneHint, containerHint, fallenHint, handHint, holdHint } from './warnings';
 
 const status = (robot: object, more: object = {}) =>
   ({
@@ -53,6 +53,26 @@ test('a warning names the keys of whoever reads it', () => {
   }
 });
 
+test('a robot that has fallen over hears of the rescue and of nothing else', () => {
+  const everything = { isStuckOnBumper: true, isHandAtBumper: true, wayFree: 'back' };
+  const fallen = status({ hasFallen: true, ...everything, wayOffCone: 'back' });
+  const text = (signs: typeof ALONE): string => warningNow(fallen, DRIVING, signs).text;
+  expect(warningNow(fallen, DRIVING, ALONE).to).toBe('driver');
+  expect(text(ALONE)).toBe(fallenHint(DRIVING, false));
+  // Two people hold the key, each their own, and in a crew it is the one of the driver.
+  for (const set of KEY_SETS) {
+    for (const side of SIDES) {
+      const key = inWords(friendSigns(set, side).page('rescue'));
+      expect(text(friendSigns(set, side))).toContain(`Hold ${key} to lift it up`);
+      expect(text(crewSigns(set, side))).toContain(`Hold ${key} to lift it up`);
+    }
+  }
+  const drill = status({ hasFallen: true }, { drill: { task: '' } });
+  expect(warningNow(drill, DRIVING, ALONE).text).toBe(fallenHint(DRIVING, true));
+  const lifted = status({ hasFallen: true, rescueIn: 2.2 });
+  expect(warningNow(lifted, DRIVING, ALONE).text).toContain('drives again in 3');
+});
+
 test('a key for a rescue that is not held for long enough says so at once, with the price', () => {
   const asked = status({ isRescueAsked: true, isStuckOnBumper: true });
   expect(warningNow(asked, DRIVING, ALONE).text).toBe('Hold for a rescue, \u221250');
@@ -93,6 +113,7 @@ function sentences(signs: KeySigns): string[] {
     damageNow(damage('left-front-chain'), DRIVING, signs),
     pullNow(damage('left-front-chain'), { ...DRIVING, pace: 'full' }, signs),
     ...ways.flatMap((way) => [coneHint(way, false, signs), holdHint(way, signs)]),
+    fallenHint(DRIVING, false, signs),
     handHint('hard', signs),
     handHint('easy', signs),
     containerHint('hard', signs),

@@ -431,7 +431,7 @@ export class Session {
     const { velocity, current, toolPoint, gripClosed, rescueIn } = this.robotOf(team);
     const player = this.playerOf(team);
     const { isStuckOnBumper, isHandAtBumper, isHandInContainer } = player;
-    const { wayOffCone, wayFree, isRescueAsked } = player;
+    const { hasFallen, wayOffCone, wayFree, isRescueAsked } = player;
     const held = board.held(state, team);
     return {
       team,
@@ -443,6 +443,7 @@ export class Session {
       carrying: held.length,
       cones: held.filter(({ kind }) => kind === 'cone').length,
       rescueIn,
+      hasFallen,
       isStuckOnBumper,
       isHandAtBumper,
       isHandInContainer,

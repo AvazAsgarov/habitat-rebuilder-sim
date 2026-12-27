@@ -218,6 +218,28 @@ test('the player hears when pieces hold the robot, but only where no other hint 
   expect(await heldBy(onCone)).toMatchObject({ wayFree: null, wayOffCone: 'back' });
 });
 
+test('the player hears that the robot has fallen over, and not that something holds it', async () => {
+  const touching = (lean: number) => () =>
+    scene()
+      .robot('blue', 70, 110, { lean })
+      .touch('robot:blue:drivetrain', 'piece:0')
+      .block(0)
+      .onMat(70, 100);
+  const { keys, run } = await start({ modeId: 'free-practice' }, touching(100));
+  keys(['forward']);
+  expect(run(0.9).status.robot.hasFallen).toBe(false);
+  expect(run(0.2).status.robot).toMatchObject({ hasFallen: true, wayFree: null });
+  expect(run(5).status.robot).toMatchObject({ hasFallen: true, wayFree: null });
+});
+
+test('that hint is gone as soon as the robot stands again', async () => {
+  const until = (seconds: number) => (time: number) =>
+    scene().robot('blue', 70, 110, { lean: time < seconds ? 100 : 0 });
+  const { run } = await start({ modeId: 'free-practice' }, until(3));
+  expect(run(2.9).status.robot.hasFallen).toBe(true);
+  expect(run(0.2).status.robot.hasFallen).toBe(false);
+});
+
 describe('the match clock', () => {
   test('three seconds of countdown, in which nothing moves', async () => {
     const { session, world, keys, run } = await start();

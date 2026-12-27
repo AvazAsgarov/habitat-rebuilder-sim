@@ -10,6 +10,7 @@ export {
 } from './bumper-hint';
 export { ConeWatch, type ConeMemory, type WayOff } from './cone-hint';
 export { ContainerWatch, type ContainerMemory } from './container-hint';
+export { FallenWatch, type FallenMemory } from './hints/fallen';
 export { KeyCheck, type CheckState } from './key-check';
 export {
   crewKeys,
