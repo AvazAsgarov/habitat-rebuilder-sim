@@ -108,7 +108,7 @@
 }
 
 .little-tree path {
-  fill: #3d474e;
+  fill: #6a767e;
   transition: fill 200ms ease-out;
 }
 
@@ -169,7 +169,7 @@
   display: none;
 }
 
-@media (max-width: 1200px) {
+@container page (width <= 77rem) {
   .scoreboard.duel {
     --work: 8.9rem;
     --score: 6.4rem;
@@ -187,7 +187,7 @@
 }
 
 /* A small window keeps the three numbers. The trees can be seen on the field. */
-@media (max-width: 1000px) {
+@container page (width <= 71rem) {
   .scoreboard.duel {
     --score: 5.9rem;
   }

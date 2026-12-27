@@ -279,6 +279,8 @@ The number behind ± is the standard error. No difference here is twice as large
 
 We tried one more rule, an old one: a robot that drives straight at the bot counts as a hunter before it has pushed. With it the bot got 71 ± 72 points more. In the half with pushing robots it was 250 ± 114 more, in the half with ramming robots 108 ± 79 less. We looked at 14 such halves, so one that stands out is no surprise. The rule stays out, also because it took ordinary players for hunters.
 
+With a whole tree in its claw, Tree Lifter holds the slow key over the bumper, as the app tells you to. It needs more time for that. Alone on the field this costs it 60 ± 17 points (24 matches, seeds 401 to 424): it often lacks the seconds for the eighth tree. In 48 matches alone and against other robots, with the seeds 353 to 364, it was -47 ± 60. The bot does it all the same, because it should show what the app teaches.
+
 These matches ran on commit 04faa3f with the seeds 301 to 312. After that we changed how the bot looks for wide ways and when it asks for a rescue. The physics of cones and the price of a piece in the hand changed too. The numbers do not contain that.
 
 ## Modes
@@ -342,7 +344,7 @@ A drill has one number that can get better. It ends as soon as that number is fi
 
 `Backspace` starts a drill again. It lies far from the driving keys. After a run that counts it waits until the pieces rest and the stars are counted, so nobody loses a finished run. A run that does not count can start again at once. In the pause menu and in a match the key does nothing.
 
-**Stars** come from measurements, never from a guess. `npm run measure` lets [the automatic driver](../robots/robots.md#measured) play each drill with each robot at each robot speed on both sides of the field and writes all results into `src/modes/measured-drills.json`. One star is what the learner reaches in seven of eight runs, so everybody who has understood the drill gets it. Three stars are what the exact driver reaches in three of four. Two stars lie halfway between the good runs of the learner, one in four, and three stars. So two stars need practice, and luck does not earn them. The same rule holds for every drill, robot and robot speed. In the ramp run the first star gives 1.6 times that time, because the learner knows the way and a beginner stops to think. A modelled beginner proves it: it sees everything a quarter of a second late, stops at the turn and turns in taps. Every robot speed has its own stars, so changing the speed earns nothing by itself: a faster robot has to be driven better. Whoever changes it in the middle of a run is measured by the fastest one. In the nursery rush the rival is a Rookie with the same robot, and every win is worth the first star, whatever the time: being first is what the drill asks for.
+**Stars** come from measurements, never from a guess. `npm run measure` lets [the automatic driver](../robots/robots.md#measured) play each drill with each robot at each robot speed on both sides of the field and writes all results into `src/modes/measured-drills.json`. One star is what the learner reaches in seven of eight runs, so everybody who has understood the drill gets it. Three stars are what the exact driver reaches in three of four, so nobody is asked for more than that. Two stars lie halfway between the good runs of the learner, one in four, and three stars. So two stars need practice, and luck hardly ever earns them. Precision with Roller Tube is [the exception](../status.md#known-gaps): there the learner lands as well as the exact driver too often. The same rule holds for every drill, robot and robot speed. In the ramp run the first star gives 1.6 times that time, because the learner knows the way and a beginner stops to think. A modelled beginner proves it: it sees everything a quarter of a second late, stops at the turn and turns in taps. Every robot speed has its own stars, so changing the speed earns nothing by itself: a faster robot has to be driven better. Only Tree Lifter in the ramp run is no faster at Normal and Full, because a whole tree needs the slow key over the bumper there. Whoever changes it in the middle of a run is measured by the fastest one. In the nursery rush the rival is a Rookie with the same robot, and every win is worth the first star, whatever the time: being first is what the drill asks for.
 
 ### What the field shows in a drill
 
@@ -478,6 +480,20 @@ The page makes every sound itself, with numbers. There are no sound files, so th
 **What it costs.** All sounds are made once, beside the page, after the first click. Then the page needs about a tenth of a millisecond for each picture of a full match, measured on the notebook that all our speed numbers come from. Beside the page, the browser needs 9 % of one processor core to mix the sound of two robots. A full match runs at 60 pictures a second with the sound and without it. The number of sounds at the same time has a limit. We sent 20 matches of three minutes through it, faster than in real life: after the first one the browser kept 283 parts of sounds, after the last one 283. Robots get their voices only while the loudspeaker runs, because a browser throws nothing away while it rests. A test plays match after match, with the sound on and off, and no part may stay.
 
 **What is known and what is guessed.** The gear ratios are [from REV](../robots/rev-kit.md). That the planetary gears run in a ring with 55 teeth follows from these ratios, but REV does not say it. The teeth inside the Core Hex motor and inside the servo are guesses, and so is the hum: a control hub tells a servo 50 times a second where to stand, and we took that as its tone. How loud the parts are against each other is a guess, too. Nobody has compared the sounds with a real robot from this kit yet.
+
+## For everybody
+
+**Larger text.** All sizes of the pages come from one font size, that of the page. It grows with the window, with the font size of the browser and with the setting "Text size". Large is 1.4 times and very large 2 times the normal size, as far as the window has room: every page keeps at least the room that it has in a window of 640 x 360 with normal text, and each page is tested there. So very large text is twice as large at 1920 x 1080, and 1.7 times at 1366 x 641. Two halves of a picture need more room, so in a match of two friends it grows less.
+
+With larger text the same window has less room. That is why the style sheets ask for room in the size of the text, with container queries in `rem`. A media query would not notice the setting.
+
+**Without colours.** Blue and red also have a place, a side or a word: You, Bot, Blue or Red. High contrast in Windows takes the colours of a page away. `src/ui/styles/forced-colors.css` then gives everything that is chosen a colour of the system, and the two teams keep theirs. Drawings with dark lines stay on white paper.
+
+**Without a mouse.** `Tab` leads through every page, and a page is read from its heading. In a match all keys belong to the robot, so there `Tab` does nothing.
+
+**With a screen reader.** The display speaks your points, a new leader, the last 30 seconds and every penalty. It cannot say where the pieces lie, so nobody can play by ear alone.
+
+`tests/e2e/access.spec.ts` tries this in a browser. With very large text, and in a window of 640 x 360, it goes through all pages and looks for every word and button that nobody could reach.
 
 ## Phases
 

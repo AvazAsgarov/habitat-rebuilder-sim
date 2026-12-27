@@ -1,4 +1,4 @@
-/** What a screen reader says during a match with two robots. The cards speak for themselves. */
+/** What a screen reader says during a match. The cards speak for themselves. */
 import type { Moment, Scores } from '../../modes/types';
 import { otherTeam } from '../../spec/field';
 import { formatChange, formatPoints } from './format';
@@ -12,15 +12,16 @@ export function spokenWords(moment: Moment, scores: Scores, sides: Sides): strin
   const { team, isFriends } = sides;
   const totalOf = (one: typeof team): string => formatPoints(scores[one]?.total ?? 0);
   const other = otherTeam(team);
-  const both =
-    `${SIDE_NAMES[sideOf(team, sides)]} ${totalOf(team)}, ` +
-    `${isFriends ? SIDE_NAMES[other] : 'bot'} ${totalOf(other)}.`;
+  const all = scores[other]
+    ? `${SIDE_NAMES[sideOf(team, sides)]} ${totalOf(team)}, ` +
+      `${isFriends ? SIDE_NAMES[other] : 'bot'} ${totalOf(other)}.`
+    : `You have ${totalOf(team)}.`;
   const side = sideOf(moment.team, sides);
   switch (moment.kind) {
     case 'lead':
-      return `${leadTitle(side)}. ${both}`;
+      return `${leadTitle(side)}. ${all}`;
     case 'last-seconds':
-      return `30 seconds left. ${both}`;
+      return `30 seconds left. ${all}`;
     case 'gain':
     case 'loss': {
       if (side === 'bot' || hasCard(moment)) return null;

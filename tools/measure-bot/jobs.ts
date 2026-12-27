@@ -1,7 +1,7 @@
 /** Which matches to play, from the options on the command line. */
 import { BOT_SKILLS, type BotSkill } from '../../src/control/bot';
 import { FOES } from '../../src/control/bot/testing';
-import { getRobot } from '../../src/robots';
+import { getRobot, ROBOTS } from '../../src/robots';
 import type { BotJob } from './match';
 
 export interface Choice {
@@ -41,4 +41,27 @@ export function jobsFor({ seeds, robotIds, skills, foe, pairs, part }: Choice): 
       ),
     )
     .filter((_, i) => i % parts === number - 1);
+}
+
+const setOf = ({ skill, foe }: BotJob): string => `${skill} against ${foe}`;
+export const nameOf = (job: BotJob): string =>
+  `${job.robotId}, ${setOf(job)} with ${job.foeRobot}, match ${job.seed}`;
+
+/** Matches that are not there, although others of the same set are: a part of them got lost. */
+export function missingFrom(played: readonly BotJob[]): BotJob[] {
+  const names = new Set(played.map(nameOf));
+  return [...new Set(played.map(setOf))]
+    .flatMap((name) => {
+      const set = played.filter((job) => setOf(job) === name);
+      const seeds = set.map(({ seed }) => seed);
+      return jobsFor({
+        seeds: `${Math.min(...seeds)}-${Math.max(...seeds)}`,
+        robotIds: ROBOTS.map(({ id }) => id),
+        skills: [set[0]!.skill],
+        foe: set[0]!.foe,
+        pairs: set.some(({ robotId, foeRobot }) => robotId !== foeRobot),
+        part: '1/1',
+      });
+    })
+    .filter((job) => !names.has(nameOf(job)));
 }

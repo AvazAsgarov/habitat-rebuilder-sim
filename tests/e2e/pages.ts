@@ -23,9 +23,15 @@ export async function startMatch(page: Page, start = startButton(page)): Promise
   await matchBegins(page);
 }
 
-/** From the title screen. The group of this mode has to be open. */
+/**
+ * On the title screen. The group of this mode has to be open. It clicks on the words, as people do,
+ * and only when the menu has slid in.
+ */
+export const chooseMode = (page: Page, title: string): Promise<void> =>
+  page.getByRole('group', { name: 'Mode' }).getByText(title, { exact: true }).click();
+
 export async function playMode(page: Page, title: string): Promise<void> {
-  await page.getByRole('group', { name: 'Mode' }).getByText(title).click();
+  await chooseMode(page, title);
   await startMatch(page);
 }
 

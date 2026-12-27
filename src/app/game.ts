@@ -80,6 +80,7 @@ export class Game implements UiActions, KeyActions {
   constructor(canvas: HTMLCanvasElement, root: HTMLElement, version: string) {
     const data = { modes: MODES, robots: ROBOTS, measured: MEASURED, version };
     this.ui = createGameUi(root, data, this);
+    this.ui.setTextSize(this.settings.textSize);
     this.sound = createSoundView(this.settings.volume);
     const { sound } = this;
     this.stage = new Stage(canvas, sound, {
@@ -312,6 +313,7 @@ export class Game implements UiActions, KeyActions {
     saveSettings(settings, before);
     this.stage.refresh();
     this.sound.setVolume(settings.volume);
+    this.ui.setTextSize(settings.textSize);
     this.lastVolume = settings.volume || this.lastVolume;
     if (settings.robotId !== before.robotId || settings.side !== before.side) {
       this.backdrop.showSoon();
