@@ -131,13 +131,16 @@ const OFFERS = [
 
 /**
  * In rooms of these heights, or in the whole window: what is cut off, or lies on something else, with
- * each offer on the button and with each mode chosen.
+ * each offer on the button and with each mode chosen. Not every computer draws letters equally wide
+ * and high. So the letters are a little wider here, and a quarter of a rem has to stay free.
  */
 const cutOff = (page: Page, heights: readonly number[] = []): Promise<string[]> =>
   page.evaluate(
     ([offers, rooms]) => {
       const room = document.querySelector<HTMLElement>('#ui')!;
-      const front = room.querySelector('.front')!;
+      const front = room.querySelector<HTMLElement>('.front')!;
+      front.style.letterSpacing = '0.02em';
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
       const title = front.querySelector('.offer strong')!;
       const box = (part: string): DOMRect => front.querySelector(part)!.getBoundingClientRect();
       const faults: string[] = [];
@@ -146,7 +149,8 @@ const cutOff = (page: Page, heights: readonly number[] = []): Promise<string[]> 
         const [head, next, go] = [box('h1'), box('.next'), box('.go')] as const;
         const [links, last] = [box('.pages-nav'), box('footer')] as const;
         const isWhole = head.top >= 0 && last.bottom <= height;
-        const isApart = next.top >= head.bottom && links.top >= go.bottom;
+        const free = links.top - go.bottom - parseFloat(getComputedStyle(front).rowGap);
+        const isApart = next.top >= head.bottom && free >= rem / 4;
         if (!isWhole || !isApart) faults.push(`${innerWidth} x ${height}: ${what}`);
       };
       for (const height of rooms.length > 0 ? rooms : [innerHeight]) {

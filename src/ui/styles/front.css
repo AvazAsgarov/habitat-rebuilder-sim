@@ -351,13 +351,14 @@
 }
 
 /*
- * Each layout begins where the one above it gets too high for the buttons at the bottom. Where a gap
- * grows with 100cqh, it does so from the height at which its layout has no room left to give away.
- * Whoever makes a line higher raises both numbers. A test in menu.spec.ts goes through all heights.
+ * Each layout begins where the one above it gets too high for the buttons at the bottom, with one line
+ * to spare: where letters are a little wider, a note takes two. Where a gap grows with 100cqh, it does
+ * so from the height at which its layout has no room left to give away. Whoever makes a line higher
+ * raises both numbers. A test in menu.spec.ts goes through all heights.
  */
 
 /* A low window: the title stands in one line. */
-@container page (height <= 49.4rem) {
+@container page (height <= 50.5rem) {
   .front h1 {
     font-size: 2.2rem;
   }
@@ -369,7 +370,7 @@
 }
 
 /* A small notebook. What a higher one has more goes between the parts, not into one hole. */
-@container page (height <= 46.6rem) {
+@container page (height <= 47.6rem) {
   .front {
     gap: calc(0.6rem + max(0rem, 100cqh - 41.5rem) / 8);
     padding-block: 0.8rem 0.6rem;
@@ -439,9 +440,9 @@
 }
 
 /* A small window: every line counts. */
-@container page (height <= 41rem) {
+@container page (height <= 41.5rem) {
   .front {
-    gap: 0.45rem;
+    gap: calc(0.45rem + max(0rem, 100cqh - 35rem) / 10);
     padding: 0.6rem 1rem 0.4rem 3.5rem;
   }
 
@@ -537,9 +538,10 @@
 }
 
 /* Hardly any window: the path stands beside its next step, and both ways to play share a line. */
-@container page (height <= 34rem) {
+@container page (height <= 35rem) {
   .front {
     gap: calc(0.3rem + max(0rem, 100cqh - 26.5rem) / 10);
+    padding-block: 0.4rem 0.3rem;
   }
 
   .front .lid {
@@ -591,6 +593,7 @@
 
   .conditions {
     gap: 0.15rem;
+    margin-top: 0.2rem;
   }
 
   .conditions .choice-row {
