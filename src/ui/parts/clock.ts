@@ -5,7 +5,7 @@ import { isFinalStretch } from '../logic/warnings';
 import { el, liveText, onChange } from './dom';
 
 export function createClock() {
-  const time = el('span', { class: 'clock-time' });
+  const time = el('span', {});
   const element = el('div', { class: 'clock', role: 'timer' }, time);
   const setTime = liveText(time);
   const setFinal = onChange((final: boolean) => element.classList.toggle('is-final', final));

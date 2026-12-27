@@ -38,7 +38,7 @@ export function createKeyboard(spoken: string): KeyboardDrawing {
   const height = KEYBOARD_SIZE.height * UNIT + LABELS + MARGIN;
   const element = svg(
     `<svg class="keyboard" viewBox="${-MARGIN} ${-LABELS} ${width} ${height}" role="img" aria-label="${spoken}">
-      <g class="keyboard-keys">${KEYBOARD.map(shapeOf).join('')}</g><g class="keyboard-labels"></g></svg>`,
+      <g>${KEYBOARD.map(shapeOf).join('')}</g><g class="keyboard-labels"></g></svg>`,
   );
   const keys = new Map(
     [...element.querySelectorAll<SVGGElement>('[data-code]')].map((key) => [
