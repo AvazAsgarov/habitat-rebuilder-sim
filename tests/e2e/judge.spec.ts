@@ -4,6 +4,7 @@ import type { Violation } from '../../src/modes/judging';
 import measured from '../../src/modes/judging/measured.json' with { type: 'json' };
 import { PLAY_RULES } from '../../src/modes/judging';
 import { MATCH_SECONDS } from '../../src/spec/rules';
+import { clock, FIRST_PICTURE, pauseMenu, startButton } from './pages';
 import { expect, test } from './problems';
 import { visitWith } from './visit';
 
@@ -18,7 +19,7 @@ const judge = (page: Page): Locator => page.getByRole('region', { name: 'Be the 
 const desk = (page: Page): Locator => page.getByRole('region', { name: 'Your calls' });
 /** Seconds of the match that have passed, as the clock shows them. */
 async function passed(page: Page): Promise<number> {
-  const [minutes, seconds] = (await page.getByRole('timer').innerText()).split(':').map(Number);
+  const [minutes, seconds] = (await clock(page).innerText()).split(':').map(Number);
   return MATCH_SECONDS - minutes! * 60 - seconds!;
 }
 
@@ -55,8 +56,8 @@ async function open(page: Page): Promise<void> {
 
 test('a match is judged from the first call to the mark', async ({ page }) => {
   await open(page);
-  await page.getByRole('button', { name: 'Start' }).click();
-  await expect(judge(page)).toBeVisible({ timeout: 30_000 });
+  await startButton(page).click();
+  await expect(judge(page)).toBeVisible(FIRST_PICTURE);
   const first = (measured[0] as Violation[]).find(({ isOpen }) => !isOpen)!;
   await watchUntil(page, first);
 
@@ -98,11 +99,11 @@ test('a match is judged from the first call to the mark', async ({ page }) => {
 
 test('a break stops the match, and it can start again', async ({ page }) => {
   await open(page);
-  await page.getByRole('button', { name: 'Start' }).click();
-  await expect(judge(page)).toBeVisible({ timeout: 30_000 });
+  await startButton(page).click();
+  await expect(judge(page)).toBeVisible(FIRST_PICTURE);
   await expect.poll(() => passed(page), { timeout: 90_000 }).toBeGreaterThan(1);
   await page.keyboard.press('Escape');
-  const pause = page.getByRole('dialog', { name: 'Paused' });
+  const pause = pauseMenu(page);
   await expect(pause.getByRole('button', { name: 'Continue' })).toBeFocused();
   const stopped = await passed(page);
   await page.waitForTimeout(1500);
@@ -113,5 +114,5 @@ test('a break stops the match, and it can start again', async ({ page }) => {
   await expect.poll(() => passed(page)).toBeLessThanOrEqual(1);
   await page.keyboard.press('Escape');
   await pause.getByRole('button', { name: 'Leave' }).click();
-  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+  await expect(startButton(page)).toBeVisible();
 });

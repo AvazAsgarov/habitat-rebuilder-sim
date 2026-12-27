@@ -1,7 +1,7 @@
 /** The few helpers that build and update the page. */
 
-type Attributes = Readonly<Record<string, string | number | boolean | undefined>>;
-type Child = Node | string | null | undefined;
+export type Attributes = Readonly<Record<string, string | number | boolean | undefined>>;
+export type Child = Node | string | null | undefined;
 
 /** Creates an element. `true` sets an empty attribute; `false` and `undefined` leave it out. */
 export function el<K extends keyof HTMLElementTagNameMap>(

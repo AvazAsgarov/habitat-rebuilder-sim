@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import type { ToWorker } from '../../src/app/protocol';
 import { PAGE_KEYS } from '../../src/control';
 import type { ToMaker } from '../../src/sound/maker';
+import { clock, FIRST_PICTURE, pauseMenu, playMode, resultPage, startButton } from './pages';
 import { expect, test } from './problems';
 import { visitWith } from './visit';
 
@@ -40,12 +41,6 @@ const listen = async (page: Page): Promise<void> => {
 const states = (page: Page): Promise<string[]> =>
   page.evaluate(() => window.contexts.map(({ state }) => state));
 
-const startMatch = async (page: Page, mode: string): Promise<void> => {
-  await page.getByRole('group', { name: 'Mode' }).getByText(mode).click();
-  await page.getByRole('button', { name: 'Start' }).click();
-  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
-};
-
 /** All parts of the sound that the browser still keeps, after it has cleaned up. */
 async function countNodes(page: Page): Promise<number> {
   const browser = await page.context().newCDPSession(page);
@@ -59,10 +54,10 @@ async function countNodes(page: Page): Promise<number> {
 test('nothing before the first click, sound in a match, silence in a pause', async ({ page }) => {
   await listen(page);
   await visitWith(page, { settings: { modeId: 'solo-match' } });
-  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+  await expect(startButton(page)).toBeVisible();
   expect(await states(page)).toEqual([]);
 
-  await startMatch(page, 'Solo match');
+  await playMode(page, 'Solo match');
   await expect.poll(() => states(page), { timeout: 10_000 }).toEqual(['running']);
   await expect
     .poll(() => page.evaluate(() => window.started), { timeout: 15_000 })
@@ -85,8 +80,8 @@ test('a match to judge can be heard while it runs, and not while somebody judges
 }) => {
   await listen(page);
   await visitWith(page, { settings: { modeId: 'judging', quality: 'fast' } });
-  await page.getByRole('button', { name: 'Start' }).click();
-  await expect(page.getByRole('button', { name: /^Stop/ })).toBeVisible({ timeout: 30_000 });
+  await startButton(page).click();
+  await expect(page.getByRole('button', { name: /^Stop/ })).toBeVisible(FIRST_PICTURE);
   await expect.poll(() => states(page), { timeout: 15_000 }).toEqual(['running']);
   await page.keyboard.press('Space');
   await expect.poll(() => states(page)).toEqual(['suspended']);
@@ -107,7 +102,7 @@ async function quietest(page: Page): Promise<number> {
 const restart = async (page: Page): Promise<void> => {
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /^Start again/ }).click();
-  await expect(page.getByRole('dialog', { name: 'Paused' })).toBeHidden({ timeout: 30_000 });
+  await expect(pauseMenu(page)).toBeHidden(FIRST_PICTURE);
   await page.waitForTimeout(700);
 };
 
@@ -116,7 +111,7 @@ test('match after match, with sound and without: what sounded once is thrown awa
 }) => {
   await listen(page);
   await visitWith(page, { settings: { pace: 'full' } });
-  await startMatch(page, 'Full match');
+  await playMode(page, 'Full match');
   await expect.poll(() => states(page), { timeout: 10_000 }).toEqual(['running']);
   await page.waitForTimeout(3000);
   for (const key of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyW'] as const) {
@@ -194,7 +189,7 @@ test('two friends hear their robots side by side, as they sit', async ({ page })
   });
   await page.getByRole('button', { name: /^Two players/ }).click();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await expect(page.getByRole('timer')).toHaveText(/2:5\d/, { timeout: 40_000 });
+  await expect(clock(page)).toHaveText(/2:5\d/, { timeout: 40_000 });
   // Whoever turns on the spot hits nothing.
   for (const [key, side] of [
     ['KeyA', 'left'],
@@ -211,7 +206,7 @@ test('two friends hear their robots side by side, as they sit', async ({ page })
   await page.keyboard.press(PAGE_KEYS.replay);
   await expect.poll(() => states(page), { timeout: 15_000 }).toEqual(['running']);
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
+  await expect(pauseMenu(page)).toBeVisible();
   await expect.poll(() => states(page)).toEqual(['suspended']);
 });
 
@@ -227,9 +222,9 @@ test('the volume is asked for, shown, and kept', async ({ page }) => {
   await expect(sound.getByLabel('High')).toBeChecked();
   await sound.getByText('Low').click();
   await page.reload();
-  await startMatch(page, 'Free practice');
+  await playMode(page, 'Free practice');
   await page.keyboard.press('Escape');
-  const paused = page.getByRole('dialog', { name: 'Paused' }).getByRole('group', { name: 'Sound' });
+  const paused = pauseMenu(page).getByRole('group', { name: 'Sound' });
   await expect(paused.getByLabel('Low')).toBeChecked();
   await page.keyboard.press('KeyM');
   await expect(paused.getByLabel('Off')).toBeChecked();
@@ -256,12 +251,12 @@ for (const [how, prepare] of Object.entries(SILENT)) {
   test(`${how} the game goes on in silence`, async ({ page }) => {
     await page.addInitScript(prepare);
     await visitWith(page, {});
-    await startMatch(page, 'Solo match');
+    await playMode(page, 'Solo match');
     await page.keyboard.press('KeyM');
     await page.keyboard.press('KeyM');
-    await expect(page.getByRole('timer')).toHaveText(/2:5\d/, { timeout: 30_000 });
+    await expect(clock(page)).toHaveText(/2:5\d/, FIRST_PICTURE);
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: /^End and count/ }).click();
-    await expect(page.getByLabel('Result', { exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(resultPage(page)).toBeVisible({ timeout: 20_000 });
   });
 }

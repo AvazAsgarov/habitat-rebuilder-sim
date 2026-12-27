@@ -9,7 +9,7 @@ import { aiming } from './aiming';
 import { damageNow, pullNow } from './damage';
 import { treeHint, warningNow } from './hints';
 import { ALONE, crewSigns, friendSigns, inWords, type KeySigns } from './key-names';
-import { coneHint, handHint, holdHint } from './warnings';
+import { coneHint, containerHint, handHint, holdHint } from './warnings';
 
 const status = (robot: object, more: object = {}) =>
   ({
@@ -29,6 +29,8 @@ test('what only the wheels can do is said to the driver, the rest to both', () =
   }
   const lowHand = status({ isHandAtBumper: true, isStuckOnBumper: true });
   expect(warningNow(lowHand, DRIVING, ALONE)).toMatchObject({ to: 'operator' });
+  const inContainer = warningNow(status({ isHandInContainer: true }), DRIVING, ALONE);
+  expect(inContainer).toMatchObject({ text: containerHint('easy'), to: 'operator' });
   const rescue = warningNow(status({ rescueIn: 2.2, isStuckOnBumper: true }), DRIVING, ALONE);
   expect(rescue).toEqual({ text: 'Rescue: your robot drives again in 3', keys: [] });
   expect(warningNow(status({}), DRIVING, ALONE).text).toBe('');
@@ -93,6 +95,8 @@ function sentences(signs: KeySigns): string[] {
     ...ways.flatMap((way) => [coneHint(way, false, signs), holdHint(way, signs)]),
     handHint('hard', signs),
     handHint('easy', signs),
+    containerHint('hard', signs),
+    containerHint('easy', signs),
     tree('tree-lifter', withTree(1), 'full', signs).text,
     ...ROBOTS.map((robot) => aiming(robot, 'hard', signs).intro),
   ];

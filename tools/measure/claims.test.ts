@@ -40,12 +40,12 @@ test.each<[string, boolean]>([
     lifter.tripsPerTree === 1 && hasMost(lifter, (n) => n.expert.points),
   ],
   [
-    'no other robot loses so many points in the hands of the learner.',
+    'no other robot loses so many points in the hands of the learner',
     hasMost(lifter, lostByLearner),
   ],
   [
-    'its hand may miss a piece by no less than the hand of Class Bot Plus.',
-    lifter.allowedMissMm >= arm.allowedMissMm,
+    'its hand forgives a smaller miss than the hand of Class Bot Plus.',
+    lifter.allowedMissMm < arm.allowedMissMm,
   ],
   ['Tree Lifter is faster.', lifter.secondsPerTree < tube.secondsPerTree],
   ['Roller Tube needs the fewest keys.', hasLeast(tube, (n) => n.keysPerTree)],
