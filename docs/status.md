@@ -28,7 +28,7 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 | Sound | [A test](../tests/e2e/sound.spec.ts) plays match after match: what sounded once is thrown away |
 | For everybody | [A script](../tests/e2e/access.spec.ts) goes through all pages with very large text, in a small window, without colours and with the keyboard alone |
 | Speed | 60 pictures a second in matches, with two halves, and in replays, on an Intel Core Ultra 7 laptop with integrated graphics, at 1920 x 1080 and high quality. [All measurements](design/physics-notes.md#the-speed-of-the-picture) |
-| Browsers | Chrome, Edge, Firefox and Safari's engine played a whole match to its end on GitHub's machines: [the run of version 0.7](https://github.com/AvazAsgarov/habitat-rebuilder-sim/actions/runs/52054424093). It is marked red because in Edge another test gave up on a slow replay too early. It waits longer now |
+| Browsers | Chrome, Edge, Firefox and Safari's engine played a whole match to its end on GitHub's machines: [the run of version 0.8](https://github.com/AvazAsgarov/habitat-rebuilder-sim/actions/runs/52062997652) |
 
 **Who has reviewed it?** No other person yet. Separate AI sessions, which had not written the part, looked for faults in it. What they found is repaired or stands under the [known gaps](#known-gaps). The largest faults were these:
 
