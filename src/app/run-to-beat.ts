@@ -1,14 +1,12 @@
 /** The best run of a drill: its ghost on the field, and on the board how far this run is behind it. */
 import type { Pace } from '../control/types';
 import type { ModeDefinition, SessionOptions, SessionUpdate } from '../modes/types';
-import { isOutdated, PACES } from '../progress';
+import { isFaster, isOutdated } from '../progress';
 import type { GameView } from '../render/types';
 import type { WorldSetup } from '../sim/types';
 import type { GameUi } from '../ui/types';
 import type { Logbook } from './logbook';
 import { Race } from './race';
-
-const isFaster = (pace: Pace, than: Pace): boolean => PACES.indexOf(pace) > PACES.indexOf(than);
 
 export class RunToBeat {
   private drill: ModeDefinition['drill'];

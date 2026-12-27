@@ -6,6 +6,8 @@ import type { CameraMode, KeyBar, PieceLook, Quality, Settings, Stars, Volume } 
 export const LEVELS: readonly AssistLevel[] = ['easy', 'medium', 'hard'];
 /** From slow to fast. */
 export const PACES: readonly Pace[] = ['calm', 'normal', 'full'];
+export const isFaster = (pace: Pace, than: Pace): boolean =>
+  PACES.indexOf(pace) > PACES.indexOf(than);
 const PACE_OF_LEVEL: Record<AssistLevel, Pace> = { easy: 'calm', medium: 'normal', hard: 'normal' };
 /** Beginners start gently: the speed follows the level, until the player chooses one. Then it stays. */
 export const paceOf = ({ level, pace }: Pick<Settings, 'level' | 'pace'>): Pace =>
