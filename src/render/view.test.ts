@@ -1,4 +1,4 @@
-import { Matrix4, Texture, Vector3, WebGLRenderTarget, Mesh } from 'three';
+import { Matrix4, Texture, Vector3, WebGLRenderTarget, Mesh, type Material } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Clip } from '../modes/clips';
 import type { DrillStatus, Mark } from '../modes/drill';
@@ -15,6 +15,7 @@ import { moment, type Recorder } from './effects/testing';
 import type { Eye } from './eye';
 import { standAt } from './testing/hiding';
 import { piecesFrame, placeRobot } from './stage';
+import { ORDER } from './spot/light';
 import { View } from './view';
 
 /** What the view asks the graphics card to do. */
@@ -312,7 +313,7 @@ describe('the view', () => {
       run(0.1);
     };
     const place = (mesh: Mesh): Vector3 => new Vector3().setFromMatrixPosition(mesh.matrix);
-    const size = (mesh: Mesh): number => new Vector3().setFromMatrixScale(mesh.matrix).y;
+    const opacity = (mesh: Mesh): number => (mesh.material as Material).opacity;
 
     it('two hands hold it at both sides, and none are there before and after', () => {
       rescue();
@@ -331,15 +332,20 @@ describe('the view', () => {
     });
 
     it('they come and go calmly, although nothing else moves', () => {
-      const sizes = [0.05, 0.15, 0.25, 0.35].map((since) => {
+      const hands = [0.05, 0.15, 0.25, 0.35].map((since) => {
         rescue({ blue: { since } });
-        return size(shown()[0]!);
+        return { there: opacity(shown()[0]!), height: place(shown()[0]!).y };
       });
-      expect(sizes).toEqual([...sizes].sort((a, b) => a - b));
-      expect(sizes[0]).toBeLessThan(0.2);
-      expect(sizes[3]).toBeCloseTo(1, 5);
+      const there = hands.map((one) => one.there);
+      expect(there).toEqual([...there].sort((a, b) => a - b));
+      expect(there[0]).toBeLessThan(0.2);
+      expect(there[3]).toBeCloseTo(1, 5);
+      // From above they come, and up there they go again.
+      const heights = hands.map((one) => one.height);
+      expect(heights).toEqual([...heights].sort((a, b) => b - a));
       rescue({ blue: { since: 5.2, over: 0.2 } });
-      expect(size(shown()[0]!)).toBeLessThan(0.5);
+      expect(opacity(shown()[0]!)).toBeLessThan(0.5);
+      expect(place(shown()[0]!).y).toBeGreaterThan(heights[3]! + 0.1);
     });
 
     it('their sleeves fade out, because nobody is drawn behind them', () => {
@@ -354,9 +360,16 @@ describe('the view', () => {
         });
       expect(Math.min(...left(0, 0.5))).toBe(1);
       expect(Math.max(...left(0.97, 1))).toBeLessThan(0.05);
-      // What shines through a sleeve has to be drawn before it.
-      const robot = view['match']!.robots[0]!.bodies[0]!;
-      expect(hand!.renderOrder).toBeGreaterThan(robot.renderOrder);
+      // What shines through a sleeve has to be drawn before it, also the floor and the hall.
+      const others: number[] = [];
+      view['arena'].scene.traverse((one) => {
+        const isHand = one.parent === view['hands'].group;
+        if (one instanceof Mesh && !isHand && !one.material.transparent)
+          others.push(one.renderOrder);
+      });
+      const solid = others.filter((order) => order < ORDER.veil);
+      expect(solid.length).toBeGreaterThan(10);
+      expect(hand!.renderOrder).toBeGreaterThan(Math.max(...solid));
     });
 
     it('the menu shows none of them', () => {

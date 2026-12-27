@@ -34,12 +34,8 @@ const LEAN = 0.5;
 const LENGTH = 0.62;
 /** An arm goes on to somebody whom we do not draw. So from here on it fades until nothing is left. */
 const FADES_FROM = 0.3;
-/** Out of this point the hand comes, and into it it goes again. */
-const ELBOW: Vec3 = [
-  0,
-  KNUCKLES[1] + LENGTH * Math.cos(LEAN),
-  KNUCKLES[2] + LENGTH * Math.sin(LEAN),
-];
+/** From so far away the hand comes along its arm, and there it goes again. */
+const REACH = 0.3;
 /**
  * Up along an arm. Both come from behind the field, by this share of their height: from the place of
  * the drivers one of them would otherwise be seen from its end, and look like a ball.
@@ -138,21 +134,28 @@ function gripsOf(robot: RobotDefinition, base: Transform) {
   });
 }
 
-export class Hands {
-  readonly group = new Group();
-  private readonly pairs: Readonly<Record<Team, readonly Mesh[]>>;
-  private readonly material: MeshStandardMaterial = surfaceMaterial(
+const cloth = (): MeshStandardMaterial =>
+  surfaceMaterial(
     { vertexColors: true, roughness: 1, metalness: 1, ...SEE_THROUGH },
     { perVertex: true },
   );
+
+export class Hands {
+  readonly group = new Group();
+  private readonly pairs: Readonly<Record<Team, readonly Mesh[]>>;
+  /** Each team has its own: the hands of one may be coming while those of the other are there. */
+  private readonly materials: Readonly<Record<Team, MeshStandardMaterial>> = {
+    blue: cloth(),
+    red: cloth(),
+  };
 
   constructor() {
     const pairOf = (team: Team): Mesh[] => {
       const shape = fadeOut(drawHand(team).build());
       return SIDES.map(() => {
-        const mesh = new Mesh(shape, this.material);
+        const mesh = new Mesh(shape, this.materials[team]);
         setLit(mesh, null);
-        mesh.castShadow = mesh.receiveShadow = true;
+        mesh.receiveShadow = true;
         mesh.matrixAutoUpdate = mesh.visible = false;
         return mesh;
       });
@@ -177,7 +180,12 @@ export class Hands {
       const hold = i < 0 ? 0 : holdOf(rescues?.[team]);
       const pair = this.pairs[team];
       hasChanged ||= hold > 0 || pair[0]!.visible;
-      for (const mesh of pair) mesh.visible = hold > 0;
+      this.materials[team].opacity = hold;
+      for (const mesh of pair) {
+        mesh.visible = hold > 0;
+        // A shadow is there or not. Nothing in between.
+        mesh.castShadow = hold > 0.5;
+      }
       if (hold === 0) continue;
       const { robot } = robots[i]!;
       gripsOf(robot, robots[i]!.frameIn(shown.robot(i))).forEach((grip, k) =>
@@ -188,8 +196,10 @@ export class Hands {
   }
 
   dispose(): void {
-    for (const team of TEAMS) this.pairs[team][0]!.geometry.dispose();
-    this.material.dispose();
+    for (const team of TEAMS) {
+      this.pairs[team][0]!.geometry.dispose();
+      this.materials[team].dispose();
+    }
   }
 }
 
@@ -200,13 +210,10 @@ function put(mesh: Mesh, { side, at, out }: Grip, hold: number): void {
   along.set(out.z, 0, -out.x).multiplyScalar(side);
   mesh.matrix.makeBasis(along, UP, out);
   mesh.matrix.setPosition(...at);
-  // It grows out of the elbow, which stays where it is.
-  mesh.matrix.multiply(toElbow.makeTranslation(...ELBOW));
-  mesh.matrix.scale(size.setScalar(hold));
-  mesh.matrix.multiply(toElbow.makeTranslation(-ELBOW[0], -ELBOW[1], -ELBOW[2]));
+  const away = (1 - hold) * REACH;
+  mesh.matrix.multiply(back.makeTranslation(0, away * Math.cos(LEAN), away * Math.sin(LEAN)));
   mesh.matrixWorldNeedsUpdate = true;
 }
 
 const along = new Vector3();
-const size = new Vector3();
-const toElbow = new Matrix4();
+const back = new Matrix4();

@@ -34,8 +34,8 @@ import { Screen } from '../effects/screen';
 
 /** Drawn after every solid thing, and what is lit after that. */
 export const ORDER = { veil: 90, lit: 91, solid: 0 } as const;
-/** What fades out comes so much later than its neighbours. They have to be there to shine through. */
-const FADES_LATER = 5;
+/** What fades out comes so much later: after the floor and the hall, which have to shine through it. */
+const FADES_LATER = 50;
 /**
  * For a material that is see-through and still drawn among the solid things: the veil, because what
  * is lit has to come after it, and what fades out, because the veil has to come after it.
@@ -112,7 +112,7 @@ export class SpotLight {
     this.veil.renderOrder = ORDER.veil;
     this.veil.frustumCulled = false;
     this.group.add(this.veil);
-    const channel = { value: CHANNEL.first as Vector2 };
+    const channel = { value: new Vector2() };
     this.flatPaint = new ShaderMaterial({
       uniforms: { channel },
       vertexShader: MASK_VERTEX,
@@ -123,7 +123,9 @@ export class SpotLight {
       depthWrite: false,
     });
     this.flatPaint.onBeforeRender = (_renderer, _scene, _camera, _geometry, object) => {
-      channel.value = CHANNEL[object.userData.role as Role];
+      const { material, userData } = object as Mesh;
+      channel.value.copy(CHANNEL[userData.role as Role]);
+      channel.value.multiplyScalar((material as Material).opacity);
       this.flatPaint.uniformsNeedUpdate = true;
     };
     this.paper = new Mesh(
