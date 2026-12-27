@@ -45,6 +45,15 @@ export const by = (text: string, press: Press, level: AssistLevel): GoalLine =>
 export const isAcross = ({ toolPoint }: Pick<RobotStatus, 'toolPoint'>): boolean =>
   isBeyondBumper(toolPoint[2]);
 
+/**
+ * With a load it goes over the bumper or into a container, and for both the hand has to be up first.
+ * Some hands hold a piece as soon as they close, so the driver may not be sent off right then.
+ */
+export const driveWith = (move: Move, robot: RobotStatus, level: AssistLevel): Move =>
+  robot.toolPoint[1] < CONTAINER.height && !isInContainer(robot.toolPoint, robot.team)
+    ? liftHand(level)
+    : move;
+
 export const CROSS = say('Drive straight over the yellow bumper.');
 
 /** To take one piece, from wherever the robot is. */

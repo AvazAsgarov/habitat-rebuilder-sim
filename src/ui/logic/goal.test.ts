@@ -38,9 +38,7 @@ describe('the first piece over the bumper', () => {
       expect(line({ carrying: 1, cones }).text).toBe('Drive straight over the yellow bumper.');
     }
     const across = { toolPoint: [0, 0.2, HOME] } as const;
-    expect(line({ ...across, carrying: 1 }).text).toBe(
-      'Take a piece from the other side of the bumper.',
-    );
+    expect(line({ ...across, carrying: 1 }).text).toBe('Take it back, then carry it over again.');
     expect(line(across)).toMatchObject({
       text: 'Now with a piece. Go back for a block:',
       keys: ['1', 'Space', '3'],

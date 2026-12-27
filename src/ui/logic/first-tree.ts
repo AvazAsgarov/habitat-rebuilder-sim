@@ -12,6 +12,7 @@ import {
   CROSS,
   DROP_BLOCK,
   DROP_CONE,
+  driveWith,
   fetch,
   isAcross,
   leaveContainer,
@@ -39,18 +40,15 @@ export function treeMove(
   const load = { blocks: robot.carrying - robot.cones, cones: robot.cones };
   const place = placeFor(load, blocks, definition);
   if (isAcross(robot)) {
-    if (place !== null) return setDown(load, place, robot, level);
-    return say(
-      load.blocks === 0
-        ? 'Two blocks go under a cone. Take it back.'
-        : 'One more block goes under it. Take it back.',
-    );
+    if (place !== null) return driveWith(setDown(load, place, robot, level), robot, level);
+    const why = load.blocks === 0 ? 'Two blocks go under a cone' : 'One more block goes under it';
+    return driveWith(say(`${why}. Take it back.`), robot, level);
   }
   // A robot that cannot reach the top of two blocks has to begin with the cone.
   if (load.cones === 0 && !canTopOut(definition)) {
     return by('Begin with a cone. Put the block down', DROP_BLOCK, level);
   }
-  if (place !== null) return CROSS;
+  if (place !== null) return driveWith(CROSS, robot, level);
   const stack = stackOf(load);
   if (!canAdd(stack, 'block', definition.capacity)) {
     return by('Two blocks go under a cone. Put it back', DROP_CONE, level);

@@ -16,6 +16,7 @@ import {
   by,
   CROSS,
   DROP_CONE,
+  driveWith,
   fetch,
   isAcross,
   leaveContainer,
@@ -102,7 +103,9 @@ const FLAT_BLOCK = 'a flat block';
 /** The first thing that a new player ever does: any piece will do. */
 function crossMove(robot: RobotStatus, level: AssistLevel): Move {
   if (robot.carrying > 0) {
-    return isAcross(robot) ? say('Take a piece from the other side of the bumper.') : CROSS;
+    // It had fallen out on the way, or has ridden along: only a drive with it in the hand counts.
+    const again = say('Take it back, then carry it over again.');
+    return driveWith(isAcross(robot) ? again : CROSS, robot, level);
   }
   if (robot.isHandShut) return openAgain(robot, 'block', level);
   // Whoever drives over with an empty hand has learned to drive, and sees that this is not all.
@@ -123,10 +126,9 @@ function blockMove(robot: RobotStatus, level: AssistLevel): Move {
   }
   if (robot.cones === robot.carrying) {
     return isAcross(robot)
-      ? say('A block comes first. Take the cone back.')
+      ? driveWith(say('A block comes first. Take the cone back.'), robot, level)
       : by('A block comes first. Put the cone back', DROP_CONE, level);
   }
-  return isAcross(robot)
-    ? by(`Drive to a ${robot.team} container and set it in`, SET_BLOCK, level)
-    : CROSS;
+  const set = by(`Drive to a ${robot.team} container and set it in`, SET_BLOCK, level);
+  return driveWith(isAcross(robot) ? set : CROSS, robot, level);
 }
