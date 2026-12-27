@@ -123,6 +123,22 @@ test('in the last 30 seconds it costs 50 as well when somebody stops: that is le
   }
 });
 
+test('in the last 30 seconds nobody gets three stars for a piece pushed to the other team', async () => {
+  /** Two blocks on each other win 140, and the third one was loose from the beginning. */
+  const starsWith = async (third: number): Promise<number> => {
+    const before = () => atHome().block(1).onMat(20, 40).block(2).onMat(30, 40);
+    const after = () => atHome().block(1).inContainer('blue', 0).block(2).on(1);
+    const { run } = await start({ modeId: 'last-seconds', seed: 1 }, (time) =>
+      time < 5 ? before().block(3).onMat(60, 40) : after().block(3).onMat(third, 40),
+    );
+    const { value, stars } = run(3 + 30 + 4).result!.drill!;
+    expect(value).toBe(140);
+    return stars;
+  };
+  expect(await starsWith(60)).toBe(3);
+  expect(await starsWith(121)).toBe(2);
+});
+
 test('the stars of a drill count for the fastest pace, so a change on the way earns nothing', async () => {
   /** A ramp run at one speed: out over both lines, and home with the hand first. */
   const drive = (time: number): Scene => {
