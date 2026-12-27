@@ -247,11 +247,13 @@ for (const [width, height] of [
         // Its small word takes room from its neighbours. When one of them breaks, this line slips out.
         await expect(page.getByText('Not affiliated')).toBeInViewport({ ratio: 1 });
         await door(page).click();
+        const others = page.getByText('Also played');
+        await expect(others).toBeVisible({ visible: name !== 'before' });
         const own =
           name === 'before' ? page.locator('.day-before').getByText('Just me') : row(page, 'You');
         for (const thing of [
           ...(await matches(page).all()),
-          ...(await page.locator('.day-note').filter({ visible: true }).all()),
+          ...(await page.locator(':is(.day-note, .day-others)').filter({ visible: true }).all()),
           own,
           page.locator('.day-plate .main-button'),
           page.locator('.day-words'),

@@ -1,3 +1,4 @@
+/** Which key does what: for one player, and on every page around the match. */
 import type { Action } from './types';
 
 /** Which key asks for what, by KeyboardEvent.code, so that it works on every keyboard layout. */

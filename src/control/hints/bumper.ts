@@ -1,3 +1,4 @@
+/** Notices a robot that drives on the bumper and does not get across. */
 import type { RobotState } from '../../sim/types';
 import { isOnBumper } from '../bumper';
 
@@ -12,7 +13,6 @@ export interface BumperMemory {
   readonly needsHelp: boolean;
 }
 
-/** Notices a robot that drives on the bumper and does not get across. */
 export class BumperWatch {
   /** True from the moment the hint should appear until the robot is off the bumper. */
   needsHelp = false;

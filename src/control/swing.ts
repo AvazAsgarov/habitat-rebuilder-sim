@@ -1,3 +1,8 @@
+/**
+ * Takes a swing. A robot that stands along the bumper turns until two of its wheels lean sideways on
+ * the foot of the bumper. From there its strength is not enough, but with a run-up it is. So it turns
+ * back a little and comes again with full power, as you rock a car out of snow.
+ */
 import { degrees } from '../spec/units';
 
 /** Slower than this (rad/s) for this many seconds, with the key down, means that it is stuck. */
@@ -12,11 +17,6 @@ export interface SwingMemory {
   readonly since: number;
 }
 
-/**
- * Takes a swing. A robot that stands along the bumper turns until two of its wheels lean sideways on
- * the foot of the bumper. From there its strength is not enough, but with a run-up it is. So it turns
- * back a little and comes again with full power, as you rock a car out of snow.
- */
 export class Swing {
   private stuck = 0;
   /** Seconds since the swing began. */

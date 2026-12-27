@@ -7,12 +7,6 @@
   grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 19rem;
 }
 
-.replay .key {
-  min-width: 1.4rem;
-  height: 1.4rem;
-  font-size: 0.875rem;
-}
-
 .replay-top {
   display: flex;
   align-items: stretch;

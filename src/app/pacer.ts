@@ -1,3 +1,11 @@
+/**
+ * Turns passing time into physics steps. Steps always have the same length, so a slow picture never
+ * changes the physics. After a long gap the match runs late instead of jumping ahead.
+ *
+ * A computer that needs more time for a step than the step lasts can never catch up. It gets small
+ * portions, so that the match runs slowly but evenly and still listens to the keys.
+ */
+
 /** The physics may work this long, in milliseconds, before it answers. Keys wait as long. */
 const PORTION_MS = 1000 / 30;
 /** Newer measurements of the cost of a step count this much. */
@@ -8,13 +16,6 @@ const SLOW_SHARE = 0.1;
 const QUICK_SHARE = 0.03;
 const SLOW_SECONDS = 2;
 
-/**
- * Turns passing time into physics steps. Steps always have the same length, so a slow picture never
- * changes the physics. After a long gap the match runs late instead of jumping ahead.
- *
- * A computer that needs more time for a step than the step lasts can never catch up. It gets small
- * portions, so that the match runs slowly but evenly and still listens to the keys.
- */
 export class Pacer {
   private lastMs: number | null = null;
   private debt = 0;

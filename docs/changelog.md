@@ -26,11 +26,12 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 - Off, low, medium and high in the settings and in the pause menu. `M` switches the sound off and on, and in a match of two `Y`. Before your first click everything is silent, and also in a pause.
 - Two players hear their robots side by side. Replays can be heard, too, and so can the match that you judge.
 - A full hall when two robots play against each other: barriers, a referee, tables of other teams, a scoreboard, and people who murmur and lift their arms for a finished tree. A practice still has the hall to itself.
-- Text size: normal, large or very large, in the settings and in the pause menu. The font size of your browser counts, too.
+- Text size: normal, large or very large, in the settings and in the pause menu. The font size of your browser counts, too, and the signs over the field grow with it.
 
 **Better**
 
 - Every scene in a replay and after a judged match says in a word whose it is. Before, only its colour did.
+- With little room, a match for two robots says in words below the scores how many trees and penalties both have. Before, that was left out.
 - When one match does many steps of the path at once, the buttons of the result stay in view.
 - Two players in a small window see the row that their keys change, and a window that is too narrow says what helps.
 - With high contrast in Windows you see which answer is chosen, how long a bar is and which team is which.
@@ -52,7 +53,9 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 - Matches of a bot that nobody watches go through the same `Session` as those in the app. So all measured numbers have the same end: everything comes to rest first, for three seconds at most. The player for them is `src/modes/testing/play-bot.ts`.
 - GitHub shares the tests out by the seconds they take, so every group needs about the same time. `tests/groups` does it, and `node tools/checks/times.ts <runs>` reads the seconds anew from finished checks.
 
-## 0.7.0 Think like a team, not released yet
+## 0.7.0 Think like a team, 2026-12-27
+
+Compare plans, decide in the last 30 seconds, and judge a match yourself.
 
 **New**
 
@@ -64,10 +67,10 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 - Move the slider to any second and see how many points each plan has there.
 - The page says which plan earned the most, by how much and why. When it was only luck, it says that nobody can tell.
 - Watch one match with each plan in the replay, from the moment you choose.
-- Be the referee: two bots play and break the rules on purpose. `Space` stops the match, then you say who it was and which rule. You see at once whether you were right, with the scene from the replay. `→` makes the quiet parts faster.
+- Be the referee: two bots play and break the rules on purpose. `Space` stops the match, then you say who it was and which rule. You see at once whether you were right, with the scene from the replay. Hold `→`, and the quiet parts go by faster.
 - When time is up, you judge the last picture: loose pieces, pieces still in a hand, trees at the wall, trees that touch.
-- Ten matches. Together they have every kind of mistake. The result says which rules you saw and which you missed, and every scene can be watched again. The best mark of each match is kept.
-- A page with all rules: the finished tree with its numbers, and every penalty with a small picture. It opens from Think on the home screen, from the pause and from every penalty card.
+- Ten matches. Together they have every kind of mistake. The result says which rules you saw and which you missed, and every scene can be watched again. The best mark of each match is kept. The small pictures of the rules have the colours of the team that you call.
+- A page with all rules: the finished tree with its numbers, and every penalty with a small picture. The price says for what it counts: each piece, or each time. The page opens from Think on the home screen, from the pause and from every penalty card.
 - "Not clear yet" is the second half of that page. The official rules leave eight questions open that change how you play, and there you see what we count. Is a tree worth 140 or 90? May a robot stack in the nursery? A penalty that rests on such a decision says "Rule not clear" on its card, also in the replay.
 - Start direction: before a match you choose whether your robot looks at the containers or at the nursery. The official rules allow both, and toward the nursery you save the first turn. You find it in the settings. When you play against a friend, each of you chooses on the page for two. The bot and the drills start as always.
 
@@ -75,10 +78,12 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 
 - The page of each robot says in one line that a real robot is slower and that much of it is program. One click shows what your team has to write, and how to drive without that help.
 - The home screen has three parts: Play, Train and Think. Each remembers what you chose there last. The comparison of the robots has its place under Think.
+- You see it when a team touches its robot. Two hands in gloves come from above, hold it for the five seconds of a rescue and go away again. The sleeves have the colour of the team. They are there in every match, in the replay and in the matches that you judge.
+- Be the referee: a rescue inside the own Starting Plot is no mistake. Whoever calls it now reads why.
 - The menu is there much sooner, and you can use it while the field is still being built behind it. If you press Start before that, the match begins as soon as the field is ready.
 - On a slow computer the clock and the keys now wait for the first picture of a match. Before, the display was there while the keys did nothing yet.
 - Safari: the choices on the home screen and in the pause menu stand in line again, `Backspace` can no longer leave the page, and `Enter` starts what you clicked last.
-- A browser that is too old for the simulator says so. The page stayed empty before.
+- A browser that is too old for the simulator now shows what you can do. The page stayed empty before.
 - The ring under the hand changes its size as calmly on a fast screen as on a slow one.
 
 **Changed**
@@ -88,7 +93,7 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 
 **For contributors**
 
-- `npm run measure:lab` plays the matches of the strategy lab without a page.
+- `npm run measure:lab` plays the matches of the strategy lab without a page. `npm run measure:judged` chooses the matches to judge and writes down what there is to call.
 - When GitHub measures drills or judged matches and a command fails, it stops. A test compares the robots, drills and matches in these workflows with the code, so a new robot is not forgotten.
 - A mode says in `group` where the home screen shows it. A page is one line in `src/ui/screens/home/index.ts`.
 - A match can begin in the middle: with pieces in the containers, one to three pieces in the claw, and what was charged before. The claw takes them before the clock starts, so the physics holds them.

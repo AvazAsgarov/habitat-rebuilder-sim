@@ -1,3 +1,4 @@
+/** P-TOUCH: a rescue starts where the team may not touch the robot. */
 import type { RobotState } from '../../sim/types';
 import { PLAN, rectToWorld, type FloorRect, type Team } from '../../spec/field';
 import { ruleEvent } from '../event';
@@ -15,7 +16,6 @@ export const isTouchFree = ({ team, footprint }: RobotState): boolean =>
 
 type Memory = { rescuing: boolean };
 
-/** P-TOUCH: a rescue starts where the team may not touch the robot. */
 export const touchRule: PlayRule<Memory> = {
   start: () => ({ rescuing: false }),
   watch(view, robot, memory) {

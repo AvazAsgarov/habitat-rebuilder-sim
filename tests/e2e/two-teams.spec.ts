@@ -1,3 +1,4 @@
+/** What a match of two robots says on the display and in its result. The tests decide what happens. */
 import type { Locator, Page } from '@playwright/test';
 import type { MatchResult, Moment } from '../../src/modes/types';
 import type { Work } from '../../src/modes/work';

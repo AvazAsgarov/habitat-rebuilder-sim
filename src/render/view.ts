@@ -7,7 +7,6 @@ import {
   type Object3D,
 } from 'three';
 import type { Clip } from '../modes/clips';
-import type { Mark } from '../modes/drill';
 import type { Moment, SessionStatus } from '../modes/types';
 import type { Track } from '../replay/track';
 import { getRobot } from '../robots/index';
@@ -22,6 +21,7 @@ import { ContactShadows } from './decals';
 import { DrillField } from './drill-field';
 import { breathe, portions } from './breathe';
 import { FrameBlender } from './frames';
+import { Hands } from './hands';
 import { Match } from './match';
 import { MenuShow } from './menu-show';
 import { Pieces } from './pieces';
@@ -79,8 +79,9 @@ export class View implements GameView {
   private readonly menu = new MenuShow(isCalm);
   private readonly seats: Seats;
   private readonly robotMaterial: MeshStandardMaterial;
+  private readonly hands = new Hands();
   private readonly governor: QualityGovernor;
-  private readonly blender = new FrameBlender<readonly Mark[]>();
+  private readonly blender = new FrameBlender<SessionStatus>();
   private readonly shelf = new RobotShelf();
   /** All robots are drawn. */
   private isStocked = false;
@@ -112,8 +113,8 @@ export class View implements GameView {
     this.drill = new DrillField(this.arena.floorShade);
     this.replay = new ReplayPicture(options, isCalm, this.arena.containers);
     const { scene } = this.arena;
-    scene.add(this.contacts.mesh, ...this.drill.groups, this.replay.group, this.replay.eye.group);
-    scene.add(this.venue.group);
+    scene.add(this.contacts.mesh, this.hands.group, ...this.drill.groups);
+    scene.add(this.replay.group, this.replay.eye.group, this.venue.group);
     this.seats = new Seats(options, isCalm, scene);
     this.applyLevel();
     canvas.addEventListener('webglcontextrestored', this.restore);
@@ -182,15 +183,14 @@ export class View implements GameView {
   push(scene: SceneFrame, status: SessionStatus, atMs: number): void {
     if (!this.played) return;
     if (this.replay.isOpen) this.endReplay();
-    const { elapsed, drill } = status;
     this.venue.show(status);
-    this.blender.push(this.dress(scene, status), atMs, elapsed * 1000, drill?.marks);
+    this.blender.push(this.dress(scene, status), atMs, status.elapsed * 1000, status);
   }
 
   show(scene: SceneFrame, status: SessionStatus): void {
     if (!this.played) return;
     this.venue.show(status);
-    this.blender.set(this.dress(scene, status), status.drill?.marks);
+    this.blender.set(this.dress(scene, status), status);
     this.replay.show();
   }
 
@@ -307,6 +307,9 @@ export class View implements GameView {
     if (match) {
       match.show(blender.ready);
       if (blender.ready && hasMoved) this.place(match, dt);
+      const hands = blender.note?.rescues;
+      if (blender.ready && this.hands.update(match.robots, hands, blender))
+        this.arena.moveShadows();
       if (blender.ready && replay.isOn) replay.update(match, hasMoved, dt);
       this.moveCameras(match, showTime, dt);
       const { camera, team } = this.seats.of();
@@ -345,6 +348,7 @@ export class View implements GameView {
     this.venue.dispose();
     this.robotMaterial.dispose();
     this.contacts.dispose();
+    this.hands.dispose();
     this.seats.dispose();
     this.drill.dispose();
     this.replay.dispose();
@@ -374,7 +378,7 @@ export class View implements GameView {
     this.seats.begin(players);
     this.furnish();
     this.venue.show(null);
-    this.replay.begin(this.match, players[0]!);
+    this.replay.begin(this.match, this.hands, players[0]!);
     this.blender.reset();
     this.drill.begin(players[0]!, this.shelf);
     this.governor.settle();
