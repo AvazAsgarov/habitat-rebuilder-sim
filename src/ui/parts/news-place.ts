@@ -69,6 +69,7 @@ export function placeNews(parts: DisplayParts, report: (edges: Edges) => void) {
 
   return onChange((fromAbove: boolean) => {
     isAbove = fromAbove;
+    display.classList.toggle('is-from-above', isAbove);
     measure();
   });
 }

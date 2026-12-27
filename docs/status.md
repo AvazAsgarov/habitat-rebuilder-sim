@@ -36,6 +36,7 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 - On a notebook that other programs keep busy, the strategy lab stuttered for the first ten seconds of a comparison.
 - On a slow computer the field takes its time to appear behind the menu: about 5 seconds in Chrome with the processor slowed down six times. Meanwhile the menu can take up to half a second to answer a click.
+- In a window smaller than 960 x 540, or with larger text in a low window, a penalty card still hides containers at the side of red, and the robot there, for the 4.5 seconds that it stands.
 
 ### Limits that the page tells you
 

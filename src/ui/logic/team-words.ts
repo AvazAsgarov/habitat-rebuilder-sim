@@ -114,6 +114,4 @@ export function lossTitle(rule: RuleId, side: Whose = 'you'): string | null {
 
 /** Said when the same robot hits again. `count` is how often its team broke this rule. */
 export const hitWarning = (rule: RuleId, count: number, side: Whose): string | null =>
-  mightDisqualify({ rule, count })
-    ? `A real referee might disqualify ${OWN[side]} team for this.`
-    : null;
+  mightDisqualify({ rule, count }) ? `A real referee might disqualify ${OWN[side]} team.` : null;

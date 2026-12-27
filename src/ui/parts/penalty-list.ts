@@ -6,7 +6,8 @@ import { formatMoment, formatPoints } from '../logic/format';
 import { el } from './dom';
 import { keycaps } from './keycaps';
 
-const MOST_LINES = 7;
+/** With very large text there is no room for more above the keys. */
+const MOST_LINES = 5;
 
 export function createPenaltyList() {
   let penalties: RuleEvent[] = [];

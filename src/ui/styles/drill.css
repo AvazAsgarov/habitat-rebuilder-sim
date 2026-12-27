@@ -165,18 +165,18 @@
 
 /* From above, the task stands there. */
 .is-drill.has-news-beside:not([hidden]) ~ .speed-line {
-  top: 15.5rem;
-  max-width: 12.3rem;
+  top: auto;
+  max-width: 13rem;
 }
 
-/* The board is wide here, so a penalty finds its place below it. */
+/* The board of a drill is wide, so a penalty finds its place below it. */
+.is-drill .card-column {
+  margin-top: 3rem;
+}
+
 @container page (width <= 75rem) {
   .is-drill:not([hidden]) ~ .speed-line {
     max-width: 15rem;
-  }
-
-  .is-drill .card-column {
-    margin-top: 2.25rem;
   }
 }
 
@@ -226,10 +226,6 @@
   .is-drill:not([hidden]) ~ .speed-line {
     top: 0.5rem;
     max-width: 8.5rem;
-  }
-
-  .is-drill .card-column {
-    margin-top: 3rem;
   }
 
   /* From above, the task stands beside the field. Here the board reaches over that column. */

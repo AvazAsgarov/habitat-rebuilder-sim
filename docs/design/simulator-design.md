@@ -43,6 +43,7 @@ The physical world knows nothing about the picture, so a match can run without a
 - From the driver's place the robot hides its container exactly while it sets something down, as in the real match. So a small picture opens in the lower corner and shows the hand from the side. The large picture stays still: a camera that moves by itself takes away the feeling for where things are.
 - The camera behind the robot goes to the side at a container, towards the middle of the field, where no wall is in its way.
 - The robot always stands in the part of the picture that score, messages and keys leave free. From above that part holds the whole field.
+- The card of a penalty stands on the right for both teams, low and wide, because the field begins right below it. On the left it would cover the containers of the blue robot.
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="../media/cameras.jpg"><img src="../media/cameras.webp" alt="The same moment from the place of the driver, from behind the robot, from above and from the claw" width="100%"></picture>
 
