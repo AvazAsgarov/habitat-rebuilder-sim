@@ -141,6 +141,8 @@ export interface Ruling {
   readonly call: Call | null;
   /** Null when nothing is wrong, or when the student may still find it. */
   readonly violation: Violation | null;
+  /** The other team pays for the same hit. */
+  readonly doBothPay?: boolean;
 }
 
 /** One side when the match is over. */

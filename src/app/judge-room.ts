@@ -3,6 +3,7 @@ import { JUDGE_KEYS, PAGE_KEYS, RULE_KEYS } from '../control';
 import type { Clip, Span } from '../modes/clips';
 import {
   CallBook,
+  doBothPay,
   END_RULES,
   isDecided,
   isWrong,
@@ -299,8 +300,11 @@ export class JudgeRoom implements JudgeActions {
   }
 
   private show(ruling: Ruling): void {
-    this.ruling = ruling;
-    if (ruling.violation && isDecided(ruling.violation)) this.send({ type: 'review' });
+    const { violation } = ruling;
+    this.ruling = violation
+      ? { ...ruling, doBothPay: doBothPay(violation, this.truth.log) }
+      : ruling;
+    if (violation && isDecided(violation)) this.send({ type: 'review' });
   }
 
   /** Something that was judged already. */
