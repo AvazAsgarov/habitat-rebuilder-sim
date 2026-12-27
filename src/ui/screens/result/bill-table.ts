@@ -6,8 +6,7 @@ import { hitWarning, SIDE_NAMES, withName, type Side } from '../../logic/team-wo
 import { el } from '../../parts/dom';
 
 /** True for an empty container as well as for a lonely cone or a tree still in the claw. */
-const NOTHING =
-  'Nothing counted. A tree starts with a block on the container floor, let go by the robot.';
+const NOTHING = 'No points yet. First put a block on the floor of a container and let go.';
 
 export interface BillColumn {
   readonly bill: Bill;
