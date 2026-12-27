@@ -1,9 +1,10 @@
 /** The matches that the films show. */
+import { dayAfter } from './day';
 import type { Game } from './play';
 
 /** One robot from the start line for the loop in which all three build at the same time. */
 export const TUBE: Game = { robot: 'roller-tube', seed: 2, seek: { trees: 2, within: 43 } };
-export const LIFTER: Game = { robot: 'tree-lifter', seed: 1, seek: { trees: 2, within: 43 } };
+export const LIFTER: Game = { robot: 'tree-lifter', seed: 2, seek: { trees: 2, within: 43 } };
 export const CLASS_BOT: Game = { robot: 'class-bot-plus', seed: 1, seek: { trees: 1, within: 43 } };
 
 export const DUEL: Game = {
@@ -22,16 +23,32 @@ export const FRIENDS: Game = {
 };
 
 /**
- * The match of the trailer, from the start to the result. The player takes time between the trees,
- * and the last one decides.
+ * The first match of the trailer. After its first tree the player is in a hurry and runs into the other
+ * robot, once. Without these points the match would not be lost.
+ */
+export const LOST: Game = {
+  robot: 'roller-tube',
+  seed: 15,
+  slip: { rule: 'P-HIT', after: 1 },
+  seek: { lostThrough: 'P-HIT', twoColours: true },
+  // The same as the rival of the last match, so that it is a second meeting.
+  foe: { robot: 'tree-lifter', skill: 'regular' },
+};
+
+/**
+ * The last match of the trailer, and the last one of its tournament. The player takes time between the
+ * trees, and the last one decides.
  */
 export const MATCH: Game = {
   robot: 'roller-tube',
   seed: 6,
   trees: 6,
   seek: 'late win',
-  foe: { robot: 'tree-lifter', skill: 'regular' },
+  round: { number: 5, rival: dayAfter(4).rounds[4]!.rival },
 };
+
+/** The second match to judge: a Roller Tube, and a rival that does not care about borders. */
+export const JUDGED: Game = { robot: 'roller-tube', seed: 0, judged: 2 };
 
 /**
  * A first tree at the speed that the simulator suggests to beginners. With the menu before it and a
@@ -51,24 +68,14 @@ export const DRILL: Game = {
   robot: 'tree-lifter',
   seed: 1,
   mode: 'ramp-run',
+  skill: 'expert',
   best: { seed: 1, skill: 'teacher' },
 };
+/** The same drill for the trailer, with the robot that has lost its first match there. */
+export const TRAINING: Game = { ...DRILL, robot: 'roller-tube' };
 
 /** A whole tree goes down beside a finished one. With an even seed the free end is on the right. */
 export const PRECISION: Game = { robot: 'tree-lifter', seed: 2, mode: 'precision' };
-
-/** Somebody waits for eight seconds, hurries, and does not look where the bot picks up its blocks. */
-export const CRASH: Game = {
-  robot: 'roller-tube',
-  seed: 3,
-  seek: 'a hit',
-  foe: { robot: 'tree-lifter', skill: 'champion' },
-  keys: [
-    [8.2, 8.72, 'forward'],
-    [8.72, 9.38, 'right'],
-    [9.38, 11.42, 'forward'],
-  ],
-};
 
 /**
  * Arranged for the film: somebody collects blocks first and wants to build later. The fourth one lies

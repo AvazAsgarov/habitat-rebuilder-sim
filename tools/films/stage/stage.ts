@@ -4,21 +4,22 @@
  * them: the camera and the positions are handed in from outside.
  */
 import { clock, layout } from './clock';
-import type { Group, Mesh, PerspectiveCamera } from 'three';
+import { BUILDING_PLANS } from '../../../src/control/bot';
+import type { ReplaySpeed } from '../../../src/control';
+import type { PlanRun } from '../../../src/modes/lab';
 import type { MatchResult, SessionStatus, SessionUpdate } from '../../../src/modes/types';
 import type { BestRun } from '../../../src/progress/best-runs';
 import type { Settings } from '../../../src/progress/types';
 import { DEFAULT_SETTINGS } from '../../../src/progress';
 import type { CameraPose } from '../../../src/render/cameras';
-import type { Cameraman } from '../../../src/render/cameraman';
-import type { Ghost } from '../../../src/render/ghost';
+import type { FrameBlender } from '../../../src/render/frames';
+import { boxOf } from '../../../src/render/inset';
 import type { Covered, Edges, ViewOptions } from '../../../src/render/types';
 import { View } from '../../../src/render/view';
-import { blend } from '../../../src/replay/blend';
+import { blend, blendDents } from '../../../src/replay/blend';
 import { ROBOTS } from '../../../src/robots';
 import { MEASURED } from '../../../src/robots/measured';
-import { MODES } from '../../../src/modes';
-import { begin } from '../../../src/modes/tournament';
+import { hasSpectators, MODES } from '../../../src/modes';
 import { EDITION } from '../../../src/replay';
 import { add, dot, length, scale, sub, type Vec3 } from '../../../src/shared/math';
 import { cross } from '../../../src/shared/transform';
@@ -27,87 +28,104 @@ import type { Team } from '../../../src/spec/field';
 import type { RuleId } from '../../../src/spec/rules';
 import { createGameUi } from '../../../src/ui';
 import { wipe } from '../../../src/ui/parts/wipe';
-import type { UiActions } from '../../../src/ui/types';
+import type { ShownRobot, UiActions } from '../../../src/ui/types';
 import { LastTree } from '../../../src/app/last-tree';
 import { Race } from '../../../src/app/race';
+import type { SoundView } from '../../../src/sound';
 import type { ToWorker } from '../../../src/app/protocol';
 import { ReplayRoom } from '../../../src/app/replay-room';
 import { version } from '../../../package.json';
 import { CUT_OFF, watcher } from '../inside';
 import type { Shot } from './camera';
+import { Beginner } from './beginner';
 import { NOWHERE, planned, Rehearsal, seenIn, type Planned, type Seen } from './cues';
+import { dayAfter } from './day';
 import { FilmKeys } from './keys';
 import { Lens } from './lens';
-import { Play, RATE, type Game } from './play';
+import { playLab } from './lab';
+import { NOBODY, pageOf, type Page } from './pages';
+import { foeOf, Play, RATE, roundOf, type Game } from './play';
+import { Referee, type Presses } from './referee';
 import { SCENES } from './scenes';
 import { FPS, USUAL, type Take } from './take';
+import { murmur, record, Script, textOf } from './tape';
+
+type Shown = Pick<FrameBlender<SessionStatus>, keyof FrameBlender<SessionStatus>>;
 
 /** Shows exactly the moment that the film wants, between two steps of the physics. */
-class Moments {
-  private from: readonly Float32Array[] = [];
-  private to: readonly Float32Array[] = [];
-  private shown: Float32Array[] = [];
+class Moments implements Shown {
+  private from: SceneFrame | null = null;
+  private to: SceneFrame | null = null;
+  private shown: SceneFrame | null = null;
   /** What the picture shows besides the bodies: the marks of a drill, and hands on a robot. */
   note: SessionStatus | undefined;
 
-  push(): void {}
-  reset(): void {}
+  /** The next step of the physics. */
+  push(scene: SceneFrame, _atMs: number, _clockMs?: number | null, note?: SessionStatus): void {
+    const { pieces, robots, dents } = scene;
+    this.from = this.to;
+    this.to = {
+      pieces: pieces.slice(),
+      robots: robots.map((values) => values.slice()),
+      ...(dents && { dents: dents.slice() }),
+    };
+    if (this.from?.robots.length !== robots.length) this.from = this.to;
+    this.note = note;
+  }
+  set(scene: SceneFrame, note?: SessionStatus): void {
+    this.shown = scene;
+    this.note = note;
+  }
+  /** A new match begins, or a replay is over. */
+  reset(): void {
+    this.from = this.to = this.shown = null;
+    this.note = undefined;
+  }
   sample(): boolean {
-    return true;
+    return this.ready;
   }
-  set({ pieces, robots }: SceneFrame): void {
-    this.shown = [pieces, ...robots];
+
+  /** The share of the way from the last step to the newest one. */
+  at(share: number): void {
+    const { from, to } = this;
+    if (!from || !to) return;
+    const dents = blendDents(from.dents, to.dents, share);
+    this.shown = {
+      pieces: blend(from.pieces, to.pieces, share),
+      robots: to.robots.map((robot, i) => blend(from.robots[i]!, robot, share)),
+      ...(dents && { dents }),
+    };
   }
+
   get ready(): boolean {
-    return this.shown.length > 0;
+    return this.shown !== null;
   }
   get pieces(): Float32Array {
-    return this.shown[0]!;
+    return this.shown!.pieces;
+  }
+  get dents(): Float32Array | undefined {
+    return this.shown?.dents;
   }
   robot(index: number): Float32Array {
     // Most of the time nobody drives along as a ghost.
-    return this.shown[index + 1] ?? new Float32Array();
-  }
-
-  next({ pieces, robots }: SceneFrame): void {
-    this.from = this.to;
-    this.to = [pieces, ...robots].map((values) => values.slice());
-    if (this.from.length !== this.to.length) this.from = this.to;
-  }
-
-  at(t: number): void {
-    this.shown = this.to.map((to, k) => blend(this.from[k]!, to, t));
+    return this.shown?.robots[index] ?? NO_ROBOT;
   }
 }
+const NO_ROBOT = new Float32Array();
 
-interface Eye {
-  cameraman: Pick<Cameraman, 'isAt' | 'isFree'> & { update(): CameraPose };
-  readonly camera: PerspectiveCamera;
-  readonly team: Team;
-  /** Of its share of the picture, in CSS pixels. */
-  readonly width: number;
-  readonly height: number;
-  readonly aim: { readonly group: Group; readonly ring: Mesh };
-}
+/**
+ * The parts of the view that a film takes into its own hands are private there. The brackets let us in,
+ * and the type check still tells us when one of them gets another name or shape.
+ */
+type Eye = ReturnType<View['seats']['of']>;
+/** What an eye asks its cameraman in every picture. */
+type FilmCamera = Pick<Eye['cameraman'], 'isAt' | 'isFree'> & { update(): CameraPose };
 
-/** The parts of the view that a film takes into its own hands. */
-interface Inside {
-  blender: Moments;
-  readonly drill: { readonly ghost: Ghost };
-  readonly menu: { hand: { update(): CameraPose; readonly isNear: boolean }; run(): number };
-  readonly seats: { readonly all: readonly Eye[]; of(): Eye };
-  readonly replay: { readonly eye: Eye };
-  renderer: {
-    setPixelRatio(ratio: number): void;
-    setSize(w: number, h: number, css: boolean): void;
-  };
-}
+/** From this speed on a film shows time lapse. */
+const LAPSE = 5;
 
 /** Pictures until the strip that opens a replay covers the most: nine tenths. */
 const COVERED = 13;
-
-/** The films have no sound. */
-const SILENT = { show: (): void => {}, pause: (): void => {} };
 
 const [width, height] = [window.innerWidth, window.innerHeight];
 const picture = document.createElement('canvas');
@@ -124,54 +142,61 @@ const settings: Settings = {
   botSkill: 'champion',
   modeId: 'solo-match',
 };
-const options = (aimGuide: boolean): ViewOptions => {
+/** People have come to watch, as in the simulator: when two robots play against each other. */
+let crowd = false;
+const options = (): ViewOptions => {
   const { quality, pieceLook, camera } = settings;
-  return { quality, pieceLook, camera, aimGuide };
+  return { quality, pieceLook, camera, aimGuide: take?.ring ?? false, crowd };
 };
 /** What the screens hide of the picture. The simulator then moves its own camera aside. */
 const actions = {
-  coverReplay: (edges: Edges) => room && view.coverMatch(edges),
-  cover: (covered: Covered) => inShow() && take.display && view.showIdle(robotNow(), { covered }),
+  coverReplay: (edges: Edges) => (room || referee) && view.coverMatch(edges),
+  cover: (covered: Covered, guest: ShownRobot | null = null) => {
+    if (!inShow() || !take.display) return;
+    const team = guest?.isRival ? 'red' : 'blue';
+    view.showIdle(guest?.robotId ?? robotNow(), { covered, team });
+  },
   coverResult: (covered: Covered) => {
     letGo();
     view.goRound(lastTree.of(result!), covered);
   },
 };
+/** Nobody presses the other buttons: one action, or a group of them. */
+const nothing = new Proxy(() => {}, { get: () => () => {} });
 const ui = createGameUi(
   root,
   { modes: MODES, robots: ROBOTS, measured: MEASURED, version },
-  // Nobody presses the other buttons.
   new Proxy(actions, {
-    get: (known, name) => Reflect.get(known, name) ?? (() => {}),
+    get: (known, name) => Reflect.get(known, name) ?? nothing,
   }) as unknown as UiActions,
 );
-const view = new View(picture, options(false));
-const inside = view as unknown as Inside;
-const { menu } = inside;
-const eye = inside.seats.of();
+let take: Take;
+const view = new View(picture, options());
+const [seats, menu] = [view['seats'], view['menu']];
 /** The cameraman that each eye had before a film brought its own. */
 const cameramen = new Map<Eye, Eye['cameraman']>();
 /** The eyes of those who play, and the one of a replay. */
 function eyes(): readonly Eye[] {
-  const all = [...inside.seats.all, inside.replay.eye];
+  const all = [...seats.all, view['replay'].eye];
   for (const one of all) if (!cameramen.has(one)) cameramen.set(one, one.cameraman);
   return all;
 }
-const { hand } = menu;
+const hand = menu['hand'];
+const hold = (one: Eye, cameraman: FilmCamera | Eye['cameraman']): void =>
+  void Object.assign(one, { cameraman });
 /** Gives the picture back its own camera. */
 const letGo = (): void => {
-  menu.hand = hand;
-  for (const [one, cameraman] of cameramen) one.cameraman = cameraman;
+  Object.assign(menu, { hand });
+  for (const [one, cameraman] of cameramen) hold(one, cameraman);
 };
 const filmKeys = new FilmKeys();
 document.body.append(filmKeys.element);
 const moments = new Moments();
-inside.blender = moments;
+Object.assign(view, { blender: moments });
 const sheet = document.head.appendChild(document.createElement('style'));
 
 let lastTree = new LastTree();
 
-let take: Take;
 let takeName = '';
 /** Looks for words and keys that the picture cuts off. */
 let cutOff = watcher();
@@ -180,6 +205,12 @@ let play: Play;
 let race: Race | null = null;
 /** Open while the film shows a replay. */
 let room: ReplayRoom | null = null;
+/** Judges the match while the film shows that. */
+let referee: Referee | null = null;
+/** Somebody who plays for the first time. */
+let beginner: Beginner | null = null;
+/** The page of the menu that the film shows. */
+let page: Page | null = null;
 let last: SessionUpdate;
 /** The match is over and its result is on the screen. */
 let result: MatchResult | null = null;
@@ -198,6 +229,25 @@ async function rehearse(game: Game): Promise<Rehearsal> {
   return known;
 }
 
+/** For a quick look one match for each plan of the lab is enough. */
+async function rehearseLab(): Promise<PlanRun[]> {
+  const runs: PlanRun[] = [];
+  for (const plan of BUILDING_PLANS) runs.push(await playLab(plan, 1));
+  return runs;
+}
+
+/** What the simulator would tell its sound, and since when the camera runs. */
+let script = new Script(() => clock.now);
+let began = 0;
+/** One picture for the ears. Slow motion sounds lower, as in a replay. */
+function listen(speed: number): void {
+  const { scene, status } = last;
+  if (speed < 1 && status.phase === 'running')
+    // The replay knows only a few speeds, but the sound can do with any.
+    script.show(scene, status, status.elapsed, speed as ReplaySpeed);
+  else script.push(scene, status, clock.now);
+}
+
 let mark = NOWHERE;
 const seen = (team: Team = 'blue'): Seen =>
   inShow() ? { ...NOWHERE, time: showTime } : seenIn(play, team);
@@ -205,18 +255,23 @@ const seen = (team: Team = 'blue'): Seen =>
 /** Seconds in the show of the robot behind the menu, and which one it is. */
 let showTime = 0;
 let shown = '';
-const inShow = (): boolean => 'show' in take.game;
+const inShow = (): boolean => 'show' in take.game || 'page' in take.game;
 /** The robot behind the menu at this moment of the film. */
-const robotNow = (): string =>
-  'show' in take.game ? take.game.show.filter(([from]) => from <= shot / FPS).at(-1)![1] : '';
+function robotNow(): string {
+  if (page) return page.robot;
+  return 'show' in take.game
+    ? take.game.show.filter(([from]) => from <= shot / FPS).at(-1)![1]
+    : '';
+}
 
 /** Seconds since the start of the match, negative while it is counted down. */
 const matchTime = (): number =>
   last.status.phase === 'countdown' ? -last.status.countdown : play.look().time;
 
 /**
- * Every key and every tree, with its second of the film: the words of a tutorial follow them. And in
- * every picture the place of the aim ring, from 0 to 1 across and down, so that a cut can point at it.
+ * Every key, every tree and every step of the path, with its second of the film: the words of a
+ * tutorial follow them. And in every picture the place of the aim ring, from 0 to 1 across and down,
+ * so that a cut can point at it.
  */
 interface Note {
   readonly at: number;
@@ -225,9 +280,19 @@ interface Note {
 }
 let notes: Note[] = [];
 function noteRing(): void {
+  const eye = seats.of();
   if (!eye.aim.group.visible) return;
-  const { x, y } = eye.aim.ring.position.clone().project(eye.camera);
-  const place = [(1 + x) / 2, (1 - y) / 2].map((v) => Number(v.toFixed(4))) as [number, number];
+  // At a container the robot hides the ring. But then the small picture is open and shows it.
+  const isSmall = eye.inset.opened === 1;
+  const { x, y } = eye.aim['ring'].position
+    .clone()
+    .project(isSmall ? eye.inset.camera : eye.camera);
+  const whole = { left: 0, bottom: 0, width: eye.width, height: eye.height };
+  const box = isSmall ? boxOf(eye.team, eye.width, eye.height, eye.edges) : whole;
+  const place = [
+    (box.left + (box.width * (1 + x)) / 2) / eye.width,
+    1 - (box.bottom + (box.height * (1 + y)) / 2) / eye.height,
+  ].map((share) => Number(share.toFixed(4))) as [number, number];
   notes.push({ at: shot / FPS, what: 'ring', place });
 }
 
@@ -245,14 +310,16 @@ function step(isSeen = true): void {
   if (!isSeen) return;
   if (take.keys) filmKeys.press(play.keys, clock.now);
   const { drill } = last.status;
-  const ghost = inside.drill.ghost.poseAt(drill?.value ?? null);
-  const { pieces, robots } = last.scene;
-  moments.next({ pieces, robots: ghost ? [...robots, ghost] : robots });
-  moments.note = last.status;
+  view.push(last.scene, last.status, clock.now);
+  // At time lapse one signal would run into the next.
+  if ((take.speed?.(shot / FPS, mark) ?? 1) < LAPSE) script.celebrate(last.moments);
   if (take.labels !== false) view.celebrate(last.moments);
+  // The people in the hall cheer, whether the film shows the display or not.
+  if (result && !take.display) actions.coverResult({ left: 0, bottom: 0 });
   if (!take.display) return;
   ui.updateMatch(last.status, false);
-  if (drill && race) ui.showGap(race.update(drill, robots[0]!));
+  beginner?.see(last.status, ui);
+  if (drill && race) ui.showGap(race.update(drill, last.scene.robots[0]!));
   if (last.events.length > 0) ui.addEvents(last.events);
   if (last.moments.length > 0) ui.addMoments(last.moments);
   // The player of the films has no path, so no step can be done.
@@ -323,7 +390,7 @@ const film = {
    * Plays up to the first picture of a scene. Without a plan it takes the match as it is, whether
    * it tells what the film wants to tell or not.
    */
-  async begin(name: string, exposures: number, known: Planned | null) {
+  async begin(name: string, exposures: number, known: Planned | null, lab: readonly PlanRun[]) {
     const scene = SCENES[name];
     if (!scene) throw new Error(`No scene ${name}. There are: ${Object.keys(SCENES).join(', ')}`);
     take = { ...scene, ...(exposures && { exposures }) };
@@ -332,14 +399,17 @@ const film = {
     root.style.visibility = take.display ? '' : 'hidden';
     filmKeys.element.hidden = !take.keys;
     letGo();
-    room = null;
-    if ('show' in take.game) await this.beginShow();
+    room = referee = page = null;
+    script = new Script(() => clock.now);
+    if ('page' in take.game) page = pageOf(take.game.page, lab.length ? lab : await rehearseLab());
+    if ('show' in take.game || 'page' in take.game) await this.beginShow();
     else await this.beginMatch(known ?? planned(await rehearse(take.game), take.game, take));
     notes = [];
+    began = clock.now;
     // Many exposures make smoother edges than many pixels.
     const fine = (take.exposures ?? USUAL) >= 8 ? 1 : 1.5;
-    inside.renderer.setPixelRatio(fine * devicePixelRatio);
-    inside.renderer.setSize(width, height, false);
+    view['renderer'].setPixelRatio(fine * devicePixelRatio);
+    view['renderer'].setSize(width, height, false);
     return {
       pictures: Math.round(long * FPS),
       display: Boolean(take.display || take.keys),
@@ -356,14 +426,13 @@ const film = {
     menu.run = () => showTime;
     if (!take.display) return;
     Object.assign(settings, { robotId: robotNow(), camera: 'driver', level: 'easy', pace: null });
-    const day = begin(1, { robotId: settings.robotId, crew: false, treeValue: 140 });
-    const nothing = { results: [], runs: [], steps: [] };
-    ui.showHome({ ...settings, modeId: 'free-practice' }, nothing, {}, day);
+    if (page) page.open(ui, settings);
+    else ui.showHome({ ...settings, modeId: 'free-practice' }, NOBODY, {}, dayAfter(0));
     await layout();
   },
 
   async beginMatch({ game, start, ...known }: Planned): Promise<void> {
-    const { display = false, ring = false } = take;
+    const { display = false } = take;
     [mark, long] = [known.mark, known.seconds];
     // The last half second runs with pictures: labels, numbers and shadows find their places.
     const runIn = 0.5;
@@ -376,21 +445,36 @@ const film = {
       [wanted, done, result] = [0, 0, null];
       lastTree = new LastTree();
     }
-    const botSkill = game.foe?.skill ?? 'champion';
-    const friend = { ...settings.friend, robotId: game.foe?.robot ?? game.robot };
+    const foe = foeOf(game);
+    const botSkill = foe?.skill ?? 'champion';
+    const friend = { ...settings.friend, robotId: foe?.robot ?? game.robot };
     Object.assign(settings, { robotId: game.robot, botSkill, friend, camera: 'driver' });
-    view.setOptions(options(ring));
-    view.load(play.setup, game.foe?.isFriend ? ['blue', 'red'] : ['blue']);
+    crowd = hasSpectators(play.mode);
+    view.setOptions(options());
+    view.load(play.setup, foe?.isFriend ? ['blue', 'red'] : ['blue']);
     view.resize(width, height, ui.rem());
-    if (display) ui.showMatch(play.mode, settings);
+    const first = isLater ? last : play.lookAt(0);
+    view.push(first.scene, first.status, clock.now);
+    moments.at(1);
+    // Whoever still cheers for the take before calms down: once to the end of the joy, once to rest.
+    for (let i = 0; i < 2; i++) view['venue'].update(5, null);
+    // The people take their places while no time passes in the film.
+    await clock.load(view.firstPicture());
+    if (take.judge) return this.openJudge(take.judge, start);
+    beginner = take.isFirst ? new Beginner(play.mode) : null;
+    if (display) ui.showMatch(play.mode, settings, beginner?.step ?? null, false, roundOf(game));
     this.beginRace();
     do step(false);
     while (matchTime() < start - runIn);
     step();
     step();
     while (matchTime() < start) {
+      const before = matchTime();
       step();
       step();
+      // Whoever waits for a second after the last one waits forever.
+      if (matchTime() === before) throw new Error(`The match ends before second ${start}`);
+      listen(1);
       moments.at(1);
       this.expose(0, 0, 1);
       clock.pass(1000 / FPS);
@@ -398,6 +482,13 @@ const film = {
     wanted = done;
     if (display) await layout();
     if (take.replay) await this.openReplay(take.replay);
+  },
+
+  /** The match to judge, with the referee's screen, at the first picture of the film. */
+  async openJudge(presses: Presses, start: number): Promise<void> {
+    referee = new Referee(play, play.game.judged!, { ui, view, sound: script }, presses);
+    referee.goTo(start, (ms) => (clock.pass(ms), clock.now));
+    await layout();
   },
 
   /** The replay as the simulator opens it. Only the worker is missing: the answers come at once. */
@@ -414,7 +505,7 @@ const film = {
       mistakeOf: 'blue',
       cameraOf: () => 'driver' as const,
     } as const;
-    room = new ReplayRoom(ui, () => view, answer, SILENT);
+    room = new ReplayRoom(ui, () => view, answer, script);
     room.open({ type: 'review', clips, ...rest }, audience);
     // The camera has to know what the plates hide before it chooses its place.
     await layout();
@@ -458,21 +549,23 @@ const film = {
     const t = shot / FPS;
     const pace = speed(t, mark) / FPS;
     const start = clock.now;
-    const began = showTime;
+    const from = showTime;
     if (inShow() && robotNow() !== shown) {
       letGo();
       view.showIdle((shown = robotNow()));
     }
     if (room && shot === Math.round(long * FPS) - COVERED) wipe(root.querySelector('.replay')!);
+    page?.draw(ui, t);
     if (isKept && isDrawn) lens.open();
     for (let i = 0; i < exposures; i++) {
       const share = exposures === 1 ? 0 : (i / (exposures - 1)) * shutter;
-      if (inShow()) showTime = began + share * pace;
+      if (inShow()) showTime = from + share * pace;
       else if (room) room.draw(start + (share * 1000) / FPS);
+      else if (referee) referee.draw(t + share / FPS, start + (share * 1000) / FPS);
       else this.playTo(wanted + share * pace * RATE);
       if (!isDrawn) {
         if (typeof camera === 'function')
-          for (const { team } of inside.seats.all) camera(t + share / FPS, seen(team), mark, team);
+          for (const { team } of seats.all) camera(t + share / FPS, seen(team), mark, team);
         continue;
       }
       this.expose(t + share / FPS, i, exposures, start + (share * 1000) / FPS);
@@ -482,8 +575,9 @@ const film = {
     }
     if (isKept && isDrawn) lens.close(0.22);
     if (isDrawn && take.ring) noteRing();
-    showTime = began + pace;
+    showTime = from + pace;
     wanted += pace * RATE;
+    if (!inShow() && !room && !referee) listen(pace * FPS);
     clock.pass(1000 / FPS);
     filmKeys.light(clock.now);
     // Ten times a second is often enough, and does not slow the work down.
@@ -506,15 +600,15 @@ const film = {
       for (const one of eyes()) {
         const pose = poseOf(camera(t, seen(one.team), mark, one.team), one, i, n);
         const own = { update: () => pose, isAt: () => false, isNear: false, isFree: false };
-        one.cameraman = own;
-        if (one === eye) menu.hand = own;
+        hold(one, own);
+        if (one === seats.of()) Object.assign(menu, { hand: own });
       }
     } else {
       letGo();
       const mode = camera.filter(([from]) => from <= t).at(-1)?.[1] ?? 'driver';
       if (mode !== settings.camera) {
         Object.assign(settings, { camera: mode });
-        view.setOptions(options(take.ring ?? false));
+        view.setOptions(options());
         if (take.display) ui.updateSettings(settings);
       }
     }
@@ -525,6 +619,14 @@ const film = {
     const blob = await new Promise<Blob | null>((good) => screen.toBlob(good, 'image/jpeg', 1));
     const answer = await fetch('/picture', { method: 'POST', body: blob });
     if (!answer.ok) throw new Error(`The picture did not arrive: ${await answer.text()}`);
+  },
+
+  /** What the take sounds like, once it is filmed: samples of 16 bits, left and right in turn. */
+  async sound(): Promise<string> {
+    if (inShow()) return textOf(await murmur(long));
+    const players: readonly Team[] = foeOf(play.game)?.isFriend ? ['blue', 'red'] : ['blue'];
+    const load = (sound: SoundView): void => sound.load(play.setup, { players, crowd });
+    return textOf(await record(script.lines, began, long, load));
   },
 
   /** For finding moments and places. */

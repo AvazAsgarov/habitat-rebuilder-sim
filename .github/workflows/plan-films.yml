@@ -1,0 +1,35 @@
+name: Plan the films
+
+# The films show whole matches in which something special happens, and somebody has to look for them.
+# That needs no picture, so GitHub can do it. Push a branch named films/anything, and put the files of
+# the artifact film-plan into dist-films. How to go on: docs/design/films.md
+on:
+  push:
+    branches: ['films/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node tools/films/plan.mjs
+      # Also after an error: the matches that were played need not be played again.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: film-plan
+          path: dist-films/*.json

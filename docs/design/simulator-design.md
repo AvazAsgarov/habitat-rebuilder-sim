@@ -342,7 +342,7 @@ Everything lies there as a coach would lay it on a real mat: tape, a printed wor
 - **Numbers.** The smallest room always has one, the others only where it fits. They are rounded down, so the picture never promises more room than there is.
 - **The ghost.** It stands where the best run was at the same time after the start line. It holds no pieces, because the run is recorded without them. It has a hole around the own robot, and fades when it comes close to the camera.
 
-![Ramp run: the robot is over the finish line, the best run is still at the bumper as a robot of glass, and the board says 0.7 s ahead](../media/ramp-run.jpg)
+![Ramp run: the robot is over the finish line, the best run is still at the bumper as a robot of glass, and the board says 0.8 s ahead](../media/ramp-run.jpg)
 
 ### The strategy lab
 

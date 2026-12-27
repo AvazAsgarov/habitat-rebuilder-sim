@@ -6,10 +6,13 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { BUILDING_PLANS, type BuildingPlan } from '../../src/control/bot';
+import type { PlanRun } from '../../src/modes/lab';
 import { runAll } from '../measure/pool';
 import { serve } from '../measure/serve';
 import { sourceOf } from './source';
 import { planned, Rehearsal, type Planned } from './stage/cues';
+import { playLab } from './stage/lab';
 import type { Game } from './stage/play';
 import { SCENES } from './stage/scenes';
 import { FPS, USUAL, type Take } from './stage/take';
@@ -19,11 +22,14 @@ interface Plan {
   readonly takes: Readonly<Record<string, Planned>>;
   /** Exposures of each take: the work that it makes. */
   readonly work: Readonly<Record<string, number>>;
+  /** The matches of the strategy lab, for the take that shows its curves. */
+  readonly lab: readonly PlanRun[];
 }
 
 /** Which moments a take needs. */
 type Moments = Pick<Take, 'from' | 'seconds'>;
 type Job =
+  | { readonly type: 'lab'; readonly plan: BuildingPlan; readonly seed: number }
   | { readonly type: 'seek'; readonly game: Game }
   | {
       readonly type: 'moments';
@@ -35,12 +41,15 @@ interface Answer {
   readonly job: string;
   readonly good?: boolean;
   readonly takes?: Plan['takes'];
+  readonly run?: PlanRun;
 }
 
 const FOLDER = process.env.FILMS ?? 'dist-films';
 const PROCESSES = Number(process.env.PROCESSES ?? 4);
 /** After so many matches the film has to ask for something else. */
 const SEEDS = 60;
+/** Fields on which the lab compares its plans. More of them make no better picture. */
+const LAB_FIELDS = [1, 2, 3, 4, 5, 6];
 
 /** Matches that were played already with the same physics, rules and drivers. Nobody plays them twice. */
 const MEMORY = join(FOLDER, 'matches.json');
@@ -73,7 +82,7 @@ async function ask(jobs: readonly Job[]): Promise<Answer[]> {
 function games(): Map<Game, string[]> {
   const found = new Map<Game, string[]>();
   for (const [name, { game }] of Object.entries(SCENES)) {
-    if (!('show' in game)) found.set(game, [...(found.get(game) ?? []), name]);
+    if ('robot' in game) found.set(game, [...(found.get(game) ?? []), name]);
   }
   return found;
 }
@@ -126,13 +135,19 @@ export async function main(): Promise<void> {
     const long = typeof seconds === 'number' ? seconds : takes[name]!.seconds;
     return [name, Math.round(long * FPS) * exposures] as const;
   });
-  const plan: Plan = { source, takes, work: Object.fromEntries(work) };
-  writeFileSync(join(FOLDER, 'plan.json'), `${JSON.stringify(plan, null, 2)}\n`);
+  const fields = LAB_FIELDS.flatMap((seed) =>
+    BUILDING_PLANS.map((plan): Job => ({ type: 'lab', plan, seed })),
+  );
+  const lab = (await ask(fields)).map(({ run }) => run!);
+  const plan: Plan = { source, takes, work: Object.fromEntries(work), lab };
+  writeFileSync(join(FOLDER, 'plan.json'), JSON.stringify(plan));
   for (const [name, { game, start, seconds }] of Object.entries(plan.takes))
     console.log(`${name}: seed ${game.seed}, from ${start.toFixed(2)}, ${seconds.toFixed(2)} s`);
 }
 
 async function answer(job: Job): Promise<Answer> {
+  if (job.type === 'lab')
+    return { job: JSON.stringify(job), run: await playLab(job.plan, job.seed) };
   const match = await Rehearsal.of(job.game);
   const name = JSON.stringify(job);
   try {

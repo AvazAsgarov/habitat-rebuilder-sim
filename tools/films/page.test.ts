@@ -6,7 +6,7 @@ import { SCENES } from './stage/scenes';
 const FILM: readonly Shot[] = [
   { take: 'one', seconds: 2, words: [{ text: 'Hello', from: 0.5, to: 2.5 }] },
   { take: 'two', seconds: 1.1 },
-  { take: 'three', seconds: 2.2, ending: { name: 'A', address: 'B', note: 'C' } },
+  { take: 'three', seconds: 2.2, ending: { from: 0.4, name: 'A', address: 'B', note: 'C' } },
 ];
 const numbers = (page: string, name: string): number[] =>
   [...page.matchAll(new RegExp(`${name}="([\\d.]+)"`, 'g'))].map(([, value]) => Number(value));
@@ -25,6 +25,19 @@ describe('a film out of shots', () => {
     start.forEach((from, i) => expect(from + long[i]!).toBeLessThanOrEqual(5.3 + 1e-9));
   });
 
+  test('a film may leave out the middle of a take', () => {
+    const twice = [
+      { take: 'one', seconds: 2 },
+      { take: 'one', skip: 3, seconds: 1.5 },
+    ];
+    const page = pageOf('Test', twice);
+    expect(numbers(page, 'data-media-start')).toEqual([0, 3]);
+    expect(numbers(page, 'data-start').slice(1)).toEqual([0, 2]);
+    // The page finds each piece by its name.
+    const names = [...page.matchAll(/ id="([^"]+)"/g)].map(([, name]) => name);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
   test('words that stay longer than the film are a mistake', () => {
     const late = [{ take: 'one', seconds: 2, words: [{ text: 'Late', from: 1, to: 2.1 }] }];
     expect(() => pageOf('Test', late)).toThrow('"Late" stays longer than the film');
@@ -32,22 +45,20 @@ describe('a film out of shots', () => {
 });
 
 describe('the trailer', () => {
-  test('is 25 to 40 seconds long and shows takes that exist and are long enough', () => {
+  test('is about a minute long and shows takes that exist and are long enough', () => {
     const total = shots.reduce((all, { seconds }) => all + seconds, 0);
-    expect(total).toBeGreaterThan(25);
-    expect(total).toBeLessThan(40);
-    for (const { take, seconds } of shots)
-      expect(SCENES[take]?.seconds, take).toBeGreaterThanOrEqual(seconds);
+    expect(total).toBeGreaterThan(50);
+    expect(total).toBeLessThan(65);
+    for (const { take, seconds, skip = 0 } of shots)
+      expect(SCENES[take]?.seconds, take).toBeGreaterThanOrEqual(skip + seconds);
   });
 
   test('says one thing at a time, long enough to read it', () => {
     const lines = shots.flatMap(({ take, words = [] }) =>
-      words
-        .filter(({ look }) => look !== 'label')
-        .map(({ text, from, to }) => {
-          const begin = beginOf(shots, take);
-          return { text, from: begin + from, to: begin + to };
-        }),
+      words.map(({ text, from, to }) => {
+        const begin = beginOf(shots, take);
+        return { text, from: begin + from, to: begin + to };
+      }),
     );
     lines.forEach(({ text, from, to }, i) => {
       // Half a second to see that there is something, and a second for six words.

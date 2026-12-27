@@ -18,6 +18,8 @@ type Ease = (t: number) => number;
 export const linear: Ease = (t) => t;
 /** Starts and stops without a jerk. */
 export const smooth: Ease = (t) => t * t * t * (t * (6 * t - 15) + 10);
+/** Comes in fast and settles for a long time. */
+export const settle: Ease = (t) => 1 - (1 - t) ** 4;
 
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 const mix3 = (a: Vec3, b: Vec3, t: number): Vec3 => [

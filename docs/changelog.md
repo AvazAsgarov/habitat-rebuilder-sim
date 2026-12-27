@@ -41,9 +41,12 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - The display says that a whole tree *can* fall out on the bumper. That is what happens: at Normal in one of four trips, at Full in one of six. The recipe of Tree Lifter no longer says that you never need `Shift` at Calm. There the tree fell in 6 of 96 trips. [All numbers](robots/robots.md#over-the-bumper-with-a-load).
 - Whoever changes the robot speed in the middle of a drill gets each star at the speed where it is hardest. Before, a faster speed could bring an easier star.
 - The page of each robot also says what a real robot needs and the simulator leaves out: a guard below the chains, a program that saves the fuse, and a full battery.
+- The page of the project on GitHub loads less than 20 MB. It shows six loops, and still pictures where a loop said no more than they do.
 
 **For contributors**
 
+- The films know the hall, the referee's screen, the strategy lab and the table of a tournament, and they carry the sound of the simulator. [How they are made](design/films.md).
+- GitHub looks for the matches that the films show: push a branch `films/<anything>`.
 - All measuring tools have one start, `tools/measure/run.mjs`, and one way to share their work: `--part 2/6 --save part.json` plays a sixth, and `--join <folder>` puts all of them together. When a part is missing, that is an error.
 - GitHub measures robots, drills, matches to judge and the tournament with one workflow, `measure-parts.yml`. The matches of the robots are new there: push a branch `measure-robots/<anything>`. No workflow for them names a robot or a drill any more, so none can be forgotten.
 - `src/sim/frame.ts` says how the numbers of a picture lie. `src/robots/claw.ts` holds what two claws have in common. Each hint for a stuck robot has a file in `src/control/hints`.
