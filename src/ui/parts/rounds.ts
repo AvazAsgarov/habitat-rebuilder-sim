@@ -31,7 +31,7 @@ export function roundList(
         emblem(round.rival),
         el('strong', {}, name),
         el('small', {}, robotName(robotId)),
-        result ? score(result) : el('p', { class: 'round-skill' }, SKILL_NAMES[skill]),
+        result ? score(result) : el('p', {}, SKILL_NAMES[skill]),
       );
     }),
     isOver ? chart(rounds.flatMap(({ result }) => result ?? [])) : null,

@@ -1,5 +1,7 @@
 /** What to do: play, train or think. Each has a few entries: modes to choose, and pages to open. */
 import type { ModeDefinition, ModeGroup } from '../../../modes/types';
+import { walk } from '../../logic/walk';
+import { button } from '../../parts/button';
 import { el } from '../../parts/dom';
 import { icon } from '../../parts/icons';
 import type { HomeState } from './state';
@@ -32,13 +34,13 @@ const STEPS: Readonly<Record<string, number>> = {
 };
 
 /** The arrows go through all entries in turn. By itself a browser would leave out the pages. */
-function walk(event: KeyboardEvent, list: HTMLElement): void {
+function walkBy(event: KeyboardEvent, list: HTMLElement): void {
   const step = STEPS[event.key];
   if (!step || event.ctrlKey || event.metaKey || event.altKey) return;
   event.preventDefault();
   const entries = [...list.querySelectorAll<HTMLElement>('input, button')];
   const at = entries.indexOf(event.target as HTMLElement);
-  const next = entries[(at + step + entries.length) % entries.length]!;
+  const next = entries[walk(at, step, entries.length)]!;
   next.focus();
   if (next instanceof HTMLInputElement) next.click();
 }
@@ -80,15 +82,14 @@ export function createChooser(
     });
     const links = ownPages.map((page) => {
       const note = el('small');
-      const button = el(
-        'button',
-        { type: 'button', class: 'mode mode-page', title: page.summary },
+      const door = button(
+        { class: 'mode mode-page', title: page.summary },
+        () => page.open(),
         page.title,
         note,
         icon('right'),
       );
-      button.addEventListener('click', page.open);
-      return { page, note, button };
+      return { page, note, door };
     });
     const entries = el(
       'fieldset',
@@ -102,9 +103,9 @@ export function createChooser(
           el('span', {}, mode.title),
         ),
       ),
-      ...links.map(({ button }) => button),
+      ...links.map(({ door }) => door),
     );
-    entries.addEventListener('keydown', (event) => walk(event, entries));
+    entries.addEventListener('keydown', (event) => walkBy(event, entries));
     const label = el('label', { class: 'group' }, tab, el('span', {}, title));
     return { id, tab, label, inputs, links, entries };
   });

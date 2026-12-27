@@ -1,14 +1,14 @@
 /** The home screen: the chosen robot fills the picture, one panel starts the game, the rest opens over it. */
 import type { LabView } from '../../../modes/lab';
 import type { Tournament } from '../../../modes/tournament';
-import type { ModeDefinition } from '../../../modes/types';
 import { checkFor, paceOf, pathOf, type Evidence, type Marks } from '../../../progress';
 import type { Settings } from '../../../progress/types';
+import { modeOf, robotOf } from '../../logic/catalogue';
 import { dayNote } from '../../logic/tournament-words';
+import { pageLink } from '../../parts/button';
 import { el } from '../../parts/dom';
 import { createKeyCheck } from '../../parts/key-check';
 import { keyOverview } from '../../parts/keycaps';
-import { icon } from '../../parts/icons';
 import { quietButtons } from '../../parts/quiet-buttons';
 import {
   breakdownsChoice,
@@ -69,16 +69,15 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
     refresh();
   };
   const chooseRobot = (robotId: string): void => change({ robotId });
-  /** A mode stored by another version of the page may be unknown here. */
-  const modeOf = ({ modeId }: Settings): ModeDefinition =>
-    data.modes.find(({ id, group }) => id === modeId && group) ?? data.modes[0]!;
+  /** The other modes have a page of their own, so none of them can be the chosen one here. */
+  const offered = { modes: data.modes.filter(({ group }) => group) };
 
   const start = (part?: Partial<Settings>, stepId?: string): void => {
     if (data.modes.some(({ id, isTournament }) => isTournament && id === part?.modeId)) {
       return openTournament();
     }
     if (part) change(part);
-    actions.start(modeOf(settings).id, stepId);
+    actions.start(modeOf(offered, settings.modeId).id, stepId);
   };
   /** What the two wanted to play when the keyboard was not checked yet. */
   let afterCheck: (() => void) | null = null;
@@ -136,9 +135,6 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
   const text = textChoice('home', change);
   const tree = treeChoice('home', change);
   const keys = el('div', { class: 'scroll' });
-  const checkKeys = el('button', { type: 'button', class: 'page-link' });
-  checkKeys.append('Check the keyboard for two players', icon('right'));
-  checkKeys.addEventListener('click', () => openCheck(null));
 
   const element = el('main', { class: 'screen home' });
   const drawer = createDrawer(
@@ -171,7 +167,7 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
           camera.element,
           pieces.element,
           tree.element,
-          checkKeys,
+          pageLink('Check the keyboard for two players', () => openCheck(null)),
           el('p', { class: 'version' }, `Version ${data.version}`),
         ),
       },
@@ -186,11 +182,8 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
       labPage.setOpen(page === 'lab');
     },
   );
-  const link = (page: string, label: string): HTMLElement => {
-    const button = el('button', { type: 'button', class: 'page-link' }, label, icon('right'));
-    button.addEventListener('click', () => drawer.open(page));
-    return button;
-  };
+  const link = (page: string, label: string): HTMLElement =>
+    pageLink(label, () => drawer.open(page));
   const openPath = (): void => {
     drawer.open('path');
     pathPage.open();
@@ -291,10 +284,10 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
   });
 
   function refresh(): void {
-    const robot = data.robots.find(({ id }) => id === settings.robotId) ?? data.robots[0]!;
+    const robot = robotOf(data, settings.robotId);
     const { results, runs } = known;
     const path = pathOf(known);
-    const mode = modeOf(settings);
+    const mode = modeOf(offered, settings.modeId);
     const state: HomeState = { settings, robot, mode, results, runs, path, marks, day };
     front.show(state);
     pathPage.show(state);
