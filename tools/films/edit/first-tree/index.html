@@ -93,7 +93,7 @@
         [MATCH + 2.6, block - 2.4, 'W, A, S, D drive, Shift slowly'],
         [block - 2.3, block + 0.4, 'Put the ring on the block', 'ring'],
         [step1 + 0.3, floor - 2.1, 'Step 2: into a blue container'],
-        [floor - 2, floor + 0.4, 'Put the ring in the container', 'ring'],
+        [floor - 2, floor + 0.9, 'Put the ring in the container', 'ring', 'there'],
         [step2 + 0.3, block2 - 2.4, 'Step 3: a block and a cone'],
         [block2 - 2.3, load2 + 0.6, 'Again 1, Space, 3'],
         [load2 + 0.8, middle - 2, 'To the same container'],
@@ -105,10 +105,17 @@
         [tree + 0.2, null, 'Your first tree!'],
       ];
       const tl = gsap.timeline({ paused: true });
-      /** A yellow circle goes with a thing in the picture that is too fine to find alone. */
-      function pointAt(what, from, to) {
-        const places = NOTES.filter((note) => note.what === what && note.at + MATCH >= from);
-        for (const { at, place } of places.filter((note) => note.at + MATCH <= to)) {
+      /**
+       * A yellow circle goes with a thing in the picture that is too fine to find alone. `there` lets
+       * it wait until the thing is where it has to be, and not on the way.
+       */
+      function pointAt(what, earliest, to, there) {
+        const path = NOTES.filter((note) => note.what === what && note.at + MATCH <= to);
+        const [x1, y1] = path.at(-1).place;
+        const isNear = ({ place: [x, y] }) => Math.hypot(x - x1, y - y1) < 0.03;
+        const lastFar = there ? path.findLast((note) => !isNear(note)) : null;
+        const from = Math.max(earliest, lastFar ? MATCH + lastFar.at : 0);
+        for (const { at, place } of path.filter((note) => note.at + MATCH >= from)) {
           const [x, y] = [place[0] * 1920, place[1] * 1080];
           tl.set('#circle', { x, y }, Math.max(from, MATCH + at - 1 / 120));
         }
@@ -116,7 +123,7 @@
         tl.fromTo('#circle', { opacity: 0 }, { opacity: 1, duration: 0.2 }, from);
         tl.to('#circle', { opacity: 0, duration: 0.2 }, to - 0.2);
       }
-      LINES.forEach(([from, to, text, thing], i) => {
+      LINES.forEach(([from, to, text, thing, there], i) => {
         const strip = document.createElement('div');
         strip.id = `line-${i}`;
         strip.className = ['title', 'title title-start'][i] ?? 'title title-top';
@@ -124,7 +131,7 @@
         document.querySelector('#words').append(strip);
         if (to && to - from < 1.8) throw new Error(`Too short to read: ${text}`);
         lay(tl, `#line-${i}-strip`, from, to && to - 0.06);
-        if (thing) pointAt(thing, from + 0.3, to - 0.2);
+        if (thing) pointAt(thing, from + 0.3, to - 0.2, there);
       });
       window.__timelines['main'] = tl;
     </script>

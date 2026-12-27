@@ -111,6 +111,12 @@ body {
   font-size: 104px;
 }
 
+/* Where the claw or a wheel is below. */
+.title-top-left {
+  top: 74px;
+  bottom: auto;
+}
+
 /* Where a card lies below. */
 .title-top-right {
   top: 74px;

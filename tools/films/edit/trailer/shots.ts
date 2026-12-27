@@ -8,9 +8,18 @@ import type { Shot } from '../../page';
 
 export const shots: readonly Shot[] = [
   { take: 'start', seconds: 6, words: [{ text: 'Three minutes', from: 0.7, to: 3.4 }] },
-  // These words stay over the cuts to the blocks.
-  { take: 'cone', seconds: 2, words: [{ text: 'A cone and two blocks', from: 0.3, to: 4 }] },
-  { take: 'block-one', seconds: 1.1 },
+  // The claw closes below on the right, so the words lie where nothing happens.
+  {
+    take: 'cone',
+    seconds: 2,
+    words: [{ text: 'A cone', from: 0.2, to: 1.9, place: 'top-left' }],
+  },
+  // These words stay over the cut to the second block.
+  {
+    take: 'block-one',
+    seconds: 1.1,
+    words: [{ text: 'Two blocks', from: 0.1, to: 2.2, place: 'top-left' }],
+  },
   { take: 'block-two', seconds: 1.3 },
   { take: 'bumper', seconds: 2.2 },
   { take: 'tree', seconds: 2.2, words: [{ text: 'One tree', from: 0.55, to: 2.1 }] },
@@ -32,7 +41,11 @@ export const shots: readonly Shot[] = [
     seconds: 4,
     words: [{ text: 'Compare plans', from: 0.2, to: 2.2, place: 'right' }],
   },
-  { take: 'robots', seconds: 3.4, words: [{ text: 'Try another robot', from: 0.2, to: 3.3 }] },
+  {
+    take: 'robots',
+    seconds: 3.4,
+    words: [{ text: 'Try another robot', from: 0.2, to: 2.2, place: 'top-left' }],
+  },
   {
     take: 'friends',
     skip: 1.6,

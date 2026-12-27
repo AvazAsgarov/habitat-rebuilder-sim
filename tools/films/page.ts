@@ -6,7 +6,7 @@ export interface Words {
   readonly from: number;
   readonly to: number;
   /** Where the yellow strip lies. Without it below on the left. */
-  readonly place?: 'right' | 'top-right';
+  readonly place?: 'right' | 'top-left' | 'top-right';
 }
 export interface Shot {
   readonly take: string;
