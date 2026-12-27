@@ -77,7 +77,7 @@ export class Session {
   private readonly checkpoints: Checkpoints<SessionMemory> | null;
   private readonly board: Scoreboard;
   private readonly rest: RestWatcher;
-  private readonly rescues = new RescueWatch();
+  private readonly rescues: RescueWatch;
   private phase: SessionPhase;
   /** Length of the countdown, in seconds. */
   private waits = COUNTDOWN_SECONDS;
@@ -127,6 +127,7 @@ export class Session {
     const pointsDecide = !mode.drill || mode.drill.measure.unit === 'points';
     this.board = new Scoreboard(this.state, options.treeValue, pointsDecide, goesOn);
     this.rest = new RestWatcher(this.state, world.rate);
+    this.rescues = new RescueWatch(world.rate);
     this.judge = mode.drill?.createJudge(options, this.state, this.board.scores) ?? null;
     this.truth = mode.isJudged ? new Truth() : null;
     const isCompared = !this.judge && !mode.isJudged && options.opponent && isBot(options.opponent);
@@ -412,7 +413,7 @@ export class Session {
     const { phase, board, damage } = this;
     const { team } = this.options;
     const friend = otherTeam(team);
-    const rescues = this.rescues.at(this.state.time);
+    const rescues = this.rescues.at(this.state.tick);
     return {
       phase,
       pace: this.playerOf().fastest,

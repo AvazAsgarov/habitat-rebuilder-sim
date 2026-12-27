@@ -13,7 +13,7 @@ export interface Rescue {
 }
 export type Rescues = Readonly<Partial<Record<Team, Rescue>>>;
 
-/** The last rescue of each robot, in seconds of the world. It never changes afterwards. */
+/** The last rescue of each robot, in steps of the world. It never changes afterwards. */
 export type RescueMemory = Readonly<
   Partial<Record<Team, { readonly from: number; readonly to: number | null }>>
 >;
@@ -21,22 +21,27 @@ export type RescueMemory = Readonly<
 export class RescueWatch {
   private last: RescueMemory = {};
 
-  watch({ time, robots }: WorldState): void {
+  /** `rate`: steps in a second. */
+  constructor(private readonly rate: number) {}
+
+  watch({ tick, robots }: WorldState): void {
     for (const { team, rescueIn } of robots) {
       const last = this.last[team];
       const wasHeld = last?.to === null;
       if ((rescueIn !== null) === wasHeld) continue;
-      const now = wasHeld ? { ...last, to: time } : { from: time, to: null };
+      const now = wasHeld ? { ...last, to: tick } : { from: tick, to: null };
       this.last = { ...this.last, [team]: now };
     }
   }
 
   /** Undefined as long as no hand is near a robot. */
-  at(time: number): Rescues | undefined {
+  at(tick: number): Rescues | undefined {
+    const seconds = (steps: number): number => steps / this.rate;
     const near = Object.entries(this.last).flatMap(([team, { from, to }]) => {
-      const since = time - from;
+      const since = seconds(tick - from);
       if (to === null) return [[team, { since }]];
-      return time - to < REACH_SECONDS ? [[team, { since, over: time - to }]] : [];
+      const over = seconds(tick - to);
+      return over < REACH_SECONDS ? [[team, { since, over }]] : [];
     });
     return near.length > 0 ? (Object.fromEntries(near) as Rescues) : undefined;
   }
