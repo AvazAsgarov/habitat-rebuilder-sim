@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://avazasgarov.github.io/habitat-rebuilder-sim/films/trailer.mp4"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/trailer.jpg"><img src="docs/media/trailer.webp" alt="Trailer: a match against the bot begins. Roller Tube takes a cone and two blocks, climbs over the yellow bumper and sets a tree into a blue container" width="100%"></picture></a>
+  <a href="https://avazasgarov.github.io/habitat-rebuilder-sim/films/trailer.mp4"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/trailer.jpg"><img src="docs/media/trailer.webp" alt="Trailer: Roller Tube takes a cone and two blocks, climbs over the yellow bumper and sets a tree into a blue container" width="100%"></picture></a>
 </p>
 
 <h1 align="center">Habitat Rebuilder Simulator</h1>
@@ -30,7 +30,7 @@ Curious how it is built? The physics is real, and the tests play whole matches w
 
 ### Play against a bot
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/duel.jpg"><img src="docs/media/duel.webp" alt="Two robots set their first trees into the blue and the red containers. The score above counts 140 points for each" width="100%"></picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/duel.jpg"><img src="docs/media/duel.webp" alt="Two robots set their first trees into the blue and the red containers. The scoreboard of the hall counts 140 points for each" width="100%"></picture>
 
 The bot has the same robots, keys and rules as you. Of its three levels Rookie stops to think, and Champion does not. After the match you read why one of you had more, and the one thing to try next. You can also play alone against your best score, or practise without a clock.
 
@@ -48,7 +48,7 @@ Five matches against five other teams, as on the day of the finals. They get str
 
 ### Learn the penalties before they cost you a match
 
-<img src="docs/media/penalty.jpg" alt="The blue robot runs into the red one. A red card says: minus 100, hitting the opponent, your robot ran into the other robot or pushed it away" width="100%">
+<img src="docs/media/penalty.jpg" alt="The blue robot runs into the red one. A card says: minus 100, hitting the opponent, your robot ran into the other robot or pushed it away" width="100%">
 
 The referee says at once what you lost and why.
 
@@ -70,7 +70,7 @@ Each drill gives you one number to beat and up to three stars.
 
 **Ramp run.** Take a full load over the bumper, turn round and come home. Your best run drives along as a robot of glass.
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/ramp-run.jpg"><img src="docs/media/ramp-run.webp" alt="Tree Lifter drives over the yellow bumper and back with a tree in its claw. It crosses the finish line after 3.44 seconds, 0.7 seconds ahead of a robot of glass" width="100%"></picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/ramp-run.jpg"><img src="docs/media/ramp-run.webp" alt="Tree Lifter drives over the yellow bumper and back with a tree in its claw. It crosses the finish line after 3.99 seconds, 0.8 seconds ahead of a robot of glass" width="100%"></picture>
 
 **Nursery rush.** Bring two blocks and a cone home before the bot does. That is the first star, the other two are for your time.
 
