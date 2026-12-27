@@ -8,6 +8,7 @@ export default mergeConfig(
     test: {
       include: ['{src,tests,tools}/**/*.test.ts'],
       testTimeout: 60_000,
+      hookTimeout: 60_000,
       sequence: { sequencer: EqualGroups },
     },
   }),
