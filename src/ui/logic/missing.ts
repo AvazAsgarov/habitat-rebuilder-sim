@@ -4,6 +4,7 @@ import { lacks, type Lack, type SavedResult, type Step } from '../../progress';
 import { MATCH_SECONDS } from '../../spec/rules';
 import type { Advice } from './advice';
 import { makeBill } from './bill';
+import { modeOf, modeTitle } from './catalogue';
 import { starGoal } from './drill';
 import { formatClock, formatCount } from './format';
 import { opponentName } from './names';
@@ -71,12 +72,12 @@ function sentence(
     }
     case 'stars': {
       const { stars } = target as Extract<typeof target, { kind: 'stars' }>;
-      const mode = modes.find(({ id }) => id === result.modeId)!;
+      const mode = modeOf({ modes }, result.modeId);
       if (missing.includes(mode.id)) {
         const goal = starGoal(mode.drill!, result, stars);
         return `${formatCount(stars, 'star')}: ${goal}.`;
       }
-      const others = missing.map((id) => modes.find((one) => one.id === id)!.title);
+      const others = missing.map((id) => modeTitle({ modes }, id));
       return `Still open: ${others.join(' and ')}.`;
     }
     case 'tournament':
