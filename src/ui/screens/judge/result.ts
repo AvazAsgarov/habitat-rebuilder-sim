@@ -12,7 +12,7 @@ import { quietButtons } from '../../parts/quiet-buttons';
 import { rulePicture } from '../../parts/rule-pictures';
 import { mainButton, sheet } from '../../parts/sheet';
 import type { JudgedResult, UiActions } from '../../types';
-import { savedNote } from '../result/parts';
+import { comparison, savedNote } from '../result/parts';
 import { signOf } from './watching';
 
 /** Whoever holds the key for the last picture does not mean the next match. */
@@ -94,10 +94,9 @@ export function createJudgedResult(actions: UiActions) {
         ...(before === null
           ? []
           : [
-              el(
-                'p',
-                { class: isBest ? 'compare is-best' : 'compare' },
+              comparison(
                 isBest ? `New best! It was ${before}%.` : `Your best here is ${before}%.`,
+                isBest && 'is-best',
               ),
             ]),
         ...(worst
