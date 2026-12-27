@@ -342,6 +342,23 @@ describe('the view', () => {
       expect(size(shown()[0]!)).toBeLessThan(0.5);
     });
 
+    it('their sleeves fade out, because nobody is drawn behind them', () => {
+      const [hand] = view['hands'].of('blue');
+      const { position, color } = hand!.geometry.attributes;
+      const heights = Array.from({ length: position!.count }, (_, i) => position!.getY(i));
+      const [low, high] = [Math.min(...heights), Math.max(...heights)];
+      const left = (from: number, to: number): number[] =>
+        heights.flatMap((y, i) => {
+          const share = (y - low) / (high - low);
+          return share >= from && share <= to ? [color!.getW(i)] : [];
+        });
+      expect(Math.min(...left(0, 0.5))).toBe(1);
+      expect(Math.max(...left(0.97, 1))).toBeLessThan(0.05);
+      // What shines through a sleeve has to be drawn before it.
+      const robot = view['match']!.robots[0]!.bodies[0]!;
+      expect(hand!.renderOrder).toBeGreaterThan(robot.renderOrder);
+    });
+
     it('the menu shows none of them', () => {
       rescue({ blue: { since: 1 } });
       view.showIdle(robots[0]);

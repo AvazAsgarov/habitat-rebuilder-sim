@@ -13,6 +13,7 @@ import {
   InstancedMesh,
   LinearMipmapLinearFilter,
   LinearSRGBColorSpace,
+  type Material,
   Matrix4,
   Mesh,
   OneFactor,
@@ -33,6 +34,21 @@ import { Screen } from '../effects/screen';
 
 /** Drawn after every solid thing, and what is lit after that. */
 export const ORDER = { veil: 90, lit: 91, solid: 0 } as const;
+/** What fades out comes so much later than its neighbours. They have to be there to shine through. */
+const FADES_LATER = 5;
+/**
+ * For a material that is see-through and still drawn among the solid things: the veil, because what
+ * is lit has to come after it, and what fades out, because the veil has to come after it.
+ */
+export const SEE_THROUGH = {
+  blending: CustomBlending,
+  blendEquation: AddEquation,
+  blendSrc: SrcAlphaFactor,
+  blendDst: OneMinusSrcAlphaFactor,
+  // The canvas stays solid, or the page behind it would shine through.
+  blendSrcAlpha: ZeroFactor,
+  blendDstAlpha: OneFactor,
+} as const;
 /** Layer of the camera for the outlines. Everything is in layer 0 as well. */
 const LIT_LAYER = 1;
 /** The channel of the mask: red for the first things, green for the second ones. */
@@ -50,7 +66,8 @@ const HINT = 1e-6;
 
 /** Marks a mesh as lit, or puts it back among the others. */
 export function setLit(mesh: Mesh, role: Role | null): void {
-  mesh.renderOrder = role ? ORDER.lit : ORDER.solid;
+  const isFading = (mesh.material as Material).blending === CustomBlending;
+  mesh.renderOrder = (role ? ORDER.lit : ORDER.solid) + (isFading ? FADES_LATER : 0);
   mesh.layers.set(0);
   mesh.userData.role = role;
   if (role) mesh.layers.enable(LIT_LAYER);
@@ -89,14 +106,7 @@ export class SpotLight {
         fragmentShader: VEIL,
         depthTest: false,
         depthWrite: false,
-        // Among the solid things, because what is lit has to come after it.
-        blending: CustomBlending,
-        blendEquation: AddEquation,
-        blendSrc: SrcAlphaFactor,
-        blendDst: OneMinusSrcAlphaFactor,
-        // The canvas stays solid, or the page behind it would shine through.
-        blendSrcAlpha: ZeroFactor,
-        blendDstAlpha: OneFactor,
+        ...SEE_THROUGH,
       }),
     );
     this.veil.renderOrder = ORDER.veil;
@@ -107,7 +117,7 @@ export class SpotLight {
       uniforms: { channel },
       vertexShader: MASK_VERTEX,
       fragmentShader:
-        'uniform vec2 channel; void main() { gl_FragColor = vec4( channel, 0.0, 1.0 ); }',
+        'uniform vec2 channel; varying float vShare; void main() { gl_FragColor = vec4( channel * vShare, 0.0, 1.0 ); }',
       blending: AdditiveBlending,
       depthTest: false,
       depthWrite: false,
@@ -296,9 +306,15 @@ export class LitCopies {
 const matrix = new Matrix4();
 const color = new Color();
 
-/** Copies of one mesh have colours of their own, which must not get into the mask. */
+/**
+ * Copies of one mesh have colours of their own, which must not get into the mask. Of the colour only
+ * its fourth number counts: it is 1, or less where a thing fades out. There its outline fades, too.
+ */
 const MASK_VERTEX = /* glsl */ `
+  attribute vec4 color;
+  varying float vShare;
   void main() {
+    vShare = color.a;
     #include <begin_vertex>
     #include <project_vertex>
   }`;
@@ -349,7 +365,7 @@ const PAPER = /* glsl */ `
       near = max( near, maskAt( vAt + way ) );
       near = max( near, maskAt( vAt + 0.5 * way ) );
     }
-    return near * ( 1.0 - maskAt( vAt ) );
+    return max( near - maskAt( vAt ), 0.0 );
   }
   void main() {
     vec2 line = lines();

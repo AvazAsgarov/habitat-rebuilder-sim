@@ -1,5 +1,14 @@
 /** Two hands that hold a robot at both sides while its team puts it somewhere else. */
-import { Group, Matrix4, Mesh, SphereGeometry, Vector3, type MeshStandardMaterial } from 'three';
+import {
+  BufferAttribute,
+  Group,
+  Matrix4,
+  Mesh,
+  SphereGeometry,
+  Vector3,
+  type BufferGeometry,
+  type MeshStandardMaterial,
+} from 'three';
 import { REACH_SECONDS, type Rescue, type Rescues } from '../modes/rescues';
 import type { RobotDefinition } from '../robots/types';
 import { clamp, fromAxisAngle, rotate, type Transform, type Vec3 } from '../shared/math';
@@ -9,6 +18,8 @@ import type { FrameBlender } from './frames';
 import type { RobotModel } from './robots/model';
 import { TEAM_COLOR } from './shade/palette';
 import { roundedRect, Sculpt, type Finish, type Outline } from './shade/sculpt';
+import { surfaceMaterial } from './shade/surface';
+import { SEE_THROUGH, setLit } from './spot/light';
 
 const GLOVE: Finish = { color: 0xdcd8cc, roughness: 0.92 };
 const SIDES = [1, -1] as const;
@@ -20,7 +31,9 @@ const KNUCKLES: Vec3 = [0, 0.004, 0.02];
 /** Hand and forearm lean away from the robot by this angle, in radians. */
 const LEAN = 0.5;
 /** From the knuckles to the end of the sleeve. */
-const LENGTH = 0.42;
+const LENGTH = 0.62;
+/** An arm goes on to somebody whom we do not draw. So from here on it fades until nothing is left. */
+const FADES_FROM = 0.3;
 /** Out of this point the hand comes, and into it it goes again. */
 const ELBOW: Vec3 = [
   0,
@@ -91,12 +104,24 @@ const SLEEVE: Outline = [
   [0.0375, 0.137],
   [0.0345, 0.141],
   [0.038, 0.22],
-  [0.04, 0.3],
-  ...Array.from({ length: 8 }, (_, i): [number, number] => {
-    const angle = (i / 7) * (Math.PI / 2);
-    return [0.04 * Math.cos(angle), LENGTH - 0.034 * (1 - Math.sin(angle))];
-  }),
+  ...Array.from({ length: 13 }, (_, i): [number, number] => [
+    0.04 + 0.0006 * i,
+    FADES_FROM + ((LENGTH - FADES_FROM) * i) / 12,
+  ]),
 ];
+
+/** Gives each colour a fourth number: how much of the thing is there. */
+function fadeOut(shape: BufferGeometry): BufferGeometry {
+  const { position, color } = shape.attributes;
+  const faded = new BufferAttribute(new Float32Array(position!.count * 4), 4);
+  for (let i = 0; i < position!.count; i++) {
+    const [y, z] = [position!.getY(i) - KNUCKLES[1], position!.getZ(i) - KNUCKLES[2]];
+    const along = y * Math.cos(LEAN) + z * Math.sin(LEAN);
+    const left = ease(clamp((LENGTH - along) / (LENGTH - FADES_FROM), 0, 1));
+    faded.setXYZW(i, color!.getX(i), color!.getY(i), color!.getZ(i), left);
+  }
+  return shape.setAttribute('color', faded);
+}
 
 /** Where the two hands hold a robot, and which way each of them comes. */
 function gripsOf(robot: RobotDefinition, base: Transform) {
@@ -116,12 +141,17 @@ function gripsOf(robot: RobotDefinition, base: Transform) {
 export class Hands {
   readonly group = new Group();
   private readonly pairs: Readonly<Record<Team, readonly Mesh[]>>;
+  private readonly material: MeshStandardMaterial = surfaceMaterial(
+    { vertexColors: true, roughness: 1, metalness: 1, ...SEE_THROUGH },
+    { perVertex: true },
+  );
 
-  constructor(material: MeshStandardMaterial) {
+  constructor() {
     const pairOf = (team: Team): Mesh[] => {
-      const shape = drawHand(team).build();
+      const shape = fadeOut(drawHand(team).build());
       return SIDES.map(() => {
-        const mesh = new Mesh(shape, material);
+        const mesh = new Mesh(shape, this.material);
+        setLit(mesh, null);
         mesh.castShadow = mesh.receiveShadow = true;
         mesh.matrixAutoUpdate = mesh.visible = false;
         return mesh;
@@ -159,6 +189,7 @@ export class Hands {
 
   dispose(): void {
     for (const team of TEAMS) this.pairs[team][0]!.geometry.dispose();
+    this.material.dispose();
   }
 }
 

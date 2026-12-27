@@ -68,7 +68,7 @@ export class View implements GameView {
   private readonly menu = new MenuShow(isCalm);
   private readonly seats: Seats;
   private readonly robotMaterial: MeshStandardMaterial;
-  private readonly hands: Hands;
+  private readonly hands = new Hands();
   private readonly governor: QualityGovernor;
   private readonly blender = new FrameBlender<SessionStatus>();
   private readonly shelf = new RobotShelf();
@@ -98,7 +98,6 @@ export class View implements GameView {
       { vertexColors: true, roughness: 1, metalness: 1 },
       { perVertex: true },
     );
-    this.hands = new Hands(this.robotMaterial);
     this.drill = new DrillField(this.arena.floorShade);
     this.replay = new ReplayPicture(options, isCalm, this.arena.containers);
     const { scene } = this.arena;
