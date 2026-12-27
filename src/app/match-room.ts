@@ -318,7 +318,7 @@ export class MatchRoom {
     this.showStatus(status);
     this.checkPath(status);
     this.runToBeat.watch(status, scene);
-    this.thrift.hear(isSlow && !isPaused, performance.now());
+    if (!isPaused) this.thrift.hear(isSlow, performance.now());
     ui.showSpeedHelp(isPaused ? null : this.speedHelp(status, isSlow));
     if (events.length > 0) ui.addEvents(events);
     if (moments.length > 0) ui.addMoments(moments);

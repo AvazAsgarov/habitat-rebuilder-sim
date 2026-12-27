@@ -46,6 +46,20 @@ test('a computer that was only busy gets all of them back', () => {
   expect(drawn()).toBe(60);
 });
 
+test('a pause says nothing about the computer, however long it is', () => {
+  hear(true, 3);
+  clock += 60_000;
+  hear(true, 0.5);
+  expect(drawn()).toBe(60);
+  hear(true, 2);
+  hear(false, 10);
+  clock += 60_000;
+  hear(false, 3);
+  expect(drawn()).toBe(30);
+  hear(false, 4);
+  expect(drawn()).toBe(60);
+});
+
 test('a weak computer tries all of them more and more rarely', () => {
   // It is late whenever nothing is left out.
   let changes = 0;

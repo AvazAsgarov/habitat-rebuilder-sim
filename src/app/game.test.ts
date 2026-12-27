@@ -439,12 +439,29 @@ test('a match that stays late draws every second picture only, until it is on ti
   };
   startMatch();
   expect(drawn()).toBe(10);
-  for (let second = 0; second < 5; second++) {
-    update({}, { isSlow: true });
-    vi.advanceTimersByTime(1000);
-  }
+  const beLate = (seconds: number): void => {
+    for (let second = 0; second < seconds; second++) {
+      update({}, { isSlow: true });
+      vi.advanceTimersByTime(1000);
+    }
+  };
+  const takeABreak = (): void => {
+    actions.pause();
+    // What was on its way may still come. It says nothing about the computer, and neither does the break.
+    update();
+    vi.advanceTimersByTime(60_000);
+    actions.resume();
+  };
+  beLate(3);
+  takeABreak();
+  expect(drawn()).toBe(10);
+  beLate(3);
   expect(drawn()).toBe(5);
   expect(view.leaveOut).toHaveBeenCalledTimes(5);
+  update();
+  takeABreak();
+  update();
+  expect(drawn()).toBe(5);
   for (let second = 0; second < 17; second++) {
     update();
     vi.advanceTimersByTime(1000);
