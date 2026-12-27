@@ -1,9 +1,9 @@
 /** Plays a drill from the start to its result with an automatic driver, as the app does. */
 import type { PlayerInput } from '../../control/types';
-import { createWorld } from '../../sim';
 import type { WorldState } from '../../sim/types';
 import { Session } from '../session';
 import type { MatchResult, SessionOptions, SessionUpdate } from '../types';
+import { watchedWorld } from './watched-world';
 
 export interface DrillPilot {
   /** The keys for the next step. */
@@ -29,21 +29,15 @@ export async function playDrill(
   pilot: DrillPilot,
   watch: (update: SessionUpdate, state: WorldState) => void = () => {},
 ): Promise<MatchResult> {
-  let seen!: WorldState;
-  const session = await Session.create(options, async (setup) => {
-    const world = await createWorld(setup);
-    const observe = world.observe.bind(world);
-    // The session looks at the world once in every step; the driver sees the same.
-    world.observe = () => (seen = observe());
-    return world;
-  });
+  const { makeWorld, look } = watchedWorld();
+  const session = await Session.create(options, makeWorld);
   try {
     for (;;) {
       const update = session.update();
-      watch(update, seen);
+      watch(update, look());
       if (update.result) return update.result;
       if (update.status.phase === 'running') {
-        session.setInput(pilot.next(seen));
+        session.setInput(pilot.next(look()));
         if (pilot.wantsRescue) session.rescue();
       }
       session.step();

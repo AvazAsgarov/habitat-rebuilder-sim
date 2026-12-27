@@ -2,6 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { MODES } from '../../src/modes';
 import { ROBOTS } from '../../src/robots';
 import { drawRarely } from './draw-rarely';
+import { pauseMenu, resultPage, startButton, startMatch } from './pages';
 import { expect, test } from './problems';
 import { result, visitWith } from './visit';
 
@@ -126,10 +127,9 @@ for (const [width, height] of [
     await visitWith(page, {
       settings: { modeId: 'bot-match', botSkill: 'champion', level: 'medium', quality: 'fast' },
     });
-    await page.getByRole('button', { name: 'Start' }).click();
-    await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+    await startMatch(page);
     await page.keyboard.press('Escape');
-    const pause = page.getByRole('dialog', { name: 'Paused' });
+    const pause = pauseMenu(page);
     for (const name of ['Full screen', 'Continue', 'Start again', 'Leave']) {
       await expect(pause.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
     }
@@ -155,8 +155,7 @@ test('on a small notebook every step of a tree is in view', async ({ page }) => 
 
 test('the pause menu shows the steps of the robot in the match', async ({ page }) => {
   await visitWith(page, { settings: { robotId: rollerTube!.id, quality: 'fast' } });
-  await page.getByRole('button', { name: 'Start' }).click();
-  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+  await startMatch(page);
   await page.keyboard.press('Escape');
   await page.getByRole('tab', { name: 'How to build a tree' }).click();
   await expect(page.getByRole('dialog').locator('.recipe li strong')).toHaveText(
@@ -287,8 +286,7 @@ test('the mode is remembered after leaving a match and after a reload', async ({
   await page.goto('/');
   const solo = page.getByRole('radio', { name: 'Solo match' });
   await solo.check({ force: true });
-  await page.getByRole('button', { name: 'Start' }).click();
-  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+  await startMatch(page);
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
   await page.getByRole('button', { name: /^Leave/ }).click();
@@ -333,7 +331,7 @@ test('what opens a page is there, beside the mode that can start', async ({ page
   await page.goto('/');
   await page.locator('.group', { hasText: 'Think' }).click();
   await expect(page.getByRole('radio', { name: 'Be the referee' })).toBeChecked();
-  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+  await expect(startButton(page)).toBeVisible();
   // Bots drive both robots, so there is nothing to choose about them.
   for (const name of ['Champion', 'Hard']) {
     await expect(page.locator('.front label', { hasText: name })).toBeHidden();
@@ -393,13 +391,12 @@ test('the arrows go through all entries, also those that open a page', async ({ 
 test('the next step starts from every group and leaves its own one open', async ({ page }) => {
   await page.goto('/');
   await page.locator('.group', { hasText: 'Think' }).click();
-  await page.getByRole('button', { name: /^Next step/ }).click();
-  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+  await startMatch(page, page.getByRole('button', { name: /^Next step/ }));
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
   await page.getByRole('button', { name: /^Leave/ }).click();
   await expect(group(page, 'Play')).toBeChecked();
-  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+  await expect(startButton(page)).toBeVisible();
 });
 
 test('in a small window the plate shows one name, and the change is still spoken', async ({
@@ -431,13 +428,12 @@ test('the result says so when the browser cannot keep it', async ({ page }) => {
     };
   });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Start' }).click();
-  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+  await startMatch(page);
   await page.waitForTimeout(1000);
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
   await page.getByRole('button', { name: /^End and count/ }).click();
-  const shown = page.getByLabel('Result', { exact: true });
+  const shown = resultPage(page);
   await expect(shown).toContainText('Not saved:', { timeout: 30_000 });
   await expect(shown).toContainText('Place one block first');
   // Nothing was earned and nothing was paid.

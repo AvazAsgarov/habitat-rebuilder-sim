@@ -15,7 +15,9 @@ import type { Settings } from '../../src/progress/types';
 import { side, trees, type Counts } from '../../src/ui/logic/testing';
 import { stakes } from '../../src/ui/logic/tournament-words';
 import { makeUp } from './made-up';
+import { display, FIRST_PICTURE, matchBegins, pauseMenu, resultPage } from './pages';
 import { expect, test } from './problems';
+import { pressUntil } from './quiet-keys';
 import { visitWith } from './visit';
 
 const NEW = begin(2027, OWN);
@@ -32,7 +34,6 @@ const button = (page: Page, name: string | RegExp) => page.getByRole('button', {
 const matches = (page: Page) => page.getByRole('list', { name: 'Matches' }).locator('.round');
 const row = (page: Page, team: string) =>
   page.getByRole('table', { name: 'Table' }).getByRole('row', { name: team });
-const result = (page: Page) => page.getByLabel('Result', { exact: true });
 
 async function open(page: Page, tournament: Tournament, more: Partial<Settings> = {}) {
   await visitWith(page, { settings: { ...settings, ...more }, tournament });
@@ -60,24 +61,20 @@ test('from the first match to the table with the keyboard alone, and it is there
   await expect(page.getByRole('heading', { name: rival.name })).toBeVisible();
   await page.keyboard.press('Enter');
 
-  const display = page.getByLabel('Match display');
-  await expect(display.getByRole('group', { name: rival.name })).toBeVisible({ timeout: 30_000 });
+  await expect(display(page).getByRole('group', { name: rival.name })).toBeVisible(FIRST_PICTURE);
   await say({ status: { phase: 'countdown', countdown: 3 } });
-  await expect(display.getByText('Match 1 of 5')).toBeVisible();
+  await expect(display(page).getByText('Match 1 of 5')).toBeVisible();
   await say({
     status: { phase: 'finished', countdown: 0, elapsed: 180, remaining: 0 },
     result: ended(NEW, trees(2), trees(1)),
   });
   // Here nobody is "the bot".
-  await expect(result(page)).toContainText(`Finished trees: you 2, ${rival.name} 1.`);
-  await expect(result(page)).not.toContainText(/\bbot\b/i);
+  await expect(resultPage(page)).toContainText(`Finished trees: you 2, ${rival.name} 1.`);
+  await expect(resultPage(page)).not.toContainText(/\bbot\b/i);
   await expect(button(page, 'Play again')).toBeHidden();
   await expect(button(page, 'Home')).toBeHidden();
   // The page takes no key for a moment after a match.
-  await expect(async () => {
-    await page.keyboard.press('Enter');
-    await expect(heading(page)).toBeVisible({ timeout: 500 });
-  }).toPass({ timeout: 30_000 });
+  await pressUntil(page, 'Enter', () => expect(heading(page)).toBeVisible({ timeout: 500 }));
 
   await expect(matches(page).first()).toContainText('280 to 140');
   await expect(matches(page).first()).toContainText('Won');
@@ -95,12 +92,9 @@ test('a match that is left does not count, and the table says so', async ({ page
   await makeUp(page);
   await open(page, MID);
   await button(page, 'Start match 3').click();
-  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
-  const pause = page.getByRole('dialog', { name: 'Paused' });
-  await expect(async () => {
-    await page.keyboard.press('Escape');
-    await expect(pause).toBeVisible({ timeout: 500 });
-  }).toPass({ timeout: 30_000 });
+  await matchBegins(page);
+  const pause = pauseMenu(page);
+  await pressUntil(page, 'Escape', () => expect(pause).toBeVisible({ timeout: 500 }));
   const { name } = nextMatch(MID)!.rival;
   await expect(pause).toContainText(`against ${name}`);
   await expect(pause).toContainText(new RegExp(`You\\s*0\\s*${name}\\s*0`));
@@ -131,14 +125,13 @@ test('two on one robot check the keys of a crew, and only once', async ({ page }
   await button(page, 'Start match 1').click();
   await expect(page.getByRole('heading', { name: 'Keyboard check' })).toBeVisible();
   await button(page, 'Skip').click();
-  const display = page.getByLabel('Match display');
-  await expect(display).toBeVisible({ timeout: 30_000 });
+  await matchBegins(page);
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
+  await expect(pauseMenu(page)).toBeVisible();
   await page.reload();
   await door(page).click();
   await button(page, 'Start match 1').click();
-  await expect(display).toBeVisible({ timeout: 30_000 });
+  await matchBegins(page);
 });
 
 test('a new tournament in the middle of one asks before it deletes the table', async ({ page }) => {
@@ -161,7 +154,7 @@ test('in the end it says the place, how steady it was, and what to practise', as
   await expect(page.getByText('Your matches brought \u221290 to 330.')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Leave no loose piece behind' })).toBeVisible();
   await button(page, /^Practise/).click();
-  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+  await matchBegins(page);
   await expect(page.locator('.duel')).toBeHidden();
 });
 

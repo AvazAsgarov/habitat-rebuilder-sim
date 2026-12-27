@@ -1,9 +1,19 @@
 /**
  * Somebody plays all evening in one tab. Whatever belongs to a match, a replay or a page of the menu
  * has to go with it. This test counts things and measures no time, so a slow machine counts the same.
+ * Nobody looks at the pictures, so nothing is drawn: without a graphics card that took three minutes.
  */
 import type { Page } from '@playwright/test';
 import { makeUpMatches, openLab } from './made-up-lab';
+import {
+  clock,
+  FIRST_PICTURE,
+  pauseMenu,
+  playMode,
+  replayPage,
+  resultPage,
+  startButton,
+} from './pages';
 import { expect, test } from './problems';
 import { visitWith } from './visit';
 
@@ -14,7 +24,7 @@ declare global {
   }
 }
 
-/** Notes down everything that the page makes on the graphics card and gives back. */
+/** Notes down everything that the page makes on the graphics card and gives back, and draws nothing. */
 async function watchCard(page: Page): Promise<void> {
   await page.addInitScript(() => {
     window.onCard = {};
@@ -22,6 +32,9 @@ async function watchCard(page: Page): Promise<void> {
       string,
       (this: unknown, thing?: object) => object | undefined
     >;
+    for (const shape of ['Arrays', 'Elements']) {
+      card[`draw${shape}`] = card[`draw${shape}Instanced`] = () => undefined;
+    }
     for (const kind of ['Buffer', 'Texture', 'Framebuffer', 'Program', 'VertexArray']) {
       const [make, remove] = [card[`create${kind}`]!, card[`delete${kind}`]!];
       window.onCard[kind] = 0;
@@ -55,19 +68,15 @@ async function count(page: Page) {
 
 const press = (page: Page, name: string | RegExp): Promise<void> =>
   page.getByRole('button', { name, exact: true }).click();
-const paused = (page: Page) => page.getByRole('dialog', { name: 'Paused' });
 
-async function start(page: Page, what: 'Play' | 'Train' | 'Think', mode: string): Promise<void> {
+async function start(page: Page, what: 'Play' | 'Train', mode: string): Promise<void> {
   await page.getByRole('group', { name: 'What to do' }).getByText(what).click();
-  await page.getByRole('group', { name: 'Mode' }).getByText(mode).click();
-  await press(page, 'Start');
-  const place = mode === 'Be the referee' ? mode : 'Match display';
-  await expect(page.getByLabel(place, { exact: true })).toBeVisible({ timeout: 30_000 });
+  await playMode(page, mode);
 }
 
 async function pause(page: Page): Promise<void> {
   await page.keyboard.press('Escape');
-  await expect(paused(page)).toBeVisible();
+  await expect(pauseMenu(page)).toBeVisible();
 }
 
 /** Every worker of the lab has a physics engine of its own, and three of them stay for watching. */
@@ -82,30 +91,38 @@ async function visitLab(page: Page): Promise<void> {
   await expect.poll(workers).toBe(0);
 }
 
+/** Two bots play while somebody looks at them. */
+async function visitJudge(page: Page): Promise<void> {
+  await page.getByRole('group', { name: 'What to do' }).getByText('Think').click();
+  await page.getByRole('group', { name: 'Mode' }).getByText('Be the referee').click();
+  await startButton(page).click();
+  await expect(page.getByRole('region', { name: 'Be the referee' })).toBeVisible(FIRST_PICTURE);
+  await pause(page);
+  await press(page, /^Leave/);
+}
+
 /** All that there is, one after the other: an evening, only shorter. */
 async function round(page: Page): Promise<void> {
   await start(page, 'Play', 'Full match');
   // Before the clock runs there is nothing to see again.
-  await expect(page.getByRole('timer')).toHaveText(/^2:/, { timeout: 30_000 });
+  await expect(clock(page)).toHaveText(/^2:/, FIRST_PICTURE);
   await pause(page);
   await page.keyboard.press('KeyV');
-  await expect(page.getByRole('dialog', { name: 'Replay' })).toBeVisible();
+  await expect(replayPage(page)).toBeVisible();
   await page.keyboard.press('Escape');
   await press(page, /^End/);
-  await expect(page.getByLabel('Result', { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(resultPage(page)).toBeVisible(FIRST_PICTURE);
   await press(page, 'Home');
 
   await start(page, 'Train', 'Precision');
   await pause(page);
   await press(page, /^Again/);
-  await expect(paused(page)).toBeHidden();
+  await expect(pauseMenu(page)).toBeHidden();
   await pause(page);
   await press(page, /^Leave/);
 
   await visitLab(page);
-  await start(page, 'Think', 'Be the referee');
-  await pause(page);
-  await press(page, /^Leave/);
+  await visitJudge(page);
   await press(page, 'Next robot');
   await press(page, 'Previous robot');
 }

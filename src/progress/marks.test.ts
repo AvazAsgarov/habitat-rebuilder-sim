@@ -21,15 +21,16 @@ test('a wrong call costs as much as one that is missing', () => {
 
 test('keeps the better mark of each match', () => {
   keepMark(1, mark(5, 5));
-  expect(keepMark(1, mark(8, 2))).toEqual({ 1: mark(8, 2) });
-  expect(keepMark(1, mark(3, 7))).toEqual({ 1: mark(8, 2) });
+  expect(keepMark(1, mark(8, 2))).toEqual({ marks: { 1: mark(8, 2) }, isSaved: true });
+  expect(keepMark(1, mark(3, 7))).toEqual({ marks: { 1: mark(8, 2) }, isSaved: true });
   keepMark(4, mark(1));
   expect(loadMarks()).toEqual({ 1: mark(8, 2), 4: mark(1) });
 });
 
 test('without storage a mark lasts as long as the page', () => {
   vi.stubGlobal('localStorage', undefined);
-  expect(keepMark(2, mark(4), { 1: mark(3) })).toEqual({ 1: mark(3), 2: mark(4) });
+  const marks = { 1: mark(3), 2: mark(4) };
+  expect(keepMark(2, mark(4), { 1: mark(3) })).toEqual({ marks, isSaved: false });
 });
 
 test('ignores what it does not understand', () => {

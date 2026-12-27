@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { drawRarely } from './draw-rarely';
 import { tabTo } from './keyboard';
+import { matchBegins, pauseMenu } from './pages';
 import { expect, test } from './problems';
 
 // Wide enough for the names of all robots, small enough for a machine without a graphics card.
@@ -25,9 +26,9 @@ test('with the keyboard alone: choose each robot, play it, and find its keys @ev
     if (index > 0) await page.keyboard.press('ArrowRight');
     await expect(chosen(page, name)).toBeChecked();
     await page.keyboard.press('Enter');
-    await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+    await matchBegins(page);
     await page.keyboard.press('Escape');
-    const pause = page.getByRole('dialog', { name: 'Paused' });
+    const pause = pauseMenu(page);
     await expect(pause).toContainText(name);
     await expect(pause.getByText(key)).toBeVisible();
     // For a quarter of a second the menu ignores Enter: it may still be held from driving.
@@ -106,7 +107,7 @@ test('Enter starts the next step also after a drag, when no button has the focus
   await page.mouse.up();
   await expect(page.getByRole('button', { name: /^Next step/ })).not.toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+  await matchBegins(page);
 });
 
 test('on a small notebook the page of every robot shows a whole tree without scrolling', async ({
@@ -123,5 +124,22 @@ test('on a small notebook the page of every robot shows a whole tree without scr
     expect(steps.length).toBeGreaterThan(3);
     for (const step of steps) await expect(step).toBeInViewport({ ratio: 1 });
     await page.keyboard.press('Escape');
+  }
+});
+
+test('in a small window the plate with the names stays beside the page of the robot', async ({
+  page,
+}) => {
+  await drawRarely(page);
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Robot', exact: true }).click();
+  for (const { name } of ROBOTS) {
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+    const sheet = (await page.locator('.home .sheet-drawer').boundingBox())!;
+    const plate = (await page.locator('.home .picker').boundingBox())!;
+    expect(plate.x).toBeGreaterThanOrEqual(sheet.x + sheet.width);
+    expect(plate.x + plate.width).toBeLessThanOrEqual(640);
+    await page.getByRole('button', { name: 'Next robot' }).click();
   }
 });
