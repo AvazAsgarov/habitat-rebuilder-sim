@@ -468,10 +468,11 @@ export class Game implements UiActions {
     this.ui.updateSettings(this.settingsHere);
   }
 
+  /** Without a match the worker may hold one to judge, in which nobody but bots drives. */
   private changePace(pace: Pace, team: Team): void {
+    if (this.screen !== 'match' && this.screen !== 'paused') return;
     this.send({ type: 'pace', pace, team });
-    const isPlaying = this.screen === 'match' || this.screen === 'paused';
-    if (isPlaying) this.runToBeat.changePace(pace);
+    this.runToBeat.changePace(pace);
   }
 
   chooseCamera(camera: CameraMode, team?: Team): void {
