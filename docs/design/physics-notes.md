@@ -374,6 +374,8 @@ So the full hall costs up to 0.4 ms from the cameras of a match and up to 1.1 ms
 
 After this table the scoreboard moved from the back wall to the barrier, where it fills more of the picture. We measured again on the same day, and the full hall costs the same: up to 0.4 ms from the cameras of a match and up to 1.1 ms with all of it in view. At balanced quality it was 0.3 and 0.8 ms.
 
+On 27 December 2026 children came to sit on the floor in front of the barrier, and we measured once more at high quality. The computer had other work at the same time, so every number was higher, also with an empty hall: 9.4 ms instead of 6.4 ms in the picture of a driver. The full hall cost up to 0.8 ms from the cameras of a match and up to 1.2 ms with all of it in view. The people at the barriers cost 0.5 ms at most, as before.
+
 Two halves pay no more than one picture, because each of them shows only half as much. At high quality the hall cost both together 0.3 ms from the cameras of a match and 1.1 ms with all of it in view twice.
 
 In the real page at 1920 x 1080 and automatic quality, with a full hall and with an empty one in turn, two runs each:
@@ -386,6 +388,8 @@ In the real page at 1920 x 1080 and automatic quality, with a full hall and with
 | Two players | empty | 60 and 60 | 16.9 and 17.0 ms | 7.0 and 6.8 ms | 273 and 180 ms |
 
 At high quality two players had 60 pictures per second in all four runs, too. The slowest picture took 17.0 ms, and the GPU needed 10.8 and 10.3 ms with a full hall and 9.9 and 8.5 ms with an empty one.
+
+With the children, one run each on 27 December 2026 at high quality: 60 pictures per second against the bot, with two players and in a replay. The slowest picture took 17.0 ms, and the GPU needed 11.3, 11.5 and 8.5 ms. At balanced quality a match against the bot ran at 60, too, with 8.0 ms.
 
 **The menu and the start of a match** pay nothing for the hall, because it is built last, while the menu is open. We measured this on 27 December 2026 in the real page at 1920 x 1080. A script clicked on two modes in turn from the first moment of the menu, and pressed Start a few seconds later. The browser had shown the page once before. There were four starts with a full hall and two with each of the others.
 
