@@ -114,8 +114,8 @@ export class ReplayPicture {
     return this.spot.rehearse();
   }
 
-  resize(width: number, height: number, ratio: number): void {
-    this.eye.resize(width, height, ratio);
+  resize(width: number, height: number, ratio: number, rem: number): void {
+    this.eye.resize(width, height, ratio, rem);
     this.spot.resize(width, height, ratio);
   }
 

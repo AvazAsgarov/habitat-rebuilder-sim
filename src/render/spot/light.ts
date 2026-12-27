@@ -236,7 +236,7 @@ export class SpotLight {
 
   private placeSpots(camera: PerspectiveCamera): void {
     const { width, height } = this;
-    const screen = new Screen(camera, width, height, false);
+    const screen = new Screen(camera, width, height);
     const radius = clamp(RING.share * height, RING.least, RING.most);
     const closing = this.isCalm() ? 1 : clamp(this.age / CLOSING, 0, 1);
     const wide = 1 + 2.2 * (1 - closing) ** 3;

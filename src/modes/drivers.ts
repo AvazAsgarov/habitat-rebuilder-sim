@@ -20,8 +20,9 @@ import {
 import { createBot } from '../control/bot';
 import type { Bot, BotOptions, BotOrder } from '../control/bot/types';
 import type { Action, Pace, PlayerInput } from '../control/types';
-import { PACES } from '../progress';
+import { isFaster } from '../progress';
 import { getRobot } from '../robots';
+import { robotOf } from '../sim/robot-of';
 import type { WorldState } from '../sim/types';
 import { otherTeam, type Team } from '../spec/field';
 import { isBot, type SessionOptions } from './types';
@@ -152,7 +153,7 @@ export class Player implements Bot {
   }
 
   update(state: WorldState, dt: number): BotOrder {
-    const robot = state.robots.find(({ team }) => team === this.team)!;
+    const robot = robotOf(state, this.team);
     const { held, pressed } = this;
     // Also a press that was over before the next picture.
     const isDown = held.has('rescue') || pressed.has('rescue');
@@ -182,8 +183,7 @@ export class Player implements Bot {
   }
 }
 
-const faster = (one: Pace, other: Pace): Pace =>
-  PACES.indexOf(one) > PACES.indexOf(other) ? one : other;
+const faster = (one: Pace, other: Pace): Pace => (isFaster(one, other) ? one : other);
 
 /** Everyone who drives in this match. */
 export interface Seats {

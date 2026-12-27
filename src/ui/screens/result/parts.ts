@@ -1,15 +1,20 @@
 /** What both kinds of result share. */
-import type { MatchResult } from '../../../modes/types';
-import { pathOf } from '../../../progress';
+import type { MatchResult, OpponentResult } from '../../../modes/types';
+import { pathOf, wasStopped } from '../../../progress';
 import type { RobotMeasurement } from '../../../robots/measured';
+import { mightDisqualify } from '../../../rules';
 import type { RuleEvent, TeamScore } from '../../../rules/types';
 import { adviceFor, type Advice, type OwnMatch } from '../../logic/advice';
 import { makeBill, type Bill } from '../../logic/bill';
+import { modeOf, robotName, robotOf } from '../../logic/catalogue';
 import { hitsLine } from '../../logic/damage';
-import { el } from '../../parts/dom';
+import { formatMoment } from '../../logic/format';
+import { conditionsOf } from '../../logic/names';
+import { SIDE_NAMES, type Whose } from '../../logic/team-words';
+import { el, type Child } from '../../parts/dom';
 import { icon } from '../../parts/icons';
 import type { AboutResult, UiData } from '../../types';
-import type { ResultPage } from './page';
+import { TITLE_ID, type ResultPage } from './page';
 
 /** The bill of one team. It has to add up to what the referee says. */
 export function billOf(score: TeamScore, log: readonly RuleEvent[]): Bill {
@@ -19,6 +24,45 @@ export function billOf(score: TeamScore, log: readonly RuleEvent[]): Bill {
   }
   return bill;
 }
+
+/** Who has won, in these words. A match that was stopped has no winner. */
+export function endingTitle(result: MatchResult, words: string): HTMLElement {
+  const isStopped = wasStopped(result);
+  return el(
+    'h1',
+    { id: TITLE_ID, class: isStopped ? '' : 'is-ending' },
+    isStopped ? `Stopped ${formatMoment(result.seconds, null)}` : words,
+  );
+}
+
+/** What one person played with, and what comes after that in the same line. */
+export const playedWith = (
+  data: UiData,
+  result: MatchResult,
+  ...more: readonly Child[]
+): HTMLElement =>
+  el(
+    'p',
+    { class: 'played-with' },
+    el('strong', {}, robotName(data, result.robotId)),
+    `, ${conditionsOf(result)}`,
+    ...more,
+  );
+
+/** Said right below the headline: it may matter more than the points. */
+export function hitsWarning({ play }: Bill, side: Whose): HTMLElement | null {
+  const hits = play.find(({ rule, count }) => mightDisqualify({ rule: rule.id, count }));
+  if (!hits) return null;
+  const text =
+    side === 'you'
+      ? `${hits.count} hits: a real referee might disqualify you.`
+      : `${SIDE_NAMES[side]}: ${hits.count} hits. A real referee might disqualify the team.`;
+  return el('p', { class: 'result-warning' }, text);
+}
+
+/** The result next to an earlier one. */
+export const comparison = (text: string, look: 'is-best' | 'is-practice' | false): HTMLElement =>
+  el('p', { class: look ? `compare ${look}` : 'compare' }, text);
 
 export const NO_WINNER: Advice = {
   title: 'No winner',
@@ -33,17 +77,11 @@ export const note = (text: string): HTMLElement =>
 export const savedNote = (saved: boolean): HTMLElement | null => (saved ? null : note(NOT_SAVED));
 
 /** Only in a match with breakdowns: how the robot was treated. */
-export const hitsNote = ({ damage }: MatchResult): HTMLElement | null =>
+export const hitsNote = ({ damage }: MatchResult | OpponentResult): HTMLElement | null =>
   damage ? el('p', { class: 'hits' }, hitsLine(damage)) : null;
 
-export const modeTitle = ({ modes }: UiData, { modeId }: MatchResult): string =>
-  modes.find(({ id }) => id === modeId)?.title ?? modeId;
-
-export const matchSeconds = ({ modes }: UiData, { modeId }: MatchResult): number | null =>
-  modes.find(({ id }) => id === modeId)?.seconds ?? null;
-
-export const robotName = ({ robots }: UiData, robotId: string): string =>
-  robots.find(({ id }) => id === robotId)?.name ?? robotId;
+export const matchSeconds = (data: UiData, { modeId }: MatchResult): number | null =>
+  modeOf(data, modeId).seconds;
 
 /** The measured drivers played whole matches, so only a whole match is compared with them. */
 function measuredFor(data: UiData, result: MatchResult): RobotMeasurement | null {
@@ -66,7 +104,7 @@ export function nextStep(
     bill,
     ...{ trees: score.trees, treeValue, team, pace, level },
     ...{ hasPlaced: isDone('first-block'), hasBuilt: isDone('first-tree') },
-    capacity: data.robots.find(({ id }) => id === robotId)?.capacity ?? 1,
+    capacity: robotOf(data, robotId).capacity,
     measured: measuredFor(data, result),
     ...(defeat && { defeat }),
   });

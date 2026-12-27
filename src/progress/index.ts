@@ -12,6 +12,7 @@ export { checkFor, chooseFor, friendOn, isForTwo } from './company';
 export {
   bestRun,
   clearBestRuns,
+  drillRecord,
   followBestRuns,
   isOutdated,
   keepBestRun,
@@ -49,7 +50,7 @@ export {
   type Mark,
   type Marks,
 } from './marks';
-export { CAMERAS, LEVELS, PACES, paceOf } from './choices';
+export { CAMERAS, isFaster, LEVELS, PACES, paceOf } from './choices';
 export { isKnown, markKnown, type Hint } from './hints';
 export { DEFAULT_SETTINGS, loadSettings, saveSettings } from './settings';
 export type * from './types';

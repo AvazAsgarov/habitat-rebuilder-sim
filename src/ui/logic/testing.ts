@@ -1,5 +1,7 @@
 /** Made-up points, penalties, results and robots, for tests of what the screens say about them. */
 import type { MatchResult, RobotStatus } from '../../modes/types';
+import type { BestRun, SavedResult } from '../../progress';
+import { EDITION } from '../../replay';
 import { ROBOTS } from '../../robots';
 import type { RuleEvent, TeamScore } from '../../rules/types';
 import type { Vec3 } from '../../shared/math';
@@ -63,10 +65,26 @@ export function side(
   };
 }
 
+const DATE = '2027-01-02T10:00:00.000Z';
+
 /** A whole solo match in which nothing happened. */
 export const matchResult = (change: Partial<MatchResult> = {}): MatchResult => ({
   ...{ modeId: 'solo-match', robotId: ROBOTS[0]!.id, level: 'easy', pace: 'calm', team: 'blue' },
   ...{ seed: 1, treeValue: 140, seconds: 180, rewinds: 0, ...side('blue', {}) },
+  ...change,
+});
+
+/** The same match as the browser keeps it. */
+export const savedResult = (change: Partial<SavedResult> = {}): SavedResult => ({
+  ...{ date: DATE, modeId: 'solo-match', robotId: ROBOTS[0]!.id, level: 'easy', pace: 'calm' },
+  ...{ treeValue: 140, seconds: 180, total: 0, earned: 0, penalties: 0, trees: 0 },
+  ...change,
+});
+
+/** A drill in which less is better, with all stars. */
+export const bestRun = (change: Partial<BestRun> = {}): BestRun => ({
+  ...{ modeId: 'ramp-run', robotId: ROBOTS[0]!.id, pace: 'calm', level: 'easy', value: 9.7 },
+  ...{ better: 'lower', stars: 3, mostStars: 3, date: DATE, version: '0.4.0', edition: EDITION },
   ...change,
 });
 

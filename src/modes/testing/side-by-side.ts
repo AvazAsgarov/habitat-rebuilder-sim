@@ -3,9 +3,8 @@ import { Autopilot } from '../../control/autopilot';
 import { getRobot } from '../../robots';
 import type { WorldState } from '../../sim/types';
 import type { Team } from '../../spec/field';
-import { Session, type SessionOptions, type SessionUpdate } from '../index';
-import type { Step } from './taped-match';
-import { watchedWorld } from './watched-world';
+import type { Session, SessionOptions, SessionUpdate } from '../index';
+import { startMatch, type Step } from './taped-match';
 
 const RATE = 120;
 /** The first block stands in its container. */
@@ -17,15 +16,7 @@ const open: Session[] = [];
 export const closeAll = (): void => open.splice(0).forEach((session) => session.dispose());
 
 export async function start(change: Partial<SessionOptions>) {
-  const { makeWorld, look } = watchedWorld();
-  const session = await Session.create(
-    {
-      ...{ modeId: 'solo-match', robotId: ROBOTS.blue, team: 'blue', seed: 5 },
-      ...{ level: 'easy', treeValue: 140 },
-      ...change,
-    },
-    makeWorld,
-  );
+  const { session, look } = await startMatch({ robotId: ROBOTS.blue, ...change });
   open.push(session);
   while (session.update().status.phase === 'countdown') session.step();
   return { session, look };

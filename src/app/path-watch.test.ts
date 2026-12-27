@@ -23,8 +23,7 @@ const at = (carrying: number, z: number, earned = 0, trees = 0, rewinds = 0) =>
 
 /** The ids of what is reached by these moments, in this order. */
 function seen(modeId: string, moments: readonly SessionStatus[], known = NOTHING): string[] {
-  const watch = new PathWatch();
-  watch.start(getMode(modeId), known, null);
+  const watch = new PathWatch(getMode(modeId), known, null);
   return moments.flatMap((moment) => watch.see(moment).map(({ id }) => id));
 }
 
@@ -62,9 +61,12 @@ test('nothing is told twice, and nothing that was done before', () => {
 });
 
 test('a step that is played once more can be reached once more', () => {
-  const watch = new PathWatch();
   const step = SKILLS.find(({ id }) => id === 'first-block')!;
-  watch.start(getMode('free-practice'), { ...NOTHING, steps: ['first-block'] }, step);
+  const watch = new PathWatch(
+    getMode('free-practice'),
+    { ...NOTHING, steps: ['first-block'] },
+    step,
+  );
   watch.see(at(0, HOME));
   expect(watch.see(at(0, HOME, 10))).toEqual([step]);
 });
@@ -75,8 +77,7 @@ describe.each(TEAMS)('in the real physics, on %s', (team) => {
     ['precision', precisionPilot, ['first-block', 'first-tree']],
   ] as const)('%s shows what its driver can do', async (modeId, pilotOf, wanted) => {
     const options = drillOptions({ modeId, robotId: ROBOTS[0]!.id, seed: 5, team });
-    const watch = new PathWatch();
-    watch.start(getMode(modeId), NOTHING, null);
+    const watch = new PathWatch(getMode(modeId), NOTHING, null);
     const reached: string[] = [];
     const { drill } = await playDrill(options, pilotOf(options, LEARNER), ({ status }) => {
       reached.push(...watch.see(status).map(({ id }) => id));

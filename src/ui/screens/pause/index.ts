@@ -1,45 +1,37 @@
 /** The pause menu: what to do next on the left, the keys and the way to a tree on the right. */
-import { SIDES, TEAM_AT, type Side } from '../../control';
-import { allowsRewind } from '../../modes';
-import type { Rival } from '../../modes/tournament';
-import type { ModeDefinition, SessionStatus } from '../../modes/types';
-import { paceOf } from '../../progress';
-import type { Settings, Volume } from '../../progress/types';
-import type { RobotDefinition } from '../../robots/types';
-import { otherTeam } from '../../spec/field';
-import { penaltiesOf } from '../logic/bill';
-import { runFacts } from '../logic/drill';
-import { formatClock, formatPoints } from '../logic/format';
-import { pageKey } from '../logic/key-names';
-import { fitsTwo, TOO_NARROW } from '../logic/halves';
-import { LEVEL_NAMES } from '../logic/names';
-import { choiceOf, choose } from '../logic/people';
-import { QUIET_MS } from '../logic/quiet';
-import { SIDE_NAMES } from '../logic/team-words';
-import { el, walkWithArrows } from '../parts/dom';
-import { duelRules } from '../parts/duel-rules';
-import { createFullScreenButton } from '../parts/full-screen';
-import { createKeyCheck } from '../parts/key-check';
-import { keycaps, keyOverview } from '../parts/keycaps';
-import { SKILL_NAMES } from '../parts/opponent-choice';
-import { ruleLink } from '../parts/rule-link';
-import { quietButtons } from '../parts/quiet-buttons';
-import { treeRecipe } from '../parts/recipe';
+import { SIDES, TEAM_AT, type Side } from '../../../control';
+import { allowsRewind } from '../../../modes';
+import type { Rival } from '../../../modes/tournament';
+import type { ModeDefinition, SessionStatus } from '../../../modes/types';
+import { paceOf } from '../../../progress';
+import type { Settings, Volume } from '../../../progress/types';
+import { otherTeam } from '../../../spec/field';
+import { penaltiesOf } from '../../logic/bill';
+import { robotOf } from '../../logic/catalogue';
+import { runFacts } from '../../logic/drill';
+import { formatClock, formatPoints } from '../../logic/format';
+import { pageKey } from '../../logic/key-names';
+import { fitsTwo, TOO_NARROW } from '../../logic/halves';
+import { LEVEL_NAMES, SKILL_NAMES } from '../../logic/names';
+import { choiceOf, choose } from '../../logic/people';
+import { QUIET_MS } from '../../logic/quiet';
+import { SIDE_NAMES } from '../../logic/team-words';
+import { button } from '../../parts/button';
+import { el, walkWithArrows } from '../../parts/dom';
+import { createFullScreenButton } from '../../parts/full-screen';
+import { keycaps } from '../../parts/keycaps';
+import { ruleLink } from '../../parts/rule-link';
+import { quietButtons } from '../../parts/quiet-buttons';
 import {
   cameraChoice,
   paceChoice,
   qualityChoice,
   textChoice,
   volumeChoice,
-} from '../parts/settings';
-import { mainButton, sheet } from '../parts/sheet';
-import { tabs } from '../parts/tabs';
-import { twoKeys, twoRecipes } from '../parts/two-help';
-import type { UiActions, UiData } from '../types';
-
-/** The pages that do not fit every match: two robots, and two people at the keyboard. */
-const DUEL_PAGE = 2;
-const CHECK_PAGE = 3;
+} from '../../parts/settings';
+import { mainButton, sheet } from '../../parts/sheet';
+import type { UiActions, UiData } from '../../types';
+import { createHelp } from './help';
 
 export interface Paused {
   readonly settings: Settings;
@@ -68,16 +60,14 @@ export interface PauseScreen {
   focus(): void;
 }
 
-export function createPause(
-  { robots }: UiData,
-  actions: UiActions,
-  finish: () => void,
-): PauseScreen {
+export function createPause(data: UiData, actions: UiActions, finish: () => void): PauseScreen {
   let settings: Settings;
   let isCrew = false;
   let shownMode: ModeDefinition | null = null;
   /** The name on the scoreboard. */
   let botName = 'Bot';
+  /** `crew` in the settings is only what the two chose last, and here counts who plays. */
+  const shared = (): Settings => ({ ...settings, crew: isCrew });
   const change = (part: Partial<Settings>): void => {
     settings = { ...settings, ...part };
     actions.changeSettings(settings);
@@ -107,16 +97,13 @@ export function createPause(
     act: () => void,
     label: string | Node,
     ...notes: (string | Node)[]
-  ): HTMLButtonElement => {
-    const button = el(
-      'button',
-      { type: 'button', class: 'button button-row' },
+  ): HTMLButtonElement =>
+    button(
+      'button button-row',
+      act,
       el('strong', {}, label),
       ...notes.map((note) => el('span', {}, note)),
     );
-    button.addEventListener('click', act);
-    return button;
-  };
   const replay = option(() => actions.openReplay(), 'Replay', keycaps([pageKey('replay')]));
   const rewind = option(
     () => actions.rewind(),
@@ -148,25 +135,11 @@ export function createPause(
 
   const playing = el('p', { class: 'played-with' });
   const facts = el('p', { class: 'facts' });
-  const keys = el('div', { class: 'scroll' });
-  const recipe = el('div', { class: 'scroll' });
-  const keyCheck = createKeyCheck('pause', robots, change, () => {
-    showHelp();
-    pages.open(0);
+  const help = createHelp(data, shared, change, () => {
     // Somebody may still press the keys of the check.
     guard.arm(QUIET_MS);
     resume.focus({ preventScroll: true });
   });
-  const pages = tabs(
-    'pause',
-    [
-      { title: 'Keys', content: keys },
-      { title: 'How to build a tree', content: recipe },
-      { title: 'Two robots', content: el('div', { class: 'scroll' }, duelRules()) },
-      { title: 'Keyboard check', content: el('div', { class: 'scroll' }, keyCheck.element) },
-    ],
-    (index) => index === CHECK_PAGE && keyCheck.start(shared(), 'Done'),
-  );
   const element = el(
     'section',
     { class: 'screen pause', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Paused' },
@@ -188,27 +161,12 @@ export function createPause(
           ),
         ),
       ),
-      el('div', { class: 'column-side' }, pages.element),
+      el('div', { class: 'column-side' }, help.element),
     ),
   );
   const guard = quietButtons(element);
 
   const isFriends = (): boolean => shownMode?.opponent === 'friend';
-  /** `crew` in the settings is only what the two chose last, and here counts who plays. */
-  const shared = (): Settings => ({ ...settings, crew: isCrew });
-  const robotOf = (robotId: string): RobotDefinition =>
-    robots.find(({ id }) => id === robotId) ?? robots[0]!;
-
-  function showHelp(): void {
-    const { robotId, level } = settings;
-    const robot = robotOf(robotId);
-    const areTwo = isFriends() || isCrew;
-    const canRewind = shownMode !== null && allowsRewind(shownMode);
-    keys.replaceChildren(
-      areTwo ? twoKeys(shared(), robots, canRewind) : keyOverview(robot, level, shownMode),
-    );
-    recipe.replaceChildren(areTwo ? twoRecipes(shared(), robots) : treeRecipe(robot, level));
-  }
 
   const checkWidth = (): void => {
     const isNarrow = isFriends() && !fitsTwo(window.innerWidth);
@@ -278,7 +236,7 @@ export function createPause(
       const bot = paused.rival?.name ?? `the ${SKILL_NAMES[settings.botSkill]} bot`;
       const against = isBotThere ? ` against ${bot}` : '';
       const together = isCrew ? ', one robot together' : '';
-      const robot = (robotId: string): HTMLElement => el('strong', {}, robotOf(robotId).name);
+      const robot = (robotId: string): HTMLElement => el('strong', {}, robotOf(data, robotId).name);
       playing.replaceChildren(
         ...(areFriends
           ? SIDES.flatMap((side) => {
@@ -291,8 +249,6 @@ export function createPause(
               `, ${LEVEL_NAMES[level]}. ${mode?.title ?? ''}${against}${together}.`,
             ]),
       );
-      pages.offer(DUEL_PAGE, (isBotThere || areFriends) && !drill);
-      pages.offer(CHECK_PAGE, areFriends || isCrew);
       finishing.data = drill ? 'End the run' : 'End and count the score';
       ending.data = drill
         ? drill.situations
@@ -309,7 +265,7 @@ export function createPause(
         : 'Without saving';
       rewind.hidden = mode === null || !allowsRewind(mode);
       update(status);
-      showHelp();
+      help.show(mode);
       checkWidth();
     },
     settings: () => settings,
@@ -318,8 +274,7 @@ export function createPause(
       const isSurprise = isCrew || isFriends() || !document.hasFocus();
       if (isSurprise) guard.arm(QUIET_MS);
       else guard.ask();
-      // A check that nobody finished must not listen to the keys behind the next pause.
-      if (keyCheck.element.offsetParent !== null) pages.open(0);
+      help.leaveCheck();
       resume.focus({ preventScroll: true });
     },
   };
