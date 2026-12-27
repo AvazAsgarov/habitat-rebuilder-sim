@@ -31,7 +31,9 @@ export function createJudgePause(actions: UiActions) {
   keepTabIn(element);
   const open = onChange((isPaused: boolean) => {
     element.hidden = !isPaused;
-    if (isPaused) goOn.focus({ preventScroll: true });
+    if (isPaused) return goOn.focus({ preventScroll: true });
+    // Until the next picture a hidden button still hears the keys, and the first Space would be its.
+    if (element.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
   });
   return {
     element,
