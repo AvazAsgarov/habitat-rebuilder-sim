@@ -157,6 +157,10 @@ The net and the other changes of version 0.6.0 do most of the work here. We also
 
 Such a contact contradicts itself, and that gives it away. In a healthy contact between two robots no point lies more than 6 mm deeper than the contact itself. In the wrong ones it is 13 mm or more. So we leave out every contact between two robots with more than 10 mm, for one step. That happened 111 times, in 70 of the 600 matches. No robot jumps in them any more. The other 530 matches went exactly as before.
 
+**Set down on pieces.** In a test we set robots down on stacks of three blocks. The blocks can sink into the mat for a moment, up to 1 cm. In a match that hardly ever happens: a rescue looks for a free place first. We tried it with Class Bot Plus and loose pieces at random places. With ten pieces on one half of its side it found a free place in all 200 tries. With 15 in the lane of the driver it had to stand on some of them in 10 of 200.
+
+**A hand that comes down on a block.** A real robot stays where it is. We put a block at 341 places under the hand of each robot. None of the robots was pushed away. They moved by 2.4 cm at most, at 5 cm per second or slower.
+
 ## Foam gives way
 
 The pieces are expanded polystyrene, the white foam of packaging. Where the frame or a wheel presses on it, it gives way. Then most of the dent comes back.
