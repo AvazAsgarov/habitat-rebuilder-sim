@@ -1,5 +1,7 @@
 /** Penalties during play: P-CROSS, P-TOUCH, P-CARRY, P-FIELD, P-HIT. */
 import { describe, expect, test } from 'vitest';
+import { getRobot } from '../robots';
+import { turnsAbout } from '../robots/placing';
 import type { Vec3 } from '../shared/math';
 import { PLAN } from '../spec/field';
 import { inches } from '../spec/units';
@@ -843,6 +845,24 @@ describe('P-HIT', () => {
       test('driving off with the other one caught in the arm is no second push', () => {
         const pull = [1, meeting(-0.1, 0.1, true, { red: 0 })] as const;
         expect(teams(push(0.6), off(0.1), pull)).toEqual(['blue']);
+      });
+
+      test('turning on the spot is no backing off, though the middle of the robot swings back', () => {
+        const axle = turnsAbout(getRobot('class-bot-plus')) / inches(1);
+        /** Blue has its axle in the same place, and looks away from red or at it. */
+        const facing = (heading: 0 | 180, touching: boolean) => {
+          const x = 60 + (heading === 0 ? -axle : axle);
+          const drive = { forward: heading === 0 ? 0.1 : -0.1 };
+          return meeting(0.1, -0.1, touching, { red: 0 }).robot('blue', x, 110, {
+            ...{ heading, velocity: [0.1, 0, 0], drive },
+          });
+        };
+        const turned = [
+          [0.6, facing(180, true)],
+          [0.3, facing(0, false)],
+          [0.6, facing(0, true)],
+        ] as const;
+        expect(teams(...turned)).toEqual(['blue']);
       });
 
       test('a robot that is rammed and rolls ahead is still in the same push', () => {

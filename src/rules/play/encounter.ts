@@ -224,9 +224,11 @@ function noteRoom(encounter: Encounter, view: StateView): void {
 }
 
 function noteMeeting(encounter: Encounter, { state }: StateView): void {
-  const placeOf = (team: Team): Vec2 => flat(robotOf(state, team).position);
   encounter.touchedAt = state.time;
-  encounter.metAt = { blue: placeOf('blue'), red: placeOf('red') };
+  encounter.metAt = {
+    blue: frontAxle(robotOf(state, 'blue')),
+    red: frontAxle(robotOf(state, 'red')),
+  };
 }
 
 /**
@@ -236,7 +238,7 @@ function noteMeeting(encounter: Encounter, { state }: StateView): void {
 function hasBackedOff({ metAt }: Encounter, { state }: StateView, team: Team): boolean {
   if (!metAt) return false;
   const other = metAt[otherTeam(team)];
-  const now = flat(robotOf(state, team).position);
+  const now = frontAxle(robotOf(state, team));
   return distance(now, other) - distance(metAt[team], other) >= HIT_ROOM;
 }
 
@@ -299,7 +301,14 @@ const explained = (order: number, speed: number): number =>
   order * speed > 0 ? Math.sign(order) * Math.min(Math.abs(order), 2 * Math.abs(speed)) : order;
 
 /** From the middle of a robot forward to the axle around which it turns, in metres. */
-export const axleOf = ({ robotId }: RobotState): number => turnsAbout(getRobot(robotId));
+const axleOf = ({ robotId }: RobotState): number => turnsAbout(getRobot(robotId));
+
+/** The middle of that axle on the floor. It stays where it is when the robot turns round. */
+export function frontAxle(robot: RobotState): Vec2 {
+  const [x, , z] = robot.position;
+  const [ahead, , aside] = rotate(robot.rotation, [axleOf(robot), 0, 0]);
+  return [x + ahead, z + aside];
+}
 
 /** How fast a robot moves along x and z. One that turns by itself swings round its front axle. */
 function travel(encounter: Encounter, robot: RobotState): Vec2 {
