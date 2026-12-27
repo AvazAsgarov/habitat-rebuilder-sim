@@ -267,7 +267,7 @@ GitHub Pages cannot send the headers that multi-threaded WebAssembly needs, so n
 
 ## How we found it out
 
-Measured in December 2026. You can understand the rest without this part.
+You can understand the rest without this part. We measured in December 2026, and where nothing else is said on a laptop with an Intel Core Ultra 7 255U and integrated graphics.
 
 ### Three engines
 
