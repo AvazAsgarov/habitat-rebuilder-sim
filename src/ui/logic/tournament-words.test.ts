@@ -124,7 +124,7 @@ test('the advice is about the rule that cost most, or about one more tree when t
 test('says how steady the matches were', () => {
   expect(steadyLines(lesson(280, 300, -300, 290, 280))).toEqual([
     'Your matches brought \u2212300 to 300.',
-    'Without the worst one your average would be 288, not 170.',
+    'Without your worst match the average would be 288, not 170.',
   ]);
   expect(steadyLines(lesson(-50, -50))).toEqual(['Every match brought \u221250.']);
   expect(steadyLines(lesson(140, 141, 141))).toHaveLength(1);

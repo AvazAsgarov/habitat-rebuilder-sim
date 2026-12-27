@@ -21,13 +21,13 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - A new robot passes the tests as soon as it is measured. Some of them had lists with our three robots. A new test says when an arm is too short to reach into a container.
 - [The notes for contributors](../AGENTS.md#adding-things) say step by step how to add a drill and a robot and how the numbers come back from GitHub. We followed them once, from a fresh copy of the project to a measured drill and a measured robot.
 
-## 0.8.0 Tournament day, not released yet
+## 0.8.0 Tournament day, 2026-12-27
 
 Five matches in a row, as on the day of the finals, in a hall that looks and sounds like it.
 
 **New**
 
-- Tournament: five matches against five other teams, and one table. The teams get stronger, and each has a robot and a way to play of its own. What they score against each other comes from matches that our bots really played. One person can play it, or a crew of two on one robot.
+- Tournament: five matches against five other teams, and one table. The teams get stronger, and each has a robot and a way to play of its own. What they score against each other comes from 216 matches that our bots really played. One person can play it, or a crew of two on one robot.
 - Between two matches you see the table, the robot of the next opponent and one thing to do better. Before the last match you also read who is within reach, above and below you. In the end you see how steady you were, and a button leads to the mode that helps you most.
 - You can stop after any match and go on another day. A match that you leave begins again with other pieces, and the table says so.
 - The learning path ends with a tournament, as its fourteenth step.

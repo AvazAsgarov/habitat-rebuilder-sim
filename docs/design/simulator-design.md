@@ -388,7 +388,7 @@ Five matches against five other teams, as on the day of the finals. The matches 
 
 **The other teams** are named after trees. Each has a robot, a level and a way to play that fits both. Two are Rookies, two are Regulars, one is a Champion. They get stronger from match to match, by the points that each was measured to reach with its robot. So a Champion with a slow robot can come before a Regular with a fast one.
 
-**Their results are real.** While you play, the other four teams play each other, two against two. Their points come from [a file with matches that our bots really played](../../src/modes/tournament/match-book.json). Every line has the two teams, the seed and the points, so anybody can play the same match again. `npm run measure:tournament` writes the file.
+**Their results are real.** While you play, the other four teams play each other, two against two. Their points come from [a file with matches that our bots really played](../../src/modes/tournament/match-book.json): 216 of them, six for every two teams, three on each side of the field. Every line has the two teams, the seed and the points, so anybody can play the same match again. `npm run measure:tournament` writes the file.
 
 **The table** shows the sum, the average and the best match of each team. The sum gives the place. The page says that nobody has published how the real competition adds up its games ([reading 14](../competition/rule-interpretations.md)).
 
