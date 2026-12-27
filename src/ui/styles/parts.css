@@ -30,7 +30,7 @@
 
 .edge-rule path {
   fill: none;
-  stroke: #75818a;
+  stroke: var(--ink-faint);
   stroke-width: 1px;
   vector-effect: non-scaling-stroke;
 }
@@ -71,7 +71,8 @@
   cursor: pointer;
 }
 
-.taped input {
+/* One clicks on the words, and they show what is chosen. */
+:is(.taped, .group, .stop) input {
   position: absolute;
   opacity: 0;
   pointer-events: none;
@@ -233,13 +234,7 @@
 }
 
 /* Tabs */
-.pages {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-
+.pages,
 .page {
   display: flex;
   flex: 1;
@@ -272,7 +267,9 @@
   color: var(--ink);
 }
 
-.tab[aria-selected='true']::after {
+/* The open one is underlined with tape. */
+.tab[aria-selected='true']::after,
+.group input:checked + span::after {
   content: '';
   position: absolute;
   inset: auto 0 -0.2rem;
@@ -380,7 +377,7 @@
   min-width: 1.875rem;
   height: 1.875rem;
   padding: 0 0.35rem 0.1rem;
-  border: 1px solid #8b979f;
+  border: 1px solid var(--line-dark);
   border-bottom-width: 0.2rem;
   border-radius: 0.3rem;
   background: #fff;

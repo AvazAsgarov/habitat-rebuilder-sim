@@ -63,7 +63,7 @@
   position: absolute;
   top: 1.75rem;
   right: calc(38% + 1.75rem);
-  color: #c3ccd1;
+  color: var(--rubber-text);
   font: 600 1.5rem/1 var(--display);
 }
 
@@ -93,7 +93,7 @@
   fill-rule: evenodd;
 }
 
-.round .emblem {
+:is(.round, .day-others, .day-table) .emblem {
   color: #8d999f;
 }
 
@@ -101,7 +101,7 @@
   position: absolute;
   top: 0.4rem;
   left: 0.55rem;
-  color: #c3ccd1;
+  color: var(--rubber-text);
   font: 600 1.25rem/1 var(--display);
 }
 
@@ -111,7 +111,7 @@
 }
 
 .round > small {
-  color: #c3ccd1;
+  color: var(--rubber-text);
   font-size: 0.875rem;
   line-height: 1.2;
 }
@@ -261,11 +261,10 @@
   width: 1.25rem;
   height: 1.25rem;
   margin: -0.2rem 0.3rem -0.25rem 0;
-  color: #8d999f;
 }
 
 .day-note {
-  color: #c3ccd1;
+  color: var(--rubber-text);
   font-size: 0.9375rem;
 }
 
@@ -282,7 +281,7 @@
 
 .day-table thead th {
   padding: 0 0.8rem 0.2rem;
-  color: #c3ccd1;
+  color: var(--rubber-text);
   font-size: 0.875rem;
   font-weight: 600;
   text-align: right;
@@ -316,7 +315,6 @@
   width: 1.5rem;
   height: 1.5rem;
   margin: -0.3rem 0.5rem -0.25rem 0;
-  color: #8d999f;
 }
 
 .day-table .icon {
@@ -390,7 +388,7 @@
 }
 
 .day-rival p {
-  color: #c3ccd1;
+  color: var(--rubber-text);
 }
 
 .day-words h3 {
