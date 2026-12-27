@@ -11,19 +11,20 @@ Ideas, corrections and pull requests are welcome, above all from teams preparing
 - **An idea for a mode or a robot.** Say what a student learns from it.
 - **A question** that [the documents](../docs/README.md) do not answer.
 
-Issues with the label [good first issue](https://github.com/AvazAsgarov/habitat-rebuilder-sim/labels/good%20first%20issue) are small and need little knowledge of the code.
+Issues with the label [good first issue](https://github.com/AvazAsgarov/habitat-rebuilder-sim/labels/good%20first%20issue) are small and need little knowledge of the code. If there is none at the moment, open an issue with your own idea and ask where to begin.
 
 ## Send a change
 
 1. Read [AGENTS.md](../AGENTS.md): it has the commands, the map of the code and the rules.
 2. Say in the issue that you are working on it, so that nobody does it twice.
-3. Start a branch from the branch of the next release, or from `main` if there is none.
-4. Write a test first where the change can be tested without a browser.
-5. Commit in small steps. Each one makes sense alone and passes the type check. The first line says what it does, like "Slow the arm down near the floor".
-6. Run `npm run format`, `npm test` and `npm run build`.
-7. Open a pull request into the branch you started from. The template asks what a player will notice and how you checked it.
+3. Make a copy of the project that belongs to you: press **Fork** on GitHub, and take away the tick at "Copy the `main` branch only". Then clone your copy. Only the maintainers work without one.
+4. Start a branch from the branch of the next release. It is called like the lowest number among the open [milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones), for example `v0.8`. If there is no such branch, start from `main`.
+5. Write a test first where the change can be tested without a browser.
+6. Commit in small steps. Each one makes sense alone and passes the type check. The first line says what it does, like "Slow the arm down near the floor".
+7. Run `npm run format`, `npm test` and `npm run build`. All tests together take about a quarter of an hour on a computer with four cores. So while you work, run only those beside your change: `npx vitest run src/rules`.
+8. Open a pull request into the branch you started from. The template asks what a player will notice and how you checked it.
 
-GitHub then checks the format, the types, the rules and the physics, and plays the game in a real browser.
+GitHub then checks the format, the types, the rules and the physics, and plays the game in a real browser. Before your very first pull request is checked, a maintainer has to allow it.
 
 **A change is finished when** all checks pass, somebody has seen it work in a browser if a player can notice it, new behaviour has a test, and the documents that describe it and [the changelog](../docs/changelog.md) changed in the same pull request. Before the merge, somebody who did not write it tries to break it. What they find is fixed or written down as a [known gap](../docs/status.md#known-gaps).
 
