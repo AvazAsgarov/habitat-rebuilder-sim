@@ -163,12 +163,13 @@ const actions = {
     view.goRound(lastTree.of(result!), covered);
   },
 };
+/** Nobody presses the other buttons: one action, or a group of them. */
+const nothing = new Proxy(() => {}, { get: () => () => {} });
 const ui = createGameUi(
   root,
   { modes: MODES, robots: ROBOTS, measured: MEASURED, version },
-  // Nobody presses the other buttons.
   new Proxy(actions, {
-    get: (known, name) => Reflect.get(known, name) ?? (() => {}),
+    get: (known, name) => Reflect.get(known, name) ?? nothing,
   }) as unknown as UiActions,
 );
 let take: Take;

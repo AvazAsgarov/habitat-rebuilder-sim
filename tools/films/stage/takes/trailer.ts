@@ -17,7 +17,7 @@ const BOARD = {
 
 export const TRAILER_TAKES: Readonly<Record<string, Take>> = {
   // The first match
-  /** The hall while the clock counts down, then between the drivers to the field as the robots leave. */
+  /** The whole hall while the clock counts down. The robots leave as the camera comes nearer. */
   start: {
     game: LOST,
     from: -2.9,
@@ -26,8 +26,9 @@ export const TRAILER_TAKES: Readonly<Record<string, Take>> = {
     speed: (t) => 1 + 0.6 * smooth(clamp((t - 2.9) / 1, 0, 1)),
     labels: false,
     camera: move(
-      { eye: [0.9, 2.15, 5.6], at: [0.1, 0.45, -0.4], fov: 40, lens: 0.008 },
-      { eye: [0, 1.4, 3.35], at: [0, 0.32, -0.15], fov: 46, lens: 0.002 },
+      // The drivers make room for a camera behind them. From nearer they would be half there.
+      { eye: [0, 2.2, 6], at: [0, 0.3, -0.5], fov: 36, lens: 0.006 },
+      { eye: [0, 1.75, 4.85], at: [0, 0.3, -0.2], fov: 36, lens: 0.002 },
       ...([0, 6.2] as const),
     ),
   },
@@ -255,28 +256,19 @@ export const TRAILER_TAKES: Readonly<Record<string, Take>> = {
       return move(from, to, 0, 3.2)(t);
     },
   },
-  /** The tree that won, from near. The name of the simulator lies over it. */
+  /**
+   * The same look at the board as after the defeat. Then the camera goes back to where the film began,
+   * and the name of the simulator lies below the field.
+   */
   closing: {
     game: MATCH,
-    // Half a second after the take before it, or the match is played again from the start.
-    from: { rule: 'S-TREE', nth: -1, plus: 2.8 },
-    seconds: 3.6,
-    // So near and so out of focus, fewer exposures would show as double edges.
-    exposures: 32,
-    labels: false,
-    camera: (t, _, mark) => {
-      const lens = { fov: 40, focus: mark.tool, lens: 0.006 };
-      const from = by(mark, [0.52, 0.34, 0.34], [-0.03, 0.1, 0.06], lens);
-      const to = by(mark, [0.41, 0.31, 0.27], [-0.03, 0.09, 0.05], lens);
-      return move(from, to, 0, 3.6, linear)(t);
-    },
-  },
-  /** The same look at the board as after the defeat. */
-  joy: {
-    game: MATCH,
     from: { moment: 'end', plus: 0.1 },
-    seconds: 2.8,
+    seconds: 6.4,
     labels: false,
-    camera: move({ ...BOARD.from, lens: 0.004 }, { ...BOARD.to, lens: 0.004 }, 0, 2.8, linear),
+    camera: move(
+      { ...BOARD.to, lens: 0.004 },
+      { eye: [0, 1.6, 3.95], at: [0, 0.04, 0.95], fov: 60, focus: [0, 0.2, -0.6], lens: 0.001 },
+      ...([1.2, 5.6] as const),
+    ),
   },
 };

@@ -6,7 +6,7 @@ export interface Words {
   readonly from: number;
   readonly to: number;
   /** Where the yellow strip lies. Without it below on the left. */
-  readonly place?: 'top-right';
+  readonly place?: 'right' | 'top-right';
 }
 export interface Shot {
   readonly take: string;
@@ -14,7 +14,12 @@ export interface Shot {
   readonly seconds: number;
   readonly words?: readonly Words[];
   /** The end of the film: the name, the address and a small line. */
-  readonly ending?: { readonly name: string; readonly address: string; readonly note: string };
+  readonly ending?: {
+    readonly from: number;
+    readonly name: string;
+    readonly address: string;
+    readonly note: string;
+  };
 }
 
 const sum = (shots: readonly Shot[]): number =>
@@ -49,8 +54,9 @@ export function pageOf(title: string, shots: readonly Shot[]): string {
       moves.push(`lay(tl, '#${id}-strip', ${begin + from}, ${begin + to});`);
     });
     if (!ending) continue;
-    const from = begin + 0.12;
-    const lines = Object.entries(ending).map(([line, text], i) => {
+    const { from: after, ...texts } = ending;
+    const from = begin + after;
+    const lines = Object.entries(texts).map(([line, text], i) => {
       moves.push(`lay(tl, '#ending-${line}', ${from + 0.25 * i});`);
       return `<div id="ending-${line}" class="${line}">${tape(text)}</div>`;
     });

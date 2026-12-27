@@ -22,8 +22,13 @@ export const shots: readonly Shot[] = [
     words: [{ text: 'See why', from: 0.3, to: 2.2, place: 'top-right' }],
   },
   { take: 'drill', seconds: 3.2, words: [{ text: 'Beat your best run', from: 0.3, to: 3.1 }] },
-  { take: 'referee', seconds: 4.8, words: [{ text: 'Be the referee', from: 0.2, to: 2 }] },
-  { take: 'lab', seconds: 4, words: [{ text: 'Compare plans', from: 0.2, to: 2.2 }] },
+  // Its own screen says it already: "Be the referee".
+  { take: 'referee', seconds: 4.8 },
+  {
+    take: 'lab',
+    seconds: 4,
+    words: [{ text: 'Compare plans', from: 0.2, to: 2.2, place: 'right' }],
+  },
   { take: 'robots', seconds: 3.4, words: [{ text: 'Try another robot', from: 0.2, to: 3.3 }] },
   { take: 'friends', seconds: 3.6, words: [{ text: 'Bring a friend', from: 0.2, to: 2.4 }] },
   {
@@ -33,11 +38,11 @@ export const shots: readonly Shot[] = [
   },
   { take: 'match', seconds: 2.4 },
   { take: 'finish', seconds: 3 },
-  { take: 'joy', seconds: 2.4 },
   {
     take: 'closing',
-    seconds: 3.4,
+    seconds: 6.2,
     ending: {
+      from: 2.7,
       name: 'Habitat Rebuilder Simulator',
       address: 'Play it in your browser: avazasgarov.github.io/habitat-rebuilder-sim',
       note: 'Unofficial practice tool',

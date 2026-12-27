@@ -6,7 +6,7 @@ import { SCENES } from './stage/scenes';
 const FILM: readonly Shot[] = [
   { take: 'one', seconds: 2, words: [{ text: 'Hello', from: 0.5, to: 2.5 }] },
   { take: 'two', seconds: 1.1 },
-  { take: 'three', seconds: 2.2, ending: { name: 'A', address: 'B', note: 'C' } },
+  { take: 'three', seconds: 2.2, ending: { from: 0.4, name: 'A', address: 'B', note: 'C' } },
 ];
 const numbers = (page: string, name: string): number[] =>
   [...page.matchAll(new RegExp(`${name}="([\\d.]+)"`, 'g'))].map(([, value]) => Number(value));

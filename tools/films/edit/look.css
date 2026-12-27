@@ -101,6 +101,16 @@ body {
   rotate: -0.4deg;
 }
 
+/* Beside a table. */
+.title-right {
+  right: 104px;
+  left: auto;
+}
+
+.title-right .tape {
+  font-size: 104px;
+}
+
 /* Where a card lies below. */
 .title-top-right {
   top: 74px;
@@ -120,10 +130,11 @@ body {
   font-size: 92px;
 }
 
-/* Beside the button in the menu, not over the name of the simulator. */
+/* Beside the yellow button in the menu. */
 .title-start {
-  left: 676px;
-  bottom: 178px;
+  top: 146px;
+  bottom: auto;
+  left: 628px;
 }
 
 /* Goes around a thing that a line of the tutorial talks about. */
