@@ -50,8 +50,7 @@ export interface TournamentPageActions {
   train(modeId: string, isCrew: boolean): void;
 }
 
-const UNPUBLISHED =
-  'Here the sum of all matches decides. We do not know yet how GENIUS will count.';
+const UNPUBLISHED = 'The sum decides here. We do not know yet how GENIUS will count.';
 const MOVE_MS = 700;
 
 export function createTournamentPage(data: UiData, actions: TournamentPageActions) {
@@ -91,6 +90,7 @@ export function createTournamentPage(data: UiData, actions: TournamentPageAction
   // After it: the table
   const rows = el('tbody', {});
   const others = el('p', { class: 'day-others' });
+  const steady = el('p', { class: 'day-note' });
   const left = el('p', { class: 'day-note' });
   const worth = el('p', { class: 'day-note' });
   const table = el(
@@ -114,6 +114,7 @@ export function createTournamentPage(data: UiData, actions: TournamentPageAction
       rows,
     ),
     others,
+    steady,
     left,
     worth,
     el('p', { class: 'day-note' }, UNPUBLISHED),
@@ -191,7 +192,6 @@ export function createTournamentPage(data: UiData, actions: TournamentPageAction
     const mode = modeOf(data, modeId);
     const { title, text } = dayAdvice(lesson, day.treeValue, true);
     const isFirst = table.some(({ rival, place }) => !rival && place === 1);
-    const [range, ...others] = steadyLines(lesson) as [string, ...string[]];
     words.replaceChildren(
       el(
         'div',
@@ -199,10 +199,10 @@ export function createTournamentPage(data: UiData, actions: TournamentPageAction
         el('h2', { class: isFirst ? 'day-place is-first' : 'day-place' }, placeLine(table)),
         el('p', {}, winsLine(day, table)),
       ),
-      el('p', { class: 'day-range' }, range),
-      ...others.map((text) => el('p', {}, text)),
       line(title, text),
     );
+    const [range, without] = steadyLines(lesson);
+    steady.replaceChildren(el('span', { class: 'day-range' }, `${range} `), without ?? '');
     mainWords.replaceChildren(el('small', {}, 'Practise'), el('span', {}, mode.title));
     again.textContent = 'New tournament';
     again.hidden = false;
@@ -254,6 +254,7 @@ export function createTournamentPage(data: UiData, actions: TournamentPageAction
     table.hidden = !begun;
     rows.replaceChildren(...all.map(row));
     showOthers(day);
+    steady.replaceChildren();
     left.textContent = leftLine(day);
     worth.textContent =
       day.treeValue === settings.treeValue ? '' : `A finished tree counts ${day.treeValue} here.`;
