@@ -46,6 +46,11 @@ export class Projector {
     return this.opening !== null;
   }
 
+  /** A scene is closed. The picture is asked for once more, also when it has the same time. */
+  forget(): void {
+    this.asked = null;
+  }
+
   /** Call it before every picture. One question at a time, and none twice. */
   ask(time: number): void {
     const { opening } = this;
