@@ -448,6 +448,28 @@ There were six visits for the menu, and two or three for each other row. The men
 
 **What we left out.** Shadows between close things and a glow around bright ones took a test scene from 7 to 9 ms to 14 to 15 ms, and the newer WebGPU renderer took 21 ms. So extra effects are a setting.
 
+### A whole evening
+
+After twenty matches the page holds about as much as after the second one, and it draws as many pictures. A class can stay in the same tab.
+
+On 27 December 2026 a machine of GitHub played twenty whole matches against a bot in one page, each with its result and ten seconds of its replay. The clock ran up to four times as fast, and nothing was drawn. We counted after the browser had cleaned up:
+
+| After match | 1 | 2 | 10 | 20 |
+|---|---|---|---|---|
+| Memory of the page, in MB | 16.7 | 17.0 | 17.5 | 17.8 |
+| Memory of the match beside the page, in MB | 15.1 | 16.6 | 16.8 | 17.2 |
+| Memory of the physics engine, in MB | 134 | 134 | 134 | 134 |
+| Elements of the page | 7075 | 7137 | 7121 | 7168 |
+| Listeners | 474 | 494 | 485 | 505 |
+| Buffers on the graphics card | 312 | 312 | 316 | 320 |
+
+- **The match beside the page** holds the recording until the next start. One match has more to record than another, so its memory went up and down between 15.1 and 19.3 MB, in no order.
+- **Nothing of a match stays behind.** We played the same half minute again and again without a page and compared the whole memory after 4 and after 14 matches. Of our own objects there were 2 KB more. The other 0.5 MB belong to the browser's engine, which keeps faster versions of code that runs often.
+- **Each match adds about 260 letters** to the list of results in the browser's storage. The list keeps 200 matches and 100 drills.
+- **Pictures a second:** on the notebook, with nothing else running, 60.0 in match 2 and 60.0 in match 20. The slowest picture took 17.0 and 17.1 milliseconds. The matches between them were only about a second long.
+
+`src/sim/memory.test.ts` and `tests/e2e/all-evening.spec.ts` fail when something of a match stays behind again.
+
 ### A slow computer
 
 **Which laptop plays what?** We have no old laptop, so we made our notebook as slow as one:
