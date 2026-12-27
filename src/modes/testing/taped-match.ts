@@ -3,10 +3,10 @@ import { Autopilot } from '../../control/autopilot';
 import type { Action } from '../../control/types';
 import { getRobot } from '../../robots';
 import { headingOf, wrapAngle, type Vec2 } from '../../shared/math';
-import { createWorld } from '../../sim';
-import type { World, WorldSetup, WorldState } from '../../sim/types';
+import type { WorldState } from '../../sim/types';
 import { START_POSES } from '../../spec/field';
 import { Session, type SessionUpdate } from '../index';
+import { watchedWorld } from './watched-world';
 
 /** What the player did in one step. */
 export interface Step {
@@ -17,13 +17,7 @@ export interface Step {
 
 /** The world of a session, and what it looked like last. */
 export async function startMatch(robotId: string) {
-  let seen!: WorldState;
-  const makeWorld = async (setup: WorldSetup): Promise<World> => {
-    const world = await createWorld(setup);
-    const observe = world.observe.bind(world);
-    world.observe = () => (seen = observe());
-    return world;
-  };
+  const { makeWorld, look } = watchedWorld();
   const session = await Session.create(
     {
       ...{ modeId: 'solo-match', robotId, team: 'blue', level: 'easy', treeValue: 140, seed: 5 },
@@ -31,7 +25,7 @@ export async function startMatch(robotId: string) {
     },
     makeWorld,
   );
-  return { session, look: () => seen };
+  return { session, look };
 }
 
 /** One step of play with the keys of the tape. */
