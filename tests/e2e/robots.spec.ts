@@ -126,3 +126,20 @@ test('on a small notebook the page of every robot shows a whole tree without scr
     await page.keyboard.press('Escape');
   }
 });
+
+test('in a small window the plate with the names stays beside the page of the robot', async ({
+  page,
+}) => {
+  await drawRarely(page);
+  await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Robot', exact: true }).click();
+  for (const { name } of ROBOTS) {
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+    const sheet = (await page.locator('.home .sheet-drawer').boundingBox())!;
+    const plate = (await page.locator('.home .picker').boundingBox())!;
+    expect(plate.x).toBeGreaterThanOrEqual(sheet.x + sheet.width);
+    expect(plate.x + plate.width).toBeLessThanOrEqual(640);
+    await page.getByRole('button', { name: 'Next robot' }).click();
+  }
+});

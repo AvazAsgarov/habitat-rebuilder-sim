@@ -37,6 +37,16 @@ test('one load counts once, also when it moves on behind the bumper', () => {
   expect(cross(...seen)).toMatchObject({ trips: 2, pieces: 2 });
 });
 
+test('a load that goes home again and comes back counts once', () => {
+  const turned = cross([3, NURSERY], [3, CONTAINERS], [3, NURSERY]);
+  expect(turned).toMatchObject({ trips: 0, pieces: 0 });
+  turned.see(3, CONTAINERS);
+  expect(turned).toMatchObject({ trips: 1, pieces: 3 });
+  // Two of the three stay at the containers.
+  const rest = cross([3, NURSERY], [3, CONTAINERS], [1, CONTAINERS], [1, NURSERY]);
+  expect(rest).toMatchObject({ trips: 1, pieces: 2 });
+});
+
 test('the time of the last trip and the seconds without driving are kept', () => {
   const watch = new WorkWatch(0.5);
   const at = (z: number, velocity: number) =>
