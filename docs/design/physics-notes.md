@@ -180,6 +180,8 @@ How often does that happen? A modelled player drove without care through a full 
 
 The display says how to get free. It knows three reasons: the bumper, a fallen cone under the frame, and a hand that is still down in a container. When none fits, but `W` or `S` is down for three seconds and pieces stop the robot, it says "Something holds the robot" and names the key for the other way. It stays silent while the robot leans on a container, a wall or the other robot, because there a driver may hold the key on purpose. We counted 107 stops of three seconds with a careless modelled player. For 103 of them the display had a hint.
 
+A robot on its back or side cannot drive at all. When it leans by more than 60 degrees for a whole second, the display says "Your robot has fallen over" and names the key for a rescue. The other hints for getting free stay silent then. On the bumper no robot gets there: it leans by 19 degrees at most.
+
 ## Measured in the finished simulator
 
 | What | Result |
