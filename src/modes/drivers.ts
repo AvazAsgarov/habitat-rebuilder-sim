@@ -20,7 +20,7 @@ import {
 import { createBot } from '../control/bot';
 import type { Bot, BotOptions, BotOrder } from '../control/bot/types';
 import type { Action, Pace, PlayerInput } from '../control/types';
-import { isFaster } from '../progress';
+import { PACES } from '../progress';
 import { getRobot } from '../robots';
 import { robotOf } from '../sim/robot-of';
 import type { WorldState } from '../sim/types';
@@ -37,7 +37,7 @@ export interface PlayerMemory {
   readonly cone: ConeMemory;
   readonly hold: HoldMemory;
   readonly fallen: FallenMemory;
-  readonly fastest: Pace;
+  readonly paces: readonly Pace[];
 }
 
 /** Who sits in front of the keyboard and drives a robot. A crew is one player with four hands. */
@@ -54,7 +54,7 @@ export class Player implements Bot {
   private pressed = new Set<Action>();
   private wantsRescue = false;
   private pace: Pace;
-  private fastestPace: Pace;
+  private used: readonly Pace[];
 
   constructor(
     private readonly team: Team,
@@ -62,7 +62,7 @@ export class Player implements Bot {
   ) {
     this.driver = new ArmDriver(getRobot(robotId), level, pace);
     this.pace = pace;
-    this.fastestPace = pace;
+    this.used = [pace];
   }
 
   save(): PlayerMemory {
@@ -74,7 +74,7 @@ export class Player implements Bot {
       cone: this.coneWatch.save(),
       hold: this.holdWatch.save(),
       fallen: this.fallenWatch.save(),
-      fastest: this.fastestPace,
+      paces: this.used,
     };
   }
 
@@ -83,7 +83,7 @@ export class Player implements Bot {
    * is a setting: it stays as the player has chosen it since.
    */
   restore(memory: PlayerMemory): void {
-    const { driver, bumper, hand, container, cone, hold, fallen, fastest } = memory;
+    const { driver, bumper, hand, container, cone, hold, fallen, paces } = memory;
     this.driver.restore(driver);
     this.bumperWatch.restore(bumper);
     this.handWatch.restore(hand);
@@ -92,7 +92,7 @@ export class Player implements Bot {
     this.holdWatch.restore(hold);
     this.fallenWatch.restore(fallen);
     this.rescueKey.forget();
-    this.fastestPace = faster(this.pace, fastest);
+    this.used = inOrder([...paces, this.pace]);
     this.forgetPresses();
   }
 
@@ -133,13 +133,18 @@ export class Player implements Bot {
 
   /** The fastest speed so far. */
   get fastest(): Pace {
-    return this.fastestPace;
+    return this.used.at(-1)!;
+  }
+
+  /** All speeds so far, the slowest first. Nothing when the player has kept the first one. */
+  get changes(): { readonly paces?: readonly Pace[] } {
+    return this.used.length > 1 ? { paces: this.used } : {};
   }
 
   setPace(pace: Pace): void {
     this.driver.setPace(pace);
     this.pace = pace;
-    this.fastestPace = faster(pace, this.fastestPace);
+    this.used = inOrder([...this.used, pace]);
   }
 
   setInput({ held, pressed }: PlayerInput): void {
@@ -184,7 +189,7 @@ export class Player implements Bot {
   }
 }
 
-const faster = (one: Pace, other: Pace): Pace => (isFaster(one, other) ? one : other);
+const inOrder = (used: readonly Pace[]): Pace[] => PACES.filter((pace) => used.includes(pace));
 
 /** Everyone who drives in this match. */
 export interface Seats {
