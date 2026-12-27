@@ -91,6 +91,26 @@ test('from the first match to the table with the keyboard alone, and it is there
   await expect(door(page)).toContainText('2 of 5');
 });
 
+test('a great first match does many steps at once, and every button stays in view', async ({
+  page,
+}) => {
+  // The window of a browser on a notebook with 1366 x 768.
+  await page.setViewportSize({ width: 1366, height: 641 });
+  const say = await makeUp(page);
+  await open(page, NEW);
+  await button(page, 'Start match 1').click();
+  await matchBegins(page);
+  await say({
+    status: { phase: 'finished', elapsed: 180, remaining: 0 },
+    result: ended(NEW, trees(3), trees(1)),
+  });
+  const end = resultPage(page);
+  await expect(end.locator('.step-done')).toContainText(/^Steps (\d+, ){4,}/);
+  for (const name of ['To the table', /^Replay/, 'All points']) {
+    await expect(end.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test('a match that is left does not count, and the table says so', async ({ page }) => {
   await makeUp(page);
   await open(page, MID);
