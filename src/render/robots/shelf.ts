@@ -7,6 +7,7 @@ import { getRobot, ROBOTS } from '../../robots/index';
 import { otherTeam, type Team } from '../../spec/field';
 import { portions } from '../breathe';
 import { shadeAlike, shadeMore } from '../shade/later';
+import type { Steps } from '../steps';
 import { robotBuilder } from './index';
 import type { Draw, RobotLook } from './types';
 
@@ -31,6 +32,8 @@ interface Missing {
   readonly draw: Draw;
   readonly key: string;
   readonly team: Team;
+  /** A large shape that somebody has begun to draw. */
+  begun?: Steps<BufferGeometry>;
 }
 
 export class RobotShelf {
@@ -45,7 +48,7 @@ export class RobotShelf {
     const place = this.place(robotId, team);
     const rest = portions();
     while (place.missing.length > 0) {
-      this.drawOne(place);
+      this.drawMore(place);
       await rest();
     }
   }
@@ -53,7 +56,7 @@ export class RobotShelf {
   /** A robot to show now. Its soft shade follows with `work`. */
   get(robotId: string, team: Team): DrawnRobot {
     const place = this.place(robotId, team);
-    while (place.missing.length > 0) this.drawOne(place);
+    while (place.missing.length > 0) this.drawMore(place);
     const urgent = new Set(shapesOf(place.look));
     const rest = this.unshaded.filter((shape) => !urgent.has(shape));
     this.unshaded = [...this.unshaded.filter((shape) => urgent.has(shape)), ...rest];
@@ -76,7 +79,7 @@ export class RobotShelf {
         .flatMap((side) => ROBOTS.map(({ id }) => this.place(id, side)))
         .find(({ missing }) => missing.length > 0);
       if (!next) return true;
-      this.drawOne(next);
+      this.drawMore(next);
     } while (performance.now() < end);
     return false;
   }
@@ -119,18 +122,26 @@ export class RobotShelf {
     return place;
   }
 
-  private drawOne({ look, missing }: Place): void {
-    const { group, id, draw, key, team } = missing.shift()!;
+  /** The next shape, or one step of it. */
+  private drawMore({ look, missing }: Place): void {
+    const next = missing[0]!;
+    const { group, id, draw, key, team } = next;
     const name = draw.painted ? `${key} ${team}` : key;
     let shape = this.shapes.get(name);
     if (!shape) {
-      shape = draw();
+      if (draw.steps) {
+        next.begun ??= draw.steps();
+        const { done, value } = next.begun.next();
+        if (!done) return;
+        shape = value;
+      } else shape = draw();
       const twin = draw.painted ? this.shapes.get(`${key} ${otherTeam(team)}`) : undefined;
       if (twin) shadeAlike(shape, twin);
       this.shapes.set(name, shape);
       this.unshaded.push(shape);
     }
     look[group][id] = shape;
+    missing.shift();
   }
 }
 

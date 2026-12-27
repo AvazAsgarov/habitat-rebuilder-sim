@@ -7,6 +7,8 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 **Better**
 
 - On your first visit, the first match begins one second sooner, and three seconds sooner on a slow line. What it needs is on its way while you read the menu.
+- You see the field as soon as you see the menu. Until the 3D view is there, a still picture of it stands there, and nothing jumps when your robot appears.
+- On a slow computer the menu answers a click much sooner while the field is still being built.
 - The card of a penalty is low and wide now. You see more of the field below it, and it still says why you lost points.
 - A loose piece counts in "Penalties" on the board of a match without an opponent, too. The board said "Penalties 0" while the score was at −50. In every match, the points that you earned minus the penalties are now the score.
 - The result says what you earned and what you lost: "150 earned, 100 lost". When all your mistakes together cost as much as a tree, the advice is about the costliest one, not about the next tree.

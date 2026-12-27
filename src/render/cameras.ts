@@ -14,6 +14,7 @@ import {
 import { degrees } from '../spec/units';
 import { Follow, mix, smoothstep } from './follow';
 import { IDLE_SPOTS } from './idle';
+import { distanceTo, DRUM, IDLE_VIEW } from './menu-view';
 import type { Covered, Edges } from './types';
 
 export type Point = [x: number, y: number, z: number];
@@ -415,38 +416,6 @@ class ClawRig implements Rig {
 }
 
 const IDLE_PERIOD = 80;
-const IDLE_FOV = degrees(32);
-/** Looking down on the robot behind the menu. */
-const IDLE_PITCH = degrees(15);
-/** A drum around everything that the largest robot reaches while it turns and lifts. */
-export const DRUM = { radius: 0.385, height: 0.475 } as const;
-/** No robot fills the edges of the drum, so the picture may cut them off a little. */
-const DRUM_FILLS = 1.13;
-
-/** What the menu usually covers: a panel at the left and a name plate with arrows below the robot. */
-export const MENU: Covered = { left: 0.46, bottom: 0.14 };
-/** In a narrow window, up to this many pixels, the panel is nearly as wide and has no plate. */
-export const NARROW_MENU: Covered & { readonly width: number } = {
-  width: 860,
-  left: 0.79,
-  bottom: 0,
-};
-
-/** From how far away a drum fills what a page leaves free, for a camera that looks down on it. */
-export function distanceTo(
-  drum: { readonly radius: number; readonly height: number },
-  view: { readonly fov: number; readonly pitch: number; readonly aspect: number },
-  { left, bottom }: Covered,
-): number {
-  const { radius, height } = drum;
-  // At a distance of one metre the picture is this large.
-  const tall = 2 * Math.tan(view.fov / 2);
-  const wide = tall * view.aspect;
-  const [cos, sin] = [Math.cos(view.pitch), Math.sin(view.pitch)];
-  const across = (2 * radius) / (wide * (1 - left));
-  const upright = (height * cos + 2 * radius * sin) / (tall * (1 - bottom));
-  return Math.max(across, upright) / DRUM_FILLS + radius * cos;
-}
 
 /** Puts the robot behind the menu into the middle of what the menu leaves free, and sways a little. */
 export function idlePose(
@@ -457,9 +426,9 @@ export function idlePose(
 ): CameraPose {
   const phase = (seconds / IDLE_PERIOD) * 2 * Math.PI;
   const angle = degrees(-4) + degrees(6) * Math.sin(phase);
-  const view = { fov: IDLE_FOV, pitch: IDLE_PITCH, aspect };
-  const distance = distanceTo(DRUM, view, { left, bottom });
-  const [cos, sin] = [Math.cos(IDLE_PITCH), Math.sin(IDLE_PITCH)];
+  const { fov, pitch } = IDLE_VIEW;
+  const distance = distanceTo(DRUM, { fov, pitch, aspect }, { left, bottom });
+  const [cos, sin] = [Math.cos(pitch), Math.sin(pitch)];
   const { x, z } = IDLE_SPOTS[team];
   const target: Point = [x, DRUM.height / 2, z];
   return {
@@ -469,7 +438,7 @@ export function idlePose(
       target[2] + Math.cos(angle) * cos * distance,
     ],
     target,
-    fov: IDLE_FOV,
+    fov,
     up: UP,
     shift: [left, bottom],
   };
