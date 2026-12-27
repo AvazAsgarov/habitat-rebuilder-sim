@@ -4,26 +4,28 @@
  * could still pay. A piece that went to the other team costs as much as before. The referee takes
  * nothing for it, but nobody should learn here that it pays.
  */
+import type { TeamScore } from '../../rules/types';
 import type { PieceState, WorldState } from '../../sim/types';
 import type { Team } from '../../spec/field';
 import { RULES, type TreeValue } from '../../spec/rules';
 import type { DrillJudge, DrillOutcome, DrillStatus, Mark } from '../drill';
-import type { Scores } from '../types';
-import { OffScore } from './off-score';
+import type { Moment, Scores } from '../types';
+import { CostlyPieces } from './costly';
 import type { Situation } from './situation';
 import { stakeOf, stakesOf } from './stakes';
 
 const UNFAIR = "Left on the other team's side: a real referee may send you out for that.";
+const LOOSE = RULES['P-LOOSE'].points;
 
 export class LastSecondsJudge implements DrillJudge {
   /** The clock ends this drill, and nothing else. */
   readonly outcome = null;
-  private readonly offScore: OffScore;
+  private readonly costly: CostlyPieces;
   private readonly before: number;
   private marks: readonly Mark[];
-  /** Each of them costs as much as a loose one, and the score does not show it. */
-  private costly: readonly PieceState[];
-  private isOver = false;
+  private news: Moment[] = [];
+  /** The points won, once play has ended. */
+  private final: number | null = null;
 
   constructor(
     private readonly situation: Situation,
@@ -31,52 +33,84 @@ export class LastSecondsJudge implements DrillJudge {
     start: WorldState,
     private scores: Scores,
   ) {
-    this.offScore = new OffScore(options.team, start);
-    this.costly = this.offScore.pieces;
+    this.costly = new CostlyPieces(options.team, start);
     this.before = this.total;
     this.marks = this.look();
   }
 
   update(state: WorldState, _events: unknown, scores: Scores): void {
-    this.offScore.look(state);
-    this.costly = this.offScore.pieces;
+    const change = this.costly.look(state);
+    if (change) {
+      const when = { time: state.time, since: change.since };
+      this.news.push(...change.saved.map((piece) => this.newsOf('gain', piece, when)));
+      this.news.push(...change.lost.map((piece) => this.newsOf('loss', piece, when)));
+    }
     if (scores === this.scores) return;
     this.scores = scores;
     this.marks = this.look();
   }
 
+  /** In a match a loose piece costs nothing as soon as it is picked up. Here it still costs the same. */
+  tell(moments: readonly Moment[]): readonly Moment[] {
+    const { news } = this;
+    this.news = [];
+    // What falls after the end is what the referee says it is.
+    if (this.final !== null) return [...moments, ...news];
+    const isOther = ({ kind, rule }: Moment): boolean => kind === 'penalty' || rule !== 'P-LOOSE';
+    return [...moments.filter(isOther), ...news];
+  }
+
   get status(): DrillStatus {
-    const { gained, isOver } = this;
-    const marks = isOver ? [] : [...this.marks, ...this.costly.map(stakeOf)];
-    return { task: isOver ? '' : this.situation.title, done: 0, of: 0, value: gained, marks };
+    const { final } = this;
+    const isOver = final !== null;
+    const marks = isOver ? [] : [...this.marks, ...this.costly.now.map(stakeOf)];
+    const value = final ?? this.total - this.before;
+    return { task: isOver ? '' : this.situation.title, done: 0, of: 0, value, marks };
   }
 
   finish(state: WorldState): DrillOutcome {
-    this.isOver = true;
-    const value = this.gained;
-    const isFair = this.offScore.broughtOver(state).length === 0;
-    return isFair
+    return this.end(state, this.total - this.before);
+  }
+
+  settle(state: WorldState, scores: Scores): DrillOutcome {
+    // By now the referee has counted the loose pieces and what was in the hand.
+    const { total } = scores[this.options.team]!;
+    const over = this.costly.broughtOver(state).length * LOOSE;
+    return this.end(state, total + over - this.before);
+  }
+
+  private end(state: WorldState, value: number): DrillOutcome {
+    this.final = value;
+    return this.costly.broughtOver(state).length === 0
       ? { value, because: this.situation.why }
       : { value, because: UNFAIR, mostStars: 2 };
   }
 
-  settle(state: WorldState, scores: Scores): DrillOutcome {
-    this.scores = scores;
-    // By now the referee has counted what was in the hand.
-    this.costly = this.offScore.broughtOver(state);
-    return this.finish(state);
-  }
-
-  private get gained(): number {
-    return this.total - this.before;
-  }
-
   private get total(): number {
-    return this.scores[this.options.team]!.total + this.costly.length * RULES['P-LOOSE'].points;
+    const { total, items } = this.score;
+    const counted = items.filter(isLoose).length;
+    return total + (this.costly.now.length - counted) * LOOSE;
+  }
+
+  private get score(): TeamScore {
+    return this.scores[this.options.team]!;
   }
 
   private look(): readonly Mark[] {
-    const { team, treeValue } = this.options;
-    return stakesOf(this.scores[team]!, treeValue);
+    const { score } = this;
+    const others = score.items.filter((item) => !isLoose(item));
+    return stakesOf({ ...score, items: others }, this.options.treeValue);
+  }
+
+  private newsOf(
+    kind: 'gain' | 'loss',
+    { id, position }: PieceState,
+    when: Pick<Moment, 'time' | 'since'>,
+  ): Moment {
+    const points = kind === 'gain' ? -LOOSE : LOOSE;
+    const { team } = this.options;
+    return { kind, team, points, rule: 'P-LOOSE', at: position, pieces: [id], ...when };
   }
 }
+
+const isLoose = ({ rule }: TeamScore['items'][number]): boolean => rule === 'P-LOOSE';

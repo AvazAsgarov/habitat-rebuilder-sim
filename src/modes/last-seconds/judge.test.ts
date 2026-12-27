@@ -87,10 +87,11 @@ describe('a piece in the hand', () => {
 
   test('does not make the points tremble when the hand loses touch for a moment', () => {
     const { show } = judge(inClaw());
-    const slipped = holding().put(1, 'block', inClaw().piece(1).position);
-    expect(show(slipped, 0.1, inClaw())).toBe(0);
+    // Over a container, where nothing is loose.
+    const over = () => holding().block(1).inContainer('blue', 2);
+    expect(show(over(), 0.1, inClaw())).toBe(0);
     expect(show(inClaw(), 0.1)).toBe(0);
-    expect(show(slipped, 0.5, inClaw())).toBe(50);
+    expect(show(over(), 0.5, inClaw())).toBe(50);
   });
 });
 

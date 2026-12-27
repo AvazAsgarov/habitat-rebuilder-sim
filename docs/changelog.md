@@ -6,6 +6,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 
 **Better**
 
+- On your first visit, the first match begins one second sooner, and three seconds sooner on a slow line. What it needs is on its way while you read the menu.
 - A robot that races towards the driver stays in the picture. At Full speed it could sink behind the keys for a second.
 - A hand that lies against the bumper can also stop the robot from turning. The display now says so there too, and names the key that lifts the hand.
 - The page of each robot also says what a real robot needs and the simulator leaves out: a guard below the chains, a program that saves the fuse, and a full battery.
@@ -37,7 +38,7 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 - Short signals for the countdown, the last ten seconds, every placed piece, a finished tree, lost points, a penalty, a new leader and the end.
 - Off, low, medium and high in the settings and in the pause menu. `M` switches the sound off and on, and in a match of two `Y`. Before your first click everything is silent, and also in a pause.
 - Two players hear their robots side by side. Replays can be heard, too, and so can the match that you judge.
-- A full hall when two robots play against each other: barriers, a referee, tables of other teams, a scoreboard, and people who murmur and lift their arms for a finished tree. A practice still has the hall to itself.
+- A full hall when two robots play against each other: barriers, a referee, tables of other teams, a scoreboard, children on the floor in front, and people who murmur and lift their arms for a finished tree. A practice still has the hall to itself.
 - Text size: normal, large or very large, in the settings and in the pause menu. The font size of your browser counts, too, and the signs over the field grow with it.
 
 **Better**

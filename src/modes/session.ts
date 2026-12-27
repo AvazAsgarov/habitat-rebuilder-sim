@@ -230,7 +230,7 @@ export class Session {
       status: this.status(),
       scene: this.world.frame(),
       events,
-      moments: this.shown(moments),
+      moments: this.judge?.tell?.(this.shown(moments)) ?? this.shown(moments),
       result,
     };
   }

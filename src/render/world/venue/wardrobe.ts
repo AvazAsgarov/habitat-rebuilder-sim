@@ -47,4 +47,7 @@ export const MODELS = [
   model('mends', 'short', 0.42, 1),
   model('mends', 'long', 2, 0.94),
   model('drives', 'short', 0.42, 1),
+  model('sitsLow', 'bob', 0.42, 0.98),
+  model('sitsLow', 'short', 2, 1.05),
+  model('sitsLow', 'cap', 0.42, 1),
 ] as const satisfies readonly Model[];

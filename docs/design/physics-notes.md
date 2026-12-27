@@ -380,6 +380,8 @@ So the full hall costs up to 0.4 ms from the cameras of a match and up to 1.1 ms
 
 After this table the scoreboard moved from the back wall to the barrier, where it fills more of the picture. We measured again on the same day, and the full hall costs the same: up to 0.4 ms from the cameras of a match and up to 1.1 ms with all of it in view. At balanced quality it was 0.3 and 0.8 ms.
 
+On 27 December 2026 children came to sit on the floor in front of the barrier, and we measured twice more at high quality. The full hall cost up to 0.8 ms from the cameras of a match and up to 1.3 ms with all of it in view. The people at the barriers cost 0.5 ms at most, as before. These numbers are less exact than those of the day before: a single part could differ by 0.4 ms between the two tries. A picture with an empty hall took longer, too, 9.2 and 9.4 ms instead of 6.4 ms from the place of a driver, and we do not know why. The list in `parts.ts` stayed as it was, because the full hall still needs less than 1.5 ms.
+
 Two halves pay no more than one picture, because each of them shows only half as much. At high quality the hall cost both together 0.3 ms from the cameras of a match and 1.1 ms with all of it in view twice.
 
 In the real page at 1920 x 1080 and automatic quality, with a full hall and with an empty one in turn, two runs each:
@@ -392,6 +394,8 @@ In the real page at 1920 x 1080 and automatic quality, with a full hall and with
 | Two players | empty | 60 and 60 | 16.9 and 17.0 ms | 7.0 and 6.8 ms | 273 and 180 ms |
 
 At high quality two players had 60 pictures per second in all four runs, too. The slowest picture took 17.0 ms, and the GPU needed 10.8 and 10.3 ms with a full hall and 9.9 and 8.5 ms with an empty one.
+
+With the children, one run each on 27 December 2026 at high quality: 60 pictures per second against the bot, with two players and in a replay. The slowest picture took 17.0 ms, and the GPU needed 11.3, 11.5 and 8.5 ms. At balanced quality a match against the bot ran at 60, too, with 8.0 ms.
 
 **The menu and the start of a match** pay nothing for the hall, because it is built last, while the menu is open. We measured this on 27 December 2026 in the real page at 1920 x 1080. A script clicked on two modes in turn from the first moment of the menu, and pressed Start a few seconds later. The browser had shown the page once before. There were four starts with a full hall and two with each of the others.
 
@@ -407,6 +411,22 @@ At high quality two players had 60 pictures per second in all four runs, too. Th
 - No picture in the first 3.5 seconds of these matches took longer than 25 ms.
 - With the processor slowed down six times, the longest wait for the answer to a click was 0.3 s while the hall was being built, and the same with an empty hall.
 - Whoever presses Start in the moment in which the menu appears waits for the hall, too: 1.2 s until the first picture, and 0.7 s with an empty hall. This is one start each.
+
+**The first visit.** Somebody opens the page for the first time, on an old computer with a slow line. We measured this on 27 December 2026 at 1366 x 768 in Chrome, which was new for every visit. The processor was slowed down four times, and everything together came with 10 million bits per second. Before that day the page asked for the file of the 3D view only when the menu was there, and for the physics only after Start.
+
+| | Before | Now |
+|---|---|---|
+| The menu can be used | 1.0 to 1.6 s | 1.1 to 1.6 s |
+| The answer to a click on Start at once | 0.05 to 0.07 s | 0.05 to 0.06 s |
+| The field is there | 4.2 to 5.0 s | 4.0 to 4.4 s |
+| From Start to the match, five seconds later | 1.2 to 1.5 s | 0.4 to 0.6 s |
+| The same with 2 million bits per second | 4.0 to 4.3 s | 0.8 to 1.0 s |
+| The same with 10 million bits and the full processor | 1.0 to 1.1 s | 0.1 to 0.2 s |
+
+- There were six visits for the menu, three for the rows below it and two for each of the last two rows.
+- The menu needs 250 kB. The 3D view has 234 kB, the code of the match 220 kB and the physics engine 754 kB. That is 1.5 MB until the first match runs, zipped as it is sent.
+- Whoever presses Start in the first moment waits 3.5 to 3.8 seconds for the match. Before, it was 3.5 to 4.1. Building the field takes that long on such a computer.
+- Five seconds later the page answers the click on Start after 0.1 to 0.2 seconds. Before, it was 0.05 to 0.07: now the match is there so quickly that the page builds it first.
 
 **Memory.** A full hall needs about 6 MB more: 37 MB instead of 31 MB, counted after the browser had cleaned up. The hall is built once and stays the same through all matches.
 

@@ -123,6 +123,48 @@ test('in the last 30 seconds it costs 50 as well when somebody stops: that is le
   }
 });
 
+describe('in the last 30 seconds a loose piece', () => {
+  const inHand = () => atHome().block(1).inClaw('blue', 12, 117);
+  const onMat = () => atHome().block(1).onMat(12, 117);
+  const newsOf = ({ moments }: SessionUpdate) =>
+    moments.map(({ kind, rule, points }) => [kind, rule, points]);
+
+  test('is good news in its place, and not in the hand', async () => {
+    const inPlace = () => atHome().block(1).inContainer('blue', 0);
+    const show = (time: number): Scene => (time < 5 ? onMat() : time < 10 ? inHand() : inPlace());
+    const drill = await start({ modeId: 'last-seconds' }, show);
+    expect(newsOf(drill.run(3 + 8))).toEqual([]);
+    expect(newsOf(drill.run(4))).toEqual([
+      ['gain', 'S-BLOCK1', 10],
+      ['gain', 'P-LOOSE', 50],
+    ]);
+    // In a match it is one in the hand already, because there is time to bring it away.
+    const match = await start({}, show);
+    expect(newsOf(match.run(3 + 8))).toEqual([['gain', 'P-LOOSE', 50]]);
+  });
+
+  test('costs the same all the way from the hand onto the mat, and back into the hand', async () => {
+    const show = (time: number): Scene => (time < 5 || time >= 10 ? inHand() : onMat());
+    const { run } = await start({ modeId: 'last-seconds' }, show);
+    run(3);
+    for (let time = 0; time < 15; time += 0.05) {
+      const update = run(0.05);
+      expect(update.status.drill!.value, `after ${time} s`).toBe(0);
+      expect(newsOf(update)).toEqual([]);
+    }
+  });
+
+  test('is bad news when it was pushed out of a container', async () => {
+    const { run } = await start({ modeId: 'last-seconds' }, (time) =>
+      time < 5 ? atHome().block(1).inContainer('blue', 0) : onMat(),
+    );
+    expect(newsOf(run(3 + 10))).toEqual([
+      ['loss', 'S-BLOCK1', -10],
+      ['loss', 'P-LOOSE', -50],
+    ]);
+  });
+});
+
 test('in the last 30 seconds nobody gets three stars for a piece pushed to the other team', async () => {
   /** Two blocks on each other win 140, and the third one was loose from the beginning. */
   const starsWith = async (third: number): Promise<number> => {

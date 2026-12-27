@@ -12,8 +12,8 @@ import { CONTAINER_SPOTS } from '../spec/field';
 import type { Moment } from './types';
 
 /** Seconds that a change has to last. Falling takes a moment, and a claw may brush a good tree. */
-const GAIN_LASTS = 0.25;
-const LOSS_LASTS = 0.5;
+export const GAIN_LASTS = 0.25;
+export const LOSS_LASTS = 0.5;
 /** Forgives rounding when times are compared. */
 const SMALL = 1e-6;
 

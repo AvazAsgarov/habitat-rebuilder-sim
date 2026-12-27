@@ -86,20 +86,27 @@ export function watchersOf(): Scene {
   const { left, right } = RING;
   // Groups with air between them, never an even row, and nobody behind the scoreboard.
   const behind: readonly (readonly [x: number, z: number, turn: number])[] = [
-    [-3.55, -4.15, 0.35],
-    [-3.0, -4.05, 0.1],
-    [-2.62, -4.55, 0.25],
-    [-1.72, -4.0, 0.12],
-    [-1.18, -4.2, 0.2],
-    [1.42, -4.12, -0.2],
-    [1.94, -3.98, -0.1],
-    [1.8, -4.62, -0.05],
-    [2.75, -4.02, -0.3],
-    [3.28, -4.22, -0.1],
-    [3.95, -4.1, -0.55],
+    [-3.55, -4.45, 0.35],
+    [-2.62, -4.75, 0.25],
+    [-1.3, -4.6, 0.2],
+    [1.5, -4.62, -0.15],
+    [3.0, -4.7, -0.2],
+    [3.95, -4.3, -0.55],
   ];
   for (const [x, z, turn] of behind) {
     corner.person([x, 0, z], turn, STANDING);
+  }
+  // The younger ones sit on the floor before them. The usual picture of the drivers ends about where
+  // their heads are, so of all people here they are the ones whom a driver sees.
+  for (const [x, z, turn] of [
+    [-3.0, -3.98, 0.3],
+    [-2.3, -3.92, 0.15],
+    [-1.66, -4.02, 0.3],
+    [1.5, -3.95, -0.25],
+    [2.15, -4.02, -0.1],
+    [2.85, -3.92, -0.35],
+  ] as const) {
+    corner.person([x, 0, z], turn, ['sitsLow'], { isChild: true });
   }
   for (const [z, off, turn] of [
     [-2.3, 0.5, 0],
