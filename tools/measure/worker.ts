@@ -1,8 +1,8 @@
 /** A child process: does one job after the other until its parent has no more. */
 import { getRobot } from '../../src/robots';
-import { PILOTS } from '../../src/modes/testing/pilots';
-import { drillOptions, playDrill } from '../../src/modes/testing/play-drill';
-import type { Answer, Job } from './jobs';
+import { getCourse } from '../../src/modes/testing/courses';
+import { playDrill } from '../../src/modes/testing/play-drill';
+import { startOf, type Answer, type Job } from './jobs';
 import { playMatch } from './match';
 import { allowedMiss } from './miss';
 
@@ -11,10 +11,12 @@ async function answer(job: Job): Promise<Answer> {
     return { job, match: await playMatch(job) };
   }
   if (job.type === 'drill') {
-    const { drill: modeId, robotId, team, seed, pace } = job;
-    const options = drillOptions({ modeId, robotId, team, seed, pace });
-    const { drill } = await playDrill(options, PILOTS[modeId]!(options, job.skill));
-    return { job, value: drill!.value, because: drill!.because };
+    const course = getCourse(job.drill);
+    const options = startOf(job);
+    const { drill } = await playDrill(options, course.pilot(options, job.skill, job.seed));
+    const { value, because } = drill!;
+    const written = value === null ? null : (course.record?.(value, options) ?? value);
+    return { job, value: written, because };
   }
   return { job, allowed: await allowedMiss(getRobot(job.robotId), job) };
 }

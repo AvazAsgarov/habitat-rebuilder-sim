@@ -35,6 +35,8 @@ export interface UiActions {
   playTournament(crew?: boolean): void;
   /** Ends it. Another one waits, with other teams. */
   renewTournament(): void;
+  /** In a drill that has several: this one, or without a seed one with few stars, or else a new one. */
+  playSituation(seed?: number): void;
   pause(): void;
   resume(): void;
   restart(): void;
@@ -152,8 +154,10 @@ export interface EndPicture {
 /** Where a match to judge stands. */
 export interface JudgeState {
   readonly stage: JudgeStage;
-  /** Match time in seconds. */
+  /** How far the student has watched the match, in seconds. */
   readonly time: number;
+  /** Match time of the picture. A scene that is shown again lies further back. */
+  readonly shown: number;
   /** So far the computer has played the match, in seconds. Infinite after its end. */
   readonly known: number;
   /** The picture has caught up with it. */

@@ -181,3 +181,17 @@ describe('arm and claw', () => {
     expect(player.send([], ['grip']).grip).toBe(false);
   });
 });
+
+test('a robot that begins with a piece in its closed hand keeps it until the key opens the hand', () => {
+  const driver = new ArmDriver(getRobot('class-bot-plus'), 'easy');
+  const holding = { ...facing(45), gripClosed: true };
+  const send = (...pressed: Action[]) =>
+    driver.update({ held: new Set(), pressed: new Set(pressed) }, holding, DT).grip;
+  expect([send(), send(), send('grip'), send(), send('grip')]).toEqual([
+    true,
+    true,
+    false,
+    false,
+    true,
+  ]);
+});

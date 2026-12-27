@@ -1,210 +1,1044 @@
 [
   [
-    { "rule": "P-TOUCH", "team": "red", "time": 18.233333333333334, "until": 23.216666666666665 },
-    { "rule": "P-CROSS", "team": "blue", "time": 25.391666666666666, "until": 27.108333333333334 },
-    { "rule": "P-TOUCH", "team": "blue", "time": 36.858333333333334, "until": 41.84166666666667 },
-    { "rule": "P-CROSS", "team": "red", "time": 45.46666666666667, "until": 47.175 },
-    { "rule": "P-CROSS", "team": "blue", "time": 56.68333333333333, "until": 58.38333333333333 },
-    { "rule": "P-TOUCH", "team": "red", "time": 64.53333333333333, "until": 69.51666666666667 },
-    { "rule": "P-CROSS", "team": "blue", "time": 79.925, "until": 81.61666666666666 },
-    { "rule": "P-TOUCH", "team": "blue", "time": 91.89166666666667, "until": 96.875 },
-    { "rule": "P-CROSS", "team": "red", "time": 96.63333333333334, "until": 98.33333333333333 },
-    { "rule": "P-TOUCH", "team": "red", "time": 110.69166666666666, "until": 115.675 },
-    { "rule": "P-CROSS", "team": "blue", "time": 126.55, "until": 128.25 },
-    { "rule": "P-TOUCH", "team": "blue", "time": 137.90833333333333, "until": 142.89166666666668 },
-    { "rule": "P-CROSS", "team": "red", "time": 145.54166666666666, "until": 147.25833333333333 },
-    { "rule": "P-TOUCH", "team": "red", "time": 157.31666666666666, "until": 162.3 },
-    { "rule": "P-CROSS", "team": "blue", "time": 162.95, "until": 164.65 },
-    { "rule": "P-LOOSE", "team": "red", "time": 180.875, "until": 180.875 }
+    {
+      "rule": "P-TOUCH",
+      "team": "red",
+      "time": 17.858333333333334,
+      "until": 22.841666666666665
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "blue",
+      "time": 24.241666666666667,
+      "until": 25.858333333333334
+    },
+    {
+      "rule": "P-TOUCH",
+      "team": "blue",
+      "time": 37.24166666666667,
+      "until": 42.225
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "red",
+      "time": 40.65,
+      "until": 42.266666666666666
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "blue",
+      "time": 55.425,
+      "until": 57.041666666666664
+    },
+    {
+      "rule": "P-TOUCH",
+      "team": "red",
+      "time": 67.075,
+      "until": 72.05833333333334
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "blue",
+      "time": 78.86666666666666,
+      "until": 80.48333333333333
+    },
+    {
+      "rule": "P-TOUCH",
+      "team": "blue",
+      "time": 91.33333333333333,
+      "until": 96.31666666666666
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "red",
+      "time": 95.175,
+      "until": 96.79166666666667
+    },
+    {
+      "rule": "P-TOUCH",
+      "team": "red",
+      "time": 114.28333333333333,
+      "until": 119.26666666666667
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "blue",
+      "time": 127.29166666666667,
+      "until": 128.90833333333333
+    },
+    {
+      "rule": "P-TOUCH",
+      "team": "blue",
+      "time": 138.61666666666667,
+      "until": 143.6
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "red",
+      "time": 150.19166666666666,
+      "until": 151.825
+    },
+    {
+      "rule": "P-TOUCH",
+      "team": "red",
+      "time": 164.50833333333333,
+      "until": 169.49166666666667
+    },
+    {
+      "rule": "P-LOOSE",
+      "team": "red",
+      "time": 180.00833333333333,
+      "until": 180.00833333333333
+    }
   ],
   [
-    { "rule": "P-CARRY", "team": "blue", "time": 20.641666666666666, "until": 24.533333333333335 },
-    { "rule": "P-CROSS", "team": "red", "time": 29.991666666666667, "until": 31.141666666666666 },
-    { "rule": "P-TOUCH", "team": "red", "time": 44.325, "until": 49.30833333333333 },
-    { "rule": "P-CROSS", "team": "red", "time": 66.59166666666667, "until": 67.75 },
-    { "rule": "P-CARRY", "team": "blue", "time": 70.925, "until": 76.11666666666666 },
-    { "rule": "P-CARRY", "team": "blue", "time": 79.85833333333333, "until": 83.03333333333333 },
-    { "rule": "P-CROSS", "team": "red", "time": 85.075, "until": 86.3 },
-    { "rule": "P-TOUCH", "team": "red", "time": 99.63333333333334, "until": 104.61666666666666 },
-    { "rule": "P-CROSS", "team": "blue", "time": 117.56666666666666, "until": 118.75833333333334 },
-    { "rule": "P-CROSS", "team": "red", "time": 121.14166666666667, "until": 122.49166666666666 },
-    { "rule": "P-CARRY", "team": "blue", "time": 142.18333333333334, "until": 146.925 },
-    { "rule": "P-CROSS", "team": "red", "time": 143.81666666666666, "until": 144.975 },
-    { "rule": "P-CARRY", "team": "blue", "time": 150.49166666666667, "until": 153.675 },
-    { "rule": "P-TOUCH", "team": "red", "time": 158.64166666666668, "until": 163.625 },
-    { "rule": "P-LOOSE", "team": "blue", "time": 180.00833333333333, "until": 180.00833333333333 },
-    { "rule": "P-WALL", "team": "blue", "time": 180.00833333333333, "until": 180.00833333333333 },
-    { "rule": "P-LOOSE", "team": "red", "time": 180.00833333333333, "until": 180.00833333333333 },
-    { "rule": "P-WALL", "team": "red", "time": 180.00833333333333, "until": 180.00833333333333 },
-    { "rule": "P-TREE", "team": "red", "time": 180.00833333333333, "until": 180.00833333333333 }
+    {
+      "rule": "P-CARRY",
+      "team": "blue",
+      "time": 23.15,
+      "until": 27.35
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "red",
+      "time": 28.308333333333334,
+      "until": 29.391666666666666
+    },
+    {
+      "rule": "P-TOUCH",
+      "team": "red",
+      "time": 42.15833333333333,
+      "until": 47.141666666666666
+    },
+    {
+      "rule": "P-CARRY",
+      "team": "blue",
+      "time": 48.975,
+      "until": 53.25
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "red",
+      "time": 64.5,
+      "until": 65.575
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "blue",
+      "time": 74.51666666666667,
+      "until": 75.63333333333334
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "red",
+      "time": 82.01666666666667,
+      "until": 83.1
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "blue",
+      "time": 95.01666666666667,
+      "until": 96.28333333333333
+    },
+    {
+      "rule": "P-TOUCH",
+      "team": "red",
+      "time": 96.35833333333333,
+      "until": 101.34166666666667
+    },
+    {
+      "rule": "P-CARRY",
+      "team": "blue",
+      "time": 116.94166666666666,
+      "until": 121.30833333333334
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "red",
+      "time": 117.39166666666667,
+      "until": 118.48333333333333
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "red",
+      "time": 142.075,
+      "until": 143.16666666666666
+    },
+    {
+      "rule": "P-TOUCH",
+      "team": "red",
+      "time": 155.66666666666666,
+      "until": 160.65
+    },
+    {
+      "rule": "P-HIT",
+      "team": "blue",
+      "time": 163.74166666666667,
+      "until": 163.74166666666667
+    },
+    {
+      "rule": "P-HIT",
+      "team": "red",
+      "time": 163.74166666666667,
+      "until": 163.74166666666667
+    },
+    {
+      "rule": "P-CARRY",
+      "team": "blue",
+      "time": 167.8,
+      "until": 171.475
+    },
+    {
+      "rule": "P-WALL",
+      "team": "blue",
+      "time": 183,
+      "until": 183
+    },
+    {
+      "rule": "P-TREE",
+      "team": "blue",
+      "time": 183,
+      "until": 183
+    },
+    {
+      "rule": "P-WALL",
+      "team": "red",
+      "time": 183,
+      "until": 183
+    }
   ],
   [
-    { "rule": "P-HIT", "team": "blue", "time": 10.958333333333334, "until": 10.958333333333334 },
-    { "rule": "P-HIT", "team": "red", "time": 17.608333333333334, "until": 17.608333333333334 },
-    { "rule": "P-TOUCH", "team": "red", "time": 32.725, "until": 37.708333333333336 },
-    { "rule": "P-CROSS", "team": "blue", "time": 33.53333333333333, "until": 34.78333333333333 },
-    { "rule": "P-HIT", "team": "red", "time": 47.4, "until": 47.4 },
-    { "rule": "P-CROSS", "team": "blue", "time": 63.09166666666667, "until": 64.25 },
-    { "rule": "P-TOUCH", "team": "red", "time": 83.21666666666667, "until": 88.2 },
-    { "rule": "P-CROSS", "team": "blue", "time": 94.68333333333334, "until": 95.85 },
-    { "rule": "P-HIT", "team": "blue", "time": 105.60833333333333, "until": 105.60833333333333 },
-    { "rule": "P-HIT", "team": "red", "time": 112.7, "until": 112.7 },
-    { "rule": "P-TOUCH", "team": "red", "time": 130.425, "until": 135.40833333333333 },
-    { "rule": "P-CROSS", "team": "blue", "time": 133.25833333333333, "until": 134.43333333333334 },
-    { "rule": "P-HIT", "team": "red", "time": 152.15, "until": 152.15 },
-    { "rule": "P-LOOSE", "team": "red", "time": 180.00833333333333, "until": 180.00833333333333 }
+    {
+      "rule": "P-HIT",
+      "team": "blue",
+      "time": 13.108333333333333,
+      "until": 13.108333333333333
+    },
+    {
+      "rule": "P-CARRY",
+      "team": "red",
+      "time": 17.1,
+      "until": 17.15
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "blue",
+      "time": 32.63333333333333,
+      "until": 33.75
+    },
+    {
+      "rule": "P-TOUCH",
+      "team": "red",
+      "time": 36.81666666666667,
+      "until": 41.8
+    },
+    {
+      "rule": "P-HIT",
+      "team": "blue",
+      "time": 46.108333333333334,
+      "until": 46.108333333333334
+    },
+    {
+      "rule": "P-HIT",
+      "team": "red",
+      "time": 51.88333333333333,
+      "until": 51.88333333333333
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "blue",
+      "time": 67.41666666666667,
+      "until": 68.50833333333334
+    },
+    {
+      "rule": "P-TOUCH",
+      "team": "red",
+      "time": 89.64166666666667,
+      "until": 94.625
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "blue",
+      "time": 95.75,
+      "until": 96.85
+    },
+    {
+      "rule": "P-HIT",
+      "team": "red",
+      "time": 106.66666666666667,
+      "until": 106.66666666666667
+    },
+    {
+      "rule": "P-HIT",
+      "team": "red",
+      "time": 121,
+      "until": 121
+    },
+    {
+      "rule": "P-TOUCH",
+      "team": "red",
+      "time": 139.60833333333332,
+      "until": 144.59166666666667
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "blue",
+      "time": 143.675,
+      "until": 144.78333333333333
+    },
+    {
+      "rule": "P-HIT",
+      "team": "blue",
+      "time": 158.13333333333333,
+      "until": 158.13333333333333
+    }
   ],
   [
-    { "rule": "P-TOUCH", "team": "blue", "time": 9.716666666666667, "until": 14.7 },
-    { "rule": "P-CARRY", "team": "red", "time": 22.458333333333332, "until": 28.658333333333335 },
-    { "rule": "P-HIT", "team": "blue", "time": 25.725, "until": 25.725 },
-    { "rule": "P-CARRY", "team": "red", "time": 49.8, "until": 53.95 },
-    { "rule": "P-TOUCH", "team": "blue", "time": 61.333333333333336, "until": 66.31666666666666 },
-    { "rule": "P-CARRY", "team": "red", "time": 72.70833333333333, "until": 78 },
-    { "rule": "P-HIT", "team": "blue", "time": 97.125, "until": 97.125 },
-    { "rule": "P-CARRY", "team": "red", "time": 97.59166666666667, "until": 97.76666666666667 },
-    { "rule": "P-TOUCH", "team": "blue", "time": 110.425, "until": 115.40833333333333 },
-    { "rule": "P-CARRY", "team": "red", "time": 120.50833333333334, "until": 126.675 },
-    { "rule": "P-CARRY", "team": "red", "time": 131.375, "until": 133.76666666666668 },
-    { "rule": "P-CARRY", "team": "red", "time": 137.41666666666666, "until": 140.69166666666666 },
-    { "rule": "P-CARRY", "team": "red", "time": 144.3, "until": 147.40833333333333 },
-    { "rule": "P-TOUCH", "team": "blue", "time": 159.90833333333333, "until": 164.89166666666668 },
-    { "rule": "P-CARRY", "team": "red", "time": 159.96666666666667, "until": 165.975 }
-  ],
-  [
-    { "rule": "P-FIELD", "team": "blue", "time": 26.208333333333332, "until": 28.858333333333334 },
-    { "rule": "P-TOUCH", "team": "red", "time": 26.9, "until": 31.883333333333333 },
-    { "rule": "P-FIELD", "team": "blue", "time": 32.30833333333333, "until": 32.541666666666664 },
-    { "rule": "P-FIELD", "team": "blue", "time": 35.75, "until": 36.025 },
-    { "rule": "P-CROSS", "team": "blue", "time": 46.475, "until": 47.74166666666667 },
-    { "rule": "P-FIELD", "team": "blue", "time": 59.9, "until": 62.61666666666667 },
-    { "rule": "P-HIT", "team": "red", "time": 67.06666666666666, "until": 67.06666666666666 },
-    { "rule": "P-CROSS", "team": "blue", "time": 77.45, "until": 78.625 },
-    { "rule": "P-TOUCH", "team": "red", "time": 77.9, "until": 82.88333333333334 },
-    { "rule": "P-FIELD", "team": "blue", "time": 105.81666666666666, "until": 108.575 },
-    { "rule": "P-TOUCH", "team": "red", "time": 124.89166666666667, "until": 129.875 },
-    { "rule": "P-CROSS", "team": "blue", "time": 125.3, "until": 126.475 },
-    { "rule": "P-FIELD", "team": "blue", "time": 139.69166666666666, "until": 143.8 },
-    { "rule": "P-CROSS", "team": "blue", "time": 160.575, "until": 161.74166666666667 },
-    { "rule": "P-LOOSE", "team": "blue", "time": 180.25, "until": 180.25 },
-    { "rule": "P-LOOSE", "team": "red", "time": 180.25, "until": 180.25 }
-  ],
-  [
-    { "rule": "P-HIT", "team": "red", "time": 20.583333333333332, "until": 20.583333333333332 },
-    { "rule": "P-CROSS", "team": "red", "time": 42.7, "until": 44.4 },
-    { "rule": "P-FIELD", "team": "blue", "time": 50.46666666666667, "until": 53.575 },
-    { "rule": "P-HIT", "team": "blue", "time": 60.44166666666667, "until": 60.44166666666667 },
-    { "rule": "P-CROSS", "team": "red", "time": 83.43333333333334, "until": 85.14166666666667 },
-    { "rule": "P-HIT", "team": "blue", "time": 94.025, "until": 94.025 },
-    { "rule": "P-HIT", "team": "blue", "time": 113.7, "until": 113.7 },
-    { "rule": "P-CROSS", "team": "red", "time": 136.25833333333333, "until": 137.975 },
-    { "rule": "P-HIT", "team": "red", "time": 165.50833333333333, "until": 165.50833333333333 },
-    { "rule": "P-LOOSE", "team": "blue", "time": 180.00833333333333, "until": 180.00833333333333 },
-    { "rule": "P-LOOSE", "team": "red", "time": 180.00833333333333, "until": 180.00833333333333 },
-    { "rule": "P-WALL", "team": "red", "time": 180.00833333333333, "until": 180.00833333333333 }
-  ],
-  [
-    { "rule": "P-HIT", "team": "blue", "time": 20.35, "until": 20.35 },
-    { "rule": "P-CARRY", "team": "red", "time": 25.241666666666667, "until": 26.975 },
-    { "rule": "P-CARRY", "team": "red", "time": 31.791666666666668, "until": 35.46666666666667 },
-    { "rule": "P-CARRY", "team": "red", "time": 36.35, "until": 42.65 },
-    { "rule": "P-CROSS", "team": "blue", "time": 44.083333333333336, "until": 45.333333333333336 },
-    { "rule": "P-HIT", "team": "blue", "time": 54.40833333333333, "until": 54.40833333333333 },
-    { "rule": "P-CARRY", "team": "red", "time": 62.233333333333334, "until": 64.88333333333334 },
-    { "rule": "P-CARRY", "team": "red", "time": 65.78333333333333, "until": 72.78333333333333 },
-    { "rule": "P-CARRY", "team": "red", "time": 91.325, "until": 94.31666666666666 },
-    { "rule": "P-CARRY", "team": "red", "time": 95.23333333333333, "until": 98.46666666666667 },
-    { "rule": "P-HIT", "team": "red", "time": 100.15, "until": 100.15 },
-    { "rule": "P-FIELD", "team": "red", "time": 107.51666666666667, "until": 107.88333333333334 },
-    { "rule": "P-CROSS", "team": "blue", "time": 110.55833333333334, "until": 111.70833333333333 },
-    { "rule": "P-CROSS", "team": "blue", "time": 130.19166666666666, "until": 131.34166666666667 },
-    { "rule": "P-CROSS", "team": "red", "time": 146.13333333333333, "until": 147.30833333333334 },
+    {
+      "rule": "P-TOUCH",
+      "team": "blue",
+      "time": 14.441666666666666,
+      "until": 19.425
+    },
+    {
+      "rule": "P-CARRY",
+      "team": "red",
+      "time": 26.716666666666665,
+      "until": 31.466666666666665
+    },
+    {
+      "rule": "P-CARRY",
+      "team": "red",
+      "time": 58.3,
+      "until": 62.333333333333336
+    },
+    {
+      "rule": "P-TOUCH",
+      "team": "blue",
+      "time": 63.016666666666666,
+      "until": 68
+    },
+    {
+      "rule": "P-CARRY",
+      "team": "red",
+      "time": 83.94166666666666,
+      "until": 90.94166666666666
+    },
+    {
+      "rule": "P-TOUCH",
+      "team": "blue",
+      "time": 112.84166666666667,
+      "until": 117.825
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "red",
+      "time": 116.05,
+      "until": 117.16666666666667
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "red",
+      "time": 136.9,
+      "until": 138.2
+    },
+    {
+      "rule": "P-HIT",
+      "team": "blue",
+      "time": 143.525,
+      "until": 143.525
+    },
+    {
+      "rule": "P-TOUCH",
+      "team": "blue",
+      "time": 160.09166666666667,
+      "until": 165.075
+    },
+    {
+      "rule": "P-CARRY",
+      "team": "red",
+      "time": 164,
+      "until": 169.45833333333334
+    },
     {
       "rule": "P-WALL",
       "team": "blue",
       "time": 180.00833333333333,
+      "until": 180.00833333333333
+    },
+    {
+      "rule": "P-TREE",
+      "team": "blue",
+      "time": 180.00833333333333,
+      "until": 180.00833333333333
+    },
+    {
+      "rule": "P-LOOSE",
+      "team": "red",
+      "time": 180.00833333333333,
+      "until": 180.00833333333333
+    }
+  ],
+  [
+    {
+      "rule": "P-TOUCH",
+      "team": "red",
+      "time": 25.775,
+      "until": 30.758333333333333
+    },
+    {
+      "rule": "P-FIELD",
+      "team": "blue",
+      "time": 25.95,
+      "since": 24.825,
+      "until": 27.875
+    },
+    {
+      "rule": "P-FIELD",
+      "team": "blue",
+      "time": 31.025,
+      "until": 32.49166666666667,
+      "isOpen": true
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "blue",
+      "time": 43.50833333333333,
+      "until": 44.69166666666667
+    },
+    {
+      "rule": "P-TOUCH",
+      "team": "red",
+      "time": 85.25833333333334,
+      "until": 90.24166666666666
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "blue",
+      "time": 87.35833333333333,
+      "until": 88.45833333333333
+    },
+    {
+      "rule": "P-FIELD",
+      "team": "blue",
+      "time": 111.63333333333334,
+      "since": 110.51666666666667,
+      "until": 113.6
+    },
+    {
+      "rule": "P-FIELD",
+      "team": "blue",
+      "time": 118.025,
+      "until": 118.95,
+      "isOpen": true
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "blue",
+      "time": 130.11666666666667,
+      "until": 131.21666666666667
+    },
+    {
+      "rule": "P-TOUCH",
+      "team": "red",
+      "time": 131.41666666666666,
+      "until": 136.4
+    },
+    {
+      "rule": "P-FIELD",
+      "team": "blue",
+      "time": 145.53333333333333,
+      "since": 144.23333333333332,
+      "until": 152.53333333333333
+    },
+    {
+      "rule": "P-LOOSE",
+      "team": "blue",
+      "time": 180.00833333333333,
+      "until": 180.00833333333333
+    },
+    {
+      "rule": "P-HELD",
+      "team": "blue",
+      "time": 180.00833333333333,
       "until": 180.00833333333333,
-      "isOpen": true
+      "isOpen": true,
+      "isOurs": true
     },
-    { "rule": "P-LOOSE", "team": "red", "time": 180.00833333333333, "until": 180.00833333333333 }
+    {
+      "rule": "P-WALL",
+      "team": "blue",
+      "time": 180.00833333333333,
+      "until": 180.00833333333333
+    },
+    {
+      "rule": "P-LOOSE",
+      "team": "red",
+      "time": 180.00833333333333,
+      "until": 180.00833333333333
+    },
+    {
+      "rule": "P-WALL",
+      "team": "red",
+      "time": 180.00833333333333,
+      "until": 180.00833333333333
+    },
+    {
+      "rule": "P-TREE",
+      "team": "red",
+      "time": 180.00833333333333,
+      "until": 180.00833333333333
+    }
   ],
   [
-    { "rule": "P-HIT", "team": "red", "time": 19.566666666666666, "until": 19.566666666666666 },
-    { "rule": "P-TOUCH", "team": "blue", "time": 30.908333333333335, "until": 35.891666666666666 },
-    { "rule": "P-HIT", "team": "blue", "time": 66.23333333333333, "until": 66.23333333333333 },
-    { "rule": "P-FIELD", "team": "red", "time": 73.1, "until": 74.775 },
-    { "rule": "P-TOUCH", "team": "blue", "time": 81.55, "until": 86.53333333333333 },
+    {
+      "rule": "P-HIT",
+      "team": "red",
+      "time": 17.158333333333335,
+      "until": 17.158333333333335
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "red",
+      "time": 43,
+      "until": 44.61666666666667
+    },
+    {
+      "rule": "P-FIELD",
+      "team": "blue",
+      "time": 76.98333333333333,
+      "since": 75.89166666666667,
+      "until": 79.40833333333333
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "red",
+      "time": 87.05833333333334,
+      "until": 88.66666666666667
+    },
+    {
+      "rule": "P-HIT",
+      "team": "blue",
+      "time": 97.06666666666666,
+      "until": 97.06666666666666
+    },
+    {
+      "rule": "P-HIT",
+      "team": "red",
+      "time": 100.28333333333333,
+      "until": 100.28333333333333
+    },
+    {
+      "rule": "P-FIELD",
+      "team": "blue",
+      "time": 122.35,
+      "since": 121.29166666666667,
+      "until": 125.425
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "red",
+      "time": 131.825,
+      "until": 133.44166666666666
+    },
+    {
+      "rule": "P-FIELD",
+      "team": "blue",
+      "time": 132.01666666666668,
+      "until": 132.43333333333334,
+      "isOpen": true
+    },
+    {
+      "rule": "P-HIT",
+      "team": "blue",
+      "time": 140.925,
+      "until": 140.925
+    },
+    {
+      "rule": "P-HIT",
+      "team": "red",
+      "time": 143.65833333333333,
+      "until": 143.65833333333333
+    },
+    {
+      "rule": "P-FIELD",
+      "team": "blue",
+      "time": 159.625,
+      "since": 158.60833333333332,
+      "until": 166.625
+    },
+    {
+      "rule": "P-LOOSE",
+      "team": "blue",
+      "time": 183,
+      "until": 183
+    },
+    {
+      "rule": "P-WALL",
+      "team": "red",
+      "time": 183,
+      "until": 183
+    }
+  ],
+  [
+    {
+      "rule": "P-CROSS",
+      "team": "blue",
+      "time": 33.458333333333336,
+      "until": 34.53333333333333
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "red",
+      "time": 45.425,
+      "until": 46.608333333333334
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "blue",
+      "time": 52.81666666666667,
+      "until": 53.983333333333334
+    },
+    {
+      "rule": "P-HIT",
+      "team": "red",
+      "time": 58.625,
+      "until": 58.625
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "red",
+      "time": 74.80833333333334,
+      "until": 75.90833333333333
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "blue",
+      "time": 90.85,
+      "until": 91.93333333333334
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "red",
+      "time": 101.00833333333334,
+      "until": 101.25,
+      "isOpen": true
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "red",
+      "time": 103.08333333333333,
+      "until": 104.43333333333334,
+      "isOpen": true
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "red",
+      "time": 118.63333333333334,
+      "until": 119.73333333333333
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "blue",
+      "time": 129.15,
+      "until": 130.225
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "blue",
+      "time": 148.40833333333333,
+      "until": 149.475
+    },
+    {
+      "rule": "P-HIT",
+      "team": "blue",
+      "time": 161.25,
+      "until": 161.25
+    },
+    {
+      "rule": "P-HIT",
+      "team": "red",
+      "time": 163.925,
+      "until": 163.925
+    },
+    {
+      "rule": "P-HIT",
+      "team": "blue",
+      "time": 167.43333333333334,
+      "until": 167.43333333333334
+    },
+    {
+      "rule": "P-HIT",
+      "team": "red",
+      "time": 169.05,
+      "until": 169.05
+    },
+    {
+      "rule": "P-WALL",
+      "team": "blue",
+      "time": 180.00833333333333,
+      "until": 180.00833333333333
+    },
+    {
+      "rule": "P-LOOSE",
+      "team": "red",
+      "time": 180.00833333333333,
+      "until": 180.00833333333333
+    }
+  ],
+  [
+    {
+      "rule": "P-TOUCH",
+      "team": "blue",
+      "time": 16.108333333333334,
+      "until": 21.091666666666665
+    },
+    {
+      "rule": "P-HIT",
+      "team": "red",
+      "time": 43.75833333333333,
+      "until": 43.75833333333333
+    },
+    {
+      "rule": "P-HIT",
+      "team": "blue",
+      "time": 56.68333333333333,
+      "until": 56.68333333333333
+    },
+    {
+      "rule": "P-HIT",
+      "team": "blue",
+      "time": 61.55833333333333,
+      "until": 61.55833333333333,
+      "isOpen": true
+    },
+    {
+      "rule": "P-HIT",
+      "team": "red",
+      "time": 61.55833333333333,
+      "until": 61.55833333333333,
+      "isOpen": true
+    },
+    {
+      "rule": "P-TOUCH",
+      "team": "blue",
+      "time": 70.89166666666667,
+      "until": 75.875
+    },
     {
       "rule": "P-FIELD",
       "team": "red",
-      "time": 85.83333333333333,
-      "until": 85.86666666666666,
-      "isOpen": true
+      "time": 88.65833333333333,
+      "since": 87.55833333333334,
+      "until": 94.375
     },
-    { "rule": "P-HIT", "team": "red", "time": 98.90833333333333, "until": 98.90833333333333 },
-    { "rule": "P-FIELD", "team": "red", "time": 117.65, "until": 124.04166666666667 },
-    { "rule": "P-HIT", "team": "red", "time": 129.15833333333333, "until": 129.15833333333333 },
-    { "rule": "P-TOUCH", "team": "blue", "time": 129.60833333333332, "until": 134.59166666666667 },
-    { "rule": "P-HIT", "team": "blue", "time": 164.3, "until": 164.3 },
+    {
+      "rule": "P-HIT",
+      "team": "blue",
+      "time": 107.925,
+      "until": 107.925
+    },
+    {
+      "rule": "P-HIT",
+      "team": "red",
+      "time": 107.925,
+      "until": 107.925
+    },
+    {
+      "rule": "P-TOUCH",
+      "team": "blue",
+      "time": 123.30833333333334,
+      "until": 128.29166666666666
+    },
     {
       "rule": "P-FIELD",
       "team": "red",
-      "time": 172.86666666666667,
-      "until": 172.89166666666668,
-      "isOpen": true
+      "time": 132.11666666666667,
+      "since": 131.025,
+      "until": 136.725
     },
-    { "rule": "P-CROSS", "team": "blue", "time": 174.3, "until": 176.24166666666667 },
-    { "rule": "P-FIELD", "team": "red", "time": 175.10833333333332, "until": 180 },
-    { "rule": "P-LOOSE", "team": "red", "time": 183, "until": 183 },
-    { "rule": "P-WALL", "team": "red", "time": 183, "until": 183 },
-    { "rule": "P-TREE", "team": "red", "time": 183, "until": 183 }
-  ],
-  [
-    { "rule": "P-HIT", "team": "red", "time": 18.433333333333334, "until": 18.433333333333334 },
-    { "rule": "P-TOUCH", "team": "blue", "time": 32.4, "until": 37.38333333333333 },
-    { "rule": "P-CROSS", "team": "red", "time": 39.458333333333336, "until": 40.725 },
-    { "rule": "P-HIT", "team": "blue", "time": 58.78333333333333, "until": 58.78333333333333 },
-    { "rule": "P-CROSS", "team": "red", "time": 74.95833333333333, "until": 76.275 },
-    { "rule": "P-TOUCH", "team": "blue", "time": 78.3, "until": 83.28333333333333 },
-    { "rule": "P-CARRY", "team": "blue", "time": 95.38333333333334, "until": 100.05833333333334 },
-    { "rule": "P-CROSS", "team": "red", "time": 107.65833333333333, "until": 108.85 },
-    { "rule": "P-CARRY", "team": "blue", "time": 118.125, "until": 122.29166666666667 },
-    { "rule": "P-HIT", "team": "red", "time": 124.00833333333334, "until": 124.00833333333334 },
-    { "rule": "P-CARRY", "team": "blue", "time": 127.65, "until": 132.86666666666667 },
-    { "rule": "P-HIT", "team": "blue", "time": 129.84166666666667, "until": 129.84166666666667 },
-    { "rule": "P-CARRY", "team": "blue", "time": 136.83333333333334, "until": 139.58333333333334 },
-    { "rule": "P-CROSS", "team": "red", "time": 145.01666666666668, "until": 146.26666666666668 },
-    { "rule": "P-TOUCH", "team": "blue", "time": 146.34166666666667, "until": 151.325 },
-    { "rule": "P-HIT", "team": "red", "time": 158.71666666666667, "until": 158.71666666666667 },
-    { "rule": "P-WALL", "team": "blue", "time": 180.00833333333333, "until": 180.00833333333333 },
-    { "rule": "P-LOOSE", "team": "red", "time": 180.00833333333333, "until": 180.00833333333333 }
-  ],
-  [
-    { "rule": "P-CROSS", "team": "blue", "time": 16.666666666666668, "until": 17.816666666666666 },
-    { "rule": "P-FIELD", "team": "red", "time": 29.308333333333334, "until": 30.958333333333332 },
-    { "rule": "P-TOUCH", "team": "blue", "time": 34.7, "until": 39.68333333333333 },
-    { "rule": "P-FIELD", "team": "red", "time": 43.708333333333336, "until": 43.9, "isOpen": true },
-    { "rule": "P-CROSS", "team": "blue", "time": 55.025, "until": 56.175 },
-    { "rule": "P-FIELD", "team": "red", "time": 60.358333333333334, "until": 62.94166666666667 },
-    { "rule": "P-FIELD", "team": "red", "time": 67.98333333333333, "until": 68.45, "isOpen": true },
-    { "rule": "P-TOUCH", "team": "blue", "time": 82.95, "until": 87.93333333333334 },
-    { "rule": "P-FIELD", "team": "red", "time": 95.19166666666666, "until": 96.85 },
-    { "rule": "P-CROSS", "team": "blue", "time": 104.525, "until": 105.69166666666666 },
+    {
+      "rule": "P-HIT",
+      "team": "blue",
+      "time": 141.29166666666666,
+      "until": 141.29166666666666
+    },
     {
       "rule": "P-FIELD",
       "team": "red",
-      "time": 106.38333333333334,
-      "until": 106.41666666666667,
+      "time": 145.48333333333332,
+      "until": 146.1,
       "isOpen": true
     },
-    { "rule": "P-CROSS", "team": "blue", "time": 126.60833333333333, "until": 127.75 },
-    { "rule": "P-FIELD", "team": "red", "time": 134.36666666666667, "until": 136.01666666666668 },
-    { "rule": "P-TOUCH", "team": "blue", "time": 144.68333333333334, "until": 149.66666666666666 },
-    { "rule": "P-CARRY", "team": "red", "time": 148.04166666666666, "until": 152.65833333333333 },
-    { "rule": "P-HIT", "team": "blue", "time": 159.00833333333333, "until": 159.00833333333333 },
-    { "rule": "P-LOOSE", "team": "blue", "time": 183, "until": 183 },
-    { "rule": "P-LOOSE", "team": "red", "time": 183, "until": 183 },
-    { "rule": "P-WALL", "team": "red", "time": 183, "until": 183 },
-    { "rule": "P-TREE", "team": "red", "time": 183, "until": 183 }
+    {
+      "rule": "P-FIELD",
+      "team": "red",
+      "time": 152.8,
+      "since": 151.775,
+      "until": 156.36666666666667
+    },
+    {
+      "rule": "P-FIELD",
+      "team": "red",
+      "time": 160.36666666666667,
+      "since": 159.275,
+      "until": 161.39166666666668
+    },
+    {
+      "rule": "P-LOOSE",
+      "team": "blue",
+      "time": 180.00833333333333,
+      "until": 180.00833333333333
+    },
+    {
+      "rule": "P-LOOSE",
+      "team": "red",
+      "time": 180.00833333333333,
+      "until": 180.00833333333333
+    }
+  ],
+  [
+    {
+      "rule": "P-CARRY",
+      "team": "blue",
+      "time": 18.383333333333333,
+      "until": 21.108333333333334
+    },
+    {
+      "rule": "P-HIT",
+      "team": "blue",
+      "time": 19.183333333333334,
+      "until": 19.183333333333334,
+      "isOpen": true
+    },
+    {
+      "rule": "P-HIT",
+      "team": "red",
+      "time": 19.183333333333334,
+      "until": 19.183333333333334,
+      "isOpen": true
+    },
+    {
+      "rule": "P-HIT",
+      "byPush": true,
+      "team": "red",
+      "time": 19.6,
+      "until": 19.6,
+      "isOpen": true,
+      "isOurs": true
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "red",
+      "time": 36.00833333333333,
+      "until": 37.19166666666667
+    },
+    {
+      "rule": "P-TOUCH",
+      "team": "blue",
+      "time": 36.71666666666667,
+      "until": 41.7
+    },
+    {
+      "rule": "P-CARRY",
+      "team": "blue",
+      "time": 53.43333333333333,
+      "until": 60.40833333333333
+    },
+    {
+      "rule": "P-HIT",
+      "team": "red",
+      "time": 55.333333333333336,
+      "until": 55.333333333333336
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "red",
+      "time": 77.325,
+      "until": 78.60833333333333
+    },
+    {
+      "rule": "P-CARRY",
+      "team": "blue",
+      "time": 84.6,
+      "until": 89.825
+    },
+    {
+      "rule": "P-HIT",
+      "team": "red",
+      "time": 87.55,
+      "until": 87.55
+    },
+    {
+      "rule": "P-CARRY",
+      "team": "blue",
+      "time": 92.575,
+      "until": 99.575
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "red",
+      "time": 109.625,
+      "until": 110.74166666666666
+    },
+    {
+      "rule": "P-TOUCH",
+      "team": "blue",
+      "time": 117.58333333333333,
+      "until": 122.56666666666666
+    },
+    {
+      "rule": "P-HIT",
+      "team": "red",
+      "time": 132.3,
+      "until": 132.3
+    },
+    {
+      "rule": "P-HIT",
+      "team": "blue",
+      "time": 152.975,
+      "until": 152.975
+    },
+    {
+      "rule": "P-TOUCH",
+      "team": "blue",
+      "time": 167.16666666666666,
+      "until": 172.15
+    },
+    {
+      "rule": "P-LOOSE",
+      "team": "blue",
+      "time": 180.00833333333333,
+      "until": 180.00833333333333
+    },
+    {
+      "rule": "P-WALL",
+      "team": "blue",
+      "time": 180.00833333333333,
+      "until": 180.00833333333333
+    }
+  ],
+  [
+    {
+      "rule": "P-CROSS",
+      "team": "blue",
+      "time": 16.425,
+      "until": 17.5
+    },
+    {
+      "rule": "P-FIELD",
+      "team": "red",
+      "time": 36.791666666666664,
+      "since": 35.7,
+      "until": 37.84166666666667
+    },
+    {
+      "rule": "P-TOUCH",
+      "team": "blue",
+      "time": 43.21666666666667,
+      "until": 48.2
+    },
+    {
+      "rule": "P-CARRY",
+      "team": "red",
+      "time": 49.78333333333333,
+      "until": 53.708333333333336
+    },
+    {
+      "rule": "P-HIT",
+      "team": "red",
+      "time": 70.125,
+      "until": 70.125
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "blue",
+      "time": 76.51666666666667,
+      "until": 77.24166666666666
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "blue",
+      "time": 80.475,
+      "until": 81.55833333333334
+    },
+    {
+      "rule": "P-FIELD",
+      "team": "red",
+      "time": 87.325,
+      "since": 86.25833333333334,
+      "until": 88.78333333333333
+    },
+    {
+      "rule": "P-TOUCH",
+      "team": "blue",
+      "time": 101.2,
+      "until": 106.18333333333334
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "blue",
+      "time": 119.4,
+      "until": 119.53333333333333,
+      "isOpen": true
+    },
+    {
+      "rule": "P-HIT",
+      "team": "blue",
+      "time": 119.65,
+      "until": 119.65
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "blue",
+      "time": 120.51666666666667,
+      "until": 122.73333333333333,
+      "isOpen": true
+    },
+    {
+      "rule": "P-FIELD",
+      "team": "red",
+      "time": 125.43333333333334,
+      "since": 124.34166666666667,
+      "until": 126.50833333333334
+    },
+    {
+      "rule": "P-CROSS",
+      "team": "blue",
+      "time": 137.825,
+      "until": 138.91666666666666
+    },
+    {
+      "rule": "P-FIELD",
+      "team": "red",
+      "time": 139.775,
+      "until": 139.98333333333332,
+      "isOpen": true
+    },
+    {
+      "rule": "P-TOUCH",
+      "team": "blue",
+      "time": 159.95,
+      "until": 164.93333333333334
+    },
+    {
+      "rule": "P-FIELD",
+      "team": "red",
+      "time": 171.35833333333332,
+      "since": 170.26666666666668,
+      "until": 178.35833333333332
+    },
+    {
+      "rule": "P-WALL",
+      "team": "blue",
+      "time": 180.00833333333333,
+      "until": 180.00833333333333
+    },
+    {
+      "rule": "P-LOOSE",
+      "team": "red",
+      "time": 180.00833333333333,
+      "until": 180.00833333333333
+    }
   ]
 ]
