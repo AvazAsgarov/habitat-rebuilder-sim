@@ -5,6 +5,7 @@ import measured from '../../src/modes/judging/measured.json' with { type: 'json'
 import { PLAY_RULES } from '../../src/modes/judging';
 import { MATCH_SECONDS } from '../../src/spec/rules';
 import { expect, test } from './problems';
+import { waitForButtons } from './quiet-keys';
 import { visitWith } from './visit';
 
 declare global {
@@ -107,6 +108,7 @@ test('a match is judged from the first call to the mark', async ({ page }) => {
   await expect(judge(page).getByText(/\d of \d+ seen, 1 wrong call/)).toBeVisible();
   await expect(judge(page).getByRole('button', { name: 'Match 2' })).toBeFocused();
   // Whoever watches a scene from here comes back to it, and can take the next one.
+  await waitForButtons(page);
   const scene = judge(page).getByRole('button', { name: /^Right/ });
   await scene.focus();
   await page.keyboard.press('Enter');

@@ -143,6 +143,19 @@ test('the key for faster is for holding', () => {
   expect(draw(1).time).toBeCloseTo(5, 0);
 });
 
+test('faster never stops a match that the computer plays three times as fast as it is', () => {
+  press(JUDGE_KEYS.faster);
+  play(8, null);
+  const states: JudgeState[] = [];
+  for (let known = 8; known < 170; known += 0.3) {
+    play(known, null);
+    states.push(draw(0.1));
+  }
+  expect(states.some(({ isWaiting }) => isWaiting)).toBe(false);
+  // It goes as fast as the computer lets it.
+  expect(states.at(-1)!.time).toBeGreaterThan(150);
+});
+
 test('a right call shows the scene, and then the match goes on where it was', () => {
   play();
   draw(21);
@@ -219,6 +232,16 @@ describe('when time is up', () => {
     press(JUDGE_KEYS.done);
     press(JUDGE_KEYS.done);
     expect(draw().stage).toBe('over');
+  });
+
+  test('the light of a scene does not stay in the picture of the other side', () => {
+    finish();
+    press(JUDGE_KEYS.done);
+    draw(4);
+    expect(view.mark).toHaveBeenLastCalledWith(expect.objectContaining({ rule: wall.rule }));
+    press(JUDGE_KEYS.done);
+    expect(draw()).toMatchObject({ stage: 'end-picture', time: END, ruling: null });
+    expect(view.mark).toHaveBeenLastCalledWith(null);
   });
 
   test('what only we count costs nobody anything, and its scene is shown', () => {
