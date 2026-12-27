@@ -1,8 +1,11 @@
 /** What a robot holds: the one definition that all rules about carried and loose pieces share. */
 import { describe, expect, test } from 'vitest';
 import { ROBOTS } from '../robots';
+import { landingPoint } from '../robots/placing';
 import { createWorld } from '../sim';
+import { standing } from '../sim/testing';
 import { IDLE } from '../sim/types';
+import type { PieceKind } from '../spec/pieces';
 import { isOpening } from './hands';
 import { Referee } from './index';
 import { rulesOf } from './testing/play';
@@ -119,5 +122,47 @@ describe.each(ROBOTS)('$name opens its hand', (robot) => {
     expect(seconds).toBeLessThan(0.6);
     expect(isOpening(after(1, false), 'blue'), 'open').toBe(false);
     world.dispose();
+  });
+});
+
+describe.each(ROBOTS)('$name closes its hand', (robot) => {
+  const at = { x: 0, z: 1 };
+  /** The hand goes down over this place, closes, and stays there. */
+  const closesOver = async (kind: PieceKind | null) => {
+    const [ahead] = landingPoint(robot);
+    const world = await createWorld({
+      pieces: kind ? [standing(kind, at.x + ahead, at.z)] : [],
+      robots: [
+        {
+          ...{ team: 'blue', robotId: robot.id, pose: { ...at, heading: 0 } },
+          arm: kind === 'cone' ? 'pickup-cone' : 'pickup-block',
+        },
+      ],
+    });
+    const seen: boolean[] = [];
+    const step = (seconds: number, grip: boolean) => {
+      for (let i = 0; i < seconds * world.rate; i++) {
+        world.step({ blue: { ...IDLE, grip } });
+        seen.push(referee.isHandShut(world.observe(), 'blue'));
+      }
+      return seen.splice(0);
+    };
+    const [open, closed, openAgain] = [step(0.3, false), step(1.5, true), step(0.3, false)];
+    world.dispose();
+    return { open, closed, openAgain };
+  };
+
+  test('and it is shut once it stands still with nothing in it', async () => {
+    const { open, closed, openAgain } = await closesOver(null);
+    expect(open).not.toContain(true);
+    expect(closed[0]).toBe(false);
+    expect(closed.at(-1)).toBe(true);
+    // Once, and it stays so until it opens.
+    expect(closed.slice(closed.indexOf(true))).not.toContain(false);
+    expect(openAgain).not.toContain(true);
+  });
+
+  test.each(['block', 'cone'] as const)('but not for a moment around a %s', async (kind) => {
+    expect((await closesOver(kind)).closed).not.toContain(true);
   });
 });
