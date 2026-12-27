@@ -277,15 +277,15 @@ A drill has one number that can get better. It ends as soon as that number is fi
 
 **Last 30 seconds** measures the points that the student wins or loses in the last half minute, compared with leaving everything as it is.
 
-- There are eight prepared situations, such as a missing cone, two penalties at once, or a tempting new tree that takes too long. They are plain data in `src/modes/last-seconds/situations.ts`: what stands where, what the robot holds, the choices, and one sentence that says why the first choice is the best. After them come new situations from a seed.
+- There are eight prepared situations, such as a missing cone, two penalties at once, or a tempting new tree that takes too long. They are plain data in `src/modes/last-seconds/situations.ts`: what stands where, what the robot holds, the choices, and one sentence that says why the first choice is the best. After them come new situations from a seed. There only the best choice was tried, and the learner won less than its points in 2 of 432 runs.
 - Every loose piece is in the first picture of the camera "Driver", and the robot hides none that lies in the nursery. A test checks that.
 - The match has gone on before, so what happened then costs nothing now.
 - A piece that ends on the side of the other team wins nothing, and such a run gets two stars at most. The result says that a real referee may send the team out for it. The score of a match does not do that, because our referee cannot see what somebody wants ([reading 37](../competition/rule-interpretations.md)). But here it would be the cheapest way out of a full field, and nobody should learn that.
 - Signs stand over the field. Red ones say what a place costs now, white ones what one more piece would earn there. They show what is at stake and never what to do. The stars stay away until the end, because they would give the answer.
 - The robot may start with a piece in its claw. Before the clock starts it closes the open hand around the piece and goes up, so the claw really holds it (`src/modes/start-holding.ts`).
-- The points are always those that would count if the match ended now. So a piece in the claw costs its 50 from the first moment. To lift a loose piece wins nothing, only a good place for it does.
+- The points are always those that would count if the match ended now. So a piece in the claw costs its 50 from the first moment. To lift a loose piece wins nothing, only a good place for it does. A sign and a sound tell that the 50 are saved when the piece is in its place, and not when the claw lifts it, as in a match.
 - The clock is the only end. Whoever has decided to do nothing more can end the run in the pause menu.
-- The result lists every choice with its points, and the player among them. A choice brings what the learner reaches in three of four runs with this robot at this speed. So the list never promises what a careful student cannot do in time.
+- The result lists every choice with its points, and the player among them. A choice brings what the learner reaches in three of four runs with this robot at this speed. So the list never promises what a careful student cannot do in time. With the best choice it won less than that in 5 of 1152 runs, all of them with Roller Tube.
 - The next situation is the one with the fewest stars at this robot speed, and never the one just played.
 
 **The display of a drill** is made for one glance: what to do now above the keys, the number in the middle, the steps on the left, and on the right the stars that this run can still earn. Below the number stands how far the run is ahead of or behind the best one. It compares the way that is done, not only the times (`src/app/race.ts`).

@@ -6,7 +6,7 @@ import type { Vec2, Vec3 } from '../shared/math';
 import type { WorldState } from '../sim/types';
 import type { FloorRect, StartPose } from '../spec/field';
 import type { TreeValue } from '../spec/rules';
-import type { Scores, SessionOptions } from './types';
+import type { Moment, Scores, SessionOptions } from './types';
 
 /** The number a drill is about. */
 export interface Measure {
@@ -92,6 +92,11 @@ export interface DrillJudge {
   /** Call it after every physics step of play, with the penalties of this step and the scores. */
   update(state: WorldState, events: readonly RuleEvent[], scores: Scores): void;
   readonly status: DrillStatus;
+  /**
+   * Only for a drill that counts in another way than a match: gets what is new since the last call,
+   * and returns what is worth a sign and a sound here.
+   */
+  tell?(moments: readonly Moment[]): readonly Moment[];
   /** Null until the drill is over. The clock of the mode is only its latest end. */
   readonly outcome: DrillOutcome | null;
   /** The clock ran out or the player stopped: decides with what is there. */
