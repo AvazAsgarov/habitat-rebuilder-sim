@@ -84,7 +84,7 @@ One tree after the other, all blocks first, or always the nearest piece? A bot p
 
 ## Which robot would you build?
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/build.jpg"><img src="docs/media/build.webp" alt="Three robots build trees side by side. Class Bot Plus finishes its first tree when the other two finish their second" width="100%"></picture>
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/build.jpg"><img src="docs/media/build.webp" alt="Three robots build trees side by side. Class Bot Plus finishes its first tree, and a moment later the other two set down their second" width="100%"></picture>
 
 | Robot | How it works | The catch |
 |---|---|---|
