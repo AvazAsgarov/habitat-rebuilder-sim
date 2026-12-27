@@ -1,3 +1,4 @@
+/** The home page and the pause menu: what is in view, what is remembered, and what starts what. */
 import type { Locator, Page } from '@playwright/test';
 import { MODES } from '../../src/modes';
 import { ROBOTS } from '../../src/robots';
