@@ -1,4 +1,5 @@
 /** Everything that is known about the player, also what another tab has saved meanwhile. */
+import { FINGERPRINTS } from '../modes/judging';
 import type { MatchResult, ModeDefinition } from '../modes/types';
 import {
   bestResult,
@@ -42,7 +43,7 @@ export class Logbook {
   private results: readonly SavedResult[] = loadResults();
   private runs: readonly BestRun[] = loadBestRuns();
   private steps: readonly string[] = loadSteps();
-  private marks: Marks = loadMarks();
+  private marks: Marks = loadMarks(FINGERPRINTS);
 
   /** Calls back when another tab has changed something. */
   constructor(changed: () => void) {
@@ -58,7 +59,7 @@ export class Logbook {
       this.steps = steps;
       changed();
     });
-    followMarks((marks) => {
+    followMarks(FINGERPRINTS, (marks) => {
       this.marks = marks;
       changed();
     });
@@ -75,7 +76,7 @@ export class Logbook {
 
   /** False when the browser did not keep it. */
   judge(number: number, mark: Mark): boolean {
-    const { marks, isSaved } = keepMark(number, mark, this.marks);
+    const { marks, isSaved } = keepMark(FINGERPRINTS, number, mark, this.marks);
     this.marks = marks;
     return isSaved;
   }
