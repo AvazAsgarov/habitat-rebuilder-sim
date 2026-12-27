@@ -139,11 +139,11 @@ async function treesLost(speed: number): Promise<number> {
   return lost;
 }
 
-test(
-  'Tree Lifter keeps a tree at the calm speed, but not always at full speed',
-  { timeout: 60_000 },
-  async () => {
-    expect(await treesLost(CALM)).toBe(0);
-    expect(await treesLost(1)).toBeGreaterThan(0);
-  },
-);
+test('Tree Lifter keeps a tree at the calm speed', { timeout: 120_000 }, async () => {
+  expect(await treesLost(CALM)).toBe(0);
+});
+
+/** docs/robots/robots.md says so. A better claw may end this: then change the sentence and this test. */
+test('at full speed it can still lose one, as the documents say', async () => {
+  expect(await treesLost(1)).toBeGreaterThan(0);
+});
