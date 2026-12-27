@@ -15,10 +15,12 @@ export const CUT = 'You came back before the turn line.';
 export const MISSED_FINISH = 'You missed the finish line. It is in the lane.';
 export const lost = ({ kind }: PieceState): string => `You lost a ${kind}.`;
 
-/** Standing still longer than this, in seconds, is worth a word. */
+/** Standing still or creeping longer than this, in seconds, is worth a word. */
 const LONG = 0.5;
 
-export const finished = (out: number, back: number, stood: number): string =>
-  stood > LONG
-    ? `You stood still for ${stood.toFixed(1)} s. Keep rolling.`
-    : `${out.toFixed(1)} s to the turn, ${back.toFixed(1)} s back.`;
+/** `crept`: seconds of driving slowly on the bumper with the first wheels already over it. */
+export function finished(out: number, back: number, stood: number, crept: number): string {
+  if (stood > LONG) return `You stood still for ${stood.toFixed(1)} s. Keep rolling.`;
+  if (crept > LONG) return 'Speed up as soon as the first wheels are over the bumper.';
+  return `${out.toFixed(1)} s to the turn, ${back.toFixed(1)} s back.`;
+}
