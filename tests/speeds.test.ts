@@ -143,7 +143,8 @@ async function doubtsOnTheWay(robotId: string, pace: Pace, keys: readonly Action
     const state = world.observe();
     encounter.touchedAt = state.time;
     follow(encounter, new StateView(state));
-    const isMoving = speedOf(state.robots[0]!) > PUSHED_SPEED && !isIdle(encounter, 'blue');
+    if (z < lastZ && isIdle(encounter, 'blue')) break;
+    const isMoving = speedOf(state.robots[0]!) > PUSHED_SPEED;
     if (isMoving && !drives(encounter, 'blue')) doubts.push(z);
   }
   world.dispose();
