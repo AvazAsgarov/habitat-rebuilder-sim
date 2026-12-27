@@ -1,80 +1,44 @@
 /** Connects the picture, the menus, the keyboard and the physics worker. */
-import { keySet, TEAM_AT, type Side } from '../control';
+import { keySet, TEAM_AT } from '../control';
 import type { Pace } from '../control/types';
-import { allowsCrew, hasSpectators, isBot, MODES, getMode } from '../modes';
+import { hasSpectators, MODES, getMode } from '../modes';
 import { judging, MATCHES } from '../modes/judging';
 import { modeOf } from '../modes/lab';
-import type { NextMatch, OwnTeam } from '../modes/tournament';
+import type { OwnTeam } from '../modes/tournament';
 import { tournamentMatch } from '../modes/tournament/match';
-import type {
-  MatchResult,
-  ModeDefinition,
-  OpponentOptions,
-  SessionOptions,
-  SessionStatus,
-  SessionUpdate,
-} from '../modes/types';
+import type { SessionOptions } from '../modes/types';
 import {
-  CAMERAS,
   DEFAULT_SETTINGS,
   SKILLS,
-  chooseFor,
-  friendOn,
-  isForTwo,
   loadSettings,
   nextToJudge,
   paceOf,
-  pathOf,
-  proves,
   saveSettings,
   type CameraMode,
-  type FriendSettings,
-  type SavedResult,
   type Settings,
-  type Skill,
   type Volume,
 } from '../progress';
-import type { Covered, Edges, GameView, ViewOptions } from '../render/types';
+import type { Covered, Edges, GameView } from '../render/types';
 import { ROBOTS } from '../robots';
 import { MEASURED } from '../robots/measured';
 import type { WorldSetup } from '../sim/types';
 import { createSoundView, type Listeners, type SoundView } from '../sound';
 import type { Team } from '../spec/field';
 import { createGameUi } from '../ui';
-import type { GameUi, ShownRobot, SpeedHelp, UiActions } from '../ui/types';
+import type { GameUi, ShownRobot, UiActions } from '../ui/types';
 import { Backdrop } from './backdrop';
 import { JudgeRoom } from './judge-room';
 import { Laboratory, type LabReview } from './laboratory';
-import { LastTree } from './last-tree';
 import { Logbook } from './logbook';
+import { MatchRoom, type House, type Plan } from './match-room';
 import { PageKeys, type KeyActions, type Screen } from './page-keys';
-import { PathWatch } from './path-watch';
-import { People } from './people';
 import { followPointer } from './pointer';
 import type { FromWorker, ToWorker } from './protocol';
 import { ReplayRoom } from './replay-room';
-import { RunToBeat } from './run-to-beat';
-import { SpeedWatch } from './speed-watch';
 import { Stage } from './stage';
 import { TournamentDesk } from './tournament-desk';
 
 type Ready = Extract<FromWorker, { type: 'ready' }>;
-
-/** Played until the clock said 0:00. Free practice has no clock, and a drill is no match. */
-const wasWhole = ({ modeId, seconds }: SavedResult): boolean =>
-  MODES.some(
-    ({ id, drill, seconds: whole }) =>
-      id === modeId && !drill && whole !== null && seconds >= whole,
-  );
-
-const sideOf = (team?: Team): Side => (team === TEAM_AT.right ? 'right' : 'left');
-
-/** Between friends it is the winner's side, else always the player's own. */
-function sideToShow(result: MatchResult): Pick<MatchResult, 'team' | 'score'> {
-  const { opponent } = result;
-  const hasLost = opponent && !isBot(opponent) && opponent.score.total > result.score.total;
-  return hasLost ? opponent : result;
-}
 
 /** Bots drive, so one robot is as loud as the other. It is a match to learn from, without a crowd. */
 const onlyWatching = ({ robots }: WorldSetup): Listeners => ({
@@ -85,9 +49,9 @@ export class Game implements UiActions, KeyActions {
   readonly replay: ReplayRoom;
   readonly lab: Laboratory;
   readonly judge: JudgeRoom;
-  /** The first player's. */
-  private team: Team = 'blue';
-  private people = People.alone(this.team);
+  /** The last one stays until the next one is chosen. */
+  private match: MatchRoom;
+  private readonly house: House;
   private readonly worker: Worker;
   private readonly stage: Stage;
   private readonly sound: SoundView;
@@ -95,26 +59,9 @@ export class Game implements UiActions, KeyActions {
   private settings: Settings = loadSettings();
   /** What the key for the sound goes back to. */
   private lastVolume: Volume = this.settings.volume || DEFAULT_SETTINGS.volume;
-  /** Only while a mode is played that starts in a camera of its own. The saved one stays as it is. */
-  private ownCamera: CameraMode | undefined;
   private readonly logbook = new Logbook(() => this.refreshHome());
   private readonly desk = new TournamentDesk(() => this.refreshHome());
-  private readonly runToBeat: RunToBeat;
   private screen: Screen = 'home';
-  private mode: ModeDefinition = MODES[0]!;
-  /** Two people share the robot in this match. */
-  private isCrew = false;
-  /** The match of the tournament that is played now, and who is on the other side. */
-  private round: NextMatch | null = null;
-  /** The step of the path that the match leads to now: when one is done, the next one follows. */
-  private step: Skill | null = null;
-  /** The one that the player set out to do. */
-  private asked: Skill | null = null;
-  private readonly pathWatch = new PathWatch();
-  /** The steps that were done before this match. */
-  private stepsBefore: readonly string[] = [];
-  /** The match as it stands. A replay shows its past, and then it has to come back. */
-  private live: Pick<SessionUpdate, 'scene' | 'status'> | null = null;
   private replayFrom: 'paused' | 'result' | 'lab' = 'paused';
   /** Whose mistake the replay begins with. */
   private mistakeOf: Team | null = null;
@@ -129,10 +76,6 @@ export class Game implements UiActions, KeyActions {
   );
   /** What the match display hides of the picture. */
   private readonly matchEdges = new Map<Team, Edges>();
-  private readonly speed = new SpeedWatch();
-  private readonly lastTree = new LastTree();
-  /** Whose tree or robot is beside the result. */
-  private shown: Pick<MatchResult, 'team' | 'score'> | null = null;
 
   constructor(canvas: HTMLCanvasElement, root: HTMLElement, version: string) {
     const data = { modes: MODES, robots: ROBOTS, measured: MEASURED, version };
@@ -141,18 +84,27 @@ export class Game implements UiActions, KeyActions {
     const { sound } = this;
     this.stage = new Stage(canvas, sound, {
       settings: () => this.settings,
-      options: () => this.viewOptions(),
+      options: () => this.match.viewOptions(this.screen === 'home'),
       isLoading: () => this.screen === 'loading',
       arrived: () => this.screen === 'home' && this.showField(),
       fail: (error) => this.fail(String(error), 'view'),
     });
+    this.house = {
+      ui: this.ui,
+      stage: this.stage,
+      sound,
+      logbook: this.logbook,
+      desk: this.desk,
+      settings: () => this.settings,
+      changeSettings: (settings) => this.changeSettings(settings),
+    };
+    this.match = new MatchRoom(this.house, { mode: MODES[0]!, team: TEAM_AT.left });
     const view = (): GameView => this.view;
     const send = (message: ToWorker): void => this.send(message);
     const ask = (message: ToWorker): void => {
       if (this.replayFrom === 'lab' && message.type === 'look') this.lab.look(message.time);
       else this.send(message);
     };
-    this.runToBeat = new RunToBeat(this.ui, view, this.logbook);
     this.replay = new ReplayRoom(this.ui, view, ask, sound);
     this.lab = new Laboratory({
       show: (known) => this.ui.showLab(known),
@@ -166,8 +118,8 @@ export class Game implements UiActions, KeyActions {
 
     window.addEventListener('resize', () => this.stage.resize());
     const keys = new PageKeys(this, () => {
-      const { screen, people, settings } = this;
-      return { screen, people, keys: keySet(settings.keySet) };
+      const { screen, match, settings } = this;
+      return { screen, people: match.people, keys: keySet(settings.keySet) };
     });
     window.addEventListener('keydown', (event) => keys.down(event));
     window.addEventListener('keyup', (event) => keys.up(event));
@@ -177,7 +129,7 @@ export class Game implements UiActions, KeyActions {
     });
     // Ctrl is beside the keys for driving, and Ctrl and W close the page at once.
     window.addEventListener('beforeunload', (event) => {
-      if (this.screen === 'match' && this.mode.seconds !== null) event.preventDefault();
+      if (this.screen === 'match' && this.match.mode.seconds !== null) event.preventDefault();
     });
     document.addEventListener('visibilitychange', () => document.hidden && this.pause());
     // Escape may only give the screen back, without telling the page. The player meant a break.
@@ -206,11 +158,9 @@ export class Game implements UiActions, KeyActions {
     if (mode.isJudged) return this.startJudged(this.nextToJudge);
     const { botSkill } = this.settings;
     // Against another bot than the one of the step, it is a match like any other.
-    this.step =
-      SKILLS.find(({ id, bot }) => id === stepId && (bot ?? botSkill) === botSkill) ?? null;
-    this.round = null;
+    const step = SKILLS.find(({ id, bot }) => id === stepId && (bot ?? botSkill) === botSkill);
     // The path is about one person.
-    this.load(mode, crew && !this.step);
+    this.load({ mode, crew: crew && !step, step });
   }
 
   playTournament(crew = false): void {
@@ -220,9 +170,8 @@ export class Game implements UiActions, KeyActions {
     // Another tab may have played the last match meanwhile.
     if (!next) return this.goHome(true);
     if (robotId !== this.settings.robotId) this.changeSettings({ ...this.settings, robotId });
-    this.step = null;
-    this.round = next;
-    this.load(tournamentMatch, isCrew, { treeValue, seed: next.seed });
+    const plan = { mode: tournamentMatch, crew: isCrew, round: next };
+    this.load(plan, { treeValue, seed: next.seed });
   }
 
   renewTournament(): void {
@@ -236,61 +185,31 @@ export class Game implements UiActions, KeyActions {
     return { robotId, treeValue, crew };
   }
 
-  private load(mode: ModeDefinition, crew: boolean, fixed: Partial<SessionOptions> = {}): void {
-    const { treeValue, breakdowns, side } = this.settings;
+  private load(plan: Omit<Plan, 'team'>, fixed: Partial<SessionOptions> = {}): void {
     // A match needs the whole computer, also one that bots play.
     this.lab.stop();
     this.judge.forget();
-    this.mode = mode;
-    this.team = this.isAgainstFriend ? TEAM_AT.left : side;
-    const { robotId, level, pace, facing } = this.choiceOf();
-    this.asked = this.step;
-    this.ownCamera = mode.camera;
+    const team = plan.mode.opponent === 'friend' ? TEAM_AT.left : this.settings.side;
+    this.enter({ ...plan, team });
+    this.send({ type: 'start', options: this.match.options(fixed) });
+  }
+
+  /** The menu gives way to the note that the match is coming. */
+  private enter(plan: Plan): void {
+    this.match = new MatchRoom(this.house, plan);
     this.screen = 'loading';
     this.stage.forget();
     this.stage.refresh();
-    this.stepsBefore = this.logbook.known.steps;
-    this.isCrew = crew && allowsCrew(mode);
-    this.people = this.peopleHere();
-    this.pathWatch.start(this.mode, this.logbook.known, this.step);
     this.ui.showLoading();
-    const options: SessionOptions = {
-      modeId: mode.id,
-      robotId,
-      level,
-      pace: paceOf({ level, pace }),
-      treeValue,
-      breakdowns,
-      team: this.team,
-      facing,
-      seed: crypto.getRandomValues(new Uint32Array(1))[0]!,
-      opponent: this.opponent(),
-      crew: this.isCrew,
-      ...fixed,
-    };
-    this.send({ type: 'start', options });
   }
 
   /** Bots drive both robots, so there is nothing to choose but the number of the match. */
   private startJudged(number: number): void {
     this.lab.stop();
-    this.loadBots(judging);
+    this.enter({ mode: judging, team: TEAM_AT.left });
     this.judge.prepare(number);
     const { field } = this.judge;
     if (field) this.openMatch(field);
-  }
-
-  /** Nobody drives in this match, so nothing of the last one may stay: no step, no round, no second player. */
-  private loadBots(mode: ModeDefinition): void {
-    this.mode = mode;
-    this.step = this.round = null;
-    this.isCrew = false;
-    this.team = TEAM_AT.left;
-    this.people = People.alone(this.team);
-    this.screen = 'loading';
-    this.stage.forget();
-    this.stage.refresh();
-    this.ui.showLoading();
   }
 
   /** While somebody still reads the menu, the computer can play the match that is chosen there. */
@@ -303,45 +222,12 @@ export class Game implements UiActions, KeyActions {
     return nextToJudge(this.logbook.judged, MATCHES.length);
   }
 
-  private opponent(): OpponentOptions {
-    const { robotId, botRobot, botSkill, friend } = this.settings;
-    if (this.round) {
-      const { rival } = this.round;
-      return { robotId: rival.robotId, skill: rival.skill };
-    }
-    return this.isAgainstFriend
-      ? {
-          robotId: friend.robotId,
-          level: friend.level,
-          pace: paceOf(friend),
-          facing: friend.facing,
-        }
-      : { robotId: botRobot === 'same' ? robotId : botRobot, skill: botSkill };
-  }
-
-  private get isAgainstFriend(): boolean {
-    return this.mode.opponent === 'friend';
-  }
-
-  /** Of the people in this match. */
-  private get teams(): readonly Team[] {
-    return this.isAgainstFriend ? [TEAM_AT.left, TEAM_AT.right] : [this.team];
-  }
-
-  private peopleHere(): People {
-    const set = keySet(this.settings.keySet);
-    if (this.isAgainstFriend) return People.friends(set);
-    return this.isCrew
-      ? People.crew(set, this.settings.driver, this.team)
-      : People.alone(this.team);
-  }
-
   pause(): void {
-    this.people.clear();
+    this.match.people.clear();
     if (this.screen === 'judging') this.judge.setPaused(true);
     if (this.screen !== 'match') return;
     this.stop();
-    this.ui.showPause(this.settingsHere, this.view.isFree());
+    this.ui.showPause(this.match.settings, this.view.isFree());
   }
 
   private stop(): void {
@@ -355,7 +241,7 @@ export class Game implements UiActions, KeyActions {
   resume(): void {
     if (this.screen !== 'paused') return;
     this.screen = 'match';
-    this.people.clear();
+    this.match.people.clear();
     this.ui.hidePause();
     this.send({ type: 'pause', paused: false });
     this.view.pause(false);
@@ -363,9 +249,10 @@ export class Game implements UiActions, KeyActions {
   }
 
   restart(): void {
-    if (this.round) return this.playTournament(this.isCrew);
-    if (this.mode.isJudged) return this.startJudged(this.judge.current);
-    this.start(this.mode.id, this.step?.id, this.isCrew);
+    const { mode, round, step, isCrew } = this.match;
+    if (round) return this.playTournament(isCrew);
+    if (mode.isJudged) return this.startJudged(this.judge.current);
+    this.start(mode.id, step?.id, isCrew);
   }
 
   finish(): void {
@@ -374,25 +261,27 @@ export class Game implements UiActions, KeyActions {
   }
 
   quit(): void {
+    const { mode, round } = this.match;
     // A match to judge stays there: perhaps somebody comes back to it.
-    if (this.mode.isJudged) this.judge.close();
+    if (mode.isJudged) this.judge.close();
     else this.send({ type: 'stop' });
-    this.goHome(this.round !== null);
+    this.goHome(round !== null);
   }
 
   rewind(): void {
     const isPlaying = this.screen === 'match' || this.screen === 'paused';
-    if (isPlaying && this.live?.status.canRewind) this.send({ type: 'rewind' });
+    if (isPlaying && this.match.live?.status.canRewind) this.send({ type: 'rewind' });
   }
 
   /** It opens when the worker has answered. */
   openReplay(team?: Team): void {
     if (this.screen !== 'match' && this.screen !== 'paused' && this.screen !== 'result') return;
+    const { match } = this;
     // Before the start there is nothing to see.
-    if (!this.live?.status.elapsed) return;
-    this.people.clear();
+    if (!match.live?.status.elapsed) return;
+    match.people.clear();
     if (this.screen === 'match') this.stop();
-    this.mistakeOf = team ?? (this.isAgainstFriend ? null : this.team);
+    this.mistakeOf = team ?? (match.isAgainstFriend ? null : match.team);
     this.send({ type: 'review' });
   }
 
@@ -406,19 +295,19 @@ export class Game implements UiActions, KeyActions {
     }
     this.screen = this.replayFrom;
     this.dropPicture();
-    for (const team of this.teams) {
+    const { teams, live, settings } = this.match;
+    for (const team of teams) {
       const edges = this.matchEdges.get(team);
       if (edges) this.view.coverMatch(edges, team);
     }
-    if (this.live) this.view.push(this.live.scene, this.live.status, performance.now());
-    if (this.screen === 'paused') this.ui.showPause(this.settingsHere, this.view.isFree());
+    if (live) this.view.push(live.scene, live.status, performance.now());
+    if (this.screen === 'paused') this.ui.showPause(settings, this.view.isFree());
     else this.ui.returnToResult();
   }
 
   changeSettings(changed: Settings): void {
-    const before = this.settings;
-    // The pause menu knows the camera of this mode, and it may not become the saved one.
-    const settings = this.ownCamera ? { ...changed, camera: before.camera } : changed;
+    const { match, settings: before } = this;
+    const settings = match.withSavedCamera(changed);
     this.settings = settings;
     saveSettings(settings, before);
     this.stage.refresh();
@@ -429,11 +318,11 @@ export class Game implements UiActions, KeyActions {
     }
     if (settings.modeId !== before.modeId && this.screen === 'home') this.playAhead();
     if (settings.driver !== before.driver || settings.keySet !== before.keySet) {
-      this.people = this.peopleHere();
+      match.changeKeys();
     }
-    for (const team of this.teams) {
-      const pace = paceOf(this.choiceOf(team, settings));
-      if (pace !== paceOf(this.choiceOf(team, before))) this.changePace(pace, team);
+    for (const team of match.teams) {
+      const pace = paceOf(match.choiceOf(team));
+      if (pace !== paceOf(match.choiceOf(team, before))) this.changePace(pace, team);
     }
   }
 
@@ -441,39 +330,18 @@ export class Game implements UiActions, KeyActions {
     const volume = this.settings.volume ? 0 : this.lastVolume;
     this.changeSettings({ ...this.settings, volume });
     this.refreshHome();
-    this.ui.updateSettings(this.settingsHere);
+    this.ui.updateSettings(this.match.settings);
   }
 
   /** Without a match the worker may hold one to judge, in which nobody but bots drives. */
   private changePace(pace: Pace, team: Team): void {
     if (this.screen !== 'match' && this.screen !== 'paused') return;
     this.send({ type: 'pace', pace, team });
-    this.runToBeat.changePace(pace);
+    this.match.changePace(pace);
   }
 
   chooseCamera(camera: CameraMode, team?: Team): void {
-    this.view.letGo(team);
-    this.setCamera(camera, team);
-  }
-
-  private setCamera(camera: CameraMode, team?: Team): void {
-    if (this.isAgainstFriend) {
-      const chosen = chooseFor(this.settings, sideOf(team), { camera });
-      return this.changeSettings({ ...this.settings, ...chosen });
-    }
-    if (!this.ownCamera) return this.changeSettings({ ...this.settings, camera });
-    this.ownCamera = camera;
-    this.stage.refresh();
-  }
-
-  /** The settings with the camera of this mode. */
-  private get settingsHere(): Settings {
-    return this.ownCamera ? { ...this.settings, camera: this.ownCamera } : this.settings;
-  }
-
-  /** What this player has chosen for the match. Two friends have other choices than one alone. */
-  private choiceOf(team?: Team, settings = this.settingsHere): FriendSettings {
-    return this.isAgainstFriend ? friendOn(settings, sideOf(team)) : settings;
+    this.match.chooseCamera(camera, team);
   }
 
   clearResults(): void {
@@ -485,7 +353,7 @@ export class Game implements UiActions, KeyActions {
     this.backdrop.cover(covered, guest);
   }
 
-  coverMatch(edges: Edges, team = this.team): void {
+  coverMatch(edges: Edges, team = this.match.team): void {
     this.matchEdges.set(team, edges);
     this.view.coverMatch(edges, team);
   }
@@ -495,8 +363,7 @@ export class Game implements UiActions, KeyActions {
   }
 
   coverResult(covered: Covered): void {
-    if (this.screen !== 'result' || !this.shown) return;
-    this.view.goRound(this.lastTree.of(this.shown), covered, this.shown.team);
+    if (this.screen === 'result') this.match.goRound(covered);
   }
 
   private refreshHome(): void {
@@ -509,7 +376,7 @@ export class Game implements UiActions, KeyActions {
   private goHome(isTournament = false): void {
     this.screen = 'home';
     this.sound.pause(true);
-    this.ownCamera = undefined;
+    this.match.forgetCamera();
     this.stage.refresh();
     this.refreshHome();
     if (isTournament) this.ui.openTournament();
@@ -522,28 +389,6 @@ export class Game implements UiActions, KeyActions {
     this.backdrop.show();
   }
 
-  private viewOptions(): ViewOptions {
-    const { quality, pieceLook } = this.settingsHere;
-    const picture = ({ camera, level }: FriendSettings) => ({ camera, aimGuide: level !== 'hard' });
-    if (!this.isAgainstFriend || this.screen === 'home') {
-      return { quality, pieceLook, ...picture(this.settingsHere) };
-    }
-    const friend = picture(this.choiceOf(TEAM_AT.right));
-    return { quality, pieceLook, ...picture(this.choiceOf()), friend };
-  }
-
-  /**
-   * Until the player chooses, the keys are shown up to the end of the first whole match. Two people
-   * have other keys than one, so for them it is the first one that two have played.
-   */
-  private get showsKeys(): boolean {
-    const { keyBar } = this.settings;
-    if (keyBar !== 'auto') return keyBar === 'shown';
-    const isLikeThis = (result: SavedResult): boolean =>
-      isForTwo(result) === this.people.areTwo && wasWhole(result);
-    return !this.logbook.known.results.some(isLikeThis);
-  }
-
   toggleLog(): void {
     this.ui.toggleLog();
   }
@@ -553,28 +398,15 @@ export class Game implements UiActions, KeyActions {
   }
 
   toggleKeys(): void {
-    this.changeSettings({ ...this.settings, keyBar: this.showsKeys ? 'hidden' : 'shown' });
-    this.ui.showKeys(this.showsKeys);
+    const { match } = this;
+    this.changeSettings({ ...this.settings, keyBar: match.showsKeys ? 'hidden' : 'shown' });
+    this.ui.showKeys(match.showsKeys);
   }
 
-  private speedHelp({ remaining }: SessionStatus, isLate: boolean): SpeedHelp | null {
-    const { fps, quality } = this.view.stats();
-    // A match that runs slower than its clock feels like a slow picture, and the same helps.
-    const rate = isLate ? 0 : fps;
-    if (this.screen !== 'match' || !this.speed.update(rate, remaining, performance.now()))
-      return null;
-    if (this.stage.withoutCard) return 'no-card';
-    return quality === 'fast' ? 'slow-at-lowest' : 'slow';
-  }
-
-  /** The first press only brings back the camera that the player left by hand. */
   nextCamera(team?: Team): void {
     this.dropPicture();
-    if (this.screen === 'replay') return this.replay.nextCamera();
-    if (this.view.letGo(team)) return;
-    const { camera } = this.choiceOf(team);
-    this.setCamera(CAMERAS[(CAMERAS.indexOf(camera) + 1) % CAMERAS.length]!, team);
-    this.ui.updateSettings(this.settingsHere);
+    if (this.screen === 'replay') this.replay.nextCamera();
+    else this.match.nextCamera(team);
   }
 
   private canLookAround(): boolean {
@@ -582,25 +414,11 @@ export class Game implements UiActions, KeyActions {
     return this.stage.view !== null && lookable.includes(this.screen);
   }
 
-  /** The display, the clock and the keys come with the picture, so that nobody drives blind. */
-  private begin({ setup, options, first }: Ready): void {
-    this.live = null;
+  private begin(ready: Ready): void {
     this.screen = 'match';
-    this.ui.showMatch(this.mode, this.settingsHere, this.step, this.isCrew, this.round);
-    this.runToBeat.start(this.mode, options, setup);
-    this.ui.showKeys(this.showsKeys);
-    this.speed.start();
-    this.lastTree.start();
-    this.ui.showSpeedHelp(null);
-    // The next status comes only after one more picture, and a slow computer needs long for that.
-    this.showStatus(first.status);
+    this.match.begin(ready);
     // The window may have lost its focus while the match was loading.
     if (!document.hasFocus()) this.pause();
-  }
-
-  private showStatus(status: SessionStatus): void {
-    const isFriendFree = this.isAgainstFriend && this.view.isFree(TEAM_AT.right);
-    this.ui.updateMatch(status, this.view.isFree(), isFriendFree);
   }
 
   private receive(message: FromWorker): void {
@@ -609,9 +427,10 @@ export class Game implements UiActions, KeyActions {
     if (message.type === 'ready') {
       this.judge.meet(message);
       // On a slow computer the field of the match before can still be on its way.
-      const isWanted = this.mode.isJudged
+      const { mode } = this.match;
+      const isWanted = mode.isJudged
         ? this.judge.field === message
-        : message.options.modeId === this.mode.id;
+        : message.options.modeId === mode.id;
       if (this.screen === 'loading' && isWanted) this.openMatch(message);
       return;
     }
@@ -621,63 +440,25 @@ export class Game implements UiActions, KeyActions {
     if (message.type === 'scene') return this.replay.receive(message);
     if (message.type !== 'update') return;
     if (this.screen !== 'match' && this.screen !== 'paused') return;
-    const { status, scene, events, moments, result } = message.update;
-    if (this.live && status.rewinds > this.live.status.rewinds) {
-      this.ui.forgetAfter(status.elapsed);
-      this.view.forget();
-      this.lastTree.forgetAfter(status.elapsed);
-    }
-    this.live = { scene, status };
-    this.view.push(scene, status, performance.now());
-    // In a drill nobody counts points. A penalty still matters.
-    const worthy = this.mode.drill ? moments.filter(({ kind }) => kind === 'penalty') : moments;
-    this.view.celebrate(worthy);
-    this.sound.push(scene, status, performance.now());
-    this.sound.celebrate(worthy);
-    this.lastTree.watch(moments);
-    this.showStatus(status);
-    this.checkPath(status);
-    this.runToBeat.watch(status, scene);
-    this.ui.showSpeedHelp(this.speedHelp(status, message.isSlow));
-    if (events.length > 0) this.ui.addEvents(events);
-    if (moments.length > 0) this.ui.addMoments(moments);
+    this.match.receive(message, this.screen === 'paused');
+    const { result } = message.update;
     // Ended during the countdown: there is nothing to count.
     if (result?.seconds === 0) return this.goHome();
     if (result) {
-      const before = { ...this.logbook.known, steps: this.stepsBefore };
-      const { result: kept, ...entry } = this.logbook.add(result, this.mode);
-      const tournament = this.round && { round: this.round, counts: this.desk.add(result) };
-      // Nobody can see that in one match, and the path is about one person.
-      if (tournament?.counts && !this.isCrew && this.desk.isOver) this.logbook.reach('tournament');
-      // Played once more, it is a match like any other.
-      if (this.step && proves(kept, this.step)) this.step = null;
       this.screen = 'result';
-      this.shown = sideToShow(result);
-      const now = this.logbook.known;
-      // Nobody has failed a step that came along on the way.
-      const step = pathOf(now).find(({ skill }) => skill === this.asked);
-      this.ui.showResult(result, {
-        ...entry,
-        before,
-        now,
-        step: step && !step.isDone ? step : null,
-        tournament,
-        settings: this.settings,
-      });
-    }
-    if (message.isBehind && !result) this.ask();
+      this.match.conclude(result);
+    } else if (message.isBehind) this.ask();
   }
 
   /** Its field is there. */
   private openMatch(ready: Ready): void {
     const { setup, first } = ready;
-    const { isJudged } = this.mode;
+    const { mode, teams } = this.match;
+    const { isJudged } = mode;
     this.stage.open({
       setup,
-      teams: this.teams,
-      listeners: isJudged
-        ? onlyWatching(setup)
-        : { players: this.teams, crowd: hasSpectators(this.mode) },
+      teams,
+      listeners: isJudged ? onlyWatching(setup) : { players: teams, crowd: hasSpectators(mode) },
       arrange: () => {
         this.view.push(first.scene, first.status, performance.now());
         if (isJudged) this.view.lookOver('field');
@@ -687,7 +468,6 @@ export class Game implements UiActions, KeyActions {
   }
 
   private beginJudged(): void {
-    this.live = null;
     this.screen = 'judging';
     this.judge.open();
     if (!document.hasFocus()) this.pause();
@@ -702,21 +482,22 @@ export class Game implements UiActions, KeyActions {
     if (this.screen !== 'paused' && this.screen !== 'result') return;
     this.replayFrom = this.screen;
     this.screen = 'replay';
-    const { mode, mistakeOf } = this;
+    const { match, mistakeOf } = this;
+    const { mode, team } = match;
     // A bot has chosen none: its scenes are seen from where the player looks.
-    const cameraOf = (team: Team): CameraMode => this.choiceOf(team).camera;
-    this.replay.open(review, { mode, team: this.team, mistakeOf, cameraOf });
+    const cameraOf = (of: Team): CameraMode => match.choiceOf(of).camera;
+    this.replay.open(review, { mode, team, mistakeOf, cameraOf });
   }
 
   /** Bots drive in it. Whoever opened it wants to see the plan, so the camera shows the whole side. */
   private showLabMatch({ choice, setup, from, first, ...review }: LabReview): void {
     if (this.screen !== 'home') return;
-    this.loadBots(getMode(modeOf(choice)));
-    const { mode, team } = this;
+    this.enter({ mode: getMode(modeOf(choice)), team: TEAM_AT.left });
+    const { mode, team, teams } = this.match;
     const camera = 'top';
     this.stage.open({
       setup,
-      teams: this.teams,
+      teams,
       listeners: onlyWatching(setup),
       arrange: () => {
         this.view.show(first.scene, first.status);
@@ -729,17 +510,6 @@ export class Game implements UiActions, KeyActions {
         this.replay.open(review, { mode, team, mistakeOf: null, cameraOf, watchFrom: from });
       },
     });
-  }
-
-  /** Kept at this moment: a step that is done stays done, whatever happens in the rest of the match. */
-  private checkPath(status: SessionStatus): void {
-    if (this.people.areTwo) return;
-    const reached = this.pathWatch.see(status);
-    for (const { id } of reached) this.logbook.reach(id);
-    if (!this.step || !reached.includes(this.step)) return;
-    // The match goes on, and so does the path, as far as this match can take it.
-    this.step = this.pathWatch.next(this.logbook.known);
-    this.ui.showStepReached(this.step);
   }
 
   /** The engine's own words help a developer, not a student. */
@@ -759,7 +529,7 @@ export class Game implements UiActions, KeyActions {
   private ask(): void {
     if (this.screen !== 'match' || this.waiting) return;
     this.waiting = true;
-    this.send({ type: 'input', hands: this.people.takeHands() });
+    this.send({ type: 'input', hands: this.match.people.takeHands() });
   }
 
   private readonly draw = (nowMs: number): void => {
