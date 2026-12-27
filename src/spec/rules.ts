@@ -115,10 +115,10 @@ export const COUNTED: Record<PenaltyId, 'each time' | 'each piece' | 'each touch
   'P-HIT': 'each time',
 };
 
-/** The bumper has no tape. A crossing there needs other words. */
+/** The bumper has no tape. It is the same foul with the same name, but the reason needs other words. */
 const CROSSED_ON_BUMPER = rule(
   'P-CROSS',
-  'Wrong half of the bumper',
+  RULES['P-CROSS'].title,
   RULES['P-CROSS'].points,
   "Your robot drove onto the opponent's half of the bumper.",
   'Each team has one half of it. Drive to your own half before you go over.',
@@ -126,7 +126,7 @@ const CROSSED_ON_BUMPER = rule(
 /** Beside the nursery there are no border tapes either, only the green one round the nursery. */
 const CROSSED_IN_LANE = rule(
   'P-CROSS',
-  'Wrong side of the nursery',
+  RULES['P-CROSS'].title,
   RULES['P-CROSS'].points,
   "Your robot drove out of the nursery onto the opponent's side.",
   'You may touch the green tape there, but not the mat behind it. Leave on your own side.',
