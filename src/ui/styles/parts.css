@@ -306,6 +306,17 @@
   color: var(--ink-soft);
 }
 
+.choice-text .choice-note {
+  display: none;
+}
+
+/* Here the text has stopped growing: see the font size of the page in base.css. */
+@container page (width <= 45.8rem) or (height <= 25.8rem) {
+  .choice-text .choice-note {
+    display: block;
+  }
+}
+
 /* Questions with the answers beside them, one below the other */
 .in-rows .choice {
   position: relative;

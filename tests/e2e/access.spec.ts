@@ -59,6 +59,8 @@ const allInReach = (page: Page, name = 'home'): Promise<void> =>
 const open = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: true }).first().click();
 
+const NO_ROOM = 'Larger text needs a larger window.';
+
 /** Every page that the menu leads to, one after the other. */
 async function lookAtAllPages(page: Page): Promise<void> {
   const back = page.getByRole('button', { name: 'Back', exact: true });
@@ -93,6 +95,7 @@ test('very large text: chosen in the settings, every page still shows everything
   await page.getByRole('button', { name: 'Settings' }).click();
   const larger = page.getByRole('main').getByText('Very large');
   await expect(larger, 'nobody has to look for it').toBeInViewport({ ratio: 1 });
+  await expect(page.getByText(NO_ROOM)).toBeHidden();
   await larger.click();
   await expect.poll(() => textSize(page)).toBeGreaterThan(1.6 * normal);
   await expect(page.getByRole('radio', { name: 'Very large' })).toBeInViewport();
@@ -114,6 +117,10 @@ test('in the smallest window every page still shows everything', async ({ page }
     tournament: begin(2027, OWN),
   });
   await allInReach(page, 'home');
+  await open(page, 'Settings');
+  await expect(page.getByText(NO_ROOM), 'why the choice changes nothing').toBeInViewport();
+  await allInReach(page, 'Settings');
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
   await lookAtAllPages(page);
 });
 
