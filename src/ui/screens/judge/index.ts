@@ -31,6 +31,8 @@ const nameOfLook = (look: Overview): string => {
 export function createJudge(actions: UiActions): JudgeScreen {
   const judge = () => actions.judge;
   let seconds = 0;
+  /** The mark is in the list, also while a scene of the match is watched again. */
+  let isKept = false;
   const number = el('span', {});
   const clock = el('strong', {});
   const setClock = liveText(clock);
@@ -132,12 +134,13 @@ export function createJudge(actions: UiActions): JudgeScreen {
     element,
     open(about) {
       seconds = about.seconds;
+      isKept = false;
       number.textContent = `Match ${about.number} of ${about.of}`;
       tape.open(seconds);
       pages.watch.open(seconds);
     },
     draw(state) {
-      const { stage, shown, isFaster, isPaused, picture, ruling } = state;
+      const { stage, shown, isFaster, isPaused, picture, ruling, calls } = state;
       setClock(clockAt(shown, seconds));
       setLook(nameOfLook(state.look));
       setFaster(isFaster);
@@ -148,8 +151,11 @@ export function createJudge(actions: UiActions): JudgeScreen {
       if (stage === 'ruled') pages.ruled.draw(ruling!);
       if (stage === 'end-picture') pages['end-picture'].draw(picture!, ruling);
       setStage(stage);
-      pause.show(isPaused);
+      pause.show(isPaused, !isKept && (calls.length > 0 || picture !== null));
     },
-    showResult: result.show,
+    showResult(judged) {
+      isKept = true;
+      result.show(judged);
+    },
   };
 }

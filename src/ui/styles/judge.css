@@ -384,6 +384,12 @@ button.judged-row:hover {
   margin-bottom: 0.9rem;
 }
 
+.judge-break small {
+  display: block;
+  color: var(--ink-soft);
+  font: 500 0.9375rem/1.2 var(--text);
+}
+
 /* After the match */
 .judge-result {
   position: absolute;
