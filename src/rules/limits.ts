@@ -13,12 +13,17 @@ export const STACK_GAP = 0.003;
  */
 export const BETWEEN_FINGERS = 0.02;
 /** Too many carried pieces cost points once they last this long, in seconds. */
-export const LASTS_SECONDS = 0.25;
+export const CARRY_LASTS_SECONDS = 0.25;
 /**
  * Too many loose pieces have to lie there for this long, in seconds. A referee has to look over a whole
  * side and count: nobody sees a cone that is a finger's width over the line for half a second.
  */
 export const LOOSE_LASTS_SECONDS = 1;
+/**
+ * A piece rattles, in a hand and on the ground. When one of its contacts is missing for less than this,
+ * in seconds, nothing has changed: it is still held, and it still stands where it stood.
+ */
+export const RATTLE_SECONDS = 0.25;
 /** The drivetrain has crossed when it is further over the line than this. */
 export const CROSS_TOLERANCE = 0.001;
 export const HIT_SPEED = 0.15;
