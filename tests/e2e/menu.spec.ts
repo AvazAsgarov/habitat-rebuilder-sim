@@ -457,6 +457,19 @@ test('what opens a page is there, beside the mode that can start', async ({ page
   await expect(page.getByRole('button', { name: 'Compare robots' })).toBeFocused();
 });
 
+test('the yellow button shows the Enter sign only when Enter presses it', async ({ page }) => {
+  await page.goto('/');
+  const sign = page.locator('.front .offer .icon');
+  await expect(sign).toBeVisible();
+  // Back from a page the focus is on what opened it, and Enter would open it once more.
+  await open(page, 'Settings');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeFocused();
+  await expect(sign).toBeHidden();
+  await page.locator('.front .main-button').focus();
+  await expect(sign).toBeVisible();
+});
+
 test('the menu does not move away from under the pointer when it appears', async ({ page }) => {
   await page.goto('/');
   // It appears once more, and this time its movement stops at the first moment and at the last.

@@ -291,6 +291,13 @@ describe('a skill is reached', () => {
     expect(lostToRewinds({ ...NOTHING, results: [{ ...results[0]!, rewinds: 1 }] })).toEqual([]);
   });
 
+  test('by a run of Precision that ended at a wall only as far as its first block', () => {
+    const touched = { ...run('precision', 0), value: 0 };
+    expect(done({ runs: [touched] })).toEqual(['first-block']);
+    const drill = match({ modeId: 'precision', drill: { value: 0, stars: 0 } });
+    expect(done({ results: [drill] })).toEqual(['first-block']);
+  });
+
   test('never by a drill that did not count', () => {
     const drill = match({ modeId: 'precision', trees: 3, drill: { value: null, stars: 0 } });
     expect(done({ results: [drill] })).toEqual([]);

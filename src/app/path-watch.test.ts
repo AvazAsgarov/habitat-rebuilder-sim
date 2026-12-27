@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { getMode } from '../modes';
+import { getMode, MODES, Session } from '../modes';
 import { precisionPilot } from '../modes/precision/pilot';
 import { rampRunPilot } from '../modes/ramp-run/pilot';
 import { drillOptions, playDrill } from '../modes/testing/play-drill';
@@ -7,6 +7,8 @@ import type { SessionStatus } from '../modes/types';
 import { LEARNER } from '../control/autopilot';
 import { SKILLS, type Evidence } from '../progress';
 import { ROBOTS } from '../robots';
+import { createWorld } from '../sim';
+import { RATE } from '../sim/types';
 import { BUMPER, TEAMS } from '../spec/field';
 import { PathWatch } from './path-watch';
 
@@ -18,6 +20,7 @@ const at = (carrying: number, z: number, earned = 0, trees = 0, rewinds = 0) =>
   ({
     robot: { team: 'blue', carrying, toolPoint: [0, 0.2, z] },
     scores: { blue: { earned, trees } },
+    elapsed: 1,
     rewinds,
   }) as unknown as SessionStatus;
 
@@ -72,6 +75,23 @@ test('a step that is played once more can be reached once more', () => {
 });
 
 describe.each(TEAMS)('in the real physics, on %s', (team) => {
+  test.each(MODES.filter(({ drill }) => drill).map(({ id }) => id))(
+    'whoever starts %s and touches no key has done no step',
+    async (modeId) => {
+      const options = drillOptions({ modeId, robotId: ROBOTS[0]!.id, seed: 5, team });
+      const session = await Session.create(options, createWorld);
+      const watch = new PathWatch(getMode(modeId), NOTHING, null);
+      const reached: string[] = [];
+      for (let second = 0; second < 8; second += 1 / RATE) {
+        reached.push(...watch.see(session.update().status).map(({ id }) => id));
+        session.step();
+      }
+      expect(session.update().status.elapsed).toBeGreaterThan(1);
+      session.dispose();
+      expect(reached).toEqual([]);
+    },
+  );
+
   test.each([
     ['ramp-run', rampRunPilot, ['bumper']],
     ['precision', precisionPilot, ['first-block', 'first-tree']],

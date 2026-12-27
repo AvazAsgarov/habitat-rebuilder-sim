@@ -271,7 +271,7 @@ function shareOf(skill: Skill, modeId: string, { results, runs, steps }: Evidenc
   if (steps.some((reached) => reached === id || isBelow(target, reached))) return 1;
   if (results.some((result) => proves(result, skill))) return 1;
   // The results of drills go after a while, the best runs stay.
-  if (runs.some((run) => showsInDrill(run.modeId, target))) return 1;
+  if (runs.some((run) => showsInDrill(run.modeId, run.value, target))) return 1;
   if (target.kind === 'stars') {
     const inDrill = results.filter((result) => result.modeId === modeId);
     const stars = Math.max(mostStars(runs, modeId), ...inDrill.map(starsOf));
@@ -306,8 +306,11 @@ const SHOWN_BY: Partial<Record<Target['kind'], readonly string[]>> = {
   block: ['precision'],
   trees: ['precision'],
 };
-const showsInDrill = (modeId: string, target: Target): boolean =>
-  isEarly(target) && (SHOWN_BY[target.kind]?.includes(modeId) ?? false);
+const showsInDrill = (modeId: string, value: number, target: Target): boolean =>
+  isEarly(target) &&
+  (SHOWN_BY[target.kind]?.includes(modeId) ?? false) &&
+  // Precision ends at the first touch, with 0 mm. That may be long before the tree is finished.
+  (target.kind !== 'trees' || value > 0);
 
 /** What a result can lack for a skill. */
 export type Lack =
@@ -345,7 +348,7 @@ export function lacks(result: SavedResult, skill: Skill): readonly Lack[] {
   const lack = (name: Lack, isMissing: boolean): readonly Lack[] => (isMissing ? [name] : []);
   // Points of a drill are not kept, but its number says that all of it was done.
   if (drill && isEarly(target)) {
-    const isShown = drill.value !== null && showsInDrill(result.modeId, target);
+    const isShown = drill.value !== null && showsInDrill(result.modeId, drill.value, target);
     return lack(target.kind as 'cross' | 'block' | 'trees', !isShown);
   }
   const isMatch = !drill && isInTime(result);

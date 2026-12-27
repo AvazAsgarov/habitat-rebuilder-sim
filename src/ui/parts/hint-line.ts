@@ -18,10 +18,11 @@ export function createHintLine(isCrew: () => boolean = () => false): HintLine {
   return {
     element,
     set({ text, keys, to, call }) {
-      const next = call?.word ?? text;
+      // The same words can ask for other keys: a cone that has fallen over is taken in another way.
+      const next = call?.word ?? [text, to, ...keys].join('|');
       if (next === shown) return;
       shown = next;
-      element.hidden = next === '';
+      element.hidden = !call && text === '';
       if (call) {
         element.replaceChildren(bubble(call), icon('arrowRight'), call.then);
         return;
