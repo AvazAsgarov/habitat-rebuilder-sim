@@ -13,19 +13,24 @@ export const isForTwo = ({ crew, opponent }: Company): boolean =>
 
 /** What the friend on this side plays with. */
 export function friendOn(settings: Settings, side: Side): FriendSettings {
-  if (side === 'right') return settings.friend;
+  if (side === 'right' && settings.friend) return settings.friend;
   const { robotId, level, pace, camera, facing } = settings.first ?? settings;
   return { robotId, level, pace, camera, facing };
 }
 
-/** One of two friends chooses something else. What they play with alone stays as it is. */
+/**
+ * One of two friends chooses something else. The other one keeps what both had until now, and what
+ * the first player plays with alone stays as it is.
+ */
 export function chooseFor(
   settings: Settings,
   side: Side,
   part: Partial<FriendSettings>,
-): Pick<Settings, 'first'> | Pick<Settings, 'friend'> {
-  const chosen = { ...friendOn(settings, side), ...part };
-  return side === 'right' ? { friend: chosen } : { first: chosen };
+): Pick<Settings, 'first' | 'friend'> {
+  const [first, friend] = [friendOn(settings, 'left'), friendOn(settings, 'right')];
+  return side === 'right'
+    ? { first, friend: { ...friend, ...part } }
+    : { first: { ...first, ...part }, friend };
 }
 
 export const checkFor = (crew: boolean, keySet: KeySetId): KeysChecked =>

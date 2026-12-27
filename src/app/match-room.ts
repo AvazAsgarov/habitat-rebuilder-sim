@@ -174,36 +174,32 @@ export class MatchRoom {
   /** What the worker has to know. A tournament keeps the value of a tree to its end. */
   options(treeValue: SessionOptions['treeValue']): SessionOptions {
     const { breakdowns } = this.settings;
-    const { robotId, level, pace, facing } = this.choiceOf();
     return {
+      ...this.seatOf(),
       modeId: this.mode.id,
-      robotId,
-      level,
-      pace: paceOf({ level, pace }),
       treeValue,
       breakdowns,
       team: this.team,
-      facing,
       seed: this.seed,
       opponent: this.opponent(),
       crew: this.isCrew,
     };
   }
 
+  /** What a match has to know about one player. */
+  private seatOf(team?: Team) {
+    const { robotId, level, pace, facing } = this.choiceOf(team);
+    return { robotId, level, pace: paceOf({ level, pace }), facing };
+  }
+
   private opponent(): OpponentOptions {
-    const { robotId, botRobot, botSkill, friend } = this.settings;
+    const { robotId, botRobot, botSkill } = this.settings;
     if (this.round) {
       const { rival } = this.round;
       return { robotId: rival.robotId, skill: rival.skill };
     }
-    return this.isAgainstFriend
-      ? {
-          robotId: friend.robotId,
-          level: friend.level,
-          pace: paceOf(friend),
-          facing: friend.facing,
-        }
-      : { robotId: botRobot === 'same' ? robotId : botRobot, skill: botSkill };
+    if (this.isAgainstFriend) return this.seatOf(TEAM_AT.right);
+    return { robotId: botRobot === 'same' ? robotId : botRobot, skill: botSkill };
   }
 
   /** One picture for each player, but only one behind the menu. */

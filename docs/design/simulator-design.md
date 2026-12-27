@@ -49,7 +49,7 @@ The physical world knows nothing about the picture, so a match can run without a
 
 ### Two people, one keyboard
 
-- **Against each other.** Each has a robot, a level of help, a speed and a camera of their own, in one half of the picture. The first player sits on the left and is blue.
+- **Against each other.** Each has a robot, a level of help, a speed and a camera of their own, in one half of the picture. The first player sits on the left and is blue. In the first match of two both begin with what this player has when playing alone, so that it is fair. As soon as one of them has more speed or other help, the page says so beside both names, and the result names both speeds.
 - **As a crew.** One drives, the other one has the arm and the claw. [The rules allow two controllers](../competition/rules.md). It is a choice in free practice, in the solo match, in the match against a bot and in the tournament.
 
 | | On the left | On the right, Arrows | On the right, Letters |

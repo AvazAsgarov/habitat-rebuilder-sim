@@ -539,7 +539,7 @@ describe('two people', () => {
     expect(lastOf('rescue')).toBeUndefined();
     key('keydown', right.camera);
     expect(view.letGo).toHaveBeenLastCalledWith('red');
-    expect(loadSettings()).toMatchObject({ first: null, friend: { camera: 'top' } });
+    expect(loadSettings()).toMatchObject({ first: { camera: 'top' }, friend: { camera: 'top' } });
     key('keydown', left.camera);
     expect(loadSettings()).toMatchObject({ first: { camera: 'claw' }, friend: { camera: 'top' } });
     expect(view.setOptions!.mock.lastCall![0]).toMatchObject({
