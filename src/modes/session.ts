@@ -3,14 +3,8 @@ import { Checkpoints, packTrack, Recorder, type Track } from '../replay';
 import { isKeepingFree, isTouchFree } from '../rules';
 import { isOpening } from '../rules/hands';
 import { length } from '../shared/math';
-import type {
-  RobotCommand,
-  RobotState,
-  SceneFrame,
-  World,
-  WorldSetup,
-  WorldState,
-} from '../sim/types';
+import { robotOf } from '../sim/robot-of';
+import type { RobotCommand, SceneFrame, World, WorldSetup, WorldState } from '../sim/types';
 import { otherTeam, TEAMS, type Team } from '../spec/field';
 import { takeSeats, type BotFactory, type Player, type PlayerMemory, type Seats } from './drivers';
 import { clipsOf, type Review } from './clips';
@@ -254,7 +248,7 @@ export class Session {
 
   private watchWork(): void {
     for (const [team, watch] of this.work) {
-      watch.see(this.robotOf(team), this.board.held(this.state, team).length, this.elapsed);
+      watch.see(robotOf(this.state, team), this.board.held(this.state, team).length, this.elapsed);
     }
   }
 
@@ -385,10 +379,6 @@ export class Session {
     return player;
   }
 
-  private robotOf(team: Team): RobotState {
-    return this.state.robots.find((robot) => robot.team === team)!;
-  }
-
   /** Match time played, in seconds. */
   get elapsed(): number {
     return this.played / this.world.rate;
@@ -426,7 +416,8 @@ export class Session {
 
   private robotStatus(team: Team): RobotStatus {
     const { board, state } = this;
-    const { velocity, current, toolPoint, gripClosed, rescueIn } = this.robotOf(team);
+    const robot = robotOf(state, team);
+    const { velocity, current, toolPoint, gripClosed, rescueIn } = robot;
     const player = this.playerOf(team);
     const { isStuckOnBumper, isHandAtBumper, isHandInContainer } = player;
     const { wayOffCone, wayFree, isRescueAsked } = player;
@@ -447,8 +438,8 @@ export class Session {
       wayOffCone,
       wayFree,
       isRescueAsked,
-      isRescueFree: isTouchFree(this.robotOf(team)),
-      isKeepingFree: this.judge !== null || isKeepingFree(this.robotOf(team)),
+      isRescueFree: isTouchFree(robot),
+      isKeepingFree: this.judge !== null || isKeepingFree(robot),
       loose: board.loose(state, team),
     };
   }
