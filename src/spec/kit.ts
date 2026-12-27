@@ -1,5 +1,5 @@
 /** Parts of the REV DUO FTC Starter Kit V3.1. Sources: docs/robots/rev-kit.md. */
-import { degrees } from './units';
+import { degrees, inches } from './units';
 
 /** Speed and torque at the shaft that drives the mechanism. */
 export interface MotorSpec {
@@ -64,4 +64,4 @@ export const WHEEL = {
   omni: { width: 0.015, mass: 0.0655 },
 } as const;
 /** Largest starting size, a cube. */
-export const START_CUBE = 20 * 0.0254;
+export const START_CUBE = inches(20);

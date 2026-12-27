@@ -13,12 +13,17 @@ export const STACK_GAP = 0.003;
  */
 export const BETWEEN_FINGERS = 0.02;
 /** Too many carried pieces cost points once they last this long, in seconds. */
-export const LASTS_SECONDS = 0.25;
+export const CARRY_LASTS_SECONDS = 0.25;
 /**
  * Too many loose pieces have to lie there for this long, in seconds. A referee has to look over a whole
  * side and count: nobody sees a cone that is a finger's width over the line for half a second.
  */
 export const LOOSE_LASTS_SECONDS = 1;
+/**
+ * A piece rattles, in a hand and on the ground. When one of its contacts is missing for less than this,
+ * in seconds, nothing has changed: it is still held, and it still stands where it stood.
+ */
+export const RATTLE_SECONDS = 0.25;
 /** The drivetrain has crossed when it is further over the line than this. */
 export const CROSS_TOLERANCE = 0.001;
 export const HIT_SPEED = 0.15;
@@ -59,7 +64,11 @@ export const LATELY = 1;
  * speed our robots need 0.47 s to stop.
  */
 export const ROLLS_ON = 0.5;
-/** The most that the drive of our robots can do, measured and rounded up: m/s and radians per second. */
+/**
+ * A little more than the drive of our robots reaches on the mat, in m/s and radians per second. Down from
+ * the bumper they are faster for a moment, up to 1.67 m/s. That blames nobody: orders only have to
+ * explain half of the way. tests/speeds.test.ts drives them down and asks the referee.
+ */
 export const FULL_SPEED = 1.5;
 export const FULL_TURN = 6.5;
 /** A crossing is over when the robot has left and is this far back from its deepest point. */
