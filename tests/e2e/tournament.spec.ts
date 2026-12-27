@@ -261,9 +261,9 @@ for (const [width, height] of [
         ]) {
           await expect(thing).toBeInViewport({ ratio: 1 });
         }
-        // A part of the picture stays free, for the robot.
+        // A third of the picture stays free, for the robot.
         const plate = (await page.locator('.day-plate').boundingBox())!;
-        expect(plate.y).toBeGreaterThan(height / 4);
+        expect(plate.y).toBeGreaterThan(height / 3);
       });
     }
   });
