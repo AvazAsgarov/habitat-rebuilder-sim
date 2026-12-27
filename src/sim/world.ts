@@ -70,6 +70,7 @@ export class PhysicsWorld implements World {
     this.dents = new Dents(new Map(this.pieces.map((body, id) => [body, setup.pieces[id]!.kind])));
     this.contacts = new ContactWatcher(this.engine, this.dents);
     this.engine.system.OptimizeBroadPhase();
+    this.prepare();
   }
 
   step(commands: Partial<Record<Team, RobotCommand>>): void {
@@ -166,6 +167,21 @@ export class PhysicsWorld implements World {
     for (const snapshot of [...this.snapshots]) snapshot.release();
     this.engine.dispose();
     this.contacts.dispose();
+  }
+
+  /** Everything touches and holds as in the middle of a match, and only now the clock starts. */
+  private prepare(): void {
+    const orders = this.setup.robots.map(({ team, before = [] }) => ({
+      team,
+      steps: before.flatMap(({ command, seconds }) =>
+        Array.from({ length: Math.round(seconds * this.rate) }, () => command),
+      ),
+    }));
+    const steps = Math.max(0, ...orders.map((order) => order.steps.length));
+    for (let i = 0; i < steps; i++) {
+      this.step(Object.fromEntries(orders.map((order) => [order.team, order.steps[i]])));
+    }
+    this.tick = 0;
   }
 
   private writeDents(frame: SceneFrame): void {

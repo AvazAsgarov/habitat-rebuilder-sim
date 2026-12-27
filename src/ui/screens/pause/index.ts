@@ -241,7 +241,9 @@ export function createPause(data: UiData, actions: UiActions, finish: () => void
       );
       finishing.data = drill ? 'End the run' : 'End and count the score';
       ending.data = drill
-        ? 'Unfinished, it earns no star'
+        ? drill.situations
+          ? 'Your points stay as they are'
+          : 'Unfinished, it earns no star'
         : (isBotThere || areFriends) && left
           ? 'Then nobody wins'
           : 'Saved in your results';

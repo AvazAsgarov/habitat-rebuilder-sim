@@ -33,6 +33,14 @@ test('gives the same object as long as nothing new was judged', () => {
   expect(book.judgement).not.toBe(judgement);
 });
 
+test('still knows what was missed after the log has come once more', () => {
+  const book = bookOf(hit);
+  book.watchTo(60);
+  book.learn([{ ...hit }, loose]);
+  expect(book.judgement.missed).toHaveLength(1);
+  expect(book.violations).toContain(book.judgement.missed[0]);
+});
+
 test('judges the picture of the end one side after the other', () => {
   const book = bookOf(loose, wall, close);
   book.watchTo(END);

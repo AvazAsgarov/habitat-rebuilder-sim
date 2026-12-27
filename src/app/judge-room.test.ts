@@ -191,8 +191,11 @@ test('what was missed can be watched while the match waits', () => {
   draw(24);
   press(JUDGE_KEYS.again);
   expect(draw()).toMatchObject({ stage: 'ruled', ruling: { kind: 'missed', violation: hit } });
+  // The clock belongs to the picture, and the scene begins before the hit.
+  expect(draw().shown).toBeLessThan(hit.time);
   press(JUDGE_KEYS.whistle);
   expect(draw().time).toBeCloseTo(24, 0);
+  expect(draw().shown).toBeCloseTo(24, 0);
 });
 
 describe('when time is up', () => {
@@ -229,7 +232,7 @@ describe('when time is up', () => {
     send.mockClear();
     press(JUDGE_KEYS.done);
     expect(send).toHaveBeenCalledWith({ type: 'review' });
-    expect(draw()).toMatchObject({ ruling: { violation: held } });
+    expect(draw()).toMatchObject({ ruling: { kind: 'open', violation: held } });
     for (let i = 0; i < 3; i++) press(JUDGE_KEYS.done);
     expect(marks).toEqual({ 3: { right: 0, wrong: 0, missed: 0 } });
   });
@@ -258,9 +261,19 @@ describe('when time is up', () => {
     finish();
     for (let i = 0; i < 4; i++) press(JUDGE_KEYS.done);
     room.watch(cross);
-    expect(draw()).toMatchObject({ stage: 'ruled', ruling: { violation: cross } });
+    expect(draw()).toMatchObject({ stage: 'ruled', ruling: { kind: 'missed', violation: cross } });
     press(JUDGE_KEYS.whistle);
     expect(draw().stage).toBe('over');
+  });
+
+  test('the scene of a right call says so again', () => {
+    play();
+    draw(21);
+    press(JUDGE_KEYS.whistle);
+    call('red', 'P-HIT');
+    press(JUDGE_KEYS.whistle);
+    room.watch(hit);
+    expect(draw()).toMatchObject({ stage: 'ruled', ruling: { kind: 'right', violation: hit } });
   });
 });
 

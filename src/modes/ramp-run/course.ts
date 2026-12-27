@@ -1,9 +1,8 @@
 /** Where the run goes: from the lane beside the nursery straight over the bumper, and home. */
 import { tripsOf } from '../../control/autopilot/trips';
 import { getRobot } from '../../robots';
-import { landingPoint } from '../../robots/placing';
-import { clamp, IDENTITY, wrapAngle, type Vec2 } from '../../shared/math';
-import type { PieceStart, WorldSetup } from '../../sim/types';
+import { clamp, wrapAngle, type Vec2 } from '../../shared/math';
+import type { WorldSetup } from '../../sim/types';
 import {
   FIELD_SIZE,
   PLAN,
@@ -12,7 +11,8 @@ import {
   type StartPose,
   type Team,
 } from '../../spec/field';
-import { pieceHeight } from '../../spec/pieces';
+import type { PieceKind } from '../../spec/pieces';
+import { startHolding } from '../start-holding';
 import type { SetupOptions } from '../types';
 
 export interface Line {
@@ -50,33 +50,31 @@ export function courseOf(team: Team): Course {
 
 /** Closer to the lane than the middle of the Starting Plot, for room to turn beside the wall. */
 const START_X = 1.38;
-/** Room for one piece in front of the claw after the other. */
-const LOAD_STEP = 0.16;
-const BEFORE_CLAW = 0.03;
+/** The whole robot begins behind the line, with its hand and everything in it. */
+const RUN_UP = 0.4;
 
 export const startPoseOf = (team: Team): StartPose => ({
   ...START_POSES[team],
   x: outwards(team) * START_X,
+  z: START_Z + RUN_UP,
 });
 
-/** The full load of the robot stands ready in front of it, in the order in which it takes it. */
-export function rampRunSetup({ team, robotId }: SetupOptions): WorldSetup {
-  const robot = getRobot(robotId);
-  const pose = startPoseOf(team);
-  const first = pose.z - landingPoint(robot)[0] - BEFORE_CLAW;
-  const pieces = tripsOf(robot)[0]!.takes.map(({ kind }, i): PieceStart => ({
-    kind,
-    position: [pose.x, pieceHeight(kind) / 2, first - i * LOAD_STEP],
-    rotation: IDENTITY,
-  }));
-  return { pieces, robots: [{ team, robotId, pose }] };
+/** All that a robot carries in one trip, stacked as in a tree: the cone is on top. */
+function loadOf(robotId: string): PieceKind[] {
+  const kinds = tripsOf(getRobot(robotId))[0]!.takes.map(({ kind }) => kind);
+  return [...kinds.filter((kind) => kind === 'block'), ...kinds.filter((kind) => kind === 'cone')];
 }
+
+/** Fetching is what the nursery rush trains. Here the full load is in the hand. */
+export const rampRunSetup = ({ team, robotId }: SetupOptions): WorldSetup =>
+  startHolding(loadOf(robotId), { team, robotId, pose: startPoseOf(team) });
 
 /** Looks at the nursery, for both teams. */
 const HOME = -Math.PI / 2;
 /** At every robot speed, turning by one radian takes about as long as driving this far, in metres. */
 const TURN_AS_WAY = 0.5;
-const TURNED = 3;
+/** Steps that are done at the turn line. */
+const TURNED = 2;
 
 /**
  * How much of the present step the robot has behind it, in metres. Half of the way home is a turn on
