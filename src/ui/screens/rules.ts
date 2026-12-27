@@ -10,10 +10,11 @@ import {
   type TreeValue,
 } from '../../spec/rules';
 import { CONTAINERS_PER_TEAM } from '../../spec/field';
-import { formatClock, formatPoints } from '../logic/format';
+import { formatClock } from '../logic/format';
 import { el } from '../parts/dom';
 import { icon } from '../parts/icons';
 import { fieldMap } from '../parts/field-map';
+import { price } from '../parts/price';
 import { readingPicture } from '../parts/reading-pictures';
 import { ruleLink, type RulePlace } from '../parts/rule-link';
 import { rulePicture } from '../parts/rule-pictures';
@@ -50,16 +51,14 @@ const entry = (place: RulePlace, picture: SVGSVGElement, ...words: (Node | null)
 });
 
 function penalty(id: PenaltyId, isInLane = false): Entry {
-  const { title, points, reason, tip } = isInLane
-    ? wordsFor({ rule: id, inLane: true })
-    : RULES[id];
+  const { title, reason, tip } = isInLane ? wordsFor({ rule: id, inLane: true }) : RULES[id];
   // On the bumper the crossing has words of its own, and this line is about the tapes.
   const reading = READINGS.find(({ offence }) => offence?.rule === id && !offence.onBumper);
   const place = isInLane ? 'lane' : id;
   return entry(
     place,
     rulePicture(place),
-    el('h3', {}, title, el('strong', {}, formatPoints(points))),
+    el('h3', {}, title, price(id)),
     el('p', {}, reason),
     reading ? ruleLink(OPEN, reading.id) : null,
     el('p', { class: 'rule-tip' }, tip),

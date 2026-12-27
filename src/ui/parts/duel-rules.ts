@@ -1,7 +1,7 @@
 /** The rules that matter only when a second robot is on the field. */
-import { RULES, type PenaltyId } from '../../spec/rules';
-import { formatPoints } from '../logic/format';
+import type { PenaltyId } from '../../spec/rules';
 import { el } from './dom';
+import { price } from './price';
 
 const LINES: readonly {
   readonly rule?: PenaltyId;
@@ -42,7 +42,7 @@ export const duelRules = (): HTMLElement =>
         'li',
         {},
         el('div', {}, el('strong', {}, title), el('p', {}, text)),
-        rule ? el('b', {}, formatPoints(RULES[rule].points)) : null,
+        rule ? price(rule) : null,
       ),
     ),
   );

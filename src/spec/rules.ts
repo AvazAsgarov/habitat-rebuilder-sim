@@ -101,6 +101,20 @@ export const RULES: Record<RuleId, RuleInfo> = {
   ),
 };
 
+/** What each of them is charged for. Two loose pieces cost twice, two pieces too many in a hand once. */
+export const COUNTED: Record<PenaltyId, 'each time' | 'each piece' | 'each touch'> = {
+  // Readings 30 and 10: at a wall the pieces count, between two trees the pairs that touch.
+  'P-WALL': 'each piece',
+  'P-TREE': 'each touch',
+  'P-LOOSE': 'each piece',
+  'P-HELD': 'each piece',
+  'P-CROSS': 'each time',
+  'P-TOUCH': 'each time',
+  'P-CARRY': 'each time',
+  'P-FIELD': 'each time',
+  'P-HIT': 'each time',
+};
+
 /** The bumper has no tape. A crossing there needs other words. */
 const CROSSED_ON_BUMPER = rule(
   'P-CROSS',

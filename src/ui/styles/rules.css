@@ -207,6 +207,22 @@
   font-weight: 700;
 }
 
+/* The number stands at the right edge, and the sentence goes round it. */
+.rules-points .rule h3 {
+  display: block;
+}
+
+.rule .price {
+  float: right;
+  margin-left: 0.6rem;
+  font-size: 1.375rem;
+  text-align: right;
+}
+
+.rule .price small {
+  display: block;
+}
+
 .rule p {
   margin-top: 0.1rem;
   line-height: 1.3;
@@ -248,7 +264,7 @@
   display: block;
 }
 
-.rule.is-asked :is(h3 strong, .page-link .icon) {
+.rule.is-asked :is(.price, .page-link .icon) {
   color: var(--ink);
 }
 
