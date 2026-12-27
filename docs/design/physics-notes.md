@@ -458,7 +458,7 @@ There were six visits for the menu, and two or three for each other row. The men
 
 ### A whole evening
 
-After twenty matches the page holds about as much as after the second one, and it draws as many pictures. A class can stay in the same tab.
+After twenty matches the page holds about as much as after the second one. It also draws as many pictures, but that we measured only with short matches in between. A class can stay in the same tab.
 
 On 27 December 2026 a machine of GitHub played twenty whole matches against a bot in one page, each with its result and ten seconds of its replay. The clock ran up to four times as fast, and nothing was drawn. We counted after the browser had cleaned up:
 
@@ -490,11 +490,12 @@ On 27 December 2026 a machine of GitHub played twenty whole matches against a bo
 
 So an N100 should play everything. A laptop with two weak cores should play alone, and against Champion in slow motion. Nobody has tried it on a real one, and the graphics of these laptops are much weaker than ours.
 
-**What the page does.** A step of the physics must never get longer, or the pieces would behave differently. So a computer that is too slow plays the same match in slow motion. The clock counts steps, so nobody loses a second, and the display says so. Three things help:
+**What the page does.** A step of the physics must never get longer, or the pieces would behave differently. So a computer that is too slow plays the same match in slow motion. The clock counts steps, so nobody loses a second, and the display says so. To keep up better, the match goes on by itself while the page still draws. It takes the keys that are held, and every step and every decision is the same as before. The price is that a key sometimes waits until a few steps are done.
 
-- The match goes on by itself while the page still draws. It takes the keys that are held, and every step and every decision is the same as before. The price is that a key sometimes waits until a few steps are done.
-- When other programs work as well, there is less left for the match. In one run the clock then fell to 29 %. So the display asks to close them.
-- Playing alone needs less than playing against a bot, as the table shows.
+**What a player can do:**
+
+- Close other programs. In one run, while others worked, the clock fell to 29 %. The display asks for this as well.
+- Play alone. That needs less than playing against a bot, as the table shows.
 
 **Tried and taken out: every second picture.** The idea was to draw less, so that more is left for the match. We drove against Champion like on a Celeron and changed between all pictures and half of them every 3 seconds, nine times each in a match:
 
@@ -503,7 +504,7 @@ So an N100 should play everything. A laptop with two weak cores should play alon
 | First match | 76 % of the speed | 83 % | 5 of 9 times |
 | Second match | 76 % | 88 % | 5 of 9 times |
 
-So there may be a small gain, but we could not show it: with all pictures alone the speed was between 25 and 102 % from one turn to the next. And 30 pictures a second are less smooth than 60. So the page draws all of them. A simpler picture did not help the clock either, in one match with two turns each: 59 % and 57 %.
+So there may be a small gain, but we could not show it: with all pictures alone the speed was between 25 and 102 % from one turn to the next. A turn is only 3 seconds long. The 60 to 84 % in the first table are whole runs. And 30 pictures a second are less smooth than 60. So the page draws all of them. A simpler picture did not help the clock either, in one match with two turns each: 59 % with it and 57 % without.
 
 **How we copied these laptops.** Our notebook has an Intel Core Ultra 7 255U. In [PassMark's test of a single core](https://www.cpubenchmark.net/compare/3683vs4227vs5157/Intel-Celeron-N4020-vs-Intel-Celeron-N4500-vs-Intel-N100) it has 3634 points, an N100 1879, an N4500 1253 and an N4020 1122. An N100 has four cores, the others have two. They have to do for page, match, sound and everything else. One small core of our notebook has 50 to 68 % of the speed of a big one. So for an N100 Chrome could use only four small cores. For the others it could use two, and we made page and match 1.7 times as slow. A player drove for about 20 seconds, with sound, in a window of 1366 x 768 at automatic quality. These are single runs, only the Celeron against Champion has three. On the two slowest cores of all, where Windows does its own work, the clock ran at 40 % alone and at 23 % against Champion.
 

@@ -36,7 +36,7 @@
 - [ ] All earlier tests, unchanged where the behaviour is unchanged.
 - [x] A match in each browser engine, on GitHub.
 - [x] A test that fails when the first load gets larger than its limit.
-- [x] Twenty matches in a row: memory and pictures a second at the end are those of the beginning. [The numbers](../design/physics-notes.md#a-whole-evening)
+- [x] Twenty matches in a row: memory and pictures a second at the end are those of the beginning. [The numbers](../design/physics-notes.md#a-whole-evening). For the pictures a second the matches in between were short.
 - [ ] Somebody follows README and AGENTS.md on an empty computer and changes something.
 
 ## After 1.0
