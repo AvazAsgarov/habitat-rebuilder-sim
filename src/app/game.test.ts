@@ -430,7 +430,7 @@ test('the next input goes out with the picture, once the last one is answered', 
   expect(inputs()).toBe(2);
 });
 
-test('a match that stays late draws every second picture only, and the pause all of them', () => {
+test('a match that stays late draws every second picture only, until it is on time again', () => {
   /** How many of the next ten pictures are drawn. */
   const drawn = (): number => {
     view.render!.mockClear();
@@ -444,7 +444,11 @@ test('a match that stays late draws every second picture only, and the pause all
     vi.advanceTimersByTime(1000);
   }
   expect(drawn()).toBe(5);
-  actions.pause();
+  expect(view.leaveOut).toHaveBeenCalledTimes(5);
+  for (let second = 0; second < 17; second++) {
+    update();
+    vi.advanceTimersByTime(1000);
+  }
   expect(drawn()).toBe(10);
 });
 

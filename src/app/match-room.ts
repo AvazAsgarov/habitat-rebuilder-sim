@@ -331,7 +331,7 @@ export class MatchRoom {
     if (!this.speed.update(rate, remaining, performance.now())) return (this.speedLine = null);
     const fromNow = (): SpeedHelp => {
       if (this.house.stage.withoutCard) return 'no-card';
-      if (isLate) return 'slow-motion';
+      if (this.thrift.isOn) return isLate ? 'slow-motion' : 'fewer-pictures';
       return quality === 'fast' ? 'slow-at-lowest' : 'slow';
     };
     // A match is late one moment and on time the next. Nobody can read a line that changes like that.

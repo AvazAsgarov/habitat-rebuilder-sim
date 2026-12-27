@@ -403,6 +403,20 @@ test('a match that runs in slow motion says so, also when the picture is quick',
   expect(ui.showSpeedHelp!.mock.lastCall).toEqual(['slow-motion']);
 });
 
+test('when fewer pictures are enough for the match, the line says so', () => {
+  startMatch();
+  for (let second = 0; second < 5; second++) {
+    update({}, { isSlow: true });
+    vi.advanceTimersByTime(1000);
+  }
+  view.stats!.mockReturnValue({ fps: 30, quality: 'balanced' });
+  for (let second = 0; second < 4; second++) {
+    update();
+    vi.advanceTimersByTime(1000);
+  }
+  expect(ui.showSpeedHelp!.mock.lastCall).toEqual(['fewer-pictures']);
+});
+
 test('the keys stand below the field until a match was played to the end', () => {
   finishMatch(120, { modeId: 'free-practice', seconds: 400 });
   finishMatch(120, { seconds: 13 });
