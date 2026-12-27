@@ -200,6 +200,8 @@ The display says how to get free. It knows two reasons: the bumper, and a fallen
 
 One more reason has a sentence of its own: the hand is still down in a container. Its wall then holds Tree Lifter and Roller Tube, as a real one would. After two seconds with `S` down the display says "The hand is still in the container" and names the key that lifts it. The slanted wall pushes the light arm of Class Bot Plus up, so that robot gets out by itself.
 
+A robot on its back or side cannot drive at all. When it leans by more than 60 degrees for a whole second, the display says "Your robot has fallen over" and names the key for a rescue. The other hints for getting free stay silent then. On the bumper no robot gets there: it leans by 19 degrees at most.
+
 We counted this with a careless modelled player, one minute in each of 12 nurseries: Class Bot Plus at normal pace, Roller Tube at calm pace, Tree Lifter at both. In 107 stops of three seconds, 89 already had one of the two older hints. The new one came in 14 more, and following it freed the robot in 12. The last 4 stay without a hint: in 3 of them a corner of the robot touched the outer wall, and in 1 the player only held a turn key.
 
 ## Measured in the finished simulator
