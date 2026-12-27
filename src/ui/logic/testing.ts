@@ -1,4 +1,6 @@
-/** Made-up points and penalties, for tests of what the screens say about them. */
+/** Made-up points, penalties, results and robots, for tests of what the screens say about them. */
+import type { MatchResult, RobotStatus } from '../../modes/types';
+import { ROBOTS } from '../../robots';
 import type { RuleEvent, TeamScore } from '../../rules/types';
 import type { Vec3 } from '../../shared/math';
 import { CONTAINER_SPOTS, type Team } from '../../spec/field';
@@ -60,3 +62,20 @@ export function side(
     log,
   };
 }
+
+/** A whole solo match in which nothing happened. */
+export const matchResult = (change: Partial<MatchResult> = {}): MatchResult => ({
+  ...{ modeId: 'solo-match', robotId: ROBOTS[0]!.id, level: 'easy', pace: 'calm', team: 'blue' },
+  ...{ seed: 1, treeValue: 140, seconds: 180, rewinds: 0, ...side('blue', {}) },
+  ...change,
+});
+
+/** It stands in front of the bumper with an open, empty hand, and nothing holds it. */
+export const robotStatus = (change: Partial<RobotStatus> = {}): RobotStatus => ({
+  ...{ team: 'blue', speed: 0, current: 0, toolPoint: [-1, 0.2, 0.9] },
+  ...{ gripClosed: false, isHandOpening: false, carrying: 0, cones: 0, loose: 0 },
+  ...{ isStuckOnBumper: false, isHandAtBumper: false, isHandInContainer: false },
+  ...{ wayOffCone: null, wayFree: null, isKeepingFree: false },
+  ...{ rescueIn: null, isRescueAsked: false, isRescueFree: false },
+  ...change,
+});

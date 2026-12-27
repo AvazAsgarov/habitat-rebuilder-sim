@@ -1,13 +1,31 @@
 import type { Locator, Page } from '@playwright/test';
-import type { MatchResult, Moment, SessionStatus } from '../../src/modes/types';
+import type { MatchResult, Moment } from '../../src/modes/types';
 import type { Work } from '../../src/modes/work';
 import { SKILLS } from '../../src/progress/path';
 import type { SavedResult } from '../../src/progress/types';
 import { ROBOTS } from '../../src/robots';
 import measured from '../../src/robots/measured.json' with { type: 'json' };
 import type { Team } from '../../src/spec/field';
-import { event, side, trees, type Counts } from '../../src/ui/logic/testing';
+import {
+  event,
+  matchResult,
+  robotStatus,
+  side,
+  trees,
+  type Counts,
+} from '../../src/ui/logic/testing';
 import { makeUp, type Say } from './made-up';
+import {
+  clock,
+  display,
+  FIRST_PICTURE,
+  leaveMatch,
+  lostPoints,
+  pauseMenu,
+  resultPage,
+  startButton,
+  startMatch,
+} from './pages';
 import { expect, test } from './problems';
 import { result as saved, visitWith } from './visit';
 
@@ -28,12 +46,11 @@ async function play(page: Page, results: SavedResult[] = [], player: Team = 'blu
   const say = await makeUp(page);
   const settings = { modeId: 'bot-match', botSkill: 'regular', side: player } as const;
   await visitWith(page, { settings, results });
-  await page.getByRole('button', { name: 'Start' }).click();
-  await expect(display(page)).toBeVisible({ timeout: 30_000 });
+  await startMatch(page);
   await say({
     status: { phase: 'running', elapsed: 60, remaining: 120, scores: scores({}, {}) },
   });
-  await expect(page.getByRole('timer')).toHaveText('2:00');
+  await expect(clock(page)).toHaveText('2:00');
   return say;
 }
 
@@ -58,8 +75,6 @@ const picturesUntil = (page: Page, selector: string, from = 'body'): Promise<num
     [selector, from] as const,
   );
 
-const news = (page: Page) => page.getByRole('log', { name: 'Lost points' });
-const display = (page: Page) => page.getByLabel('Match display');
 const banner = (page: Page) => page.locator('.banner');
 const team = (page: Page, name: string) => display(page).getByRole('group', { name, exact: true });
 /** The yellow bar below a score, as it is painted. */
@@ -80,13 +95,13 @@ for (const [width, height] of [
     await say({ status: { phase: 'countdown', countdown: 2.5 } });
     const countdown = page.locator('.countdown');
     await expect(countdown).toHaveText('Get ready3');
-    const [over, clock, you, bot] = [
+    const [over, time, you, bot] = [
       (await countdown.boundingBox())!,
-      (await page.getByRole('timer').boundingBox())!,
+      (await clock(page).boundingBox())!,
       (await team(page, 'You').locator('.score').boundingBox())!,
       (await team(page, 'Regular bot').locator('.score').boundingBox())!,
     ];
-    expect(over.y + over.height).toBeGreaterThan(clock.y + clock.height);
+    expect(over.y + over.height).toBeGreaterThan(time.y + time.height);
     expect(over.y + over.height).toBeLessThan(height / 4);
     expect(over.x).toBeGreaterThanOrEqual(you.x + you.width - 1);
     expect(over.x + over.width).toBeLessThanOrEqual(bot.x + 1);
@@ -130,10 +145,10 @@ test('an own penalty comes at once and in red, the bot\u2019s is one quiet line'
 }) => {
   const say = await play(page);
   await say({ events: [event('P-CROSS', { team: 'red' })] });
-  await expect(news(page)).toHaveText('BotCrossing the border\u221250');
-  await expect(news(page).getByRole('article')).toHaveCount(0);
+  await expect(lostPoints(page)).toHaveText('BotCrossing the border\u221250');
+  await expect(lostPoints(page).getByRole('article')).toHaveCount(0);
 
-  const card = news(page).getByRole('article');
+  const card = lostPoints(page).getByRole('article');
   const pictures = picturesUntil(page, '.cards article');
   await say({ events: [event('P-TOUCH'), event('P-FIELD')] });
   // At 60 pictures per second this is a third of a second.
@@ -149,10 +164,10 @@ test('the second hit of the same robot brings the warning about disqualification
 }) => {
   const say = await play(page);
   await say({ events: [event('P-HIT', { count: 1 })] });
-  await expect(news(page)).toContainText('Hitting the opponent');
-  await expect(news(page)).not.toContainText('disqualify');
+  await expect(lostPoints(page)).toContainText('Hitting the opponent');
+  await expect(lostPoints(page)).not.toContainText('disqualify');
   await say({ events: [event('P-HIT', { count: 2 })] });
-  await expect(news(page)).toContainText('might disqualify your team', { timeout: 4000 });
+  await expect(lostPoints(page)).toContainText('might disqualify your team', { timeout: 4000 });
 });
 
 test('from above in a high window, a card is one line below the field', async ({ page }) => {
@@ -177,12 +192,12 @@ test('from above in a high window, a card is one line below the field', async ({
 test('a card can still be read after a pause', async ({ page }) => {
   const say = await play(page);
   await say({ events: [event('P-CROSS')] });
-  await expect(news(page)).toContainText('Crossing the border');
+  await expect(lostPoints(page)).toContainText('Crossing the border');
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
+  await expect(pauseMenu(page)).toBeVisible();
   await page.waitForTimeout(5500);
   await page.keyboard.press('Escape');
-  await expect(news(page)).toContainText('Crossing the border', { timeout: 1000 });
+  await expect(lostPoints(page)).toContainText('Crossing the border', { timeout: 1000 });
 });
 
 test('a tree that falls has words, but not one that only trembles', async ({ page }) => {
@@ -191,12 +206,12 @@ test('a tree that falls has words, but not one that only trembles', async ({ pag
   await say({ moments: [loss, moment('gain', 'blue', { points: 140, rule: 'S-TREE' })] });
   await say({ status: { elapsed: 62 } });
   await page.waitForTimeout(500);
-  await expect(news(page)).toBeEmpty();
+  await expect(lostPoints(page)).toBeEmpty();
   await say({ moments: [{ ...loss, time: 62 }] });
   await page.waitForTimeout(500);
-  await expect(news(page)).toBeEmpty();
+  await expect(lostPoints(page)).toBeEmpty();
   await say({ status: { elapsed: 63 } });
-  await expect(news(page)).toHaveText('\u2212140YouYour tree fellPress V to see it again.');
+  await expect(lostPoints(page)).toHaveText('\u2212140YouYour tree fellPress V to see it again.');
 });
 
 test('a slow computer brings one line, and never two', async ({ page }) => {
@@ -210,30 +225,7 @@ test('a slow computer brings one line, and never two', async ({ page }) => {
   await expect(others).toHaveText([/^Slow$/]);
 });
 
-const stuck: SessionStatus['robot'] = {
-  ...{
-    team: 'blue',
-    speed: 0,
-    current: 0,
-    toolPoint: [-1, 0.2, 0.1],
-    gripClosed: false,
-    isHandOpening: false,
-  },
-  ...{
-    carrying: 0,
-    cones: 0,
-    loose: 0,
-    rescueIn: null,
-    isStuckOnBumper: true,
-    isHandAtBumper: false,
-    isHandInContainer: false,
-    wayOffCone: null,
-    wayFree: null,
-    isRescueAsked: false,
-    isRescueFree: false,
-    isKeepingFree: false,
-  },
-};
+const stuck = robotStatus({ toolPoint: [-1, 0.2, 0.1], isStuckOnBumper: true });
 
 test('who does not get over the bumper or hangs on pieces reads what helps', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
@@ -243,7 +235,7 @@ test('who does not get over the bumper or hangs on pieces reads what helps', asy
   await expect(line).toBeVisible();
   // A penalty that comes now leaves the sentence free.
   await say({ events: [event('P-HIT')] });
-  const card = news(page).getByRole('article');
+  const card = lostPoints(page).getByRole('article');
   await expect(card).toBeVisible();
   // Both in one go: on a slow computer the card can be gone before a second question arrives.
   const [message, plate] = await card.evaluate(
@@ -285,9 +277,7 @@ test('from above, the hint stands beside the field, and goes back with the next 
   const middle = (await boxOf(hint)).x;
   for (const name of ['Behind', 'Above']) {
     await page.keyboard.press('KeyC');
-    await expect(page.getByLabel('Match display').getByText(/^Camera:/)).toHaveText(
-      `Camera: ${name}`,
-    );
+    await expect(display(page).getByText(/^Camera:/)).toHaveText(`Camera: ${name}`);
   }
   await expect.poll(async () => (await boxOf(hint)).x).toBeLessThan(middle);
   const beside = await boxOf(hint);
@@ -333,18 +323,18 @@ async function finish(
 ): Promise<Locator> {
   const say = await play(page, before, player);
   const other = player === 'blue' ? 'red' : 'blue';
-  const result: MatchResult = {
-    ...{ modeId: 'bot-match', robotId, level: 'easy', pace: 'calm', team: player },
-    ...{ seed: 1, treeValue: 140, seconds, rewinds: 0, ...side(player, own) },
-    ...(work && { work: work[0] }),
-    opponent: {
-      ...{ robotId, skill: 'regular', team: other, ...side(other, bot) },
-      ...(work && { work: work[1] }),
-    },
-    ...(damage && { damage }),
-  };
-  await say({ result });
-  const end = page.getByLabel('Result', { exact: true });
+  await say({
+    result: matchResult({
+      ...{ modeId: 'bot-match', team: player, seconds, ...side(player, own) },
+      ...(work && { work: work[0] }),
+      opponent: {
+        ...{ robotId, skill: 'regular', team: other, ...side(other, bot) },
+        ...(work && { work: work[1] }),
+      },
+      ...(damage && { damage }),
+    }),
+  });
+  const end = resultPage(page);
   await expect(end).toBeVisible();
   return end;
 }
@@ -402,7 +392,7 @@ test('a first win finishes steps of the path and leads to the next one', async (
     'Home',
   ]);
   await end.getByRole('button', { name: 'Play again' }).click();
-  await expect(team(page, 'Regular bot')).toBeVisible({ timeout: 30_000 });
+  await expect(team(page, 'Regular bot')).toBeVisible(FIRST_PICTURE);
 });
 
 test('in a small window what comes next is in view, and the rest scrolls above it', async ({
@@ -447,10 +437,9 @@ test('after a defeat by a faster robot one button plays at the next speed', asyn
   ]);
   await expect(end.locator('.next-step h2')).toHaveText('Try Normal speed');
   await end.getByRole('button', { name: 'Normal speed' }).click();
-  await expect(team(page, 'Regular bot')).toBeVisible({ timeout: 30_000 });
-  await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: /^Leave/ }).click();
-  await expect(page.getByRole('button', { name: 'Start' })).toContainText('normal speed');
+  await expect(team(page, 'Regular bot')).toBeVisible(FIRST_PICTURE);
+  await leaveMatch(page);
+  await expect(startButton(page)).toContainText('normal speed');
 });
 
 test('whoever plays red finds every number on the right, where the red containers stand', async ({
@@ -467,10 +456,9 @@ test('whoever plays red finds every number on the right, where the red container
 
   await end.getByRole('button', { name: 'Play again' }).click();
   const [bot, own] = [team(page, 'Regular bot'), team(page, 'You')];
-  await expect(own).toBeVisible({ timeout: 30_000 });
+  await expect(own).toBeVisible(FIRST_PICTURE);
   expect((await bot.boundingBox())!.x).toBeLessThan((await own.boundingBox())!.x);
-  await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: /^Leave/ }).click();
+  await leaveMatch(page);
   // The side stays until somebody changes it.
   await page.getByRole('button', { name: 'Settings' }).click();
   await expect(page.getByRole('radio', { name: /^Red/ })).toBeChecked();

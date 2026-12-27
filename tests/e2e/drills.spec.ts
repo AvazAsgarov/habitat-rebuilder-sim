@@ -1,27 +1,36 @@
 import type { Page } from '@playwright/test';
-import manifest from '../../package.json' with { type: 'json' };
 import type { DrillResult, MatchResult, SessionStatus } from '../../src/modes/types';
-import type { BestRun } from '../../src/progress/best-runs';
-import { EDITION } from '../../src/replay/edition';
 import { ROBOTS } from '../../src/robots';
-import { event, side } from '../../src/ui/logic/testing';
-import { makeUp, type MadeUp } from './made-up';
+import { event, matchResult, robotStatus } from '../../src/ui/logic/testing';
+import { makeUp, type Say } from './made-up';
+import {
+  clock,
+  display,
+  FIRST_PICTURE,
+  hintLine,
+  lostPoints,
+  matchBegins,
+  pauseMenu,
+  resultPage,
+  startButton,
+  startMatch,
+} from './pages';
 import { expect, test } from './problems';
-import { visitWith } from './visit';
+import { pressUntil } from './quiet-keys';
+import { bestRun, visitWith } from './visit';
 
 for (const title of ['Precision', 'Ramp run', 'Nursery rush']) {
   test(`${title} starts, runs, and ends with a result @everywhere`, async ({ page }) => {
     await page.goto('/');
     await page.getByRole('group', { name: 'What to do' }).getByText('Train').click();
     await page.getByRole('group', { name: 'Mode' }).getByText(title).click();
-    await page.getByRole('button', { name: 'Start' }).click();
-    const clock = page.getByRole('timer');
-    await expect(clock).toBeVisible({ timeout: 30_000 });
-    const full = await clock.textContent();
-    await expect(clock).not.toHaveText(full!, { timeout: 30_000 });
+    await startButton(page).click();
+    await expect(clock(page)).toBeVisible(FIRST_PICTURE);
+    const full = await clock(page).textContent();
+    await expect(clock(page)).not.toHaveText(full!, FIRST_PICTURE);
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: /^end/i }).click();
-    const result = page.getByLabel('Result', { exact: true });
+    const result = resultPage(page);
     await expect(result).toBeVisible({ timeout: 20_000 });
     await expect(result.getByRole('img', { name: '0 of 3 stars' })).toBeVisible();
     await expect(result.getByText('Next star')).toBeVisible();
@@ -30,21 +39,8 @@ for (const title of ['Precision', 'Ramp run', 'Nursery rush']) {
 }
 
 const robotId = ROBOTS[0]!.id;
-const best: BestRun = {
-  modeId: 'ramp-run',
-  robotId,
-  pace: 'calm',
-  level: 'easy',
-  value: 12,
-  better: 'lower',
-  stars: 1,
-  mostStars: 1,
-  version: manifest.version,
-  edition: EDITION,
-  date: '2027-01-02T10:00:00.000Z',
-  // Loaded at 3, over the line at 4, at the turn 6 seconds later, back at 16.
-  steps: [3, 4, 10, 16],
-};
+// Loaded at 3, over the line at 4, at the turn 6 seconds later, back at 16.
+const best = bestRun('ramp-run', 12, { stars: 1, mostStars: 1, steps: [3, 4, 10, 16] });
 
 type Drill = NonNullable<SessionStatus['drill']>;
 const running: Drill = {
@@ -55,38 +51,22 @@ const running: Drill = {
   marks: [],
 };
 
-const display = (page: Page) => page.getByLabel('Match display');
-const resultPage = (page: Page) => page.getByLabel('Result', { exact: true });
-
 /** A drill in the middle of a run. The referee of the test says how it goes. */
-async function play(
-  page: Page,
-  modeId = 'ramp-run',
-  drill: Partial<Drill> = {},
-): Promise<(next: MadeUp) => Promise<void>> {
+async function play(page: Page, modeId = 'ramp-run', drill: Partial<Drill> = {}): Promise<Say> {
   const say = await makeUp(page);
   await visitWith(page, { settings: { modeId, robotId }, 'best-runs': [best] });
-  await page.getByRole('button', { name: 'Start' }).click();
-  await expect(display(page)).toBeVisible({ timeout: 30_000 });
+  await startMatch(page);
   await say({ status: { phase: 'running', remaining: 74, drill: { ...running, ...drill } } });
-  await expect(page.getByRole('timer')).toHaveText('1:14');
+  await expect(clock(page)).toHaveText('1:14');
   return say;
 }
 
-const finished = (drill: Partial<DrillResult>): MatchResult => ({
-  modeId: 'ramp-run',
-  robotId,
-  level: 'easy',
-  pace: 'calm',
-  team: 'blue',
-  seed: 1,
-  treeValue: 140,
-  seconds: 30,
-  rewinds: 0,
-  score: side('blue', {}).score,
-  log: [],
-  drill: { value: null, stars: 0, because: 'You did not reach the finish line.', ...drill },
-});
+const finished = (drill: Partial<DrillResult>): MatchResult =>
+  matchResult({
+    modeId: 'ramp-run',
+    seconds: 30,
+    drill: { value: null, stars: 0, because: 'You did not reach the finish line.', ...drill },
+  });
 
 test('a drill shows its number, the stars in reach and the own best run', async ({ page }) => {
   const say = await play(page);
@@ -109,7 +89,7 @@ test('a drill shows its number, the stars in reach and the own best run', async 
     await expect(board.getByText(word).filter({ visible: true })).toHaveCount(0);
   }
   await say({ events: [event('P-CARRY')] });
-  await expect(page.getByRole('log', { name: 'Lost points' })).toContainText('300');
+  await expect(lostPoints(page)).toContainText('300');
 });
 
 test('in a drill against the bot both show their steps', async ({ page }) => {
@@ -162,31 +142,8 @@ test('the task stands right above the keys, and from above beside the field', as
 
 test('a robot on a cone reads that a drill can start again, and no price', async ({ page }) => {
   const say = await play(page);
-  const robot: SessionStatus['robot'] = {
-    ...{
-      team: 'blue',
-      speed: 0,
-      current: 0,
-      toolPoint: [-1, 0.2, 0.1],
-      gripClosed: false,
-      isHandOpening: false,
-    },
-    ...{
-      carrying: 0,
-      cones: 0,
-      loose: 0,
-      rescueIn: null,
-      isStuckOnBumper: false,
-      isHandAtBumper: false,
-      isHandInContainer: false,
-      wayOffCone: 'back',
-      wayFree: null,
-      isRescueAsked: false,
-      isRescueFree: false,
-      isKeepingFree: false,
-    },
-  };
-  const line = display(page).locator('.message');
+  const robot = robotStatus({ toolPoint: [-1, 0.2, 0.1], wayOffCone: 'back' });
+  const line = hintLine(page);
   await say({ status: { robot } });
   await expect(line).toHaveText('On a cone? Drive back. Still stuck? Start again with Backspace.');
   await say({ status: { robot: { ...robot, wayOffCone: null } } });
@@ -195,7 +152,7 @@ test('a robot on a cone reads that a drill can start again, and no price', async
 
 test('the next move of a drill comes with its key, to read and to hear', async ({ page }) => {
   const say = await play(page, 'precision');
-  const line = display(page).locator('.message');
+  const line = hintLine(page);
   await say({ status: { drill: { ...running, task: 'Let go:', keys: ['grip'] } } });
   await expect(line).toHaveText('Let go:Space');
   await expect(line.locator('kbd')).toHaveText('Space');
@@ -212,17 +169,16 @@ test('the next move of a drill comes with its key, to read and to hear', async (
 
 test('one key starts a drill again, but never loses a finished run', async ({ page }) => {
   const say = await play(page);
-  const clock = page.getByRole('timer');
   const getReady = display(page).getByText('Get ready');
   await expect(getReady).toBeHidden();
   await expect(display(page).getByText('Again').filter({ visible: true })).toBeVisible();
 
   // The run is over and the pieces come to rest: its result is still on the way.
   await say({ status: { phase: 'settling', remaining: 60 } });
-  await expect(clock).toHaveText('1:00');
+  await expect(clock(page)).toHaveText('1:00');
   await page.keyboard.press('Backspace');
   await say({ status: { remaining: 59 } });
-  await expect(clock).toHaveText('0:59');
+  await expect(clock(page)).toHaveText('0:59');
   await expect(getReady).toBeHidden();
 
   // The stars are still being counted.
@@ -234,15 +190,12 @@ test('one key starts a drill again, but never loses a finished run', async ({ pa
 
   // Now the player has seen it. The key works on the page, and in the middle of the next run.
   await say({ status: { phase: 'countdown', countdown: 2.5 } });
-  await expect(async () => {
-    await page.keyboard.press('Backspace');
-    await expect(getReady).toBeVisible({ timeout: 500 });
-  }).toPass({ timeout: 30_000 });
+  await pressUntil(page, 'Backspace', () => expect(getReady).toBeVisible({ timeout: 500 }));
   await say({ status: { phase: 'running', countdown: 0 } });
   await expect(getReady).toBeHidden();
   await say({ status: { phase: 'countdown', countdown: 2.5 } });
   await page.keyboard.press('Backspace');
-  await expect(page.getByText('Get ready')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Get ready')).toBeVisible(FIRST_PICTURE);
 });
 
 /** Presses the key for a new run, and says whether the drill starts again within a moment. */
@@ -268,7 +221,7 @@ test('a run that does not count can start again at once', async ({ page }) => {
   await expect(display(page).getByText(lost.task).first()).toBeVisible();
   expect(await startsAgain(page)).toBe(true);
 
-  await expect(display(page)).toBeVisible({ timeout: 30_000 });
+  await matchBegins(page);
   await say({ result: finished({ because: lost.task }) });
   await expect(resultPage(page)).toBeVisible();
   expect(await startsAgain(page)).toBe(true);
@@ -277,7 +230,7 @@ test('a run that does not count can start again at once', async ({ page }) => {
 test('the key does not throw a run away in the pause menu', async ({ page }) => {
   await play(page);
   await page.keyboard.press('Escape');
-  const pause = page.getByRole('dialog', { name: 'Paused' });
+  const pause = pauseMenu(page);
   await expect(pause.getByRole('button', { name: 'Again' })).not.toContainText('Backspace');
   expect(await startsAgain(page)).toBe(false);
   await expect(pause).toBeVisible();
@@ -288,14 +241,13 @@ test('the key does not throw a run away in the pause menu', async ({ page }) => 
 test('the key does nothing in a whole match', async ({ page }) => {
   const say = await makeUp(page);
   await visitWith(page, { settings: { modeId: 'solo-match', robotId } });
-  await page.getByRole('button', { name: 'Start' }).click();
-  await expect(display(page)).toBeVisible({ timeout: 30_000 });
+  await startMatch(page);
   await say({ status: { phase: 'running', remaining: 100 } });
-  await expect(page.getByRole('timer')).toHaveText('1:40');
+  await expect(clock(page)).toHaveText('1:40');
   await expect(display(page).getByText('Again')).toBeHidden();
   await page.keyboard.press('Backspace');
   await say({ status: { remaining: 99 } });
-  await expect(page.getByRole('timer')).toHaveText('1:39');
+  await expect(clock(page)).toHaveText('1:39');
   await say({ result: { ...finished({}), modeId: 'solo-match', drill: undefined } });
   await expect(resultPage(page)).toBeVisible();
   // Longer than the page needs to count.
@@ -355,7 +307,7 @@ test('a run that does not count says why, and keeps the best one', async ({ page
 test('the pause menu of a drill speaks of the run and not of points', async ({ page }) => {
   await play(page);
   await page.keyboard.press('Escape');
-  const pause = page.getByRole('dialog', { name: 'Paused' });
+  const pause = pauseMenu(page);
   await expect(pause.getByText('Steps 2 of 4')).toBeVisible();
   await expect(pause.getByText('Time 3.5 s')).toBeVisible();
   await expect(pause.getByRole('button', { name: 'Again' })).toBeVisible();
