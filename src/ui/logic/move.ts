@@ -17,6 +17,8 @@ export interface GoalLine {
 export interface Move extends GoalLine {
   /** Around such a piece the hand closes in this move. */
   readonly takes?: PieceKind;
+  /** Whoever drives off first knocks something over, so not even the goal of a step comes before it. */
+  readonly isUrgent?: true;
 }
 
 type Press = TreeStep['press'];
@@ -56,10 +58,12 @@ export function fetch(
   return { ...by(text, takes === 'block' ? TAKE_BLOCK : TAKE_CONE, level), takes };
 }
 
-/** A closed hand takes nothing. One that is low has to go up as well, or it pushes the piece away. */
+/** Down among the pieces, where it pushes them away as soon as the robot moves. */
+export const isLow = ({ toolPoint }: RobotStatus): boolean => toolPoint[1] < pieceHeight('cone');
+
+/** A closed hand takes nothing. */
 export function openAgain(robot: RobotStatus, takes: PieceKind, level: AssistLevel): Move {
-  const isLow = robot.toolPoint[1] < pieceHeight('cone');
-  const line = isLow
+  const line = isLow(robot)
     ? by('Open the hand, lift it and try again', ['grip', 'carry'], level)
     : by('Open the hand and try again', ['grip'], level);
   return { ...line, takes };
@@ -71,9 +75,15 @@ export function openAgain(robot: RobotStatus, takes: PieceKind, level: AssistLev
  */
 export function leaveContainer(robot: RobotStatus, level: AssistLevel): Move | null {
   if (!isInContainer(robot.toolPoint, robot.team)) return null;
-  if (robot.gripClosed) return by('Let go', ['grip'], level);
-  return robot.isHandOpening ? say('Wait. The hand opens.') : by('Lift the hand', ['carry'], level);
+  const line = robot.gripClosed
+    ? by('Let go', ['grip'], level)
+    : robot.isHandOpening
+      ? say('Wait. The hand opens.')
+      : liftHand(level);
+  return { ...line, isUrgent: true };
 }
+
+export const liftHand = (level: AssistLevel): GoalLine => by('Lift the hand', ['carry'], level);
 
 const isInContainer = ([x, y, z]: Vec3, team: Team): boolean =>
   y < CONTAINER.height &&

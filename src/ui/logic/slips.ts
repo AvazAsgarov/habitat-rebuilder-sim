@@ -7,7 +7,7 @@ import type { RobotStatus } from '../../modes/types';
 import { mouthRadius } from '../../render/reach';
 import type { RobotDefinition } from '../../robots/types';
 import { pieceHeight, type PieceKind } from '../../spec/pieces';
-import { say, type GoalLine } from './move';
+import { isLow, liftHand, say, type GoalLine } from './move';
 
 /** Seconds of the match for which it stands: enough to read it once. */
 export const SLIP_SECONDS = 2.5;
@@ -20,6 +20,8 @@ export class SlipWatch {
   private wasClosed = false;
   private hasHeld = false;
   private shutSince: number | null = null;
+  /** Down on the floor it has missed. When it is open again, it has to go up before anything else. */
+  private isDown = false;
   private shown: { readonly line: GoalLine; readonly until: number } | null = null;
 
   constructor(
@@ -28,11 +30,8 @@ export class SlipWatch {
   ) {}
 
   /** `takes`: around such a piece the hand should have closed. `time`: of the match, in seconds. */
-  see(
-    { gripClosed, isHandShut, carrying, toolPoint }: RobotStatus,
-    takes: PieceKind | undefined,
-    time: number,
-  ): GoalLine | null {
+  see(robot: RobotStatus, takes: PieceKind | undefined, time: number): GoalLine | null {
+    const { gripClosed, isHandShut, carrying, toolPoint } = robot;
     if (gripClosed && !this.wasClosed) {
       [this.closedAt, this.hasHeld] = [toolPoint[1], false];
       this.shown = null;
@@ -47,7 +46,10 @@ export class SlipWatch {
       this.shutSince = Infinity;
     }
     if (this.shown && (time >= this.shown.until || carrying > 0)) this.shown = null;
-    return this.shown?.line ?? null;
+    if (isHandShut) this.isDown = true;
+    this.isDown &&= isLow(robot) && (isHandShut || !gripClosed);
+    if (this.shown) return this.shown.line;
+    return this.isDown && !gripClosed && takes ? liftHand(this.level) : null;
   }
 
   private lineFor(kind: PieceKind): GoalLine {

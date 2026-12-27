@@ -81,7 +81,9 @@ export function createGuide({
     if (phase === 'countdown') goalAt = -Infinity;
     goalAt ??= elapsed;
     const move = goalLine(skill, status, robot, level);
-    const goal = elapsed - goalAt < GOAL_SECONDS ? goalOf(skill, status.robot.team) : null;
+    const isNew = elapsed - goalAt < GOAL_SECONDS;
+    if (isNew && move.isUrgent) goalAt = elapsed;
+    const goal = isNew && !move.isUrgent ? goalOf(skill, status.robot.team) : null;
     const line = steady(goal ?? move, now);
     return slips.see(status.robot, move.takes, elapsed) ?? line;
   }

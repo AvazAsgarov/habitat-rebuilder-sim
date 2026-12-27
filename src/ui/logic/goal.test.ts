@@ -30,15 +30,21 @@ describe('the first piece over the bumper', () => {
   const line = (robot: Partial<Robot>) => goalLine(skill('bumper'), during(robot), CLAW, 'easy');
 
   test('is taken in the nursery and carried straight across, and a cone is as good as a block', () => {
-    expect(line({})).toEqual({
+    expect(line({})).toMatchObject({
       text: 'Drive to a flat block and take it:',
       keys: ['1', 'Space', '3'],
     });
     for (const cones of [0, 1]) {
       expect(line({ carrying: 1, cones }).text).toBe('Drive straight over the yellow bumper.');
     }
-    const across = { carrying: 1, toolPoint: [0, 0.2, HOME] } as const;
-    expect(line(across).text).toBe('Take a piece from the other side of the bumper.');
+    const across = { toolPoint: [0, 0.2, HOME] } as const;
+    expect(line({ ...across, carrying: 1 }).text).toBe(
+      'Take a piece from the other side of the bumper.',
+    );
+    expect(line(across)).toMatchObject({
+      text: 'Now with a piece. Go back for a block:',
+      keys: ['1', 'Space', '3'],
+    });
   });
 });
 
@@ -54,30 +60,28 @@ describe('the first block', () => {
   });
 
   test('goes from the nursery over the bumper into a container, one move after the other', () => {
-    expect(line({})).toEqual({
+    expect(line({})).toMatchObject({
       text: 'Drive to a flat block and take it:',
       keys: ['1', 'Space', '3'],
     });
-    expect(line({ carrying: 1 })).toEqual({
+    expect(line({ carrying: 1 })).toMatchObject({
       text: 'Drive straight over the yellow bumper.',
       keys: [],
     });
-    expect(line({ carrying: 1, toolPoint: [0, 0.2, HOME] })).toEqual({
+    expect(line({ carrying: 1, toolPoint: [0, 0.2, HOME] })).toMatchObject({
       text: 'Drive to a blue container and set it in:',
       keys: ['4', 'Space', '3'],
     });
     // The block stands on the floor of the container, and the hand is still there.
     const [x, , z] = CONTAINER_SPOTS[1]!.position;
     const down = { toolPoint: [x, 0.01, z], gripClosed: false } as const;
-    expect(line({ ...down, gripClosed: true })).toEqual({ text: 'Let go:', keys: ['Space'] });
-    expect(line({ ...down, isHandOpening: true })).toEqual({
+    expect(line({ ...down, gripClosed: true })).toMatchObject({ text: 'Let go:', keys: ['Space'] });
+    expect(line({ ...down, isHandOpening: true })).toMatchObject({
       text: 'Wait. The hand opens.',
       keys: [],
     });
-    expect(line(down)).toEqual({ text: 'Lift the hand:', keys: ['3'] });
-    expect(line({ toolPoint: [x, 0.2, z] }).text).toMatch(/^Drive to a flat block/);
-    // Lost on the way.
-    expect(line({ toolPoint: [0, 0.2, HOME] }).text).toMatch(/^Drive to a flat block/);
+    expect(line(down)).toMatchObject({ text: 'Lift the hand:', keys: ['3'] });
+    expect(line({ toolPoint: [x, 0.2, z] }).text).toBe('Go back for a flat block:');
   });
 
   test('never praises a cone: a block comes first', () => {
@@ -101,7 +105,10 @@ describe('the first block', () => {
   });
 
   test('has no keys for ready positions where there are none', () => {
-    expect(line({}, 'hard')).toEqual({ text: 'Drive to a flat block and take it.', keys: [] });
+    expect(line({}, 'hard')).toMatchObject({
+      text: 'Drive to a flat block and take it.',
+      keys: [],
+    });
   });
 });
 
