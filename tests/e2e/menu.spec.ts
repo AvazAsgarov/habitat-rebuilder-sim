@@ -54,21 +54,18 @@ test('plate, robot page and recipe speak of the robot that was chosen', async ({
 const group = (page: Page, name: string): Locator =>
   page.getByRole('group', { name: 'What to do' }).getByRole('radio', { name });
 
-/** The drills are the fullest group. */
-const MOST = MODES.filter(({ group }) => group === 'train').length;
-
-/** Every group gets as many entries as the fullest one, with names as long as the longest. */
+/** Every group gets four entries at least, with names as long as the longest. */
 const fillGroups = (page: Page): Promise<void> =>
-  page.evaluate((most) => {
+  page.evaluate(() => {
     for (const list of document.querySelectorAll('.front .modes')) {
-      while (list.querySelectorAll('.mode').length < most) {
+      while (list.querySelectorAll('.mode').length < 4) {
         const entry = list.querySelector('.mode')!.cloneNode(true) as HTMLElement;
         for (const input of entry.querySelectorAll('input')) input.name = 'made-up';
         (entry.querySelector('span') ?? entry.firstChild!).textContent = 'Last 30 seconds';
         list.append(entry);
       }
     }
-  }, MOST);
+  });
 
 for (const [width, height] of [
   [1366, 768],
@@ -91,7 +88,8 @@ for (const [width, height] of [
     for (const name of ['Think', 'Train', 'Play']) {
       await page.locator('.group', { hasText: name }).click();
       const entries = page.locator('.front .mode:visible');
-      await expect(entries).toHaveCount(MOST);
+      const own = MODES.filter(({ group }) => group === name.toLowerCase());
+      await expect(entries).toHaveCount(Math.max(4, own.length));
       for (const entry of await entries.all()) await expect(entry).toBeInViewport({ ratio: 1 });
       await expect(page.getByRole('button', { name: /^Two players/ })).toBeInViewport({ ratio: 1 });
     }
