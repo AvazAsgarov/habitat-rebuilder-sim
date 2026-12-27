@@ -36,9 +36,9 @@ Each layer may use only itself and the layers above it in this table. `tests/lay
 | `src/robots` | Robots as data |
 | `src/sim` | The physical world (Jolt, 120 steps per second) |
 | `src/rules` | The referee |
-| `src/control` | Keyboard actions to robot commands |
+| `src/control` | What drives a robot: keys, the bot, and the programs that help a driver |
 | `src/replay` | Records every match |
-| `src/progress` | Settings and results in the browser's storage |
+| `src/progress` | Settings, results and the learning path, in the browser's storage |
 | `src/modes` | Game modes and the match session |
 | `src/render` | The 3D picture (three.js) |
 | `src/sound` | Everything that can be heard, made in the page without sound files |
@@ -47,7 +47,34 @@ Each layer may use only itself and the layers above it in this table. `tests/lay
 
 Everything up to `src/modes` runs without a browser, so matches can be tested in Node.
 
-New here? Follow [the way of a key press](docs/design/simulator-design.md#the-way-of-a-key-press) through the code, and look at [the words that are easy to mix up](docs/design/simulator-design.md#words-that-are-easy-to-mix-up). Most files say in their first line what they are for.
+Most files say in their first line what they are for.
+
+### The way of a key press
+
+Whoever follows one key through the code has seen the middle of it. `src/main.ts` starts `Game` in `src/app/game.ts`, and from there it goes round like this:
+
+1. **The page hears the key.** `src/app/page-keys.ts` knows what a key does on each page. In a match a key for the robot goes on to `people.ts`: who sits at the keyboard, whose key it is, and which keys are held.
+2. **The page asks the physics.** Once for every picture `Game` sends what is held to `src/app/worker.ts`. The physics runs there, beside the page, so that it never holds up the picture. `protocol.ts` has every message between the two.
+3. **The match goes on.** The worker takes as many steps as time has passed. One step is `Session.step` in `src/modes/session.ts`: `drivers.ts` turns the keys into a command for the robot, `src/sim` moves the world, and `scoreboard.ts` lets the referee in `src/rules` look at it. In a drill its judge looks as well.
+4. **The answer comes back.** `src/app/match-room.ts` gives it to the picture (`src/render`), the sound (`src/sound`) and the match display (`src/ui/screens/match.ts`).
+
+`Game` keeps one room for each thing that can go on: the match, the replay (`replay-room.ts`) and a match to judge (`judge-room.ts`). The strategy lab plays its matches in workers of its own (`laboratory.ts`).
+
+### Words that are easy to mix up
+
+| Word in the code | What it means |
+|---|---|
+| referee | `src/rules`. It sees every penalty and counts the points, in every mode |
+| judge | Measures one drill and ends it: `DrillJudge` |
+| judging | The mode "Be the referee", in which the student makes the calls. `Truth` is what there was to call |
+| moment | Something in a match that is worth showing: points won or lost, a penalty, a new leader |
+| clip | A few seconds of the recording around one or more moments. On the screen and in most comments it is called a scene |
+| `SceneFrame` | Where everything is in one picture. It has nothing to do with a clip |
+| situation | One of the starts of a drill about deciding |
+| friend, crew | A friend drives the other robot. A crew is two people who share one robot |
+| bot, pilot, autopilot | A bot plays whole matches. A pilot plays one drill, for measuring and tests. Both steer with the autopilot in `src/control` |
+| skill | Of a bot its level, of the autopilot how exactly it aims. In `src/progress/path.ts` a step of the learning path |
+| room | In `src/app` a part of `Game`, see above. In the Precision drill it is the air around a piece |
 
 ## Adding things
 
@@ -111,4 +138,4 @@ Do not install the packages again: link them in. And give every folder its own p
 
 ## Finishing a phase
 
-Work goes phase by phase; the list is in [the design](docs/design/simulator-design.md#phases), and each phase starts with a plan in [docs/plans](docs/plans). A phase is finished when all checks pass, someone has played it in a browser with every robot, the status page, [the changelog](docs/changelog.md), README.md and the other documents match the code, the site is updated and a release is published. [CONTRIBUTING.md](.github/CONTRIBUTING.md#from-an-issue-to-a-release) has the steps.
+Work goes [phase by phase](docs/design/simulator-design.md#phases), and each phase starts with a plan in [docs/plans](docs/plans). It is finished when its release is published. [CONTRIBUTING.md](.github/CONTRIBUTING.md#from-an-issue-to-a-release) has the steps for that.
