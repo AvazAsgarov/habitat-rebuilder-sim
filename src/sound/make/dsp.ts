@@ -5,7 +5,7 @@ import type { Random } from '../../shared/random';
 export type Wave = Float32Array<ArrayBuffer>;
 
 /** How a filter shapes what goes through it. The formulas are the usual ones of R. Bristow-Johnson. */
-export type FilterKind = 'low' | 'high' | 'band';
+type FilterKind = 'low' | 'high' | 'band';
 
 const TAU = 2 * Math.PI;
 /** A level of -60 dB: the usual end of a sound that dies away. */
@@ -15,7 +15,7 @@ export const silence = (seconds: number, rate: number): Wave =>
   new Float32Array(Math.ceil(seconds * rate));
 
 export const fromDb = (db: number): number => 10 ** (db / 20);
-export const toDb = (value: number): number => 20 * Math.log10(Math.max(value, 1e-9));
+const toDb = (value: number): number => 20 * Math.log10(Math.max(value, 1e-9));
 
 /** Something that rings: a bar, a plate, the air in a box. */
 export interface Mode {

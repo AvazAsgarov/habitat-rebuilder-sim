@@ -1,0 +1,28 @@
+name: Measure the robots
+
+# What each robot reaches in whole matches with the automatic driver. Push a branch named
+# measure-robots/anything, and take the finished numbers and tables from the artifact measured-robots.
+on:
+  push:
+    branches: ['measure-robots/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  measure:
+    uses: ./.github/workflows/measure-parts.yml
+    with:
+      command: measure
+      options: --only matches
+      parts: '[1, 2, 3, 4, 5, 6]'
+      artifact: measured-robots
+      files: |
+        src/robots/measured.json
+        README.md
+        docs/robots/robots.md

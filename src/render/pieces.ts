@@ -13,6 +13,7 @@ import {
 } from 'three';
 import type { PieceLook } from '../progress/types';
 import { createRandom } from '../shared/random';
+import { DENT_STRIDE, STRIDE } from '../sim/frame';
 import { BLOCK, CONE, type PieceKind } from '../spec/pieces';
 import { FOAM_WHITE, POSTER_COLORS } from './shade/palette';
 import { BEADS_SIZE } from './shade/recipes';
@@ -42,7 +43,7 @@ function blockGeometry(): BufferGeometry {
 }
 
 /** Radius and half angle of a cone whose rounded tip ends exactly at its height. */
-export function coneProfile(): { profile: Outline; apex: number; halfAngle: number } {
+function coneProfile(): { profile: Outline; apex: number; halfAngle: number } {
   const { radius, height, tipRadius } = CONE;
   const bottom = -height / 2 + EDGE;
   const centre = height / 2 - tipRadius;
@@ -179,12 +180,13 @@ export class Pieces {
   /** `dents` as in a SceneFrame. */
   place(poses: Float32Array, dents: Float32Array | undefined): void {
     this.slots.forEach(({ mesh, index, turn }, i) => {
-      position.fromArray(poses, i * 7);
-      rotation.fromArray(poses, i * 7 + 3).multiply(turn);
+      position.fromArray(poses, i * STRIDE);
+      rotation.fromArray(poses, i * STRIDE + 3).multiply(turn);
       mesh.setMatrixAt(index, matrix.compose(position, rotation, ONE));
     });
     for (const mesh of this.meshes) mesh.instanceMatrix.needsUpdate = true;
-    if (dents || this.isDented) this.dent(dents ?? new Float32Array(this.kinds.length * 6));
+    if (dents || this.isDented)
+      this.dent(dents ?? new Float32Array(this.kinds.length * DENT_STRIDE));
     this.isDented = dents !== undefined;
   }
 
@@ -193,7 +195,9 @@ export class Pieces {
       // The dent is told as seen from the piece, and the picture of the piece is turned.
       back.copy(turn).invert();
       DENT.forEach((name, k) => {
-        const { x, y, z } = position.fromArray(dents, i * 6 + k * 3).applyQuaternion(back);
+        const { x, y, z } = position
+          .fromArray(dents, i * DENT_STRIDE + k * 3)
+          .applyQuaternion(back);
         (mesh.geometry.getAttribute(name) as InstancedBufferAttribute).setXYZ(index, x, y, z);
       });
     });

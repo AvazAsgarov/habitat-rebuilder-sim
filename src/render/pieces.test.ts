@@ -1,6 +1,7 @@
 import { Matrix4, Texture, Vector3, type InstancedMesh } from 'three';
 import { expect, test } from 'vitest';
 import { fromAxisAngle, rotate, type Quat, type Vec3 } from '../shared/math';
+import { DENT_STRIDE } from '../sim/frame';
 import type { PieceKind } from '../spec/pieces';
 import { Pieces } from './pieces';
 
@@ -31,7 +32,7 @@ function drawn(pieces: Pieces, piece: number): { place: Vector3; push: Vector3 }
 
 test('the foam is drawn pressed in where the physics says, and nowhere else', () => {
   const pieces = new Pieces(KINDS, new Texture(), 'white');
-  const dents = new Float32Array(KINDS.length * 6);
+  const dents = new Float32Array(KINDS.length * DENT_STRIDE);
   dents.set([...PLACE, ...PUSH], 6);
   pieces.place(POSES, dents);
   const { place, push } = drawn(pieces, 1);

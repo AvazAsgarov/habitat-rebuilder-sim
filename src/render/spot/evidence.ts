@@ -6,14 +6,7 @@ import type { Clip } from '../../modes/clips';
 import { CLOSED, depthIn } from '../../rules/zones';
 import { add, length, scale, sub, type Vec2, type Vec3 } from '../../shared/math';
 import type { WorldSetup } from '../../sim/types';
-import {
-  CONTAINER_SPOTS,
-  FIELD_SIZE,
-  otherTeam,
-  PLAN,
-  rectToWorld,
-  type Team,
-} from '../../spec/field';
+import { CONTAINER_SPOTS, FIELD_SIZE, NURSERY, otherTeam, type Team } from '../../spec/field';
 import type { Extent } from './fit';
 import { BINS, pointsOn, type RobotSolids, type Solid, type Solids } from './solids';
 import { nearest, type Touch } from './touch';
@@ -260,7 +253,7 @@ function wheelOn(side: Team, { wheels }: RobotSolids): Touch {
 /** The line round the side of a team that the other robot must not cross, from the wall to the wall. */
 export function borderOf(side: Team): readonly Vec2[] {
   const out = side === 'blue' ? -1 : 1;
-  const { minZ, maxX } = rectToWorld(PLAN.nursery);
+  const { minZ, maxX } = NURSERY;
   const wall = FIELD_SIZE / 2;
   const { planting } = CLOSED[side];
   const behindTape = side === 'blue' ? planting.maxX : planting.minX;

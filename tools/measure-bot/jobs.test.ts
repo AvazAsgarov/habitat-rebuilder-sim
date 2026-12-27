@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { ROBOTS } from '../../src/robots';
+import { partOf } from '../measure/parts';
 import { jobsFor, missingFrom, type Choice } from './jobs';
 
 const ALL: Choice = {
@@ -8,7 +9,6 @@ const ALL: Choice = {
   skills: ['rookie', 'champion'],
   foe: 'nobody',
   pairs: false,
-  part: '1/1',
 };
 const keys = (choice: Choice): string[] => jobsFor(choice).map((job) => JSON.stringify(job));
 
@@ -27,17 +27,12 @@ test('pairs are all robots against all robots, both ways', () => {
   ]);
 });
 
-test('the parts together are everything, and no match is played twice', () => {
-  const parts = ['1/3', '2/3', '3/3'].flatMap((part) => keys({ ...ALL, part }));
-  expect(parts.sort()).toEqual(keys(ALL).sort());
-});
-
 describe('whoever puts parts together', () => {
   const robotIds = ROBOTS.map(({ id }) => id);
   const RAMS: Choice = { ...ALL, robotIds, seeds: '401-404', skills: ['champion'], foe: 'rams' };
   const DUELS: Choice = { ...RAMS, seeds: '1-2', foe: 'champion', pairs: true };
   const partsOf = (choice: Choice, numbers: readonly number[]) =>
-    numbers.flatMap((number) => jobsFor({ ...choice, part: `${number}/3` }));
+    numbers.flatMap((number) => partOf(jobsFor(choice), `${number}/3`));
 
   test('misses nothing when all of them are there', () => {
     const all = [{ ...ALL, robotIds }, RAMS, DUELS].flatMap((set) => partsOf(set, [1, 2, 3]));
@@ -61,7 +56,6 @@ test.each([
   [{ foe: 'pushs' }, 'Opponents are'],
   [{ robotIds: ['tree-lfter'] }, 'tree-lfter'],
   [{ seeds: '6-1' }, 'no seeds'],
-  [{ part: '4/3' }, 'no part'],
   [{ foe: 'rams', pairs: true }, '--pairs needs a bot'],
 ])('a typing mistake stops it at once: %o', (mistake, message) => {
   expect(() => jobsFor({ ...ALL, ...mistake })).toThrow(message);

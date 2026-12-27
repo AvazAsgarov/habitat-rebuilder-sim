@@ -3,6 +3,7 @@ import { tiltAngle, type Vec3 } from '../shared/math';
 import { frictionBetween } from '../spec/materials';
 import { BUMPER, CONTAINER, CONTAINER_SPOTS, FIELD_SIZE } from '../spec/field';
 import { BLOCK, CONE } from '../spec/pieces';
+import { GRAVITY } from '../spec/units';
 import { run, standing, touches } from './testing';
 import { PhysicsWorld } from './world';
 
@@ -94,7 +95,7 @@ test('each surface slows a sliding block with its own friction, the lid less tha
   run(world, 1);
   (['mat', 'lid'] as const).forEach((surface, id) => {
     const way = world.observe().pieces[id]!.position[0] - start[id]!;
-    const expected = speed ** 2 / (2 * 9.81 * frictionBetween('foam', surface).sliding);
+    const expected = speed ** 2 / (2 * GRAVITY * frictionBetween('foam', surface).sliding);
     expect(way / expected).toBeGreaterThan(0.9);
     expect(way / expected).toBeLessThan(1.1);
   });

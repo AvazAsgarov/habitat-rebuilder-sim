@@ -1,7 +1,7 @@
 /** One half of the field is the other one in a mirror, and so is a robot that drives there. */
 import type { RobotDefinition } from '../robots/types';
 import { multiply, type Quat } from '../shared/math';
-import { STRIDE } from './blend';
+import { STRIDE } from '../sim/frame';
 
 /** Half a turn about the upright axis. */
 const ABOUT: Quat = [0, 1, 0, 0];

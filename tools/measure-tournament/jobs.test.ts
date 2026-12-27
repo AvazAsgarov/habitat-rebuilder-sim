@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { BookedMatch } from '../../src/modes/tournament/match-book';
-import { bookOf, ENOUGH, jobsFor, partOf } from './jobs';
+import { bookOf, ENOUGH, jobsFor } from './jobs';
 
 const all = jobsFor(ENOUGH);
 const played = all.map((job, i): BookedMatch => ({ ...job, points: [i, -i], trees: [1, 0] }));
@@ -12,13 +12,6 @@ test('every two teams play each other equally often, and each is as often red as
   // 9 teams make 36 pairs, and each pair stands here in both orders.
   expect(sides.size).toBe(72);
   expect(new Set(sides.values())).toEqual(new Set([ENOUGH / 2]));
-});
-
-test('the parts of nine computers are all matches, each once', () => {
-  const parts = Array.from({ length: 9 }, (_, i) => partOf(all, `${i + 1}/9`));
-  expect(new Set(parts.flat())).toEqual(new Set(all));
-  expect(parts.flat()).toHaveLength(all.length);
-  expect(() => partOf(all, '10/9')).toThrow('There is no part');
 });
 
 test('the book has the order of the jobs, whichever computer was the first one', () => {

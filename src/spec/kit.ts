@@ -33,10 +33,12 @@ export const DRIVE_MOTOR = geared(HD_HEX, DRIVE_RATIO, 0.86);
  * with the square of the ratio, and that makes it heavier to turn than the wheels themselves.
  */
 export const DRIVE_ROTOR = HD_HEX_ROTOR * DRIVE_RATIO ** 2;
-/** Core Hex motor with 45T to 125T gears. */
-export const ARM_MOTOR = geared(CORE_HEX, 125 / 45, 0.9);
-/** HD Hex motor behind 3:1, 4:1 and 5:1 cartridges (54.83) and 45T to 125T gears. */
-export const LIFT_MOTOR = geared(HD_HEX, (54.83 * 125) / 45, 0.8);
+/** Teeth of the small gear on the motor of an arm or a lift, and of the large one that it turns. */
+export const ARM_GEARS = { small: 45, large: 125 } as const;
+/** Core Hex motor with these two gears. */
+export const ARM_MOTOR = geared(CORE_HEX, ARM_GEARS.large / ARM_GEARS.small, 0.9);
+/** HD Hex motor behind 3:1, 4:1 and 5:1 cartridges (54.83) and the same two gears. */
+export const LIFT_MOTOR = geared(HD_HEX, (54.83 * ARM_GEARS.large) / ARM_GEARS.small, 0.8);
 /**
  * Core Hex motor on two rollers that a pair of gears turns against each other; per roller. Its full
  * strength would press more than 100 N against a jammed piece, so the program limits its current to a

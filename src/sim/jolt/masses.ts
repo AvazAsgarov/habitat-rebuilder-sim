@@ -37,7 +37,7 @@ const AGAINST: Readonly<Record<Team, number>> = {
 };
 
 /** A piece touches a holder, or another piece with this number. `way` points there. */
-export interface Lean {
+interface Lean {
   readonly piece: number;
   readonly on: Holder | number;
   readonly way: Vec3;

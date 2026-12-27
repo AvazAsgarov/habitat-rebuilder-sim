@@ -13,6 +13,7 @@ import { BUILDING_PLANS, type BotSkill } from '../../src/control/bot';
 import type { Pace } from '../../src/control/types';
 import { curveOf, summaryOf, verdictOn } from '../../src/modes/lab';
 import { ROBOTS } from '../../src/robots';
+import { seedsOf } from '../measure/parts';
 import { runAll } from '../measure/pool';
 import type { LabAnswer, LabJob } from './worker';
 
@@ -27,8 +28,7 @@ export async function main(args: string[]): Promise<void> {
       processes: { type: 'string', default: '1' },
     },
   });
-  const [first = 1, last = first] = values.seeds.split('-').map(Number);
-  const seeds = Array.from({ length: last - first + 1 }, (_, i) => first + i);
+  const seeds = seedsOf(values.seeds);
   const jobs = values.robots.split(',').flatMap((robotId) =>
     seeds.flatMap((seed) =>
       BUILDING_PLANS.map((plan): LabJob => ({

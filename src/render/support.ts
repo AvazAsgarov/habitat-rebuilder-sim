@@ -1,5 +1,6 @@
 /** What lies below a point: used for the landing ring and for contact shadows. */
 import { insideHalf } from './world/containers';
+import { STRIDE } from '../sim/frame';
 import { BUMPER_PROFILE, BUMPER, CONTAINER, CONTAINER_SPOTS, FIELD_SIZE } from '../spec/field';
 import { pieceHeight, pieceRadius, type PieceKind } from '../spec/pieces';
 
@@ -50,14 +51,14 @@ export function supportHeight(
   z: number,
   below: number,
   kinds: readonly PieceKind[],
-  /** Seven numbers per piece, see SceneFrame. */
+  /** As in a SceneFrame. */
   poses: Float32Array,
   ignore = -1,
 ): number {
   let height = fieldHeight(x, z);
   for (let i = 0; i < kinds.length; i++) {
     if (i === ignore || kinds[i] !== 'block') continue;
-    const o = i * 7;
+    const o = i * STRIDE;
     const top = poses[o + 1]! + pieceHeight('block') / 2;
     if (top <= height || top > below + TOLERANCE) continue;
     const dx = poses[o]! - x;
@@ -77,7 +78,7 @@ export function heldPiece(
   poses: Float32Array,
 ): number {
   for (let i = 0; i < kinds.length; i++) {
-    const o = i * 7;
+    const o = i * STRIDE;
     const half = pieceHeight(kinds[i]!) / 2;
     const dy = tool[1] + 0.006 - poses[o + 1]!;
     if (Math.abs(dy) > half) continue;

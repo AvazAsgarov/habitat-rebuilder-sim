@@ -14,11 +14,12 @@ import { partTransforms, type JointValues } from '../../robots/placing';
 import type { Joint, Part, RobotDefinition, Wheel } from '../../robots/types';
 import type { Team } from '../../spec/field';
 import { DRIVE_ROTOR } from '../../spec/kit';
+import { GRAVITY } from '../../spec/units';
 import type { Push } from '../robot/hits';
 import type { MotorOrder } from '../robot/motor';
 import { apply, compose, inverse } from '../../shared/transform';
 import { readVector, type SimBody } from './body';
-import { GRAVITY, LAYER, type Engine } from './engine';
+import { LAYER, type Engine } from './engine';
 import { chain, hingeJoint, link, sliderJoint, wheelJoint, type EngineJoint } from './joints';
 import { partPasses, partShape, partSurface, wheelShape, type Guard } from './shapes';
 
