@@ -27,6 +27,11 @@ import type { WorldState } from '../sim/types';
 import { otherTeam, type Team } from '../spec/field';
 import { isBot, type SessionOptions } from './types';
 
+/** A person or a bot. It sees the world and gives one order for each step. */
+interface Driver {
+  update(state: WorldState, dt: number): BotOrder;
+}
+
 export type BotFactory = (options: BotOptions) => Bot;
 
 export interface PlayerMemory {
@@ -41,7 +46,7 @@ export interface PlayerMemory {
 }
 
 /** Who sits in front of the keyboard and drives a robot. A crew is one player with four hands. */
-export class Player implements Bot {
+export class KeyboardDriver implements Driver {
   private readonly driver: ArmDriver;
   private readonly bumperWatch = new BumperWatch();
   private readonly handWatch = new HandWatch();
@@ -194,18 +199,18 @@ const inOrder = (used: readonly Pace[]): Pace[] => PACES.filter((pace) => used.i
 /** Everyone who drives in this match. */
 export interface Seats {
   /** One for each robot. */
-  readonly all: ReadonlyMap<Team, Bot>;
+  readonly all: ReadonlyMap<Team, Driver>;
   /** Those of them who are people. */
-  readonly players: ReadonlyMap<Team, Player>;
+  readonly players: ReadonlyMap<Team, KeyboardDriver>;
 }
 
 /** Fails when a robot does not exist. */
 export function takeSeats(options: SessionOptions, makeBot: BotFactory = createBot): Seats {
   const { team, robotId, pace, seed, opponent, pilot, careless } = options;
   const other = otherTeam(team);
-  const players = new Map([[team, new Player(team, options)]]);
-  if (opponent && !isBot(opponent)) players.set(other, new Player(other, opponent));
-  const all = new Map<Team, Bot>(players);
+  const players = new Map([[team, new KeyboardDriver(team, options)]]);
+  if (opponent && !isBot(opponent)) players.set(other, new KeyboardDriver(other, opponent));
+  const all = new Map<Team, Driver>(players);
   if (pilot)
     all.set(team, makeBot({ ...pilot, team, robotId, seed: seed + 1, ...(pace && { pace }) }));
   if (opponent && isBot(opponent)) {

@@ -8,7 +8,7 @@ import { length } from '../shared/math';
 import { robotOf } from '../sim/robot-of';
 import type { RobotCommand, SceneFrame, World, WorldSetup, WorldState } from '../sim/types';
 import { otherTeam, TEAMS, type Team } from '../spec/field';
-import { takeSeats, type BotFactory, type Player, type PlayerMemory, type Seats } from './drivers';
+import { takeSeats, type BotFactory, type KeyboardDriver, type PlayerMemory, type Seats } from './drivers';
 import { clipsOf, type Review } from './clips';
 import { starsFor, type Driven, type DrillJudge, type DrillOutcome } from './drill';
 import { landedBy } from './landing';
@@ -395,7 +395,7 @@ export class Session {
     return Math.round(seconds * this.world.rate);
   }
 
-  private playerOf(team = this.options.team): Player {
+  private playerOf(team = this.options.team): KeyboardDriver {
     const player = this.seats.players.get(team);
     if (!player) throw new Error(`Nobody at the keyboard drives for ${team}`);
     return player;
