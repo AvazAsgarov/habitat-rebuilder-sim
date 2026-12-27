@@ -9,6 +9,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from '@playwright/test';
 import { runnerImport } from 'vite';
+import { mix } from './mix.mjs';
 
 const options = { configFile: false, logLevel: 'error' };
 const { module } = await runnerImport('./tools/films/films.ts', options);
@@ -91,7 +92,7 @@ for (const film of names.length ? names : CUTS) {
   for (const font of FONTS) {
     copyFileSync(resolve('node_modules', font), join(assets, 'fonts', font.split('/').pop()));
   }
-  const file = join(OUT, `${film}.mp4`);
+  const [file, silent] = [`${film}.mp4`, `${film}.silent.mp4`].map((name) => join(OUT, name));
   const page = pageFor(film).replace(
     /"([\d.]+) \+ length of ([\w-]+)"/g,
     (_, before, take) => `"${(Number(before) + secondsOf(take)).toFixed(3)}"`,
@@ -108,9 +109,12 @@ for (const film of names.length ? names : CUTS) {
   const { LOOK } = process.env;
   const order = LOOK
     ? ['snapshot', '--at', LOOK, '--no-end', '--output', join(OUT, 'looks', film)]
-    : ['render', '--fps', '60', '--crf', '14', '--workers', '2', '--output', file];
+    : ['render', '--fps', '60', '--crf', '14', '--workers', '2', '--output', silent];
   await lookInside(film, work);
   // A script with an error would leave a film without words, and the render says nothing about it
   hyperframes(work, 'check', '--no-contrast', '--no-craft', '--samples', '4');
   hyperframes(work, ...order);
+  if (LOOK) continue;
+  mix(page, join(OUT, 'takes'), silent, file);
+  rmSync(silent);
 }

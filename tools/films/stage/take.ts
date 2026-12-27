@@ -49,6 +49,8 @@ export interface Take {
   readonly judge?: Presses;
   /** Shows the menu, the display of the match and the result, as the player sees them. */
   readonly display?: boolean;
+  /** The player has never played, so the display says what to do for the first steps of the path. */
+  readonly isFirst?: true;
   /** Shows which keys are pressed. */
   readonly keys?: boolean;
   /** Points and penalties at the place where they happen. */

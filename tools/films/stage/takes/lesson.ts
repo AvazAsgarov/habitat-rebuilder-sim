@@ -1,6 +1,7 @@
 /** The tutorial: the menu, the way to a first tree, and the tree at the end of it. */
 import { linear, move } from '../camera';
 import { LESSON } from '../games';
+import { LARGE_LINE } from '../looks';
 import type { Take } from '../take';
 import { by, walkAlong } from '../views';
 
@@ -24,6 +25,19 @@ export const LESSON_TAKES: Readonly<Record<string, Take>> = {
     ring: true,
     keys: true,
     camera: walkAlong(),
+  },
+  /** The same with the screen of the simulator. */
+  'first-screen': {
+    game: LESSON,
+    from: 0.1,
+    seconds: { rule: 'S-TREE', plus: 2.6 },
+    exposures: 12,
+    ring: true,
+    keys: true,
+    isFirst: true,
+    display: true,
+    css: LARGE_LINE,
+    camera: [],
   },
   /** The same tree once the robot has left: what the tutorial shows first, as the goal. */
   goal: {

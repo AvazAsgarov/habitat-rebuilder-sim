@@ -68,6 +68,24 @@ function film(file) {
   };
 }
 
+/** The head that makes a file out of the samples: 48000 pairs of 16 bits a second. */
+function waveOf(samples) {
+  const head = Buffer.alloc(44);
+  head.write('RIFF', 0);
+  head.writeUInt32LE(36 + samples.length, 4);
+  head.write('WAVEfmt ', 8);
+  head.writeUInt32LE(16, 16);
+  head.writeUInt16LE(1, 20);
+  head.writeUInt16LE(2, 22);
+  head.writeUInt32LE(48_000, 24);
+  head.writeUInt32LE(4 * 48_000, 28);
+  head.writeUInt16LE(4, 32);
+  head.writeUInt16LE(16, 34);
+  head.write('data', 36);
+  head.writeUInt32LE(samples.length, 40);
+  return Buffer.concat([head, samples]);
+}
+
 let video = null;
 const postbox = {
   name: 'postbox',
@@ -106,7 +124,11 @@ try {
   await server.listen();
   browser = await chromium.launch({
     channel: 'chrome',
-    args: ['--ignore-gpu-blocklist', '--use-angle=d3d11', '--force-color-profile=srgb'],
+    args: [
+      ...['--ignore-gpu-blocklist', '--force-color-profile=srgb'],
+      // A machine at GitHub has no graphics card. It draws a rough film all the same, but slowly.
+      process.platform === 'win32' ? '--use-angle=d3d11' : '--enable-unsafe-swiftshader',
+    ],
   });
   const page = await browser.newPage({
     viewport: PAGE,
@@ -157,6 +179,9 @@ try {
     // the notes, and each part has its own.
     const all = hasWords ? await page.evaluate(() => window.film.notes()) : [];
     const notes = all.filter(({ at }) => at >= first / 60 && at < end / 60);
+    // The last part has played the take from its beginning, so it knows the whole sound.
+    const sound = end === pictures ? await page.evaluate(() => window.film.sound()) : null;
+    if (sound) writeFileSync(`${OUT}/${name}.wav`, waveOf(Buffer.from(sound, 'base64')));
     const made = { source, width, height, EVERY, EXPOSURES };
     writeFileSync(`${file}.json`, JSON.stringify({ made, notes }));
     console.log(`${file}: ${end - first} pictures in ${Math.round((Date.now() - began) / 1000)} s`);

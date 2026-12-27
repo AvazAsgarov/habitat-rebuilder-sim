@@ -16,6 +16,11 @@ export const ONLY_RULING = `:root { font-size: 34px }
   .replay :is(.scenes, .deck) { width: 0; height: 0; margin: 0; padding: 0; overflow: hidden }
   .replay :is(.scenes, .deck, .spot-keys) { visibility: hidden }`;
 
+/** Of the display of a first match the points and the line that says what to do. */
+export const LARGE_LINE = `:root { font-size: 30px }
+  :is(.key-help, .key-hint, .tools, .counters) { visibility: hidden }
+  .match-bottom { bottom: 150px }`;
+
 /** The page of the tournament, large enough to be read in a small film. */
 export const LARGE_PAGE = `:root { font-size: 26px }
   .day-note, .back, .day-others { visibility: hidden }`;

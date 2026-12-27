@@ -47,6 +47,6 @@ for (const film of names.length ? names : Object.keys(SHOWN)) {
   if (!site) continue;
   const whole = join(SITE, `${film}.mp4`);
   const x264 = ['-c:v', 'libx264', '-preset', 'slow', '-crf', '22', '-pix_fmt', 'yuv420p'];
-  ffmpeg('-i', from, ...x264, '-an', '-movflags', '+faststart', whole);
+  ffmpeg('-i', from, ...x264, '-c:a', 'copy', '-movflags', '+faststart', whole);
   console.log(size(whole));
 }

@@ -5,6 +5,7 @@
  */
 import { clock, layout } from './clock';
 import { BUILDING_PLANS } from '../../../src/control/bot';
+import type { ReplaySpeed } from '../../../src/control';
 import type { Mark } from '../../../src/modes/drill';
 import type { PlanRun } from '../../../src/modes/lab';
 import type { MatchResult, SessionUpdate } from '../../../src/modes/types';
@@ -30,11 +31,13 @@ import { wipe } from '../../../src/ui/parts/wipe';
 import type { ShownRobot, UiActions } from '../../../src/ui/types';
 import { LastTree } from '../../../src/app/last-tree';
 import { Race } from '../../../src/app/race';
+import type { SoundView } from '../../../src/sound';
 import type { ToWorker } from '../../../src/app/protocol';
 import { ReplayRoom } from '../../../src/app/replay-room';
 import { version } from '../../../package.json';
 import { CUT_OFF, watcher } from '../inside';
 import type { Shot } from './camera';
+import { Beginner } from './beginner';
 import { NOWHERE, planned, Rehearsal, seenIn, type Planned, type Seen } from './cues';
 import { dayAfter } from './day';
 import { FilmKeys } from './keys';
@@ -45,6 +48,7 @@ import { foeOf, Play, RATE, roundOf, type Game } from './play';
 import { Referee, type Presses } from './referee';
 import { SCENES } from './scenes';
 import { FPS, USUAL, type Take } from './take';
+import { murmur, record, Script, textOf } from './tape';
 
 type Shown = Pick<FrameBlender<readonly Mark[]>, keyof FrameBlender<readonly Mark[]>>;
 
@@ -117,11 +121,11 @@ type Eye = ReturnType<View['seats']['of']>;
 /** What an eye asks its cameraman in every picture. */
 type FilmCamera = Pick<Eye['cameraman'], 'isAt' | 'isFree'> & { update(): CameraPose };
 
+/** From this speed on a film shows time lapse. */
+const LAPSE = 5;
+
 /** Pictures until the strip that opens a replay covers the most: nine tenths. */
 const COVERED = 13;
-
-/** The pictures are filmed without a sound. */
-const SILENT = { show: (): void => {}, pause: (): void => {} };
 
 const [width, height] = [window.innerWidth, window.innerHeight];
 const picture = document.createElement('canvas');
@@ -204,6 +208,8 @@ let race: Race | null = null;
 let room: ReplayRoom | null = null;
 /** Judges the match while the film shows that. */
 let referee: Referee | null = null;
+/** Somebody who plays for the first time. */
+let beginner: Beginner | null = null;
 /** The page of the menu that the film shows. */
 let page: Page | null = null;
 let last: SessionUpdate;
@@ -229,6 +235,18 @@ async function rehearseLab(): Promise<PlanRun[]> {
   const runs: PlanRun[] = [];
   for (const plan of BUILDING_PLANS) runs.push(await playLab(plan, 1));
   return runs;
+}
+
+/** What the simulator would tell its sound, and since when the camera runs. */
+let script = new Script(() => clock.now);
+let began = 0;
+/** One picture for the ears. Slow motion sounds lower, as in a replay. */
+function listen(speed: number): void {
+  const { scene, status } = last;
+  if (speed < 1 && status.phase === 'running')
+    // The replay knows only a few speeds, but the sound can do with any.
+    script.show(scene, status, status.elapsed, speed as ReplaySpeed);
+  else script.push(scene, status, clock.now);
 }
 
 let mark = NOWHERE;
@@ -284,11 +302,14 @@ function step(isSeen = true): void {
   if (take.keys) filmKeys.press(play.keys, clock.now);
   const { drill } = last.status;
   view.push(last.scene, last.status, clock.now);
+  // At time lapse one signal would run into the next.
+  if ((take.speed?.(shot / FPS, mark) ?? 1) < LAPSE) script.celebrate(last.moments);
   if (take.labels !== false) view.celebrate(last.moments);
   // The people in the hall cheer, whether the film shows the display or not.
   if (result && !take.display) actions.coverResult({ left: 0, bottom: 0 });
   if (!take.display) return;
   ui.updateMatch(last.status, false);
+  beginner?.see(last.status, ui);
   if (drill && race) ui.showGap(race.update(drill, last.scene.robots[0]!));
   if (last.events.length > 0) ui.addEvents(last.events);
   if (last.moments.length > 0) ui.addMoments(last.moments);
@@ -370,10 +391,12 @@ const film = {
     filmKeys.element.hidden = !take.keys;
     letGo();
     room = referee = page = null;
+    script = new Script(() => clock.now);
     if ('page' in take.game) page = pageOf(take.game.page, lab.length ? lab : await rehearseLab());
     if ('show' in take.game || 'page' in take.game) await this.beginShow();
     else await this.beginMatch(known ?? planned(await rehearse(take.game), take.game, take));
     notes = [];
+    began = clock.now;
     // Many exposures make smoother edges than many pixels.
     const fine = (take.exposures ?? USUAL) >= 8 ? 1 : 1.5;
     view['renderer'].setPixelRatio(fine * devicePixelRatio);
@@ -421,10 +444,14 @@ const film = {
     view.setOptions(options());
     view.load(play.setup, foe?.isFriend ? ['blue', 'red'] : ['blue']);
     view.resize(width, height);
+    const first = isLater ? last : play.lookAt(0);
+    view.push(first.scene, first.status, clock.now);
+    moments.at(1);
     // The people take their places while no time passes in the film.
     await clock.load(view.firstPicture());
     if (take.judge) return this.openJudge(take.judge, start);
-    if (display) ui.showMatch(play.mode, settings, null, false, roundOf(game));
+    beginner = take.isFirst ? new Beginner(play.mode) : null;
+    if (display) ui.showMatch(play.mode, settings, beginner?.step ?? null, false, roundOf(game));
     this.beginRace();
     do step(false);
     while (matchTime() < start - runIn);
@@ -433,6 +460,7 @@ const film = {
     while (matchTime() < start) {
       step();
       step();
+      listen(1);
       moments.at(1);
       this.expose(0, 0, 1);
       clock.pass(1000 / FPS);
@@ -444,7 +472,7 @@ const film = {
 
   /** The match to judge, with the referee's screen, at the first picture of the film. */
   async openJudge(presses: Presses, start: number): Promise<void> {
-    referee = new Referee(play, play.game.judged!, { ui, view, sound: SILENT }, presses);
+    referee = new Referee(play, play.game.judged!, { ui, view, sound: script }, presses);
     referee.goTo(start, (ms) => (clock.pass(ms), clock.now));
     await layout();
   },
@@ -463,7 +491,7 @@ const film = {
       mistakeOf: 'blue',
       cameraOf: () => 'driver' as const,
     } as const;
-    room = new ReplayRoom(ui, () => view, answer, SILENT);
+    room = new ReplayRoom(ui, () => view, answer, script);
     room.open({ type: 'review', clips, ...rest }, audience);
     // The camera has to know what the plates hide before it chooses its place.
     await layout();
@@ -497,7 +525,7 @@ const film = {
     const t = shot / FPS;
     const pace = speed(t, mark) / FPS;
     const start = clock.now;
-    const began = showTime;
+    const from = showTime;
     if (inShow() && robotNow() !== shown) {
       letGo();
       view.showIdle((shown = robotNow()));
@@ -507,7 +535,7 @@ const film = {
     if (isKept && isDrawn) lens.open();
     for (let i = 0; i < exposures; i++) {
       const share = exposures === 1 ? 0 : (i / (exposures - 1)) * shutter;
-      if (inShow()) showTime = began + share * pace;
+      if (inShow()) showTime = from + share * pace;
       else if (room) room.draw(start + (share * 1000) / FPS);
       else if (referee) referee.draw(t + share / FPS, start + (share * 1000) / FPS);
       else this.playTo(wanted + share * pace * RATE);
@@ -523,8 +551,9 @@ const film = {
     }
     if (isKept && isDrawn) lens.close(0.22);
     if (isDrawn && take.ring) noteRing();
-    showTime = began + pace;
+    showTime = from + pace;
     wanted += pace * RATE;
+    if (!inShow() && !room && !referee) listen(pace * FPS);
     clock.pass(1000 / FPS);
     filmKeys.light(clock.now);
     // Ten times a second is often enough, and does not slow the work down.
@@ -566,6 +595,14 @@ const film = {
     const blob = await new Promise<Blob | null>((good) => screen.toBlob(good, 'image/jpeg', 1));
     const answer = await fetch('/picture', { method: 'POST', body: blob });
     if (!answer.ok) throw new Error(`The picture did not arrive: ${await answer.text()}`);
+  },
+
+  /** What the take sounds like, once it is filmed: samples of 16 bits, left and right in turn. */
+  async sound(): Promise<string> {
+    if (inShow()) return textOf(await murmur(long));
+    const players: readonly Team[] = foeOf(play.game)?.isFriend ? ['blue', 'red'] : ['blue'];
+    const load = (sound: SoundView): void => sound.load(play.setup, { players, crowd });
+    return textOf(await record(script.lines, began, long, load));
   },
 
   /** For finding moments and places. */
