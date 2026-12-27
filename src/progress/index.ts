@@ -12,6 +12,7 @@ export { checkFor, chooseFor, friendOn, isForTwo } from './company';
 export {
   bestRun,
   clearBestRuns,
+  drillRecord,
   followBestRuns,
   isOutdated,
   keepBestRun,

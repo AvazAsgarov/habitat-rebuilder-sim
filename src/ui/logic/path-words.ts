@@ -2,6 +2,7 @@
 import type { Driven } from '../../modes';
 import type { ModeDefinition } from '../../modes/types';
 import {
+  drillRecord,
   nextStep,
   pathOf,
   type BestRun,
@@ -13,7 +14,6 @@ import type { Settings } from '../../progress/types';
 import type { RobotDefinition } from '../../robots/types';
 import { MATCH_SECONDS } from '../../spec/rules';
 import { starGoal } from './drill';
-import { drillRecord } from './drill-record';
 import { formatCount, formatMeasure } from './format';
 import { SKILL_NAMES } from './names';
 

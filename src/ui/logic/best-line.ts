@@ -1,8 +1,7 @@
 /** The line beside Start: what this player has to beat in the chosen mode. */
 import type { ModeDefinition } from '../../modes/types';
-import { bestResult, nextToJudge, type BestRun, type Marks } from '../../progress';
+import { bestResult, drillRecord, nextToJudge, type BestRun, type Marks } from '../../progress';
 import type { SavedResult, Settings } from '../../progress/types';
-import { drillRecord } from './drill-record';
 import { formatMeasure, formatPoints } from './format';
 import { percentOf } from './judge-words';
 import { conditionsOf } from './names';

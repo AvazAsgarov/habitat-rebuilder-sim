@@ -1,8 +1,7 @@
 /** The best of every robot in every mode: points in a match, the number and the stars in a drill. */
 import type { ModeDefinition } from '../../../modes/types';
-import { bestResult, isForTwo, isOutdated, type BestRun } from '../../../progress';
+import { bestResult, drillRecord, isForTwo, isOutdated, type BestRun } from '../../../progress';
 import type { SavedResult } from '../../../progress/types';
-import { drillRecord } from '../../logic/drill-record';
 import { formatMeasure, formatPoints } from '../../logic/format';
 import { conditionsOf } from '../../logic/names';
 import { el } from '../../parts/dom';
