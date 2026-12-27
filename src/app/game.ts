@@ -66,6 +66,8 @@ export class Game implements UiActions, KeyActions {
   private mistakeOf: Team | null = null;
   /** The worker still works on the last input. */
   private waiting = false;
+  /** Escape was pressed while the field was on its way. */
+  private stopsAtOnce = false;
   /** Ends a drag of the picture. */
   private readonly dropPicture: () => void;
   private readonly backdrop = new Backdrop(
@@ -87,6 +89,7 @@ export class Game implements UiActions, KeyActions {
       options: () => this.match.viewOptions(this.screen === 'home'),
       isLoading: () => this.screen === 'loading',
       arrived: () => this.screen === 'home' && this.showField(),
+      opened: () => this.stopsAtOnce && this.stopAgain(),
       fail: (error) => this.fail(String(error), 'view'),
     });
     this.house = {
@@ -203,6 +206,7 @@ export class Game implements UiActions, KeyActions {
   private enter(plan: Plan): void {
     this.match = new MatchRoom(this.house, plan);
     this.screen = 'loading';
+    this.stopsAtOnce = false;
     this.stage.forget();
     this.stage.refresh();
     this.ui.showLoading();
@@ -241,6 +245,17 @@ export class Game implements UiActions, KeyActions {
     this.send({ type: 'pause', paused: true });
     this.view.pause(true);
     this.sound.pause(true);
+  }
+
+  /** Nothing has opened yet that could stand still. */
+  stopAtOnce(): void {
+    this.stopsAtOnce = true;
+  }
+
+  /** What Escape does on the screen that has just opened. */
+  private stopAgain(): void {
+    if (this.screen === 'replay') this.closeReplay();
+    else this.pause();
   }
 
   resume(): void {

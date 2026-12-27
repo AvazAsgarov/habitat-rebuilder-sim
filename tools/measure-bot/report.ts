@@ -1,8 +1,7 @@
 /** Says what came out of the matches, and writes the numbers into the project. */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { BOT_SKILLS } from '../../src/control/bot';
 import { getRobot, ROBOTS } from '../../src/robots';
-import { fillIn } from '../measure/table';
+import { fillDocuments, writeJson } from '../measure/files';
 import { isSkill } from './jobs';
 import type { BotAnswer } from './match';
 import { BOT_MARKS, botMeasurementOf, botTable, oddities } from './summary';
@@ -56,7 +55,7 @@ export function reportOn(answers: readonly BotAnswer[]): string {
 const ENOUGH = 6;
 
 /** Only a full set of matches alone on the field goes into the project: every level and robot. */
-export function saveNumbers(answers: readonly BotAnswer[]): boolean {
+export async function saveNumbers(answers: readonly BotAnswer[]): Promise<boolean> {
   const alone = answers.filter(({ job }) => job.foe === 'nobody');
   const counts = ROBOTS.flatMap(({ id }) =>
     BOT_SKILLS.map(
@@ -65,13 +64,7 @@ export function saveNumbers(answers: readonly BotAnswer[]): boolean {
   );
   if (counts.some((count) => count < ENOUGH || count !== counts[0])) return false;
   const measured = ROBOTS.map(({ id }) => botMeasurementOf(alone, id));
-  writeFileSync(JSON_FILE, `${JSON.stringify(measured, null, 2)}\n`);
-  const table = botTable(measured, nameOf);
-  for (const file of DOCUMENTS) {
-    if (!existsSync(file)) continue;
-    const text = readFileSync(file, 'utf8');
-    const filled = fillIn(text, table, BOT_MARKS);
-    if (filled !== text) writeFileSync(file, filled);
-  }
+  await writeJson(JSON_FILE, measured);
+  fillDocuments(DOCUMENTS, botTable(measured, nameOf), BOT_MARKS);
   return true;
 }

@@ -55,7 +55,7 @@ export function tune(motor: MotorSpec, inertia: number, quickness: number): Gain
   };
 }
 
-export interface LoopState {
+interface LoopState {
   /** Power that the sum part has built up. */
   sum: number;
 }

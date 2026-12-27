@@ -16,12 +16,10 @@
  *
  * GitHub plays all of it on many machines: .github/workflows/measure.yml.
  */
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { BOT_SKILLS } from '../../src/control/bot';
 import { ROBOTS } from '../../src/robots';
-import { runAll } from '../measure/pool';
+import { answersFor, areKept, PART_OPTIONS } from '../measure/parts';
 import { jobsFor, missingFrom, nameOf } from './jobs';
 import type { BotAnswer, BotJob } from './match';
 import { describe, reportOn, saveNumbers } from './report';
@@ -35,36 +33,22 @@ export async function main(args: string[]): Promise<void> {
       skills: { type: 'string', default: BOT_SKILLS.join() },
       foe: { type: 'string', default: 'nobody' },
       pairs: { type: 'boolean', default: false },
-      part: { type: 'string', default: '1/1' },
-      save: { type: 'string' },
-      join: { type: 'string' },
+      ...PART_OPTIONS,
       processes: { type: 'string', default: '1' },
     },
   });
-  const answers = values.join
-    ? readParts(values.join)
-    : await runAll<BotJob, BotAnswer>(
-        jobsFor({
-          ...values,
-          robotIds: values.robots.split(','),
-          skills: values.skills.split(','),
-        }),
-        Number(values.processes),
-        (answer) => console.log(describe(answer)),
-      );
+  const [robotIds, skills] = [values.robots.split(','), values.skills.split(',')];
+  const jobs = jobsFor({ ...values, robotIds, skills });
+  const answers = await answersFor<BotJob, BotAnswer>(jobs, values, (answer) =>
+    console.log(describe(answer)),
+  );
   console.log(`\n${reportOn(answers)}`);
-  if (values.save) return writeFileSync(values.save, `${JSON.stringify(answers, null, 2)}\n`);
+  if (areKept(answers, values)) return;
   // Without an error, whoever joins the parts would take the old numbers for the new ones.
   const missing = values.join ? missingFrom(answers.map(({ job }) => job)) : [];
   if (missing.length > 0) {
     throw new Error(`Nothing saved, ${missing.length} missing, such as ${nameOf(missing[0]!)}`);
   }
-  if (saveNumbers(answers)) console.log('\nThe numbers are in the project now.');
+  if (await saveNumbers(answers)) console.log('\nThe numbers are in the project now.');
   else if (values.join) throw new Error('Nothing saved: a level or a robot has too few matches');
 }
-
-const readParts = (folder: string): BotAnswer[] =>
-  readdirSync(folder)
-    .filter((file) => file.endsWith('.json'))
-    .sort()
-    .flatMap((file) => JSON.parse(readFileSync(join(folder, file), 'utf8')) as BotAnswer[]);

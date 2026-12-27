@@ -25,6 +25,8 @@ interface Page {
   readonly isLoading: () => boolean;
   /** The view is there. */
   readonly arrived: () => void;
+  /** What the player waited for has begun. */
+  readonly opened: () => void;
   readonly fail: (error: unknown) => void;
 }
 
@@ -105,7 +107,9 @@ export class Stage {
       this.isDrawn = true;
       if (this.next !== coming) return this.next ? this.prepare(this.next) : undefined;
       this.next = null;
-      if (this.page.isLoading()) coming.begin();
+      if (!this.page.isLoading()) return;
+      coming.begin();
+      this.page.opened();
     }, this.page.fail);
   }
 

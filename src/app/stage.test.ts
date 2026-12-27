@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { KEYS } from '../control';
+import { KEYS, PAGE_KEYS } from '../control';
 import { BUILDING_PLANS } from '../control/bot';
 import {
   actions,
@@ -65,6 +65,22 @@ describe('a match begins together with its first picture', () => {
     await vi.advanceTimersByTimeAsync(0);
     drawPage();
     expect(inputs()).toEqual([{ type: 'input', hands: [{ held: [KEYS['KeyW']], pressed: [] }] }]);
+  });
+
+  test('Escape before that is not lost: the match opens and stands still', async () => {
+    press(PAGE_KEYS.pause);
+    press(PAGE_KEYS.pause);
+    finish();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ui.showMatch).toHaveBeenCalledOnce();
+    expect(ui.showPause).toHaveBeenCalledOnce();
+    drawPage();
+    expect(inputs()).toEqual([]);
+    // The next match knows nothing of it.
+    startMatch();
+    finish();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ui.showPause).toHaveBeenCalledOnce();
   });
 
   test('of two starts only the last one begins', async () => {

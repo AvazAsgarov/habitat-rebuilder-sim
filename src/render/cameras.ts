@@ -60,6 +60,19 @@ export function clearWalls(position: Point): Point {
   return [position[0], Math.max(position[1] + lift, lowest), position[2]];
 }
 
+/**
+ * A place so far from `target` that it looks down on it by the angle `pitch`. `from` is the
+ * direction along the ground in which it lies, as a heading.
+ */
+function standAt(target: Vec3, from: number, pitch: number, distance: number): Point {
+  const flat = distance * Math.cos(pitch);
+  return [
+    target[0] + Math.cos(from) * flat,
+    target[1] + distance * Math.sin(pitch),
+    target[2] - Math.sin(from) * flat,
+  ];
+}
+
 /** The score at the top and the keys at the bottom, until the match display has measured itself. */
 export const USUAL_EDGES: Edges = { top: 0.13, bottom: 0.13, left: 0, right: 0 };
 /** Everything that matters keeps this share of the picture away from the display. */
@@ -258,13 +271,9 @@ class ChaseRig implements Rig {
     const pitch = mix(far.pitch, close.pitch, near);
     const side = mix(far.side, close.side, near) * inwardsOf(team);
     const from = yaw + Math.PI + side;
-    const flat = distance * Math.cos(pitch);
+    const [x, y, z] = standAt(target, from, pitch, distance);
     return {
-      position: clearWalls([
-        target[0] + Math.cos(from) * flat,
-        Math.max(target[1] + distance * Math.sin(pitch), WALL_HEIGHT + RAIL_CLEARANCE),
-        target[2] - Math.sin(from) * flat,
-      ]),
+      position: clearWalls([x, Math.max(y, WALL_HEIGHT + RAIL_CLEARANCE), z]),
       target,
       ...this.free.fit(mix(far.fov, close.fov, near), covered, dt),
       up: UP,
@@ -300,13 +309,8 @@ export class ContainerRig implements Rig {
     // From here the fingers, the cage and the rim of the container hide least of all.
     const [distance, pitch, side] = [0.85 + 0.6 * above, degrees(38), degrees(60)];
     const from = this.heading.turn(heading, dt) + Math.PI + side * inwardsOf(team);
-    const flat = distance * Math.cos(pitch);
     return {
-      position: clearWalls([
-        target[0] + Math.cos(from) * flat,
-        target[1] + distance * Math.sin(pitch),
-        target[2] - Math.sin(from) * flat,
-      ]),
+      position: clearWalls(standAt(target, from, pitch, distance)),
       target,
       fov: degrees(27),
       up: UP,
@@ -380,13 +384,8 @@ class ClawRig implements Rig {
     const distance = 0.5;
     const pitch = mix(degrees(40), degrees(55), near);
     const from = yaw + Math.PI + mix(degrees(52), degrees(46), near) * inwardsOf(team);
-    const flat = distance * Math.cos(pitch);
     return {
-      position: clearWalls([
-        target[0] + Math.cos(from) * flat,
-        target[1] + distance * Math.sin(pitch),
-        target[2] - Math.sin(from) * flat,
-      ]),
+      position: clearWalls(standAt(target, from, pitch, distance)),
       target,
       ...this.free.fit(degrees(36), covered, dt),
       up: UP,

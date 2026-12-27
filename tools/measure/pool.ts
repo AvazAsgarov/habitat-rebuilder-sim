@@ -16,7 +16,7 @@ export function runAll<Job extends object, Answer extends object>(
   const answers: Answer[] = [];
   const work = (): Promise<void> =>
     new Promise((resolve, reject) => {
-      const child = fork(process.argv[1]!);
+      const child = fork(process.argv[1]!, process.argv.slice(2, 3));
       let watchdog: NodeJS.Timeout | undefined;
       child.on('message', (message: Answer | 'ready') => {
         if (message !== 'ready') {

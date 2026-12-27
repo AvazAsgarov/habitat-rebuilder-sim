@@ -12,13 +12,11 @@
  * GitHub plays all of it on many machines: .github/workflows/measure-tournament.yml.
  */
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { format } from 'prettier';
 import type { BookedMatch } from '../../src/modes/tournament/match-book';
-import { runAll } from '../measure/pool';
-import { bookOf, ENOUGH, jobsFor, partOf } from './jobs';
+import { writeFormatted } from '../measure/files';
+import { answersFor, areKept, PART_OPTIONS } from '../measure/parts';
+import { bookOf, ENOUGH, jobsFor } from './jobs';
 import type { TournamentJob } from './match';
 
 const BOOK = 'src/modes/tournament/match-book.json';
@@ -29,23 +27,18 @@ export async function main(args: string[]): Promise<void> {
     options: {
       matches: { type: 'string', default: String(ENOUGH) },
       trial: { type: 'boolean', default: false },
-      part: { type: 'string', default: '1/1' },
-      save: { type: 'string' },
-      join: { type: 'string' },
+      ...PART_OPTIONS,
       processes: { type: 'string', default: '1' },
     },
   });
-  const played = values.join
-    ? readParts(values.join)
-    : await runAll<TournamentJob, BookedMatch>(
-        partOf(jobsFor(Number(values.matches)), values.part),
-        Number(values.processes),
-        (match) => console.log(describe(match)),
-      );
-  if (values.save) return writeFileSync(values.save, JSON.stringify(played));
+  const jobs = jobsFor(Number(values.matches));
+  const played = await answersFor<TournamentJob, BookedMatch>(jobs, values, (match) =>
+    console.log(describe(match)),
+  );
+  if (areKept(played, values)) return;
   const commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
   const book = bookOf(played, { commit, isTrial: values.trial });
-  writeFileSync(BOOK, await format(lines(book), { parser: 'json', printWidth: 100 }));
+  await writeFormatted(BOOK, lines(book));
   console.log(`\n${played.length} matches are in ${BOOK}${book.isTrial ? ', as a trial' : ''}.`);
 }
 
@@ -59,8 +52,3 @@ const lines = ({ teams, matches, ...head }: ReturnType<typeof bookOf>): string =
   const start = JSON.stringify(head, null, 2).slice(0, -2);
   return `${start},\n"teams": ${list(teams)},\n"matches": ${list(matches)}\n}\n`;
 };
-
-const readParts = (folder: string): BookedMatch[] =>
-  readdirSync(folder)
-    .filter((file) => file.endsWith('.json'))
-    .flatMap((file) => JSON.parse(readFileSync(join(folder, file), 'utf8')) as BookedMatch[]);

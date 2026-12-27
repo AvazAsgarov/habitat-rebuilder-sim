@@ -15,6 +15,7 @@ export interface KeyActions extends Pick<
 > {
   readonly replay: ReplayRoom;
   readonly judge: JudgeRoom;
+  stopAtOnce(): void;
   toggleSound(): void;
   toggleKeys(): void;
   toggleLog(): void;
@@ -113,6 +114,8 @@ export class PageKeys {
     else if (screen === 'paused') game.resume();
     else if (screen === 'replay') game.closeReplay();
     else if (screen === 'judging') game.judge.togglePause();
+    // Whoever presses it twice, because nothing happens yet, still wants to stop.
+    else if (screen === 'loading') game.stopAtOnce();
   }
 
   /** A button that was reached with Tab answers to these keys itself. */
