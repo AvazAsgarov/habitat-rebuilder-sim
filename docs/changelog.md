@@ -8,6 +8,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 
 - The first three steps of the learning path lead you by the hand. Each step first says what it wants, also where there is no countdown. Then it names one move at a time, with its keys: to the first piece over the bumper, to the first block in a container, and to the first tree. It looks at what stands in the container and what is in the hand, and it knows the building order of each robot.
 - Whoever crosses the bumper with an empty hand reads what is missing: "Now with a piece."
+- Precision marked two steps of the learning path, "Place a block" and "Finish a tree", as done for everybody who started it, also without a key press. Now only your own block and your own tree count there. What the path has already marked stays marked.
 - A hand that closes on nothing says so: "Missed. Put the ring on the block." The display also says when the hand was still too high, and when a piece fell out of it.
 - A piece that lies loose on your own side has a line of its own. It costs 50, and pieces near the wheels like to ride along over the bumper.
 - A screen reader first hears what has just happened, such as points or what going back costs, and the next move after that. Before, the next move could push such news away.
@@ -20,6 +21,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - The card of a penalty is low and wide now. You see more of the field below it, and it still says why you lost points.
 - A loose piece counts in "Penalties" on the board of a match without an opponent, too. The board said "Penalties 0" while the score was at −50. In every match, the points that you earned minus the penalties are now the score.
 - The result says what you earned and what you lost: "150 earned, 100 lost". When all your mistakes together cost as much as a tree, the advice is about the costliest one, not about the next tree.
+- The yellow button on the home screen shows the `Enter` sign only while `Enter` really presses it.
 - Robot, Keys, Results and Settings are in view in every window now. With "Two trees in one container" as the next step, windows such as 1366 x 641 or 1280 x 720 cut them off.
 - On your first visit the title screen says what the game is about.
 - Crossing the border has one name everywhere. The card says where it happened.
