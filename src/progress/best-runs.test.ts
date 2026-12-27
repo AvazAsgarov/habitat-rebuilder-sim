@@ -5,6 +5,7 @@ import {
   bestResult,
   bestRun,
   clearBestRuns,
+  drillRecord,
   isOutdated,
   isSaved,
   keepBestRun,
@@ -178,6 +179,33 @@ test('the most stars of a drill count every robot and every speed', () => {
   keepBestRun(run(9, { stars: 2 }, { robotId: 'roller-tube', pace: 'full' }), 'lower');
   keepBestRun(run(20, { stars: 3 }, { modeId: 'precision' }), 'higher');
   expect(mostStars(loadBestRuns(), RAMP.modeId)).toBe(2);
+});
+
+describe('the best of all speeds', () => {
+  const best = (value: number, change: Partial<BestRun> = {}): BestRun => ({
+    ...{ ...RAMP, level: 'easy', value, better: 'lower', stars: 1, mostStars: 1 },
+    ...{ date: at(0).toISOString(), version, edition: EDITION },
+    ...change,
+  });
+  const record = (...runs: BestRun[]) => drillRecord(runs, RAMP.modeId, RAMP.robotId)?.value;
+
+  test('is the best one, whichever way the drill counts', () => {
+    expect(record(best(11), best(9, { pace: 'full' }), best(12, { pace: 'normal' }))).toBe(9);
+    const longer = { better: 'higher' } as const;
+    expect(record(best(11, longer), best(9, { ...longer, pace: 'full' }))).toBe(11);
+  });
+
+  test('is not of another robot, another drill or from before the physics changed', () => {
+    expect(record(best(11), best(5, { robotId: 'roller-tube' }), best(5, { modeId: 'x' }))).toBe(
+      11,
+    );
+    expect(record(best(11), best(5, { pace: 'full', edition: EDITION - 1 }))).toBe(11);
+    expect(record()).toBeUndefined();
+  });
+
+  test('is from before the physics changed when there is no other', () => {
+    expect(record(best(5, { edition: EDITION - 1 }))).toBe(5);
+  });
 });
 
 describe('a storage that does not play along', () => {

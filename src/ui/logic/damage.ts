@@ -4,6 +4,7 @@ import type { AssistLevel, Pace } from '../../control/types';
 import { isChain, lameSides } from '../../sim/robot/chains';
 import type { Breakable, Chain, Damage } from '../../sim/types';
 import { RULES } from '../../spec/rules';
+import { capital, formatCount } from './format';
 import { ALONE, type KeySigns } from './key-names';
 
 /** Seconds for which a hard hit without harm is worth a line. */
@@ -93,7 +94,7 @@ function pullOf(chains: readonly Chain[], level: AssistLevel): string {
 /** For the result: how the robot was treated, and what a real team does now. */
 export function hitsLine({ hardHits, worn }: Pick<Damage, 'hardHits' | 'worn'>): string {
   if (hardHits === 0) return 'No hard hits. Ready for the next match.';
-  const hits = `${hardHits} hard ${hardHits === 1 ? 'hit' : 'hits'}.`;
+  const hits = `${formatCount(hardHits, 'hard hit')}.`;
   const servos = worn.filter((part) => part === 'hand').length;
   // The same chain is tightened once, however often it came off.
   const chains = [...new Set(worn.filter(isChain))];
@@ -108,4 +109,3 @@ export function hitsLine({ hardHits, worn }: Pick<Damage, 'hardHits' | 'worn'>):
 }
 
 const named = (chain: Chain): string => chain.replaceAll('-', ' ');
-const capital = (words: string): string => words[0]!.toUpperCase() + words.slice(1);

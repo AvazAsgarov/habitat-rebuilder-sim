@@ -4,10 +4,20 @@ import type { Vec3 } from '../../shared/math';
 import type { Edges, Size } from '../types';
 import type { Box, Room } from './layout';
 
+/** How high a line of text is. */
+export interface Line {
+  /** Of the height of the picture. */
+  readonly share: number;
+  /** In CSS pixels: more would only hide the field. */
+  readonly most: number;
+  /** In rem of the page: whoever needs large text there needs it here, too. */
+  readonly least: number;
+}
+
 /** The boards of the match display cover this much at the top and, with the keys, at the bottom. */
-const BOARDS = { share: 0.185, most: 96 } as const;
-/** A banner hangs this many CSS pixels under the boards. */
-const BANNER = 32;
+const BOARDS: Line = { share: 0.185, most: 96, least: 4.75 };
+/** A banner hangs so many rem under the boards. */
+const BANNER = 2.25;
 const MARGIN = 8;
 
 export interface Place {
@@ -25,11 +35,16 @@ export class Screen {
     private readonly camera: PerspectiveCamera,
     readonly width: number,
     readonly height: number,
-    hasBanner: boolean,
+    private readonly rem = 16,
+    hasBanner = false,
   ) {
-    const boards = Math.min(BOARDS.most, height * BOARDS.share);
-    const top = boards + (hasBanner ? BANNER : 0);
+    const boards = this.heightOf(BOARDS);
+    const top = boards + (hasBanner ? BANNER * rem : 0);
     this.room = { left: MARGIN, right: width - MARGIN, top, bottom: height - boards };
+  }
+
+  heightOf({ share, most, least }: Line): number {
+    return Math.max(least * this.rem, Math.min(most, share * this.height));
   }
 
   /** The part of the picture that plates leave free, and those that stand in its corners. */

@@ -4,6 +4,7 @@ import { getRobot } from '../../robots';
 import type { RobotDefinition } from '../../robots/types';
 import { StateView } from '../../rules/state-view';
 import type { RuleEvent } from '../../rules/types';
+import { robotOf } from '../../sim/robot-of';
 import type { WorldState } from '../../sim/types';
 import { otherTeam } from '../../spec/field';
 import type { PieceKind } from '../../spec/pieces';
@@ -37,7 +38,7 @@ export class NurseryRushJudge implements DrillJudge {
     this.own.update(view);
     this.rival.update(view);
 
-    const robot = state.robots.find(({ team }) => team === this.options.team)!;
+    const robot = robotOf(state, this.options.team);
     const foul = foulOf(robot, events);
     if (foul) this.outcome = { value: null, because: foul };
     else if (this.own.isComplete) this.outcome = this.win();

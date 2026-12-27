@@ -5,11 +5,6 @@ import type { Vec3 } from '../shared/math';
 export class LastTree {
   private finished: readonly Moment[] = [];
 
-  /** A new match. */
-  start(): void {
-    this.finished = [];
-  }
-
   /** The player went back: later trees were never built. */
   forgetAfter(time: number): void {
     this.finished = this.finished.filter((tree) => tree.time <= time);

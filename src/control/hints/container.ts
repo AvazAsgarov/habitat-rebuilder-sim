@@ -1,4 +1,5 @@
 import type { BodyRef, RobotState, WorldState } from '../../sim/types';
+import { handTouches } from './touching';
 
 /** Seconds of driving back without leaving the container. */
 const PATIENCE = 2;
@@ -34,7 +35,7 @@ export class ContainerWatch {
   }
 
   update(state: WorldState, robot: RobotState, backsOff: boolean, dt: number): void {
-    const isTouching = robot.rescueIn === null && handMeetsContainer(state, robot);
+    const isTouching = robot.rescueIn === null && handTouches(state, robot, isContainer);
     const apart = isTouching ? 0 : this.memory.apart + dt;
     if (apart > OUT) {
       this.memory = NOTHING;
@@ -53,10 +54,4 @@ export class ContainerWatch {
   }
 }
 
-const handMeetsContainer = ({ contacts }: WorldState, { team }: RobotState): boolean => {
-  const hand: BodyRef = `robot:${team}:mechanism`;
-  const isContainer = (ref: BodyRef): boolean => ref.startsWith('container:');
-  return contacts.some(
-    ({ a, b }) => (a === hand && isContainer(b)) || (b === hand && isContainer(a)),
-  );
-};
+const isContainer = (ref: BodyRef): boolean => ref.startsWith('container:');

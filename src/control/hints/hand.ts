@@ -1,4 +1,5 @@
-import type { BodyRef, RobotState, WorldState } from '../../sim/types';
+import type { RobotState, WorldState } from '../../sim/types';
+import { handTouches } from './touching';
 
 /** Seconds of driving without getting on. */
 const PATIENCE = 2;
@@ -43,7 +44,7 @@ export class HandWatch {
     const [x, , z] = robot.position;
     const { from } = this;
     if (from && Math.hypot(x - from[0], z - from[1]) > AT_FOOT) this.forget();
-    if (robot.rescueIn === null && handMeetsBumper(state, robot)) {
+    if (robot.rescueIn === null && handTouches(state, robot, (ref) => ref === 'bumper')) {
       this.from ??= [x, z];
       this.apart = 0;
     } else {
@@ -55,10 +56,3 @@ export class HandWatch {
     return this.needsHelp;
   }
 }
-
-const handMeetsBumper = ({ contacts }: WorldState, { team }: RobotState): boolean => {
-  const hand: BodyRef = `robot:${team}:mechanism`;
-  return contacts.some(
-    ({ a, b }) => (a === hand && b === 'bumper') || (b === hand && a === 'bumper'),
-  );
-};

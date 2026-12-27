@@ -2,21 +2,15 @@ import { expect, test } from 'vitest';
 import { MODES } from '../../modes';
 import { DEFAULT_SETTINGS, type BestRun } from '../../progress';
 import type { SavedResult } from '../../progress/types';
-import { EDITION } from '../../replay';
 import { bestLine } from './best-line';
+import { bestRun, savedResult } from './testing';
 
 const settings = { ...DEFAULT_SETTINGS, robotId: 'class-bot-plus' };
-const result = (modeId: string, total: number, change: Partial<SavedResult> = {}): SavedResult => ({
-  ...{ date: '2027-01-02T10:00:00.000Z', modeId, robotId: 'class-bot-plus', level: 'easy' },
-  ...{ pace: 'calm', treeValue: settings.treeValue, seconds: 180, total, earned: total },
-  ...{ penalties: 0, trees: 0 },
-  ...change,
-});
-const run: BestRun = {
-  ...{ modeId: 'ramp-run', robotId: 'class-bot-plus', pace: 'full', level: 'hard', value: 9.7 },
-  ...{ better: 'lower', stars: 3, mostStars: 3, date: '2027-01-02T10:00:00.000Z' },
-  ...{ version: '0.4.0', edition: EDITION },
+const result = (modeId: string, total: number, change: Partial<SavedResult> = {}) => {
+  const { robotId, treeValue } = settings;
+  return savedResult({ modeId, robotId, treeValue, total, earned: total, ...change });
 };
+const run = bestRun({ robotId: settings.robotId, pace: 'full', level: 'hard' });
 const line = (modeId: string, results: SavedResult[] = [], runs: BestRun[] = []) =>
   bestLine(
     MODES.find(({ id }) => id === modeId)!,

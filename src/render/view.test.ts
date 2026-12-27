@@ -165,7 +165,7 @@ beforeEach(() => {
     camera: 'top',
     aimGuide: true,
   });
-  view.resize(1280, 720);
+  view.resize(1280, 720, 16);
   start();
   run(0.1);
 });
@@ -330,7 +330,7 @@ describe('the view', () => {
     [1366, 641],
     [640, 360],
   ])('never cuts a robot in the menu open, however a hand holds it (%i x %i)', (width, height) => {
-    view.resize(width, height);
+    view.resize(width, height, 16);
     for (const { id } of ROBOTS) {
       view.showIdle(id);
       run(0.1);
@@ -349,7 +349,7 @@ describe('the view', () => {
   });
 
   it('still lets the hand come near enough to see a screw', () => {
-    view.resize(1366, 641);
+    view.resize(1366, 641, 16);
     for (const { id } of ROBOTS) {
       view.showIdle(id);
       run(0.1);
