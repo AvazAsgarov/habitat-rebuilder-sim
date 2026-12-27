@@ -327,6 +327,10 @@
   box-shadow: inset 0 0 0 1px var(--line);
 }
 
+.rule-picture.is-turned {
+  transform: scaleX(-1);
+}
+
 .rule-picture :is(path, rect, circle) {
   fill: var(--plate);
   stroke: var(--ink);
@@ -384,7 +388,7 @@
   fill: var(--lid);
 }
 
-.rule-picture :is(.nursery, .red-plot) {
+.rule-picture :is(.nursery, .red-plot, .blue-plot) {
   fill: none;
   stroke: var(--green);
   stroke-width: 3px;
@@ -392,6 +396,10 @@
 
 .rule-picture .red-plot {
   stroke: var(--red);
+}
+
+.rule-picture .blue-plot {
+  stroke: var(--blue);
 }
 
 .rule-picture .nursery-tape {

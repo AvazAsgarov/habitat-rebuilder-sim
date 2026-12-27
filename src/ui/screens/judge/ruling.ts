@@ -30,7 +30,7 @@ export function createJudgeRuling(judge: () => JudgeActions) {
       el(
         'div',
         { class: `judge-case judged-${team}` },
-        rulePicture(rule),
+        rulePicture(violation?.inLane ? 'lane' : rule, team),
         el(
           'div',
           {},

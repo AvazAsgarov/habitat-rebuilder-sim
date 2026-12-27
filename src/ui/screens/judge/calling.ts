@@ -7,7 +7,7 @@ import { judgeKey, ruleKey } from '../../logic/key-names';
 import { SIDE_NAMES } from '../../logic/team-words';
 import { el, onChange, reducedMotion } from '../../parts/dom';
 import { keycap } from '../../parts/keycaps';
-import { rulePicture } from '../../parts/rule-pictures';
+import { repaint, rulePicture } from '../../parts/rule-pictures';
 import type { JudgeActions, JudgeState, Ruling } from '../../types';
 import { keyButton } from './key-button';
 
@@ -54,6 +54,7 @@ export function createCalling(judge: () => JudgeActions) {
   const setTeam = onChange((chosen: Team | null) => {
     for (const { team, button } of teams)
       button.setAttribute('aria-pressed', String(team === chosen));
+    for (const { rule, button } of rules) repaint(button, rule, chosen ?? 'blue');
   });
   const setRule = onChange((chosen: PlayPenaltyId | null) => {
     for (const { rule, button } of rules)
