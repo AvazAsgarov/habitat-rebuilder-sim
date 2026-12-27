@@ -141,6 +141,16 @@ describe('a match begins together with its first picture', () => {
     expect(inputs()).toHaveLength(1);
   });
 
+  test('the countdown is there with the display, and not one picture later', async () => {
+    expect(ui.updateMatch).not.toHaveBeenCalled();
+    finish();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ui.updateMatch).toHaveBeenCalledExactlyOnceWith(FIRST.status, undefined, false);
+    const [shown] = ui.showMatch!.mock.invocationCallOrder;
+    expect(ui.updateMatch!.mock.invocationCallOrder[0]).toBeGreaterThan(shown!);
+    expect(view.render).not.toHaveBeenCalled();
+  });
+
   test('a key that is held then drives from the first step, and a tap before is over', async () => {
     for (const code of ['KeyW', 'Digit1', 'KeyD']) press(code);
     for (const code of ['Digit1', 'KeyD']) up(code);
@@ -391,6 +401,18 @@ test('a match starts at the speed of its level, or at the one that the player ch
   choose({ level: 'medium' });
   choose({ level: 'easy' });
   expect(startedWith()).toMatchObject({ options: { level: 'easy', pace: 'full' } });
+});
+
+test('in the menu a new speed goes to nobody: a match to judge may be there, with bots alone', () => {
+  choose({ side: 'red' });
+  actions.start('solo-match');
+  answerReady();
+  actions.quit();
+  choose({ modeId: 'judging' });
+  answerReady();
+  worker.sent.length = 0;
+  choose({ pace: 'full' });
+  expect(worker.sent).toEqual([]);
 });
 
 test('the picture hears what the menu hides, once per change', () => {
@@ -1373,6 +1395,17 @@ describe('two people', () => {
       { type: 'pace', pace: 'calm', team: 'red' },
       { type: 'pace', pace: 'normal', team: 'blue' },
     ]);
+  });
+
+  test('in the menu a new speed of a friend goes to nobody', () => {
+    choose({ friend });
+    startTwo();
+    actions.quit();
+    choose({ modeId: 'judging' });
+    answerReady();
+    worker.sent.length = 0;
+    choose({ friend: { ...friend, pace: 'calm' } });
+    expect(worker.sent).toEqual([]);
   });
 
   test('a pause and a lost window stop both', () => {

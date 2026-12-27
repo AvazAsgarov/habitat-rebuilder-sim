@@ -40,7 +40,7 @@ export const MATCHES: readonly JudgedMatch[] = [
   },
   {
     skill: 'champion',
-    blue: bot('tree-lifter', 'P-FIELD', 'P-CROSS'),
+    blue: bot('tree-lifter', 'P-FIELD', 'P-CROSS', 'P-HELD'),
     red: bot('class-bot-plus', 'P-HIT', 'P-TOUCH', 'P-LOOSE'),
   },
   {

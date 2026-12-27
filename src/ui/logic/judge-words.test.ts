@@ -23,6 +23,26 @@ test('the rule that was missed most is the one to look out for', () => {
   expect(missed('P-HIT', 'P-CROSS')).toBe('P-HIT');
 });
 
+test('what the rules leave open is said as it is, with what we count', () => {
+  const ruling = (more: object) =>
+    rulingWords({
+      kind: 'open',
+      call: null,
+      violation: { rule: 'P-HIT', team: 'red', time: 1, until: 1, isOpen: true, ...more },
+    });
+  expect(ruling({}).title).toBe('Hard to say');
+  const { title, text } = ruling({ byPush: true, isOurs: true });
+  expect(title).toBe('Rule not clear');
+  expect(text).toMatch(/^Red.*pushed it away\. We count it/);
+});
+
+test('a crossing beside the nursery is told as one', () => {
+  const violation = { rule: 'P-CROSS', team: 'blue', time: 1, until: 1, inLane: true } as const;
+  expect(rulingWords({ kind: 'missed', call: null, violation }).text).toContain(
+    'out of the nursery',
+  );
+});
+
 test('after a wrong call nobody hears what the right one is', () => {
   const call = { rule: 'P-HIT', team: 'blue', time: 20 } as const;
   const said = (kind: 'wrong-team' | 'wrong-rule' | 'nothing') =>

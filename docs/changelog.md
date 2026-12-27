@@ -26,6 +26,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 **For contributors**
 
 - `src/modes/tournament` holds the teams and the table as pure functions. `npm run measure:tournament` plays the matches of the other teams. [How it works](design/simulator-design.md#tournament).
+- Matches of a bot that nobody watches go through the same `Session` as those in the app. So the numbers of the bot and of the other teams in a tournament have the same end: everything comes to rest first, for three seconds at most. The player for them is `src/modes/testing/play-bot.ts`.
 - `src/sound` is a new layer beside `src/render`. The page makes all sounds itself with the Web Audio API, without sound files and without packages. [How and why](design/simulator-design.md#sound).
 
 ## 0.7.0 Think like a team, not released yet
@@ -51,14 +52,16 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - On a slow computer the clock and the keys now wait for the first picture of a match. Before, the display was there while the keys did nothing yet.
 - Safari: the choices on the home screen and in the pause menu stand in line again, `Backspace` can no longer leave the page, and `Enter` starts what you clicked last.
 - A browser that is too old for the simulator says so. The page stayed empty before.
+- The ring under the hand changes its size as calmly on a fast screen as on a slow one.
 
 **For contributors**
 
 - `npm run measure:lab` plays the matches of the strategy lab without a page.
+- When GitHub measures drills or judged matches and a command fails, it stops. A test compares the robots, drills and matches in these workflows with the code, so a new robot is not forgotten.
 - A mode says in `group` where the home screen shows it. A page is one line in `src/ui/screens/home/index.ts`.
 - The 3D view loads after the menu. A test fails when the page loads more than 300 kB before the menu, or more than 3 MB in all.
 
-## 0.6.0 Two players, not released yet
+## 0.6.0 Two players, 2026-12-27
 
 Two people, one keyboard: against each other, or one robot with a driver and an operator.
 
@@ -89,11 +92,14 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 
 - Loose cones hardly slow your robot down any more, as real foam would. Before, twelve cones in one block stopped every robot at low power, and so did a single cone between a robot and the wall beside it.
 - The lifts of Tree Lifter and Roller Tube bend a little when they hit something, as thin metal does. Before, a wall could give them more energy than they brought, and some landed on their backs.
+- A cone tips more easily, because its weight now sits where its shape has it, 7 mm higher than before. A whole tree in the claw of Tree Lifter falls apart on the bumper when you cross it fast. So the display says when to hold `Shift`, and the recipe of the robot does, too. At Calm speed nothing falls.
+- Pressed foam no longer shoots a robot across the field. In 200 rough matches that happened twice in version 0.5.0 and not once now.
 - A crash into a wall stops your robot instead of throwing it back. At full speed it now goes back 1 to 6 cm; before, it was up to 27 cm.
 - With breakdowns on, a calm hit at a wall never costs you the servo of the hand. At full speed with the hand out, the two lifts always lose it.
 - The display waits until the hand has let go before it says "Take the hand away". Whoever left too soon pulled the tree over.
+- Three stars never ask for more than our exact driver reaches. With Roller Tube in Precision they did.
 - Foam drives differently now, so nobody has to beat a best run of an older version. The list still shows those runs, with their version.
-- A hand that is too low for the bumper stops the robot there. Now the display says so and names the key that lifts it.
+- A hand that is too low for the bumper stops the robot there. Now the display says so and names the key that lifts it. It says the same when your hand is still down in a container and you want to drive off.
 - The countdown stands in the clock instead of the middle of the field, so you see the pieces and can plan. What to do now stands above the keys instead of over the containers.
 - The learning path never asks for what you have shown already. A piece carried over the bumper counts in every mode, and so do a block and a tree in a drill. The first two steps have no clock.
 - Every result says what to try next, also when it has finished a step. If that is only another setting, such as Normal speed or the red side, a button plays again with it.
@@ -118,6 +124,7 @@ Two people, one keyboard: against each other, or one robot with a driver and an 
 - The speed of the bot fits its level: Rookie drives at Calm, Regular at Normal and Champion at Full.
 - The bot does better when you push or ram it, but it still loses points then, and often more than it earns. It looks at your robot before it drives off, goes round it and carries on somewhere else. Shoved over the line, it drives straight back. When it works itself free at a container, it stays on its side. When it finds no way, it asks for a rescue instead of standing still for up to two minutes.
 - The bot no longer drives into a robot that lies on its back.
+- With a whole tree in the claw, Tree Lifter's bot slows down at the bumper, as the app tells you to. Left alone, the Champion now mostly builds seven trees, not eight.
 - With nothing left to do, the bot drives back to its start. Near the end it takes no piece that it cannot bring away in time, and above the nursery it lets go of what it holds.
 - After a repair the bot lifts its hand first. Before, it could push away every piece that it wanted to take.
 - The bot carries blocks and cones that fell over off its side. A piece that it missed twice it leaves alone.

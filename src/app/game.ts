@@ -466,10 +466,11 @@ export class Game implements UiActions {
     this.ui.updateSettings(this.settingsHere);
   }
 
+  /** Without a match the worker may hold one to judge, in which nobody but bots drives. */
   private changePace(pace: Pace, team: Team): void {
+    if (this.screen !== 'match' && this.screen !== 'paused') return;
     this.send({ type: 'pace', pace, team });
-    const isPlaying = this.screen === 'match' || this.screen === 'paused';
-    if (isPlaying) this.runToBeat.changePace(pace);
+    this.runToBeat.changePace(pace);
   }
 
   chooseCamera(camera: CameraMode, team?: Team): void {
@@ -739,7 +740,7 @@ export class Game implements UiActions {
   }
 
   /** The display, the clock and the keys come with the picture, so that nobody drives blind. */
-  private begin({ setup, options }: Ready): void {
+  private begin({ setup, options, first }: Ready): void {
     this.live = null;
     this.screen = 'match';
     this.ui.showMatch(this.mode, this.settingsHere, this.step, this.isCrew, this.round);
@@ -748,8 +749,15 @@ export class Game implements UiActions {
     this.speed.start();
     this.lastTree.start();
     this.ui.showSpeedHelp(null);
+    // The next status comes only after one more picture, and a slow computer needs long for that.
+    this.showStatus(first.status);
     // The window may have lost its focus while the match was loading.
     if (!document.hasFocus()) this.pause();
+  }
+
+  private showStatus(status: SessionStatus): void {
+    const isFriendFree = this.isAgainstFriend && this.view.isFree(TEAM_AT.right);
+    this.ui.updateMatch(status, this.view.isFree(), isFriendFree);
   }
 
   private receive(message: FromWorker): void {
@@ -784,8 +792,7 @@ export class Game implements UiActions {
     this.sound.push(scene, status, performance.now());
     this.sound.celebrate(worthy);
     this.lastTree.watch(moments);
-    const isFriendFree = this.isAgainstFriend && this.view.isFree(TEAM_AT.right);
-    this.ui.updateMatch(status, this.view.isFree(), isFriendFree);
+    this.showStatus(status);
     this.checkPath(status);
     this.runToBeat.watch(status, scene);
     this.ui.showSpeedHelp(this.speedHelp(status, message.isSlow));
