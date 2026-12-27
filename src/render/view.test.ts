@@ -1,10 +1,12 @@
 import {
+  InstancedMesh,
   Matrix4,
   Mesh,
   Texture,
   Vector3,
   WebGLRenderTarget,
   type Camera,
+  type EventDispatcher,
   type Material,
   type Scene,
 } from 'three';
@@ -41,7 +43,20 @@ const asked = vi.hoisted(() => ({
   outlined: [] as Mesh[],
   /** The card has done all that it was asked for. */
   isFinished: true,
+  /** Shapes, copies and materials that were drawn and not thrown away. */
+  held: new Set<object>(),
 }));
+
+/** The card keeps what it draws until it is told that nobody needs it any more. */
+const hold = (thing: EventDispatcher<{ dispose: object }>): void => {
+  if (asked.held.has(thing)) return;
+  asked.held.add(thing);
+  const letGo = (): void => {
+    asked.held.delete(thing);
+    thing.removeEventListener('dispose', letGo);
+  };
+  thing.addEventListener('dispose', letGo);
+};
 
 // Everything but the graphics card is real.
 vi.mock('three', async (original) => ({
@@ -74,6 +89,11 @@ vi.mock('three', async (original) => ({
     }
     render(scene: Scene, camera: Camera): void {
       asked.pictures++;
+      scene.traverseVisible((thing) => {
+        if (!(thing instanceof Mesh)) return;
+        for (const part of [thing.geometry, thing.material].flat()) hold(part);
+        if (thing instanceof InstancedMesh) hold(thing);
+      });
       if (scene.overrideMaterial) {
         asked.outlined = [];
         scene.traverseVisible((thing) => {
@@ -736,6 +756,43 @@ describe('the view', () => {
     expect(run(0.1)).toEqual([]);
     view.celebrate(news);
     expect(run(0.2)).toEqual(['+30']);
+  });
+
+  it('holds no more after many matches than after the first ones', () => {
+    const [own, ...others] = ROBOTS.map(({ id }) => id);
+    const show = (status: object): void => {
+      view.push(scene, { elapsed: now / 1000, scores: {}, ...status } as SessionStatus, now);
+      run(0.1);
+    };
+    const round = (): number => {
+      // In the menu, with a look at every robot.
+      for (const id of [...others, own!]) {
+        view.showIdle(id);
+        run(0.05);
+      }
+      // A match in which a chain jumps off, a robot is rescued and the referee is asked.
+      start();
+      show({ damage: { red: { hardHits: 1, hitAgo: 0, broken: ['left-front-chain'], worn: [] } } });
+      show({ rescues: { red: { since: 1 } } });
+      view.show(scene, { elapsed: 0 } as SessionStatus);
+      view.mark({
+        ...{ kind: 'penalty', team: 'blue', rule: 'P-LOOSE', points: -50, count: 1, pieces: [0] },
+        ...{ time: 10, first: 10, from: 7, to: 12, at: [0, 0, 0.8] },
+      });
+      run(0.5);
+      // A drill against the best run.
+      const area = { minX: -1, maxX: -0.9, minZ: -1, maxZ: -0.9 };
+      view.load({ pieces: [], robots: [setup.robots[0]!] }, ['blue']);
+      const poseAt = (): Float32Array => scene.robots[0]!;
+      view.setGhost(packTrack(own!, 'blue', { seconds: 9, poseAt }));
+      const drill = { value: 1, marks: [{ kind: 'goal', area }] };
+      const alone = { pieces: new Float32Array(), robots: [scene.robots[0]!] };
+      view.push(alone, { elapsed: 1, drill } as unknown as SessionStatus, now);
+      run(0.5);
+      return asked.held.size;
+    };
+    const first = round();
+    expect([round(), round()]).toEqual([first, first]);
   });
 
   it('celebrates nothing in the menu', () => {
