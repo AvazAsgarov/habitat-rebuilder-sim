@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
+import { ROBOTS as ALL } from '../../src/robots';
 import { drawRarely } from './draw-rarely';
 import { tabTo } from './keyboard';
-import { ROBOTS as ALL } from '../../src/robots';
 import { matchBegins, pauseMenu } from './pages';
 import { expect, test } from './problems';
 
