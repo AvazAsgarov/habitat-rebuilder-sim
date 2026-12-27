@@ -10,6 +10,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - Whoever crosses the bumper with an empty hand reads what is missing: "Now with a piece."
 - A hand that closes on nothing says so: "Missed. Put the ring on the block." The display also says when the hand was still too high, and when a piece fell out of it.
 - A piece that lies loose on your own side has a line of its own. It costs 50, and pieces near the wheels like to ride along over the bumper.
+- A screen reader first hears what has just happened, such as points or what going back costs, and the next move after that. Before, the next move could push such news away.
 - The last 30 seconds say what the task is: "Decide what brings most." Its result counts in one way. Before, the sentence below the points named prices, and the list gains.
 - The nursery rush counts the same four steps on the board and in the result: "You had 2 of 4: the third piece was missing."
 - Precision says where the smallest room is measured: "to a wall or the other tree".

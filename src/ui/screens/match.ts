@@ -18,6 +18,7 @@ import { createGuide, type Guide } from '../logic/guide';
 import { NO_HINT } from '../logic/hints';
 import { ALONE, crewSigns, nameOf as nameOfKey, pageKey } from '../logic/key-names';
 import { CAMERA_NAMES, SKILL_NAMES } from '../logic/names';
+import { Speech } from '../logic/speech';
 import { spokenWords } from '../logic/spoken';
 import { SIDE_NAMES, sideOf, withName } from '../logic/team-words';
 import { matchName } from '../logic/tournament-words';
@@ -78,6 +79,8 @@ export interface SoloMatchScreen extends MatchScreen {
   forgetAfter(time: number): void;
 }
 
+const seconds = (): number => performance.now() / 1000;
+
 /** What going back costs, on the plate that counts it. */
 const PRACTICE = 'Practice: no best score';
 
@@ -94,6 +97,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   let isShared = false;
   let signs = ALONE;
   let ownRobot: RobotDefinition;
+  let speech: Speech;
 
   const soloBoard = createSoloBoard();
   const duelBoard = createDuelBoard();
@@ -117,7 +121,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   const setRewinds = onChange((count: number) => {
     rewinds.hidden = count === 0;
     rewindCount.textContent = formatCount(count, 'rewind');
-    if (count > 0) announce(`${rewindCount.textContent}. ${PRACTICE}`);
+    if (count > 0) speech.news(`${rewindCount.textContent}. ${PRACTICE}`, seconds());
   });
 
   // Camera and pause
@@ -160,8 +164,6 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   const spoken = el('p', { class: 'only-spoken', role: 'status' });
   const announce = liveText(spoken);
   const hint = createHintLine(() => isShared);
-  /** Said once for each move, with its keys. */
-  const say = onChange((line: string) => line && announce(line));
 
   const countdown = createCountdown();
 
@@ -232,7 +234,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       news.start({ team, isFriends: false, isDuel: isDuel(), rival });
       penalties.start(mode.seconds, isDuel() ? nameOf : null);
       announce('');
-      say('');
+      speech = new Speech(announce);
       counters.reset();
       hint.set(NO_HINT);
       countdown.start(round ? matchName(round) : undefined);
@@ -258,13 +260,15 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       const { shown, said } = guide.lines(status, { pace, signs }, performance.now());
       hint.set(shown);
       // Nothing else is said in a drill, so its old task goes even when there is no new one.
-      if (said) (drill ? announce : say)(spokenHint(said));
+      if (said && drill) announce(spokenHint(said));
+      else if (said) speech.line(spokenHint(said), seconds());
     },
     reachStep(next) {
       if (!last || !guide.step) return;
       const text = `Step ${SKILLS.indexOf(guide.step) + 1} done`;
       news.addStep(text);
-      say(`${text}. ${spokenHint(guide.reachStep(next, last, performance.now()))}`);
+      const goal = spokenHint(guide.reachStep(next, last, performance.now()));
+      speech.news(`${text}. ${goal}`, seconds(), goal);
     },
     setBest: (best) => drillBoard.setBest(best),
     setGap: (gap) => drillBoard.setGap(gap),
@@ -285,7 +289,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       if (!last) return;
       for (const moment of moments) {
         const words = spokenWords(moment, last.scores, { team, isFriends: false });
-        if (words) announce(withName(words, rival));
+        if (words) speech.news(withName(words, rival), seconds());
       }
     },
     setSettings(settings) {

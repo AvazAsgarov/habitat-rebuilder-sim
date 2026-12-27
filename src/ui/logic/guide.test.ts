@@ -172,6 +172,16 @@ test('what going back has changed shows at once', () => {
   expect(one.lines(during(), BY, 1).shown).toEqual(goalLine(CROSS, during(), LIFTER, 'easy'));
 });
 
+test('whoever goes back has read the goal, and sees the next move', () => {
+  const one = guide({ step: CROSS });
+  one.reachStep(BLOCK, during({}, { elapsed: 50 }), 0);
+  one.goBackTo(20);
+  const { shown } = one.lines(during({}, { elapsed: 20 }), BY, 0);
+  expect(shown).toEqual(goalLine(BLOCK, during(), LIFTER, 'easy'));
+  // Whatever comes next is new again.
+  expect(one.reachStep(TREE, during({}, { elapsed: 60 }), 1)).toEqual(goalOf(TREE, 'blue'));
+});
+
 test('a drill says its own task with the keys for it, also behind a warning', () => {
   const drill = { task: 'Take the block:', keys: ['grip'] };
   const line = { text: drill.task, keys: [keyFor('grip')] };
