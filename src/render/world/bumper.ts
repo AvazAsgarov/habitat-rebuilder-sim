@@ -6,6 +6,7 @@ import { LID_COLOR, RUBBER_COLOR } from '../shade/palette';
 import { FLOOR_SHADE_SIZE, TREAD_SIZE } from '../shade/recipes';
 import { Sculpt, type Finish } from '../shade/sculpt';
 import { surfaceMaterial } from '../shade/surface';
+import type { Steps } from '../steps';
 
 const RUBBER: Finish = { color: RUBBER_COLOR, roughness: 1 };
 const LID: Finish = { color: LID_COLOR, roughness: 0.8 };
@@ -18,7 +19,7 @@ const POCKET = { length: 0.052, from: 0.3, to: 0.86, depth: 0.022 };
 /** Black hinge strips that bite into the lid on the far side. */
 const HINGES = { count: 4, length: 0.12, depth: 0.0125 };
 
-export function buildBumper(tread: Texture, floorShade: Texture): Mesh {
+export function* buildBumper(tread: Texture, floorShade: Texture): Steps<Mesh> {
   const shape = new Sculpt();
   const left = -FIELD_SIZE / 2;
   const z0 = BUMPER.centerZ;
@@ -55,6 +56,7 @@ export function buildBumper(tread: Texture, floorShade: Texture): Mesh {
 
   const profile = BUMPER_PROFILE;
   for (let from = left; from < -left - 0.001; from += BUMPER.segment) {
+    yield;
     const x0 = from + (from === left ? 0 : SEAM / 2);
     const x1 = Math.min(from + BUMPER.segment - SEAM / 2, -left);
     const pockets = POCKETS.map((share) => from + share * BUMPER.segment).filter(

@@ -6,6 +6,8 @@ import { beforeAll, expect, test } from 'vitest';
 const KB = 1000;
 /** Before the menu can be used. */
 const FIRST = 300 * KB;
+/** What lies behind the menu until the field is there. */
+const STILL = 15 * KB;
 /** The whole game with everything in it, without films. */
 const ALL = 3000 * KB;
 
@@ -35,6 +37,12 @@ test('the menu comes with a small part of the page', () => {
   expect(first).toHaveLength(7);
   const help = `Load with import() what the menu does not need:\n${list(first)}`;
   expect(sizeOf(first), help).toBeLessThan(FIRST);
+});
+
+test('the still picture is there long before the field', () => {
+  const still = [...files.keys()].filter((name) => /field-(blue|red)-[^/]+\.webp$/.test(name));
+  expect(still).toHaveLength(2);
+  for (const name of still) expect(files.get(name)!.length, name).toBeLessThan(STILL);
 });
 
 test('the whole game stays small', () => {

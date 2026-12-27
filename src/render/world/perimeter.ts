@@ -12,6 +12,7 @@ import { FIELD_SIZE, MAT_THICKNESS, WALL_HEIGHT, WALL_THICKNESS } from '../../sp
 import { BLACK_PART, BLACK_RAIL, STEEL } from '../shade/palette';
 import { Sculpt } from '../shade/sculpt';
 import { surfaceMaterial } from '../shade/surface';
+import type { Steps } from '../steps';
 
 const PANELS = 3;
 const RAIL = 0.0254;
@@ -24,7 +25,7 @@ export interface Perimeter {
   setEnvironment(environment: Texture): void;
 }
 
-export function buildPerimeter(): Perimeter {
+export function* buildPerimeter(): Steps<Perimeter> {
   const length = FIELD_SIZE + 2 * WALL_THICKNESS;
   const middle = FIELD_SIZE / 2 + WALL_THICKNESS / 2;
   const floor = -MAT_THICKNESS;
@@ -32,6 +33,7 @@ export function buildPerimeter(): Perimeter {
   const sheets = new Sculpt();
 
   for (let side = 0; side < 4; side++) {
+    yield;
     // Seen from outside: x along the wall, z out of the field.
     frame.within([0, 0, 0], fromAxisAngle([0, 1, 0], (side * Math.PI) / 2), () => {
       frame.finish(BLACK_RAIL);
@@ -80,6 +82,7 @@ export function buildPerimeter(): Perimeter {
     });
   }
 
+  yield;
   const frameMesh = new Mesh(
     frame.build(),
     surfaceMaterial({ vertexColors: true, roughness: 1, metalness: 1 }, { perVertex: true }),

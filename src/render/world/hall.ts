@@ -22,10 +22,13 @@ import { rehearse } from '../rehearsal';
 import { FLOOR_SHADE_SIZE, PARQUET_SIZE } from '../shade/recipes';
 import { Sculpt, type Finish } from '../shade/sculpt';
 import { surfaceMaterial } from '../shade/surface';
+import type { Steps } from '../steps';
 import { daylight } from './daylight';
 import { BARS, HALL, WINDOWS, type Pane } from './windows';
 
 const FLOOR = -MAT_THICKNESS;
+/** Corners of the room that get their light in one step. */
+const CORNERS = 1000;
 
 const plain = (color: number, glow?: number): Finish => ({
   color,
@@ -46,7 +49,7 @@ const SKY = new Color(5.4, 6, 6.6);
 const HOOP = { reach: 1.16, z: 1 } as const;
 const LAMPS = Array.from({ length: 4 }, (_, i) => -7 + i * 4.8);
 
-function buildRoom(): BufferGeometry {
+function* buildRoom(): Steps<BufferGeometry> {
   const { minX, maxX, minZ, maxZ, top } = HALL;
   const room = new Sculpt();
 
@@ -76,6 +79,7 @@ function buildRoom(): BufferGeometry {
     { corner: [maxX, 0, maxZ], along: [-1, 0, 0], normal: [0, 0, -1], length: width },
   ];
   for (const { corner, along, normal, length } of walls) {
+    yield;
     const at = (s: number, y: number, out = 0): Vec3 => [
       corner[0] + along[0] * s + normal[0] * out,
       y,
@@ -98,6 +102,7 @@ function buildRoom(): BufferGeometry {
         ]);
     }
   }
+  yield;
   patches([minX, top, minZ], [width, 0, 0], [0, 0, depth], CEILING);
   for (let i = 0; i < 6; i++) {
     room
@@ -105,6 +110,7 @@ function buildRoom(): BufferGeometry {
       .box([width, 0.42, 0.2], [(minX + maxX) / 2, top - 0.21, minZ + 1.9 + i * 3.9], 0.01);
   }
 
+  yield;
   // Furniture along the walls: far away, simple, in quiet colours.
   for (const x of [-4.2, 1.2, 6.6]) {
     room.finish(BENCH).box([2.6, 0.05, 0.28], [x, 0.36, minZ + 0.75], 0.006);
@@ -119,6 +125,7 @@ function buildRoom(): BufferGeometry {
       room.box([0.9, 0.035, 0.03], [x + 0.46, 0.18 + r * 0.185, minZ + 0.17], 0.006);
     }
   }
+  yield;
   room.finish(GYM_MAT);
   for (let k = 0; k < 4; k++) {
     room.box([1.9, 0.1, 1.15], [maxX - 1.5, 0.05 + k * 0.105, -5.2 + (k % 2) * 0.03], 0.02);
@@ -136,6 +143,7 @@ function buildRoom(): BufferGeometry {
     room.box([0.025, 0.025, 0.45], [x + side * (HOOP.reach + 0.22), 3.05, HOOP.z], 0.004);
   }
   for (const pane of WINDOWS) frames(room, pane);
+  yield;
 
   // Multiply by the daylight, then add what shines by itself.
   const geometry = room.build();
@@ -143,6 +151,7 @@ function buildRoom(): BufferGeometry {
   const normal = geometry.getAttribute('normal');
   const color = geometry.getAttribute('color');
   for (let i = 0; i < position.count; i++) {
+    if (i % CORNERS === 0) yield;
     const light = daylight(
       position.getX(i),
       position.getY(i),
@@ -250,19 +259,21 @@ export interface Hall {
   capture(renderer: WebGLRenderer): Promise<WebGLRenderTarget>;
 }
 
-export function buildHall(textures: {
+export function* buildHall(textures: {
   parquet: Texture;
   floorShade: Texture;
   beams: Texture;
-}): Hall {
+}): Steps<Hall> {
   const unlit = new MeshBasicMaterial({ vertexColors: true });
-  const room = new Mesh(buildRoom(), unlit);
+  const room = new Mesh(yield* buildRoom(), unlit);
+  yield;
   const lights = new Mesh(buildLights(), unlit);
   // A camera exposed for the field shows windows as soft white, not as coloured glare.
   lights.material = new MeshBasicMaterial({
     vertexColors: true,
     color: new Color().setScalar(0.27),
   });
+  yield;
 
   const { minX, maxX, minZ, maxZ } = HALL;
   const [w, d] = [maxX - minX, maxZ - minZ];

@@ -10,6 +10,7 @@ import type { Team } from '../../spec/field';
 import { ARM_GEARS } from '../../spec/kit';
 import { ALUMINIUM, BLACK_PART, CABLE, CHARCOAL, ORANGE, PAD } from '../shade/palette';
 import { roundedRect, Sculpt, type Outline } from '../shade/sculpt';
+import type { Steps } from '../steps';
 import {
   chassisOf,
   drawBearingPlate,
@@ -47,7 +48,7 @@ import {
   shaft,
   slider,
 } from './kit';
-import { allFittings, breakable, draws, type Gearing, type RobotBuilder } from './types';
+import { allFittings, breakable, drawsInSteps, type Gearing, type RobotBuilder } from './types';
 
 const HALF = EXTRUSION / 2;
 const FLAT = fromAxisAngle([1, 0, 0], -Math.PI / 2);
@@ -68,23 +69,26 @@ const MOTOR_Z = -0.0222;
 const WIRE = 0.0016;
 const LOOP = { radius: 0.0082, start: -0.0215, end: -0.0165 } as const;
 
-function frame(robot: RobotDefinition, team: Team): BufferGeometry {
+function* frame(robot: RobotDefinition, team: Team): Steps<BufferGeometry> {
   const s = new Sculpt();
   const chassis = chassisOf(robot);
   const pivot = partOf(robot, 'arm').at;
   const [x, y] = pivot;
   const drive: Vec3 = [x, y - DRIVE_DOWN, 0];
-  drawChassis(s, robot, team);
+  yield* drawChassis(s, robot, team);
   drawTower(s, chassis);
+  yield;
   for (const at of [pivot, drive]) {
     for (const side of [-1, 1] as const) drawBearingPlate(s, chassis, at, side);
     shaft(s, 2 * plateFace(chassis), at);
+    yield;
   }
   const post = chassis.tower.size[2] / 2 - EXTRUSION;
   collar(s, [x, y, COLLAR / 2 - post]);
 
   // The arm's motor is screwed to the left upright.
   s.within([drive[0], drive[1], MOTOR_Z], null, () => coreHexMotor(s));
+  yield;
   const { electronics, tower, top, shelf } = chassis;
   s.finish(CABLE).cable(
     [
@@ -116,6 +120,7 @@ function frame(robot: RobotDefinition, team: Team): BufferGeometry {
   for (const at of [top + 0.058, drive[1] - 0.026, y - 0.04]) {
     s.box([EXTRUSION + 0.0046, 0.0025, EXTRUSION + 0.0014], [front - HALF, at, middle], 0.0006);
   }
+  yield;
   return s.build({ occlusion: true, floor: 0 });
 }
 
@@ -134,7 +139,7 @@ const forkOf = (length: number, height: number): Outline => [
   [length - 0.054, height / 2],
 ];
 
-function arm(robot: RobotDefinition): BufferGeometry {
+function* arm(robot: RobotDefinition): Steps<BufferGeometry> {
   const s = new Sculpt();
   const beam = boxOf(robot, 'arm', 0);
   const [length, height] = beam.size;
@@ -142,6 +147,7 @@ function arm(robot: RobotDefinition): BufferGeometry {
   const [from, to] = [0.0125, length - 0.026];
   for (const y of [-HALF, HALF]) extrusion(s, to - from, [(from + to) / 2, y, 0], 'x', [-1, 1]);
   for (const z of [-1, 1] as const) {
+    yield;
     const screws = (xs: readonly number[]): void => {
       for (const x of xs) for (const y of [-HALF, HALF]) bolt(s, [x, y, 0.0015 * z], 'z', z);
     };
@@ -159,6 +165,7 @@ function arm(robot: RobotDefinition): BufferGeometry {
       screws([length / 2 - 0.0095, length / 2 + 0.0095]);
     });
   }
+  yield;
   // The large gear is bolted to the arm, on spacers.
   const face = GEAR_Z - GEAR_WIDTH / 2;
   s.within([0, 0, GEAR_Z], null, () => gear(s, LARGE_GEAR));
@@ -172,6 +179,7 @@ function arm(robot: RobotDefinition): BufferGeometry {
     s.finish(CHARCOAL).cylinder(0.0032, gap, [x, y, ARM_FACE + gap / 2], 'z', 8);
     bolt(s, [x, y, GEAR_Z + GEAR_WIDTH / 2], 'z');
   }
+  yield;
   // The shaft of the wrist. On the left the servo holds the claw.
   shaft(s, 0.031, [length, 0, 0.0075]);
 
@@ -440,8 +448,8 @@ function servoGearing(robot: RobotDefinition): Gearing {
 
 export const buildClassBotPlus: RobotBuilder = (robot, team) => ({
   parts: {
-    frame: draws(() => frame(robot, team), { painted: true }),
-    arm: () => arm(robot),
+    frame: drawsInSteps(() => frame(robot, team), { painted: true }),
+    arm: drawsInSteps(() => arm(robot)),
     claw: () => claw(robot),
     'jaw-left': () => jaw(robot, 'jaw-left'),
     'jaw-right': () => jaw(robot, 'jaw-right'),

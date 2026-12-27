@@ -17,6 +17,8 @@ import type { Vec3 } from '../../../shared/math';
 import { FIELD_SIZE } from '../../../spec/field';
 import { daylight, sunlight } from '../daylight';
 
+/** Points that get their soft shade in one step. */
+export const POINTS = 250;
 /** Brightest colour that fits into an attribute. */
 const BRIGHTEST = 3;
 const SUN = [1.05, 0.9, 0.68] as const;

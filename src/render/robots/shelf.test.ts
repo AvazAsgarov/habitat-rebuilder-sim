@@ -3,7 +3,7 @@ import type { BufferGeometry } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { robotBuilder } from './index';
 import { RobotShelf, type DrawnRobot } from './shelf';
-import { ROBOTS } from '../../robots/index';
+import { getRobot, ROBOTS } from '../../robots/index';
 import { chainOf } from '../../sim/robot/chains';
 import { DRAWN } from '../testing/drawn';
 
@@ -51,6 +51,32 @@ describe('robot shelf', () => {
     const before = count();
     shelf.get(first.id, 'blue');
     expect(count()).toBe(before);
+  });
+
+  it('draws no large shape in one go, because the menu answers only between two steps', () => {
+    for (const { id } of ROBOTS) {
+      const { parts, wheels, gears, fittings } = robotBuilder(id)(getRobot(id), 'blue');
+      for (const [name, draw] of Object.entries({ ...parts, ...wheels, ...gears, ...fittings })) {
+        const { count } = draw().getAttribute('position');
+        // A step is a function of its own, so only the number of steps can be counted.
+        const steps = draw.steps ? [...draw.steps()].length + 1 : 1;
+        expect(count / steps, `${id}: ${name}`).toBeLessThan(7000);
+      }
+    }
+  });
+
+  it('gives a robot that it has only begun to draw', () => {
+    const shelf = new RobotShelf();
+    shelf.get(first.id, 'blue');
+    const isBegun = (): boolean =>
+      shelf['places'].get(`${second.id} blue`)?.missing[0]?.begun !== undefined;
+    while (!isBegun()) expect(shelf.work(0, 'blue')).toBe(false);
+    const look = shelf.get(second.id, 'blue');
+    const alone = new RobotShelf().get(second.id, 'blue');
+    for (const [id, shape] of Object.entries(alone.parts)) {
+      const { array } = look.parts[id]!.getAttribute('position');
+      expect(array, id).toEqual(shape.getAttribute('position').array);
+    }
   });
 
   it('works in small steps: first the shade of the robot on screen, then the other robots', () => {
