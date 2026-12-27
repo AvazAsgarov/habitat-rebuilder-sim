@@ -27,7 +27,7 @@ const FIRST = 'Get over the bumper';
 const SECOND = 'Place a block';
 const DRILL = 'Two trees in one container';
 const WIDEST = 'Three trees in one match';
-const drills = ['precision', 'ramp-run', 'nursery-rush'];
+const drills = SKILLS.find(({ id }) => id === 'two-stars')!.modeIds;
 const decided = bestRun('last-seconds', 100, { situation: 'missing-cone', date: '2027-01-09' });
 const offer = (page: Page) => page.locator('.next .main-button');
 const link = (page: Page) => page.getByRole('button', { name: /^Path/ });
@@ -89,7 +89,11 @@ test('whoever has done everything gets the oldest record to beat', async ({ page
   await visitWith(page, {
     results: [against('champion', 620, 570), result(560, { trees: 4 })],
     'best-runs': [
-      ...drills.map((id, i) => bestRun(id, 9.7 + i, { date: `2027-01-0${8 - i}` })),
+      ...drills.map((id) =>
+        id === 'nursery-rush'
+          ? bestRun(id, 11.7, { date: '2027-01-06' })
+          : bestRun(id, 9.7, { date: '2027-01-08' }),
+      ),
       decided,
     ],
     steps: ['tournament'],
