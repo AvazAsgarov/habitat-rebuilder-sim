@@ -17,15 +17,16 @@ import { findRescuePlace, RESCUE_SECONDS } from './rescue';
 import { RobotUnit, type UnitState } from './robot-unit';
 import { isOutside, wayBack } from './stray';
 import { apply, compose, inverse } from '../shared/transform';
-import type {
-  BodyRef,
-  ContactPair,
-  RobotCommand,
-  SavedWorld,
-  SceneFrame,
-  World,
-  WorldSetup,
-  WorldState,
+import {
+  RATE,
+  type BodyRef,
+  type ContactPair,
+  type RobotCommand,
+  type SavedWorld,
+  type SceneFrame,
+  type World,
+  type WorldSetup,
+  type WorldState,
 } from './types';
 
 export interface WorldOptions {
@@ -51,7 +52,7 @@ export class PhysicsWorld implements World {
   private readonly snapshots = new Set<Snapshot>();
 
   static async create(setup: WorldSetup, options: WorldOptions = {}): Promise<PhysicsWorld> {
-    return new PhysicsWorld(await loadJolt(options.wasmUrl), setup, options.rate ?? 120);
+    return new PhysicsWorld(await loadJolt(options.wasmUrl), setup, options.rate ?? RATE);
   }
 
   private constructor(

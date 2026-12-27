@@ -4,7 +4,7 @@ import type { Action } from '../../control/types';
 import { getRobot } from '../../robots';
 import type { ReadyPose } from '../../robots/types';
 import { graspedBy, isLifting, isOpening } from '../../rules/hands';
-import { LASTS_SECONDS } from '../../rules/limits';
+import { RATTLE_SECONDS } from '../../rules/limits';
 import { findStacks } from '../../rules/stacks';
 import { StateView } from '../../rules/state-view';
 import { isUpright } from '../../rules/support';
@@ -175,7 +175,7 @@ export class PrecisionJudge implements DrillJudge {
       .find((complaint) => complaint !== null);
     const { time } = view.state;
     if (!because) this.fineAt = time;
-    return because && time - this.fineAt >= LASTS_SECONDS ? { value: null, because } : null;
+    return because && time - this.fineAt >= RATTLE_SECONDS ? { value: null, because } : null;
   }
 
   private complaint(piece: PieceState, inTrees: readonly number[]): string | null {

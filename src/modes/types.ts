@@ -135,8 +135,10 @@ export const seenBy = (status: SessionStatus, team: Team): SessionStatus =>
 /** Everything the match display and the camera need, about 60 times a second. */
 export interface SessionStatus {
   readonly phase: SessionPhase;
-  /** The fastest robot speed so far. The result counts for it, and so do the stars of a drill. */
+  /** The fastest robot speed so far. The result counts for it. */
   readonly pace: Pace;
+  /** All speeds so far, when the player has changed it: the stars of a drill ask for them. */
+  readonly paces?: readonly Pace[];
   /** Seconds left in the countdown, whole match time played, and seconds left (null: no clock). */
   readonly countdown: number;
   readonly elapsed: number;
@@ -226,6 +228,8 @@ export interface MatchResult {
   readonly level: AssistLevel;
   /** The fastest one that the player used. */
   readonly pace: Pace;
+  /** All that the player used, the slowest first. Missing for a match at one speed. */
+  readonly paces?: readonly Pace[];
   readonly team: Team;
   readonly seed: number;
   readonly treeValue: TreeValue;

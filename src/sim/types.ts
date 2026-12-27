@@ -18,6 +18,9 @@ export interface RobotCommand {
   readonly grip: boolean;
 }
 
+/** Physics steps per second, as long as nobody asks for another number. */
+export const RATE = 120;
+
 export const IDLE: RobotCommand = { forward: 0, turn: 0, pose: null, jog: {}, grip: false };
 
 export interface PieceStart {

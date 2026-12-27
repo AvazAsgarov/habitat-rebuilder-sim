@@ -3,7 +3,7 @@ import { Autopilot } from '../../control/autopilot';
 import type { Action } from '../../control/types';
 import { getRobot } from '../../robots';
 import { headingOf, wrapAngle, type Vec2 } from '../../shared/math';
-import type { WorldState } from '../../sim/types';
+import { RATE, type WorldState } from '../../sim/types';
 import { START_POSES } from '../../spec/field';
 import { Session, type SessionOptions, type SessionUpdate } from '../index';
 import { watchedWorld } from './watched-world';
@@ -63,7 +63,7 @@ export function createRoughDriver(robotId: string): (state: WorldState) => Step 
       return { held: [...held], pressed: [...pressed] };
     }
     if (state.time < BUILDS + LIFTED) {
-      return { held: ['forward'], pressed: [], rescue: state.time < BUILDS + 1 / 120 };
+      return { held: ['forward'], pressed: [], rescue: state.time < BUILDS + 1 / RATE };
     }
     const robot = state.robots[0]!;
     const [x, , z] = robot.position;

@@ -7,10 +7,15 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 **Better**
 
 - On your first visit, the first match begins one second sooner, and three seconds sooner on a slow line. What it needs is on its way while you read the menu.
+- The card of a penalty is low and wide now. You see more of the field below it, and it still says why you lost points.
+- With large text or in a small window no card and no list lies on the hint or on the keys any more. The penalty list, with `L`, shows the last five penalties and counts the others.
 - A robot that races towards the driver stays in the picture. At Full speed it could sink behind the keys for a second.
 - The line that says why a match is slow keeps its words while you read it.
 - In the last 30 seconds, pieces that lie close together share one sign: "3 × −50". In a small window with large text their signs covered the pieces before, and one of them stood at a container.
 - A hand that lies against the bumper can also stop the robot from turning. The display now says so there too, and names the key that lifts the hand.
+- Nobody gets three stars for luck any more. With Tree Lifter you got them in the ramp run when you ignored the advice to hold `Shift` over the bumper and the tree happened to stay. Now three stars take `Shift` only while the first wheels climb: 4.6 s at Normal and 4.0 s at Full. After a run the result says when to speed up again. The nursery rush with Tree Lifter also has harder stars at these two speeds. The stars that you have earned stay.
+- The display says that a whole tree *can* fall out on the bumper. That is what happens: at Normal in one of four trips, at Full in one of six. The recipe of Tree Lifter no longer says that you never need `Shift` at Calm. There the tree fell in 6 of 96 trips. [All numbers](robots/robots.md#over-the-bumper-with-a-load).
+- Whoever changes the robot speed in the middle of a drill gets each star at the speed where it is hardest. Before, a faster speed could bring an easier star.
 - The page of each robot also says what a real robot needs and the simulator leaves out: a guard below the chains, a program that saves the fuse, and a full battery.
 
 **For contributors**
@@ -19,6 +24,9 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - GitHub measures robots, drills, matches to judge and the tournament with one workflow, `measure-parts.yml`. The matches of the robots are new there: push a branch `measure-robots/<anything>`. No workflow for them names a robot or a drill any more, so none can be forgotten.
 - `src/sim/frame.ts` says how the numbers of a picture lie. `src/robots/claw.ts` holds what two claws have in common. Each hint for a stuck robot has a file in `src/control/hints`.
 - Gravity, the edges of the nursery and the teeth of the gears are written down once, in `src/spec`.
+- `npm run measure` plays a drill with every way over the bumper where a robot asks for the slow key. The stars come from the best way on which no run failed. A test lists the two robots and speeds in Precision where a faster robot has an easier star.
+- The bot takes its patience, its lanes and its distances from the automatic driver, and no longer from copies. The 120 steps of a second and the side of a team have one place each.
+- Whoever changes a size in `src/spec` or in the tables of the documents now sees a red test. Before, five wrong sizes at once went unnoticed. A second test measures the bodies of a real match: field, bumper, containers, pieces and robots.
 - You can play a new drill or a new robot before anybody has measured it. Before, the game stopped with an error, and so did the measuring itself. The place of the stars says "not measured yet".
 - A new robot passes the tests as soon as it is measured. Some of them had lists with our three robots. A new test says when an arm is too short to reach into a container.
 - [The notes for contributors](../AGENTS.md#adding-things) say step by step how to add a drill and a robot and how the numbers come back from GitHub. We followed them once, from a fresh copy of the project to a measured drill and a measured robot.

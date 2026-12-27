@@ -43,6 +43,7 @@ The physical world knows nothing about the picture, so a match can run without a
 - From the driver's place the robot hides its container exactly while it sets something down, as in the real match. So a small picture opens in the lower corner and shows the hand from the side. The large picture stays still: a camera that moves by itself takes away the feeling for where things are.
 - The camera behind the robot goes to the side at a container, towards the middle of the field, where no wall is in its way.
 - The robot always stands in the part of the picture that score, messages and keys leave free. From above that part holds the whole field.
+- The card of a penalty stands on the right for both teams, low and wide, because the field begins right below it. On the left it would cover the containers of the blue robot.
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="../media/cameras.jpg"><img src="../media/cameras.webp" alt="The same moment from the place of the driver, from behind the robot, from above and from the claw" width="100%"></picture>
 
@@ -153,7 +154,7 @@ The official text gives no numbers for most of this. These are ours, from `src/r
 | Who moves a robot | its own keys have to explain half of its way in the last second | over a second, hammering on the keys adds up to nothing. At each single moment it would look like driving |
 | Rolling on | 0.5 s | measured: from full speed our robots stand still after 0.42 to 0.47 s |
 | Turning | a robot's middle may swing round its front axle | a robot turns about the axle with the grip wheels. The referee takes its place from the wheels of each robot: 13.65 cm in front of the middle |
-| What a drive can do | 1.5 m/s and 6.5 radians per second; less when the driver asks for less | measured: 1.43 m/s and 6.3 radians per second. Movement beyond that comes from the other robot |
+| What a drive can do | 1.5 m/s and 6.5 radians per second; less when the driver asks for less | a little more than our robots [reach on the mat](physics-notes.md#how-fast-the-robots-are). Down from the bumper they are faster for a moment, and that blames nobody: their keys only have to explain half of their way |
 | Way back after being pushed over the border | 2 s from the moment when its wheels work, and the front axle at most 5 cm deeper | enough to stop, turn the wheels round and leave |
 
 The simulator cannot judge intent, so it never disqualifies. From a robot's second hit on, it warns that a real referee might: on the card of the player's own hit, and in the result for both teams.
@@ -307,7 +308,9 @@ They come from measurements, never from a guess. `npm run measure` lets [the aut
 | Two | Halfway between the good runs of the learner, one in four, and three stars. They need practice, and luck hardly ever earns them |
 | Three | The exact driver, in three of four runs. So nobody is asked for more than that |
 
-- Every robot speed has its own stars, so a faster robot has to be driven better. Whoever changes the speed in the middle of a run is measured by the fastest one.
+- Every robot speed has its own stars, and a faster robot has to be driven better. Only Precision has two exceptions: Class Bot Plus has an easier first star at Normal than at Calm, and Roller Tube has easier stars at Full than at Normal, each by 1 mm. That is what the physics gives, and a test lists them.
+- Whoever changes the speed in the middle of a run gets each star at the speed where it is hardest. So a change on the way never makes a star easier.
+- With a whole tree Tree Lifter has three ways over the bumper: slowly until the whole robot is over, as the display says; slowly only while the first wheels go over; or fast all the time. At Normal and Full the automatic driver tries all three, in every drill. The stars come from the best way on which no run failed. In the ramp run that is the second way: three stars need 4.6 s at Normal and 4.0 s at Full. A learner who never holds `Shift` takes 4.9 s and 4.4 s at best. That is worth two stars, but it lost the cone in 9 of 96 runs. Whoever holds it all the way still gets the first star, and then the result says when to speed up again. [How often the tree falls](../robots/robots.md#over-the-bumper-with-a-load).
 - In the ramp run the first star gives 1.6 times that time, because the learner knows the way and a beginner stops to think.
 - In the nursery rush every win is worth the first star: being first is what the drill asks for. The rival of these measurements is a Rookie with the same robot.
 - In the last 30 seconds the automatic driver plays every choice of every situation. One star is for any points won, two for as much as the second best choice, three for as much as the best. Nobody gets a star for doing nothing.

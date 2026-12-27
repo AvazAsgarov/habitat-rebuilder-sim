@@ -3,6 +3,7 @@ import type { DrillResult, MatchResult, SessionStatus } from '../../src/modes/ty
 import { ROBOTS } from '../../src/robots';
 import { event, matchResult, robotStatus } from '../../src/ui/logic/testing';
 import { makeUp, type Say } from './made-up';
+import { overlaps } from './overlaps';
 import {
   chooseMode,
   clock,
@@ -136,6 +137,26 @@ test('a drill shows its number, the stars in reach and the own best run', async 
   await say({ events: [event('P-CARRY')] });
   await expect(lostPoints(page)).toContainText('300');
 });
+
+for (const [width, height, modeId] of [
+  [1280, 720, 'ramp-run'],
+  [1366, 641, 'last-seconds'],
+  [1024, 768, 'ramp-run'],
+  [640, 360, 'ramp-run'],
+] as const) {
+  test(`at ${width} x ${height} a penalty in ${modeId} lies on nothing else`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const say = await play(page, modeId);
+    await say({ isSlow: true });
+    await expect(page.locator('.speed-line')).toBeVisible({ timeout: 30_000 });
+    for (const camera of ['Driver', 'Behind', 'Above', 'Claw']) {
+      await expect(display(page).locator('.tools')).toContainText(`Camera: ${camera}`);
+      await say({ events: [event('P-CROSS')] });
+      await expect.poll(() => overlaps(page, '.card'), camera).toEqual([]);
+      await page.keyboard.press('KeyC');
+    }
+  });
+}
 
 test('in a small window the reason stays in view, also when the run finished a step', async ({
   page,

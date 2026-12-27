@@ -72,13 +72,13 @@ So the upper bar and the hand have no motor that makes them follow. They hang on
 | A turning robot and what it holds are shifted along their curved path | The engine moves everything straight ahead for one step | Without it a held cone creeps out of the claw after a few turns |
 | Lying pieces roll with a resistance of 20 rad/s2 | The engine has no rolling resistance | A fallen cone stops instead of rolling around for the whole match |
 | Walls, mat and containers are thicker on the side nobody sees | A fast piece could jump through a thin wall within one step | None that a player can see |
-| No part of a robot moves faster than 5 m/s, and only wheels and rollers turn faster than 40 rad/s | A last net, for the moments in which the engine gets a push wrong | None in normal play: robots drive at up to 1.66 m/s |
+| No part of a robot moves faster than 5 m/s, and only wheels and rollers turn faster than 40 rad/s | A last net, for the moments in which the engine gets a push wrong | None in normal play: [robots drive](#how-fast-the-robots-are) at up to 1.7 m/s |
 | Pieces are never faster than 8 m/s | Foam this light cannot fall faster through air | None in normal play |
 | Each wheel has 1 mm of springy travel | Stands in for soft tyres and the foam mat | Without it the robot turns at less than half the right speed |
 | Chains, gears, motors and servos are simple boxes and discs | Their real shapes would cost too much computing time | A box can stop a piece up to 1 cm before it reaches the drawn part, and a loose wire can still touch one |
 | Chains and bearings below the frame pass through the bumper | They hang 3 cm above the mat, and the bumper is 5 cm high. When they could touch it, Class Bot Plus got stuck in 10 of 24 slow tries | On a slanted way over the bumper the picture shows a chain up to 15 mm inside it. **A real robot like this needs a guard for its chains, or it can hang on the bumper** |
 | Chains and axles are nearly smooth for foam | They run along with the wheels and carry a piece on. Our shapes for them stand still and would brake on it | With three to five loose pieces at the foot of the bumper, robots stopped for a second or more in 129 of 1,776 tries |
-| Containers are 4.9 in deep and the bumper is 245 x 50 mm; the official text says 4.75 in and 10 x 2 in | These are the sizes of the products that the official page links to | The container rim is 4 mm higher, the bumper 9 mm narrower and 1 mm lower than in the text |
+| Containers are 4.9 in high and the bumper is 245 x 50 mm; the official text says 4.75 in and 10 x 2 in | These are the sizes of the products that the official page links to | The container rim is 4 mm higher, the bumper 9 mm narrower and 1 mm lower than in the text |
 | The mat gives way by 1 mm under a wheel, and not at all under a piece | Too costly to simulate | A cone under a robot stands a little too high, by less than a millimetre |
 | No other air drag | Small at these speeds | Falling and thrown pieces behave slightly too lively |
 | A contact that would push a piece or a robot through the thing it touches is left out for one step | About once in 100,000 contacts the engine takes the opposite direction, and a cone that fell over went through the mat | None that a player can see. [More](#when-the-engine-goes-wrong) |
@@ -155,7 +155,11 @@ Measured in the simulator, the same test for all three:
 |---|---|---|---|
 | Mass | 5.8 kg | 6.0 kg | 6.3 kg |
 | Top speed on the mat | 1.43 m/s | 1.43 m/s | 1.43 m/s |
-| Turning on the spot at full power | 5.2 rad/s | 5.0 rad/s | 5.2 rad/s |
+| For a moment, down from the bumper | 1.65 m/s | 1.65 m/s | 1.65 m/s |
+| Turning on the spot at full power | 5.6 rad/s | 5.2 rad/s | 5.5 rad/s |
+| For a moment, early in that turn | 6.0 rad/s | 5.7 rad/s | 5.8 rad/s |
+
+The keys never ask for full power in a turn: the table of the three paces below has those speeds. A robot that comes down askew reached 1.67 m/s. [A test](../../tests/speeds.test.ts) measures both tables again.
 
 ## How the robot follows the keys
 
@@ -195,20 +199,22 @@ A key is only on or off. The driver of a real robot has a stick, and a program b
 |---|---|---|---|---|
 | Driving power | 60 % | 100 % | 100 % | on normal, 2.5 m take 2.18 s instead of 2.01 s, less than a tenth more |
 | Turning power | 22 % | 33 % | 50 % | sets how far a turn goes on while the player reacts |
-| Start | 9 % for driving, 22 % for turning, then growing to the most in 0.5 s | the same | even, in 0.25 s | a tap of 0.1 s moves 2 cm or 4 degrees. With less than 22 % the turn hardly beats the friction |
+| Start | 9 % for driving, 22 % for turning, then growing to the most in 0.5 s | the same | even, in 0.25 s | a tap of 0.1 s moves 2 cm or 3 degrees. With less than 22 % the turn hardly beats the friction |
 | Stop of driving | 0.12 s | 0.15 s | 0.25 s | short, but a full load stays in the hand |
 | Stop of turning | at once, motors against the turn | the same | 0.25 s | on full the robot rolls on for 42 degrees |
 
 | Class Bot Plus | Calm | Normal | Full |
 |---|---|---|---|
 | Tap of 0.1 s, forward | 18 mm | 19 mm | 60 mm |
-| Tap of 0.1 s, turn | 3.2 degrees | 3.3 degrees | 2.8 degrees |
+| Tap of 0.1 s, turn | 3.1 degrees | 3.3 degrees | 2.8 degrees |
+| Tap of 0.1 s in slow mode, forward | 7 mm | 7 mm | 7 mm |
+| Tap of 0.1 s in slow mode, turn | 0.8 degrees | 0.7 degrees | 1.6 degrees |
 | Top speed | 0.90 m/s | 1.43 m/s | 1.43 m/s |
 | Way to a stop | 18 cm | 31 cm | 38 cm |
-| Turning speed | 74 degrees/s | 124 degrees/s | 193 degrees/s |
-| Too far in a turn of 90 degrees, letting go 0.2 s late | 18 degrees | 30 degrees | 81 degrees |
+| Turning speed | 74 degrees/s | 124 degrees/s | 194 degrees/s |
+| Too far in a turn of 90 degrees, letting go 0.2 s late | 18 degrees | 31 degrees | 82 degrees |
 
-The other two robots are within a tenth of these numbers. Slow mode has the same speeds at every pace. Only the end of a turn differs, because calm and normal brake it: a tap of 0.1 s turns 1.1 degrees at calm and 2.1 at full. The automatic driver plays at full pace.
+The other two robots are within about a tenth of these numbers. Slow mode has the same speeds at every pace. Only the end of a turn differs, because calm and normal brake it. The automatic driver plays at full pace.
 
 ## What a hard hit breaks
 
@@ -430,7 +436,9 @@ The slowest picture took 17.0 ms. At balanced quality a match against the bot ne
 | Steps at the wall | 6.80 | 6.70 | 5.93 | 5.80 | 7.83 | 6.78 | 8.07 |
 | People on the steps | 6.79 | 6.73 | 5.89 | 5.78 | 7.91 | 6.88 | 8.14 |
 
-Single numbers differ by up to 0.1 ms from one try to the next. `src/render/world/venue/parts.ts` has for each part the most that it cost from any camera. Later the scoreboard moved to the barrier, and children came to sit in front of it. Then the full hall cost up to 0.8 ms from the cameras of a match and up to 1.3 ms with all of it in view. That day an empty hall took longer, too, 9.2 to 9.4 ms from the place of a driver, and we do not know why.
+Single numbers differ by up to 0.1 ms from one try to the next. `src/render/world/venue/parts.ts` has for each part the most that it cost from any camera. Later the scoreboard moved to the barrier, and children came to sit in front of it. Then the full hall cost up to 0.8 ms from the cameras of a match and up to 1.3 ms with all of it in view. That day an empty hall took longer, too, 9.2 to 9.4 ms from the place of a driver. Our changes are not the reason: we let versions 0.6.0, 0.7.0 and 0.8 draw the same two seconds of a match in turn. With standing robots the newer two differed from 0.6.0 by 0.3 ms at most. With moving ones, in 600 pictures each, they needed 0.2 to 0.5 ms less.
+
+**One number alone says little.** Version 0.6.0 needed 7.3 to 9.9 ms for the same picture within one minute. Processor and graphics share one chip and one memory. With six more threads at work a picture took 0.3 to 2.0 ms longer in 9 of 10 tries, and as long as before in one. We did not see 6.4 ms again that day, and other programs were running all the time. So compare two versions only in turn, within the same minute.
 
 A full hall needs about 6 MB of memory more, and it is built once for all matches. The menu builds it last, in blocks of 0.05 s at most, so it answers a click as fast as without a hall.
 

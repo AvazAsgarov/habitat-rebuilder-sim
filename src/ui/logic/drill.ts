@@ -2,6 +2,7 @@
 import {
   situationStars,
   starsFor,
+  targetsOfRun,
   type Driven,
   type DrillStatus,
   type Measure,
@@ -24,7 +25,7 @@ export const starsInReach = (drill: Drill, driven: Driven, value: number | null)
 
 /** A target as it stands on the board, so that "6.0 s" is as long as "6.1 s". */
 function targetText(drill: Drill, driven: Driven, stars: Exclude<Stars, 0>): string | null {
-  const target = drill.targets(driven)[stars - 1]!;
+  const target = targetsOfRun(drill, driven)[stars - 1]!;
   const { unit } = drill.measure;
   return Number.isNaN(target) ? null : `${unit === 's' ? target.toFixed(1) : target} ${unit}`;
 }

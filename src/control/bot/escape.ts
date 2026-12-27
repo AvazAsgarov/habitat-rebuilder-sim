@@ -1,6 +1,6 @@
 /** What a bot does when it cannot go on: it makes room, works itself free or asks for help. */
 import { wrapAngle, type Vec3 } from '../../shared/math';
-import { CONTAINER_SPOTS, FIELD_SIZE } from '../../spec/field';
+import { CONTAINER_SPOTS, FIELD_SIZE, outwards } from '../../spec/field';
 import { MATCH_SECONDS } from '../../spec/rules';
 import { follow } from '../autopilot/driving';
 import type { Keys, Player, Stand } from '../autopilot/player';
@@ -9,7 +9,6 @@ import type { Action } from '../types';
 import { isAcross } from './border';
 import type { Guard } from './guard';
 import { gapToRival } from './rival';
-import { towards } from './steps';
 import { Survey, type Outlook } from './survey';
 import type { Trouble } from './trouble';
 import { wayAside, wayHome } from './ways';
@@ -138,7 +137,7 @@ export class Escape {
 
   private keysHome(): Action[] {
     const { stand, team } = this.player;
-    const home = towards(team) > 0 ? 0 : Math.PI;
+    const home = outwards(team) > 0 ? 0 : Math.PI;
     const ahead = wrapAngle(home - stand.heading);
     const drive = Math.abs(ahead) < Math.PI / 2 ? 'forward' : 'back';
     const turn = drive === 'forward' ? ahead : wrapAngle(ahead - Math.PI);

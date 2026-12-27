@@ -13,7 +13,7 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 | Part | How we know |
 |---|---|
-| Field and pieces | [A test](../src/spec/field.test.ts) adds the plan of the field up to the official 141 inches. [Materials](competition/materials.md) has every size with its source |
+| Field and pieces | [One test](../tests/official-sizes.test.ts) holds every size, weight and friction in the code against [the materials](competition/materials.md) and [the field](competition/field.md), where each has its source. [Another](../tests/built-sizes.test.ts) measures what the engine built for a real match |
 | Robots | The same tests for all three: [over the bumper](../src/sim/bumper.test.ts) with a full load, [fast turns](../src/sim/load.test.ts) with it, and [a whole tree](../src/sim/tree.test.ts) with a second one beside it |
 | Referee | Every rule has a test that triggers it and one that comes close and does not: [during play](../src/rules/play-penalties.test.ts), [hits](../src/rules/hit.test.ts), [at the end](../src/rules/final-penalties.test.ts) |
 | Bot | Each of its three levels played whole matches with every robot. [The table](robots/robots.md#the-bot) |
@@ -47,6 +47,7 @@ What no person has tried yet stands [below](#not-tried-yet).
 ### Before version 1.0
 
 - On a slow computer the field takes its time to appear behind the menu: about 5 seconds in Chrome with the processor slowed down six times. Meanwhile the menu can take up to half a second to answer a click.
+- With large text in a window of 1366 x 641, a penalty card can still hide the robot on the side of red, or a container there, for 4.5 seconds. The page does not say so. With normal text it hides next to nothing.
 
 ### Limits that the page tells you
 
@@ -64,6 +65,7 @@ What no person has tried yet stands [below](#not-tried-yet).
 | On a slow computer, or without a graphics card, a match can run in slow motion. The clock slows down too, so nobody loses time. [What we measured](design/physics-notes.md#a-slow-computer) | In the match, and what to turn on |
 | No team has the small picture of the claw in a real match | In the settings, at the camera "Driver" |
 | Safari deletes your results when you do not open the page for seven days | Below the results |
+| In a very small window, or with very large text in a low one, a penalty card hides a part of the field for 4.5 seconds | In the settings, at "Text size": "Larger text needs a larger window." |
 | Phones and tablets have no keys to drive with. With a keyboard they can play | On a page of their own |
 
 ### Needs a real robot or real pieces
