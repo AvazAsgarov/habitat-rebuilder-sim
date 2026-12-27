@@ -115,22 +115,18 @@ export const COUNTED: Record<PenaltyId, 'each time' | 'each piece' | 'each touch
   'P-HIT': 'each time',
 };
 
-/** The bumper has no tape. It is the same foul with the same name, but the reason needs other words. */
-const CROSSED_ON_BUMPER = rule(
-  'P-CROSS',
-  RULES['P-CROSS'].title,
-  RULES['P-CROSS'].points,
-  "Your robot drove onto the opponent's half of the bumper.",
-  'Each team has one half of it. Drive to your own half before you go over.',
-);
+/** The bumper has no tape, so the same foul has other words there. */
+const CROSSED_ON_BUMPER: RuleInfo = {
+  ...RULES['P-CROSS'],
+  reason: "Your robot drove onto the opponent's half of the bumper.",
+  tip: 'Each team has one half of it. Drive to your own half before you go over.',
+};
 /** Beside the nursery there are no border tapes either, only the green one round the nursery. */
-const CROSSED_IN_LANE = rule(
-  'P-CROSS',
-  RULES['P-CROSS'].title,
-  RULES['P-CROSS'].points,
-  "Your robot drove out of the nursery onto the opponent's side.",
-  'You may touch the green tape there, but not the mat behind it. Leave on your own side.',
-);
+const CROSSED_IN_LANE: RuleInfo = {
+  ...RULES['P-CROSS'],
+  reason: "Your robot drove out of the nursery onto the opponent's side.",
+  tip: 'You may touch the green tape there, but not the mat behind it. Leave on your own side.',
+};
 
 /** Where a crossing happened, if no border tapes lie there. */
 export interface CrossedAt {
