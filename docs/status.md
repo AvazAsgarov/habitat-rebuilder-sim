@@ -46,7 +46,7 @@ What no person has tried yet stands [below](#not-tried-yet).
 
 ### Before version 1.0
 
-Nothing is left here.
+- With two players in a very low window, 900 x 360, the card of a second hit covers some of the keys below it. At 960 x 400 it does not.
 
 ### Limits that the page tells you
 
