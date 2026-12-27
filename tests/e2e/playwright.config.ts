@@ -43,7 +43,11 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   fullyParallel: true,
   workers: process.env.CI ? 1 : 3,
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  reporter: [
+    ['list'],
+    ['../groups/browser.ts'],
+    ...(process.env.CI ? [['html', { open: 'never' }] as const] : []),
+  ],
   use: {
     baseURL: `http://localhost:${PORT}`,
     actionTimeout: process.env.CI ? 60_000 : 10_000,

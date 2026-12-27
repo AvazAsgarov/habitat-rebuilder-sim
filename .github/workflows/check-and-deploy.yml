@@ -40,15 +40,17 @@ jobs:
         with:
           path: dist
 
+  # The groups of tests take about the same time: tests/groups/share.ts makes them out of the seconds in
+  # times.json. When they are no longer equal, tools/checks/times.ts reads the seconds anew.
   tests:
-    name: Test group ${{ matrix.part }} of 4
+    name: Test group ${{ matrix.part }} of ${{ strategy.job-total }}
     runs-on: ubuntu-latest
-    # Usually 3 to 5 minutes. Many of these tests play whole matches.
+    # Usually 3 to 6 minutes. Many of these tests play whole matches.
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -56,10 +58,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm test -- --shard=${{ matrix.part }}/4
+      - run: npm test -- --shard=${{ matrix.part }}/${{ strategy.job-total }}
 
   browser:
-    name: Browser group ${{ matrix.part }} of 8
+    name: Browser group ${{ matrix.part }} of ${{ strategy.job-total }}
     runs-on: ubuntu-latest
     # Usually 6 to 10 minutes. Some machines need twice as long for the same tests.
     timeout-minutes: 25
@@ -76,7 +78,7 @@ jobs:
       - run: npm ci
       # GitHub's machines already have the system libraries that a browser needs.
       - run: npx playwright install --only-shell chromium
-      - run: npm run test:e2e -- --shard=${{ matrix.part }}/8
+      - run: npm run test:e2e -- --shard=${{ matrix.part }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
