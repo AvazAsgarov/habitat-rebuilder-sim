@@ -81,6 +81,15 @@ export function toolPointIn(robot: RobotDefinition, pose: PoseName): Vec3 {
 }
 
 /**
+ * How far in front of its middle a robot turns, in metres. That is at the axle with the grip wheels,
+ * because the omni wheels at the other end slide.
+ */
+export function turnsAbout({ wheels }: RobotDefinition): number {
+  const grip = wheels.filter(({ type }) => type === 'grip');
+  return grip.reduce((sum, { at }) => sum + at[0], 0) / (grip.length || 1);
+}
+
+/**
  * Where the claw comes down, on the floor in the robot frame. A lift that swings moves the claw
  * forward on its way down, so this is not the spot right below a raised claw.
  */

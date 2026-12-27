@@ -2,9 +2,9 @@ import { rotate } from '../../shared/math';
 import type { RobotState } from '../../sim/types';
 import { insideRect, otherTeam, type FloorRect } from '../../spec/field';
 import { ruleEvent } from '../event';
-import { CROSS_BACK, CROSS_DEEPER, CROSS_TOLERANCE, CROSS_WAY_BACK, TURNS_ABOUT } from '../limits';
+import { CROSS_BACK, CROSS_DEEPER, CROSS_TOLERANCE, CROSS_WAY_BACK } from '../limits';
 import { CLOSED, depthIn, grow, overlaps } from '../zones';
-import { drives, isIdle, isShoved, isTouched } from './encounter';
+import { axleOf, drives, isIdle, isShoved, isTouched } from './encounter';
 import type { PlayRule } from './types';
 
 type Place = 'planting' | 'lane' | 'bumper';
@@ -42,7 +42,7 @@ export const crossRule: PlayRule<Memory> = {
     const { time } = view.state;
     const place = placeAcross(robot);
     // The front axle stays where it is when the robot turns round to drive home.
-    const [ahead, , aside] = rotate(robot.rotation, [TURNS_ABOUT, 0, 0]);
+    const [ahead, , aside] = rotate(robot.rotation, [axleOf(robot), 0, 0]);
     const axle = [robot.position[0] + ahead, robot.position[2] + aside] as const;
     const depth = depthIn(otherTeam(robot.team), axle);
     if (!place) {
