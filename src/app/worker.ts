@@ -105,7 +105,7 @@ function catchUp(match: Session): void {
 const { port1: here, port2: there } = new MessageChannel();
 let isGoingOn = false;
 function goOn(): void {
-  if (isGoingOn || !pacer.isBehind) return;
+  if (isGoingOn || !pacer.isBehind(performance.now())) return;
   isGoingOn = true;
   there.postMessage(generation);
 }

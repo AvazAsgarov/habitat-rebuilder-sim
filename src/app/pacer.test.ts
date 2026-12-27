@@ -37,7 +37,8 @@ function playOn(stepMs: number, seconds = 20) {
     pacer.took(due, due * stepMs);
     steps += due;
     updates += 1;
-    const next = pacer.isBehind ? now + work : Math.ceil((now + work) / PICTURE) * PICTURE;
+    const done = now + work;
+    const next = pacer.isBehind(done) ? done : Math.ceil(done / PICTURE) * PICTURE;
     if (updates > 30) longest = Math.max(longest, next - now);
     if (pacer.isSlow) slowFor += next - now;
     now = next;

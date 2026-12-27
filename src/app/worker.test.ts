@@ -1,5 +1,6 @@
 /** The worker with real matches, but without a page: every message goes in and out by hand. */
 import { beforeAll, beforeEach, expect, test, vi } from 'vitest';
+import type { Action } from '../control/types';
 import type { SessionOptions } from '../modes/types';
 import type { FromWorker, Hands, ToWorker } from './protocol';
 
@@ -284,4 +285,32 @@ test('a slow computer plays the same match, only later', async () => {
   const later = () => expect(update().update.status.elapsed).toBeGreaterThan(5);
   await vi.waitFor(later, { timeout: 20_000 });
   expect(shownAt(5)).toEqual(quick);
+});
+
+test('a tap counts once, however many steps the worker takes by itself', async () => {
+  /** The hand three seconds after these taps. One that counts in every step opens it again. */
+  const handAfter = async (pressed: Action[], cost = 0): Promise<Float32Array> => {
+    busy = 0;
+    await start();
+    play(1);
+    busy = cost;
+    const end = () => (answer({ type: 'review' }) as { end: number }).end;
+    answer({ type: 'input', hands: [{ held: [], pressed }] });
+    const told = end();
+    await later();
+    // The slow one has taken many more steps without another message.
+    expect(end() > told + 0.05).toBe(cost > 0);
+    const elapsed = () => update().update.status.elapsed;
+    await vi.waitFor(() => expect(elapsed()).toBeGreaterThan(4), { timeout: 20_000, interval: 0 });
+    return shownAt(4).scene.robots[0]!;
+  };
+  const [open, quick, slow] = [
+    await handAfter([]),
+    await handAfter(['grip']),
+    await handAfter(['grip'], BUSY),
+  ];
+  const apart = (one: Float32Array): number =>
+    Math.max(...one.map((value, i) => Math.abs(value - quick[i]!)));
+  expect(apart(open)).toBeGreaterThan(0.01);
+  expect(apart(slow)).toBeLessThan(0.001);
 });
