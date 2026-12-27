@@ -28,6 +28,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 **For contributors**
 
 - `src/modes/tournament` holds the teams and the table as pure functions. `npm run measure:tournament` plays the matches of the other teams. [How it works](design/simulator-design.md#tournament).
+- Matches of a bot that nobody watches go through the same `Session` as those in the app. So the numbers of the bot and of the other teams in a tournament have the same end: everything comes to rest first, for three seconds at most. The player for them is `src/modes/testing/play-bot.ts`.
 - `src/sound` is a new layer beside `src/render`. The page makes all sounds itself with the Web Audio API, without sound files and without packages. [How and why](design/simulator-design.md#sound).
 
 ## 0.7.0 Think like a team, not released yet
