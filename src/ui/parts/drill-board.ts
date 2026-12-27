@@ -69,7 +69,8 @@ export function createDrillBoard(): DrillBoard {
   };
 
   const setBest = (run: BestRun | null): void => {
-    best = run && mode ? bestText(run, mode.drill!.measure) : '';
+    const measure = mode?.drill!.measure;
+    best = (run && measure ? bestText(run, measure) : measure?.place) ?? '';
     setGap(null);
   };
 

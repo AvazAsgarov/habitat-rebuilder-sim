@@ -124,7 +124,9 @@ export const compare = (): void => {
   actions.lab.compare();
   vi.advanceTimersByTime(100_000);
   for (const plan of BUILDING_PLANS) {
-    worker.onmessage({ data: { type: 'done', run: { plan, seed: 1, seconds: [], result: {} } } });
+    worker.onmessage({
+      data: { type: 'done', run: { plan, seed: 1, seconds: [], result: { score: { total: 0 } } } },
+    });
   }
 };
 export const LAB_REVIEW = {
@@ -132,8 +134,7 @@ export const LAB_REVIEW = {
   ...{ setup: SETUP, from: 90, first: FIRST },
 };
 /** The page draws once. */
-export const picture = (nowMs = 0): void =>
-  vi.mocked(requestAnimationFrame).mock.lastCall![0](nowMs);
+export const picture = (): void => vi.mocked(requestAnimationFrame).mock.lastCall![0](0);
 export const shownRobots = (): unknown[] => view.showIdle!.mock.calls.map(([id]) => id);
 export const pointer = (
   type: string,

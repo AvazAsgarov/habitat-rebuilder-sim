@@ -62,7 +62,8 @@ function lab(played: readonly PlanRun[]): Page {
         ...{ plan: run.plan, seed: run.seed, seconds: run.seconds.slice(0, seconds) },
         run: isRunning ? null : run,
       }));
-      ui.showLab({ choice: LAB_CHOICE, matches, isRunning, hasFailed: false, watchable: [] });
+      const state = { isRunning, hasFailed: false, watchable: [], coming: [] };
+      ui.showLab({ choice: LAB_CHOICE, matches, ...state });
     },
   };
 }

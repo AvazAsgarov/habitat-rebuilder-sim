@@ -95,6 +95,16 @@ The words of the tutorial need no times. The stage writes down when each key is 
 
 When somebody sends the address of the simulator in a chat, the chat shows [share.jpg](../../public/share.jpg). The page for phones shows the same picture before the film starts. It comes from the end of the take `share`, cut to 1200x630. The head of [index.html](../../index.html) says its size, and a test checks that. `npm run films -- share` takes a new one.
 
+## The picture before the field
+
+The field needs a moment until it is built. Until then the page shows a still picture of it, `src/ui/styles/field-blue.webp`, or `field-red.webp` for those who play on the red side. It has no robot, because the page cannot know yet which one you have chosen. The camera, the light and the pieces are those of the menu, so the field comes without a jump. Draw both pictures anew when the hall, the light or the camera of the menu changes:
+
+```bash
+node tools/films/still.mjs
+```
+
+Each has about 9 kB, and [a test](../../tests/first-load.test.ts) keeps them small.
+
 ## Why loops in the README
 
 GitHub removes `autoplay` from a video, so a film there waits as a gray box for a click. An animated WebP starts by itself, with all 60 pictures a second. It gets large, so a loop is short, and people with a slow line should not wait long: the whole README stays under 20 MB. A camera that moves costs the most, because every picture is then new. When a loop does not fit into its limit in [films.ts](../../tools/films/films.ts), the work stops and says so. People who asked their computer for less motion see a still picture.

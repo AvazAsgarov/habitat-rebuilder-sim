@@ -118,7 +118,7 @@ test('a tree that fell says whose it was', () => {
 test('a crossing beside the nursery speaks of the nursery, not of two tapes', () => {
   const crossing = clip({ rule: 'P-CROSS', inLane: true });
   expect(clipWords(crossing, BLUE)).toMatchObject({
-    title: 'Wrong side of the nursery',
+    title: 'Crossing the border',
     reason: "Your robot drove out of the nursery onto the opponent's side.",
   });
   expect(clipWords(crossing, RED).reason).toBe('The bot drove out of the nursery onto your side.');
@@ -128,7 +128,7 @@ test('a crossing beside the nursery speaks of the nursery, not of two tapes', ()
 test('a crossing at the bumper speaks of the bumper, for you and for the bot', () => {
   const crossing = clip({ rule: 'P-CROSS', onBumper: true });
   expect(clipWords(crossing, BLUE)).toMatchObject({
-    title: 'Wrong half of the bumper',
+    title: 'Crossing the border',
     reason: "Your robot drove onto the opponent's half of the bumper.",
   });
   expect(clipWords(crossing, RED).reason).toBe('The bot drove onto your half of the bumper.');

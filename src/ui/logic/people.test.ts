@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest';
-import { DEFAULT_SETTINGS } from '../../progress';
+import { DEFAULT_SETTINGS, friendOn } from '../../progress';
 import type { Settings } from '../../progress/types';
 import { ROBOTS } from '../../robots';
-import { choiceOf, choose, peopleOf, swapJobs, swapSides } from './people';
+import { choiceOf, choose, peopleOf, swapJobs, swapSides, unlike } from './people';
 
 const [first, second] = ROBOTS;
-const FRIEND = DEFAULT_SETTINGS.friend;
+const FRIEND = friendOn(DEFAULT_SETTINGS, 'right');
 const settings: Settings = {
   ...DEFAULT_SETTINGS,
   robotId: first!.id,
@@ -30,6 +30,37 @@ test('each of two friends chooses for the own robot only', () => {
     first: settings.first,
     friend: { ...settings.friend, robotId: first!.id },
   });
+});
+
+test('a page for two that nobody has used gives both the same, whatever the first plays with', () => {
+  const alone: Settings = {
+    ...DEFAULT_SETTINGS,
+    robotId: second!.id,
+    level: 'medium',
+    pace: 'full',
+  };
+  expect(choiceOf(alone, 'right')).toEqual(choiceOf(alone, 'left'));
+  expect(choiceOf(alone, 'right')).toMatchObject({ level: 'medium', pace: 'full' });
+  expect([unlike(alone, 'left'), unlike(alone, 'right')]).toEqual([null, null]);
+});
+
+test('whoever changes one side sees on both what is not the same', () => {
+  const alone: Settings = { ...DEFAULT_SETTINGS, pace: 'full' };
+  const changed = (side: 'left' | 'right', part: Parameters<typeof choose>[2]) => {
+    const now = { ...alone, ...choose(alone, side, part) };
+    return [unlike(now, 'left'), unlike(now, 'right')];
+  };
+  expect(changed('left', { pace: 'calm' })).toEqual(['has Calm speed', 'has Full speed']);
+  expect(changed('right', { level: 'hard' })).toEqual(['has Easy help', 'has Hard help']);
+  expect(changed('right', { level: 'hard', pace: 'normal' })).toEqual([
+    'has Full speed and Easy help',
+    'has Normal speed and Hard help',
+  ]);
+  // Two robots that are not the same can be seen.
+  expect(changed('left', { robotId: second!.id })).toEqual([null, null]);
+  // As long as nobody has chosen a speed it follows the help, so then both differ.
+  const gentle = { ...DEFAULT_SETTINGS, ...choose(DEFAULT_SETTINGS, 'left', { level: 'medium' }) };
+  expect(unlike(gentle, 'left')).toBe('has Normal speed and Medium help');
 });
 
 test('friends who swap sides take all their choices along, and swapping twice changes nothing', () => {

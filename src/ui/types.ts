@@ -129,8 +129,8 @@ export interface JudgeActions {
   watch(violation: Violation): void;
   /** In the picture of the end: this is broken, or not after all. Once it is judged, its scene. */
   mark(rule: EndPenaltyId): void;
-  /** Through a quiet part of the match. */
-  setFaster(isFaster: boolean): void;
+  /** Through a quiet part of the match, until it is pressed again. */
+  toggleFaster(): void;
   setPaused(isPaused: boolean): void;
   nextCamera(): void;
 }
@@ -244,7 +244,7 @@ export interface JudgedResult {
 }
 
 /** Why the picture or the match is slow, as far as the page can tell. */
-export type SpeedHelp = 'no-card' | 'slow-motion' | 'fewer-pictures' | 'slow' | 'slow-at-lowest';
+export type SpeedHelp = 'no-card' | 'slow-motion' | 'slow' | 'slow-at-lowest';
 
 /** Menus and match display as plain HTML over the canvas. */
 export interface GameUi {

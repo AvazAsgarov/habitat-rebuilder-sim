@@ -44,7 +44,7 @@ describe.each(ROBOTS.map(({ id }) => id))('%s', (robotId) => {
     expect(drill).toEqual({
       value: null,
       stars: 0,
-      because: 'The rival was first. You had 0 of 3 pieces.',
+      because: 'The rival was first. You had 0 of 4: the first piece was missing.',
     });
     expect(seconds).toBeLessThan(120);
   });

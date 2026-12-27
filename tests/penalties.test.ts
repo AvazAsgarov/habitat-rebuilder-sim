@@ -8,7 +8,7 @@ const text = readFileSync('docs/competition/rules.md', 'utf8');
 const rows = new Map(
   [...text.matchAll(/^\| (P-\w+) \|.*\| (-\d+) ([^|]+) \|[^|]+\|$/gm)].map((row) => [
     row[1]!,
-    { points: Number(row[2]), counted: row[3]! },
+    { line: row[0], points: Number(row[2]), counted: row[3]! },
   ]),
 );
 const SAID: Record<string, readonly string[]> = {
@@ -19,7 +19,13 @@ const SAID: Record<string, readonly string[]> = {
 };
 
 test.each(Object.keys(COUNTED) as PenaltyId[])('%s costs what the table says', (id) => {
-  const { points, counted } = rows.get(id)!;
-  expect(RULES[id].points).toBe(points);
-  expect(SAID[counted]).toContain(COUNTED[id]);
+  const row = rows.get(id);
+  expect(row, `its row in the table: | ${id} | ... | -50 each time | ... |`).toBeDefined();
+  const { line, points, counted } = row!;
+  expect(points, line).toBe(RULES[id].points);
+  const words = Object.keys(SAID);
+  expect(words, `${line}\nBehind the points stands one of "${words.join('", "')}"`).toContain(
+    counted,
+  );
+  expect(SAID[counted], line).toContain(COUNTED[id]);
 });

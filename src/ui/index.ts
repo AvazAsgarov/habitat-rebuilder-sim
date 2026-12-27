@@ -7,6 +7,7 @@ import { isOver } from './logic/phase';
 import { remInPixels } from './parts/dom';
 import { listenToRuleLinks, type RulePlace } from './parts/rule-link';
 import { createSpeedLine } from './parts/speed-line';
+import { showStill } from './parts/still';
 import { createHome } from './screens/home';
 import { createJudge } from './screens/judge';
 import { createMatch, type MatchScreen } from './screens/match';
@@ -114,6 +115,7 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     showSpeedHelp: speedLine.show,
     showHome(settings, known, marks, day) {
       home.show(settings, known, marks, day);
+      showStill(settings.side);
       if (current === 'home') return;
       // Whoever has just opened the page was not driving, so their first press counts at once.
       const wasPlaying = current !== null;

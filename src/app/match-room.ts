@@ -37,7 +37,6 @@ import type { FromWorker } from './protocol';
 import { RunToBeat } from './run-to-beat';
 import { SpeedWatch } from './speed-watch';
 import type { Stage } from './stage';
-import { Thrift } from './thrift';
 import type { TournamentDesk } from './tournament-desk';
 
 /** What stays when another match begins. */
@@ -112,7 +111,6 @@ export class MatchRoom {
   private readonly speed = new SpeedWatch();
   /** The help that is on the screen now. */
   private speedLine: SpeedHelp | null = null;
-  readonly thrift = new Thrift();
   private readonly lastTree = new LastTree();
   /** Whose tree or robot is beside the result. */
   private shown: Pick<MatchResult, 'team' | 'score'> | null = null;
@@ -174,36 +172,32 @@ export class MatchRoom {
   /** What the worker has to know. A tournament keeps the value of a tree to its end. */
   options(treeValue: SessionOptions['treeValue']): SessionOptions {
     const { breakdowns } = this.settings;
-    const { robotId, level, pace, facing } = this.choiceOf();
     return {
+      ...this.seatOf(),
       modeId: this.mode.id,
-      robotId,
-      level,
-      pace: paceOf({ level, pace }),
       treeValue,
       breakdowns,
       team: this.team,
-      facing,
       seed: this.seed,
       opponent: this.opponent(),
       crew: this.isCrew,
     };
   }
 
+  /** What a match has to know about one player. */
+  private seatOf(team?: Team) {
+    const { robotId, level, pace, facing } = this.choiceOf(team);
+    return { robotId, level, pace: paceOf({ level, pace }), facing };
+  }
+
   private opponent(): OpponentOptions {
-    const { robotId, botRobot, botSkill, friend } = this.settings;
+    const { robotId, botRobot, botSkill } = this.settings;
     if (this.round) {
       const { rival } = this.round;
       return { robotId: rival.robotId, skill: rival.skill };
     }
-    return this.isAgainstFriend
-      ? {
-          robotId: friend.robotId,
-          level: friend.level,
-          pace: paceOf(friend),
-          facing: friend.facing,
-        }
-      : { robotId: botRobot === 'same' ? robotId : botRobot, skill: botSkill };
+    if (this.isAgainstFriend) return this.seatOf(TEAM_AT.right);
+    return { robotId: botRobot === 'same' ? robotId : botRobot, skill: botSkill };
   }
 
   /** One picture for each player, but only one behind the menu. */
@@ -318,7 +312,6 @@ export class MatchRoom {
     this.showStatus(status);
     this.checkPath(status);
     this.runToBeat.watch(status, scene);
-    this.thrift.hear(isSlow && !isPaused, performance.now());
     ui.showSpeedHelp(isPaused ? null : this.speedHelp(status, isSlow));
     if (events.length > 0) ui.addEvents(events);
     if (moments.length > 0) ui.addMoments(moments);
@@ -331,7 +324,7 @@ export class MatchRoom {
     if (!this.speed.update(rate, remaining, performance.now())) return (this.speedLine = null);
     const fromNow = (): SpeedHelp => {
       if (this.house.stage.withoutCard) return 'no-card';
-      if (this.thrift.isOn) return isLate ? 'slow-motion' : 'fewer-pictures';
+      if (isLate) return 'slow-motion';
       return quality === 'fast' ? 'slow-at-lowest' : 'slow';
     };
     // A match is late one moment and on time the next. Nobody can read a line that changes like that.

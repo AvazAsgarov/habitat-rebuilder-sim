@@ -6,7 +6,7 @@ import type { RobotDefinition } from '../../robots/types';
 import { BUMPER } from '../../spec/field';
 import type { Call, Job } from './crew-calls';
 import { damageNow, pullNow, type Driving } from './damage';
-import type { GoalLine } from './goal';
+import type { GoalLine } from './move';
 import { inWords, type KeySigns } from './key-names';
 import { isOver } from './phase';
 import { coneHint, containerHint, fallenHint, handHint, holdHint, rescueHint } from './warnings';

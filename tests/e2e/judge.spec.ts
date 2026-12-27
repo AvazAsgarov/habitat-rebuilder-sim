@@ -31,16 +31,20 @@ const bottomOf = async (element: Locator): Promise<number> => {
   return y + height;
 };
 
+const faster = (page: Page): Locator => judge(page).getByRole('button', { name: /^Faster/ });
+
 /**
- * Watches until the mistake can be seen. A slow machine lets go of the key for faster late, and a
- * call counts only for a few seconds. So the last seconds before the mistake run at normal speed.
+ * Watches until the mistake can be seen. A slow machine presses the key late, and a call counts only
+ * for a few seconds. So the last seconds before the mistake run at normal speed.
  */
 async function watchUntil(page: Page, { time }: Violation): Promise<void> {
   const until = (moment: number) =>
     expect.poll(() => passed(page), { timeout: 120_000 }).toBeGreaterThan(moment);
-  await page.keyboard.down('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(faster(page)).toHaveAttribute('aria-pressed', 'true');
   await until(time - 4);
-  await page.keyboard.up('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(faster(page)).toHaveAttribute('aria-pressed', 'false');
   await until(time);
 }
 
@@ -123,7 +127,8 @@ test('a match is judged from the first call to the mark', async ({ page }) => {
 
   // Nobody waits for the rest: the match ends here, and the last picture is judged.
   await page.evaluate(() => window.physics!.postMessage({ type: 'finish' }));
-  await page.keyboard.down('ArrowRight');
+  await faster(page).click();
+  await expect(faster(page)).toHaveAttribute('aria-pressed', 'true');
   for (const side of ['Blue', 'Red']) {
     await expect(desk(page).getByRole('heading', { name: `${side}\u2019s side` })).toBeVisible({
       timeout: 300_000,
@@ -138,7 +143,6 @@ test('a match is judged from the first call to the mark', async ({ page }) => {
     if (side === 'Blue') await readTheRule(page, 'Rule not clear');
     await page.keyboard.press('Space');
   }
-  await page.keyboard.up('ArrowRight');
   await expect(judge(page).getByText(/\d of \d+ seen, 1 wrong call/)).toBeVisible();
   await expect(judge(page).getByRole('button', { name: 'Match 2' })).toBeFocused();
   // Whoever watches a scene from here comes back to it, and can take the next one.
@@ -178,6 +182,7 @@ test('a break stops the match, and it can start again', async ({ page }) => {
   await expect(pause.getByText('Your calls are lost')).toBeHidden();
   await page.keyboard.press('Escape');
   await expect(pause).toBeHidden();
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
   // The drawings show the robot that is called. A small window hides them, but they are there.
   await page.keyboard.press('Space');
   await expect(desk(page).getByRole('button', { name: /^Go on/ })).toBeVisible();

@@ -2,6 +2,7 @@
 import type { WayOff } from '../control';
 import type { BotOptions, BotSkill, Standstill } from '../control/bot/types';
 import type { AssistLevel, Pace } from '../control/types';
+import type { Building } from '../rules';
 import type { RuleEvent, TeamScore } from '../rules/types';
 import type { Damage, SceneFrame, WorldSetup } from '../sim/types';
 import type { CameraMode } from '../progress/types';
@@ -102,6 +103,8 @@ export interface RobotStatus {
   readonly gripClosed: boolean;
   /** It has let go, but the fingers or the pieces still move. To leave now would take them along. */
   readonly isHandOpening: boolean;
+  /** It has closed on nothing, or it has lost what it had. */
+  readonly isHandShut: boolean;
   readonly carrying: number;
   /** How many of the carried pieces are cones. */
   readonly cones: number;
@@ -126,6 +129,8 @@ export interface RobotStatus {
   readonly isKeepingFree: boolean;
   /** Loose pieces on this team's side: the fourth one costs 300. */
   readonly loose: number;
+  /** What its team can go on building with. */
+  readonly building: Building;
 }
 
 /** The same moment, told to the one whose robot this is: `robot` is their own. */

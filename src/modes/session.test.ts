@@ -797,7 +797,11 @@ describe('a race against a bot', () => {
     });
     const { status, result } = run(4);
     expect(status.phase).toBe('finished');
-    expect(result!.drill).toEqual({ value: null, because: 'You had 0 of 3 pieces.', stars: 0 });
+    expect(result!.drill).toEqual({
+      value: null,
+      because: 'You had 0 of 4: the first piece was missing.',
+      stars: 0,
+    });
   });
 
   test('ends in the moment in which one has the set, and nobody leads by points', async () => {

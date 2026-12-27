@@ -2,10 +2,11 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { STRIDE } from '../sim/frame';
 import type { SceneFrame, WorldSetup } from '../sim/types';
-import { idlePose, MENU, NARROW_MENU, type CameraPose } from './cameras';
+import { idlePose, type CameraPose } from './cameras';
 import { IdleScene } from './idle';
 import type { Match } from './match';
 import { MenuHand } from './menu-hand';
+import { MENU, NARROW_MENU } from './menu-view';
 import { Outline } from './outline';
 import { boxAround } from './robots/model';
 import { PIECE_BOXES } from './spot/skins';

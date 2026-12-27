@@ -162,7 +162,7 @@ export function createLabPage(
   /** The curves, and what the plans have at the second of the slider. */
   function drawMoment(): void {
     if (!view) return;
-    const { isRunning, watchable, matches } = view;
+    const { isRunning, watchable, coming, matches } = view;
     // An empty chart says nothing. Until there is something to see, the three plans have the page.
     element.classList.toggle('is-new', matches.length === 0);
     intro.show(state.robot);
@@ -171,7 +171,7 @@ export function createLabPage(
     const at = last === null ? MATCH_SECONDS : Math.min(chosen ?? last, last);
     const showsEnds = !isRunning && last === MATCH_SECONDS;
     chart.show({ curves, at, showsEnds, own: ownBest(view) });
-    table.show({ curves, at, watchable, robot: state.robot });
+    table.show({ curves, at, watchable, coming, robot: state.robot });
   }
 
   function drawWords(now: LabView): void {
@@ -205,7 +205,7 @@ export function createLabPage(
         ({ beaten, isClearlyBeaten }) => isClearlyBeaten || beaten === verdict.matches,
       );
       // The curves still move while the bot plays.
-      const early = isRunning ? null : earlyWords(curvesOf(now));
+      const early = isRunning ? null : earlyWords(curvesOf(now), runs);
       const most =
         loser && whyWords(summary(verdict.best.plan), summary(loser.plan), choice.treeValue);
       return [most, early].filter((text) => text != null);

@@ -4,19 +4,27 @@
  */
 import type { AssistLevel, Pace } from '../../control/types';
 import type { Instruction } from '../../modes/drill';
-import type { SessionStatus } from '../../modes/types';
+import type { RobotStatus, SessionStatus } from '../../modes/types';
 import type { Skill } from '../../progress';
 import type { RobotDefinition } from '../../robots/types';
 import { CALLS, CallWatch } from './crew-calls';
-import { goalLine } from './goal';
+import { goalLine, goalOf } from './goal';
 import { firstOf, hintsNow, NO_HINT, type Hint } from './hints';
 import { keyFor, pageKey, type KeySigns } from './key-names';
+import { isAcross } from './move';
 import { createRivalLine } from './rival-line';
+import { SlipWatch } from './slips';
 import { createSteadyLine } from './steady';
 
 /** After a step with none to follow it in this match, for this many seconds of play: what now? */
 export const WHAT_NOW_SECONDS = 12;
 const WHAT_NOW: Hint = { text: 'Play on, or end the match:', keys: [pageKey('pause')] };
+
+/**
+ * For this many seconds of play the whole goal stands there, before the first move. A match with a
+ * countdown says it then.
+ */
+export const GOAL_SECONDS = 4;
 
 export interface Lines {
   readonly shown: Hint;
@@ -53,6 +61,11 @@ export function createGuide({
 }): Guide {
   let step = first;
   let steady = createSteadyLine();
+  let slips = new SlipWatch(robot, level);
+  /** The hand has missed a piece that had fallen over. */
+  let leavesFallen = false;
+  /** Match time when the goal of this step came up. */
+  let goalAt: number | null = null;
   /** Match time when the last step was reached. */
   let reachedAt: number | null = null;
   const rivalLine = createRivalLine();
@@ -62,8 +75,25 @@ export function createGuide({
   function moveOf(status: SessionStatus, now: number): Hint {
     if (status.drill) return drillLine(status.drill);
     if (!step) return NO_HINT;
-    if (reachedAt === null) return steady(goalLine(step, status, level), now);
+    if (reachedAt === null) return stepLine(step, status, now);
     return status.elapsed - reachedAt < WHAT_NOW_SECONDS ? WHAT_NOW : NO_HINT;
+  }
+
+  function stepLine(skill: Skill, status: SessionStatus, now: number): Hint {
+    const { phase, elapsed, robot: own } = status;
+    if (phase === 'countdown') goalAt = -Infinity;
+    goalAt ??= elapsed;
+    leavesFallen &&= hasFallen(own);
+    const seen = leavesFallen ? withoutFallen(own) : own;
+    const move = goalLine(skill, { ...status, robot: seen }, robot, level);
+    const isNew = elapsed - goalAt < GOAL_SECONDS;
+    // The goal waits until the hand is out of the container.
+    if (isNew && move.isUrgent) goalAt = elapsed;
+    const goal = isNew && !move.isUrgent ? goalOf(skill, own.team) : null;
+    const line = steady(goal ?? move, now);
+    const slip = slips.see(own, move.takes, elapsed);
+    leavesFallen ||= slip !== null && hasFallen(own) && isAcross(own);
+    return slip ?? line;
   }
 
   return {
@@ -88,6 +118,7 @@ export function createGuide({
     },
     reachStep(next, status, now) {
       steady = createSteadyLine();
+      goalAt = status.elapsed;
       if (next) step = next;
       else reachedAt = status.elapsed;
       return moveOf(status, now);
@@ -95,10 +126,25 @@ export function createGuide({
     goBackTo(time) {
       // What going back has changed shows at once.
       steady = createSteadyLine();
+      slips = new SlipWatch(robot, level);
+      // Whoever goes back has read the goal.
+      goalAt = -Infinity;
       if (reachedAt !== null) reachedAt = Math.min(reachedAt, time);
     },
   };
 }
+
+const hasFallen = ({ building }: RobotStatus): boolean =>
+  building.strays.some(({ isUpright }) => !isUpright);
+
+/**
+ * Some hands take a fallen piece only from one side. After one miss the tree is more important, and
+ * what the piece costs still stands on the board.
+ */
+const withoutFallen = (own: RobotStatus): RobotStatus => {
+  const strays = own.building.strays.filter(({ isUpright }) => isUpright);
+  return { ...own, building: { ...own.building, strays } };
+};
 
 const drillLine = ({ task, keys = [] }: Instruction): Hint => ({
   text: task,

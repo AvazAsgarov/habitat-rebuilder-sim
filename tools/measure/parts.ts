@@ -35,17 +35,29 @@ export function partOf<T>(all: readonly T[], part: string): T[] {
   return all.filter((_, i) => i % parts === number - 1);
 }
 
+/** Tells with every answer how many there are now, such as "12 of 468". */
+export function counted<Answer>(
+  all: number,
+  onAnswer: (answer: Answer, progress: string) => void,
+): (answer: Answer) => void {
+  let done = 0;
+  return (answer) => {
+    done += 1;
+    onAnswer(answer, `${String(done).padStart(String(all).length)} of ${all}`);
+  };
+}
+
 /** Does the jobs of this part, or reads what other machines have done. */
 export async function answersFor<Job extends object, Answer extends object>(
   jobs: readonly Job[],
   { part, save, join: folder, processes }: PartValues,
-  onAnswer: (answer: Answer) => void,
+  onAnswer: (answer: Answer, progress: string) => void,
 ): Promise<Answer[]> {
   if (folder === undefined) {
     const own = partOf(jobs, part);
     // Said before anything is played, and not an hour later.
     if (own.length < jobs.length && save === undefined) throw new Error('A part needs --save');
-    return runAll(own, Number(processes), onAnswer);
+    return runAll(own, Number(processes), counted(own.length, onAnswer));
   }
   return readdirSync(folder, { recursive: true, encoding: 'utf8' })
     .filter((file) => file.endsWith('.json'))

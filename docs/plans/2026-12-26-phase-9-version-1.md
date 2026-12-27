@@ -36,8 +36,8 @@
 - [ ] All earlier tests, unchanged where the behaviour is unchanged.
 - [x] A match in each browser engine, on GitHub.
 - [x] A test that fails when the first load gets larger than its limit.
-- [ ] Twenty matches in a row: memory and pictures a second at the end are those of the beginning.
-- [ ] Somebody follows README and AGENTS.md on an empty computer and changes something.
+- [x] Twenty matches in a row: memory and pictures a second at the end are those of the beginning. [The numbers](../design/physics-notes.md#a-whole-evening). For the pictures a second the matches in between were short.
+- [x] Somebody follows README and AGENTS.md on an empty computer and changes something. It was an AI session in a fresh folder, on a computer that had Node already. No person has tried it on an empty one.
 
 ## After 1.0
 

@@ -68,11 +68,13 @@ test('a card leads to its rule, or says that it is not clear, and the match wait
   await page.getByRole('button', { name: 'Continue' }).click();
 
   await say({ events: [event('P-CROSS', { inLane: true })] });
-  const card = cards.locator('.card', { hasText: 'Wrong side of the nursery' });
+  const card = cards.locator('.card', { hasText: 'out of the nursery' });
   await card.getByRole('button', { name: 'The rule' }).click();
-  await expect(asked).toContainText('Wrong side of the nursery');
+  // The same foul has the same name everywhere, and these words are about this place.
+  await expect(asked).toContainText('Crossing the border');
   await expect(asked).toContainText('Leave on your own side');
-  await expect(rules.getByText('Crossing the border')).toBeHidden();
+  await expect(rules.getByText('Crossing the border').filter({ visible: true })).toHaveCount(1);
+  await expect(rules.getByText('Turn before the tapes')).toBeHidden();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Continue' }).click();
 

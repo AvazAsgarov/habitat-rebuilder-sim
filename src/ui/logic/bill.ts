@@ -53,6 +53,9 @@ export const penaltiesOf = ({ endPenalties, playPenalties }: TeamScore): number 
 export const sumOf = (lines: readonly BillLine[]): number =>
   lines.reduce((sum, line) => sum + line.sum, 0);
 
+/** All penalties of a bill together: zero or negative. */
+export const lossOf = ({ end, play }: Bill): number => sumOf([...end, ...play]);
+
 export interface BillRow {
   readonly rule: RuleInfo;
   /** One entry for each bill, null where the rule does not appear. */

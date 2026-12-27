@@ -120,6 +120,20 @@ test('the last step opens the page of the tournament', async ({ page }) => {
   await expect(mode(page, 'Solo match')).toBeChecked();
 });
 
+test('with another robot chosen on the way, the path has the focus again after the tournament', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await tabTo(page, /^Path/);
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('.path-card')).toContainText('Play a tournament');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Next robot' }).press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('heading', { name: 'Path', exact: true })).toBeFocused();
+});
+
 test('the second step leads to a block in a container, and says so at once', async ({ page }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   const say = await makeUp(page);

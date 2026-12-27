@@ -1,4 +1,5 @@
 /** Tells the picture where a robot can stand on the home screen: beside the menu, above its plate. */
+import { placeStill } from '../../parts/still';
 import type { ShownRobot, UiActions } from '../../types';
 
 export interface RobotPlace {
@@ -25,6 +26,7 @@ export function followPlaces(
       left: free.left / innerWidth,
       bottom: 1 - plate.getBoundingClientRect().top / innerHeight,
     };
+    placeStill(covered);
     actions.cover(covered, guest?.() ?? null);
   };
   const watch = new ResizeObserver(measure);

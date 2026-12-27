@@ -23,8 +23,9 @@
 
 .total {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.6rem;
+  gap: 0 0.6rem;
   margin-top: 0.9rem;
 }
 
@@ -39,6 +40,16 @@
 
 .total.is-negative strong {
   color: var(--red-text);
+}
+
+/* What was earned and what was lost has a line of its own, and below it stands the worst loss. */
+.total small {
+  flex-basis: 100%;
+}
+
+:is(.total small, .cost) {
+  margin-top: 0.3rem;
+  font-size: 1.125rem;
 }
 
 .compare {
@@ -192,6 +203,11 @@
 
   .result .main-button {
     padding-block: 0.3rem;
+  }
+
+  /* No room for a line of its own. */
+  .total small {
+    flex-basis: auto;
   }
 
   /* What going back has cost stays in view, too. */

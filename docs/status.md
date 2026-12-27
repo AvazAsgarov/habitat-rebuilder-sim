@@ -19,6 +19,7 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 | Bot | Each of its three levels played whole matches with every robot. [The table](robots/robots.md#the-bot) |
 | Two players | [A test](../src/modes/two-people.test.ts) of the match and [one of the page](../tests/e2e/two-players.spec.ts). A script played a whole match of two friends, and as a crew ([#122](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/122)) |
 | Replay, and five seconds back | [A test](../src/modes/rewind.test.ts) goes back, plays on, and finds everything that a match forgot. [Another one](../tests/e2e/replay.spec.ts) uses the replay in a browser |
+| The first three steps | [A test](../src/app/first-steps.test.ts) plays them with every robot. Its driver knows only what the display says, crosses empty once, misses once and loses a piece, and still gets to the first tree |
 | Drills | An automatic driver [measured the stars](design/simulator-design.md#stars) with every robot at every speed: [the numbers](../src/modes/measured-drills.json). In the last 30 seconds it played every choice |
 | Tournament | A bot in the seat of the player drove a whole day in a browser, and we added its table up by hand ([#216](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/216), with the five results). The results of the other teams come from [216 matches that our bots really played](design/simulator-design.md#tournament) |
 | Be the referee | [A script](../tests/e2e/judge.spec.ts) judges a match from the first call to the mark. Two whole matches were judged beside a list of the true mistakes, and the marks were right ([#216](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/216)) |
@@ -46,7 +47,7 @@ What no person has tried yet stands [below](#not-tried-yet).
 
 ### Before version 1.0
 
-- On a slow computer the field takes its time to appear behind the menu: about 5 seconds in Chrome with the processor slowed down six times. Meanwhile the menu can take up to half a second to answer a click.
+- With two players in a very low window, 900 x 360, the card of a second hit covers some of the keys below it. At 960 x 400 it does not.
 
 ### Limits that the page tells you
 
@@ -61,7 +62,8 @@ What no person has tried yet stands [below](#not-tried-yet).
 | Two bots that break rules make clearer mistakes than people do | In the result of a judged match, when the window has room for it |
 | In the last 30 seconds a choice is worth what an average driver gets from it. A better one can do more | In the result, below "All situations" |
 | On a slow computer a match to judge has to wait in between | In the match: "One moment…" |
-| On a slow computer, or without a graphics card, a match can run in slow motion, with fewer pictures. The clock slows down too, so nobody loses time. [What we measured](design/physics-notes.md#a-slow-computer) | In the match, and what to turn on |
+| On a slow computer, or without a graphics card, a match can run in slow motion. The clock slows down too, so nobody loses time. [What we measured](design/physics-notes.md#a-slow-computer) | In the match, and what to turn on |
+| On a slow computer the robot behind the menu comes later than the menu, and until then a click can be answered late. [What we measured](design/simulator-design.md#how-it-is-put-together) | Behind the menu: a still picture of the field, without a robot |
 | No team has the small picture of the claw in a real match | In the settings, at the camera "Driver" |
 | Safari deletes your results when you do not open the page for seven days | Below the results |
 | With larger text, or in a very small window, a penalty card hides a part of the field for 4.5 seconds | In the settings, at "Text size" |

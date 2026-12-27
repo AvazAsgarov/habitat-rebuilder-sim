@@ -296,6 +296,19 @@ describe('at the spot', () => {
     expect(watch(0.1).camera).toBe('spot');
   });
 
+  test('no camera changes the speed that the viewer chose', () => {
+    for (const code of ['Digit1', 'Digit4'] as const) {
+      open([wall, crossing]);
+      press(code);
+      watch();
+      const speeds = Array.from({ length: 6 }, () => {
+        room.nextCamera();
+        return draw().speed;
+      });
+      expect(speeds).toEqual(Array(6).fill(1 / Number(code.at(-1))));
+    }
+  });
+
   test('far from its scene it goes back to the camera of the match', () => {
     open([wall]);
     watch();
