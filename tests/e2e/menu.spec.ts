@@ -187,12 +187,13 @@ test('every best score stands under its own robot, with its help and its speed',
 
   await open(page, 'Results');
   const cells = (mode: string) => page.getByRole('row', { name: mode }).first().getByRole('cell');
-  await expect(cells('Solo match')).toHaveText([
-    '110Easy, calm speed',
-    '220Hard, full speed',
-    'Not yet',
-  ]);
-  await expect(cells('Free practice')).toHaveText(['Not yet', 'Not yet', '330Medium, calm speed']);
+  const withOthers = (...first: string[]) => ROBOTS.map((_, i) => first[i] ?? 'Not yet');
+  await expect(cells('Solo match')).toHaveText(
+    withOthers('110Easy, calm speed', '220Hard, full speed'),
+  );
+  await expect(cells('Free practice')).toHaveText(
+    withOthers('Not yet', 'Not yet', '330Medium, calm speed'),
+  );
   // The best one of all is missing above, and both places say why.
   await expect(page.getByText('Only matches with 140 points for a finished tree.')).toBeVisible();
   await expect(page.getByRole('row', { name: /900$/ })).toContainText('calm speed, 90 per tree');
@@ -408,7 +409,9 @@ test('in a small window the plate shows one name, and the change is still spoken
   const names = page.locator('.picker strong');
   await expect(names.filter({ hasText: 'Tree Lifter' })).toBeVisible();
   await expect(names.filter({ hasText: 'Roller Tube' })).toBeHidden();
-  await expect(page.getByRole('main').getByRole('status')).toHaveText('Tree Lifter, 2 of 3');
+  await expect(page.getByRole('main').getByRole('status')).toHaveText(
+    `Tree Lifter, 2 of ${ROBOTS.length}`,
+  );
 });
 
 test('the button for the full screen fills the screen and gives it back', async ({ page }) => {

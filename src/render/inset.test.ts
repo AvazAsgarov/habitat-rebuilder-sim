@@ -121,7 +121,8 @@ describe('the small picture of the hand', () => {
 const PLACINGS = ROBOTS.flatMap((robot) => {
   let below = 0;
   return tripsOf(robot).map(({ takes, place }) => {
-    const kinds: readonly PieceKind[] = takes.map(({ kind }) => kind);
+    // Whoever goes down over the pieces takes the cone first, and still sets it down on top.
+    const kinds: readonly PieceKind[] = takes.map(({ kind }) => kind).sort();
     const placing = [robot.id, place.press[0] as PoseName, kinds, below] as const;
     below += kinds.filter((kind) => kind === 'block').length;
     return placing;
