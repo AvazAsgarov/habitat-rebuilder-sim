@@ -88,6 +88,11 @@
   font-size: 1.5rem;
 }
 
+/* Enter now belongs to what has the focus. */
+.front:has(:focus:not(.main-button)) .offer .icon {
+  visibility: hidden;
+}
+
 .path-link {
   width: 100%;
   margin-top: 0.45rem;

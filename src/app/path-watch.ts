@@ -16,6 +16,12 @@ import {
 } from '../progress';
 import type { TeamScore } from '../rules/types';
 
+/**
+ * Seconds of play before the score is taken as the one of the start. In the countdown it is always 0:
+ * the referee counts for the first time when the pieces rest on the floor. Nobody builds that fast.
+ */
+const FIRST_COUNT = 0.1;
+
 export class PathWatch {
   private open: readonly Skill[];
   /** What stood there from the start is nobody's work, such as the tree of a drill. */
@@ -36,9 +42,9 @@ export class PathWatch {
   }
 
   /** The steps that are reached with this moment. Each comes once. */
-  see({ scores, robot, rewinds }: SessionStatus): readonly Skill[] {
+  see({ scores, robot, rewinds, elapsed }: SessionStatus): readonly Skill[] {
     const score = scores[robot.team];
-    if (this.open.length === 0 || !score) return [];
+    if (this.open.length === 0 || !score || elapsed < FIRST_COUNT) return [];
     this.before ??= score;
     this.crossings.see(robot.carrying, robot.toolPoint[2]);
     const deeds = {
