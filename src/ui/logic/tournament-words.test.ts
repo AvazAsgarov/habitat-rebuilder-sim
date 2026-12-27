@@ -134,5 +134,8 @@ test('there is something to train against every penalty, and a crew trains toget
     expect(getMode(trainingFor(costing(rule), false)).opponent).not.toBe('friend');
     expect(trainingFor(costing(rule), true)).toBe('free-practice');
   }
+  for (const rule of ['P-LOOSE', 'P-HELD'] as const) {
+    expect(trainingFor(costing(rule), false)).toBe('last-seconds');
+  }
   expect(getMode(trainingFor(lesson(140), false)).drill).toBeDefined();
 });
