@@ -23,10 +23,10 @@ export interface TableActions {
 }
 
 const COLUMNS: readonly [name: string, value: (point: CurvePoint) => string][] = [
-  ['Points', ({ middle }) => formatPoints(Math.round(middle))],
+  ['Points', ({ middle }) => formatPoints(middle)],
   ['Trees', ({ trees }) => String(trees)],
   ['No cone', ({ unfinished }) => String(unfinished)],
-  ['Penalties', ({ penalties }) => formatPoints(Math.round(penalties))],
+  ['Penalties', ({ penalties }) => formatPoints(penalties)],
 ];
 
 export function createPlanTable(actions: TableActions) {

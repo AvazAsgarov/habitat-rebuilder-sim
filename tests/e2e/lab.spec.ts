@@ -40,7 +40,7 @@ test('the keyboard alone starts a comparison and asks for any moment of it', asy
   await expect(page.getByText(/^About 100 points more than blocks first/)).toBeVisible();
   await expect(page.getByText(/^8 matches for each plan\./)).toBeVisible();
   await expect(page.getByText('Your best: 320')).toBeVisible();
-  await expect(row(page, 'Blocks first')).toContainText('805');
+  await expect(row(page, 'Blocks first')).toContainText('804');
 
   // From "More matches" one Tab leads to the slider.
   await page.keyboard.press('Tab');
@@ -51,7 +51,7 @@ test('the keyboard alone starts a comparison and asks for any moment of it', asy
   await expect(slider(page)).toHaveAttribute('aria-valuetext', 'after 1:30');
   await expect(page.getByRole('table', { name: 'After 1:30' })).toBeVisible();
   await expect(row(page, 'Blocks first').getByRole('cell').first()).toHaveText('0');
-  await expect(row(page, 'Tree by tree').getByRole('cell').first()).toHaveText('453');
+  await expect(row(page, 'Tree by tree').getByRole('cell').first()).toHaveText('452');
   await expect(page.getByRole('button', { name: 'Watch tree by tree from here' })).toBeVisible();
 });
 

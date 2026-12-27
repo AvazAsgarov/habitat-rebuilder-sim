@@ -184,9 +184,8 @@ export function earlyWords(curves: Curves): string | null {
     curves.get(plan)!.at(second)!.middle;
   const gapAtEnd = points(ahead, -1) - points(behind, -1);
   if (gap - gapAtEnd < SMALL_GAP) return null;
-  const [low, high] = [points(behind, at), points(ahead, at)].map(Math.round) as [number, number];
   return (
-    `After ${formatPlayed(at)} ${said(ahead)} had ${formatPoints(high)} points, ` +
-    `${said(behind)} ${formatPoints(low)}.`
+    `After ${formatPlayed(at)} ${said(ahead)} had ${formatPoints(points(ahead, at))} points, ` +
+    `${said(behind)} ${formatPoints(points(behind, at))}.`
   );
 }

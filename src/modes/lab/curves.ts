@@ -1,37 +1,42 @@
 /** What several matches with the same plan have in common, second by second. */
 import type { Second } from './run-plan';
 
-/** The match in the middle, and the best and the worst one, at one second. */
+/** The match in the middle at one second, and how far the best and the worst one lie apart. */
 export interface CurvePoint {
   readonly low: number;
   readonly middle: number;
   readonly high: number;
-  /** In the middle of these matches, too. */
+  /** Of the match in the middle as well, so that the numbers of a row add up. */
   readonly trees: number;
   readonly unfinished: number;
   readonly penalties: number;
 }
 
-/** The middle one of some numbers, or halfway between the two in the middle. */
-export function middleOf(numbers: readonly number[]): number {
-  const sorted = [...numbers].sort((a, b) => a - b);
-  const half = sorted.length / 2;
-  return (sorted[Math.ceil(half) - 1]! + sorted[Math.floor(half)]!) / 2;
-}
+/**
+ * Of two in the middle it is the lower one. Halfway between them lies a score that no match had, and
+ * the higher one would promise too much.
+ */
+const inTheMiddle = <T>(sorted: readonly T[]): T => sorted[Math.ceil(sorted.length / 2) - 1]!;
+
+export const middleOf = (points: readonly number[]): number =>
+  inTheMiddle([...points].sort((a, b) => a - b));
+
+/** Matches with the same points differ in the rest, and which one was played first must not matter. */
+const byPoints = (a: Second, b: Second): number =>
+  a.total - b.total ||
+  a.trees - b.trees ||
+  a.penalties - b.penalties ||
+  a.unfinished - b.unfinished;
 
 /** One point for each second that at least one match has reached. */
 export function curveOf(matches: readonly (readonly Second[])[]): CurvePoint[] {
   const length = Math.max(0, ...matches.map(({ length }) => length));
   return Array.from({ length }, (_, at) => {
-    const here = matches.flatMap((seconds) => seconds[at] ?? []);
-    const totals = here.map(({ total }) => total);
+    const here = matches.flatMap((seconds) => seconds[at] ?? []).sort(byPoints);
+    const { total, trees, unfinished, penalties } = inTheMiddle(here);
     return {
-      low: Math.min(...totals),
-      middle: middleOf(totals),
-      high: Math.max(...totals),
-      trees: middleOf(here.map(({ trees }) => trees)),
-      unfinished: middleOf(here.map(({ unfinished }) => unfinished)),
-      penalties: middleOf(here.map(({ penalties }) => penalties)),
+      ...{ low: here[0]!.total, middle: total, high: here.at(-1)!.total },
+      ...{ trees, unfinished, penalties },
     };
   });
 }

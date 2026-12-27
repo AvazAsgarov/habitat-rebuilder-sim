@@ -11,10 +11,23 @@ const run = (plan: BuildingPlan, seed: number, total: number): PlanRun =>
 const runs = (plan: BuildingPlan, ...totals: number[]): PlanRun[] =>
   totals.map((total, seed) => run(plan, seed, total));
 
-test('the middle of several numbers', () => {
+test('the middle of several matches is always one of them', () => {
   expect(middleOf([5])).toBe(5);
   expect(middleOf([9, 1, 2])).toBe(2);
-  expect(middleOf([-3, 10, 20, 100])).toBe(15);
+  expect(middleOf([20, 100, -3, 10])).toBe(10);
+});
+
+test('all numbers of a second belong to one match, so that they add up', () => {
+  const block = { total: 10, trees: 0, unfinished: 1, penalties: 0 };
+  const lost = { total: -40, trees: 0, unfinished: 1, penalties: -50 };
+  const tree = { total: 90, trees: 1, unfinished: 0, penalties: -50 };
+  const middle = (...matches: Second[]) => curveOf(matches.map((second) => [second]))[0];
+  // Halfway between these two lie -15 points with penalties of -25, and no match can have that.
+  expect(middle(block, lost)).toMatchObject({ middle: -40, unfinished: 1, penalties: -50 });
+  expect(middle(tree, lost, block)).toMatchObject({ middle: 10, trees: 0, penalties: 0 });
+  // Two matches with the same points: which one was over first must not matter.
+  const poor = { total: 90, trees: 0, unfinished: 3, penalties: 0 };
+  expect(middle(tree, poor)).toEqual(middle(poor, tree));
 });
 
 test('a curve goes as far as the longest match, and each second counts who is there', () => {
@@ -22,7 +35,7 @@ test('a curve goes as far as the longest match, and each second counts who is th
   const short = [0, 30].map(second);
   expect(curveOf([long, short])).toMatchObject([
     { low: 0, middle: 0, high: 0 },
-    { low: 10, middle: 20, high: 30 },
+    { low: 10, middle: 10, high: 30 },
     { low: 40, middle: 40, high: 40 },
   ]);
   expect(curveOf([])).toEqual([]);
