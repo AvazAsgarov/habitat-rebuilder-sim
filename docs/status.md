@@ -47,6 +47,7 @@ What no person has tried yet stands [below](#not-tried-yet).
 ### Before version 1.0
 
 - On a slow computer the field takes its time to appear behind the menu: about 5 seconds in Chrome with the processor slowed down six times. Meanwhile the menu can take up to half a second to answer a click.
+- With large text in a window of 1366 x 641, a penalty card can still hide the robot on the side of red, or a container there, for 4.5 seconds. The page does not say so. With normal text it hides next to nothing.
 
 ### Limits that the page tells you
 
@@ -64,6 +65,7 @@ What no person has tried yet stands [below](#not-tried-yet).
 | On a slow computer, or without a graphics card, a match can run in slow motion, with fewer pictures. The clock slows down too, so nobody loses time. [What we measured](design/physics-notes.md#a-slow-computer) | In the match, and what to turn on |
 | No team has the small picture of the claw in a real match | In the settings, at the camera "Driver" |
 | Safari deletes your results when you do not open the page for seven days | Below the results |
+| In a very small window, or with very large text in a low one, a penalty card hides a part of the field for 4.5 seconds | In the settings, at "Text size": "Larger text needs a larger window." |
 | Phones and tablets have no keys to drive with. With a keyboard they can play | On a page of their own |
 
 ### Needs a real robot or real pieces
