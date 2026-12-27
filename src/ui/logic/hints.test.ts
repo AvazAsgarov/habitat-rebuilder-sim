@@ -7,7 +7,7 @@ import type { Damage } from '../../sim/types';
 import { BUMPER } from '../../spec/field';
 import { aiming } from './aiming';
 import { damageNow, pullNow } from './damage';
-import { treeHint, warningNow } from './hints';
+import { firstOf, hintsNow, NO_HINT, treeHint, warningNow } from './hints';
 import { ALONE, crewSigns, friendSigns, inWords, type KeySigns } from './key-names';
 import { coneHint, containerHint, handHint, holdHint } from './warnings';
 
@@ -81,6 +81,28 @@ test('whoever carries a whole tree with Tree Lifter hears of the slow key until 
   expect(tree('tree-lifter', withTree(1, 2)).text).toBe('');
   expect(tree('tree-lifter', withTree(1), 'calm').text).toBe('');
   expect(tree('roller-tube', withTree(1)).text).toBe('');
+});
+
+test('what is wrong comes before the tree, and the pull to a side comes last', () => {
+  const both = { carrying: 3, toolPoint: [-1, 0.2, BUMPER.centerZ + 1], isRescueFree: true };
+  const damage = { blue: { broken: ['left-front-chain'], hitAgo: 60 } };
+  const now = (robot: object, more: object = {}) =>
+    hintsNow(
+      status({ ...both, ...robot }, { remaining: 100, damage, ...more }),
+      getRobot('tree-lifter'),
+      { level: 'easy', pace: 'full' },
+      ALONE,
+    );
+  const { warning, tree: onBumper, pull } = now({ isStuckOnBumper: true });
+  for (const hint of [warning, onBumper, pull]) expect(hint.text).not.toBe('');
+  expect(firstOf(warning, onBumper, pull)).toBe(warning);
+  expect(firstOf(now({}).warning, onBumper, pull)).toBe(onBumper);
+  expect(firstOf(NO_HINT, NO_HINT)).toBe(NO_HINT);
+
+  // At its own start a rescue is free, but in a drill it ends the run.
+  const asked = { isRescueAsked: true };
+  expect(now(asked).warning.text).toContain('free here');
+  expect(now(asked, { drill: {} }).warning.text).not.toContain('free here');
 });
 
 /** Every sentence during a match, or about it, that names a key. */

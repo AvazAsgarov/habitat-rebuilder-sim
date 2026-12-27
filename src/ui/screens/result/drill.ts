@@ -2,15 +2,12 @@
 import type { DrillResult, MatchResult, ModeDefinition } from '../../../modes/types';
 import { compareRuns, nextStar } from '../../logic/drill';
 import { formatMeasure } from '../../logic/format';
-import { pageKey } from '../../logic/key-names';
-import { conditionsOf } from '../../logic/names';
-import { COUNT_MS, countUp } from '../../parts/count-up';
-import { el, reducedMotion } from '../../parts/dom';
-import { keycaps } from '../../parts/keycaps';
+import { countUp } from '../../parts/count-up';
+import { el } from '../../parts/dom';
 import { starRow } from '../../parts/stars';
 import type { AboutResult, UiData } from '../../types';
-import { SCORE_ID, STAR_MS, TITLE_ID, type ResultPage } from './page';
-import { hitsNote, robotName, savedNote } from './parts';
+import { SCORE_ID, stampsMs, TITLE_ID, type ResultPage } from './page';
+import { comparison, hitsNote, playedWith, savedNote } from './parts';
 
 export function drillResult(
   data: UiData,
@@ -24,15 +21,7 @@ export function drillResult(
   const verdict = bestRun && compareRuns(value, bestRun, measure);
 
   return {
-    title: [
-      el('h1', { id: TITLE_ID }, title),
-      el(
-        'p',
-        { class: 'played-with' },
-        el('strong', {}, robotName(data, result.robotId)),
-        `, ${conditionsOf(result)}`,
-      ),
-    ],
+    title: [el('h1', { id: TITLE_ID }, title), playedWith(data, result)],
     story: [
       el(
         'div',
@@ -49,18 +38,17 @@ export function drillResult(
             ),
         starRow(stars, `${stars} of 3 stars`),
       ),
-      verdict && el('p', { class: verdict.isBest ? 'compare is-best' : 'compare' }, verdict.text),
+      verdict && comparison(verdict.text, verdict.isBest && 'is-best'),
       value === null ? null : el('p', { class: 'drill-tip' }, because),
       hitsNote(result),
       savedNote(saved),
-    ].filter((item) => item !== null),
+    ],
     advice: nextStar(drill!, result, {
       stars,
       mostStars: bestRun?.mostStars ?? 0,
       toBeat: verdict?.toBeat ?? value ?? 0,
     }),
     bill: null,
-    takesMs: value === null || reducedMotion() ? 0 : COUNT_MS + (stars + 1) * STAR_MS,
-    again: el('span', { class: 'again' }, 'Again', keycaps([pageKey('back')])),
+    takesMs: value === null ? 0 : stampsMs(stars),
   };
 }
