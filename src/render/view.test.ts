@@ -2,6 +2,7 @@ import { Matrix4, Texture, Vector3, WebGLRenderTarget, Mesh } from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Clip } from '../modes/clips';
 import type { DrillStatus, Mark } from '../modes/drill';
+import type { Rescues } from '../modes/rescues';
 import type { Moment, SessionStatus } from '../modes/types';
 import type { CameraMode } from '../progress/types';
 import { packTrack } from '../replay/track';
@@ -298,6 +299,55 @@ describe('the view', () => {
     expect(parts[0]!.position.x - lane[0]!).toBeGreaterThan(1);
     // The track itself rounds and blends by less than this.
     expect(apart).toBeLessThan(0.002);
+  });
+
+  describe('while a robot is rescued', () => {
+    const shown = (): Mesh[] =>
+      (['blue', 'red'] as const).flatMap((team) =>
+        view['hands'].of(team).filter(({ visible }) => visible),
+      );
+    const rescue = (rescues?: Rescues): void => {
+      const status = { elapsed: now / 1000, ...(rescues && { rescues }) } as SessionStatus;
+      view.push(scene, status, now);
+      run(0.1);
+    };
+    const place = (mesh: Mesh): Vector3 => new Vector3().setFromMatrixPosition(mesh.matrix);
+    const size = (mesh: Mesh): number => new Vector3().setFromMatrixScale(mesh.matrix).y;
+
+    it('two hands hold it at both sides, and none are there before and after', () => {
+      rescue();
+      expect(shown()).toHaveLength(0);
+      rescue({ red: { since: 1 } });
+      const hands = shown();
+      expect(hands).toEqual(view['hands'].of('red'));
+      const [one, other] = hands.map(place) as [Vector3, Vector3];
+      const width = 0.3;
+      expect(one.distanceTo(other)).toBeGreaterThan(width);
+      expect(one.distanceTo(other)).toBeLessThan(width + 0.1);
+      const { position } = view['match']!.robots[1]!.frameIn(scene.robots[1]!);
+      expect(one.add(other).multiplyScalar(0.5).x).toBeCloseTo(position[0], 5);
+      rescue();
+      expect(shown()).toHaveLength(0);
+    });
+
+    it('they come and go calmly, although nothing else moves', () => {
+      const sizes = [0.05, 0.15, 0.25, 0.35].map((since) => {
+        rescue({ blue: { since } });
+        return size(shown()[0]!);
+      });
+      expect(sizes).toEqual([...sizes].sort((a, b) => a - b));
+      expect(sizes[0]).toBeLessThan(0.2);
+      expect(sizes[3]).toBeCloseTo(1, 5);
+      rescue({ blue: { since: 5.2, over: 0.2 } });
+      expect(size(shown()[0]!)).toBeLessThan(0.5);
+    });
+
+    it('the menu shows none of them', () => {
+      rescue({ blue: { since: 1 } });
+      view.showIdle(robots[0]);
+      run(0.1);
+      expect(shown()).toHaveLength(0);
+    });
   });
 
   it('takes the marks and the ghost of a drill away with the next match', () => {

@@ -1,6 +1,7 @@
 /** What a drill puts on the field: its marks, and the best run as a ghost. */
 import type { Group, PerspectiveCamera, Texture } from 'three';
 import type { Mark } from '../modes/drill';
+import type { SessionStatus } from '../modes/types';
 import type { Track } from '../replay/track';
 import type { Vec3 } from '../shared/math';
 import type { SceneFrame } from '../sim/types';
@@ -60,11 +61,11 @@ export class DrillField {
   update(
     { robots }: Match,
     own: Own | null,
-    shown: Pick<FrameBlender<readonly Mark[]>, 'note' | 'robot'>,
+    shown: Pick<FrameBlender<SessionStatus>, 'note' | 'robot'>,
     camera: PerspectiveCamera,
     seconds: number,
   ): void {
-    this.marks.update(shown.note ?? NO_MARKS, camera, seconds);
+    this.marks.update(shown.note?.drill?.marks ?? NO_MARKS, camera, seconds);
     const pose = shown.robot(robots.length);
     if (own && pose.length > 0) this.ghost.update(pose, own.base.position, own.tool, seconds);
   }

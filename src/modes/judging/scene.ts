@@ -14,7 +14,7 @@ export function sceneOf({ rule, team, time }: Violation, clips: readonly Clip[])
   const [first, ...others] = same;
   if (!first) return null;
   if (!(END_RULES as readonly string[]).includes(rule)) {
-    return same.find((clip) => Math.abs(clip.time - time) < NEAR) ?? null;
+    return same.find((clip) => clip.first - NEAR < time && time < clip.time + NEAR) ?? null;
   }
   const all = others.reduce(
     (one, other) => ({
