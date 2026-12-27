@@ -390,7 +390,7 @@ Two bots play a match and break rules on purpose. The student stops the match, n
 - **Calling.** `←` is Blue, `→` is Red, and `1` to `5` are the rules, in any order. Time stands still, because knowing the rule matters, not typing fast.
 - **After a wrong call** the match stays where it is, and the answer gives nothing away: only that it was the other robot, or another rule, or nothing at all. So the student can look again.
 - **After a right call** the scene from the replay shows the moment, with the light and the ring round the spot.
-- **What was missed** goes into the list on the desk three seconds after it was over. A click shows its scene, and so does `R` for the last one. It is not a wrong call, only a missing one.
+- **What was missed** goes into the list on the desk three seconds after it was over. A click shows its scene, and so does `R` for the last one. It is not a wrong call, only a missing one. While a scene runs, the clock shows the time of the scene.
 - **The end.** Loose pieces, pieces that a robot still holds, walls and trees that touch count only when time is up. So the student judges the last picture, one side after the other, and may look into the containers.
 
 | The student calls | It counts as |
@@ -398,7 +398,7 @@ Two bots play a match and break rules on purpose. The student stops the match, n
 | The right rule and team, from half a second before to three seconds after it could be seen | right |
 | The wrong team, the wrong rule, or something that did not happen | wrong |
 | The right one, but later | missed, not wrong as well |
-| The same one twice | once |
+| The same one again | wrong, because it was called already |
 | Something that one real referee would call and another would not | nothing, and the desk says that it is hard to say |
 
 "Hard to say" is everything that the official rules leave open (`src/spec/readings.ts`): a piece in the hand at the end, a push without a crash, and a wheel on the other half of the bumper. So is what can hardly be seen: a robot on the second tape of the border, a touch in which both robots are slow, a fourth loose piece that is gone within a second or comes in the last one, and a gap of less than 4 mm between two trees. A student who sees more than our referee does is not punished for it.

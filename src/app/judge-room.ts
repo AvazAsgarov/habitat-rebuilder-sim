@@ -186,7 +186,7 @@ export class JudgeRoom implements JudgeActions {
     if (this.stage !== 'watch' && this.stage !== 'over') return;
     this.back = this.stage;
     this.stage = 'ruled';
-    this.show({ kind: 'missed', call: null, violation });
+    this.showAgain(violation);
   }
 
   /** Marks what is wrong in the picture of the end, or shows it once it was judged. */
@@ -194,7 +194,7 @@ export class JudgeRoom implements JudgeActions {
     const { picture } = this;
     if (this.stage !== 'end-picture' || !picture) return;
     const broken = picture.answers?.find((one) => one.rule === rule)?.violation;
-    if (broken) return this.show({ kind: 'missed', call: null, violation: broken });
+    if (broken) return this.showAgain(broken);
     if (picture.answers) return;
     const marked = new Set(picture.marked);
     if (!marked.delete(rule)) marked.add(rule);
@@ -263,11 +263,12 @@ export class JudgeRoom implements JudgeActions {
     if (!this.isPaused) this.advance(passed);
     const { stage, playback, time, isWaiting, isFaster, isPaused, look } = this;
     const { team, rule, ruling, picture, book, truth } = this;
-    this.projector.ask(playback?.time ?? time);
+    const shown = playback?.time ?? time;
+    this.projector.ask(shown);
     const isRunning = playback ? playback.isPlaying : stage === 'watch' && !isWaiting;
     this.sound.pause(isPaused || !isRunning);
     this.ui.drawJudge({
-      ...{ stage, time, isWaiting, isFaster, isPaused, look, team, rule, ruling, picture },
+      ...{ stage, time, shown, isWaiting, isFaster, isPaused, look, team, rule, ruling, picture },
       ...{ judgement: book.judgement, calls: book.all, known: truth.known },
     });
   }
@@ -294,6 +295,12 @@ export class JudgeRoom implements JudgeActions {
     this.ruling = ruling;
     // Nobody has decided anything about something doubtful, so there is no scene of it.
     if (ruling.violation && !ruling.violation.isOpen) this.send({ type: 'review' });
+  }
+
+  /** Something that was judged already. */
+  private showAgain(violation: Violation): void {
+    const isMissed = this.book.judgement.missed.includes(violation);
+    this.show({ kind: isMissed ? 'missed' : 'right', call: null, violation });
   }
 
   private closeScene(): void {

@@ -89,6 +89,13 @@ test('a match is judged from the first call to the mark', async ({ page }) => {
   await page.keyboard.up('ArrowRight');
   await expect(judge(page).getByText(/\d of \d+ seen, 1 wrong call/)).toBeVisible();
   await expect(judge(page).getByRole('button', { name: 'Match 2' })).toBeFocused();
+  // Whoever watches a scene from here comes back to it, and can take the next one.
+  const scene = judge(page).getByRole('button', { name: /^Right/ });
+  await scene.focus();
+  await page.keyboard.press('Enter');
+  await expect(desk(page).getByRole('heading', { name: 'Right!' })).toBeVisible();
+  await page.keyboard.press('Space');
+  await expect(scene).toBeFocused();
   await judge(page).getByRole('button', { name: 'Home' }).click();
   await expect(page.getByRole('radio', { name: 'Be the referee' })).toBeChecked();
 });

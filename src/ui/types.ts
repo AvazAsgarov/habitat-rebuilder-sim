@@ -152,8 +152,10 @@ export interface EndPicture {
 /** Where a match to judge stands. */
 export interface JudgeState {
   readonly stage: JudgeStage;
-  /** Match time in seconds. */
+  /** How far the student has watched the match, in seconds. */
   readonly time: number;
+  /** Match time of the picture. A scene that is shown again lies further back. */
+  readonly shown: number;
   /** So far the computer has played the match, in seconds. Infinite after its end. */
   readonly known: number;
   /** The picture has caught up with it. */
