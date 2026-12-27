@@ -39,16 +39,19 @@ export const DEFAULT_SETTINGS: Settings = {
   crew: false,
   driver: 'left',
   first: null,
-  friend: {
-    robotId: ROBOTS[0]!.id,
-    level: 'easy',
-    pace: null,
-    camera: 'driver',
-    facing: 'containers',
-  },
+  friend: null,
   keySet: KEY_SETS[0].id,
   keysChecked: [],
   modeId: 'free-practice',
+};
+
+/** What a friend plays with who has chosen nothing. Before version 1.0 it was kept like a choice. */
+const USUAL: FriendSettings = {
+  robotId: ROBOTS[0]!.id,
+  level: 'easy',
+  pace: null,
+  camera: 'driver',
+  facing: 'containers',
 };
 
 export function loadSettings(): Settings {
@@ -59,6 +62,8 @@ export function loadSettings(): Settings {
     return isOneOf(choices, value) ? value : DEFAULT_SETTINGS[key];
   };
   const ids = ROBOTS.map((robot) => robot.id);
+  const first = friendOf(stored.first, ids);
+  const friend = friendOf(stored.friend, ids);
   return {
     level: pick('level', LEVELS),
     pace: pick('pace', PACES),
@@ -77,8 +82,8 @@ export function loadSettings(): Settings {
     botRobot: pick('botRobot', ['same', ...ids]),
     crew: pick('crew', [true, false]),
     driver: pick('driver', SIDES),
-    first: isRecord(stored.first) ? friendOf(stored.first, ids) : DEFAULT_SETTINGS.first,
-    friend: friendOf(stored.friend, ids),
+    first,
+    friend: first || !isUsual(friend) ? friend : null,
     keySet: pick(
       'keySet',
       KEY_SETS.map(({ id }) => id),
@@ -95,18 +100,21 @@ function checkedOf(stored: unknown): readonly KeysChecked[] {
   return checked.length > 0 ? checked : DEFAULT_SETTINGS.keysChecked;
 }
 
-function friendOf(stored: unknown, ids: readonly string[]): FriendSettings {
-  const usual = DEFAULT_SETTINGS.friend;
-  if (!isRecord(stored)) return usual;
+function friendOf(stored: unknown, ids: readonly string[]): FriendSettings | null {
+  if (!isRecord(stored)) return null;
   const { robotId, level, pace, camera, facing } = stored;
   return {
-    robotId: isOneOf(ids, robotId) ? robotId : usual.robotId,
-    level: isOneOf(LEVELS, level) ? level : usual.level,
-    pace: isOneOf(PACES, pace) ? pace : usual.pace,
-    camera: isOneOf(CAMERAS, camera) ? camera : usual.camera,
-    facing: isOneOf(FACINGS, facing) ? facing : usual.facing,
+    robotId: isOneOf(ids, robotId) ? robotId : USUAL.robotId,
+    level: isOneOf(LEVELS, level) ? level : USUAL.level,
+    pace: isOneOf(PACES, pace) ? pace : USUAL.pace,
+    camera: isOneOf(CAMERAS, camera) ? camera : USUAL.camera,
+    facing: isOneOf(FACINGS, facing) ? facing : USUAL.facing,
   };
 }
+
+const isUsual = (friend: FriendSettings | null): boolean =>
+  friend !== null &&
+  Object.entries(USUAL).every(([key, value]) => friend[key as keyof FriendSettings] === value);
 
 /**
  * Keeps what is different from `before`. The rest may have been changed in another tab meanwhile,

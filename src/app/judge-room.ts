@@ -159,7 +159,6 @@ export class JudgeRoom implements JudgeActions {
   whistle(): void {
     if (this.stage !== 'watch' || this.isPaused) return;
     this.stage = 'call';
-    this.isFaster = false;
     this.team = this.rule = this.ruling = null;
   }
 
@@ -209,14 +208,16 @@ export class JudgeRoom implements JudgeActions {
     this.picture = { ...picture, marked };
   }
 
-  setFaster(isFaster: boolean): void {
-    this.isFaster = isFaster && this.stage === 'watch';
+  /** It stays as it was chosen, also after a call or a break. The next match begins as usual. */
+  toggleFaster(): void {
+    if (this.stage === 'watch' && !this.isPaused) this.isFaster = !this.isFaster;
   }
 
   setPaused(isPaused: boolean): void {
     if (!this.stage || this.stage === 'over') return;
     this.isPaused = isPaused;
-    this.letGo();
+    // Nobody can hold a key while the page has no focus.
+    this.walker.letGo();
   }
 
   togglePause(): void {
@@ -239,9 +240,9 @@ export class JudgeRoom implements JudgeActions {
   press(code: string, isRepeat: boolean): boolean {
     const { stage } = this;
     if (!stage || this.isPaused || stage === 'over') return false;
+    if (isRepeat) return Object.values<string>(JUDGE_KEYS).includes(code);
     // It is the same key as the one for Red, and only a match that runs can run faster.
-    if (code === JUDGE_KEYS.faster && stage === 'watch') this.setFaster(true);
-    else if (isRepeat) return Object.values<string>(JUDGE_KEYS).includes(code);
+    if (code === JUDGE_KEYS.faster && stage === 'watch') this.toggleFaster();
     else if (code === JUDGE_KEYS.whistle && stage === 'watch') this.whistle();
     else if (code === JUDGE_KEYS.whistle || code === JUDGE_KEYS.done) this.goOn();
     else if (code === JUDGE_KEYS.blue) this.chooseTeam('blue');
@@ -253,14 +254,7 @@ export class JudgeRoom implements JudgeActions {
   }
 
   release(code: string): void {
-    if (code === JUDGE_KEYS.faster) this.isFaster = false;
     this.walker.release(code);
-  }
-
-  /** Nobody can hold a key while the page has no focus. */
-  letGo(): void {
-    this.isFaster = false;
-    this.walker.letGo();
   }
 
   /** Call it before every picture. */

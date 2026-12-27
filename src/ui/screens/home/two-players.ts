@@ -15,11 +15,19 @@ import { fitsTwo, TOO_NARROW } from '../../logic/halves';
 import { nameOf } from '../../logic/key-names';
 import { keyZones, type Owner } from '../../logic/key-zones';
 import { FACING_NAMES } from '../../logic/names';
-import { choiceOf, choose, OWNER_NAMES, peopleOf, swapJobs, swapSides } from '../../logic/people';
+import {
+  choiceOf,
+  choose,
+  OWNER_NAMES,
+  peopleOf,
+  swapJobs,
+  swapSides,
+  unlike,
+} from '../../logic/people';
 import { button, pageLink } from '../../parts/button';
 import { choice } from '../../parts/choice';
 import { callList } from '../../parts/crew-calls';
-import { el, onChange } from '../../parts/dom';
+import { el, liveText, onChange } from '../../parts/dom';
 import { icon } from '../../parts/icons';
 import { keycaps } from '../../parts/keycaps';
 import { createKeyboard } from '../../parts/keyboard';
@@ -232,7 +240,7 @@ export function createTwoPlayersPage(
       keyboard.show(keyZones(set, people));
       for (const side of SIDES) {
         const { owner } = people[side];
-        heads[side].show(owner);
+        heads[side].show(owner, unlike(settings, side));
         ready.show(side, owner, codeOf(set, side, 'grip'));
         ownKeys[side].show(set, [side]);
       }
@@ -261,17 +269,25 @@ function createRowKeys() {
   };
 }
 
-/** The name of a person, on tape in front of their half of the keyboard. */
+/**
+ * The name of a person, on tape in front of their half of the keyboard, and beside it what that half
+ * is for. When a match is not the same for both, that is more important.
+ */
 function createHead() {
   const name = el('h2', {});
-  const job = el('span', {});
-  const element = el('div', { class: 'two-head' }, name, job);
+  const setName = liveText(name);
+  const words = el('span', {});
+  const setWords = liveText(words);
+  // A screen reader says all of it, or nobody knows whose speed it is. It speaks only when a word
+  // changes, and not after every key.
+  const element = el('div', { class: 'two-head', role: 'status' }, name, words);
   return {
     element,
-    show(owner: Owner): void {
+    show(owner: Owner, difference: string | null): void {
       element.dataset.owner = owner;
-      name.textContent = OWNER_NAMES[owner];
-      job.textContent = JOBS[owner];
+      element.classList.toggle('is-unlike', difference !== null);
+      setName(OWNER_NAMES[owner]);
+      setWords(difference ?? JOBS[owner]);
     },
   };
 }

@@ -406,6 +406,11 @@
   white-space: nowrap;
 }
 
+.plan-watch .button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .plan-watch .is-away {
   visibility: hidden;
 }

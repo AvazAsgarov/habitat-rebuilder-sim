@@ -17,8 +17,10 @@ export interface LabView {
   readonly isRunning: boolean;
   /** The physics could not play a match. */
   readonly hasFailed: boolean;
-  /** One match with each of these plans can be watched. */
+  /** Of each of these plans the match in the middle can be watched. */
   readonly watchable: readonly BuildingPlan[];
+  /** Of each of these it soon can. */
+  readonly coming: readonly BuildingPlan[];
 }
 
 export const finished = (matches: readonly LabMatch[]): PlanRun[] =>

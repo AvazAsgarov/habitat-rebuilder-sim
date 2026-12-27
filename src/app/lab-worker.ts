@@ -17,7 +17,7 @@ export type ToLabWorker =
       readonly choice: LabChoice;
       readonly plan: BuildingPlan;
       readonly seed: number;
-      /** This match should be there to be watched when it is over. */
+      /** Its recording stays, instead of the one with the same plan that is there. */
       readonly keep: boolean;
     }
   /** To be watched from this second on. */

@@ -6,10 +6,9 @@ import { robotName } from '../../logic/catalogue';
 import type { Bill } from '../../logic/bill';
 import { headline, whatDecided } from '../../logic/duel';
 import { formatPoints } from '../../logic/format';
-import { LEVEL_NAMES } from '../../logic/names';
 import { swapSides } from '../../logic/people';
 import { SIDE_NAMES } from '../../logic/team-words';
-import { lossesOf } from '../../logic/two-people';
+import { helpAndSpeed, lossesOf } from '../../logic/two-people';
 import { el } from '../../parts/dom';
 import { icon } from '../../parts/icons';
 import type { AboutResult, UiData } from '../../types';
@@ -41,15 +40,14 @@ export function friendsResult(
   const scores = [result.score, opponent.score] as const;
   const bills = [billOf(result.score, result.log), billOf(opponent.score, opponent.log)] as const;
 
-  const column = (
-    one: MatchResult | OpponentResult,
-    level: MatchResult['level'],
-    bill: Bill,
-  ): HTMLElement =>
+  // The friend is no bot, and has a level and a speed.
+  const friend = isBot(opponent) ? result : opponent;
+  const choices = helpAndSpeed(result, friend);
+  const column = (one: MatchResult | OpponentResult, choice: string, bill: Bill): HTMLElement =>
     el(
       'section',
       { class: 'friend', 'data-owner': one.team, 'aria-label': SIDE_NAMES[one.team] },
-      el('p', { class: 'played-with' }, `${robotName(data, one.robotId)}, ${LEVEL_NAMES[level]}`),
+      el('p', { class: 'played-with' }, `${robotName(data, one.robotId)}, ${choice}`),
       lossList(bill),
       hitsNote(one),
     );
@@ -64,9 +62,8 @@ export function friendsResult(
       el(
         'div',
         { class: 'friends' },
-        column(result, result.level, bills[0]),
-        // The friend is no bot, and has a level.
-        column(opponent, isBot(opponent) ? result.level : opponent.level, bills[1]),
+        column(result, choices[0], bills[0]),
+        column(opponent, choices[1], bills[1]),
       ),
       stopped
         ? el('p', { class: 'decided' }, NO_WINNER.text)
