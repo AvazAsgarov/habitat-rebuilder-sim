@@ -1,21 +1,24 @@
 /** The last word on the driving keys: into the other robot only to get free. */
 import type { Vec2 } from '../../shared/math';
 import { convexHull } from '../../sim/geometry';
+import { rollOut, swingOut } from '../autopilot/driving';
 import type { Player } from '../autopilot/player';
 import type { Action, PlayerInput } from '../types';
 import type { Contact } from './contact';
 import { CLOSEST, gapBetween, leadsInto, moved, outlineOf, turned, type Outline } from './outline';
 import { rivalNear, type Rival } from './rival';
 
-/** One more step in this direction, to see whether the gap grows. */
+/** A robot rolls and swings up to a tenth farther than its driver expects. So this much is safe. */
+const SAFE = 1.15;
+/** One more step in this direction, for the key that is still down now. */
 const STEP = 0.02;
 const STEP_TURN = 0.05;
+/** It looks at a turn in so many places on the way to a stop. */
+const SHARES = [1 / 3, 2 / 3, 1] as const;
+/** From this turning speed on, in rad/s, the wheels slip aside. */
+const SLIPS = 1;
 /** A gap that shrinks by less than this stays the same, in metres. */
 const SMALL = 0.0005;
-
-/** Metres and radians to a stop, for a robot that has just let go of the keys. */
-const wayToStop = (speed: number): number => 0.1 * speed + 0.12 * speed * speed;
-const swingToStop = (rate: number): number => 0.08 * rate + 0.011 * rate ** 3;
 
 const DRIVING = ['forward', 'back', 'left', 'right'] as const;
 
@@ -53,28 +56,49 @@ export class Caution {
   }
 }
 
+/**
+ * It may not get closer than this. When the other robot comes here anyway, it does not help to stop
+ * for it far ahead: then only the place counts where that one is now.
+ */
+function leastGap(own: Outline, rival: Rival): number {
+  const now = gapBetween(own, rival.outline);
+  const comesHere = gapBetween(own, rival.soon) < CLOSEST;
+  return (comesHere ? Math.min(now, CLOSEST) : now) - SMALL;
+}
+
 function drivesInto(player: Player, own: Outline, rival: Rival, sign: 1 | -1): boolean {
-  const { stand, own: robot } = player;
-  const [cos, sin] = [Math.cos(stand.heading), Math.sin(stand.heading)];
-  const ahead = (way: number): Vec2 => [sign * way * cos, -sign * way * sin];
-  const speed = robot.velocity[0] * cos - robot.velocity[2] * sin;
-  const stop = wayToStop(Math.max(0, speed * sign)) + STEP;
+  const { heading } = player.stand;
+  const ahead = (way: number): Vec2 => [
+    sign * way * Math.cos(heading),
+    -sign * way * Math.sin(heading),
+  ];
+  const stop = SAFE * Math.max(0, sign * rollOut(player)) + STEP;
   const swept = convexHull([...own, ...moved(own, ahead(stop))]);
   if (gapBetween(swept, rival.soon) >= CLOSEST) return false;
   // It is already close. Then it may still drive along the other robot or away from it.
-  const next = gapBetween(moved(own, ahead(STEP)), rival.outline);
-  if (next > 0) return next < gapBetween(own, rival.outline) - SMALL;
-  const [x, , z] = robot.position;
-  return leadsInto([x, z], stand.heading, sign, rival.outline);
+  if (gapBetween(own, rival.outline) > 0)
+    return gapBetween(swept, rival.outline) < leastGap(own, rival);
+  if (gapBetween(moved(own, ahead(STEP)), rival.outline) > 0) return false;
+  const [x, , z] = player.own.position;
+  return leadsInto([x, z], heading, sign, rival.outline);
+}
+
+/**
+ * The point that it turns around: the middle of its axle. But in a fast turn the wheels slip, and
+ * then it is the point that stands still at this moment.
+ */
+function pivotOf({ stand, own }: Player): Vec2 {
+  const { position, velocity, yawRate } = own;
+  if (Math.abs(yawRate) < SLIPS) return [stand.x, stand.z];
+  return [position[0] + velocity[2] / yawRate, position[2] - velocity[0] / yawRate];
 }
 
 function turnsInto(player: Player, own: Outline, rival: Rival, sign: 1 | -1): boolean {
-  const { stand, own: robot } = player;
-  const swing = swingToStop(Math.max(0, robot.yawRate * sign)) + STEP_TURN;
-  const at = (angle: number) => turned(own, [stand.x, stand.z], sign * angle);
-  const swept = convexHull([...own, ...at(swing / 2), ...at(swing)]);
-  if (gapBetween(swept, rival.soon) >= CLOSEST) return false;
+  const pivot = pivotOf(player);
+  const swing = SAFE * Math.max(0, sign * swingOut(player)) + STEP_TURN;
+  const on = SHARES.map((share) => turned(own, pivot, sign * share * swing));
+  if (gapBetween(convexHull([...own, ...on.flat()]), rival.soon) >= CLOSEST) return false;
   // A robot that touches the other one would shove it with a corner.
-  const next = gapBetween(at(STEP_TURN), rival.outline);
-  return next === 0 || next < gapBetween(own, rival.outline) - SMALL;
+  const least = Math.min(...on.map((outline) => gapBetween(outline, rival.outline)));
+  return least === 0 || least < leastGap(own, rival);
 }
