@@ -137,8 +137,8 @@ export function createJudge(actions: UiActions): JudgeScreen {
       pages.watch.open(seconds);
     },
     draw(state) {
-      const { stage, time, isFaster, isPaused, picture, ruling } = state;
-      setClock(clockAt(time, seconds));
+      const { stage, shown, isFaster, isPaused, picture, ruling } = state;
+      setClock(clockAt(shown, seconds));
       setLook(nameOfLook(state.look));
       setFaster(isFaster);
       faster.disabled = stage !== 'watch';

@@ -405,7 +405,7 @@ Two bots play a match and break rules on purpose. The student stops the match, n
 - **Calling.** `←` is Blue, `→` is Red, and `1` to `5` are the rules, in any order. Time stands still, because knowing the rule matters, not typing fast.
 - **After a wrong call** the match stays where it is, and the answer gives nothing away: only that it was the other robot, or another rule, or nothing at all. So the student can look again.
 - **After a right call** the scene from the replay shows the moment, with the light and the ring round the spot. A link opens the rule. Back from there, `Space` goes on.
-- **What was missed** goes into the list on the desk three seconds after it was over. A click shows its scene, and so does `R` for the last one. It is not a wrong call, only a missing one.
+- **What was missed** goes into the list on the desk three seconds after it was over. A click shows its scene, and so does `R` for the last one. It is not a wrong call, only a missing one. While a scene runs, the clock shows the time of the scene.
 - **The end.** Loose pieces, pieces that a robot still holds, walls and trees that touch count only when time is up. So the student judges the last picture, one side after the other, and may look into the containers.
 
 | The student calls | It counts as |
