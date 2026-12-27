@@ -34,7 +34,6 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 ### Before version 1.0
 
-- With large text in a low window the signs of the last 30 seconds can cover pieces that lie behind each other. The sign at the back then stands too high, and seems to belong to a container.
 - On a slow computer the field takes its time to appear behind the menu: about 5 seconds in Chrome with the processor slowed down six times. Meanwhile the menu can take up to half a second to answer a click.
 
 ### Limits that the page tells you

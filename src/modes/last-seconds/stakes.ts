@@ -26,10 +26,11 @@ export function stakesOf({ items }: TeamScore, treeValue: TreeValue): readonly S
 }
 
 /** For a piece that the score does not show. It can move, so its sign has to follow it at every step. */
-export const stakeOf = ({ kind, position }: PieceState): Stake => ({
+export const stakeOf = ({ kind, position }: PieceState, inHand: boolean): Stake => ({
   kind: 'stake',
   at: onTopOf(position, kind),
   points: RULES['P-LOOSE'].points,
+  inHand,
 });
 
 /** On the mat the middle of a piece is halfway up, also when it lies there. */

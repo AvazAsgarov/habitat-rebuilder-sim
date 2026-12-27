@@ -147,7 +147,13 @@ export type Mark =
       readonly tight: boolean;
     }
   /** What this place costs now, or what one more piece would earn here. */
-  | { readonly kind: 'stake'; readonly at: Vec3; readonly points: number };
+  | {
+      readonly kind: 'stake';
+      readonly at: Vec3;
+      readonly points: number;
+      /** A robot carries this piece. */
+      readonly inHand?: boolean;
+    };
 
 export interface DrillOutcome {
   /** Null when the drill was not finished: a lost piece, a missed line, no time left. */

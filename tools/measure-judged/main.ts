@@ -14,9 +14,10 @@
  */
 import { parseArgs } from 'node:util';
 import { MATCHES } from '../../src/modes/judging';
+import { fingerprintOf } from '../../src/modes/judging/fingerprint';
 import { SEEDS } from '../../src/modes/judging/matches';
 import { MEASURED_LOGS } from '../../src/modes/judging/measured';
-import { writeFormatted } from '../measure/files';
+import { writeFormatted, writeJson } from '../measure/files';
 import { answersFor, areKept, expectAll, PART_OPTIONS, seedsOf } from '../measure/parts';
 import { describe, isHeldAsTold, worthOf } from './describe';
 import type { JudgedAnswer, JudgedJob } from './worker';
@@ -61,4 +62,5 @@ export async function main(args: string[]): Promise<void> {
   const [seeds, logs] = [chosen.map(({ seed }) => seed), chosen.map(({ log }) => log)];
   await writeFormatted(`${FOLDER}/seeds.json`, JSON.stringify(seeds));
   await writeFormatted(`${FOLDER}/measured.json`, JSON.stringify(logs));
+  await writeJson(`${FOLDER}/fingerprints.json`, logs.map(fingerprintOf));
 }

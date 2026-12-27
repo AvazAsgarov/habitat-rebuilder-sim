@@ -19,9 +19,12 @@ const OURS = 'We count it, but the official rules leave it open. So it does not 
 /** The same below the last picture, where there is less room. */
 export const OURS_IN_SHORT = `${NOT_CLEAR}: we count it, but the official rules leave it open.`;
 
-export function rulingWords({ kind, call, violation }: Ruling): RulingWords {
+const BOTH = 'They ran into each other, so both pay.';
+
+export function rulingWords({ kind, call, violation, doBothPay }: Ruling): RulingWords {
   const who = call ? SIDE_NAMES[call.team] : '';
-  const reason = violation ? reasonFor(violation.rule, violation.team, 1, violation) : '';
+  const what = violation ? reasonFor(violation.rule, violation.team, 1, violation) : '';
+  const reason = doBothPay ? `${what} ${BOTH}` : what;
   switch (kind) {
     case 'right':
       return { title: 'Right!', text: reason };

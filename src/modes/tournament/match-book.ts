@@ -17,7 +17,7 @@ export interface BookedMatch {
 }
 
 export interface MatchBook {
-  /** Played only to try out the tool: too few matches, or bots that still change. */
+  /** Played only to try out the tool: too few matches, or bots that still change. Never in a release. */
   readonly isTrial: boolean;
   /** The version of the project that played, as git names it. */
   readonly commit: string;

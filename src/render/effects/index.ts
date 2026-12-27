@@ -14,13 +14,14 @@ import { Leaves } from './leaves';
 import { stanceAt } from './motion';
 import { effectOf, sizeOf, textOf } from './plan';
 import { Screen, type Line } from './screen';
+import { NO_STAKES, placeStakes } from './stakes';
 import { MOST_SHOWN, Stories, type Story } from './stories';
 
 const POINTS: Line = { share: 0.044, most: 46, least: 1.36 };
 /** The number of a rule. */
 const NUMBER: Line = { share: 0.032, most: 32, least: 1 };
-/** What is at stake at a place, and the metres that it stands over it. */
-const STAKE = { share: 0.034, most: 34, least: 1.36, over: 0.03 } as const;
+/** What is at stake at a place. */
+const STAKE: Line = { share: 0.034, most: 34, least: 1.36 };
 /** The numbers that count pieces in a replay. */
 const COUNT: Line = { share: 0.036, most: 36, least: 1.08 };
 /** The opponent's effects are smaller and paler. */
@@ -81,6 +82,7 @@ export class Effects {
   private readonly spots = new WeakMap<Story, Spot>();
   private readonly leaves = Array.from({ length: TREES }, () => new Leaves());
   private numbers: readonly NumberPlate[] = [];
+  private stakes = NO_STAKES;
   private player: Team = 'blue';
   /** What the cards call the other robot. */
   private others: Readonly<Record<Team, string>> = BOT;
@@ -106,6 +108,7 @@ export class Effects {
     this.paused = false;
     this.forget();
     this.numbers = [];
+    this.stakes = NO_STAKES;
     this.rehearsal = 2;
   }
 
@@ -163,7 +166,7 @@ export class Effects {
     for (const story of this.stories.running) {
       taken.push(...this.draw(story, screen, robots, taken, calm));
     }
-    this.drawStakes(measured.stakes, screen, taken);
+    this.drawStakes(measured.stakes, screen, robots, taken);
     this.drawNumbers(measured, screen, taken);
     painter.end();
   }
@@ -250,19 +253,20 @@ export class Effects {
     return [box];
   }
 
-  /** Each stands over its place, and higher when another one is there. */
-  private drawStakes(stakes: readonly StakeMark[], screen: Screen, taken: Box[]): void {
+  private drawStakes(
+    stakes: readonly StakeMark[],
+    screen: Screen,
+    robots: readonly Standing[],
+    taken: Box[],
+  ): void {
     const height = screen.heightOf(STAKE);
-    const near = [...stakes].sort((a, b) => screen.distanceTo(a.at) - screen.distanceTo(b.at));
-    for (const { at, points } of near) {
-      const place = screen.find(at);
-      if (!place.isSeen) continue;
-      const size = this.painter.stakeExtent(points, height);
-      const y = place.y - size.halfHeight - screen.pixels(STAKE.over, at);
-      const wish = { ...size, x: place.x, y, gap: -size.halfWidth };
-      const box = placeSign(wish, 1, taken, screen.room);
-      this.painter.stake(points, { x: box.x, y: box.y, height, strength: 1 });
-      taken.push(box);
+    const sizeOf = (points: number, count: number): Size =>
+      this.painter.stakeExtent(points, count, height);
+    const own = robots.find(({ team }) => team === this.player)?.at ?? null;
+    const { plates, memory } = placeStakes(stakes, screen, sizeOf, own, taken, this.stakes);
+    this.stakes = memory;
+    for (const { points, count, x, y } of plates) {
+      this.painter.stake(points, count, { x, y, height, strength: 1 });
     }
   }
 
