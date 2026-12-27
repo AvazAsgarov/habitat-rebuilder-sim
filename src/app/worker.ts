@@ -1,7 +1,7 @@
 /**
  * Runs the match next to the page, so that heavy physics never holds up the picture. The page sends
  * one input message per picture; each one advances the match by the time that has passed. While the
- * physics is behind, the page does not wait for the next picture.
+ * physics is behind, it does not wait for the next message.
  */
 import wasmUrl from 'jolt-physics/jolt-physics.wasm.wasm?url';
 import { Session } from '../modes';
@@ -24,6 +24,8 @@ let session: Session | null = null;
 let paused = false;
 /** Counts the starts, so that a slow start that was cancelled does not come back. */
 let generation = 0;
+/** The match has gone on since the page heard of it last. */
+let hasNews = false;
 
 const send = (message: FromWorker): void => self.postMessage(message);
 
@@ -31,6 +33,7 @@ function stop(): void {
   generation += 1;
   session?.dispose();
   session = null;
+  hasNews = false;
 }
 
 async function start(options: SessionOptions): Promise<void> {
@@ -75,23 +78,48 @@ function runAhead(match: Session): void {
 }
 
 function advance(hands: readonly Hands[]): void {
-  if (!session || session.isOver || paused) return send({ type: 'idle' });
+  if (!session || paused || (session.isOver && !hasNews)) return send({ type: 'idle' });
   for (const [i, team] of session.teams.entries()) {
     const { held, pressed } = hands[i]!;
     session.setInput({ held: new Set(held), pressed: new Set(pressed) }, team);
   }
-  const steps = pacer.due(performance.now());
-  if (steps > 0) {
-    const before = performance.now();
-    for (let i = 0; i < steps; i++) session.step();
-    pacer.took(steps, performance.now() - before);
-  }
+  catchUp(session);
   sendUpdate(session);
+  goOn();
 }
 
+/** Takes the steps that are due, but not for long: a key may be waiting. */
+function catchUp(match: Session): void {
+  const due = pacer.due(performance.now());
+  if (due === 0) return;
+  const before = performance.now();
+  let steps = 0;
+  for (; steps < due && !match.isOver; steps++) match.step();
+  pacer.took(steps, performance.now() - before);
+}
+
+/**
+ * A slow computer needs all of its time for the physics. While the page draws a picture, the match
+ * goes on with the keys that were held last, and the next answer tells of it.
+ */
+const { port1: here, port2: there } = new MessageChannel();
+let isGoingOn = false;
+function goOn(): void {
+  if (isGoingOn || !pacer.isBehind(performance.now())) return;
+  isGoingOn = true;
+  there.postMessage(generation);
+}
+here.onmessage = ({ data }) => {
+  isGoingOn = false;
+  if (!session || data !== generation || session.isOver || paused) return;
+  catchUp(session);
+  hasNews = true;
+  goOn();
+};
+
 function sendUpdate(from: Session): void {
-  const update = from.update();
-  send({ type: 'update', update, isBehind: pacer.isBehind, isSlow: pacer.isSlow });
+  hasNews = false;
+  send({ type: 'update', update: from.update(), isSlow: pacer.isSlow });
 }
 
 function rewind(): void {

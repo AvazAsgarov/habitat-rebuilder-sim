@@ -33,13 +33,13 @@ export class Pacer {
 
   /** Number of steps to take now. The first call after a reset only starts the clock. */
   due(nowMs: number): number {
-    const elapsed = this.lastMs === null ? 0 : Math.max(0, nowMs - this.lastMs) / 1000;
+    const elapsed = this.passed(nowMs);
     this.lastMs = nowMs;
     const owed = this.debt + elapsed;
     this.debt = Math.min(owed, this.maxDebt);
     this.watch(elapsed, owed - this.debt);
     const portion = Math.max(1, Math.floor(PORTION_MS / this.stepMs));
-    const steps = Math.min(this.owedSteps, portion);
+    const steps = Math.min(this.stepsIn(this.debt), portion);
     this.debt = Math.max(0, this.debt - steps / this.rate);
     return steps;
   }
@@ -51,9 +51,12 @@ export class Pacer {
     this.stepMs = this.stepMs === 0 ? cost : this.stepMs + (cost - this.stepMs) * NEWEST;
   }
 
-  /** More steps are due already, so there is no reason to wait for the next picture. */
-  get isBehind(): boolean {
-    return this.owedSteps > 0;
+  /**
+   * More steps are due already, so there is no reason to wait for the next input. The time that the
+   * last steps took counts as well.
+   */
+  isBehind(nowMs: number): boolean {
+    return this.stepsIn(this.debt + this.passed(nowMs)) > 0;
   }
 
   /** Forgets the time that has passed, but not how fast this computer is. */
@@ -64,9 +67,14 @@ export class Pacer {
     this.lost = 0;
   }
 
-  private get owedSteps(): number {
+  /** Seconds since the last steps. */
+  private passed(nowMs: number): number {
+    return this.lastMs === null ? 0 : Math.max(0, nowMs - this.lastMs) / 1000;
+  }
+
+  private stepsIn(seconds: number): number {
     // The small margin keeps 1/60 s from giving 1 step now and 3 the next time.
-    return Math.floor(this.debt * this.rate + 1e-6);
+    return Math.floor(seconds * this.rate + 1e-6);
   }
 
   private watch(elapsed: number, lost: number): void {

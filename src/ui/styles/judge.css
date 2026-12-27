@@ -606,6 +606,11 @@ button.judged-row:hover {
     font-size: 1.0625rem;
   }
 
+  /* The buttons need its room. */
+  .judge-story .choice-note {
+    display: none;
+  }
+
   .judge-result .rule {
     grid-template-columns: 5rem 1fr;
   }

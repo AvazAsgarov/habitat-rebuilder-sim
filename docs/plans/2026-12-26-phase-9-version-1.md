@@ -15,7 +15,7 @@
 | How large may a file be? | No fixed number. A file has one job, and its first line says it | Numbers make people split in the wrong place |
 | Which browsers? | Chrome, Edge, Firefox and Safari's engine play a whole match on GitHub's machines before every release | Students have what they have |
 | Which computers? | 60 pictures a second on the notebook we measure on, a playable match at a quarter of its speed | School laptops are old |
-| How big may the first load be? | At most 3 MB before the menu can be used | A school network is shared |
+| How big may the first load be? | At most 300 kB before the menu can be used, and 3 MB for the whole game without its films | A school network is shared |
 | How long must it run? | Twenty matches and replays in a row without growing | A practice evening |
 | Who can use it? | Everything with the keyboard alone, no meaning by colour alone, readable at 200 % | Every team has different people |
 | What does the film show? | A new trailer of about a minute, and a tutorial with the present screens | The old ones show version 0.3 |
@@ -35,7 +35,7 @@
 
 - [ ] All earlier tests, unchanged where the behaviour is unchanged.
 - [x] A match in each browser engine, on GitHub.
-- [ ] A test that fails when the first load gets larger than its limit.
+- [x] A test that fails when the first load gets larger than its limit.
 - [ ] Twenty matches in a row: memory and pictures a second at the end are those of the beginning.
 - [ ] Somebody follows README and AGENTS.md on an empty computer and changes something.
 
