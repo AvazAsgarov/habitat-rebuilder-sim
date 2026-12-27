@@ -90,8 +90,6 @@ const PRACTICE = 'Practice: no best score';
 export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void): SoloMatchScreen {
   let mode: ModeDefinition | null = null;
   let team: Team = 'blue';
-  /** On the scoreboard. */
-  let botName = '';
   /** The team of the other robot, in a tournament. */
   let rival: string | null = null;
   let last: SessionStatus | null = null;
@@ -217,11 +215,6 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
     onEdges,
   );
 
-  function setNames(): void {
-    const names = { [team]: 'You', [otherTeam(team)]: botName };
-    duelBoard.setNames(names as Record<Team, string>);
-  }
-
   return {
     element,
     start({ mode: nextMode, robots, settings, step: nextStep, isCrew, round }) {
@@ -236,8 +229,8 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       steady = createSteadyLine();
       team = settings.side;
       rival = round?.rival.name ?? null;
-      botName = rival ?? `${SKILL_NAMES[settings.botSkill]} bot`;
-      setNames();
+      const botName = rival ?? `${SKILL_NAMES[settings.botSkill]} bot`;
+      duelBoard.setNames({ blue: 'You', red: 'You', [otherTeam(team)]: botName });
       element.classList.toggle('is-duel', isDuel());
       element.classList.toggle('is-drill', isDrill());
       soloBoard.element.hidden = isDuel() || isDrill();
