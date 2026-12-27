@@ -10,6 +10,9 @@ import type { KeyText, ReadyPose, RobotDefinition } from '../../robots/types';
 import { RULES } from '../../spec/rules';
 import { ALONE, keysFor, pageKey, type KeySigns } from '../logic/key-names';
 
+/** What the mouse does on every picture of the field. */
+export const LOOK_AROUND = 'Drag to look around, wheel to zoom';
+
 export interface KeyLine {
   /** Keys as printed on the keyboard; the arrows are drawn. */
   readonly keys: readonly string[];
@@ -118,7 +121,7 @@ export function keyHelp(
       title: 'Match',
       lines: [
         { keys: [signs.page('camera')], text: 'Next camera' },
-        { keys: ['Mouse'], text: 'Drag to look around, wheel to zoom' },
+        { keys: ['Mouse'], text: LOOK_AROUND },
         {
           keys: [signs.page('rescue')],
           text: `Rescue or repair the robot (${-RULES['P-TOUCH'].points} points, free in your Starting Plot)`,

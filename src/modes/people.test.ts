@@ -36,3 +36,11 @@ test.each(MODES)('$id knows only the people that belong to it', (mode) => {
   expect(chosen.crew).toBe(allowsCrew(mode) ? true : undefined);
   expect(chosen.opponent).toBe(opponent);
 });
+
+test('the player chooses what the robot looks at in every match, and in no drill', () => {
+  for (const mode of MODES) {
+    const opponent = mode.opponent && OPPONENTS[mode.opponent];
+    const { facing } = optionsFor(mode, { ...OPTIONS, facing: 'nursery', opponent });
+    expect(facing, mode.id).toBe(mode.drill ? undefined : 'nursery');
+  }
+});

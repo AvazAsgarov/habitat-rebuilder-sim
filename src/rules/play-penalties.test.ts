@@ -397,6 +397,21 @@ describe('P-FIELD', () => {
     expect(play(referee(), many, [0.9, strewn(3)], many)).toHaveLength(1);
   });
 
+  test('what lay there before the referee came has been paid for, until it happens again', () => {
+    const judge = referee();
+    judge.joinAt(strewn(4).state());
+    expect(judge.score(strewn(4).state(), 'blue').playPenalties).toBe(-300);
+    expect(play(judge, [1.5, strewn(4)], [1.5, strewn(3)])).toEqual([]);
+    expect(rulesOf(play(judge, [1.5, strewn(4)]))).toEqual(['P-FIELD']);
+  });
+
+  test('three loose pieces from before have cost nothing', () => {
+    const judge = referee();
+    judge.joinAt(strewn(3).state());
+    expect(judge.score(strewn(3).state(), 'blue').playPenalties).toBe(0);
+    expect(play(judge, [1.5, strewn(3)])).toEqual([]);
+  });
+
   test('pieces in the nursery and on the other side do not count', () => {
     const elsewhere = strewn(3).block(8).onMat(60, 100).block(9).onMat(90, 50);
     expect(play(referee(), [1.5, elsewhere])).toEqual([]);
@@ -601,6 +616,14 @@ describe('P-HIT', () => {
         expect(teams(push(0.4, red))).toEqual([]);
         expect(teams(push(0.6, red))).toEqual(['blue']);
       }
+    });
+
+    test('says that it was no crash, because the official text does not name it', () => {
+      expect(play(referee(), push(0.6))).toMatchObject([{ rule: 'P-HIT', byPush: true }]);
+      const crash = [meeting(0.5, 0), meeting(0, 0, true)].map((part) => [0.1, part] as const);
+      expect(play(referee(), ...crash)[0]).not.toHaveProperty('byPush');
+      // Whoever shoves on after a crash has paid for the crash.
+      expect(play(referee(), ...crash, push(2)).map(({ byPush }) => byPush)).toEqual([undefined]);
     });
 
     test('a referee who comes in the middle of a match sees the same push', () => {
@@ -894,6 +917,12 @@ describe('P-HIT', () => {
         teams([seconds, away(0.1, 0, 0.5)], [0.1, touching], [0.1, away(0.1, 0)]);
       expect(back(FREE_TO_LEAVE + 0.1)).toEqual(['blue', 'red']);
       expect(back(FREE_TO_LEAVE - 0.1)).toEqual(['blue']);
+    });
+
+    test('is a crash, also after a push', () => {
+      const pushed = [0.6, meeting(0.1, -0.1, true, { red: 0 })] as const;
+      const events = play(referee(), pushed, ...again(0.1));
+      expect(events.map(({ byPush }) => byPush)).toEqual([true, undefined]);
     });
 
     test('speaks of a disqualification from the second time on', () => {

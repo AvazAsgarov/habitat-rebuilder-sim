@@ -28,6 +28,7 @@ import { Rulers, type RoomMark } from './rulers';
 import { Stencil } from './stencil';
 
 type GoalMark = Extract<Mark, { kind: 'goal' }>;
+export type StakeMark = Extract<Mark, { kind: 'stake' }>;
 
 /** Seconds in which a mark comes or goes, and in which a word turns to the reader. */
 const FADE = { mark: 0.25, room: 0.12, word: 0.16 } as const;
@@ -98,6 +99,11 @@ export class Marks {
 
   resize(width: number, height: number): void {
     this.rulers.resize(width, height);
+  }
+
+  /** What is at stake, for the signs over the field. */
+  get stakes(): readonly StakeMark[] {
+    return this.marks.filter((mark) => mark.kind === 'stake');
   }
 
   /** The rules that are on the field now, for their numbers. */

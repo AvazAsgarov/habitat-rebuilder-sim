@@ -1,7 +1,6 @@
 /** Puts the picture together: one lasting place, a match or the menu, and an eye for each player. */
 import { NeutralToneMapping, PCFShadowMap, WebGLRenderer, type MeshStandardMaterial } from 'three';
 import type { Clip } from '../modes/clips';
-import type { Mark } from '../modes/drill';
 import type { Moment, SessionStatus } from '../modes/types';
 import type { Track } from '../replay/track';
 import { getRobot } from '../robots/index';
@@ -14,7 +13,9 @@ import type { Cameraman } from './cameraman';
 import { castContacts } from './contacts';
 import { ContactShadows } from './decals';
 import { DrillField } from './drill-field';
+import { breathe, portions } from './breathe';
 import { FrameBlender } from './frames';
+import { Hands } from './hands';
 import { Match } from './match';
 import { MenuShow } from './menu-show';
 import { Pieces } from './pieces';
@@ -29,6 +30,7 @@ import type {
   Edges,
   GameView,
   IdleOptions,
+  Overview,
   ReplayCamera,
   SpotWalk,
   ViewOptions,
@@ -41,19 +43,42 @@ const SPARE = 5;
 const CALM = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 const isCalm = (): boolean => CALM?.matches ?? false;
 
+/** Opening the graphics card takes the driver a moment, so it can be done on its own. */
+export function openCard(canvas: HTMLCanvasElement): WebGLRenderer {
+  const renderer = new WebGLRenderer({
+    canvas,
+    antialias: true,
+    powerPreference: 'high-performance',
+    stencil: false,
+  });
+  renderer.toneMapping = NeutralToneMapping;
+  renderer.toneMappingExposure = 1.02;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  renderer.setClearColor(HAZE);
+  // Two halves count as one picture.
+  renderer.info.autoReset = false;
+  return renderer;
+}
+
 export class View implements GameView {
-  private readonly renderer: WebGLRenderer;
-  private readonly arena: Arena;
   private readonly contacts = new ContactShadows(56);
   private readonly drill: DrillField;
   private readonly replay: ReplayPicture;
   private readonly menu = new MenuShow(isCalm);
   private readonly seats: Seats;
   private readonly robotMaterial: MeshStandardMaterial;
+  private readonly hands = new Hands();
   private readonly governor: QualityGovernor;
-  private readonly blender = new FrameBlender<readonly Mark[]>();
+  private readonly blender = new FrameBlender<SessionStatus>();
   private readonly shelf = new RobotShelf();
+  /** All robots are drawn. */
+  private isStocked = false;
+  /** Floor, walls and reflections are drawn once, on the graphics card. */
+  private readonly painted: Promise<void>;
   private match: Match | null = null;
+  /** The match has the robots of the one before it: the graphics card has drawn them already. */
+  private isAgain = false;
   /** The result is on the screen: nobody aims any more, and nobody looks for a robot. */
   private isOver = false;
   private lastMs = NaN;
@@ -64,23 +89,11 @@ export class View implements GameView {
   constructor(
     private readonly canvas: HTMLCanvasElement,
     private options: ViewOptions,
+    private readonly renderer = openCard(canvas),
+    private readonly arena = new Arena(renderer),
   ) {
-    const renderer = (this.renderer = new WebGLRenderer({
-      canvas,
-      antialias: true,
-      powerPreference: 'high-performance',
-      stencil: false,
-    }));
-    renderer.toneMapping = NeutralToneMapping;
-    renderer.toneMappingExposure = 1.02;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = PCFShadowMap;
-    renderer.setClearColor(HAZE);
-    // Two halves count as one picture.
-    renderer.info.autoReset = false;
-
     this.governor = new QualityGovernor(options.quality);
-    this.arena = new Arena(renderer);
+    this.painted = this.arena.paint();
     this.robotMaterial = surfaceMaterial(
       { vertexColors: true, roughness: 1, metalness: 1 },
       { perVertex: true },
@@ -88,16 +101,59 @@ export class View implements GameView {
     this.drill = new DrillField(this.arena.floorShade);
     this.replay = new ReplayPicture(options, isCalm, this.arena.containers);
     const { scene } = this.arena;
-    scene.add(this.contacts.mesh, ...this.drill.groups, this.replay.group, this.replay.eye.group);
+    scene.add(this.contacts.mesh, this.hands.group, ...this.drill.groups);
+    scene.add(this.replay.group, this.replay.eye.group);
     this.seats = new Seats(options, isCalm, scene);
     this.applyLevel();
-    // The driver translates the programs in the background while the match is being built.
-    renderer.compile(scene, this.seats.of().camera);
     canvas.addEventListener('webglcontextrestored', this.restore);
   }
 
+  /** Settles when the graphics card has translated the programs for what was built last. */
+  async ready(): Promise<void> {
+    await this.painted;
+    const { renderer } = this;
+    await renderer.compileAsync(this.arena.scene, this.seats.of().camera);
+    // three.js asks each program for its inputs when it is used first: all at once in one picture.
+    const rest = portions();
+    for (const program of renderer.info.programs ?? []) {
+      program.getUniforms();
+      await rest();
+    }
+  }
+
+  async firstPicture(): Promise<void> {
+    if (this.isAgain) return;
+    await this.ready();
+    // The wait before it and behind it says nothing about how fast this computer draws.
+    this.lastMs = NaN;
+    this.render(performance.now());
+    await this.finish();
+    this.lastMs = NaN;
+  }
+
+  /** A picture is only ordered when `render` returns. The graphics card tells when it is done. */
+  private async finish(): Promise<void> {
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    const mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    // A card that was lost answers null, and the page has to go on.
+    while (mark && gl.getSyncParameter(mark, gl.SYNC_STATUS) === gl.UNSIGNALED) await breathe();
+    gl.deleteSync(mark);
+  }
+
+  drawRobot(robotId: string, team: Team): Promise<void> {
+    return this.shelf.draw(robotId, team);
+  }
+
   load(setup: WorldSetup, players: readonly Team[]): void {
+    const before = this.menu.isOn ? [] : (this.match?.robots ?? []);
     this.menu.end();
+    this.isAgain =
+      setup.robots.length === before.length &&
+      setup.robots.every(({ robotId, team }, i) => {
+        const { robot, team: side } = before[i]!;
+        return robot.id === robotId && side === team;
+      });
     this.build(setup, players);
     for (const { robotId, team } of setup.robots) this.shelf.finish(robotId, team);
   }
@@ -110,13 +166,12 @@ export class View implements GameView {
   push(scene: SceneFrame, status: SessionStatus, atMs: number): void {
     if (!this.played) return;
     if (this.replay.isOpen) this.endReplay();
-    const { elapsed, drill } = status;
-    this.blender.push(this.dress(scene, status), atMs, elapsed * 1000, drill?.marks);
+    this.blender.push(this.dress(scene, status), atMs, status.elapsed * 1000, status);
   }
 
   show(scene: SceneFrame, status: SessionStatus): void {
     if (!this.played) return;
-    this.blender.set(this.dress(scene, status), status.drill?.marks);
+    this.blender.set(this.dress(scene, status), status);
     this.replay.show();
   }
 
@@ -126,6 +181,10 @@ export class View implements GameView {
 
   lookFrom(camera: ReplayCamera, player?: Team): void {
     if (this.played) this.replay.lookFrom(camera, this.seats.of(player).team);
+  }
+
+  lookOver(place: Overview): void {
+    if (this.played) this.replay.lookOver(place);
   }
 
   walk(walk: SpotWalk): void {
@@ -223,7 +282,10 @@ export class View implements GameView {
     this.seats.update(dt);
     if (match) {
       match.show(blender.ready);
-      if (blender.ready && hasMoved) this.place(match);
+      if (blender.ready && hasMoved) this.place(match, dt);
+      const hands = blender.note?.rescues;
+      if (blender.ready && this.hands.update(match.robots, hands, blender))
+        this.arena.moveShadows();
       if (blender.ready && replay.isOn) replay.update(match, hasMoved, dt);
       this.moveCameras(match, showTime, dt);
       const { camera, team } = this.seats.of();
@@ -231,8 +293,11 @@ export class View implements GameView {
       // Not cut short: after a hidden tab the news have to know how long nobody was looking.
       this.drawSigns(match, passed / 1000);
     }
-    this.draw(blender.ready && !replay.isOn && replay.rehearse());
-    if (menu.isOn && match) this.shelf.work(SPARE, this.seats.of().team);
+    // Not with the first picture of the menu: somebody waits for that one.
+    const mayRehearse = !replay.isOn && (!menu.isOn || this.isStocked);
+    // A new match has no positions yet. Until they come, the last picture stays.
+    if (blender.ready) this.draw(mayRehearse && replay.rehearse());
+    if (menu.isOn && match) this.isStocked = this.shelf.work(SPARE, this.seats.of().team);
   }
 
   stats(): ViewStats {
@@ -252,6 +317,7 @@ export class View implements GameView {
     this.arena.dispose();
     this.robotMaterial.dispose();
     this.contacts.dispose();
+    this.hands.dispose();
     this.seats.dispose();
     this.drill.dispose();
     this.replay.dispose();
@@ -279,7 +345,7 @@ export class View implements GameView {
     scene.add(...this.match.meshes);
     this.isOver = false;
     this.seats.begin(players);
-    this.replay.begin(this.match, players[0]!);
+    this.replay.begin(this.match, this.hands, players[0]!);
     this.blender.reset();
     this.drill.begin(players[0]!, this.shelf);
     this.governor.settle();
@@ -300,14 +366,14 @@ export class View implements GameView {
     return null;
   }
 
-  private place(match: Match): void {
+  private place(match: Match, dt: number): void {
     match.place();
     this.arena.moveShadows();
     const { robots, scene } = match;
     castContacts(this.contacts, robots, match.pieces.kinds, scene);
     for (const eye of this.seats.all) {
       const own = match.own(eye.team);
-      if (own) eye.placeAim(own, match.pieces.kinds, scene.pieces);
+      if (own) eye.placeAim(own, match.pieces.kinds, scene.pieces, dt);
     }
   }
 
@@ -374,5 +440,5 @@ export class View implements GameView {
     this.replay.resize(width, height, ratio);
   }
 
-  private readonly restore = (): void => this.arena.restore();
+  private readonly restore = (): void => void this.arena.paint();
 }

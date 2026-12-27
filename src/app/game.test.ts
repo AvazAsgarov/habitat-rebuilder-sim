@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { keySet, PAGE_KEYS } from '../control';
+import { KEYS, keySet, PAGE_KEYS } from '../control';
+import { BUILDING_PLANS } from '../control/bot';
 import { version } from '../../package.json';
 import type { DrillResult, MatchResult } from '../modes/types';
 import { DEFAULT_SETTINGS, loadResults, loadSettings, saveResult } from '../progress';
@@ -11,12 +12,17 @@ import { Game } from './game';
 /** The picture and the menus only write down what they are asked for. */
 const recorder = () =>
   new Proxy({} as Record<string, ReturnType<typeof vi.fn>>, {
-    get: (calls, name: string) => (calls[name] ??= vi.fn()),
+    // With a `then` it would look like something to wait for.
+    get: (calls, name: string) => (name === 'then' ? undefined : (calls[name] ??= vi.fn())),
   });
+/** Something to wait for that is there already. So most tests do not have to wait for a picture. */
+const AT_ONCE = { then: (go: () => void): void => go() };
 let view = recorder();
 let ui = recorder();
 let actions: UiActions;
-vi.mock('../render', () => ({ createGameView: () => view }));
+/** Hands out the picture. A test can let it take longer, or fail. */
+let bringView: () => Promise<typeof view>;
+vi.mock('../render', () => ({ createGameView: () => bringView() }));
 vi.mock('../ui', () => ({
   createGameUi: (_root: unknown, _data: unknown, given: UiActions) => {
     actions = given;
@@ -24,10 +30,15 @@ vi.mock('../ui', () => ({
   },
 }));
 
-let worker: { onmessage: (event: unknown) => void; sent: { type: string }[] };
+let worker: {
+  onmessage: (event: unknown) => void;
+  sent: { type: string }[];
+  terminate: () => void;
+};
 class FakeWorker {
   onmessage = (): void => {};
   sent: { type: string }[] = [];
+  terminate = vi.fn();
   constructor() {
     worker = this;
   }
@@ -40,9 +51,11 @@ let stored: Map<string, string>;
 let canvas: EventTarget;
 const [first, second, third] = ROBOTS.map((robot) => robot.id) as [string, string, string];
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.useFakeTimers();
   [view, ui, stored] = [recorder(), recorder(), new Map()];
+  bringView = async () => view;
+  view.firstPicture!.mockReturnValue(AT_ONCE);
   const page = Object.assign(new EventTarget(), {
     innerWidth: 1280,
     innerHeight: 720,
@@ -55,6 +68,8 @@ beforeEach(() => {
   );
   vi.stubGlobal('requestAnimationFrame', vi.fn());
   vi.stubGlobal('Worker', FakeWorker);
+  // The strategy lab takes one worker then.
+  vi.stubGlobal('navigator', { hardwareConcurrency: 1 });
   vi.stubGlobal('localStorage', {
     getItem: (key: string) => stored.get(key) ?? null,
     setItem: (key: string, value: string) => void stored.set(key, value),
@@ -68,24 +83,206 @@ beforeEach(() => {
   view.stats!.mockReturnValue({ fps: 60, quality: 'balanced' });
   vi.stubGlobal('WheelEvent', { DOM_DELTA_PIXEL: 0 });
   vi.stubGlobal('HTMLButtonElement', class {});
-  new Game(canvas as unknown as HTMLCanvasElement, {} as HTMLElement, 'test');
+  await openPage();
 });
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
+/** Opens the page, up to where it waits for the picture. */
+const openPage = async (): Promise<void> => {
+  new Game(canvas as unknown as HTMLCanvasElement, {} as HTMLElement, 'test');
+  await vi.dynamicImportSettled();
+};
+
+describe('a match begins together with its first picture', () => {
+  let finish: () => void;
+  let fail: (error: Error) => void;
+  const drawPage = (): void =>
+    void (vi.mocked(requestAnimationFrame).mock.lastCall![0] as (at: number) => void)(0);
+  const inputs = (): object[] => worker.sent.filter(({ type }) => type === 'input');
+  const up = (code: string): boolean =>
+    window.dispatchEvent(Object.assign(new Event('keyup'), { code }));
+  beforeEach(() => {
+    view.firstPicture!.mockImplementation(
+      () => new Promise<void>((good, bad) => ([finish, fail] = [good, bad])),
+    );
+    view.render!.mockClear();
+    startMatch();
+  });
+
+  test('until then neither the display is there nor does the clock run', async () => {
+    expect(view.push).toHaveBeenCalledWith(FIRST.scene, FIRST.status, expect.anything());
+    drawPage();
+    expect(ui.showMatch).not.toHaveBeenCalled();
+    expect(view.render).not.toHaveBeenCalled();
+    expect(inputs()).toEqual([]);
+    finish();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ui.showMatch).toHaveBeenCalledOnce();
+    drawPage();
+    expect(view.render).toHaveBeenCalledOnce();
+    expect(inputs()).toHaveLength(1);
+  });
+
+  test('the countdown is there with the display, and not one picture later', async () => {
+    expect(ui.updateMatch).not.toHaveBeenCalled();
+    finish();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ui.updateMatch).toHaveBeenCalledExactlyOnceWith(FIRST.status, undefined, false);
+    const [shown] = ui.showMatch!.mock.invocationCallOrder;
+    expect(ui.updateMatch!.mock.invocationCallOrder[0]).toBeGreaterThan(shown!);
+    expect(view.render).not.toHaveBeenCalled();
+  });
+
+  test('a key that is held then drives from the first step, and a tap before is over', async () => {
+    for (const code of ['KeyW', 'Digit1', 'KeyD']) press(code);
+    for (const code of ['Digit1', 'KeyD']) up(code);
+    finish();
+    await vi.advanceTimersByTimeAsync(0);
+    drawPage();
+    expect(inputs()).toEqual([{ type: 'input', hands: [{ held: [KEYS['KeyW']], pressed: [] }] }]);
+  });
+
+  test('of two starts only the last one begins', async () => {
+    const endFirst = finish;
+    actions.quit();
+    startMatch();
+    endFirst();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ui.showMatch).not.toHaveBeenCalled();
+    finish();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ui.showMatch).toHaveBeenCalledOnce();
+  });
+
+  test('when the picture fails the page says so', async () => {
+    const said = vi.spyOn(console, 'error').mockImplementation(() => {});
+    fail(new Error('the card is gone'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ui.showError).toHaveBeenCalledWith('view');
+    expect(ui.showMatch).not.toHaveBeenCalled();
+    said.mockRestore();
+  });
+});
+
+describe('the menu does not wait for the picture', () => {
+  let arrive: (picture: typeof view) => void;
+  let fail: (error: Error) => void;
+  beforeEach(async () => {
+    [view, ui] = [recorder(), recorder()];
+    view.firstPicture!.mockReturnValue(AT_ONCE);
+    bringView = () => new Promise((good, bad) => ([arrive, fail] = [good, bad]));
+    await openPage();
+  });
+
+  test('it is there and takes what is chosen, and the picture shows that', async () => {
+    expect(ui.showHome).toHaveBeenCalled();
+    choose({ robotId: second });
+    vi.advanceTimersByTime(1000);
+    expect(view.showIdle).not.toHaveBeenCalled();
+    ui.showHome!.mockClear();
+    arrive(view);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(shownRobots()).toEqual([second]);
+    // Somebody may be reading a list of it.
+    expect(ui.showHome).not.toHaveBeenCalled();
+    expect(view.firstPicture).toHaveBeenCalledOnce();
+  });
+
+  test('a match that is ready first waits for it', async () => {
+    startMatch();
+    expect(ui.showLoading).toHaveBeenCalled();
+    expect(ui.showMatch).not.toHaveBeenCalled();
+    arrive(view);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(view.load).toHaveBeenCalledOnce();
+    expect(ui.showMatch).toHaveBeenCalledOnce();
+    // The robot of the menu would only flash up.
+    expect(view.showIdle).not.toHaveBeenCalled();
+  });
+
+  test('a match to judge waits for it as well, and opens with the whole field', async () => {
+    actions.start('judging');
+    answerReady();
+    expect(ui.showLoading).toHaveBeenCalled();
+    expect(ui.openJudge).not.toHaveBeenCalled();
+    arrive(view);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(view.push).toHaveBeenCalledWith(FIRST.scene, FIRST.status, expect.anything());
+    expect(view.lookOver).toHaveBeenCalledWith('field');
+    expect(ui.openJudge).toHaveBeenCalledOnce();
+    expect(ui.showMatch).not.toHaveBeenCalled();
+  });
+
+  test('so does one that the computer has already played ahead behind the menu', async () => {
+    choose({ modeId: 'judging' });
+    answerReady();
+    actions.start('judging');
+    expect(ui.openJudge).not.toHaveBeenCalled();
+    arrive(view);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(view.load).toHaveBeenCalledOnce();
+    expect(ui.openJudge).toHaveBeenCalledOnce();
+  });
+
+  test('the strategy lab compares without it, and only a match to watch waits', async () => {
+    compare();
+    expect(ui.showLab!.mock.lastCall![0]).toMatchObject({ watchable: BUILDING_PLANS });
+    actions.lab.watch('blocks-first', 90);
+    worker.onmessage({ data: LAB_REVIEW });
+    expect(ui.showLoading).toHaveBeenCalled();
+    expect(ui.openReplay).not.toHaveBeenCalled();
+    arrive(view);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(view.lookFrom).toHaveBeenCalledWith('top');
+    expect(ui.openReplay).toHaveBeenCalledOnce();
+  });
+
+  test('it knows both players of a match that began while it was being built', async () => {
+    actions.start('friend-match');
+    arrive(view);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(view.setOptions!.mock.lastCall![0]).toHaveProperty('friend');
+  });
+
+  test('without it the page says so', async () => {
+    const said = vi.spyOn(console, 'error').mockImplementation(() => {});
+    fail(new Error('no WebGL'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(ui.showError).toHaveBeenCalledWith('view');
+    said.mockRestore();
+  });
+});
+
 const choose = (change: Partial<typeof DEFAULT_SETTINGS>): void =>
   actions.changeSettings({ ...loadSettings(), ...change });
 const SETUP = { robots: [{ team: 'red' }, { team: 'blue' }] };
-/** Answers with what the game had asked for. */
-const answerReady = (): void => {
+const FIRST = { scene: { is: 'the first' }, status: { elapsed: 0 } };
+/** Answers with what the game had asked for, or with something else that was still on its way. */
+const answerReady = (change: object = {}): void => {
   const asked = worker.sent.filter(({ type }) => type === 'start').at(-1) as { options?: object };
-  worker.onmessage({ data: { type: 'ready', setup: SETUP, options: asked.options } });
+  const options = { ...asked.options, ...change };
+  worker.onmessage({ data: { type: 'ready', setup: SETUP, options, first: FIRST } });
 };
 const startMatch = (): void => {
   actions.start('free-practice');
   answerReady();
+};
+const CHOICE = { robotId: 'tree-lifter', pace: 'full', treeValue: 140 } as const;
+/** The strategy lab plays three matches, one with each plan, in the worker that was made last. */
+const compare = (): void => {
+  actions.lab.choose(CHOICE);
+  actions.lab.compare();
+  vi.advanceTimersByTime(100_000);
+  for (const plan of BUILDING_PLANS) {
+    worker.onmessage({ data: { type: 'done', run: { plan, seed: 1, seconds: [], result: {} } } });
+  }
+};
+const LAB_REVIEW = {
+  ...{ type: 'review', clips: [], moments: [], start: 0, end: 181 },
+  ...{ setup: SETUP, from: 90, first: FIRST },
 };
 const shownRobots = (): unknown[] => view.showIdle!.mock.calls.map(([id]) => id);
 const pointer = (type: string, clientX: number, clientY: number, more: object = {}): boolean =>
@@ -166,6 +363,17 @@ test('the player starts on the chosen side, alone and with a friend at the same 
   expect(view.load!.mock.lastCall![1]).toEqual(['blue', 'red']);
 });
 
+test('the robot starts as the player has chosen, and the next match as well', () => {
+  const startedWith = (): unknown => {
+    actions.start('solo-match');
+    return worker.sent.at(-1);
+  };
+  expect(startedWith()).toMatchObject({ options: { facing: 'containers' } });
+  choose({ facing: 'nursery' });
+  expect(startedWith()).toMatchObject({ options: { facing: 'nursery' } });
+  expect(loadSettings().facing).toBe('nursery');
+});
+
 test('a match starts at the speed of its level, or at the one that the player chose', () => {
   const startedWith = (): unknown => {
     actions.start('free-practice');
@@ -176,6 +384,18 @@ test('a match starts at the speed of its level, or at the one that the player ch
   choose({ level: 'medium' });
   choose({ level: 'easy' });
   expect(startedWith()).toMatchObject({ options: { level: 'easy', pace: 'full' } });
+});
+
+test('in the menu a new speed goes to nobody: a match to judge may be there, with bots alone', () => {
+  choose({ side: 'red' });
+  actions.start('solo-match');
+  answerReady();
+  actions.quit();
+  choose({ modeId: 'judging' });
+  answerReady();
+  worker.sent.length = 0;
+  choose({ pace: 'full' });
+  expect(worker.sent).toEqual([]);
 });
 
 test('the picture hears what the menu hides, once per change', () => {
@@ -605,6 +825,63 @@ test('leaving the full screen pauses the match, entering it does not', () => {
   expect(ui.showPause).toHaveBeenCalledOnce();
 });
 
+describe('the strategy lab', () => {
+  const picture = (): void => vi.mocked(requestAnimationFrame).mock.lastCall![0](0);
+
+  test('shows one of its matches from the chosen second, and is open again afterwards', () => {
+    const physics = worker;
+    compare();
+    expect(ui.showLab!.mock.lastCall![0]).toMatchObject({ watchable: BUILDING_PLANS });
+    actions.lab.watch('blocks-first', 90);
+    expect(worker.sent.at(-1)).toEqual({ type: 'review', plan: 'blocks-first', from: 90 });
+    worker.onmessage({ data: LAB_REVIEW });
+    expect(view.load!.mock.lastCall![0]).toBe(SETUP);
+    // Its first picture is the one of that second already.
+    expect(view.show).toHaveBeenLastCalledWith(FIRST.scene, FIRST.status);
+    expect(ui.openReplay).toHaveBeenCalledOnce();
+    picture();
+    expect(worker.sent.at(-1)).toEqual({ type: 'look', time: 90 });
+    const scene = { is: 'the next' };
+    worker.onmessage({ data: { type: 'scene', time: 90, scene, status: {} } });
+    expect(view.show!.mock.lastCall![0]).toBe(scene);
+
+    view.showIdle!.mockClear();
+    press(PAGE_KEYS.pause);
+    expect(ui.returnToLab).toHaveBeenCalledOnce();
+    expect(view.showIdle).toHaveBeenCalledOnce();
+    // The worker of the match had nothing to do with it.
+    expect(physics.sent).toEqual([]);
+  });
+
+  test('stops at once when a match starts: the two never share the computer', () => {
+    actions.lab.choose(CHOICE);
+    actions.lab.compare();
+    const lab = worker;
+    expect(ui.showLab!.mock.lastCall![0]).toMatchObject({ isRunning: true });
+    expect(lab.terminate).not.toHaveBeenCalled();
+    actions.start('solo-match');
+    expect(lab.terminate).toHaveBeenCalledOnce();
+    expect(ui.showLab!.mock.lastCall![0]).toMatchObject({ isRunning: false });
+  });
+
+  test('stops for a match to judge as well: bots play that one, but it needs the computer', () => {
+    actions.lab.choose(CHOICE);
+    actions.lab.compare();
+    const lab = worker;
+    actions.start('judging');
+    expect(lab.terminate).toHaveBeenCalledOnce();
+  });
+
+  test('a match that is asked for while another one starts does not open', () => {
+    compare();
+    actions.lab.watch('blocks-first', 90);
+    const lab = worker;
+    actions.start('solo-match');
+    lab.onmessage({ data: LAB_REVIEW });
+    expect(ui.openReplay).not.toHaveBeenCalled();
+  });
+});
+
 describe('the replay', () => {
   const REVIEW = { data: { type: 'review', clips: [], start: 0, end: 9 } };
   const status = { ...STATUS, elapsed: 9, canRewind: true };
@@ -700,6 +977,16 @@ describe('the replay', () => {
     expect(sent().at(-1)).toBe('rewind');
     expect(ui.resumeMatch).not.toHaveBeenCalled();
   });
+});
+
+test('the key for five seconds back never leads to the page before', () => {
+  const stays = (): boolean =>
+    !window.dispatchEvent(
+      Object.assign(new Event('keydown', { cancelable: true }), { code: PAGE_KEYS.back }),
+    );
+  expect(stays()).toBe(true);
+  startMatch();
+  expect(stays()).toBe(true);
 });
 
 test('Tab stays in a running match, and leads through the pages as always', () => {
@@ -863,8 +1150,7 @@ test('two fingers zoom towards the point between them', () => {
 });
 
 test('a pause holds the effects on the field, and going on releases them', () => {
-  actions.start('free-practice');
-  worker.onmessage({ data: { type: 'ready', setup: SETUP, options: { team: 'blue' } } });
+  startMatch();
   actions.pause();
   expect(view.pause).toHaveBeenLastCalledWith(true);
   actions.resume();
@@ -900,13 +1186,24 @@ describe('two people', () => {
     const { hands } = lastOf('input') as { hands: { held: string[] }[] };
     return hands.map((hand) => hand.held);
   };
-  const friend = { robotId: second, level: 'hard', pace: null, camera: 'chase' } as const;
+  const friend = {
+    robotId: second,
+    level: 'hard',
+    pace: null,
+    camera: 'chase',
+    facing: 'nursery',
+  } as const;
 
-  test('a friend brings a robot, a level, a speed and a camera of their own', () => {
+  test('a friend brings a robot, a level, a speed, a camera and a start of their own', () => {
     choose({ friend, level: 'easy', camera: 'top' });
     startTwo();
     expect(lastOf('start')).toMatchObject({
-      options: { robotId: first, level: 'easy', opponent: { robotId: second, level: 'hard' } },
+      options: {
+        robotId: first,
+        level: 'easy',
+        facing: 'containers',
+        opponent: { robotId: second, level: 'hard', facing: 'nursery' },
+      },
     });
     expect(view.load!.mock.lastCall![1]).toEqual(['blue', 'red']);
     expect(view.setOptions!.mock.lastCall![0]).toMatchObject({
@@ -1054,6 +1351,17 @@ describe('two people', () => {
     ]);
   });
 
+  test('in the menu a new speed of a friend goes to nobody', () => {
+    choose({ friend });
+    startTwo();
+    actions.quit();
+    choose({ modeId: 'judging' });
+    answerReady();
+    worker.sent.length = 0;
+    choose({ friend: { ...friend, pace: 'calm' } });
+    expect(worker.sent).toEqual([]);
+  });
+
   test('a pause and a lost window stop both', () => {
     startTwo();
     for (const stop of [
@@ -1164,6 +1472,22 @@ describe('two people', () => {
   });
 });
 
+test('a field that comes too late belongs to nobody', () => {
+  const field = (modeId: string): void => answerReady({ modeId });
+  actions.start('solo-match');
+  field('free-practice');
+  field('judging');
+  expect(ui.showMatch).not.toHaveBeenCalled();
+  field('solo-match');
+  expect(ui.showMatch).toHaveBeenCalledOnce();
+  actions.quit();
+  actions.start('judging');
+  field('solo-match');
+  expect(ui.openJudge).not.toHaveBeenCalled();
+  field('judging');
+  expect(ui.openJudge).toHaveBeenCalledOnce();
+});
+
 test('the next input goes out with the picture, or at once while the physics is behind', () => {
   const inputs = () => worker.sent.filter(({ type }) => type === 'input').length;
   const draw = () => vi.mocked(requestAnimationFrame).mock.lastCall![0](0);
@@ -1171,8 +1495,7 @@ test('the next input goes out with the picture, or at once while the physics is 
     const update = { status: STATUS, scene: {}, events: [], moments: [], result: null };
     worker.onmessage({ data: { type: 'update', update, isBehind, isSlow: false } });
   };
-  actions.start('free-practice');
-  worker.onmessage({ data: { type: 'ready', setup: SETUP, options: { team: 'blue' } } });
+  startMatch();
   draw();
   draw();
   expect(inputs()).toBe(1);

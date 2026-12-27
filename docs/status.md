@@ -2,7 +2,7 @@
 
 Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work here.
 
-**Phase 6 (v0.6, two players) is released** and on [the public page](https://avazasgarov.github.io/habitat-rebuilder-sim/). Phase 7, think like a team, is being built on the branch `v0.7`. [The milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show the open issues of every phase.
+**Phase 7 (v0.7, think like a team) is released** and on [the public page](https://avazasgarov.github.io/habitat-rebuilder-sim/). Phase 8, tournament day, is being built on the branch `v0.8`. [The milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show the open issues of every phase.
 
 ## What works
 
@@ -14,12 +14,16 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 | Referee | Every rule has a test that triggers it and one that comes close. It judges two robots and who started a meeting. Reviewed four times by someone who did not write it |
 | Solo match, free practice | Complete, with countdown, pause, result and your best score for each robot |
 | Full match against a bot | Three levels, any of the three robots, a result for both teams and your record against each level. After a defeat it says why the bot had more trees |
-| Blue or red | One player can take either side in every mode |
+| Blue or red, and where the robot looks at the start | One player can take either side in every mode. In a match the robot looks at its containers or at the nursery, as the player chooses |
 | Two players on one keyboard | Against each other, with half of the picture each, or one robot together: one drives, the other one has the arm and the claw. A keyboard check before the first match. Played to the end by a script, not yet by two people |
 | Replay, and five seconds back | Every penalty, finished tree, fallen tree and new leader of a match so far, with the rule, four speeds and single pictures. A close-up camera shows the spot where things touched. Going back works in free practice and in the solo match. Reviewed by someone who did not build it |
 | How the robot drives | Three speeds. The robot keeps its speed on the bumper, turns square to it by itself at calm and normal speed, and a hint helps when it does not get across. Two more help a robot that hangs on a fallen cone or that other pieces hold. [Reasons and numbers](design/physics-notes.md#how-the-robot-follows-the-keys) |
-| Drills: Precision, Ramp run, Nursery rush | Each shows one number, one to three stars for every robot, and your best run. In the ramp run that run drives along as a robot of glass |
-| Learning path | Twelve steps from the way over the bumper to a win against Champion. Whatever a match shows counts, whichever mode it was. The home screen starts the next step, and the result says when one is done |
+| Drills: Precision, Ramp run, Nursery rush | Each shows one number, one to three stars for every robot, and your best run. In the ramp run that run drives along as a robot of glass, and every run begins with the full load in the claw |
+| Drill: Last 30 seconds | Eight prepared situations and new ones from a seed. The result shows what every choice brings with this robot, and why the best one is the best |
+| Strategy lab | A bot plays whole matches with the student's robot and three plans, on the same fields. The page shows the points of every second, says which plan earns more and why, and says so when it can be luck |
+| Be the referee | Ten matches between two bots that break rules on purpose. The student calls them, the scene of the replay answers, and the result says which rules were seen. The laptop of the row "Speed" shows it with 60 pictures per second at 1366 x 768, and computes a match about three times as fast as it is played. Not yet reviewed by someone who did not build it |
+| The rules | One page with the tree and every penalty, drawn from the numbers that the referee uses, and eight questions that the official rules leave open. A penalty that rests on a decision of ours says so on its card. No beginner has read it yet |
+| Learning path | Thirteen steps from the way over the bumper to a win against Champion. Whatever a match shows counts, whichever mode it was. The home screen starts the next step, and the result says when one is done |
 | Breakdowns | A setting, off at first. A hard crash breaks a chain or the hand of either robot, a rescue repairs it. Whole matches of the automatic drivers and every way over the bumper stay without a warning |
 | Cameras | Four, with a calm walk from one to the next, and a free one in your hand. Two players have a half each. From the driver's place a small picture shows the hand at the container |
 | Speed | 60 pictures per second for every robot, in a full match and in a replay with the close-up camera. Measured on an Intel Core Ultra 7 laptop with integrated graphics, at 1920 x 1080 and high quality. The graphics chip needs 8 to 9 ms for a picture, and 16.7 ms are allowed. Two halves run at 60 as well, on every quality level ([measured](design/physics-notes.md#drawing)) |
@@ -46,17 +50,26 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 - A push through one piece between two robots is seen. A push through two pieces in a row is not, so the pusher pays nothing. The pushed robot pays nothing either. And when a robot shoves the other one through a piece, backs off and does it again within a second, that counts once.
 - The simulator never disqualifies anybody, because it cannot see what somebody wants. From the second hit on it warns that a real referee might.
-- A team may choose the way its robot looks at the start. Here it always looks the same way.
 - What a robot still holds at 0:00 costs 50 points for each piece, unless it stands in the nursery. The rules of 2027 do not say it. We took it from the rules of 2026 and 2023 ([reading 13](competition/rule-interpretations.md)). Ask the organisers before you plan your last trip.
 - The robot that did not start a meeting may push itself free. The referee cannot see when it is free, so it may push too far until the two were apart for half a second.
+- Inside its own Starting Plot a team may turn its robot by hand at any time. Our free rescue there puts it upright and keeps its direction if there is room for that. You choose the direction only before a match.
 
 **In the drills**
 
 - A lucky try can earn three stars in Precision. The learner got them in 4 of 144 runs with Class Bot Plus, in 17 with Tree Lifter and in 31 with Roller Tube. With Roller Tube it also got the second star in more than a third of its runs. The foam falls 1 to 3 mm to one side when the tube opens, and that decides more than the aim. In the other two drills the learner never got three stars in 864 runs.
 - In the ramp run luck helps with Tree Lifter. It carries a whole tree, and at Normal and Full our driver holds the slow key over the bumper. So the stars there are easier than at Calm. Whoever does not hold the key lost a piece in 22 of 96 runs. In all the others the time was good enough for three stars.
 - A driver who aims exactly and does what the display says never knocked a tree over in Precision. That was in 36 tries, over all robots, speeds and both sides. With Class Bot Plus and Tree Lifter it always earned two or three stars. With Roller Tube it got at least two stars in 10 of 12 tries and one star in the other two. The tests check this at Calm only.
-- The stars come from automatic drivers, and no real beginner has tried them yet. A modelled beginner earns the first star of the ramp run at Calm and Normal, whichever way it turns. At Full it turns too far with every tap and can need 20 seconds, so there it gets the star only when it comes home backwards.
+- The stars come from automatic drivers, and no real beginner has tried them yet. A modelled beginner earns the first star of the ramp run with every robot at every speed, whichever way it turns.
 - Behind the bumper of the ramp run there is room for a turn on the spot, not for a curve. A modelled driver in a curve never came home at Normal or Full, and at Normal it could cross the border. The display asks for a turn on the spot, but only once the robot is behind the line.
+- In the last 30 seconds a choice is worth what the learner reaches in three of four runs. A student who drives better can do more than one thing, and the list does not say what that would bring.
+- In the eight prepared situations the learner won less than the list says with the best choice in 5 of 384 runs with Roller Tube, and never in 768 runs with the other two robots. We have not looked at each of these five.
+- In a new situation of the last 30 seconds the points come from the rules, and only the best choice was tried. The learner got less than that in 2 of 432 runs, and the exact driver in 1 of 432.
+
+**In "Be the referee"**
+
+- The mistakes of the bots are clear ones. A real match has more that is hard to see, and a real referee sees it from one side only.
+- A careless bot finds the time for a mistake between two jobs. So there are breaks without anything to call, the longest one of 42 seconds. The key for faster makes them shorter.
+- On a computer that needs longer than three minutes to compute a match, the picture has to wait in between.
 
 **With two players**
 
@@ -82,6 +95,13 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - With another robot after it, the bot thinks harder, and that takes time from the physics. We timed 6 matches of 40 seconds on our notebook. In one of them, half a second of play once took 0.6 seconds. When we played this match again three times, the same moment took between 0.3 and 0.8 seconds. The match then runs a little slower for a moment, without a jump.
 - The robots that push and ram in these matches drive without our help programs, and they never let go. Some of them climb up on the bot and fall over.
 
+**In the strategy lab**
+
+- It knows three plans, and a bot drives them. Nobody can try a plan of their own there, and nobody has checked yet whether the best plan of the bot is also the best plan of a student.
+- The page is sure only after six matches with each plan. Our quiet notebook had one after 42 seconds and three after 44. When other programs kept it busy, three took about two minutes. Whoever has a slow computer has to press "More matches", perhaps several times. We have not tried one.
+- On a notebook that other programs keep busy, the page stuttered for the first ten seconds of a comparison, while nine matches began at once. After that, and on a quiet notebook all the time, it kept about 60 pictures a second.
+- Only one match with each plan can be watched, and only until the next comparison begins.
+
 **In the measurements**
 
 - The measured matches of the bot end two seconds after the clock. The app waits until everything lies still, for three seconds at most. We compared 67 endings: 2 gave other points, 50 each.
@@ -95,12 +115,14 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 **On other computers**
 
-- Tried in Chrome only. Firefox, Safari and slower laptops are untested.
+- On a slow computer the field still takes its time to appear behind the menu: about 5 seconds in Chrome with the processor slowed down six times. Meanwhile the menu can take up to half a second to answer a click. On every computer the first 3D page after the browser was started holds the menu up once, for about a quarter of a second.
+- Tried in Chrome, Edge, Firefox and Safari's engine on GitHub's machines; on a real laptop so far only in Chrome on Windows. Nobody has tried a slower laptop yet.
+- Safari deletes what a page has stored when you do not touch that page for seven days of browsing. Then your results are gone.
 - Without a graphics card the picture is slow, and the match then runs in slow motion. The keys still react at once.
 - Phones and tablets cannot play yet: there are no touch controls. They get a page that says so, with the film and a button that copies the link. When you press a key on a tablet with a keyboard, the game starts.
 
-## Now: phase 7, think like a team
+## Now: phase 8, tournament day
 
-A page that compares plans with real matches, a drill for the last 30 seconds, "Be the referee" and the rules as pages with drawings. The parts are built and come together on the branch `v0.7`. What is missing is one last measurement with the physics and the rules of 0.6, and a review of the whole.
+Five matches in a row against five other teams with one table, sound, and a hall with people. It comes together on the branch `v0.8`. [The plans](plans) say what is decided for every phase and how it is tested.
 
-Phase 8 (tournament day) comes together on the branch `v0.8`: a tournament of ten matches, sound, the hall with its people. [The plans](plans) say what is decided for every phase and how it is tested.
+Phase 9 makes the same game lighter and faster for version 1.0.

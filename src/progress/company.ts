@@ -14,8 +14,8 @@ export const isForTwo = ({ crew, opponent }: Company): boolean =>
 /** What the friend on this side plays with. */
 export function friendOn(settings: Settings, side: Side): FriendSettings {
   if (side === 'right') return settings.friend;
-  const { robotId, level, pace, camera } = settings.first ?? settings;
-  return { robotId, level, pace, camera };
+  const { robotId, level, pace, camera, facing } = settings.first ?? settings;
+  return { robotId, level, pace, camera, facing };
 }
 
 /** One of two friends chooses something else. What they play with alone stays as it is. */

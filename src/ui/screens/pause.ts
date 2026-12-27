@@ -21,6 +21,7 @@ import { createFullScreenButton } from '../parts/full-screen';
 import { createKeyCheck } from '../parts/key-check';
 import { keycaps, keyOverview } from '../parts/keycaps';
 import { SKILL_NAMES } from '../parts/opponent-choice';
+import { ruleLink } from '../parts/rule-link';
 import { quietButtons } from '../parts/quiet-buttons';
 import { treeRecipe } from '../parts/recipe';
 import { cameraChoice, paceChoice, qualityChoice } from '../parts/settings';
@@ -156,7 +157,7 @@ export function createPause(
       el(
         'div',
         { class: 'column-main' },
-        el('header', {}, el('h1', {}, 'Paused'), createFullScreenButton()),
+        el('header', {}, el('h1', {}, 'Paused'), ruleLink('Rules'), createFullScreenButton()),
         playing,
         facts,
         tooNarrow,
@@ -266,7 +267,9 @@ export function createPause(
       pages.offer(CHECK_PAGE, areFriends || isCrew);
       finishing.data = drill ? 'End the run' : 'End and count the score';
       ending.data = drill
-        ? 'Unfinished, it earns no star'
+        ? drill.situations
+          ? 'Your points stay as they are'
+          : 'Unfinished, it earns no star'
         : (isBotThere || areFriends) && left
           ? 'Then nobody wins'
           : 'Saved in your results';

@@ -11,7 +11,7 @@
 
 .picker {
   display: grid;
-  grid-template-columns: 3.25rem 1fr 3.25rem;
+  grid-template-columns: minmax(2rem, 3.25rem) 1fr minmax(2rem, 3.25rem);
   overflow: hidden;
   padding: 0;
   pointer-events: auto;
@@ -78,6 +78,11 @@
   text-shadow: 0 0 0.4rem rgb(13 17 20 / 0.8);
 }
 
+/* Before the field is there, nothing can be turned. */
+#view:not(.is-drawn) ~ #ui .turn-hint {
+  visibility: hidden;
+}
+
 .only-spoken {
   position: absolute;
   width: 1px;
@@ -102,6 +107,10 @@
 
   .picker .robot-card:not(:has(:checked)) {
     display: none;
+  }
+
+  .picker .robot-card > span {
+    padding-inline: 0.7rem;
   }
 }
 

@@ -90,10 +90,11 @@ const SIDES: Record<Team, Side> = {
 };
 export const sideOf = (team: Team): Side => SIDES[team];
 
+export const NURSERY = rectToWorld(PLAN.nursery);
+
 /** The team whose side a point on the floor belongs to, or null inside the Shared Nursery. */
 export function ownerOf(x: number, z: number): Team | null {
-  const nursery = rectToWorld(PLAN.nursery);
-  if (z > nursery.minZ && x > nursery.minX && x < nursery.maxX) return null;
+  if (z > NURSERY.minZ && x > NURSERY.minX && x < NURSERY.maxX) return null;
   return x < 0 ? 'blue' : 'red';
 }
 
@@ -185,3 +186,15 @@ export const START_POSES: Record<Team, StartPose> = {
   blue: { x: toWorld(12, 0)[0], z: toWorld(0, 129)[1], heading: Math.PI / 2 },
   red: { x: toWorld(129, 0)[0], z: toWorld(0, 129)[1], heading: Math.PI / 2 },
 };
+
+/**
+ * What a robot looks at when the match starts. The rules allow any direction. These two are worth
+ * something: the other two look at a wall, away from everything that a robot needs.
+ */
+export type Facing = 'containers' | 'nursery';
+export const FACINGS: readonly Facing[] = ['containers', 'nursery'];
+
+export const startPose = (team: Team, facing: Facing = 'containers'): StartPose =>
+  facing === 'containers'
+    ? START_POSES[team]
+    : { ...START_POSES[team], heading: team === 'blue' ? 0 : Math.PI };

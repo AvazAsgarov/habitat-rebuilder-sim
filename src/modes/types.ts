@@ -1,15 +1,19 @@
 import type { WayOff } from '../control';
-import type { BotSkill } from '../control/bot/types';
+import type { BotOptions, BotSkill } from '../control/bot/types';
 import type { AssistLevel, Pace } from '../control/types';
 import type { RuleEvent, TeamScore } from '../rules/types';
 import type { Damage, SceneFrame, WorldSetup } from '../sim/types';
 import type { CameraMode } from '../progress/types';
-import type { Team } from '../spec/field';
+import type { Facing, Team } from '../spec/field';
 import type { RuleId, TreeValue } from '../spec/rules';
 import type { Vec3 } from '../shared/math';
 import type { DrillDefinition, DrillOutcome, DrillStatus, Stars } from './drill';
 import type { Track } from '../replay/track';
+import type { Rescues } from './rescues';
 import type { Work } from './work';
+
+/** Where the home screen shows a mode: under Play, Train or Think. */
+export type ModeGroup = 'play' | 'train' | 'think';
 
 /** A way to play. A new mode is one folder in src/modes plus one line in src/modes/list.ts. */
 export interface ModeDefinition {
@@ -17,11 +21,15 @@ export interface ModeDefinition {
   readonly title: string;
   /** A few words for the home screen: what makes it different. */
   readonly summary: string;
+  /** Without one the mode starts from a page of its own, like a match against a friend. */
+  readonly group?: ModeGroup;
   readonly teaches: string;
   /** Null plays without a clock. */
   readonly seconds: number | null;
   /** A second robot is on the field, driven by a bot or by a friend at the same keyboard. */
   readonly opponent?: 'bot' | 'friend';
+  /** Nobody drives. Bots play the match, and the player judges it. */
+  readonly isJudged?: true;
   /** The mode is a drill: a judge measures one skill and ends it. */
   readonly drill?: DrillDefinition;
   /** Every match in this mode starts in this camera. Without one it starts in the chosen camera. */
@@ -33,6 +41,8 @@ export interface SetupOptions {
   readonly seed: number;
   readonly robotId: string;
   readonly team: Team;
+  /** The containers if it is missing. */
+  readonly facing?: Facing;
   /** Needed by modes with an opponent, ignored by all others. */
   readonly opponent?: OpponentOptions;
 }
@@ -42,12 +52,13 @@ export interface BotOpponent {
   readonly skill: BotSkill;
 }
 
-/** A friend has a robot, a level of help and a speed of their own. */
+/** A friend has a robot, a level of help, a speed and a start of their own. */
 export interface FriendOpponent {
   readonly robotId: string;
   readonly level: AssistLevel;
   /** Full pace if it is missing. In a result: the fastest one that the friend used. */
   readonly pace?: Pace;
+  readonly facing?: Facing;
 }
 
 export type OpponentOptions = BotOpponent | FriendOpponent;
@@ -63,6 +74,10 @@ export interface SessionOptions extends SetupOptions {
   readonly treeValue: TreeValue;
   /** Hard hits break something on a robot. Off if it is missing. */
   readonly breakdowns?: boolean;
+  /** A bot drives the player's robot, as in the strategy lab. The player only watches. */
+  readonly pilot?: Pick<BotOptions, 'skill' | 'plan'>;
+  /** In a match to judge bots drive both robots, and each breaks these rules on purpose. */
+  readonly careless?: Readonly<Record<Team, readonly RuleId[]>>;
   /** Two people share the robot: one drives, the other has the arm and the claw. See `allowsCrew`. */
   readonly crew?: boolean;
 }
@@ -135,6 +150,8 @@ export interface SessionStatus {
   readonly friend?: RobotStatus;
   /** What hard hits did to each robot. Only in a match with breakdowns. */
   readonly damage?: Readonly<Partial<Record<Team, Damage>>>;
+  /** The robots that their teams have in their hands, for the picture. */
+  readonly rescues?: Rescues;
   /** Only in drills. */
   readonly drill?: DrillStatus;
   /** How often the player went back in this match. */
@@ -183,6 +200,8 @@ export interface Moment {
   /** Of a crossing: it was the other half of the bumper, or the lane beside the nursery. */
   readonly onBumper?: true;
   readonly inLane?: true;
+  /** Of a hit: it was a push without a crash. */
+  readonly byPush?: true;
 }
 
 export type OpponentResult = OpponentOptions & {
@@ -223,6 +242,8 @@ export interface MatchResult {
 
 export interface DrillResult extends DrillOutcome {
   readonly stars: Stars;
+  /** Only in drills with situations: the id of this one. */
+  readonly situation?: string;
   /** Only in drills with a ghost, and only for a run that counts. */
   readonly track?: Track;
 }

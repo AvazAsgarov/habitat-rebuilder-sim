@@ -40,6 +40,8 @@ export class RobotUnit {
   private readonly hits: HitCounter | null;
   /** Outer points of each body in its own frame, in the order of `body.bodies`. */
   private readonly outlines: readonly (readonly Vec3[])[];
+  /** The drivetrain seen from above, once somebody has asked for it in this step. */
+  private seen: readonly Vec2[] | null = null;
 
   constructor(
     engine: Engine,
@@ -51,7 +53,7 @@ export class RobotUnit {
     this.definition = getRobot(start.robotId);
     const { parts, wheels, joints, gripper } = this.definition;
     this.body = new RobotBodies(engine, this.definition, start.team);
-    this.controller = new RobotController(this.definition, this.body);
+    this.controller = new RobotController(this.definition, this.body, start.arm);
     this.landing = landingPoint(this.definition);
     this.hits = breakdowns ? new HitCounter(rate) : null;
     const { x, z, heading } = start.pose;
@@ -73,6 +75,7 @@ export class RobotUnit {
 
   /** Orders the motors for the next step. A robot that is being rescued ignores its driver. */
   control(command: RobotCommand | null, dt: number): void {
+    this.seen = null;
     this.controller.step(this.rescueSteps === null ? command : null, dt, this.hits?.broken);
   }
 
@@ -103,8 +106,8 @@ export class RobotUnit {
   }
 
   /** Corners of the drivetrain, wheels included, seen from above. */
-  footprint(): Vec2[] {
-    return this.seenFromAbove((body) => body.ref.endsWith('drivetrain'));
+  footprint(): readonly Vec2[] {
+    return (this.seen ??= this.seenFromAbove((body) => body.ref.endsWith('drivetrain')));
   }
 
   /** The whole robot seen from above. */
@@ -149,6 +152,7 @@ export class RobotUnit {
   }
 
   load({ controller, bank, rescueSteps, hits }: UnitState): void {
+    this.seen = null;
     if (hits) this.hits?.load(hits);
     this.controller.load(controller);
     this.bank = bank;

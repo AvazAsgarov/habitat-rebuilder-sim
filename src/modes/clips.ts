@@ -2,6 +2,7 @@
 import { clamp, type Vec3 } from '../shared/math';
 import type { Team } from '../spec/field';
 import type { RuleId } from '../spec/rules';
+import { REACH_SECONDS } from './rescues';
 import type { Moment } from './types';
 
 export type ClipKind =
@@ -24,8 +25,8 @@ export interface Clip {
   readonly count: number;
   /**
    * Where the scene stops, in seconds on the clock of the recording: the step in which it was
-   * decided. Of several that came together it is the last one, and a loose piece has to land first:
-   * only then the picture shows all that the scene speaks about.
+   * decided. Of several that came together it is the last one. A loose piece has to land first, and
+   * hands have to reach the robot: only then the picture shows all that the scene speaks about.
    */
   readonly time: number;
   /** The step in which the first of them was decided. */
@@ -39,6 +40,8 @@ export interface Clip {
   /** Of a crossing: it was the other half of the bumper, or the lane beside the nursery. */
   readonly onBumper?: true;
   readonly inLane?: true;
+  /** Of a hit: it was a push without a crash. */
+  readonly byPush?: true;
   /** The team that went ahead by it. */
   readonly leader?: Team;
 }
@@ -93,8 +96,13 @@ export function clipsOf(
   const stopped = clips
     .flatMap((clip) => cutTo(span, clip))
     .map((clip) => {
-      if (clip.kind !== 'penalty' || clip.rule !== 'P-LOOSE') return clip;
-      const time = landed(clip.pieces, clip.time);
+      if (clip.kind !== 'penalty') return clip;
+      const { rule, pieces } = clip;
+      if (rule !== 'P-LOOSE' && rule !== 'P-TOUCH') return clip;
+      const time =
+        rule === 'P-LOOSE'
+          ? landed(pieces, clip.time)
+          : Math.min(clip.time + REACH_SECONDS, span.end);
       return { ...clip, time, to: Math.min(time + AFTER_SECONDS, span.end) };
     });
   return stopped.sort((one, other) => one.time - other.time);
@@ -166,7 +174,7 @@ function reasonFor(lead: Moment, news: readonly Moment[]): Moment {
 }
 
 function clipFor(kind: ClipKind, moment: Moment, leader: Team | undefined): Clip {
-  const { team, rule, points, since: time, at, pieces, onBumper, inLane } = moment;
+  const { team, rule, points, since: time, at, pieces, onBumper, inLane, byPush } = moment;
   const own = team === leader;
   return {
     kind,
@@ -182,6 +190,7 @@ function clipFor(kind: ClipKind, moment: Moment, leader: Team | undefined): Clip
     pieces,
     ...(onBumper && { onBumper }),
     ...(inLane && { inLane }),
+    ...(byPush && { byPush }),
     ...(leader && { leader }),
   };
 }

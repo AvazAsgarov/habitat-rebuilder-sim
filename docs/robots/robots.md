@@ -125,12 +125,14 @@ The motor turns a gear with 45 teeth, and that one turns a gear with 125 teeth. 
 
 ## What a team has to program
 
-The robots here help their driver from the first minute, the same way on all three. A real robot does this only when the team has written it:
+A robot is not only metal. Motors and servos do nothing by themselves, and much of what makes our robots easy to drive is program. They help their driver from the first minute, the same way on all three. A real robot does this only when the team has written it:
 
 - **One key moves the hand to the right height.** Each joint has to know its angle and stop there.
 - **It drives straight and keeps its speed,** also when a chain drags or the load gets heavier.
 - **It turns square to the bumper** before it climbs.
 - **It catches itself before it falls over.**
+
+Try it without: with Hard help you find every height yourself, and at Full speed nothing turns the robot square. That is closer to a robot whose program has just begun.
 
 [How our program does it](../design/physics-notes.md#how-the-robot-follows-the-keys). The page of each robot in the menu has the same list. A real robot is also [a little slower](rev-kit.md#what-a-robot-from-this-kit-can-do).
 
@@ -246,6 +248,7 @@ The lift carries an upright tube that is open at the bottom. Two soft rollers at
 - **The cone goes in first.** Pieces come in from below, so what goes in first ends up on top.
 - **It needs room at the wall.** The chains above the tube reach 9 cm ahead of its middle. Closer to the wall they lean on it, and the tube hangs above the piece. [How near is near enough](#shared-limits).
 - **A block can turn on its edge.** It comes in slanted when the tube goes down beside its middle. Then there is no room for the next block. Open the rollers and begin again.
+- **A single cone can lean in the tube.** The closed tube cannot go around a stack, so a cone that you set on two blocks falls 2.6 cm. When it leans on a roller, going up takes it along. Hold `Q` for a moment while the tube is open: the cone stands up, and then you can lift the tube.
 - **It cannot count.** Nothing stops a fourth piece, and the referee takes 300 points for it.
 - **Everything comes out at once.** When the rollers open, the whole load goes.
 - **All four motors are in use.** There is no motor port left for another idea.

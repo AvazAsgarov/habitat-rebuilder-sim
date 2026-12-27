@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { BufferGeometry } from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { robotBuilder } from './index';
 import { RobotShelf, type DrawnRobot } from './shelf';
 import { ROBOTS } from '../../robots/index';
@@ -33,6 +33,23 @@ describe('robot shelf', () => {
     expect(Object.keys(look.fittings)).toEqual(Object.keys(look.fitting));
     expect(shelf.get(first.id, 'blue')).toBe(look);
     expect(shelf.get(first.id, 'red')).not.toBe(look);
+  });
+
+  it('draws a robot in portions, and then has it at hand', async () => {
+    const shelf = new RobotShelf();
+    const count = (): number => shelf['shapes'].size;
+    const drawn: number[] = [];
+    // Each shape seems to take a while.
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => (now += 40));
+    const watch = setInterval(() => drawn.push(count()));
+    await shelf.draw(first.id, 'blue');
+    clearInterval(watch);
+    clock.mockRestore();
+    expect(new Set(drawn).size, 'the page had its turn in between').toBeGreaterThan(3);
+    const before = count();
+    shelf.get(first.id, 'blue');
+    expect(count()).toBe(before);
   });
 
   it('works in small steps: first the shade of the robot on screen, then the other robots', () => {

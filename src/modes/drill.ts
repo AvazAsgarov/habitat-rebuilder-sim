@@ -5,13 +5,14 @@ import type { RuleEvent } from '../rules/types';
 import type { Vec2, Vec3 } from '../shared/math';
 import type { WorldState } from '../sim/types';
 import type { FloorRect, StartPose } from '../spec/field';
-import type { SessionOptions } from './types';
+import type { TreeValue } from '../spec/rules';
+import type { Scores, SessionOptions } from './types';
 
 /** The number a drill is about. */
 export interface Measure {
   /** Two or three words, such as "Smallest room". */
   readonly label: string;
-  readonly unit: 'mm' | 's';
+  readonly unit: 'mm' | 's' | 'points';
   readonly better: Better;
 }
 
@@ -25,6 +26,33 @@ export interface Driven {
   readonly robotId: string;
   /** The fastest one that the player used. */
   readonly pace: Pace;
+  /** Only a drill with situations asks for these two. */
+  readonly seed?: number;
+  readonly treeValue?: TreeValue;
+}
+
+/** One of the starts that a drill can have. */
+export interface SituationName {
+  readonly id: string;
+  /** A few words, such as "Four loose pieces". */
+  readonly title: string;
+}
+
+/** What a player should know after the run: which decision was the best, and why. */
+export interface Explanation {
+  /** In one sentence. */
+  readonly why: string;
+  /** What each choice brings with this robot at this speed, the best one first. */
+  readonly choices: readonly { readonly title: string; readonly points: number }[];
+}
+
+/** A drill that is about deciding puts the player into another situation each time. */
+export interface Situations {
+  /** In the order that helps most. */
+  readonly prepared: readonly (SituationName & { readonly seed: number })[];
+  /** The situation of a seed. All seeds other than the prepared ones give a new one. */
+  of(seed: number): SituationName;
+  explain(driven: Driven): Explanation;
 }
 
 /** What a drill has to know so that a run can be compared with the best one while it goes on. */
@@ -51,18 +79,25 @@ export interface DrillDefinition {
    * best run drives along next time: it is where it was when its own value was the present one.
    */
   readonly ghost?: Ghost;
-  createJudge(options: SessionOptions): DrillJudge;
+  readonly situations?: Situations;
+  /** `start` and `scores`: the world before the first step, and what it is worth. */
+  createJudge(options: SessionOptions, start: WorldState, scores: Scores): DrillJudge;
 }
 
 /** Watches the same world as the referee and decides about the drill. */
 export interface DrillJudge {
-  /** Call it after every physics step of play, with the penalties of this step. */
-  update(state: WorldState, events: readonly RuleEvent[]): void;
+  /** Call it after every physics step of play, with the penalties of this step and the scores. */
+  update(state: WorldState, events: readonly RuleEvent[], scores: Scores): void;
   readonly status: DrillStatus;
   /** Null until the drill is over. The clock of the mode is only its latest end. */
   readonly outcome: DrillOutcome | null;
   /** The clock ran out or the player stopped: decides with what is there. */
   finish(state: WorldState): DrillOutcome;
+  /**
+   * Only where points decide: they count, as in a match, when everything has come to rest. This
+   * outcome takes the place of the one from the end of play.
+   */
+  settle?(state: WorldState, scores: Scores): DrillOutcome;
 }
 
 export interface Instruction {
@@ -102,13 +137,17 @@ export type Mark =
       readonly mm: number;
       /** Closer than a student should risk. */
       readonly tight: boolean;
-    };
+    }
+  /** What this place costs now, or what one more piece would earn here. */
+  | { readonly kind: 'stake'; readonly at: Vec3; readonly points: number };
 
 export interface DrillOutcome {
   /** Null when the drill was not finished: a lost piece, a missed line, no time left. */
   readonly value: number | null;
   /** Why it ended, or what to do better next time, in one short sentence. */
   readonly because: string;
+  /** It earns no more stars than these, whatever its value is. */
+  readonly mostStars?: Stars;
   /**
    * Match time in seconds when each step was done, for a run that counts and whose value is a time.
    * The value ends with the last step.

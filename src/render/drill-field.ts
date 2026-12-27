@@ -1,6 +1,7 @@
 /** What a drill puts on the field: its marks, and the best run as a ghost. */
 import type { Group, PerspectiveCamera, Texture } from 'three';
 import type { Mark } from '../modes/drill';
+import type { SessionStatus } from '../modes/types';
 import type { Track } from '../replay/track';
 import type { Vec3 } from '../shared/math';
 import type { SceneFrame } from '../sim/types';
@@ -60,26 +61,26 @@ export class DrillField {
   update(
     { robots }: Match,
     own: Own | null,
-    shown: Pick<FrameBlender<readonly Mark[]>, 'note' | 'robot'>,
+    shown: Pick<FrameBlender<SessionStatus>, 'note' | 'robot'>,
     camera: PerspectiveCamera,
     seconds: number,
   ): void {
-    this.marks.update(shown.note ?? NO_MARKS, camera, seconds);
+    this.marks.update(shown.note?.drill?.marks ?? NO_MARKS, camera, seconds);
     const pose = shown.robot(robots.length);
     if (own && pose.length > 0) this.ghost.update(pose, own.base.position, own.tool, seconds);
   }
 
   /** The rules on the field, and what their numbers must not cover: pieces close by and the hand. */
   measured({ pieces: { kinds }, scene }: Match, own: Own | null): Measured {
-    const { rooms } = this.marks;
+    const { rooms, stakes } = this.marks;
     const place = rooms[0]?.to;
-    if (!own || !place) return { rooms: [], keepClear: [] };
+    if (!own || !place) return { rooms: [], stakes, keepClear: [] };
     const near = kinds.flatMap((kind, i) => {
       const [x, y, z] = scene.pieces.subarray(i * 7);
       if (Math.hypot(x! - place[0], z! - place[2]) > NEAR) return [];
       return [cornersAround([x!, y!, z!], pieceRadius(kind), pieceHeight(kind) / 2)];
     });
-    return { rooms, keepClear: [...near, cornersAround(own.tool, HAND, HAND)] };
+    return { rooms, stakes, keepClear: [...near, cornersAround(own.tool, HAND, HAND)] };
   }
 
   dispose(): void {

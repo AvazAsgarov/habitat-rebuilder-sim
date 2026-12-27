@@ -19,6 +19,8 @@ export interface RuleEvent {
   readonly onBumper?: true;
   /** A crossing beside the nursery, where only its green tape lies. It has words of its own, too. */
   readonly inLane?: true;
+  /** Of a hit: it was a push without a crash. */
+  readonly byPush?: true;
 }
 
 export interface TeamScore {

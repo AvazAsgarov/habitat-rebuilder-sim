@@ -3,13 +3,21 @@ import type { MatchResult, SessionStatus } from '../../src/modes/types';
 import type { Settings } from '../../src/progress/types';
 import { ROBOTS } from '../../src/robots';
 import { event, side, trees, type Counts } from '../../src/ui/logic/testing';
+import { drawRarely } from './draw-rarely';
+import { pressTab } from './keyboard';
 import { makeUp, type MadeUp } from './made-up';
 import { expect, test } from './problems';
 import { holdClock } from './still-clock';
 import { result as saved, visitWith } from './visit';
 
 const [classBot, treeLifter] = ROBOTS;
-const FRIEND = { robotId: treeLifter!.id, level: 'easy', pace: null, camera: 'driver' } as const;
+const FRIEND = {
+  robotId: treeLifter!.id,
+  level: 'easy',
+  pace: null,
+  camera: 'driver',
+  facing: 'containers',
+} as const;
 const CHECKED = ['friends-arrows'] as const;
 /** Two halves need this much. The machines of GitHub draw fewer pixels in a low window. */
 const WIDE = { width: 960, height: 400 };
@@ -41,11 +49,11 @@ async function holdLit(page: Page, lost = 0): Promise<void> {
   for (const code of codes.slice(lost)) await page.keyboard.up(code);
 }
 
-/** Walks to a button as somebody without a mouse does. */
+/** Walks to a button as somebody without a mouse does. One press at least: the check asks for it. */
 async function tabTo(page: Page, name: string): Promise<void> {
   const button = page.getByRole('button', { name, exact: true });
   for (let step = 0; step < 12; step++) {
-    await page.keyboard.press('Tab');
+    await pressTab(page);
     if (await button.evaluate((one) => one === document.activeElement)) return;
   }
   throw new Error(`Nobody comes to "${name}" with the Tab key`);
@@ -83,10 +91,12 @@ const resultOf = (blue: Counts, red: Counts): MatchResult => ({
 
 for (const [width, height] of [
   [1366, 768],
+  [1366, 641],
   [1024, 768],
   [1920, 1080],
 ] as const) {
   test(`at ${width} x ${height} the page for two needs no scrolling`, async ({ page }) => {
+    await drawRarely(page);
     await page.setViewportSize({ width, height });
     await visitWith(page, { settings: { quality: 'fast' } });
     await openTwo(page);
@@ -96,6 +106,7 @@ for (const [width, height] of [
       for (const thing of [
         page.getByRole('img', { name: /keyboard/ }),
         page.getByRole('button', { name: /^Swap/ }),
+        page.locator('.row-keys').filter({ visible: true }).first(),
         page.getByRole('button', { name: 'Start', exact: true }),
         ...(last ? [last] : []),
       ]) {
@@ -105,7 +116,7 @@ for (const [width, height] of [
   });
 }
 
-test('each of the two chooses with the own keys, and both ready keys start the match', async ({
+test('each of the two chooses with the own keys, and both ready keys start the match @everywhere', async ({
   page,
 }) => {
   await visitWith(page, { settings: { quality: 'fast', keysChecked: CHECKED, friend: FRIEND } });
@@ -118,9 +129,12 @@ test('each of the two chooses with the own keys, and both ready keys start the m
   await expect(robots.nth(1)).toHaveText(classBot!.name);
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowRight');
-  await expect(
-    page.locator('[data-owner="red"]').getByRole('radio', { name: 'Medium' }),
-  ).toBeChecked();
+  const red = page.locator('[data-owner="red"]');
+  await expect(red.getByRole('radio', { name: 'Medium' })).toBeChecked();
+  for (const key of ['ArrowDown', 'ArrowDown', 'ArrowRight']) await page.keyboard.press(key);
+  await expect(red.getByRole('radio', { name: 'Nursery' })).toBeChecked();
+  const blue = page.locator('[data-owner="blue"]');
+  await expect(blue.getByRole('radio', { name: 'Containers' })).toBeChecked();
   await page.keyboard.press('Space');
   await expect(page.getByLabel('Match display')).toBeHidden();
   await page.keyboard.press('Enter');
@@ -150,7 +164,7 @@ test('a radio button that somebody reached with Tab keeps the arrow keys, after 
   await expect(right).toHaveText(classBot!.name);
 });
 
-test('before the first match the two try their keys, and a lost key leads to other keys', async ({
+test('before the first match the two try their keys, and a lost key leads to other keys @everywhere', async ({
   page,
 }) => {
   await visitWith(page, { settings: { quality: 'fast' } });

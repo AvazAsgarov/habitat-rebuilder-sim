@@ -4,21 +4,27 @@ import {
   bestResult,
   bestRun,
   clearBestRuns,
+  clearMarks,
   clearResults,
   clearSteps,
   followBestRuns,
+  followMarks,
   followResults,
   followSteps,
   isSaved,
   keepBestRun,
+  keepMark,
   keepStep,
   loadBestRuns,
+  loadMarks,
   loadResults,
   loadSteps,
   saveResult,
   type BestRun,
   type Course,
   type Evidence,
+  type Mark,
+  type Marks,
   type SavedResult,
 } from '../progress';
 
@@ -36,6 +42,7 @@ export class Logbook {
   private results: readonly SavedResult[] = loadResults();
   private runs: readonly BestRun[] = loadBestRuns();
   private steps: readonly string[] = loadSteps();
+  private marks: Marks = loadMarks();
 
   /** Calls back when another tab has changed something. */
   constructor(changed: () => void) {
@@ -51,10 +58,26 @@ export class Logbook {
       this.steps = steps;
       changed();
     });
+    followMarks((marks) => {
+      this.marks = marks;
+      changed();
+    });
   }
 
   get known(): Evidence {
     return { results: this.results, runs: this.runs, steps: this.steps };
+  }
+
+  /** Of the matches that the player has judged. */
+  get judged(): Marks {
+    return this.marks;
+  }
+
+  /** False when the browser did not keep it. */
+  judge(number: number, mark: Mark): boolean {
+    const { marks, isSaved } = keepMark(number, mark, this.marks);
+    this.marks = marks;
+    return isSaved;
   }
 
   runToBeat(course: Course): BestRun | null {
@@ -63,8 +86,13 @@ export class Logbook {
 
   add(match: MatchResult, { drill }: ModeDefinition): Entry {
     const best = bestResult(this.results, match);
-    const run = this.runToBeat(match);
-    if (drill) this.runs = keepBestRun(match, drill.measure.better, new Date(), this.runs);
+    const situation = match.drill?.situation;
+    const run = this.runToBeat({ ...match, situation });
+    // Two new situations have nothing in common that could be compared.
+    const isKept = !situation || drill?.situations?.prepared.some(({ id }) => id === situation);
+    if (drill && isKept) {
+      this.runs = keepBestRun(match, drill.measure.better, new Date(), this.runs);
+    }
     this.results = saveResult(match, new Date(), this.results);
     const result = this.results[0]!;
     return { result, best, bestRun: run, saved: isSaved(result) };
@@ -78,8 +106,10 @@ export class Logbook {
     clearResults();
     clearBestRuns();
     clearSteps();
+    clearMarks();
     this.results = [];
     this.runs = [];
     this.steps = [];
+    this.marks = {};
   }
 }

@@ -20,7 +20,7 @@
 
 Foam blocks and cones lie in a shared area. Your robot takes at most three at a time over a bumper to your containers and builds trees there: block, block, cone. You have three minutes, and so does the other team: a bot, or a friend beside you.
 
-You need a laptop with a keyboard. There is nothing to install, no account, and your results stay in your browser.
+You need a laptop with a keyboard. Tried in Chrome, Edge, Firefox and Safari's engine on GitHub's machines; on a real laptop so far only in Chrome on Windows. There is nothing to install, no account, and your results stay in your browser.
 
 > Unofficial. GENIUS Olympiad did not make, check or endorse this project. The [official rules](https://geniusolympiad.org) always win.
 
@@ -42,7 +42,9 @@ Two people, one keyboard: drive against each other, or share a robot. Then one o
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/penalty.jpg"><img src="docs/media/penalty.webp" alt="The blue robot runs into the red one. A red card says: minus 100, hitting the opponent, your robot ran into the other robot or pushed it away" width="100%"></picture>
 
-The referee says at once what you lost and why. Here the blue robot hurries through the shared area and runs into the bot: 100 points gone.
+The referee says at once what you lost and why. Here the blue robot hurries through the shared area and runs into the bot: 100 points gone. From every penalty a link leads to a page with all rules in pictures. It also shows what the official rules leave open, and what we count there.
+
+Or be the referee yourself. Two bots break the rules on purpose. You stop the match, say who did what, and see at once whether you were right.
 
 ### See your mistake again
 
@@ -64,9 +66,15 @@ Each drill gives you one number to beat and up to three stars. `Backspace` start
 
 **Nursery rush.** Bring two blocks and a cone home before the bot does. That is the first star. The other two are for your time.
 
-![The page Path: twelve trees along a strip of blue tape. Five are finished, and the robot stands at the sixth](docs/media/path.jpg)
+**Last 30 seconds.** Half a minute is left. Pick up the loose block, or finish the tree? You decide and do it. Then you see what every choice would have brought.
 
-A path of twelve steps leads from your first way over the bumper to a win against the best bot. The yellow button on the home screen always starts the next step, and nothing is locked.
+![The page Path: thirteen trees along a strip of blue tape. Five are finished, and the robot stands at the sixth](docs/media/path.jpg)
+
+A path of thirteen steps leads from your first way over the bumper to a win against the best bot. The yellow button on the home screen always starts the next step, and nothing is locked.
+
+### Find the plan that fits your robot
+
+One tree after the other, all blocks first, or always the nearest piece? A bot plays whole matches with your robot and each of these plans, and you see the points grow. Move the slider to any second and see how many points each plan has there. When the difference is only luck, the page says so.
 
 ## Which robot would you build?
 
@@ -163,7 +171,7 @@ Then open `http://localhost:8080`, or the address of that computer from any othe
 
 ## Join in
 
-You do not have to write code. If you find a wrong size or a missing rule, [tell us](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/new/choose) and add a link to the official source. If you want to build a robot or a drill, [CONTRIBUTING.md](.github/CONTRIBUTING.md) shows the way. [The status page](docs/status.md) says what works. Next you plan a match, train the last 30 seconds, and judge as the referee yourself.
+You do not have to write code. If you find a wrong size or a missing rule, [tell us](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/new/choose) and add a link to the official source. If you want to build a robot or a drill, [CONTRIBUTING.md](.github/CONTRIBUTING.md) shows the way. [The status page](docs/status.md) says what works. Next comes a tournament day: five matches in a row, with sound and people in the hall.
 
 Did it help your team? A star helps the next team find it.
 

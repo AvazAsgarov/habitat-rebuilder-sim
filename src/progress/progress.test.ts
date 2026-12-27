@@ -361,7 +361,13 @@ describe('two people', () => {
     });
 
   test('choose their keys, who drives and what the friend plays with', () => {
-    const friend = { robotId: 'tree-lifter', level: 'hard', pace: 'full', camera: 'top' } as const;
+    const friend = {
+      robotId: 'tree-lifter',
+      level: 'hard',
+      pace: 'full',
+      camera: 'top',
+      facing: 'nursery',
+    } as const;
     const first = { ...friend, robotId: 'roller-tube', level: 'medium' } as const;
     const chosen = {
       crew: true,
@@ -386,9 +392,10 @@ describe('two people', () => {
       editStored(({ data }) => edit(data as Record<string, unknown>));
     const mine = { ...DEFAULT_SETTINGS, level: 'hard' } as const;
     const chosen = { crew: true, driver: 'right', keySet: 'letters' } as const;
-    saveSettings({ ...mine, ...chosen, first: mine, keysChecked: ['crew-letters'] });
+    const saved = { ...mine, ...chosen, first: mine, facing: 'nursery' } as const;
+    saveSettings({ ...saved, keysChecked: ['crew-letters'] });
     editData((data) => {
-      for (const name of [...Object.keys(chosen), 'first', 'friend', 'keysChecked']) {
+      for (const name of [...Object.keys(chosen), 'first', 'friend', 'keysChecked', 'facing']) {
         delete data[name];
       }
     });
@@ -397,6 +404,7 @@ describe('two people', () => {
       data.driver = 'middle';
       data.keySet = 7;
       data.first = [];
+      data.facing = 'wall';
       data.keysChecked = ['crew-feet', 3];
       data.friend = { robotId: 'gone', level: 'hard', pace: 'warp', camera: null };
     });

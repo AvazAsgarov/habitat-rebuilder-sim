@@ -140,12 +140,14 @@ The engine sometimes gets a push wrong. We count that in clumsy matches: two rob
 |---|---|---|---|
 | A robot gets faster than 3 m/s and flies off | in 2, once at 520 m/s | in none | in none |
 | A robot jumps more than 5 cm, or tips by more than 17 degrees, within one step | in 2, the same two | in 1 | in 3 |
-| A robot stands more than 10 cm above the mat for a while. We have not looked into why | in 4 | in 3 | in 6 |
-| A robot lies upside down | in 1 | in none | in none |
+| A robot stands more than 10 cm above the mat for a while | in 4 | in 3 | in 6 |
+| A robot tips over by more than 90 degrees | in 3, two of them flew off | in none | in 2 |
 | A part of a robot reaches 5 m/s, or 40 rad/s if it is no wheel | in 20, for 1,021 steps together | in 2, for one step each | in 3, for one step each |
 | A part of a robot gets faster than 2.6 m/s | in 110 | in 46 | in 94 |
 
 5 m/s and 40 rad/s are the net. Version 0.5.0 had none.
+
+Why does a robot stand so high? We looked at all nine matches of the last two columns. Each time the hand of the other robot was under it and lifted one side. In two of them the robot then fell over. The notes of version 0.6.0 said that no robot did. That was a mistake in our counting.
 
 The net and the other changes do most of the work here. Without rule 6, but with the net, the same matches have one jump too, and no part of a robot reaches the net. So these matches do not show that rule 6 helps. One moment does: in the match in which a robot flew off, we went on from one step before with rule 6 and without it. Without it the robot is gone, with it nothing happens.
 
@@ -413,7 +415,7 @@ So the hardest crossing of the bumper stays more than a quarter below the first 
 ## Not checked yet
 
 - Friction and foam values against the real pieces and the real mat.
-- A weaker laptop, Firefox and Safari.
+- A weaker laptop, and other browsers on a real one.
 
 ## Drawing
 

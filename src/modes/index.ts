@@ -3,13 +3,16 @@ export {
   starsFor,
   type Driven,
   type DrillStatus,
+  type Explanation,
   type Mark,
   type Measure,
+  type Situations,
   type Stars,
 } from './drill';
 export { MODES, getMode } from './list';
 export { outcomeOf, type Cause, type Decision, type Outcome, type Reason } from './outcome';
 export { allowsCrew, allowsRewind } from './people';
+export { nextSituation, situationStars } from './situations';
 export { Session, type WorldFactory } from './session';
 export { isBot, seenBy } from './types';
 export type * from './types';

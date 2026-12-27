@@ -5,8 +5,7 @@
  */
 import { clock, layout } from './clock';
 import type { Group, Mesh, PerspectiveCamera } from 'three';
-import type { Mark } from '../../../src/modes/drill';
-import type { MatchResult, SessionUpdate } from '../../../src/modes/types';
+import type { MatchResult, SessionStatus, SessionUpdate } from '../../../src/modes/types';
 import type { BestRun } from '../../../src/progress/best-runs';
 import type { Settings } from '../../../src/progress/types';
 import { DEFAULT_SETTINGS } from '../../../src/progress';
@@ -45,8 +44,8 @@ class Moments {
   private from: readonly Float32Array[] = [];
   private to: readonly Float32Array[] = [];
   private shown: Float32Array[] = [];
-  /** The marks of a drill on the field. */
-  note: readonly Mark[] = [];
+  /** What the picture shows besides the bodies: the marks of a drill, and hands on a robot. */
+  note: SessionStatus | undefined;
 
   push(): void {}
   reset(): void {}
@@ -245,7 +244,7 @@ function step(isSeen = true): void {
   const ghost = inside.drill.ghost.poseAt(drill?.value ?? null);
   const { pieces, robots } = last.scene;
   moments.next({ pieces, robots: ghost ? [...robots, ghost] : robots });
-  moments.note = drill?.marks ?? [];
+  moments.note = last.status;
   if (take.labels !== false) view.celebrate(last.moments);
   if (!take.display) return;
   ui.updateMatch(last.status, false);
@@ -357,7 +356,7 @@ const film = {
     menu.run = () => showTime;
     if (!take.display) return;
     Object.assign(settings, { robotId: robotNow(), camera: 'driver', level: 'easy', pace: null });
-    ui.showHome({ ...settings, modeId: 'free-practice' }, { results: [], runs: [], steps: [] });
+    ui.showHome({ ...settings, modeId: 'free-practice' }, { results: [], runs: [], steps: [] }, {});
     await layout();
   },
 
@@ -404,9 +403,13 @@ const film = {
     const { clips, ...rest } = play.review();
     const clip = clips.find((one) => one.rule === rule && one.team === 'blue');
     if (!clip) throw new Error(`Nothing to watch again: ${rule}`);
-    room = new ReplayRoom(ui, view, (message) => {
-      if (message.type === 'look') room!.receive({ type: 'scene', ...play.lookAt(message.time) });
-    });
+    room = new ReplayRoom(
+      ui,
+      () => view,
+      (message) => {
+        if (message.type === 'look') room!.receive({ type: 'scene', ...play.lookAt(message.time) });
+      },
+    );
     const audience = {
       mode: play.mode,
       team: 'blue',
@@ -520,4 +523,6 @@ const film = {
 };
 export type Film = typeof film;
 Object.assign(window, { film });
+await clock.load(view.ready());
+screen.classList.add('is-drawn');
 document.title = 'ready';

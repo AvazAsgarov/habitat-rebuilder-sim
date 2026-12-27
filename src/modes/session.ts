@@ -18,8 +18,10 @@ import { starsFor, type DrillJudge, type DrillOutcome } from './drill';
 import { landedBy } from './landing';
 import { getMode } from './list';
 import { allowsRewind, optionsFor } from './people';
+import { laterBy, RescueWatch, type RescueMemory } from './rescues';
 import { RestWatcher } from './rest';
 import { makeResult } from './result';
+import { Truth } from './judging/truth';
 import { Scoreboard, type ScoreboardMemory } from './scoreboard';
 import { SteadyInstruction } from './steady';
 import {
@@ -64,6 +66,7 @@ interface SessionMemory {
   readonly player: PlayerMemory;
   readonly board: ScoreboardMemory;
   readonly rest: number;
+  readonly rescues: RescueMemory;
 }
 
 /** One match from the countdown to the result. It counts time in physics steps, never in clock time. */
@@ -74,6 +77,7 @@ export class Session {
   private readonly checkpoints: Checkpoints<SessionMemory> | null;
   private readonly board: Scoreboard;
   private readonly rest: RestWatcher;
+  private readonly rescues: RescueWatch;
   private phase: SessionPhase;
   /** Length of the countdown, in seconds. */
   private waits = COUNTDOWN_SECONDS;
@@ -84,6 +88,8 @@ export class Session {
   private state: WorldState;
   private result: MatchResult | null = null;
   private readonly judge: DrillJudge | null;
+  /** What there is to call in a match that the player judges. */
+  readonly truth: Truth | null;
   private readonly instruction = new SteadyInstruction();
   private outcome: DrillOutcome | null = null;
   private rewinds = 0;
@@ -111,14 +117,20 @@ export class Session {
     private readonly world: World,
   ) {
     this.recording = new Recorder(world, KEEP_SECONDS);
-    this.checkpoints = allowsRewind(mode) ? new Checkpoints(world, KEEP_SECONDS) : null;
+    // A bot on the player's robot never asks to go back.
+    const canGoBack = allowsRewind(mode) && !options.pilot;
+    this.checkpoints = canGoBack ? new Checkpoints(world, KEEP_SECONDS) : null;
     // Without a clock there is nothing to count down to.
     this.phase = mode.seconds === null ? 'running' : 'countdown';
     this.state = world.observe();
-    this.board = new Scoreboard(this.state, options.treeValue, !mode.drill);
+    const goesOn = world.setup.robots.some(({ before }) => before !== undefined);
+    const pointsDecide = !mode.drill || mode.drill.measure.unit === 'points';
+    this.board = new Scoreboard(this.state, options.treeValue, pointsDecide, goesOn);
     this.rest = new RestWatcher(this.state, world.rate);
-    this.judge = mode.drill?.createJudge(options) ?? null;
-    const isCompared = !this.judge && options.opponent && isBot(options.opponent);
+    this.rescues = new RescueWatch(world.rate);
+    this.judge = mode.drill?.createJudge(options, this.state, this.board.scores) ?? null;
+    this.truth = mode.isJudged ? new Truth() : null;
+    const isCompared = !this.judge && !mode.isJudged && options.opponent && isBot(options.opponent);
     this.work = new Map(isCompared ? TEAMS.map((team) => [team, new WorkWatch(WORK_SECONDS)]) : []);
     this.record();
   }
@@ -159,6 +171,7 @@ export class Session {
     this.playerOf().restore(memory.player);
     this.board.restore(memory.board);
     this.rest.restore(memory.rest, this.state);
+    this.rescues.restore(memory.rescues);
     this.rewinds += 1;
     this.waits = RESUME_SECONDS;
     this.enter('countdown');
@@ -190,7 +203,10 @@ export class Session {
   /** The picture and the display at a time on the clock of the recording, or at its nearest end. */
   lookAt(time: number): { time: number; scene: SceneFrame; status: SessionStatus } | null {
     const look = this.recording.lookAt(time);
-    return look && { time: look.time, scene: look.scene, status: look.note };
+    if (!look) return null;
+    const { time: shown, scene, note, noted } = look;
+    const rescues = note.rescues && laterBy(note.rescues, shown - noted);
+    return { time: shown, scene, status: rescues ? { ...note, rescues } : note };
   }
 
   /** Ends the match now and counts the score. */
@@ -221,6 +237,7 @@ export class Session {
     };
   }
 
+  /** Frees the physics. The recording needs none of it, so `review` and `lookAt` still answer. */
   dispose(): void {
     this.checkpoints?.dispose();
     this.world.dispose();
@@ -236,7 +253,8 @@ export class Session {
     this.played += 1;
     const events = this.board.watch(this.state);
     if (this.played % this.stepsIn(WORK_SECONDS) === 0) this.watchWork();
-    this.judge?.update(this.state, events);
+    this.judge?.update(this.state, events, this.board.scores);
+    this.truth?.watch(this.state, events, this.board);
     const seconds = this.mode.seconds ?? Infinity;
     if (this.played === this.stepsIn(seconds - LAST_SECONDS)) this.announceLastSeconds();
     // Last, because it keeps this moment with all that belongs to it.
@@ -259,10 +277,14 @@ export class Session {
     this.advance({});
     const over = this.rest.isReached || this.steps >= this.stepsIn(SETTLE_SECONDS);
     const { seconds } = this.mode;
-    const isTimeUp = seconds !== null && this.played >= this.stepsIn(seconds);
+    // Whoever stops a drill leaves everything as it is, also what is in the hand.
+    const isTimeUp =
+      this.judge !== null || (seconds !== null && this.played >= this.stepsIn(seconds));
     this.board.settle(this.state, this.elapsed, over, isTimeUp);
+    if (over && this.judge?.settle) this.outcome = this.judge.settle(this.state, this.board.scores);
     this.record(over);
     if (!over) return;
+    this.truth?.finish(this.state, this.board);
     this.enter('finished');
     this.result = makeResult(
       this.optionsPlayed(),
@@ -300,8 +322,11 @@ export class Session {
   }
 
   private remember(): SessionMemory {
-    const { played, board, rest } = this;
-    return { played, player: this.playerOf().save(), board: board.save(), rest: rest.save() };
+    const { played, board, rest, rescues } = this;
+    return {
+      ...{ played, player: this.playerOf().save(), board: board.save() },
+      ...{ rest: rest.save(), rescues: rescues.save() },
+    };
   }
 
   /** Points decide nothing in a drill, so nobody leads by them. */
@@ -313,14 +338,13 @@ export class Session {
     const { outcome } = this;
     const { drill } = this.mode;
     if (!drill || !outcome) return undefined;
-    const { value } = outcome;
+    const { mostStars = 3, ...rest } = outcome;
+    const { value } = rest;
+    const stars = starsFor(drill, { ...this.options, pace: this.playerOf().fastest }, value);
     return {
-      ...outcome,
-      stars: starsFor(
-        drill,
-        { robotId: this.options.robotId, pace: this.playerOf().fastest },
-        value,
-      ),
+      ...rest,
+      stars: stars < mostStars ? stars : mostStars,
+      ...(drill.situations && { situation: drill.situations.of(this.options.seed).id }),
       ...(drill.ghost && value !== null && { track: this.trackOf(value) }),
     };
   }
@@ -348,6 +372,7 @@ export class Session {
     this.world.step(commands);
     this.state = this.world.observe();
     this.rest.update(this.state);
+    this.rescues.watch(this.state);
   }
 
   private enter(phase: SessionPhase): void {
@@ -380,7 +405,8 @@ export class Session {
     return this.state.robots.find((robot) => robot.team === team)!;
   }
 
-  private get elapsed(): number {
+  /** Match time played, in seconds. */
+  get elapsed(): number {
     return this.played / this.world.rate;
   }
 
@@ -389,6 +415,7 @@ export class Session {
     const { phase, board, damage } = this;
     const { team } = this.options;
     const friend = otherTeam(team);
+    const rescues = this.rescues.at(this.state.tick);
     return {
       phase,
       pace: this.playerOf().fastest,
@@ -399,6 +426,7 @@ export class Session {
       robot: this.robotStatus(team),
       ...(this.seats.players.has(friend) && { friend: this.robotStatus(friend) }),
       ...(damage && { damage }),
+      ...(rescues && { rescues }),
       ...(this.judge && {
         drill: this.instruction.hold(this.judge.status, this.elapsed, this.outcome !== null),
       }),

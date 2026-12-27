@@ -8,8 +8,10 @@ import type { PlayRule } from './types';
  */
 export const hitRule: PlayRule<null> = {
   start: () => null,
-  watch: (view, robot, _, { parties }) =>
-    parties[robot.team].guiltySince === view.state.time
-      ? ruleEvent(view, 'P-HIT', robot.team, [], robot.position)
-      : null,
+  watch: (view, robot, _, { parties }) => {
+    const { guiltySince, byPush } = parties[robot.team];
+    if (guiltySince !== view.state.time) return null;
+    const event = ruleEvent(view, 'P-HIT', robot.team, [], robot.position);
+    return byPush ? { ...event, byPush } : event;
+  },
 };

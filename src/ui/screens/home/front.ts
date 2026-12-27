@@ -3,7 +3,8 @@ import { BOT_PACES } from '../../../control/bot';
 import type { AssistLevel } from '../../../control/types';
 import { paceOf } from '../../../progress';
 import type { Settings } from '../../../progress/types';
-import { bestLine } from '../../logic/best-line';
+import { MATCHES } from '../../../modes/judging';
+import { bestLine, judgedLine } from '../../logic/best-line';
 import { LEVEL_NAMES, PACE_NAMES, speedName } from '../../logic/names';
 import { offerOf } from '../../logic/path-words';
 import { choice } from '../../parts/choice';
@@ -13,6 +14,7 @@ import { icon } from '../../parts/icons';
 import { botRobotChoice, skillChoice } from '../../parts/opponent-choice';
 import { fieldEdge } from '../../parts/sheet';
 import type { UiData } from '../../types';
+import { createChooser, type PageEntry } from './chooser';
 import { createNextStep } from './next-step';
 import type { HomeState } from './state';
 
@@ -24,36 +26,18 @@ export interface FrontActions {
   openTwo(): void;
 }
 
-/** `pages` are the buttons that lead to everything else. */
+/** `pages` stand beside the modes. `links` are the buttons that lead to everything else. */
 export function createFront(
   { modes, robots }: UiData,
   actions: FrontActions,
-  pages: readonly HTMLElement[],
+  pages: readonly PageEntry[],
+  links: readonly HTMLElement[],
 ) {
   const next = createNextStep(
     ({ change, stepId }) => actions.start(change, stepId),
     actions.openPath,
   );
-  // A match against a friend has a page of its own.
-  const alone = modes.filter(({ opponent }) => opponent !== 'friend');
-  const modeInputs = alone.map((mode) => {
-    const input = el('input', {
-      type: 'radio',
-      name: 'home-mode',
-      value: mode.id,
-      'aria-description': mode.summary,
-    });
-    input.addEventListener('change', () => actions.change({ modeId: mode.id }));
-    return { mode, input };
-  });
-  const modeChoice = el(
-    'fieldset',
-    { class: 'modes' },
-    el('legend', { class: 'only-spoken' }, 'Mode'),
-    ...modeInputs.map(({ mode, input }) =>
-      el('label', { class: 'taped mode', title: mode.summary }, input, el('span', {}, mode.title)),
-    ),
-  );
+  const chooser = createChooser(modes, pages, (modeId) => actions.change({ modeId }));
   const bot = skillChoice('home', actions.change);
   const botRobot = botRobotChoice(robots, actions.change);
   const level = choice<AssistLevel>({
@@ -65,16 +49,17 @@ export function createFront(
     })),
     onChoose: (chosen) => actions.change({ level: chosen }),
   });
-  const choices = el(
+  const conditions = el(
     'div',
-    { class: 'choices' },
-    modeChoice,
-    el('div', { class: 'conditions in-rows' }, bot.element, botRobot.element, level.element),
+    { class: 'conditions in-rows' },
+    ...[bot.element, botRobot.element, level.element],
   );
+  const choices = el('div', { class: 'choices' }, chooser.element, conditions);
   // The answers are no buttons, so Enter on them would do nothing.
   choices.addEventListener('keydown', (event) => {
     const isAnswer = event.target instanceof HTMLInputElement;
-    if (event.key === 'Enter' && isAnswer && !event.repeat && !event.defaultPrevented) {
+    const isEnter = event.key === 'Enter' && !event.repeat && !event.defaultPrevented;
+    if (isEnter && isAnswer) {
       actions.start();
     }
   });
@@ -99,6 +84,7 @@ export function createFront(
   // A beginner drives at Calm and has to know how fast the other one is.
   const botPace = el('span', {});
   const botSpeed = el('p', { class: 'bot-speed' }, 'Bot: ', botPace, el('span', {}, ' speed'));
+  const go = el('div', { class: 'go' }, el('div', {}, best, about, botSpeed), start, two);
 
   return {
     element: el(
@@ -107,26 +93,33 @@ export function createFront(
       el('h1', {}, 'Habitat Rebuilder ', el('span', {}, 'Simulator')),
       next.element,
       choices,
-      el('div', { class: 'go' }, el('div', {}, best, about, botSpeed), start, two),
-      el('nav', { class: 'pages-nav', 'aria-label': 'More' }, ...pages, createFullScreenButton()),
+      go,
+      el('nav', { class: 'pages-nav', 'aria-label': 'More' }, ...links, createFullScreenButton()),
       el('footer', {}, 'Unofficial. Not affiliated with GENIUS Olympiad.'),
       fieldEdge(),
     ),
-    show({ settings, robot, mode, results, runs, path }: HomeState) {
+    show(state: HomeState) {
+      const { settings, robot, mode, results, runs, path, marks } = state;
       next.show(offerOf(path, modes, runs, robot), path);
-      for (const entry of modeInputs) entry.input.checked = entry.mode === mode;
-      bot.element.hidden = !mode.opponent;
+      chooser.show(state);
+      // Bots drive both robots there, always the same ones.
+      const isJudged = mode.isJudged === true;
+      const hasBot = mode.opponent !== undefined && !isJudged;
+      bot.element.hidden = botRobot.element.hidden = !hasBot;
+      level.element.hidden = isJudged;
       bot.set(settings.botSkill);
-      botRobot.element.hidden = !mode.opponent;
       botRobot.set(settings.botRobot);
       level.set(settings.level);
-      speed.textContent = speedName(paceOf(settings));
-      start.setAttribute('aria-description', `${mode.title}, ${speed.textContent}`);
-      const line = bestLine(mode, { ...settings, robotId: robot.id }, results, runs);
-      botSpeed.hidden = !mode.opponent;
+      speed.textContent = isJudged ? '' : speedName(paceOf(settings));
+      const what = isJudged ? mode.title : `${mode.title}, ${speed.textContent}`;
+      start.setAttribute('aria-description', what);
+      const line = isJudged
+        ? judgedLine(marks, MATCHES.length)
+        : bestLine(mode, { ...settings, robotId: robot.id }, results, runs);
+      botSpeed.hidden = !hasBot;
       botPace.textContent = PACE_NAMES[BOT_PACES[settings.botSkill]].toLowerCase();
       // In a match against a bot that says it all.
-      about.textContent = line || (mode.opponent && !mode.drill) ? '' : mode.summary;
+      about.textContent = line || (hasBot && !mode.drill) ? '' : mode.summary;
       best.replaceChildren(
         ...(line ? [el('strong', {}, line.title), ' ', el('span', {}, line.detail)] : []),
       );

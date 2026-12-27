@@ -6,14 +6,16 @@ import type { SceneFrame } from '../sim/types';
 import type { Team } from '../spec/field';
 import type { Counted } from './effects/index';
 import { Eye } from './eye';
+import type { Hands } from './hands';
 import type { Match } from './match';
 
 import { transformAt } from './robots/gearing';
 import { Spot } from './spot';
-import type { LookRig } from './spot/look-rig';
+import { LookRig } from './spot/look-rig';
+import { overviewOf } from './spot/overview';
 import { Skins, skinsOf } from './spot/skins';
 import { rimsOf } from './spot/solids';
-import type { PlayerView, ReplayCamera } from './types';
+import type { Overview, PlayerView, ReplayCamera } from './types';
 
 export class ReplayPicture {
   /** Somebody asked for the recording. */
@@ -37,10 +39,12 @@ export class ReplayPicture {
   }
 
   /** A new match, seen by this player. */
-  begin({ setup, pieces, robots }: Match, player: Team): void {
+  begin({ setup, pieces, robots }: Match, hands: Hands, player: Team): void {
     this.forget();
     this.eye.begin(player, false);
-    this.spot.begin({ setup, pieces, robots: robots.map(({ meshes }) => meshes) });
+    // Hands on a robot get the same light as the robot.
+    const lit = robots.map(({ meshes, team }) => [...meshes, ...hands.of(team)]);
+    this.spot.begin({ setup, pieces, robots: lit });
   }
 
   /** Back to live play. */
@@ -76,6 +80,14 @@ export class ReplayPicture {
     const isFree = (point: Vec3): boolean => this.skins.isFree(point);
     if (camera !== 'spot') cameraman.choose(camera, isFree);
     else if (this.closeUp) cameraman.lookAt(this.closeUp, false, isFree);
+  }
+
+  lookOver(place: Overview): void {
+    this.isOpen = true;
+    this.isCut = false;
+    const { extent, angle } = overviewOf(place);
+    const rig = new LookRig(extent, angle, () => this.skins);
+    this.eye.cameraman.lookAt(rig, !this.isOn, (point) => this.skins.isFree(point));
   }
 
   mark(clip: Clip | null, { scene }: Match): void {

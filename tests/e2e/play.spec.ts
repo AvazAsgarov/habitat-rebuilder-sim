@@ -8,7 +8,7 @@ async function start(page: Page, mode: string): Promise<void> {
   await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
 }
 
-test('drive, get stuck, pay for the rescue, end, and find the result after a reload', async ({
+test('drive, get stuck, pay for the rescue, end, and find the result after a reload @everywhere', async ({
   page,
 }) => {
   await start(page, 'Free practice');
@@ -72,7 +72,9 @@ test('leaving the window pauses the match and lets go of the keys', async ({ pag
   await expect(page.getByRole('dialog', { name: 'Paused' })).toBeHidden();
 });
 
-test('a solo match counts down, starts its clock, and starts again cleanly', async ({ page }) => {
+test('a solo match counts down, starts its clock, and starts again cleanly @everywhere', async ({
+  page,
+}) => {
   await start(page, 'Solo match');
   const clock = page.getByRole('timer');
   await expect(clock).toHaveText('3:00');
@@ -121,11 +123,136 @@ test('in a small window every button of pause and result can be reached', async 
   await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
 });
 
-test('without WebGL the page says what to do', async ({ page, problems }) => {
+/** The file with the 3D view. Its name comes from the folder. */
+const VIEW = '**/assets/render-*.js';
+/** Keeps it away from the page until the answer is called. */
+async function holdView(page: Page): Promise<() => void> {
+  let bring = (): void => {};
+  const wanted = new Promise<void>((go) => (bring = go));
+  await page.route(VIEW, async (route) => {
+    await wanted;
+    await route.continue();
+  });
+  return bring;
+}
+
+test('the menu works before the field is there, and an early start waits for it', async ({
+  page,
+}) => {
+  const bring = await holdView(page);
+  await page.goto('/');
+  await page.getByRole('radio', { name: 'Solo match' }).check({ force: true });
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('status')).toContainText('Setting up the field');
+  await page.waitForTimeout(500);
+  await expect(page.getByLabel('Match display')).toBeHidden();
+  bring();
+  await expect(page.getByLabel('Match display')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('#view')).toHaveCSS('opacity', '1');
+});
+
+test('what somebody chose before the field was there stays', async ({ page }) => {
+  const bring = await holdView(page);
+  await page.goto('/');
+  const mode = page.getByRole('radio', { name: 'Full match' });
+  const robot = page.locator('.picker input:checked');
+  const before = await robot.inputValue();
+  await mode.check({ force: true });
+  await page.getByRole('button', { name: 'Next robot', exact: true }).click();
+  const chosen = await robot.inputValue();
+  expect(chosen).not.toBe(before);
+  bring();
+  await expect(page.locator('#view')).toHaveCSS('opacity', '1', { timeout: 30_000 });
+  await expect(mode).toBeChecked();
+  await expect(robot).toHaveValue(chosen);
+});
+
+test('all of "Think" works before the field is there, and a match to judge waits for it', async ({
+  page,
+}) => {
+  const bring = await holdView(page);
+  await page.goto('/');
+  await page.locator('.group', { hasText: 'Think' }).click();
+  await page.getByRole('button', { name: 'Rules', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Rules' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Compare robots' }).click();
+  await expect(page.getByRole('heading', { name: 'Compare the robots' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /^Strategy lab/ }).click();
+  await page.getByRole('button', { name: 'Compare', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'The bot is playing' })).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('radio', { name: 'Be the referee' }).check({ force: true });
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('status')).toContainText('Setting up the field');
+  const judge = page.getByRole('region', { name: 'Be the referee' });
+  await page.waitForTimeout(500);
+  await expect(judge).toBeHidden();
+  bring();
+  await expect(judge).toBeVisible({ timeout: 30_000 });
+});
+
+test('when the field cannot be loaded the page says what to do', async ({ page, problems }) => {
+  await page.route(VIEW, (route) => route.abort());
+  await page.goto('/');
+  await expect(page.getByRole('alert')).toContainText('The 3D view could not start');
+  await expect(page.getByRole('button', { name: 'Load again' })).toBeFocused();
+  problems.length = 0;
+});
+
+test('without WebGL the page says what to do @everywhere', async ({ page, problems }) => {
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
   await page.goto('/');
   await expect(page.getByRole('alert')).toContainText('hardware acceleration');
+  problems.length = 0;
+});
+
+test('a browser that is too old for the game reads that it is @everywhere', async ({
+  page,
+  problems,
+}) => {
+  // It stops at a word that it does not know, like this one.
+  await page.route(/assets\/index-.*\.js/, (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: 'a word of tomorrow' }),
+  );
+  await page.goto('/');
+  await expect(page.getByRole('alert')).toContainText('update your browser');
+  problems.length = 0;
+});
+
+test('a font that is missing stops nothing, and nobody reads that something did', async ({
+  page,
+  problems,
+}) => {
+  let bring = (): void => {};
+  const wanted = new Promise<void>((go) => (bring = go));
+  await page.route(/assets\/index-.*\.js/, async (route) => {
+    await wanted;
+    await route.continue();
+  });
+  await page.route('**/*.woff2', (route) => route.abort());
+  const isMissing = page.waitForEvent('requestfailed');
+  await page.goto('/', { waitUntil: 'commit' });
+  await isMissing;
+  await page.waitForTimeout(300);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  bring();
+  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+  problems.length = 0;
+});
+
+test('when the physics cannot start, the page says what to do @everywhere', async ({
+  page,
+  problems,
+}) => {
+  await page.route(/worker.*\.js/, (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: 'a word of tomorrow' }),
+  );
+  await page.goto('/');
+  await expect(page.getByRole('alert')).toContainText('Update your browser');
   problems.length = 0;
 });

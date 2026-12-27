@@ -2,6 +2,54 @@
 
 All notable changes, newest first. Versions follow [the phases](design/simulator-design.md#phases).
 
+## 0.7.0 Think like a team, 2026-12-27
+
+Compare plans, decide in the last 30 seconds, and judge a match yourself.
+
+**New**
+
+- Last 30 seconds: a new drill about deciding. Half a minute is left, and one thing is worth the most. A loose piece, a missing cone, a claw that holds the wrong piece: signs over the field show what costs points now and what one more piece would earn. You decide, and you do it.
+- The result shows every choice with its points for your robot, where you stand among them, and one sentence that says why the best one is the best. Sometimes that is to bring a piece back.
+- Eight situations with up to three stars each. The next one is always the one where you have the fewest stars. After three stars in all of them you get new ones, as many as you like. "All situations" lets you choose.
+- The learning path has a new step for it, after the first win against Rookie. What you have done stays done.
+- Strategy lab: compare three plans. One tree after the other, all blocks first, or always the nearest piece? A bot plays whole matches with your robot and each plan, alone or against a rival, and you see the points grow.
+- Move the slider to any second and see how many points each plan has there.
+- The page says which plan earned the most, by how much and why. When it was only luck, it says that nobody can tell.
+- Watch one match with each plan in the replay, from the moment you choose.
+- Be the referee: two bots play and break the rules on purpose. `Space` stops the match, then you say who it was and which rule. You see at once whether you were right, with the scene from the replay. Hold `→`, and the quiet parts go by faster.
+- When time is up, you judge the last picture: loose pieces, pieces still in a hand, trees at the wall, trees that touch.
+- Ten matches. Together they have every kind of mistake. The result says which rules you saw and which you missed, and every scene can be watched again. The best mark of each match is kept. The small pictures of the rules have the colours of the team that you call.
+- A page with all rules: the finished tree with its numbers, and every penalty with a small picture. The price says for what it counts: each piece, or each time. The page opens from Think on the home screen, from the pause and from every penalty card.
+- "Not clear yet" is the second half of that page. The official rules leave eight questions open that change how you play, and there you see what we count. Is a tree worth 140 or 90? May a robot stack in the nursery? A penalty that rests on such a decision says "Rule not clear" on its card, also in the replay.
+- Start direction: before a match you choose whether your robot looks at the containers or at the nursery. The official rules allow both, and toward the nursery you save the first turn. You find it in the settings. When you play against a friend, each of you chooses on the page for two. The bot and the drills start as always.
+
+**Better**
+
+- The page of each robot says in one line that a real robot is slower and that much of it is program. One click shows what your team has to write, and how to drive without that help.
+- The home screen has three parts: Play, Train and Think. Each remembers what you chose there last. The comparison of the robots has its place under Think.
+- You see it when a team touches its robot. Two hands in gloves come from above, hold it for the five seconds of a rescue and go away again. The sleeves have the colour of the team. They are there in every match, in the replay and in the matches that you judge.
+- Be the referee: a rescue inside the own Starting Plot is no mistake. Whoever calls it now reads why.
+- The menu is there much sooner, and you can use it while the field is still being built behind it. If you press Start before that, the match begins as soon as the field is ready.
+- On a slow computer the clock and the keys now wait for the first picture of a match. Before, the display was there while the keys did nothing yet.
+- Safari: the choices on the home screen and in the pause menu stand in line again, `Backspace` can no longer leave the page, and `Enter` starts what you clicked last.
+- A browser that is too old for the simulator now shows what you can do. The page stayed empty before.
+- The ring under the hand changes its size as calmly on a fast screen as on a slow one.
+
+**Changed**
+
+- The ramp run begins with the full load in the claw, right behind the start line. Before, you fetched it anew for every run, and that took three times as long as the run itself. A piece that you let go ends the run, also before the line.
+- The ramp run has new stars, because its course begins somewhere else. Your best runs from before stay visible, and your next one takes their place. The most stars that you ever earned stay.
+
+**For contributors**
+
+- `npm run measure:lab` plays the matches of the strategy lab without a page. `npm run measure:judged` chooses the matches to judge and writes down what there is to call.
+- When GitHub measures drills or judged matches and a command fails, it stops. A test compares the robots, drills and matches in these workflows with the code, so a new robot is not forgotten.
+- A mode says in `group` where the home screen shows it. A page is one line in `src/ui/screens/home/index.ts`.
+- A match can begin in the middle: with pieces in the containers, one to three pieces in the claw, and what was charged before. The claw takes them before the clock starts, so the physics holds them.
+- A test finds a drill that has no step in the learning path.
+- A drill can have several situations, each with its own stars and its own best run. `npm run measure -- --only last-seconds` plays every choice in every one of them.
+- The 3D view loads after the menu. A test fails when the page loads more than 300 kB before the menu, or more than 3 MB in all.
+
 ## 0.6.0 Two players, 2026-12-27
 
 Two people, one keyboard: against each other, or one robot with a driver and an operator.
