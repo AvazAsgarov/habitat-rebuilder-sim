@@ -7,6 +7,7 @@ import { LIFT } from '../../robots/lift';
 import type { RobotDefinition } from '../../robots/types';
 import { fromAxisAngle, type Vec3 } from '../../shared/math';
 import type { Team } from '../../spec/field';
+import { ARM_GEARS } from '../../spec/kit';
 import { ALUMINIUM, BLACK_PART, CABLE, CHARCOAL } from '../shade/palette';
 import { roundedRect, Sculpt } from '../shade/sculpt';
 import {
@@ -42,8 +43,7 @@ import { draws, type Draw, type RobotLook } from './types';
 
 const HALF = EXTRUSION / 2;
 const BACKWARDS = fromAxisAngle([0, 1, 0], Math.PI);
-const SMALL_GEAR = 45;
-const LARGE_GEAR = 125;
+const { small: SMALL_GEAR, large: LARGE_GEAR } = ARM_GEARS;
 
 /** Behind and below the shaft it drives: there the motor clears the bars and the electronics. */
 const GEAR_DISTANCE = gearRadius(SMALL_GEAR) + gearRadius(LARGE_GEAR);

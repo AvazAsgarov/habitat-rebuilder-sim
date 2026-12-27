@@ -2,9 +2,10 @@
 import { add, dot, IDENTITY, rotate, scale, sub, type Vec3 } from '../../shared/math';
 import { partTransforms, type JointValues } from '../../robots/placing';
 import type { Collider, Joint, Part, RobotDefinition, Shape } from '../../robots/types';
-import { apply } from '../../shared/transform';
+import { apply, cross } from '../../shared/transform';
+import { GRAVITY } from '../../spec/units';
 
-const GRAVITY: Vec3 = [0, -9.81, 0];
+const DOWN: Vec3 = [0, -GRAVITY, 0];
 
 /** The part a joint moves and everything that hangs on it. */
 function carriedBy(robot: RobotDefinition, joint: Joint): Part[] {
@@ -54,7 +55,7 @@ export function holdingLoad(robot: RobotDefinition, joint: Joint, joints: JointV
   const axis = rotate(parent.rotation, joint.axis);
   let load = 0;
   for (const part of carriedBy(robot, joint)) {
-    const weight = scale(GRAVITY, part.mass);
+    const weight = scale(DOWN, part.mass);
     if (joint.type === 'slider') {
       load -= dot(weight, axis);
       continue;
@@ -64,12 +65,6 @@ export function holdingLoad(robot: RobotDefinition, joint: Joint, joints: JointV
   }
   return load;
 }
-
-const cross = (a: Vec3, b: Vec3): Vec3 => [
-  a[1] * b[2] - a[2] * b[1],
-  a[2] * b[0] - a[0] * b[2],
-  a[0] * b[1] - a[1] * b[0],
-];
 
 const volume = (shape: Shape): number =>
   shape.type === 'box'

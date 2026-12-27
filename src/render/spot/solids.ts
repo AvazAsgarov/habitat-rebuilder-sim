@@ -13,6 +13,7 @@ import {
 } from '../../shared/math';
 import { compose } from '../../shared/transform';
 import type { RobotDefinition, Shape } from '../../robots/types';
+import { transformAt } from '../../sim/frame';
 import type { SceneFrame, WorldSetup } from '../../sim/types';
 import { getRobot } from '../../robots/index';
 import {
@@ -25,7 +26,6 @@ import {
   WALL_THICKNESS,
 } from '../../spec/field';
 import { CONE, pieceHeight, pieceRadius, type PieceKind } from '../../spec/pieces';
-import { transformAt } from '../robots/gearing';
 
 /** Around their own middle, with the axis of round ones along y. */
 type Form =
@@ -135,7 +135,7 @@ export const isCone = (form: Form): boolean => form.type === 'round' && form.tip
 /** The axis of a wheel is z, that of a cylinder is y. */
 const WHEEL_TURN = [Math.SQRT1_2, 0, 0, Math.SQRT1_2] as const;
 
-export function robotSolids(robot: RobotDefinition, values: Float32Array): RobotSolids {
+function robotSolids(robot: RobotDefinition, values: Float32Array): RobotSolids {
   const of = (role: 'drivetrain' | 'mechanism'): Solid[] =>
     robot.parts.flatMap((part, i) => {
       if (part.role !== role) return [];

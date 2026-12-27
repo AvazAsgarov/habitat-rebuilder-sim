@@ -14,7 +14,7 @@ export interface Shot {
   readonly lean?: number;
 }
 
-export type Ease = (t: number) => number;
+type Ease = (t: number) => number;
 export const linear: Ease = (t) => t;
 /** Starts and stops without a jerk. */
 export const smooth: Ease = (t) => t * t * t * (t * (6 * t - 15) + 10);
@@ -24,7 +24,7 @@ export const settle: Ease = (t) => 1 - (1 - t) ** 4;
 export const leave: Ease = (t) => t * t * t;
 
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
-export const mix3 = (a: Vec3, b: Vec3, t: number): Vec3 => [
+const mix3 = (a: Vec3, b: Vec3, t: number): Vec3 => [
   mix(a[0], b[0], t),
   mix(a[1], b[1], t),
   mix(a[2], b[2], t),

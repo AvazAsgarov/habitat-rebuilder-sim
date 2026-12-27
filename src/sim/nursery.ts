@@ -1,7 +1,7 @@
 /** Fills the Shared Nursery at random, as the referees do before a match. */
 import { fromHeading, type Vec3 } from '../shared/math';
 import type { Random } from '../shared/random';
-import { PLAN, rectToWorld, TAPE_WIDTH, type FloorRect } from '../spec/field';
+import { NURSERY, TAPE_WIDTH, type FloorRect } from '../spec/field';
 import {
   BLOCK_COUNT,
   CONE_COUNT,
@@ -14,7 +14,7 @@ import type { PieceStart } from './types';
 
 /** Tape runs along both sides and the bumper; the fourth side is the wall. */
 function insideTape(): FloorRect {
-  const { minX, maxX, minZ, maxZ } = rectToWorld(PLAN.nursery);
+  const { minX, maxX, minZ, maxZ } = NURSERY;
   return { minX: minX + TAPE_WIDTH, maxX: maxX - TAPE_WIDTH, minZ: minZ + TAPE_WIDTH, maxZ };
 }
 

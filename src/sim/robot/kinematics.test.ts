@@ -3,6 +3,7 @@ import { getRobot } from '../../robots';
 import { jointPositions, partTransforms, solidsOf, type JointValues } from '../../robots/placing';
 import { START_CUBE } from '../../spec/kit';
 import { add, rotate } from '../../shared/math';
+import { GRAVITY } from '../../spec/units';
 import { corners, holdingLoad, inertiaFor } from './kinematics';
 
 const robot = getRobot('class-bot-plus');
@@ -45,7 +46,7 @@ test('the start pose fits into the 20-inch cube', () => {
 
 test('the arm motor carries the weight of everything on the arm', () => {
   // By hand: 0.3 kg at 0.15 m and 0.47 kg at 0.3 m.
-  const load = 9.81 * (0.3 * 0.15 + 0.47 * 0.3);
+  const load = GRAVITY * (0.3 * 0.15 + 0.47 * 0.3);
   expect(holdingLoad(robot, arm, {})).toBeCloseTo(load, 1);
   expect(inertiaFor(robot, arm)).toBeGreaterThan(0.45 * 0.3 ** 2);
   expect(inertiaFor(robot, arm)).toBeLessThan(0.07);

@@ -118,7 +118,7 @@ export class Escape {
     guard.reset();
     // Nobody flees from a robot that has given up.
     const isOver = () => (outlook.chase && !this.outlook().chase ? 'over' : null);
-    if (way) yield* guard.unless(follow(player, way), isOver, isInTheWay);
+    if (way) yield* guard.unless(follow(player, way), isOver, stopsTheWay);
     else yield* player.wait(LOOK_AGAIN);
     if (!outlook.chase) yield* player.wait(LET_PASS);
   }
@@ -130,7 +130,7 @@ export class Escape {
     const outlook = this.outlook();
     const way = yield* wayHome(player, outlook);
     guard.reset();
-    if (way) yield* guard.unless(follow(player, way), () => null, isInTheWay);
+    if (way) yield* guard.unless(follow(player, way), () => null, stopsTheWay);
     else if (outlook.mayPush) yield* this.hold(this.keysHome(), TRIES_KEY);
     else yield* player.wait(LOOK_AGAIN);
     guard.reset();
@@ -264,5 +264,5 @@ function roomFrom({ x, z, heading }: Stand, sign: number): number {
 
 const distance = (a: Stand, b: Stand): number => Math.hypot(a.x - b.x, a.z - b.z);
 
-/** A robot that drives away from another one may still touch it for a while. */
-const isInTheWay = (trouble: Trouble): boolean => trouble !== 'pushed' && trouble !== 'across';
+/** Being pushed does not: a robot that drives away from another one may still touch it for a while. */
+const stopsTheWay = (trouble: Trouble): boolean => trouble !== 'pushed' && trouble !== 'across';

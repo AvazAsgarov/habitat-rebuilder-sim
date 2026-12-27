@@ -9,11 +9,12 @@ import {
 } from 'three';
 import type { RobotDefinition } from '../../robots/types';
 import { rotate, type Transform, type Vec3 } from '../../shared/math';
+import { STRIDE, transformAt } from '../../sim/frame';
 import type { Breakable } from '../../sim/types';
 import type { Team } from '../../spec/field';
 import { reachOf, type Reach } from '../reach';
 import type { Limb } from '../spot/skins';
-import { placeGear, swing, transformAt } from './gearing';
+import { placeGear, swing } from './gearing';
 import { runChain } from './running';
 import type { DrawnRobot } from './shelf';
 import type { Fitting, Gearing } from './types';
@@ -134,8 +135,8 @@ export const boxAround = (geometry: BufferGeometry): Box3 => {
 };
 
 function putAt(mesh: Mesh, values: Float32Array, i: number): void {
-  place.fromArray(values, i * 7);
-  turn.fromArray(values, i * 7 + 3);
+  place.fromArray(values, i * STRIDE);
+  turn.fromArray(values, i * STRIDE + 3);
   put(mesh);
 }
 

@@ -3,10 +3,6 @@ export class Queue<Item extends { readonly least: number }> {
   /** A binary heap: no item costs less than the one at half its position. */
   private readonly items: Item[] = [];
 
-  get size(): number {
-    return this.items.length;
-  }
-
   push(item: Item): void {
     const { items } = this;
     let at = items.length;

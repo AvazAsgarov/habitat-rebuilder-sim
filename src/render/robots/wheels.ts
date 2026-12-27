@@ -6,7 +6,7 @@ import { CHARCOAL, HOLE, NYLON, STEEL, TEAM_COLOR, TIRE } from '../shade/palette
 import { circle, type Finish, type Outline, type Sculpt } from '../shade/sculpt';
 import { bolt, holes } from './kit';
 
-export interface Hub {
+interface Hub {
   readonly plastic: Finish;
   /** The same at the bottom of a recess, where less light arrives. */
   readonly deep: Finish;

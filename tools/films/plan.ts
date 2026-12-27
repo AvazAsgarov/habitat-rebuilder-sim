@@ -7,6 +7,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runAll } from '../measure/pool';
+import { serve } from '../measure/serve';
 import { sourceOf } from './source';
 import { planned, Rehearsal, type Planned } from './stage/cues';
 import type { Game } from './stage/play';
@@ -145,16 +146,4 @@ async function answer(job: Job): Promise<Answer> {
   }
 }
 
-export function work(): void {
-  process.on('message', (job: Job) => {
-    answer(job).then(
-      (result) => process.send!(result),
-      (error) => {
-        console.error(JSON.stringify(job), error);
-        process.exit(1);
-      },
-    );
-  });
-  process.on('disconnect', () => process.exit());
-  process.send!('ready');
-}
+export const work = (): void => serve(answer);

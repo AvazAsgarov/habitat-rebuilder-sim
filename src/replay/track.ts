@@ -3,8 +3,9 @@ import { getRobot, ROBOTS } from '../robots';
 import type { RobotDefinition } from '../robots/types';
 import { clamp, type Quat, type Transform } from '../shared/math';
 import { compose, inverse } from '../shared/transform';
+import { STRIDE, transformAt } from '../sim/frame';
 import type { Team } from '../spec/field';
-import { blend, STRIDE } from './blend';
+import { blend } from './blend';
 import { EDITION } from './edition';
 import { mirrored } from './mirror';
 import { fromText, toText } from './packing';
@@ -103,7 +104,7 @@ function rounded(pose: Pose, parents: readonly number[], before?: readonly numbe
   parents.forEach((parent, body) => {
     const at = body * STRIDE;
     const from = placed[parent];
-    const world = transformAt(pose, at);
+    const world = transformAt(pose, body);
     const { position, rotation } = from ? compose(inverse(from), world) : world;
     // A quaternion and its opposite are the same rotation: the one closer to the last sample.
     const isOpposite =
@@ -136,11 +137,6 @@ const placedBy = (numbers: readonly number[], at: number, from?: Transform): Tra
   const own = transformOf(numbers, at);
   return from ? compose(from, own) : own;
 };
-
-const transformAt = (pose: Pose, at: number): Transform => ({
-  position: [pose[at]!, pose[at + 1]!, pose[at + 2]!],
-  rotation: [pose[at + 3]!, pose[at + 4]!, pose[at + 5]!, pose[at + 6]!],
-});
 
 const transformOf = (numbers: readonly number[], at: number): Transform => ({
   position: [

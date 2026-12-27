@@ -103,6 +103,8 @@ export class Game implements UiActions {
   private loaded: GameView | null = null;
   /** The first picture of what it built last is on the screen, so it can go on drawing. */
   private isDrawn = false;
+  /** Escape was pressed while the field was on its way. */
+  private stopsAtOnce = false;
   private readonly sound: SoundView;
   private readonly ui: GameUi;
   private settings: Settings = loadSettings();
@@ -278,6 +280,7 @@ export class Game implements UiActions {
     this.asked = this.step;
     this.ownCamera = mode.camera;
     this.screen = 'loading';
+    this.stopsAtOnce = false;
     this.next = null;
     this.loaded?.setOptions(this.viewOptions());
     this.stepsBefore = this.logbook.known.steps;
@@ -334,6 +337,7 @@ export class Game implements UiActions {
     this.team = TEAM_AT.left;
     this.people = People.alone(this.team);
     this.screen = 'loading';
+    this.stopsAtOnce = false;
     this.loaded?.setOptions(this.viewOptions());
     this.ui.showLoading();
   }
@@ -675,6 +679,8 @@ export class Game implements UiActions {
     else if (this.screen === 'paused') this.resume();
     else if (this.screen === 'replay') this.closeReplay();
     else if (this.screen === 'judging') this.judge.togglePause();
+    // Whoever presses it twice, because nothing happens yet, still wants to stop.
+    else if (this.screen === 'loading') this.stopsAtOnce = true;
   }
 
   /** A button that was reached with Tab answers to these keys itself. */
@@ -759,10 +765,18 @@ export class Game implements UiActions {
         this.isDrawn = true;
         if (this.next !== coming) return this.next ? this.prepare(this.next) : undefined;
         this.next = null;
-        if (this.screen === 'loading') coming.begin();
+        if (this.screen !== 'loading') return;
+        coming.begin();
+        if (this.stopsAtOnce) this.stopAgain();
       },
       (error: unknown) => this.fail(String(error), 'view'),
     );
+  }
+
+  /** What Escape does on the screen that has just opened. */
+  private stopAgain(): void {
+    if (this.screen === 'replay') this.closeReplay();
+    else this.pause();
   }
 
   /** The display, the clock and the keys come with the picture, so that nobody drives blind. */

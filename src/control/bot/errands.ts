@@ -44,7 +44,7 @@ const FOR_EACH_KEY = 0.7;
 /** A robot that sets something down looks at the containers, almost straight. */
 const TO_CONTAINERS = { looks: { at: [Math.PI / 2], play: degrees(4) } };
 
-export interface Occasion {
+interface Occasion {
   readonly options: readonly Option[];
   /** What hangs in the hand, from the bottom up. */
   readonly load: readonly PieceState[];

@@ -15,6 +15,7 @@ import {
 } from '../modes/judging';
 import { nextToJudge } from '../progress';
 import type { GameView, Overview } from '../render/types';
+import { clamp } from '../shared/math';
 import type { SoundView } from '../sound/types';
 import { TEAMS, type Team } from '../spec/field';
 import { MATCH_SECONDS, type EndPenaltyId, type PlayPenaltyId } from '../spec/rules';
@@ -29,17 +30,20 @@ type Ready = Extract<FromWorker, { type: 'ready' }>;
 type Review = Extract<FromWorker, { type: 'review' }>;
 type Truth = Extract<FromWorker, { type: 'truth' }>;
 
-/** How much faster a quiet part goes by. */
+/** How much faster a quiet part goes by, when the computer has enough seconds in hand for that. */
 const FASTER = 4;
+/** For each of these seconds in hand the match may go as fast as it is played once more. */
+const HAND = 2;
 /** Milliseconds. After a longer break the match does not try to catch up. */
 const BREAK = 100;
 /** Seconds: the picture stays so far behind the computer that every call can be judged at once. */
 const BEHIND = 1;
 /**
  * The picture that has caught up with the computer waits until it is so far behind again. Each time it
- * waits for twice as much: one long break is better than many short ones.
+ * waits for twice as much: one long break is better than many short ones. But nobody waits for ever.
  */
 const HEAD_START = 6;
+const LONGEST_START = 24;
 const NOTHING: Truth = { type: 'truth', log: [], known: 0, end: null };
 
 const SIDES = TEAMS.map((team) => ({ team, part: 'side' }) as const);
@@ -307,7 +311,10 @@ export class JudgeRoom implements JudgeActions {
   private closeScene(): void {
     const wasOpen = this.playback !== null;
     this.playback = this.ruling = null;
-    if (wasOpen) this.lookOver(this.look);
+    if (!wasOpen) return;
+    // The last picture of the match has the same time as a scene from it, but not its light.
+    this.projector.forget();
+    this.lookOver(this.look);
   }
 
   private pressRule(code: string): boolean {
@@ -317,6 +324,14 @@ export class JudgeRoom implements JudgeActions {
       if (END_RULES[at]) this.mark(END_RULES[at]);
     } else this.chooseRule(PLAY_RULES[at]!);
     return true;
+  }
+
+  /** The less the computer has in hand, the slower: a match that runs on is better than one that stops. */
+  private get speed(): number {
+    if (!this.isFaster) return 1;
+    const { end, known } = this.truth;
+    if (end !== null) return FASTER;
+    return clamp((known - BEHIND - this.time) / HAND, 1, FASTER);
   }
 
   private advance(seconds: number): void {
@@ -329,12 +344,12 @@ export class JudgeRoom implements JudgeActions {
     if (this.isWaiting) this.isWaiting = end === null && known < this.time + this.headStart;
     if (this.isWaiting) return;
     const last = end ?? Math.max(this.time, known - BEHIND);
-    this.time = Math.min(last, this.time + seconds * (this.isFaster ? FASTER : 1));
+    this.time = Math.min(last, this.time + seconds * this.speed);
     this.book.watchTo(this.time);
     if (this.time < last) return;
     if (end !== null) return this.openPicture('blue');
     this.isWaiting = true;
-    this.headStart *= 2;
+    this.headStart = Math.min(LONGEST_START, this.headStart * 2);
   }
 
   private callWhenReady(): void {
