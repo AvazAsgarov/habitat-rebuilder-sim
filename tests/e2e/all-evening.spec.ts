@@ -4,7 +4,15 @@
  * Nobody looks at the pictures, so nothing is drawn: without a graphics card that took three minutes.
  */
 import type { Page } from '@playwright/test';
-import { clock, FIRST_PICTURE, pauseMenu, playMode, replayPage, resultPage } from './pages';
+import {
+  clock,
+  FIRST_PICTURE,
+  matchBegins,
+  pauseMenu,
+  playMode,
+  replayPage,
+  resultPage,
+} from './pages';
 import { expect, test } from './problems';
 import { visitWith } from './visit';
 
@@ -87,6 +95,8 @@ async function round(page: Page): Promise<void> {
   await pause(page);
   await press(page, /^Again/);
   await expect(pauseMenu(page)).toBeHidden();
+  // While it loads there is nothing to pause.
+  await matchBegins(page);
   await pause(page);
   await press(page, /^Leave/);
   await press(page, 'Next robot');
