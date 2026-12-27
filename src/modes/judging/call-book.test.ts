@@ -23,6 +23,16 @@ test('knows nothing of what the student has not seen yet', () => {
   expect(book.judgement.missed).toEqual([hit]);
 });
 
+test('a hit by both robots is there once for whoever called one of them', () => {
+  const other: Violation = { ...hit, team: 'red' };
+  const book = bookOf(hit, other);
+  book.watchTo(21);
+  book.call({ rule: 'P-HIT', team: 'red', time: 21 });
+  book.watchTo(60);
+  expect(book.violations).toEqual([other]);
+  expect(book.judgement.missed).toEqual([]);
+});
+
 test('gives the same object as long as nothing new was judged', () => {
   const book = bookOf(hit);
   book.watchTo(1);

@@ -29,7 +29,7 @@ export class CallBook {
   private log: readonly Violation[] = [];
   private now = 0;
   private readonly judgedSides = new Set<Team>();
-  private judged: Judgement = { verdicts: [], missed: [] };
+  private judged: Judgement = { verdicts: [], missed: [], spared: [] };
 
   /** The same object as long as nothing new was judged, so that a page is written rarely. */
   get judgement(): Judgement {
@@ -40,9 +40,10 @@ export class CallBook {
     return this.calls;
   }
 
-  /** Everything that there was to call so far, without what nobody can be sure of. */
+  /** Everything that counts so far, right or missed. */
   get violations(): readonly Violation[] {
-    return this.known.filter(({ isOpen, time }) => !isOpen && time <= this.now);
+    const { spared } = this.judged;
+    return this.known.filter((one) => !one.isOpen && one.time <= this.now && !spared.includes(one));
   }
 
   /** The match has been played on: its log is longer now. What was judged stays the same object. */
@@ -92,8 +93,11 @@ export class CallBook {
 
   private judge(): void {
     const next = judgeCalls(this.calls, this.known, this.now);
-    const { verdicts, missed } = this.judged;
-    const isSame = next.verdicts.length === verdicts.length && next.missed.length === missed.length;
+    const { verdicts, missed, spared } = this.judged;
+    const isSame =
+      next.verdicts.length === verdicts.length &&
+      next.missed.length === missed.length &&
+      next.spared.length === spared.length;
     if (!isSame) this.judged = next;
   }
 }
