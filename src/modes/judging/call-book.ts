@@ -27,6 +27,7 @@ const isOfEnd = ({ rule }: Violation): boolean => (END_RULES as readonly string[
 export class CallBook {
   private calls: readonly Call[] = [];
   private log: readonly Violation[] = [];
+  private free: readonly Violation[] = [];
   private now = 0;
   private readonly judgedSides = new Set<Team>();
   private judged: Judgement = { verdicts: [], missed: [] };
@@ -46,7 +47,8 @@ export class CallBook {
   }
 
   /** The match has been played on: its log is longer now. What was judged stays the same object. */
-  learn(log: readonly Violation[]): void {
+  learn(log: readonly Violation[], free: readonly Violation[] = []): void {
+    this.free = free;
     this.log = log.map((one) => this.log.find((known) => isCopy(known, one)) ?? one);
   }
 
@@ -91,7 +93,7 @@ export class CallBook {
   }
 
   private judge(): void {
-    const next = judgeCalls(this.calls, this.known, this.now);
+    const next = judgeCalls(this.calls, this.known, this.now, this.free);
     const { verdicts, missed } = this.judged;
     const isSame = next.verdicts.length === verdicts.length && next.missed.length === missed.length;
     if (!isSame) this.judged = next;

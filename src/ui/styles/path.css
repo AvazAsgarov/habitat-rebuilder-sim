@@ -138,12 +138,6 @@
   cursor: pointer;
 }
 
-.stop input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
 .stop-tree {
   position: absolute;
   bottom: calc(var(--tree) * -0.05);

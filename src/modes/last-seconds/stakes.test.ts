@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { Referee } from '../../rules';
 import { scene, type Scene } from '../../rules/testing/scene';
+import { pieceHeight, pieceRadius } from '../../spec/pieces';
 import { stakesOf } from './stakes';
 
 const stakes = (built: Scene, treeValue: 140 | 90 = 140) =>
@@ -28,4 +29,13 @@ test('every stack has a sign of its own, and it stands where the next piece goes
 test('what costs points now says how much', () => {
   expect(pointsOf(one().block(5).onMat(20, 40))).toEqual(expect.arrayContaining([-50, 30]));
   expect(pointsOf(one().touch('piece:0', 'container:blue:1:wall'))).toContain(-20);
+});
+
+test('the sign of a loose piece stands right on it, also when a cone lies', () => {
+  const standing = scene().robot('blue', 60, 110).cone(0).onMat(20, 40);
+  const down = pieceRadius('cone') - pieceHeight('cone') / 2;
+  const heightOf = (built: Scene): number => stakes(built)[0]!.at[1];
+  expect(heightOf(standing)).toBeCloseTo(pieceHeight('cone'), 3);
+  const lying = standing.tilt(0, Math.PI / 2).move(0, [0, down, 0]);
+  expect(heightOf(lying)).toBeCloseTo(2 * pieceRadius('cone'), 3);
 });

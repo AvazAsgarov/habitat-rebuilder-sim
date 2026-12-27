@@ -3,7 +3,7 @@ import type { KeySet, Side } from '../../control';
 import type { AssistLevel } from '../../control/types';
 import type { ModeDefinition } from '../../modes/types';
 import type { RobotDefinition } from '../../robots/types';
-import { JOB_NAMES, type Job } from '../logic/calls';
+import { JOB_NAMES, type Job } from '../logic/crew-calls';
 import { crewSigns, nameOf, type KeySigns } from '../logic/key-names';
 import type { Press } from '../logic/recipe-keys';
 import { el } from './dom';

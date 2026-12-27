@@ -123,17 +123,22 @@ export const volumeChoice = (screen: string, change: Change): Choice<Volume> =>
     onChoose: (volume) => change({ volume }),
   });
 
-export const textChoice = (screen: string, change: Change): Choice<TextSize> =>
-  choice({
+export const textChoice = (screen: string, change: Change): Choice<TextSize> => {
+  // The style sheet shows it only where the text cannot grow any more.
+  const note = 'Larger text needs a larger window.';
+  const made = choice<TextSize>({
     name: `${screen}-text`,
     title: 'Text size',
     options: [
-      { value: 'normal', label: 'Normal' },
-      { value: 'large', label: 'Large' },
-      { value: 'largest', label: 'Very large' },
+      { value: 'normal', label: 'Normal', note },
+      { value: 'large', label: 'Large', note },
+      { value: 'largest', label: 'Very large', note },
     ],
     onChoose: (textSize) => change({ textSize }),
   });
+  made.element.classList.add('choice-text');
+  return made;
+};
 
 export const pieceChoice = (screen: string, change: Change): Choice<PieceLook> =>
   choice({

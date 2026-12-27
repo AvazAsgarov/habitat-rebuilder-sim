@@ -157,12 +157,13 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
         content: el(
           'div',
           { class: 'scroll settings' },
+          // Whoever needs larger text has to find it before anything else.
+          text.element,
           side.element,
           facing.element,
           pace.element,
           breakdowns.element,
           volume.element,
-          text.element,
           quality.element,
           camera.element,
           pieces.element,

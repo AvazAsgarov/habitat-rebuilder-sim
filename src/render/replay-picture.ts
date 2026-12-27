@@ -7,6 +7,7 @@ import type { SceneFrame } from '../sim/types';
 import type { Team } from '../spec/field';
 import type { Counted } from './effects/index';
 import { Eye } from './eye';
+import type { Hands } from './hands';
 import type { Match } from './match';
 
 import { Spot } from './spot';
@@ -38,10 +39,12 @@ export class ReplayPicture {
   }
 
   /** A new match, seen by this player. */
-  begin({ setup, pieces, robots }: Match, player: Team): void {
+  begin({ setup, pieces, robots }: Match, hands: Hands, player: Team): void {
     this.forget();
     this.eye.begin(player, false);
-    this.spot.begin({ setup, pieces, robots: robots.map(({ meshes }) => meshes) });
+    // Hands on a robot get the same light as the robot.
+    const lit = robots.map(({ meshes, team }) => [...meshes, ...hands.of(team)]);
+    this.spot.begin({ setup, pieces, robots: lit });
   }
 
   /** Back to live play. */

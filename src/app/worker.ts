@@ -68,8 +68,8 @@ function runAhead(match: Session): void {
     while (!match.isOver && performance.now() - start < PORTION) match.step();
     if (match.isOver || start - told > NEWS) {
       told = start;
-      const { log, known } = match.truth!;
-      send({ type: 'truth', log, known, end: match.isOver ? match.recording.end : null });
+      const { log, free, known } = match.truth!;
+      send({ type: 'truth', log, free, known, end: match.isOver ? match.recording.end : null });
     }
     if (match.isOver) here.close();
     else there.postMessage(null);

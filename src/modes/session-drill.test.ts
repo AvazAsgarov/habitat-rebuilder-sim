@@ -46,7 +46,6 @@ const mode: ModeDefinition = {
   id: 'waiting',
   title: 'Waiting',
   summary: '',
-  teaches: '',
   seconds: 8,
   drill,
   createSetup: soloSetup,

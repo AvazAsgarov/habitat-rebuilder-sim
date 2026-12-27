@@ -65,6 +65,8 @@ export type FromWorker =
       readonly type: 'truth';
       /** What there is to call so far. */
       readonly log: readonly Violation[];
+      /** What looks like a mistake and is none: a rescue inside the own Starting Plot. */
+      readonly free: readonly Violation[];
       /** Up to this time nothing in the log changes any more. Infinite after the end. */
       readonly known: number;
       /** The last moment of the recording, once the match is over. */
