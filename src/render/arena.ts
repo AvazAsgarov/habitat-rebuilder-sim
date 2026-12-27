@@ -11,6 +11,7 @@ import { breathe } from './breathe';
 import type { LevelSettings } from './quality';
 import { Baker } from './shade/baker';
 import { BEADS, CLOTH, FLOOR_SHADE, GRAIN, MAT, PARQUET, TREAD } from './shade/recipes';
+import type { Steps } from './steps';
 import { buildBumper } from './world/bumper';
 import { buildContainers } from './world/containers';
 import { buildGround } from './world/ground';
@@ -21,38 +22,50 @@ import { BEAMS } from './world/windows';
 
 export class Arena {
   readonly scene = new Scene();
-  readonly containers: InstancedMesh;
-  /** Baked light on the ground, and the grain of the foam. */
-  readonly floorShade: Texture;
-  readonly beads: Texture;
-  private readonly baker: Baker;
-  private readonly hall: Hall;
-  private readonly perimeter: Perimeter;
   private readonly sun = buildSun();
   private readonly still: readonly Mesh[];
   private environment: WebGLRenderTarget | null = null;
 
-  constructor(private readonly renderer: WebGLRenderer) {
-    const baker = (this.baker = new Baker(renderer));
-    const floorShade = (this.floorShade = baker.add(FLOOR_SHADE));
-    const grain = baker.add(GRAIN);
-    this.beads = baker.add(BEADS);
-    this.perimeter = buildPerimeter();
-    this.hall = buildHall({ parquet: baker.add(PARQUET), floorShade, beams: baker.add(BEAMS) });
-    this.containers = buildContainers();
-    this.still = [
-      ...buildGround({ mat: baker.add(MAT), grain, cloth: baker.add(CLOTH), floorShade }),
-      buildBumper(baker.add(TREAD), floorShade),
-      this.containers,
-      this.perimeter.frame,
-      this.perimeter.sheets,
-      ...this.hall.meshes,
-    ];
+  private constructor(
+    private readonly renderer: WebGLRenderer,
+    private readonly baker: Baker,
+    /** Baked light on the ground, and the grain of the foam. */
+    readonly floorShade: Texture,
+    readonly beads: Texture,
+    private readonly perimeter: Perimeter,
+    private readonly hall: Hall,
+    readonly containers: InstancedMesh,
+    ground: readonly Mesh[],
+  ) {
+    this.still = [...ground, containers, perimeter.frame, perimeter.sheets, ...hall.meshes];
     this.scene.add(...this.still, this.sun.light, this.sun.target);
     for (const mesh of this.still) {
       mesh.updateMatrixWorld();
       mesh.matrixAutoUpdate = false;
     }
+  }
+
+  static *build(renderer: WebGLRenderer): Steps<Arena> {
+    const baker = new Baker(renderer);
+    const floorShade = baker.add(FLOOR_SHADE);
+    const grain = baker.add(GRAIN);
+    const beads = baker.add(BEADS);
+    const perimeter = yield* buildPerimeter();
+    yield;
+    const hall = yield* buildHall({
+      parquet: baker.add(PARQUET),
+      floorShade,
+      beams: baker.add(BEAMS),
+    });
+    yield;
+    const containers = buildContainers();
+    yield;
+    const ground = [
+      ...buildGround({ mat: baker.add(MAT), grain, cloth: baker.add(CLOTH), floorShade }),
+      yield* buildBumper(baker.add(TREAD), floorShade),
+    ];
+    yield;
+    return new Arena(renderer, baker, floorShade, beads, perimeter, hall, containers, ground);
   }
 
   /** Draws what lives only on the graphics card, in portions; again when the card has lost it. */

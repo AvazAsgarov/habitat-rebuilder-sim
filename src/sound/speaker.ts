@@ -6,6 +6,11 @@
 /** Milliseconds in which the sound has faded, before the loudspeaker rests. */
 const FADES = 60;
 const GESTURES = ['pointerdown', 'keydown'] as const;
+/**
+ * Milliseconds after the first click or key. To open the loudspeaker can hold up the page for a
+ * fifth of a second, and by then the menu has answered.
+ */
+const LATER = 250;
 
 interface SpeakerEvents {
   /** The first click or key, with the loudspeaker that it opened. */
@@ -23,9 +28,10 @@ export class Speaker {
   private broken = false;
   private wasHeard = false;
   private resting = 0;
+  private opening = 0;
 
   constructor(private readonly events: SpeakerEvents) {
-    for (const name of GESTURES) window.addEventListener(name, this.touched, { capture: true });
+    for (const name of GESTURES) window.addEventListener(name, this.used, { capture: true });
     window.addEventListener('focus', this.cameBack);
     window.addEventListener('blur', this.left);
     document.addEventListener('visibilitychange', this.settle);
@@ -50,13 +56,19 @@ export class Speaker {
   }
 
   dispose(): void {
-    for (const name of GESTURES) window.removeEventListener(name, this.touched, { capture: true });
+    for (const name of GESTURES) window.removeEventListener(name, this.used, { capture: true });
     window.removeEventListener('focus', this.cameBack);
     window.removeEventListener('blur', this.left);
     document.removeEventListener('visibilitychange', this.settle);
     clearTimeout(this.resting);
+    clearTimeout(this.opening);
     void this.context?.close().catch(ignore);
   }
+
+  private readonly used = (): void => {
+    if (this.context) this.touched();
+    else this.opening ||= window.setTimeout(this.touched, LATER);
+  };
 
   /** Not before the player has done something: only then a browser lets a page make sounds. */
   readonly touched = (): void => {

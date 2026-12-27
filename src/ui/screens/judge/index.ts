@@ -66,12 +66,12 @@ export function createJudge(actions: UiActions): JudgeScreen {
   const tape = createJudgeTape();
   const look = el('strong', {});
   const setLook = onChange((name: string) => (look.textContent = name));
-  // It is for holding, as its key is. A click alone does nothing.
-  const faster = keyButton('deck-button', judgeKey('faster'), () => {}, 'Faster');
-  faster.addEventListener('pointerdown', () => judge().setFaster(true));
-  for (const end of ['pointerup', 'pointerleave', 'pointercancel']) {
-    faster.addEventListener(end, () => judge().setFaster(false));
-  }
+  const faster = keyButton(
+    'deck-button',
+    judgeKey('faster'),
+    () => judge().toggleFaster(),
+    'Faster',
+  );
   const setFaster = onChange((isFaster: boolean) =>
     faster.setAttribute('aria-pressed', String(isFaster)),
   );

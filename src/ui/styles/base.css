@@ -143,6 +143,31 @@ legend {
   outline-offset: 0.05rem;
 }
 
+/*
+ * Until the field is there: the same place without a robot, small and so a little out of focus.
+ * `placeStill` puts it where the field will be, so that nothing jumps. `node tools/films/still.mjs`
+ * draws both pictures anew.
+ */
+#still {
+  position: fixed;
+  inset: 0;
+  background-repeat: no-repeat;
+}
+
+#still[data-side='blue'] {
+  background-image: url('./field-blue.webp');
+}
+
+#still[data-side='red'] {
+  background-image: url('./field-red.webp');
+}
+
+/* Behind a field that moves it would only cost time. */
+body:has(#view.is-drawn) #still {
+  visibility: hidden;
+  transition: visibility 0s 400ms;
+}
+
 #view {
   position: fixed;
   inset: 0;

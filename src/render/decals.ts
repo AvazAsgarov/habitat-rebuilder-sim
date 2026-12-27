@@ -11,35 +11,42 @@ import {
   ShaderMaterial,
 } from 'three';
 
+/** Darkest on a disc and on a line that begins in its middle. From there it fades to all sides. */
 export interface Spot {
-  /** Middle of the spot on the surface. */
+  /** Middle of the disc on the surface. */
   readonly x: number;
   readonly y: number;
   readonly z: number;
-  /** Half size of the thing above, along its own forward and side axis. */
-  readonly halfX: number;
-  readonly halfZ: number;
+  /** Radius of the disc. */
+  readonly disc: number;
+  /** Where the line goes. */
   readonly heading: number;
-  /** How far the darkness reaches beyond the thing. */
-  readonly blur: number;
-  readonly strength: number;
-  readonly round: boolean;
+  readonly length: number;
+  readonly halfWidth: number;
+  /** How far the darkness reaches: behind the disc, ahead of the line, and beside both ends of it. */
+  readonly reach: readonly [behind: number, ahead: number, first: number, last: number];
+  /** How dark it is where the line begins and where it ends. */
+  readonly strength: readonly [first: number, last: number];
 }
 
 export class ContactShadows {
   readonly mesh: InstancedMesh;
-  private readonly shape: InstancedBufferAttribute;
-  private readonly look: InstancedBufferAttribute;
+  /** Length and half width of the line, and radius of the disc. */
+  private readonly core: InstancedBufferAttribute;
+  private readonly reach: InstancedBufferAttribute;
+  private readonly strength: InstancedBufferAttribute;
   private used = 0;
 
   constructor(private readonly capacity: number) {
     const geometry = new PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
-    this.shape = new InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
-    this.look = new InstancedBufferAttribute(new Float32Array(capacity * 2), 2);
-    this.shape.setUsage(DynamicDrawUsage);
-    this.look.setUsage(DynamicDrawUsage);
-    geometry.setAttribute('shape', this.shape);
-    geometry.setAttribute('look', this.look);
+    const numbers = (name: string, size: number): InstancedBufferAttribute => {
+      const values = new InstancedBufferAttribute(new Float32Array(capacity * size), size);
+      geometry.setAttribute(name, values.setUsage(DynamicDrawUsage));
+      return values;
+    };
+    this.core = numbers('core', 3);
+    this.reach = numbers('reach', 4);
+    this.strength = numbers('strength', 2);
     const material = new ShaderMaterial({
       transparent: true,
       depthWrite: false,
@@ -47,29 +54,45 @@ export class ContactShadows {
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -2,
       vertexShader: /* glsl */ `
-        attribute vec4 shape;
-        attribute vec2 look;
+        attribute vec3 core;
+        attribute vec4 reach;
+        attribute vec2 strength;
         varying vec2 vPoint;
-        varying vec3 vShape;
-        varying vec2 vLook;
+        varying vec3 vCore;
+        varying vec4 vReach;
+        varying vec2 vStrength;
         void main() {
-          vec2 reach = shape.xy + shape.z;
-          vPoint = position.xz * reach;
-          vShape = shape.xyz;
-          vLook = look;
-          gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4( position.x * reach.x, 0.0, position.z * reach.y, 1.0 );
+          float side = max( max( core.y, core.z ) + reach.z, core.y + reach.w );
+          vec2 from = vec2( -core.z - reach.x, -side );
+          vec2 to = vec2( max( core.x + reach.y, core.z + reach.x ), side );
+          vPoint = mix( from, to, position.xz * 0.5 + 0.5 );
+          vCore = core;
+          vReach = reach;
+          vStrength = strength;
+          gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4( vPoint.x, 0.0, vPoint.y, 1.0 );
         }`,
       fragmentShader: /* glsl */ `
         varying vec2 vPoint;
-        varying vec3 vShape;
-        varying vec2 vLook;
+        varying vec3 vCore;
+        varying vec4 vReach;
+        varying vec2 vStrength;
+        // How much is left at this share of the reach.
+        float fade( vec2 share ) {
+          float t = clamp( 1.0 - length( share ), 0.0, 1.0 );
+          return t * t * ( 0.35 + 0.65 * t );
+        }
         void main() {
-          // Distance to the outline: negative inside.
-          float d = vLook.y > 0.5
-            ? length( vPoint ) - vShape.x
-            : length( max( abs( vPoint ) - vShape.xy, 0.0 ) );
-          float t = clamp( 1.0 - max( d, 0.0 ) / vShape.z, 0.0, 1.0 );
-          gl_FragColor = vec4( 0.0, 0.0, 0.0, vLook.x * t * t * ( 0.35 + 0.65 * t ) );
+          vec2 p = vPoint;
+          vec2 off = p * max( 1.0 - vCore.z / max( length( p ), 1e-5 ), 0.0 );
+          float disc = vStrength.x * fade( off / vReach.xz );
+          float along = clamp( p.x / max( vCore.x, 1e-5 ), 0.0, 1.0 );
+          float over = p.x - along * vCore.x;
+          float beside = max( abs( p.y ) - vCore.y, 0.0 );
+          float line = mix( vStrength.x, vStrength.y, along ) * fade( vec2(
+            over / ( over < 0.0 ? vReach.x : vReach.y ),
+            beside / mix( vReach.z, vReach.w, along )
+          ) );
+          gl_FragColor = vec4( 0.0, 0.0, 0.0, max( disc, line ) );
         }`,
     });
     this.mesh = new InstancedMesh(geometry, material, capacity);
@@ -83,19 +106,19 @@ export class ContactShadows {
   }
 
   add(spot: Spot): void {
-    if (this.used === this.capacity || spot.strength < 0.01) return;
+    if (this.used === this.capacity || Math.max(...spot.strength) < 0.01) return;
     const i = this.used++;
     matrix.makeRotationY(spot.heading).setPosition(spot.x, spot.y + 0.0007, spot.z);
     this.mesh.setMatrixAt(i, matrix);
-    this.shape.setXYZW(i, spot.halfX, spot.halfZ, spot.blur, 0);
-    this.look.setXY(i, spot.strength, spot.round ? 1 : 0);
+    this.core.setXYZ(i, spot.length, spot.halfWidth, spot.disc);
+    this.reach.setXYZW(i, ...spot.reach);
+    this.strength.setXY(i, ...spot.strength);
   }
 
   end(): void {
     this.mesh.count = this.used;
     this.mesh.instanceMatrix.needsUpdate = true;
-    this.shape.needsUpdate = true;
-    this.look.needsUpdate = true;
+    for (const values of [this.core, this.reach, this.strength]) values.needsUpdate = true;
   }
 
   dispose(): void {

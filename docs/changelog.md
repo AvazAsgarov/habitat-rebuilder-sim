@@ -15,12 +15,18 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - The nursery rush counts the same four steps on the board and in the result: "You had 2 of 4: the third piece was missing."
 - Precision says where the smallest room is measured: "to a wall or the other tree".
 - On your first visit, the first match begins one second sooner, and three seconds sooner on a slow line. What it needs is on its way while you read the menu.
+- You see the field as soon as you see the menu. Until the 3D view is there, a still picture of it stands there, and nothing jumps when your robot appears.
+- On a slow computer the menu answers a click much sooner while the field is still being built.
 - The card of a penalty is low and wide now. You see more of the field below it, and it still says why you lost points.
 - The settings say what larger text costs: penalty cards cover more of the field.
 - With large text or in a small window no card and no list lies on the hint or on the keys any more. The penalty list, with `L`, shows the last five penalties and counts the others.
+- A cone that lies on the mat looks as if it lies. The dark spot below it was round, so it seemed to stand on its tip. Now the spot has the shape of what touches the floor: long below a lying cone, short below a block on its edge.
 - A robot that races towards the driver stays in the picture. At Full speed it could sink behind the keys for a second.
 - The line that says why a match is slow keeps its words while you read it.
 - In the last 30 seconds, pieces that lie close together share one sign: "3 × −50". In a small window with large text their signs covered the pieces before, and one of them stood at a container.
+- The strategy lab shows only scores that a match really had. Between two matches in the middle it counted halfway, and said "−15 points" with "−25" for penalties. Now the line and the row of each plan are one match, the one in the middle, and "Watch" opens this match.
+- "Faster" in Be the referee is a switch now: `→` or a click turns it on, the next one off, and the button is yellow while it is on. Before, you had to hold the key, and nothing said so. It stays on after a call.
+- Two players begin the same: both with the robot, the speed and the help that the first one plays with alone. Before, Blue could have Full speed and Red Calm, and nobody noticed. If you make a difference, the page says beside each name who has what, and the result names both speeds.
 - A hand that lies against the bumper can also stop the robot from turning. The display now says so there too, and names the key that lifts the hand.
 - Nobody gets three stars for luck any more. With Tree Lifter you got them in the ramp run when you ignored the advice to hold `Shift` over the bumper and the tree happened to stay. Now three stars take `Shift` only while the first wheels climb: 4.6 s at Normal and 4.0 s at Full. After a run the result says when to speed up again. The nursery rush with Tree Lifter also has harder stars at these two speeds. The stars that you have earned stay.
 - The display says that a whole tree *can* fall out on the bumper. That is what happens: at Normal in one of four trips, at Full in one of six. The recipe of Tree Lifter no longer says that you never need `Shift` at Calm. There the tree fell in 6 of 96 trips. [All numbers](robots/robots.md#over-the-bumper-with-a-load).

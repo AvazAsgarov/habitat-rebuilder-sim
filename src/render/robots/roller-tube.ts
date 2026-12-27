@@ -9,13 +9,14 @@ import type { RobotDefinition } from '../../robots/types';
 import { fromAxisAngle, type Vec3 } from '../../shared/math';
 import { ALUMINIUM, BLACK_PART, CABLE, CHARCOAL, ORANGE, STEEL } from '../shade/palette';
 import { circle, Sculpt } from '../shade/sculpt';
+import type { Steps } from '../steps';
 import { drawChains, drawWheels } from './chassis';
 import { boxesOf, boxOf, type Box } from './colliders';
 import { bolt, EXTRUSION, extrusion, drawServoGear, inSeat, servo, servoGearShade } from './kit';
 import { drawHinge, drawLift, HINGE_FRONT, liftGears } from './lift';
 import { ACROSS, drawArm, drawRoller, HOOP, RACK, RAIL, SERVO, servoGearing } from './roller-arm';
 import { DRIVE, DRIVE_BOLTS, drawRollerDrive, rollerChains, rollerGears } from './roller-drive';
-import { allFittings, breakable, type RobotBuilder } from './types';
+import { allFittings, breakable, drawsInSteps, type RobotBuilder } from './types';
 
 const HALF = EXTRUSION / 2;
 const FLAT = fromAxisAngle([1, 0, 0], -Math.PI / 2);
@@ -27,21 +28,23 @@ const TOP = { y: 0.176, thickness: 0.003, hole: 0.0195, front: 0.036 } as const;
 const BEAM_Z = 0.0255;
 const BEAM_Y = TOP.y + TOP.thickness / 2 + HALF;
 
-function tube(robot: RobotDefinition): BufferGeometry {
+function* tube(robot: RobotDefinition): Steps<BufferGeometry> {
   const s = new Sculpt();
   const mouth = robot.gripper.toolPoint;
   const topPlate = mouth[1] + TOP.y - TOP.thickness / 2;
   const plate = boxOf(robot, 'tube', 0);
   drawHinge(s, robot, 'tube', plate.at[1] - plate.size[1] / 2 - topPlate);
-  s.within(mouth, null, () => {
-    cage(s, boxesOf(robot, 'tube').slice(1), mouth);
-    hanger(s, HINGE_FRONT - mouth[0]);
-    s.within([0, 0, 0], ACROSS, () => {
-      railPlate(s);
-      for (const out of [-1, 1] as const) armServo(s, out);
-      drawRollerDrive(s);
-    });
+  yield;
+  s.within(mouth, null, () => cage(s, boxesOf(robot, 'tube').slice(1), mouth));
+  yield;
+  s.within(mouth, null, () => hanger(s, HINGE_FRONT - mouth[0]));
+  s.within(mouth, ACROSS, () => {
+    railPlate(s);
+    for (const out of [-1, 1] as const) armServo(s, out);
   });
+  yield;
+  s.within(mouth, ACROSS, () => drawRollerDrive(s));
+  yield;
   wires(s, mouth);
   return s.build({ occlusion: true });
 }
@@ -255,7 +258,7 @@ export const buildRollerTube: RobotBuilder = (robot, team) => {
   return {
     parts: {
       ...drawLift(robot, team),
-      tube: () => tube(robot),
+      tube: drawsInSteps(() => tube(robot)),
       ...Object.fromEntries(
         ['front', 'back'].flatMap((end) => [
           [`arm-${end}`, () => drawArm(robot, `arm-${end}`)],

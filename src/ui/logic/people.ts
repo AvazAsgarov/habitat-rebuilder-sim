@@ -8,6 +8,7 @@ import type { Facing } from '../../spec/field';
 import { JOB_NAMES } from './crew-calls';
 import { robotOf } from './catalogue';
 import type { Owner, Person } from './key-zones';
+import { LEVEL_NAMES, PACE_NAMES } from './names';
 
 export interface OwnChoice {
   readonly robotId: string;
@@ -27,6 +28,20 @@ export const choose = (
   side: Side,
   part: Partial<OwnChoice>,
 ): Partial<Settings> => (settings.crew ? part : chooseFor(settings, side, part));
+
+/**
+ * What this friend has and the other one has not: "has Full speed and Easy help". Null when a match
+ * is the same for both. Two robots that differ can be seen.
+ */
+export function unlike(settings: Settings, side: Side): string | null {
+  const own = choiceOf(settings, side);
+  const other = choiceOf(settings, side === 'left' ? 'right' : 'left');
+  const parts = [
+    own.pace !== other.pace && `${PACE_NAMES[own.pace]} speed`,
+    own.level !== other.level && `${LEVEL_NAMES[own.level]} help`,
+  ].filter(Boolean);
+  return parts.length > 0 ? `has ${parts.join(' and ')}` : null;
+}
 
 /** Two friends change places, and everything they have chosen goes along. */
 export const swapSides = (settings: Settings): Partial<Settings> => ({

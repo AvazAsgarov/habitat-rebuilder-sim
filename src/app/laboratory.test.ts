@@ -28,11 +28,12 @@ class FakeWorker {
     return this.asked.filter((message) => message.type === 'play').slice(this.finished);
   }
   /** Its oldest match is over after so many milliseconds. */
-  finish(ms = 0): void {
+  finish(ms = 0, total = 0): void {
     clock += ms;
     const { plan, seed } = this.jobs[0]!;
     this.finished += 1;
-    const run = { plan, seed, seconds: [], result: {} } as unknown as PlanRun;
+    const result = { score: { total } };
+    const run = { plan, seed, seconds: [], result } as unknown as PlanRun;
     this.say({ type: 'done', run });
   }
 }
@@ -191,6 +192,83 @@ test('the same choice once more does not disturb a comparison', () => {
   expect(busy()).toHaveLength(1);
 });
 
+test('the match in the middle is played again when another one was kept', () => {
+  const lab = laboratory(5);
+  lab.choose(CHOICE);
+  lab.compare();
+  const [first, next, last] = workers as [FakeWorker, FakeWorker, FakeWorker];
+  // Two fields. With the first plan the second match has fewer points, with the others the first.
+  first.finish(45_000, 300);
+  next.finish(0, 100);
+  last.finish(0, 100);
+  const rest = busy().filter(({ jobs }) => jobs.length > 0);
+  expect(rest.flatMap(({ jobs }) => jobs.map(nameOf))).toEqual(
+    BUILDING_PLANS.map((plan) => `${plan} 2`),
+  );
+  clock += 60_000;
+  rest.forEach((worker, i) => worker.finish(0, i === 0 ? 200 : 400));
+  expect(view.isRunning).toBe(false);
+  expect(view).toMatchObject({
+    watchable: [BUILDING_PLANS[1], BUILDING_PLANS[2]],
+    coming: [BUILDING_PLANS[0]],
+  });
+  expect(first.asked.at(-1)).toEqual({
+    ...{ type: 'play', choice: CHOICE, plan: BUILDING_PLANS[0], seed: 2, keep: true },
+  });
+
+  // Until it is there nobody can watch it, and it is no new match.
+  const { length } = first.asked;
+  lab.watch(BUILDING_PLANS[0], 90);
+  expect(first.asked).toHaveLength(length);
+  first.say({ type: 'second', plan: BUILDING_PLANS[0], seed: 2, second });
+  first.finish(0, 200);
+  expect(view).toMatchObject({
+    watchable: expect.arrayContaining([...BUILDING_PLANS]),
+    coming: [],
+  });
+  expect(view.matches).toHaveLength(6);
+  lab.watch(BUILDING_PLANS[0], 90);
+  expect(first.asked.at(-1)).toEqual({ type: 'review', plan: BUILDING_PLANS[0], from: 90 });
+});
+
+test('whoever leaves does not wait for it', () => {
+  const lab = laboratory(3);
+  lab.choose(CHOICE);
+  lab.compare();
+  const [worker] = workers as [FakeWorker];
+  for (const total of [300, 300, 300]) worker.finish(10_000, total);
+  clock += 100_000;
+  for (const total of [200, 200, 200]) worker.finish(0, total);
+  expect(view).toMatchObject({ isRunning: false, watchable: [], coming: [...BUILDING_PLANS] });
+  // This worker has all three. As long as it plays one of them, it is too busy for a replay.
+  worker.finish(0, 200);
+  expect(view).toMatchObject({ watchable: [], coming: [...BUILDING_PLANS] });
+  const { length } = worker.asked;
+  lab.watch(BUILDING_PLANS[0], 90);
+  expect(worker.asked).toHaveLength(length);
+  lab.stop();
+  expect(busy()).toEqual([]);
+  expect(view).toMatchObject({ watchable: [], coming: [] });
+  worker.finish(0, 200);
+  expect(view.matches).toHaveLength(6);
+});
+
+test('when that fails, the result stays, and only nothing can be watched', () => {
+  const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const lab = laboratory(3);
+  lab.choose(CHOICE);
+  lab.compare();
+  const [worker] = workers as [FakeWorker];
+  for (const total of [300, 300, 300]) worker.finish(10_000, total);
+  clock += 100_000;
+  for (const total of [200, 200, 200]) worker.finish(0, total);
+  worker.say({ type: 'error', message: 'out of memory' });
+  expect(view).toMatchObject({ hasFailed: false, watchable: [], coming: [] });
+  expect(view.matches.filter(({ run }) => run)).toHaveLength(6);
+  expect(busy()).toEqual([]);
+  quiet.mockRestore();
+});
+
 test('one match with each plan stays to be watched', () => {
   const lab = laboratory(5);
   lab.choose(CHOICE);
@@ -223,6 +301,7 @@ test('one match with each plan stays to be watched', () => {
     isRunning: false,
     hasFailed: false,
     watchable: [],
+    coming: [],
   });
   lab.watch(BUILDING_PLANS[2], 90);
   lab.look(92);

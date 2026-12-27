@@ -47,7 +47,7 @@ What no person has tried yet stands [below](#not-tried-yet).
 
 ### Before version 1.0
 
-- On a slow computer the field takes its time to appear behind the menu: about 5 seconds in Chrome with the processor slowed down six times. Meanwhile the menu can take up to half a second to answer a click.
+Nothing is left here.
 
 ### Limits that the page tells you
 
@@ -63,6 +63,7 @@ What no person has tried yet stands [below](#not-tried-yet).
 | In the last 30 seconds a choice is worth what an average driver gets from it. A better one can do more | In the result, below "All situations" |
 | On a slow computer a match to judge has to wait in between | In the match: "One moment…" |
 | On a slow computer, or without a graphics card, a match can run in slow motion. The clock slows down too, so nobody loses time. [What we measured](design/physics-notes.md#a-slow-computer) | In the match, and what to turn on |
+| On a slow computer the robot behind the menu comes later than the menu, and until then a click can be answered late. [What we measured](design/simulator-design.md#how-it-is-put-together) | Behind the menu: a still picture of the field, without a robot |
 | No team has the small picture of the claw in a real match | In the settings, at the camera "Driver" |
 | Safari deletes your results when you do not open the page for seven days | Below the results |
 | With larger text, or in a very small window, a penalty card hides a part of the field for 4.5 seconds | In the settings, at "Text size" |

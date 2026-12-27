@@ -3,6 +3,7 @@
  * One small texture then gives sharp text with an even border at every size.
  */
 import { DataTexture, LinearFilter, RedFormat, type Texture } from 'three';
+import { inPortions, type Steps } from '../steps';
 
 /** The digits, the letters of the words on the cards and of the unit of the rules, and two signs. */
 export const TICK = '\u2713';
@@ -46,7 +47,8 @@ export class Glyphs implements Alphabet {
 
   constructor() {
     this.texture.minFilter = this.texture.magFilter = LinearFilter;
-    void document.fonts.load(`700 ${EM}px ${FACE}`, CHARACTERS).then(this.draw, this.draw);
+    const draw = (): Promise<void> => inPortions(this.draw());
+    void document.fonts.load(`700 ${EM}px ${FACE}`, CHARACTERS).then(draw, draw);
   }
 
   width(character: string): number {
@@ -59,7 +61,7 @@ export class Glyphs implements Alphabet {
 
   readonly share = 1 / CHARACTERS.length;
 
-  private readonly draw = (): void => {
+  private *draw(): Steps<void> {
     const canvas = document.createElement('canvas');
     canvas.width = CHARACTERS.length * CELL_WIDTH;
     canvas.height = CELL_HEIGHT;
@@ -77,8 +79,9 @@ export class Glyphs implements Alphabet {
     const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
     const cover = new Float64Array(data.length / 4);
     for (let i = 0; i < cover.length; i++) cover[i] = data[i * 4 + 3]! / 255;
-    const outside = distances(cover, canvas.width);
-    const inside = distances(
+    yield;
+    const outside = yield* distances(cover, canvas.width);
+    const inside = yield* distances(
       cover.map((value) => 1 - value),
       canvas.width,
     );
@@ -88,7 +91,7 @@ export class Glyphs implements Alphabet {
       texels[i] = 128 + Math.max(-1, Math.min(1, signed / REACH)) * 127;
     }
     this.texture.needsUpdate = true;
-  };
+  }
 
   /** Drawn by hand: the display face has no tick, and every system would put in another one. */
   private drawTick(context: CanvasRenderingContext2D, x: number): void {
@@ -105,13 +108,19 @@ export class Glyphs implements Alphabet {
 }
 
 /** Squared distance of every texel to the nearest covered one (Felzenszwalb and Huttenlocher). */
-function distances(cover: Float64Array, width: number): Float64Array {
+function* distances(cover: Float64Array, width: number): Steps<Float64Array> {
   const height = cover.length / width;
   // A half covered texel on the edge lies half a texel closer.
   const grid = cover.map((value) => (value <= 0 ? FAR : Math.max(0, 0.5 - value) ** 2));
   const desk = new Desk(Math.max(width, height));
-  for (let x = 0; x < width; x++) sweep(grid, x, width, height, desk);
-  for (let y = 0; y < height; y++) sweep(grid, y * width, 1, width, desk);
+  for (let x = 0; x < width; x++) {
+    sweep(grid, x, width, height, desk);
+    if (x % CELL_WIDTH === 0) yield;
+  }
+  for (let y = 0; y < height; y++) {
+    sweep(grid, y * width, 1, width, desk);
+    if (y % 4 === 0) yield;
+  }
   return grid;
 }
 
