@@ -307,7 +307,9 @@ They come from measurements, never from a guess. `npm run measure` lets [the aut
 | Two | Halfway between the good runs of the learner, one in four, and three stars. They need practice, and luck hardly ever earns them |
 | Three | The exact driver, in three of four runs. So nobody is asked for more than that |
 
-- Every robot speed has its own stars, so a faster robot has to be driven better. Whoever changes the speed in the middle of a run is measured by the fastest one.
+- Every robot speed has its own stars, and a faster robot has to be driven better. Only Precision has two exceptions: Class Bot Plus has an easier first star at Normal than at Calm, and Roller Tube has easier stars at Full than at Normal, each by 1 mm. That is what the physics gives, and a test lists them.
+- Whoever changes the speed in the middle of a run gets each star at the speed where it is hardest. So a change on the way never makes a star easier.
+- With a whole tree Tree Lifter has three ways over the bumper: slowly until the whole robot is over, as the display says; slowly only while the first wheels go over; or fast all the time. At Normal and Full the automatic driver tries all three, in every drill. The stars come from the best way on which no run failed. In the ramp run that is the second way: three stars need 4.6 s at Normal and 4.0 s at Full. A learner who never holds `Shift` takes 4.9 s and 4.4 s at best, and lost the cone in 9 of 96 runs. Whoever holds it all the way still gets the first star, and then the result says when to speed up again. [How often the tree falls](../robots/robots.md#over-the-bumper-with-a-load).
 - In the ramp run the first star gives 1.6 times that time, because the learner knows the way and a beginner stops to think.
 - In the nursery rush every win is worth the first star: being first is what the drill asks for. The rival of these measurements is a Rookie with the same robot.
 - In the last 30 seconds the automatic driver plays every choice of every situation. One star is for any points won, two for as much as the second best choice, three for as much as the best. Nobody gets a star for doing nothing.
