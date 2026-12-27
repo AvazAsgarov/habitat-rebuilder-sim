@@ -94,11 +94,11 @@ export function createDrillBoard(): DrillBoard {
       setStars(3);
     },
     update(status) {
-      const { drill, pace } = status;
+      const { drill, pace, paces } = status;
       if (!drill || !mode) return;
-      if (pace !== driven.pace) {
-        // A faster robot has harder targets.
-        driven = { ...driven, pace };
+      if (pace !== driven.pace || paces?.length !== driven.paces?.length) {
+        // Another speed has other targets.
+        driven = { ...driven, pace, ...(paces && { paces }) };
         shown = null;
       }
       const { value } = drill;

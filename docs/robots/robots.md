@@ -211,7 +211,7 @@ The lift carries a tall claw. It stacks the whole tree in the nursery, from the 
 - **It stacks in the nursery, and nobody has said yet that this is allowed.** The official text allows any order, but does not mention stacking there. The simulator allows it, see [reading 9](../competition/rule-interpretations.md). If the answer is no, this robot has to bring one piece at a time, and its whole advantage is gone. **Ask the organisers before you build it.** Roller Tube stacks in the nursery too, but inside its tube. That is closer to plain collecting. Still, ask about both.
 - **Two exact stops in the nursery.** The base of a cone is 7 mm smaller than a block all around. Come down further beside the middle than that, and the cone hangs over the edge.
 - **A tall load.** A whole tree is 20 cm tall and weighs 8 grams. Drive it like a tray full of glasses, above all in turns.
-- **Slow down at the bumper with a whole tree.** The robot tips there, and nothing but its own weight holds the cone down. At Normal and Full it falls out often: hold `Shift` until the back wheels are over. That takes a good second longer each time. [How often](#over-the-bumper-with-a-load).
+- **Slow down at the bumper with a whole tree.** The robot tips there, and nothing but its own weight holds the cone down. At Normal and Full it can fall out: hold `Shift` until the back wheels are over. That takes about one and a half seconds longer each time. [How often it falls, and how long you really need the key](#over-the-bumper-with-a-load).
 - **Only one placement.** Every placement in a container can cost 20 points for each touch. This robot does one for a whole tree instead of three.
 
 ## Roller Tube
@@ -267,16 +267,20 @@ At calm speed these hits are a warning at most. Tree Lifter with a high hand com
 
 ## Over the bumper with a load
 
-Every robot took the load of one trip over the bumper 24 times, straight or slanted by up to 14 degrees. So many times it lost a piece:
+Every robot picked up the load of one trip and took it over the bumper 96 times: half of them forwards and half backwards, slanted by 2 to 14 degrees. In half of them the driver only held `W` or `S`, in the others they also steered. So many times it lost a piece:
 
 | Robot speed | Class Bot Plus | Tree Lifter | Roller Tube |
 |---|---|---|---|
-| Normal | 0 | 16 | 0 |
-| Full | 0 | 9 | 0 |
-| Calm | 0 | 0 | 0 |
-| Any, with `Shift` held | 0 | 0 | 0 |
+| Calm | 0 | 6 | 0 |
+| Normal | 0 | 23 | 0 |
+| Full | 0 | 15 | 0 |
+| Normal, with `Shift` until the whole robot is over | 0 | 0 | 0 |
 
 Only Tree Lifter carries a cone that nothing holds from above. An idea for its builders, which we have not tried: a guide around the cone, so that it cannot tip.
+
+**How long does it need `Shift`?** With the key held until the whole robot was over, it lost nothing at Calm and Full either. The dangerous moment is when the first wheels climb. A driver who held the key only there, from 20 cm before the middle of the bumper to 10 cm behind it, lost the tree in 2 of 96 trips at Normal and in none at Full. That saves more than a second on each trip. So the display tells you the safe way, and three stars in the [ramp run](../design/simulator-design.md#stars) take the quick one.
+
+**Why does the tree fall less often in the ramp run?** There it begins in the claw, with every piece exactly above the other. A tree that the robot has picked up itself stands a little crooked. Without `Shift`, at Normal and Full together, the perfect tree fell in 27 of 288 trips and the picked up one in 54 of 288. Straight or slanted made no clear difference.
 
 ## Shared limits
 

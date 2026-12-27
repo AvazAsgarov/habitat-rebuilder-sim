@@ -5,7 +5,7 @@ import { PhysicsWorld, type WorldOptions } from './world';
 export type { WorldOptions } from './world';
 export { fillNursery } from './nursery';
 export type * from './types';
-export { IDLE } from './types';
+export { IDLE, RATE } from './types';
 
 /** Fetches the engine ahead, so that the first world does not have to wait for it. */
 export { loadJolt as fetchEngine } from './jolt/engine';

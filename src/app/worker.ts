@@ -6,14 +6,13 @@
 import wasmUrl from 'jolt-physics/jolt-physics.wasm.wasm?url';
 import { Session } from '../modes';
 import type { SessionOptions } from '../modes/types';
-import { createWorld, fetchEngine } from '../sim';
+import { createWorld, fetchEngine, RATE } from '../sim';
 import type { WorldSetup } from '../sim/types';
 import { Pacer } from './pacer';
 import type { FromWorker, Hands, ToWorker } from './protocol';
 
 declare const self: DedicatedWorkerGlobalScope;
 
-const RATE = 120;
 /** Milliseconds of a match that runs ahead, until the page may ask for a picture again. */
 const PORTION = 6;
 /** Milliseconds between two messages of how far it is. */

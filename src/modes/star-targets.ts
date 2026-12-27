@@ -1,8 +1,8 @@
 /**
  * What earns the stars of a drill. `npm run measure` lets the automatic driver play every drill with
  * every robot at every robot speed, once aiming exactly and once like a learner, and writes down what
- * each run gave. A faster robot has harder targets: whoever only changes the speed earns nothing. Only
- * a robot that has to slow down for a whole tree is no faster over the bumper than at Calm.
+ * each run gave. Where there are several ways over the bumper, the best of those counts on which nobody
+ * lost the load. So a faster robot has harder targets. The tests list the few that are easier.
  */
 import type { Pace } from '../control/types';
 import type { Better } from '../progress/types';

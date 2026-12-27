@@ -1,7 +1,6 @@
 /** Places on the field as one team sees them. Red has the same situations as blue, in the mirror. */
 import type { Vec2 } from '../../shared/math';
-import { CONTAINER_SPOTS, type StartPose, type Team } from '../../spec/field';
-import { outwards } from '../ramp-run/course';
+import { CONTAINER_SPOTS, outwards, type StartPose, type Team } from '../../spec/field';
 
 /**
  * A place on the floor: metres from the border between the teams towards the own outer wall, and

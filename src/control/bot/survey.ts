@@ -1,6 +1,6 @@
 /** Looks at a way closely: what it pushes, where it leads, and what the other robot does meanwhile. */
 import { clamp, wrapAngle } from '../../shared/math';
-import { BUMPER, NURSERY } from '../../spec/field';
+import { BUMPER, NURSERY, outwards } from '../../spec/field';
 import { degrees } from '../../spec/units';
 import type { Leg } from '../autopilot/driving';
 import { Ground } from '../autopilot/ground';
@@ -24,7 +24,7 @@ import {
 } from './outline';
 import { rivalNear } from './rival';
 import { Shoving } from './shoving';
-import { pointAhead, timingOf, towards, type Step, type Timing } from './steps';
+import { pointAhead, timingOf, type Step, type Timing } from './steps';
 
 /** Air that a planned way leaves between both robots, in metres. */
 const ROOM = 0.07;
@@ -108,7 +108,7 @@ export class Survey {
     this.slower = { driving: full.drive / own.drive, turning: full.turn / own.turn };
     const { shape, stand } = player;
     this.here = stand;
-    this.own = towards(player.team);
+    this.own = outwards(player.team);
     this.ground = new Ground(player);
     this.shoving = new Shoving(player, outlook.nextComes ?? NEXT_COMES.calm);
     this.axle = shape.axle;

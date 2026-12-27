@@ -1,17 +1,16 @@
 /** Which pieces on the floor are worth the way. */
 import { grow, sideAt } from '../../rules/zones';
 import type { PieceState } from '../../sim/types';
-import { insideRect, NURSERY } from '../../spec/field';
+import { insideRect, NURSERY, outwards } from '../../spec/field';
 import { BLOCK, type PieceKind } from '../../spec/pieces';
 import type { Vec2 } from '../../shared/math';
 import type { Player } from '../autopilot/player';
+import { LANE } from '../autopilot/route';
 import { beside, canBeTaken, lyingAround } from '../autopilot/sight';
 import { isFallen } from './fallen';
-import { towards } from './steps';
 
 /** Seconds for each metre deeper in the nursery: from there the next ways are longer, too. */
 const DEEP = 0.7;
-const LANE = 1;
 /** Pieces that it thinks about, the nearest ones, as long as there is a way to one of them. */
 const CHOICE = 9;
 
@@ -27,7 +26,7 @@ export const looseOnes = (player: Player): PieceState[] =>
 /** Seconds of detour that it would rather drive than take this piece and not another one. */
 export function lossWith(player: Player, piece: PieceState): number {
   if (isLoose(player, piece)) return 0;
-  return DEEP * Math.max(0, LANE - towards(player.team) * piece.position[0]);
+  return DEEP * Math.max(0, LANE - outwards(player.team) * piece.position[0]);
 }
 
 /** Pieces of one kind that fit into a stack, the nearest ones first. */
@@ -55,7 +54,7 @@ export function freeSpots({ state, team }: Player): Vec2[] {
   const { minZ, maxZ, maxX } = WELL_INSIDE;
   return DEPTHS.flatMap((depth) =>
     Array.from({ length: ROWS }, (_, i): Vec2 => [
-      towards(team) * (maxX - depth),
+      outwards(team) * (maxX - depth),
       minZ + (i / (ROWS - 1)) * (maxZ - minZ),
     ]),
   ).filter(([x, z]) => around.every((piece) => beside(piece, x, z) > 2 * BLOCK.radius + AIR));

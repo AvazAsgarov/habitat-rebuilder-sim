@@ -1,6 +1,7 @@
 export type { BotFactory } from './drivers';
 export {
   starsFor,
+  targetsOfRun,
   type Driven,
   type DrillStatus,
   type Explanation,
