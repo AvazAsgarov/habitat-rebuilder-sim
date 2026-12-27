@@ -4,7 +4,7 @@
  */
 import type { AssistLevel, Pace } from '../../control/types';
 import type { Instruction } from '../../modes/drill';
-import type { SessionStatus } from '../../modes/types';
+import type { RobotStatus, SessionStatus } from '../../modes/types';
 import type { Skill } from '../../progress';
 import type { RobotDefinition } from '../../robots/types';
 import { CALLS, CallWatch } from './crew-calls';
@@ -62,7 +62,7 @@ export function createGuide({
   let step = first;
   let steady = createSteadyLine();
   let slips = new SlipWatch(robot, level);
-  /** Missed beside a piece that has fallen over: some hands take it only from one side. */
+  /** The hand has missed a piece that had fallen over. */
   let leavesFallen = false;
   /** Match time when the goal of this step came up. */
   let goalAt: number | null = null;
@@ -80,25 +80,19 @@ export function createGuide({
   }
 
   function stepLine(skill: Skill, status: SessionStatus, now: number): Hint {
-    const { phase, elapsed } = status;
+    const { phase, elapsed, robot: own } = status;
     if (phase === 'countdown') goalAt = -Infinity;
     goalAt ??= elapsed;
-    const { building } = status.robot;
-    const upright = building.strays.filter(({ isUpright }) => isUpright);
-    const hasFallen = upright.length < building.strays.length;
-    leavesFallen &&= hasFallen;
-    // The tree is more important now. What the piece costs still stands on the board.
-    const seen = leavesFallen
-      ? { ...status.robot, building: { ...building, strays: upright } }
-      : status.robot;
+    leavesFallen &&= hasFallen(own);
+    const seen = leavesFallen ? withoutFallen(own) : own;
     const move = goalLine(skill, { ...status, robot: seen }, robot, level);
     const isNew = elapsed - goalAt < GOAL_SECONDS;
     // The goal waits until the hand is out of the container.
     if (isNew && move.isUrgent) goalAt = elapsed;
-    const goal = isNew && !move.isUrgent ? goalOf(skill, status.robot.team) : null;
+    const goal = isNew && !move.isUrgent ? goalOf(skill, own.team) : null;
     const line = steady(goal ?? move, now);
-    const slip = slips.see(status.robot, move.takes, elapsed);
-    leavesFallen ||= slip !== null && hasFallen && isAcross(status.robot);
+    const slip = slips.see(own, move.takes, elapsed);
+    leavesFallen ||= slip !== null && hasFallen(own) && isAcross(own);
     return slip ?? line;
   }
 
@@ -139,6 +133,18 @@ export function createGuide({
     },
   };
 }
+
+const hasFallen = ({ building }: RobotStatus): boolean =>
+  building.strays.some(({ isUpright }) => !isUpright);
+
+/**
+ * Some hands take a fallen piece only from one side. After one miss the tree is more important, and
+ * what the piece costs still stands on the board.
+ */
+const withoutFallen = (own: RobotStatus): RobotStatus => {
+  const strays = own.building.strays.filter(({ isUpright }) => isUpright);
+  return { ...own, building: { ...own.building, strays } };
+};
 
 const drillLine = ({ task, keys = [] }: Instruction): Hint => ({
   text: task,
