@@ -6,7 +6,7 @@
 import wasmUrl from 'jolt-physics/jolt-physics.wasm.wasm?url';
 import { Session } from '../modes';
 import type { SessionOptions } from '../modes/types';
-import { createWorld } from '../sim';
+import { createWorld, fetchEngine } from '../sim';
 import type { WorldSetup } from '../sim/types';
 import { Pacer } from './pacer';
 import type { FromWorker, Hands, ToWorker } from './protocol';
@@ -164,6 +164,9 @@ async function handle(message: ToWorker): Promise<void> {
       return stop();
   }
 }
+
+// It travels while somebody still reads the menu. When that fails, the first match tries it again.
+fetchEngine(wasmUrl).catch(() => {});
 
 self.onmessage = (event: MessageEvent<ToWorker>) => {
   handle(event.data).catch((error: unknown) => {

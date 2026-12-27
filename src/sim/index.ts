@@ -7,5 +7,8 @@ export { fillNursery } from './nursery';
 export type * from './types';
 export { IDLE } from './types';
 
+/** Fetches the engine ahead, so that the first world does not have to wait for it. */
+export { loadJolt as fetchEngine } from './jolt/engine';
+
 export const createWorld = (setup: WorldSetup, options?: WorldOptions): Promise<World> =>
   PhysicsWorld.create(setup, options);

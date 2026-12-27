@@ -40,6 +40,8 @@ Two people, one keyboard: drive against each other, or share a robot. Then one o
 
 ### Play a whole tournament
 
+![A match in the full hall. Cones and blocks lie on the mat in front, and both robots have just finished a tree. Behind the barrier people watch, children sit on the floor, and a large scoreboard shows the time and both scores](docs/media/hall.jpg)
+
 Five matches against five other teams, as on the day of the finals. They get stronger from match to match, and one table adds up every point. While you play, the others play each other: their results come from matches that our bots really played. You can stop after any match and go on another day.
 
 ### Learn the penalties before they cost you a match
