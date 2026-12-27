@@ -13,7 +13,7 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 | Part | How we know |
 |---|---|
-| Field and pieces | [A test](../src/spec/field.test.ts) adds the plan of the field up to the official 141 inches. [Materials](competition/materials.md) has every size with its source |
+| Field and pieces | [One test](../tests/official-sizes.test.ts) holds every size, weight and friction in the code against [the materials](competition/materials.md) and [the field](competition/field.md), where each has its source. [Another](../tests/built-sizes.test.ts) measures what the engine built for a real match |
 | Robots | The same tests for all three: [over the bumper](../src/sim/bumper.test.ts) with a full load, [fast turns](../src/sim/load.test.ts) with it, and [a whole tree](../src/sim/tree.test.ts) with a second one beside it |
 | Referee | Every rule has a test that triggers it and one that comes close and does not: [during play](../src/rules/play-penalties.test.ts), [hits](../src/rules/hit.test.ts), [at the end](../src/rules/final-penalties.test.ts) |
 | Bot | Each of its three levels played whole matches with every robot. [The table](robots/robots.md#the-bot) |

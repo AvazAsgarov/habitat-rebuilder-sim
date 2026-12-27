@@ -99,8 +99,8 @@ The prediction for Roller Tube was made for another design. It collected from th
 | Underside | 53.5 mm above the floor |
 | Drive | One HD Hex motor for each side, 18.93:1 |
 | Top speed | 1.43 m/s in the simulator. [A real robot will be a little slower](rev-kit.md#what-a-robot-from-this-kit-can-do) |
-| Turning with the key held | About 73 degrees per second at calm pace, 123 at normal, 191 at full. [Why these numbers](../design/physics-notes.md#how-the-robot-follows-the-keys) |
-| A tap of 0.1 s | Turns the robot by about 3 degrees, or moves it by 2 cm. In slow mode 1 to 2 degrees or 7 mm |
+| Turning with the key held | About 75 degrees per second at calm pace, 125 at normal, 190 at full. [The exact numbers, and why](../design/physics-notes.md#how-the-robot-follows-the-keys) |
+| A tap of 0.1 s | Turns the robot by about 3 degrees, or moves it by 2 cm, and at full pace by 6 cm. In slow mode about 1 degree or 7 mm |
 
 **Why is the frame so high?** The bumper decides it. With the frame above the axles the robot keeps about 1 cm of air over the bumper. REV's Channel Drivetrain sits 3 cm lower, and built as REV shows it, it hits the bumper. [The kit page](rev-kit.md#the-bumper-decides-the-chassis) has the numbers.
 
