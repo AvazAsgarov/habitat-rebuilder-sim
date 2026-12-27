@@ -5,6 +5,7 @@ import { mightDisqualify } from '../rules';
 import { HIT_PAUSE } from '../rules/limits';
 import type { RuleEvent } from '../rules/types';
 import { createWorld, IDLE } from '../sim';
+import { robotOf } from '../sim/robot-of';
 import { standing } from '../sim/testing';
 import type { PieceStart, RobotCommand, World } from '../sim/types';
 import { CONTAINER_SPOTS, toWorld, type StartPose } from '../spec/field';
@@ -89,7 +90,7 @@ async function duel(blue: StartPose, red: StartPose, pieces: readonly PieceStart
     moments,
     charged: () => events.map(({ team, rule }) => `${team} ${rule}`),
     events,
-    robot: (team: 'blue' | 'red') => world.observe().robots.find((r) => r.team === team)!,
+    robot: (team: 'blue' | 'red') => robotOf(world.observe(), team),
     positions: () => world.observe().pieces.map(({ position }) => position),
     robotsTouch: () =>
       world.observe().contacts.some(({ a, b }) => a.startsWith('robot') && b.startsWith('robot')),
