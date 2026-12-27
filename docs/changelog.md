@@ -12,6 +12,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - The card of a penalty is low and wide now. You see more of the field below it, and it still says why you lost points.
 - The settings say what larger text costs: penalty cards cover more of the field.
 - With large text or in a small window no card and no list lies on the hint or on the keys any more. The penalty list, with `L`, shows the last five penalties and counts the others.
+- A cone that lies on the mat looks as if it lies. The dark spot below it was round, so it seemed to stand on its tip. Now the spot has the shape of what touches the floor: long below a lying cone, short below a block on its edge.
 - A robot that races towards the driver stays in the picture. At Full speed it could sink behind the keys for a second.
 - The line that says why a match is slow keeps its words while you read it.
 - In the last 30 seconds, pieces that lie close together share one sign: "3 × −50". In a small window with large text their signs covered the pieces before, and one of them stood at a container.
