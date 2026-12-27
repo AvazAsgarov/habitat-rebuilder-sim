@@ -47,6 +47,27 @@ test('two at the same time can both be called', () => {
   expect(judgement.missed).toEqual([]);
 });
 
+describe('two robots that drive into each other', () => {
+  const both = [hit, seen('P-HIT', 'red', 20)];
+
+  test('are one hit to see: whoever calls one of them has missed nothing', () => {
+    const judgement = judgeCalls([call('P-HIT', 'red', 21)], both);
+    expect(markOf(judgement)).toEqual({ right: 1, wrong: 0, missed: 0 });
+    expect(judgement.spared).toEqual([hit]);
+  });
+
+  test('count twice for whoever calls both, and also for whoever calls none', () => {
+    const calls = [call('P-HIT', 'red', 21), call('P-HIT', 'blue', 21.5)];
+    expect(markOf(judgeCalls(calls, both))).toEqual({ right: 2, wrong: 0, missed: 0 });
+    expect(markOf(judgeCalls([], both))).toEqual({ right: 0, wrong: 0, missed: 2 });
+  });
+
+  test('are two hits when one comes after the other', () => {
+    const later = [hit, seen('P-HIT', 'red', 20.2)];
+    expect(markOf(judgeCalls([call('P-HIT', 'red', 21)], later)).missed).toBe(1);
+  });
+});
+
 test('of two hits in a row each needs its own call, and the older one goes first', () => {
   const second = seen('P-HIT', 'blue', 22);
   const { verdicts } = judgeCalls(
