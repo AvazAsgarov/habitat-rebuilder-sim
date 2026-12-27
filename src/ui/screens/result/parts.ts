@@ -10,7 +10,7 @@ import { modeOf, robotName, robotOf } from '../../logic/catalogue';
 import { hitsLine } from '../../logic/damage';
 import { formatMoment } from '../../logic/format';
 import { conditionsOf } from '../../logic/names';
-import { SIDE_NAMES, type Side } from '../../logic/team-words';
+import { SIDE_NAMES, type Whose } from '../../logic/team-words';
 import { el, type Child } from '../../parts/dom';
 import { icon } from '../../parts/icons';
 import type { AboutResult, UiData } from '../../types';
@@ -50,7 +50,7 @@ export const playedWith = (
   );
 
 /** Said right below the headline: it may matter more than the points. */
-export function hitsWarning({ play }: Bill, side: Side): HTMLElement | null {
+export function hitsWarning({ play }: Bill, side: Whose): HTMLElement | null {
   const hits = play.find(({ rule, count }) => mightDisqualify({ rule: rule.id, count }));
   if (!hits) return null;
   const text =
