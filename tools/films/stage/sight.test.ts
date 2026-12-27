@@ -9,6 +9,11 @@ import { hidden, withClearView, type Thing } from './sight';
 const hand: Vec3 = [-0.5, 0.05, 0.9];
 const shot = (z = 0.4): Shot => ({ eye: [-0.5, 0.05, hand[2] + z], at: hand, fov: 34 });
 const cone = (x: number, z: number): Thing => [x, z, CONE.radius, CONE.height];
+/** A cone 20 cm from the hand, so many degrees to the side of the camera. */
+const around = (degrees: number): Thing => {
+  const angle = (degrees * Math.PI) / 180;
+  return cone(hand[0] + 0.2 * Math.sin(angle), hand[2] + 0.2 * Math.cos(angle));
+};
 const eyes = (things: readonly Thing[]): Vec3 => withClearView([shot()], hand, things)[0]!.eye;
 
 describe('what hides the hand', () => {
@@ -56,6 +61,12 @@ describe('a clear view', () => {
     expect(Math.hypot(eye[0] - hand[0], eye[2] - hand[2])).toBeCloseTo(0.4);
     // To the side without a cone.
     expect(eye[0]).toBeLessThan(hand[0]);
+  });
+
+  test('a little less in the way is not worth a long walk', () => {
+    // Before the lens there is a cone on each side, and beside the robot a gap that is hardly wider.
+    const eye = eyes([-60, -30, 0, 30, 60].map((degrees) => around(degrees)));
+    expect(Math.abs(Math.atan2(eye[0] - hand[0], eye[2] - hand[2]))).toBeLessThan(0.6);
   });
 
   test('both ends of a move turn by the same angle', () => {

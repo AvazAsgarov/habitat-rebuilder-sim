@@ -152,7 +152,7 @@ const options = (): ViewOptions => {
 };
 /** What the screens hide of the picture. The simulator then moves its own camera aside. */
 const actions = {
-  coverReplay: (edges: Edges) => room && view.coverMatch(edges),
+  coverReplay: (edges: Edges) => (room || referee) && view.coverMatch(edges),
   cover: (covered: Covered, guest: ShownRobot | null = null) => {
     if (!inShow() || !take.display) return;
     const team = guest?.isRival ? 'red' : 'blue';

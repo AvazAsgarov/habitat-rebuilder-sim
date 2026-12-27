@@ -22,7 +22,7 @@ export const shots: readonly Shot[] = [
     words: [{ text: 'See why', from: 0.3, to: 2.2, place: 'top-right' }],
   },
   { take: 'drill', seconds: 3.2, words: [{ text: 'Beat your best run', from: 0.3, to: 3.1 }] },
-  { take: 'referee', seconds: 4.2, words: [{ text: 'Be the referee', from: 0.2, to: 2 }] },
+  { take: 'referee', seconds: 4.8, words: [{ text: 'Be the referee', from: 0.2, to: 2 }] },
   { take: 'lab', seconds: 4, words: [{ text: 'Compare plans', from: 0.2, to: 2.2 }] },
   { take: 'robots', seconds: 3.4, words: [{ text: 'Try another robot', from: 0.2, to: 3.3 }] },
   { take: 'friends', seconds: 3.6, words: [{ text: 'Bring a friend', from: 0.2, to: 2.4 }] },

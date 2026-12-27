@@ -25,11 +25,9 @@ export const TRAILER_TAKES: Readonly<Record<string, Take>> = {
     // A bot looks round for a second before it drives.
     speed: (t) => 1 + 0.6 * smooth(clamp((t - 2.9) / 1, 0, 1)),
     labels: false,
-    display: true,
-    css: ONLY_NEWS,
     camera: move(
-      { eye: [1.15, 2.3, 6.3], at: [0.15, 0.75, -0.5], fov: 41, lens: 0.008 },
-      { eye: [0, 1.5, 3.85], at: [0, 0.5, -0.1], fov: 46, lens: 0.002 },
+      { eye: [0.9, 2.15, 5.6], at: [0.1, 0.45, -0.4], fov: 40, lens: 0.008 },
+      { eye: [0, 1.4, 3.35], at: [0, 0.32, -0.15], fov: 46, lens: 0.002 },
       ...([0, 6.2] as const),
     ),
   },
@@ -54,8 +52,8 @@ export const TRAILER_TAKES: Readonly<Record<string, Take>> = {
       move(
         ...clear(
           mark,
-          at(mark, [0.36, 0.03, -0.3], [0.05, 0.09, 0], { fov: 34, lens: 0.003 }),
-          at(mark, [0.36, 0.03, -0.22], [0.05, 0.08, 0], { fov: 34, lens: 0.003 }),
+          at(mark, [0.48, 0.05, -0.22], [0.03, 0.1, 0], { fov: 34, lens: 0.003 }),
+          at(mark, [0.44, 0.05, -0.18], [0.03, 0.1, 0], { fov: 34, lens: 0.003 }),
         ),
         ...([0, 1.2, linear] as const),
       )(t),
@@ -84,9 +82,9 @@ export const TRAILER_TAKES: Readonly<Record<string, Take>> = {
     speed: () => 0.34,
     camera: (t, seen, mark) => {
       const ride = seen.robot[2] - mark.robot[2];
-      const lens = { fov: 40, lens: 0.004 };
-      const from = near(mark, [0.86, 0.07, -0.3 + ride * 0.55], [0, 0.2, -0.06 + ride], lens);
-      const to = near(mark, [0.74, 0.07, -0.3 + ride * 0.55], [0, 0.2, -0.06 + ride], lens);
+      const lens = { fov: 42, lens: 0.004 };
+      const from = near(mark, [0.95, 0.07, -0.3 + ride * 0.55], [0, 0.25, -0.06 + ride], lens);
+      const to = near(mark, [0.82, 0.07, -0.3 + ride * 0.55], [0, 0.25, -0.06 + ride], lens);
       return move(from, to, 0, 2.5, linear)(t);
     },
   },
@@ -167,12 +165,12 @@ export const TRAILER_TAKES: Readonly<Record<string, Take>> = {
   referee: {
     game: JUDGED,
     from: { rule: 'P-CROSS', team: 'red', plus: -0.9 },
-    seconds: 4.4,
+    seconds: 5,
     exposures: 12,
     judge: [
-      [1.2, (room) => room.whistle()],
-      [1.9, (room) => room.chooseTeam('red')],
-      [2.5, (room) => room.chooseRule('P-CROSS')],
+      [1, (room) => room.whistle()],
+      [1.5, (room) => room.chooseTeam('red')],
+      [2, (room) => room.chooseRule('P-CROSS')],
     ],
     display: true,
     css: ONLY_CALLS,
