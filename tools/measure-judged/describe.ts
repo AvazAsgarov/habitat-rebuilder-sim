@@ -1,5 +1,6 @@
 /** One match to judge in one line: how much there is to call, how often, and what. */
-import type { Violation } from '../../src/modes/judging';
+import { isDecided, type Violation } from '../../src/modes/judging';
+import type { JudgedMatch } from '../../src/modes/judging/matches';
 import { TEAMS } from '../../src/spec/field';
 import { MATCH_SECONDS } from '../../src/spec/rules';
 
@@ -28,6 +29,13 @@ export function worthOf(log: readonly Violation[]): number {
   const calls = Math.min(sure.length, ENOUGH) + Math.min(fewer, 5);
   return calls + kinds - longestGap(log) / 5 - (log.length - sure.length) * 0.7;
 }
+
+/** A robot holds a piece at the end where it was told to, and nowhere else. */
+export const isHeldAsTold = (log: readonly Violation[], match: JudgedMatch): boolean =>
+  TEAMS.every((team) => {
+    const isHeld = log.some((one) => one.rule === 'P-HELD' && one.team === team && isDecided(one));
+    return isHeld === match[team].careless.includes('P-HELD');
+  });
 
 export function describe(log: readonly Violation[]): string {
   const sure = log.filter(({ isOpen }) => !isOpen);

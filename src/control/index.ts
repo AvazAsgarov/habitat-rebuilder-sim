@@ -1,6 +1,7 @@
 export { ArmDriver, type DriverMemory } from './arm-driver';
 export { BumperWatch, type BumperMemory } from './hints/bumper';
 export { ConeWatch, type ConeMemory } from './hints/cone';
+export { ContainerWatch, type ContainerMemory } from './hints/container';
 export { HandWatch, type HandMemory } from './hints/hand';
 export { HoldWatch, type HoldMemory } from './hints/hold';
 export type { WayOff } from './hints/touching';

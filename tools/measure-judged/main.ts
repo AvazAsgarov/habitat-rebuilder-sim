@@ -18,7 +18,7 @@ import { SEEDS } from '../../src/modes/judging/matches';
 import { MEASURED_LOGS } from '../../src/modes/judging/measured';
 import { writeFormatted } from '../measure/files';
 import { answersFor, areKept, expectAll, PART_OPTIONS, seedsOf } from '../measure/parts';
-import { describe, worthOf } from './describe';
+import { describe, isHeldAsTold, worthOf } from './describe';
 import type { JudgedAnswer, JudgedJob } from './worker';
 
 const FOLDER = 'src/modes/judging';
@@ -46,10 +46,14 @@ export async function main(args: string[]): Promise<void> {
   );
   if (areKept(answers, values)) return;
   expectAll(jobs, answers);
-  const chosen = MATCHES.map((_, i) => {
-    const [best] = answers
-      .filter(({ job }) => job.number === i + 1)
-      .sort((a, b) => worthOf(b.log) - worthOf(a.log) || a.job.seed - b.job.seed);
+  const chosen = MATCHES.map((match, i) => {
+    const mine = answers.filter(({ job }) => job.number === i + 1);
+    const asTold = mine.filter(({ log }) => isHeldAsTold(log, match));
+    if (mine.length > 0 && asTold.length === 0)
+      console.log(`${i + 1}: with no seed a piece is held as told, so try other ones`);
+    const [best] = (asTold.length > 0 ? asTold : mine).sort(
+      (a, b) => worthOf(b.log) - worthOf(a.log) || a.job.seed - b.job.seed,
+    );
     if (!best) return { seed: SEEDS[i] ?? 1, log: MEASURED_LOGS[i] ?? [] };
     console.log(`${i + 1}: seed ${best.job.seed}`);
     return { seed: best.job.seed, log: best.log };

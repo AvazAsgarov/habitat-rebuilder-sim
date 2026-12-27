@@ -6,7 +6,7 @@ import { pieceHeight, pieceRadius } from '../../spec/pieces';
 import { readingOf } from '../../spec/readings';
 import type { EndPenaltyId } from '../../spec/rules';
 import { isUpright } from '../../rules/support';
-import type { Scores } from '../types';
+import type { Scoreboard } from '../scoreboard';
 import type { Violation } from './calls';
 
 export const END_RULES = [
@@ -18,17 +18,24 @@ export const END_RULES = [
 /** With less air than this, in metres, nobody can say whether two things touch. */
 const HAIR = 0.004;
 
-export function finalViolations(state: WorldState, scores: Scores): Violation[] {
+export function finalViolations(state: WorldState, board: Scoreboard): Violation[] {
   const { time, robots } = state;
   return robots.flatMap(({ team }) =>
     END_RULES.flatMap((rule): Violation[] => {
-      const isBroken = scores[team]?.items.some((item) => item.rule === rule);
-      const open: Violation = { rule, team, time, until: time, isOpen: true };
-      if (isBroken) return readingOf({ rule }) ? [open] : [{ rule, team, time, until: time }];
-      const isAboutAir = rule === 'P-WALL' || rule === 'P-TREE';
-      return isAboutAir && gaps(state, team, rule).some((gap) => gap < HAIR) ? [open] : [];
+      const one: Violation = { rule, team, time, until: time };
+      const isBroken = board.scores[team]?.items.some((item) => item.rule === rule);
+      if (isBroken) return [readingOf({ rule }) ? { ...one, isOpen: true, isOurs: true } : one];
+      return isArguable(state, team, rule, board) ? [{ ...one, isOpen: true }] : [];
     }),
   );
+}
+
+/** The referee of the simulator lets it pass, and another one might not. */
+function isArguable(state: WorldState, team: Team, rule: EndPenaltyId, board: Scoreboard): boolean {
+  if (rule === 'P-LOOSE') return false;
+  // Nobody has said that a piece in the hand is free in the nursery, or above a stack.
+  if (rule === 'P-HELD') return board.held(state, team).length > 0;
+  return gaps(state, team, rule).some((gap) => gap < HAIR);
 }
 
 /** Metres of air from each piece in the containers to the walls, or to its neighbours. */

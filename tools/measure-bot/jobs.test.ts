@@ -1,5 +1,7 @@
-import { expect, test } from 'vitest';
-import { jobsFor, type Choice } from './jobs';
+import { describe, expect, test } from 'vitest';
+import { ROBOTS } from '../../src/robots';
+import { partOf } from '../measure/parts';
+import { jobsFor, missingFrom, type Choice } from './jobs';
 
 const ALL: Choice = {
   seeds: '1-2',
@@ -23,6 +25,30 @@ test('pairs are all robots against all robots, both ways', () => {
     'roller-tube tree-lifter',
     'roller-tube roller-tube',
   ]);
+});
+
+describe('whoever puts parts together', () => {
+  const robotIds = ROBOTS.map(({ id }) => id);
+  const RAMS: Choice = { ...ALL, robotIds, seeds: '401-404', skills: ['champion'], foe: 'rams' };
+  const DUELS: Choice = { ...RAMS, seeds: '1-2', foe: 'champion', pairs: true };
+  const partsOf = (choice: Choice, numbers: readonly number[]) =>
+    numbers.flatMap((number) => partOf(jobsFor(choice), `${number}/3`));
+
+  test('misses nothing when all of them are there', () => {
+    const all = [{ ...ALL, robotIds }, RAMS, DUELS].flatMap((set) => partsOf(set, [1, 2, 3]));
+    expect(missingFrom(all)).toEqual([]);
+  });
+
+  test.each([1, 2, 3])('hears that part %i is missing', (lost) => {
+    const others = [1, 2, 3].filter((number) => number !== lost);
+    for (const [set, other] of [
+      [RAMS, DUELS],
+      [DUELS, RAMS],
+    ] as const) {
+      const played = [...partsOf(set, others), ...partsOf(other, [1, 2, 3])];
+      expect(missingFrom(played)).toEqual(partsOf(set, [lost]));
+    }
+  });
 });
 
 test.each([

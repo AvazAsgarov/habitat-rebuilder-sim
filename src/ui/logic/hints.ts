@@ -9,7 +9,7 @@ import { damageNow, type Driving } from './damage';
 import type { GoalLine } from './goal';
 import { inWords, type KeySigns } from './key-names';
 import { isOver } from './phase';
-import { coneHint, handHint, holdHint, rescueHint } from './warnings';
+import { coneHint, containerHint, handHint, holdHint, rescueHint } from './warnings';
 
 export interface Hint extends GoalLine {
   /** Whose hands can do something about it, when two people share the robot. */
@@ -43,6 +43,7 @@ export function warningNow(status: SessionStatus, driving: Driving, keys: KeySig
   // Hints for getting free come first, as long as the robot can still build.
   if (damage && needsRepair(damage.broken)) return line(hits);
   if (robot.isHandAtBumper) return move(handHint(driving.level, keys));
+  if (robot.isHandInContainer) return move(containerHint(driving.level, keys));
   if (robot.isStuckOnBumper) return drive('Turn to face across the bumper. Then drive.');
   if (robot.wayFree) return drive(holdHint(robot.wayFree, keys));
   return robot.wayOffCone

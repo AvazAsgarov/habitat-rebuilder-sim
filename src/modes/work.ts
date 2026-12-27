@@ -19,16 +19,29 @@ export class Crossings {
   trips = 0;
   pieces = 0;
   private isFromNursery = false;
+  /** The last load that came across, and how much of it is still in the hand. */
+  private last = { load: 0, held: 0 };
 
   /** True when a load has just come across. `z` is where the hand is. */
   see(carrying: number, z: number): boolean {
+    this.last.held = Math.min(this.last.held, carrying);
+    if (this.last.held > 0 && z > BUMPER.centerZ) this.takeBack();
     const isAcross = this.isFromNursery && carrying > 0 && isBeyondBumper(z);
     if (isAcross) {
       this.trips += 1;
       this.pieces += carrying;
+      this.last = { load: carrying, held: carrying };
     }
     this.isFromNursery = !isAcross && carrying > 0 && (this.isFromNursery || z > BUMPER.centerZ);
     return isAcross;
+  }
+
+  /** What goes home again was not brought. Otherwise the same load would count twice. */
+  private takeBack(): void {
+    const { load, held } = this.last;
+    if (held === load) this.trips -= 1;
+    this.pieces -= held;
+    this.last = { load: 0, held: 0 };
   }
 }
 
