@@ -300,7 +300,7 @@ This is how far a robot turns by itself when `W` or `S` is down for 1.2 seconds.
 
 The help of Easy steers against the pull, but only near the lines of the field. Turning on the spot works as before.
 
-**Is a repair worth it?** It costs 50 points and 5 seconds. We let the bot lose something after 40 seconds of a match, once with a repair and once without, on all three levels and with all robots. With one chain off, driving on was better in 66 of 72 matches, by the 50 points of the price. Without both chains of a side it was worse in all 36 matches, by 560 points on average. So the display says "Drive on" for one chain, and the bot does the same. In the last 25 seconds nothing is repaired any more.
+**Is a repair worth it?** It costs 50 points and 5 seconds. We let the bot lose something after 40 seconds of a match, once with a repair and once without, on all three levels and with all robots. With one chain off, driving on was better in 66 of 72 matches, by 50 points on average. That is the price of the repair. Without both chains of a side it was worse in all 36 matches, by 560 points on average. So the display says "Drive on" for one chain, and the bot does the same. In the last 25 seconds nothing is repaired any more.
 
 **What our robots feel**, all three, straight at the wall, in m/s:
 
