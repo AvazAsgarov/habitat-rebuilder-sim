@@ -35,7 +35,7 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 ### Before version 1.0
 
 - With large text in a low window the signs of the last 30 seconds can cover pieces that lie behind each other. The sign at the back then stands too high, and seems to belong to a container.
-- On a notebook that other programs keep busy, the strategy lab stuttered for the first ten seconds of a comparison.
+- When other programs keep the notebook busy, the picture can stop in the first ten seconds of a comparison in the strategy lab. In 7 of 15 tries it stood still for longer than 0.1 seconds, at worst for 5 seconds. We do not know why: the page itself had almost nothing to do. [What we tried](design/physics-notes.md#a-slow-computer).
 - On a slow computer the field takes its time to appear behind the menu: about 5 seconds in Chrome with the processor slowed down six times. Meanwhile the menu can take up to half a second to answer a click.
 
 ### Limits that the page tells you
