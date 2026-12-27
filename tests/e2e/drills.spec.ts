@@ -29,7 +29,7 @@ for (const title of ['Precision', 'Ramp run', 'Nursery rush']) {
   });
 }
 
-const REASON = /^In the claw it costs 50, in the nursery nothing/;
+const REASON = 'In the claw it costs 50, in the nursery nothing.';
 
 test('Last 30 seconds shows what is at stake, and afterwards what each choice brings', async ({
   page,
@@ -161,7 +161,7 @@ test('in a small window the reason stays in view, also when the run finished a s
 }) => {
   await page.setViewportSize({ width: 640, height: 360 });
   const say = await play(page, 'last-seconds', { task: 'Everything is full', of: 0, done: 0 });
-  const decided = { value: 50, stars: 3, situation: 'all-full', because: '' } as const;
+  const decided = { value: 50, stars: 3, situation: 'all-full', because: REASON } as const;
   await say({ result: { ...finished(decided), modeId: 'last-seconds', seed: 8 } });
   const result = resultPage(page);
   await expect(result.getByText(/^Step \d+ of \d+ done$/)).toBeAttached();
