@@ -10,6 +10,7 @@ export interface Choice<T extends string | number> {
 export interface ChoiceOptions<T extends string | number> {
   /** Unique in the page; the browser groups the buttons by it. */
   readonly name: string;
+  readonly class?: string;
   readonly title: string;
   readonly options: readonly {
     readonly value: T;
@@ -38,7 +39,7 @@ export function choice<T extends string | number>(options: ChoiceOptions<T>): Ch
   return {
     element: el(
       'fieldset',
-      { class: 'choice' },
+      { class: `choice ${options.class ?? ''}`.trim() },
       el('legend', {}, options.title),
       el(
         'div',

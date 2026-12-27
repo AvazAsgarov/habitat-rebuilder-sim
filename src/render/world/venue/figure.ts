@@ -270,6 +270,7 @@ export function buildFigure(pose: Pose, clothes: Clothes): Figure {
   const isSeated = hips[1] < 0.7;
 
   // The upper body, with a hem that hangs over the trousers.
+  // Height above the hips, half width, half depth and how far in front, as for the head.
   const chest: readonly (readonly [number, number, number, number])[] = [
     [-0.085, 0.15, 0.1, 0],
     [-0.08, 0.182, 0.128, 0],

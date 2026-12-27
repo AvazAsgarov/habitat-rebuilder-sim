@@ -147,7 +147,7 @@ The official text gives no numbers for most of this. These are ours, from `src/r
 | About the same speed | the slower robot brings at least 80 % of the speed of the faster one | our estimate: nobody can see a smaller difference |
 | Push | 5 cm | more than a robot shifts by accident, less than any real shove |
 | Pause between two pushes | 1 s without contact | one long shove is one mistake |
-| Clearly apart | 5 cm more room than at the last touch | one crash alone does not get there. We measured 384 with real physics, with all robots and from many sides: the two bounced at most 9 mm before they touched again, and rolled at most 4 cm apart when the driver let go of the keys. Once two robots that both drove on slid past each other |
+| Clearly apart | 5 cm more room than at the last touch | one crash alone does not get there. In 384 crashes the two bounced at most 9 mm before they touched again, and rolled at most 4 cm apart when the driver let go of the keys. Once two that both drove on slid past each other |
 | Shoved along | faster than 0.05 m/s while its own wheels do nothing | its own arm moves a parked robot at most half as fast: 0.026 m/s, measured with all robots |
 | Free to leave | 0.5 s without contact | until then, whoever did not start it may push itself free |
 | A claw closes on the other robot | it touches within 0.5 s after the order | then its robot has started it |
@@ -209,22 +209,27 @@ The bot is a driver like you. It presses the same keys, and it knows only what a
 
 **Keeping its distance.** As long as it holds a driving key, the bot asks where the robot would stop if it let go now. When that is less than 4 cm away from the other robot, it lets go. Three things make this way longer: the speed, the power that the motors still have while the robot is getting faster, and in a fast turn the wheels that slip. For a robot that comes here anyway it does not stop far ahead, because that would not help. And whoever is being pushed may push itself free.
 
-**Which rules earn their place.** A rule that nobody can notice makes the bot harder to read. So we took the doubtful rules out, one at a time, and let the Champion bot play against robots that push and ram it: 72 matches each, with the same pieces. With all rules it got -165 points on average.
+**Pushed at a wall,** it looks for a way out first, and pushes itself free only when it finds none.
 
-| Rule | Points without it | What we did |
+**With a whole tree in its claw,** Tree Lifter holds the slow key over the bumper, as the app tells you to. Alone on the field that costs it about 60 points, because it often lacks the seconds for the eighth tree. It does it all the same: the bot should show what the app teaches.
+
+### How we chose its rules
+
+You need this only when you want to change the bot. A rule that nobody can notice makes it harder to read. So we took the doubtful ones out, one at a time, and let the Champion bot play 72 matches each against robots that push and ram it, always with the same pieces. With all rules it got -165 points on average.
+
+| Rule | Difference without it | What we did |
 |---|---|---|
-| It sees beforehand where the other robot could shove pieces onto its side | -111 ± 60 | It stays. It probably helps |
-| It looks for a moment at the start before it drives across the field | -103 ± 83 | It stays. It probably helps |
-| With a robot after it, it expects more loose pieces | -87 ± 48 | It stays. It probably helps |
+| It sees beforehand where the other robot could shove pieces onto its side | -111 ± 60 | It stays |
+| It looks for a moment at the start before it drives across the field | -103 ± 83 | It stays |
+| With a robot after it, it expects more loose pieces | -87 ± 48 | It stays |
 | It pushes back when the other robot holds it | -21 ± 60 | It stays: without it there were 108 rescues instead of 57 |
 | It leaves pieces alone that the other robot is about to take | -10 ± 50 | It is gone |
-| It searches a way out of a tight place with many short moves | -20 ± 25 | It is gone. In two later trials it was -2 ± 14 and -35 ± 24, and all tests pass without it |
+| It searches a way out of a tight place with many short moves | -20 ± 25 | It is gone |
 
-The number behind ± is the standard error. No difference here is twice as large as that, so none of them is proven. These matches ran on commit 04faa3f, with the seeds 301 to 312. The bot and the physics have changed since.
-
-A robot that the other one holds at a wall may push itself free. The bot looks for a way out first. We tried a bot that pushes at once: it got 63 ± 43 points less, in 144 matches with the seeds 365 to 388, half of them pushed and half rammed. So it still looks first.
-
-With a whole tree in its claw, Tree Lifter holds the slow key over the bumper, as the app tells you to. Alone on the field this costs it 60 ± 17 points (24 matches, seeds 401 to 424): it often lacks the seconds for the eighth tree. The bot does it all the same, because it should show what the app teaches. In the same 24 matches the bot of version 0.5 got 1093 points, and the one of 0.6 got 990. The slow key explains 60 of these 103 points. For the other 43 ± 20 we have found no reason.
+- **None of this is proven.** The number behind ± is the standard error, and no difference here is twice as large as that.
+- **The bot has changed since.** The table came with [pull request 144](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/144), in December 2026. How the bot plays today is [in the robots](../robots/robots.md#the-bot).
+- **Pushing itself free at once** brought 63 ± 43 points less in 144 matches ([pull request 205](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/205)). So it looks for a way out first.
+- **One riddle is left.** Alone with Tree Lifter the bot of version 0.5 got 1093 points in 24 matches, and the one of 0.6 got 990. The slow key explains 60 ± 17 of them. For the others we have found no reason.
 
 ## Modes
 
@@ -445,7 +450,7 @@ Where the room is short, a page may say something in fewer words, but it should 
 
 ## The hall
 
-A match against another robot should feel like the day of the match. So the hall is full: barriers, a referee at a table and one at the corner, a scoreboard, tables where other teams work on their robots, and people who watch. When you are alone on the field, the same room is empty and quiet. A learner needs nobody who looks on.
+A match against another robot should feel like the day of the match. So the hall is full: barriers, a referee at a table and one at the corner, a scoreboard, tables where other teams work on their robots, and people who watch. When you are alone on the field, the same room is empty and quiet. A learner needs nobody who looks on. A match that you judge has no full hall either: the scoreboard would tell you the answers.
 
 - **The pieces come first.** The field has the strongest colours in every picture. Clothes, banners and tables are calm, and behind the containers the floor stays free.
 - **Nobody is in the way.** Whoever comes between your camera and the field fades away.
@@ -455,7 +460,7 @@ A match against another robot should feel like the day of the match. So the hall
 
 **How it is made.** Everything comes from code, so nothing is downloaded. The light is worked out once, when the hall is built, and is then part of the colours. The menu builds the hall last, in small steps after each picture, so it answers as fast as without it.
 
-**What it may cost.** At most 1.5 ms for each picture. The hall has six parts, from the most important to the least, and each [says what it costs](physics-notes.md#drawing). The quality of the picture decides which ones there is time for. When pictures come late, the automatic quality empties the hall first, and only then makes the picture coarser.
+**What it may cost.** At most 1.5 ms for each picture. The hall has six parts, from the most important to the least, and each [says what it costs](physics-notes.md#the-speed-of-the-picture). The quality of the picture decides which ones there is time for. When pictures come late, the automatic quality empties the hall first, and only then makes the picture coarser.
 
 ## Phases
 

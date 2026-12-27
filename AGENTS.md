@@ -105,7 +105,7 @@ Whoever follows one key through the code has seen the middle of it. `src/main.ts
 - **A situation for the last 30 seconds:** one entry in `src/modes/last-seconds/situations.ts`, the best choice first, and `npm run measure -- --only last-seconds/<its id>`. The tests then check that the best choice is the best with every robot.
 - **A step of the learning path:** one entry in `SKILLS`, in `src/progress/path.ts`.
 - **A robot:** see below.
-- **A setting:** its type in `src/progress/types.ts`, its answers in `choices.ts` and its first value in `settings.ts` beside it. The question is in `src/ui/parts/settings.ts`, and the home screen asks it. The pause menu asks it too if it can change during a match. What happens when it changes is in `Game.changeSettings`, in `src/app/game.ts`.
+- **A setting:** its type in `src/progress/types.ts`, its answers in `choices.ts` and its first value in `settings.ts` beside it. Its question is one entry in the list of `src/ui/logic/questions.ts`: the settings page asks the whole list. The pause menu asks it too if it can change during a match. What happens when it changes is in `Game.changeSettings`, in `src/app/game.ts`.
 
 - **A driver** (bot, gamepad, code): anything that returns a `RobotCommand`.
 - **A rule change:** the number in `src/spec`, the text in `docs/competition`, the test in `src/rules`.
@@ -145,7 +145,7 @@ The ramp run in `src/modes/ramp-run` is a good example. `<id>` stands for the sh
 - Count time in physics steps. No `Math.random`, no clock time in `src/sim` to `src/modes`.
 - Do not weaken a test to make it pass.
 - Tune the bot on one set of seeds, and judge it on seeds that nobody has used yet. On the seeds of the tuning it always looks better than it is.
-- A change is finished only when the documents that describe it changed in the same pull request. Before an area is merged, somebody who did not build it reviews it and tries to break it. Every finding is fixed or written down as a [known gap](docs/status.md#known-gaps).
+- A change is finished only when the documents that describe it changed in the same pull request. Before an area is merged, somebody who did not build it reviews it and tries to break it: a person, or a separate AI session. The pull request says which of the two it was, and what came of it. Every finding is fixed or written down as a [known gap](docs/status.md#known-gaps).
 - Public text is in English, in short sentences a 13-year-old can follow.
 - No personal data of any kind, no GENIUS logo or poster art.
 - The root folder holds only what has to be there: README, licence, notes for AI sessions and tool settings. Other documents live in `docs`.

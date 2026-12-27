@@ -560,6 +560,7 @@ export class Game implements UiActions, KeyActions {
 
   private readonly draw = (nowMs: number): void => {
     requestAnimationFrame(this.draw);
+    if (this.screen === 'match' && this.match.thrift.skips(nowMs)) return this.view.leaveOut(nowMs);
     this.ask();
     this.replay.draw(nowMs);
     this.judge.draw(nowMs);

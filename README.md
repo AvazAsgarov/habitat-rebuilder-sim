@@ -22,6 +22,8 @@ Foam blocks and cones lie in a shared area. Your robot takes at most three at a 
 
 You need a laptop with a keyboard. There is nothing to install and no account, and your results stay in your browser. Our tests play it in Chrome, Edge, Firefox and Safari's engine. On a real laptop we have tried [only Chrome on Windows](docs/status.md#not-tried-yet).
 
+Curious how it is built? The physics is real, and the tests play whole matches without a screen: [how it works](#how-it-works), [how true it is](#how-true-is-it), [the map of the code](AGENTS.md#map).
+
 > Unofficial. GENIUS Olympiad did not make, check or endorse this project. The [official rules](https://geniusolympiad.org) always win.
 
 ## What you can do
