@@ -153,7 +153,10 @@ describe('robot shelf', () => {
         const key = draw.key ?? `${robot.id} ${id}`;
         const shape = content(draw());
         expect(drawn.get(key) ?? shape, `${robot.id} ${id} is what its key says`).toBe(shape);
-        expect(keys.get(shape) ?? key, `${robot.id} ${id} is drawn twice`).toBe(key);
+        expect(
+          keys.get(shape) ?? key,
+          `${robot.id} ${id} is drawn twice: give both the same key`,
+        ).toBe(key);
         drawn.set(key, shape);
         keys.set(shape, key);
       }
