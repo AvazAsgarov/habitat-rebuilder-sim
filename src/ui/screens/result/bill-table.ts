@@ -2,7 +2,7 @@
 import { TEAMS, type Team } from '../../../spec/field';
 import { rowsOf, sumOf, whenOf, type Bill, type BillLine } from '../../logic/bill';
 import { formatPoints } from '../../logic/format';
-import { hitWarning, SIDE_NAMES, withName, type Side } from '../../logic/team-words';
+import { hitWarning, SIDE_NAMES, withName, type Whose } from '../../logic/team-words';
 import { el } from '../../parts/dom';
 
 /** True for an empty container as well as for a lonely cone or a tree still in the claw. */
@@ -13,7 +13,7 @@ export interface BillColumn {
   readonly bill: Bill;
   readonly team: Team;
   /** What the column is called. */
-  readonly side: Side;
+  readonly side: Whose;
 }
 
 /** The column of blue is on the left, as on the field and on the scoreboard. */
