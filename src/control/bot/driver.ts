@@ -17,7 +17,7 @@ import type { Bot, BotOptions, BotOrder } from './types';
 
 const NOTHING: PlayerInput = { held: new Set(), pressed: new Set() };
 
-export interface DriverOptions extends Omit<BotOptions, 'skill'> {
+interface DriverOptions extends Omit<BotOptions, 'skill'> {
   readonly level: SkillLevel;
   /** The robot speed, one of those that a player can choose. */
   readonly pace: Pace;

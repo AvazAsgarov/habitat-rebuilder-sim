@@ -7,6 +7,7 @@ import type { BufferGeometry } from 'three';
 import { fromAxisAngle, multiply, type Vec3 } from '../../shared/math';
 import type { RobotDefinition } from '../../robots/types';
 import type { Team } from '../../spec/field';
+import { ARM_GEARS } from '../../spec/kit';
 import { ALUMINIUM, BLACK_PART, CABLE, CHARCOAL, ORANGE, PAD } from '../shade/palette';
 import { roundedRect, Sculpt, type Outline } from '../shade/sculpt';
 import {
@@ -54,8 +55,7 @@ const FACING_DOWN = fromAxisAngle([1, 0, 0], Math.PI / 2);
 const DOWN = fromAxisAngle([1, 0, 0], Math.PI);
 const FACING_RIGHT = fromAxisAngle([1, 0, 0], Math.PI / 2);
 
-const SMALL_GEAR = 45;
-const LARGE_GEAR = 125;
+const { small: SMALL_GEAR, large: LARGE_GEAR } = ARM_GEARS;
 /** The motor sits straight below the pivot. */
 const DRIVE_DOWN = gearRadius(SMALL_GEAR) + gearRadius(LARGE_GEAR);
 /** Outer face of the black plates on the arm. */

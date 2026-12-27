@@ -23,12 +23,6 @@ export function swing(on: Quat, by: Quat): number {
 const gone = (on: Transform, by: Transform, way: Vec3): number =>
   dot(rotate(conjugate(on.rotation), sub(by.position, on.position)), way);
 
-/** The place of body `i` in one entry of SceneFrame.robots. */
-export function transformAt(values: Float32Array, i: number): Transform {
-  const [x, y, z, a, b, c, d] = values.subarray(i * 7, i * 7 + 7);
-  return { position: [x!, y!, z!], rotation: [a!, b!, c!, d!] };
-}
-
 /** Where a gear is now, from the places of the two parts that it stands between. */
 export function placeGear(gear: Gearing, on: Transform, by: Transform): Transform {
   const { at, seat, slide, turn, ratio } = gear;

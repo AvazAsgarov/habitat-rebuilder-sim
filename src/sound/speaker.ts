@@ -7,7 +7,7 @@
 const FADES = 60;
 const GESTURES = ['pointerdown', 'keydown'] as const;
 
-export interface SpeakerEvents {
+interface SpeakerEvents {
   /** The first click or key, with the loudspeaker that it opened. */
   opened(context: AudioContext): void;
   /** Everything has to be silent now, or may sound again. */

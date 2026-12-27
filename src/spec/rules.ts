@@ -7,7 +7,7 @@ export const TREES_PER_CONTAINER = 2;
 /** Two blocks and a cone. */
 export const PIECES_PER_TREE = 3;
 
-export type ScoreRuleId = 'S-BLOCK1' | 'S-BLOCK2' | 'S-CONE' | 'S-TREE';
+type ScoreRuleId = 'S-BLOCK1' | 'S-BLOCK2' | 'S-CONE' | 'S-TREE';
 export type EndPenaltyId = 'P-WALL' | 'P-TREE' | 'P-LOOSE' | 'P-HELD';
 export type PlayPenaltyId = 'P-CROSS' | 'P-TOUCH' | 'P-CARRY' | 'P-FIELD' | 'P-HIT';
 export type PenaltyId = EndPenaltyId | PlayPenaltyId;

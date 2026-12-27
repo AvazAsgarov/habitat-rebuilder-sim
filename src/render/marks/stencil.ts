@@ -13,7 +13,7 @@ const HEIGHT = WORDS.length * ROW + SOLID;
 const CAPITALS = 176;
 
 /** A part of the texture, from its lower left to its upper right corner. */
-export type Cut = readonly [left: number, bottom: number, right: number, top: number];
+type Cut = readonly [left: number, bottom: number, right: number, top: number];
 
 export class Stencil {
   private readonly canvas = document.createElement('canvas');
