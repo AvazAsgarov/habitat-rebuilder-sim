@@ -3,11 +3,14 @@ import { button } from '../../parts/button';
 import { el } from '../../parts/dom';
 import { icon } from '../../parts/icons';
 import { sheet } from '../../parts/sheet';
+import type { HomeState } from './state';
 
 export interface DrawerPage {
   readonly name: string;
   readonly title: string;
   readonly content: HTMLElement;
+  /** Shows in `content` what is true now. */
+  readonly draw: (state: HomeState) => void;
 }
 
 export function createDrawer(
@@ -22,8 +25,22 @@ export function createDrawer(
   /** The open page is the last one. `openedBy` gets the focus back when it is closed. */
   const opened: { readonly name: string; readonly openedBy: Element | null }[] = [];
 
+  /**
+   * Pages that show what is true now. The others wait until somebody opens them: to draw all of them
+   * after each click would make the click slow.
+   */
+  const fresh = new Set<DrawerPage>();
+  let state: HomeState | null = null;
+  const drawOpen = (): void => {
+    const page = pages.find(({ name }) => name === opened.at(-1)?.name);
+    if (!state || !page || fresh.has(page)) return;
+    fresh.add(page);
+    page.draw(state);
+  };
+
   const show = (): void => {
     const current = opened.at(-1)?.name ?? null;
+    drawOpen();
     pages.forEach((page, index) => (holders[index]!.hidden = page.name !== current));
     if (current !== null) title.textContent = titles.get(current)!;
     onChange(current);
@@ -49,6 +66,12 @@ export function createDrawer(
     closeAll(): void {
       opened.length = 0;
       show();
+    },
+    /** Something has changed. */
+    show(next: HomeState): void {
+      state = next;
+      fresh.clear();
+      drawOpen();
     },
     rename(name: string, text: string) {
       titles.set(name, text);
