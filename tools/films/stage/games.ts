@@ -4,7 +4,7 @@ import type { Game } from './play';
 
 /** One robot from the start line for the loop in which all three build at the same time. */
 export const TUBE: Game = { robot: 'roller-tube', seed: 2, seek: { trees: 2, within: 43 } };
-export const LIFTER: Game = { robot: 'tree-lifter', seed: 1, seek: { trees: 2, within: 43 } };
+export const LIFTER: Game = { robot: 'tree-lifter', seed: 2, seek: { trees: 2, within: 43 } };
 export const CLASS_BOT: Game = { robot: 'class-bot-plus', seed: 1, seek: { trees: 1, within: 43 } };
 
 export const DUEL: Game = {
@@ -28,7 +28,7 @@ export const FRIENDS: Game = {
  */
 export const LOST: Game = {
   robot: 'roller-tube',
-  seed: 4,
+  seed: 15,
   slip: { rule: 'P-HIT', after: 1 },
   seek: { lostThrough: 'P-HIT', twoColours: true },
   // The same as the rival of the last match, so that it is a second meeting.
