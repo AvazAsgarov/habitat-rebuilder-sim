@@ -433,7 +433,7 @@ Our referee counts too many loose pieces only after a whole second. The student 
 
 **Ten matches** stand in `src/modes/judging/matches.ts`. `npm run measure:judged -- --seeds 1-8` tries eight seeds for each of them. It takes the one with much to call by both robots, short breaks and few things that are hard to say, and writes down what there is to call. In exactly one of the ten a robot still holds a piece at the end. When the bots or the physics have changed, the same command chooses again. A test plays the beginning of two matches and turns red when somebody forgot it.
 
-**On a slow computer** the match is computed ahead. It starts while the student still reads the menu. The dark part of the tape is not there yet, and the picture never runs into it. If it catches up, it waits until there is enough for a longer piece.
+**On a slow computer** the match is computed ahead. It starts while the student still reads the menu. The dark part of the tape is not there yet, and the picture never runs into it. The less is computed ahead, the slower `→` makes the match. If the picture catches up all the same, it waits until there is enough for a longer piece.
 
 ### The rules
 

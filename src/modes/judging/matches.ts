@@ -16,7 +16,7 @@ export interface JudgedMatch extends Readonly<Record<Team, CarelessTeam>> {
 
 const bot = (robotId: string, ...careless: RuleId[]): CarelessTeam => ({ robotId, careless });
 
-/** From a quiet one to one with everything in it. */
+/** From a quiet one to busy ones. Together they have every kind of mistake. */
 export const MATCHES: readonly JudgedMatch[] = [
   {
     skill: 'regular',
