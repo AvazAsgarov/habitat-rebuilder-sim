@@ -338,6 +338,17 @@ describe('rev-kit.md', () => {
       expectPrinted([motor.freeSpeed], [speed!], false);
       expectPrinted([motor.stallTorque], [torque!], false);
     }
+    const torqueOf = (row: string[]): number => numbersIn(row[3]!)[0]!.value;
+    const bareTorque = torqueOf(valuesOf('Motors and servos', 'HD Hex motor'));
+    const lost = (motor: kit.MotorSpec, torque: number, ratio: number): string =>
+      `${(100 * (1 - motor.stallTorque / (torque * ratio))).toFixed(1).replace('.0', '')} %`;
+    const wheels = lost(kit.DRIVE_MOTOR, bareTorque, ratioOf(drive[0]!));
+    const arm = lost(kit.ARM_MOTOR, torqueOf(core), gears);
+    const bars = lost(kit.LIFT_MOTOR, bareTorque, ratioOf(lift[0]!) * gears);
+    expect(KIT).toContain(
+      `${arm} behind the motor of the arm, ${wheels} behind the motors of the wheels and ` +
+        `${bars} behind the motor of the lift`,
+    );
   });
 
   test('wheels and bars', () => {

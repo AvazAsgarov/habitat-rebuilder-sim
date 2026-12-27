@@ -18,6 +18,8 @@ export interface ChoiceOptions<T extends string | number> {
     /** Explains the chosen answer; a function where the words can change. */
     readonly note?: string | (() => string);
   }[];
+  /** Stands there instead of the note of an answer, where the style sheet finds no room for more. */
+  readonly noRoom?: string;
   onChoose(value: T): void;
 }
 
@@ -49,6 +51,7 @@ export function choice<T extends string | number>(options: ChoiceOptions<T>): Ch
         ),
       ),
       options.options.some((option) => option.note) ? note : null,
+      options.noRoom ? el('p', { class: 'choice-note no-room' }, options.noRoom) : null,
     ),
     set(value) {
       for (const { input, option } of inputs) input.checked = option.value === value;

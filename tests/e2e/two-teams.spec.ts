@@ -17,7 +17,7 @@ import {
   type Counts,
 } from '../../src/ui/logic/testing';
 import { makeUp, type Say } from './made-up';
-import { overlaps } from './overlaps';
+import { expectNoOverlaps } from './overlaps';
 import {
   clock,
   display,
@@ -211,12 +211,10 @@ for (const [width, height, textSize] of [
     const say = await play(page, { textSize });
     await say({ status: { robot: stuck }, isSlow: true });
     await expect(page.locator('.speed-line')).toBeVisible({ timeout: 30_000 });
-    /** New ones in every camera, because they leave by themselves. */
     const look = async (selector: string, events: readonly RuleEvent[] = []): Promise<void> => {
       for (const camera of ['Driver', 'Behind', 'Above', 'Claw']) {
         await expect(display(page).locator('.tools')).toContainText(`Camera: ${camera}`);
-        await say({ events });
-        await expect.poll(() => overlaps(page, selector), `${selector}, ${camera}`).toEqual([]);
+        await expectNoOverlaps(page, selector, camera, () => say({ events }));
         await page.keyboard.press('KeyC');
       }
     };

@@ -14,6 +14,8 @@ export interface Question<T extends string | number> {
     readonly label: string;
     readonly note?: string;
   }[];
+  /** Stands there instead of the note of an answer, where the style sheet finds no room for more. */
+  readonly noRoom?: string;
   /** The answer that counts now. */
   read(settings: Settings): T;
   /** What changes with this answer. */
@@ -23,17 +25,17 @@ export interface Question<T extends string | number> {
 /** Takes the kind of value from the answers. */
 const question = <T extends string | number>(one: Question<T>): Question<T> => one;
 
-/** The style sheet shows its note only where the text cannot grow any more. */
-const LARGER = 'Larger text needs a larger window.';
+const MORE_COVERED = 'Penalty cards cover more of the field.';
 export const TEXT = question({
   id: 'text',
   class: 'choice-text',
   title: 'Text size',
   options: [
-    { value: 'normal', label: 'Normal', note: LARGER },
-    { value: 'large', label: 'Large', note: LARGER },
-    { value: 'largest', label: 'Very large', note: LARGER },
+    { value: 'normal', label: 'Normal' },
+    { value: 'large', label: 'Large', note: MORE_COVERED },
+    { value: 'largest', label: 'Very large', note: MORE_COVERED },
   ],
+  noRoom: 'Larger text needs a larger window.',
   read: ({ textSize }) => textSize,
   answer: (textSize) => ({ textSize }),
 });
