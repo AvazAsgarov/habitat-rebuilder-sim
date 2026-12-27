@@ -43,6 +43,14 @@ test('a crossing beside the nursery is told as one', () => {
   );
 });
 
+test('a rescue in the own Starting Plot is a wrong call with a reason', () => {
+  const call = { rule: 'P-TOUCH', team: 'blue', time: 20 } as const;
+  const { title, text } = rulingWords({ kind: 'free', call, violation: null });
+  expect(`${title}. ${text}`).toBe(
+    'No, that was free. Blue may touch its robot inside its own Starting Plot.',
+  );
+});
+
 test('after a wrong call nobody hears what the right one is', () => {
   const call = { rule: 'P-HIT', team: 'blue', time: 20 } as const;
   const said = (kind: 'wrong-team' | 'wrong-rule' | 'nothing') =>

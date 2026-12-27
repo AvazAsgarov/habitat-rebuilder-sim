@@ -91,6 +91,7 @@ const resultOf = (blue: Counts, red: Counts): MatchResult => ({
 
 for (const [width, height] of [
   [1366, 768],
+  [1366, 641],
   [1024, 768],
   [1920, 1080],
 ] as const) {
@@ -105,6 +106,7 @@ for (const [width, height] of [
       for (const thing of [
         page.getByRole('img', { name: /keyboard/ }),
         page.getByRole('button', { name: /^Swap/ }),
+        page.locator('.row-keys').filter({ visible: true }).first(),
         page.getByRole('button', { name: 'Start', exact: true }),
         ...(last ? [last] : []),
       ]) {

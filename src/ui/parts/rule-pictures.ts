@@ -1,5 +1,5 @@
 /** Each penalty as a small drawing. What costs the points is red and has a ring round it. */
-import { PLAN } from '../../spec/field';
+import { otherTeam, PLAN, type Team } from '../../spec/field';
 import { MAX_CARRIED, type PenaltyId } from '../../spec/rules';
 import { svg } from './dom';
 import {
@@ -69,7 +69,7 @@ export const heldPiece = (): string =>
 /** This close to the end of a container a piece touches the wall. */
 const TOUCHING = FLOOR / 2 - BLOCK_R;
 
-/** The front wheels of a blue robot are behind this line, and on the wrong side. */
+/** The front wheels are behind this line, and on the wrong side. */
 function crossing(border: number, y: number, field: string): string {
   const x = border - FRONT + 5;
   const left = border - 21.5;
@@ -84,7 +84,11 @@ function crossing(border: number, y: number, field: string): string {
   );
 }
 
-const DRAWINGS: Record<PenaltyId | 'lane', () => string> = {
+/** A crossing beside the nursery has a drawing of its own. */
+export type RuleScene = PenaltyId | 'lane';
+
+/** In all of them it is Blue who pays. */
+const DRAWINGS: Record<RuleScene, () => string> = {
   // Both tapes are free. Only behind the second one begins the other side.
   'P-CROSS': () => crossing(PLAN.redTape.x1, 35, tapes),
   lane: () =>
@@ -135,10 +139,27 @@ const DRAWINGS: Record<PenaltyId | 'lane', () => string> = {
       ...([-174, -207, 348] as const),
       tree('piece', -BLOCK_R),
       tree('piece', BLOCK_R),
-      container(0, 'red'),
+      container(),
       ground(-174, 348),
       ring(0, -BLOCK_H, 30),
     ),
 };
 
-export const rulePicture = (place: PenaltyId | 'lane'): SVGSVGElement => svg(DRAWINGS[place]());
+/** On the field red is on the right, so these also turn round when it was Red. */
+const FROM_ABOVE: readonly RuleScene[] = ['P-CROSS', 'lane', 'P-FIELD', 'P-HIT'];
+
+const swapTeams = (drawing: string): string =>
+  drawing.replace(/\b(blue|red)\b/g, (team) => otherTeam(team as Team));
+
+/** `team`: who breaks the rule in the drawing. */
+export function rulePicture(scene: RuleScene, team: Team = 'blue'): SVGSVGElement {
+  const drawing = DRAWINGS[scene]();
+  if (team === 'blue') return svg(drawing);
+  const turned = svg(swapTeams(drawing));
+  turned.classList.toggle('is-turned', FROM_ABOVE.includes(scene));
+  return turned;
+}
+
+/** The same drawing on a button, now with the colours of this team. */
+export const repaint = (button: HTMLElement, scene: RuleScene, team: Team): void =>
+  button.querySelector('.rule-picture')!.replaceWith(rulePicture(scene, team));

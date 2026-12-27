@@ -1,12 +1,12 @@
 /** What the referee says, while the picture shows the scene. */
 import { isDecided } from '../../../modes/judging';
-import { RULES, wordsFor } from '../../../spec/rules';
-import { formatPoints } from '../../logic/format';
+import { wordsFor } from '../../../spec/rules';
 import { rulingWords } from '../../logic/judge-words';
 import { judgeKey } from '../../logic/key-names';
 import { SIDE_NAMES } from '../../logic/team-words';
 import { el, onChange } from '../../parts/dom';
 import { linkFor } from '../../parts/penalty-card';
+import { price } from '../../parts/price';
 import { rulePicture } from '../../parts/rule-pictures';
 import type { JudgeActions, Ruling } from '../../types';
 import { keyButton, mainKeyButton } from './key-button';
@@ -30,13 +30,13 @@ export function createJudgeRuling(judge: () => JudgeActions) {
       el(
         'div',
         { class: `judge-case judged-${team}` },
-        rulePicture(rule),
+        rulePicture(violation?.inLane ? 'lane' : rule, team),
         el(
           'div',
           {},
           el('b', {}, SIDE_NAMES[team]),
           el('h3', {}, wordsFor(about).title),
-          el('strong', {}, formatPoints(RULES[rule].points)),
+          price(rule),
         ),
       ),
       el('p', {}, text),

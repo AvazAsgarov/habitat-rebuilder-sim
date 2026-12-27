@@ -242,7 +242,10 @@
   font: 600 1.25rem/1.2 var(--display);
 }
 
-.duel-rules b {
-  color: var(--red-text);
-  font: 700 1.5rem/1 var(--display);
+.duel-rules .price {
+  text-align: right;
+}
+
+.duel-rules .price small {
+  display: block;
 }

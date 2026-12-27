@@ -5,11 +5,17 @@ import { mainButton } from '../../parts/sheet';
 import type { UiActions } from '../../types';
 
 export function createJudgePause(actions: UiActions) {
-  const button = (label: string, act: () => void): HTMLElement => {
-    const element = el('button', { type: 'button', class: 'button' }, el('strong', {}, label));
+  const button = (label: string, act: () => void, note?: HTMLElement): HTMLElement => {
+    const element = el(
+      'button',
+      { type: 'button', class: 'button' },
+      el('strong', {}, label),
+      note,
+    );
     element.addEventListener('click', act);
     return element;
   };
+  const lost = el('small', {}, 'Your calls are lost');
   const goOn = mainButton('Continue');
   goOn.addEventListener('click', () => actions.judge.setPaused(false));
   const menu = el(
@@ -17,7 +23,7 @@ export function createJudgePause(actions: UiActions) {
     { class: 'menu' },
     goOn,
     button('Start again', () => actions.restart()),
-    button('Leave', () => actions.quit()),
+    button('Leave', () => actions.quit(), lost),
   );
   walkWithArrows(menu);
   const element = el(
@@ -31,11 +37,16 @@ export function createJudgePause(actions: UiActions) {
     ),
   );
   element.hidden = true;
+  const open = onChange((isPaused: boolean) => {
+    element.hidden = !isPaused;
+    if (isPaused) goOn.focus({ preventScroll: true });
+  });
   return {
     element,
-    show: onChange((isPaused: boolean) => {
-      element.hidden = !isPaused;
-      if (isPaused) goOn.focus({ preventScroll: true });
-    }),
+    /** `hasCalls`: whoever leaves now loses something. */
+    show(isPaused: boolean, hasCalls: boolean): void {
+      lost.hidden = !hasCalls;
+      open(isPaused);
+    },
   };
 }

@@ -1,5 +1,6 @@
 /** Time is up: what is wrong in the picture of one side? */
 import { END_RULES, type EndAnswer } from '../../../modes/judging';
+import type { Team } from '../../../spec/field';
 import { RULES, type EndPenaltyId } from '../../../spec/rules';
 import { NOT_CLEAR, OURS_IN_SHORT } from '../../logic/judge-words';
 import { judgeKey, pageKey, ruleKey } from '../../logic/key-names';
@@ -7,7 +8,7 @@ import { SIDE_NAMES } from '../../logic/team-words';
 import { el, liveText, onChange } from '../../parts/dom';
 import { keycap } from '../../parts/keycaps';
 import { linkFor } from '../../parts/penalty-card';
-import { rulePicture } from '../../parts/rule-pictures';
+import { repaint, rulePicture } from '../../parts/rule-pictures';
 import type { EndPicture, JudgeActions, Ruling } from '../../types';
 import { answerButton } from './calling';
 import { mainKeyButton } from './key-button';
@@ -28,6 +29,9 @@ const TASK = 'Time is up. What is wrong on this side? Mark it, or nothing.';
 export function createEndPicture(judge: () => JudgeActions) {
   const title = el('h2', {});
   const setTitle = liveText(title);
+  const setTeam = onChange((team: Team) => {
+    for (const { rule, button } of rows) repaint(button, rule, team);
+  });
   const rows = END_RULES.map((rule, i) => {
     const words = el('small', {});
     const sign = el('span', { class: 'end-sign' });
@@ -82,6 +86,7 @@ export function createEndPicture(judge: () => JudgeActions) {
     ),
     draw({ team, marked, answers }: EndPicture, ruling: Ruling | null) {
       setTitle(`${SIDE_NAMES[team]}\u2019s side`);
+      setTeam(team);
       setAnswers(answers);
       setMarked(marked);
       setShown(ruling?.violation?.rule ?? null);

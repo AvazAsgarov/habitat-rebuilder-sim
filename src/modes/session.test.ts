@@ -123,6 +123,22 @@ test('in the last 30 seconds it costs 50 as well when somebody stops: that is le
   }
 });
 
+test('in the last 30 seconds nobody gets three stars for a piece pushed to the other team', async () => {
+  /** Two blocks on each other win 140, and the third one was loose from the beginning. */
+  const starsWith = async (third: number): Promise<number> => {
+    const before = () => atHome().block(1).onMat(20, 40).block(2).onMat(30, 40);
+    const after = () => atHome().block(1).inContainer('blue', 0).block(2).on(1);
+    const { run } = await start({ modeId: 'last-seconds', seed: 1 }, (time) =>
+      time < 5 ? before().block(3).onMat(60, 40) : after().block(3).onMat(third, 40),
+    );
+    const { value, stars } = run(3 + 30 + 4).result!.drill!;
+    expect(value).toBe(140);
+    return stars;
+  };
+  expect(await starsWith(60)).toBe(3);
+  expect(await starsWith(121)).toBe(2);
+});
+
 test('the stars of a drill count for the fastest pace, so a change on the way earns nothing', async () => {
   /** A ramp run at one speed: out over both lines, and home with the hand first. */
   const drive = (time: number): Scene => {
@@ -594,6 +610,20 @@ describe('a match against a friend', () => {
     const { events, status } = run(1);
     expect(events).toMatchObject([{ rule: 'P-TOUCH', team: 'red', points: -50 }]);
     expect(status.scores).toMatchObject({ blue: { total: 0 }, red: { total: -50 } });
+  });
+
+  test('the picture knows whose robot is rescued, also in a replay between two recorded moments', async () => {
+    const { session, run } = await start(AGAINST, () => bothHome().robot('red', 110, 76, DRIVES));
+    expect(run(4).status).not.toHaveProperty('rescues');
+    session.rescue('red');
+    const { elapsed, rescues } = run(1).status;
+    expect(rescues).toEqual({ red: { since: expect.closeTo(1, 1) } });
+    expect(run(6).status).not.toHaveProperty('rescues');
+    const since = (time: number): number => session.lookAt(time)!.status.rescues!.red!.since;
+    // Slow motion asks for more moments than there are.
+    const moments = Array.from({ length: 20 }, (_, i) => since(elapsed + i / 400));
+    moments.forEach((one, i) => expect(one - moments[0]!).toBeCloseTo(i / 400, 5));
+    expect(session.lookAt(elapsed - 1.1)!.status).not.toHaveProperty('rescues');
   });
 
   test('each has a speed of their own, and the result knows the fastest of both', async () => {
