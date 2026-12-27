@@ -1,6 +1,7 @@
 /** Claw and arm: presses the keys of a recipe and waits until the hand has done what they ask. */
 import type { ReadyPose } from '../../robots/types';
 import { length, sub } from '../../shared/math';
+import { robotOf } from '../../sim/robot-of';
 import type { WorldState } from '../../sim/types';
 import type { Keys, Player } from './player';
 import { beside } from './sight';
@@ -47,7 +48,7 @@ function* settle(player: Player): Keys {
 
 /** Since then, neither the hand nor its fingers nor a piece in it or right under it has moved. */
 function isStill({ own, state, robot, team }: Player, before: WorldState): boolean {
-  const old = before.robots.find((other) => other.team === team)!;
+  const old = robotOf(before, team);
   const [x, , z] = own.toolPoint;
   return (
     length(sub(own.toolPoint, old.toolPoint)) < STILL &&

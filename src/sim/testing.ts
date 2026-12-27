@@ -12,6 +12,7 @@ import { landingPoint } from '../robots/placing';
 import type { PoseName, RobotDefinition, TreeStep } from '../robots/types';
 import type { StartPose, Team } from '../spec/field';
 import { pieceHeight, type PieceKind } from '../spec/pieces';
+import { robotOf } from './robot-of';
 import { IDLE, type BodyRef, type PieceStart, type RobotCommand, type RobotState } from './types';
 import { PhysicsWorld } from './world';
 
@@ -54,7 +55,7 @@ export class Pilot {
   ) {}
 
   get robot(): RobotState {
-    return this.world.observe().robots.find((robot) => robot.team === this.team)!;
+    return robotOf(this.world.observe(), this.team);
   }
 
   step(forward = 0, turn = 0): void {
