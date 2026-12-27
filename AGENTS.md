@@ -42,7 +42,7 @@ Each layer may use only itself and the layers above it in this table. `tests/lay
 | `src/modes` | Game modes and the match session |
 | `src/render` | The 3D picture (three.js) |
 | `src/sound` | Everything that can be heard, made in the page without sound files |
-| `src/ui` | Menus and match display |
+| `src/ui` | Menus and match display. `logic` finds the words and needs no page, `parts` has pieces for several pages, `screens` the pages, `styles` their look |
 | `src/app` | The page: connects keys, physics worker, picture, sound and menus. It begins in `game.ts` |
 
 Everything up to `src/modes` runs without a browser, so matches can be tested in Node.

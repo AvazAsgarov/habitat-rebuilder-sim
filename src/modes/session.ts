@@ -210,6 +210,7 @@ export class Session {
     for (const player of this.seats.players.values()) player.forgetPresses();
   }
 
+  /** How it stands, and everything new since the last call: news and result are told only once. */
   update(): SessionUpdate {
     const { result } = this;
     this.result = null;
