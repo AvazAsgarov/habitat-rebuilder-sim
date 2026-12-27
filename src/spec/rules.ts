@@ -90,7 +90,7 @@ export const RULES: Record<RuleId, RuleInfo> = {
     'Too many loose pieces',
     -300,
     'More than 3 loose pieces lie on your side.',
-    'Do not push pieces out of the nursery. Pick up strays before the fourth one.',
+    'Do not push pieces out of the nursery. Pick up loose ones before there are four.',
   ),
   'P-HIT': rule(
     'P-HIT',

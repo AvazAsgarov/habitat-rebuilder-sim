@@ -139,7 +139,7 @@ export function createRulesPage(): RulesPage {
           'div',
           {},
           el('p', {}, 'Stay on your side. In the nursery both may drive everywhere.'),
-          el('p', { class: 'rules-out' }, 'Who blocks or rams on purpose is out.'),
+          el('p', { class: 'rules-out' }, 'Whoever stands in the way or hits on purpose is out.'),
         ),
       ),
     ),
