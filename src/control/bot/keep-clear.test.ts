@@ -114,6 +114,29 @@ test.each(
   },
 );
 
+test('does not take a way for blocked while the robot still rolls on', async () => {
+  const world = await PhysicsWorld.create({
+    pieces: [],
+    robots: [
+      { team: 'red', robotId: ROBOT.id, pose: { x: 1, z: 1.3, heading: TO_CONTAINERS } },
+      { team: 'blue', robotId: ROBOT.id, pose: { x: 1, z: 0.5, heading: TO_CONTAINERS } },
+    ],
+  });
+  const player = new Player(ROBOT, 'red', { ...DEFAULTS, pace: 'full' });
+  const caution = new Caution(player, new Contact(player));
+  let letGoAt: number | null = null;
+  while (caution.blockedSince === null) {
+    player.see(world.observe());
+    expect(player.time).toBeLessThan(3);
+    const keys = caution.check({ held: new Set(['forward']), pressed: new Set() });
+    if (keys.held.size === 0) letGoAt ??= player.time;
+    world.step({ red: player.send(keys) });
+  }
+  world.dispose();
+  expect(caution.blockedSince).toBeGreaterThan(letGoAt! + 0.2);
+  expect(Math.hypot(...player.own.velocity)).toBeLessThan(0.15);
+});
+
 /** Thinks to the end. The time stands still meanwhile. */
 function think(player: Player): { way: Way | null; steps: number } {
   const reach = player.shape.reach('place-1');

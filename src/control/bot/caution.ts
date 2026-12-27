@@ -15,6 +15,9 @@ const STEP = 0.02;
 const STEP_TURN = 0.05;
 /** It looks at a turn in so many places on the way to a stop. */
 const SHARES = [1 / 3, 2 / 3, 1] as const;
+/** With less than this left to go, in metres and radians, it as good as stands. */
+const ROLLS = 0.01;
+const SWINGS = 0.02;
 /** From this turning speed on, in rad/s, the wheels slip aside. */
 const SLIPS = 1;
 /** A gap that shrinks by less than this stays the same, in metres. */
@@ -35,7 +38,7 @@ export function keysInto(player: Player, keys: readonly Action[] = DRIVING): Rea
 }
 
 export class Caution {
-  /** Match time since which the other robot has been in the way of the keys, or null. */
+  /** Match time since which it stands because the other robot is in the way of the keys, or null. */
   blockedSince: number | null = null;
 
   constructor(
@@ -50,10 +53,18 @@ export class Caution {
     if (driving.length === 0) return keys;
     const bad = this.contact.mayPush ? new Set<Action>() : keysInto(this.player, driving);
     const left = new Set([...held].filter((key) => !bad.has(key)));
-    if (left.size === held.size) this.blockedSince = null;
+    if (left.size === held.size || [...bad].some((key) => rollsOn(this.player, key)))
+      this.blockedSince = null;
     else this.blockedSince ??= this.player.time;
     return left.size === held.size ? keys : { ...keys, held: left };
   }
+}
+
+/** Without the key the robot still goes on in this direction, and it may arrive where it wants. */
+function rollsOn(player: Player, key: Action): boolean {
+  if (key === 'forward' || key === 'back')
+    return rollOut(player) * (key === 'forward' ? 1 : -1) > ROLLS;
+  return swingOut(player) * (key === 'left' ? 1 : -1) > SWINGS;
 }
 
 /**
