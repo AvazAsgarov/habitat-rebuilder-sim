@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { MODES } from '../../src/modes';
 import { ROBOTS } from '../../src/robots';
 import { drawRarely } from './draw-rarely';
-import { pauseMenu, resultPage, startButton, startMatch } from './pages';
+import { chooseMode, pauseMenu, playMode, resultPage, startButton, startMatch } from './pages';
 import { expect, test } from './problems';
 import { result, visitWith } from './visit';
 
@@ -285,8 +285,7 @@ test('breakdowns and the start direction are as the player wants, also after a r
 test('the mode is remembered after leaving a match and after a reload', async ({ page }) => {
   await page.goto('/');
   const solo = page.getByRole('radio', { name: 'Solo match' });
-  await solo.check({ force: true });
-  await startMatch(page);
+  await playMode(page, 'Solo match');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
   await page.getByRole('button', { name: /^Leave/ }).click();
@@ -377,7 +376,7 @@ test('the arrows go through all entries, also those that open a page', async ({ 
   const robot = page.locator('.picker input:checked');
   const before = await robot.inputValue();
   const tournament = page.getByRole('button', { name: 'Tournament' });
-  await page.getByRole('radio', { name: 'Full match' }).check({ force: true });
+  await chooseMode(page, 'Full match');
   await page.keyboard.press('ArrowRight');
   await expect(tournament).toBeFocused();
   await expect(page.getByRole('radio', { name: 'Full match' })).toBeChecked();

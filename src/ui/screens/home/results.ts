@@ -5,6 +5,7 @@ import type { TreeValue } from '../../../spec/rules';
 import { formatDate, formatMeasure, formatPoints } from '../../logic/format';
 import { conditionsOf, opponentName } from '../../logic/names';
 import { duelLine, friendsLine } from '../../logic/record';
+import { SIDE_NAMES } from '../../logic/team-words';
 import { askOnce } from '../../parts/ask-once';
 import { el } from '../../parts/dom';
 import { starRow } from '../../parts/stars';
@@ -85,10 +86,13 @@ export function createResultList(data: UiData, clear: () => void) {
 
   /** Says when a tree gave other points than now: such a score is missing in the table above. */
   function conditions(result: SavedResult): string {
-    const mode = modeOf(result.modeId)?.title ?? result.modeId;
+    const { title, drill } = modeOf(result.modeId) ?? { title: result.modeId };
+    const { situation } = result.drill ?? {};
+    // One of today's situations, or a new one.
+    const name = situation && drill?.situations?.prepared.find(({ id }) => id === situation)?.title;
     const words = [
       ...(result.crew ? ['Two players'] : []),
-      mode,
+      name ? `${title}: ${name}` : title,
       conditionsOf(result),
       ...(result.breakdowns ? ['breakdowns'] : []),
     ].join(', ');
@@ -99,7 +103,12 @@ export function createResultList(data: UiData, clear: () => void) {
   /** Two friends, each in their colour. Of the other one only the score is saved. */
   function friendsRow(result: SavedResult, opponent: SavedOpponent): HTMLElement {
     const score = (team: Team, points: number): HTMLElement =>
-      el('b', { class: 'team-score', 'data-owner': team }, formatPoints(points));
+      el(
+        'b',
+        { class: 'team-score', 'data-owner': team },
+        el('small', {}, `${SIDE_NAMES[team]} `),
+        el('span', {}, formatPoints(points)),
+      );
     const [blue, red] = [result, opponent].map(({ robotId }) => robotName(robotId));
     return el(
       'tr',

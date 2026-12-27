@@ -38,6 +38,10 @@ The bot has the same robots, keys and rules as you. It comes in three levels: Ro
 
 Two people, one keyboard: drive against each other, or share a robot. Then one of you drives, and the other one has the arm and the claw. Some keyboards lose a key when many are down, so a check before your first match finds out what yours can do.
 
+### Play a whole tournament
+
+Five matches against five other teams, as on the day of the finals. They get stronger from match to match, and one table adds up every point, so a bad match counts as much as a good one. While you play, the others play each other: their results come from matches that our bots really played. Stop after any match and go on another day. At the end you read how steady you were, and what to train next.
+
 ### Learn the penalties before they cost you a match
 
 <picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/media/penalty.jpg"><img src="docs/media/penalty.webp" alt="The blue robot runs into the red one. A red card says: minus 100, hitting the opponent, your robot ran into the other robot or pushed it away" width="100%"></picture>
@@ -66,9 +70,11 @@ Each drill gives you one number to beat and up to three stars. `Backspace` start
 
 **Nursery rush.** Bring two blocks and a cone home before the bot does. That is the first star. The other two are for your time.
 
-![The page Path: thirteen trees along a strip of blue tape. Five are finished, and the robot stands at the sixth](docs/media/path.jpg)
+**Last 30 seconds.** Half a minute is left. Pick up the loose block, or finish the tree? You decide and do it. Then you see what every choice would have brought.
 
-A path of thirteen steps leads from your first way over the bumper to a win against the best bot and a tournament of five matches. The yellow button on the home screen always starts the next step, and nothing is locked.
+![The page Path: fourteen trees along a strip of blue tape. Five are finished, and the robot stands at the sixth](docs/media/path.jpg)
+
+A path of fourteen steps leads from your first way over the bumper to a win against the best bot and a tournament of five matches. The yellow button on the home screen always starts the next step, and nothing is locked.
 
 ### Find the plan that fits your robot
 
@@ -169,7 +175,7 @@ Then open `http://localhost:8080`, or the address of that computer from any othe
 
 ## Join in
 
-You do not have to write code. If you find a wrong size or a missing rule, [tell us](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/new/choose) and add a link to the official source. If you want to build a robot or a drill, [CONTRIBUTING.md](.github/CONTRIBUTING.md) shows the way. [The status page](docs/status.md) says what works. Next you plan a match, train the last 30 seconds, and judge as the referee yourself.
+You do not have to write code. If you find a wrong size or a missing rule, [tell us](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/new/choose) and add a link to the official source. If you want to build a robot or a drill, [CONTRIBUTING.md](.github/CONTRIBUTING.md) shows the way. [The status page](docs/status.md) says what works. Next comes version 1.0: the same game, faster and on more computers.
 
 Did it help your team? A star helps the next team find it.
 

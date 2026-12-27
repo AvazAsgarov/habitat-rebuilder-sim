@@ -10,7 +10,7 @@ export function pressTab(page: Page): Promise<void> {
 }
 
 /** Walks on with the Tab key, as someone without a mouse does. */
-export async function tabTo(page: Page, name: string): Promise<void> {
+export async function tabTo(page: Page, name: string | RegExp): Promise<void> {
   const button = page.getByRole('button', { name, exact: true });
   for (let i = 0; i < 14; i++) {
     if (await button.evaluate((element) => element === document.activeElement)) return;

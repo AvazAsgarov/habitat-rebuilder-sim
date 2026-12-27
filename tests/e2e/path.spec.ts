@@ -7,7 +7,15 @@ import { matchResult, robotStatus, side, trees } from '../../src/ui/logic/testin
 import { drawRarely } from './draw-rarely';
 import { tabTo } from './keyboard';
 import { makeUp } from './made-up';
-import { display, FIRST_PICTURE, hintLine, leaveMatch, matchBegins, resultPage } from './pages';
+import {
+  chooseMode,
+  display,
+  FIRST_PICTURE,
+  hintLine,
+  leaveMatch,
+  matchBegins,
+  resultPage,
+} from './pages';
 import { expect, test } from './problems';
 import { pressUntil } from './quiet-keys';
 import { bestRun, result, visitWith } from './visit';
@@ -20,6 +28,7 @@ const SECOND = 'Place a block';
 const DRILL = 'Two trees in one container';
 const WIDEST = 'Three trees in one match';
 const drills = ['precision', 'ramp-run', 'nursery-rush'];
+const decided = bestRun('last-seconds', 100, { situation: 'missing-cone', date: '2027-01-09' });
 const offer = (page: Page) => page.locator('.next .main-button');
 const link = (page: Page) => page.getByRole('button', { name: /^Path/ });
 const mode = (page: Page, name: string) => page.getByRole('radio', { name, exact: true });
@@ -39,7 +48,7 @@ test('a new player starts the first skill with one key', async ({ page }) => {
   await page.goto('/');
   await expect(offer(page)).toHaveText(`Next step ${FIRST}`);
   await expect(link(page)).toHaveAccessibleName(`Path, 0 of ${ALL} skills`);
-  await mode(page, 'Solo match').check({ force: true });
+  await chooseMode(page, 'Solo match');
   await offer(page).focus();
   await page.keyboard.press('Enter');
   await leave(page);
@@ -79,7 +88,10 @@ test('the next step against a bot brings the bot along', async ({ page }) => {
 test('whoever has done everything gets the oldest record to beat', async ({ page }) => {
   await visitWith(page, {
     results: [against('champion', 620, 570), result(560, { trees: 4 })],
-    'best-runs': drills.map((id, i) => bestRun(id, 9.7 + i, { date: `2027-01-0${9 - i}` })),
+    'best-runs': [
+      ...drills.map((id, i) => bestRun(id, 9.7 + i, { date: `2027-01-0${8 - i}` })),
+      decided,
+    ],
     steps: ['tournament'],
   });
   await expect(link(page)).toHaveAccessibleName(`Path, ${ALL} of ${ALL} skills`);
@@ -97,7 +109,8 @@ test('the last step opens the page of the tournament', async ({ page }) => {
   });
   await expect(offer(page)).toHaveText('Next step Play a tournament');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', { name: 'Start match 1' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Start match 1' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tournament', exact: true })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(mode(page, 'Solo match')).toBeChecked();
 });
@@ -249,7 +262,7 @@ for (const [width, height] of [
     // The step with the widest title.
     await visitWith(page, {
       results: [against('champion', 620, 570), result(280, { trees: 2 })],
-      'best-runs': drills.map((id) => bestRun(id, 11, { stars: 2, mostStars: 2 })),
+      'best-runs': [...drills.map((id) => bestRun(id, 11, { stars: 2, mostStars: 2 })), decided],
     });
     const title = offer(page).locator('strong');
     await expect(title).toHaveText(WIDEST);

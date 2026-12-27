@@ -20,8 +20,8 @@ async function start(page: Page, modeId: string): Promise<void> {
 }
 
 /** Drives a little and calls for a rescue: a mistake that costs 50 points. */
-async function playWithMistake(page: Page): Promise<void> {
-  await start(page, 'solo-match');
+async function playWithMistake(page: Page, modeId = 'solo-match'): Promise<void> {
+  await start(page, modeId);
   await page.keyboard.down('KeyW');
   await someSeconds(page);
   await page.keyboard.up('KeyW');
@@ -62,7 +62,7 @@ test('one key shows the last mistake again and stops where it counted @everywher
   expect(Number(await time(page).inputValue())).toBeCloseTo(stopped, 2);
 
   // It begins close to the spot, with the keys to look around it. The next camera has none.
-  const camera = room.getByRole('button', { name: 'Next camera' });
+  const camera = room.getByRole('button', { name: /^Camera: / });
   await expect(camera).toContainText('Close-up');
   await expect(room.locator('.spot-keys')).toBeVisible();
   await page.keyboard.press('KeyC');
@@ -151,8 +151,7 @@ test('five seconds back undoes a mistake, and the result says so @everywhere', a
 });
 
 test('against the bot there is a replay, but no way back', async ({ page }) => {
-  await start(page, 'bot-match');
-  await someSeconds(page);
+  await playWithMistake(page, 'bot-match');
   await page.keyboard.press('Backspace');
   await page.keyboard.press('Escape');
   await expect(pauseMenu(page).getByRole('button', { name: /Replay/ })).toBeEnabled();
@@ -161,6 +160,12 @@ test('against the bot there is a replay, but no way back', async ({ page }) => {
     .getByRole('button', { name: /Replay/ })
     .click();
   await expect(replayPage(page)).toBeVisible();
+  // Without the title a colour would be all that says whose scene it is.
+  await page.setViewportSize({ width: 640, height: 360 });
+  const scene = replayPage(page).getByRole('region', { name: 'What counted' });
+  await expect(scene.getByRole('listitem').first().getByText('You', { exact: true })).toBeVisible();
+  const camera = replayPage(page).getByRole('button', { name: 'Camera: Close-up, next' });
+  await expect(camera).toBeVisible();
 });
 
 test('in a small or narrow window every control of the replay is there', async ({ page }) => {

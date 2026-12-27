@@ -1,5 +1,8 @@
 /** What the child processes do, and what they answer. */
 import type { Skill } from '../../src/control/autopilot';
+import { getCourse } from '../../src/modes/testing/courses';
+import { drillOptions } from '../../src/modes/testing/play-drill';
+import type { SessionOptions } from '../../src/modes/types';
 import type { Pace } from '../../src/control/types';
 import type { Team } from '../../src/spec/field';
 
@@ -14,6 +17,7 @@ export interface MatchJob {
 /** Plays a drill once. */
 export interface DrillJob extends Omit<MatchJob, 'type'> {
   readonly type: 'drill';
+  /** The id of the course: a drill, or one decision in a drill with situations. */
   readonly drill: string;
   readonly team: Team;
   readonly pace: Pace;
@@ -50,3 +54,9 @@ export type Answer =
   /** The value is null when the run failed. The text says why, or what could be better. */
   | { readonly job: DrillJob; readonly value: number | null; readonly because: string }
   | { readonly job: MissJob; readonly allowed: number };
+
+/** How the run of a job begins. */
+export function startOf({ drill, robotId, team, pace, seed }: DrillJob): SessionOptions {
+  const course = getCourse(drill);
+  return drillOptions({ modeId: course.modeId, robotId, team, pace, seed: course.seedOf(seed) });
+}

@@ -69,6 +69,8 @@ export function createRows(rows: readonly Row[]): Rows {
     do at = walk(at, by, rows.length);
     while (rows[at]!.element.hidden);
     mark();
+    // Whoever changes a row has to see it, also in a window that shows only a part of the page.
+    rows[at]!.element.scrollIntoView({ block: 'nearest' });
   };
   mark();
   return {

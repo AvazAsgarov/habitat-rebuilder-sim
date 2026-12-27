@@ -8,7 +8,7 @@ import type { MatchResult, ModeDefinition, Moment, SessionStatus } from '../mode
 import type { BestRun } from '../progress/best-runs';
 import type { Mark, Marks } from '../progress/marks';
 import type { Evidence, Skill, Step } from '../progress/path';
-import type { CameraMode, SavedResult, Settings } from '../progress/types';
+import type { CameraMode, SavedResult, Settings, TextSize } from '../progress/types';
 import type { Covered, Edges, Overview, ReplayCamera } from '../render/types';
 import type { RobotMeasurement } from '../robots/measured';
 import type { RobotDefinition } from '../robots/types';
@@ -35,6 +35,8 @@ export interface UiActions {
   playTournament(crew?: boolean): void;
   /** Ends it. Another one waits, with other teams. */
   renewTournament(): void;
+  /** In a drill that has several: this one, or without a seed one with few stars, or else a new one. */
+  playSituation(seed?: number): void;
   pause(): void;
   resume(): void;
   restart(): void;
@@ -152,8 +154,10 @@ export interface EndPicture {
 /** Where a match to judge stands. */
 export interface JudgeState {
   readonly stage: JudgeStage;
-  /** Match time in seconds. */
+  /** How far the student has watched the match, in seconds. */
   readonly time: number;
+  /** Match time of the picture. A scene that is shown again lies further back. */
+  readonly shown: number;
   /** So far the computer has played the match, in seconds. Infinite after its end. */
   readonly known: number;
   /** The picture has caught up with it. */
@@ -275,6 +279,7 @@ export interface GameUi {
   showKeys(shown: boolean): void;
   /** Shows or hides the list of penalties. */
   toggleLog(): void;
+  setTextSize(size: TextSize): void;
   /** Settings changed by a key during a match or a pause, such as the camera with C. */
   updateSettings(settings: Settings): void;
   /** Penalties of both teams: a card with rule, reason and points, and a line in the list. */

@@ -3,6 +3,7 @@ import { END_RULES, markOf, PLAY_RULES } from '../../../modes/judging';
 import type { Judgement, Violation } from '../../../modes/judging';
 import { MATCH_SECONDS, RULES, type PenaltyId } from '../../../spec/rules';
 import { missedMost, percentOf, seenLine, wrongLine } from '../../logic/judge-words';
+import { SIDE_NAMES } from '../../logic/team-words';
 import { clockAt } from '../../logic/time-line';
 import { el, walkWithArrows } from '../../parts/dom';
 import { linkFor } from '../../parts/penalty-card';
@@ -45,6 +46,8 @@ export function createJudgedResult(actions: UiActions) {
   );
   const element = el('div', { class: 'judge-result' }, paper);
   const guard = quietButtons(element);
+  /** Whoever has watched this scene goes on from here. */
+  let watched: HTMLElement | null = null;
 
   function ruleRow(rule: PenaltyId, violations: readonly Violation[], judgement: Judgement) {
     const mine = violations.filter((one) => one.rule === rule);
@@ -56,9 +59,13 @@ export function createJudgedResult(actions: UiActions) {
         'button',
         { type: 'button', class: `judge-scene judged-${one.team}`, title: 'Watch it again' },
         signOf(isMissed ? 'missed' : 'right'),
+        el('b', {}, SIDE_NAMES[one.team]),
         clockAt(one.time, MATCH_SECONDS),
       );
-      scene.addEventListener('click', () => actions.judge.watch(one));
+      scene.addEventListener('click', () => {
+        watched = scene;
+        actions.judge.watch(one);
+      });
       return scene;
     });
     return [
@@ -79,6 +86,7 @@ export function createJudgedResult(actions: UiActions) {
   return {
     element,
     show({ violations, judgement, best, next: number, saved }: JudgedResult) {
+      watched = null;
       const mark = markOf(judgement);
       const percent = percentOf(mark);
       const before = best && percentOf(best);
@@ -115,6 +123,11 @@ export function createJudgedResult(actions: UiActions) {
       );
     },
     focus() {
+      if (watched) {
+        guard.ask();
+        watched.focus();
+        return;
+      }
       guard.arm(GUARD_MS);
       next.focus({ preventScroll: true });
     },
