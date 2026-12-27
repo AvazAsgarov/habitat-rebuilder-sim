@@ -22,6 +22,8 @@ interface Shown {
   readonly loop?: Loop;
   /** The whole film goes onto the site too. */
   readonly site?: true;
+  /** Its still picture is no picture of our pages. It goes here, 1200x630 as a chat wants it. */
+  readonly link?: string;
 }
 interface Loop {
   readonly quality: number;
@@ -30,13 +32,8 @@ interface Loop {
   /** Begin and length in seconds, or from which shot to which. Without it the whole film. */
   readonly part?: readonly [number, number] | { readonly from: string; readonly to: string };
 }
+/** `npm run films` makes them in this order. What takes longest comes last. */
 export const SHOWN: Readonly<Record<string, Shown>> = {
-  trailer: {
-    ...{ width: 800, still: { shot: 'tree', plus: 1.1 }, site: true },
-    loop: { quality: 40, most: 6.2, part: { from: 'cone', to: 'tree' } },
-  },
-  'first-tree': { width: 960, still: -1.5, site: true },
-  build: { width: 960, still: 7, loop: { quality: 45, most: 2.8 } },
   duel: { width: 800, still: 3.2, loop: { quality: 45, most: 2.4 } },
   friends: { width: 960, still: 3.1, loop: { quality: 45, most: 2.7 } },
   penalty: { width: 960, still: 3 },
@@ -47,6 +44,14 @@ export const SHOWN: Readonly<Record<string, Shown>> = {
   // Not in the README, but on the pages that explain what they show.
   cameras: { width: 800, still: 0.8, loop: { quality: 40, most: 3.9 } },
   gears: { width: 800, still: 3.6, loop: { quality: 40, most: 4.2, part: [0.7, 5] } },
+  build: { width: 960, still: 7, loop: { quality: 45, most: 2.8 } },
+  // What a chat shows for the address of the simulator.
+  share: { width: 1200, still: -0.25, link: 'public/share.jpg' },
+  trailer: {
+    ...{ width: 800, still: { shot: 'tree', plus: 1.1 }, site: true },
+    loop: { quality: 40, most: 6.2, part: { from: 'cone', to: 'tree' } },
+  },
+  'first-tree': { width: 960, still: -1.5, site: true },
 };
 
 /** The page that HyperFrames turns into a film. */

@@ -14,6 +14,10 @@ const PLACES = {
     ),
     ...[`${STAGE}/play.ts`, `${STAGE}/cues.ts`],
   ],
+  /** How the takes become films, loops and pictures. */
+  cuts: ['edit', 'page.ts', 'films.ts', 'cut.mjs', 'mix.mjs', 'share.mjs'].map(
+    (part) => `tools/films/${part}`,
+  ),
 };
 
 const filesIn = (place: string): string[] =>

@@ -6,7 +6,7 @@ The trailer, the tutorial and the small loops in the README are made by code. Wh
 npm run films
 ```
 
-When something stops it, give the same command again: it goes on where it was. `npm run films -- trailer` makes only one film and what it needs. You need Google Chrome, a graphics card and [ffmpeg](https://ffmpeg.org). The titles are set with [HyperFrames](https://github.com/heygen-com/hyperframes), which `npx` downloads the first time.
+It makes one film after the other: first the loops, then the picture for shared links, the trailer and the tutorial. When something stops it, give the same command again: it goes on where it was, and what is done stays done. `npm run films -- duel trailer` makes only these, in this order. You need Google Chrome, a graphics card and [ffmpeg](https://ffmpeg.org). The titles are set with [HyperFrames](https://github.com/heygen-com/hyperframes), which `npx` downloads the first time.
 
 ## Before a release
 
@@ -16,7 +16,7 @@ Films are large, so they go into the repository only once for each version, afte
 2. Run `npm run films`. Use the computer for nothing else meanwhile. Two browsers film side by side. `LANES=3` in front of the command makes it three, but on a notebook with 16 GB a third one filled the memory and made the work only an eighth faster.
 3. Watch every film from beginning to end, with sound. A robot that drives differently can leave the picture.
 4. Do what the tutorial says, in the simulator, at the same time. Is every line there when you need it?
-5. Commit `docs/media`. What the README loads stays under 20 MB, and any other page under 10 MB. A test adds it up.
+5. Commit `docs/media` and `public/share.jpg`. What the README loads stays under 20 MB, and any other page under 10 MB. A test adds it up.
 6. Publish the release with the whole films from `dist-films/site`. [The command](../../.github/CONTRIBUTING.md#from-an-issue-to-a-release) is in the list for a release.
 
 The physics can change after a film was made. Then the same match ends differently in the simulator. The film is not wrong because of it: it shows the game, not a promise how a match ends.
@@ -93,12 +93,7 @@ The words of the tutorial need no times. The stage writes down when each key is 
 
 ## The picture of a shared link
 
-When somebody sends the address of the simulator in a chat, the chat shows [share.jpg](../../public/share.jpg). The page for phones shows the same picture before the film starts. It is the last picture of the take `share`, cut to 1200x630. The head of [index.html](../../index.html) says its size, and a test checks that. Take a new one when the robots or the light change much:
-
-```bash
-SIZE=1280x720 EVERY=2 node tools/films/shoot.mjs share
-ffmpeg -sseof -0.1 -i dist-films/takes/share.mp4 -vf crop=1280:672,scale=1200:630 -update 1 -q:v 4 public/share.jpg
-```
+When somebody sends the address of the simulator in a chat, the chat shows [share.jpg](../../public/share.jpg). The page for phones shows the same picture before the film starts. It comes from the end of the take `share`, cut to 1200x630. The head of [index.html](../../index.html) says its size, and a test checks that. `npm run films -- share` takes a new one.
 
 ## Why loops in the README
 

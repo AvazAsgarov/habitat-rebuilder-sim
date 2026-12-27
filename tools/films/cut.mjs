@@ -98,7 +98,9 @@ for (const film of names.length ? names : CUTS) {
     (_, before, take) => `"${(Number(before) + secondsOf(take)).toFixed(3)}"`,
   );
   writeFileSync(join(work, 'index.html'), page);
-  for (const [, take] of page.matchAll(/assets\/takes\/([\w-]+\.(?:mp4|js))/g)) {
+  // A film may show two pieces of one take.
+  const wanted = [...page.matchAll(/assets\/takes\/([\w-]+\.(?:mp4|js))/g)].map(([, name]) => name);
+  for (const take of new Set(wanted)) {
     const [from, to] = [join(OUT, 'takes', take), join(assets, 'takes', take)];
     if (take.endsWith('.mp4')) linkSync(from, to);
     else {

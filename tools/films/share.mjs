@@ -26,7 +26,7 @@ const size = (file) => `${file}: ${megabytes(file).toFixed(1)} MB`;
 for (const folder of [SITE, DOCS]) mkdirSync(folder, { recursive: true });
 const names = process.argv.slice(2);
 for (const film of names.length ? names : Object.keys(SHOWN)) {
-  const { width, loop, site } = SHOWN[film];
+  const { width, loop, site, link } = SHOWN[film];
   const { part, still } = secondsOf(film);
   const from = [join(OUT, `${film}.mp4`), join(OUT, 'takes', `${film}.mp4`)].find(existsSync);
   if (!from) throw new Error(`${film} is missing: run shoot.mjs and cut.mjs first`);
@@ -42,8 +42,22 @@ for (const film of names.length ? names : Object.keys(SHOWN)) {
     if (q < 16) throw new Error(`${film} does not fit into ${loop.most} MB: make its loop shorter`);
   }
   const at = [still < 0 ? '-sseof' : '-ss', String(still)];
-  const picture = join(DOCS, `${film}.jpg`);
-  ffmpeg(...at, '-i', from, '-frames:v', '1', '-vf', small, '-q:v', '3', picture);
+  // A rough draft keeps its hands off the picture that people get.
+  const picture = link && !process.env.MEDIA ? resolve(link) : join(DOCS, `${film}.jpg`);
+  const shape = link ? 'crop=iw:iw*630/1200,scale=1200:630:flags=lanczos' : small;
+  ffmpeg(
+    ...at,
+    '-i',
+    from,
+    '-frames:v',
+    '1',
+    '-vf',
+    `${shape},format=yuvj420p`,
+    '-q:v',
+    '3',
+    picture,
+  );
+  console.log(size(picture));
   if (!site) continue;
   const whole = join(SITE, `${film}.mp4`);
   const x264 = ['-c:v', 'libx264', '-preset', 'slow', '-crf', '22', '-pix_fmt', 'yuv420p'];
