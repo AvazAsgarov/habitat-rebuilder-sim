@@ -182,6 +182,7 @@ test('a break stops the match, and it can start again', async ({ page }) => {
   await expect(pause.getByText('Your calls are lost')).toBeHidden();
   await page.keyboard.press('Escape');
   await expect(pause).toBeHidden();
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
   // The drawings show the robot that is called. A small window hides them, but they are there.
   await page.keyboard.press('Space');
   await expect(desk(page).getByRole('button', { name: /^Go on/ })).toBeVisible();

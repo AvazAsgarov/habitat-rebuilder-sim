@@ -64,5 +64,5 @@ export function standing(
         points(rival?.name ?? 'Bot', other.total),
         points('Your penalties', penaltiesOf(own)),
       ]
-    : [...time, points('Score', own?.total), points('Penalties', own?.playPenalties)];
+    : [...time, points('Score', own?.total), points('Penalties', own && penaltiesOf(own))];
 }

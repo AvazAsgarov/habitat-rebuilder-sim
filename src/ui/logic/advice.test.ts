@@ -32,7 +32,7 @@ const advise = (
   more: Partial<OwnMatch> = {},
 ) =>
   adviceFor({
-    bill: { earned, end: [], play: [], total: 0, costliest },
+    bill: { earned, end: [], play: costliest ? [costliest] : [], total: 0, costliest },
     trees,
     treeValue: 140,
     measured: known,
@@ -83,6 +83,33 @@ test('a mistake comes first when it cost as much as a tree', () => {
     text: `This cost you 200. ${RULES['P-HIT'].tip}`,
   });
   expect(after(0, line('P-CROSS', 10)).title).toBe('Stay on your side');
+});
+
+describe('several mistakes', () => {
+  const [hit, crossing] = [line('P-HIT'), line('P-CROSS')];
+  const loose = line('P-LOOSE', 2);
+  /** One tree, and these penalties. The first one cost the most. */
+  const lost = (play: BillLine[], end: BillLine[], more: Partial<OwnMatch> = {}) =>
+    advise(1, [line('S-TREE')], null, measured, {
+      bill: { earned: [line('S-TREE')], end, play, total: 0, costliest: play[0]! },
+      ...more,
+    });
+
+  test('come first when together they cost as much as a tree, and the costliest is named', () => {
+    expect(lost([hit, crossing], [])).toEqual({
+      title: 'Do not hit the other robot',
+      text: `This cost you 100 of the 150 that you lost. ${RULES['P-HIT'].tip}`,
+    });
+    expect(lost([hit], [line('P-WALL')]).title).toBe('Try for 2 trees');
+    expect(lost([hit], [loose]).text).toContain('100 of the 200');
+  });
+
+  test('come first when the match would not have been lost without them', () => {
+    const defeat = (margin: number) => ({ defeat: { margin, reason: null } });
+    const few = [line('P-WALL')];
+    expect(lost([hit], few, defeat(120)).title).toBe('Do not hit the other robot');
+    expect(lost([hit], few, defeat(121)).title).toBe('Try for 2 trees');
+  });
 });
 
 test('a small mistake is the next step when there is no tree left to gain', () => {

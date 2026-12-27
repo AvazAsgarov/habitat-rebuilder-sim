@@ -18,6 +18,11 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - You see the field as soon as you see the menu. Until the 3D view is there, a still picture of it stands there, and nothing jumps when your robot appears.
 - On a slow computer the menu answers a click much sooner while the field is still being built.
 - The card of a penalty is low and wide now. You see more of the field below it, and it still says why you lost points.
+- A loose piece counts in "Penalties" on the board of a match without an opponent, too. The board said "Penalties 0" while the score was at −50. In every match, the points that you earned minus the penalties are now the score.
+- The result says what you earned and what you lost: "150 earned, 100 lost". When all your mistakes together cost as much as a tree, the advice is about the costliest one, not about the next tree.
+- Robot, Keys, Results and Settings are in view in every window now. With "Two trees in one container" as the next step, windows such as 1366 x 641 or 1280 x 720 cut them off.
+- On your first visit the title screen says what the game is about.
+- Crossing the border has one name everywhere. The card says where it happened.
 - The settings say what larger text costs: penalty cards cover more of the field.
 - With large text or in a small window no card and no list lies on the hint or on the keys any more. The penalty list, with `L`, shows the last five penalties and counts the others.
 - A cone that lies on the mat looks as if it lies. The dark spot below it was round, so it seemed to stand on its tip. Now the spot has the shape of what touches the floor: long below a lying cone, short below a block on its edge.
@@ -26,6 +31,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - In the last 30 seconds, pieces that lie close together share one sign: "3 × −50". In a small window with large text their signs covered the pieces before, and one of them stood at a container.
 - The strategy lab shows only scores that a match really had. Between two matches in the middle it counted halfway, and said "−15 points" with "−25" for penalties. Now the line and the row of each plan are one match, the one in the middle, and "Watch" opens this match.
 - "Faster" in Be the referee is a switch now: `→` or a click turns it on, the next one off, and the button is yellow while it is on. Before, you had to hold the key, and nothing said so. It stays on after a call.
+- After a break in Be the referee, the first `Space` stops the match on a slow computer, too. For up to two seconds the closed menu still took it.
 - Two players begin the same: both with the robot, the speed and the help that the first one plays with alone. Before, Blue could have Full speed and Red Calm, and nobody noticed. If you make a difference, the page says beside each name who has what, and the result names both speeds.
 - A hand that lies against the bumper can also stop the robot from turning. The display now says so there too, and names the key that lifts the hand.
 - Nobody gets three stars for luck any more. With Tree Lifter you got them in the ramp run when you ignored the advice to hold `Shift` over the bumper and the tree happened to stay. Now three stars take `Shift` only while the first wheels climb: 4.6 s at Normal and 4.0 s at Full. After a run the result says when to speed up again. The nursery rush with Tree Lifter also has harder stars at these two speeds. The stars that you have earned stay.

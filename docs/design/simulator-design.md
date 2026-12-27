@@ -104,7 +104,7 @@ A crew is one pair of hands: the page joins the keys of both, and the physics do
 
 ## The referee
 
-The display shows two numbers: the penalties so far, and the score if the match ended now.
+The display shows two numbers: the score if the match ended now, and all points that are lost at this moment. So a loose piece counts there as well, until somebody picks it up. What was earned, minus the penalties, is always the score.
 
 **Whose side is it?** The official tape only divides the planting area, so the simulator uses these zones:
 
@@ -171,7 +171,7 @@ The simulator cannot judge intent, so it never disqualifies. From a robot's seco
 
 **Why the bot had more trees.** After a defeat by trees, one sentence compares how both robots worked. It names the first cause that fits: nothing was brought, pieces did not become trees, less on every trip, a long time of standing, a slower trip, or fewer trips. `src/ui/logic/work.ts` has the order and the limits.
 
-**What to try next.** One order, never a list. A mistake that cost at least as much as a finished tree comes first, and so does one that alone lost the match. After a defeat the next is what makes up for the cause above, such as "Try Normal speed", with a button that plays the next match with it. Otherwise it is one more tree, up to what our automatic drivers reach with the same robot. When a match has finished a step of the learning path, the advice is one short line below it.
+**What to try next.** One order, never a list. Mistakes come first when all of them together cost at least as much as a finished tree, or lost the match. The advice then names the one that cost the most. Without an opponent, the points that were earned and the points that were lost stand below the score. After a defeat the next is what makes up for the cause above, such as "Try Normal speed", with a button that plays the next match with it. Otherwise it is one more tree, up to what our automatic drivers reach with the same robot. When a match has finished a step of the learning path, the advice is one short line below it.
 
 **The last keys of a match.** `Space` and `Enter` move a claw, and on a page they press a button. Whoever still plays when the clock ends would start the next match before anybody has seen the result. So the buttons of a page that comes by itself listen only when it has been on the screen for a second and all keys have been quiet for a second, or after three seconds at the latest. A page that somebody asks for waits for a quarter of a second. `src/ui/logic/quiet.ts` has the rule.
 
@@ -233,7 +233,7 @@ You need this only when you want to change the bot. A rule that nobody can notic
 
 ## Modes
 
-The home screen shows them under three words. Each has at most four entries, so everything stays in view on a small notebook, however many ways to play there are.
+The home screen shows them under three words. Each has at most four entries, so everything stays in view on a small notebook, however many ways to play there are. A test looks at windows from 360 to 1080 pixels high, with every mode chosen and every step on the yellow button. Before the first step is done, one sentence below the title says what the game is about.
 
 | | Mode | What the student does | What it teaches |
 |---|---|---|---|
