@@ -5,7 +5,7 @@ import { getRobot } from '../../robots';
 import { headingOf, wrapAngle, type Vec2 } from '../../shared/math';
 import type { WorldState } from '../../sim/types';
 import { START_POSES } from '../../spec/field';
-import { Session, type SessionUpdate } from '../index';
+import { Session, type SessionOptions, type SessionUpdate } from '../index';
 import { watchedWorld } from './watched-world';
 
 /** What the player did in one step. */
@@ -16,13 +16,12 @@ export interface Step {
 }
 
 /** The world of a session, and what it looked like last. */
-export async function startMatch(robotId: string) {
+export async function startMatch(
+  options: Pick<SessionOptions, 'robotId'> & Partial<SessionOptions>,
+) {
   const { makeWorld, look } = watchedWorld();
   const session = await Session.create(
-    {
-      ...{ modeId: 'solo-match', robotId, team: 'blue', level: 'easy', treeValue: 140, seed: 5 },
-      breakdowns: true,
-    },
+    { modeId: 'solo-match', team: 'blue', level: 'easy', treeValue: 140, seed: 5, ...options },
     makeWorld,
   );
   return { session, look };

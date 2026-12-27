@@ -2,6 +2,7 @@
 import { TREE } from '../../control/bot/stacks';
 import type { StateView } from '../../rules/state-view';
 import { isUpright } from '../../rules/support';
+import { robotOf } from '../../sim/robot-of';
 import type { PieceState } from '../../sim/types';
 import { insideRect, PLAN, rectToWorld, type FloorRect, type Team } from '../../spec/field';
 import type { PieceKind } from '../../spec/pieces';
@@ -52,8 +53,8 @@ export class Gathering {
 
   /** Call it once for every step. */
   update(view: StateView): void {
-    const { time, pieces, robots } = view.state;
-    const robot = robots.find(({ team }) => team === this.team)!;
+    const { time, pieces } = view.state;
+    const robot = robotOf(view.state, this.team);
     const held = this.hand.look(view);
     const heldIds = new Set(held.map(({ id }) => id));
     this.resting.update(view.state, (id) => (heldIds.has(id) ? 'held' : 'free'));

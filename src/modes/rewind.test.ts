@@ -95,7 +95,7 @@ const HARD: Record<string, (second: Second) => boolean> = {
 
 /** Plays the match once from start to end and writes down what there was. */
 async function playOnce(robotId: string) {
-  const { session, look } = await startMatch(robotId);
+  const { session, look } = await startMatch({ robotId, breakdowns: true });
   const driver = createRoughDriver(robotId);
   const steps: Step[] = [];
   const digests: number[] = [];
@@ -146,7 +146,7 @@ describe.each(ROBOTS.map(({ id }) => id))('%s', (robotId) => {
     ].sort((a, b) => a - b);
     for (const { name } of hard) missing.delete(name);
 
-    const { session } = await startMatch(robotId);
+    const { session } = await startMatch({ robotId, breakdowns: true });
     while (session.update().status.phase === 'countdown') session.step();
     let i = 0;
     const play = (until: number, name: string): void => {

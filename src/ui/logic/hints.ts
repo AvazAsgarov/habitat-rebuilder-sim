@@ -5,7 +5,7 @@ import type { SessionStatus } from '../../modes/types';
 import type { RobotDefinition } from '../../robots/types';
 import { BUMPER } from '../../spec/field';
 import type { Call, Job } from './calls';
-import { damageNow, type Driving } from './damage';
+import { damageNow, pullNow, type Driving } from './damage';
 import type { GoalLine } from './goal';
 import { inWords, type KeySigns } from './key-names';
 import { isOver } from './phase';
@@ -66,3 +66,25 @@ export function treeHint(
     ? drive(`Hold ${inWords(keys.of('slow'))} over the bumper, or the tree falls out.`)
     : NO_HINT;
 }
+
+/** All that one robot asks for. What the player plans to do comes from somewhere else. */
+export function hintsNow(
+  status: SessionStatus,
+  robot: RobotDefinition,
+  by: Pick<Driving, 'level' | 'pace'>,
+  keys: KeySigns,
+): Readonly<Record<'warning' | 'tree' | 'pull', Hint>> {
+  const { drill, remaining, damage } = status;
+  // In a drill a rescue ends the run, wherever it is.
+  const isRescueFree = !drill && status.robot.isRescueFree;
+  const driving = { ...by, remaining, isRescueFree };
+  return {
+    warning: warningNow(status, driving, keys),
+    tree: treeHint(status, robot, driving, keys),
+    pull: line(pullNow(damage?.[status.robot.team], driving, keys)),
+  };
+}
+
+/** The first one that has something to say. */
+export const firstOf = (...hints: readonly Hint[]): Hint =>
+  hints.find(({ text }) => text !== '') ?? NO_HINT;

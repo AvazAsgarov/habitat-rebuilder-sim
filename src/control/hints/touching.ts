@@ -12,3 +12,13 @@ export const touching = ({ contacts }: WorldState, robot: RobotState): BodyRef[]
     .filter(({ a, b }) => isPart(a, robot) !== isPart(b, robot))
     .map(({ a, b }) => (isPart(a, robot) ? b : a))
     .filter((ref) => ref !== 'mat');
+
+/** Whether its hand, with everything that moves on the robot, touches something of this kind. */
+export function handTouches(
+  { contacts }: WorldState,
+  { team }: RobotState,
+  isMeant: (ref: BodyRef) => boolean,
+): boolean {
+  const hand: BodyRef = `robot:${team}:mechanism`;
+  return contacts.some(({ a, b }) => (a === hand && isMeant(b)) || (b === hand && isMeant(a)));
+}

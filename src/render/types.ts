@@ -177,7 +177,8 @@ export interface GameView {
   playerAt(x: number): Team;
   /** Draws one picture; call it from requestAnimationFrame. */
   render(nowMs: number): void;
-  resize(width: number, height: number): void;
+  /** The window, and 1 rem of the page, in CSS pixels. */
+  resize(width: number, height: number, rem: number): void;
   stats(): ViewStats;
   dispose(): void;
 }

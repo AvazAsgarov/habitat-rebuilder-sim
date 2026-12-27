@@ -2,6 +2,7 @@
 import { rotate, type Vec2, type Vec3 } from '../../shared/math';
 import { getRobot } from '../../robots';
 import { turnsAbout } from '../../robots/placing';
+import { robotOf } from '../../sim/robot-of';
 import type { RobotState } from '../../sim/types';
 import { otherTeam, TEAMS, type Team } from '../../spec/field';
 import {
@@ -211,10 +212,13 @@ function noteRoom(encounter: Encounter, view: StateView): void {
 
 function roomBetween(view: StateView, claws: readonly Team[]): number {
   if (claws.length === 0) {
-    return gapBetween(robotOf(view, 'blue').footprint, robotOf(view, 'red').footprint);
+    return gapBetween(robotOf(view.state, 'blue').footprint, robotOf(view.state, 'red').footprint);
   }
   const rooms = claws.map((team) =>
-    gapBetween([flat(robotOf(view, team).toolPoint)], robotOf(view, otherTeam(team)).footprint),
+    gapBetween(
+      [flat(robotOf(view.state, team).toolPoint)],
+      robotOf(view.state, otherTeam(team)).footprint,
+    ),
   );
   return Math.min(...rooms);
 }
@@ -282,12 +286,9 @@ function notePush(encounter: Encounter, robot: RobotState, step: number): void {
   if (starters.length === 0) encounter.starters = [pusher];
 }
 
-const robotOf = ({ state }: StateView, team: Team): RobotState =>
-  state.robots.find((robot) => robot.team === team)!;
-
 /** Nobody counts for the speed that something else gave it. */
 function byItself(encounter: Encounter, view: StateView, team: Team): Motion {
-  const { position, velocity, yawRate } = robotOf(view, team);
+  const { position, velocity, yawRate } = robotOf(view.state, team);
   return {
     position,
     velocity: drives(encounter, team) ? velocity : [0, 0, 0],
@@ -342,8 +343,8 @@ function meetingPoint({ state, reaching }: StateView): Vec2 {
  */
 function closing(view: StateView, robots: Record<Team, Motion>): Record<Team, number> {
   const at = meetingPoint(view);
-  const blue = flat(robotOf(view, 'blue').position);
-  const red = flat(robotOf(view, 'red').position);
+  const blue = flat(robotOf(view.state, 'blue').position);
+  const red = flat(robotOf(view.state, 'red').position);
   const between = distance(blue, red) || 1;
   const towardsRed = ({ position, velocity, yawRate }: Motion): number =>
     ((velocity[0] + yawRate * (at[1] - position[2])) * (red[0] - blue[0]) +
