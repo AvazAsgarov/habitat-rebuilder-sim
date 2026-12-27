@@ -106,7 +106,7 @@
 }
 
 .sign-open {
-  background: #75818a;
+  background: var(--ink-faint);
 }
 
 .sign .icon {

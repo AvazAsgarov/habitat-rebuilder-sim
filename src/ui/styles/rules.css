@@ -158,7 +158,7 @@
 
 .tree-plan .second :is(rect, path) {
   fill: none;
-  stroke: #8b979f;
+  stroke: var(--line-dark);
   stroke-dasharray: 3 3;
 }
 

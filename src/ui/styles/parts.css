@@ -30,7 +30,7 @@
 
 .edge-rule path {
   fill: none;
-  stroke: #75818a;
+  stroke: var(--ink-faint);
   stroke-width: 1px;
   vector-effect: non-scaling-stroke;
 }
@@ -366,7 +366,7 @@
   min-width: 1.875rem;
   height: 1.875rem;
   padding: 0 0.35rem 0.1rem;
-  border: 1px solid #8b979f;
+  border: 1px solid var(--line-dark);
   border-bottom-width: 0.2rem;
   border-radius: 0.3rem;
   background: #fff;

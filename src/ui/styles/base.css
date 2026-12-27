@@ -12,12 +12,15 @@
   --lid-bright: #ffd23d;
   --rubber: #15191c;
   --rubber-line: #343c42;
+  --rubber-text: #c3ccd1;
   --ink: #15191c;
   --ink-soft: #46515a;
+  --ink-faint: #75818a;
   --sheet: #f2f5f6;
   --plate: #ffffff;
   --tile: #dde3e6;
   --line: #c2cbd0;
+  --line-dark: #8b979f;
 
   --display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --text: 'Barlow', 'Segoe UI', sans-serif;
@@ -208,7 +211,7 @@ legend {
   overflow: hidden auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: #8b979f transparent;
+  scrollbar-color: var(--line-dark) transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {

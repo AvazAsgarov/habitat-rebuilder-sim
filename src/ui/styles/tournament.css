@@ -63,7 +63,7 @@
   position: absolute;
   top: 1.75rem;
   right: calc(38% + 1.75rem);
-  color: #c3ccd1;
+  color: var(--rubber-text);
   font: 600 1.5rem/1 var(--display);
 }
 
@@ -101,7 +101,7 @@
   position: absolute;
   top: 0.4rem;
   left: 0.55rem;
-  color: #c3ccd1;
+  color: var(--rubber-text);
   font: 600 1.25rem/1 var(--display);
 }
 
@@ -111,7 +111,7 @@
 }
 
 .round > small {
-  color: #c3ccd1;
+  color: var(--rubber-text);
   font-size: 0.875rem;
   line-height: 1.2;
 }
@@ -264,7 +264,7 @@
 }
 
 .day-note {
-  color: #c3ccd1;
+  color: var(--rubber-text);
   font-size: 0.9375rem;
 }
 
@@ -281,7 +281,7 @@
 
 .day-table thead th {
   padding: 0 0.8rem 0.2rem;
-  color: #c3ccd1;
+  color: var(--rubber-text);
   font-size: 0.875rem;
   font-weight: 600;
   text-align: right;
@@ -388,7 +388,7 @@
 }
 
 .day-rival p {
-  color: #c3ccd1;
+  color: var(--rubber-text);
 }
 
 .day-words h3 {
