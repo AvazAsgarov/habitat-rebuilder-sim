@@ -86,14 +86,21 @@ describe('the field', () => {
     expect(highest(corners('mat'), Y)).toBeCloseTo(0, DIGITS);
   });
 
-  test('the walls stand around the playing area', () => {
-    const walls = corners('perimeter');
-    for (const axis of [X, Z]) {
-      const nearest = Math.min(...walls.map((corner) => Math.abs(corner[axis])));
-      expect(2 * nearest).toBeCloseTo(FIELD_SIZE, DIGITS);
-    }
-    expect(highest(walls, Y)).toBeCloseTo(WALL_HEIGHT, DIGITS);
-    expect(lowest(walls, Y)).toBeCloseTo(0, DIGITS);
+  test.each([
+    ['right', X, 1],
+    ['left', X, -1],
+    ['near', Z, 1],
+    ['far', Z, -1],
+  ] as const)('the %s wall stands at the edge of the playing area', (_, axis, side) => {
+    const across = axis === X ? Z : X;
+    // Seen from the middle of the field, its inner side is the nearest of all corners out there.
+    const outside = corners('perimeter').filter((corner) => side * corner[axis] > FIELD_SIZE / 4);
+    const nearest = Math.min(...outside.map((corner) => side * corner[axis]));
+    const face = outside.filter((corner) => side * corner[axis] - nearest < 1e-4);
+    expect(nearest).toBeCloseTo(FIELD_SIZE / 2, DIGITS);
+    expect(highest(face, Y)).toBeCloseTo(WALL_HEIGHT, DIGITS);
+    expect(lowest(face, Y)).toBeCloseTo(0, DIGITS);
+    expect(sizeOf(face, across)).toBeGreaterThanOrEqual(FIELD_SIZE);
   });
 
   test('the bumper goes from wall to wall, in the middle of its strip', () => {
