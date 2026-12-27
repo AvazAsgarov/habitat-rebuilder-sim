@@ -202,7 +202,7 @@ The bot is a driver like you. It presses the same keys, and it knows only what a
 
 **What it does next.** `plan.ts` lists what it could do: take a piece, set down what it holds, or carry a loose piece away. `errands.ts` finds the places on the field for it, and `ways.ts` searches the way. One number compares them all, in seconds: the drive, what may go wrong on the way, and how much less a thing brings than the best one.
 
-**When nothing works.** The longer it has no success, the more trouble it accepts: a way through loose pieces is better than no way. When it cannot turn any more, or has stood for 15 seconds, it asks for a rescue. If no robot has moved since the last one it does not ask again: the next one would change nothing. In the last 25 seconds a rescue is not worth its points.
+**When nothing works.** The longer it has no success, the more trouble it accepts: a way through loose pieces is better than no way. When it cannot turn any more, or has stood for 15 seconds, it asks for a rescue. If no robot has moved since the last one it does not ask again: the next one would change nothing. In the last 25 seconds a rescue is not worth its points. When it has not moved for 5 seconds, the display says why: it is stuck, it waits for a rescue, or it has finished. A hint for the player's own robot comes first.
 
 **The end of the match.** A piece in the hand costs 50 points when the time is over. So it takes only what it can also deliver in time. When there is no time left for a second try, a load that it cannot set down goes back into the nursery. With nothing left to do the bot drives back to its start.
 

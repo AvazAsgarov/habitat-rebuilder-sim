@@ -3,7 +3,7 @@ import type { Locator, Page } from '@playwright/test';
 import type { MatchResult, Moment } from '../../src/modes/types';
 import type { Work } from '../../src/modes/work';
 import { SKILLS } from '../../src/progress/path';
-import type { SavedResult } from '../../src/progress/types';
+import type { SavedResult, Settings } from '../../src/progress/types';
 import { ROBOTS } from '../../src/robots';
 import measured from '../../src/robots/measured.json' with { type: 'json' };
 import type { Team } from '../../src/spec/field';
@@ -20,6 +20,7 @@ import {
   clock,
   display,
   FIRST_PICTURE,
+  hintLine,
   leaveMatch,
   lostPoints,
   pauseMenu,
@@ -43,9 +44,13 @@ const scores = (blue: Counts, red: Counts) => ({
 });
 
 /** The match display at 2:00, with nothing on it. */
-async function play(page: Page, results: SavedResult[] = [], player: Team = 'blue'): Promise<Say> {
+async function play(
+  page: Page,
+  more: Partial<Settings> = {},
+  results: SavedResult[] = [],
+): Promise<Say> {
   const say = await makeUp(page);
-  const settings = { modeId: 'bot-match', botSkill: 'regular', side: player } as const;
+  const settings = { modeId: 'bot-match', botSkill: 'regular', ...more } as const;
   await visitWith(page, { settings, results });
   await startMatch(page);
   await say({
@@ -272,6 +277,30 @@ test('who does not get over the bumper or hangs on pieces reads what helps', asy
   await expect(fallen).toBeHidden();
 });
 
+for (const { width, height, textSize } of [
+  { width: 640, height: 360, textSize: 'normal' },
+  { width: 1366, height: 641, textSize: 'largest' },
+] as const) {
+  test(`with ${textSize} text at ${width} x ${height} a line says that the bot is stuck, but never over a hint for the own robot`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const say = await play(page, { textSize });
+    const line = hintLine(page);
+    const waits = 'The other robot is stuck. It waits for a rescue.';
+    await say({ status: { robot: robotStatus(), rivalStandstill: 'waits for rescue' } });
+    await expect(line).toHaveText(waits);
+    await expect(line).toBeInViewport({ ratio: 1 });
+    await say({ status: { robot: stuck } });
+    await expect(line).toHaveText('Turn to face across the bumper. Then drive.');
+    await say({ status: { robot: robotStatus() } });
+    await expect(line).toHaveText(waits);
+    // It moves again, or the hands of its team have come.
+    await say({ status: { rivalStandstill: undefined } });
+    await expect(line).toBeHidden();
+  });
+}
+
 test('from above, the hint stands beside the field, and goes back with the next camera', async ({
   page,
 }) => {
@@ -329,7 +358,7 @@ async function finish(
     work?: readonly [Work, Work];
   } = {},
 ): Promise<Locator> {
-  const say = await play(page, before, player);
+  const say = await play(page, { side: player }, before);
   const other = player === 'blue' ? 'red' : 'blue';
   await say({
     result: matchResult({
