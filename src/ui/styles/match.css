@@ -352,7 +352,12 @@
   max-width: 100%;
 }
 
+/* The link to the rule stands beside the words, while there is room. */
 .hint-place .card-words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.8rem;
   padding-block: 0.3rem 0.4rem;
 }
 
