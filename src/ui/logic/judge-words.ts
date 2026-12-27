@@ -4,6 +4,7 @@ import type { Mark } from '../../progress/marks';
 import { shareOf } from '../../progress/marks';
 import type { PenaltyId } from '../../spec/rules';
 import type { Ruling } from '../types';
+import { formatCount } from './format';
 import { reasonFor, SIDE_NAMES } from './team-words';
 
 export interface RulingWords {
@@ -46,9 +47,8 @@ export function rulingWords({ kind, call, violation }: Ruling): RulingWords {
 /** How many of all mistakes were seen. */
 export const seenLine = ({ right, missed }: Mark): string => `${right} of ${right + missed} seen`;
 
-const count = (many: number, one: string, more: string): string =>
-  many === 0 ? `no ${more}` : `${many} ${many === 1 ? one : more}`;
-export const wrongLine = ({ wrong }: Mark): string => count(wrong, 'wrong call', 'wrong calls');
+export const wrongLine = ({ wrong }: Mark): string =>
+  wrong === 0 ? 'no wrong calls' : formatCount(wrong, 'wrong call');
 
 /** The rule to look out for in the next match. Null when nothing was missed. */
 export function missedMost({ missed }: Pick<Judgement, 'missed'>): PenaltyId | null {
