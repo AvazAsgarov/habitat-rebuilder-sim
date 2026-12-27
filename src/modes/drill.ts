@@ -16,7 +16,10 @@ export interface Measure {
   readonly better: Better;
 }
 
-/** The values that earn one, two and three stars, in the unit of the measure. */
+/**
+ * The values that earn one, two and three stars, in the unit of the measure. NaN stands for a star that
+ * nobody can earn yet, because the drill was not measured with this robot.
+ */
 export type StarTargets = readonly [one: number, two: number, three: number];
 
 export type { Stars };

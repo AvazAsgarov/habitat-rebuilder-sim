@@ -18,6 +18,15 @@ export interface DrillRuns {
 /** The runs of one drill, for every robot and every robot speed. */
 export type Measured = Readonly<Record<string, Readonly<Record<Pace, DrillRuns>>>>;
 
+/** Undefined for a new drill or a new robot, until `npm run measure` has played it. */
+export function runsOf(course: string, { robotId, pace }: Driven): DrillRuns | undefined {
+  const robots: Readonly<Record<string, Partial<Measured[string]>>> | undefined =
+    data[course as keyof typeof data];
+  return robots?.[robotId]?.[pace];
+}
+
+const NOT_MEASURED: StarTargets = [NaN, NaN, NaN];
+
 /** How many of its runs a driver has to do this well in. In the others something may go wrong. */
 const SHARES = {
   /** The first star is for everybody who has learned what the drill is about. */
@@ -60,7 +69,10 @@ export function targetsFrom(
   return [first!, second!, third!];
 }
 
+/** Without measured runs a drill can be played, but not a single star can be earned. */
 export const starTargets =
-  (drill: keyof typeof data, better: Better, step: number, ease?: number) =>
-  ({ robotId, pace }: Driven): StarTargets =>
-    targetsFrom((data[drill] as Measured)[robotId]![pace], better, step, ease);
+  (drill: string, better: Better, step: number, ease?: number) =>
+  (driven: Driven): StarTargets => {
+    const runs = runsOf(drill, driven);
+    return runs ? targetsFrom(runs, better, step, ease) : NOT_MEASURED;
+  };
