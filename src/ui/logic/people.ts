@@ -5,7 +5,7 @@ import { chooseFor, friendOn, paceOf } from '../../progress';
 import type { Settings } from '../../progress/types';
 import type { RobotDefinition } from '../../robots/types';
 import type { Facing } from '../../spec/field';
-import { JOB_NAMES } from './calls';
+import { JOB_NAMES } from './crew-calls';
 import { robotOf } from './catalogue';
 import type { Owner, Person } from './key-zones';
 

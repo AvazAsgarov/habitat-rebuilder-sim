@@ -5,7 +5,7 @@ import { unpackTrack, type Run, type Track } from '../replay/track';
 import { headingOf } from '../shared/math';
 import type { StartPose } from '../spec/field';
 
-export interface RunToBeat {
+export interface BestTime {
   /** Its whole time. */
   readonly value: number;
   /** When it had done each step, in match time. */
@@ -41,7 +41,7 @@ export class Race {
   private way = -Infinity;
 
   constructor(
-    { value, steps, track }: RunToBeat,
+    { value, steps, track }: BestTime,
     private readonly ghost?: Ghost,
   ) {
     // The clock of a drill may start later than the match, for example at a line.

@@ -1,8 +1,8 @@
 # The three robots
 
-Three designs that a beginner team could build from the [REV kit](rev-kit.md). They exist so that students can compare ideas before they cut metal. All three share one chassis, so you compare how they handle the pieces and nothing else.
+Three designs that a beginner team could build from the [REV kit](rev-kit.md). All three share one chassis, so you compare how they handle the pieces and nothing else.
 
-Every size and every motor on this page is the one that the simulator uses. The robots are described as data in [`src/robots`](../../src/robots), and they are never adjusted to make a prediction come true.
+Every size and every motor on this page is the one that the simulator uses. The robots are data, in [`src/robots`](../../src/robots).
 
 | | Class Bot Plus | Tree Lifter | Roller Tube |
 |---|---|---|---|
@@ -35,10 +35,10 @@ The kit has 4 motors and 3 servos, and a robot has to start inside a cube of 50.
 
 <!-- measured:end -->
 
-Nobody types these numbers in. `npm run measure` lets an automatic driver play whole solo matches with each robot. It presses the same keys as a student.
+`npm run measure` writes this table. It lets an automatic driver play whole solo matches with each robot, with the same keys as a student.
 
-- **The exact driver** aims exactly and never waits. This is what the design can do.
-- **The learner** aims up to a centimetre off and thinks for half a second before each key. This is closer to your first week.
+- **The exact driver** aims exactly and never waits: what the design can do.
+- **The learner** aims up to a centimetre off and thinks for half a second before each key: closer to your first week.
 - **How far the hand may miss** counts for the most delicate pickup of that robot: it still picks up the piece and keeps what it holds.
 - **Claw and arm keys** are the keys of the recipe, and those that it needs again after a miss.
 - **Points** count 140 for a finished tree. The poster says 90, see [reading 1](../competition/rule-interpretations.md).
@@ -60,19 +60,17 @@ In a match against the bot it builds by the same recipes, with the same keys. He
 
 <!-- measured-bot:end -->
 
-`npm run measure:bot` writes this table. The robot, its keys, the physics and the points are the same for all of them, and for you. The levels differ in the [robot speed](../design/physics-notes.md#how-the-robot-follows-the-keys) that they choose, as you can too, and in how well they aim and how long they think. The result names both speeds.
+`npm run measure:bot` writes this table. The levels differ in the [robot speed](../design/physics-notes.md#how-the-robot-follows-the-keys) that they choose, as you can too, in how well they aim and in how long they think. All else is the same for them and for you.
 
 - **Rookie** drives at Calm, thinks before every key and sometimes comes down beside a piece. Its hand is not exact enough for two trees side by side, so every tree gets a container of its own.
 - **Regular** drives at Normal, thinks for a moment and rarely misses.
 - **Champion** drives at Full, aims exactly and never waits.
 
-**How it decides.** Again and again it lists what it could do next: take a piece, set down what it holds, or carry a loose piece off its side. For each of these it reckons the points, the seconds, and what could go wrong on the way: pieces in the way, a wall beside the hand, another robot. Then it does the best one. It knows only what you can see too. It never hits on purpose, and it pushes back only when the other robot started it.
-
-When another robot was in its way at one place, it tries another place first. When it finds no way at all, it asks for a rescue after some seconds, but not near the end, when a rescue costs more than it brings. With nothing left to do it drives back to its start. [How the bot is made](../design/simulator-design.md#the-bot) has the details, and what we measured about its rules.
+It never hits on purpose, and it pushes back only when the other robot started it. [The design](../design/simulator-design.md#the-bot) says how it decides.
 
 ### What we expected before measuring
 
-A prediction is worth more when it is written down before the test. These are ours, from the day the robots were designed, before any of them had driven.
+Write a prediction down before the test. These are ours, from before any of the robots had driven.
 
 | Robot | We expected | Compare it with |
 |---|---|---|
@@ -88,7 +86,7 @@ A prediction is worth more when it is written down before the test. These are ou
 
 One lost tree changes a match a lot. Trust the order of the robots more than the exact points. A test compares these sentences with the table, so they stay true after the next measurement.
 
-The prediction for Roller Tube was made for another design. It collected from the floor, with a roller ahead of the tube and a gate under it. While building it we saw that such a roller does not fit into a container next to a tree, so now the tube comes down over a piece from above. In a simulator that costs a few lines. In the workshop it costs new metal.
+The prediction for Roller Tube was made for another design. It collected from the floor, with a roller ahead of the tube. While building it we saw that such a roller does not fit into a container next to a tree, so now the tube comes down over a piece from above. In a simulator that costs a few lines, in the workshop new metal.
 
 ## The shared chassis
 
@@ -108,9 +106,9 @@ The prediction for Roller Tube was made for another design. It collected from th
 
 **Watch the chains.** Chains and bearings hang lower than the frame, 3 cm above the mat, and the bumper is 5 cm high. Straight over the bumper they pass. Along the bumper they can catch: in a test with solid chains Class Bot Plus got stuck in 10 of 24 tries at half speed or slower. In all of them it drove along the bumper, or at 20 degrees or less to it. The simulator lets the chains pass. A real robot needs a guard below them.
 
-**Why is one chain for two wheels good and bad?** A chain links the two wheels of a side. When one of them stands on foam or in the air, the other one gets the whole motor. That helps over the bumper and off a cone. At a wall it also lifts the front, and a robot with its hand high up can fall on its back. [What our program does about it](../design/physics-notes.md#how-the-robot-follows-the-keys).
+**Why is one chain for two wheels good and bad?** A chain links the two wheels of a side. When one of them stands on foam or in the air, the other one gets the whole motor. That helps over the bumper and off a cone. At a wall it also lifts the front, and a robot with its hand high up can fall on its back.
 
-**Why omni wheels behind?** Four grip wheels drag each other sideways when the robot turns. In the simulator a short tap on the turn key then did nothing, and a slightly longer one turned the robot 15 degrees at once. With two omni wheels behind, the robot turns around its front axle, close to the hand, and small taps give small turns. Both kinds of wheel are in the kit, so a real team can try the same comparison.
+**Why omni wheels behind?** Four grip wheels drag each other sideways when the robot turns. In the simulator a short tap on the turn key then did nothing, and a slightly longer one turned the robot 15 degrees at once. With two omni wheels behind, small taps give small turns, around the front axle, close to the hand. Both kinds of wheel are in the kit, so a real team can try it.
 
 ## Arm and lift
 
@@ -125,16 +123,14 @@ The motor turns a gear with 45 teeth, and that one turns a gear with 125 teeth. 
 
 ## What a team has to program
 
-A robot is not only metal. Motors and servos do nothing by themselves, and much of what makes our robots easy to drive is program. They help their driver from the first minute, the same way on all three. A real robot does this only when the team has written it:
+Motors and servos do nothing by themselves. Much of what makes our robots easy to drive is program, and a real robot does it only when the team has written it:
 
 - **One key moves the hand to the right height.** Each joint has to know its angle and stop there.
 - **It drives straight and keeps its speed,** also when a chain drags or the load gets heavier.
 - **It turns square to the bumper** before it climbs.
 - **It catches itself before it falls over.**
 
-Try it without: with Hard help you find every height yourself, and at Full speed nothing turns the robot square. That is closer to a robot whose program has just begun.
-
-[How our program does it](../design/physics-notes.md#how-the-robot-follows-the-keys). The page of each robot in the menu has the same list. It also names what the simulator leaves out: a guard below the chains, a program that saves the fuse, and a battery that gets weak. A real robot is also [a little slower](rev-kit.md#what-a-robot-from-this-kit-can-do).
+Try it without: with Hard help you find every height yourself, and at Full speed nothing turns the robot square. That is closer to a robot whose program has just begun. [How our program does it](../design/physics-notes.md#how-the-robot-follows-the-keys). The page of each robot in the menu has the same list. It also names what the simulator leaves out: a guard below the chains, a program that saves the fuse, and a battery that gets weak. A real robot is also [a little slower](rev-kit.md#what-a-robot-from-this-kit-can-do).
 
 ## Class Bot Plus
 
@@ -189,7 +185,7 @@ So do not stop when the raised hand hangs right over a piece. It would land 5 to
 
 ## Tree Lifter
 
-The lift carries a tall claw. It does not carry pieces one by one: it stacks the whole tree in the nursery, from the top down, and brings it in one trip.
+The lift carries a tall claw. It stacks the whole tree in the nursery, from the top down, and brings it in one trip.
 
 | Part | Value |
 |---|---|
@@ -212,7 +208,7 @@ The lift carries a tall claw. It does not carry pieces one by one: it stacks the
 
 **Natural limits**
 
-- **It stacks in the nursery, and nobody has said yet that this is allowed.** The official text allows any order, but does not mention stacking there. The simulator allows it, see [reading 9](../competition/rule-interpretations.md). If the answer is no, this robot has to bring one piece at a time, and its whole advantage is gone. **Ask the organisers before you build it.** Roller Tube stacks in the nursery too, but inside its tube, and never sets the stack down there. That is closer to plain collecting. Still, ask about both.
+- **It stacks in the nursery, and nobody has said yet that this is allowed.** The official text allows any order, but does not mention stacking there. The simulator allows it, see [reading 9](../competition/rule-interpretations.md). If the answer is no, this robot has to bring one piece at a time, and its whole advantage is gone. **Ask the organisers before you build it.** Roller Tube stacks in the nursery too, but inside its tube. That is closer to plain collecting. Still, ask about both.
 - **Two exact stops in the nursery.** The base of a cone is 7 mm smaller than a block all around. Come down further beside the middle than that, and the cone hangs over the edge.
 - **A tall load.** A whole tree is 20 cm tall and weighs 8 grams. Drive it like a tray full of glasses, above all in turns.
 - **Slow down at the bumper with a whole tree.** The robot tips there, and nothing but its own weight holds the cone down. At Normal and Full it falls out often: hold `Shift` until the back wheels are over. That takes a good second longer each time. [How often](#over-the-bumper-with-a-load).
@@ -232,7 +228,7 @@ The lift carries an upright tube that is open at the bottom. Two soft rollers at
 
 **Why in front and behind?** Our first version had the rollers left and right. With open arms the hand was 14.9 cm wide, and it hit the first tree or the wall when it set a second one beside it. Turned by a quarter, the same parts are 11 cm wide, and nothing is in their way.
 
-**Why a stop?** A block that comes in slanted can turn on its edge, and then it is three times as high. In our first version it pushed the cone up into the narrow end of the tube. The sides of a cone are so steep that friction held it there, also with open rollers, and no new cone fitted in. That spoiled 3 of 16 matches of the learner. A narrow bar did not help, because the tip slid past it. The plate does.
+**Why a stop?** A block that comes in slanted can turn on its edge, and then it is three times as high. In our first version it pushed the cone up into the narrow end of the tube. There friction held it, also with open rollers, and no new cone fitted in. That spoiled 3 of 16 matches of the learner.
 
 **How it builds a tree**
 
@@ -255,7 +251,7 @@ The lift carries an upright tube that is open at the bottom. Two soft rollers at
 
 ## What breaks in a crash
 
-Only with the setting "Breakdowns". It is the same for all three: a hit on the drive base takes the chain of the nearest wheel, a hit on the hand strips its servo. [The physics notes](../design/physics-notes.md#what-a-hard-hit-breaks) have the numbers.
+Only with the setting "Breakdowns". A hit on the drive base takes the chain of the nearest wheel, a hit on the hand strips its servo. [The physics notes](../design/physics-notes.md#what-a-hard-hit-breaks) have the numbers.
 
 | At full speed | Class Bot Plus | Tree Lifter | Roller Tube |
 |---|---|---|---|
@@ -280,7 +276,7 @@ Every robot took the load of one trip over the bumper 24 times, straight or slan
 | Calm | 0 | 0 | 0 |
 | Any, with `Shift` held | 0 | 0 | 0 |
 
-Only Tree Lifter carries a cone that nothing holds from above. An idea for its builders: a guide around the cone, so that it cannot tip. Then this robot, too, might cross at full speed. We have not built or tried it.
+Only Tree Lifter carries a cone that nothing holds from above. An idea for its builders, which we have not tried: a guide around the cone, so that it cannot tip.
 
 ## Shared limits
 

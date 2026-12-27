@@ -7,7 +7,6 @@ export const botMatch: ModeDefinition = {
   title: 'Full match',
   group: 'play',
   summary: 'Against a bot',
-  teaches: 'Choosing your next piece, and keeping clear of the other robot',
   seconds: MATCH_SECONDS,
   opponent: 'bot',
   createSetup: duelSetup,

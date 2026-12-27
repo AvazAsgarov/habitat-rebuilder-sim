@@ -13,7 +13,7 @@ import type { Edges } from '../../render/types';
 import type { RobotDefinition } from '../../robots/types';
 import type { RuleEvent } from '../../rules/types';
 import { otherTeam, type Team } from '../../spec/field';
-import { CALLS, CallWatch } from '../logic/calls';
+import { CALLS, CallWatch } from '../logic/crew-calls';
 import { robotOf } from '../logic/catalogue';
 import { formatCount } from '../logic/format';
 import { goalLine } from '../logic/goal';

@@ -23,48 +23,45 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 
 **New**
 
-- Tournament: five matches against five other teams, and one table. The teams get stronger, and each has a robot and a way to play of its own.
-- What the other teams score against each other comes from matches that our bots really played.
-- Between two matches you see the table, how the other teams played, the robot of the next opponent and what cost you most points so far. No clock runs there.
-- The countdown says which match of the day it is. Before the last one you read who is within reach, above and below you.
+- Tournament: five matches against five other teams, and one table. The teams get stronger, and each has a robot and a way to play of its own. What they score against each other comes from matches that our bots really played. One person can play it, or a crew of two on one robot.
+- Between two matches you see the table, the robot of the next opponent and what cost you most points so far. Before the last match you read who is within reach, above and below you. In the end you see how steady you were, and a button leads to the mode that trains your most expensive mistake.
 - You can stop after any match and go on another day. A match that you leave begins again with other pieces, and the table says so.
-- In the end you see how steady your five matches were, and a button leads to the mode that trains your most expensive mistake.
-- A crew of two on one robot can play a tournament, too.
 - The learning path ends with a tournament, as its fourteenth step.
-- Sound. Motors sing as fast as they turn and get louder when they work hard. Arm, lift, claw and rollers each have a voice of their own.
-- You hear the bumper under your wheels, foam that falls, a grip with and without a piece, a wall and another robot, each as loud as it was hard.
-- Short signals for the countdown, the start, the last ten seconds, the end, every placed piece, a finished tree, lost points, a penalty and a new leader.
-- A servo that holds a piece hums quietly.
-- Two players hear their robots side by side: the left one a little on the left, the right one a little on the right.
-- People in the hall murmur when two robots play against each other, and they get louder after a finished tree.
-- Replays can be heard, too, and so can the match that you judge. In slow motion everything sounds lower.
-- Off, low, medium and high in the settings and in the pause menu. `M` switches the sound off and on, and in a match of two `Y`. Before your first click everything is silent, and also in a pause and while another window is in front.
-- A full hall when you play against a bot or a friend, and in a tournament: barriers, a referee, tables of other teams and people who watch. They look round, and some of them lift their arms for a finished tree. A practice still has the hall to itself.
-- A scoreboard on a stand shows the time and both scores. In a replay it shows those of the moment that you see.
+- Sound. Motors sing as fast as they turn and get louder when they work hard. You hear the claw, the bumper under your wheels, foam that falls, a wall and another robot, each as loud as it was hard. A servo that holds a piece hums.
+- Short signals for the countdown, the last ten seconds, every placed piece, a finished tree, lost points, a penalty, a new leader and the end.
+- Off, low, medium and high in the settings and in the pause menu. `M` switches the sound off and on, and in a match of two `Y`. Before your first click everything is silent, and also in a pause.
+- Two players hear their robots side by side. Replays can be heard, too, and so can the match that you judge.
+- A full hall when two robots play against each other: barriers, a referee, tables of other teams, a scoreboard, and people who murmur and lift their arms for a finished tree. A practice still has the hall to itself.
 - Text size: normal, large or very large, in the settings and in the pause menu. The font size of your browser counts, too, and the signs over the field grow with it.
 
 **Better**
 
-- A scene in a replay says in a word whose it is, also in a small window. Before, only its colour did.
-- Two players in a small window see the row that their keys change. A window that is too narrow says what helps, and the keyboard check scrolls.
-- After a match that you have judged, every scene says in a word whose mistake it was.
-- With high contrast in Windows you see which answer is chosen, how long a bar is and which team is which. The drawings of the rules and the curves of the strategy lab stay on white paper.
-- While you judge a match, the Tab key stays on the page, and in the break it stays in the menu.
+- Every scene in a replay and after a judged match says in a word whose it is. Before, only its colour did.
+- With little room, a match for two robots says in words below the scores how many trees and penalties both have. Before, that was left out.
+- Two players in a small window see the row that their keys change, and a window that is too narrow says what helps.
+- With high contrast in Windows you see which answer is chosen, how long a bar is and which team is which.
+- While you judge a match, the Tab key stays on the page.
 - After a match of two friends your results say "Blue 230" and "Red 340".
 - A screen reader hears your points and the last 30 seconds in a solo match, and how many pieces you carry.
+- On a slow computer a match keeps up better with its clock. When it still runs in slow motion, the display says so. The clock slows down too, so you lose no time.
+- After you leave the strategy lab, its memory is free again.
 - When a chain is off, the display says which way the robot turns and which way to steer.
+- The bot no longer drives into a robot that stands still. It let go of the key too late, because a robot that is still getting faster rolls much farther. When two Champions play each other, a penalty for a hit is rare now: 2 in 54 matches, before 7.
+- When your robot has fallen over, the display says so. It names the key for a rescue and what that costs. Before, it could say that something holds the robot.
 - Robots no longer jump when they touch each other. In version 0.6.0 one did in 4 of 600 matches with rough driving.
-- Simpler sentences in many places, and places for trees that you can see on the scoreboard while they are empty.
+- The place where a limit matters now says it: what the last 30 seconds expect from you, how a real match is harder to judge, that no team has the small picture of the claw, and in Safari how long your results stay.
 
 **For contributors**
 
 - `src/modes/tournament` holds the teams and the table as pure functions. `npm run measure:tournament` plays the matches of the other teams. [How it works](design/simulator-design.md#tournament).
-- Style sheets ask for room with `@container page (width <= 71rem)` and not with a media query in pixels. [Why](design/simulator-design.md#for-everybody).
-- Matches of a bot that nobody watches go through the same `Session` as those in the app. So the numbers of the bot and of the other teams in a tournament have the same end: everything comes to rest first, for three seconds at most. The player for them is `src/modes/testing/play-bot.ts`.
 - `src/sound` is a new layer beside `src/render`. The page makes all sounds itself with the Web Audio API, without sound files and without packages. [How and why](design/simulator-design.md#sound).
+- Style sheets ask for room with `@container page (width <= 71rem)` and not with a media query in pixels. [Why](design/simulator-design.md#for-everybody).
+- Matches of a bot that nobody watches go through the same `Session` as those in the app. So all measured numbers have the same end: everything comes to rest first, for three seconds at most. The player for them is `src/modes/testing/play-bot.ts`.
 - GitHub shares the tests out by the seconds they take, so every group needs about the same time. `tests/groups` does it, and `node tools/checks/times.ts <runs>` reads the seconds anew from finished checks.
 
-## 0.7.0 Think like a team, not released yet
+## 0.7.0 Think like a team, 2026-12-27
+
+Compare plans, decide in the last 30 seconds, and judge a match yourself.
 
 **New**
 
@@ -76,10 +73,10 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 - Move the slider to any second and see how many points each plan has there.
 - The page says which plan earned the most, by how much and why. When it was only luck, it says that nobody can tell.
 - Watch one match with each plan in the replay, from the moment you choose.
-- Be the referee: two bots play and break the rules on purpose. `Space` stops the match, then you say who it was and which rule. You see at once whether you were right, with the scene from the replay. `→` makes the quiet parts faster.
+- Be the referee: two bots play and break the rules on purpose. `Space` stops the match, then you say who it was and which rule. You see at once whether you were right, with the scene from the replay. Hold `→`, and the quiet parts go by faster.
 - When time is up, you judge the last picture: loose pieces, pieces still in a hand, trees at the wall, trees that touch.
-- Ten matches. Together they have every kind of mistake. The result says which rules you saw and which you missed, and every scene can be watched again. The best mark of each match is kept.
-- A page with all rules: the finished tree with its numbers, and every penalty with a small picture. It opens from Think on the home screen, from the pause and from every penalty card.
+- Ten matches. Together they have every kind of mistake. The result says which rules you saw and which you missed, and every scene can be watched again. The best mark of each match is kept. The small pictures of the rules have the colours of the team that you call.
+- A page with all rules: the finished tree with its numbers, and every penalty with a small picture. The price says for what it counts: each piece, or each time. The page opens from Think on the home screen, from the pause and from every penalty card.
 - "Not clear yet" is the second half of that page. The official rules leave eight questions open that change how you play, and there you see what we count. Is a tree worth 140 or 90? May a robot stack in the nursery? A penalty that rests on such a decision says "Rule not clear" on its card, also in the replay.
 - Start direction: before a match you choose whether your robot looks at the containers or at the nursery. The official rules allow both, and toward the nursery you save the first turn. You find it in the settings. When you play against a friend, each of you chooses on the page for two. The bot and the drills start as always.
 
@@ -87,10 +84,12 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 
 - The page of each robot says in one line that a real robot is slower and that much of it is program. One click shows what your team has to write, and how to drive without that help.
 - The home screen has three parts: Play, Train and Think. Each remembers what you chose there last. The comparison of the robots has its place under Think.
+- You see it when a team touches its robot. Two hands in gloves come from above, hold it for the five seconds of a rescue and go away again. The sleeves have the colour of the team. They are there in every match, in the replay and in the matches that you judge.
+- Be the referee: a rescue inside the own Starting Plot is no mistake. Whoever calls it now reads why.
 - The menu is there much sooner, and you can use it while the field is still being built behind it. If you press Start before that, the match begins as soon as the field is ready.
 - On a slow computer the clock and the keys now wait for the first picture of a match. Before, the display was there while the keys did nothing yet.
 - Safari: the choices on the home screen and in the pause menu stand in line again, `Backspace` can no longer leave the page, and `Enter` starts what you clicked last.
-- A browser that is too old for the simulator says so. The page stayed empty before.
+- A browser that is too old for the simulator now shows what you can do. The page stayed empty before.
 - The ring under the hand changes its size as calmly on a fast screen as on a slow one.
 
 **Changed**
@@ -100,7 +99,7 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 
 **For contributors**
 
-- `npm run measure:lab` plays the matches of the strategy lab without a page.
+- `npm run measure:lab` plays the matches of the strategy lab without a page. `npm run measure:judged` chooses the matches to judge and writes down what there is to call.
 - When GitHub measures drills or judged matches and a command fails, it stops. A test compares the robots, drills and matches in these workflows with the code, so a new robot is not forgotten.
 - A mode says in `group` where the home screen shows it. A page is one line in `src/ui/screens/home/index.ts`.
 - A match can begin in the middle: with pieces in the containers, one to three pieces in the claw, and what was charged before. The claw takes them before the clock starts, so the physics holds them.

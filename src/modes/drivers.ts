@@ -4,6 +4,7 @@ import {
   BumperWatch,
   ConeWatch,
   ContainerWatch,
+  FallenWatch,
   HandWatch,
   HoldWatch,
   RescueKey,
@@ -11,6 +12,7 @@ import {
   type ConeMemory,
   type ContainerMemory,
   type DriverMemory,
+  type FallenMemory,
   type HandMemory,
   type HoldMemory,
   type WayOff,
@@ -34,6 +36,7 @@ export interface PlayerMemory {
   readonly container: ContainerMemory;
   readonly cone: ConeMemory;
   readonly hold: HoldMemory;
+  readonly fallen: FallenMemory;
   readonly fastest: Pace;
 }
 
@@ -45,6 +48,7 @@ export class Player implements Bot {
   private readonly containerWatch = new ContainerWatch();
   private readonly coneWatch = new ConeWatch();
   private readonly holdWatch = new HoldWatch();
+  private readonly fallenWatch = new FallenWatch();
   private readonly rescueKey = new RescueKey();
   private held: ReadonlySet<Action> = new Set();
   private pressed = new Set<Action>();
@@ -69,6 +73,7 @@ export class Player implements Bot {
       container: this.containerWatch.save(),
       cone: this.coneWatch.save(),
       hold: this.holdWatch.save(),
+      fallen: this.fallenWatch.save(),
       fastest: this.fastestPace,
     };
   }
@@ -77,16 +82,23 @@ export class Player implements Bot {
    * The keys that are down now stay down: they belong to the present and not to the past. The speed
    * is a setting: it stays as the player has chosen it since.
    */
-  restore({ driver, bumper, hand, container, cone, hold, fastest }: PlayerMemory): void {
+  restore(memory: PlayerMemory): void {
+    const { driver, bumper, hand, container, cone, hold, fallen, fastest } = memory;
     this.driver.restore(driver);
     this.bumperWatch.restore(bumper);
     this.handWatch.restore(hand);
     this.containerWatch.restore(container);
     this.coneWatch.restore(cone);
     this.holdWatch.restore(hold);
+    this.fallenWatch.restore(fallen);
     this.rescueKey.forget();
     this.fastestPace = faster(this.pace, fastest);
     this.forgetPresses();
+  }
+
+  /** The robot lies on its back or its side, and only a rescue gets it up. */
+  get hasFallen(): boolean {
+    return this.fallenWatch.hasFallen;
   }
 
   /** The robot drives on the bumper and does not get across. */
@@ -153,8 +165,10 @@ export class Player implements Bot {
     this.handWatch.update(state, robot, driven ? 'drive' : turns ? 'turn' : null, dt);
     this.containerWatch.update(state, robot, driven === 'back', dt);
     this.coneWatch.update(state, robot, dt);
+    this.fallenWatch.update(robot, dt);
     // The others know the reason, so they say it better.
-    const isKnown = this.isStuckOnBumper || this.isHandAtBumper || this.wayOffCone !== null;
+    const isAtBumper = this.isStuckOnBumper || this.isHandAtBumper;
+    const isKnown = isAtBumper || this.wayOffCone !== null || this.hasFallen;
     if (isKnown) this.holdWatch.forget();
     else this.holdWatch.update(state, robot, driven, dt);
     return {

@@ -10,7 +10,7 @@ import {
   type Side,
 } from '../control';
 import type { Team } from '../spec/field';
-import { HeldKeys } from './keyboard';
+import { HeldKeys } from './held-keys';
 import type { Hands } from './protocol';
 
 type PageKeys = KeySet['page'][Side];

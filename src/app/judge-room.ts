@@ -44,7 +44,7 @@ const BEHIND = 1;
  */
 const HEAD_START = 6;
 const LONGEST_START = 24;
-const NOTHING: Truth = { type: 'truth', log: [], known: 0, end: null };
+const NOTHING: Truth = { type: 'truth', log: [], free: [], known: 0, end: null };
 
 const SIDES = TEAMS.map((team) => ({ team, part: 'side' }) as const);
 const LOOKS: readonly Overview[] = ['field', ...SIDES];
@@ -127,7 +127,7 @@ export class JudgeRoom implements JudgeActions {
   /** The prepared match begins. */
   open(): void {
     this.book = new CallBook();
-    this.book.learn(this.truth.log);
+    this.book.learn(this.truth.log, this.truth.free);
     this.time = 0;
     this.headStart = HEAD_START;
     this.team = this.rule = this.ruling = this.playback = this.picture = null;
@@ -150,7 +150,7 @@ export class JudgeRoom implements JudgeActions {
     // What comes before the field still belongs to the match before.
     if (!this.ready) return;
     this.truth = truth;
-    this.book.learn(truth.log);
+    this.book.learn(truth.log, truth.free);
   }
 
   whistle(): void {
@@ -360,7 +360,7 @@ export class JudgeRoom implements JudgeActions {
     this.team = this.rule = null;
     // It is still there to be found. So the answer does not give it away, and the match stays.
     if (isWrong(verdict)) this.ruling = { kind: verdict.kind, call, violation: null };
-    else if (verdict.kind !== 'nothing') {
+    else if ('violation' in verdict) {
       this.back = 'watch';
       this.stage = 'ruled';
       this.show({ kind: verdict.kind, call, violation: verdict.violation });

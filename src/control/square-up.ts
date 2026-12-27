@@ -1,3 +1,4 @@
+/** Turns a robot on the bumper until it looks across, because a slanted one does not get over. */
 import { clamp, headingOf, wrapAngle } from '../shared/math';
 import type { RobotState } from '../sim/types';
 import { degrees } from '../spec/units';

@@ -1,3 +1,4 @@
+/** Every penalty during play. A new one is one file plus one line here. */
 import type { RobotState } from '../../sim/types';
 import type { StateView } from '../state-view';
 import type { RuleEvent } from '../types';
@@ -9,7 +10,6 @@ import { looseRule } from './loose';
 import { touchRule } from './touch';
 import type { PlayRule } from './types';
 
-/** Every penalty during play. A new one is one file plus one line here. */
 const PLAY_RULES = {
   cross: crossRule,
   touch: touchRule,

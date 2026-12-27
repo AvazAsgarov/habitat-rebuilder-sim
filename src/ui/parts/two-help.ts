@@ -5,7 +5,7 @@ import type { RobotDefinition } from '../../robots/types';
 import { crewSigns, friendSigns, nameOf } from '../logic/key-names';
 import { keyZones } from '../logic/key-zones';
 import { OWNER_NAMES, peopleOf } from '../logic/people';
-import { callList } from './calls';
+import { callList } from './crew-calls';
 import { el } from './dom';
 import { createKeyboard } from './keyboard';
 import { keycaps } from './keycaps';

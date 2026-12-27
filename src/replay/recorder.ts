@@ -22,8 +22,9 @@ export interface Look<Note> {
   /** Seconds since the start: the time that was asked for, or the nearest end of the recording. */
   readonly time: number;
   readonly scene: SceneFrame;
-  /** The last note at or before this time. */
+  /** The last note at or before this time, and when it was written. */
   readonly note: Note;
+  readonly noted: number;
 }
 
 /**
@@ -97,7 +98,10 @@ export class Recorder<Note> {
     const pressed = segment.dents[sample];
     const dents = isExact ? pressed?.slice() : blendDents(pressed, next.dents[nextSample], share);
     const scene = { ...this.sceneOf(numbers), ...(dents && { dents }) };
-    return { time: shown, scene, note: segment.notes[sample]! };
+    return {
+      ...{ time: shown, scene },
+      ...{ note: segment.notes[sample]!, noted: from / this.world.rate },
+    };
   }
 
   /** Forgets everything after a time. */

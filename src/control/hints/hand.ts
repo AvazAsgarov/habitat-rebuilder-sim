@@ -1,3 +1,7 @@
+/**
+ * Notices a robot whose low hand holds it at the bumper: the hand gets there before the wheels, so
+ * that they never get on, or it lies against the bumper and stops the robot from turning.
+ */
 import { headingOf, wrapAngle } from '../../shared/math';
 import type { RobotState, WorldState } from '../../sim/types';
 import { degrees } from '../../spec/units';
@@ -22,10 +26,6 @@ export interface HandMemory {
   readonly needsHelp: boolean;
 }
 
-/**
- * Notices a robot whose low hand holds it at the bumper: the hand gets there before the wheels, so
- * that they never get on, or it lies against the bumper and stops the robot from turning.
- */
 export class HandWatch {
   /** True from the moment the hint should appear until the hand is off the bumper. */
   needsHelp = false;

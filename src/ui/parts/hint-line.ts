@@ -1,7 +1,7 @@
 /** The one line below the scoreboard, with the keys for it. */
-import { JOB_NAMES } from '../logic/calls';
+import { JOB_NAMES } from '../logic/crew-calls';
 import type { Hint } from '../logic/hints';
-import { bubble } from './calls';
+import { bubble } from './crew-calls';
 import { el } from './dom';
 import { icon } from './icons';
 import { keysInOrder } from './keycaps';

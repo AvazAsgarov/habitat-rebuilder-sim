@@ -11,7 +11,6 @@ export const nurseryRush: ModeDefinition = {
   title: 'Nursery rush',
   group: 'train',
   summary: 'A tree\u2019s pieces, before the bot',
-  teaches: 'Picking the right pieces fast and bringing them home',
   // Long before that, one of the two has a set. The clock is for two robots that are stuck.
   seconds: MATCH_SECONDS,
   opponent: 'bot',

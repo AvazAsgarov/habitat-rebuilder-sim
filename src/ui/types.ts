@@ -1,3 +1,4 @@
+/** All that the page control (`src/app`) and the menus say to each other. */
 import type { ReplaySpeed } from '../control';
 import type { BuildingPlan } from '../control/bot';
 import type { Clip, Span } from '../modes/clips';
@@ -241,7 +242,7 @@ export interface JudgedResult {
 }
 
 /** Why the picture or the match is slow, as far as the page can tell. */
-export type SpeedHelp = 'no-card' | 'slow' | 'slow-at-lowest';
+export type SpeedHelp = 'no-card' | 'slow-motion' | 'slow' | 'slow-at-lowest';
 
 /** Menus and match display as plain HTML over the canvas. */
 export interface GameUi {

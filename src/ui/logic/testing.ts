@@ -92,7 +92,7 @@ export const bestRun = (change: Partial<BestRun> = {}): BestRun => ({
 export const robotStatus = (change: Partial<RobotStatus> = {}): RobotStatus => ({
   ...{ team: 'blue', speed: 0, current: 0, toolPoint: [-1, 0.2, 0.9] },
   ...{ gripClosed: false, isHandOpening: false, carrying: 0, cones: 0, loose: 0 },
-  ...{ isStuckOnBumper: false, isHandAtBumper: false, isHandInContainer: false },
+  ...{ hasFallen: false, isStuckOnBumper: false, isHandAtBumper: false, isHandInContainer: false },
   ...{ wayOffCone: null, wayFree: null, isKeepingFree: false },
   ...{ rescueIn: null, isRescueAsked: false, isRescueFree: false },
   ...change,

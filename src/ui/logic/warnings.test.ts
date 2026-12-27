@@ -3,6 +3,7 @@ import {
   carriedLook,
   coneHint,
   containerHint,
+  fallenHint,
   handHint,
   holdHint,
   isFinalStretch,
@@ -55,6 +56,24 @@ test('the hint for a low hand at the bumper names the key that lifts it on this 
 test('the hint for a hand that is still in a container names the same key', () => {
   expect(containerHint('easy')).toBe('The hand is still in the container. Lift it with 3.');
   expect(containerHint('hard')).toBe('The hand is still in the container. Lift it with E.');
+});
+
+test('the hint for a robot that has fallen over says what gets it up, and the price', () => {
+  const now = { remaining: 100, isRescueFree: false };
+  expect(fallenHint(now, false)).toBe(
+    'Your robot has fallen over. Press T to lift it up (\u221250).',
+  );
+  expect(fallenHint({ ...now, remaining: null }, false)).toBe(fallenHint(now, false));
+  expect(fallenHint({ ...now, isRescueFree: true }, false)).toContain('(free here).');
+  // In a drill a rescue ends the run, so it has no price.
+  expect(fallenHint(now, true)).toBe('Your robot has fallen over. Start again with Backspace.');
+});
+
+test('near the end nobody is told to pay for a rescue that no longer pays', () => {
+  const late = { remaining: 24, isRescueFree: false };
+  expect(fallenHint(late, false)).toBe('Your robot has fallen over. Too late for a rescue.');
+  expect(fallenHint({ ...late, remaining: 25 }, false)).toContain('Press T');
+  expect(fallenHint({ ...late, isRescueFree: true }, false)).toContain('Press T');
 });
 
 test('the hint for a robot that something holds names the key', () => {

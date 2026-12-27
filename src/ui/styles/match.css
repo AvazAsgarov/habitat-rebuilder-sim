@@ -168,7 +168,8 @@
   min-width: 11.5rem;
 }
 
-.match .key {
+/* Small ones leave more room for the field. */
+:is(.match, .match-two, .replay) .key {
   min-width: 1.4rem;
   height: 1.4rem;
   font-size: 0.875rem;
@@ -351,7 +352,12 @@
   max-width: 100%;
 }
 
+/* The link to the rule stands beside the words, while there is room. */
 .hint-place .card-words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.8rem;
   padding-block: 0.3rem 0.4rem;
 }
 

@@ -7,7 +7,6 @@ export const soloMatch: ModeDefinition = {
   title: 'Solo match',
   group: 'play',
   summary: `${MATCH_SECONDS / 60} minutes`,
-  teaches: 'Planning your trips and finishing with a clean side',
   seconds: MATCH_SECONDS,
   createSetup: soloSetup,
 };
