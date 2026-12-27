@@ -180,8 +180,6 @@ export interface GameView {
   playerAt(x: number): Team;
   /** Draws one picture; call it from requestAnimationFrame. */
   render(nowMs: number): void;
-  /** The page leaves this picture out, for the good of the match. So the next one is not late. */
-  leaveOut(nowMs: number): void;
   /** The window, and 1 rem of the page, in CSS pixels. */
   resize(width: number, height: number, rem: number): void;
   stats(): ViewStats;

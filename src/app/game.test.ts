@@ -430,45 +430,6 @@ test('the next input goes out with the picture, once the last one is answered', 
   expect(inputs()).toBe(2);
 });
 
-test('a match that stays late draws every second picture only, until it is on time again', () => {
-  /** How many of the next ten pictures are drawn. */
-  const drawn = (): number => {
-    view.render!.mockClear();
-    for (let i = 0; i < 10; i++) picture(performance.now() + (i * 1000) / 60);
-    return view.render!.mock.calls.length;
-  };
-  startMatch();
-  expect(drawn()).toBe(10);
-  const beLate = (seconds: number): void => {
-    for (let second = 0; second < seconds; second++) {
-      update({}, { isSlow: true });
-      vi.advanceTimersByTime(1000);
-    }
-  };
-  const takeABreak = (): void => {
-    actions.pause();
-    // What was on its way may still come. It says nothing about the computer, and neither does the break.
-    update();
-    vi.advanceTimersByTime(60_000);
-    actions.resume();
-  };
-  beLate(3);
-  takeABreak();
-  expect(drawn()).toBe(10);
-  beLate(3);
-  expect(drawn()).toBe(5);
-  expect(view.leaveOut).toHaveBeenCalledTimes(5);
-  update();
-  takeABreak();
-  update();
-  expect(drawn()).toBe(5);
-  for (let second = 0; second < 17; second++) {
-    update();
-    vi.advanceTimersByTime(1000);
-  }
-  expect(drawn()).toBe(10);
-});
-
 describe('the sound', () => {
   const volumes = (): unknown[] => sound.setVolume!.mock.calls.map(([volume]) => volume);
   /** What is heard in the hall can be seen there, too. */
