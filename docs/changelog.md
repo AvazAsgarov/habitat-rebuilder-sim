@@ -7,6 +7,8 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 **Better**
 
 - On your first visit, the first match begins one second sooner, and three seconds sooner on a slow line. What it needs is on its way while you read the menu.
+- You see the field as soon as you see the menu. Until the 3D view is there, a still picture of it stands there, and nothing jumps when your robot appears.
+- The menu answers faster, above all on a slow computer while the field is still being built.
 - The card of a penalty is low and wide now. You see more of the field below it, and it still says why you lost points.
 - With large text or in a small window no card and no list lies on the hint or on the keys any more. The penalty list, with `L`, shows the last five penalties and counts the others.
 - A robot that races towards the driver stays in the picture. At Full speed it could sink behind the keys for a second.

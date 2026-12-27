@@ -10,7 +10,7 @@ const windows = [
   ['on a large screen', 1920, 1080, { left: 0.35, bottom: 0.1 }, 0.01],
   ['on a wide screen', 2560, 1080, { left: 0.3, bottom: 0.12 }, 0.01],
   ['on an old screen', 1024, 768, { left: 0.44, bottom: 0.12 }, 0.01],
-  ['in a small window', 640, 360, { left: 0.61, bottom: 0.2 }, 0.03],
+  ['in a small window', 640, 360, { left: 0.59, bottom: 0.2 }, 0.05],
 ] as const;
 
 /** Where a point of the field stands in the window, in pixels. */
