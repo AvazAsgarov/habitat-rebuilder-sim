@@ -22,6 +22,8 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - People in the hall murmur when two robots play against each other, and they get louder after a finished tree.
 - Replays can be heard, too, and so can the match that you judge. In slow motion everything sounds lower.
 - Off, low, medium and high in the settings and in the pause menu. `M` switches the sound off and on, and in a match of two `Y`. Before your first click everything is silent, and also in a pause and while another window is in front.
+- A full hall when you play against a bot or a friend, and in a tournament: barriers, a referee, tables of other teams and people who watch. They look round, and some of them lift their arms for a finished tree. A practice still has the hall to itself.
+- A scoreboard on a stand shows the time and both scores. In a replay it shows those of the moment that you see.
 - Text size: normal, large or very large, in the settings and in the pause menu. The font size of your browser counts, too.
 
 **Better**

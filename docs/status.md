@@ -114,7 +114,7 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 **On the screen**
 
 - From the driver's place the robot hides the container in the large picture. The small picture beside it shows it, but it is a camera that no team has in a real match.
-- The hall around the field is empty: no people, no tables, no other teams. Its final look belongs to phase 8.
+- The people in the hall have no faces, and they do not walk.
 - Very large text is twice the normal size only where the window has room for it: 1.7 times at 1366 x 641. Zooming in the browser makes the text less than twice as large, too, because it takes room away.
 - Nobody who needs larger text, high contrast or a screen reader has tried the pages yet. We checked them with a script and with our own eyes.
 - Holding the right Shift key for 8 seconds can open a Windows question about Filter Keys. The left one does not.

@@ -510,6 +510,24 @@ With larger text the same window has less room. That is why the style sheets ask
 
 `tests/e2e/access.spec.ts` tries this in a browser. With very large text, and in a window of 640 x 360, it goes through all pages and looks for every word and button that nobody could reach.
 
+## The hall
+
+A match against another robot should feel like the day of the match. So the hall is full: barriers, a referee at a table and one at the corner, a scoreboard, tables where other teams work on their robots, and people who watch. You see people exactly where you [hear them](#sound). When you are alone on the field, the same room is empty and quiet. A learner needs nobody who looks on.
+
+**The pieces come first.** The field has the strongest colours in every picture. Clothes, banners and tables have calm colours, and a little air lies over them, as over everything that is far away. Behind the containers the floor stays free. From the places of the drivers you see legs, barriers and the feet of the scoreboard there, never a face or a banner.
+
+**Nobody is in the way.** Whoever comes between your camera and the field fades away. So the free camera can go round the field, and your own driver never blocks your view.
+
+**People are models.** They look like the small figures in a model of a house: true sizes, simple shapes, no faces. They stand, look round every few seconds and shift their weight. For a finished tree some of them lift their arms, at the end of a match most of them do. In a pause and in a replay that stands still they stand still, too. They never move when the computer is set to less motion.
+
+**The scoreboard** shows the time and both scores from the same message as the display. In a replay it shows those of the moment that is replayed. It stands at the back barrier, at the height of the eyes. A board that hangs high looks grand, but a camera that follows a robot hardly ever sees it. Hold the camera low, and the board is in the picture. In the usual picture of the drivers it stays behind the match display.
+
+**No names.** The banners have a small plant and nothing else. There is no school, no company and no logo in the hall, and no real person.
+
+**How it is made.** Everything comes from code. Nothing is downloaded. The light is worked out once, when the hall is built: daylight, the sun through the windows and the soft shade in every corner. It is then part of the colours, so a picture needs no extra lamp and no extra shadow. The people of one part of the hall are a single mesh, and the graphics chip moves their heads and arms. The menu builds the hall last, after the field and all robots, in small steps after each picture. So the menu answers as fast as without it, and the match does not have to wait for it. Every new part is drawn once where nobody sees it, because the first drawing takes many times as long as all later ones. Whoever presses Start before the hall is done waits a little longer for the first picture of the match, and then everybody is there.
+
+**What it may cost.** At most 1.5 ms for each picture, on the notebook that all our speed numbers come from. The hall has six parts, from the most important to the least: barriers with the referee's table and the scoreboard, people at the barriers, tables, the teams at them, the steps at the back wall, the people on them. Each part [says what it costs](physics-notes.md#drawing), and the quality of the picture decides which ones there is time for. A window in two halves has the same hall: each half shows half as much, so both together cost no more. On the lowest quality the hall is empty. The automatic quality empties it first when pictures come a little late, and only then makes them coarser. On a much slower computer an empty hall would not be enough, so both happen in the same moment.
+
 ## Phases
 
 Every phase ends in something complete: tests pass, documents match the code, the site is updated, and a release is published. Work can stop after any phase and continue later.

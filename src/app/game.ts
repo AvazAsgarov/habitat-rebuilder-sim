@@ -86,7 +86,7 @@ function sideToShow(result: MatchResult): Pick<MatchResult, 'team' | 'score'> {
   return hasLost ? opponent : result;
 }
 
-/** Bots drive, so one robot is as loud as the other. It is a match to learn from, without a crowd. */
+/** Bots drive, so one robot is as loud as the other. */
 const onlyWatching = ({ robots }: WorldSetup): Listeners => ({
   players: [TEAM_AT.left, TEAM_AT.right].filter((team) => robots.some((one) => one.team === team)),
 });
@@ -119,6 +119,8 @@ export class Game implements UiActions {
   private seed = 0;
   /** Two people share the robot in this match. */
   private isCrew = false;
+  /** People have come to watch this match. */
+  private crowd = false;
   /** The match of the tournament that is played now, and who is on the other side. */
   private round: NextMatch | null = null;
   /** The step of the path that the match leads to now: when one is done, the next one follows. */
@@ -270,6 +272,7 @@ export class Game implements UiActions {
     this.lab.stop();
     this.judge.forget();
     this.mode = mode;
+    this.crowd = hasSpectators(mode);
     this.team = this.isAgainstFriend ? TEAM_AT.left : side;
     const { robotId, level, pace, facing } = this.choiceOf();
     this.asked = this.step;
@@ -326,7 +329,8 @@ export class Game implements UiActions {
   private loadBots(mode: ModeDefinition): void {
     this.mode = mode;
     this.step = this.round = this.next = null;
-    this.isCrew = false;
+    // It is a match to learn from. A scoreboard in the hall would also tell a referee the answers.
+    this.isCrew = this.crowd = false;
     this.team = TEAM_AT.left;
     this.people = People.alone(this.team);
     this.screen = 'loading';
@@ -588,13 +592,14 @@ export class Game implements UiActions {
   }
 
   private viewOptions(): ViewOptions {
+    const { crowd } = this;
     const { quality, pieceLook } = this.settingsHere;
     const picture = ({ camera, level }: FriendSettings) => ({ camera, aimGuide: level !== 'hard' });
     if (!this.isAgainstFriend || this.screen === 'home') {
-      return { quality, pieceLook, ...picture(this.settingsHere) };
+      return { quality, pieceLook, crowd, ...picture(this.settingsHere) };
     }
     const friend = picture(this.choiceOf(TEAM_AT.right));
-    return { quality, pieceLook, ...picture(this.choiceOf()), friend };
+    return { quality, pieceLook, crowd, ...picture(this.choiceOf()), friend };
   }
 
   private keyUp(event: KeyboardEvent): void {
@@ -853,9 +858,7 @@ export class Game implements UiActions {
     const { isJudged } = this.mode;
     this.expect({
       setup,
-      listeners: isJudged
-        ? onlyWatching(setup)
-        : { players: this.teams, crowd: hasSpectators(this.mode) },
+      listeners: isJudged ? onlyWatching(setup) : { players: this.teams, crowd: this.crowd },
       arrange: () => {
         this.view.push(first.scene, first.status, performance.now());
         if (isJudged) this.view.lookOver('field');
