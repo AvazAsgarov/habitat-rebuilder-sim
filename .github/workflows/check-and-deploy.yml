@@ -29,6 +29,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run format:check
+      # A branch may try out a tournament with too few matches or an unfinished bot. Players must not get it.
+      - name: No trial matches in a release
+        if: github.base_ref == 'main' || github.ref == 'refs/heads/main'
+        run: |
+          grep '"isTrial": false' src/modes/tournament/match-book.json
       - run: npm run build
       # The whole films are too large for the repository. Without them the page is published all the same.
       - run: node tools/films/bring.ts "$GITHUB_REPOSITORY" dist/films
