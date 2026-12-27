@@ -3,6 +3,7 @@ import { Mesh, type Texture } from 'three';
 import {
   FIELD_SIZE,
   MAT_TILE,
+  NURSERY,
   PLAN,
   rectToWorld,
   TAPE_WIDTH,
@@ -16,7 +17,7 @@ import { surfaceMaterial } from '../shade/surface';
 /** Real tape is 0.4 mm thick; one more tenth keeps far pictures free of flicker. */
 const TAPE_HEIGHT = 0.0005;
 
-const { bluePlot, redPlot, nursery, blueTape, redTape } = PLAN;
+const { bluePlot, redPlot, blueTape, redTape } = PLAN;
 const inner = (rect: FloorRect, sides: Partial<Record<keyof FloorRect, true>>): FloorRect => ({
   minX: rect.minX + (sides.minX ? TAPE_WIDTH : 0),
   maxX: rect.maxX - (sides.maxX ? TAPE_WIDTH : 0),
@@ -38,7 +39,7 @@ export function tapeStrips(): { color: keyof typeof TAPE_COLOR; rect: FloorRect 
       { color, rect: side },
     ];
   };
-  const field = rectToWorld(nursery);
+  const field = NURSERY;
   const free = inner(field, { minX: true, maxX: true, minZ: true });
   return [
     { color: 'blue', rect: rectToWorld(blueTape) },

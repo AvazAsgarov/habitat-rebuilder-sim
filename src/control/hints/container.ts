@@ -1,4 +1,4 @@
-import type { BodyRef, RobotState, WorldState } from '../sim/types';
+import type { BodyRef, RobotState, WorldState } from '../../sim/types';
 
 /** Seconds of driving back without leaving the container. */
 const PATIENCE = 2;

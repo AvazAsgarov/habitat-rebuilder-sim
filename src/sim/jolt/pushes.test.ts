@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import type { Vec3 } from '../../shared/math';
+import { GRAVITY } from '../../spec/units';
 import type { SimBody } from './body';
 import { Engine, LAYER, loadJolt } from './engine';
 import { PushReader } from './pushes';
 import { box, cylinder } from './shapes';
 
 const STEP = 1 / 120;
-const GRAVITY = 9.81;
 const MASS = 2;
 const SIZE = 0.1;
 let engine: Engine;

@@ -1,6 +1,6 @@
 import { dot, rotate, type Vec2, type Vec3 } from '../shared/math';
 import type { RobotState } from '../sim/types';
-import { isOnBumper } from './bumper-hint';
+import { isOnBumper } from './bumper';
 
 /** Speeds in m/s in the direction of the key: the robot gets on, or something throws it back. */
 const GETS_ON = 0.05;

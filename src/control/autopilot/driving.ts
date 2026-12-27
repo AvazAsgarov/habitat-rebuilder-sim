@@ -31,7 +31,7 @@ export const headingOn = (from: Point, { to, backwards }: Leg): number =>
 export const BEND = degrees(25);
 
 /** The robot can steer from this leg into the next one. */
-export function flowsInto(start: Point, leg: Leg, next: Leg): boolean {
+function flowsInto(start: Point, leg: Leg, next: Leg): boolean {
   const corner = { x: leg.to[0], z: leg.to[1] };
   const change = wrapAngle(headingOn(corner, next) - headingOn(start, leg));
   return leg.backwards === next.backwards && Math.abs(change) < BEND;

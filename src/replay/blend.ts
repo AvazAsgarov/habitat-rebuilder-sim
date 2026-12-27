@@ -1,9 +1,6 @@
 /** Positions between two recorded pictures. */
+import { DENT_STRIDE, STRIDE } from '../sim/frame';
 
-/** Numbers per body, as in a SceneFrame: x y z and the quaternion x y z w. */
-export const STRIDE = 7;
-/** Numbers per dent, as in a SceneFrame: the place, and the way that the foam gives. */
-const DENT_STRIDE = 6;
 /** Farther than this from one picture to the next is no movement: a rescue, or a piece that was put back. */
 const JUMP = 0.2;
 

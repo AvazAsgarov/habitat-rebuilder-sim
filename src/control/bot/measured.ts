@@ -11,7 +11,7 @@ export interface BotMeasurement extends Readonly<Record<BotSkill, MatchAverage>>
   readonly robotId: string;
 }
 
-export const BOT_MEASURED: readonly BotMeasurement[] = data;
+const BOT_MEASURED: readonly BotMeasurement[] = data;
 
 export const botMeasuredOf = (robotId: string): BotMeasurement | undefined =>
   BOT_MEASURED.find((entry) => entry.robotId === robotId);

@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { fromAxisAngle, IDENTITY } from '../shared/math';
 import { BLOCK, CONE, type PieceKind } from '../spec/pieces';
+import { GRAVITY } from '../spec/units';
 import { landedBy, type Recorded } from './landing';
 
-const GRAVITY = 9.81;
 const LET_GO = 10;
 
 interface Falling {
