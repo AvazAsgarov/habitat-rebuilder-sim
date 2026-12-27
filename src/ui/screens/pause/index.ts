@@ -1,18 +1,12 @@
 /** The pause menu: what to do next on the left, the keys and the way to a tree on the right. */
-import { SIDES, TEAM_AT, type Side } from '../../../control';
+import { TEAM_AT, type Side } from '../../../control';
 import { allowsRewind } from '../../../modes';
 import type { Rival } from '../../../modes/tournament';
 import type { ModeDefinition, SessionStatus } from '../../../modes/types';
 import { paceOf } from '../../../progress';
 import type { Settings, Volume } from '../../../progress/types';
-import { otherTeam } from '../../../spec/field';
-import { penaltiesOf } from '../../logic/bill';
-import { robotOf } from '../../logic/catalogue';
-import { runFacts } from '../../logic/drill';
-import { formatClock, formatPoints } from '../../logic/format';
 import { pageKey } from '../../logic/key-names';
 import { fitsTwo, TOO_NARROW } from '../../logic/halves';
-import { LEVEL_NAMES, SKILL_NAMES } from '../../logic/names';
 import { choiceOf, choose } from '../../logic/people';
 import { QUIET_MS } from '../../logic/quiet';
 import { SIDE_NAMES } from '../../logic/team-words';
@@ -32,6 +26,7 @@ import {
 import { mainButton, sheet } from '../../parts/sheet';
 import type { UiActions, UiData } from '../../types';
 import { createHelp } from './help';
+import { playedWith, standing } from './standing';
 
 export interface Paused {
   readonly settings: Settings;
@@ -44,9 +39,6 @@ export interface Paused {
   /** In a tournament: the team of the other robot. */
   readonly rival: Rival | null;
 }
-
-const fact = (name: string, value: string): HTMLElement =>
-  el('span', {}, `${name} `, el('strong', {}, value));
 
 export interface PauseScreen {
   readonly element: HTMLElement;
@@ -62,12 +54,10 @@ export interface PauseScreen {
 
 export function createPause(data: UiData, actions: UiActions, finish: () => void): PauseScreen {
   let settings: Settings;
-  let isCrew = false;
-  let shownMode: ModeDefinition | null = null;
-  /** The name on the scoreboard. */
-  let botName = 'Bot';
+  /** As the match stopped. `settings` goes on from there. */
+  let paused: Paused | null = null;
   /** `crew` in the settings is only what the two chose last, and here counts who plays. */
-  const shared = (): Settings => ({ ...settings, crew: isCrew });
+  const shared = (): Settings => ({ ...settings, crew: paused?.isCrew ?? false });
   const change = (part: Partial<Settings>): void => {
     settings = { ...settings, ...part };
     actions.changeSettings(settings);
@@ -166,7 +156,7 @@ export function createPause(data: UiData, actions: UiActions, finish: () => void
   );
   const guard = quietButtons(element);
 
-  const isFriends = (): boolean => shownMode?.opponent === 'friend';
+  const isFriends = (): boolean => paused?.mode?.opponent === 'friend';
 
   const checkWidth = (): void => {
     const isNarrow = isFriends() && !fitsTwo(window.innerWidth);
@@ -175,29 +165,8 @@ export function createPause(data: UiData, actions: UiActions, finish: () => void
   };
   window.addEventListener('resize', checkWidth);
 
-  /** Where the match stands. */
   function update(status: SessionStatus | null): void {
-    const drill = shownMode?.drill;
-    const own = status?.scores[status.robot.team];
-    const bot = status?.scores[otherTeam(status.robot.team)];
-    const left = status?.remaining ?? null;
-    const points = (name: string, value = 0): HTMLElement => fact(name, formatPoints(value));
-    facts.replaceChildren(
-      ...[
-        left === null ? null : el('span', {}, el('strong', {}, formatClock(left)), ' left'),
-        ...(drill
-          ? runFacts(status?.drill, drill.measure).map((args) => fact(...args))
-          : [
-              points(isFriends() ? SIDE_NAMES.blue : bot ? 'You' : 'Score', own?.total),
-              bot ? points(isFriends() ? SIDE_NAMES.red : botName, bot.total) : null,
-              isFriends()
-                ? null
-                : bot && own
-                  ? points('Your penalties', penaltiesOf(own))
-                  : points('Penalties', own?.playPenalties),
-            ]),
-      ].filter((fact) => fact !== null),
-    );
+    facts.replaceChildren(...standing(paused!, status));
     const isOnRewind = document.activeElement === rewind;
     replay.disabled = !status?.elapsed;
     rewind.disabled = !status?.canRewind;
@@ -212,11 +181,10 @@ export function createPause(data: UiData, actions: UiActions, finish: () => void
       settings = { ...settings, volume: value };
       volume.set(value);
     },
-    show(paused) {
-      const { mode, status } = paused;
-      ({ settings, isCrew } = paused);
-      shownMode = mode;
-      const { level } = settings;
+    show(next) {
+      paused = next;
+      ({ settings } = next);
+      const { mode, status, rival, isFree } = next;
       const drill = mode?.drill;
       const areFriends = isFriends();
       pace.set(paceOf(settings));
@@ -229,40 +197,20 @@ export function createPause(data: UiData, actions: UiActions, finish: () => void
       quality.set(settings.quality);
       volume.set(settings.volume);
       text.set(settings.textSize);
-      camera.set(paused.isFree ? null : settings.camera);
-      const left = status?.remaining ?? null;
-      const isBotThere = mode?.opponent !== undefined && !areFriends;
-      botName = paused.rival?.name ?? 'Bot';
-      const bot = paused.rival?.name ?? `the ${SKILL_NAMES[settings.botSkill]} bot`;
-      const against = isBotThere ? ` against ${bot}` : '';
-      const together = isCrew ? ', one robot together' : '';
-      const robot = (robotId: string): HTMLElement => el('strong', {}, robotOf(data, robotId).name);
-      playing.replaceChildren(
-        ...(areFriends
-          ? SIDES.flatMap((side) => {
-              const chosen = choiceOf(shared(), side);
-              const who = `${SIDE_NAMES[TEAM_AT[side]]}: `;
-              return [who, robot(chosen.robotId), `, ${LEVEL_NAMES[chosen.level]}. `];
-            })
-          : [
-              robot(settings.robotId),
-              `, ${LEVEL_NAMES[level]}. ${mode?.title ?? ''}${against}${together}.`,
-            ]),
-      );
+      camera.set(isFree ? null : settings.camera);
+      playing.replaceChildren(...playedWith(data, next));
       finishing.data = drill ? 'End the run' : 'End and count the score';
       ending.data = drill
         ? drill.situations
           ? 'Your points stay as they are'
           : 'Unfinished, it earns no star'
-        : (isBotThere || areFriends) && left
+        : mode?.opponent && status?.remaining
           ? 'Then nobody wins'
           : 'Saved in your results';
       starting.data = drill ? 'Again' : 'Start again';
       // A match of a tournament is played to its end, or it does not count.
-      end.hidden = restart.hidden = paused.rival !== null;
-      leaving.textContent = paused.rival
-        ? 'This match begins again, with other pieces'
-        : 'Without saving';
+      end.hidden = restart.hidden = rival !== null;
+      leaving.textContent = rival ? 'This match begins again, with other pieces' : 'Without saving';
       rewind.hidden = mode === null || !allowsRewind(mode);
       update(status);
       help.show(mode);
@@ -271,7 +219,7 @@ export function createPause(data: UiData, actions: UiActions, finish: () => void
     settings: () => settings,
     focus() {
       // One of two people asks for it, or it comes by itself when another window is in front.
-      const isSurprise = isCrew || isFriends() || !document.hasFocus();
+      const isSurprise = paused?.isCrew || isFriends() || !document.hasFocus();
       if (isSurprise) guard.arm(QUIET_MS);
       else guard.ask();
       help.leaveCheck();
