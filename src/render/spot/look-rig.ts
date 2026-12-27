@@ -1,5 +1,5 @@
 /** The camera of a replay that stays at the spot where the referee decided. The player turns it. */
-import { clamp, wrapAngle } from '../../shared/math';
+import { add, clamp, wrapAngle, type Vec3 } from '../../shared/math';
 import type { CameraPose, Rig, Subject } from '../cameras';
 import { Follow } from '../follow';
 import { HAND } from '../free-camera';
@@ -13,6 +13,10 @@ import { WayRound } from './way-round';
 /** What a held key does in a second: radians, and the power by which the distance changes. */
 const PACE = { round: 1.5, up: 0.9, nearer: 0.9 } as const;
 const STANDS: SpotWalk = { right: 0, up: 0, nearer: 0 };
+/** Seconds in which the picture catches up with a robot. */
+const CALM = 0.6;
+const STAYS: Vec3 = [0, 0, 0];
+
 export class LookRig implements Rig {
   private azimuth: number;
   private elevation: number;
@@ -22,6 +26,7 @@ export class LookRig implements Rig {
   private readonly distance = new Follow(0.25);
   private readonly fov = new Follow(0.25);
   private readonly shift = [new Follow(0.25), new Follow(0.25)] as const;
+  private readonly withRobot = [new Follow(CALM), new Follow(CALM)] as const;
   private readonly way: WayRound;
 
   constructor(
@@ -29,6 +34,8 @@ export class LookRig implements Rig {
     private readonly angle: Angle,
     /** Everything the camera must not go into, as it is in the picture now. */
     private readonly skins: () => Skins,
+    /** The spot is a robot, and `extent` tells what is round it. */
+    private readonly isWithRobot = false,
   ) {
     ({ azimuth: this.azimuth, elevation: this.elevation } = angle);
     this.way = new WayRound(extent.middle);
@@ -56,7 +63,7 @@ export class LookRig implements Rig {
     this.near = 1;
   }
 
-  update({ aspect, covered }: Subject, dt: number): CameraPose {
+  update({ aspect, covered, robot }: Subject, dt: number): CameraPose {
     // Always for the chosen side: when the player walks round the spot, the distance is theirs.
     const { distance, fov, edges } = fitOf(this.extent, this.angle, aspect, covered);
     const { right, up: higher, nearer } = this.walking;
@@ -75,9 +82,11 @@ export class LookRig implements Rig {
       azimuth: turned.update(this.azimuth, dt),
       elevation: raised.update(this.elevation, dt),
     };
+    const gone = this.isWithRobot ? this.goWith(robot, dt) : STAYS;
+    const isFree = (point: Vec3): boolean => this.skins().isFree(add(point, gone));
     return {
-      position: [...this.way.update(goal, this.skins(), dt)],
-      target: [...this.extent.middle],
+      position: [...add(this.way.update(goal, { isFree }, dt), gone)],
+      target: [...add(this.extent.middle, gone)],
       fov: this.fov.update(fov, dt),
       up: [0, 1, 0],
       shift: [
@@ -85,5 +94,11 @@ export class LookRig implements Rig {
         above.update(edges.bottom - edges.top, dt),
       ],
     };
+  }
+
+  /** How far the robot is from where `extent` lies. The picture goes along calmly. */
+  private goWith([x, , z]: Vec3, dt: number): Vec3 {
+    const [across, along] = this.withRobot;
+    return [across.update(x, dt), 0, along.update(z, dt)];
   }
 }

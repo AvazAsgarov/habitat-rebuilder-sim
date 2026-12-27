@@ -34,7 +34,7 @@ export class WayRound {
   constructor(private readonly target: Vec3) {}
 
   /** The place for the next picture on the way to `goal`. */
-  update(goal: Place, skins: Skins, dt: number): Vec3 {
+  update(goal: Place, skins: Pick<Skins, 'isFree'>, dt: number): Vec3 {
     const isFree = (hand: Place, detour: Detour): boolean =>
       skins.isFree(this.positionOf(hand, detour));
     if (!this.hand) {

@@ -82,8 +82,9 @@ export class ReplayPicture {
   lookOver(place: Overview): void {
     this.isOpen = true;
     this.isCut = false;
-    const { extent, angle } = overviewOf(place);
-    const rig = new LookRig(extent, angle, () => this.skins);
+    const { extent, angle, isWithRobot } = overviewOf(place);
+    if (place !== 'field') this.eye.team = place.team;
+    const rig = new LookRig(extent, angle, () => this.skins, isWithRobot);
     this.eye.cameraman.lookAt(rig, !this.isOn, (point) => this.skins.isFree(point));
   }
 
