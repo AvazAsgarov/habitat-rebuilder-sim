@@ -42,12 +42,10 @@ describe('the trailer', () => {
 
   test('says one thing at a time, long enough to read it', () => {
     const lines = shots.flatMap(({ take, words = [] }) =>
-      words
-        .filter(({ look }) => look !== 'label')
-        .map(({ text, from, to }) => {
-          const begin = beginOf(shots, take);
-          return { text, from: begin + from, to: begin + to };
-        }),
+      words.map(({ text, from, to }) => {
+        const begin = beginOf(shots, take);
+        return { text, from: begin + from, to: begin + to };
+      }),
     );
     lines.forEach(({ text, from, to }, i) => {
       // Half a second to see that there is something, and a second for six words.

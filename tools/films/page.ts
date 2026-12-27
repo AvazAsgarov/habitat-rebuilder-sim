@@ -5,8 +5,8 @@ export interface Words {
   /** Seconds after the beginning of the shot. They may stay into the next shots. */
   readonly from: number;
   readonly to: number;
-  /** A yellow strip, one lower down, or the small black one above it. */
-  readonly look?: 'title' | 'title-low' | 'label';
+  /** Where the yellow strip lies. Without it below on the left. */
+  readonly place?: 'top-right';
 }
 export interface Shot {
   readonly take: string;
@@ -40,12 +40,11 @@ export function pageOf(title: string, shots: readonly Shot[]): string {
     clips.push(
       `<video ${clip(`${take}-take`, 'take', begin, seconds, 0)} src="assets/takes/${take}.mp4" muted playsinline></video>`,
     );
-    words.forEach(({ text, from, to, look = 'title' }, i) => {
+    words.forEach(({ text, from, to, place = 'low' }, i) => {
       const id = `${take}-words-${i}`;
       if (begin + to > total) throw new Error(`"${text}" stays longer than the film`);
-      const [style, track] = look === 'label' ? ['label', 2] : [`title ${look}`, 1];
       clips.push(
-        `<div ${clip(id, style, begin + from, to - from, track)}><div id="${id}-strip">${tape(text)}</div></div>`,
+        `<div ${clip(id, `title title-${place}`, begin + from, to - from, 1)}><div id="${id}-strip">${tape(text)}</div></div>`,
       );
       moves.push(`lay(tl, '#${id}-strip', ${begin + from}, ${begin + to});`);
     });

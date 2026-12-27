@@ -74,12 +74,12 @@ export type Wish =
    * Blue finishes a tree and then breaks this rule, once and as its only penalty. Without these
    * points it would not have lost the match.
    */
-  | { readonly lostThrough: RuleId }
+  | { readonly lostThrough: RuleId; readonly twoColours: true }
   /** This rule costs the blue robot points within so many seconds. */
   | { readonly rule: RuleId; readonly within: number }
   /**
-   * So many trees of the blue robot within so many seconds. With `twoColours` the blocks of the
-   * first one differ: two of the same colour look like one thick block.
+   * So many trees of the blue robot within so many seconds. With `twoColours`, here and above, the
+   * blocks of the first one differ: two of the same colour look like one thick block.
    */
   | { readonly trees: number; readonly within: number; readonly twoColours?: true };
 

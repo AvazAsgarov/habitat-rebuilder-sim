@@ -7,17 +7,20 @@
 import type { Shot } from '../../page';
 
 export const shots: readonly Shot[] = [
-  { take: 'hall', seconds: 4, words: [{ text: 'Three minutes', from: 1.1, to: 3.8 }] },
-  { take: 'start', seconds: 2.2 },
+  { take: 'start', seconds: 6, words: [{ text: 'Three minutes', from: 0.7, to: 3.4 }] },
   // These words stay over the cuts to the blocks.
   { take: 'cone', seconds: 2, words: [{ text: 'A cone and two blocks', from: 0.3, to: 4 }] },
   { take: 'block-one', seconds: 1.1 },
   { take: 'block-two', seconds: 1.3 },
   { take: 'bumper', seconds: 2.2 },
   { take: 'tree', seconds: 2.2, words: [{ text: 'One tree', from: 0.55, to: 2.1 }] },
-  { take: 'penalty', seconds: 3.2 },
+  { take: 'penalty', seconds: 3.1 },
   { take: 'lost', seconds: 2.6, words: [{ text: 'Lost', from: 0.5, to: 2.5 }] },
-  { take: 'replay-penalty', seconds: 4.8, words: [{ text: 'See why', from: 0.4, to: 2.2 }] },
+  {
+    take: 'replay-penalty',
+    seconds: 4.8,
+    words: [{ text: 'See why', from: 0.3, to: 2.2, place: 'top-right' }],
+  },
   { take: 'drill', seconds: 3.2, words: [{ text: 'Beat your best run', from: 0.3, to: 3.1 }] },
   { take: 'referee', seconds: 4.2, words: [{ text: 'Be the referee', from: 0.2, to: 2 }] },
   { take: 'lab', seconds: 4, words: [{ text: 'Compare plans', from: 0.2, to: 2.2 }] },

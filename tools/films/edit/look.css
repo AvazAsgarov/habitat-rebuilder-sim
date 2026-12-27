@@ -69,24 +69,6 @@ body {
   );
 }
 
-/* A smaller strip of black rubber tape above the yellow one. */
-.label {
-  position: absolute;
-  left: 104px;
-  bottom: 268px;
-  z-index: 11;
-  filter: drop-shadow(0 5px 10px rgb(10 14 17 / 0.3));
-}
-
-.label .tape {
-  padding: 8px 36px 12px 30px;
-  background: #15191c;
-  color: #fff;
-  font: 700 58px/1 'Barlow Condensed';
-  letter-spacing: 0;
-  rotate: 0.7deg;
-}
-
 /* The end of a film: the name and the address, below what the picture shows. */
 .closing {
   position: absolute;
@@ -119,9 +101,12 @@ body {
   rotate: -0.4deg;
 }
 
-/* The countdown hangs from the upper edge, so this goes to the lower one. */
-.title-low {
-  bottom: 22px;
+/* Where a card lies below. */
+.title-top-right {
+  top: 74px;
+  right: 104px;
+  bottom: auto;
+  left: auto;
 }
 
 /* In a tutorial the keys lie below, so the steps go to the upper edge. */

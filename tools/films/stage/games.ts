@@ -28,10 +28,11 @@ export const FRIENDS: Game = {
  */
 export const LOST: Game = {
   robot: 'roller-tube',
-  seed: 1,
+  seed: 4,
   slip: { rule: 'P-HIT', after: 1 },
-  seek: { lostThrough: 'P-HIT' },
-  foe: { robot: 'tree-lifter', skill: 'champion' },
+  seek: { lostThrough: 'P-HIT', twoColours: true },
+  // The same as the rival of the last match, so that it is a second meeting.
+  foe: { robot: 'tree-lifter', skill: 'regular' },
 };
 
 /**

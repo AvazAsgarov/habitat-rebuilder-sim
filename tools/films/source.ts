@@ -21,7 +21,8 @@ const filesIn = (place: string): string[] =>
     ? [place]
     : readdirSync(place, { recursive: true, withFileTypes: true })
         .filter((entry) => entry.isFile() && !entry.name.includes('.test.'))
-        .map((entry) => join(entry.parentPath, entry.name))
+        // Windows writes a path in another way, but the code is the same there.
+        .map((entry) => join(entry.parentPath, entry.name).replaceAll('\\', '/'))
         .sort();
 
 export function sourceOf(what: keyof typeof PLACES = 'films'): string {

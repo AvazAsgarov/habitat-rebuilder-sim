@@ -17,34 +17,20 @@ const BOARD = {
 
 export const TRAILER_TAKES: Readonly<Record<string, Take>> = {
   // The first match
-  /** The hall before the start: past the drivers, down to the field. */
-  hall: {
-    game: LOST,
-    // Nobody moves before the start but the people, and they take their time.
-    from: -2.9,
-    seconds: 4.2,
-    speed: () => 0.42,
-    labels: false,
-    camera: move(
-      { eye: [1.05, 2.5, 5.6], at: [0.1, 0.95, -2.2], fov: 40, lens: 0.012 },
-      { eye: [0.35, 1.62, 3.7], at: [0.1, 0.72, -2.2], fov: 40, lens: 0.012 },
-      ...([0, 4.2, linear] as const),
-    ),
-  },
-  /** The last moment of the countdown, then both robots drive off. */
+  /** The hall while the clock counts down, then between the drivers to the field as the robots leave. */
   start: {
     game: LOST,
-    from: -0.9,
-    seconds: 2.4,
+    from: -2.9,
+    seconds: 6.4,
     // A bot looks round for a second before it drives.
-    speed: (t) => 1 + 1.4 * smooth(clamp((t - 1) / 0.4, 0, 1)),
+    speed: (t) => 1 + 0.6 * smooth(clamp((t - 2.9) / 1, 0, 1)),
     labels: false,
     display: true,
     css: ONLY_NEWS,
     camera: move(
-      { eye: [-0.95, 0.66, 2.62], at: [-0.72, 0.12, -0.3], fov: 50 },
-      { eye: [-0.9, 0.56, 2.3], at: [-0.66, 0.12, -0.3], fov: 50 },
-      ...([0, 2.4, linear] as const),
+      { eye: [1.15, 2.3, 6.3], at: [0.15, 0.75, -0.5], fov: 41, lens: 0.008 },
+      { eye: [0, 1.5, 3.85], at: [0, 0.5, -0.1], fov: 46, lens: 0.002 },
+      ...([0, 6.2] as const),
     ),
   },
   /** Roller Tube comes in at speed and its tube goes down over the first cone. */

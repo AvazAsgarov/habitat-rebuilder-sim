@@ -102,7 +102,7 @@ export class Rehearsal {
   /** Does this match tell what the film wants to tell? */
   brings(wish: Wish): boolean {
     if (wish === 'late win') return (this.wonAt() ?? 0) > MATCH_SECONDS - 14;
-    if ('lostThrough' in wish) return this.isLostThrough(wish.lostThrough);
+    if ('lostThrough' in wish) return this.isLostThrough(wish.lostThrough) && this.hasColours;
     if ('together' in wish) {
       const { together } = wish;
       this.playTo(40 * together);
@@ -114,18 +114,19 @@ export class Rehearsal {
       return this.entries.some(({ what, team }) => what === wish.rule && team === 'blue');
     }
     if (this.trees('blue').length < wish.trees) return false;
-    return !wish.twoColours || this.coloursAt(this.find({ rule: 'S-TREE' })) > 1;
+    return !wish.twoColours || this.hasColours;
   }
 
-  /** How many colours the blocks have that lie where this hand was. */
-  private coloursAt({ tool: [x, , z] }: Seen): number {
+  /** The blocks of the first tree differ. */
+  private get hasColours(): boolean {
+    const [x, , z] = this.find({ rule: 'S-TREE' }).tool;
     const blocks = this.play.look().pieces.filter(({ kind }) => kind === 'block');
     const colours = blocks.flatMap(({ position }, i) =>
       Math.hypot(position[0] - x, position[2] - z) < BLOCK.radius
         ? [i % POSTER_COLORS.block.length]
         : [],
     );
-    return new Set(colours).size;
+    return new Set(colours).size > 1;
   }
 
   stop(): void {
