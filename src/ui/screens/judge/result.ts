@@ -109,6 +109,7 @@ export function createJudgedResult(actions: UiActions) {
               ),
             ]
           : []),
+        el('p', { class: 'choice-note' }, 'In a real match mistakes are harder to see.'),
         ...[savedNote(saved)].filter((note) => note !== null),
       );
       next.querySelector('.lid')!.textContent = `Match ${number}`;
