@@ -2,7 +2,7 @@
 
 Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work here.
 
-**Phase 6 (v0.6, two players) is released** and on [the public page](https://avazasgarov.github.io/habitat-rebuilder-sim/). Phase 7, think like a team, is being built on the branch `v0.7`. [The milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show the open issues of every phase.
+**Phase 6 (v0.6, two players) is released** and on [the public page](https://avazasgarov.github.io/habitat-rebuilder-sim/). Phase 7, think like a team, and phase 8, tournament day, are built and come together on the branches `v0.7` and `v0.8`. [The milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) show the open issues of every phase.
 
 ## What works
 
@@ -127,8 +127,8 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - Without a graphics card the picture is slow, and the match then runs in slow motion. The keys still react at once.
 - Phones and tablets cannot play yet: there are no touch controls. They get a page that says so, with the film and a button that copies the link. When you press a key on a tablet with a keyboard, the game starts.
 
-## Now: phase 7, think like a team
+## Now: phase 8, tournament day
 
-A page that compares plans with real matches, a drill for the last 30 seconds, "Be the referee" and the rules as pages with drawings. The parts are built and come together on the branch `v0.7`. What is missing is one last measurement with the physics and the rules of 0.6, and a review of the whole.
+Five matches against five teams with one table, sound, and a hall with people in it. The parts are built and come together on the branch `v0.8`, with everything of phase 7. What is missing is the last measurement: the finished bot has to play the matches of the other teams and the matches to judge once more. After that somebody who did not build it plays a whole tournament.
 
-Phase 8 (tournament day) comes together on the branch `v0.8`: a tournament of ten matches, sound, the hall with its people. [The plans](plans) say what is decided for every phase and how it is tested.
+Phase 9 (version 1.0) has begun: simpler code, other browsers, slow computers, and pages that everybody can read and use. [The plans](plans) say what is decided for every phase and how it is tested.

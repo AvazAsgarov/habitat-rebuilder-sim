@@ -4,6 +4,8 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 
 ## 0.8.0 Tournament day, not released yet
 
+Five matches in a row, as on the day of the finals, in a hall that looks and sounds like it.
+
 **New**
 
 - Tournament: five matches against five other teams, and one table. The teams get stronger, and each has a robot and a way to play of its own.
