@@ -18,7 +18,7 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 **New**
 
 - Tournament: five matches against five other teams, and one table. The teams get stronger, and each has a robot and a way to play of its own. What they score against each other comes from matches that our bots really played. One person can play it, or a crew of two on one robot.
-- Between two matches you see the table, the robot of the next opponent and what cost you most points so far. Before the last match you read who is within reach, above and below you. In the end you see how steady you were, and a button leads to the mode that trains your most expensive mistake.
+- Between two matches you see the table, the robot of the next opponent and one thing to do better. Before the last match you also read who is within reach, above and below you. In the end you see how steady you were, and a button leads to the mode that helps you most.
 - You can stop after any match and go on another day. A match that you leave begins again with other pieces, and the table says so.
 - The learning path ends with a tournament, as its fourteenth step.
 - Sound. Motors sing as fast as they turn and get louder when they work hard. You hear the claw, the bumper under your wheels, foam that falls, a wall and another robot, each as loud as it was hard. A servo that holds a piece hums.

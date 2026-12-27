@@ -391,7 +391,7 @@ Five matches against five other teams, as on the day of the finals. The matches 
 
 **Stopping is allowed.** The browser keeps the tournament after every match. A match that was left does not count and begins again with other pieces, and the page says how often that happened. When two tabs play the same match, only the first result counts.
 
-**Between two matches** the page shows the table, the other two matches of this round, the robot of the next opponent, and one piece of advice: the rule that has cost most points so far. After the last match it shows how far the five results lie apart, what the average would be without the worst one, and a button to the mode that trains what cost most.
+**Between two matches** the page shows the table, the other two matches of this round, the robot of the next opponent, and one piece of advice. It is about the rule that has cost most points so far. When all its penalties together cost less than a tree, it is one more tree: a team that lost by 440 points learns nothing from 20 points at the wall. After the last match the page shows how far the five results lie apart, what the average would be without the worst one, and a button to the mode that trains what the advice says.
 
 ## Sound
 
