@@ -402,7 +402,7 @@ A bot plays whole matches with the chosen robot and three plans. The page shows 
 Two bots play a match and break rules on purpose. The student stops the match, names the team and the rule, and sees at once whether that was right.
 
 - **Watching.** The whole field is in the picture, and nothing ever covers it. The desk of the referee lies beside it, so the camera does not move when the match stops. `Space` stops it, `→` held down makes it four times as fast, and `C` looks at one side only.
-- **Calling.** `←` is Blue, `→` is Red, and `1` to `5` are the rules, in any order. Time stands still, because knowing the rule matters, not typing fast.
+- **Calling.** `←` is Blue, `→` is Red, and `1` to `5` are the rules, in any order. Time stands still, because knowing the rule matters, not typing fast. The desk says that the mouse turns and zooms the picture: from the usual place nobody can count the pieces in a hand.
 - **After a wrong call** the match stays where it is, and the answer gives nothing away: only that it was the other robot, or another rule, or nothing at all. So the student can look again.
 - **After a right call** the scene from the replay shows the moment, with the light and the ring round the spot. A link opens the rule. Back from there, `Space` goes on.
 - **What was missed** goes into the list on the desk three seconds after it was over. A click shows its scene, and so does `R` for the last one. It is not a wrong call, only a missing one. While a scene runs, the clock shows the time of the scene.

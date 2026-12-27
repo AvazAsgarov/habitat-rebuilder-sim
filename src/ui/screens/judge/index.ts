@@ -3,6 +3,8 @@ import { judgeKey, pageKey } from '../../logic/key-names';
 import { SIDE_NAMES } from '../../logic/team-words';
 import { clockAt } from '../../logic/time-line';
 import { el, liveText, onChange } from '../../parts/dom';
+import { icon } from '../../parts/icons';
+import { LOOK_AROUND } from '../../parts/keys';
 import { listenToRuleLinks } from '../../parts/rule-link';
 import type { Overview } from '../../../render/types';
 import type { JudgedMatchInfo, JudgedResult, JudgeState, UiActions } from '../../types';
@@ -48,10 +50,13 @@ export function createJudge(actions: UiActions): JudgeScreen {
     ruled: createJudgeRuling(judge),
     'end-picture': createEndPicture(judge),
   };
+  // From the usual place nobody can count the pieces in a hand.
+  const lookAround = el('p', { class: 'judge-around' }, icon('turn'), LOOK_AROUND);
   const desk = el(
     'section',
     { class: 'judge-desk', 'aria-label': 'Your calls' },
     ...Object.values(pages).map(({ element }) => element),
+    lookAround,
   );
   // Whoever has read a rule goes on with the next Space. When the rules close, the browser gives the
   // focus back to what had it before, and that must not be the link, which opens them again.
@@ -150,6 +155,9 @@ export function createJudge(actions: UiActions): JudgeScreen {
       if (stage === 'call') pages.call.draw(state);
       if (stage === 'ruled') pages.ruled.draw(ruling!);
       if (stage === 'end-picture') pages['end-picture'].draw(picture!, ruling);
+      // An answer needs the room, and then there is nothing left to look for.
+      lookAround.hidden =
+        !(stage === 'call' && !ruling) && !(stage === 'end-picture' && !picture?.answers);
       setStage(stage);
       pause.show(isPaused, !isKept && (calls.length > 0 || picture !== null));
     },

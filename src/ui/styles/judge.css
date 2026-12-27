@@ -50,6 +50,15 @@
   flex: none;
 }
 
+.judge-around {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 1.1rem 0.8rem;
+  color: var(--ink-soft);
+}
+
 /* The match runs */
 .judge-hint {
   font-size: 1.125rem;
@@ -463,6 +472,14 @@ button.judged-row:hover {
 
 .judge-scene:hover {
   background: var(--tile);
+}
+
+/* A low window: after a wrong call the desk still holds all of its buttons. */
+@media (max-height: 700px) {
+  .judge-page {
+    gap: 0.5rem;
+    padding-block: 0.6rem;
+  }
 }
 
 /* A small window: the desk takes the whole height, and the rules do without their pictures. */
