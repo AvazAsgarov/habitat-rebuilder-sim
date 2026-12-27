@@ -26,11 +26,12 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 - Off, low, medium and high in the settings and in the pause menu. `M` switches the sound off and on, and in a match of two `Y`. Before your first click everything is silent, and also in a pause.
 - Two players hear their robots side by side. Replays can be heard, too, and so can the match that you judge.
 - A full hall when two robots play against each other: barriers, a referee, tables of other teams, a scoreboard, and people who murmur and lift their arms for a finished tree. A practice still has the hall to itself.
-- Text size: normal, large or very large, in the settings and in the pause menu. The font size of your browser counts, too.
+- Text size: normal, large or very large, in the settings and in the pause menu. The font size of your browser counts, too, and the signs over the field grow with it.
 
 **Better**
 
 - Every scene in a replay and after a judged match says in a word whose it is. Before, only its colour did.
+- With little room, a match for two robots says in words below the scores how many trees and penalties both have. Before, that was left out.
 - Two players in a small window see the row that their keys change, and a window that is too narrow says what helps.
 - With high contrast in Windows you see which answer is chosen, how long a bar is and which team is which.
 - While you judge a match, the Tab key stays on the page.

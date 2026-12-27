@@ -533,9 +533,21 @@
     width: 1rem;
   }
 
-  .day-note {
+  .day-note,
+  .day-others {
     font-size: 0.8125rem;
     line-height: 1.2;
+  }
+
+  .day-others {
+    gap: 0 0.6rem;
+    margin-bottom: 0.2rem;
+  }
+
+  .day-others .emblem {
+    width: 1rem;
+    height: 1rem;
+    margin-right: 0.2rem;
   }
 
   .day-plate {
@@ -570,8 +582,8 @@
     grid-column: 1 / -1;
   }
 
-  /* The bars beside it show the same, and the table has the points of the others. */
-  :is(.day-range, .day-others) {
+  /* The bars beside it show the same. */
+  .day-range {
     display: none;
   }
 
