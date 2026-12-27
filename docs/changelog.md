@@ -8,6 +8,7 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 
 - On your first visit, the first match begins one second sooner, and three seconds sooner on a slow line. What it needs is on its way while you read the menu.
 - A robot that races towards the driver stays in the picture. At Full speed it could sink behind the keys for a second.
+- In the last 30 seconds, pieces that lie close together share one sign: "3 × −50". In a small window with large text their signs covered the pieces before, and one of them stood at a container.
 - A hand that lies against the bumper can also stop the robot from turning. The display now says so there too, and names the key that lifts the hand.
 - The page of each robot also says what a real robot needs and the simulator leaves out: a guard below the chains, a program that saves the fuse, and a full battery.
 

@@ -67,7 +67,7 @@ describe('what is at stake', () => {
     effects.update(STEP, camera, WIDTH, HEIGHT, robots, { rooms: [], keepClear: [], stakes });
     return painter.stakes.map((stake) => ({
       ...stake,
-      ...painter.stakeExtent(stake.points, stake.height),
+      ...painter.stakeExtent(stake.points, stake.count, stake.height),
     }));
   };
 
@@ -87,16 +87,14 @@ describe('what is at stake', () => {
 
   it('no sign covers another one, also where two stacks share a container', () => {
     const [x, y, z] = at(1);
-    const places = [x - 0.055, x + 0.055, x].map((beside): Vec3 => [beside, y, z]);
-    for (const camera of [driver, top]) {
+    // So high that the boards of the match display leave the containers free.
+    for (const camera of [driver, cameraAt([0, 6.5, 0.01], [0, 0, 0], 45)]) {
       const signs = drawn(
-        places.map((place) => ({ at: place, points: -20 })),
+        [x - 0.055, x + 0.055].map((beside, i) => ({ at: [beside, y, z], points: 30 + 70 * i })),
         camera,
       );
-      expect(signs).toHaveLength(3);
-      for (const [i, sign] of signs.entries()) {
-        for (const other of signs.slice(i + 1)) expect(overlap(sign, other)).toBe(false);
-      }
+      expect(signs).toHaveLength(2);
+      expect(overlap(signs[0]!, signs[1]!)).toBe(false);
     }
   });
 
