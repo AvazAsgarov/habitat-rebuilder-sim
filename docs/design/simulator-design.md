@@ -403,12 +403,12 @@ A bot plays whole matches with the chosen robot and three plans. The page shows 
 
 Two bots play a match and break rules on purpose. The student stops the match, names the team and the rule, and sees at once whether that was right.
 
-- **Watching.** The whole field is in the picture, and nothing ever covers it. The desk of the referee lies beside it, so the camera does not move when the match stops. `Space` stops it, `→` held down makes it four times as fast, and `C` looks at one side only.
+- **Watching.** The whole field is in the picture, and nothing ever covers it. The desk of the referee lies beside it, so the camera does not move when the match stops. `Space` stops it, `→` held down makes it four times as fast, and `C` looks at one robot from near by. The picture goes along with it calmly, so one can count what it holds.
 - **Calling.** `←` is Blue, `→` is Red, and `1` to `5` are the rules, in any order. Time stands still, because knowing the rule matters, not typing fast.
 - **After a wrong call** the match stays where it is, and the answer gives nothing away: only that it was the other robot, or another rule, or nothing at all. So the student can look again.
 - **After a right call** the scene from the replay shows the moment, with the light and the ring round the spot. A link opens the rule. Back from there, `Space` goes on.
 - **What was missed** goes into the list on the desk three seconds after it was over. A click shows its scene, and so does `R` for the last one. It is not a wrong call, only a missing one. While a scene runs, the clock shows the time of the scene.
-- **The end.** Loose pieces, pieces that a robot still holds, walls and trees that touch count only when time is up. So the student judges the last picture, one side after the other, and may look into the containers.
+- **The end.** Loose pieces, pieces that a robot still holds, walls and trees that touch count only when time is up. So the student judges the last picture, one side after the other, and may look into the containers. That camera stands high above them and looks down steeply, at 83 degrees. The walls lean outwards by 11, so from there none of them hides a gap.
 
 | The student calls | It counts as |
 |---|---|
@@ -416,12 +416,13 @@ Two bots play a match and break rules on purpose. The student stops the match, n
 | The wrong team, the wrong rule, or something that did not happen | wrong |
 | The right one, but later | missed, not wrong as well |
 | The same one again | wrong, because it was called already |
+| One of two robots that drove into each other | right, and nothing is missed. Whoever calls the other one, too, is right twice |
 | Something that the official rules leave open | nothing, and the desk says "Rule not clear" |
 | Something that another referee could see differently | nothing, and the desk says "Hard to say" |
 
 **"Rule not clear"** is for the questions in `src/spec/readings.ts`: a piece in the hand at the end, a push without a crash, and a wheel on the other half of the bumper. Our referee has to decide them, and another one may decide differently. So the desk says what we count, shows the scene, and links to the question. For the mark it does not matter.
 
-**"Hard to say"** is for what another referee could see differently, whether ours counted it or not: a robot on the second tape of the border, a robot with less than 2 cm behind it, a touch in which both robots are slow, a fourth loose piece that is gone within a second or comes in the last one, a piece that a robot holds inside the nursery at the end, and a gap of less than 4 mm between two trees. A student who sees more than our referee does is not punished for it.
+**"Hard to say"** is for what another referee could see differently, whether ours counted it or not: a robot on the second tape of the border, a robot with less than 2 cm behind it, a touch in which both robots are slow, anything but a hit that can be seen for less than a second, such as a fourth piece that slips out of the claw again, a piece that a robot holds inside the nursery at the end, and a gap of less than 4 mm between two trees. A student who sees more than our referee does is not punished for it.
 
 A robot may stand on both tapes. Whoever calls it there gets no point for it, also when the robot drives on and crosses the border a second later. A crossing beside the nursery has its own words, as in a match. Every new ram is one to call.
 
