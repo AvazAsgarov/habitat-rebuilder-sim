@@ -21,11 +21,12 @@ export const shots: readonly Shot[] = [
     seconds: 4.8,
     words: [{ text: 'See why', from: 0.3, to: 2.2, place: 'top-right' }],
   },
-  { take: 'drill', seconds: 3.2, words: [{ text: 'Beat your best run', from: 0.3, to: 3.1 }] },
+  // The words are gone when the robot comes to the finish.
+  { take: 'drill', seconds: 3.2, words: [{ text: 'Beat your best run', from: 0.2, to: 2.1 }] },
   // Its own screen says it already: "Be the referee".
   { take: 'referee', seconds: 2 },
   // The replay of a call begins before its robot is in the picture. A film need not wait for it.
-  { take: 'referee', skip: 2.68, seconds: 2.8 },
+  { take: 'referee', skip: 3.08, seconds: 2.5 },
   {
     take: 'lab',
     seconds: 4,
@@ -41,7 +42,7 @@ export const shots: readonly Shot[] = [
   {
     take: 'tournament',
     seconds: 3.6,
-    words: [{ text: 'Five matches, one table', from: 0.2, to: 2.4 }],
+    words: [{ text: 'Five matches', from: 0.2, to: 2.4 }],
   },
   { take: 'match', seconds: 2.4 },
   { take: 'finish', seconds: 3 },
