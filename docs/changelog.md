@@ -13,7 +13,6 @@ All notable changes, newest first. Versions follow [the phases](design/simulator
 - The settings say what larger text costs: penalty cards cover more of the field.
 - With large text or in a small window no card and no list lies on the hint or on the keys any more. The penalty list, with `L`, shows the last five penalties and counts the others.
 - A robot that races towards the driver stays in the picture. At Full speed it could sink behind the keys for a second.
-- On a slow computer a match runs closer to its real speed. When it stays late, the page draws only every second picture and says so, and the match gets the time. All pictures come back when the match is on time again.
 - The line that says why a match is slow keeps its words while you read it.
 - In the last 30 seconds, pieces that lie close together share one sign: "3 × −50". In a small window with large text their signs covered the pieces before, and one of them stood at a container.
 - A hand that lies against the bumper can also stop the robot from turning. The display now says so there too, and names the key that lifts the hand.

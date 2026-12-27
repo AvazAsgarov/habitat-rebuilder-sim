@@ -217,19 +217,6 @@ describe('the view', () => {
     expect(run(0.05)).toEqual([]);
   });
 
-  it('does not get coarser because the page leaves pictures out', () => {
-    view.setOptions({ quality: 'auto', pieceLook: 'colour', camera: 'top', aimGuide: true });
-    for (let i = 0; i < 600; i++) {
-      now += 1000 / 60;
-      if (i % 2) view.render(now);
-      else view.leaveOut(now);
-    }
-    expect(view.stats().quality).toBe('balanced');
-    // The same number of pictures without a word from the page: the view is slow.
-    for (let i = 0; i < 300; i++) view.render((now += 1000 / 30));
-    expect(view.stats().quality).toBe('fast');
-  });
-
   it('gives the first picture out when the graphics card has finished it', async () => {
     const before = asked.pictures;
     let isThere = false;

@@ -456,6 +456,29 @@ There were six visits for the menu, and two or three for each other row. The men
 
 **What we left out.** Shadows between close things and a glow around bright ones took a test scene from 7 to 9 ms to 14 to 15 ms, and the newer WebGPU renderer took 21 ms. So extra effects are a setting.
 
+### A whole evening
+
+After twenty matches the page holds about as much as after the second one. It also draws as many pictures, but that we measured only with short matches in between. A class can stay in the same tab.
+
+On 27 December 2026 a machine of GitHub played twenty whole matches against a bot in one page, each with its result and ten seconds of its replay. The clock ran up to four times as fast, and nothing was drawn. We counted after the browser had cleaned up:
+
+| After match | 1 | 2 | 10 | 20 |
+|---|---|---|---|---|
+| Memory of the page, in MB | 16.7 | 17.0 | 17.5 | 17.8 |
+| Memory of the match beside the page, in MB | 15.1 | 16.6 | 16.8 | 17.2 |
+| Memory of the physics engine, in MB | 134 | 134 | 134 | 134 |
+| Elements of the page | 7075 | 7137 | 7121 | 7168 |
+| Listeners | 474 | 494 | 485 | 505 |
+| Buffers on the graphics card | 312 | 312 | 316 | 320 |
+
+- **The match beside the page** holds the recording until the next start. One match has more to record than another, so its memory went up and down between 15.1 and 19.3 MB, in no order.
+- **Nothing of a match stays behind.** We played the same half minute again and again without a page and compared the whole memory after 4 and after 14 matches. Of our own objects there were 2 KB more. The other 0.5 MB belong to the browser's engine, which keeps faster versions of code that runs often.
+- **Each match adds about 260 letters** to the list of results in the browser's storage. The list keeps 200 matches and 100 drills.
+- **Pictures a second:** on the notebook, with nothing else running, 60.0 in match 2 and 60.0 in match 20. The slowest picture took 17.0 and 17.1 milliseconds. The matches between them were only about a second long.
+- **Whole matches on the notebook:** twelve in one page. The memory of the whole page went from 401 to 418 MB and that of the graphics from 487 to 520 MB, up and down. In the thirteenth match somebody closed the browser.
+
+`src/sim/memory.test.ts` and `tests/e2e/all-evening.spec.ts` fail when something of a match stays behind again.
+
 ### A slow computer
 
 **Which laptop plays what?** We have no old laptop, so we made our notebook as slow as one:
@@ -463,19 +486,29 @@ There were six visits for the menu, and two or three for each other row. The men
 | Like a laptop with | Alone | Against Champion |
 |---|---|---|
 | Intel N100, about 2023 | at full speed | at 83 % of the speed |
-| Celeron N4020 or N4500, about 2020 | at 98 % | at 93 % and 77 % |
+| Celeron N4020 or N4500, about 2020 | at 98 % | at 60 to 84 % |
 
 So an N100 should play everything. A laptop with two weak cores should play alone, and against Champion in slow motion. Nobody has tried it on a real one, and the graphics of these laptops are much weaker than ours.
 
-**What the page does.** A step of the physics must never get longer, or the pieces would behave differently. So a computer that is too slow plays the same match in slow motion. The clock counts steps, so nobody loses a second, and the display says so. Three things help:
+**What the page does.** A step of the physics must never get longer, or the pieces would behave differently. So a computer that is too slow plays the same match in slow motion. The clock counts steps, so nobody loses a second, and the display says so. To keep up better, the match goes on by itself while the page still draws. It takes the keys that are held, and every step and every decision is the same as before. The price is that a key sometimes waits until a few steps are done.
 
-- The match goes on by itself while the page still draws. It takes the keys that are held, and every step and every decision is the same as before. The price is that a key sometimes waits until a few steps are done.
-- When a match has been late for 4 seconds, the page draws only every second picture. The display says that as well. Like a Celeron and against Champion, the clock ran at 71 % with all pictures and at 93 % with every second one. In a second pair other programs used the notebook, and it was 29 % and 77 %. In these runs the automatic quality could still go down because of the missing pictures. Now it does not.
-- After 15 seconds without a delay all pictures come again, because the computer may only have been busy. If the match gets late once more, the next try comes after 30 seconds, then after 60.
+**What a player can do:**
 
-**How we copied these laptops.** Our notebook has an Intel Core Ultra 7 255U. In [PassMark's test of a single core](https://www.cpubenchmark.net/compare/3683vs4227vs5157/Intel-Celeron-N4020-vs-Intel-Celeron-N4500-vs-Intel-N100) it has 3634 points, an N100 1879, an N4500 1253 and an N4020 1122. An N100 has four cores, the others have two. They have to do for page, match, sound and everything else. One small core of our notebook has 50 to 68 % of the speed of a big one. So for an N100 Chrome could use only four small cores. For the others it could use two, and we made page and match 1.7 times as slow. A player drove for about 20 seconds, with sound, in a window of 1366 x 768 at automatic quality. These are single runs, only the Celeron against Champion has two. On the two slowest cores of all, where Windows does its own work, the clock ran at 40 % alone and at 23 % against Champion.
+- Close other programs. In one run, while others worked, the clock fell to 29 %. The display asks for this as well.
+- Play alone. That needs less than playing against a bot, as the table shows.
 
-**At a quarter of the speed.** Before that we slowed everything down on all cores: Chrome ran the page at a quarter of its speed, and the worker with the match waited three times as long as it had worked. Five runs each against Champion on 27 December 2026, all with every picture:
+**Tried and taken out: every second picture.** The idea was to draw less, so that more is left for the match. We drove against Champion like on a Celeron and changed between all pictures and half of them every 3 seconds, nine times each in a match:
+
+| | All pictures | Every second one | Better with every second one |
+|---|---|---|---|
+| First match | 76 % of the speed | 83 % | 5 of 9 times |
+| Second match | 76 % | 88 % | 5 of 9 times |
+
+So there may be a small gain, but we could not show it: with all pictures alone the speed was between 25 and 102 % from one turn to the next. A turn is only 3 seconds long. The 60 to 84 % in the first table are whole runs. And 30 pictures a second are less smooth than 60. So the page draws all of them. A simpler picture did not help the clock either, in one match with two turns each: 59 % with it and 57 % without.
+
+**How we copied these laptops.** Our notebook has an Intel Core Ultra 7 255U. In [PassMark's test of a single core](https://www.cpubenchmark.net/compare/3683vs4227vs5157/Intel-Celeron-N4020-vs-Intel-Celeron-N4500-vs-Intel-N100) it has 3634 points, an N100 1879, an N4500 1253 and an N4020 1122. An N100 has four cores, the others have two. They have to do for page, match, sound and everything else. One small core of our notebook has 50 to 68 % of the speed of a big one. So for an N100 Chrome could use only four small cores. For the others it could use two, and we made page and match 1.7 times as slow. A player drove for about 20 seconds, with sound, in a window of 1366 x 768 at automatic quality. These are single runs, only the Celeron against Champion has three. On the two slowest cores of all, where Windows does its own work, the clock ran at 40 % alone and at 23 % against Champion.
+
+**At a quarter of the speed.** Before that we slowed everything down on all cores: Chrome ran the page at a quarter of its speed, and the worker with the match waited three times as long as it had worked. Five runs each against Champion on 27 December 2026:
 
 | | The worker waits for the page | It goes on by itself |
 |---|---|---|

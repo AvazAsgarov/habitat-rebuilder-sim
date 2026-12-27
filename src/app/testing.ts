@@ -132,8 +132,7 @@ export const LAB_REVIEW = {
   ...{ setup: SETUP, from: 90, first: FIRST },
 };
 /** The page draws once. */
-export const picture = (nowMs = 0): void =>
-  vi.mocked(requestAnimationFrame).mock.lastCall![0](nowMs);
+export const picture = (): void => vi.mocked(requestAnimationFrame).mock.lastCall![0](0);
 export const shownRobots = (): unknown[] => view.showIdle!.mock.calls.map(([id]) => id);
 export const pointer = (
   type: string,
