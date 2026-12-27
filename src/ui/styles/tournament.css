@@ -466,6 +466,15 @@
 }
 
 @container page (height <= 30rem) {
+  /* In a narrower box the longest advice breaks into one more line on some computers. */
+  .day {
+    grid-template-columns: 60fr 40fr;
+  }
+
+  .day-count {
+    right: calc(40% + 1rem);
+  }
+
   .day-main {
     gap: 0.5rem;
   }
@@ -584,8 +593,8 @@
     grid-column: 1 / -1;
   }
 
-  /* The robot needs the room. The bars show how steady it was, and the level stays below the name. */
-  :is(.day-steady, .day[data-state='between'] .day-rival + p) {
+  /* The bars above it show the same. */
+  .day-range {
     display: none;
   }
 
