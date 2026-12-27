@@ -1,6 +1,7 @@
 import type { RobotDefinition } from '../../robots/types';
 import { headingOf } from '../../shared/math';
 import { createRandom, type Random } from '../../shared/random';
+import { robotOf } from '../../sim/robot-of';
 import { IDLE, type RobotCommand, type RobotState, type WorldState } from '../../sim/types';
 import type { Team } from '../../spec/field';
 import { ArmDriver } from '../arm-driver';
@@ -60,7 +61,7 @@ export class Player {
   }
 
   get own(): RobotState {
-    return this.state.robots.find((robot) => robot.team === this.team)!;
+    return robotOf(this.state, this.team);
   }
 
   get stand(): Stand {
