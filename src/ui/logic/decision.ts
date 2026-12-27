@@ -1,7 +1,7 @@
 /** What the page says about a decision: the choices, what each one brings, and where the player is. */
 import type { Explanation, Stars } from '../../modes';
 
-export interface ChoiceLine {
+interface ChoiceLine {
   readonly title: string;
   readonly points: number;
   readonly isBest: boolean;

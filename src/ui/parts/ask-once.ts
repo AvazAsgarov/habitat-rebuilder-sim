@@ -2,7 +2,7 @@
 import { button } from './button';
 import { el } from './dom';
 
-export interface AskOnce {
+interface AskOnce {
   readonly element: HTMLElement;
   stopAsking(): void;
   /** Hidden when there is nothing to lose. */

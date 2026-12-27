@@ -11,7 +11,7 @@ const run = (value: number | null, job: Partial<DrillJob>): Answer => ({
     team: 'blue',
     pace: 'calm',
     player: 'learner',
-    skill: EXPERT,
+    accuracy: EXPERT,
     seed: 1,
     ...job,
   },
@@ -37,8 +37,8 @@ test('the runs of one drill, one robot and one speed, in the order of their seed
 
 describe('the ways over the bumper', () => {
   const way = (overBumper: OverBumper, expert: number | null, learner: number | null): Answer[] => [
-    run(expert, { player: 'expert', skill: { ...EXPERT, overBumper } }),
-    run(learner, { skill: { ...EXPERT, overBumper } }),
+    run(expert, { player: 'expert', accuracy: { ...EXPERT, overBumper } }),
+    run(learner, { accuracy: { ...EXPERT, overBumper } }),
   ];
   const chosen = (...answers: Answer[][]) =>
     runsOf(answers.flat(), 'ramp-run', 'digger', 'calm').expert[0];

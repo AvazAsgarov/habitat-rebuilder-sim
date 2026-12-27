@@ -1,5 +1,5 @@
 /** What the autopilot did, for measuring and for finding out why it failed. */
-export interface TreeRecord {
+interface TreeRecord {
   /** Match time when it stood. */
   readonly time: number;
   /** Seconds since the tree before, or since the start. */
@@ -16,7 +16,7 @@ export interface TreeRecord {
  */
 type MishapKind = 'missed' | 'lost' | 'fallen';
 
-export interface Mishap {
+interface Mishap {
   readonly time: number;
   readonly kind: MishapKind;
   /** What it was doing, in the words of the recipe. */

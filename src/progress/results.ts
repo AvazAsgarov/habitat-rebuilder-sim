@@ -146,7 +146,7 @@ export const wasStopped = (match: {
 }): boolean => match.opponent !== undefined && !match.drill && match.seconds < MATCH_SECONDS;
 
 /** What two matches must have in common before their scores can be compared. */
-export interface Contest extends Pick<SavedResult, 'modeId' | 'robotId' | 'treeValue'>, Company {}
+interface Contest extends Pick<SavedResult, 'modeId' | 'robotId' | 'treeValue'>, Company {}
 
 /**
  * The highest score with this robot in this mode, at any speed: the result says at which. A match in

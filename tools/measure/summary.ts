@@ -88,7 +88,7 @@ export function runsOf(
   const ways = WAYS.map((way) => {
     const of = (player: DrillJob['player']): (number | null)[] =>
       own
-        .filter(({ job }) => job.player === player && (job.skill.overBumper ?? WAYS[0]) === way)
+        .filter(({ job }) => job.player === player && (job.accuracy.overBumper ?? WAYS[0]) === way)
         .map(({ value }) => (value === null ? null : rounded(value, 2)));
     return { expert: of('expert'), learner: of('learner') };
   });

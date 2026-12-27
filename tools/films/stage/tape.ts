@@ -11,7 +11,7 @@ import { CrowdVoice } from '../../../src/sound/voices/crowd-voice';
 
 const RATE = 48_000;
 /** Seconds that are on the tape before and after the take, so that one shot can fade into the next. */
-export const MARGIN = 0.25;
+const MARGIN = 0.25;
 /** Seconds before that, in which the people in the hall reach their usual loudness. */
 const SETTLES = 4;
 

@@ -29,7 +29,7 @@ import {
   type SavedResult,
 } from '../progress';
 
-export interface Entry {
+interface Entry {
   /** The same match as it is kept. */
   readonly result: SavedResult;
   /** What there was to beat before it. */

@@ -1,5 +1,5 @@
 /** Plays a real match for the camera: the same session as in the simulator, without the clock on the wall. */
-import { Autopilot, EXPERT, LEARNER, type Skill } from '../../../src/control/autopilot';
+import { Autopilot, EXPERT, LEARNER, type Accuracy } from '../../../src/control/autopilot';
 import { createBot } from '../../../src/control/bot';
 import type { Bot, BotOrder, BotSkill } from '../../../src/control/bot/types';
 import type { Action, Pace, PlayerInput } from '../../../src/control/types';
@@ -90,7 +90,7 @@ const DRIVERS = {
   teacher: { aim: 0, pause: 0.2, overBumper: 'briefly' },
   /** Holds the slow key only while the first wheels climb the bumper, as three stars want it. */
   expert: { ...EXPERT, overBumper: 'briefly' },
-} satisfies Record<string, Skill>;
+} satisfies Record<string, Accuracy>;
 
 const LAST_TRIP = MATCH_SECONDS - 32;
 const NO_KEYS: PlayerInput = { held: new Set(), pressed: new Set() };

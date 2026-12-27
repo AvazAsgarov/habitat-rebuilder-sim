@@ -8,7 +8,7 @@ import type { Edges } from '../types';
 import { Labels, type Sign, type SignPainter } from './labels';
 import { chooseSide, inside, placeSign, type Box, type Side, type Size, type Wish } from './layout';
 import { boxAround, placeNumbers, type NumberPlate } from '../marks/numbers';
-import type { RoomMark } from '../marks/rulers';
+import type { GapMark } from '../marks/rulers';
 import type { StakeMark } from '../marks';
 import { Leaves } from './leaves';
 import { stanceAt } from './motion';
@@ -55,13 +55,13 @@ export interface Standing {
 
 /** The rules of a drill, and what their numbers must not cover. */
 export interface Measured {
-  readonly rooms: readonly RoomMark[];
+  readonly gaps: readonly GapMark[];
   readonly stakes: readonly StakeMark[];
   /** The corners of each such thing. */
   readonly keepClear: readonly (readonly Vec3[])[];
 }
 
-const NOTHING: Measured = { rooms: [], stakes: [], keepClear: [] };
+const NOTHING: Measured = { gaps: [], stakes: [], keepClear: [] };
 
 /** A piece that gets a number. */
 export interface Counted {
@@ -270,14 +270,14 @@ export class Effects {
     }
   }
 
-  private drawNumbers({ rooms, keepClear }: Measured, screen: Screen, taken: Box[]): void {
+  private drawNumbers({ gaps, keepClear }: Measured, screen: Screen, taken: Box[]): void {
     const height = screen.heightOf(NUMBER);
-    const sizeOf = ({ mm }: RoomMark): Size => this.painter.numberExtent(textFor(mm), height);
+    const sizeOf = ({ mm }: GapMark): Size => this.painter.numberExtent(textFor(mm), height);
     const clear = keepClear.map((corners) => boxAround(corners, screen));
-    this.numbers = placeNumbers(rooms, screen, sizeOf, [...taken, ...clear], this.numbers);
-    for (const { x, y, room, target } of this.numbers) {
+    this.numbers = placeNumbers(gaps, screen, sizeOf, [...taken, ...clear], this.numbers);
+    for (const { x, y, gap, target } of this.numbers) {
       const stand = { x, y, height, strength: 1 };
-      this.painter.number(textFor(room.mm), stand, room.tight, target);
+      this.painter.number(textFor(gap.mm), stand, gap.tight, target);
     }
   }
 

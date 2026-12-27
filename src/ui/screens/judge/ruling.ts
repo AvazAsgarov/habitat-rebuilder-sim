@@ -1,4 +1,4 @@
-/** What the referee says, while the picture shows the scene. */
+/** What the referee says, while the picture shows the clip. */
 import { isDecided } from '../../../modes/judging';
 import { wordsFor } from '../../../spec/rules';
 import { rulingWords } from '../../logic/judge-words';

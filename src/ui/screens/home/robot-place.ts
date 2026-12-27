@@ -2,7 +2,7 @@
 import { placeStill } from '../../parts/still';
 import type { ShownRobot, UiActions } from '../../types';
 
-export interface RobotPlace {
+interface RobotPlace {
   /** The part of the screen that the menu leaves free. */
   readonly room: HTMLElement;
   /** Lies over the lower part of the room. */

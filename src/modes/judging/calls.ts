@@ -28,7 +28,7 @@ export interface Violation extends Offence, CrossedAt {
   readonly isOurs?: true;
 }
 
-/** The referee of the simulator has decided it, so there is a scene of it. */
+/** The referee of the simulator has decided it, so there is a clip of it. */
 export const isDecided = ({ isOpen, isOurs }: Violation): boolean => !isOpen || isOurs === true;
 
 export type Verdict =

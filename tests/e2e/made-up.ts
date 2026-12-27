@@ -7,7 +7,7 @@ import type { Page } from '@playwright/test';
 import type { MatchResult, Moment, SessionStatus } from '../../src/modes/types';
 import type { RuleEvent } from '../../src/rules/types';
 
-export interface MadeUp {
+interface MadeUp {
   /** These two stay until something else is said. */
   status?: Partial<SessionStatus>;
   isSlow?: boolean;

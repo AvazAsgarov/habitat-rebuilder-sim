@@ -9,7 +9,7 @@ const jobs = (drill: string, player: DrillJob['player']): DrillJob[] =>
     drill,
     player,
     robotId: 'tree-lifter',
-    skill: player === 'expert' ? EXPERT : LEARNER,
+    accuracy: player === 'expert' ? EXPERT : LEARNER,
     pace: 'calm',
     team: (i + 1) % 4 < 2 ? 'blue' : 'red',
     seed: i + 1,

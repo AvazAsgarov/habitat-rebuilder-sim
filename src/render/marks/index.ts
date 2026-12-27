@@ -1,4 +1,4 @@
-/** What a drill needs on the field: lines with their words, goals, and rules for the free room. */
+/** What a drill needs on the field: lines with their words, goals, and rules for the gaps. */
 import {
   AlwaysDepth,
   CustomBlending,
@@ -24,14 +24,14 @@ import {
   type LineMark,
 } from './paint';
 import { Print, printMesh } from './print';
-import { Rulers, type RoomMark } from './rulers';
+import { Rulers, type GapMark } from './rulers';
 import { Stencil } from './stencil';
 
 type GoalMark = Extract<Mark, { kind: 'goal' }>;
 export type StakeMark = Extract<Mark, { kind: 'stake' }>;
 
 /** Seconds in which a mark comes or goes, and in which a word turns to the reader. */
-const FADE = { mark: 0.25, room: 0.12, word: 0.16 } as const;
+const FADE = { mark: 0.25, gap: 0.12, word: 0.16 } as const;
 /** Lines and goals on the field at the same time, also while one replaces another. */
 const PATCHES = { lines: 160, goals: 32 } as const;
 
@@ -59,8 +59,8 @@ export class Marks {
   private shownLines: ShownLine[] = [];
   private shownGoals: Shown<GoalMark>[] = [];
   /** The rules that are on the field, or that are just leaving it. */
-  private lastRooms: readonly RoomMark[] = [];
-  private roomStrength = 0;
+  private lastGaps: readonly GapMark[] = [];
+  private gapStrength = 0;
   /** Pictures in which all of it is drawn unseen, so that the start of a drill costs nothing. */
   private rehearsal = 2;
 
@@ -93,8 +93,8 @@ export class Marks {
     this.marks = [];
     this.shownLines = [];
     this.shownGoals = [];
-    this.lastRooms = [];
-    this.roomStrength = 0;
+    this.lastGaps = [];
+    this.gapStrength = 0;
   }
 
   resize(width: number, height: number): void {
@@ -107,8 +107,8 @@ export class Marks {
   }
 
   /** The rules that are on the field now, for their numbers. */
-  get rooms(): readonly RoomMark[] {
-    return this.roomStrength > 0.5 ? this.lastRooms : [];
+  get gaps(): readonly GapMark[] {
+    return this.gapStrength > 0.5 ? this.lastGaps : [];
   }
 
   update(marks: readonly Mark[], camera: PerspectiveCamera, seconds: number): void {
@@ -120,9 +120,9 @@ export class Marks {
     this.drawGoals(seconds);
     this.lines.end();
     this.goals.end();
-    const isMeasuring = this.marks.some(({ kind }) => kind === 'room');
-    this.roomStrength = towards(this.roomStrength, isMeasuring, seconds / FADE.room);
-    this.rulers.place(this.lastRooms, this.roomStrength);
+    const isMeasuring = this.marks.some(({ kind }) => kind === 'gap');
+    this.gapStrength = towards(this.gapStrength, isMeasuring, seconds / FADE.gap);
+    this.rulers.place(this.lastGaps, this.gapStrength);
     if (this.rehearsal > 0) this.rehearse();
   }
 
@@ -142,15 +142,15 @@ export class Marks {
       print.add({ middle: [0, 0], right: [1, 0], up: [0, -1], look: 'white' }, 0, 0);
       print.end();
     }
-    const nothing: RoomMark = { kind: 'room', from: [0, 0, 0], to: [1, 0, 0], mm: 0, tight: false };
+    const nothing: GapMark = { kind: 'gap', from: [0, 0, 0], to: [1, 0, 0], mm: 0, tight: false };
     this.rulers.place([nothing], 1e-6);
   }
 
   private take(marks: readonly Mark[]): void {
     this.marks = marks;
-    const rooms = marks.filter((mark) => mark.kind === 'room');
+    const gaps = marks.filter((mark) => mark.kind === 'gap');
     // The last ones stay until they have faded.
-    if (rooms.length > 0) this.lastRooms = rooms;
+    if (gaps.length > 0) this.lastGaps = gaps;
     this.shownLines = merge(
       this.shownLines,
       marks.filter((mark) => mark.kind === 'line'),

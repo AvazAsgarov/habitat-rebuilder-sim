@@ -4,7 +4,7 @@ import { isForTwo, wasStopped } from '../../progress';
 import type { SavedOpponent, SavedResult } from '../../progress/types';
 import { formatPoints } from './format';
 
-export interface BotRecord {
+interface BotRecord {
   readonly played: number;
   readonly won: number;
 }
@@ -22,7 +22,7 @@ export function recordAgainst(results: readonly SavedResult[], skill: BotSkill):
   return { played: matches.length, won };
 }
 
-export type SavedDuel = Pick<SavedResult, 'total' | 'seconds'> & {
+type SavedDuel = Pick<SavedResult, 'total' | 'seconds'> & {
   readonly opponent: SavedOpponent;
 };
 

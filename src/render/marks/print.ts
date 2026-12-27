@@ -114,7 +114,7 @@ export function printMesh(print: Print, stencil: Stencil, floorShade: Texture): 
 }
 
 /** For meshes whose corners are written anew for a picture: nobody knows their size. */
-export function lasting<M extends Material>(
+function lasting<M extends Material>(
   mesh: Mesh<BufferGeometry, M>,
   renderOrder: number,
 ): Mesh<BufferGeometry, M> {

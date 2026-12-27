@@ -8,7 +8,7 @@ export type Owner = 'blue' | 'red' | 'driver' | 'operator';
 
 export type Direction = 'up' | 'down' | 'left' | 'right';
 
-export interface KeyUse {
+interface KeyUse {
   readonly owner: Owner;
   /** One or two short words, or none where a direction says it all. */
   readonly caption: string;

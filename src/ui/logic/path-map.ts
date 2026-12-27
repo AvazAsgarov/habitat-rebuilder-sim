@@ -3,7 +3,7 @@
  * mat seen from the drivers' side: the way starts close by at the left, turns round at the end of
  * every row, and what comes last lies farthest away.
  */
-export interface Place {
+interface Place {
   readonly x: number;
   /** The foot of the tree. */
   readonly y: number;

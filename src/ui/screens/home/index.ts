@@ -29,7 +29,7 @@ import type { HomeState } from './state';
 import { createTournamentPage } from './tournament';
 import { createTwoPlayersPage } from './two-players';
 
-export interface HomeScreen {
+interface HomeScreen {
   readonly element: HTMLElement;
   /** The newest result comes first. */
   show(settings: Settings, known: Evidence, marks: Marks, day: Tournament): void;

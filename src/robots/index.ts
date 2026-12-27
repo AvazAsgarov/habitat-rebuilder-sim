@@ -12,5 +12,5 @@ export function getRobot(id: string): RobotDefinition {
   return robot;
 }
 
-export type * from './types';
+export type { PoseName, RobotDefinition } from './types';
 export { POSES } from './types';

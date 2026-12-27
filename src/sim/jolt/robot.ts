@@ -52,7 +52,7 @@ type Side = Wheel['side'];
 const ZERO: Vec3 = [0, 0, 0];
 const NOT_YET = { speeds: [], yaw: 0 } as const;
 
-export interface Reading {
+interface Reading {
   readonly position: number;
   readonly speed: number;
 }

@@ -49,7 +49,7 @@ const ease = (t: number): number => t * t * (3 - 2 * t);
 const reached = (seconds: number): number => ease(clamp(seconds / REACH_SECONDS, 0, 1));
 
 /** From 0, no hand is there, to 1, the robot is held. */
-export const holdOf = (rescue: Rescue | undefined): number =>
+const holdOf = (rescue: Rescue | undefined): number =>
   rescue ? Math.min(reached(rescue.since), 1 - reached(rescue.over ?? 0)) : 0;
 
 /**

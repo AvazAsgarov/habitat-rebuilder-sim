@@ -1,6 +1,6 @@
-import type { Skill } from '../../control/autopilot';
+import type { Accuracy } from '../../control/autopilot';
 import { BotDriver } from '../../control/bot/driver';
-import { SKILLS } from '../../control/bot/skills';
+import { SKILL_LEVELS } from '../../control/bot/skills';
 import type { SessionOptions } from '../types';
 
 /** The rival has the seed of the match. The same mistakes on both sides would be no race. */
@@ -12,12 +12,12 @@ const OTHER_SEED = 1000;
  */
 export const nurseryRushPilot = (
   { robotId, team, seed, pace = 'full' }: SessionOptions,
-  skill: Skill,
+  accuracy: Accuracy,
 ): BotDriver =>
   new BotDriver({
     robotId,
     team,
     seed: seed + OTHER_SEED,
     pace,
-    level: { ...SKILLS.champion, ...skill },
+    level: { ...SKILL_LEVELS.champion, ...accuracy },
   });

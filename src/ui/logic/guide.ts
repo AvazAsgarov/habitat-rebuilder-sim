@@ -26,7 +26,7 @@ const WHAT_NOW: Hint = { text: 'Play on, or end the match:', keys: [pageKey('pau
  */
 export const GOAL_SECONDS = 4;
 
-export interface Lines {
+interface Lines {
   readonly shown: Hint;
   /** For a screen reader. Null when it has nothing to hear about now. */
   readonly said: Hint | null;

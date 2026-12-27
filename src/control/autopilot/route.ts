@@ -73,7 +73,7 @@ export interface Choice {
   readonly cost: number;
 }
 
-export interface Wish {
+interface Wish {
   readonly kind: PieceState['kind'];
   /** The hand goes down like this over the piece. */
   readonly pose: PoseName;

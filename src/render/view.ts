@@ -54,7 +54,7 @@ const CALM = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 const isCalm = (): boolean => CALM?.matches ?? false;
 
 /** Opening the graphics card takes the driver a moment, so it can be done on its own. */
-export function openCard(canvas: HTMLCanvasElement): WebGLRenderer {
+function openCard(canvas: HTMLCanvasElement): WebGLRenderer {
   const renderer = new WebGLRenderer({
     canvas,
     antialias: true,

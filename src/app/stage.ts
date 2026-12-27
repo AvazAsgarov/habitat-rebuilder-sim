@@ -7,7 +7,7 @@ import type { Team } from '../spec/field';
 import { drawsWithoutCard } from './graphics-card';
 
 /** What is about to open, once the view has drawn its first picture. */
-export interface Coming {
+interface Coming {
   readonly setup: WorldSetup;
   /** The players, each with a camera of their own. */
   readonly teams: readonly Team[];

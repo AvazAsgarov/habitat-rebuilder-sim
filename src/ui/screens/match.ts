@@ -68,7 +68,7 @@ export interface MatchScreen {
 }
 
 /** Two friends play for no step, in no drill, and cannot go back. */
-export interface SoloMatchScreen extends MatchScreen {
+interface SoloMatchScreen extends MatchScreen {
   /** `next`: the display goes on with this step. */
   reachStep(next: Skill | null): void;
   /** The best run of a drill so far. */

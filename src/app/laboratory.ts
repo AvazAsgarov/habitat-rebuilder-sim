@@ -28,13 +28,13 @@ export type LabReview = Extract<FromLabWorker, { type: 'review' }> & {
 };
 
 /** Who hears from the laboratory. */
-export interface LabAudience {
+interface LabAudience {
   show(view: LabView): void;
   open(review: LabReview): void;
   see(scene: Extract<FromLabWorker, { type: 'scene' }>): void;
 }
 
-export interface Surroundings {
+interface Surroundings {
   readonly makeWorker: () => Worker;
   readonly now: () => number;
   /** Processor cores of this computer. */
@@ -234,7 +234,12 @@ export class Laboratory {
     const { plan, seed } = next;
     const keep = this.begun === 1;
     this.running.set(nameOf(next), {
-      ...{ plan, seed, keep, worker, seconds: [], run: null },
+      plan,
+      seed,
+      keep,
+      worker,
+      seconds: [],
+      run: null,
       begunAt: this.around.now(),
     });
     this.play(worker, { plan, seed, keep });

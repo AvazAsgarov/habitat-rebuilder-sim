@@ -63,7 +63,7 @@ export class Hover {
 
 /**
  * Most hands swing forward or back on their way down. A student who aims with the raised hand has to
- * see the room at the end of this way.
+ * see the gap at the end of this way.
  */
 function swing({ rotation, position, toolPoint }: RobotState, reach: number, share: number): Vec3 {
   const ahead = rotate(rotation, [1, 0, 0]);

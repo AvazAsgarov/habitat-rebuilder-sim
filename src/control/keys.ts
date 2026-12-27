@@ -75,7 +75,7 @@ export const JUDGE_KEYS = {
 /** The rules to call, in the order in which they stand on the screen. */
 export const RULE_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'] as const;
 
-/** Held down in a replay, they walk round the spot of a scene, as long as the camera is there. */
+/** Held down in a replay, they walk round the spot of a clip, as long as the camera is there. */
 export const SPOT_KEYS = {
   left: 'KeyA',
   right: 'KeyD',

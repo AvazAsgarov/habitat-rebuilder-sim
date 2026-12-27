@@ -13,5 +13,3 @@ const BUILDERS: Readonly<Record<string, RobotBuilder>> = {
 
 /** A robot without its own look is drawn as its plain colliders. */
 export const robotBuilder = (id: string): RobotBuilder => BUILDERS[id] ?? buildPlain;
-
-export type { RobotBuilder, RobotLook } from './types';

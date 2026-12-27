@@ -17,7 +17,7 @@ import { createJudgeTape } from './tape';
 import { createWatching } from './watching';
 import { keyButton } from './key-button';
 
-export interface JudgeScreen {
+interface JudgeScreen {
   readonly element: HTMLElement;
   open(about: JudgedMatchInfo): void;
   draw(state: JudgeState): void;
@@ -32,7 +32,7 @@ const nameOfLook = (look: Overview): string => {
 export function createJudge(actions: UiActions): JudgeScreen {
   const judge = () => actions.judge;
   let seconds = 0;
-  /** The mark is in the list, also while a scene of the match is watched again. */
+  /** The mark is in the list, also while a clip of the match is watched again. */
   let isKept = false;
   const number = el('span', {});
   const clock = el('strong', {});
@@ -129,7 +129,10 @@ export function createJudge(actions: UiActions): JudgeScreen {
     }
     const [free, low] = [desk.getBoundingClientRect(), deck.getBoundingClientRect()];
     actions.coverReplay({
-      ...{ top: 0, bottom: 1 - low.top / height, left: 0, right: 1 - free.left / width },
+      top: 0,
+      bottom: 1 - low.top / height,
+      left: 0,
+      right: 1 - free.left / width,
       corners: {
         topLeft: {
           width: heading.getBoundingClientRect().right / width,

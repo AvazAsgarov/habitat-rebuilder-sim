@@ -10,7 +10,7 @@ import { playMatch } from './match';
  * tree down half a second after the referee counts it, so a cut between the two would miss one.
  */
 const FIRST_TREE = 39;
-const QUICK = { robotId: 'tree-lifter', seed: 1, skill: EXPERT, seconds: 26 };
+const QUICK = { robotId: 'tree-lifter', seed: 1, accuracy: EXPERT, seconds: 26 };
 
 test.each(ROBOTS)('$name builds a tree without a penalty', async ({ id }) => {
   const match = await playMatch({ ...QUICK, robotId: id, seconds: FIRST_TREE });
@@ -28,7 +28,7 @@ test('it drives for the red team, too', async () => {
 test('the same seed gives the same match, and a learner is slower than an expert', async () => {
   const expert = await playMatch(QUICK);
   expect(await playMatch(QUICK)).toEqual(expert);
-  const learner = await playMatch({ ...QUICK, skill: LEARNER });
+  const learner = await playMatch({ ...QUICK, accuracy: LEARNER });
   expect(learner.points).toBeLessThan(expert.points);
 });
 

@@ -19,7 +19,7 @@ export const STILL = {
 } as const;
 
 /** The upper left corner of the picture and its height, in pixels of the page. */
-export interface StillPlace {
+interface StillPlace {
   readonly left: number;
   readonly top: number;
   readonly height: number;

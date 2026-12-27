@@ -99,8 +99,10 @@ export const YIELD = /* glsl */ `
 const FADING = {
   alphaToCoverage: true,
   blending: CustomBlending,
-  ...{ blendSrc: OneFactor, blendDst: ZeroFactor },
-  ...{ blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor },
+  blendSrc: OneFactor,
+  blendDst: ZeroFactor,
+  blendSrcAlpha: ZeroFactor,
+  blendDstAlpha: OneFactor,
 } as const;
 const FRAGMENT = /* glsl */ `
   varying vec3 vShade;

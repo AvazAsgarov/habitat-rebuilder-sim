@@ -7,7 +7,7 @@ export { FallenWatch, type FallenMemory } from './hints/fallen';
 export { HandWatch, type HandMemory } from './hints/hand';
 export { HoldWatch, type HoldMemory } from './hints/hold';
 export type { WayOff } from './hints/touching';
-export { KeyCheck, type CheckState } from './key-check';
+export { KeyCheck } from './key-check';
 export {
   crewKeys,
   KEY_SETS,
@@ -31,4 +31,3 @@ export {
   type ReplaySpeed,
 } from './keys';
 export { RescueKey } from './rescue-key';
-export type * from './types';

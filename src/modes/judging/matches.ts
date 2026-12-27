@@ -6,7 +6,7 @@ import fingerprints from './fingerprints.json' with { type: 'json' };
 import seeds from './seeds.json' with { type: 'json' };
 
 /** One bot, and what it does wrong on purpose. */
-export interface CarelessTeam {
+interface CarelessTeam {
   readonly robotId: string;
   readonly careless: readonly RuleId[];
 }

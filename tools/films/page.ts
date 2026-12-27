@@ -1,6 +1,6 @@
 /** Builds the page of a film out of its shots, so that nobody has to add up seconds by hand. */
 
-export interface Words {
+interface Words {
   readonly text: string;
   /** Seconds after the beginning of the shot. They may stay into the next shots. */
   readonly from: number;

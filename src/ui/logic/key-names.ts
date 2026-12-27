@@ -41,7 +41,7 @@ export const inWords = (sign: string): string =>
   /^(up|down|left|right)$/.test(sign) ? `the ${sign} arrow` : sign;
 
 /** Keys that everybody has for themselves, next to those of the robot. */
-export type OwnPageKey = 'camera' | 'rescue';
+type OwnPageKey = 'camera' | 'rescue';
 
 /** The keys of one person, by what is printed on them. */
 export interface KeySigns {

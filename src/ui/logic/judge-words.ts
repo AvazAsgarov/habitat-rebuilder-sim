@@ -7,7 +7,7 @@ import type { Ruling } from '../types';
 import { formatCount } from './format';
 import { reasonFor, SIDE_NAMES } from './team-words';
 
-export interface RulingWords {
+interface RulingWords {
   readonly title: string;
   readonly text: string;
 }

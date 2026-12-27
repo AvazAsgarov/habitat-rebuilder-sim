@@ -174,7 +174,7 @@ test('against the bot there is a replay, but no way back', async ({ page }) => {
     .getByRole('button', { name: /Replay/ })
     .click();
   await expect(replayPage(page)).toBeVisible();
-  // Without the title a colour would be all that says whose scene it is.
+  // Without the title a colour would be all that says whose clip it is.
   await page.setViewportSize({ width: 640, height: 360 });
   const scene = replayPage(page).getByRole('region', { name: 'What counted' });
   await expect(scene.getByRole('listitem').first().getByText('You', { exact: true })).toBeVisible();

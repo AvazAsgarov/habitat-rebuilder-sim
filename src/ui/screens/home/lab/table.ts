@@ -9,7 +9,7 @@ import { button } from '../../../parts/button';
 import { el, liveText } from '../../../parts/dom';
 import { planMark } from '../../../parts/plan-mark';
 
-export interface TableData {
+interface TableData {
   readonly curves: ReadonlyMap<BuildingPlan, readonly CurvePoint[]>;
   readonly at: number;
   readonly robot: RobotDefinition;
@@ -17,7 +17,7 @@ export interface TableData {
   readonly coming: readonly BuildingPlan[];
 }
 
-export interface TableActions {
+interface TableActions {
   watch(plan: BuildingPlan, at: number): void;
   /** The mouse or the focus is on this row, or on none. */
   point(plan: BuildingPlan | null): void;

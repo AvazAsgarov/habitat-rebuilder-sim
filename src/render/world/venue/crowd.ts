@@ -131,8 +131,10 @@ export class Crowd {
   /** Brings these people into the hall, one after the other. */
   static *gather(people: readonly Person[], seed: number): Steps<Crowd> {
     const uniforms = {
-      ...{ places: room(), homes: room(2) },
-      ...{ frames: room(), moves: room() },
+      places: room(),
+      homes: room(2),
+      frames: room(),
+      moves: room(),
     };
     const random = createRandom(seed);
     const lit = new Lit();

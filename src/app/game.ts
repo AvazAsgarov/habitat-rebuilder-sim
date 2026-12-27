@@ -510,7 +510,7 @@ export class Game implements UiActions, KeyActions {
     this.screen = 'replay';
     const { match, mistakeOf } = this;
     const { mode, team } = match;
-    // A bot has chosen none: its scenes are seen from where the player looks.
+    // A bot has chosen none: its clips are seen from where the player looks.
     const cameraOf = (of: Team): CameraMode => match.choiceOf(of).camera;
     this.replay.open(review, { mode, team, mistakeOf, cameraOf });
   }

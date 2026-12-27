@@ -20,8 +20,14 @@ export function showPhonePage(root: HTMLElement, play: () => void): void {
   const link = `${location.origin}${location.pathname}`;
   // It loads only when somebody wants to see it. A copy of the page without films keeps the picture.
   const film = el('video', {
-    ...{ src: './films/trailer.mp4', poster: './share.jpg', 'aria-label': 'Trailer' },
-    ...{ controls: true, loop: true, muted: true, playsinline: true, preload: 'none' },
+    src: './films/trailer.mp4',
+    poster: './share.jpg',
+    'aria-label': 'Trailer',
+    controls: true,
+    loop: true,
+    muted: true,
+    playsinline: true,
+    preload: 'none',
   });
   film.addEventListener('error', () => {
     film.replaceWith(el('img', { src: './share.jpg', alt: 'A robot builds a tree' }));

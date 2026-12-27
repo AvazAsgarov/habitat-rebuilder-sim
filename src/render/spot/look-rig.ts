@@ -58,7 +58,7 @@ export class LookRig implements Rig {
     this.walking = walk;
   }
 
-  /** Back to the angle that was chosen for this scene. */
+  /** Back to the angle that was chosen for this clip. */
   letGo(): void {
     this.azimuth += wrapAngle(this.angle.azimuth - this.azimuth);
     this.elevation = this.angle.elevation;

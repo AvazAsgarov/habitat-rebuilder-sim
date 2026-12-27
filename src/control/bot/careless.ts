@@ -119,7 +119,10 @@ function* workAt(
   const { shape } = player;
   const reach = shape.reach(pose);
   const goals = places.map(({ piece, spot }) => ({
-    ...{ spot, reach, extra: 0, work: 0 },
+    spot,
+    reach,
+    extra: 0,
+    work: 0,
     pick: { piece, hand: shape.hand(pose) },
   }));
   const way = yield* wayToGoal(player, goals);

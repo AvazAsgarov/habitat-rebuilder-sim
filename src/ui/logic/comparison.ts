@@ -54,7 +54,9 @@ const points = ({ points, trees, lowest, highest }: RobotMeasurement['expert']):
   const detail = [formatCount(tenths(trees), 'tree')];
   if (ends[0] !== ends[1]) detail.push(`${ends[0]} to ${ends[1]}`);
   return {
-    ...{ value, text: formatPoints(value), detail: detail.join(', ') },
+    value,
+    text: formatPoints(value),
+    detail: detail.join(', '),
     spread: [lowest, highest],
   };
 };

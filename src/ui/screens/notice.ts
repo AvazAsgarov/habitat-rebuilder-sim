@@ -21,7 +21,7 @@ const WAYS_OUT = [
   'Try another browser. One of them may draw without a graphics card.',
 ];
 
-export interface ErrorScreen {
+interface ErrorScreen {
   readonly element: HTMLElement;
   show(what: 'physics' | 'view'): void;
 }

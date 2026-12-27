@@ -36,7 +36,7 @@ export interface Layout {
   readonly freeEnd: 1 | -1;
   /** The middle of the tree that stands there. */
   readonly tree: Vec2;
-  /** The spot for the next tree with the same room on all four sides. */
+  /** The spot for the next tree with the same gap on all four sides. */
   readonly best: Vec2;
 }
 
@@ -52,10 +52,10 @@ export function layoutOf({ team, seed }: Pick<SetupOptions, 'team' | 'seed'>): L
   const freeEnd = seed % 2 === 0 ? 1 : -1;
   const [x, , z] = CONTAINER_SPOTS[container]!.position;
   const inside = insideHalf(CONTAINER.floor);
-  // A tree in the middle of the short way has this much room in front and behind.
-  const room = inside.z - BLOCK.radius;
-  const best = inside.x - room - BLOCK.radius;
-  const tree = best - room - 2 * BLOCK.radius;
+  // A tree in the middle of the short way has a gap this wide in front and behind.
+  const gap = inside.z - BLOCK.radius;
+  const best = inside.x - gap - BLOCK.radius;
+  const tree = best - gap - 2 * BLOCK.radius;
   return { container, freeEnd, tree: [x + freeEnd * tree, z], best: [x + freeEnd * best, z] };
 }
 

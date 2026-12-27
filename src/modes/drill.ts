@@ -39,7 +39,7 @@ export interface Driven {
 }
 
 /** One of the starts that a drill can have. */
-export interface SituationName {
+interface SituationName {
   readonly id: string;
   /** A few words, such as "Four loose pieces". */
   readonly title: string;
@@ -141,9 +141,9 @@ export type Mark =
       readonly to: Vec2;
       readonly label: 'start' | 'turn' | 'finish';
     }
-  /** The room between a piece and the nearest wall or tree. */
+  /** The gap between a piece and the nearest wall or tree. */
   | {
-      readonly kind: 'room';
+      readonly kind: 'gap';
       readonly from: Vec3;
       readonly to: Vec3;
       readonly mm: number;

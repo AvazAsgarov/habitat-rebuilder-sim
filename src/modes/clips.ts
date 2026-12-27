@@ -1,11 +1,11 @@
-/** The scenes of a match that are worth a second look: the same match always gives the same ones. */
+/** The clips of a match that are worth a second look: the same match always gives the same ones. */
 import { clamp, type Vec3 } from '../shared/math';
 import { TEAMS, type Team } from '../spec/field';
 import type { RuleId } from '../spec/rules';
 import { REACH_SECONDS } from './rescues';
 import type { Moment, Scores } from './types';
 
-export type ClipKind =
+type ClipKind =
   /** During play, or of the final state and never put right. */
   | 'penalty'
   /** A finished tree. */
@@ -24,14 +24,14 @@ export interface Clip {
   /** How many penalties of this rule came together, such as two pieces that fell off a tree. */
   readonly count: number;
   /**
-   * Where the scene stops, in seconds on the clock of the recording: the step in which it was
+   * Where the clip stops, in seconds on the clock of the recording: the step in which it was
    * decided. Of several that came together it is the last one. A loose piece has to land first, and
-   * hands have to reach the robot: only then the picture shows all that the scene speaks about.
+   * hands have to reach the robot: only then the picture shows all that the clip speaks about.
    */
   readonly time: number;
   /** The step in which the first of them was decided. */
   readonly first: number;
-  /** The scene around it. It never leaves the recording. */
+  /** The clip around it. It never leaves the recording. */
   readonly from: number;
   readonly to: number;
   readonly at: Vec3 | null;
@@ -52,7 +52,7 @@ export interface Span {
   readonly end: number;
 }
 
-/** What can be watched again: the scenes, and everything that changed the scores. */
+/** What can be watched again: the clips, and everything that changed the scores. */
 export interface Review extends Span {
   readonly clips: readonly Clip[];
   readonly moments: readonly Moment[];
@@ -61,7 +61,7 @@ export interface Review extends Span {
 /** Enough to see it coming, and to see what became of it. */
 const BEFORE_SECONDS = 3;
 const AFTER_SECONDS = 2;
-/** Penalties of the final state within this time are one scene. */
+/** Penalties of the final state within this time are one clip. */
 const TOGETHER_SECONDS = 1;
 /** Not every step of the physics is recorded. */
 const SMALL = 0.02;
@@ -70,7 +70,7 @@ const ROUNDING = 1e-6;
 
 /**
  * Every penalty, every finished tree, every tree that fell and every new leader is in exactly one
- * clip, in the order of the match. `landed` says when the pieces of a scene have fallen.
+ * clip, in the order of the match. `landed` says when the pieces of a clip have fallen.
  */
 export function clipsOf(
   moments: readonly Moment[],
@@ -204,7 +204,7 @@ function clipFor(kind: ClipKind, moment: Moment, leader: Team | undefined): Clip
   };
 }
 
-/** A penalty during play is always a scene of its own: a second hit is a second mistake. */
+/** A penalty during play is always a clip of its own: a second hit is a second mistake. */
 const isOneScene = (one: Clip, other: Clip, { kind }: Moment): boolean =>
   kind === 'loss' &&
   one.kind === 'penalty' &&

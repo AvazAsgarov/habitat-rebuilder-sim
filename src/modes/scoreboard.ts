@@ -12,7 +12,7 @@ const COUNT_SECONDS = 0.05;
 /** Forgives rounding when times are compared. */
 const SMALL = 1e-6;
 
-export interface News {
+interface News {
   readonly events: readonly RuleEvent[];
   readonly moments: readonly Moment[];
 }
@@ -93,7 +93,10 @@ export class Scoreboard {
     return {
       referee: referee.save(),
       watcher: watcher.save(),
-      ...{ scores, countedAt, log, history },
+      scores,
+      countedAt,
+      log,
+      history,
     };
   }
 

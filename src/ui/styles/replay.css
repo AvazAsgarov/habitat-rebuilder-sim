@@ -1,6 +1,6 @@
 /*
  * The replay: television in a gym. The picture stays free in the middle. Below it lies the deck of
- * black rubber with a tape measure for the time, on the left the ruling, on the right all scenes.
+ * black rubber with a tape measure for the time, on the left the ruling, on the right all clips.
  */
 .replay {
   display: grid;
@@ -56,8 +56,8 @@
   background: var(--red-text);
 }
 
-/* All scenes */
-.scenes {
+/* All clips */
+.clips {
   display: flex;
   grid-area: 1 / 2 / 3 / 3;
   flex-direction: column;
@@ -68,23 +68,23 @@
   pointer-events: auto;
 }
 
-.scenes header {
+.clips header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 0.4rem 0.4rem 0.5rem;
 }
 
-.scenes h2 {
+.clips h2 {
   font-size: 1.25rem;
   font-weight: 600;
 }
 
-.scenes > p {
+.clips > p {
   padding: 0 0.5rem 0.3rem;
 }
 
-/* Between friends: whose scenes */
+/* Between friends: whose clips */
 .filters {
   display: flex;
   gap: 0.25rem;
@@ -111,7 +111,7 @@
   color: var(--on-owner, var(--ink));
 }
 
-.scene {
+.clip {
   display: grid;
   grid-template-columns: 3.1rem 1fr auto;
   align-items: baseline;
@@ -126,50 +126,50 @@
   cursor: pointer;
 }
 
-.scene-red {
+.clip-red {
   border-left-color: var(--red);
 }
 
-.scene:hover {
+.clip:hover {
   background: var(--rubber-line);
 }
 
-.scene strong {
+.clip strong {
   color: var(--red-light);
   font: 700 1.25rem/1 var(--display);
   font-feature-settings: 'tnum';
   text-align: right;
 }
 
-.scene .is-gain {
+.clip .is-gain {
   color: var(--green-light);
 }
 
-.scene span {
+.clip span {
   font-weight: 600;
   line-height: 1.2;
 }
 
-.scene :is(.scene-side, .scene-title) {
+.clip :is(.clip-side, .clip-title) {
   display: block;
 }
 
-.scene-side {
+.clip-side {
   color: #b9c3c9;
   font-size: 0.8125rem;
 }
 
-.scene time {
+.clip time {
   color: #b9c3c9;
   font-feature-settings: 'tnum';
 }
 
-.scene[aria-current] {
+.clip[aria-current] {
   background: var(--lid);
   color: var(--ink);
 }
 
-.scene[aria-current] :is(strong, b, time) {
+.clip[aria-current] :is(strong, b, time) {
   color: inherit;
 }
 
@@ -178,11 +178,11 @@
   outline-color: #fff;
 }
 
-.scene:focus-visible {
+.clip:focus-visible {
   outline-offset: -0.19rem;
 }
 
-.scene[aria-current]:focus-visible {
+.clip[aria-current]:focus-visible {
   outline-color: var(--ink);
 }
 
@@ -455,25 +455,25 @@
     padding: 0.5rem;
   }
 
-  .scenes {
+  .clips {
     max-height: calc(100% - 1rem);
     margin: 0.5rem 0.5rem 0.5rem 0;
   }
 
-  .scenes h2,
-  .scene .scene-title {
+  .clips h2,
+  .clip .clip-title {
     display: none;
   }
 
-  .scenes header {
+  .clips header {
     justify-content: end;
   }
 
-  .scene {
+  .clip {
     grid-template-columns: auto 1fr auto;
   }
 
-  .scene .scene-side {
+  .clip .clip-side {
     font-size: inherit;
   }
 
@@ -554,7 +554,7 @@
     grid-column: 1 / 3;
   }
 
-  .scenes {
+  .clips {
     grid-area: 2 / 2;
     margin-top: 0;
   }

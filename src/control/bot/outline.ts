@@ -11,7 +11,7 @@ export type Outline = readonly Vec2[];
 /** The keys of a bot never bring it closer to the other robot than this, in metres. */
 export const CLOSEST = 0.04;
 /** The claw with its fingers and its load reaches this far around the point between its pads. */
-export const HAND = 0.075;
+const HAND = 0.075;
 
 /** Everything that another robot could run into. */
 export function outlineOf(robot: RobotState): Outline {

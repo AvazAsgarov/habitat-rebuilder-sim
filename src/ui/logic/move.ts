@@ -25,7 +25,7 @@ type Press = TreeStep['press'];
 
 /** One piece alone, with every robot. Whoever builds whole trees follows the recipe of the robot. */
 export const TAKE_BLOCK: Press = ['pickup-block', 'grip', 'carry'];
-export const TAKE_CONE: Press = ['pickup-cone', 'grip', 'carry'];
+const TAKE_CONE: Press = ['pickup-cone', 'grip', 'carry'];
 export const SET_BLOCK: Press = ['place-1', 'grip', 'carry'];
 export const DROP_BLOCK: Press = ['pickup-block', 'grip'];
 export const DROP_CONE: Press = ['pickup-cone', 'grip'];

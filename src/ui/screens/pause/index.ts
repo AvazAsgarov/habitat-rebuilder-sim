@@ -35,7 +35,7 @@ export interface Paused {
   readonly rival: Rival | null;
 }
 
-export interface PauseScreen {
+interface PauseScreen {
   readonly element: HTMLElement;
   /** The match changed behind the menu: the player went back. */
   update(status: SessionStatus): void;

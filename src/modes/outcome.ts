@@ -5,10 +5,10 @@ import type { PenaltyId, TreeValue } from '../spec/rules';
 import type { MatchResult } from './types';
 
 /** Finished trees, blocks that are not part of one, or the penalties of one rule. */
-export type Cause = 'trees' | 'blocks' | PenaltyId;
+type Cause = 'trees' | 'blocks' | PenaltyId;
 
 /** One thing that moved the two scores apart. */
-export interface Reason {
+interface Reason {
   readonly cause: Cause;
   /** How many trees, blocks or penalties each team had. */
   readonly count: Readonly<Record<Team, number>>;
