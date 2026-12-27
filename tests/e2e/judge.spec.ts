@@ -54,6 +54,8 @@ async function open(page: Page): Promise<void> {
 }
 
 test('a match is judged from the first call to the mark', async ({ page }) => {
+  // More than two minutes on GitHub, and some machines there are half as fast.
+  test.slow();
   await open(page);
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(judge(page)).toBeVisible({ timeout: 30_000 });
@@ -80,7 +82,7 @@ test('a match is judged from the first call to the mark', async ({ page }) => {
   await page.keyboard.down('ArrowRight');
   for (const side of ['Blue', 'Red']) {
     await expect(desk(page).getByRole('heading', { name: `${side}\u2019s side` })).toBeVisible({
-      timeout: 120_000,
+      timeout: 300_000,
     });
     await page.keyboard.press('Enter');
     await expect(desk(page).getByRole('button', { name: /^Go on/ })).toBeVisible();

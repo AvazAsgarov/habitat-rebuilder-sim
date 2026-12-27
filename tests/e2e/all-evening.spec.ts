@@ -92,6 +92,8 @@ async function round(page: Page): Promise<void> {
 }
 
 test('round after round the page holds no more than before', async ({ page }) => {
+  // It takes almost three minutes on GitHub, and some machines there are half as fast.
+  test.slow();
   await watchCard(page);
   await visitWith(page, { settings: { quality: 'fast', volume: 0 } });
   // Much is made once and kept: robots that were drawn, programs, words of the menus.
