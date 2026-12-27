@@ -11,6 +11,8 @@ declare global {
   interface Window {
     /** The one with the physics. */
     physics?: Worker;
+    /** What it has told last about the mistakes in the match. */
+    truth?: { readonly type: 'truth'; readonly log: readonly Violation[] };
   }
 }
 
@@ -34,6 +36,25 @@ const call = async (page: Page, team: 'blue' | 'red', { rule }: Violation): Prom
   await page.keyboard.press(`Digit${(PLAY_RULES as readonly string[]).indexOf(rule) + 1}`);
 };
 
+/** The official rules do not say whether this counts. So below the last picture there is a link. */
+const leaveInTheHand = (page: Page, team: 'blue' | 'red'): Promise<void> =>
+  page.evaluate((team) => {
+    const { physics, truth } = window;
+    const held = { rule: 'P-HELD', team, time: 180, until: 180, isOpen: true, isOurs: true };
+    const data = { ...truth, log: [held, ...truth!.log] };
+    physics!.dispatchEvent(new MessageEvent('message', { data }));
+  }, team);
+
+/** There and back with the keyboard alone. */
+async function readTheRule(page: Page, link: string): Promise<void> {
+  const rules = page.getByRole('dialog', { name: 'Rules' });
+  await desk(page).getByRole('button', { name: link, exact: true }).press('Enter');
+  await expect(rules).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(rules).toBeHidden();
+  await expect(page.getByRole('dialog', { name: 'Paused' })).toBeHidden();
+}
+
 async function open(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const Real = window.Worker;
@@ -41,6 +62,9 @@ async function open(page: Page): Promise<void> {
       constructor(url: string | URL, options?: WorkerOptions) {
         super(url, options);
         window.physics = this;
+        this.addEventListener('message', ({ data }) => {
+          if (data.type === 'truth') window.truth = data;
+        });
       }
     };
   });
@@ -60,6 +84,9 @@ test('a match is judged from the first call to the mark', async ({ page }) => {
   await expect(desk(page).getByRole('status')).toContainText('Look at the other robot');
   await call(page, first.team, first);
   await expect(desk(page).getByRole('heading', { name: 'Right!' })).toBeVisible();
+  // Whoever reads the rule comes back to the ruling, and Space goes on as before.
+  await readTheRule(page, 'The rule');
+  await expect(desk(page).getByRole('heading', { name: 'Right!' })).toBeVisible();
   await page.keyboard.press('Space');
   await expect(desk(page).getByRole('button', { name: /^Stop/ })).toBeVisible();
 
@@ -70,9 +97,11 @@ test('a match is judged from the first call to the mark', async ({ page }) => {
     await expect(desk(page).getByRole('heading', { name: `${side}\u2019s side` })).toBeVisible({
       timeout: 120_000,
     });
+    if (side === 'Blue') await leaveInTheHand(page, 'blue');
     await page.keyboard.press('Enter');
     await expect(desk(page).getByRole('button', { name: /^Go on/ })).toBeVisible();
-    await page.keyboard.press('Enter');
+    if (side === 'Blue') await readTheRule(page, 'Rule not clear');
+    await page.keyboard.press('Space');
   }
   await page.keyboard.up('ArrowRight');
   await expect(judge(page).getByText(/\d of \d+ seen, 1 wrong call/)).toBeVisible();

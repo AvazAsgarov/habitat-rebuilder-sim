@@ -3,6 +3,7 @@ import { judgeKey, pageKey } from '../../logic/key-names';
 import { SIDE_NAMES } from '../../logic/team-words';
 import { clockAt } from '../../logic/time-line';
 import { el, liveText, onChange } from '../../parts/dom';
+import { listenToRuleLinks } from '../../parts/rule-link';
 import type { Overview } from '../../../render/types';
 import type { JudgedMatchInfo, JudgedResult, JudgeState, UiActions } from '../../types';
 import { createCalling } from './calling';
@@ -50,6 +51,12 @@ export function createJudge(actions: UiActions): JudgeScreen {
     { class: 'judge-desk', 'aria-label': 'Your calls' },
     ...Object.values(pages).map(({ element }) => element),
   );
+  // Whoever has read a rule goes on with the next Space. When the rules close, the browser gives the
+  // focus back to what had it before, and that must not be the link, which opens them again.
+  listenToRuleLinks(desk, () => {
+    const main = desk.querySelector<HTMLElement>('.judge-page:not([hidden]) .main-button');
+    main?.focus({ preventScroll: true });
+  });
   const tape = createJudgeTape();
   const look = el('strong', {});
   const setLook = onChange((name: string) => (look.textContent = name));
