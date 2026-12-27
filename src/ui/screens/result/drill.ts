@@ -2,13 +2,11 @@
 import type { DrillResult, MatchResult, ModeDefinition } from '../../../modes/types';
 import { compareRuns, nextStar } from '../../logic/drill';
 import { formatMeasure } from '../../logic/format';
-import { pageKey } from '../../logic/key-names';
-import { COUNT_MS, countUp } from '../../parts/count-up';
-import { el, reducedMotion } from '../../parts/dom';
-import { keycaps } from '../../parts/keycaps';
+import { countUp } from '../../parts/count-up';
+import { el } from '../../parts/dom';
 import { starRow } from '../../parts/stars';
 import type { AboutResult, UiData } from '../../types';
-import { SCORE_ID, STAR_MS, TITLE_ID, type ResultPage } from './page';
+import { SCORE_ID, stampsMs, TITLE_ID, type ResultPage } from './page';
 import { comparison, hitsNote, playedWith, savedNote } from './parts';
 
 export function drillResult(
@@ -51,7 +49,6 @@ export function drillResult(
       toBeat: verdict?.toBeat ?? value ?? 0,
     }),
     bill: null,
-    takesMs: value === null || reducedMotion() ? 0 : COUNT_MS + (stars + 1) * STAR_MS,
-    again: el('span', { class: 'again' }, 'Again', keycaps([pageKey('back')])),
+    takesMs: value === null ? 0 : stampsMs(stars),
   };
 }

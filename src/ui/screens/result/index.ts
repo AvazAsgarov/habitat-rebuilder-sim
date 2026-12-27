@@ -109,7 +109,9 @@ export function createResult(data: UiData, actions: UiActions): ResultScreen {
       const { other, takesMs = COUNT_MS } = page;
       guardMs = Math.max(QUIET_MS, takesMs);
       hasNumber = result.drill?.value !== null;
-      const again = page.again ?? 'Play again';
+      const again = result.drill
+        ? el('span', { class: 'again' }, 'Again', keycaps([pageKey('back')]))
+        : 'Play again';
       const playAgain = (): void => actions.restart();
       const change = (part: Partial<Settings>): void =>
         actions.changeSettings({ ...about.settings, ...part });
