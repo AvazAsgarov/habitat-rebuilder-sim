@@ -23,10 +23,15 @@ export interface BotOptions {
   readonly careless?: readonly RuleId[];
 }
 
+/** Why it has not moved for some seconds: it cannot get away, or it has nothing left to do. */
+export type Standstill = 'waits for rescue' | 'stuck' | 'finished';
+
 export interface BotOrder {
   readonly command: RobotCommand;
   /** It is stuck and asks its team to lift it free. That costs the real penalty. */
   readonly rescue: boolean;
+  /** Null as long as nobody has to wonder. A person who drives has no such reason. */
+  readonly standstill?: Standstill | null;
 }
 
 /** Drives one robot by itself. It sees the same world as a player and has the same commands. */
