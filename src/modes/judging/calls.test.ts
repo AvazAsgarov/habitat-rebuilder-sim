@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { Team } from '../../spec/field';
 import type { PenaltyId } from '../../spec/rules';
-import { EARLY, judgeCalls, markOf, REACTION, type Call, type Violation } from './calls';
+import { doBothPay, EARLY, judgeCalls, markOf, REACTION, type Call, type Violation } from './calls';
 
 const seen = (
   rule: PenaltyId,
@@ -62,9 +62,18 @@ describe('two robots that drive into each other', () => {
     expect(markOf(judgeCalls([], both))).toEqual({ right: 0, wrong: 0, missed: 2 });
   });
 
+  test('both pay only when the referee is sure about both', () => {
+    expect(both.map((one) => doBothPay(one, both))).toEqual([true, true]);
+    expect(doBothPay(hit, [hit])).toBe(false);
+    const doubt = seen('P-HIT', 'red', 20, { isOpen: true });
+    expect([hit, doubt].map((one) => doBothPay(one, [hit, doubt]))).toEqual([false, false]);
+    expect(doBothPay(hit, [hit, seen('P-CROSS', 'red', 20)])).toBe(false);
+  });
+
   test('are two hits when one comes after the other', () => {
     const later = [hit, seen('P-HIT', 'red', 20.2)];
     expect(markOf(judgeCalls([call('P-HIT', 'red', 21)], later)).missed).toBe(1);
+    expect(doBothPay(hit, later)).toBe(false);
   });
 });
 

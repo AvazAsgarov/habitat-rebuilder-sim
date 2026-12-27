@@ -4,7 +4,7 @@ import { duelSetup } from '../setup';
 import type { ModeDefinition, SessionOptions } from '../types';
 import { MATCHES, SEEDS } from './matches';
 
-export { MATCHES } from './matches';
+export { FINGERPRINTS, MATCHES } from './matches';
 export * from './calls';
 export { CallBook, type EndAnswer } from './call-book';
 export { END_RULES } from './final';

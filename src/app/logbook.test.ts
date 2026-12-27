@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { FINGERPRINTS } from '../modes/judging';
 import { loadMarks } from '../progress';
 import { Logbook } from './logbook';
 
@@ -24,7 +25,7 @@ test('a better mark that found no room is not saved, although an older one is th
     throw new DOMException('full', 'QuotaExceededError');
   };
   expect(book.judge(1, good)).toBe(false);
-  expect(loadMarks()).toEqual({ 1: poor });
+  expect(loadMarks(FINGERPRINTS)).toEqual({ 1: poor });
   // It lasts as long as the page is open.
   expect(book.judged).toEqual({ 1: good });
 });

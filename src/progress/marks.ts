@@ -1,7 +1,12 @@
 /** How well the player has judged each of the matches in "Be the referee". */
 import { isRecord, onOtherTab, read, remove, write } from './storage';
 
-const NAME = 'marks';
+/** The marks by the fingerprint of the match that was judged. */
+const NAME = 'judged';
+/** Version 0.7.0 kept them here, by the number of the match alone. Nobody writes into that any more. */
+const OLD_NAME = 'marks';
+/** Its first match. The other nine have changed since then. */
+const OLD_FIRST = '1n8ivwq';
 
 /** Right calls, and everything that they are compared with. */
 export interface Mark {
@@ -19,12 +24,12 @@ export function shareOf({ right, wrong, missed }: Mark): number | null {
   return all === 0 ? null : right / all;
 }
 
-export function loadMarks(): Marks {
-  const stored = read(NAME);
-  if (!isRecord(stored)) return {};
+/** `matches`: the fingerprints of the matches as they are now. A mark of any other one does not count. */
+export function loadMarks(matches: readonly string[]): Marks {
+  const stored = everyMark();
   return Object.fromEntries(
-    Object.entries(stored).filter(([number, mark]) => Number(number) >= 1 && isMark(mark)),
-  ) as Marks;
+    matches.flatMap((match, i) => (isMark(stored[match]) ? [[i + 1, stored[match]]] : [])),
+  );
 }
 
 /**
@@ -32,18 +37,24 @@ export function loadMarks(): Marks {
  * then `isSaved` is false.
  */
 export function keepMark(
+  matches: readonly string[],
   number: number,
   mark: Mark,
   known: Marks = {},
 ): { readonly marks: Marks; readonly isSaved: boolean } {
-  const marks = better(known, better(loadMarks(), { [number]: mark }));
-  return { marks, isSaved: write(NAME, marks) };
+  const marks = better(known, better(loadMarks(matches), { [number]: mark }));
+  const named = matches.flatMap((match, i) => (marks[i + 1] ? [[match, marks[i + 1]]] : []));
+  return { marks, isSaved: write(NAME, { ...everyMark(), ...Object.fromEntries(named) }) };
 }
 
-export const clearMarks = (): void => remove(NAME);
+export function clearMarks(): void {
+  remove(NAME);
+  remove(OLD_NAME);
+}
 
-export const followMarks = (changed: (marks: Marks) => void): void =>
-  onOtherTab(NAME, () => changed(loadMarks()));
+export function followMarks(matches: readonly string[], changed: (marks: Marks) => void): void {
+  for (const name of [NAME, OLD_NAME]) onOtherTab(name, () => changed(loadMarks(matches)));
+}
 
 /** The first match without a mark. When all have one, the one that went worst. */
 export function nextToJudge(marks: Marks, count: number): number {
@@ -53,6 +64,12 @@ export function nextToJudge(marks: Marks, count: number): number {
     return mark ? (shareOf(mark) ?? 1) : -1;
   };
   return numbers.reduce((worst, number) => (shareAt(number) < shareAt(worst) ? number : worst));
+}
+
+/** What the browser has, also of matches that are not there any more. */
+function everyMark(): Record<string, unknown> {
+  const [now, old] = [read(NAME), read(OLD_NAME)];
+  return { ...(isRecord(old) && { [OLD_FIRST]: old[1] }), ...(isRecord(now) && now) };
 }
 
 function better(some: Marks, others: Marks): Marks {

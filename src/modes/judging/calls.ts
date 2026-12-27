@@ -70,6 +70,11 @@ const isInTime = (call: Pick<Call, 'time'>, one: Violation): boolean =>
 const isSameHit = (one: Violation, other: Violation): boolean =>
   one.rule === 'P-HIT' && other.rule === 'P-HIT' && one.time === other.time;
 
+/** Both robots drove into each other, and the referee is sure about both. */
+export const doBothPay = (one: Violation, log: readonly Violation[]): boolean =>
+  !one.isOpen &&
+  log.some((other) => isSameHit(one, other) && other.team !== one.team && !other.isOpen);
+
 const newestFirst = (one: Violation, other: Violation): number => other.time - one.time;
 
 /**
