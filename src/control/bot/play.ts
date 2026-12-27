@@ -93,6 +93,8 @@ export class Play {
   private readonly delivering = new MoveTimes();
   private readonly misses = new Misses();
   private blockedAt = -Infinity;
+  /** The last look at the field has shown nothing that it could still do. */
+  hasFinished = false;
 
   constructor(
     private readonly player: Player,
@@ -114,7 +116,8 @@ export class Play {
       const { tick } = player.state;
       const failure = isAcross(player) ? 'across' : yield* this.move();
       guard.next();
-      escape.note(failure === null || failure === 'nothing left');
+      this.hasFinished = failure === 'nothing left';
+      escape.note(failure === null || this.hasFinished);
       if (failure !== null) yield* this.recover(failure);
       // Whatever goes wrong, every round of this loop has to take time.
       if (player.state.tick === tick) yield* player.hold();
