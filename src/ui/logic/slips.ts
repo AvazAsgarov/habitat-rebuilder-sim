@@ -15,6 +15,8 @@ export const SLIP_SECONDS = 2.5;
 const LASTS = 0.25;
 
 export class SlipWatch {
+  /** What it wanted while it was open. Once it is shut, the next move is about something else. */
+  private wanted: PieceKind | undefined;
   /** Where the hand was when it closed, in metres above the mat. */
   private closedAt = 0;
   private wasClosed = false;
@@ -29,7 +31,7 @@ export class SlipWatch {
     private readonly level: AssistLevel,
   ) {}
 
-  /** `takes`: around such a piece the hand should have closed. `time`: of the match, in seconds. */
+  /** `takes`: around such a piece the hand closes in this move. `time`: of the match, in seconds. */
   see(robot: RobotStatus, takes: PieceKind | undefined, time: number): GoalLine | null {
     const { gripClosed, isHandShut, carrying, toolPoint } = robot;
     if (gripClosed && !this.wasClosed) {
@@ -37,11 +39,13 @@ export class SlipWatch {
       this.shown = null;
     }
     this.wasClosed = gripClosed;
+    if (!gripClosed) this.wanted = takes;
     this.hasHeld ||= gripClosed && carrying > 0;
     if (!isHandShut) this.shutSince = null;
     else if (this.shutSince === null) this.shutSince = time;
     else if (this.shutSince !== Infinity && time - this.shutSince >= LASTS) {
-      if (takes) this.shown = { line: this.lineFor(takes), until: time + SLIP_SECONDS };
+      const kind = this.hasHeld ? takes : this.wanted;
+      if (kind) this.shown = { line: this.lineFor(kind), until: time + SLIP_SECONDS };
       // It says so only once.
       this.shutSince = Infinity;
     }

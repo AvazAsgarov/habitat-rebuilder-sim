@@ -11,6 +11,7 @@ import { CALLS, CallWatch } from './crew-calls';
 import { goalLine, goalOf } from './goal';
 import { firstOf, hintsNow, NO_HINT, type Hint } from './hints';
 import { keyFor, pageKey, type KeySigns } from './key-names';
+import { isAcross } from './move';
 import { createRivalLine } from './rival-line';
 import { SlipWatch } from './slips';
 import { createSteadyLine } from './steady';
@@ -61,6 +62,8 @@ export function createGuide({
   let step = first;
   let steady = createSteadyLine();
   let slips = new SlipWatch(robot, level);
+  /** Missed beside a piece that has fallen over: some hands take it only from one side. */
+  let leavesFallen = false;
   /** Match time when the goal of this step came up. */
   let goalAt: number | null = null;
   /** Match time when the last step was reached. */
@@ -80,13 +83,23 @@ export function createGuide({
     const { phase, elapsed } = status;
     if (phase === 'countdown') goalAt = -Infinity;
     goalAt ??= elapsed;
-    const move = goalLine(skill, status, robot, level);
+    const { building } = status.robot;
+    const upright = building.strays.filter(({ isUpright }) => isUpright);
+    const hasFallen = upright.length < building.strays.length;
+    leavesFallen &&= hasFallen;
+    // The tree is more important now. What the piece costs still stands on the board.
+    const seen = leavesFallen
+      ? { ...status.robot, building: { ...building, strays: upright } }
+      : status.robot;
+    const move = goalLine(skill, { ...status, robot: seen }, robot, level);
     const isNew = elapsed - goalAt < GOAL_SECONDS;
     // The goal waits until the hand is out of the container.
     if (isNew && move.isUrgent) goalAt = elapsed;
     const goal = isNew && !move.isUrgent ? goalOf(skill, status.robot.team) : null;
     const line = steady(goal ?? move, now);
-    return slips.see(status.robot, move.takes, elapsed) ?? line;
+    const slip = slips.see(status.robot, move.takes, elapsed);
+    leavesFallen ||= slip !== null && hasFallen && isAcross(status.robot);
+    return slip ?? line;
   }
 
   return {

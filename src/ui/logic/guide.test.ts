@@ -18,6 +18,8 @@ const skill = (id: string): Skill => SKILLS.find((one) => one.id === id)!;
 const [CROSS, BLOCK, TREE] = [skill('bumper'), skill('first-block'), skill('first-tree')];
 
 const NURSERY = BUMPER.centerZ + 1.4;
+/** Between the bumper and the containers. */
+const HOME = BUMPER.centerZ - 0.5;
 const during = (robot: Partial<SessionStatus['robot']> = {}, more: object = {}) =>
   ({
     ...{ phase: 'running', elapsed: 20, remaining: 160, rewinds: 0 },
@@ -180,6 +182,29 @@ test('whoever goes back has read the goal, and sees the next move', () => {
   expect(shown).toEqual(goalLine(BLOCK, during(), LIFTER, 'easy'));
   // Whatever comes next is new again.
   expect(one.reachStep(TREE, during({}, { elapsed: 60 }), 1)).toEqual(goalOf(TREE, 'blue'));
+});
+
+test('a piece that has fallen over is named until the hand has missed it, and the tree goes on', () => {
+  const one = guide({ step: TREE });
+  let now = 20;
+  const lineWith = (robot: Partial<SessionStatus['robot']>, isUpright = false): string => {
+    const building = { blocks: 1, ready: 0, strays: [{ kind: 'block', isUpright }] } as const;
+    const across = { toolPoint: [-1, 0.01, HOME] as const, building, ...robot };
+    let text = '';
+    // Long enough for every line to become steady, and for the words about a miss to go.
+    for (const end = now + 4; now < end; now += 0.1) {
+      text = one.lines(during(across, { elapsed: now }), BY, now * 1000).shown.text;
+    }
+    return text;
+  };
+  const FALLEN = 'A loose block costs 50. Take it back with you:';
+  expect(lineWith({})).toBe(FALLEN);
+  expect(lineWith({ gripClosed: true, isHandShut: true })).toMatch(/^Open the hand/);
+  const up = { toolPoint: [-1, 0.2, HOME] } as const;
+  expect(lineWith(up)).toBe('Go back for a cone:');
+  // It lies flat again, and then every hand can take it.
+  expect(lineWith(up, true)).toBe('Take the loose block on your side:');
+  expect(lineWith(up)).toBe(FALLEN);
 });
 
 test('a drill says its own task with the keys for it, also behind a warning', () => {
