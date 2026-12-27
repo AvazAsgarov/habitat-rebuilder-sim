@@ -2,13 +2,10 @@ import { expect, test } from 'vitest';
 import type { BestRun } from '../../progress';
 import { EDITION } from '../../replay';
 import { drillRecord } from './drill-record';
+import { bestRun } from './testing';
 
-const run = (value: number, change: Partial<BestRun> = {}): BestRun => ({
-  ...{ modeId: 'ramp-run', robotId: 'tree-lifter', pace: 'calm', level: 'easy', value },
-  ...{ better: 'lower', stars: 1, mostStars: 1, date: '2027-01-02T10:00:00.000Z' },
-  ...{ version: '0.4.0', edition: EDITION },
-  ...change,
-});
+const run = (value: number, change: Partial<BestRun> = {}) =>
+  bestRun({ robotId: 'tree-lifter', value, stars: 1, mostStars: 1, ...change });
 const record = (...runs: BestRun[]) => drillRecord(runs, 'ramp-run', 'tree-lifter')?.value;
 
 test('the best run is the best of all speeds, whichever way the drill counts', () => {

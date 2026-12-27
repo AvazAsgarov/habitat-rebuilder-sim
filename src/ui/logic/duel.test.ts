@@ -1,23 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import { outcomeOf } from '../../modes';
-import type { MatchResult } from '../../modes/types';
 import type { Team } from '../../spec/field';
 import { endingOf, headline, otherLevel, whatDecided } from './duel';
-import { side, trees, type Counts } from './testing';
+import { matchResult, side, trees, type Counts } from './testing';
 
 /** The player is blue unless a test says something else. */
 function match(own: Counts, bot: Counts, player: Team = 'blue') {
   const other = player === 'blue' ? 'red' : 'blue';
   const opponent = { robotId: 'y', skill: 'rookie', team: other, ...side(other, bot) } as const;
-  const result: MatchResult = {
-    ...{ modeId: 'bot-match', robotId: 'x', seed: 1, seconds: 180, rewinds: 0 },
-    ...side(player, own),
-    level: 'easy',
-    pace: 'calm',
-    team: player,
-    treeValue: 140,
-    opponent,
-  };
+  const result = matchResult({ modeId: 'bot-match', team: player, ...side(player, own), opponent });
   const outcome = outcomeOf(result)!;
   const words = (isFriends: boolean) => ({
     title: headline(outcome, { team: player, isFriends }),

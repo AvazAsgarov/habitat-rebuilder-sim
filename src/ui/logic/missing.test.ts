@@ -1,19 +1,16 @@
 import { describe, expect, test } from 'vitest';
 import { getMode, MODES } from '../../modes';
-import type { MatchResult } from '../../modes/types';
 import {
   isOpenAfter,
   pathOf,
   proves,
   SKILLS,
   type Evidence,
-  type SavedResult,
 } from '../../progress';
-import { EDITION } from '../../replay';
 import { ROBOTS } from '../../robots';
 import { MATCH_SECONDS } from '../../spec/rules';
 import { whatIsMissing } from './missing';
-import { side, trees, type Counts } from './testing';
+import { bestRun, matchResult, savedResult, side, trees, type Counts } from './testing';
 
 const ADVICE = { title: 'Try for 2 trees', text: 'You finished 1 tree.' };
 
@@ -33,21 +30,19 @@ function play(
 ) {
   const skill = SKILLS.find((one) => one.id === id)!;
   const { score, log } = side('blue', counts);
-  const about = { robotId: ROBOTS[0]!.id, level: 'easy', pace: 'full', treeValue: 140 } as const;
   const start = { results: [], runs, steps: [] };
   const { modeId } = pathOf(start).find((step) => step.skill === skill)!;
   const drill = getMode(modeId).drill && { drill: { value: 99, stars: 0 as const } };
   const against = bot !== undefined && {
-    opponent: { robotId: about.robotId, skill: skill.bot ?? 'rookie', total: bot },
+    opponent: { robotId: ROBOTS[0]!.id, skill: skill.bot ?? 'rookie', total: bot },
   };
-  const saved: SavedResult = {
-    ...{ date: '2027-01-02T10:00:00.000Z', modeId, ...about, seconds, ...drill, ...against },
+  const saved = savedResult({
+    ...{ modeId, pace: 'full', seconds, ...drill, ...against },
     ...{ total: score.total, earned: score.earned, trees: score.trees },
     penalties: score.endPenalties + score.playPenalties,
     ...(rewinds > 0 && { rewinds }),
-  };
-  const played = { modeId, ...about, team: 'blue', seed: 1, seconds, rewinds } as const;
-  const result: MatchResult = { ...played, score, log };
+  });
+  const result = matchResult({ modeId, pace: 'full', seconds, rewinds, score, log });
   const step = pathOf({ ...start, results: [saved] }).find((one) => one.skill === skill)!;
   return {
     step,
@@ -112,17 +107,7 @@ test('a match in which the driver went back, with what else was missing', () => 
 test('stars: the ones of this drill first, then the drills that are left', () => {
   expect(play('no-touch').text).toMatch(/^1 star: \d+ mm or more\.$/);
   expect(play('rival').text).toBe('1 star: Beat the rival.');
-  const best = (modeId: string) => ({
-    ...{ modeId, robotId: ROBOTS[0]!.id, pace: 'full', level: 'easy', value: 11, better: 'lower' },
-    ...{
-      stars: 2,
-      mostStars: 2,
-      date: '2027-01-02T10:00:00.000Z',
-      version: '0.4.0',
-      edition: EDITION,
-    },
-  });
-  const runs = [best('ramp-run')] as Evidence['runs'];
+  const runs = [bestRun({ pace: 'full', value: 11, stars: 2, mostStars: 2 })];
   expect(play('two-stars').text).toMatch(/^2 stars: \d+\.\d s or less\.$/);
   // Started in the first drill that is left.
   expect(play('two-stars', { runs }).text).toMatch(/^2 stars: \d+ mm or more\.$/);
