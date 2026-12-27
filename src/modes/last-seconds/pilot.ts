@@ -31,6 +31,8 @@ const CLOSE = 0.006;
 const ARM_RUNS_ON = 0.004;
 /** Seconds after which going down does not help any more. */
 const PATIENCE = 1;
+/** Seconds it keeps in hand when it plans another trip. The learner needs them to think. */
+const SPARE = 3;
 /** After so many misses a person gives up on a piece. */
 const TRIES = 3;
 /**
@@ -68,16 +70,18 @@ class Follower extends KeyDriver {
 
   protected override *play(): Keys {
     const { player } = this;
-    let [start, took] = [0, 0];
+    let [start, taken, needs] = [0, 0, 0];
     for (const job of this.plan) {
       if ('take' in job) {
         // What it still holds at the end costs points, so it starts no trip that is longer than that.
-        if (player.options.seconds - player.time < took) return;
+        if (player.options.seconds - player.time < needs) return;
         start = player.time;
         yield* this.take(job.take);
+        taken = player.time;
       } else if ('put' in job) {
         yield* this.put(job);
-        took = player.time - start;
+        // The first trip can begin right beside the piece. All others go there and back.
+        needs = Math.max(player.time - start, 2 * (player.time - taken)) + SPARE;
       } else if ('backTo' in job) yield* this.backTo(job.backTo);
       else yield* putDown(player);
     }
