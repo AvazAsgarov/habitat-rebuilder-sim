@@ -52,7 +52,7 @@ Each picture is the sum of 4 to 32 exposures at slightly different moments and p
 
 ## How the sound is made
 
-No microphone and no loudspeaker is needed. While the stage films, it writes down what the simulator would tell its sound. Then [the same code](../../src/sound) that sounds in the simulator plays that onto a [tape](../../tools/films/stage/tape.ts), so sound and picture always fit. Slow motion sounds lower, as in a replay. During time lapse and on the pages of the menu only the people in the hall can be heard. [mix.mjs](../../tools/films/mix.mjs) lays the sounds of all takes under the film. There is no music, and nobody speaks. The loops in the README have no sound.
+No microphone and no loudspeaker is needed. While the stage films, it writes down what the simulator would tell its sound. Then [the same code](../../src/sound) that sounds in the simulator plays that onto a [tape](../../tools/films/stage/tape.ts), so sound and picture always fit. Slow motion sounds lower, as in a replay. During time lapse and on the pages of the menu only the people in the hall can be heard. [mix.mjs](../../tools/films/mix.mjs) lays the sounds of all takes under the film. Then it measures how loud the whole film is, and makes it as loud as other films on the web. There is no music, and nobody speaks. The loops in the README have no sound.
 
 ## The steps
 
@@ -72,6 +72,7 @@ No word and no key may lie outside the picture. [A check](../../tools/films/insi
 A take says which match, from when, how long, and where the camera is. Write the start as something that happens, not as a time: `{ rule: 'S-TREE', plus: -0.5 }` begins half a second before the first tree of the blue robot. The film then still fits when a robot drives differently one day.
 
 - **The match.** With `seek` in [games.ts](../../tools/films/stage/games.ts) the plan plays one seed after the other until it finds the match that the film wants to tell. Write a seed that it found into the file, and the next plan begins there.
+- **The end.** The clock of a match stops at its end. A take may begin there, but not a moment later, or the stage stops with a message.
 - **The order.** Takes of the same match that follow each other are filmed in one go, so keep them in the order of the match, half a second apart. Otherwise the stage plays the match again from the start for each of them.
 - **The camera.** Near the floor it needs a free view, and in every match the pieces lie somewhere else. Put it into `clear(...)`: when something hides the hand, it walks around the hand until it sees it.
 - **Two friends.** Write `isFriend: true` beside the other robot in the game. The picture then has two halves, and the camera is asked once for each of them.
@@ -107,7 +108,7 @@ Each has about 9 kB, and [a test](../../tests/first-load.test.ts) keeps them sma
 
 ## Why loops in the README
 
-GitHub removes `autoplay` from a video, so a film there waits as a gray box for a click. An animated WebP starts by itself, with all 60 pictures a second. It gets large, so a loop is short, and people with a slow line should not wait long: the whole README stays under 20 MB. A camera that moves costs the most, because every picture is then new. When a loop does not fit into its limit in [films.ts](../../tools/films/films.ts), the work stops and says so. People who asked their computer for less motion see a still picture.
+GitHub removes `autoplay` from a video, so a film there waits as a gray box for a click. An animated WebP starts by itself, with all 60 pictures a second. It gets large, so a loop is short, and people with a slow line should not wait long: the whole README stays under 20 MB. A camera that moves costs the most, because every picture is then new. Write `whole: true` for such a loop, or slow shadows on a wall turn into spots. When a loop does not fit into its limit in [films.ts](../../tools/films/films.ts), the work stops and says so. People who asked their computer for less motion see a still picture.
 
 So a loop has to show something that a still picture cannot. These six do:
 

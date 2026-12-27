@@ -35,7 +35,8 @@ for (const film of names.length ? names : Object.keys(SHOWN)) {
   for (let q = loop?.quality; loop; q -= 6) {
     const file = join(DOCS, `${film}.webp`);
     const cut = part ? ['-ss', String(part[0]), '-t', String(part[1])] : [];
-    const webp = ['-c:v', 'libwebp_anim', '-quality', q, '-compression_level', 4, '-loop', 0];
+    const packer = loop.whole ? ['libwebp', '-compression_level', 6] : ['libwebp_anim'];
+    const webp = ['-c:v', ...packer, '-quality', q, '-loop', 0];
     ffmpeg(...cut, '-i', from, '-vf', small, ...webp.map(String), '-an', file);
     console.log(size(file), `with quality ${q}`);
     if (megabytes(file) <= loop.most) break;
