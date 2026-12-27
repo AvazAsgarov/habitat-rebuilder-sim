@@ -20,6 +20,8 @@ const LONGEST = 7;
 const GONE = 0.25;
 const goneAfter = (rule: PlayPenaltyId): number =>
   rule === 'P-FIELD' ? LOOSE_LASTS_SECONDS : GONE;
+/** What is gone sooner than this, in seconds, nobody could have called. */
+const BRIEF = 1;
 /** When both robots are slower than this, in m/s, nobody can be sure that it was a hit. */
 const SLOW = 0.35;
 /** With less of a robot behind the tapes, in metres, nobody sees from the edge of the field that it is there. */
@@ -89,7 +91,8 @@ export class Truth {
   /** Everything so far, in the order in which it happened. */
   get log(): readonly Violation[] {
     const during = this.watched.map((one): Violation => {
-      const { rule, team, about, time, since, lastSeen, isDoubt, isOpen } = one;
+      const { rule, team, about, time, since, lastSeen, isDoubt } = one;
+      const isOpen = one.isOpen || this.isBrief(one);
       const until = Math.min(lastSeen, time + LONGEST);
       // Whoever saw it as soon as it was there was right.
       const wasLater = time - since > EARLY;
@@ -100,6 +103,11 @@ export class Truth {
       };
     });
     return [...during, ...this.final];
+  }
+
+  /** A hit is over at once, but everybody has seen it. What lasts has to last long enough. */
+  private isBrief({ rule, since, lastSeen, isOver }: Watched): boolean {
+    return rule !== 'P-HIT' && (isOver || this.isFinished) && lastSeen - since < BRIEF;
   }
 
   /** Up to this moment nothing in the log will change any more. */
