@@ -31,11 +31,17 @@ const bottomOf = async (element: Locator): Promise<number> => {
   return y + height;
 };
 
-/** Holds the key for faster until the mistake can be seen. */
+/**
+ * Watches until the mistake can be seen. A slow machine lets go of the key for faster late, and a
+ * call counts only for a few seconds. So the last seconds before the mistake run at normal speed.
+ */
 async function watchUntil(page: Page, { time }: Violation): Promise<void> {
+  const until = (moment: number) =>
+    expect.poll(() => passed(page), { timeout: 120_000 }).toBeGreaterThan(moment);
   await page.keyboard.down('ArrowRight');
-  await expect.poll(() => passed(page), { timeout: 120_000 }).toBeGreaterThan(time);
+  await until(time - 4);
   await page.keyboard.up('ArrowRight');
+  await until(time);
 }
 
 const call = async (page: Page, team: 'blue' | 'red', { rule }: Violation): Promise<void> => {

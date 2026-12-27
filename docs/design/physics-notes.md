@@ -419,7 +419,7 @@ So the hardest crossing of the bumper stays more than a quarter below the first 
 ## Not checked yet
 
 - Friction and foam values against the real pieces and the real mat.
-- A weaker laptop, and other browsers on a real one.
+- A real laptop that is weaker, and other browsers on a real one. [What we know about slow computers](#a-slow-computer).
 
 ## Drawing
 
@@ -499,3 +499,34 @@ A test scene without physics and display, in the same window, shows what the GPU
 A small picture that is open costs about 1.5 ms more, measured without a window.
 
 GitHub Pages cannot send the headers that multi-threaded WebAssembly needs, so nothing here depends on threads.
+
+### A slow computer
+
+A step of the physics must never get longer, or the pieces would behave differently. So a computer that is too slow plays the same match in slow motion. The clock counts steps, so nobody loses a second, and the display says so.
+
+We have no old laptop, so we make ours slower. Chrome runs the page at a quarter of its speed, and the worker with the match waits three times as long as it has worked. In each run a player drives against the Champion bot for about 20 seconds, with sound, in a window of 1366 x 768 at automatic quality. Four runs each on 27 December 2026:
+
+| At a quarter of the speed | The worker waits for the page | It goes on by itself |
+|---|---|---|
+| Share of the time in which it works | 67 to 71 % | 90 to 100 % |
+| Speed of the clock | 58 to 71 % | 70 to 92 % |
+| Pictures per second | 45 to 51 | 38 to 47 |
+| From a key to its picture, in the middle | 0.10 to 0.12 s | 0.12 to 0.15 s |
+| From a key to its picture, at worst | 0.26 to 0.40 s | 0.42 to 0.75 s |
+
+Before, the worker took a few steps and then waited for the next message of the page, and the page was busy drawing. Now it goes on with the keys that are held, and the next picture shows how far it has come. Every step and every decision is the same as before. The price is that a key sometimes waits until a few steps are done.
+
+All runs but the first two of the old way had the same field. The first two of the new way came before a last small repair. The numbers differ so much because the notebook itself was not equally fast in all runs: for one step it needed 2.0 to 3.0 ms. The clock runs at full speed when a step takes at most 8.3 ms. One more run of the old way reached only 29 %, because something else kept the notebook busy.
+
+One run each with the new way:
+
+| Speed of the computer | Match | Speed of the clock | Pictures per second | From a key to its picture, in the middle |
+|---|---|---|---|---|
+| Half | against Champion | 96 % | 58 | 0.09 s |
+| A quarter | alone | 89 % | 37 | 0.15 s |
+| An eighth | alone | 59 % | 18 | 0.29 s |
+| An eighth | against Champion | 33 % | 12 | 0.39 s |
+
+**Which computers are that?** Our notebook has an Intel Core Ultra 7 255U. In [PassMark's test of a single core](https://www.cpubenchmark.net/compare/3683vs4227vs5157/Intel-Celeron-N4020-vs-Intel-Celeron-N4500-vs-Intel-N100) it has 3634 points, an Intel Celeron N4020 has 1122, a Celeron N4500 1253 and an Intel N100 1879. So a quarter is a little less than the cheapest school laptops of 2020 and 2021, and one with an N100 has about half of our speed. What this does not show: their graphics are much weaker than ours, and an N4020 or N4500 has only two cores for page, match, sound and everything else.
+
+**The memory of the strategy lab.** Every worker there has an engine of its own, and three of them stay so that their matches can be watched. Since they go when you leave the lab or start a match, a match after a comparison needs 421 MB and not 945 MB. That is one run each.
