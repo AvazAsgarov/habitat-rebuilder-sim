@@ -27,11 +27,17 @@ export function loadMarks(): Marks {
   ) as Marks;
 }
 
-/** Keeps the better one and returns them all. What the browser cannot keep comes in as `known`. */
-export function keepMark(number: number, mark: Mark, known: Marks = {}): Marks {
+/**
+ * Keeps the better one and returns them all. What the browser cannot keep comes in as `known`, and
+ * then `isSaved` is false.
+ */
+export function keepMark(
+  number: number,
+  mark: Mark,
+  known: Marks = {},
+): { readonly marks: Marks; readonly isSaved: boolean } {
   const marks = better(known, better(loadMarks(), { [number]: mark }));
-  write(NAME, marks);
-  return marks;
+  return { marks, isSaved: write(NAME, marks) };
 }
 
 export const clearMarks = (): void => remove(NAME);

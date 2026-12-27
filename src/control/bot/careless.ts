@@ -29,6 +29,8 @@ const PATIENCE = 6;
 const REST = 45;
 /** The last mistakes are for the picture of the end. */
 const AT_THE_END = MATCH_SECONDS - 14;
+/** From then on it keeps what it has in the hand. There is still time to fetch a piece first. */
+const KEEPS_FROM = MATCH_SECONDS - 22;
 
 const NURSERY = rectToWorld(PLAN.nursery);
 const PLANTING = rectToWorld(PLAN.redPlanting);
@@ -156,6 +158,13 @@ function* drop(player: Player): Keys<boolean> {
   return true;
 }
 
+/** Holds a piece beside the nursery until time is up, where everybody can see it. */
+function* keep(player: Player): Keys {
+  if (inHand(player).size === 0 && !(yield* takeBlock(player))) return;
+  yield* goTo(player, [towards(player.team) * BESIDE.x[1], BESIDE.z[1]]);
+  while (player.time < MATCH_SECONDS) yield* player.hold();
+}
+
 /** A full load and one more piece, all left on the own side. */
 const spilling: Mistake = {
   isPossible: (player) => {
@@ -243,6 +252,10 @@ export class Mistakes {
   /** Makes the mistake that is due, if there is one and it can be made from here. */
   *make(): Keys<boolean> {
     const { player, rules, all } = this;
+    if (player.time > KEEPS_FROM && all.includes('P-HELD')) {
+      yield* keep(player);
+      return true;
+    }
     if (player.time > AT_THE_END) {
       const isLast = !this.isLastDone && all.includes('P-LOOSE') && isOnMat(player.stand.z);
       if (!isLast || inHand(player).size === 0) return false;

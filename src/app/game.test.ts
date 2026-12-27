@@ -386,6 +386,18 @@ test('a match starts at the speed of its level, or at the one that the player ch
   expect(startedWith()).toMatchObject({ options: { level: 'easy', pace: 'full' } });
 });
 
+test('in the menu a new speed goes to nobody: a match to judge may be there, with bots alone', () => {
+  choose({ side: 'red' });
+  actions.start('solo-match');
+  answerReady();
+  actions.quit();
+  choose({ modeId: 'judging' });
+  answerReady();
+  worker.sent.length = 0;
+  choose({ pace: 'full' });
+  expect(worker.sent).toEqual([]);
+});
+
 test('the picture hears what the menu hides, once per change', () => {
   const covered = { left: 0.4, bottom: 0.1 };
   actions.cover(covered);
@@ -1337,6 +1349,17 @@ describe('two people', () => {
       { type: 'pace', pace: 'calm', team: 'red' },
       { type: 'pace', pace: 'normal', team: 'blue' },
     ]);
+  });
+
+  test('in the menu a new speed of a friend goes to nobody', () => {
+    choose({ friend });
+    startTwo();
+    actions.quit();
+    choose({ modeId: 'judging' });
+    answerReady();
+    worker.sent.length = 0;
+    choose({ friend: { ...friend, pace: 'calm' } });
+    expect(worker.sent).toEqual([]);
   });
 
   test('a pause and a lost window stop both', () => {

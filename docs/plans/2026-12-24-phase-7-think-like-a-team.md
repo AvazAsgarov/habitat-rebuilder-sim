@@ -36,7 +36,7 @@
 - `Measure.unit` gets `'points'`. A drill can bring its own first situation with `createSetup`.
 - `DrillDefinition.situations`: the prepared ones with their seeds, the situation of any seed, and `explain`: every choice with its points, and why the best one is the best.
 - `RobotStart.arm` and `RobotStart.before`: the ready position in which a robot starts, and what it does before the clock starts. `startHolding(pieces, robot)` uses both: a robot that begins with one to three pieces in its hand.
-- `Violation = { rule, team, time, since?, until, isOpen? }`: something to call, and until when it can be seen. `since`: it could be seen from then on, long before the referee counted it. `isOpen`: hard to say, so it never counts.
+- `Violation = { rule, team, time, since?, until, isOpen?, isOurs? }`: something to call, and until when it can be seen. `since`: it could be seen from then on, long before the referee counted it. `isOpen`: hard to say, so it never counts. `isOurs`: it is open only because the official rules are, and our referee has counted it.
 - `Call = { rule, team, time }` and `judgeCalls(calls, log, time)`: a verdict for each call, and what was missed. A pure function.
 - `ModeDefinition.isJudged`: two bots play, nobody drives, and the worker runs ahead of the page.
 
