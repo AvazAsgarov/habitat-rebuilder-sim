@@ -33,7 +33,8 @@ export const FIELD_SIZE = inches(FIELD_SIZE_IN);
 export const MAT_THICKNESS = inches(0.5);
 /** Height of the perimeter above the top of the mat (12.3 in kit, standing on the floor). */
 export const WALL_HEIGHT = inches(12.3) - MAT_THICKNESS;
-export const WALL_THICKNESS = 0.0296;
+/** The maker names only the outside of the kit: 143.3 in. */
+export const WALL_THICKNESS = inches((143.3 - FIELD_SIZE_IN) / 2);
 export const TAPE_WIDTH = inches(3);
 export const MAT_TILE = 0.594;
 
@@ -42,6 +43,8 @@ export const toWorld = (xIn: number, yIn: number): Vec2 => [
   inches(xIn - FIELD_SIZE_IN / 2),
   inches(yIn - FIELD_SIZE_IN / 2),
 ];
+
+const middle = (from: number, to: number): number => (from + to) / 2;
 
 export function rectToWorld(rect: PlanRect): FloorRect {
   const [minX, minZ] = toWorld(rect.x0, rect.y0);
@@ -76,17 +79,16 @@ interface Side {
  * Whose side is it? Reading 15 in docs/competition/rule-interpretations.md: the field is split at
  * the line between the two border tapes; the Shared Nursery belongs to nobody.
  */
+type Across = Pick<PlanRect, 'x0' | 'x1'>;
+const sideWith = (half: Across, lane: Across): Side => ({
+  planting: rectToWorld({ ...half, y0: 0, y1: PLAN.bumper.y0 }),
+  bumper: rectToWorld({ ...half, y0: PLAN.bumper.y0, y1: PLAN.bumper.y1 }),
+  lane: rectToWorld({ ...lane, y0: PLAN.bumper.y1, y1: FIELD_SIZE_IN }),
+});
+const BORDER = PLAN.blueTape.x1;
 const SIDES: Record<Team, Side> = {
-  blue: {
-    planting: rectToWorld({ x0: 0, x1: 70.5, y0: 0, y1: 71 }),
-    bumper: rectToWorld({ x0: 0, x1: 70.5, y0: 71, y1: 81 }),
-    lane: rectToWorld({ x0: 0, x1: 40.5, y0: 81, y1: 141 }),
-  },
-  red: {
-    planting: rectToWorld({ x0: 70.5, x1: 141, y0: 0, y1: 71 }),
-    bumper: rectToWorld({ x0: 70.5, x1: 141, y0: 71, y1: 81 }),
-    lane: rectToWorld({ x0: 100.5, x1: 141, y0: 81, y1: 141 }),
-  },
+  blue: sideWith({ x0: 0, x1: BORDER }, { x0: 0, x1: PLAN.nursery.x0 }),
+  red: sideWith({ x0: BORDER, x1: FIELD_SIZE_IN }, { x0: PLAN.nursery.x1, x1: FIELD_SIZE_IN }),
 };
 export const sideOf = (team: Team): Side => SIDES[team];
 
@@ -106,7 +108,8 @@ export const BUMPER = {
   toeHeight: 0.013,
   /** Length of one rubber segment; the seams are visible. */
   segment: 1.01,
-  centerZ: toWorld(0, 76)[1],
+  /** In the middle of its strip in the plan. */
+  centerZ: toWorld(0, middle(PLAN.bumper.y0, PLAN.bumper.y1))[1],
 } as const;
 
 /** Where a piece is that has come all the way over it: on the side of the containers. */
@@ -122,12 +125,15 @@ export const BUMPER_PROFILE: readonly (readonly [offset: number, height: number]
   [BUMPER.width / 2, 0],
 ];
 
+/** Length and width of a container in inches: outside at the top, inside at the bottom. */
+const BIN = { top: [11.5, 7.6], bottom: [9.5, 5.6] } as const;
+
 /** One planting container (a tapered plastic bin, open at the top). */
 export const CONTAINER = {
-  topLength: inches(11.5),
-  topWidth: inches(7.6),
-  bottomLength: inches(9.5),
-  bottomWidth: inches(5.6),
+  topLength: inches(BIN.top[0]),
+  topWidth: inches(BIN.top[1]),
+  bottomLength: inches(BIN.bottom[0]),
+  bottomWidth: inches(BIN.bottom[1]),
   /** Height of the rim above the mat. */
   height: inches(4.9),
   wall: 0.0012,
@@ -160,17 +166,18 @@ export interface ContainerSpot {
   readonly position: Vec3;
 }
 
-const BASE_GAP_IN = (67.5 - 4 * 9.5) / 5;
-
-export const CONTAINER_SPOTS: readonly ContainerSpot[] = TEAMS.flatMap((team) =>
-  Array.from({ length: CONTAINERS_PER_TEAM }, (_, index) => {
-    const start = team === 'blue' ? 0 : 73.5;
-    const xIn = start + BASE_GAP_IN + 9.5 / 2 + index * (9.5 + BASE_GAP_IN);
+export const CONTAINER_SPOTS: readonly ContainerSpot[] = TEAMS.flatMap((team) => {
+  const { x0, x1 } = PLAN[`${team}Planting`];
+  const [long] = BIN.bottom;
+  /** The bottoms are spread evenly, with the same room between them and at both ends. */
+  const gap = (x1 - x0 - CONTAINERS_PER_TEAM * long) / (CONTAINERS_PER_TEAM + 1);
+  return Array.from({ length: CONTAINERS_PER_TEAM }, (_, index) => {
+    const xIn = x0 + gap + long / 2 + index * (long + gap);
     // The rim touches the wall; two millimetres keep the plastic from overlapping it.
-    const [x, z] = toWorld(xIn, 7.6 / 2);
+    const [x, z] = toWorld(xIn, BIN.top[1] / 2);
     return { team, index, position: [x, 0, z + 0.002] as Vec3 };
-  }),
-);
+  });
+});
 
 export interface StartPose {
   readonly x: number;
@@ -181,9 +188,14 @@ export interface StartPose {
 
 /** Centre of each Starting Plot, looking at the containers. */
 export const START_POSES: Record<Team, StartPose> = {
-  blue: { x: toWorld(12, 0)[0], z: toWorld(0, 129)[1], heading: Math.PI / 2 },
-  red: { x: toWorld(129, 0)[0], z: toWorld(0, 129)[1], heading: Math.PI / 2 },
+  blue: middleOf(PLAN.bluePlot),
+  red: middleOf(PLAN.redPlot),
 };
+
+function middleOf({ x0, x1, y0, y1 }: PlanRect): StartPose {
+  const [x, z] = toWorld(middle(x0, x1), middle(y0, y1));
+  return { x, z, heading: Math.PI / 2 };
+}
 
 /**
  * What a robot looks at when the match starts. The rules allow any direction. These two are worth

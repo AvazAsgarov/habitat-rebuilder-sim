@@ -5,7 +5,7 @@
 import { MAX_CARRIED } from '../../spec/rules';
 import { ruleEvent } from '../event';
 import { graspedBy, heldBy } from '../hands';
-import { LASTS_SECONDS } from '../limits';
+import { CARRY_LASTS_SECONDS } from '../limits';
 import { inOrder, type Arrivals } from './arrivals';
 import { hasLasted, notYet, type Lasting } from './lasting';
 import type { PlayRule } from './types';
@@ -20,7 +20,7 @@ export const carryRule: PlayRule<Memory> = {
     const grasped = inOrder(memory.arrivals, graspedBy(view, robot.team), time);
     const tooMany = held.size > MAX_CARRIED;
     const stillHas = grasped.length > MAX_CARRIED;
-    if (!hasLasted(memory.tooMany, LASTS_SECONDS, time, tooMany, stillHas)) return null;
+    if (!hasLasted(memory.tooMany, CARRY_LASTS_SECONDS, time, tooMany, stillHas)) return null;
     const pieces = grasped.filter((id) => held.has(id));
     return ruleEvent(view, 'P-CARRY', robot.team, pieces, robot.toolPoint);
   },
