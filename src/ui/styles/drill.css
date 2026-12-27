@@ -179,7 +179,7 @@
 }
 
 /* The board is wide here, so a penalty finds its place below it. */
-@media (max-width: 1100px) {
+@container page (width <= 75rem) {
   .is-drill:not([hidden]) ~ .speed-line {
     max-width: 15rem;
   }
@@ -189,7 +189,7 @@
   }
 }
 
-@media (max-width: 1000px) {
+@container page (width <= 71rem) {
   .scoreboard.drill-board {
     grid-template-columns: 7.6rem auto 7.6rem;
   }

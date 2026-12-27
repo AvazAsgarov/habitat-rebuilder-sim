@@ -435,7 +435,7 @@
   color: var(--ink-soft);
 }
 
-@media (max-width: 860px) {
+@container page (width <= 61.4rem) {
   .lab-choices {
     grid-template-columns: 1fr 1fr;
   }

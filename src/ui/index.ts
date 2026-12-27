@@ -79,6 +79,10 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     if (current === 'match' && name !== 'pause' && name !== 'replay') match.stop();
     current = name;
     root.dataset.screen = name;
+    document.documentElement.classList.toggle(
+      'has-halves',
+      name === 'match' && match === matchForTwo,
+    );
     for (const [key, screen] of Object.entries(screens)) screen.hidden = key !== name;
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   };
@@ -147,6 +151,13 @@ export function createGameUi(root: HTMLElement, data: UiData, actions: UiActions
     showGap: matchForOne.setGap,
     showKeys: (shown) => match.showKeys(shown),
     toggleLog: () => match.toggleLog(),
+    setTextSize(size) {
+      const { documentElement, activeElement } = document;
+      if (documentElement.dataset.textSize === size) return;
+      documentElement.dataset.textSize = size;
+      // The question that was just answered moves with everything else.
+      activeElement?.scrollIntoView({ block: 'nearest' });
+    },
     updateSettings(settings) {
       // The key for the sound works before the first match, too.
       if (mode) match.setSettings(settings);

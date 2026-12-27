@@ -1,5 +1,5 @@
 /** A break while the match stands still. */
-import { el, onChange, walkWithArrows } from '../../parts/dom';
+import { el, keepTabIn, onChange, walkWithArrows } from '../../parts/dom';
 import { ruleLink } from '../../parts/rule-link';
 import { mainButton } from '../../parts/sheet';
 import type { UiActions } from '../../types';
@@ -31,6 +31,7 @@ export function createJudgePause(actions: UiActions) {
     ),
   );
   element.hidden = true;
+  keepTabIn(element);
   return {
     element,
     show: onChange((isPaused: boolean) => {

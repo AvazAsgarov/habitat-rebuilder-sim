@@ -115,7 +115,7 @@
 }
 
 /* A notebook whose browser has many bars: all buttons stay in view after the fullest defeat. */
-@media (max-height: 700px) and (min-width: 861px) {
+@container page (height <= 44.3rem) and (width > 61.4rem) {
   .finals {
     margin-top: 0.9rem;
   }
