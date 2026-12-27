@@ -15,6 +15,8 @@ export function createNextStep(go: (offer: Offer) => void, openPath: () => void)
   main.addEventListener('click', () => offer && go(offer));
 
   const trees = el('span', { class: 'forest', 'aria-hidden': 'true' });
+  /** What they show. To draw them anew after every click would make the click slow. */
+  let drawn = '';
   const path = button('page-link path-link', openPath, trees, 'Path', icon('right'));
 
   return {
@@ -23,13 +25,13 @@ export function createNextStep(go: (offer: Offer) => void, openPath: () => void)
       offer = next;
       words.replaceChildren(offerLabel(next));
       const at = steps.findIndex(({ isDone }) => !isDone);
-      trees.replaceChildren(
-        ...steps.map(({ share }, index) => {
-          const tree = skillTree(share);
-          tree.classList.toggle('is-next', index === at);
-          return tree;
-        }),
-      );
+      const shares = steps.map(({ share }) => share);
+      const wanted = JSON.stringify([at, shares]);
+      if (wanted !== drawn) {
+        trees.replaceChildren(...shares.map(skillTree));
+        trees.children[at]?.classList.add('is-next');
+        drawn = wanted;
+      }
       const done = steps.filter(({ isDone }) => isDone).length;
       path.setAttribute('aria-label', `Path, ${done} of ${steps.length} skills`);
     },

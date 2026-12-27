@@ -51,6 +51,7 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
   let known: Evidence = NOTHING;
   let marks: Marks = {};
   let day: Tournament;
+  let state: HomeState;
 
   const change = (part: Partial<Settings>): void => {
     settings = { ...settings, ...part };
@@ -116,6 +117,27 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
   const settingRows = QUESTIONS.map((question) => askSetting(question, 'home', change));
   const keys = el('div', { class: 'scroll' });
 
+  /** What the pages in the drawer show. The lab follows its matches also while it is closed. */
+  const contents: Readonly<Record<string, () => void>> = {
+    path: () => pathPage.show(state),
+    two: () => twoPlayers.show(settings),
+    tournament: () => tournament.show(state),
+    robot: () => robotPage.show(state),
+    compare: () => compare.show(state),
+    results: () => resultList.show(state),
+    settings: () => settingRows.forEach((row) => row.show(settings)),
+    keys: () => keys.replaceChildren(keyOverview(state.robot, settings.level)),
+  };
+  /**
+   * Pages that show what is true now. The others wait until somebody opens them: to draw all of them
+   * after each click would make the click slow.
+   */
+  const fresh = new Set<string>();
+  const drawPage = (page: string): void => {
+    if (!fresh.has(page)) contents[page]?.();
+    fresh.add(page);
+  };
+
   const element = el('main', { class: 'screen home' });
   const drawer = createDrawer(
     [
@@ -145,6 +167,7 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
       { name: 'keys', title: 'Keys', content: keys },
     ],
     (page) => {
+      if (page) drawPage(page);
       element.dataset.page = page ?? 'front';
       front.element.hidden = page !== null;
       drawer.element.hidden = page === null;
@@ -219,20 +242,14 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
     const { results, runs } = known;
     const path = pathOf(known);
     const mode = modeOf(offered, settings.modeId);
-    const state: HomeState = { settings, robot, mode, results, runs, path, marks, day };
+    state = { settings, robot, mode, results, runs, path, marks, day };
     front.show(state);
-    pathPage.show(state);
-    robotPage.show(state);
     drawer.rename('robot', robot.name);
-    compare.show(state);
     labPage.show(state);
     stage.show(robot);
-    for (const row of settingRows) row.show(settings);
-    resultList.show(state);
-    twoPlayers.show(settings);
-    tournament.show(state);
+    fresh.clear();
+    drawPage(element.dataset.page!);
     measure();
-    keys.replaceChildren(keyOverview(robot, settings.level));
   }
 
   return {
