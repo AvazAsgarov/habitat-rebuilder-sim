@@ -1,4 +1,4 @@
-/** The one line below the scoreboard, with the keys for it. */
+/** The one line above the keys, with the keys for it. */
 import { JOB_NAMES } from '../logic/crew-calls';
 import type { Hint } from '../logic/hints';
 import { bubble } from './crew-calls';
