@@ -1,27 +1,17 @@
 /** The home screen: the chosen robot fills the picture, one panel starts the game, the rest opens over it. */
 import type { LabView } from '../../../modes/lab';
 import type { Tournament } from '../../../modes/tournament';
-import { checkFor, paceOf, pathOf, type Evidence, type Marks } from '../../../progress';
+import { checkFor, pathOf, type Evidence, type Marks } from '../../../progress';
 import type { Settings } from '../../../progress/types';
 import { modeOf, robotOf } from '../../logic/catalogue';
+import { QUESTIONS } from '../../logic/questions';
 import { dayNote } from '../../logic/tournament-words';
 import { pageLink } from '../../parts/button';
 import { el } from '../../parts/dom';
 import { createKeyCheck } from '../../parts/key-check';
 import { keyOverview } from '../../parts/keycaps';
 import { quietButtons } from '../../parts/quiet-buttons';
-import {
-  breakdownsChoice,
-  cameraChoice,
-  facingChoice,
-  paceChoice,
-  pieceChoice,
-  textChoice,
-  qualityChoice,
-  volumeChoice,
-  sideChoice,
-  treeChoice,
-} from '../../parts/settings';
+import { askSetting } from '../../parts/settings';
 import type { TreeValue } from '../../../spec/rules';
 import type { UiActions, UiData } from '../../types';
 import type { PageEntry } from './chooser';
@@ -123,16 +113,7 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
     marks = {};
     refresh();
   });
-  const side = sideChoice('home', change);
-  const facing = facingChoice('home', change);
-  const pace = paceChoice('home', change);
-  const breakdowns = breakdownsChoice('home', change);
-  const quality = qualityChoice('home', change);
-  const volume = volumeChoice('home', change);
-  const camera = cameraChoice('home', change);
-  const pieces = pieceChoice('home', change);
-  const text = textChoice('home', change);
-  const tree = treeChoice('home', change);
+  const settingRows = QUESTIONS.map((question) => askSetting(question, 'home', change));
   const keys = el('div', { class: 'scroll' });
 
   const element = el('main', { class: 'screen home' });
@@ -156,17 +137,7 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
         content: el(
           'div',
           { class: 'scroll settings' },
-          // Whoever needs larger text has to find it before anything else.
-          text.element,
-          side.element,
-          facing.element,
-          pace.element,
-          breakdowns.element,
-          volume.element,
-          quality.element,
-          camera.element,
-          pieces.element,
-          tree.element,
+          ...settingRows.map(({ element }) => element),
           pageLink('Check the keyboard for two players', () => openCheck(null)),
           el('p', { class: 'version' }, `Version ${data.version}`),
         ),
@@ -256,16 +227,7 @@ export function createHome(data: UiData, actions: UiActions, openRules: () => vo
     compare.show(state);
     labPage.show(state);
     stage.show(robot);
-    side.set(settings.side);
-    facing.set(settings.facing);
-    pace.set(paceOf(settings));
-    breakdowns.set(settings.breakdowns ? 'on' : 'off');
-    volume.set(settings.volume);
-    quality.set(settings.quality);
-    camera.set(settings.camera);
-    pieces.set(settings.pieceLook);
-    text.set(settings.textSize);
-    tree.set(settings.treeValue);
+    for (const row of settingRows) row.show(settings);
     resultList.show(state);
     twoPlayers.show(settings);
     tournament.show(state);

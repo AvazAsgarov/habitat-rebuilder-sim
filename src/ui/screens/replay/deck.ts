@@ -2,10 +2,10 @@
 import { REPLAY_SPEEDS, type ReplaySpeed } from '../../../control';
 import type { ReplayCamera } from '../../../render/types';
 import { pageKey, replayKey, SPEED_LABELS, SPEED_NAMES, speedKey } from '../../logic/key-names';
+import { CAMERA_NAMES } from '../../logic/names';
 import { button, withoutFocus } from '../../parts/button';
 import { el, onChange } from '../../parts/dom';
 import { keycaps } from '../../parts/keycaps';
-import { CAMERA_NAMES } from '../../parts/settings';
 import type { ReplayState, UiActions } from '../../types';
 
 interface DeckButton {

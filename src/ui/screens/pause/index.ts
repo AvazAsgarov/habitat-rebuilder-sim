@@ -1,13 +1,14 @@
 /** The pause menu: what to do next on the left, the keys and the way to a tree on the right. */
 import { TEAM_AT, type Side } from '../../../control';
+import type { Pace } from '../../../control/types';
 import { allowsRewind } from '../../../modes';
 import type { Rival } from '../../../modes/tournament';
 import type { ModeDefinition, SessionStatus } from '../../../modes/types';
-import { paceOf } from '../../../progress';
 import type { Settings, Volume } from '../../../progress/types';
 import { pageKey } from '../../logic/key-names';
 import { fitsTwo, TOO_NARROW } from '../../logic/halves';
 import { choiceOf, choose } from '../../logic/people';
+import { CAMERA, PACE, QUALITY, TEXT, VOLUME } from '../../logic/questions';
 import { QUIET_MS } from '../../logic/quiet';
 import { SIDE_NAMES } from '../../logic/team-words';
 import { button } from '../../parts/button';
@@ -16,13 +17,7 @@ import { createFullScreenButton } from '../../parts/full-screen';
 import { keycaps } from '../../parts/keycaps';
 import { ruleLink } from '../../parts/rule-link';
 import { quietButtons } from '../../parts/quiet-buttons';
-import {
-  cameraChoice,
-  paceChoice,
-  qualityChoice,
-  textChoice,
-  volumeChoice,
-} from '../../parts/settings';
+import { askSetting, type Setting } from '../../parts/settings';
 import { mainButton, sheet } from '../../parts/sheet';
 import type { UiActions, UiData } from '../../types';
 import { createHelp } from './help';
@@ -62,23 +57,26 @@ export function createPause(data: UiData, actions: UiActions, finish: () => void
     settings = { ...settings, ...part };
     actions.changeSettings(settings);
   };
-  const pace = paceChoice('pause', change);
-  const friendPaceOf = (side: Side, name: string) =>
-    paceChoice(
-      name,
-      (part) => change(choose(shared(), side, part)),
-      `${SIDE_NAMES[TEAM_AT[side]]} speed`,
-    );
-  const ownPace = friendPaceOf('left', 'pause-blue');
-  const friendPace = friendPaceOf('right', 'pause-red');
-  friendPace.element.dataset.owner = 'red';
-  const quality = qualityChoice('pause', change);
-  const volume = volumeChoice('pause', change);
-  const text = textChoice('pause', change);
-  const camera = cameraChoice('pause', ({ camera }) => {
-    settings = { ...settings, camera: camera! };
-    actions.chooseCamera(camera!);
+  const pace = askSetting(PACE, 'pause', change);
+  const friendPace = (side: Side): Setting => {
+    const question = {
+      ...PACE,
+      title: `${SIDE_NAMES[TEAM_AT[side]]} speed`,
+      read: (now: Settings) => choiceOf(now, side).pace,
+      answer: (pace: Pace) => choose(shared(), side, { pace }),
+    };
+    return askSetting(question, `pause-${TEAM_AT[side]}`, change);
+  };
+  const [bluePace, redPace] = [friendPace('left'), friendPace('right')];
+  redPace.element.dataset.owner = 'red';
+  const camera = askSetting(CAMERA, 'pause', (part) => {
+    settings = { ...settings, ...part };
+    actions.chooseCamera(settings.camera);
   });
+  const volume = askSetting(VOLUME, 'pause', change);
+  const text = askSetting(TEXT, 'pause', change);
+  const quality = askSetting(QUALITY, 'pause', change);
+  const settingRows = [pace, bluePace, redPace, camera, volume, text, quality];
 
   const resume = mainButton('Continue');
   resume.addEventListener('click', () => actions.resume());
@@ -143,13 +141,7 @@ export function createPause(data: UiData, actions: UiActions, finish: () => void
         facts,
         tooNarrow,
         menu,
-        el(
-          'div',
-          { class: 'settings in-rows' },
-          ...[pace, ownPace, friendPace, camera, volume, text, quality].map(
-            ({ element }) => element,
-          ),
-        ),
+        el('div', { class: 'settings in-rows' }, ...settingRows.map(({ element }) => element)),
       ),
       el('div', { class: 'column-side' }, help.element),
     ),
@@ -179,7 +171,7 @@ export function createPause(data: UiData, actions: UiActions, finish: () => void
     update,
     setVolume(value) {
       settings = { ...settings, volume: value };
-      volume.set(value);
+      volume.show(settings);
     },
     show(next) {
       paused = next;
@@ -187,17 +179,12 @@ export function createPause(data: UiData, actions: UiActions, finish: () => void
       const { mode, status, rival, isFree } = next;
       const drill = mode?.drill;
       const areFriends = isFriends();
-      pace.set(paceOf(settings));
-      ownPace.set(choiceOf(shared(), 'left').pace);
-      friendPace.set(choiceOf(shared(), 'right').pace);
+      for (const row of settingRows) row.show(shared());
       pace.element.hidden = areFriends;
-      ownPace.element.hidden = friendPace.element.hidden = !areFriends;
+      bluePace.element.hidden = redPace.element.hidden = !areFriends;
       // Each of two friends has a key for it, and the row would not say whose camera it is.
       camera.element.hidden = areFriends;
-      quality.set(settings.quality);
-      volume.set(settings.volume);
-      text.set(settings.textSize);
-      camera.set(isFree ? null : settings.camera);
+      if (isFree) camera.show(null);
       playing.replaceChildren(...playedWith(data, next));
       finishing.data = drill ? 'End the run' : 'End and count the score';
       ending.data = drill
