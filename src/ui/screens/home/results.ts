@@ -49,8 +49,10 @@ export function createResultList(data: UiData, clear: () => void) {
   );
   const remove = askOnce(
     {
-      ...{ button: 'Delete all results', question: 'Delete every result and every star?' },
-      ...{ yes: 'Yes, delete', no: 'No, keep them' },
+      button: 'Delete all results',
+      question: 'Delete every result and every star?',
+      yes: 'Yes, delete',
+      no: 'No, keep them',
     },
     () => {
       clear();

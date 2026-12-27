@@ -74,8 +74,14 @@ export class ReplayRoom implements ReplayActions {
     const isDrill = drill !== undefined;
     const isDuel = opponent !== undefined && !isDrill;
     this.ui.openReplay({
-      ...{ clips: this.clips, moments, start, end, team, seconds },
-      ...{ isDuel, isDrill },
+      clips: this.clips,
+      moments,
+      start,
+      end,
+      team,
+      seconds,
+      isDuel,
+      isDrill,
       isFriends: watchFrom !== undefined || (isDuel && opponent === 'friend'),
     });
     const first = lastMistake(this.clips, mistakeOf) ?? biggest(this.clips);

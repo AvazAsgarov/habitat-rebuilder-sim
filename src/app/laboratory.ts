@@ -234,7 +234,12 @@ export class Laboratory {
     const { plan, seed } = next;
     const keep = this.begun === 1;
     this.running.set(nameOf(next), {
-      ...{ plan, seed, keep, worker, seconds: [], run: null },
+      plan,
+      seed,
+      keep,
+      worker,
+      seconds: [],
+      run: null,
       begunAt: this.around.now(),
     });
     this.play(worker, { plan, seed, keep });

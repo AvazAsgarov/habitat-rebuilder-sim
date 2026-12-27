@@ -52,7 +52,10 @@ export function createPlanChart(actions: ChartActions) {
   picture.append(...all(points), ...all(targets));
 
   const slider = el('input', {
-    ...{ type: 'range', min: 0, max: MATCH_SECONDS, step: 1 },
+    type: 'range',
+    min: 0,
+    max: MATCH_SECONDS,
+    step: 1,
     'aria-label': 'Time in the match',
   });
   const times = el('div', { class: 'chart-times', 'aria-hidden': 'true' });

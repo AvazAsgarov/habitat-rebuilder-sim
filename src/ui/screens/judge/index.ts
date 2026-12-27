@@ -129,7 +129,10 @@ export function createJudge(actions: UiActions): JudgeScreen {
     }
     const [free, low] = [desk.getBoundingClientRect(), deck.getBoundingClientRect()];
     actions.coverReplay({
-      ...{ top: 0, bottom: 1 - low.top / height, left: 0, right: 1 - free.left / width },
+      top: 0,
+      bottom: 1 - low.top / height,
+      left: 0,
+      right: 1 - free.left / width,
       corners: {
         topLeft: {
           width: heading.getBoundingClientRect().right / width,

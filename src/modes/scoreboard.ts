@@ -93,7 +93,10 @@ export class Scoreboard {
     return {
       referee: referee.save(),
       watcher: watcher.save(),
-      ...{ scores, countedAt, log, history },
+      scores,
+      countedAt,
+      log,
+      history,
     };
   }
 

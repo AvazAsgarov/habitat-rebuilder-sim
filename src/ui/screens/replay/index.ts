@@ -77,7 +77,10 @@ export function createReplay(actions: UiActions): ReplayScreen {
       };
     };
     actions.coverReplay({
-      ...{ top: 0, bottom: 1 - deckTop / height, left: 0, right: 1 - right / width },
+      top: 0,
+      bottom: 1 - deckTop / height,
+      left: 0,
+      right: 1 - right / width,
       corners: {
         topLeft: corner(heading, false, false),
         bottomLeft: corner(ruling.element, false, true),

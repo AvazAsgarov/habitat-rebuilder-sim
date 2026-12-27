@@ -99,8 +99,10 @@ export class Recorder<Note> {
     const dents = isExact ? pressed?.slice() : blendDents(pressed, next.dents[nextSample], share);
     const scene = { ...this.sceneOf(numbers), ...(dents && { dents }) };
     return {
-      ...{ time: shown, scene },
-      ...{ note: segment.notes[sample]!, noted: from / this.world.rate },
+      time: shown,
+      scene,
+      note: segment.notes[sample]!,
+      noted: from / this.world.rate,
     };
   }
 

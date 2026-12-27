@@ -56,8 +56,11 @@ export function createTournamentPage(data: UiData, actions: TournamentPageAction
 
   // Before the first match: who plays
   const robot = createStepper({
-    ...{ title: 'Robot', thing: 'robot', label: 'Your robot' },
-    ...{ names: data.robots, inTabOrder: true },
+    title: 'Robot',
+    thing: 'robot',
+    label: 'Your robot',
+    names: data.robots,
+    inTabOrder: true,
     onChoose: (robotId) => actions.change({ robotId }),
   });
   const players = choice<'one' | 'two'>({
@@ -86,8 +89,10 @@ export function createTournamentPage(data: UiData, actions: TournamentPageAction
   };
   const renew = askOnce(
     {
-      ...{ button: 'New tournament', question: 'This table ends here.' },
-      ...{ yes: 'Yes, new teams', no: 'No, go on' },
+      button: 'New tournament',
+      question: 'This table ends here.',
+      yes: 'Yes, new teams',
+      no: 'No, go on',
     },
     beginAnew,
   );

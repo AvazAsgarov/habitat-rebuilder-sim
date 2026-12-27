@@ -67,17 +67,20 @@ export function createLabPage(
   let watchedBy: HTMLElement | null = null;
 
   const robot = choice<string>({
-    ...{ name: 'lab-robot', title: 'Robot' },
+    name: 'lab-robot',
+    title: 'Robot',
     options: robots.map(({ id, name }) => ({ value: id, label: name })),
     onChoose: (robotId) => change({ robotId }),
   });
   const pace = choice<Pace>({
-    ...{ name: 'lab-pace', title: 'Speed' },
+    name: 'lab-pace',
+    title: 'Speed',
     options: SPEED_ANSWERS,
     onChoose: (one) => change({ pace: one }),
   });
   const rivals = choice<Rival>({
-    ...{ name: 'lab-rival', title: 'Rival' },
+    name: 'lab-rival',
+    title: 'Rival',
     options: [{ value: 'nobody', label: 'Nobody' }, ...BOT_ANSWERS],
     onChoose(one) {
       rival = one;
@@ -136,7 +139,9 @@ export function createLabPage(
     const { robotId, botRobot, treeValue } = settings;
     const opponent = { robotId: botRobot === 'same' ? robotId : botRobot };
     return {
-      ...{ robotId, treeValue, pace: paceOf(settings) },
+      robotId,
+      treeValue,
+      pace: paceOf(settings),
       ...(rival !== 'nobody' && { opponent: { ...opponent, skill: rival } }),
     };
   };

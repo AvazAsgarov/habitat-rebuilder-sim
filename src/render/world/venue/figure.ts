@@ -476,7 +476,12 @@ export function buildFigure(pose: Pose, clothes: Clothes): Figure {
   const { positions, normals, paints, joints, indices } = body;
   const [left, right] = shoulders as [Vec3, Vec3];
   return {
-    ...{ positions, normals, paints, joints, indices, rods },
+    positions,
+    normals,
+    paints,
+    joints,
+    indices,
+    rods,
     pivots: { hips, neck, left, right },
   };
 }

@@ -25,8 +25,10 @@ const GROUPS: readonly (readonly (readonly [does: string, ...keys: Action[]])[])
 const LIT = 320;
 /** Nobody drives to the left and to the right at once, so one of them puts the other one out. */
 const OPPOSITE: Partial<Record<Action, Action>> = {
-  ...{ left: 'right', right: 'left' },
-  ...{ forward: 'back', back: 'forward' },
+  left: 'right',
+  right: 'left',
+  forward: 'back',
+  back: 'forward',
 };
 
 export class FilmKeys {

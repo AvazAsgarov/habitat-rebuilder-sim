@@ -28,13 +28,19 @@ interface Loop {
 }
 export const LOOPS: Readonly<Record<string, Loop>> = {
   trailer: {
-    ...{ width: 800, quality: 40, most: 7.2, site: true },
+    width: 800,
+    quality: 40,
+    most: 7.2,
+    site: true,
     loop: { from: 'cone', to: 'tree' },
     still: { shot: 'tree', plus: 1.1 },
   },
   'first-tree': {
     // Wider than the other loops: people read the keys.
-    ...{ width: 960, quality: 40, most: 5.2, site: true },
+    width: 960,
+    quality: 40,
+    most: 5.2,
+    site: true,
     loop: [10.2, 7.5],
     still: -1.5,
   },

@@ -102,8 +102,13 @@ export function nextStep(
   const isDone = (id: string): boolean => path.some((step) => step.skill.id === id && step.isDone);
   return adviceFor({
     bill,
-    ...{ trees: score.trees, treeValue, team, pace, level },
-    ...{ hasPlaced: isDone('first-block'), hasBuilt: isDone('first-tree') },
+    trees: score.trees,
+    treeValue,
+    team,
+    pace,
+    level,
+    hasPlaced: isDone('first-block'),
+    hasBuilt: isDone('first-tree'),
     capacity: robotOf(data, robotId).capacity,
     measured: measuredFor(data, result),
     ...(defeat && { defeat }),

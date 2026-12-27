@@ -8,7 +8,13 @@ import { length } from '../shared/math';
 import { robotOf } from '../sim/robot-of';
 import type { RobotCommand, SceneFrame, World, WorldSetup, WorldState } from '../sim/types';
 import { otherTeam, TEAMS, type Team } from '../spec/field';
-import { takeSeats, type BotFactory, type KeyboardDriver, type PlayerMemory, type Seats } from './drivers';
+import {
+  takeSeats,
+  type BotFactory,
+  type KeyboardDriver,
+  type PlayerMemory,
+  type Seats,
+} from './drivers';
 import { clipsOf, type Review } from './clips';
 import { starsFor, type Driven, type DrillJudge, type DrillOutcome } from './drill';
 import { landedBy } from './landing';
@@ -323,8 +329,11 @@ export class Session {
   private remember(): SessionMemory {
     const { played, board, rest, rescues } = this;
     return {
-      ...{ played, player: this.playerOf().save(), board: board.save() },
-      ...{ rest: rest.save(), rescues: rescues.save() },
+      played,
+      player: this.playerOf().save(),
+      board: board.save(),
+      rest: rest.save(),
+      rescues: rescues.save(),
     };
   }
 

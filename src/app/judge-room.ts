@@ -270,8 +270,20 @@ export class JudgeRoom implements JudgeActions {
     const isRunning = playback ? playback.isPlaying : stage === 'watch' && !isWaiting;
     this.sound.pause(isPaused || !isRunning);
     this.ui.drawJudge({
-      ...{ stage, time, shown, isWaiting, isFaster, isPaused, look, team, rule, ruling, picture },
-      ...{ judgement: book.judgement, calls: book.all, known: truth.known },
+      stage,
+      time,
+      shown,
+      isWaiting,
+      isFaster,
+      isPaused,
+      look,
+      team,
+      rule,
+      ruling,
+      picture,
+      judgement: book.judgement,
+      calls: book.all,
+      known: truth.known,
     });
   }
 

@@ -44,7 +44,10 @@ export const robotRow = (
   onChoose: (robotId: string) => void,
 ): AnswerRow<string> =>
   createStepper({
-    ...{ title: 'Robot', thing: 'robot', names: robots, onChoose },
+    title: 'Robot',
+    thing: 'robot',
+    names: robots,
+    onChoose,
     // The keys of a person change it, as in the other rows.
     inTabOrder: false,
   });

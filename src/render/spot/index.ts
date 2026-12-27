@@ -98,9 +98,18 @@ export class Spot {
     const first = this.stage.setup.pieces.length > 0 ? [0] : [];
     const at: Vec3 = [0, 0, 0];
     this.dress({
-      ...{ pieces: first, partners: first, robots: [0], bins: [0], border: borderOf('blue') },
-      ...{ touches: [{ at, across: at, gap: 0 }], isCounted: false, holder: null },
-      ...{ middle: at, radius: 1, whole: [], around: 0 },
+      pieces: first,
+      partners: first,
+      robots: [0],
+      bins: [0],
+      border: borderOf('blue'),
+      touches: [{ at, across: at, gap: 0 }],
+      isCounted: false,
+      holder: null,
+      middle: at,
+      radius: 1,
+      whole: [],
+      around: 0,
     });
     this.light.hint();
     this.border.strength = this.light.power;
