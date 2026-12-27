@@ -70,8 +70,9 @@
   font: 600 0.9375rem/1.1 var(--text);
 }
 
+/* The longest title still takes one line: there is no room for a second one. */
 .offer strong {
-  font-size: 1.875rem;
+  font-size: 1.8rem;
   line-height: 1.05;
 }
 
@@ -341,8 +342,13 @@
   }
 }
 
+/*
+ * Each layout begins where the one above it gets too high for the buttons at the bottom. A test in
+ * menu.spec.ts goes through all heights.
+ */
+
 /* A low window: the title stands in one line. */
-@container page (height <= 47rem) {
+@container page (height <= 49.4rem) {
   .front h1 {
     font-size: 2.2rem;
   }
@@ -353,15 +359,73 @@
   }
 }
 
-@container page (height <= 44.3rem) {
+/* A small notebook. What a higher one has more goes between the parts, not into one hole. */
+@container page (height <= 46.6rem) {
   .front {
-    gap: 0.65rem;
-    padding-top: 1rem;
+    gap: calc(0.6rem + max(0rem, 100cqh - 41.5rem) / 8);
+    padding-block: 0.8rem 0.6rem;
+  }
+
+  .front h1 {
+    font-size: 2.1rem;
+  }
+
+  .front .lid {
+    padding-block: 0.4rem 0.5rem;
+  }
+
+  .path-link {
+    margin-top: 0.3rem;
+    padding-block: 0.1rem;
+  }
+
+  .forest .skill-tree {
+    height: 1.8rem;
+  }
+
+  .choices {
+    min-height: 15.4rem;
+  }
+
+  .groups {
+    margin-bottom: 0.35rem;
+  }
+
+  .group > span {
+    padding-bottom: 0.3rem;
+    font-size: 1.625rem;
+  }
+
+  .mode > span,
+  .mode-page {
+    padding-block: 0.18rem 0.3rem;
+    font-size: 1.5rem;
+  }
+
+  .conditions {
+    gap: 0.35rem;
+    margin-top: 0.5rem;
+  }
+
+  .go {
+    row-gap: 0.6rem;
+  }
+
+  .start {
+    padding-block: 0.3rem 0.45rem;
+  }
+
+  .two-link > * {
+    height: 2.4rem;
+  }
+
+  .two-link strong {
+    font-size: 1.5rem;
   }
 }
 
 /* A small window: every line counts. */
-@container page (height <= 40rem) {
+@container page (height <= 41rem) {
   .front {
     gap: 0.45rem;
     padding: 0.6rem 1rem 0.4rem 3.5rem;
@@ -454,7 +518,15 @@
 }
 
 /* Hardly any window: the path stands beside its next step, and both ways to play share a line. */
-@container page (height <= 32rem) {
+@container page (height <= 34rem) {
+  .front {
+    gap: calc(0.3rem + max(0rem, 100cqh - 26.5rem) / 10);
+  }
+
+  .front .lid {
+    padding-block: 0.18rem 0.28rem;
+  }
+
   .next {
     display: flex;
     gap: 0.8rem;
