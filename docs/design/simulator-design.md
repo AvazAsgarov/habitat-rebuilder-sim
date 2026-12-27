@@ -449,7 +449,7 @@ Where the room is short, a page may say something in fewer words, but it should 
 
 ## The hall
 
-A match against another robot should feel like the day of the match. So the hall is full: barriers, a referee at a table and one at the corner, a scoreboard, tables where other teams work on their robots, and people who watch. When you are alone on the field, the same room is empty and quiet. A learner needs nobody who looks on.
+A match against another robot should feel like the day of the match. So the hall is full: barriers, a referee at a table and one at the corner, a scoreboard, tables where other teams work on their robots, and people who watch. When you are alone on the field, the same room is empty and quiet. A learner needs nobody who looks on. A match that you judge has no full hall either: the scoreboard would tell you the answers.
 
 - **The pieces come first.** The field has the strongest colours in every picture. Clothes, banners and tables are calm, and behind the containers the floor stays free.
 - **Nobody is in the way.** Whoever comes between your camera and the field fades away.
