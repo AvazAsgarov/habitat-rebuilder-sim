@@ -62,7 +62,7 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 - The stars come from automatic drivers, and no real beginner has tried them yet. A modelled beginner earns the first star of the ramp run with every robot at every speed, whichever way it turns.
 - Behind the bumper of the ramp run there is room for a turn on the spot, not for a curve. A modelled driver in a curve never came home at Normal or Full, and at Normal it could cross the border. The display asks for a turn on the spot, but only once the robot is behind the line.
 - In the last 30 seconds a choice is worth what the learner reaches in three of four runs. A student who drives better can do more than one thing, and the list does not say what that would bring.
-- In the eight prepared situations the learner won less than the list says with the best choice in 7 of 384 runs with Roller Tube, and in 1 of 768 with the other two robots. We have not looked at each of these runs.
+- In the eight prepared situations the learner won less than the list says with the best choice in 5 of 384 runs with Roller Tube, and never in 768 runs with the other two robots. We have not looked at each of these five.
 - In a new situation of the last 30 seconds the points come from the rules, and only the best choice was tried. The learner got less than that in 2 of 432 runs, and the exact driver in 1 of 432.
 
 **In "Be the referee"**
