@@ -47,7 +47,7 @@ flowchart LR
 | `v0.3` | The next release. It grows only by pull requests |
 | `v0.3-bot` | One piece of work: the release, a dash, the topic |
 
-- An issue gets a milestone, a kind (`bug`, `accuracy`, `enhancement`, `documentation`) and an `area:` label. The pull request gets the same labels: they sort the release notes.
+- An issue gets a milestone, a kind (`bug`, `accuracy`, `enhancement`, `documentation`) and an `area:` label. The pull request gets the same labels: they sort the release notes. A change that no player notices gets only `area: project`, and then it stands under "Behind the scenes".
 - Pull requests are merged with a merge commit, so the small steps stay in the history.
 - GitHub closes an issue by itself only when the change reaches `main`. So the pull request of the release lists all of them: "Closes #12, closes #13".
 - Once a month Dependabot suggests new versions of our tools, in pull requests into `main`. Do not merge them there: they would reach the players untested. Merge the branch into the next release instead and play a match.
@@ -62,7 +62,7 @@ flowchart LR
 6. Bring [the changelog](../docs/changelog.md) with its date, [the status page](../docs/status.md) and [README.md](../README.md) up to date.
 7. Open the pull request from `v0.3` into `main` and merge it when the checks pass.
 8. Open the public link and play a moment. Is it the new version?
-9. Publish the release `v0.3.0` from `main`, together with the films. GitHub collects the notes; write the first lines yourself, for players.
+9. Publish the release `v0.3.0` from `main`, together with the films. GitHub collects the notes; write the first lines yourself, for players. First make sure that every pull request has its label: `gh pr list --state merged --search "no:label"` finds the others.
 
    ```bash
    gh release create v0.3.0 --target main --title "v0.3.0 The opponent" --notes-file notes.md --generate-notes dist-films/site/*.mp4
