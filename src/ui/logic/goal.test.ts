@@ -2,13 +2,14 @@ import { describe, expect, test } from 'vitest';
 import { allowsRewind, getMode } from '../../modes';
 import type { SessionStatus } from '../../modes/types';
 import { isReached, lacks, proves, SKILLS } from '../../progress';
-import { ROBOTS } from '../../robots';
+import { getRobot, ROBOTS } from '../../robots';
 import { Referee } from '../../rules';
 import { Pilot, standing } from '../../sim/testing';
 import { PhysicsWorld } from '../../sim/world';
 import { BUMPER, CONTAINER_SPOTS } from '../../spec/field';
 import { pieceHeight } from '../../spec/pieces';
-import { DROP_CONE, goalLine, SET_BLOCK, TAKE_BLOCK } from './goal';
+import { goalLine } from './goal';
+import { DROP_CONE, SET_BLOCK, TAKE_BLOCK } from './move';
 import { robotStatus, savedResult, side, trees } from './testing';
 
 const NURSERY = BUMPER.centerZ + 0.8;
@@ -22,10 +23,11 @@ const during = (robot: Partial<Robot>, own = side('blue', {})) =>
     scores: { blue: own.score },
     rewinds: 0,
   }) as const;
+const CLAW = getRobot('class-bot-plus');
 const skill = (id: string) => SKILLS.find((one) => one.id === id)!;
 
 describe('the first piece over the bumper', () => {
-  const line = (robot: Partial<Robot>) => goalLine(skill('bumper'), during(robot), 'easy');
+  const line = (robot: Partial<Robot>) => goalLine(skill('bumper'), during(robot), CLAW, 'easy');
 
   test('is taken in the nursery and carried straight across, and a cone is as good as a block', () => {
     expect(line({})).toEqual({
@@ -42,11 +44,11 @@ describe('the first piece over the bumper', () => {
 
 describe('the first block', () => {
   const line = (robot: Partial<Robot>, level: 'easy' | 'hard' = 'easy') =>
-    goalLine(skill('first-block'), during(robot), level);
+    goalLine(skill('first-block'), during(robot), CLAW, level);
 
   test('is asked for as a whole before the start', () => {
     const status = { ...during({}), phase: 'countdown' } as const;
-    expect(goalLine(skill('first-block'), status, 'easy').text).toBe(
+    expect(goalLine(skill('first-block'), status, CLAW, 'easy').text).toBe(
       'Bring one block into a blue container.',
     );
   });
@@ -105,18 +107,20 @@ describe('the first block', () => {
 
 test('every other step has its goal in one short line, unless its own page says it', () => {
   for (const { target, id } of SKILLS) {
-    const { text } = goalLine(skill(id), during({}), 'easy');
+    const { text } = goalLine(skill(id), during({}), CLAW, 'easy');
     // Drills have a goal of their own, and no match is started for a whole tournament.
     expect(text === '', id).toBe(['stars', 'tournament'].includes(target.kind));
     expect(text.length, id).toBeLessThan(50);
   }
   const three = during({}, side('blue', { 'S-TREE': 2 }));
-  expect(goalLine(skill('three-trees'), three, 'easy').text).toBe('Build 3 trees. You have 2.');
+  expect(goalLine(skill('three-trees'), three, CLAW, 'easy').text).toBe(
+    'Build 3 trees. You have 2.',
+  );
 });
 
 describe('a match without a penalty', () => {
   const clean = (counts = {}) =>
-    goalLine(skill('clean-match'), during({}, side('blue', counts)), 'easy');
+    goalLine(skill('clean-match'), during({}, side('blue', counts)), CLAW, 'easy');
 
   test('is a tree, and then the rest of the three minutes', () => {
     expect(clean().text).toBe('Build a tree. Get no penalty until 0:00.');
@@ -153,7 +157,7 @@ describe('a match without a penalty', () => {
 
 describe('after going back', () => {
   const line = (id: string, rewinds: number, count = 0) =>
-    goalLine(skill(id), { ...during({}, side('blue', trees(count))), rewinds }, 'easy');
+    goalLine(skill(id), { ...during({}, side('blue', trees(count))), rewinds }, CLAW, 'easy');
 
   test('a step that needs a match without it says so, and what to do', () => {
     for (const id of ['clean-match', 'three-trees']) {

@@ -2,7 +2,7 @@
  * Lets the line about the next move change only once the new one has lasted. A block that has just
  * been let go leans on the hand for a moment, and the old line would come back for as long.
  */
-import type { GoalLine } from './goal';
+import type { GoalLine } from './move';
 
 /** Milliseconds. Every line stands for at least this long. */
 export const STEADY_MS = 300;

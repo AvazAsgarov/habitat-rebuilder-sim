@@ -1,29 +1,33 @@
 /**
- * What the display of a match tells somebody who plays for a step of the learning path: what to do
- * now, in one short line with the keys for it. A drill has such a line of its own.
+ * What the display of a match tells somebody who plays for a step of the learning path. The first
+ * three steps lead by the hand: first the whole goal, then one move after the other, with the keys for
+ * it. A later step only says its goal, and a drill has a line of its own.
  */
 import type { AssistLevel } from '../../control/types';
-import type { SessionStatus } from '../../modes/types';
+import type { RobotStatus, SessionStatus } from '../../modes/types';
 import { isOpenAfter, type Skill } from '../../progress';
-import type { TreeStep } from '../../robots/types';
+import type { RobotDefinition } from '../../robots/types';
 import type { TeamScore } from '../../rules/types';
-import type { Vec3 } from '../../shared/math';
-import { CONTAINER, CONTAINER_SPOTS, isBeyondBumper, type Team } from '../../spec/field';
+import type { Team } from '../../spec/field';
 import type { EndPenaltyId } from '../../spec/rules';
-import { keyFor, pageKey } from './key-names';
+import { treeMove } from './first-tree';
+import { pageKey } from './key-names';
+import {
+  by,
+  CROSS,
+  DROP_CONE,
+  fetch,
+  isAcross,
+  leaveContainer,
+  openAgain,
+  say,
+  SET_BLOCK,
+  TAKE_BLOCK,
+  takeStray,
+  type GoalLine,
+  type Move,
+} from './move';
 import { SKILL_NAMES } from './names';
-
-export interface GoalLine {
-  readonly text: string;
-  /** To press one after the other. */
-  readonly keys: readonly string[];
-}
-
-/** One block alone, with every robot. Whoever builds whole trees follows the recipe of the robot. */
-export const TAKE_BLOCK: TreeStep['press'] = ['pickup-block', 'grip', 'carry'];
-export const SET_BLOCK: TreeStep['press'] = ['place-1', 'grip', 'carry'];
-
-export const DROP_CONE: TreeStep['press'] = ['pickup-cone', 'grip'];
 
 /** The board counts only what cannot be put right. These cost points at the end, if they stay. */
 const PUT_RIGHT: Record<EndPenaltyId, string> = {
@@ -33,32 +37,46 @@ const PUT_RIGHT: Record<EndPenaltyId, string> = {
   'P-HELD': 'A piece was still in the hand at 0:00.',
 };
 
-const say = (text: string, keys: readonly string[] = []): GoalLine => ({ text, keys });
-
 /** What this match cannot do any more, a new one can. */
 const newMatch = (why: string): GoalLine =>
   say(`${why} This step needs a new match:`, [pageKey('pause')]);
 
+/** What a step that leads by the hand is about, before its first move. */
+export function goalOf({ target }: Skill, team: Team): GoalLine | null {
+  switch (target.kind) {
+    case 'cross':
+      return say('Carry one piece over the yellow bumper.');
+    case 'block':
+      return say(`Bring one block into a ${team} container.`);
+    case 'trees':
+      return target.trees === 1 ? say('Build a tree: two blocks and a cone on top.') : null;
+    default:
+      return null;
+  }
+}
+
+/** What to do now. */
 export function goalLine(
   skill: Skill,
   status: Pick<SessionStatus, 'phase' | 'robot' | 'scores' | 'rewinds'>,
+  definition: RobotDefinition,
   level: AssistLevel,
-): GoalLine {
+): Move {
   const { target } = skill;
+  const { robot, scores } = status;
   if (!isOpenAfter(skill, status.rewinds)) return newMatch('You went back.');
-  const score = status.scores[status.robot.team];
-  const trees = score?.trees ?? 0;
+  const goal = goalOf(skill, robot.team);
+  if (goal && status.phase === 'countdown') return goal;
+  const score = scores[robot.team];
   switch (target.kind) {
     case 'cross':
-      return crossLine(status, level);
+      return crossMove(robot, level);
     case 'block':
-      return blockLine(status, level);
+      return blockMove(robot, level);
     case 'trees':
-      return say(
-        target.trees === 1
-          ? 'Build a tree: two blocks and a cone on top.'
-          : `Build ${target.trees} trees. You have ${trees}.`,
-      );
+      return target.trees === 1
+        ? treeMove(robot, definition, level)
+        : say(`Build ${target.trees} trees. You have ${score?.trees ?? 0}.`);
     case 'clean':
       return cleanLine(score);
     case 'win':
@@ -79,47 +97,29 @@ function cleanLine(score: TeamScore | undefined): GoalLine {
   );
 }
 
-/** On the hard level the arm moves by hand and there are no ready positions. */
-const by = (text: string, press: TreeStep['press'], level: AssistLevel): GoalLine =>
-  level === 'hard'
-    ? say(`${text}.`)
-    : say(
-        `${text}:`,
-        press.map((key) => keyFor(key === 'grip' ? key : `pose:${key}`)),
-      );
-
-/** The hand is in front. Once it is well past the bumper, the robot is on its way down. */
-const isAcross = ({ toolPoint }: SessionStatus['robot']): boolean => isBeyondBumper(toolPoint[2]);
+const FLAT_BLOCK = 'a flat block';
 
 /** The first thing that a new player ever does: any piece will do. */
-function crossLine(
-  { phase, robot }: Pick<SessionStatus, 'phase' | 'robot'>,
-  level: AssistLevel,
-): GoalLine {
-  if (phase === 'countdown') return say('Carry one piece over the yellow bumper.');
-  if (robot.carrying === 0) return by(TAKE_LINE, TAKE_BLOCK, level);
-  return say(isAcross(robot) ? 'Take a piece from the other side of the bumper.' : CROSS_LINE);
+function crossMove(robot: RobotStatus, level: AssistLevel): Move {
+  if (robot.carrying > 0) {
+    return isAcross(robot) ? say('Take a piece from the other side of the bumper.') : CROSS;
+  }
+  if (robot.isHandShut) return openAgain(robot, 'block', level);
+  // Whoever drives over with an empty hand has learned to drive, and sees that this is not all.
+  return isAcross(robot)
+    ? { ...by('Now with a piece. Go back for a block', TAKE_BLOCK, level), takes: 'block' }
+    : fetch(FLAT_BLOCK, 'block', robot, level);
 }
 
-const OPENING = 'Wait. The hand opens.';
-const TAKE_LINE = 'Drive to a flat block and take it';
-const CROSS_LINE = 'Drive straight over the yellow bumper.';
-
 /** What comes next, one move after the other. */
-function blockLine(
-  { phase, robot }: Pick<SessionStatus, 'phase' | 'robot'>,
-  level: AssistLevel,
-): GoalLine {
-  const container = `a ${robot.team} container`;
-  if (phase === 'countdown') return say(`Bring one block into ${container}.`);
+function blockMove(robot: RobotStatus, level: AssistLevel): Move {
   if (robot.carrying === 0) {
-    if (!isInContainer(robot.toolPoint, robot.team)) {
-      return by(TAKE_LINE, TAKE_BLOCK, level);
-    }
-    // Nobody carries a block that stands on the floor, but the hand can still be round it. And it can
-    // still lean on an open hand: then it counts as soon as the hand is gone.
-    if (robot.gripClosed) return by('Let go', ['grip'], level);
-    return robot.isHandOpening ? say(OPENING) : by('Lift the hand', ['carry'], level);
+    return (
+      leaveContainer(robot, level) ??
+      (robot.isHandShut ? openAgain(robot, 'block', level) : null) ??
+      takeStray(robot, (kind) => kind === 'block', level) ??
+      fetch(FLAT_BLOCK, 'block', robot, level)
+    );
   }
   if (robot.cones === robot.carrying) {
     return isAcross(robot)
@@ -127,15 +127,6 @@ function blockLine(
       : by('A block comes first. Put the cone back', DROP_CONE, level);
   }
   return isAcross(robot)
-    ? by(`Drive to ${container} and set it in`, SET_BLOCK, level)
-    : say(CROSS_LINE);
+    ? by(`Drive to a ${robot.team} container and set it in`, SET_BLOCK, level)
+    : CROSS;
 }
-
-const isInContainer = ([x, y, z]: Vec3, team: Team): boolean =>
-  y < CONTAINER.height &&
-  CONTAINER_SPOTS.some(
-    (spot) =>
-      spot.team === team &&
-      Math.abs(x - spot.position[0]) < CONTAINER.topLength / 2 &&
-      Math.abs(z - spot.position[2]) < CONTAINER.topWidth / 2,
-  );

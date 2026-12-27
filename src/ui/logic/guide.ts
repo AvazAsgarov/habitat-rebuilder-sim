@@ -8,15 +8,22 @@ import type { SessionStatus } from '../../modes/types';
 import type { Skill } from '../../progress';
 import type { RobotDefinition } from '../../robots/types';
 import { CALLS, CallWatch } from './crew-calls';
-import { goalLine } from './goal';
+import { goalLine, goalOf } from './goal';
 import { firstOf, hintsNow, NO_HINT, type Hint } from './hints';
 import { keyFor, pageKey, type KeySigns } from './key-names';
 import { createRivalLine } from './rival-line';
+import { SlipWatch } from './slips';
 import { createSteadyLine } from './steady';
 
 /** After a step with none to follow it in this match, for this many seconds of play: what now? */
 export const WHAT_NOW_SECONDS = 12;
 const WHAT_NOW: Hint = { text: 'Play on, or end the match:', keys: [pageKey('pause')] };
+
+/**
+ * For this many seconds of play the whole goal stands there, before the first move. A match with a
+ * countdown says it then.
+ */
+export const GOAL_SECONDS = 4;
 
 export interface Lines {
   readonly shown: Hint;
@@ -53,6 +60,9 @@ export function createGuide({
 }): Guide {
   let step = first;
   let steady = createSteadyLine();
+  let slips = new SlipWatch(robot, level);
+  /** Match time when the goal of this step came up. */
+  let goalAt: number | null = null;
   /** Match time when the last step was reached. */
   let reachedAt: number | null = null;
   const rivalLine = createRivalLine();
@@ -62,8 +72,18 @@ export function createGuide({
   function moveOf(status: SessionStatus, now: number): Hint {
     if (status.drill) return drillLine(status.drill);
     if (!step) return NO_HINT;
-    if (reachedAt === null) return steady(goalLine(step, status, level), now);
+    if (reachedAt === null) return stepLine(step, status, now);
     return status.elapsed - reachedAt < WHAT_NOW_SECONDS ? WHAT_NOW : NO_HINT;
+  }
+
+  function stepLine(skill: Skill, status: SessionStatus, now: number): Hint {
+    const { phase, elapsed } = status;
+    if (phase === 'countdown') goalAt = -Infinity;
+    goalAt ??= elapsed;
+    const move = goalLine(skill, status, robot, level);
+    const goal = elapsed - goalAt < GOAL_SECONDS ? goalOf(skill, status.robot.team) : null;
+    const line = steady(goal ?? move, now);
+    return slips.see(status.robot, move.takes, elapsed) ?? line;
   }
 
   return {
@@ -88,6 +108,7 @@ export function createGuide({
     },
     reachStep(next, status, now) {
       steady = createSteadyLine();
+      goalAt = status.elapsed;
       if (next) step = next;
       else reachedAt = status.elapsed;
       return moveOf(status, now);
@@ -95,6 +116,7 @@ export function createGuide({
     goBackTo(time) {
       // What going back has changed shows at once.
       steady = createSteadyLine();
+      slips = new SlipWatch(robot, level);
       if (reachedAt !== null) reachedAt = Math.min(reachedAt, time);
     },
   };
