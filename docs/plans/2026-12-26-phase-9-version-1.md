@@ -1,5 +1,7 @@
 # Phase 9, "Version 1.0": implementation plan
 
+Finished with v1.0 on 2026-12-27. History: the documents under [docs/design](../design) say how it is today.
+
 **Goal:** the same game, simpler inside, faster, tried on other computers, and explained so well that a stranger can go on with it.
 
 **Architecture:** nothing new for the player except what was missing. Every change has to make something smaller, faster, clearer or safer, and says what.
@@ -33,7 +35,7 @@
 
 ## Tests
 
-- [ ] All earlier tests, unchanged where the behaviour is unchanged.
+- [x] All earlier tests, unchanged where the behaviour is unchanged.
 - [x] A match in each browser engine, on GitHub.
 - [x] A test that fails when the first load gets larger than its limit.
 - [x] Twenty matches in a row: memory and pictures a second at the end are those of the beginning. [The numbers](../design/physics-notes.md#a-whole-evening). For the pictures a second the matches in between were short.

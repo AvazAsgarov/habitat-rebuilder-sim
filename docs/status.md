@@ -2,8 +2,8 @@
 
 Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work here.
 
-- **Version 0.8** is released and on [the public page](https://avazasgarov.github.io/habitat-rebuilder-sim/).
-- **Version 1.0** has begun, on the branch `v1.0`: simpler code, slow computers, new films, and documents that a stranger can follow. What it still waits for stands under [Before version 1.0](#before-version-10).
+- **Version 1.0** is released and on [the public page](https://avazasgarov.github.io/habitat-rebuilder-sim/). It has everything that we planned.
+- **Nothing is being built now.** What could come next stands in [the design](design/simulator-design.md#phases): tablets and phones, a gamepad, code mode, the own robot of a team.
 
 [The plans](plans) say what was decided for each version, and [the milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) have the open issues.
 
@@ -29,7 +29,7 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 | Sound | [A test](../tests/e2e/sound.spec.ts) plays match after match: what sounded once is thrown away |
 | For everybody | [A script](../tests/e2e/access.spec.ts) goes through all pages with very large text, in a small window, without colours and with the keyboard alone |
 | Speed | 60 pictures a second in matches, with two halves, and in replays, on an Intel Core Ultra 7 laptop with integrated graphics, at 1920 x 1080 and high quality. [All measurements](design/physics-notes.md#the-speed-of-the-picture) |
-| Browsers | Chrome, Edge, Firefox and Safari's engine played a whole match to its end on GitHub's machines: [the run of version 0.8](https://github.com/AvazAsgarov/habitat-rebuilder-sim/actions/runs/52062997652) |
+| Browsers | Chrome, Edge, Firefox and Safari's engine played a whole match to its end on GitHub's machines: [the run of version 1.0](https://github.com/AvazAsgarov/habitat-rebuilder-sim/actions/runs/52114671061) |
 
 **Who has reviewed it?** No other person yet. Separate AI sessions, which had not written the part, looked for faults in it. What they found is repaired or stands under the [known gaps](#known-gaps). The largest faults were these:
 
@@ -44,10 +44,6 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 What no person has tried yet stands [below](#not-tried-yet).
 
 ## Known gaps
-
-### Before version 1.0
-
-- With two players in a very low window, 900 x 360, the card of a second hit covers some of the keys below it. At 960 x 400 it does not.
 
 ### Limits that the page tells you
 
@@ -66,7 +62,7 @@ What no person has tried yet stands [below](#not-tried-yet).
 | On a slow computer the robot behind the menu comes later than the menu, and until then a click can be answered late. [What we measured](design/simulator-design.md#how-it-is-put-together) | Behind the menu: a still picture of the field, without a robot |
 | No team has the small picture of the claw in a real match | In the settings, at the camera "Driver" |
 | Safari deletes your results when you do not open the page for seven days | Below the results |
-| With larger text, or in a very small window, a penalty card hides a part of the field for 4.5 seconds | In the settings, at "Text size" |
+| With larger text, or in a very small window, a penalty card hides a part of the field for 4.5 seconds. With two players in a window of 900 x 360, the card of a second hit covers some of the keys, too | In the settings, at "Text size" |
 | Phones and tablets have no keys to drive with. With a keyboard they can play | On a page of their own |
 
 ### Needs a real robot or real pieces

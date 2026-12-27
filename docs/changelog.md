@@ -2,7 +2,9 @@
 
 All notable changes, newest first. Versions follow [the phases](design/simulator-design.md#phases).
 
-## 1.0.0, not released yet
+## 1.0.0 Everything we planned, 2026-12-27
+
+No new mode. What was there is easier to begin, fairer and faster.
 
 **Better**
 
