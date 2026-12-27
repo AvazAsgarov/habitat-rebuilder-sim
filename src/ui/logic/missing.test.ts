@@ -1,12 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { getMode, MODES } from '../../modes';
-import {
-  isOpenAfter,
-  pathOf,
-  proves,
-  SKILLS,
-  type Evidence,
-} from '../../progress';
+import { isOpenAfter, pathOf, proves, SKILLS, type Evidence } from '../../progress';
 import { ROBOTS } from '../../robots';
 import { MATCH_SECONDS } from '../../spec/rules';
 import { whatIsMissing } from './missing';
