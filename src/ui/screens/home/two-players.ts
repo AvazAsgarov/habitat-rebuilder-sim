@@ -146,19 +146,15 @@ export function createTwoPlayersPage(
         'section',
         { class: 'two-person', 'data-owner': TEAM_AT[side] },
         own[side].drawing,
-        el('div', {}, ownRows[side].element, ownKeys[side].element),
+        ownRows[side].element,
+        ownKeys[side].element,
       ),
     ),
   );
   const together = el(
     'div',
     { class: 'two-together' },
-    el(
-      'section',
-      { class: 'two-person' },
-      shared.drawing,
-      el('div', {}, sharedRows.element, sharedKeys.element),
-    ),
+    el('section', { class: 'two-person' }, shared.drawing, sharedRows.element, sharedKeys.element),
     el('section', { class: 'two-calls' }, el('h2', {}, 'Say it out loud'), callList()),
   );
 
