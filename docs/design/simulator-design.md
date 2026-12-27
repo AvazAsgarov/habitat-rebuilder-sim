@@ -331,7 +331,7 @@ A bot plays whole matches with the chosen robot and three plans. The page shows 
 - **Any second.** A slider goes through the match, and under it stands what each plan has there. A piece in the hand costs nothing yet; the last point is the final count.
 - **The reason comes from these matches,** never from a fixed text: the trees and how fast they were built, the stacks without a cone, or the penalties and their rule.
 - **Real physics.** The matches run in workers beside the page, up to nine at once, and two processor cores stay free. A field that would not be over within 100 seconds is not begun, so a slow computer plays fewer matches. Leaving the page or starting a match stops them at once.
-- **One match with each plan can be watched** in the replay, from any second.
+- **One match with each plan can be watched** in the replay, from any second. The worker that played it stays for that, with a physics engine of its own. When somebody leaves the page or starts a match, these workers go and give their memory back. The numbers stay.
 
 `npm run measure:lab` plays the same matches without a page.
 
