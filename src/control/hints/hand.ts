@@ -1,3 +1,4 @@
+/** Notices a robot whose low hand meets the bumper before its wheels do, so that they never get on. */
 import type { RobotState, WorldState } from '../../sim/types';
 import { handTouches } from './touching';
 
@@ -15,7 +16,6 @@ export interface HandMemory {
   readonly needsHelp: boolean;
 }
 
-/** Notices a robot whose low hand meets the bumper before its wheels do, so that they never get on. */
 export class HandWatch {
   /** True from the moment the hint should appear until the hand is off the bumper. */
   needsHelp = false;

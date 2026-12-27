@@ -46,8 +46,8 @@ export class Referee {
     const { play, room } = this;
     while (play.look().time < second + AHEAD) play.step();
     room.open();
-    const { log, known } = play.truth!;
-    room.learn({ type: 'truth', log, known, end: null });
+    const { log, free, known } = play.truth!;
+    room.learn({ type: 'truth', log, free, known, end: null });
     room.draw(pass(0));
     while (this.time < second - STRIDE / 1000) room.draw(pass(STRIDE));
   }

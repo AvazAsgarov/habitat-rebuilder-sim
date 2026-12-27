@@ -119,15 +119,15 @@ body {
   left: auto;
 }
 
-/* In a tutorial the keys lie below, so the steps go to the upper edge. */
+/* In a tutorial the keys lie below and the points above, so the steps go between them. */
 .title-top {
-  top: 74px;
+  top: 164px;
   bottom: auto;
 }
 
 .title-top .tape,
 .title-start .tape {
-  font-size: 92px;
+  font-size: 84px;
 }
 
 /* Beside the yellow button in the menu. */

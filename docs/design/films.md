@@ -40,7 +40,7 @@ Every film is played and not drawn: the same physics, the same referee, the same
 - The results in the table of the tournament come from matches that our bots really played, also the four of the player.
 - The curves of the strategy lab come from matches that were played for the film.
 
-**The tutorial** first shows the finished tree, because nobody can build what they do not know. Then it shows the whole way there, from the menu to the 140 points, without a cut and without slow motion, at the calm speed that a beginner gets. The automatic driver waits a moment before each key, so that people can follow. The words on the keys and the yellow circle belong to the film: the circle goes around the aim ring while a line talks about it.
+**The tutorial** first shows the finished tree, because nobody can build what they do not know. Then it shows the whole way there, from the menu to the 140 points, without a cut and without slow motion, at the calm speed that a beginner gets. The automatic driver waits a moment before each key, so that people can follow. The picture is the screen of somebody who plays for the first time: the same camera, and the same line that says what to do now. The yellow strips, the keys below and the yellow circle around the aim ring belong to the film.
 
 **The replay** in the README shows an arranged match. None of the matches that we looked through had four loose pieces on one side. So a [small driver](../../tools/films/stage/collector.ts) of the film sets one block after the other onto the mat. The decision, the replay and its camera are those of the simulator.
 

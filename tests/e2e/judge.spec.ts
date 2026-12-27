@@ -31,11 +31,17 @@ const bottomOf = async (element: Locator): Promise<number> => {
   return y + height;
 };
 
-/** Holds the key for faster until the mistake can be seen. */
+/**
+ * Watches until the mistake can be seen. A slow machine lets go of the key for faster late, and a
+ * call counts only for a few seconds. So the last seconds before the mistake run at normal speed.
+ */
 async function watchUntil(page: Page, { time }: Violation): Promise<void> {
+  const until = (moment: number) =>
+    expect.poll(() => passed(page), { timeout: 120_000 }).toBeGreaterThan(moment);
   await page.keyboard.down('ArrowRight');
-  await expect.poll(() => passed(page), { timeout: 120_000 }).toBeGreaterThan(time);
+  await until(time - 4);
   await page.keyboard.up('ArrowRight');
+  await until(time);
 }
 
 const call = async (page: Page, team: 'blue' | 'red', { rule }: Violation): Promise<void> => {
@@ -89,7 +95,10 @@ test('a match is judged from the first call to the mark', async ({ page }) => {
   const first = (measured[0] as Violation[]).find(({ isOpen }) => !isOpen)!;
   await watchUntil(page, first);
 
+  const hint = desk(page).getByText('Drag to look around');
+  await expect(hint).toBeHidden();
   await page.keyboard.press('Space');
+  await expect(hint).toBeVisible();
   await call(page, first.team === 'blue' ? 'red' : 'blue', first);
   // It does not say what it was, and the match stays for another try.
   await expect(desk(page).getByRole('status')).toContainText('Look at the other robot');
@@ -102,6 +111,8 @@ test('a match is judged from the first call to the mark', async ({ page }) => {
     .toBeGreaterThan(0);
   // The rest is long, and without a graphics card a large picture takes most of a second.
   await page.setViewportSize(before);
+  // On a low desk the answer needs the room of the hint.
+  await expect(hint).toBeHidden();
   await call(page, first.team, first);
   await expect(desk(page).getByRole('heading', { name: 'Right!' })).toBeVisible();
   // Whoever reads the rule comes back to the ruling, and Space goes on as before.
@@ -117,6 +128,10 @@ test('a match is judged from the first call to the mark', async ({ page }) => {
     await expect(desk(page).getByRole('heading', { name: `${side}\u2019s side` })).toBeVisible({
       timeout: 300_000,
     });
+    // The drawings are about this side, so what touches the wall is in a container of this team.
+    await expect(desk(page).locator(`.rule-picture .container.${side.toLowerCase()}`)).toHaveCount(
+      3,
+    );
     if (side === 'Blue') await leaveInTheHand(page, 'blue');
     await page.keyboard.press('Enter');
     await expect(desk(page).getByRole('button', { name: /^Go on/ })).toBeVisible();
@@ -159,6 +174,19 @@ test('a break stops the match, and it can start again', async ({ page }) => {
   // What the computer has played already is still there, so nobody waits.
   await expect.poll(() => passed(page)).toBeLessThanOrEqual(1);
   await page.keyboard.press('Escape');
+  await expect(pause).toBeVisible();
+  await expect(pause.getByText('Your calls are lost')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(pause).toBeHidden();
+  // The drawings show the robot that is called, and from now on there is something to lose.
+  await page.keyboard.press('Space');
+  await expect(desk(page).getByRole('button', { name: /^Go on/ })).toBeVisible();
+  await expect(desk(page).locator('.robot-red')).toHaveCount(1);
+  await page.keyboard.press('ArrowRight');
+  await expect(desk(page).locator('.robot-red.too-far')).toBeVisible();
+  await page.keyboard.press('Digit4');
+  await page.keyboard.press('Escape');
+  await expect(pause.getByText('Your calls are lost')).toBeVisible();
   await pause.getByRole('button', { name: 'Leave' }).click();
   await expect(startButton(page)).toBeVisible();
 });

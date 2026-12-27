@@ -6,9 +6,8 @@
 import { clock, layout } from './clock';
 import { BUILDING_PLANS } from '../../../src/control/bot';
 import type { ReplaySpeed } from '../../../src/control';
-import type { Mark } from '../../../src/modes/drill';
 import type { PlanRun } from '../../../src/modes/lab';
-import type { MatchResult, SessionUpdate } from '../../../src/modes/types';
+import type { MatchResult, SessionStatus, SessionUpdate } from '../../../src/modes/types';
 import type { BestRun } from '../../../src/progress/best-runs';
 import type { Settings } from '../../../src/progress/types';
 import { DEFAULT_SETTINGS } from '../../../src/progress';
@@ -50,18 +49,18 @@ import { SCENES } from './scenes';
 import { FPS, USUAL, type Take } from './take';
 import { murmur, record, Script, textOf } from './tape';
 
-type Shown = Pick<FrameBlender<readonly Mark[]>, keyof FrameBlender<readonly Mark[]>>;
+type Shown = Pick<FrameBlender<SessionStatus>, keyof FrameBlender<SessionStatus>>;
 
 /** Shows exactly the moment that the film wants, between two steps of the physics. */
 class Moments implements Shown {
   private from: SceneFrame | null = null;
   private to: SceneFrame | null = null;
   private shown: SceneFrame | null = null;
-  /** The marks of a drill on the field. */
-  note: readonly Mark[] | undefined;
+  /** What the picture shows besides the bodies: the marks of a drill, and hands on a robot. */
+  note: SessionStatus | undefined;
 
   /** The next step of the physics. */
-  push(scene: SceneFrame, _atMs: number, _clockMs?: number | null, note?: readonly Mark[]): void {
+  push(scene: SceneFrame, _atMs: number, _clockMs?: number | null, note?: SessionStatus): void {
     const { pieces, robots, dents } = scene;
     this.from = this.to;
     this.to = {
@@ -72,7 +71,7 @@ class Moments implements Shown {
     if (this.from?.robots.length !== robots.length) this.from = this.to;
     this.note = note;
   }
-  set(scene: SceneFrame, note?: readonly Mark[]): void {
+  set(scene: SceneFrame, note?: SessionStatus): void {
     this.shown = scene;
     this.note = note;
   }

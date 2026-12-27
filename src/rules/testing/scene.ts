@@ -30,6 +30,8 @@ import { degrees } from '../../spec/units';
 export interface RobotOptions {
   /** Degrees; 90 looks at the containers. */
   readonly heading?: number;
+  /** Degrees by which it leans to its side; 90 and more when it has fallen over. */
+  readonly lean?: number;
   readonly velocity?: Vec3;
   /** Radians per second, positive to the left. */
   readonly yawRate?: number;
@@ -81,7 +83,10 @@ export class Scene {
     const { heading = 90, velocity = [0, 0, 0], yawRate = 0 } = options;
     const { rescueIn = null, gripClosed = false, damage = null, drive } = options;
     const [x, z] = toWorld(xIn, yIn);
-    const rotation = fromHeading(degrees(heading));
+    const rotation = multiply(
+      fromHeading(degrees(heading)),
+      fromAxisAngle([1, 0, 0], degrees(options.lean ?? 0)),
+    );
     const corners = ([half, side]: Vec2): Vec2[] =>
       [
         [half, side],

@@ -168,7 +168,8 @@
   min-width: 11.5rem;
 }
 
-.match .key {
+/* Small ones leave more room for the field. */
+:is(.match, .match-two, .replay) .key {
   min-width: 1.4rem;
   height: 1.4rem;
   font-size: 0.875rem;

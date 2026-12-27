@@ -2,7 +2,7 @@
 import type { PenaltyId } from '../../spec/rules';
 import { ORDERS } from './advice';
 import type { Bill, BillLine } from './bill';
-import type { Job } from './calls';
+import type { Job } from './crew-calls';
 
 /** Everything that cost points, the costliest first. */
 export const lossesOf = ({ play, end }: Bill): BillLine[] =>

@@ -38,15 +38,6 @@
   display: none;
 }
 
-/* Two rows are compared by their places. The numbers are for those who listen. */
-.has-rival .drill-row strong {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
 /* Beside the big number the clock of the match is only the latest end. */
 .drill-steps .clock {
   display: flex;

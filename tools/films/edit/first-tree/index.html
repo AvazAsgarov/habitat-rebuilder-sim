@@ -81,28 +81,23 @@
       });
       const [block, load1, floor, free1, block2, load2, middle, free2, cone, load3, finish, tree] =
         times;
-      // Each line stays until the next one comes, so there is always one, and only one. After the
-      // last key of a line a person needs a moment to read on.
+      // The line of the simulator says what to do. These say how, and only where it does not.
       const LINES = [
-        [0.15, 'A tree: two blocks and a cone'],
-        [MENU + 0.15, 'Press the yellow button'],
-        [MATCH + 0.1, 'W, A, S, D drive'],
-        [MATCH + 2.5, 'Shift drives slowly'],
-        [block - 2.4, 'Put the ring on a block', 'ring'],
-        [block - 0.1, '1 down, Space grips, 3 up'],
-        [load1 + 1.1, 'Straight over the bumper'],
-        [floor - 2.2, 'Put the ring in a container', 'ring'],
-        [floor - 0.1, '4 down, Space lets go, 3 up'],
-        [free1 + 1.1, 'Back for a second block'],
-        [free1 + 4.2, 'Any colour counts'],
-        [block2 - 0.1, '1, Space, 3 again'],
-        [load2 + 1.1, 'To the same container'],
-        [middle - 0.1, '5 sets it on the first block'],
-        [free2 + 1.1, 'Now a cone'],
-        [cone - 0.1, '2 goes down for a cone'],
-        [load3 + 1.1, 'Over the bumper again'],
-        [finish - 1.5, '6 sets the cone on top'],
-        [tree + 0.2, 'Your first tree!'],
+        [0.15, MENU, 'A tree: two blocks and a cone'],
+        [MENU + 0.15, MATCH, 'Press the yellow button'],
+        [MATCH + 0.2, MATCH + 2.6, 'W, A, S, D drive'],
+        [MATCH + 2.7, block - 2.4, 'Shift drives slowly'],
+        [block - 2.3, block + 0.4, 'Put the ring on the block', 'ring'],
+        [floor - 2.4, floor + 0.4, 'Put the ring in the container', 'ring'],
+        [free1 + 1.1, block2 - 2.4, 'Back for a second block, any colour'],
+        [block2 - 2.3, load2 + 0.6, 'Again 1, Space, 3'],
+        [load2 + 0.8, middle - 2, 'To the same container'],
+        [middle - 1.9, free2 + 0.6, 'On the first block: 5, Space, 3'],
+        [free2 + 0.8, cone - 2.4, 'Now a cone'],
+        [cone - 2.3, load3 + 0.6, 'For a cone 2, Space, 3'],
+        [load3 + 0.8, finish - 2.1, 'Over the bumper again'],
+        [finish - 2, tree, 'Cone on top: 6, Space'],
+        [tree + 0.2, null, 'Your first tree!'],
       ];
       const tl = gsap.timeline({ paused: true });
       /** A yellow circle goes with a thing in the picture that is too fine to find alone. */
@@ -116,16 +111,15 @@
         tl.fromTo('#circle', { opacity: 0 }, { opacity: 1, duration: 0.2 }, from);
         tl.to('#circle', { opacity: 0, duration: 0.2 }, to - 0.2);
       }
-      LINES.forEach(([from, text, thing], i) => {
+      LINES.forEach(([from, to, text, thing], i) => {
         const strip = document.createElement('div');
         strip.id = `line-${i}`;
         strip.className = ['title', 'title title-start'][i] ?? 'title title-top';
         strip.innerHTML = `<div id="line-${i}-strip"><p class="tape">${text}</p></div>`;
         document.querySelector('#words').append(strip);
-        const next = LINES[i + 1]?.[0];
-        if (next - from < 1.8) throw new Error(`Too short to read: ${text}`);
-        lay(tl, `#line-${i}-strip`, from, next && next - 0.06);
-        if (thing) pointAt(thing, from + 0.3, next - 0.2);
+        if (to && to - from < 1.8) throw new Error(`Too short to read: ${text}`);
+        lay(tl, `#line-${i}-strip`, from, to && to - 0.06);
+        if (thing) pointAt(thing, from + 0.3, to - 0.2);
       });
       window.__timelines['main'] = tl;
     </script>

@@ -39,17 +39,3 @@ export function inShow([ahead, up, right]: Vec3): Vec3 {
     IDLE_SPOTS.blue.z - sin * ahead + cos * right,
   ];
 }
-
-/** A camera that follows the robot softly and always looks the same way, so that nobody gets lost. */
-export function walkAlong(): (t: number, seen: Seen) => Shot {
-  let [x, z, last] = [0, 0, -1];
-  return (t, { robot, tool }) => {
-    const [toX, toZ] = [(robot[0] + tool[0]) / 2, (robot[2] + tool[2]) / 2];
-    if (t < last || last < 0) [x, z] = [toX, toZ];
-    const share = 1 - Math.exp(-4.5 * Math.max(0, t - last));
-    [x, z, last] = [x + (toX - x) * share, z + (toZ - z) * share, t];
-    // The wheels stay above the strip with the keys, also on the way back, and the claw stays below
-    // the words
-    return { eye: [x + 0.52, 0.74, z + 1.07], at: [x - 0.08, 0.08, z + 0.07], fov: 43 };
-  };
-}

@@ -3,7 +3,7 @@ import { linear, move } from '../camera';
 import { LESSON } from '../games';
 import { LARGE_LINE } from '../looks';
 import type { Take } from '../take';
-import { by, walkAlong } from '../views';
+import { by } from '../views';
 
 export const LESSON_TAKES: Readonly<Record<string, Take>> = {
   /** What somebody sees who opens the page for the first time. */
@@ -16,18 +16,11 @@ export const LESSON_TAKES: Readonly<Record<string, Take>> = {
     css: ':root { font-size: 22px }',
     camera: [],
   },
-  /** The whole way to a first tree in real time, with the keys. The camera walks along. */
+  /**
+   * The whole way to a first tree in real time, on the screen of somebody who plays for the first
+   * time. So a learner sees the same picture, the same camera and the same words beside the film.
+   */
   'first-tree': {
-    game: LESSON,
-    from: 0.1,
-    seconds: { rule: 'S-TREE', plus: 2.6 },
-    exposures: 12,
-    ring: true,
-    keys: true,
-    camera: walkAlong(),
-  },
-  /** The same with the screen of the simulator. */
-  'first-screen': {
     game: LESSON,
     from: 0.1,
     seconds: { rule: 'S-TREE', plus: 2.6 },

@@ -18,8 +18,9 @@ export const ONLY_RULING = `:root { font-size: 34px }
 
 /** Of the display of a first match the points and the line that says what to do. */
 export const LARGE_LINE = `:root { font-size: 30px }
-  :is(.key-help, .key-hint, .tools, .counters) { visibility: hidden }
-  .match-bottom { bottom: 150px }`;
+  :is(.key-help, .key-hint) { display: none }
+  :is(.tools, .counters) { visibility: hidden }
+  .match-bottom { bottom: 130px }`;
 
 /** The page of the tournament, large enough to be read in a small film. */
 export const LARGE_PAGE = `:root { font-size: 26px }

@@ -1,7 +1,7 @@
 /** The rules that matter only when a second robot is on the field. */
-import { RULES, type PenaltyId } from '../../spec/rules';
-import { formatPoints } from '../logic/format';
+import type { PenaltyId } from '../../spec/rules';
 import { el } from './dom';
+import { price } from './price';
 
 const LINES: readonly {
   readonly rule?: PenaltyId;
@@ -28,8 +28,8 @@ const LINES: readonly {
     text: 'A loose piece on your side costs you points, even if the other robot pushed it there. Pieces that the other robot brings while yours stands still are free. That is how we read the rules.',
   },
   {
-    title: 'Never block or ram on purpose',
-    text: 'A real referee disqualifies a team for that.',
+    title: 'Never stand in the way or hit on purpose',
+    text: 'A real referee takes a team out of the game for that.',
   },
 ];
 
@@ -42,7 +42,7 @@ export const duelRules = (): HTMLElement =>
         'li',
         {},
         el('div', {}, el('strong', {}, title), el('p', {}, text)),
-        rule ? el('b', {}, formatPoints(RULES[rule].points)) : null,
+        rule ? price(rule) : null,
       ),
     ),
   );

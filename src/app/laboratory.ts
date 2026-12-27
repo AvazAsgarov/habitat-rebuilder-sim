@@ -22,7 +22,7 @@ export type LabReview = Extract<FromLabWorker, { type: 'review' }> & {
 };
 
 /** Who hears from the laboratory. */
-export interface Audience {
+export interface LabAudience {
   show(view: LabView): void;
   open(review: LabReview): void;
   see(scene: Extract<FromLabWorker, { type: 'scene' }>): void;
@@ -70,7 +70,7 @@ export class Laboratory {
   private watched: Worker | null = null;
 
   constructor(
-    private readonly audience: Audience,
+    private readonly audience: LabAudience,
     private readonly around: Surroundings = real(),
   ) {}
 
@@ -102,10 +102,14 @@ export class Laboratory {
     this.tell();
   }
 
-  /** The computer is quiet at once. Of the matches that are not over only the picture stays. */
+  /**
+   * The computer is quiet at once, and its memory is free: every worker has a physics engine of its
+   * own. The results stay. Of the matches that are not over only the picture stays, and none can be
+   * watched any more.
+   */
   stop(): void {
-    if (!this.isRunning) return;
-    const matches = [...this.running.values()];
+    if (!this.isRunning && this.keepers.size === 0) return;
+    const matches = this.isRunning ? [...this.running.values()] : this.givenUp;
     this.end();
     this.givenUp = matches;
     this.tell();
