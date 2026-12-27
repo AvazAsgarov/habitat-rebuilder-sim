@@ -13,7 +13,7 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 | Part | How we know |
 |---|---|
-| Field and pieces | Tests hold the sizes against the official ones |
+| Field and pieces | [One test](../tests/official-sizes.test.ts) holds every size, weight and friction in the code against [the materials](competition/materials.md) and [the field](competition/field.md). [Another](../tests/built-sizes.test.ts) measures what the engine built for a real match |
 | Robots | The same tests for all three: over the bumper with a full load, fast turns with it, a whole tree in a container and a second one beside it |
 | Referee | Every rule has a test that triggers it and one that comes close and does not. Reviewed four times by somebody who did not write it |
 | Bot | Each of its three levels was [measured](robots/robots.md#the-bot) with every robot |
