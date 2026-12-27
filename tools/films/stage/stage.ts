@@ -172,7 +172,7 @@ const moments = new Moments();
 inside.blender = moments;
 const sheet = document.head.appendChild(document.createElement('style'));
 
-const lastTree = new LastTree();
+let lastTree = new LastTree();
 
 let take: Take;
 let takeName = '';
@@ -377,7 +377,7 @@ const film = {
       play?.stop();
       play = await Play.start(game);
       [wanted, done, result] = [0, 0, null];
-      lastTree.start();
+      lastTree = new LastTree();
     }
     const botSkill = game.foe?.skill ?? 'champion';
     const friend = { ...settings.friend, robotId: game.foe?.robot ?? game.robot };
