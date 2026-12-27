@@ -41,6 +41,8 @@ export function createJudgedResult(actions: UiActions) {
   );
   const element = el('div', { class: 'judge-result' }, paper);
   const guard = quietButtons(element);
+  /** Whoever has watched this scene goes on from here. */
+  let watched: HTMLElement | null = null;
 
   function ruleRow(rule: PenaltyId, violations: readonly Violation[], judgement: Judgement) {
     const mine = violations.filter((one) => one.rule === rule);
@@ -48,12 +50,16 @@ export function createJudgedResult(actions: UiActions) {
     const seen = mine.filter((one) => !judgement.missed.includes(one));
     const scenes = mine.map((one) => {
       const isMissed = judgement.missed.includes(one);
-      return button(
+      const scene: HTMLButtonElement = button(
         { class: `judge-scene judged-${one.team}`, title: 'Watch it again' },
-        () => actions.judge.watch(one),
+        () => {
+          watched = scene;
+          actions.judge.watch(one);
+        },
         signOf(isMissed ? 'missed' : 'right'),
         clockAt(one.time, MATCH_SECONDS),
       );
+      return scene;
     });
     return [
       el(
@@ -73,6 +79,7 @@ export function createJudgedResult(actions: UiActions) {
   return {
     element,
     show({ violations, judgement, best, next: number, saved }: JudgedResult) {
+      watched = null;
       const mark = markOf(judgement);
       const percent = percentOf(mark);
       const before = best && percentOf(best);
@@ -109,6 +116,11 @@ export function createJudgedResult(actions: UiActions) {
       );
     },
     focus() {
+      if (watched) {
+        guard.ask();
+        watched.focus();
+        return;
+      }
       guard.arm(GUARD_MS);
       next.focus({ preventScroll: true });
     },

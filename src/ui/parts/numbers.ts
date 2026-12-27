@@ -4,7 +4,7 @@ import type { CounterLook } from '../logic/warnings';
 import { el, reducedMotion } from './dom';
 
 /** A number with its name. It jumps when it changes; where the points came from shows the field. */
-export function createScore(name: string, kind: string) {
+export function createScore(name: string, kind: string, format = formatPoints) {
   const title = el('span', { class: 'score-name' }, name);
   const number = el('strong', {});
   const element = el(
@@ -24,11 +24,16 @@ export function createScore(name: string, kind: string) {
       shown = null;
       number.textContent = '0';
     },
+    /** There is no number yet. */
+    clear() {
+      shown = null;
+      number.textContent = '\u2013';
+    },
     set(points: number) {
       if (points === shown) return;
       const changed = shown !== null;
       shown = points;
-      number.textContent = formatPoints(points);
+      number.textContent = format(points);
       if (!changed || reducedMotion()) return;
       number.animate([{ transform: 'scale(1.18)' }, { transform: 'scale(1)' }], {
         duration: 320,

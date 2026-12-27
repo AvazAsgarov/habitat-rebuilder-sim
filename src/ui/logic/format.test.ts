@@ -36,6 +36,8 @@ test('the number of a drill never looks better than it was', () => {
   expect(formatMeasure(29, 'mm')).toBe('29');
   expect(formatMeasure(10.101, 's')).toBe('10.11');
   expect(formatMeasure(10.1, 's')).toBe('10.10');
+  expect(formatMeasure(80, 'points')).toBe('+80');
+  expect(formatMeasure(0, 'points')).toBe('0');
 });
 
 test('a moment uses the clock the player saw', () => {
