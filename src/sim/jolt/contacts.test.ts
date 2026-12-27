@@ -1,13 +1,15 @@
 import { expect, test } from 'vitest';
 import { getRobot } from '../../robots';
+import { posePositions } from '../../robots/placing';
 import type { Joint } from '../../robots/types';
-import { fromAxisAngle, type Vec3 } from '../../shared/math';
+import { fromAxisAngle, IDENTITY, length, sub, type Transform, type Vec3 } from '../../shared/math';
 import { GRAVITY } from '../../spec/units';
 import { ContactWatcher } from './contacts';
 import { Dents } from './dents';
 import { Engine, LAYER, loadJolt } from './engine';
 import { addField } from './field';
 import { sliderJoint } from './joints';
+import { RobotBodies } from './robot';
 import { box, compoundOf, partShape } from './shapes';
 
 const SIZE = 0.05;
@@ -129,4 +131,66 @@ test('the mat never pushes anything down', async () => {
   expect(claw.position[1]).toBeGreaterThan(start - 0.002);
   contacts.dispose();
   engine.dispose();
+});
+
+type Places = readonly [Transform, Transform];
+
+/**
+ * Roller Tube and Tree Lifter start at rest in these places. Returns the longest way that a frame
+ * moved in one step, and how much farther from each other the two are in the end. Without the watcher
+ * the engine does what it wants.
+ */
+async function meet(places: Places, steps: number, isWatched = true) {
+  const engine = new Engine(await loadJolt());
+  const robots = [
+    new RobotBodies(engine, getRobot('roller-tube'), 'blue'),
+    new RobotBodies(engine, getRobot('tree-lifter'), 'red'),
+  ];
+  robots.forEach((robot, i) => robot.place(places[i]!, posePositions(robot.definition, 'start')));
+  const contacts = isWatched ? new ContactWatcher(engine, new Dents(new Map())) : null;
+  const now = (): Vec3[] => robots.map(({ frame }) => frame.position);
+  const gap = ([a, b]: readonly Vec3[]): number => length(sub(a!, b!));
+  const start = now();
+  let farthest = 0;
+  for (let step = 0; step < steps; step++) {
+    const before = now();
+    contacts?.begin(STEP);
+    engine.step(STEP);
+    farthest = Math.max(farthest, ...now().map((place, i) => gap([place, before[i]!])));
+  }
+  const apart = gap(now()) - gap(start);
+  contacts?.dispose();
+  engine.dispose();
+  return { farthest, apart };
+}
+
+/**
+ * Four times in 600 rough matches a robot jumped by up to 13 cm within one step. Each time the engine
+ * had taken the wrong side of a wheel guard, and this is one of the places.
+ */
+const WRONG_SIDE: Places = [
+  {
+    position: [-0.1631380170583725, -0.0010754168033599854, -1.3450223207473755],
+    rotation: [
+      0.00010194508649874479, 0.4572286605834961, 0.00023935949138831347, 0.8893491625785828,
+    ],
+  },
+  {
+    position: [-0.05787234008312225, -0.0008568465709686279, -0.9130249619483948],
+    rotation: [
+      7.639708201168105e-5, 0.005105888471007347, -0.0015264672692865133, -0.9999858140945435,
+    ],
+  },
+];
+
+test('no robot jumps out through the far side of the other one', async () => {
+  // The engine still goes wrong here. If not, find a new place, or this tests nothing.
+  expect((await meet(WRONG_SIDE, 1, false)).farthest).toBeGreaterThan(0.05);
+  expect((await meet(WRONG_SIDE, 5)).farthest).toBeLessThan(0.006);
+});
+
+test('robots that really are deep in each other are still pushed apart', async () => {
+  const beside = (z: number): Transform => ({ position: [0, 1, z], rotation: IDENTITY });
+  const { apart } = await meet([beside(0), beside(0.375)], 5);
+  expect(apart).toBeGreaterThan(0.01);
 });
