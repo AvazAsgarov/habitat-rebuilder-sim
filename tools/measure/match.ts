@@ -2,8 +2,7 @@
 import { Autopilot, type Skill } from '../../src/control/autopilot';
 import { Session } from '../../src/modes';
 import { getRobot } from '../../src/robots';
-import { createWorld } from '../../src/sim';
-import type { World, WorldSetup, WorldState } from '../../src/sim/types';
+import { watchedWorld } from '../../src/modes/testing/watched-world';
 import type { RuleEvent } from '../../src/rules/types';
 import type { Team } from '../../src/spec/field';
 import { MATCH_SECONDS } from '../../src/spec/rules';
@@ -25,14 +24,7 @@ export async function playMatch({
   team = 'blue',
   seconds = MATCH_SECONDS,
 }: MatchOptions): Promise<MatchNumbers> {
-  let seen!: WorldState;
-  /** The session looks at the world once in every step; the autopilot sees the same. */
-  const makeWorld = async (setup: WorldSetup): Promise<World> => {
-    const world = await createWorld(setup);
-    const observe = world.observe.bind(world);
-    world.observe = () => (seen = observe());
-    return world;
-  };
+  const { makeWorld, look } = watchedWorld();
   const session = await Session.create(
     { modeId: 'solo-match', robotId, team, level: 'easy', seed, treeValue: 140 },
     makeWorld,
@@ -44,7 +36,7 @@ export async function playMatch({
   const isCut = seconds < MATCH_SECONDS;
   while (!update.result && !(isCut && update.status.elapsed >= seconds)) {
     if (update.status.phase === 'running') {
-      session.setInput(autopilot.next(seen));
+      session.setInput(autopilot.next(look()));
       if (autopilot.wantsRescue) session.rescue();
     }
     session.step();

@@ -1,6 +1,7 @@
 /** One match of a bot, and what a player and a developer want to know about it. */
 import type { BotSkill } from '../../src/control/bot';
-import { playAgainst, type FoeName, type MatchReport } from '../../src/control/bot/testing';
+import type { FoeName } from '../../src/control/bot/testing';
+import { playAgainst, type MatchReport } from '../../src/modes/testing/play-bot';
 import { FIELD_SIZE } from '../../src/spec/field';
 import { isSkill } from './jobs';
 
@@ -57,7 +58,7 @@ export async function play(job: BotJob): Promise<BotAnswer> {
     job,
     points: report.bot.total,
     trees: report.bot.trees,
-    foePoints: report.foe.total,
+    foePoints: report.foe?.total ?? 0,
     penalties: [...report.log.filter(({ team }) => team === 'red'), ...report.bot.items]
       .filter(({ points }) => points < 0)
       .map(({ rule }) => rule),
