@@ -274,7 +274,7 @@ describe('the menu does not wait for the picture', () => {
 const choose = (change: Partial<typeof DEFAULT_SETTINGS>): void =>
   actions.changeSettings({ ...loadSettings(), ...change });
 const SETUP = { robots: [{ team: 'red' }, { team: 'blue' }] };
-const FIRST = { scene: { is: 'the first' }, status: { elapsed: 0 } };
+const FIRST = { scene: { is: 'the first' }, status: { elapsed: 0, scores: {} } };
 /** Answers with what the game had asked for, or with something else that was still on its way. */
 const answerReady = (change: object = {}): void => {
   const asked = worker.sent.filter(({ type }) => type === 'start').at(-1) as { options?: object };
@@ -857,7 +857,8 @@ describe('the strategy lab', () => {
     picture();
     expect(worker.sent.at(-1)).toEqual({ type: 'look', time: 90 });
     const scene = { is: 'the next' };
-    worker.onmessage({ data: { type: 'scene', time: 90, scene, status: {} } });
+    const { status } = FIRST;
+    worker.onmessage({ data: { type: 'scene', time: 90, scene, status } });
     expect(view.show!.mock.lastCall![0]).toBe(scene);
 
     view.showIdle!.mockClear();
@@ -1558,6 +1559,8 @@ test('the next input goes out with the picture, or at once while the physics is 
 
 describe('the sound', () => {
   const volumes = (): unknown[] => sound.setVolume!.mock.calls.map(([volume]) => volume);
+  /** What is heard in the hall can be seen there, too. */
+  const hasCrowd = (): unknown => view.setOptions!.mock.lastCall![0].crowd;
 
   test('goes off and on again with one key, on every page', () => {
     press(PAGE_KEYS.sound);
@@ -1601,8 +1604,10 @@ describe('the sound', () => {
     expect(listeners('nursery-rush')).toEqual({ players: ['blue'], crowd: false });
     expect(listeners('bot-match', true)).toEqual({ players: ['blue'], crowd: true });
     expect(listeners('friend-match')).toEqual({ players: ['blue', 'red'], crowd: true });
+    expect(hasCrowd()).toBe(true);
     // Nobody drives here. So both robots are as near as one's own, and the hall is empty.
     expect(listeners('judging')).toEqual({ players: ['blue', 'red'] });
+    expect(hasCrowd()).toBe(false);
   });
 
   test('is on in a match of the strategy lab as well, without spectators', () => {
@@ -1610,6 +1615,7 @@ describe('the sound', () => {
     actions.lab.watch('blocks-first', 90);
     worker.onmessage({ data: LAB_REVIEW });
     expect(sound.load!.mock.lastCall![1]).toEqual({ players: ['blue', 'red'] });
+    expect(hasCrowd()).toBe(false);
     picture();
     const { scene, status } = FIRST;
     worker.onmessage({ data: { type: 'scene', time: 90, scene, status } });

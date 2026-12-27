@@ -100,7 +100,7 @@
   color: var(--ink);
 }
 
-@media (max-width: 1100px) {
+@container page (width <= 75rem) {
   .scoreboard {
     grid-template-columns: 10.5rem auto 10.5rem;
   }
@@ -490,7 +490,7 @@
 }
 
 /* As wide as the clock of a match with two teams, whose names stand beside it. */
-@media (max-width: 1200px) {
+@container page (width <= 77rem) {
   .countdown {
     width: 7.5rem;
   }
@@ -501,7 +501,7 @@
 }
 
 /* A small window: everything a size smaller, and the counters show either their places or a word. */
-@media (max-width: 1000px) {
+@container page (width <= 71rem) {
   .match {
     gap: 0.5rem;
     padding: 0.5rem;

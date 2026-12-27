@@ -71,22 +71,24 @@ function driveOn(broken: readonly Breakable[], driving: Driving, keys: KeySigns)
   const { level, pace } = driving;
   const chains = broken.filter(isChain);
   const off = chains.length === 1 ? capital(named(chains[0]!)) : `${chains.length} chains`;
-  const advice =
-    pace === 'full' ? `${pullOf(chains, level)}: steer against it` : 'You hardly feel it: drive on';
+  const advice = pace === 'full' ? pullOf(chains, level) : 'You hardly feel it: drive on';
   return `${off} off. ${advice}. Repair: ${keys.rescue.short}, ${price(driving)}.`;
 }
 
 /**
- * The wheels behind carry most of the push, so a chain is missed when it is on that end. The help of
- * Easy holds the robot straight along the field, but not on a slanted way.
+ * The wheels behind carry most of the push, so a chain is missed when it is on that end. That side
+ * then falls behind: ahead the robot turns to it, backwards it turns the other way. The help of Easy
+ * holds it straight along the field, but not on a slanted way.
  */
 function pullOf(chains: readonly Chain[], level: AssistLevel): string {
-  const [first, second] = chains;
-  const side = second ? 'to one side' : first!.split('-')[0];
-  if (level === 'easy') return `On a slant it pulls ${side}`;
-  const isFront = chains.map((chain) => chain.includes('front'));
-  if (isFront.every(Boolean)) return `Backwards it pulls ${side}`;
-  return `${isFront.some(Boolean) ? 'It' : 'Forwards it'} pulls ${side}`;
+  const fronts = chains.filter((chain) => chain.includes('front')).length;
+  const isBackwards = fronts === chains.length;
+  const way = isBackwards ? 'Backwards it' : fronts > 0 ? 'It' : 'Forwards it';
+  const slanted = `When you drive ${isBackwards ? 'backwards ' : ''}diagonally, it`;
+  const when = level === 'easy' ? slanted : way;
+  if (chains.length > 1) return `${when} turns to one side. Steer the other way`;
+  const isLeft = chains[0]!.startsWith('left') !== isBackwards;
+  return `${when} turns ${isLeft ? 'left. Steer right' : 'right. Steer left'}`;
 }
 
 /** For the result: how the robot was treated, and what a real team does now. */

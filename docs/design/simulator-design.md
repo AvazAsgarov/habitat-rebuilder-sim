@@ -415,7 +415,7 @@ Two bots play a match and break rules on purpose. The student stops the match, n
 | The right rule and team, from half a second before to three seconds after it could be seen | right |
 | The wrong team, the wrong rule, or something that did not happen | wrong |
 | The right one, but later | missed, not wrong as well |
-| The same one twice | once |
+| The same one again | wrong, because it was called already |
 | Something that the official rules leave open | nothing, and the desk says "Rule not clear" |
 | Something that another referee could see differently | nothing, and the desk says "Hard to say" |
 
@@ -495,6 +495,38 @@ The page makes every sound itself, with numbers. There are no sound files, so th
 **What it costs.** All sounds are made once, beside the page, after the first click. Then the page needs about a tenth of a millisecond for each picture of a full match, measured on the notebook that all our speed numbers come from. Beside the page, the browser needs 9 % of one processor core to mix the sound of two robots. A full match runs at 60 pictures a second with the sound and without it. The number of sounds at the same time has a limit. We sent 20 matches of three minutes through it, faster than in real life: after the first one the browser kept 283 parts of sounds, after the last one 283. Robots get their voices only while the loudspeaker runs, because a browser throws nothing away while it rests. A test plays match after match, with the sound on and off, and no part may stay.
 
 **What is known and what is guessed.** The gear ratios are [from REV](../robots/rev-kit.md). That the planetary gears run in a ring with 55 teeth follows from these ratios, but REV does not say it. The teeth inside the Core Hex motor and inside the servo are guesses, and so is the hum: a control hub tells a servo 50 times a second where to stand, and we took that as its tone. How loud the parts are against each other is a guess, too. Nobody has compared the sounds with a real robot from this kit yet.
+
+## For everybody
+
+**Larger text.** All sizes of the pages come from one font size, that of the page. It grows with the window, with the font size of the browser and with the setting "Text size". Large is 1.4 times and very large 2 times the normal size, as far as the window has room: every page keeps at least the room that it has in a window of 640 x 360 with normal text, and each page is tested there. So very large text is twice as large at 1920 x 1080, and 1.7 times at 1366 x 641. Two halves of a picture need more room, so in a match of two friends it grows less.
+
+With larger text the same window has less room. That is why the style sheets ask for room in the size of the text, with container queries in `rem`. A media query would not notice the setting.
+
+**Without colours.** Blue and red also have a place, a side or a word: You, Bot, Blue or Red. High contrast in Windows takes the colours of a page away. `src/ui/styles/forced-colors.css` then gives everything that is chosen a colour of the system, and the two teams keep theirs. Drawings with dark lines stay on white paper.
+
+**Without a mouse.** `Tab` leads through every page, and a page is read from its heading. In a match all keys belong to the robot, so there `Tab` does nothing.
+
+**With a screen reader.** The display speaks your points, a new leader, the last 30 seconds and every penalty. It cannot say where the pieces lie, so nobody can play by ear alone.
+
+`tests/e2e/access.spec.ts` tries this in a browser. With very large text, and in a window of 640 x 360, it goes through all pages and looks for every word and button that nobody could reach.
+
+## The hall
+
+A match against another robot should feel like the day of the match. So the hall is full: barriers, a referee at a table and one at the corner, a scoreboard, tables where other teams work on their robots, and people who watch. You see people exactly where you [hear them](#sound). When you are alone on the field, the same room is empty and quiet. A learner needs nobody who looks on.
+
+**The pieces come first.** The field has the strongest colours in every picture. Clothes, banners and tables have calm colours, and a little air lies over them, as over everything that is far away. Behind the containers the floor stays free. From the places of the drivers you see legs, barriers and the feet of the scoreboard there, never a face or a banner.
+
+**Nobody is in the way.** Whoever comes between your camera and the field fades away. So the free camera can go round the field, and your own driver never blocks your view.
+
+**People are models.** They look like the small figures in a model of a house: true sizes, simple shapes, no faces. They stand, look round every few seconds and shift their weight. For a finished tree some of them lift their arms, at the end of a match most of them do. In a pause and in a replay that stands still they stand still, too. They never move when the computer is set to less motion.
+
+**The scoreboard** shows the time and both scores from the same message as the display. In a replay it shows those of the moment that is replayed. It stands at the back barrier, at the height of the eyes. A board that hangs high looks grand, but a camera that follows a robot hardly ever sees it. Hold the camera low, and the board is in the picture. In the usual picture of the drivers it stays behind the match display.
+
+**No names.** The banners have a small plant and nothing else. There is no school, no company and no logo in the hall, and no real person.
+
+**How it is made.** Everything comes from code. Nothing is downloaded. The light is worked out once, when the hall is built: daylight, the sun through the windows and the soft shade in every corner. It is then part of the colours, so a picture needs no extra lamp and no extra shadow. The people of one part of the hall are a single mesh, and the graphics chip moves their heads and arms. The menu builds the hall last, after the field and all robots, in small steps after each picture. So the menu answers as fast as without it, and the match does not have to wait for it. Every new part is drawn once where nobody sees it, because the first drawing takes many times as long as all later ones. Whoever presses Start before the hall is done waits a little longer for the first picture of the match, and then everybody is there.
+
+**What it may cost.** At most 1.5 ms for each picture, on the notebook that all our speed numbers come from. The hall has six parts, from the most important to the least: barriers with the referee's table and the scoreboard, people at the barriers, tables, the teams at them, the steps at the back wall, the people on them. Each part [says what it costs](physics-notes.md#drawing), and the quality of the picture decides which ones there is time for. A window in two halves has the same hall: each half shows half as much, so both together cost no more. On the lowest quality the hall is empty. The automatic quality empties it first when pictures come a little late, and only then makes them coarser. On a much slower computer an empty hall would not be enough, so both happen in the same moment.
 
 ## Phases
 

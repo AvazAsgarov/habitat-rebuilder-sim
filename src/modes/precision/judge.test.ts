@@ -306,7 +306,7 @@ describe('a piece that was let go from high up', () => {
 
   test('the hint names the height, not the side with the least room', () => {
     expect(dropped(0.19, finished(0.004))).toBe('You let go 19 cm up. Go all the way down first.');
-    expect(dropped(0.025, finished(0.004))).toMatch(/^Least room: to the right wall/);
+    expect(dropped(0.025, finished(0.004))).toMatch(/^The right wall was closest/);
   });
 
   test('a touch and a fall say it, too', () => {
@@ -324,8 +324,8 @@ describe('a piece that was let go from high up', () => {
     const low = [carried(start(), 3, above(0.002)), 0.1] as const;
     const away = [start().block(3).inClaw('blue', 40, 60), 0.1] as const;
     const end = [finished(0.004), 1] as const;
-    expect(judged(high, low, end).outcome?.because).toMatch(/^Least room/);
-    expect(judged(high, away, end).outcome?.because).toMatch(/^Least room/);
+    expect(judged(high, low, end).outcome?.because).toMatch(/ was closest/);
+    expect(judged(high, away, end).outcome?.because).toMatch(/ was closest/);
   });
 });
 
