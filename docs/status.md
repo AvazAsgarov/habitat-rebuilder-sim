@@ -9,26 +9,38 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 ## What works
 
-[README.md](../README.md#what-you-can-do) shows what a player can do. This table says how we know that it works.
+[README.md](../README.md#what-you-can-do) shows what a player can do. This table says how we know that it works, with a link to the test, the table or the run.
 
 | Part | How we know |
 |---|---|
-| Field and pieces | Tests hold the sizes against the official ones |
-| Robots | The same tests for all three: over the bumper with a full load, fast turns with it, a whole tree in a container and a second one beside it |
-| Referee | Every rule has a test that triggers it and one that comes close and does not. Reviewed four times by somebody who did not write it |
-| Bot | Each of its three levels was [measured](robots/robots.md#the-bot) with every robot |
-| Two players | A script played their match to its end |
-| Replay, and five seconds back | Reviewed by somebody who did not build them. A test plays on from an earlier second and finds everything that a match forgot |
-| Drills | An automatic driver [measured the stars](design/simulator-design.md#stars) with every robot at every speed. In the last 30 seconds it played every choice |
-| Tournament | A bot in the seat of the player drove a whole day in a browser, five matches of three minutes, and we added its table up by hand. Scripts played more, alone and as a crew, most of the matches cut short. The results of the other teams come from [216 matches that our bots really played](design/simulator-design.md#tournament) |
-| Be the referee | Our own referee knows the right answer to every call. A script judged a match from the first call to the mark |
-| Strategy lab | Plays whole matches with the real physics, and calls a plan better only when that is no luck |
-| Rules page | Its numbers are those that the referee uses. A test holds each of its open questions against [our readings](competition/rule-interpretations.md) |
-| Breakdowns | Off at first. Whole matches of the automatic drivers and every way over the bumper stay without a warning |
-| Sound | Match after match leaves nothing behind in the memory |
-| For everybody | A script goes through all pages with very large text, in a small window, without colours and with the keyboard alone |
-| Speed | 60 pictures a second in matches, with two halves, and in replays, on an Intel Core Ultra 7 laptop with integrated graphics, at 1920 x 1080 and high quality. [All measurements](design/physics-notes.md#drawing) |
-| Browsers | Chrome, Edge, Firefox and Safari's engine play a whole match on GitHub's machines before every release |
+| Field and pieces | [A test](../src/spec/field.test.ts) adds the plan of the field up to the official 141 inches. [Materials](competition/materials.md) has every size with its source |
+| Robots | The same tests for all three: [over the bumper](../src/sim/bumper.test.ts) with a full load, [fast turns](../src/sim/load.test.ts) with it, and [a whole tree](../src/sim/tree.test.ts) with a second one beside it |
+| Referee | Every rule has a test that triggers it and one that comes close and does not: [during play](../src/rules/play-penalties.test.ts), [hits](../src/rules/hit.test.ts), [at the end](../src/rules/final-penalties.test.ts) |
+| Bot | Each of its three levels played whole matches with every robot. [The table](robots/robots.md#the-bot) |
+| Two players | [A test](../src/modes/two-people.test.ts) of the match and [one of the page](../tests/e2e/two-players.spec.ts). A script played a whole match of two friends, and as a crew ([#122](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/122)) |
+| Replay, and five seconds back | [A test](../src/modes/rewind.test.ts) goes back, plays on, and finds everything that a match forgot. [Another one](../tests/e2e/replay.spec.ts) uses the replay in a browser |
+| Drills | An automatic driver [measured the stars](design/simulator-design.md#stars) with every robot at every speed: [the numbers](../src/modes/measured-drills.json). In the last 30 seconds it played every choice |
+| Tournament | A bot in the seat of the player drove a whole day in a browser, and we added its table up by hand ([#216](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/216), with the five results). The results of the other teams come from [216 matches that our bots really played](design/simulator-design.md#tournament) |
+| Be the referee | [A script](../tests/e2e/judge.spec.ts) judges a match from the first call to the mark. Two whole matches were judged beside a list of the true mistakes, and the marks were right ([#216](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/216)) |
+| Strategy lab | It plays whole matches with the real physics: [the same plan on the same field ends the same](../src/modes/lab/run-plan.test.ts). It calls a plan better [only when that is no luck](../src/modes/lab/verdict.test.ts) |
+| Rules page | Its prices are [those of our rules](../tests/penalties.test.ts), and each of its open questions is held against [our readings](competition/rule-interpretations.md) by [a test](../tests/readings.test.ts) |
+| Breakdowns | Off at first. [The automatic driver](../src/modes/breakdowns-expert.test.ts) plays whole matches without a warning. [How hard each hit was](design/physics-notes.md#what-a-robot-feels-in-a-crash) |
+| Sound | [A test](../tests/e2e/sound.spec.ts) plays match after match: what sounded once is thrown away |
+| For everybody | [A script](../tests/e2e/access.spec.ts) goes through all pages with very large text, in a small window, without colours and with the keyboard alone |
+| Speed | 60 pictures a second in matches, with two halves, and in replays, on an Intel Core Ultra 7 laptop with integrated graphics, at 1920 x 1080 and high quality. [All measurements](design/physics-notes.md#the-speed-of-the-picture) |
+| Browsers | Chrome, Edge, Firefox and Safari's engine played a whole match to its end on GitHub's machines: [the run of version 0.7](https://github.com/AvazAsgarov/habitat-rebuilder-sim/actions/runs/52054424093). It is marked red because in Edge another test gave up on a slow replay too early. It waits longer now |
+
+**Who has reviewed it?** No other person yet. Separate AI sessions, which had not written the part, looked for faults in it. What they found is repaired or stands under the [known gaps](#known-gaps). The largest faults were these:
+
+| Part | What was wrong | Repaired in |
+|---|---|---|
+| Referee | One mistake cost three times. A robot could push the other one without paying. Only some of the rams cost anything | [#21](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/21), [#32](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/32), [#162](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/162) |
+| Replay | A scene stopped before its last penalty, and the numbers on the counted pieces covered each other | [#101](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/101), [#107](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/107), [#111](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/111) |
+| Drills and path | The course of the ramp run led beginners over the border. The first step told somebody who had done it right that it was wrong | [#89](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/89), [#91](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/91), [#105](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/105), [#108](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/108) |
+| Two players | A claw could press a button of the keyboard check | [#152](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/152) |
+| Last 30 seconds | A piece on the other side was the cheapest way out | [#203](https://github.com/AvazAsgarov/habitat-rebuilder-sim/pull/203) |
+
+What no person has tried yet stands [below](#not-tried-yet).
 
 ## Known gaps
 
@@ -80,7 +92,7 @@ You can close one of these gaps. Try it, and [tell us](https://github.com/AvazAs
 - A standing cone can fall under the frame and brake a robot for a moment, more than a real one would ([#20](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/20)). Twelve cones in one block take 4 to 5 % of the speed at full power on average, and 44 % in the worst of 288 tries. In version 0.5.0 it was half on average. Five cones in a row once took 55 %.
 - With breakdowns on, the limits for a warning and for harm are estimates. Nobody has crashed a real robot from this kit to measure them ([why these numbers](design/physics-notes.md#what-a-hard-hit-breaks)).
 - Nobody has measured how far the bars of a real lift bend. [Our number](design/physics-notes.md#the-bars-of-a-lift) is an estimate for thin aluminium. The rotor inside the lift motor is missing in the simulator. On a real robot it makes the hand harder to push up or down.
-- A robot that hits the bumper 15 degrees askew with a low hand can come back with up to 0.7 m/s: Roller Tube at 3 of 61 heights of its hand, Class Bot Plus at one. In version 0.5 Roller Tube came back with up to 0.5 m/s at these heights. [How we tried it](design/physics-notes.md#the-bars-of-a-lift).
+- A robot that hits the bumper 15 degrees askew with a low hand can come back with up to 0.7 m/s: Roller Tube at 3 of 61 heights of its hand, Class Bot Plus at one. In version 0.5 Roller Tube came back with up to 0.5 m/s at these heights. [How we tried it](design/physics-notes.md#a-crash-with-a-lift).
 - The engine can still get a push wrong at the first touch of a piece ([#171](https://github.com/AvazAsgarov/habitat-rebuilder-sim/issues/171)). In version 0.5.0 that threw a robot away in 2 of 200 matches of 90 seconds with rough driving. Now [a net](design/physics-notes.md#when-the-engine-goes-wrong) stops it: no part of a robot gets faster than 5 m/s. The net was needed for one step in 2 of 600 such matches. Each time a hand jumped up from a block, and the frame of the robot did not. We know the cause, but our first repair did not work.
 - A robot that comes very slanted can still get stuck between the bumper and the side wall. With modelled players who steer late and sometimes the wrong way, that was 0 of 288 tries at calm and normal pace, 6 of 144 at full pace and 19 of 432 in slow mode. A player at full pace who holds `W` and never steers got stuck in 6 of 24 tries with Class Bot Plus.
 
