@@ -262,6 +262,8 @@ The bot is a driver like you. It presses the same keys, and it knows only what a
 
 **When nothing works.** It counts the seconds without success. The longer they last, the more trouble it accepts: a way through loose pieces is better than no way. When another robot was in its way at a narrow place, it looks for a wider one for 20 seconds. After some seconds it also thinks of pieces that are far away. When it cannot turn any more, or when it has stood for 15 seconds, it asks for a rescue. If no robot has moved since the last rescue, it does not ask again: the next one would change nothing. In the last 25 seconds a rescue is not worth its points, so a robot that is held there stays held.
 
+**Keeping its distance.** As long as it holds a driving key, the bot asks where the robot would stop if it let go now. When that is less than 4 cm away from the other robot, it lets go. Three things make this way longer: the speed, the power that the motors still have while the robot is getting faster, and in a fast turn the wheels that slip. For a robot that comes here anyway it does not stop far ahead, because that would not help. And whoever is being pushed may push itself free.
+
 **The end of the match.** A piece in the hand costs 50 points when the time is over. So it takes only what it can also deliver in time. When there is no time left for a second try, a load that it cannot set down goes back into the nursery. If the hand is above the nursery already, it just opens. With nothing left to do the bot drives back to its start.
 
 **Which rules earn their place.** A rule that nobody can notice makes the bot harder to read. So we took the doubtful rules out, one at a time, and let the Champion bot play against robots that push and ram it: 72 matches each, with the same pieces and the same three robots. With all rules it got -165 points on average.
@@ -278,6 +280,8 @@ The bot is a driver like you. It presses the same keys, and it knows only what a
 The number behind ± is the standard error. No difference here is twice as large as that, so none of them is proven. That is why the table says "probably".
 
 We tried one more rule, an old one: a robot that drives straight at the bot counts as a hunter before it has pushed. With it the bot got 71 ± 72 points more. In the half with pushing robots it was 250 ± 114 more, in the half with ramming robots 108 ± 79 less. We looked at 14 such halves, so one that stands out is no surprise. The rule stays out, also because it took ordinary players for hunters.
+
+A robot that the other one holds at a wall may push itself free. The bot looks for a way out first. We tried a bot that pushes at once: it got 63 ± 43 points less, in 144 matches with the seeds 365 to 388, half of them pushed and half rammed. So it still looks first.
 
 With a whole tree in its claw, Tree Lifter holds the slow key over the bumper, as the app tells you to. It needs more time for that. Alone on the field this costs it 60 ± 17 points (24 matches, seeds 401 to 424): it often lacks the seconds for the eighth tree. In 48 matches alone and against other robots, with the seeds 353 to 364, it was -47 ± 60. The bot does it all the same, because it should show what the app teaches.
 
