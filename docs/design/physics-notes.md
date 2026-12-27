@@ -461,19 +461,19 @@ GitHub Pages cannot send the headers that multi-threaded WebAssembly needs, so n
 
 A step of the physics must never get longer, or the pieces would behave differently. So a computer that is too slow plays the same match in slow motion. The clock counts steps, so nobody loses a second, and the display says so.
 
-We have no old laptop, so we make ours slower. Chrome runs the page at a quarter of its speed, and the worker with the match waits three times as long as it has worked. In each run a player drives against the Champion bot for about 20 seconds, with sound, in a window of 1366 x 768 at automatic quality. Four runs each on 27 December 2026:
+We have no old laptop, so we make ours slower. Chrome runs the page at a quarter of its speed, and the worker with the match waits three times as long as it has worked. In each run a player drives against the Champion bot for about 20 seconds, with sound, in a window of 1366 x 768 at automatic quality. Five runs each on 27 December 2026:
 
 | At a quarter of the speed | The worker waits for the page | It goes on by itself |
 |---|---|---|
-| Share of the time in which it works | 67 to 71 % | 90 to 100 % |
-| Speed of the clock | 58 to 71 % | 70 to 92 % |
-| Pictures per second | 45 to 51 | 38 to 47 |
-| From a key to its picture, in the middle | 0.10 to 0.12 s | 0.12 to 0.15 s |
-| From a key to its picture, at worst | 0.26 to 0.40 s | 0.42 to 0.75 s |
+| Share of the time in which it works | 58 to 71 % | 90 to 100 % |
+| Speed of the clock | 42 to 71 % | 68 to 92 % |
+| Pictures per second | 35 to 51 | 38 to 47 |
+| From a key to its picture, in the middle | 0.10 to 0.14 s | 0.12 to 0.15 s |
+| From a key to its picture, at worst | 0.26 to 0.54 s | 0.32 to 0.75 s |
 
 Before, the worker took a few steps and then waited for the next message of the page, and the page was busy drawing. Now it goes on with the keys that are held, and the next picture shows how far it has come. Every step and every decision is the same as before. The price is that a key sometimes waits until a few steps are done.
 
-All runs but the first two of the old way had the same field. The first two of the new way came before a last small repair. The numbers differ so much because the notebook itself was not equally fast in all runs: for one step it needed 2.0 to 3.0 ms. The clock runs at full speed when a step takes at most 8.3 ms. One more run of the old way reached only 29 %, because something else kept the notebook busy.
+All runs but the first two of the old way had the same field. The first two of the new way came before a last small repair. The numbers differ so much because the notebook itself was not equally fast in all runs: for one step it needed 2.0 to 3.1 ms. In the pair in which both runs paid almost the same for a step, the clock ran at 42 % before and at 68 % now. The clock runs at full speed when a step takes at most 8.3 ms. One more run of the old way reached only 29 %, because something else kept the notebook busy.
 
 One run each with the new way:
 
