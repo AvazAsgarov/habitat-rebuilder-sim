@@ -7,7 +7,6 @@ export const tournamentMatch: ModeDefinition = {
   id: 'tournament',
   title: 'Tournament',
   summary: 'Five matches, one table',
-  teaches: 'Being steady: a bad match counts as much as a good one',
   seconds: MATCH_SECONDS,
   opponent: 'bot',
   isTournament: true,

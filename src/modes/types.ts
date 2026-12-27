@@ -23,7 +23,6 @@ export interface ModeDefinition {
   readonly summary: string;
   /** Without one the mode starts from a page of its own, like a match against a friend. */
   readonly group?: ModeGroup;
-  readonly teaches: string;
   /** Null plays without a clock. */
   readonly seconds: number | null;
   /** A second robot is on the field, driven by a bot or by a friend at the same keyboard. */

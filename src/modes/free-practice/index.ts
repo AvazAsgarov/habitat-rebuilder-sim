@@ -6,7 +6,6 @@ export const freePractice: ModeDefinition = {
   title: 'Free practice',
   group: 'play',
   summary: 'No clock',
-  teaches: 'The controls: driving, gripping, stacking',
   seconds: null,
   createSetup: soloSetup,
 };

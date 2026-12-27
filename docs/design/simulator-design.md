@@ -45,7 +45,7 @@ Each layer only knows the ones above it in this list.
 | `control` | Anything that drives a robot: keyboard, bot, and later gamepad, touch and student code. All of them produce the same command |
 | `replay` | Records the picture and the display of every match, 60 times a second. Where a player may go back, it also keeps a complete state every second |
 | `progress` | Results and learning path in the browser's local storage |
-| `modes` | One folder per mode: how it starts, what counts as success, what it teaches |
+| `modes` | One folder per mode: how it starts, how long it lasts, what counts as success |
 | `render` | The 3D scene, how each robot looks, cameras, effects |
 | `sound` | Everything that can be heard: motors, wheels, foam, hits, signals, the hall |
 | `ui` | Menus, match display, penalty cards, results |
