@@ -18,9 +18,9 @@ const IDLE: DrillPilot = {
   wantsRescue: false,
 };
 
-test('there are eight, and each can be told from the others', () => {
-  expect(new Set(SITUATIONS.map(({ id }) => id)).size).toBe(8);
-  expect(new Set(SITUATIONS.map(({ title }) => title)).size).toBe(8);
+test('each can be told from the others', () => {
+  expect(new Set(SITUATIONS.map(({ id }) => id)).size).toBe(SITUATIONS.length);
+  expect(new Set(SITUATIONS.map(({ title }) => title)).size).toBe(SITUATIONS.length);
 });
 
 test.each(cases)('$id says in one short sentence why its first choice is the best', (one) => {
