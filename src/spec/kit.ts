@@ -19,6 +19,7 @@ const CORE_HEX: MotorSpec = { freeSpeed: rpm(125), stallTorque: 3.2, stallCurren
 /** Turning mass of the rotor inside an HD Hex motor, kg.m2 (estimate). */
 const HD_HEX_ROTOR = 5e-6;
 
+/** Gears rub: only this share of the force comes through. All three shares are estimates. */
 const geared = (motor: MotorSpec, ratio: number, efficiency: number): MotorSpec => ({
   freeSpeed: motor.freeSpeed / ratio,
   stallTorque: motor.stallTorque * ratio * efficiency,
@@ -52,7 +53,7 @@ export const ROLLER_MOTOR: MotorSpec = {
 /** 1 in soft grip wheel, several of them in a row make a roller. */
 export const ROLLER_RADIUS = 0.0127;
 /** Smart Robot Servo on the Control Hub's 5 V. */
-export const SERVO = { speed: degrees(60) / 0.165, stallTorque: 1.1, range: degrees(270) } as const;
+export const SERVO = { speed: degrees(60) / 0.165, stallTorque: 1.1 } as const;
 
 /** Width and height of the aluminium bars of a frame. */
 export const EXTRUSION = 0.015;

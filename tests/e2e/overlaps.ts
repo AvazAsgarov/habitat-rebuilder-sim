@@ -1,5 +1,5 @@
 /** Finds plates of the match display that lie on each other or reach out of the window. */
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 const PLATES = [
   '.match :is(.scoreboard, .plate, .message, .banner, .card, .bot-line)',
@@ -35,3 +35,23 @@ export const overlaps = (page: Page, also = '.match'): Promise<readonly string[]
     },
     [PLATES, also] as const,
   );
+
+/**
+ * Nothing lies on anything else while `wanted` stands there. It leaves by itself after some seconds, and
+ * a slow computer can miss it. So every look asks for a new one.
+ */
+export const expectNoOverlaps = (
+  page: Page,
+  wanted: string,
+  camera: string,
+  show: () => Promise<unknown>,
+): Promise<void> =>
+  expect(async () => {
+    await show();
+    const seen = expect.poll(() => overlaps(page, wanted), {
+      message: `${wanted}, ${camera}`,
+      intervals: [100],
+      timeout: 3000,
+    });
+    await seen.toEqual([]);
+  }).toPass({ timeout: 30_000 });

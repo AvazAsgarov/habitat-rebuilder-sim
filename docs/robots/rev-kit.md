@@ -63,7 +63,7 @@ Two HD Hex drive motors at 20:1 on 90 mm wheels, robot mass about 6 kg (estimate
 | Claw of Tree Lifter | one servo per side | | 1.1 N.m | 3 N per side, shared by two fingers |
 | Roller arms | a rubber band closes, a servo opens | | 1.1 N.m | 1.5 N per roller |
 
-Computed from the values above, with 10 to 20 % lost in the gears (estimate).
+Computed from the values above. Gears rub, so a part of the force gets lost: 10 % behind the motor of the arm, 14 % behind the motors of the wheels and 20 % behind the motor of the lift. These three numbers are estimates, until somebody measures them.
 
 ## What a crash can break
 
