@@ -1,5 +1,7 @@
 /** What two robots do to each other when they meet: who started it, and who moves whom. */
 import { rotate, type Vec2, type Vec3 } from '../../shared/math';
+import { getRobot } from '../../robots';
+import { turnsAbout } from '../../robots/placing';
 import type { RobotState } from '../../sim/types';
 import { otherTeam, TEAMS, type Team } from '../../spec/field';
 import {
@@ -16,7 +18,6 @@ import {
   PUSH_DISTANCE,
   PUSHED_SPEED,
   ROLLS_ON,
-  TURNS_ABOUT,
 } from '../limits';
 import type { StateView } from '../state-view';
 import { gapBetween } from '../zones';
@@ -184,9 +185,10 @@ export function follow(encounter: Encounter, view: StateView): void {
  * Who answers for what a robot touches: itself, or the other one that shoves it along while its own
  * wheels do nothing. A robot that only stands there answers for its own arm.
  */
-function answersFor(encounter: Encounter, { team, velocity, yawRate }: RobotState): Team {
+function answersFor(encounter: Encounter, robot: RobotState): Team {
+  const { team, velocity, yawRate } = robot;
   const other = otherTeam(team);
-  const speed = Math.hypot(velocity[0], velocity[2]) + Math.abs(yawRate) * TURNS_ABOUT;
+  const speed = Math.hypot(velocity[0], velocity[2]) + Math.abs(yawRate) * axleOf(robot);
   const isPushed = speed > PUSHED_SPEED && isTouched(encounter) && !isIdle(encounter, other);
   return isPushed && isIdle(encounter, team) ? other : team;
 }
@@ -253,9 +255,13 @@ function noteDrive(encounter: Encounter, robot: RobotState, step: number): void 
 const explained = (order: number, speed: number): number =>
   order * speed > 0 ? Math.sign(order) * Math.min(Math.abs(order), 2 * Math.abs(speed)) : order;
 
+/** From the middle of a robot forward to the axle around which it turns, in metres. */
+export const axleOf = ({ robotId }: RobotState): number => turnsAbout(getRobot(robotId));
+
 /** How fast a robot moves along x and z. One that turns by itself swings round its front axle. */
-function travel(encounter: Encounter, { team, rotation, velocity, yawRate }: RobotState): Vec2 {
-  const swing = turns(encounter, team) ? yawRate * TURNS_ABOUT : 0;
+function travel(encounter: Encounter, robot: RobotState): Vec2 {
+  const { team, rotation, velocity, yawRate } = robot;
+  const swing = turns(encounter, team) ? yawRate * axleOf(robot) : 0;
   const [x, , z] = rotate(rotation, [1, 0, 0]);
   return [velocity[0] + swing * z, velocity[2] - swing * x];
 }
