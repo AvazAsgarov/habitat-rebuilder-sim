@@ -35,7 +35,7 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 - Short signals for the countdown, the last ten seconds, every placed piece, a finished tree, lost points, a penalty, a new leader and the end.
 - Off, low, medium and high in the settings and in the pause menu. `M` switches the sound off and on, and in a match of two `Y`. Before your first click everything is silent, and also in a pause.
 - Two players hear their robots side by side. Replays can be heard, too, and so can the match that you judge.
-- A full hall when two robots play against each other: barriers, a referee, tables of other teams, a scoreboard, and people who murmur and lift their arms for a finished tree. A practice still has the hall to itself.
+- A full hall when two robots play against each other: barriers, a referee, tables of other teams, a scoreboard, children on the floor in front, and people who murmur and lift their arms for a finished tree. A practice still has the hall to itself.
 - Text size: normal, large or very large, in the settings and in the pause menu. The font size of your browser counts, too, and the signs over the field grow with it.
 
 **Better**

@@ -448,7 +448,7 @@ A match against another robot should feel like the day of the match. So the hall
 
 - **The pieces come first.** The field has the strongest colours in every picture. Clothes, banners and tables are calm, and behind the containers the floor stays free.
 - **Nobody is in the way.** Whoever comes between your camera and the field fades away.
-- **People are models,** like the small figures in a model of a house: true sizes, simple shapes, no faces. They look round, and some lift their arms for a finished tree. In a pause, in a replay that stands still, and when the computer is set to less motion, they stand still.
+- **People are models,** like the small figures in a model of a house: true sizes, simple shapes, no faces. They look round, and some lift their arms for a finished tree. In a pause, in a replay that stands still, and when the computer is set to less motion, they stand still. From the place of a driver you look down at the field and see only the legs of those who stand. So children sit on the floor in front of them.
 - **The scoreboard** shows the time and both scores, in a replay those of that moment. It stands at the back barrier, at the height of the eyes, because a camera that follows a robot hardly ever sees a board that hangs high.
 - **No names.** There is no school, no company and no logo in the hall, and no real person.
 
