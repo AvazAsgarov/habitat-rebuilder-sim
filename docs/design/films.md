@@ -121,4 +121,4 @@ So a loop has to show something that a still picture cannot. These six do:
 | `ramp-run` | The robot of glass falls back |
 | `build` | One robot needs three trips where the others need one |
 
-A penalty card, the rules of the drill Precision and the end of the tutorial say the same in a still picture. Two more loops stand on the pages that explain them: the gears on [the robots](../robots/robots.md#arm-and-lift), and the cameras in [the design](simulator-design.md#driving).
+A penalty card, the full hall, the page Path, the rules of the drill Precision and the end of the tutorial say the same in a still picture. They are filmed too, so no picture stays old when the simulator changes. Two more loops stand on the pages that explain them: the gears on [the robots](../robots/robots.md#arm-and-lift), and the cameras in [the design](simulator-design.md#driving).
