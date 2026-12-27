@@ -46,6 +46,7 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 - When a chain is off, the display says which way the robot turns and which way to steer.
 - The referee sees when a robot pushes the other one through several pieces in a row. A robot that drives back by 5 cm and pushes again pays again, also within a second.
 - The bot no longer drives into a robot that stands still. It let go of the key too late, because a robot that is still getting faster rolls much farther. When two Champions play each other, a penalty for a hit is rare now: 2 in 54 matches, before 7.
+- When the robot of the bot is stuck or has finished, the display says so. Before, it stood still without a word, as if the game had stopped.
 - When your robot has fallen over, the display says so. It names the key for a rescue and what that costs. Before, it could say that something holds the robot.
 - Robots no longer jump when they touch each other. In version 0.6.0 one did in 4 of 600 matches with rough driving.
 - Be the referee: `C` follows one robot from near by. Before, it only moved the field aside.

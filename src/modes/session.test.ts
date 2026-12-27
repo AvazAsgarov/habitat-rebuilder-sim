@@ -539,6 +539,28 @@ describe('a match against a bot', () => {
     expect(rulesOf(result.opponent!.log)).toEqual(['P-TOUCH']);
   });
 
+  test('the display hears why the bot stands still, as long as it does', async () => {
+    const { makeBot } = scripted((time) =>
+      time < 1 ? {} : { standstill: time < 2 ? 'waits for rescue' : time < 3 ? 'finished' : null },
+    );
+    const { run } = await start(AGAINST, bothHome, makeBot);
+    const hears = (seconds: number) => run(seconds).status.rivalStandstill;
+    expect(hears(3.5)).toBeUndefined();
+    expect(hears(1)).toBe('waits for rescue');
+    expect(hears(1)).toBe('finished');
+    expect(hears(1)).toBeUndefined();
+  });
+
+  test.each([
+    ['a match to judge', { modeId: 'judging', careless: { blue: [], red: [] } }],
+    ['the strategy lab', { pilot: { skill: 'regular' } }],
+    ['a drill', { modeId: 'nursery-rush' }],
+  ] as const)('nobody hears it in %s', async (_name, change) => {
+    const { makeBot } = scripted(() => ({ standstill: 'stuck' }));
+    const { run } = await start({ ...AGAINST, ...change }, bothHome, makeBot);
+    expect(run(5).status.rivalStandstill).toBeUndefined();
+  });
+
   test('the result has both teams', async () => {
     const show = () => bothHome().tree([1, 2, 3], 'red', 2).block(4).inContainer('blue', 0);
     const { run, session } = await start(AGAINST, show, scripted().makeBot);

@@ -20,6 +20,7 @@ import { goalLine } from '../logic/goal';
 import { firstOf, hintsNow, NO_HINT, type Hint } from '../logic/hints';
 import { ALONE, crewSigns, keyFor, nameOf as nameOfKey, pageKey } from '../logic/key-names';
 import { SKILL_NAMES } from '../logic/names';
+import { createRivalLine } from '../logic/rival-line';
 import { spokenWords } from '../logic/spoken';
 import { createSteadyLine } from '../logic/steady';
 import { SIDE_NAMES, sideOf, withName } from '../logic/team-words';
@@ -173,6 +174,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
   const say = onChange((line: string) => line && announce(line));
 
   let steady = createSteadyLine();
+  let rivalLine = createRivalLine();
   /** What to do now, in a drill or for a step of the path. */
   function moveOf(status: SessionStatus): Hint {
     if (status.drill) return drillLine(status.drill);
@@ -232,6 +234,7 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       pace = paceOf(settings);
       reachedAt = null;
       steady = createSteadyLine();
+      rivalLine = createRivalLine();
       team = settings.side;
       rival = round?.rival.name ?? null;
       const botName = rival ?? `${SKILL_NAMES[settings.botSkill]} bot`;
@@ -281,10 +284,12 @@ export function createMatch(onPause: () => void, onEdges: (edges: Edges) => void
       const call = calls?.now(status);
       // The driver may leave when the operator has it. Then comes how to drive.
       const move = firstOf(warning, call === CALLS['got-it'] ? NO_HINT : tree, goal);
+      const other = rivalLine(status);
       if (move.text) hint.set(move);
       else if (call && level === 'easy') hint.set({ ...NO_HINT, call });
-      else hint.set(pull);
-      if (!warning.text && !drill && reachedAt === null) say(spokenHint(move));
+      // Whatever the own robot needs is more important than the other one.
+      else hint.set(firstOf(pull, other));
+      if (!warning.text && !drill && reachedAt === null) say(spokenHint(firstOf(move, other)));
     },
     reachStep(next) {
       if (!step || !last) return;
