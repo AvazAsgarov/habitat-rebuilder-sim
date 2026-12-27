@@ -164,7 +164,7 @@ test('a first tree counts, however often the player went back', async ({ page })
 
   // The longest thing to say: one step is done, and two others are not.
   await say({ result: finished(3, 2, { seconds: 180 }) });
-  await expect(end(page).locator('.step-done')).toHaveText('Step 3 of 12 doneFinish a tree');
+  await expect(end(page).locator('.step-done')).toHaveText('Step 3 of 13 doneFinish a tree');
   await expectAboveButtons(
     page,
     end(page).getByText(

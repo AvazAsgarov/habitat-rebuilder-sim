@@ -1,8 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { ROBOTS } from '../../robots';
 import { createWorld } from '../../sim';
-import type { WorldState } from '../../sim/types';
-import { PLAN, rectToWorld, TEAMS } from '../../spec/field';
+import { IDLE, type WorldState } from '../../sim/types';
+import { FIELD_SIZE, TEAMS } from '../../spec/field';
+import { heldBy } from '../../rules/hands';
+import { StateView } from '../../rules/state-view';
 import { courseOf, crossing, rampRunSetup, wayDone, type Line } from './course';
 
 const LINE: Line = { from: [-1, 2], to: [1, 2] };
@@ -40,31 +42,30 @@ test('the course is the same for both teams, seen in a mirror', () => {
 });
 
 describe.each(TEAMS)('the start for %s', (team) => {
-  test.each(ROBOTS)('$name stands in its Starting Plot, and nothing moves', async ({ id }) => {
-    const world = await createWorld(rampRunSetup({ team, robotId: id, seed: 1 }));
+  test.each(ROBOTS)('$name waits behind the line with all it can carry', async (robot) => {
+    const world = await createWorld(rampRunSetup({ team, robotId: robot.id, seed: 1 }));
     const before = world.observe();
-    for (let i = 0; i < 120; i++) world.step({});
+    for (let i = 0; i < 120; i++) world.step({ [team]: { ...IDLE, grip: true } });
     const after: WorldState = world.observe();
     world.dispose();
+    expect(after.pieces).toHaveLength(robot.capacity);
+    expect(heldBy(new StateView(after), team).size).toBe(robot.capacity);
+    const line = courseOf(team).start.from[1];
     after.pieces.forEach(({ position }, i) => {
       const [x, y, z] = before.pieces[i]!.position;
-      expect(Math.hypot(position[0] - x, position[1] - y, position[2] - z)).toBeLessThan(0.0005);
-      // The start line lies ahead of the whole load.
-      expect(position[2]).toBeGreaterThan(courseOf(team).start.from[1]);
+      expect(Math.hypot(position[0] - x, position[1] - y, position[2] - z)).toBeLessThan(0.001);
+      expect(position[2]).toBeGreaterThan(line);
     });
-    const plot = rectToWorld(team === 'blue' ? PLAN.bluePlot : PLAN.redPlot);
     for (const [x, z] of before.robots[0]!.footprint) {
-      expect(x).toBeGreaterThan(plot.minX);
-      expect(x).toBeLessThan(plot.maxX);
-      expect(z).toBeGreaterThan(plot.minZ);
-      expect(z).toBeLessThan(plot.maxZ);
+      expect(Math.abs(x)).toBeLessThan(FIELD_SIZE / 2);
+      expect(z).toBeGreaterThan(line);
     }
   });
 });
 
 test('the way home is done by driving and by turning, in whichever order', () => {
   const [out, home] = [Math.PI / 2, -Math.PI / 2];
-  const at = (z: number, heading: number): number => wayDone(3, { x: 0, z, heading });
+  const at = (z: number, heading: number): number => wayDone(2, { x: 0, z, heading });
   expect(at(-0.3, out)).toBeCloseTo(0);
   // Whoever rolls on beyond the turn line has done nothing for the way home.
   expect(at(-0.9, out)).toBeCloseTo(0);
@@ -72,5 +73,5 @@ test('the way home is done by driving and by turning, in whichever order', () =>
   expect(at(-0.3, 0)).toBeCloseTo(at(-0.3, Math.PI));
   expect(at(0.7, out)).toBeGreaterThan(at(0.2, out));
   expect(at(0.7, home)).toBeCloseTo(at(-0.3, home) + at(0.7, out));
-  expect(wayDone(2, { x: 0, z: 0.2, heading: out })).toBeCloseTo(0.5);
+  expect(wayDone(1, { x: 0, z: 0.2, heading: out })).toBeCloseTo(0.5);
 });

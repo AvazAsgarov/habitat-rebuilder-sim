@@ -59,7 +59,7 @@ for (const [width, height] of [
       const say = await playFor(page, 'two-stars');
       const drill = { value: 12.5, stars: 1, because: 'You stood still for 1.4 s.' } as const;
       await say({ result: ended({}, { modeId: 'ramp-run', seconds: 30, drill }) });
-      await expectMissing(page, 'Two stars in every drill', /^2 stars: \d+\.\d s or less\.$/);
+      await expectMissing(page, 'Drive for two stars', /^2 stars: \d+\.\d s or less\.$/);
     });
 
     test('a match against a bot that nobody won', async ({ page }) => {

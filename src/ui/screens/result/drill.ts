@@ -9,11 +9,8 @@ import { el, reducedMotion } from '../../parts/dom';
 import { keycaps } from '../../parts/keycaps';
 import { starRow } from '../../parts/stars';
 import type { AboutResult, UiData } from '../../types';
-import { SCORE_ID, TITLE_ID, type ResultPage } from './page';
+import { SCORE_ID, STAR_MS, TITLE_ID, type ResultPage } from './page';
 import { hitsNote, robotName, savedNote } from './parts';
-
-/** From one star to the next. The animations are in drill-result.css. */
-const STAR_MS = 250;
 
 export function drillResult(
   data: UiData,

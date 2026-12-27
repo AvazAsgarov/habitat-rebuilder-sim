@@ -14,7 +14,7 @@ An unofficial 3D practice simulator for the GENIUS Olympiad 2027 robotics game, 
 | `npm run dev` | Starts the simulator at a local address |
 | `npm test` | Rules and physics tests, without a browser. Also checks every link between our documents |
 | `npm run test:e2e` | Plays a match in a real browser. Needs Google Chrome installed. For the other browsers and one whole match push a branch `browsers/<anything>`: [GitHub plays the tests](.github/workflows/browsers.yml) with `@everywhere` in the title in each of them |
-| `npm run measure` | Lets an automatic driver play matches and drills with every robot and writes the results into `src/robots/measured.json`, `src/modes/measured-drills.json` and the documents. `npm run measure -- --only drills` plays only the drills |
+| `npm run measure` | Lets an automatic driver play matches and drills with every robot and writes the results into `src/robots/measured.json`, `src/modes/measured-drills.json` and the documents. `npm run measure -- --only drills` plays only the drills, and `--only last-seconds` only this one |
 | `npm run measure:bot` | Lets the bot play on every level with every robot and writes the results into `src/control/bot/measured.json` and the documents. Many matches: push a branch `measure/<anything>` and [GitHub plays them](.github/workflows/measure.yml) in about 5 minutes |
 | `npm run measure:lab` | Plays the matches of the strategy lab without a page and prints the result. `-- --robots tree-lifter --pace calm --rival regular --seeds 8` chooses which |
 | `npm run measure:judged -- --seeds 1-8` | Plays the ten matches of "Be the referee" with eight seeds each, takes the best seed and writes `seeds.json` and `measured.json` in `src/modes/judging`. Run it when bots, physics or that list have changed. Many matches: push a branch `measure-judged/<anything>` and [GitHub plays them](.github/workflows/measure-judged.yml). Without `--seeds` it keeps the seeds |
@@ -49,6 +49,7 @@ Everything up to `src/modes` runs without a browser, so matches can be tested in
 
 - **A mode:** one folder in `src/modes`, one line in `src/modes/list.ts`. Its `group` says where the home screen shows it. What has a page of its own instead gets a line in `pages`, in `src/ui/screens/home/index.ts`.
 - **A drill:** a mode with a judge, see `src/modes/drill.ts`. It also needs an automatic driver in `src/modes/testing/pilots.ts`, and `npm run measure -- --only drills` for its stars. A branch named `measure-drills/anything` lets GitHub measure them.
+- **A situation for the last 30 seconds:** one entry in `src/modes/last-seconds/situations.ts`, the best choice first, and `npm run measure -- --only last-seconds/<its id>`. The tests then check that the best choice is the best with every robot.
 - **A step of the learning path:** one entry in `SKILLS`, in `src/progress/path.ts`.
 - **A robot:** see below.
 - **A driver** (bot, gamepad, code): anything that returns a `RobotCommand`.
