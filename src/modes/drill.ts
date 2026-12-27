@@ -100,7 +100,7 @@ export interface DrillJudge {
    * Only where points decide: they count, as in a match, when everything has come to rest. This
    * outcome takes the place of the one from the end of play.
    */
-  settle?(scores: Scores): DrillOutcome;
+  settle?(state: WorldState, scores: Scores): DrillOutcome;
 }
 
 export interface Instruction {
@@ -149,6 +149,8 @@ export interface DrillOutcome {
   readonly value: number | null;
   /** Why it ended, or what to do better next time, in one short sentence. */
   readonly because: string;
+  /** It earns no more stars than these, whatever its value is. */
+  readonly mostStars?: Stars;
   /**
    * Match time in seconds when each step was done, for a run that counts and whose value is a time.
    * The value ends with the last step.

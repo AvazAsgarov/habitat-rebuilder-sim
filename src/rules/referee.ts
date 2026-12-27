@@ -1,3 +1,4 @@
+/** Watches the world and counts. It sees positions and contacts, never the physics engine. */
 import type { WorldState } from '../sim/types';
 import type { Team } from '../spec/field';
 import type { RuleId } from '../spec/rules';
@@ -28,7 +29,6 @@ export type RefereeMemory = {
 /** Seconds. Everything that has to last for a rule has lasted by then. */
 const BEFORE = 10;
 
-/** Watches the world and counts. It sees positions and contacts, never the physics engine. */
 export class Referee {
   private memory: RefereeMemory = {
     played: { blue: 0, red: 0 },

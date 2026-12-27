@@ -17,8 +17,8 @@ import { keyZones, type Owner } from '../../logic/key-zones';
 import { FACING_NAMES } from '../../logic/names';
 import { choiceOf, choose, OWNER_NAMES, peopleOf, swapJobs, swapSides } from '../../logic/people';
 import { button, pageLink } from '../../parts/button';
-import { callList } from '../../parts/calls';
 import { choice } from '../../parts/choice';
+import { callList } from '../../parts/crew-calls';
 import { el, onChange } from '../../parts/dom';
 import { icon } from '../../parts/icons';
 import { keycaps } from '../../parts/keycaps';
@@ -140,19 +140,15 @@ export function createTwoPlayersPage(
         'section',
         { class: 'two-person', 'data-owner': TEAM_AT[side] },
         own[side].drawing,
-        el('div', {}, ownRows[side].element, ownKeys[side].element),
+        ownRows[side].element,
+        ownKeys[side].element,
       ),
     ),
   );
   const together = el(
     'div',
     { class: 'two-together' },
-    el(
-      'section',
-      { class: 'two-person' },
-      shared.drawing,
-      el('div', {}, sharedRows.element, sharedKeys.element),
-    ),
+    el('section', { class: 'two-person' }, shared.drawing, sharedRows.element, sharedKeys.element),
     el('section', { class: 'two-calls' }, el('h2', {}, 'Say it out loud'), callList()),
   );
 

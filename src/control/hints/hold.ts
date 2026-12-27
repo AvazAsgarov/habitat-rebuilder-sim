@@ -1,3 +1,4 @@
+/** Notices a robot that pieces hold: its drive key is down, and it does not get on. */
 import { headingOf, wrapAngle } from '../../shared/math';
 import type { BodyRef, RobotState, WorldState } from '../../sim/types';
 import { degrees } from '../../spec/units';
@@ -19,7 +20,6 @@ export interface HoldMemory {
   readonly seconds: number;
 }
 
-/** Notices a robot that pieces hold: its drive key is down, and it does not get on. */
 export class HoldWatch {
   /** The way that it came, from the moment the hint should appear until it is free. */
   way: WayOff | null = null;

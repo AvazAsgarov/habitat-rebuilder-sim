@@ -1,7 +1,7 @@
 /** A word for each of the two who shared the robot. */
 import type { Settings } from '../../../progress/types';
 import type { Bill } from '../../logic/bill';
-import { JOB_NAMES } from '../../logic/calls';
+import { JOB_NAMES } from '../../logic/crew-calls';
 import { formatPoints } from '../../logic/format';
 import { swapJobs } from '../../logic/people';
 import { jobWords } from '../../logic/two-people';

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { HeldKeys } from './keyboard';
+import { HeldKeys } from './held-keys';
 
 const keys = () => new HeldKeys({ KeyW: 'forward', ArrowUp: 'forward', Space: 'grip' });
 

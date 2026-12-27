@@ -3,7 +3,7 @@ import type { SessionStatus } from '../../modes/types';
 import { closeAll, record, start } from '../../modes/testing/side-by-side';
 import type { Vec3 } from '../../shared/math';
 import { BUMPER, CONTAINER_SPOTS } from '../../spec/field';
-import { CallWatch } from './calls';
+import { CallWatch } from './crew-calls';
 import type { Step } from '../../modes/testing/taped-match';
 
 afterEach(closeAll);

@@ -10,7 +10,6 @@ export const precision: ModeDefinition = {
   title: 'Precision',
   group: 'train',
   summary: 'A second tree in one container',
-  teaches: 'Placing without touching the wall or the other tree',
   seconds: 120,
   // The rulers lie on the mat beside the tree. From the place of the driver they are too small to read.
   camera: 'chase',

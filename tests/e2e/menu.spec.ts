@@ -1,3 +1,4 @@
+/** The home page and the pause menu: what is in view, what is remembered, and what starts what. */
 import type { Locator, Page } from '@playwright/test';
 import { MODES } from '../../src/modes';
 import { ROBOTS } from '../../src/robots';
@@ -233,6 +234,23 @@ test('all stored matches can be seen, and deleting them asks first', async ({ pa
   await page.getByRole('button', { name: 'Yes, delete' }).click();
   await expect(page.getByText('No results yet.')).toBeFocused();
 });
+
+for (const [name, vendor, lines] of [
+  ['Safari says how long it keeps the results', 'Apple Computer, Inc.', 1],
+  ['any other browser keeps the results and says nothing', 'Google Inc.', 0],
+] as const) {
+  test(name, async ({ page }) => {
+    await drawRarely(page);
+    await page.addInitScript(
+      (value) => Object.defineProperty(navigator, 'vendor', { value }),
+      vendor,
+    );
+    await visitWith(page, { results: [result(10)] });
+    await open(page, 'Results');
+    await expect(page.getByRole('button', { name: 'Delete all results' })).toBeVisible();
+    await expect(page.getByText(/^Safari deletes your results/)).toHaveCount(lines);
+  });
+}
 
 test('the help level sets the robot speed until the player chooses one', async ({ page }) => {
   await drawRarely(page);

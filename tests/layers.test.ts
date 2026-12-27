@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { expect, test } from 'vitest';
 
-/** Each layer may use itself and the layers before it. See docs/design/simulator-design.md. */
+/** Each layer may use itself and the layers before it. See the map in AGENTS.md. */
 const LAYERS = [
   'shared',
   'spec',

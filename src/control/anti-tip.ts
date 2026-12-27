@@ -1,3 +1,8 @@
+/**
+ * Brings a robot down that rears up at a wall. The back wheels go on pushing while the front climbs,
+ * and the robot falls on its back. So the program drives the wheels back under the robot until it is
+ * down again. The Control Hub feels its tilt, and many teams program this.
+ */
 import { rotate, type Vec3 } from '../shared/math';
 import type { RobotState } from '../sim/types';
 import { degrees } from '../spec/units';
@@ -23,11 +28,6 @@ export interface AntiTipMemory {
   readonly reared: Reared | null;
 }
 
-/**
- * Brings a robot down that rears up at a wall. The back wheels go on pushing while the front climbs,
- * and the robot falls on its back. So the program drives the wheels back under the robot until it is
- * down again. The Control Hub feels its tilt, and many teams program this.
- */
 export class AntiTip {
   private isUp = false;
   /** The last time that it reared up, as long as that still matters. */
