@@ -35,7 +35,6 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 ### Before version 1.0
 
 - With large text in a low window the signs of the last 30 seconds can cover pieces that lie behind each other. The sign at the back then stands too high, and seems to belong to a container.
-- When other programs keep the notebook busy, the picture can stop in the first ten seconds of a comparison in the strategy lab. In 7 of 15 tries it stood still for longer than 0.1 seconds, at worst for 5 seconds. We do not know why: the page itself had almost nothing to do. [What we tried](design/physics-notes.md#a-slow-computer).
 - On a slow computer the field takes its time to appear behind the menu: about 5 seconds in Chrome with the processor slowed down six times. Meanwhile the menu can take up to half a second to answer a click.
 
 ### Limits that the page tells you
@@ -47,10 +46,11 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 | A robot that was pushed may push back until the two are apart. The referee cannot see when it is free | Rules, "Not clear yet" |
 | The strategy lab knows three plans, and a bot drives them | On the page of the lab |
 | With fewer than six matches a plan can be ahead by luck. A slow computer needs several rounds for them | On the page of the lab, with the button "More matches" |
+| When other programs keep the computer busy, the picture of the strategy lab can stop when a comparison begins: in 15 tries at worst for 5 seconds. [What we measured](design/physics-notes.md#a-slow-computer) | On the page of the lab, while the bot plays |
 | Two bots that break rules make clearer mistakes than people do | In the result of a judged match, when the window has room for it |
 | In the last 30 seconds a choice is worth what an average driver gets from it. A better one can do more | In the result, below "All situations" |
 | On a slow computer a match to judge has to wait in between | In the match: "One moment…" |
-| On a slow computer, or without a graphics card, a match can run in slow motion. The clock slows down too, so nobody loses time. [What we measured](design/physics-notes.md#a-slow-computer) | In the match, and what to turn on |
+| On a slow computer, or without a graphics card, a match can run in slow motion, with fewer pictures. The clock slows down too, so nobody loses time. [What we measured](design/physics-notes.md#a-slow-computer) | In the match, and what to turn on |
 | No team has the small picture of the claw in a real match | In the settings, at the camera "Driver" |
 | Safari deletes your results when you do not open the page for seven days | Below the results |
 | Phones and tablets have no keys to drive with. With a keyboard they can play | On a page of their own |

@@ -459,19 +459,32 @@ GitHub Pages cannot send the headers that multi-threaded WebAssembly needs, so n
 
 ### A slow computer
 
-A step of the physics must never get longer, or the pieces would behave differently. So a computer that is too slow plays the same match in slow motion. The clock counts steps, so nobody loses a second, and the display says so.
+**Which laptop plays what?** We have no old laptop, so we made our notebook as slow as one:
 
-We have no old laptop, so we make ours slower. Chrome runs the page at a quarter of its speed, and the worker with the match waits three times as long as it has worked. In each run a player drives against the Champion bot for about 20 seconds, with sound, in a window of 1366 x 768 at automatic quality. Five runs each on 27 December 2026:
+| Like a laptop with | Alone | Against Champion |
+|---|---|---|
+| Intel N100, about 2023 | at full speed | at 83 % of the speed |
+| Celeron N4020 or N4500, about 2020 | at 98 % | at 93 % and 77 % |
 
-| At a quarter of the speed | The worker waits for the page | It goes on by itself |
+So an N100 should play everything. A laptop with two weak cores should play alone, and against Champion in slow motion. Nobody has tried it on a real one, and the graphics of these laptops are much weaker than ours.
+
+**What the page does.** A step of the physics must never get longer, or the pieces would behave differently. So a computer that is too slow plays the same match in slow motion. The clock counts steps, so nobody loses a second, and the display says so. Three things help:
+
+- The match goes on by itself while the page still draws. It takes the keys that are held, and every step and every decision is the same as before. The price is that a key sometimes waits until a few steps are done.
+- When a match has been late for 4 seconds, the page draws only every second picture. The display says that as well. Like a Celeron and against Champion, the clock ran at 71 % with all pictures and at 93 % with every second one. In a second pair other programs used the notebook, and it was 29 % and 77 %. In these runs the automatic quality could still go down because of the missing pictures. Now it does not.
+- After 15 seconds without a delay all pictures come again, because the computer may only have been busy. If the match gets late once more, the next try comes after 30 seconds, then after 60.
+
+**How we copied these laptops.** Our notebook has an Intel Core Ultra 7 255U. In [PassMark's test of a single core](https://www.cpubenchmark.net/compare/3683vs4227vs5157/Intel-Celeron-N4020-vs-Intel-Celeron-N4500-vs-Intel-N100) it has 3634 points, an N100 1879, an N4500 1253 and an N4020 1122. An N100 has four cores, the others have two. They have to do for page, match, sound and everything else. One small core of our notebook has 50 to 68 % of the speed of a big one. So for an N100 Chrome could use only four small cores. For the others it could use two, and we made page and match 1.7 times as slow. A player drove for about 20 seconds, with sound, in a window of 1366 x 768 at automatic quality. These are single runs, only the Celeron against Champion has two. On the two slowest cores of all, where Windows does its own work, the clock ran at 40 % alone and at 23 % against Champion.
+
+**At a quarter of the speed.** Before that we slowed everything down on all cores: Chrome ran the page at a quarter of its speed, and the worker with the match waited three times as long as it had worked. Five runs each against Champion on 27 December 2026, all with every picture:
+
+| | The worker waits for the page | It goes on by itself |
 |---|---|---|
 | Share of the time in which it works | 58 to 71 % | 90 to 100 % |
 | Speed of the clock | 42 to 71 % | 68 to 92 % |
 | Pictures per second | 35 to 51 | 38 to 47 |
 | From a key to its picture, in the middle | 0.10 to 0.14 s | 0.12 to 0.15 s |
 | From a key to its picture, at worst | 0.26 to 0.54 s | 0.32 to 0.75 s |
-
-Before, the worker took a few steps and then waited for the next message of the page, and the page was busy drawing. Now it goes on with the keys that are held, and the next picture shows how far it has come. Every step and every decision is the same as before. The price is that a key sometimes waits until a few steps are done.
 
 All runs but the first two of the old way had the same field. The first two of the new way came before a last small repair. The numbers differ so much because the notebook itself was not equally fast in all runs: for one step it needed 2.0 to 3.1 ms. In the pair in which both runs paid almost the same for a step, the clock ran at 42 % before and at 68 % now. The clock runs at full speed when a step takes at most 8.3 ms. One more run of the old way reached only 29 %, because something else kept the notebook busy.
 
@@ -484,25 +497,8 @@ One run each with the new way:
 | An eighth | alone | 59 % | 18 | 0.29 s |
 | An eighth | against Champion | 33 % | 12 | 0.39 s |
 
-**Which computers are that?** Our notebook has an Intel Core Ultra 7 255U. In [PassMark's test of a single core](https://www.cpubenchmark.net/compare/3683vs4227vs5157/Intel-Celeron-N4020-vs-Intel-Celeron-N4500-vs-Intel-N100) it has 3634 points, an Intel Celeron N4020 has 1122, a Celeron N4500 1253 and an Intel N100 1879. So a quarter is a little less than the cheapest school laptops of 2020 and 2021, and one with an N100 has about half of our speed.
-
-Such a laptop has fewer cores, too: four with an N100, two with the others. They have to do for page, match, sound and everything else. So we also let Chrome use only some of the small cores of our notebook. One of them alone has 50 to 68 % of the speed of a big one:
-
-| Like a laptop with | What Chrome may use | Match | Speed of the clock |
-|---|---|---|---|
-| Intel N100 | four small cores | alone | 100 % |
-| Intel N100 | four small cores | against Champion | 83 % |
-| Celeron N4020 or N4500 | two small cores, page and match 1.7 times as slow | alone | 98 % |
-| Celeron N4020 or N4500 | the same | against Champion | 71 % and 29 % |
-
-These are single runs, and two in the last row. In the slower one of them other programs used the notebook, too. On the two slowest cores of all, where Windows does its own work, the clock ran at 40 % alone and at 23 % against Champion.
-
-**Fewer pictures for a late match.** When a match has been late for 4 seconds, the page draws only every second picture until it ends. At automatic quality the picture then gets simpler by itself. That leaves more time for the match. Like a Celeron and against Champion the clock then ran at 93 % and 77 %, each a few seconds before or after the run without it in the table.
-
-So a laptop with an N100 should play everything. One with two weak cores should play alone at its real speed, and against Champion in slow motion. What this does not show: the graphics of these laptops are much weaker than ours.
-
 **The memory of the strategy lab.** Every worker there has an engine of its own, and three of them stay so that their matches can be watched. Since they go when you leave the lab or start a match, a match after a comparison needs 421 MB and not 945 MB. That is one run each.
 
-**The first seconds of a comparison.** Up to nine matches begin at once. Alone on the notebook the longest break between two pictures was 0.07 seconds, and 0.08 seconds when we kept eight of its 14 processors busy. That was right after the click. While other programs used the notebook, the longest break was 0.08 seconds in the middle of 15 tries, longer than 0.1 seconds in 7 of them, and 0.8, 3.1 and 5.0 seconds in the worst three. In the runs where we looked, the page itself never worked for longer than 0.05 seconds at a time.
+**The first seconds of a comparison.** Up to nine matches begin at once. Alone on the notebook the longest break between two pictures in the first ten seconds was 0.05 to 0.07 seconds, in five tries. That was right after the click. Also with eight of its 14 processors kept busy it stayed below 0.1 seconds. While other programs used the notebook, the longest break was 0.08 seconds in the middle of 15 tries, longer than 0.1 seconds in 7 of them, and 0.8, 3.1 and 5.0 seconds in the worst three. We do not know what stopped it. In the runs where we looked, the page itself never worked for longer than 0.05 seconds at a time.
 
 We tried to let each match begin when the one before had loaded its engine. In 15 more tries the longest break was 0.2 seconds in the middle, longer than 0.1 seconds in 8, and 0.5 seconds at worst. But the first results of all three plans came after 52 to 61 seconds and not after 44 to 52, in three tries each. So all of them still begin at once.
