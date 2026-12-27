@@ -374,7 +374,7 @@ So the full hall costs up to 0.4 ms from the cameras of a match and up to 1.1 ms
 
 After this table the scoreboard moved from the back wall to the barrier, where it fills more of the picture. We measured again on the same day, and the full hall costs the same: up to 0.4 ms from the cameras of a match and up to 1.1 ms with all of it in view. At balanced quality it was 0.3 and 0.8 ms.
 
-On 27 December 2026 children came to sit on the floor in front of the barrier, and we measured once more at high quality. The computer had other work at the same time, so every number was higher, also with an empty hall: 9.4 ms instead of 6.4 ms in the picture of a driver. The full hall cost up to 0.8 ms from the cameras of a match and up to 1.2 ms with all of it in view. The people at the barriers cost 0.5 ms at most, as before.
+On 27 December 2026 children came to sit on the floor in front of the barrier, and we measured twice more at high quality. The full hall cost up to 0.8 ms from the cameras of a match and up to 1.3 ms with all of it in view. The people at the barriers cost 0.5 ms at most, as before. These numbers are less exact than those of the day before: a single part could differ by 0.4 ms between the two tries. A picture with an empty hall took longer, too, 9.2 and 9.4 ms instead of 6.4 ms from the place of a driver, and we do not know why. The list in `parts.ts` stayed as it was, because the full hall still needs less than 1.5 ms.
 
 Two halves pay no more than one picture, because each of them shows only half as much. At high quality the hall cost both together 0.3 ms from the cameras of a match and 1.1 ms with all of it in view twice.
 
