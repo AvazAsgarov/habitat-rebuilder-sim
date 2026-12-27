@@ -1,3 +1,4 @@
+/** Which of too many pieces was the one too many? The one that came last. */
 import { LASTS_SECONDS } from '../limits';
 
 /** Pieces in the order in which they came, and when each of them was seen last. */

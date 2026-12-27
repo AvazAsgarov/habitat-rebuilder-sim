@@ -1,3 +1,4 @@
+/** Notices a robot that lies on its back, its side or its nose. No drive key gets it up again. */
 import { tiltAngle } from '../../shared/math';
 import type { RobotState } from '../../sim/types';
 import { degrees } from '../../spec/units';
@@ -14,7 +15,6 @@ export interface FallenMemory {
   readonly seconds: number;
 }
 
-/** Notices a robot that lies on its back, its side or its nose. No drive key gets it up again. */
 export class FallenWatch {
   /** True from the moment the hint should appear until the robot stands or gets help. */
   hasFallen = false;

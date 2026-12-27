@@ -1,3 +1,4 @@
+/** What a player can ask a robot for, and how much help and speed there is to choose. */
 import type { RobotCommand, RobotState } from '../sim/types';
 
 /** How much the robot helps its driver. */
@@ -34,7 +35,7 @@ export interface PlayerInput {
   readonly pressed: ReadonlySet<Action>;
 }
 
-/** Turns intentions into commands. The keyboard has one, a bot will have another. */
+/** Makes a command for the robot out of what the player asks for, in every step. */
 export interface Driver {
   update(input: PlayerInput, robot: RobotState, dt: number): RobotCommand;
 }

@@ -1,3 +1,4 @@
+/** The autopilot: it plays with the keys of a student. Bots, drills and measurements are built on it. */
 export { Autopilot } from './autopilot';
 export { Courier } from './courier';
 export type { Leg } from './driving';
