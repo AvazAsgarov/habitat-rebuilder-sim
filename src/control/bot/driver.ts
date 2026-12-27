@@ -1,3 +1,4 @@
+/** Eyes, plans and fingers of one bot. It only decides which keys are down. */
 import { getRobot } from '../../robots';
 import type { WorldState } from '../../sim/types';
 import { MATCH_SECONDS } from '../../spec/rules';
@@ -24,7 +25,6 @@ interface DriverOptions extends Omit<BotOptions, 'skill'> {
   readonly pace: Pace;
 }
 
-/** Eyes, plans and fingers of one bot. It only decides which keys are down. */
 export class BotDriver implements Bot {
   private readonly player: Player;
   private readonly contact: Contact;

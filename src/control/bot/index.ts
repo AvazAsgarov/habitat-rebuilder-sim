@@ -1,3 +1,4 @@
+/** The bot: it plays whole matches by itself, on three levels. */
 import { BotDriver } from './driver';
 import { SKILL_LEVELS } from './skills';
 import type { Pace } from '../types';
