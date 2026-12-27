@@ -2,8 +2,8 @@
 
 Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work here.
 
-- **Version 0.6** is released and on [the public page](https://avazasgarov.github.io/habitat-rebuilder-sim/).
-- **Versions 0.7 and 0.8** are built, on the branches `v0.7` and `v0.8`. What they still wait for stands under [Before version 1.0](#before-version-10).
+- **Version 0.7** is released and on [the public page](https://avazasgarov.github.io/habitat-rebuilder-sim/).
+- **Version 0.8** is built, on the branch `v0.8`. What it still waits for stands under [Before version 1.0](#before-version-10).
 - **Version 1.0** has begun: simpler code, slow computers, new films, and documents that a stranger can follow.
 
 [The plans](plans) say what was decided for each version, and [the milestones](https://github.com/AvazAsgarov/habitat-rebuilder-sim/milestones) have the open issues.
