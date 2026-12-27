@@ -39,6 +39,8 @@ interface Watched {
   readonly time: number;
   /** It looked like one from then on. */
   readonly since: number;
+  /** Everybody could see it from then on. The referee counts a load a moment later. */
+  readonly shownSince: number;
   lastSeen: number;
   /** The referee has not counted it. */
   readonly isDoubt: boolean;
@@ -53,6 +55,8 @@ export class Truth {
   private isFinished = false;
   private touchedAt = -Infinity;
   private speeds: readonly { readonly time: number; readonly speed: number }[] = [];
+  /** When each team took too many pieces into the hand, and when it still had them. */
+  private readonly loads: Partial<Record<Team, { readonly since: number; lastSeen: number }>> = {};
 
   /** Shows it one step of play, with the penalties that the referee gave for it. */
   watch(state: WorldState, events: readonly RuleEvent[], board: Scoreboard): void {
@@ -63,13 +67,14 @@ export class Truth {
       ...this.speeds.filter((one) => time - one.time < LOOK_BACK),
       { time, speed: fastest },
     ];
+    for (const { team } of state.robots) this.watchLoad(state, team, board);
     for (const event of events) this.count(event);
     this.watchTouch(state);
     for (const robot of state.robots) {
       const { team } = robot;
       this.look('P-CROSS', team, isAcross(robot));
       this.look('P-FIELD', team, countLoose(state, team, board) > MAX_LOOSE);
-      this.look('P-CARRY', team, board.held(state, team).length > MAX_CARRIED, false);
+      this.look('P-CARRY', team, this.loads[team]?.lastSeen === time, false);
       this.look('P-TOUCH', team, robot.rescueIn !== null, false);
       const crossing = this.present('P-CROSS', team);
       if (crossing?.isOpen && !crossing.isDoubt && isClearlyAcross(robot)) {
@@ -106,8 +111,8 @@ export class Truth {
   }
 
   /** A hit is over at once, but everybody has seen it. What lasts has to last long enough. */
-  private isBrief({ rule, since, lastSeen, isOver }: Watched): boolean {
-    return rule !== 'P-HIT' && (isOver || this.isFinished) && lastSeen - since < BRIEF;
+  private isBrief({ rule, shownSince, lastSeen, isOver }: Watched): boolean {
+    return rule !== 'P-HIT' && (isOver || this.isFinished) && lastSeen - shownSince < BRIEF;
   }
 
   /** Up to this moment nothing in the log will change any more. */
@@ -133,12 +138,13 @@ export class Truth {
     const isSlow = rule === 'P-HIT' && Math.max(...this.speeds.map(({ speed }) => speed)) < SLOW;
     const isOpen = rule === 'P-CROSS' || isSlow || readingOf(event) !== null;
     const since = doubt && !isOther ? doubt.time : time;
+    const shownSince = (rule === 'P-CARRY' && this.loads[team]?.since) || since;
     const about = {
       ...{ ...(onBumper && { onBumper }), ...(inLane && { inLane }) },
       ...(byPush && { byPush }),
     };
     this.watched.push({
-      ...{ rule, team, about, time, since, lastSeen: time },
+      ...{ rule, team, about, time, since, shownSince, lastSeen: time },
       ...{ isDoubt: false, isOpen, isOver: false },
     });
   }
@@ -147,7 +153,7 @@ export class Truth {
   private doubt(rule: PlayPenaltyId, team: Team): void {
     const { time } = this;
     this.watched.push({
-      ...{ rule, team, about: {}, time, since: time, lastSeen: time },
+      ...{ rule, team, about: {}, time, since: time, shownSince: time, lastSeen: time },
       ...{ isDoubt: true, isOpen: true, isOver: false },
     });
   }
@@ -158,6 +164,14 @@ export class Truth {
     if (!this.present(rule, team) && isDoubt) this.doubt(rule, team);
     const present = this.present(rule, team);
     if (present) present.lastSeen = this.time;
+  }
+
+  private watchLoad(state: WorldState, team: Team, board: Scoreboard): void {
+    const { time } = this;
+    if (board.held(state, team).length <= MAX_CARRIED) return;
+    const load = this.loads[team];
+    if (load && time - load.lastSeen <= GONE) load.lastSeen = time;
+    else this.loads[team] = { since: time, lastSeen: time };
   }
 
   /** Robots that touch without a hit: a real referee may see one there. */
