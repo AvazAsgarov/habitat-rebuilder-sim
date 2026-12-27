@@ -1,6 +1,6 @@
 /** Looks at a way closely: what it pushes, where it leads, and what the other robot does meanwhile. */
 import { clamp, wrapAngle } from '../../shared/math';
-import { BUMPER, PLAN, rectToWorld } from '../../spec/field';
+import { BUMPER, NURSERY } from '../../spec/field';
 import { degrees } from '../../spec/units';
 import type { Leg } from '../autopilot/driving';
 import { Ground } from '../autopilot/ground';
@@ -54,7 +54,7 @@ export const IMPOSSIBLE = 1000;
 /** A robot that comes after this one is looked at every so many seconds. */
 const MOMENT = 0.12;
 /** With its middle here, it pushes the first pieces out of the nursery. In metres from the middle. */
-const COMES_OUT = rectToWorld(PLAN.nursery).maxX - 0.25;
+const COMES_OUT = NURSERY.maxX - 0.25;
 const PUSHES_ON = 0.35;
 /** Closer than this it has caught this robot, in metres. */
 const CAUGHT = 0.02;

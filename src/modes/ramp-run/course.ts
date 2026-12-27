@@ -3,14 +3,7 @@ import { tripsOf } from '../../control/autopilot/trips';
 import { getRobot } from '../../robots';
 import { clamp, wrapAngle, type Vec2 } from '../../shared/math';
 import type { WorldSetup } from '../../sim/types';
-import {
-  FIELD_SIZE,
-  PLAN,
-  rectToWorld,
-  START_POSES,
-  type StartPose,
-  type Team,
-} from '../../spec/field';
+import { FIELD_SIZE, NURSERY, START_POSES, type StartPose, type Team } from '../../spec/field';
 import type { PieceKind } from '../../spec/pieces';
 import { startHolding } from '../start-holding';
 import type { SetupOptions } from '../types';
@@ -40,10 +33,9 @@ export const outwards = (team: Team): 1 | -1 => (team === 'blue' ? -1 : 1);
 
 export function courseOf(team: Team): Course {
   const side = outwards(team);
-  const nursery = rectToWorld(PLAN.nursery).maxX;
   const across = (z: number): Line => ({
     from: [(side * FIELD_SIZE) / 2, z],
-    to: [side * nursery, z],
+    to: [side * NURSERY.maxX, z],
   });
   return { start: across(START_Z), turn: across(TURN_Z) };
 }

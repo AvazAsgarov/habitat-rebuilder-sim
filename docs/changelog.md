@@ -2,6 +2,15 @@
 
 All notable changes, newest first. Versions follow [the phases](design/simulator-design.md#phases).
 
+## 1.0.0, not released yet
+
+**For contributors**
+
+- All measuring tools have one start, `tools/measure/run.mjs`, and one way to share their work: `--part 2/6 --save part.json` plays a sixth, and `--join <folder>` puts all of them together. When a part is missing, that is an error.
+- GitHub measures robots, drills, matches to judge and the tournament with one workflow, `measure-parts.yml`. The matches of the robots are new there: push a branch `measure-robots/<anything>`. No workflow for them names a robot or a drill any more, so none can be forgotten.
+- `src/sim/frame.ts` says how the numbers of a picture lie. `src/robots/claw.ts` holds what two claws have in common. Each hint for a stuck robot has a file in `src/control/hints`.
+- Gravity, the edges of the nursery and the teeth of the gears are written down once, in `src/spec`.
+
 ## 0.8.0 Tournament day, not released yet
 
 Five matches in a row, as on the day of the finals, in a hall that looks and sounds like it.
@@ -39,6 +48,7 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 - A screen reader hears your points and the last 30 seconds in a solo match, and how many pieces you carry.
 - When a chain is off, the display says which way the robot turns and which way to steer.
 - When your robot has fallen over, the display says so. It names the key for a rescue and what that costs. Before, it could say that something holds the robot.
+- Robots no longer jump when they touch each other. In version 0.6.0 one did in 4 of 600 matches with rough driving.
 - Simpler sentences in many places, and places for trees that you can see on the scoreboard while they are empty.
 
 **For contributors**
@@ -63,7 +73,7 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 - Watch one match with each plan in the replay, from the moment you choose.
 - Be the referee: two bots play and break the rules on purpose. `Space` stops the match, then you say who it was and which rule. You see at once whether you were right, with the scene from the replay. `→` makes the quiet parts faster.
 - When time is up, you judge the last picture: loose pieces, pieces still in a hand, trees at the wall, trees that touch.
-- Ten matches, from a quiet one to one with every kind of mistake. The result says which rules you saw and which you missed, and every scene can be watched again. The best mark of each match is kept.
+- Ten matches. Together they have every kind of mistake. The result says which rules you saw and which you missed, and every scene can be watched again. The best mark of each match is kept.
 - A page with all rules: the finished tree with its numbers, and every penalty with a small picture. It opens from Think on the home screen, from the pause and from every penalty card.
 - "Not clear yet" is the second half of that page. The official rules leave eight questions open that change how you play, and there you see what we count. Is a tree worth 140 or 90? May a robot stack in the nursery? A penalty that rests on such a decision says "Rule not clear" on its card, also in the replay.
 - Start direction: before a match you choose whether your robot looks at the containers or at the nursery. The official rules allow both, and toward the nursery you save the first turn. You find it in the settings. When you play against a friend, each of you chooses on the page for two. The bot and the drills start as always.
