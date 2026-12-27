@@ -38,6 +38,7 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 
 - Every scene in a replay and after a judged match says in a word whose it is. Before, only its colour did.
 - With little room, a match for two robots says in words below the scores how many trees and penalties both have. Before, that was left out.
+- When one match does many steps of the path at once, the buttons of the result stay in view.
 - Two players in a small window see the row that their keys change, and a window that is too narrow says what helps.
 - With high contrast in Windows you see which answer is chosen, how long a bar is and which team is which.
 - While you judge a match, the Tab key stays on the page.
@@ -46,9 +47,14 @@ Five matches in a row, as on the day of the finals, in a hall that looks and sou
 - On a slow computer a match keeps up better with its clock. When it still runs in slow motion, the display says so. The clock slows down too, so you lose no time.
 - After you leave the strategy lab, its memory is free again.
 - When a chain is off, the display says which way the robot turns and which way to steer.
+- The referee sees when a robot pushes the other one through several pieces in a row. A robot that drives back by 5 cm and pushes again pays again, also within a second.
 - The bot no longer drives into a robot that stands still. It let go of the key too late, because a robot that is still getting faster rolls much farther. When two Champions play each other, a penalty for a hit is rare now: 2 in 54 matches, before 7.
 - When your robot has fallen over, the display says so. It names the key for a rescue and what that costs. Before, it could say that something holds the robot.
 - Robots no longer jump when they touch each other. In version 0.6.0 one did in 4 of 600 matches with rough driving.
+- Be the referee: `C` follows one robot from near by. Before, it only moved the field aside.
+- Be the referee: at the end you look into the containers from far above. So a gap between two trees or beside a wall is one in the picture, too.
+- Be the referee: a mistake that lasted less than a second is "Hard to say". When two robots drive into each other and you call one of them, you have missed nothing.
+- In a replay a piece that lies in the light no longer has dark streaks.
 - The place where a limit matters now says it: what the last 30 seconds expect from you, how a real match is harder to judge, that no team has the small picture of the claw, and in Safari how long your results stay.
 
 **For contributors**

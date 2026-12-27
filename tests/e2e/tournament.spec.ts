@@ -16,7 +16,14 @@ import { side, trees, type Counts } from '../../src/ui/logic/testing';
 import { stakes } from '../../src/ui/logic/tournament-words';
 import { tabTo } from './keyboard';
 import { makeUp } from './made-up';
-import { display, FIRST_PICTURE, matchBegins, pauseMenu, resultPage } from './pages';
+import {
+  display,
+  expectAboveButtons,
+  FIRST_PICTURE,
+  matchBegins,
+  pauseMenu,
+  resultPage,
+} from './pages';
 import { expect, test } from './problems';
 import { pressUntil } from './quiet-keys';
 import { visitWith } from './visit';
@@ -90,6 +97,31 @@ test('from the first match to the table with the keyboard alone, and it is there
   await page.reload();
   await expect(door(page)).toContainText('2 of 5');
 });
+
+for (const [width, height, textSize] of [
+  // The window of a browser on a notebook with 1366 x 768.
+  [1366, 641, 'normal'],
+  [1366, 641, 'largest'],
+  [640, 360, 'normal'],
+  [640, 360, 'largest'],
+] as const) {
+  test(`at ${width} x ${height} with ${textSize} text a great first match with many steps pushes no button away`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const say = await makeUp(page);
+    await open(page, NEW, { textSize });
+    await button(page, 'Start match 1').click();
+    await matchBegins(page);
+    await say({
+      status: { phase: 'finished', elapsed: 180, remaining: 0 },
+      result: ended(NEW, trees(3), trees(1)),
+    });
+    // The names of so many steps may need a scroll in a small window. Their numbers do not.
+    const steps = resultPage(page).getByRole('heading', { name: /^Steps (\d+, ){4,}/ });
+    await expectAboveButtons(page, steps);
+  });
+}
 
 test('a match that is left does not count, and the table says so', async ({ page }) => {
   await makeUp(page);

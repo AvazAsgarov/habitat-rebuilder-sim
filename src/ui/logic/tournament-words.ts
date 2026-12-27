@@ -122,8 +122,8 @@ export function steadyLines({ lowest, highest, average, withoutWorst }: Lesson):
 const TRAINS: Readonly<Record<PenaltyId, string>> = {
   'P-WALL': 'precision',
   'P-TREE': 'precision',
-  'P-LOOSE': 'solo-match',
-  'P-HELD': 'solo-match',
+  'P-LOOSE': 'last-seconds',
+  'P-HELD': 'last-seconds',
   'P-FIELD': 'solo-match',
   'P-CROSS': 'ramp-run',
   'P-TOUCH': 'ramp-run',
