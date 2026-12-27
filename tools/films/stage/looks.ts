@@ -7,6 +7,9 @@
 export const ONLY_NEWS = `:root { font-size: 36px }
   :is(.key-help, .key-hint, .tools, .counters, .message) { visibility: hidden }`;
 
+/** The card of a penalty is wide. In smaller letters it leaves both robots free. */
+export const ONLY_CARD = `${ONLY_NEWS} :root { font-size: 28px }`;
+
 /**
  * Of the replay only the word, the score and the card stay. The list and the buttons take no room, so
  * the camera puts the spot into the middle.

@@ -5,7 +5,7 @@
 import { clamp } from '../../../../src/shared/math';
 import { linear, move, settle, smooth } from '../camera';
 import { JUDGED, LOST, MATCH, TRAINING } from '../games';
-import { LARGE_PAGE, ONLY_NEWS, ONLY_RULING, ONLY_CALLS, ONLY_CURVES } from '../looks';
+import { LARGE_PAGE, ONLY_CARD, ONLY_NEWS, ONLY_RULING, ONLY_CALLS, ONLY_CURVES } from '../looks';
 import type { Take } from '../take';
 import { at, by, clear, inShow, near } from '../views';
 
@@ -118,7 +118,7 @@ export const TRAILER_TAKES: Readonly<Record<string, Take>> = {
     seconds: 3.4,
     speed: (t) => 1 - 0.8 * smooth(clamp((t - 1.15) / 0.9, 0, 1)),
     display: true,
-    css: ONLY_NEWS,
+    css: ONLY_CARD,
     camera: (t, _, mark) => {
       const lens = { fov: 50, lens: 0.003 };
       const from = at(mark, [-0.05, 0.42, 1.12], [0, 0.17, 0], lens);
