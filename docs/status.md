@@ -21,7 +21,7 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 | Two players | A script played their match to its end |
 | Replay, and five seconds back | Reviewed by somebody who did not build them. A test plays on from an earlier second and finds everything that a match forgot |
 | Drills | An automatic driver [measured the stars](design/simulator-design.md#stars) with every robot at every speed. In the last 30 seconds it played every choice |
-| Tournament | A bot in the seat of the player drove a whole day in a browser, five matches of three minutes, and we added its table up by hand. Scripts played more, alone and as a crew, most of the matches cut short. The results of the other teams come from [matches that our bots really played](design/simulator-design.md#tournament) |
+| Tournament | A bot in the seat of the player drove a whole day in a browser, five matches of three minutes, and we added its table up by hand. Scripts played more, alone and as a crew, most of the matches cut short. The results of the other teams come from [216 matches that our bots really played](design/simulator-design.md#tournament) |
 | Be the referee | Our own referee knows the right answer to every call. A script judged a match from the first call to the mark |
 | Strategy lab | Plays whole matches with the real physics, and calls a plan better only when that is no luck |
 | Rules page | Its numbers are those that the referee uses. A test holds each of its open questions against [our readings](competition/rule-interpretations.md) |
@@ -35,7 +35,6 @@ Updated: 2026-12-27. Read this first; [AGENTS.md](../AGENTS.md) says how to work
 
 ### Before version 1.0
 
-- The matches of the other teams in a tournament are a trial: two for each pair of teams, by a bot that has changed since. The finished bot has to play them again, six for each pair.
 - With large text in a low window the signs of the last 30 seconds can cover pieces that lie behind each other. The sign at the back then stands too high, and seems to belong to a container.
 - On a notebook that other programs keep busy, the strategy lab stuttered for the first ten seconds of a comparison.
 - On a slow computer the field takes its time to appear behind the menu: about 5 seconds in Chrome with the processor slowed down six times. Meanwhile the menu can take up to half a second to answer a click.
